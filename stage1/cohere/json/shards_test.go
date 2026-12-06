@@ -27,12 +27,12 @@ func jsonCaseShard(key string, count int) int {
 // move as files are added; each case's owning bucket never does. Empty buckets
 // remain real units, so the static census does not depend on corpus size.
 func jsonHashShards(cases []textCase, count int) []nativeChunk {
-	sort.Slice(cases, func(i, j int) bool {
-		a, b := jsonCaseShard(cases[i].Name, count), jsonCaseShard(cases[j].Name, count)
-		if a != b {
-			return a < b
+	sort.Slice(cases, func(left, right int) bool {
+		leftShard, rightShard := jsonCaseShard(cases[left].Name, count), jsonCaseShard(cases[right].Name, count)
+		if leftShard != rightShard {
+			return leftShard < rightShard
 		}
-		return cases[i].Name < cases[j].Name
+		return cases[left].Name < cases[right].Name
 	})
 	shards := make([]nativeChunk, count)
 	offset := 0
@@ -110,25 +110,25 @@ func jsonPortSelection(value string) (int, int, error) {
 	}
 	parts := strings.Split(value, "/")
 	if len(parts) == 2 {
-		index, a := strconv.Atoi(parts[0])
-		count, b := strconv.Atoi(parts[1])
-		if a == nil && b == nil && count > 0 && index >= 0 && index < count {
+		index, indexError := strconv.Atoi(parts[0])
+		count, countError := strconv.Atoi(parts[1])
+		if indexError == nil && countError == nil && count > 0 && index >= 0 && index < count {
 			return index, count, nil
 		}
 	}
 	return 0, 0, fmt.Errorf("ADAMIC_TEST_SHARD=%q: expected zero-based i/n with 0 <= i < n", value)
 }
 
-func TestJSONPortShardUnion(t *testing.T) {
-	t.Parallel()
+func TestJsonPortShardUnion(test *testing.T) {
+	test.Parallel()
 	cases := make([]textCase, 39)
 	for index := range cases {
 		cases[index] = textCase{Name: fmt.Sprintf("case-%d.json", index), Text: "{}"}
 	}
 	cases[17].Text = strings.Repeat(" ", 128*1024+1)
 	shards := jsonPortShards(cases)
-	if err := jsonPortUnion(cases, shards); err != nil {
-		t.Fatal(err)
+	if jsonPortUnionError := jsonPortUnion(cases, shards); jsonPortUnionError != nil {
+		test.Fatal(jsonPortUnionError)
 	}
 	for _, mutant := range []struct {
 		name   string
@@ -138,40 +138,41 @@ func TestJSONPortShardUnion(t *testing.T) {
 		{"repeated", append(append([]nativeChunk(nil), shards...), shards[0])},
 		{"out of bounds", []nativeChunk{{start: 0, end: len(cases) + 1}}},
 	} {
-		t.Run(mutant.name, func(t *testing.T) {
-			if err := jsonPortUnion(cases, mutant.shards); err == nil {
-				t.Fatal("invalid union survived")
+		test.Run(mutant.name, func(test *testing.T) {
+			test.Parallel()
+			if jsonPortUnionError := jsonPortUnion(cases, mutant.shards); jsonPortUnionError == nil {
+				test.Fatal("invalid union survived")
 			}
 		})
 	}
 	for _, value := range []string{"0/0", "-1/2", "2/2", "bad", "0/2/3"} {
-		if _, _, err := jsonPortSelection(value); err == nil {
-			t.Fatalf("invalid selector %q survived", value)
+		if _, _, jsonPortSelectionError := jsonPortSelection(value); jsonPortSelectionError == nil {
+			test.Fatalf("invalid selector %q survived", value)
 		}
 	}
 	for boxes := 1; boxes <= 7; boxes++ {
 		seen := make([]int, len(shards))
 		for box := 0; box < boxes; box++ {
-			i, n, err := jsonPortSelection(fmt.Sprintf("%d/%d", box, boxes))
-			if err != nil {
-				t.Fatal(err)
+			index, shardCount, jsonPortSelectionError := jsonPortSelection(fmt.Sprintf("%d/%d", box, boxes))
+			if jsonPortSelectionError != nil {
+				test.Fatal(jsonPortSelectionError)
 			}
 			for ordinal := range shards {
-				if ordinal%n == i {
+				if ordinal%shardCount == index {
 					seen[ordinal]++
 				}
 			}
 		}
 		for ordinal, count := range seen {
 			if count != 1 {
-				t.Fatalf("shard-%04d assigned %d times", ordinal, count)
+				test.Fatalf("shard-%04d assigned %d times", ordinal, count)
 			}
 		}
 	}
 }
 
-func TestJSONPortShardDisagreement(t *testing.T) {
-	t.Parallel()
+func TestJsonPortShardDisagreement(test *testing.T) {
+	test.Parallel()
 	cases := make([]textCase, 33)
 	answers := make([]answer, 33)
 	for index := range cases {
@@ -180,8 +181,8 @@ func TestJSONPortShardDisagreement(t *testing.T) {
 	}
 	const plantedKey = "case-17.json"
 	shards := jsonHashShards(cases, 2048)
-	if err := jsonPortUnion(cases, shards); err != nil {
-		t.Fatal(err)
+	if jsonPortUnionError := jsonPortUnion(cases, shards); jsonPortUnionError != nil {
+		test.Fatal(jsonPortUnionError)
 	}
 	caught := 0
 	for ordinal, shard := range shards {
@@ -192,27 +193,27 @@ func TestJSONPortShardDisagreement(t *testing.T) {
 		_, expected := protocol(cases[shard.start:shard.end], answers[shard.start:shard.end])
 		observed := append([]answer(nil), answers[shard.start:shard.end]...)
 		holds := false
-		for i, item := range cases[shard.start:shard.end] {
+		for index, item := range cases[shard.start:shard.end] {
 			if item.Name == plantedKey {
 				holds = true
-				observed[i].Output = "{X}"
+				observed[index].Output = "{X}"
 			}
 		}
 		_, got := protocol(cases[shard.start:shard.end], observed)
-		err := comparisonError(name, run{stdout: []byte(got)}, expected, cases[shard.start:shard.end])
-		if (err != nil) != holds {
-			t.Fatalf("%s planted case ownership disagrees with comparison: %v", name, err)
+		mismatchError := comparisonError(name, run{stdout: []byte(got)}, expected, cases[shard.start:shard.end])
+		if (mismatchError != nil) != holds {
+			test.Fatalf("%s planted case ownership disagrees with comparison: %v", name, mismatchError)
 		}
-		if err != nil {
+		if mismatchError != nil {
 			caught++
-			if !strings.Contains(err.Error(), name) || !strings.Contains(err.Error(), plantedKey) {
-				t.Fatalf("missing shard or case name: %v", err)
+			if !strings.Contains(mismatchError.Error(), name) || !strings.Contains(mismatchError.Error(), plantedKey) {
+				test.Fatalf("missing shard or case name: %v", mismatchError)
 			}
-			t.Logf("caught planted disagreement only in %s: %v", name, err)
+			test.Logf("caught planted disagreement only in %s: %v", name, mismatchError)
 		}
 	}
 	if caught != 1 {
-		t.Fatalf("planted disagreement caught by %d shards", caught)
+		test.Fatalf("planted disagreement caught by %d shards", caught)
 	}
 }
 
@@ -221,15 +222,20 @@ func jsonPortAnswers(protocol string, count int) ([]answer, error) {
 	return oracles.ParseAnswers(protocol, count)
 }
 
-func TestJSONHashShardsStayStable(t *testing.T) {
-	t.Parallel()
+func TestJsonHashShardsStayStable(test *testing.T) {
+	test.Parallel()
 	const count = 2048
-	original := []textCase{{"repo/a.json", "{}"}, {"repo/b.json", "[]"}, {"generated/17/probe.json", "null"}, {"generated/17/package.json", "null"}}
+	original := []textCase{
+		{"repo/a.json", "{}"},
+		{"repo/b.json", "[]"},
+		{"generated/17/probe.json", "null"},
+		{"generated/17/package.json", "null"},
+	}
 	owners := func(cases []textCase) map[string]int {
 		before := append([]textCase(nil), cases...)
 		shards := jsonHashShards(cases, count)
 		if len(shards) != count {
-			t.Fatal("static bucket count moved")
+			test.Fatal("static bucket count moved")
 		}
 		expected := map[string]textCase{}
 		for _, item := range before {
@@ -237,58 +243,65 @@ func TestJSONHashShardsStayStable(t *testing.T) {
 		}
 		for _, item := range cases {
 			if expected[item.Name] != item {
-				t.Fatal("packing changed a case")
+				test.Fatal("packing changed a case")
 			}
 		}
-		if err := jsonPortUnion(cases, shards); err != nil {
-			t.Fatal(err)
+		if jsonPortUnionError := jsonPortUnion(cases, shards); jsonPortUnionError != nil {
+			test.Fatal(jsonPortUnionError)
 		}
 		result := map[string]int{}
 		for bucket, shard := range shards {
-			for _, c := range cases[shard.start:shard.end] {
-				result[c.Name] = bucket
+			for _, textCase := range cases[shard.start:shard.end] {
+				result[textCase.Name] = bucket
 			}
 		}
 		return result
 	}
 	baseline := owners(append([]textCase(nil), original...))
-	grown := []textCase{{"aaa/new.json", "true"}, original[3], original[1], original[0], original[2], {"zzz/new.json", "false"}}
+	grown := []textCase{
+		{"aaa/new.json", "true"},
+		original[3],
+		original[1],
+		original[0],
+		original[2],
+		{"zzz/new.json", "false"},
+	}
 	assigned := owners(grown)
 	for key, bucket := range baseline {
 		if assigned[key] != bucket {
-			t.Fatalf("adding/reordering moved %s from shard-%04d to shard-%04d", key, bucket, assigned[key])
+			test.Fatalf("adding/reordering moved %s from shard-%04d to shard-%04d", key, bucket, assigned[key])
 		}
 	}
 	// A lost or repeated case must still fail even with empty hash buckets.
 	packed := append([]textCase(nil), original...)
 	shards := jsonHashShards(packed, count)
-	for i, shard := range shards {
+	for index, shard := range shards {
 		if shard.start == shard.end {
 			continue
 		}
 		missing := append([]nativeChunk(nil), shards...)
-		missing[i].end = missing[i].start
+		missing[index].end = missing[index].start
 		if jsonPortUnion(packed, missing) == nil {
-			t.Fatal("lost case survived")
+			test.Fatal("lost case survived")
 		}
 		repeated := append(append([]nativeChunk(nil), shards...), shard)
 		if jsonPortUnion(packed, repeated) == nil {
-			t.Fatal("repeated case survived")
+			test.Fatal("repeated case survived")
 		}
 		break
 	}
 }
 
-// Every top shard has one agreement test, bound to its own ordinal, so every case has exactly one owner, whose sanitized
-// run is also its leak check. A wrapper lost, repeated or bound to another ordinal fails here.
-func TestEveryTopShardHasAnAgreementTest(t *testing.T) {
-	t.Parallel()
+// Every top shard has one agreement test, bound to its own ordinal, so every case has exactly one owner, whose
+// sanitized run is also its leak check. A wrapper lost, repeated or bound to another ordinal fails here.
+func TestEveryTopShardHasAnAgreementTest(test *testing.T) {
+	test.Parallel()
 	for _, family := range []struct{ file, prefix, helper string }{
 		{"top_portmatchesgocohere_test.go", "TestPortMatchesGoCohere_", "jsonPortTopShard"},
 	} {
-		tree, err := parser.ParseFile(token.NewFileSet(), family.file, nil, 0)
-		if err != nil {
-			t.Fatal(err)
+		tree, parseFileError := parser.ParseFile(token.NewFileSet(), family.file, nil, 0)
+		if parseFileError != nil {
+			test.Fatal(parseFileError)
 		}
 		bound := map[int]bool{}
 		for _, declaration := range tree.Decls {
@@ -296,23 +309,31 @@ func TestEveryTopShardHasAnAgreementTest(t *testing.T) {
 			if !ok || !strings.HasPrefix(function.Name.Name, family.prefix) {
 				continue
 			}
-			ordinal, err := strconv.Atoi(strings.TrimPrefix(function.Name.Name, family.prefix))
-			if err != nil || len(function.Body.List) != 2 {
-				t.Fatalf("%s: not a generated wrapper", function.Name.Name)
+			ordinal, parseError := strconv.Atoi(strings.TrimPrefix(function.Name.Name, family.prefix))
+			if parseError != nil || len(function.Body.List) != 2 {
+				test.Fatalf("%s: not a generated wrapper", function.Name.Name)
 			}
-			call, ok := function.Body.List[1].(*ast.ExprStmt).X.(*ast.CallExpr)
+			statement, isStatement := function.Body.List[1].(*ast.ExprStmt)
+			if !isStatement {
+				test.Fatalf("%s: not a generated wrapper", function.Name.Name)
+			}
+			call, ok := statement.X.(*ast.CallExpr)
 			if !ok || len(call.Args) != 2 {
-				t.Fatalf("%s: not a generated wrapper", function.Name.Name)
+				test.Fatalf("%s: not a generated wrapper", function.Name.Name)
 			}
 			helper, _ := call.Fun.(*ast.Ident)
 			literal, _ := call.Args[1].(*ast.BasicLit)
-			if helper == nil || helper.Name != family.helper || literal == nil || literal.Value != strconv.Itoa(ordinal) || bound[ordinal] {
-				t.Fatalf("%s is bound to another helper or ordinal, or repeated", function.Name.Name)
+			if helper == nil ||
+				helper.Name != family.helper ||
+				literal == nil ||
+				literal.Value != strconv.Itoa(ordinal) ||
+				bound[ordinal] {
+				test.Fatalf("%s is bound to another helper or ordinal, or repeated", function.Name.Name)
 			}
 			bound[ordinal] = true
 		}
 		if len(bound) != testPortMatchesGoCohereShards {
-			t.Fatalf("%s: %d of %d shards have a test", family.file, len(bound), testPortMatchesGoCohereShards)
+			test.Fatalf("%s: %d of %d shards have a test", family.file, len(bound), testPortMatchesGoCohereShards)
 		}
 	}
 }

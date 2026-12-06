@@ -7,8 +7,8 @@ import (
 	"github.com/system-inc/adamic/internal/lower"
 )
 
-func TestWeakReadHeapsAgreeWithNode(t *testing.T) {
-	t.Parallel()
+func TestWeakReadHeapsAgreeWithNode(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct {
 		name, stdout string
 		helpers      int
@@ -27,16 +27,17 @@ func TestWeakReadHeapsAgreeWithNode(t *testing.T) {
 		{"literal", "total\nf\nextra\n1\n2\n7\n", 1},
 		{"literal_spread", "at spread: 1\ntotal\nf\nextra\n41\n7\n1\n", 1},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			path := weakReadPath(t, "heaps_"+probe.name+".ts")
-			node := onNode(t, path)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			path := weakReadPath(test, "heaps_"+probe.name+".ts")
+			node := onNode(test, path)
 			want := run{stdout: []byte(probe.stdout)}
 			if difference := disagreement(want, node); difference != "" {
-				t.Fatalf("Node (%s): want %s; got %s", difference, weakReadShown(want), weakReadShown(node))
+				test.Fatalf("Node (%s): want %s; got %s", difference, weakReadShown(want), weakReadShown(node))
 			}
-			program, err := lowered(t, path)
-			if err != nil {
-				t.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			helpers := 0
 			for _, function := range program.Functions {
@@ -45,7 +46,7 @@ func TestWeakReadHeapsAgreeWithNode(t *testing.T) {
 				}
 			}
 			if helpers != probe.helpers {
-				t.Fatalf("found %d weak_field_read helpers, want %d", helpers, probe.helpers)
+				test.Fatalf("found %d weak_field_read helpers, want %d", helpers, probe.helpers)
 			}
 			for _, backend := range []struct {
 				name string
@@ -54,45 +55,61 @@ func TestWeakReadHeapsAgreeWithNode(t *testing.T) {
 				// Sanitized, with the leak check below: the Error branch reads name and message off an Error with no
 				// class, and the class branch reads a slot by its class, so only a sanitized run shows those reads
 				// stay in bounds (Emit's ask on #gshbgts).
-				{"native", func() run { got, _ := natively(t, program); return got }},
-				{"javascript", func() run { return onJavaScriptBackend(t, program) }},
+				{"native", func() run { got, _ := natively(test, program); return got }},
+				{"javascript", func() run { return onJavaScriptBackend(test, program) }},
 			} {
 				if got := backend.run(); disagreement(node, got) != "" {
-					t.Errorf("%s: Node %s; got %s", backend.name, weakReadShown(node), weakReadShown(got))
+					test.Errorf("%s: Node %s; got %s", backend.name, weakReadShown(node), weakReadShown(got))
 				} else {
-					t.Logf("%s agrees with Node (%s)", backend.name, weakReadShown(got))
+					test.Logf("%s agrees with Node (%s)", backend.name, weakReadShown(got))
 				}
 			}
-			if _, binary := natively(t, program); leaks(t, program, binary) != "" {
-				t.Errorf("leaks: %s", leaks(t, program, binary))
+			if _, binary := natively(test, program); leaks(test, program, binary) != "" {
+				test.Errorf("leaks: %s", leaks(test, program, binary))
 			}
 		})
 	}
 }
 
-func TestWeakReadHeapStaysNotYet(t *testing.T) {
-	t.Parallel()
+func TestWeakReadHeapStaysNotYet(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, at, reason, nodeStdout string }{
-		{"method", ":8:17", "a weak field read of prototype method f as a value", ""},
-		{"null_loss", ":8:17", "a weak field read of f with no value-preserving conversion from value to union of differently held members", ""},
-		{"proto", ":6:53", "a union or optional field read in a program with record storage", "total\nextra\n[object Object]\n"},
-		{"error_spread", ":2:16", "object spread of Error storage with non-enumerable properties; copy the desired fields explicitly", "0\n"},
-		{"stack", ":3:46", "a weak field read of stack on an Error", ""},
+		{"method", ":19:17", "a weak field read of prototype method f as a value", ""},
+		{
+			"null_loss",
+			":17:17",
+			"a weak field read of f with no value-preserving conversion from value to union of differently held members",
+			"",
+		},
+		{
+			"proto",
+			":12:24",
+			"a union or optional field read in a program with record storage",
+			"total\nextra\n[object Object]\n",
+		},
+		{
+			"error_spread",
+			":2:16",
+			"object spread of Error storage with non-enumerable properties; copy the desired fields explicitly",
+			"0\n",
+		},
+		{"stack", ":9:17", "a weak field read of stack on an Error", ""},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			path := weakReadPath(t, "heaps_"+probe.name+".ts")
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			path := weakReadPath(test, "heaps_"+probe.name+".ts")
 			if probe.nodeStdout != "" {
-				node := onNode(t, path)
+				node := onNode(test, path)
 				if difference := disagreement(run{stdout: []byte(probe.nodeStdout)}, node); difference != "" {
-					t.Fatalf("Node (%s): %s", difference, weakReadShown(node))
+					test.Fatalf("Node (%s): %s", difference, weakReadShown(node))
 				}
 			}
-			_, err := lowered(t, path)
+			_, loweredError := lowered(test, path)
 			var stop *lower.NotYet
-			if !errors.As(err, &stop) || stop.Where != path+probe.at || stop.What != probe.reason {
-				t.Fatalf("want NotYet %q at %s, got %v", probe.reason, probe.at, err)
+			if !errors.As(loweredError, &stop) || stop.Where != path+probe.at || stop.What != probe.reason {
+				test.Fatalf("want NotYet %q at %s, got %v", probe.reason, probe.at, loweredError)
 			}
-			t.Log(stop)
+			test.Log(stop)
 		})
 	}
 }

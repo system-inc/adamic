@@ -3,9 +3,9 @@ package assertions
 import (
 	"context"
 	"fmt"
-	"github.com/system-inc/adamic/internal/buildcache"
-	_ "github.com/system-inc/adamic/internal/ccjobserver"
-	"github.com/system-inc/adamic/internal/compilerinputs"
+	"github.com/system-inc/adamic/internal/build_cache"
+	"github.com/system-inc/adamic/internal/compiler_inputs"
+	_ "github.com/system-inc/adamic/internal/compiler_job_server"
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
@@ -27,25 +27,37 @@ import (
 // the JavaScript 0.02 s.
 
 // Not parallel: native.Build writes the shared adamic/runtime and adamic/units caches and native.runtimeBuilds map.
-func TestProduct_TypeScriptNoThisAliasProfileSanitized(t *testing.T) {
-	buildcache.RequireArtifacts(t, profileNative(t, native_runtime.Options{Sanitize: true}), buildcache.Artifact{Name: "native"})
+func TestProduct_TypeScriptNoThisAliasProfileSanitized(test *testing.T) {
+	build_cache.RequireArtifacts(
+		test,
+		profileNative(test, native_runtime.Options{Sanitize: true}),
+		build_cache.Artifact{Name: "native"},
+	)
 }
 
 // Not parallel: native.Build writes the shared adamic/runtime and adamic/units caches and native.runtimeBuilds map.
-func TestProduct_TypeScriptNoThisAliasProfileRelease(t *testing.T) {
-	buildcache.RequireArtifacts(t, profileNative(t, native_runtime.Options{}), buildcache.Artifact{Name: "native"})
+func TestProduct_TypeScriptNoThisAliasProfileRelease(test *testing.T) {
+	build_cache.RequireArtifacts(
+		test,
+		profileNative(test, native_runtime.Options{}),
+		build_cache.Artifact{Name: "native"},
+	)
 }
 
-func TestTypeScriptNoThisAliasProfileEmitsJavaScript(t *testing.T) {
-	t.Parallel()
-	lowered, err := profileLowered()
-	if err != nil {
-		t.Fatal(err)
+func TestTypeScriptNoThisAliasProfileEmitsJavaScript(test *testing.T) {
+	test.Parallel()
+	lowered, profileLoweredError := profileLowered()
+	if profileLoweredError != nil {
+		test.Fatal(profileLoweredError)
 	}
-	if err := os.WriteFile(filepath.Join(t.TempDir(), "emitted.mjs"), []byte(javascript.JavaScript(lowered)), 0644); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(
+		filepath.Join(test.TempDir(), "emitted.mjs"),
+		[]byte(javascript.JavaScript(lowered)),
+		0o644,
+	); writeError != nil {
+		test.Fatal(writeError)
 	}
-	t.Log("standalone profile: emitted JavaScript compiled")
+	test.Log("standalone profile: emitted JavaScript compiled")
 }
 
 // profileRule is this rule's directory under stage1/cohere/lint/rules, which names its products.
@@ -53,26 +65,29 @@ const profileRule = "typescript-no-this-alias"
 
 // profileNative is the profile built natively with options: lowered in this process, then compiled by clang. The
 // compiler lowering it is linked into this test binary, where no trace sees it read, so its key names the compiler's
-// paths (compilerinputs.Lowering) beside the profile's own sources.
-func profileNative(t *testing.T, options native_runtime.Options) string {
-	t.Helper()
+// paths (compiler_inputs.Lowering) beside the profile's own sources.
+func profileNative(test *testing.T, options native_runtime.Options) string {
+	test.Helper()
 	build := "release"
 	if options.Sanitize {
 		build = "sanitized"
 	}
-	flags := append([]string{"load.Load(profile.a)", "lower.Lower", "native.C", fmt.Sprintf("options=%+v", options)}, native_runtime.Flags(options)...)
+	flags := append(
+		[]string{"load.Load(profile.a)", "lower.Lower", "native.C", fmt.Sprintf("options=%+v", options)},
+		native_runtime.Flags(options)...,
+	)
 	// native.Build splits by ADAMIC_NATIVE_SPLIT when its options don't, so the switch is an input.
 	flags = append(flags, "ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"))
-	inputs := buildcache.Inputs{
+	inputs := build_cache.Inputs{
 		Name:      "lint-rule-profile-" + profileRule + "-" + build,
-		Files:     append(compilerinputs.Lowering(), profileSources(t)...),
+		Files:     append(compiler_inputs.Lowering(), profileSources(test)...),
 		Flags:     flags,
-		Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH, buildcache.CompilerReport("clang")},
+		Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH, build_cache.CompilerReport("clang")},
 	}
-	return buildcache.Product(t, inputs, func(directory string) error {
-		lowered, err := profileLowered()
-		if err != nil {
-			return err
+	return build_cache.Product(test, inputs, func(directory string) error {
+		lowered, profileLoweredError := profileLowered()
+		if profileLoweredError != nil {
+			return profileLoweredError
 		}
 		return native.Build(native.C(lowered), filepath.Join(directory, "native"), options)
 	})
@@ -84,15 +99,15 @@ var profileImport = regexp.MustCompile(`(?:from|import)\s+['"](\.[^'"]*)['"]`)
 
 // profileSources is every file the profile's lowering reads beyond the compiler, relative to the repository root: this
 // file, profile.a and everything it imports, followed import by import.
-func profileSources(t *testing.T) []string {
-	t.Helper()
-	root, err := filepath.Abs("../../../../..")
-	if err != nil {
-		t.Fatal(err)
+func profileSources(test *testing.T) []string {
+	test.Helper()
+	root, absolutePathError := filepath.Abs("../../../../..")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	entry, err := filepath.Abs("profile.a")
-	if err != nil {
-		t.Fatal(err)
+	entry, absolutePathError := filepath.Abs("profile.a")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	seen := map[string]bool{filepath.Join(root, "stage1/cohere/lint/rules", profileRule, "build_test.go"): true}
 	pending := []string{entry}
@@ -103,9 +118,9 @@ func profileSources(t *testing.T) []string {
 			continue
 		}
 		seen[path] = true
-		source, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatal(err)
+		source, readError := os.ReadFile(path)
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		for _, match := range profileImport.FindAllStringSubmatch(string(source), -1) {
 			pending = append(pending, filepath.Join(filepath.Dir(path), match[1]))
@@ -113,9 +128,9 @@ func profileSources(t *testing.T) []string {
 	}
 	var sources []string
 	for path := range seen {
-		relative, err := filepath.Rel(root, path)
-		if err != nil {
-			t.Fatal(err)
+		relative, relativePathError := filepath.Rel(root, path)
+		if relativePathError != nil {
+			test.Fatal(relativePathError)
 		}
 		sources = append(sources, filepath.ToSlash(relative))
 	}
@@ -125,13 +140,13 @@ func profileSources(t *testing.T) []string {
 
 // profileLowered loads and lowers profile.a, about a second.
 func profileLowered() (*ir.Program, error) {
-	entry, err := filepath.Abs("profile.a")
-	if err != nil {
-		return nil, err
+	entry, absolutePathError := filepath.Abs("profile.a")
+	if absolutePathError != nil {
+		return nil, absolutePathError
 	}
-	program, err := load.Load([]string{entry})
-	if err != nil {
-		return nil, err
+	program, loadError := load.Load([]string{entry})
+	if loadError != nil {
+		return nil, loadError
 	}
 	return lower.Lower(context.Background(), program)
 }

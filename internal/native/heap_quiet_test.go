@@ -151,24 +151,29 @@ int main(int count, char **arguments) {
 }
 `
 
-func TestHeapQuietRelease(t *testing.T) {
-	t.Parallel()
-	counted := filepath.Join(t.TempDir(), "counted")
-	if err := Build(heapQuietHarness, counted, native_runtime.Options{Count: true}); err != nil {
-		t.Fatal(err)
+func TestHeapQuietRelease(test *testing.T) {
+	test.Parallel()
+	counted := filepath.Join(test.TempDir(), "counted")
+	if buildError := Build(heapQuietHarness, counted, native_runtime.Options{Count: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
-	slabs := filepath.Join(t.TempDir(), "slabs")
-	if err := Build(heapQuietHarness, slabs, native_runtime.Options{Sanitize: true, Count: true, Slabs: true}); err != nil {
-		t.Fatal(err)
+	slabs := filepath.Join(test.TempDir(), "slabs")
+	if buildError := Build(
+		heapQuietHarness,
+		slabs,
+		native_runtime.Options{Sanitize: true, Count: true, Slabs: true},
+	); buildError != nil {
+		test.Fatal(buildError)
 	}
 	run := func(binary, mode, threads string) (string, string, int) {
 		command := exec.Command(binary, mode, threads)
 		command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0", "UBSAN_OPTIONS=halt_on_error=1")
-		var stdout, stderr strings.Builder
+		var stdout strings.Builder
+		var stderr strings.Builder
 		command.Stdout, command.Stderr = &stdout, &stderr
-		err := command.Run()
+		runError := command.Run()
 		exit := 0
-		if err != nil {
+		if runError != nil {
 			exit = -1
 			if command.ProcessState != nil {
 				exit = command.ProcessState.ExitCode()
@@ -179,30 +184,35 @@ func TestHeapQuietRelease(t *testing.T) {
 	number := func(pattern, text string) int {
 		match := regexp.MustCompile(pattern).FindStringSubmatch(text)
 		if match == nil {
-			t.Fatalf("no %q in %q", pattern, text)
+			test.Fatalf("no %q in %q", pattern, text)
 		}
-		value, err := strconv.Atoi(match[1])
-		if err != nil {
-			t.Fatal(err)
+		value, parseError := strconv.Atoi(match[1])
+		if parseError != nil {
+			test.Fatal(parseError)
 		}
 		return value
 	}
-	t.Run("drop", func(t *testing.T) {
+	test.Run("drop", func(test *testing.T) {
+		test.Parallel()
 		stdout, stderr, exit := run(counted, "drop", "1")
 		if exit != 0 {
-			t.Fatalf("exit %d: %s%s", exit, stdout, stderr)
+			test.Fatalf("exit %d: %s%s", exit, stdout, stderr)
 		}
 		if before := number(`before (\d+)`, stdout); before != 0 {
-			t.Fatalf("%d chunks went back at the drop, before any quiet point", before)
+			test.Fatalf("%d chunks went back at the drop, before any quiet point", before)
 		}
 		if number(`before \d+ pending (\d)`, stdout) != 1 {
-			t.Fatalf("a million values dropped left nothing pending: %s", stdout)
+			test.Fatalf("a million values dropped left nothing pending: %s", stdout)
 		}
-		if after, pending := number(`after (\d+)`, stdout), number(`after \d+ pending (\d)`, stdout); after == 0 || pending != 0 {
-			t.Fatalf("the quiet point released %d chunks and left pending %d, want some and none", after, pending)
+		if after, pending := number(
+			`after (\d+)`,
+			stdout,
+		), number(`after \d+ pending (\d)`, stdout); after == 0 || pending != 0 {
+			test.Fatalf("the quiet point released %d chunks and left pending %d, want some and none", after, pending)
 		}
 	})
-	t.Run("reuse", func(t *testing.T) {
+	test.Run("reuse", func(test *testing.T) {
+		test.Parallel()
 		for _, binary := range []string{counted, slabs} {
 			mode := "reuse"
 			if binary == slabs {
@@ -210,10 +220,14 @@ func TestHeapQuietRelease(t *testing.T) {
 			}
 			stdout, stderr, exit := run(binary, mode, "1")
 			if exit != 0 || strings.Contains(stderr, "Sanitizer") {
-				t.Fatalf("%s: exit %d: %s%s", mode, exit, stdout, stderr)
+				test.Fatalf("%s: exit %d: %s%s", mode, exit, stdout, stderr)
 			}
 			if number(`same (\d)`, stdout) != 1 || number(`released (\d+)`, stdout) == 0 {
-				t.Fatalf("%s: values made in released chunks don't read back, or nothing was released: %s", mode, stdout)
+				test.Fatalf(
+					"%s: values made in released chunks don't read back, or nothing was released: %s",
+					mode,
+					stdout,
+				)
 			}
 		}
 	})
@@ -221,41 +235,59 @@ func TestHeapQuietRelease(t *testing.T) {
 	// per thread above what it held before, plus each released chunk's header page and the page before
 	// its aligned interior (two pages a chunk, Runtime's formula), plus 2 MB for the threads' stacks and
 	// malloc's own bookkeeping, as the region cache's pin allows.
-	t.Run("idle", func(t *testing.T) {
+	test.Run("idle", func(test *testing.T) {
+		test.Parallel()
 		if goruntime.GOOS != "linux" {
-			t.Skip("reads /proc/self/status")
+			test.Skip("reads /proc/self/status")
 		}
 		for _, threads := range []int{1, 4} {
 			stdout, stderr, exit := run(counted, "idle", strconv.Itoa(threads))
 			if exit != 0 {
-				t.Fatalf("%d threads: exit %d: %s%s", threads, exit, stdout, stderr)
+				test.Fatalf("%d threads: exit %d: %s%s", threads, exit, stdout, stderr)
 			}
 			page := number(`page (\d+)`, stdout) / 1024
 			released := number(`released (\d+)`, stdout)
 			limit := threads*1024 + released*2*page + 2048
 			if above := number(`above (-?\d+)`, stdout); above > limit {
-				t.Errorf("%d threads hold %d KB above baseline after going quiet, want at most %d (1 MB each, 2 pages for each of %d released chunks, and 2 MB)", threads, above, limit, released)
+				test.Errorf(
+					"%d threads hold %d KB above baseline after going quiet, want at most %d (1 MB each, 2 pages for each of %d released chunks, and 2 MB)",
+					threads,
+					above,
+					limit,
+					released,
+				)
 			} else {
-				t.Logf("%d threads: %d KB above baseline after going quiet, %d chunks released, limit %d", threads, above, released, limit)
+				test.Logf(
+					"%d threads: %d KB above baseline after going quiet, %d chunks released, limit %d",
+					threads,
+					above,
+					released,
+					limit,
+				)
 			}
 		}
 	})
-	t.Run("remote", func(t *testing.T) {
+	test.Run("remote", func(test *testing.T) {
+		test.Parallel()
 		stdout, stderr, exit := run(counted, "remote", "1")
 		if exit != 0 {
-			t.Fatalf("exit %d: %s%s", exit, stdout, stderr)
+			test.Fatalf("exit %d: %s%s", exit, stdout, stderr)
 		}
 		if number(`pending (\d)`, stdout) != 1 || number(`released (\d+)`, stdout) == 0 {
-			t.Fatalf("values made on a thread and let go of on another didn't come home at its quiet point: %s", stdout)
+			test.Fatalf(
+				"values made on a thread and let go of on another didn't come home at its quiet point: %s",
+				stdout,
+			)
 		}
 	})
-	t.Run("stale", func(t *testing.T) {
+	test.Run("stale", func(test *testing.T) {
+		test.Parallel()
 		stdout, stderr, _ := run(slabs, "stale", "1")
 		if number(`released (\d+)`, stdout) == 0 {
-			t.Fatalf("nothing was released, so the read pins nothing: %s", stdout)
+			test.Fatalf("nothing was released, so the read pins nothing: %s", stdout)
 		}
 		if !strings.Contains(stderr, "use-after-poison") {
-			t.Fatalf("a read of a value in a released chunk wasn't reported: %s", stderr)
+			test.Fatalf("a read of a value in a released chunk wasn't reported: %s", stderr)
 		}
 	})
 }

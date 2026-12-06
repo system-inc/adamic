@@ -10,7 +10,7 @@
       "90s",
       "-v",
       "-run",
-      "^(TestOptionalPositionCountsUTF16Surrogates)$"
+      "^(TestOptionalPositionCountsUtf16Surrogates)$"
     ],
     "exit": 1,
     "wall_seconds": 5.95
@@ -26,7 +26,7 @@
       "90s",
       "-v",
       "-run",
-      "^(TestOptionalPositionCountsUTF16Surrogates)$"
+      "^(TestOptionalPositionCountsUtf16Surrogates)$"
     ],
     "exit": 0,
     "wall_seconds": 5.851
@@ -42,7 +42,7 @@
       "90s",
       "-v",
       "-run",
-      "^(TestReturnAdaptationRewritesTS7030AndPreservesBehavior)$"
+      "^(TestReturnAdaptationRewritesTs7030AndPreservesBehavior)$"
     ],
     "exit": 1,
     "wall_seconds": 5.692
@@ -58,7 +58,7 @@
       "90s",
       "-v",
       "-run",
-      "^(TestReturnAdaptationRewritesTS7030AndPreservesBehavior)$"
+      "^(TestReturnAdaptationRewritesTs7030AndPreservesBehavior)$"
     ],
     "exit": 0,
     "wall_seconds": 2.224

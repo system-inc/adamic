@@ -2,9 +2,9 @@
 // (#9tw2b9z): the slot read is a collator's alone, and this method loses its object. Node prints
 // function.
 class Keyed {
-	compare(a: string, b: string): number {
-		return a.length - b.length;
-	}
+    compare(a: string, b: string): number {
+        return a.length - b.length;
+    }
 }
 
 const keyed = new Keyed();

@@ -21,7 +21,17 @@ array it reads out of an option value is only read.
 In `src/compiler/types.ts`, the four array members of `CompilerOptionsValue`:
 
 ```ts
-export type CompilerOptionsValue = string | number | boolean | readonly (string | number)[] | readonly string[] | MapLike<string[]> | readonly PluginImport[] | readonly ProjectReference[] | null | undefined;
+export type CompilerOptionsValue =
+    | string
+    | number
+    | boolean
+    | readonly (string | number)[]
+    | readonly string[]
+    | MapLike<string[]>
+    | readonly PluginImport[]
+    | readonly ProjectReference[]
+    | null
+    | undefined;
 ```
 
 `MapLike<string[]>` (`paths`) is a record, not an array, and is left as it is.
@@ -31,8 +41,7 @@ every cast that would turn a readonly option array back into a mutable one:
 
 - `parseListTypeOption`'s declared return becomes
   `string | readonly (string | number)[] | undefined`. Its result is stored as an
-  option value (`options[opt.name] = result || []`), and it is the scan's site
-  1901.
+  option value (`options[opt.name] = result || []`), and it is the scan's site 1901.
 - `generateTSConfig`'s local `PresetValue` becomes
   `string | number | boolean | readonly (string | number | boolean)[]`, so
   `(value ?? defaultValue) as PresetValue` is a readonly view.
@@ -80,12 +89,12 @@ sanctioned API changes, one more than main's 280.
 From J-zkkms2s (sealed, azure, scratch commit with this directory and the job, never cut), against the same tree
 with 81 dropped and 99j's pins as main has them:
 
-| Measurement | 81 dropped | 81 |
-|---|---:|---:|
-| The meter's latent total | 3,707 | 3,689 |
-| A's 18 scanned sites that stop | 18 | 1 |
-| Stock tsc errors over src/compiler, beyond the missing node typings | 0 | 0 |
-| Casts from a readonly array to a mutable one | 4 | 4 |
+| Measurement                                                         | 81 dropped |    81 |
+| ------------------------------------------------------------------- | ---------: | ----: |
+| The meter's latent total                                            |      3,707 | 3,689 |
+| A's 18 scanned sites that stop                                      |         18 |     1 |
+| Stock tsc errors over src/compiler, beyond the missing node typings |          0 |     0 |
+| Casts from a readonly array to a mutable one                        |          4 |     4 |
 
 - **Gone, 19 Refused sites:** builder.ts 1470, 1485; commandLineParser.ts 1899, 1901, 2823, 2831, 2950 (two), 2994, 3012,
   3095:9, 3298, 3313, 3563, 3564, 3807, 3876; tsbuildPublic.ts 333; utilities.ts 9404. 1899 is parseListTypeOption's
@@ -109,13 +118,13 @@ with 81 dropped and 99j's pins as main has them:
 Each is a cast of an option value to an array, found by stock tsc's checker on the edited tree (operand holds a
 readonly array, target a mutable one). Each only reads, and each becomes a readonly form:
 
-| Site (main 910f21af) | Owner | Before | After | What reads it |
-|---|---|---|---|---|
-| commandLineParser.ts:2823 | serializeOptionBaseObject | `value as string[]` | `value as readonly string[]` | `.map(...)` into a new array |
-| commandLineParser.ts:2950 | generateTSConfig | `as PresetValue` | the same cast, PresetValue's array readonly | formatValueOrArray's `value.map`, formatSingleValue's reassignment of its own local |
-| commandLineParser.ts:3297 | handleOptionConfigDirTemplateSubstitution | `value as string[]` | `value as readonly string[]` | getSubstitutedStringArrayWithConfigDirTemplate's `list: readonly string[] \| undefined`, which writes only `list.slice()` |
-| commandLineParser.ts:3563 | getExtendsConfigPathOrArray | `value as unknown[]` | `value as readonly unknown[]` | `.length` |
-| commandLineParser.ts:3564 | getExtendsConfigPathOrArray | `value as unknown[]` | `value as readonly unknown[]` | `[index]` |
+| Site (main 910f21af)      | Owner                                     | Before               | After                                       | What reads it                                                                                                             |
+| ------------------------- | ----------------------------------------- | -------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| commandLineParser.ts:2823 | serializeOptionBaseObject                 | `value as string[]`  | `value as readonly string[]`                | `.map(...)` into a new array                                                                                              |
+| commandLineParser.ts:2950 | generateTSConfig                          | `as PresetValue`     | the same cast, PresetValue's array readonly | formatValueOrArray's `value.map`, formatSingleValue's reassignment of its own local                                       |
+| commandLineParser.ts:3297 | handleOptionConfigDirTemplateSubstitution | `value as string[]`  | `value as readonly string[]`                | getSubstitutedStringArrayWithConfigDirTemplate's `list: readonly string[] \| undefined`, which writes only `list.slice()` |
+| commandLineParser.ts:3563 | getExtendsConfigPathOrArray               | `value as unknown[]` | `value as readonly unknown[]`               | `.length`                                                                                                                 |
+| commandLineParser.ts:3564 | getExtendsConfigPathOrArray               | `value as unknown[]` | `value as readonly unknown[]`               | `[index]`                                                                                                                 |
 
 None writes, so none stays refused, and no cast from readonly back to mutable is made.
 

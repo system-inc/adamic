@@ -12,14 +12,14 @@ bytes, which later rounds keep. Compiler's acceptance is pending.
 The site is the JSX option descriptor's `type: jsxOptionMap` in
 `src/compiler/commandLineParser.ts`. The readonly option slot expects a
 boxed number-or-string value. The mutable Map allocation fits the
-readonly view under `docs/rulings.md:95`. The forward Map receives
+readonly view under `documentation/rulings.md:95`. The forward Map receives
 literal pairs in the slot's value type.
 
 The adapter derives the inverse pairs in forward order. For each forward
 key, it resolves the named member in the pinned `JsxEmit` AST, reads its
 numeric initializer, and stringifies that value. The emitted inverse
 initializer contains the derived string key and forward key.
-The ruling at `docs/rulings.md:335` governs number formatting and Map
+The ruling at `documentation/rulings.md:335` governs number formatting and Map
 iteration order. Both declarations and the option slot are checked
 against their expected source shape before either initializer is edited.
 

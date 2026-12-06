@@ -4,12 +4,13 @@
 //
 // It writes every text the port is asked to parse, as the cases file main.ts reads, and Go cohere's
 // answer to each, in the words main.ts prints. The texts are cohere's own: every string constant in
-// this package's tests, read out of their Go with go/ast (the inline fixtures its graphql-js oracle test
-// runs, the shapes, string values, comments and errors its parser tests check, and the snippets its
-// format tests print, along with their names and expectations, which are texts too), so the cases follow
-// cohere's tests as they change. Then generated documents, from a seeded generator that writes every
-// kind of definition, selection, value and type from pieces at the edges of each of the lexer's and the
-// parser's classes, and breaks some of them.
+// this package's tests, read out of their Go with go/ast (the shapes, string values, comments and errors
+// its parser tests check, and the snippets its format tests print, along with their names and
+// expectations, which are texts too), and every input its graphql-js oracle test reads from
+// testdata/graphql_js/parse_inputs.json, so the cases follow cohere's tests as they change. Then the
+// texts stage1 keeps from inputs cohere cut, then generated documents, from a seeded generator that
+// writes every kind of definition, selection, value and type from pieces at the edges of each of the
+// lexer's and the parser's classes, and breaks some of them.
 
 package graphql
 
@@ -21,6 +22,7 @@ import (
 	gotoken "go/token"
 	"math/rand"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -38,8 +40,15 @@ type adamicRequest struct {
 	Answers   string `json:"answers"`
 }
 
-// adamicCohereTexts reads every string constant out of this package's tests: each string literal, and
-// each sum of string literals as the whole it spells.
+// adamicParseInputs is the part of parse_inputs.json the cases read: each input's text.
+type adamicParseInputs struct {
+	Inputs []struct {
+		Text string `json:"text"`
+	} `json:"inputs"`
+}
+
+// adamicCohereTexts reads every string constant out of this package's tests, each string literal and
+// each sum of string literals as the whole it spells, and then every input of parse_inputs.json.
 func adamicCohereTexts(t *testing.T) []string {
 	t.Helper()
 	entries, err := os.ReadDir(".")
@@ -99,7 +108,34 @@ func adamicCohereTexts(t *testing.T) []string {
 			return false
 		})
 	}
+	// cohere's graphql-js oracle test keeps its inputs here rather than in its Go, so a missing file means
+	// cohere moved them, and the cases would quietly lose them.
+	encoded, err := os.ReadFile(filepath.Join("testdata", "graphql_js", "parse_inputs.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var parseInputsFile adamicParseInputs
+	if err := json.Unmarshal(encoded, &parseInputsFile); err != nil {
+		t.Fatal(err)
+	}
+	if len(parseInputsFile.Inputs) == 0 {
+		t.Fatal("parse_inputs.json holds no inputs")
+	}
+	for _, input := range parseInputsFile.Inputs {
+		if !seen[input.Text] {
+			seen[input.Text] = true
+			texts = append(texts, input.Text)
+		}
+	}
 	return texts
+}
+
+// adamicKeptTexts are inputs cohere's tests held and then cut, which stage1 keeps because no other case
+// reaches what they reach. `{ a(b: .5) }` is the "leading dot number" input of cohere 5360753e's
+// parse_oracle_test.go, cut from parse_inputs.json by cohere 99b5346a805; it is the one text that reaches the
+// lexer's "Invalid number, expected digit before" refusal, with its `did you mean "0.5"` hint.
+func adamicKeptTexts() []string {
+	return []string{"{ a(b: .5) }"}
 }
 
 // adamicEscape is a backslash and then rest: an escape sequence in a GraphQL string, spelled at run time
@@ -742,7 +778,8 @@ func TestAdamicPortCases(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	texts := append(adamicCohereTexts(t), adamicDeepTexts()...)
+	texts := append(adamicCohereTexts(t), adamicKeptTexts()...)
+	texts = append(texts, adamicDeepTexts()...)
 	generator := &adamicGenerator{random: rand.New(rand.NewSource(request.Seed))}
 	for count := 0; count < request.Generated; count++ {
 		texts = append(texts, generator.document())

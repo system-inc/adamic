@@ -17,12 +17,12 @@ Each helper owns one file. `OptionsJson` reads strict JSON into a flat numeric-i
 
 The Go overlay exports the real resolved policy catalog and discovers real registered option target types. Custom JSON/text decoding is explicitly unsupported. Regeneration changes no cohere source. `catalog.json`, `descriptors.json`, deduplicated `cases.json.gz` and `coverage.json` reproduce byte for byte. See `README.md` for the API contract and limits, and `../HELPERS.md` for all 30 and 16 rule names.
 
-| Helper | Consumers covered | Additional complete helper readiness |
-|---|---:|---:|
-| JSON reader | prerequisite for 103 option consumers | 0 |
-| Schema validator | 94 complete upstream schemas | 0 before strict target validation |
-| Strict target validator | 97 registered target types | 30 with JSON and schemas |
-| Policy renderer | all 54 policy consumers | 16 after options |
+| Helper                  |                     Consumers covered | Additional complete helper readiness |
+| ----------------------- | ------------------------------------: | -----------------------------------: |
+| JSON reader             | prerequisite for 103 option consumers |                                    0 |
+| Schema validator        |          94 complete upstream schemas |    0 before strict target validation |
+| Strict target validator |            97 registered target types |             30 with JSON and schemas |
+| Policy renderer         |               all 54 policy consumers |                     16 after options |
 
 These are overlapping consumer counts. A helper-ready rule can still need its own defaults, custom configuration conversion, complete AST adapter, listeners, reports, fixes and suggestions. No inventory stage1 status is rewritten.
 
@@ -54,12 +54,12 @@ The full repository gate was not run; this worker used the bounded package and f
 
 Every final mutant compiles and runs successfully before its wrong output is compared to Go. A compile failure, panic, sanitizer finding or stderr would fail the harness and is not credited as a semantic mutant caught.
 
-| File | Mutation | Independent witness |
-|---|---|---|
-| options_json.ts | permit a raw control character inside a JSON string | Go rejects the raw newline; the mutant accepts it |
-| option_schema.ts | oneOf accepts more than one matching branch | overlapping number/minimum branches: Go refuses `[1]`, mutant accepts |
-| strict_options.ts | skip an unknown or wrong-case field | Go refuses an undeclared field; mutant accepts |
-| policy_message.ts | omit value interpolation | Go renders the supplied value; mutant leaves `{{name}}` in a finding |
+| File              | Mutation                                            | Independent witness                                                   |
+| ----------------- | --------------------------------------------------- | --------------------------------------------------------------------- |
+| options_json.ts   | permit a raw control character inside a JSON string | Go rejects the raw newline; the mutant accepts it                     |
+| option_schema.ts  | oneOf accepts more than one matching branch         | overlapping number/minimum branches: Go refuses `[1]`, mutant accepts |
+| strict_options.ts | skip an unknown or wrong-case field                 | Go refuses an undeclared field; mutant accepts                        |
+| policy_message.ts | omit value interpolation                            | Go renders the supplied value; mutant leaves `{{name}}` in a finding  |
 
 All four were caught both in the complete package run and in the final isolated rerun. No production file is mutated: variants are built from temporary copies. The baseline is the same source on Node and native against Go's helper behavior on consumer schemas, actual Go target types and actual message templates.
 

@@ -1,8 +1,15 @@
 // a-check: refused a downcast to Receiver whose tag test is vacuous
 type Target = ((value: number) => number) | ((value: string | number) => number) | undefined;
-interface Root { readonly kind: 'Receiver'; }
-interface Receiver extends Root { readonly value: Target; }
-interface Holder { readonly kind: 'Receiver'; value: Target; }
+interface Root {
+    readonly kind: 'Receiver';
+}
+interface Receiver extends Root {
+    readonly value: Target;
+}
+interface Holder {
+    readonly kind: 'Receiver';
+    value: Target;
+}
 const raw: Holder = { kind: 'Receiver', value: undefined };
 const base: Root = raw;
 const view = base as Receiver;

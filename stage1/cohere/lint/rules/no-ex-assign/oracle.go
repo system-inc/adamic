@@ -3,9 +3,8 @@
 package main
 
 import (
-	"encoding/json"
-	"github.com/system-inc/cohere/internal/lint/rule"
-	rules "github.com/system-inc/cohere/internal/lint/rules/core"
+	"github.com/system-inc/cohere/internal/typescript_language/rule"
+	rules "github.com/system-inc/cohere/internal/typescript_language/rules/core"
 )
 
 func oracleNoExAssign(options any) rule.Bound { return bindOracle(rules.NoExAssign, options) }
@@ -15,9 +14,7 @@ func oracleNoExAssign(options any) rule.Bound { return bindOracle(rules.NoExAssi
 func oracleNoExAssignOptions(fields []string) any {
 	var options struct{}
 	if fields[5] != "" {
-		if err := json.Unmarshal([]byte(fields[5]), &options); err != nil {
-			panic(err)
-		}
+		decodeOptionsCell(rules.NoExAssign.Name, fields, &options)
 	}
 	return options
 }

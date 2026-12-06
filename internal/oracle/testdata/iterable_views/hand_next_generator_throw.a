@@ -4,9 +4,9 @@
 // thrown test takes the throw before anything reads one. The body has finished, so next() after
 // the throw answers done, as Node's does.
 function* checked(values: readonly number[]): Generator<string, undefined, undefined> {
-    for (let index = 0; index < values.length; index++) {
+    for(let index = 0; index < values.length; index++) {
         const value = values[index] ?? 0;
-        if (value < 0) {
+        if(value < 0) {
             throw new Error(`negative ${String(value)} at ${String(index)}`);
         }
         yield `ok ${String(value * 2)}`;
@@ -15,7 +15,7 @@ function* checked(values: readonly number[]): Generator<string, undefined, undef
 function walked(steps: IterableIterator<string>): string {
     let seen = '';
     try {
-        for (let status = steps.next(); !status.done; status = steps.next()) {
+        for(let status = steps.next(); !status.done; status = steps.next()) {
             seen += `${status.value} `;
         }
     }
@@ -29,7 +29,7 @@ function walked(steps: IterableIterator<string>): string {
 }
 function total(steps: IterableIterator<string>): number {
     let length = 0;
-    for (let status = steps.next(); !status.done; status = steps.next()) {
+    for(let status = steps.next(); !status.done; status = steps.next()) {
         length += status.value.length;
     }
     return length;

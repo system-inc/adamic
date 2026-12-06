@@ -9,8 +9,8 @@ function receive(value: Options | undefined): Options | undefined {
     return value;
 }
 
-const value: Options = { name: "set" };
-console.log(receive(value)?.name ?? "missing");
+const value: Options = { name: 'set' };
+console.log(receive(value)?.name ?? 'missing');
 console.log(String(count));
-console.log(receive(undefined)?.name ?? "missing");
+console.log(receive(undefined)?.name ?? 'missing');
 console.log(String(count));

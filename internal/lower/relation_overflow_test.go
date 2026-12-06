@@ -35,9 +35,25 @@ func overflowingUnions() string {
 	chain := func(head, link string, member int, bottom string) {
 		fmt.Fprintf(&builder, "interface %s%d {\n\treadonly x: %s%d_1;\n}\n", head, member, link, member)
 		for level := 1; level < overflowingUnionsDepth; level++ {
-			fmt.Fprintf(&builder, "interface %s%d_%d {\n\treadonly x: %s%d_%d;\n}\n", link, member, level, link, member, level+1)
+			fmt.Fprintf(
+				&builder,
+				"interface %s%d_%d {\n\treadonly x: %s%d_%d;\n}\n",
+				link,
+				member,
+				level,
+				link,
+				member,
+				level+1,
+			)
 		}
-		fmt.Fprintf(&builder, "interface %s%d_%d {\n\treadonly v: number;\n%s}\n", link, member, overflowingUnionsDepth, bottom)
+		fmt.Fprintf(
+			&builder,
+			"interface %s%d_%d {\n\treadonly v: number;\n%s}\n",
+			link,
+			member,
+			overflowingUnionsDepth,
+			bottom,
+		)
 	}
 	for member := range overflowingUnionsSources {
 		chain("S", "A", member, fmt.Sprintf("\treadonly s%d: number;\n\treadonly t%d: number;\n", member, member))
@@ -66,36 +82,38 @@ func overflowingUnions() string {
 // in its relation cache. Only the checker is asked here: lowering a program of ten thousand interfaces
 // twice outran the test's bound on Cloud (job 01M6VVS1, 8 minutes), and the guard's lowering half is
 // TestAnOverflowedRelationMakesLoweringNotYet's.
-func TestACheckerHoldsTheRelationItGaveUpOn(t *testing.T) {
-	t.Parallel()
-	ctx := context.Background()
-	checked, err := load.Load([]string{writeAgreementSource(t, "main.ts", overflowingUnions())})
-	if err != nil {
-		t.Fatalf("Load: %v", err)
+func TestACheckerHoldsTheRelationItGaveUpOn(test *testing.T) {
+	test.Parallel()
+	backgroundContext := context.Background()
+	checked, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", overflowingUnions())})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	entry := checked.Files()[0]
-	typeChecker, release := checked.Checker(ctx, entry)
+	typeChecker, release := checked.Checker(backgroundContext, entry)
 	defer release()
 	if overflow := checked.RelationOverflow(typeChecker); overflow != "" || load.RelationOverflowMarked(typeChecker) {
-		t.Fatalf("before any query of its own, the checker holds %q (or an overflow mark)", overflow)
+		test.Fatalf("before any query of its own, the checker holds %q (or an overflow mark)", overflow)
 	}
 	unions := map[string]*checker.Type{}
 	for _, statement := range entry.Statements.Nodes {
 		if statement.Kind == ast.KindTypeAliasDeclaration {
-			unions[statement.Name().Text()] = typeChecker.GetDeclaredTypeOfSymbol(typeChecker.GetSymbolAtLocation(statement.Name()))
+			unions[statement.Name().Text()] = typeChecker.GetDeclaredTypeOfSymbol(
+				typeChecker.GetSymbolAtLocation(statement.Name()),
+			)
 		}
 	}
 	if unions["U1"] == nil || unions["U2"] == nil {
-		t.Fatalf("found the unions %v, want U1 and U2", unions)
+		test.Fatalf("found the unions %v, want U1 and U2", unions)
 	}
 	if typeChecker.IsTypeAssignableTo(unions["U1"], unions["U2"]) {
-		t.Fatal("U1 is assignable to U2 within the budget; the pin needs a relation that spends it")
+		test.Fatal("U1 is assignable to U2 within the budget; the pin needs a relation that spends it")
 	}
 	if !load.RelationOverflowMarked(typeChecker) {
-		t.Fatal("after the overflowing query, no relation cache holds an overflow mark")
+		test.Fatal("after the overflowing query, no relation cache holds an overflow mark")
 	}
 	if overflow := checked.RelationOverflow(typeChecker); !strings.Contains(overflow, "TS2859") {
-		t.Fatalf("after the overflowing query, RelationOverflow gave %q, want a TS2859", overflow)
+		test.Fatalf("after the overflowing query, RelationOverflow gave %q, want a TS2859", overflow)
 	}
 }
 
@@ -103,33 +121,37 @@ func TestACheckerHoldsTheRelationItGaveUpOn(t *testing.T) {
 // the assignable relation's cache, as checkTypeRelatedToEx leaves one (relater.go:382), with no TS2859
 // beside it: the road a diagnostic dropped at TypeToString's deepest nesting leaves, and the one the
 // guard must still see.
-func TestAnOverflowedRelationMakesLoweringNotYet(t *testing.T) {
-	t.Parallel()
-	ctx := context.Background()
-	checked, err := load.Load([]string{writeAgreementSource(t, "main.ts", "const total: number = 1 + 2;\nconsole.log(String(total));\n")})
-	if err != nil {
-		t.Fatalf("Load: %v", err)
+func TestAnOverflowedRelationMakesLoweringNotYet(test *testing.T) {
+	test.Parallel()
+	backgroundContext := context.Background()
+	checked, loadError := load.Load(
+		[]string{writeAgreementSource(test, "main.ts", "const total: number = 1 + 2;\nconsole.log(String(total));\n")},
+	)
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
-	typeChecker, release := checked.Checker(ctx, checked.Files()[0])
+	typeChecker, release := checked.Checker(backgroundContext, checked.Files()[0])
 	defer release()
-	if _, err := Lower(ctx, checked); err != nil {
-		t.Fatalf("the control, its checker holding no overflow: %v", err)
+	if _, lowerError := Lower(backgroundContext, checked); lowerError != nil {
+		test.Fatalf("the control, its checker holding no overflow: %v", lowerError)
 	}
-	markRelationOverflow(t, typeChecker)
-	_, err = Lower(ctx, checked)
+	markRelationOverflow(test, typeChecker)
+	_, lowerError := Lower(backgroundContext, checked)
 	var notYet *NotYet
-	if !errors.As(err, &notYet) || !strings.Contains(notYet.Error(), "gave up on as too complex") || !strings.Contains(notYet.Error(), "marked as overflowed") {
-		t.Fatalf("lowering with an overflow marked: got %v, want the guard's NotYet", err)
+	if !errors.As(lowerError, &notYet) ||
+		!strings.Contains(notYet.Error(), "gave up on as too complex") ||
+		!strings.Contains(notYet.Error(), "marked as overflowed") {
+		test.Fatalf("lowering with an overflow marked: got %v, want the guard's NotYet", lowerError)
 	}
 }
 
 // markRelationOverflow plants an overflow mark in the checker's assignable relation cache, as
 // checkTypeRelatedToEx leaves one (relater.go:382), with no TS2859 beside it.
-func markRelationOverflow(t *testing.T, typeChecker *checker.Checker) {
-	t.Helper()
+func markRelationOverflow(test *testing.T, typeChecker *checker.Checker) {
+	test.Helper()
 	relation := reflect.ValueOf(typeChecker).Elem().FieldByName("assignableRelation")
 	if !relation.IsValid() || relation.IsNil() {
-		t.Fatal("the checker's assignable relation isn't where the guard reads it")
+		test.Fatal("the checker's assignable relation isn't where the guard reads it")
 	}
 	field := relation.Elem().FieldByName("results")
 	results := reflect.NewAt(field.Type(), field.Addr().UnsafePointer()).Elem()

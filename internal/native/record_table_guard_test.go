@@ -33,7 +33,13 @@ var recordTableReaders = map[string]int{
 
 // recordTableRetainers are the calls that keep or join what they're given: a table named in one of
 // their statements is handed on.
-var recordTableRetainers = []string{"adamic_retain", "adamic_graph_retain", "adamic_graph_hold", "adamic_graph_take", "adamic_graph_merge"}
+var recordTableRetainers = []string{
+	"adamic_retain",
+	"adamic_graph_retain",
+	"adamic_graph_hold",
+	"adamic_graph_take",
+	"adamic_graph_merge",
+}
 
 type recordTableAccess struct {
 	file, function string
@@ -51,9 +57,9 @@ func recordGuardTokens(source string) []storageToken {
 	lines := strings.Split(source, "\n")
 	directives := map[int]bool{}
 	continued := false
-	for i, line := range lines {
+	for index, line := range lines {
 		if continued || strings.HasPrefix(strings.TrimSpace(line), "#") {
-			directives[i+1] = true
+			directives[index+1] = true
 			continued = strings.HasSuffix(strings.TrimSpace(line), "\\")
 		}
 	}
@@ -95,12 +101,15 @@ func recordTableAccesses(file, source string) []recordTableAccess {
 	within := make([]string, len(tokens))
 	depth, parens, parameters := 0, 0, 0
 	candidate, function := "", ""
-	for i, token := range tokens {
+	for index, token := range tokens {
 		switch token.text {
 		case "(":
-			if depth == 0 && parens == 0 && cStorageIdentifier.MatchString(text(i-1)) && !storageQualifierGroups[text(i-1)] {
-				candidate = text(i - 1)
-				parameters = i
+			if depth == 0 &&
+				parens == 0 &&
+				cStorageIdentifier.MatchString(text(index-1)) &&
+				!storageQualifierGroups[text(index-1)] {
+				candidate = text(index - 1)
+				parameters = index
 			}
 			parens++
 		case ")":
@@ -108,9 +117,9 @@ func recordTableAccesses(file, source string) []recordTableAccess {
 		case "{":
 			if depth == 0 {
 				function = ""
-				if text(i-1) == ")" && candidate != "" {
+				if text(index-1) == ")" && candidate != "" {
 					function = candidate
-					for parameter := parameters; parameter < i; parameter++ {
+					for parameter := parameters; parameter < index; parameter++ {
 						within[parameter] = function
 					}
 				}
@@ -127,26 +136,26 @@ func recordTableAccesses(file, source string) []recordTableAccess {
 			}
 		}
 		if depth > 0 {
-			within[i] = function
+			within[index] = function
 		}
 	}
 	// records are the names a function gives records, and mentions whether it names one at all.
 	records := map[string]map[string]bool{}
 	mentions := map[string]bool{}
-	for i, token := range tokens {
-		name := within[i]
+	for index, token := range tokens {
+		name := within[index]
 		if records[name] == nil {
 			records[name] = map[string]bool{}
 		}
-		if strings.HasPrefix(token.text, "adamic_record_") && text(i+1) == "(" {
+		if strings.HasPrefix(token.text, "adamic_record_") && text(index+1) == "(" {
 			mentions[name] = true
-			if cStorageIdentifier.MatchString(text(i+2)) && (text(i+3) == "," || text(i+3) == ")") {
-				records[name][text(i+2)] = true
+			if cStorageIdentifier.MatchString(text(index+2)) && (text(index+3) == "," || text(index+3) == ")") {
+				records[name][text(index+2)] = true
 			}
 		}
-		if token.text == "adamic_record" && text(i+1) == "*" {
+		if token.text == "adamic_record" && text(index+1) == "*" {
 			mentions[name] = true
-			next := i + 2
+			next := index + 2
 			if text(next) == "const" {
 				next++
 			}
@@ -182,19 +191,23 @@ func recordTableAccesses(file, source string) []recordTableAccess {
 		return text(after) != "->"
 	}
 	var found []recordTableAccess
-	for i, token := range tokens {
-		name := within[i]
-		if token.text == "table" && text(i+1) == "(" && text(i-1) != "." && text(i-1) != "->" {
+	for index, token := range tokens {
+		name := within[index]
+		if token.text == "table" && text(index+1) == "(" && text(index-1) != "." && text(index-1) != "->" {
 			found = append(found, recordTableAccess{file, name, token.line, true, true})
 			continue
 		}
-		if token.text != "slots" || text(i+1) != "[" || text(i+2) != "0" || text(i+3) != "]" || (text(i-1) != "->" && text(i-1) != ".") {
+		if token.text != "slots" ||
+			text(index+1) != "[" ||
+			text(index+2) != "0" ||
+			text(index+3) != "]" ||
+			(text(index-1) != "->" && text(index-1) != ".") {
 			continue
 		}
-		receiver := text(i - 2)
+		receiver := text(index - 2)
 		named := cStorageIdentifier.MatchString(receiver)
 		if (named && records[name][receiver]) || (!named && mentions[name]) {
-			found = append(found, recordTableAccess{file, name, token.line, false, handed(i)})
+			found = append(found, recordTableAccess{file, name, token.line, false, handed(index)})
 		}
 	}
 	return found
@@ -220,9 +233,19 @@ func recordTableProblems(sources map[string]string) []string {
 			key := access.file + ":" + access.function
 			switch {
 			case access.call:
-				problems = append(problems, fmt.Sprintf("%s:%d: %s calls record.c's table(); read a record through adamic_record_ functions", access.file, access.line, key))
+				problems = append(problems, fmt.Sprintf(
+					"%s:%d: %s calls record.c's table(); read a record through adamic_record_ functions",
+					access.file,
+					access.line,
+					key,
+				))
 			case access.handed:
-				problems = append(problems, fmt.Sprintf("%s:%d: %s hands a record's table on (retained, stored, returned or passed); a graph record's merge at birth needs the table to be the wrapper's alone", access.file, access.line, key))
+				problems = append(problems, fmt.Sprintf(
+					"%s:%d: %s hands a record's table on (retained, stored, returned or passed); a graph record's merge at birth needs the table to be the wrapper's alone",
+					access.file,
+					access.line,
+					key,
+				))
 			default:
 				reads[key]++
 			}
@@ -230,25 +253,37 @@ func recordTableProblems(sources map[string]string) []string {
 	}
 	for key, count := range reads {
 		if listed, ok := recordTableReaders[key]; !ok {
-			problems = append(problems, fmt.Sprintf("%s reads a record's table and isn't listed (reads: %d); review it and list it in recordTableReaders", key, count))
+			problems = append(problems, fmt.Sprintf(
+				"%s reads a record's table and isn't listed (reads: %d); review it and list it in recordTableReaders",
+				key,
+				count,
+			))
 		} else if listed != count {
-			problems = append(problems, fmt.Sprintf("%s reads a record's table a number of times the list doesn't say (reads: %d, listed: %d); review the change and the list", key, count, listed))
+			problems = append(problems, fmt.Sprintf(
+				"%s reads a record's table a number of times the list doesn't say (reads: %d, listed: %d); review the change and the list",
+				key,
+				count,
+				listed,
+			))
 		}
 	}
 	for key := range recordTableReaders {
 		if reads[key] == 0 {
-			problems = append(problems, fmt.Sprintf("%s is listed but reads no record's table now; take it off recordTableReaders", key))
+			problems = append(
+				problems,
+				fmt.Sprintf("%s is listed but reads no record's table now; take it off recordTableReaders", key),
+			)
 		}
 	}
 	slices.Sort(problems)
 	return problems
 }
 
-func recordTableSources(t *testing.T) map[string]string {
-	t.Helper()
-	files, err := native_runtime.ReadRuntime(native_runtime.Sources, "c")
-	if err != nil {
-		t.Fatal(err)
+func recordTableSources(test *testing.T) map[string]string {
+	test.Helper()
+	files, readRuntimeError := native_runtime.ReadRuntime(native_runtime.Sources, "c")
+	if readRuntimeError != nil {
+		test.Fatal(readRuntimeError)
 	}
 	sources := map[string]string{}
 	for _, file := range files {
@@ -257,46 +292,92 @@ func recordTableSources(t *testing.T) map[string]string {
 	return sources
 }
 
-func TestRecordTableStaysTheWrappers(t *testing.T) {
-	t.Parallel()
-	sources := recordTableSources(t)
+func TestRecordTableStaysTheWrappers(test *testing.T) {
+	test.Parallel()
+	sources := recordTableSources(test)
 	if problems := recordTableProblems(sources); len(problems) != 0 {
-		t.Fatalf("a record's table reached outside record.c:\n%s", strings.Join(problems, "\n"))
+		test.Fatalf("a record's table reached outside record.c:\n%s", strings.Join(problems, "\n"))
 	}
 	for key, count := range recordTableReaders {
-		t.Logf("%s reads a record's table %d times, in place", key, count)
+		test.Logf("%s reads a record's table %d times, in place", key, count)
 	}
 }
 
 // Each mutant rewrites one runtime file's text in memory, by exact match, and the guard must refuse it.
-func TestRecordTableGuardMutants(t *testing.T) {
-	t.Parallel()
+func TestRecordTableGuardMutants(test *testing.T) {
+	test.Parallel()
 	const ownFunction = "if (!((const adamic_map *)object->slots[0].reference)->reference_values) return false;"
 	const keyedClass = "// keyed_class is the emitter's row for the object's class, found by the class itself, or NULL.\n"
 	for _, mutant := range []struct{ name, file, before, after, refused string }{
 		// A new reader in another file that retains the table.
-		{"new reader retains", "union.c", keyedClass, "void *adamic_record_table_kept(adamic_object *object) {\n\tif (!adamic_record_is(object)) { return NULL; }\n\treturn adamic_retain(object->slots[0].reference);\n}\n\n" + keyedClass, "union.c:adamic_record_table_kept hands a record's table on"},
+		{
+			"new reader retains",
+			"union.c",
+			keyedClass,
+			"void *adamic_record_table_kept(adamic_object *object) {\n" +
+				"\tif (!adamic_record_is(object)) { return NULL; }\n" +
+				"\treturn adamic_retain(object->slots[0].reference);\n}\n\n" +
+				keyedClass,
+			"union.c:adamic_record_table_kept hands a record's table on",
+		},
 		// The listed reader keeps the table it reads.
-		{"listed reader retains", "union.c", ownFunction, "adamic_map *kept = adamic_retain(object->slots[0].reference);\n\t\tif (!kept->reference_values) return false;", "union.c:adamic_object_own_function hands a record's table on"},
+		{
+			"listed reader retains",
+			"union.c",
+			ownFunction,
+			"adamic_map *kept = adamic_retain(object->slots[0].reference);\n\t\tif (!kept->reference_values) return false;",
+			"union.c:adamic_object_own_function hands a record's table on",
+		},
 		// A reader in another file through record.c's helper.
-		{"table called outside record.c", "json_objects.c", "if (adamic_record_is(object)) stop(", "if (adamic_record_is(object) && table(object)->count == 0) stop(", "calls record.c's table()"},
+		{
+			"table called outside record.c",
+			"json_objects.c",
+			"if (adamic_record_is(object)) stop(",
+			"if (adamic_record_is(object) && table(object)->count == 0) stop(",
+			"calls record.c's table()",
+		},
 		// A new reader that only reads in place still has to be listed.
-		{"new reader unlisted", "timers_impl.h", "    if (adamic_record_is(object)) {\n        adamic_string key = ADAMIC_STRING(\"_onTimeout\");", "    if (adamic_record_is(object) && ((const adamic_map *)object->slots[0].reference)->count == 0) return false;\n    if (adamic_record_is(object)) {\n        adamic_string key = ADAMIC_STRING(\"_onTimeout\");", "timers_impl.h:timer_foreign_handle reads a record's table and isn't listed"},
+		{
+			"new reader unlisted",
+			"timers_impl.h",
+			"    if (adamic_record_is(object)) {\n        adamic_string key = ADAMIC_STRING(\"_onTimeout\");",
+			"    if (adamic_record_is(object) && ((const adamic_map *)object->slots[0].reference)->count == 0) return false;\n    if (adamic_record_is(object)) {\n        adamic_string key = ADAMIC_STRING(\"_onTimeout\");",
+			"timers_impl.h:timer_foreign_handle reads a record's table and isn't listed",
+		},
 		// The listed reader gone: the list must shrink with it.
-		{"listed reader gone", "union.c", ownFunction, "if (adamic_record_values(object) != adamic_field_reference) return false;", "take it off recordTableReaders"},
+		{
+			"listed reader gone",
+			"union.c",
+			ownFunction,
+			"if (adamic_record_values(object) != adamic_field_reference) return false;",
+			"take it off recordTableReaders",
+		},
 		// The helper made visible to other files.
-		{"table not static", "record.c", "static adamic_map *table(const adamic_record *record) {", "adamic_map *table(const adamic_record *record) {", "table() must stay static"},
+		{
+			"table not static",
+			"record.c",
+			"static adamic_map *table(const adamic_record *record) {",
+			"adamic_map *table(const adamic_record *record) {",
+			"table() must stay static",
+		},
 	} {
-		t.Run(mutant.name, func(t *testing.T) {
-			t.Parallel()
-			sources := recordTableSources(t)
+		test.Run(mutant.name, func(test *testing.T) {
+			test.Parallel()
+			sources := recordTableSources(test)
 			if found := strings.Count(sources[mutant.file], mutant.before); found != 1 {
-				t.Fatalf("the mutant's text is in %s %d times, want once", mutant.file, found)
+				test.Fatalf("the mutant's text is in %s %d times, want once", mutant.file, found)
 			}
 			sources[mutant.file] = strings.Replace(sources[mutant.file], mutant.before, mutant.after, 1)
 			problems := recordTableProblems(sources)
-			if !slices.ContainsFunc(problems, func(problem string) bool { return strings.Contains(problem, mutant.refused) }) {
-				t.Fatalf("the guard didn't refuse it with %q; it said:\n%s", mutant.refused, strings.Join(problems, "\n"))
+			if !slices.ContainsFunc(
+				problems,
+				func(problem string) bool { return strings.Contains(problem, mutant.refused) },
+			) {
+				test.Fatalf(
+					"the guard didn't refuse it with %q; it said:\n%s",
+					mutant.refused,
+					strings.Join(problems, "\n"),
+				)
 			}
 		})
 	}

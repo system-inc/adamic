@@ -8,21 +8,21 @@ All four requested fixtures moved with `git mv`; their source bytes, including p
 
 Before is `.a`, after is `.ts`. Each repeated identifier means equal exits and byte-identical stdout and stderr. N and J denote native and JavaScript.
 
-| File (now .ts) | Native before | Native after | JavaScript before | JavaScript after | Identical |
-| --- | --- | --- | --- | --- | --- |
-| assertions/19_identifier_kind.ts | N1 | N1 | J1 | J1 | yes |
-| lane1/optional-read.ts | N2 | N2 | J2 | J2 | yes |
-| lane4b/fixtures/optional-absent.ts | N3 | N3 | J3 | J3 | yes |
-| lane4b/fixtures/optional-receiver.ts | N4 | N4 | J4 | J4 | yes |
+| File (now .ts)                       | Native before | Native after | JavaScript before | JavaScript after | Identical |
+| ------------------------------------ | ------------- | ------------ | ----------------- | ---------------- | --------- |
+| assertions/19_identifier_kind.ts     | N1            | N1           | J1                | J1               | yes       |
+| lane1/optional-read.ts               | N2            | N2           | J2                | J2               | yes       |
+| lane4b/fixtures/optional-absent.ts   | N3            | N3           | J3                | J3               | yes       |
+| lane4b/fixtures/optional-receiver.ts | N4            | N4           | J4                | J4               | yes       |
 
 Every native result also equals its JavaScript result. None uses a type predicate, non-null assertion, or definite assignment.
 
-| Outcomes | Exit | Stdout (JSON string) | Stderr (JSON string) |
-| --- | --- | --- | --- |
-| N1, J1 | 0 | `"name\nname\nmissing\n"` | `""` |
-| N2, J2 | 0 | `"name\nmissing\n"` | `""` |
-| N3, J3 | 0 | `"absent\n"` | `""` |
-| N4, J4 | 0 | `"ok\nabsent\n"` | `""` |
+| Outcomes | Exit | Stdout (JSON string)      | Stderr (JSON string) |
+| -------- | ---- | ------------------------- | -------------------- |
+| N1, J1   | 0    | `"name\nname\nmissing\n"` | `""`                 |
+| N2, J2   | 0    | `"name\nmissing\n"`       | `""`                 |
+| N3, J3   | 0    | `"absent\n"`              | `""`                 |
+| N4, J4   | 0    | `"ok\nabsent\n"`          | `""`                 |
 
 ## Method and readers
 
@@ -102,14 +102,14 @@ The full fixtures package PASS, 233.834 seconds: 35 top-level and 763 subtests p
 The full oracle package finished in 1177.773 seconds: 2066 top-level and 6578 subtests passed (8644 passing events), 665 top-level and 107 subtests skipped (772 skip events), one top-level failure. Overall command exit 1. Stderr is empty. The sole failure was an environment prerequisite, unrelated to the fixture migration:
 
 ```text
-TestStdoutColumnsRefusesWASI
+TestStdoutColumnsRefusesWasi
 library_node_stdout_columns_test.go:246: want typed, named WASI refusal, got native: wasm32-wasi requires WASI_SYSROOT
 ```
 
 The required default setup does not install its optional WASI SDK. Installed the repository's pinned SDK with `timeout --kill-after=60s 1800 bash cloud/setup.sh --wasi-sdk > /workspace/scratch/setup-wasi.log 2>&1` (PASS, exit 0, 24.401 seconds), then sourced `/workspace/adamic-tools/env.sh` again and reran the sole failed test:
 
 ```sh
-go test ./internal/oracle -run '^TestStdoutColumnsRefusesWASI$' -count=1 -json -timeout=20m > /workspace/scratch/m8dv-wasi-rerun.jsonl 2> /workspace/scratch/m8dv-wasi-rerun.stderr
+go test ./internal/oracle -run '^TestStdoutColumnsRefusesWasi$' -count=1 -json -timeout=20m > /workspace/scratch/m8dv-wasi-rerun.jsonl 2> /workspace/scratch/m8dv-wasi-rerun.stderr
 ```
 
 PASS, exit 0, 0.453 seconds. The original full-run failure remains recorded; the full suite was not rerun. No tests, expected outcomes, or compiler code were changed to address either this setup prerequisite or the unrelated stage 2 refusal.

@@ -22,7 +22,6 @@ python3 stage1/cohere/lint/rules/typescript-no-this-alias/validate-owned.py --sc
 Redirect wrapper output to logs. Raw test logs live in evidence/*.txt.
 The report at ../../claims/wave1-07-third-report.md states counts and limitations.
 
-
 ## Owner harness completion
 
 Default .a discovery is now available through the owner handoff merged at f22d2aa1.

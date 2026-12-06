@@ -1,14 +1,46 @@
 'use strict';
-const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),assert=require('node:assert/strict'),ts=require('/workspace/adamic/stage3/api/node_modules/typescript');
-const s='/workspace/scratch/core-compare',count=JSON.parse(fs.readFileSync(s+'/COUNT.json'));
-assert(count.complete&&count.mixed===0&&count.differences===0,'measurement gate not met');
-assert(JSON.parse(fs.readFileSync(s+'/RECONCILED.json')).complete,'independent reconciliation missing');
-assert(JSON.parse(fs.readFileSync(s+'/CONTROL.json')).complete,'whole-lane control missing');
-const root='/workspace/adamic/stage3/adapt/99-correctness-core-compare';assert(!fs.existsSync(root),'directory exists');
-const text=fs.readFileSync(s+'/before/src/compiler/core.ts','utf8').replaceAll('\r\n','\n'),sf=ts.createSourceFile('core.ts',text,ts.ScriptTarget.Latest,true),nodes=sf.statements.filter(n=>ts.isFunctionDeclaration(n)&&n.name?.text==='compareComparableValues');assert.equal(nodes.length,3);
-const measured=JSON.parse(fs.readFileSync(s+'/instrument.json')),before=text.slice(nodes[0].getStart(sf),nodes[2].end);assert.equal(nodes[2].getText(sf),measured.original);const after=before.replace(measured.original,measured.candidate),hash=x=>crypto.createHash('sha256').update(x).digest('hex');
-fs.mkdirSync(root);fs.writeFileSync(root+'/owners.json',JSON.stringify([{file:'core.ts',owner:'compareComparableValues',before,after,beforeSha256:hash(before),afterSha256:hash(after)}],null,2)+'\n');
-fs.writeFileSync(root+'/adapt.cjs',`'use strict';
+const fs = require('node:fs'),
+    path = require('node:path'),
+    crypto = require('node:crypto'),
+    assert = require('node:assert/strict'),
+    ts = require('/workspace/adamic/stage3/api/node_modules/typescript');
+const s = '/workspace/scratch/core-compare',
+    count = JSON.parse(fs.readFileSync(s + '/COUNT.json'));
+assert(count.complete && count.mixed === 0 && count.differences === 0, 'measurement gate not met');
+assert(JSON.parse(fs.readFileSync(s + '/RECONCILED.json')).complete, 'independent reconciliation missing');
+assert(JSON.parse(fs.readFileSync(s + '/CONTROL.json')).complete, 'whole-lane control missing');
+const root = '/workspace/adamic/stage3/adapt/99-correctness-core-compare';
+assert(!fs.existsSync(root), 'directory exists');
+const text = fs.readFileSync(s + '/before/src/compiler/core.ts', 'utf8').replaceAll('\r\n', '\n'),
+    sf = ts.createSourceFile('core.ts', text, ts.ScriptTarget.Latest, true),
+    nodes = sf.statements.filter((n) => ts.isFunctionDeclaration(n) && n.name?.text === 'compareComparableValues');
+assert.equal(nodes.length, 3);
+const measured = JSON.parse(fs.readFileSync(s + '/instrument.json')),
+    before = text.slice(nodes[0].getStart(sf), nodes[2].end);
+assert.equal(nodes[2].getText(sf), measured.original);
+const after = before.replace(measured.original, measured.candidate),
+    hash = (x) => crypto.createHash('sha256').update(x).digest('hex');
+fs.mkdirSync(root);
+fs.writeFileSync(
+    root + '/owners.json',
+    JSON.stringify(
+        [
+            {
+                file: 'core.ts',
+                owner: 'compareComparableValues',
+                before,
+                after,
+                beforeSha256: hash(before),
+                afterSha256: hash(after),
+            },
+        ],
+        null,
+        2,
+    ) + '\n',
+);
+fs.writeFileSync(
+    root + '/adapt.cjs',
+    `'use strict';
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const pins=require('./owners.json');
 const hash=s=>crypto.createHash('sha256').update(s).digest('hex');
@@ -36,5 +68,6 @@ function main(){
 }
 module.exports={plan};
 if(require.main===module){try{main();}catch(error){console.error(error.message);process.exitCode=1;}}
-`);
+`,
+);
 console.log('constructed only after completed zero-mixed, zero-difference lane count');

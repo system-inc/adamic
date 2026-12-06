@@ -1,6 +1,12 @@
-interface Root { readonly kind: 'Holder'; }
-interface View extends Root { readonly value: number | string; }
-interface Other { value: string | undefined; }
+interface Root {
+    readonly kind: 'Holder';
+}
+interface View extends Root {
+    readonly value: number | string;
+}
+interface Other {
+    value: string | undefined;
+}
 const raw = { kind: 'Holder' as const, value: 3 };
 const base: Root = raw;
 const viewed = base as View;

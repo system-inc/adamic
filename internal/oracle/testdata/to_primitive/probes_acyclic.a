@@ -5,14 +5,14 @@
 // link (#yeep0sx); probes.a keeps the cycle as that stop's pin.
 type Item = string | null | undefined | object;
 function show(value: unknown): string {
-	return String(value) + '|' + `${value}`;
+    return String(value) + '|' + `${value}`;
 }
 let calls = 0;
 class Count {
-	toString(): string {
-		calls++;
-		return 'c' + String(calls);
-	}
+    toString(): string {
+        calls++;
+        return 'c' + String(calls);
+    }
 }
 console.log(show(new Count()) + ' ' + String(calls));
 const a: Item[] = [];
@@ -27,9 +27,9 @@ arr.push(undefined);
 arr.push('b');
 console.log(show(arr));
 class Named {
-	name = 'n';
-	toString(): string {
-		return this.name + '!';
-	}
+    name = 'n';
+    toString(): string {
+        return this.name + '!';
+    }
 }
 console.log(show(new Named()));

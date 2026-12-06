@@ -20,7 +20,8 @@ export function policyMessage(rule: string, id: string, fields: readonly string[
             text =
                 'Identifier "{{name}}" abbreviates "{{word}}". {{advice}} A name is written once and read everywhere, so the letters saved at the declaration are paid back at every call site by a reader who has to expand the abbreviation themselves and hope they expanded it the way the author meant.';
             break;
-        default: return panic(`unknown abbreviation message ${id}`);
+        default:
+            return panic(`unknown abbreviation message ${id}`);
     }
     for(let index = 0; index < fields.length; index += 2) {
         const name = fields[index] ?? panic('field name');

@@ -20,11 +20,11 @@ const countTypeBudgetSpentAfter = 2500
 // countTypeBudgetPlanted plants, while the pin runs, a relation budget spent once countTypeTargets has asked
 // countTypeBudgetSpentAfter times, as the tally counts them, through relationOverflowStandIn, and returns the tally
 // (#wavembw).
-func countTypeBudgetPlanted(t *testing.T) *countTypeClassesCounts {
-	t.Helper()
+func countTypeBudgetPlanted(test *testing.T) *countTypeClassesCounts {
+	test.Helper()
 	tally := &countTypeClassesCounts{}
 	countTypeClassesTally.Store(tally)
-	t.Cleanup(func() { countTypeClassesTally.Store(nil) })
+	test.Cleanup(func() { countTypeClassesTally.Store(nil) })
 	standIn := func() string {
 		if tally.asks.Load() >= countTypeBudgetSpentAfter {
 			return firstLinkBudgetSpentPlanted
@@ -32,39 +32,52 @@ func countTypeBudgetPlanted(t *testing.T) *countTypeClassesCounts {
 		return ""
 	}
 	relationOverflowStandIn.Store(&standIn)
-	t.Cleanup(func() { relationOverflowStandIn.Store(nil) })
+	test.Cleanup(func() { relationOverflowStandIn.Store(nil) })
 	return tally
 }
 
 // countTypeBudgetLoaded is countTypeBudgetSource(80) loaded, with the asks its count-target matrix makes unplanted,
 // which must pass the planted budget by more than one read's asks, or the pins would prove nothing (#wavembw).
-func countTypeBudgetLoaded(t *testing.T) *load.Program {
-	t.Helper()
+func countTypeBudgetLoaded(test *testing.T) *load.Program {
+	test.Helper()
 	tally := &countTypeClassesCounts{}
 	countTypeClassesTally.Store(tally)
 	defer countTypeClassesTally.Store(nil)
-	if _, err := lowerSourceAs(t, countTypeBudgetSource(80), ".ts"); err != nil {
-		t.Fatalf("the budget program, unplanted: %v, want it lowered", err)
+	if _, lowerSourceAsError := lowerSourceAs(test, countTypeBudgetSource(80), ".ts"); lowerSourceAsError != nil {
+		test.Fatalf("the budget program, unplanted: %v, want it lowered", lowerSourceAsError)
 	}
-	if runs, asks := tally.runs.Load(), tally.asks.Load(); runs == 0 || asks/runs <= countTypeBudgetSpentAfter+countTypeBudgetEvery {
-		t.Fatalf("the budget program's matrix asked %d times in %d runs, not more than %d a run, so a budget spent after %d asks never stops it", asks, runs, countTypeBudgetSpentAfter+countTypeBudgetEvery, countTypeBudgetSpentAfter)
+	if runs, asks := tally.runs.Load(), tally.asks.Load(); runs == 0 ||
+		asks/runs <= countTypeBudgetSpentAfter+countTypeBudgetEvery {
+		test.Fatalf(
+			"the budget program's matrix asked %d times in %d runs, not more than %d a run, so a budget spent after %d asks never stops it",
+			asks,
+			runs,
+			countTypeBudgetSpentAfter+countTypeBudgetEvery,
+			countTypeBudgetSpentAfter,
+		)
 	}
-	loaded, err := load.Load([]string{writeAgreementSource(t, "main.ts", countTypeBudgetSource(80))})
-	if err != nil {
-		t.Fatalf("Load: %v", err)
+	loaded, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", countTypeBudgetSource(80))})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	return loaded
 }
 
 // countTypeBudgetAsksStopped holds the asks a planted run made to the planted ask and at most one read's asks past it
 // (#wavembw).
-func countTypeBudgetAsksStopped(t *testing.T, tally *countTypeClassesCounts) {
-	t.Helper()
-	if asks := tally.asks.Load(); asks < countTypeBudgetSpentAfter || asks > countTypeBudgetSpentAfter+countTypeBudgetEvery {
-		t.Errorf("countTypeTargets asked %d times past a budget spent after %d asks, want it stopped within %d asks of it", asks, countTypeBudgetSpentAfter, countTypeBudgetEvery)
+func countTypeBudgetAsksStopped(test *testing.T, tally *countTypeClassesCounts) {
+	test.Helper()
+	if asks := tally.asks.Load(); asks < countTypeBudgetSpentAfter ||
+		asks > countTypeBudgetSpentAfter+countTypeBudgetEvery {
+		test.Errorf(
+			"countTypeTargets asked %d times past a budget spent after %d asks, want it stopped within %d asks of it",
+			asks,
+			countTypeBudgetSpentAfter,
+			countTypeBudgetEvery,
+		)
 	}
 	if runs := tally.runs.Load(); runs != 0 {
-		t.Errorf("%d runs of countTypeTargets ran to their end past the spent budget, want none", runs)
+		test.Errorf("%d runs of countTypeTargets ran to their end past the spent budget, want none", runs)
 	}
 }
 
@@ -75,21 +88,28 @@ func countTypeBudgetAsksStopped(t *testing.T, tally *countTypeClassesCounts) {
 // stopping within one read of the 2,500th, and no run of the matrix reaching its end to write its rows. Mutant
 // (count-types-budget.mutants.md, A): the read dropped, and the program lowers.
 //
-// Not parallel: countTypeClassesTally and relationOverflowStandIn reach every lowering in the package while they're set,
-// and no parallel test runs beside a sequential one.
-func TestCountTypeTargetsStopWhereTheBudgetIsSpent(t *testing.T) {
-	loaded := countTypeBudgetLoaded(t)
-	tally := countTypeBudgetPlanted(t)
-	program, err := Lower(context.Background(), loaded)
+// Not parallel: countTypeClassesTally and relationOverflowStandIn reach every lowering in the package while they're
+// set, and no parallel test runs beside a sequential one.
+func TestCountTypeTargetsStopWhereTheBudgetIsSpent(test *testing.T) {
+	loaded := countTypeBudgetLoaded(test)
+	tally := countTypeBudgetPlanted(test)
+	program, lowerError := Lower(context.Background(), loaded)
 	var notYet *NotYet
-	if !errors.As(err, &notYet) {
-		t.Fatalf("an ordinary lowering past a budget spent partway through its count targets: got %v and a program %t, want a NotYet", err, program != nil)
+	if !errors.As(lowerError, &notYet) {
+		test.Fatalf(
+			"an ordinary lowering past a budget spent partway through its count targets: got %v and a program %t, want a NotYet",
+			lowerError,
+			program != nil,
+		)
 	}
-	want := "resolveCountTypes' count targets, asked until a type relation the checker gave up on as too complex, whose answer lowering read (" + firstLinkBudgetSpentPlanted + ")"
+	want := "resolveCountTypes' count targets, asked until a type relation the checker gave up on as too complex, " +
+		"whose answer lowering read (" +
+		firstLinkBudgetSpentPlanted +
+		")"
 	if notYet.What != want || notYet.Where != "main.ts" {
-		t.Errorf("the stop: got %q at %q, want %q at main.ts", notYet.What, notYet.Where, want)
+		test.Errorf("the stop: got %q at %q, want %q at main.ts", notYet.What, notYet.Where, want)
 	}
-	countTypeBudgetAsksStopped(t, tally)
+	countTypeBudgetAsksStopped(test, tally)
 }
 
 // In a first link the same stop is findCycles', which firstLinkPass records as the spent budget's Error row on
@@ -99,31 +119,41 @@ func TestCountTypeTargetsStopWhereTheBudgetIsSpent(t *testing.T) {
 // resolveCountTypes runs (#wavembw). Mutant (count-types-budget.mutants.md, A) turns it red too: the matrix runs to its
 // end and writes every row.
 //
-// Not parallel: countTypeClassesTally and relationOverflowStandIn reach every lowering in the package while they're set,
-// and no parallel test runs beside a sequential one.
-func TestCountTypeTargetsFirstLinkStopsAtTheSpentBudget(t *testing.T) {
-	loaded := countTypeBudgetLoaded(t)
-	tally := countTypeBudgetPlanted(t)
-	program, err := LowerWithOptions(context.Background(), loaded, Options{FirstLinkTraps: true})
-	if err != nil {
-		t.Fatalf("a first-link lowering past a budget spent partway through its count targets: %v, want its rows", err)
+// Not parallel: countTypeClassesTally and relationOverflowStandIn reach every lowering in the package while they're
+// set, and no parallel test runs beside a sequential one.
+func TestCountTypeTargetsFirstLinkStopsAtTheSpentBudget(test *testing.T) {
+	loaded := countTypeBudgetLoaded(test)
+	tally := countTypeBudgetPlanted(test)
+	program, lowerWithOptionsError := LowerWithOptions(context.Background(), loaded, Options{FirstLinkTraps: true})
+	if lowerWithOptionsError != nil {
+		test.Fatalf(
+			"a first-link lowering past a budget spent partway through its count targets: %v, want its rows",
+			lowerWithOptionsError,
+		)
 	}
-	countTypeBudgetAsksStopped(t, tally)
+	countTypeBudgetAsksStopped(test, tally)
 	if len(program.FunctionTypeTargets) != 0 {
-		t.Errorf("FunctionTypeTargets holds %d rows past the spent budget, want none", len(program.FunctionTypeTargets))
+		test.Errorf(
+			"FunctionTypeTargets holds %d rows past the spent budget, want none",
+			len(program.FunctionTypeTargets),
+		)
 	}
 	at := slices.IndexFunc(program.Traps, func(row ir.Trap) bool { return row.Phase == "findCycles" })
 	if at < 0 {
-		t.Fatalf("no findCycles row among %+v", program.Traps)
+		test.Fatalf("no findCycles row among %+v", program.Traps)
 	}
-	firstLinkBudgetRow(t, program.Traps[at], "findCycles", firstLinkBudgetSpentPlanted)
+	firstLinkBudgetRow(test, program.Traps[at], "findCycles", firstLinkBudgetSpentPlanted)
 	abandoned := map[string]bool{}
 	for _, entry := range program.TrapJudgmentsAbandoned {
 		abandoned[entry.Pass] = true
 	}
 	for _, pass := range []string{"findCycles", "checkClosureSpreadLayouts"} {
 		if !abandoned[pass] {
-			t.Errorf("%s isn't abandoned past the spent budget: TrapJudgmentsAbandoned %+v", pass, program.TrapJudgmentsAbandoned)
+			test.Errorf(
+				"%s isn't abandoned past the spent budget: TrapJudgmentsAbandoned %+v",
+				pass,
+				program.TrapJudgmentsAbandoned,
+			)
 		}
 	}
 }
@@ -137,11 +167,11 @@ func TestCountTypeTargetsFirstLinkStopsAtTheSpentBudget(t *testing.T) {
 //
 // Not parallel: countTypeClassesTally counts every lowering in the package while it's set, and no parallel test runs
 // beside a sequential one.
-func TestCountTypeTargetsPrunePrimitiveTargets(t *testing.T) {
-	program, check, _ := viewedElementsProgram(t, writeAgreementSource(t, "main.ts", countTypePruneSource))
+func TestCountTypeTargetsPrunePrimitiveTargets(test *testing.T) {
+	program, check, _ := viewedElementsProgram(test, writeAgreementSource(test, "main.ts", countTypePruneSource))
 	entry := program.Files()[0]
 	declared := func(kind ast.Kind, name string) *checker.Type {
-		return countTypeClassesDeclared(t, check, entry, kind, name)
+		return countTypeClassesDeclared(test, check, entry, kind, name)
 	}
 	var arrows []*checker.Type
 	countTypeClassesFind(entry, func(node *ast.Node) bool {
@@ -151,25 +181,34 @@ func TestCountTypeTargetsPrunePrimitiveTargets(t *testing.T) {
 		return false
 	})
 	if len(arrows) != 2 {
-		t.Fatalf("the fixture has %d arrow functions, want held's and anything's", len(arrows))
+		test.Fatalf("the fixture has %d arrow functions, want held's and anything's", len(arrows))
 	}
-	records := []*checker.Type{declared(ast.KindFunctionDeclaration, "increment"), declared(ast.KindFunctionDeclaration, "shout"), arrows[0], arrows[1]}
+	records := []*checker.Type{
+		declared(ast.KindFunctionDeclaration, "increment"),
+		declared(ast.KindFunctionDeclaration, "shout"),
+		arrows[0],
+		arrows[1],
+	}
 	for _, record := range records {
 		if record.Flags()&checker.TypeFlagsObject == 0 {
-			t.Fatalf("the record %s isn't an object type, so the prune wouldn't skip it", check.TypeToString(record))
+			test.Fatalf("the record %s isn't an object type, so the prune wouldn't skip it", check.TypeToString(record))
 		}
 	}
 	count, label := declared(ast.KindVariableDeclaration, "count"), declared(ast.KindVariableDeclaration, "label")
 	held, anything := declared(ast.KindVariableDeclaration, "held"), declared(ast.KindVariableDeclaration, "anything")
 	if count.Flags() != checker.TypeFlagsNumber || label.Flags() != checker.TypeFlagsString {
-		t.Fatalf("count is %s and label %s, want number and string", check.TypeToString(count), check.TypeToString(label))
+		test.Fatalf(
+			"count is %s and label %s, want number and string",
+			check.TypeToString(count),
+			check.TypeToString(label),
+		)
 	}
 	targets := map[int]*checker.Type{}
 	for _, target := range []*checker.Type{count, label, held, anything, records[0]} {
 		targets[int(target.Id())] = target
 	}
 	if len(targets) != 5 {
-		t.Fatalf("the five targets are %d types", len(targets))
+		test.Fatalf("the five targets are %d types", len(targets))
 	}
 	lowering := &lowering{program: program, checker: check, result: &ir.Program{}, this: -1, functionIndex: -1}
 	for index, record := range records {
@@ -178,15 +217,25 @@ func TestCountTypeTargetsPrunePrimitiveTargets(t *testing.T) {
 	tally := &countTypeClassesCounts{}
 	countTypeClassesTally.Store(tally)
 	defer countTypeClassesTally.Store(nil)
-	if err := lowering.countTypeTargets(targets); err != nil {
-		t.Fatalf("countTypeTargets: %v", err)
+	if countTypeTargetsError := lowering.countTypeTargets(targets); countTypeTargetsError != nil {
+		test.Fatalf("countTypeTargets: %v", countTypeTargetsError)
 	}
 	sourceClasses, pairs := tally.sourceClasses.Load(), tally.pairs.Load()
 	if pruned := tally.pruned.Load(); pruned != 2*sourceClasses {
-		t.Errorf("the prune skipped %d pairs, want count's and label's classes times the %d record classes, %d", pruned, sourceClasses, 2*sourceClasses)
+		test.Errorf(
+			"the prune skipped %d pairs, want count's and label's classes times the %d record classes, %d",
+			pruned,
+			sourceClasses,
+			2*sourceClasses,
+		)
 	}
 	if asks := tally.asks.Load(); asks != pairs-2*sourceClasses {
-		t.Errorf("countTypeTargets asked %d times of %d class pairs, want %d: every pair but count's and label's", asks, pairs, pairs-2*sourceClasses)
+		test.Errorf(
+			"countTypeTargets asked %d times of %d class pairs, want %d: every pair but count's and label's",
+			asks,
+			pairs,
+			pairs-2*sourceClasses,
+		)
 	}
 	every := []int{0, 1, 2, 3}
 	for _, want := range []struct {
@@ -196,7 +245,14 @@ func TestCountTypeTargetsPrunePrimitiveTargets(t *testing.T) {
 	}{{"count", count, []int{}}, {"label", label, []int{}}, {"held", held, every}, {"anything", anything, every}} {
 		row, present := lowering.result.FunctionTypeTargets[int(want.target.Id())]
 		if !present || row == nil || !slices.Equal(row, want.row) {
-			t.Errorf("%s's %s has row %v (present %t), want %v", want.name, check.TypeToString(want.target), row, present, want.row)
+			test.Errorf(
+				"%s's %s has row %v (present %t), want %v",
+				want.name,
+				check.TypeToString(want.target),
+				row,
+				present,
+				want.row,
+			)
 		}
 	}
 	for id, target := range targets {
@@ -207,7 +263,7 @@ func TestCountTypeTargetsPrunePrimitiveTargets(t *testing.T) {
 			}
 		}
 		if row := lowering.result.FunctionTypeTargets[id]; !slices.Equal(row, asked) {
-			t.Errorf("%s has row %v, but asking each record gives %v", check.TypeToString(target), row, asked)
+			test.Errorf("%s has row %v, but asking each record gives %v", check.TypeToString(target), row, asked)
 		}
 	}
 }

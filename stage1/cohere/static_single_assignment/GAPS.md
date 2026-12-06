@@ -6,7 +6,7 @@ Every place stage 0 refused the port is below, as the smallest program that show
 
 ## How it's held
 
-`static_single_assignment_test.go` runs `testdata/cohere_side_test.go` inside cohere's module by overlay. That side writes the cases the port reads: the module's own ten tests' functions, built with those tests' own helpers; the 695 functions React Compiler's own fixtures lower to in cohere's high-level IR (`testdata/react_graphs.txt.gz`, README.md says how it's exported); and 2,000 functions generated from a seed. It runs the module's passes on each, unchanged, and prints what they made. The port (`main.ts`, on an IR of its own, the module tests' IR with a terminal's places added) prints the same, natively under the sanitizers, on Node and through the JavaScript backend, and all three must match Go byte for byte, with the native port leaking nothing. Twelve mutants, at least one per algorithm (reverse postorder twice, predecessors, evaluation order, construction three times, elimination, the operand order, the verifier twice and dominance, one round of it rather than its fixed point), must each make the port disagree with Go, natively and on Node, without failing.
+`static_single_assignment_test.go` runs `testdata/cohere_side_test.go` inside cohere's module by overlay. That side writes the cases the port reads: the ten functions cohere 5360753e's module tests built, built as those tests built them; the 695 functions React Compiler's own fixtures lower to in cohere's high-level IR (`testdata/react_graphs.txt.gz`, README.md says how it's exported); and 2,000 functions generated from a seed. It runs the module's passes on each, unchanged, and prints what they made. The port (`main.ts`, on an IR of its own, the module tests' IR with a terminal's places added) prints the same, natively under the sanitizers, on Node and through the JavaScript backend, and all three must match Go byte for byte, with the native port leaking nothing. Fourteen mutants, at least one per algorithm (reverse postorder twice, predecessors, evaluation order, construction four times, elimination twice (the trivial rule and the cycles of phis), the operand order, the verifier twice and dominance, one round of it rather than its fixed point), must each make the port disagree with Go, natively and on Node, without failing.
 
 ```sh
 go test -v -count=1 -timeout 30m ./stage1/cohere/static_single_assignment > "$TMPDIR/ssa.log" 2>&1; echo "exit=$?"
@@ -20,13 +20,13 @@ A function declaration returning a class instance lowers, and so does an arrow w
 
 ```ts
 class Box {
-	readonly id: number;
-	constructor(id: number) {
-		this.id = id;
-	}
+    readonly id: number;
+    constructor(id: number) {
+        this.id = id;
+    }
 }
 const make = (box: Box): Box => {
-	return new Box(box.id + 1);
+    return new Box(box.id + 1);
 };
 console.log(`${make(new Box(1)).id}`);
 ```
@@ -35,7 +35,7 @@ console.log(`${make(new Box(1)).id}`);
 gaps/1_block_arrow_returning_class.ts:7:33: Adamic 0.1 refuses a value without nominal ancestry seen as Box; construct that class or a subclass; use an interface for structural values (adamic/nominal-class)        (Node prints 2)
 ```
 
-The place it names is the body's `{`. `viewSite` (internal/lower/invariance.go) takes an arrow's body as a view of its return type whatever the body is, which is right for an expression and wrong for a block: `classViewRefusal` then asks what type the block itself has, and a block is no `Box`. The `return` inside is a view site of its own and is judged there. It's an inference from reading the code that the case wants `node.Kind != ast.KindBlock`; the program is the evidence.
+The place it names is the body's `{`. `viewSite` (internal/lower/lowering_widening_sites.go) takes an arrow's body as a view of its return type whatever the body is, which is right for an expression and wrong for a block: `classViewRefusal` then asks what type the block itself has, and a block is no `Box`. The `return` inside is a view site of its own and is judged there. It's an inference from reading the code that the case wants `node.Kind != ast.KindBlock`; the program is the evidence.
 
 **Around it:** the driver's adapter makes its placeholder block in a named function, `placeholderOf` (main.ts), which the adapter's `placeholder` arrow calls as an expression.
 
@@ -57,7 +57,7 @@ Stage 0 knows it: `internal/lower/lower_test.go` pins the same message for a met
 
 ## The cycle rule's cost
 
-Not a gap: stage 0 is right by its rule (docs/memory.md, "Cycles"), and what the rule costs this port's shape is worth writing down, since every IR that adopts these passes will meet it.
+Not a gap: stage 0 is right by its rule (documentation/memory.md, "Cycles"), and what the rule costs this port's shape is worth writing down, since every IR that adopts these passes will meet it.
 
 The Go hands its Graph callbacks that capture the graph: a visitor that renames a place through `graph.WithIdentifier`. A variable a function value captures is a slot, and the finder follows a function type to every function value in the program that can be seen as it. A visitor written `(place) => graph.withIdentifier(...)` takes one parameter, and a function of one parameter can be seen as one of two, so it can be seen as Graph's own `withIdentifier: (place: P, identifier: IdentifierId) => P`. The graph could then hold the visitor that holds the graph, and the finder refuses `graph`:
 
@@ -70,6 +70,8 @@ Taking the role it ignores, `(place, _role) => ...`, makes the visitor a functio
 ## Where the port differs from the Go, and not because of stage 0
 
 Each file says so at its top. In short: the ids are numbers, Edge and Role are unions of their names, a visitor renames by returning the place (0.1 has no pointers), `returns` gives the place or undefined and `setReturns` writes it back, a phi's operands are an array the functions in phi.ts return anew, and the Go's pooled scratch memory (Go's costs, measured on Go) is working memory made per call.
+
+One check of the Go's verifier is not ported: `PredecessorsDisagree`, which cohere 3b6323f (#mv39hpt) added to report a block whose predecessors are not, once each, the blocks with a real edge into it. No case reaches it today, since every function the overlay verifies has its predecessors marked first, so the lists always agree, and a mutant of it could not be caught. A hand-built case in the overlay with bad predecessors (one listed twice, one with no edge) would bring it in, with the check ported beside it.
 
 ## A precondition the Go didn't state
 

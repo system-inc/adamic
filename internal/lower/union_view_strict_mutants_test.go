@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/build_cache"
+	"github.com/system-inc/adamic/internal/child_guard"
 )
 
 type unionViewStrictMutation struct {
@@ -16,44 +16,86 @@ type unionViewStrictMutation struct {
 }
 
 var unionViewStrictMutations = []unionViewStrictMutation{
-	{"Fallback", "		if !handOff {", "		if true || !handOff {", "TestUnionViewStrictLowers/array_read", []string{"array read was refused"}},
-	{"Registered", "			return nil, true, l.notYet(node, \"checked view field \"", "			l.viewSources = append(l.viewSources, viewSource{})\n			return nil, true, l.notYet(node, \"checked view field \"", "TestUnionViewStrictLowers/array_read", []string{"array read met the compiler bug"}},
+	{
+		"Fallback",
+		"		if !handOff {",
+		"		if true || !handOff {",
+		"TestUnionViewStrictLowers/array_read",
+		[]string{"array read was refused"},
+	},
+	{
+		"Registered",
+		"\t\t\treturn nil, true, lowering.notYet(\n\t\t\t\tnode,\n\t\t\t\t\"checked view field \"",
+		"\t\t\tlowering.viewSources = append(lowering.viewSources, viewSource{})\n\t\t\treturn nil, true, lowering.notYet(\n\t\t\t\tnode,\n\t\t\t\t\"checked view field \"",
+		"TestUnionViewStrictLowers/array_read",
+		[]string{"array read met the compiler bug"},
+	},
 }
 
-func unionViewStrictMutantBinary(t *testing.T, m unionViewStrictMutation) string {
-	t.Helper()
-	return buildcache.GoTestMutated(t, "", "union-view-strict-"+m.name+".test", "./internal/lower", nil, []buildcache.Mutation{{File: "internal/lower/interface_cast.go", Before: m.before, After: m.after}})
+func unionViewStrictMutantBinary(test *testing.T, mutation unionViewStrictMutation) string {
+	test.Helper()
+	return build_cache.GoTestMutated(
+		test,
+		"",
+		"union-view-strict-"+mutation.name+".test",
+		"./internal/lower",
+		nil,
+		[]build_cache.Mutation{
+			{File: "internal/lower/lowering_interface_cast.go", Before: mutation.before, After: mutation.after},
+		},
+	)
 }
 
-func TestProduct_UnionViewStrictFallbackMutant(t *testing.T) {
-	t.Parallel()
-	unionViewStrictMutantBinary(t, unionViewStrictMutations[0])
+func TestProduct_UnionViewStrictFallbackMutant(test *testing.T) {
+	test.Parallel()
+	unionViewStrictMutantBinary(test, unionViewStrictMutations[0])
 }
 
-func TestProduct_UnionViewStrictRegisteredMutant(t *testing.T) {
-	t.Parallel()
-	unionViewStrictMutantBinary(t, unionViewStrictMutations[1])
+func TestProduct_UnionViewStrictRegisteredMutant(test *testing.T) {
+	test.Parallel()
+	unionViewStrictMutantBinary(test, unionViewStrictMutations[1])
 }
 
 // The mutants run one at a time, so at most one mutant binary competes with this package's own tests on a
 // small box. Each pin fails fast under its mutant, so the walk stays far inside the test budget.
-func TestUnionViewStrictMutantsAreCaught(t *testing.T) {
-	t.Parallel()
-	for _, m := range unionViewStrictMutations {
-		t.Run(m.name, func(t *testing.T) {
-			binary := unionViewStrictMutantBinary(t, m)
-			command := exec.CommandContext(t.Context(), binary, "-test.run", "^"+strings.ReplaceAll(m.pin, "/", "$/^")+"$", "-test.count=1", "-test.v")
-			stdout, stderr, err := childguard.Capture(t.Context(), command)
+func TestUnionViewStrictMutantsAreCaught(test *testing.T) {
+	test.Parallel()
+	for _, unionViewStrictMutation := range unionViewStrictMutations {
+		// Not parallel: each subtest builds and runs a mutant binary of this package, and they share the box with
+		// the package's own tests, so they run one at a time.
+		test.Run(unionViewStrictMutation.name, func(test *testing.T) {
+			binary := unionViewStrictMutantBinary(test, unionViewStrictMutation)
+			command := exec.CommandContext(
+				test.Context(),
+				binary,
+				"-test.run",
+				"^"+strings.ReplaceAll(unionViewStrictMutation.pin, "/", "$/^")+"$",
+				"-test.count=1",
+				"-test.v",
+			)
+			stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
 			var exit *exec.ExitError
-			if !errors.As(err, &exit) || exit.ExitCode() != 1 {
-				t.Fatalf("%s union view strict mutant missed %s: %v\n%s\n%s", m.name, m.pin, err, stdout, stderr)
+			if !errors.As(captureError, &exit) || exit.ExitCode() != 1 {
+				test.Fatalf(
+					"%s union view strict mutant missed %s: %v\n%s\n%s",
+					unionViewStrictMutation.name,
+					unionViewStrictMutation.pin,
+					captureError,
+					stdout,
+					stderr,
+				)
 			}
-			for _, row := range m.rows {
+			for _, row := range unionViewStrictMutation.rows {
 				if !strings.Contains(string(stdout), "union view strict row "+row) {
-					t.Fatalf("%s union view strict mutant missed %s:\n%s", m.name, row, stdout)
+					test.Fatalf("%s union view strict mutant missed %s:\n%s", unionViewStrictMutation.name, row, stdout)
 				}
 			}
-			t.Logf("%s union view strict mutant caught by %s:\n%s", m.name, m.pin, stdout)
+			test.Logf(
+				"%s union view strict mutant caught by %s:\n%s",
+				unionViewStrictMutation.name,
+				unionViewStrictMutation.pin,
+				stdout,
+			)
 		})
 	}
 }

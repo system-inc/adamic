@@ -20,7 +20,7 @@ stderr empty. The difference is stdout line 1, not a compiler or tool failure.
 In internal/lower/expression.go, optionalCall, replace exactly:
 
 ```go
-return l.optionalHostCall(call, method)
+return lowering.optionalHostCall(call, method)
 ```
 
 with:
@@ -38,7 +38,7 @@ their own receivers and stay green: they are no longer unguarded witnesses.
 
 ## (b) An unguarded member put in the table
 
-In internal/lower/optional_host_call.go, add this one entry to the fourteen
+In internal/lower/lowering_optional_host_call.go, add this one entry to the fourteen
 StatsBase/Dirent members in optionalHostCallGuarded:
 
 ```go

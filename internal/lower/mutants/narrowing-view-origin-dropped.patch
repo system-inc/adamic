@@ -1,12 +1,12 @@
-diff --git a/internal/lower/expression.go b/internal/lower/expression.go
---- a/internal/lower/expression.go
-+++ b/internal/lower/expression.go
-@@ -356,7 +356,7 @@
- // tested for the tag there (narrowing_view_origins.go, #ga8cxre).
- func (l *lowering) expression(node *ast.Node) (ir.Expression, error) {
- 	lowered, err := l.expressionValue(node)
--	if _, site := l.narrowingOrigins.keys[node]; site && err == nil {
-+	if _, site := l.narrowingOrigins.keys[node]; false && site && err == nil {
- 		l.narrowingOrigin(node, lowered)
+diff --git a/internal/lower/lowering_expression.go b/internal/lower/lowering_expression.go
+--- a/internal/lower/lowering_expression.go
++++ b/internal/lower/lowering_expression.go
+@@ -393,7 +393,7 @@
+ // tested for the tag there (lowering_narrowing_view_origins.go, #ga8cxre).
+ func (lowering *lowering) expression(node *ast.Node) (ir.Expression, error) {
+ 	lowered, expressionValueError := lowering.expressionValue(node)
+-	if _, site := lowering.narrowingOrigins.keys[node]; site && expressionValueError == nil {
++	if _, site := lowering.narrowingOrigins.keys[node]; false && site && expressionValueError == nil {
+ 		lowering.narrowingOrigin(node, lowered)
  	}
- 	if _, tagged := l.narrowingOrigins.tags[node]; tagged && err == nil {
+ 	if _, tagged := lowering.narrowingOrigins.tags[node]; tagged && expressionValueError == nil {

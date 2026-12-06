@@ -22,14 +22,14 @@ needed 61-temporary-factory-type-expression's cast to compile at all.
 The JSDoc unary type workers already take their `type` as `T["type"]` under a
 readonly constraint. These take `typeExpression` the same way:
 
-| Owner | Upstream | Adapted |
-|---|---|---|
-| the two arrows' and the two workers' `T` | `JSDocTag & { typeExpression?: JSDocTypeExpression; }` | `JSDocTag & { readonly typeExpression?: JSDocTypeExpression; }` |
-| getJSDocTypeLikeTagCreateFunction's arrow | `typeExpression?: JSDocTypeExpression` | `typeExpression: T["typeExpression"]` |
-| getJSDocTypeLikeTagUpdateFunction's arrow | `typeExpression?: JSDocTypeExpression` | `typeExpression: T["typeExpression"]` |
-| both arrows' calls | `createJSDocTypeLikeTagWorker(...)`, `updateJSDocTypeLikeTagWorker(...)` | the same, with `<T>` |
-| createJSDocTypeLikeTagWorker | `typeExpression?: JSDocTypeExpression` | `typeExpression: T["typeExpression"]` |
-| updateJSDocTypeLikeTagWorker | `typeExpression: JSDocTypeExpression \| undefined` | `typeExpression: T["typeExpression"]` |
+| Owner                                     | Upstream                                                                 | Adapted                                                         |
+| ----------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------- |
+| the two arrows' and the two workers' `T`  | `JSDocTag & { typeExpression?: JSDocTypeExpression; }`                   | `JSDocTag & { readonly typeExpression?: JSDocTypeExpression; }` |
+| getJSDocTypeLikeTagCreateFunction's arrow | `typeExpression?: JSDocTypeExpression`                                   | `typeExpression: T["typeExpression"]`                           |
+| getJSDocTypeLikeTagUpdateFunction's arrow | `typeExpression?: JSDocTypeExpression`                                   | `typeExpression: T["typeExpression"]`                           |
+| both arrows' calls                        | `createJSDocTypeLikeTagWorker(...)`, `updateJSDocTypeLikeTagWorker(...)` | the same, with `<T>`                                            |
+| createJSDocTypeLikeTagWorker              | `typeExpression?: JSDocTypeExpression`                                   | `typeExpression: T["typeExpression"]`                           |
+| updateJSDocTypeLikeTagWorker              | `typeExpression: JSDocTypeExpression \| undefined`                       | `typeExpression: T["typeExpression"]`                           |
 
 Each tag's write is now the plain `node.typeExpression = typeExpression` of its
 own field type, which is what 61's cast stood in for. **61 is taken out whole

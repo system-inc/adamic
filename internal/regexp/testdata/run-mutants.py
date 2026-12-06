@@ -4,13 +4,13 @@ import pathlib
 import subprocess
 root = pathlib.Path(__file__).resolve().parents[3]
 mutants = [
-    ('greedy-as-lazy', 'matcher.go', 'greedy: n.Greedy', 'greedy: false'),
-    ('captures-not-reset', 'matcher.go', 'for _, id := range i.clear {', 'for _, id := range []int{} {'),
-    ('lookbehind-left-to-right', 'matcher.go', 'direction = -1', 'direction = 1'),
+    ('greedy-as-lazy', 'compiler.go', 'greedy:    typed.Greedy', 'greedy:    false'),
+    ('captures-not-reset', 'program.go', 'for _, id := range instruction.clear {', 'for _, id := range []int{} {'),
+    ('lookbehind-left-to-right', 'compiler.go', 'direction = -1', 'direction = 1'),
     ('case-fold-without-u-distinction', 'canonicalize.go', 'if unicodeMode(f) {', 'if true {'),
     ('provider-string-not-snapshotted', 'sets.go', 'set.strings[index] = slices.Clone(text)', 'set.strings[index] = text'),
-    ('step-limit-as-failed-match', 'matcher.go', 'if err := budget.step(); err != nil {\n\t\t\treturn s, false, err', 'if err := budget.step(); err != nil {\n\t\t\treturn s, false, nil'),
-    ('unavailable-property-as-empty-set', 'sets.go', 'data, err := p.Lookup(property)\n\t\tif err != nil {\n\t\t\treturn set, err', 'data, err := p.Lookup(property)\n\t\tif err != nil {\n\t\t\treturn set, nil'),
+    ('step-limit-as-failed-match', 'program.go', 'if stepError := budget.step(); stepError != nil {\n\t\t\treturn state, false, stepError', 'if stepError := budget.step(); stepError != nil {\n\t\t\treturn state, false, nil'),
+    ('unavailable-property-as-empty-set', 'sets.go', 'data, lookupError := provider.Lookup(property)\n\t\tif lookupError != nil {\n\t\t\treturn set, lookupError', 'data, lookupError := provider.Lookup(property)\n\t\tif lookupError != nil {\n\t\t\treturn set, nil'),
 ]
 for name, file, old, new in mutants:
     target = root / 'internal/regexp' / file
@@ -32,7 +32,7 @@ for name, file, old, new in mutants:
         if name == 'case-fold-without-u-distinction':
             sets = root / 'internal/regexp/sets.go'
             backups[sets] = sets.read_text()
-            site = 'if unicodeMode(f) {\n\t\ttable = simpleCaseFold[:]'
+            site = 'if unicodeMode(flags) {\n\t\ttable = simpleCaseFold[:]'
             if backups[sets].count(site) != 1:
                 raise SystemExit('expected one compiled set folding mutation site')
             sets.write_text(backups[sets].replace(site, 'if true {\n\t\ttable = simpleCaseFold[:]'))

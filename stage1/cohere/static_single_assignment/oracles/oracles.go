@@ -4,7 +4,7 @@ package oracles
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"os"
 	"path/filepath"
 	"testing"
@@ -12,41 +12,69 @@ import (
 
 var producer bool
 
-func StaticSingleAssignment(t testing.TB) (string, string) {
-	t.Helper()
-	directory := t.TempDir()
-	module, err := filepath.Abs(filepath.Join("../../..", "cohere", "static_single_assignment"))
-	if err != nil {
-		t.Fatal(err)
+func StaticSingleAssignment(test testing.TB) (string, string) {
+	test.Helper()
+	directory := test.TempDir()
+	module, absolutePathError := filepath.Abs(
+		filepath.Join("../../..", "cohere", "modules", "static_single_assignment"),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	side, err := filepath.Abs(filepath.Join("testdata", "cohere_side_test.go"))
-	if err != nil {
-		t.Fatal(err)
+	side, absolutePathError := filepath.Abs(filepath.Join("testdata", "cohere_side_test.go"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	replace := map[string]string{filepath.Join(module, "adamic_port_side_test.go"): side}
-	overlay, err := json.Marshal(map[string]any{"Replace": replace})
-	if err != nil {
-		t.Fatal(err)
+	overlay, encodeError := json.Marshal(map[string]any{"Replace": replace})
+	if encodeError != nil {
+		test.Fatal(encodeError)
 	}
 	overlayPath := filepath.Join(directory, "overlay.json")
-	if err := os.WriteFile(overlayPath, overlay, 0o644); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(overlayPath, overlay, 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	// Built under GOWORK=off as before.
-	binary := stock(t, "static_single_assignment.test-owner-v1", ".", []string{"-overlay=" + overlayPath}, "GOWORK=off")
+	// Built under `GOWORK=off` as before.
+	binary := stock(
+		test,
+		"static_single_assignment.test-owner-v1",
+		".",
+		[]string{"-overlay=" + overlayPath},
+		"GOWORK=off",
+	)
 	return binary, module
 }
 
 // stock is the identical stock request in owners and finders; only the owner builds.
-func stock(t testing.TB, output, pkg string, arguments []string, environment ...string) string {
-	t.Helper()
+func stock(test testing.TB, output, packagePath string, arguments []string, environment ...string) string {
+	test.Helper()
 	if producer {
-		return buildcache.GoTest(t, "cohere/static_single_assignment", output, pkg, arguments, environment...)
+		return build_cache.GoTest(
+			test,
+			"cohere/modules/static_single_assignment",
+			output,
+			packagePath,
+			arguments,
+			environment...,
+		)
 	}
-	inputs, err := buildcache.GoTestInputs("cohere/static_single_assignment", output, pkg, arguments, nil, environment...)
-	if err != nil {
-		t.Fatal(err)
+	inputs, goTestInputsError := build_cache.GoTestInputs(
+		"cohere/modules/static_single_assignment",
+		output,
+		packagePath,
+		arguments,
+		nil,
+		environment...,
+	)
+	if goTestInputsError != nil {
+		test.Fatal(goTestInputsError)
 	}
-	directory := buildcache.BuiltElsewhere(t, "Go oracle", inputs, "stage1/cohere/static_single_assignment/oracles owners", func(string) error { return fmt.Errorf("settle the oracle owner first") })
+	directory := build_cache.BuiltElsewhere(
+		test,
+		"Go oracle",
+		inputs,
+		"stage1/cohere/static_single_assignment/oracles owners",
+		func(string) error { return fmt.Errorf("settle the oracle owner first") },
+	)
 	return filepath.Join(directory, output)
 }

@@ -66,37 +66,36 @@ export class Rule {
         // positioned, because building it moves the scanner.
         const literalEnds = this.context.literalEnds();
         const limit = this.context.start(cursor);
-        const scanner = this.context.scanner;
-        scanner.pos = this.context.start(parent);
+        this.context.scanner.pos = this.context.start(parent);
         let parens = 0;
         let brackets = 0;
         let braces = 0;
         let separators = 0;
-        while(scanner.scan() !== 'EndOfFile' && scanner.start < limit) {
-            const literalEnd = literalEnds[scanner.start] ?? -1;
+        while(this.context.scanner.scan() !== 'EndOfFile' && this.context.scanner.start < limit) {
+            const literalEnd = literalEnds[this.context.scanner.start] ?? -1;
             if(literalEnd >= 0) {
-                scanner.pos = literalEnd;
+                this.context.scanner.pos = literalEnd;
                 continue;
             }
-            if(scanner.kind === 'OpenParenToken') {
+            if(this.context.scanner.kind === 'OpenParenToken') {
                 parens++;
             }
-            if(scanner.kind === 'CloseParenToken') {
+            if(this.context.scanner.kind === 'CloseParenToken') {
                 parens--;
             }
-            if(scanner.kind === 'OpenBracketToken') {
+            if(this.context.scanner.kind === 'OpenBracketToken') {
                 brackets++;
             }
-            if(scanner.kind === 'CloseBracketToken') {
+            if(this.context.scanner.kind === 'CloseBracketToken') {
                 brackets--;
             }
-            if(scanner.kind === 'OpenBraceToken') {
+            if(this.context.scanner.kind === 'OpenBraceToken') {
                 braces++;
             }
-            if(scanner.kind === 'CloseBraceToken') {
+            if(this.context.scanner.kind === 'CloseBraceToken') {
                 braces--;
             }
-            if(scanner.kind === 'SemicolonToken' && parens === 1 && brackets === 0 && braces === 0) {
+            if(this.context.scanner.kind === 'SemicolonToken' && parens === 1 && brackets === 0 && braces === 0) {
                 separators++;
             }
         }

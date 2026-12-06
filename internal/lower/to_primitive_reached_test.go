@@ -9,27 +9,47 @@ import "testing"
 // first, and it still stops, exit 70, on both backends. On main each agreeing row stopped at run time in
 // words no ruling lists. Mutant: every unanswered member stops up front, as before, and the agreeing rows
 // stop.
-func TestToPrimitiveStopsOnlyWhereReached(t *testing.T) {
-	t.Parallel()
+func TestToPrimitiveStopsOnlyWhereReached(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, source, stdout string }{
-		{"valueOf getter, no toString", "class Late { get valueOf(): () => number { return (): number => 7; } }\nconst v: unknown = new Late();\nconsole.log(String(v));\n", "[object Object]\n"},
-		{"valueOf getter beside toString", "class Late { get valueOf(): () => number { return (): number => 7; } toString(): string { return 'late'; } }\nconst v: unknown = new Late();\nconsole.log(String(v));\n", "late\n"},
-		{"valueOf field, no toString", "class Late { readonly valueOf = (): number => 9; }\nconst v: unknown = new Late();\nconsole.log(String(v));\n", "[object Object]\n"},
+		{
+			"valueOf getter, no toString",
+			"class Late { get valueOf(): () => number { return (): number => 7; } }\nconst v: unknown = new Late();\nconsole.log(String(v));\n",
+			"[object Object]\n",
+		},
+		{
+			"valueOf getter beside toString",
+			"class Late { get valueOf(): () => number { return (): number => 7; } toString(): string { return 'late'; } }\nconst v: unknown = new Late();\nconsole.log(String(v));\n",
+			"late\n",
+		},
+		{
+			"valueOf field, no toString",
+			"class Late { readonly valueOf = (): number => 9; }\nconst v: unknown = new Late();\nconsole.log(String(v));\n",
+			"[object Object]\n",
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			program := lowersAndAgreesWithNodeAs(t, probe.source, ".ts")
-			if code, stdout, stderr := brandedNative(t, program); code != 0 || stdout != probe.stdout {
-				t.Fatalf("native: exit %d, stdout %q, stderr %q; want 0 and %q", code, stdout, stderr, probe.stdout)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			program := lowersAndAgreesWithNodeAs(test, probe.source, ".ts")
+			if code, stdout, stderr := brandedNative(test, program); code != 0 || stdout != probe.stdout {
+				test.Fatalf("native: exit %d, stdout %q, stderr %q; want 0 and %q", code, stdout, stderr, probe.stdout)
 			}
 		})
 	}
-	t.Run("toString getter", func(t *testing.T) {
-		t.Parallel()
-		program, err := lowerSourceAs(t, "class Late { get toString(): () => string { return (): string => 'g'; } }\nconst v: unknown = new Late();\nconsole.log(String(v));\n", ".ts")
-		if err != nil {
-			t.Fatalf("want it lowered to its run-time stop, got %v", err)
+	test.Run("toString getter", func(test *testing.T) {
+		test.Parallel()
+		program, lowerSourceAsError := lowerSourceAs(
+			test,
+			"class Late { get toString(): () => string { return (): string => 'g'; } }\nconst v: unknown = new Late();\nconsole.log(String(v));\n",
+			".ts",
+		)
+		if lowerSourceAsError != nil {
+			test.Fatalf("want it lowered to its run-time stop, got %v", lowerSourceAsError)
 		}
-		brandedStopsProgram(t, program, "adamic: panic: converting an object whose class has a toString or valueOf accessor to a string is not yet lowered")
+		brandedStopsProgram(
+			test,
+			program,
+			"adamic: panic: converting an object whose class has a toString or valueOf accessor to a string is not yet lowered",
+		)
 	})
 }

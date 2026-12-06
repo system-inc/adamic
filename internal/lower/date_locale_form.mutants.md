@@ -4,4 +4,4 @@
 
 In `internal/lower/library_node_fs_file.go`, `localeDateForm` answers false for every name, so a locale or local-timezone Date form stops as the unbuilt NotYet again.
 
-Expected: `TestDateLocaleFormIsRefused` goes red on its first method (toLocaleTimeString), and `TestDateISOStringOtherMethodStopsByName` stays green, since toUTCString is no locale form.
+Expected: `TestDateLocaleFormIsRefused` goes red on its first method (toLocaleTimeString), and `TestDateIsoStringOtherMethodStopsByName` stays green, since toUTCString is no locale form.

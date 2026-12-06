@@ -1,5 +1,7 @@
 # Current frontier after public method restoration
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/32-indexed-reads-program/proof/method-restoration/.
+
 The unchanged latent run 0 all-code meter observes **310 -> 317 findings** on
 area/stage3 06f89a04 plus the restoration. Whole original files at zero are
 **55 -> 54 of 78**. Only **watch.ts leaves zero (0 -> 2)**. program.ts is

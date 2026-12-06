@@ -49,7 +49,7 @@ type sliceRow struct {
 	GapSummary string `json:"gap_summary"`
 }
 type report struct {
-	Ref        string       `json:"ref"`
+	Reference  string       `json:"ref"`
 	Commit     string       `json:"commit"`
 	Cohere     string       `json:"cohere_commit"`
 	Packages   []packageRow `json:"packages"`
@@ -70,20 +70,20 @@ type inventory struct {
 	packages map[string]int
 }
 
-func git(root string, args ...string) ([]byte, error) {
-	command := toolchain.GitCommand(append([]string{"-C", root}, args...)...)
-	output, err := command.Output()
-	if err != nil {
-		return nil, fmt.Errorf("git %s: %w", strings.Join(args, " "), err)
+func git(root string, arguments ...string) ([]byte, error) {
+	command := toolchain.GitCommand(append([]string{"-C", root}, arguments...)...)
+	output, outputError := command.Output()
+	if outputError != nil {
+		return nil, fmt.Errorf("git %s: %w", strings.Join(arguments, " "), outputError)
 	}
 	return output, nil
 }
 func physicalLines(source []byte) int {
-	n := bytes.Count(source, []byte{'\n'})
+	count := bytes.Count(source, []byte{'\n'})
 	if len(source) > 0 && source[len(source)-1] != '\n' {
-		n++
+		count++
 	}
-	return n
+	return count
 }
 func production(name string) bool {
 	if !strings.HasPrefix(name, "internal/") || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
@@ -97,11 +97,12 @@ func production(name string) bool {
 	return true
 }
 func loadInventory(root, pin string) (*inventory, error) {
-	tree, err := git(root, "ls-tree", "-r", pin, "--", "internal")
-	if err != nil {
-		return nil, err
+	tree, lsTreeError := git(root, "ls-tree", "-r", pin, "--", "internal")
+	if lsTreeError != nil {
+		return nil, lsTreeError
 	}
-	var names, hashes []string
+	var names []string
+	var hashes []string
 	for _, line := range strings.Split(strings.TrimSpace(string(tree)), "\n") {
 		fields := strings.SplitN(line, "\t", 2)
 		if len(fields) != 2 || !production(fields[1]) {
@@ -119,28 +120,28 @@ func loadInventory(root, pin string) (*inventory, error) {
 	}
 	command := toolchain.GitCommand("-C", root, "cat-file", "--batch")
 	command.Stdin = strings.NewReader(strings.Join(hashes, "\n") + "\n")
-	output, err := command.Output()
-	if err != nil {
-		return nil, err
+	output, catFileError := command.Output()
+	if catFileError != nil {
+		return nil, catFileError
 	}
 	reader := bufio.NewReader(bytes.NewReader(output))
 	result := &inventory{sources: map[string][]byte{}, lines: map[string]int{}, packages: map[string]int{}}
 	for _, name := range names {
-		header, err := reader.ReadString('\n')
-		if err != nil {
-			return nil, err
+		header, readHeaderError := reader.ReadString('\n')
+		if readHeaderError != nil {
+			return nil, readHeaderError
 		}
 		fields := strings.Fields(header)
 		if len(fields) != 3 || fields[1] != "blob" {
 			return nil, fmt.Errorf("invalid blob header %q", header)
 		}
-		size, err := strconv.Atoi(fields[2])
-		if err != nil {
-			return nil, err
+		size, sizeError := strconv.Atoi(fields[2])
+		if sizeError != nil {
+			return nil, sizeError
 		}
 		data := make([]byte, size+1)
-		if _, err = io.ReadFull(reader, data); err != nil {
-			return nil, err
+		if _, readError := io.ReadFull(reader, data); readError != nil {
+			return nil, readError
 		}
 		source := data[:size]
 		result.sources[name] = source
@@ -152,15 +153,15 @@ func loadInventory(root, pin string) (*inventory, error) {
 func credit(source []byte, declarations []string) (map[int]bool, error) {
 	marks := map[int]bool{}
 	if len(declarations) == 0 {
-		for n := 1; n <= physicalLines(source); n++ {
-			marks[n] = true
+		for index := 1; index <= physicalLines(source); index++ {
+			marks[index] = true
 		}
 		return marks, nil
 	}
 	files := token.NewFileSet()
-	file, err := parser.ParseFile(files, "coverage.go", source, parser.ParseComments)
-	if err != nil {
-		return nil, err
+	file, parseFileError := parser.ParseFile(files, "coverage.go", source, parser.ParseComments)
+	if parseFileError != nil {
+		return nil, parseFileError
 	}
 	wanted := map[string]bool{}
 	for _, name := range declarations {
@@ -183,8 +184,8 @@ func credit(source []byte, declarations []string) (map[int]bool, error) {
 		if function.Doc != nil {
 			start = function.Doc.Pos()
 		}
-		for n := files.Position(start).Line; n <= files.Position(function.End()).Line; n++ {
-			marks[n] = true
+		for index := files.Position(start).Line; index <= files.Position(function.End()).Line; index++ {
+			marks[index] = true
 		}
 	}
 	for name, found := range wanted {
@@ -194,32 +195,29 @@ func credit(source []byte, declarations []string) (map[int]bool, error) {
 	}
 	return marks, nil
 }
-func blob(root, ref, name string) ([]byte, error) { return git(root, "show", ref+":"+name) }
-func measure(root, ref string, cache map[string]*inventory) (*report, error) {
-	commit, err := git(root, "rev-parse", ref+"^{commit}")
-	if err != nil {
-		return nil, err
+func blob(root, reference, name string) ([]byte, error) { return git(root, "show", reference+":"+name) }
+
+func measure(root, reference string, cache inventoryCache) (*report, error) {
+	commit, revParseError := git(root, "rev-parse", reference+"^{commit}")
+	if revParseError != nil {
+		return nil, revParseError
 	}
-	link, err := git(root, "ls-tree", ref, "--", "cohere")
-	if err != nil {
-		return nil, err
+	link, lsTreeError := git(root, "ls-tree", reference, "--", "cohere")
+	if lsTreeError != nil {
+		return nil, lsTreeError
 	}
 	fields := strings.Fields(string(link))
 	if len(fields) != 4 || fields[1] != "commit" {
-		return nil, fmt.Errorf("%s has no cohere gitlink", ref)
+		return nil, fmt.Errorf("%s has no cohere gitlink", reference)
 	}
 	pin := fields[2]
-	inv := cache[pin]
-	if inv == nil {
-		inv, err = loadInventory(path.Join(root, "cohere"), pin)
-		if err != nil {
-			return nil, err
-		}
-		cache[pin] = inv
+	inv, loadError := cache.load(path.Join(root, "cohere"), pin)
+	if loadError != nil {
+		return nil, loadError
 	}
-	tree, err := git(root, "ls-tree", "-r", "--name-only", ref, "--", "stage1")
-	if err != nil {
-		return nil, err
+	tree, lsStageError := git(root, "ls-tree", "-r", "--name-only", reference, "--", "stage1")
+	if lsStageError != nil {
+		return nil, lsStageError
 	}
 	present := map[string]bool{}
 	directories := map[string]bool{}
@@ -232,7 +230,13 @@ func measure(root, ref string, cache map[string]*inventory) (*report, error) {
 			}
 		}
 	}
-	result := &report{Ref: ref, Commit: strings.TrimSpace(string(commit)), Cohere: pin, marks: map[string]map[int]bool{}, partial: map[string]bool{}}
+	result := &report{
+		Reference: reference,
+		Commit:    strings.TrimSpace(string(commit)),
+		Cohere:    pin,
+		marks:     map[string]map[int]bool{},
+		partial:   map[string]bool{},
+	}
 	evidence := map[string][]string{}
 	known := map[string]bool{}
 	for _, spec := range slices {
@@ -241,9 +245,9 @@ func measure(root, ref string, cache map[string]*inventory) (*report, error) {
 			continue
 		}
 		directory := "stage1/cohere/" + spec.Directory
-		gaps, err := blob(root, ref, directory+"/GAPS.md")
-		if err != nil {
-			return nil, fmt.Errorf("slice %s needs GAPS.md: %w", directory, err)
+		gaps, blobError := blob(root, reference, directory+"/GAPS.md")
+		if blobError != nil {
+			return nil, fmt.Errorf("slice %s needs GAPS.md: %w", directory, blobError)
 		}
 		active := true
 		for _, required := range spec.Required {
@@ -255,39 +259,39 @@ func measure(root, ref string, cache map[string]*inventory) (*report, error) {
 			active = false
 		}
 		result.Slices = append(result.Slices, sliceRow{directory, active, spec.Note, firstParagraph(string(gaps))})
-		for _, pkg := range spec.Packages {
-			if _, ok := inv.packages[pkg]; !ok {
-				return nil, fmt.Errorf("mapped package %s absent", pkg)
+		for _, packagePath := range spec.Packages {
+			if _, ok := inv.packages[packagePath]; !ok {
+				return nil, fmt.Errorf("mapped package %s absent", packagePath)
 			}
-			evidence[pkg] = appendUnique(evidence[pkg], directory+"/GAPS.md")
+			evidence[packagePath] = appendUnique(evidence[packagePath], directory+"/GAPS.md")
 			if !active {
-				result.partial[pkg] = true
+				result.partial[packagePath] = true
 			}
 		}
 		for _, item := range spec.Coverage {
-			pkg := path.Dir(item.File)
-			if _, ok := inv.packages[pkg]; !ok {
-				return nil, fmt.Errorf("mapped package %s absent", pkg)
+			packagePath := path.Dir(item.File)
+			if _, ok := inv.packages[packagePath]; !ok {
+				return nil, fmt.Errorf("mapped package %s absent", packagePath)
 			}
-			evidence[pkg] = appendUnique(evidence[pkg], directory+"/GAPS.md")
+			evidence[packagePath] = appendUnique(evidence[packagePath], directory+"/GAPS.md")
 			if !active {
-				result.partial[pkg] = true
+				result.partial[packagePath] = true
 			}
 		}
 		if !active {
 			continue
 		}
-		for _, pkg := range spec.Partial {
-			result.partial[pkg] = true
+		for _, packagePath := range spec.Partial {
+			result.partial[packagePath] = true
 		}
 		for _, item := range spec.Coverage {
 			source, ok := inv.sources[item.File]
 			if !ok {
 				return nil, fmt.Errorf("mapped source %s absent", item.File)
 			}
-			marks, err := credit(source, item.Declarations)
-			if err != nil {
-				return nil, fmt.Errorf("%s: %w", item.File, err)
+			marks, creditError := credit(source, item.Declarations)
+			if creditError != nil {
+				return nil, fmt.Errorf("%s: %w", item.File, creditError)
 			}
 			if result.marks[item.File] == nil {
 				result.marks[item.File] = map[int]bool{}
@@ -295,45 +299,56 @@ func measure(root, ref string, cache map[string]*inventory) (*report, error) {
 			for line := range marks {
 				result.marks[item.File][line] = true
 			}
-			pkg := path.Dir(item.File)
-			evidence[pkg] = appendUnique(evidence[pkg], directory+"/GAPS.md")
+			packagePath := path.Dir(item.File)
+			evidence[packagePath] = appendUnique(evidence[packagePath], directory+"/GAPS.md")
 		}
 	}
 	for directory := range directories {
 		if !known[directory] {
-			return nil, fmt.Errorf("unmapped stage1/cohere/%s: add reviewed source coverage before reporting", directory)
+			return nil, fmt.Errorf(
+				"unmapped stage1/cohere/%s: add reviewed source coverage before reporting",
+				directory,
+			)
 		}
 	}
 	for _, name := range []string{"scanner", "parser"} {
 		directory := "stage1/typescript/" + name
 		if present[directory+"/GAPS.md"] {
-			gaps, err := blob(root, ref, directory+"/GAPS.md")
-			if err != nil {
-				return nil, err
+			gaps, blobError := blob(root, reference, directory+"/GAPS.md")
+			if blobError != nil {
+				return nil, blobError
 			}
-			result.External = append(result.External, directory+": "+firstParagraph(string(gaps))+" (outside cohere/internal denominator)")
+			result.External = append(
+				result.External,
+				directory+": "+firstParagraph(string(gaps))+" (outside cohere/internal denominator)",
+			)
 		}
 	}
-	for pkg, total := range inv.packages {
-		row := packageRow{Package: pkg, GoLines: total, Evidence: evidence[pkg], Status: "not started"}
+	for packagePath, total := range inv.packages {
+		row := packageRow{Package: packagePath, GoLines: total, Evidence: evidence[packagePath], Status: "not started"}
 		for file, marks := range result.marks {
-			if path.Dir(file) == pkg {
+			if path.Dir(file) == packagePath {
 				row.PortedLines += len(marks)
 			}
 		}
 		if len(row.Evidence) > 0 {
 			row.Status = "partly ported"
 		}
-		if row.PortedLines == total && !result.partial[pkg] {
+		if row.PortedLines == total && !result.partial[packagePath] {
 			row.Status = "ported and held byte-identical"
 		}
 		result.Packages = append(result.Packages, row)
 	}
-	finish(result)
+	result.finish()
 	return result, nil
 }
-func finish(result *report) {
-	sort.Slice(result.Packages, func(i, j int) bool { return result.Packages[i].Package < result.Packages[j].Package })
+
+// finish sorts the report's packages and totals their lines and statuses.
+func (result *report) finish() {
+	sort.Slice(
+		result.Packages,
+		func(left, right int) bool { return result.Packages[left].Package < result.Packages[right].Package },
+	)
 	for _, row := range result.Packages {
 		result.Total += row.GoLines
 		result.Ported += row.PortedLines
@@ -354,7 +369,13 @@ func finish(result *report) {
 // This is an evidence union, not a merge or a new executable composition.
 func union(reports []*report) (*report, error) {
 	first := reports[0]
-	result := &report{Ref: "main + pending evidence union (not a merge)", Commit: first.Commit, Cohere: first.Cohere, marks: map[string]map[int]bool{}, partial: map[string]bool{}}
+	result := &report{
+		Reference: "main + pending evidence union (not a merge)",
+		Commit:    first.Commit,
+		Cohere:    first.Cohere,
+		marks:     map[string]map[int]bool{},
+		partial:   map[string]bool{},
+	}
 	rows := map[string]*packageRow{}
 	for _, report := range reports {
 		if report.Cohere != first.Cohere {
@@ -368,9 +389,9 @@ func union(reports []*report) (*report, error) {
 				result.marks[file][line] = true
 			}
 		}
-		for pkg, partial := range report.partial {
+		for packagePath, partial := range report.partial {
 			if partial {
-				result.partial[pkg] = true
+				result.partial[packagePath] = true
 			}
 		}
 		for _, row := range report.Packages {
@@ -380,13 +401,13 @@ func union(reports []*report) (*report, error) {
 				rows[row.Package] = saved
 			}
 			for _, evidence := range row.Evidence {
-				saved.Evidence = appendUnique(saved.Evidence, report.Ref+":"+evidence)
+				saved.Evidence = appendUnique(saved.Evidence, report.Reference+":"+evidence)
 			}
 		}
 	}
-	for pkg, row := range rows {
+	for packagePath, row := range rows {
 		for file, marks := range result.marks {
-			if path.Dir(file) == pkg {
+			if path.Dir(file) == packagePath {
 				row.PortedLines += len(marks)
 			}
 		}
@@ -394,12 +415,12 @@ func union(reports []*report) (*report, error) {
 		if len(row.Evidence) > 0 {
 			row.Status = "partly ported"
 		}
-		if row.PortedLines == row.GoLines && !result.partial[pkg] {
+		if row.PortedLines == row.GoLines && !result.partial[packagePath] {
 			row.Status = "ported and held byte-identical"
 		}
 		result.Packages = append(result.Packages, *row)
 	}
-	finish(result)
+	result.finish()
 	return result, nil
 }
 
@@ -429,92 +450,138 @@ func appendUnique(items []string, item string) []string {
 	return append(items, item)
 }
 func pending(root string) ([]string, []string, error) {
-	output, err := git(root, "for-each-ref", "--format=%(refname:short)", "refs/remotes/origin")
-	if err != nil {
-		return nil, nil, err
+	output, gitError := git(root, "for-each-ref", "--format=%(refname:short)", "refs/remotes/origin")
+	if gitError != nil {
+		return nil, nil, gitError
 	}
-	var refs, integrated []string
-	for _, ref := range strings.Fields(string(output)) {
-		if !strings.HasPrefix(ref, "origin/codex/stage1-") && ref != "origin/codex/typescript-scanner" {
+	var refs []string
+	var integrated []string
+	for _, reference := range strings.Fields(string(output)) {
+		if !strings.HasPrefix(reference, "origin/codex/stage1-") && reference != "origin/codex/typescript-scanner" {
 			continue
 		}
-		command := toolchain.GitCommand("-C", root, "merge-base", "--is-ancestor", ref, "origin/main")
-		err := command.Run()
-		if err == nil {
-			integrated = append(integrated, ref)
-		} else if exit, ok := err.(*exec.ExitError); ok && exit.ExitCode() == 1 {
-			refs = append(refs, ref)
+		command := toolchain.GitCommand("-C", root, "merge-base", "--is-ancestor", reference, "origin/main")
+		runError := command.Run()
+		if runError == nil {
+			integrated = append(integrated, reference)
+		} else if exit, ok := runError.(*exec.ExitError); ok && exit.ExitCode() == 1 {
+			refs = append(refs, reference)
 		} else {
-			return nil, nil, err
+			return nil, nil, runError
 		}
 	}
 	return refs, integrated, nil
 }
 func main() {
 	root := flag.String("repo", ".", "Adamic repository with initialized cohere submodule")
-	ref := flag.String("ref", "HEAD", "Git snapshot to inventory")
-	branches := flag.Bool("pending", false, "inventory origin/main and every unintegrated fetched stage 1/scanner branch")
-	asJSON := flag.Bool("json", false, "write complete machine-readable reports")
+	reference := flag.String("ref", "HEAD", "Git snapshot to inventory")
+	branches := flag.Bool(
+		"pending",
+		false,
+		"inventory origin/main and every unintegrated fetched stage 1/scanner branch",
+	)
+	asJson := flag.Bool("json", false, "write complete machine-readable reports")
 	flag.Parse()
-	refs := []string{*ref}
+	refs := []string{*reference}
 	var integrated []string
 	if *branches {
-		pendingRefs, already, err := pending(*root)
-		if err != nil {
-			fail(err)
+		pendingRefs, already, pendingError := pending(*root)
+		if pendingError != nil {
+			fail(pendingError)
 		}
 		integrated = already
 		refs = append([]string{"origin/main"}, pendingRefs...)
 	}
 	var reports []*report
-	cache := map[string]*inventory{}
-	for _, ref := range refs {
-		report, err := measure(*root, ref, cache)
-		if err != nil {
-			fail(err)
+	cache := inventoryCache{}
+	for _, reference := range refs {
+		report, measureError := measure(*root, reference, cache)
+		if measureError != nil {
+			fail(measureError)
 		}
 		reports = append(reports, report)
 	}
 	if *branches {
-		combined, err := union(reports)
-		if err != nil {
-			fail(err)
+		combined, unionError := union(reports)
+		if unionError != nil {
+			fail(unionError)
 		}
 		reports = append(reports, combined)
 	}
-	if *asJSON {
+	if *asJson {
 		encoder := json.NewEncoder(os.Stdout)
 		encoder.SetIndent("", "  ")
-		if err := encoder.Encode(struct {
+		if encodeError := encoder.Encode(struct {
 			Reports    []*report `json:"reports"`
 			Integrated []string  `json:"already_integrated,omitempty"`
-		}{reports, integrated}); err != nil {
-			fail(err)
+		}{reports, integrated}); encodeError != nil {
+			fail(encodeError)
 		}
 		return
 	}
+	text, textError := reportText(reports, integrated)
+	if textError != nil {
+		fail(textError)
+	}
+	if _, writeError := os.Stdout.WriteString(text); writeError != nil {
+		fail(fmt.Errorf("writing the reports: %w", writeError))
+	}
+}
+
+// reportText is the reports as a person reads them: each package's lines in a table, then the totals, the slices
+// credited and the dependencies outside the denominator, and last the branches already integrated.
+func reportText(reports []*report, integrated []string) (string, error) {
+	var text bytes.Buffer
 	for _, report := range reports {
-		fmt.Printf("\n%s %s | cohere %s\n", report.Ref, report.Commit, report.Cohere)
-		writer := tabwriter.NewWriter(os.Stdout, 0, 4, 2, ' ', 0)
-		fmt.Fprintln(writer, "GO LINES\tPORTED\tSTATUS\tPACKAGE\tEVIDENCE")
+		fmt.Fprintf(&text, "\n%s %s | cohere %s\n", report.Reference, report.Commit, report.Cohere)
+		var rows strings.Builder
+		rows.WriteString("GO LINES\tPORTED\tSTATUS\tPACKAGE\tEVIDENCE\n")
 		for _, row := range report.Packages {
-			fmt.Fprintf(writer, "%d\t%d\t%s\t%s", row.GoLines, row.PortedLines, row.Status, row.Package)
+			fmt.Fprintf(&rows, "%d\t%d\t%s\t%s", row.GoLines, row.PortedLines, row.Status, row.Package)
 			if len(row.Evidence) != 0 {
-				fmt.Fprintf(writer, "\t%s", strings.Join(row.Evidence, ", "))
+				fmt.Fprintf(&rows, "\t%s", strings.Join(row.Evidence, ", "))
 			}
-			fmt.Fprintln(writer)
+			rows.WriteString("\n")
 		}
-		writer.Flush()
-		fmt.Printf("TOTAL %d/%d Go lines = %.4f%% conservative credited coverage; %d complete, %d partial, %d not started packages\n", report.Ported, report.Total, report.Percent, report.Complete, report.Partial, report.NotStarted)
+		writer := tabwriter.NewWriter(&text, 0, 4, 2, ' ', 0)
+		if _, writeError := writer.Write([]byte(rows.String())); writeError != nil {
+			return "", fmt.Errorf("aligning the packages of %s: %w", report.Reference, writeError)
+		}
+		if flushError := writer.Flush(); flushError != nil {
+			return "", fmt.Errorf("aligning the packages of %s: %w", report.Reference, flushError)
+		}
+		fmt.Fprintf(
+			&text,
+			"TOTAL %d/%d Go lines = %.4f%% conservative credited coverage; %d complete, %d partial, %d not started packages\n",
+			report.Ported,
+			report.Total,
+			report.Percent,
+			report.Complete,
+			report.Partial,
+			report.NotStarted,
+		)
 		for _, slice := range report.Slices {
-			fmt.Printf("SCOPE %s credited=%t: %s | GAPS: %s\n", slice.Directory, slice.Credited, slice.Note, slice.GapSummary)
+			fmt.Fprintf(
+				&text,
+				"SCOPE %s credited=%t: %s | GAPS: %s\n",
+				slice.Directory,
+				slice.Credited,
+				slice.Note,
+				slice.GapSummary,
+			)
 		}
 		for _, dependency := range report.External {
-			fmt.Println("EXTERNAL", dependency)
+			fmt.Fprintln(&text, "EXTERNAL", dependency)
 		}
 	}
 	if len(integrated) > 0 {
-		fmt.Println("\nAlready integrated:", strings.Join(integrated, ", "))
+		fmt.Fprintln(&text, "\nAlready integrated:", strings.Join(integrated, ", "))
 	}
+	return text.String(), nil
 }
-func fail(err error) { fmt.Fprintln(os.Stderr, "adamic-stage1-progress:", err); os.Exit(1) }
+
+func fail(sourceError error) {
+	// Ignored: a failed write leaves nowhere to say why, and the exit status below already says the run failed.
+	fmt.Fprintln(os.Stderr, "adamic-stage1-progress:", sourceError)
+	os.Exit(1)
+}

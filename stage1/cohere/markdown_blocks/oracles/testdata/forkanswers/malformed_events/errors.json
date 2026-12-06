@@ -1,0 +1,8 @@
+{
+ "digest": "61573b94b6f4507420b448b348c232f988c86f60dc9b23d089ce3b179b2afc98",
+ "answers": [
+  {"case":"error/mismatch","key":"90739b744c357ea8","error":"Cannot close `strong` (1:1-1:1): a different token (`paragraph`, 1:1-1:1) is open"},
+  {"case":"error/not-open","key":"25d32fe1459038dc","error":"Cannot close `paragraph` (1:1-1:1): it’s not open"},
+  {"case":"error/unclosed","key":"99334b57acbbccdc","error":"Cannot close document, a token (`paragraph`, 1:1-1:1) is still open"}
+ ]
+}

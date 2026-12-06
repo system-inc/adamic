@@ -3,13 +3,16 @@ package static_single_assignment_test
 // cohere's side of Adamic's static_single_assignment slice (stage1/cohere/static_single_assignment in
 // Adamic). Adamic's test overlays this file into cohere's static_single_assignment module, beside the
 // module's own tests, and runs it with ADAMIC_PORT_REQUEST naming a request. It writes the cases the
-// port reads: the module's own ten tests' functions, built with those tests' own helpers; functions
-// generated from a seed; and the functions a request's graphs hold (React Compiler's own fixtures as
-// cohere's high-level IR lowers them, exported by its TestExportGraphsForAdamic). Then it reads the cases back, as the port does, runs the module's
-// passes on each, and writes what they made in the port's format (main.ts says what it is). A request's
-// graphs are gzipped cases files or directories of *.txt cases files, read in the order given.
+// port reads: the ten functions the module's own tests built at cohere 5360753e, built here as those tests
+// built them; functions generated from a seed; and the functions a request's graphs hold (React Compiler's
+// own fixtures as cohere's high-level IR lowers them, exported by its TestExportGraphsForAdamic). Then it
+// reads the cases back, as the port does, runs the module's passes on each, and writes what they made in
+// the port's format (main.ts says what it is). A request's graphs are gzipped cases files or directories
+// of *.txt cases files, read in the order given.
 //
 // The passes run here are cohere's, unchanged: this file only builds functions, adapts them, and prints.
+// Every name it declares is its own, adamic before it, and it calls nothing cohere's test files declare,
+// so the module's tests can name what they like beside it.
 
 import (
 	"compress/gzip"
@@ -25,7 +28,7 @@ import (
 	"strings"
 	"testing"
 
-	ssa "github.com/system-inc/cohere/static_single_assignment"
+	ssa "github.com/system-inc/cohere/modules/static_single_assignment"
 )
 
 // adamicPortRequest is what Adamic's test asks for.
@@ -53,15 +56,15 @@ func TestAdamicPortCases(t *testing.T) {
 	}
 
 	var cases strings.Builder
-	for _, test := range moduleTestFunctions() {
-		writeOracleFunction(&cases, oracleFromTest(test.name, test.function, test.passes))
+	for _, function := range adamicModuleTestFunctions() {
+		adamicWrite(&cases, function)
 	}
 	random := rand.New(rand.NewSource(request.Seed))
 	for index := 0; index < request.Generated; index++ {
-		writeOracleFunction(&cases, generatedFunction(fmt.Sprintf("generated-%d", index), random))
+		adamicWrite(&cases, adamicGeneratedFunction(fmt.Sprintf("generated-%d", index), random))
 	}
 	for _, graphs := range request.Graphs {
-		contents, err := readGraphs(graphs)
+		contents, err := adamicReadGraphs(graphs)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -71,21 +74,21 @@ func TestAdamicPortCases(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	functions, err := parseOracleCases(cases.String())
+	functions, err := adamicParseCases(cases.String())
 	if err != nil {
 		t.Fatal(err)
 	}
 	var answers strings.Builder
 	for _, function := range functions {
-		runOracleFunction(&answers, function)
+		adamicRun(&answers, function)
 	}
 	if err := os.WriteFile(request.Answers, []byte(answers.String()), 0o644); err != nil {
 		t.Fatal(err)
 	}
 }
 
-// readGraphs is the cases in a gzipped file of them, or in every *.txt of a directory, in name order.
-func readGraphs(path string) (string, error) {
+// adamicReadGraphs is the cases in a gzipped file of them, or in every *.txt of a directory, in name order.
+func adamicReadGraphs(path string) (string, error) {
 	information, err := os.Stat(path)
 	if err != nil {
 		return "", err
@@ -119,101 +122,105 @@ func readGraphs(path string) (string, error) {
 	return contents.String(), nil
 }
 
-// The oracle IR is the module tests' IR with a terminal's places added, which cohere's high-level IR
-// has and the tests' IR leaves out. Adamic's main.ts holds the same one.
+// The IR here is the module tests' IR with a terminal's places added, which cohere's high-level IR has
+// and the tests' IR leaves out. Adamic's main.ts holds the same one.
 
-type oraclePlace struct {
+type adamicPlace struct {
 	id  ssa.IdentifierId
 	tag string
 }
 
-type oracleInstruction struct {
-	uses, defines []oraclePlace
+type adamicInstruction struct {
+	uses, defines []adamicPlace
 	contextStore  bool
 	result        ssa.IdentifierId
 	order         ssa.EvaluationOrder
 }
 
-type oracleEdge struct {
+type adamicEdge struct {
 	to   ssa.BlockId
 	kind ssa.Edge
 }
 
-type oracleBlock struct {
+type adamicBlock struct {
 	id                            ssa.BlockId
-	instructions                  []*oracleInstruction
-	edges                         []oracleEdge
+	instructions                  []*adamicInstruction
+	edges                         []adamicEdge
 	returns                       bool
 	predecessors                  []ssa.BlockId
-	phis                          []*ssa.Phi[oraclePlace]
-	terminalUses, terminalDefines []oraclePlace
+	phis                          []*ssa.Phi[adamicPlace]
+	terminalUses, terminalDefines []adamicPlace
 	terminalOrder                 ssa.EvaluationOrder
 	placeholder                   bool
 }
 
-type oracleIdentifier struct {
+type adamicIdentifier struct {
 	declaration ssa.DeclarationId
 	name        string
 }
 
-type oracleFunction struct {
+type adamicFunction struct {
 	name        string
 	passes      string
 	entry       ssa.BlockId
 	bound       int
-	blocks      []*oracleBlock
-	table       map[ssa.BlockId]*oracleBlock
-	identifiers []oracleIdentifier
-	params      []oraclePlace
-	returns     *oraclePlace
+	blocks      []*adamicBlock
+	table       map[ssa.BlockId]*adamicBlock
+	identifiers []adamicIdentifier
+	params      []adamicPlace
+	returns     *adamicPlace
 	contextual  map[ssa.DeclarationId]bool
 }
 
-func newOracleFunction(name string) *oracleFunction {
-	return &oracleFunction{name: name, table: map[ssa.BlockId]*oracleBlock{}, contextual: map[ssa.DeclarationId]bool{}}
+func newAdamicFunction(name string) *adamicFunction {
+	return &adamicFunction{name: name, table: map[ssa.BlockId]*adamicBlock{}, contextual: map[ssa.DeclarationId]bool{}}
 }
 
-type oracleGraph struct{}
+type adamicGraph struct{}
 
-func (oracleGraph) Entry(f *oracleFunction) ssa.BlockId { return f.entry }
-func (oracleGraph) BlockBound(f *oracleFunction) int    { return f.bound }
-func (oracleGraph) Block(f *oracleFunction, id ssa.BlockId) (*oracleBlock, bool) {
+func (adamicGraph) Entry(f *adamicFunction) ssa.BlockId { return f.entry }
+func (adamicGraph) BlockBound(f *adamicFunction) int    { return f.bound }
+func (adamicGraph) Block(f *adamicFunction, id ssa.BlockId) (*adamicBlock, bool) {
 	block, ok := f.table[id]
 	return block, ok
 }
-func (oracleGraph) Blocks(f *oracleFunction) []*oracleBlock            { return f.blocks }
-func (oracleGraph) SetBlocks(f *oracleFunction, blocks []*oracleBlock) { f.blocks = blocks }
-func (oracleGraph) Retain(f *oracleFunction, keep func(ssa.BlockId) bool) {
+func (adamicGraph) Blocks(f *adamicFunction) []*adamicBlock            { return f.blocks }
+func (adamicGraph) SetBlocks(f *adamicFunction, blocks []*adamicBlock) { f.blocks = blocks }
+func (adamicGraph) Retain(f *adamicFunction, keep func(ssa.BlockId) bool) {
 	for id := range f.table {
 		if !keep(id) {
 			delete(f.table, id)
 		}
 	}
 }
-func (oracleGraph) Placeholder(f *oracleFunction, block *oracleBlock) *oracleBlock {
-	placeholder := &oracleBlock{id: block.id, placeholder: true,
+func (adamicGraph) Placeholder(f *adamicFunction, block *adamicBlock) *adamicBlock {
+	placeholder := &adamicBlock{id: block.id, placeholder: true,
 		predecessors: append([]ssa.BlockId(nil), block.predecessors...)}
 	f.table[block.id] = placeholder
 	return placeholder
 }
-func (oracleGraph) Id(block *oracleBlock) ssa.BlockId             { return block.id }
-func (oracleGraph) Predecessors(block *oracleBlock) []ssa.BlockId { return block.predecessors }
-func (oracleGraph) SetPredecessors(block *oracleBlock, predecessors []ssa.BlockId) {
+func (adamicGraph) Id(block *adamicBlock) ssa.BlockId             { return block.id }
+func (adamicGraph) Predecessors(block *adamicBlock) []ssa.BlockId { return block.predecessors }
+func (adamicGraph) SetPredecessors(block *adamicBlock, predecessors []ssa.BlockId) {
 	block.predecessors = predecessors
 }
-func (oracleGraph) Phis(block *oracleBlock) []*ssa.Phi[oraclePlace]          { return block.phis }
-func (oracleGraph) SetPhis(block *oracleBlock, phis []*ssa.Phi[oraclePlace]) { block.phis = phis }
-func (oracleGraph) EachEdge(block *oracleBlock, visit func(ssa.BlockId, ssa.Edge)) {
+func (adamicGraph) Phis(block *adamicBlock) []*ssa.Phi[adamicPlace]          { return block.phis }
+func (adamicGraph) SetPhis(block *adamicBlock, phis []*ssa.Phi[adamicPlace]) { block.phis = phis }
+func (adamicGraph) EachEdge(block *adamicBlock, visit func(ssa.BlockId, ssa.Edge)) {
 	for _, edge := range block.edges {
 		visit(edge.to, edge.kind)
 	}
 }
-func (oracleGraph) EndsInReturn(block *oracleBlock) bool { return block.returns }
-func (oracleGraph) InstructionCount(f *oracleFunction, block *oracleBlock) int {
+func (adamicGraph) EndsInReturn(block *adamicBlock) bool { return block.returns }
+
+// ThrowsAtLastInstruction is no: an Exceptional edge carries its block's final answer, as every edge did in cohere
+// before the answer was asked, so the oracle answers what the port reproduces.
+func (adamicGraph) ThrowsAtLastInstruction(f *adamicFunction, block *adamicBlock) bool { return false }
+func (adamicGraph) InstructionCount(f *adamicFunction, block *adamicBlock) int {
 	return len(block.instructions)
 }
-func (oracleGraph) EachInstructionPlace(f *oracleFunction, block *oracleBlock, index int,
-	visit func(*oraclePlace, ssa.Role)) {
+func (adamicGraph) EachInstructionPlace(f *adamicFunction, block *adamicBlock, index int,
+	visit func(*adamicPlace, ssa.Role)) {
 	instruction := block.instructions[index]
 	for i := range instruction.uses {
 		visit(&instruction.uses[i], ssa.Use)
@@ -222,16 +229,16 @@ func (oracleGraph) EachInstructionPlace(f *oracleFunction, block *oracleBlock, i
 		visit(&instruction.defines[i], ssa.Define)
 	}
 }
-func (oracleGraph) IsContextStore(f *oracleFunction, block *oracleBlock, index int) bool {
+func (adamicGraph) IsContextStore(f *adamicFunction, block *adamicBlock, index int) bool {
 	return block.instructions[index].contextStore
 }
-func (oracleGraph) ContextStoreDefines(f *oracleFunction, block *oracleBlock, index int, place oraclePlace) bool {
+func (adamicGraph) ContextStoreDefines(f *adamicFunction, block *adamicBlock, index int, place adamicPlace) bool {
 	return place.id == block.instructions[index].result
 }
-func (oracleGraph) SetInstructionOrder(f *oracleFunction, block *oracleBlock, index int, order ssa.EvaluationOrder) {
+func (adamicGraph) SetInstructionOrder(f *adamicFunction, block *adamicBlock, index int, order ssa.EvaluationOrder) {
 	block.instructions[index].order = order
 }
-func (oracleGraph) EachTerminalPlace(block *oracleBlock, visit func(*oraclePlace, ssa.Role)) {
+func (adamicGraph) EachTerminalPlace(block *adamicBlock, visit func(*adamicPlace, ssa.Role)) {
 	for i := range block.terminalUses {
 		visit(&block.terminalUses[i], ssa.Use)
 	}
@@ -239,37 +246,37 @@ func (oracleGraph) EachTerminalPlace(block *oracleBlock, visit func(*oraclePlace
 		visit(&block.terminalDefines[i], ssa.Define)
 	}
 }
-func (oracleGraph) SetTerminalOrder(block *oracleBlock, order ssa.EvaluationOrder) {
+func (adamicGraph) SetTerminalOrder(block *adamicBlock, order ssa.EvaluationOrder) {
 	block.terminalOrder = order
 }
-func (oracleGraph) Parameters(f *oracleFunction) []oraclePlace { return f.params }
-func (oracleGraph) Returns(f *oracleFunction) *oraclePlace     { return f.returns }
-func (oracleGraph) Declaration(f *oracleFunction, id ssa.IdentifierId) ssa.DeclarationId {
+func (adamicGraph) Parameters(f *adamicFunction) []adamicPlace { return f.params }
+func (adamicGraph) Returns(f *adamicFunction) *adamicPlace     { return f.returns }
+func (adamicGraph) Declaration(f *adamicFunction, id ssa.IdentifierId) ssa.DeclarationId {
 	return f.identifiers[id].declaration
 }
-func (oracleGraph) Contextual(f *oracleFunction, declaration ssa.DeclarationId) bool {
+func (adamicGraph) Contextual(f *adamicFunction, declaration ssa.DeclarationId) bool {
 	return f.contextual[declaration]
 }
-func (oracleGraph) Mint(f *oracleFunction, original ssa.IdentifierId) ssa.IdentifierId {
+func (adamicGraph) Mint(f *adamicFunction, original ssa.IdentifierId) ssa.IdentifierId {
 	id := ssa.IdentifierId(len(f.identifiers))
 	f.identifiers = append(f.identifiers, f.identifiers[original])
 	return id
 }
-func (oracleGraph) Named(f *oracleFunction, id ssa.IdentifierId) bool {
+func (adamicGraph) Named(f *adamicFunction, id ssa.IdentifierId) bool {
 	return f.identifiers[id].name != ""
 }
-func (oracleGraph) PlaceString(f *oracleFunction, id ssa.IdentifierId) string {
+func (adamicGraph) PlaceString(f *adamicFunction, id ssa.IdentifierId) string {
 	return fmt.Sprintf("%s$%d", f.identifiers[id].name, id)
 }
-func (oracleGraph) IdentifierOf(place oraclePlace) ssa.IdentifierId { return place.id }
-func (oracleGraph) WithIdentifier(place oraclePlace, id ssa.IdentifierId) oraclePlace {
+func (adamicGraph) IdentifierOf(place adamicPlace) ssa.IdentifierId { return place.id }
+func (adamicGraph) WithIdentifier(place adamicPlace, id ssa.IdentifierId) adamicPlace {
 	place.id = id
 	return place
 }
 
-// runOracleFunction runs the passes a function names, as main.ts's run does, and prints what they made.
-func runOracleFunction(out *strings.Builder, f *oracleFunction) {
-	graph := oracleGraph{}
+// adamicRun runs the passes a function names, as main.ts's run does, and prints what they made.
+func adamicRun(out *strings.Builder, f *adamicFunction) {
+	graph := adamicGraph{}
 	ssa.ReversePostorder(graph, f)
 	ssa.MarkPredecessors(graph, f)
 	ssa.MarkEvaluationOrder(graph, f)
@@ -304,24 +311,24 @@ func runOracleFunction(out *strings.Builder, f *oracleFunction) {
 		for _, phi := range block.phis {
 			var operands strings.Builder
 			for _, operand := range phi.Operands {
-				fmt.Fprintf(&operands, " %d=%s", operand.Predecessor, oraclePlaceText(operand.Place))
+				fmt.Fprintf(&operands, " %d=%s", operand.Predecessor, adamicPlaceText(operand.Place))
 			}
-			line("phi %s%s", oraclePlaceText(phi.Place), operands.String())
+			line("phi %s%s", adamicPlaceText(phi.Place), operands.String())
 		}
 		for _, instruction := range block.instructions {
 			context := "-"
 			if instruction.contextStore {
 				context = "context"
 			}
-			line("instruction %d %s uses=%s defines=%s", instruction.order, context, oraclePlacesText(instruction.uses), oraclePlacesText(instruction.defines))
+			line("instruction %d %s uses=%s defines=%s", instruction.order, context, adamicPlacesText(instruction.uses), adamicPlacesText(instruction.defines))
 		}
-		line("terminal uses=%s defines=%s", oraclePlacesText(block.terminalUses), oraclePlacesText(block.terminalDefines))
+		line("terminal uses=%s defines=%s", adamicPlacesText(block.terminalUses), adamicPlacesText(block.terminalDefines))
 	}
-	line("params %s", oraclePlacesText(f.params))
+	line("params %s", adamicPlacesText(f.params))
 	if f.returns == nil {
 		line("returns -")
 	} else {
-		line("returns %s", oraclePlaceText(*f.returns))
+		line("returns %s", adamicPlaceText(*f.returns))
 	}
 	var found []string
 	for id := 0; id < f.bound; id++ {
@@ -349,7 +356,7 @@ func runOracleFunction(out *strings.Builder, f *oracleFunction) {
 	}
 }
 
-func oraclePlaceText(place oraclePlace) string {
+func adamicPlaceText(place adamicPlace) string {
 	tag := place.tag
 	if tag == "" {
 		tag = "-"
@@ -357,16 +364,16 @@ func oraclePlaceText(place oraclePlace) string {
 	return fmt.Sprintf("%d:%s", place.id, tag)
 }
 
-func oraclePlacesText(places []oraclePlace) string {
+func adamicPlacesText(places []adamicPlace) string {
 	texts := make([]string, 0, len(places))
 	for _, place := range places {
-		texts = append(texts, oraclePlaceText(place))
+		texts = append(texts, adamicPlaceText(place))
 	}
 	return strings.Join(texts, ",")
 }
 
-// writeOracleFunction writes a function as cases records, the format main.ts reads.
-func writeOracleFunction(out *strings.Builder, f *oracleFunction) {
+// adamicWrite writes a function as cases records, the format main.ts reads.
+func adamicWrite(out *strings.Builder, f *adamicFunction) {
 	text := func(value string) string {
 		if value == "" {
 			return "-"
@@ -399,7 +406,7 @@ func writeOracleFunction(out *strings.Builder, f *oracleFunction) {
 			out.WriteString("return\n")
 		}
 		for _, edge := range block.edges {
-			fmt.Fprintf(out, "edge %d %s\n", edge.to, oracleEdgeKinds[edge.kind])
+			fmt.Fprintf(out, "edge %d %s\n", edge.to, adamicEdgeKinds[edge.kind])
 		}
 		for _, instruction := range block.instructions {
 			fmt.Fprintf(out, "instruction %d\n", instruction.result)
@@ -423,14 +430,14 @@ func writeOracleFunction(out *strings.Builder, f *oracleFunction) {
 	fmt.Fprintf(out, "passes %s\n", f.passes)
 }
 
-var oracleEdgeKinds = map[ssa.Edge]string{ssa.Real: "Real", ssa.Fallthrough: "Fallthrough", ssa.Exceptional: "Exceptional"}
+var adamicEdgeKinds = map[ssa.Edge]string{ssa.Real: "Real", ssa.Fallthrough: "Fallthrough", ssa.Exceptional: "Exceptional"}
 
-// parseOracleCases reads cases records back into functions, as main.ts reads them.
-func parseOracleCases(cases string) ([]*oracleFunction, error) {
-	var functions []*oracleFunction
-	var current *oracleFunction
-	var block *oracleBlock
-	var instruction *oracleInstruction
+// adamicParseCases reads cases records back into functions, as main.ts reads them.
+func adamicParseCases(cases string) ([]*adamicFunction, error) {
+	var functions []*adamicFunction
+	var current *adamicFunction
+	var block *adamicBlock
+	var instruction *adamicInstruction
 	for _, line := range strings.Split(cases, "\n") {
 		if line == "" {
 			continue
@@ -455,17 +462,17 @@ func parseOracleCases(cases string) ([]*oracleFunction, error) {
 			}
 			return fields[index]
 		}
-		place := func() oraclePlace { return oraclePlace{id: ssa.IdentifierId(number(1)), tag: text(2)} }
+		place := func() adamicPlace { return adamicPlace{id: ssa.IdentifierId(number(1)), tag: text(2)} }
 		switch fields[0] {
 		case "function":
-			current = newOracleFunction(text(1))
+			current = newAdamicFunction(text(1))
 			block, instruction = nil, nil
 		case "entry":
 			current.entry = ssa.BlockId(number(1))
 		case "bound":
 			current.bound = number(1)
 		case "identifier":
-			current.identifiers = append(current.identifiers, oracleIdentifier{declaration: ssa.DeclarationId(number(1)), name: text(2)})
+			current.identifiers = append(current.identifiers, adamicIdentifier{declaration: ssa.DeclarationId(number(1)), name: text(2)})
 		case "contextual":
 			current.contextual[ssa.DeclarationId(number(1))] = true
 		case "param":
@@ -474,7 +481,7 @@ func parseOracleCases(cases string) ([]*oracleFunction, error) {
 			returns := place()
 			current.returns = &returns
 		case "block":
-			block = &oracleBlock{id: ssa.BlockId(number(1))}
+			block = &adamicBlock{id: ssa.BlockId(number(1))}
 			current.blocks = append(current.blocks, block)
 			current.table[block.id] = block
 			instruction = nil
@@ -482,7 +489,7 @@ func parseOracleCases(cases string) ([]*oracleFunction, error) {
 			block.returns = true
 		case "edge":
 			kind := -1
-			for edge, name := range oracleEdgeKinds {
+			for edge, name := range adamicEdgeKinds {
 				if name == fields[2] {
 					kind = int(edge)
 				}
@@ -490,9 +497,9 @@ func parseOracleCases(cases string) ([]*oracleFunction, error) {
 			if kind < 0 {
 				return nil, fmt.Errorf("an unknown edge kind: %s", line)
 			}
-			block.edges = append(block.edges, oracleEdge{to: ssa.BlockId(number(1)), kind: ssa.Edge(kind)})
+			block.edges = append(block.edges, adamicEdge{to: ssa.BlockId(number(1)), kind: ssa.Edge(kind)})
 		case "instruction":
-			instruction = &oracleInstruction{result: ssa.IdentifierId(number(1))}
+			instruction = &adamicInstruction{result: ssa.IdentifierId(number(1))}
 			block.instructions = append(block.instructions, instruction)
 		case "context":
 			instruction.contextStore = true
@@ -515,176 +522,195 @@ func parseOracleCases(cases string) ([]*oracleFunction, error) {
 	return functions, nil
 }
 
-// oracleFromTest is a module test's function as an oracle function, unchanged: its blocks in their
-// order, its edges, instructions, identifiers, parameters, returns and contextual bindings.
-func oracleFromTest(name string, f *testFunction, passes string) *oracleFunction {
-	oracle := newOracleFunction(name)
-	oracle.passes = passes
-	oracle.entry = f.entry
-	oracle.bound = int(f.next)
-	for _, identifier := range f.identifiers {
-		oracle.identifiers = append(oracle.identifiers, oracleIdentifier{declaration: identifier.declaration, name: identifier.name})
-	}
-	for declaration, is := range f.contextual {
-		oracle.contextual[declaration] = is
-	}
-	for _, param := range f.parameters {
-		oracle.params = append(oracle.params, oraclePlace{id: param.id, tag: param.tag})
-	}
-	if f.returns != nil {
-		oracle.returns = &oraclePlace{id: f.returns.id, tag: f.returns.tag}
-	}
-	for _, block := range f.blocks {
-		copied := &oracleBlock{id: block.id, returns: block.returns}
-		for _, edge := range block.edges {
-			copied.edges = append(copied.edges, oracleEdge{to: edge.to, kind: edge.kind})
-		}
-		for _, instruction := range block.instructions {
-			made := &oracleInstruction{contextStore: instruction.contextStore, result: instruction.result}
-			for _, use := range instruction.uses {
-				made.uses = append(made.uses, oraclePlace{id: use.id, tag: use.tag})
-			}
-			for _, define := range instruction.defines {
-				made.defines = append(made.defines, oraclePlace{id: define.id, tag: define.tag})
-			}
-			copied.instructions = append(copied.instructions, made)
-		}
-		oracle.blocks = append(oracle.blocks, copied)
-		oracle.table[copied.id] = copied
-	}
-	return oracle
+// adamicModuleBuilder builds a function as cohere 5360753e's module tests built theirs, with
+// newTestFunction, block, value, define and use (test_function_test.go and static_single_assignment_test.go
+// there): block ids from 1, identifier 0 no variable's, a declaration for each variable name in the order
+// it is first named, and a new value of it for every store and every read. The function's bound is the
+// next block id, which is what the tests' BlockBound answered.
+type adamicModuleBuilder struct {
+	function  *adamicFunction
+	next      ssa.BlockId
+	variables map[string]ssa.DeclarationId
 }
 
-// moduleTest is one of the module's own tests' functions, built as that test builds it, and the passes
-// that test runs on it (construct is finalize, then construction).
-type moduleTest struct {
-	name     string
-	function *testFunction
-	passes   string
+func newAdamicModuleBuilder(name string, passes string) *adamicModuleBuilder {
+	builder := &adamicModuleBuilder{function: newAdamicFunction(name), next: 1, variables: map[string]ssa.DeclarationId{}}
+	builder.function.passes = passes
+	// Identifier 0 is never a variable's, as in both real IRs.
+	builder.function.identifiers = append(builder.function.identifiers, adamicIdentifier{})
+	return builder
 }
 
-// moduleTestFunctions builds each function static_single_assignment_test.go builds, with its helpers,
-// line for line as each test does, before its passes.
-func moduleTestFunctions() []moduleTest {
-	var tests []moduleTest
+func (builder *adamicModuleBuilder) block() *adamicBlock {
+	block := &adamicBlock{id: builder.next}
+	builder.next++
+	builder.function.blocks = append(builder.function.blocks, block)
+	builder.function.table[block.id] = block
+	return block
+}
+
+// value mints a new pre-assignment value of a variable, as lowering mints one per store and per read.
+func (builder *adamicModuleBuilder) value(name string) adamicPlace {
+	declaration, ok := builder.variables[name]
+	if !ok {
+		declaration = ssa.DeclarationId(len(builder.variables) + 1)
+		builder.variables[name] = declaration
+	}
+	id := ssa.IdentifierId(len(builder.function.identifiers))
+	builder.function.identifiers = append(builder.function.identifiers, adamicIdentifier{declaration: declaration, name: name})
+	return adamicPlace{id: id, tag: name}
+}
+
+// define appends an instruction that stores a new value of the variable name.
+func (builder *adamicModuleBuilder) define(block *adamicBlock, name string) *adamicInstruction {
+	instruction := &adamicInstruction{defines: []adamicPlace{builder.value(name)}}
+	block.instructions = append(block.instructions, instruction)
+	return instruction
+}
+
+// use appends an instruction that reads the variable name.
+func (builder *adamicModuleBuilder) use(block *adamicBlock, name string) *adamicInstruction {
+	instruction := &adamicInstruction{uses: []adamicPlace{builder.value(name)}}
+	block.instructions = append(block.instructions, instruction)
+	return instruction
+}
+
+// built is the function, bounded by the next block id.
+func (builder *adamicModuleBuilder) built() *adamicFunction {
+	builder.function.bound = int(builder.next)
+	return builder.function
+}
+
+// adamicGoTo adds a real edge from one block to each of the others, as the tests' goTo did.
+func adamicGoTo(from *adamicBlock, to ...*adamicBlock) {
+	for _, block := range to {
+		from.edges = append(from.edges, adamicEdge{to: block.id, kind: ssa.Real})
+	}
+}
+
+// adamicModuleTestFunctions builds each function cohere 5360753e's static_single_assignment_test.go built,
+// line for line as each test did, before its passes, named for the test, with the passes it ran (construct
+// is finalize, then construction).
+func adamicModuleTestFunctions() []*adamicFunction {
+	var functions []*adamicFunction
 
 	{ // TestDiamondPlacesOnePhiAtTheJoin
-		f := newTestFunction()
+		f := newAdamicModuleBuilder("diamond-places-one-phi-at-the-join", "construct")
 		entry, left, right, join := f.block(), f.block(), f.block(), f.block()
-		f.entry = entry.id
+		f.function.entry = entry.id
 		f.define(entry, "x")
 		f.define(left, "x")
 		f.use(join, "x")
-		goTo(entry, left, right)
-		goTo(left, join)
-		goTo(right, join)
-		tests = append(tests, moduleTest{"diamond-places-one-phi-at-the-join", f, "construct"})
+		adamicGoTo(entry, left, right)
+		adamicGoTo(left, join)
+		adamicGoTo(right, join)
+		functions = append(functions, f.built())
 	}
 	{ // TestLoopPhiTakesTheBackEdge
-		f := newTestFunction()
+		f := newAdamicModuleBuilder("loop-phi-takes-the-back-edge", "construct")
 		entry, header, body, exit := f.block(), f.block(), f.block(), f.block()
-		f.entry = entry.id
+		f.function.entry = entry.id
 		f.define(entry, "i")
 		f.use(header, "i")
 		f.define(body, "i")
 		f.use(exit, "i")
-		goTo(entry, header)
-		goTo(header, body, exit)
-		goTo(body, header)
-		tests = append(tests, moduleTest{"loop-phi-takes-the-back-edge", f, "construct"})
+		adamicGoTo(entry, header)
+		adamicGoTo(header, body, exit)
+		adamicGoTo(body, header)
+		functions = append(functions, f.built())
 	}
 	{ // TestLoopThatNeverWritesLeavesNoPhi
-		f := newTestFunction()
+		f := newAdamicModuleBuilder("loop-that-never-writes-leaves-no-phi", "construct")
 		entry, header, body, exit := f.block(), f.block(), f.block(), f.block()
-		f.entry = entry.id
+		f.function.entry = entry.id
 		f.define(entry, "i")
 		f.use(header, "i")
 		f.use(body, "i")
-		goTo(entry, header)
-		goTo(header, body, exit)
-		goTo(body, header)
-		tests = append(tests, moduleTest{"loop-that-never-writes-leaves-no-phi", f, "construct"})
+		adamicGoTo(entry, header)
+		adamicGoTo(header, body, exit)
+		adamicGoTo(body, header)
+		functions = append(functions, f.built())
 	}
 	{ // TestUnreachableBlockIsDropped
-		f := newTestFunction()
+		f := newAdamicModuleBuilder("unreachable-block-is-dropped", "finalize")
 		entry, exit, orphan := f.block(), f.block(), f.block()
-		f.entry = entry.id
-		goTo(entry, exit)
-		goTo(orphan, exit)
-		tests = append(tests, moduleTest{"unreachable-block-is-dropped", f, "finalize"})
+		f.function.entry = entry.id
+		adamicGoTo(entry, exit)
+		adamicGoTo(orphan, exit)
+		functions = append(functions, f.built())
 	}
 	{ // TestFallthroughNothingReachesBecomesAPlaceholder
-		f := newTestFunction()
+		f := newAdamicModuleBuilder("fallthrough-nothing-reaches-becomes-a-placeholder", "finalize")
 		entry, body, continuation := f.block(), f.block(), f.block()
-		f.entry = entry.id
-		entry.edges = []testEdge{{to: continuation.id, kind: ssa.Fallthrough}, {to: body.id, kind: ssa.Real}}
+		f.function.entry = entry.id
+		entry.edges = []adamicEdge{{to: continuation.id, kind: ssa.Fallthrough}, {to: body.id, kind: ssa.Real}}
 		body.returns = true
-		tests = append(tests, moduleTest{"fallthrough-nothing-reaches-becomes-a-placeholder", f, "finalize"})
+		functions = append(functions, f.built())
 	}
 	{ // TestContextStoreReusesItsDefinition
-		f := newTestFunction()
+		f := newAdamicModuleBuilder("context-store-reuses-its-definition", "construct")
 		entry := f.block()
-		f.entry = entry.id
+		f.function.entry = entry.id
 		first := f.define(entry, "n")
 		first.contextStore = true
-		f.contextual[f.variables["n"]] = true
+		f.function.contextual[f.variables["n"]] = true
 		second := f.define(entry, "n")
 		second.contextStore = true
-		tests = append(tests, moduleTest{"context-store-reuses-its-definition", f, "construct"})
+		functions = append(functions, f.built())
 	}
 	{ // TestExceptionalEdgeIsAnEdge
-		f := newTestFunction()
+		f := newAdamicModuleBuilder("exceptional-edge-is-an-edge", "construct")
 		entry, next, handler := f.block(), f.block(), f.block()
-		f.entry = entry.id
+		f.function.entry = entry.id
 		f.define(entry, "x")
 		f.define(entry, "x")
 		f.use(handler, "x")
-		entry.edges = []testEdge{{to: next.id, kind: ssa.Real}, {to: handler.id, kind: ssa.Exceptional}}
-		tests = append(tests, moduleTest{"exceptional-edge-is-an-edge", f, "construct"})
+		entry.edges = []adamicEdge{{to: next.id, kind: ssa.Real}, {to: handler.id, kind: ssa.Exceptional}}
+		functions = append(functions, f.built())
 	}
 	{ // TestEvaluationOrderFollowsTheSlice
-		f := newTestFunction()
+		f := newAdamicModuleBuilder("evaluation-order-follows-the-slice", "finalize")
 		entry, exit := f.block(), f.block()
-		f.entry = entry.id
+		f.function.entry = entry.id
 		f.define(entry, "a")
 		f.use(exit, "a")
-		goTo(entry, exit)
-		tests = append(tests, moduleTest{"evaluation-order-follows-the-slice", f, "finalize"})
+		adamicGoTo(entry, exit)
+		functions = append(functions, f.built())
 	}
 	{ // TestVerifierCatchesAnUndominatedUse
-		f := newTestFunction()
+		f := newAdamicModuleBuilder("verifier-catches-an-undominated-use", "finalize")
 		entry, left, right := f.block(), f.block(), f.block()
-		f.entry = entry.id
+		f.function.entry = entry.id
 		write := f.define(left, "x")
 		read := f.use(right, "x")
 		read.uses[0].id = write.defines[0].id
-		goTo(entry, left, right)
-		tests = append(tests, moduleTest{"verifier-catches-an-undominated-use", f, "finalize"})
+		adamicGoTo(entry, left, right)
+		functions = append(functions, f.built())
 	}
 	{ // TestDominanceIsTheEntrysAndTheJoins
-		f := newTestFunction()
+		f := newAdamicModuleBuilder("dominance-is-the-entrys-and-the-joins", "finalize")
 		entry, left, right, join := f.block(), f.block(), f.block(), f.block()
-		f.entry = entry.id
-		goTo(entry, left, right)
-		goTo(left, join)
-		goTo(right, join)
-		tests = append(tests, moduleTest{"dominance-is-the-entrys-and-the-joins", f, "finalize"})
+		f.function.entry = entry.id
+		adamicGoTo(entry, left, right)
+		adamicGoTo(left, join)
+		adamicGoTo(right, join)
+		functions = append(functions, f.built())
 	}
-	return tests
+	return functions
 }
 
-// generatedFunction makes a function of the shapes the passes meet, from the random source: diamonds,
+// adamicGeneratedFunction makes a function of the shapes the passes meet, from the random source: diamonds,
 // loops and self loops, unreachable blocks, structural fallthroughs, exceptional edges, edges to blocks
 // that aren't there, block ids with gaps, parameters, a returns place, captured bindings written by
 // context stores, terminals with places, and places naming a value directly (a temporary read where its
 // definition may not dominate, or defined a second time, which the verifier has to judge).
-func generatedFunction(name string, random *rand.Rand) *oracleFunction {
-	f := newOracleFunction(name)
+func adamicGeneratedFunction(name string, random *rand.Rand) *adamicFunction {
+	f := newAdamicFunction(name)
 	f.passes = "construct"
 	if random.Intn(7) == 0 {
 		f.passes = "finalize"
 	}
-	f.identifiers = append(f.identifiers, oracleIdentifier{})
+	f.identifiers = append(f.identifiers, adamicIdentifier{})
 
 	variableNames := []string{"a", "b", "c", "d"}[:1+random.Intn(4)]
 	declarations := map[string]ssa.DeclarationId{}
@@ -696,19 +722,19 @@ func generatedFunction(name string, random *rand.Rand) *oracleFunction {
 		}
 		nextDeclaration++
 	}
-	value := func(variable string) oraclePlace {
+	value := func(variable string) adamicPlace {
 		id := ssa.IdentifierId(len(f.identifiers))
-		f.identifiers = append(f.identifiers, oracleIdentifier{declaration: declarations[variable], name: variable})
-		return oraclePlace{id: id, tag: variable}
+		f.identifiers = append(f.identifiers, adamicIdentifier{declaration: declarations[variable], name: variable})
+		return adamicPlace{id: id, tag: variable}
 	}
 	// A temporary is a value of a binding of its own, with no name.
 	var temporaries []ssa.IdentifierId
-	temporary := func() oraclePlace {
+	temporary := func() adamicPlace {
 		id := ssa.IdentifierId(len(f.identifiers))
-		f.identifiers = append(f.identifiers, oracleIdentifier{declaration: nextDeclaration})
+		f.identifiers = append(f.identifiers, adamicIdentifier{declaration: nextDeclaration})
 		nextDeclaration++
 		temporaries = append(temporaries, id)
-		return oraclePlace{id: id, tag: "t"}
+		return adamicPlace{id: id, tag: "t"}
 	}
 	pick := func() string { return variableNames[random.Intn(len(variableNames))] }
 
@@ -759,12 +785,12 @@ func generatedFunction(name string, random *rand.Rand) *oracleFunction {
 	}
 
 	for _, id := range ids {
-		block := &oracleBlock{id: id}
+		block := &adamicBlock{id: id}
 		f.blocks = append(f.blocks, block)
 		f.table[id] = block
 
 		for count := random.Intn(7); count > 0; count-- {
-			instruction := &oracleInstruction{}
+			instruction := &adamicInstruction{}
 			switch random.Intn(9) {
 			case 0, 1: // a store: x = ...
 				instruction.defines = append(instruction.defines, value(pick()))
@@ -789,7 +815,7 @@ func generatedFunction(name string, random *rand.Rand) *oracleFunction {
 				}
 			case 5: // a temporary read by its value, wherever it was defined
 				if len(temporaries) > 0 {
-					instruction.uses = append(instruction.uses, oraclePlace{id: temporaries[random.Intn(len(temporaries))], tag: "t"})
+					instruction.uses = append(instruction.uses, adamicPlace{id: temporaries[random.Intn(len(temporaries))], tag: "t"})
 				}
 				instruction.defines = append(instruction.defines, temporary())
 			case 6: // a write of the returns place
@@ -802,7 +828,7 @@ func generatedFunction(name string, random *rand.Rand) *oracleFunction {
 				instruction.uses = append(instruction.uses, value(pick()))
 			case 8: // a temporary defined again, which only the verifier should notice
 				if len(temporaries) > 0 {
-					instruction.defines = append(instruction.defines, oraclePlace{id: temporaries[random.Intn(len(temporaries))], tag: "t"})
+					instruction.defines = append(instruction.defines, adamicPlace{id: temporaries[random.Intn(len(temporaries))], tag: "t"})
 				} else {
 					instruction.defines = append(instruction.defines, temporary())
 				}
@@ -811,15 +837,15 @@ func generatedFunction(name string, random *rand.Rand) *oracleFunction {
 		}
 
 		if random.Intn(7) == 0 {
-			block.edges = append(block.edges, oracleEdge{to: target(), kind: ssa.Fallthrough})
+			block.edges = append(block.edges, adamicEdge{to: target(), kind: ssa.Fallthrough})
 		}
 		for count := random.Intn(3); count > 0; count-- {
-			block.edges = append(block.edges, oracleEdge{to: target(), kind: ssa.Real})
+			block.edges = append(block.edges, adamicEdge{to: target(), kind: ssa.Real})
 		}
 		if random.Intn(10) == 0 {
-			block.edges = append(block.edges, oracleEdge{to: target(), kind: ssa.Exceptional})
+			block.edges = append(block.edges, adamicEdge{to: target(), kind: ssa.Exceptional})
 		}
-		if !slices.ContainsFunc(block.edges, func(edge oracleEdge) bool { return edge.kind != ssa.Fallthrough }) && random.Intn(4) != 0 {
+		if !slices.ContainsFunc(block.edges, func(edge adamicEdge) bool { return edge.kind != ssa.Fallthrough }) && random.Intn(4) != 0 {
 			block.returns = true
 		}
 		if random.Intn(3) == 0 {

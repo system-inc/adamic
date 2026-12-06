@@ -72,9 +72,9 @@ runtime caches were warmed before timing; test binary compilation was excluded.
 Each timed run generated fresh corpus/source/temp files and executed all checks.
 
 | `-test.parallel` | Before wall (s) | After wall (s) | Before/after |
-| --- | ---: | ---: | ---: |
-| 2 | 630.039 | 323.666 | 1.95x |
-| 8 | 508.602 | 376.640 | 1.35x |
+| ---------------- | --------------: | -------------: | -----------: |
+| 2                |         630.039 |        323.666 |        1.95x |
+| 8                |         508.602 |        376.640 |        1.35x |
 
 `measure.py` measured `time.perf_counter()` immediately around `subprocess.run`
 of each precompiled test binary from the CSS package directory, with:

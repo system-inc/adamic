@@ -12,28 +12,28 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/build_cache"
+	"github.com/system-inc/adamic/internal/child_guard"
 )
 
 // This form-scoped row describes the binding's members, not a declaration-wide
 // exemption for any. The typeof lines are forms but introduce no extra member.
-func TestHostAnyModelledPerformanceForms(t *testing.T) {
-	t.Parallel()
+func TestHostAnyModelledPerformanceForms(test *testing.T) {
+	test.Parallel()
 	var performance map[string]string
 	rows := 0
-	for _, row := range hostAnyModelledRows(t) {
+	for _, row := range hostAnyModelledRows(test) {
 		if strings.HasPrefix(row["Declaration"], "`performance`") {
 			rows++
 			performance = row
 		}
 	}
 	if rows != 1 {
-		t.Fatalf("want exactly one Modelled performance row, got %d", rows)
+		test.Fatalf("want exactly one Modelled performance row, got %d", rows)
 	}
 	forms, scoped := performance["Forms"]
 	if !scoped {
-		t.Fatal("performance's Modelled row must have a Forms column")
+		test.Fatal("performance's Modelled row must have a Forms column")
 	}
 	memberForm := regexp.MustCompile(`\bperformance\.([A-Za-z_$][A-Za-z0-9_$]*)`)
 	documented := map[string]bool{}
@@ -51,7 +51,7 @@ func TestHostAnyModelledPerformanceForms(t *testing.T) {
 		}
 	}
 	if !typeofBinding || !typeofMembers {
-		t.Fatal("performance's Forms must retain typeof of the binding and of each of the six members")
+		test.Fatal("performance's Forms must retain typeof of the binding and of each of the six members")
 	}
 	registered := []string{}
 	const prefix = "node:perf_hooks.Performance."
@@ -67,64 +67,93 @@ func TestHostAnyModelledPerformanceForms(t *testing.T) {
 	slices.Sort(named)
 	slices.Sort(registered)
 	if len(named) == 0 || !slices.Equal(named, registered) {
-		t.Fatalf("performance Forms do not match registered members: documented=%v registered=%v", named, registered)
+		test.Fatalf("performance Forms do not match registered members: documented=%v registered=%v", named, registered)
 	}
 	if !implementedNodeMembers["node:perf_hooks.performance"] {
-		t.Fatal("node:perf_hooks.performance must be registered")
+		test.Fatal("node:perf_hooks.performance must be registered")
 	}
-	for location := range hostAnyModelled(t) {
+	for location := range hostAnyModelled(test) {
 		if strings.Contains(location, "perf_hooks.d.ts:") {
-			t.Fatalf("form-scoped performance must not allow-list %s", location)
+			test.Fatalf("form-scoped performance must not allow-list %s", location)
 		}
 	}
-	root, err := filepath.Abs("../..")
-	if err != nil {
-		t.Fatal(err)
+	root, absolutePathError := filepath.Abs("../..")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	paths := regexp.MustCompile(`(?:[A-Za-z0-9_.-]+/)+[A-Za-z0-9_.-]+`).FindAllString(performance["Fixtures and divergences"], -1)
+	paths := regexp.MustCompile(`(?:[A-Za-z0-9_.-]+/)+[A-Za-z0-9_.-]+`).FindAllString(
+		performance["Fixtures and divergences"],
+		-1,
+	)
 	if len(paths) == 0 {
-		t.Fatal("performance's Modelled row names no repository evidence paths")
+		test.Fatal("performance's Modelled row names no repository evidence paths")
 	}
 	for _, path := range paths {
-		if info, err := os.Stat(filepath.Join(root, filepath.FromSlash(path))); err != nil || info.IsDir() {
-			t.Fatalf("performance's Modelled evidence %s does not name a repository file: %v", path, err)
+		if info, statError := os.Stat(filepath.Join(root, filepath.FromSlash(path))); statError != nil || info.IsDir() {
+			test.Fatalf("performance's Modelled evidence %s does not name a repository file: %v", path, statError)
 		}
 	}
 }
 
-func hostAnyPerformanceToJSONMutant(t *testing.T) string {
-	t.Helper()
-	return buildcache.GoTestMutated(t, "", "host-any-performance-tojson.test", "./internal/lower", nil, []buildcache.Mutation{{
-		File:   "internal/lower/library_node_process.go",
-		Before: `[]string{"timeOrigin", "now", "mark", "measure", "clearMarks", "clearMeasures"}`,
-		After:  `[]string{"timeOrigin", "now", "mark", "measure", "clearMarks", "clearMeasures", "toJSON"}`,
-	}})
+func hostAnyPerformanceToJsonMutant(test *testing.T) string {
+	test.Helper()
+	return build_cache.GoTestMutated(
+		test,
+		"",
+		"host-any-performance-tojson.test",
+		"./internal/lower",
+		nil,
+		[]build_cache.Mutation{{
+			File:   "internal/lower/library_node_process.go",
+			Before: `[]string{"timeOrigin", "now", "mark", "measure", "clearMarks", "clearMeasures"}`,
+			After:  `[]string{"timeOrigin", "now", "mark", "measure", "clearMarks", "clearMeasures", "toJSON"}`,
+		}},
+	)
 }
 
-func TestProduct_HostAnyPerformanceToJSONMutant(t *testing.T) {
-	t.Parallel()
-	hostAnyPerformanceToJSONMutant(t)
+func TestProduct_HostAnyPerformanceToJsonMutant(test *testing.T) {
+	test.Parallel()
+	hostAnyPerformanceToJsonMutant(test)
 }
 
-func TestHostAnyPerformanceToJSONMutantIsCaught(t *testing.T) {
-	t.Parallel()
-	binary := hostAnyPerformanceToJSONMutant(t)
+func TestHostAnyPerformanceToJsonMutantIsCaught(test *testing.T) {
+	test.Parallel()
+	binary := hostAnyPerformanceToJsonMutant(test)
 	for _, pin := range []struct{ name, line, location string }{
-		{"TestHostAnyModelledPerformanceForms", "performance Forms do not match registered members: documented=[clearMarks clearMeasures mark measure now timeOrigin] registered=[clearMarks clearMeasures mark measure now timeOrigin toJSON]", ""},
-		{"TestHostAnyAudit", "node:perf_hooks.Performance.toJSON: value-carrying any at node:perf_hooks.Performance.toJSON.signature[0:0].return", "perf_hooks.d.ts:116:"},
+		{
+			"TestHostAnyModelledPerformanceForms",
+			"performance Forms do not match registered members: documented=[clearMarks clearMeasures mark measure now timeOrigin] registered=[clearMarks clearMeasures mark measure now timeOrigin toJSON]",
+			"",
+		},
+		{
+			"TestHostAnyAudit",
+			"node:perf_hooks.Performance.toJSON: value-carrying any at node:perf_hooks.Performance.toJSON.signature[0:0].return",
+			"perf_hooks.d.ts:116:",
+		},
 	} {
-		t.Run(pin.name, func(t *testing.T) {
-			ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+		test.Run(pin.name, func(test *testing.T) {
+			test.Parallel()
+			timeoutContext, cancel := context.WithTimeout(test.Context(), 30*time.Second)
 			defer cancel()
-			command := exec.CommandContext(ctx, binary, "-test.run", "^"+pin.name+"$", "-test.count=1", "-test.v")
-			stdout, stderr, err := childguard.Capture(ctx, command)
+			command := exec.CommandContext(
+				timeoutContext,
+				binary,
+				"-test.run",
+				"^"+pin.name+"$",
+				"-test.count=1",
+				"-test.v",
+			)
+			stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
 			var exited *exec.ExitError
-			if !errors.As(err, &exited) || exited.ExitCode() != 1 || !strings.Contains(string(stdout), pin.line) || !strings.Contains(string(stdout), pin.location) {
-				t.Fatalf("performance toJSON mutant: err=%v stdout=%s stderr=%s", err, stdout, stderr)
+			if !errors.As(captureError, &exited) ||
+				exited.ExitCode() != 1 ||
+				!strings.Contains(string(stdout), pin.line) ||
+				!strings.Contains(string(stdout), pin.location) {
+				test.Fatalf("performance toJSON mutant: err=%v stdout=%s stderr=%s", captureError, stdout, stderr)
 			}
 			for _, line := range strings.Split(string(stdout), "\n") {
 				if strings.Contains(line, pin.line) {
-					t.Logf("%s goes red: %s", pin.name, strings.TrimSpace(line))
+					test.Logf("%s goes red: %s", pin.name, strings.TrimSpace(line))
 					break
 				}
 			}

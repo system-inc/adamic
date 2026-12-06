@@ -23,7 +23,7 @@ original = source / "stage3/census/latent/timing/timing.go"
 replacement = overlay / "probe_timing.go"
 text = original.read_text()
 imports = '\t"encoding/json"\n'
-start = '\twall, cpu := time.Now(), processCPUSeconds()\n'
+start = '\twall, cpu := time.Now(), processCpuSeconds()\n'
 assert text.count(imports) == text.count(start) == 1
 text = text.replace(imports, imports + '\t"fmt"\n\t"os"\n')
 text = text.replace(start, '\tfmt.Fprintf(os.Stderr, "unit-start\\t%s\\t%s\\n", file, where)\n' + start)

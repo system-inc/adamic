@@ -22,7 +22,7 @@
 #     programs, CLI's J-0pmqbfg; Adamic's rule on #qee4r6g), and internal/native's debug products refuse the home cache
 #     (Apple's J-7me59b7 and J-8xkd55x);
 #   - Go's work directory goes there too where the runner names a scratch (GOTMPDIR): go makes it under GOTMPDIR, else
-#     TMPDIR, and a house box's TMPDIR is a 16 GB /tmp held in memory, which stage1/cohere/markdownblocks' oracle
+#     TMPDIR, and a house box's TMPDIR is a 16 GB /tmp held in memory, which stage1/cohere/markdown_blocks' oracle
 #     builds filled while the scratch sat empty (J-3y63xbt, J-ramwydp; #7k79mkn). Where the runner names none, GOTMPDIR
 #     stays the caller's;
 #   - npm's logs go under it, since /opt/adamic-block/npmcache/_logs is read-only (WebAssembly);
@@ -177,7 +177,7 @@ esac
 # sandboxed_typescript_source: the image's TypeScript source becomes the job's own copy, in the job's scratch, and
 # ADAMIC_TYPESCRIPT_SOURCE names it. The image's copy is root's and the job runs as its own user, so git calls it dubious
 # and the corpus can't read its pin (J-hstk35n, J-6nnj4ys: internal/lower's census products). No config can name it
-# safe for that reader: internal/buildcache's PinnedGit runs git with GIT_CONFIG_GLOBAL=/dev/null and no system config,
+# safe for that reader: internal/build_cache's PinnedGit runs git with GIT_CONFIG_GLOBAL=/dev/null and no system config,
 # and git ignores safe.directory given by -c or the environment. A copy the job owns is block-report's road
 # (cloud/block-report/run.sh). sandboxed_products calls it; a command that reads the source some other way can too.
 sandboxed_typescript_source() {

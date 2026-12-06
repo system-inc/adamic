@@ -1,5 +1,5 @@
-// case_tables.h: Unicode 17.0.0's case mappings, written by case_generate.go. Don't edit it; run
-// go generate in internal/native. Only case.c includes it.
+// case_tables.h: Unicode 17.0.0's case mappings, written by internal/native/generate_case_tables. Don't edit
+// it; run go generate in internal/native. Only case.c includes it.
 //
 // UnicodeData.txt SHA-256 2e1efc1dcb59c575eedf5ccae60f95229f706ee6d031835247d843c11d96470c
 // SpecialCasing.txt SHA-256 efc25faf19de21b92c1194c111c932e03d2a5eaf18194e33f1156e96de4c9588

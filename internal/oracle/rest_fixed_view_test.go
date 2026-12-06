@@ -23,17 +23,17 @@ import (
 // its kind and line:col, never by another rule's words. The neighbors keep theirs: an unknown rest (r1,
 // r4) stops at its view, since its body's element read lowers (#v6st7tf), a fixed unknown through a
 // string view (r5) lowers and agrees with Node on release, sanitized native and the JavaScript backend,
-// and an optional unknown through a number view (r6) still stops at its view. Mutants: the rest judgment dropped from sameKeeping lowers r2
-// again, and clang refuses its C; restHiddenByView answering false lowers r17 again, into UBSan's
+// and an optional unknown through a number view (r6) still stops at its view. Mutants: the rest judgment dropped from
+// sameKeeping lowers r2 again, and clang refuses its C; restHiddenByView answering false lowers r17 again, into UBSan's
 // mismatched function pointer.
-func TestRestThroughFixedView(t *testing.T) {
-	t.Parallel()
+func TestRestThroughFixedView(test *testing.T) {
+	test.Parallel()
 	directory := "internal/oracle/testdata/rest_fixed_view"
 	// Each program's NotYet as line:col, "refused:line:col" where 0.1 refuses it, "" where it lowers and
 	// agrees, or "loud" where it lowers and natively stops at run time, exit 70 with no sanitizer report.
 	stops := map[string]string{
 		"r1_unknown_rest":                    ":2:49",
-		"r2_union_rest":                      ":2:49",
+		"r2_union_rest":                      ":3:49",
 		"r3_same_rest_control":               ":2:49",
 		"r4_unknown_tail_after_head":         ":2:61",
 		"r5_fixed_unknown_through_string":    "",
@@ -42,13 +42,13 @@ func TestRestThroughFixedView(t *testing.T) {
 		// The other roads to the same relation, each measured with the fix (J-1zw6v14): an argument, a
 		// return, a field, an element, and a view with a rest of its own, alone and after a fixed head (r12
 		// and r13 reached clang on main too). A cast stops earlier, at the cast rule.
-		"r7_road_argument":         ":3:19",
-		"r8_road_return":           ":2:60",
-		"r9_road_field":            ":2:62",
-		"r10_road_element":         ":2:57",
-		"r11_road_cast":            ":2:15",
-		"r12_view_rest":            ":2:49",
-		"r13_view_rest_after_head": ":2:60",
+		"r7_road_argument":         ":6:19",
+		"r8_road_return":           ":4:12",
+		"r9_road_field":            ":3:62",
+		"r10_road_element":         ":3:57",
+		"r11_road_cast":            ":3:15",
+		"r12_view_rest":            ":3:49",
+		"r13_view_rest_after_head": ":3:60",
 
 		// Language's attack on the first cut: a fixed view hides the rest, and the next view widens it
 		// by arity, a relation of two fixed types that no longer shows the rest. Each stops at the
@@ -70,8 +70,8 @@ func TestRestThroughFixedView(t *testing.T) {
 		"r16_hidden_argument":             ":2:36",
 		"r17_hidden_zero_hop":             ":2:28",
 		"r18_fixed_widened_control":       "",
-		"r19_library_callback_union_rest": ":2:28",
-		"r20_hidden_class_method":         ":2:42",
+		"r19_library_callback_union_rest": ":3:28",
+		"r20_hidden_class_method":         ":6:42",
 		"r21_host_rest_widened":           "loud",
 		"r22_hidden_union_slot":           ":2:65",
 		"r23_program_tuple_rest":          ":1:18",
@@ -87,9 +87,9 @@ func TestRestThroughFixedView(t *testing.T) {
 		"r26_promise_resolve_value_parameter": ":1:56",
 		"r27_unlisted_adapter_to_sorted":      ":1:32",
 	}
-	entries, err := os.ReadDir(filepath.Join(repository, directory))
-	if err != nil {
-		t.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -98,66 +98,84 @@ func TestRestThroughFixedView(t *testing.T) {
 			continue
 		}
 		programs++
-		t.Run(entry.Name(), func(t *testing.T) {
-			t.Parallel()
+		test.Run(entry.Name(), func(test *testing.T) {
+			test.Parallel()
 			stop, pinned := stops[strings.TrimSuffix(entry.Name(), extension)]
 			if !pinned {
-				t.Fatalf("%s has no pinned stop", entry.Name())
+				test.Fatalf("%s has no pinned stop", entry.Name())
 			}
-			absolute, err := filepath.Abs(filepath.Join(repository, directory, entry.Name()))
-			if err != nil {
-				t.Fatal(err)
+			absolute, absolutePathError := filepath.Abs(filepath.Join(repository, directory, entry.Name()))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			truth := onNode(t, absolute)
+			truth := onNode(test, absolute)
 			if truth.exitCode != 0 || len(truth.stderr) != 0 {
-				t.Fatalf("source Node: exit %d stderr %q", truth.exitCode, truth.stderr)
+				test.Fatalf("source Node: exit %d stderr %q", truth.exitCode, truth.stderr)
 			}
-			program, err := lowered(t, absolute)
+			program, loweredError := lowered(test, absolute)
 			if stop == "loud" {
-				if err != nil {
-					t.Fatalf("Lower: %v", err)
+				if loweredError != nil {
+					test.Fatalf("Lower: %v", loweredError)
 				}
-				sanitized, _ := natively(t, program)
+				sanitized, _ := natively(test, program)
 				for _, backend := range []struct {
 					name string
 					got  run
-				}{{"release", released(t, program)}, {"sanitized", sanitized}} {
-					if backend.got.exitCode != 70 || strings.Contains(string(backend.got.stderr), "runtime error") || strings.Contains(string(backend.got.stderr), "Sanitizer") {
-						t.Fatalf("%s: want a loud stop, exit 70 with no sanitizer report, got exit %d stderr %q", backend.name, backend.got.exitCode, backend.got.stderr)
+				}{{"release", released(test, program)}, {"sanitized", sanitized}} {
+					if backend.got.exitCode != 70 ||
+						strings.Contains(string(backend.got.stderr), "runtime error") ||
+						strings.Contains(string(backend.got.stderr), "Sanitizer") {
+						test.Fatalf(
+							"%s: want a loud stop, exit 70 with no sanitizer report, got exit %d stderr %q",
+							backend.name,
+							backend.got.exitCode,
+							backend.got.stderr,
+						)
 					}
 				}
 				return
 			}
 			if where, refusal := strings.CutPrefix(stop, "refused"); refusal {
 				var refused *lower.Refused
-				if !errors.As(err, &refused) || !strings.HasSuffix(refused.Where, entry.Name()+where) {
-					t.Fatalf("want Refused at %s%s, got %v", entry.Name(), where, err)
+				if !errors.As(loweredError, &refused) || !strings.HasSuffix(refused.Where, entry.Name()+where) {
+					test.Fatalf("want Refused at %s%s, got %v", entry.Name(), where, loweredError)
 				}
 				return
 			}
 			if stop != "" {
 				var notYet *lower.NotYet
-				if !errors.As(err, &notYet) || !strings.HasSuffix(notYet.Where, entry.Name()+stop) {
-					t.Fatalf("want NotYet at %s%s, got %v", entry.Name(), stop, err)
+				if !errors.As(loweredError, &notYet) || !strings.HasSuffix(notYet.Where, entry.Name()+stop) {
+					test.Fatalf("want NotYet at %s%s, got %v", entry.Name(), stop, loweredError)
 				}
 				return
 			}
-			if err != nil {
-				t.Fatalf("Lower: %v", err)
+			if loweredError != nil {
+				test.Fatalf("Lower: %v", loweredError)
 			}
-			sanitized, _ := natively(t, program)
+			sanitized, _ := natively(test, program)
 			for _, backend := range []struct {
 				name string
 				got  run
-			}{{"release", released(t, program)}, {"sanitized", sanitized}, {"JavaScript", onJavaScriptBackend(t, program)}} {
+			}{
+				{"release", released(test, program)},
+				{"sanitized", sanitized},
+				{"JavaScript", onJavaScriptBackend(test, program)},
+			} {
 				if difference := disagreement(truth, backend.got); difference != "" {
-					t.Fatalf("%s: %s: Node %q, %s %q", backend.name, difference, truth.stdout, backend.name, backend.got.stdout)
+					test.Fatalf(
+						"%s: %s: Node %q, %s %q",
+						backend.name,
+						difference,
+						truth.stdout,
+						backend.name,
+						backend.got.stdout,
+					)
 				}
 			}
 		})
 	}
 	// A program lost from the directory must fail here, not shrink the walk.
 	if programs != 2*len(stops) {
-		t.Fatalf("found %d programs, want %d", programs, 2*len(stops))
+		test.Fatalf("found %d programs, want %d", programs, 2*len(stops))
 	}
 }

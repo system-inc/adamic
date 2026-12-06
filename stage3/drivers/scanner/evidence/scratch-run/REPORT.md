@@ -36,17 +36,17 @@ exit 0, and both slice Node runs exit 0. Their raw SHA-256 is
 in pass headers. Normalizing just those paths proves the prior 11a64731 corpus
 and this run identical at every remaining byte; see [corpus-check.json](corpus-check.json).
 
-| Phase | Exit | Wall seconds |
-| --- | --- | --- |
-| setup | 0 | 191.57 |
-| compiler-build | 0 | 5.888 |
-| apply | 0 | 23.418 |
-| reference | 0 | 9.952 |
-| slice | 0 | 3.844 |
-| scanner-0 | 1 | 7.044 |
-| full-tree-check-0 | 0 | 0.215 |
-| scanner-1 | 1 | 7.249 |
-| full-tree-check-1 | 0 | 0.215 |
+| Phase             | Exit | Wall seconds |
+| ----------------- | ---- | ------------ |
+| setup             | 0    | 191.57       |
+| compiler-build    | 0    | 5.888        |
+| apply             | 0    | 23.418       |
+| reference         | 0    | 9.952        |
+| slice             | 0    | 3.844        |
+| scanner-0         | 1    | 7.044        |
+| full-tree-check-0 | 0    | 0.215        |
+| scanner-1         | 1    | 7.249        |
+| full-tree-check-1 | 0    | 0.215        |
 
 Total command wall time: 326.766s. Compiler binary SHA-256: `471bdfc3ffed7b2e63f64c537513d72997e96719154cec01d5ef83ce61e586f4`. nproc: 5; cgroup cpu.max: 400000 100000. Setup timing lines:
 
@@ -77,23 +77,23 @@ Witness source files are under witnesses/. Raw fresh build/Node logs are in
 main-records-logs.json.gz. placeholders.json.gz records every before/after
 source change, including throwing bodies. Discovery stops at the fifteen bound.
 
-| Stop | File:line:column | Message |
-| --- | --- | --- |
-| 1 | debug.ts:7:1 | Adamic 0.1 refuses a namespace; use a module: a file of its own, with named exports |
-| 2 | types.ts:689:36 | stage 0 can't lower a reference with both null and undefined (nullable reference needs an empty-case tag) yet |
-| 3 | diagnosticInformationMap.generated.ts:13:34 | Adamic 0.1 refuses a cast the runtime can't check; use a proven upcast, cast a discriminated object union with unique literal or enum tags to members or a sub-union, or downcast along nominal class ancestry (adamic/no-unchecked-cast) |
-| 4 | utilities.ts:67:67 | Adamic 0.1 refuses the comma operator; write each expression as its own statement |
-| 5 | scanner.ts:430:21 | Adamic 0.1 refuses the non-null assertion !; write ?? panic('why it can't be missing'), or narrow and handle the missing case |
-| 6 | scanner.ts:476:24 | Adamic 0.1 refuses the non-null assertion !; write ?? panic('why it can't be missing'), or narrow and handle the missing case |
-| 7 | scanner.ts:476:12 | Adamic 0.1 refuses the non-null assertion !; write ?? panic('why it can't be missing'), or narrow and handle the missing case |
-| 8 | scanner.ts:500:67 | Adamic 0.1 refuses a cast the runtime can't check; use a proven upcast, cast a discriminated object union with unique literal or enum tags to members or a sub-union, or downcast along nominal class ancestry (adamic/no-unchecked-cast) |
-| 9 | scanner.ts:534:24 | Adamic 0.1 refuses the non-null assertion !; write ?? panic('why it can't be missing'), or narrow and handle the missing case |
-| 10 | core.ts:107:20 | stage 0 can't lower new an Identifier yet |
-| 11 | utilities.ts:13:17 | stage 0 can't lower a function returning U \| undefined yet |
-| 12 | utilities.ts:17:56 | stage 0 can't lower a function value taking string \| number yet |
-| 13 | scanner.ts:258:27 | stage 0 can't lower a void call used as a value yet |
-| 14 | scanner.ts:364:9 | Adamic 0.1 refuses a value as a condition; compare it explicitly, like name.length > 0 or count !== 0 |
-| 15 | debug.ts:9:9 | stage 0 can't lower a function value with an optional parameter yet |
+| Stop | File:line:column                            | Message                                                                                                                                                                                                                                   |
+| ---- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | debug.ts:7:1                                | Adamic 0.1 refuses a namespace; use a module: a file of its own, with named exports                                                                                                                                                       |
+| 2    | types.ts:689:36                             | stage 0 can't lower a reference with both null and undefined (nullable reference needs an empty-case tag) yet                                                                                                                             |
+| 3    | diagnosticInformationMap.generated.ts:13:34 | Adamic 0.1 refuses a cast the runtime can't check; use a proven upcast, cast a discriminated object union with unique literal or enum tags to members or a sub-union, or downcast along nominal class ancestry (adamic/no-unchecked-cast) |
+| 4    | utilities.ts:67:67                          | Adamic 0.1 refuses the comma operator; write each expression as its own statement                                                                                                                                                         |
+| 5    | scanner.ts:430:21                           | Adamic 0.1 refuses the non-null assertion !; write ?? panic('why it can't be missing'), or narrow and handle the missing case                                                                                                             |
+| 6    | scanner.ts:476:24                           | Adamic 0.1 refuses the non-null assertion !; write ?? panic('why it can't be missing'), or narrow and handle the missing case                                                                                                             |
+| 7    | scanner.ts:476:12                           | Adamic 0.1 refuses the non-null assertion !; write ?? panic('why it can't be missing'), or narrow and handle the missing case                                                                                                             |
+| 8    | scanner.ts:500:67                           | Adamic 0.1 refuses a cast the runtime can't check; use a proven upcast, cast a discriminated object union with unique literal or enum tags to members or a sub-union, or downcast along nominal class ancestry (adamic/no-unchecked-cast) |
+| 9    | scanner.ts:534:24                           | Adamic 0.1 refuses the non-null assertion !; write ?? panic('why it can't be missing'), or narrow and handle the missing case                                                                                                             |
+| 10   | core.ts:107:20                              | stage 0 can't lower new an Identifier yet                                                                                                                                                                                                 |
+| 11   | utilities.ts:13:17                          | stage 0 can't lower a function returning U \| undefined yet                                                                                                                                                                               |
+| 12   | utilities.ts:17:56                          | stage 0 can't lower a function value taking string \| number yet                                                                                                                                                                          |
+| 13   | scanner.ts:258:27                           | stage 0 can't lower a void call used as a value yet                                                                                                                                                                                       |
+| 14   | scanner.ts:364:9                            | Adamic 0.1 refuses a value as a condition; compare it explicitly, like name.length > 0 or count !== 0                                                                                                                                     |
+| 15   | debug.ts:9:9                                | stage 0 can't lower a function value with an optional parameter yet                                                                                                                                                                       |
 
 ## Checks and mutants
 

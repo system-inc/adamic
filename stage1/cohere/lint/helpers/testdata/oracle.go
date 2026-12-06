@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"github.com/system-inc/cohere/internal/lint/option_schema"
+	"github.com/system-inc/cohere/internal/typescript_language/option_schema"
 	"github.com/system-inc/cohere/policy"
 	"io"
 	"os"

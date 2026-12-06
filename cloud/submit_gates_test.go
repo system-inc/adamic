@@ -12,29 +12,29 @@ import (
 // and not, the fresh base rule, a recipe whose hash differs, and a head with one gate's job deleted, refused by name.
 // They need nothing but python3 and git: a disposable repository with its own identity and no global configuration,
 // and job rows written by the test, no network and no Loom.
-func TestSubmitGates(t *testing.T) {
-	t.Parallel()
-	path := filepath.Join(t.TempDir(), "submit-gates-tests.txt")
-	output, err := os.Create(path)
-	if err != nil {
-		t.Fatal(err)
+func TestSubmitGates(test *testing.T) {
+	test.Parallel()
+	path := filepath.Join(test.TempDir(), "submit-gates-tests.txt")
+	output, createError := os.Create(path)
+	if createError != nil {
+		test.Fatal(createError)
 	}
 	command := toolchain.Command("python3", "-B", "-m", "unittest", "-v", "submit_gates_test")
 	if command.Err == nil {
-		command.Env = toolchain.GitEnv()
+		command.Env = toolchain.GitEnvironment()
 	}
 	command.Stdout = output
 	command.Stderr = output
 	runError := command.Run()
-	if err := output.Close(); err != nil {
-		t.Fatal(err)
+	if closeError := output.Close(); closeError != nil {
+		test.Fatal(closeError)
 	}
-	data, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
+	data, readError := os.ReadFile(path)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	if runError != nil {
-		t.Fatalf("submit-gates tests: %v\n%s", runError, data)
+		test.Fatalf("submit-gates tests: %v\n%s", runError, data)
 	}
-	t.Logf("submit-gates tests passed:\n%s", data)
+	test.Logf("submit-gates tests passed:\n%s", data)
 }

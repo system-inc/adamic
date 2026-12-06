@@ -5,7 +5,7 @@ import type { Scanner } from '../../typescript/scanner/scanner.ts';
 
 import { Finding } from './finding.ts';
 import type { Settings } from './settings.ts';
-import { SuggestionEdit } from './suggestions.a';
+import { SuggestionEdit } from './suggestion_edit.a';
 import type { Suggestion } from './suggestions.a';
 
 export const noEdits: readonly SuggestionEdit[] = [];
@@ -77,6 +77,10 @@ export class RuleContext {
     readonly nullPolicy: string;
     readonly allowCatch: boolean;
     readonly root: number;
+    // hasTypeChecker stands for Go's Context.TypeChecker. Stage 1 builds no program and no checker until
+    // #45rq89s gives it one, so a rule Go runs only with a checker takes Go's own no-checker branch
+    // (`GAPS.md`, gap 6).
+    readonly hasTypeChecker: boolean = false;
     // lineStarts is built on the first line() a rule asks for, since most files need none.
     lineStarts: number[] | undefined = undefined;
     // literalEndsByStart is built on the first literalEnds() a rule asks for, once per file however many
@@ -110,7 +114,7 @@ export class RuleContext {
     }
     // A manifest rule set has a comma at each end, even when it selects one rule.
     enabled(name: string): boolean {
-        return this.selected === 'all' || this.selected === name || this.selected.includes(',' + name + ',');
+        return this.selected === 'all' || this.selected === name || this.selected.includes(`,${name},`);
     }
     start(index: number): number {
         const node = this.node(index);
@@ -191,9 +195,7 @@ export class RuleContext {
         return new SuggestionEdit(this.start(index), this.node(index).end, text);
     }
     line(position: number): number {
-        if(this.lineStarts === undefined) {
-            this.lineStarts = lineStartsOf(this.source);
-        }
+        this.lineStarts ??= lineStartsOf(this.source);
         const starts = this.lineStarts;
         let low = 0;
         let high = starts.length;
@@ -219,6 +221,7 @@ export class RuleContext {
         }
         return this.literalEndsByStart;
     }
+    /** @mutates ends literalEnds hands it the fresh table it fills, one literal at a time down the tree */
     literalSpans(index: number, ends: number[]): void {
         const node = this.node(index);
         if(isLiteralPartKind(node.kind)) {

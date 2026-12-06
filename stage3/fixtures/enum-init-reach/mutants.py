@@ -19,18 +19,18 @@ def mutant(name, relative, before, after, pattern, evidence):
     finally:
         subject.write_text(original)
 
-mutant('unreaching', 'internal/lower/namespaces_call_graph.go',
-       '\t\t\tif declaration := g.lowering.namespaceRuntimeEnum(node); declaration != nil {\n\t\t\t\tentry.reads[declaration] = node\n\t\t\t}\n', '',
+mutant('unreaching', 'internal/lower/namespace_call_graph.go',
+       '\t\t\tif declaration := graph.lowering.namespaceRuntimeEnum(node); declaration != nil {\n\t\t\t\tentry.reads[declaration] = node\n\t\t\t}\n', '',
        '^TestEnumInitializationReach/reaching-', 'pending enum read on line 2 must stay refused: <nil>')
-mutant('no-memo', 'internal/lower/namespaces_call_graph.go',
-       'if cached := g.functions[function]; cached != nil {',
-       'if cached := g.functions[function]; cached != nil && cached.active {',
+mutant('no-memo', 'internal/lower/namespace_call_graph.go',
+       'if cached := graph.functions[function]; cached != nil {',
+       'if cached := graph.functions[function]; cached != nil && cached.active {',
        '^TestEnumInitializationGraphMemo/12$', 'nonlinear enum function walks: got 8191, want 13')
-mutant('no-readiness', 'internal/lower/locals.go',
-       'Checked: l.result.Locals[local].NamespaceState || l.checkedModuleRead(node, local)',
-       'Checked: (l.result.Locals[local].NamespaceState || l.checkedModuleRead(node, local)) && l.namespaceRuntimeEnum(node) == nil',
+mutant('no-readiness', 'internal/lower/lowering_locals.go',
+       'Checked:   lowering.result.Locals[local].NamespaceState || lowering.checkedModuleRead(node, local)',
+       'Checked:   (lowering.result.Locals[local].NamespaceState || lowering.checkedModuleRead(node, local)) && lowering.namespaceRuntimeEnum(node) == nil',
        '^TestEnumInitializationUnknownPinned$', '--- FAIL: TestEnumInitializationUnknownPinned')
-mutant('wrong-callable-branch', 'internal/lower/literal_callable_branch.go',
+mutant('wrong-callable-branch', 'internal/lower/lowering_literal_callable_branch.go',
        'case ast.KindTrueKeyword:\n\t\treturn expression.WhenTrue',
        'case ast.KindTrueKeyword:\n\t\treturn expression.WhenFalse',
        '^TestEnumInitializationNode/callable-selection$', 'stdout differs')

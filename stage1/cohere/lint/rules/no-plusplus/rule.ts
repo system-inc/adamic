@@ -47,18 +47,17 @@ export class Rule {
             }
             // Header-level semicolon count distinguishes incrementor from initializer and test.
             const limit = this.context.start(current);
-            const scanner = this.context.scanner;
-            scanner.pos = this.context.start(parent);
+            this.context.scanner.pos = this.context.start(parent);
             let depth = 0;
             let count = 0;
-            while(scanner.scan() !== 'EndOfFile' && scanner.start < limit) {
-                if(scanner.kind === 'OpenParenToken') {
+            while(this.context.scanner.scan() !== 'EndOfFile' && this.context.scanner.start < limit) {
+                if(this.context.scanner.kind === 'OpenParenToken') {
                     depth++;
                 }
-                if(scanner.kind === 'CloseParenToken') {
+                if(this.context.scanner.kind === 'CloseParenToken') {
                     depth--;
                 }
-                if(scanner.kind === 'SemicolonToken' && depth === 1) {
+                if(this.context.scanner.kind === 'SemicolonToken' && depth === 1) {
                     count++;
                 }
             }

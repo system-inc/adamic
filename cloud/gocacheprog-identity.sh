@@ -2,7 +2,7 @@
 # cloud/gocacheprog-identity.sh proves the shared Go build cache cannot change what the gate tests.
 # cloud/setup.sh turns cmd/adamic-gocacheprog on as GOCACHEPROG by default, so the products the tests
 # consume may come out of that cache. This check builds the first three, with the exact go invocation of
-# their recipe in bridge/tsgo/products_test.go (buildBridgeProduct): stage 0 (TestProduct_Stage0), the
+# their recipe in bridge/typescript_go/products_test.go (buildBridgeProduct): stage 0 (TestProduct_Stage0), the
 # checker archive tsgo.a (TestProduct_TsgoArchive) and the oracle (TestProduct_Oracle). The archive
 # mutants, the sanitized archive, region-stage0, linkage.test and the stage1 parser and scanner oracles
 # are the next products to add. Each is built five ways, and every way must give the same bytes:
@@ -192,8 +192,8 @@ build() {
 	cd "$repository"
 	case $product in
 		stage0) go build -x ${extra:+"$extra"} -o "$output/stage0" ./cmd/adamic ;;
-		tsgo.a) go build -x ${extra:+"$extra"} -buildmode=c-archive -o "$output/tsgo.a" ./bridge/tsgo/archive ;;
-		oracle) go build -x ${extra:+"$extra"} -o "$output/oracle" ./bridge/tsgo/oracle ;;
+		tsgo.a) go build -x ${extra:+"$extra"} -buildmode=c-archive -o "$output/tsgo.a" ./bridge/typescript_go/archive ;;
+		oracle) go build -x ${extra:+"$extra"} -o "$output/oracle" ./bridge/typescript_go/oracle ;;
 	esac
 }
 

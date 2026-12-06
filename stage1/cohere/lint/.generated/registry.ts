@@ -401,7 +401,6 @@ export class RuleSet {
         this.selected78 = context.enabled('vars-on-top');
     }
     prepare(root: number): void {
-    if(this.selected19) { this.rule19.prepare(root); }
 }
     finish(root: number): void {
     if(this.selected27) { this.rule27.finish(root); }
@@ -416,7 +415,7 @@ export class RuleSet {
             if(this.selected62) { this.rule62.visit(node, index); }
             break;
         case 'ArrowFunction':
-            if(this.selected26) { this.rule26.visit(node, index); }
+            if(this.selected26) { this.rule26.visit(node); }
             if(this.selected29) { this.rule29.visit(node, index); }
             if(this.selected35) { this.rule35.visit(node, index); }
             if(this.selected50) { this.rule50.visit(index); }
@@ -431,7 +430,7 @@ export class RuleSet {
         case 'BinaryExpression':
             if(this.selected2) { this.rule2.visit(index); }
             if(this.selected6) { this.rule6.visit(index); }
-            if(this.selected18) { this.rule18.visit(node, index); }
+            if(this.selected18) { this.rule18.visit(node); }
             if(this.selected41) { this.rule41.visit(node, index); }
             if(this.selected43) { this.rule43.visit(index); }
             if(this.selected53) { this.rule53.visit(node, index); }
@@ -439,16 +438,16 @@ export class RuleSet {
             if(this.selected60) { this.rule60.visit(node, index); }
             if(this.selected61) { this.rule61.visit(node, index, parent); }
             if(this.selected67) { this.rule67.visit(node, index); }
-            if(this.selected68) { this.rule68.visit(node, index); }
-            if(this.selected71) { this.rule71.visit(node, index); }
+            if(this.selected68) { this.rule68.visit(node); }
+            if(this.selected71) { this.rule71.visit(node); }
             if(this.selected75) { this.rule75.visit(node, index); }
             break;
         case 'BindingElement':
-            if(this.selected68) { this.rule68.visit(node, index); }
+            if(this.selected68) { this.rule68.visit(node); }
             break;
         case 'Block':
             if(this.selected1) { this.rule1.visit(index, parent); }
-            if(this.selected15) { this.rule15.visit(node, index); }
+            if(this.selected15) { this.rule15.visit(node); }
             break;
         case 'BreakStatement':
             if(this.selected66) { this.rule66.visit(node, index); }
@@ -459,25 +458,25 @@ export class RuleSet {
             if(this.selected12) { this.rule12.visit(index); }
             if(this.selected13) { this.rule13.visit(index); }
             if(this.selected35) { this.rule35.visit(node, index); }
-            if(this.selected68) { this.rule68.visit(node, index); }
+            if(this.selected68) { this.rule68.visit(node); }
             break;
         case 'CatchClause':
-            if(this.selected49) { this.rule49.visit(node, index); }
+            if(this.selected49) { this.rule49.visit(node); }
             if(this.selected70) { this.rule70.visit(node, index); }
             break;
         case 'ClassDeclaration':
             if(this.selected7) { this.rule7.visit(index); }
             if(this.selected14) { this.rule14.visit(index); }
-            if(this.selected15) { this.rule15.visit(node, index); }
+            if(this.selected15) { this.rule15.visit(node); }
             if(this.selected27) { this.rule27.visit(node, index, parent); }
-            if(this.selected68) { this.rule68.visit(node, index); }
+            if(this.selected68) { this.rule68.visit(node); }
             break;
         case 'ClassExpression':
             if(this.selected7) { this.rule7.visit(index); }
             if(this.selected14) { this.rule14.visit(index); }
-            if(this.selected15) { this.rule15.visit(node, index); }
+            if(this.selected15) { this.rule15.visit(node); }
             if(this.selected27) { this.rule27.visit(node, index, parent); }
-            if(this.selected68) { this.rule68.visit(node, index); }
+            if(this.selected68) { this.rule68.visit(node); }
             break;
         case 'ClassStaticBlockDeclaration':
             if(this.selected48) { this.rule48.visit(node, index); }
@@ -489,7 +488,7 @@ export class RuleSet {
             break;
         case 'Constructor':
             if(this.selected8) { this.rule8.visit(index); }
-            if(this.selected26) { this.rule26.visit(node, index); }
+            if(this.selected26) { this.rule26.visit(node); }
             break;
         case 'ContinueStatement':
             if(this.selected44) { this.rule44.visit(node, index); }
@@ -509,8 +508,8 @@ export class RuleSet {
             if(this.selected6) { this.rule6.visit(index); }
             if(this.selected23) { this.rule23.visit(node, index); }
             if(this.selected51) { this.rule51.visit(node, index); }
-            if(this.selected57) { this.rule57.visit(node, index); }
-            if(this.selected68) { this.rule68.visit(node, index); }
+            if(this.selected57) { this.rule57.visit(node); }
+            if(this.selected68) { this.rule68.visit(node); }
             break;
         case 'EnumDeclaration':
             if(this.selected32) { this.rule32.visit(node, index); }
@@ -536,7 +535,7 @@ export class RuleSet {
             if(this.selected3) { this.rule3.visit(index, parent); }
             if(this.selected28) { this.rule28.visit(node, index); }
             if(this.selected40) { this.rule40.visit(node, index, parent); }
-            if(this.selected68) { this.rule68.visit(node, index); }
+            if(this.selected68) { this.rule68.visit(node); }
             break;
         case 'ForStatement':
             if(this.selected3) { this.rule3.visit(index, parent); }
@@ -544,19 +543,19 @@ export class RuleSet {
             if(this.selected43) { this.rule43.visit(index); }
             break;
         case 'FunctionDeclaration':
-            if(this.selected26) { this.rule26.visit(node, index); }
+            if(this.selected26) { this.rule26.visit(node); }
             if(this.selected64) { this.rule64.visit(node, index); }
             if(this.selected76) { this.rule76.visit(node, index); }
             break;
         case 'FunctionExpression':
-            if(this.selected26) { this.rule26.visit(node, index); }
+            if(this.selected26) { this.rule26.visit(node); }
             if(this.selected29) { this.rule29.visit(node, index); }
             if(this.selected50) { this.rule50.visit(index); }
             if(this.selected64) { this.rule64.visit(node, index); }
             if(this.selected76) { this.rule76.visit(node, index); }
             break;
         case 'GetAccessor':
-            if(this.selected26) { this.rule26.visit(node, index); }
+            if(this.selected26) { this.rule26.visit(node); }
             break;
         case 'Identifier':
             if(this.selected22) { this.rule22.visit(node, index); }
@@ -572,7 +571,7 @@ export class RuleSet {
             if(this.selected72) { this.rule72.visit(index); }
             break;
         case 'InterfaceDeclaration':
-            if(this.selected15) { this.rule15.visit(node, index); }
+            if(this.selected15) { this.rule15.visit(node); }
             if(this.selected39) { this.rule39.visit(node, index); }
             break;
         case 'JsxText':
@@ -580,7 +579,7 @@ export class RuleSet {
             break;
         case 'MethodDeclaration':
             if(this.selected8) { this.rule8.visit(index); }
-            if(this.selected26) { this.rule26.visit(node, index); }
+            if(this.selected26) { this.rule26.visit(node); }
             if(this.selected64) { this.rule64.visit(node, index); }
             if(this.selected76) { this.rule76.visit(node, index); }
             break;
@@ -588,11 +587,11 @@ export class RuleSet {
             if(this.selected17) { this.rule17.visit(node, index); }
             break;
         case 'ModuleBlock':
-            if(this.selected15) { this.rule15.visit(node, index); }
+            if(this.selected15) { this.rule15.visit(node); }
             break;
         case 'NewExpression':
             if(this.selected24) { this.rule24.visit(node, index); }
-            if(this.selected68) { this.rule68.visit(node, index); }
+            if(this.selected68) { this.rule68.visit(node); }
             break;
         case 'NoSubstitutionTemplateLiteral':
             if(this.selected9) { this.rule9.visit(index); }
@@ -612,7 +611,7 @@ export class RuleSet {
             if(this.selected72) { this.rule72.visit(index); }
             break;
         case 'Parameter':
-            if(this.selected68) { this.rule68.visit(node, index); }
+            if(this.selected68) { this.rule68.visit(node); }
             break;
         case 'PostfixUnaryExpression':
             if(this.selected56) { this.rule56.visit(node, index); }
@@ -620,19 +619,19 @@ export class RuleSet {
         case 'PrefixUnaryExpression':
             if(this.selected41) { this.rule41.visit(node, index); }
             if(this.selected56) { this.rule56.visit(node, index); }
-            if(this.selected68) { this.rule68.visit(node, index); }
+            if(this.selected68) { this.rule68.visit(node); }
             break;
         case 'PrivateIdentifier':
             if(this.selected30) { this.rule30.visit(node, index); }
             break;
         case 'PropertyAccessExpression':
             if(this.selected23) { this.rule23.visit(node, index); }
-            if(this.selected38) { this.rule38.visit(node, index); }
-            if(this.selected42) { this.rule42.visit(node, index); }
+            if(this.selected38) { this.rule38.visit(node); }
+            if(this.selected42) { this.rule42.visit(node); }
             if(this.selected51) { this.rule51.visit(node, index); }
-            if(this.selected57) { this.rule57.visit(node, index); }
+            if(this.selected57) { this.rule57.visit(node); }
             if(this.selected64) { this.rule64.visit(node, index); }
-            if(this.selected68) { this.rule68.visit(node, index); }
+            if(this.selected68) { this.rule68.visit(node); }
             break;
         case 'PropertyDeclaration':
             if(this.selected64) { this.rule64.visit(node, index); }
@@ -643,26 +642,26 @@ export class RuleSet {
         case 'RegularExpressionLiteral':
             if(this.selected9) { this.rule9.visit(index); }
             if(this.selected45) { this.rule45.visit(node, index); }
-            if(this.selected46) { this.rule46.visit(node, index); }
+            if(this.selected46) { this.rule46.visit(node); }
             break;
         case 'ReturnStatement':
             if(this.selected66) { this.rule66.visit(node, index); }
             break;
         case 'SetAccessor':
-            if(this.selected26) { this.rule26.visit(node, index); }
+            if(this.selected26) { this.rule26.visit(node); }
             break;
         case 'SourceFile':
-            if(this.selected15) { this.rule15.visit(node, index); }
+            if(this.selected15) { this.rule15.visit(node); }
             if(this.selected34) { this.rule34.visit(node, index); }
-            if(this.selected36) { this.rule36.visit(node, index); }
-            if(this.selected37) { this.rule37.visit(node, index); }
+            if(this.selected36) { this.rule36.visit(node); }
+            if(this.selected37) { this.rule37.visit(node); }
             if(this.selected52) { this.rule52.visit(node, index); }
             if(this.selected69) { this.rule69.visit(index); }
             if(this.selected73) { this.rule73.visit(node, index); }
-            if(this.selected77) { this.rule77.visit(node, index); }
+            if(this.selected77) { this.rule77.visit(); }
             break;
         case 'SpreadElement':
-            if(this.selected68) { this.rule68.visit(node, index); }
+            if(this.selected68) { this.rule68.visit(node); }
             break;
         case 'StringLiteral':
             if(this.selected5) { this.rule5.visit(index); }
@@ -678,7 +677,7 @@ export class RuleSet {
             break;
         case 'TaggedTemplateExpression':
             if(this.selected6) { this.rule6.visit(index); }
-            if(this.selected68) { this.rule68.visit(node, index); }
+            if(this.selected68) { this.rule68.visit(node); }
             break;
         case 'TemplateExpression':
             if(this.selected9) { this.rule9.visit(index); }
@@ -696,7 +695,7 @@ export class RuleSet {
             if(this.selected39) { this.rule39.visit(node, index); }
             break;
         case 'TypeLiteral':
-            if(this.selected15) { this.rule15.visit(node, index); }
+            if(this.selected15) { this.rule15.visit(node); }
             break;
         case 'TypePredicate':
             if(this.selected21) { this.rule21.visit(node, index); }
@@ -705,10 +704,10 @@ export class RuleSet {
             if(this.selected19) { this.rule19.visit(node, index); }
             break;
         case 'VariableDeclaration':
-            if(this.selected18) { this.rule18.visit(node, index); }
+            if(this.selected18) { this.rule18.visit(node); }
             if(this.selected39) { this.rule39.visit(node, index); }
             if(this.selected64) { this.rule64.visit(node, index); }
-            if(this.selected68) { this.rule68.visit(node, index); }
+            if(this.selected68) { this.rule68.visit(node); }
             if(this.selected75) { this.rule75.visit(node, index); }
             break;
         case 'VariableDeclarationList':
@@ -725,7 +724,7 @@ export class RuleSet {
             break;
         case 'WithStatement':
             if(this.selected28) { this.rule28.visit(node, index); }
-            if(this.selected68) { this.rule68.visit(node, index); }
+            if(this.selected68) { this.rule68.visit(node); }
             if(this.selected74) { this.rule74.visit(node, index); }
             break;
         default:

@@ -6,7 +6,8 @@ const ts = require('typescript');
 
 const relativeFile = 'src/compiler/sys.ts';
 const before = '{ ...defaultLevels, ...customLevels }';
-const after = '{ Low: customLevels.Low ?? defaultLevels.Low, Medium: customLevels.Medium ?? defaultLevels.Medium, High: customLevels.High ?? defaultLevels.High }';
+const after =
+    '{ Low: customLevels.Low ?? defaultLevels.Low, Medium: customLevels.Medium ?? defaultLevels.Medium, High: customLevels.High ?? defaultLevels.High }';
 const producerSnapshot = `function getCustomLevels(baseVariable: string) {
         let customLevels: Partial<Levels> | undefined;
         setCustomLevel("Low");
@@ -51,7 +52,7 @@ function one(nodes, predicate, name) {
 }
 
 function functionNamed(statements, name) {
-    const declaration = one(statements, node => ts.isFunctionDeclaration(node) && node.name?.text === name, name);
+    const declaration = one(statements, (node) => ts.isFunctionDeclaration(node) && node.name?.text === name, name);
     assert(declaration.body, `sys.ts: expected a body for ${name}`);
     return declaration;
 }
@@ -60,26 +61,37 @@ function inspect(text) {
     assert.equal(ts.version, '6.0.3');
     const source = ts.createSourceFile('sys.ts', text, ts.ScriptTarget.Latest, true);
     assert.equal(source.parseDiagnostics.length, 0, 'sys.ts: parse error');
-    const spelling = node => node.getText(source).replace(/\r\n/g, '\n');
+    const spelling = (node) => node.getText(source).replace(/\r\n/g, '\n');
     const statements = source.statements;
     const owner = functionNamed(statements, 'setCustomPollingValues');
     const producer = functionNamed(owner.body.statements, 'getCustomLevels');
     assert.equal(spelling(producer), producerSnapshot, 'sys.ts: getCustomLevels producer changed');
 
-    const levels = one(statements, node => ts.isInterfaceDeclaration(node) && node.name.text === 'Levels', 'Levels');
+    const levels = one(statements, (node) => ts.isInterfaceDeclaration(node) && node.name.text === 'Levels', 'Levels');
     assert.equal(spelling(levels), levelsSnapshot, 'sys.ts: Levels changed');
-    const declarations = statements.filter(ts.isVariableStatement).flatMap(node => [...node.declarationList.declarations]);
-    const defaults = one(declarations, node => ts.isIdentifier(node.name) && node.name.text === 'defaultChunkLevels', 'defaultChunkLevels');
+    const declarations = statements
+        .filter(ts.isVariableStatement)
+        .flatMap((node) => [...node.declarationList.declarations]);
+    const defaults = one(
+        declarations,
+        (node) => ts.isIdentifier(node.name) && node.name.text === 'defaultChunkLevels',
+        'defaultChunkLevels',
+    );
     assert.equal(spelling(defaults), defaultsSnapshot, 'sys.ts: defaultChunkLevels changed');
-    assert.equal(spelling(functionNamed(statements, 'createPollingIntervalBasedLevels')), consumerSnapshot,
-        'sys.ts: createPollingIntervalBasedLevels changed');
+    assert.equal(
+        spelling(functionNamed(statements, 'createPollingIntervalBasedLevels')),
+        consumerSnapshot,
+        'sys.ts: createPollingIntervalBasedLevels changed',
+    );
 
     const merge = functionNamed(owner.body.statements, 'getCustomPollingBasedLevels');
     const calls = [];
     function visit(node) {
-        if (ts.isIdentifier(node) && node.text === merge.name.text && node !== merge.name) {
-            assert(ts.isCallExpression(node.parent) && node.parent.expression === node,
-                'sys.ts: unexpected getCustomPollingBasedLevels reference');
+        if(ts.isIdentifier(node) && node.text === merge.name.text && node !== merge.name) {
+            assert(
+                ts.isCallExpression(node.parent) && node.parent.expression === node,
+                'sys.ts: unexpected getCustomPollingBasedLevels reference',
+            );
             calls.push(spelling(node.parent));
         }
         ts.forEachChild(node, visit);
@@ -89,14 +101,21 @@ function inspect(text) {
 
     const returned = one(merge.body.statements, ts.isReturnStatement, 'merge return');
     const expression = returned.expression;
-    assert(expression && ts.isBinaryExpression(expression) && expression.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken);
+    assert(
+        expression &&
+            ts.isBinaryExpression(expression) &&
+            expression.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken,
+    );
     assert(ts.isCallExpression(expression.right) && expression.right.arguments.length === 1);
     const conditional = expression.right.arguments[0];
     assert(ts.isConditionalExpression(conditional) && ts.isObjectLiteralExpression(conditional.whenTrue));
     const literal = conditional.whenTrue;
     const adapted = spelling(literal) === after;
-    assert.equal(spelling(merge), adapted ? mergeSnapshot.replace(before, after) : mergeSnapshot,
-        'sys.ts: getCustomPollingBasedLevels merge changed');
+    assert.equal(
+        spelling(merge),
+        adapted ? mergeSnapshot.replace(before, after) : mergeSnapshot,
+        'sys.ts: getCustomPollingBasedLevels merge changed',
+    );
     return { adapted, producer, conditional, literal, defaults };
 }
 
@@ -104,7 +123,7 @@ function adapt(tree) {
     const file = path.join(tree, relativeFile);
     const text = fs.readFileSync(file, 'utf8');
     const { adapted, literal } = inspect(text);
-    if (adapted) return { files: 0, edits: 0, javascriptChanging: true };
+    if(adapted) return { files: 0, edits: 0, javascriptChanging: true };
     const next = text.slice(0, literal.getStart()) + after + text.slice(literal.end);
     assert(inspect(next).adapted, 'sys.ts: invalid planned merge');
     assert.equal(fs.readFileSync(file, 'utf8'), text, 'sys.ts: changed while planning');
@@ -113,7 +132,7 @@ function adapt(tree) {
 }
 
 module.exports = { adapt, inspect, relativeFile };
-if (require.main === module) {
+if(require.main === module) {
     assert.equal(process.argv.length, 3, 'usage: node adapt.cjs TREE');
     console.log(JSON.stringify(adapt(process.argv[2]), null, 2));
 }

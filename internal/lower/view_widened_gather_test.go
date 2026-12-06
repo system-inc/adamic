@@ -18,21 +18,32 @@ const widenedGatherSay = "a read of method say through type Says, which may hold
 // widenedGatherLower lowers source, a .ts program, as one first-link lowering, never again with every element
 // read checked, and counts checkViewWidenedReads' runs while it does. A caller sets the count, so it isn't
 // parallel.
-func widenedGatherLower(t *testing.T, source string) (*ir.Program, int64) {
-	t.Helper()
-	loaded, err := load.Load([]string{writeAgreementSource(t, "main.ts", source)})
-	if err != nil {
-		t.Fatalf("Load: %v", err)
+func widenedGatherLower(test *testing.T, source string) (*ir.Program, int64) {
+	test.Helper()
+	loaded, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	entry := loaded.Files()[0]
 	check, release := loaded.Checker(context.Background(), entry)
-	t.Cleanup(release)
+	test.Cleanup(release)
 	var runs atomic.Int64
 	viewWidenedReadRuns.Store(&runs)
 	defer viewWidenedReadRuns.Store(nil)
-	built, err := lowerWithElementKey(&viewElementKey{}, loaded, check, entry, nil, false, false, ModuleFormatEcmaScript, true, nil)
-	if err != nil {
-		t.Fatal(err)
+	built, lowerWithElementKeyError := lowerWithElementKey(
+		&viewElementKey{},
+		loaded,
+		check,
+		entry,
+		nil,
+		false,
+		false,
+		ModuleFormatEcmaScript,
+		true,
+		nil,
+	)
+	if lowerWithElementKeyError != nil {
+		test.Fatal(lowerWithElementKeyError)
 	}
 	return built.result, runs.Load()
 }
@@ -51,13 +62,20 @@ func widenedGatherRows(program *ir.Program) []ir.Trap {
 // Outside a first link, checkViewWidenedReads stops at its first finding, as it did before it gathered: show's
 // read of say, never relay's, and no findings gathered (#vkfjcc1, Compiler's condition 2). The gate's job holds
 // what lowering makes of these programs to its bytes before the change (TestViewWidenedReadsLowerAsBefore).
-func TestViewWidenedReadsStopAtTheFirstOutsideAFirstLink(t *testing.T) {
-	t.Parallel()
-	_, err := lowerSourceAs(t, widenedGatherRelay(""), ".ts")
+func TestViewWidenedReadsStopAtTheFirstOutsideAFirstLink(test *testing.T) {
+	test.Parallel()
+	_, lowerSourceAsError := lowerSourceAs(test, widenedGatherRelay(""), ".ts")
 	var gathered *firstLinkFindings
 	var notYet *NotYet
-	if errors.As(err, &gathered) || !errors.As(err, &notYet) || !strings.Contains(notYet.Where, "main.ts:5:") || notYet.What != widenedGatherSay {
-		t.Fatalf("want the one NotYet at show's read of say (main.ts:5:) in its words, got %T %v", err, err)
+	if errors.As(lowerSourceAsError, &gathered) ||
+		!errors.As(lowerSourceAsError, &notYet) ||
+		!strings.Contains(notYet.Where, "main.ts:5:") ||
+		notYet.What != widenedGatherSay {
+		test.Fatalf(
+			"want the one NotYet at show's read of say (main.ts:5:) in its words, got %T %v",
+			lowerSourceAsError,
+			lowerSourceAsError,
+		)
 	}
 }
 
@@ -70,24 +88,39 @@ func TestViewWidenedReadsStopAtTheFirstOutsideAFirstLink(t *testing.T) {
 //
 // Not parallel: viewWidenedReadRuns counts every run of checkViewWidenedReads in the process while it's set,
 // and no parallel test runs beside a sequential one.
-func TestFirstLinkGatheredWidenedReadPastAnEarlierTrapIsSuspect(t *testing.T) {
-	program, runs := widenedGatherLower(t, widenedGatherRelay(""))
+func TestFirstLinkGatheredWidenedReadPastAnEarlierTrapIsSuspect(test *testing.T) {
+	program, runs := widenedGatherLower(test, widenedGatherRelay(""))
 	rows := widenedGatherRows(program)
-	if runs != 1 || len(rows) != 2 || rows[0].Unit != "main.ts show" || rows[0].Suspect || rows[1].Unit != "main.ts relay" || !rows[1].Suspect {
-		t.Fatalf("gathered: got %d runs and rows %+v, want one run, show's row and then relay's, Suspect", runs, rows)
+	if runs != 1 ||
+		len(rows) != 2 ||
+		rows[0].Unit != "main.ts show" ||
+		rows[0].Suspect ||
+		rows[1].Unit != "main.ts relay" ||
+		!rows[1].Suspect {
+		test.Fatalf(
+			"gathered: got %d runs and rows %+v, want one run, show's row and then relay's, Suspect",
+			runs,
+			rows,
+		)
 	}
 	for _, row := range rows {
 		if row.Kind != "NotYet" || row.Echo || row.Reason != widenedGatherSay {
-			t.Errorf("a gathered row: got %+v, want a NotYet in the finding's words, no Echo", row)
+			test.Errorf("a gathered row: got %+v, want a NotYet in the finding's words, no Echo", row)
 		}
 	}
 	if len(program.TrapJudgmentsAbandoned) != 0 {
-		t.Errorf("TrapJudgmentsAbandoned: got %+v, want none", program.TrapJudgmentsAbandoned)
+		test.Errorf("TrapJudgmentsAbandoned: got %+v, want none", program.TrapJudgmentsAbandoned)
 	}
-	trapped, runs := widenedGatherLower(t, widenedGatherRelay(" console.log(String(Math.random()));"))
+	trapped, runs := widenedGatherLower(test, widenedGatherRelay(" console.log(String(Math.random()));"))
 	all := firstLinkLocalSites(trapped)
-	if rows := widenedGatherRows(trapped); runs != 1 || len(rows) != 0 || len(all) != 1 || all[0].Unit != "main.ts show" || all[0].Phase != "Body" {
-		t.Fatalf("show trapped before the pass: got %d runs and rows %+v, want show's Body trap alone, relay's read met no more", runs, all)
+	if rows := widenedGatherRows(
+		trapped,
+	); runs != 1 || len(rows) != 0 || len(all) != 1 || all[0].Unit != "main.ts show" || all[0].Phase != "Body" {
+		test.Fatalf(
+			"show trapped before the pass: got %d runs and rows %+v, want show's Body trap alone, relay's read met no more",
+			runs,
+			all,
+		)
 	}
 }
 
@@ -99,45 +132,60 @@ func TestFirstLinkGatheredWidenedReadPastAnEarlierTrapIsSuspect(t *testing.T) {
 //
 // Not parallel: viewWidenedReadRuns counts every run of checkViewWidenedReads in the process while it's set,
 // and no parallel test runs beside a sequential one.
-func TestFirstLinkWidenedReadsRunOnceForEveryFinding(t *testing.T) {
+func TestFirstLinkWidenedReadsRunOnceForEveryFinding(test *testing.T) {
 	const count = 12
-	program, runs := widenedGatherLower(t, widenedGatherSays(count))
+	program, runs := widenedGatherLower(test, widenedGatherSays(count))
 	rows := widenedGatherRows(program)
 	if runs != 1 {
-		t.Fatalf("checkViewWidenedReads ran %d times for %d rows, want once", runs, len(rows))
+		test.Fatalf("checkViewWidenedReads ran %d times for %d rows, want once", runs, len(rows))
 	}
 	units := map[string]bool{}
 	for index, row := range rows {
 		units[row.Unit] = true
 		if row.Kind != "NotYet" || row.Reason != widenedGatherSay || row.Suspect != (index > 0) {
-			t.Errorf("row %d: got %+v, want a NotYet in the finding's words, Suspect past the first", index, row)
+			test.Errorf("row %d: got %+v, want a NotYet in the finding's words, Suspect past the first", index, row)
 		}
 	}
 	for index := range count {
 		if unit := fmt.Sprintf("main.ts say%d", index); !units[unit] {
-			t.Errorf("no row for %s among %+v", unit, rows)
+			test.Errorf("no row for %s among %+v", unit, rows)
 		}
 	}
 	if len(rows) != count {
-		t.Errorf("rows: got %d, want %d", len(rows), count)
+		test.Errorf("rows: got %d, want %d", len(rows), count)
 	}
 }
 
 // firstLinkPass takes a gathered run's stops in order: a stop inside a unit an earlier one trapped is passed over,
 // a Gap is its own row and abandons the judgment there while the stops after it are still taken, and the pass
 // never runs again past a Gap. Gathered with none, it runs again only when a judgment stopped short (rerun).
-func TestFirstLinkPassTakesAGatheredRun(t *testing.T) {
-	t.Parallel()
-	loaded, err := load.Load([]string{writeAgreementSource(t, "main.a", "function a(): void {\n\tconsole.log('a');\n}\nfunction b(): void {\n\tconsole.log('b');\n}\nfunction c(): void {\n\tconsole.log('c');\n}\na();\nb();\nc();\n")})
-	if err != nil {
-		t.Fatalf("Load: %v", err)
+func TestFirstLinkPassTakesAGatheredRun(test *testing.T) {
+	test.Parallel()
+	loaded, loadError := load.Load([]string{writeAgreementSource(
+		test,
+		"main.a",
+		"function a(): void {\n\tconsole.log('a');\n}\nfunction b(): void {\n\tconsole.log('b');\n}\nfunction c(): void {\n\tconsole.log('c');\n}\na();\nb();\nc();\n",
+	)})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	entry := loaded.Files()[0]
 	check, release := loaded.Checker(context.Background(), entry)
-	t.Cleanup(release)
-	built, err := lowerWithElementKey(&viewElementKey{}, loaded, check, entry, nil, false, false, ModuleFormatEcmaScript, true, nil)
-	if err != nil {
-		t.Fatal(err)
+	test.Cleanup(release)
+	built, lowerWithElementKeyError := lowerWithElementKey(
+		&viewElementKey{},
+		loaded,
+		check,
+		entry,
+		nil,
+		false,
+		false,
+		ModuleFormatEcmaScript,
+		true,
+		nil,
+	)
+	if lowerWithElementKeyError != nil {
+		test.Fatal(lowerWithElementKeyError)
 	}
 	in := func(statement int) string {
 		return built.program.Where(entry.Statements.Nodes[statement].Body().AsBlock().Statements.Nodes[0])
@@ -149,22 +197,48 @@ func TestFirstLinkPassTakesAGatheredRun(t *testing.T) {
 		reruns++
 		return nil
 	}
-	gathered := &firstLinkFindings{stops: []error{&NotYet{Where: in(0), What: "a stop in a"}, &NotYet{Where: in(0), What: "a stop in a again"}, &NotYet{Where: fileOnly, What: "a stop that names only its file"}, &NotYet{Where: in(1), What: "a stop in b"}}, rerun: true}
-	if err := built.firstLinkPass("checkGathered", false, gathered, run); err != nil {
-		t.Fatalf("the gathered run: got %v, want its stops recorded and nil", err)
+	gathered := &firstLinkFindings{stops: []error{
+		&NotYet{Where: in(0), What: "a stop in a"},
+		&NotYet{Where: in(0), What: "a stop in a again"},
+		&NotYet{Where: fileOnly, What: "a stop that names only its file"},
+		&NotYet{Where: in(1), What: "a stop in b"},
+	}, rerun: true}
+	if firstLinkPassError := built.firstLinkPass("checkGathered", false, gathered, run); firstLinkPassError != nil {
+		test.Fatalf("the gathered run: got %v, want its stops recorded and nil", firstLinkPassError)
 	}
 	recorded := built.traps[rows:]
-	if reruns != 0 || len(recorded) != 3 || recorded[0].Unit != "main.a a" || recorded[0].Suspect || recorded[1].Kind != "Gap" || recorded[1].Site != fileOnly || !recorded[1].Suspect || recorded[2].Unit != "main.a b" || !recorded[2].Suspect {
-		t.Fatalf("the gathered run: got %d runs again and rows %+v, want none, a's row, a Gap, then b's, Suspect past the first", reruns, recorded)
+	if reruns != 0 ||
+		len(recorded) != 3 ||
+		recorded[0].Unit != "main.a a" ||
+		recorded[0].Suspect ||
+		recorded[1].Kind != "Gap" ||
+		recorded[1].Site != fileOnly ||
+		!recorded[1].Suspect ||
+		recorded[2].Unit != "main.a b" ||
+		!recorded[2].Suspect {
+		test.Fatalf(
+			"the gathered run: got %d runs again and rows %+v, want none, a's row, a Gap, then b's, Suspect past the first",
+			reruns,
+			recorded,
+		)
 	}
 	want := ir.TrapJudgmentAbandoned{Pass: "checkGathered", Site: fileOnly, Why: "Gap"}
 	if got := built.result.TrapJudgmentsAbandoned; len(got) != 1 || got[0] != want {
-		t.Fatalf("TrapJudgmentsAbandoned: got %+v, want %+v", got, want)
+		test.Fatalf("TrapJudgmentsAbandoned: got %+v, want %+v", got, want)
 	}
-	if err := built.firstLinkPass("checkShort", false, &firstLinkFindings{stops: []error{&NotYet{Where: in(2), What: "a stop in c"}}, rerun: true}, run); err != nil {
-		t.Fatalf("the run that stopped short: got %v, want its stop recorded and nil", err)
+	if firstLinkPassError := built.firstLinkPass(
+		"checkShort",
+		false,
+		&firstLinkFindings{stops: []error{&NotYet{Where: in(2), What: "a stop in c"}}, rerun: true},
+		run,
+	); firstLinkPassError != nil {
+		test.Fatalf("the run that stopped short: got %v, want its stop recorded and nil", firstLinkPassError)
 	}
 	if last := built.traps[len(built.traps)-1]; reruns != 1 || last.Unit != "main.a c" {
-		t.Fatalf("the run that stopped short: got %d runs again and last row %+v, want one, after c's row", reruns, last)
+		test.Fatalf(
+			"the run that stopped short: got %d runs again and last row %+v, want one, after c's row",
+			reruns,
+			last,
+		)
 	}
 }

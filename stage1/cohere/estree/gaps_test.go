@@ -17,102 +17,116 @@ import (
 // anything after it, so the program lowers. Its output is held to Node on every backend by
 // internal/oracle/postfix_value_test.go; this pins that lowering takes it, where it once stopped as
 // "a PostfixUnaryExpression".
-func TestPostfixValueLowers(t *testing.T) {
-	t.Parallel()
-	path, err := filepath.Abs("gaps/postfixValue.ts")
-	if err != nil {
-		t.Fatal(err)
+func TestPostfixValueLowers(test *testing.T) {
+	test.Parallel()
+	path, absolutePathError := filepath.Abs("gaps/postfixValue.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	got := onNode(t, path)
+	got := onNode(test, path)
 	if string(got) != "7\n1\n" {
-		t.Fatalf("Node %q", got)
+		test.Fatalf("Node %q", got)
 	}
-	program, err := load.Load([]string{path})
-	if err != nil {
-		t.Fatal(err)
+	program, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	if _, err := lower.Lower(context.Background(), program); err != nil {
-		t.Fatalf("the postfix value gap opened again: %v", err)
+	if _, lowerError := lower.Lower(context.Background(), program); lowerError != nil {
+		test.Fatalf("the postfix value gap opened again: %v", lowerError)
 	}
 }
 
-func TestMethodReplacementGap(t *testing.T) {
-	t.Parallel()
-	path, err := filepath.Abs("gaps/methodReplacement.ts")
-	if err != nil {
-		t.Fatal(err)
+func TestMethodReplacementGap(test *testing.T) {
+	test.Parallel()
+	path, absolutePathError := filepath.Abs("gaps/methodReplacement.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	if got := string(onNode(t, path)); got != "replacement\noriginal\n" {
-		t.Fatal(got)
+	if got := string(onNode(test, path)); got != "replacement\noriginal\n" {
+		test.Fatal(got)
 	}
-	program, err := load.Load([]string{path})
-	if err != nil {
-		t.Fatal(err)
+	program, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	_, err = lower.Lower(context.Background(), program)
-	if err == nil || !strings.Contains(err.Error(), "unbound-method") {
-		t.Fatalf("method replacement gap changed: %v", err)
+	_, lowerError := lower.Lower(context.Background(), program)
+	if lowerError == nil || !strings.Contains(lowerError.Error(), "unbound-method") {
+		test.Fatalf("method replacement gap changed: %v", lowerError)
 	}
-	t.Logf("Node replacement/original; Adamic: %v", err)
+	test.Logf("Node replacement/original; Adamic: %v", lowerError)
 }
 
 // Not parallel: miscBuild writes the shared adamic-build and adamic/runtime cache directories
-func TestRawInputGap(t *testing.T) {
-	dir := t.TempDir()
+func TestRawInputGap(test *testing.T) {
+	dir := test.TempDir()
 	first := filepath.Join(dir, "malformed.ts")
 	second := filepath.Join(dir, "replacement.ts")
-	a := append([]byte("//"), 0xf0, 0x90, 0x80)
-	b := append([]byte("//"), 0xef, 0xbf, 0xbd)
-	a = append(a, []byte("\nx;")...)
-	b = append(b, []byte("\nx;")...)
-	for path, data := range map[string][]byte{first: a, second: b} {
-		if err := os.WriteFile(path, data, 0644); err != nil {
-			t.Fatal(err)
+	malformed := append([]byte("//"), 0xf0, 0x90, 0x80)
+	replacement := append([]byte("//"), 0xef, 0xbf, 0xbd)
+	malformed = append(malformed, []byte("\nx;")...)
+	replacement = append(replacement, []byte("\nx;")...)
+	for path, data := range map[string][]byte{first: malformed, second: replacement} {
+		if writeError := os.WriteFile(path, data, 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
-	oracle := goOracle(t)
-	left, right := execute(t, "", oracle, first), execute(t, "", oracle, second)
+	oracle := goOracle(test)
+	left, right := execute(test, "", oracle, first), execute(test, "", oracle, second)
 	if bytes.Equal(left, right) {
-		t.Fatal("Go must distinguish these equal-size inputs")
+		test.Fatal("Go must distinguish these equal-size inputs")
 	}
-	path, err := filepath.Abs("gaps/rawInput.ts")
-	if err != nil {
-		t.Fatal(err)
+	path, absolutePathError := filepath.Abs("gaps/rawInput.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	binary, script := build(t, path, true)
-	want := onNode(t, path, first)
+	binary, script := build(test, path, true)
+	want := onNode(test, path, first)
 	for _, input := range []string{first, second} {
-		for _, got := range [][]byte{onNode(t, path, input), execute(t, "", binary, input), onNode(t, script, input)} {
+		for _, got := range [][]byte{
+			onNode(test, path, input),
+			execute(test, "", binary, input),
+			onNode(test, script, input),
+		} {
 			if !bytes.Equal(want, got) {
-				t.Fatalf("reader changed: %q != %q", got, want)
+				test.Fatalf("reader changed: %q != %q", got, want)
 			}
 		}
 	}
-	t.Logf("Equal size, readTextFile text and utf8Length on Node/native/emitted JS: %q; Go distinguishes: %s", want, firstDifference(left, right))
+	test.Logf(
+		"Equal size, readTextFile text and utf8Length on Node/native/emitted JS: %q; Go distinguishes: %s",
+		want,
+		firstDifference(left, right),
+	)
 }
 
 // Not parallel: miscBuild writes the shared adamic-build and adamic/runtime cache directories
-func TestParserRecoveryGap(t *testing.T) {
-	path, err := filepath.Abs("gaps/parserRecovery.ts")
-	if err != nil {
-		t.Fatal(err)
+func TestParserRecoveryGap(test *testing.T) {
+	path, absolutePathError := filepath.Abs("gaps/parserRecovery.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	binary, _ := build(t, path, true)
-	for _, argv := range [][]string{{"node", "--disable-warning=ExperimentalWarning", filepath.Join(root(t), "oracle/node.mjs"), path}, {binary}} {
-		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
-		command := exec.CommandContext(ctx, argv[0], argv[1:]...)
-		output, err := os.CreateTemp(t.TempDir(), "recovery-log")
-		if err != nil {
-			t.Fatal(err)
+	binary, _ := build(test, path, true)
+	for _, argv := range [][]string{
+		{"node", "--disable-warning=ExperimentalWarning", filepath.Join(root(test), "oracle/node.mjs"), path},
+		{binary},
+	} {
+		timeoutContext, cancel := context.WithTimeout(context.Background(), time.Second)
+		command := exec.CommandContext(timeoutContext, argv[0], argv[1:]...)
+		output, temporaryFileError := os.CreateTemp(test.TempDir(), "recovery-log")
+		if temporaryFileError != nil {
+			test.Fatal(temporaryFileError)
 		}
 		command.Stdout, command.Stderr = output, output
-		err = command.Run()
-		output.Close()
-		timedOut := ctx.Err() == context.DeadlineExceeded
+		runError := command.Run()
+		closeError := output.Close()
+		timedOut := timeoutContext.Err() == context.DeadlineExceeded
 		cancel()
-		if !timedOut {
-			t.Fatalf("expected bounded external timeout; got %v", err)
+		if closeError != nil {
+			test.Fatal(closeError)
 		}
-		t.Logf("%s: unported parser recovery does not terminate within 1s", argv[0])
+		if !timedOut {
+			test.Fatalf("expected bounded external timeout; got %v", runError)
+		}
+		test.Logf("%s: unported parser recovery does not terminate within 1s", argv[0])
 	}
 }

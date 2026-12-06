@@ -67,10 +67,11 @@ successful wrapper-range mutant caught on source Node and sanitized native.
 `ADAMIC_ESTREE_LIBRARY=/workspace/scratch/estree-library
 ADAMIC_ESTREE_CORPUS=/tmp/estree-exports-rescued go test -count=1 -v
 ./stage1/cohere/estree -run '^TestRepositoryAgreement$|^TestDecoratedExportLibraries$'
+
 > /tmp/estree-exports-rescued.log 2>&1`: PASS 20.277s, all 46 files and 251,078
-bytes on all three port builds, six raw and postprocessed library agreements.
-The source audit command is the JSX command with exports output paths.
-Cohere reports 21/21, 100 percent ready. Logs and full dispositions are retained.
+> bytes on all three port builds, six raw and postprocessed library agreements.
+> The source audit command is the JSX command with exports output paths.
+> Cohere reports 21/21, 100 percent ready. Logs and full dispositions are retained.
 
 ### Parser stall checkpoint
 
@@ -319,14 +320,14 @@ every arbitrary nesting shape is free from all recursive parser limits.
 
 ### Frozen corpus matrix
 
-| Disposition | Baseline | Final source audit |
-| --- | ---: | ---: |
-| Identical Go answer | 14,699 | 15,647 |
-| Port refuses Go answer | 861 | 5 |
-| Port accepts Go refusal | 123 | 0 |
-| Different output | 92 | 0 |
-| Both refuse | 11,594 | 11,717 |
-| Total | 27,369 | 27,369 |
+| Disposition             | Baseline | Final source audit |
+| ----------------------- | -------: | -----------------: |
+| Identical Go answer     |   14,699 |             15,647 |
+| Port refuses Go answer  |      861 |                  5 |
+| Port accepts Go refusal |      123 |                  0 |
+| Different output        |       92 |                  0 |
+| Both refuse             |   11,594 |             11,717 |
+| Total                   |   27,369 |             27,369 |
 
 This is 948 newly matching files: 856 formerly refused and 92 formerly different.
 All 123 former incorrect acceptances now refuse. Acceptance disagreements shrink
@@ -378,41 +379,41 @@ ran completely, including full positive corpus, full native refusals, all focuse
 library comparisons and gap programs.
 
 `go test -count=1 -v ./internal/oracle -run '^TestTheOracleCatchesOneByte$'
-> /tmp/estree-final-oracle.log 2>&1` passes in 0.101s (native/Node cache hits).
-`go vet ./stage1/cohere/estree > /tmp/estree-final-vet.log 2>&1` exits zero,
-with empty output. Final `cohere --no-cache stage1/cohere/estree/*.ts` plus the
-three new minimal gap files passes: 40 checked, 34/34 Adamic-ready. `git diff
---check` passes. The deepBinary proving program prints 788941 on source Node.
-These outputs are retained under validation/followup/final-*.log.
+
+> /tmp/estree-final-oracle.log 2>&1`passes in 0.101s (native/Node cache hits).`go vet ./stage1/cohere/estree > /tmp/estree-final-vet.log 2>&1`exits zero,
+with empty output. Final`cohere --no-cache stage1/cohere/estree/_.ts`plus the
+three new minimal gap files passes: 40 checked, 34/34 Adamic-ready.`git diff
+> --check` passes. The deepBinary proving program prints 788941 on source Node.
+> These outputs are retained under validation/followup/final-_.log.
 
 The final package gate runs 22 driver mutants on source Node and sanitized native:
 17 successful wrong-byte outputs, four successful incorrect acceptances and one
 500ms liveness timeout. They are:
 
-| Mutant | What catches it |
-| --- | --- |
-| Computed member flag reversed | Canonical byte comparison |
-| Logical rebalance disabled | Canonical byte comparison |
-| Merged JSDoc separator changed | Canonical byte comparison |
-| JSX selfClosing cleared | Canonical byte comparison |
-| Decorated export range includes prefix | Canonical byte comparison |
-| Await/yield line-break rule removed | Canonical byte comparison |
-| First accessibility forced public | Canonical byte comparison |
-| Empty generic end decremented | Canonical byte comparison |
-| External-module await reparse removed | Canonical byte comparison |
-| Catch initializer treated as annotation | Canonical byte comparison |
-| Class implements name suppressed | Canonical byte comparison |
-| Mapped constraint removed | Canonical byte comparison |
-| Binary operator forced minus | Canonical byte comparison |
-| Postorder child alias ignored | Canonical byte comparison |
-| Canonical own-property traversal reversed | Canonical byte comparison |
-| Cooked unpaired surrogate gets one replacement | Canonical byte comparison |
-| Raw-input guard disabled | Canonical byte comparison |
-| Syntax validation disabled | Go refusal versus accepted Program |
-| Unattached-decorator guard disabled | Go refusal versus accepted Program |
-| Erasure precedence check disabled | Go refusal versus accepted Program |
-| Reference-pragma check disabled | Go refusal versus accepted Program |
-| Class-member progress guard disabled | 500ms deadline on both builds |
+| Mutant                                         | What catches it                    |
+| ---------------------------------------------- | ---------------------------------- |
+| Computed member flag reversed                  | Canonical byte comparison          |
+| Logical rebalance disabled                     | Canonical byte comparison          |
+| Merged JSDoc separator changed                 | Canonical byte comparison          |
+| JSX selfClosing cleared                        | Canonical byte comparison          |
+| Decorated export range includes prefix         | Canonical byte comparison          |
+| Await/yield line-break rule removed            | Canonical byte comparison          |
+| First accessibility forced public              | Canonical byte comparison          |
+| Empty generic end decremented                  | Canonical byte comparison          |
+| External-module await reparse removed          | Canonical byte comparison          |
+| Catch initializer treated as annotation        | Canonical byte comparison          |
+| Class implements name suppressed               | Canonical byte comparison          |
+| Mapped constraint removed                      | Canonical byte comparison          |
+| Binary operator forced minus                   | Canonical byte comparison          |
+| Postorder child alias ignored                  | Canonical byte comparison          |
+| Canonical own-property traversal reversed      | Canonical byte comparison          |
+| Cooked unpaired surrogate gets one replacement | Canonical byte comparison          |
+| Raw-input guard disabled                       | Canonical byte comparison          |
+| Syntax validation disabled                     | Go refusal versus accepted Program |
+| Unattached-decorator guard disabled            | Go refusal versus accepted Program |
+| Erasure precedence check disabled              | Go refusal versus accepted Program |
+| Reference-pragma check disabled                | Go refusal versus accepted Program |
+| Class-member progress guard disabled           | 500ms deadline on both builds      |
 
 Every byte/acceptance mutant finishes normally; crashes and refusals are not
 credited as wrong-output byte mutants. The earlier scan-progress-disabled control

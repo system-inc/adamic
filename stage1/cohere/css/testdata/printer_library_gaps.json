@@ -104,24 +104,8 @@
     "class": "CR normalization"
   },
   {
-    "input": ">C ",
-    "go": "error {\"column\":1,\"endColumn\":2,\"endLine\":1,\"endOffset\":2,\"line\":1,\"name\":\"CssSyntaxError\",\"offset\":0,\"reason\":\"Unknown word  \"}",
-    "prettier": "\"\"",
-    "mode": "default",
-    "variant": "npm",
-    "class": "whitespace fast path"
-  },
-  {
-    "input": ">S ",
-    "go": "error {\"column\":1,\"endColumn\":2,\"endLine\":1,\"endOffset\":2,\"line\":1,\"name\":\"CssSyntaxError\",\"offset\":0,\"reason\":\"Unknown word  \"}",
-    "prettier": "\"\"",
-    "mode": "default",
-    "variant": "npm",
-    "class": "whitespace fast path"
-  },
-  {
     "input": ">C﻿\\n\\n/* Block comment */\\n\\nhtml {\\n  content: \"#{1}\";\\n\\n}\\n",
-    "go": "\"�\\n\\n/* Block comment\\nhtml {\\n  content: \\\"#{1}\\\";\\n}\\n\"",
+    "go": "\"/* Block comment */\\n\\nhtml {\\n  content: \\\"#{1}\\\";\\n}\\n\"",
     "prettier": "\"﻿/* Block comment */\\n\\nhtml {\\n  content: \\\"#{1}\\\";\\n}\\n\"",
     "mode": "default",
     "variant": "npm",
@@ -129,7 +113,7 @@
   },
   {
     "input": ">S﻿\\n\\n/* Block comment */\\n\\nhtml {\\n  content: \"#{1}\";\\n\\n}\\n",
-    "go": "\"�\\n\\n/* Block comment\\nhtml {\\n  content: \\\"#{1}\\\";\\n}\\n\"",
+    "go": "\"/* Block comment */\\n\\nhtml {\\n  content: \\\"#{1}\\\";\\n}\\n\"",
     "prettier": "\"﻿/* Block comment */\\n\\nhtml {\\n  content: \\\"#{1}\\\";\\n}\\n\"",
     "mode": "default",
     "variant": "npm",
@@ -294,6 +278,30 @@
     "mode": "default",
     "variant": "npm",
     "class": "yaml embedding"
+  },
+  {
+    "input": ">C﻿/**/",
+    "go": "\"/**/\\n\"",
+    "prettier": "\"﻿/**/\\n\"",
+    "mode": "default",
+    "variant": "npm",
+    "class": "BOM boundary"
+  },
+  {
+    "input": ">S﻿/**/",
+    "go": "\"/**/\\n\"",
+    "prettier": "\"﻿/**/\\n\"",
+    "mode": "default",
+    "variant": "npm",
+    "class": "BOM boundary"
+  },
+  {
+    "input": ">S﻿//",
+    "go": "\"//\\n\"",
+    "prettier": "\"﻿//\\n\"",
+    "mode": "default",
+    "variant": "npm",
+    "class": "BOM boundary"
   },
   {
     "input": ">C﻿",
@@ -400,24 +408,8 @@
     "class": "CR normalization"
   },
   {
-    "input": ">C ",
-    "go": "error {\"column\":1,\"endColumn\":2,\"endLine\":1,\"endOffset\":2,\"line\":1,\"name\":\"CssSyntaxError\",\"offset\":0,\"reason\":\"Unknown word  \"}",
-    "prettier": "\"\"",
-    "mode": "default",
-    "variant": "fork",
-    "class": "whitespace fast path"
-  },
-  {
-    "input": ">S ",
-    "go": "error {\"column\":1,\"endColumn\":2,\"endLine\":1,\"endOffset\":2,\"line\":1,\"name\":\"CssSyntaxError\",\"offset\":0,\"reason\":\"Unknown word  \"}",
-    "prettier": "\"\"",
-    "mode": "default",
-    "variant": "fork",
-    "class": "whitespace fast path"
-  },
-  {
     "input": ">C﻿\\n\\n/* Block comment */\\n\\nhtml {\\n  content: \"#{1}\";\\n\\n}\\n",
-    "go": "\"�\\n\\n/* Block comment\\nhtml {\\n  content: \\\"#{1}\\\";\\n}\\n\"",
+    "go": "\"/* Block comment */\\n\\nhtml {\\n  content: \\\"#{1}\\\";\\n}\\n\"",
     "prettier": "\"﻿/* Block comment */\\n\\nhtml {\\n  content: \\\"#{1}\\\";\\n}\\n\"",
     "mode": "default",
     "variant": "fork",
@@ -425,7 +417,7 @@
   },
   {
     "input": ">S﻿\\n\\n/* Block comment */\\n\\nhtml {\\n  content: \"#{1}\";\\n\\n}\\n",
-    "go": "\"�\\n\\n/* Block comment\\nhtml {\\n  content: \\\"#{1}\\\";\\n}\\n\"",
+    "go": "\"/* Block comment */\\n\\nhtml {\\n  content: \\\"#{1}\\\";\\n}\\n\"",
     "prettier": "\"﻿/* Block comment */\\n\\nhtml {\\n  content: \\\"#{1}\\\";\\n}\\n\"",
     "mode": "default",
     "variant": "fork",
@@ -592,6 +584,30 @@
     "class": "yaml embedding"
   },
   {
+    "input": ">C﻿/**/",
+    "go": "\"/**/\\n\"",
+    "prettier": "\"﻿/**/\\n\"",
+    "mode": "default",
+    "variant": "fork",
+    "class": "BOM boundary"
+  },
+  {
+    "input": ">S﻿/**/",
+    "go": "\"/**/\\n\"",
+    "prettier": "\"﻿/**/\\n\"",
+    "mode": "default",
+    "variant": "fork",
+    "class": "BOM boundary"
+  },
+  {
+    "input": ">S﻿//",
+    "go": "\"//\\n\"",
+    "prettier": "\"﻿//\\n\"",
+    "mode": "default",
+    "variant": "fork",
+    "class": "BOM boundary"
+  },
+  {
     "input": ">C﻿",
     "go": "\"\"",
     "prettier": "\"﻿\"",
@@ -696,24 +712,8 @@
     "class": "CR normalization"
   },
   {
-    "input": ">C ",
-    "go": "error {\"column\":1,\"endColumn\":2,\"endLine\":1,\"endOffset\":2,\"line\":1,\"name\":\"CssSyntaxError\",\"offset\":0,\"reason\":\"Unknown word  \"}",
-    "prettier": "\"\"",
-    "mode": "narrow",
-    "variant": "npm",
-    "class": "whitespace fast path"
-  },
-  {
-    "input": ">S ",
-    "go": "error {\"column\":1,\"endColumn\":2,\"endLine\":1,\"endOffset\":2,\"line\":1,\"name\":\"CssSyntaxError\",\"offset\":0,\"reason\":\"Unknown word  \"}",
-    "prettier": "\"\"",
-    "mode": "narrow",
-    "variant": "npm",
-    "class": "whitespace fast path"
-  },
-  {
     "input": ">C﻿\\n\\n/* Block comment */\\n\\nhtml {\\n  content: \"#{1}\";\\n\\n}\\n",
-    "go": "\"�\\n\\n/* Block comment\\nhtml {\\n\\tcontent: '#{1}';\\n}\\n\"",
+    "go": "\"/* Block comment */\\n\\nhtml {\\n\\tcontent: '#{1}';\\n}\\n\"",
     "prettier": "\"﻿/* Block comment */\\n\\nhtml {\\n\\tcontent: '#{1}';\\n}\\n\"",
     "mode": "narrow",
     "variant": "npm",
@@ -721,7 +721,7 @@
   },
   {
     "input": ">S﻿\\n\\n/* Block comment */\\n\\nhtml {\\n  content: \"#{1}\";\\n\\n}\\n",
-    "go": "\"�\\n\\n/* Block comment\\nhtml {\\n\\tcontent: '#{1}';\\n}\\n\"",
+    "go": "\"/* Block comment */\\n\\nhtml {\\n\\tcontent: '#{1}';\\n}\\n\"",
     "prettier": "\"﻿/* Block comment */\\n\\nhtml {\\n\\tcontent: '#{1}';\\n}\\n\"",
     "mode": "narrow",
     "variant": "npm",
@@ -888,6 +888,30 @@
     "class": "yaml embedding"
   },
   {
+    "input": ">C﻿/**/",
+    "go": "\"/**/\\n\"",
+    "prettier": "\"﻿/**/\\n\"",
+    "mode": "narrow",
+    "variant": "npm",
+    "class": "BOM boundary"
+  },
+  {
+    "input": ">S﻿/**/",
+    "go": "\"/**/\\n\"",
+    "prettier": "\"﻿/**/\\n\"",
+    "mode": "narrow",
+    "variant": "npm",
+    "class": "BOM boundary"
+  },
+  {
+    "input": ">S﻿//",
+    "go": "\"//\\n\"",
+    "prettier": "\"﻿//\\n\"",
+    "mode": "narrow",
+    "variant": "npm",
+    "class": "BOM boundary"
+  },
+  {
     "input": ">C﻿",
     "go": "\"\"",
     "prettier": "\"﻿\"",
@@ -992,24 +1016,8 @@
     "class": "CR normalization"
   },
   {
-    "input": ">C ",
-    "go": "error {\"column\":1,\"endColumn\":2,\"endLine\":1,\"endOffset\":2,\"line\":1,\"name\":\"CssSyntaxError\",\"offset\":0,\"reason\":\"Unknown word  \"}",
-    "prettier": "\"\"",
-    "mode": "narrow",
-    "variant": "fork",
-    "class": "whitespace fast path"
-  },
-  {
-    "input": ">S ",
-    "go": "error {\"column\":1,\"endColumn\":2,\"endLine\":1,\"endOffset\":2,\"line\":1,\"name\":\"CssSyntaxError\",\"offset\":0,\"reason\":\"Unknown word  \"}",
-    "prettier": "\"\"",
-    "mode": "narrow",
-    "variant": "fork",
-    "class": "whitespace fast path"
-  },
-  {
     "input": ">C﻿\\n\\n/* Block comment */\\n\\nhtml {\\n  content: \"#{1}\";\\n\\n}\\n",
-    "go": "\"�\\n\\n/* Block comment\\nhtml {\\n\\tcontent: '#{1}';\\n}\\n\"",
+    "go": "\"/* Block comment */\\n\\nhtml {\\n\\tcontent: '#{1}';\\n}\\n\"",
     "prettier": "\"﻿/* Block comment */\\n\\nhtml {\\n\\tcontent: '#{1}';\\n}\\n\"",
     "mode": "narrow",
     "variant": "fork",
@@ -1017,7 +1025,7 @@
   },
   {
     "input": ">S﻿\\n\\n/* Block comment */\\n\\nhtml {\\n  content: \"#{1}\";\\n\\n}\\n",
-    "go": "\"�\\n\\n/* Block comment\\nhtml {\\n\\tcontent: '#{1}';\\n}\\n\"",
+    "go": "\"/* Block comment */\\n\\nhtml {\\n\\tcontent: '#{1}';\\n}\\n\"",
     "prettier": "\"﻿/* Block comment */\\n\\nhtml {\\n\\tcontent: '#{1}';\\n}\\n\"",
     "mode": "narrow",
     "variant": "fork",
@@ -1182,5 +1190,29 @@
     "mode": "narrow",
     "variant": "fork",
     "class": "yaml embedding"
+  },
+  {
+    "input": ">C﻿/**/",
+    "go": "\"/**/\\n\"",
+    "prettier": "\"﻿/**/\\n\"",
+    "mode": "narrow",
+    "variant": "fork",
+    "class": "BOM boundary"
+  },
+  {
+    "input": ">S﻿/**/",
+    "go": "\"/**/\\n\"",
+    "prettier": "\"﻿/**/\\n\"",
+    "mode": "narrow",
+    "variant": "fork",
+    "class": "BOM boundary"
+  },
+  {
+    "input": ">S﻿//",
+    "go": "\"//\\n\"",
+    "prettier": "\"﻿//\\n\"",
+    "mode": "narrow",
+    "variant": "fork",
+    "class": "BOM boundary"
   }
 ]

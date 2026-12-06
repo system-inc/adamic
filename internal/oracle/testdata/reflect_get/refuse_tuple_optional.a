@@ -7,7 +7,7 @@ import { propertyOf } from './hostErrors.ts';
 const short: [number, (string | undefined)?] = [1];
 const long: [number, (string | undefined)?] = [1, undefined];
 const holder = { short, long };
-for (const name of ['short', 'long']) {
-	const length = propertyOf(propertyOf(holder, name), 'length');
-	console.log(typeof length === 'number' ? String(length) : typeof length);
+for(const name of ['short', 'long']) {
+    const length = propertyOf(propertyOf(holder, name), 'length');
+    console.log(typeof length === 'number' ? String(length) : typeof length);
 }

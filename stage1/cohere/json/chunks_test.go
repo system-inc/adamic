@@ -14,15 +14,15 @@ type nativeChunk struct {
 	start, end int
 }
 type chunkResult struct {
-	result run
-	err    error
+	result       run
+	executeError error
 }
 
 // Opt-in calibration isolates every case under ASan, including startup. The
 // observed maximum is a conservative per-case stall estimate for this box.
-func calibrateNativeCases(t *testing.T, binary string, cases []textCase, answers []answer) {
-	t.Helper()
-	directory := t.TempDir()
+func calibrateNativeCases(test *testing.T, binary string, cases []textCase, answers []answer) {
+	test.Helper()
+	directory := test.TempDir()
 	durations := make([]time.Duration, len(cases))
 	failures := make([]error, len(cases))
 	jobs := make(chan int)
@@ -34,17 +34,18 @@ func calibrateNativeCases(t *testing.T, binary string, cases []textCase, answers
 			path := filepath.Join(directory, fmt.Sprintf("single-%d.txt", worker))
 			for index := range jobs {
 				input, expected := protocol(cases[index:index+1], answers[index:index+1])
-				if err := os.WriteFile(path, []byte(input), 0644); err != nil {
-					failures[index] = err
+				if writeError := os.WriteFile(path, []byte(input), 0o644); writeError != nil {
+					failures[index] = writeError
 					continue
 				}
 				started := time.Now()
-				result, err := executeResult([]string{"ASAN_OPTIONS=detect_leaks=0"}, binary, "--cases", path)
+				result, executeError := executeResult([]string{"ASAN_OPTIONS=detect_leaks=0"}, binary, "--cases", path)
 				durations[index] = time.Since(started)
-				if err == nil {
-					err = comparisonError("isolated ASan calibration", result, expected, cases[index:index+1])
+				if executeError != nil {
+					failures[index] = executeError
+					continue
 				}
-				failures[index] = err
+				failures[index] = comparisonError("isolated ASan calibration", result, expected, cases[index:index+1])
 			}
 		}(worker)
 	}
@@ -56,11 +57,19 @@ func calibrateNativeCases(t *testing.T, binary string, cases []textCase, answers
 	slowest := 0
 	for index, duration := range durations {
 		if failures[index] != nil {
-			t.Fatalf("calibration case %d %s: %v", index, cases[index].Name, failures[index])
+			test.Fatalf("calibration case %d %s: %v", index, cases[index].Name, failures[index])
 		}
 		if duration > durations[slowest] {
 			slowest = index
 		}
 	}
-	t.Logf("ASan slowest isolated case %d %s: %.3fs over %d cases; stall %.0fs gives %.1fx headroom", slowest, cases[slowest].Name, durations[slowest].Seconds(), len(cases), jsonGuard.Stall.Seconds(), jsonGuard.Stall.Seconds()/durations[slowest].Seconds())
+	test.Logf(
+		"ASan slowest isolated case %d %s: %.3fs over %d cases; stall %.0fs gives %.1fx headroom",
+		slowest,
+		cases[slowest].Name,
+		durations[slowest].Seconds(),
+		len(cases),
+		jsonGuard.Stall.Seconds(),
+		jsonGuard.Stall.Seconds()/durations[slowest].Seconds(),
+	)
 }

@@ -44,15 +44,15 @@ path 'cohere/TypeScript'". After initialization, setup was rerun successfully.
 
 ## Exact package invocations and named preparation
 
-| Measurement | Before (s) | Final (s) | Exit |
-| --- | ---: | ---: | ---: |
-| Empty hook store, exact package command | 38.160 | 18.956 | 0 |
-| Product deleted, valid manifest retained | 18.380 | 18.467 | 0 |
-| Warm product, no rebuilding | 15.736 | 15.915 | 0 |
-| Corrupt prepared product | 2.419 | 2.427 | 1 |
-| Named TestPrepareFixtureOracleHook, missing product | not present | 3.028 | 0 |
-| preparation-failure | not present | 0.432 | 1 |
-| recovery-after-build-failure | not present | 18.465 | 0 |
+| Measurement                                         |  Before (s) | Final (s) | Exit |
+| --------------------------------------------------- | ----------: | --------: | ---: |
+| Empty hook store, exact package command             |      38.160 |    18.956 |    0 |
+| Product deleted, valid manifest retained            |      18.380 |    18.467 |    0 |
+| Warm product, no rebuilding                         |      15.736 |    15.915 |    0 |
+| Corrupt prepared product                            |       2.419 |     2.427 |    1 |
+| Named TestPrepareFixtureOracleHook, missing product | not present |     3.028 |    0 |
+| preparation-failure                                 | not present |     0.432 |    1 |
+| recovery-after-build-failure                        | not present |    18.465 |    0 |
 
 The original first package run passed but took 38.160 s with additional first-use
 build products absent. That is an observed over-budget aggregate, not an omitted
@@ -73,22 +73,22 @@ binary was dispatched fresh from the package directory. Production native/runtim
 build products remained in their existing keyed caches. This is a cold test
 observation after build products, not a flushed filesystem or empty toolchain.
 
-| Unit | Missing hook only (s) | Missing hook and oracle test compiler objects (s) | Exit |
-| --- | ---: | ---: | ---: |
-| `TestPrepareFixtureOracleHook` | 3.028 | 6.930 | 0 |
-| `TestFixtures ADAMIC_TEST_SHARD=0/8` | 4.897 | 9.008 | 0 |
-| `TestFixtures ADAMIC_TEST_SHARD=1/8` | 5.156 | 8.748 | 0 |
-| `TestFixtures ADAMIC_TEST_SHARD=2/8` | 4.696 | 7.647 | 0 |
-| `TestFixtures ADAMIC_TEST_SHARD=3/8` | 4.569 | 7.981 | 0 |
-| `TestFixtures ADAMIC_TEST_SHARD=4/8` | 5.334 | 8.893 | 0 |
-| `TestFixtures ADAMIC_TEST_SHARD=5/8` | 4.689 | 8.064 | 0 |
-| `TestFixtures ADAMIC_TEST_SHARD=6/8` | 5.604 | 9.209 | 0 |
-| `TestFixtures ADAMIC_TEST_SHARD=7/8` | 5.556 | 8.993 | 0 |
-| `TestFixtures (all fixtures)` | not separately measured | 19.361 | 0 |
-| `TestFixturePaths` | not separately measured | 0.008 | 0 |
-| `TestFixtureShardManifest` | not separately measured | 0.010 | 0 |
-| `TestTransformedNodeRunnerGuard` | not separately measured | 0.028 | 0 |
-| `TestTransformedNodeRunnerGuardHook` | not separately measured | 0.006 | 0 |
+| Unit                                 |   Missing hook only (s) | Missing hook and oracle test compiler objects (s) | Exit |
+| ------------------------------------ | ----------------------: | ------------------------------------------------: | ---: |
+| `TestPrepareFixtureOracleHook`       |                   3.028 |                                             6.930 |    0 |
+| `TestFixtures ADAMIC_TEST_SHARD=0/8` |                   4.897 |                                             9.008 |    0 |
+| `TestFixtures ADAMIC_TEST_SHARD=1/8` |                   5.156 |                                             8.748 |    0 |
+| `TestFixtures ADAMIC_TEST_SHARD=2/8` |                   4.696 |                                             7.647 |    0 |
+| `TestFixtures ADAMIC_TEST_SHARD=3/8` |                   4.569 |                                             7.981 |    0 |
+| `TestFixtures ADAMIC_TEST_SHARD=4/8` |                   5.334 |                                             8.893 |    0 |
+| `TestFixtures ADAMIC_TEST_SHARD=5/8` |                   4.689 |                                             8.064 |    0 |
+| `TestFixtures ADAMIC_TEST_SHARD=6/8` |                   5.604 |                                             9.209 |    0 |
+| `TestFixtures ADAMIC_TEST_SHARD=7/8` |                   5.556 |                                             8.993 |    0 |
+| `TestFixtures (all fixtures)`        | not separately measured |                                            19.361 |    0 |
+| `TestFixturePaths`                   | not separately measured |                                             0.008 |    0 |
+| `TestFixtureShardManifest`           | not separately measured |                                             0.010 |    0 |
+| `TestTransformedNodeRunnerGuard`     | not separately measured |                                             0.028 |    0 |
+| `TestTransformedNodeRunnerGuardHook` | not separately measured |                                             0.006 |    0 |
 
 The dormant runner-guard hook skips normally; its guard test exercises it.
 The full fixture parent, all eight shards, manifest, path tests, runner guard and

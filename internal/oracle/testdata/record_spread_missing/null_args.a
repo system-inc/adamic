@@ -1,10 +1,10 @@
 // A record spread from null copies nothing, as from undefined (#bzrdem0): { ...null, results } holds
 // results alone, and a present record's entries come first, as Node's do.
 interface Args {
-	[key: string]: number | undefined;
+    [key: string]: number | undefined;
 }
 function withResults(args: Args | null, results: number | undefined): Args {
-	return { ...args, results };
+    return { ...args, results };
 }
 const missing = withResults(null, 5);
 console.log(Object.keys(missing).join(','));

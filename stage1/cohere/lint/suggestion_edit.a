@@ -1,0 +1,11 @@
+// A suggestion's edit. Its range uses source UTF-16 positions, like findings. The driver writes byte offsets.
+export class SuggestionEdit {
+    readonly start: number;
+    readonly end: number;
+    readonly text: string;
+    constructor(start: number, end: number, text: string) {
+        this.start = start;
+        this.end = end;
+        this.text = text;
+    }
+}

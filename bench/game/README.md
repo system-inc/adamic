@@ -16,17 +16,17 @@ The game's revised BSD license (3-clause): [LICENSE](LICENSE) is the archive's r
 
 Each program has two bases per language: the game's fastest entry, mostly several threads, and its fastest entry that runs one thread, where one exists. Where the fastest needs an instruction set beyond the baseline, the fastest portable entry stands beside it. An entry runs one thread or several by the game's own CPU time over its elapsed time.
 
-| Program | Go fastest | Go one thread | Rust fastest | Rust one thread | Rust portable |
-|---|---|---|---|---|---|
-| binarytrees | go-2 | go-6 | rust-5 | none | |
-| fannkuchredux | go-3 | go-8 | rust-6, needs SSSE3 | none | rust-4 |
-| fasta | go-2 | go (`fasta.go`) | rust-7 | rust-3 | |
-| knucleotide | go-7 | go-8 | rust-7 | none | |
-| mandelbrot | go-4 | go-8 | rust-4 | none | |
-| nbody | go-3 | go-3 | rust-9, needs AVX | rust-9 | rust-3 |
-| regexredux | go-5 | none | rust-7 | none | |
-| revcomp | go-6 | go-2 | rust (`revcomp.rust`) | none | |
-| spectralnorm | go-4 | go (`spectralnorm.go`) | rust-6 | none | |
+| Program       | Go fastest | Go one thread          | Rust fastest          | Rust one thread | Rust portable |
+| ------------- | ---------- | ---------------------- | --------------------- | --------------- | ------------- |
+| binarytrees   | go-2       | go-6                   | rust-5                | none            |               |
+| fannkuchredux | go-3       | go-8                   | rust-6, needs SSSE3   | none            | rust-4        |
+| fasta         | go-2       | go (`fasta.go`)        | rust-7                | rust-3          |               |
+| knucleotide   | go-7       | go-8                   | rust-7                | none            |               |
+| mandelbrot    | go-4       | go-8                   | rust-4                | none            |               |
+| nbody         | go-3       | go-3                   | rust-9, needs AVX     | rust-9          | rust-3        |
+| regexredux    | go-5       | none                   | rust-7                | none            |               |
+| revcomp       | go-6       | go-2                   | rust (`revcomp.rust`) | none            |               |
+| spectralnorm  | go-4       | go (`spectralnorm.go`) | rust-6                | none            |               |
 
 Go's portable basis for fannkuchredux and nbody is its fastest, go-3, since no Go entry needs an instruction set. pidigits isn't vendored: Adamic refuses it until it has `bigint` ([pidigits.refused.md](../holdout/pidigits.refused.md)), so no side of it is timed.
 
@@ -42,20 +42,20 @@ go-pcre binds PCRE 1 through cgo, and regexredux.rust-7's pcre2-sys binds PCRE 2
 
 [rust-deps](rust-deps/Cargo.toml) is a library with no code of its own that depends on every crate a Rust entry names, each pinned exactly to the newest release published before 2025-02-01 that supports rustc 1.84.1, read from crates.io's API:
 
-| Crate | Version | Published | rust-version | Named by |
-|---|---|---|---|---|
-| bumpalo | 3.17.0 | 2025-01-28 | 1.71.1 | binarytrees.rust-5 |
-| futures | 0.1.31 | 2021-02-24 | none | knucleotide.rust-7, written for the 0.1 line; mandelbrot.rust-4's build line passes it and its source never uses it |
-| hashbrown | 0.15.2 | 2024-11-25 | 1.65.0 | knucleotide.rust-7 |
-| itertools | 0.14.0 | 2024-12-31 | 1.63.0 | knucleotide.rust-7 |
-| libc | 0.2.169 | 2024-12-19 | 1.63 | regexredux.rust-7 |
-| memchr | 2.7.4 | 2024-06-14 | 1.61 | revcomp.rust |
-| num | 0.4.3 | 2024-05-08 | 1.60 | knucleotide.rust-7 |
-| num_cpus | 1.16.0 | 2023-06-29 | none | fasta.rust-7; fasta.rust-3's build line passes it and its source never uses it |
-| pcre2-sys | 0.2.9 | 2024-03-24 | none | regexredux.rust-7 |
-| rayon | 1.10.0 | 2024-03-24 | 1.63 | binarytrees.rust-5, fannkuchredux.rust-4 and -6, mandelbrot.rust-4, regexredux.rust-7, revcomp.rust, spectralnorm.rust-6 |
-| spin | 0.6.0 | 2020-10-08 | none | fasta.rust-7; 0.7.0 to 0.9.8, all before the cutoff, are yanked |
-| tokio-threadpool | 0.1.18 | 2020-02-04 | none | knucleotide.rust-7, written for the 0.1 line |
+| Crate            | Version | Published  | rust-version | Named by                                                                                                                 |
+| ---------------- | ------- | ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| bumpalo          | 3.17.0  | 2025-01-28 | 1.71.1       | binarytrees.rust-5                                                                                                       |
+| futures          | 0.1.31  | 2021-02-24 | none         | knucleotide.rust-7, written for the 0.1 line; mandelbrot.rust-4's build line passes it and its source never uses it      |
+| hashbrown        | 0.15.2  | 2024-11-25 | 1.65.0       | knucleotide.rust-7                                                                                                       |
+| itertools        | 0.14.0  | 2024-12-31 | 1.63.0       | knucleotide.rust-7                                                                                                       |
+| libc             | 0.2.169 | 2024-12-19 | 1.63         | regexredux.rust-7                                                                                                        |
+| memchr           | 2.7.4   | 2024-06-14 | 1.61         | revcomp.rust                                                                                                             |
+| num              | 0.4.3   | 2024-05-08 | 1.60         | knucleotide.rust-7                                                                                                       |
+| num_cpus         | 1.16.0  | 2023-06-29 | none         | fasta.rust-7; fasta.rust-3's build line passes it and its source never uses it                                           |
+| pcre2-sys        | 0.2.9   | 2024-03-24 | none         | regexredux.rust-7                                                                                                        |
+| rayon            | 1.10.0  | 2024-03-24 | 1.63         | binarytrees.rust-5, fannkuchredux.rust-4 and -6, mandelbrot.rust-4, regexredux.rust-7, revcomp.rust, spectralnorm.rust-6 |
+| spin             | 0.6.0   | 2020-10-08 | none         | fasta.rust-7; 0.7.0 to 0.9.8, all before the cutoff, are yanked                                                          |
+| tokio-threadpool | 0.1.18  | 2020-02-04 | none         | knucleotide.rust-7, written for the 0.1 line                                                                             |
 
 Each entry is linked with `--extern` against every crate it names, those its build line passes with `--extern` and those its source names with `extern crate` that the game found through `-L /opt/src/rust-libs`, and with `-L` at the crates' directory for what they depend on. The game's build lines name two builds each of futures and of num_cpus, by their hashes, and the versions it used aren't published, so these are the pins above. rust-deps/.cargo/config.toml builds the crates for the entries' target, ivybridge, and resolves what they depend on to releases rustc 1.84.1 supports.
 
@@ -76,20 +76,21 @@ The first record (#m52sper). J-1ee69rp, a Loom measure job alone on Golem: Intel
 
 **One thread against one thread, the headline.** Each cell is the runner's fastest to slowest wall time of 15.
 
-| program | Adamic | Go, one thread | Rust, one thread | Node |
-|---|---|---|---|---|
-| binarytrees, depth 18 | 1.610 to 1.704 s | go-6 2.542 to 2.636 s: **faster**, 0.63x | no entry | 1.472 to 1.546 s: slower, 1.09x |
-| spectralnorm, 1,500 | 0.328 to 0.330 s | go 0.328 to 0.330 s: **within the noise**, 1.00x | no entry | 0.408 to 0.436 s: faster, 0.80x |
-| nbody, 1,000,000 | 0.197 to 0.210 s | go-3 0.099 to 0.103 s: slower, 1.99x | rust-9 0.038 to 0.057 s, which needs AVX: slower, 5.21x; rust-3 0.059 to 0.067 s: slower, 3.34x | 0.947 to 0.996 s: faster, 0.21x |
-| mandelbrot, 16,000 | 50.476 to 51.568 s | go-8 21.144 to 21.331 s: slower, 2.39x | no entry | 66.080 to 68.504 s: faster, 0.76x |
-| fannkuchredux, 12 | 113.892 to 116.629 s | go-8 34.600 to 35.066 s: slower, 3.29x | no entry | 27.934 to 28.093 s: slower, 4.08x |
-| fasta, 25,000,000 | 19.026 to 19.459 s | go 3.408 to 3.642 s: slower, 5.58x | rust-3 1.883 to 2.088 s: slower, 10.11x | 21.875 to 23.189 s: faster, 0.87x |
+| program               | Adamic               | Go, one thread                                   | Rust, one thread                                                                                | Node                              |
+| --------------------- | -------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------- | --------------------------------- |
+| binarytrees, depth 18 | 1.610 to 1.704 s     | go-6 2.542 to 2.636 s: **faster**, 0.63x         | no entry                                                                                        | 1.472 to 1.546 s: slower, 1.09x   |
+| spectralnorm, 1,500   | 0.328 to 0.330 s     | go 0.328 to 0.330 s: **within the noise**, 1.00x | no entry                                                                                        | 0.408 to 0.436 s: faster, 0.80x   |
+| nbody, 1,000,000      | 0.197 to 0.210 s     | go-3 0.099 to 0.103 s: slower, 1.99x             | rust-9 0.038 to 0.057 s, which needs AVX: slower, 5.21x; rust-3 0.059 to 0.067 s: slower, 3.34x | 0.947 to 0.996 s: faster, 0.21x   |
+| mandelbrot, 16,000    | 50.476 to 51.568 s   | go-8 21.144 to 21.331 s: slower, 2.39x           | no entry                                                                                        | 66.080 to 68.504 s: faster, 0.76x |
+| fannkuchredux, 12     | 113.892 to 116.629 s | go-8 34.600 to 35.066 s: slower, 3.29x           | no entry                                                                                        | 27.934 to 28.093 s: slower, 4.08x |
+| fasta, 25,000,000     | 19.026 to 19.459 s   | go 3.408 to 3.642 s: slower, 5.58x               | rust-3 1.883 to 2.088 s: slower, 10.11x                                                         | 21.875 to 23.189 s: faster, 0.87x |
 
 Against Go's one-thread entries Adamic is faster on 1 of 6 (binarytrees), within the noise on 1 (spectralnorm) and slower on 4. Against Rust's it's slower on all 3. So on day one Adamic isn't faster than Go or Rust.
 
 **The fastest entries, several threads, never headlined.** Adamic runs one thread, and each entry runs on all 8 CPUs. Adamic's best is 1.27x (binarytrees) to 18.4x (mandelbrot) Go's fastest entry's, and 5.2x (nbody) to 68.7x (mandelbrot) Rust's.
 
 **The instructions say where the work is.**
+
 - fannkuchredux runs 1,152 billion instructions:u, against go-8's 314 billion and Node's 267 billion: its flip loop keeps its counters as doubles (#k8vkmns).
 - fasta runs 211 billion, against Go's 10.9 billion; for-in over a record still builds and walks its key list (#a9pr809).
 - regexredux runs 435 billion against Node's 25 billion, 11.8x Node's wall: global match and replace don't use the lazy automaton (#sxg8hfd).
@@ -98,6 +99,7 @@ Against Go's one-thread entries Adamic is faster on 1 of 6 (binarytrees), within
 **Memory.** Adamic's peak was 2.0 to 2.1 MB on every number program, 196 MB on binarytrees and 790 MB on regexredux. Node's was 70 MB to 900 MB, Go's 1.6 MB to 511 MB and Rust's 1.8 MB to 130 MB.
 
 **Gaps.**
+
 - knucleotide doesn't build natively: a conditional expression as a statement (#z880rwy).
 - revcomp doesn't build natively: `Buffer.allocUnsafe`, which Library holds.
 - pidigits is refused: it needs a bigint.

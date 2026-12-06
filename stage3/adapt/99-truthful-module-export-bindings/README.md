@@ -62,14 +62,14 @@ or `already adapted`, where it is and why it is not public.
 
 Lines are upstream 6.0.3's.
 
-| Slot | Expected | Adapted | Visibility |
-|---|---|---|---|
-| utilities.ts `ExternalModuleInfo.exportedBindings` (117) | `Identifier[][]` | `ModuleExportName[][]` | `@internal` on the interface |
-| utilities.ts `collectExternalModuleInfo`'s `const exportedBindings` (184) | `Identifier[][]` | `ModuleExportName[][]` | local to `collectExternalModuleInfo` |
-| utilities.ts `collectExportedVariableInfo`, `exportedBindings` (355) | `Identifier[][]` | `ModuleExportName[][]` | file-local: not exported |
-| module.ts `getExports`'s `const bindingsSet = new Set<...>()` (2469) | `Identifier` | `ModuleExportName` | local to `getExports` |
-| module.ts `getExports`'s `arrayFrom<...>(bindingsSet)` (2481) | `Identifier`, from 33-indexed-reads-emit | `ModuleExportName` | a call in `getExports` |
-| system.ts `getExports`'s `let exportedNames` (1987) | `Identifier[] \| undefined` | `ModuleExportName[] \| undefined` | local to `getExports` |
+| Slot                                                                      | Expected                                 | Adapted                           | Visibility                           |
+| ------------------------------------------------------------------------- | ---------------------------------------- | --------------------------------- | ------------------------------------ |
+| utilities.ts `ExternalModuleInfo.exportedBindings` (117)                  | `Identifier[][]`                         | `ModuleExportName[][]`            | `@internal` on the interface         |
+| utilities.ts `collectExternalModuleInfo`'s `const exportedBindings` (184) | `Identifier[][]`                         | `ModuleExportName[][]`            | local to `collectExternalModuleInfo` |
+| utilities.ts `collectExportedVariableInfo`, `exportedBindings` (355)      | `Identifier[][]`                         | `ModuleExportName[][]`            | file-local: not exported             |
+| module.ts `getExports`'s `const bindingsSet = new Set<...>()` (2469)      | `Identifier`                             | `ModuleExportName`                | local to `getExports`                |
+| module.ts `getExports`'s `arrayFrom<...>(bindingsSet)` (2481)             | `Identifier`, from 33-indexed-reads-emit | `ModuleExportName`                | a call in `getExports`               |
+| system.ts `getExports`'s `let exportedNames` (1987)                       | `Identifier[] \| undefined`              | `ModuleExportName[] \| undefined` | local to `getExports`                |
 
 Each row is one slot, and `adapt.cjs` lists the same 6. Upstream writes no
 type argument on the `arrayFrom` call; 33-indexed-reads-emit adds
@@ -100,7 +100,7 @@ of tsc's `src`. Each reader was widened only where tsc's own types demand it.
 - system.ts `getExports` (1986). `addRange(exportedNames, ...)` at 1995
   infers its element from both arguments, so with the bindings widened it
   returns `ModuleExportName[] | undefined`, which the `let exportedNames:
-  Identifier[] | undefined` can't hold (TS2322): the `let` widens. The
+Identifier[] | undefined` can't hold (TS2322): the `let` widens. The
   `append` at 1992 adds `factory.getDeclarationName(...)`, an `Identifier`,
   which the wider array takes. The function writes no return type; tsc
   inferred `ModuleExportName[] | undefined` before, from the union with the
@@ -120,15 +120,15 @@ and system.ts are the only importers of `collectExternalModuleInfo`.
 The 7 census sites of cause 10, at main's tip, adapted tree lines, relative to
 `src/compiler/transformers/`:
 
-| Site | Seen as | Cleared by |
-|---|---|---|
-| utilities.ts:239:56 | `Identifier[][]` as `ModuleExportName[][]` | the local and the interface |
-| utilities.ts:324:48 | the same | the same |
-| utilities.ts:340:40 | the same | the same |
-| utilities.ts:350:40 | the same | the same |
-| module/module.ts:2464:24 | `Identifier[] \| undefined` as `ModuleExportName[] \| undefined` | the interface |
-| module/module.ts:2481:28 | `Identifier[]` as `ModuleExportName[] \| undefined` | `bindingsSet` and `arrayFrom`'s type argument |
-| module/system.ts:2005:16 | `Identifier[] \| undefined` as `ModuleExportName[] \| undefined` | the `let exportedNames` |
+| Site                     | Seen as                                                          | Cleared by                                    |
+| ------------------------ | ---------------------------------------------------------------- | --------------------------------------------- |
+| utilities.ts:239:56      | `Identifier[][]` as `ModuleExportName[][]`                       | the local and the interface                   |
+| utilities.ts:324:48      | the same                                                         | the same                                      |
+| utilities.ts:340:40      | the same                                                         | the same                                      |
+| utilities.ts:350:40      | the same                                                         | the same                                      |
+| module/module.ts:2464:24 | `Identifier[] \| undefined` as `ModuleExportName[] \| undefined` | the interface                                 |
+| module/module.ts:2481:28 | `Identifier[]` as `ModuleExportName[] \| undefined`              | `bindingsSet` and `arrayFrom`'s type argument |
+| module/system.ts:2005:16 | `Identifier[] \| undefined` as `ModuleExportName[] \| undefined` | the `let exportedNames`                       |
 
 The four utilities.ts sites are upstream's 237, 322, 338 and 348, two lines
 lower in the adapted tree. The system.ts site is the final `return
@@ -156,17 +156,16 @@ covered all of tsc's `src`: every `exportedBindings` reference, every call of
 Lines are upstream 6.0.3's.
 
 - `multiMapSparseArrayAdd` (377) is the only writer of the outer and inner
-  arrays: `values.push(value)` at 380 and `map[key] = values = [value]` at
-  383. Its seven calls on `exportedBindings` store:
-  - 237: a `NamespaceExport`'s `name`, `ModuleExportName`;
-  - 278: `context.factory.getDeclarationName(node)` for `export default class`,
-    `Identifier`;
-  - 286: a class's `name`, `Identifier`;
-  - 322: an export specifier's `name`, `ModuleExportName`;
-  - 338: `name ?? context.factory.getDeclarationName(node)`, `ModuleExportName`;
-  - 348: `name`, after `name ??= node.name!`, `ModuleExportName`;
-  - 369: a variable's `decl.name`, `Identifier`, reached from 262 through
-    `collectExportedVariableInfo`.
+  arrays: `values.push(value)` at 380 and `map[key] = values = [value]` at 383. Its seven calls on `exportedBindings` store:
+    - 237: a `NamespaceExport`'s `name`, `ModuleExportName`;
+    - 278: `context.factory.getDeclarationName(node)` for `export default class`,
+      `Identifier`;
+    - 286: a class's `name`, `Identifier`;
+    - 322: an export specifier's `name`, `ModuleExportName`;
+    - 338: `name ?? context.factory.getDeclarationName(node)`, `ModuleExportName`;
+    - 348: `name`, after `name ??= node.name!`, `ModuleExportName`;
+    - 369: a variable's `decl.name`, `Identifier`, reached from 262 through
+      `collectExportedVariableInfo`.
 - The object returned at 301 hands the same array to `ExternalModuleInfo`;
   module.ts and system.ts store it in `currentModuleInfo`, `moduleInfo` and
   `moduleInfoMap` and only index it.
@@ -239,13 +238,13 @@ over the closures of the 3 touched files. The with side ran three times: the
 first two kept logs lost their tails (J-wanzvc3, J-s70fp1g, #77ncr00), and
 J-gas25vh carries the whole list gzipped with its count and digest.
 
-| Measurement | Without | With |
-|---|---:|---:|
-| Stock tsc diagnostics | 0 | 0 |
-| Distinct stops over the closures | 1,963 | 1,956 |
-| Sites that stop no more | | 7 |
-| Sites that stop for a different reason | | 0 |
-| Sites that stop and didn't before | | 0 |
+| Measurement                            | Without |  With |
+| -------------------------------------- | ------: | ----: |
+| Stock tsc diagnostics                  |       0 |     0 |
+| Distinct stops over the closures       |   1,963 | 1,956 |
+| Sites that stop no more                |         |     7 |
+| Sites that stop for a different reason |         |     0 |
+| Sites that stop and didn't before      |         |     0 |
 
 The 7 are transformers/utilities.ts:239:56, 324:48, 340:40 and 350:40,
 transformers/module/module.ts:2464:24 and 2481:28, and
@@ -255,8 +254,8 @@ transformers/module/system.ts:2005:16.
 
 Sealed, against the adaptation as it is.
 
-| Mutant | Brings back |
-|---|---|
+| Mutant                                                                                     | Brings back                                                                                                                           |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
 | The three utilities.ts declarations left `Identifier[][]`, the readers widened (J-fca62nv) | 5 of the 7: utilities.ts's four and module.ts:2464; module.ts:2481 and system.ts:2005 stay cleared, which the readers' own edits hold |
 
 The readers' edits weren't taken out alone: by reading, with the declarations

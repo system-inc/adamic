@@ -9,12 +9,12 @@ function makeHost(known: string[]): Host {
             return known.includes(path);
         },
         create(path: string): string {
-            return host.exists(path) ? "kept " + path : "made " + path;
+            return host.exists(path) ? 'kept ' + path : 'made ' + path;
         },
     };
     return host;
 }
 
-const host = makeHost(["a"]);
-console.log(host.create("a"));
-console.log(host.create("b"));
+const host = makeHost(['a']);
+console.log(host.create('a'));
+console.log(host.create('b'));

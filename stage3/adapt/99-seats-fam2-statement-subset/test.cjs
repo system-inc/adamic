@@ -11,8 +11,13 @@ assert.equal(process.argv.length, 3, 'usage: node test.cjs APPLIED_TREE');
 assert.equal(ts.version, '6.0.3');
 const tree = path.resolve(process.argv[2]);
 const ref = 'refs/stage3/' + path.basename(__dirname);
-const files = ['src/compiler/checker.ts', 'src/compiler/core.ts', 'src/compiler/factory/nodeFactory.ts',
-    'src/compiler/debug.ts', 'src/compiler/types.ts'];
+const files = [
+    'src/compiler/checker.ts',
+    'src/compiler/core.ts',
+    'src/compiler/factory/nodeFactory.ts',
+    'src/compiler/debug.ts',
+    'src/compiler/types.ts',
+];
 const relative = files[0];
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'adamic-statement-subset-'));
 const fixture = path.join(scratch, 'fixture');
@@ -23,7 +28,8 @@ function gitText(...args) {
     const fd = fs.openSync(file, 'w');
     try {
         execFileSync('git', ['-C', tree, ...args], { stdio: ['ignore', fd, 'inherit'] });
-    } finally {
+    }
+    finally {
         fs.closeSync(fd);
     }
     return fs.readFileSync(file, 'utf8');
@@ -34,7 +40,7 @@ function binding(text) {
     assert.equal(source.parseDiagnostics.length, 0);
     const found = [];
     function visit(node) {
-        if (ts.isVariableDeclaration(node) && node.name.getText(source) === 'exportModifierStripped') {
+        if(ts.isVariableDeclaration(node) && node.name.getText(source) === 'exportModifierStripped') {
             found.push(node);
         }
         ts.forEachChild(node, visit);
@@ -45,14 +51,16 @@ function binding(text) {
 }
 
 function apply(sources) {
-    for (const file of files) {
+    for(const file of files) {
         const dest = path.join(fixture, file);
         fs.mkdirSync(path.dirname(dest), { recursive: true });
         fs.writeFileSync(dest, sources.get(file));
     }
-    const result = spawnSync(process.execPath, [path.join(__dirname, 'adapt.cjs'), fixture],
-        { encoding: 'utf8', timeout: 60000 });
-    if (result.error) throw result.error;
+    const result = spawnSync(process.execPath, [path.join(__dirname, 'adapt.cjs'), fixture], {
+        encoding: 'utf8',
+        timeout: 60000,
+    });
+    if(result.error) throw result.error;
     return { ...result, text: fs.readFileSync(target, 'utf8') };
 }
 
@@ -68,14 +76,15 @@ function row(name, check) {
     try {
         check();
         console.log('PASS ' + name);
-    } catch (error) {
+    }
+    catch(error) {
         failed++;
         console.error('FAIL ' + name + ': ' + error.message.split('\n')[0]);
     }
 }
 
 try {
-    const snapshots = side => new Map(files.map(file => [file, gitText('show', `${ref}-${side}:${file}`)]));
+    const snapshots = (side) => new Map(files.map((file) => [file, gitText('show', `${ref}-${side}:${file}`)]));
     const before = snapshots('before');
     const after = snapshots('after');
     const original = before.get(relative);
@@ -103,7 +112,9 @@ try {
     row('refuse drifted statement', () => {
         const start = old.initializer.getStart();
         const end = old.initializer.end;
-        const drifted = original.slice(0, start) + old.initializer.getText().replace('every(', 'every(/* drift */ ') +
+        const drifted =
+            original.slice(0, start) +
+            old.initializer.getText().replace('every(', 'every(/* drift */ ') +
             original.slice(end);
         refusal(variant(relative, drifted), 'family 2 target statement drift');
     });
@@ -121,7 +132,8 @@ try {
     row('refuse bare CR', () => {
         refusal(variant(relative, original.replace(/\r?\n/, '\r')), 'family 2 mixed or bare CR line endings');
     });
-} finally {
+}
+finally {
     fs.rmSync(scratch, { recursive: true, force: true });
 }
 process.exitCode = Number(failed !== 0);

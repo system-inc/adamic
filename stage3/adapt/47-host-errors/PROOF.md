@@ -61,18 +61,18 @@ catalog reset.
 
 ## Completed checks
 
-| Check | Result |
-| --- | --- |
-| Current-main setup and pinned API install | child exits 0 |
-| Unchanged and amended full applies | child exits 0 |
-| Prior combined full apply | child exit 0; all 747 src files byte-identical to the audited build inputs |
-| Both compiler and harness builds | all four child exits 0 |
-| Actual current-main adamic types, all 79 compiler roots | exit 0, zero diagnostics |
-| Node trace bytes and runtime ts export keys | identical |
-| Every emitted JavaScript hunk | only the three literals and reset, zero renames |
-| Before, after and mutant full censuses | all child exits 0 |
-| Whole-file census comparison | only the accepted next stop is newly visible |
-| Combined sharded lane and catalog-length counts (prior validation base) | 398 shards pass, 0 starts; control lengths 3 before and 0 after |
+| Check                                                                   | Result                                                                     |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Current-main setup and pinned API install                               | child exits 0                                                              |
+| Unchanged and amended full applies                                      | child exits 0                                                              |
+| Prior combined full apply                                               | child exit 0; all 747 src files byte-identical to the audited build inputs |
+| Both compiler and harness builds                                        | all four child exits 0                                                     |
+| Actual current-main adamic types, all 79 compiler roots                 | exit 0, zero diagnostics                                                   |
+| Node trace bytes and runtime ts export keys                             | identical                                                                  |
+| Every emitted JavaScript hunk                                           | only the three literals and reset, zero renames                            |
+| Before, after and mutant full censuses                                  | all child exits 0                                                          |
+| Whole-file census comparison                                            | only the accepted next stop is newly visible                               |
+| Combined sharded lane and catalog-length counts (prior validation base) | 398 shards pass, 0 starts; control lengths 3 before and 0 after            |
 
 The initial setup attempt selected the old checkout's cohere pin and failed
 after the branch changed. Setup was rerun with current main's proper submodule
@@ -105,11 +105,11 @@ own enumerable keys cat,ph,ts,pid,tid.
 All ten emitted .js files under built/ were audited. These are every emitted
 JavaScript diff hunk: one reset line and one compact metadata line per file:
 
-| File | Reset line | Metadata line |
-| --- | ---: | ---: |
-| built/local/_tsc.js | 2208 | 2228 |
-| built/local/run.js | 2598 | 2618 |
-| built/local/typescript.js | 4804 | 4824 |
+| File                      | Reset line | Metadata line |
+| ------------------------- | ---------: | ------------: |
+| built/local/_tsc.js       |       2208 |          2228 |
+| built/local/run.js        |       2598 |          2618 |
+| built/local/typescript.js |       4804 |          4824 |
 
 For each changed file, parsing JavaScript and replacing only its three after
 object nodes and its reset statement with the corresponding before nodes
@@ -132,14 +132,14 @@ and zero checker diagnostics. Their historical measurement label still says
 These are all startTracing NotYet/Refused findings; Boundary records are kept
 and compared in the complete streams:
 
-| Address and phase | Before | After | Restoring mutant |
-| --- | --- | --- | --- |
-| 64:22, lowering | NotYet: a call returning any | same | same |
-| 72:9, lowering | NotYet: assigning a field of a value | absent | restored |
-| 96:19, refusal_scan | NotYet: a namespace object used as a value; no runtime container is emitted, so identity, receiver behavior, live export aliases and staged properties are not represented; use qualified members or named module imports | same | same |
-| 96:19, lowering | NotYet: reading tracingEnabled | same | same |
-| 103:67, lowering | Refused: a spread after the first field (adamic/single-spread) | absent | restored |
-| 104:46, lowering | absent | NotYet: JSON.stringify object references (structural types can hide fields and toJSON; runtime shapes need complete value metadata) | absent |
+| Address and phase   | Before                                                                                                                                                                                                                    | After                                                                                                                               | Restoring mutant |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| 64:22, lowering     | NotYet: a call returning any                                                                                                                                                                                              | same                                                                                                                                | same             |
+| 72:9, lowering      | NotYet: assigning a field of a value                                                                                                                                                                                      | absent                                                                                                                              | restored         |
+| 96:19, refusal_scan | NotYet: a namespace object used as a value; no runtime container is emitted, so identity, receiver behavior, live export aliases and staged properties are not represented; use qualified members or named module imports | same                                                                                                                                | same             |
+| 96:19, lowering     | NotYet: reading tracingEnabled                                                                                                                                                                                            | same                                                                                                                                | same             |
+| 103:67, lowering    | Refused: a spread after the first field (adamic/single-spread)                                                                                                                                                            | absent                                                                                                                              | restored         |
+| 104:46, lowering    | absent                                                                                                                                                                                                                    | NotYet: JSON.stringify object references (structural types can hide fields and toJSON; runtime shapes need complete value metadata) | absent           |
 
 The before and restoring-mutant scans report the first spread at 103:67,
 not separate findings for original columns 125 and 171. The after source

@@ -24,34 +24,34 @@ func init() {
 // A destructured Union reads the boxed field just as a property read does. The
 // null fixture distinguishes a default from ??, and the object and closure
 // fixtures exercise ownership of boxed references copied into locals.
-func TestDestructureUnionAgrees(t *testing.T) {
-	t.Parallel()
+func TestDestructureUnionAgrees(test *testing.T) {
+	test.Parallel()
 	for _, name := range destructureUnionFixtures {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			relative := "internal/oracle/testdata/destructure_union_" + name + ".a"
 			for _, backend := range []string{"native", "sanitized", "javascript", "wasi"} {
-				t.Run(backend, func(t *testing.T) {
-					t.Parallel()
+				test.Run(backend, func(test *testing.T) {
+					test.Parallel()
 					if backend != "wasi" {
-						loomViewsDAgreesBackend(t, relative, backend)
+						loomViewsDAgreesBackend(test, relative, backend)
 						return
 					}
 					if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
-						t.Skip("set ADAMIC_ORACLE_WASI=1 to run the WASI oracle")
+						test.Skip("set ADAMIC_ORACLE_WASI=1 to run the WASI oracle")
 					}
-					path, err := filepath.Abs(filepath.Join(repository, relative))
-					if err != nil {
-						t.Fatal(err)
+					path, absolutePathError := filepath.Abs(filepath.Join(repository, relative))
+					if absolutePathError != nil {
+						test.Fatal(absolutePathError)
 					}
-					want := onNode(t, path)
-					program, err := lowered(t, path)
-					if err != nil {
-						t.Fatal(err)
+					want := onNode(test, path)
+					program, loweredError := lowered(test, path)
+					if loweredError != nil {
+						test.Fatal(loweredError)
 					}
-					got := onWASI(t, native.C(program))
+					got := onWasi(test, native.C(program))
 					if diff := disagreement(want, got); diff != "" {
-						t.Errorf("wasi: %s, stderr %q", diff, got.stderr)
+						test.Errorf("wasi: %s, stderr %q", diff, got.stderr)
 					}
 				})
 			}

@@ -126,7 +126,12 @@ function isBracedListKind(kind: string): boolean {
             return false;
     }
 }
-function commentAnchors(context: RuleContext, node: ParseNode, anchors: boolean[]): void {
+// commentAnchors is, for each position in the source, whether a comment there is reachable from a token
+// boundary of root or any node under it: each node's start and end, and each slot of its lists.
+function commentAnchors(context: RuleContext, root: ParseNode): boolean[] {
+    const anchors = new Array<boolean>(context.source.length + 1).fill(false);
+    const pending: ParseNode[] = [root];
+    for(let node = pending.pop(); node !== undefined; node = pending.pop()) {
         anchors[node.pos] = true;
         anchors[node.end] = true;
         const parameterList = isParameterListKind(node.kind);
@@ -185,63 +190,63 @@ function commentAnchors(context: RuleContext, node: ParseNode, anchors: boolean[
             }
         }
         for(const child of node.children) {
-            commentAnchors(context, context.node(child), anchors);
+            pending.push(context.node(child));
         }
     }
+    return anchors;
+}
 
 function reachableComments(source: string, anchors: readonly boolean[]): boolean[] {
-        const reachable = new Array<boolean>(source.length + 1).fill(false);
-        for(let anchor = 0; anchor < anchors.length; anchor++) {
-            if(anchors[anchor] !== true) {
-                continue;
+    const reachable = new Array<boolean>(source.length + 1).fill(false);
+    for(let anchor = 0; anchor < anchors.length; anchor++) {
+        if(anchors[anchor] !== true) {
+            continue;
+        }
+        let position = anchor;
+        while(
+            position < source.length &&
+            (source.charCodeAt(position) === 32 ||
+                (source.charCodeAt(position) >= 9 && source.charCodeAt(position) <= 13))
+        ) {
+            position++;
+        }
+        if(anchor === 0 && source.startsWith('#!')) {
+            while(position < source.length && !isLineBreak(source.charCodeAt(position))) {
+                position++;
             }
-            let position = anchor;
+        }
+        if(source.charCodeAt(position) !== 47) {
+            continue;
+        }
+        for(;;) {
             while(
                 position < source.length &&
-                (source.charCodeAt(position) === 32 ||
-                    (source.charCodeAt(position) >= 9 && source.charCodeAt(position) <= 13))
+                (isSpace(source.charCodeAt(position)) || isLineBreak(source.charCodeAt(position)))
             ) {
                 position++;
             }
-            if(anchor === 0 && source.startsWith('#!')) {
+            const opening = source.charCodeAt(position) === 47 ? source.slice(position, position + 2) : '';
+            if(opening !== '//' && opening !== '/*') {
+                break;
+            }
+            reachable[position] = true;
+            if(opening === '//') {
                 while(position < source.length && !isLineBreak(source.charCodeAt(position))) {
                     position++;
                 }
             }
-            if(source.charCodeAt(position) !== 47) {
-                continue;
-            }
-            for(;;) {
-                while(
-                    position < source.length &&
-                    (isSpace(source.charCodeAt(position)) || isLineBreak(source.charCodeAt(position)))
-                ) {
-                    position++;
-                }
-                const opening =
-                    source.charCodeAt(position) === 47 ? source.slice(position, position + 2) : '';
-                if(opening !== '//' && opening !== '/*') {
-                    break;
-                }
-                reachable[position] = true;
-                if(opening === '//') {
-                    while(position < source.length && !isLineBreak(source.charCodeAt(position))) {
-                        position++;
-                    }
-                }
-                else {
-                    const close = source.indexOf('*/', position + 2);
-                    position = close < 0 ? source.length : close + 2;
-                }
+            else {
+                const close = source.indexOf('*/', position + 2);
+                position = close < 0 ? source.length : close + 2;
             }
         }
-        return reachable;
     }
+    return reachable;
+}
 
 // The comment collector is private to this rule; no shared context or harness is changed.
 export function fileComments(context: RuleContext, root: ParseNode): CommentRange[] {
-    const anchors = new Array<boolean>(context.source.length + 1).fill(false);
-    commentAnchors(context, root, anchors);
+    const anchors = commentAnchors(context, root);
     anchors[0] = true;
     return comments(context.source, context.literalEnds(), reachableComments(context.source, anchors));
 }

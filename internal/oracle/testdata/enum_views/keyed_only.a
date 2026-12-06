@@ -3,11 +3,11 @@
 import { SyntaxKind } from './kinds.a';
 
 function read(enumObject: Readonly<Record<string, string | number>>, name: string): string {
-	const value = enumObject[name];
-	return `${name} ${typeof value} ${value}`;
+    const value = enumObject[name];
+    return `${name} ${typeof value} ${value}`;
 }
 
-for (const name of ["Identifier", "2", "missing", "Count", "3"]) {
-	console.log(read(SyntaxKind, name));
+for(const name of ['Identifier', '2', 'missing', 'Count', '3']) {
+    console.log(read(SyntaxKind, name));
 }
 console.log(`${Object.keys(SyntaxKind).length}`);

@@ -1,4 +1,6 @@
-interface Entry { readonly id: number }
+interface Entry {
+    readonly id: number;
+}
 function read(values: readonly unknown[]): void {
     console.log(typeof values[1]);
 }

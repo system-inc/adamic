@@ -43,51 +43,58 @@ const reset = [
 ];
 
 function owner(source, name) {
-    const matches = source.statements.filter(statement =>
-        ts.isFunctionDeclaration(statement) && statement.name?.text === name);
+    const matches = source.statements.filter(
+        (statement) => ts.isFunctionDeclaration(statement) && statement.name?.text === name,
+    );
     assert.equal(matches.length, 1, name + ': expected one top-level function');
     assert(matches[0].body, name + ': expected a body');
     return matches[0];
 }
 
 function checkBindings(source, factory, names, declarations) {
-    const pinned = new Map(names.map((name, index) => [
-        name, declarations[index].declarationList.declarations[0]?.name,
-    ]));
+    const pinned = new Map(
+        names.map((name, index) => [name, declarations[index].declarationList.declarations[0]?.name]),
+    );
 
     function checkName(name) {
-        if (ts.isIdentifier(name)) {
-            if (pinned.has(name.text) && pinned.get(name.text) !== name) {
+        if(ts.isIdentifier(name)) {
+            if(pinned.has(name.text) && pinned.get(name.text) !== name) {
                 const { line } = source.getLineAndCharacterOfPosition(name.getStart(source));
                 assert.fail(`utilities.ts:${line + 1}: conflicting binding of ${name.text}`);
             }
-        } else {
-            for (const element of name.elements) {
-                if (ts.isBindingElement(element)) checkName(element.name);
+        }
+        else {
+            for(const element of name.elements) {
+                if(ts.isBindingElement(element)) checkName(element.name);
             }
         }
     }
 
     const { body } = factory;
-    for (const parameter of factory.parameters) checkName(parameter.name);
+    for(const parameter of factory.parameters) checkName(parameter.name);
 
     function visit(node) {
-        if (ts.isVariableDeclarationList(node)) {
+        if(ts.isVariableDeclarationList(node)) {
             const direct = ts.isVariableStatement(node.parent) && node.parent.parent === body;
-            if (direct || !(node.flags & ts.NodeFlags.BlockScoped)) {
-                for (const declaration of node.declarations) checkName(declaration.name);
+            if(direct || !(node.flags & ts.NodeFlags.BlockScoped)) {
+                for(const declaration of node.declarations) checkName(declaration.name);
             }
         }
-        if (node.parent === body && (ts.isFunctionDeclaration(node) ||
-            ts.isClassDeclaration(node) || ts.isEnumDeclaration(node) ||
-            ts.isModuleDeclaration(node)) && node.name && ts.isIdentifier(node.name)) {
+        if(
+            node.parent === body &&
+            (ts.isFunctionDeclaration(node) ||
+                ts.isClassDeclaration(node) ||
+                ts.isEnumDeclaration(node) ||
+                ts.isModuleDeclaration(node)) &&
+            node.name &&
+            ts.isIdentifier(node.name)
+        ) {
             checkName(node.name);
         }
         // Nested functions have their own parameters and locals. A shadow
         // there does not collide. Namespaces and static blocks also keep
         // their var declarations in a separate scope.
-        if (ts.isFunctionLike(node) || ts.isModuleDeclaration(node) ||
-            ts.isClassStaticBlockDeclaration(node)) return;
+        if(ts.isFunctionLike(node) || ts.isModuleDeclaration(node) || ts.isClassStaticBlockDeclaration(node)) return;
         ts.forEachChild(node, visit);
     }
 
@@ -108,11 +115,12 @@ function plan(source, pin, newline) {
     const current = source.text.slice(start, end);
     assert(current === before || current === after, pin.name + ': declaration snapshot drift');
 
-    if (pin === multiline) {
+    if(pin === multiline) {
         const returnIndex = statements.length - 1;
         const helpers = statements.slice(declarations.length, returnIndex - 1);
-        const resets = helpers.filter(statement =>
-            ts.isFunctionDeclaration(statement) && statement.name?.text === 'reset');
+        const resets = helpers.filter(
+            (statement) => ts.isFunctionDeclaration(statement) && statement.name?.text === 'reset',
+        );
         assert(helpers.every(ts.isFunctionDeclaration), 'multiline writer executes before reset');
         assert.equal(resets.length, 1, 'expected one multiline reset declaration');
         assert.equal(resets[0].getText(source), reset.join(newline), 'multiline reset snapshot drift');
@@ -131,9 +139,9 @@ function adapt(tree) {
     assert.equal(source.parseDiagnostics.length, 0, 'utilities.ts parse diagnostics');
     const edits = [plan(source, single, newline), plan(source, multiline, newline)];
     assert.equal(edits[0].applied, edits[1].applied, 'writer declarations are partially adapted');
-    if (edits[0].applied) return;
+    if(edits[0].applied) return;
     let updated = text;
-    for (const edit of edits.sort((left, right) => right.start - left.start)) {
+    for(const edit of edits.sort((left, right) => right.start - left.start)) {
         updated = updated.slice(0, edit.start) + edit.after + updated.slice(edit.end);
     }
     fs.writeFileSync(file, updated);

@@ -13,7 +13,7 @@ function* counted(limit: number): Generator<number, void, undefined> {
 function firstOfEachPass(items: Iterable<number>): void {
     for(let pass = 0; pass < 3; pass++) {
         console.log(`pass ${String(pass)}`);
-        for (const item of items) {
+        for(const item of items) {
             console.log(`first ${String(item)}`);
             break;
         }

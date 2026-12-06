@@ -1,7 +1,9 @@
-interface Maybe { test?: (text: string) => boolean }
+interface Maybe {
+    test?: (text: string) => boolean;
+}
 function run(value: Maybe): void {
-	console.log(String(value.test?.('xa')));
-	if (value.test !== undefined) console.log(String(value.test('xa')));
+    console.log(String(value.test?.('xa')));
+    if(value.test !== undefined) console.log(String(value.test('xa')));
 }
 run(/a/);
 run({});

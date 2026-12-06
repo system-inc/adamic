@@ -11,13 +11,13 @@ Rewritten prelude SHA256, before:
 Rewritten prelude SHA256, after (also the four-space mutant):
 `f69ba5c76f59175f2b028660ae0d30cbca3934133e7993840485793626f505ae`
 
-| Input | Old code | New code |
-| --- | --- | --- |
-| Today's prelude | exit 0, all 25 rows agree | exit 0, all 25 rows agree |
-| Console tabs changed to four spaces | not needed | identical rewritten hash; exit 0, all 25 rows agree |
-| Console declaration removed | exit 0, all 25 rows agree silently | exit 1: expected exactly one console declaration, found 0 |
-| Console declaration duplicated | not needed | exit 1: expected exactly one console declaration, found 2 |
-| Process declaration added | not needed | exit 1: stock check would otherwise type-check against the prelude's process instead of Node's and the rewrite must come back |
+| Input                               | Old code                           | New code                                                                                                                      |
+| ----------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Today's prelude                     | exit 0, all 25 rows agree          | exit 0, all 25 rows agree                                                                                                     |
+| Console tabs changed to four spaces | not needed                         | identical rewritten hash; exit 0, all 25 rows agree                                                                           |
+| Console declaration removed         | exit 0, all 25 rows agree silently | exit 1: expected exactly one console declaration, found 0                                                                     |
+| Console declaration duplicated      | not needed                         | exit 1: expected exactly one console declaration, found 2                                                                     |
+| Process declaration added           | not needed                         | exit 1: stock check would otherwise type-check against the prelude's process instead of Node's and the rewrite must come back |
 
 The documented direct invocation passed, as did its existing --mutant variant
 which caught TS2322 for _os.EOL assigned to number:

@@ -5,16 +5,16 @@ const path = require('node:path');
 const ts = require('typescript');
 
 const edits = {
-    "builder.ts": [
+    'builder.ts': [
         {
-            "kind": "VariableStatement",
-            "before": "const oldSignature = Debug.checkDefined(state.oldSignatures).get(path) || undefined;",
-            "after": "const oldSignatures: Map<Path, string | false> | undefined = state.oldSignatures;\n    if (oldSignatures === undefined || oldSignatures === null) Debug.fail();\n    const oldSignature = oldSignatures.get(path) || undefined;"
-        }
-    ]
+            kind: 'VariableStatement',
+            before: 'const oldSignature = Debug.checkDefined(state.oldSignatures).get(path) || undefined;',
+            after: 'const oldSignatures: Map<Path, string | false> | undefined = state.oldSignatures;\n    if (oldSignatures === undefined || oldSignatures === null) Debug.fail();\n    const oldSignature = oldSignatures.get(path) || undefined;',
+        },
+    ],
 };
 const root = process.argv[2];
-for (const [name, changes] of Object.entries(edits)) {
+for(const [name, changes] of Object.entries(edits)) {
     const filename = path.join(root, 'src/compiler', name);
     const original = fs.readFileSync(filename, 'utf8');
     const newline = original.includes('\r\n') ? '\r\n' : '\n';
@@ -23,7 +23,7 @@ for (const [name, changes] of Object.entries(edits)) {
         const expected = before.replaceAll('\n', newline);
         const matches = [];
         function visit(node) {
-            if (node.kind === ts.SyntaxKind[kind] && node.getText(source) === expected) matches.push(node);
+            if(node.kind === ts.SyntaxKind[kind] && node.getText(source) === expected) matches.push(node);
             ts.forEachChild(node, visit);
         }
         visit(source);
@@ -34,7 +34,7 @@ for (const [name, changes] of Object.entries(edits)) {
     patches.sort((first, second) => second.start - first.start);
     let text = original;
     let boundary = original.length;
-    for (const { start, end, after } of patches) {
+    for(const { start, end, after } of patches) {
         assert(end <= boundary, filename + ': overlapping edits');
         text = text.slice(0, start) + after + text.slice(end);
         boundary = start;

@@ -5,12 +5,14 @@
 const o = { a: 1, b: 'x' };
 Object.freeze(o);
 try {
-	for (o.a of [2]) {}
-	console.log('wrote');
-} catch (error) {
-	if (error instanceof Error) {
-		console.log(error.name);
-		console.log(error.message);
-	}
+    for(o.a of [2]) {
+    }
+    console.log('wrote');
+}
+catch(error) {
+    if(error instanceof Error) {
+        console.log(error.name);
+        console.log(error.message);
+    }
 }
 console.log(`${o.a} ${o.b}`);

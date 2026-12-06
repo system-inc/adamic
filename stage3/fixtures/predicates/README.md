@@ -20,16 +20,16 @@ as separate implementations.
 [ledger.json](ledger.json) additionally retains each body, predicate spelling,
 resolved predicate calls, all recognized features, and direct kind-chain status.
 
-| Primary body class | Nodes | Files | Can the body prove the contract? |
-| --- | ---: | ---: | --- |
-| `kind ===`, possibly a chain | 345 | 13 | Yes for a closed discriminated input union with matching target; the original open `Node` interface alone is insufficient. |
-| `typeof` | 8 | 5 | Yes for primitive tests with matching target; compound structural validators require all target properties checked. |
-| `instanceof` | 0 | 0 | In principle, with a proven constructor/nominal class relationship; no census body uses it. |
-| Call to another predicate | 136 | 16 | Compose proven callee contracts and argument identity; higher-order calls require a proven supplied predicate. |
-| Flags mask | 24 | 6 | The mask itself proves no structural subtype. Other conjuncts may independently prove a target. |
-| `Debug.assert`-style assertions | 16 | 1 | Only if every normal return implies the assertion and failure cannot return; disabled checks and empty bodies fail. |
-| Something else | 74 | 16 | Case-specific control-flow/structural proof; includes kind switches, null checks, presence checks and array algorithms. |
-| No implementation body | 48 | 6 | A contract creates a proof obligation for its implementations; no local body can discharge it. |
+| Primary body class              | Nodes | Files | Can the body prove the contract?                                                                                           |
+| ------------------------------- | ----: | ----: | -------------------------------------------------------------------------------------------------------------------------- |
+| `kind ===`, possibly a chain    |   345 |    13 | Yes for a closed discriminated input union with matching target; the original open `Node` interface alone is insufficient. |
+| `typeof`                        |     8 |     5 | Yes for primitive tests with matching target; compound structural validators require all target properties checked.        |
+| `instanceof`                    |     0 |     0 | In principle, with a proven constructor/nominal class relationship; no census body uses it.                                |
+| Call to another predicate       |   136 |    16 | Compose proven callee contracts and argument identity; higher-order calls require a proven supplied predicate.             |
+| Flags mask                      |    24 |     6 | The mask itself proves no structural subtype. Other conjuncts may independently prove a target.                            |
+| `Debug.assert`-style assertions |    16 |     1 | Only if every normal return implies the assertion and failure cannot return; disabled checks and empty bodies fail.        |
+| Something else                  |    74 |    16 | Case-specific control-flow/structural proof; includes kind switches, null checks, presence checks and array algorithms.    |
+| No implementation body          |    48 |     6 | A contract creates a proof obligation for its implementations; no local body can discharge it.                             |
 
 Classes are exclusive, but bodies can contain multiple features. Priority is:
 assertion, instanceof, typeof, mask, kind equality, resolved predicate call,
@@ -95,19 +95,19 @@ The ordinary Node runner on main is used unchanged; no enum/namespace runner
 change is needed. `Node` support stays an open `kind: number` interface; it is
 not strengthened into a closed union to manufacture a proof.
 
-| Fixture | Usage represented | Real extracted caller |
-| --- | --- | --- |
-| 01_identifier | Single generated kind test; wrong-kind mutant | `isEffectiveModuleDeclaration` |
-| 02_module_name | Predicate calls combined by OR | `isModuleName` |
-| 03_void_zero | Kind proof followed by nested literal access | `isVoidZero` |
-| 04_literal_or | OR kind comparison with a Node/FileReference cast and predicate composition | `isStringOrNumericLiteralLike` |
-| 05_kind_switch | Four successful kind cases and default false | Driver only |
-| 06_signed_numeric | Harder intersection target: outer kind, operator OR and nested operand predicate | `isSignedNumericLiteral` |
-| 07_typeof | Primitive predicate and negative branch narrowing | `getTypeReferenceResolutionName` |
-| 08_flags | Flags mask accepts a structurally incomplete Symbol | Driver only |
-| 09_assert_defined | Generic assertion, never failure and wrapper returning narrowed value | `checkDefined` |
-| 10_nullish | Null/undefined OR with upstream explicit any retained | Driver only |
-| 11_empty_assert | Unproved generic assertion returns normally; claimed property is undefined | Driver only |
+| Fixture           | Usage represented                                                                | Real extracted caller            |
+| ----------------- | -------------------------------------------------------------------------------- | -------------------------------- |
+| 01_identifier     | Single generated kind test; wrong-kind mutant                                    | `isEffectiveModuleDeclaration`   |
+| 02_module_name    | Predicate calls combined by OR                                                   | `isModuleName`                   |
+| 03_void_zero      | Kind proof followed by nested literal access                                     | `isVoidZero`                     |
+| 04_literal_or     | OR kind comparison with a Node/FileReference cast and predicate composition      | `isStringOrNumericLiteralLike`   |
+| 05_kind_switch    | Four successful kind cases and default false                                     | Driver only                      |
+| 06_signed_numeric | Harder intersection target: outer kind, operator OR and nested operand predicate | `isSignedNumericLiteral`         |
+| 07_typeof         | Primitive predicate and negative branch narrowing                                | `getTypeReferenceResolutionName` |
+| 08_flags          | Flags mask accepts a structurally incomplete Symbol                              | Driver only                      |
+| 09_assert_defined | Generic assertion, never failure and wrapper returning narrowed value            | `checkDefined`                   |
+| 10_nullish        | Null/undefined OR with upstream explicit any retained                            | Driver only                      |
+| 11_empty_assert   | Unproved generic assertion returns normally; claimed property is undefined       | Driver only                      |
 
 For 09, `fail` is a small harness dependency throwing `Error`, not a copy of the
 full debugging/stack instrumentation. Successful caller behavior and caught

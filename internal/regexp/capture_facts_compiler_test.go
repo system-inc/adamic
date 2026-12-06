@@ -17,79 +17,89 @@ import (
 // This fixed checker contract is read by the test, not a measurement dump.
 // Parse every pinned compiler source again so omissions and new literals fail.
 // Not parallel: writes testdata/capture-tsc.json when ADAMIC_UPDATE_CAPTURE_TABLE=1.
-func TestCaptureFactsCompilerTable(t *testing.T) {
-	data, err := os.ReadFile("testdata/capture-tsc.json")
-	if err != nil {
-		t.Fatal(err)
+func TestCaptureFactsCompilerTable(test *testing.T) {
+	data, readError := os.ReadFile("testdata/capture-tsc.json")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	var table []captureLiteral
-	if err = json.Unmarshal(data, &table); err != nil {
-		t.Fatal(err)
+	if decodeError := json.Unmarshal(data, &table); decodeError != nil {
+		test.Fatal(decodeError)
 	}
 	// The TypeScript submodule's path is read from the .gitmodules files by its name, never spelled here, since cohere
-	// moves TypeScript to libraries/typescript and keeps its name. A refusal stops the test in the reader's words: a
+	// moves TypeScript to libraries/typescript_go and keeps its name. A refusal stops the test in the reader's words: a
 	// guessed path would walk fixtures that aren't the ones cohere declares.
 	// Reads: .gitmodules
-	typeScript, err := submodules.Path("../..", "TypeScript")
-	if err != nil {
-		t.Fatal(err)
+	typeScript, pathError := submodules.Path("../..", "TypeScript")
+	if pathError != nil {
+		test.Fatal(pathError)
 	}
 	// Reads: cohere
 	root := filepath.Join("../..", filepath.FromSlash(typeScript), "tsc", "testdata", "fixtures", "compiler")
 	var actual []captureLiteral
-	err = filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
-		if err != nil {
-			return err
+	walkError := filepath.WalkDir(root, func(path string, entry os.DirEntry, pathError error) error {
+		if pathError != nil {
+			return pathError
 		}
 		if entry.IsDir() || !strings.HasSuffix(path, ".ts") {
 			return nil
 		}
-		data, err := os.ReadFile(path)
-		if err != nil {
-			return err
+		data, readError := os.ReadFile(path)
+		if readError != nil {
+			return readError
 		}
 		text := string(data)
-		absolute, err := filepath.Abs(path)
-		if err != nil {
-			return err
+		absolute, absolutePathError := filepath.Abs(path)
+		if absolutePathError != nil {
+			return absolutePathError
 		}
-		file := tsparser.ParseSourceFile(ast.SourceFileParseOptions{FileName: tspath.RootedFilePathFromAbsolute(absolute)}, text, core.ScriptKindTS)
+		file := tsparser.ParseSourceFile(
+			ast.SourceFileParseOptions{FileName: tspath.RootedFilePathFromAbsolute(absolute)},
+			text,
+			core.ScriptKindTS,
+		)
 		var visit func(*ast.Node) bool
-		visit = func(n *ast.Node) bool {
-			if n.Kind == ast.KindRegularExpressionLiteral {
-				literal := n.Text()
+		visit = func(node *ast.Node) bool {
+			if node.Kind == ast.KindRegularExpressionLiteral {
+				literal := node.Text()
 				end := strings.LastIndex(literal, "/")
-				facts, err := CaptureFacts(literal[1:end], literal[end+1:])
-				if err != nil {
-					t.Errorf("%s: %v", path, err)
+				facts, captureFactsError := CaptureFacts(literal[1:end], literal[end+1:])
+				if captureFactsError != nil {
+					test.Errorf("%s: %v", path, captureFactsError)
 				}
-				pos := strings.Index(text[n.Pos():], literal) + n.Pos()
-				actual = append(actual, captureLiteral{File: strings.TrimPrefix(filepath.ToSlash(path), "../../"), Line: strings.Count(text[:pos], "\n") + 1, Pattern: literal[1:end], Flags: literal[end+1:], Facts: facts})
+				literalStart := strings.Index(text[node.Pos():], literal) + node.Pos()
+				actual = append(actual, captureLiteral{
+					File:    strings.TrimPrefix(filepath.ToSlash(path), "../../"),
+					Line:    strings.Count(text[:literalStart], "\n") + 1,
+					Pattern: literal[1:end],
+					Flags:   literal[end+1:],
+					Facts:   facts,
+				})
 			}
-			n.ForEachChild(visit)
+			node.ForEachChild(visit)
 			return false
 		}
 		visit(file.AsNode())
 		return nil
 	})
-	if err != nil {
-		t.Fatal(err)
+	if walkError != nil {
+		test.Fatal(walkError)
 	}
 	if os.Getenv("ADAMIC_UPDATE_CAPTURE_TABLE") == "1" {
-		data, err := json.MarshalIndent(actual, "", "  ")
-		if err != nil {
-			t.Fatal(err)
+		data, encodeError := json.MarshalIndent(actual, "", "  ")
+		if encodeError != nil {
+			test.Fatal(encodeError)
 		}
-		if err = os.WriteFile("testdata/capture-tsc.json", append(data, '\n'), 0644); err != nil {
-			t.Fatal(err)
+		if writeError := os.WriteFile("testdata/capture-tsc.json", append(data, '\n'), 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 		return
 	}
 	if !reflect.DeepEqual(actual, table) {
-		t.Fatal("compiler literal facts changed; regenerate and review capture-tsc.json")
+		test.Fatal("compiler literal facts changed; regenerate and review capture-tsc.json")
 	}
 	if len(actual) != 88 {
-		t.Fatalf("literal coverage: %d", len(actual))
+		test.Fatalf("literal coverage: %d", len(actual))
 	}
-	t.Logf("checked %d compiler literal sites", len(actual))
+	test.Logf("checked %d compiler literal sites", len(actual))
 }

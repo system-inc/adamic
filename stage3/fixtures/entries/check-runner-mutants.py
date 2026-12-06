@@ -12,15 +12,15 @@ parser.add_argument('--scratch',type=Path,required=True)
 arguments=parser.parse_args()
 work=arguments.scratch.resolve()
 work.mkdir(parents=True,exist_ok=False)
-source=root/'internal/native/emit_statements.go'
+source=root/'internal/native/emitter_statements.go'
 original=source.read_text()
-needle='e.line("adamic_write_line(%s, %s);", stream, value)'
+needle='nativeEmitter.line("adamic_write_line(%s, %s);", stream, value)'
 assert original.count(needle)==1
 replacements={
  'different-line':r'''_ = value
-        e.line("{ static adamic_string mutant = ADAMIC_STRING(\"different line\"); adamic_write_line(%s, &mutant); }", stream)''',
+        nativeEmitter.line("{ static adamic_string mutant = ADAMIC_STRING(\"different line\"); adamic_write_line(%s, &mutant); }", stream)''',
  'missing-line':r'''_ = stream
-        e.line("(void)%s;", value)''',
+        nativeEmitter.line("(void)%s;", value)''',
 }
 results=[]
 for name in ['different-line','missing-line','never-stops']:

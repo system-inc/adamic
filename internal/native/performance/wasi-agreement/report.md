@@ -20,13 +20,13 @@ landing follow-up at the end of this report.
 
 Observed behavior before the fixes:
 
-| Fixture | Source Node | Wasm under node:wasi | Cause |
-| --- | --- | --- | --- |
-| stack_forever.a | stdout `start\n`, stderr `adamic: panic: RangeError: Maximum call stack size exceeded\n`, exit 70 | empty stdout, engine RangeError stack trace on stderr, exit 1 | Pure Wasm locals required no linear frame. The check saw a fixed shadow-stack position until the engine stack trapped. |
-| stack_tail_call.a | stdout `0\n`, same panic stderr, exit 70 | empty stdout, engine RangeError stack trace on stderr, exit 1 | Same as stack_forever; sibling-call prevention was already enabled. |
-| write_stdout_order.a | stdout `first\nsecond\nthird\n`, empty stderr, exit 0 | stdout `first\nthird, after cannot write /dev/stdout: no such directory\n`, empty stderr, exit 0 | Reopening the host pipe through /dev/stdout failed, not a missing flush. |
-| write_stderr_order.a | stdout `first\nthird\n`, stderr `second\n`, exit 0 | stdout `first\nthird\n`, empty stderr, exit 0 | Same path-resolution failure, with its Error result discarded by the fixture. |
-| closures_throw.a | Complete output below, empty stderr, exit 0 | Only the prefix below, then stderr `adamic: panic: wasm32: throwing sort comparators are not supported\n`, exit 70 | WASI's explicit unsupported branch replaced the native longjmp out of sort. Other callback throws already propagated correctly. |
+| Fixture              | Source Node                                                                                       | Wasm under node:wasi                                                                                               | Cause                                                                                                                           |
+| -------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| stack_forever.a      | stdout `start\n`, stderr `adamic: panic: RangeError: Maximum call stack size exceeded\n`, exit 70 | empty stdout, engine RangeError stack trace on stderr, exit 1                                                      | Pure Wasm locals required no linear frame. The check saw a fixed shadow-stack position until the engine stack trapped.          |
+| stack_tail_call.a    | stdout `0\n`, same panic stderr, exit 70                                                          | empty stdout, engine RangeError stack trace on stderr, exit 1                                                      | Same as stack_forever; sibling-call prevention was already enabled.                                                             |
+| write_stdout_order.a | stdout `first\nsecond\nthird\n`, empty stderr, exit 0                                             | stdout `first\nthird, after cannot write /dev/stdout: no such directory\n`, empty stderr, exit 0                   | Reopening the host pipe through /dev/stdout failed, not a missing flush.                                                        |
+| write_stderr_order.a | stdout `first\nthird\n`, stderr `second\n`, exit 0                                                | stdout `first\nthird\n`, empty stderr, exit 0                                                                      | Same path-resolution failure, with its Error result discarded by the fixture.                                                   |
+| closures_throw.a     | Complete output below, empty stderr, exit 0                                                       | Only the prefix below, then stderr `adamic: panic: wasm32: throwing sort comparators are not supported\n`, exit 70 | WASI's explicit unsupported branch replaced the native longjmp out of sort. Other callback throws already propagated correctly. |
 
 For both write fixtures with stdout and stderr on one pipe, source Node and the
 fixed Wasm print `first\nsecond\nthird\n`, exit 0. The independent tool checks
@@ -114,7 +114,7 @@ Changes and limits:
   general /dev filesystem or emulate reopening regular files outside preopens.
 
 No new exception is needed for these five fixtures under the tested Node host.
-The three old exceptions in docs/wasm.md are resolved for this driver configuration.
+The three old exceptions in documentation/wasm.md are resolved for this driver configuration.
 That document and internal/native/wasm_test.go are outside the runtime-only boundary
 and were left unchanged. The compiler/integration owner must remove the two special
 branches in TestWASI that require old stack traps and unsupported sort panics, let
@@ -127,11 +127,11 @@ it is not a committed edit to compiler-owned tests.
 Each fix was independently reverted in a scratch runtime, compiled successfully,
 and caught only on execution against source Node:
 
-| Mutant | Witness and failure |
-| --- | --- |
-| Restore original sort.c unsupported branch | closures_throw.a: prefix-only stdout, panic stderr, exit 70 rather than 0. |
-| Restore original adamic.h frame-address check | Both stack fixtures: empty stdout, engine RangeError, exit 1 rather than 70. |
-| Restore original input.c open path | stdout fixture loses second and prints Error message; stderr fixture loses second from stderr. |
+| Mutant                                        | Witness and failure                                                                            |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Restore original sort.c unsupported branch    | closures_throw.a: prefix-only stdout, panic stderr, exit 70 rather than 0.                     |
+| Restore original adamic.h frame-address check | Both stack fixtures: empty stdout, engine RangeError, exit 1 rather than 70.                   |
+| Restore original input.c open path            | stdout fixture loses second and prints Error message; stderr fixture loses second from stderr. |
 
 The mutations never changed the working-tree sources. Run the reproducible tool
 with the repository's Go/Node environment and WASI_SYSROOT set:
@@ -225,14 +225,14 @@ git diff --check > /tmp/wasi-landing-diff.log
 
 Observed results:
 
-| Gate | Result |
-| --- | --- |
-| TestWASI, no overlay | PASS, 35/35 equivalent, 124.646 s. |
-| Five named fixtures as Wasm | PASS, 5/5, uncached, 14.354 s. |
-| Five named fixtures in the ordinary native oracle | PASS, 5/5, uncached, 10.036 s; includes release, sanitizers, leaks and recorded counts. |
-| Native package | PASS, 200.761 s. |
-| Independent runtime mutants | PASS: all three reverted mechanisms caught again; five separate-stream and two combined-stream comparisons also pass. |
-| Native vet, formatting, whitespace | PASS, empty logs. |
+| Gate                                              | Result                                                                                                                |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| TestWASI, no overlay                              | PASS, 35/35 equivalent, 124.646 s.                                                                                    |
+| Five named fixtures as Wasm                       | PASS, 5/5, uncached, 14.354 s.                                                                                        |
+| Five named fixtures in the ordinary native oracle | PASS, 5/5, uncached, 10.036 s; includes release, sanitizers, leaks and recorded counts.                               |
+| Native package                                    | PASS, 200.761 s.                                                                                                      |
+| Independent runtime mutants                       | PASS: all three reverted mechanisms caught again; five separate-stream and two combined-stream comparisons also pass. |
+| Native vet, formatting, whitespace                | PASS, empty logs.                                                                                                     |
 
 TestWASI strictly compiles all 48 runtime translation units, passes the linear
 stack canary, and checks 100,000 request responses with zero live values between

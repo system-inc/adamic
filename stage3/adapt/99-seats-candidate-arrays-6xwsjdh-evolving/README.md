@@ -42,7 +42,7 @@ checks pins, not completeness. That is not this head's to fix. Compiler
 filed the fix with Correctness, who holds stage3's apply: write each
 adapted file to a temporary name and rename it into place.
 
-docs/rulings.md:443 describes the future evolving-array lowering road.
+documentation/rulings.md:443 describes the future evolving-array lowering road.
 The annotations give these arrays declared elements. sites.tsv records
 the future rule condition for the historical inventory.
 

@@ -29,7 +29,8 @@ export class Rule {
             value = this.context.node(value).children[0] ?? -1;
         }
         if(
-            value < 0 || this.context.node(value).kind !== 'Identifier' ||
+            value < 0 ||
+            this.context.node(value).kind !== 'Identifier' ||
             this.context.node(value).text !== this.context.node(name).text
         ) {
             return;

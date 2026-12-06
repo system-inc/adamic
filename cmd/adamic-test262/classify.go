@@ -33,7 +33,7 @@ type classified struct {
 // classify decides whether a test is attempted. Skipped tests are the ones Adamic will not learn
 // from by compiling: a feature 0.1 refuses or has not built (Proxy, Symbol, eval, with, getters,
 // async, and the same kind of thing), a negative parse or early error (test262's phase "parse"
-// covers both, per INTERPRETING.md; an older "early" is kept), a negative resolution, or a harness
+// covers both, per `INTERPRETING.md`; an older "early" is kept), a negative resolution, or a harness
 // include the prelude cannot stand in for. A missing library method is not skipped. It is attempted,
 // and the refusal reason is what the library waves measure.
 //
@@ -53,8 +53,11 @@ func classify(path string, source string, adapt bool) classified {
 		result.Original = bodyAfterFrontmatter(source)
 		result.Includes = meta.Includes
 		tokens := tokenize(result.Original)
-		for i := 0; i+3 < len(tokens); i++ {
-			if tokens[i].text == "assert" && tokens[i+1].text == "." && tokens[i+2].text == "throws" && tokens[i+3].text == "(" {
+		for index := 0; index+3 < len(tokens); index++ {
+			if tokens[index].text == "assert" &&
+				tokens[index+1].text == "." &&
+				tokens[index+2].text == "throws" &&
+				tokens[index+3].text == "(" {
 				result.ConstructorAssertion = true
 			}
 		}
@@ -118,8 +121,11 @@ func classify(path string, source string, adapt bool) classified {
 		// the generic harness constructor-identity refusal.
 		result.ConstructorAssertion = false
 		tokens := tokenize(body)
-		for i := 0; i+3 < len(tokens); i++ {
-			if tokens[i].text == "assert" && tokens[i+1].text == "." && tokens[i+2].text == "throws" && tokens[i+3].text == "(" {
+		for index := 0; index+3 < len(tokens); index++ {
+			if tokens[index].text == "assert" &&
+				tokens[index+1].text == "." &&
+				tokens[index+2].text == "throws" &&
+				tokens[index+3].text == "(" {
 				result.ConstructorAssertion = true
 			}
 		}
@@ -233,7 +239,10 @@ func unsupportedFeature(feature string) (string, bool) {
 	if strings.HasPrefix(feature, "async") {
 		return feature, true
 	}
-	if strings.HasSuffix(feature, "Array") && (strings.HasPrefix(feature, "Float") || strings.HasPrefix(feature, "Int") || strings.HasPrefix(feature, "Uint") || strings.HasPrefix(feature, "Big")) {
+	if strings.HasSuffix(feature, "Array") && (strings.HasPrefix(feature, "Float") ||
+		strings.HasPrefix(feature, "Int") ||
+		strings.HasPrefix(feature, "Uint") ||
+		strings.HasPrefix(feature, "Big")) {
 		return feature, true
 	}
 	return "", false

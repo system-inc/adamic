@@ -14,16 +14,16 @@ import (
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
-// Not parallel: changes runtime.GOMAXPROCS and saturates all CPUs in the saturated subtest.
-func TestProgramCPUDeadline(t *testing.T) {
+// Not parallel: changes `runtime.GOMAXPROCS` and saturates all CPUs in the saturated subtest.
+func TestProgramCpuDeadline(test *testing.T) {
 	if runtime.GOOS != "linux" && runtime.GOOS != "darwin" {
-		t.Skip("CPU limits require Linux or macOS")
+		test.Skip("CPU limits require Linux or macOS")
 	}
 	// clock() measures this child's CPU time, independent of scheduling delays.
-	directory := t.TempDir()
+	directory := test.TempDir()
 	source := filepath.Join(directory, "cpu.c")
 	binary := filepath.Join(directory, "cpu")
-	if err := os.WriteFile(source, []byte(`#include <stdio.h>
+	if writeError := os.WriteFile(source, []byte(`#include <stdio.h>
 #include <time.h>
 int main(int argc, char **argv) {
     clock_t start = clock();
@@ -34,36 +34,46 @@ int main(int argc, char **argv) {
         }
     }
 }
-`), 0600); err != nil {
-		t.Fatal(err)
+`), 0o600); writeError != nil {
+		test.Fatal(writeError)
 	}
 	// For the build's triple, as every native compile names it (#5xsd2ha).
-	target, err := native_runtime.ResolveTarget(native_runtime.Options{})
-	if err != nil {
-		t.Fatal(err)
+	target, resolveTargetError := native_runtime.ResolveTarget(native_runtime.Options{})
+	if resolveTargetError != nil {
+		test.Fatal(resolveTargetError)
 	}
-	if output, err := toolchain.Command("clang", "--target="+target.Target, "-O2", "-o", binary, source).CombinedOutput(); err != nil {
-		t.Fatalf("build CPU helper: %v\n%s", err, output)
+	if output, combinedOutputError := toolchain.Command(
+		"clang",
+		"--target="+target.Target,
+		"-O2",
+		"-o",
+		binary,
+		source,
+	).CombinedOutput(); combinedOutputError != nil {
+		test.Fatalf("build CPU helper: %v\n%s", combinedOutputError, output)
 	}
-	t.Run("spin", func(t *testing.T) {
-		t.Parallel()
+	test.Run("spin", func(test *testing.T) {
+		test.Parallel()
 		start := time.Now()
 		result := runProgram(time.Second, nil, binary)
 		if !result.TimedOut || result.Exit != -1 || result.Signal != "" {
-			t.Fatalf("spinning child: %+v, want TimedOut with Exit -1", result)
+			test.Fatalf("spinning child: %+v, want TimedOut with Exit -1", result)
 		}
+		// Timing assertion: the budget is one CPU second and the bound a minute of wall time, sixty times that and half
+		// the two-minute backstop, so the box must starve the child sixtyfold before a correct run can reach it.
 		if time.Since(start) >= time.Minute {
-			t.Fatal("spinning child reached the wall backstop instead of the CPU limit")
+			test.Fatal("spinning child reached the wall backstop instead of the CPU limit")
 		}
 	})
-	// Not parallel: changes runtime.GOMAXPROCS and saturates all the unit's CPUs (GOMAXPROCS, never the host's cores, so a
-	// runner's unit saturates its own share and not 128 threads' worth of a 64-core box).
-	t.Run("saturated", func(t *testing.T) {
+	// Not parallel: changes `runtime.GOMAXPROCS` and saturates all the unit's CPUs (`GOMAXPROCS`, never the host's
+	// cores, so a runner's unit saturates its own share and not 128 threads' worth of a 64-core box).
+	test.Run("saturated", func(test *testing.T) {
 		processors := runtime.GOMAXPROCS(0)
 		previous := runtime.GOMAXPROCS(2 * processors)
 		defer runtime.GOMAXPROCS(previous)
 		var stop atomic.Bool
-		var ready, workers sync.WaitGroup
+		var ready sync.WaitGroup
+		var workers sync.WaitGroup
 		for range 2 * processors {
 			ready.Add(1)
 			workers.Go(func() {
@@ -79,33 +89,38 @@ int main(int argc, char **argv) {
 		result := runProgram(budget, nil, binary, "one-second")
 		elapsed := time.Since(start)
 		if result.TimedOut || result.Exit != 0 || result.Stdout != "completed\n" {
-			t.Fatalf("1 CPU second under load: %+v after %s; want successful completion", result, elapsed)
+			test.Fatalf("1 CPU second under load: %+v after %s; want successful completion", result, elapsed)
 		}
 		// Whether the load stretched wall time past the budget depends on the box (about 1 run in 10
 		// it doesn't), so it's reported, not asserted: the assertion is that CPU, not wall time,
 		// decided the verdict, which holds either way.
-		t.Logf("1 CPU second completed in %s with a %s CPU budget (wall past the budget: %t)", elapsed, budget, elapsed > budget)
+		test.Logf(
+			"1 CPU second completed in %s with a %s CPU budget (wall past the budget: %t)",
+			elapsed,
+			budget,
+			elapsed > budget,
+		)
 	})
 }
 
-func TestRunFilterAttemptLimit(t *testing.T) {
-	t.Parallel()
+func TestRunFilterAttemptLimit(test *testing.T) {
+	test.Parallel()
 	// Reads: internal/lower/*.go
-	e, err := prepareMode("../..", "testdata/mini", t.TempDir(), nil, nil, true)
-	if err != nil {
-		t.Fatal(err)
+	engine, prepareModeError := prepareMode("../..", "testdata/mini", test.TempDir(), nil, nil, true)
+	if prepareModeError != nil {
+		test.Fatal(prepareModeError)
 	}
-	e.cache = &resultCache{directory: t.TempDir()}
-	e.log = io.Discard
+	engine.cache = &resultCache{directory: test.TempDir()}
+	engine.log = io.Discard
 	for _, jobs := range []int{1, 4} {
-		e.jobs = jobs
-		report, err := e.runFilter("", 1, false)
-		if err != nil {
-			t.Fatal(err)
+		engine.jobs = jobs
+		report, runFilterError := engine.runFilter("", 1, false)
+		if runFilterError != nil {
+			test.Fatal(runFilterError)
 		}
 		attempted := report.Pass + report.Fail + report.Refused + report.Crashed
 		if report.Total != 5 || report.Skipped != 1 || report.Unrun != 3 || attempted != 1 {
-			t.Fatalf("jobs=%d: total=%d skipped=%d unrun=%d attempted=%d; want 5, 1, 3, 1",
+			test.Fatalf("jobs=%d: total=%d skipped=%d unrun=%d attempted=%d; want 5, 1, 3, 1",
 				jobs, report.Total, report.Skipped, report.Unrun, attempted)
 		}
 	}

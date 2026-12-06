@@ -9,11 +9,11 @@ import (
 // mapObjectKeysAgree lowers source as .ts, agrees with Node on the JavaScript backend, and runs it as
 // sanitized native, whose stdout must be want, what Node prints. lowersAndAgreesWithNodeAs runs Node and
 // JavaScript only, and a Map's identity lives in native's map.c, so native is run here too.
-func mapObjectKeysAgree(t *testing.T, source, want string) {
-	t.Helper()
-	program := lowersAndAgreesWithNodeAs(t, source, ".ts")
-	if code, stdout, stderr := brandedNative(t, program); code != 0 || stdout != want {
-		t.Fatalf("native: exit %d, stdout %q, stderr %q; want %q, as Node prints", code, stdout, stderr, want)
+func mapObjectKeysAgree(test *testing.T, source, want string) {
+	test.Helper()
+	program := lowersAndAgreesWithNodeAs(test, source, ".ts")
+	if code, stdout, stderr := brandedNative(test, program); code != 0 || stdout != want {
+		test.Fatalf("native: exit %d, stdout %q, stderr %q; want %q, as Node prints", code, stdout, stderr, want)
 	}
 }
 
@@ -21,16 +21,16 @@ func mapObjectKeysAgree(t *testing.T, source, want string) {
 // given (at, as ":15:3"), in the stop's own words, which name #yeep0sx. Such a row lifts with #yeep0sx (the
 // link) and goes red here the day it lands, to be turned back into an agreeing row (rulings.md:338 and :339,
 // Adamic on #kaz4pk8 at 03:12Z).
-func looseSlotRowStops(t *testing.T, err error, at, what string) {
-	t.Helper()
+func looseSlotRowStops(test *testing.T, lowerSourceAsError error, at, what string) {
+	test.Helper()
 	var notYet *NotYet
-	if !errors.As(err, &notYet) {
-		t.Fatalf("got %v, want the loose-slot stop, a NotYet, until #yeep0sx", err)
+	if !errors.As(lowerSourceAsError, &notYet) {
+		test.Fatalf("got %v, want the loose-slot stop, a NotYet, until #yeep0sx", lowerSourceAsError)
 	}
 	if !strings.HasSuffix(notYet.Where, at) || notYet.What != what+": "+looseStopWords {
-		t.Fatalf("got %s: %s, want %s: %s: %s", notYet.Where, notYet.What, at, what, looseStopWords)
+		test.Fatalf("got %s: %s, want %s: %s: %s", notYet.Where, notYet.What, at, what, looseStopWords)
 	}
-	t.Logf("stop: %v", err)
+	test.Logf("stop: %v", lowerSourceAsError)
 }
 
 // mapObjectKeyStop is what the loose-slot stop says of a key typed object written into a Map<object, number>.
@@ -41,9 +41,9 @@ const mapObjectKeyStop = "the keys of Map<object, number>, written a value of ty
 // identity (keyableType, #ff5eddz). It stops at the loose-slot stop until #yeep0sx: a Map holds its keys,
 // and a key typed object can be the Map itself (m.set(m, 1)), so tokens.set(key, token) can close a cycle
 // the finder can't follow. TestMapClassKeysByIdentity is its twin that still lowers.
-func TestMapObjectKeysByIdentity(t *testing.T) {
-	t.Parallel()
-	_, err := lowerSourceAs(t, `class Point {
+func TestMapObjectKeysByIdentity(test *testing.T) {
+	test.Parallel()
+	_, lowerSourceAsError := lowerSourceAs(test, `class Point {
 	constructor(readonly x: number, readonly y: number) {}
 }
 function identity(point: Point): object {
@@ -69,16 +69,16 @@ for (const [key, value] of tokens) {
 }
 console.log(String(tokens.delete(a)) + " " + String(tokens.delete(a)) + " " + String(tokens.size));
 `, ".ts")
-	looseSlotRowStops(t, err, "main.ts:15:3", mapObjectKeyStop)
+	looseSlotRowStops(test, lowerSourceAsError, "main.ts:15:3", mapObjectKeyStop)
 }
 
 // TestMapObjectKeysByIdentity's twin, keyed by Point, a class with no loose field, so no key can reach the
 // Map back. Two Points with equal fields are two keys, as SameValueZero says; get, has, set over an existing
 // key, delete, size and iteration in insertion order all agree with Node. Mutant: map.c's same_key
 // answering equal for any two references, and the equal-fields row reds.
-func TestMapClassKeysByIdentity(t *testing.T) {
-	t.Parallel()
-	mapObjectKeysAgree(t, `class Point {
+func TestMapClassKeysByIdentity(test *testing.T) {
+	test.Parallel()
+	mapObjectKeysAgree(test, `class Point {
 	constructor(readonly x: number, readonly y: number) {}
 }
 function identity(point: Point): Point {
@@ -114,9 +114,9 @@ console.log(String(tokens.delete(a)) + " " + String(tokens.delete(a)) + " " + St
 // reaches an object key, and each would need this probe when it does. It stops at the loose-slot stop
 // until #yeep0sx, at the reverse's back.set(held[index]!, index): a key typed object can be the Map holding
 // it. TestMapClassKeysAcrossHolders is its twin that still lowers.
-func TestMapObjectKeysAcrossRepresentations(t *testing.T) {
-	t.Parallel()
-	_, err := lowerSourceAs(t, `interface Named {
+func TestMapObjectKeysAcrossRepresentations(test *testing.T) {
+	test.Parallel()
+	_, lowerSourceAsError := lowerSourceAs(test, `interface Named {
 	readonly name: string;
 }
 const named: Named = { name: "n" };
@@ -135,7 +135,7 @@ for (let index = 0; index < held.length; index++) {
 console.log(String(back.get(named)) + " " + String(back.get(list)));
 console.log(String(back.get({ name: "n" })));
 `, ".ts")
-	looseSlotRowStops(t, err, "main.ts:15:2", mapObjectKeyStop)
+	looseSlotRowStops(test, lowerSourceAsError, "main.ts:15:2", mapObjectKeyStop)
 }
 
 // TestMapObjectKeysAcrossRepresentations' first half alone, which keeps its pointer witness: a Map<object,
@@ -143,9 +143,9 @@ console.log(String(back.get({ name: "n" })));
 // Converting an Object or an Array into a Union keeps its pointer, so each lookup finds its entry, and an
 // equal-fielded literal is another key. No key written is typed object, and neither key's type can reach
 // the Map, so it lowers.
-func TestMapObjectKeysSetThroughOwnTypes(t *testing.T) {
-	t.Parallel()
-	mapObjectKeysAgree(t, `interface Named {
+func TestMapObjectKeysSetThroughOwnTypes(test *testing.T) {
+	test.Parallel()
+	mapObjectKeysAgree(test, `interface Named {
 	readonly name: string;
 }
 const named: Named = { name: "n" };
@@ -164,9 +164,9 @@ console.log(keys.get({ name: "n" }) ?? "missing");
 // TestMapObjectKeysAcrossRepresentations' twin, keyed by Named, a class with no loose field: each key is
 // set through its own binding and read back through an array of Named, and the reverse, set through the
 // array and read through its own binding. An equal-fielded Named is another key.
-func TestMapClassKeysAcrossHolders(t *testing.T) {
-	t.Parallel()
-	mapObjectKeysAgree(t, `class Named {
+func TestMapClassKeysAcrossHolders(test *testing.T) {
+	test.Parallel()
+	mapObjectKeysAgree(test, `class Named {
 	constructor(readonly name: string) {}
 }
 const first = new Named("n");
@@ -188,9 +188,9 @@ console.log(String(back.get(new Named("n"))));
 }
 
 // A Set of object holds by identity the same way, since a Set's elements are its map's keys.
-func TestSetObjectElementsByIdentity(t *testing.T) {
-	t.Parallel()
-	mapObjectKeysAgree(t, `const first = { n: 1 };
+func TestSetObjectElementsByIdentity(test *testing.T) {
+	test.Parallel()
+	mapObjectKeysAgree(test, `const first = { n: 1 };
 const second = { n: 1 };
 const seen = new Set<object>();
 seen.add(first);
@@ -206,29 +206,56 @@ console.log(String(seen.size) + " " + String(seen.has(first)) + " " + String(see
 // and every narrower one the wide primitive isn't assignable to: a literal, a boolean literal, an enum
 // member, a template literal and a branded string such as tsc's Path, its brand phantom as stage 3 adapts
 // tsc's (Compiler's, Lower's and Library's must on 63979123). A type parameter is judged at each
-// instance, as what it's instantiated to. Mutants: keyableType admitting any Union reddens every row; onlyObjects dropped, today's
-// assignability test alone, reddens the narrow rows.
-func TestMapKeysAPrimitiveFitsStayNotYet(t *testing.T) {
-	t.Parallel()
+// instance, as what it's instantiated to. Mutants: keyableType admitting any Union reddens every row; onlyObjects
+// dropped, today's assignability test alone, reddens the narrow rows.
+func TestMapKeysAPrimitiveFitsStayNotYet(test *testing.T) {
+	test.Parallel()
 	const stop = "a Map whose keys aren't strings, numbers, booleans, objects, arrays, maps or functions"
 	for _, probe := range []struct{ name, source string }{
-		{"empty object type", "const keys = new Map<{}, number>();\nkeys.set(5, 1);\nconsole.log(String(keys.size));\n"},
+		{
+			"empty object type",
+			"const keys = new Map<{}, number>();\nkeys.set(5, 1);\nconsole.log(String(keys.size));\n",
+		},
 		{"unknown", "const keys = new Map<unknown, number>();\nkeys.set(5, 1);\nconsole.log(String(keys.size));\n"},
-		{"object or string", "const keys = new Map<object | string, number>();\nkeys.set(\"k\", 1);\nconsole.log(String(keys.size));\n"},
-		{"a structural interface a string fits", "const keys = new Map<{ length: number }, number>();\nconsole.log(String(keys.size));\n"},
-		{"object or a string literal", "const keys = new Map<object | \"a\", number>();\nkeys.set(\"a\", 1);\nconsole.log(String(keys.size));\n"},
-		{"object or a number literal", "const keys = new Map<object | 1, number>();\nkeys.set(1, 1);\nconsole.log(String(keys.size));\n"},
-		{"object or true", "const keys = new Map<object | true, number>();\nkeys.set(true, 1);\nconsole.log(String(keys.size));\n"},
-		{"object or an enum member", "enum Kind { A = 1, B = 2 }\nconst keys = new Map<object | Kind, number>();\nkeys.set(Kind.A, 1);\nconsole.log(String(keys.size));\n"},
-		{"object or a template literal", "const keys = new Map<object | `a${string}`, number>();\nkeys.set(\"ab\", 1);\nconsole.log(String(keys.size));\n"},
-		{"object or a branded string", "type Path = string & { __brand: undefined };\nconst keys = new Map<object | Path, number>();\nconsole.log(String(keys.size));\n"},
+		{
+			"object or string",
+			"const keys = new Map<object | string, number>();\nkeys.set(\"k\", 1);\nconsole.log(String(keys.size));\n",
+		},
+		{
+			"a structural interface a string fits",
+			"const keys = new Map<{ length: number }, number>();\nconsole.log(String(keys.size));\n",
+		},
+		{
+			"object or a string literal",
+			"const keys = new Map<object | \"a\", number>();\nkeys.set(\"a\", 1);\nconsole.log(String(keys.size));\n",
+		},
+		{
+			"object or a number literal",
+			"const keys = new Map<object | 1, number>();\nkeys.set(1, 1);\nconsole.log(String(keys.size));\n",
+		},
+		{
+			"object or true",
+			"const keys = new Map<object | true, number>();\nkeys.set(true, 1);\nconsole.log(String(keys.size));\n",
+		},
+		{
+			"object or an enum member",
+			"enum Kind { A = 1, B = 2 }\nconst keys = new Map<object | Kind, number>();\nkeys.set(Kind.A, 1);\nconsole.log(String(keys.size));\n",
+		},
+		{
+			"object or a template literal",
+			"const keys = new Map<object | `a${string}`, number>();\nkeys.set(\"ab\", 1);\nconsole.log(String(keys.size));\n",
+		},
+		{
+			"object or a branded string",
+			"type Path = string & { __brand: undefined };\nconst keys = new Map<object | Path, number>();\nconsole.log(String(keys.size));\n",
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, probe.source, ".ts")
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || !strings.Contains(notYet.Error(), stop) {
-				t.Fatalf("want %q, got %v", stop, err)
+			if !errors.As(lowerSourceAsError, &notYet) || !strings.Contains(notYet.Error(), stop) {
+				test.Fatalf("want %q, got %v", stop, lowerSourceAsError)
 			}
 		})
 	}
@@ -236,9 +263,9 @@ func TestMapKeysAPrimitiveFitsStayNotYet(t *testing.T) {
 
 // A union of two interfaces holds only objects, so it's keyed by identity and agrees with Node: the check
 // for primitive members must not over-refuse.
-func TestMapUnionOfInterfacesKeysByIdentity(t *testing.T) {
-	t.Parallel()
-	mapObjectKeysAgree(t, `interface Left {
+func TestMapUnionOfInterfacesKeysByIdentity(test *testing.T) {
+	test.Parallel()
+	mapObjectKeysAgree(test, `interface Left {
 	readonly left: number;
 }
 interface Right {

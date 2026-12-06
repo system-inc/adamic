@@ -16,7 +16,7 @@ assert.equal(source.parseDiagnostics.length, 0);
 function nodes(root, predicate) {
     const result = [];
     function visit(node) {
-        if (predicate(node)) result.push(node);
+        if(predicate(node)) result.push(node);
         ts.forEachChild(node, visit);
     }
     visit(root);
@@ -27,34 +27,51 @@ function one(items, description) {
     return items[0];
 }
 const name = 'resolvedImplementsTypes';
-const owner = one(nodes(source, node => ts.isFunctionDeclaration(node) &&
-    node.name?.text === 'getImplementsTypes'), 'expected one getImplementsTypes');
-assert(owner.body && owner.type?.getText(source) === 'readonly BaseType[]',
-    'getImplementsTypes return or body drift');
-const binding = one(nodes(owner.body, node => ts.isVariableDeclaration(node) &&
-    ts.isIdentifier(node.name) && node.name.text === name), 'expected one local binding');
-assert(ts.isVariableDeclarationList(binding.parent) &&
-    (binding.parent.flags & ts.NodeFlags.BlockScoped) === ts.NodeFlags.Let &&
-    binding.initializer?.getText(source) === 'emptyArray', 'local declaration drift');
-const branch = one(nodes(owner.body, node => ts.isIfStatement(node) &&
-    node.expression.getText(source) === name + ' === emptyArray'), 'expected one sentinel guard');
-assert(ts.isBlock(branch.thenStatement) && branch.thenStatement.statements.length === 1 &&
-    branch.thenStatement.statements[0].getText(source) === name + ' = [implementsType as ObjectType];',
-    'equal branch drift');
-assert(branch.elseStatement && ts.isBlock(branch.elseStatement) &&
-    branch.elseStatement.statements.length === 1, 'unequal branch drift');
+const owner = one(
+    nodes(source, (node) => ts.isFunctionDeclaration(node) && node.name?.text === 'getImplementsTypes'),
+    'expected one getImplementsTypes',
+);
+assert(owner.body && owner.type?.getText(source) === 'readonly BaseType[]', 'getImplementsTypes return or body drift');
+const binding = one(
+    nodes(
+        owner.body,
+        (node) => ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === name,
+    ),
+    'expected one local binding',
+);
+assert(
+    ts.isVariableDeclarationList(binding.parent) &&
+        (binding.parent.flags & ts.NodeFlags.BlockScoped) === ts.NodeFlags.Let &&
+        binding.initializer?.getText(source) === 'emptyArray',
+    'local declaration drift',
+);
+const branch = one(
+    nodes(owner.body, (node) => ts.isIfStatement(node) && node.expression.getText(source) === name + ' === emptyArray'),
+    'expected one sentinel guard',
+);
+assert(
+    ts.isBlock(branch.thenStatement) &&
+        branch.thenStatement.statements.length === 1 &&
+        branch.thenStatement.statements[0].getText(source) === name + ' = [implementsType as ObjectType];',
+    'equal branch drift',
+);
+assert(
+    branch.elseStatement && ts.isBlock(branch.elseStatement) && branch.elseStatement.statements.length === 1,
+    'unequal branch drift',
+);
 const writer = branch.elseStatement.statements[0];
 const before = [name + '.push(implementsType);', 'BaseType[]'];
 const after = [name + ' = [...' + name + ', implementsType];', 'readonly BaseType[]'];
 const targets = [writer, binding.type];
 assert(binding.type && targets[0].getStart(source) > targets[1].getStart(source), 'missing or reordered targets');
-const actual = targets.map(node => node.getText(source));
-if (actual.every((value, index) => value === after[index])) {
+const actual = targets.map((node) => node.getText(source));
+if(actual.every((value, index) => value === after[index])) {
     console.log('getImplementsTypes.resolvedImplementsTypes: already adapted');
-} else {
+}
+else {
     assert.deepEqual(actual, before, 'local type or guarded writer drift');
     let updated = text;
-    for (const [index, node] of targets.entries()) {
+    for(const [index, node] of targets.entries()) {
         updated = updated.slice(0, node.getStart(source)) + after[index] + updated.slice(node.end);
     }
     assert.equal(fs.readFileSync(file, 'utf8'), text, 'checker.ts changed during adaptation');

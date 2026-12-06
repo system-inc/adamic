@@ -12,29 +12,29 @@ import (
 
 // Each gate-discoverable leaf runs one complete prefix range. The corpus and the decoder are products built ahead and
 // shared by every unit of a target; each unit's own work is running its range and the comparison, which always run.
-func runDecodeASCIIUnit(t *testing.T, target string, index int) {
-	t.Helper()
+func runDecodeAsciiUnit(test *testing.T, target string, index int) {
+	test.Helper()
 	if target == "wasi" && os.Getenv("ADAMIC_TEST_WASI") != "1" {
-		t.Skip("set ADAMIC_TEST_WASI=1")
+		test.Skip("set ADAMIC_TEST_WASI=1")
 	}
-	repository, err := filepath.Abs("../..")
-	if err != nil {
-		t.Fatal(err)
+	repository, absolutePathError := filepath.Abs("../..")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	phase := time.Now()
-	corpusDirectory := decodeASCIICorpus(t)
-	binary := decodeASCIIDecoder(t, target)
-	t.Logf("product fetch phase %.3fs", time.Since(phase).Seconds())
+	corpusDirectory := decodeAsciiCorpus(test)
+	binary := decodeAsciiDecoder(test, target)
+	test.Logf("product fetch phase %.3fs", time.Since(phase).Seconds())
 	// The unit's clock and deadline start after the fetch, as a product's build is its own unit's.
-	defer checkGrainBudget(t)()
-	ctx, cancel := context.WithTimeout(context.Background(), 55*time.Second)
+	defer checkGrainBudget(test)()
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 55*time.Second)
 	defer cancel()
-	run := func(t *testing.T, name string, args ...string) []byte {
-		t.Helper()
-		command := programCommand(ctx, repository, name, args...)
-		output, err := command.CombinedOutput()
-		if err != nil {
-			t.Fatalf("%s %v: %v\n%s", name, args, err, output)
+	run := func(test *testing.T, name string, arguments ...string) []byte {
+		test.Helper()
+		command := programCommand(timeoutContext, repository, name, arguments...)
+		output, combinedOutputError := command.CombinedOutput()
+		if combinedOutputError != nil {
+			test.Fatalf("%s %v: %v\n%s", name, arguments, combinedOutputError, output)
 		}
 		return output
 	}
@@ -43,464 +43,468 @@ func runDecodeASCIIUnit(t *testing.T, target string, index int) {
 	corpus := filepath.Join(corpusDirectory, piece.name()+".bin")
 	var output []byte
 	if target == "wasi" {
-		output = run(t, "node", "--disable-warning=ExperimentalWarning", "oracle/wasi.mjs", binary, corpus)
+		output = run(test, "node", "--disable-warning=ExperimentalWarning", "oracle/wasi.mjs", binary, corpus)
 	} else {
-		output = run(t, binary, corpus)
+		output = run(test, binary, corpus)
 	}
-	t.Logf("run phase %.3fs", time.Since(phase).Seconds())
-	want := fmt.Sprintf("prefixes=%d cases=%d Node and baseline identical", piece.last-piece.first, (piece.last-piece.first)*65*8*2)
+	test.Logf("run phase %.3fs", time.Since(phase).Seconds())
+	want := fmt.Sprintf(
+		"prefixes=%d cases=%d Node and baseline identical",
+		piece.last-piece.first,
+		(piece.last-piece.first)*65*8*2,
+	)
 	if !strings.Contains(string(output), want) {
-		t.Fatalf("missing completed decoder partition %s: %s", piece.name(), output)
+		test.Fatalf("missing completed decoder partition %s: %s", piece.name(), output)
 	}
-	t.Log(string(output))
+	test.Log(string(output))
 }
 
-func TestDecodeASCIIUnit00(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 0)
+func TestDecodeAsciiUnit00(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 0)
 }
 
-func TestDecodeASCIIUnit01(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 1)
+func TestDecodeAsciiUnit01(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 1)
 }
 
-func TestDecodeASCIIUnit02(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 2)
+func TestDecodeAsciiUnit02(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 2)
 }
 
-func TestDecodeASCIIUnit03(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 3)
+func TestDecodeAsciiUnit03(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 3)
 }
 
-func TestDecodeASCIIUnit04(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 4)
+func TestDecodeAsciiUnit04(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 4)
 }
 
-func TestDecodeASCIIUnit05(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 5)
+func TestDecodeAsciiUnit05(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 5)
 }
 
-func TestDecodeASCIIUnit06(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 6)
+func TestDecodeAsciiUnit06(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 6)
 }
 
-func TestDecodeASCIIUnit07(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 7)
+func TestDecodeAsciiUnit07(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 7)
 }
 
-func TestDecodeASCIIUnit08(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 8)
+func TestDecodeAsciiUnit08(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 8)
 }
 
-func TestDecodeASCIIUnit09(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 9)
+func TestDecodeAsciiUnit09(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 9)
 }
 
-func TestDecodeASCIIUnit10(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 10)
+func TestDecodeAsciiUnit10(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 10)
 }
 
-func TestDecodeASCIIUnit11(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 11)
+func TestDecodeAsciiUnit11(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 11)
 }
 
-func TestDecodeASCIIUnit12(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 12)
+func TestDecodeAsciiUnit12(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 12)
 }
 
-func TestDecodeASCIIUnit13(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 13)
+func TestDecodeAsciiUnit13(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 13)
 }
 
-func TestDecodeASCIIUnit14(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 14)
+func TestDecodeAsciiUnit14(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 14)
 }
 
-func TestDecodeASCIIUnit15(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 15)
+func TestDecodeAsciiUnit15(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 15)
 }
 
-func TestDecodeASCIIUnit16(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 16)
+func TestDecodeAsciiUnit16(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 16)
 }
 
-func TestDecodeASCIIUnit17(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 17)
+func TestDecodeAsciiUnit17(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 17)
 }
 
-func TestDecodeASCIIUnit18(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 18)
+func TestDecodeAsciiUnit18(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 18)
 }
 
-func TestDecodeASCIIUnit19(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 19)
+func TestDecodeAsciiUnit19(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 19)
 }
 
-func TestDecodeASCIIUnit20(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 20)
+func TestDecodeAsciiUnit20(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 20)
 }
 
-func TestDecodeASCIIUnit21(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 21)
+func TestDecodeAsciiUnit21(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 21)
 }
 
-func TestDecodeASCIIUnit22(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 22)
+func TestDecodeAsciiUnit22(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 22)
 }
 
-func TestDecodeASCIIUnit23(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 23)
+func TestDecodeAsciiUnit23(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 23)
 }
 
-func TestDecodeASCIIUnit24(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 24)
+func TestDecodeAsciiUnit24(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 24)
 }
 
-func TestDecodeASCIIUnit25(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 25)
+func TestDecodeAsciiUnit25(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 25)
 }
 
-func TestDecodeASCIIUnit26(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 26)
+func TestDecodeAsciiUnit26(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 26)
 }
 
-func TestDecodeASCIIUnit27(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 27)
+func TestDecodeAsciiUnit27(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 27)
 }
 
-func TestDecodeASCIIUnit28(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 28)
+func TestDecodeAsciiUnit28(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 28)
 }
 
-func TestDecodeASCIIUnit29(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 29)
+func TestDecodeAsciiUnit29(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 29)
 }
 
-func TestDecodeASCIIUnit30(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 30)
+func TestDecodeAsciiUnit30(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 30)
 }
 
-func TestDecodeASCIIUnit31(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 31)
+func TestDecodeAsciiUnit31(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 31)
 }
 
-func TestDecodeASCIIUnit32(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 32)
+func TestDecodeAsciiUnit32(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 32)
 }
 
-func TestDecodeASCIIUnit33(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 33)
+func TestDecodeAsciiUnit33(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 33)
 }
 
-func TestDecodeASCIIUnit34(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 34)
+func TestDecodeAsciiUnit34(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 34)
 }
 
-func TestDecodeASCIIUnit35(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 35)
+func TestDecodeAsciiUnit35(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 35)
 }
 
-func TestDecodeASCIIUnit36(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 36)
+func TestDecodeAsciiUnit36(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 36)
 }
 
-func TestDecodeASCIIUnit37(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 37)
+func TestDecodeAsciiUnit37(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 37)
 }
 
-func TestDecodeASCIIUnit38(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 38)
+func TestDecodeAsciiUnit38(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 38)
 }
 
-func TestDecodeASCIIUnit39(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 39)
+func TestDecodeAsciiUnit39(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 39)
 }
 
-func TestDecodeASCIIUnit40(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 40)
+func TestDecodeAsciiUnit40(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 40)
 }
 
-func TestDecodeASCIIUnit41(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 41)
+func TestDecodeAsciiUnit41(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 41)
 }
 
-func TestDecodeASCIIUnit42(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 42)
+func TestDecodeAsciiUnit42(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 42)
 }
 
-func TestDecodeASCIIUnit43(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 43)
+func TestDecodeAsciiUnit43(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 43)
 }
 
-func TestDecodeASCIIUnit44(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "native", 44)
+func TestDecodeAsciiUnit44(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "native", 44)
 }
 
-func TestDecodeASCIIWASIUnit00(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 0)
+func TestDecodeAsciiWasiUnit00(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 0)
 }
 
-func TestDecodeASCIIWASIUnit01(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 1)
+func TestDecodeAsciiWasiUnit01(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 1)
 }
 
-func TestDecodeASCIIWASIUnit02(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 2)
+func TestDecodeAsciiWasiUnit02(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 2)
 }
 
-func TestDecodeASCIIWASIUnit03(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 3)
+func TestDecodeAsciiWasiUnit03(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 3)
 }
 
-func TestDecodeASCIIWASIUnit04(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 4)
+func TestDecodeAsciiWasiUnit04(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 4)
 }
 
-func TestDecodeASCIIWASIUnit05(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 5)
+func TestDecodeAsciiWasiUnit05(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 5)
 }
 
-func TestDecodeASCIIWASIUnit06(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 6)
+func TestDecodeAsciiWasiUnit06(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 6)
 }
 
-func TestDecodeASCIIWASIUnit07(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 7)
+func TestDecodeAsciiWasiUnit07(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 7)
 }
 
-func TestDecodeASCIIWASIUnit08(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 8)
+func TestDecodeAsciiWasiUnit08(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 8)
 }
 
-func TestDecodeASCIIWASIUnit09(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 9)
+func TestDecodeAsciiWasiUnit09(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 9)
 }
 
-func TestDecodeASCIIWASIUnit10(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 10)
+func TestDecodeAsciiWasiUnit10(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 10)
 }
 
-func TestDecodeASCIIWASIUnit11(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 11)
+func TestDecodeAsciiWasiUnit11(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 11)
 }
 
-func TestDecodeASCIIWASIUnit12(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 12)
+func TestDecodeAsciiWasiUnit12(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 12)
 }
 
-func TestDecodeASCIIWASIUnit13(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 13)
+func TestDecodeAsciiWasiUnit13(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 13)
 }
 
-func TestDecodeASCIIWASIUnit14(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 14)
+func TestDecodeAsciiWasiUnit14(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 14)
 }
 
-func TestDecodeASCIIWASIUnit15(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 15)
+func TestDecodeAsciiWasiUnit15(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 15)
 }
 
-func TestDecodeASCIIWASIUnit16(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 16)
+func TestDecodeAsciiWasiUnit16(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 16)
 }
 
-func TestDecodeASCIIWASIUnit17(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 17)
+func TestDecodeAsciiWasiUnit17(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 17)
 }
 
-func TestDecodeASCIIWASIUnit18(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 18)
+func TestDecodeAsciiWasiUnit18(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 18)
 }
 
-func TestDecodeASCIIWASIUnit19(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 19)
+func TestDecodeAsciiWasiUnit19(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 19)
 }
 
-func TestDecodeASCIIWASIUnit20(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 20)
+func TestDecodeAsciiWasiUnit20(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 20)
 }
 
-func TestDecodeASCIIWASIUnit21(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 21)
+func TestDecodeAsciiWasiUnit21(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 21)
 }
 
-func TestDecodeASCIIWASIUnit22(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 22)
+func TestDecodeAsciiWasiUnit22(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 22)
 }
 
-func TestDecodeASCIIWASIUnit23(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 23)
+func TestDecodeAsciiWasiUnit23(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 23)
 }
 
-func TestDecodeASCIIWASIUnit24(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 24)
+func TestDecodeAsciiWasiUnit24(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 24)
 }
 
-func TestDecodeASCIIWASIUnit25(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 25)
+func TestDecodeAsciiWasiUnit25(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 25)
 }
 
-func TestDecodeASCIIWASIUnit26(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 26)
+func TestDecodeAsciiWasiUnit26(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 26)
 }
 
-func TestDecodeASCIIWASIUnit27(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 27)
+func TestDecodeAsciiWasiUnit27(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 27)
 }
 
-func TestDecodeASCIIWASIUnit28(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 28)
+func TestDecodeAsciiWasiUnit28(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 28)
 }
 
-func TestDecodeASCIIWASIUnit29(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 29)
+func TestDecodeAsciiWasiUnit29(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 29)
 }
 
-func TestDecodeASCIIWASIUnit30(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 30)
+func TestDecodeAsciiWasiUnit30(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 30)
 }
 
-func TestDecodeASCIIWASIUnit31(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 31)
+func TestDecodeAsciiWasiUnit31(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 31)
 }
 
-func TestDecodeASCIIWASIUnit32(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 32)
+func TestDecodeAsciiWasiUnit32(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 32)
 }
 
-func TestDecodeASCIIWASIUnit33(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 33)
+func TestDecodeAsciiWasiUnit33(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 33)
 }
 
-func TestDecodeASCIIWASIUnit34(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 34)
+func TestDecodeAsciiWasiUnit34(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 34)
 }
 
-func TestDecodeASCIIWASIUnit35(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 35)
+func TestDecodeAsciiWasiUnit35(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 35)
 }
 
-func TestDecodeASCIIWASIUnit36(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 36)
+func TestDecodeAsciiWasiUnit36(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 36)
 }
 
-func TestDecodeASCIIWASIUnit37(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 37)
+func TestDecodeAsciiWasiUnit37(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 37)
 }
 
-func TestDecodeASCIIWASIUnit38(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 38)
+func TestDecodeAsciiWasiUnit38(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 38)
 }
 
-func TestDecodeASCIIWASIUnit39(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 39)
+func TestDecodeAsciiWasiUnit39(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 39)
 }
 
-func TestDecodeASCIIWASIUnit40(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 40)
+func TestDecodeAsciiWasiUnit40(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 40)
 }
 
-func TestDecodeASCIIWASIUnit41(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 41)
+func TestDecodeAsciiWasiUnit41(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 41)
 }
 
-func TestDecodeASCIIWASIUnit42(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 42)
+func TestDecodeAsciiWasiUnit42(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 42)
 }
 
-func TestDecodeASCIIWASIUnit43(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 43)
+func TestDecodeAsciiWasiUnit43(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 43)
 }
 
-func TestDecodeASCIIWASIUnit44(t *testing.T) {
-	t.Parallel()
-	runDecodeASCIIUnit(t, "wasi", 44)
+func TestDecodeAsciiWasiUnit44(test *testing.T) {
+	test.Parallel()
+	runDecodeAsciiUnit(test, "wasi", 44)
 }

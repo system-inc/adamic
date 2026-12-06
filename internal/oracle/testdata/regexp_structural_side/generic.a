@@ -1,3 +1,7 @@
-interface Maybe { test?: (text: string) => boolean }
-function run<T extends Maybe>(v: T): void { console.log(String(v.test?.('a'))); }
+interface Maybe {
+    test?: (text: string) => boolean;
+}
+function run<T extends Maybe>(v: T): void {
+    console.log(String(v.test?.('a')));
+}
 run(/a/);

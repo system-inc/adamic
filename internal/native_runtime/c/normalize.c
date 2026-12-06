@@ -3,8 +3,8 @@
 // A string is decomposed (canonically, or with compatibility mappings too for the K forms), put in
 // canonical order (each run of combining marks stably sorted by combining class), and for NFC and
 // NFKC composed again, each mark joining the last starter unless something between blocks it. The
-// tables are Unicode's, for the version Node carries, written by normalize_generate.go. Hangul
-// syllables decompose and compose by arithmetic. A lone surrogate is a starter with nothing to
+// tables are Unicode's, for the version Node carries, written by internal/native/generate_normalize_tables.
+// Hangul syllables decompose and compose by arithmetic. A lone surrogate is a starter with nothing to
 // decompose or compose, and passes through as its WTF-8 bytes, as in Node.
 
 #include "adamic.h"

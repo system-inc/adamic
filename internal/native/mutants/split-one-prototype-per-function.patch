@@ -1,7 +1,7 @@
 --- a/internal/native/emit.go
 +++ b/internal/native/emit.go
-@@ -304,7 +304,6 @@
- 				if previous != prototype {
+@@ -363,7 +363,6 @@
+ 					// function's, whose symbol names one source declaration and so one signature.
  					panic("native: conflicting prototypes for stable symbol " + name)
  				}
 -				continue

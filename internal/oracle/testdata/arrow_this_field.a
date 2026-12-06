@@ -1,6 +1,8 @@
 class Base {
     readonly label: string;
-    constructor(label: string) { this.label = label; }
+    constructor(label: string) {
+        this.label = label;
+    }
 }
 class Derived extends Base {
     readonly copied: string = (() => this.label)();

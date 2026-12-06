@@ -20,5 +20,5 @@ interface Writable {
 const watch: WatchOptions = { watchFile: 4 };
 const held: Held = { options: watch };
 const writable: Writable = held;
-writable.options["k"] = { fileName: "x" };
-console.log(typeof watch["k"]);
+writable.options['k'] = { fileName: 'x' };
+console.log(typeof watch['k']);

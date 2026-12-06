@@ -2,10 +2,10 @@
 // literal writes again keeps the spread's position and takes the later value, as Node's does, and
 // the spread record is copied, not changed.
 interface Args {
-	[key: string]: number | undefined;
+    [key: string]: number | undefined;
 }
 function withResults(args: Args | undefined, results: number | undefined): Args {
-	return { ...args, results };
+    return { ...args, results };
 }
 const held: Args = { first: 1, second: 2, results: 9 };
 const merged = withResults(held, 3);
