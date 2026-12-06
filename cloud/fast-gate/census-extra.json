@@ -10104,5 +10104,278 @@
     "message": "\"GAPS.md 6: no-wrapper-object-types is judged only with a type checker, which stage 1 lacks until \" +\n\t\"#45rq89s, so its agreements compare nothing with nothing\"",
     "class": "not-applicable",
     "provides": "Records a known gap and leaves no hole: the test runs the port's witnesses, fails if it reports no-wrapper-object-types without a type checker or answers fewer than every witness, then skips because that rule is judged only with a type checker, which stage 1 lacks until #45rq89s, so its agreements compare nothing with nothing (GAPS.md 6)."
+  },
+  {
+    "file": "cmd/adamic/exports_test.go",
+    "test": "TestWasiReactorPerformanceNow",
+    "id": "TestWasiReactorPerformanceNow:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+    "line": 146,
+    "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+    "reads": [
+      "os.Getenv(\"ADAMIC_ORACLE_WASI\")"
+    ],
+    "callers": [
+      "TestWasiReactorPerformanceNow"
+    ],
+    "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+    "class": "required-input",
+    "provides": "Required WASI shard: bash cloud/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification. The gate sets ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1 on every test run (cloud/fast-gate/run.py gateEnvironment), so this skip in a gate record is a lost input, never a lane the gate leaves off.",
+    "opt_in_off": [
+      "ADAMIC_ORACLE_WASI"
+    ]
+  },
+  {
+    "file": "internal/oracle/wasi_input_test.go",
+    "test": "TestWasiInputRunnerCatchesMutants",
+    "id": "TestWasiInputRunnerCatchesMutants:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+    "line": 210,
+    "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+    "reads": [
+      "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+      "os.ReadFile(path)"
+    ],
+    "callers": [
+      "TestWasiInputRunnerCatchesMutants"
+    ],
+    "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+    "class": "required-input",
+    "provides": "Required WASI shard: bash cloud/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification.",
+    "opt_in_off": [
+      "ADAMIC_ORACLE_WASI"
+    ]
+  },
+  {
+    "file": "internal/oracle/wasi_shim_test.go",
+    "test": "TestWasiShimWorkingDirectoryImports",
+    "id": "TestWasiShimWorkingDirectoryImports:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+    "line": 44,
+    "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+    "reads": [
+      "os.Getenv(\"ADAMIC_ORACLE_WASI\")"
+    ],
+    "callers": [
+      "TestWasiShimWorkingDirectoryImports"
+    ],
+    "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+    "class": "required-input",
+    "provides": "Required WASI shard: bash cloud/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification. The gate sets ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1 on every test run (cloud/fast-gate/run.py gateEnvironment), so this skip in a gate record is a lost input, never a lane the gate leaves off.",
+    "opt_in_off": [
+      "ADAMIC_ORACLE_WASI"
+    ]
+  },
+  {
+    "file": "internal/oracle/wasi_shim_test.go",
+    "test": "TestWasiShimClockReadsTheHost",
+    "id": "TestWasiShimClockReadsTheHost:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+    "line": 526,
+    "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+    "reads": [
+      "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+      "os.Getenv(\"WASI_SYSROOT\")",
+      "os.ReadFile(filepath.Join(repository, \"internal/native/wasm/shim.mjs\"))",
+      "os.ReadFile(filepath.Join(repository, \"oracle\", \"wasi-shim.mjs\"))"
+    ],
+    "callers": [
+      "TestWasiShimClockReadsTheHost"
+    ],
+    "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+    "class": "required-input",
+    "provides": "Required WASI shard: bash cloud/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification. The gate sets ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1 on every test run (cloud/fast-gate/run.py gateEnvironment), so this skip in a gate record is a lost input, never a lane the gate leaves off.",
+    "opt_in_off": [
+      "ADAMIC_ORACLE_WASI"
+    ]
+  },
+  {
+    "file": "internal/oracle/wasi_symlink_test.go",
+    "test": "wasiEmptySymlinkAgreesWithNode",
+    "id": "TestWasiEmptySymlinkAgreesWithNode_000,TestWasiEmptySymlinkAgreesWithNode_001,TestWasiEmptySymlinkAgreesWithNode_002:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+    "line": 17,
+    "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+    "reads": [
+      "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+      "os.ReadFile(path)"
+    ],
+    "callers": [
+      "TestWasiEmptySymlinkAgreesWithNode_000",
+      "TestWasiEmptySymlinkAgreesWithNode_001",
+      "TestWasiEmptySymlinkAgreesWithNode_002"
+    ],
+    "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+    "class": "required-input",
+    "provides": "Required WASI shard: bash cloud/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification.",
+    "opt_in_off": [
+      "ADAMIC_ORACLE_WASI"
+    ]
+  },
+  {
+    "file": "internal/oracle/wasi_test.go",
+    "test": "TestWasiRunnerCatchesMutants",
+    "id": "TestWasiRunnerCatchesMutants:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+    "line": 201,
+    "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+    "reads": [
+      "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+      "os.Getenv(\"WASI_SYSROOT\")"
+    ],
+    "callers": [
+      "TestWasiRunnerCatchesMutants"
+    ],
+    "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+    "class": "required-input",
+    "provides": "Required WASI shard: bash cloud/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification.",
+    "opt_in_off": [
+      "ADAMIC_ORACLE_WASI"
+    ]
+  },
+  {
+    "file": "internal/oracle/wasi_wasmtime_test.go",
+    "test": "TestWasmtimeReactorPerformanceNow",
+    "id": "TestWasmtimeReactorPerformanceNow:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+    "line": 534,
+    "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+    "reads": [
+      "exec.LookPath(\"wasmtime\")",
+      "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+      "os.Getenv(\"ADAMIC_ORACLE_WASMTIME\")"
+    ],
+    "callers": [
+      "TestWasmtimeReactorPerformanceNow"
+    ],
+    "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+    "class": "required-input",
+    "provides": "Required WASI shard: bash cloud/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. This test reads only Node's walk.a output and the pinned wasmtime limit, so it needs no wasmtime.",
+    "opt_in_off": [
+      "ADAMIC_ORACLE_WASI"
+    ]
+  },
+  {
+    "file": "stage1/cohere/css/memory_checks_test.go",
+    "test": "composedMemoryCheck",
+    "id": "TestComposedMemoryChecksCanFail_AddressSanitizer,TestComposedMemoryChecksCanFail_LeakSanitizer,TestComposedMemoryChecksCanFail_UndefinedBehaviorSanitizer:1743f5368e290c06ba6735cab080c81df3d75b4eadbff4df11f133275a5beced",
+    "line": 122,
+    "condition": "runtime.GOOS != \"linux\"",
+    "reads": [
+      "os.Getenv(\"ADAMIC_NATIVE_SPLIT\")",
+      "os.ReadFile(answers)"
+    ],
+    "callers": [
+      "TestComposedMemoryChecksCanFail_AddressSanitizer",
+      "TestComposedMemoryChecksCanFail_LeakSanitizer",
+      "TestComposedMemoryChecksCanFail_UndefinedBehaviorSanitizer"
+    ],
+    "message": "\"Linux sanitizer harness proof\"",
+    "class": "not-applicable",
+    "provides": "Requires Linux sanitizer harness."
+  },
+  {
+    "file": "stage1/cohere/css/memory_checks_test.go",
+    "test": "TestProduct_CssComposedMemoryAddressMutant",
+    "id": "TestProduct_CssComposedMemoryAddressMutant:1743f5368e290c06ba6735cab080c81df3d75b4eadbff4df11f133275a5beced",
+    "line": 166,
+    "condition": "runtime.GOOS != \"linux\"",
+    "reads": [
+      "os.Getenv(\"ADAMIC_NATIVE_SPLIT\")"
+    ],
+    "callers": [
+      "TestProduct_CssComposedMemoryAddressMutant"
+    ],
+    "message": "\"Linux sanitizer harness proof\"",
+    "class": "not-applicable",
+    "provides": "Requires Linux sanitizer harness."
+  },
+  {
+    "file": "stage1/cohere/css/memory_checks_test.go",
+    "test": "TestProduct_CssComposedMemoryUndefinedBehaviorMutant",
+    "id": "TestProduct_CssComposedMemoryUndefinedBehaviorMutant:1743f5368e290c06ba6735cab080c81df3d75b4eadbff4df11f133275a5beced",
+    "line": 173,
+    "condition": "runtime.GOOS != \"linux\"",
+    "reads": [
+      "os.Getenv(\"ADAMIC_NATIVE_SPLIT\")"
+    ],
+    "callers": [
+      "TestProduct_CssComposedMemoryUndefinedBehaviorMutant"
+    ],
+    "message": "\"Linux sanitizer harness proof\"",
+    "class": "not-applicable",
+    "provides": "Requires Linux sanitizer harness."
+  },
+  {
+    "file": "stage1/cohere/css/memory_checks_test.go",
+    "test": "TestProduct_CssComposedMemoryLeakMutant",
+    "id": "TestProduct_CssComposedMemoryLeakMutant:1743f5368e290c06ba6735cab080c81df3d75b4eadbff4df11f133275a5beced",
+    "line": 180,
+    "condition": "runtime.GOOS != \"linux\"",
+    "reads": [
+      "os.Getenv(\"ADAMIC_NATIVE_SPLIT\")"
+    ],
+    "callers": [
+      "TestProduct_CssComposedMemoryLeakMutant"
+    ],
+    "message": "\"Linux sanitizer harness proof\"",
+    "class": "not-applicable",
+    "provides": "Requires Linux sanitizer harness."
+  },
+  {
+    "file": "stage1/cohere/json/audit_test.go",
+    "test": "TestUpstreamNumericSeparatorsAgree",
+    "id": "TestUpstreamNumericSeparatorsAgree:c133533965ce5c3cd63987dffb5dd0bf1a54eeae8b59972c1f681399619d15c7",
+    "line": 50,
+    "condition": "os.Getenv(\"ADAMIC_JSON_PRETTIER\") == \"\"",
+    "reads": [
+      "os.Getenv(\"ADAMIC_JSON_PRETTIER\")",
+      "os.ReadFile(\"gaps/numeric-separators.json\")",
+      "os.ReadFile(path)"
+    ],
+    "callers": [
+      "TestUpstreamNumericSeparatorsAgree"
+    ],
+    "message": "\"set ADAMIC_JSON_PRETTIER for the external oracle\"",
+    "class": "required-input",
+    "provides": "ADAMIC_JSON_PRETTIER: npm directory with prettier@3.9.6; see docs/gate-inputs.md.",
+    "opt_in_off": [
+      "ADAMIC_JSON_PRETTIER"
+    ]
+  },
+  {
+    "file": "stage1/cohere/selector/selector_test.go",
+    "test": "TestPostcssSelectorParserParsesAsGoCohereDoes",
+    "id": "TestPostcssSelectorParserParsesAsGoCohereDoes:d477d9e8698360d4235fd6018e2b01d8580d25ea79afd8417ad44c9dfcdd86fc",
+    "line": 94,
+    "condition": "library == \"\"",
+    "reads": [
+      "os.Getenv(\"ADAMIC_SELECTOR_LIBRARY\")"
+    ],
+    "callers": [
+      "TestPostcssSelectorParserParsesAsGoCohereDoes"
+    ],
+    "message": "\"set ADAMIC_SELECTOR_LIBRARY to a directory where `npm install postcss-selector-parser@2.2.3` ran, to compare with the library itself\"",
+    "class": "required-input",
+    "provides": "ADAMIC_SELECTOR_LIBRARY: npm directory with postcss-selector-parser@2.2.3; see docs/gate-inputs.md.",
+    "opt_in_off": [
+      "ADAMIC_SELECTOR_LIBRARY"
+    ]
+  },
+  {
+    "file": "internal/lower/cycle_ledger/ledger_test.go",
+    "test": "TestOriginalCycleLedger",
+    "id": "TestOriginalCycleLedger:da7324176e508bbe06d88e40d3c1a68ace2387bbb1468c4611df3044e9b9c591",
+    "line": 34,
+    "condition": "root == \"\"",
+    "reads": [
+      "os.Getenv(\"ADAMIC_CYCLE_LEDGER_OUTPUT\")",
+      "os.Getenv(\"ADAMIC_CYCLE_LEDGER_ROOT\")",
+      "os.Open(filepath.Join(bucket, \"trace.json.gz\"))",
+      "os.ReadFile(filepath.Join(bucket, \"ledger.json\"))",
+      "os.ReadFile(filepath.Join(bucket, \"order.json\"))"
+    ],
+    "callers": [
+      "TestOriginalCycleLedger"
+    ],
+    "message": "\"set ADAMIC_CYCLE_LEDGER_ROOT to pristine TypeScript 6.0.3 with generated diagnostics\"",
+    "class": "required-input",
+    "provides": "ADAMIC_CYCLE_LEDGER_ROOT must name pristine TypeScript v6.0.3 at 050880ce59e30b356b686bd3144efe24f875ebc8, including generated diagnostics needed by src/tsc/tsc.ts. ADAMIC_CYCLE_LEDGER_OUTPUT must name a writable JSON output. The gate must run the binding-initialization ledger verification on that source.",
+    "opt_in_off": [
+      "ADAMIC_CYCLE_LEDGER_ROOT"
+    ]
   }
 ]
