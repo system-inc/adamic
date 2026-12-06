@@ -1,4 +1,7 @@
-package main
+// Package json_format writes JSON laid out the way cohere formats a .json file, so a file a generator writes with it
+// is one cohere leaves alone. The tsconfigs internal/load/projects writes and the compiler map
+// internal/compiler_census writes both take their bytes from Formatted.
+package json_format
 
 import (
 	"bytes"
@@ -7,21 +10,23 @@ import (
 	"unicode/utf8"
 )
 
-// The layout cohere's formatter gives a .json file, Prettier's json parser under cohere's options
+// The layout cohere's formatter gives a file, Prettier under cohere's options
 // (cohere/internal/format/format_options/options.go): four spaces an indent, and a line held to 120 columns where it
-// can break.
+// can break. The options are the same for every language it formats, so a writer of another (internal/load/projects'
+// .d.ts files) lays its lines out by these too.
 const (
-	indentWidth = 4
-	printWidth  = 120
+	IndentWidth = 4
+	PrintWidth  = 120
 )
 
-// formatted is value as JSON laid out the way cohere formats it, so a file written from it is one cohere leaves alone:
-// an object one member a line, an array on its key's line when it fits within the print width with the comma after it
-// and one element a line when it doesn't, no trailing commas, and a final newline. It writes what the projects hold,
-// objects, scalars, and arrays of strings, booleans and null; an array of numbers (which Prettier packs several to a
-// line) or of objects and arrays (which Prettier breaks by rules of their own) is an error, so a field that would
-// need them fails here before it writes a file cohere reformats.
-func formatted(value project) ([]byte, error) {
+// Formatted is value as JSON laid out the way cohere formats it: an object one member a line, an array on its key's
+// line when it fits within the print width with the comma after it and one element a line when it doesn't, an array
+// holding an object always one element a line (the object's own line breaks break it), no trailing commas, and a
+// final newline. It writes objects, scalars, arrays of strings, booleans and null, and arrays of objects; an array of
+// numbers (which Prettier packs several to a line), of arrays (which Prettier breaks by rules of its own), or holding
+// an empty object (which Prettier may keep flat) is an error, so a field that would need them fails here before it
+// writes a file cohere reformats.
+func Formatted[Value any](value Value) ([]byte, error) {
 	encoded, encodeError := encodedText(value)
 	if encodeError != nil {
 		return nil, encodeError
@@ -53,6 +58,8 @@ func writeFormatted(buffer *bytes.Buffer, encoded json.RawMessage, depth int, co
 }
 
 // writeObject writes an object's members one a line, in the order the encoder wrote them, or `{}` when it has none.
+// Prettier keeps an object broken when its source breaks after the opening brace, so an object written this way stays
+// as it is written.
 func writeObject(buffer *bytes.Buffer, encoded json.RawMessage, depth int) error {
 	decoder := json.NewDecoder(bytes.NewReader(encoded))
 	if _, openError := decoder.Token(); openError != nil {
@@ -63,7 +70,7 @@ func writeObject(buffer *bytes.Buffer, encoded json.RawMessage, depth int) error
 		return nil
 	}
 	buffer.WriteString("{")
-	memberIndent := bytes.Repeat([]byte{' '}, (depth+1)*indentWidth)
+	memberIndent := bytes.Repeat([]byte{' '}, (depth+1)*IndentWidth)
 	for decoder.More() {
 		keyToken, keyError := decoder.Token()
 		if keyError != nil {
@@ -98,55 +105,66 @@ func writeObject(buffer *bytes.Buffer, encoded json.RawMessage, depth int) error
 		}
 	}
 	buffer.WriteByte('\n')
-	buffer.Write(bytes.Repeat([]byte{' '}, depth*indentWidth))
+	buffer.Write(bytes.Repeat([]byte{' '}, depth*IndentWidth))
 	buffer.WriteByte('}')
 	return nil
 }
 
-// writeArray writes an array flat, `["a", "b"]`, when that and what trails it fit on its line, and one element a line
-// otherwise. Width is counted in runes, which is Prettier's width for the paths and option values the projects hold.
+// writeArray writes an array flat, `["a", "b"]`, when it holds no object and that and what trails it fit on its
+// line, and one element a line otherwise. Width is counted in runes, which is Prettier's width for the paths and
+// option values the files hold.
 func writeArray(buffer *bytes.Buffer, elements []json.RawMessage, depth int, column int, trailing int) error {
 	if len(elements) == 0 {
 		buffer.WriteString("[]")
 		return nil
 	}
+	holdsObject := false
 	for _, element := range elements {
-		// A string, true, false or null; a number, object or array is laid out by rules this doesn't follow.
-		if !bytes.ContainsRune([]byte(`"tfn`), rune(element[0])) {
+		switch {
+		case bytes.Equal(element, []byte("{}")):
+			return fmt.Errorf("an empty object in an array, which cohere's format may keep on one line: %s", element)
+		case element[0] == '{':
+			holdsObject = true
+		case !bytes.ContainsRune([]byte(`"tfn`), rune(element[0])):
+			// A number or an array, laid out by rules this doesn't follow.
 			return fmt.Errorf("an array element cohere's format lays out by rules this doesn't follow: %s", element)
 		}
 	}
-	var flat bytes.Buffer
-	flat.WriteByte('[')
-	for index, element := range elements {
-		if index > 0 {
-			flat.WriteString(", ")
+	if !holdsObject {
+		var flat bytes.Buffer
+		flat.WriteByte('[')
+		for index, element := range elements {
+			if index > 0 {
+				flat.WriteString(", ")
+			}
+			flat.Write(element)
 		}
-		flat.Write(element)
+		flat.WriteByte(']')
+		if column+utf8.RuneCount(flat.Bytes())+trailing <= PrintWidth {
+			buffer.Write(flat.Bytes())
+			return nil
+		}
 	}
-	flat.WriteByte(']')
-	if column+utf8.RuneCount(flat.Bytes())+trailing <= printWidth {
-		buffer.Write(flat.Bytes())
-		return nil
-	}
-	elementIndent := bytes.Repeat([]byte{' '}, (depth+1)*indentWidth)
+	elementIndent := bytes.Repeat([]byte{' '}, (depth+1)*IndentWidth)
 	buffer.WriteByte('[')
 	for index, element := range elements {
 		buffer.WriteByte('\n')
 		buffer.Write(elementIndent)
-		buffer.Write(element)
+		if writeError := writeFormatted(buffer, element, depth+1, len(elementIndent), 0); writeError != nil {
+			return writeError
+		}
 		if index < len(elements)-1 {
 			buffer.WriteByte(',')
 		}
 	}
 	buffer.WriteByte('\n')
-	buffer.Write(bytes.Repeat([]byte{' '}, depth*indentWidth))
+	buffer.Write(bytes.Repeat([]byte{' '}, depth*IndentWidth))
 	buffer.WriteByte(']')
 	return nil
 }
 
 // encodedText is value as compact JSON on one line, `<`, `>` and `&` left as they are rather than escaped for HTML.
-func encodedText[Value project | string](value Value) ([]byte, error) {
+func encodedText[Value any](value Value) ([]byte, error) {
 	var encoded bytes.Buffer
 	encoder := json.NewEncoder(&encoded)
 	encoder.SetEscapeHTML(false)

@@ -1,40 +1,56 @@
-// Command dependencies prints the compiler dependency census of the repository it runs in, as the version-1 map of
-// cloud/fast-gate/compiler-dependencies.json: {"version": 1, "packages": {directory: [the compiler's packages]}}. The
-// gate's readers run it on a tree in place of that hand-kept list (#ng0ksed):
+// Command dependencies prints the compiler map of the repository it runs in, as compiler_census.Map generates it: the
+// version-1 map of cloud/fast-gate/compiler-dependencies.json, {"version": 1, "packages": {directory: [the
+// directories its tests depend on]}, "launchers": {...}}. With -write it writes that file in place, the one way it
+// changes, since internal/compiler_census's TestTheCompilerMapIsGenerated reds any other bytes (#ng0ksed):
 //
-//	go run ./internal/compiler_census/cmd/dependencies
+//	go run ./internal/compiler_census/cmd/dependencies -write
 package main
 
 import (
-	"encoding/json"
+	"flag"
 	"fmt"
 	"os"
+	"path/filepath"
 
 	"github.com/system-inc/adamic/internal/compiler_census"
 )
 
 func main() {
+	write := flag.Bool("write", false, "write "+compiler_census.MapPath+" instead of printing it")
+	flag.Parse()
 	root, workingDirectoryError := os.Getwd()
 	if workingDirectoryError != nil {
 		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
 		fmt.Fprintln(os.Stderr, "dependencies:", workingDirectoryError)
 		os.Exit(1)
 	}
-	packages, dependenciesError := compiler_census.Dependencies(root)
-	if dependenciesError != nil {
+	compilerMap, mapError := compiler_census.Map(root)
+	if mapError != nil {
 		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
-		fmt.Fprintln(os.Stderr, "dependencies:", dependenciesError)
+		fmt.Fprintln(os.Stderr, "dependencies:", mapError)
 		os.Exit(1)
 	}
-	encoded, encodeError := json.MarshalIndent(map[string]any{"version": 1, "packages": packages}, "", "  ")
+	encoded, encodeError := compilerMap.Encoded()
 	if encodeError != nil {
 		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
 		fmt.Fprintln(os.Stderr, "dependencies:", encodeError)
 		os.Exit(1)
 	}
-	if _, printError := fmt.Println(string(encoded)); printError != nil {
+	if *write {
+		if writeError := os.WriteFile(
+			filepath.Join(root, filepath.FromSlash(compiler_census.MapPath)),
+			encoded,
+			0o644,
+		); writeError != nil {
+			// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
+			fmt.Fprintln(os.Stderr, "dependencies: writing the map:", writeError)
+			os.Exit(1)
+		}
+		return
+	}
+	if _, printError := os.Stdout.Write(encoded); printError != nil {
 		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
-		fmt.Fprintln(os.Stderr, "dependencies: writing the census:", printError)
+		fmt.Fprintln(os.Stderr, "dependencies: writing the map:", printError)
 		os.Exit(1)
 	}
 }
