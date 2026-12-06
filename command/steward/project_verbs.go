@@ -1,0 +1,156 @@
+package main
+
+import (
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"strings"
+
+	"github.com/system-inc/steward-go/steward"
+
+	"github.com/system-inc/adamic/command/steward/closure"
+	"github.com/system-inc/adamic/command/steward/records"
+	"github.com/system-inc/adamic/command/steward/renames"
+	"github.com/system-inc/adamic/internal/toolchain"
+)
+
+// Adamic's own verbs beside the library's five standard commands, as cohere's steward has lay-only beside its own. The
+// steward library at v0.6.0 holds a closed set of standard commands (verify, measure, release, generate, explain) and
+// no way for a project to add one, so main reads these words before it hands the arguments to steward.Run. Each prints
+// a listing and judges nothing: verify's Renames and Records steps are where a listing becomes a finding.
+const (
+	closureVerb = "closure"
+	renamesVerb = "renames"
+	recordsVerb = "records"
+)
+
+// refusedExitCode is the contract's exit code for Refused: the verb judged nothing, an argument or an input it
+// couldn't read.
+const refusedExitCode = 2
+
+// projectVerbTools are what the project verbs read the tree through, handed in so a test stands in for what it
+// doesn't build a repository for.
+type projectVerbTools struct {
+	// printClosure writes the closure of the tree at root to output.
+	printClosure func(root string, output io.Writer) error
+}
+
+// realProjectVerbTools are the tools main runs the project verbs with.
+var realProjectVerbTools = projectVerbTools{printClosure: closure.Print}
+
+// runProjectVerb runs the project verb arguments name, and answers its exit code. isProjectVerb is false when the
+// first argument names none of them, and the arguments are then steward.Run's.
+func runProjectVerb(
+	arguments []string,
+	environment steward.Environment,
+	tools projectVerbTools,
+) (exitCode int, isProjectVerb bool) {
+	if len(arguments) == 0 {
+		return 0, false
+	}
+	refuse := func(problem error) int {
+		// Ignored: the exit code already reports the refusal, and standard error is the only place left to say why.
+		fmt.Fprintf(environment.StandardError, "steward %s: refused: %v\n", arguments[0], problem)
+		return refusedExitCode
+	}
+	switch arguments[0] {
+	case closureVerb:
+		if len(arguments) > 1 {
+			return refuse(
+				fmt.Errorf("closure takes no arguments, and was given %s", strings.Join(arguments[1:], " ")),
+			), true
+		}
+		printError := tools.printClosure(environment.WorkingDirectory, environment.StandardOutput)
+		if printError != nil {
+			return refuse(printError), true
+		}
+		return 0, true
+	case renamesVerb:
+		revisions, revisionsError := readRevisions(arguments[0], arguments[1:], environment)
+		if revisionsError != nil {
+			return refuse(revisionsError), true
+		}
+		git := renames.CommandGit(environment.WorkingDirectory, toolchain.GitEnvironment())
+		listing, listError := renames.List(git, revisions.base, revisions.candidate)
+		if listError != nil {
+			return refuse(listError), true
+		}
+		if writeError := writeRenames(environment.StandardOutput, revisions, listing); writeError != nil {
+			return refuse(writeError), true
+		}
+		return 0, true
+	case recordsVerb:
+		revisions, revisionsError := readRevisions(arguments[0], arguments[1:], environment)
+		if revisionsError != nil {
+			return refuse(revisionsError), true
+		}
+		listing, listError := records.List(environment.WorkingDirectory, revisions.base, revisions.candidate)
+		if listError != nil {
+			return refuse(listError), true
+		}
+		if writeError := listing.Write(environment.StandardOutput, records.Classes); writeError != nil {
+			return refuse(writeError), true
+		}
+		return 0, true
+	}
+	return 0, false
+}
+
+// revisions are the base and candidate a listing verb compares, each any revision git resolves to a commit.
+type revisions struct {
+	base      string
+	candidate string
+}
+
+// readRevisions reads a listing verb's --base and --candidate. The base defaults to STEWARD_BASE, the base a runner
+// hands every command, and the candidate to the checkout's `HEAD`. With neither --base nor STEWARD_BASE there is
+// nothing to compare against, and the verb is refused rather than guess one such as `HEAD^`.
+func readRevisions(verb string, arguments []string, environment steward.Environment) (revisions, error) {
+	flags := flag.NewFlagSet(verb, flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	base := flags.String("base", "", "the base to compare against, "+steward.VariableBase+" when not given")
+	candidate := flags.String("candidate", "HEAD", "the candidate the listing reads")
+	if parseError := flags.Parse(arguments); parseError != nil {
+		return revisions{}, fmt.Errorf("%w; %s takes [--base <revision>] [--candidate <revision>]", parseError, verb)
+	}
+	if flags.NArg() > 0 {
+		return revisions{}, fmt.Errorf(
+			"%s takes [--base <revision>] [--candidate <revision>], and was also given %s",
+			verb,
+			strings.Join(flags.Args(), " "),
+		)
+	}
+	read := revisions{base: *base, candidate: *candidate}
+	if read.base == "" {
+		read.base = environment.Variables[steward.VariableBase]
+	}
+	if read.base == "" {
+		return revisions{}, errors.New(
+			"no --base was given and " + steward.VariableBase + " is unset, so there is no base to compare against",
+		)
+	}
+	if read.candidate == "" {
+		return revisions{}, errors.New("--candidate is empty, and names no revision")
+	}
+	return read, nil
+}
+
+// writeRenames writes the renames listing: a line naming the base, the candidate and the counts, every hit a line,
+// then the hits in dated records, which are not findings, under a line of their own.
+func writeRenames(output io.Writer, compared revisions, listing renames.Listing) error {
+	var text strings.Builder
+	fmt.Fprintf(&text, "renames %s..%s: %d moves, %d hits, %d in dated records\n", compared.base, compared.candidate,
+		len(listing.Moves), len(listing.Hits), len(listing.RecordHits))
+	for _, hit := range listing.Hits {
+		fmt.Fprintln(&text, hit.String())
+	}
+	if len(listing.RecordHits) > 0 {
+		fmt.Fprintln(&text, "in dated records, which keep naming the paths of their day:")
+		for _, hit := range listing.RecordHits {
+			fmt.Fprintln(&text, "  "+hit.String())
+		}
+	}
+	_, writeError := io.WriteString(output, text.String())
+	return writeError
+}
