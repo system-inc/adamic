@@ -25,6 +25,8 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/system-inc/adamic/command/steward/records"
 )
 
 // Kind says which spelling of a move a hit names.
@@ -83,8 +85,8 @@ type Listing struct {
 	// Hits are every line of the candidate's text, records aside, that names an old spelling, sorted by file, line,
 	// old and new.
 	Hits []Hit
-	// RecordHits are the hits in dated records (RecordShapes), which are not findings: a record keeps naming the
-	// paths of its day.
+	// RecordHits are the hits in dated records (records.RecordShapes), which are not findings: a record keeps naming
+	// the paths of its day.
 	RecordHits []Hit
 }
 
@@ -690,7 +692,7 @@ func hitsIn(git Git, candidateCommit string, spellings []spelling) (hits []Hit, 
 			}
 			fileHits = append(fileHits, anchorHits(file, source, anchors)...)
 		}
-		if isRecord(file) {
+		if _, isRecord := records.RecordShapeOf(file); isRecord {
 			recordHits = append(recordHits, fileHits...)
 		} else {
 			hits = append(hits, fileHits...)
@@ -760,6 +762,26 @@ func insideNew(text string, start int, end int, newText string) bool {
 	return false
 }
 
+// atCommit says whether the path at start in text is read at a commit, as git show spells it: a commit's hex name of 7
+// to 40 digits, standing alone, and a colon right before it (git show 4d86c305:internal/native/runtime/input.c). That
+// names where the path was at that commit, which no later move changes, so it is right as written.
+func atCommit(text string, start int) bool {
+	if start == 0 || text[start-1] != ':' {
+		return false
+	}
+	digits := 0
+	for index := start - 2; index >= 0 && isHexDigit(text[index]); index-- {
+		digits++
+	}
+	before := start - 2 - digits
+	return digits >= 7 && digits <= 40 && (before < 0 || !isNameByte(text[before]))
+}
+
+// isHexDigit is a lowercase hexadecimal digit, as git spells a commit's name.
+func isHexDigit(character byte) bool {
+	return (character >= '0' && character <= '9') || (character >= 'a' && character <= 'f')
+}
+
 // lineHits answers the hits on one line: each old path that stands there as whole path segments, the longest one
 // where several overlap, so a line naming a moved file inside a moved folder is one hit, not two.
 func lineHits(file string, line grepLine, spellings []spelling) []Hit {
@@ -780,7 +802,8 @@ func lineHits(file string, line grepLine, spellings []spelling) []Hit {
 			}
 			start := offset + index
 			end := start + len(each.oldText)
-			if wholeSegments(line.text, start, end, each.oldText) && !insideNew(line.text, start, end, each.newText) {
+			if wholeSegments(line.text, start, end, each.oldText) && !insideNew(line.text, start, end, each.newText) &&
+				!atCommit(line.text, start) {
 				found = append(found, occurrence{start: start, end: end, spelling: each})
 			}
 			offset = start + 1

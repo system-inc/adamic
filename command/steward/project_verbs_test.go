@@ -60,7 +60,7 @@ func TestRenamesVerbPrintsEveryHit(test *testing.T) {
 	}
 	want := "renames " + base + ".." + candidate + ": 2 moves, 2 hits, 1 in dated records\n" +
 		"README.md:1: names tools, now scripts (Folder)\n" +
-		"notes/guide.md:2: names tools, now scripts (Folder)\n" +
+		"guide/start.md:2: names tools, now scripts (Folder)\n" +
 		"in dated records, which keep naming the paths of their day:\n" +
 		"  results/run.log:1: names tools, now scripts (Folder)\n"
 	if ran.standardOutput != want {

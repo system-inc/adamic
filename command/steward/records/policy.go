@@ -37,23 +37,103 @@ var codeSuffixes = []string{".go", ".ts", ".tsx", ".mts", ".cts", ".js", ".mjs",
 // dumpName is a file named as a dump (dump.sql, db-dump.json, heap_dumps.txt), and not a word holding one (hexdump.go).
 var dumpName = regexp.MustCompile(`(?:^|[-_.])dumps?(?:[-_.]|$)`)
 
-// recordShape is one of Adamic's own shapes of dated record, with what it is.
-type recordShape struct {
-	pattern     *regexp.Regexp
-	description string
+// RecordShape is one path shape of Adamic's dated records: files that say what happened at one time, such as a run's
+// log, a review's evidence or a report. A record rightly keeps naming the paths of its day after a later change moves
+// them, so the renames listing never counts its text as a finding, and this listing names a push of one as a record.
+type RecordShape struct {
+	// Name is the shape as a reviewer reads it, a glob.
+	Name string
+	// Description says what the shape holds, as a listed file's reason.
+	Description string
+	Matches     func(filePath string) bool
 }
 
-// recordShapes are Adamic's dated records the hook's shapes don't all see: evidence a change was proved by, reviewers'
-// probes and their runs, and a run's output under its stamp. They hold until #m5e8zcz moves records out of the tree.
-// The list is policy a candidate could loosen for itself, so once the listing runs on a Land it belongs read from the
-// base.
-var recordShapes = []recordShape{
-	{pattern: regexp.MustCompile(`(^|/)evidence/`), description: "evidence, under an evidence/ directory"},
-	{pattern: regexp.MustCompile(`^review/`), description: "a reviewer's probe or its run, under review/"},
+// runStamp is a run's directory under runs/, named for the moment it started
+// (stage3/meter/runs/20261007T053859Z.fVzNrN/).
+var runStamp = regexp.MustCompile(`(^|/)runs/[0-9]{8}T[0-9]{6}Z[^/]*/`)
+
+// RecordShapes are Adamic's dated records, the one list both the records listing and the renames listing read. They are
+// the shapes zero's folder waves and the records sweep (#m5e8zcz) treat as records: runs' logs and output, evidence a
+// change was proved by, reviewers' probes, notes, reports and validation runs. They hold until #m5e8zcz moves records
+// out of the tree. The list is policy a candidate could loosen for itself, so once a listing runs on a Land it belongs
+// read from the base.
+var RecordShapes = []RecordShape{
 	{
-		pattern:     regexp.MustCompile(`(^|/)runs/[0-9]{8}T[0-9]{6}Z[^/]*/`),
-		description: "a dated run, under runs/<stamp>/",
+		Name:        "**/*.log",
+		Description: "a run's log, a .log file",
+		Matches:     func(filePath string) bool { return strings.HasSuffix(filePath, ".log") },
 	},
+	{
+		Name:        "**/logs/*.jsonl",
+		Description: "a run's go test -json output, under logs/",
+		Matches: func(filePath string) bool {
+			return strings.HasSuffix(filePath, ".jsonl") && path.Base(path.Dir(filePath)) == "logs"
+		},
+	},
+	{
+		Name:        "**/evidence/**",
+		Description: "evidence, under an evidence/ directory",
+		Matches:     underFolder(func(name string) bool { return name == "evidence" }),
+	},
+	{
+		Name:        "**/*_evidence/**",
+		Description: "evidence, under a <name>_evidence/ directory",
+		Matches:     underFolder(func(name string) bool { return strings.HasSuffix(name, "_evidence") }),
+	},
+	{
+		Name:        "**/runs/<stamp>/**",
+		Description: "a dated run, under runs/<stamp>/",
+		Matches:     runStamp.MatchString,
+	},
+	{
+		Name:        "review/**",
+		Description: "a reviewer's probe or its run, under review/",
+		Matches:     func(filePath string) bool { return strings.HasPrefix(filePath, "review/") },
+	},
+	{
+		Name:        "**/notes/**",
+		Description: "a dated note, under a notes/ directory",
+		Matches:     underFolder(func(name string) bool { return name == "notes" }),
+	},
+	{
+		Name:        "**/*{REPORT,VALIDATION}*",
+		Description: "a report, a file named for a REPORT or a VALIDATION",
+		Matches: func(filePath string) bool {
+			name := path.Base(filePath)
+			return strings.Contains(name, "REPORT") || strings.Contains(name, "VALIDATION")
+		},
+	},
+	{
+		Name:        "**/validation{,-*}/**",
+		Description: "a validation run, under a validation/ or validation-<name>/ directory",
+		Matches: underFolder(func(name string) bool {
+			return name == "validation" || strings.HasPrefix(name, "validation-")
+		}),
+	},
+	{
+		Name:        "**/auditcorpus/**",
+		Description: "an audit's captured corpus, under auditcorpus/",
+		Matches:     underFolder(func(name string) bool { return name == "auditcorpus" }),
+	},
+}
+
+// underFolder answers whether a path lies under a folder whose name named accepts, at any depth.
+func underFolder(named func(name string) bool) func(filePath string) bool {
+	return func(filePath string) bool {
+		segments := strings.Split(filePath, "/")
+		return slices.ContainsFunc(segments[:len(segments)-1], named)
+	}
+}
+
+// RecordShapeOf is the first of RecordShapes that filePath, relative to the root with forward slashes, has, and
+// whether it has one.
+func RecordShapeOf(filePath string) (RecordShape, bool) {
+	for _, shape := range RecordShapes {
+		if shape.Matches(filePath) {
+			return shape, true
+		}
+	}
+	return RecordShape{}, false
 }
 
 // regexpTablesGenerator and lintInventoryGenerator say what writes each generated file.
@@ -96,10 +176,9 @@ func dataShape(filePath string) string {
 
 // declaredRecord is which of Adamic's record shapes filePath has, or empty when it has none.
 func declaredRecord(filePath string) string {
-	for _, shape := range recordShapes {
-		if shape.pattern.MatchString(filePath) {
-			return shape.description
-		}
+	shape, found := RecordShapeOf(filePath)
+	if !found {
+		return ""
 	}
-	return ""
+	return shape.Description
 }
