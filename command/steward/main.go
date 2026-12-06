@@ -1,0 +1,98 @@
+// Command steward is Adamic's own steward, built on the steward library: the standard commands a runner and a person
+// run against this tree, each a list of steps the library orders, times and reports. Run it from the repository's root:
+//
+//	go run ./command/steward verify
+//	go run ./command/steward generate
+//	go run ./command/steward explain
+//
+// and Adamic's own verbs beside them, each printing a listing and judging nothing (project_verbs.go):
+//
+//	go run ./command/steward closure                                      every pin a machine must hold, as JSON
+//	go run ./command/steward renames [--base <sha>] [--candidate <sha>]   every line still naming a moved path
+//	go run ./command/steward records [--base <sha>] [--candidate <sha>]   every file a public push could read as data
+package main
+
+import (
+	"bytes"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/system-inc/steward-go/report"
+	"github.com/system-inc/steward-go/steward"
+)
+
+// projectAt is Adamic as its steward declares it, its toolchains read from the go.mod at root, so the version
+// explain names is the one the go command selects and never a second copy of it. Explain comes from the library.
+//
+// No step runs one of Adamic's tools yet, so none reads command/steward/outcomes. The step that first runs a tool (a
+// gate recipe, run.py, the meter) reads the tool's exit and words through it, rather than reading a bare code.
+func projectAt(root string) (steward.Project, error) {
+	goModule, readError := os.ReadFile(filepath.Join(root, "go.mod"))
+	if readError != nil {
+		return steward.Project{}, fmt.Errorf(
+			"go.mod couldn't be read, and it names the toolchain this steward declares: %w",
+			readError,
+		)
+	}
+	toolchains, toolchainsError := toolchainsOf(goModule)
+	if toolchainsError != nil {
+		return steward.Project{}, toolchainsError
+	}
+	return steward.Project{
+		Name:       "adamic",
+		Toolchains: toolchains,
+		Verify: &steward.Command{Steps: []steward.Step{
+			{Name: renamesStep, Phase: report.PhasePreflight, Run: checkRenames, Description: checkRenamesDescription},
+			{Name: recordsStep, Phase: report.PhasePreflight, Run: checkRecords, Description: checkRecordsDescription},
+			{Name: "Generated", Phase: report.PhaseCheck, Run: checkGenerated, Description: checkGeneratedDescription},
+		}},
+		Generate: &steward.Command{Steps: []steward.Step{
+			{Name: "Generated", Phase: report.PhaseBuild, Run: generate, Description: generateDescription},
+		}},
+	}, nil
+}
+
+// toolchainsOf reads the Go toolchain a go.mod builds with: its toolchain line when it has one, and otherwise its go
+// line, since that is the version the go command then selects. The version is spelled without its go prefix, as
+// `go env GOVERSION` reports it once that prefix is taken off.
+func toolchainsOf(goModule []byte) (map[string]string, error) {
+	var language string
+	var toolchain string
+	for line := range bytes.Lines(goModule) {
+		words := strings.Fields(string(line))
+		if len(words) != 2 {
+			continue
+		}
+		switch words[0] {
+		case "go":
+			language = words[1]
+		case "toolchain":
+			toolchain = strings.TrimPrefix(words[1], "go")
+		}
+	}
+	switch {
+	case toolchain != "":
+		return map[string]string{"go": toolchain}, nil
+	case language != "":
+		return map[string]string{"go": language}, nil
+	}
+	return nil, fmt.Errorf("go.mod has neither a toolchain line nor a go line, so the Go it builds with can't be read")
+}
+
+func main() {
+	environment := steward.FromProcess()
+	if exitCode, isProjectVerb := runProjectVerb(os.Args[1:], environment, realProjectVerbTools); isProjectVerb {
+		os.Exit(exitCode)
+	}
+	project, projectError := projectAt(environment.WorkingDirectory)
+	if projectError != nil {
+		// Without a project there is no command to begin, so the refusal is said as Run says one before Begin, with
+		// the contract's exit code for Refused.
+		// Ignored: exit 2 already reports the refusal, and standard error is the only place left to say why.
+		fmt.Fprintf(environment.StandardError, "steward: refused: %v\n", projectError)
+		os.Exit(2)
+	}
+	os.Exit(steward.Run(project, os.Args[1:], environment))
+}
