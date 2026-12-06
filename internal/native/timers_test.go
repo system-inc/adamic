@@ -73,7 +73,11 @@ func timerNodeRun(test *testing.T, mode string, formatted bool) leak_check.Run {
 	nodeArguments := []string{}
 	if formatted {
 		// The unchanged house oracle reports uncaught errors exactly as
-		// adamic_uncaught: one panic line and exit 70 (raw Node exits 1).
+		// adamic_uncaught: one panic line and exit 70 (raw Node exits 1). adamic.mjs re-exports json_encode.mjs and
+		// json_decode.mjs.
+		// Reads: oracle/adamic.mjs
+		// Reads: oracle/json_decode.mjs
+		// Reads: oracle/json_encode.mjs
 		runtime, absolutePathError := filepath.Abs("../../oracle/adamic.mjs")
 		if absolutePathError != nil {
 			test.Fatal(absolutePathError)

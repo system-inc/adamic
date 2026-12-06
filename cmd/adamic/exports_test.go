@@ -54,6 +54,7 @@ func TestWasiExports(test *testing.T) {
 	directory := test.TempDir()
 	binary := filepath.Join(directory, "exports.wasm")
 	table := filepath.Join(directory, "exports.json")
+	// Reads: internal/native/wasm/exports/types.a
 	source, absolutePathError := filepath.Abs("../../internal/native/wasm/exports/types.a")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
@@ -84,6 +85,9 @@ func TestWasiExports(test *testing.T) {
 	}
 	timeoutContext, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
+	// oracle.mjs imports the wrapper, ../exports.mjs.
+	// Reads: internal/native/wasm/exports/oracle.mjs
+	// Reads: internal/native/wasm/exports.mjs
 	command := exec.CommandContext(
 		timeoutContext,
 		"node",

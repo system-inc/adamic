@@ -81,6 +81,16 @@ func declaredBelowAReason() {
 	_ = walkUnder(filepath.Join("..", ".."))
 }
 
+// A walk that reads names alone, and one bounded by a generated list, declare themselves in their own forms.
+func declaredByNamesAlone() {
+	// Reads paths: internal/native_runtime/*
+	_ = filepath.WalkDir("../..", visit)
+}
+
+func declaredByAGeneratedList() {
+	_ = walkUnder(filepath.Join("..", "..")) // Reads generated: cloud/fast-gate/generated.json
+}
+
 func declaredWalkUp(t *testing.T) {
 	// Reads: **/*_test.go
 	_ = walkUnder(repositoryRoot(t))

@@ -140,6 +140,9 @@ func TestOriginalCycleLedger(test *testing.T) {
 		}
 		visit(file.AsNode())
 	}
+	// Reads: stage3/fixtures/cycles/ledger.json
+	// Reads: stage3/fixtures/cycles/order.json
+	// Reads: stage3/fixtures/cycles/trace.json.gz
 	bucket := filepath.Join("..", "..", "..", "stage3", "fixtures", "cycles")
 	input, openError := os.Open(filepath.Join(bucket, "trace.json.gz"))
 	if openError != nil {

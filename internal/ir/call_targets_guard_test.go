@@ -25,6 +25,11 @@ import (
 // while they emit the call; even those must still contain their stated read.
 type targetReader struct{ owner, reason string }
 
+// checkCallTargetReaders parses every Go file, tests included, of the four packages it checks.
+// Reads: internal/flow/*.go
+// Reads: internal/fresh/*.go
+// Reads: internal/lower/*.go
+// Reads: internal/native/*.go
 var targetReaders = map[string]targetReader{
 	"internal/native/region_plan.go:environmentEscapes:CallClosure.Closure": {
 		"runtime",

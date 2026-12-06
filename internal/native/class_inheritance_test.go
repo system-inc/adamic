@@ -11,6 +11,7 @@ import (
 
 func inheritanceMemoryProgram(test *testing.T) *ir.Program {
 	test.Helper()
+	// Reads: internal/oracle/testdata/class_inheritance_memory.a
 	checked, loadError := load.Load([]string{"../oracle/testdata/class_inheritance_memory.a"})
 	if loadError != nil {
 		test.Fatal(loadError)

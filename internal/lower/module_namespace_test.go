@@ -62,6 +62,7 @@ func TestModuleNamespaceLimitsStayLoud(test *testing.T) {
 
 func TestModuleNamespaceInitializedReadProof(test *testing.T) {
 	test.Parallel()
+	// Reads: internal/oracle/testdata/module_namespace_reads/direct_initialized.a
 	path := filepath.Join("..", "oracle", "testdata", "module_namespace_reads", "direct_initialized.a")
 	program, loadError := load.Load([]string{path})
 	if loadError != nil {

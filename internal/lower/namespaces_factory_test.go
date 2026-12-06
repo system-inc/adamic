@@ -15,6 +15,7 @@ import (
 
 func TestParserFactoryBindingHoisting(test *testing.T) {
 	test.Parallel()
+	// Reads: internal/oracle/testdata/namespaces_parser_factory.a
 	path, absolutePathError := filepath.Abs("../oracle/testdata/namespaces_parser_factory.a")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)

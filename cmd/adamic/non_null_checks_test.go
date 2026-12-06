@@ -26,6 +26,7 @@ func TestNonNullExplainChecks(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
+			// Reads: internal/oracle/testdata/non_null_*.ts
 			path := "internal/oracle/testdata/non_null_checked_" + probe.name + ".ts"
 			expression := "value!"
 			if probe.name == "refuse_undefined" || probe.name == "refuse_null" {

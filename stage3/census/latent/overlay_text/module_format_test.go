@@ -209,6 +209,8 @@ func moduleFormatCheckGap(source string) error {
 func TestMainTemplatesCheckModuleFormatFirst(test *testing.T) {
 	test.Parallel()
 	templates := 0
+	// Every .go.txt template under stage3, in any directory.
+	// Reads: stage3/*.go.txt
 	walkError := filepath.WalkDir("../../../../stage3", func(path string, entry os.DirEntry, pathError error) error {
 		if pathError != nil || entry.IsDir() || !strings.HasSuffix(path, ".go.txt") {
 			return pathError

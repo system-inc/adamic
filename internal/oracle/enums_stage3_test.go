@@ -35,6 +35,7 @@ func init() {
 		lowers  bool
 		checked bool
 	}{"internal/oracle/testdata/enums_names.a", true, false})
+	// Reads: stage3/fixtures/enums/07_regex_array_map.a
 	fixtures = append(fixtures, struct {
 		path            string
 		lowers, checked bool

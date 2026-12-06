@@ -12,6 +12,7 @@ import (
 func TestBorrowChainDeclarations(test *testing.T) {
 	test.Parallel()
 	for _, fixture := range []string{"walk", "write", "reassigned", "capture"} {
+		// Reads: internal/oracle/testdata/borrow_chain_*.a
 		loaded, loadError := load.Load([]string{"../oracle/testdata/borrow_chain_" + fixture + ".a"})
 		if loadError != nil {
 			test.Fatal(loadError)
