@@ -8,6 +8,7 @@ import (
 
 func TestOptionalIndexingMapShapeRefused(test *testing.T) {
 	test.Parallel()
+	// Reads: review/optional-indexing/map-shape.a
 	source, readError := os.ReadFile("../../review/optional-indexing/map-shape.a")
 	if readError != nil {
 		test.Fatal(readError)

@@ -14,6 +14,7 @@ import (
 
 func TestMigratedNonNullFixturesRemainCovered(test *testing.T) {
 	test.Parallel()
+	// Reads: documentation/verification/non-null-fixture-migration.json
 	data, readError := os.ReadFile(
 		filepath.Join(repository, "documentation/verification/non-null-fixture-migration.json"),
 	)

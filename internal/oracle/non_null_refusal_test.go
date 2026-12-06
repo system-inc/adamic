@@ -11,6 +11,7 @@ import (
 
 func TestNonNullAdamicRefusal(test *testing.T) {
 	test.Parallel()
+	// Reads: stage3/census/repro/r05/main.a
 	for _, fixture := range []struct{ path, position string }{
 		{"stage3/census/repro/r05/main.a", ":2:59"},
 		{"internal/oracle/testdata/non_null_refused/initialized.a", ":73:16"},

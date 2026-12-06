@@ -88,6 +88,9 @@ func manifestUnit(path, name string) (unit, error) {
 // titles and upstream exit, and this checks it passed with the counts the manifest expects.
 func runManifestShard(test *testing.T, name string) {
 	test.Helper()
+	// adapted_tree.Product keys the tree through build_cache, which lists what the checkout tracks with git ls-files
+	// and diff-files, and git reads the root .gitattributes to compare a file whose stat changed.
+	// Reads: .gitattributes
 	tree := filepath.Join(adapted_tree.Product(test), "tree")
 	root := repositoryRoot(test)
 	selected, manifestUnitError := manifestUnit(filepath.Join(root, "stage3/lane/shards.json"), name)

@@ -221,6 +221,7 @@ func runtimeParserAcceptance(test *testing.T, wasi bool, mutateMessage ...bool) 
 
 func runtimeRegexCompilerCases(test *testing.T) ([][]string, int) {
 	test.Helper()
+	// Reads: internal/regexp/testdata/*
 	data, readError := os.ReadFile("../regexp/testdata/test262.json")
 	if readError != nil {
 		test.Fatal(readError)

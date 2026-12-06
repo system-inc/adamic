@@ -123,6 +123,12 @@ var nodeDeclarationFiles = []string{
 // exclude, or a refused source dropped from it, and this fails naming it.
 func TestEachSourceHasOneProject(test *testing.T) {
 	test.Parallel()
+	// sources walks each of the include directories projects.go names.
+	// Reads: dedication/*
+	// Reads: internal/load/testdata/*
+	// Reads: internal/oracle/testdata/*
+	// Reads: stage1/*
+	// Reads: bench/*
 	all, sourcesError := sources(repository)
 	if sourcesError != nil {
 		test.Fatal(sourcesError)

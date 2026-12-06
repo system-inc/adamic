@@ -408,6 +408,7 @@ func buildBridgeProduct(test testing.TB, repository, directory, name string) err
 			"-o",
 			destination,
 		)
+		// Reads: bridge/typescript_go/archive/boundary.c
 		mutants := map[string][3]string{
 			"length.a": {
 				"bridge/typescript_go/archive/main.go",
@@ -460,9 +461,11 @@ func buildBridgeProduct(test testing.TB, repository, directory, name string) err
 		))
 	}
 	if name == "region-stage0" || name == "linkage.test" {
+		// Reads: internal/native_runtime/c/tsgo.c
 		path, before, after := "internal/native_runtime/c/tsgo.c",
 			"adamic_object_new_in(region, &shape)", "adamic_object_new(&shape)"
 		if name == "linkage.test" {
+			// Reads: internal/lower/lowering_tsgo.go
 			path, before, after = "internal/lower/lowering_tsgo.go",
 				"if !lowering.program.TsGoEnabled() {", "if false {"
 		}

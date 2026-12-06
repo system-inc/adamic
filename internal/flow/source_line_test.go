@@ -37,6 +37,7 @@ func TestEveryStatementIsClassified(test *testing.T) {
 		classified[name] = "nested control flow"
 	}
 	found := map[string]bool{}
+	// Reads: internal/ir/*.go
 	files, globError := filepath.Glob("../ir/*.go")
 	if globError != nil {
 		test.Fatal(globError)

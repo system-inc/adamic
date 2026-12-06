@@ -11,6 +11,7 @@ import (
 
 // smokeList is the gate's smoke set, one fixture per feature family and each fixture a whole gate once caught:
 // "fixture" for TestNativeAgreesWithNode, "Lane fixture" for another lane.
+// Reads: cloud/fast-gate/smoke.txt
 const smokeList = "cloud/fast-gate/smoke.txt"
 
 // Every smoke entry is a fixture its lane runs, so oracle's own units run the whole smoke set whenever their key moves:

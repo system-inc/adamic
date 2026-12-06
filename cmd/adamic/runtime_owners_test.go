@@ -115,6 +115,7 @@ func productsBuildKey(test *testing.T, root, key string, features []string) bool
 // under the real tracer, with an empty cache, in the unit's review evidence.
 func TestCommandRuntimeProductsWaitForOwners(test *testing.T) {
 	test.Parallel()
+	// Reads: cloud/fast-gate/product-order.json
 	contents, readError := os.ReadFile("../../cloud/fast-gate/product-order.json")
 	if readError != nil {
 		test.Fatal(readError)
