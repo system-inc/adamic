@@ -30,9 +30,8 @@ const checkRenamesDescription = "no tracked text, dated records aside, still nam
 	"moved from " + steward.VariableBase + "; runs only when " + steward.VariableBase + " is set"
 
 // checkRecordsDescription says what verify's Records step checks.
-const checkRecordsDescription = "names each file the change adds or changes that ahra's push hook would refuse on " +
-	"a push to the public repository, as a warning that fails nothing; runs only when " + steward.VariableBase +
-	" is set"
+const checkRecordsDescription = "no file the change adds or changes is one ahra's push hook would refuse on a push " +
+	"to the public repository; runs only when " + steward.VariableBase + " is set"
 
 // judgedChange is the change a Preflight step reads: the base and candidate commits, and the repository that holds
 // their history.
@@ -153,9 +152,9 @@ func checkRenames(stepContext *steward.Context) error {
 }
 
 // checkRecords is verify's Records step: a Finding for each file the change adds or changes that ahra's push hook
-// would refuse on a push to the public repository, and the listing's counts on the step's output. It fails nothing:
-// whether such a push is held at the hook or here is Kirk's to decide (#txnr4vs), so until then it warns ahead of the
-// push and never turns verify red. A history that can't be read is a refusal, as it is for Renames.
+// would refuse on a push to the public repository, and one Failure naming them all, each with why, when there is any,
+// so a change that would trip the hook goes red here rather than at the push. The listing's counts go on the step's
+// output. A history that can't be read is a refusal, as it is for Renames.
 func checkRecords(stepContext *steward.Context) error {
 	change, hasBase, changeError := readJudgedChange(stepContext)
 	if changeError != nil {
@@ -174,18 +173,39 @@ func checkRecords(stepContext *steward.Context) error {
 	if writeError := listing.Write(stepContext.StandardOutput, nil); writeError != nil {
 		return writeError
 	}
+	var lines []string
 	for _, entry := range listing.Entries {
-		if !entry.HookRefuses {
+		if entry.HookRefusal == "" {
 			continue
 		}
+		// Each line as the hook lists a refused file, its path and why.
+		lines = append(lines, fmt.Sprintf("%s (%s)", entry.Path, entry.HookRefusal))
 		if findingError := stepContext.Finding(report.Finding{
 			File: new(entry.Path),
 			Rule: "PublicPush" + string(entry.Class),
-			Message: fmt.Sprintf("ahra's push hook would refuse it on a push to the public repository: %s, %s",
-				entry.Class, entry.Reason),
+			Message: fmt.Sprintf(
+				"ahra's push hook would refuse it on a push to the public repository: %s; it is %s, %s",
+				entry.HookRefusal,
+				entry.Class,
+				entry.Reason,
+			),
 		}); findingError != nil {
 			return findingError
 		}
 	}
-	return nil
+	if len(lines) == 0 {
+		return nil
+	}
+	return stepContext.Failure(report.Failure{
+		Message: counted(
+			len(lines),
+			"file reads",
+			"files read",
+		) + " as data to ahra's push hook, which would refuse a push of them to the public repository; " +
+			"data, exports, logs and notes go only to a private repository",
+		Lines: lines,
+		Rerun: new(
+			fmt.Sprintf("go run ./command/steward records --base %s --candidate %s", change.base, change.candidate),
+		),
+	})
 }
