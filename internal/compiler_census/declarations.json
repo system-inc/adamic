@@ -1,0 +1,71 @@
+{
+    "version": 1,
+    "edges": {
+        "internal/native": {
+            "dependencies": ["bridge/typescript_go/archive"],
+            "why": "internal/native's tests link the TypeScript checker's C archive, ./bridge/typescript_go/archive built with go build -buildmode=c-archive as a product ahead (units_tsgo_test.go's tsgoArchive), which no import names, so a change to the archive's package must rerun them (#vah7g5n, #bgy89ez)"
+        },
+        "internal/split": {
+            "dependencies": ["internal/oracle"],
+            "why": "internal/split's oracle_fixtures_test.go reads the fixture registry internal/oracle's TestProduct_OracleCompilingFixtures writes, keyed by oracle's whole test closure (build_cache.GoTestInputs), which no import of split's names, so an oracle test edit that moves the registry must rerun split (#vah7g5n)"
+        },
+        "stage3/census/scan-all": {
+            "dependencies": ["stage3/census/latent/refusal_rewrite"],
+            "why": "scan-all's production product (products_test.go) builds its overlay with stage3/census/latent/refusal_rewrite among the product's files, never imported, so a change to it must rerun scan-all's tests"
+        },
+        "stage3/lane": {
+            "dependencies": ["stage3/lane/adapted_tree"],
+            "why": "lane's shard tests run against the adapted TypeScript tree, stage3/lane/adapted_tree's product (adapted_tree.Product), so a change that moves that product must move lane's key; lane is a declared launcher that never runs the compiler, so this is its whole entry (#qwfw9pv)"
+        }
+    },
+    "launchers": {
+        "stage3/lane/adapted_tree": {
+            "runs": ["git", "node", "python3"],
+            "tree": [
+                {
+                    "place": "stage3/typescript/node_modules/@esbuild/linux-x64/bin/esbuild",
+                    "trace": "J-40fy5rk"
+                }
+            ],
+            "why": "builds the adapted TypeScript tree: stage3/apply.py adapts the pinned checkout, node runs hereby's tasks in it (esbuild under them), and git packs it; none of it runs the compiler (J-crks9vh, J-40fy5rk). An interpreter in the tree launders nothing: every exec it starts is held to runs and tree in turn"
+        },
+        "stage3/lane": {
+            "runs": ["git", "gofmt", "node", "python3", "sh"],
+            "tree": [
+                {
+                    "place": "/bin/sh",
+                    "trace": "J-xf8xppa"
+                },
+                {
+                    "place": "/usr/bin/bash",
+                    "trace": "J-xf8xppa"
+                },
+                {
+                    "place": "/usr/bin/dirname",
+                    "trace": "J-xf8xppa"
+                },
+                {
+                    "place": "/usr/bin/env",
+                    "trace": "J-xf8xppa"
+                },
+                {
+                    "place": "/usr/bin/gzip",
+                    "trace": "J-xf8xppa"
+                },
+                {
+                    "place": "/usr/bin/tar",
+                    "trace": "J-xf8xppa"
+                },
+                {
+                    "place": "/usr/lib/git-core/git",
+                    "trace": "J-py800fx"
+                },
+                {
+                    "place": "/usr/bin/sleep",
+                    "trace": "J-cesswx1"
+                }
+            ],
+            "why": "runs the TypeScript test shards over the adapted tree, each a stage3 script under python3, git to read the pinned upstream, and sh to hold a deadline over a child in its python wrapper test (stage3/lane/python_test.go); its shards' scripts run node, sh, bash, tar, gzip, dirname and env (J-xf8xppa), git runs its own binary again from its exec path, /usr/lib/git-core/git, the same bytes as /usr/bin/git (J-py800fx), its python wrapper test holds a deadline over sh running sleep (stage3/lane/python_test.go, J-cesswx1), and gofmt formats what one pipes it, reading no source (J-r9dd7rh). None of it runs the compiler, which the tree, stage3/lane/adapted_tree's product, was built without (J-gab3b8t, J-zqtqxh6). An interpreter in the tree launders nothing: every exec it starts is held to runs and tree in turn"
+        }
+    }
+}

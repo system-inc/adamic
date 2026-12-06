@@ -1,12 +1,11 @@
 package compiler_census
 
 import (
-	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"sort"
-	"strings"
 	"testing"
 
 	"github.com/system-inc/adamic/internal/toolchain"
@@ -21,7 +20,6 @@ import (
 // fails).
 func TestDependenciesFollowTheMarkers(test *testing.T) {
 	test.Parallel()
-	root := test.TempDir()
 	files := map[string]string{
 		"go.mod":                          "module example.com/standin\n\ngo 1.24\n",
 		"imports/imports.go":              "package imports\n\nconst compiler = \"github.com/system-inc/adamic/internal/lower\"\n",
@@ -34,51 +32,20 @@ func TestDependenciesFollowTheMarkers(test *testing.T) {
 	for _, directory := range Compiler {
 		files[directory+"/package.go"] = "package " + filepath.Base(directory) + "\n"
 	}
-	for name, content := range files {
-		path := filepath.Join(root, filepath.FromSlash(name))
-		if createDirectoryError := os.MkdirAll(filepath.Dir(path), 0o755); createDirectoryError != nil {
-			test.Fatal(createDirectoryError)
-		}
-		if writeError := os.WriteFile(path, []byte(content), 0o644); writeError != nil {
-			test.Fatal(writeError)
-		}
-	}
-	for _, arguments := range [][]string{{"init", "-q"}, {"add", "."}, {
-		"-c",
-		"user.name=census",
-		"-c",
-		"user.email=census@example.com",
-		"-c",
-		"commit.gpgsign=false",
-		"commit",
-		"-qm",
-		"stand-in",
-	}} {
-		if output, combinedOutputError := toolchain.GitCommandIn(
-			root,
-			arguments...,
-		).CombinedOutput(); combinedOutputError != nil {
-			test.Fatalf("git %v: %v\n%s", arguments, combinedOutputError, output)
-		}
-	}
+	root := standIn(test, files)
 	// A runner's source: the tracked files and the manifest build-tree writes, with no .git.
 	source := test.TempDir()
-	for name, content := range files {
-		path := filepath.Join(source, filepath.FromSlash(name))
-		if createDirectoryError := os.MkdirAll(filepath.Dir(path), 0o755); createDirectoryError != nil {
-			test.Fatal(createDirectoryError)
-		}
-		if writeError := os.WriteFile(path, []byte(content), 0o644); writeError != nil {
-			test.Fatal(writeError)
-		}
-	}
+	writeFiles(test, source, files)
 	if writeError := tracked.Write(root, source); writeError != nil {
 		test.Fatal(writeError)
 	}
 	want := append([]string{"fixture", "imports", "launches"}, Compiler...)
 	sort.Strings(want)
 	for _, directory := range []string{root, source} {
-		dependencies, dependenciesError := Dependencies(directory)
+		dependencies, dependenciesError := Dependencies(
+			directory,
+			Platform{OperatingSystem: runtime.GOOS, Architecture: runtime.GOARCH},
+		)
 		if dependenciesError != nil {
 			test.Fatal(dependenciesError)
 		}
@@ -94,45 +61,6 @@ func TestDependenciesFollowTheMarkers(test *testing.T) {
 			test.Fatalf("consumers in %s: %v, want %v", directory, got, want)
 		}
 	}
-}
-
-// Every package the hand-kept map declares is one the census derives, so the readers can take the census in its place
-// and select nothing less (#ng0ksed). Mutant: drop the launch evidence (cmd/adamic-gocacheprog, internal/tracked and
-// internal/build_cache/cmd/traced, each declared, are missed).
-func TestDependenciesCoverTheDeclaredMap(test *testing.T) {
-	test.Parallel()
-	root, absolutePathError := filepath.Abs(filepath.Join("..", ".."))
-	if absolutePathError != nil {
-		test.Fatal(absolutePathError)
-	}
-	content, readError := os.ReadFile(filepath.Join(root, "cloud", "fast-gate", "compiler-dependencies.json"))
-	if os.IsNotExist(readError) {
-		test.Skip("no hand-kept map to cover: the census is the map")
-	}
-	if readError != nil {
-		test.Fatal(readError)
-	}
-	var declared struct {
-		Packages map[string][]string `json:"packages"`
-	}
-	if decodeError := json.Unmarshal(content, &declared); decodeError != nil {
-		test.Fatal(decodeError)
-	}
-	dependencies, dependenciesError := Dependencies(root)
-	if dependenciesError != nil {
-		test.Fatal(dependenciesError)
-	}
-	var missed []string
-	for directory := range declared.Packages {
-		if _, derived := dependencies[directory]; !derived {
-			missed = append(missed, directory)
-		}
-	}
-	sort.Strings(missed)
-	if len(missed) > 0 {
-		test.Fatalf("the census misses declared compiler consumers: %s", strings.Join(missed, ", "))
-	}
-	test.Logf("%d declared, each derived among the census's %d", len(declared.Packages), len(dependencies))
 }
 
 // cmd/adamic names the compiler as a whole path, and only another command (a hyphen) and a possessive are left out, so
@@ -163,4 +91,44 @@ func TestCommandAdamicIsTheCompilerOnlyAsAWholePath(test *testing.T) {
 			test.Errorf("compilerReference(%q) = %v, want %v", row.source, got, row.names)
 		}
 	}
+}
+
+// writeFiles writes each of files, by slash path relative to root, making its directories.
+func writeFiles(test *testing.T, root string, files map[string]string) {
+	test.Helper()
+	for name, content := range files {
+		path := filepath.Join(root, filepath.FromSlash(name))
+		if createDirectoryError := os.MkdirAll(filepath.Dir(path), 0o755); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
+		}
+		if writeError := os.WriteFile(path, []byte(content), 0o644); writeError != nil {
+			test.Fatal(writeError)
+		}
+	}
+}
+
+// standIn is a stand-in repository holding files, each tracked in one commit, as the census reads a checkout.
+func standIn(test *testing.T, files map[string]string) string {
+	test.Helper()
+	root := test.TempDir()
+	writeFiles(test, root, files)
+	for _, arguments := range [][]string{{"init", "-q"}, {"add", "."}, {
+		"-c",
+		"user.name=census",
+		"-c",
+		"user.email=census@example.com",
+		"-c",
+		"commit.gpgsign=false",
+		"commit",
+		"-qm",
+		"stand-in",
+	}} {
+		if output, combinedOutputError := toolchain.GitCommandIn(
+			root,
+			arguments...,
+		).CombinedOutput(); combinedOutputError != nil {
+			test.Fatalf("git %v: %v\n%s", arguments, combinedOutputError, output)
+		}
+	}
+	return root
 }

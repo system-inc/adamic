@@ -74,18 +74,39 @@ func possessive(rest []byte) bool {
 	return len(rest) >= 2 && rest[0] == '\'' && rest[1] == 's' && (len(rest) == 2 || !nameByte(rest[2]))
 }
 
-// Dependencies is the compiler dependency census of the repository at root, derived and never declared: each package
-// with a tracked Go file that references the compiler or launches a process, and each of the compiler's own packages,
-// depends on the whole of Compiler. A Go file belongs to its directory's package, or the nearest package above it (a
-// testdata program is its package's). Launching a process counts because the process may be the compiler: a package
-// that launches only other tools still depends on Compiler, which selects it more often than it needs and never less.
-// The result is the "packages" of cloud/fast-gate/compiler-dependencies.json as it was hand-kept, where every entry
-// named all of Compiler (79 on Oct 16), and readers take it in that file's place (#ng0ksed).
-func Dependencies(root string) (map[string][]string, error) {
-	packages, packageDirectoriesError := packageDirectories(root)
+// Platform is a goos and goarch a package is listed for, since a file whose build constraints leave it out of one
+// platform's build leaves its directory out of that platform's packages.
+type Platform struct {
+	OperatingSystem string
+	Architecture    string
+}
+
+// Platforms are where the gate's units run: the linux boxes of both architectures and the pool Mac's darwin leg. Map
+// unites the census over each, so a package that is one on a Mac alone (bench/apple, whose only file builds for
+// darwin) is a consumer of its own and not only of the package above it.
+var Platforms = []Platform{
+	{OperatingSystem: "linux", Architecture: "amd64"},
+	{OperatingSystem: "linux", Architecture: "arm64"},
+	{OperatingSystem: "darwin", Architecture: "arm64"},
+}
+
+// Dependencies is the compiler dependency census of the repository at root on platform, derived and never declared:
+// each package with a tracked Go file that references the compiler or launches a process, and each of the compiler's
+// own packages, depends on the whole of Compiler. A Go file belongs to its directory's package, or the nearest package
+// above it (a testdata program is its package's), as platform's go list names packages. Launching a process counts
+// because the process may be the compiler: a package that launches only other tools still depends on Compiler, which
+// selects it more often than it needs and never less. Map unites it over Platforms into the "packages" of
+// cloud/fast-gate/compiler-dependencies.json (#ng0ksed).
+func Dependencies(root string, platform Platform) (map[string][]string, error) {
+	packages, packageDirectoriesError := packageDirectories(root, platform)
 	if packageDirectoriesError != nil {
 		return nil, packageDirectoriesError
 	}
+	return dependenciesAmong(root, packages)
+}
+
+// dependenciesAmong is Dependencies with each file's owner found among packages, one platform's package directories.
+func dependenciesAmong(root string, packages map[string]bool) (map[string][]string, error) {
 	// tracked answers from git where root has .git, and from the tree's manifest on a runner, whose source has none.
 	entries, filesError := tracked.Files(root)
 	if filesError != nil {
@@ -122,12 +143,22 @@ func Dependencies(root string) (map[string][]string, error) {
 	return dependencies, nil
 }
 
-// packageDirectories is every package of the repository's own module, by directory relative to root, as go list
-// names them: a nested module's (cohere's) are its own, and testdata holds none.
-func packageDirectories(root string) (map[string]bool, error) {
-	listing, outputError := output(toolchain.CommandIn(root, "go", "list", "-e", "-f", "{{.Dir}}", "./..."))
+// packageDirectories is every package of the repository's own module on platform, by directory relative to root, as
+// go list names them: a nested module's (cohere's) are its own, and testdata holds none. cgo is on for every platform,
+// as a native build has it, so the listing is the same whichever machine asks: left to go, cgo is off for any
+// platform but the machine's own, and a package whose files all import C would be one only where it was listed.
+func packageDirectories(root string, platform Platform) (map[string]bool, error) {
+	command := toolchain.CommandIn(root, "go", "list", "-e", "-f", "{{.Dir}}", "./...")
+	// Appended last, so they win over the caller's own `GOOS` and `GOARCH`, which Environment passes.
+	command.Env = append(
+		command.Env,
+		"GOOS="+platform.OperatingSystem,
+		"GOARCH="+platform.Architecture,
+		"CGO_ENABLED=1",
+	)
+	listing, outputError := output(command)
 	if outputError != nil {
-		return nil, fmt.Errorf("go list: %w", outputError)
+		return nil, fmt.Errorf("go list for %s/%s: %w", platform.OperatingSystem, platform.Architecture, outputError)
 	}
 	absolute, resolveSymlinksError := filepath.EvalSymlinks(root)
 	if resolveSymlinksError != nil {
