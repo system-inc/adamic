@@ -101,6 +101,7 @@ func debugRefusedProgram(path string) bool {
 func reviewPrograms(test *testing.T) []string {
 	test.Helper()
 	paths := []string{}
+	// Reads: internal/oracle/testdata/review/*
 	walkError := filepath.WalkDir("../oracle/testdata/review", func(
 		path string,
 		entry fs.DirEntry,
@@ -122,6 +123,7 @@ func reviewPrograms(test *testing.T) []string {
 func debugCorpus(test *testing.T) []string {
 	test.Helper()
 	paths := reviewPrograms(test)
+	// Reads: internal/oracle/testdata/graph_regions*
 	graph, globError := filepath.Glob("../oracle/testdata/graph_regions*.a")
 	if globError != nil {
 		test.Fatal(globError)
