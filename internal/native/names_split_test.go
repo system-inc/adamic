@@ -104,6 +104,10 @@ func stableSplitWitness(test *testing.T, name string) {
 		}
 		return output
 	}
+	// This package's tests load internal/oracle's fixtures across its testdata by computed names, as here and in
+	// emit_speed_test.go, environment_placement_test.go and host_shapes_test.go's reflect_get, so they declare it
+	// whole.
+	// Reads: internal/oracle/testdata/*
 	entry, absolutePathError := filepath.Abs("../oracle/testdata/" + name + ".a")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)

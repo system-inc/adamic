@@ -21,6 +21,7 @@ func TestTransformedNodeRunnerGuardHook(test *testing.T) {
 	text := string(data)
 	transformed := strings.Count(text, "stripTypeScriptTypes(source, { mode: 'transform' })") +
 		strings.Count(text, "stripTypeScriptTypes(source, { mode: 'transform', sourceMap: true, sourceUrl: url })")
+	// Reads: oracle/node.mjs
 	if transformed != 1 || strings.Contains(text, "import.meta.url") || !strings.Contains(text, "oracle/node.mjs") {
 		test.Fatalf("runner transformation or runtime URL rewrite missing: %s", text)
 	}

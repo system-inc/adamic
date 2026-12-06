@@ -18,6 +18,8 @@ func testMutant(test *testing.T, index int) {
 	test.Helper()
 	started := time.Now()
 	change := oracles.Mutations[index]
+	// The mutation oracle corpus's key holds every tracked file under internal/child_guard by its bytes.
+	// Reads: internal/child_guard/*
 	cases, want := oracles.MutantOracleProduct(test, index)
 	test.Logf("grain oracle setup: %.3fs", time.Since(started).Seconds())
 	binary := mutantNativeProduct(test, index)

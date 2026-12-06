@@ -103,6 +103,11 @@ func executeResult(environment []string, name string, arguments ...string) (run,
 // onNode runs a program's source on Node, through the oracle's runner, with its arguments.
 func onNode(test *testing.T, path string, arguments ...string) run {
 	test.Helper()
+	// node.mjs loads adamic.mjs, which re-exports json_encode.mjs and json_decode.mjs.
+	// Reads: oracle/node.mjs
+	// Reads: oracle/adamic.mjs
+	// Reads: oracle/json_decode.mjs
+	// Reads: oracle/json_encode.mjs
 	runner, absolutePathError := filepath.Abs(filepath.Join(repository, "oracle", "node.mjs"))
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)

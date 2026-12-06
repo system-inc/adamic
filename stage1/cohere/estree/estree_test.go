@@ -61,6 +61,12 @@ func build(test *testing.T, path string, sanitize bool) (string, string) {
 	if sanitize {
 		return miscBuild(test, path)
 	}
+	// The port imports the stage-1 parser's nodes.ts and the scanner, which imports characters.ts and tokens.ts, so
+	// load.Load reads these.
+	// Reads: stage1/typescript/parser/nodes.ts
+	// Reads: stage1/typescript/scanner/characters.ts
+	// Reads: stage1/typescript/scanner/scanner.ts
+	// Reads: stage1/typescript/scanner/tokens.ts
 	program, loadError := load.Load([]string{path})
 	if loadError != nil {
 		test.Fatal(loadError)
@@ -210,6 +216,8 @@ func TestGeneratedAgreement(test *testing.T) {
 	}
 	cases := generated()
 	list := manifest(test, cases)
+	// The Go oracle is cohere's parser, built from the cohere checkout.
+	// Reads: cohere
 	want := execute(test, "", goOracle(test), "--manifest", list)
 	if diff := firstDifference(want, onNode(test, path, "--manifest", list)); diff != "" {
 		test.Fatal("source Node: " + diff)

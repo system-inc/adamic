@@ -39,6 +39,8 @@ func inventoryEngineBuild(test *testing.T, mutant bool) (string, string) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
+	// The engine is built inside the cohere checkout and its cases run there.
+	// Reads: cohere
 	cohere := filepath.Join(root, "cohere")
 	virtual := filepath.Join(cohere, "adamic_inventory.go")
 	virtualTest := filepath.Join(cohere, "adamic_inventory_test.go")

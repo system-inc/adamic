@@ -145,6 +145,9 @@ func volumeProfileMutantProduct(typeawareHarness *harness, change volumeProfileM
 	if globError != nil {
 		test.Fatal(globError)
 	}
+	// The key holds every file under the stage-1 TypeScript and lint by its bytes.
+	// Reads: stage1/typescript/*
+	// Reads: stage1/cohere/lint/*
 	inputs := []string{"stage1/typescript", "stage1/cohere/lint"}
 	for _, path := range files {
 		relative, relativePathError := filepath.Rel(repository, path)

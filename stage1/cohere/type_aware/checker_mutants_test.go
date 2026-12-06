@@ -18,8 +18,10 @@ type checkerMutant struct {
 }
 
 const (
+	// Reads: bridge/typescript_go/checker/program.go
 	checkerFacts   = "bridge/typescript_go/checker/program.go"
 	checkerProgram = "bridge/typescript_go/checker/program.go"
+	// Reads: bridge/typescript_go/archive/main.go
 	checkerArchive = "bridge/typescript_go/archive/main.go"
 )
 

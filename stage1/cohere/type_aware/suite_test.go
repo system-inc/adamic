@@ -105,6 +105,7 @@ func suiteSources(test *testing.T, repository string) []string {
 
 func suiteTsMutant(harness *harness, normal, entry, name, relative, from, to string, imports ...string) string {
 	harness.test.Helper()
+	// Reads: cohere
 	path := filepath.Join(harness.repository, "stage1/cohere/type_aware", relative)
 	text, readError := os.ReadFile(path)
 	if readError != nil {

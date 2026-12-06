@@ -33,6 +33,9 @@ type numbersCorpus struct {
 }
 
 func enumerateNumbers(test *testing.T) numbersCorpus {
+	// The corpus's files are cohere's CSS at the pinned commit, listed and read in the cohere checkout, and nothing of
+	// this repository's own: no walk here reads a .css file outside cohere.
+	// Reads: cohere
 	corpus := oracles.Enumerate(test)
 	return numbersCorpus{texts: corpus.Texts, paths: corpus.Paths, raw: corpus.Raw}
 }
@@ -200,6 +203,11 @@ func prepareCssNumbersSetup(test *testing.T) {
 					command = numbersPreparedNative(test, -1, false)
 					arguments = []string{"--batch", cases}
 				case "Node":
+					// node.mjs loads adamic.mjs, which re-exports json_encode.mjs and json_decode.mjs.
+					// Reads: oracle/node.mjs
+					// Reads: oracle/adamic.mjs
+					// Reads: oracle/json_decode.mjs
+					// Reads: oracle/json_encode.mjs
 					runner, absolutePathError := filepath.Abs(filepath.Join(repository, "oracle/node.mjs"))
 					if absolutePathError != nil {
 						test.Fatal(absolutePathError)

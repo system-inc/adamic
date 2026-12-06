@@ -663,6 +663,7 @@ func tableLayoutChecks(
 func tableLayoutBuildFiles(test *testing.T) []string {
 	test.Helper()
 	files := []string{"internal", "cohere", "go.mod", "go.work"}
+	// Reads: stage1/cohere/markdown_inline/classes.ts
 	for _, pattern := range []string{"*.ts", "testdata/*.ts", "../markdown_inline/*.ts"} {
 		matches, globError := filepath.Glob(pattern)
 		if globError != nil {

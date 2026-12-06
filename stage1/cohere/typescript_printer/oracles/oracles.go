@@ -1360,6 +1360,8 @@ func MutantOracleProduct(test *testing.T, index int) (string, string) {
 // mutantOracleCorpusInputs are mutation index's oracle corpus inputs under root: the oracle by its product's key, the
 // gaps file, and the code that runs the oracle and captures its output.
 func MutantOracleCorpusInputs(root string, index int, oracle string) PrinterBuildInputs {
+	// The key holds every tracked file under internal/child_guard by its bytes, its tests and notes among them.
+	// Reads: internal/child_guard/*
 	inputs := []string{root + "/internal/child_guard"}
 	for _, file := range []string{
 		"oracles/oracles.go",
@@ -1406,6 +1408,10 @@ func printerGateTscCorpus(test *testing.T, family string) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
+	// Without .git, listing the corpus asks git check-ignore which unrecorded files there the tree's ignore rules leave
+	// out, which reads the .gitignore of the root and of each directory down to the corpus.
+	// Reads: .gitignore
+	// Reads: stage3/*.gitignore
 	files, trackedRootFilesError := TrackedRootFiles(test, root, "stage3/drivers/tsc/corpus")
 	if trackedRootFilesError != nil {
 		test.Fatal(trackedRootFilesError)
@@ -1715,6 +1721,9 @@ func tscAgreementInputs(test *testing.T) build_cache.Inputs {
 
 // tscAgreementKeyInputs is tscAgreementInputs for the oracle whose bytes hash to oracle.
 func TscAgreementKeyInputs(oracle string) build_cache.Inputs {
+	// The key holds every tracked file under the TSC corpus by its bytes.
+	// Reads: stage3/drivers/tsc/corpus/*
+	// Reads: stage1/cohere/typescript_printer/testdata/notyet.json
 	return build_cache.Inputs{
 		Name: "TSC agreement corpus v3",
 		Files: append(

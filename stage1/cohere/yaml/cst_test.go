@@ -38,6 +38,11 @@ func TestCstMatchesGo(test *testing.T) {
 		test.Fatal(absolutePathError)
 	}
 	nativeOut := run(test, "", []string{"ASAN_OPTIONS=detect_leaks=1"}, binary, cases)
+	// node.mjs loads adamic.mjs, which re-exports json_encode.mjs and json_decode.mjs.
+	// Reads: oracle/node.mjs
+	// Reads: oracle/adamic.mjs
+	// Reads: oracle/json_decode.mjs
+	// Reads: oracle/json_encode.mjs
 	runner := filepath.Join(root, "oracle/node.mjs")
 	node := run(test, "", nil, "node", "--disable-warning=ExperimentalWarning", runner, entry, cases)
 	backend := run(test, "", nil, "node", "--disable-warning=ExperimentalWarning", runner, emitted, cases)

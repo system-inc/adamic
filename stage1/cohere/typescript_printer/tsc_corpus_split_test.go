@@ -84,6 +84,12 @@ func TestTscAgreementKeyIsItsCorpusAndRecipe(test *testing.T) {
 
 func tscAgreementLoad(test *testing.T) oracles.TscAgreementData {
 	test.Helper()
+	// The corpus product's key holds every tracked file under the TSC corpus by its bytes. Its build lists the corpus,
+	// and without .git asks git check-ignore which unrecorded files there the tree's ignore rules leave out, which
+	// reads the .gitignore of the root and of each directory down to the corpus.
+	// Reads: stage3/drivers/tsc/corpus/*
+	// Reads: .gitignore
+	// Reads: stage3/*.gitignore
 	tscAgreementShared.once.Do(func() { tscAgreementShared.directory = oracles.TscAgreementPrepare(test) })
 	directory := tscAgreementShared.directory
 	if directory == "" {

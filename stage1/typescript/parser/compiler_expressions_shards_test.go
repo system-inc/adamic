@@ -55,6 +55,8 @@ func compilerExpressionsPartition(test *testing.T, paths []string) [][]string {
 
 func compilerExpressionsLower(test *testing.T, absolute string) string {
 	test.Helper()
+	// The product's key holds every file under the scanner's directory by its bytes.
+	// Reads: stage1/typescript/scanner/*
 	files := []string{
 		"stage1/typescript/parser",
 		"stage1/typescript/scanner",

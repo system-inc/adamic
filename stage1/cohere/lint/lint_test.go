@@ -150,6 +150,11 @@ func buildPort(test *testing.T, directory string, sanitize bool) string {
 func node(test *testing.T, directory, manifest string, count bool) execution {
 	test.Helper()
 	prepareRegistry(test, directory)
+	// node.mjs loads adamic.mjs, which re-exports json_encode.mjs and json_decode.mjs.
+	// Reads: oracle/node.mjs
+	// Reads: oracle/adamic.mjs
+	// Reads: oracle/json_decode.mjs
+	// Reads: oracle/json_encode.mjs
 	runner, absolutePathError := filepath.Abs(filepath.Join(repository, "oracle/node.mjs"))
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)

@@ -19,8 +19,10 @@
 //
 // The finding sits on the source, where the reach outward happens, since the walk itself may be in a helper many
 // callers share: on the "../.." argument, or on the call to the function that walks up to the repository root. A
-// // Reads: <glob> comment on that line or just above it declares the walk, one comment per glob, written as in the
-// reads line. The rule doesn't hold the glob against executors.txt; Loom's planner does that from the comments.
+// `// Reads: <glob>` comment on that line or just above it declares the walk, one comment per glob, as do
+// `// Reads paths: <glob>` for a walk that reads names alone and `// Reads generated: <list>` for one bounded by a
+// generated list (internal/reads_lines/reads_comment). internal/reads_lines writes each comment's reads line into
+// cloud/fast-gate/executors.txt, and the rule doesn't hold the glob against the tree; the reads guard does.
 package repo_walk
 
 import (
@@ -28,23 +30,21 @@ import (
 	"go/token"
 	"go/types"
 	"path/filepath"
-	"strings"
-	"unicode"
 
 	"golang.org/x/tools/go/analysis"
+
+	"github.com/system-inc/adamic/internal/reads_lines/reads_comment"
 )
 
 // Message says what goes wrong and how to declare it, so the author can act on the finding without looking anything up.
 const Message = "walking files outside this package that its key doesn't name: a change to them won't rerun this " +
-	"test; declare it with // Reads: <glob> and a matching reads line in cloud/fast-gate/executors.txt"
+	"test; declare it with // Reads: <glob>, and write its reads line with go run ./internal/reads_lines/cmd/reads_lines -write"
 
 var Analyzer = &analysis.Analyzer{
 	Name: "repowalk",
 	Doc:  "flags a directory walk rooted outside the package's own directory with no // Reads: <glob> declaring it",
 	Run:  run,
 }
-
-const escapePrefix = "// Reads:"
 
 // deepestPath is how many elements a known path may grow to before the rest of it counts as unknown.
 const deepestPath = 32
@@ -132,20 +132,15 @@ func isPackageFunction(callee *types.Func, packagePath string) bool {
 	return ok && signature.Recv() == nil
 }
 
-// readsLines are the lines a // Reads: <glob> comment declares: its own, for a comment at the end of a line, and the
-// line just after its comment group, so a walk reading several globs carries a comment for each above the source.
+// readsLines are the lines a // Reads comment declares, in any of its three forms: its own, for a comment at the end
+// of a line, and the line just after its comment group, so a walk reading several globs carries a comment for each
+// above the source. An empty glob names nothing for the planner to check, and a comment holds one glob, written as in
+// the reads line, so anything else declares nothing (reads_comment.Parse).
 func readsLines(fileSet *token.FileSet, file *ast.File) map[int]bool {
 	lines := map[int]bool{}
 	for _, group := range file.Comments {
 		for _, comment := range group.List {
-			rest, ok := strings.CutPrefix(comment.Text, escapePrefix)
-			if !ok {
-				continue
-			}
-			glob, spaced := strings.CutPrefix(rest, " ")
-			// An empty glob names nothing for the planner to check, and a comment holds one glob, written as in
-			// the reads line, so anything else declares nothing.
-			if !spaced || glob == "" || strings.ContainsFunc(glob, unicode.IsSpace) {
+			if _, declares := reads_comment.Parse(comment.Text); !declares {
 				continue
 			}
 			lines[fileSet.Position(comment.Pos()).Line] = true

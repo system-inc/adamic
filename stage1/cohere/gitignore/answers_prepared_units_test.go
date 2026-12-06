@@ -340,6 +340,12 @@ func portAsked(test *testing.T, binary, scratch string) cases {
 		test.Fatal(pathError)
 	}
 	output := filepath.Join(resolvedScratch, "cases.json")
+	// The oracle, cohere's own gitignore package with this port's side laid over it and built from the cohere checkout,
+	// asks this repository and cohere's checkout as real trees: which paths exist, and what each .gitignore holds,
+	// never another file's contents.
+	// Reads paths: *
+	// Reads: *.gitignore
+	// Reads: cohere
 	portOracle(test, binary, portRequest{
 		Mode:           "generate",
 		Scratch:        resolvedScratch,

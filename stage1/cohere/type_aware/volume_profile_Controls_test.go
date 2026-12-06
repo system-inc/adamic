@@ -131,6 +131,9 @@ func typeAwareCompilerKey(harness *harness, inputs build_cache.Inputs, sanitize 
 	harness.test.Helper()
 	keyed := inputs
 	keyed.Files = append(slices.Clone(inputs.Files), typeAwareCompilerFiles...)
+	// The key holds every .ts file tracked under lint and the stage-1 TypeScript by its bytes.
+	// Reads: stage1/cohere/lint/*
+	// Reads: stage1/typescript/*
 	files, typeAwareTrackedTypeScriptError := typeAwareTrackedTypeScript(
 		harness.repository,
 		"stage1/cohere/type_aware",

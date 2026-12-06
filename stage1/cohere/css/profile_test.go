@@ -126,6 +126,7 @@ func TestCssProfileArtifacts(test *testing.T) {
 			test.Fatal(buildError)
 		}
 	}
+	// Reads: internal/native_runtime/c/*.h
 	runtimeDirectory := filepath.Join(repo, "internal/native_runtime/c")
 	files, globError := filepath.Glob(filepath.Join(runtimeDirectory, "*.c"))
 	if globError != nil {

@@ -322,6 +322,9 @@ func cohereSide(test *testing.T, request cohereSideRequest) {
 	if writeError := os.WriteFile(requestPath, encoded, 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
+	// cohere's side is cohere's own suppression package with testdata/cohere_side_test.go laid over it, built from the
+	// cohere checkout and run in it.
+	// Reads: cohere
 	binary, packageDirectory := cohereSideOracle(test)
 	command := bounded(test, binary, "-test.run=^TestAdamicPortCases$")
 	command.Dir = packageDirectory
@@ -420,6 +423,11 @@ func execute(test *testing.T, environment []string, name string, arguments ...st
 // onNode runs a program's source on Node, through the oracle's runner, with its arguments.
 func onNode(test *testing.T, path string, arguments ...string) run {
 	test.Helper()
+	// node.mjs loads adamic.mjs, which re-exports json_encode.mjs and json_decode.mjs.
+	// Reads: oracle/node.mjs
+	// Reads: oracle/adamic.mjs
+	// Reads: oracle/json_decode.mjs
+	// Reads: oracle/json_encode.mjs
 	runner, absolutePathError := filepath.Abs(filepath.Join(repository, "oracle", "node.mjs"))
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)

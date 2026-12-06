@@ -244,6 +244,7 @@ type numbersProgram struct{ dir, main, cFile, javascript string }
 // numbersProgramInputs keys the port lowered from main: the compiler, and main with the numbers.ts beside it and the
 // css_strings strings.ts it imports.
 func numbersProgramInputs(name, main string) numbersInputs {
+	// Reads: stage1/cohere/css_strings/strings.ts
 	return numbersInputs{
 		Name: name + " lowering and backends", Files: append(
 			numbersCompilerFiles(),

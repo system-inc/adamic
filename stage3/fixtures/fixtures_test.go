@@ -407,6 +407,12 @@ func testFixtureDirectory(test *testing.T, directory string, selectedFiles ...st
 						test.Skipf("fixture records platform %s; current platform is %s", entry.Platform, runtime.GOOS)
 					}
 					path := filepath.Join(filepath.Dir(status), entry.File)
+					// node.mjs loads adamic.mjs, which re-exports json_encode.mjs and json_decode.mjs. The transformed
+					// runner keeps adamic.mjs's URL pointed at the oracle directory, so both runners load all three.
+					// Reads: oracle/node.mjs
+					// Reads: oracle/adamic.mjs
+					// Reads: oracle/json_decode.mjs
+					// Reads: oracle/json_encode.mjs
 					nodeRunner := filepath.Join(repository, "oracle/node.mjs")
 					bucket := filepath.Base(filepath.Dir(status))
 					if bucket == "enums" || bucket == "namespaces" {

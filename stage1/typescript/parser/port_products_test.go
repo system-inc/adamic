@@ -62,6 +62,10 @@ func jsxScannerMutant(test *testing.T, change jsxScannerChange) string {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
+	// The scanner, which the port imports, and the two files it imports in turn.
+	// Reads: stage1/typescript/scanner/scanner.ts
+	// Reads: stage1/typescript/scanner/characters.ts
+	// Reads: stage1/typescript/scanner/tokens.ts
 	for _, file := range []string{"scanner.ts", "characters.ts", "tokens.ts"} {
 		data, readError := os.ReadFile(filepath.Join("../scanner", file))
 		if readError != nil {

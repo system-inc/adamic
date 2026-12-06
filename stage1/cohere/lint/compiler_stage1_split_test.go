@@ -198,7 +198,12 @@ func compilerAgreementInputs(test *testing.T, name string, flags []string) build
 	test.Helper()
 	if compilerAgreementFiles == nil {
 		// git ls-files --recurse-submodules where the tree has .git, else the same listing, in the same order, from
-		// the manifest a Loom runner's unpacked source carries: the key must be one on both.
+		// the manifest a Loom runner's unpacked source carries: the key must be one on both. With .git, git reads
+		// .gitmodules to recurse into the submodules; without it, the manifest's leftovers are asked of git
+		// check-ignore, which reads the .gitignore of every directory above them.
+		// Reads: .gitmodules
+		// Reads: .gitignore
+		// Reads: */.gitignore
 		listed, recursiveError := tracked.Recursive(repository)
 		if recursiveError != nil {
 			test.Fatal(recursiveError)

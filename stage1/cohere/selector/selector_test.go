@@ -54,6 +54,9 @@ type run struct {
 // and for leaks off Linux.
 func TestThePortParsesAsGoCohereDoes(test *testing.T) {
 	test.Parallel()
+	// The cases and Go cohere's answers come from the cohere checkout: its pinned CSS and test constants, and cohere's
+	// own selector package with testdata/cohere_side_test.go laid over it, built from it and run in it.
+	// Reads: cohere
 	casesPath, goAnswers := askedCases(test)
 	portSource := portDirectory(test, nil)
 	program := lowered(test, filepath.Join(portSource, "main.ts"))
@@ -438,6 +441,11 @@ func TestSelectorThroughput(test *testing.T) {
 	library := os.Getenv("ADAMIC_SELECTOR_LIBRARY")
 	var expected string
 	for round := 0; round < 3; round++ {
+		// node.mjs loads adamic.mjs, which re-exports json_encode.mjs and json_decode.mjs.
+		// Reads: oracle/node.mjs
+		// Reads: oracle/adamic.mjs
+		// Reads: oracle/json_decode.mjs
+		// Reads: oracle/json_encode.mjs
 		sides := []struct {
 			name, command string
 			arguments     []string

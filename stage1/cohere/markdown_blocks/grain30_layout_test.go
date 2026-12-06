@@ -287,6 +287,7 @@ func grainLayoutMutation(test *testing.T, fixture *layoutFixture, slice string, 
 					test.Fatal(readError)
 				}
 				if name == "leaves.ts" {
+					// Reads: stage1/cohere/markdown_inline/inline.ts
 					content = []byte(strings.Replace(
 						string(content),
 						"../markdown_inline/inline.ts",

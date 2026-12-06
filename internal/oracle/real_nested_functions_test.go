@@ -41,6 +41,7 @@ func realNestedFixture(name string) string {
 // not merely compile. This mutant produces valid C and has no leak or sanitizer failure.
 func TestClosedNestedConstituentMutant(test *testing.T) {
 	test.Parallel()
+	// Reads: stage3/fixtures/nested-functions/09_checker_constituent_recursion.ts
 	path, pathError := filepath.Abs(
 		filepath.Join(repository, "stage3/fixtures/nested-functions/09_checker_constituent_recursion.ts"),
 	)

@@ -135,6 +135,7 @@ func observeWasi(test *testing.T, source string) (run, string) {
 	if reason := buildWasi(test, source, binary); reason != "" {
 		return run{}, reason
 	}
+	// Reads: oracle/wasi.mjs
 	actual := execute(
 		test,
 		"node",

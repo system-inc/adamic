@@ -49,6 +49,7 @@ func TestUpstreamNumericSeparatorsAgree(test *testing.T) {
 	if os.Getenv("ADAMIC_JSON_PRETTIER") == "" {
 		test.Skip("set ADAMIC_JSON_PRETTIER for the external oracle")
 	}
+	// Reads: *.json
 	fixture, readError := os.ReadFile("gaps/numeric-separators.json")
 	if readError != nil {
 		test.Fatal(readError)
@@ -138,6 +139,7 @@ func cohereAnswers(
 	scratch := test.TempDir()
 	casesPath := filepath.Join(scratch, "cases.json")
 	writeJson(test, casesPath, cases)
+	// Reads: cohere
 	cohere, absolutePathError := filepath.Abs("../../../cohere")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)

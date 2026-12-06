@@ -60,6 +60,11 @@ func backends(test *testing.T, root, product string) [][]byte {
 	test.Helper()
 	entry := filepath.Join(root, "testdata/runner.a")
 	repository := absolute(test, "../../../..")
+	// node.mjs loads adamic.mjs, which re-exports json_encode.mjs and json_decode.mjs.
+	// Reads: oracle/node.mjs
+	// Reads: oracle/adamic.mjs
+	// Reads: oracle/json_decode.mjs
+	// Reads: oracle/json_encode.mjs
 	return [][]byte{run(
 		test,
 		root,
@@ -144,6 +149,7 @@ func runnerProduct(test *testing.T, mutant bool) string {
 
 func buildRunnerProduct(test *testing.T, mutant bool) string {
 	test.Helper()
+	// Reads: cohere
 	compiler, goInputsError := build_cache.GoInputs(
 		"regex-runner",
 		"./internal/load ./internal/lower ./internal/javascript ./internal/native",

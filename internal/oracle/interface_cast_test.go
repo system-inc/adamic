@@ -24,6 +24,7 @@ func interfaceFixture(test *testing.T, name string) (*ir.Program, string) {
 }
 
 func interfaceFixturePath(name string) string {
+	// Reads: stage3/interface-downcasts/*
 	aPath := "stage3/interface-downcasts/" + name + ".a"
 	tsPath := "stage3/interface-downcasts/" + name + ".ts"
 	_, aError := os.Stat(filepath.Join(repository, aPath))

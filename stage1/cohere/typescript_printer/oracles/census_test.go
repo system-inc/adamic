@@ -39,6 +39,7 @@ func TestALibraryOraclesBuildReadsNoStateButItsInitializers(test *testing.T) {
 	if importsError != nil {
 		test.Fatal(importsError)
 	}
+	// Reads: *.go
 	census := lean_census.Census{
 		Root:       root,
 		Directory:  filepath.Join(root, "stage1", "cohere", "typescript_printer", "oracles"),

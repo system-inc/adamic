@@ -15,6 +15,7 @@ import (
 // bindings; count only the indexed declarations here.
 func TestNbodyIndexedElementsBorrow(test *testing.T) {
 	test.Parallel()
+	// Reads: bench/nbody.ts
 	path, absolutePathError := filepath.Abs("../../bench/nbody.ts")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
@@ -65,6 +66,7 @@ func TestNbodyIndexedElementsBorrow(test *testing.T) {
 // calls in the message and removals in the catch still prevent borrowing.
 func TestThrowElementBorrowPlan(test *testing.T) {
 	test.Parallel()
+	// Reads: internal/oracle/testdata/borrow_element_throw.a
 	path, absolutePathError := filepath.Abs("../oracle/testdata/borrow_element_throw.a")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
@@ -103,6 +105,7 @@ func TestThrowElementBorrowPlan(test *testing.T) {
 // unknown function value must keep the element counted across the call.
 func TestCallTargetsElementBorrowPlan(test *testing.T) {
 	test.Parallel()
+	// Reads: internal/oracle/testdata/call_targets_element.a
 	loaded, loadError := load.Load([]string{"../oracle/testdata/call_targets_element.a"})
 	if loadError != nil {
 		test.Fatal(loadError)
@@ -133,6 +136,7 @@ func TestCallTargetsElementBorrowPlan(test *testing.T) {
 
 func TestDevirtualizeBorrowDocClaim(test *testing.T) {
 	test.Parallel()
+	// Reads: internal/oracle/testdata/devirt_borrow_doc_claim.a
 	loaded, loadError := load.Load([]string{"../oracle/testdata/devirt_borrow_doc_claim.a"})
 	if loadError != nil {
 		test.Fatal(loadError)
