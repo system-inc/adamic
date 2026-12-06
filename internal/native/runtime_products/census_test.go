@@ -1031,6 +1031,9 @@ func runtimeCensusTypes(test *testing.T) (exports map[string]string, tree []stri
 // repositoryRoot is the tree this package sits in, three directories up.
 func repositoryRoot(test *testing.T) string {
 	test.Helper()
+	// archivesMadeIn reads the Go files of internal/oracle and cmd/adamic, their tests with them, from this root.
+	// Reads: internal/oracle/*.go
+	// Reads: cmd/adamic/*.go
 	root, absolutePathError := filepath.Abs(filepath.Join("..", "..", ".."))
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)

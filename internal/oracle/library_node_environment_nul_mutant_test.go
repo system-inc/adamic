@@ -34,6 +34,7 @@ func TestProcessEnvironmentNulRejectMutantIsCaught(test *testing.T) {
 	}
 	source := native.C(program)
 	directory := test.TempDir()
+	// Reads: internal/native_runtime/c/*
 	entries, readDirectoryError := os.ReadDir("../native_runtime/c")
 	if readDirectoryError != nil {
 		test.Fatal(readDirectoryError)
