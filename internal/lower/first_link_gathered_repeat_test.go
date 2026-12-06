@@ -20,9 +20,9 @@ import (
 // recorded, so the pass ends, with no Gap and no abandonment, shared counted twice and other's stop once, and other's
 // row Suspect, past a repeat. Mutant (first-link-gathered-repeat.mutants.md, B): the pass-over removed, and the
 // second run's shared is a Gap again, which abandons the judgment.
-func TestFirstLinkGatheredRepeatIsPassedOver(t *testing.T) {
-	t.Parallel()
-	built, width, other, _ := firstLinkHelperLowering(t)
+func TestFirstLinkGatheredRepeatIsPassedOver(test *testing.T) {
+	test.Parallel()
+	built, width, other, _ := firstLinkHelperLowering(test)
 	inWidth, inOther := built.program.Where(built.functionNodes[width]), built.program.Where(built.functionNodes[other])
 	shared := &NotYet{Where: inWidth, What: "a dynamic-shape object in a graph program"}
 	runs := 0
@@ -31,22 +31,38 @@ func TestFirstLinkGatheredRepeatIsPassedOver(t *testing.T) {
 		return &firstLinkFindings{stops: []error{shared, &NotYet{Where: inOther, What: "a stop in other"}}, rerun: true}
 	}
 	rows := len(built.traps)
-	if err := built.firstLinkPass("findCycles", false, &firstLinkFindings{stops: []error{shared}, rerun: true}, run); err != nil {
-		t.Fatalf("the pass: got %v, want its stops recorded and nil", err)
+	if firstLinkPassError := built.firstLinkPass(
+		"findCycles",
+		false,
+		&firstLinkFindings{stops: []error{shared}, rerun: true},
+		run,
+	); firstLinkPassError != nil {
+		test.Fatalf("the pass: got %v, want its stops recorded and nil", firstLinkPassError)
 	}
 	recorded := built.traps[rows:]
-	if runs != 2 || len(recorded) != 2 || recorded[0].Unit != "main.ts width" || recorded[0].Kind != "NotYet" || recorded[0].Suspect || recorded[1].Unit != "main.ts other" || recorded[1].Kind != "NotYet" || !recorded[1].Suspect {
-		t.Fatalf("got %d runs again and rows %+v, want 2, width's NotYet, then other's, Suspect past the repeat", runs, recorded)
+	if runs != 2 ||
+		len(recorded) != 2 ||
+		recorded[0].Unit != "main.ts width" ||
+		recorded[0].Kind != "NotYet" ||
+		recorded[0].Suspect ||
+		recorded[1].Unit != "main.ts other" ||
+		recorded[1].Kind != "NotYet" ||
+		!recorded[1].Suspect {
+		test.Fatalf(
+			"got %d runs again and rows %+v, want 2, width's NotYet, then other's, Suspect past the repeat",
+			runs,
+			recorded,
+		)
 	}
 	if got := built.result.TrapJudgmentsAbandoned; len(got) != 0 {
-		t.Errorf("TrapJudgmentsAbandoned: got %+v, want none: a repeat is no Gap", got)
+		test.Errorf("TrapJudgmentsAbandoned: got %+v, want none: a repeat is no Gap", got)
 	}
 	want := []ir.TrapRepeatPassedOver{
 		{Pass: "findCycles", Site: inWidth, Words: recorded[0].Kind + ": " + recorded[0].Reason, Count: 2},
 		{Pass: "findCycles", Site: inOther, Words: recorded[1].Kind + ": " + recorded[1].Reason, Count: 1},
 	}
 	if got := built.result.TrapRepeatsPassedOver; !reflect.DeepEqual(got, want) {
-		t.Errorf("TrapRepeatsPassedOver: got %+v, want %+v", got, want)
+		test.Errorf("TrapRepeatsPassedOver: got %+v, want %+v", got, want)
 	}
 }
 
@@ -54,28 +70,45 @@ func TestFirstLinkGatheredRepeatIsPassedOver(t *testing.T) {
 // recorded as its unit's row, width trapped already, and then met again as a repeat. Mutant
 // (first-link-gathered-repeat.mutants.md, A): the key reduced to the site alone, and the new finding is passed over
 // as a repeat, its row missing.
-func TestFirstLinkGatheredNewWordsAtARecordedSiteAreRecorded(t *testing.T) {
-	t.Parallel()
-	built, width, _, _ := firstLinkHelperLowering(t)
+func TestFirstLinkGatheredNewWordsAtARecordedSiteAreRecorded(test *testing.T) {
+	test.Parallel()
+	built, width, _, _ := firstLinkHelperLowering(test)
 	inWidth := built.program.Where(built.functionNodes[width])
 	runs := 0
 	run := func() error {
 		runs++
-		return &firstLinkFindings{stops: []error{&NotYet{Where: inWidth, What: "another finding at the same site"}}, rerun: true}
+		return &firstLinkFindings{
+			stops: []error{&NotYet{Where: inWidth, What: "another finding at the same site"}},
+			rerun: true,
+		}
 	}
 	rows := len(built.traps)
-	if err := built.firstLinkPass("findCycles", false, &firstLinkFindings{stops: []error{&NotYet{Where: inWidth, What: "a dynamic-shape object in a graph program"}}, rerun: true}, run); err != nil {
-		t.Fatalf("the pass: got %v, want its stops recorded and nil", err)
+	if firstLinkPassError := built.firstLinkPass("findCycles", false, &firstLinkFindings{
+		stops: []error{&NotYet{Where: inWidth, What: "a dynamic-shape object in a graph program"}},
+		rerun: true,
+	}, run); firstLinkPassError != nil {
+		test.Fatalf("the pass: got %v, want its stops recorded and nil", firstLinkPassError)
 	}
 	recorded := built.traps[rows:]
-	if runs != 2 || len(recorded) != 2 || recorded[1].Unit != "main.ts width" || recorded[1].Reason != "another finding at the same site" || recorded[1].Kind != "NotYet" || recorded[1].Echo {
-		t.Fatalf("got %d runs again and rows %+v, want 2, width's first finding, then the other words as width's row", runs, recorded)
+	if runs != 2 ||
+		len(recorded) != 2 ||
+		recorded[1].Unit != "main.ts width" ||
+		recorded[1].Reason != "another finding at the same site" ||
+		recorded[1].Kind != "NotYet" ||
+		recorded[1].Echo {
+		test.Fatalf(
+			"got %d runs again and rows %+v, want 2, width's first finding, then the other words as width's row",
+			runs,
+			recorded,
+		)
 	}
 	if got := built.result.TrapJudgmentsAbandoned; len(got) != 0 {
-		t.Errorf("TrapJudgmentsAbandoned: got %+v, want none", got)
+		test.Errorf("TrapJudgmentsAbandoned: got %+v, want none", got)
 	}
-	want := []ir.TrapRepeatPassedOver{{Pass: "findCycles", Site: inWidth, Words: "NotYet: another finding at the same site", Count: 1}}
+	want := []ir.TrapRepeatPassedOver{
+		{Pass: "findCycles", Site: inWidth, Words: "NotYet: another finding at the same site", Count: 1},
+	}
 	if got := built.result.TrapRepeatsPassedOver; !reflect.DeepEqual(got, want) {
-		t.Errorf("TrapRepeatsPassedOver: got %+v, want %+v", got, want)
+		test.Errorf("TrapRepeatsPassedOver: got %+v, want %+v", got, want)
 	}
 }

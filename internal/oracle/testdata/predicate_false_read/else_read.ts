@@ -4,28 +4,29 @@
 function some<T>(array: readonly T[] | undefined): array is readonly T[];
 function some<T>(array: readonly T[] | undefined, predicate: (value: T) => boolean): boolean;
 function some<T>(array: readonly T[] | undefined, predicate?: (value: T) => boolean): boolean {
-	if (array !== undefined) {
-		if (predicate !== undefined) {
-			for (let i = 0; i < array.length; i++) {
-				if (predicate(array[i]!)) {
-					return true;
-				}
-			}
-		}
-		else {
-			return array.length > 0;
-		}
-	}
-	return false;
+    if(array !== undefined) {
+        if(predicate !== undefined) {
+            for(let i = 0; i < array.length; i++) {
+                if(predicate(array[i]!)) {
+                    return true;
+                }
+            }
+        }
+        else {
+            return array.length > 0;
+        }
+    }
+    return false;
 }
 
 function count(items: readonly string[] | undefined): string {
-	if (some(items)) {
-		return "some " + String(items.length);
-	} else {
-		return "none " + typeof items;
-	}
+    if(some(items)) {
+        return 'some ' + String(items.length);
+    }
+    else {
+        return 'none ' + typeof items;
+    }
 }
 
-console.log(count(["a"]));
+console.log(count(['a']));
 console.log(count([]));

@@ -10,6 +10,10 @@ export interface StatementContextInterface {
     readonly kind: () => string;
     readonly next: () => void;
     readonly expect: (kind: string) => void;
+    readonly diagnose: (slice: string, at: number, message: string) => void;
+    readonly abandoned: () => boolean;
+    readonly recording: () => boolean;
+    readonly isIdentifier: () => boolean;
     readonly node: (index: number) => ParseNode;
     readonly make: (kind: string, pos: number, children?: number[]) => number;
     readonly entityName: () => number;
@@ -55,7 +59,7 @@ export class Statements {
         const pos = this.parser.scanner.fullStart;
         this.parser.expect('OpenBraceToken');
         const children: number[] = [];
-        while(this.parser.kind() !== 'CloseBraceToken') {
+        while(this.parser.kind() !== 'CloseBraceToken' && !this.parser.abandoned()) {
             children.push(this.statement());
         }
         this.parser.expect('CloseBraceToken');
@@ -70,7 +74,12 @@ export class Statements {
             this.parser.kind() !== 'EndOfFile' &&
             (this.parser.scanner.flags & 1) === 0
         ) {
-            panic(`parser slice expected semicolon at ${this.parser.scanner.start} in ${this.parser.path}`);
+            // parser.go's parseSemicolon, which is parseExpected's report.
+            this.parser.diagnose(
+                `parser slice expected semicolon at ${this.parser.scanner.start} in ${this.parser.path}`,
+                this.parser.scanner.start,
+                "';' expected.",
+            );
         }
     }
     variableList(): number {
@@ -151,7 +160,7 @@ export class Statements {
         const pos = this.parser.scanner.fullStart;
         this.parser.expect('OpenBraceToken');
         const members: number[] = [];
-        while(this.parser.kind() !== 'CloseBraceToken') {
+        while(this.parser.kind() !== 'CloseBraceToken' && !this.parser.abandoned()) {
             const start = this.parser.scanner.fullStart;
             let name = this.parser.propertyName();
             let property = -1;
@@ -220,7 +229,7 @@ export class Statements {
         const multiLine = (this.parser.scanner.flags & 1) !== 0;
         const children: number[] = [];
         let trailing = false;
-        while(this.parser.kind() !== 'CloseBraceToken') {
+        while(this.parser.kind() !== 'CloseBraceToken' && !this.parser.abandoned()) {
             const start = this.parser.scanner.fullStart;
             const name = this.parser.propertyName();
             this.parser.expect('ColonToken');
@@ -404,7 +413,7 @@ export class Statements {
             const start = this.parser.scanner.fullStart;
             this.parser.next();
             const body: number[] = [];
-            while(this.parser.kind() !== 'CloseBraceToken') {
+            while(this.parser.kind() !== 'CloseBraceToken' && !this.parser.abandoned()) {
                 body.push(this.statement());
             }
             this.parser.expect('CloseBraceToken');
@@ -526,7 +535,7 @@ export class Statements {
             children.push(heritage);
         }
         this.parser.expect('OpenBraceToken');
-        while(this.parser.kind() !== 'CloseBraceToken') {
+        while(this.parser.kind() !== 'CloseBraceToken' && !this.parser.abandoned()) {
             const start = this.parser.scanner.fullStart;
             if(this.parser.kind() === 'SemicolonToken') {
                 this.parser.next();
@@ -688,7 +697,7 @@ export class Statements {
         const start = this.parser.scanner.fullStart;
         this.parser.expect('OpenBraceToken');
         const clauses: number[] = [];
-        while(this.parser.kind() !== 'CloseBraceToken') {
+        while(this.parser.kind() !== 'CloseBraceToken' && !this.parser.abandoned()) {
             const clausePos = this.parser.scanner.fullStart;
             const isCase = this.parser.kind() === 'CaseKeyword';
             this.parser.next();
@@ -700,7 +709,8 @@ export class Statements {
             while(
                 this.parser.kind() !== 'CaseKeyword' &&
                 this.parser.kind() !== 'DefaultKeyword' &&
-                this.parser.kind() !== 'CloseBraceToken'
+                this.parser.kind() !== 'CloseBraceToken' &&
+                !this.parser.abandoned()
             ) {
                 statements.push(this.statement());
             }
@@ -841,7 +851,12 @@ export class Statements {
             this.semicolon();
             return this.parser.make(kind, pos, children);
         }
-        if(this.parser.kind() === 'Identifier' && this.parser.peek() === 'ColonToken') {
+        // A label is an identifier as typescript-go's isIdentifier reads one: a recording reading asks it, so a module
+        // reading refuses `await:` as Go's does; the default reading keeps taking only an Identifier token.
+        if(
+            (this.parser.recording() ? this.parser.isIdentifier() : this.parser.kind() === 'Identifier') &&
+            this.parser.peek() === 'ColonToken'
+        ) {
             const name = this.parser.identifier();
             this.parser.next();
             const body = this.statement();
@@ -933,7 +948,7 @@ export class Statements {
             this.parser.next();
             modifiers.push(this.parser.identifier());
             this.parser.expect('OpenBraceToken');
-            while(this.parser.kind() !== 'CloseBraceToken') {
+            while(this.parser.kind() !== 'CloseBraceToken' && !this.parser.abandoned()) {
                 const start = this.parser.scanner.fullStart;
                 const member = [this.parser.propertyName()];
                 if(this.parser.kind() === 'EqualsToken') {

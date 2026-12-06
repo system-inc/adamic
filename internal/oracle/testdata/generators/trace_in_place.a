@@ -4,14 +4,16 @@
 // TestFlowGeneratorsTraced follows the trace across the yield, the consumer's points running while
 // the generator is parked, and trace_named.a is its twin through a named generator.
 function consume(items: IterableIterator<{ n: number }>): number {
-    for (const item of items) {
+    for(const item of items) {
         return item.n;
     }
     return 0;
 }
 function run(v: { n: number }): number {
-    return consume((function* () {
-        yield v;
-    })());
+    return consume(
+        (function*() {
+            yield v;
+        })(),
+    );
 }
 console.log(String(run({ n: 1 })));

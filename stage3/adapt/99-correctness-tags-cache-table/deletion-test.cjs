@@ -12,18 +12,21 @@ assert(tree, 'pass a full applied tree containing the adapter checkpoint refs');
 assert.equal(ts.version, '6.0.3');
 const { adapt } = require(path.resolve(adapter));
 const files = [
-    'src/compiler/types.ts', 'src/compiler/utilities.ts', 'src/compiler/utilitiesPublic.ts',
-    'src/compiler/parser.ts', 'src/compiler/jsDocCache.ts',
+    'src/compiler/types.ts',
+    'src/compiler/utilities.ts',
+    'src/compiler/utilitiesPublic.ts',
+    'src/compiler/parser.ts',
+    'src/compiler/jsDocCache.ts',
 ];
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'jsdoc-deletion-test-'));
 const prefix = 'refs/stage3/99-correctness-tags-cache-table-';
 const types = path.join(scratch, files[0]);
 
 function load(side, normalize = false) {
-    for (const file of files) {
+    for(const file of files) {
         const filename = path.join(scratch, file);
         fs.mkdirSync(path.dirname(filename), { recursive: true });
-        if (side === 'before' && file === files.at(-1)) {
+        if(side === 'before' && file === files.at(-1)) {
             fs.rmSync(filename, { force: true });
             continue;
         }
@@ -33,12 +36,13 @@ function load(side, normalize = false) {
 }
 
 function snapshot() {
-    return files.map(file => fs.readFileSync(path.join(scratch, file)));
+    return files.map((file) => fs.readFileSync(path.join(scratch, file)));
 }
 
 function keepsLocalsContainer() {
     const { outputText, diagnostics } = ts.transpileDeclaration(fs.readFileSync(types, 'utf8'), {
-        fileName: 'types.ts', compilerOptions: { stripInternal: true },
+        fileName: 'types.ts',
+        compilerOptions: { stripInternal: true },
     });
     assert.equal(diagnostics.length, 0, 'declaration stripping diagnostics');
     return /^export interface LocalsContainer extends Node\b/m.test(outputText);
@@ -69,12 +73,14 @@ try {
     };
     try {
         assert.throws(() => adapt(scratch), /JSDocArray: drift or half-adapted deletion span/);
-    } finally {
+    }
+    finally {
         fs.writeFileSync = writeFileSync;
     }
     assert.equal(writes, 0);
     assert.deepEqual(snapshot(), orphan);
     console.log('Orphaned comment hides LocalsContainer and the adapter refuses before writing.');
-} finally {
+}
+finally {
     fs.rmSync(scratch, { recursive: true, force: true });
 }

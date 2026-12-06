@@ -6,13 +6,18 @@ import (
 	"fmt"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
-	"github.com/system-inc/adamic/stage3/census/moduleformat"
+	"github.com/system-inc/adamic/stage3/census/module_format"
 	"os"
 	"path/filepath"
 	"sort"
 )
 
 func main() {
+	// An unknown CENSUS_MODULE_FORMAT stops the program here, before it lowers or measures anything.
+	if formatError := module_format.Check(); formatError != nil {
+		fmt.Fprintln(os.Stderr, formatError)
+		os.Exit(1)
+	}
 	if len(os.Args) != 3 {
 		panic("usage: latent source-directory output.json")
 	}
@@ -42,7 +47,7 @@ func main() {
 		panic(err)
 	}
 	if os.Getenv("LATENT_ASSERT_NO_OUTPUT") != "" {
-		output, failure := lower.LowerWithOptions(context.Background(), program, lower.Options{ModuleFormat: moduleformat.Resolve(lower.ModuleFormatCommonJSBundle, lower.ModuleFormatEcmaScript), ProgramRegion: os.Getenv("ADAMIC_PROGRAM_REGION") == "1", OwnershipQuery: os.Getenv("ADAMIC_OWNERSHIP_QUERY") == "1"})
+		output, failure := lower.LowerWithOptions(context.Background(), program, lower.Options{ModuleFormat: module_format.Resolve(lower.ModuleFormatCommonJsBundle, lower.ModuleFormatEcmaScript), ProgramRegion: os.Getenv("ADAMIC_PROGRAM_REGION") == "1", OwnershipQuery: os.Getenv("ADAMIC_OWNERSHIP_QUERY") == "1"})
 		if output != nil || failure == nil || failure.Error() != "latent census: measurement only; no IR output" {
 			panic("measurement returned usable IR")
 		}
@@ -55,7 +60,7 @@ func main() {
 	if diagnostics == nil {
 		diagnostics = []string{}
 	}
-	header := map[string]any{"module_format": moduleformat.Name(), "measurement": lower.LatentMeasurementLabel, "status": "measurement", "latent_mode": censusMode(), "checker_rejected": len(diagnostics) > 0, "diagnostics": diagnostics, "diagnostic_sites": program.LatentDiagnosticSites()}
+	header := map[string]any{"module_format": module_format.Name(), "measurement": lower.LatentMeasurementLabel, "status": "measurement", "latent_mode": censusMode(), "checker_rejected": len(diagnostics) > 0, "diagnostics": diagnostics, "diagnostic_sites": program.LatentDiagnosticSites()}
 	writeLatentStream(encoder, header, output.Sync, func(emit func(lower.LatentFile)) lower.LatentRelationReport {
 		return lower.LatentWithWitness(context.Background(), program, func(record lower.LatentFile) {
 			emit(record)
@@ -78,7 +83,7 @@ func writeLatentStream(encoder *json.Encoder, header map[string]any, flush func(
 	}
 	writeRecord(header)
 	relations := run(func(record lower.LatentFile) { writeRecord(record) })
-	writeRecord(map[string]any{"module_format": moduleformat.Name(), "measurement": lower.LatentMeasurementLabel, "status": "relation_report", "relation_overflow": relations, "findings": relations.Findings})
+	writeRecord(map[string]any{"module_format": module_format.Name(), "measurement": lower.LatentMeasurementLabel, "status": "relation_report", "relation_overflow": relations, "findings": relations.Findings})
 }
 
 func censusMode() string {

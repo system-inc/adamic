@@ -21,13 +21,13 @@ and byte-identical baseline diff against that control. The largest count
 piece takes 156.217 seconds. Each unit uses the runner-supported 90-second
 measurement bound; no semantic guard or test selection is changed.
 
-| Count class | Calls |
-| --- | ---: |
-| Non-negative integer | 860 |
-| Negative | 0 |
-| Fractional | 0 |
-| NaN | 0 |
-| Infinite | 0 |
+| Count class          | Calls |
+| -------------------- | ----: |
+| Non-negative integer |   860 |
+| Negative             |     0 |
+| Fractional           |     0 |
+| NaN                  |     0 |
+| Infinite             |     0 |
 
 Observed counts are 0, 1, 2, 5, 50, 100, 150 and 250. Negative means negative
 integers; fractional means finite non-integers. All 860 calls return, with
@@ -47,13 +47,13 @@ holes, and verify the VM entry points.
 The witness extracts the actual baseline owner and the exact candidate body.
 It records results, keys, callback order and exceptions for both versions.
 
-| Count | Original | Push body | Equal |
-| --- | --- | --- | --- |
-| 0 | [] | [] | yes |
-| 3 | three callback values | same three callback values | yes |
-| -1 | RangeError | [] | no |
-| 1.5 | RangeError | two callback values | no |
-| NaN | RangeError | [] | no |
+| Count | Original              | Push body                  | Equal |
+| ----- | --------------------- | -------------------------- | ----- |
+| 0     | []                    | []                         | yes   |
+| 3     | three callback values | same three callback values | yes   |
+| -1    | RangeError            | []                         | no    |
+| 1.5   | RangeError            | two callback values        | no    |
+| NaN   | RangeError            | []                         | no    |
 
 Negative, fractional, NaN and infinite counts each occur zero times in the
 complete lane count. The differing named edges are outside that counted

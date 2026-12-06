@@ -14,7 +14,7 @@ function createChecker(seed: string): number {
     let created = 0;
     function getStringLiteralType(value: string): string {
         const cached = literalTypes.get(value);
-        if (cached !== undefined) {
+        if(cached !== undefined) {
             return cached;
         }
         created++;
@@ -23,30 +23,39 @@ function createChecker(seed: string): number {
         return made;
     }
     function* generateAttributes(names: readonly string[]): Generator<Elaboration, void, undefined> {
-        if (names.length === 0) return;
-        for (const name of names) {
-            if (name.startsWith('-')) continue;
+        if(names.length === 0) return;
+        for(const name of names) {
+            if(name.startsWith('-')) continue;
             yield { errorNode: `${seed}.${name}`, nameType: getStringLiteralType(name) };
         }
     }
-    function* generateLimitedTuple(elements: readonly string[], limit: number): Generator<Elaboration, void, undefined> {
+    function* generateLimitedTuple(
+        elements: readonly string[],
+        limit: number,
+    ): Generator<Elaboration, void, undefined> {
         const length = elements.length;
-        if (length === 0) return;
-        for (let index = 0; index < length; index++) {
-            if (index >= limit) continue;
+        if(length === 0) return;
+        for(let index = 0; index < length; index++) {
+            if(index >= limit) continue;
             const element = elements[index] ?? '';
             yield { errorNode: `${seed}[${String(index)}]=${element}`, nameType: getStringLiteralType(String(index)) };
         }
     }
     function* generateObjectLiteral(kinds: readonly number[]): Generator<Elaboration, void, undefined> {
-        for (const kind of kinds) {
-            switch (kind) {
+        for(const kind of kinds) {
+            switch(kind) {
                 case 1:
                 case 2:
-                    yield { errorNode: `${seed} method ${String(kind)}`, nameType: getStringLiteralType(`m${String(kind)}`) };
+                    yield {
+                        errorNode: `${seed} method ${String(kind)}`,
+                        nameType: getStringLiteralType(`m${String(kind)}`),
+                    };
                     break;
                 case 3:
-                    yield { errorNode: `${seed} property ${String(kind)}`, nameType: getStringLiteralType(`p${String(kind)}`) };
+                    yield {
+                        errorNode: `${seed} property ${String(kind)}`,
+                        nameType: getStringLiteralType(`p${String(kind)}`),
+                    };
                     break;
                 default:
                     console.log(`${seed} skips ${String(kind)}`);
@@ -55,18 +64,18 @@ function createChecker(seed: string): number {
     }
     function elaborate(label: string): number {
         let reported = 0;
-        for (const element of generateAttributes(['a', '-b', 'c', 'a'])) {
+        for(const element of generateAttributes(['a', '-b', 'c', 'a'])) {
             reported++;
             console.log(`${label} ${element.errorNode} ${element.nameType}`);
         }
-        for (const element of generateAttributes([])) {
+        for(const element of generateAttributes([])) {
             console.log(`${label} never ${element.errorNode}`);
         }
-        for (const element of generateLimitedTuple(['x', 'y', 'z'], 2)) {
+        for(const element of generateLimitedTuple(['x', 'y', 'z'], 2)) {
             reported++;
             console.log(`${label} ${element.errorNode} ${element.nameType}`);
         }
-        for (const element of generateObjectLiteral([1, 4, 2, 3])) {
+        for(const element of generateObjectLiteral([1, 4, 2, 3])) {
             reported++;
             console.log(`${label} ${element.errorNode} ${element.nameType}`);
         }

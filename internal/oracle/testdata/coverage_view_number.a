@@ -1,6 +1,6 @@
 interface View {}
 function copy(value: View): void {
- const result = { ...value };
- console.log(Object.keys(result).join(","));
+    const result = { ...value };
+    console.log(Object.keys(result).join(','));
 }
 copy(42);

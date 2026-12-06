@@ -3,9 +3,9 @@
 import { propertyOf } from './hostErrors.ts';
 
 const literal = {
-	get value(): string {
-		return 'got';
-	},
+    get value(): string {
+        return 'got';
+    },
 };
 console.log(literal.value);
 const value = propertyOf(literal, 'value');

@@ -1,7 +1,7 @@
-diff --git a/internal/lower/method_presence.go b/internal/lower/method_presence.go
---- a/internal/lower/method_presence.go
-+++ b/internal/lower/method_presence.go
-@@ -137,6 +137,11 @@
+diff --git a/internal/lower/lowering_method_presence.go b/internal/lower/lowering_method_presence.go
+--- a/internal/lower/lowering_method_presence.go
++++ b/internal/lower/lowering_method_presence.go
+@@ -146,6 +146,11 @@
  		other = binary.Left
  	}
  	other = ast.SkipParentheses(other)
@@ -11,5 +11,5 @@ diff --git a/internal/lower/method_presence.go b/internal/lower/method_presence.
 +		return true
 +	}
  	return other.Kind == ast.KindNullKeyword ||
- 		undefinedIdentifier(other) && l.valueSymbol(other) == l.checker.GetUndefinedSymbol()
+ 		undefinedIdentifier(other) && lowering.valueSymbol(other) == lowering.checker.GetUndefinedSymbol()
  }

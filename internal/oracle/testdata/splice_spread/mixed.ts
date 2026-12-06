@@ -2,11 +2,11 @@
 // call's operands evaluated in JavaScript's order: the receiver, the start, the count, then the items, each
 // spread expanded before the next item runs.
 interface Point {
-	readonly x: number;
+    readonly x: number;
 }
 
 function show(label: string, removed: number[], left: number[]): void {
-	console.log(`${label}: [${removed.join(',')}] [${left.join(',')}]`);
+    console.log(`${label}: [${removed.join(',')}] [${left.join(',')}]`);
 }
 
 const first = [10, 11];
@@ -29,20 +29,20 @@ const log: string[] = [];
 const target = [0, 1, 2];
 const source = [7, 8];
 function receiver(): number[] {
-	log.push('receiver');
-	return target;
+    log.push('receiver');
+    return target;
 }
 function at(value: number, label: string): number {
-	log.push(label);
-	return value;
+    log.push(label);
+    return value;
 }
 function take(): number {
-	log.push(`take ${source.length}`);
-	return source.pop() ?? -1;
+    log.push(`take ${source.length}`);
+    return source.pop() ?? -1;
 }
 function spread(): number[] {
-	log.push('spread');
-	return source;
+    log.push('spread');
+    return source;
 }
 show('order', receiver().splice(at(1, 'start'), at(1, 'count'), ...spread(), take(), ...spread()), target);
 console.log(log.join(','));

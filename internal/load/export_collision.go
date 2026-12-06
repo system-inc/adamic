@@ -14,7 +14,9 @@ func starCollision(diagnostic *ast.Diagnostic) string {
 		return ""
 	}
 	for _, statement := range diagnostic.File().Statements.Nodes {
-		if statement.Kind != ast.KindExportDeclaration || statement.Pos() > diagnostic.Pos() || statement.End() <= diagnostic.Pos() {
+		if statement.Kind != ast.KindExportDeclaration ||
+			statement.Pos() > diagnostic.Pos() ||
+			statement.End() <= diagnostic.Pos() {
 			continue
 		}
 		declaration := statement.AsExportDeclaration()
@@ -22,7 +24,12 @@ func starCollision(diagnostic *ast.Diagnostic) string {
 			continue
 		}
 		arguments := diagnostic.MessageArgs()
-		return fmt.Sprintf("Adamic 0.1 refuses export * collision for '%s' between '%s' and '%s'; explicitly re-export one binding", arguments[1], strings.Trim(arguments[0], "'\""), declaration.ModuleSpecifier.Text())
+		return fmt.Sprintf(
+			"Adamic 0.1 refuses export * collision for '%s' between '%s' and '%s'; explicitly re-export one binding",
+			arguments[1],
+			strings.Trim(arguments[0], "'\""),
+			declaration.ModuleSpecifier.Text(),
+		)
 	}
 	return ""
 }

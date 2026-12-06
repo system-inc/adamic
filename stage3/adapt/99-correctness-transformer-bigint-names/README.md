@@ -7,10 +7,20 @@ crash it, at es2022 and es2015 unless named:
 
 ```ts
 declare function dec(value: unknown, context: unknown): any;
-class C { @dec 1n = 0; }
-class D { @dec 1n() {} }
-class E { @dec static 1n = class {}; }
-const o = { 1n: class { static x = 1; } }; // es2015, no decorator
+class C {
+    @dec 1n = 0;
+}
+class D {
+    @dec 1n() {}
+}
+class E {
+    @dec static 1n = class {};
+}
+const o = {
+    1n: class {
+        static x = 1;
+    },
+}; // es2015, no decorator
 ```
 
 `isPropertyNameLiteral` in `src/compiler/utilities.ts` returns true for four
@@ -68,11 +78,11 @@ failing and 0 pending. That's the lane's expectation: the one failure is the
 sanctioned Public APIs test, and the one baseline diff is `api/typescript.d.ts`.
 The callers were reached 327 times:
 
-| Caller | Calls | Literal side | False side |
-| --- | --- | --- | --- |
-| partialTransformClassElement | 164 | 0 | 164 ComputedPropertyName |
-| visitReferencedPropertyName | 87 | 0 | 87 ComputedPropertyName |
-| getAssignedNameOfPropertyName | 76 | 46 (Identifier 22, StringLiteral 12, NumericLiteral 8, PrivateIdentifier 4) | 30 ComputedPropertyName |
+| Caller                        | Calls | Literal side                                                                | False side               |
+| ----------------------------- | ----- | --------------------------------------------------------------------------- | ------------------------ |
+| partialTransformClassElement  | 164   | 0                                                                           | 164 ComputedPropertyName |
+| visitReferencedPropertyName   | 87    | 0                                                                           | 87 ComputedPropertyName  |
+| getAssignedNameOfPropertyName | 76    | 46 (Identifier 22, StringLiteral 12, NumericLiteral 8, PrivateIdentifier 4) | 30 ComputedPropertyName  |
 
 No `BigIntLiteral` and no `JsxNamespacedName` reached any of them. The new
 branches are never taken, so every baseline computes the same. The same
@@ -107,7 +117,9 @@ Reproduction, `repro.ts`, run as `tsc --target es2022 repro.ts` (es2015 too):
 
 ```ts
 declare function dec(value: unknown, context: unknown): any;
-class C { @dec 1n = 0; }
+class C {
+    @dec 1n = 0;
+}
 ```
 
 The method form `class C { @dec 1n() {} }` and the static form

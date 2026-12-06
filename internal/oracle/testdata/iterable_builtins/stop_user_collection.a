@@ -8,10 +8,13 @@ function drain(collection: { forEach(action: (value: number, key: string) => voi
     collection.clear();
     return total;
 }
-const counts = new Map<string, number>([["a", 1], ["b", 2]]);
+const counts = new Map<string, number>([
+    ['a', 1],
+    ['b', 2],
+]);
 const own = {
     forEach(action: (value: number, key: string) => void): void {
-        action(5, "five");
+        action(5, 'five');
     },
     clear(): void {},
 };

@@ -1,6 +1,8 @@
 class Base {
     readonly name = `base${1}`;
-    describe(): string { return `B(${this.name})`; }
+    describe(): string {
+        return `B(${this.name})`;
+    }
 }
 class Child extends Base {
     override describe(): string {

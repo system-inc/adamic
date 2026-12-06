@@ -3,23 +3,23 @@
 export let tracing: typeof tracingEnabled | undefined;
 
 export namespace tracingEnabled {
-	export const enum Phase {
-		Check = 'check',
-		Emit = 'emit',
-	}
-	const stack: string[] = [];
-	export function startTracing(): void {
-		tracing = tracingEnabled;
-	}
-	export function stopTracing(): void {
-		tracing = undefined;
-	}
-	export function push(phase: Phase, name: string): void {
-		stack.push(`${phase}:${name}`);
-		console.log(`push ${stack.join(' > ')}`);
-	}
-	export function pop(): void {
-		const top = stack.pop();
-		console.log(`pop ${top ?? 'nothing'}`);
-	}
+    export const enum Phase {
+        Check = 'check',
+        Emit = 'emit',
+    }
+    const stack: string[] = [];
+    export function startTracing(): void {
+        tracing = tracingEnabled;
+    }
+    export function stopTracing(): void {
+        tracing = undefined;
+    }
+    export function push(phase: Phase, name: string): void {
+        stack.push(`${phase}:${name}`);
+        console.log(`push ${stack.join(' > ')}`);
+    }
+    export function pop(): void {
+        const top = stack.pop();
+        console.log(`pop ${top ?? 'nothing'}`);
+    }
 }

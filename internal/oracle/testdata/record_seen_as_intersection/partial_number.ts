@@ -5,10 +5,10 @@
 // "compiler bug: a record reached a fixed-object read of count", where Node prints: 1, undefined, 2.
 type Entry = { count?: number } & { count?: number };
 function probe(value: Entry): void {
-	console.log(String(value.count));
+    console.log(String(value.count));
 }
-const set: Partial<Record<"count", number>> = { count: 1 };
-const unset: Partial<Record<"count", number>> = {};
+const set: Partial<Record<'count', number>> = { count: 1 };
+const unset: Partial<Record<'count', number>> = {};
 probe(set);
 probe(unset);
 const direct: Entry = { count: 2 };

@@ -56,5 +56,5 @@ Each is run on Loom as its own red job, and each goes red on exactly the rows na
   probes stop earlier, at stage-0 stops that aren't this rule's.
 - **report.py's row dropped** (stage3/firstlink/report.py's WHOLE_PROGRAM_PHASES without
   checkSpreadPrototypeMembers): lowering names a phase the first-link harness doesn't, so
-  `TestFirstLinkPhasesMatchHarnessReport` (internal/lower/firstlinkphases) goes red, "WHOLE_PROGRAM_PHASES lacks
+  `TestFirstLinkPhasesMatchHarnessReport` (internal/lower/first_link_phases) goes red, "WHOLE_PROGRAM_PHASES lacks
   checkSpreadPrototypeMembers, which lowering names". This is the red Loom found at 4024860d, before the row.

@@ -8,11 +8,18 @@ value = 'text';
 console.log(typeof value);
 value = object;
 console.log(typeof value);
-function kind(value: {}): string { return typeof value; }
-console.log(kind(2)); console.log(kind('x')); console.log(kind(object));
+function kind(value: {}): string {
+    return typeof value;
+}
+console.log(kind(2));
+console.log(kind('x'));
+console.log(kind(object));
 const mixed: {}[] = [0, -0, NaN, true, 'x', object, 'x'];
 console.log(`${mixed.indexOf(-0)} ${mixed.lastIndexOf(0)} ${mixed.indexOf(NaN)} ${mixed.includes(NaN)}`);
 console.log(`${mixed.indexOf(true)} ${mixed.indexOf('x')} ${mixed.lastIndexOf('x')} ${mixed.includes(object)}`);
 let effects = 0;
-function search(value: {}): {} { effects += 1; return value; }
+function search(value: {}): {} {
+    effects += 1;
+    return value;
+}
 console.log(`${mixed.indexOf(search(0))} ${effects}`);

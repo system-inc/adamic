@@ -1,8 +1,8 @@
 function wrap<T>(host: { create: () => T }): void {
-	const original = host.create;
-	host.create = () => original();
+    const original = host.create;
+    host.create = () => original();
 }
-const words = { create: (): string => "called" };
+const words = { create: (): string => 'called' };
 const numbers = { create: (): number => 7 };
 wrap(words);
 wrap(numbers);

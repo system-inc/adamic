@@ -67,21 +67,35 @@ int main(void) {
 }
 `
 
-func TestRegionConstructInWalk(t *testing.T) {
-	t.Parallel()
-	binary := filepath.Join(t.TempDir(), "region-construct-in")
-	if err := Build(regionConstructInHarness, binary, native_runtime.Options{Sanitize: true, Count: true}); err != nil {
-		t.Fatal(err)
+func TestRegionConstructInWalk(test *testing.T) {
+	test.Parallel()
+	binary := filepath.Join(test.TempDir(), "region-construct-in")
+	if buildError := Build(
+		regionConstructInHarness,
+		binary,
+		native_runtime.Options{Sanitize: true, Count: true},
+	); buildError != nil {
+		test.Fatal(buildError)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
-	command := exec.CommandContext(ctx, binary)
+	command := exec.CommandContext(timeoutContext, binary)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
-	var stdout, stderr strings.Builder
+	var stdout strings.Builder
+	var stderr strings.Builder
 	command.Stdout, command.Stderr = &stdout, &stderr
-	err := command.Run()
-	if want := "walk live 0\nalone live 0\nheap live 0\n"; err != nil || stdout.String() != want || strings.Contains(stderr.String(), "Sanitizer") || strings.Contains(stderr.String(), "runtime error") {
-		t.Fatalf("construction objects in a region: %v\nstdout %q, want %q\n%s", err, stdout.String(), want, stderr.String())
+	runError := command.Run()
+	if want := "walk live 0\nalone live 0\nheap live 0\n"; runError != nil ||
+		stdout.String() != want ||
+		strings.Contains(stderr.String(), "Sanitizer") ||
+		strings.Contains(stderr.String(), "runtime error") {
+		test.Fatalf(
+			"construction objects in a region: %v\nstdout %q, want %q\n%s",
+			runError,
+			stdout.String(),
+			want,
+			stderr.String(),
+		)
 	}
 }
 
@@ -90,15 +104,15 @@ func TestRegionConstructInWalk(t *testing.T) {
 // On main no source gives a class literal an Absent field (a function constructor does, on Lower's
 // branch), so the test lowers a class whose constructor is region-eligible, checks the plan and the
 // complete layout's adamic_object_new_in first, then gives the literal an Absent number field, as
-// construction.go gives a factory's. Built under AddressSanitizer, the caller's reads of the object
+// emitter_construction.go gives a factory's. Built under AddressSanitizer, the caller's reads of the object
 // after the constructor returns are clean.
 //
 // Mutant, by hand on Loom: the emitter's construct_in branch off (the heap's adamic_object_construct
 // for a region version too) reds this, no construct_in in the C and a heap use after free when the
 // caller reads the object its region version released.
-func TestRegionConstructorAbsentField(t *testing.T) {
-	t.Parallel()
-	path := filepath.Join(t.TempDir(), "region-constructor.a")
+func TestRegionConstructorAbsentField(test *testing.T) {
+	test.Parallel()
+	path := filepath.Join(test.TempDir(), "region-constructor.a")
 	const source = `class Point {
 	label: string;
 	x: number;
@@ -112,31 +126,46 @@ function measure(point: Point): number {
 }
 console.log('measure ' + String(measure(new Point(3))));
 `
-	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0o600); writeError != nil {
+		test.Fatal(writeError)
 	}
-	loaded, err := load.Load([]string{path})
-	if err != nil {
-		t.Fatal(err)
+	loaded, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	// The statement-region plan, independent of the process's Program mode opt-in.
-	program, err := lower.LowerWithOptions(context.Background(), loaded, lower.Options{})
-	if err != nil {
-		t.Fatal(err)
+	program, lowerWithOptionsError := lower.LowerWithOptions(context.Background(), loaded, lower.Options{})
+	if lowerWithOptionsError != nil {
+		test.Fatal(lowerWithOptionsError)
 	}
 	plan := planRegions(program)
 	if len(plan.classObjects) != 1 || len(plan.statements) == 0 {
-		t.Fatalf("probe lost its region-eligible constructor: %d class allocators, %d region statements", len(plan.classObjects), len(plan.statements))
+		test.Fatalf(
+			"probe lost its region-eligible constructor: %d class allocators, %d region statements",
+			len(plan.classObjects),
+			len(plan.statements),
+		)
 	}
-	if code := C(program); !strings.Contains(code, "adamic_object_new_in(region, &") || strings.Contains(code, "adamic_object_construct") {
-		t.Fatal("the complete layout's region version doesn't make its object by adamic_object_new_in")
+	if code := C(
+		program,
+	); !strings.Contains(code, "adamic_object_new_in(region, &") || strings.Contains(code, "adamic_object_construct") {
+		test.Fatal("the complete layout's region version doesn't make its object by adamic_object_new_in")
 	}
 	constructor := -1
 	for function := range plan.classObjects {
 		constructor = function
 	}
-	declare := program.Functions[constructor].Body[0].(ir.Declare)
-	literal := declare.Value.(ir.ObjectLiteral)
+	declare, isDeclare := program.Functions[constructor].Body[0].(ir.Declare)
+	if !isDeclare {
+		test.Fatalf(
+			"the class allocator opens with a %T, not its object's declaration",
+			program.Functions[constructor].Body[0],
+		)
+	}
+	literal, isLiteral := declare.Value.(ir.ObjectLiteral)
+	if !isLiteral {
+		test.Fatalf("the class allocator declares a %T, not an object literal", declare.Value)
+	}
 	spare := ir.Field{Name: "spare", Value: ir.NumberConstant{}, Absent: true, Uninitialized: true}
 	literal.Fields = append(literal.Fields, spare)
 	declare.Value = literal
@@ -144,18 +173,18 @@ console.log('measure ' + String(measure(new Point(3))));
 	program.Classes[literal.Class-1].Fields = append(program.Classes[literal.Class-1].Fields, spare)
 	code := C(program)
 	if !strings.Contains(code, "adamic_object_construct_in(region, &") {
-		t.Fatal("the region version makes its construction object on the heap, not by adamic_object_construct_in")
+		test.Fatal("the region version makes its construction object on the heap, not by adamic_object_construct_in")
 	}
-	binary := filepath.Join(t.TempDir(), "region-constructor")
-	if err := Build(code, binary, native_runtime.Options{Sanitize: true}); err != nil {
-		t.Fatal(err)
+	binary := filepath.Join(test.TempDir(), "region-constructor")
+	if buildError := Build(code, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
-	command := exec.CommandContext(ctx, binary)
+	command := exec.CommandContext(timeoutContext, binary)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
-	output, err := command.CombinedOutput()
-	if err != nil || string(output) != "measure 9\n" {
-		t.Fatalf("region-planned constructor with an Absent field: %v\n%s", err, output)
+	output, combinedOutputError := command.CombinedOutput()
+	if combinedOutputError != nil || string(output) != "measure 9\n" {
+		test.Fatalf("region-planned constructor with an Absent field: %v\n%s", combinedOutputError, output)
 	}
 }

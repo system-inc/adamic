@@ -2,7 +2,7 @@
 
 Adamic ruled on family 78 at 21:49Z on Nov 22, 2026 in #bbssdcy.
 Compiler is the accepter under Adamic's widened split after its review and
-census. The governing row is `docs/rulings.md:398`. In the split's applied
+census. The governing row is `documentation/rulings.md:398`. In the split's applied
 tree the sites are `src/compiler/factory/emitHelpers.ts:1471:11` and
 `:1479:11`. The two scoped async super helpers close over the printer's
 `uniqueName` callback and ask for `"_superIndex"` once per rendering. The

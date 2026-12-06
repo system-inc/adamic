@@ -1,8 +1,13 @@
-interface Type { flags: number }
-interface TypeParameter extends Type { constraint?: Type; isThisType?: boolean }
+interface Type {
+    flags: number;
+}
+interface TypeParameter extends Type {
+    constraint?: Type;
+    isThisType?: boolean;
+}
 
 function print(type: Type): void {
-    if (type.flags & 1) {
+    if(type.flags & 1) {
         console.log(String((type as TypeParameter).isThisType ?? false));
     }
 }

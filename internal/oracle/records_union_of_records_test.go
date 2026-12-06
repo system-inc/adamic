@@ -9,5 +9,10 @@ func init() {
 		lowers  bool
 		checked bool
 	}{"internal/oracle/testdata/records_union_of_records.a", true, false})
-	recordViewPins = append(recordViewPins, "records_union_of_records_storage", "records_union_of_records_representation", "records_union_of_records_write")
+	recordViewPins = append(
+		recordViewPins,
+		"records_union_of_records_storage",
+		"records_union_of_records_representation",
+		"records_union_of_records_write",
+	)
 }

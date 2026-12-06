@@ -2,6 +2,6 @@
 const make: () => void = () => 42;
 const held: Set<() => void> = new Set([make]);
 const wide: Iterable<() => unknown> = held;
-for (const each of wide) {
-	console.log(typeof each());
+for(const each of wide) {
+    console.log(typeof each());
 }

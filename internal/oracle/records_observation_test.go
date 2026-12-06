@@ -24,18 +24,20 @@ func init() {
 	}
 }
 
-func TestRecordObservationGuardMutants(t *testing.T) {
-	t.Parallel()
+func TestRecordObservationGuardMutants(test *testing.T) {
+	test.Parallel()
 	for _, name := range []string{"discarded", "guarded_snapshot", "compare_missing_scalar"} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/records_"+name+".a"))
-			if err != nil {
-				t.Fatal(err)
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/records_"+name+".a"),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			program, err := lowered(t, path)
-			if err != nil {
-				t.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			code := native.C(program)
 			// Remove the guard and restore the loud lookup, preserving valid C and
@@ -43,51 +45,60 @@ func TestRecordObservationGuardMutants(t *testing.T) {
 			changed := strings.ReplaceAll(code, "adamic_record_has_own(", "record_mutant_has_own(")
 			changed = strings.ReplaceAll(changed, "adamic_record_get_own(", "adamic_record_get(")
 			if changed == code {
-				t.Fatal("mutant changed nothing")
+				test.Fatal("mutant changed nothing")
 			}
-			changed = insertCollectionMutant(changed, `static bool record_mutant_has_own(const adamic_record *r, const adamic_string *k) { (void)r; (void)k; return true; }`)
-			binary := filepath.Join(t.TempDir(), "mutant")
-			if err := native.Build(changed, binary, native_runtime.Options{Sanitize: true}); err != nil {
-				t.Fatal(err)
+			changed = insertCollectionMutant(
+				changed,
+				`static bool record_mutant_has_own(const adamic_record *r, const adamic_string *k) { (void)r; (void)k; return true; }`,
+			)
+			binary := filepath.Join(test.TempDir(), "mutant")
+			if buildError := native.Build(changed, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
+				test.Fatal(buildError)
 			}
-			got := executeWith(t, []string{"ASAN_OPTIONS=detect_leaks=0", "UBSAN_OPTIONS=halt_on_error=1"}, binary)
-			truth := onNode(t, path)
-			if truth.exitCode != 0 || got.exitCode != 70 || !strings.Contains(string(got.stderr), "records hold own keys only") || disagreement(truth, got) == "" {
-				t.Fatalf("guard mutant survived: Node %+v; mutant %+v", truth, got)
+			got := executeWith(test, []string{"ASAN_OPTIONS=detect_leaks=0", "UBSAN_OPTIONS=halt_on_error=1"}, binary)
+			truth := onNode(test, path)
+			if truth.exitCode != 0 ||
+				got.exitCode != 70 ||
+				!strings.Contains(string(got.stderr), "records hold own keys only") ||
+				disagreement(truth, got) == "" {
+				test.Fatalf("guard mutant survived: Node %+v; mutant %+v", truth, got)
 			}
-			t.Log("guard removal caught: native exit 70 with the missing-member message; Node finishes")
+			test.Log("guard removal caught: native exit 70 with the missing-member message; Node finishes")
 		})
 	}
 }
 
 // The complete upstream any-valued helper is kept intact. The scalar typed
 // slice above compiles; the general recursive helper still has an explicit gap.
-func TestRecordCensusComparisonBuckets(t *testing.T) {
-	t.Parallel()
+func TestRecordCensusComparisonBuckets(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct {
 		name  string
 		equal bool
 	}{{"17_compare_missing_object", false}, {"18_compare_missing_scalar", false}, {"19_compare_empty_objects", true}} {
-		t.Run(probe.name, func(t *testing.T) {
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/records_buckets/"+probe.name+".a"))
-			if err != nil {
-				t.Fatal(err)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/records_buckets/"+probe.name+".a"),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			contents, err := os.ReadFile(path)
-			if err != nil {
-				t.Fatal(err)
+			contents, readError := os.ReadFile(path)
+			if readError != nil {
+				test.Fatal(readError)
 			}
 			// Stock Node executes the unchanged TypeScript source. Adamic's own
 			// console declaration accepts strings only, unlike stock tsc's.
-			stock := filepath.Join(t.TempDir(), "bucket.ts")
-			if err := os.WriteFile(stock, contents, 0644); err != nil {
-				t.Fatal(err)
+			stock := filepath.Join(test.TempDir(), "bucket.ts")
+			if writeError := os.WriteFile(stock, contents, 0o644); writeError != nil {
+				test.Fatal(writeError)
 			}
-			node, err := exec.LookPath("node")
-			if err != nil {
-				t.Fatal(err)
+			node, lookPathError := exec.LookPath("node")
+			if lookPathError != nil {
+				test.Fatal(lookPathError)
 			}
-			got := execute(t, node, "--disable-warning=ExperimentalWarning", stock)
+			got := execute(test, node, "--disable-warning=ExperimentalWarning", stock)
 			result := "false"
 			if probe.equal {
 				result = "true"
@@ -97,35 +108,47 @@ func TestRecordCensusComparisonBuckets(t *testing.T) {
 				want.WriteString(key + "\n" + result + "\ntrue\n")
 			}
 			if got.exitCode != 0 || string(got.stdout) != want.String() || len(got.stderr) != 0 {
-				t.Fatalf("Node bucket changed: %+v", got)
+				test.Fatalf("Node bucket changed: %+v", got)
 			}
-			adapted := strings.ReplaceAll(string(contents), "console.log(compareDataObjects(dst, src));", "console.log(String(compareDataObjects(dst, src)));")
-			adapted = strings.ReplaceAll(adapted, "console.log(compareDataObjects(dst, own));", "console.log(String(compareDataObjects(dst, own)));")
-			checked := filepath.Join(t.TempDir(), "bucket.a")
-			if err := os.WriteFile(checked, []byte(adapted), 0644); err != nil {
-				t.Fatal(err)
+			adapted := strings.ReplaceAll(
+				string(contents),
+				"console.log(compareDataObjects(dst, src));",
+				"console.log(String(compareDataObjects(dst, src)));",
+			)
+			adapted = strings.ReplaceAll(
+				adapted,
+				"console.log(compareDataObjects(dst, own));",
+				"console.log(String(compareDataObjects(dst, own)));",
+			)
+			checked := filepath.Join(test.TempDir(), "bucket.a")
+			if writeError := os.WriteFile(checked, []byte(adapted), 0o644); writeError != nil {
+				test.Fatal(writeError)
 			}
-			p, err := load.Load([]string{checked})
-			if err != nil {
-				t.Fatal(err)
+			program, loadError := load.Load([]string{checked})
+			if loadError != nil {
+				test.Fatal(loadError)
 			}
-			_, err = lower.Lower(context.Background(), p)
-			if err == nil || !strings.Contains(err.Error(), "any") {
-				t.Fatalf("want explicit any boundary, got %v", err)
+			_, lowerError := lower.Lower(context.Background(), program)
+			if lowerError == nil || !strings.Contains(lowerError.Error(), "any") {
+				test.Fatalf("want explicit any boundary, got %v", lowerError)
 			}
-			t.Log(err)
+			test.Log(lowerError)
 		})
 	}
 }
 
-func TestRecordHostEnvironmentObservation(t *testing.T) {
-	t.Parallel()
-	file := filepath.Join(t.TempDir(), "host.mjs")
-	if err := os.WriteFile(file, []byte(`console.log(Object.hasOwn(process.env, 'toString')); console.log(typeof process.env['toString']);`), 0644); err != nil {
-		t.Fatal(err)
+func TestRecordHostEnvironmentObservation(test *testing.T) {
+	test.Parallel()
+	file := filepath.Join(test.TempDir(), "host.mjs")
+	if writeError := os.WriteFile(
+		file,
+		[]byte(`console.log(Object.hasOwn(process.env, 'toString')); console.log(typeof process.env['toString']);`),
+		0o644,
+	); writeError != nil {
+		test.Fatal(writeError)
 	}
-	got := onNode(t, file)
+	got := onNode(test, file)
 	if got.exitCode != 0 || string(got.stdout) != "false\nfunction\n" || len(got.stderr) != 0 {
-		t.Fatalf("host observation changed: %+v", got)
+		test.Fatalf("host observation changed: %+v", got)
 	}
 }

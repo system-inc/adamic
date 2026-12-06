@@ -1,6 +1,6 @@
 # Triple-slash pragma argument regexes
 
-Adamic's Nov 22 21:49Z ruling on #bbssdcy for family 41's pragma site and her Nov 23 answer apply to the nonconstant pattern at `src/compiler/parser.ts:10690:31` in the adapted TypeScript 6.0.3 tree. Compiler accepts the change under the widened split after its review and census. Governing rulings are `docs/rulings.md` lines 185, 332, 333, 392 and 398.
+Adamic's Nov 22 21:49Z ruling on #bbssdcy for family 41's pragma site and her Nov 23 answer apply to the nonconstant pattern at `src/compiler/parser.ts:10690:31` in the adapted TypeScript 6.0.3 tree. Compiler accepts the change under the widened split after its review and census. Governing rulings are `documentation/rulings.md` lines 185, 332, 333, 392 and 398.
 
 At the unknown-selector default, the adapter throws an `Error` with the approved message in place of `Debug.fail` under the substitution Adamic named on Nov 23 at 09:06Z, since the throw is as loud, `Debug.fail` stops in the parser census at `parser.ts:10715:13` with "a namespace member without a lowered binding", and only a caller who rewrites tsc's internal pragma table can tell the two messages apart.
 

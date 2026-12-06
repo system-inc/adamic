@@ -9,7 +9,7 @@ here at 42f21e23 (M8 green, as written); M13 is what the code says until a run q
 
 ## M1. The class instance admitted
 
-File: internal/lower/optional_member_presence.go, checkOptionalMemberPresence.
+File: internal/lower/lowering_optional_member_presence.go, checkOptionalMemberPresence.
 Old: `			case literal.Class != 0:`
 New: `			case false && literal.Class != 0:`
 Run: `go test ./internal/lower -run '^TestOptionalMemberPresenceStops$' -count=1 -v`
@@ -40,7 +40,7 @@ Old:
 
 ```go
 		if len(found[key]) != 1 {
-			return l.notYet(read.node, tested+" that lowering didn't leave as one field read")
+			return lowering.notYet(read.node, tested+" that lowering didn't leave as one field read")
 		}
 ```
 
@@ -68,8 +68,8 @@ TestMethodReadsThatKeepTheValueAreRefused/an_optional_method's_alias and TestOpt
 
 ## M6. The scan bypassed for every read
 
-File: internal/lower/iteration_origin.go, erasedLiteralMethod.
-Old: `	if l.optionalMemberPresenceTest(node) {`
+File: internal/lower/lowering_iteration_origin.go, erasedLiteralMethod.
+Old: `	if lowering.optionalMemberPresenceTest(node) {`
 New: `	if true {`
 Run: as M1.
 Red: `a_field's_literal_method_read_as_a_value_field.a` no longer says "a literal method through a view that erases its
@@ -77,10 +77,10 @@ receiver".
 
 ## M7. The test folded to a constant
 
-File: internal/lower/control.go, condition. Insert as its first statement:
+File: internal/lower/lowering_control.go, condition. Insert as its first statement:
 
 ```go
-	if l.optionalMemberPresenceTest(ast.SkipParentheses(node)) {
+	if lowering.optionalMemberPresenceTest(ast.SkipParentheses(node)) {
 		return ir.BooleanConstant{Value: true}, nil
 	}
 ```
@@ -94,7 +94,7 @@ print has where Node prints none: a literal without m, and written's slot after 
 
 ## M8. Record storage admitted (unpinned)
 
-File: internal/lower/optional_member_presence.go, checkOptionalMemberPresence.
+File: internal/lower/lowering_optional_member_presence.go, checkOptionalMemberPresence.
 Old: `			case literal.Record:`
 New: `			case false && literal.Record:`
 Run: as M1.
@@ -104,7 +104,7 @@ yet. The run records that it stays green.
 ## M9. Object's declared members not asked
 
 File: the same, objectPrototypeName.
-Old: `	return l.checker.GetPropertyOfType(l.checker.GetDeclaredTypeOfSymbol(object), name) != nil`
+Old: `	return lowering.checker.GetPropertyOfType(lowering.checker.GetDeclaredTypeOfSymbol(object), name) != nil`
 New: `	return false`
 Run: `go test ./internal/lower -run '^TestOptionalMemberPresenceOfAnObjectPrototypeNameStops$' -count=1 -v`
 Red: the two toString rows lower, where Node finds Object.prototype.toString on `{}` and says has.
@@ -115,9 +115,9 @@ File: the same, objectPrototypeName.
 Old: `	if strings.HasPrefix(name, "__") {`
 New: `	if false && strings.HasPrefix(name, "__") {`
 Run: as M9.
-Red: the two __lookupGetter__ rows lower, where Node finds Object.prototype.__lookupGetter__ on `{}`.
+Red: the two `__lookupGetter__` rows lower, where Node finds `Object.prototype.__lookupGetter__` on `{}`.
 
-## M11. A __proto__ key not refused
+## M11. A `__proto__` key not refused
 
 File: internal/lower/object.go, objectLiteral.
 Old: `			if property.Kind == ast.KindPropertyAssignment && fieldName == "__proto__" {`
@@ -128,7 +128,7 @@ own slots, would admit it.
 
 ## M12. Object.setPrototypeOf and Object.create not refused
 
-File: internal/lower/library_object.go, objectCallArguments.
+File: internal/lower/lowering_library_object.go, objectCallArguments.
 Old: `	case "getPrototypeOf", "setPrototypeOf", "create":`
 New: `	case "getPrototypeOf":`
 Run: as M1.
@@ -136,20 +136,20 @@ Red: `Object.setPrototypeOf_*.a` and `Object.create_*.a` aren't refused as those
 
 ## M13. stdout's handle's setBlocking taken from the host's rule
 
-File: internal/lower/optional_member_presence.go, optionalMemberPresenceTest.
-Old: `	if node.Name().Text() == "setBlocking" && l.stdoutHandleOrigin(node.AsPropertyAccessExpression().Expression, 0) {`
-New: `	if false && node.Name().Text() == "setBlocking" && l.stdoutHandleOrigin(node.AsPropertyAccessExpression().Expression, 0) {`
+File: internal/lower/lowering_optional_member_presence.go, optionalMemberPresenceTest.
+Old: `\tif node.Name().Text() == "setBlocking" &&\n\t\tlowering.stdoutHandleOrigin(node.AsPropertyAccessExpression().Expression, 0) {`
+New: `	if false && node.Name().Text() == "setBlocking" && lowering.stdoutHandleOrigin(node.AsPropertyAccessExpression().Expression, 0) {`
 Run: `go test ./internal/lower -run '^TestNodeProcessHandleSetBlockingCallAndTestLower$' -count=1 -v`
 Red: its `if` and `not` rows stop as a presence test whose receiver may hold a value the program didn't build
 (untracked source ir.ProcessCall), where the host's rule lowers them.
 
 ## M14. The record made where object.go's property reaches it, not where the refusal pass lets it through
 
-File: internal/lower/refusals.go, methodValueStop, and internal/lower/iteration_origin.go, erasedLiteralMethod.
-Old (refusals.go): `		l.recordOptionalPresenceRead(node)`
+File: internal/lower/refusals.go, methodValueStop, and internal/lower/lowering_iteration_origin.go, erasedLiteralMethod.
+Old (refusals.go): `		lowering.recordOptionalPresenceRead(node)`
 New (refusals.go): `		_ = node`
-Old (iteration_origin.go): `		// refusal pass recorded it already (methodValueStop), for every road that lowers it.`
-New (iteration_origin.go): `		l.recordOptionalPresenceRead(node)`
+Old (lowering_iteration_origin.go): `		// refusal pass recorded it already (methodValueStop), for every road that lowers it.`
+New (lowering_iteration_origin.go): `		lowering.recordOptionalPresenceRead(node)`
 Run: `go test ./internal/lower -run '^(TestOptionalMemberPresenceRoadsStopOverAClassInstance|TestOptionalMemberPresenceLowers|TestOptionalMemberPresenceStops)$' -count=1 -v`
 Red: any row of TestOptionalMemberPresenceRoadsStopOverAClassInstance that a road other than object.go's property
 lowers is admitted unjudged. If every row still stops, each of those roads stops before lowering it today, and the
@@ -164,7 +164,7 @@ that stop, so a road that starts lowering elsewhere turns its row red.
 
 ## M15. The note finishAccessors takes of a dispatched presence read dropped
 
-File: internal/lower/class_accessors.go, finishAccessors' ir.Property case.
+File: internal/lower/lowering_class_accessors.go, finishAccessors' ir.Property case.
 Old: `					if expression.Absent && expression.Of == ir.Closure && expression.ViewWhere != "" {`
 New: `					if false && expression.Absent && expression.Of == ir.Closure && expression.ViewWhere != "" {`
 Run: `go test ./internal/lower -run '^TestOptionalMemberPresenceThroughAGetterDispatcher$' -count=1 -v` and
@@ -174,8 +174,8 @@ presence test lowering didn't leave as one field read.
 
 ## M16. A class instance passes the dispatched road whatever owns its m
 
-File: internal/lower/optional_member_presence.go, judgePresenceReceiver.
-Old: `		case site.class != 0 && (!site.getterOwned || l.classChainHasMethod(site.class, read.name)):`
+File: internal/lower/lowering_optional_member_presence.go, judgePresenceReceiver.
+Old: `		case site.class != 0 && (!site.getterOwned || lowering.classChainHasMethod(site.class, read.name)):`
 New: `		case site.class != 0 && false:`
 Run: `go test ./internal/lower -run '^TestOptionalMemberPresenceThroughAGetterDispatcher$' -count=1 -v`
 Red: `a class's getter and a class's method` lowers: C owns no getter, so the dispatcher reads its own slot,

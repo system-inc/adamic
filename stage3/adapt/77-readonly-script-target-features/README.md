@@ -63,12 +63,12 @@ change, this directory carries no `api-sanctions.json`, and
 Sealed, by scan-all's instrumented probe over sys.ts's closure in apply's tree,
 with stock TypeScript 6.0.3:
 
-| Measurement | Before (the mutant) | After |
-|---|---:|---:|
-| Distinct stops, every rule | 3,538 | 3,537 |
-| utilities.ts:1387, the literal seen as the alias | stopped | gone |
-| Stops new with 77 | | 0 |
-| Stock tsc errors over src/compiler | 1 | 1, the same one |
+| Measurement                                      | Before (the mutant) |           After |
+| ------------------------------------------------ | ------------------: | --------------: |
+| Distinct stops, every rule                       |               3,538 |           3,537 |
+| utilities.ts:1387, the literal seen as the alias |             stopped |            gone |
+| Stops new with 77                                |                     |               0 |
+| Stock tsc errors over src/compiler               |                   1 | 1, the same one |
 
 "Before" is apply's tree with this adaptation's one `readonly ` taken back out,
 so it is also the mutant that drops it, and it brings the stop back. The adapted

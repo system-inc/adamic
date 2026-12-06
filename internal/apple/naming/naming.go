@@ -5,6 +5,7 @@ package naming
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -79,7 +80,7 @@ type Declaration struct {
 	Parameters      []Parameter
 	Result          Type
 	SwiftName       string       // NS_SWIFT_NAME, exactly as written.
-	APIName         string       // effective SDK API-note/CF-bridge name, if there is no SwiftName.
+	ApiName         string       `json:"APIName"` // effective SDK API-note/CF-bridge name, if there is no SwiftName.
 	RefinedForSwift bool         // NS_REFINED_FOR_SWIFT; retained, never silently hidden.
 	Enumerators     []Enumerator // all siblings, required for inferred case names
 	PropertyNames   []string     // includes inherited properties, for omission protection
@@ -91,7 +92,7 @@ type Declaration struct {
 	// KeepNeedlessWords is Swift's conflict rule: a method whose omitted name would collide with
 	// a sibling's keeps its words (NSArrayController's addObject: beside add:).
 	KeepNeedlessWords bool
-	Getter            string // a property's getter selector, including a BOOL is-prefixed getter
+	Getter            string // a property's getter selector, including a `BOOL` is-prefixed getter
 	Setter            string
 	// AccessorProperty joins getter/setter declarations to a property. Such
 	// accessors are emitted through the property, not independently by Build.
@@ -121,31 +122,39 @@ type Output struct {
 	Setter          string
 }
 
-func isType(k Kind) bool {
-	switch k {
+func isType(kind Kind) bool {
+	switch kind {
 	case Class, Protocol, Category, Enum, OptionSet, Struct, Typedef:
 		return true
 	}
 	return false
 }
-func isCallable(k Kind) bool { return k == InstanceMethod || k == ClassMethod || k == CFunction }
-func isCase(k Kind) bool     { return k == EnumConstant || k == OptionConstant }
+func isCallable(kind Kind) bool {
+	return kind == InstanceMethod || kind == ClassMethod || kind == CFunction
+}
+func isCase(kind Kind) bool { return kind == EnumConstant || kind == OptionConstant }
 
 // Name applies the ordered rules. Errors mean that the generator needs more
 // header facts or that this declaration cannot be represented safely yet.
-func Name(d Declaration) (Output, error) {
-	switch d.Kind {
-	case Class, Protocol, Category, InstanceMethod, ClassMethod, Property, Enum, EnumConstant, OptionSet, OptionConstant, Struct, StructField, CFunction, Constant, Typedef:
+func Name(declaration Declaration) (Output, error) {
+	switch declaration.Kind {
+	case Class, Protocol, Category, InstanceMethod, ClassMethod, Property, Enum, EnumConstant, OptionSet,
+		OptionConstant, Struct, StructField, CFunction, Constant, Typedef:
 	default:
-		return Output{}, fmt.Errorf("unknown declaration kind %q", d.Kind)
+		return Output{}, fmt.Errorf("unknown declaration kind %q", declaration.Kind)
 	}
-	if !identifier(d.Framework) || d.Name == "" {
+	if !identifier(declaration.Framework) || declaration.Name == "" {
 		return Output{}, fmt.Errorf("missing or invalid framework/name")
 	}
-	if (d.Kind == InstanceMethod || d.Kind == ClassMethod || d.Kind == Property || d.Kind == StructField || d.Kind == Category || isCase(d.Kind)) && d.Parent == "" {
-		return Output{}, fmt.Errorf("%s %q needs a parent", d.Kind, d.Name)
+	if (declaration.Kind == InstanceMethod ||
+		declaration.Kind == ClassMethod ||
+		declaration.Kind == Property ||
+		declaration.Kind == StructField ||
+		declaration.Kind == Category ||
+		isCase(declaration.Kind)) && declaration.Parent == "" {
+		return Output{}, fmt.Errorf("%s %q needs a parent", declaration.Kind, declaration.Name)
 	}
-	for _, context := range []string{d.Parent, exportContext(d)} {
+	for _, context := range []string{declaration.Parent, exportContext(declaration)} {
 		if context != "" {
 			for _, component := range strings.Split(context, ".") {
 				if !identifier(component) {
@@ -154,91 +163,107 @@ func Name(d Declaration) (Output, error) {
 			}
 		}
 	}
-	if !isCallable(d.Kind) && !identifier(d.Name) {
-		return Output{}, fmt.Errorf("invalid declaration name %q", d.Name)
+	if !isCallable(declaration.Kind) && !identifier(declaration.Name) {
+		return Output{}, fmt.Errorf("invalid declaration name %q", declaration.Name)
 	}
-	swift, base, labels, err := swiftName(d)
-	if err != nil {
-		return Output{}, err
+	swift, base, labels, swiftNameError := swiftName(declaration)
+	if swiftNameError != nil {
+		return Output{}, swiftNameError
 	}
-	result := Output{Original: d.Name, SwiftName: swift, RefinedForSwift: d.RefinedForSwift, Getter: d.Getter, Setter: d.Setter}
-	result.Name = normalize(base, isType(d.Kind) || isCase(d.Kind))
-	if isType(d.Kind) {
-		result.Name = typeName(base, d.Framework)
+	result := Output{
+		Original:        declaration.Name,
+		SwiftName:       swift,
+		RefinedForSwift: declaration.RefinedForSwift,
+		Getter:          declaration.Getter,
+		Setter:          declaration.Setter,
+	}
+	result.Name = normalize(base, isType(declaration.Kind) || isCase(declaration.Kind))
+	if isType(declaration.Kind) {
+		result.Name = typeName(base, declaration.Framework)
 	}
 	if result.Name == "" {
-		return Output{}, fmt.Errorf("empty imported name for %q", d.Name)
+		return Output{}, fmt.Errorf("empty imported name for %q", declaration.Name)
 	}
-	if isCase(d.Kind) {
+	if isCase(declaration.Kind) {
 		result.Name = "'" + result.Name + "'"
 	}
-	owner := exportContext(d)
+	owner := exportContext(declaration)
 	if owner == "" {
 		owner = base
 	}
 	// Nested types live in their lexical owner's module; their exported name is
 	// still the terminal component. The enclosing type owns its members too.
 	owner = strings.Split(owner, ".")[0]
-	result.Module = "apple/" + strings.ToLower(d.Framework) + "/" + kebab(typeName(owner, d.Framework))
-	if isCallable(d.Kind) && d.AccessorProperty == "" {
+	result.Module = "apple/" +
+		strings.ToLower(declaration.Framework) +
+		"/" +
+		kebab(typeName(owner, declaration.Framework))
+	if isCallable(declaration.Kind) && declaration.AccessorProperty == "" {
 		layout := &Layout{Constructor: strings.TrimPrefix(base, "__") == "init"}
 		if layout.Constructor {
 			result.Name = "constructor"
 		}
 		keys := map[string]bool{}
-		for i, p := range d.Parameters {
-			typ, e := MapType(p.Type)
-			if e != nil {
-				return Output{}, fmt.Errorf("%s parameter %d: %w", d.Name, i, e)
+		for index, parameter := range declaration.Parameters {
+			parameterType, mapTypeError := MapType(parameter.Type)
+			if mapTypeError != nil {
+				return Output{}, fmt.Errorf("%s parameter %d: %w", declaration.Name, index, mapTypeError)
 			}
-			label := labels[i]
+			label := labels[index]
 			key := normalize(label, false)
 			if label == "_" {
-				key = normalize(p.Name, false)
+				key = normalize(parameter.Name, false)
 				if key == "" {
-					key = fmt.Sprintf("argument%d", i+1)
+					key = fmt.Sprintf("argument%d", index+1)
 				}
 			}
-			arg := Argument{Index: i, SwiftLabel: label, Name: key, Type: typ}
-			if (i == 0 && label == "_") || d.Kind == CFunction {
-				layout.Positional = append(layout.Positional, arg)
+			argument := Argument{Index: index, SwiftLabel: label, Name: key, Type: parameterType}
+			if (index == 0 && label == "_") || declaration.Kind == CFunction {
+				layout.Positional = append(layout.Positional, argument)
 			} else {
 				if label == "_" {
-					return Output{}, fmt.Errorf("%s: later unlabeled argument %d cannot key an options object", d.Name, i)
+					return Output{}, fmt.Errorf(
+						"%s: later unlabeled argument %d cannot key an options object",
+						declaration.Name,
+						index,
+					)
 				}
 				if !identifier(key) || keys[key] {
-					return Output{}, fmt.Errorf("%s: duplicate or invalid options key %q", d.Name, key)
+					return Output{}, fmt.Errorf("%s: duplicate or invalid options key %q", declaration.Name, key)
 				}
 				keys[key] = true
-				layout.Options = append(layout.Options, arg)
+				layout.Options = append(layout.Options, argument)
 			}
 		}
 		result.Arguments = layout
-		if (d.Kind == InstanceMethod || d.Kind == ClassMethod) && !layout.Constructor && contains(d.TakenNames, result.Name) {
+		if (declaration.Kind == InstanceMethod || declaration.Kind == ClassMethod) &&
+			!layout.Constructor &&
+			contains(declaration.TakenNames, result.Name) {
 			if len(layout.Options) > 0 {
-				foldFirstLabel(&result, d)
-			} else if !d.KeepNeedlessWords {
+				result = foldFirstLabel(result, declaration)
+			} else if !declaration.KeepNeedlessWords {
 				// With no label to fold, Swift's conflict rule: keep the words omission dropped,
 				// when that frees the name (NSControl's drawCell: beside NSView's drawRect:, both
 				// draw(_:) once their types' words are dropped).
-				kept := d
+				kept := declaration
 				kept.KeepNeedlessWords = true
-				if named, err := Name(kept); err == nil && !contains(d.TakenNames, named.Name) {
+				if named, nameError := Name(kept); nameError == nil && !contains(declaration.TakenNames, named.Name) {
 					return named, nil
 				}
 			}
 		}
 	}
-	if d.Result.Spelling != "" {
-		resultType := d.Result
+	if declaration.Result.Spelling != "" {
+		resultType := declaration.Result
 		if resultType.Spelling == "instancetype" {
-			resultType.Spelling = d.Parent + " *"
+			resultType.Spelling = declaration.Parent + " *"
 			resultType.Object = true
-			resultType.Framework = d.Framework
+			resultType.Framework = declaration.Framework
 		}
-		result.Type, err = MapType(resultType)
-		if err != nil {
-			return Output{}, err
+		var mapTypeError error
+		result.Type, mapTypeError = MapType(resultType)
+		if mapTypeError != nil {
+			return Output{}, mapTypeError
 		}
 	}
 	return result, nil
@@ -249,16 +274,21 @@ func Name(d Declaration) (Output, error) {
 // NSControl's cell, by their labels, and a class member can't, so the
 // first label joins the name and its argument becomes positional, Objective-C's own reading
 // (abbreviationForDate: is abbreviationFor(date), isValidDateInCalendar: is isValidDateIn(calendar)).
-func foldFirstLabel(result *Output, d Declaration) {
-	layout := result.Arguments
-	first := layout.Options[0]
-	result.Name += normalize(first.SwiftLabel, true)
-	first.Name = normalize(d.Parameters[first.Index].Name, false)
+// It returns the folded output and its own layout, leaving result's as they were.
+func foldFirstLabel(result Output, declaration Declaration) Output {
+	folded := result
+	first := result.Arguments.Options[0]
+	folded.Name += normalize(first.SwiftLabel, true)
+	first.Name = normalize(declaration.Parameters[first.Index].Name, false)
 	if first.Name == "" {
 		first.Name = fmt.Sprintf("argument%d", first.Index+1)
 	}
-	layout.Positional = append(layout.Positional, first)
-	layout.Options = layout.Options[1:]
+	folded.Arguments = &Layout{
+		Constructor: result.Arguments.Constructor,
+		Positional:  append(slices.Clone(result.Arguments.Positional), first),
+		Options:     slices.Clone(result.Arguments.Options[1:]),
+	}
+	return folded
 }
 func contains(names []string, name string) bool {
 	for _, candidate := range names {
@@ -272,38 +302,39 @@ func contains(names []string, name string) bool {
 // MapType refuses unknown pointer shapes rather than claiming they are objects.
 // Unspecified reference nullability is deliberately nullable. Scalar values
 // cannot be null unless explicitly marked nullable.
-func MapType(t Type) (string, error) {
-	if t.Nullability != Unspecified && t.Nullability != Nonnull && t.Nullability != Nullable {
-		return "", fmt.Errorf("invalid nullability %q", t.Nullability)
+func MapType(written Type) (string, error) {
+	if written.Nullability != Unspecified && written.Nullability != Nonnull && written.Nullability != Nullable {
+		return "", fmt.Errorf("invalid nullability %q", written.Nullability)
 	}
-	s := strings.TrimSpace(t.Spelling)
-	for _, q := range []string{"const ", "volatile ", "_Nonnull", "_Nullable", "__nonnull", "__nullable"} {
-		s = strings.TrimSpace(strings.ReplaceAll(s, q, ""))
+	text := strings.TrimSpace(written.Spelling)
+	for _, qualifier := range []string{"const ", "volatile ", "_Nonnull", "_Nullable", "__nonnull", "__nullable"} {
+		text = strings.TrimSpace(strings.ReplaceAll(text, qualifier, ""))
 	}
-	if t.Function != nil {
-		args := make([]string, len(t.Function.Parameters))
-		for i, p := range t.Function.Parameters {
-			mapped, e := MapType(p)
-			if e != nil {
-				return "", e
+	if written.Function != nil {
+		arguments := make([]string, len(written.Function.Parameters))
+		for index, parameter := range written.Function.Parameters {
+			mapped, mapTypeError := MapType(parameter)
+			if mapTypeError != nil {
+				return "", mapTypeError
 			}
-			args[i] = fmt.Sprintf("argument%d: %s", i+1, mapped)
+			arguments[index] = fmt.Sprintf("argument%d: %s", index+1, mapped)
 		}
-		result, e := MapType(t.Function.Result)
-		if e != nil {
-			return "", e
+		result, mapTypeError := MapType(written.Function.Result)
+		if mapTypeError != nil {
+			return "", mapTypeError
 		}
-		name := "(" + strings.Join(args, ", ") + ") => " + result
-		if t.Nullability != Nonnull {
+		name := "(" + strings.Join(arguments, ", ") + ") => " + result
+		if written.Nullability != Nonnull {
 			name = "(" + name + ") | null"
 		}
 		return name, nil
 	}
-	pointer := strings.Contains(s, "*")
-	base := strings.TrimSpace(strings.TrimSuffix(s, "*"))
+	pointer := strings.Contains(text, "*")
+	base := strings.TrimSpace(strings.TrimSuffix(text, "*"))
 	var name string
 	switch base {
-	case "CGFloat", "NSInteger", "NSUInteger", "double", "float", "int", "unsigned int", "long", "unsigned long", "long long", "unsigned long long", "int64_t", "uint64_t", "short", "unsigned short", "size_t":
+	case "CGFloat", "NSInteger", "NSUInteger", "double", "float", "int", "unsigned int", "long", "unsigned long",
+		"long long", "unsigned long long", "int64_t", "uint64_t", "short", "unsigned short", "size_t":
 		name = "number"
 	case "BOOL", "bool", "_Bool":
 		name = "boolean"
@@ -311,7 +342,7 @@ func MapType(t Type) (string, error) {
 		name = "void"
 	case "id":
 		name = "unknown"
-		t.Reference = true
+		written.Reference = true
 	case "instancetype":
 		return "", fmt.Errorf("instancetype needs a resolved concrete object type")
 	case "NSString":
@@ -321,44 +352,45 @@ func MapType(t Type) (string, error) {
 		name = "string"
 	default:
 		if !identifier(base) {
-			return "", fmt.Errorf("unsupported type spelling %q", t.Spelling)
+			return "", fmt.Errorf("unsupported type spelling %q", written.Spelling)
 		}
-		if pointer && !t.Object {
-			return "", fmt.Errorf("unknown object pointer %q", t.Spelling)
+		if pointer && !written.Object {
+			return "", fmt.Errorf("unknown object pointer %q", written.Spelling)
 		}
-		name = typeName(base, t.Framework)
+		name = typeName(base, written.Framework)
 	}
 	if pointer && (name == "number" || name == "boolean" || name == "void") {
-		return "", fmt.Errorf("unsupported scalar pointer %q", t.Spelling)
+		return "", fmt.Errorf("unsupported scalar pointer %q", written.Spelling)
 	}
-	if len(t.OptionCases) > 0 {
+	if len(written.OptionCases) > 0 {
 		if pointer {
 			return "", fmt.Errorf("option set cannot be a pointer")
 		}
-		literals := make([]string, len(t.OptionCases))
+		literals := make([]string, len(written.OptionCases))
 		seen := map[string]bool{}
-		for i, c := range t.OptionCases {
-			n := normalize(c, true)
-			if !identifier(n) || seen[n] {
-				return "", fmt.Errorf("empty or colliding option literal %q", c)
+		for index, optionCase := range written.OptionCases {
+			normalized := normalize(optionCase, true)
+			if !identifier(normalized) || seen[normalized] {
+				return "", fmt.Errorf("empty or colliding option literal %q", optionCase)
 			}
-			seen[n] = true
-			literals[i] = "'" + n + "'"
+			seen[normalized] = true
+			literals[index] = "'" + normalized + "'"
 		}
 		name = "readonly (" + strings.Join(literals, " | ") + ")[]"
 	}
-	if name != "void" && (t.Nullability == Nullable || ((pointer || t.Reference) && t.Nullability == Unspecified)) {
+	if name != "void" &&
+		(written.Nullability == Nullable || ((pointer || written.Reference) && written.Nullability == Unspecified)) {
 		name += " | null"
 	}
 	return name, nil
 }
 
-func identifier(s string) bool {
-	if s == "" {
+func identifier(text string) bool {
+	if text == "" {
 		return false
 	}
-	for i, c := range []byte(s) {
-		if !(upper(c) || lower(c) || c == '_' || (i > 0 && digit(c))) {
+	for index, character := range []byte(text) {
+		if !(upper(character) || lower(character) || character == '_' || (index > 0 && digit(character))) {
 			return false
 		}
 	}
@@ -375,36 +407,36 @@ type Surface struct {
 
 // A parent's imported name joins its original one, so a protocol's members stay apart from
 // those of a class sharing its Objective-C name (NSAccessibilityElement and its protocol).
-func Identity(d Declaration) string {
-	parent := d.Parent
-	if d.ParentSwiftName != "" {
-		parent += "/" + d.ParentSwiftName
+func Identity(declaration Declaration) string {
+	parent := declaration.Parent
+	if declaration.ParentSwiftName != "" {
+		parent += "/" + declaration.ParentSwiftName
 	}
-	kind := string(d.Kind)
-	if d.ClassProperty {
+	kind := string(declaration.Kind)
+	if declaration.ClassProperty {
 		kind = "class-" + kind
 	}
-	return kind + ":" + d.Framework + ":" + parent + ":" + d.Name
+	return kind + ":" + declaration.Framework + ":" + parent + ":" + declaration.Name
 }
 
 // A callable's key carries its argument shape, so overloads that a call tells apart by its
 // arguments (initWithLabel:itemSearchDelegate: and initWithRotorType:itemSearchDelegate:, both
 // constructors) are separate exports, while two of one shape still collide.
-func ExportKey(d Declaration, o Output) string {
-	return memberKey(d, o) + Shape(o.Arguments)
+func ExportKey(declaration Declaration, output Output) string {
+	return memberKey(declaration, output) + Shape(output.Arguments)
 }
 
 // memberKey names a member's slot without its shape: static and instance members are apart, as
 // in a class, and only callables may share a slot, as overloads.
-func memberKey(d Declaration, o Output) string {
+func memberKey(declaration Declaration, output Output) string {
 	scope := ""
-	if !isType(d.Kind) && exportContext(d) != "" {
-		scope = typeName(exportContext(d), d.Framework) + "."
-		if d.Kind == ClassMethod || d.ClassProperty {
+	if !isType(declaration.Kind) && exportContext(declaration) != "" {
+		scope = typeName(exportContext(declaration), declaration.Framework) + "."
+		if declaration.Kind == ClassMethod || declaration.ClassProperty {
 			scope += "static "
 		}
 	}
-	return o.Module + "#" + scope + o.Name
+	return output.Module + "#" + scope + output.Name
 }
 
 // Shape is a callable's argument shape: positional types, then the options object's sorted fields.
@@ -426,18 +458,18 @@ func Shape(layout *Layout) string {
 	}
 	return "(" + strings.Join(parts, ", ") + ")"
 }
-func explicitName(d Declaration) string {
-	if d.SwiftName != "" {
-		return d.SwiftName
+func explicitName(declaration Declaration) string {
+	if declaration.SwiftName != "" {
+		return declaration.SwiftName
 	}
-	return d.APIName
+	return declaration.ApiName
 }
-func exportContext(d Declaration) string {
-	name := strings.Split(explicitName(d), "(")[0]
+func exportContext(declaration Declaration) string {
+	name := strings.Split(explicitName(declaration), "(")[0]
 	if dot := strings.LastIndexByte(name, '.'); dot >= 0 {
 		return name[:dot]
 	}
-	return parentName(d)
+	return parentName(declaration)
 }
 func Build(declarations []Declaration) (Surface, error) {
 	surface := Surface{Forward: map[string]Output{}, Reverse: map[string]string{}}
@@ -446,15 +478,18 @@ func Build(declarations []Declaration) (Surface, error) {
 	// Every problem is reported at once, sorted, so a whole SDK's collisions show in one run and
 	// the report never depends on encounter order.
 	problems := []string{}
-	for _, d := range declarations {
-		if d.AccessorProperty != "" {
-			return Surface{}, fmt.Errorf("describe accessor %s through its property, with Getter and Setter", d.Name)
+	for _, declaration := range declarations {
+		if declaration.AccessorProperty != "" {
+			return Surface{}, fmt.Errorf(
+				"describe accessor %s through its property, with Getter and Setter",
+				declaration.Name,
+			)
 		}
-		o, err := Name(d)
-		if err != nil {
-			return Surface{}, err
+		output, nameError := Name(declaration)
+		if nameError != nil {
+			return Surface{}, nameError
 		}
-		original, key := Identity(d), ExportKey(d, o)
+		original, key := Identity(declaration), ExportKey(declaration, output)
 		if _, exists := surface.Forward[original]; exists {
 			problems = append(problems, "duplicate original "+original)
 			continue
@@ -463,13 +498,14 @@ func Build(declarations []Declaration) (Surface, error) {
 			problems = append(problems, fmt.Sprintf("collision at %s between %s", key, pair(other, original)))
 			continue
 		}
-		slot := memberKey(d, o)
-		if other, exists := slots[slot]; exists && (o.Arguments == nil || surface.Forward[other].Arguments == nil) {
+		slot := memberKey(declaration, output)
+		if other, exists := slots[slot]; exists &&
+			(output.Arguments == nil || surface.Forward[other].Arguments == nil) {
 			problems = append(problems, fmt.Sprintf("collision at %s between %s", slot, pair(other, original)))
 			continue
 		}
 		slots[slot] = original
-		surface.Forward[original] = o
+		surface.Forward[original] = output
 		surface.Reverse[key] = original
 	}
 	if len(problems) > 0 {
@@ -480,9 +516,9 @@ func Build(declarations []Declaration) (Surface, error) {
 }
 
 // pair names two colliding originals in sorted order.
-func pair(a, b string) string {
-	if b < a {
-		a, b = b, a
+func pair(left, right string) string {
+	if right < left {
+		return right + " and " + left
 	}
-	return a + " and " + b
+	return left + " and " + right
 }

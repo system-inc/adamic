@@ -8,15 +8,15 @@ The directory contains the one requested source fixture and its historical `.ref
 
 Each outcome records exit, stdout and stderr; `\n` is an LF byte. Before is `.a`, after is `.ts`. Equal outcome identifiers mean equal exits and byte-identical stdout/stderr.
 
-| File (now .ts) | Native before | Native after | JavaScript before | JavaScript after | Identical | Type predicate | Non-null assertion | Definite assignment |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 21_truthy_loops.ts | N1 | N1 | J1 | J1 | yes | no | no | no |
+| File (now .ts)     | Native before | Native after | JavaScript before | JavaScript after | Identical | Type predicate | Non-null assertion | Definite assignment |
+| ------------------ | ------------- | ------------ | ----------------- | ---------------- | --------- | -------------- | ------------------ | ------------------- |
+| 21_truthy_loops.ts | N1            | N1           | J1                | J1               | yes       | no             | no                 | no                  |
 
 No non-twin was found. Native and JavaScript outcomes also equal each other.
 
-| Outcomes | Exit | Stdout (JSON string) | Stderr (JSON string) |
-| --- | --- | --- | --- |
-| N1, J1 | 0 | `"true\ntrue\nouter\nmissing\ntrue\n"` | `""` |
+| Outcomes | Exit | Stdout (JSON string)                   | Stderr (JSON string) |
+| -------- | ---- | -------------------------------------- | -------------------- |
+| N1, J1   | 0    | `"true\ntrue\nouter\nmissing\ntrue\n"` | `""`                 |
 
 ## Method and readers
 

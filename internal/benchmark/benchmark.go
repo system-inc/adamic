@@ -55,17 +55,24 @@ func BuildReaper(work string) (string, error) {
 		return "", nil
 	}
 	// The host's own triple, named as every compile at a runner names its target (#5xsd2ha).
-	platform, err := native_runtime.ResolveTarget(native_runtime.Options{})
-	if err != nil {
-		return "", err
+	platform, resolveTargetError := native_runtime.ResolveTarget(native_runtime.Options{})
+	if resolveTargetError != nil {
+		return "", resolveTargetError
 	}
 	source := filepath.Join(work, "reaper.c")
-	if err := os.WriteFile(source, reaperSource, 0o644); err != nil {
-		return "", err
+	if writeError := os.WriteFile(source, reaperSource, 0o644); writeError != nil {
+		return "", writeError
 	}
 	binary := filepath.Join(work, "reaper")
-	if output, err := exec.Command("clang", "--target="+platform.Target, "-O2", "-o", binary, source).CombinedOutput(); err != nil {
-		return "", fmt.Errorf("building internal/benchmark/reaper/reaper.c: %v\n%s", err, output)
+	if output, combinedOutputError := exec.Command(
+		"clang",
+		"--target="+platform.Target,
+		"-O2",
+		"-o",
+		binary,
+		source,
+	).CombinedOutput(); combinedOutputError != nil {
+		return "", fmt.Errorf("building internal/benchmark/reaper/reaper.c: %w\n%s", combinedOutputError, output)
 	}
 	return binary, nil
 }
@@ -77,67 +84,89 @@ func BuildReaper(work string) (string, error) {
 // time is always this process's own clock, and a timeout kills the reaper, which takes the program with it. A run that
 // failed, didn't finish or printed nothing, or whose input can't be opened, is a Measurement whose Failure says so.
 func Run(reaper string, command []string, input string, timeout time.Duration, environment []string) Measurement {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	var stdin *os.File
 	if input != "" {
-		file, err := os.Open(input)
-		if err != nil {
-			return Measurement{Failure: fmt.Sprintf("its input can't be opened: %v", err)}
+		file, openError := os.Open(input)
+		if openError != nil {
+			return Measurement{Failure: fmt.Sprintf("its input can't be opened: %v", openError)}
 		}
+		// Ignored: the input is only read, and by the time it closes the run is over, so a failed close changes nothing
+		// measured.
 		defer file.Close()
 		stdin = file
 	}
-	var usageRead, usageWrite *os.File
+	var usageRead *os.File
+	var usageWrite *os.File
+	// invocation is the command as started: through the reaper when there is one, else the command itself.
+	invocation := command
 	if reaper != "" {
-		var err error
-		usageRead, usageWrite, err = os.Pipe()
-		if err != nil {
-			return Measurement{Failure: fmt.Sprintf("failed: a pipe for the reaper: %v", err)}
+		var pipeError error
+		usageRead, usageWrite, pipeError = os.Pipe()
+		if pipeError != nil {
+			return Measurement{Failure: fmt.Sprintf("failed: a pipe for the reaper: %v", pipeError)}
 		}
+		// Ignored: the usage line is read to its end before Run returns, so a failed close of the read end changes
+		// nothing measured.
 		defer usageRead.Close()
-		command = append([]string{reaper, "3"}, command...)
+		invocation = append([]string{reaper, "3"}, command...)
 	}
-	process := exec.CommandContext(ctx, command[0], command[1:]...)
+	process := exec.CommandContext(timeoutContext, invocation[0], invocation[1:]...)
 	process.Env = environment
 	if stdin != nil {
 		process.Stdin = stdin
 	}
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	process.Stdout = &stdout
 	process.Stderr = &stderr
 	if usageWrite != nil {
 		process.ExtraFiles = []*os.File{usageWrite}
 	}
 	start := time.Now()
-	err := process.Start()
+	runError := process.Start()
+	var closeWriteError error
 	if usageWrite != nil {
 		// The reaper has its own copy now; with this one closed, the pipe ends when the reaper does.
-		usageWrite.Close()
+		closeWriteError = usageWrite.Close()
 	}
-	if err == nil {
-		err = process.Wait()
+	if runError == nil {
+		runError = process.Wait()
 	}
 	elapsed := time.Since(start)
-	if ctx.Err() != nil {
+	if timeoutContext.Err() != nil {
 		return Measurement{Failure: "did not finish in " + timeout.String()}
 	}
-	if err != nil {
-		return Measurement{Failure: fmt.Sprintf("failed: %v %s", err, firstLine(stderr.String()))}
+	if runError != nil {
+		return Measurement{Failure: fmt.Sprintf("failed: %v %s", runError, firstLine(stderr.String()))}
 	}
 	if strings.TrimSpace(stdout.String()) == "" {
 		return Measurement{Failure: "printed nothing"}
 	}
 	if usageRead == nil {
-		return Measurement{Elapsed: elapsed, User: process.ProcessState.UserTime(), System: process.ProcessState.SystemTime(), Peak: peakResident(process.ProcessState), Stdout: keptOutput(stdout.Bytes())}
+		return Measurement{
+			Elapsed: elapsed,
+			User:    process.ProcessState.UserTime(),
+			System:  process.ProcessState.SystemTime(),
+			Peak:    peakResident(process.ProcessState),
+			Stdout:  keptOutput(stdout.Bytes()),
+		}
 	}
-	line, err := io.ReadAll(usageRead)
-	if err != nil {
-		return Measurement{Failure: fmt.Sprintf("failed: reading the reaper's usage line: %v", err)}
+	if closeWriteError != nil {
+		// This process's copy of the write end left open would hold the pipe open past the reaper, so its line can't
+		// be read to an end.
+		return Measurement{
+			Failure: fmt.Sprintf("failed: closing this process's end of the reaper's pipe: %v", closeWriteError),
+		}
 	}
-	user, system, peak, err := reaped(string(line))
-	if err != nil {
-		return Measurement{Failure: "failed: " + err.Error()}
+	line, readError := io.ReadAll(usageRead)
+	if readError != nil {
+		return Measurement{Failure: fmt.Sprintf("failed: reading the reaper's usage line: %v", readError)}
+	}
+	user, system, peak, reapedError := reaped(string(line))
+	if reapedError != nil {
+		return Measurement{Failure: "failed: " + reapedError.Error()}
 	}
 	return Measurement{Elapsed: elapsed, User: user, System: system, Peak: peak, Stdout: keptOutput(stdout.Bytes())}
 }
@@ -154,13 +183,15 @@ func reaped(line string) (time.Duration, time.Duration, int64, error) {
 	}
 	numbers := [3]int64{}
 	for index, field := range fields {
-		number, err := strconv.ParseInt(field, 10, 64)
-		if err != nil || number < 0 {
+		number, parseError := strconv.ParseInt(field, 10, 64)
+		if parseError != nil || number < 0 {
 			return 0, 0, 0, fmt.Errorf("the reaper's usage line %q has %q, which isn't a count", line, field)
 		}
 		numbers[index] = number
 	}
-	return time.Duration(numbers[0]) * time.Microsecond, time.Duration(numbers[1]) * time.Microsecond, numbers[2] * 1024, nil
+	return time.Duration(
+		numbers[0],
+	) * time.Microsecond, time.Duration(numbers[1]) * time.Microsecond, numbers[2] * 1024, nil
 }
 
 // outputKeptWhole is the most of a run's standard output kept as it was printed.
@@ -174,7 +205,12 @@ func keptOutput(output []byte) string {
 	if len(output) <= outputKeptWhole {
 		return string(output)
 	}
-	return fmt.Sprintf("%s\n(%d bytes in all, sha256 %x)\n", firstLine(string(output)), len(output), sha256.Sum256(output))
+	return fmt.Sprintf(
+		"%s\n(%d bytes in all, sha256 %x)\n",
+		firstLine(string(output)),
+		len(output),
+		sha256.Sum256(output),
+	)
 }
 
 // Environment is this process's, without what would change how a runtime runs: BUN_OPTIONS (a shell that sets --smol
@@ -196,7 +232,12 @@ func Environment(without ...string) []string {
 // the repository's oracle runner at root, which resolves 'adamic' to the independent sequential shim.
 func NodeCommand(source string, importsAdamic bool, root string) []string {
 	if importsAdamic || filepath.Ext(source) == ".a" {
-		return []string{"node", "--disable-warning=ExperimentalWarning", filepath.Join(root, "oracle", "node.mjs"), source}
+		return []string{
+			"node",
+			"--disable-warning=ExperimentalWarning",
+			filepath.Join(root, "oracle", "node.mjs"),
+			source,
+		}
 	}
 	return []string{"node", source}
 }

@@ -1,49 +1,49 @@
 // #rnbvya6: the narrowed value taken by other consumers than a bare return, each at T given undefined,
 // where it's never, beside T given string | undefined and string, where it's a string.
 interface Box<T> {
-	f: T;
+    f: T;
 }
 
 function length<T extends string | undefined>(o: Box<T>): number {
-	const v = o.f;
-	if (v === undefined) {
-		return -1;
-	}
-	return v.length;
+    const v = o.f;
+    if(v === undefined) {
+        return -1;
+    }
+    return v.length;
 }
 
 function joined<T extends string | undefined>(o: Box<T>): string {
-	const v = o.f;
-	if (v === undefined) {
-		return 'none';
-	}
-	return v + '!';
+    const v = o.f;
+    if(v === undefined) {
+        return 'none';
+    }
+    return v + '!';
 }
 
 function upper<T extends string | undefined>(o: Box<T>): string {
-	const v = o.f;
-	if (v === undefined) {
-		return 'none';
-	}
-	return v.toUpperCase();
+    const v = o.f;
+    if(v === undefined) {
+        return 'none';
+    }
+    return v.toUpperCase();
 }
 
 function held<T extends string | undefined>(o: Box<T>): string {
-	const v = o.f;
-	if (v === undefined) {
-		return 'none';
-	}
-	const s: string = v;
-	return s;
+    const v = o.f;
+    if(v === undefined) {
+        return 'none';
+    }
+    const s: string = v;
+    return s;
 }
 
 function logged<T extends string | undefined>(o: Box<T>): void {
-	const v = o.f;
-	if (v === undefined) {
-		console.log('none');
-		return;
-	}
-	console.log(v);
+    const v = o.f;
+    if(v === undefined) {
+        console.log('none');
+        return;
+    }
+    console.log(v);
 }
 
 console.log(String(length<undefined>({ f: undefined })));

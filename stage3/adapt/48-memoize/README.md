@@ -1,5 +1,7 @@
 # Memoize: honestly optional callback
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/48-memoize/evidence/p2-repeat/.
+
 ## Accepted tsc adaptation A
 
 Adaptation 48 **applies A**: memoize's internal parameter is
@@ -20,7 +22,6 @@ two added/two removed lines; idempotence leaves core.ts unchanged; Node
 returns `42 42 1`, and the one-byte output and changed-source mutants are
 caught. The full tsc oracle and lane are not rerun in this acceptance follow-up;
 A changes no JavaScript and the prior gate evidence is retained.
-
 
 ## Updated p2 compiler repeat
 
@@ -76,7 +77,6 @@ output mutant; it does not repeat the full upstream oracle, lane, caller
 check or host extraction. Their older results below retain their original
 revision scope. All new evidence is in `evidence/p2-repeat/`. The rest of this
 README is the historical report on 03ccf222.
-
 
 Neither requested candidate qualifies on the requested base,
 `origin/area/stage3` at `03ccf222dfeedef4bfe5cc3e219e4586d14a5c13`.

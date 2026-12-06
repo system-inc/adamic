@@ -4,12 +4,12 @@
 // the arm both share, and the loop breaks early once, leaving the Set as it was. The mutant in
 // mutants.md, the array arm chosen by the view's origins instead of the heap kind, is red here.
 function longest(words: Iterable<string>, stop: string): string {
-    let best = "";
-    for (const word of words) {
-        if (word === stop) {
+    let best = '';
+    for(const word of words) {
+        if(word === stop) {
             break;
         }
-        if (word.length > best.length) {
+        if(word.length > best.length) {
             best = word;
         }
     }
@@ -17,14 +17,14 @@ function longest(words: Iterable<string>, stop: string): string {
 }
 const set = new Set<string>();
 const array: string[] = [];
-for (let index = 1; index <= 4; index++) {
-    set.add(`s${"e".repeat(index)}t`);
-    array.push(`a${"r".repeat(5 - index)}ay`);
+for(let index = 1; index <= 4; index++) {
+    set.add(`s${'e'.repeat(index)}t`);
+    array.push(`a${'r'.repeat(5 - index)}ay`);
 }
 const lengths = new Map<number, string>();
-lengths.set(1, `m${"a".repeat(7)}p`);
-console.log(longest(set, ""));
-console.log(longest(array, ""));
-console.log(longest(lengths.values(), ""));
+lengths.set(1, `m${'a'.repeat(7)}p`);
+console.log(longest(set, ''));
+console.log(longest(array, ''));
+console.log(longest(lengths.values(), ''));
 console.log(longest(set, `seeet`));
 console.log(String(set.size));

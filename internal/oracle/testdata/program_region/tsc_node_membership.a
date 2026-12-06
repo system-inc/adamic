@@ -37,7 +37,7 @@ function createNodeArray<T extends Node>(elements: readonly T[]): NodeArray<T> {
     return elements;
 }
 function run(): void {
-    const symbol: Symbol = {declarations: []};
+    const symbol: Symbol = { declarations: [] };
     const root = createBaseNode(undefined, symbol, 0);
     const first = createBaseNode(root, symbol, 1);
     const second = createBaseNode(root, symbol, 2);
@@ -46,7 +46,7 @@ function run(): void {
     const nodes = createNodeArray<Node>([root, first, second]);
     const node = nodes[1];
     const declaration = symbol.declarations[1];
-    if (node !== undefined && declaration !== undefined) {
+    if(node !== undefined && declaration !== undefined) {
         console.log(`${nodes.length}|${node.parent?.pos}|${declaration.symbol.declarations?.length}`);
         console.log(String(node === first));
         console.log(String(declaration.symbol === symbol));

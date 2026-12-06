@@ -1,12 +1,10 @@
 {
-  "compilerOptions": {
-    "noEmit": true,
-    "types": [],
-    "paths": {
-      "constructor": []
-    }
-  },
-  "files": [
-    "main.ts"
-  ]
+    "compilerOptions": {
+        "noEmit": true,
+        "types": [],
+        "paths": {
+            "constructor": []
+        }
+    },
+    "files": ["main.ts"]
 }

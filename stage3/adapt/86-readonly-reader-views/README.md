@@ -12,17 +12,17 @@ found by its owner and member and its exact upstream text, refused before any
 write if it has moved, and left as it is on a second run. Nothing is written
 until every edit in every file has been found.
 
-| File | Owner | Becomes |
-|---|---|---|
-| moduleSpecifiers.ts | getModuleSpecifierPreferences' `importingSourceFile` | `Readonly<Pick<SourceFile, "fileName" \| "impliedNodeFormat">>` |
-| moduleSpecifiers.ts | getDefaultResolutionModeForFile's `file` | `Readonly<Pick<SourceFile, "fileName" \| "impliedNodeFormat" \| "packageJsonScope">>` |
-| program.ts | getDefaultResolutionModeForFileWorker's `sourceFile` | the same `Readonly<Pick<...>>` |
-| program.ts | getImpliedNodeFormatForEmitWorker's `sourceFile` | the same `Readonly<Pick<...>>` |
-| builderState.ts | canReuseOldState's `oldState` | `Readonly<BuilderState> \| undefined` |
-| types.ts | PrivateIdentifier{Property,Method,GetAccessor,SetAccessor}Declaration | `readonly name: PrivateIdentifier` |
-| types.ts | Program's `redirectTargetsMap` | `readonly` |
-| types.ts | Program's `getCanonicalFileName` | `readonly` |
-| types.ts | SourceFileMayBeEmittedHost's `getCanonicalFileName` | `readonly` |
+| File                | Owner                                                                 | Becomes                                                                               |
+| ------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| moduleSpecifiers.ts | getModuleSpecifierPreferences' `importingSourceFile`                  | `Readonly<Pick<SourceFile, "fileName" \| "impliedNodeFormat">>`                       |
+| moduleSpecifiers.ts | getDefaultResolutionModeForFile's `file`                              | `Readonly<Pick<SourceFile, "fileName" \| "impliedNodeFormat" \| "packageJsonScope">>` |
+| program.ts          | getDefaultResolutionModeForFileWorker's `sourceFile`                  | the same `Readonly<Pick<...>>`                                                        |
+| program.ts          | getImpliedNodeFormatForEmitWorker's `sourceFile`                      | the same `Readonly<Pick<...>>`                                                        |
+| builderState.ts     | canReuseOldState's `oldState`                                         | `Readonly<BuilderState> \| undefined`                                                 |
+| types.ts            | PrivateIdentifier{Property,Method,GetAccessor,SetAccessor}Declaration | `readonly name: PrivateIdentifier`                                                    |
+| types.ts            | Program's `redirectTargetsMap`                                        | `readonly`                                                                            |
+| types.ts            | Program's `getCanonicalFileName`                                      | `readonly`                                                                            |
+| types.ts            | SourceFileMayBeEmittedHost's `getCanonicalFileName`                   | `readonly`                                                                            |
 
 ## The premises, by root
 
@@ -45,6 +45,7 @@ until every edit in every file has been found.
 ## Not here
 
 Family 4's other causes stay with their own tasks:
+
 - `emitNode` (58 sites) waits on its writers' certificate.
 - `typeExpression` (10) is a construction change, and one public
   `updateJSDocThisTag` hazard stays refused.

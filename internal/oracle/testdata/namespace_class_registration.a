@@ -1,10 +1,15 @@
-let order = "";
+let order = '';
 namespace Debug {
     let next = 0;
     export class DebugTypeMapper {
         kind = next;
-        constructor() { next += 1; order += "construct;"; }
-        read(): number { return this.kind; }
+        constructor() {
+            next += 1;
+            order += 'construct;';
+        }
+        read(): number {
+            return this.kind;
+        }
     }
 }
 const first = new Debug.DebugTypeMapper();

@@ -2,7 +2,7 @@
 
 Compiler's Nov 16, 2026 16:37:52Z ruling on #b5w3ycg applies readonly
 types to internal views. Kirk and Adamic's Oct 5, 2026 ruling in
-docs/rulings.md:97 makes writable locations invariant and readonly
+documentation/rulings.md:97 makes writable locations invariant and readonly
 locations covariant.
 
 The earlier adapter made the option discriminant readonly.
@@ -10,13 +10,13 @@ J-mv8e1jb then named defaultValueDescription as the next writable
 field at these five sites. The full base at 776b3d36 has the same
 coordinates. The checker field audit found one failing field per site.
 
-| Family | Site in commandLineParser.ts | Expression |
-| --- | --- | --- |
-| 105 | 2595:32 | option as CommandLineOptionOfListType |
-| 105 | 3854:78 | opt as CommandLineOptionOfCustomType |
-| 223 | 2590:86 | option as TsConfigOnlyOption |
-| 224 | 1906:66 | opt.element as CommandLineOptionOfCustomType |
-| 225 | 2107:63 | opt as CommandLineOptionOfCustomType |
+| Family | Site in commandLineParser.ts | Expression                                   |
+| ------ | ---------------------------- | -------------------------------------------- |
+| 105    | 2595:32                      | option as CommandLineOptionOfListType        |
+| 105    | 3854:78                      | opt as CommandLineOptionOfCustomType         |
+| 223    | 2590:86                      | option as TsConfigOnlyOption                 |
+| 224    | 1906:66                      | opt.element as CommandLineOptionOfCustomType |
+| 225    | 2107:63                      | opt as CommandLineOptionOfCustomType         |
 
 This adapter serves all five sites. It adds readonly to the five
 internal declarations of defaultValueDescription. TsConfigOnlyOption

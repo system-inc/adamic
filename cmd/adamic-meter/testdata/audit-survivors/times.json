@@ -1,6 +1,6 @@
 [
   {
-    "label": "TestOptionalPositionCountsUTF16Surrogates",
+    "label": "TestOptionalPositionCountsUtf16Surrogates",
     "command": [
       "go",
       "test",
@@ -10,7 +10,7 @@
       "90s",
       "-v",
       "-run",
-      "^(TestOptionalPositionCountsUTF16Surrogates)$"
+      "^(TestOptionalPositionCountsUtf16Surrogates)$"
     ],
     "exit": 0,
     "wall_seconds": 2.073
@@ -32,7 +32,7 @@
     "wall_seconds": 2.079
   },
   {
-    "label": "TestReturnAdaptationRewritesTS7030AndPreservesBehavior",
+    "label": "TestReturnAdaptationRewritesTs7030AndPreservesBehavior",
     "command": [
       "go",
       "test",
@@ -42,7 +42,7 @@
       "90s",
       "-v",
       "-run",
-      "^(TestReturnAdaptationRewritesTS7030AndPreservesBehavior)$"
+      "^(TestReturnAdaptationRewritesTs7030AndPreservesBehavior)$"
     ],
     "exit": 0,
     "wall_seconds": 2.227
@@ -80,7 +80,7 @@
     "wall_seconds": 2.073
   },
   {
-    "label": "TestJSONIsMachineReadable",
+    "label": "TestJsonIsMachineReadable",
     "command": [
       "go",
       "test",
@@ -90,7 +90,7 @@
       "90s",
       "-v",
       "-run",
-      "^(TestJSONIsMachineReadable)$"
+      "^(TestJsonIsMachineReadable)$"
     ],
     "exit": 0,
     "wall_seconds": 2.077
@@ -208,7 +208,7 @@
     "wall_seconds": 2.223
   },
   {
-    "label": "TestOptionalAdaptationUTF16AndAdamicExtension",
+    "label": "TestOptionalAdaptationUtf16AndAdamicExtension",
     "command": [
       "go",
       "test",
@@ -218,7 +218,7 @@
       "90s",
       "-v",
       "-run",
-      "^(TestOptionalAdaptationUTF16AndAdamicExtension)$"
+      "^(TestOptionalAdaptationUtf16AndAdamicExtension)$"
     ],
     "exit": 0,
     "wall_seconds": 2.227

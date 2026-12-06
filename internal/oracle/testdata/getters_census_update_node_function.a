@@ -1,22 +1,30 @@
 // Reduced from TypeScript 050880ce src/compiler/factory/nodeFactory.ts:811.
-interface Node { readonly value: number; }
+interface Node {
+    readonly value: number;
+}
 function memoizeOne<T>(callback: (kind: number) => T): (kind: number) => T {
     const cache = new Map<number, T>();
     return (kind) => {
         const found = cache.get(kind);
-        if (found !== undefined) return found;
+        if(found !== undefined) return found;
         const value = callback(kind);
         cache.set(kind, value);
         return value;
     };
 }
-interface Factory { readonly create: (node: Node, type: Node) => Node; }
+interface Factory {
+    readonly create: (node: Node, type: Node) => Node;
+}
 function makeFactory(): Factory {
     const getCreate = memoizeOne((kind: number) => {
         console.log(`initialize ${kind}`);
-        return (node: Node, type: Node): Node => node.value === type.value ? node : ({ value: kind + type.value });
+        return (node: Node, type: Node): Node => (node.value === type.value ? node : { value: kind + type.value });
     });
-    const factory: Factory = { get create() { return getCreate(7); } };
+    const factory: Factory = {
+        get create() {
+            return getCreate(7);
+        },
+    };
     return factory;
 }
 const factory = makeFactory();

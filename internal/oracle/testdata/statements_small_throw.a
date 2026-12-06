@@ -6,8 +6,9 @@ function raise(): void {
 }
 try {
     raise();
-} catch (error) {
-    if (error instanceof Error) {
+}
+catch(error) {
+    if(error instanceof Error) {
         console.log(`${error === original}/${error.name}/${error.message}`);
     }
 }
@@ -15,14 +16,16 @@ function rethrow(): void {
     const failure = new Error('inner'.repeat(2));
     try {
         throw failure;
-    } finally {
+    }
+    finally {
         console.log('finally');
     }
 }
 try {
     rethrow();
-} catch (error) {
-    if (error instanceof Error) {
+}
+catch(error) {
+    if(error instanceof Error) {
         console.log(error.message);
     }
 }

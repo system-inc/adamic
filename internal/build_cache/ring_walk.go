@@ -1,0 +1,107 @@
+package build_cache
+
+import (
+	"fmt"
+	"slices"
+
+	"github.com/system-inc/adamic/internal/build_cache/location"
+)
+
+// A ringWalk is the recorded sets of a cache as retireRing reads them, each file once, less the sets it has decided to
+// give up.
+type ringWalk struct {
+	cache string
+	files map[string]readsFile
+	gone  map[string]map[string]bool
+	// plan is the sets given up, by name key and identity.
+	plan map[string]map[string]readSet
+}
+
+// file is nameKey's recorded sets (loadReads), read once.
+func (walk *ringWalk) file(nameKey string) (readsFile, error) {
+	if file, ok := walk.files[nameKey]; ok {
+		return file, nil
+	}
+	file, loadReadsError := loadReads(walk.cache, nameKey)
+	if loadReadsError != nil {
+		return readsFile{}, loadReadsError
+	}
+	walk.files[nameKey] = file
+	return file, nil
+}
+
+// path is the shortest way from name key from to name key to through the sets the walk still holds: every name key on
+// it, from first, or nil when there is none. A file along the way that can't be read is its error, never no way.
+func (walk *ringWalk) path(from, to string) ([]string, error) {
+	parent := map[string]string{from: ""}
+	next := []string{from}
+	for len(next) > 0 {
+		at := next[0]
+		next = next[1:]
+		if at == to {
+			var way []string
+			for name := at; name != ""; name = parent[name] {
+				way = append(way, name)
+			}
+			slices.Reverse(way)
+			return way, nil
+		}
+		file, fileError := walk.file(at)
+		if fileError != nil {
+			return nil, fileError
+		}
+		for _, set := range file.Sets {
+			if walk.gone[at][setId(set)] {
+				continue
+			}
+			for _, entry := range set.Entries {
+				if entry.Kind != "product" && entry.Kind != productKeyKind {
+					continue
+				}
+				if _, seen := parent[entry.Path]; !seen {
+					parent[entry.Path] = at
+					next = append(next, entry.Path)
+				}
+			}
+		}
+	}
+	return nil, nil
+}
+
+// give puts set, a set of owner's, among the sets to give up, and says why it can't, "": it is held to retirable
+// whatever the identity of another set already given up, so a set pinned to this tree that shares an identity with an
+// older one is refused with it. The union of owner's places shows one set of the same entries, the newest, so each
+// place's own file is read too and every set in it of the same entries goes with it: left in the older place, the next
+// read of the union would bring it back and the ring would stand with the newer set already retired.
+func (walk *ringWalk) give(owner string, set readSet) string {
+	sets := []readSet{set}
+	for _, place := range location.ReadPlaces(readsPath(walk.cache, owner)) {
+		file, readsAtError := readsAt(place)
+		if readsAtError != nil {
+			return fmt.Sprintf("a file on the way can't be read (%v)", readsAtError)
+		}
+		for _, other := range file.Sets {
+			if sameEntries(other.Entries, set.Entries) {
+				sets = append(sets, other)
+			}
+		}
+	}
+	for _, one := range sets {
+		if why := retirable(walk.cache, one); why != "" {
+			return fmt.Sprintf(
+				"product %s's set %s reads a product on the way, and %s",
+				owner[:min(12, len(owner))],
+				one.Key[:min(12, len(one.Key))],
+				why,
+			)
+		}
+	}
+	if walk.gone[owner] == nil {
+		walk.gone[owner], walk.plan[owner] = map[string]bool{}, map[string]readSet{}
+	}
+	for _, one := range sets {
+		id := setId(one)
+		walk.gone[owner][id], walk.plan[owner][id] = true, one
+	}
+	return ""
+}

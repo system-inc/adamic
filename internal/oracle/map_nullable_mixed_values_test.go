@@ -9,14 +9,14 @@ import (
 
 	"github.com/system-inc/adamic/internal/ir"
 	"github.com/system-inc/adamic/internal/javascript"
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
-func TestMapNullableMixedValues(t *testing.T) {
-	t.Parallel()
+func TestMapNullableMixedValues(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct {
 		name    string
 		counted bool
@@ -33,117 +33,149 @@ func TestMapNullableMixedValues(t *testing.T) {
 		{"find_constructor_link", true, 2},
 		{"find_array_link", true, 4},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			path := nullableMapFixture(t, probe.name)
-			want := nullableMapNode(t, path)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			path := nullableMapFixture(test, probe.name)
+			want := nullableMapNode(test, path)
 			if want.exitCode != 0 || len(want.stderr) != 0 || len(want.stdout) == 0 {
-				t.Fatalf("Node: exit %d, stdout %q, stderr %q", want.exitCode, want.stdout, want.stderr)
+				test.Fatalf("Node: exit %d, stdout %q, stderr %q", want.exitCode, want.stdout, want.stderr)
 			}
-			program, err := lowered(t, path)
-			if err != nil {
-				t.Fatalf("lowering: %v; Node stdout %q", err, want.stdout)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("lowering: %v; Node stdout %q", loweredError, want.stdout)
 			}
 			if probe.boxes > 0 {
-				t.Run("boxed-road", func(t *testing.T) {
+				test.Run("boxed-road", func(test *testing.T) {
+					test.Parallel()
 					boxes := 0
-					for _, fn := range program.Functions {
-						if fn.Name == "nullable_object_to_union" {
+					for _, function := range program.Functions {
+						if function.Name == "nullable_object_to_union" {
 							boxes++
 						}
 					}
 					if boxes != probe.boxes {
-						t.Fatalf("got %d nullable_object_to_union helpers, want %d", boxes, probe.boxes)
+						test.Fatalf("got %d nullable_object_to_union helpers, want %d", boxes, probe.boxes)
 					}
 				})
 			}
-			t.Run("agreement", func(t *testing.T) {
-				jsPath := filepath.Join(t.TempDir(), "program.mjs")
-				if err := os.WriteFile(jsPath, []byte(javascript.JavaScript(program)), 0600); err != nil {
-					t.Fatal(err)
+			test.Run("agreement", func(test *testing.T) {
+				test.Parallel()
+				jsPath := filepath.Join(test.TempDir(), "program.mjs")
+				if writeError := os.WriteFile(
+					jsPath,
+					[]byte(javascript.JavaScript(program)),
+					0o600,
+				); writeError != nil {
+					test.Fatal(writeError)
 				}
-				js, release := nullableMapNode(t, jsPath), releasedUncached(t, program)
-				t.Logf("Node stdout %q; JavaScript stdout %q; native stdout %q", want.stdout, js.stdout, release.stdout)
+				js, release := nullableMapNode(test, jsPath), releasedUncached(test, program)
+				test.Logf(
+					"Node stdout %q; JavaScript stdout %q; native stdout %q",
+					want.stdout,
+					js.stdout,
+					release.stdout,
+				)
 				if diff := disagreement(want, js); diff != "" {
-					t.Errorf("JavaScript versus Node: %s; exit %d stderr %q", diff, js.exitCode, js.stderr)
+					test.Errorf("JavaScript versus Node: %s; exit %d stderr %q", diff, js.exitCode, js.stderr)
 				}
 				if diff := disagreement(want, release); diff != "" {
-					t.Errorf("release native versus Node: %s; exit %d stderr %q", diff, release.exitCode, release.stderr)
+					test.Errorf(
+						"release native versus Node: %s; exit %d stderr %q",
+						diff,
+						release.exitCode,
+						release.stderr,
+					)
 				}
 			})
 			if probe.counted {
-				t.Run("counts", func(t *testing.T) {
-					checkNullableMapCounts(t, program, want)
+				test.Run("counts", func(test *testing.T) {
+					test.Parallel()
+					checkNullableMapCounts(test, program, want)
 				})
 			}
 		})
 	}
 }
 
-func checkNullableMapCounts(t *testing.T, program *ir.Program, want run) {
-	t.Helper()
-	binary := filepath.Join(t.TempDir(), "counted")
-	if err := native.Build(native.C(program), binary, native_runtime.Options{Count: true}); err != nil {
-		t.Fatal(err)
+func checkNullableMapCounts(test *testing.T, program *ir.Program, want run) {
+	test.Helper()
+	binary := filepath.Join(test.TempDir(), "counted")
+	if buildError := native.Build(native.C(program), binary, native_runtime.Options{Count: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
-	actual := execute(t, binary)
-	counts := leakcheck.CountsLine.FindSubmatch(actual.stderr)
-	t.Logf("counted native: exit %d stdout %q stderr:\n%s", actual.exitCode, actual.stdout, actual.stderr)
+	actual := execute(test, binary)
+	counts := leak_check.CountsLine.FindSubmatch(actual.stderr)
+	test.Logf("counted native: exit %d stdout %q stderr:\n%s", actual.exitCode, actual.stdout, actual.stderr)
 	if len(program.GraphTypes) == 0 {
-		t.Error("the cycle must be owned by a graph region")
+		test.Error("the cycle must be owned by a graph region")
 	}
 	if actual.exitCode != want.exitCode || string(actual.stdout) != string(want.stdout) {
-		t.Errorf("counted native disagrees with Node: exit %d stdout %q; Node exit %d stdout %q", actual.exitCode, actual.stdout, want.exitCode, want.stdout)
+		test.Errorf(
+			"counted native disagrees with Node: exit %d stdout %q; Node exit %d stdout %q",
+			actual.exitCode,
+			actual.stdout,
+			want.exitCode,
+			want.stdout,
+		)
 	}
 	if counts == nil || string(counts[1]) != string(counts[2]) || string(counts[6]) != "0" {
-		t.Error("want allocations equal to frees and zero values in regions")
+		test.Error("want allocations equal to frees and zero values in regions")
 	}
-	if !t.Failed() {
-		checkGraphAdmissionCounts(t, program, want)
+	if !test.Failed() {
+		checkGraphAdmissionCounts(test, program, want)
 	}
 }
 
 // The shared gate builds a sanitizer archive while constructing its cache key.
 // Use the plain Node oracle directly for these fixtures.
-func nullableMapNode(t *testing.T, path string) run {
-	t.Helper()
-	return execute(t, "node", "--disable-warning=ExperimentalWarning", filepath.Join(repository, "oracle", "node.mjs"), path)
+func nullableMapNode(test *testing.T, path string) run {
+	test.Helper()
+	return execute(
+		test,
+		"node",
+		"--disable-warning=ExperimentalWarning",
+		filepath.Join(repository, "oracle", "node.mjs"),
+		path,
+	)
 }
 
-func TestMapNullableMixedUnownedCycle(t *testing.T) {
-	t.Parallel()
-	path := nullableMapFixture(t, "unowned_cycle")
-	truth := onNode(t, path)
+func TestMapNullableMixedUnownedCycle(test *testing.T) {
+	test.Parallel()
+	path := nullableMapFixture(test, "unowned_cycle")
+	truth := onNode(test, path)
 	if truth.exitCode != 0 || string(truth.stdout) != "a\n" || len(truth.stderr) != 0 {
-		t.Fatalf("Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
+		test.Fatalf("Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 	}
-	_, err := lowered(t, path)
+	_, loweredError := lowered(test, path)
 	var notYet *lower.NotYet
-	if !errors.As(err, &notYet) || !strings.Contains(notYet.What, "a record written into a graph slot") {
-		t.Fatalf("want the refusal for a record outside graph ownership, got %v", err)
+	if !errors.As(loweredError, &notYet) || !strings.Contains(notYet.What, "a record written into a graph slot") {
+		test.Fatalf("want the refusal for a record outside graph ownership, got %v", loweredError)
 	}
-	t.Log(err)
+	test.Log(loweredError)
 }
 
-func TestMapNullableMixedBoxedRecordControl(t *testing.T) {
-	t.Parallel()
-	path := nullableMapFixture(t, "boxed_record_control")
-	truth := nullableMapNode(t, path)
+func TestMapNullableMixedBoxedRecordControl(test *testing.T) {
+	test.Parallel()
+	path := nullableMapFixture(test, "boxed_record_control")
+	truth := nullableMapNode(test, path)
 	if truth.exitCode != 0 || string(truth.stdout) != "record present\n" || len(truth.stderr) != 0 {
-		t.Fatalf("Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
+		test.Fatalf("Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 	}
-	_, err := lowered(t, path)
+	_, loweredError := lowered(test, path)
 	var notYet *lower.NotYet
-	if !errors.As(err, &notYet) || !strings.Contains(notYet.What, "a record written into a graph slot") {
-		t.Fatalf("want the refusal for a record outside graph ownership, got %v", err)
+	if !errors.As(loweredError, &notYet) || !strings.Contains(notYet.What, "a record written into a graph slot") {
+		test.Fatalf("want the refusal for a record outside graph ownership, got %v", loweredError)
 	}
-	t.Log(err)
+	test.Log(loweredError)
 }
 
-func nullableMapFixture(t *testing.T, name string) string {
-	t.Helper()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/map_nullable_mixed_values", name+".ts"))
-	if err != nil {
-		t.Fatal(err)
+func nullableMapFixture(test *testing.T, name string) string {
+	test.Helper()
+	path, absolutePathError := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/map_nullable_mixed_values", name+".ts"),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	return path
 }

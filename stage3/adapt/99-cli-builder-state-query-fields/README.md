@@ -21,9 +21,9 @@ So each becomes what it is used as, a property of the same function type, the ro
 
 Two members in two files, each a method signature marked `/** @internal */` inside a public interface:
 
-| Member | Declaration | Before | After |
-|---|---|---|---|
-| `Program.getBuildInfo` | src/compiler/types.ts:4934:22 | `getBuildInfo?(): BuildInfo;` | `getBuildInfo?: () => BuildInfo;` |
+| Member                                   | Declaration                        | Before                                 | After                                      |
+| ---------------------------------------- | ---------------------------------- | -------------------------------------- | ------------------------------------------ |
+| `Program.getBuildInfo`                   | src/compiler/types.ts:4934:22      | `getBuildInfo?(): BuildInfo;`          | `getBuildInfo?: () => BuildInfo;`          |
 | `BuilderProgram.hasChangedEmitSignature` | src/compiler/builderPublic.ts:50:5 | `hasChangedEmitSignature?(): boolean;` | `hasChangedEmitSignature?: () => boolean;` |
 
 The member's `/** @internal */` comment is outside the edited span and stays. `Program` merges (types.ts declares it twice),

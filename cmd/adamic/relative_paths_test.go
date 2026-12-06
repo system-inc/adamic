@@ -13,52 +13,65 @@ import (
 	"testing"
 )
 
-// A lowering refusal names its file as the command was typed, relative to the working directory, as docs/cli.md
-// promises (#vr4g8tk). A var is refused by lowering ("use const or let"), so `adamic c refused.a` run beside the file
-// stops there. Mutant (cmd/adamic/relative-paths.mutants.md, A): compileLibrary shortening "adamic: "+err again,
-// which never matches the working directory, so the absolute path comes back.
-func TestLoweringRefusalNamesTheFileAsTyped(t *testing.T) {
-	t.Parallel()
-	directory := t.TempDir()
-	if err := os.WriteFile(filepath.Join(directory, "refused.a"), []byte("var total: number = 1;\nconsole.log(String(total));\n"), 0o644); err != nil {
-		t.Fatal(err)
+// A lowering refusal names its file as the command was typed, relative to the working directory, as
+// documentation/cli.md promises (#vr4g8tk). A var is refused by lowering ("use const or let"), so `adamic c refused.a`
+// run beside the file stops there. Mutant (cmd/adamic/relative-paths.mutants.md, A): compileLibrary shortening
+// "adamic: "+lowerWithOptionsError.Error() again, which never matches the working directory, so the absolute path comes
+// back.
+func TestLoweringRefusalNamesTheFileAsTyped(test *testing.T) {
+	test.Parallel()
+	directory := test.TempDir()
+	if writeError := os.WriteFile(
+		filepath.Join(directory, "refused.a"),
+		[]byte("var total: number = 1;\nconsole.log(String(total));\n"),
+		0o644,
+	); writeError != nil {
+		test.Fatal(writeError)
 	}
 	command := exec.Command(os.Args[0], "-test.run=^TestExplainChecksDriver$", "--", "c", "refused.a")
 	command.Dir = directory
 	command.Env = append(os.Environ(), "ADAMIC_EXPLAIN_TEST_DRIVER=1")
-	var output, diagnostic bytes.Buffer
+	var output bytes.Buffer
+	var diagnostic bytes.Buffer
 	command.Stdout, command.Stderr = &output, &diagnostic
 	code := 0
-	if err := command.Run(); err != nil {
-		exit, ok := err.(*exec.ExitError)
+	if runError := command.Run(); runError != nil {
+		exit, ok := runError.(*exec.ExitError)
 		if !ok {
-			t.Fatal(err)
+			test.Fatal(runError)
 		}
 		code = exit.ExitCode()
 	}
 	text := diagnostic.String()
-	if code != 1 || !strings.HasPrefix(text, "adamic: refused.a:1:") || !strings.Contains(text, "use const or let") || strings.Contains(text, directory) {
-		t.Fatalf("adamic c refused.a from its own directory: exit %d, stderr %q; want exit 1 and the refusal at refused.a:1, with no absolute path", code, text)
+	if code != 1 ||
+		!strings.HasPrefix(text, "adamic: refused.a:1:") ||
+		!strings.Contains(text, "use const or let") ||
+		strings.Contains(text, directory) {
+		test.Fatalf(
+			"adamic c refused.a from its own directory: exit %d, stderr %q; want exit 1 and the refusal at refused.a:1, with no absolute path",
+			code,
+			text,
+		)
 	}
 }
 
 // relative shortens only a text that starts with the working directory, so no call in this package hands it a text
 // that starts with a prefix instead: "adamic: " goes outside the call. Mutant (relative-paths.mutants.md, B): worker's
 // build error shortened with its prefix inside, which no test runs through the command.
-func TestRelativeIsNeverHandedAPrefixedText(t *testing.T) {
-	t.Parallel()
-	files, err := filepath.Glob("*.go")
-	if err != nil {
-		t.Fatal(err)
+func TestRelativeIsNeverHandedAPrefixedText(test *testing.T) {
+	test.Parallel()
+	files, globError := filepath.Glob("*.go")
+	if globError != nil {
+		test.Fatal(globError)
 	}
 	for _, path := range files {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
 		}
 		set := token.NewFileSet()
-		file, err := parser.ParseFile(set, path, nil, 0)
-		if err != nil {
-			t.Fatal(err)
+		file, parseFileError := parser.ParseFile(set, path, nil, 0)
+		if parseFileError != nil {
+			test.Fatal(parseFileError)
 		}
 		ast.Inspect(file, func(node ast.Node) bool {
 			call, ok := node.(*ast.CallExpr)
@@ -73,8 +86,12 @@ func TestRelativeIsNeverHandedAPrefixedText(t *testing.T) {
 				return true
 			}
 			if literal, ok := sum.X.(*ast.BasicLit); ok && literal.Kind == token.STRING {
-				if text, err := strconv.Unquote(literal.Value); err == nil && text != "" {
-					t.Errorf("%s: relative is handed a text starting %q, which it never shortens; put the prefix outside the call", set.Position(call.Pos()), text)
+				if text, unquoteError := strconv.Unquote(literal.Value); unquoteError == nil && text != "" {
+					test.Errorf(
+						"%s: relative is handed a text starting %q, which it never shortens; put the prefix outside the call",
+						set.Position(call.Pos()),
+						text,
+					)
 				}
 			}
 			return true

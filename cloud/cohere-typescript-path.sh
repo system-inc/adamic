@@ -6,7 +6,7 @@
 #   . cloud/cohere-typescript-path.sh && typescriptPath=$(cohere_typescript_path [<adamic root>])
 #
 # cohere_typescript_path [root]: the path of cohere's TypeScript submodule relative to cohere's root, on stdout
-# (TypeScript at cohere's pin as of Nov 25, a path under libraries/typescript once cohere moves it), read from
+# (TypeScript at cohere's pin as of Nov 25, a path under libraries/typescript_go once cohere moves it), read from
 # <root>/cohere/.gitmodules as the tree holds it, so the answer is always the pinned commit's. The root is adamic's, and
 # . when none is named. The entry is the one named TypeScript, exactly as git spells it, since cohere's move keeps that
 # name and changes only the path. Its url decides nothing, so a mirror or a fork in the url changes nothing, and an

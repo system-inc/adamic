@@ -4,7 +4,7 @@ All three cases initially share switch scope. Scope each new const within its ca
 
 Ruling 50
 
-> - **Postfix `!` in `.ts` is an inserted check (operand evaluated once, only null and undefined rejected, the original value returned, panic `non-null assertion failed: <expression> is null or undefined`, exit 70, counted) unless a narrowing already proves presence; in `.a`, `!` stays refused.** Check in .ts, Refuse in .a. Oct 8 2026, @system_adamic; source: #bw3xg7c (t4xajgcc, item 1; 4jzgk4p1) / docs/escape-hatches.md:1405-1411,1459. Spec: What's refused in 0.1 (row non-null `!`); Decisions for Kirk, 4 (both still say refused; see Open questions). Test: internal/oracle/non_null_checked_test.go:23 TestCheckedNonNullTypeScript; internal/lower/lower_test.go:113 (the `.a` refusal); internal/oracle/non_null_checked_test.go:138 TestCheckedNonNullAdamicRefusal; cohere/internal/lint/rules/typescript/no_non_null_assertion_test.go:14.
+> - **Postfix `!` in `.ts` is an inserted check (operand evaluated once, only null and undefined rejected, the original value returned, panic `non-null assertion failed: <expression> is null or undefined`, exit 70, counted) unless a narrowing already proves presence; in `.a`, `!` stays refused.** Check in .ts, Refuse in .a. Oct 8 2026, @system_adamic; source: #bw3xg7c (t4xajgcc, item 1; 4jzgk4p1) / documentation/escape-hatches.md:1405-1411,1459. Spec: What's refused in 0.1 (row non-null `!`); Decisions for Kirk, 4 (both still say refused; see Open questions). Test: internal/oracle/non_null_checked_test.go:23 TestCheckedNonNullTypeScript; internal/lower/lower_test.go:113 (the `.a` refusal); internal/oracle/non_null_checked_test.go:138 TestCheckedNonNullAdamicRefusal; cohere/internal/lint/rules/typescript/no_non_null_assertion_test.go:14.
 
 Ruling 64
 
@@ -60,8 +60,8 @@ The witness permits the selected list's indexed get and the element's `pos` and 
 
 The exception class and point of the throw stay the same, after one index read and before either field read. Only the quoted name differs. That is within the widened split: "thrown errors" means which error, of which class, at which point, never the engine's message text (Compiler's reading on #g871ww1, Nov 25, applied to this head in her accept on #zfacxbz, Nov 28). The text below is V8's, not tsc's.
 
-| List | Before | After |
-|---|---|---|
-| `referencedFiles` | `Cannot destructure property 'pos' of 'file.referencedFiles[index]' as it is undefined.` | `Cannot destructure property 'pos' of 'referencedRange' as it is undefined.` |
+| List                      | Before                                                                                           | After                                                                        |
+| ------------------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| `referencedFiles`         | `Cannot destructure property 'pos' of 'file.referencedFiles[index]' as it is undefined.`         | `Cannot destructure property 'pos' of 'referencedRange' as it is undefined.` |
 | `typeReferenceDirectives` | `Cannot destructure property 'pos' of 'file.typeReferenceDirectives[index]' as it is undefined.` | `Cannot destructure property 'pos' of 'referencedRange' as it is undefined.` |
-| `libReferenceDirectives` | `Cannot destructure property 'pos' of 'file.libReferenceDirectives[index]' as it is undefined.` | `Cannot destructure property 'pos' of 'referencedRange' as it is undefined.` |
+| `libReferenceDirectives`  | `Cannot destructure property 'pos' of 'file.libReferenceDirectives[index]' as it is undefined.`  | `Cannot destructure property 'pos' of 'referencedRange' as it is undefined.` |

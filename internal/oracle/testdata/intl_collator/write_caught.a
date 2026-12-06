@@ -3,8 +3,9 @@
 const collator = new Intl.Collator(undefined, { usage: 'sort', sensitivity: 'variant', numeric: true });
 console.log('collator');
 try {
-	collator.compare = (a: string, b: string): number => a.length - b.length;
-	console.log('wrote');
-} catch (error) {
-	console.log(error instanceof TypeError ? 'TypeError' : 'other');
+    collator.compare = (a: string, b: string): number => a.length - b.length;
+    console.log('wrote');
+}
+catch(error) {
+    console.log(error instanceof TypeError ? 'TypeError' : 'other');
 }

@@ -7,7 +7,7 @@ function drain(collection: { forEach(action: (value: string, key: string) => voi
         seen.push(`${value}|${key}`);
     });
     collection.clear();
-    return seen.join(" ");
+    return seen.join(' ');
 }
-console.log(drain(new Set<string>([`a${""}`])));
-console.log(drain(new Map<string, string>([["k", `v${""}`]])));
+console.log(drain(new Set<string>([`a${''}`])));
+console.log(drain(new Map<string, string>([['k', `v${''}`]])));

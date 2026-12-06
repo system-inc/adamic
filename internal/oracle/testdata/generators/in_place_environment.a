@@ -8,7 +8,7 @@ function host(first: string, second: string): string {
         return `${first}+${second}`;
     }
     let out = joined();
-    for (const value of (function* (): Generator<string, void, undefined> {
+    for(const value of (function*(): Generator<string, void, undefined> {
         yield `${first}<1`;
         yield `${second}<2`;
     })()) {

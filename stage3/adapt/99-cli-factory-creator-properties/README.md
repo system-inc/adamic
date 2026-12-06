@@ -71,15 +71,15 @@ this directory.
 
 ## What else was measured
 
-| Measurement | Result | Job |
-| --- | --- | --- |
-| Stock tsc over all of src, as (file, code, message) | 2,719 before and after, 0 new, 0 gone | J-y1g0tqd |
+| Measurement                                         | Result                                                         | Job       |
+| --------------------------------------------------- | -------------------------------------------------------------- | --------- |
+| Stock tsc over all of src, as (file, code, message) | 2,719 before and after, 0 new, 0 gone                          | J-y1g0tqd |
 | Emitted JavaScript, 604 files (109 .d.ts emit none) | nodeFactory.js alone differs: 70 getters out, 70 properties in | J-y1g0tqd |
-| Trees after apply, `src/` | nodeFactory.ts alone differs | J-y1g0tqd |
-| The adapter alone on the tree without it | the same nodeFactory.ts as apply's | J-y1g0tqd |
-| Second run | writes nothing | J-y1g0tqd |
-| A body that isn't its helper; a half-adapted tree | each refused, nothing written | J-y1g0tqd |
-| The adapted tree product and the lane | green | J-3bs6fs3 |
+| Trees after apply, `src/`                           | nodeFactory.ts alone differs                                   | J-y1g0tqd |
+| The adapter alone on the tree without it            | the same nodeFactory.ts as apply's                             | J-y1g0tqd |
+| Second run                                          | writes nothing                                                 | J-y1g0tqd |
+| A body that isn't its helper; a half-adapted tree   | each refused, nothing written                                  | J-y1g0tqd |
+| The adapted tree product and the lane               | green                                                          | J-3bs6fs3 |
 
 ## The census, before and after
 
@@ -88,11 +88,11 @@ with it (J-c6gfanz). Each run is six processes in parallel by `LATENT_ONLY_FILE`
 size), since one process passed two hours (J-pnxbwv8). Sites are compared by (kind, where, reason), with nodeFactory.ts's
 lines mapped back across the two lines each getter gives up.
 
-| | Before | After |
-| --- | ---: | ---: |
-| Distinct sites | 6,408 | 6,241 |
-| Refused / NotYet / panic / error | 1,970 / 4,435 / 2 / 1 | 1,970 / 4,268 / 2 / 1 |
-| "a method sharing its name with a getter" | 112 | 1 |
+|                                           |                Before |                 After |
+| ----------------------------------------- | --------------------: | --------------------: |
+| Distinct sites                            |                 6,408 |                 6,241 |
+| Refused / NotYet / panic / error          | 1,970 / 4,435 / 2 / 1 | 1,970 / 4,268 / 2 / 1 |
+| "a method sharing its name with a getter" |                   112 |                     1 |
 
 **178 gone, 11 new.**
 
@@ -108,12 +108,12 @@ lines mapped back across the two lines each getter gives up.
   Each is the same fact at the same member. The second is the refusal 99-cli-jsdoc-type-like-tags keeps by name.
 - **9 NotYet are exposed, none created.** Each sits inside an expression whose first stop, before, was a getter-name
   stop or a read it caused, so the census never reached it:
-  - eight "reading <name>" at parser.ts:9493, classFields.ts:2622, es2015.ts:3207, es2016.ts:109, es2018.ts:846, 1269
-    and 1293, and esDecorators.ts:1954, each in the arguments of a creator call whose getter-name stop sat on its line
-    or the one or two above it;
-  - module.ts:540, "an array going where a plain object type is held": the `node.statements` location of a
-    `setTextRange` in the UMD wrapper, whose first stop before was 517's "reading umdHeader", gone now. It's #hae423v's
-    road, the NodeArray seen as a TextRange.
+    - eight "reading <name>" at parser.ts:9493, classFields.ts:2622, es2015.ts:3207, es2016.ts:109, es2018.ts:846, 1269
+      and 1293, and esDecorators.ts:1954, each in the arguments of a creator call whose getter-name stop sat on its line
+      or the one or two above it;
+    - module.ts:540, "an array going where a plain object type is held": the `node.statements` location of a
+      `setTextRange` in the UMD wrapper, whose first stop before was 517's "reading umdHeader", gone now. It's #hae423v's
+      road, the NodeArray seen as a TextRange.
 
 So the family goes from 112 to 0 of its own, and what it uncovers was there behind it.
 

@@ -1,7 +1,11 @@
 const record: Record<string, string> = {
-    "0": "zero", "1e+21": "big", "1e-7": "small",
-    "0.30000000000000004": "fraction", "NaN": "nan",
-    "Infinity": "positive infinity", "-Infinity": "negative infinity",
+    '0': 'zero',
+    '1e+21': 'big',
+    '1e-7': 'small',
+    '0.30000000000000004': 'fraction',
+    NaN: 'nan',
+    Infinity: 'positive infinity',
+    '-Infinity': 'negative infinity',
 };
 function show(key: string | number): void {
     console.log(String(record[key]));

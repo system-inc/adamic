@@ -31,67 +31,69 @@ func viewReadOf(program *ir.Program, expression ir.Expression) viewRead {
 	if road, known := viewArrayRoads[reflect.TypeOf(expression)]; known && !road.handout && !road.noElement {
 		return viewReadNotYet
 	}
-	switch value := expression.(type) {
+	switch read := expression.(type) {
 	case ir.ArrayMap:
-		if value.ElementCheck != nil {
+		if read.ElementCheck != nil {
 			return viewReadChecks
 		}
 		return viewReadsNoField
 	case ir.ArrayVisit:
-		if value.ElementCheck != nil {
+		if read.ElementCheck != nil {
 			return viewReadChecks
 		}
 		return viewReadsNoField
 	case ir.ArrayReduce:
-		if value.ElementCheck != nil {
+		if read.ElementCheck != nil {
 			return viewReadChecks
 		}
 		return viewReadsNoField
 	case ir.ArrayLiteral:
-		for _, spread := range value.Spread {
+		for _, spread := range read.Spread {
 			if spread {
 				return viewReadNotYet
 			}
 		}
 		return viewReadsNoField
+	default:
+		// Every other expression is classed by its kind alone, in the switch below.
 	}
-	switch value := expression.(type) {
+	switch read := expression.(type) {
 	case ir.Property:
-		if program.CheckedRead(value) {
+		if program.CheckedRead(read) {
 			return viewReadChecks
 		}
 		return viewReadNotYet
 	case ir.ObjectLiteral:
-		if value.Spread != nil {
+		if read.Spread != nil {
 			return viewReadNotYet
 		}
 		return viewReadsNoField
 	case ir.ObjectCall:
-		switch value.Method {
+		switch read.Method {
 		case "assign":
 			return viewReadNotYet
 		case "values", "entries":
-			for _, argument := range value.Arguments {
+			for _, argument := range read.Arguments {
 				if argument.Type() == ir.Array {
 					return viewReadNotYet
 				}
 			}
 			// Unchecked, the operand is a literal's own const binding (enumerationProven), whose
 			// fields no cast claimed.
-			if value.Checked {
+			if read.Checked {
 				return viewReadChecks
 			}
 		}
 		return viewReadsNoField
-	case ir.BoundMethod, ir.JSONEncode:
+	case ir.BoundMethod, ir.JsonEncode:
 		return viewReadNotYet
-	case ir.JSONStringify:
-		if value.Value != nil && value.Value.Type() == ir.Array {
+	case ir.JsonStringify:
+		if read.Value != nil && read.Value.Type() == ir.Array {
 			return viewReadNotYet
 		}
 		return viewReadsNoField
 	case ir.CollectionIterator:
-		if value.Collection != nil && value.Collection.Type() == ir.Array {
+		if read.Collection != nil && read.Collection.Type() == ir.Array {
 			return viewReadNotYet
 		}
 		return viewReadsNoField
@@ -103,23 +105,28 @@ func viewReadOf(program *ir.Program, expression ir.Expression) viewRead {
 		// view's entry is a plain object with none.
 		return viewReadChecks
 	case ir.ArrayConcat, ir.ArrayFill, ir.ArrayFrom, ir.ArrayIndex, ir.ArrayIsArray, ir.ArrayJoin, ir.ArrayLiteral,
-		ir.ArrayMap, ir.ArrayOfScalars, ir.ArrayPop, ir.ArrayPush, ir.ArrayReduce, ir.ArrayReverse, ir.ArraySearch, ir.ArraySlice,
-		ir.ArraySort, ir.ArraySplice, ir.ArrayVisit, ir.Await, ir.Binary, ir.BooleanToString, ir.Box, ir.Call,
-		ir.CallClosure, ir.CharCodeAt, ir.Coalesce, ir.CodePoints, ir.Comma, ir.Concat,
-		ir.Conditional, ir.Defined, ir.Effects, ir.ErrorToString, ir.FileStatus, ir.GeneratorDone, ir.GeneratorNext, ir.HasAccessor, ir.HasOwn, ir.HasProperty,
-		ir.InstanceOf, ir.IntlCollatorCompareValue, ir.IntlCollatorNew, ir.IsCollectionIterator, ir.IsGenerator, ir.IsMapOrSet, ir.IsNull, ir.IsRegExpGroups, ir.IsUndefined, ir.ObjectTag, ir.IterableOf, ir.IteratorNext, ir.JSONDecode, ir.JoinEnter, ir.FunctionLength, ir.Length, ir.Logical,
-		ir.LogicalAssignment, ir.MakeError, ir.MapClear, ir.MapDelete, ir.MapEntries, ir.MapForEach, ir.MapGet,
-		ir.MapHas, ir.MapKeys, ir.MapNew, ir.MapSet, ir.MapSize, ir.MapValues, ir.MathCall, ir.MaybeOf,
-		ir.MaybeToString, ir.Narrow, ir.NodeBufferCall, ir.NodeFSFile, ir.NodeHostCall, ir.NumberCall,
-		ir.NumberFormat, ir.NumberToString, ir.ObjectKeys, ir.OwnFunction, ir.ParallelMap, ir.PhantomMember, ir.PlaceholderUse, ir.ProcessCall,
-		ir.PromiseValue, ir.ReadBinaryFile, ir.ReadDirectory, ir.ReadTextFile, ir.RecordCall, ir.RecordCoalesce, ir.RecordLiteral, ir.RecordStorage,
-		ir.RegExpCall, ir.RegExpGroup, ir.RegExpNew, ir.RegExpProperty, ir.SetAdd, ir.SetNew, ir.SetValues,
-		ir.StringCall, ir.StringFromCodes, ir.StringIndex, ir.StringIterator, ir.StringLength, ir.ToFixed, ir.Trim,
-		ir.Truthy, ir.TypeOf, ir.TypedArrayFill, ir.TypedArrayNew, ir.TypedArraySet, ir.TypedArraySort,
-		ir.TypedArraySubarray, ir.Unary, ir.UnionToString, ir.UnknownKind, ir.Unwrap, ir.Utf8At, ir.Utf8Length, ir.Void,
-		ir.WeakCollectionDelete, ir.WeakCollectionHas, ir.WeakCollectionNew, ir.WeakMapGet, ir.WeakMapSet, ir.WeakOf, ir.WeakSetAdd,
-		ir.WeakTarget, ir.WriteTextFile, ir.Yield:
+		ir.ArrayMap, ir.ArrayOfScalars, ir.ArrayPop, ir.ArrayPush, ir.ArrayReduce, ir.ArrayReverse, ir.ArraySearch,
+		ir.ArraySlice, ir.ArraySort, ir.ArraySplice, ir.ArrayVisit, ir.Await, ir.Binary, ir.BooleanToString, ir.Box,
+		ir.Call, ir.CallClosure, ir.CharacterCodeAt, ir.Coalesce, ir.CodePoints, ir.Comma, ir.Concat, ir.Conditional,
+		ir.Defined, ir.Effects, ir.ErrorToString, ir.FileStatus, ir.GeneratorDone, ir.GeneratorNext, ir.HasAccessor,
+		ir.HasOwn, ir.HasProperty, ir.InstanceOf, ir.IntlCollatorCompareValue, ir.IntlCollatorNew,
+		ir.IsCollectionIterator, ir.IsGenerator, ir.IsMapOrSet, ir.IsNull, ir.IsRegExpGroups, ir.IsUndefined,
+		ir.ObjectTag, ir.IterableOf, ir.IteratorNext, ir.JsonDecode, ir.JoinEnter, ir.FunctionLength, ir.Length,
+		ir.Logical, ir.LogicalAssignment, ir.MakeError, ir.MapClear, ir.MapDelete, ir.MapEntries, ir.MapForEach,
+		ir.MapGet, ir.MapHas, ir.MapKeys, ir.MapNew, ir.MapSet, ir.MapSize, ir.MapValues, ir.MathCall, ir.MaybeOf,
+		ir.MaybeToString, ir.Narrow, ir.NodeBufferCall, ir.NodeFsFile, ir.NodeHostCall, ir.NumberCall, ir.NumberFormat,
+		ir.NumberToString, ir.ObjectKeys, ir.OwnFunction, ir.ParallelMap, ir.PhantomMember, ir.PlaceholderUse,
+		ir.ProcessCall, ir.PromiseValue, ir.ReadBinaryFile, ir.ReadDirectory, ir.ReadTextFile, ir.RecordCall,
+		ir.RecordCoalesce, ir.RecordLiteral, ir.RecordStorage, ir.RegExpCall, ir.RegExpGroup, ir.RegExpNew,
+		ir.RegExpProperty, ir.SetAdd, ir.SetNew, ir.SetValues, ir.StringCall, ir.StringFromCodes, ir.StringIndex,
+		ir.StringIterator, ir.StringLength,
+		ir.ToFixed, ir.Trim, ir.Truthy, ir.TypeOf, ir.TypedArrayFill, ir.TypedArrayNew, ir.TypedArraySet,
+		ir.TypedArraySort, ir.TypedArraySubarray, ir.Unary, ir.UnionToString, ir.UnknownKind, ir.Unwrap, ir.Utf8At,
+		ir.Utf8Length, ir.Void, ir.WeakCollectionDelete, ir.WeakCollectionHas, ir.WeakCollectionNew, ir.WeakMapGet,
+		ir.WeakMapSet, ir.WeakOf, ir.WeakSetAdd, ir.WeakTarget, ir.WriteTextFile, ir.Yield:
 		return viewReadsNoField
+	default:
+		// Every other expression is one nobody has classed, which zero says.
 	}
 	return 0
 }

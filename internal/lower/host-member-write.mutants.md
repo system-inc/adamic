@@ -8,13 +8,17 @@ Each is one edit to internal/lower/host_member_write.go, run, then put back, wit
 In checkHostMemberWrites, old:
 
 ```go
-		if err := l.hostMemberReach(write.stop, reaches, graph.projectionIndex()); err != nil {
+		if hostMemberReachError := lowering.hostMemberReach(
+			write.stop,
+			reaches,
+			graph.projectionIndex(),
+		); hostMemberReachError != nil {
 ```
 
 New:
 
 ```go
-		if err := l.hostMemberReach(write.stop, reaches, graph.projectionIndex()); false && err != nil {
+		if hostMemberReachError := lowering.hostMemberReach(write.stop, reaches, graph.projectionIndex()); false && hostMemberReachError != nil {
 ```
 
 Red: s3_class_instance, s4_exported_parameter and s5_arrow_parameter, .a and .ts, each `lowered, want ...`: a
@@ -27,13 +31,13 @@ s6b stay green: a literal with an accessor stops before the writes are judged, a
 In hostMemberLiterals, old:
 
 ```go
-		holders := l.entriesRecordHandles(node)
+		holders := lowering.entriesRecordHandles(node)
 ```
 
 New:
 
 ```go
-		holders := []*checker.Type{l.checker.GetTypeAtLocation(write.target.AsPropertyAccessExpression().Expression)}
+		holders := []*checker.Type{lowering.checker.GetTypeAtLocation(write.target.AsPropertyAccessExpression().Expression)}
 ```
 
 Red: s1_narrow_wide (Language's h1) and s2_narrow_wide_object, .a and .ts, each `lowered, want ...`: the write

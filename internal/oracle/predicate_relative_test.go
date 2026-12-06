@@ -25,43 +25,149 @@ import (
 // stop. Language's p01, p02 and p03 are byte for byte from #hatdcsp, and p02u and p03u are their untagged
 // twins (conditions (a) and (b)). The n rows read nothing after the call, so only the call's own check stops
 // their lie, which is what the wrong versions in predicates_relative.mutants.md turn red.
-func TestPredicateRelativeTarget(t *testing.T) {
-	t.Parallel()
-	const (
-		agree   = "agree"
-		stops   = "stops"
-		pending = "pending"
-		refused = "refused"
-	)
+func TestPredicateRelativeTarget(test *testing.T) {
+	test.Parallel()
+	const agree = "agree"
+	const stops = "stops"
+	const pending = "pending"
+	const refused = "refused"
 	for _, probe := range []struct{ name, node, outcome, stdout, stop string }{
-		{"p01.ts", "target undefined\n", refused, "", "p01.ts:7:24: Adamic 0.1 refuses a cast the runtime can't check: an `as unknown as` pair from Record<string, string>"},
-		{"p02.ts", "named undefined\n", stops, "", "adamic: panic: field read failed: loose.name is not initialized; expected string, found missing\n"},
-		{"p02u.ts", "named undefined\n", stops, "", "adamic: panic: field read failed: loose.name is not initialized; expected string, found missing\n"},
-		{"p03.ts", "named undefined\n", pending, "", "p03.ts:3:1: stage 0 can't lower checked predicate overload target Dict & Named yet"},
+		{
+			"p01.ts",
+			"target undefined\n",
+			refused,
+			"",
+			"p01.ts:13:24: Adamic 0.1 refuses a cast the runtime can't check: an `as unknown as` pair from Record<string, string>",
+		},
+		{
+			"p02.ts",
+			"named undefined\n",
+			stops,
+			"",
+			"adamic: panic: field read failed: loose.name is not initialized; expected string, found missing\n",
+		},
+		{
+			"p02u.ts",
+			"named undefined\n",
+			stops,
+			"",
+			"adamic: panic: field read failed: loose.name is not initialized; expected string, found missing\n",
+		},
+		{
+			"p03.ts",
+			"named undefined\n",
+			pending,
+			"",
+			"p03.ts:9:1: stage 0 can't lower checked predicate overload target Dict & Named yet",
+		},
 		// The untagged road (#0wewj9w) moved this past "checked predicate overload target" to the field read.
-		{"p03u.ts", "named undefined\n", pending, "", "p03u.ts:7:47: stage 0 can't lower .name on a value yet"},
+		{"p03u.ts", "named undefined\n", pending, "", "p03u.ts:10:47: stage 0 can't lower .name on a value yet"},
 		{"s1_package_info.ts", "info /info/a a@1\nmissing /b false\nmissing /c true\nnot info\n", agree, "", ""},
 		{"s2_missing_info.ts", "imports of a\nnone\nnone\nexists false\n", agree, "", ""},
 		{"s3_source_mapping.ts", "1,2 none undefined undefined\n3,4 0:5:6 0 7\n1\n", agree, "", ""},
 		// A field held as undefined alone has no checked read, so its target keeps main's road (Lower's must on
 		// #4cvdkk3): a raw read would trust a value a checked view admitted (v_cast_view, v_param_view).
-		{"s4b_detached_required.ts", "detached f.ts 7\nrelated 0\n", pending, "", "s4b_detached_required.ts:4:1: stage 0 can't lower checked predicate overload target Detached yet"},
-		{"v_cast_view.ts", "tail\n", pending, "", "v_cast_view.ts:4:1: stage 0 can't lower checked predicate overload target Tail yet"},
-		{"v_param_view.ts", "tail\nmore\n", pending, "", "v_param_view.ts:4:1: stage 0 can't lower checked predicate overload target Tail yet"},
+		{
+			"s4b_detached_required.ts",
+			"detached f.ts 7\nrelated 0\n",
+			pending,
+			"",
+			"s4b_detached_required.ts:18:1: stage 0 can't lower checked predicate overload target Detached yet",
+		},
+		{
+			"v_cast_view.ts",
+			"tail\n",
+			pending,
+			"",
+			"v_cast_view.ts:12:1: stage 0 can't lower checked predicate overload target Tail yet",
+		},
+		{
+			"v_param_view.ts",
+			"tail\nmore\n",
+			pending,
+			"",
+			"v_param_view.ts:12:1: stage 0 can't lower checked predicate overload target Tail yet",
+		},
 		{"s5_custom_option.ts", "1\n", agree, "", ""},
 		// The untagged road (#0wewj9w) moved this past "checked predicate overload target" to the collection read.
-		{"s5b_set_field.ts", "set 1\n", refused, "", "s5b_set_field.ts:7:49: Adamic 0.1 refuses checked view read of field values with unsupported collection contract; prove or implement the collection contract before reading this field"},
-		{"r1_refined_absent.ts", "dst number\n", stops, "", "adamic: panic: field read failed: v.name is not a string; expected string, found number\n"},
-		{"r2_refined_record_read.ts", "a undefined\n", stops, "", "adamic: panic: field read failed: v.inner.a is not initialized; expected number, found missing\n"},
-		{"r3_always_true_missing.ts", "missing undefined\n", stops, "", "adamic: panic: field read failed: info.directoryExists is not initialized; expected boolean, found missing\n"},
-		{"r4_always_true_info.ts", "info undefined\n", stops, "", "adamic: panic: field read failed: missing.contents is not initialized; expected Contents, found missing\n"},
-		{"r5_lying_false.ts", "false branch entered for an entry\nmissing undefined\n", stops, "false branch entered for an entry\n", "adamic: panic: field read failed: entry.directoryExists is not initialized; expected boolean, found missing\n"},
+		{
+			"s5b_set_field.ts",
+			"set 1\n",
+			refused,
+			"",
+			"s5b_set_field.ts:12:49: Adamic 0.1 refuses checked view read of field values with unsupported collection contract; prove or implement the collection contract before reading this field",
+		},
+		{
+			"r1_refined_absent.ts",
+			"dst number\n",
+			stops,
+			"",
+			"adamic: panic: field read failed: v.name is not a string; expected string, found number\n",
+		},
+		{
+			"r2_refined_record_read.ts",
+			"a undefined\n",
+			stops,
+			"",
+			"adamic: panic: field read failed: v.inner.a is not initialized; expected number, found missing\n",
+		},
+		{
+			"r3_always_true_missing.ts",
+			"missing undefined\n",
+			stops,
+			"",
+			"adamic: panic: field read failed: info.directoryExists is not initialized; expected boolean, found missing\n",
+		},
+		{
+			"r4_always_true_info.ts",
+			"info undefined\n",
+			stops,
+			"",
+			"adamic: panic: field read failed: missing.contents is not initialized; expected Contents, found missing\n",
+		},
+		{
+			"r5_lying_false.ts",
+			"false branch entered for an entry\nmissing undefined\n",
+			stops,
+			"false branch entered for an entry\n",
+			"adamic: panic: field read failed: entry.directoryExists is not initialized; expected boolean, found missing\n",
+		},
 		// The untagged road keeps the stop for the program-declared record with methods.
-		{"r6_family9a.ts", "p\n", pending, "", "r6_family9a.ts:4:1: stage 0 can't lower a required field holding an untagged record (WithProgram) yet"},
-		{"r7_alias_write.ts", "dst number\n", stops, "", "adamic: panic: field read failed: v.name is not a string; expected string, found number\n"},
-		{"n1_optional_unread.ts", "named\n", stops, "", "adamic: panic: field read failed: loose.name is not initialized; expected string, found missing\n"},
-		{"n3_refined_unread.ts", "dst\n", stops, "", "adamic: panic: field read failed: v.name is not a string; expected string, found number\n"},
-		{"n4_absent_unread.ts", "missing\n", stops, "", "adamic: panic: field read failed: info.directoryExists is not initialized; expected boolean, found missing\n"},
+		{
+			"r6_family9a.ts",
+			"p\n",
+			pending,
+			"",
+			"r6_family9a.ts:12:1: stage 0 can't lower a required field holding an untagged record (WithProgram) yet",
+		},
+		{
+			"r7_alias_write.ts",
+			"dst number\n",
+			stops,
+			"",
+			"adamic: panic: field read failed: v.name is not a string; expected string, found number\n",
+		},
+		{
+			"n1_optional_unread.ts",
+			"named\n",
+			stops,
+			"",
+			"adamic: panic: field read failed: loose.name is not initialized; expected string, found missing\n",
+		},
+		{
+			"n3_refined_unread.ts",
+			"dst\n",
+			stops,
+			"",
+			"adamic: panic: field read failed: v.name is not a string; expected string, found number\n",
+		},
+		{
+			"n4_absent_unread.ts",
+			"missing\n",
+			stops,
+			"",
+			"adamic: panic: field read failed: info.directoryExists is not initialized; expected boolean, found missing\n",
+		},
 		{"x1_three_members.ts", "two three \n", agree, "", ""},
 		{"x2_two_refined.ts", "p1 6\nloose q\n", agree, "", ""},
 		{"x3_filter.ts", "2 3\n", agree, "", ""},
@@ -69,56 +175,79 @@ func TestPredicateRelativeTarget(t *testing.T) {
 		// (Language's should on #4cvdkk3): beside r5, which stops at a refined field, it pins both halves.
 		{"x4_lying_false_held.ts", "missing at /a\n", agree, "", ""},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/predicate_relative", probe.name))
-			if err != nil {
-				t.Fatal(err)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/predicate_relative", probe.name),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			if source, lie := predicateRelativeLies[probe.name]; lie {
-				path = filepath.Join(t.TempDir(), probe.name)
-				if err := os.WriteFile(path, []byte(source), 0o644); err != nil {
-					t.Fatal(err)
+				path = filepath.Join(test.TempDir(), probe.name)
+				if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
+					test.Fatal(writeError)
 				}
 			}
-			node := onNode(t, path)
+			node := onNode(test, path)
 			if difference := disagreement(run{stdout: []byte(probe.node)}, node); difference != "" {
-				t.Fatal("Node: " + difference)
+				test.Fatal("Node: " + difference)
 			}
-			program, err := lowered(t, path)
+			program, loweredError := lowered(test, path)
 			switch probe.outcome {
 			case pending:
 				var notYet *lower.NotYet
-				if !errors.As(err, &notYet) || !strings.Contains(err.Error(), probe.stop) {
-					t.Fatalf("want a not yet with %q, got %v", probe.stop, err)
+				if !errors.As(loweredError, &notYet) || !strings.Contains(loweredError.Error(), probe.stop) {
+					test.Fatalf("want a not yet with %q, got %v", probe.stop, loweredError)
 				}
 				return
 			case refused:
 				var refusal *lower.Refused
-				if !errors.As(err, &refusal) || !strings.Contains(err.Error(), probe.stop) {
-					t.Fatalf("want a refusal with %q, got %v", probe.stop, err)
+				if !errors.As(loweredError, &refusal) || !strings.Contains(loweredError.Error(), probe.stop) {
+					test.Fatalf("want a refusal with %q, got %v", probe.stop, loweredError)
 				}
 				return
 			}
-			if err != nil {
-				t.Fatal(err)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
-			sanitized, binary := nativelyUncached(t, program)
-			for index, got := range []run{sanitized, releasedUncached(t, program), onJavaScriptBackend(t, program)} {
+			sanitized, binary := nativelyUncached(test, program)
+			for index, got := range []run{
+				sanitized,
+				releasedUncached(test, program),
+				onJavaScriptBackend(test, program),
+			} {
 				backend := []string{"sanitized native", "release native", "the JavaScript backend"}[index]
 				if probe.outcome == agree {
 					if difference := disagreement(node, got); difference != "" {
-						t.Fatalf("%s on %s: exit %d, stdout %q, stderr %q", difference, backend, got.exitCode, got.stdout, got.stderr)
+						test.Fatalf(
+							"%s on %s: exit %d, stdout %q, stderr %q",
+							difference,
+							backend,
+							got.exitCode,
+							got.stdout,
+							got.stderr,
+						)
 					}
 					continue
 				}
-				if got.exitCode != 70 || string(got.stdout) != probe.stdout || !bytes.HasPrefix(got.stderr, []byte(probe.stop)) {
-					t.Fatalf("want a stop on %s: exit 70, stdout %q, stderr starting %q; got exit %d, stdout %q, stderr %q", backend, probe.stdout, probe.stop, got.exitCode, got.stdout, got.stderr)
+				if got.exitCode != 70 ||
+					string(got.stdout) != probe.stdout ||
+					!bytes.HasPrefix(got.stderr, []byte(probe.stop)) {
+					test.Fatalf(
+						"want a stop on %s: exit 70, stdout %q, stderr starting %q; got exit %d, stdout %q, stderr %q",
+						backend,
+						probe.stdout,
+						probe.stop,
+						got.exitCode,
+						got.stdout,
+						got.stderr,
+					)
 				}
 			}
 			if probe.outcome == agree {
-				if report := leaksUncached(t, program, binary); report != "" {
-					t.Fatal(report)
+				if report := leaksUncached(test, program, binary); report != "" {
+					test.Fatal(report)
 				}
 			}
 		})

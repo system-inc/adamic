@@ -5,8 +5,8 @@
 // check was an origin the proof couldn't name, and this stopped not yet. The loop is the collection's
 // own, its holder still declared through the check. Names are built, never only literals.
 export function firstOrUndefinedIterator<T>(iter: Iterable<T> | undefined): T | undefined {
-    if (iter !== undefined) {
-        for (const value of iter) {
+    if(iter !== undefined) {
+        for(const value of iter) {
             return value;
         }
     }

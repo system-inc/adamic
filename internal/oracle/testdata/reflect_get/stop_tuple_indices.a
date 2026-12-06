@@ -3,8 +3,8 @@
 import { propertyOf } from './hostErrors.ts';
 
 const match = /b/d.exec('abc');
-if (match !== null) {
-	const pair = propertyOf(propertyOf(match, 'indices'), '0');
-	console.log('before');
-	console.log(typeof propertyOf(pair, '0'));
+if(match !== null) {
+    const pair = propertyOf(propertyOf(match, 'indices'), '0');
+    console.log('before');
+    console.log(typeof propertyOf(pair, '0'));
 }

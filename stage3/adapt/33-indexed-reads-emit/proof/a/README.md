@@ -4,10 +4,10 @@
 
 Census before this wave is the tree with 10 and 30; previous waves do not edit these files. Options remain Adamic strictness. All 78 compiler roots are loaded.
 
-| File | TS2345 | TS18048 | TS2532 | TS2322 | TS2538 |
-| --- | --- | --- | --- | --- | --- |
-| emitter.ts | 21 → 3 | 6 → 2 | 3 → 0 | 1 → 1 | 0 → 0 |
-| sourcemap.ts | 4 → 1 | 0 → 0 | 1 → 0 | 2 → 1 | 0 → 0 |
+| File         | TS2345 | TS18048 | TS2532 | TS2322 | TS2538 |
+| ------------ | ------ | ------- | ------ | ------ | ------ |
+| emitter.ts   | 21 → 3 | 6 → 2   | 3 → 0  | 1 → 1  | 0 → 0  |
+| sourcemap.ts | 4 → 1  | 0 → 0   | 1 → 0  | 2 → 1  | 0 → 0  |
 
 Total: 38 → 8. Every remaining finding follows.
 

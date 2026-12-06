@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/boundedrun"
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/bounded_run"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
@@ -121,45 +121,70 @@ int main(int argc, char **argv) {
 
 // One runtime build per sanitizer product. Header-only mutants compile just the
 // calling translation unit against that archive, isolating the inline decision.
-func retainReleaseProduct(t *testing.T, tsan bool) string {
-	t.Helper()
+func retainReleaseProduct(test *testing.T, tsan bool) string {
+	test.Helper()
 	options := native_runtime.Options{ProgramRegion: true, Count: true, Sanitize: !tsan, ThreadSanitize: tsan}
-	files, flags, compiler, version, err := native_runtime.RuntimeInputs("", options, []string{"-DADAMIC_CANONICAL_CLOSURES=1"})
-	if err != nil {
-		t.Fatal(err)
+	files, flags, compiler, version, runtimeInputsError := native_runtime.RuntimeInputs(
+		"",
+		options,
+		[]string{"-DADAMIC_CANONICAL_CLOSURES=1"},
+	)
+	if runtimeInputsError != nil {
+		test.Fatal(runtimeInputsError)
 	}
-	headers, err := native_runtime.HeadersRead(files, flags, compiler)
-	if err != nil {
-		t.Fatal(err)
+	headers, headersReadError := native_runtime.HeadersRead(files, flags, compiler)
+	if headersReadError != nil {
+		test.Fatal(headersReadError)
 	}
-	inputs := buildcache.Inputs{Name: fmt.Sprintf("retain-release-inline-%t", tsan), Files: []string{"internal/native_runtime/c", "internal/native/retain_release_test.go", "internal/native/native.go", "internal/native_runtime/options.go", "internal/native_runtime/library.go", "internal/native_runtime/target.go"}, Flags: native_runtime.PortableKeyParts(files, flags, compiler, headers), Toolchain: []string{buildcache.CompilerReport(compiler), buildcache.Tool(native_runtime.ArchiverName(compiler), "--version")}}
-	return buildcache.Product(t, inputs, func(directory string) error {
-		cache, err := native_runtime.CacheDirectory("retain-release-inline")
-		if err != nil {
-			return err
+	inputs := build_cache.Inputs{Name: fmt.Sprintf("retain-release-inline-%t", tsan), Files: []string{
+		"internal/native_runtime/c",
+		"internal/native/retain_release_test.go",
+		"internal/native/native.go",
+		"internal/native_runtime/options.go",
+		"internal/native_runtime/library.go",
+		"internal/native_runtime/runtime_request.go",
+		"internal/native_runtime/target.go",
+	}, Flags: native_runtime.PortableKeyParts(files, flags, compiler, headers), Toolchain: []string{
+		build_cache.CompilerReport(compiler),
+		build_cache.Tool(native_runtime.ArchiverName(compiler), "--version"),
+	}}
+	return build_cache.Product(test, inputs, func(directory string) error {
+		cache, cacheDirectoryError := native_runtime.CacheDirectory("retain-release-inline")
+		if cacheDirectoryError != nil {
+			return cacheDirectoryError
 		}
-		library, err := native_runtime.CachedRuntime(files, flags, compiler, version, cache)
-		if err != nil {
-			return err
+		library, cachedRuntimeError := native_runtime.CachedRuntime(files, flags, compiler, version, cache, os.Stderr)
+		if cachedRuntimeError != nil {
+			return cachedRuntimeError
 		}
-		scratch, err := os.MkdirTemp("", "adamic-retain-release-")
-		if err != nil {
-			return err
+		scratch, temporaryDirectoryError := os.MkdirTemp("", "adamic-retain-release-")
+		if temporaryDirectoryError != nil {
+			return temporaryDirectoryError
 		}
+		// Ignored: every binary is linked into the product's own directory, so a scratch left behind costs temporary
+		// disk only.
 		defer os.RemoveAll(scratch)
 		for _, file := range files {
 			if strings.HasSuffix(file.Name, ".h") {
-				if err := os.WriteFile(filepath.Join(scratch, file.Name), file.Contents, 0644); err != nil {
-					return err
+				if writeError := os.WriteFile(
+					filepath.Join(scratch, file.Name),
+					file.Contents,
+					0o644,
+				); writeError != nil {
+					return writeError
 				}
 			}
 		}
-		header, err := os.ReadFile(filepath.Join(scratch, "adamic.h"))
-		if err != nil {
-			return err
+		header, readError := os.ReadFile(filepath.Join(scratch, "adamic.h"))
+		if readError != nil {
+			return readError
 		}
-		if err := os.WriteFile(filepath.Join(scratch, "main.c"), []byte(retainReleaseSource), 0644); err != nil {
-			return err
+		if writeError := os.WriteFile(
+			filepath.Join(scratch, "main.c"),
+			[]byte(retainReleaseSource),
+			0o644,
+		); writeError != nil {
+			return writeError
 		}
 		names := []string{"control"}
 		if tsan {
@@ -207,35 +232,46 @@ func retainReleaseProduct(t *testing.T, tsan bool) string {
 				}
 				changed = changed[:begin] + strings.Replace(part, before, after, 1) + changed[end:]
 			}
-			if err := os.WriteFile(filepath.Join(scratch, "adamic.h"), []byte(changed), 0644); err != nil {
-				return err
+			if writeError := os.WriteFile(
+				filepath.Join(scratch, "adamic.h"),
+				[]byte(changed),
+				0o644,
+			); writeError != nil {
+				return writeError
 			}
-			args := append(slices.Clone(flags), native_runtime.PrefixMaps(scratch, "/adamic-build")...)
-			args = append(args, "-I", ".", "-o", filepath.Join(directory, name), "main.c")
-			args = append(args, native_runtime.RuntimeLinkFlags(library)...)
-			args = append(args, "-lm")
-			if output, err := toolchain.CommandIn(scratch, compiler, args...).CombinedOutput(); err != nil {
-				return fmt.Errorf("compile %s: %w\n%s", name, err, output)
+			arguments := append(slices.Clone(flags), native_runtime.PrefixMaps(scratch, "/adamic-build")...)
+			arguments = append(arguments, "-I", ".", "-o", filepath.Join(directory, name), "main.c")
+			arguments = append(arguments, native_runtime.RuntimeLinkFlags(library)...)
+			arguments = append(arguments, "-lm")
+			if output, combinedOutputError := toolchain.CommandIn(
+				scratch,
+				compiler,
+				arguments...,
+			).CombinedOutput(); combinedOutputError != nil {
+				return fmt.Errorf("compile %s: %w\n%s", name, combinedOutputError, output)
 			}
 		}
 		return nil
 	})
 }
-func TestProduct_RetainReleaseASan(t *testing.T) { t.Parallel(); retainReleaseProduct(t, false) }
-func TestProduct_RetainReleaseTSan(t *testing.T) {
-	t.Parallel()
-	if !parallelTSan(t) {
-		t.Skip("ThreadSanitizer unavailable")
+func TestProduct_RetainReleaseASan(test *testing.T) {
+	test.Parallel()
+	retainReleaseProduct(test, false)
+}
+func TestProduct_RetainReleaseTSan(test *testing.T) {
+	test.Parallel()
+	if !parallelTSan(test) {
+		test.Skip("ThreadSanitizer unavailable")
 	}
-	retainReleaseProduct(t, true)
+	retainReleaseProduct(test, true)
 }
 
-func retainReleaseCheck(t *testing.T, kind string, tsan, mutant bool) {
-	t.Helper()
-	if tsan && !parallelTSan(t) {
-		t.Skip("ThreadSanitizer unavailable")
+func retainReleaseCheck(test *testing.T, kind string, tsan, mutant bool) {
+	test.Helper()
+	if tsan && !parallelTSan(test) {
+		test.Skip("ThreadSanitizer unavailable")
 	}
-	directory := retainReleaseProduct(t, tsan)
+	directory := retainReleaseProduct(test, tsan)
 	names := []string{"control"}
 	if mutant {
 		names = []string{kind + "-retain", kind + "-release"}
@@ -245,64 +281,74 @@ func retainReleaseCheck(t *testing.T, kind string, tsan, mutant bool) {
 		if tsan && mutant {
 			argument = "shared-race"
 		}
-		command, release := boundedrun.Command(10*time.Second, filepath.Join(directory, name), argument)
-		command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1", "TSAN_OPTIONS=halt_on_error=1")
-		var stdout, stderr bytes.Buffer
+		command, release := bounded_run.Command(10*time.Second, filepath.Join(directory, name), argument)
+		command.Env = append(
+			os.Environ(),
+			"ASAN_OPTIONS=detect_leaks=1:halt_on_error=1",
+			"UBSAN_OPTIONS=halt_on_error=1",
+			"TSAN_OPTIONS=halt_on_error=1",
+		)
+		var stdout bytes.Buffer
+		var stderr bytes.Buffer
 		command.Stdout, command.Stderr = &stdout, &stderr
-		err := command.Run()
+		runError := command.Run()
 		output := stderr.String()
 		release()
 		if mutant {
-			if err == nil || (!strings.Contains(string(output), "must redirect ownership") && !strings.Contains(string(output), "ThreadSanitizer: data race")) {
-				t.Fatalf("%s survived or failed differently: %v\n%s", name, err, output)
+			if runError == nil || (!strings.Contains(string(output), "must redirect ownership") &&
+				!strings.Contains(string(output), "ThreadSanitizer: data race")) {
+				test.Fatalf("%s survived or failed differently: %v\n%s", name, runError, output)
 			}
-			t.Logf("%s caught: %s", name, strings.SplitN(string(output), "\n", 2)[0])
-		} else if err != nil || stdout.String() != "ownership clean\n" || strings.Contains(string(output), "ThreadSanitizer:") || strings.Contains(string(output), "ERROR:") {
-			t.Fatalf("%s: %v\nstdout: %s\nstderr: %s", kind, err, stdout.String(), output)
+			test.Logf("%s caught: %s", name, strings.SplitN(string(output), "\n", 2)[0])
+		} else if runError != nil ||
+			stdout.String() != "ownership clean\n" ||
+			strings.Contains(string(output), "ThreadSanitizer:") ||
+			strings.Contains(string(output), "ERROR:") {
+			test.Fatalf("%s: %v\nstdout: %s\nstderr: %s", kind, runError, stdout.String(), output)
 		}
 	}
 }
-func TestRetainReleaseOrdinaryASan(t *testing.T) {
-	t.Parallel()
-	retainReleaseCheck(t, "ordinary", false, false)
+func TestRetainReleaseOrdinaryASan(test *testing.T) {
+	test.Parallel()
+	retainReleaseCheck(test, "ordinary", false, false)
 }
-func TestRetainReleaseGraphASan(t *testing.T) {
-	t.Parallel()
-	retainReleaseCheck(t, "graph", false, false)
+func TestRetainReleaseGraphASan(test *testing.T) {
+	test.Parallel()
+	retainReleaseCheck(test, "graph", false, false)
 }
-func TestRetainReleaseProgramASan(t *testing.T) {
-	t.Parallel()
-	retainReleaseCheck(t, "program", false, false)
+func TestRetainReleaseProgramASan(test *testing.T) {
+	test.Parallel()
+	retainReleaseCheck(test, "program", false, false)
 }
-func TestRetainReleaseEnvironmentASan(t *testing.T) {
-	t.Parallel()
-	retainReleaseCheck(t, "environment", false, false)
+func TestRetainReleaseEnvironmentASan(test *testing.T) {
+	test.Parallel()
+	retainReleaseCheck(test, "environment", false, false)
 }
-func TestRetainReleaseAsyncCellASan(t *testing.T) {
-	t.Parallel()
-	retainReleaseCheck(t, "async", false, false)
+func TestRetainReleaseAsyncCellASan(test *testing.T) {
+	test.Parallel()
+	retainReleaseCheck(test, "async", false, false)
 }
-func TestRetainReleaseSharedTSan(t *testing.T) {
-	t.Parallel()
-	retainReleaseCheck(t, "shared", true, false)
+func TestRetainReleaseSharedTSan(test *testing.T) {
+	test.Parallel()
+	retainReleaseCheck(test, "shared", true, false)
 }
-func TestRetainReleaseGraphMutants(t *testing.T) {
-	t.Parallel()
-	retainReleaseCheck(t, "graph", false, true)
+func TestRetainReleaseGraphMutants(test *testing.T) {
+	test.Parallel()
+	retainReleaseCheck(test, "graph", false, true)
 }
-func TestRetainReleaseProgramMutants(t *testing.T) {
-	t.Parallel()
-	retainReleaseCheck(t, "program", false, true)
+func TestRetainReleaseProgramMutants(test *testing.T) {
+	test.Parallel()
+	retainReleaseCheck(test, "program", false, true)
 }
-func TestRetainReleaseEnvironmentMutants(t *testing.T) {
-	t.Parallel()
-	retainReleaseCheck(t, "environment", false, true)
+func TestRetainReleaseEnvironmentMutants(test *testing.T) {
+	test.Parallel()
+	retainReleaseCheck(test, "environment", false, true)
 }
-func TestRetainReleaseAsyncCellMutants(t *testing.T) {
-	t.Parallel()
-	retainReleaseCheck(t, "async", false, true)
+func TestRetainReleaseAsyncCellMutants(test *testing.T) {
+	test.Parallel()
+	retainReleaseCheck(test, "async", false, true)
 }
-func TestRetainReleaseSharedMutants(t *testing.T) {
-	t.Parallel()
-	retainReleaseCheck(t, "shared", true, true)
+func TestRetainReleaseSharedMutants(test *testing.T) {
+	test.Parallel()
+	retainReleaseCheck(test, "shared", true, true)
 }
