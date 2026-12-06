@@ -1,1 +1,1 @@
-internal/oracle/testdata/iterable_builtins/stop_user_collection.a:18:26: stage 0 can't lower a Map passed into the parameter collection, a collection view whose other origins its proof can't name (a value made by ObjectLiteral) (#8vcnjma) yet
+internal/oracle/testdata/iterable_builtins/stop_user_collection.a:21:26: stage 0 can't lower a Map passed into the parameter collection, a collection view whose other origins its proof can't name (a value made by ObjectLiteral) (#8vcnjma) yet

@@ -32,11 +32,11 @@ var classHolderReaders = map[string]string{
 // holder is listed here, and spreadGetters relates each holder through relatedShape, so a new reader is
 // a red test until it says how it reads the holder. Mutant (spread_getters.mutants.md): relatedShape
 // dropped from spreadGetters' relation.
-func TestSpreadGettersHolderReadersAreListed(t *testing.T) {
-	t.Parallel()
-	entries, err := os.ReadDir(".")
-	if err != nil {
-		t.Fatal(err)
+func TestSpreadGettersHolderReadersAreListed(test *testing.T) {
+	test.Parallel()
+	entries, readDirectoryError := os.ReadDir(".")
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	callers, readers := map[string]bool{}, map[string]bool{}
 	relations, related := 0, 0
@@ -46,9 +46,9 @@ func TestSpreadGettersHolderReadersAreListed(t *testing.T) {
 		if !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
 			continue
 		}
-		file, err := parser.ParseFile(files, name, nil, 0)
-		if err != nil {
-			t.Fatal(err)
+		file, parseFileError := parser.ParseFile(files, name, nil, 0)
+		if parseFileError != nil {
+			test.Fatal(parseFileError)
 		}
 		for _, declaration := range file.Decls {
 			function, isFunction := declaration.(*ast.FuncDecl)
@@ -68,23 +68,36 @@ func TestSpreadGettersHolderReadersAreListed(t *testing.T) {
 						if selector.Sel.Name == "spreadGetters" {
 							callers[function.Name.Name] = true
 							if spreadGettersCallers[function.Name.Name] == "" {
-								t.Errorf("%s: %s reads spreadGetters' answer and isn't in spreadGettersCallers", files.Position(node.Pos()), function.Name.Name)
+								test.Errorf(
+									"%s: %s reads spreadGetters' answer and isn't in spreadGettersCallers",
+									files.Position(node.Pos()),
+									function.Name.Name,
+								)
 							}
 						}
-						if selector.Sel.Name == "IsTypeAssignableTo" && function.Name.Name == "spreadGetters" && len(node.Args) == 2 {
+						if selector.Sel.Name == "IsTypeAssignableTo" &&
+							function.Name.Name == "spreadGetters" &&
+							len(node.Args) == 2 {
 							relations++
 							if argument, isCall := node.Args[0].(*ast.CallExpr); isCall {
-								if inner, isSelector := argument.Fun.(*ast.SelectorExpr); isSelector && inner.Sel.Name == "relatedShape" {
+								if inner, isSelector := argument.Fun.(*ast.SelectorExpr); isSelector &&
+									inner.Sel.Name == "relatedShape" {
 									related++
 								}
 							}
 						}
 					}
 				case *ast.IndexExpr:
-					if selector, isSelector := node.X.(*ast.SelectorExpr); isSelector && selector.Sel.Name == "classHolders" && !written[node] {
+					if selector, isSelector := node.X.(*ast.SelectorExpr); isSelector &&
+						selector.Sel.Name == "classHolders" &&
+						!written[node] {
 						readers[function.Name.Name] = true
 						if classHolderReaders[function.Name.Name] == "" {
-							t.Errorf("%s: %s reads a class's holder and isn't in classHolderReaders", files.Position(node.Pos()), function.Name.Name)
+							test.Errorf(
+								"%s: %s reads a class's holder and isn't in classHolderReaders",
+								files.Position(node.Pos()),
+								function.Name.Name,
+							)
 						}
 					}
 				}
@@ -94,15 +107,19 @@ func TestSpreadGettersHolderReadersAreListed(t *testing.T) {
 	}
 	for listed := range spreadGettersCallers {
 		if !callers[listed] {
-			t.Errorf("spreadGettersCallers lists %s, which no longer calls spreadGetters", listed)
+			test.Errorf("spreadGettersCallers lists %s, which no longer calls spreadGetters", listed)
 		}
 	}
 	for listed := range classHolderReaders {
 		if !readers[listed] {
-			t.Errorf("classHolderReaders lists %s, which no longer reads a class's holder", listed)
+			test.Errorf("classHolderReaders lists %s, which no longer reads a class's holder", listed)
 		}
 	}
 	if relations != 1 || related != relations {
-		t.Errorf("spreadGetters relates a holder %d times, %d of them through relatedShape; want its one relation, through relatedShape", relations, related)
+		test.Errorf(
+			"spreadGetters relates a holder %d times, %d of them through relatedShape; want its one relation, through relatedShape",
+			relations,
+			related,
+		)
 	}
 }

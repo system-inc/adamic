@@ -8,7 +8,7 @@ doesn't change, and every member it touches is `@internal`, so typescript.d.ts d
 tsc reads 32 of its own `@internal` methods as values: it hands `factory.liftToBlock` to visitNode, the parenthesizer's
 rules to the printer's list emitters, `host.getCanonicalFileName` to path helpers, and so on. Each read is "a method read
 as a value", refused by methodValueRefusal (internal/lower/refusals.go), because a method signature can hold a method
-that reads `this`, and the read would lose its object. The rule stays (docs/rulings.md:114): admitting the read needs the
+that reads `this`, and the read would lose its object. The rule stays (documentation/rulings.md:114): admitting the read needs the
 body, and a method signature doesn't give one.
 
 What tsc means by these members is a function, held in a field. Every implementation that reaches them is a closure, an

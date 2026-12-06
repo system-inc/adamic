@@ -24,7 +24,7 @@ gate_preamble repositories sandboxed_repositories
 gate_preamble npm sandboxed_npm stage3/api stage3/typescript
 gate_preamble typescript sandboxed_typescript_source
 gate_products stage3/lane
-go test -count=1 -json -run '^TestPerformanceCoreYewmv46PinsEqualAdaptedProductBytes$' ./stage3/lane/adaptedtree/ \
+go test -count=1 -json -run '^TestPerformanceCoreYewmv46PinsEqualAdaptedProductBytes$' ./stage3/lane/adapted_tree/ \
 	> "$gateScratch/product.jsonl" 2>&1
 product=$(python3 -I -c '
 import json, re, sys

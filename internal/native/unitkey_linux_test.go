@@ -22,33 +22,40 @@ import (
 // reads: harmless while traced product builds run only on Workshop's tree builder, where clang isn't under /opt, and
 // worth revisiting before cmd/traced runs on a rented machine. Mutant, red on a rented machine and a house box alike:
 // the probe without --rocm-path, which lists /opt itself.
-func TestTheSearchProbeListsNothingUnderOpt(t *testing.T) {
-	t.Parallel()
-	tracer, err := exec.LookPath("strace")
-	if err != nil {
-		t.Skip("no strace on this box to watch clang's reads")
+func TestTheSearchProbeListsNothingUnderOpt(test *testing.T) {
+	test.Parallel()
+	tracer, lookPathError := exec.LookPath("strace")
+	if lookPathError != nil {
+		test.Skip("no strace on this box to watch clang's reads")
 	}
-	compiler, err := toolchain.Path("clang")
-	if err != nil {
-		t.Fatal(err)
+	compiler, pathError := toolchain.Path("clang")
+	if pathError != nil {
+		test.Fatal(pathError)
 	}
-	probe := t.TempDir()
-	arguments := slices.Concat([]string{"-f", "-qq", "-e", "trace=openat", compiler}, native_runtime.Flags(native_runtime.Options{Debug: true, Sanitize: true}), unitSearchProbe(probe))
+	probe := test.TempDir()
+	arguments := slices.Concat(
+		[]string{"-f", "-qq", "-e", "trace=openat", compiler},
+		native_runtime.Flags(native_runtime.Options{Debug: true, Sanitize: true}),
+		unitSearchProbe(probe),
+	)
 	command := exec.Command(tracer, arguments...)
 	command.Dir = probe
-	output, err := command.CombinedOutput()
-	if err != nil {
-		t.Fatalf("strace %v: %v\n%s", arguments, err, output)
+	output, combinedOutputError := command.CombinedOutput()
+	if combinedOutputError != nil {
+		test.Fatalf("strace %v: %v\n%s", arguments, combinedOutputError, output)
 	}
 	// clang's install root is the directory above its bin, as found and with links resolved, since the loader may name
 	// either.
-	resolved, err := filepath.EvalSymlinks(compiler)
-	if err != nil {
-		t.Fatal(err)
+	resolved, resolveSymlinksError := filepath.EvalSymlinks(compiler)
+	if resolveSymlinksError != nil {
+		test.Fatal(resolveSymlinksError)
 	}
 	installRoots := []string{filepath.Dir(filepath.Dir(compiler)), filepath.Dir(filepath.Dir(resolved))}
 	var opened []string
-	for _, match := range regexp.MustCompile(`(?m)^.*openat\([^,]*, "(/opt(?:/[^"]*)?)".*$`).FindAllSubmatch(output, -1) {
+	for _, match := range regexp.MustCompile(`(?m)^.*openat\([^,]*, "(/opt(?:/[^"]*)?)".*$`).FindAllSubmatch(
+		output,
+		-1,
+	) {
 		path := filepath.Clean(string(match[1]))
 		if slices.ContainsFunc(installRoots, func(root string) bool {
 			return root != "/" && root != "/opt" && (path == root || strings.HasPrefix(path, root+"/"))
@@ -58,9 +65,9 @@ func TestTheSearchProbeListsNothingUnderOpt(t *testing.T) {
 		opened = append(opened, string(match[0]))
 	}
 	if len(opened) > 0 {
-		t.Errorf("the search probe opened under /opt, outside clang's install root %s:\n%s", installRoots, opened)
+		test.Errorf("the search probe opened under /opt, outside clang's install root %s:\n%s", installRoots, opened)
 	}
 	if !regexp.MustCompile(`(?m)^#include <\.\.\.> search starts here:$`).Match(output) {
-		t.Errorf("the probe printed no search path:\n%s", output)
+		test.Errorf("the probe printed no search path:\n%s", output)
 	}
 }

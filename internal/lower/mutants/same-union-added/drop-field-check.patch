@@ -1,13 +1,14 @@
-diff --git a/internal/lower/invariance.go b/internal/lower/invariance.go
-index fa6e019c2..d7dcf8abb 100644
---- a/internal/lower/invariance.go
-+++ b/internal/lower/invariance.go
-@@ -706,7 +706,7 @@ func (l *lowering) sameUnionView(from, to *checker.Type) bool {
+diff --git a/internal/lower/lowering_invariance.go b/internal/lower/lowering_invariance.go
+index 008c51c291..ae1de281b9 100644
+--- a/internal/lower/lowering_invariance.go
++++ b/internal/lower/lowering_invariance.go
+@@ -851,8 +851,7 @@ func (lowering *lowering) sameUnionView(from, to *checker.Type) bool {
  			return false
  		}
  		for _, member := range added {
--			if !l.unionAdditionHasNoSharedField(member, source) || !l.unionAdditionDistinguishable(member, source) {
-+			if !l.unionAdditionDistinguishable(member, source) {
+-			if !lowering.unionAdditionHasNoSharedField(member, source) ||
+-				!lowering.unionAdditionDistinguishable(member, source) {
++			if !lowering.unionAdditionDistinguishable(member, source) {
  				return false
  			}
  		}

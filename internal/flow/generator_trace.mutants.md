@@ -12,7 +12,7 @@ File: internal/javascript/javascript.go, `statement`, the `ir.Evaluate` case.
 Old:
 
 ```go
-		if yield, ok := statement.Value.(ir.Yield); ok && e.options.Suspend != nil {
+		if yield, ok := statement.Value.(ir.Yield); ok && javascriptEmitter.options.Suspend != nil {
 ```
 
 New:
@@ -85,7 +85,7 @@ All three were run through Loom's door at dc1addf1, each applied alone and then 
   all six programs lists only the subtests that failed before it.
 - M2: red (J-e7mgmjp). All six programs fail with `park bypassed a suspension terminal`.
 - M3: red (J-e7mgmjp). view_body_throw.a fails with `function 0: the call ended at bb3, which doesn't lead to a
-  return`.
+return`.
 
 Unmutated (J-fskrpqs on Lunatic): vet, TestFlowGeneratorsTraced, TestAsyncTraceRejectsWrongSuspensionEdge,
 internal/javascript whole and TestGeneratorsAgreeWithNode all green.

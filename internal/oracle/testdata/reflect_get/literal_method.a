@@ -4,9 +4,9 @@
 import { propertyOf } from './hostErrors.ts';
 
 const literal = {
-	describe(): string {
-		return 'described';
-	},
+    describe(): string {
+        return 'described';
+    },
 };
 console.log(literal.describe());
 console.log(typeof propertyOf(literal, 'describe'));

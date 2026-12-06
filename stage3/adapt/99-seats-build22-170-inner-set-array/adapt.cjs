@@ -24,9 +24,10 @@ function parse(text) {
 }
 
 function declaration(source, name) {
-    const matches = source.statements.filter(ts.isVariableStatement)
-        .flatMap(statement => [...statement.declarationList.declarations])
-        .filter(node => ts.isIdentifier(node.name) && node.name.text === name);
+    const matches = source.statements
+        .filter(ts.isVariableStatement)
+        .flatMap((statement) => [...statement.declarationList.declarations])
+        .filter((node) => ts.isIdentifier(node.name) && node.name.text === name);
     assert.equal(matches.length, 1, `Expected one top-level declaration of ${name}`);
     return matches[0];
 }
@@ -45,7 +46,7 @@ function plan(text) {
     assert(ts.isSpreadElement(last));
 
     const snapshot = statement.getText(source);
-    if (snapshot === after) return { text, edits: 0 };
+    if(snapshot === after) return { text, edits: 0 };
     assert.equal(snapshot, before, 'nodeCoreModules snapshot drift');
     assert.equal(last.getText(source), spreadBefore);
     const adapted = text.slice(0, last.getStart(source)) + spreadAfter + text.slice(last.end);
@@ -57,13 +58,13 @@ function adapt(tree) {
     const original = fs.readFileSync(file, 'utf8');
     const result = plan(original);
     assert.equal(fs.readFileSync(file, 'utf8'), original, 'concurrent edit');
-    if (result.edits) fs.writeFileSync(file, result.text);
+    if(result.edits) fs.writeFileSync(file, result.text);
     return { files: result.edits, edits: result.edits, javascriptChanging: true };
 }
 
 module.exports = { declaration, parse, plan, relativeFile };
 
-if (require.main === module) {
+if(require.main === module) {
     assert.equal(process.argv.length, 3, 'usage: node adapt.cjs TREE');
     console.log(JSON.stringify(adapt(path.resolve(process.argv[2]))));
 }

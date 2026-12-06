@@ -11,7 +11,32 @@ import (
 )
 
 func init() {
-	for _, name := range []string{"minimal", "captures", "hoisting", "mutual", "returned", "array", "three_levels", "tdz", "tdz_write", "weak", "destructured", "destructured_tdz", "mixed", "pattern_parameter", "owned_parameter", "generic_capture", "assignment_return", "reduced_parameter_unused", "reduced_parameter_unreachable", "reduced_parameter_escaped", "callback_recursive", "callback_escaped", "callback_levels", "callback_late_capture"} {
+	for _, name := range []string{
+		"minimal",
+		"captures",
+		"hoisting",
+		"mutual",
+		"returned",
+		"array",
+		"three_levels",
+		"tdz",
+		"tdz_write",
+		"weak",
+		"destructured",
+		"destructured_tdz",
+		"mixed",
+		"pattern_parameter",
+		"owned_parameter",
+		"generic_capture",
+		"assignment_return",
+		"reduced_parameter_unused",
+		"reduced_parameter_unreachable",
+		"reduced_parameter_escaped",
+		"callback_recursive",
+		"callback_escaped",
+		"callback_levels",
+		"callback_late_capture",
+	} {
 		fixtures = append(fixtures, struct {
 			path    string
 			lowers  bool
@@ -22,15 +47,15 @@ func init() {
 
 // The output is unchanged when siblings capture each other's closure bindings.
 // Only the leak check exposes the resulting strong cycle.
-func TestNestedSiblingCycleMutantIsCaught(t *testing.T) {
-	t.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/nested_mutual.a"))
-	if err != nil {
-		t.Fatal(err)
+func TestNestedSiblingCycleMutantIsCaught(test *testing.T) {
+	test.Parallel()
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/nested_mutual.a"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(t, path)
-	if err != nil {
-		t.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	bindings := map[int]int{}
 	owner := -1
@@ -43,7 +68,7 @@ func TestNestedSiblingCycleMutantIsCaught(t *testing.T) {
 		}
 	}
 	if len(bindings) != 2 || owner < 0 {
-		t.Fatal("mutant requires two siblings")
+		test.Fatal("mutant requires two siblings")
 	}
 	cells := []int{}
 	for function := range program.Functions {
@@ -61,11 +86,11 @@ func TestNestedSiblingCycleMutantIsCaught(t *testing.T) {
 			}
 			conditional, ok := result.Value.(ir.Conditional)
 			if !ok {
-				t.Fatal("mutant expects a conditional return")
+				test.Fatal("mutant expects a conditional return")
 			}
 			call, ok := conditional.WhenNot.(ir.CallClosure)
 			if !ok || call.Direct == 0 {
-				t.Fatal("mutant expects a direct sibling call")
+				test.Fatal("mutant expects a direct sibling call")
 			}
 			local := bindings[call.Direct-1]
 			call.Direct = 0
@@ -80,69 +105,71 @@ func TestNestedSiblingCycleMutantIsCaught(t *testing.T) {
 		prologue = append(prologue, ir.Declare{Local: local, Uninitialized: true})
 	}
 	program.Functions[owner].Body = append(prologue, program.Functions[owner].Body...)
-	oracle := onNode(t, path)
-	native, binary := nativelyUncached(t, program)
+	oracle := onNode(test, path)
+	native, binary := nativelyUncached(test, program)
 	if difference := disagreement(oracle, native); difference != "" {
-		t.Fatalf("mutant must preserve output: %s", difference)
+		test.Fatalf("mutant must preserve output: %s", difference)
 	}
-	report := leaksUncached(t, program, binary)
+	report := leaksUncached(test, program, binary)
 	if report == "" {
-		t.Fatal("sibling capture cycle escaped the leak check")
+		test.Fatal("sibling capture cycle escaped the leak check")
 	}
-	t.Logf("sibling capture mutant caught only by the leak check:\n%s", report)
+	test.Logf("sibling capture mutant caught only by the leak check:\n%s", report)
 }
 
-func TestNestedCycleRefusal(t *testing.T) {
-	t.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/refusals/nested_cycle.a"))
-	if err != nil {
-		t.Fatal(err)
+func TestNestedCycleRefusal(test *testing.T) {
+	test.Parallel()
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/refusals/nested_cycle.a"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(t, path)
+	program, loweredError := lowered(test, path)
 	var refused *lower.Refused
-	if errors.As(err, &refused) && strings.Contains(err.Error(), "adamic/cycle-capable") {
+	if errors.As(loweredError, &refused) && strings.Contains(loweredError.Error(), "adamic/cycle-capable") {
 		return
 	}
-	if err != nil {
-		t.Fatalf("want cycle-capable refusal, got %v", err)
+	if loweredError != nil {
+		test.Fatalf("want cycle-capable refusal, got %v", loweredError)
 	}
-	oracle := onNode(t, path)
-	actual, binary := nativelyUncached(t, program)
+	oracle := onNode(test, path)
+	actual, binary := nativelyUncached(test, program)
 	if difference := disagreement(oracle, actual); difference != "" {
-		t.Fatalf("accepted cycle differs from Node: %s", difference)
+		test.Fatalf("accepted cycle differs from Node: %s", difference)
 	}
-	if report := leaksUncached(t, program, binary); report != "" {
-		t.Fatal(report)
+	if report := leaksUncached(test, program, binary); report != "" {
+		test.Fatal(report)
 	}
 	if len(program.GraphTypes) == 0 {
-		t.Fatal("cyclic canonical closure stayed counted")
+		test.Fatal("cyclic canonical closure stayed counted")
 	}
-	if difference := disagreement(oracle, onJavaScriptBackend(t, program)); difference != "" {
-		t.Fatal(difference)
-	}
-}
-
-func TestNestedRebindingCheckerRefusal(t *testing.T) {
-	t.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/refusals/nested_rebinding.a"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, err = load.Load([]string{path})
-	if err == nil || !strings.Contains(err.Error(), "TS2630") {
-		t.Fatalf("want checker refusal, got %v", err)
+	if difference := disagreement(oracle, onJavaScriptBackend(test, program)); difference != "" {
+		test.Fatal(difference)
 	}
 }
 
-func TestNestedCallbackCarrierMutantIsCaught(t *testing.T) {
-	t.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/nested_callback_escaped.a"))
-	if err != nil {
-		t.Fatal(err)
+func TestNestedRebindingCheckerRefusal(test *testing.T) {
+	test.Parallel()
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/refusals/nested_rebinding.a"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(t, path)
-	if err != nil {
-		t.Fatal(err)
+	_, loadError := load.Load([]string{path})
+	if loadError == nil || !strings.Contains(loadError.Error(), "TS2630") {
+		test.Fatalf("want checker refusal, got %v", loadError)
+	}
+}
+
+func TestNestedCallbackCarrierMutantIsCaught(test *testing.T) {
+	test.Parallel()
+	path, absolutePathError := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/nested_callback_escaped.a"),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	changed := false
 	for index := range program.Functions {
@@ -150,7 +177,7 @@ func TestNestedCallbackCarrierMutantIsCaught(t *testing.T) {
 		if function.ForwardedNestedParent == 0 {
 			continue
 		}
-		for i, statement := range function.Body {
+		for index, statement := range function.Body {
 			result, ok := statement.(ir.Return)
 			if !ok {
 				continue
@@ -166,23 +193,23 @@ func TestNestedCallbackCarrierMutantIsCaught(t *testing.T) {
 			call.Closure = ir.ClosureSelf{}
 			sum.Right = call
 			result.Value = sum
-			function.Body[i] = result
+			function.Body[index] = result
 			changed = true
 		}
 	}
 	if !changed {
-		t.Fatal("carrier mutant did not change a call")
+		test.Fatal("carrier mutant did not change a call")
 	}
-	expected := onNode(t, path)
-	actual, binary := nativelyUncached(t, program)
+	expected := onNode(test, path)
+	actual, binary := nativelyUncached(test, program)
 	if actual.exitCode != 0 {
-		t.Fatalf("want output-only mutant, got %+v", actual)
+		test.Fatalf("want output-only mutant, got %+v", actual)
 	}
-	if report := leaksUncached(t, program, binary); report != "" {
-		t.Fatal(report)
+	if report := leaksUncached(test, program, binary); report != "" {
+		test.Fatal(report)
 	}
 	if disagreement(expected, actual) == "" {
-		t.Fatal("wrong carrier escaped Node comparison")
+		test.Fatal("wrong carrier escaped Node comparison")
 	}
-	t.Logf("wrong carrier caught by Node: %s", disagreement(expected, actual))
+	test.Logf("wrong carrier caught by Node: %s", disagreement(expected, actual))
 }

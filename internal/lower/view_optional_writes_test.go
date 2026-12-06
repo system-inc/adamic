@@ -29,11 +29,12 @@ const viewOptionalWriteReason = "a write to optional field name through a checke
 // field has no slot and the checked write can't add one (#c7w6j0y; Adamic, Lower and Compiler on Language's v1,
 // Nov 2; #w8nanzw, Compiler's accept of Nov 19). fresh is made without name, so every write reaching it stops;
 // held is built with name and count at a type holding them as Element does, so its assignment, compound
-// assignment, increment and guarded write lower and agree with Node, natively too. A required field keeps its checked write and agrees with Node. Mutant:
-// reachHoldsSlot's slot test answering true; with ADAMIC_VIEW_OPTIONAL_WRITE_MUTANT=1 v1 must lower instead and
-// its sanitized native must disagree with Node, which prints w.
-func TestViewOptionalWriteIsNotYet(t *testing.T) {
-	t.Parallel()
+// assignment, increment and guarded write lower and agree with Node, natively too. A required field keeps its checked
+// write and agrees with Node. Mutant: reachHoldsSlot's slot test answering true; with
+// ADAMIC_VIEW_OPTIONAL_WRITE_MUTANT=1 v1 must lower instead and its sanitized native must disagree with Node, which
+// prints w.
+func TestViewOptionalWriteIsNotYet(test *testing.T) {
+	test.Parallel()
 	const fresh = `const fresh: Node = { kind: 171, pos: 1, _declarationBrand: undefined, _elementBrand: undefined } as Node;
 `
 	// held is built at Named, whose name and count are typed as Element's, so its slots take Element's writes.
@@ -43,27 +44,56 @@ const held: Node = named;
 `
 	// node is what Node prints for a row that lowers, and empty for one that stops with want.
 	for _, probe := range []struct{ name, source, want, node string }{
-		{"v1 assigned", fresh + `function rename(n: Node): void { if (isElement(n)) { n.name = "w"; console.log(String(n.name)); } }
-rename(fresh);`, viewOptionalWriteReason, ""},
-		{"v2 present", held + `function rename(n: Node): void { if (isElement(n)) { n.name = "w"; console.log(String(n.name)); } }
-rename(held);`, "", "w\n"},
+		{
+			"v1 assigned",
+			fresh + `function rename(n: Node): void { if (isElement(n)) { n.name = "w"; console.log(String(n.name)); } }
+rename(fresh);`,
+			viewOptionalWriteReason,
+			"",
+		},
+		{
+			"v2 present",
+			held + `function rename(n: Node): void { if (isElement(n)) { n.name = "w"; console.log(String(n.name)); } }
+rename(held);`,
+			"",
+			"w\n",
+		},
 		{"v4 stored view", fresh + `function keep(n: Node): Element | undefined { return isElement(n) ? n : undefined; }
 const e = keep(fresh); if (e) { e.name = "w"; console.log(String(e.name)); }`, viewOptionalWriteReason, ""},
-		{"compound", held + `function rename(n: Node): void { if (isElement(n)) { n.name += "x"; console.log(String(n.name)); } }
-rename(held);`, "", "ax\n"},
-		{"nullish", fresh + `function rename(n: Node): void { if (isElement(n)) { n.name ??= "w"; console.log(String(n.name)); } }
+		{
+			"compound",
+			held + `function rename(n: Node): void { if (isElement(n)) { n.name += "x"; console.log(String(n.name)); } }
+rename(held);`,
+			"",
+			"ax\n",
+		},
+		{"nullish", fresh +
+			`function rename(n: Node): void { if (isElement(n)) { n.name ??= "w"; console.log(String(n.name)); } }
 rename(fresh);`, viewOptionalWriteReason, ""},
-		{"or", fresh + `function rename(n: Node): void { if (isElement(n)) { n.name ||= "w"; console.log(String(n.name)); } }
+		{"or", fresh +
+			`function rename(n: Node): void { if (isElement(n)) { n.name ||= "w"; console.log(String(n.name)); } }
 rename(fresh);`, viewOptionalWriteReason, ""},
-		{"increment", held + `function bump(n: Node): void { if (isElement(n)) { n.count!++; console.log(String(n.count)); } }
-bump(held);`, "", "2\n"},
+		{
+			"increment",
+			held + `function bump(n: Node): void { if (isElement(n)) { n.count!++; console.log(String(n.count)); } }
+bump(held);`,
+			"",
+			"2\n",
+		},
 		// delete never reaches the view: every delete of a fixed object's field is Refused.
-		{"delete", held + `function drop(n: Node): void { if (isElement(n)) { delete n.name; console.log(String(n.name)); } }
-drop(held);`, "refuses delete; fixed objects cannot lose fields", ""},
-		{"guarded", held + `function rename(n: Node): void { if (isElement(n)) { if (n.name !== undefined) { n.name = "w"; } console.log(String(n.name)); } }
+		{
+			"delete",
+			held + `function drop(n: Node): void { if (isElement(n)) { delete n.name; console.log(String(n.name)); } }
+drop(held);`,
+			"refuses delete; fixed objects cannot lose fields",
+			"",
+		},
+		{"guarded", held +
+			`function rename(n: Node): void { if (isElement(n)) { if (n.name !== undefined) { n.name = "w"; } console.log(String(n.name)); } }
 rename(held);`, "", "w\n"},
 		// A cast's view checks name as the predicate's does, so its write is held by the same rule.
-		{"v3 cast", fresh + `function rename(n: Node): void { const e = n as Element; e.name = "w"; console.log(String(e.name)); }
+		{"v3 cast", fresh +
+			`function rename(n: Node): void { const e = n as Element; e.name = "w"; console.log(String(e.name)); }
 rename(fresh);`, viewOptionalWriteReason, ""},
 		// Box reserves a slot for its merged optional name. Tagged's required merged
 		// name makes this a checked write, and the reserved slot accepts the store.
@@ -74,63 +104,81 @@ interface Box { name?: string; }
 class Box { kind = 2; }
 const b = new Box(); b.name = "w"; console.log("written");`, "", "written\n"},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			if probe.node != "" {
 				if os.Getenv("ADAMIC_VIEW_OPTIONAL_WRITE_MUTANT") == "1" {
-					t.Skip("the mutant is shown on v1")
+					test.Skip("the mutant is shown on v1")
 				}
-				program := lowersAndAgreesWithNodeAs(t, viewOptionalWritePrelude+probe.source, ".ts")
-				if code, out, errs := brandedNative(t, program); code != 0 || out != probe.node || errs != "" {
-					t.Fatalf("sanitized native exit %d, stdout %q, stderr %.300q where Node prints %q", code, out, errs, probe.node)
+				program := lowersAndAgreesWithNodeAs(test, viewOptionalWritePrelude+probe.source, ".ts")
+				if code, out, errs := brandedNative(test, program); code != 0 || out != probe.node || errs != "" {
+					test.Fatalf(
+						"sanitized native exit %d, stdout %q, stderr %.300q where Node prints %q",
+						code,
+						out,
+						errs,
+						probe.node,
+					)
 				}
 				return
 			}
-			program, err := lowerTypeScriptAssertionSource(t, viewOptionalWritePrelude+probe.source)
+			program, lowerTypeScriptAssertionSourceError := lowerTypeScriptAssertionSource(
+				test,
+				viewOptionalWritePrelude+probe.source,
+			)
 			if os.Getenv("ADAMIC_VIEW_OPTIONAL_WRITE_MUTANT") == "1" {
 				if probe.name != "v1 assigned" {
-					t.Skip("the mutant is shown on v1")
+					test.Skip("the mutant is shown on v1")
 				}
-				if err != nil {
-					t.Fatalf("the mutant must admit the program: %v", err)
+				if lowerTypeScriptAssertionSourceError != nil {
+					test.Fatalf("the mutant must admit the program: %v", lowerTypeScriptAssertionSourceError)
 				}
-				code, out, errs := brandedNative(t, program)
+				code, out, errs := brandedNative(test, program)
 				if code == 0 && out == "w\n" {
-					t.Fatalf("the mutant's sanitized native agrees with Node: %q", out)
+					test.Fatalf("the mutant's sanitized native agrees with Node: %q", out)
 				}
-				t.Logf("the mutant admits it: sanitized native exit %d, stdout %q, stderr %.300q where Node prints \"w\\n\"", code, out, errs)
+				test.Logf(
+					"the mutant admits it: sanitized native exit %d, stdout %q, stderr %.300q where Node prints \"w\\n\"",
+					code,
+					out,
+					errs,
+				)
 				return
 			}
 			var pending *NotYet
 			var refused *Refused
-			if !errors.As(err, &pending) && !errors.As(err, &refused) || !strings.Contains(err.Error(), probe.want) || strings.Contains(err.Error(), "yet yet") {
-				t.Fatalf("want NotYet or Refused with %q, got %v", probe.want, err)
+			if !errors.As(lowerTypeScriptAssertionSourceError, &pending) &&
+				!errors.As(lowerTypeScriptAssertionSourceError, &refused) ||
+				!strings.Contains(lowerTypeScriptAssertionSourceError.Error(), probe.want) ||
+				strings.Contains(lowerTypeScriptAssertionSourceError.Error(), "yet yet") {
+				test.Fatalf("want NotYet or Refused with %q, got %v", probe.want, lowerTypeScriptAssertionSourceError)
 			}
-			t.Logf("stops: %v", err)
+			test.Logf("stops: %v", lowerTypeScriptAssertionSourceError)
 		})
 	}
-	t.Run("required field", func(t *testing.T) {
-		t.Parallel()
-		lowersAndAgreesWithNodeAs(t, viewOptionalWritePrelude+`function relabel(n: Node): void { if (isElement(n)) { n.label = "z"; console.log(n.label); } }
+	test.Run("required field", func(test *testing.T) {
+		test.Parallel()
+		lowersAndAgreesWithNodeAs(test, viewOptionalWritePrelude+
+			`function relabel(n: Node): void { if (isElement(n)) { n.label = "z"; console.log(n.label); } }
 const labelled: Node = { kind: 171, pos: 1, _declarationBrand: undefined, _elementBrand: undefined, label: "l" } as Node;
 relabel(labelled);`, ".ts")
 	})
 }
 
-// viewWriteProducers are the functions that make a SetProperty with a ViewReceiverTypeID, each through
-// viewWriteReceiverTypeID, which the walk has to see or it proved nothing about them.
+// viewWriteProducers are the functions that make a SetProperty with a ViewReceiverTypeId, each through
+// viewWriteReceiverTypeId, which the walk has to see or it proved nothing about them.
 var viewWriteProducers = []string{"increment", "fieldStore", "updateProperty", "logicalAssignment"}
 
-// Every SetProperty a view may check takes its ViewReceiverTypeID from viewWriteReceiverTypeID, so
+// Every SetProperty a view may check takes its ViewReceiverTypeId from viewWriteReceiverTypeId, so
 // checkSlotWrites sees every write to an optional field (Lower's ruling, Nov 2). The test reads
-// this package's source: an ir.SetProperty literal that sets ViewReceiverTypeID sets it to a call of the
-// helper, so a sixth producer can't skip it. Mutant: updateProperty given l.viewReceiverTypeID directly,
+// this package's source: an ir.SetProperty literal that sets ViewReceiverTypeId sets it to a call of the
+// helper, so a sixth producer can't skip it. Mutant: updateProperty given l.viewReceiverTypeId directly,
 // and it's named here.
-func TestViewWriteReceiverHoldsEveryWrite(t *testing.T) {
-	t.Parallel()
-	entries, err := os.ReadDir(".")
-	if err != nil {
-		t.Fatal(err)
+func TestViewWriteReceiverHoldsEveryWrite(test *testing.T) {
+	test.Parallel()
+	entries, readDirectoryError := os.ReadDir(".")
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	files := token.NewFileSet()
 	var skipped []string
@@ -139,9 +187,9 @@ func TestViewWriteReceiverHoldsEveryWrite(t *testing.T) {
 		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".go") || strings.HasSuffix(entry.Name(), "_test.go") {
 			continue
 		}
-		file, err := parser.ParseFile(files, entry.Name(), nil, 0)
-		if err != nil {
-			t.Fatal(err)
+		file, parseFileError := parser.ParseFile(files, entry.Name(), nil, 0)
+		if parseFileError != nil {
+			test.Fatal(parseFileError)
 		}
 		for _, declaration := range file.Decls {
 			function, isFunction := declaration.(*ast.FuncDecl)
@@ -158,14 +206,14 @@ func TestViewWriteReceiverHoldsEveryWrite(t *testing.T) {
 					if !isField {
 						continue
 					}
-					if key, isKey := field.Key.(*ast.Ident); !isKey || key.Name != "ViewReceiverTypeID" {
+					if key, isKey := field.Key.(*ast.Ident); !isKey || key.Name != "ViewReceiverTypeId" {
 						continue
 					}
 					producers[function.Name.Name] = true
 					helper := false
 					if call, isCall := field.Value.(*ast.CallExpr); isCall {
 						selector, isSelector := call.Fun.(*ast.SelectorExpr)
-						helper = isSelector && selector.Sel.Name == "viewWriteReceiverTypeID"
+						helper = isSelector && selector.Sel.Name == "viewWriteReceiverTypeId"
 					}
 					if !helper {
 						skipped = append(skipped, files.Position(field.Pos()).String()+" in "+function.Name.Name)
@@ -177,11 +225,14 @@ func TestViewWriteReceiverHoldsEveryWrite(t *testing.T) {
 	}
 	sort.Strings(skipped)
 	if len(skipped) > 0 {
-		t.Errorf("a SetProperty takes its ViewReceiverTypeID from something other than viewWriteReceiverTypeID, so a write to an optional field through a checked view can lower unjudged; give it the helper's:\n%s", strings.Join(skipped, "\n"))
+		test.Errorf(
+			"a SetProperty takes its ViewReceiverTypeId from something other than viewWriteReceiverTypeId, so a write to an optional field through a checked view can lower unjudged; give it the helper's:\n%s",
+			strings.Join(skipped, "\n"),
+		)
 	}
 	for _, name := range viewWriteProducers {
 		if !producers[name] {
-			t.Errorf("the walk never saw %s make a SetProperty with a ViewReceiverTypeID", name)
+			test.Errorf("the walk never saw %s make a SetProperty with a ViewReceiverTypeId", name)
 		}
 	}
 }

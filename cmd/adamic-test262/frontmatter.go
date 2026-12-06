@@ -6,7 +6,7 @@ import (
 )
 
 // frontmatter is the YAML between /*--- and ---*/ that test262 puts at the top of a test
-// (INTERPRETING.md). Only the fields the runner acts on are kept.
+// (`INTERPRETING.md`). Only the fields the runner acts on are kept.
 type frontmatter struct {
 	Features      []string
 	Flags         []string
@@ -28,7 +28,7 @@ func parseFrontmatter(source string) frontmatter {
 	if end < 0 {
 		return frontmatter{}
 	}
-	parsed := parseYAMLSubset(rest[:end])
+	parsed := parseYamlSubset(rest[:end])
 	parsed.Present = true
 	return parsed
 }
@@ -47,12 +47,12 @@ func bodyAfterFrontmatter(source string) string {
 	return source[:start] + rest[end+len("---*/"):]
 }
 
-// parseYAMLSubset reads the small shape test262 actually writes: scalars, flow lists, block lists,
+// parseYamlSubset reads the small shape test262 actually writes: scalars, flow lists, block lists,
 // and one level of nesting (negative: phase and type). Block scalars (| and >) are skipped. It is
 // not a YAML parser; a construct it doesn't understand is ignored, and the test is then attempted
 // rather than sorted wrong in silence only when the field was one we needed. The corpus tests cover
 // the shapes this tree uses.
-func parseYAMLSubset(yaml string) frontmatter {
+func parseYamlSubset(yaml string) frontmatter {
 	var parsed frontmatter
 	parent := ""
 	parentIndent := -1
@@ -72,7 +72,7 @@ func parseYAMLSubset(yaml string) frontmatter {
 		indent := indentOf(line)
 		trim := strings.TrimSpace(line)
 		if strings.HasPrefix(trim, "- ") && listKey != "" && indent > listIndent {
-			addField(&parsed, listKey, unquote(strings.TrimSpace(trim[2:])))
+			parsed.addField(listKey, unquote(strings.TrimSpace(trim[2:])))
 			continue
 		}
 		colon := strings.Index(trim, ":")
@@ -102,16 +102,17 @@ func parseYAMLSubset(yaml string) frontmatter {
 		}
 		if strings.HasPrefix(value, "[") && strings.HasSuffix(value, "]") {
 			for _, item := range splitFlowList(value[1 : len(value)-1]) {
-				addField(&parsed, fullKey, item)
+				parsed.addField(fullKey, item)
 			}
 			continue
 		}
-		setScalar(&parsed, fullKey, unquote(value))
+		parsed.setScalar(fullKey, unquote(value))
 	}
 	return parsed
 }
 
-func addField(parsed *frontmatter, key string, value string) {
+// addField adds value to the field key names: a list field gains it, and any other key is set as a scalar.
+func (parsed *frontmatter) addField(key string, value string) {
 	if value == "" {
 		return
 	}
@@ -123,18 +124,19 @@ func addField(parsed *frontmatter, key string, value string) {
 	case "includes":
 		parsed.Includes = append(parsed.Includes, value)
 	default:
-		setScalar(parsed, key, value)
+		parsed.setScalar(key, value)
 	}
 }
 
-func setScalar(parsed *frontmatter, key string, value string) {
+// setScalar sets the scalar field key names to value, and a list field key names gains it as one item.
+func (parsed *frontmatter) setScalar(key string, value string) {
 	switch key {
 	case "negative.phase":
 		parsed.NegativePhase = value
 	case "negative.type":
 		parsed.NegativeType = value
 	case "features", "flags", "includes":
-		addField(parsed, key, value)
+		parsed.addField(key, value)
 	}
 }
 

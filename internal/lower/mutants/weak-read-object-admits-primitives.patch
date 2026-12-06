@@ -1,7 +1,7 @@
-diff --git a/internal/lower/entries_records.go b/internal/lower/entries_records.go
---- a/internal/lower/entries_records.go
-+++ b/internal/lower/entries_records.go
-@@ -782,9 +782,7 @@
+diff --git a/internal/lower/lowering_entries_records.go b/internal/lower/lowering_entries_records.go
+--- a/internal/lower/lowering_entries_records.go
++++ b/internal/lower/lowering_entries_records.go
+@@ -911,9 +911,7 @@
  			}
  			test = ir.IsUndefined{Value: value}
  		case "object":
@@ -11,4 +11,4 @@ diff --git a/internal/lower/entries_records.go b/internal/lower/entries_records.
 +			test = ir.BooleanConstant{Value: true}
  		case "string", "number", "boolean":
  			test = isTag(name)
- 			if literal, of, known := l.literalConstant(member); known && (of != ir.Number || !openNumber) {
+ 			if literal, of, known := lowering.literalConstant(member); known && (of != ir.Number || !openNumber) {

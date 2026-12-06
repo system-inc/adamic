@@ -60,24 +60,24 @@ Sites are on apply's tree, as the classing run measured them. The five sites of
 `resolveBaseTypesOfClass` are its five returns, which share the one return
 annotation.
 
-| Slot | File | Annotation | Sites it holds |
-|---|---|---|---|
-| inferPreference, `const specifiers` | utilities.ts | `readonly StringLiteralLike[]` | utilities.ts:10099:13 |
-| serializeModule, `const realMembers` | checker.ts | `readonly Symbol[]` | checker.ts:10037:64 |
-| serializeModule, `const mergedMembers` | checker.ts | `readonly Symbol[]` | checker.ts:10038:68 |
-| serializeAsNamespaceDeclaration, `const localProps` | checker.ts | `readonly Symbol[]` | checker.ts:10194:73 |
-| serializeAsClass, `const privateProperties` | checker.ts | `readonly ClassElement[]` | checker.ts:10335:21 |
-| resolveBaseTypesOfClass, return | checker.ts | `readonly BaseType[]` | checker.ts:13324:20, 13348:24, 13354:20, 13361:20, 13365:20 |
-| resolveAnonymousTypeMembers, `let constructSignatures` | checker.ts | `readonly Signature[]` | checker.ts:14670:132 |
-| resolveReverseMappedTypeMembers, `const indexInfos` | checker.ts | `readonly IndexInfo[]` | checker.ts:14720:203 |
-| getTypeArguments, `const typeArguments` | checker.ts | `readonly Type[] \| undefined` | checker.ts:16967:43 |
-| getIntendedTypeFromJSDocTypeReference, `const indexInfo` | checker.ts | `readonly IndexInfo[]` | checker.ts:17357:157 |
-| getExactOptionalUnassignableProperties, return | checker.ts | `readonly Symbol[]` | checker.ts:24928:64 |
-| createEmptyObjectTypeFromStringLiteral, `const indexInfos` | checker.ts | `readonly IndexInfo[]` | checker.ts:26445:131 |
-| addImplementationSuccessElaboration, `const failedSignatureDeclarations` | checker.ts | `readonly Declaration[]` | checker.ts:36778:93 |
-| getScriptTransformers, return | transformer.ts | `readonly TransformerFactory<SourceFile \| Bundle>[]` | transformer.ts:128:26 |
-| getOptionsDiagnosticsOfConfigFile, return | program.ts | `readonly DiagnosticWithLocation[]` | program.ts:3277:41 |
-| getSemanticDiagnosticsOfNextAffectedFile, `let result` | builder.ts | `readonly Diagnostic[] \| undefined` | builder.ts:2192:41 |
+| Slot                                                                     | File           | Annotation                                            | Sites it holds                                              |
+| ------------------------------------------------------------------------ | -------------- | ----------------------------------------------------- | ----------------------------------------------------------- |
+| inferPreference, `const specifiers`                                      | utilities.ts   | `readonly StringLiteralLike[]`                        | utilities.ts:10099:13                                       |
+| serializeModule, `const realMembers`                                     | checker.ts     | `readonly Symbol[]`                                   | checker.ts:10037:64                                         |
+| serializeModule, `const mergedMembers`                                   | checker.ts     | `readonly Symbol[]`                                   | checker.ts:10038:68                                         |
+| serializeAsNamespaceDeclaration, `const localProps`                      | checker.ts     | `readonly Symbol[]`                                   | checker.ts:10194:73                                         |
+| serializeAsClass, `const privateProperties`                              | checker.ts     | `readonly ClassElement[]`                             | checker.ts:10335:21                                         |
+| resolveBaseTypesOfClass, return                                          | checker.ts     | `readonly BaseType[]`                                 | checker.ts:13324:20, 13348:24, 13354:20, 13361:20, 13365:20 |
+| resolveAnonymousTypeMembers, `let constructSignatures`                   | checker.ts     | `readonly Signature[]`                                | checker.ts:14670:132                                        |
+| resolveReverseMappedTypeMembers, `const indexInfos`                      | checker.ts     | `readonly IndexInfo[]`                                | checker.ts:14720:203                                        |
+| getTypeArguments, `const typeArguments`                                  | checker.ts     | `readonly Type[] \| undefined`                        | checker.ts:16967:43                                         |
+| getIntendedTypeFromJSDocTypeReference, `const indexInfo`                 | checker.ts     | `readonly IndexInfo[]`                                | checker.ts:17357:157                                        |
+| getExactOptionalUnassignableProperties, return                           | checker.ts     | `readonly Symbol[]`                                   | checker.ts:24928:64                                         |
+| createEmptyObjectTypeFromStringLiteral, `const indexInfos`               | checker.ts     | `readonly IndexInfo[]`                                | checker.ts:26445:131                                        |
+| addImplementationSuccessElaboration, `const failedSignatureDeclarations` | checker.ts     | `readonly Declaration[]`                              | checker.ts:36778:93                                         |
+| getScriptTransformers, return                                            | transformer.ts | `readonly TransformerFactory<SourceFile \| Bundle>[]` | transformer.ts:128:26                                       |
+| getOptionsDiagnosticsOfConfigFile, return                                | program.ts     | `readonly DiagnosticWithLocation[]`                   | program.ts:3277:41                                          |
+| getSemanticDiagnosticsOfNextAffectedFile, `let result`                   | builder.ts     | `readonly Diagnostic[] \| undefined`                  | builder.ts:2192:41                                          |
 
 `getScriptTransformers` is a module function of transformer.ts that nothing
 exports; `getTransformers` stores its result into
@@ -89,12 +89,12 @@ returns are local to `createTypeChecker` or `createProgram`.
 Sealed, by scan-all's instrumented probe over sys.ts's closure in apply's tree,
 with stock TypeScript 6.0.3 (J-wq7r8xc):
 
-| Measurement | Before | After |
-|---|---:|---:|
-| Distinct stops, every rule | 3,319 | 3,299 |
-| never[] stops, distinct | 89 | 70 |
-| Stops new against before | | 0 |
-| Stock TypeScript errors over src/compiler | 1 | 1, the same |
+| Measurement                               | Before |       After |
+| ----------------------------------------- | -----: | ----------: |
+| Distinct stops, every rule                |  3,319 |       3,299 |
+| never[] stops, distinct                   |     89 |          70 |
+| Stops new against before                  |        |           0 |
+| Stock TypeScript errors over src/compiler |      1 | 1, the same |
 
 "Before" is apply's tree with the 16 annotations put back exactly as upstream
 writes them. Twenty stops go, and none is new: checker.ts:10037:64, 10038:68,
@@ -124,10 +124,10 @@ Every owner must match its incoming text or every owner must match its adapted
 text. The second invocation writes no bytes. The API sanction composes the
 readonly type with adaptation 20’s existing optional union.
 
-| Fix baseline site | Type truth and proof |
-| --- | --- |
-| `checker.ts:16636:13`, `createCanonicalSignature` | `map<TypeParameter, Type>` produces a fresh array of `Type`. The callback only reads each parameter and may return its target. Filling arguments works on a slice of the array. |
-| `checker.ts:16975:70`, `getTypeArguments` | The outer parameters are a readonly operand to `concatenate`. The result goes into the readonly reference cache. Instantiation reads the input and allocates before writing replacements. |
-| `checker.ts:17031:47`, `getTypeFromClassOrInterfaceReference` | The outer parameters are a readonly operand to `concatenate`. Filling writes to fresh storage and `createTypeReference` reads the result and stores it in the readonly cache. |
-| `checker.ts:17098:38`, `getTypeFromTypeAliasReference` | `aliasTypeArguments` holds a readonly view even when the lookup returns the actual type parameter accumulator. Alias instantiation reads it and forwards readonly views. |
-| `checker.ts:19979:17`, `getTypeFromConditionalTypeNode` | `ConditionalRoot.aliasTypeArguments` exposes a readonly array. Its reader passes it to `instantiateTypes`, which shares unchanged input and allocates before writing replacements. The public field keeps its question mark and adaptation 20's explicit `undefined`. |
+| Fix baseline site                                             | Type truth and proof                                                                                                                                                                                                                                                  |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `checker.ts:16636:13`, `createCanonicalSignature`             | `map<TypeParameter, Type>` produces a fresh array of `Type`. The callback only reads each parameter and may return its target. Filling arguments works on a slice of the array.                                                                                       |
+| `checker.ts:16975:70`, `getTypeArguments`                     | The outer parameters are a readonly operand to `concatenate`. The result goes into the readonly reference cache. Instantiation reads the input and allocates before writing replacements.                                                                             |
+| `checker.ts:17031:47`, `getTypeFromClassOrInterfaceReference` | The outer parameters are a readonly operand to `concatenate`. Filling writes to fresh storage and `createTypeReference` reads the result and stores it in the readonly cache.                                                                                         |
+| `checker.ts:17098:38`, `getTypeFromTypeAliasReference`        | `aliasTypeArguments` holds a readonly view even when the lookup returns the actual type parameter accumulator. Alias instantiation reads it and forwards readonly views.                                                                                              |
+| `checker.ts:19979:17`, `getTypeFromConditionalTypeNode`       | `ConditionalRoot.aliasTypeArguments` exposes a readonly array. Its reader passes it to `instantiateTypes`, which shares unchanged input and allocates before writing replacements. The public field keeps its question mark and adaptation 20's explicit `undefined`. |

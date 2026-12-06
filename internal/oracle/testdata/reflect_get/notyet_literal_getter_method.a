@@ -4,12 +4,12 @@
 import { propertyOf } from './hostErrors.ts';
 
 const literal = {
-	get value(): string {
-		return 'got';
-	},
-	describe(): string {
-		return 'described';
-	},
+    get value(): string {
+        return 'got';
+    },
+    describe(): string {
+        return 'described';
+    },
 };
 console.log(literal.describe());
 console.log(typeof propertyOf(literal, 'describe'));

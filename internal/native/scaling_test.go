@@ -13,85 +13,90 @@ import (
 )
 
 // Partition by build so the two worker counts and pointer guard share one binary.
-func parallelScaling(t *testing.T, options native_runtime.Options) {
-	t.Helper()
-	binary := parallelHarness(t, "scaling.c", options)
+func parallelScaling(test *testing.T, options native_runtime.Options) {
+	test.Helper()
+	binary := parallelHarness(test, "scaling.c", options)
 	for _, threads := range []string{"1", "4"} {
-		out, _ := parallelRun(t, binary, threads)
+		out, _ := parallelRun(test, binary, threads)
 		if out != "scaling clean\n" {
-			t.Fatal(out)
+			test.Fatal(out)
 		}
-		parallelLeaks(t, binary, options, threads)
+		parallelLeaks(test, binary, options, threads)
 	}
 	command := exec.Command(binary, "high_pointer")
 	command.Env = parallelEnvironment("1", false)
-	out, err := command.CombinedOutput()
-	failure, ok := err.(*exec.ExitError)
+	out, combinedOutputError := command.CombinedOutput()
+	failure, ok := combinedOutputError.(*exec.ExitError)
 	if !ok || failure.ExitCode() != 70 || !strings.Contains(string(out), "shape address exceeds 48 bits") {
-		t.Fatalf("pointer guard: %v: %s", err, out)
+		test.Fatalf("pointer guard: %v: %s", combinedOutputError, out)
 	}
 }
 
-func TestParallelScaling_asan(t *testing.T) {
-	t.Parallel()
-	parallelScaling(t, native_runtime.Options{Sanitize: true})
+func TestParallelScalingAsan(test *testing.T) {
+	test.Parallel()
+	parallelScaling(test, native_runtime.Options{Sanitize: true})
 }
 
-func TestParallelScaling_asan_slabs(t *testing.T) {
-	t.Parallel()
-	parallelScaling(t, native_runtime.Options{Sanitize: true, Slabs: true})
+func TestParallelScalingAsanSlabs(test *testing.T) {
+	test.Parallel()
+	parallelScaling(test, native_runtime.Options{Sanitize: true, Slabs: true})
 }
 
-func TestParallelScaling_count(t *testing.T) {
-	t.Parallel()
-	parallelScaling(t, native_runtime.Options{Count: true})
+func TestParallelScalingCount(test *testing.T) {
+	test.Parallel()
+	parallelScaling(test, native_runtime.Options{Count: true})
 }
 
-func TestParallelScaling_release(t *testing.T) {
-	t.Parallel()
-	parallelScaling(t, native_runtime.Options{})
+func TestParallelScalingRelease(test *testing.T) {
+	test.Parallel()
+	parallelScaling(test, native_runtime.Options{})
 }
 
-func TestParallelScaling_tsan(t *testing.T) {
-	t.Parallel()
-	if !parallelTSan(t) {
-		t.Skip("TSan is unavailable on this platform; see capability probe")
+func TestParallelScalingTsan(test *testing.T) {
+	test.Parallel()
+	if !parallelTSan(test) {
+		test.Skip("TSan is unavailable on this platform; see capability probe")
 	}
-	parallelScaling(t, native_runtime.Options{ThreadSanitize: true})
+	parallelScaling(test, native_runtime.Options{ThreadSanitize: true})
 }
 
-// The snapshot hook stops every builder before publication, forcing the CAS
+// The snapshot hook stops every builder before publication, forcing the compare-and-swap
 // losing path without adding synchronization or instrumentation to the runtime.
-func scalingSnapshot(t *testing.T, harness, file string, rewrite func(string) string, options native_runtime.Options) string {
-	t.Helper()
-	directory := t.TempDir()
-	files, err := fs.ReadDir(native_runtime.Sources, "c")
-	if err != nil {
-		t.Fatal(err)
+func scalingSnapshot(
+	test *testing.T,
+	harness, file string,
+	rewrite func(string) string,
+	options native_runtime.Options,
+) string {
+	test.Helper()
+	directory := test.TempDir()
+	files, readDirectoryError := fs.ReadDir(native_runtime.Sources, "c")
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	for _, entry := range files {
-		data, err := fs.ReadFile(native_runtime.Sources, "c/"+entry.Name())
-		if err != nil {
-			t.Fatal(err)
+		data, readFileError := fs.ReadFile(native_runtime.Sources, "c/"+entry.Name())
+		if readFileError != nil {
+			test.Fatal(readFileError)
 		}
 		if entry.Name() == file {
 			data = []byte(rewrite(string(data)))
 		}
-		if err := os.WriteFile(filepath.Join(directory, entry.Name()), data, 0600); err != nil {
-			t.Fatal(err)
+		if writeError := os.WriteFile(filepath.Join(directory, entry.Name()), data, 0o600); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
-	library, err := native_runtime.RuntimeLibrary(directory, options)
-	if err != nil {
-		t.Fatal(err)
+	library, runtimeLibraryError := native_runtime.RuntimeLibrary(directory, options)
+	if runtimeLibraryError != nil {
+		test.Fatal(runtimeLibraryError)
 	}
-	source, err := os.ReadFile(filepath.Join("testdata", "parallel", harness))
-	if err != nil {
-		t.Fatal(err)
+	source, readError := os.ReadFile(filepath.Join("testdata", "parallel", harness))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	path := filepath.Join(directory, "main.c")
-	if err := os.WriteFile(path, source, 0600); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(path, source, 0o600); writeError != nil {
+		test.Fatal(writeError)
 	}
 	name := "harness"
 	if options.ThreadSanitize {
@@ -101,122 +106,134 @@ func scalingSnapshot(t *testing.T, harness, file string, rewrite func(string) st
 	arguments := append(native_runtime.Flags(options), "-I", filepath.Dir(library), path, "-o", binary)
 	arguments = append(arguments, native_runtime.RuntimeLinkFlags(library)...)
 	arguments = append(arguments, "-lm")
-	if output, err := exec.Command("clang", arguments...).CombinedOutput(); err != nil {
-		t.Fatalf("snapshot must compile: %v\n%s", err, output)
+	if output, combinedOutputError := exec.Command("clang", arguments...).CombinedOutput(); combinedOutputError != nil {
+		test.Fatalf("snapshot must compile: %v\n%s", combinedOutputError, output)
 	}
 	return binary
 }
 
 func cacheBuilderGate(source string) string {
-	return strings.Replace(source, "struct adamic_string_index *expected = index;", "extern void adamic_test_cache_built(void); adamic_test_cache_built(); struct adamic_string_index *expected = index;", 1)
+	return strings.Replace(
+		source,
+		"struct adamic_string_index *expected = index;",
+		"extern void adamic_test_cache_built(void); adamic_test_cache_built(); struct adamic_string_index *expected = index;",
+		1,
+	)
 }
 
 // One top-level test per build: each builds a whole runtime from an edited snapshot, uncached,
 // and all five in one leaf ran 60.7 s cold on a 4-CPU share.
-func parallelCachePublication(t *testing.T, options native_runtime.Options) {
-	binary := scalingSnapshot(t, "cache_race.c", "string_index.c", cacheBuilderGate, options)
-	output, _ := parallelRun(t, binary, "4")
+func parallelCachePublication(test *testing.T, options native_runtime.Options) {
+	binary := scalingSnapshot(test, "cache_race.c", "string_index.c", cacheBuilderGate, options)
+	output, _ := parallelRun(test, binary, "4")
 	if output != "cache publication clean\n" {
-		t.Fatal(output)
+		test.Fatal(output)
 	}
-	parallelLeaks(t, binary, options, "4")
+	parallelLeaks(test, binary, options, "4")
 }
 
-func TestParallelCachePublication_asan(t *testing.T) {
-	t.Parallel()
-	parallelCachePublication(t, native_runtime.Options{Sanitize: true})
+func TestParallelCachePublicationAsan(test *testing.T) {
+	test.Parallel()
+	parallelCachePublication(test, native_runtime.Options{Sanitize: true})
 }
 
-func TestParallelCachePublication_asan_slabs(t *testing.T) {
-	t.Parallel()
-	parallelCachePublication(t, native_runtime.Options{Sanitize: true, Slabs: true})
+func TestParallelCachePublicationAsanSlabs(test *testing.T) {
+	test.Parallel()
+	parallelCachePublication(test, native_runtime.Options{Sanitize: true, Slabs: true})
 }
 
-func TestParallelCachePublication_count(t *testing.T) {
-	t.Parallel()
-	parallelCachePublication(t, native_runtime.Options{Count: true})
+func TestParallelCachePublicationCount(test *testing.T) {
+	test.Parallel()
+	parallelCachePublication(test, native_runtime.Options{Count: true})
 }
 
-func TestParallelCachePublication_release(t *testing.T) {
-	t.Parallel()
-	parallelCachePublication(t, native_runtime.Options{})
+func TestParallelCachePublicationRelease(test *testing.T) {
+	test.Parallel()
+	parallelCachePublication(test, native_runtime.Options{})
 }
 
-func TestParallelCachePublication_tsan(t *testing.T) {
-	t.Parallel()
-	if !parallelTSan(t) {
-		t.Skip("TSan is unavailable on this platform; see capability probe")
+func TestParallelCachePublicationTsan(test *testing.T) {
+	test.Parallel()
+	if !parallelTSan(test) {
+		test.Skip("TSan is unavailable on this platform; see capability probe")
 	}
-	parallelCachePublication(t, native_runtime.Options{ThreadSanitize: true})
+	parallelCachePublication(test, native_runtime.Options{ThreadSanitize: true})
 }
 
-func TestParallelScalingGuardMutants(t *testing.T) {
-	t.Parallel()
-	t.Run("pointer_guard", func(t *testing.T) {
-		binary := scalingSnapshot(t, "scaling.c", "object.c", func(source string) string {
+func TestParallelScalingGuardMutants(test *testing.T) {
+	test.Parallel()
+	test.Run("pointer_guard", func(test *testing.T) {
+		test.Parallel()
+		binary := scalingSnapshot(test, "scaling.c", "object.c", func(source string) string {
 			return strings.Replace(source, "if ((pointer & ~ADAMIC_SLOT_SHAPE_MASK) != 0)", "if (false)", 1)
 		}, native_runtime.Options{})
 		command := exec.Command(binary, "high_pointer")
 		command.Env = parallelEnvironment("1", false)
-		output, err := command.CombinedOutput()
-		failure, ok := err.(*exec.ExitError)
+		output, combinedOutputError := command.CombinedOutput()
+		failure, ok := combinedOutputError.(*exec.ExitError)
 		if !ok || failure.ExitCode() == 70 || strings.Contains(string(output), "shape address exceeds 48 bits") {
-			t.Fatalf("pointer mutant did not defeat the guard assertion: %v: %s", err, output)
+			test.Fatalf("pointer mutant did not defeat the guard assertion: %v: %s", combinedOutputError, output)
 		}
-		t.Logf("pointer_guard caught by expected panic status/message: %v", err)
+		test.Logf("pointer_guard caught by expected panic status/message: %v", combinedOutputError)
 	})
-	t.Run("loser_free", func(t *testing.T) {
+	test.Run("loser_free", func(test *testing.T) {
+		test.Parallel()
 		if goruntime.GOOS != "linux" {
-			t.Skip("LeakSanitizer proof is Linux-only; Darwin positive control runs under leaks")
+			test.Skip("LeakSanitizer proof is Linux-only; Darwin positive control runs under leaks")
 		}
-		binary := scalingSnapshot(t, "cache_race.c", "string_index.c", func(source string) string {
-			return strings.Replace(cacheBuilderGate(source), "free(candidate->view);\n\tfree(candidate);", "/* mutant: leak the losing copy */", 1)
+		binary := scalingSnapshot(test, "cache_race.c", "string_index.c", func(source string) string {
+			return strings.Replace(
+				cacheBuilderGate(source),
+				"free(candidate->view);\n\tfree(candidate);",
+				"/* mutant: leak the losing copy */",
+				1,
+			)
 		}, native_runtime.Options{Sanitize: true})
 		command := exec.Command(binary)
 		command.Env = parallelEnvironment("4", true)
-		output, err := command.CombinedOutput()
-		if err == nil || !strings.Contains(string(output), "LeakSanitizer: detected memory leaks") {
-			t.Fatalf("loser free mutant not caught: %v\n%s", err, output)
+		output, combinedOutputError := command.CombinedOutput()
+		if combinedOutputError == nil || !strings.Contains(string(output), "LeakSanitizer: detected memory leaks") {
+			test.Fatalf("loser free mutant not caught: %v\n%s", combinedOutputError, output)
 		}
-		t.Logf("loser_free caught by LeakSanitizer: %v", err)
+		test.Logf("loser_free caught by LeakSanitizer: %v", combinedOutputError)
 	})
 }
 
 // Each build retains the complete four-reader cache-pair stress test.
-func parallelSlotPairs(t *testing.T, options native_runtime.Options) {
-	t.Helper()
-	binary := parallelHarness(t, "cache_pairs.c", options)
-	out, _ := parallelRun(t, binary, "4")
+func parallelSlotPairs(test *testing.T, options native_runtime.Options) {
+	test.Helper()
+	binary := parallelHarness(test, "cache_pairs.c", options)
+	out, _ := parallelRun(test, binary, "4")
 	if out != "cache pairs clean\n" {
-		t.Fatal(out)
+		test.Fatal(out)
 	}
-	parallelLeaks(t, binary, options, "4")
+	parallelLeaks(test, binary, options, "4")
 }
 
-func TestParallelSlotPairs_asan(t *testing.T) {
-	t.Parallel()
-	parallelSlotPairs(t, native_runtime.Options{Sanitize: true})
+func TestParallelSlotPairsAsan(test *testing.T) {
+	test.Parallel()
+	parallelSlotPairs(test, native_runtime.Options{Sanitize: true})
 }
 
-func TestParallelSlotPairs_asan_slabs(t *testing.T) {
-	t.Parallel()
-	parallelSlotPairs(t, native_runtime.Options{Sanitize: true, Slabs: true})
+func TestParallelSlotPairsAsanSlabs(test *testing.T) {
+	test.Parallel()
+	parallelSlotPairs(test, native_runtime.Options{Sanitize: true, Slabs: true})
 }
 
-func TestParallelSlotPairs_count(t *testing.T) {
-	t.Parallel()
-	parallelSlotPairs(t, native_runtime.Options{Count: true})
+func TestParallelSlotPairsCount(test *testing.T) {
+	test.Parallel()
+	parallelSlotPairs(test, native_runtime.Options{Count: true})
 }
 
-func TestParallelSlotPairs_release(t *testing.T) {
-	t.Parallel()
-	parallelSlotPairs(t, native_runtime.Options{})
+func TestParallelSlotPairsRelease(test *testing.T) {
+	test.Parallel()
+	parallelSlotPairs(test, native_runtime.Options{})
 }
 
-func TestParallelSlotPairs_tsan(t *testing.T) {
-	t.Parallel()
-	if !parallelTSan(t) {
-		t.Skip("TSan is unavailable on this platform; see capability probe")
+func TestParallelSlotPairsTsan(test *testing.T) {
+	test.Parallel()
+	if !parallelTSan(test) {
+		test.Skip("TSan is unavailable on this platform; see capability probe")
 	}
-	parallelSlotPairs(t, native_runtime.Options{ThreadSanitize: true})
+	parallelSlotPairs(test, native_runtime.Options{ThreadSanitize: true})
 }

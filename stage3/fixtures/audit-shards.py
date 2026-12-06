@@ -14,7 +14,7 @@ import shutil
 import subprocess
 import time
 import sys
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'internal/hostconfiguration'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'internal/host_configuration'))
 sys.dont_write_bytecode = True
 from configuration import node_for
 

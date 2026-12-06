@@ -2,8 +2,14 @@
 // the target with no test at the cast (#axqgdck, rulings.md:18). Each shape is one of tsc's first stops, held to Node:
 // a value of the cast's member reads what it holds, a value of another member reads what it shares, and the value
 // keeps its identity, in a comparison and as a Map key.
-interface PackageJsonInfo { readonly packageDirectory: string; readonly contents: { readonly name: string } }
-interface MissingPackageJsonInfo { readonly packageDirectory: string; readonly directoryExists: boolean }
+interface PackageJsonInfo {
+    readonly packageDirectory: string;
+    readonly contents: { readonly name: string };
+}
+interface MissingPackageJsonInfo {
+    readonly packageDirectory: string;
+    readonly directoryExists: boolean;
+}
 type PackageJsonInfoCacheEntry = PackageJsonInfo | MissingPackageJsonInfo;
 
 // moduleNameResolver.ts:931
@@ -20,24 +26,49 @@ function presentContents(entry: PackageJsonInfo | MissingPackageJsonInfo | undef
 }
 
 // utilitiesPublic.ts:2632, a member out of FileReference | Node.
-interface FileReference { readonly pos: number; readonly end: number; readonly fileName: string }
-interface Node { readonly pos: number; readonly end: number; readonly kind: number }
+interface FileReference {
+    readonly pos: number;
+    readonly end: number;
+    readonly fileName: string;
+}
+interface Node {
+    readonly pos: number;
+    readonly end: number;
+    readonly kind: number;
+}
 function kindOf(location: FileReference | Node): number {
     return (location as Node).kind;
 }
 
 // utilitiesPublic.ts:960, a target narrower than a member, whose kind is open on both members.
-interface Declaration { readonly kind: number; readonly pos: number }
-interface Expression { readonly kind: number; readonly end: number }
-interface Identifier extends Expression { readonly escapedText: string }
+interface Declaration {
+    readonly kind: number;
+    readonly pos: number;
+}
+interface Expression {
+    readonly kind: number;
+    readonly end: number;
+}
+interface Identifier extends Expression {
+    readonly escapedText: string;
+}
 function textOf(declaration: Declaration | Expression): string {
     return (declaration as Identifier).escapedText;
 }
 
 // utilities.ts:11174, three Type-ish members that share flags.
-interface NumberLiteralType { readonly flags: number; readonly value: number }
-interface StringLiteralType { readonly flags: number; readonly value: string }
-interface UniqueESSymbolType { readonly flags: number; readonly escapedName: string }
+interface NumberLiteralType {
+    readonly flags: number;
+    readonly value: number;
+}
+interface StringLiteralType {
+    readonly flags: number;
+    readonly value: string;
+}
+interface UniqueESSymbolType {
+    readonly flags: number;
+    readonly escapedName: string;
+}
 function symbolName(type: NumberLiteralType | StringLiteralType | UniqueESSymbolType): string {
     return (type as UniqueESSymbolType).escapedName;
 }

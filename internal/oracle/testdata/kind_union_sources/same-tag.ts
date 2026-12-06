@@ -1,9 +1,25 @@
-interface Base { readonly kind: number }
-interface A extends Base { readonly kind: 1; field: number }
-interface B extends Base { readonly kind: 2; field: number }
-interface C extends Base { readonly kind: 3; field: number }
-interface D extends Base { readonly kind: 4 }
-interface OtherA { readonly kind: 1; label: string }
+interface Base {
+    readonly kind: number;
+}
+interface A extends Base {
+    readonly kind: 1;
+    field: number;
+}
+interface B extends Base {
+    readonly kind: 2;
+    field: number;
+}
+interface C extends Base {
+    readonly kind: 3;
+    field: number;
+}
+interface D extends Base {
+    readonly kind: 4;
+}
+interface OtherA {
+    readonly kind: 1;
+    label: string;
+}
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 function wide(node: Base): void {
     const checked = node as A | B | D;

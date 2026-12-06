@@ -50,7 +50,7 @@ for (const name of ['describe', 'it']) {
         with tempfile.TemporaryDirectory() as scratch:
             mutant = Path(scratch) / 'profile.cjs'
             source = PROFILE.read_text()
-            before = "if (['result', 'progress'].includes(message.type))"
+            before = "if(['result', 'progress'].includes(message.type))"
             self.assertEqual(source.count(before), 1)
             mutant.write_text(source.replace(before, 'if (false)'))
             result = self.observe(mutant, Path(scratch) / 'profile')

@@ -18,13 +18,13 @@ Full mode calls the helper after its normal registration including `latentRegist
 
 All inputs retained the complete same 79-file checked program and declarations. [adapted-source-shas.csv](adapted-source-shas.csv) was verified before running. All census processes ran sequentially, with a 14 GiB stop. No run crossed it, so no file was dropped. Peak RSS is child `wait4` rusage; `/proc` sampling every 0.2 s enforces the stop. Wall times include that completion polling. These are single measured comparisons, not confidence intervals.
 
-| Proof | Baseline wall s | Changed wall s | Baseline peak KiB | Changed peak KiB | Unit wall sums before → after s |
-|---|---:|---:|---:|---:|---:|
-| first-error-all79 | 924.834 | 702.319 | 6,076,976 | 6,194,448 | 517.008 → 299.002 |
-| full-multi | 572.727 | 359.848 | 4,714,032 | 4,779,780 | 526.059 → 310.839 |
-| full-single-binder.ts | 98.475 | 65.780 | 1,612,988 | 1,652,348 | 84.497 → 48.804 |
-| full-single-emitter.ts | 258.040 | 149.408 | 2,368,404 | 2,369,048 | 239.878 → 127.987 |
-| full-single-utilities.ts | 207.955 | 146.839 | 2,113,256 | 2,135,288 | 190.040 → 125.870 |
+| Proof                    | Baseline wall s | Changed wall s | Baseline peak KiB | Changed peak KiB | Unit wall sums before → after s |
+| ------------------------ | --------------: | -------------: | ----------------: | ---------------: | ------------------------------: |
+| first-error-all79        |         924.834 |        702.319 |         6,076,976 |        6,194,448 |               517.008 → 299.002 |
+| full-multi               |         572.727 |        359.848 |         4,714,032 |        4,779,780 |               526.059 → 310.839 |
+| full-single-binder.ts    |          98.475 |         65.780 |         1,612,988 |        1,652,348 |                 84.497 → 48.804 |
+| full-single-emitter.ts   |         258.040 |        149.408 |         2,368,404 |        2,369,048 |               239.878 → 127.987 |
+| full-single-utilities.ts |         207.955 |        146.839 |         2,113,256 |        2,135,288 |               190.040 → 125.870 |
 
 The actual first-error wall time is **924.834 → 702.319 s (1.317× faster)**; summed lowering time is **517.008 → 299.002 s**. Full one-process wall time is **572.727 → 359.848 s (1.592× faster)**; summed lowering time is **526.059 → 310.839 s**. Exact values, CPU sums and counts are in [resources.csv](resources.csv); [timing-table.csv](timing-table.csv) is the requested summary. Per-unit ledgers and top-20 drops are committed for each case, including [first-error timings](first-error-all79-unit-timings.csv), [first-error top twenty](first-error-all79-top-20.csv), [full multi-file timings](full-multi-unit-timings.csv) and [full multi-file top twenty](full-multi-top-20.csv).
 
@@ -52,17 +52,17 @@ changed  0f08f80d0e1b82b47c3a4af9f7ed5dddd4811757258faed07b9a0e0e69da6906
 
 Therefore loading the same program is not the same as attempting the same units. Binder/emitter attempts contribute nine utilities witnesses absent from a utilities-only attempt set. [file-record-comparison.csv](file-record-comparison.csv) shows binder and emitter records match exactly on both sides; utilities differs. [composition-differences.csv](composition-differences.csv) shows the only parsed differences, on both unchanged and changed sides:
 
-| Utilities deferred unit | Single-file | Multi-file |
-|---|---:|---:|
-| `changeExtension` | false | true |
-| `setTextRangePos` | false | true |
-| `setTextRangeEnd` | false | true |
-| `setTextRangePosEnd` | false | true |
-| `setParent` | false | true |
-| `setParentRecursive` | false | true |
-| `bindParentToChildIgnoringJSDoc` | false | true |
-| `bindJSDoc` | false | true |
-| `bindParentToChild` | false | true |
+| Utilities deferred unit          | Single-file | Multi-file |
+| -------------------------------- | ----------: | ---------: |
+| `changeExtension`                |       false |       true |
+| `setTextRangePos`                |       false |       true |
+| `setTextRangeEnd`                |       false |       true |
+| `setTextRangePosEnd`             |       false |       true |
+| `setParent`                      |       false |       true |
+| `setParentRecursive`             |       false |       true |
+| `bindParentToChildIgnoringJSDoc` |       false |       true |
+| `bindJSDoc`                      |       false |       true |
+| `bindParentToChild`              |       false |       true |
 
 These witnesses are observations of the attempted census, not program-only lowering memos. Changing the carry cannot make the unchanged baseline's two records equal. Resetting witnesses per file, masking `instantiated`, or injecting unobserved witnesses into single-file results would change the existing ledger's meaning and invalidate the requested raw comparison. None was done.
 

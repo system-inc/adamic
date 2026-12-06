@@ -6,14 +6,14 @@ Family 1 C on #bbssdcy. The base is Adamic `934baf817306b372408af94a1026cf024966
 
 The adapter retypes four parameters as `readonly Path[]`. Each keeps the existing branded element type and the same array value. Stock TypeScript locates the three owners and their exact parameter snapshots.
 
-| Parameter | Before location | Use |
-| --- | --- | --- |
-| `perceivedOsRootLengthForWatching.pathComponents` | `271:43` | Reads indexed path parts when determining the root length. |
-| `canWatchDirectoryOrFile.pathComponents` | `312:41` | Reads the default length and delegates to the root helper. |
-| `isInDirectoryPath.dirComponents` | `332:28` | Reads the prefix length and compares indexed parts. |
-| `isInDirectoryPath.fileOrDirComponents` | `332:73` | Reads length and the matching indexed parts within the prefix length. |
+| Parameter                                         | Before location | Use                                                                   |
+| ------------------------------------------------- | --------------- | --------------------------------------------------------------------- |
+| `perceivedOsRootLengthForWatching.pathComponents` | `271:43`        | Reads indexed path parts when determining the root length.            |
+| `canWatchDirectoryOrFile.pathComponents`          | `312:41`        | Reads the default length and delegates to the root helper.            |
+| `isInDirectoryPath.dirComponents`                 | `332:28`        | Reads the prefix length and compares indexed parts.                   |
+| `isInDirectoryPath.fileOrDirComponents`           | `332:73`        | Reads length and the matching indexed parts within the prefix length. |
 
-`canWatchDirectoryOrFile` is an `@internal` export. The other two helpers are private. An independent owner check parses the planned output and asserts all four annotations before it writes the file, including on an idempotent rerun. `docs/rulings.md:32` governs brand observations, which these helpers never make. Row 33 governs brand mints, and this adapter adds none. Row 63 governs adapting strict source, row 317 describes the numeric index-signature refusal these sites hit, and row 408 illustrates the stripInternal declaration and JavaScript identity evidence for an established shape. The export-binding check refuses direct export forms and the call-only rule refuses the reference shapes it names, and `test.cjs` checks both against the adapter's before and after snapshots. Compiler acceptance requires a clean stock tsc run, identical JavaScript and public declarations, and Loom's unit census at main.
+`canWatchDirectoryOrFile` is an `@internal` export. The other two helpers are private. An independent owner check parses the planned output and asserts all four annotations before it writes the file, including on an idempotent rerun. `documentation/rulings.md:32` governs brand observations, which these helpers never make. Row 33 governs brand mints, and this adapter adds none. Row 63 governs adapting strict source, row 317 describes the numeric index-signature refusal these sites hit, and row 408 illustrates the stripInternal declaration and JavaScript identity evidence for an established shape. The export-binding check refuses direct export forms and the call-only rule refuses the reference shapes it names, and `test.cjs` checks both against the adapter's before and after snapshots. Compiler acceptance requires a clean stock tsc run, identical JavaScript and public declarations, and Loom's unit census at main.
 The call-only rule can admit calls safely because no owner has type parameters or overloads and each returns a `number` or a `boolean`. `owners.json` pins each whole declaration against the adapter's before and after snapshots. The adapter requires exactly one declaration statement per owner name and refuses a signature or body edit by an earlier adapter.
 
 The cross-file scan reads every `.ts` and `.d.ts` file under `src/`. The adapter refuses any `.mts`, `.cts` or `.tsx` file by name.
@@ -22,14 +22,14 @@ The guard refuses a string-keyed read such as `ts["canWatchDirectoryOrFile"]`. I
 
 ## Sites
 
-| Before site | Unit | Disposition |
-| --- | --- | --- |
-| `271:43` | `perceivedOsRootLengthForWatching` | Targeted by this head. |
-| `312:41` | `canWatchDirectoryOrFile` and `canWatchDirectoryOrFilePath` | Targeted by this head. |
-| `332:28` | `isInDirectoryPath` | Targeted by this head. |
-| `355:5` | `getDirectoryToWatchFailedLookupLocation` | Second head after the round 2 trial's `any` refusal at line 451. |
-| `404:5` | `getDirectoryToWatchFromFailedLookupLocationDirectory` | Second head after the round 2 trial's `any` refusal at line 451. |
-| `446:5` | `getDirectoryOfFailedLookupWatch` | Second head after the round 2 trial's `any` refusal at line 451. |
-| `474:5` | `getDirectoryToWatchFailedLookupLocationFromTypeRoot` | Second head after the round 2 trial's `any` refusal at line 451. |
+| Before site | Unit                                                        | Disposition                                                      |
+| ----------- | ----------------------------------------------------------- | ---------------------------------------------------------------- |
+| `271:43`    | `perceivedOsRootLengthForWatching`                          | Targeted by this head.                                           |
+| `312:41`    | `canWatchDirectoryOrFile` and `canWatchDirectoryOrFilePath` | Targeted by this head.                                           |
+| `332:28`    | `isInDirectoryPath`                                         | Targeted by this head.                                           |
+| `355:5`     | `getDirectoryToWatchFailedLookupLocation`                   | Second head after the round 2 trial's `any` refusal at line 451. |
+| `404:5`     | `getDirectoryToWatchFromFailedLookupLocationDirectory`      | Second head after the round 2 trial's `any` refusal at line 451. |
+| `446:5`     | `getDirectoryOfFailedLookupWatch`                           | Second head after the round 2 trial's `any` refusal at line 451. |
+| `474:5`     | `getDirectoryToWatchFailedLookupLocationFromTypeRoot`       | Second head after the round 2 trial's `any` refusal at line 451. |
 
 Adamic's Nov 24 16:19:55Z message asks Seats to bring her the open decision at `resolutionCache.ts:277:31` with this head.

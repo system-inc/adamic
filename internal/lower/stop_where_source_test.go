@@ -36,9 +36,9 @@ const stopWhereOrFile = "a node's where, but the file alone where lowering kept 
 const stopWhereFile = "the file alone: a Gap"
 
 // stopWhereProgram is the why of a stop that names the whole program, never a unit: the checker's relation budget
-// spent, which countTypeTargets returns from findCycles (#wavembw). A first-link lowering never places it: firstLinkPass
-// reads the budget spent before it takes the pass's stop, and abandons the pass on the budget's own row, so no Gap is
-// made of it (TestCountTypeTargetsFirstLinkStopsAtTheSpentBudget).
+// spent, which countTypeTargets returns from findCycles (#wavembw). A first-link lowering never places it:
+// firstLinkPass reads the budget spent before it takes the pass's stop, and abandons the pass on the budget's own row,
+// so no Gap is made of it (TestCountTypeTargetsFirstLinkStopsAtTheSpentBudget).
 const stopWhereProgram = "the whole program, the relation budget spent: firstLinkPass abandons on the budget before placing it"
 
 // stopWhereAllowed is each function a judging pass reaches whose stops name their where without stopWhere, by file
@@ -48,160 +48,160 @@ var stopWhereAllowed = []struct {
 	stops    int
 	why      string
 }{
-	{"ambient.go ambientRefusal", 1, stopWhereNode},
-	{"ambient.go referenceRefusal", 1, stopWherePosition},
-	{"any_members.go refuseAnyMember", 1, stopWhereNode},
-	{"arguments_length.go argumentsRefusal", 3, stopWhereNode},
-	{"brand_mint.go brandMintRefusal", 1, stopWhereNode},
-	{"callback_widening.go adaptArrayCallbackForType", 1, stopWhereNode},
-	{"cast.go castRoadValue", 1, stopWhereNode},
-	{"cast_kind_union.go kindUnionCast", 1, stopWhereNode},
-	{"cast_proof.go checkedClassCast", 1, stopWhereNode},
-	{"cast_proof.go intersectionViewTarget", 1, stopWhereNode},
-	{"cast_stop.go castStop", 3, stopWhereNode},
-	{"census_small.go censusOverload", 3, stopWhereNode},
-	{"class.go construct", 1, stopWhereNode},
-	{"class.go instantiate", 1, stopWhereNode},
-	{"class.go useOfThis", 3, stopWhereNode},
-	{"class_features.go objectKeys", 1, stopWhereNode},
-	{"class_generic_calls.go nominalTypeArguments", 1, stopWhereNode},
-	{"class_inheritance.go checkMemberOverrides", 1, stopWhereNode},
-	{"class_inheritance.go classDestructuredView", 1, stopWhereNode},
-	{"class_inheritance.go initializerReads", 2, stopWhereNode},
-	{"class_inheritance.go nominalViewRefusal", 1, stopWhereNode},
-	{"class_static.go staticClassDeclaration", 1, stopWhereNode},
-	{"class_static.go staticInitializationReads", 4, stopWhereNode},
-	{"collections.go destructuredField", 1, stopWhereNode},
-	{"cycles.go findCycles", 2, stopWhereNode},
-	{"cycles.go slotsOf", 6, stopWhereNode},
-	{"destructure_view.go refuseIncompatibleDestructuredView", 1, stopWhereNode},
-	{"detached_own.go detachedOwnCall", 1, stopWhereNode},
-	{"detached_own.go detachedOwnRefusal", 1, stopWhereNode},
-	{"diagnostics.go notYet", 1, stopWhereNode},
-	{"element_access_fields.go refuseViewElementReads", 1, stopWhereNode},
-	{"entries_provenance.go enumerationDescriptors", 2, stopWhereNode},
-	{"entries_records.go enumerationDescriptorRefusal", 2, stopWhereNode},
-	{"enum_flags.go flagWriteRefusal", 1, stopWhereNode},
-	{"enumeration_accessor_reach.go checkEnumerationReachViews", 1, stopWhereNode},
-	{"enums.go enumFields", 2, stopWhereNode},
-	{"enums.go enumObjectView", 1, stopWhereNode},
-	{"enums.go enumRefusal", 5, stopWhereNode},
-	{"enums.go enumSwitch", 2, stopWhereNode},
-	{"expression.go unparenthesizedValue", 1, stopWhereNode},
-	{"first_link_refusals.go firstLinkRefuse", 2, stopWherePosition},
-	{"from.go arrayFrom", 1, stopWhereNode},
-	{"function_expando.go functionExpandoRefusal", 1, stopWhereNode},
-	{"function_rulings.go functionAnnotations", 1, stopWhereNode},
-	{"function_rulings.go functionCallRefusal", 1, stopWhereNode},
-	{"generic.go instantiateFunctionSignature", 2, stopWhereNode},
-	{"generic.go refuseInstantiatedMutation", 1, stopWhereNode},
-	{"generic_spread_copy_reads.go checkGenericSpreadCopyReads", 2, stopWhereOrFile},
-	{"generic_void_reads.go refuseGenericVoidReads", 1, stopWhereNode},
-	{"graph_flow.go graphFlows", 1, stopWhereOrFile},
-	{"graph_records.go judgeRecordSlots", 1, stopWhereFile},
-	{"graph_types.go graphAdoptionBoundary", 2, stopWhereOrFile},
-	{"graph_types.go graphTypes", 3, stopWhereNode},
-	{"host_bindings.go hostBindingGlobalThisRefusal", 1, stopWhereNode},
-	{"host_bindings.go hostBindingRefusal", 1, stopWhereNode},
-	{"interface_cast.go interfaceCast", 1, stopWhereNode},
-	{"interface_cast.go legacyView", 3, stopWhereNode},
-	{"invariance.go literalSetterRefusal", 1, stopWhereNode},
-	{"invariance.go refuseElementWidening", 1, stopWhereNode},
-	{"invariance.go refuseFieldWidening", 2, stopWhereNode},
-	{"invariance.go wideningRefusal", 4, stopWhereNode},
-	{"iteration.go planIteration", 1, stopWhereNode},
-	{"iteration_consume.go destructureIterator", 1, stopWhereNode},
-	{"kept_check_downcast.go keptCheckDowncastRefusal", 1, stopWhereNode},
-	{"known_lowering_gaps.go knownLoweringGap", 1, stopWhereNode},
-	{"library_for_in.go forIn", 1, stopWhereNode},
-	{"library_function_expressions.go closureExpression", 1, stopWhereNode},
-	{"library_json_decode.go jsonDecodeSchema", 1, stopWhereNode},
-	{"library_json_decode.go jsonSchemaType", 2, stopWhereNode},
-	{"library_json_stringify.go jsonCall", 1, stopWhereNode},
-	{"library_method_values.go delayedArrayWritesFit", 1, stopWhereNode},
-	{"library_node_fs_file.go nodeFSFile", 1, stopWhereNode},
-	{"library_object.go objectAssignCallableSourceRefusal", 2, stopWhereNode},
-	{"library_object.go objectCallArguments", 1, stopWhereNode},
-	{"library_spread.go librarySpreadRefusal", 1, stopWhereNode},
-	{"locals.go variables", 2, stopWhereNode},
-	{"loose_slots.go looseCellWrite", 1, stopWhereFile},
-	{"loose_slots.go looseEntryStop", 2, stopWhereFile},
-	{"lower.go relationOverflowStop", 1, stopWhereProgram},
-	{"merge_refusal.go classMergeRefusal", 1, stopWhereNode},
-	{"moves.go moveRefused", 1, stopWhereNode},
-	{"namespace_value.go namespaceValueMember", 1, stopWhereNode},
-	{"namespaces.go namespaceRefusal", 2, stopWhereNode},
-	{"never_refused.go neverExpression", 3, stopWhereNode},
-	{"never_refused.go refuseAnyValue", 1, stopWhereNode},
-	{"new_class_value.go newClassValue", 1, stopWhereNode},
-	{"object.go arrayElementType", 1, stopWhereNode},
-	{"object.go arrayReduce", 1, stopWhereNode},
-	{"object.go arraySort", 1, stopWhereNode},
-	{"object.go arrayVisit", 2, stopWhereNode},
-	{"object.go objectLiteral", 2, stopWhereNode},
-	{"object.go property", 1, stopWhereNode},
-	{"object.go propertyRead", 1, stopWhereNode},
-	{"optional_widening.go optionalWideningRefusal", 1, stopWhereNode},
-	{"overload_callback_use.go overloadCallbackUse", 1, stopWhereNode},
-	{"overload_parse_tree_node.go overloadNodeTestCall", 1, stopWhereNode},
-	{"overload_phantom_result.go overloadPhantomResult", 1, stopWhereNode},
-	{"parallel.go capture", 2, stopWhereNode},
-	{"parallel.go checkParallelMap", 3, stopWhereNode},
-	{"parallel.go effect", 1, stopWhereNode},
-	{"parallel.go function", 2, stopWhereNode},
-	{"phantom_array_presence.go phantomPresenceRefused", 1, stopWhereNode},
-	{"phantom_brands.go phantomRefusal", 3, stopWhereNode},
-	{"placeholder.go placeholderResetRefusal", 1, stopWhereNode},
-	{"predicates.go predicateArgumentProof", 1, stopWhereNode},
-	{"predicates.go predicateOptionalFieldRefusal", 1, stopWhereNode},
-	{"predicates.go refused", 1, stopWhereNode},
-	{"predicates_proof.go predicateFailure", 1, stopWhereOrFile},
-	{"predicates_proof.go predicateTagDomainRefusal", 1, stopWhereNode},
-	{"program_region.go programAllocation", 1, stopWhereFile},
-	{"program_region.go selectProgramMembership", 1, stopWhereFile},
-	{"promise_into_void.go refusePromiseDiscard", 1, stopWhereNode},
-	{"promise_into_void.go refusePromiseIntoVoid", 1, stopWhereNode},
-	{"prototype.go objectPrototypeCallArguments", 3, stopWhereNode},
-	{"prototype.go prototypeRead", 2, stopWhereNode},
-	{"proven_relations.go provenRelation", 1, stopWhereNode},
-	{"records.go deleteRefusal", 1, stopWhereNode},
-	{"records.go recordAccess", 1, stopWhereNode},
-	{"records.go recordKey", 1, stopWhereNode},
-	{"records.go recordLiteral", 2, stopWhereNode},
-	{"records.go recordLiteralRead", 1, stopWhereNode},
-	{"records_declared_delete.go recordDeclaredDeleteRefusal", 1, stopWhereNode},
-	{"records_declared_keys.go declaredKeyBinding", 2, stopWhereNode},
-	{"records_declared_keys.go declaredKeyRefusal", 2, stopWhereNode},
-	{"records_declared_keys.go declaredKeyWrite", 1, stopWhereNode},
-	{"records_divergence.go recordDivergenceRefusal", 4, stopWhereNode},
-	{"refusals.go asyncGeneratorRefusal", 1, stopWhereNode},
-	{"refusals.go methodValueStop", 1, stopWhereNode},
-	{"refusals.go operatorRefusal", 1, stopWhereNode},
-	{"refusals.go refuse", 2, stopWherePosition},
-	{"refusals.go syntaxRefusal", 1, stopWhereNode},
-	{"statements.go expressionStatement", 1, stopWhereNode},
-	{"statements.go statement", 2, stopWhereNode},
-	{"tsgo.go tsgo", 1, stopWhereNode},
-	{"union_writes.go unionSlotWrite", 2, stopWhereNode},
-	{"unknown.go inProperty", 1, stopWhereNode},
-	{"view_arrays.go checkViewArrays", 3, stopWhereOrFile},
-	{"view_callable_producers.go callableProducerViewRefusal", 3, stopWhereRecorded},
-	{"view_contracts.go strictViewContract", 1, stopWhereNode},
-	{"view_lazy.go judgeCheckedViewReads", 8, stopWhereOrFile},
-	{"view_lazy.go unemittableCheckedViewRead", 5, stopWhereRecorded},
-	{"view_logical_writes.go checkViewLogicalWrites", 1, stopWhereOrFile},
-	{"view_widened.go checkViewWidenedReads", 2, stopWhereRecorded},
-	{"void_containers.go refuseVoidContainerRead", 1, stopWhereNode},
-	{"void_discards.go voidDiscards", 1, stopWhereFile},
-	{"void_reads.go refuseVoidRead", 1, stopWhereNode},
-	{"void_widening.go refuseVoidWidening", 1, stopWhereNode},
-	{"worker_environment.go refused", 1, stopWhereNode},
-	{"worker_kv.go kvRefused", 1, stopWhereNode},
+	{"lowering_ambient.go ambientRefusal", 1, stopWhereNode},
+	{"lowering_ambient.go referenceRefusal", 1, stopWherePosition},
+	{"lowering_any_members.go refuseAnyMember", 1, stopWhereNode},
+	{"lowering_arguments_length.go argumentsRefusal", 3, stopWhereNode},
+	{"lowering_brand_mint.go brandMintRefusal", 1, stopWhereNode},
+	{"lowering_callback_widening.go adaptArrayCallbackForType", 1, stopWhereNode},
+	{"lowering_cast.go castRoadValue", 1, stopWhereNode},
+	{"lowering_cast_kind_union.go kindUnionCast", 1, stopWhereNode},
+	{"lowering.go checkedClassCast", 1, stopWhereNode},
+	{"lowering.go intersectionViewTarget", 1, stopWhereNode},
+	{"lowering_cast_stop.go castStop", 3, stopWhereNode},
+	{"lowering_census_small.go censusOverload", 3, stopWhereNode},
+	{"lowering_class.go construct", 1, stopWhereNode},
+	{"lowering_class.go instantiate", 1, stopWhereNode},
+	{"lowering_class.go useOfThis", 3, stopWhereNode},
+	{"lowering_class_features.go objectKeys", 1, stopWhereNode},
+	{"lowering_class_generic_calls.go nominalTypeArguments", 1, stopWhereNode},
+	{"lowering_class_inheritance.go checkMemberOverrides", 1, stopWhereNode},
+	{"lowering_class_inheritance.go classDestructuredView", 1, stopWhereNode},
+	{"lowering_class_inheritance.go initializerReads", 2, stopWhereNode},
+	{"lowering_class_inheritance.go nominalViewRefusal", 1, stopWhereNode},
+	{"lowering_class_static.go staticClassDeclaration", 1, stopWhereNode},
+	{"lowering_class_static.go staticInitializationReads", 4, stopWhereNode},
+	{"lowering_collections.go destructuredField", 1, stopWhereNode},
+	{"lowering_cycles.go findCycles", 2, stopWhereNode},
+	{"cycle_finder.go slotsOf", 6, stopWhereNode},
+	{"lowering_destructure_view.go refuseIncompatibleDestructuredView", 1, stopWhereNode},
+	{"lowering_detached_own.go detachedOwnCall", 1, stopWhereNode},
+	{"lowering_detached_own.go detachedOwnRefusal", 1, stopWhereNode},
+	{"lowering.go notYet", 1, stopWhereNode},
+	{"lowering_element_access_fields.go refuseViewElementReads", 1, stopWhereNode},
+	{"lowering_entries_provenance.go enumerationDescriptors", 2, stopWhereNode},
+	{"lowering_entries_records.go enumerationDescriptorRefusal", 2, stopWhereNode},
+	{"lowering_enum_flags.go flagWriteRefusal", 1, stopWhereNode},
+	{"lowering_enumeration_accessor_reach.go checkEnumerationReachViews", 1, stopWhereNode},
+	{"lowering_enums.go enumFields", 2, stopWhereNode},
+	{"lowering_enums.go enumObjectView", 1, stopWhereNode},
+	{"lowering_enums.go enumRefusal", 5, stopWhereNode},
+	{"lowering_enums.go enumSwitch", 2, stopWhereNode},
+	{"lowering_expression.go unparenthesizedValue", 1, stopWhereNode},
+	{"lowering_first_link_refusals.go firstLinkRefuse", 2, stopWherePosition},
+	{"lowering_from.go arrayFrom", 1, stopWhereNode},
+	{"lowering_function_expando.go functionExpandoRefusal", 1, stopWhereNode},
+	{"lowering_function_rulings.go functionAnnotations", 1, stopWhereNode},
+	{"lowering_function_rulings.go functionCallRefusal", 1, stopWhereNode},
+	{"lowering_generic.go instantiateFunctionSignature", 2, stopWhereNode},
+	{"lowering_generic.go refuseInstantiatedMutation", 1, stopWhereNode},
+	{"lowering_generic_spread_copy_reads.go checkGenericSpreadCopyReads", 2, stopWhereOrFile},
+	{"lowering_generic_void_reads.go refuseGenericVoidReads", 1, stopWhereNode},
+	{"cycle_finder_graph_flow.go graphFlows", 1, stopWhereOrFile},
+	{"cycle_finder.go judgeRecordSlots", 1, stopWhereFile},
+	{"cycle_finder_graph_types.go graphAdoptionBoundary", 2, stopWhereOrFile},
+	{"cycle_finder_graph_types.go graphTypes", 3, stopWhereNode},
+	{"lowering_host_bindings.go hostBindingGlobalThisRefusal", 1, stopWhereNode},
+	{"lowering_host_bindings.go hostBindingRefusal", 1, stopWhereNode},
+	{"lowering_interface_cast.go interfaceCast", 1, stopWhereNode},
+	{"lowering_interface_cast.go legacyView", 3, stopWhereNode},
+	{"lowering_widening_sites.go literalSetterRefusal", 1, stopWhereNode},
+	{"lowering_widening_slots.go refuseElementWidening", 1, stopWhereNode},
+	{"lowering_widening_slots.go refuseFieldWidening", 2, stopWhereNode},
+	{"lowering_widening_sites.go wideningRefusal", 4, stopWhereNode},
+	{"lowering_iteration.go planIteration", 1, stopWhereNode},
+	{"lowering_iteration_consume.go destructureIterator", 1, stopWhereNode},
+	{"lowering_kept_check_downcast.go keptCheckDowncastRefusal", 1, stopWhereNode},
+	{"lowering_known_gaps.go knownLoweringGap", 1, stopWhereNode},
+	{"lowering_library_for_in.go forIn", 1, stopWhereNode},
+	{"lowering_library_function_expressions.go closureExpression", 1, stopWhereNode},
+	{"lowering_library_json_decode.go jsonDecodeSchema", 1, stopWhereNode},
+	{"lowering_library_json_decode.go jsonSchemaType", 2, stopWhereNode},
+	{"lowering_library_json_stringify.go jsonCall", 1, stopWhereNode},
+	{"lowering_library_method_values.go delayedArrayWritesFit", 1, stopWhereNode},
+	{"lowering_library_node_fs_file.go nodeFsFile", 1, stopWhereNode},
+	{"lowering_library_object.go objectAssignCallableSourceRefusal", 2, stopWhereNode},
+	{"lowering_library_object.go objectCallArguments", 1, stopWhereNode},
+	{"lowering_library_spread.go librarySpreadRefusal", 1, stopWhereNode},
+	{"lowering_locals.go variables", 2, stopWhereNode},
+	{"cycle_finder_loose_slots.go looseCellWrite", 1, stopWhereFile},
+	{"cycle_finder_loose_slots.go looseEntryStop", 2, stopWhereFile},
+	{"lowering.go relationOverflowStop", 1, stopWhereProgram},
+	{"lowering_merge_refusal.go classMergeRefusal", 1, stopWhereNode},
+	{"lowering_moves.go moveRefused", 1, stopWhereNode},
+	{"lowering_namespace_value.go namespaceValueMember", 1, stopWhereNode},
+	{"lowering_namespaces.go namespaceRefusal", 2, stopWhereNode},
+	{"lowering_never_refused.go neverExpression", 3, stopWhereNode},
+	{"lowering_never_refused.go refuseAnyValue", 1, stopWhereNode},
+	{"lowering_new_class_value.go newClassValue", 1, stopWhereNode},
+	{"lowering_object.go arrayElementType", 1, stopWhereNode},
+	{"lowering_library_methods.go arrayReduce", 1, stopWhereNode},
+	{"lowering_library_methods.go arraySort", 1, stopWhereNode},
+	{"lowering_library_methods.go arrayVisit", 2, stopWhereNode},
+	{"lowering_object.go objectLiteral", 2, stopWhereNode},
+	{"lowering_property.go property", 1, stopWhereNode},
+	{"lowering_property.go propertyRead", 1, stopWhereNode},
+	{"lowering_optional_widening.go optionalWideningRefusal", 1, stopWhereNode},
+	{"lowering_overload_callback_use.go overloadCallbackUse", 1, stopWhereNode},
+	{"lowering_overload_parse_tree_node.go overloadNodeTestCall", 1, stopWhereNode},
+	{"lowering_overload_phantom_result.go overloadPhantomResult", 1, stopWhereNode},
+	{"parallel_proof.go capture", 2, stopWhereNode},
+	{"lowering_parallel.go checkParallelMap", 3, stopWhereNode},
+	{"parallel_proof.go effect", 1, stopWhereNode},
+	{"parallel_proof.go function", 2, stopWhereNode},
+	{"lowering_phantom_array_presence.go phantomPresenceRefused", 1, stopWhereNode},
+	{"lowering_phantom_brands.go phantomRefusal", 3, stopWhereNode},
+	{"lowering_placeholder.go placeholderResetRefusal", 1, stopWhereNode},
+	{"lowering_predicates.go predicateArgumentProof", 1, stopWhereNode},
+	{"lowering_predicates.go predicateOptionalFieldRefusal", 1, stopWhereNode},
+	{"predicate_flow_proof.go refused", 1, stopWhereNode},
+	{"lowering_predicates_proof.go predicateFailure", 1, stopWhereOrFile},
+	{"lowering_predicates_proof.go predicateTagDomainRefusal", 1, stopWhereNode},
+	{"lowering_program_region.go programAllocation", 1, stopWhereFile},
+	{"lowering_program_region.go selectProgramMembership", 1, stopWhereFile},
+	{"lowering_promise_into_void.go refusePromiseDiscard", 1, stopWhereNode},
+	{"lowering_promise_into_void.go refusePromiseIntoVoid", 1, stopWhereNode},
+	{"lowering_prototype.go objectPrototypeCallArguments", 3, stopWhereNode},
+	{"lowering_prototype.go prototypeRead", 2, stopWhereNode},
+	{"lowering_proven_relations.go provenRelation", 1, stopWhereNode},
+	{"lowering_records.go deleteRefusal", 1, stopWhereNode},
+	{"lowering_records.go recordAccess", 1, stopWhereNode},
+	{"lowering_records.go recordKey", 1, stopWhereNode},
+	{"lowering_records.go recordLiteral", 2, stopWhereNode},
+	{"lowering_records.go recordLiteralRead", 1, stopWhereNode},
+	{"lowering_records_declared_delete.go recordDeclaredDeleteRefusal", 1, stopWhereNode},
+	{"lowering_records_declared_keys.go declaredKeyBinding", 2, stopWhereNode},
+	{"lowering_records_declared_keys.go declaredKeyRefusal", 2, stopWhereNode},
+	{"lowering_records_declared_keys.go declaredKeyWrite", 1, stopWhereNode},
+	{"lowering_records_divergence.go recordDivergenceRefusal", 4, stopWhereNode},
+	{"lowering_refusals.go asyncGeneratorRefusal", 1, stopWhereNode},
+	{"lowering_refusals.go methodValueStop", 1, stopWhereNode},
+	{"lowering_refusals.go operatorRefusal", 1, stopWhereNode},
+	{"lowering_refusals.go refuse", 2, stopWherePosition},
+	{"lowering_refusals.go syntaxRefusal", 1, stopWhereNode},
+	{"lowering_statements.go expressionStatement", 1, stopWhereNode},
+	{"lowering_statements.go statement", 2, stopWhereNode},
+	{"lowering_tsgo.go tsgo", 1, stopWhereNode},
+	{"lowering_union_writes.go unionSlotWrite", 2, stopWhereNode},
+	{"lowering_unknown.go inProperty", 1, stopWhereNode},
+	{"lowering_view_arrays.go checkViewArrays", 3, stopWhereOrFile},
+	{"lowering_view_callable_producers.go callableProducerViewRefusal", 3, stopWhereRecorded},
+	{"lowering_view_contracts.go strictViewContract", 1, stopWhereNode},
+	{"lowering_view_lazy.go judgeCheckedViewReads", 8, stopWhereOrFile},
+	{"lowering_view_lazy.go unemittableCheckedViewRead", 5, stopWhereRecorded},
+	{"lowering_view_logical_writes.go checkViewLogicalWrites", 1, stopWhereOrFile},
+	{"lowering_view_widened.go checkViewWidenedReads", 2, stopWhereRecorded},
+	{"lowering_void_containers.go refuseVoidContainerRead", 1, stopWhereNode},
+	{"lowering_void_discards.go voidDiscards", 1, stopWhereFile},
+	{"lowering_void_reads.go refuseVoidRead", 1, stopWhereNode},
+	{"lowering_void_widening.go refuseVoidWidening", 1, stopWhereNode},
+	{"worker_environment_rules.go refused", 1, stopWhereNode},
+	{"worker_environment_rules.go kvRefused", 1, stopWhereNode},
 }
 
 // A judging pass's stop names where it lies through stopWhere, which in a first-link lowering never names the file
-// alone, so the lowering places it in a unit and traps that unit, where a stop naming only the file was a Gap that gave up the
-// rest of the pass: checkAccessorSpreads and checkRangeUnionReads did on tsc (#nxb3xh1). The judging passes are
+// alone, so the lowering places it in a unit and traps that unit, where a stop naming only the file was a Gap that gave
+// up the rest of the pass: checkAccessorSpreads and checkRangeUnionReads did on tsc (#nxb3xh1). The judging passes are
 // what lower.go hands firstLinkPass with rewrites false, read from its AST, and a pass's reach is every function
 // of the package it calls, or hands on as a value, transitively, by name alone, so a name two functions share
 // brings both in. The test fails on a NotYet or a Refused made in that reach whose Where isn't a call of
@@ -210,11 +210,11 @@ var stopWhereAllowed = []struct {
 // package, and the allowance holds body lowering's own stops, each at its node, beside the passes' stops that
 // still name the file alone.
 // Mutant: checkRangeUnionReads' Where put back to l.result.Source; this goes red.
-func TestJudgingPassStopsNameTheirWhereThroughStopWhere(t *testing.T) {
-	t.Parallel()
-	entries, err := os.ReadDir(".")
-	if err != nil {
-		t.Fatal(err)
+func TestJudgingPassStopsNameTheirWhereThroughStopWhere(test *testing.T) {
+	test.Parallel()
+	entries, readDirectoryError := os.ReadDir(".")
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	type declared struct {
 		key  string
@@ -230,13 +230,13 @@ func TestJudgingPassStopsNameTheirWhereThroughStopWhere(t *testing.T) {
 		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".go") || strings.HasSuffix(entry.Name(), "_test.go") {
 			continue
 		}
-		source, err := os.ReadFile(entry.Name())
-		if err != nil {
-			t.Fatal(err)
+		source, readError := os.ReadFile(entry.Name())
+		if readError != nil {
+			test.Fatal(readError)
 		}
-		file, err := parser.ParseFile(files, entry.Name(), source, 0)
-		if err != nil {
-			t.Fatal(err)
+		file, parseFileError := parser.ParseFile(files, entry.Name(), source, 0)
+		if parseFileError != nil {
+			test.Fatal(parseFileError)
 		}
 		sources[entry.Name()] = source
 		if entry.Name() == "lower.go" {
@@ -244,9 +244,9 @@ func TestJudgingPassStopsNameTheirWhereThroughStopWhere(t *testing.T) {
 		}
 		imports[file] = map[string]bool{}
 		for _, spec := range file.Imports {
-			path, err := strconv.Unquote(spec.Path.Value)
-			if err != nil {
-				t.Fatal(err)
+			path, unquoteError := strconv.Unquote(spec.Path.Value)
+			if unquoteError != nil {
+				test.Fatal(unquoteError)
 			}
 			name := path[strings.LastIndexByte(path, '/')+1:]
 			if spec.Name != nil {
@@ -259,11 +259,14 @@ func TestJudgingPassStopsNameTheirWhereThroughStopWhere(t *testing.T) {
 			if !isFunction || function.Body == nil {
 				continue
 			}
-			functions[function.Name.Name] = append(functions[function.Name.Name], declared{key: entry.Name() + " " + function.Name.Name, file: file, body: function.Body})
+			functions[function.Name.Name] = append(
+				functions[function.Name.Name],
+				declared{key: entry.Name() + " " + function.Name.Name, file: file, body: function.Body},
+			)
 		}
 	}
 	if lowerFile == nil {
-		t.Fatal("no lower.go to read the judging passes from")
+		test.Fatal("no lower.go to read the judging passes from")
 	}
 	// named is the name an expression gives a function of the package, by an identifier or a selector, or "" for
 	// another package's.
@@ -319,7 +322,11 @@ func TestJudgingPassStopsNameTheirWhereThroughStopWhere(t *testing.T) {
 	})
 	for _, pass := range []string{"checkAccessorSpreads", "checkRangeUnionReads", "checkViewWidenedReads"} {
 		if !passes[pass] || !reached[pass] {
-			t.Fatalf("%s isn't read as a judging pass from lower.go (passes %v), so the walk below proves nothing", pass, slices.Sorted(maps.Keys(passes)))
+			test.Fatalf(
+				"%s isn't read as a judging pass from lower.go (passes %v), so the walk below proves nothing",
+				pass,
+				slices.Sorted(maps.Keys(passes)),
+			)
 		}
 	}
 	for len(queue) > 0 {
@@ -338,7 +345,8 @@ func TestJudgingPassStopsNameTheirWhereThroughStopWhere(t *testing.T) {
 				if !isLiteral {
 					return true
 				}
-				if kind, isIdent := literal.Type.(*ast.Ident); !isIdent || kind.Name != "NotYet" && kind.Name != "Refused" {
+				if kind, isIdent := literal.Type.(*ast.Ident); !isIdent ||
+					kind.Name != "NotYet" && kind.Name != "Refused" {
 					return true
 				}
 				where := "no Where"
@@ -350,7 +358,8 @@ func TestJudgingPassStopsNameTheirWhereThroughStopWhere(t *testing.T) {
 					if key, isKey := field.Key.(*ast.Ident); !isKey || key.Name != "Where" {
 						continue
 					}
-					if call, isCall := field.Value.(*ast.CallExpr); isCall && named(function.file, call.Fun) == "stopWhere" {
+					if call, isCall := field.Value.(*ast.CallExpr); isCall &&
+						named(function.file, call.Fun) == "stopWhere" {
 						return true
 					}
 					start, end := files.Position(field.Value.Pos()), files.Position(field.Value.End())
@@ -365,7 +374,7 @@ func TestJudgingPassStopsNameTheirWhereThroughStopWhere(t *testing.T) {
 	allowed := map[string]int{}
 	for _, allowance := range stopWhereAllowed {
 		if _, twice := allowed[allowance.function]; twice || allowance.why == "" {
-			t.Errorf("%s is allowed twice, or with no why", allowance.function)
+			test.Errorf("%s is allowed twice, or with no why", allowance.function)
 		}
 		allowed[allowance.function] = allowance.stops
 	}
@@ -374,10 +383,19 @@ func TestJudgingPassStopsNameTheirWhereThroughStopWhere(t *testing.T) {
 	maps.Copy(keys, counted)
 	for _, key := range slices.Sorted(maps.Keys(keys)) {
 		if counted[key] != allowed[key] {
-			wrong = append(wrong, key+": "+strconv.Itoa(counted[key])+" stops whose Where isn't stopWhere's ("+strings.Join(wheres[key], "; ")+"), allowed "+strconv.Itoa(allowed[key]))
+			wrong = append(wrong, key+
+				": "+
+				strconv.Itoa(counted[key])+
+				" stops whose Where isn't stopWhere's ("+
+				strings.Join(wheres[key], "; ")+
+				"), allowed "+
+				strconv.Itoa(allowed[key]))
 		}
 	}
 	if len(wrong) > 0 {
-		t.Errorf("a judging pass reaches stops whose Where isn't stopWhere's, which may place in no unit and leave the pass's judgment abandoned; give each its where through l.stopWhere (stop_where.go), or allow it in stopWhereAllowed with why:\n%s", strings.Join(wrong, "\n"))
+		test.Errorf(
+			"a judging pass reaches stops whose Where isn't stopWhere's, which may place in no unit and leave the pass's judgment abandoned; give each its where through l.stopWhere (lowering_stop_where.go), or allow it in stopWhereAllowed with why:\n%s",
+			strings.Join(wrong, "\n"),
+		)
 	}
 }

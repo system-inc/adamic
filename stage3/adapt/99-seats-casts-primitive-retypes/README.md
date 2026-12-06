@@ -6,4 +6,4 @@ Adamic ruled these adaptations on Nov 3 2026 (#b5w3ycg, the primitive targets); 
 
 The resolver retype was removed because the reader reproduced the refusal from `Extension | undefined`: primitive targets are refused before the lowering checks whether the cast drops `undefined`.
 
-The primitive rule at `docs/rulings.md:11`, the undefined-removal rule at `:30`, and the temporary adaptation rule at `:410` govern this change. The adapter requires the owner's `@internal` JSDoc tag on both inputs and pins the full before and after AST owner text. Stock JavaScript and declarations emitted with `stripInternal` stay byte-identical.
+The primitive rule at `documentation/rulings.md:11`, the undefined-removal rule at `:30`, and the temporary adaptation rule at `:410` govern this change. The adapter requires the owner's `@internal` JSDoc tag on both inputs and pins the full before and after AST owner text. Stock JavaScript and declarations emitted with `stripInternal` stay byte-identical.

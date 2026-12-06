@@ -19,8 +19,8 @@ import (
 // Node's assertNever throws there, and Adamic traps at the read, before the call. Node's words differ, so
 // stdout and the exit are held to Node and stderr to the trap's own words. The stops are pinned below,
 // and the mutants in testdata/never_enum_argument/mutants.md.
-func TestNeverEnumArgumentAgreesWithNode(t *testing.T) {
-	t.Parallel()
+func TestNeverEnumArgumentAgreesWithNode(test *testing.T) {
+	test.Parallel()
 	for name, stdout := range map[string]string{
 		"binder":    "2 1 0\n",
 		"reverse":   "1 0 2\n",
@@ -28,39 +28,59 @@ func TestNeverEnumArgumentAgreesWithNode(t *testing.T) {
 		"statistic": "Files: 12\nCheck time: 1.23s\nMemory used: 57K\n",
 		"two_paths": "left right l r\n",
 	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/never_enum_argument", name+".ts"))
-			if err != nil {
-				t.Fatal(err)
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/never_enum_argument", name+".ts"),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			program, err := lowered(t, path)
-			if err != nil {
-				t.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
-			truth := onNode(t, path)
+			truth := onNode(test, path)
 			if truth.exitCode != 0 || string(truth.stdout) != stdout {
-				t.Fatalf("Node must print %q: exit %d, stdout %q, stderr %q", stdout, truth.exitCode, truth.stdout, truth.stderr)
+				test.Fatalf(
+					"Node must print %q: exit %d, stdout %q, stderr %q",
+					stdout,
+					truth.exitCode,
+					truth.stdout,
+					truth.stderr,
+				)
 			}
-			backend := onJavaScriptBackend(t, program)
+			backend := onJavaScriptBackend(test, program)
 			if difference := disagreement(truth, backend); difference != "" {
-				t.Fatalf("javascript: %s; stdout %q stderr %q exit %d", difference, backend.stdout, backend.stderr, backend.exitCode)
+				test.Fatalf(
+					"javascript: %s; stdout %q stderr %q exit %d",
+					difference,
+					backend.stdout,
+					backend.stderr,
+					backend.exitCode,
+				)
 			}
-			actual, leaked, comparable := nativelyCheckingLeaks(t, program, true)
+			actual, leaked, comparable := nativelyCheckingLeaks(test, program, true)
 			if leaked != "" {
-				t.Fatalf("leaks: %s", leaked)
+				test.Fatalf("leaks: %s", leaked)
 			}
 			if comparable {
 				if difference := disagreement(truth, actual); difference != "" {
-					t.Fatalf("native: %s; stdout %q stderr %q exit %d", difference, actual.stdout, actual.stderr, actual.exitCode)
+					test.Fatalf(
+						"native: %s; stdout %q stderr %q exit %d",
+						difference,
+						actual.stdout,
+						actual.stderr,
+						actual.exitCode,
+					)
 				}
 			}
 		})
 	}
 }
 
-func TestNeverEnumArgumentTrapsBeforeTheCall(t *testing.T) {
-	t.Parallel()
+func TestNeverEnumArgumentTrapsBeforeTheCall(test *testing.T) {
+	test.Parallel()
 	for _, pin := range []struct {
 		name, stdout, value, identity string
 	}{
@@ -71,26 +91,49 @@ func TestNeverEnumArgumentTrapsBeforeTheCall(t *testing.T) {
 		{"two_paths_out_switch", "left right l r\n", "5", "Side"},
 		{"two_paths_out_if", "left right l r\n", "6", "Side"},
 	} {
-		t.Run(pin.name, func(t *testing.T) {
-			t.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/never_enum_argument", pin.name+".ts"))
-			if err != nil {
-				t.Fatal(err)
+		test.Run(pin.name, func(test *testing.T) {
+			test.Parallel()
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/never_enum_argument", pin.name+".ts"),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			program, err := lowered(t, path)
-			if err != nil {
-				t.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
-			truth := onNode(t, path)
-			if truth.exitCode != 70 || string(truth.stdout) != pin.stdout || !strings.Contains(string(truth.stderr), "Illegal value: "+pin.value+"\n") {
-				t.Fatalf("Node must print %q and throw assertNever's Illegal value: %s: exit %d, stdout %q, stderr %q", pin.stdout, pin.value, truth.exitCode, truth.stdout, truth.stderr)
+			truth := onNode(test, path)
+			if truth.exitCode != 70 ||
+				string(truth.stdout) != pin.stdout ||
+				!strings.Contains(string(truth.stderr), "Illegal value: "+pin.value+"\n") {
+				test.Fatalf(
+					"Node must print %q and throw assertNever's Illegal value: %s: exit %d, stdout %q, stderr %q",
+					pin.stdout,
+					pin.value,
+					truth.exitCode,
+					truth.stdout,
+					truth.stderr,
+				)
 			}
 			// The trap's own words, which assertNever's throw can't print: the read stopped before the call.
-			want := run{stdout: truth.stdout, stderr: []byte("adamic: panic: unreachable value " + pin.value + " for numeric enum " + pin.identity + "\n"), exitCode: 70}
-			native, _, _ := nativelyCheckingLeaks(t, program, false)
-			for backend, result := range map[string]run{"native": native, "javascript": onJavaScriptBackend(t, program)} {
+			want := run{stdout: truth.stdout, stderr: []byte(
+				"adamic: panic: unreachable value " + pin.value + " for numeric enum " + pin.identity + "\n",
+			), exitCode: 70}
+			native, _, _ := nativelyCheckingLeaks(test, program, false)
+			for backend, result := range map[string]run{
+				"native":     native,
+				"javascript": onJavaScriptBackend(test, program),
+			} {
 				if difference := disagreement(want, result); difference != "" {
-					t.Errorf("%s: %s; exit %d, stdout %q, stderr %q", backend, difference, result.exitCode, result.stdout, result.stderr)
+					test.Errorf(
+						"%s: %s; exit %d, stdout %q, stderr %q",
+						backend,
+						difference,
+						result.exitCode,
+						result.stdout,
+						result.stderr,
+					)
 				}
 			}
 		})
@@ -99,24 +142,27 @@ func TestNeverEnumArgumentTrapsBeforeTheCall(t *testing.T) {
 
 // The stops keep today's words: a never read with a write between it and its narrowing (write_between,
 // enumNeverReadGap), and an argument that is no never read at all (not_a_read).
-func TestNeverEnumArgumentStops(t *testing.T) {
-	t.Parallel()
+func TestNeverEnumArgumentStops(test *testing.T) {
+	test.Parallel()
 	const condition = "a call whose argument for a never parameter isn't a rulings.md:76 never read"
 	for name, location := range map[string]string{
-		"write_between": "20:21",
+		"write_between": "20:24",
 		"not_a_read":    "9:13",
 	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			file := name + ".ts"
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/never_enum_argument", file))
-			if err != nil {
-				t.Fatal(err)
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/never_enum_argument", file),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			_, err = lowered(t, path)
+			_, loweredError := lowered(test, path)
 			var notYet *lower.NotYet
-			if !errors.As(err, &notYet) || !strings.Contains(err.Error(), file+":"+location+": stage 0 can't lower "+condition+" yet") {
-				t.Fatalf("want a stop at %s:%s with %q, got %v", file, location, condition, err)
+			if !errors.As(loweredError, &notYet) ||
+				!strings.Contains(loweredError.Error(), file+":"+location+": stage 0 can't lower "+condition+" yet") {
+				test.Fatalf("want a stop at %s:%s with %q, got %v", file, location, condition, loweredError)
 			}
 		})
 	}

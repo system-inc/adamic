@@ -118,7 +118,7 @@ under stage3/census/timer-call-queue/.
 ## Polling queue composition
 
 Adamic and Compiler, task #0gj665k, Nov 14 00:59Z. The fixed-layout NodeArray
-road in docs/rulings.md:76 does not admit PollingIntervalQueue.
+road in documentation/rulings.md:76 does not admit PollingIntervalQueue.
 internal/lower/node_array.go:nodeArrayLayoutOf keys on checker-resolved
 declaration ancestry reaching the library Array/ReadonlyArray, a represented
 numeric index element contract, and the actual extra properties. It does not

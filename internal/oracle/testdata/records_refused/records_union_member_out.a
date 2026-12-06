@@ -1,21 +1,21 @@
 // a-check: refused a dictionary read through a declared property narrower than its values (Options | Printer seen as Printer: omitTrailingSemicolon is declared boolean
 type OptionValue = string | number | boolean | undefined;
 interface Options {
-	newLine?: number;
-	removeComments?: boolean;
-	target?: number;
-	[option: string]: OptionValue;
+    newLine?: number;
+    removeComments?: boolean;
+    target?: number;
+    [option: string]: OptionValue;
 }
 interface Printer {
-	newLine?: number;
-	removeComments?: boolean;
-	omitTrailingSemicolon?: boolean;
+    newLine?: number;
+    removeComments?: boolean;
+    omitTrailingSemicolon?: boolean;
 }
 function omit(printer: Printer): boolean {
-	return printer.omitTrailingSemicolon === true;
+    return printer.omitTrailingSemicolon === true;
 }
 function pass(options: Options | Printer): boolean {
-	return omit(options);
+    return omit(options);
 }
 const options: Options = { target: 2 };
 options['omitTrailingSemicolon'] = 'no';

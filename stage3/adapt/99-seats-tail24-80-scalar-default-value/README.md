@@ -19,15 +19,15 @@ The helper, as upstream 6.0.3 declares it inside `generateOptionOutput`:
 
 ```ts
 function formatDefaultValue(
-    defaultValue: CommandLineOption["defaultValueDescription"],
-    type: CommandLineOption["type"],
+    defaultValue: CommandLineOption['defaultValueDescription'],
+    type: CommandLineOption['type'],
 ) {
-    return defaultValue !== undefined && typeof type === "object"
-        // e.g. ScriptTarget.ES2015 -> "es6/es2015"
-        ? arrayFrom(type.entries())
-            .filter(([, value]) => value === defaultValue)
-            .map(([name]) => name)
-            .join("/")
+    return defaultValue !== undefined && typeof type === 'object'
+        ? // e.g. ScriptTarget.ES2015 -> "es6/es2015"
+          arrayFrom(type.entries())
+              .filter(([, value]) => value === defaultValue)
+              .map(([name]) => name)
+              .join('/')
         : String(defaultValue);
 }
 ```
@@ -39,12 +39,13 @@ earlier adapter changes in the helper.
 Its one call, the only other read of its name in the file:
 
 ```ts
-const defaultValueDescription = typeof option.defaultValueDescription === "object"
-    ? getDiagnosticText(option.defaultValueDescription)
-    : formatDefaultValue(
-        option.defaultValueDescription,
-        option.type === "list" || option.type === "listOrElement" ? option.element.type : option.type,
-    );
+const defaultValueDescription =
+    typeof option.defaultValueDescription === 'object'
+        ? getDiagnosticText(option.defaultValueDescription)
+        : formatDefaultValue(
+              option.defaultValueDescription,
+              option.type === 'list' || option.type === 'listOrElement' ? option.element.type : option.type,
+          );
 ```
 
 The first parameter is written `CommandLineOption["defaultValueDescription"]`.

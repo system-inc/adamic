@@ -8,7 +8,7 @@ injectClassNamedEvaluationHelperBlockIfMissing shape, agreeing with Node nativel
 
 ## 1. The distinct-value test dropped: two members whose kinds share a value pass
 
-File: internal/lower/overload_kind_extract.go
+File: internal/lower/lowering_overload_kind_extract.go
 
 Old:
 

@@ -7,10 +7,10 @@ guarded union-field read, and calls the real census unit-end hook with
 `LATENT_TAIL=1`. The guard runs in an isolated child of the current test binary;
 it does not build a compiler. Its fixture execution takes less than one second.
 
-| Mutant | Changed line | Case made red | Observed result |
-| --- | --- | --- | --- |
+| Mutant                    | Changed line                                                                                                 | Case made red                                        | Observed result                                              |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- | ------------------------------------------------------------ |
 | Copy finalized state back | After `probe := l.latentSnapshot()` in the scoped-tail implementation, add `defer func() { *l = *probe }()`. | `TestLatentScopedTailRecordStopOwnsSnapshotLoom03dg` | Child exits 1: `tail copied mutations into unit/base state`. |
-| Bypass the enabled tail | In `latentFinishUnit`, replace the `LATENT_TAIL` condition with an unconditional return. | `TestLatentScopedTailRecordStopOwnsSnapshotLoom03dg` | Child exits 1: `missing tail finding: []`. |
+| Bypass the enabled tail   | In `latentFinishUnit`, replace the `LATENT_TAIL` condition with an unconditional return.                     | `TestLatentScopedTailRecordStopOwnsSnapshotLoom03dg` | Child exits 1: `missing tail finding: []`.                   |
 
 Both mutations were applied to separate scratch copies of the actual overlay
 source; neither is retained in the implementation. The restored guard exits 0.

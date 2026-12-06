@@ -1,7 +1,7 @@
 // splice with a spread among its items resolves its start as splice does before anything is removed, and
 // clamps its count to what's there (#p1qw4kf). Each row prints what was removed and the array after.
 function show(label: string, removed: number[], left: number[]): void {
-	console.log(`${label}: [${removed.join(',')}] [${left.join(',')}]`);
+    console.log(`${label}: [${removed.join(',')}] [${left.join(',')}]`);
 }
 
 const items = [8, 9];

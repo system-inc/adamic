@@ -1,13 +1,13 @@
-diff --git a/internal/lower/invariance.go b/internal/lower/invariance.go
-index fa6e019c2..1bbfa962e 100644
---- a/internal/lower/invariance.go
-+++ b/internal/lower/invariance.go
-@@ -776,8 +776,7 @@ func (l *lowering) unionAdditionDistinguishable(added *checker.Type, source []*c
- 	if l.unbranded(added) == added && !checker.IsTupleType(added) &&
- 		(l.isArrayType(added) || l.isLibraryType(added, "ReadonlyArray")) {
+diff --git a/internal/lower/lowering_invariance.go b/internal/lower/lowering_invariance.go
+index 008c51c291..6a358d5f88 100644
+--- a/internal/lower/lowering_invariance.go
++++ b/internal/lower/lowering_invariance.go
+@@ -923,8 +923,7 @@ func (lowering *lowering) unionAdditionDistinguishable(added *checker.Type, sour
+ 	if lowering.unbranded(added) == added && !checker.IsTupleType(added) &&
+ 		(lowering.isArrayType(added) || lowering.isLibraryType(added, "ReadonlyArray")) {
  		for _, arm := range source {
 -			if arm.Flags()&(unresolved|checker.TypeFlagsIntersection|checker.TypeFlagsNonPrimitive) != 0 ||
--				!l.arrayExcludedArm(arm) {
+-				!lowering.arrayExcludedArm(arm) {
 +			if arm.Flags()&(unresolved|checker.TypeFlagsIntersection|checker.TypeFlagsNonPrimitive) != 0 {
  				return false
  			}

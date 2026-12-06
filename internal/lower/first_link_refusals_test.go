@@ -11,18 +11,20 @@ import (
 	"testing"
 )
 
-// firstLinkPrecheckGap holds firstLinkRefuse's pre-checks to refuse's, by name and in order: the l.<check>(module)
-// calls refuse makes before its contracts walk are firstLinkRefuse's list, which ends with firstLinkContracts, its
-// copy of that walk. A pre-check refuse gains and firstLinkRefuse doesn't would go unjudged in a first-link
-// lowering with nothing saying so. It's empty when they agree.
+// firstLinkPrecheckGap holds firstLinkRefuse's pre-checks to refuse's, by name and in order: the
+// lowering.<check>(module) calls refuse makes before its contracts walk are firstLinkRefuse's list, which ends with
+// firstLinkContracts, its copy of that walk. A pre-check refuse gains and firstLinkRefuse doesn't would go unjudged
+// in a first-link lowering with nothing saying so. It's empty when they agree.
 func firstLinkPrecheckGap(refusals, firstLink string) string {
 	function := func(source, name string) *ast.FuncDecl {
-		file, err := parser.ParseFile(token.NewFileSet(), name+".go", source, 0)
-		if err != nil {
+		file, parseFileError := parser.ParseFile(token.NewFileSet(), name+".go", source, 0)
+		if parseFileError != nil {
 			return nil
 		}
 		for _, declaration := range file.Decls {
-			if found, isFunction := declaration.(*ast.FuncDecl); isFunction && found.Name.Name == name && found.Body != nil {
+			if found, isFunction := declaration.(*ast.FuncDecl); isFunction &&
+				found.Name.Name == name &&
+				found.Body != nil {
 				return found
 			}
 		}
@@ -33,8 +35,8 @@ func firstLinkPrecheckGap(refusals, firstLink string) string {
 	if refuse == nil || firstLinkRefuse == nil {
 		return "refuse or firstLinkRefuse not found"
 	}
-	// refuse's pre-checks are its top-level `if err := l.<check>(module); err != nil` statements, before the
-	// contracts walk is assigned.
+	// refuse's pre-checks are its top-level `if <check>Error := lowering.<check>(module); <check>Error != nil`
+	// statements, before the contracts walk is assigned.
 	var want []string
 	for _, statement := range refuse.Body.List {
 		if assignment, isAssignment := statement.(*ast.AssignStmt); isAssignment && len(assignment.Lhs) == 1 {
@@ -55,7 +57,7 @@ func firstLinkPrecheckGap(refusals, firstLink string) string {
 			continue
 		}
 		if method, isMethod := call.Fun.(*ast.SelectorExpr); isMethod {
-			if receiver, isReceiver := method.X.(*ast.Ident); isReceiver && receiver.Name == "l" {
+			if receiver, isReceiver := method.X.(*ast.Ident); isReceiver && receiver.Name == "lowering" {
 				want = append(want, method.Sel.Name)
 			}
 		}
@@ -99,42 +101,42 @@ func firstLinkPrecheckGap(refusals, firstLink string) string {
 	return ""
 }
 
-// readRefusalSources reads refusals.go and first_link_refusals.go.
-func readRefusalSources(t *testing.T) (string, string) {
-	t.Helper()
-	refusals, err := os.ReadFile("refusals.go")
-	if err != nil {
-		t.Fatal(err)
+// readRefusalSources reads lowering_refusals.go and lowering_first_link_refusals.go.
+func readRefusalSources(test *testing.T) (string, string) {
+	test.Helper()
+	refusals, readError := os.ReadFile("lowering_refusals.go")
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	firstLink, err := os.ReadFile("first_link_refusals.go")
-	if err != nil {
-		t.Fatal(err)
+	firstLink, readError := os.ReadFile("lowering_first_link_refusals.go")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	return string(refusals), string(firstLink)
 }
 
 // A first-link lowering runs every pre-check refuse runs, by name and in refuse's order.
-func TestFirstLinkRefuseRunsRefusesPrechecks(t *testing.T) {
-	t.Parallel()
-	// Reads: internal/lower/refusals.go
-	// Reads: internal/lower/first_link_refusals.go
-	refusals, firstLink := readRefusalSources(t)
+func TestFirstLinkRefuseRunsRefusesPrechecks(test *testing.T) {
+	test.Parallel()
+	// Reads: internal/lower/lowering_refusals.go
+	// Reads: internal/lower/lowering_first_link_refusals.go
+	refusals, firstLink := readRefusalSources(test)
 	if gap := firstLinkPrecheckGap(refusals, firstLink); gap != "" {
-		t.Fatal(gap)
+		test.Fatal(gap)
 	}
 }
 
 // Mutant: firstLinkRefuse's list without one of refuse's pre-checks, and the guard goes red.
-func TestFirstLinkRefuseDroppedPrecheckMutant(t *testing.T) {
-	t.Parallel()
-	// Reads: internal/lower/refusals.go
-	// Reads: internal/lower/first_link_refusals.go
-	refusals, firstLink := readRefusalSources(t)
-	mutant := strings.Replace(firstLink, "l.mergedFieldRulings, ", "", 1)
+func TestFirstLinkRefuseDroppedPrecheckMutant(test *testing.T) {
+	test.Parallel()
+	// Reads: internal/lower/lowering_refusals.go
+	// Reads: internal/lower/lowering_first_link_refusals.go
+	refusals, firstLink := readRefusalSources(test)
+	mutant := strings.Replace(firstLink, "\t\tlowering.mergedFieldRulings,\n", "", 1)
 	if mutant == firstLink {
-		t.Fatal("the mutant found no l.mergedFieldRulings in firstLinkRefuse's list")
+		test.Fatal("the mutant found no lowering.mergedFieldRulings in firstLinkRefuse's list")
 	}
 	if gap := firstLinkPrecheckGap(refusals, mutant); !strings.Contains(gap, "mergedFieldRulings") {
-		t.Fatalf("dropping a pre-check: got %q, want the guard to name mergedFieldRulings", gap)
+		test.Fatalf("dropping a pre-check: got %q, want the guard to name mergedFieldRulings", gap)
 	}
 }

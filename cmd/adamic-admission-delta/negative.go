@@ -22,7 +22,7 @@ type negativeWitness struct {
 	DeclaredType      string `json:"declared_type"`
 	RepairFrom        string `json:"repair_from"`
 	RepairTo          string `json:"repair_to"`
-	TypeCorrectSHA256 string `json:"type_correct_sha256"`
+	TypeCorrectSha256 string `json:"type_correct_sha256"`
 	Exit              int    `json:"exit"`
 	Stderr            string `json:"stderr"`
 	// Column is castFailedForm's alone: where, on Declaration's line, the cast's as keyword starts, 1-based. The
@@ -34,44 +34,60 @@ type negativeWitnessList struct {
 	Witnesses map[string]negativeWitness `json:"witnesses"`
 }
 
+// castFailedForm is a .ts program that lies about a declared type and stops at the tag test a cast inserts
+// (rulings.md:9, Oct 6), applied by Adamic on #b5w3ycg (Nov 16) as one of rulings.md:385's inserted checks.
+// The stop names no position, so the entry names the cast's line and column, and its one-place repair keeps
+// that cast and agrees with Node, which shows the check doesn't fire on a true claim. In .a these casts are
+// refused, so an entry is .ts alone.
+const castFailedForm = "cast_failed"
+
 func contentHash(source []byte) string {
 	hash := sha256.Sum256(source)
 	return fmt.Sprintf("%x", hash)
 }
 func validContentHash(hash string) bool {
-	decoded, err := hex.DecodeString(hash)
-	return err == nil && len(decoded) == sha256.Size && hash == strings.ToLower(hash)
+	decoded, decodeStringError := hex.DecodeString(hash)
+	return decodeStringError == nil && len(decoded) == sha256.Size && hash == strings.ToLower(hash)
 }
 func readNegativeWitnesses(path string) (negativeWitnessList, error) {
 	var list negativeWitnessList
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return list, err
+	data, readError := os.ReadFile(path)
+	if readError != nil {
+		return list, readError
 	}
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
-	if err = decoder.Decode(&list); err != nil {
-		return list, err
+	if decodeError := decoder.Decode(&list); decodeError != nil {
+		return list, decodeError
 	}
-	var extra any
-	if err = decoder.Decode(&extra); err != io.EOF {
+	var extra json.RawMessage
+	if decodeError := decoder.Decode(&extra); decodeError != io.EOF {
 		return list, fmt.Errorf("negative witness list has trailing JSON")
 	}
-	if !strings.Contains(list.Comment, "Adding an entry is a ruling") || !strings.Contains(list.Comment, "@system_adamic") || list.Witnesses == nil {
+	if !strings.Contains(list.Comment, "Adding an entry is a ruling") ||
+		!strings.Contains(list.Comment, "@system_adamic") ||
+		list.Witnesses == nil {
 		return list, fmt.Errorf("negative witness list needs its ruling header and witnesses object")
 	}
 	for hash, witness := range list.Witnesses {
-		if !validContentHash(hash) || !validContentHash(witness.TypeCorrectSHA256) || witness.TypeCorrectSHA256 == hash {
+		if !validContentHash(hash) ||
+			!validContentHash(witness.TypeCorrectSha256) ||
+			witness.TypeCorrectSha256 == hash {
 			return list, fmt.Errorf("invalid negative or type-correct content hash %q", hash)
 		}
-		if _, listed := list.Witnesses[witness.TypeCorrectSHA256]; listed {
-			return list, fmt.Errorf("type-correct program cannot be listed: %s", witness.TypeCorrectSHA256)
+		if _, listed := list.Witnesses[witness.TypeCorrectSha256]; listed {
+			return list, fmt.Errorf("type-correct program cannot be listed: %s", witness.TypeCorrectSha256)
 		}
-		if !strings.HasPrefix(witness.RulingTask, "#") || len(witness.RulingTask) < 2 || witness.Exit != 70 || !strings.HasPrefix(witness.Stderr, "adamic: panic: ") || !strings.HasSuffix(witness.Stderr, "\n") || strings.Count(witness.Stderr, "\n") != 1 {
+		if !strings.HasPrefix(witness.RulingTask, "#") ||
+			len(witness.RulingTask) < 2 ||
+			witness.Exit != 70 ||
+			!strings.HasPrefix(witness.Stderr, "adamic: panic: ") ||
+			!strings.HasSuffix(witness.Stderr, "\n") ||
+			strings.Count(witness.Stderr, "\n") != 1 {
 			return list, fmt.Errorf("negative witness needs ruling task, exit 70 and exact stop message: %s", hash)
 		}
-		if _, err := declarationLine(witness.Declaration); err != nil {
-			return list, err
+		if _, declarationLineError := declarationLine(witness.Declaration); declarationLineError != nil {
+			return list, declarationLineError
 		}
 		if !supportedLie(witness) {
 			return list, fmt.Errorf("unsupported type lie or repair: %s", hash)
@@ -93,17 +109,12 @@ const checkedBoundaryForm = "checked_boundary"
 // a compiler-bug panic or any other guard never qualifies. Its expected and found types are what the
 // declaration is tied to. The pattern grew by exactly that alternation (#6wfvfhm), so every field read
 // stop matches as it did.
-var checkedBoundaryStop = regexp.MustCompile(`^adamic: panic: (?:field|element) read failed: [^\n]* expected ([^,\n]+), found ([^\n]+)\n$`)
+var checkedBoundaryStop = regexp.MustCompile(
+	`^adamic: panic: (?:field|element) read failed: [^\n]* expected ([^,\n]+), found ([^\n]+)\n$`,
+)
 
 // elementReadStop opens an element read's stop, whose expected type is the declared array's element.
 const elementReadStop = "adamic: panic: element read failed: "
-
-// castFailedForm is a .ts program that lies about a declared type and stops at the tag test a cast inserts
-// (rulings.md:9, Oct 6), applied by Adamic on #b5w3ycg (Nov 16) as one of rulings.md:385's inserted checks.
-// The stop names no position, so the entry names the cast's line and column, and its one-place repair keeps
-// that cast and agrees with Node, which shows the check doesn't fire on a true claim. In .a these casts are
-// refused, so an entry is .ts alone.
-const castFailedForm = "cast_failed"
 
 // castFailedStop is the tag test's message and only it, its claimed type second: a compiler-bug panic or
 // any other guard never qualifies.
@@ -125,7 +136,11 @@ func supportedLie(witness negativeWitness) bool {
 // stop says the cast claimed.
 func supportedCastFailed(witness negativeWitness) bool {
 	stop := castFailedStop.FindStringSubmatch(witness.Stderr)
-	if witness.Ruling == "" || stop == nil || strings.Contains(witness.Stderr, "compiler bug") || witness.DeclaredType != stop[2] || witness.Column < 1 {
+	if witness.Ruling == "" ||
+		stop == nil ||
+		strings.Contains(witness.Stderr, "compiler bug") ||
+		witness.DeclaredType != stop[2] ||
+		witness.Column < 1 {
 		return false
 	}
 	at := strings.LastIndex(witness.Declaration, ":")
@@ -141,7 +156,10 @@ func supportedCastFailed(witness negativeWitness) bool {
 // stop's exact message and the repair agreeing with Node carry the rest of the proof.
 func castAt(line string, column int) bool {
 	start := column - 1
-	if start < 1 || start+3 > len(line) || line[start:start+2] != "as" || (line[start+2] != ' ' && line[start+2] != '\t') {
+	if start < 1 ||
+		start+3 > len(line) ||
+		line[start:start+2] != "as" ||
+		(line[start+2] != ' ' && line[start+2] != '\t') {
 		return false
 	}
 	for _, quote := range []string{"'", `"`, "`"} {
@@ -163,14 +181,19 @@ func castAt(line string, column int) bool {
 func otherAs(lines []string, line, column int) int {
 	for index, text := range lines {
 		for start := 0; start+2 <= len(text); start++ {
-			if text[start:start+2] != "as" || (start > 0 && identifierByte(text[start-1])) || (start+2 < len(text) && identifierByte(text[start+2])) {
+			if text[start:start+2] != "as" ||
+				(start > 0 && identifierByte(text[start-1])) ||
+				(start+2 < len(text) && identifierByte(text[start+2])) {
 				continue
 			}
 			if index+1 == line && start+1 == column {
 				continue
 			}
 			rest := strings.TrimLeft(text[start+2:], " \t")
-			if after, constant := strings.CutPrefix(rest, "const"); constant && rest != text[start+2:] && (after == "" || !identifierByte(after[0])) {
+			if after, constant := strings.CutPrefix(
+				rest,
+				"const",
+			); constant && rest != text[start+2:] && (after == "" || !identifierByte(after[0])) {
 				continue
 			}
 			return index + 1
@@ -181,7 +204,11 @@ func otherAs(lines []string, line, column int) int {
 
 // identifierByte says a byte can stand in a TypeScript name, so a word beside it is part of that name.
 func identifierByte(character byte) bool {
-	return character == '_' || character == '$' || ('0' <= character && character <= '9') || ('a' <= character && character <= 'z') || ('A' <= character && character <= 'Z')
+	return character == '_' ||
+		character == '$' ||
+		('0' <= character && character <= '9') ||
+		('a' <= character && character <= 'z') ||
+		('A' <= character && character <= 'Z')
 }
 
 // repairRuns says a form's repair is arbitrary text, so the run holds the repaired copy to Node as well.
@@ -193,7 +220,10 @@ func repairRuns(form string) bool {
 // expected, for a read, or found in the slot, for a write.
 func supportedCheckedBoundary(witness negativeWitness) bool {
 	stop := checkedBoundaryStop.FindStringSubmatch(witness.Stderr)
-	if witness.Ruling == "" || stop == nil || strings.Contains(witness.Stderr, "compiler bug") || witness.DeclaredType == "" {
+	if witness.Ruling == "" ||
+		stop == nil ||
+		strings.Contains(witness.Stderr, "compiler bug") ||
+		witness.DeclaredType == "" {
 		return false
 	}
 	if witness.DeclaredType != stop[1] && witness.DeclaredType != stop[2] {
@@ -208,20 +238,32 @@ func supportedCheckedBoundary(witness negativeWitness) bool {
 // element type, so it's declared by an array of exactly that element (#6wfvfhm, Adamic, Nov 6), spelled
 // readonly T[], T[] or ReadonlyArray<T>, or readonly (T)[] for a union, where a bare T[] would bind the
 // brackets to the last member alone. The pattern opens at the colon, so name?: readonly T[] declares it too.
-// A field read's stop is never declared by an array, nor an element read's by its bare type.
-func declaresRuledType(declaration, declared string, element bool) bool {
+// A field read's stop is never declared by an array, nor an element read's by its bare type. Every pattern quotes the
+// declared type, so the error is a pattern that didn't compile, which the caller refuses the witness on.
+func declaresRuledType(declaration, declared string, element bool) (bool, error) {
 	if element {
-		spellings := []string{`readonly ` + regexp.QuoteMeta(declared) + `\[\]`, regexp.QuoteMeta(declared) + `\[\]`, `ReadonlyArray<` + regexp.QuoteMeta(declared) + `>`}
-		if strings.Contains(declared, " | ") {
-			spellings = []string{`readonly \(` + regexp.QuoteMeta(declared) + `\)\[\]`, `ReadonlyArray<` + regexp.QuoteMeta(declared) + `>`}
+		spellings := []string{
+			`readonly ` + regexp.QuoteMeta(declared) + `\[\]`,
+			regexp.QuoteMeta(declared) + `\[\]`,
+			`ReadonlyArray<` + regexp.QuoteMeta(declared) + `>`,
 		}
-		return regexp.MustCompile(`: (` + strings.Join(spellings, "|") + `)(;|,| })`).MatchString(declaration)
+		if strings.Contains(declared, " | ") {
+			spellings = []string{
+				`readonly \(` + regexp.QuoteMeta(declared) + `\)\[\]`,
+				`ReadonlyArray<` + regexp.QuoteMeta(declared) + `>`,
+			}
+		}
+		return regexp.MatchString(`: (`+strings.Join(spellings, "|")+`)(;|,| })`, declaration)
 	}
-	if regexp.MustCompile(`: ` + regexp.QuoteMeta(declared) + `[ ;]`).MatchString(declaration) {
-		return true
+	exact, exactError := regexp.MatchString(`: `+regexp.QuoteMeta(declared)+`[ ;]`, declaration)
+	if exactError != nil || exact {
+		return exact, exactError
 	}
 	present, optional := strings.CutSuffix(declared, " | undefined")
-	return optional && regexp.MustCompile(`\?: `+regexp.QuoteMeta(present)+`(;|,| })`).MatchString(declaration)
+	if !optional {
+		return false, nil
+	}
+	return regexp.MatchString(`\?: `+regexp.QuoteMeta(present)+`(;|,| })`, declaration)
 }
 
 // repairedSource is the type-correct copy: every RepairFrom replaced with RepairTo.
@@ -233,8 +275,8 @@ func declarationLine(declaration string) (int, error) {
 	if at <= 0 {
 		return 0, fmt.Errorf("declaration must name file:line")
 	}
-	line, err := strconv.Atoi(declaration[at+1:])
-	if err != nil || line < 1 {
+	line, parseError := strconv.Atoi(declaration[at+1:])
+	if parseError != nil || line < 1 {
 		return 0, fmt.Errorf("declaration must name file:line")
 	}
 	return line, nil
@@ -251,16 +293,27 @@ func supportedLiteralLie(witness negativeWitness) bool {
 	}
 	return false
 }
+
+// moduleSyntax is the word import or export anywhere in a source, which a self-contained witness never holds.
+var moduleSyntax = regexp.MustCompile(`\b(import|export)\b`)
+
+// ruledCallbackLie is the one literal callback type lie ruled for a declared number, whole: a callback's string
+// read back through unknown and cast to number on line 3.
+const ruledCallbackLie = "function lookAhead(callback:()=>unknown):unknown {return callback();}\n" +
+	"function misfit():unknown {return 'wrong';}\n" +
+	"const result=lookAhead(misfit) as number;\n" +
+	"console.log(String(result));\n"
+
 func validateWitnessSource(source []byte, witness negativeWitness) error {
-	if regexp.MustCompile(`\b(import|export)\b`).Match(source) {
+	if moduleSyntax.Match(source) {
 		return fmt.Errorf("negative witnesses must be self-contained")
 	}
 	if !supportedLie(witness) {
 		return fmt.Errorf("unsupported type lie or repair")
 	}
-	line, err := declarationLine(witness.Declaration)
-	if err != nil {
-		return err
+	line, declarationLineError := declarationLine(witness.Declaration)
+	if declarationLineError != nil {
+		return declarationLineError
 	}
 	lines := strings.Split(string(source), "\n")
 	if line > len(lines) {
@@ -268,7 +321,15 @@ func validateWitnessSource(source []byte, witness negativeWitness) error {
 	}
 	declaration := lines[line-1]
 	if witness.Form == checkedBoundaryForm {
-		if !declaresRuledType(declaration, witness.DeclaredType, strings.HasPrefix(witness.Stderr, elementReadStop)) {
+		declared, declaresRuledTypeError := declaresRuledType(
+			declaration,
+			witness.DeclaredType,
+			strings.HasPrefix(witness.Stderr, elementReadStop),
+		)
+		if declaresRuledTypeError != nil {
+			return fmt.Errorf("reading the violated declaration's ruled type: %w", declaresRuledTypeError)
+		}
+		if !declared {
 			return fmt.Errorf("violated declaration does not declare its ruled type")
 		}
 		if bytes.Count(source, []byte(witness.RepairFrom)) != 1 {
@@ -279,7 +340,10 @@ func validateWitnessSource(source []byte, witness negativeWitness) error {
 			return fmt.Errorf("no as cast starts at %s:%d", witness.Declaration, witness.Column)
 		}
 		if other := otherAs(lines, line, witness.Column); other != 0 {
-			return fmt.Errorf("line %d holds another as, so the stop could be its: a cast_failed witness holds one cast", other)
+			return fmt.Errorf(
+				"line %d holds another as, so the stop could be its: a cast_failed witness holds one cast",
+				other,
+			)
 		}
 		if bytes.Count(source, []byte(witness.RepairFrom)) != 1 {
 			return fmt.Errorf("a cast_failed repair must replace exactly one place")
@@ -289,15 +353,23 @@ func validateWitnessSource(source []byte, witness negativeWitness) error {
 			return fmt.Errorf("a cast_failed repair must keep the cast at %s:%d", witness.Declaration, witness.Column)
 		}
 	} else if witness.DeclaredType == "string" {
-		pattern := `^(let [A-Za-z_$][A-Za-z0-9_$]*: string = ` + regexp.QuoteMeta(witness.RepairFrom) + `;|class [A-Za-z_$][A-Za-z0-9_$]* \{ [A-Za-z_$][A-Za-z0-9_$]*: string = ` + regexp.QuoteMeta(witness.RepairFrom) + `; \})$`
-		if !regexp.MustCompile(pattern).MatchString(declaration) {
+		pattern := `^(let [A-Za-z_$][A-Za-z0-9_$]*: string = ` +
+			regexp.QuoteMeta(witness.RepairFrom) +
+			`;|class [A-Za-z_$][A-Za-z0-9_$]* \{ [A-Za-z_$][A-Za-z0-9_$]*: string = ` +
+			regexp.QuoteMeta(witness.RepairFrom) +
+			`; \})$`
+		lie, matchError := regexp.MatchString(pattern, declaration)
+		if matchError != nil {
+			return fmt.Errorf("reading the declared string's ruled literal type lie: %w", matchError)
+		}
+		if !lie {
 			return fmt.Errorf("declared string does not contain its ruled literal type lie")
 		}
-	} else if string(source) != "function lookAhead(callback:()=>unknown):unknown {return callback();}\nfunction misfit():unknown {return 'wrong';}\nconst result=lookAhead(misfit) as number;\nconsole.log(String(result));\n" || line != 3 {
+	} else if string(source) != ruledCallbackLie || line != 3 {
 		return fmt.Errorf("declared number does not contain its ruled literal callback type lie")
 	}
 	repaired := repairedSource(source, witness)
-	if bytes.Equal(source, repaired) || contentHash(repaired) != witness.TypeCorrectSHA256 {
+	if bytes.Equal(source, repaired) || contentHash(repaired) != witness.TypeCorrectSha256 {
 		return fmt.Errorf("type-correct repair hash differs")
 	}
 	return nil
@@ -327,7 +399,7 @@ func negativeRelated(path string, source []byte, list negativeWitnessList) bool 
 	hash := contentHash(source)
 	for ruledHash, witness := range list.Witnesses {
 		at := strings.LastIndex(witness.Declaration, ":")
-		if hash == ruledHash || hash == witness.TypeCorrectSHA256 || (at > 0 && path == witness.Declaration[:at]) {
+		if hash == ruledHash || hash == witness.TypeCorrectSha256 || (at > 0 && path == witness.Declaration[:at]) {
 			return true
 		}
 	}

@@ -7,12 +7,12 @@ enum Kind {
 }
 function count(table: Readonly<Record<string, string | number>>): number {
     let length = 0;
-    for (const name in table) {
+    for(const name in table) {
         length += name.length;
     }
     return length;
 }
 const bag: Record<string, string | number> = {};
-bag["one"] = 1;
+bag['one'] = 1;
 console.log(String(count(bag)));
 console.log(String(count(Kind)));

@@ -4,3 +4,5 @@ package ir
 type ArrayIsArray struct{ Value Expression }
 
 func (ArrayIsArray) Type() Type { return Boolean }
+
+func (ArrayIsArray) node() {}

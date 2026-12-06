@@ -4,7 +4,7 @@ package checker
 // LatentResolvedTypeArguments reads the selected signature's actual mapper,
 // including defaults and arguments that do not appear in parameters or results.
 func (c *Checker) LatentResolvedTypeArguments(resolved *Signature) []*Type {
-	if resolved == nil || resolved.target == nil || resolved.mapper == nil || len(resolved.typeParameters) != 0 {
+	if resolved == nil || resolved.target == nil || resolved.mapper == nil || len(resolved.TypeParameters()) != 0 {
 		return nil
 	}
 	parameters := c.getTypeParametersForMapper(resolved.target)

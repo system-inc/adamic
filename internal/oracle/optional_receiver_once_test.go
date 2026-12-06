@@ -10,50 +10,60 @@ import (
 
 // The unused identity casts register recursive array view contracts. The first
 // find used to lower its property receiver twice with different contracts.
-func TestOptionalReceiverViewContractAgrees(t *testing.T) {
-	t.Parallel()
-	optionalReceiverAgrees(t, "optional_receiver_view_contract.a")
+func TestOptionalReceiverViewContractAgrees(test *testing.T) {
+	test.Parallel()
+	optionalReceiverAgrees(test, "optional_receiver_view_contract.a")
 }
 
-func TestOptionalReceiverArgumentOverlapAgrees(t *testing.T) {
-	t.Parallel()
-	optionalReceiverAgrees(t, "optional_receiver_argument_overlap.a")
+func TestOptionalReceiverArgumentOverlapAgrees(test *testing.T) {
+	test.Parallel()
+	optionalReceiverAgrees(test, "optional_receiver_argument_overlap.a")
 }
 
-func optionalReceiverAgrees(t *testing.T, fixture string) {
-	t.Helper()
+func optionalReceiverAgrees(test *testing.T, fixture string) {
+	test.Helper()
 	for _, backend := range []string{"native", "sanitized", "javascript", "wasi"} {
-		t.Run(backend, func(t *testing.T) {
-			t.Parallel()
+		test.Run(backend, func(test *testing.T) {
+			test.Parallel()
 			if backend == "wasi" && os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
-				t.Skip("set ADAMIC_ORACLE_WASI=1 to run the WASI oracle")
+				test.Skip("set ADAMIC_ORACLE_WASI=1 to run the WASI oracle")
 			}
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata", fixture))
-			if err != nil {
-				t.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata", fixture))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			want := onNode(t, path)
-			program, err := lowered(t, path)
-			if err != nil {
-				t.Fatal(err)
+			want := onNode(test, path)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			var got run
 			switch backend {
 			case "native":
-				got = releasedUncached(t, program)
+				got = releasedUncached(test, program)
 			case "sanitized":
 				var binary string
-				got, binary = nativelyUncached(t, program)
-				if report := leaksUncached(t, program, binary); report != "" {
-					t.Fatal(report)
+				got, binary = nativelyUncached(test, program)
+				if report := leaksUncached(test, program, binary); report != "" {
+					test.Fatal(report)
 				}
 			case "javascript":
-				got = onJavaScriptBackend(t, program)
+				got = onJavaScriptBackend(test, program)
 			case "wasi":
-				got = onWASI(t, native.C(program))
+				got = onWasi(test, native.C(program))
 			}
 			if diff := disagreement(want, got); diff != "" {
-				t.Fatalf("%s: %s; Node stdout=%q stderr=%q exit=%d; backend stdout=%q stderr=%q exit=%d", backend, diff, want.stdout, want.stderr, want.exitCode, got.stdout, got.stderr, got.exitCode)
+				test.Fatalf(
+					"%s: %s; Node stdout=%q stderr=%q exit=%d; backend stdout=%q stderr=%q exit=%d",
+					backend,
+					diff,
+					want.stdout,
+					want.stderr,
+					want.exitCode,
+					got.stdout,
+					got.stderr,
+					got.exitCode,
+				)
 			}
 		})
 	}

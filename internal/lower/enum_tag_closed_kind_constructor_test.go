@@ -26,7 +26,7 @@ const closedKindConstructorTypes = closedKindTypes +
 
 // A function constructor's new is born as a checked view, so its writes through a declared this, and a
 // new whose callee isn't a class, add nothing to K(S), when every use of the function is a new callee or
-// the operand of a cast to any (enum_tag_closed_kind.go, Adamic's ruling on #8eewz2n). Any other use keeps
+// the operand of a cast to any (lowering_enum_tag_closed_kind.go, Adamic's ruling on #8eewz2n). Any other use keeps
 // the write a build: a call, .call, storage, a getter returning it with no cast (Adamic's first condition:
 // the road tsc's objectAllocator takes once its `as any` is adapted), or an argument. A class installed
 // through a construct signature, as setObjectAllocator installs services' NodeObject, keeps S open by its
@@ -34,8 +34,8 @@ const closedKindConstructorTypes = closedKindTypes +
 // Mutants: m1, the this write never a hatch, opens the unused and new-through-any rows; m2, every new a
 // class's, opens the construct-signature row; m3, no use judged, closes the call, getter, argument, bind
 // and shorthand rows.
-func TestClosedKindFunctionConstructorIsAHatch(t *testing.T) {
-	t.Parallel()
+func TestClosedKindFunctionConstructorIsAHatch(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct {
 		name, source string
 		closed       bool
@@ -49,13 +49,24 @@ func TestClosedKindFunctionConstructorIsAHatch(t *testing.T) {
 		{"getter, no cast", "const allocator = { getOpen: () => OpenNode };\n", false, "a write of kind"},
 		{"argument", "function keep(f: unknown): void {}\nkeep(OpenNode);\n", false, "a write of kind"},
 		{"shorthand storage", "const box = { OpenNode };\n", false, "a write of kind"},
-		{"class through construct signature", "class OpenObject { kind: K; pos = 0; n = 1; constructor(kind: K) { this.kind = kind; } }\nconst Make: new (kind: K) => Open = OpenObject;\n", false, ""},
+		{
+			"class through construct signature",
+			"class OpenObject { kind: K; pos = 0; n = 1; constructor(kind: K) { this.kind = kind; } }\nconst Make: new (kind: K) => Open = OpenObject;\n",
+			false,
+			"",
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			_, _, _, closed, reason := closedKindsAt(t, closedKindConstructorTypes+probe.source, "Open")
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			_, _, _, closed, reason := closedKindsAt(test, closedKindConstructorTypes+probe.source, "Open")
 			if closed != probe.closed || probe.reason != "" && !strings.Contains(reason, probe.reason) {
-				t.Fatalf("want Open closed %v, reason holding %q; got closed %v, reason %q", probe.closed, probe.reason, closed, reason)
+				test.Fatalf(
+					"want Open closed %v, reason holding %q; got closed %v, reason %q",
+					probe.closed,
+					probe.reason,
+					closed,
+					reason,
+				)
 			}
 		})
 	}
@@ -68,19 +79,24 @@ func TestClosedKindFunctionConstructorIsAHatch(t *testing.T) {
 // constructor's this; beside a constructor called as a plain function, which could write a run-time kind
 // onto an object built at a literal one, the walk keeps the open-enum refusal.
 // Mutants: m1 turns the first row into the refusal; m3 the second into the this stop.
-func TestClosedKindFunctionConstructorNarrowing(t *testing.T) {
-	t.Parallel()
+func TestClosedKindFunctionConstructorNarrowing(test *testing.T) {
+	test.Parallel()
 	const narrowing = "function isOpenBody(x: Body | Open): x is Body { return x.kind === K.Body; }\n" +
 		"function show(x: Body | Open): string { return isOpenBody(x) ? x.b : 'open'; }\n" +
 		"console.log(show(body));\nconsole.log(show(open));\n"
 	for _, probe := range []struct{ name, source, stop string }{
 		{"unused", closedKindConstructorTypes + narrowing, "can't lower this outside a method"},
-		// called: .a stops earlier at an unproven type predicate; its .ts side is enumTagSwingRows' "TestClosedKindFunctionConstructorNarrowing/called".
+		// called: .a stops earlier at an unproven type predicate; its .ts side is enumTagSwingRows'
+		// "TestClosedKindFunctionConstructorNarrowing/called".
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			if _, err := lowerSourceAs(t, probe.source, ".ts"); err == nil || !strings.Contains(err.Error(), probe.stop) {
-				t.Fatalf("want a stop holding %q, got %v", probe.stop, err)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			if _, lowerSourceAsError := lowerSourceAs(
+				test,
+				probe.source,
+				".ts",
+			); lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), probe.stop) {
+				test.Fatalf("want a stop holding %q, got %v", probe.stop, lowerSourceAsError)
 			}
 		})
 	}
@@ -92,19 +108,29 @@ func TestClosedKindFunctionConstructorNarrowing(t *testing.T) {
 // construct signature, and lowering refuses each cast outside that road before the new (J-dtkcpw6: through
 // unknown, through any, and beside a class whose construct signature it matches). Should one lower as a
 // plain object first, this goes red, since K(S) counts such a build as a hatch.
-func TestClosedKindFunctionConstructorNewStops(t *testing.T) {
-	t.Parallel()
+func TestClosedKindFunctionConstructorNewStops(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, source string }{
-		{"through unknown", "const Ctor = OpenNode as unknown as new () => Open;\nconst made = new Ctor();\nconsole.log(String(made.n));\n"},
+		{
+			"through unknown",
+			"const Ctor = OpenNode as unknown as new () => Open;\nconst made = new Ctor();\nconsole.log(String(made.n));\n",
+		},
 		{"through any", "const made: Open = new (OpenNode as any)();\nconsole.log(String(made.n));\n"},
-		{"beside a class", "class Real { readonly pos = 0; readonly n = 2; constructor(readonly kind: K) {} }\nconsole.log(String(new Real(K.Ident).n));\nconst Ctor = OpenNode as unknown as new () => Open;\nconst made = new Ctor();\nconsole.log(String(made.n));\n"},
+		{
+			"beside a class",
+			"class Real { readonly pos = 0; readonly n = 2; constructor(readonly kind: K) {} }\nconsole.log(String(new Real(K.Ident).n));\nconst Ctor = OpenNode as unknown as new () => Open;\nconst made = new Ctor();\nconsole.log(String(made.n));\n",
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, closedKindConstructorTypes+probe.source, ".ts")
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			_, lowerSourceAsError := lowerSourceAs(test, closedKindConstructorTypes+probe.source, ".ts")
 			var refused *Refused
-			if !errors.As(err, &refused) || !strings.Contains(err.Error(), "refuses a cast the runtime can't check") {
-				t.Fatalf("a new of a function constructor must stop at the cast that reaches it, got %v: K(S) counts it a hatch only while it doesn't lower, or once it's born as a checked view", err)
+			if !errors.As(lowerSourceAsError, &refused) ||
+				!strings.Contains(lowerSourceAsError.Error(), "refuses a cast the runtime can't check") {
+				test.Fatalf(
+					"a new of a function constructor must stop at the cast that reaches it, got %v: K(S) counts it a hatch only while it doesn't lower, or once it's born as a checked view",
+					lowerSourceAsError,
+				)
 			}
 		})
 	}
@@ -114,30 +140,49 @@ func TestClosedKindFunctionConstructorNewStops(t *testing.T) {
 // constructor exported from lib.ts and called under a renamed import, or a default import, keeps Open open,
 // and newed through a cast to any under the renamed import, it doesn't. Mutant: the use scan filtering
 // identifiers by the function's own name, as 8d8e651c did, closes the renamed and default rows.
-func TestClosedKindFunctionConstructorUsesUnderAnotherName(t *testing.T) {
-	t.Parallel()
+func TestClosedKindFunctionConstructorUsesUnderAnotherName(test *testing.T) {
+	test.Parallel()
 	const constructor = "(this: { kind: number; pos: number; n: number }): void { this.kind = Number('1'); this.pos = 0; this.n = 1; }\n"
 	for _, probe := range []struct {
 		name, lib, use string
 		closed         bool
 	}{
-		{"renamed import, called", "export function Make" + constructor, "import { Make as M } from './lib';\nM.call(open);\n", false},
-		{"default import, called", "export default function Make" + constructor, "import Anything from './lib';\nAnything.call(open);\n", false},
-		{"renamed import, newed through any", "export function Make" + constructor, "import { Make as M } from './lib';\nconst made: Open = new (M as any)();\n", true},
+		{
+			"renamed import, called",
+			"export function Make" + constructor,
+			"import { Make as M } from './lib';\nM.call(open);\n",
+			false,
+		},
+		{
+			"default import, called",
+			"export default function Make" + constructor,
+			"import Anything from './lib';\nAnything.call(open);\n",
+			false,
+		},
+		{
+			"renamed import, newed through any",
+			"export function Make" + constructor,
+			"import { Make as M } from './lib';\nconst made: Open = new (M as any)();\n",
+			true,
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			main := writeAgreementSource(t, "main.ts", closedKindConstructorTypes+probe.use)
-			if err := os.WriteFile(filepath.Join(filepath.Dir(main), "lib.ts"), []byte(probe.lib), 0o644); err != nil {
-				t.Fatal(err)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			main := writeAgreementSource(test, "main.ts", closedKindConstructorTypes+probe.use)
+			if writeError := os.WriteFile(
+				filepath.Join(filepath.Dir(main), "lib.ts"),
+				[]byte(probe.lib),
+				0o644,
+			); writeError != nil {
+				test.Fatal(writeError)
 			}
-			loaded, err := load.Load([]string{main})
-			if err != nil {
-				t.Fatalf("Load: %v", err)
+			loaded, loadError := load.Load([]string{main})
+			if loadError != nil {
+				test.Fatalf("Load: %v", loadError)
 			}
 			checked, release := loaded.Checker(context.Background(), loaded.Files()[0])
 			defer release()
-			l := &lowering{program: loaded, checker: checked, result: &ir.Program{}}
+			lowering := &lowering{program: loaded, checker: checked, result: &ir.Program{}}
 			var open *ast.Node
 			for _, file := range loaded.Files() {
 				for _, statement := range file.Statements.Nodes {
@@ -147,11 +192,14 @@ func TestClosedKindFunctionConstructorUsesUnderAnotherName(t *testing.T) {
 				}
 			}
 			if open == nil {
-				t.Fatal("no interface Open")
+				test.Fatal("no interface Open")
 			}
-			_, closed, reason := l.closedKinds(l.checker.GetDeclaredTypeOfSymbol(l.checker.GetSymbolOfDeclaration(open)), "kind")
+			_, closed, reason := lowering.closedKinds(
+				lowering.checker.GetDeclaredTypeOfSymbol(lowering.checker.GetSymbolOfDeclaration(open)),
+				"kind",
+			)
 			if closed != probe.closed {
-				t.Fatalf("want Open closed %v, got closed %v, reason %q", probe.closed, closed, reason)
+				test.Fatalf("want Open closed %v, got closed %v, reason %q", probe.closed, closed, reason)
 			}
 		})
 	}

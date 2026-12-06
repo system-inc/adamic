@@ -6,7 +6,7 @@ import (
 	"sort"
 )
 
-// TypeTags returns the representation ABI. Keep every Type constant here.
+// TypeTags returns the representation `ABI`. Keep every Type constant here.
 func TypeTags() map[string]Type {
 	return map[string]Type{
 		"Number":                  Number,

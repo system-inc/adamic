@@ -25,11 +25,11 @@ against the committed census before each selected baseline case is run.
 
 ## Suites
 
-| Suite | Comparison |
-|---|---|
+| Suite      | Comparison                                       |
+| ---------- | ------------------------------------------------ |
 | acceptance | All 301 existing driver projects, including tiny |
-| tiny | The same three-file tiny project, run again |
-| baselines | Selected upstream compiler and conformance cases |
+| tiny       | The same three-file tiny project, run again      |
+| baselines  | Selected upstream compiler and conformance cases |
 
 ## What the verdict compares
 
@@ -98,10 +98,10 @@ and checks them in this order:
    release can proceed, and any other handle-open error except a missing PID
    makes release refuse.
 
-   Every cleanup owner must open a pidfd on itself and verify its own
-   start time before publishing. It stops with exit 1 before publication
-   if the host has no pidfds (`ENOSYS`) or the process reaches its
-   descriptor limit (`EMFILE`). The diagnostic identifies the cause.
+    Every cleanup owner must open a pidfd on itself and verify its own
+    start time before publishing. It stops with exit 1 before publication
+    if the host has no pidfds (`ENOSYS`) or the process reaches its
+    descriptor limit (`EMFILE`). The diagnostic identifies the cause.
 
 The command honors an existing release after checking its scope. A hand release records
 `released_by: hand` and `released_at` in Unix nanoseconds. For an uncertain
@@ -240,14 +240,14 @@ No Adamic oracle fixtures are added, so its counts table is unchanged.
 
 The real-case stand-ins in `mutants/` run through `run.sh`:
 
-| Stand-in | Acceptance verdict case | Failing check |
-|---|---|---|
-| `extra-file.sh` | `001_varianceCantBeStrictWhileStructureIsnt` | Extra `unexpected.js` |
-| `missing-file.sh` | `001_varianceCantBeStrictWhileStructureIsnt` | Missing emitted JavaScript |
-| `javascript-byte.sh` | `001_varianceCantBeStrictWhileStructureIsnt` | Changed byte in emitted JavaScript |
-| `no-emit-write.sh` | `012_expandoFunctionExpressionsWithDynamicNames2` | Extra `unexpected.js` under `@noEmit` |
-| `timeout.sh` | `001_varianceCantBeStrictWhileStructureIsnt` | Native timeout at 180 seconds |
-| `node-timeout.js` | `001_varianceCantBeStrictWhileStructureIsnt` | Node timeout at 180 seconds |
+| Stand-in             | Acceptance verdict case                           | Failing check                         |
+| -------------------- | ------------------------------------------------- | ------------------------------------- |
+| `extra-file.sh`      | `001_varianceCantBeStrictWhileStructureIsnt`      | Extra `unexpected.js`                 |
+| `missing-file.sh`    | `001_varianceCantBeStrictWhileStructureIsnt`      | Missing emitted JavaScript            |
+| `javascript-byte.sh` | `001_varianceCantBeStrictWhileStructureIsnt`      | Changed byte in emitted JavaScript    |
+| `no-emit-write.sh`   | `012_expandoFunctionExpressionsWithDynamicNames2` | Extra `unexpected.js` under `@noEmit` |
+| `timeout.sh`         | `001_varianceCantBeStrictWhileStructureIsnt`      | Native timeout at 180 seconds         |
+| `node-timeout.js`    | `001_varianceCantBeStrictWhileStructureIsnt`      | Node timeout at 180 seconds           |
 
 Run the shell stand-ins as the candidate with `--baseline-limit 2` for a
 short upstream smoke sample. For `node-timeout.js`, pass it as

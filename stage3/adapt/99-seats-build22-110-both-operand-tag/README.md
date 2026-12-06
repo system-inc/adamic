@@ -2,7 +2,7 @@
 
 Family 110 (one site), lane build22-110 on #bbssdcy. Compiler accepts under
 the split (Adamic, Nov 22, 2026). This applies the cast and checked-view
-rulings in `docs/rulings.md` rows 13, 15, 18 and 73 at Adamic
+rulings in `documentation/rulings.md` rows 13, 15, 18 and 73 at Adamic
 `0efbdb083a60086fec3a29687a162bbf21105336`.
 
 Reviewer lane review-j measured a scoped clear in the compiler-directory
@@ -24,22 +24,24 @@ The preceding statements establish equal kinds and handle the other three
 members of `JsxTagNameExpression`.
 
 ```ts
-    if (lhs.kind !== rhs.kind) {
-        return false;
-    }
+if(lhs.kind !== rhs.kind) {
+    return false;
+}
 
-    if (lhs.kind === SyntaxKind.Identifier) {
-        return lhs.escapedText === (rhs as Identifier).escapedText;
-    }
+if(lhs.kind === SyntaxKind.Identifier) {
+    return lhs.escapedText === (rhs as Identifier).escapedText;
+}
 
-    if (lhs.kind === SyntaxKind.ThisKeyword) {
-        return true;
-    }
+if(lhs.kind === SyntaxKind.ThisKeyword) {
+    return true;
+}
 
-    if (lhs.kind === SyntaxKind.JsxNamespacedName) {
-        return lhs.namespace.escapedText === (rhs as JsxNamespacedName).namespace.escapedText &&
-            lhs.name.escapedText === (rhs as JsxNamespacedName).name.escapedText;
-    }
+if(lhs.kind === SyntaxKind.JsxNamespacedName) {
+    return (
+        lhs.namespace.escapedText === (rhs as JsxNamespacedName).namespace.escapedText &&
+        lhs.name.escapedText === (rhs as JsxNamespacedName).name.escapedText
+    );
+}
 ```
 
 For tsc's own ordinary parser nodes, `kind` and `name` are stable,

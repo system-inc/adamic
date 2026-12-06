@@ -3,7 +3,9 @@ namespace Debug {
     export function attachFlowNodeDebugInfoWorker() {
         return {
             flags: 7,
-            value(this: { flags: number }): number { return this.flags; },
+            value(this: { flags: number }): number {
+                return this.flags;
+            },
         };
     }
 }

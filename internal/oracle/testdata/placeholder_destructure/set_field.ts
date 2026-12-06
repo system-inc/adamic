@@ -1,10 +1,13 @@
-interface N { readonly kind: number; readonly parent: N; }
+interface N {
+    readonly kind: number;
+    readonly parent: N;
+}
 const top: N = { kind: 3, parent: undefined! };
 const root: N = { kind: 1, parent: top };
 function parentKind(node: N): string {
-	const { parent } = node;
-	return `${parent.kind}`;
+    const { parent } = node;
+    return `${parent.kind}`;
 }
-console.log("before");
+console.log('before');
 console.log(parentKind(root));
-console.log("after");
+console.log('after');

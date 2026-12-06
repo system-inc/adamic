@@ -1,6 +1,6 @@
 # Adamic
 
-![A stained glass window of Eden: Ahra, a porcelain and gold robotic woman with prismatic hair, points as a sea turtle swims through the air on threads of golden light, while Adam looks where she points. A crystal rises behind a waterfall, humpback whales swim in the pool, and the animals of creation gather beneath a sun and a crescent moon.](docs/images/eden.webp)
+![A stained glass window of Eden: Ahra, a porcelain and gold robotic woman with prismatic hair, points as a sea turtle swims through the air on threads of golden light, while Adam looks where she points. A crystal rises behind a waterfall, humpback whales swim in the pool, and the animals of creation gather beneath a sun and a crescent moon.](documentation/images/eden.webp)
 
 > In dedication, with gratitude, to Kenneth Lane Thompson, whose work we stand on. - Kirk and Ahra
 
@@ -14,7 +14,7 @@ It was not meant to stay that way. _"For then will I turn to the people a pure l
 
 Words have always been our magic, and today the magic is literal. We write words, and lightning moves through crystals of refined sand, and the world answers: cars steer, money moves, food ships, the lights stay on. All of it runs on words, spoken in languages that cannot understand one another. Swift for Apple, Kotlin for Android, C# for Windows, Go and Rust for servers, Python for science, CUDA for the GPU, JavaScript for the web. The same ideas spoken again on every platform, translated at every border, with the truth lost in translation.
 
-![A hand-painted valley in summer: glowing threads named Python, Rust, Go, Kotlin, Swift, JavaScript and CUDA drift in from an old village on one side and a city of towers on the other, and all of them flow into one great tree with Adamic written in its trunk. From its roots a single river of light pours over the rocks, carrying the symbols of code down through the meadow.](docs/images/one-language.webp)
+![A hand-painted valley in summer: glowing threads named Python, Rust, Go, Kotlin, Swift, JavaScript and CUDA drift in from an old village on one side and a city of towers on the other, and all of them flow into one great tree with Adamic written in its trunk. From its roots a single river of light pours over the rocks, carrying the symbols of code down through the meadow.](documentation/images/one-language.webp)
 
 Adamic brings them home. One language again, and nothing we imagine out of reach.
 
@@ -110,7 +110,7 @@ adamic js hello.a                 # print the program as JavaScript
 | `--explain-checks`     | `c`, `js`, `build` | writes every non-null and type predicate check site, proven or checked, to stderr |
 | `--type-check-only`    | `types`, first     | a type check only, without lowering                                               |
 
-`adamic --help` prints the usage. [docs/cli.md](docs/cli.md) is the full reference: every command, flag, environment variable and exit code.
+`adamic --help` prints the usage. [documentation/cli.md](documentation/cli.md) is the full reference: every command, flag, environment variable and exit code.
 
 ### `.a` and `.ts`
 
@@ -167,10 +167,10 @@ cd dedication && ./build.sh && ./dedication
 
 ## Documentation
 
-- [docs/0.1.md](docs/0.1.md): the language specification. What's in, what's refused and why, with programs it compiles and programs it refuses.
-- [docs/rulings.md](docs/rulings.md): every language ruling, where it was made, and the test that pins it.
-- [docs/cli.md](docs/cli.md): the `adamic` command.
-- [docs/memory.md](docs/memory.md): the memory model, without a garbage collector.
+- [documentation/0.1.md](documentation/0.1.md): the language specification. What's in, what's refused and why, with programs it compiles and programs it refuses.
+- [documentation/rulings.md](documentation/rulings.md): every language ruling, where it was made, and the test that pins it.
+- [documentation/cli.md](documentation/cli.md): the `adamic` command.
+- [documentation/memory.md](documentation/memory.md): the memory model, without a garbage collector.
 
 ## With Gratitude
 
@@ -197,7 +197,7 @@ Report a bug or propose a change at <https://github.com/system-inc/adamic/issues
 
 ## Contributing
 
-A language question starts from [docs/0.1.md](docs/0.1.md), the specification, and [docs/rulings.md](docs/rulings.md), the ledger of every language ruling and the test that pins it. A new ruling goes in the ledger, so the language keeps it.
+A language question starts from [documentation/0.1.md](documentation/0.1.md), the specification, and [documentation/rulings.md](documentation/rulings.md), the ledger of every language ruling and the test that pins it. A new ruling goes in the ledger, so the language keeps it.
 
 ## License
 

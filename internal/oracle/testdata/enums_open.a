@@ -1,8 +1,23 @@
-enum SyntaxKind { First, Token = 2, Last = 4 }
-enum Flags { None = 0, A = 1 << 0, B = 1 << 1, Sign = 1 << 31 }
-function kind(value: number): SyntaxKind { return value as SyntaxKind; }
-function next(value: SyntaxKind): SyntaxKind { return value + 1; }
-function inside(value: SyntaxKind): boolean { return value >= SyntaxKind.First && value <= SyntaxKind.Last; }
+enum SyntaxKind {
+    First,
+    Token = 2,
+    Last = 4,
+}
+enum Flags {
+    None = 0,
+    A = 1 << 0,
+    B = 1 << 1,
+    Sign = 1 << 31,
+}
+function kind(value: number): SyntaxKind {
+    return value as SyntaxKind;
+}
+function next(value: SyntaxKind): SyntaxKind {
+    return value + 1;
+}
+function inside(value: SyntaxKind): boolean {
+    return value >= SyntaxKind.First && value <= SyntaxKind.Last;
+}
 let value: SyntaxKind = kind(40);
 value++;
 value += 3;

@@ -22,8 +22,8 @@ Each is red in `TestViewOptionalReadsStopAtTheRead`, which holds five lying layo
 
 - Native, an absent optional read returns the snapshot without its membership or kind check (`internal/native/view_unions_read.go`, before `e.presentReceiver`): `name_number.ts` runs on, a heap-use-after-free under the sanitizer.
 - Native, an absent optional read skips only the union's membership select: `name_wrong_node.ts`, a StringLiteral where the view says Identifier, passes the kind check (it is an object) and stops later, at `name.kind`. Membership is the guarantee and the kind check the cast's backstop (the comment above `presentReceiver` in `view_unions_read.go`); a number in the slot is caught by both, so dropping the kind check alone survives by design.
-- Native, a `?.` read in place reads the slot through `adamic_object_read` instead of `adamic_object_view` (`internal/native/view_fields.go`): `chained_text.ts` runs on, a sanitizer `DEADLYSIGNAL`.
-- JavaScript, a `?.` read returns `adamicReceiver[name]` instead of the checked read (`internal/javascript/view_fields.go`, `throughOptionalReceiver`): `chained_text.ts` prints `7`, and `specifier_name.ts` stops later, at `name.kind`.
+- Native, a `?.` read in place reads the slot through `adamic_object_read` instead of `adamic_object_view` (`internal/native/emitter_view_fields.go`): `chained_text.ts` runs on, a sanitizer `DEADLYSIGNAL`.
+- JavaScript, a `?.` read returns `adamicReceiver[name]` instead of the checked read (`internal/javascript/emitter_view_fields.go`, `throughOptionalReceiver`): `chained_text.ts` prints `7`, and `specifier_name.ts` stops later, at `name.kind`.
 - JavaScript, an absent optional read returns the raw read before its checks (`internal/javascript/view_unions_read.go`): `name_number.ts` stops later, at `name.escapedText`.
 
 ### A receiver that is null

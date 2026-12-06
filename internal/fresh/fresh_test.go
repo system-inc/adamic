@@ -16,8 +16,8 @@ import (
 // known) and one the proof knows how to judge: a write it can't place would keep every slot of its
 // kind refused, and an IR node it doesn't know would keep every slot refused, both silently stricter
 // than they need be. A new IR node shows up here first.
-func freshPrograms(t *testing.T) []string {
-	t.Helper()
+func freshPrograms(test *testing.T) []string {
+	test.Helper()
 	var paths []string
 	for _, pattern := range []string{
 		"../../dedication/dedication.a",
@@ -30,9 +30,9 @@ func freshPrograms(t *testing.T) []string {
 		"../oracle/testdata/modules/main.a",
 		"../flow/testdata/*.a",
 	} {
-		matches, err := filepath.Glob(pattern)
-		if err != nil {
-			t.Fatal(err)
+		matches, globError := filepath.Glob(pattern)
+		if globError != nil {
+			test.Fatal(globError)
 		}
 		paths = append(paths, matches...)
 	}
@@ -41,36 +41,36 @@ func freshPrograms(t *testing.T) []string {
 		return filepath.Ext(path) == ".ts" && strings.HasPrefix(filepath.Base(path), "non_null")
 	})
 	if len(paths) < 60 {
-		t.Fatalf("found only %d programs: the globs no longer find the fixtures", len(paths))
+		test.Fatalf("found only %d programs: the globs no longer find the fixtures", len(paths))
 	}
 	return paths
 }
 
-func checkFreshProgram(t *testing.T, path string) {
-	t.Helper()
+func checkFreshProgram(test *testing.T, path string) {
+	test.Helper()
 	writes, proven := 0, 0
-	absolute, err := filepath.Abs(path)
-	if err != nil {
-		t.Fatal(err)
+	absolute, absolutePathError := filepath.Abs(path)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	// This existing corpus fixture contains Map.set and Array.push reference writes.
 	// Unlike a refused fixture or a scalar-only program, its proof cannot be empty.
-	floorPath, err := filepath.Abs("../flow/testdata/mutations.a")
-	if err != nil {
-		t.Fatal(err)
+	floorPath, absolutePathError := filepath.Abs("../flow/testdata/mutations.a")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	needsWrites := absolute == floorPath
-	program, err := load.Load([]string{absolute})
-	if err != nil {
-		t.Fatalf("%s: Load: %v", path, err)
+	program, loadError := load.Load([]string{absolute})
+	if loadError != nil {
+		test.Fatalf("%s: Load: %v", path, loadError)
 	}
-	lowered, err := lower.Lower(context.Background(), program)
-	if err != nil {
+	lowered, lowerError := lower.Lower(context.Background(), program)
+	if lowerError != nil {
 		if needsWrites {
-			t.Fatalf("%s: known-write corpus fixture must lower: %v", path, err)
+			test.Fatalf("%s: known-write corpus fixture must lower: %v", path, lowerError)
 		}
 		// The oracle's fixtures that stage 0 refuses on purpose.
-		t.Logf("Lower declined: %v", err)
+		test.Logf("Lower declined: %v", lowerError)
 		return
 	}
 	for _, write := range fresh.ProveWrites(lowered) {
@@ -79,33 +79,33 @@ func checkFreshProgram(t *testing.T, path string) {
 			proven++
 		}
 		if write.Kind == fresh.WriteUnknown {
-			t.Errorf("%s: %s", path, write.Why)
+			test.Errorf("%s: %s", path, write.Why)
 		}
 		if write.Site == 0 && write.Kind != fresh.WriteUnknown {
-			t.Errorf("%s: a write lowering didn't record, in function %d", path, write.Function)
+			test.Errorf("%s: a write lowering didn't record, in function %d", path, write.Function)
 		}
 	}
 	if needsWrites && writes == 0 {
-		t.Errorf("%s: known-write corpus fixture reported zero writes", path)
+		test.Errorf("%s: known-write corpus fixture reported zero writes", path)
 	}
-	t.Logf("%d writes, %d proven not to close a cycle", writes, proven)
+	test.Logf("%d writes, %d proven not to close a cycle", writes, proven)
 }
 
 // Methods use outside parameters, so passing a confined node must let it escape
 // even when the method's return is a scalar. The global can then reach its array.
-func TestMethodKeepsArgument(t *testing.T) {
-	t.Parallel()
-	path, err := filepath.Abs("../oracle/testdata/fresh_refused/devirt_fresh_method_keeps_argument.a")
-	if err != nil {
-		t.Fatal(err)
+func TestMethodKeepsArgument(test *testing.T) {
+	test.Parallel()
+	path, absolutePathError := filepath.Abs("../oracle/testdata/fresh_refused/devirt_fresh_method_keeps_argument.a")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	loaded, err := load.Load([]string{path})
-	if err != nil {
-		t.Fatal(err)
+	loaded, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	program, err := lower.Lower(context.Background(), loaded)
-	if err != nil {
-		t.Fatalf("graph program must be admitted: %v", err)
+	program, lowerError := lower.Lower(context.Background(), loaded)
+	if lowerError != nil {
+		test.Fatalf("graph program must be admitted: %v", lowerError)
 	}
 	found := false
 	for _, write := range fresh.ProveWrites(program) {
@@ -114,11 +114,11 @@ func TestMethodKeepsArgument(t *testing.T) {
 		}
 		found = true
 		if write.Proven || write.Why == "" {
-			t.Fatalf("method-kept argument must escape before the push: %+v", write)
+			test.Fatalf("method-kept argument must escape before the push: %+v", write)
 		}
-		t.Logf("method-kept argument: %+v", write)
+		test.Logf("method-kept argument: %+v", write)
 	}
 	if !found {
-		t.Fatal("missing cycle-closing element write")
+		test.Fatal("missing cycle-closing element write")
 	}
 }

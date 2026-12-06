@@ -13,7 +13,7 @@ interface Elaboration {
 }
 function elaborateElementwise(iterator: Iterable<Elaboration>, source: string): string {
     let reported = '';
-    for (const value of iterator) {
+    for(const value of iterator) {
         reported += `${source}<${value.errorNode}=${value.innerExpression}>`;
     }
     return reported;
@@ -23,23 +23,23 @@ function elaborateJsxComponents(children: readonly string[], target: string): st
         return child.length > 1 ? { errorNode: `${target}${String(index)}`, innerExpression: `${child}!` } : undefined;
     }
     let result = '';
-    for (let i = 0; i < children.length; i++) {
+    for(let i = 0; i < children.length; i++) {
         const child = children[i];
-        if (child !== undefined) {
+        if(child !== undefined) {
             const elem = getElaborationElementForJsxChild(child, i);
-            if (elem !== undefined) {
-                for (const stepped of (function* () {
+            if(elem !== undefined) {
+                for(const stepped of (function*() {
                     yield elem;
                 })()) {
                     result += `[${stepped.errorNode}:${stepped.innerExpression}]`;
                 }
                 result += elaborateElementwise(
-                    (function* () {
+                    (function*() {
                         yield elem;
                     })(),
                     `n${String(i)}`,
                 );
-                (function* () {
+                (function*() {
                     console.log(`never ${elem.errorNode}`);
                     yield elem;
                 })();

@@ -12,57 +12,63 @@ import (
 )
 
 // checkHeldStopRow holds one row of a held-stop list to the tree at root: its program is there, the row's hatch is
-// that program's line as the row quotes it, a language hatch's ruling is said once in docs/rulings.md by the row's
-// opening words, wherever its row now sits, and the test the row names is in its file and the file names the program, by its file name, by its
-// directory's path from the test's own, or by that directory's last segment as a path piece or a string, as a test
-// that walks the directory does. readHeldStops reads a row's form; this reads what the form points at, so a row can't
-// name a hatch, a ruling or a test the tree doesn't hold.
+// that program's line as the row quotes it, a language hatch's ruling is said once in documentation/rulings.md by the
+// row's opening words, wherever its row now sits, and the test the row names is in its file and the file names the
+// program, by its file name, by its directory's path from the test's own, or by that directory's last segment as a path
+// piece or a string, as a test that walks the directory does. readHeldStops reads a row's form; this reads what the
+// form points at, so a row can't name a hatch, a ruling or a test the tree doesn't hold.
 func checkHeldStopRow(root string, stop heldStop) error {
-	source, err := os.ReadFile(filepath.Join(root, stop.Path))
-	if err != nil {
-		return fmt.Errorf("%s: its program: %w", stop.Path, err)
+	source, readError := os.ReadFile(filepath.Join(root, stop.Path))
+	if readError != nil {
+		return fmt.Errorf("%s: its program: %w", stop.Path, readError)
 	}
 	hatch := heldStopHatch.FindStringSubmatch(stop.Hatch)
 	if hatch == nil {
 		return fmt.Errorf("%s: hatch %q isn't <kind>[ (<detail>)], line <n>: <text>", stop.Path, stop.Hatch)
 	}
-	if err = quotesLine(source, hatch[3], hatch[4]); err != nil {
-		return fmt.Errorf("%s: its hatch: %w", stop.Path, err)
+	if quotesLineError := quotesLine(source, hatch[3], hatch[4]); quotesLineError != nil {
+		return fmt.Errorf("%s: its hatch: %w", stop.Path, quotesLineError)
 	}
 	if hatch[1] == "language" {
 		ruling := heldStopRuling.FindStringSubmatch(hatch[2])
 		if ruling == nil {
 			return fmt.Errorf("%s: its language hatch cites no ruling", stop.Path)
 		}
-		rulings, err := os.ReadFile(filepath.Join(root, "docs/rulings.md"))
-		if err != nil {
-			return fmt.Errorf("%s: its ruling: %w", stop.Path, err)
+		rulings, readError := os.ReadFile(filepath.Join(root, "documentation/rulings.md"))
+		if readError != nil {
+			return fmt.Errorf("%s: its ruling: %w", stop.Path, readError)
 		}
-		if err = saysOnce(rulings, ruling[2]); err != nil {
-			return fmt.Errorf("%s: its ruling, docs/rulings.md: %w", stop.Path, err)
+		if saysOnceError := saysOnce(rulings, ruling[2]); saysOnceError != nil {
+			return fmt.Errorf("%s: its ruling, documentation/rulings.md: %w", stop.Path, saysOnceError)
 		}
 	}
 	test := heldStopTest.FindStringSubmatch(stop.Test)
 	if test == nil {
 		return fmt.Errorf("%s: test %q isn't <repository path>_test.go: <TestName>", stop.Path, stop.Test)
 	}
-	data, err := os.ReadFile(filepath.Join(root, test[1]))
-	if err != nil {
-		return fmt.Errorf("%s: its test: %w", stop.Path, err)
+	data, readError := os.ReadFile(filepath.Join(root, test[1]))
+	if readError != nil {
+		return fmt.Errorf("%s: its test: %w", stop.Path, readError)
 	}
 	text := string(data)
 	if !strings.Contains(text, "func "+test[2]+"(") {
-		if err = holdsFamily(root, test[1], test[2], text); err != nil {
-			return fmt.Errorf("%s: %s holds no func %s, %w", stop.Path, test[1], test[2], err)
+		if holdsFamilyError := holdsFamily(root, test[1], test[2], text); holdsFamilyError != nil {
+			return fmt.Errorf("%s: %s holds no func %s, %w", stop.Path, test[1], test[2], holdsFamilyError)
 		}
 	}
 	directory := path.Dir(stop.Path)
 	segment := path.Base(directory)
-	relative, err := filepath.Rel(path.Dir(test[1]), directory)
-	if err != nil {
-		return err
+	relative, relativePathError := filepath.Rel(path.Dir(test[1]), directory)
+	if relativePathError != nil {
+		return relativePathError
 	}
-	for _, name := range []string{path.Base(stop.Path), filepath.ToSlash(relative), `"` + segment + `"`, segment + "/", "/" + segment + `"`} {
+	for _, name := range []string{
+		path.Base(stop.Path),
+		filepath.ToSlash(relative),
+		`"` + segment + `"`,
+		segment + "/",
+		"/" + segment + `"`,
+	} {
 		if strings.Contains(text, name) {
 			return nil
 		}
@@ -71,17 +77,19 @@ func checkHeldStopRow(root string, stop heldStop) error {
 }
 
 // familyRunner is a row of a package's families table (families_test.go): a family's test name and the runner each
-// of its generated shards calls.
-var familyRunner = regexp.MustCompile(`\{name: "(Test[A-Za-z0-9_]*)",[^\n]*\brunner: "([A-Za-z0-9_]+)"`)
+// of its generated shards calls. A row is written on one line or, as gofmt lays out a keyed literal over several, one
+// field to a line with its values aligned, so the fields' spacing is free; [^{}] keeps the runner within the row's own
+// braces, since a row's solo list opens a brace of its own after its runner.
+var familyRunner = regexp.MustCompile(`\{\s*name:\s*"(Test[A-Za-z0-9_]*)",[^{}]*?\brunner:\s*"([A-Za-z0-9_]+)"`)
 
 // holdsFamily says a test that isn't a func of its own is a family of the test file's package: the families table
 // names it and its runner, the generated wrappers (families_generated_test.go) hold its first shard, and the test
 // file, text, defines the runner. So a row names the family whose runner holds its program, as a shard's name can't.
 func holdsFamily(root, testFile, name, text string) error {
 	directory := filepath.Join(root, path.Dir(testFile))
-	table, err := os.ReadFile(filepath.Join(directory, "families_test.go"))
-	if err != nil {
-		return fmt.Errorf("and its package has no families table: %w", err)
+	table, readError := os.ReadFile(filepath.Join(directory, "families_test.go"))
+	if readError != nil {
+		return fmt.Errorf("and its package has no families table: %w", readError)
 	}
 	runner := ""
 	for _, family := range familyRunner.FindAllStringSubmatch(string(table), -1) {
@@ -92,9 +100,9 @@ func holdsFamily(root, testFile, name, text string) error {
 	if runner == "" {
 		return fmt.Errorf("and no family of its package is named so")
 	}
-	generated, err := os.ReadFile(filepath.Join(directory, "families_generated_test.go"))
-	if err != nil {
-		return fmt.Errorf("and its family has no generated wrappers: %w", err)
+	generated, readError := os.ReadFile(filepath.Join(directory, "families_generated_test.go"))
+	if readError != nil {
+		return fmt.Errorf("and its family has no generated wrappers: %w", readError)
 	}
 	if !strings.Contains(string(generated), "func "+name+"_000(") {
 		return fmt.Errorf("and its family's first shard isn't generated")
@@ -107,9 +115,9 @@ func holdsFamily(root, testFile, name, text string) error {
 
 // quotesLine says the 1-based line number of source, trimmed, is text.
 func quotesLine(source []byte, number, text string) error {
-	at, err := strconv.Atoi(number)
-	if err != nil {
-		return err
+	at, parseError := strconv.Atoi(number)
+	if parseError != nil {
+		return parseError
 	}
 	lines := strings.Split(string(source), "\n")
 	if at > len(lines) {
@@ -134,16 +142,16 @@ func saysOnce(text []byte, words string) error {
 // The repository's own held-stop list is read, and every row's program, hatch line, ruling and test are the tree's.
 // This is #d358hc1's guard: a row whose test stops naming its program, or whose program's hatch line moves, reds here
 // before the daily run reads the list.
-func TestHeldStopListHoldsItsRows(t *testing.T) {
-	t.Parallel()
+func TestHeldStopListHoldsItsRows(test *testing.T) {
+	test.Parallel()
 	root := filepath.Join("..", "..")
-	list, err := readHeldStops(filepath.Join(root, "cloud/admission-corpus/held-stops.json"))
-	if err != nil {
-		t.Fatal(err)
+	list, readHeldStopsError := readHeldStops(filepath.Join(root, "cloud/admission-corpus/held-stops.json"))
+	if readHeldStopsError != nil {
+		test.Fatal(readHeldStopsError)
 	}
 	for _, stop := range list.Stops {
-		if err := checkHeldStopRow(root, stop); err != nil {
-			t.Error(err)
+		if checkHeldStopRowError := checkHeldStopRow(root, stop); checkHeldStopRowError != nil {
+			test.Error(checkHeldStopRowError)
 		}
 	}
 }
@@ -165,14 +173,14 @@ var heldStopReads = []struct{ prefix, suffix string }{
 	{"stage3/interface-downcasts/", ".ts"},
 	// Reads: stage3/fixtures/*.a
 	{"stage3/fixtures/", ".a"},
-	// Reads: stage1/cohere/markdownblocks/gaps/*.ts
-	{"stage1/cohere/markdownblocks/gaps/", ".ts"},
+	// Reads: stage1/cohere/markdown_blocks/gaps/*.ts
+	{"stage1/cohere/markdown_blocks/gaps/", ".ts"},
 	// Reads: internal/oracle/*_test.go
 	{"internal/oracle/", "_test.go"},
 	// Reads: internal/lower/*_test.go
 	{"internal/lower/", "_test.go"},
-	// Reads: stage1/cohere/markdownblocks/*_test.go
-	{"stage1/cohere/markdownblocks/", "_test.go"},
+	// Reads: stage1/cohere/markdown_blocks/*_test.go
+	{"stage1/cohere/markdown_blocks/", "_test.go"},
 }
 
 // heldStopKeyed says file sits in one of heldStopReads' places.
@@ -185,28 +193,36 @@ func heldStopKeyed(file string) bool {
 	return false
 }
 
-// Every row's program and test file, and so its package's families tables, sit where the unit's key reads, so an edit to
-// any of them moves the key. The list and docs/rulings.md are read whole, keyed by name. A row elsewhere reds here until
-// the tools line names its place and heldStopReads mirrors it. Mutant: a row's program outside every place, red.
-func TestHeldStopRowsSitWhereTheKeyReads(t *testing.T) {
-	t.Parallel()
+// Every row's program and test file, and so its package's families tables, sit where the unit's key reads, so an edit
+// to any of them moves the key. The list and documentation/rulings.md are read whole, keyed by name. A row elsewhere
+// reds here until the tools line names its place and heldStopReads mirrors it. Mutant: a row's program outside every
+// place, red.
+func TestHeldStopRowsSitWhereTheKeyReads(test *testing.T) {
+	test.Parallel()
 	// Reads: cloud/admission-corpus/held-stops.json
-	list, err := readHeldStops(filepath.Join("..", "..", "cloud/admission-corpus/held-stops.json"))
-	if err != nil {
-		t.Fatal(err)
+	list, readHeldStopsError := readHeldStops(filepath.Join("..", "..", "cloud/admission-corpus/held-stops.json"))
+	if readHeldStopsError != nil {
+		test.Fatal(readHeldStopsError)
 	}
-	// Reads: docs/rulings.md
+	// Reads: documentation/rulings.md
 	for _, stop := range list.Stops {
 		if !heldStopKeyed(stop.Path) {
-			t.Errorf("%s: its program sits outside every place cmd/adamic-admission-delta's key reads (heldStopReads): add its place to the tools line's executors.txt and here", stop.Path)
+			test.Errorf(
+				"%s: its program sits outside every place cmd/adamic-admission-delta's key reads (heldStopReads): add its place to the tools line's executors.txt and here",
+				stop.Path,
+			)
 		}
-		test := heldStopTest.FindStringSubmatch(stop.Test)
-		if test == nil {
-			t.Errorf("%s: test %q isn't <repository path>_test.go: <TestName>", stop.Path, stop.Test)
+		named := heldStopTest.FindStringSubmatch(stop.Test)
+		if named == nil {
+			test.Errorf("%s: test %q isn't <repository path>_test.go: <TestName>", stop.Path, stop.Test)
 			continue
 		}
-		if !heldStopKeyed(test[1]) {
-			t.Errorf("%s: its test %s sits outside every place cmd/adamic-admission-delta's key reads (heldStopReads): add its place to the tools line's executors.txt and here", stop.Path, test[1])
+		if !heldStopKeyed(named[1]) {
+			test.Errorf(
+				"%s: its test %s sits outside every place cmd/adamic-admission-delta's key reads (heldStopReads): add its place to the tools line's executors.txt and here",
+				stop.Path,
+				named[1],
+			)
 		}
 	}
 }
@@ -216,24 +232,27 @@ func TestHeldStopRowsSitWhereTheKeyReads(t *testing.T) {
 // directory, and one whose program is gone. It reads a row whose test names the program, one whose test walks its
 // directory, and one whose family's runner, in the named file, walks it. Mutant (agreement.mutants.md): quotesLine's
 // comparison dropped, so the moved hatch line reads.
-func TestHeldStopRowCheckRefuses(t *testing.T) {
-	t.Parallel()
-	root := t.TempDir()
+func TestHeldStopRowCheckRefuses(test *testing.T) {
+	test.Parallel()
+	root := test.TempDir()
 	for name, text := range map[string]string{
 		"corpus/walked/viewed.a":                     "interface View { x: string }\nconst base = {};\nconst viewed = base as View;\n",
-		"docs/rulings.md":                            "# Rulings\n\n- Array writes only at an existing index.\n- Twice said.\n- Twice said.\n",
+		"documentation/rulings.md":                   "# Rulings\n\n- Array writes only at an existing index.\n- Twice said.\n- Twice said.\n",
 		"internal/oracle/a_test.go":                  "package oracle\n\nfunc TestNames(t *testing.T) { run(\"viewed.a\") }\n",
 		"internal/oracle/b_test.go":                  "package oracle\n\nfunc TestWalks(t *testing.T) { walk(filepath.Join(\"corpus\", \"walked\")) }\n",
-		"internal/oracle/families_test.go":           "package oracle\n\nvar families = []family{\n\t{name: \"TestAgrees\", shards: 2, runner: \"runAgreesShard\", keys: paths},\n}\n",
-		"internal/oracle/families_generated_test.go": "package oracle\n\nfunc TestAgrees_000(t *testing.T) { runAgreesShard(t, 0) }\n",
-		"internal/oracle/e_test.go":                  "package oracle\n\nfunc runAgreesShard(t *testing.T, shard int) { walk(\"walked/\") }\n",
+		"internal/oracle/families_test.go":           "package oracle\n\nvar families = []family{\n\t{name: \"TestAgrees\", shards: 2, runner: \"runAgreesShard\", keys: paths},\n\t{\n\t\tname:    \"TestLaidOut\",\n\t\tshards:  2,\n\t\trunner:  \"runLaidOutShard\",\n\t\tkeys:    paths,\n\t\tsolo:    []string{\"walked/viewed.a\"},\n\t},\n\t{\n\t\tname:   \"TestUnrun\",\n\t\tshards: 2,\n\t\tsolo:   []string{\"walked/viewed.a\"},\n\t},\n\t{name: \"TestNext\", shards: 2, runner: \"runLaidOutShard\", keys: paths},\n}\n",
+		"internal/oracle/families_generated_test.go": "package oracle\n\nfunc TestAgrees_000(t *testing.T) { runAgreesShard(t, 0) }\n\nfunc TestLaidOut_000(t *testing.T) { runLaidOutShard(t, 0) }\n\nfunc TestUnrun_000(t *testing.T) { runLaidOutShard(t, 0) }\n",
+		"internal/oracle/e_test.go":                  "package oracle\n\nfunc runAgreesShard(t *testing.T, shard int) { walk(\"walked/\") }\n\nfunc runLaidOutShard(t *testing.T, shard int) { walk(\"walked/\") }\n",
 		"internal/oracle/c_test.go":                  "package oracle\n\nfunc TestOther(t *testing.T) { run(\"other.a\") }\n",
 	} {
-		if err := os.MkdirAll(filepath.Dir(filepath.Join(root, name)), 0o755); err != nil {
-			t.Fatal(err)
+		if createDirectoryError := os.MkdirAll(
+			filepath.Dir(filepath.Join(root, name)),
+			0o755,
+		); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
 		}
-		if err := os.WriteFile(filepath.Join(root, name), []byte(text), 0o644); err != nil {
-			t.Fatal(err)
+		if writeError := os.WriteFile(filepath.Join(root, name), []byte(text), 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
 	row := func(hatch, test string) heldStop {
@@ -243,30 +262,50 @@ func TestHeldStopRowCheckRefuses(t *testing.T) {
 	for name, stop := range map[string]heldStop{
 		"a test naming the program":                 row(cast, "internal/oracle/a_test.go: TestNames"),
 		"a family whose runner walks its directory": row(cast, "internal/oracle/e_test.go: TestAgrees"),
+		"a family laid out a field to a line":       row(cast, "internal/oracle/e_test.go: TestLaidOut"),
 		"a test walking its directory":              row(cast, "internal/oracle/b_test.go: TestWalks"),
-		"a language hatch whose ruling has moved":   row(`language (docs/rulings.md:1, "Array writes only at"), line 3: const viewed = base as View;`, "internal/oracle/a_test.go: TestNames"),
-		"a language hatch":                          row(`language (docs/rulings.md:3, "Array writes only at"), line 3: const viewed = base as View;`, "internal/oracle/a_test.go: TestNames"),
+		"a language hatch whose ruling has moved": row(
+			`language (documentation/rulings.md:1, "Array writes only at"), line 3: const viewed = base as View;`,
+			"internal/oracle/a_test.go: TestNames",
+		),
+		"a language hatch": row(
+			`language (documentation/rulings.md:3, "Array writes only at"), line 3: const viewed = base as View;`,
+			"internal/oracle/a_test.go: TestNames",
+		),
 	} {
-		if err := checkHeldStopRow(root, stop); err != nil {
-			t.Errorf("%s: %v, want it read", name, err)
+		if checkHeldStopRowError := checkHeldStopRow(root, stop); checkHeldStopRowError != nil {
+			test.Errorf("%s: %v, want it read", name, checkHeldStopRowError)
 		}
 	}
 	gone := row(cast, "internal/oracle/a_test.go: TestNames")
 	gone.Path = "corpus/walked/gone.a"
 	for name, stop := range map[string]heldStop{
-		"a hatch line moved":                  row("cast, line 2: const viewed = base as View;", "internal/oracle/a_test.go: TestNames"),
-		"a hatch line past the end":           row("cast, line 9: const viewed = base as View;", "internal/oracle/a_test.go: TestNames"),
-		"a ruling whose words aren't said":    row(`language (docs/rulings.md:3, "Array writes past the end"), line 3: const viewed = base as View;`, "internal/oracle/a_test.go: TestNames"),
-		"a ruling whose words are said twice": row(`language (docs/rulings.md:4, "Twice said"), line 3: const viewed = base as View;`, "internal/oracle/a_test.go: TestNames"),
-		"a test func the file lacks":          row(cast, "internal/oracle/a_test.go: TestWalks"),
-		"a family whose runner is elsewhere":  row(cast, "internal/oracle/a_test.go: TestAgrees"),
-		"a family its table lacks":            row(cast, "internal/oracle/e_test.go: TestOthers"),
-		"a test naming another program":       row(cast, "internal/oracle/c_test.go: TestOther"),
-		"a test file that isn't there":        row(cast, "internal/oracle/d_test.go: TestNames"),
-		"a program that's gone":               gone,
+		"a hatch line moved": row(
+			"cast, line 2: const viewed = base as View;",
+			"internal/oracle/a_test.go: TestNames",
+		),
+		"a hatch line past the end": row(
+			"cast, line 9: const viewed = base as View;",
+			"internal/oracle/a_test.go: TestNames",
+		),
+		"a ruling whose words aren't said": row(
+			`language (documentation/rulings.md:3, "Array writes past the end"), line 3: const viewed = base as View;`,
+			"internal/oracle/a_test.go: TestNames",
+		),
+		"a ruling whose words are said twice": row(
+			`language (documentation/rulings.md:4, "Twice said"), line 3: const viewed = base as View;`,
+			"internal/oracle/a_test.go: TestNames",
+		),
+		"a test func the file lacks":         row(cast, "internal/oracle/a_test.go: TestWalks"),
+		"a family whose runner is elsewhere": row(cast, "internal/oracle/a_test.go: TestAgrees"),
+		"a family its table lacks":           row(cast, "internal/oracle/e_test.go: TestOthers"),
+		"a family whose row names no runner": row(cast, "internal/oracle/e_test.go: TestUnrun"),
+		"a test naming another program":      row(cast, "internal/oracle/c_test.go: TestOther"),
+		"a test file that isn't there":       row(cast, "internal/oracle/d_test.go: TestNames"),
+		"a program that's gone":              gone,
 	} {
-		if err := checkHeldStopRow(root, stop); err == nil {
-			t.Errorf("%s: read, want it refused", name)
+		if checkHeldStopRowError := checkHeldStopRow(root, stop); checkHeldStopRowError == nil {
+			test.Errorf("%s: read, want it refused", name)
 		}
 	}
 }

@@ -23,8 +23,8 @@ import (
 // through a union (the filter copy, null alone, null | undefined, an object and a number) at its
 // check. The bare reference row stays green under it, since typeof reads its null pointer as
 // undefined too; the lie below is the one that tells undefined from null.
-func TestCheckedPredicateTestsNullAsAMember(t *testing.T) {
-	t.Parallel()
+func TestCheckedPredicateTestsNullAsAMember(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, source, stdout string }{
 		// The task's program, the shape of #ev14ch9's filter copy at core.ts:302.
 		{"filter copy", `function keep<T, U extends T>(array: readonly T[], f: (x: T) => x is U): U[] {
@@ -36,21 +36,29 @@ const xs: (string | null | undefined)[] = ["a", null, undefined];
 console.log(String(keep(xs, (v): v is string | null => v !== undefined).length));
 `, "2\n"},
 		// null alone, out of a union that boxes its string.
-		{"null alone", `function count(values: (string | null)[], test: (value: string | null) => value is null): number {
+		{
+			"null alone",
+			`function count(values: (string | null)[], test: (value: string | null) => value is null): number {
   let found = 0;
   for (const value of values) { if (test(value)) found += 1; }
   return found;
 }
 console.log(String(count(["a", null, "b", null], (value): value is null => ["object"].includes(typeof value))));
-`, "2\n"},
+`,
+			"2\n",
+		},
 		// Both nullish members, each held its own way in the union.
-		{"null or undefined", `function count(values: (string | null | undefined)[], test: (value: string | null | undefined) => value is null | undefined): number {
+		{
+			"null or undefined",
+			`function count(values: (string | null | undefined)[], test: (value: string | null | undefined) => value is null | undefined): number {
   let found = 0;
   for (const value of values) { if (test(value)) found += 1; }
   return found;
 }
 console.log(String(count(["a", null, undefined, "b"], (value): value is null | undefined => ["object", "undefined"].includes(typeof value))));
-`, "2\n"},
+`,
+			"2\n",
+		},
 		// null beside a class instance and a number: null is tested before the instance, as undefined is.
 		{"object and number", `class Box {
   readonly size: number;
@@ -76,11 +84,11 @@ function count(values: (Box | null)[], test: (value: Box | null) => value is nul
 console.log(String(count([new Box(1), null, new Box(2)], (value): value is null => ["object"].includes(typeof value) && !(value instanceof Box))));
 `, "1\n"},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			program := lowersAndAgreesWithNodeAs(t, probe.source, ".ts")
-			if code, stdout, stderr := brandedNative(t, program); code != 0 || stdout != probe.stdout {
-				t.Fatalf("native: exit %d, stdout %q, stderr %q; want 0 and %q", code, stdout, stderr, probe.stdout)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			program := lowersAndAgreesWithNodeAs(test, probe.source, ".ts")
+			if code, stdout, stderr := brandedNative(test, program); code != 0 || stdout != probe.stdout {
+				test.Fatalf("native: exit %d, stdout %q, stderr %q; want 0 and %q", code, stdout, stderr, probe.stdout)
 			}
 		})
 	}
@@ -89,9 +97,10 @@ console.log(String(count([new Box(1), null, new Box(2)], (value): value is null 
 // A lying claim of string | null that passes undefined stops at the check, exit 70 with the located
 // message, on sanitized native and the JavaScript backend, where Node counts 2. undefined is a union's
 // no pointer, never its null sentinel, so the null member doesn't admit it. Mutant: null tested as
-// undefined (m33-mutant.diff), where both backends print 2 and exit 0. The array holds no null, so only the undefined test can stop it.
-func TestCheckedPredicateNullMemberRefusesUndefined(t *testing.T) {
-	t.Parallel()
+// undefined (m33-mutant.diff), where both backends print 2 and exit 0. The array holds no null, so only the undefined
+// test can stop it.
+func TestCheckedPredicateNullMemberRefusesUndefined(test *testing.T) {
+	test.Parallel()
 	source := `function count(values: (string | null | undefined)[], test: (value: string | null | undefined) => value is string | null): number {
   let found = 0;
   for (const value of values) { if (test(value)) found += 1; }
@@ -102,48 +111,67 @@ values.push("a");
 values.push(undefined);
 console.log(String(count(values, (value): value is string | null => true)));
 `
-	directory := t.TempDir()
+	directory := test.TempDir()
 	path := filepath.Join(directory, "main.ts")
-	if err := os.WriteFile(path, []byte(source), 0o644); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	runner, err := filepath.Abs("../../oracle/node.mjs")
-	if err != nil {
-		t.Fatal(err)
+	runner, absolutePathError := filepath.Abs("../../oracle/node.mjs")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	run := func(command *exec.Cmd, stdout, stderrPrefix, stderrPart string, code int) {
-		t.Helper()
-		var out, errs bytes.Buffer
+		test.Helper()
+		var out bytes.Buffer
+		var errs bytes.Buffer
 		command.Stdout, command.Stderr = &out, &errs
 		got := 0
-		if err := command.Run(); err != nil {
+		if runError := command.Run(); runError != nil {
 			var exit *exec.ExitError
-			if !errors.As(err, &exit) {
-				t.Fatal(err)
+			if !errors.As(runError, &exit) {
+				test.Fatal(runError)
 			}
 			got = exit.ExitCode()
 		}
-		if out.String() != stdout || got != code || !strings.HasPrefix(errs.String(), stderrPrefix) || !strings.Contains(errs.String(), stderrPart) || stderrPrefix == "" && errs.Len() != 0 {
-			t.Fatalf("%s: exit %d stdout %q stderr %q; want %d %q, stderr %q...%q", command.Path, got, out.String(), errs.String(), code, stdout, stderrPrefix, stderrPart)
+		if out.String() != stdout ||
+			got != code ||
+			!strings.HasPrefix(errs.String(), stderrPrefix) ||
+			!strings.Contains(errs.String(), stderrPart) ||
+			stderrPrefix == "" && errs.Len() != 0 {
+			test.Fatalf(
+				"%s: exit %d stdout %q stderr %q; want %d %q, stderr %q...%q",
+				command.Path,
+				got,
+				out.String(),
+				errs.String(),
+				code,
+				stdout,
+				stderrPrefix,
+				stderrPart,
+			)
 		}
 	}
 	run(exec.Command("node", "--disable-warning=ExperimentalWarning", runner, path), "2\n", "", "", 0)
-	program, err := lowerTypeScriptAssertionSource(t, source)
-	if err != nil {
-		t.Fatal(err)
+	program, lowerTypeScriptAssertionSourceError := lowerTypeScriptAssertionSource(test, source)
+	if lowerTypeScriptAssertionSourceError != nil {
+		test.Fatal(lowerTypeScriptAssertionSourceError)
 	}
 	prefix := "adamic: panic: predicate an arrow, declared at "
 	part := ", true branch: source string | null | undefined, target string | null"
 	binary := filepath.Join(directory, "native")
-	if err := native.Build(native.C(program), binary, native_runtime.Options{Sanitize: true}); err != nil {
-		t.Fatal(err)
+	if buildError := native.Build(
+		native.C(program),
+		binary,
+		native_runtime.Options{Sanitize: true},
+	); buildError != nil {
+		test.Fatal(buildError)
 	}
 	command := exec.Command(binary)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
 	run(command, "", prefix, part, 70)
 	generated := filepath.Join(directory, "generated.mjs")
-	if err := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	run(exec.Command("node", "--disable-warning=ExperimentalWarning", runner, generated), "", prefix, part, 70)
 }

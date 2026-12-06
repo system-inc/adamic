@@ -1,23 +1,17 @@
 [
-  {
-    "path": [
-      "ResolvedConfigFileName",
-      "_isResolvedConfigFileName"
-    ],
-    "kind": "PropertySignature",
-    "before": "never",
-    "after": "undefined",
-    "why": "Adamic's Oct 29 brands ruling (#p7t8tmh) and #666zzs5: the absent phantom member reads as undefined."
-  },
-  {
-    "path": [
-      "ArrowFunction",
-      "name"
-    ],
-    "kind": "PropertySignature",
-    "replace": "member",
-    "before": "readonly name: never;",
-    "after": "readonly name?: undefined;",
-    "why": "#py82sgy cause 1: Adamic and Compiler ruled that the absent name key reads as undefined."
-  }
+    {
+        "path": ["ResolvedConfigFileName", "_isResolvedConfigFileName"],
+        "kind": "PropertySignature",
+        "before": "never",
+        "after": "undefined",
+        "why": "Adamic's Oct 29 brands ruling (#p7t8tmh) and #666zzs5: the absent phantom member reads as undefined."
+    },
+    {
+        "path": ["ArrowFunction", "name"],
+        "kind": "PropertySignature",
+        "replace": "member",
+        "before": "readonly name: never;",
+        "after": "readonly name?: undefined;",
+        "why": "#py82sgy cause 1: Adamic and Compiler ruled that the absent name key reads as undefined."
+    }
 ]

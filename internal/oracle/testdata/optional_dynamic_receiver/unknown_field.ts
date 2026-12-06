@@ -3,6 +3,7 @@ interface Holder {
 }
 function show(holder: Holder | null): void {
     const data = holder?.data;
-    console.log(typeof data === "string" ? data : "missing");
+    console.log(typeof data === 'string' ? data : 'missing');
 }
-show(null); show({ data: "set" });
+show(null);
+show({ data: 'set' });

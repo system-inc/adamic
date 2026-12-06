@@ -4,10 +4,10 @@
 type Plain = { count?: number; label: string };
 type Entry = { count?: number } & { count?: number };
 function probe(value: Entry): void {
-	console.log(String(value.count));
+    console.log(String(value.count));
 }
-const set: Plain = { count: 1, label: "set" };
-const unset: Plain = { label: "unset" };
+const set: Plain = { count: 1, label: 'set' };
+const unset: Plain = { label: 'unset' };
 probe(set);
 probe(unset);
 const direct: Entry = { count: 2 };

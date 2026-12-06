@@ -1,1 +1,1 @@
-console.log([1,2,3].map((x: number | string): string => `${x}`).join(","));
+console.log([1, 2, 3].map((x: number | string): string => `${x}`).join(','));

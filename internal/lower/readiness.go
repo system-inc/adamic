@@ -1,11 +1,11 @@
 package lower
 
 import (
+	"fmt"
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/microsoft/TypeScript/tsc/shim/scanner"
 	"github.com/system-inc/adamic/internal/flow"
 	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/load"
 	"reflect"
 	"slices"
 )
@@ -15,46 +15,11 @@ func sourceExpression(node *ast.Node) string {
 	return file.Text()[scanner.GetTokenPosOfNode(node, file, false):node.End()]
 }
 
-// Literal placeholder initializers reserve the existing uninitialized slot.
-// An outer type annotation, as in scanner.ts Script_Extensions, carries no value.
-func (l *lowering) uninitializedInitializer(node *ast.Node) bool {
-	if node == nil {
-		return false
-	}
-	node = ast.SkipParentheses(node)
-	for node.Kind == ast.KindAsExpression {
-		node = ast.SkipParentheses(node.AsAsExpression().Expression)
-	}
-	if node.Kind != ast.KindNonNullExpression {
-		return false
-	}
-	operand := ast.SkipParentheses(node.AsNonNullExpression().Expression)
-	if operand.Kind == ast.KindNullKeyword {
-		return true
-	}
-	if operand.Kind != ast.KindIdentifier || operand.Text() != "undefined" {
-		return false
-	}
-	symbol := l.symbol(operand)
-	if symbol == nil || len(symbol.Declarations) == 0 {
-		return true
-	}
-	return load.IsLibrary(ast.GetSourceFileOfNode(symbol.Declarations[0]))
-}
-
-func (l *lowering) uninitializedDeclaration(node *ast.Node) bool {
-	switch node.Kind {
-	case ast.KindVariableDeclaration:
-		return node.AsVariableDeclaration().ExclamationToken != nil || l.uninitializedInitializer(node.AsVariableDeclaration().Initializer)
-	case ast.KindPropertyDeclaration:
-		return node.PostfixToken() != nil && node.PostfixToken().Kind == ast.KindExclamationToken || l.uninitializedInitializer(node.AsPropertyDeclaration().Initializer)
-	}
-	return false
-}
-
 // readiness uses the existing CFG, including its exceptional edges. Ordinary
 // assignments make slots ready; placeholder assignments reset their readiness.
 // Captures and globals participate in this bit analysis even though value SSA excludes them.
+// Mutates: program is the lowered program this pass marks in place: its checked and uninitialized fields, and
+// each statement's reads with whether what they read is ready.
 func readiness(program *ir.Program) {
 	// A record's named fields live in a counted table, not inline slots.
 	// Retain their representation checks even through a narrower parameter view.
@@ -135,8 +100,8 @@ func readiness(program *ir.Program) {
 		// copy lets its existing builder track cells and globals without changing value SSA.
 		tracked := *program
 		tracked.Locals = slices.Clone(program.Locals)
-		for i := range tracked.Locals {
-			tracked.Locals[i].Global, tracked.Locals[i].Captured = false, false
+		for index := range tracked.Locals {
+			tracked.Locals[index].Global, tracked.Locals[index].Captured = false, false
 		}
 		graph := flow.Build(&tracked, function)
 		fieldSlots := map[fieldReadiness]int{}
@@ -158,17 +123,20 @@ func readiness(program *ir.Program) {
 		count := len(program.Locals) + len(fieldSlots)
 		ins, outs, exceptional := map[flow.BlockId][]bool{}, map[flow.BlockId][]bool{}, map[flow.BlockId][]bool{}
 		for _, block := range graph.Blocks {
-			ins[block.Id], outs[block.Id], exceptional[block.Id] = make([]bool, count), make([]bool, count), make([]bool, count)
+			ins[block.Id], outs[block.Id], exceptional[block.Id] = make(
+				[]bool,
+				count,
+			), make([]bool, count), make([]bool, count)
 			// Must analysis starts at top away from entry; loops converge by intersection.
 			if block.Id != graph.Entry {
-				for i := 0; i < count; i++ {
-					ins[block.Id][i], outs[block.Id][i], exceptional[block.Id][i] = true, true, true
+				for index := 0; index < count; index++ {
+					ins[block.Id][index], outs[block.Id][index], exceptional[block.Id][index] = true, true, true
 				}
 			}
 		}
 		entry := make([]bool, count)
-		for i, local := range program.Locals {
-			entry[i] = !local.Uninitialized && local.Placeholder == ""
+		for index, local := range program.Locals {
+			entry[index] = !local.Uninitialized && local.Placeholder == ""
 		}
 		changed := true
 		for changed {
@@ -176,17 +144,17 @@ func readiness(program *ir.Program) {
 			for _, block := range graph.Blocks {
 				state := slices.Clone(entry)
 				if block.Id != graph.Entry {
-					for i := range state {
-						state[i] = true
+					for index := range state {
+						state[index] = true
 					}
-					for _, pred := range block.Predecessors {
-						previous := outs[pred]
-						parent, _ := graph.Block(pred)
+					for _, predecessor := range block.Predecessors {
+						previous := outs[predecessor]
+						parent, _ := graph.Block(predecessor)
 						if edge, ok := parent.Terminal.(*flow.MayThrow); ok && edge.Handler == block.Id {
-							previous = exceptional[pred]
+							previous = exceptional[predecessor]
 						}
-						for i := range state {
-							state[i] = state[i] && previous[i]
+						for index := range state {
+							state[index] = state[index] && previous[index]
 						}
 					}
 				}
@@ -199,9 +167,9 @@ func readiness(program *ir.Program) {
 					instruction := graph.Instructions[id]
 					if readinessCalls(instruction) {
 						// A called closure can reset a captured or global placeholder.
-						for i, local := range program.Locals {
-							if resettable[i] && (local.Captured || local.Global) {
-								state[i] = false
+						for index, local := range program.Locals {
+							if resettable[index] && (local.Captured || local.Global) {
+								state[index] = false
 							}
 						}
 						for _, slot := range fieldSlots {
@@ -227,9 +195,9 @@ func readiness(program *ir.Program) {
 				instruction := graph.Instructions[id]
 				if readinessCalls(instruction) {
 					// A called closure can reset a captured or global placeholder.
-					for i, local := range program.Locals {
-						if resettable[i] && (local.Captured || local.Global) {
-							state[i] = false
+					for index, local := range program.Locals {
+						if resettable[index] && (local.Captured || local.Global) {
+							state[index] = false
 						}
 					}
 					for _, slot := range fieldSlots {
@@ -245,7 +213,16 @@ func readiness(program *ir.Program) {
 	}
 }
 
-func readinessWrite(program *ir.Program, graph *flow.Function, instruction *flow.Instruction, state []bool, fields map[fieldReadiness]int) {
+// readinessWrite updates state for what instruction defines: each local it declares or assigns, and each field
+// of a receiver it writes.
+// Mutates: state is the analysis's readiness at this point in the block, which each instruction's writes move on.
+func readinessWrite(
+	program *ir.Program,
+	graph *flow.Function,
+	instruction *flow.Instruction,
+	state []bool,
+	fields map[fieldReadiness]int,
+) {
 	for _, place := range instruction.Defines {
 		local := int(graph.Identifiers[place.Identifier].Declaration) - 1
 		ready := true
@@ -261,6 +238,9 @@ func readinessWrite(program *ir.Program, graph *flow.Function, instruction *flow
 				ready = placeholderProven(statement.Value, program, state, fields)
 			case ir.Assign:
 				ready = placeholderProven(statement.Value, program, state, fields)
+			default:
+				// Only a declaration's or an assignment's value is a placeholder to prove; any other definition
+				// stays ready.
 			}
 		}
 		state[local] = ready
@@ -288,7 +268,13 @@ func readinessWrite(program *ir.Program, graph *flow.Function, instruction *flow
 }
 
 // Transform just this instruction's expressions. Nested statements have their own graph locations.
-func readinessStatement(statement ir.Statement, program *ir.Program, fields map[string]bool, ready []bool, fieldSlots map[fieldReadiness]int) ir.Statement {
+func readinessStatement(
+	statement ir.Statement,
+	program *ir.Program,
+	fields map[string]bool,
+	ready []bool,
+	fieldSlots map[fieldReadiness]int,
+) ir.Statement {
 	var transform func(reflect.Value) reflect.Value
 	transform = func(value reflect.Value) reflect.Value {
 		if value.Kind() == reflect.Interface {
@@ -330,7 +316,8 @@ func readinessStatement(statement ir.Statement, program *ir.Program, fields map[
 				}
 				node = expression
 			case ir.Property:
-				if !expression.Unset && (!program.CheckedRead(expression) || expression.Method && !certifiedUntaggedCallableRead(program, program.ViewContractTypes[expression.ViewTypeID])) {
+				if !expression.Unset && (!program.CheckedRead(expression) || expression.Method &&
+					!certifiedUntaggedCallableRead(program, program.ViewContractTypes[expression.ViewTypeId])) {
 					expression.View = ""
 					expression.ViewType = ""
 					expression.ViewAllowed = nil
@@ -362,14 +349,14 @@ func readinessStatement(statement ir.Statement, program *ir.Program, fields map[
 		switch value.Kind() {
 		case reflect.Struct:
 			result := reflect.New(value.Type()).Elem()
-			for i := 0; i < value.NumField(); i++ {
-				result.Field(i).Set(transform(value.Field(i)))
+			for index := 0; index < value.NumField(); index++ {
+				result.Field(index).Set(transform(value.Field(index)))
 			}
 			return result
 		case reflect.Array:
 			result := reflect.New(value.Type()).Elem()
-			for i := 0; i < value.Len(); i++ {
-				result.Index(i).Set(transform(value.Index(i)))
+			for index := 0; index < value.Len(); index++ {
+				result.Index(index).Set(transform(value.Index(index)))
 			}
 			return result
 		case reflect.Slice:
@@ -377,14 +364,19 @@ func readinessStatement(statement ir.Statement, program *ir.Program, fields map[
 				return value
 			}
 			result := reflect.MakeSlice(value.Type(), value.Len(), value.Len())
-			for i := 0; i < value.Len(); i++ {
-				result.Index(i).Set(transform(value.Index(i)))
+			for index := 0; index < value.Len(); index++ {
+				result.Index(index).Set(transform(value.Index(index)))
 			}
 			return result
 		}
 		return value
 	}
-	result := transform(reflect.ValueOf(statement)).Interface().(ir.Statement)
+	transformed := transform(reflect.ValueOf(statement)).Interface()
+	result, isStatement := transformed.(ir.Statement)
+	if !isStatement {
+		// Invariant: transform rebuilds a struct as its own type, so a statement comes back a statement.
+		panic(fmt.Sprintf("readiness made a %T of a statement", transformed))
+	}
 	if assign, ok := result.(ir.Assign); ok && program.Locals[assign.Local].Uninitialized {
 		assign.Checked = false
 		result = assign
@@ -399,24 +391,19 @@ type fieldReadiness struct {
 }
 
 func readinessObject(value ir.Expression) (int, bool) {
-	switch value := value.(type) {
+	switch held := value.(type) {
 	case ir.Read:
-		return value.Local, true
+		return held.Local, true
 	case ir.Defined:
-		return readinessObject(value.Value)
+		return readinessObject(held.Value)
 	case ir.Narrow:
-		return readinessObject(value.Value)
+		return readinessObject(held.Value)
+	default:
+		// Every other expression holds no local object whose fields readiness tracks.
 	}
 	return 0, false
 }
 func readinessCalls(instruction *flow.Instruction) bool {
-	var node any = instruction.Expression
-	if node == nil {
-		switch statement := (*instruction.At).(type) {
-		case ir.SetProperty, ir.SetIndex:
-			node = statement
-		}
-	}
 	// A yield hands control to the consumer, which runs before the body goes on, as a call would.
 	if evaluate, ok := (*instruction.At).(ir.Evaluate); ok {
 		if _, yields := evaluate.Value.(ir.Yield); yields {
@@ -424,13 +411,24 @@ func readinessCalls(instruction *flow.Instruction) bool {
 		}
 	}
 	calls := false
-	walk(node, func(node any) bool {
+	visit := func(node any) bool {
 		switch node.(type) {
-		case ir.Call, ir.CallClosure, ir.ArrayMap, ir.ArrayVisit, ir.ArrayReduce, ir.ArraySort, ir.ArrayFrom, ir.MapForEach, ir.GeneratorNext, ir.IteratorNext:
+		case ir.Call, ir.CallClosure, ir.ArrayMap, ir.ArrayVisit, ir.ArrayReduce, ir.ArraySort, ir.ArrayFrom,
+			ir.MapForEach, ir.GeneratorNext, ir.IteratorNext:
 			calls = true
 		}
 		return true
-	})
+	}
+	if instruction.Expression != nil {
+		walk(instruction.Expression, visit)
+		return calls
+	}
+	switch statement := (*instruction.At).(type) {
+	case ir.SetProperty, ir.SetIndex:
+		walk(statement, visit)
+	default:
+		// Any other statement with no expression of its own evaluates nothing here.
+	}
 	return calls
 }
 
@@ -439,69 +437,24 @@ func assertionInitializer(node *ast.Node) bool {
 	return node != nil && ast.SkipParentheses(node).Kind == ast.KindNonNullExpression
 }
 
-// TypeScript assertions are eager checks, including in storage initializers.
-func (l *lowering) lazyAssertionInitializer(node *ast.Node) bool {
-	return assertionInitializer(node) && !l.checkedAssertionSource(node)
-}
-
-func assertionVarList(list *ast.Node) bool {
+// assertionVarDeclarations says each of list's declarations names one identifier and initializes it with a non-null
+// assertion: a var list of these is lowered where any other var list is refused.
+func assertionVarDeclarations(list *ast.Node) bool {
 	for _, declaration := range list.AsVariableDeclarationList().Declarations.Nodes {
-		if !ast.IsIdentifier(declaration.Name()) || !assertionInitializer(declaration.AsVariableDeclaration().Initializer) {
+		if !ast.IsIdentifier(declaration.Name()) ||
+			!assertionInitializer(declaration.AsVariableDeclaration().Initializer) {
 			return false
 		}
 	}
 	return len(list.AsVariableDeclarationList().Declarations.Nodes) > 0
 }
 
-// lazyAssertion holds the original representation once and assigns only when present.
-func (l *lowering) lazyAssertion(node *ast.Node, to ir.Type) ([]ir.Statement, ir.Expression, ir.Expression, error) {
-	operand := ast.SkipParentheses(node).AsNonNullExpression().Expression
-	value, err := l.expression(operand)
-	if err != nil {
-		return nil, nil, nil, err
-	}
-	for {
-		switch narrowed := value.(type) {
-		case ir.Unwrap:
-			value = narrowed.Value
-		case ir.Defined:
-			value = narrowed.Value
-		case ir.Narrow:
-			value = narrowed.Value
-		default:
-			goto stored
-		}
-	}
-stored:
-	if weak, ok := value.(ir.WeakTarget); ok {
-		weak.Present = false
-		value = weak
-	}
-	if !value.Type().IsMaybe() && !value.Type().IsReference() {
-		return nil, ir.BooleanConstant{Value: true}, fit(value, to), nil
-	}
-	local := len(l.result.Locals)
-	l.result.Locals = append(l.result.Locals, ir.Local{Name: "assertion_initializer", Type: value.Type(), Function: l.functionIndex})
-	read := ir.Read{Local: local, Of: value.Type()}
-	present := ir.Expression(ir.BooleanConstant{Value: true})
-	if value.Type().IsMaybe() {
-		present = ir.Unary{Operator: ir.Not, Operand: ir.IsUndefined{Value: read}}
-	} else if value.Type().IsReference() {
-		present = ir.Unary{Operator: ir.Not, Operand: ir.Binary{Operator: ir.Or, Left: ir.IsUndefined{Value: read}, Right: ir.IsNull{Value: read}}}
-	}
-	assigned := fit(read, to)
-	if read.Type() == ir.Union && to != ir.Union {
-		assigned = ir.Narrow{Value: read, To: to}
-	}
-	return []ir.Statement{ir.Declare{Local: local, Value: value}}, present, assigned, nil
-}
-
 // emittedViewContract is the contract a checked read hands emission: its declared type's, once lowering knows the
 // type, otherwise the one the read was built with. Readiness writes it and unemittableCheckedViewRead reads it, so a
 // read is judged by the contract emission will see, whichever of them runs first.
-func emittedViewContract(program *ir.Program, read ir.Property) ir.ViewContractID {
-	if read.ViewTypeID != 0 {
-		return program.ViewContractTypes[read.ViewTypeID]
+func emittedViewContract(program *ir.Program, read ir.Property) ir.ViewContractId {
+	if read.ViewTypeId != 0 {
+		return program.ViewContractTypes[read.ViewTypeId]
 	}
 	return read.ViewContract
 }

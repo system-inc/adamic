@@ -8,79 +8,130 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
-func runtimeUnfusedProduct(t *testing.T, profile string) string {
-	t.Helper()
-	options := native_runtime.Options{Release: profile == "release", Sanitize: profile == "sanitized", Count: profile == "counted"}
+func runtimeUnfusedProduct(test *testing.T, profile string) string {
+	test.Helper()
+	options := native_runtime.Options{
+		Release:  profile == "release",
+		Sanitize: profile == "sanitized",
+		Count:    profile == "counted",
+	}
 	options.ProgramRegion = true
-	files, flags, compiler, _, err := gccAuditRuntimeInputs(options)
-	if err != nil {
-		t.Fatal(err)
+	files, flags, compiler, _, gccAuditRuntimeInputsError := gccAuditRuntimeInputs(options)
+	if gccAuditRuntimeInputsError != nil {
+		test.Fatal(gccAuditRuntimeInputsError)
 	}
-	headers, err := native_runtime.HeadersRead(files, flags, compiler)
-	if err != nil {
-		t.Fatal(err)
+	headers, headersReadError := native_runtime.HeadersRead(files, flags, compiler)
+	if headersReadError != nil {
+		test.Fatal(headersReadError)
 	}
-	inputs := buildcache.Inputs{Name: "runtime-unfused-" + profile, Files: []string{"go.mod", "internal/native_runtime/c", "bridge/tsgo/tsgo.h", "internal/native/gcc_runtime_test.go", "internal/native/runtime_unfused_test.go", "internal/native/native.go", "internal/native_runtime/options.go", "internal/native_runtime/library.go", "internal/native_runtime/target.go"}, Flags: native_runtime.PortableKeyParts(files, flags, compiler, headers), Toolchain: []string{buildcache.CompilerReport(compiler), buildcache.Tool("ar", "--version")}}
-	return buildcache.Product(t, inputs, func(directory string) error {
-		scratch := t.TempDir()
-		quote := func(s string) string { return "'" + strings.ReplaceAll(s, "'", "'\\''") + "'" }
+	inputs := build_cache.Inputs{
+		Name: "runtime-unfused-" + profile,
+		Files: []string{
+			"go.mod",
+			"internal/native_runtime/c",
+			"bridge/typescript_go/tsgo.h",
+			"internal/native/gcc_runtime_test.go",
+			"internal/native/runtime_unfused_test.go",
+			"internal/native/native.go",
+			"internal/native_runtime/options.go",
+			"internal/native_runtime/library.go",
+			"internal/native_runtime/runtime_request.go",
+			"internal/native_runtime/target.go",
+		},
+		Flags:     native_runtime.PortableKeyParts(files, flags, compiler, headers),
+		Toolchain: []string{build_cache.CompilerReport(compiler), build_cache.Tool("ar", "--version")},
+	}
+	return build_cache.Product(test, inputs, func(directory string) error {
+		scratch := test.TempDir()
+		quote := func(text string) string { return "'" + strings.ReplaceAll(text, "'", "'\\''") + "'" }
 		wrapper := filepath.Join(scratch, "clang")
-		script := fmt.Sprintf("#!/bin/sh\nsource=\nfor argument do case \"$argument\" in *.c) source=${argument##*/} ;; esac; done\nif [ -n \"$source\" ]; then printf '%%s\\n' \"$@\" > %s/\"$source\"; fi\nexec %s \"$@\"\n", quote(scratch), quote(compiler))
-		if err := os.WriteFile(wrapper, []byte(script), 0700); err != nil {
-			return err
+		script := fmt.Sprintf(
+			"#!/bin/sh\nsource=\nfor argument do case \"$argument\" in *.c) source=${argument##*/} ;; esac; done\nif [ -n \"$source\" ]; then printf '%%s\\n' \"$@\" > %s/\"$source\"; fi\nexec %s \"$@\"\n",
+			quote(scratch),
+			quote(compiler),
+		)
+		if writeError := os.WriteFile(wrapper, []byte(script), 0o700); writeError != nil {
+			return writeError
 		}
-		jobserver, err := native_runtime.DefaultJobserver()
-		if err != nil {
-			return err
+		jobserver, defaultJobserverError := native_runtime.DefaultJobserver()
+		if defaultJobserverError != nil {
+			return defaultJobserverError
 		}
-		if err := native_runtime.CompileRuntime(files, flags, wrapper, directory, 4, jobserver, "runtime-unfused-"+profile); err != nil {
-			return err
+		if compileRuntimeError := native_runtime.CompileRuntime(
+			files,
+			flags,
+			wrapper,
+			directory,
+			4,
+			jobserver,
+			"runtime-unfused-"+profile,
+		); compileRuntimeError != nil {
+			return compileRuntimeError
 		}
 		var audit strings.Builder
 		for _, file := range files {
 			if !strings.HasSuffix(file.Name, ".c") {
 				continue
 			}
-			args, err := os.ReadFile(filepath.Join(scratch, file.Name))
-			if err != nil {
-				return err
+			recorded, readError := os.ReadFile(filepath.Join(scratch, file.Name))
+			if readError != nil {
+				return readError
 			}
 			// The last contraction option wins. Record the effective option, not
 			// just the presence of an earlier flag overridden by a later one.
 			contraction := "missing"
-			for _, arg := range strings.Split(string(args), "\n") {
-				if strings.HasPrefix(arg, "-ffp-contract=") {
-					contraction = arg
+			for _, argument := range strings.Split(string(recorded), "\n") {
+				if strings.HasPrefix(argument, "-ffp-contract=") {
+					contraction = argument
 				}
 			}
 			fmt.Fprintf(&audit, "%s\t%s\n", file.Name, contraction)
 		}
-		if err := os.WriteFile(filepath.Join(directory, "audit"), []byte(audit.String()), 0600); err != nil {
-			return err
+		if writeError := os.WriteFile(
+			filepath.Join(directory, "audit"),
+			[]byte(audit.String()),
+			0o600,
+		); writeError != nil {
+			return writeError
 		}
 		if profile == "release" {
 			// Compile one real unit without the flag. Reuse every other object;
 			// this is an omission in a compiler invocation, not a fabricated log.
-			mutant := slices.DeleteFunc(slices.Clone(flags), func(s string) bool { return strings.HasPrefix(s, "-ffp-contract=") })
+			mutant := slices.DeleteFunc(
+				slices.Clone(flags),
+				func(text string) bool { return strings.HasPrefix(text, "-ffp-contract=") },
+			)
 			object := filepath.Join(scratch, "dtoa-mutant.o")
-			staticsCompile(t, wrapper, append(append(mutant, native_runtime.PrefixMaps(directory, "/adamic-runtime")...), "-I", directory, "-c", filepath.Join(directory, "dtoa.c"), "-o", object)...)
-			actual, err := os.ReadFile(filepath.Join(scratch, "dtoa.c"))
-			if err != nil {
-				return err
+			staticsCompile(test, wrapper, append(
+				append(mutant, native_runtime.PrefixMaps(directory, "/adamic-runtime")...),
+				"-I",
+				directory,
+				"-c",
+				filepath.Join(directory, "dtoa.c"),
+				"-o",
+				object,
+			)...)
+			actual, readError := os.ReadFile(filepath.Join(scratch, "dtoa.c"))
+			if readError != nil {
+				return readError
 			}
 			contraction := "missing"
-			for _, arg := range strings.Split(string(actual), "\n") {
-				if strings.HasPrefix(arg, "-ffp-contract=") {
-					contraction = arg
+			for _, argument := range strings.Split(string(actual), "\n") {
+				if strings.HasPrefix(argument, "-ffp-contract=") {
+					contraction = argument
 				}
 			}
 			omitted := strings.Replace(audit.String(), "dtoa.c\t-ffp-contract=off\n", "dtoa.c\t"+contraction+"\n", 1)
-			if err := os.WriteFile(filepath.Join(directory, "omission-audit"), []byte(omitted), 0600); err != nil {
-				return err
+			if writeError := os.WriteFile(
+				filepath.Join(directory, "omission-audit"),
+				[]byte(omitted),
+				0o600,
+			); writeError != nil {
+				return writeError
 			}
 
 		}
@@ -107,51 +158,54 @@ func checkRuntimeUnfusedAudit(data string) error {
 	}
 	return nil
 }
-func checkRuntimeUnfused(t *testing.T, profile string) {
-	t.Helper()
-	data, err := os.ReadFile(filepath.Join(runtimeUnfusedProduct(t, profile), "audit"))
-	if err != nil {
-		t.Fatal(err)
+func checkRuntimeUnfused(test *testing.T, profile string) {
+	test.Helper()
+	data, readError := os.ReadFile(filepath.Join(runtimeUnfusedProduct(test, profile), "audit"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	if err := checkRuntimeUnfusedAudit(string(data)); err != nil {
-		t.Fatal(err)
+	if checkRuntimeUnfusedAuditError := checkRuntimeUnfusedAudit(string(data)); checkRuntimeUnfusedAuditError != nil {
+		test.Fatal(checkRuntimeUnfusedAuditError)
 	}
-	t.Logf("all %d runtime translation units: -ffp-contract=off (%s)", len(gccRuntimeUnits), profile)
+	test.Logf("all %d runtime translation units: -ffp-contract=off (%s)", len(gccRuntimeUnits), profile)
 }
-func TestProduct_RuntimeUnfusedRelease(t *testing.T) {
-	t.Parallel()
-	runtimeUnfusedProduct(t, "release")
+func TestProduct_RuntimeUnfusedRelease(test *testing.T) {
+	test.Parallel()
+	runtimeUnfusedProduct(test, "release")
 }
-func TestProduct_RuntimeUnfusedSanitized(t *testing.T) {
-	t.Parallel()
-	runtimeUnfusedProduct(t, "sanitized")
+func TestProduct_RuntimeUnfusedSanitized(test *testing.T) {
+	test.Parallel()
+	runtimeUnfusedProduct(test, "sanitized")
 }
-func TestProduct_RuntimeUnfusedCounted(t *testing.T) {
-	t.Parallel()
-	runtimeUnfusedProduct(t, "counted")
+func TestProduct_RuntimeUnfusedCounted(test *testing.T) {
+	test.Parallel()
+	runtimeUnfusedProduct(test, "counted")
 }
-func TestRuntimeCompilesEveryUnitUnfusedRelease(t *testing.T) {
-	t.Parallel()
-	checkRuntimeUnfused(t, "release")
+func TestRuntimeCompilesEveryUnitUnfusedRelease(test *testing.T) {
+	test.Parallel()
+	checkRuntimeUnfused(test, "release")
 }
-func TestRuntimeCompilesEveryUnitUnfusedSanitized(t *testing.T) {
-	t.Parallel()
-	checkRuntimeUnfused(t, "sanitized")
+func TestRuntimeCompilesEveryUnitUnfusedSanitized(test *testing.T) {
+	test.Parallel()
+	checkRuntimeUnfused(test, "sanitized")
 }
-func TestRuntimeCompilesEveryUnitUnfusedCounted(t *testing.T) {
-	t.Parallel()
-	checkRuntimeUnfused(t, "counted")
+func TestRuntimeCompilesEveryUnitUnfusedCounted(test *testing.T) {
+	test.Parallel()
+	checkRuntimeUnfused(test, "counted")
 }
 
-func TestRuntimeUnfusedOmissionMutant(t *testing.T) {
-	t.Parallel()
-	data, err := os.ReadFile(filepath.Join(runtimeUnfusedProduct(t, "release"), "omission-audit"))
-	if err != nil {
-		t.Fatal(err)
+func TestRuntimeUnfusedOmissionMutant(test *testing.T) {
+	test.Parallel()
+	data, readError := os.ReadFile(filepath.Join(runtimeUnfusedProduct(test, "release"), "omission-audit"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	err = checkRuntimeUnfusedAudit(string(data))
-	if err == nil || !strings.Contains(err.Error(), "dtoa.c") {
-		t.Fatalf("actual dtoa.c compile omitted contraction flag but audit accepted it: %v", err)
+	checkRuntimeUnfusedAuditError := checkRuntimeUnfusedAudit(string(data))
+	if checkRuntimeUnfusedAuditError == nil || !strings.Contains(checkRuntimeUnfusedAuditError.Error(), "dtoa.c") {
+		test.Fatalf(
+			"actual dtoa.c compile omitted contraction flag but audit accepted it: %v",
+			checkRuntimeUnfusedAuditError,
+		)
 	}
-	t.Log(err)
+	test.Log(checkRuntimeUnfusedAuditError)
 }

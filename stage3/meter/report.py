@@ -312,7 +312,7 @@ def entry_table(label, entry):
              f"NotYet: {summary['totals']['NotYet']}; Refused: {summary['totals']['Refused']}.",
              f"Errors: {summary['totals']['error']}; panics: {summary['totals']['panic']}; "
              f"skipped dependencies: {summary['totals']['SkippedDependency']}.", *site_lines(summary), '',
-             '| Reason | Owner | NotYet | Refused | Total |', '| --- | --- | ---: | ---: | ---: | ---: |']
+             '| Reason | Owner | NotYet | Refused | Total |', '| --- | --- | ---: | ---: | ---: |']
     for row in summary['reason_rows'][:10]:
         reason = escape(row['reason']).replace('|', '&#124;').replace('\n', ' ')
         lines.append(f"| {reason} | {row['owner']} | {row['NotYet']} | {row['Refused']} | {row['count']} |")
@@ -584,7 +584,9 @@ def report(tree, run, stamp, compiler_commit=None):
               f"All files: {totals['files']}; JSON inputs fail the source-extension gate.",
               'Blocked means lowering was not attempted because the checker/input gate failed.', '']
     lines += root_order_table('file roots', result)
-    (run / 'report.md').write_text('\n'.join(lines))
+    # The file ends on its last table row's newline, so report_pair's appended section opens on a blank line
+    # rather than continuing the table.
+    (run / 'report.md').write_text('\n'.join(lines) + '\n')
     return result
 
 

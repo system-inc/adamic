@@ -12,6 +12,6 @@ name. The helper is private and does not appear in the public declarations.
 
 Adamic ruled on #bbssdcy at 21:49Z on November 22, 2026. The current lowering
 boundary follows the generic-body and generic-value rules in
-`docs/rulings.md:127` and `:128`. Narrowing and predicate rules `:141` and
+`documentation/rulings.md:127` and `:128`. Narrowing and predicate rules `:141` and
 `:142` apply to the unchanged body. This is a temporary adaptation under
 `:400`. Remove it when the compiler lowers the generic signature.

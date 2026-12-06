@@ -4,15 +4,20 @@
 class Counter {
     [Symbol.iterator]() {
         let index = 0;
-        return { next() { index++; return { value: index, done: index > 2 }; } };
+        return {
+            next() {
+                index++;
+                return { value: index, done: index > 2 };
+            },
+        };
     }
 }
 
 function show(u: unknown): string {
-    if (typeof u === "object" && u !== null && "a" in u) {
+    if(typeof u === 'object' && u !== null && 'a' in u) {
         return String(u.a);
     }
-    return "none";
+    return 'none';
 }
 
 interface Holder {
@@ -21,16 +26,16 @@ interface Holder {
 
 function read(holder: Holder): string {
     const value = holder.value;
-    if (typeof value === "object" && value !== null && "a" in value) {
+    if(typeof value === 'object' && value !== null && 'a' in value) {
         return String(value.a);
     }
-    return "none";
+    return 'none';
 }
 
 console.log(show({ a: 1 }));
 console.log(show(3));
 console.log(read({ value: { a: 2 } }));
 console.log(read({ value: 3 }));
-for (const count of new Counter()) {
+for(const count of new Counter()) {
     console.log(String(count));
 }

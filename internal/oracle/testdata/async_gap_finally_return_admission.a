@@ -1,2 +1,9 @@
-async function f(): Promise<number> { try { return await Promise.resolve(1); } finally { console.log('clean'); } }
+async function f(): Promise<number> {
+    try {
+        return await Promise.resolve(1);
+    }
+    finally {
+        console.log('clean');
+    }
+}
 await f();

@@ -26,13 +26,13 @@ const held = isStatement;
 const expression: Node = { kind: 'E', e: 7 };
 const statement: Node = { kind: 'S', s: 'x' };
 function c34(n: Node, test: Test): string {
-    if (!(test(n) satisfies boolean)) {
+    if(!(test(n) satisfies boolean)) {
         return n.kind;
     }
     return '';
 }
 function c44(n: Node, test: Test): string {
-    switch (test(n)) {
+    switch(test(n)) {
         case false:
             return n.kind;
     }
@@ -41,13 +41,13 @@ function c44(n: Node, test: Test): string {
 function c46(n: Node, test: Test): string {
     let ok = true;
     ok &&= test(n);
-    if (!ok) {
+    if(!ok) {
         return n.kind;
     }
     return '';
 }
 function c53(n: Node, test: Test): string {
-    if (test(n)) {
+    if(test(n)) {
         return '';
     }
     function g(): string {
@@ -56,19 +56,19 @@ function c53(n: Node, test: Test): string {
     return g();
 }
 function trueSide(n: Node, opts: { test: Test }): string {
-    if (opts.test(n)) {
+    if(opts.test(n)) {
         return n.s;
     }
     return 'not a statement';
 }
 function directNot(n: Node): number {
-    if (!isStatement(n)) {
+    if(!isStatement(n)) {
         return n.e;
     }
     return 0;
 }
 function directSwitch(n: Node): number {
-    switch (true) {
+    switch(true) {
         case isStatement(n):
             return 0;
         default:
@@ -76,12 +76,20 @@ function directSwitch(n: Node): number {
     }
 }
 function directEqualsFalse(n: Node): number {
-    if (isStatement(n) === false) {
+    if(isStatement(n) === false) {
         return n.e;
     }
     return 0;
 }
-console.log(c34(expression, isP) + ' ' + c44(expression, isP) + ' ' + c46(expression, isP) + ' ' + c53(expression, isP));
+console.log(
+    c34(expression, isP) + ' ' + c44(expression, isP) + ' ' + c46(expression, isP) + ' ' + c53(expression, isP),
+);
 console.log(trueSide(statement, { test: isP }) + ' ' + trueSide(expression, { test: isP }));
-console.log(String(directNot(expression)) + ' ' + String(directSwitch(expression)) + ' ' + String(directEqualsFalse(expression)));
+console.log(
+    String(directNot(expression)) +
+        ' ' +
+        String(directSwitch(expression)) +
+        ' ' +
+        String(directEqualsFalse(expression)),
+);
 console.log(typeof held);

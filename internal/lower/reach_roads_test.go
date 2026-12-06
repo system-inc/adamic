@@ -24,49 +24,49 @@ import (
 // the ts.sys pins near the end hold it and its twin.
 
 // reachProgram lowers source as main.ts and numbers its allocation sites.
-func reachProgram(t *testing.T, source string) *ir.Program {
-	t.Helper()
-	program, err := lowerSourceAs(t, source, ".ts")
-	if err != nil {
-		t.Fatalf("lowering: %v", err)
+func reachProgram(test *testing.T, source string) *ir.Program {
+	test.Helper()
+	program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatalf("lowering: %v", lowerSourceAsError)
 	}
 	assignAllocationSites(program)
 	return program
 }
 
 // reachModules lowers several modules from main.ts and numbers their allocation sites.
-func reachModules(t *testing.T, modules map[string]string) *ir.Program {
-	t.Helper()
-	program, err := lowerModules(t, modules)
-	if err != nil {
-		t.Fatalf("lowering: %v", err)
+func reachModules(test *testing.T, modules map[string]string) *ir.Program {
+	test.Helper()
+	program, lowerModulesError := lowerModules(test, modules)
+	if lowerModulesError != nil {
+		test.Fatalf("lowering: %v", lowerModulesError)
 	}
 	assignAllocationSites(program)
 	return program
 }
 
 // reachOfGlobal is what the flow graph says the module-level variable named name can hold.
-func reachOfGlobal(t *testing.T, program *ir.Program, name string) ir.AllocationSet {
-	t.Helper()
+func reachOfGlobal(test *testing.T, program *ir.Program, name string) ir.AllocationSet {
+	test.Helper()
 	local := -1
 	for index, declared := range program.Locals {
 		if declared.Name != name || !declared.Global {
 			continue
 		}
 		if local >= 0 {
-			t.Fatalf("two module-level variables are named %s", name)
+			test.Fatalf("two module-level variables are named %s", name)
 		}
 		local = index
 	}
 	if local < 0 {
-		t.Fatalf("no module-level variable is named %s", name)
+		test.Fatalf("no module-level variable is named %s", name)
 	}
 	return newAllocationFlowGraph(program).ReachingAllocations(ir.Read{Local: local, Of: program.Locals[local].Type})
 }
 
 // literalSite is the allocation site of the one object literal whose tag field is the string given.
-func literalSite(t *testing.T, program *ir.Program, tag string) int {
-	t.Helper()
+func literalSite(test *testing.T, program *ir.Program, tag string) int {
+	test.Helper()
 	sites := []int{}
 	visit := func(node any) bool {
 		literal, isLiteral := node.(ir.ObjectLiteral)
@@ -78,7 +78,9 @@ func literalSite(t *testing.T, program *ir.Program, tag string) int {
 				continue
 			}
 			walk(field.Value, func(inner any) bool {
-				if constant, isString := inner.(ir.StringConstant); isString && program.Strings[constant.Index] == tag && len(literal.GraphTypes) > 0 {
+				if constant, isString := inner.(ir.StringConstant); isString &&
+					program.Strings[constant.Index] == tag &&
+					len(literal.GraphTypes) > 0 {
 					sites = append(sites, literal.GraphTypes[len(literal.GraphTypes)-1])
 				}
 				return true
@@ -91,29 +93,29 @@ func literalSite(t *testing.T, program *ir.Program, tag string) int {
 		walk(function.Body, visit)
 	}
 	if len(sites) != 1 || sites[0] >= 0 {
-		t.Fatalf("the literal tagged %s has sites %v, want one numbered site", tag, sites)
+		test.Fatalf("the literal tagged %s has sites %v, want one numbered site", tag, sites)
 	}
 	return sites[0]
 }
 
 // wantSites fails unless reach is known and is exactly the sites given.
-func wantSites(t *testing.T, reach ir.AllocationSet, want ...int) {
-	t.Helper()
+func wantSites(test *testing.T, reach ir.AllocationSet, want ...int) {
+	test.Helper()
 	slices.Sort(want)
 	if reach.Unknown || !slices.Equal(reach.Sites, want) {
-		t.Fatalf("reach is %+v, want exactly the sites %v", reach, want)
+		test.Fatalf("reach is %+v, want exactly the sites %v", reach, want)
 	}
 }
 
 // wantUnknown fails unless reach is Unknown, for each of the reasons given.
-func wantUnknown(t *testing.T, reach ir.AllocationSet, reasons ...string) {
-	t.Helper()
+func wantUnknown(test *testing.T, reach ir.AllocationSet, reasons ...string) {
+	test.Helper()
 	if !reach.Unknown {
-		t.Fatalf("reach is %+v, want Unknown", reach)
+		test.Fatalf("reach is %+v, want Unknown", reach)
 	}
 	for _, reason := range reasons {
 		if !slices.Contains(reach.Reasons, reason) {
-			t.Fatalf("reach is %+v, want Unknown for %q", reach, reason)
+			test.Fatalf("reach is %+v, want Unknown for %q", reach, reason)
 		}
 	}
 }
@@ -122,22 +124,27 @@ const reachBox = "interface Box { tag: string }\n"
 
 // Road 1: a call that omits a defaulted argument hands the default in, and one that passes it hands
 // in what it passes, so the parameter is both literals and nothing else. Mutants 1a and 1b.
-func TestReachOmittedArgumentTakesTheDefault(t *testing.T) {
-	t.Parallel()
-	program := reachProgram(t, reachBox+`function make(box: Box = { tag: 'fallback' }): Box {
+func TestReachOmittedArgumentTakesTheDefault(test *testing.T) {
+	test.Parallel()
+	program := reachProgram(test, reachBox+`function make(box: Box = { tag: 'fallback' }): Box {
 	return box;
 }
 const passed = make({ tag: 'passed' });
 const omitted = make();
 console.log(passed.tag + omitted.tag);
 `)
-	wantSites(t, reachOfGlobal(t, program, "omitted"), literalSite(t, program, "fallback"), literalSite(t, program, "passed"))
+	wantSites(
+		test,
+		reachOfGlobal(test, program, "omitted"),
+		literalSite(test, program, "fallback"),
+		literalSite(test, program, "passed"),
+	)
 }
 
 // Road 1: an omitted optional argument is undefined, which adds no site. Mutant 1a.
-func TestReachOmittedOptionalArgumentIsUndefined(t *testing.T) {
-	t.Parallel()
-	program := reachProgram(t, reachBox+`function wrap(box?: Box): Box | undefined {
+func TestReachOmittedOptionalArgumentIsUndefined(test *testing.T) {
+	test.Parallel()
+	program := reachProgram(test, reachBox+`function wrap(box?: Box): Box | undefined {
 	return box;
 }
 const kept = wrap({ tag: 'given' });
@@ -149,15 +156,15 @@ if (none === undefined) {
 	console.log('none');
 }
 `)
-	wantSites(t, reachOfGlobal(t, program, "kept"), literalSite(t, program, "given"))
+	wantSites(test, reachOfGlobal(test, program, "kept"), literalSite(test, program, "given"))
 }
 
 // Road 1's negatives, in hand-built IR, since TypeScript lets no direct call omit a required
 // argument: make(first, box) returns box, one call passes a literal and one omits box. An omitted
 // required argument stays unknown, and so does an omitted optional one where a spread may fill it.
 // The optional row is the positive the other two are measured against. Mutants 1a, 1c and 1d.
-func TestReachOmittedArgumentStaysUnknownUnlessOptional(t *testing.T) {
-	t.Parallel()
+func TestReachOmittedArgumentStaysUnknownUnlessOptional(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct {
 		name             string
 		optional, spread bool
@@ -167,11 +174,20 @@ func TestReachOmittedArgumentStaysUnknownUnlessOptional(t *testing.T) {
 		{name: "required", optional: false},
 		{name: "optional under a spread", optional: true, spread: true},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			omitting := ir.Call{Function: 0, Arguments: []ir.Expression{ir.Undefined{Of: ir.Object}}, Returns: ir.Object}
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			omitting := ir.Call{
+				Function:  0,
+				Arguments: []ir.Expression{ir.Undefined{Of: ir.Object}},
+				Returns:   ir.Object,
+			}
 			if probe.spread {
-				omitting = ir.Call{Function: 0, Arguments: []ir.Expression{ir.Read{Local: 3, Of: ir.Array}}, Spread: []bool{true}, Returns: ir.Object}
+				omitting = ir.Call{
+					Function:  0,
+					Arguments: []ir.Expression{ir.Read{Local: 3, Of: ir.Array}},
+					Spread:    []bool{true},
+					Returns:   ir.Object,
+				}
 			}
 			program := &ir.Program{
 				Locals: []ir.Local{
@@ -189,15 +205,18 @@ func TestReachOmittedArgumentStaysUnknownUnlessOptional(t *testing.T) {
 				}},
 				Main: []ir.Statement{
 					ir.Declare{Local: 3, Value: ir.ArrayLiteral{GraphTypes: []int{-2}}},
-					ir.Evaluate{Value: ir.Call{Function: 0, Arguments: []ir.Expression{ir.Undefined{Of: ir.Object}, ir.ObjectLiteral{GraphTypes: []int{-1}}}, Returns: ir.Object}},
+					ir.Evaluate{Value: ir.Call{Function: 0, Arguments: []ir.Expression{
+						ir.Undefined{Of: ir.Object},
+						ir.ObjectLiteral{GraphTypes: []int{-1}},
+					}, Returns: ir.Object}},
 					ir.Declare{Local: 2, Value: omitting},
 				},
 			}
 			reach := newAllocationFlowGraph(program).ReachingAllocations(ir.Read{Local: 2, Of: ir.Object})
 			if probe.known {
-				wantSites(t, reach, -1)
+				wantSites(test, reach, -1)
 			} else {
-				wantUnknown(t, reach, "parameter may receive untracked or omitted arguments")
+				wantUnknown(test, reach, "parameter may receive untracked or omitted arguments")
 			}
 		})
 	}
@@ -205,9 +224,9 @@ func TestReachOmittedArgumentStaysUnknownUnlessOptional(t *testing.T) {
 
 // Road 2: a variable declared without a value is undefined until a call fills it, so it holds the
 // one literal written and nothing else. Mutant 2.
-func TestReachUndefinedAddsNoSite(t *testing.T) {
-	t.Parallel()
-	program := reachProgram(t, reachBox+`let held: Box | undefined;
+func TestReachUndefinedAddsNoSite(test *testing.T) {
+	test.Parallel()
+	program := reachProgram(test, reachBox+`let held: Box | undefined;
 function fill(): void {
 	held = { tag: 'filled' };
 }
@@ -218,87 +237,94 @@ fill();
 const got = read();
 console.log(got === undefined ? 'empty' : got.tag);
 `)
-	wantSites(t, reachOfGlobal(t, program, "held"), literalSite(t, program, "filled"))
+	wantSites(test, reachOfGlobal(test, program, "held"), literalSite(test, program, "filled"))
 }
 
 // Road 2's negative: a variable that is only ever undefined reaches no allocation, which is Unknown,
 // never an empty proof. Mutant 2n.
-func TestReachOnlyUndefinedStaysUnknown(t *testing.T) {
-	t.Parallel()
-	program := reachProgram(t, reachBox+`let empty: Box | undefined;
+func TestReachOnlyUndefinedStaysUnknown(test *testing.T) {
+	test.Parallel()
+	program := reachProgram(test, reachBox+`let empty: Box | undefined;
 function read(): Box | undefined {
 	return empty;
 }
 console.log(read() === undefined ? 'empty' : 'held');
 `)
-	reach := reachOfGlobal(t, program, "empty")
+	reach := reachOfGlobal(test, program, "empty")
 	if len(reach.Sites) != 0 {
-		t.Fatalf("reach is %+v, want no site", reach)
+		test.Fatalf("reach is %+v, want no site", reach)
 	}
-	wantUnknown(t, reach, noReachingAllocation)
+	wantUnknown(test, reach, noReachingAllocation)
 }
 
 // Road 4: x! is x ?? panic, which hands on x or stops, so it reaches what x does. Mutant 4.
-func TestReachNonNullAssertionHandsOnItsValue(t *testing.T) {
-	t.Parallel()
-	program := reachProgram(t, reachBox+`function first(): Box | undefined {
+func TestReachNonNullAssertionHandsOnItsValue(test *testing.T) {
+	test.Parallel()
+	program := reachProgram(test, reachBox+`function first(): Box | undefined {
 	return { tag: 'asserted' };
 }
 const sure = first()!;
 console.log(sure.tag);
 `)
-	wantSites(t, reachOfGlobal(t, program, "sure"), literalSite(t, program, "asserted"))
+	wantSites(test, reachOfGlobal(test, program, "sure"), literalSite(test, program, "asserted"))
 }
 
 // Road 4's negative: an assertion makes no allocation of its own, so one over a value that's only
 // ever undefined still reaches none. Mutant 2n.
-func TestReachNonNullAssertionOfOnlyUndefinedStaysUnknown(t *testing.T) {
-	t.Parallel()
-	program := reachProgram(t, reachBox+`let empty: Box | undefined;
+func TestReachNonNullAssertionOfOnlyUndefinedStaysUnknown(test *testing.T) {
+	test.Parallel()
+	program := reachProgram(test, reachBox+`let empty: Box | undefined;
 function force(): Box {
 	return empty!;
 }
 const forced = force();
 console.log(forced.tag);
 `)
-	reach := reachOfGlobal(t, program, "forced")
+	reach := reachOfGlobal(test, program, "forced")
 	if len(reach.Sites) != 0 {
-		t.Fatalf("reach is %+v, want no site", reach)
+		test.Fatalf("reach is %+v, want no site", reach)
 	}
-	wantUnknown(t, reach, noReachingAllocation)
+	wantUnknown(test, reach, noReachingAllocation)
 }
 
 // Road 5: x || y is x where x is truthy and y otherwise, so it reaches what either does. Mutant 5.
-func TestReachLogicalOrIsEitherOperand(t *testing.T) {
-	t.Parallel()
-	program := reachProgram(t, reachBox+`function first(flag: boolean): Box | undefined {
+func TestReachLogicalOrIsEitherOperand(test *testing.T) {
+	test.Parallel()
+	program := reachProgram(test, reachBox+`function first(flag: boolean): Box | undefined {
 	return flag ? { tag: 'first' } : undefined;
 }
 const picked = first(true) || { tag: 'fallback' };
 console.log(picked.tag);
 `)
-	wantSites(t, reachOfGlobal(t, program, "picked"), literalSite(t, program, "first"), literalSite(t, program, "fallback"))
+	wantSites(
+		test,
+		reachOfGlobal(test, program, "picked"),
+		literalSite(test, program, "first"),
+		literalSite(test, program, "fallback"),
+	)
 }
 
-// An upcast keeps its value: lowering makes no node for it (cast.go's castValue hands back the
+// An upcast keeps its value: lowering makes no node for it (lowering_cast.go's castValue hands back the
 // operand), so the variable reached the literal before these roads too. This pins that `as` needs
 // no road of its own; it has no mutant here.
-func TestReachUpcastKeepsItsValue(t *testing.T) {
-	t.Parallel()
-	program := reachProgram(t, `interface Named { tag: string }
+func TestReachUpcastKeepsItsValue(test *testing.T) {
+	test.Parallel()
+	program := reachProgram(test, `interface Named { tag: string }
 interface Labeled extends Named { label: string }
 const made: Labeled = { tag: 'labeled', label: 'one' };
 const named = made as Named;
 console.log(named.tag);
 `)
-	wantSites(t, reachOfGlobal(t, program, "named"), literalSite(t, program, "labeled"))
+	wantSites(test, reachOfGlobal(test, program, "named"), literalSite(test, program, "labeled"))
 }
 
-// irHolds reports whether any statement of the program holds a node matching is.
-func irHolds(program *ir.Program, is func(any) bool) bool {
+// irHolds reports whether any statement of the program holds a Node matching is.
+func irHolds[Node ir.Defined | ir.Declare](program *ir.Program, is func(Node) bool) bool {
 	found := false
 	visit := func(node any) bool {
-		found = found || is(node)
+		if held, isNode := node.(Node); isNode {
+			found = found || is(held)
+		}
 		return !found
 	}
 	walk(program.Main, visit)
@@ -312,12 +338,12 @@ func irHolds(program *ir.Program, is func(any) bool) bool {
 // reads or stops, and reaches what the read does. It's how ts.sys's arrow hands its let back in .a,
 // which refuses tsc's `sys!` (oracle/testdata/tssys_presence_twin/system.a). The pin first holds that
 // the narrowing lowered to ir.Defined at all, so it can't pass on some other road. Mutant 12.
-func TestReachNarrowedReadHandsOnItsValue(t *testing.T) {
-	t.Parallel()
+func TestReachNarrowedReadHandsOnItsValue(test *testing.T) {
+	test.Parallel()
 	for _, extension := range []string{".ts", ".a"} {
-		t.Run(extension, func(t *testing.T) {
-			t.Parallel()
-			program, err := lowerSourceAs(t, reachBox+`function first(): Box | undefined {
+		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
+			program, lowerSourceAsError := lowerSourceAs(test, reachBox+`function first(): Box | undefined {
 	return { tag: 'narrowed' };
 }
 function sure(): Box {
@@ -330,33 +356,33 @@ function sure(): Box {
 const held = sure();
 console.log(held.tag);
 `, extension)
-			if err != nil {
-				t.Fatalf("lowering: %v", err)
+			if lowerSourceAsError != nil {
+				test.Fatalf("lowering: %v", lowerSourceAsError)
 			}
 			assignAllocationSites(program)
-			if !irHolds(program, func(node any) bool { _, defined := node.(ir.Defined); return defined }) {
-				t.Fatalf("the narrowed return lowered to no ir.Defined, so this pins nothing about road 6")
+			if !irHolds(program, func(ir.Defined) bool { return true }) {
+				test.Fatalf("the narrowed return lowered to no ir.Defined, so this pins nothing about road 6")
 			}
-			wantSites(t, reachOfGlobal(t, program, "held"), literalSite(t, program, "narrowed"))
+			wantSites(test, reachOfGlobal(test, program, "held"), literalSite(test, program, "narrowed"))
 		})
 	}
 }
 
 // Road 7: a function holding a nested function declaration gets its variables' cells before its body
-// runs, so a hoisted function can capture one (nested_functions.go's preallocateNestedBindings). That
+// runs, so a hoisted function can capture one (lowering_nested_functions.go's preallocateNestedBindings). That
 // early declaration holds no value: the variable is what its initializer assigns. It's getNodeSystem's
 // shape, whose nodeSystem literal sits beside readFile and directoryExists, declared after its return
 // (sys.ts:1468). Each row first holds that the cell was made early, valueless, so it can't pass on
 // some other road; the second row's nested function captures the variable. Mutant 13.
-func TestReachEarlyCellIsWhatItsDeclarationAssigns(t *testing.T) {
-	t.Parallel()
+func TestReachEarlyCellIsWhatItsDeclarationAssigns(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, helper string }{
 		{"uncaptured", "function helper(): string {\n\t\treturn 'uncaptured';\n\t}"},
 		{"captured", "function helper(): string {\n\t\treturn box.tag;\n\t}"},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			program := reachProgram(t, reachBox+`function make(): Box {
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			program := reachProgram(test, reachBox+`function make(): Box {
 	const box: Box = { tag: 'early' };
 	console.log(helper());
 	return box;
@@ -365,28 +391,29 @@ func TestReachEarlyCellIsWhatItsDeclarationAssigns(t *testing.T) {
 const made = make();
 console.log(made.tag);
 `)
-			if !irHolds(program, func(node any) bool {
-				declared, isDeclare := node.(ir.Declare)
-				return isDeclare && declared.Uninitialized && declared.Value == nil && program.Locals[declared.Local].Name == "box"
+			if !irHolds(program, func(declared ir.Declare) bool {
+				return declared.Uninitialized &&
+					declared.Value == nil &&
+					program.Locals[declared.Local].Name == "box"
 			}) {
-				t.Fatalf("box's cell wasn't declared early and valueless, so this pins nothing about road 7")
+				test.Fatalf("box's cell wasn't declared early and valueless, so this pins nothing about road 7")
 			}
-			wantSites(t, reachOfGlobal(t, program, "made"), literalSite(t, program, "early"))
+			wantSites(test, reachOfGlobal(test, program, "made"), literalSite(test, program, "early"))
 		})
 	}
 }
 
 // Road 3: a function nothing calls, exports or makes a value of never runs, so its write is no write.
 // Mutant 3.
-func TestReachUncalledWriterMakesNoWrite(t *testing.T) {
-	t.Parallel()
-	program := reachProgram(t, reachBox+`let current: Box = { tag: 'first' };
+func TestReachUncalledWriterMakesNoWrite(test *testing.T) {
+	test.Parallel()
+	program := reachProgram(test, reachBox+`let current: Box = { tag: 'first' };
 function replace(next: Box): void {
 	current = next;
 }
 console.log(current.tag);
 `)
-	wantSites(t, reachOfGlobal(t, program, "current"), literalSite(t, program, "first"))
+	wantSites(test, reachOfGlobal(test, program, "current"), literalSite(test, program, "first"))
 }
 
 // Road 3 reads a field that holds a function's index plus one as that, and one that holds the index
@@ -416,33 +443,41 @@ func writerProgram(locals []ir.Local, main ...ir.Statement) *ir.Program {
 
 // A writer named only by its local's NestedFunction, one-based, and called through the local, as a
 // nested declaration is. Mutant 8.
-func TestReachWriterNamedOnlyByAOneBasedField(t *testing.T) {
-	t.Parallel()
+func TestReachWriterNamedOnlyByAOneBasedField(test *testing.T) {
+	test.Parallel()
 	program := writerProgram(
 		[]ir.Local{{Name: "replace", Type: ir.Closure, Global: true, Function: -1, NestedFunction: 2}},
 		ir.Evaluate{Value: ir.CallClosure{Closure: ir.Read{Local: 1, Of: ir.Closure}}},
 	)
-	wantSites(t, newAllocationFlowGraph(program).ReachingAllocations(ir.Read{Local: 0, Of: ir.Object}), -2, -1)
+	wantSites(test, newAllocationFlowGraph(program).ReachingAllocations(ir.Read{Local: 0, Of: ir.Object}), -2, -1)
 }
 
 // A writer named only by an object literal's method table, Method.Function, and called through the
 // object, as a call through an interface finds a class's method. Mutant 9.
-func TestReachWriterNamedOnlyByAMethod(t *testing.T) {
-	t.Parallel()
+func TestReachWriterNamedOnlyByAMethod(test *testing.T) {
+	test.Parallel()
 	program := writerProgram(
 		[]ir.Local{{Name: "holder", Type: ir.Object, Global: true, Function: -1}},
-		ir.Declare{Local: 1, Value: ir.ObjectLiteral{GraphTypes: []int{-3}, Methods: []ir.Method{{Name: "replace", Function: 1}}}},
-		ir.Evaluate{Value: ir.CallClosure{Closure: ir.Property{Object: ir.Read{Local: 1, Of: ir.Object}, Name: "replace", Method: true, Of: ir.Closure}}},
+		ir.Declare{
+			Local: 1,
+			Value: ir.ObjectLiteral{GraphTypes: []int{-3}, Methods: []ir.Method{{Name: "replace", Function: 1}}},
+		},
+		ir.Evaluate{Value: ir.CallClosure{Closure: ir.Property{
+			Object: ir.Read{Local: 1, Of: ir.Object},
+			Name:   "replace",
+			Method: true,
+			Of:     ir.Closure,
+		}}},
 	)
-	wantSites(t, newAllocationFlowGraph(program).ReachingAllocations(ir.Read{Local: 0, Of: ir.Object}), -2, -1)
+	wantSites(test, newAllocationFlowGraph(program).ReachingAllocations(ir.Read{Local: 0, Of: ir.Object}), -2, -1)
 }
 
 // Road 3's guard: liveness is read when a graph is built, so a reference a later pass adds to a
 // function the graph took to never run is a writer the graph's consumers missed. checkFlowLiveness,
 // run once lowering is done, makes that a compiler bug. Here replace is named by nothing when the
 // graph is built, so current is only its literal; then Main calls it. Mutant 7.
-func TestReachLateReferenceIsACompilerBug(t *testing.T) {
-	t.Parallel()
+func TestReachLateReferenceIsACompilerBug(test *testing.T) {
+	test.Parallel()
 	program := &ir.Program{
 		Locals: []ir.Local{
 			{Name: "current", Type: ir.Object, Global: true, Function: -1},
@@ -457,14 +492,18 @@ func TestReachLateReferenceIsACompilerBug(t *testing.T) {
 	}
 	lowering := &lowering{result: program}
 	graph := lowering.flowGraph(program)
-	wantSites(t, graph.ReachingAllocations(ir.Read{Local: 0, Of: ir.Object}), -1)
-	if err := checkFlowLiveness(program, lowering.flowDead); err != nil {
-		t.Fatalf("nothing names replace yet, but the check says %v", err)
+	wantSites(test, graph.ReachingAllocations(ir.Read{Local: 0, Of: ir.Object}), -1)
+	if checkFlowLivenessError := checkFlowLiveness(program, lowering.flowDead); checkFlowLivenessError != nil {
+		test.Fatalf("nothing names replace yet, but the check says %v", checkFlowLivenessError)
 	}
-	program.Main = append(program.Main, ir.Evaluate{Value: ir.Call{Function: 0, Arguments: []ir.Expression{ir.ObjectLiteral{GraphTypes: []int{-2}}}}})
-	err := checkFlowLiveness(program, lowering.flowDead)
-	if err == nil || err.Error() != "lower: compiler bug: function 0 was named after the flow graph was built" {
-		t.Fatalf("got %v, want the compiler bug naming function 0", err)
+	program.Main = append(
+		program.Main,
+		ir.Evaluate{Value: ir.Call{Function: 0, Arguments: []ir.Expression{ir.ObjectLiteral{GraphTypes: []int{-2}}}}},
+	)
+	checkFlowLivenessError := checkFlowLiveness(program, lowering.flowDead)
+	if checkFlowLivenessError == nil ||
+		checkFlowLivenessError.Error() != "lower: compiler bug: function 0 was named after the flow graph was built" {
+		test.Fatalf("got %v, want the compiler bug naming function 0", checkFlowLivenessError)
 	}
 }
 
@@ -474,11 +513,11 @@ func TestReachLateReferenceIsACompilerBug(t *testing.T) {
 // reads every source file of the package and allows those two calls only inside their wrappers, and
 // collectAllocationFlowGraph, which both build on, only inside the two constructors (Lower's should).
 // Mutant 11: host_member_write.go's graph built by newAllocationFlowGraph again.
-func TestEveryLoweringGraphNotesItsDead(t *testing.T) {
-	t.Parallel()
-	files, err := filepath.Glob("*.go")
-	if err != nil {
-		t.Fatal(err)
+func TestEveryLoweringGraphNotesItsDead(test *testing.T) {
+	test.Parallel()
+	files, globError := filepath.Glob("*.go")
+	if globError != nil {
+		test.Fatal(globError)
 	}
 	callers := map[string]map[string]bool{
 		"newAllocationFlowGraph":     {"flowGraph": true},
@@ -490,9 +529,9 @@ func TestEveryLoweringGraphNotesItsDead(t *testing.T) {
 		if strings.HasSuffix(file, "_test.go") {
 			continue
 		}
-		parsed, err := parser.ParseFile(set, file, nil, 0)
-		if err != nil {
-			t.Fatal(err)
+		parsed, parseFileError := parser.ParseFile(set, file, nil, 0)
+		if parseFileError != nil {
+			test.Fatal(parseFileError)
 		}
 		for _, declaration := range parsed.Decls {
 			function, isFunction := declaration.(*ast.FuncDecl)
@@ -501,8 +540,15 @@ func TestEveryLoweringGraphNotesItsDead(t *testing.T) {
 			}
 			ast.Inspect(function.Body, func(node ast.Node) bool {
 				if call, isCall := node.(*ast.CallExpr); isCall {
-					if name, isName := call.Fun.(*ast.Ident); isName && callers[name.Name] != nil && !callers[name.Name][function.Name.Name] {
-						t.Errorf("%s: %s builds a flow graph with %s; build it through l.flowGraph or l.iterableViewFlowGraph, so checkFlowLiveness holds it", set.Position(call.Pos()), function.Name.Name, name.Name)
+					if name, isName := call.Fun.(*ast.Ident); isName &&
+						callers[name.Name] != nil &&
+						!callers[name.Name][function.Name.Name] {
+						test.Errorf(
+							"%s: %s builds a flow graph with %s; build it through l.flowGraph or l.iterableViewFlowGraph, so checkFlowLiveness holds it",
+							set.Position(call.Pos()),
+							function.Name.Name,
+							name.Name,
+						)
 					}
 				}
 				return true
@@ -516,38 +562,47 @@ func TestEveryLoweringGraphNotesItsDead(t *testing.T) {
 // called through it with anything, so each keeps its write and the parameter it writes is unknown.
 // The function value is held by a let, so MakeClosure is the only field that names it (a const
 // would name it by Local.ConstantClosure too). Mutants 3a, 3b and 3c.
-func TestReachRunningWriterKeepsItsWrite(t *testing.T) {
-	t.Parallel()
-	t.Run("called", func(t *testing.T) {
-		t.Parallel()
-		program := reachProgram(t, reachBox+`let current: Box = { tag: 'first' };
+func TestReachRunningWriterKeepsItsWrite(test *testing.T) {
+	test.Parallel()
+	test.Run("called", func(test *testing.T) {
+		test.Parallel()
+		program := reachProgram(test, reachBox+`let current: Box = { tag: 'first' };
 function replace(next: Box): void {
 	current = next;
 }
 replace({ tag: 'second' });
 console.log(current.tag);
 `)
-		wantSites(t, reachOfGlobal(t, program, "current"), literalSite(t, program, "first"), literalSite(t, program, "second"))
+		wantSites(
+			test,
+			reachOfGlobal(test, program, "current"),
+			literalSite(test, program, "first"),
+			literalSite(test, program, "second"),
+		)
 	})
-	t.Run("exported from the entry module", func(t *testing.T) {
-		t.Parallel()
-		program := reachProgram(t, reachBox+`let current: Box = { tag: 'first' };
+	test.Run("exported from the entry module", func(test *testing.T) {
+		test.Parallel()
+		program := reachProgram(test, reachBox+`let current: Box = { tag: 'first' };
 export function replace(next: Box): void {
 	current = next;
 }
 console.log(current.tag);
 `)
-		wantUnknown(t, reachOfGlobal(t, program, "current"))
+		wantUnknown(test, reachOfGlobal(test, program, "current"))
 	})
-	t.Run("made a function value", func(t *testing.T) {
-		t.Parallel()
-		program := reachProgram(t, reachBox+`let current: Box = { tag: 'first' };
+	test.Run("made a function value", func(test *testing.T) {
+		test.Parallel()
+		program := reachProgram(test, reachBox+`let current: Box = { tag: 'first' };
 let replace = (next: Box): void => {
 	current = next;
 };
 console.log(current.tag);
 `)
-		wantUnknown(t, reachOfGlobal(t, program, "current"), "parameter may receive untracked or omitted arguments")
+		wantUnknown(
+			test,
+			reachOfGlobal(test, program, "current"),
+			"parameter may receive untracked or omitted arguments",
+		)
 	})
 }
 
@@ -583,8 +638,8 @@ export function setSys(s: System): void {
 
 // reachOfTagRead is what the flow graph says the object Main's one read of a tag field reads from can
 // be, asked of the expression lowering made for that object, as a consumer would ask it.
-func reachOfTagRead(t *testing.T, program *ir.Program) ir.AllocationSet {
-	t.Helper()
+func reachOfTagRead(test *testing.T, program *ir.Program) ir.AllocationSet {
+	test.Helper()
 	objects := []ir.Expression{}
 	walk(program.Main, func(node any) bool {
 		if property, isProperty := node.(ir.Property); isProperty && property.Name == "tag" {
@@ -593,7 +648,7 @@ func reachOfTagRead(t *testing.T, program *ir.Program) ir.AllocationSet {
 		return true
 	})
 	if len(objects) != 1 {
-		t.Fatalf("Main reads a tag field %d times, want once", len(objects))
+		test.Fatalf("Main reads a tag field %d times, want once", len(objects))
 	}
 	return newAllocationFlowGraph(program).ReachingAllocations(objects[0])
 }
@@ -601,81 +656,89 @@ func reachOfTagRead(t *testing.T, program *ir.Program) ir.AllocationSet {
 // wantKnownClosureCalls fails unless Main calls a function value and every such call's targets are
 // known: the arrow sys's initializer calls where it's written is one, and its result is demanded only
 // if ClosureTargets names it.
-func wantKnownClosureCalls(t *testing.T, program *ir.Program) {
-	t.Helper()
+func wantKnownClosureCalls(test *testing.T, program *ir.Program) {
+	test.Helper()
 	calls := 0
 	walk(program.Main, func(node any) bool {
 		if call, isCall := node.(ir.CallClosure); isCall {
 			calls++
 			if program.ClosureTargets(call).Unknown {
-				t.Errorf("a call through a function value in Main has Unknown targets")
+				test.Errorf("a call through a function value in Main has Unknown targets")
 			}
 		}
 		return true
 	})
 	if calls == 0 {
-		t.Errorf("Main calls no function value: the arrow called where it's written lowered some other way")
+		test.Errorf("Main calls no function value: the arrow called where it's written lowered some other way")
 	}
 }
 
-func TestReachSystemIsItsLiteral(t *testing.T) {
-	t.Parallel()
-	program := reachModules(t, map[string]string{
+func TestReachSystemIsItsLiteral(test *testing.T) {
+	test.Parallel()
+	program := reachModules(test, map[string]string{
 		"sys.ts":  reachSystem,
 		"main.ts": "import { sys } from './sys';\nconsole.log(sys.tag);\n",
 	})
-	wantKnownClosureCalls(t, program)
-	wantSites(t, reachOfGlobal(t, program, "sys"), literalSite(t, program, "node"))
-	wantSites(t, reachOfTagRead(t, program), literalSite(t, program, "node"))
+	wantKnownClosureCalls(test, program)
+	wantSites(test, reachOfGlobal(test, program, "sys"), literalSite(test, program, "node"))
+	wantSites(test, reachOfTagRead(test, program), literalSite(test, program, "node"))
 }
 
 // tsc reads it as ts.sys, through a namespace import of a barrel that re-exports sys.ts with export *
 // (src/compiler/_namespaces/ts.ts). That read is the module's global, not a field of a namespace
 // object, so it's no projection, which a program with any call through a function value would leave
-// Unknown (shape_flow.go's projectedSources).
-func TestReachSystemThroughANamespaceBarrelIsItsLiteral(t *testing.T) {
-	t.Parallel()
-	program := reachModules(t, map[string]string{
+// Unknown (allocation_flow_graph_shape.go's projectedSources).
+func TestReachSystemThroughANamespaceBarrelIsItsLiteral(test *testing.T) {
+	test.Parallel()
+	program := reachModules(test, map[string]string{
 		"sys.ts":  reachSystem,
 		"ts.ts":   "export * from './sys';\n",
 		"main.ts": "import * as ts from './ts';\nconsole.log(ts.sys.tag);\n",
 	})
-	wantKnownClosureCalls(t, program)
-	wantSites(t, reachOfTagRead(t, program), literalSite(t, program, "node"))
+	wantKnownClosureCalls(test, program)
+	wantSites(test, reachOfTagRead(test, program), literalSite(test, program, "node"))
 }
 
 // Its twin: setSys called once with another literal is a write that runs, so the read is both.
-func TestReachSystemSetOnceIsBothLiterals(t *testing.T) {
-	t.Parallel()
-	program := reachModules(t, map[string]string{
+func TestReachSystemSetOnceIsBothLiterals(test *testing.T) {
+	test.Parallel()
+	program := reachModules(test, map[string]string{
 		"sys.ts":  reachSystem,
 		"main.ts": "import { setSys, sys } from './sys';\nsetSys({ tag: 'other' });\nconsole.log(sys.tag);\n",
 	})
-	wantSites(t, reachOfGlobal(t, program, "sys"), literalSite(t, program, "node"), literalSite(t, program, "other"))
-	wantSites(t, reachOfTagRead(t, program), literalSite(t, program, "node"), literalSite(t, program, "other"))
+	wantSites(
+		test,
+		reachOfGlobal(test, program, "sys"),
+		literalSite(test, program, "node"),
+		literalSite(test, program, "other"),
+	)
+	wantSites(
+		test,
+		reachOfTagRead(test, program),
+		literalSite(test, program, "node"),
+		literalSite(test, program, "other"),
+	)
 }
 
 // functionReferenceFields must name every IR field that can hold a function, or a function some node
 // names would be taken for one that never runs and its writes dropped. A field can hold one only if
 // it holds an integer: of any width, signed or not, the ir package's own named integer types (Type,
-// ViewContractID, ViewKind) among them, or a slice, array, pointer or map of one, as key or value.
+// ViewContractId, ViewKind) among them, or a slice, array, pointer or map of one, as key or value.
 // The structs statements and expressions hold are local_uses.go's localFields' to classify, and
 // TestFunctionFieldTablesAgree holds this table to it, so here such a field is asked about when its
 // name says it may hold a function. Every other struct a program holds, read from Program by its
 // exported fields (Class, Accessor, Local, Function, Export, ViewContract and what they hold), no
 // table but this one covers, so each of its integer fields is asked about whatever it's named: it's
 // counted in functionReferenceFields or listed here with why it names no function. Mutant 10.
-func TestFunctionReferenceFieldsAreEveryFunctionField(t *testing.T) {
-	t.Parallel()
-	const (
-		irType     = "an IR type"
-		contractID = "a view contract's ID"
-		typeID     = "a checker type ID"
-		counted    = "a count"
-	)
+func TestFunctionReferenceFieldsAreEveryFunctionField(test *testing.T) {
+	test.Parallel()
+	const irType = "an IR type"
+	const contractId = "a view contract's ID"
+	const typeId = "a checker type ID"
+	const counted = "a count"
 	notFunctions := map[string]string{
 		// Fields statements and expressions hold whose names say they may hold a function.
-		"CallClosure.FunctionType":  typeID,
+		"CallClosure.FunctionType":  typeId,
 		"FunctionTargets.Functions": "ClosureTargets' answer, which no program holds",
 		// Every integer field of the structs a program holds outside its statements and expressions.
 		"DispatchCheck.Keys":                "how many keys a ruling 17 dispatch's table has, for --explain-checks (#d1chbm7)",
@@ -731,29 +794,31 @@ func TestFunctionReferenceFieldsAreEveryFunctionField(t *testing.T) {
 		"ViewArrayCast.OriginStart":         "the start of a range of Program.ViewOrigins",
 		"ViewArrayCast.OriginEnd":           "the end of a range of Program.ViewOrigins",
 		"ViewNarrowing.Origin":              "a narrowing view's slot in Program.ViewOrigins",
-		"ViewContract.ObjectPresent":        contractID,
+		"ViewContract.ObjectPresent":        contractId,
 		"ViewContract.RepresentationMask":   "a mask of a callable union's members",
-		"ViewContract.Payload":              contractID,
-		"ViewContract.PayloadTypeID":        typeID,
+		"ViewContract.Payload":              contractId,
+		"ViewContract.PayloadTypeId":        typeId,
 		"ViewContract.NominalClass":         "a class's erased identity, as Class.Definition",
 		"ViewContract.Kind":                 "a view's kind",
 		"ViewContract.Of":                   irType,
-		"ViewContract.Members":              contractID,
-		"ViewContract.Key":                  contractID,
-		"ViewContract.Element":              contractID,
+		"ViewContract.Members":              contractId,
+		"ViewContract.Key":                  contractId,
+		"ViewContract.Element":              contractId,
 		"ViewContract.TupleMinimum":         "a tuple's least arity",
-		"ViewContract.TupleRest":            contractID,
-		"ViewContract.Tuple":                contractID,
-		"ViewContract.Parameters":           contractID,
-		"ViewContract.Result":               contractID,
-		"ViewFieldContract.Contract":        contractID,
+		"ViewContract.TupleRest":            contractId,
+		"ViewContract.Tuple":                contractId,
+		"ViewContract.Parameters":           contractId,
+		"ViewContract.Result":               contractId,
+		"ViewFieldContract.Contract":        contractId,
 		"ViewLiteral.Of":                    irType,
 	}
-	named := regexp.MustCompile(`Function|Direct|Comparator|Factory|Constructor|Method|Getter|Setter|Entry|Parent|Closure|Thunk|Target|Forward`)
+	named := regexp.MustCompile(
+		`Function|Direct|Comparator|Factory|Constructor|Method|Getter|Setter|Entry|Parent|Closure|Thunk|Target|Forward`,
+	)
 	// Reads: internal/ir/*.go
-	paths, err := filepath.Glob("../ir/*.go")
-	if err != nil {
-		t.Fatal(err)
+	paths, globError := filepath.Glob("../ir/*.go")
+	if globError != nil {
+		test.Fatal(globError)
 	}
 	structs := map[string]*ast.StructType{}
 	// defined is each of the ir package's named types that isn't a struct, an interface or a function
@@ -764,9 +829,9 @@ func TestFunctionReferenceFieldsAreEveryFunctionField(t *testing.T) {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
 		}
-		file, err := parser.ParseFile(token.NewFileSet(), path, nil, 0)
-		if err != nil {
-			t.Fatal(err)
+		file, parseFileError := parser.ParseFile(token.NewFileSet(), path, nil, 0)
+		if parseFileError != nil {
+			test.Fatal(parseFileError)
 		}
 		for _, declaration := range file.Decls {
 			switch declaration := declaration.(type) {
@@ -786,7 +851,9 @@ func TestFunctionReferenceFieldsAreEveryFunctionField(t *testing.T) {
 				}
 			case *ast.FuncDecl:
 				// A statement has the unexported statement(), an expression Type() Type.
-				if declaration.Recv != nil && len(declaration.Recv.List) == 1 && (declaration.Name.Name == "statement" || declaration.Name.Name == "Type") {
+				if declaration.Recv != nil &&
+					len(declaration.Recv.List) == 1 &&
+					(declaration.Name.Name == "statement" || declaration.Name.Name == "Type") {
 					receiver := declaration.Recv.List[0].Type
 					if star, isStar := receiver.(*ast.StarExpr); isStar {
 						receiver = star.X
@@ -800,7 +867,21 @@ func TestFunctionReferenceFieldsAreEveryFunctionField(t *testing.T) {
 	}
 	// integers are the names of the types that hold an integer: Go's own, and each named type of the
 	// ir package defined as one or as a slice, array, pointer or map holding one.
-	integers := map[string]bool{"int": true, "int8": true, "int16": true, "int32": true, "int64": true, "uint": true, "uint8": true, "uint16": true, "uint32": true, "uint64": true, "uintptr": true, "byte": true, "rune": true}
+	integers := map[string]bool{
+		"int":     true,
+		"int8":    true,
+		"int16":   true,
+		"int32":   true,
+		"int64":   true,
+		"uint":    true,
+		"uint8":   true,
+		"uint16":  true,
+		"uint32":  true,
+		"uint64":  true,
+		"uintptr": true,
+		"byte":    true,
+		"rune":    true,
+	}
 	var holdsInteger func(ast.Expr) bool
 	holdsInteger = func(of ast.Expr) bool {
 		switch of := of.(type) {
@@ -882,25 +963,35 @@ func TestFunctionReferenceFieldsAreEveryFunctionField(t *testing.T) {
 				_, isCounted := functionReferenceFields[key]
 				switch {
 				case isCounted && notFunctions[key] != "":
-					t.Errorf("IR field %s is counted in functionReferenceFields and listed here as naming no function", key)
+					test.Errorf(
+						"IR field %s is counted in functionReferenceFields and listed here as naming no function",
+						key,
+					)
 				case isCounted:
 				case notFunctions[key] != "":
 				case whole:
-					t.Errorf("IR field %s holds an integer, in %s, which only this table covers: count it in functionReferenceFields if it may name a function, or say here why it doesn't", key, structName)
+					test.Errorf(
+						"IR field %s holds an integer, in %s, which only this table covers: count it in functionReferenceFields if it may name a function, or say here why it doesn't",
+						key,
+						structName,
+					)
 				default:
-					t.Errorf("IR field %s may hold a function: count it in functionReferenceFields, or say here why it doesn't", key)
+					test.Errorf(
+						"IR field %s may hold a function: count it in functionReferenceFields, or say here why it doesn't",
+						key,
+					)
 				}
 			}
 		}
 	}
 	for key := range functionReferenceFields {
 		if !found[key] {
-			t.Errorf("functionReferenceFields names %s, which no IR struct has", key)
+			test.Errorf("functionReferenceFields names %s, which no IR struct has", key)
 		}
 	}
 	for key := range notFunctions {
 		if !found[key] {
-			t.Errorf("the list of fields that hold no function names %s, which no IR struct has", key)
+			test.Errorf("the list of fields that hold no function names %s, which no IR struct has", key)
 		}
 	}
 }
@@ -923,8 +1014,8 @@ func localFieldFunction(why string) (int, bool) {
 // localFields covers the fields of statements and expressions and the structs they hold, so the
 // fields of a program, class, local, function, export or view contract are functionReferenceFields'
 // alone.
-func TestFunctionFieldTablesAgree(t *testing.T) {
-	t.Parallel()
+func TestFunctionFieldTablesAgree(test *testing.T) {
+	test.Parallel()
 	const outside = "not a field of a statement, an expression or a struct one holds, which localFields covers"
 	notInLocalFields := map[string]string{
 		"Local.NestedFunction":           outside,
@@ -951,9 +1042,15 @@ func TestFunctionFieldTablesAgree(t *testing.T) {
 		}
 		counted, listed := functionReferenceFields[field]
 		if !listed {
-			t.Errorf("localFields says %s is %q, which functionReferenceFields doesn't count", field, classed.why)
+			test.Errorf("localFields says %s is %q, which functionReferenceFields doesn't count", field, classed.why)
 		} else if counted != offset {
-			t.Errorf("localFields says %s is %q, offset %d, but functionReferenceFields offsets it by %d", field, classed.why, offset, counted)
+			test.Errorf(
+				"localFields says %s is %q, offset %d, but functionReferenceFields offsets it by %d",
+				field,
+				classed.why,
+				offset,
+				counted,
+			)
 		}
 	}
 	for field := range functionReferenceFields {
@@ -962,14 +1059,17 @@ func TestFunctionFieldTablesAgree(t *testing.T) {
 		_, names := localFieldFunction(classed.why)
 		switch {
 		case excluded && listed:
-			t.Errorf("%s is listed here as outside localFields, which classes it as %q", field, classed.why)
+			test.Errorf("%s is listed here as outside localFields, which classes it as %q", field, classed.why)
 		case !excluded && !(listed && names):
-			t.Errorf("functionReferenceFields counts %s, which localFields doesn't class as a function's index: class it there, or say here why not", field)
+			test.Errorf(
+				"functionReferenceFields counts %s, which localFields doesn't class as a function's index: class it there, or say here why not",
+				field,
+			)
 		}
 	}
 	for field := range notInLocalFields {
 		if _, counted := functionReferenceFields[field]; !counted {
-			t.Errorf("%s is listed here, but functionReferenceFields doesn't count it", field)
+			test.Errorf("%s is listed here, but functionReferenceFields doesn't count it", field)
 		}
 	}
 }

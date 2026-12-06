@@ -18,12 +18,12 @@ import (
 // references (#d9ep7de) at first, pinned below by its position and wall; main stops it at the spread instead. A
 // fixed object that may be missing keeps main's stop, pinned in internal/lower's
 // TestRecordSpreadFromMissingFixedObjectStops (s4). Mutants: internal/lower/record-spread-missing.mutants.md.
-func TestRecordSpreadFromMissingAgreesWithNode(t *testing.T) {
-	t.Parallel()
+func TestRecordSpreadFromMissingAgreesWithNode(test *testing.T) {
+	test.Parallel()
 	directory := "internal/oracle/testdata/record_spread_missing"
-	entries, err := os.ReadDir(filepath.Join(repository, directory))
-	if err != nil {
-		t.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -31,39 +31,43 @@ func TestRecordSpreadFromMissingAgreesWithNode(t *testing.T) {
 			continue
 		}
 		programs++
-		t.Run(entry.Name(), func(t *testing.T) {
-			t.Parallel()
+		test.Run(entry.Name(), func(test *testing.T) {
+			test.Parallel()
 			if entry.Name() == "tracing_write_stack_event.ts" {
-				recordSpreadFromMissingStopsAtJSON(t, directory+"/"+entry.Name())
+				recordSpreadFromMissingStopsAtJson(test, directory+"/"+entry.Name())
 				return
 			}
-			loomViewsDAgrees(t, directory+"/"+entry.Name())
+			loomViewsDAgrees(test, directory+"/"+entry.Name())
 		})
 	}
 	if programs != 7 {
-		t.Fatalf("%d programs in %s, want 7: a program added or removed needs this count changed with it", programs, directory)
+		test.Fatalf(
+			"%d programs in %s, want 7: a program added or removed needs this count changed with it",
+			programs,
+			directory,
+		)
 	}
 }
 
-// recordSpreadFromMissingStopsAtJSON pins tracing_write_stack_event.ts's stop. writeStackEvent, holding
+// recordSpreadFromMissingStopsAtJson pins tracing_write_stack_event.ts's stop. writeStackEvent, holding
 // the spread, is declared before writeEvent and function bodies lower in declaration order, so a stop
 // in writeEvent's JSON.stringify(args) at 28:37 is reached only after the spread on line 21 has lowered.
-func recordSpreadFromMissingStopsAtJSON(t *testing.T, relative string) {
-	t.Helper()
-	path, err := filepath.Abs(filepath.Join(repository, relative))
-	if err != nil {
-		t.Fatal(err)
+func recordSpreadFromMissingStopsAtJson(test *testing.T, relative string) {
+	test.Helper()
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, relative))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	if node := onNode(t, path); node.exitCode != 0 {
-		t.Fatalf("Node: %#v", node)
+	if node := onNode(test, path); node.exitCode != 0 {
+		test.Fatalf("Node: %#v", node)
 	}
-	_, err = lowered(t, path)
+	_, loweredError := lowered(test, path)
 	// The stop's position and wall are what show the spread lowered. Its words are JSON.stringify's own,
 	// which change as that wall's stops are reordered (main's moved from object references to recursive
 	// array types at 28:37 while #bzrdem0 was in line), so only the position and the wall are pinned.
-	const want = "tracing_write_stack_event.ts:28:37: stage 0 can't lower JSON.stringify "
+	const want = "tracing_write_stack_event.ts:42:43: stage 0 can't lower JSON.stringify "
 	var notYet *lower.NotYet
-	if !errors.As(err, &notYet) || !strings.Contains(err.Error(), want) {
-		t.Errorf("got %v, want the spread lowered and JSON.stringify to stop at %s", err, want)
+	if !errors.As(loweredError, &notYet) || !strings.Contains(loweredError.Error(), want) {
+		test.Errorf("got %v, want the spread lowered and JSON.stringify to stop at %s", loweredError, want)
 	}
 }

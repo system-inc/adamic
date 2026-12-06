@@ -1,9 +1,9 @@
 interface Plain {
-	readonly name: string;
+    readonly name: string;
 }
 const real = { name: 'n', extra: 5 };
 const view: Plain = real;
-if ('extra' in view) {
-	view.extra ??= 1;
+if('extra' in view) {
+    view.extra ??= 1;
 }
 console.log(String(real.extra + 1));

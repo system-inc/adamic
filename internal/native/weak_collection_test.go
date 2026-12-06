@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/leakcheck"
+	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
@@ -240,8 +240,8 @@ int main(int count, char **arguments) {
 
 var weakEntriesLine = regexp.MustCompile(`(?m)^adamic: weak entries: live (\d+) peak (\d+)$`)
 
-func TestWeakCollection(t *testing.T) {
-	t.Parallel()
+func TestWeakCollection(test *testing.T) {
+	test.Parallel()
 	builds := []struct {
 		name    string
 		options native_runtime.Options
@@ -254,43 +254,48 @@ func TestWeakCollection(t *testing.T) {
 	}
 	binaries := map[string]string{}
 	for _, build := range builds {
-		binary := filepath.Join(t.TempDir(), build.name)
-		if err := native.Build(weakCollectionHarness, binary, build.options); err != nil {
-			t.Fatalf("%s: %v", build.name, err)
+		binary := filepath.Join(test.TempDir(), build.name)
+		if buildError := native.Build(weakCollectionHarness, binary, build.options); buildError != nil {
+			test.Fatalf("%s: %v", build.name, buildError)
 		}
 		binaries[build.name] = binary
 	}
-	run := func(binary, mode, loops string) leakcheck.Run {
+	run := func(binary, mode, loops string) leak_check.Run {
 		command := exec.Command(binary, mode, loops)
 		command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0", "UBSAN_OPTIONS=halt_on_error=1")
-		var stdout, stderr strings.Builder
+		var stdout strings.Builder
+		var stderr strings.Builder
 		command.Stdout, command.Stderr = &stdout, &stderr
-		err := command.Run()
+		runError := command.Run()
 		exit := 0
-		if err != nil {
+		if runError != nil {
 			exit = -1
 			if command.ProcessState != nil {
 				exit = command.ProcessState.ExitCode()
 			}
 		}
-		return leakcheck.Run{Stdout: []byte(stdout.String()), Stderr: []byte(stderr.String()), ExitCode: exit}
+		return leak_check.Run{Stdout: []byte(stdout.String()), Stderr: []byte(stderr.String()), ExitCode: exit}
 	}
 	for _, mode := range []string{"freed", "replace", "map first", "keys first", "set", "share removed"} {
-		t.Run(mode, func(t *testing.T) {
-			t.Parallel()
+		test.Run(mode, func(test *testing.T) {
+			test.Parallel()
 			for _, build := range builds {
 				result := run(binaries[build.name], mode, "10")
 				if result.ExitCode != 0 {
-					t.Fatalf("%s exit %d\n%s%s", build.name, result.ExitCode, result.Stdout, result.Stderr)
+					test.Fatalf("%s exit %d\n%s%s", build.name, result.ExitCode, result.Stdout, result.Stderr)
 				}
 				if !build.options.Count {
 					continue
 				}
-				if report := leakcheck.Unbalanced(result); report != "" {
-					t.Fatalf("%s: %s", build.name, report)
+				if report := leak_check.Unbalanced(result); report != "" {
+					test.Fatalf("%s: %s", build.name, report)
 				}
 				if match := weakEntriesLine.FindSubmatch(result.Stderr); match == nil || string(match[1]) != "0" {
-					t.Fatalf("%s: weak entries still live at exit, or no weak entries line\n%s", build.name, result.Stderr)
+					test.Fatalf(
+						"%s: weak entries still live at exit, or no weak entries line\n%s",
+						build.name,
+						result.Stderr,
+					)
 				}
 			}
 		})
@@ -299,19 +304,22 @@ func TestWeakCollection(t *testing.T) {
 	// quarantine both hold a freed slot past any cap a test can afford (J-7232pdp: no reuse in 4096
 	// objects in all three), so the row can't happen there, and a skip would read as a test that ran.
 	// The plain build's size classes hand a freed slot out again first, so there a miss is a failure.
-	t.Run("reuse", func(t *testing.T) {
-		t.Parallel()
+	test.Run("reuse", func(test *testing.T) {
+		test.Parallel()
 		result := run(binaries["plain"], "reuse", "1")
 		if result.ExitCode != 0 {
-			t.Fatalf("exit %d\n%s%s", result.ExitCode, result.Stdout, result.Stderr)
+			test.Fatalf("exit %d\n%s%s", result.ExitCode, result.Stdout, result.Stderr)
 		}
 		if !strings.Contains(string(result.Stdout), "reused after") {
-			t.Fatalf("the freed key's address wasn't taken again, where the plain build's size classes took it after 2 objects on J-7232pdp\n%s", result.Stdout)
+			test.Fatalf(
+				"the freed key's address wasn't taken again, where the plain build's size classes took it after 2 objects on J-7232pdp\n%s",
+				result.Stdout,
+			)
 		}
-		if report := leakcheck.Unbalanced(result); report != "" {
-			t.Fatal(report)
+		if report := leak_check.Unbalanced(result); report != "" {
+			test.Fatal(report)
 		}
-		t.Log(strings.TrimSpace(string(result.Stdout)))
+		test.Log(strings.TrimSpace(string(result.Stdout)))
 	})
 	// Each refusal is a panic with its own message, exit 70, in every build.
 	for _, refusal := range []struct{ mode, message string }{
@@ -320,37 +328,49 @@ func TestWeakCollection(t *testing.T) {
 		{"share map", "a WeakMap or WeakSet can't cross into parallel work"},
 		{"share key", "a WeakMap or WeakSet key can't cross into parallel work"},
 	} {
-		t.Run(refusal.mode, func(t *testing.T) {
-			t.Parallel()
+		test.Run(refusal.mode, func(test *testing.T) {
+			test.Parallel()
 			for _, build := range builds {
 				result := run(binaries[build.name], refusal.mode, "1")
-				if result.ExitCode != 70 || !strings.Contains(string(result.Stderr), "adamic: panic: "+refusal.message) {
-					t.Fatalf("%s: want exit 70 with %q, got exit %d\n%s%s", build.name, refusal.message, result.ExitCode, result.Stdout, result.Stderr)
+				if result.ExitCode != 70 ||
+					!strings.Contains(string(result.Stderr), "adamic: panic: "+refusal.message) {
+					test.Fatalf(
+						"%s: want exit 70 with %q, got exit %d\n%s%s",
+						build.name,
+						refusal.message,
+						result.ExitCode,
+						result.Stdout,
+						result.Stderr,
+					)
 				}
 			}
 		})
 	}
 	// The entries a long-lived map holds stay one at a time, whatever the loop count: a freed key's
 	// entry goes with it. Held as a key would be, the peak grows with the loop.
-	t.Run("freed peak", func(t *testing.T) {
-		t.Parallel()
+	test.Run("freed peak", func(test *testing.T) {
+		test.Parallel()
 		peak := func(loops string) int {
 			result := run(binaries["counted"], "freed", loops)
 			match := weakEntriesLine.FindSubmatch(result.Stderr)
 			if result.ExitCode != 0 || match == nil {
-				t.Fatalf("loops %s: exit %d\n%s%s", loops, result.ExitCode, result.Stdout, result.Stderr)
+				test.Fatalf("loops %s: exit %d\n%s%s", loops, result.ExitCode, result.Stdout, result.Stderr)
 			}
 			if string(match[1]) != "0" {
-				t.Fatalf("loops %s: %s entries live at exit", loops, match[1])
+				test.Fatalf("loops %s: %s entries live at exit", loops, match[1])
 			}
-			value, err := strconv.Atoi(string(match[2]))
-			if err != nil {
-				t.Fatal(err)
+			value, parseError := strconv.Atoi(string(match[2]))
+			if parseError != nil {
+				test.Fatal(parseError)
 			}
 			return value
 		}
 		if few, many := peak("10"), peak("1000"); few != 1 || many != 1 {
-			t.Fatalf("peak entries %d at 10 loops, %d at 1000, want 1 at both: a freed key's entry outlives it", few, many)
+			test.Fatalf(
+				"peak entries %d at 10 loops, %d at 1000, want 1 at both: a freed key's entry outlives it",
+				few,
+				many,
+			)
 		}
 	})
 }

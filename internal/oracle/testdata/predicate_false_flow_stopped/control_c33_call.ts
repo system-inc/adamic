@@ -16,7 +16,7 @@ function isS(n: Node): n is Statement {
 }
 const statement: Node = { kind: 'S', s: 'x' };
 function f(n: Node, test: Test): string {
-    if (!test.call(undefined, n)) {
+    if(!test.call(undefined, n)) {
         return n.kind;
     }
     return '';

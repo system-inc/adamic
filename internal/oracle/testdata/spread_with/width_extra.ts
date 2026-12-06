@@ -6,7 +6,7 @@ function overwrite(source: { readonly a: number }): { a: number; k: number } {
 }
 const wide = { a: 1, extra: 2 };
 const copy = overwrite(wide);
-console.log(Object.keys(copy).join(","));
+console.log(Object.keys(copy).join(','));
 console.log(String(JSON.stringify(copy)));
 console.log(`${copy.a} ${copy.k}`);
 const again = { ...copy };

@@ -10,33 +10,33 @@ const hasOwnProperty = Object.prototype.hasOwnProperty;
 
 function getOwnKeys<T>(map: MapLike<T>): string[] {
     const keys: string[] = [];
-    for (const key in map) {
-        if (hasOwnProperty.call(map, key)) {
+    for(const key in map) {
+        if(hasOwnProperty.call(map, key)) {
             keys.push(key);
         }
     }
     return keys;
 }
 function describe(value: unknown): string {
-    if (typeof value === "string") {
-        return "string " + value;
+    if(typeof value === 'string') {
+        return 'string ' + value;
     }
-    if (value === undefined) {
-        return "undefined";
+    if(value === undefined) {
+        return 'undefined';
     }
     return typeof value;
 }
 function walk(exports: object): void {
-    for (const key of getOwnKeys(exports as MapLike<unknown>)) {
+    for(const key of getOwnKeys(exports as MapLike<unknown>)) {
         const subTarget = (exports as MapLike<unknown>)[key];
-        console.log(key + "=" + describe(subTarget));
+        console.log(key + '=' + describe(subTarget));
     }
 }
 
 const built: Record<string, ExportsValue> = {};
-built["import"] = "./index.mjs";
-built["types"] = { path: "./index.d.ts" };
-built["files"] = ["a.js", "b.js"];
-built["missing"] = undefined;
+built['import'] = './index.mjs';
+built['types'] = { path: './index.d.ts' };
+built['files'] = ['a.js', 'b.js'];
+built['missing'] = undefined;
 walk(built);
-console.log("done");
+console.log('done');
