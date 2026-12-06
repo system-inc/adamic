@@ -311,7 +311,11 @@ var coverageEmitFailures = []string{coverageMetaEmitFailure, coverageCounterEmit
 // writes ("writing <file>: ..."), and the two clashes between packages' counter modes and granularities. Every other
 // message (closing a file, creating a file, an output directory that is missing or not one, mode unavailable) ends
 // without one, so an empty line after it is the program's.
-var coverageMessagesEndingInNewline = []string{"writing ", "coverage counter mode clash: ", "coverage counter granularity clash: "}
+var coverageMessagesEndingInNewline = []string{
+	"writing ",
+	"coverage counter mode clash: ",
+	"coverage counter granularity clash: ",
+}
 
 // programStderr is a covered child's stderr as the program wrote it. Go's coverage runtime names the meta temp file
 // by the nanosecond with no pid, so a covered child of a test binary can write that error into the shared coverage
@@ -351,7 +355,8 @@ func withoutCoverageEmitFailures(stderr string) (string, []string) {
 	return kept.String(), dropped
 }
 
-// coverageEmitFailureMessage is what follows a coverageEmitFailures prefix at the start of line, and whether one starts it.
+// coverageEmitFailureMessage is what follows a coverageEmitFailures prefix at the start of line, and whether one
+// starts it.
 func coverageEmitFailureMessage(line string) (string, bool) {
 	for _, prefix := range coverageEmitFailures {
 		if message, found := strings.CutPrefix(line, prefix); found {
@@ -375,10 +380,15 @@ func coverageMessageEndsInNewline(message string) bool {
 // substring match; the empty-line drop removed; the counter prefix removed from coverageEmitFailures.
 func TestWithoutCoverageEmitFailures(test *testing.T) {
 	test.Parallel()
-	failure := coverageMetaEmitFailure + "writing covmeta.0123: rename from tmp.covmeta.0123456 failed: rename a b: no such file or directory"
-	unitFailure := coverageMetaEmitFailure + "writing /x/covmeta.0123: rename from /x/tmp.covmeta.01234567 failed: rename /x/tmp.covmeta.01234567 /x/covmeta.0123: no such file or directory"
+	failure := coverageMetaEmitFailure +
+		"writing covmeta.0123: rename from tmp.covmeta.0123456 failed: rename a b: no such file or directory"
+	unitFailure := coverageMetaEmitFailure +
+		"writing /x/covmeta.0123: rename from /x/tmp.covmeta.01234567 failed: " +
+		"rename /x/tmp.covmeta.01234567 /x/covmeta.0123: no such file or directory"
 	closing := coverageMetaEmitFailure + "closing meta data temp file: file already closed"
-	counter := coverageCounterEmitFailure + "writing /x/covcounters.0123.45.678: rename from /x/tmp.covcounters.0123 failed: rename /x/tmp.covcounters.0123 /x/covcounters.0123.45.678: no such file or directory"
+	counter := coverageCounterEmitFailure +
+		"writing /x/covcounters.0123.45.678: rename from /x/tmp.covcounters.0123 failed: " +
+		"rename /x/tmp.covcounters.0123 /x/covcounters.0123.45.678: no such file or directory"
 	counterClosing := coverageCounterEmitFailure + "closing counter data file: file already closed"
 	clash := coverageMetaEmitFailure + "coverage counter mode clash: package a uses mode=1, but package b uses mode=set"
 	for _, scenario := range []struct {
@@ -387,32 +397,119 @@ func TestWithoutCoverageEmitFailures(test *testing.T) {
 	}{
 		{"only the usage text", usage + "\n", usage + "\n", nil},
 		{"the usage text then the Go line", usage + "\n" + failure + "\n", usage + "\n", []string{failure}},
-		{"the Go line between two program lines", "first\n" + failure + "\nsecond\n", "first\nsecond\n", []string{failure}},
-		{"a program line that mentions the failure", "adamic: saw " + coverageMetaEmitFailure + "x\n", "adamic: saw " + coverageMetaEmitFailure + "x\n", nil},
-		{"a program line that mentions the counter failure", "adamic: saw " + coverageCounterEmitFailure + "x\n", "adamic: saw " + coverageCounterEmitFailure + "x\n", nil},
-		{"the prefix without its colon and space", "error: coverage meta-data emit failed\n", "error: coverage meta-data emit failed\n", nil},
-		{"the prefix with its colon and no space", "error: coverage meta-data emit failed:x\n", "error: coverage meta-data emit failed:x\n", nil},
-		{"the counter prefix without its colon and space", "error: coverage counter data emit failed\n", "error: coverage counter data emit failed\n", nil},
+		{
+			"the Go line between two program lines",
+			"first\n" + failure + "\nsecond\n",
+			"first\nsecond\n",
+			[]string{failure},
+		},
+		{
+			"a program line that mentions the failure",
+			"adamic: saw " + coverageMetaEmitFailure + "x\n",
+			"adamic: saw " + coverageMetaEmitFailure + "x\n",
+			nil,
+		},
+		{
+			"a program line that mentions the counter failure",
+			"adamic: saw " + coverageCounterEmitFailure + "x\n",
+			"adamic: saw " + coverageCounterEmitFailure + "x\n",
+			nil,
+		},
+		{
+			"the prefix without its colon and space",
+			"error: coverage meta-data emit failed\n",
+			"error: coverage meta-data emit failed\n",
+			nil,
+		},
+		{
+			"the prefix with its colon and no space",
+			"error: coverage meta-data emit failed:x\n",
+			"error: coverage meta-data emit failed:x\n",
+			nil,
+		},
+		{
+			"the counter prefix without its colon and space",
+			"error: coverage counter data emit failed\n",
+			"error: coverage counter data emit failed\n",
+			nil,
+		},
 		{"empty", "", "", nil},
 		{"a final Go line with no newline", "first\n" + failure, "first\n", []string{failure}},
 		{"a final program line with no newline", "first\nlast", "first\nlast", nil},
-		{"the real shape: usage, a writing failure and its blank line", usage + "\n" + unitFailure + "\n\n", usage + "\n", []string{unitFailure + " + blank line"}},
-		{"a writing failure then a program line that is not empty", usage + "\n" + unitFailure + "\nlast\n", usage + "\nlast\n", []string{unitFailure}},
-		{"a writing failure as the last line with no blank line", usage + "\n" + unitFailure + "\n", usage + "\n", []string{unitFailure}},
-		{"a writing failure then two blank lines", usage + "\n" + unitFailure + "\n\n\n", usage + "\n\n", []string{unitFailure + " + blank line"}},
-		{"a blank line after a program line after a failure", unitFailure + "\nlast\n\n", "last\n\n", []string{unitFailure}},
+		{
+			"the real shape: usage, a writing failure and its blank line",
+			usage + "\n" + unitFailure + "\n\n",
+			usage + "\n",
+			[]string{unitFailure + " + blank line"},
+		},
+		{
+			"a writing failure then a program line that is not empty",
+			usage + "\n" + unitFailure + "\nlast\n",
+			usage + "\nlast\n",
+			[]string{unitFailure},
+		},
+		{
+			"a writing failure as the last line with no blank line",
+			usage + "\n" + unitFailure + "\n",
+			usage + "\n",
+			[]string{unitFailure},
+		},
+		{
+			"a writing failure then two blank lines",
+			usage + "\n" + unitFailure + "\n\n\n",
+			usage + "\n\n",
+			[]string{unitFailure + " + blank line"},
+		},
+		{
+			"a blank line after a program line after a failure",
+			unitFailure + "\nlast\n\n",
+			"last\n\n",
+			[]string{unitFailure},
+		},
 		{"a failure that is not a writing one, then an empty line", closing + "\n\n", "\n", []string{closing}},
-		{"a clash message and its blank line", usage + "\n" + clash + "\n\n", usage + "\n", []string{clash + " + blank line"}},
-		{"a counter writing failure and its blank line", usage + "\n" + counter + "\n\n", usage + "\n", []string{counter + " + blank line"}},
-		{"a counter writing failure with no blank line", usage + "\n" + counter + "\n", usage + "\n", []string{counter}},
-		{"a counter failure that is not a writing one, then an empty line", counterClosing + "\n\n", "\n", []string{counterClosing}},
-		{"a meta and a counter failure together", usage + "\n" + unitFailure + "\n\n" + counter + "\n\n", usage + "\n", []string{unitFailure + " + blank line", counter + " + blank line"}},
+		{
+			"a clash message and its blank line",
+			usage + "\n" + clash + "\n\n",
+			usage + "\n",
+			[]string{clash + " + blank line"},
+		},
+		{
+			"a counter writing failure and its blank line",
+			usage + "\n" + counter + "\n\n",
+			usage + "\n",
+			[]string{counter + " + blank line"},
+		},
+		{
+			"a counter writing failure with no blank line",
+			usage + "\n" + counter + "\n",
+			usage + "\n",
+			[]string{counter},
+		},
+		{
+			"a counter failure that is not a writing one, then an empty line",
+			counterClosing + "\n\n",
+			"\n",
+			[]string{counterClosing},
+		},
+		{
+			"a meta and a counter failure together",
+			usage + "\n" + unitFailure + "\n\n" + counter + "\n\n",
+			usage + "\n",
+			[]string{unitFailure + " + blank line", counter + " + blank line"},
+		},
 	} {
 		test.Run(scenario.name, func(test *testing.T) {
 			test.Parallel()
 			kept, dropped := withoutCoverageEmitFailures(scenario.stderr)
 			if kept != scenario.wantKept || !slices.Equal(dropped, scenario.wantDropped) {
-				test.Errorf("withoutCoverageEmitFailures(%q) = %q and %q, want %q and %q", scenario.stderr, kept, dropped, scenario.wantKept, scenario.wantDropped)
+				test.Errorf(
+					"withoutCoverageEmitFailures(%q) = %q and %q, want %q and %q",
+					scenario.stderr,
+					kept,
+					dropped,
+					scenario.wantKept,
+					scenario.wantDropped,
+				)
 			}
 		})
 	}
