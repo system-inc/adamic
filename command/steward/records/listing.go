@@ -7,7 +7,7 @@
 // tree; and each version's size. Each listed file gets one class, tried in this order:
 //
 //   - MovedAlreadyPublic: every version the change carries is already in the base's tree, at another path. It sends
-//     nothing the public repository doesn't hold.
+//     nothing the public repository doesn't hold, and the hook passes it.
 //   - Generated: a generator writes it from the tree (policy.go's generatedFiles), so it is derived code whatever its
 //     size or shape.
 //   - Record: the hook's data shapes, or one of Adamic's declared record shapes (policy.go).
@@ -15,7 +15,8 @@
 //
 // A file is listed when its name has a data or record shape or its largest version is over LargestCodeFile, whether
 // or not the base tracks its path, so a change that rewrites a record in place is named too. Each entry says whether
-// the hook would refuse it: the hook passes a path the public repository already tracks.
+// the hook would refuse it, and why, as the hook judges it: the hook passes a path the public repository already
+// tracks, and a file whose every version the public default branch already holds at any path.
 package records
 
 import (
@@ -59,9 +60,10 @@ type Entry struct {
 	Bytes int64
 	// BaseTracks is whether the base's tree holds this path, in which case the hook passes it as the repository's own.
 	BaseTracks bool
-	// HookRefuses is whether ahra's push hook would refuse it: a data shape or over LargestCodeFile, at a path the base
-	// doesn't track.
-	HookRefuses bool
+	// HookRefusal is why ahra's push hook would refuse it, as the hook says it ("a .csv file", "under exports/", "a
+	// dump", "1.2 MB"), or empty when the hook passes it: a data shape or over LargestCodeFile, at a path the base
+	// doesn't track, with a version the base's tree doesn't hold.
+	HookRefusal string
 }
 
 // Listing is every listed file of the commits a candidate brings to a base, sorted by path.
@@ -107,8 +109,8 @@ func List(directory, base, candidate string) (Listing, error) {
 		if shape == "" && record == "" && entry.Bytes <= LargestCodeFile {
 			continue
 		}
-		entry.HookRefuses = !entry.BaseTracks && (shape != "" || entry.Bytes > LargestCodeFile)
 		entry.Class, entry.Reason = classify(entry, blobs, baseTree, shape, record)
+		entry.HookRefusal = hookRefusal(entry, shape)
 		listing.Entries = append(listing.Entries, entry)
 	}
 	slices.SortFunc(listing.Entries, func(left, right Entry) int { return strings.Compare(left.Path, right.Path) })
@@ -131,6 +133,22 @@ func classify(entry Entry, blobs []string, baseTree tree, shape, record string) 
 		return Record, record
 	}
 	return Large, "over 1 MB, and not a generated file or a record shape"
+}
+
+// hookRefusal is why ahra's push hook would refuse entry, already classified, whose data shape is shape, or empty when
+// it passes it. The hook passes a path the base tracks, and a file whose every version the base's tree holds at any
+// path, which is MovedAlreadyPublic: those bytes are public already. Otherwise it refuses a data shape, then a file
+// over LargestCodeFile, saying the first that holds, as its refusal does.
+func hookRefusal(entry Entry, shape string) string {
+	switch {
+	case entry.BaseTracks || entry.Class == MovedAlreadyPublic:
+		return ""
+	case shape != "":
+		return shape
+	case entry.Bytes > LargestCodeFile:
+		return megabytes(entry.Bytes)
+	}
+	return ""
 }
 
 // alreadyPublic is a path in the base's tree that holds the newest of blobs, preferring one other than filePath, and
@@ -156,7 +174,7 @@ func (listing Listing) Counts() (map[Class]int, map[Class]int) {
 	refused := map[Class]int{}
 	for _, entry := range listing.Entries {
 		counts[entry.Class]++
-		if entry.HookRefuses {
+		if entry.HookRefusal != "" {
 			refused[entry.Class]++
 		}
 	}
@@ -203,10 +221,12 @@ func (listing Listing) Write(writer io.Writer, named []Class) error {
 // hookNote says what ahra's push hook does with entry, and why.
 func hookNote(entry Entry) string {
 	switch {
-	case entry.HookRefuses:
-		return "the push hook refuses it"
+	case entry.HookRefusal != "":
+		return "the push hook refuses it (" + entry.HookRefusal + ")"
 	case entry.BaseTracks:
 		return "the push hook passes it, since the base tracks this path"
+	case entry.Class == MovedAlreadyPublic:
+		return "the push hook passes it, since the base already holds its every version"
 	default:
 		return "the push hook passes it, since it has no data shape and is under 1 MB"
 	}

@@ -105,7 +105,7 @@ func TestRecordsVerbPrintsTheListing(test *testing.T) {
 		)
 	}
 	for _, want := range []string{
-		"records " + base + ".." + candidate + ": 4 listed, 3 the push hook would refuse\n",
+		"records " + base + ".." + candidate + ": 4 listed, 2 the push hook would refuse\n",
 		"  tables/new.csv: its bytes are already public at tables/old.csv;",
 		"  notes/old.log: a .log file;",
 		"the push hook passes it, since the base tracks this path\n",
