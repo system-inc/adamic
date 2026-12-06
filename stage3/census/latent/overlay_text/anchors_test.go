@@ -150,6 +150,7 @@ func overlayAnchorGaps(read func() (map[string]string, error)) []string {
 
 // readMainLowerFiles reads every non-test file of main's own internal/lower, by name.
 func readMainLowerFiles() (map[string]string, error) {
+	// Reads: internal/lower/*.go
 	paths, globError := filepath.Glob(filepath.Join(mainLower, "*.go"))
 	if globError != nil {
 		return nil, globError
