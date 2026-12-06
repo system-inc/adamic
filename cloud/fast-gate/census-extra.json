@@ -10042,5 +10042,67 @@
     "opt_in_off": [
       "ADAMIC_PORT_REQUEST"
     ]
+  },
+  {
+    "file": "internal/oracle/parser_construction_test.go",
+    "test": "TestParserProgramRegionLifetime",
+    "id": "TestParserProgramRegionLifetime:b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+    "line": 133,
+    "condition": "true",
+    "reads": [],
+    "callers": [
+      "TestParserProgramRegionLifetime"
+    ],
+    "message": "\"awaits compiler/program-region-lowering: parser trees in the Program region\"",
+    "class": "pending",
+    "provides": "Pending: parser trees in the Program region, until compiler/program-region-lowering lands; the test is a stub that skips and checks nothing yet.",
+    "awaits": "compiler/program-region-lowering"
+  },
+  {
+    "file": "stage1/cohere/lint/library_file_gaps_test.go",
+    "test": "TestRequireTypeSuffixWaitsForLibraryFiles",
+    "id": "TestRequireTypeSuffixWaitsForLibraryFiles:b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+    "line": 132,
+    "condition": "true",
+    "reads": [
+      "filepath.WalkDir(filepath.Join(\n\troot,\n\tdirectory,\n), func(path string, entry os.DirEntry, pathError error) error {\n\tif pathError != nil {\n\t\treturn pathError\n\t}\n\tname := entry.Name()\n\tif entry.IsDir() {\n\t\tif name == \".git\" ||\n\t\t\tname == \"testdata\" ||\n\t\t\tname == \"performance\" ||\n\t\t\tname == \"evidence\" ||\n\t\t\tlintRuleSubdirectory(path) {\n\t\t\treturn filepath.SkipDir\n\t\t}\n\t\treturn nil\n\t}\n\tif name == \".git\" || strings.HasSuffix(name, \"_test.go\") {\n\t\treturn nil\n\t}\n\tswitch filepath.Ext(name) {\n\tcase \".go\", \".a\", \".ts\", \".json\", \".c\", \".h\", \".inc\", \".mod\", \".sum\":\n\t\trelative, relativePathError := filepath.Rel(root, path)\n\t\tif relativePathError != nil {\n\t\t\treturn relativePathError\n\t\t}\n\t\tfiles = append(files, filepath.ToSlash(relative))\n\t}\n\treturn nil\n})",
+      "os.Getenv(\"ADAMIC_NATIVE_SPLIT\")",
+      "os.Getenv(\"ADAMIC_RULES_AGREE_PROBE\")",
+      "os.ReadFile(\"GAPS.md\")",
+      "os.ReadFile(fields[0])",
+      "os.ReadFile(filepath.Join(captureDirectory, \"rows.json\"))",
+      "os.ReadFile(filepath.Join(lowered, \"lint.c\"))",
+      "os.ReadFile(output.Name())",
+      "os.ReadFile(path)"
+    ],
+    "callers": [
+      "TestRequireTypeSuffixWaitsForLibraryFiles"
+    ],
+    "message": "\"GAPS.md 7: cohere's consistency-require-type-suffix judges a restated lib interface by TypeScript's lib \" +\n\t\"files, which stage 1 cannot read until #cz46zfk, so TestRulesAgree passes over its two cases\"",
+    "class": "not-applicable",
+    "provides": "Records a known gap and leaves no hole: the test runs the restated lib interfaces through both backends, fails if the port reports a different count, then skips because cohere's consistency-require-type-suffix judges them by TypeScript's lib files, which stage 1 cannot read until #cz46zfk, so TestRulesAgree compares nothing with nothing over those two cases (GAPS.md 7)."
+  },
+  {
+    "file": "stage1/cohere/lint/typed_rule_gaps_test.go",
+    "test": "TestNoWrapperObjectTypesWaitsForATypeChecker",
+    "id": "TestNoWrapperObjectTypesWaitsForATypeChecker:b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+    "line": 86,
+    "condition": "true",
+    "reads": [
+      "filepath.WalkDir(\".\", func(path string, entry fs.DirEntry, pathError error) error {\n\tif pathError != nil {\n\t\treturn pathError\n\t}\n\tif entry.IsDir() && (path == \"gaps\" || strings.HasSuffix(path, \"testdata\") || lintRuleSubdirectory(path)) {\n\t\treturn filepath.SkipDir\n\t}\n\tif !entry.IsDir() && (strings.HasSuffix(path, \".ts\") ||\n\t\tstrings.HasSuffix(path, \".a\") ||\n\t\tstrings.HasSuffix(path, \"rule.json\") ||\n\t\tstrings.HasSuffix(path, \"mutant.json\") ||\n\t\tstrings.HasSuffix(path, \"oracle.go\")) {\n\t\tfiles = append(files, path)\n\t}\n\treturn nil\n})",
+      "filepath.WalkDir(filepath.Join(\n\trepository,\n\troot,\n), func(path string, entry fs.DirEntry, pathError error) error {\n\tif pathError != nil {\n\t\treturn pathError\n\t}\n\tif entry.IsDir() {\n\t\tif entry.Name() == \".git\" {\n\t\t\treturn filepath.SkipDir\n\t\t}\n\t\treturn nil\n\t}\n\text := filepath.Ext(path)\n\tif (ext == \".go\" && !strings.HasSuffix(path, \"_test.go\")) ||\n\t\text == \".c\" ||\n\t\text == \".h\" ||\n\t\text == \".ts\" ||\n\t\text == \".a\" ||\n\t\tentry.Name() == \"go.mod\" ||\n\t\tentry.Name() == \"go.sum\" {\n\t\trelative, relativePathError := filepath.Rel(repository, path)\n\t\tif relativePathError != nil {\n\t\t\treturn relativePathError\n\t\t}\n\t\tfiles = append(files, filepath.ToSlash(relative))\n\t}\n\treturn nil\n})",
+      "os.Getenv(\"ADAMIC_NATIVE_SPLIT\")",
+      "os.ReadFile(\"GAPS.md\")",
+      "os.ReadFile(\"context.ts\")",
+      "os.ReadFile(filepath.Join(lowered, \"program.c\"))",
+      "os.ReadFile(output.Name())",
+      "os.ReadFile(path)"
+    ],
+    "callers": [
+      "TestNoWrapperObjectTypesWaitsForATypeChecker"
+    ],
+    "message": "\"GAPS.md 6: no-wrapper-object-types is judged only with a type checker, which stage 1 lacks until \" +\n\t\"#45rq89s, so its agreements compare nothing with nothing\"",
+    "class": "not-applicable",
+    "provides": "Records a known gap and leaves no hole: the test runs the port's witnesses, fails if it reports no-wrapper-object-types without a type checker or answers fewer than every witness, then skips because that rule is judged only with a type checker, which stage 1 lacks until #45rq89s, so its agreements compare nothing with nothing (GAPS.md 6)."
   }
 ]
