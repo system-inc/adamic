@@ -342,6 +342,12 @@ func TestOnlyWholePathSegmentsAreHits(test *testing.T) {
 		"lanes/x.go":                   "",
 		"internal/nest/x.go":           "internal/nest",
 		"internal/nest/inner/x.go":     "",
+		// A path read at a commit names where it was then, which the move doesn't change.
+		"git show 4d86c305:internal/childguard/x.go":                            "",
+		"git show 4d86c305dda261768b35687d199c1b2188c7ab71:internal/childguard": "",
+		"git show HEAD:internal/childguard/x.go":                                "internal/childguard",
+		"git show 4d86c3:internal/childguard/x.go":                              "internal/childguard",
+		"see x4d86c305:internal/childguard/x.go":                                "internal/childguard",
 	} {
 		hits := lineHits("notes.md", grepLine{number: 1, text: text}, spellings)
 		var got string
@@ -409,6 +415,11 @@ func TestDatedRecordsAreSkipped(test *testing.T) {
 		"review/compiler/notes.md":                          naming,
 		"internal/oracle/testdata/review/case.md":           naming,
 		"stage3/meter/runs/summary.md":                      naming,
+		"notes/borrow-chains/README.md":                     naming,
+		"stage3/area-stack/REPORT.md":                       naming,
+		"stage1/cohere/type_aware/validation-volume/a.txt":  naming,
+		"oracles/testdata/auditcorpus/case.md.txt":          naming,
+		"verify/catalog/logs/00-whole-control.jsonl":        naming,
 	}
 	listing := listed(test,
 		merged(readers, guardFolder("internal/childguard", "childguard")),
@@ -430,10 +441,15 @@ func TestDatedRecordsAreSkipped(test *testing.T) {
 		test.Errorf("hits in %v, want %v", hitFiles, want)
 	}
 	wantRecords := []string{
+		"notes/borrow-chains/README.md",
 		"notes/run.log",
+		"oracles/testdata/auditcorpus/case.md.txt",
 		"review/compiler/notes.md",
+		"stage1/cohere/type_aware/validation-volume/a.txt",
+		"stage3/area-stack/REPORT.md",
 		"stage3/evidence/proof.txt",
 		"stage3/meter/runs/20261007T053859Z.fVzNrN/out.txt",
+		"verify/catalog/logs/00-whole-control.jsonl",
 	}
 	if !slices.Equal(recordFiles, wantRecords) {
 		test.Errorf("record hits in %v, want %v", recordFiles, wantRecords)
