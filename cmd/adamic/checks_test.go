@@ -32,6 +32,7 @@ func TestExplainChecksOutput(test *testing.T) {
 			if readError != nil {
 				test.Fatal(readError)
 			}
+			// Reads: internal/lower/testdata/predicates/*.a
 			witness := "internal/lower/testdata/predicates/" + fixture + ".a"
 			source, readError := os.ReadFile(filepath.Join(repository, witness))
 			if readError != nil {

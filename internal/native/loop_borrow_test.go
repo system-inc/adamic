@@ -26,6 +26,7 @@ func loopProgram(test *testing.T, path string) *ir.Program {
 
 func TestLoopBorrowPlan(test *testing.T) {
 	test.Parallel()
+	// Reads: internal/oracle/testdata/borrow_loop.a
 	program := loopProgram(test, "../oracle/testdata/borrow_loop.a")
 	plan, lending := planElementBorrows(program)
 	want := map[string]bool{
@@ -118,6 +119,7 @@ func TestNbodyBorrowedLoopC(test *testing.T) {
 
 func TestGlobalArgumentLending(test *testing.T) {
 	test.Parallel()
+	// Reads: internal/oracle/testdata/borrow_global_call.a
 	program := loopProgram(test, "../oracle/testdata/borrow_global_call.a")
 	emitter := emitter{program: program, reuse: planReuse(program, nil)}
 	checked := 0
@@ -214,6 +216,7 @@ func TestLoopArrayHoldC(test *testing.T) {
 // below is what requires the retain.
 func TestLoopCallCoverage(test *testing.T) {
 	test.Parallel()
+	// Reads: internal/oracle/testdata/borrow_loop_calls.a
 	program := loopProgram(test, "../oracle/testdata/borrow_loop_calls.a")
 	plan, lending := planElementBorrows(program)
 	owns := map[string]bool{

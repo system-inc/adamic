@@ -48,7 +48,10 @@ func oracleUncaughtExitMatches(got run) bool {
 // Restore the old handler in a private bundle: the same two-timer assertion must reject its output.
 func TestOracleUncaughtExitCodeMutantKeepsTimerAlive(test *testing.T) {
 	test.Parallel()
-	// Reads: oracle/*.mjs
+	// Reads: oracle/node.mjs
+	// Reads: oracle/adamic.mjs
+	// Reads: oracle/json_encode.mjs
+	// Reads: oracle/json_decode.mjs
 	// Reads: internal/oracle/testdata/uncaught_exit/two_timers.mjs
 	directory := test.TempDir()
 	for _, name := range []string{"node.mjs", "adamic.mjs", "json_encode.mjs", "json_decode.mjs"} {

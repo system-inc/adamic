@@ -2,6 +2,9 @@ package oracle
 
 // Preserve the real source fixtures. Unsupported entries remain in the manifest
 // and observation report; these entries must match source Node in both backends.
+// This package's tests read stage3's fixtures across their directories, here, in host_status_test.go,
+// assignment_proofs_test.go and checked_views_v2_migration_test.go, so they declare them whole.
+// Reads: stage3/fixtures/*
 func init() {
 	for _, name := range []string{
 		"01_diagnostic_code.a", "03_diagnostic_file.a", "04_jsx_runtime.a",
@@ -17,6 +20,7 @@ func init() {
 		}{"stage3/fixtures/taste/" + name, true, false})
 	}
 	// Writes an optional field to a node a literal made without it, which waits on optional presence.
+	// Reads: stage3/fixtures/taste/17_binder_flow.a
 	fixtures = append(fixtures, struct {
 		path            string
 		lowers, checked bool

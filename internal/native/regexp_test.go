@@ -270,6 +270,7 @@ func runRegExpTest262Bucket(test *testing.T, name string) {
 	if !ok {
 		test.Fatalf("no test262 bucket %q", name)
 	}
+	// Reads: internal/regexp/testdata/matches.json.gz
 	file, openError := os.Open("../regexp/testdata/matches.json.gz")
 	if openError != nil {
 		test.Fatal(openError)

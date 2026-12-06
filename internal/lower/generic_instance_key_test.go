@@ -25,6 +25,7 @@ nest(1, 3);
 // currently tests union tags dynamically, so either specialization prints alike.
 func TestGenericUnionFixtureHasSeparateInstances(test *testing.T) {
 	test.Parallel()
+	// Reads: internal/oracle/testdata/generic_instance_key_typeof.a
 	source, readError := os.ReadFile("../oracle/testdata/generic_instance_key_typeof.a")
 	if readError != nil {
 		test.Fatal(readError)
@@ -46,6 +47,7 @@ func TestGenericUnionFixtureHasSeparateInstances(test *testing.T) {
 
 func TestGenericJsonUnionArrayIsNotYet(test *testing.T) {
 	test.Parallel()
+	// Reads: internal/oracle/testdata/reland_refused/generic_instance_key_json.a
 	source, readError := os.ReadFile("../oracle/testdata/reland_refused/generic_instance_key_json.a")
 	if readError != nil {
 		test.Fatal(readError)
