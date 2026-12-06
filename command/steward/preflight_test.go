@@ -236,9 +236,9 @@ func TestRenamesStepPassesWhenNothingNamesAMove(test *testing.T) {
 	}
 }
 
-// The Records step names each file the push hook would refuse, the log the base already tracks left out, and passes:
-// it warns ahead of the push and never turns verify red.
-func TestRecordsStepWarnsAndFailsNothing(test *testing.T) {
+// The Records step names each file the push hook would refuse, each its own finding, and fails once naming them all
+// with why. The log the base already tracks is left out, and so is the csv moved with bytes the base already holds.
+func TestRecordsStepFailsNamingEachFileTheHookWouldRefuse(test *testing.T) {
 	test.Parallel()
 	repository, base, _ := movedChange(test)
 	// The candidate is read from `HEAD`, the checkout's, when STEWARD_CANDIDATE is unset.
@@ -248,16 +248,10 @@ func TestRecordsStepWarnsAndFailsNothing(test *testing.T) {
 		steward.Step{Name: recordsStep, Phase: report.PhasePreflight, Run: checkRecords},
 		map[string]string{steward.VariableBase: base},
 	)
-	if run.exitCode != 0 || len(run.failures) != 0 {
-		test.Errorf(
-			"verify exited %d with failures %v, want 0 and none\n%s\n%s",
-			run.exitCode,
-			run.failures,
-			run.standardOutput,
-			run.standardError,
-		)
+	if run.exitCode != 1 {
+		test.Errorf("verify exited %d, want 1\n%s\n%s", run.exitCode, run.standardOutput, run.standardError)
 	}
-	want := []string{"data/fresh.json", "results/run.log", "tables/new.csv"}
+	want := []string{"data/fresh.json", "results/run.log"}
 	if places := findingPlaces(run.findings); !slices.Equal(places, want) {
 		test.Errorf("the findings name %v, want %v", places, want)
 	}
@@ -266,8 +260,34 @@ func TestRecordsStepWarnsAndFailsNothing(test *testing.T) {
 			test.Errorf("a finding says %v", finding)
 		}
 	}
-	if !strings.Contains(run.standardOutput, "4 listed, 3 the push hook would refuse") {
+	if len(run.failures) != 1 {
+		test.Fatalf("the report holds %d failures, want 1: %v", len(run.failures), run.failures)
+	}
+	if !strings.HasPrefix(run.failures[0].Message, "2 files read as data to ahra's push hook") {
+		test.Errorf("the failure says %q", run.failures[0].Message)
+	}
+	if !strings.Contains(run.standardOutput, "4 listed, 2 the push hook would refuse") {
 		test.Errorf("the step's output doesn't count the listing\n%s", run.standardOutput)
+	}
+}
+
+// A change whose listed files the hook would all pass, a log the base tracks and a csv moved with the base's bytes,
+// passes Records. It is built on the base, since a file a change adds and removes again still travels.
+func TestRecordsStepPassesWhenTheHookWouldRefuseNothing(test *testing.T) {
+	test.Parallel()
+	repository, base, _ := movedChange(test)
+	repository.git("checkout", "--quiet", "--detach", base)
+	cleared := repository.commit(map[string]string{"tables/new.csv": "a,b\n", "notes/old.log": "first\nsecond\n"},
+		"tables/old.csv")
+	run := verifyStep(
+		test,
+		repository.directory,
+		steward.Step{Name: recordsStep, Phase: report.PhasePreflight, Run: checkRecords},
+		map[string]string{steward.VariableBase: base, steward.VariableCandidate: cleared},
+	)
+	if run.exitCode != 0 || len(run.findings) != 0 || len(run.failures) != 0 {
+		test.Errorf("verify exited %d with findings %v and failures %v, want 0 and none\n%s\n%s",
+			run.exitCode, run.findings, run.failures, run.standardOutput, run.standardError)
 	}
 }
 
