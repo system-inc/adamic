@@ -27,6 +27,41 @@ import (
 
 // Not parallel: this opt-in integration probe builds one complete runtime and runs a request
 // benchmark. Native tests keep the native clang; every `WASI` build here runs wasiCompiler, the SDK's.
+// Reads: internal/load/testdata/0.1/compile/01_hello.ts
+// Reads: internal/load/testdata/0.1/compile/02_fizzbuzz.ts
+// Reads: internal/load/testdata/0.1/compile/03_shapes.ts
+// Reads: internal/load/testdata/0.1/compile/04_closures.ts
+// Reads: internal/load/testdata/0.1/compile/05_wordcount.ts
+// Reads: internal/load/testdata/0.1/compile/06_stack.ts
+// Reads: internal/load/testdata/0.1/compile/07_modules/geometry.ts
+// Reads: internal/load/testdata/0.1/compile/07_modules/main.ts
+// Reads: internal/load/testdata/0.1/compile/08_results.ts
+// Reads: internal/load/testdata/0.1/compile/09_tree.ts
+// Reads: internal/load/testdata/0.1/compile/10_unicode.ts
+// Reads: internal/oracle/testdata/bitwise_sweep.a
+// Reads: internal/oracle/testdata/closures_throw.a
+// Reads: internal/oracle/testdata/functions.a
+// Reads: internal/oracle/testdata/json_stringify_numbers.a
+// Reads: internal/oracle/testdata/library_array_flat.a
+// Reads: internal/oracle/testdata/library_object_keys.a
+// Reads: internal/oracle/testdata/maps_and_text.a
+// Reads: internal/oracle/testdata/normalize.a
+// Reads: internal/oracle/testdata/numbers.a
+// Reads: internal/oracle/testdata/panic.a
+// Reads: internal/oracle/testdata/read_files.a
+// Reads: internal/oracle/testdata/regexp_cycle_collections.a
+// Reads: internal/oracle/testdata/regions.a
+// Reads: internal/oracle/testdata/regions_throw.a
+// Reads: internal/oracle/testdata/reuse_weak_after_reuse.a
+// Reads: internal/oracle/testdata/reuse_weak_during_spread.a
+// Reads: internal/oracle/testdata/stack_forever.a
+// Reads: internal/oracle/testdata/stack_overflow.a
+// Reads: internal/oracle/testdata/stack_tail_call.a
+// Reads: internal/oracle/testdata/strings.a
+// Reads: internal/oracle/testdata/weak_narrowed.a
+// Reads: internal/oracle/testdata/weak_parent.a
+// Reads: internal/oracle/testdata/write_stderr_order.a
+// Reads: internal/oracle/testdata/write_stdout_order.a
 var wasiFixtures = []string{
 	"internal/load/testdata/0.1/compile/01_hello.ts",
 	"internal/load/testdata/0.1/compile/02_fizzbuzz.ts",
@@ -175,6 +210,7 @@ func runWasiUnit(test *testing.T, unit int) {
 			link(test, native_runtime.Options{Target: "wasm32-wasi"}, source, module)
 			working := repository
 			if strings.HasSuffix(fixture, "read_files.a") || strings.HasSuffix(fixture, "read_binary_files.a") {
+				// Reads: internal/oracle/testdata/reading/*
 				working = filepath.Join(repository, "internal/oracle/testdata")
 			}
 			if strings.HasSuffix(fixture, "wasm/io.a") {
@@ -188,6 +224,7 @@ func runWasiUnit(test *testing.T, unit int) {
 				writeWasiFile(test, filepath.Join(scratch, "files/input.txt"), "héllo 世界\n")
 			}
 			started := time.Now()
+			// Reads: oracle/node.mjs
 			node := observeWasi(
 				test,
 				working,

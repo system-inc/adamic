@@ -36,6 +36,11 @@ func TestNoTrackedIncludeNamesAFileAPackageListingLeavesOut(test *testing.T) {
 	test.Parallel()
 	root := repositoryRootForTest(test)
 	walked := 0
+	// *.[ch] keys the .c and .h files and *.[ch][chpx]* the other six extensions, wider than the read and never
+	// narrower, so the first such file added is keyed.
+	// Reads: *.go
+	// Reads: *.[ch]
+	// Reads: *.[ch][chpx]*
 	walkError := filepath.WalkDir(root, func(file string, entry fs.DirEntry, pathError error) error {
 		if pathError != nil {
 			return pathError
@@ -131,6 +136,7 @@ func cgoPreambles(name string, content []byte) ([]string, []int) {
 				first := files.Position(comment.Slash).Line
 				text, line := strings.CutPrefix(comment.Text, "//")
 				if !line {
+					// Reads: cohere
 					text = strings.TrimSuffix(strings.TrimPrefix(comment.Text, "/*"), "*/")
 				}
 				for offset, one := range strings.Split(text, "\n") {

@@ -26,6 +26,11 @@ func TestMain(suite *testing.M) {
 // (.git/refs/heads is empty).
 func TestProduct_Stage3AdaptedTree(test *testing.T) {
 	test.Parallel()
+	// Product keys stage3/source.json, apply.py, caches.py, the adaptations and the stage3/api and stage3/typescript
+	// pins, and its build runs apply.py over them. build_cache lists what the checkout tracks with git ls-files and
+	// diff-files, and git reads the root .gitattributes to compare a file whose stat changed.
+	// Reads: stage3/*
+	// Reads: .gitattributes
 	product := Product(test)
 	tree := filepath.Join(product, "tree")
 	walkError := filepath.WalkDir(product, func(path string, entry os.DirEntry, pathError error) error {

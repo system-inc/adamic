@@ -53,6 +53,8 @@ func splitTsGoSource(test *testing.T) string {
 	if goInputsError != nil {
 		test.Fatal(goInputsError)
 	}
+	// Reads: stage1/cohere/lint/finding.ts
+	// Reads: stage1/cohere/lint/suggestions.a
 	directory := build_cache.Product(test, build_cache.Inputs{
 		Name: "split-tsgo-source",
 		Files: append(
@@ -69,6 +71,20 @@ func splitTsGoSource(test *testing.T) string {
 		Flags:     compiler.Flags,
 		Toolchain: compiler.Toolchain,
 	}, func(directory string) error {
+		// load.Load follows main.ts's imports: unary_minus.ts, which imports lint's finding.ts, which imports
+		// suggestions.a and suggestion_edit.a, and the stage-1 parser, which imports the scanner.
+		// Reads: stage1/cohere/type_aware/main.ts
+		// Reads: stage1/cohere/type_aware/unary_minus.ts
+		// Reads: stage1/cohere/lint/suggestion_edit.a
+		// Reads: stage1/typescript/parser/grammar.ts
+		// Reads: stage1/typescript/parser/jsx.ts
+		// Reads: stage1/typescript/parser/lookahead.ts
+		// Reads: stage1/typescript/parser/nodes.ts
+		// Reads: stage1/typescript/parser/parser.ts
+		// Reads: stage1/typescript/parser/statements.ts
+		// Reads: stage1/typescript/scanner/characters.ts
+		// Reads: stage1/typescript/scanner/scanner.ts
+		// Reads: stage1/typescript/scanner/tokens.ts
 		program, loadError := load.Load([]string{"../../stage1/cohere/type_aware/main.ts"})
 		if loadError != nil {
 			return loadError

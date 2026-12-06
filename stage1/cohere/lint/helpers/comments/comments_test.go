@@ -96,6 +96,17 @@ func helpersNative(test *testing.T, mutation nativeMutation) string {
 		if mutation.file != "" {
 			name += "-mutant-" + mutation.file
 		}
+		// main.ts imports options_json.ts and the stage-1 parser, which imports the scanner, so load.Load reads these.
+		// Reads: stage1/cohere/lint/helpers/options_json.ts
+		// Reads: stage1/typescript/parser/grammar.ts
+		// Reads: stage1/typescript/parser/jsx.ts
+		// Reads: stage1/typescript/parser/lookahead.ts
+		// Reads: stage1/typescript/parser/nodes.ts
+		// Reads: stage1/typescript/parser/parser.ts
+		// Reads: stage1/typescript/parser/statements.ts
+		// Reads: stage1/typescript/scanner/characters.ts
+		// Reads: stage1/typescript/scanner/scanner.ts
+		// Reads: stage1/typescript/scanner/tokens.ts
 		files := []string{
 			"go.mod",
 			"go.work",
@@ -210,6 +221,8 @@ func compare(test *testing.T, got, want []byte) {
 
 func oracle(test *testing.T) string {
 	test.Helper()
+	// The oracle is cohere with this port's overlay laid over it, built from the cohere checkout.
+	// Reads: cohere
 	return oracles.Comments(test)
 }
 
@@ -224,6 +237,11 @@ func TestCommentsMatchCohere(test *testing.T) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
+	// node.mjs loads adamic.mjs, which re-exports json_encode.mjs and json_decode.mjs.
+	// Reads: oracle/node.mjs
+	// Reads: oracle/adamic.mjs
+	// Reads: oracle/json_decode.mjs
+	// Reads: oracle/json_encode.mjs
 	runner, absolutePathError := filepath.Abs("../../../../../oracle/node.mjs")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)

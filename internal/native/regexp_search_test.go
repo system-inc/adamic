@@ -132,6 +132,7 @@ func runRegexNodeCasesForTarget(test *testing.T, cases []regexCase, wasmOnly boo
 // Freeze every benchmark input as a per-case oracle, beyond timing checksums.
 func TestRegExpLintPatternsNode(test *testing.T) {
 	test.Parallel()
+	// Reads: bench/regex/cases.json
 	data, readError := os.ReadFile("../../bench/regex/cases.json")
 	if readError != nil {
 		test.Fatal(readError)

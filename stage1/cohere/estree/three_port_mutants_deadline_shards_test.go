@@ -33,6 +33,9 @@ const threePortCasesPerShard = 20
 type threePortMutation struct{ name, file, from, to, witness string }
 
 func threePortMutations() []threePortMutation {
+	// Reads: oracle/adamic.mjs
+	// Reads: oracle/json_decode.mjs
+	// Reads: oracle/json_encode.mjs
 	return []threePortMutation{
 		{
 			"member-computed",

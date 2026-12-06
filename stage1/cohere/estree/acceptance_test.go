@@ -71,6 +71,7 @@ func TestAcceptanceDiagnostics(test *testing.T) {
 		test.Fatal(readError)
 	}
 	for _, path := range strings.Fields(string(paths)) {
+		// Reads: oracle/node.mjs
 		for _, argv := range [][]string{
 			{"node", "--disable-warning=ExperimentalWarning", filepath.Join(root(test), "oracle/node.mjs"), main, path},
 			{binary, path},

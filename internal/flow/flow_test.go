@@ -24,6 +24,63 @@ var Lower func(context.Context, *load.Program) (*ir.Program, error)
 func programs(test *testing.T) []string {
 	test.Helper()
 	var paths []string
+	// load.Load follows each program's imports: 07_modules/main.ts imports geometry.ts, and modules/main.a imports
+	// counter.a and format.a. The oracle's .ts programs, its cast_*.ts among them, are lowered beside its .a ones.
+	// Reads: dedication/dedication.a
+	// Reads: internal/load/testdata/0.1/compile/*.ts
+	// Reads: internal/load/testdata/0.1/compile/07_modules/geometry.ts
+	// Reads: internal/load/testdata/0.1/compile/07_modules/main.ts
+	// Reads: internal/oracle/testdata/*.ts
+	// Reads: internal/oracle/testdata/modules/counter.a
+	// Reads: internal/oracle/testdata/modules/format.a
+	// Reads: internal/oracle/testdata/modules/main.a
+	// Reads: internal/oracle/testdata/non_null.ts
+	// Reads: internal/oracle/testdata/non_null_array.ts
+	// Reads: internal/oracle/testdata/non_null_boolean.ts
+	// Reads: internal/oracle/testdata/non_null_capture.ts
+	// Reads: internal/oracle/testdata/non_null_catch.ts
+	// Reads: internal/oracle/testdata/non_null_checked_initializer.ts
+	// Reads: internal/oracle/testdata/non_null_checked_let_initializer.ts
+	// Reads: internal/oracle/testdata/non_null_checked_narrowed.ts
+	// Reads: internal/oracle/testdata/non_null_checked_null.ts
+	// Reads: internal/oracle/testdata/non_null_checked_present.ts
+	// Reads: internal/oracle/testdata/non_null_checked_undefined.ts
+	// Reads: internal/oracle/testdata/non_null_definite.ts
+	// Reads: internal/oracle/testdata/non_null_definite_field.ts
+	// Reads: internal/oracle/testdata/non_null_definite_local.ts
+	// Reads: internal/oracle/testdata/non_null_field.ts
+	// Reads: internal/oracle/testdata/non_null_initialized.ts
+	// Reads: internal/oracle/testdata/non_null_lazy_default.ts
+	// Reads: internal/oracle/testdata/non_null_lazy_field.ts
+	// Reads: internal/oracle/testdata/non_null_lazy_initialized.ts
+	// Reads: internal/oracle/testdata/non_null_lazy_read.ts
+	// Reads: internal/oracle/testdata/non_null_lazy_static.ts
+	// Reads: internal/oracle/testdata/non_null_literal_assignment.ts
+	// Reads: internal/oracle/testdata/non_null_literal_return.ts
+	// Reads: internal/oracle/testdata/non_null_literal_statement.ts
+	// Reads: internal/oracle/testdata/non_null_map.ts
+	// Reads: internal/oracle/testdata/non_null_null.ts
+	// Reads: internal/oracle/testdata/non_null_refuse_null.ts
+	// Reads: internal/oracle/testdata/non_null_refuse_undefined.ts
+	// Reads: internal/oracle/testdata/non_null_static_initialized.ts
+	// Reads: internal/oracle/testdata/non_null_static_uninitialized.ts
+	// Reads: internal/oracle/testdata/non_null_uninitialized.ts
+	// Reads: internal/oracle/testdata/non_null_uninitialized_append.ts
+	// Reads: internal/oracle/testdata/non_null_uninitialized_capture.ts
+	// Reads: internal/oracle/testdata/non_null_uninitialized_catch.ts
+	// Reads: internal/oracle/testdata/non_null_uninitialized_const.ts
+	// Reads: internal/oracle/testdata/non_null_uninitialized_default.ts
+	// Reads: internal/oracle/testdata/non_null_uninitialized_exception.ts
+	// Reads: internal/oracle/testdata/non_null_uninitialized_field.ts
+	// Reads: internal/oracle/testdata/non_null_uninitialized_interface.ts
+	// Reads: internal/oracle/testdata/non_null_uninitialized_iteration.ts
+	// Reads: internal/oracle/testdata/non_null_uninitialized_loop.ts
+	// Reads: internal/oracle/testdata/non_null_uninitialized_map_entry.ts
+	// Reads: internal/oracle/testdata/non_null_uninitialized_optional.ts
+	// Reads: internal/oracle/testdata/non_null_uninitialized_spread.ts
+	// Reads: internal/oracle/testdata/non_null_union.ts
+	// Reads: internal/oracle/testdata/non_null_weak.ts
+	// Reads: internal/oracle/testdata/non_null_weak_freed.ts
 	for _, pattern := range []string{
 		"../../dedication/dedication.a",
 		"../load/testdata/0.1/compile/*.ts",

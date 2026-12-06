@@ -10,6 +10,7 @@ func TestLatentRelationOverflowHooksAndProductionWording(test *testing.T) {
 	test.Parallel()
 	// Reads: internal/lower/*.go
 	main := readMainLowerDeclaring(test, "lowering", "relationOverflowStop")
+	// Reads: stage3/census/latent/relation_overflow.go.txt
 	helper, readError := os.ReadFile("../relation_overflow.go.txt")
 	if readError != nil {
 		test.Fatal(readError)
@@ -21,6 +22,8 @@ func TestLatentRelationOverflowHooksAndProductionWording(test *testing.T) {
 	if !strings.Contains(string(helper), strings.ReplaceAll(wording, "overflow", "answer")) {
 		test.Fatal("census does not use production overflow NotYet wording")
 	}
+	// Reads: stage3/census/latent/main.go.txt
+	// Reads: stage3/census/latent/make_overlay.py
 	for file, needles := range map[string][]string{
 		"../relation_overflow.go.txt": {
 			"program.RelationOverflow(typeChecker)",

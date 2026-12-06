@@ -35,6 +35,7 @@ func TestRuntimeBuildersAreWhatTheWalkFinds(test *testing.T) {
 // fixtures, dependencies or ignored local output; never ask git for a listing.
 func runtimeBuilderPackagesIn(test *testing.T, root string) []string {
 	test.Helper()
+	// Reads: .gitignore
 	ignored, readError := os.ReadFile(filepath.Join(root, ".gitignore"))
 	if readError != nil {
 		test.Fatal(readError)
@@ -53,6 +54,7 @@ func runtimeBuilderPackagesIn(test *testing.T, root string) []string {
 		directories = append(directories, strings.TrimSuffix(line, "/"))
 	}
 	var submodules []string
+	// Reads: .gitmodules
 	modules, readError := os.ReadFile(filepath.Join(root, ".gitmodules"))
 	if readError != nil && !os.IsNotExist(readError) {
 		test.Fatal(readError)

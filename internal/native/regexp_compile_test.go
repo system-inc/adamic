@@ -70,6 +70,10 @@ func runtimePropertyAliases(test *testing.T) []string {
 func TestRegExpRuntimePropertiesGenerated(test *testing.T) {
 	test.Parallel()
 	path := filepath.Join(test.TempDir(), "tables.h")
+	// The generator reads cohere's Unicode tables and the Unicode data archive cohere vendors beside them
+	// (cohere/modules/unicode_properties/internal/ucd), which no Go package of this test imports.
+	// Reads: internal/regexp/testdata/*
+	// Reads: cohere
 	command := exec.Command("python3", "../regexp/testdata/generate-runtime-properties.py", "--output", path)
 	if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
 		test.Fatalf("generate: %v\n%s", combinedOutputError, output)

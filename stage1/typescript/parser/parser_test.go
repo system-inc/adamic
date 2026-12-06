@@ -65,6 +65,7 @@ func copyPort(test *testing.T, file, from, to string) string {
 			test.Fatal(readError)
 		}
 		source := string(data)
+		// Reads: stage1/typescript/scanner/scanner.ts
 		scannerDirectory, absolutePathError := filepath.Abs("../scanner/scanner.ts")
 		if absolutePathError != nil {
 			test.Fatal(absolutePathError)

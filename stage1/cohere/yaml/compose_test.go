@@ -20,6 +20,9 @@ import (
 
 func goCompose(test *testing.T, cases string) []byte {
 	test.Helper()
+	// The Go oracles, this one and every other go*Oracle's, are drivers over cohere's yaml packages, built from the
+	// cohere checkout.
+	// Reads: cohere
 	binary := goComposeOracle(test)
 	expected := run(test, "", nil, binary, cases)
 	if artifacts := os.Getenv("ADAMIC_YAML_ARTIFACTS"); artifacts != "" {

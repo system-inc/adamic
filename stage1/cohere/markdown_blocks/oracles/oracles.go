@@ -417,6 +417,7 @@ func WhitespaceLayoutGoProducts(test *testing.T, callerContext context.Context, 
 }
 
 func whitespaceGoInputs(test *testing.T, root string) build_cache.Inputs {
+	// Reads: stage1/cohere/markdown_blocks/*.[mM][aAdDkK]*
 	return build_cache.Inputs{Files: []string{
 		"cohere",
 		"go.mod",

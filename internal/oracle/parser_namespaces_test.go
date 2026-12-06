@@ -10,6 +10,9 @@ import (
 )
 
 func init() {
+	// Reads: stage3/namespace-parser-stops/native-callable-namespace.a
+	// Reads: stage3/namespace-parser-stops/native-namespace-class.a
+	// Reads: stage3/namespace-parser-stops/native-namespace-object-receiver.a
 	for _, path := range []string{
 		"stage3/namespace-parser-stops/native-namespace-object-receiver.a",
 		"internal/oracle/testdata/namespace_method_receiver.a",

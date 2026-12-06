@@ -52,6 +52,7 @@ func TestRelationViewScanAndUnitsShareFileChecker(test *testing.T) {
 
 func TestRelationViewUntakenCheckStaysOutOfScopedTail(test *testing.T) {
 	test.Parallel()
+	// Reads: stage3/census/latent/pass_ledger.go.txt
 	source, readError := os.ReadFile("../pass_ledger.go.txt")
 	if readError != nil {
 		test.Fatal(readError)
@@ -86,6 +87,7 @@ func TestRelationViewUntakenCheckStaysOutOfScopedTail(test *testing.T) {
 	if entries != 1 {
 		test.Fatalf("found %d ledger entries for %s, want one omitted entry", entries, name)
 	}
+	// Reads: stage3/census/latent/scoped_tail.go.txt
 	tail, readError := os.ReadFile("../scoped_tail.go.txt")
 	if readError != nil {
 		test.Fatal(readError)

@@ -249,6 +249,11 @@ func TestFrontMatterStage(test *testing.T) {
 		})
 	}
 	fast := filepath.Join(probeNative(test, frontMatterProbe, native_runtime.Options{}), "port")
+	// node.mjs loads adamic.mjs, which re-exports json_encode.mjs and json_decode.mjs.
+	// Reads: oracle/node.mjs
+	// Reads: oracle/adamic.mjs
+	// Reads: oracle/json_decode.mjs
+	// Reads: oracle/json_encode.mjs
 	runner, absolutePathError := filepath.Abs(filepath.Join(repository, "oracle/node.mjs"))
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)

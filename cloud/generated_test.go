@@ -166,7 +166,7 @@ func TestGeneratedListKeepsItsContract(test *testing.T) {
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	// Reads: *
+	// Reads generated: cloud/fast-gate/generated.json
 	if checkGeneratedError := checkGenerated("..", data); checkGeneratedError != nil {
 		test.Fatal(checkGeneratedError)
 	}

@@ -96,6 +96,8 @@ var listLayoutSourceRoots = []struct{ repository, root string }{
 func listLayoutSources(test *testing.T, root string, withTests bool) []string {
 	test.Helper()
 	var sources []string
+	// The products key markdown_inline's .go and .ts files by their bytes, as they key this package's own.
+	// Reads: stage1/cohere/markdown_inline/*
 	for _, source := range listLayoutSourceRoots {
 		var paths []string
 		var pathsError error

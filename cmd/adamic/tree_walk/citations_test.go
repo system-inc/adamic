@@ -19,6 +19,7 @@ import (
 func TestDocumentedGoCitationsResolve(test *testing.T) {
 	test.Parallel()
 	root := filepath.Join("..", "..", "..")
+	// Reads: documentation/cli.md
 	page, readError := os.ReadFile(filepath.Join(root, "documentation", "cli.md"))
 	if readError != nil {
 		test.Fatal(readError)

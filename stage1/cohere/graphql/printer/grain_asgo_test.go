@@ -50,6 +50,14 @@ var asGoSource, asGoLowered, asGoSanitized, asGoRelease printerAsGoOnce
 func printerAsGoSource(test *testing.T) string {
 	test.Helper()
 	return asGoSource.get(test, func() string {
+		// Reads: stage1/cohere/graphql/blockString.ts
+		// Reads: stage1/cohere/graphql/characterClasses.ts
+		// Reads: stage1/cohere/graphql/graph_node.ts
+		// Reads: stage1/cohere/graphql/lexer.ts
+		// Reads: stage1/cohere/graphql/parser.ts
+		// Reads: stage1/cohere/graphql/token.ts
+		// Reads: stage1/cohere/json/width.ts
+		// Reads: stage1/cohere/json/widthTables.ts
 		files := []string{
 			"../token.ts",
 			"../characterClasses.ts",
@@ -133,6 +141,9 @@ func TestProduct_GraphQlPrinterRelease(test *testing.T) {
 }
 func TestProduct_GraphQlPrinterFindsDefaults(test *testing.T) {
 	test.Parallel()
+	// The corpus's Go oracle is cohere's graphql package with this package's testdata/cohere_side_test.go and
+	// graphql's own generator laid over it, and its key holds both by their bytes.
+	// Reads: stage1/cohere/graphql/testdata/cohere_side_test.go
 	printerCases(test, "defaults")
 }
 func TestProduct_GraphQlPrinterFindsNarrow(test *testing.T) {

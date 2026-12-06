@@ -111,6 +111,21 @@ func profileSources(test *testing.T) []string {
 	}
 	seen := map[string]bool{filepath.Join(root, "stage1/cohere/lint/rules", profileRule, "build_test.go"): true}
 	pending := []string{entry}
+	// profile.a's imports, followed here and by load.Load in profileLowered, reach these files outside this package.
+	// Reads: stage1/cohere/lint/context.ts
+	// Reads: stage1/cohere/lint/finding.ts
+	// Reads: stage1/cohere/lint/settings.ts
+	// Reads: stage1/cohere/lint/suggestion_edit.a
+	// Reads: stage1/cohere/lint/suggestions.a
+	// Reads: stage1/typescript/parser/grammar.ts
+	// Reads: stage1/typescript/parser/jsx.ts
+	// Reads: stage1/typescript/parser/lookahead.ts
+	// Reads: stage1/typescript/parser/nodes.ts
+	// Reads: stage1/typescript/parser/parser.ts
+	// Reads: stage1/typescript/parser/statements.ts
+	// Reads: stage1/typescript/scanner/characters.ts
+	// Reads: stage1/typescript/scanner/scanner.ts
+	// Reads: stage1/typescript/scanner/tokens.ts
 	for len(pending) > 0 {
 		path := pending[len(pending)-1]
 		pending = pending[:len(pending)-1]

@@ -165,6 +165,13 @@ func sourceFiles(test *testing.T, directory string) []string {
 	}
 	if filepath.Clean(directory) == filepath.Join(root, "stage1") ||
 		filepath.Clean(directory) == filepath.Clean(filepath.Join(repository, "stage1")) {
+		// Every .ts file tracked under stage1, read as text to scan: the scanner follows no import, so what they
+		// import is never read. Without .git, corpus_files asks git check-ignore which unrecorded files under stage1
+		// the tree's ignore rules leave out, which reads the .gitignore of the root and of every directory down to
+		// them.
+		// Reads: stage1/*.ts
+		// Reads: .gitignore
+		// Reads: stage1/*.gitignore
 		return corpus_files.Repository(test, root, []string{"stage1"}, []string{"*.ts"})
 	}
 	return corpus_files.Upstream(
@@ -205,6 +212,8 @@ func askedCorpus(test *testing.T) corpus {
 		}
 		fmt.Fprintf(&edges, "%s\t%s\n", mode, path)
 	}
+	// The oracle's token table, read from the cohere checkout, as the Go oracle itself is built from it.
+	// Reads: cohere
 	tokens, readError := os.ReadFile(
 		filepath.Join(repository, "cohere/libraries/typescript_go/tsc/internal/scanner/scanner.go"),
 	)

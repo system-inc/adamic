@@ -17,7 +17,7 @@ func TestRuntimeFilesHoldNoTest(test *testing.T) {
 	test.Parallel()
 	root := repositoryRoot(test)
 	for _, entry := range runtimeFiles {
-		// Reads: internal/native_runtime
+		// Reads paths: internal/native_runtime/*
 		walkError := filepath.WalkDir(filepath.Join(
 			root,
 			filepath.FromSlash(entry),

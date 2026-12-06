@@ -56,6 +56,8 @@ func run(test *testing.T, dir, name string, arguments ...string) []byte {
 }
 func oracle(test *testing.T) string {
 	test.Helper()
+	// The oracle is cohere with this port's overlay laid over it, built from the cohere checkout.
+	// Reads: cohere
 	return oracles.Helpers(test)
 }
 func TestProduct_HelpersFindsGoOracle(test *testing.T) {
@@ -98,6 +100,11 @@ func TestHelpersMatchCohere(test *testing.T) {
 	cases := fixture(test)
 	catalogPath := absolutePath(test, "testdata/catalog.json")
 	want := run(test, "", goOracle, cases)
+	// node.mjs loads adamic.mjs, which re-exports json_encode.mjs and json_decode.mjs.
+	// Reads: oracle/node.mjs
+	// Reads: oracle/adamic.mjs
+	// Reads: oracle/json_decode.mjs
+	// Reads: oracle/json_encode.mjs
 	runner := absolutePath(test, "../../../../oracle/node.mjs")
 	entry := absolutePath(test, "main.ts")
 	node := run(test, "", "node", "--disable-warning=ExperimentalWarning", runner, entry, cases, catalogPath)

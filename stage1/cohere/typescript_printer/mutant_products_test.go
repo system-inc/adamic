@@ -138,6 +138,7 @@ func TestMutantOracleCorpusKeyIsItsOracle(test *testing.T) {
 	}
 	for _, file := range oracles.MutantOracleCorpusInputs(root, 3, "").Files {
 		relative := mustRelative(test, root, file)
+		// Reads: cohere
 		if relative == ".." ||
 			strings.HasPrefix(relative, "../") ||
 			relative == "cohere" ||

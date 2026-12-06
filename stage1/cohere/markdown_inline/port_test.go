@@ -65,6 +65,11 @@ func execute(test *testing.T, environment []string, name string, arguments ...st
 // onNode runs a program's source on Node, through the oracle's runner, with its arguments.
 func onNode(test *testing.T, path string, arguments ...string) run {
 	test.Helper()
+	// node.mjs loads adamic.mjs, which re-exports json_encode.mjs and json_decode.mjs.
+	// Reads: oracle/node.mjs
+	// Reads: oracle/adamic.mjs
+	// Reads: oracle/json_decode.mjs
+	// Reads: oracle/json_encode.mjs
 	runner, absolutePathError := filepath.Abs(filepath.Join(repository, "oracle", "node.mjs"))
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
@@ -137,7 +142,18 @@ func collectInlineCorpus(test *testing.T) inlineCorpusData {
 	}
 	var texts []string
 	patterns := []string{"*.md", "*.markdown", "*.mdown", "*.mkd"}
+	// Every Markdown file the repository tracks, its name matched without case. .markdown, .mdown and .mkd match no
+	// file today, and are named so the first one added moves this package's key. Without .git, corpus_files asks git
+	// check-ignore which unrecorded files the tree's ignore rules leave out, which reads the root's .gitignore and the
+	// one in every directory above them.
+	// Reads: *.[mM][dD]
+	// Reads: *.[mM][aA][rR][kK][dD][oO][wW][nN]
+	// Reads: *.[mM][dD][oO][wW][nN]
+	// Reads: *.[mM][kK][dD]
+	// Reads: .gitignore
+	// Reads: */.gitignore
 	paths := corpus_files.Repository(test, root, []string{"."}, patterns)
+	// Reads: cohere
 	coherePaths := corpus_files.Upstream(test, filepath.Join(root, "cohere"), corpus_files.CohereCommit, []string{
 		"CHANGELOG.md",
 		"CONTRIBUTING.md",
@@ -202,6 +218,7 @@ func collectInlineCorpus(test *testing.T) inlineCorpusData {
 		texts = append(texts, string(data))
 	}
 	files := len(texts)
+	// Reads: .gitmodules
 	alphabet := []string{"a", "*", "_", "\\", "`", " ", "\n", "😀"}
 	var generate func(string, int)
 	generate = func(text string, depth int) {

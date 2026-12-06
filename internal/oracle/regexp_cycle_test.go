@@ -1,6 +1,7 @@
 package oracle
 
 func init() {
+	// Reads: internal/fresh/testdata/regexp_tree.ts
 	for _, path := range []string{
 		"internal/fresh/testdata/regexp_tree.ts",
 		"internal/oracle/testdata/regexp_cycle_fields.a",

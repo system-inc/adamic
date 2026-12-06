@@ -189,6 +189,7 @@ func runWholeDocumentPreflightShard(
 	for name := range gaps {
 		if preflightShard(name) != shard {
 			delete(gaps, name)
+			// Reads: cohere
 		} else if strings.HasPrefix(name, "cohere/") {
 			expectedWitnesses++
 		}

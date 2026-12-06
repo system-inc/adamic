@@ -33,7 +33,21 @@ const repository = "../.."
 
 // fixtures is every program the oracle knows, and whether stage 0 lowers it yet. A program that
 // doesn't lower yet must still be refused loudly, with where and what, so all of them are run every
-// time and the list says exactly how far stage 0 has come.
+// time and the list says exactly how far stage 0 has come. Each program is loaded with its imports, so
+// 07_modules/main.ts reads geometry.ts beside it, and request.a reads module.a.
+// Reads: cmd/adamic/testdata/*
+// Reads: cmd/adamic/testdata/wasi/request.a
+// Reads: internal/load/testdata/*
+// Reads: internal/load/testdata/0.1/compile/01_hello.ts
+// Reads: internal/load/testdata/0.1/compile/02_fizzbuzz.ts
+// Reads: internal/load/testdata/0.1/compile/03_shapes.ts
+// Reads: internal/load/testdata/0.1/compile/04_closures.ts
+// Reads: internal/load/testdata/0.1/compile/05_wordcount.ts
+// Reads: internal/load/testdata/0.1/compile/06_stack.ts
+// Reads: internal/load/testdata/0.1/compile/07_modules/main.ts
+// Reads: internal/load/testdata/0.1/compile/08_results.ts
+// Reads: internal/load/testdata/0.1/compile/09_tree.ts
+// Reads: internal/load/testdata/0.1/compile/10_unicode.ts
 var fixtures = []struct {
 	path   string
 	lowers bool

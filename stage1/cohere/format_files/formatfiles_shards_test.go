@@ -226,6 +226,9 @@ func formatfilesNativeInputs(source string, mutant *mutant, sanitize bool) build
 		"ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"),
 		fmt.Sprintf("C-sha256=%x", sha256.Sum256([]byte(source))),
 	)
+	// Reads: stage1/cohere/gitignore/gitignore.ts
+	// Reads: stage1/cohere/gitignore/glob.ts
+	// Reads: stage1/cohere/gitignore/path.ts
 	return build_cache.Inputs{
 		Name: name,
 		Files: append(
@@ -565,6 +568,9 @@ type formatfilesCohereRequest struct {
 
 func formatfilesCohereSide(test *testing.T, request formatfilesCohereRequest) {
 	test.Helper()
+	// cohere's side is cohere's format_files package with testdata/cohere_side_test.go laid over it, built from the
+	// cohere checkout and run in it.
+	// Reads: cohere
 	product, packageDirectory := formatfilesOracle(test)
 	directory := test.TempDir()
 	requestPath := filepath.Join(directory, "request.json")

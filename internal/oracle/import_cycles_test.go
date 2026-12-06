@@ -10,6 +10,12 @@ import (
 )
 
 func init() {
+	// The scanner probes' entry modules, each loaded with the modules it imports beside it.
+	// Reads: stage3/drivers/scanner/probes/*/main.a
+	// Reads: stage3/drivers/scanner/probes/cyclic-initialized-value/*.a
+	// Reads: stage3/drivers/scanner/probes/cyclic-initialized-value/main.a
+	// Reads: stage3/drivers/scanner/probes/cyclic-premature-value/*.a
+	// Reads: stage3/drivers/scanner/probes/cyclic-premature-value/main.a
 	for _, path := range []string{
 		"internal/oracle/testdata/import_cycles/order/main.a",
 		"internal/oracle/testdata/import_cycles/runtime/even.a",

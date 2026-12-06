@@ -177,6 +177,7 @@ func TestDecodedOptionsAndMutantPlantedFailure(test *testing.T) {
 func decodedOptionsInputs(test *testing.T, name string) build_cache.Inputs {
 	test.Helper()
 	prepareRegistry(test, ".")
+	// Reads: oracle/adamic.mjs
 	files := []string{
 		"go.mod",
 		"go.work",
@@ -192,6 +193,7 @@ func decodedOptionsInputs(test *testing.T, name string) build_cache.Inputs {
 	}
 	// Hash implementation sources, excluding unrelated tests and evidence trees.
 	// Reads: internal/native_runtime/c/*.[ch]
+	// Reads: internal/*.[ch]
 	walkError := filepath.WalkDir(filepath.Join(
 		repository,
 		"internal",

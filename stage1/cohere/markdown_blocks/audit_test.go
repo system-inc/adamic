@@ -26,6 +26,10 @@ type auditOutput struct {
 func census() bool { return oracles.Census() }
 
 func auditCorpus(test *testing.T, root string) ([]auditInput, int) {
+	// The corpus's files are this package's Markdown documents as oracles/testdata/auditcorpus freezes them, which
+	// are the oracles package's own files, not this one's. Only the opt-in census (ADAMIC_MARKDOWNBLOCKS_CENSUS),
+	// which no gate sets, lists the repository's live Markdown files and its ignore rules.
+	// Reads: stage1/cohere/markdown_blocks/oracles/testdata/auditcorpus/*
 	return oracles.AuditCorpus(test, root)
 }
 

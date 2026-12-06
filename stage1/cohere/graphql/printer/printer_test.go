@@ -26,6 +26,8 @@ func printerDirectoryAt(test *testing.T, directory, file, from, to string) strin
 	// The port's sources, laid out under directory as they sit under stage1/cohere (printerPortFiles); a mutation
 	// changes one of the printer's own.
 	for _, name := range printerPortFiles {
+		// Reads: stage1/cohere/graphql/*.ts
+		// Reads: stage1/cohere/json/width*.ts
 		data, readError := os.ReadFile(filepath.Join("../..", filepath.FromSlash(name)))
 		if readError != nil {
 			test.Fatal(readError)

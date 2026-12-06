@@ -79,6 +79,9 @@ func TestProfileArtifacts(test *testing.T) {
 	); buildError != nil {
 		test.Fatal(buildError)
 	}
+	// Reads: internal/native_runtime/c/*.c
+	// Reads: internal/native_runtime/c/*.h
+	// Reads: internal/*.gitignore
 	paths := corpus_files.Repository(test, repository, []string{"internal/native_runtime/c"}, []string{"*.c", "*.h"})
 	units := []string{filepath.Join(directory, "main.c")}
 	for _, sourcePath := range paths {

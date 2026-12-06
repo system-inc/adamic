@@ -438,7 +438,8 @@ func TestViewContractNamesKeepEveryLieOfTheCorpus(test *testing.T) {
 		if _, pinned := viewWalkPins[name]; pinned {
 			continue
 		}
-		// Reads: internal/oracle/testdata/*
+		// Reads: internal/oracle/testdata/*.a
+		// Reads: internal/oracle/testdata/*.ts
 		source, readError := os.ReadFile(filepath.Join("../oracle/testdata", filepath.FromSlash(name)))
 		if readError != nil {
 			test.Fatal(readError)

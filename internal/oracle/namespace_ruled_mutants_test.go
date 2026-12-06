@@ -11,6 +11,7 @@ func TestNamespaceRuledMutants(test *testing.T) {
 	for _, family := range []string{"live-write", "repeat-initializer", "primitive-tag"} {
 		test.Run(family, func(test *testing.T) {
 			test.Parallel()
+			// Reads: stage3/namespace-live-export/live.a
 			fixture := "stage3/namespace-live-export/live.a"
 			if family == "repeat-initializer" {
 				fixture = "internal/oracle/testdata/namespaces_repeated_var.a"
