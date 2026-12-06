@@ -294,7 +294,7 @@ func runGuardCommandIn(test *testing.T, environment []string, arguments []string
 			test.Fatal(runError)
 		}
 	}
-	return code, output.String(), programStderr(t, diagnostic.String())
+	return code, output.String(), programStderr(test, diagnostic.String())
 }
 
 // The two lines Go's coverage runtime writes when a covered process can't finish writing its meta file or its counter
@@ -317,11 +317,11 @@ var coverageMessagesEndingInNewline = []string{"writing ", "coverage counter mod
 // by the nanosecond with no pid, so a covered child of a test binary can write that error into the shared coverage
 // directory as it exits, and an exact-stderr test would go red on a line that is not the program's (#r09q15d). Each
 // line it drops is logged, so the unit's log keeps the evidence.
-func programStderr(t *testing.T, stderr string) string {
-	t.Helper()
+func programStderr(test *testing.T, stderr string) string {
+	test.Helper()
 	kept, dropped := withoutCoverageEmitFailures(stderr)
 	for _, line := range dropped {
-		t.Logf("dropped a line Go's coverage runtime wrote to the child's stderr: %q", line)
+		test.Logf("dropped a line Go's coverage runtime wrote to the child's stderr: %q", line)
 	}
 	return kept
 }
@@ -373,15 +373,15 @@ func coverageMessageEndsInNewline(message string) bool {
 // A covered child's stderr loses only the lines Go's coverage runtime wrote, and the empty line after a message that
 // ends in a newline of its own. Mutants: the filter returning its input unchanged; the line-start match replaced by a
 // substring match; the empty-line drop removed; the counter prefix removed from coverageEmitFailures.
-func TestWithoutCoverageEmitFailures(t *testing.T) {
-	t.Parallel()
+func TestWithoutCoverageEmitFailures(test *testing.T) {
+	test.Parallel()
 	failure := coverageMetaEmitFailure + "writing covmeta.0123: rename from tmp.covmeta.0123456 failed: rename a b: no such file or directory"
 	unitFailure := coverageMetaEmitFailure + "writing /x/covmeta.0123: rename from /x/tmp.covmeta.01234567 failed: rename /x/tmp.covmeta.01234567 /x/covmeta.0123: no such file or directory"
 	closing := coverageMetaEmitFailure + "closing meta data temp file: file already closed"
 	counter := coverageCounterEmitFailure + "writing /x/covcounters.0123.45.678: rename from /x/tmp.covcounters.0123 failed: rename /x/tmp.covcounters.0123 /x/covcounters.0123.45.678: no such file or directory"
 	counterClosing := coverageCounterEmitFailure + "closing counter data file: file already closed"
 	clash := coverageMetaEmitFailure + "coverage counter mode clash: package a uses mode=1, but package b uses mode=set"
-	for _, test := range []struct {
+	for _, scenario := range []struct {
 		name, stderr, wantKept string
 		wantDropped            []string
 	}{
@@ -408,11 +408,11 @@ func TestWithoutCoverageEmitFailures(t *testing.T) {
 		{"a counter failure that is not a writing one, then an empty line", counterClosing + "\n\n", "\n", []string{counterClosing}},
 		{"a meta and a counter failure together", usage + "\n" + unitFailure + "\n\n" + counter + "\n\n", usage + "\n", []string{unitFailure + " + blank line", counter + " + blank line"}},
 	} {
-		t.Run(test.name, func(t *testing.T) {
-			t.Parallel()
-			kept, dropped := withoutCoverageEmitFailures(test.stderr)
-			if kept != test.wantKept || !slices.Equal(dropped, test.wantDropped) {
-				t.Errorf("withoutCoverageEmitFailures(%q) = %q and %q, want %q and %q", test.stderr, kept, dropped, test.wantKept, test.wantDropped)
+		test.Run(scenario.name, func(test *testing.T) {
+			test.Parallel()
+			kept, dropped := withoutCoverageEmitFailures(scenario.stderr)
+			if kept != scenario.wantKept || !slices.Equal(dropped, scenario.wantDropped) {
+				test.Errorf("withoutCoverageEmitFailures(%q) = %q and %q, want %q and %q", scenario.stderr, kept, dropped, scenario.wantKept, scenario.wantDropped)
 			}
 		})
 	}
