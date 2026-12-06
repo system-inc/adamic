@@ -108,6 +108,8 @@ func grainDecodeBatch(inputs []auditInput) []byte {
 }
 
 func grainDecodeInputs(test *testing.T) grainDecodeCorpus {
+	// Reads: stage1/cohere/markdown_blocks/oracles/testdata/auditcorpus/*
+	// Reads: cohere
 	root, absolutePathError := filepath.Abs(repository)
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)

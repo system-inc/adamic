@@ -55,6 +55,13 @@ func TestProduct_Adamic(test *testing.T) {
 func TestEveryProgramOutsideAPackageKeepsItsPromise(test *testing.T) {
 	test.Parallel()
 	adamic := build_cache.Adamic(test)
+	// Every .a program outside a Go package is checked, with the .a and stage-1 TypeScript files it imports; which
+	// directories hold a package is read from where the .go files are.
+	// Reads: *.a
+	// Reads: stage1/typescript/parser/*
+	// Reads: stage1/typescript/scanner/*
+	// Reads: stage3/drivers/parser/src/*
+	// Reads paths: *.go
 	programs, programsOutsidePackagesError := programsOutsidePackages(repository)
 	if programsOutsidePackagesError != nil {
 		test.Fatal(programsOutsidePackagesError)

@@ -148,6 +148,7 @@ func TestNativeReadsNoJobserverVariable(test *testing.T) {
 	if globError != nil || len(files) == 0 {
 		test.Fatal(files, globError)
 	}
+	// Reads: internal/native/*.go
 	emitter, globError := filepath.Glob(filepath.Join("..", "native", "*.go"))
 	if globError != nil || len(emitter) == 0 {
 		test.Fatal(emitter, globError)

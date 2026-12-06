@@ -651,6 +651,7 @@ func TestLocalUseCountSeesEveryWrite(test *testing.T) {
 // no longer has fails too.
 func TestLocalFieldsClassifyEveryIntField(test *testing.T) {
 	test.Parallel()
+	// Reads: internal/ir/*.go
 	paths, globError := filepath.Glob("../ir/*.go")
 	if globError != nil {
 		test.Fatal(globError)

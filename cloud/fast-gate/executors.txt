@@ -4,7 +4,21 @@
 reads bridge/typescript_go bridge/typescript_go/archive/boundary.c
 reads bridge/typescript_go internal/lower/lowering_tsgo.go
 reads bridge/typescript_go internal/native_runtime/c/tsgo.c
+reads cloud * paths
 reads cloud cloud/fast-gate/generated.json generated
+reads cloud stage1/cohere/lint/.generated/registry.ts paths
+reads cloud stage1/cohere/lint/regex/*
+reads cloud stage1/cohere/lint/regex/sites.json paths
+reads cloud stage1/cohere/lint/registry/*
+reads cloud stage3/drivers/tsc/corpus.py
+reads cloud stage3/drivers/tsc/selection.json paths
+reads cloud stage3/lane/generate-api.py
+reads cloud stage3/lane/sanctioned-api.json paths
+reads cloud stage3/lane/shard-plan.json paths
+reads cloud stage3/lane/shard_plan.py
+reads cloud stage3/lane/shards.json paths
+reads cloud stage3/verdict/*
+reads cloud stage3/verdict/selection.json paths
 reads cmd/adamic bridge/typescript_go/README.md
 reads cmd/adamic cloud/*.sh
 reads cmd/adamic cloud/fast-gate/product-order.json
@@ -49,6 +63,11 @@ reads cmd/adamic/tree_walk *.go
 reads cmd/adamic/tree_walk .gitignore
 reads cmd/adamic/tree_walk .gitmodules
 reads cmd/adamic/tree_walk documentation/cli.md
+reads internal/acheck *.a
+reads internal/acheck *.go paths
+reads internal/acheck stage1/typescript/parser/*
+reads internal/acheck stage1/typescript/scanner/*
+reads internal/acheck stage3/drivers/parser/src/*
 reads internal/apple/naming cohere
 reads internal/build_cache *.[ch]
 reads internal/build_cache *.[ch][chpx]*
@@ -60,6 +79,7 @@ reads internal/build_cache internal/build_cache/cmd/traced/testdata/strace-6.8-x
 reads internal/build_cache internal/host_configuration/configurations.json paths
 reads internal/build_cache internal/oracle/testdata/backend_divergences.json paths
 reads internal/build_cache loom/rules.json paths
+reads internal/build_cache/cmd/product_identity *_test.go
 reads internal/compiler_census *.go
 reads internal/dry *.a
 reads internal/dry *.c
@@ -72,6 +92,7 @@ reads internal/dry *.sh
 reads internal/dry *.ts
 reads internal/dry cohere
 reads internal/flow dedication/dedication.a
+reads internal/flow internal/*.go
 reads internal/flow internal/ir/*.go
 reads internal/flow internal/load/testdata/0.1/compile/*.ts
 reads internal/flow internal/load/testdata/0.1/compile/07_modules/geometry.ts
@@ -168,10 +189,13 @@ reads internal/load/projects internal/load/testdata/*
 reads internal/load/projects internal/oracle/testdata/*
 reads internal/load/projects stage1/*
 reads internal/load/projects tsconfig.json
+reads internal/lower *.go
 reads internal/lower internal/ir/*.go
 reads internal/lower internal/load/node_fs_file_system.a
 reads internal/lower internal/lower/lowering_first_link_refusals.go
 reads internal/lower internal/lower/lowering_refusals.go
+reads internal/lower internal/native/*.go
+reads internal/lower internal/native_runtime/c/*.c
 reads internal/lower internal/oracle/refusals/nested_rebinding.a
 reads internal/lower internal/oracle/testdata/*.a
 reads internal/lower internal/oracle/testdata/*.ts
@@ -188,6 +212,7 @@ reads internal/lower internal/oracle/testdata/overload_inference_contracts.a
 reads internal/lower internal/oracle/testdata/program_region/parse_manifest.json
 reads internal/lower internal/oracle/testdata/reland_refused/generic_instance_key_json.a
 reads internal/lower internal/oracle/testdata/scanner_nested_overload.a
+reads internal/lower internal/oracle/testdata/views_v3/*.ts
 reads internal/lower oracle/adamic.mjs
 reads internal/lower oracle/json_decode.mjs
 reads internal/lower oracle/json_encode.mjs
@@ -204,7 +229,12 @@ reads internal/lower/first_link_phases internal/lower/*.go
 reads internal/lower/first_link_phases stage3/firstlink/report.py
 reads internal/native bench/nbody.ts
 reads internal/native bench/regex/cases.json
+reads internal/native bridge/*.go
+reads internal/native cmd/*.go
 reads internal/native cohere
+reads internal/native internal/*.c
+reads internal/native internal/*.go
+reads internal/native internal/*.h
 reads internal/native internal/load/testdata/0.1/compile/01_hello.ts
 reads internal/native internal/load/testdata/0.1/compile/02_fizzbuzz.ts
 reads internal/native internal/load/testdata/0.1/compile/03_shapes.ts
@@ -236,6 +266,7 @@ reads internal/native internal/oracle/testdata/closures_throw.a
 reads internal/native internal/oracle/testdata/devirt_borrow_doc_claim.a
 reads internal/native internal/oracle/testdata/devirtualize.a
 reads internal/native internal/oracle/testdata/functions.a
+reads internal/native internal/oracle/testdata/graph_regions*
 reads internal/native internal/oracle/testdata/json_stringify_numbers.a
 reads internal/native internal/oracle/testdata/library_array_flat.a
 reads internal/native internal/oracle/testdata/library_object_keys.a
@@ -250,6 +281,7 @@ reads internal/native internal/oracle/testdata/regions.a
 reads internal/native internal/oracle/testdata/regions_throw.a
 reads internal/native internal/oracle/testdata/reuse_weak_after_reuse.a
 reads internal/native internal/oracle/testdata/reuse_weak_during_spread.a
+reads internal/native internal/oracle/testdata/review/*
 reads internal/native internal/oracle/testdata/stack_forever.a
 reads internal/native internal/oracle/testdata/stack_overflow.a
 reads internal/native internal/oracle/testdata/stack_tail_call.a
@@ -280,7 +312,9 @@ reads internal/native stage1/typescript/parser/statements.ts
 reads internal/native stage1/typescript/scanner/characters.ts
 reads internal/native stage1/typescript/scanner/scanner.ts
 reads internal/native stage1/typescript/scanner/tokens.ts
+reads internal/native/runtime_products cmd/adamic/*.go
 reads internal/native/runtime_products internal/native_runtime/* paths
+reads internal/native/runtime_products internal/oracle/*.go
 reads internal/native_runtime internal/native/*.go
 reads internal/native_runtime/source_paths *.go
 reads internal/oracle cloud/fast-gate/smoke.txt
@@ -652,6 +686,7 @@ reads stage1/typescript/scanner oracle/json_encode.mjs
 reads stage1/typescript/scanner oracle/node.mjs
 reads stage1/typescript/scanner stage1/*.gitignore
 reads stage1/typescript/scanner stage1/*.ts
+reads stage3/census/latent internal/lower/*.go
 reads stage3/census/latent internal/lower/lower.go
 reads stage3/census/latent stage3/census/latent/import_clean/*.go
 reads stage3/census/latent stage3/census/latent/refusal_rewrite/*.go
@@ -674,6 +709,8 @@ reads stage3/census/latent/refusal_rewrite internal/lower/*.go
 reads stage3/census/latent/replay stage3/census/latent/make_overlay.py
 reads stage3/census/latent/state_copy internal/ir/*.go
 reads stage3/census/latent/state_copy internal/lower/*.go
+reads stage3/census/latent/state_copy stage3/census/latent/full.go.txt
+reads stage3/census/latent/state_copy stage3/census/latent/speculative.go.txt
 reads stage3/census/latent/statement_rewrite internal/lower/*.go
 reads stage3/fixtures oracle/adamic.mjs
 reads stage3/fixtures oracle/json_decode.mjs
