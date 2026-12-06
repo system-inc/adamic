@@ -139,6 +139,7 @@ func TestEveryCalleeFieldReadGoesThroughMethodCallee(test *testing.T) {
 	files := token.NewFileSet()
 	scanned := 0
 	for _, directory := range []string{"ir", "lower", "native", "javascript", "flow", "fresh"} {
+		// Reads: internal/*.go
 		paths, globError := filepath.Glob(filepath.Join(root, "internal", directory, "*.go"))
 		if globError != nil {
 			test.Fatal(globError)

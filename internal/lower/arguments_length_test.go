@@ -44,6 +44,7 @@ func TestArgumentsLengthRefusalFixtures(test *testing.T) {
 	for _, name := range []string{"indexing", "aliasing", "passing", "returning", "spreading", "writing", "arrow"} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
+			// Reads: internal/oracle/testdata/arguments_length_refused/*
 			source, readError := os.ReadFile(
 				filepath.Join("..", "oracle", "testdata", "arguments_length_refused", name+".a"),
 			)

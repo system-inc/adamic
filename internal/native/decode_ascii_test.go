@@ -43,6 +43,7 @@ func runDecodeAsciiUnit(test *testing.T, target string, index int) {
 	corpus := filepath.Join(corpusDirectory, piece.name()+".bin")
 	var output []byte
 	if target == "wasi" {
+		// Reads: oracle/wasi.mjs
 		output = run(test, "node", "--disable-warning=ExperimentalWarning", "oracle/wasi.mjs", binary, corpus)
 	} else {
 		output = run(test, binary, corpus)

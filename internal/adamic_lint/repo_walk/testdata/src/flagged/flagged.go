@@ -14,7 +14,7 @@ import (
 func visit(path string, entry fs.DirEntry, err error) error { return err }
 
 func straightToWalkDir() {
-	_ = filepath.WalkDir("../..", visit) // want `^walking files outside this package that its key doesn't name: a change to them won't rerun this test; declare it with // Reads: <glob> and a matching reads line in cloud/fast-gate/executors\.txt$`
+	_ = filepath.WalkDir("../..", visit) // want `^walking files outside this package that its key doesn't name: a change to them won't rerun this test; declare it with // Reads: <glob>, and write its reads line with go run \./internal/reads_lines/cmd/reads_lines -write$`
 }
 
 func throughAVariable() {
@@ -165,6 +165,17 @@ func twoGlobsInOneComment() {
 
 func noSpaceAfterTheColon() {
 	//Reads: internal/**
+	_ = filepath.WalkDir("../..", visit) // want `walking files outside this package`
+}
+
+// A form whose mode word is misspelled, or whose list is missing, declares nothing.
+func misspelledPathsForm() {
+	// Reads path: internal/**
+	_ = filepath.WalkDir("../..", visit) // want `walking files outside this package`
+}
+
+func generatedFormWithNoList() {
+	// Reads generated:
 	_ = filepath.WalkDir("../..", visit) // want `walking files outside this package`
 }
 

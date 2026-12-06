@@ -13,6 +13,7 @@ import (
 
 func TestDevirtualizedCalls(test *testing.T) {
 	test.Parallel()
+	// Reads: internal/oracle/testdata/devirtualize.a
 	source, loadError := load.Load([]string{"../oracle/testdata/devirtualize.a"})
 	if loadError != nil {
 		test.Fatal(loadError)

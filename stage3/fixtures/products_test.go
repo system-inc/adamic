@@ -314,6 +314,7 @@ func TestTheFixtureOracleHookWritesNoBytecode(test *testing.T) {
 		test.Fatal(absolutePathError)
 	}
 	scratch := test.TempDir()
+	// Reads: stage3/caches.py
 	for _, name := range []string{"stage3/caches.py", "stage3/fixtures/build-hook.py"} {
 		data, readError := os.ReadFile(filepath.Join(repository, name))
 		if readError != nil {

@@ -33,6 +33,7 @@ func TestTsGoCacheSanitized(test *testing.T) {
 // Stub symbols permit a real checker link while keeping each test's setup bounded.
 func tsgoCacheWitness(test *testing.T, options native_runtime.Options) {
 	test.Helper()
+	// Reads: internal/oracle/testdata/arguments_length_extended.a
 	fixture, absolutePathError := filepath.Abs("../oracle/testdata/arguments_length_extended.a")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)

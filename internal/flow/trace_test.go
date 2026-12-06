@@ -159,6 +159,17 @@ func traceMutable(valueType ir.Type) bool {
 // its graphs (each in single assignment form) and the trace.
 func prepareTrace(test *testing.T, path string) traceSetup {
 	test.Helper()
+	// node.mjs loads adamic.mjs, which re-exports json_encode.mjs and json_decode.mjs. traced runs each program in its
+	// own directory, where the oracle's read_files.a and node_buffer_input.a read reading/, read_binary_files.a reads
+	// reading_bytes/, and its node_fs_directory_*.a walk node_fs_directory_inputs/ and walking/.
+	// Reads: oracle/node.mjs
+	// Reads: oracle/adamic.mjs
+	// Reads: oracle/json_decode.mjs
+	// Reads: oracle/json_encode.mjs
+	// Reads: internal/oracle/testdata/reading/*
+	// Reads: internal/oracle/testdata/reading_bytes/*
+	// Reads: internal/oracle/testdata/node_fs_directory_inputs/*
+	// Reads: internal/oracle/testdata/walking/*
 	runner, absolutePathError := filepath.Abs("../../oracle/node.mjs")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)

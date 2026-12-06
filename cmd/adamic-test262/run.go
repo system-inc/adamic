@@ -58,6 +58,7 @@ func prepareMode(
 		}
 	}
 	done()
+	// Reads: internal/native_runtime/c/*.c
 	include := filepath.Join(root, "internal", "native_runtime", "c")
 	var executableError error
 	done = profile.preparing("cache-context")

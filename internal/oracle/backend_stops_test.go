@@ -49,6 +49,7 @@ func TestUnlistedBackendSourceNativeAgreement(test *testing.T) {
 
 func assertUnlistedBackendSourceAgreement(test *testing.T, nativeBackend bool) {
 	test.Helper()
+	// Reads: dedication/dedication.a
 	fixture := "dedication/dedication.a"
 	path := filepath.Join(repository, fixture)
 	program, loweredError := lowered(test, path)

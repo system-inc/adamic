@@ -7,6 +7,7 @@ import (
 	"github.com/system-inc/adamic/internal/ir"
 )
 
+// Reads: stage3/drivers/scanner/probes/nested-*.a
 var scannerNestedReferenceProbes = []string{
 	"nested-sibling-callback",
 	"nested-generic-sibling-call",
