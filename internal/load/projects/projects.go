@@ -47,6 +47,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/system-inc/adamic/internal/json_format"
 )
 
 // includes are the directories the standalone project includes, relative to the repository's root.
@@ -284,7 +286,7 @@ func render(placed placement) (map[string][]byte, error) {
 	}
 	rendered := map[string][]byte{}
 	for name, value := range map[string]project{rootFile: root, nodeFile: nodeProject} {
-		formattedProject, formatError := formatted(value)
+		formattedProject, formatError := json_format.Formatted(value)
 		if formatError != nil {
 			return nil, fmt.Errorf("%s: %w", name, formatError)
 		}

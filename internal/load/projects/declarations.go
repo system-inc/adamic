@@ -8,6 +8,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/system-inc/adamic/internal/json_format"
 	"github.com/system-inc/adamic/internal/load"
 )
 
@@ -81,7 +82,7 @@ func regexpLibraryDeclarations() ([]byte, error) {
 				if strings.Contains(served, "\n") {
 					return nil, fmt.Errorf("%s: a correction that serves more than one line", where)
 				}
-				member, layoutError := laidOut(served, strings.Repeat(" ", indentWidth))
+				member, layoutError := laidOut(served, strings.Repeat(" ", json_format.IndentWidth))
 				if layoutError != nil {
 					return nil, fmt.Errorf("%s: %w", where, layoutError)
 				}
@@ -174,7 +175,7 @@ func enclosing(lines []string, index int) (string, error) {
 // parameter that still doesn't fit and whose type is an object type broken the same way, a member a line. A member
 // that fits neither is an error, since its layout is one this doesn't know.
 func laidOut(member string, indent string) (string, error) {
-	if utf8.RuneCountInString(indent+member) <= printWidth {
+	if utf8.RuneCountInString(indent+member) <= json_format.PrintWidth {
 		return indent + member + "\n", nil
 	}
 	open, closing, found := parameterList(member)
@@ -183,9 +184,9 @@ func laidOut(member string, indent string) (string, error) {
 	}
 	var builder strings.Builder
 	builder.WriteString(indent + member[:open+1] + "\n")
-	parameterIndent := indent + strings.Repeat(" ", indentWidth)
+	parameterIndent := indent + strings.Repeat(" ", json_format.IndentWidth)
 	for _, parameter := range splitTopLevel(member[open+1:closing], ',') {
-		if utf8.RuneCountInString(parameterIndent+parameter+",") <= printWidth {
+		if utf8.RuneCountInString(parameterIndent+parameter+",") <= json_format.PrintWidth {
 			builder.WriteString(parameterIndent + parameter + ",\n")
 			continue
 		}
@@ -194,9 +195,9 @@ func laidOut(member string, indent string) (string, error) {
 			return "", fmt.Errorf("a parameter too long for one line that isn't an object type: %s", parameter)
 		}
 		builder.WriteString(parameterIndent + name + ": {\n")
-		memberIndent := parameterIndent + strings.Repeat(" ", indentWidth)
+		memberIndent := parameterIndent + strings.Repeat(" ", json_format.IndentWidth)
 		for _, objectMember := range splitTopLevel(typeText[1:len(typeText)-1], ';') {
-			if utf8.RuneCountInString(memberIndent+objectMember+";") > printWidth {
+			if utf8.RuneCountInString(memberIndent+objectMember+";") > json_format.PrintWidth {
 				return "", fmt.Errorf("an object type's member too long for one line: %s", objectMember)
 			}
 			builder.WriteString(memberIndent + objectMember + ";\n")
