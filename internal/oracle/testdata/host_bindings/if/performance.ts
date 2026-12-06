@@ -7,14 +7,14 @@ let marks = 0;
 
 export function mark(markName: string): void {
     marks += 1;
-    if (typeof onProfilerEvent === "function") {
+    if(typeof onProfilerEvent === 'function') {
         onProfilerEvent(markName);
     }
 }
 
 export function markUnlessUndefined(markName: string): void {
     marks += 1;
-    if (typeof onProfilerEvent !== "undefined") onProfilerEvent(markName);
+    if(typeof onProfilerEvent !== 'undefined') onProfilerEvent(markName);
 }
 
 export function counted(): number {

@@ -1,19 +1,19 @@
 type OptionValue = string | number | boolean | undefined;
 interface Options {
-	pretty?: boolean;
-	target?: number;
-	[option: string]: OptionValue;
+    pretty?: boolean;
+    target?: number;
+    [option: string]: OptionValue;
 }
 interface Build {
-	pretty?: boolean;
-	verbose?: boolean;
-	[option: string]: OptionValue;
+    pretty?: boolean;
+    verbose?: boolean;
+    [option: string]: OptionValue;
 }
 function shouldBePretty(options: Options | Build): boolean {
-	if (typeof options.pretty === 'undefined') {
-		return true;
-	}
-	return options.pretty;
+    if(typeof options.pretty === 'undefined') {
+        return true;
+    }
+    return options.pretty;
 }
 const options: Options = { target: 2, pretty: false };
 const build: Build = { verbose: true };

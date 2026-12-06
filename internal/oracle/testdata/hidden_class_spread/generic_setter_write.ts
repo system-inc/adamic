@@ -1,18 +1,18 @@
 interface Source {
-	readonly label: string;
-	weight: number;
+    readonly label: string;
+    weight: number;
 }
 class Sized implements Source {
-	readonly label = "t";
-	get weight(): number {
-		return 1;
-	}
-	set weight(given: number) {
-		console.log("set " + String(given));
-	}
+    readonly label = 't';
+    get weight(): number {
+        return 1;
+    }
+    set weight(given: number) {
+        console.log('set ' + String(given));
+    }
 }
 function copy<T extends Source>(source: T): T {
-	return { ...source };
+    return { ...source };
 }
 const value = copy(new Sized());
 value.weight = 5;

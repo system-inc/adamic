@@ -4,118 +4,15 @@ import (
 	"fmt"
 	"reflect"
 	"slices"
-	"strings"
 	"sync"
 
 	"github.com/system-inc/adamic/internal/ir"
 )
 
-// allocationFlowGraph is the shared may-flow graph used by graph regions and
-// shape certification. It never changes ownership when queried.
-type allocationFlowGraph struct {
-	projection      *allocationProjection
-	projectionReads map[int]ir.AllocationSet
-	projectionBusy  map[int]bool
-	// projectionFrames memoizes a projected query that isn't a bare Read, keyed by the expression, its
-	// depth and the Reads and receivers busy around it (shape_flow.go's projectionFrame).
-	projectionFrames map[string]ir.AllocationSet
-	// projectionOpen is each value other than a bare Read whose projected query is open on the stack,
-	// spelled whole by projectionFrame: met again, at any depth, it answers Unknown, as a busy Read does
-	// (#r1ef873).
-	projectionOpen    map[string]bool
-	program           *ir.Program
-	sources           map[int][]ir.Expression
-	unknownParameters map[int]bool
-	// unknownWrites are the locals a node writes with a value the walk can't name, by local plus one,
-	// each with why (flowLocalWrites): a for-of's binding takes each element, and a catch's what was
-	// thrown. A local that is also assigned keeps this, so a query reaching it is Unknown rather than
-	// only what the assignments write.
-	unknownWrites map[int]string
-	// entry, when set, names a value an expression is where it enters a view: the flow stops there
-	// and reaches the site entry gives, which no allocation has (view_widened.go).
-	entry func(ir.Expression) int
-	// running is whether each function could run when the graph was built (runningFunctions): one
-	// that couldn't had its writes, returns and calls left out, so checkFlowLiveness holds it to
-	// that at the end of lowering.
-	running []bool
-	// recordWrites are the values recordValuesNode's sources hold, each with the write that stored
-	// it, in the order collect met them, so recordValuesUnknown can name the first it can't place.
-	recordWrites []recordWrite
-}
-
 // recordWrite is one value stored into a record, and where: the IR that stored it, in which function.
 type recordWrite struct {
 	value ir.Expression
 	by    string
-}
-
-// unknownAt is why a node's value may come from somewhere the graph doesn't name, if it may: a
-// parameter some call the graph can't see may pass anything, and a local a node writes with a value
-// the walk can't name (flowLocalWrites) holds that too. Every reader of the graph's sources asks this
-// before it trusts them, rather than reading either map.
-func (graph *allocationFlowGraph) unknownAt(node int) (string, bool) {
-	if graph.unknownParameters[node] {
-		return "parameter may receive untracked or omitted arguments", true
-	}
-	if why, written := graph.unknownWrites[node]; written {
-		return why, true
-	}
-	return "", false
-}
-
-func (graph *allocationFlowGraph) resultNode(function int) int {
-	return len(graph.program.Locals) + function + 1
-}
-
-// recordValuesNode is every value any record of the program holds, one node past the functions'
-// results: a read of a record's entry (a RecordCall get, a RecordCoalesce) is a value of it. It's one
-// node for every record, never one per record type, since tsc sees CompilerOptions as OptionsBase and
-// as MapLike and back, and a write through one type is read through another (Runtime's ruling on
-// #y852c3c: judge by allocation, never by declared type). Its sources are every value collect sees
-// stored into a record (noteRecordWrite); one the graph can't place makes every read of it Unknown,
-// through unknown() as any source does, and never sets a program-wide flag itself.
-//
-// What it doesn't do yet on tsc (Correctness's census of #y852c3c, typescript/y852c3c-census 5366bd06):
-// in each of the 20 unit snapshots that hold a checked slot read, this node is Unknown for having no
-// writer at all ("no tracked producer"), never for a write, so those units' array demand is total, as
-// it was before the node existed. Whether production's whole-program graph has the writers is #8r6ahkv.
-func (graph *allocationFlowGraph) recordValuesNode() int {
-	return len(graph.program.Locals) + len(graph.program.Functions) + 1
-}
-
-// noteRecordWrite adds value, stored into a record by what by names in function (-1 for the program's
-// own body), to recordValuesNode's sources. A known scalar holds no allocation (viewArrayAggregate),
-// so it's no source: a record of numbers and strings beside its arrays doesn't make the node Unknown.
-// It's the node's only way in: a value entering a record otherwise is stopped today (an index-signature
-// spread, Object.fromEntries spread in, Object.assign on a record; TestRecordValuesEnterOnlyThroughNotedWrites).
-func (graph *allocationFlowGraph) noteRecordWrite(value ir.Expression, by string, function int) {
-	if !viewArrayAggregate(value) {
-		return
-	}
-	where := "the program's body"
-	if function >= 0 {
-		where = "function " + graph.program.Functions[function].Name
-	}
-	values := graph.recordValuesNode()
-	graph.sources[values] = append(graph.sources[values], value)
-	graph.recordWrites = append(graph.recordWrites, recordWrite{value: value, by: by + " in " + where})
-}
-
-// recordValuesUnknown is whether recordValuesNode can hold a value the graph can't place, and why: the
-// first write, in the order collect met them, whose value reaches no known allocation, named by the IR
-// that stored it, where, and its value's reasons. A node no write feeds reaches no allocation, which is
-// Unknown too, as ReachingAllocations says of any value with no producer.
-func (graph *allocationFlowGraph) recordValuesUnknown() (bool, string) {
-	reaches := graph.ReachingAllocations(ir.RecordCall{Method: "get"})
-	if !reaches.Unknown {
-		return false, ""
-	}
-	for _, write := range graph.recordWrites {
-		if stored := graph.ReachingAllocations(write.value); stored.Unknown {
-			return true, write.by + ": " + strings.Join(stored.Reasons, "; ")
-		}
-	}
-	return true, strings.Join(reaches.Reasons, "; ")
 }
 
 func newAllocationFlowGraph(program *ir.Program) *allocationFlowGraph {
@@ -131,31 +28,6 @@ func newAllocationFlowGraph(program *ir.Program) *allocationFlowGraph {
 // head of its own, with each consumer's delta and #0d8s5ff's inversion test.
 func newIterableViewFlowGraph(program *ir.Program) *allocationFlowGraph {
 	return collectAllocationFlowGraph(program, closureCallsOf(program))
-}
-
-// flowGraph is newAllocationFlowGraph for a lowering pass, and iterableViewFlowGraph is
-// newIterableViewFlowGraph for one: each notes which functions the graph took to never run
-// (noteFlowDead), so checkFlowLiveness can hold lowering to that once nothing more changes the
-// program. Every graph lowering builds is built through one of them.
-func (l *lowering) flowGraph(program *ir.Program) *allocationFlowGraph {
-	return l.noteFlowDead(newAllocationFlowGraph(program))
-}
-
-func (l *lowering) iterableViewFlowGraph(program *ir.Program) *allocationFlowGraph {
-	return l.noteFlowDead(newIterableViewFlowGraph(program))
-}
-
-// noteFlowDead adds the functions graph took to never run to flowDead, and hands graph back.
-func (l *lowering) noteFlowDead(graph *allocationFlowGraph) *allocationFlowGraph {
-	for function, running := range graph.running {
-		if !running {
-			if l.flowDead == nil {
-				l.flowDead = map[int]bool{}
-			}
-			l.flowDead[function] = true
-		}
-	}
-	return graph
 }
 
 // checkFlowLiveness reads, once nothing more changes the program, which functions can run, and
@@ -184,7 +56,12 @@ func checkFlowLiveness(program *ir.Program, dead map[int]bool) error {
 // collectAllocationFlowGraph collects the graph's edges. calls, when given, says which nested
 // functions are only ever called directly, whose closures the MakeClosure arm then leaves alone.
 func collectAllocationFlowGraph(program *ir.Program, calls *closureCalls) *allocationFlowGraph {
-	graph := &allocationFlowGraph{program: program, sources: map[int][]ir.Expression{}, unknownParameters: map[int]bool{}, unknownWrites: map[int]string{}}
+	graph := &allocationFlowGraph{
+		program:           program,
+		sources:           map[int][]ir.Expression{},
+		unknownParameters: map[int]bool{},
+		unknownWrites:     map[int]string{},
+	}
 	// pass hands a call's arguments to its target's parameters, by position. An omitted argument is
 	// undefined where the parameter is optional or has a default: OptionalParameters is keyed by the
 	// local the argument arrives in, a default's incoming local among them (functions.go's signature),
@@ -194,14 +71,15 @@ func collectAllocationFlowGraph(program *ir.Program, calls *closureCalls) *alloc
 	// move what lands at that position.
 	pass := func(target int, arguments []ir.Expression, spread []bool) {
 		function := &program.Functions[target]
-		for i, param := range function.Parameters {
+		for index, parameter := range function.Parameters {
 			switch {
-			case i < len(arguments):
-				graph.sources[param+1] = append(graph.sources[param+1], arguments[i])
-			case function.OptionalParameters[param] && !slices.Contains(spread, true):
-				graph.sources[param+1] = append(graph.sources[param+1], ir.Undefined{Of: program.Locals[param].Type})
+			case index < len(arguments):
+				graph.sources[parameter+1] = append(graph.sources[parameter+1], arguments[index])
+			case function.OptionalParameters[parameter] && !slices.Contains(spread, true):
+				graph.sources[parameter+
+					1] = append(graph.sources[parameter+1], ir.Undefined{Of: program.Locals[parameter].Type})
 			default:
-				graph.unknownParameters[param+1] = true
+				graph.unknownParameters[parameter+1] = true
 			}
 		}
 	}
@@ -221,41 +99,44 @@ func collectAllocationFlowGraph(program *ir.Program, calls *closureCalls) *alloc
 	collect := func(body []ir.Statement, function int) {
 		walk(body, func(node any) bool {
 			graph.noteWrites(reflect.ValueOf(node))
-			switch value := node.(type) {
+			switch walked := node.(type) {
 			case ir.RecordLiteral:
-				for _, entry := range value.Entries {
+				for _, entry := range walked.Entries {
 					graph.noteRecordWrite(entry.Value, "a record literal's entry", function)
 				}
 			case ir.RecordCall:
-				if (value.Method == "set" || value.Method == "defineHidden") && len(value.Arguments) == 3 {
-					graph.noteRecordWrite(value.Arguments[2], "a record "+value.Method, function)
+				if (walked.Method == "set" || walked.Method == "defineHidden") && len(walked.Arguments) == 3 {
+					graph.noteRecordWrite(walked.Arguments[2], "a record "+walked.Method, function)
 				}
 			case ir.RecordCoalesce:
-				graph.noteRecordWrite(value.Value, "a record ??=", function)
+				graph.noteRecordWrite(walked.Value, "a record ??=", function)
 			case ir.ObjectLiteral:
-				if value.Record {
+				if walked.Record {
 					entriesRecords = true
-					for _, field := range value.Fields {
+					for _, field := range walked.Fields {
 						graph.noteRecordWrite(field.Value, "an entries record literal's field "+field.Name, function)
 					}
 				}
 			case ir.SetProperty:
-				if value.Record {
-					graph.noteRecordWrite(value.Value, "an entries record write of "+value.Name, function)
+				if walked.Record {
+					graph.noteRecordWrite(walked.Value, "an entries record write of "+walked.Name, function)
 				} else {
-					fieldWrites = append(fieldWrites, fieldWrite{write: recordWrite{value: value.Value, by: "a field write of " + value.Name + ", which a record may take"}, function: function})
+					fieldWrites = append(fieldWrites, fieldWrite{write: recordWrite{
+						value: walked.Value,
+						by:    "a field write of " + walked.Name + ", which a record may take",
+					}, function: function})
 				}
 			case ir.BoundClosure:
-				for _, parameter := range program.Functions[value.Function].Parameters {
+				for _, parameter := range program.Functions[walked.Function].Parameters {
 					graph.unknownParameters[parameter+1] = true
 				}
 			case ir.MakeClosure:
 				// Callback invocations are outside the collected call edges, unless every call of the
 				// closure is one of them (onlyCalledDirectly, the view proof's alone).
-				if calls != nil && calls.onlyCalledDirectly(value.Function) {
+				if calls != nil && calls.onlyCalledDirectly(walked.Function) {
 					break
 				}
-				for _, parameter := range program.Functions[value.Function].Parameters {
+				for _, parameter := range program.Functions[walked.Function].Parameters {
 					graph.unknownParameters[parameter+1] = true
 				}
 			case ir.Declare:
@@ -263,31 +144,33 @@ func collectAllocationFlowGraph(program *ir.Program, calls *closureCalls) *alloc
 				// (nested_functions.go's preallocateNestedBindings, locals.go's definite-assignment let),
 				// holds no value until an Assign makes it ready, and it's no source. A read before that
 				// stops (readiness.go), and a local only ever declared this way still has no producer.
-				if value.Uninitialized && value.Value == nil {
+				if walked.Uninitialized && walked.Value == nil {
 					break
 				}
-				graph.sources[value.Local+1] = append(graph.sources[value.Local+1], value.Value)
+				graph.sources[walked.Local+1] = append(graph.sources[walked.Local+1], walked.Value)
 			case ir.Assign:
-				graph.sources[value.Local+1] = append(graph.sources[value.Local+1], value.Value)
+				graph.sources[walked.Local+1] = append(graph.sources[walked.Local+1], walked.Value)
 			case ir.Return:
 				if function >= 0 {
-					graph.sources[graph.resultNode(function)] = append(graph.sources[graph.resultNode(function)], value.Value)
+					graph.sources[graph.resultNode(
+						function,
+					)] = append(graph.sources[graph.resultNode(function)], walked.Value)
 				}
 			case ir.Call:
-				for _, target := range program.CallTargets(value) {
+				for _, target := range program.CallTargets(walked) {
 					if target < 0 || target >= len(program.Functions) {
 						continue
 					}
-					pass(target, value.Arguments, value.Spread)
+					pass(target, walked.Arguments, walked.Spread)
 				}
 			case ir.CallClosure:
-				targets := program.ClosureTargets(value)
+				targets := program.ClosureTargets(walked)
 				if targets.Unknown {
 					// Opaque function values are a documented leak-only frontier.
 					break
 				}
 				for _, target := range targets.Functions {
-					pass(target, value.Arguments, value.Spread)
+					pass(target, walked.Arguments, walked.Spread)
 				}
 
 			}
@@ -303,11 +186,11 @@ func collectAllocationFlowGraph(program *ir.Program, calls *closureCalls) *alloc
 	// call the exemption accounts for in a body left out here never runs, so the edge it would have
 	// collected passes nothing.
 	graph.running = runningFunctions(program)
-	for i, function := range program.Functions {
-		if !graph.running[i] {
+	for index, function := range program.Functions {
+		if !graph.running[index] {
 			continue
 		}
-		collect(function.Body, i)
+		collect(function.Body, index)
 	}
 	if entriesRecords {
 		for _, field := range fieldWrites {
@@ -402,8 +285,8 @@ func runningFunctions(program *ir.Program) []bool {
 				mark(int64(held), offset)
 			}
 		case reflect.Slice, reflect.Array:
-			for i := 0; i < value.Len(); i++ {
-				record(value.Index(i), offset)
+			for index := 0; index < value.Len(); index++ {
+				record(value.Index(index), offset)
 			}
 		case reflect.Map:
 			entries := value.MapRange()
@@ -426,12 +309,12 @@ func runningFunctions(program *ir.Program) []bool {
 			return known
 		}
 		made := &plan{}
-		for i := 0; i < structure.NumField(); i++ {
-			if offset, names := functionReferenceFields[structure.Name()+"."+structure.Field(i).Name]; names {
-				made.references = append(made.references, reference{field: i, offset: offset})
+		for index := 0; index < structure.NumField(); index++ {
+			if offset, names := functionReferenceFields[structure.Name()+"."+structure.Field(index).Name]; names {
+				made.references = append(made.references, reference{field: index, offset: offset})
 			}
-			if holdsProgram(structure.Field(i).Type) {
-				made.nested = append(made.nested, i)
+			if holdsProgram(structure.Field(index).Type) {
+				made.nested = append(made.nested, index)
 			}
 		}
 		plans[structure] = made
@@ -457,8 +340,8 @@ func runningFunctions(program *ir.Program) []bool {
 			visit(value.Elem())
 		case reflect.Slice, reflect.Array:
 			if holdsProgram(value.Type().Elem()) {
-				for i := 0; i < value.Len(); i++ {
-					visit(value.Index(i))
+				for index := 0; index < value.Len(); index++ {
+					visit(value.Index(index))
 				}
 			}
 		case reflect.Map:
@@ -474,8 +357,8 @@ func runningFunctions(program *ir.Program) []bool {
 			for _, named := range fields.references {
 				record(value.Field(named.field), named.offset)
 			}
-			for _, i := range fields.nested {
-				visit(value.Field(i))
+			for _, index := range fields.nested {
+				visit(value.Field(index))
 			}
 		}
 	}
@@ -496,55 +379,23 @@ func holdsProgram(of reflect.Type) bool {
 	return false
 }
 
-// closureCalls is what onlyCalledDirectly reads off a lowered program, in one walk of it: for each
-// function, whether it is one the exemption may take, whether some node runs it outside any call's
-// edges, how many times its closure value is used, and how many of those uses are accounted for as
-// a direct call of it or its one binding.
-type closureCalls struct {
-	candidates map[int]bool
-	escapes    map[int]bool
-	uses       map[int]int
-	accounted  map[int]int
-}
-
-// onlyCalledDirectly says that every call that can run function is an edge the graph collects, so its
-// parameters' sources are its calls' arguments and nothing else (Lower's predicate on #qk8rztp S3c,
-// scoped to the view proof by Compiler's ruling). It is #0d8s5ff's concern turned around: the
-// MakeClosure arm marks a closure's parameters unknown because something the graph doesn't name might
-// call it, and this answers yes only where nothing can, so the inversion #0d8s5ff owes isn't needed
-// first. It holds for a function declared inside a function by name, nestedDeclarations' or a generic
-// one's instance, that neither suspends nor takes a rest parameter, when:
-//
-//   - every MakeClosure of it, and every Read of the local its declaration binds it to, is the Closure
-//     operand of a CallClosure whose ClosureTargets is exactly that function, never Unknown, with no
-//     spread, not a bound closure's kept call and not optional;
-//   - or is that binding's own Declare;
-//   - every ClosureSelf in its body is the carrier of a CallClosure whose targets are bounded: its own
-//     recursion, or a sibling's call through the group's shared cells, each an edge the graph
-//     collects;
-//   - the binding is written nowhere but its Declare;
-//   - and nothing else names it as code to run: no BoundClosure, BoundMethod, method table, getter or
-//     sort comparator.
-//
-// Any other node holding one of those values, an Effects or an argument among them, is a use not
-// accounted for, so the answer is no and the parameters stay unknown, today's answer, which fails
-// closed. An arrow or a function expression keeps today's answer too: a program arrow kept in a
-// local stays a function value whose callers the proof doesn't see (iterable_views_test.go).
-func (calls *closureCalls) onlyCalledDirectly(function int) bool {
-	return calls.candidates[function] && !calls.escapes[function] && calls.uses[function] == calls.accounted[function]
-}
-
 // closureCallsOf walks program once for onlyCalledDirectly. A nested declaration's binding is the
 // Declare of its local to its MakeClosure, which nestedDeclarations' prologue makes.
 func closureCallsOf(program *ir.Program) *closureCalls {
-	calls := &closureCalls{candidates: map[int]bool{}, escapes: map[int]bool{}, uses: map[int]int{}, accounted: map[int]int{}}
+	calls := &closureCalls{
+		candidates: map[int]bool{},
+		escapes:    map[int]bool{},
+		uses:       map[int]int{},
+		accounted:  map[int]int{},
+	}
 	for index, function := range program.Functions {
 		calls.candidates[index] = function.NestedParent != 0 && function.RestElement == 0 && !function.Suspends()
 	}
 	bindings := map[int]int{}
 	bound := func(node any) bool {
 		if declared, isDeclare := node.(ir.Declare); isDeclare {
-			if made, isMade := declared.Value.(ir.MakeClosure); isMade && program.Locals[declared.Local].NestedFunction == made.Function+1 {
+			if made, isMade := declared.Value.(ir.MakeClosure); isMade &&
+				program.Locals[declared.Local].NestedFunction == made.Function+1 {
 				bindings[declared.Local] = made.Function
 			}
 		}
@@ -562,11 +413,11 @@ func closureCallsOf(program *ir.Program) *closureCalls {
 					writes[local]++
 				}
 			})
-			switch value := node.(type) {
+			switch walked := node.(type) {
 			case ir.MakeClosure:
-				calls.uses[value.Function]++
+				calls.uses[walked.Function]++
 			case ir.Read:
-				if target, isBinding := bindings[value.Local]; isBinding {
+				if target, isBinding := bindings[walked.Local]; isBinding {
 					calls.uses[target]++
 				}
 			case ir.ClosureSelf:
@@ -574,20 +425,20 @@ func closureCallsOf(program *ir.Program) *closureCalls {
 					calls.uses[function]++
 				}
 			case ir.Declare:
-				if made, isMade := value.Value.(ir.MakeClosure); isMade {
-					if target, isBinding := bindings[value.Local]; isBinding && target == made.Function {
+				if made, isMade := walked.Value.(ir.MakeClosure); isMade {
+					if target, isBinding := bindings[walked.Local]; isBinding && target == made.Function {
 						calls.accounted[target]++
 					}
 				}
 			case ir.CallClosure:
-				targets := program.ClosureTargets(value)
-				if (slices.Contains(value.Spread, true) || value.Bound || value.Optional) && !targets.Unknown {
+				targets := program.ClosureTargets(walked)
+				if (slices.Contains(walked.Spread, true) || walked.Bound || walked.Optional) && !targets.Unknown {
 					// Its edges feed parameters by position, which a spread doesn't keep.
 					for _, target := range targets.Functions {
 						calls.escapes[target] = true
 					}
 				}
-				switch closure := value.Closure.(type) {
+				switch closure := walked.Closure.(type) {
 				case ir.ClosureSelf:
 					if function >= 0 && !targets.Unknown {
 						calls.accounted[function]++
@@ -597,25 +448,30 @@ func closureCallsOf(program *ir.Program) *closureCalls {
 						calls.accounted[closure.Function]++
 					}
 				case ir.Read:
-					if target, isBinding := bindings[closure.Local]; isBinding && !targets.Unknown && len(targets.Functions) == 1 && targets.Functions[0] == target {
+					if target, isBinding := bindings[closure.Local]; isBinding &&
+						!targets.Unknown &&
+						len(targets.Functions) == 1 &&
+						targets.Functions[0] == target {
 						calls.accounted[target]++
 					}
+				default:
+					// Every other callee is no call this accounts to one known target.
 				}
 			case ir.BoundClosure:
-				calls.escapes[value.Function] = true
+				calls.escapes[walked.Function] = true
 			case ir.BoundMethod:
-				calls.escapes[value.Factory] = true
+				calls.escapes[walked.Factory] = true
 			case ir.ObjectLiteral:
-				for _, method := range value.Methods {
+				for _, method := range walked.Methods {
 					calls.escapes[method.Function] = true
 				}
-				for _, getter := range value.SpreadGetters {
+				for _, getter := range walked.SpreadGetters {
 					calls.escapes[getter] = true
 				}
 			case ir.ArraySort:
-				if value.Callback == nil {
+				if walked.Callback == nil {
 					// A named comparator, run by the sort with no closure of its own.
-					for _, target := range program.ClosureTargets(value).Functions {
+					for _, target := range program.ClosureTargets(walked).Functions {
 						calls.escapes[target] = true
 					}
 				}
@@ -667,7 +523,12 @@ type writeField struct {
 
 func writeFieldsFor(of reflect.Type) writeFieldsOf {
 	if known, ok := writeFields.Load(of); ok {
-		return known.(writeFieldsOf)
+		held, isFields := known.(writeFieldsOf)
+		if !isFields {
+			// Invariant: writeFieldsFor is writeFields' only writer, and it stores a writeFieldsOf.
+			panic(fmt.Sprintf("writeFields holds a %T for %v", known, of))
+		}
+		return held
 	}
 	fields := writeFieldsOf{}
 	for index := 0; index < of.NumField(); index++ {
@@ -677,7 +538,9 @@ func writeFieldsFor(of reflect.Type) writeFieldsOf {
 		case field.Type.Kind() == reflect.Int && flowLocalWrites[name] != "":
 			fields.writes = append(fields.writes, writeField{index: index, name: name, why: flowLocalWrites[name]})
 		case field.Type.Kind() == reflect.Struct && !irNode(field.Type),
-			field.Type.Kind() == reflect.Slice && field.Type.Elem().Kind() == reflect.Struct && !irNode(field.Type.Elem()):
+			field.Type.Kind() == reflect.Slice &&
+				field.Type.Elem().Kind() == reflect.Struct &&
+				!irNode(field.Type.Elem()):
 			fields.inner = append(fields.inner, index)
 		}
 	}
@@ -685,151 +548,20 @@ func writeFieldsFor(of reflect.Type) writeFieldsOf {
 	return fields
 }
 
-// noteWrites records each local the fields of value write by a row of flowLocalWrites with a reason,
-// looking into the plain structs it holds (a ForOf's Bindings) and leaving the statements and
-// expressions it holds to walk. A ForOf with a pattern leaves Local unused, and a Try's CatchLocal is
-// -1 when the catch binds nothing, as localUseCount reads them.
-func (graph *allocationFlowGraph) noteWrites(value reflect.Value) {
-	if value.Kind() != reflect.Struct {
-		return
-	}
-	fields := writeFieldsFor(value.Type())
-	if len(fields.writes) == 0 && len(fields.inner) == 0 {
-		return
-	}
-	pattern := value.Type() == reflect.TypeOf(ir.ForOf{}) && value.FieldByName("Pattern").Len() != 0
-	for _, write := range fields.writes {
-		local := int(value.Field(write.index).Int())
-		if write.name == "ForOf.Local" && pattern || local < 0 {
-			continue
-		}
-		graph.unknownWrites[local+1] = write.why
-	}
-	for _, index := range fields.inner {
-		field := value.Field(index)
-		if field.Kind() == reflect.Struct {
-			graph.noteWrites(field)
-			continue
-		}
-		for element := 0; element < field.Len(); element++ {
-			graph.noteWrites(field.Index(element))
-		}
-	}
-}
-
-func (graph *allocationFlowGraph) follow(expression ir.Expression, allocation func(int), demand func(int), unknown func(string)) {
-	program := graph.program
-	follow := func(value ir.Expression) { graph.follow(value, allocation, demand, unknown) }
-	if expression == nil {
-		unknown("missing expression")
-		return
-	}
-	// A record entry's read is a value some record holds. It's asked before GraphTypes, which a
-	// RecordCall carries for the arrays values and entries make, allocations views don't track.
-	switch read := expression.(type) {
-	case ir.RecordCall:
-		if read.Method == "get" {
-			demand(graph.recordValuesNode())
-			return
-		}
-	case ir.RecordCoalesce:
-		// r[k] ??= value is the entry r holds, or value, stored there and so one of the node's sources.
-		demand(graph.recordValuesNode())
-		return
-	}
-	value := reflect.ValueOf(expression)
-	if field := value.FieldByName("GraphTypes"); field.IsValid() {
-		// Ownership metadata also labels collection operations. Views only
-		// prove the literal layouts indexed by their projection analysis.
-		switch expression.(type) {
-		case ir.ObjectLiteral, ir.ArrayLiteral:
-		default:
-			unknown(fmt.Sprintf("untracked allocation source %T", expression))
-			return
-		}
-		ids := field.Interface().([]int)
-		if len(ids) == 0 || ids[len(ids)-1] >= 0 {
-			unknown("allocation has no site identity")
-		} else {
-			allocation(ids[len(ids)-1])
-		}
-		return
-	}
-	switch value := expression.(type) {
-	case ir.Read:
-		demand(value.Local + 1)
-	case ir.Call:
-		if len(program.CallTargets(value)) == 0 {
-			unknown("call has no tracked target")
-		}
-		for _, target := range program.CallTargets(value) {
-			demand(graph.resultNode(target))
-		}
-	case ir.CallClosure:
-		targets := program.ClosureTargets(value)
-		if targets.Unknown {
-			unknown("opaque closure")
-			return
-		}
-		for _, target := range targets.Functions {
-			demand(graph.resultNode(target))
-		}
-	case ir.Conditional:
-		follow(value.WhenTrue)
-		follow(value.WhenNot)
-	case ir.Box:
-		follow(value.Value)
-	case ir.Narrow:
-		follow(value.Value)
-	case ir.Unwrap:
-		follow(value.Value)
-	case ir.Defined:
-		// Road 6: a read the checker narrowed undefined (or null) out of is checked, and hands on Value
-		// or stops, as graph_flow_classes.go's wrapper reads it.
-		follow(value.Value)
-	case ir.CheckedCast:
-		follow(value.Value)
-	case ir.Undefined, ir.Null:
-		// Neither is an allocation, so neither adds a site. A value that's only ever one of them
-		// reaches no site, which ReachingAllocations reports as Unknown, never as a proof.
-	case ir.NumberConstant, ir.StringConstant, ir.BooleanConstant:
-		// A number, string or boolean constant, boxed or not (Box forwards here), is never an array, a
-		// record or an object: a StringConstant is a heap string natively, and no more. So it can never
-		// be the allocation a view's demand is about, and it adds no site, as undefined and null don't.
-		// Demand is judged at the aggregate's own site, and a viewed array's elements are checked per
-		// handout whatever they are, so a constant reaching no site drops no check that was ever needed
-		// (Runtime's ruling on #y852c3c). A value that's only ever constants reaches no site, which
-		// ReachingAllocations still reports as Unknown. A regular expression literal (ir.RegExpNew) is an
-		// object, not one of these, and stays an untracked source.
-	case ir.Coalesce:
-		// Value ?? Fallback is Value when it's present and Fallback otherwise: a default's
-		// declaration over its incoming argument (functions.go's lowerBody) is one. A non-null
-		// assertion lowers to Value ?? panic (non_null.go), which hands on Value itself or stops,
-		// so its Fallback is no value and isn't followed.
-		follow(value.Value)
-		if value.Panic == nil {
-			follow(value.Fallback)
-		}
-	case ir.Logical:
-		// x || y and x && y each give back one operand or the other (ir/taste.go), so the value reaches what
-		// either does. Where lowering converts the left operand to the result's type, an object is held as
-		// itself; the fresh values that conversion makes are scalars and falsy lefts, which reach no site.
-		follow(value.Left)
-		follow(value.Right)
-	default:
-		unknown(fmt.Sprintf("untracked source %T", expression))
-	}
-}
-
 // assignAllocationSites uses graph regions' numbering for programs without cycle
 // seeds too. Existing numbered programs are left unchanged. It reports whether it numbered.
+// Mutates: program is the lowered program whose Main and function bodies this numbers in place.
 func assignAllocationSites(program *ir.Program) bool {
 	numbered := false
 	inspect := func(node any) bool {
 		value := reflect.ValueOf(node)
 		if value.IsValid() && value.Kind() == reflect.Struct {
 			if field := value.FieldByName("GraphTypes"); field.IsValid() {
-				ids := field.Interface().([]int)
+				ids, isIds := field.Interface().([]int)
+				if !isIds {
+					// Invariant: every statement and expression carrying GraphTypes holds its site ids as a []int.
+					panic(fmt.Sprintf("%T's GraphTypes is a %s", node, field.Type()))
+				}
 				numbered = numbered || len(ids) > 0 && ids[len(ids)-1] < 0
 			}
 		}
@@ -843,9 +575,18 @@ func assignAllocationSites(program *ir.Program) bool {
 		return false
 	}
 	next := 0
-	program.Main = graphAllocationSites(reflect.ValueOf(program.Main), &next).Interface().([]ir.Statement)
-	for i := range program.Functions {
-		program.Functions[i].Body = graphAllocationSites(reflect.ValueOf(program.Functions[i].Body), &next).Interface().([]ir.Statement)
+	numberStatements := func(statements []ir.Statement) []ir.Statement {
+		numberedCopy := graphAllocationSites(reflect.ValueOf(statements), &next).Interface()
+		kept, isStatements := numberedCopy.([]ir.Statement)
+		if !isStatements {
+			// Invariant: graphAllocationSites copies a slice as a slice of its own type.
+			panic(fmt.Sprintf("graphAllocationSites made a %T of a statement list", numberedCopy))
+		}
+		return kept
+	}
+	program.Main = numberStatements(program.Main)
+	for index := range program.Functions {
+		program.Functions[index].Body = numberStatements(program.Functions[index].Body)
 	}
 	return true
 }

@@ -1,20 +1,21 @@
 # Upstream candidates
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/70-readonly-views/evidence/.
+
 The initial waves verified no reachable wrong-typed write. Wave 5 adds the
 pristine public-API counterexample below. No upstream issue was filed and the
 global upstream ledger was not edited.
 
 Two inspected writers were retained:
 
-| Wider view | Declaration | Write | Reachability assessment |
-|---|---|---|---|
-| `SourceFileLike.lineMap` | `src/compiler/types.ts:4289:5` | `src/compiler/scanner.ts:504:35`, `sourceFile.lineMap = computeLineStarts(sourceFile.text)` | Latent wider-view capacity. The actual RHS is `number[]`; the stock checker confirms it fits the original `SourceFile.lineMap` slot, `readonly number[]`. This write does not insert `undefined`. Its public status is now sanctioned, but its actual writer prevents readonly. |
-| `clear(array: unknown[])` | `src/compiler/core.ts:311:23` | `src/compiler/core.ts:312:5`, `array.length = 0` | Latent element-widening capacity. This actual write removes elements and inserts no wrong-typed value. The consumer writes, so its parameter stays mutable. |
+| Wider view                | Declaration                    | Write                                                                                       | Reachability assessment                                                                                                                                                                                                                                                         |
+| ------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SourceFileLike.lineMap`  | `src/compiler/types.ts:4289:5` | `src/compiler/scanner.ts:504:35`, `sourceFile.lineMap = computeLineStarts(sourceFile.text)` | Latent wider-view capacity. The actual RHS is `number[]`; the stock checker confirms it fits the original `SourceFile.lineMap` slot, `readonly number[]`. This write does not insert `undefined`. Its public status is now sanctioned, but its actual writer prevents readonly. |
+| `clear(array: unknown[])` | `src/compiler/core.ts:311:23`  | `src/compiler/core.ts:312:5`, `array.length = 0`                                            | Latent element-widening capacity. This actual write removes elements and inserts no wrong-typed value. The consumer writes, so its parameter stays mutable.                                                                                                                     |
 
 The stock-checker observations are in `evidence/writers.json`. They cover these two inspected writer families, not every possible transitive writer for every retained refusal. Unreviewed sites are not asserted to be latent or reachable holes. `REMAINING.md` lists them with their exact census reasons.
 
 Ledger format read from `origin/codex/stage3-regex-captures:stage3/upstream/LEDGER.md`. It requires an actual upstream counterexample, expected and observed behavior, and a draft issue. Neither inspected write supplies a wrong-typed counterexample, so neither receives a draft candidate entry.
-
 
 ## Candidate: setTextRange retains a narrower destination type after replacing its positions
 
@@ -30,7 +31,7 @@ are recorded with the candidate evidence.
 Counterexample against the published API:
 
 ```typescript
-import * as ts from "typescript";
+import * as ts from 'typescript';
 const range = { pos: 0, end: 0 } as const;
 const returned = ts.setTextRange(range, { pos: 1, end: 2 });
 const promisedPos: 0 = returned.pos;

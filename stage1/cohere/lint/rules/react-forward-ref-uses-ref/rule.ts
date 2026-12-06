@@ -1,4 +1,4 @@
-import { SuggestionEdit } from '../../suggestions.a';
+import { SuggestionEdit } from '../../suggestion_edit.a';
 import { Suggestion } from '../../suggestions.a';
 import { space, noEdits } from '../../context.ts';
 import type { RuleContext } from '../../context.ts';

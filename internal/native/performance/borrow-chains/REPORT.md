@@ -49,17 +49,17 @@ The original property-style listener signature was refused by lowering as erasin
 the prototype origin. The supported method-signature form passed. No lowering or
 interface-target inference was added here.
 
-| Fixture | Retains before | After | Releases before | After |
-|---|---:|---:|---:|---:|
-| borrow_chain_walk.a | 22 | 13 | 31 | 22 |
-| borrow_chain_argument.a | 1 | 0 | 5 | 4 |
-| borrow_chain_listener.a | 3 | 3 | 8 | 8 |
-| borrow_chain_write.a | 2 | 1 | 6 | 5 |
-| borrow_chain_reassigned.a | 2 | 1 | 6 | 5 |
-| borrow_chain_override.a | 6 | 4 | 14 | 12 |
-| borrow_chain_unknown.a | 3 | 3 | 8 | 8 |
-| borrow_chain_capture.a | 4 | 4 | 7 | 7 |
-| borrow_chain_store.a | 5 | 5 | 12 | 12 |
+| Fixture                   | Retains before | After | Releases before | After |
+| ------------------------- | -------------: | ----: | --------------: | ----: |
+| borrow_chain_walk.a       |             22 |    13 |              31 |    22 |
+| borrow_chain_argument.a   |              1 |     0 |               5 |     4 |
+| borrow_chain_listener.a   |              3 |     3 |               8 |     8 |
+| borrow_chain_write.a      |              2 |     1 |               6 |     5 |
+| borrow_chain_reassigned.a |              2 |     1 |               6 |     5 |
+| borrow_chain_override.a   |              6 |     4 |              14 |    12 |
+| borrow_chain_unknown.a    |              3 |     3 |               8 |     8 |
+| borrow_chain_capture.a    |              4 |     4 |               7 |     7 |
+| borrow_chain_store.a      |              5 |     5 |              12 |    12 |
 
 The refused parent/argument/capture retains stay. The decreases in the write,
 reassignment and override fixtures are other stable reads, including the saved
@@ -79,16 +79,16 @@ Each compiler mutant starts from the finished source and restores it in a finall
 block. Sanitizer failures, not compiler errors, are required for lifetime mutants.
 [tools/mutants.py](tools/mutants.py) preserves a complete log for each invocation.
 
-| Mutant | Fixture/check | Observed failure |
-|---|---|---|
-| Ignore matching field writes | borrow_chain_write.a | ASan heap-use-after-free |
-| Same unsafe borrow into a storing override, before a sibling destroys its holder | borrow_chain_store.a | ASan heap-use-after-free |
-| Ignore root reassignment | borrow_chain_reassigned.a | ASan heap-use-after-free |
-| Consult only the static virtual target | borrow_chain_override.a | ASan heap-use-after-free |
-| Treat Unknown callback targets as empty | borrow_chain_unknown.a | ASan heap-use-after-free |
-| Store the captured chained string in its generated cell without retain | borrow_chain_capture.a | ASan heap-use-after-free |
-| Disable chain declarations | TestBorrowChainDeclarations | parent, kind and children did not borrow |
-| Record 14 walk retains instead of 13 | TestCountsAreRecorded | recorded 14, measured 13 |
+| Mutant                                                                           | Fixture/check               | Observed failure                         |
+| -------------------------------------------------------------------------------- | --------------------------- | ---------------------------------------- |
+| Ignore matching field writes                                                     | borrow_chain_write.a        | ASan heap-use-after-free                 |
+| Same unsafe borrow into a storing override, before a sibling destroys its holder | borrow_chain_store.a        | ASan heap-use-after-free                 |
+| Ignore root reassignment                                                         | borrow_chain_reassigned.a   | ASan heap-use-after-free                 |
+| Consult only the static virtual target                                           | borrow_chain_override.a     | ASan heap-use-after-free                 |
+| Treat Unknown callback targets as empty                                          | borrow_chain_unknown.a      | ASan heap-use-after-free                 |
+| Store the captured chained string in its generated cell without retain           | borrow_chain_capture.a      | ASan heap-use-after-free                 |
+| Disable chain declarations                                                       | TestBorrowChainDeclarations | parent, kind and children did not borrow |
+| Record 14 walk retains instead of 13                                             | TestCountsAreRecorded       | recorded 14, measured 13                 |
 
 The capture mutant changes only the retain at `adamic_cell_new` in generated C,
 leaving cell layout, closure capture and cleanup intact; this isolates the lifetime
@@ -124,25 +124,26 @@ parsing and rule execution are included. `--count` here selects findings-only
 output; timed binaries have no ADAMIC_COUNT or visit instrumentation. Separate
 untimed binaries use ADAMIC_COUNT and a counter inserted into the generated
 recursive visit function. The exact complete clang command lines, including every
-runtime translation unit, are in [clang-commands.txt](evidence/clang-commands.txt)
-and [clang-commands.json](evidence/clang-commands.json). PATH resolves clang to
+runtime translation unit, are in [clang-commands.txt](evidence/clang-commands.txt);
+the JSON copy was removed Dec 3, in git history at
+internal/native/performance/borrow-chains/evidence/clang-commands.json. PATH resolves clang to
 `/workspace/adamic-tools/llvm/bin/clang`.
 
-| Metric | Before | After | Go |
-|---|---:|---:|---:|
-| Best of five, seconds | 2.165802 | 2.113378 | 0.341332 |
-| Ratio to Go | 6.345x | 6.192x | 1x |
-| Retains | 110,222,456 | 94,888,293 | |
-| Releases | 100,087,461 | 84,753,298 | |
-| Recursive visitor calls | 887,803 | 887,803 | |
-| Whole-driver retains per visitor call | 124.151930 | 106.879897 | |
-| Whole-driver releases per visitor call | 112.736115 | 95.464082 | |
-| Allocations / frees | 8,203,664 / 8,203,664 | 8,203,664 / 8,203,664 | |
-| Peak live | 730,193 | 730,193 | |
+| Metric                                 |                Before |                 After |       Go |
+| -------------------------------------- | --------------------: | --------------------: | -------: |
+| Best of five, seconds                  |              2.165802 |              2.113378 | 0.341332 |
+| Ratio to Go                            |                6.345x |                6.192x |       1x |
+| Retains                                |           110,222,456 |            94,888,293 |          |
+| Releases                               |           100,087,461 |            84,753,298 |          |
+| Recursive visitor calls                |               887,803 |               887,803 |          |
+| Whole-driver retains per visitor call  |            124.151930 |            106.879897 |          |
+| Whole-driver releases per visitor call |            112.736115 |             95.464082 |          |
+| Allocations / frees                    | 8,203,664 / 8,203,664 | 8,203,664 / 8,203,664 |          |
+| Peak live                              |               730,193 |               730,193 |          |
 
 The 15,334,163-pair reduction is directly observed (13.912 percent of retains).
 The 2.421 percent best-time change is small and may be noise; it does not close the
-native-versus-Go gap. Retains per visitor call divide *all driver ownership work*,
+native-versus-Go gap. Retains per visitor call divide _all driver ownership work_,
 including parsing/scanning, by the observed visit count. They are not a claim that
 all those retains execute inside visit.
 
@@ -150,9 +151,9 @@ Machine: Linux x86_64, AMD EPYC 7763, Go 1.27.1, Node 24.19.0, nproc 5,
 cgroup CPU quota 400000/100000 (four CPUs). No affinity or frequency pinning.
 Load averages before timing: 1.30/2.94/2.23; after: 1.20/2.79/2.19. No task
 compilation or tests ran during the timing rounds. The redundant recursive
-submodule fetch was stopped before timing. Raw five samples are in
-[timing.json](evidence/timing.json); full parity hashes are in
-[parity.json](evidence/parity.json).
+submodule fetch was stopped before timing. The raw five samples and the full
+parity hashes were removed Dec 3, in git history at
+internal/native/performance/borrow-chains/evidence/ (timing.json, parity.json).
 
 ## Which compiler work remains
 
@@ -231,7 +232,8 @@ removing 514 retains and 509 releases with zero rises and identical allocation,
 free, peak-live and region counts; see
 [current-main-fixture-counts.csv](evidence/current-main-fixture-counts.csv).
 The additional changed row is the newly landed devirtualize fixture. Its current-main
-baseline is retained in [current-main-counts-before.md](evidence/current-main-counts-before.md).
+baseline was removed Dec 3, in git history at
+internal/native/performance/borrow-chains/evidence/current-main-counts-before.md.
 Run `python3 tools/count-mutant.py /path/to/checkout` with the final compiler
 and final counts table in that checkout to reproduce the counts control.
 

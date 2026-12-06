@@ -1,6 +1,10 @@
 // TypeScript 6.0.3 factory/emitNode.ts:166, original getStartsOnNewLine body.
-interface EmitNode { startsOnNewLine?: boolean | undefined; }
-interface Node { emitNode?: EmitNode; }
+interface EmitNode {
+    startsOnNewLine?: boolean | undefined;
+}
+interface Node {
+    emitNode?: EmitNode;
+}
 function getStartsOnNewLine(node: Node): boolean | undefined {
     return node.emitNode?.startsOnNewLine;
 }
@@ -20,7 +24,7 @@ console.log(`${field.startsOnNewLine}`);
 const copy = { ...field };
 console.log(`${copy.startsOnNewLine}`);
 function inspect(field: EmitNode): string {
-    if (field.startsOnNewLine !== undefined) {
+    if(field.startsOnNewLine !== undefined) {
         return `${field.startsOnNewLine}`;
     }
     return 'missing';

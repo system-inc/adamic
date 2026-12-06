@@ -1,5 +1,7 @@
 # Fold composition continuation: complete
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/99-correctness-axolotl-x/composition/, stage3/adapt/99-correctness-axolotl-x/owned/, stage3/adapt/99-correctness-axolotl-x/recut/.
+
 This continuation starts from typescript/maybebind-adapt-1,
 a6d5f494e46262f805e5be76a4d7c108fe6a3a6c, on main
 322f80565edaa978d928ca559803c578ed67c105. It is published plainly to
@@ -47,12 +49,12 @@ folds. The current 95h fold rewrites the two checker sites; its four program
 sites stay present under their owner pins. Thus both has four originals left,
 which is an accepted all-present program group.
 
-| Candidate | Total rewrites against main | Handed-off originals remaining | Types diagnostics, 79 roots | Nine JavaScript files | Imports removed against main |
-| --- | ---: | ---: | ---: | --- | --- |
-| x | 28 | 18 | 0 | Pass | builder.ts, tsbuildPublic.ts, watchPublic.ts |
-| 32x | 40 | 6 | 0 | Pass | builder.ts, tsbuildPublic.ts, watch.ts, watchPublic.ts |
-| 95hx | 30 | 16 | 0 | Pass | builder.ts, tsbuildPublic.ts, watchPublic.ts |
-| both | 42 | 4 | 0 | Pass | builder.ts, tsbuildPublic.ts, watch.ts, watchPublic.ts |
+| Candidate | Total rewrites against main | Handed-off originals remaining | Types diagnostics, 79 roots | Nine JavaScript files | Imports removed against main                           |
+| --------- | --------------------------: | -----------------------------: | --------------------------: | --------------------- | ------------------------------------------------------ |
+| x         |                          28 |                             18 |                           0 | Pass                  | builder.ts, tsbuildPublic.ts, watchPublic.ts           |
+| 32x       |                          40 |                              6 |                           0 | Pass                  | builder.ts, tsbuildPublic.ts, watch.ts, watchPublic.ts |
+| 95hx      |                          30 |                             16 |                           0 | Pass                  | builder.ts, tsbuildPublic.ts, watchPublic.ts           |
+| both      |                          42 |                              4 |                           0 | Pass                  | builder.ts, tsbuildPublic.ts, watch.ts, watchPublic.ts |
 
 The bare control also passes 79-root types. Each candidate's own 99x count is
 28; the larger total includes the earlier folds. Every complete source file
@@ -114,32 +116,32 @@ concurrent and unchanged per-shard limits. Each completed piece is committed
 and plainly pushed immediately. All preparation, whole and shard pieces
 complete in less than 25 minutes:
 
-| Piece | Seconds |
-| --- | ---: |
-| x preparation | 88.237 |
-| x whole | 394.754 |
-| x shards 0 | 114.471 |
-| x shards 1 | 109.041 |
-| x shards 2 | 104.641 |
-| x shards 3 | 98.111 |
-| x shards 4 | 97.358 |
-| x shards 5 | 99.422 |
-| x shards 6 | 95.091 |
-| x shards 7 | 90.869 |
-| x shards 8 | 91.638 |
-| x shards 9 | 82.639 |
-| 32x preparation | 91.983 |
-| 32x whole | 436.296 |
-| 32x shards 0 | 107.555 |
-| 32x shards 1 | 100.145 |
-| 32x shards 2 | 103.127 |
-| 32x shards 3 | 115.399 |
-| 32x shards 4 | 94.380 |
-| 32x shards 5 | 98.421 |
-| 32x shards 6 | 94.327 |
-| 32x shards 7 | 93.242 |
-| 32x shards 8 | 87.683 |
-| 32x shards 9 | 84.139 |
+| Piece           | Seconds |
+| --------------- | ------: |
+| x preparation   |  88.237 |
+| x whole         | 394.754 |
+| x shards 0      | 114.471 |
+| x shards 1      | 109.041 |
+| x shards 2      | 104.641 |
+| x shards 3      |  98.111 |
+| x shards 4      |  97.358 |
+| x shards 5      |  99.422 |
+| x shards 6      |  95.091 |
+| x shards 7      |  90.869 |
+| x shards 8      |  91.638 |
+| x shards 9      |  82.639 |
+| 32x preparation |  91.983 |
+| 32x whole       | 436.296 |
+| 32x shards 0    | 107.555 |
+| 32x shards 1    | 100.145 |
+| 32x shards 2    | 103.127 |
+| 32x shards 3    | 115.399 |
+| 32x shards 4    |  94.380 |
+| 32x shards 5    |  98.421 |
+| 32x shards 6    |  94.327 |
+| 32x shards 7    |  93.242 |
+| 32x shards 8    |  87.683 |
+| 32x shards 9    |  84.139 |
 
 Each whole run and shard piece has a small unpacked summary plus packed raw
 reports, logs, observations and exact API diff. Per-shard result files are
@@ -169,14 +171,14 @@ refusal scans stay separate from the selected unit's lowering stop. Binary
 hashes, exact references, current unit positions, reasons and timers are in
 composition/latent/. All stops below are NotYet:
 
-| Unit | Main before | Main plus 32 plus 99x |
-| --- | --- | --- |
-| createBasicNodeBuilderModuleSpecifierResolutionHost | src/compiler/checker.ts:54279:37 | src/compiler/checker.ts:54279:37 |
-| createWatchHost | src/compiler/core.ts:1533:12 | src/compiler/watch.ts:676:20 |
-| createIncrementalCompilerHost | src/compiler/core.ts:1533:12 | src/compiler/watchPublic.ts:124:23 |
-| performBuild | src/compiler/core.ts:1533:12 | src/compiler/watch.ts:855:19 |
-| createWatchOfConfigFile | src/compiler/core.ts:1533:12 | src/compiler/watch.ts:855:19 |
-| createWatchOfFilesAndCompilerOptions | src/compiler/core.ts:1533:12 | src/compiler/watch.ts:855:19 |
+| Unit                                                | Main before                      | Main plus 32 plus 99x              |
+| --------------------------------------------------- | -------------------------------- | ---------------------------------- |
+| createBasicNodeBuilderModuleSpecifierResolutionHost | src/compiler/checker.ts:54279:37 | src/compiler/checker.ts:54279:37   |
+| createWatchHost                                     | src/compiler/core.ts:1533:12     | src/compiler/watch.ts:676:20       |
+| createIncrementalCompilerHost                       | src/compiler/core.ts:1533:12     | src/compiler/watchPublic.ts:124:23 |
+| performBuild                                        | src/compiler/core.ts:1533:12     | src/compiler/watch.ts:855:19       |
+| createWatchOfConfigFile                             | src/compiler/core.ts:1533:12     | src/compiler/watch.ts:855:19       |
+| createWatchOfFilesAndCompilerOptions                | src/compiler/core.ts:1533:12     | src/compiler/watch.ts:855:19       |
 
 The checker unit remains at its method-presence boundary. The five host units
 move from core's optional call to the direct optional-call form Apple's head
@@ -215,18 +217,18 @@ core.ts, binder.ts and checker.ts source are byte-identical to the baseline.
 
 ## Results
 
-| Check | Current result |
-| --- | --- |
-| 1 full applies with --build-product | Before and after exit 0 |
-| 1 paired replay | All 80 baseline outcomes identical; no differences |
-| Direct replay | Zero writes and edits; bytes and nanosecond mtimes preserved |
-| Owner contracts | Six malformed states refuse before writes; CRLF and unrelated edits pass |
-| 2 types | All 79 roots together, exit 0 and zero diagnostics |
-| 3 emitted JavaScript | Nine products pass; seven byte-identical, two with exactly 28 rewritten sites each |
-| 4 upstream oracle | Whole lane and all 398 standard shards pass; their exact observation union and API bytes agree |
-| 5 negative control | Exactly one restored source site detected, in both compiler bundles |
-| 6 ordinary census | All 79 first stops unchanged; 73 stop at core.ts:810:89 |
-| 6 CW051 | All six units measured on both trees; table below |
+| Check                               | Current result                                                                                 |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------- |
+| 1 full applies with --build-product | Before and after exit 0                                                                        |
+| 1 paired replay                     | All 80 baseline outcomes identical; no differences                                             |
+| Direct replay                       | Zero writes and edits; bytes and nanosecond mtimes preserved                                   |
+| Owner contracts                     | Six malformed states refuse before writes; CRLF and unrelated edits pass                       |
+| 2 types                             | All 79 roots together, exit 0 and zero diagnostics                                             |
+| 3 emitted JavaScript                | Nine products pass; seven byte-identical, two with exactly 28 rewritten sites each             |
+| 4 upstream oracle                   | Whole lane and all 398 standard shards pass; their exact observation union and API bytes agree |
+| 5 negative control                  | Exactly one restored source site detected, in both compiler bundles                            |
+| 6 ordinary census                   | All 79 first stops unchanged; 73 stop at core.ts:810:89                                        |
+| 6 CW051                             | All six units measured on both trees; table below                                              |
 
 ## Provenance and full applies
 
@@ -329,20 +331,20 @@ their normal 30-second limit, and is committed and plainly pushed immediately
 after completion. Preparation, whole lane and each piece have a 1440-second
 outer limit, below 25 minutes. Exact timings are in the piece receipts and this table.
 
-| Piece | Seconds |
-| --- | ---: |
-| Preparation | 436.374 |
-| Whole lane | 380.284 |
-| Shard piece 0 | 94.139 |
-| Shard piece 1 | 92.229 |
-| Shard piece 2 | 91.580 |
-| Shard piece 3 | 96.292 |
-| Shard piece 4 | 93.772 |
-| Shard piece 5 | 91.528 |
-| Shard piece 6 | 96.295 |
-| Shard piece 7 | 94.365 |
+| Piece         | Seconds |
+| ------------- | ------: |
+| Preparation   | 436.374 |
+| Whole lane    | 380.284 |
+| Shard piece 0 |  94.139 |
+| Shard piece 1 |  92.229 |
+| Shard piece 2 |  91.580 |
+| Shard piece 3 |  96.292 |
+| Shard piece 4 |  93.772 |
+| Shard piece 5 |  91.528 |
+| Shard piece 6 |  96.295 |
+| Shard piece 7 |  94.365 |
 | Shard piece 8 | 100.884 |
-| Shard piece 9 | 85.320 |
+| Shard piece 9 |  85.320 |
 
 Shards use main's supported STAGE3_ADAPTED_TREE product path with symlink-only
 views of the same artifact and its exact locked dependency installation.
@@ -394,14 +396,14 @@ unit lowering stops. The maximum piece wall time is 212.227 seconds, below
 25 minutes. owned/latent/ retains selections, raw streams, logs, timers and
 comparison.json. These are the actual current-main locations, all NotYet:
 
-| Unit | Before | After |
-| --- | --- | --- |
-| createBasicNodeBuilderModuleSpecifierResolutionHost | src/compiler/checker.ts:54279:37 | src/compiler/checker.ts:54279:37 |
-| createWatchHost | src/compiler/core.ts:1533:12 | src/compiler/watch.ts:677:20 |
-| createIncrementalCompilerHost | src/compiler/core.ts:1533:12 | src/compiler/watchPublic.ts:124:23 |
-| performBuild | src/compiler/core.ts:1533:12 | src/compiler/core.ts:1533:12 |
-| createWatchOfConfigFile | src/compiler/core.ts:1533:12 | src/compiler/core.ts:1533:12 |
-| createWatchOfFilesAndCompilerOptions | src/compiler/core.ts:1533:12 | src/compiler/core.ts:1533:12 |
+| Unit                                                | Before                           | After                              |
+| --------------------------------------------------- | -------------------------------- | ---------------------------------- |
+| createBasicNodeBuilderModuleSpecifierResolutionHost | src/compiler/checker.ts:54279:37 | src/compiler/checker.ts:54279:37   |
+| createWatchHost                                     | src/compiler/core.ts:1533:12     | src/compiler/watch.ts:677:20       |
+| createIncrementalCompilerHost                       | src/compiler/core.ts:1533:12     | src/compiler/watchPublic.ts:124:23 |
+| performBuild                                        | src/compiler/core.ts:1533:12     | src/compiler/core.ts:1533:12       |
+| createWatchOfConfigFile                             | src/compiler/core.ts:1533:12     | src/compiler/core.ts:1533:12       |
+| createWatchOfFilesAndCompilerOptions                | src/compiler/core.ts:1533:12     | src/compiler/core.ts:1533:12       |
 
 The checker unit remains at its method-presence boundary because checker.ts
 is unchanged. createWatchHost and createIncrementalCompilerHost move from
@@ -1090,23 +1092,22 @@ Packed composition/oracle, owned/latent, owned/oracle, composition/latent and la
 
 Both fresh full applies with --build-product passed with exit 0. Baseline adamic types passed all 79 roots with exit 0, and the baseline compiler build passed. The post-apply checkpoint was pushed plainly as e8b90040f863f1c2a6582fdc59bad76a90bfb917 on typescript/maybebind-adapt-4-checkpoint; final results follow.
 
-
 ### New-tip results
 
 This re-cut is stopped with a failed emitted-scope check. No protected script or comparison rule was changed to waive it. All 524 original files other than this appended proof were verified byte for byte against 5fa773b799, including files inside the five new archives. Existing proof sections above remain historical results, not claims for this base.
 
-| Check | Result on this base |
-| --- | --- |
-| Full main apply, --build-product | Pass, exit 0 |
-| Full main plus 99x apply, --build-product | Pass, exit 0 |
-| Paired replay | Pass, all 83 baseline outcomes identical, 84 adapters recorded, no differences; 99x zero writes |
-| Owner pins | No differential refusal or ownership conflict |
-| Adamic types | Both trees, all 79 sorted roots together, exit 0, zero diagnostics |
-| Ordinary compiler builds | Both pass, exit 0 |
-| Exact source delta | Pass, all 746 files compared; 28 substitutions in five files and five unused imports removed; direct replay preserves bytes and nanosecond mtimes |
-| Emitted JavaScript | FAIL: seven of nine products byte-identical; typescript.js has exactly 28 inventoried substitutions and equal normalized AST; _tsc.js has all 28 but fails complete normalized equality |
-| Public declarations | typescript.d.ts and tsserverlibrary.d.ts byte-identical; typescript.internal.d.ts also byte-identical |
-| Protected scripts | adapt.cjs, engine.cjs and contract.cjs byte-identical to 5fa773b799 |
+| Check                                     | Result on this base                                                                                                                                                                     |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Full main apply, --build-product          | Pass, exit 0                                                                                                                                                                            |
+| Full main plus 99x apply, --build-product | Pass, exit 0                                                                                                                                                                            |
+| Paired replay                             | Pass, all 83 baseline outcomes identical, 84 adapters recorded, no differences; 99x zero writes                                                                                         |
+| Owner pins                                | No differential refusal or ownership conflict                                                                                                                                           |
+| Adamic types                              | Both trees, all 79 sorted roots together, exit 0, zero diagnostics                                                                                                                      |
+| Ordinary compiler builds                  | Both pass, exit 0                                                                                                                                                                       |
+| Exact source delta                        | Pass, all 746 files compared; 28 substitutions in five files and five unused imports removed; direct replay preserves bytes and nanosecond mtimes                                       |
+| Emitted JavaScript                        | FAIL: seven of nine products byte-identical; typescript.js has exactly 28 inventoried substitutions and equal normalized AST; _tsc.js has all 28 but fails complete normalized equality |
+| Public declarations                       | typescript.d.ts and tsserverlibrary.d.ts byte-identical; typescript.internal.d.ts also byte-identical                                                                                   |
+| Protected scripts                         | adapt.cjs, engine.cjs and contract.cjs byte-identical to 5fa773b799                                                                                                                     |
 
 On this main tip, all handed-off core maybeBind calls are already folded. Removing the last 28 calls lets the ordinary TypeScript build remove the unused core helper from _tsc.js. Binder's distinct one-argument helper consequently changes from maybeBind2 to maybeBind at its declaration and two calls. These extra hunks violate the requested emitted change limited to 28 sites. The unchanged comparator rejects them. No helper deletion or binding rename is silently normalized away. Source core.ts and binder.ts remain byte-identical before replay. Raw diffs and the failed comparison are retained in recut/.
 
@@ -1114,59 +1115,59 @@ Reproduction used source /workspace/adamic-tools/env.sh, bash cloud/setup.sh, np
 
 recut/provenance.json records source pins, compiler hash and protected-script hashes. recut/types-before.json and types-after.json retain all root arguments. recut/replay.tar.gz and its sorted member manifest contain all adapter outcomes, logs and filesystem journals. Replay reports no unjournaled changes. All raw emitted hunks are listed below using unified diff old and new line coordinates. Optional-chain temporary declarations and temporary renumbering remain visible in those raw hunks.
 
-| JavaScript file | Hunk coordinates |
-| --- | --- |
-| _tsc.js | `@@ -793,9 +793,6 @@` |
-| _tsc.js | `@@ -43662,7 +43659,7 @@` |
-| _tsc.js | `@@ -43676,7 +43673,7 @@` |
-| _tsc.js | `@@ -43707,7 +43704,7 @@` |
-| _tsc.js | `@@ -122091,6 +122088,7 @@` |
-| _tsc.js | `@@ -122130,7 +122128,7 @@` |
-| _tsc.js | `@@ -125778,6 +125776,7 @@` |
-| _tsc.js | `@@ -125785,9 +125784,9 @@` |
-| _tsc.js | `@@ -127475,10 +127474,11 @@` |
-| _tsc.js | `@@ -127487,7 +127487,7 @@` |
-| _tsc.js | `@@ -127544,7 +127544,7 @@` |
-| _tsc.js | `@@ -127576,12 +127576,12 @@` |
-| _tsc.js | `@@ -127613,10 +127613,11 @@` |
-| _tsc.js | `@@ -127632,7 +127633,7 @@` |
-| _tsc.js | `@@ -129617,13 +129618,14 @@` |
-| _tsc.js | `@@ -129850,13 +129852,14 @@` |
-| _tsc.js | `@@ -129876,6 +129879,7 @@` |
-| _tsc.js | `@@ -129933,7 +129937,7 @@` |
-| _tsc.js | `@@ -129952,21 +129956,21 @@` |
-| _tsc.js | `@@ -129999,8 +130003,8 @@` |
-| _tsc.js | `@@ -130364,13 +130368,13 @@` |
-| _tsc.js | `@@ -130457,10 +130461,10 @@` |
-| _tsc.js | `@@ -130481,7 +130485,7 @@` |
-| _tsc.js | `@@ -130492,14 +130496,14 @@` |
-| _tsc.js | `@@ -130528,15 +130532,15 @@` |
-| _tsc.js | `@@ -130581,13 +130585,14 @@` |
-| _tsc.js | `@@ -130629,18 +130634,19 @@` |
-| _tsc.js | `@@ -130705,7 +130711,7 @@` |
-| typescript.js | `@@ -126923,6 +126923,7 @@` |
-| typescript.js | `@@ -126962,7 +126963,7 @@` |
-| typescript.js | `@@ -130644,6 +130645,7 @@` |
-| typescript.js | `@@ -130651,9 +130653,9 @@` |
-| typescript.js | `@@ -132375,10 +132377,11 @@` |
-| typescript.js | `@@ -132387,7 +132390,7 @@` |
-| typescript.js | `@@ -132444,7 +132447,7 @@` |
-| typescript.js | `@@ -132476,12 +132479,12 @@` |
-| typescript.js | `@@ -132513,10 +132516,11 @@` |
-| typescript.js | `@@ -132532,7 +132536,7 @@` |
-| typescript.js | `@@ -134544,13 +134548,14 @@` |
-| typescript.js | `@@ -134777,13 +134782,14 @@` |
-| typescript.js | `@@ -134828,6 +134834,7 @@` |
-| typescript.js | `@@ -134885,7 +134892,7 @@` |
-| typescript.js | `@@ -134904,21 +134911,21 @@` |
-| typescript.js | `@@ -134951,8 +134958,8 @@` |
-| typescript.js | `@@ -135316,13 +135323,13 @@` |
-| typescript.js | `@@ -135409,10 +135416,10 @@` |
-| typescript.js | `@@ -135433,7 +135440,7 @@` |
-| typescript.js | `@@ -135444,14 +135451,14 @@` |
-| typescript.js | `@@ -135480,15 +135487,15 @@` |
-| typescript.js | `@@ -135554,13 +135561,14 @@` |
-| typescript.js | `@@ -135602,18 +135610,19 @@` |
-| typescript.js | `@@ -135678,7 +135687,7 @@` |
+| JavaScript file | Hunk coordinates              |
+| --------------- | ----------------------------- |
+| _tsc.js         | `@@ -793,9 +793,6 @@`         |
+| _tsc.js         | `@@ -43662,7 +43659,7 @@`     |
+| _tsc.js         | `@@ -43676,7 +43673,7 @@`     |
+| _tsc.js         | `@@ -43707,7 +43704,7 @@`     |
+| _tsc.js         | `@@ -122091,6 +122088,7 @@`   |
+| _tsc.js         | `@@ -122130,7 +122128,7 @@`   |
+| _tsc.js         | `@@ -125778,6 +125776,7 @@`   |
+| _tsc.js         | `@@ -125785,9 +125784,9 @@`   |
+| _tsc.js         | `@@ -127475,10 +127474,11 @@` |
+| _tsc.js         | `@@ -127487,7 +127487,7 @@`   |
+| _tsc.js         | `@@ -127544,7 +127544,7 @@`   |
+| _tsc.js         | `@@ -127576,12 +127576,12 @@` |
+| _tsc.js         | `@@ -127613,10 +127613,11 @@` |
+| _tsc.js         | `@@ -127632,7 +127633,7 @@`   |
+| _tsc.js         | `@@ -129617,13 +129618,14 @@` |
+| _tsc.js         | `@@ -129850,13 +129852,14 @@` |
+| _tsc.js         | `@@ -129876,6 +129879,7 @@`   |
+| _tsc.js         | `@@ -129933,7 +129937,7 @@`   |
+| _tsc.js         | `@@ -129952,21 +129956,21 @@` |
+| _tsc.js         | `@@ -129999,8 +130003,8 @@`   |
+| _tsc.js         | `@@ -130364,13 +130368,13 @@` |
+| _tsc.js         | `@@ -130457,10 +130461,10 @@` |
+| _tsc.js         | `@@ -130481,7 +130485,7 @@`   |
+| _tsc.js         | `@@ -130492,14 +130496,14 @@` |
+| _tsc.js         | `@@ -130528,15 +130532,15 @@` |
+| _tsc.js         | `@@ -130581,13 +130585,14 @@` |
+| _tsc.js         | `@@ -130629,18 +130634,19 @@` |
+| _tsc.js         | `@@ -130705,7 +130711,7 @@`   |
+| typescript.js   | `@@ -126923,6 +126923,7 @@`   |
+| typescript.js   | `@@ -126962,7 +126963,7 @@`   |
+| typescript.js   | `@@ -130644,6 +130645,7 @@`   |
+| typescript.js   | `@@ -130651,9 +130653,9 @@`   |
+| typescript.js   | `@@ -132375,10 +132377,11 @@` |
+| typescript.js   | `@@ -132387,7 +132390,7 @@`   |
+| typescript.js   | `@@ -132444,7 +132447,7 @@`   |
+| typescript.js   | `@@ -132476,12 +132479,12 @@` |
+| typescript.js   | `@@ -132513,10 +132516,11 @@` |
+| typescript.js   | `@@ -132532,7 +132536,7 @@`   |
+| typescript.js   | `@@ -134544,13 +134548,14 @@` |
+| typescript.js   | `@@ -134777,13 +134782,14 @@` |
+| typescript.js   | `@@ -134828,6 +134834,7 @@`   |
+| typescript.js   | `@@ -134885,7 +134892,7 @@`   |
+| typescript.js   | `@@ -134904,21 +134911,21 @@` |
+| typescript.js   | `@@ -134951,8 +134958,8 @@`   |
+| typescript.js   | `@@ -135316,13 +135323,13 @@` |
+| typescript.js   | `@@ -135409,10 +135416,10 @@` |
+| typescript.js   | `@@ -135433,7 +135440,7 @@`   |
+| typescript.js   | `@@ -135444,14 +135451,14 @@` |
+| typescript.js   | `@@ -135480,15 +135487,15 @@` |
+| typescript.js   | `@@ -135554,13 +135561,14 @@` |
+| typescript.js   | `@@ -135602,18 +135610,19 @@` |
+| typescript.js   | `@@ -135678,7 +135687,7 @@`   |
 
 Final path audit: 241 changed paths, all under stage3/adapt/99-correctness-axolotl-x/, below 400. No Go file is added. No process exceeded 30 minutes without output.

@@ -1,2 +1,4 @@
-export interface Marker { readonly name: string; }
+export interface Marker {
+    readonly name: string;
+}
 console.log('inline');

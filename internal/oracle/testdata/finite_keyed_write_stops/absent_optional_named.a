@@ -2,8 +2,8 @@
 // slot for it, and o.pending = false stops (presence_refused/optional_field_write.a). Its keyed twin,
 // absent_optional_keyed.a, must stop in the same words.
 interface State {
-	pending?: boolean;
-	errors: boolean;
+    pending?: boolean;
+    errors: boolean;
 }
 const state: State = { errors: true };
 console.log(String(state.pending));

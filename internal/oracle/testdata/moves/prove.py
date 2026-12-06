@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[4]
-SOURCE = ROOT / 'internal/lower/moves.go'
+SOURCE = ROOT / 'internal/lower/lowering_moves.go'
 
 def command(args, log, *, env=None, expected=0):
     with open(log, 'w') as stream:
@@ -63,7 +63,7 @@ def main():
     # Keep every source-use and callback check. Break only the field graph
     # proof: distinct outer records are incorrectly considered disjoint even
     # though each reaches the same mutable child.
-    seam = '\t\t\tif value.Kind != ast.KindNumericLiteral && value.Kind != ast.KindTrueKeyword && value.Kind != ast.KindFalseKeyword {\n'
+    seam = '\t\t\tif value.Kind != ast.KindNumericLiteral &&\n\t\t\t\tvalue.Kind != ast.KindTrueKeyword &&\n\t\t\t\tvalue.Kind != ast.KindFalseKeyword {\n'
     assert original.count(seam) == 1
     nested = directory/'nested.go'
     nested.write_text(original.replace(seam, '\t\t\tif false { // mutant: treat nested graph as flat\n'))

@@ -1,5 +1,7 @@
 # assertEachNode proof and outstanding compiler handoff
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/99-correctness-core-each-node/SHA256SUMS.
+
 Task 8n7eet3, site 2, Adamic Nov 10 22:01Z.
 Final base: `337cf6917f7231422b5e168bc215888752a9f194`. Initial preparation: `e24f2600a5d8a8521c5128827cad395d47c81c81`.
 The audited fast-forward changes no stage3 input. Pinned TypeScript:
@@ -20,17 +22,17 @@ TestShard_ inventory unit ran through the ordinary shard.py path, as road (b)'s
 section 1 does. Reconciliation reopens the raw process rows and ordinary guard
 reports and proves a bijection with all generated shard functions.
 
-| Observation | Result |
-| --- | ---: |
-| Accepted units, exactly once | 398 |
-| Node process records | 797 |
-| Pass / expected failure / skip | 106366 / 1 / 0 |
-| assertEachNode calls with test defined | 1,086,412 |
-| Calls whose test source can see a second argument | 0 |
-| Throws from inside test | 0 |
-| Distinct callback sources | 26 |
-| `(n, i)` positive control, before / after | 1 / 1 |
-| Throw control | 1, identical thrown object |
+| Observation                                       |                     Result |
+| ------------------------------------------------- | -------------------------: |
+| Accepted units, exactly once                      |                        398 |
+| Node process records                              |                        797 |
+| Pass / expected failure / skip                    |             106366 / 1 / 0 |
+| assertEachNode calls with test defined            |                  1,086,412 |
+| Calls whose test source can see a second argument |                          0 |
+| Throws from inside test                           |                          0 |
+| Distinct callback sources                         |                         26 |
+| `(n, i)` positive control, before / after         |                      1 / 1 |
+| Throw control                                     | 1, identical thrown object |
 
 Private copies instrument the entry of each assertEachNode in _tsc.js,
 typescript.js and run.js. Every JavaScript wrapper is copied, preventing Node's
@@ -55,34 +57,34 @@ six forwarding parameters, and zero unresolved expressions. It follows
 visitNodes, visitArray and visitArrayWorker and NodesVisitor calls, including the
 three custom forwarding wrappers. Every concrete declaration is:
 
-| Predicate | Declared parameters | Pinned source location |
-| --- | --- | --- |
-| `isArrayBindingElement` | `node: Node` | `src/compiler/utilitiesPublic.ts:1849:1` |
-| `isArrayBindingOrAssignmentElement` | `node: Node` | `src/compiler/utilitiesPublic.ts:1932:1` |
-| `isBindingElement` | `node: Node` | `src/compiler/factory/nodeTests.ts:570:1` |
-| `isCaseOrDefaultClause` | `node: Node` | `src/compiler/utilitiesPublic.ts:2504:1` |
-| `isClassElement` | `node: Node` | `src/compiler/utilitiesPublic.ts:1732:1` |
-| `isEnumMember` | `node: Node` | `src/compiler/factory/nodeTests.ts:1009:1` |
-| `isExportSpecifier` | `node: Node` | `src/compiler/factory/nodeTests.ts:898:1` |
-| `isExpression` | `node: Node` | `src/compiler/utilitiesPublic.ts:2086:1` |
-| `isExpressionWithTypeArguments` | `node: Node` | `src/compiler/factory/nodeTests.ts:672:1` |
-| `isHeritageClause` | `node: Node` | `src/compiler/factory/nodeTests.ts:985:1` |
-| `isImportAttribute` | `node: Node` | `src/compiler/factory/nodeTests.ts:866:1` |
-| `isImportSpecifier` | `node: Node` | `src/compiler/factory/nodeTests.ts:882:1` |
-| `isJsxAttributeLike` | `node: Node` | `src/compiler/utilitiesPublic.ts:2477:1` |
-| `isJsxChild` | `node: Node` | `src/compiler/utilitiesPublic.ts:2468:1` |
-| `isModifier` | `node: Node` | `src/compiler/utilitiesPublic.ts:1647:1` |
-| `isModifierLike` | `node: Node` | `src/compiler/utilitiesPublic.ts:1778:1` |
-| `isObjectBindingOrAssignmentElement` | `node: Node` | `src/compiler/utilitiesPublic.ts:1905:1` |
-| `isObjectLiteralElementLike` | `node: Node` | `src/compiler/utilitiesPublic.ts:1798:1` |
-| `isParameter` | `node: Node` | `src/compiler/factory/nodeTests.ts:408:1` |
-| `isStatement` | `node: Node` | `src/compiler/utilitiesPublic.ts:2419:1` |
-| `isTemplateLiteralTypeSpan` | `node: Node` | `src/compiler/factory/nodeTests.ts:552:1` |
-| `isTemplateSpan` | `node: Node` | `src/compiler/factory/nodeTests.ts:706:1` |
-| `isTypeElement` | `node: Node` | `src/compiler/utilitiesPublic.ts:1782:1` |
-| `isTypeNode` | `node: Node` | `src/compiler/utilitiesPublic.ts:1815:1` |
-| `isTypeParameterDeclaration` | `node: Node` | `src/compiler/factory/nodeTests.ts:403:1` |
-| `isVariableDeclaration` | `node: Node` | `src/compiler/factory/nodeTests.ts:792:1` |
+| Predicate                            | Declared parameters | Pinned source location                     |
+| ------------------------------------ | ------------------- | ------------------------------------------ |
+| `isArrayBindingElement`              | `node: Node`        | `src/compiler/utilitiesPublic.ts:1849:1`   |
+| `isArrayBindingOrAssignmentElement`  | `node: Node`        | `src/compiler/utilitiesPublic.ts:1932:1`   |
+| `isBindingElement`                   | `node: Node`        | `src/compiler/factory/nodeTests.ts:570:1`  |
+| `isCaseOrDefaultClause`              | `node: Node`        | `src/compiler/utilitiesPublic.ts:2504:1`   |
+| `isClassElement`                     | `node: Node`        | `src/compiler/utilitiesPublic.ts:1732:1`   |
+| `isEnumMember`                       | `node: Node`        | `src/compiler/factory/nodeTests.ts:1009:1` |
+| `isExportSpecifier`                  | `node: Node`        | `src/compiler/factory/nodeTests.ts:898:1`  |
+| `isExpression`                       | `node: Node`        | `src/compiler/utilitiesPublic.ts:2086:1`   |
+| `isExpressionWithTypeArguments`      | `node: Node`        | `src/compiler/factory/nodeTests.ts:672:1`  |
+| `isHeritageClause`                   | `node: Node`        | `src/compiler/factory/nodeTests.ts:985:1`  |
+| `isImportAttribute`                  | `node: Node`        | `src/compiler/factory/nodeTests.ts:866:1`  |
+| `isImportSpecifier`                  | `node: Node`        | `src/compiler/factory/nodeTests.ts:882:1`  |
+| `isJsxAttributeLike`                 | `node: Node`        | `src/compiler/utilitiesPublic.ts:2477:1`   |
+| `isJsxChild`                         | `node: Node`        | `src/compiler/utilitiesPublic.ts:2468:1`   |
+| `isModifier`                         | `node: Node`        | `src/compiler/utilitiesPublic.ts:1647:1`   |
+| `isModifierLike`                     | `node: Node`        | `src/compiler/utilitiesPublic.ts:1778:1`   |
+| `isObjectBindingOrAssignmentElement` | `node: Node`        | `src/compiler/utilitiesPublic.ts:1905:1`   |
+| `isObjectLiteralElementLike`         | `node: Node`        | `src/compiler/utilitiesPublic.ts:1798:1`   |
+| `isParameter`                        | `node: Node`        | `src/compiler/factory/nodeTests.ts:408:1`  |
+| `isStatement`                        | `node: Node`        | `src/compiler/utilitiesPublic.ts:2419:1`   |
+| `isTemplateLiteralTypeSpan`          | `node: Node`        | `src/compiler/factory/nodeTests.ts:552:1`  |
+| `isTemplateSpan`                     | `node: Node`        | `src/compiler/factory/nodeTests.ts:706:1`  |
+| `isTypeElement`                      | `node: Node`        | `src/compiler/utilitiesPublic.ts:1782:1`   |
+| `isTypeNode`                         | `node: Node`        | `src/compiler/utilitiesPublic.ts:1815:1`   |
+| `isTypeParameterDeclaration`         | `node: Node`        | `src/compiler/factory/nodeTests.ts:403:1`  |
+| `isVariableDeclaration`              | `node: Node`        | `src/compiler/factory/nodeTests.ts:792:1`  |
 
 The six forwarded test parameters are visitNodes.test, visitArray.test,
 visitArrayWorker.test, checker.ts's deepCloneOrReuseNodes.test,
@@ -132,10 +134,10 @@ owner and its required every import restored. Its debug.ts equals before byte fo
 byte; its patch is restoring-mutant.patch. The separately retained census-mutant
 copy is byte-identical to that source.
 
-| Run | Child exit | Units | Findings | Checker diagnostics | Observed stop |
-| --- | ---: | ---: | ---: | ---: | --- |
-| Restoring mutant | 0 | 81 | 22 | 0 | debug.ts:257:86, overload 1 test contract |
-| Loop on main | 0 | 81 | 22 | 0 | debug.ts:256:86, overload 1 test contract |
+| Run              | Child exit | Units | Findings | Checker diagnostics | Observed stop                             |
+| ---------------- | ---------: | ----: | -------: | ------------------: | ----------------------------------------- |
+| Restoring mutant |          0 |    81 |       22 |                   0 | debug.ts:257:86, overload 1 test contract |
+| Loop on main     |          0 |    81 |       22 |                   0 | debug.ts:256:86, overload 1 test contract |
 
 Exact reason in both streams:
 

@@ -9,20 +9,20 @@ import (
 	"testing"
 )
 
-func TestTypeTagsComplete(t *testing.T) {
-	t.Parallel()
-	paths, err := filepath.Glob("*.go")
-	if err != nil {
-		t.Fatal(err)
+func TestTypeTagsComplete(test *testing.T) {
+	test.Parallel()
+	paths, globError := filepath.Glob("*.go")
+	if globError != nil {
+		test.Fatal(globError)
 	}
 	var declarations []ast.Decl
 	for _, path := range paths {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
 		}
-		file, err := parser.ParseFile(token.NewFileSet(), path, nil, 0)
-		if err != nil {
-			t.Fatal(err)
+		file, parseFileError := parser.ParseFile(token.NewFileSet(), path, nil, 0)
+		if parseFileError != nil {
+			test.Fatal(parseFileError)
 		}
 		declarations = append(declarations, file.Decls...)
 	}
@@ -35,7 +35,11 @@ func TestTypeTagsComplete(t *testing.T) {
 		}
 		representation := false
 		for _, spec := range block.Specs {
-			value := spec.(*ast.ValueSpec)
+			value, isValue := spec.(*ast.ValueSpec)
+			if !isValue {
+				// Invariant: go/parser puts only value specs in a const declaration.
+				test.Fatalf("a const declaration holds a %T, not a value spec", spec)
+			}
 			if value.Type != nil {
 				identifier, ok := value.Type.(*ast.Ident)
 				representation = ok && identifier.Name == "Type"
@@ -44,7 +48,7 @@ func TestTypeTagsComplete(t *testing.T) {
 				for _, name := range value.Names {
 					found[name.Name] = true
 					if _, ok := tags[name.Name]; !ok {
-						t.Errorf("missing fingerprint tag %s", name.Name)
+						test.Errorf("missing fingerprint tag %s", name.Name)
 					}
 				}
 			}
@@ -52,19 +56,19 @@ func TestTypeTagsComplete(t *testing.T) {
 	}
 	for name := range tags {
 		if !found[name] {
-			t.Errorf("unknown fingerprint tag %s", name)
+			test.Errorf("unknown fingerprint tag %s", name)
 		}
 	}
 }
 
-func TestTypeTagFingerprintChanges(t *testing.T) {
-	t.Parallel()
+func TestTypeTagFingerprintChanges(test *testing.T) {
+	test.Parallel()
 	original := TypeTagFingerprint()
 	for name := range TypeTags() {
 		tags := TypeTags()
 		tags[name]++
 		if typeTagFingerprint(tags) == original {
-			t.Errorf("unchanged fingerprint for %s", name)
+			test.Errorf("unchanged fingerprint for %s", name)
 		}
 	}
 }

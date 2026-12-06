@@ -10,8 +10,8 @@ import (
 )
 
 // Foreign payload slots stay private to the bridge under main's object layout.
-func TestForeignObjectLifetime(t *testing.T) {
-	t.Parallel()
+func TestForeignObjectLifetime(test *testing.T) {
+	test.Parallel()
 	const source = `#include "adamic.h"
 #include <assert.h>
 static int pointer, releases;
@@ -34,24 +34,32 @@ int main(void) {
  return 0;
 }
 `
-	binary := filepath.Join(t.TempDir(), "foreign")
-	if err := Build(source, binary, native_runtime.Options{Sanitize: true}); err != nil {
-		t.Fatal(err)
+	binary := filepath.Join(test.TempDir(), "foreign")
+	if buildError := Build(source, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
-	if output, err := exec.Command(binary).CombinedOutput(); err != nil {
-		t.Fatalf("foreign lifetime: %v\n%s", err, output)
+	if output, combinedOutputError := exec.Command(binary).CombinedOutput(); combinedOutputError != nil {
+		test.Fatalf("foreign lifetime: %v\n%s", combinedOutputError, output)
 	}
 }
 
 // Equal fallback bodies still describe different native argument conversions.
-func TestForeignFunctionNamesIncludeNativeABI(t *testing.T) {
-	t.Parallel()
+func TestForeignFunctionNamesIncludeNativeAbi(test *testing.T) {
+	test.Parallel()
 	program := &ir.Program{Functions: []ir.Function{
-		{Name: "apple_value", Foreign: &ir.Foreign{Kind: ir.InstanceMessage, Selector: "value:", Arguments: []ir.ForeignArgument{{Type: ir.NativeType{Kind: ir.NativeInteger}}}}},
-		{Name: "apple_value", Foreign: &ir.Foreign{Kind: ir.InstanceMessage, Selector: "value:", Arguments: []ir.ForeignArgument{{Type: ir.NativeType{Kind: ir.NativeDouble}}}}},
+		{Name: "apple_value", Foreign: &ir.Foreign{
+			Kind:      ir.InstanceMessage,
+			Selector:  "value:",
+			Arguments: []ir.ForeignArgument{{Type: ir.NativeType{Kind: ir.NativeInteger}}},
+		}},
+		{Name: "apple_value", Foreign: &ir.Foreign{
+			Kind:      ir.InstanceMessage,
+			Selector:  "value:",
+			Arguments: []ir.ForeignArgument{{Type: ir.NativeType{Kind: ir.NativeDouble}}},
+		}},
 	}}
 	emitter := &emitter{program: program}
 	if emitter.functionName(0) == emitter.functionName(1) {
-		t.Fatal("different native argument conversions share a stable function name")
+		test.Fatal("different native argument conversions share a stable function name")
 	}
 }

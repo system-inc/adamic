@@ -10,18 +10,20 @@ import (
 	"github.com/system-inc/adamic/internal/lower"
 )
 
-func TestUnionFieldStorage(t *testing.T) {
-	t.Parallel()
+func TestUnionFieldStorage(test *testing.T) {
+	test.Parallel()
 	const directory = "internal/oracle/testdata/union_field_storage"
 	const differs = "a field read through a union whose members store "
 	const numeric = differs + ".a in different representations "
 	stops := map[string]string{
-		"workers.ts":                    numeric + "(XA as string, YA as number): YA stores a non-reference field",
-		"no_capture.ts":                 numeric + "(XA as string, YA as number): YA stores a non-reference field",
-		"if_narrow.ts":                  numeric + "(XA as string, YA as number): YA stores a non-reference field",
-		"plain_union.ts":                numeric + "(XA as string, YA as number): YA stores a non-reference field",
-		"intersection.ts":               numeric + "(YA as number, XA & { readonly tag: 1; } as string): YA stores a non-reference field",
-		"intersection_both.ts":          numeric + "(XA & { readonly tag: 1; } as string, YA & { readonly tag: 2; } as number): YA & { readonly tag: 2; } stores a non-reference field",
+		"workers.ts":     numeric + "(XA as string, YA as number): YA stores a non-reference field",
+		"no_capture.ts":  numeric + "(XA as string, YA as number): YA stores a non-reference field",
+		"if_narrow.ts":   numeric + "(XA as string, YA as number): YA stores a non-reference field",
+		"plain_union.ts": numeric + "(XA as string, YA as number): YA stores a non-reference field",
+		"intersection.ts": numeric +
+			"(YA as number, XA & { readonly tag: 1; } as string): YA stores a non-reference field",
+		"intersection_both.ts": numeric +
+			"(XA & { readonly tag: 1; } as string, YA & { readonly tag: 2; } as number): YA & { readonly tag: 2; } stores a non-reference field",
 		"element_key.ts":                "a computed field stored differently across receiver alternatives",
 		"agree_control.ts":              "",
 		"narrowed_reread_lie.ts":        "",
@@ -36,21 +38,26 @@ func TestUnionFieldStorage(t *testing.T) {
 		"map_from_element_closure.ts":   differs + ".type in different representations (A as string, F as value)",
 		"map_from_closure_parameter.ts": differs + ".type in different representations (A as string, F as value)",
 		"map_from_map_get.ts":           differs + ".type in different representations (A as string, F as value)",
-		"method_member.ts":              differs + ".type in different representations (A as string, B as value): no checked heap-kind branch for B",
-		"arrow_member.ts":               differs + ".type in different representations (A as string, B as value): no checked heap-kind branch for B",
-		"diagnostic_start.ts":           differs + ".start in different representations (DiagnosticMaybe as number | undefined, DiagnosticNumber as number): DiagnosticMaybe stores a non-reference field",
-		"undefined_referent.ts":         differs + ".type in different representations (MapOption as value, TextOption as string): TextOption stores a nullable reference",
-		"set_cast.ts":                   differs + ".type in different representations (A as string, F as value)",
-		"set_cast_alias.ts":             differs + ".type in different representations (A as string, F as value)",
-		"unknown_reach.ts":              differs + ".type in different representations (A as string, B as value)",
-		"shared_kind.ts":                differs + ".field in different representations (A as Uint8Array, B as Int32Array): distinct representations share heap kind typed_array",
-		"union_switch.ts":               "a case whose type differs from the switch's",
-		"instanceof_map.ts":             "instanceof against a value that isn't a declared class",
-		"reference_write.ts":            "a write through a union of \"string\" into a slot that holds ReadonlyMap<string, string> in B",
+		"method_member.ts": differs +
+			".type in different representations (A as string, B as value): no checked heap-kind branch for B",
+		"arrow_member.ts": differs +
+			".type in different representations (A as string, B as value): no checked heap-kind branch for B",
+		"diagnostic_start.ts": differs +
+			".start in different representations (DiagnosticMaybe as number | undefined, DiagnosticNumber as number): DiagnosticMaybe stores a non-reference field",
+		"undefined_referent.ts": differs +
+			".type in different representations (MapOption as value, TextOption as string): TextOption stores a nullable reference",
+		"set_cast.ts":       differs + ".type in different representations (A as string, F as value)",
+		"set_cast_alias.ts": differs + ".type in different representations (A as string, F as value)",
+		"unknown_reach.ts":  differs + ".type in different representations (A as string, B as value)",
+		"shared_kind.ts": differs +
+			".field in different representations (A as Uint8Array, B as Int32Array): distinct representations share heap kind typed_array",
+		"union_switch.ts":    "a case whose type differs from the switch's",
+		"instanceof_map.ts":  "instanceof against a value that isn't a declared class",
+		"reference_write.ts": "a write through a union of \"string\" into a slot that holds ReadonlyMap<string, string> in B",
 	}
-	all, err := os.ReadDir(filepath.Join(repository, directory))
-	if err != nil {
-		t.Fatal(err)
+	all, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	// The programs are the .ts files; a .stop or .pending beside one is its expected-outcome sidecar
 	// (cloud/submit-gates.py's pending row), read there and not here.
@@ -61,65 +68,77 @@ func TestUnionFieldStorage(t *testing.T) {
 		}
 	}
 	if len(entries) != len(stops) {
-		t.Fatalf("found %d programs, want %d", len(entries), len(stops))
+		test.Fatalf("found %d programs, want %d", len(entries), len(stops))
 	}
 	for _, entry := range entries {
 		stop, isKnown := stops[entry.Name()]
-		t.Run(entry.Name(), func(t *testing.T) {
-			t.Parallel()
+		test.Run(entry.Name(), func(test *testing.T) {
+			test.Parallel()
 			if !isKnown {
-				t.Fatalf("%s has no expected outcome", entry.Name())
+				test.Fatalf("%s has no expected outcome", entry.Name())
 			}
-			path, err := filepath.Abs(filepath.Join(repository, directory, entry.Name()))
-			if err != nil {
-				t.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, directory, entry.Name()))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			truth := onNode(t, path)
+			truth := onNode(test, path)
 			if truth.exitCode != 0 || len(truth.stderr) != 0 {
-				t.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
+				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			program, err := lowered(t, path)
+			program, loweredError := lowered(test, path)
 			if entry.Name() == "reference_write.ts" {
 				var refused *lower.Refused
-				if !errors.As(err, &refused) || refused.What != stop || refused.Fix != "narrow to one member before writing, so the value fits the slot it lands in; a discriminant is written only after narrowing (union-write)" {
-					t.Fatalf("write refusal changed: %v", err)
+				if !errors.As(loweredError, &refused) ||
+					refused.What != stop ||
+					refused.Fix != "narrow to one member before writing, so the value fits the slot it lands in; a "+
+						"discriminant is written only after narrowing (union-write)" {
+					test.Fatalf("write refusal changed: %v", loweredError)
 				}
 				return
 			}
 			if stop != "" {
 				var notYet *lower.NotYet
-				if !errors.As(err, &notYet) || notYet.What != stop {
-					t.Fatalf("want NotYet %q, got %v", stop, err)
+				if !errors.As(loweredError, &notYet) || notYet.What != stop {
+					test.Fatalf("want NotYet %q, got %v", stop, loweredError)
 				}
 				return
 			}
-			if err != nil {
-				t.Fatalf("Lower: %v", err)
+			if loweredError != nil {
+				test.Fatalf("Lower: %v", loweredError)
 			}
 			if entry.Name() == "narrowed_reread_lie.ts" {
 				if string(truth.stdout) != "[object Map]\n" {
-					t.Fatalf("Node must reach the Map: stdout %q", truth.stdout)
+					test.Fatalf("Node must reach the Map: stdout %q", truth.stdout)
 				}
 				want := run{
 					exitCode: 70,
-					stderr:   []byte("adamic: panic: field read failed: option.type is not a string; expected string, found object\n"),
+					stderr: []byte(
+						"adamic: panic: field read failed: option.type is not a string; expected string, found object\n",
+					),
 				}
-				for _, got := range []run{released(t, program), onJavaScriptBackend(t, program)} {
+				for _, got := range []run{released(test, program), onJavaScriptBackend(test, program)} {
 					if difference := disagreement(want, got); difference != "" {
-						t.Error(difference)
+						test.Error(difference)
 					}
 				}
 				return
 			}
 			if entry.Name() == "option_type.ts" {
-				requireUnionFieldStorageKindCheck(t, program)
+				requireUnionFieldStorageKindCheck(test, program)
 			}
 			for _, backend := range []struct {
 				name string
 				got  run
-			}{{"release", released(t, program)}, {"JavaScript", onJavaScriptBackend(t, program)}} {
+			}{{"release", released(test, program)}, {"JavaScript", onJavaScriptBackend(test, program)}} {
 				if difference := disagreement(truth, backend.got); difference != "" {
-					t.Errorf("%s: %s: Node %q, got %q, stderr %q", backend.name, difference, truth.stdout, backend.got.stdout, backend.got.stderr)
+					test.Errorf(
+						"%s: %s: Node %q, got %q, stderr %q",
+						backend.name,
+						difference,
+						truth.stdout,
+						backend.got.stdout,
+						backend.got.stderr,
+					)
 				}
 			}
 		})
@@ -128,8 +147,8 @@ func TestUnionFieldStorage(t *testing.T) {
 
 // Every legitimate value of the fixture already has a valid union pointer.
 // Its normal output therefore can't detect deletion of the failure branch.
-func requireUnionFieldStorageKindCheck(t *testing.T, program *ir.Program) {
-	t.Helper()
+func requireUnionFieldStorageKindCheck(test *testing.T, program *ir.Program) {
+	test.Helper()
 	for _, function := range program.Functions {
 		if function.Name != "checked_union_reference_field" {
 			continue
@@ -142,18 +161,18 @@ func requireUnionFieldStorageKindCheck(t *testing.T, program *ir.Program) {
 			}
 		}
 	}
-	t.Fatal("mixed reference read has no kind rejection branch")
+	test.Fatal("mixed reference read has no kind rejection branch")
 }
 
 // A boxed number is a valid reference-slot payload with a kind outside the
 // admitted pair. Feed it directly to the helper after lowering the source
 // fixture, so this check is independent of which TypeScript casts are admitted.
-func TestUnionFieldStorageUnexpectedKind(t *testing.T) {
-	t.Parallel()
+func TestUnionFieldStorageUnexpectedKind(test *testing.T) {
+	test.Parallel()
 	path := filepath.Join(repository, "internal/oracle/testdata/union_field_storage/option_type.ts")
-	program, err := lowered(t, path)
-	if err != nil {
-		t.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	for index, function := range program.Functions {
 		if function.Name != "checked_union_reference_field" {
@@ -168,36 +187,40 @@ func TestUnionFieldStorageUnexpectedKind(t *testing.T) {
 		program.MainModules = nil
 		want := run{
 			exitCode: 70,
-			stderr:   []byte("adamic: panic: field read failed: option.type is not a \"boolean\" | \"list\" | \"number\" | \"object\" | \"string\" | ReadonlyMap<string, string>; expected \"boolean\" | \"list\" | \"number\" | \"object\" | \"string\" | ReadonlyMap<string, string>, found number\n"),
+			stderr: []byte(
+				"adamic: panic: field read failed: option.type is not a \"boolean\" | \"list\" | \"number\" | \"object\" | \"string\" | ReadonlyMap<string, string>; expected \"boolean\" | \"list\" | \"number\" | \"object\" | \"string\" | ReadonlyMap<string, string>, found number\n",
+			),
 		}
 		for _, backend := range []struct {
 			name string
 			got  run
-		}{{"release", released(t, program)}, {"JavaScript", onJavaScriptBackend(t, program)}} {
+		}{{"release", released(test, program)}, {"JavaScript", onJavaScriptBackend(test, program)}} {
 			if difference := disagreement(want, backend.got); difference != "" {
-				t.Errorf("%s: %s", backend.name, difference)
+				test.Errorf("%s: %s", backend.name, difference)
 			}
 		}
 		return
 	}
-	t.Fatal("missing checked mixed-reference reader")
+	test.Fatal("missing checked mixed-reference reader")
 }
 
 // Keep the original agreement control under the sanitizer in the full suite.
 // The focused UnionFieldStorage run exercises plain native binaries only.
-func TestSanitizedMatchingUnionField(t *testing.T) {
-	t.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/union_field_storage/agree_control.ts"))
-	if err != nil {
-		t.Fatal(err)
+func TestSanitizedMatchingUnionField(test *testing.T) {
+	test.Parallel()
+	path, absolutePathError := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/union_field_storage/agree_control.ts"),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	truth := onNode(t, path)
-	program, err := lowered(t, path)
-	if err != nil {
-		t.Fatal(err)
+	truth := onNode(test, path)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
-	got, _ := natively(t, program)
+	got, _ := natively(test, program)
 	if difference := disagreement(truth, got); difference != "" {
-		t.Fatal(difference)
+		test.Fatal(difference)
 	}
 }

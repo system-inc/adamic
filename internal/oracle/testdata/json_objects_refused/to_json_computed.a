@@ -2,6 +2,6 @@
 const key = 'toJSON';
 const hooked = { value: 1, [key]: (): string => 'computed' };
 function show(value: { readonly value: number }): string {
-	return JSON.stringify(value) ?? '<undefined>';
+    return JSON.stringify(value) ?? '<undefined>';
 }
 console.log(show(hooked));

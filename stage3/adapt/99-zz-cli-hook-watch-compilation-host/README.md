@@ -13,15 +13,15 @@ CLI performs its two setup statements directly in both callers. The
 normal and thrown reporter traces execute both CLI callers and both actual
 twin bodies in a VM. The wrapper AST has zero `ThisKeyword` nodes.
 
-| Stock statement after construction | Can fire either hook |
-| --- | --- |
-| `updateWatchCompilationHost(system, cb, watchCompilerHost);` | Enters the helper immediately. |
-| `watchCompilerHost.jsDocParsingMode = defaultJSDocParsingMode;` | Sets an ordinary data property on the private host. |
-| `updateCreateProgram(sys, watchCompilerHost, /*isBuildMode*/ false);` | Runs the next two statements. |
-| `const compileUsingBuilder = host.createProgram;` | Reads a data property. |
-| `host.createProgram = (rootNames, options, host, oldProgram, configFileParsingDiagnostics, projectReferences) => { ... };` | Installs a deferred closure. |
-| `const watchCompilerHostView: { readonly afterProgramCreate?: (typeof watchCompilerHost)["afterProgramCreate"] } = watchCompilerHost;` | Aliases the same object. |
-| `const emitFilesUsingBuilder = watchCompilerHostView.afterProgramCreate!;` | Reads an own data property. |
+| Stock statement after construction                                                                                                     | Can fire either hook                                |
+| -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `updateWatchCompilationHost(system, cb, watchCompilerHost);`                                                                           | Enters the helper immediately.                      |
+| `watchCompilerHost.jsDocParsingMode = defaultJSDocParsingMode;`                                                                        | Sets an ordinary data property on the private host. |
+| `updateCreateProgram(sys, watchCompilerHost, /*isBuildMode*/ false);`                                                                  | Runs the next two statements.                       |
+| `const compileUsingBuilder = host.createProgram;`                                                                                      | Reads a data property.                              |
+| `host.createProgram = (rootNames, options, host, oldProgram, configFileParsingDiagnostics, projectReferences) => { ... };`             | Installs a deferred closure.                        |
+| `const watchCompilerHostView: { readonly afterProgramCreate?: (typeof watchCompilerHost)["afterProgramCreate"] } = watchCompilerHost;` | Aliases the same object.                            |
+| `const emitFilesUsingBuilder = watchCompilerHostView.afterProgramCreate!;`                                                             | Reads an own data property.                         |
 
 - **Identity** The wrapper receives the exact original callback. Its bare call retains the builder argument. The status reporter retains its identity and the original host receiver.
 - **Timing of reads** The single original read moves into construction. The pinned window neither writes the original nor calls either hook.
@@ -33,11 +33,11 @@ The internal twins have exactly these call sites in
 watch compilation calls. The solution builder twins retain their existing
 arguments.
 
-| Internal twin | Only caller |
-| --- | --- |
-| `createDefaultSolutionBuilderHost` | `performBuild`, non-watch path |
-| `createDefaultSolutionBuilderWithWatchHost` | `performBuild`, watch path |
-| `createDefaultWatchCompilerHostOfConfigFile` | `createWatchOfConfigFile` |
+| Internal twin                                             | Only caller                            |
+| --------------------------------------------------------- | -------------------------------------- |
+| `createDefaultSolutionBuilderHost`                        | `performBuild`, non-watch path         |
+| `createDefaultSolutionBuilderWithWatchHost`               | `performBuild`, watch path             |
+| `createDefaultWatchCompilerHostOfConfigFile`              | `createWatchOfConfigFile`              |
 | `createDefaultWatchCompilerHostOfFilesAndCompilerOptions` | `createWatchOfFilesAndCompilerOptions` |
 
 Run `node stage3/adapt/99-zz-cli-hook-watch-compilation-host/test.cjs APPLIED_TREE`.

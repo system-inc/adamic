@@ -2,7 +2,7 @@
 package lower
 
 import (
- "github.com/system-inc/adamic/stage3/census/moduleformat"
+ "github.com/system-inc/adamic/stage3/census/module_format"
 	"context"
 	"fmt"
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
@@ -20,8 +20,10 @@ func latentSpeculativeEnabled() bool {
 }
 
 // An opaque census value retains its checked type name even when that type has
-// no native representation. It must never reach either backend.
+// no native representation. It must never reach either backend. It embeds ir.Node
+// for the unexported marker every expression has, which lower can't declare.
 type latentPlaceholder struct {
+	ir.Node
 	Of          ir.Type
 	CheckedType string
 }
@@ -316,7 +318,7 @@ func latentSpeculative(ctx context.Context, program *load.Program, emit func(Lat
 		catalogue(file.AsNode())
 		latentFindingOwner, latentFindingPhase = program.Where(file.AsNode()), "refusal_scan"
 		checker, release := program.Checker(ctx, file)
-		l := &lowering{moduleFormat: moduleformat.Resolve(ModuleFormatCommonJSBundle, ModuleFormatEcmaScript), program: program, checker: checker, result: &ir.Program{}, this: -1, functionIndex: -1}
+		l := &lowering{moduleFormat: module_format.Resolve(ModuleFormatCommonJsBundle, ModuleFormatEcmaScript), program: program, checker: checker, result: &ir.Program{}, this: -1, functionIndex: -1}
 		// The existing syntax scanner supplies its real reasons and never stubs types.
 		func() {
 			defer func() {

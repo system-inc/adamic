@@ -101,7 +101,6 @@ field because their recorded filesystem observations are Linux-specific.
 Those three metadata additions are the only edits to another worker's bucket;
 recorded Node and stage0 values are unchanged.
 
-
 ## Landing gate on Linux
 
 Base: origin/land/stage3 at d9fc3df3f734ae50ab803c7a210f401f192deb21.
@@ -110,20 +109,20 @@ All entries were matched against final Go JSON test events; every fixture passed
 including 13 enums, 12 namespaces, 10 directory entries and the three Linux-only
 host entries. Six fixtures also ran natively through ASan/UBSan/leak checks.
 
-| Bucket | Pass | Fail | Skip |
-| --- | ---: | ---: | ---: |
-| assertions | 20 | 0 | 0 |
-| cycles | 10 | 0 | 0 |
-| enums | 13 | 0 | 0 |
-| host | 25 | 0 | 0 |
-| namespaces | 12 | 0 | 0 |
-| nested-functions | 11 | 0 | 0 |
-| objects | 25 | 0 | 0 |
-| predicates | 11 | 0 | 0 |
-| records | 19 | 0 | 0 |
-| runner | 3 | 0 | 0 |
-| taste | 24 | 0 | 0 |
-| **Total** | **173** | **0** | **0** |
+| Bucket           |    Pass |  Fail |  Skip |
+| ---------------- | ------: | ----: | ----: |
+| assertions       |      20 |     0 |     0 |
+| cycles           |      10 |     0 |     0 |
+| enums            |      13 |     0 |     0 |
+| host             |      25 |     0 |     0 |
+| namespaces       |      12 |     0 |     0 |
+| nested-functions |      11 |     0 |     0 |
+| objects          |      25 |     0 |     0 |
+| predicates       |      11 |     0 |     0 |
+| records          |      19 |     0 |     0 |
+| runner           |       3 |     0 |     0 |
+| taste            |      24 |     0 |     0 |
+| **Total**        | **173** | **0** | **0** |
 
 Command: `go test ./stage3/fixtures -run 'TestFixtures$|TestFixturePaths$'
 -count=1 -timeout 30m -json > /tmp/stage3-landing-fixtures.jsonl

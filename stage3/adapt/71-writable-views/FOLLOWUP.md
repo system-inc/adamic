@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/71-writable-views/evidence/.
+
 Adapted all 26 TupleTypeReference sites and 30 selected fresh never[] allocations, retaining only nine safe diagnostic-sink removals.
 The initial 62 removals are 3bc49948; this continuation withdraws the unsafe generic diagnostic edits in 487f0d6c.
 Complete census 1174 -> 1047; table-selected writable views 755 -> 637; diagnostics 323 and eligibility 4489 on both sides.

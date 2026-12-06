@@ -20,16 +20,17 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	tsast "github.com/microsoft/TypeScript/tsc/shim/ast"
-	"github.com/system-inc/cohere/internal/lint/registry"
-	"github.com/system-inc/cohere/internal/lint/rule"
-	"github.com/system-inc/cohere/internal/types/program"
+	"github.com/system-inc/cohere/internal/typescript_language/program"
+	"github.com/system-inc/cohere/internal/typescript_language/registry"
+	"github.com/system-inc/cohere/internal/typescript_language/rule"
 	"golang.org/x/tools/go/packages"
 )
 
 const cohereModule = "github.com/system-inc/cohere"
-const rulesPrefix = cohereModule + "/internal/lint/rules/"
+const rulesPrefix = cohereModule + "/internal/typescript_language/rules/"
 
 type source struct {
 	Path  string `json:"path"`
@@ -178,7 +179,7 @@ func (a *analyzer) add(o types.Object, n goast.Node, p *packages.Package, file s
 }
 func load(root string) *analyzer {
 	fset := token.NewFileSet()
-	pkgs, err := packages.Load(&packages.Config{Dir: filepath.Join(root, "cohere"), Fset: fset, Mode: packages.NeedName | packages.NeedFiles | packages.NeedCompiledGoFiles | packages.NeedImports | packages.NeedDeps | packages.NeedSyntax | packages.NeedTypes | packages.NeedTypesInfo}, "./internal/lint/rules/...")
+	pkgs, err := packages.Load(&packages.Config{Dir: filepath.Join(root, "cohere"), Fset: fset, Mode: packages.NeedName | packages.NeedFiles | packages.NeedCompiledGoFiles | packages.NeedImports | packages.NeedDeps | packages.NeedSyntax | packages.NeedTypes | packages.NeedTypesInfo}, "./internal/typescript_language/rules/...")
 	fatal(err)
 	if packages.PrintErrors(pkgs) > 0 {
 		panic("Go type information is incomplete")
@@ -312,11 +313,11 @@ func ownSource(root, path string) source {
 }
 func classification(path string) string {
 	switch {
-	case strings.Contains(path, "/checker"), strings.Contains(path, "/internal/types/"), strings.Contains(path, "/lint/checking"):
+	case strings.Contains(path, "/checker"), strings.Contains(path, "/internal/typescript_language/program"), strings.Contains(path, "/typescript_language/type_checking"):
 		return "types"
 	case strings.Contains(path, "/scope"), strings.Contains(path, "/binding"), strings.Contains(path, "/reference"):
 		return "scope"
-	case strings.Contains(path, "/edit"), strings.HasSuffix(path, "/lint/rule"):
+	case strings.Contains(path, "/edit"), strings.HasSuffix(path, "/typescript_language/rule"):
 		return "rule-api"
 	case strings.Contains(path, "/shim/ast"), strings.Contains(path, "/internal/ast"), strings.Contains(path, "/shim/scanner"), strings.Contains(path, "/internal/scanner"), strings.Contains(path, "/shim/core"), strings.Contains(path, "/internal/core"):
 		return "ast"
@@ -596,7 +597,7 @@ func entries(a *analyzer, branches []branch) []entry {
 func captureTests(root, output string, items []entry) {
 	scratch, e := os.MkdirTemp("", "lint-inventory-tests-")
 	fatal(e)
-	original := filepath.Join(root, "cohere/internal/lint/testing/docs_capture.go")
+	original := filepath.Join(root, "cohere/internal/typescript_language/rule_testing/documentation_capture.go")
 	data, e := os.ReadFile(original)
 	fatal(e)
 	anchor := "func newCapturedRun[Options any](\n\truleName string,\n\tfileName string,\n\totherFiles int,\n\toptions rule.Given[Options],\n) *capturedRun {"
@@ -607,7 +608,10 @@ func captureTests(root, output string, items []entry) {
 	side := filepath.Join(scratch, "docs_capture.go")
 	fatal(os.WriteFile(side, []byte(replacement), 0644))
 	helper := filepath.Join(root, "stage1/cohere/lint/inventory/testdata/capture.go")
-	overlayData, e := json.Marshal(map[string]any{"Replace": map[string]string{original: side, filepath.Join(root, "cohere/internal/lint/testing/inventory_capture.go"): helper}})
+	inventoryCapture := filepath.Join(root, "cohere/internal/typescript_language/rule_testing/inventory_capture.go")
+	overlayData, e := json.Marshal(map[string]any{
+		"Replace": map[string]string{original: side, inventoryCapture: helper},
+	})
 	fatal(e)
 	overlay := filepath.Join(scratch, "overlay.json")
 	fatal(os.WriteFile(overlay, overlayData, 0644))
@@ -617,7 +621,9 @@ func captureTests(root, output string, items []entry) {
 	fatal(file.Close())
 	log, e := os.Create(filepath.Join(output, "cohere-tests.log"))
 	fatal(e)
-	c := exec.Command("go", "test", "-overlay="+overlay, "-count=1", "-timeout=20m", "./internal/lint/rules/...")
+	c := exec.Command(
+		"go", "test", "-overlay="+overlay, "-count=1", "-timeout=20m", "./internal/typescript_language/rules/...",
+	)
 	c.Dir = filepath.Join(root, "cohere")
 	c.Env = append(os.Environ(), "ADAMIC_INVENTORY_CAPTURE="+capturePath)
 	c.Stdout = log
@@ -866,6 +872,80 @@ func countText(f frequency) string {
 	}
 	return strconv.Itoa(*f.Count)
 }
+
+// cohereWidth is the most columns cohere's formatter lets a line of JSON fill.
+const cohereWidth = 120
+
+// cohereJSON lays out MarshalIndent's four-space output as cohere formats JSON, so inventory.json is written already
+// formatted: an array of scalars goes on one line when that whole line, its comma included, fits in cohereWidth.
+// MarshalIndent puts each element on its own line and escapes every newline in a string, so a line ending in `{` or
+// `[` opens a container, one starting with `}` or `]` closes one, and every other line is a scalar.
+func cohereJSON(data []byte) []byte {
+	lines := strings.Split(string(data), "\n")
+	out := make([]string, 0, len(lines))
+	for i := 0; i < len(lines); i++ {
+		if strings.HasSuffix(lines[i], "[") {
+			items := []string{}
+			j := i + 1
+			for ; j < len(lines); j++ {
+				item := strings.TrimSpace(lines[j])
+				if strings.HasSuffix(item, "{") || strings.HasSuffix(item, "[") || strings.HasPrefix(item, "}") || strings.HasPrefix(item, "]") {
+					break
+				}
+				items = append(items, strings.TrimSuffix(item, ","))
+			}
+			if j < len(lines) && len(items) > 0 && strings.HasPrefix(strings.TrimSpace(lines[j]), "]") {
+				joined := lines[i] + strings.Join(items, ", ") + strings.TrimSpace(lines[j])
+				if utf8.RuneCountInString(joined) <= cohereWidth {
+					out = append(out, joined)
+					i = j
+					continue
+				}
+			}
+		}
+		out = append(out, lines[i])
+	}
+	return []byte(strings.Join(out, "\n") + "\n")
+}
+
+// cohereTable writes a markdown table as cohere formats one, so inventory.md is written already formatted: each column
+// as wide as its widest cell and at least three, and a right-aligned column's cells and dashes flush with its right
+// edge. The first row is the header.
+func cohereTable(b *strings.Builder, right []bool, rows [][]string) {
+	width := make([]int, len(right))
+	for c := range width {
+		width[c] = 3
+		for _, row := range rows {
+			if n := utf8.RuneCountInString(row[c]); n > width[c] {
+				width[c] = n
+			}
+		}
+	}
+	line := func(row []string) {
+		for c, cell := range row {
+			pad := strings.Repeat(" ", width[c]-utf8.RuneCountInString(cell))
+			if right[c] {
+				cell = pad + cell
+			} else {
+				cell += pad
+			}
+			fmt.Fprintf(b, "| %s ", cell)
+		}
+		fmt.Fprintln(b, "|")
+	}
+	line(rows[0])
+	for c := range width {
+		dashes := strings.Repeat("-", width[c])
+		if right[c] {
+			dashes = dashes[1:] + ":"
+		}
+		fmt.Fprintf(b, "| %s ", dashes)
+	}
+	fmt.Fprintln(b, "|")
+	for _, row := range rows[1:] {
+		line(row)
+	}
+}
 func markdown(result inventory) string {
 	var b strings.Builder
 	fmt.Fprint(&b, "# Cohere lint inventory\n"+"\n")
@@ -875,18 +955,22 @@ func markdown(result inventory) string {
 	for _, r := range result.Branches {
 		fmt.Fprintf(&b, "- `%s`: %s `%s`\n", r.Name, r.Status, r.Commit)
 	}
-	fmt.Fprintln(&b, "\n## Rules\n\n| Rule | Family | Go lines | Tests | Checker | Fix/options | Compiler | Repository | Wave |\n|---|---|---:|---:|---|---|---:|---:|---|")
+	fmt.Fprint(&b, "\n## Rules\n\n")
+	rules := [][]string{{"Rule", "Family", "Go lines", "Tests", "Checker", "Fix/options", "Compiler", "Repository", "Wave"}}
 	for _, e := range result.Rules {
 		n := "unknown"
 		if e.Tests.HarnessInvocations != nil {
 			n = strconv.Itoa(*e.Tests.HarnessInvocations)
 		}
-		fmt.Fprintf(&b, "| `%s` | %s | %d | %s | %t | %t/%t | %s | %s | %s |\n", e.Name, e.Family, e.Lines, n, e.TypeAware || e.DeclaredChecker, e.Fixer, e.Options, countText(e.Compiler), countText(e.Repository), e.Wave)
+		rules = append(rules, []string{fmt.Sprintf("`%s`", e.Name), e.Family, strconv.Itoa(e.Lines), n, strconv.FormatBool(e.TypeAware || e.DeclaredChecker), fmt.Sprintf("%t/%t", e.Fixer, e.Options), countText(e.Compiler), countText(e.Repository), e.Wave})
 	}
-	fmt.Fprintln(&b, "\n## Shared functions ranked by dependent rules\n\nCounts deduplicate rules and include transitive references. Port common judgments once before fan-out. AST and reporting APIs need a single adapter contract; checker APIs belong to the bridge. Standard-library functions are recorded per rule in JSON but omitted from this ranking.\n\n| Function | Rules |\n|---|---:|")
+	cohereTable(&b, []bool{false, false, true, true, false, false, true, true, false}, rules)
+	fmt.Fprint(&b, "\n## Shared functions ranked by dependent rules\n\nCounts deduplicate rules and include transitive references. Port common judgments once before fan-out. AST and reporting APIs need a single adapter contract; checker APIs belong to the bridge. Standard-library functions are recorded per rule in JSON but omitted from this ranking.\n\n")
+	helpers := [][]string{{"Function", "Rules"}}
 	for _, r := range result.Helpers {
-		fmt.Fprintf(&b, "| `%s` | %d |\n", r.Symbol, r.Count)
+		helpers = append(helpers, []string{fmt.Sprintf("`%s`", r.Symbol), strconv.Itoa(r.Count)})
 	}
+	cohereTable(&b, []bool{false, true}, helpers)
 	fmt.Fprint(&b, "\n## Per-rule evidence and wave blockers\n"+"\n")
 	for _, e := range result.Rules {
 		fmt.Fprintf(&b, "### %s\n\n", e.Name)
@@ -900,23 +984,23 @@ func markdown(result inventory) string {
 		}
 		sort.Strings(keys)
 		for _, k := range keys {
-			fmt.Fprintf(&b, "  - `%s`: %d invocations\n", k, e.Tests.Locations[k])
+			fmt.Fprintf(&b, "    - `%s`: %d invocations\n", k, e.Tests.Locations[k])
 		}
 		fmt.Fprintf(&b, "- Wave: %s. Binding-only declaration: %t.\n- Options: %s; required %t. Fixer %t; suggestions %t.\n", e.Wave, e.BindingOnly, e.Decoder, e.RequiresOptions, e.Fixer, e.Suggestions)
 		fmt.Fprintln(&b, "- Resolved external calls (direct or transitive):")
 		for _, dep := range e.Dependencies {
-			fmt.Fprintf(&b, "  - `%s` [%s, direct=%t] at `%s`\n", dep.Symbol, dep.Kind, dep.Direct, dep.Location)
+			fmt.Fprintf(&b, "    - `%s` [%s, direct=%t] at `%s`\n", dep.Symbol, dep.Kind, dep.Direct, dep.Location)
 		}
 		if len(e.Waiting) > 0 {
 			fmt.Fprintln(&b, "- Waiting on shared functions:")
 			for _, h := range e.Waiting {
-				fmt.Fprintf(&b, "  - `%s`\n", h)
+				fmt.Fprintf(&b, "    - `%s`\n", h)
 			}
 		}
 		if len(e.CheckerQuestions) > 0 {
 			fmt.Fprintln(&b, "- Bridge questions / reachable checker APIs:")
 			for _, q := range e.CheckerQuestions {
-				fmt.Fprintf(&b, "  - `%s`\n", q)
+				fmt.Fprintf(&b, "    - `%s`\n", q)
 			}
 		}
 		for _, s := range e.Stage1 {
@@ -1026,13 +1110,13 @@ func main() {
 		sort.Strings(items[i].Tests.Files)
 	}
 	result.Helpers = rankings(items)
-	data, e := json.MarshalIndent(result, "", "  ")
+	data, e := json.MarshalIndent(result, "", "    ")
 	fatal(e)
-	fatal(os.WriteFile(filepath.Join(*output, "inventory.json"), append(data, '\n'), 0644))
+	fatal(os.WriteFile(filepath.Join(*output, "inventory.json"), cohereJSON(data), 0644))
 	fatal(os.WriteFile(filepath.Join(*output, "inventory.md"), []byte(markdown(result)), 0644))
 }
 
 func isRuleType(t types.Type, name string) bool {
 	named, ok := t.(*types.Named)
-	return ok && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == cohereModule+"/internal/lint/rule" && named.Obj().Name() == name
+	return ok && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == cohereModule+"/internal/typescript_language/rule" && named.Obj().Name() == name
 }

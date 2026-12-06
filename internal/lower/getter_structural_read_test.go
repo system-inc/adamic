@@ -16,7 +16,7 @@ import (
 
 // A field read through a structural type can reach a class's getter at run time (#1w5bve2's
 // getter_order.ts), and the passes after lowering treat an ir.Property as running no code. That
-// holds because finishAccessors (class_accessors.go) rewrites every read of a name any class declares
+// holds because finishAccessors (lowering_class_accessors.go) rewrites every read of a name any class declares
 // as an accessor into a call of that name's dispatcher, before flow, reuse, regions and emit see the
 // IR (#gm8tx0n, Memory's read, Oct 30). So a getter's effects are a call's effects there. Each fixture
 // reads `extra` through `Reader` from a class whose getter does what a borrow, a reuse or an escape
@@ -25,29 +25,29 @@ import (
 // Each agrees with Node on native under ASan, its leak check and UBSan, and on the JavaScript backend,
 // in .a and .ts, and no ir.Property reading `extra` survives lowering outside its dispatcher. Mutant:
 // finishAccessors leaves reads alone, which reddens the IR check in all three.
-func TestGetterReachedByAStructuralReadIsACall(t *testing.T) {
-	t.Parallel()
+func TestGetterReachedByAStructuralReadIsACall(test *testing.T) {
+	test.Parallel()
 	for _, fixture := range []struct{ name, stdout string }{
 		{"array_borrow", "first7-1\nsecond7-2\n"},
 		{"field_borrow", "start3-1\nnext1-2\n"},
 		{"escape", "-made1\n-made2\nmade1\nmade2\n"},
 	} {
-		source, err := os.ReadFile("testdata/getter_structural_read/" + fixture.name + ".ts")
-		if err != nil {
-			t.Fatal(err)
+		source, readError := os.ReadFile("testdata/getter_structural_read/" + fixture.name + ".ts")
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		for _, extension := range []string{".a", ".ts"} {
-			t.Run(fixture.name+extension, func(t *testing.T) {
-				t.Parallel()
+			test.Run(fixture.name+extension, func(test *testing.T) {
+				test.Parallel()
 				var program *ir.Program
-				var err error
+				var lowerError error
 				if extension == ".a" {
-					program, err = lowerSource(t, string(source))
+					program, lowerError = lowerSource(test, string(source))
 				} else {
-					program, err = lowerTypeScriptAssertionSource(t, string(source))
+					program, lowerError = lowerTypeScriptAssertionSource(test, string(source))
 				}
-				if err != nil {
-					t.Fatal(err)
+				if lowerError != nil {
+					test.Fatal(lowerError)
 				}
 				survivors := 0
 				inspect := func(node any) bool {
@@ -57,7 +57,7 @@ func TestGetterReachedByAStructuralReadIsACall(t *testing.T) {
 					return true
 				}
 				// The dispatcher, property_get:extra, keeps one: the slot read it falls back to when the
-				// object holds no accessor (class_accessors.go), which runs no getter.
+				// object holds no accessor (lowering_class_accessors.go), which runs no getter.
 				walk(program.Main, inspect)
 				for _, function := range program.Functions {
 					if function.Name != "property_get:extra" {
@@ -65,33 +65,54 @@ func TestGetterReachedByAStructuralReadIsACall(t *testing.T) {
 					}
 				}
 				if survivors != 0 {
-					t.Fatalf("%d ir.Property reads of the accessor extra survive lowering outside its dispatcher; each should be the dispatcher's call", survivors)
+					test.Fatalf(
+						"%d ir.Property reads of the accessor extra survive lowering outside its dispatcher; each should be the dispatcher's call",
+						survivors,
+					)
 				}
-				directory := t.TempDir()
+				directory := test.TempDir()
 				binary := filepath.Join(directory, "native")
-				if err := native.Build(native.C(program), binary, native_runtime.Options{Sanitize: true}); err != nil {
-					t.Fatal(err)
+				if buildError := native.Build(
+					native.C(program),
+					binary,
+					native_runtime.Options{Sanitize: true},
+				); buildError != nil {
+					test.Fatal(buildError)
 				}
-				runner, err := filepath.Abs("../../oracle/node.mjs")
-				if err != nil {
-					t.Fatal(err)
+				runner, absolutePathError := filepath.Abs("../../oracle/node.mjs")
+				if absolutePathError != nil {
+					test.Fatal(absolutePathError)
 				}
 				generated := filepath.Join(directory, "generated.mjs")
-				if err := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); err != nil {
-					t.Fatal(err)
+				if writeError := os.WriteFile(
+					generated,
+					[]byte(javascript.JavaScript(program)),
+					0o644,
+				); writeError != nil {
+					test.Fatal(writeError)
 				}
-				for _, command := range []*exec.Cmd{exec.Command(binary), exec.Command("node", "--disable-warning=ExperimentalWarning", runner, generated)} {
+				for _, command := range []*exec.Cmd{
+					exec.Command(binary),
+					exec.Command("node", "--disable-warning=ExperimentalWarning", runner, generated),
+				} {
 					command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
-					var out, errs bytes.Buffer
+					var out bytes.Buffer
+					var errs bytes.Buffer
 					command.Stdout, command.Stderr = &out, &errs
-					if err := command.Run(); err != nil {
+					if runError := command.Run(); runError != nil {
 						var exit *exec.ExitError
-						if !errors.As(err, &exit) {
-							t.Fatal(err)
+						if !errors.As(runError, &exit) {
+							test.Fatal(runError)
 						}
 					}
 					if out.String() != fixture.stdout || errs.Len() != 0 {
-						t.Fatalf("%s: stdout %q stderr %q; want %q, as Node prints", command.Path, out.String(), errs.String(), fixture.stdout)
+						test.Fatalf(
+							"%s: stdout %q stderr %q; want %q, as Node prints",
+							command.Path,
+							out.String(),
+							errs.String(),
+							fixture.stdout,
+						)
 					}
 				}
 			})

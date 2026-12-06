@@ -1,20 +1,22 @@
 #!/usr/bin/env node
-"use strict";
+'use strict';
 // Compose the existing parsed-owner proof for 20 with the exact sanctioned 40 ledger.
-const fs = require("node:fs");
-const path = require("node:path");
-const vm = require("node:vm");
-const {createRequire} = require("node:module");
-const checker = path.join(__dirname, "../20-optional-declarations/check-baselines.cjs");
-let code = fs.readFileSync(checker, "utf8");
-if (!code.startsWith("#!/usr/bin/env node\n")) throw new Error("API proof header drift");
-code = code.slice(code.indexOf("\n") + 1);
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const { createRequire } = require('node:module');
+const checker = path.join(__dirname, '../20-optional-declarations/check-baselines.cjs');
+let code = fs.readFileSync(checker, 'utf8');
+if(!code.startsWith('#!/usr/bin/env node\n')) throw new Error('API proof header drift');
+code = code.slice(code.indexOf('\n') + 1);
 function replaceOnce(before, after) {
-    if (code.split(before).length !== 2) throw new Error("API proof composition drift");
+    if(code.split(before).length !== 2) throw new Error('API proof composition drift');
     code = code.replace(before, after);
 }
-replaceOnce("let expected = original;", `
-const api40Sites = JSON.parse(fs.readFileSync(${JSON.stringify(path.join(__dirname, "api40-sites.json"))}, "utf8"));
+replaceOnce(
+    'let expected = original;',
+    `
+const api40Sites = JSON.parse(fs.readFileSync(${JSON.stringify(path.join(__dirname, 'api40-sites.json'))}, "utf8"));
 assert.equal(api40Sites.length, 28);
 assert.equal(api40Sites.filter(s => s.kind === "brand").length, 27);
 const api40Owners = new Set();
@@ -39,7 +41,11 @@ for (const site of api40Sites) {
 }
 let api40Only = original;
 for (const e of edits.filter(e => e.adaptation === 40).sort((a,b) => b.at-a.at)) api40Only = api40Only.slice(0,e.at)+e.text+api40Only.slice(e.end);
-let expected = original;`);
-replaceOnce("expected.slice(edit.at);", "expected.slice(edit.end === undefined ? edit.at : edit.end);");
-replaceOnce("bytes.equals(Buffer.from(original)) || bytes.equals(Buffer.from(expected))", "bytes.equals(Buffer.from(original)) || bytes.equals(Buffer.from(api40Only)) || bytes.equals(Buffer.from(expected))");
-vm.runInThisContext("(function(require){" + code + "\n})", {filename: checker})(createRequire(checker));
+let expected = original;`,
+);
+replaceOnce('expected.slice(edit.at);', 'expected.slice(edit.end === undefined ? edit.at : edit.end);');
+replaceOnce(
+    'bytes.equals(Buffer.from(original)) || bytes.equals(Buffer.from(expected))',
+    'bytes.equals(Buffer.from(original)) || bytes.equals(Buffer.from(api40Only)) || bytes.equals(Buffer.from(expected))',
+);
+vm.runInThisContext('(function(require){' + code + '\n})', { filename: checker })(createRequire(checker));

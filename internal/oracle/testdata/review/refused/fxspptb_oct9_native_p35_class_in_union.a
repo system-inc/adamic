@@ -1,7 +1,13 @@
 // a-check: refused a downcast to View whose tag test is vacuous
-interface Root { readonly kind: 'Holder'; }
-class Point { constructor(readonly x: number) {} }
-interface View extends Root { readonly value: string | Point; }
+interface Root {
+    readonly kind: 'Holder';
+}
+class Point {
+    constructor(readonly x: number) {}
+}
+interface View extends Root {
+    readonly value: string | Point;
+}
 const raw = { kind: 'Holder' as const, value: new Point(3) };
 const base: Root = raw;
 const viewed = base as View;

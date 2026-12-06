@@ -1,5 +1,5 @@
 {
-  "name": "regex fix eats extra byte",
-  "from": "start + 2, '[=]'",
-  "to": "start + 3, '[=]'"
+    "name": "regex fix eats extra byte",
+    "from": "start + 2, '[=]'",
+    "to": "start + 3, '[=]'"
 }

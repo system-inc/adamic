@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/corpusfiles"
+	"github.com/system-inc/adamic/internal/build_cache"
+	"github.com/system-inc/adamic/internal/corpus_files"
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
@@ -36,14 +36,14 @@ func cssParserUnionError(keys []string, units []oracles.ParserShard, witnesses [
 		expected[id] = true
 	}
 	for mutation, ids := range witnesses {
-		if err := cssParserWitnessError(mutants[mutation].name, ids); err != nil {
-			return err
+		if witnessError := cssParserWitnessError(mutants[mutation].name, ids); witnessError != nil {
+			return witnessError
 		}
-		for _, i := range ids {
-			if i < 0 || i >= len(keys) {
-				return fmt.Errorf("mutant %d's witness %d is not in the corpus of %d", mutation, i, len(keys))
+		for _, index := range ids {
+			if index < 0 || index >= len(keys) {
+				return fmt.Errorf("mutant %d's witness %d is not in the corpus of %d", mutation, index, len(keys))
 			}
-			id := oracles.ParserCaseKey("mutant", mutation, keys[i])
+			id := oracles.ParserCaseKey("mutant", mutation, keys[index])
 			if expected[id] {
 				return fmt.Errorf("repeated witness %s", id)
 			}
@@ -62,11 +62,11 @@ func cssParserUnionError(keys []string, units []oracles.ParserShard, witnesses [
 			if group.Kind == "mutant" {
 				mutantShards[group.Mutation]++
 			}
-			for _, i := range group.Cases {
-				if i < 0 || i >= len(keys) {
-					return fmt.Errorf("invalid case %d", i)
+			for _, index := range group.Cases {
+				if index < 0 || index >= len(keys) {
+					return fmt.Errorf("invalid case %d", index)
 				}
-				id := oracles.ParserCaseKey(group.Kind, group.Mutation, keys[i])
+				id := oracles.ParserCaseKey(group.Kind, group.Mutation, keys[index])
 				if !expected[id] {
 					return fmt.Errorf("unexpected case %s", id)
 				}
@@ -92,13 +92,13 @@ func cssParserUnionError(keys []string, units []oracles.ParserShard, witnesses [
 	}
 	return nil
 }
-func verifyCSSParserUnion(t *testing.T, keys []string, units []oracles.ParserShard, witnesses [][]int) {
-	t.Helper()
+func verifyCssParserUnion(test *testing.T, keys []string, units []oracles.ParserShard, witnesses [][]int) {
+	test.Helper()
 	if len(units) != oracles.ParserShardCount {
-		t.Fatalf("enumerated %d shards, constant %d", len(units), oracles.ParserShardCount)
+		test.Fatalf("enumerated %d shards, constant %d", len(units), oracles.ParserShardCount)
 	}
-	if err := cssParserUnionError(keys, units, witnesses); err != nil {
-		t.Fatal(err)
+	if unionError := cssParserUnionError(keys, units, witnesses); unionError != nil {
+		test.Fatal(unionError)
 	}
 	witnessCases := 0
 	for _, unit := range units {
@@ -108,9 +108,16 @@ func verifyCSSParserUnion(t *testing.T, keys []string, units []oracles.ParserSha
 			}
 		}
 	}
-	t.Logf("union: %d live cases in agreement plus %d in %d mutant witness groups = %d unique case IDs across %d shards", len(keys), witnessCases, len(mutants), len(keys)+witnessCases, len(units))
+	test.Logf(
+		"union: %d live cases in agreement plus %d in %d mutant witness groups = %d unique case IDs across %d shards",
+		len(keys),
+		witnessCases,
+		len(mutants),
+		len(keys)+witnessCases,
+		len(units),
+	)
 }
-func selectCSSParserShards(value string, units []oracles.ParserShard) ([]oracles.ParserShard, error) {
+func selectCssParserShards(value string, units []oracles.ParserShard) ([]oracles.ParserShard, error) {
 	if value == "" {
 		return units, nil
 	}
@@ -118,26 +125,26 @@ func selectCSSParserShards(value string, units []oracles.ParserShard) ([]oracles
 	if len(parts) != 2 {
 		return nil, fmt.Errorf("ADAMIC_TEST_SHARD must be zero-based i/n, got %q", value)
 	}
-	i, errI := strconv.Atoi(parts[0])
-	n, errN := strconv.Atoi(parts[1])
-	if errI != nil || errN != nil || n <= 0 || i < 0 || i >= n {
+	index, iError := strconv.Atoi(parts[0])
+	count, nError := strconv.Atoi(parts[1])
+	if iError != nil || nError != nil || count <= 0 || index < 0 || index >= count {
 		return nil, fmt.Errorf("ADAMIC_TEST_SHARD must satisfy 0 <= i < n, got %q", value)
 	}
 	var selected []oracles.ParserShard
 	for ordinal, unit := range units {
-		if ordinal%n == i {
+		if ordinal%count == index {
 			selected = append(selected, unit)
 		}
 	}
 	return selected, nil
 }
-func selectedCSSParserShards(t *testing.T, units []oracles.ParserShard) []oracles.ParserShard {
-	t.Helper()
-	selected, err := selectCSSParserShards(os.Getenv("ADAMIC_TEST_SHARD"), units)
-	if err != nil {
-		t.Fatal(err)
+func selectedCssParserShards(test *testing.T, units []oracles.ParserShard) []oracles.ParserShard {
+	test.Helper()
+	selected, selectCssParserShardsError := selectCssParserShards(os.Getenv("ADAMIC_TEST_SHARD"), units)
+	if selectCssParserShardsError != nil {
+		test.Fatal(selectCssParserShardsError)
 	}
-	t.Logf("selected %d/%d shards, ADAMIC_TEST_SHARD=%q", len(selected), len(units), os.Getenv("ADAMIC_TEST_SHARD"))
+	test.Logf("selected %d/%d shards, ADAMIC_TEST_SHARD=%q", len(selected), len(units), os.Getenv("ADAMIC_TEST_SHARD"))
 	return selected
 }
 
@@ -148,73 +155,105 @@ func cssParserDifference(unit oracles.ParserShard, got, want string) string {
 	return ""
 }
 
-func checkCSSParserPostCSS(t *testing.T, unit oracles.ParserShard, inputs []string, want, got string) {
-	t.Helper()
+func checkCssParserPostCss(test *testing.T, unit oracles.ParserShard, inputs []string, want, got string) {
+	test.Helper()
 	goLines := strings.Split(strings.TrimSuffix(want, "\n"), "\n")
 	jsLines := strings.Split(strings.TrimSuffix(got, "\n"), "\n")
 	if len(goLines) != len(jsLines) {
-		t.Fatalf("library printed %d lines, Go %d", len(jsLines), len(goLines))
+		test.Fatalf("library printed %d lines, Go %d", len(jsLines), len(goLines))
 	}
 	gaps := 0
-	for i, line := range inputs {
-		if goLines[i*2] != jsLines[i*2] {
-			t.Fatalf("case marker differs at %d", unit.LowerBound+i)
+	for index, line := range inputs {
+		if goLines[index*2] != jsLines[index*2] {
+			test.Fatalf("case marker differs at %d", unit.LowerBound+index)
 		}
-		goAnswer, jsAnswer := goLines[i*2+1], jsLines[i*2+1]
+		goAnswer, jsAnswer := goLines[index*2+1], jsLines[index*2+1]
 		if goAnswer == jsAnswer {
 			continue
 		}
 		// Preserve the original narrowly proved astral-surrogate gap, for both dialects.
 		if line[2:] == `\\😀|a` &&
-			goAnswer == `error {"column":1,"endColumn":4,"endLine":1,"endOffset":5,"line":1,"name":"CssSyntaxError","offset":0,"reason":"Unknown word \\😀"}` &&
-			jsAnswer == `error {"column":1,"endColumn":3,"endLine":1,"endOffset":4,"line":1,"name":"CssSyntaxError","offset":0,"reason":"Unknown word \\\ud83d"}` {
+			goAnswer == `error {"column":1,"endColumn":4,"endLine":1,"endOffset":5,"line":1,`+
+				`"name":"CssSyntaxError","offset":0,"reason":"Unknown word \\😀"}` &&
+			jsAnswer == `error {"column":1,"endColumn":3,"endLine":1,"endOffset":4,"line":1,`+
+				`"name":"CssSyntaxError","offset":0,"reason":"Unknown word \\\ud83d"}` {
 			gaps++
 			continue
 		}
-		t.Errorf("case %d %q: unrecorded library difference: %s", unit.LowerBound+i, line, firstDifference(jsAnswer, goAnswer))
+		test.Errorf(
+			"case %d %q: unrecorded library difference: %s",
+			unit.LowerBound+index,
+			line,
+			firstDifference(jsAnswer, goAnswer),
+		)
 	}
-	t.Logf("PostCSS: %d exact agreements, %d occurrences of proved surrogate gap", len(inputs)-gaps, gaps)
+	test.Logf("PostCSS: %d exact agreements, %d occurrences of proved surrogate gap", len(inputs)-gaps, gaps)
 }
 
-type cssParserProgram struct{ name, main, c, javascript string }
+type cssParserProgram struct{ name, main, cFile, javascript string }
 
-func buildCSSParserProgram(t *testing.T, name, directory string) cssParserProgram {
-	t.Helper()
+func buildCssParserProgram(test *testing.T, name, directory string) cssParserProgram {
+	test.Helper()
 	main := filepath.Join(directory, "main.ts")
 	var files []string
-	for _, slice := range []string{"css", "selector", "values", "mediaquery", "cssstrings", "cssnumbers"} {
-		paths, err := filepath.Glob(filepath.Join(filepath.Dir(directory), slice, "*.ts"))
-		if err != nil {
-			t.Fatal(err)
+	for _, slice := range []string{"css", "selector", "values", "media_query", "css_strings", "css_numbers"} {
+		paths, globError := filepath.Glob(filepath.Join(filepath.Dir(directory), slice, "*.ts"))
+		if globError != nil {
+			test.Fatal(globError)
 		}
 		files = append(files, paths...)
 	}
-	files = append(files, repository+"/internal", repository+"/go.mod", repository+"/cohere/TypeScript", repository+"/cohere/TypeScript-shim")
-	dir := oracles.ParserProduct(t, oracles.ParserProductInputs{Name: name + " lowering and backends", Files: files, Flags: []string{"lower", "C", "JavaScript"}, Toolchain: runtime.Version() + "; checker " + corpusfiles.TypeScriptGoCommit}, func(dir string) error {
-		loaded, err := load.Load([]string{main})
-		if err != nil {
-			return err
+	files = append(
+		files,
+		repository+"/internal",
+		repository+"/go.mod",
+		repository+"/cohere/libraries/typescript_go",
+		repository+"/cohere/libraries/typescript_shim",
+	)
+	dir := oracles.ParserProduct(test, oracles.ParserProductInputs{
+		Name:      name + " lowering and backends",
+		Files:     files,
+		Flags:     []string{"lower", "C", "JavaScript"},
+		Toolchain: runtime.Version() + "; checker " + corpus_files.TypeScriptGoCommit,
+	}, func(dir string) error {
+		loaded, loadError := load.Load([]string{main})
+		if loadError != nil {
+			return loadError
 		}
-		program, err := lower.Lower(context.Background(), loaded)
-		if err != nil {
-			return err
+		program, lowerError := lower.Lower(context.Background(), loaded)
+		if lowerError != nil {
+			return lowerError
 		}
-		if err := os.WriteFile(filepath.Join(dir, "program.c"), []byte(native.C(program)), 0644); err != nil {
-			return err
+		if writeError := os.WriteFile(
+			filepath.Join(dir, "program.c"),
+			[]byte(native.C(program)),
+			0o644,
+		); writeError != nil {
+			return writeError
 		}
-		return os.WriteFile(filepath.Join(dir, "program.mjs"), []byte(javascript.JavaScript(program)), 0644)
+		return os.WriteFile(filepath.Join(dir, "program.mjs"), []byte(javascript.JavaScript(program)), 0o644)
 	})
-	return cssParserProgram{name: name, main: main, c: filepath.Join(dir, "program.c"), javascript: filepath.Join(dir, "program.mjs")}
+	return cssParserProgram{
+		name:       name,
+		main:       main,
+		cFile:      filepath.Join(dir, "program.c"),
+		javascript: filepath.Join(dir, "program.mjs"),
+	}
 }
-func buildCSSParserBinaries(t *testing.T, programs []cssParserProgram) []string {
-	t.Helper()
+func buildCssParserBinaries(test *testing.T, programs []cssParserProgram) []string {
+	test.Helper()
 	options := native_runtime.Options{Sanitize: true}
 	var binaries []string
 	for _, program := range programs {
-		dir := oracles.ParserProduct(t, oracles.ParserProductInputs{Name: program.name + " sanitized", Files: []string{program.c, repository + "/internal/native", repository + "/go.mod"}, Flags: native_runtime.Flags(options), Toolchain: buildcache.CompilerReport("clang")}, func(dir string) error {
-			source, err := os.ReadFile(program.c)
-			if err != nil {
-				return err
+		dir := oracles.ParserProduct(test, oracles.ParserProductInputs{
+			Name:      program.name + " sanitized",
+			Files:     []string{program.cFile, repository + "/internal/native", repository + "/go.mod"},
+			Flags:     native_runtime.Flags(options),
+			Toolchain: build_cache.CompilerReport("clang"),
+		}, func(dir string) error {
+			source, readError := os.ReadFile(program.cFile)
+			if readError != nil {
+				return readError
 			}
 			return native.Build(string(source), filepath.Join(dir, "parser"), options)
 		})
@@ -223,19 +262,24 @@ func buildCSSParserBinaries(t *testing.T, programs []cssParserProgram) []string 
 	return binaries
 }
 
-func buildCSSParserUnsanitized(t *testing.T, program cssParserProgram) string {
-	t.Helper()
+func buildCssParserUnsanitized(test *testing.T, program cssParserProgram) string {
+	test.Helper()
 	options := native_runtime.Options{}
-	dir := oracles.ParserProduct(t, oracles.ParserProductInputs{Name: "parser unsanitized for leaks", Files: []string{program.c, repository + "/internal/native", repository + "/go.mod"}, Flags: native_runtime.Flags(options), Toolchain: buildcache.CompilerReport("clang")}, func(dir string) error {
-		source, err := os.ReadFile(program.c)
-		if err != nil {
-			return err
+	dir := oracles.ParserProduct(test, oracles.ParserProductInputs{
+		Name:      "parser unsanitized for leaks",
+		Files:     []string{program.cFile, repository + "/internal/native", repository + "/go.mod"},
+		Flags:     native_runtime.Flags(options),
+		Toolchain: build_cache.CompilerReport("clang"),
+	}, func(dir string) error {
+		source, readError := os.ReadFile(program.cFile)
+		if readError != nil {
+			return readError
 		}
 		return native.Build(string(source), filepath.Join(dir, "parser"), options)
 	})
 	return filepath.Join(dir, "parser")
 }
-func cssParserASAN(leaks bool) []string {
+func cssParserAsan(leaks bool) []string {
 	if runtime.GOOS != "linux" {
 		return nil
 	}
@@ -244,48 +288,53 @@ func cssParserASAN(leaks bool) []string {
 	}
 	return []string{"ASAN_OPTIONS=detect_leaks=0"}
 }
-func checkCSSParserLeaks(t *testing.T, sanitized, unsanitized string, args ...string) {
-	t.Helper()
+func checkCssParserLeaks(test *testing.T, sanitized, unsanitized string, arguments ...string) {
+	test.Helper()
 	switch runtime.GOOS {
 	case "linux":
 		// The agreement's sanitized run has leak detection on (cssParserSanitizedAgreement), so one run checks
-		// output, ASan/UBSan and LeakSanitizer, as the printer's does. TestCSSParserSanitizedRunCatchesALeak holds it.
+		// output, ASan/UBSan and LeakSanitizer, as the printer's does. TestCssParserSanitizedRunCatchesALeak holds it.
 	case "darwin":
-		result := cssParserExecute(t, nil, "leaks", append([]string{"--atExit", "--", unsanitized}, args...)...)
+		result := cssParserExecute(test, nil, "leaks", append([]string{"--atExit", "--", unsanitized}, arguments...)...)
 		if result.exitCode != 0 {
-			t.Errorf("leaks: %s", result.stdout)
+			test.Errorf("leaks: %s", result.stdout)
 		}
 	default:
-		t.Fatalf("no leak check for %s", runtime.GOOS)
+		test.Fatalf("no leak check for %s", runtime.GOOS)
 	}
 }
 
-func TestThePortParsesAsGoCohereDoesUnion(t *testing.T) {
-	t.Parallel()
+func TestThePortParsesAsGoCohereDoesUnion(test *testing.T) {
+	test.Parallel()
 	// Compare every check ID against the complete live oracle enumeration.
-	keys := oracles.LoadParserCorpus(t).CaseKeys
-	witnesses := cssParserAllWitnesses(t)
+	keys := oracles.LoadParserCorpus(test).CaseKeys
+	witnesses := cssParserAllWitnesses(test)
 	units := oracles.ParserWithMutants(oracles.ParserAgreementShards(keys), keys, witnesses)
 	if len(units) != oracles.ParserShardCount {
-		t.Fatalf("shard count %d", len(units))
+		test.Fatalf("shard count %d", len(units))
 	}
-	verifyCSSParserUnion(t, keys, units, witnesses)
+	verifyCssParserUnion(test, keys, units, witnesses)
 	for mutation, ids := range witnesses {
-		t.Logf("mutant %s: %d witnesses in shard-%03d", mutants[mutation].name, len(ids), oracles.ParserMutantBucket(keys, mutation, ids))
+		test.Logf(
+			"mutant %s: %d witnesses in shard-%03d",
+			mutants[mutation].name,
+			len(ids),
+			oracles.ParserMutantBucket(keys, mutation, ids),
+		)
 	}
 
 	// Adding a repository file preserves every existing check's owner.
 	expanded := append(append([]string{}, keys...), "repository/new-fixture-for-union.css:0:C")
 	grown := oracles.ParserWithMutants(oracles.ParserAgreementShards(expanded), expanded, witnesses)
 	if len(grown) != len(units) {
-		t.Fatal("corpus growth changed the shard count")
+		test.Fatal("corpus growth changed the shard count")
 	}
 	owners := func(list []oracles.ParserShard, caseKeys []string) map[string]string {
 		result := make(map[string]string)
 		for _, unit := range list {
 			for _, group := range unit.Groups {
-				for _, i := range group.Cases {
-					result[oracles.ParserCaseKey(group.Kind, group.Mutation, caseKeys[i])] = unit.Name
+				for _, index := range group.Cases {
+					result[oracles.ParserCaseKey(group.Kind, group.Mutation, caseKeys[index])] = unit.Name
 				}
 			}
 		}
@@ -294,19 +343,23 @@ func TestThePortParsesAsGoCohereDoesUnion(t *testing.T) {
 	before, after := owners(units, keys), owners(grown, expanded)
 	for id, owner := range before {
 		if after[id] != owner {
-			t.Fatalf("adding a file moved %s from %s to %s", id, owner, after[id])
+			test.Fatalf("adding a file moved %s from %s to %s", id, owner, after[id])
 		}
 	}
-	if err := cssParserUnionError(expanded, grown, witnesses); err != nil {
-		t.Fatal(err)
+	if unionError := cssParserUnionError(expanded, grown, witnesses); unionError != nil {
+		test.Fatal(unionError)
 	}
-	if err := cssParserUnionError(keys, units[1:], witnesses); err == nil {
-		t.Fatal("missing cases survived")
+	if unionError := cssParserUnionError(keys, units[1:], witnesses); unionError == nil {
+		test.Fatal("missing cases survived")
 	}
 	duplicate := append(append([]oracles.ParserShard{}, units...), units[0])
 	duplicate[len(duplicate)-1].Name = "repeated-range"
-	if err := cssParserUnionError(keys, duplicate, witnesses); err == nil || !strings.Contains(err.Error(), "repeated case") {
-		t.Fatalf("duplicate: %v", err)
+	if unionError := cssParserUnionError(
+		keys,
+		duplicate,
+		witnesses,
+	); unionError == nil || !strings.Contains(unionError.Error(), "repeated case") {
+		test.Fatalf("duplicate: %v", unionError)
 	}
 	// A mutant's witness group split across two shards holds the same cases but runs the mutant twice.
 	split := oracles.ParserWithMutants(oracles.ParserAgreementShards(keys), keys, witnesses)
@@ -314,7 +367,7 @@ func TestThePortParsesAsGoCohereDoesUnion(t *testing.T) {
 	for index, group := range split[owner].Groups {
 		if group.Kind == "mutant" && group.Mutation == 0 {
 			if len(group.Cases) < 2 {
-				t.Fatalf("mutant 0's witness group holds %d cases, too few to split", len(group.Cases))
+				test.Fatalf("mutant 0's witness group holds %d cases, too few to split", len(group.Cases))
 			}
 			moved := group
 			moved.Cases = group.Cases[1:]
@@ -324,8 +377,12 @@ func TestThePortParsesAsGoCohereDoesUnion(t *testing.T) {
 			split[other].Groups = append(split[other].Groups, moved)
 		}
 	}
-	if err := cssParserUnionError(keys, split, witnesses); err == nil || !strings.Contains(err.Error(), "runs in 2 shards") {
-		t.Fatalf("split mutant group: %v", err)
+	if unionError := cssParserUnionError(
+		keys,
+		split,
+		witnesses,
+	); unionError == nil || !strings.Contains(unionError.Error(), "runs in 2 shards") {
+		test.Fatalf("split mutant group: %v", unionError)
 	}
 	// A mutant group missing one witness, or holding a case that isn't one, is refused.
 	for _, edit := range []struct {
@@ -347,39 +404,39 @@ func TestThePortParsesAsGoCohereDoesUnion(t *testing.T) {
 				edited[owner].Groups[index].Cases = edit.cases(group.Cases)
 			}
 		}
-		if err := cssParserUnionError(keys, edited, witnesses); err == nil {
-			t.Fatalf("a mutant group %s was accepted", edit.name)
+		if unionError := cssParserUnionError(keys, edited, witnesses); unionError == nil {
+			test.Fatalf("a mutant group %s was accepted", edit.name)
 		}
 	}
-	for _, n := range []int{1, 2, 7, len(units) + 1} {
+	for _, count := range []int{1, 2, 7, len(units) + 1} {
 		var all []oracles.ParserShard
-		for i := 0; i < n; i++ {
-			selected, err := selectCSSParserShards(fmt.Sprintf("%d/%d", i, n), units)
-			if err != nil {
-				t.Fatal(err)
+		for index := 0; index < count; index++ {
+			selected, selectCssParserShardsError := selectCssParserShards(fmt.Sprintf("%d/%d", index, count), units)
+			if selectCssParserShardsError != nil {
+				test.Fatal(selectCssParserShardsError)
 			}
 			all = append(all, selected...)
 		}
-		if err := cssParserUnionError(keys, all, witnesses); err != nil {
-			t.Fatal(err)
+		if unionError := cssParserUnionError(keys, all, witnesses); unionError != nil {
+			test.Fatal(unionError)
 		}
 	}
 	for _, bad := range []string{"1", "0/0", "-1/2", "2/2", "x/2", "0/1/2"} {
-		if _, err := selectCSSParserShards(bad, units); err == nil {
-			t.Fatalf("accepted %q", bad)
+		if _, selectCssParserShardsError := selectCssParserShards(bad, units); selectCssParserShardsError == nil {
+			test.Fatalf("accepted %q", bad)
 		}
 	}
 }
-func TestCSSParserPlantedDisagreement(t *testing.T) {
-	t.Parallel()
-	corpus := oracles.LoadParserCorpus(t)
+func TestCssParserPlantedDisagreement(test *testing.T) {
+	test.Parallel()
+	corpus := oracles.LoadParserCorpus(test)
 	units := oracles.ParserAgreementShards(corpus.CaseKeys)
 	owner := ""
 	for _, unit := range units {
 		for _, group := range unit.Groups {
 			if group.Kind == "agreement" {
-				for _, i := range group.Cases {
-					if i == 0 {
+				for _, index := range group.Cases {
+					if index == 0 {
 						owner = unit.Name
 					}
 				}
@@ -387,39 +444,59 @@ func TestCSSParserPlantedDisagreement(t *testing.T) {
 		}
 	}
 	if owner == "" {
-		t.Fatal("planted case absent")
+		test.Fatal("planted case absent")
 	}
-	binary, err := os.Executable()
-	if err != nil {
-		t.Fatal(err)
+	binary, executableError := os.Executable()
+	if executableError != nil {
+		test.Fatal(executableError)
 	}
-	result := cssParserExecute(t, []string{"ADAMIC_CSS_PARSER_DISAGREEMENT_PROBE=1"}, binary, "-test.run=^TestThePortParsesAsGoCohereDoes_[0-9]{3}$", "-test.timeout=90s", "-test.v", "-test.parallel=4")
+	result := cssParserExecute(
+		test,
+		[]string{"ADAMIC_CSS_PARSER_DISAGREEMENT_PROBE=1"},
+		binary,
+		"-test.run=^TestThePortParsesAsGoCohereDoes_[0-9]{3}$",
+		"-test.timeout=90s",
+		"-test.v",
+		"-test.parallel=4",
+	)
 	topOwner := "TestThePortParsesAsGoCohereDoes_" + strings.TrimPrefix(owner, "shard-")
 	prefix := "--- FAIL: TestThePortParsesAsGoCohereDoes_"
-	if result.exitCode != 1 || len(result.stderr) != 0 || strings.Count(string(result.stdout), prefix) != 1 || !strings.Contains(string(result.stdout), "--- FAIL: "+topOwner+" (") || !strings.Contains(string(result.stdout), "planted disagreement") {
-		t.Fatalf("expected only %s to catch %s: exit %d\n%s\n%s", topOwner, corpus.CaseKeys[0], result.exitCode, result.stdout, result.stderr)
+	if result.exitCode != 1 ||
+		len(result.stderr) != 0 ||
+		strings.Count(string(result.stdout), prefix) != 1 ||
+		!strings.Contains(string(result.stdout), "--- FAIL: "+topOwner+" (") ||
+		!strings.Contains(string(result.stdout), "planted disagreement") {
+		test.Fatalf(
+			"expected only %s to catch %s: exit %d\n%s\n%s",
+			topOwner,
+			corpus.CaseKeys[0],
+			result.exitCode,
+			result.stdout,
+			result.stderr,
+		)
 	}
-	t.Logf("planted disagreement %s caught by exactly %s", corpus.CaseKeys[0], topOwner)
+	test.Logf("planted disagreement %s caught by exactly %s", corpus.CaseKeys[0], topOwner)
 }
 
-func cssParserTopProbe(t *testing.T, ordinal int) {
-	t.Helper()
-	corpus := oracles.LoadParserCorpus(t)
+func cssParserTopProbe(test *testing.T, ordinal int) {
+	test.Helper()
+	corpus := oracles.LoadParserCorpus(test)
 	unit := oracles.ParserAgreementShards(corpus.CaseKeys)[ordinal]
 	for _, group := range unit.Groups {
 		if group.Kind == "agreement" {
-			var want, got strings.Builder
-			for local, i := range group.Cases {
-				fmt.Fprintf(&want, "case %d\n%s\n", local, corpus.Answers[i])
+			var want strings.Builder
+			var got strings.Builder
+			for local, index := range group.Cases {
+				fmt.Fprintf(&want, "case %d\n%s\n", local, corpus.Answers[index])
 				fmt.Fprintf(&got, "case %d\n", local)
-				if i == 0 {
+				if index == 0 {
 					got.WriteString("planted disagreement\n")
 				} else {
-					fmt.Fprintf(&got, "%s\n", corpus.Answers[i])
+					fmt.Fprintf(&got, "%s\n", corpus.Answers[index])
 				}
 			}
 			if difference := cssParserDifference(group, got.String(), want.String()); difference != "" {
-				t.Fatal(difference)
+				test.Fatal(difference)
 			}
 		}
 	}

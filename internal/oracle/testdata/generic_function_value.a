@@ -1,5 +1,5 @@
 function identity<T>(x: T): T {
- return x;
+    return x;
 }
 const stringIdentity: (s: string) => string = identity;
 const numberIdentity: (n: number) => number = identity;
@@ -12,6 +12,6 @@ console.log(arrayIdentity([3, 4]).join(','));
 console.log(['one', 'two'].map(identity).join(','));
 console.log([2, 5].map(identity).join(','));
 function apply(f: (s: string) => string): string {
- return f('callback');
+    return f('callback');
 }
 console.log(apply(identity));

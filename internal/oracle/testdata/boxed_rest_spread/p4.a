@@ -1,5 +1,5 @@
 type A = number | string;
-const values: A[] = [1, "two"];
+const values: A[] = [1, 'two'];
 function target(original: A[], ...rest: A[]): void {
     rest.push(3);
     console.log(String(original === rest));

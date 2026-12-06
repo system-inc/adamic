@@ -22,7 +22,7 @@ func main() {
 func generate() error {
 	for _, spec := range []struct{ directory, file, constants, count, name, helper string }{
 		{"json", "top_portmatchesgocohere_test.go", "top_shared_test.go", "testPortMatchesGoCohereShards", "TestPortMatchesGoCohere", "jsonPortTopShard"},
-		{"markdowninline", "shard_units_test.go", "shards_test.go", "testMarkdownInlineShards", "TestMarkdownInline", "runInlineUnit"},
+		{"markdown_inline", "shard_units_test.go", "shards_test.go", "testMarkdownInlineShards", "TestMarkdownInline", "runInlineUnit"},
 	} {
 		directory := filepath.Join("stage1", "cohere", spec.directory)
 		source, err := os.ReadFile(filepath.Join(directory, spec.constants))
@@ -38,7 +38,7 @@ func generate() error {
 			return err
 		}
 		var out strings.Builder
-		if spec.directory == "markdowninline" {
+		if spec.directory == "markdown_inline" {
 			existing, err := os.ReadFile(filepath.Join(directory, spec.file))
 			if err != nil {
 				return err

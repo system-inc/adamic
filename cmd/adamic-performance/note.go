@@ -26,7 +26,9 @@ func compareNote(previous *snapshot, current snapshot) string {
 	if len(apart.shared) > 0 {
 		return "not compared: " + strings.Join(slices.Concat(apart.shared, apart.compile, apart.execute), "; ")
 	}
-	var moved, named, notCompared []string
+	var moved []string
+	var named []string
+	var notCompared []string
 	if len(apart.compile) > 0 {
 		notCompared = append(notCompared, "compile not compared: "+strings.Join(apart.compile, "; "))
 	} else {
@@ -69,7 +71,14 @@ func compareCompile(previous, current compile) (moved, named []string) {
 			if direction == "" {
 				continue
 			}
-			moved = append(moved, fmt.Sprintf("%s %s %d to %d ms (%s)", entry.Name, measure.name, measure.before.Median, measure.after.Median, direction))
+			moved = append(moved, fmt.Sprintf(
+				"%s %s %d to %d ms (%s)",
+				entry.Name,
+				measure.name,
+				measure.before.Median,
+				measure.after.Median,
+				direction,
+			))
 		}
 	}
 	for _, entry := range previous.Programs {
@@ -83,10 +92,10 @@ func compareCompile(previous, current compile) (moved, named []string) {
 // movedDirection is how a spread moved: faster when its new range is wholly below the old one and slower when it is
 // wholly above, and only when its median moved more than the floor (movedFloor) as well. Otherwise it is empty, and the
 // number reads level, an end shared between the ranges included, and a median that moved exactly the floor too: on a
-// loaded box sort's 163 to 168 ms, 5 ms at a 5 ms floor, read slower for a commit that changed nothing (J-n5vnrtq). Ranges alone fire on noise at few rounds: for a
-// number that didn't change, the chance its new rounds land wholly on one side is 2 in C(2n, n), 2 in 20 at 3
-// rounds, so nine execute numbers named a false move on about 61% of commits that changed nothing (#hed1mkb, Adamic's
-// ruling, from J-45rkvr9's sort 239 to 236 ms).
+// loaded box sort's 163 to 168 ms, 5 ms at a 5 ms floor, read slower for a commit that changed nothing (J-n5vnrtq).
+// Ranges alone fire on noise at few rounds: for a number that didn't change, the chance its new rounds land wholly on
+// one side is 2 in C(2n, n), 2 in 20 at 3 rounds, so nine execute numbers named a false move on about 61% of commits
+// that changed nothing (#hed1mkb, Adamic's ruling, from J-45rkvr9's sort 239 to 236 ms).
 func movedDirection(before, after spread) string {
 	if delta := after.Median - before.Median; max(delta, -delta) <= movedFloor(before.Median) {
 		return ""
@@ -131,7 +140,14 @@ func compareExecute(previous, current execute) (moved, named []string) {
 		}
 		old, now := before.Native.judged(before.Judge), entry.Execution.Native.judged(entry.Execution.Judge)
 		if direction := movedDirection(old, now); direction != "" {
-			moved = append(moved, fmt.Sprintf("%s native %s %d to %d ms (%s)", entry.Name, entry.Execution.Judge, old.Median, now.Median, direction))
+			moved = append(moved, fmt.Sprintf(
+				"%s native %s %d to %d ms (%s)",
+				entry.Name,
+				entry.Execution.Judge,
+				old.Median,
+				now.Median,
+				direction,
+			))
 		}
 	}
 	for _, entry := range previous.Programs {
@@ -160,14 +176,54 @@ func incomparable(previous, current snapshot) differences {
 		name          string
 		before, after string
 	}{
-		{half: &found.shared, name: "machine.name", before: strconv.Quote(previous.Machine.Name), after: strconv.Quote(current.Machine.Name)},
-		{half: &found.shared, name: "machine.cpu", before: strconv.Quote(previous.Machine.CPU), after: strconv.Quote(current.Machine.CPU)},
-		{half: &found.shared, name: "machine.cores", before: strconv.Itoa(previous.Machine.Cores), after: strconv.Itoa(current.Machine.Cores)},
-		{half: &found.shared, name: "tools.adamic", before: strconv.Quote(previous.Tools.Adamic), after: strconv.Quote(current.Tools.Adamic)},
-		{half: &found.shared, name: "tools.clang", before: strconv.Quote(previous.Tools.Clang), after: strconv.Quote(current.Tools.Clang)},
-		{half: &found.execute, name: "tools.node", before: strconv.Quote(previous.Tools.Node), after: strconv.Quote(current.Tools.Node)},
-		{half: &found.compile, name: "compile.rounds", before: strconv.Itoa(previous.Compile.Rounds), after: strconv.Itoa(current.Compile.Rounds)},
-		{half: &found.execute, name: "execute.rounds", before: strconv.Itoa(previous.Execute.Rounds), after: strconv.Itoa(current.Execute.Rounds)},
+		{
+			half:   &found.shared,
+			name:   "machine.name",
+			before: strconv.Quote(previous.Machine.Name),
+			after:  strconv.Quote(current.Machine.Name),
+		},
+		{
+			half:   &found.shared,
+			name:   "machine.cpu",
+			before: strconv.Quote(previous.Machine.Cpu),
+			after:  strconv.Quote(current.Machine.Cpu),
+		},
+		{
+			half:   &found.shared,
+			name:   "machine.cores",
+			before: strconv.Itoa(previous.Machine.Cores),
+			after:  strconv.Itoa(current.Machine.Cores),
+		},
+		{
+			half:   &found.shared,
+			name:   "tools.adamic",
+			before: strconv.Quote(previous.Tools.Adamic),
+			after:  strconv.Quote(current.Tools.Adamic),
+		},
+		{
+			half:   &found.shared,
+			name:   "tools.clang",
+			before: strconv.Quote(previous.Tools.Clang),
+			after:  strconv.Quote(current.Tools.Clang),
+		},
+		{
+			half:   &found.execute,
+			name:   "tools.node",
+			before: strconv.Quote(previous.Tools.Node),
+			after:  strconv.Quote(current.Tools.Node),
+		},
+		{
+			half:   &found.compile,
+			name:   "compile.rounds",
+			before: strconv.Itoa(previous.Compile.Rounds),
+			after:  strconv.Itoa(current.Compile.Rounds),
+		},
+		{
+			half:   &found.execute,
+			name:   "execute.rounds",
+			before: strconv.Itoa(previous.Execute.Rounds),
+			after:  strconv.Itoa(current.Execute.Rounds),
+		},
 	} {
 		// A previous snapshot with no execute half has nothing of it to differ from: compareExecute names it first
 		// measured.
@@ -187,6 +243,11 @@ func unmeasuredSnapshot(previous snapshot, commit string, reason string) snapsho
 	kept := previous
 	kept.Commit = commit
 	kept.Unmeasured = reason
-	kept.Note = fmt.Sprintf("unmeasured at %s: %s; numbers are %s's", shortSha(commit), reason, shortSha(previous.MeasuredCommit))
+	kept.Note = fmt.Sprintf(
+		"unmeasured at %s: %s; numbers are %s's",
+		shortSha(commit),
+		reason,
+		shortSha(previous.MeasuredCommit),
+	)
 	return kept
 }

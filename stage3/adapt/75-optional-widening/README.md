@@ -12,11 +12,11 @@ sites, add runtime initialization, or weaken checker options.
 
 ## Owner proofs and ranking
 
-| Owner family | Additions or correction | Inventory sites cleared |
-|---|---|---:|
-| `Type` and parallel `UnionOrIntersectionType` cache declarations | `resolvedBaseConstraint?: Type`, `resolvedIndexType?: IndexType`, `resolvedStringIndexType?: IndexType` | 14 |
-| `JsonSourceFile` | `extendedSourceFiles?: string[]`, internal `configFileSpecs?: ConfigFileSpecs` | 8 |
-| `SymbolVisibilityResult` | `errorModuleName?: string \| undefined` | 2 |
+| Owner family                                                     | Additions or correction                                                                                 | Inventory sites cleared |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ----------------------: |
+| `Type` and parallel `UnionOrIntersectionType` cache declarations | `resolvedBaseConstraint?: Type`, `resolvedIndexType?: IndexType`, `resolvedStringIndexType?: IndexType` |                      14 |
+| `JsonSourceFile`                                                 | `extendedSourceFiles?: string[]`, internal `configFileSpecs?: ConfigFileSpecs`                          |                       8 |
+| `SymbolVisibilityResult`                                         | `errorModuleName?: string \| undefined`                                                                 |                       2 |
 
 The cache properties are genuinely absent immediately after `createType` creates
 a type. `createIntersectionType` and `getUnionTypeFromSortedList` populate flags,

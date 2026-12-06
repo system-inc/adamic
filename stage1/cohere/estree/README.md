@@ -4,7 +4,6 @@ Acceptance disagreements fall from 984 to five, all proved raw-input refusals.
 All 11,717 Go refusals reject on native; the full gate and 22 driver mutants pass.
 Pushed checkpoints, commands, outputs and gap programs are recorded in FOLLOWUP.md.
 
-
 # Non-JSON ESTree slice
 
 The claim and origin survey are in this directory's `CLAIM.md`. This unit uses

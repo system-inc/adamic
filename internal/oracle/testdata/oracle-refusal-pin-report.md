@@ -70,7 +70,7 @@ go test -c -overlay /tmp/5jnptpn-mutants/overlay.json \
   -o /tmp/5jnptpn-mutants/oracle-mutant.test ./internal/oracle
 ```
 
-The overlay maps the absolute internal/lower/diagnostics.go path to
+The overlay maps the absolute internal/lower/refused.go path to
 /tmp/5jnptpn-mutants/diagnostics.go. It names no test source.
 Run the binary from internal/oracle with -test.v and -test.run selecting all
 four new pins. With both variables unset, all four pass and exit is 0.

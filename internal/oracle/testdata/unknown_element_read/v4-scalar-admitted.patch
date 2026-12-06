@@ -1,14 +1,15 @@
---- a/internal/lower/element_fit.go
-+++ b/internal/lower/element_fit.go
-@@ -201,6 +201,11 @@
+diff --git a/internal/lower/lowering_element_fit.go b/internal/lower/lowering_element_fit.go
+--- a/internal/lower/lowering_element_fit.go
++++ b/internal/lower/lowering_element_fit.go
+@@ -256,6 +256,11 @@
  						if literal {
  							held, heldKnown = built, true
  						}
-+						if l.isArrayType(slot) && !l.mutableContainer(slot) &&
++						if lowering.isArrayType(slot) && !lowering.mutableContainer(slot) &&
 +							viewedArguments[index].Flags()&checker.TypeFlagsUnknown != 0 &&
 +							(held == ir.Number || held == ir.Boolean || held == ir.MaybeNumber) {
 +							continue
 +						}
- 						as, asKnown := l.kept(viewedArguments[index])
- 						mismatch := &elementMismatch{stored: storedArguments[index], read: viewedArguments[index], held: held, as: as}
- 						switch {
+ 						as, asKnown := lowering.kept(viewedArguments[index])
+ 						mismatch := &elementMismatch{
+ 							stored: storedArguments[index],

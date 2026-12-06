@@ -11,18 +11,18 @@ type AdamicJsonRecoveryValue = string | number | boolean | null | AdamicJsonReco
 interface AdamicJsonRecoveryObject { [key: string]: AdamicJsonRecoveryValue | undefined; }
 `
 
-func jsonObjectArmFixture(t *testing.T, body string) string {
-	t.Helper()
-	path := filepath.Join(t.TempDir(), "main.ts")
-	if err := os.WriteFile(path, []byte(jsonObjectArmTypes+body), 0o644); err != nil {
-		t.Fatal(err)
+func jsonObjectArmFixture(test *testing.T, body string) string {
+	test.Helper()
+	path := filepath.Join(test.TempDir(), "main.ts")
+	if writeError := os.WriteFile(path, []byte(jsonObjectArmTypes+body), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	return path
 }
 
-func TestJSONObjectArmReadsKey(t *testing.T) {
-	t.Parallel()
-	path := jsonObjectArmFixture(t, `
+func TestJsonObjectArmReadsKey(test *testing.T) {
+	test.Parallel()
+	path := jsonObjectArmFixture(test, `
 function convertToJson(): AdamicJsonRecoveryValue | undefined {
     const object: AdamicJsonRecoveryObject = { answer: 42 };
     return object;
@@ -30,79 +30,79 @@ function convertToJson(): AdamicJsonRecoveryValue | undefined {
 const object = convertToJson() as AdamicJsonRecoveryObject;
 console.log(object["answer"] === 42 ? "42" : "wrong");
 `)
-	checkJSONObjectArmAgreement(t, path, "42\n")
+	checkJsonObjectArmAgreement(test, path, "42\n")
 }
 
-func TestJSONObjectArmKeepsUndefined(t *testing.T) {
-	t.Parallel()
-	path := jsonObjectArmFixture(t, `
+func TestJsonObjectArmKeepsUndefined(test *testing.T) {
+	test.Parallel()
+	path := jsonObjectArmFixture(test, `
 function convertToJson(): AdamicJsonRecoveryValue | undefined { return undefined; }
 const object = convertToJson() as AdamicJsonRecoveryObject | undefined;
 console.log(object === undefined ? "true" : "wrong");
 `)
-	checkJSONObjectArmAgreement(t, path, "true\n")
+	checkJsonObjectArmAgreement(test, path, "true\n")
 }
 
-func checkJSONObjectArmAgreement(t *testing.T, path, stdout string) {
-	t.Helper()
-	node := onNode(t, path)
+func checkJsonObjectArmAgreement(test *testing.T, path, stdout string) {
+	test.Helper()
+	node := onNode(test, path)
 	if node.exitCode != 0 || string(node.stdout) != stdout || len(node.stderr) != 0 {
-		t.Fatalf("Node: exit %d stdout %q stderr %q", node.exitCode, node.stdout, node.stderr)
+		test.Fatalf("Node: exit %d stdout %q stderr %q", node.exitCode, node.stdout, node.stderr)
 	}
-	program, err := lowered(t, path)
-	if err != nil {
-		t.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
-	native, _ := natively(t, program)
-	for backend, result := range map[string]run{"native": native, "JavaScript": onJavaScriptBackend(t, program)} {
+	native, _ := natively(test, program)
+	for backend, result := range map[string]run{"native": native, "JavaScript": onJavaScriptBackend(test, program)} {
 		if difference := disagreement(node, result); difference != "" {
-			t.Errorf("%s: %s", backend, difference)
+			test.Errorf("%s: %s", backend, difference)
 		}
 	}
 }
 
-func TestJSONObjectArmRejectsArray(t *testing.T) {
-	t.Parallel()
-	checkJSONObjectArmLie(t, "const value: AdamicJsonRecoveryValue[] = []; return value;")
+func TestJsonObjectArmRejectsArray(test *testing.T) {
+	test.Parallel()
+	checkJsonObjectArmLie(test, "const value: AdamicJsonRecoveryValue[] = []; return value;")
 }
 
-func TestJSONObjectArmRejectsNull(t *testing.T) {
-	t.Parallel()
-	checkJSONObjectArmLie(t, "return null;")
+func TestJsonObjectArmRejectsNull(test *testing.T) {
+	test.Parallel()
+	checkJsonObjectArmLie(test, "return null;")
 }
 
-func TestJSONObjectArmRejectsString(t *testing.T) {
-	t.Parallel()
-	checkJSONObjectArmLie(t, `return "wrong";`)
+func TestJsonObjectArmRejectsString(test *testing.T) {
+	test.Parallel()
+	checkJsonObjectArmLie(test, `return "wrong";`)
 }
 
-func TestJSONObjectArmRejectsNumber(t *testing.T) {
-	t.Parallel()
-	checkJSONObjectArmLie(t, "return 42;")
+func TestJsonObjectArmRejectsNumber(test *testing.T) {
+	test.Parallel()
+	checkJsonObjectArmLie(test, "return 42;")
 }
 
 // The witness observes whether the cast itself stops, without reading any record key.
-func checkJSONObjectArmLie(t *testing.T, conversion string) {
-	t.Helper()
-	path := jsonObjectArmFixture(t, `
+func checkJsonObjectArmLie(test *testing.T, conversion string) {
+	test.Helper()
+	path := jsonObjectArmFixture(test, `
 function convertToJson(): AdamicJsonRecoveryValue | undefined { `+conversion+` }
 console.log("casting");
 const object = convertToJson() as AdamicJsonRecoveryObject;
 console.log("cast returned");
 `)
-	node := onNode(t, path)
+	node := onNode(test, path)
 	if node.exitCode != 0 || string(node.stdout) != "casting\ncast returned\n" || len(node.stderr) != 0 {
-		t.Fatalf("Node: exit %d stdout %q stderr %q", node.exitCode, node.stdout, node.stderr)
+		test.Fatalf("Node: exit %d stdout %q stderr %q", node.exitCode, node.stdout, node.stderr)
 	}
-	program, err := lowered(t, path)
-	if err != nil {
-		t.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
-	native, _ := natively(t, program)
+	native, _ := natively(test, program)
 	const stderr = "adamic: panic: cast failed: this AdamicJsonRecoveryValue | undefined is not a AdamicJsonRecoveryObject\n"
-	for backend, result := range map[string]run{"native": native, "JavaScript": onJavaScriptBackend(t, program)} {
+	for backend, result := range map[string]run{"native": native, "JavaScript": onJavaScriptBackend(test, program)} {
 		if result.exitCode != 70 || string(result.stdout) != "casting\n" || string(result.stderr) != stderr {
-			t.Errorf("%s: exit %d stdout %q stderr %q", backend, result.exitCode, result.stdout, result.stderr)
+			test.Errorf("%s: exit %d stdout %q stderr %q", backend, result.exitCode, result.stdout, result.stderr)
 		}
 	}
 }

@@ -1,5 +1,5 @@
 {
-  "name": "with statement underlined whole",
-  "from": "start + 4",
-  "to": "node.end"
+    "name": "with statement underlined whole",
+    "from": "start + 4",
+    "to": "node.end"
 }

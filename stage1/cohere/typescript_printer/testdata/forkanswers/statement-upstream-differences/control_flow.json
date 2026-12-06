@@ -1,0 +1,10 @@
+{
+ "digest": "61573b94b6f4507420b448b348c232f988c86f60dc9b23d089ce3b179b2afc98",
+ "answers": [
+  {"case":"(function named(){for(let i=0;i<3;i++){f(i);}})","key":"f70f5a00e7d55cf9","output":"(function named() {\n    for(let i = 0; i < 3; i++) {\n        f(i);\n    }\n});\n"},
+  {"case":"(function named(){if(x){f();}else{g();}})","key":"17983a7b8c7054fc","output":"(function named() {\n    if(x) {\n        f();\n    }\n    else {\n        g();\n    }\n});\n"},
+  {"case":"(function named(){switch(x){case 1:f();break;default:g();}})","key":"81226bad1ae079ca","output":"(function named() {\n    switch(x) {\n        case 1:\n            f();\n            break;\n        default:\n            g();\n    }\n});\n"},
+  {"case":"(function named(){try{f();}catch(e){g(e);}finally{h();}})","key":"c29c777ca3610b8d","output":"(function named() {\n    try {\n        f();\n    }\n    catch(e) {\n        g(e);\n    }\n    finally {\n        h();\n    }\n});\n"},
+  {"case":"(function named(){while(x){f();}})","key":"aea792049f92275f","output":"(function named() {\n    while(x) {\n        f();\n    }\n});\n"}
+ ]
+}

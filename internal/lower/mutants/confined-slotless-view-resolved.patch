@@ -1,8 +1,7 @@
 diff --git a/internal/lower/narrowing_view_origins.go b/internal/lower/narrowing_view_origins.go
-index 581b3843d3..ed72fbcbda 100644
 --- a/internal/lower/narrowing_view_origins.go
 +++ b/internal/lower/narrowing_view_origins.go
-@@ -119,7 +119,7 @@ func (origins *narrowingViewOrigins) allResolved() bool {
+@@ -50,7 +50,7 @@
  		}
  	}
  	for key := range origins.sites {

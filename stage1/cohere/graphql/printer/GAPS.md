@@ -21,25 +21,30 @@ nonexistent file corpus.
 ## 1. Nested constructor initialization boundary
 
 **Observation:** `gaps/nestedConstructor.ts` imports `gaps/nestedInner.ts` and
-constructs Inner while initializing Holder. Node prints `ready`. Stage 0 refuses
+constructs Inner while initializing Holder. Node prints `ready`. Stage 0 refused
 Inner.show's call to Inner.read, at nestedInner.ts:5:29, as this escaping a
 constructor before all fields are set. Inner.label was already assigned. The
 fixture's padding comment preserves the source offsets that expose the refusal.
 
 **Inference from lowering:** the outer constructor's numeric `unsetUntil`
-boundary survives nested class instantiation and is consulted while lowering an
-inner method, without belonging to that method's source/function. See
-`internal/lower/class_inheritance.go`, `class.go` and initialization checks. This
-is a conservative false refusal, not evidence of an escaping partially
-initialized object.
+boundary survived nested class instantiation and was consulted while lowering an
+inner method, without belonging to that method's source/function. This was a
+conservative false refusal, not evidence of an escaping partially initialized
+object.
 
-**Workaround:** construct Documents at the call site and pass it into Printer's
-constructor. The parser remains unchanged and no compiler or runtime code is
-modified. `TestPrinterConstructorGap` requires Node's success and the exact
-refusal category; removing the gap must update this report and the workaround.
+Closed by adamic 304e74e9ac (a class first lowered from inside another
+constructor judges its methods without that constructor's unset point): it
+lowers, and native under the sanitizer and the JavaScript backend print what
+Node prints (`TestPrinterClosedGaps`).
+
+**Workaround, removed:** Printer's constructor took a Documents the caller had
+constructed, because constructing it inside drew this refusal. Printer's
+constructor now constructs Documents from the settings itself, and the corpus
+and mutant tests compile and run it.
 
 ```sh
-go test -v -count=1 ./stage1/cohere/graphql/printer -run TestPrinterConstructorGap > /tmp/graphql-printer-constructor-gap.log 2>&1
+go test -count=1 ./stage1/cohere/graphql/printer -run '^TestProduct_GraphQlPrinterClosedGapNestedConstructor$'
+go test -v -count=1 ./stage1/cohere/graphql/printer -run '^TestPrinterClosedGaps$'
 ```
 
 ## 2. Go cohere and Prettier disagree on whitespace-only files
@@ -49,13 +54,13 @@ empty string for the five corpus entries below. Go cohere rejects each. The port
 preserves Go's exact errors, so universal parity with both upstreams is currently
 impossible. No valid formatted document differs from either Prettier build.
 
-| Corpus index (zero-based) | Input (escaped) | Go error |
-|---|---|---|
-| 717 | empty string | Syntax Error: Unexpected <EOF>. (1:1) |
-| 1482 | one ASCII space | Syntax Error: Unexpected <EOF>. (1:2) |
-| 2381 | \n\r | Syntax Error: Unexpected <EOF>. (3:1) |
-| 2934 | \r | Syntax Error: Unexpected <EOF>. (2:1) |
-| 3526 | one ASCII space, duplicate | Syntax Error: Unexpected <EOF>. (1:2) |
+| Corpus index (zero-based) | Input (escaped)            | Go error                              |
+| ------------------------- | -------------------------- | ------------------------------------- |
+| 717                       | empty string               | Syntax Error: Unexpected <EOF>. (1:1) |
+| 1482                      | one ASCII space            | Syntax Error: Unexpected <EOF>. (1:2) |
+| 2381                      | \n\r                       | Syntax Error: Unexpected <EOF>. (3:1) |
+| 2934                      | \r                         | Syntax Error: Unexpected <EOF>. (2:1) |
+| 3526                      | one ASCII space, duplicate | Syntax Error: Unexpected <EOF>. (1:2) |
 
 The file wrapper converts CRLF and lone CR to LF before parsing. Consequently
 \n\r is parsed as two LFs. It removes and restores a UTF-8 BOM on successful
@@ -76,11 +81,11 @@ ADAMIC_GRAPHQL_PRETTIER=/tmp/graphql-printer-prettier go test -v -count=1 ./stag
 mutants lower and run successfully, then fail the byte comparison on native and
 Node. A compile failure is not credited as a caught mutant.
 
-| Mutation | First caught output line | Evidence |
-|---|---|---|
-| Ignore available line width in fits | 3 | A long emoji argument remains flat instead of wrapping. |
-| Attach an end-of-line comment as a leading comment | 547 | Comments after braces, fields and arguments move to the next line/node. |
-| Trim each block string line | 541 | Two semantic indentation spaces are lost from the string. |
+| Mutation                                           | First caught output line | Evidence                                                                |
+| -------------------------------------------------- | ------------------------ | ----------------------------------------------------------------------- |
+| Ignore available line width in fits                | 3                        | A long emoji argument remains flat instead of wrapping.                 |
+| Attach an end-of-line comment as a leading comment | 547                      | Comments after braces, fields and arguments move to the next line/node. |
+| Trim each block string line                        | 541                      | Two semantic indentation spaces are lost from the string.               |
 
 See results/printer-tests.log for the differing bytes and successful sanitizer
 runs. These checks prove width, comment placement and block-string preservation

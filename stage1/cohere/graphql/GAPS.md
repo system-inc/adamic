@@ -20,21 +20,24 @@ graphql-js's parser hands each of its list helpers (`any`, `many`, `optionalMany
 
 ```ts
 function total(items: readonly string[], measure: (item: string) => number): number {
-	let sum = 0;
-	for (const item of items) {
-		sum += measure(item);
-	}
-	return sum;
+    let sum = 0;
+    for(const item of items) {
+        sum += measure(item);
+    }
+    return sum;
 }
 try {
-	console.log(`${total(['a', 'bb'], (item) => {
-		if (item.length > 1) {
-			throw new Error(`too long: ${item}`);
-		}
-		return item.length;
-	})}`);
-} catch (error) {
-	console.log(error instanceof Error ? error.message : '?');
+    console.log(
+        `${total(['a', 'bb'], (item) => {
+            if(item.length > 1) {
+                throw new Error(`too long: ${item}`);
+            }
+            return item.length;
+        })}`,
+    );
+}
+catch(error) {
+    console.log(error instanceof Error ? error.message : '?');
 }
 ```
 
@@ -52,12 +55,13 @@ graphql-js's parser throws what `this.unexpected()` and `syntaxError()` return.
 
 ```ts
 function unexpected(at: number): Error {
-	return new Error(`Unexpected token at ${at}.`);
+    return new Error(`Unexpected token at ${at}.`);
 }
 try {
-	throw unexpected(3);
-} catch (error) {
-	console.log(error instanceof Error ? error.message : '?');
+    throw unexpected(3);
+}
+catch(error) {
+    console.log(error instanceof Error ? error.message : '?');
 }
 ```
 
@@ -69,7 +73,7 @@ stage 0 can't lower throwing an Error that isn't made where it's thrown or caugh
 
 ## Cooking a string without `String.fromCodePoint`
 
-The gitignore slice's gap 1 again: `String.fromCodePoint` and `String.fromCharCode` are in docs/0.1.md's library and don't lower on any branch, main at 4ff4657 included. A GraphQL string's `\u` escapes need them: graphql-js cooks each escape into the character it names, and a value can name any of the 1,112,064 scalar values. No table of them is small enough to embed.
+The gitignore slice's gap 1 again: `String.fromCodePoint` and `String.fromCharCode` are in documentation/0.1.md's library and don't lower on any branch, main at 4ff4657 included. A GraphQL string's `\u` escapes need them: graphql-js cooks each escape into the character it names, and a value can name any of the 1,112,064 scalar values. No table of them is small enough to embed.
 
 **Around it:** every string the lexer gives, a token's value or an error's message, is in the output form the test compares: printable ASCII as itself but a backslash as two, and any other code point as `\u{HEX}` (lexer.ts, `escaped` and `written`). A cooked escape is written straight into that form from its code point, and a raw stretch of the source is put into it by `escaped`; the Go side writes Go cohere's cooked strings in the same form, so the comparison sees every character of every value. Names, numbers and keywords are ASCII letters, digits, `_`, `.`, `+` and `-`, which the form writes as themselves, so every comparison the parser makes on a token's value is unchanged. When `String.fromCodePoint` lowers, the values go back to being the text itself and only the driver writes the form.
 
@@ -79,8 +83,8 @@ A lone surrogate, which only an error message's slice through a surrogate pair m
 
 - **gitignore's gap 2, the bitwise operators.** `readEscapedUnicodeVariableWidth` builds its code point as `(point << 4) | readHexDigit(code)`, a signed 32-bit result, and stops when it goes negative: a digit that isn't one, or a shift into the sign bit. The port writes it as arithmetic with both of those tests spelled out; the sign bit is the edge one mutant below sits on. `read16BitHexCode` ORs four shifted digits, where a -1 makes the whole negative; the port tests for a -1, then adds.
 - **gitignore's gap 3, a call to a method declared later.** It shaped this port more than any other. A recursive descent parser is mutually recursive: `parseValueLiteral`, `parseList`, `parseObject` and `parseObjectField` call each other, and so do `parseSelectionSet`, `parseSelection`, `parseField` and `parseFragment`. With gap 3 no order of methods lowers a cycle, so each cycle is one self-recursive method (`parseValueLiteral` and `parseSelectionSet`), with the others written inside it where they're called and marked with their names. The other methods are callee first.
-- **suppression's gap 2, `return undefined` from a function returning an array or undefined.** graphql-js's optional lists (`parseDirectives`, `optionalMany` and the rest) return a list or undefined. The port's return the field's `Value`, a `List` or `Undefined`, and the extensions test `.kind` where graphql-js tests for undefined.
-- **mediaquery's gaps 4 and 5, the cycle rule.** A node holding the list of nodes it was built from is cycle-capable to 0.1's rule, and a document's lists can be long, which rules out growing each by copying, as the mediaquery port does. Each node's children are indexes into the document's table of nodes, as the values port keeps them. And graphql-js's tokens are a doubly linked list, each holding the token before it: a cycle by design, which the rule rightly refuses. The parser never walks the list backwards, so the lexer keeps the tokens in an array, in the list's order, and `parseComments` walks the array.
+- **suppression's gap 2, `return undefined` from a function returning an array or undefined.** graphql-js's optional lists (`parseDirectives`, `optionalMany` and the rest) return a list or undefined. The port's return the field's `ValueType`, a `List` or `Undefined`, and the extensions test `.kind` where graphql-js tests for undefined.
+- **media_query's gaps 4 and 5, the cycle rule.** A node holding the list of nodes it was built from is cycle-capable to 0.1's rule, and a document's lists can be long, which rules out growing each by copying, as the media_query port does. Each node's children are indexes into the document's table of nodes, as the values port keeps them. And graphql-js's tokens are a doubly linked list, each holding the token before it: a cycle by design, which the rule rightly refuses. The parser never walks the list backwards, so the lexer keeps the tokens in an array, in the list's order, and `parseComments` walks the array.
 
 ## What lowered as written
 
@@ -108,8 +112,8 @@ The suppression slice's GAPS.md has Node 24.21.0 failing a `writev` with EINVAL 
 
 On the 30,426 texts above, every side's output identical, unsanitized, each run three times, back to back:
 
-| | Native | Node | Go cohere |
-|---|---|---|---|
+|               | Native         | Node           | Go cohere      |
+| ------------- | -------------- | -------------- | -------------- |
 | the whole run | 3.07 to 3.17 s | 1.37 to 1.44 s | 1.44 to 1.51 s |
 
 Go cohere's time is `Parse` on every text with every answer formatted into memory, not written out. Native is about twice Node and Go here, unlike the format walk and the suppression index, where it beats Node. Under callgrind, on 3,259 of the texts:
@@ -129,5 +133,5 @@ The driver's own reading of the cases was quadratic at first: each escape in a l
 ## Composed printer
 
 The formatter is ported in [printer](printer/README.md), using this parser
-unchanged. Its [gap report](printer/GAPS.md) records the compiler workaround,
+unchanged. Its [gap report](printer/GAPS.md) records a compiler gap since closed,
 exact Go parity and five upstream whitespace-only differences with Prettier.

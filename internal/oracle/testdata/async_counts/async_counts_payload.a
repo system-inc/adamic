@@ -3,5 +3,7 @@ async function keep(seed: Promise<string>): Promise<string> {
     await Promise.resolve();
     return value + ':after';
 }
-function start(): Promise<string> { return keep(Promise.resolve(['payload', 'value'].join('-'))); }
+function start(): Promise<string> {
+    return keep(Promise.resolve(['payload', 'value'].join('-')));
+}
 console.log(await start());

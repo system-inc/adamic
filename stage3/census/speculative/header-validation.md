@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/census/speculative/evidence/.
+
 Added exact in-place a-check headers to four checker-error controls.
 Gate.aCheck checked every committed speculative .a file: five files, zero mismatches.
 Four type errors matched TS1101 or TS1064; one NotYet passed without a header.

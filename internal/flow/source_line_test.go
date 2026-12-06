@@ -14,57 +14,72 @@ import (
 )
 
 // This census uses statement() receivers, never expression Type() receivers.
-func TestEveryStatementIsClassified(t *testing.T) {
-	t.Parallel()
+func TestEveryStatementIsClassified(test *testing.T) {
+	test.Parallel()
 	classified := map[string]string{}
 	for _, name := range []string{"SourceLine", "Debugger", "Break", "Continue", "AllocateEnvironment"} {
 		classified[name] = "reads and writes nothing"
 	}
-	for _, name := range []string{"WriteLine", "Declare", "Assign", "Evaluate", "Panic", "SetIndex", "SetProperty", "Return", "Throw"} {
+	for _, name := range []string{
+		"WriteLine",
+		"Declare",
+		"Assign",
+		"Evaluate",
+		"Panic",
+		"SetIndex",
+		"SetProperty",
+		"Return",
+		"Throw",
+	} {
 		classified[name] = "operands or stores"
 	}
 	for _, name := range []string{"If", "Loop", "Block", "ForOf", "Switch", "Try", "Labeled"} {
 		classified[name] = "nested control flow"
 	}
 	found := map[string]bool{}
-	files, err := filepath.Glob("../ir/*.go")
-	if err != nil {
-		t.Fatal(err)
+	files, globError := filepath.Glob("../ir/*.go")
+	if globError != nil {
+		test.Fatal(globError)
 	}
 	for _, path := range files {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
 		}
-		file, err := parser.ParseFile(token.NewFileSet(), path, nil, 0)
-		if err != nil {
-			t.Fatal(err)
+		file, parseFileError := parser.ParseFile(token.NewFileSet(), path, nil, 0)
+		if parseFileError != nil {
+			test.Fatal(parseFileError)
 		}
 		for _, decl := range file.Decls {
 			method, ok := decl.(*ast.FuncDecl)
 			if !ok || method.Recv == nil || method.Name.Name != "statement" {
 				continue
 			}
-			name := method.Recv.List[0].Type.(*ast.Ident).Name
+			receiver, isIdentifier := method.Recv.List[0].Type.(*ast.Ident)
+			if !isIdentifier {
+				test.Errorf("%s: a statement method's receiver is %T, not a plain name", path, method.Recv.List[0].Type)
+				continue
+			}
+			name := receiver.Name
 			found[name] = true
 			if classified[name] == "" {
-				t.Errorf("statement %s is unclassified", name)
+				test.Errorf("statement %s is unclassified", name)
 			}
 		}
 	}
 	for name := range classified {
 		if !found[name] {
-			t.Errorf("classified nonstatement %s", name)
+			test.Errorf("classified nonstatement %s", name)
 		}
 	}
 	// Exhaustive statement dispatchers must explicitly recognize metadata. Reflection
 	// walkers see only File and Line, neither an operand nor a nested statement.
 	dispatchers := 0
-	err = filepath.WalkDir("..", func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
+	walkError := filepath.WalkDir("..", func(path string, entry fs.DirEntry, pathError error) error {
+		if pathError != nil {
+			return pathError
 		}
-		if d.IsDir() {
-			if d.Name() == "testdata" || d.Name() == "performance" {
+		if entry.IsDir() {
+			if entry.Name() == "testdata" || entry.Name() == "performance" {
 				return filepath.SkipDir
 			}
 			return nil
@@ -72,9 +87,9 @@ func TestEveryStatementIsClassified(t *testing.T) {
 		if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 			return nil
 		}
-		file, err := parser.ParseFile(token.NewFileSet(), path, nil, 0)
-		if err != nil {
-			return err
+		file, parseFileError := parser.ParseFile(token.NewFileSet(), path, nil, 0)
+		if parseFileError != nil {
+			return parseFileError
 		}
 		ast.Inspect(file, func(node ast.Node) bool {
 			sw, ok := node.(*ast.TypeSwitchStmt)
@@ -83,16 +98,20 @@ func TestEveryStatementIsClassified(t *testing.T) {
 			}
 			debugger, source, exhaustive := false, false, false
 			for _, clause := range sw.Body.List {
-				c := clause.(*ast.CaseClause)
-				for _, choice := range c.List {
-					if s, ok := choice.(*ast.SelectorExpr); ok {
-						debugger = debugger || s.Sel.Name == "Debugger"
-						source = source || s.Sel.Name == "SourceLine"
+				caseClause, isCaseClause := clause.(*ast.CaseClause)
+				if !isCaseClause {
+					test.Errorf("%s: a type switch holds a %T among its cases", path, clause)
+					continue
+				}
+				for _, choice := range caseClause.List {
+					if expression, ok := choice.(*ast.SelectorExpr); ok {
+						debugger = debugger || expression.Sel.Name == "Debugger"
+						source = source || expression.Sel.Name == "SourceLine"
 					}
 				}
-				if c.List == nil {
-					ast.Inspect(c, func(n ast.Node) bool {
-						if call, ok := n.(*ast.CallExpr); ok {
+				if caseClause.List == nil {
+					ast.Inspect(caseClause, func(node ast.Node) bool {
+						if call, ok := node.(*ast.CallExpr); ok {
 							if id, ok := call.Fun.(*ast.Ident); ok && id.Name == "panic" {
 								exhaustive = true
 							}
@@ -104,50 +123,59 @@ func TestEveryStatementIsClassified(t *testing.T) {
 			if debugger {
 				dispatchers++
 				if !source {
-					t.Errorf("%s: statement dispatcher loses SourceLine (exhaustive=%t)", path, exhaustive)
+					test.Errorf("%s: statement dispatcher loses SourceLine (exhaustive=%t)", path, exhaustive)
 				}
 			}
 			return true
 		})
 		return nil
 	})
-	if err != nil {
-		t.Fatal(err)
+	if walkError != nil {
+		test.Fatal(walkError)
 	}
 	if dispatchers < 4 {
-		t.Fatalf("census found only %d dispatchers", dispatchers)
+		test.Fatalf("census found only %d dispatchers", dispatchers)
 	}
-	typ := reflect.TypeOf(ir.SourceLine{})
-	if typ.NumField() != 2 || typ.Field(0).Type.Kind() != reflect.String || typ.Field(1).Type.Kind() != reflect.Int {
-		t.Fatal("SourceLine acquired executable fields")
+	sourceLineType := reflect.TypeOf(ir.SourceLine{})
+	if sourceLineType.NumField() != 2 ||
+		sourceLineType.Field(0).Type.Kind() != reflect.String ||
+		sourceLineType.Field(1).Type.Kind() != reflect.Int {
+		test.Fatal("SourceLine acquired executable fields")
 	}
-	t.Logf("%d statement kinds; %d explicit dispatchers; SourceLine reads and writes nothing", len(found), dispatchers)
+	test.Logf(
+		"%d statement kinds; %d explicit dispatchers; SourceLine reads and writes nothing",
+		len(found),
+		dispatchers,
+	)
 }
 
-func TestSourceLineHasNoFlowInstruction(t *testing.T) {
-	t.Parallel()
-	program := &ir.Program{Main: []ir.Statement{ir.SourceLine{File: "fixture.a", Line: 3}, ir.Evaluate{Value: ir.NumberConstant{Value: 42}}}}
+func TestSourceLineHasNoFlowInstruction(test *testing.T) {
+	test.Parallel()
+	program := &ir.Program{Main: []ir.Statement{
+		ir.SourceLine{File: "fixture.a", Line: 3},
+		ir.Evaluate{Value: ir.NumberConstant{Value: 42}},
+	}}
 	graph := Build(program, -1)
 	count := 0
 	for _, block := range graph.Blocks {
 		count += len(block.Instructions)
 	}
 	if count != 1 {
-		t.Fatalf("SourceLine changed flow: %d instructions", count)
+		test.Fatalf("SourceLine changed flow: %d instructions", count)
 	}
 }
 
 // CheckDebugProgram is the external lowerer's test bridge into the ordinary
 // four-check corpus. A unique fixture path keeps its marked IR out of products.
-func CheckDebugProgram(t *testing.T, path string, program *ir.Program) {
-	t.Helper()
-	absolute, err := filepath.Abs(path)
-	if err != nil {
-		t.Fatal(err)
+func CheckDebugProgram(test *testing.T, path string, program *ir.Program) {
+	test.Helper()
+	absolute, absolutePathError := filepath.Abs(path)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	entry := &loweredProgram{}
 	entry.once.Do(func() { entry.program = program })
 	loweredPrograms.Store(absolute, entry)
-	t.Cleanup(func() { loweredPrograms.Delete(absolute) })
-	checkAllFlowProgram(t, path)
+	test.Cleanup(func() { loweredPrograms.Delete(absolute) })
+	checkAllFlowProgram(test, path)
 }

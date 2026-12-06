@@ -17,8 +17,8 @@ import (
 
 // Runtime evidence stays runnable while the separate @types/node loader lands.
 // Build IR directly, and compare both backends with independent source on Node.
-func TestNodeBufferRuntimeWithoutDeclarations(t *testing.T) {
-	t.Parallel()
+func TestNodeBufferRuntimeWithoutDeclarations(test *testing.T) {
+	test.Parallel()
 	program := &ir.Program{}
 	call := func(name string, encoding int, returns ir.Type, arguments ...ir.Expression) ir.Expression {
 		return ir.NodeBufferCall{Function: name, Encoding: encoding, Returns: returns, Arguments: arguments}
@@ -36,7 +36,14 @@ func TestNodeBufferRuntimeWithoutDeclarations(t *testing.T) {
 		return call("buffer_copy", 0, ir.Uint8Array, ir.ArrayLiteral{Elements: elements, Element: ir.Number})
 	}
 	stringify := func(buffer ir.Expression, encoding int) ir.Expression {
-		return call("buffer_string", encoding, ir.String, buffer, ir.NumberConstant{Value: 0}, ir.NumberConstant{Value: math.Inf(1)})
+		return call(
+			"buffer_string",
+			encoding,
+			ir.String,
+			buffer,
+			ir.NumberConstant{Value: 0},
+			ir.NumberConstant{Value: math.Inf(1)},
+		)
 	}
 	print := func(value ir.Expression) {
 		program.Main = append(program.Main, ir.WriteLine{Stream: ir.Stdout, Value: value})
@@ -45,18 +52,37 @@ func TestNodeBufferRuntimeWithoutDeclarations(t *testing.T) {
 	source.WriteString("import { Buffer } from 'node:buffer'; import { createHash } from 'node:crypto';\n")
 	for _, value := range []string{"", "YQ==", " Y W\nJ\tj = = ", "YWJj====", "-__v", "Y!W@J#j"} {
 		print(stringify(call("buffer_from", 2, ir.Uint8Array, text(value)), 3))
-		quoted, _ := json.Marshal(value)
+		quoted, encodeError := json.Marshal(value)
+		if encodeError != nil {
+			test.Fatal(encodeError)
+		}
 		fmt.Fprintf(&source, "console.log(Buffer.from(%s,'base64').toString('hex'));\n", quoted)
 	}
 	for _, value := range []string{"", "abc", "héllo 🌍", "a\x00b"} {
 		print(stringify(call("buffer_from", 0, ir.Uint8Array, text(value)), 2))
-		quoted, _ := json.Marshal(value)
+		quoted, encodeError := json.Marshal(value)
+		if encodeError != nil {
+			test.Fatal(encodeError)
+		}
 		fmt.Fprintf(&source, "console.log(Buffer.from(%s,'utf8').toString('base64'));\n", quoted)
 	}
-	for _, values := range [][]int{{0xe0, 0x80, 0x80}, {0xe2, 0x82}, {0xf0, 0x90, 0x80, 0x41}, {0xed, 0xa0, 0x80}, {0xf4, 0x90, 0x80, 0x80}} {
+	for _, values := range [][]int{
+		{0xe0, 0x80, 0x80},
+		{0xe2, 0x82},
+		{0xf0, 0x90, 0x80, 0x41},
+		{0xed, 0xa0, 0x80},
+		{0xf4, 0x90, 0x80, 0x80},
+	} {
 		print(stringify(call("buffer_from", 0, ir.Uint8Array, stringify(bytes(values), 0)), 3))
-		encoded, _ := json.Marshal(values)
-		fmt.Fprintf(&source, "console.log(Buffer.from(Buffer.from(%s).toString('utf8'),'utf8').toString('hex'));\n", encoded)
+		encoded, encodeError := json.Marshal(values)
+		if encodeError != nil {
+			test.Fatal(encodeError)
+		}
+		fmt.Fprintf(
+			&source,
+			"console.log(Buffer.from(Buffer.from(%s).toString('utf8'),'utf8').toString('hex'));\n",
+			encoded,
+		)
 	}
 	random := rand.New(rand.NewSource(0x12345678))
 	for sample := 0; sample < 32; sample++ {
@@ -66,34 +92,46 @@ func TestNodeBufferRuntimeWithoutDeclarations(t *testing.T) {
 		}
 		decoded := stringify(bytes(values), 1)
 		print(stringify(call("buffer_from", 1, ir.Uint8Array, decoded), 3))
-		print(call("hash_digest", 0, ir.String, call("hash_update", 0, ir.Object, call("hash_new", 0, ir.Object), decoded)))
-		encoded, _ := json.Marshal(values)
-		fmt.Fprintf(&source, "{ const text=Buffer.from(%s).toString('utf16le'); console.log(Buffer.from(text,'utf16le').toString('hex')); console.log(createHash('sha256').update(text).digest('hex')); }\n", encoded)
+		print(call(
+			"hash_digest",
+			0,
+			ir.String,
+			call("hash_update", 0, ir.Object, call("hash_new", 0, ir.Object), decoded),
+		))
+		encoded, encodeError := json.Marshal(values)
+		if encodeError != nil {
+			test.Fatal(encodeError)
+		}
+		fmt.Fprintf(
+			&source,
+			"{ const text=Buffer.from(%s).toString('utf16le'); console.log(Buffer.from(text,'utf16le').toString('hex')); console.log(createHash('sha256').update(text).digest('hex')); }\n",
+			encoded,
+		)
 	}
-	directory := t.TempDir()
+	directory := test.TempDir()
 	oracle := filepath.Join(directory, "oracle.mjs")
-	if err := os.WriteFile(oracle, []byte(source.String()), 0o644); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(oracle, []byte(source.String()), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	runner, err := filepath.Abs("../../oracle/node.mjs")
-	if err != nil {
-		t.Fatal(err)
+	runner, absolutePathError := filepath.Abs("../../oracle/node.mjs")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	want := runWithInput(t, "", "node", runner, oracle)
+	want := runWithInput(test, "", "node", runner, oracle)
 	generated := filepath.Join(directory, "generated.mjs")
-	if err := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	if got := runWithInput(t, "", "node", runner, generated); got != want {
-		t.Fatalf("JavaScript stdout differs from Node: got %q, want %q", got, want)
+	if got := runWithInput(test, "", "node", runner, generated); got != want {
+		test.Fatalf("JavaScript stdout differs from Node: got %q, want %q", got, want)
 	}
 	for _, sanitize := range []bool{false, true} {
 		binary := filepath.Join(directory, "native")
-		if err := Build(C(program), binary, native_runtime.Options{Sanitize: sanitize}); err != nil {
-			t.Fatal(err)
+		if buildError := Build(C(program), binary, native_runtime.Options{Sanitize: sanitize}); buildError != nil {
+			test.Fatal(buildError)
 		}
-		if got := runWithInput(t, "", binary); got != want {
-			t.Fatalf("native stdout differs from Node (sanitize %v): got %q, want %q", sanitize, got, want)
+		if got := runWithInput(test, "", binary); got != want {
+			test.Fatalf("native stdout differs from Node (sanitize %v): got %q, want %q", sanitize, got, want)
 		}
 	}
 }

@@ -1,7 +1,7 @@
-diff --git a/internal/lower/invariance.go b/internal/lower/invariance.go
+diff --git a/internal/lower/lowering_invariance.go b/internal/lower/lowering_invariance.go
 index 038adb0822..dacd87328e 100644
---- a/internal/lower/invariance.go
-+++ b/internal/lower/invariance.go
+--- a/internal/lower/lowering_invariance.go
++++ b/internal/lower/lowering_invariance.go
 @@ -673,9 +673,6 @@ func (l *lowering) sameUnionView(from, to *checker.Type) bool {
  		return false
  	}

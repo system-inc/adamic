@@ -16,7 +16,7 @@ import (
 // runtimeObjectTagsHarness makes a Map's, a Set's and a string's iterator, reads their shapes through volatile
 // pointers, so each comparison is made at run time on the addresses the link gave them, and then asks
 // adamic_object_tag and adamic_object_to_string of each, of a WeakMap, a WeakSet and a Promise, and of a program's
-// own object and NULL, which have no tag.
+// own object and `NULL`, which have no tag.
 const runtimeObjectTagsHarness = `#include "adamic.h"
 #include "async.h"
 #include <stdio.h>
@@ -77,24 +77,24 @@ int main(void) {
 // answer its own tag (Runtime's condition 1 on #eksbz4c, head T): by running it, never by reasoning. The rows the
 // release binary prints for the six library objects it can make are ir.LibraryObjectTags', so the native answers and
 // the Go table can't drift (Runtime's condition 4); a matchAll iterator, which needs a compiled pattern, is held to
-// the table by TestRuntimeObjectTagsAreIRs' reading of the source and to Node by the oracle's rows.
-func TestRuntimeIteratorShapesStayDistinctInRelease(t *testing.T) {
-	t.Parallel()
-	binary := filepath.Join(t.TempDir(), "object-tags")
-	if err := Build(runtimeObjectTagsHarness, binary, native_runtime.Options{Release: true}); err != nil {
-		t.Fatal(err)
+// the table by TestRuntimeObjectTagsAreIrs' reading of the source and to Node by the oracle's rows.
+func TestRuntimeIteratorShapesStayDistinctInRelease(test *testing.T) {
+	test.Parallel()
+	binary := filepath.Join(test.TempDir(), "object-tags")
+	if buildError := Build(runtimeObjectTagsHarness, binary, native_runtime.Options{Release: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
 	want := "shared 0\ncollection 110\n"
 	for _, name := range []string{"MapIterator", "SetIterator", "StringIterator", "WeakMap", "WeakSet", "Promise"} {
 		tag := ir.LibraryObjectTag(name)
 		if tag == "" {
-			t.Fatalf("ir.LibraryObjectTags has no row for %s", name)
+			test.Fatalf("ir.LibraryObjectTags has no row for %s", name)
 		}
 		want += fmt.Sprintf("%s tag [object %s]\n", name, tag)
 	}
 	want += "own none [object Object]\nundefined none [object Object]\n"
-	if got := runWithInput(t, "", binary); got != want {
-		t.Fatalf("adamic_object_tag in a ThinLTO release binary:\ngot  %q\nwant %q", got, want)
+	if got := runWithInput(test, "", binary); got != want {
+		test.Fatalf("adamic_object_tag in a ThinLTO release binary:\ngot  %q\nwant %q", got, want)
 	}
 }
 
@@ -103,19 +103,20 @@ var runtimeObjectTagLiteral = regexp.MustCompile(`"\[object ([^"\]]+)\]"`)
 
 // adamic_object_tag is the only native spelling of a library tag (Runtime's condition 4): map_set.c's object_tags
 // spells exactly ir.LibraryObjectTags' rows, in order, and no other runtime file spells any of them.
-func TestRuntimeObjectTagsAreIRs(t *testing.T) {
-	t.Parallel()
+func TestRuntimeObjectTagsAreIrs(test *testing.T) {
+	test.Parallel()
 	directory := filepath.Join("..", "native_runtime", "c")
-	source, err := os.ReadFile(filepath.Join(directory, "map_set.c"))
-	if err != nil {
-		t.Fatal(err)
+	source, readError := os.ReadFile(filepath.Join(directory, "map_set.c"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	start := strings.Index(string(source), "static adamic_string object_tags[] = {")
 	end := strings.Index(string(source)[max(start, 0):], "};")
 	if start < 0 || end < 0 {
-		t.Fatal("map_set.c no longer holds object_tags")
+		test.Fatal("map_set.c no longer holds object_tags")
 	}
-	var spelled, want []string
+	var spelled []string
+	var want []string
 	for _, match := range runtimeObjectTagLiteral.FindAllStringSubmatch(string(source)[start:start+end], -1) {
 		spelled = append(spelled, match[1])
 	}
@@ -125,19 +126,19 @@ func TestRuntimeObjectTagsAreIRs(t *testing.T) {
 		tags[row.Tag] = true
 	}
 	if !slices.Equal(spelled, want) {
-		t.Fatalf("map_set.c's object_tags spells %q, want ir.LibraryObjectTags' %q", spelled, want)
+		test.Fatalf("map_set.c's object_tags spells %q, want ir.LibraryObjectTags' %q", spelled, want)
 	}
-	entries, err := os.ReadDir(directory)
-	if err != nil {
-		t.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(directory)
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	for _, entry := range entries {
 		if entry.IsDir() || (!strings.HasSuffix(entry.Name(), ".c") && !strings.HasSuffix(entry.Name(), ".h")) {
 			continue
 		}
-		text, err := os.ReadFile(filepath.Join(directory, entry.Name()))
-		if err != nil {
-			t.Fatal(err)
+		text, readError := os.ReadFile(filepath.Join(directory, entry.Name()))
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		found := 0
 		for _, match := range runtimeObjectTagLiteral.FindAllStringSubmatch(string(text), -1) {
@@ -149,7 +150,7 @@ func TestRuntimeObjectTagsAreIRs(t *testing.T) {
 			found -= len(want)
 		}
 		if found != 0 {
-			t.Errorf("%s spells a library tag outside adamic_object_tag's object_tags", entry.Name())
+			test.Errorf("%s spells a library tag outside adamic_object_tag's object_tags", entry.Name())
 		}
 	}
 }

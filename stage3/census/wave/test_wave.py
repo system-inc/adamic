@@ -367,18 +367,18 @@ class ReuseTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             stream = root / "go-list.json"
-            stream.write_text(json.dumps({"Dir": str(root / "bridge/tsgo/spec")}) + "\n"
+            stream.write_text(json.dumps({"Dir": str(root / "bridge/typescript_go/spec")}) + "\n"
                               + json.dumps({"Dir": "/usr/local/go/src/fmt"}) + "\n")
             deps = build_dependencies(stream, root)
-            self.assertEqual(deps, {"bridge/tsgo/spec": False})
+            self.assertEqual(deps, {"bridge/typescript_go/spec": False})
             class RecordedBuild(Wave):
                 def make(self, phase, label, patches, source, scratch, store, path):
                     calls.append((phase, patches))
                     if phase == "build":
                         (scratch / "census-deps.json").write_text(
-                            json.dumps({"Dir": str(source / "bridge/tsgo/spec")}))
+                            json.dumps({"Dir": str(source / "bridge/typescript_go/spec")}))
 
-            paths = ("stage3/adapt/99-thing/adapt.cjs", "bridge/tsgo/spec/new.go", "README.md")
+            paths = ("stage3/adapt/99-thing/adapt.cjs", "bridge/typescript_go/spec/new.go", "README.md")
             heads = [{"paths": [path], "patch": f"{i}.patch"} for i, path in enumerate(paths, 1)]
             calls = []
             wave = RecordedBuild({"heads": heads}, "entry", root)

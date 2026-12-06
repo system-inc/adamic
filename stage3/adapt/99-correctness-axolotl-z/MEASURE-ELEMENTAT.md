@@ -81,13 +81,13 @@ all initializers infer an any result, with the errors below except baseline.
 Exact types, signatures, declarations and every core diagnostic are in stock.json.
 
 | Candidate | Adamic types exit, all 79 roots | ES2020 core diagnostics | Whole-core JS identical, comments kept / removed | Ordinary binder first stop |
-| --- | ---: | --- | --- | --- |
-| baseline | 0 | none | yes / yes | core.ts:1076:100 |
-| direct | 0 | TS2550, TS2339 | yes / yes | core.ts:1326:26 |
-| probeOnly | 0 | TS2550 | yes / yes | core.ts:1077:27 |
-| callOnly | 0 | TS2339 | yes / yes | core.ts:1076:100 |
-| satisfies | 0 | TS2559, TS2550, TS2339 | yes / yes | core.ts:1326:26 |
-| indexed | 0 | TS7015, TS7015 | no / no | core.ts:1326:26 |
+| --------- | ------------------------------: | ----------------------- | ------------------------------------------------ | -------------------------- |
+| baseline  |                               0 | none                    | yes / yes                                        | core.ts:1076:100           |
+| direct    |                               0 | TS2550, TS2339          | yes / yes                                        | core.ts:1326:26            |
+| probeOnly |                               0 | TS2550                  | yes / yes                                        | core.ts:1077:27            |
+| callOnly  |                               0 | TS2339                  | yes / yes                                        | core.ts:1076:100           |
+| satisfies |                               0 | TS2559, TS2550, TS2339  | yes / yes                                        | core.ts:1326:26            |
+| indexed   |                               0 | TS7015, TS7015          | no / no                                          | core.ts:1326:26            |
 
 Every stock ES2024 core check has zero semantic diagnostics. Every ordinary
 binder row above is Refused, "a cast the runtime can't check". The standard

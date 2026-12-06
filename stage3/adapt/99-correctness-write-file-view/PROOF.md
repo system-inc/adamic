@@ -4,18 +4,18 @@ Source base: 8e3a784aa5a601f57342c07b68f145fe56252c21.
 TypeScript: v6.0.3, 050880ce59e30b356b686bd3144efe24f875ebc8.
 All measurements use private scratch copies; no shared checkout is adapted.
 
-| Check | Observation |
-|---|---|
-| Whole-owner contract | LF/CRLF; drift, half states, missing, duplicate, overload, moved, parse-error and mixed-ending refusal; no-write replay and restoring replay; bytes/mtimes preserved |
-| Node witness | Real before/after owner bodies; receiver-sensitive calls, getter, later reassignment, captured identity and own .call agree |
-| JavaScript | 604 source files, 1,208 comparison pairs / 2,416 emits, comments retained and removed; only patchWriteFileEnsuringDirectory differs, exactly by the alias and redirected read |
-| Main / candidate full sys.ts census | 59 → 58 unique findings; exactly one gone, zero new and zero changed |
-| Gone finding | Refused, refusal_scan, sys.ts:1385:31: a method read as a value (writeFile would lose its object, and this with it) |
-| Restoring mutant | 59 findings, exactly main again; the target returns in refusal_scan |
-| Stock tsc 6.0.3 | Actual CLI, all 79 roots, exit 0 for main, candidate and mutant |
-| adamic types | All sorted 79 roots, exit 0 for main, candidate and mutant |
-| Upstream declarations | Separate npm ci then node_modules/.bin/hereby dts on main/candidate; both files byte-identical, exact diffs empty |
-| Carried lane count | 2,200 captures and 4,627 callback calls on each side; source hashes exactly match the counted main/candidate in typescript/price-sys-public at 3ecc182ad4c79a8783e4b673c01d977d046e515e |
+| Check                               | Observation                                                                                                                                                                             |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Whole-owner contract                | LF/CRLF; drift, half states, missing, duplicate, overload, moved, parse-error and mixed-ending refusal; no-write replay and restoring replay; bytes/mtimes preserved                    |
+| Node witness                        | Real before/after owner bodies; receiver-sensitive calls, getter, later reassignment, captured identity and own .call agree                                                             |
+| JavaScript                          | 604 source files, 1,208 comparison pairs / 2,416 emits, comments retained and removed; only patchWriteFileEnsuringDirectory differs, exactly by the alias and redirected read           |
+| Main / candidate full sys.ts census | 59 → 58 unique findings; exactly one gone, zero new and zero changed                                                                                                                    |
+| Gone finding                        | Refused, refusal_scan, sys.ts:1385:31: a method read as a value (writeFile would lose its object, and this with it)                                                                     |
+| Restoring mutant                    | 59 findings, exactly main again; the target returns in refusal_scan                                                                                                                     |
+| Stock tsc 6.0.3                     | Actual CLI, all 79 roots, exit 0 for main, candidate and mutant                                                                                                                         |
+| adamic types                        | All sorted 79 roots, exit 0 for main, candidate and mutant                                                                                                                              |
+| Upstream declarations               | Separate npm ci then node_modules/.bin/hereby dts on main/candidate; both files byte-identical, exact diffs empty                                                                       |
+| Carried lane count                  | 2,200 captures and 4,627 callback calls on each side; source hashes exactly match the counted main/candidate in typescript/price-sys-public at 3ecc182ad4c79a8783e4b673c01d977d046e515e |
 
 The exact declaration SHA-256 values are:
 

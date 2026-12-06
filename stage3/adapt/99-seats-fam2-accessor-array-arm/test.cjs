@@ -4,15 +4,18 @@ const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const path = require('node:path');
 const ts = require('typescript');
-const {plan} = require('./adapt.cjs');
+const { plan } = require('./adapt.cjs');
 assert.equal(ts.version, '6.0.3');
 assert.equal(process.argv.length, 3, 'usage: node test.cjs TREE');
 
 const tree = path.resolve(process.argv[2]);
 const ref = 'refs/stage3/' + path.basename(__dirname);
 const file = 'src/compiler/checker.ts';
-const show = side => execFileSync('git', ['-C', tree, 'show', `${ref}-${side}:${file}`],
-    { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+const show = (side) =>
+    execFileSync('git', ['-C', tree, 'show', `${ref}-${side}:${file}`], {
+        encoding: 'utf8',
+        maxBuffer: 16 * 1024 * 1024,
+    });
 const before = show('before');
 const after = show('after');
 const expected = 'T | AccessorDeclaration | (T | AccessorDeclaration)[]';
@@ -23,8 +26,8 @@ function nodes(text) {
     const factories = [];
     const serializers = [];
     function visit(node) {
-        if (ts.isFunctionDeclaration(node) && node.name?.text === 'makeSerializePropertySymbol') factories.push(node);
-        if (ts.isFunctionExpression(node) && node.name?.text === 'serializePropertySymbol') serializers.push(node);
+        if(ts.isFunctionDeclaration(node) && node.name?.text === 'makeSerializePropertySymbol') factories.push(node);
+        if(ts.isFunctionExpression(node) && node.name?.text === 'serializePropertySymbol') serializers.push(node);
         ts.forEachChild(node, visit);
     }
     visit(source);
@@ -32,13 +35,16 @@ function nodes(text) {
     assert.equal(serializers.length, 1);
     const [classOverload, interfaceOverload, implementation] = factories;
     const [serializer] = serializers;
-    assert.deepEqual(factories.map(node => node.parameters.at(-1).getText()), [
-        'useAccessors: true', 'useAccessors: false', 'useAccessors: boolean',
-    ]);
-    assert(factories.every(node => ts.isFunctionTypeNode(node.type)));
+    assert.deepEqual(
+        factories.map((node) => node.parameters.at(-1).getText()),
+        ['useAccessors: true', 'useAccessors: false', 'useAccessors: boolean'],
+    );
+    assert(factories.every((node) => ts.isFunctionTypeNode(node.type)));
     assert.equal(interfaceOverload.type.type.getText(), 'T | T[]');
-    const arm = serializer.body.statements.find(node => ts.isIfStatement(node) &&
-        node.expression.getText() === 'p.flags & SymbolFlags.Accessor && useAccessors');
+    const arm = serializer.body.statements.find(
+        (node) =>
+            ts.isIfStatement(node) && node.expression.getText() === 'p.flags & SymbolFlags.Accessor && useAccessors',
+    );
     assert.equal(arm.thenStatement.statements.at(-1).getText(), 'return result;');
     return {
         returns: [classOverload.type.type, implementation.type.type, serializer.type],
@@ -51,7 +57,8 @@ function row(label, check) {
     try {
         check();
         console.log('PASS ' + label);
-    } catch (error) {
+    }
+    catch(error) {
         failed = true;
         console.error(`FAIL ${label}: ${error.message.split('\n')[0]}`);
     }
@@ -59,20 +66,27 @@ function row(label, check) {
 row('site 10903:32 has all three readonly return arms', () => {
     const left = nodes(before);
     const right = nodes(after);
-    assert.deepEqual(left.returns.map(node => node.getText()), [expected, expected, expected]);
-    assert.deepEqual(right.returns.map(node => node.getText()), [readonly, readonly, readonly]);
+    assert.deepEqual(
+        left.returns.map((node) => node.getText()),
+        [expected, expected, expected],
+    );
+    assert.deepEqual(
+        right.returns.map((node) => node.getText()),
+        [readonly, readonly, readonly],
+    );
     assert.equal(right.producer, left.producer);
 });
 row('only three readonly insertions', () => {
     let wanted = before;
-    for (const type of nodes(before).returns.reverse()) {
+    for(const type of nodes(before).returns.reverse()) {
         const arm = type.types.find(ts.isArrayTypeNode);
         const start = arm.getStart();
         wanted = wanted.slice(0, start) + 'readonly ' + wanted.slice(start);
     }
     assert(wanted === after, 'unrelated bytes changed');
-    const changed = execFileSync('git', ['-C', tree, 'diff', '--name-only', ref + '-before', ref + '-after'],
-        { encoding: 'utf8' }).trim();
+    const changed = execFileSync('git', ['-C', tree, 'diff', '--name-only', ref + '-before', ref + '-after'], {
+        encoding: 'utf8',
+    }).trim();
     assert.equal(changed, file);
 });
 row('replay matches and second application refuses', () => {
@@ -81,7 +95,10 @@ row('replay matches and second application refuses', () => {
 });
 row('drifted setter push refuses', () => {
     const source = nodes(before).producer;
-    const drifted = source.replace(/result\.push\(setTextRange\((\r?\n\s*)context,/, 'result.push(setTextRange($1otherContext,');
+    const drifted = source.replace(
+        /result\.push\(setTextRange\((\r?\n\s*)context,/,
+        'result.push(setTextRange($1otherContext,',
+    );
     assert.notEqual(drifted, source);
     assert.throws(() => plan(before.replace(source, drifted)), /unexpected SetAccessor producer push/);
 });
@@ -92,7 +109,9 @@ row('mixed line endings and bare CR refuse', () => {
 });
 function shadowGuard(text) {
     const eol = text.includes('\r\n') ? '\r\n' : '\n';
-    const anchor = 'const result = isClass ?' + eol +
+    const anchor =
+        'const result = isClass ?' +
+        eol +
         '                            serializePropertySymbolForClass(props[props.length - 1]!, isStatic!, baseType)';
     assert.equal(text.split(anchor).length, 2);
     const replacement = [
@@ -121,6 +140,9 @@ row('factory reached under another name refuses', () => {
         'const alternateSerializer = alternateFactory<ClassElement>(factoryView.createPropertyDeclaration, SyntaxKind.MethodDeclaration, true);',
         anchor,
     ].join(eol + '            ');
-    assert.throws(() => plan(before.replace(anchor, replacement)), /unexpected makeSerializePropertySymbol reference or alias/);
+    assert.throws(
+        () => plan(before.replace(anchor, replacement)),
+        /unexpected makeSerializePropertySymbol reference or alias/,
+    );
 });
-if (failed) process.exitCode = 1;
+if(failed) process.exitCode = 1;

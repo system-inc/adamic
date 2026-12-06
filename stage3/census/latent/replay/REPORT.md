@@ -1,5 +1,7 @@
 # Census replay validation
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/census/latent/replay/evidence/, stage3/meter/runs/20261008T035244Z.latent-full/tsc/.
+
 Built an automatic scratch-overlay `go run` entry that replays one actual lowering finding.
 The work starts from resolved pin `29e03f8e6cff3171dc521ead1087c4ae2963e7f3` and includes the named base branch through `9d534d3a31814f1a192a528e701f6c2ea7c910bc`.
 The two integration tests pass; the parent's-sibling selection mutant fails the positive reproduction assertion.
@@ -26,11 +28,11 @@ All 81 entry-reach source hashes matched
 `bash stage3/apply.sh /tmp/census-replay-adapted` completed. The checker retained
 324 diagnostics. No source reduction or binding/declaration deletion was used.
 
-| Finding | Exact reason | Full command wall time | Load/register/lower |
-| --- | --- | ---: | ---: |
-| binder.ts:331:22, NotYet | a PrefixUnaryExpression on a value | 6.764s | 1.977s |
-| parser.ts:433:39, NotYet | new a ParenthesizedExpression | 2.297s | 1.977s |
-| scanner.ts:150:5, NotYet | a computed field name | 2.175s | 1.882s |
+| Finding                  | Exact reason                       | Full command wall time | Load/register/lower |
+| ------------------------ | ---------------------------------- | ---------------------: | ------------------: |
+| binder.ts:331:22, NotYet | a PrefixUnaryExpression on a value |                 6.764s |              1.977s |
+| parser.ts:433:39, NotYet | new a ParenthesizedExpression      |                 2.297s |              1.977s |
+| scanner.ts:150:5, NotYet | a computed field name              |                 2.175s |              1.882s |
 
 Each command was `go run ./stage3/census/latent/replay -project
 /tmp/census-replay-adapted/src/tsc/tsc.ts -where

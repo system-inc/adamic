@@ -4,7 +4,7 @@
 declare let onProfilerEvent: ((eventName: string) => void) | undefined;
 
 export function run(onProfilerEvent: (eventName: string) => void, name: string): string {
-    if (typeof onProfilerEvent === "function") {
+    if(typeof onProfilerEvent === 'function') {
         onProfilerEvent(name);
     }
     return typeof onProfilerEvent;

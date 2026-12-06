@@ -1,0 +1,519 @@
+package lower
+
+import (
+	"fmt"
+	"reflect"
+	"slices"
+	"strconv"
+	"sync/atomic"
+	_ "unsafe"
+
+	"github.com/microsoft/TypeScript/tsc/shim/ast"
+	"github.com/microsoft/TypeScript/tsc/shim/checker"
+)
+
+// resolveCountTypes' FunctionTypeTargets asked the checker whether every closure record's type is assignable to
+// every count target: 9.3M questions on a 23K-line program, 64% of the process's CPU, where most targets are the
+// records' own function types and the rows come to a handful. So the targets are put in classes and so are the
+// records, the checker is asked once per pair of classes, and each answer is spread to every record of its class, in
+// record order, for every target of its class (#mh5kdde).
+//
+// Identity alone isn't a class: it doesn't see everything assignability reads. Identity calls interface
+// View { read(value?: number): string }'s read identical to (value?: number) => string, but compareSignaturesRelated
+// relates a method's parameters bivariantly and a function's strictly, so (...items: number[]) => string is
+// assignable to the method and not to the function, and classing the two by identity dropped rest from read's row
+// (internal/oracle/testdata/arguments_length_no_reader.a, J-89g9jm1). The same reads happen at every depth: a method
+// in one return type and a function in the other, the two outer types identical.
+//
+// So two types share a class only where countTypeShape's keys are equal, and the checker holds them identical as a
+// second guard. The key names every type nested in a type by its checker id: its signatures' parameter, this, return,
+// predicate and type parameter types, its properties' types, its index infos' key and value types, a union's
+// members, a reference's target and arguments. The relater compares nested types through the same relation, so equal
+// ids at every nested position make the nested comparisons literally the same questions, answered alike. What's left
+// is the top level, the facts the relater reads off the two types themselves, and the key holds each of those
+// (countTypeShape lists them). A type whose parts the key can't read, or one the relater reads otherwise (a mapped,
+// reverse mapped or evolving array type, or anything not an object, union or intersection), is keyed by its own id,
+// so it's a class of its own. A fresh type is one too (countTypeFresh): freshness is a flag on the type, and the
+// excess-property check reads it.
+
+// countTypeClassesTally counts, while a test sets it, what countTypeTargets did: the checker's assignability answers
+// it asked for, the class pairs they should be, the pairs the primitive prune answered without asking
+// (countTypePrimitive), and the records and targets with the classes they made, so a pin holds the asks to one per
+// pair of classes the prune left. It's nil outside those tests (#mh5kdde, #wavembw).
+var countTypeClassesTally atomic.Pointer[countTypeClassesCounts]
+
+// countTypeClassesCounts is the tally's counts, summed over every countTypeTargets the lowerings made while it was set
+// (#mh5kdde).
+type countTypeClassesCounts struct {
+	runs, asks, pairs, pruned, records, sourceClasses, targets, targetClasses atomic.Int64
+}
+
+// countTypeBudgetEvery is how many asks countTypeTargets makes between two reads of the checker's relation budget
+// (#wavembw). On tsc's first link the matrix is 11,877 target classes by 3,860 record classes, 45.8M asks, and the
+// first 3.4M took 4 s, about 1.2 µs an ask; then the budget was spent, every ask after it overflowed, reported a TS2859
+// and deduped it against every TS2859 before it, all at one location, so the asks past the budget cost more each, and
+// the run never ended (J-59990qw).
+//
+// The lowering's own read, RelationOverflow, ranges over every relation cache, about 0.22 s on tsc, and no count of
+// asks between two such reads keeps both of what matters: under a second of reads on tsc's matrix wants 10M or more
+// asks between them, and the asks past the budget before a read sees it want a few thousand at most, since each one's
+// dedupe walks all before it. So the read every countTypeBudgetEvery asks is the last ask's own pair, whether the
+// checker cached it marked as overflowed (countTypeOverflowMark), a single lookup in the assignable relation. Once the
+// budget is spent every ask overflows, so the pair asked last is marked, and only then is RelationOverflow read, for
+// its text and the stop. 1,024 asks between reads is about 45,000 lookups over tsc's whole matrix, a few microseconds
+// each, a fraction of a second, and at most 1,024 asks past the budget before the stop, 1,024 TS2859s whose dedupe is
+// about half a million comparisons.
+const countTypeBudgetEvery = 1 << 10
+
+// countTypeBudgetWholeEvery is how many asks countTypeTargets makes between two reads of RelationOverflow itself, for
+// an overflow the last ask's mark doesn't show: a budget near its end overflows the asks that need many steps while a
+// cheap last ask still fits (#wavembw). Each ask fills the cache, so that stretch is short; this read bounds it. At
+// 16.8M asks apart, tsc's 45.8M-pair matrix reads it twice, under half a second.
+const countTypeBudgetWholeEvery = 1 << 24
+
+// resolveCountTypesCompare, set only by tests, asks the checker for the whole matrix of targets and records again
+// beside the shared answers, and panics where a target's row or a pair's relation overflow differs from its classes'
+// (countTypeTargetsCompared). Tests that set it aren't parallel, and no parallel test runs beside a sequential one
+// (#mh5kdde).
+var resolveCountTypesCompare atomic.Bool
+
+// countTypeTargets fills FunctionTypeTargets for types, a target's row being every closure record whose type is
+// assignable to it, in record order, as asking each record of each target would (#mh5kdde).
+//
+// Every countTypeBudgetEvery asks it reads whether the checker's relation budget is spent (countTypeBudgetSpent), and
+// once it is, it stops asking and returns the overflow as the lowering's stop, named at resolveCountTypes, with
+// FunctionTypeTargets left nil: no row is written, so none is read as complete, and a reader that meets no row bounds
+// a call by ClosureTargets, as it does before resolveCountTypes runs (#wavembw).
+func (lowering *lowering) countTypeTargets(types map[int]*checker.Type) error {
+	lowering.result.FunctionTypeTargets = nil
+	ids := make([]int, 0, len(types))
+	targets := make([]*checker.Type, 0, len(types))
+	for id, proven := range types {
+		lowering.cycleTypeId(proven) // Retain transient count-target types for differential tests.
+		ids = append(ids, id)
+		targets = append(targets, proven)
+	}
+	sources := make([]*checker.Type, len(lowering.closureRecords))
+	for index, record := range lowering.closureRecords {
+		sources[index] = record.proven
+	}
+	targetClassOf, targetRepresentatives := countTypeClasses(lowering.checker, targets)
+	sourceClassOf, sourceRepresentatives := countTypeClasses(lowering.checker, sources)
+	tally := countTypeClassesTally.Load()
+	compare := resolveCountTypesCompare.Load()
+	// overflows is each class pair's relation overflow, kept only for the comparison (#mh5kdde).
+	var overflows [][]bool
+	if compare {
+		overflows = make([][]bool, len(targetRepresentatives))
+	}
+	rows := make([][]int, len(targetRepresentatives))
+	asks := 0
+	for targetClass, target := range targetRepresentatives {
+		assignable := make([]bool, len(sourceRepresentatives))
+		if compare {
+			overflows[targetClass] = make([]bool, len(sourceRepresentatives))
+		}
+		primitive := countTypePrimitive(target)
+		for sourceClass, source := range sourceRepresentatives {
+			// An object type is never assignable to a primitive, so the answer is false without asking, as asking would
+			// give (countTypePrimitive) (#wavembw).
+			if primitive && source.Flags()&checker.TypeFlagsObject != 0 {
+				if tally != nil {
+					tally.pruned.Add(1)
+				}
+				continue
+			}
+			assignable[sourceClass] = lowering.checker.IsTypeAssignableTo(source, target)
+			asks++
+			if tally != nil {
+				tally.asks.Add(1)
+			}
+			if compare {
+				overflows[targetClass][sourceClass] = countTypeOverflowed(lowering.checker, source, target)
+			}
+			if asks%countTypeBudgetEvery == 0 {
+				if overflow := lowering.countTypeBudgetSpent(
+					asks,
+					source,
+					target,
+					assignable[sourceClass],
+				); overflow != "" {
+					stop := lowering.relationOverflowStop(overflow)
+					stop.What = "resolveCountTypes' count targets, asked until " + stop.What
+					return stop
+				}
+			}
+		}
+		rows[targetClass] = []int{}
+		for index, record := range lowering.closureRecords {
+			if assignable[sourceClassOf[index]] {
+				rows[targetClass] = append(rows[targetClass], record.function)
+			}
+		}
+	}
+	// Each target holds a row of its own, as each did when it built its own, so nothing written through one target's
+	// row reaches another's (#mh5kdde).
+	lowering.result.FunctionTypeTargets = make(map[int][]int, len(ids))
+	for index, id := range ids {
+		lowering.result.FunctionTypeTargets[id] = slices.Clone(rows[targetClassOf[index]])
+	}
+	if tally != nil {
+		tally.runs.Add(1)
+		tally.pairs.Add(int64(len(sourceRepresentatives) * len(targetRepresentatives)))
+		tally.records.Add(int64(len(sources)))
+		tally.sourceClasses.Add(int64(len(sourceRepresentatives)))
+		tally.targets.Add(int64(len(targets)))
+		tally.targetClasses.Add(int64(len(targetRepresentatives)))
+	}
+	if compare {
+		lowering.countTypeTargetsCompared(ids, targets, targetClassOf, sourceClassOf, overflows)
+	}
+	return nil
+}
+
+// countTypeBudgetSpent is RelationOverflow's text once the checker's relation budget is spent, or "", read after
+// countTypeTargets' asks-th ask, whether source is assignable to target, whose answer was assignable
+// (countTypeBudgetEvery says why it reads that pair). The text is the lowering's own read, firstLinkOverflowNow, which
+// is RelationOverflow in any lowering but where a test stands in for it. A stand-in, the lowering's
+// firstLinkOverflowCheck or relationOverflowStandIn, answers for the whole read, the pair's mark included, since a
+// budget a pin plants marks no pair (#wavembw).
+func (lowering *lowering) countTypeBudgetSpent(asks int, source, target *checker.Type, assignable bool) string {
+	standIn := lowering.firstLinkOverflowCheck != nil || relationOverflowStandIn.Load() != nil
+	if !standIn && asks%countTypeBudgetWholeEvery != 0 {
+		// An overflowed ask answers not assignable, so one that answered assignable didn't overflow.
+		if assignable {
+			return ""
+		}
+		// A mark that can't be read is read as one, so the whole read decides, which fails closed.
+		if overflowed, unreadable := countTypeOverflowMark(
+			lowering.checker,
+			source,
+			target,
+		); unreadable == "" && !overflowed {
+			return ""
+		}
+	}
+	return lowering.firstLinkOverflowNow()
+}
+
+// countTypePrimitiveFlags are the type flags of the types countTypePrimitive counts, a union's members' (#wavembw).
+const countTypePrimitiveFlags = checker.TypeFlagsString | checker.TypeFlagsStringLiteral | checker.TypeFlagsNumber |
+	checker.TypeFlagsNumberLiteral | checker.TypeFlagsBigInt | checker.TypeFlagsBigIntLiteral |
+	checker.TypeFlagsBoolean | checker.TypeFlagsBooleanLiteral | checker.TypeFlagsESSymbol |
+	checker.TypeFlagsUniqueESSymbol | checker.TypeFlagsEnum | checker.TypeFlagsEnumLiteral | checker.TypeFlagsNull |
+	checker.TypeFlagsUndefined | checker.TypeFlagsVoid | checker.TypeFlagsNever
+
+// countTypePrimitive is whether a count target is a primitive: a string, number, bigint, boolean or symbol, a literal
+// or unique symbol of those, an enum or an enum member, null, undefined, void or never, or a union only of those. No
+// object type is assignable to one: the relater's isRelatedToEx answers an object source against a primitive target by
+// isSimpleTypeRelatedTo alone, which relates no object to any of these, and a union of them member by member. So
+// countTypeTargets answers a closure record's object type against one false without asking, as asking would, and a
+// target whose records are all object types has its row present and empty (#wavembw). A template literal type or a
+// string mapping isn't counted, since either may hold a type variable. Any, unknown, object, {}, a type parameter, an
+// intersection and every object type aren't primitives here: a closure can be assignable to each of them.
+func countTypePrimitive(proven *checker.Type) bool {
+	flags := proven.Flags()
+	if flags&checker.TypeFlagsUnion != 0 {
+		return !slices.ContainsFunc(
+			proven.Types(),
+			func(member *checker.Type) bool { return !countTypePrimitive(member) },
+		)
+	}
+	return flags != 0 && flags&^countTypePrimitiveFlags == 0
+}
+
+// countTypeTargetsCompared asks the checker every record of every target, as resolveCountTypes did before the
+// classes, and panics where a target's row isn't the one its class gave it, or where a record's relation to a target
+// overflowed and its classes' didn't, or the other way: a shared answer an overflow made would be read as a fact for
+// a pair that never overflowed (#mh5kdde).
+//
+// Asking fewer pairs moves where overflows fall, which the comparison can't see. checkTypeRelatedToEx sets a question's
+// budget from its relation's size, (16,000,000 less the relation's cache) / 8 (relater.go's relationCount), so with
+// fewer pairs asked the assignable cache is smaller and every later question's budget larger, and a pair that
+// overflowed on main may not overflow here. That's the safe direction: where main read the false an overflow gave, this
+// reads the real answer, and a program whose checker held that overflow was NotYet on main anyway
+// (load.RelationOverflow). So a meter's TS2859s falling after this change aren't a regression (#mh5kdde).
+//
+// The key has a cost of its own: countTypeShape works out the type of every property of every type it classes through
+// GetTypeOfSymbol, the count targets' object types among them, and main never asked for some of those. tsc's census
+// digest doesn't change for it, but where a program ever shows a checker diagnostic or a circularity it didn't on main,
+// the key is the first place to look (#mh5kdde).
+func (lowering *lowering) countTypeTargetsCompared(
+	ids []int,
+	targets []*checker.Type,
+	targetClassOf, sourceClassOf []int,
+	overflows [][]bool,
+) {
+	for index, id := range ids {
+		target := targets[index]
+		row := []int{}
+		for recordIndex, record := range lowering.closureRecords {
+			if lowering.checker.IsTypeAssignableTo(record.proven, target) {
+				row = append(row, record.function)
+			}
+			shared := overflows[targetClassOf[index]][sourceClassOf[recordIndex]]
+			if own := countTypeOverflowed(lowering.checker, record.proven, target); own != shared {
+				// Invariant: a class holds only types countTypeShape keys alike, which the relater relates alike, so
+				// a pair overflows asked alone exactly where its classes' pair overflowed.
+				panic(fmt.Sprintf(
+					"count type classes comparison (#mh5kdde): record %d's type %s against target %s overflowed %t asked alone, %t asked through its classes",
+					recordIndex,
+					lowering.checker.TypeToString(record.proven),
+					lowering.checker.TypeToString(target),
+					own,
+					shared,
+				))
+			}
+		}
+		if !slices.Equal(row, lowering.result.FunctionTypeTargets[id]) {
+			// Invariant: a class holds only types countTypeShape keys alike, which the relater relates alike, so
+			// each record is assignable to a target exactly where its class is to the target's.
+			panic(fmt.Sprintf(
+				"count type classes comparison (#mh5kdde): target %s (type %d) has row %v asked record by record, %v through its classes",
+				lowering.checker.TypeToString(target),
+				id,
+				row,
+				lowering.result.FunctionTypeTargets[id],
+			))
+		}
+	}
+}
+
+// countTypeClasses puts types in classes: classOf is each type's class, and representatives each class's first type,
+// which the checker is asked about for every type of its class. Two types share a class only where their keys
+// (countTypeShape) are equal and the checker holds them identical. A fresh type is a class of its own
+// (countTypeFresh) (#mh5kdde).
+func countTypeClasses(
+	typeChecker *checker.Checker,
+	types []*checker.Type,
+) (classOf []int, representatives []*checker.Type) {
+	classOf = make([]int, len(types))
+	buckets := map[string][]int{}
+	for index, proven := range types {
+		if countTypeFresh(proven) {
+			classOf[index] = len(representatives)
+			representatives = append(representatives, proven)
+			continue
+		}
+		shape := countTypeShape(typeChecker, proven)
+		class := -1
+		for _, held := range buckets[shape] {
+			if checker.CheckerIsTypeIdenticalTo(typeChecker, representatives[held], proven) {
+				class = held
+				break
+			}
+		}
+		if class < 0 {
+			class = len(representatives)
+			representatives = append(representatives, proven)
+			buckets[shape] = append(buckets[shape], class)
+		}
+		classOf[index] = class
+	}
+	return classOf, representatives
+}
+
+// countTypeCacheFlags are object flags the checker sets as it caches what it worked out about a type, not what the
+// type is, so two identical types differ in them by what was asked of each first. The key reads past them, or it
+// would split the records it's for by what lowering happened to ask (#mh5kdde).
+const countTypeCacheFlags = checker.ObjectFlagsCouldContainTypeVariablesComputed |
+	checker.ObjectFlagsCouldContainTypeVariables | checker.ObjectFlagsMembersResolved
+
+// countTypeObjectCacheFlags are an object type's own cache flags. On a union or intersection the same bits, and every
+// bit from IsGenericTypeComputed up, are caches or are worked out from the members, which the key names by id
+// (#mh5kdde).
+const countTypeObjectCacheFlags = checker.ObjectFlagsIdenticalBaseTypeCalculated |
+	checker.ObjectFlagsIdenticalBaseTypeExists
+
+// countTypeDiscriminantFlags are a property's check flags the checker sets as it caches whether it's a discriminant
+// (#mh5kdde).
+const countTypeDiscriminantFlags = ast.CheckFlagsIsDiscriminant | ast.CheckFlagsIsDiscriminantComputed
+
+// countTypeShape is a type's key: two types share a class only where their keys are equal (countTypeClasses). It names
+// every type nested in this one by its checker id, and holds every fact the relater reads off a type itself, so equal
+// keys leave assignability nothing to tell apart (the argument heads this file). A split of two types assignability
+// answers alike costs one more question; a merge of two it answers differently gives one of them the other's row. The
+// facts, each beside what reads it in cohere/libraries/typescript_go's tsc/internal/checker/relater.go (#mh5kdde):
+//   - the type flags and object flags, past the checker's caches: the relater's paths branch on them throughout.
+//   - the symbol's flags: isObjectTypeWithInferableIndex reads object literal, type literal, enum, module and class
+//     to give a type literal an implicit index signature an interface lacks.
+//   - an alias's symbol and type arguments: two types of one alias relate by the alias's variances.
+//   - an instantiated anonymous type's symbol, and a reference's target: signaturesRelatedTo relates two of one
+//     origin signature by signature, erased, and others whole; a reference relates by its target's variances.
+//   - each call signature, then each construct signature, in the checker's order, by the facts below.
+//   - a signature's declaration kind: compareSignaturesRelated's strictVariance relates parameters bivariantly where
+//     the target's declaration is a method or a constructor, and strictly otherwise (arguments_length_no_reader.a).
+//   - a signature's declaration accessibility: constructorVisibilitiesAreCompatible reads it on construct signatures.
+//   - a signature's flags, whole: signaturesRelatedTo reads abstract, and arity reads the rest parameter and the
+//     untyped JS mark; identity reads none of them.
+//   - a signature's this parameter's type, or that it has none: identity compares this types only where both have
+//     one, compareSignaturesRelated where the target has one, and isTopSignature reads it.
+//   - a signature's parameter count, minimum argument count, rest parameter and each parameter's type, a rest
+//     parameter's being its array.
+//   - a signature's return type, and its type predicate's kind, parameter index and type.
+//   - a signature's type parameters, and the generic signature it was instantiated from, which
+//     isInstantiatedGenericParameter reads to choose whether a parameter is related as a callback.
+//   - each property, in the checker's order: its name, symbol flags (optional among them), check flags past the
+//     discriminant cache (partial among them, which getUnmatchedProperties reads), whether it's readonly, and its type.
+//   - each index info: its key type, its value type and whether it's readonly.
+//
+// A union or intersection is its members, and a reference its target and type arguments, all by id: the rest of
+// either is worked out from those. The relater reads a type's symbol itself only for its recursion identity
+// (getRecursionIdentity), which bounds how deep it follows a type that nests itself; that's left out of the key, since
+// keying it would put every function in a class of its own, and resolveCountTypesCompare is what would see the two
+// answer apart.
+func countTypeShape(typeChecker *checker.Checker, proven *checker.Type) string {
+	own := "#" + strconv.FormatUint(uint64(proven.Id()), 10)
+	flags := proven.Flags()
+	objectFlags := proven.ObjectFlags()
+	if flags&(checker.TypeFlagsObject|checker.TypeFlagsUnion|checker.TypeFlagsIntersection) == 0 ||
+		flags&checker.TypeFlagsObject != 0 &&
+			objectFlags&(checker.ObjectFlagsMapped|checker.ObjectFlagsReverseMapped|
+				checker.ObjectFlagsEvolvingArray) != 0 {
+		return own
+	}
+	key := countTypeKey{}
+	key.number(int64(flags))
+	if flags&checker.TypeFlagsObject != 0 {
+		key.number(int64(objectFlags &^ countTypeCacheFlags &^ countTypeObjectCacheFlags))
+	} else {
+		key.number(int64(objectFlags & (checker.ObjectFlagsIsGenericTypeComputed - 1) &^ countTypeCacheFlags))
+	}
+	if symbol := proven.Symbol(); symbol != nil {
+		key.number(int64(symbol.Flags()))
+	} else {
+		key.mark('-')
+	}
+	if alias := proven.Alias(); alias != nil {
+		key.mark('a')
+		key.symbolAddress(alias.Symbol())
+		for _, argument := range alias.TypeArguments() {
+			key.typeId(argument)
+		}
+	}
+	switch {
+	case flags&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0:
+		key.mark('u')
+		for _, member := range proven.Types() {
+			key.typeId(member)
+		}
+	case objectFlags&checker.ObjectFlagsReference != 0:
+		key.mark('r')
+		key.typeId(proven.Target())
+		for _, argument := range typeChecker.GetTypeArguments(proven) {
+			key.typeId(argument)
+		}
+	default:
+		if objectFlags&checker.ObjectFlagsInstantiated != 0 {
+			key.mark('i')
+			key.symbolAddress(proven.Symbol())
+		}
+		key.signatures(typeChecker, proven)
+		key.mark('m')
+		for _, property := range typeChecker.GetPropertiesOfType(proven) {
+			// The type first: working it out can set a check flag the key reads (HasNeverType) (#mh5kdde).
+			propertyType := typeChecker.GetTypeOfSymbol(property)
+			key.text(property.Name())
+			key.number(int64(property.Flags()))
+			key.number(int64(property.CheckFlags() &^ countTypeDiscriminantFlags))
+			key.boolean(typeChecker.IsReadonlySymbol(property))
+			key.typeId(propertyType)
+		}
+		key.mark('x')
+		for _, info := range typeChecker.GetIndexInfosOfType(proven) {
+			key.typeId(info.KeyType())
+			key.typeId(info.ValueType())
+			key.boolean(info.IsReadonly())
+		}
+	}
+	if key.unreadable {
+		return own
+	}
+	return string(key.shape)
+}
+
+// countTypeFresh is whether a type is fresh, or a union or intersection with a fresh member: an object literal's own
+// type, whose excess properties assignability judges and identity doesn't see, or a fresh literal type, as the
+// checker's isFreshLiteralType tells one. Such a type is never shared with an identical one (#mh5kdde).
+func countTypeFresh(proven *checker.Type) bool {
+	flags := proven.Flags()
+	if flags&checker.TypeFlagsObject != 0 && proven.ObjectFlags()&checker.ObjectFlagsFreshLiteral != 0 {
+		return true
+	}
+	if flags&checker.TypeFlagsFreshable != 0 && proven.AsLiteralType().FreshType() == proven {
+		return true
+	}
+	if flags&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0 {
+		return slices.ContainsFunc(proven.Types(), countTypeFresh)
+	}
+	return false
+}
+
+// assignableRelationKey is the key the checker's assignable relation caches a pair under, its own, pulled from its
+// package as lowering_class.go pulls isTypeIdenticalTo. A pair whose comparison spent its budget is cached under it
+// marked as overflowed (relater.go's checkTypeRelatedToEx) (#mh5kdde).
+//
+// Unsafe: this declaration is getRelationKey's own signature in the checker go.work pins, which only reads the two
+// types to build their key.
+//
+//go:linkname assignableRelationKey github.com/microsoft/TypeScript/tsc/internal/checker.getRelationKey
+func assignableRelationKey(
+	source *checker.Type,
+	target *checker.Type,
+	intersectionState checker.IntersectionState,
+	isIdentity bool,
+	ignoreConstraints bool,
+) (checker.CacheHashKey, bool)
+
+// countTypeOverflowed is whether the checker's assignable relation holds source and target marked as overflowed. The
+// relation is unexported, so it's read by name as load.RelationOverflowMarked reads it, and a relation that isn't
+// where it's expected panics, since only the comparison asks and a comparison that can't read it compares nothing
+// (#mh5kdde).
+func countTypeOverflowed(typeChecker *checker.Checker, source, target *checker.Type) bool {
+	overflowed, unreadable := countTypeOverflowMark(typeChecker, source, target)
+	if unreadable != "" {
+		// Invariant: the checker go.work pins holds assignableRelation as a pointer to a relation whose results map is
+		// keyed by getRelationKey's key and holds a flag word, which countTypeOverflowMark reads.
+		panic("count type classes comparison (#mh5kdde): " + unreadable + ", so an overflow can't be compared")
+	}
+	return overflowed
+}
+
+// countTypeOverflowMark is whether the checker's assignable relation holds source and target marked as overflowed, or
+// what of the relation couldn't be read, which countTypeOverflowed panics on and countTypeBudgetSpent reads as a mark
+// (#mh5kdde, #wavembw).
+func countTypeOverflowMark(
+	typeChecker *checker.Checker,
+	source, target *checker.Type,
+) (overflowed bool, unreadable string) {
+	// isTypeRelatedTo relates a fresh literal's regular type, and caches the pair under that (#mh5kdde).
+	related, relatedTo := source, target
+	if source.Flags()&checker.TypeFlagsFreshable != 0 && source.AsLiteralType().FreshType() == source {
+		related = source.AsLiteralType().RegularType()
+	}
+	if target.Flags()&checker.TypeFlagsFreshable != 0 && target.AsLiteralType().FreshType() == target {
+		relatedTo = target.AsLiteralType().RegularType()
+	}
+	key, _ := assignableRelationKey(related, relatedTo, checker.IntersectionStateNone, false, false)
+	relation := reflect.ValueOf(typeChecker).Elem().FieldByName("assignableRelation")
+	if !relation.IsValid() || relation.Kind() != reflect.Pointer {
+		return false, "the checker's assignableRelation isn't readable"
+	}
+	if relation.IsNil() {
+		return false, ""
+	}
+	results := relation.Elem().FieldByName("results")
+	if !results.IsValid() || results.Kind() != reflect.Map || results.Type().Key() != reflect.TypeOf(key) {
+		return false, "the assignable relation's results aren't readable"
+	}
+	entry := results.MapIndex(reflect.ValueOf(key))
+	if !entry.IsValid() {
+		return false, ""
+	}
+	switch entry.Kind() {
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+	default:
+		return false, "the assignable relation's result isn't a flag word"
+	}
+	return entry.Uint()&uint64(checker.RelationComparisonResultComplexityOverflow) != 0, ""
+}

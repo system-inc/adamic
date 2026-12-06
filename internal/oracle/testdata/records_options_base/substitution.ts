@@ -6,7 +6,8 @@
 interface MapLike<T> {
     [index: string]: T;
 }
-type CompilerOptionsValue = string | number | boolean | (string | number)[] | string[] | MapLike<string[]> | null | undefined;
+type CompilerOptionsValue =
+    string | number | boolean | (string | number)[] | string[] | MapLike<string[]> | null | undefined;
 interface CompilerOptions {
     strict?: boolean;
     outDir?: string;
@@ -19,23 +20,27 @@ interface OptionsBase {
     [option: string]: CompilerOptionsValue | undefined;
 }
 const hasOwnProperty = Object.prototype.hasOwnProperty;
-const configDir = "${configDir}";
+const configDir = '${configDir}';
 
 function assign(target: OptionsBase, source: OptionsBase): OptionsBase {
-    for (const p in source) {
-        if (hasOwnProperty.call(source, p)) {
+    for(const p in source) {
+        if(hasOwnProperty.call(source, p)) {
             target[p] = source[p];
         }
     }
     return target;
 }
-function handleOptionConfigDirTemplateSubstitution(options: OptionsBase | undefined, names: readonly string[], basePath: string): OptionsBase | undefined {
-    if (!options) return options;
+function handleOptionConfigDirTemplateSubstitution(
+    options: OptionsBase | undefined,
+    names: readonly string[],
+    basePath: string,
+): OptionsBase | undefined {
+    if(!options) return options;
     let result: OptionsBase | undefined;
-    for (const name of names) {
+    for(const name of names) {
         const value = options[name];
-        if (typeof value === "string" && value.startsWith(configDir)) {
-            if (result === undefined) {
+        if(typeof value === 'string' && value.startsWith(configDir)) {
+            if(result === undefined) {
                 result = assign({}, options);
             }
             result[name] = basePath + value.slice(configDir.length);
@@ -44,21 +49,25 @@ function handleOptionConfigDirTemplateSubstitution(options: OptionsBase | undefi
     return result || options;
 }
 function text(value: CompilerOptionsValue): string {
-    return typeof value === "string" || typeof value === "boolean" || typeof value === "number" ? String(value) : value === undefined ? "undefined" : "other";
+    return typeof value === 'string' || typeof value === 'boolean' || typeof value === 'number'
+        ? String(value)
+        : value === undefined
+          ? 'undefined'
+          : 'other';
 }
 function parse(existing: CompilerOptions, fileName: string): string {
     existing.configFilePath = fileName;
-    const options = handleOptionConfigDirTemplateSubstitution(existing, ["outDir", "rootDir"], "/project");
-    if (options === undefined) {
-        return "none";
+    const options = handleOptionConfigDirTemplateSubstitution(existing, ['outDir', 'rootDir'], '/project');
+    if(options === undefined) {
+        return 'none';
     }
-    return `${options === existing}:${text(options["outDir"])}:${text(options["rootDir"])}:${text(options["strict"])}:${text(options["configFilePath"])}:${Object.keys(options).join(",")}`;
+    return `${options === existing}:${text(options['outDir'])}:${text(options['rootDir'])}:${text(options['strict'])}:${text(options['configFilePath'])}:${Object.keys(options).join(',')}`;
 }
 
-const substituted: CompilerOptions = { outDir: configDir + "/out", rootDir: "src", strict: true, lib: ["es2022"] };
-console.log(parse(substituted, "tsconfig.json"));
+const substituted: CompilerOptions = { outDir: configDir + '/out', rootDir: 'src', strict: true, lib: ['es2022'] };
+console.log(parse(substituted, 'tsconfig.json'));
 console.log(`${substituted.outDir}:${substituted.rootDir}:${substituted.strict}:${substituted.configFilePath}`);
-const kept: CompilerOptions = { outDir: "out", target: 9 };
-console.log(parse(kept, "kept.json"));
+const kept: CompilerOptions = { outDir: 'out', target: 9 };
+console.log(parse(kept, 'kept.json'));
 console.log(`${kept.outDir}:${kept.target}:${kept.strict}:${kept.configFilePath}`);
-console.log(`${handleOptionConfigDirTemplateSubstitution(undefined, ["outDir"], "/project") === undefined}`);
+console.log(`${handleOptionConfigDirTemplateSubstitution(undefined, ['outDir'], '/project') === undefined}`);

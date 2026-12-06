@@ -1,6 +1,11 @@
-interface Options { outFile?: string; [name: string]: string | number | undefined; }
+interface Options {
+    outFile?: string;
+    [name: string]: string | number | undefined;
+}
 type Dict = { [name: string]: string | number | undefined };
-function key(): string { return 'outFile'; }
+function key(): string {
+    return 'outFile';
+}
 const name: string = key();
 const options: Options = { [name]: 3 };
 console.log(typeof options.outFile);

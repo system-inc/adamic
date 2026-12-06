@@ -50,7 +50,7 @@ def compare(label,paths):
    raise RuntimeError('byte difference '+side+' '+label)
  log.write(f'PASS {label}: {len(paths)} file rows, {len(answers["Go"])} identical bytes\n');log.flush()
  return manifest,answers['Go']
-test=root/'cohere/internal/lint/rules/core/no_unsafe_negation_test.go'
+test=root/'cohere/internal/typescript_language/rules/core/no_unsafe_negation_test.go'
 sources=set()
 for literal in re.findall(r'//[^\n]*|/\*[\s\S]*?\*/|"(?:[^"\\]|\\.)*"|`[^`]*`',test.read_text()):
  if literal.startswith(('//','/*')):continue

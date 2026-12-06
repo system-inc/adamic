@@ -44,15 +44,15 @@ Predicate calls are recorded, including undefined values with explicit tags.
 Exit 0 means the script reproduced the expected counterexample, not that the
 adaptation passed equivalence.
 
-| Witness | Same result | Same predicate sequence |
-| --- | --- | --- |
-| undefined array | yes | yes |
-| empty array | yes | yes |
-| all accepted | yes | yes |
-| none accepted | yes | yes |
-| rejection in the middle | yes | yes |
-| sparse hole rejected | yes | yes |
-| sparse hole accepted | NO | yes |
+| Witness                 | Same result | Same predicate sequence |
+| ----------------------- | ----------- | ----------------------- |
+| undefined array         | yes         | yes                     |
+| empty array             | yes         | yes                     |
+| all accepted            | yes         | yes                     |
+| none accepted           | yes         | yes                     |
+| rejection in the middle | yes         | yes                     |
+| sparse hole rejected    | yes         | yes                     |
+| sparse hole accepted    | NO          | yes                     |
 
 For `new Array(1)` and `value => value === undefined`, both predicates receive
 undefined exactly once. Both results have length 1. The original slice result

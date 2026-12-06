@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage1/cohere/lint/rules/no-useless-catch/evidence/.
+
 Built: no-useless-catch migrated from batch2 onto the unified registry, as rule.a/messages.a with node:true and an owned Go oracle adapter; all fourteen wave-30 rules parked, so step 1 landing skipped.
 Commits: validated rule 46d04d359b3f25a2e0393ac3c45586d828e13886 on area d3a37422c6c2c3dd4a90b8721a2067a4ba0d8898; evidence follows on codex/lint-port-no-useless-catch. Parking note pushed separately on codex/typeaware-wave-30.
 Commands and outputs: registry/gofmt/vet PASS; TestRulesAgree 53.17s, TestMutants 733.21s and TestOwnedWitnesses 20.52s PASS; required 397-file compiler parity PASS 82.102s; configured rows match 6536 bytes.

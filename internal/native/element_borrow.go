@@ -1,12 +1,8 @@
 package native
 
-import (
-	"slices"
+import "github.com/system-inc/adamic/internal/ir"
 
-	"github.com/system-inc/adamic/internal/ir"
-)
-
-// A variable borrowed from an array (docs/memory.md, "A variable borrowed from an array"): a local
+// A variable borrowed from an array (documentation/memory.md, "A variable borrowed from an array"): a local
 // given an element, a[i] or a[i] ?? fallback, holds no count when nothing in the rest of its block can
 // take an element out of any array. The array stays alive because a names it for the whole function,
 // and the element stays in it, so the array's count is the variable's.
@@ -37,19 +33,30 @@ func planElementBorrows(program *ir.Program) (map[*ir.Statement]bool, map[int]bo
 		statements = func(list []ir.Statement) {
 			for position := range list {
 				declare, declaration := list[position].(ir.Declare)
-				element := declaration && borrowable(program, index, declare, assigned) && !changes(program, changing, list[position+1:])
+				element := declaration &&
+					borrowable(program, index, declare, assigned) &&
+					!changes(program, changing, list[position+1:])
 				chain := declaration && borrowableChain(program, index, declare, assigned)
 				if element || chain {
 					borrows[&list[position]] = true
 					program.Locals[declare.Local].Borrowed = true
 					lending[borrowedArray(declare)] = true
 				}
-				if loop, ok := list[position].(ir.ForOf); ok && loopBorrowable(program, index, loop, assigned) && !changes(program, changing, loop.Body) {
+				if loop, ok := list[position].(ir.ForOf); ok &&
+					loopBorrowable(program, index, loop, assigned) &&
+					!changes(program, changing, loop.Body) {
+					iterable, isRead := loop.Iterable.(ir.Read)
+					if !isRead {
+						// Invariant: loopBorrowable admits only a loop over an array a variable reads (borrowable).
+						panic("native: a borrowing loop over something other than a variable")
+					}
 					borrows[&list[position]] = true
 					program.Locals[loop.Local].Borrowed = true
-					lending[loop.Iterable.(ir.Read).Local] = true
+					lending[iterable.Local] = true
 				}
-				walkStatement(list[position], func(ir.Expression) {}, statements)
+				walkStatement(list[position], func(ir.Expression) {
+					// Only a statement declares a borrow, so an expression on the way has nothing to plan.
+				}, statements)
 			}
 		}
 		statements(function.Body)
@@ -68,7 +75,17 @@ func borrowedArray(declare ir.Declare) int {
 		root, _ := chainRoot(value, map[string]bool{})
 		return root
 	}
-	return value.(ir.ArrayIndex).Array.(ir.Read).Local
+	element, isElement := value.(ir.ArrayIndex)
+	if !isElement {
+		// Invariant: a declaration that borrows and isn't a field chain passed borrowable, which takes only an element.
+		panic("native: an element borrow whose value isn't an element")
+	}
+	array, isRead := element.Array.(ir.Read)
+	if !isRead {
+		// Invariant: borrowable takes an element only of an array a variable reads.
+		panic("native: an element borrow from something other than a variable")
+	}
+	return array.Local
 }
 
 // borrowable reports whether a declaration's variable could borrow: a local of the function, never
@@ -76,7 +93,12 @@ func borrowedArray(declare ir.Declare) int {
 // function names, never assigned and not captured, directly or as the left of ??.
 func borrowable(program *ir.Program, function int, declare ir.Declare, assigned map[int]bool) bool {
 	local := program.Locals[declare.Local]
-	if local.Global || local.Captured || local.ExpressionAssigned || local.Function != function || !lendable(local.Type) || assigned[declare.Local] {
+	if local.Global ||
+		local.Captured ||
+		local.ExpressionAssigned ||
+		local.Function != function ||
+		!lendable(local.Type) ||
+		assigned[declare.Local] {
 		return false
 	}
 	value := declare.Value
@@ -95,7 +117,11 @@ func borrowable(program *ir.Program, function int, declare ir.Declare, assigned 
 		return false
 	}
 	held := program.Locals[array.Local]
-	return !held.Global && !held.Captured && !held.ExpressionAssigned && held.Function == function && !assigned[array.Local]
+	return !held.Global &&
+		!held.Captured &&
+		!held.ExpressionAssigned &&
+		held.Function == function &&
+		!assigned[array.Local]
 }
 
 // assignedLocals is every variable an assignment in a function's body writes.
@@ -107,7 +133,9 @@ func assignedLocals(body []ir.Statement) map[int]bool {
 			if assign, ok := statement.(ir.Assign); ok {
 				assigned[assign.Local] = true
 			}
-			walkStatement(statement, func(ir.Expression) {}, statements)
+			walkStatement(statement, func(ir.Expression) {
+				// Only an assignment statement is counted here; an expression on the way is not one.
+			}, statements)
 		}
 	}
 	statements(body)
@@ -184,59 +212,10 @@ func unchanging(program *ir.Program, changing map[int]bool, expression ir.Expres
 			}
 		}
 		return true
+	default:
+		// Every other expression is unchanging when its kind is pure, as pureKind below says.
 	}
 	return pureKind(expression)
-}
-
-// borrowElement declares a variable that borrows an element: the element itself, with no count. With
-// a ?? fallback, a missing element gives the fallback, which is fresh: a hidden owner holds it (NULL
-// when the element was there), and the scope lets go of the owner.
-func (e *emitter) borrowElement(declare ir.Declare) {
-	local := e.program.Locals[declare.Local]
-	if _, chain := declare.Value.(ir.Property); chain {
-		outer := e.lendAt
-		e.lendAt = e.depth + 1
-		value := e.value(declare.Value)
-		e.lendAt = outer
-		e.line("%s %s = %s;", cType(local.Type), e.localName(declare.Local), value)
-		e.end()
-		return
-	}
-	value := declare.Value
-	coalesce, hasFallback := value.(ir.Coalesce)
-	if hasFallback {
-		value = coalesce.Value
-	}
-	// Share the ordinary lookup's integer-counter and relative-index rules.
-	slot := e.arrayIndexSlot(value.(ir.ArrayIndex))
-	name := e.localName(declare.Local)
-	e.line("%s %s = %s == NULL ? NULL : (%s)%s->reference;", cType(local.Type), name, slot, cType(local.Type), slot)
-	if hasFallback {
-		owner := name + "_owner"
-		e.line("%s %s = NULL;", cType(local.Type), owner)
-		e.line("if (%s == NULL) {", name)
-		text, fallback, owned := e.aside(coalesce.Fallback)
-		e.out.WriteString(text)
-		e.indent++
-		if index := slices.Index(owned, fallback); index >= 0 {
-			owned = slices.Delete(slices.Clone(owned), index, index+1)
-			e.line("%s = %s;", owner, fallback)
-		} else {
-			e.line("%s = %s;", owner, retained(fallback))
-		}
-		e.line("%s = %s;", name, owner)
-		for index := len(owned) - 1; index >= 0; index-- {
-			e.line("adamic_release(%s);", owned[index])
-		}
-		e.indent--
-		e.line("}")
-		if e.mostlyNull == nil {
-			e.mostlyNull = map[string]bool{}
-		}
-		e.mostlyNull[owner] = true
-		e.hold(owner)
-	}
-	e.end()
 }
 
 // loopBorrowable uses the same local and lending facts as indexed element declarations.
@@ -245,10 +224,19 @@ func (e *emitter) borrowElement(declare ir.Declare) {
 // Lending prevents moves into consumed parameters from taking that owner away. A throw or early
 // exit ends the iterator before the enclosing variable's scope or the caller's hold ends.
 func loopBorrowable(program *ir.Program, function int, loop ir.ForOf, assigned map[int]bool) bool {
-	if loop.Iterable.Type() != ir.Array || loop.MapPart != "" || loop.RegexIterator || loop.Pattern != nil || loop.Element != program.Locals[loop.Local].Type {
+	if loop.Iterable.Type() != ir.Array ||
+		loop.MapPart != "" ||
+		loop.RegexIterator ||
+		loop.Pattern != nil ||
+		loop.Element != program.Locals[loop.Local].Type {
 		return false
 	}
-	return borrowable(program, function, ir.Declare{Local: loop.Local, Value: ir.ArrayIndex{Array: loop.Iterable, Element: loop.Element}}, assigned)
+	return borrowable(
+		program,
+		function,
+		ir.Declare{Local: loop.Local, Value: ir.ArrayIndex{Array: loop.Iterable, Element: loop.Element}},
+		assigned,
+	)
 }
 
 // borrowableChain lends a strong field to an uncaptured, unassigned local. The
@@ -259,7 +247,11 @@ func borrowableChain(program *ir.Program, function int, declare ir.Declare, assi
 		return false
 	}
 	local := program.Locals[declare.Local]
-	if local.Global || local.Captured || local.Function != function || !lendable(local.Type) || assigned[declare.Local] {
+	if local.Global ||
+		local.Captured ||
+		local.Function != function ||
+		!lendable(local.Type) ||
+		assigned[declare.Local] {
 		return false
 	}
 	names := map[string]bool{}

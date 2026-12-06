@@ -35,9 +35,9 @@ No reader dereferences a local without one of these, which is why the checker fi
 
 - **The shape:** the adapter parses with stock TypeScript 6.0.3 and finds each local and stack by name inside `transformNodes`. It accepts only the inventoried annotations, before or after. It counts each local's placeholders and refuses any other count, and refuses a half-adapted file. It plans every edit before its single write.
 - **Diagnostics:** `adamic types` on the adapted tree's transformer.ts, at main a23ba096:
-  - whole program, 144 before and 140 after
-  - transformer.ts own-file, 6 before and 2 after
-  - The four removed are exactly 563, 564, 565 and 614, with no new diagnostic anywhere. The two left are 96b's.
+    - whole program, 144 before and 140 after
+    - transformer.ts own-file, 6 before and 2 after
+    - The four removed are exactly 563, 564, 565 and 614, with no new diagnostic anywhere. The two left are 96b's.
 - **JavaScript:** `ts.transpileModule` of transformer.ts before and after gives byte-identical output (26,861 bytes each).
 - **Idempotence:** a second run edits nothing.
 

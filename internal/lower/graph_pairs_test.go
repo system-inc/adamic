@@ -21,24 +21,24 @@ import (
 // or a program with nothing selected, doesn't.
 //
 // Mutant: unplannedPair returns nil, and "held as another type" and "unnamed" go red.
-func TestGraphPairBoundary(t *testing.T) {
-	t.Parallel()
+func TestGraphPairBoundary(test *testing.T) {
+	test.Parallel()
 	source := `interface Node { name: string; next: Node[] }
 const node: Node = { name: 'a' + '', next: [] };
 const pair: [string, Node] = ['a', node];
 const held: readonly [string, Node] = pair;
 console.log(held[0]);
 `
-	path := filepath.Join(t.TempDir(), "main.a")
-	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
-		t.Fatal(err)
+	path := filepath.Join(test.TempDir(), "main.a")
+	if writeError := os.WriteFile(path, []byte(source), 0o600); writeError != nil {
+		test.Fatal(writeError)
 	}
-	program, err := load.Load([]string{path})
-	if err != nil {
-		t.Fatal(err)
+	program, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	checked, release := program.Checker(context.Background(), program.Files()[0])
-	t.Cleanup(release)
+	test.Cleanup(release)
 	declared := map[string]*ast.Node{}
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
@@ -50,31 +50,44 @@ console.log(held[0]);
 	program.Files()[0].AsNode().ForEachChild(visit)
 	pairType, heldType := checked.GetTypeAtLocation(declared["pair"]), checked.GetTypeAtLocation(declared["held"])
 	if pairType == heldType {
-		t.Fatal("the readonly tuple is the pair's own type: the test needs two")
+		test.Fatal("the readonly tuple is the pair's own type: the test needs two")
 	}
 	boundary := func(selected []*checker.Type, planned bool, sites ...graphPairSite) error {
-		l := &lowering{program: program, checker: checked, result: &ir.Program{GraphTypes: map[int]bool{}}, graphPairs: sites}
+		lowering := &lowering{
+			program:    program,
+			checker:    checked,
+			result:     &ir.Program{GraphTypes: map[int]bool{}},
+			graphPairs: sites,
+		}
 		for _, each := range selected {
-			l.result.GraphTypes[int(each.Id())] = true
+			lowering.result.GraphTypes[int(each.Id())] = true
 		}
 		if planned {
-			l.result.GraphTypes[l.cycleTypeID(pairType)] = true
+			lowering.result.GraphTypes[lowering.cycleTypeId(pairType)] = true
 		}
-		return (&cycleFinder{l: l, selected: selected}).graphAdoptionBoundary()
+		return (&cycleFinder{lowering: lowering, selected: selected}).graphAdoptionBoundary()
 	}
-	stops := func(name string, err error, want string) {
+	stops := func(name string, boundaryError error, want string) {
 		var notYet *NotYet
-		if !errors.As(err, &notYet) || !strings.Contains(notYet.What, want) {
-			t.Errorf("%s: got %v, want NotYet naming %q", name, err, want)
+		if !errors.As(boundaryError, &notYet) || !strings.Contains(notYet.What, want) {
+			test.Errorf("%s: got %v, want NotYet naming %q", name, boundaryError, want)
 		}
 	}
 	site := graphPairSite{node: declared["pair"], pair: pairType}
-	stops("held as another type", boundary([]*checker.Type{heldType}, false, site), "pair held as another graph type in a graph program")
-	stops("unnamed", boundary([]*checker.Type{heldType}, false, graphPairSite{node: declared["pair"]}), "pair in a graph program, whose type the checker didn't name")
-	if err := boundary([]*checker.Type{heldType}, true, site); err != nil {
-		t.Errorf("planned: got %v, want nil", err)
+	stops(
+		"held as another type",
+		boundary([]*checker.Type{heldType}, false, site),
+		"pair held as another graph type in a graph program",
+	)
+	stops(
+		"unnamed",
+		boundary([]*checker.Type{heldType}, false, graphPairSite{node: declared["pair"]}),
+		"pair in a graph program, whose type the checker didn't name",
+	)
+	if boundaryError := boundary([]*checker.Type{heldType}, true, site); boundaryError != nil {
+		test.Errorf("planned: got %v, want nil", boundaryError)
 	}
-	if err := boundary(nil, false, site); err != nil {
-		t.Errorf("nothing selected: got %v, want nil", err)
+	if boundaryError := boundary(nil, false, site); boundaryError != nil {
+		test.Errorf("nothing selected: got %v, want nil", boundaryError)
 	}
 }

@@ -16,27 +16,27 @@ cycles stay inside the scratch directory. The realpath fixture also exercises
 the 260-character native/non-native dispatch. The exit fixtures remove their
 scratch directories before exiting.
 
-| Fixtures | System member | Real forms exercised |
-| --- | --- | --- |
-| 01-04 | readFile | UTF-8, UTF-8 BOM, malformed UTF-8, UTF-16LE/BE BOMs, supplementary characters, odd tails, empty and missing files, directory read failure, ignored encoding argument |
-| 05 | writeFile | UTF-8 BOM, Unicode, overwrite/truncation, missing parent, finally closing the fd |
-| 06 | fileExists | file, directory, absent entry, file/directory symlinks, broken link, ENOTDIR |
-| 07 | directoryExists | same stat and symlink distinctions |
-| 08 | getDirectories | sorted directory names, file exclusion, symlink following, broken-link exclusion, missing directory, empty path and returned-array independence |
-| 09 | realpath | symlink resolution, missing-path identity, relative-path identity on failure, long-path dispatch |
-| 10 | getModifiedTime | fixed mtime, symlink following and missing result |
-| 11 | setModifiedTime | both atime and mtime set, ignored missing-path failure |
-| 12 | deleteFile | unlink a symlink without deleting its target, existing/missing file, swallowed directory-unlink error |
-| 13 | createDirectory | creation, existing directory, EEXIST from an existing file, rethrow of ENOENT |
-| 14 | getCurrentDirectory | memoized cwd retained across chdir |
-| 15 | getExecutingFilePath | sys.js fake bundle location, normal bundle filename, sys.cjs nonmatch |
-| 16 | getEnvironmentVariable | absent/empty return empty, string zero stays present, Unicode |
-| 17 | write | consecutive writes without added newlines, empty write and Unicode |
-| 18-20 | exit | status 0, 1 and 2, inactive CPU profiler, no continuation after exit |
-| 21-22 | createHash | SHA256 and absent-crypto djb2 fallback, empty/ASCII/Unicode/NUL input, overflow-prone long fallback input |
-| 23 | newLine | the actual OS EOL, diagnostic/version-style concatenation |
-| 24 | useCaseSensitiveFileNames | win32/win64 forced false, actual file-name case probe in both directions, swapCase |
-| 25 | readDirectory | actual matchFiles and its dependencies, extension/include/exclude filtering, include order, depth, sorted traversal, hidden/package-folder omission, alias and cycle realpaths, missing directory |
+| Fixtures | System member             | Real forms exercised                                                                                                                                                                              |
+| -------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 01-04    | readFile                  | UTF-8, UTF-8 BOM, malformed UTF-8, UTF-16LE/BE BOMs, supplementary characters, odd tails, empty and missing files, directory read failure, ignored encoding argument                              |
+| 05       | writeFile                 | UTF-8 BOM, Unicode, overwrite/truncation, missing parent, finally closing the fd                                                                                                                  |
+| 06       | fileExists                | file, directory, absent entry, file/directory symlinks, broken link, ENOTDIR                                                                                                                      |
+| 07       | directoryExists           | same stat and symlink distinctions                                                                                                                                                                |
+| 08       | getDirectories            | sorted directory names, file exclusion, symlink following, broken-link exclusion, missing directory, empty path and returned-array independence                                                   |
+| 09       | realpath                  | symlink resolution, missing-path identity, relative-path identity on failure, long-path dispatch                                                                                                  |
+| 10       | getModifiedTime           | fixed mtime, symlink following and missing result                                                                                                                                                 |
+| 11       | setModifiedTime           | both atime and mtime set, ignored missing-path failure                                                                                                                                            |
+| 12       | deleteFile                | unlink a symlink without deleting its target, existing/missing file, swallowed directory-unlink error                                                                                             |
+| 13       | createDirectory           | creation, existing directory, EEXIST from an existing file, rethrow of ENOENT                                                                                                                     |
+| 14       | getCurrentDirectory       | memoized cwd retained across chdir                                                                                                                                                                |
+| 15       | getExecutingFilePath      | sys.js fake bundle location, normal bundle filename, sys.cjs nonmatch                                                                                                                             |
+| 16       | getEnvironmentVariable    | absent/empty return empty, string zero stays present, Unicode                                                                                                                                     |
+| 17       | write                     | consecutive writes without added newlines, empty write and Unicode                                                                                                                                |
+| 18-20    | exit                      | status 0, 1 and 2, inactive CPU profiler, no continuation after exit                                                                                                                              |
+| 21-22    | createHash                | SHA256 and absent-crypto djb2 fallback, empty/ASCII/Unicode/NUL input, overflow-prone long fallback input                                                                                         |
+| 23       | newLine                   | the actual OS EOL, diagnostic/version-style concatenation                                                                                                                                         |
+| 24       | useCaseSensitiveFileNames | win32/win64 forced false, actual file-name case probe in both directions, swapCase                                                                                                                |
+| 25       | readDirectory             | actual matchFiles and its dependencies, extension/include/exclude filtering, include order, depth, sorted traversal, hidden/package-folder omission, alias and cycle realpaths, missing directory |
 
 The hardest case is 25. Its matcher, glob/path helpers and Debug assertion
 functions are copied from upstream rather than replaced by a different walker.
@@ -95,15 +95,15 @@ encoding parameter is preserved, not replaced by a new encoding policy.
 `codex/require-builtins`. No source adaptation is needed. These seven calls
 retain their original conditional or lazy load behavior:
 
-| Source in src/compiler | Builtin | Why retained |
-| --- | --- | --- |
-| sys.ts:1470 | fs | getNodeSystem body; initialized only on the Node-like branch |
-| sys.ts:1471 | path | getNodeSystem body; initialized only on the Node-like branch |
-| sys.ts:1472 | os | getNodeSystem body; initialized only on the Node-like branch |
-| sys.ts:1476 | crypto | getNodeSystem body on the Node-like branch, plus a catch for reduced Node installations without crypto |
-| sys.ts:1650 | inspector | enableCPUProfiler body, after the active-session early return |
-| tracing.ts:63 | fs | startTracing body, only while fs is undefined, with a load-error catch |
-| performanceCore.ts:35 | perf_hooks | tryGetPerformance body, inside Node-like detection and a catch |
+| Source in src/compiler | Builtin    | Why retained                                                                                           |
+| ---------------------- | ---------- | ------------------------------------------------------------------------------------------------------ |
+| sys.ts:1470            | fs         | getNodeSystem body; initialized only on the Node-like branch                                           |
+| sys.ts:1471            | path       | getNodeSystem body; initialized only on the Node-like branch                                           |
+| sys.ts:1472            | os         | getNodeSystem body; initialized only on the Node-like branch                                           |
+| sys.ts:1476            | crypto     | getNodeSystem body on the Node-like branch, plus a catch for reduced Node installations without crypto |
+| sys.ts:1650            | inspector  | enableCPUProfiler body, after the active-session early return                                          |
+| tracing.ts:63          | fs         | startTracing body, only while fs is undefined, with a load-error catch                                 |
+| performanceCore.ts:35  | perf_hooks | tryGetPerformance body, inside Node-like detection and a catch                                         |
 
 The seven calls include fs twice. `source-map-support` at sys.ts:1597 is an
 optional third-party package and remains inside its catch. The plugin require

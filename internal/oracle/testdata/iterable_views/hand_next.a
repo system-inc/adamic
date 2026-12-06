@@ -13,15 +13,15 @@ interface Entry {
 }
 function elaborate(iterator: IterableIterator<Entry>): string {
     let reported = '';
-    for (let status = iterator.next(); !status.done; status = iterator.next()) {
+    for(let status = iterator.next(); !status.done; status = iterator.next()) {
         const { name, order } = status.value;
         reported += `${name}:${String(order)} `;
     }
     return reported;
 }
 function firstLate(iterator: IterableIterator<Entry>): string {
-    for (let status = iterator.next(); !status.done; status = iterator.next()) {
-        if (status.value.order > 2) {
+    for(let status = iterator.next(); !status.done; status = iterator.next()) {
+        if(status.value.order > 2) {
             return status.value.name;
         }
     }
@@ -31,40 +31,40 @@ function firstTwo(numbers: IterableIterator<number>): number {
     const first = numbers.next();
     const second = numbers.next();
     let total = 0;
-    if (!first.done) {
+    if(!first.done) {
         total += first.value;
     }
-    if (!second.done) {
+    if(!second.done) {
         total += second.value * 10;
     }
     return total;
 }
 function exhausted(numbers: IterableIterator<number>): string {
     let steps = 0;
-    for (let status = numbers.next(); !status.done; status = numbers.next()) {
+    for(let status = numbers.next(); !status.done; status = numbers.next()) {
         steps++;
     }
     const again = numbers.next();
     return `${String(steps)} ${again.done ? 'done' : 'more'}`;
 }
 function firstOrMissing(numbers: IterableIterator<number> | undefined): number {
-    if (numbers === undefined) {
+    if(numbers === undefined) {
         return -1;
     }
     const status = numbers.next();
-    if (status.done) {
+    if(status.done) {
         return -2;
     }
     return status.value;
 }
 function keptNames(iterator: IterableIterator<Entry>): string {
     const statuses: IteratorResult<Entry>[] = [];
-    for (let status = iterator.next(); !status.done; status = iterator.next()) {
+    for(let status = iterator.next(); !status.done; status = iterator.next()) {
         statuses.push(status);
     }
     let names = '';
-    for (const status of statuses) {
-        if (!status.done) {
+    for(const status of statuses) {
+        if(!status.done) {
             names += `${status.value.name};`;
         }
     }
@@ -72,16 +72,16 @@ function keptNames(iterator: IterableIterator<Entry>): string {
 }
 const entries = new Map<string, Entry>();
 const kept = new Set<Entry>();
-for (let index = 0; index < 4; index++) {
+for(let index = 0; index < 4; index++) {
     const entry: Entry = { name: `entry ${String(index)}`, order: index * 2 };
     entries.set(entry.name, entry);
-    if (index % 2 === 1) {
+    if(index % 2 === 1) {
         kept.add(entry);
     }
 }
 const sizes = new Map<string, number>();
 const odd = new Set<number>();
-for (let index = 0; index < 3; index++) {
+for(let index = 0; index < 3; index++) {
     sizes.set(`size ${String(index)}`, index + 7);
     odd.add(index * 2 + 1);
 }

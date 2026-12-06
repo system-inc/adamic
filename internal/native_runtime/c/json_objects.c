@@ -68,7 +68,7 @@ static const adamic_json_schema *field_schema(const adamic_object *object, size_
 			// Nullable bare-pointer writes record their semantic nullish tag at run time.
 			// A cast can still hide the value's nullish contract from the writer, so an
 			// allocation without that tag keeps this backstop, pinned by
-			// testdata/json-objects-runtime/harness.c (TestJSONObjectsNullPointers).
+			// testdata/json-objects-runtime/harness.c (TestJsonObjectsNullPointers).
 			stop("NotYet: JSON.stringify a reference field holding null or undefined that the allocation doesn't record which");
 		}
 	}

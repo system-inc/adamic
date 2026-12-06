@@ -9,25 +9,25 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/build_cache"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
-func workerJSONRefused(key string) bool {
+func workerJsonRefused(key string) bool {
 	return key == "decode/json_decode_coverage_empty.a" || key == "decode/json_decode_empty_object.a"
 }
 
-func workerJSONKeys() []string {
+func workerJsonKeys() []string {
 	keys := []string{"decode/corpus", "encode/corpus", "decode/fast_risks.a"}
 	for _, mode := range []string{"decode", "encode"} {
 		// Reads: internal/oracle/testdata/json_*.a
-		paths, err := filepath.Glob("../oracle/testdata/json_" + mode + "_*.a")
-		if err != nil {
-			panic(err)
+		paths, globError := filepath.Glob("../oracle/testdata/json_" + mode + "_*.a")
+		if globError != nil {
+			panic(globError)
 		}
 		for _, path := range paths {
 			key := mode + "/" + filepath.Base(path)
-			if !workerJSONRefused(key) {
+			if !workerJsonRefused(key) {
 				keys = append(keys, key)
 			}
 		}
@@ -37,15 +37,15 @@ func workerJSONKeys() []string {
 
 // Only compilation is cached. Each behavior unit reruns Node, native, source
 // oracle and planted runtime mutants with fresh observations.
-func workerJSONProduct(t *testing.T, key string, build bool) string {
-	t.Helper()
+func workerJsonProduct(test *testing.T, key string, build bool) string {
+	test.Helper()
 	mode, name, ok := strings.Cut(key, "/")
 	if !ok {
-		t.Fatal(key)
+		test.Fatal(key)
 	}
-	inputs, err := buildcache.GoBuildInInputs("", "adamic", "./cmd/adamic", nil, nil)
-	if err != nil {
-		t.Fatal(err)
+	inputs, goBuildInInputsError := build_cache.GoBuildInInputs("", "adamic", "./cmd/adamic", nil, nil)
+	if goBuildInInputsError != nil {
+		test.Fatal(goBuildInInputsError)
 	}
 	inputs.Name = "worker-json-" + key
 	inputs.Files = slices.Clone(inputs.Files)
@@ -64,49 +64,60 @@ func workerJSONProduct(t *testing.T, key string, build bool) string {
 	if name == "corpus" {
 		inputs.Files = append(inputs.Files, "internal/worker/testdata/json_"+mode+"/cases.a")
 	}
-	request, err := native_runtime.RuntimeRequestFor(native_runtime.Options{Release: true})
-	if err != nil {
-		t.Fatal(err)
+	request, runtimeRequestForError := native_runtime.RuntimeRequestFor(native_runtime.Options{Release: true})
+	if runtimeRequestForError != nil {
+		test.Fatal(runtimeRequestForError)
 	}
 	inputs.Flags = append(inputs.Flags, request.Portable...)
-	inputs.Toolchain = append(inputs.Toolchain, buildcache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"), buildcache.Tool(request.Archiver, "--version"), buildcache.Tool("node", "--version"))
+	inputs.Toolchain = append(
+		inputs.Toolchain,
+		build_cache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
+		build_cache.Tool(request.Archiver, "--version"),
+		build_cache.Tool("node", "--version"),
+	)
 	if !build {
-		return findWorkerProduct(t, inputs)
+		return findWorkerProduct(test, inputs)
 	}
-	compiler := workerCompilerProduct(t, nil, false)
-	return buildcache.Product(t, inputs, func(directory string) error {
-		root, err := filepath.Abs("../..")
-		if err != nil {
-			return err
+	compiler := workerCompilerProduct(test, nil, false)
+	return build_cache.Product(test, inputs, func(directory string) error {
+		root, absolutePathError := filepath.Abs("../..")
+		if absolutePathError != nil {
+			return absolutePathError
 		}
-		source, err := os.ReadFile(filepath.Join(root, fixture))
-		if err != nil {
-			return err
+		source, readError := os.ReadFile(filepath.Join(root, fixture))
+		if readError != nil {
+			return readError
 		}
 		entry := filepath.Join(directory, "entry.a")
 		if name == "corpus" {
 			entry = filepath.Join(root, "internal/worker/testdata/json_"+mode+"/worker.a")
 		} else {
-			source = append(source, []byte("\nimport type { HttpRequest, HttpResponse } from 'adamic/http';\nexport function handle(request: HttpRequest): HttpResponse { return {status:200,headers:[],body:request.body}; }\n")...)
-			if err := os.WriteFile(entry, source, 0644); err != nil {
-				return err
+			source = append(source, []byte(
+				"\nimport type { HttpRequest, HttpResponse } from 'adamic/http';\nexport function handle(request: HttpRequest): HttpResponse { return {status:200,headers:[],body:request.body}; }\n",
+			)...)
+			if writeError := os.WriteFile(entry, source, 0o644); writeError != nil {
+				return writeError
 			}
 		}
-		for _, args := range [][]string{{"build", fixture, "-o", filepath.Join(directory, "native")}, {"worker", entry, "--out", filepath.Join(directory, "worker")}} {
-			command := exec.CommandContext(t.Context(), compiler, args...)
+		for _, commandArguments := range [][]string{
+			{"build", fixture, "-o", filepath.Join(directory, "native")},
+			{"worker", entry, "--out", filepath.Join(directory, "worker")},
+		} {
+			command := exec.CommandContext(test.Context(), compiler, commandArguments...)
 			command.Dir = root
-			if output, err := command.CombinedOutput(); err != nil {
-				return fmt.Errorf("%v: %w\n%s", args, err, output)
+			if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
+				return fmt.Errorf("%v: %w\n%s", commandArguments, combinedOutputError, output)
 			}
 		}
 		return nil
 	})
 }
 
-func runWorkerJSONProductsShard(t *testing.T, shard int) {
-	for _, key := range workerJSONKeys() {
+func runWorkerJsonProductsShard(test *testing.T, shard int) {
+	for _, key := range workerJsonKeys() {
 		if familyOwns("TestProduct_WorkerJSON", shard, key) {
-			t.Run(key, func(t *testing.T) { workerJSONProduct(t, key, true) })
+			// Not parallel: build products share compiler and runtime inputs, so a shard builds them one at a time.
+			test.Run(key, func(test *testing.T) { workerJsonProduct(test, key, true) })
 		}
 	}
 }

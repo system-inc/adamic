@@ -36,16 +36,26 @@ Node, sanitized native, release native and checked JavaScript all exit 0, print 
 The two exact programs are committed in internal/lower/testdata/namespaces_notyet/reaching_direct.a and reaching_helper.a:
 
 ```typescript
-function read(): boolean { return Debug.isDebugging; }
+function read(): boolean {
+    return Debug.isDebugging;
+}
 console.log(`${read()}`);
-namespace Debug { export let isDebugging = false; }
+namespace Debug {
+    export let isDebugging = false;
+}
 ```
 
 ```typescript
-function read(): boolean { return Debug.isDebugging; }
-function helper(): boolean { return read(); }
+function read(): boolean {
+    return Debug.isDebugging;
+}
+function helper(): boolean {
+    return read();
+}
 console.log(`${helper()}`);
-namespace Debug { export let isDebugging = false; }
+namespace Debug {
+    export let isDebugging = false;
+}
 ```
 
 Both builds exit 1, at the reached read at 1:35, with this pinned text:
@@ -60,14 +70,14 @@ Independent Node exits 70 with empty stdout and `adamic: panic: TypeError: Canno
 
 All fixtures below are source-Node comparisons, including stderr and exit code, rather than exceptions to the ordinary differential oracle.
 
-| Fixture | Node and both backends |
-| --- | --- |
-| namespaces_safe_initialization.a | Exit 0; `0`, `0:true:false`, `false`, `0:true:false` on successive lines |
-| namespaces_unknown_before.a | Exit 70; no stdout; TypeError reading isDebugging |
+| Fixture                              | Node and both backends                                                            |
+| ------------------------------------ | --------------------------------------------------------------------------------- |
+| namespaces_safe_initialization.a     | Exit 0; `0`, `0:true:false`, `false`, `0:true:false` on successive lines          |
+| namespaces_unknown_before.a          | Exit 70; no stdout; TypeError reading isDebugging                                 |
 | namespaces_unknown_function_before.a | Exit 70; no stdout; TypeError reading answer, before the argument can print right |
-| namespaces_unknown_void_before.a | Exit 70; no stdout; TypeError reading log, before the argument can print right |
-| namespaces_unknown_write_before.a | Exit 70; stdout `right`; TypeError setting isDebugging, after the RHS effect |
-| namespaces_unknown_enum_before.a | Exit 70; no stdout; TypeError reading Level, despite const-member inlining |
+| namespaces_unknown_void_before.a     | Exit 70; no stdout; TypeError reading log, before the argument can print right    |
+| namespaces_unknown_write_before.a    | Exit 70; stdout `right`; TypeError setting isDebugging, after the RHS effect      |
+| namespaces_unknown_enum_before.a     | Exit 70; no stdout; TypeError reading Level, despite const-member inlining        |
 
 The safe fixture includes a pure helper constructing a Map before Debug, the same helper in a namespace initializer/body, a class whose instance field is deferred until after Debug, and a readonly wider view of an empty never map. Refusal tests additionally pin const aliases, callbacks, default parameters, recursion and static class helper calls.
 
@@ -79,11 +89,11 @@ Run with the setup environment sourced:
 python3 stage3/namespaces/reachability-mutants.py
 ```
 
-| Actual compiler mutation | Catcher |
-| --- | --- |
+| Actual compiler mutation                             | Catcher                                                                                        |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | Resolve a reaching function declaration as no target | Direct/helper lower tests fail: the promised initialization NotYet becomes successful lowering |
-| Drop runtime namespace-readiness operands | Node exits 70 while native and checked JavaScript exit 0 and print right then true |
-| Remove only the const-enum namespace check hook | Node exits 70 while native and checked JavaScript exit 0 and print 1 |
+| Drop runtime namespace-readiness operands            | Node exits 70 while native and checked JavaScript exit 0 and print right then true             |
+| Remove only the const-enum namespace check hook      | Node exits 70 while native and checked JavaScript exit 0 and print 1                           |
 
 All three are restored in finally blocks and caught without a compiler-warning or sanitizer build failure. Logs: /tmp/namespaces-reach-final-mutants.log and /tmp/namespaces-reach-mutants/*.log. Existing namespace semantic/state mutants also pass on the final IR. The exported-state mutant now changes the RHS snapshot feeding the write. The order fixture has a second post-initialization output, so swapping two outputs disagrees with Node cleanly without moving a qualified call before readiness.
 

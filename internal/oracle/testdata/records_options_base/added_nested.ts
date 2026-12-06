@@ -20,15 +20,15 @@ interface Parsed {
 }
 function worker(strict: Value): BaseParsed {
     const options: OptionsBase = {};
-    options["strict"] = strict;
-    options["outDir"] = "out";
-    return { options, fileNames: ["a.ts"] };
+    options['strict'] = strict;
+    options['outDir'] = 'out';
+    return { options, fileNames: ['a.ts'] };
 }
 function parse(strict: Value): Parsed {
     return worker(strict);
 }
 const honest = parse(true);
-console.log(String(honest.options.strict) + ":" + String(honest.options.outDir) + ":" + honest.fileNames.join(","));
-const lie = parse("yes");
-console.log("before");
+console.log(String(honest.options.strict) + ':' + String(honest.options.outDir) + ':' + honest.fileNames.join(','));
+const lie = parse('yes');
+console.log('before');
 console.log(String(lie.options.strict));

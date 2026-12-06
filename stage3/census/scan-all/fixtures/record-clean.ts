@@ -1,5 +1,9 @@
 // @ts-check
-interface Node { name: string; next: Node[]; kids: Node[][] }
+interface Node {
+    name: string;
+    next: Node[];
+    kids: Node[][];
+}
 const a: Node = { name: 'a' + '', next: [], kids: [] };
 const b: Node = { name: 'b' + '', next: [a], kids: [] };
 a.next.push(b);

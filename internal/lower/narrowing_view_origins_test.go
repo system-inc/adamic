@@ -56,10 +56,10 @@ var narrowingViewSources = []struct{ name, source string }{
 // its origin, as a cast's value is a cast's (Adamic's ruling on #ga8cxre). What the views do reach still stops: a
 // stale arm's array sliced, a cast that makes the viewed readonly array writable. A type predicate over an open
 // interface registers its view with no read the floor sent through it, so a field it narrows stays Unknown. The
-// local beside it, pushed and sliced, is confined (view_confined.go), but the array its slice makes is no allocation
+// local beside it, pushed and sliced, is confined (confined_sites.go), but the array its slice makes is no allocation
 // the flow graph tracks, so that array's join stops.
-func TestNarrowingViewOriginsLower(t *testing.T) {
-	t.Parallel()
+func TestNarrowingViewOriginsLower(test *testing.T) {
+	test.Parallel()
 	const slice = "a checked view's array read through slice (not checked yet)"
 	writable := narrowingViewTypes + `function outline(field: Field): string {
   const parts: string[] = [];
@@ -88,11 +88,11 @@ function outline(holder: Holder): string {
 		{"writable cast", writable, "a cast that makes a viewed readonly array writable"},
 		{"type predicate", predicate, "a checked view's array read through join (not checked yet)"},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, row.source, ".ts")
-			if err == nil || !strings.Contains(err.Error(), row.stop) {
-				t.Fatalf("want a stop with %q, got %v", row.stop, err)
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			_, lowerSourceAsError := lowerSourceAs(test, row.source, ".ts")
+			if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), row.stop) {
+				test.Fatalf("want a stop with %q, got %v", row.stop, lowerSourceAsError)
 			}
 		})
 	}
@@ -104,22 +104,34 @@ function outline(holder: Holder): string {
 // own: the graphql shape's reads are of field.value, which its calls write through a parameter, so its local's slice
 // still stops, and the stale arm stops either way. The writable cast isn't a row: it stops before the floor keeps
 // any read, so it has no read or view to judge.
-func TestNarrowingViewOriginsResolved(t *testing.T) {
-	t.Parallel()
+func TestNarrowingViewOriginsResolved(test *testing.T) {
+	test.Parallel()
 	for _, row := range narrowingViewSources {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			path := writeAgreementSource(t, "main.ts", row.source)
-			loaded, err := load.Load([]string{path})
-			if err != nil {
-				t.Fatalf("Load: %v", err)
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			path := writeAgreementSource(test, "main.ts", row.source)
+			loaded, loadError := load.Load([]string{path})
+			if loadError != nil {
+				test.Fatalf("Load: %v", loadError)
 			}
-			_, _ = Lower(context.Background(), loaded) // Only the views' judgment is asked here.
+			// The views' judgment is what's asked here: a row may still stop after the floor's reads lowered, so the
+			// stop is said only beside a judgment that fails.
+			_, lowerError := Lower(context.Background(), loaded)
 			narrowingViewOriginsJudged.mutex.Lock()
 			judgment, judged := narrowingViewOriginsJudged.judged[filepath.Dir(path)]
 			narrowingViewOriginsJudged.mutex.Unlock()
-			if !judged || judgment.reads == 0 || judgment.views == 0 || judgment.unlowered != 0 || judgment.unresolved != 0 || judgment.valueless != 0 {
-				t.Fatalf("want every read lowered and every view resolved with a value, got judged %v, %+v", judged, judgment)
+			if !judged ||
+				judgment.reads == 0 ||
+				judgment.views == 0 ||
+				judgment.unlowered != 0 ||
+				judgment.unresolved != 0 ||
+				judgment.valueless != 0 {
+				test.Fatalf(
+					"want every read lowered and every view resolved with a value, got judged %v, %+v (Lower: %v)",
+					judged,
+					judgment,
+					lowerError,
+				)
 			}
 		})
 	}

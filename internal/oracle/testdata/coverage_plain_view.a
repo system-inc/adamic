@@ -1,7 +1,10 @@
-interface Shown { readonly name: string; readonly message: string; }
+interface Shown {
+    readonly name: string;
+    readonly message: string;
+}
 function copy(value: Shown): string {
- const result = { ...value, message: 'replacement' };
- return `${result.name} ${result.message} ${value.message}`;
+    const result = { ...value, message: 'replacement' };
+    return `${result.name} ${result.message} ${value.message}`;
 }
 console.log(copy({ name: 'plain', message: 'original' }));
 const source = { name: 'literal', message: 'own' };

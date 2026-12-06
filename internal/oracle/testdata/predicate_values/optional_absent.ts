@@ -17,7 +17,7 @@ function isS(n: Node): n is Statement {
 const statement: Node = { kind: 'S', s: 'x' };
 // test is absent, so test?.(n) is undefined, the if goes false, and n is read at its declared Node.
 function f(n: Node, test?: Test): string {
-    if (test?.(n)) {
+    if(test?.(n)) {
         return '';
     }
     return n.kind;

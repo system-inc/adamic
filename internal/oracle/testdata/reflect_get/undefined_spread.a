@@ -8,27 +8,27 @@
 // `in` first, which is NotYet on a possibly absent spread.
 
 function propertyOf(value: unknown, key: string): unknown {
-	if (value === null || value === undefined) throw new TypeError('no value');
-	return Reflect.get(Object(value), key, value);
+    if(value === null || value === undefined) throw new TypeError('no value');
+    return Reflect.get(Object(value), key, value);
 }
 
 function show(label: string, value: unknown): void {
-	if (typeof value === 'number') console.log(`${label} number ${String(value)}`);
-	else if (typeof value === 'boolean') console.log(`${label} boolean ${value ? 'true' : 'false'}`);
-	else if (typeof value === 'string') console.log(`${label} string ${value}`);
-	else console.log(`${label} ${typeof value}`);
+    if(typeof value === 'number') console.log(`${label} number ${String(value)}`);
+    else if(typeof value === 'boolean') console.log(`${label} boolean ${value ? 'true' : 'false'}`);
+    else if(typeof value === 'string') console.log(`${label} string ${value}`);
+    else console.log(`${label} ${typeof value}`);
 }
 
 interface Point {
-	readonly x: number;
-	readonly y: number;
-	readonly name: string;
+    readonly x: number;
+    readonly y: number;
+    readonly name: string;
 }
 function copyOf(point: Point | undefined): { readonly x?: number; readonly y?: number; readonly name?: string } {
-	return { ...point };
+    return { ...point };
 }
 function taggedOf(point: Point | undefined): { readonly x?: number; readonly y?: number; readonly name: string } {
-	return { ...point, name: 'given' };
+    return { ...point, name: 'given' };
 }
 
 const made = copyOf(undefined);

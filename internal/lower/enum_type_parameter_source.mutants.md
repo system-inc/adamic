@@ -1,4 +1,4 @@
-# c5 mutants (#snypn8c), internal/lower/invariance.go
+# c5 mutants (#snypn8c), internal/lower/lowering_invariance.go
 
 Each is one exact, unique line replaced, never applied in the tree. Each was applied on its own and its tests run by J-qv41p21 (sealed, azure, at a6b39edb), with the unmutated pins green in the same run.
 
@@ -9,9 +9,12 @@ enumAssignable of TKind and refuses it. (The read itself sat lower on main; skip
 the open enum arm first, exactly main's road for pin 1.)
 
 old:
-	if from.Flags()&checker.TypeFlagsTypeParameter != 0 && !slices.ContainsFunc(l.definedMembers(to), func(member *checker.Type) bool { return member.Flags()&checker.TypeFlagsTypeParameter != 0 }) {
+if from.Flags()&checker.TypeFlagsTypeParameter != 0 && !slices.ContainsFunc(
+lowering.definedMembers(to),
+func(member *checker.Type) bool { return member.Flags()&checker.TypeFlagsTypeParameter != 0 },
+) {
 new:
-	if false && from.Flags()&checker.TypeFlagsTypeParameter != 0 && !slices.ContainsFunc(l.definedMembers(to), func(member *checker.Type) bool { return member.Flags()&checker.TypeFlagsTypeParameter != 0 }) {
+if false && from.Flags()&checker.TypeFlagsTypeParameter != 0 && !slices.ContainsFunc(lowering.definedMembers(to), func(member *checker.Type) bool { return member.Flags()&checker.TypeFlagsTypeParameter != 0 }) {
 
 Must red: TestTypeParameterSourceIntoWholeEnumSlotLowers (pin 1) and TestTypeParameterSourceIsReadAtItsConstraint.
 
@@ -20,9 +23,9 @@ Must red: TestTypeParameterSourceIntoWholeEnumSlotLowers (pin 1) and TestTypePar
 The read replaced by a pass for every constrained type parameter source (an unconstrained one already passes).
 
 old:
-			return l.widened(constraint, to, visited)
+return lowering.widened(constraint, to, visited)
 new:
-			return nil
+return nil
 
 Must red: TestTypeParameterSourceIntoMemberSlotIsRefusedAsItsConstraint, its subtests "constrained to number"
 (pin 2) and "a chain to number" (pin 4).

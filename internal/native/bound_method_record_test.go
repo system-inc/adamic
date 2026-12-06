@@ -12,8 +12,8 @@ import (
 
 // A record may change after a function-property narrowing. Binding must inspect
 // the current value's kind before treating it as a closure.
-func TestBoundMethodRecordNonfunction(t *testing.T) {
-	t.Parallel()
+func TestBoundMethodRecordNonfunction(test *testing.T) {
+	test.Parallel()
 	const harness = `#include "adamic.h"
 #include <string.h>
 
@@ -37,7 +37,7 @@ int main(void) {
 }
 `
 	flags := native_runtime.Flags(native_runtime.Options{Sanitize: true})
-	compiler, library := runtimeWithFlags(t, flags)
+	compiler, library := runtimeWithFlags(test, flags)
 	root := filepath.Dir(library)
 	flags = append(flags, "-I", root)
 	for _, mutant := range []bool{false, true} {
@@ -46,24 +46,46 @@ int main(void) {
 		if mutant {
 			name = "kind_check_removed"
 			const guard = "\t\tconst adamic_heap *reference = references ? slot->reference : NULL;\n\t\tif (reference != NULL && reference->kind == adamic_kind_closure) { return slot->reference; }"
-			archive = runtimeSourceMutant(t, compiler, library, flags, "object.c", guard, "\t\treturn slot->reference;")
+			archive = runtimeSourceMutant(
+				test,
+				compiler,
+				library,
+				flags,
+				"object.c",
+				guard,
+				"\t\treturn slot->reference;",
+			)
 		}
-		t.Run(name, func(t *testing.T) {
-			binary := buildHarnessWithLibrary(t, harness, flags, compiler, archive)
-			stdout, stderr, err := recordRun(binary)
-			exit, exited := err.(*exec.ExitError)
-			matches := exited && exit.ExitCode() == 70 && stdout == "" && stderr == "adamic: panic: TypeError: record key 'm' is not a function\n"
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
+			binary := buildHarnessWithLibrary(test, harness, flags, compiler, archive)
+			stdout, stderr, recordRunError := recordRun(binary)
+			exit, exited := recordRunError.(*exec.ExitError)
+			matches := exited &&
+				exit.ExitCode() == 70 &&
+				stdout == "" &&
+				stderr == "adamic: panic: TypeError: record key 'm' is not a function\n"
 			if !mutant {
 				if !matches {
-					t.Fatalf("want exit 70 naming key m, got %v\nstdout %q\nstderr %s", err, stdout, stderr)
+					test.Fatalf(
+						"want exit 70 naming key m, got %v\nstdout %q\nstderr %s",
+						recordRunError,
+						stdout,
+						stderr,
+					)
 				}
 				return
 			}
 			report := firstSanitizerLine(stderr)
-			if matches || err == nil || report == "" {
-				t.Fatalf("kind-check mutant must compile and fail under the sanitizer, got %v\nstdout %q\nstderr %s", err, stdout, stderr)
+			if matches || recordRunError == nil || report == "" {
+				test.Fatalf(
+					"kind-check mutant must compile and fail under the sanitizer, got %v\nstdout %q\nstderr %s",
+					recordRunError,
+					stdout,
+					stderr,
+				)
 			}
-			t.Logf("kind-check mutant compiled; exit-70 TypeError pin rejected it: %s", report)
+			test.Logf("kind-check mutant compiled; exit-70 TypeError pin rejected it: %s", report)
 		})
 	}
 }
@@ -72,8 +94,8 @@ int main(void) {
 // callable in the reference record's words, before anything reads the slot as a pointer (#3tjjcjs).
 // Mutant: the record's kind no longer asked, so the packed number is read as a pointer and the
 // sanitizer stops it.
-func TestBoundMethodRecordScalar(t *testing.T) {
-	t.Parallel()
+func TestBoundMethodRecordScalar(test *testing.T) {
+	test.Parallel()
 	const harness = `#include "adamic.h"
 #include <string.h>
 
@@ -92,7 +114,7 @@ int main(void) {
 }
 `
 	flags := native_runtime.Flags(native_runtime.Options{Sanitize: true})
-	compiler, library := runtimeWithFlags(t, flags)
+	compiler, library := runtimeWithFlags(test, flags)
 	root := filepath.Dir(library)
 	flags = append(flags, "-I", root)
 	for _, mutant := range []bool{false, true} {
@@ -100,23 +122,45 @@ int main(void) {
 		archive := library
 		if mutant {
 			name = "kind_not_asked"
-			archive = runtimeSourceMutant(t, compiler, library, flags, "object.c", "\t\tbool references = adamic_record_values(object) == adamic_field_reference;", "\t\tbool references = true;")
+			archive = runtimeSourceMutant(
+				test,
+				compiler,
+				library,
+				flags,
+				"object.c",
+				"\t\tbool references = adamic_record_values(object) == adamic_field_reference;",
+				"\t\tbool references = true;",
+			)
 		}
-		t.Run(name, func(t *testing.T) {
-			binary := buildHarnessWithLibrary(t, harness, flags, compiler, archive)
-			stdout, stderr, err := recordRun(binary)
-			exit, exited := err.(*exec.ExitError)
-			matches := exited && exit.ExitCode() == 70 && stdout == "" && stderr == "adamic: panic: TypeError: record key 'm' is not a function\n"
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
+			binary := buildHarnessWithLibrary(test, harness, flags, compiler, archive)
+			stdout, stderr, recordRunError := recordRun(binary)
+			exit, exited := recordRunError.(*exec.ExitError)
+			matches := exited &&
+				exit.ExitCode() == 70 &&
+				stdout == "" &&
+				stderr == "adamic: panic: TypeError: record key 'm' is not a function\n"
 			if !mutant {
 				if !matches {
-					t.Fatalf("want exit 70 naming key m, got %v\nstdout %q\nstderr %s", err, stdout, stderr)
+					test.Fatalf(
+						"want exit 70 naming key m, got %v\nstdout %q\nstderr %s",
+						recordRunError,
+						stdout,
+						stderr,
+					)
 				}
 				return
 			}
-			if matches || err == nil {
-				t.Fatalf("kind mutant must fail other than the TypeError, got %v\nstdout %q\nstderr %s", err, stdout, stderr)
+			if matches || recordRunError == nil {
+				test.Fatalf(
+					"kind mutant must fail other than the TypeError, got %v\nstdout %q\nstderr %s",
+					recordRunError,
+					stdout,
+					stderr,
+				)
 			}
-			t.Logf("kind mutant failed: %s", firstSanitizerLine(stderr))
+			test.Logf("kind mutant failed: %s", firstSanitizerLine(stderr))
 		})
 	}
 }
@@ -125,8 +169,8 @@ int main(void) {
 // as a pointer (#3tjjcjs). No program reaches this road yet: a number record seen as the fixed view a
 // checked enumeration takes stops at compile time (fixed objects and records have different storage),
 // so the runtime is driven directly. Mutant: the raw retain restored, and the sanitizer stops it.
-func TestCheckedValuesRecordScalar(t *testing.T) {
-	t.Parallel()
+func TestCheckedValuesRecordScalar(test *testing.T) {
+	test.Parallel()
 	const harness = `#include "adamic.h"
 #include <stdio.h>
 #include <string.h>
@@ -147,7 +191,7 @@ int main(void) {
 }
 `
 	flags := native_runtime.Flags(native_runtime.Options{Sanitize: true})
-	compiler, library := runtimeWithFlags(t, flags)
+	compiler, library := runtimeWithFlags(test, flags)
 	root := filepath.Dir(library)
 	flags = append(flags, "-I", root)
 	for _, mutant := range []bool{false, true} {
@@ -155,55 +199,83 @@ int main(void) {
 		archive := library
 		if mutant {
 			name = "raw_retain"
-			archive = runtimeSourceMutant(t, compiler, library, flags, "library_object.c", "observed = slot == NULL ? NULL : adamic_record_value_union(object, slot);", "observed = slot == NULL ? NULL : adamic_retain(slot->reference);")
+			archive = runtimeSourceMutant(
+				test,
+				compiler,
+				library,
+				flags,
+				"library_object.c",
+				"observed = slot == NULL ? NULL : adamic_record_value_union(object, slot);",
+				"observed = slot == NULL ? NULL : adamic_retain(slot->reference);",
+			)
 		}
-		t.Run(name, func(t *testing.T) {
-			binary := buildHarnessWithLibrary(t, harness, flags, compiler, archive)
-			stdout, stderr, err := recordRun(binary)
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
+			binary := buildHarnessWithLibrary(test, harness, flags, compiler, archive)
+			stdout, stderr, recordRunError := recordRun(binary)
 			if !mutant {
-				if err != nil || stdout != "1 41\n" {
-					t.Fatalf("want 1 41, got %v\nstdout %q\nstderr %s", err, stdout, stderr)
+				if recordRunError != nil || stdout != "1 41\n" {
+					test.Fatalf("want 1 41, got %v\nstdout %q\nstderr %s", recordRunError, stdout, stderr)
 				}
 				return
 			}
-			if err == nil && stdout == "1 41\n" {
-				t.Fatalf("raw-retain mutant must fail, got stdout %q\nstderr %s", stdout, stderr)
+			if recordRunError == nil && stdout == "1 41\n" {
+				test.Fatalf("raw-retain mutant must fail, got stdout %q\nstderr %s", stdout, stderr)
 			}
-			t.Logf("raw-retain mutant failed: %v %s", err, firstSanitizerLine(stderr))
+			test.Logf("raw-retain mutant failed: %v %s", recordRunError, firstSanitizerLine(stderr))
 		})
 	}
 }
 
 // runtimeSourceMutant is the sanitized runtime archive with only one runtime file replaced, its one site
 // rewritten as replacement.
-func runtimeSourceMutant(t *testing.T, compiler, library string, flags []string, file, site, replacement string) string {
-	t.Helper()
-	source, err := native_runtime.Sources.ReadFile("c/" + file)
-	if err != nil {
-		t.Fatal(err)
+func runtimeSourceMutant(
+	test *testing.T,
+	compiler, library string,
+	flags []string,
+	file, site, replacement string,
+) string {
+	test.Helper()
+	source, readFileError := native_runtime.Sources.ReadFile("c/" + file)
+	if readFileError != nil {
+		test.Fatal(readFileError)
 	}
 	if strings.Count(string(source), site) != 1 {
-		t.Fatalf("%s mutation site moved: %q", file, site)
+		test.Fatalf("%s mutation site moved: %q", file, site)
 	}
-	directory := t.TempDir()
+	directory := test.TempDir()
 	path, object := filepath.Join(directory, file), filepath.Join(directory, strings.TrimSuffix(file, ".c")+".o")
-	if err := os.WriteFile(path, []byte(strings.Replace(string(source), site, replacement, 1)), 0o644); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(
+		path,
+		[]byte(strings.Replace(string(source), site, replacement, 1)),
+		0o644,
+	); writeError != nil {
+		test.Fatal(writeError)
 	}
 	arguments := append(append([]string{}, flags...), "-c", path, "-o", object)
-	if output, err := productCompilerCommand(t, t.Context(), compiler, arguments...).CombinedOutput(); err != nil {
-		t.Fatalf("%s mutant must compile: %v\n%s", file, err, output)
+	if output, combinedOutputError := productCompilerCommand(
+		test,
+		test.Context(),
+		compiler,
+		arguments...,
+	).CombinedOutput(); combinedOutputError != nil {
+		test.Fatalf("%s mutant must compile: %v\n%s", file, combinedOutputError, output)
 	}
-	data, err := os.ReadFile(library)
-	if err != nil {
-		t.Fatal(err)
+	data, readError := os.ReadFile(library)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	archive := filepath.Join(directory, "runtime.a")
-	if err := os.WriteFile(archive, data, 0o644); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(archive, data, 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	if output, err := exec.Command(native_runtime.ArchiverName(compiler), "rcs", archive, object).CombinedOutput(); err != nil {
-		t.Fatalf("%s mutant archive: %v\n%s", file, err, output)
+	if output, combinedOutputError := exec.Command(
+		native_runtime.ArchiverName(compiler),
+		"rcs",
+		archive,
+		object,
+	).CombinedOutput(); combinedOutputError != nil {
+		test.Fatalf("%s mutant archive: %v\n%s", file, combinedOutputError, output)
 	}
 	return archive
 }

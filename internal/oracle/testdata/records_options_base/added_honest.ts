@@ -11,11 +11,11 @@ interface Options {
 }
 function parsed(): Record<string, Value> {
     const bag: Record<string, Value> = {};
-    bag["strict"] = true;
-    bag["outDir"] = "out";
+    bag['strict'] = true;
+    bag['outDir'] = 'out';
     return bag;
 }
 const options: Options = parsed();
-console.log(String(options.strict) + ":" + String(options.outDir) + ":" + String(options.target));
+console.log(String(options.strict) + ':' + String(options.outDir) + ':' + String(options.target));
 options.target = 9;
-console.log(String(options.target) + ":" + Object.keys(options).join(","));
+console.log(String(options.target) + ':' + Object.keys(options).join(','));

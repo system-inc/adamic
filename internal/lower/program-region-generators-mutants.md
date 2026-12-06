@@ -3,11 +3,11 @@
 lower.go no longer refuses a Program region in a program with generator functions. Three invariants make that safe,
 each pinned (lower.go names them where the guard stood):
 
-| Invariant | Pin |
-|---|---|
-| A generator's frame has no captured cell | TestProgramRegionGeneratorCapturedLocalStops, TestProgramRegionGeneratorNestedFunctionStops |
-| No generator frame is adopted into the region | internal/oracle's TestProgramRegionGeneratorsNotAdopted |
-| No generator value reaches a slot | TestProgramRegionGeneratorStoredInFieldStops, TestProgramRegionGeneratorPushedIntoArrayStops, TestProgramRegionGeneratorHeldInLocalStops, and on the callee side of an Iterable<T> parameter, TestProgramRegionGeneratorParameterStoredInFieldStops, TestProgramRegionGeneratorParameterCapturedByClosureStops |
+| Invariant                                     | Pin                                                                                                                                                                                                                                                                                                            |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A generator's frame has no captured cell      | TestProgramRegionGeneratorCapturedLocalStops, TestProgramRegionGeneratorNestedFunctionStops                                                                                                                                                                                                                    |
+| No generator frame is adopted into the region | internal/oracle's TestProgramRegionGeneratorsNotAdopted                                                                                                                                                                                                                                                        |
+| No generator value reaches a slot             | TestProgramRegionGeneratorStoredInFieldStops, TestProgramRegionGeneratorPushedIntoArrayStops, TestProgramRegionGeneratorHeldInLocalStops, and on the callee side of an Iterable<T> parameter, TestProgramRegionGeneratorParameterStoredInFieldStops, TestProgramRegionGeneratorParameterCapturedByClosureStops |
 
 TestProgramRegionGeneratorProgramEngages is the control: the shared tree and generator lower with the region on and
 its Tree literals in it, so each pin stops on its own road.
@@ -25,10 +25,10 @@ The why-comment replaced by the old `if lowering.result.HasGenerators()` returni
 `go test ./internal/oracle -count=1 -run '^TestProgramRegionGeneratorsNotAdopted$' -timeout 30m` and
 `go test ./internal/lower -count=1 -run '^TestProgramRegionGenerator' -v`. Red:
 
-| Test | Failing |
-|---|---|
-| TestProgramRegionGeneratorsNotAdopted | program_region_generators.a:7:1: stage 0 can't lower a Program region in a program with generator functions (#qk8rztp) yet, at load |
-| TestProgramRegionGeneratorProgramEngages | main.a:1:1, the same NotYet |
+| Test                                     | Failing                                                                                                                             |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| TestProgramRegionGeneratorsNotAdopted    | program_region_generators.a:7:1: stage 0 can't lower a Program region in a program with generator functions (#qk8rztp) yet, at load |
+| TestProgramRegionGeneratorProgramEngages | main.a:1:1, the same NotYet                                                                                                         |
 
 The seven stop pins stay green under it: each road stops while the program is lowered, before the guard's place at
 its end, so none of them is decided by the guard.

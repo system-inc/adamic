@@ -1,5 +1,11 @@
-interface A { note: string; extra: string }
-interface B { readonly name: string; note: string }
+interface A {
+    note: string;
+    extra: string;
+}
+interface B {
+    readonly name: string;
+    note: string;
+}
 // A write through an untagged union's view to a field the value lacks (#axqgdck, Language's y13): it stops at the
 // write. Node writes the new property and prints the note.
 function make(which: number): A | B {

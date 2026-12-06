@@ -25,8 +25,12 @@ function arm(flag: boolean, present: boolean): string | undefined {
 function fallback(first: string | undefined, present: boolean): string | undefined {
     return first ?? built(present)?.join('-');
 }
-console.log(`${orRight(true, true, 'first1')} ${orRight(false, true, 'first1')} ${orRight(false, true, 'first1')} ${orRight(false, false, '')} ${made}`);
-console.log(`${andRight(false, true, 'second5')} ${andRight(true, true, 'second5')} ${andRight(true, true, 'second5')} ${andRight(true, false, '')} ${made}`);
+console.log(
+    `${orRight(true, true, 'first1')} ${orRight(false, true, 'first1')} ${orRight(false, true, 'first1')} ${orRight(false, false, '')} ${made}`,
+);
+console.log(
+    `${andRight(false, true, 'second5')} ${andRight(true, true, 'second5')} ${andRight(true, true, 'second5')} ${andRight(true, false, '')} ${made}`,
+);
 console.log(`${eitherText(`kept${made}`, true)} ${eitherText('', true)} ${eitherText('', false)} ${made}`);
 console.log(`${bothText('', true)} ${bothText(`text${made}`, true)} ${bothText(`text${made}`, false)} ${made}`);
 console.log(`${arm(true, true)} ${arm(false, true)} ${arm(true, false)} ${arm(false, false)} ${made}`);
@@ -49,25 +53,28 @@ function thrownJoin(text: string, present: boolean): string | undefined {
 function thrownArm(flag: boolean, present: boolean): string | undefined {
     return flag ? built(present)?.[boom()] : `not${made}`;
 }
-for (const present of [false, true]) {
+for(const present of [false, true]) {
     try {
         console.log(`${thrownIndex(false, present)} ${made}`);
-    } catch (error) {
-        if (error instanceof Error) {
+    }
+    catch(error) {
+        if(error instanceof Error) {
             console.log(`caught ${error.message}`);
         }
     }
     try {
         console.log(`${thrownJoin('', present)} ${made}`);
-    } catch (error) {
-        if (error instanceof Error) {
+    }
+    catch(error) {
+        if(error instanceof Error) {
             console.log(`caught ${error.message}`);
         }
     }
     try {
         console.log(`${thrownArm(true, present)} ${made}`);
-    } catch (error) {
-        if (error instanceof Error) {
+    }
+    catch(error) {
+        if(error instanceof Error) {
             console.log(`caught ${error.message}`);
         }
     }
@@ -76,8 +83,9 @@ for (const present of [false, true]) {
 function caughtHere(flag: boolean, present: boolean): string {
     try {
         return `${flag || (built(present)?.[boom()] ?? '') === 'never'}`;
-    } catch (error) {
-        if (error instanceof Error) {
+    }
+    catch(error) {
+        if(error instanceof Error) {
             return `caught here ${error.message}`;
         }
         return 'caught here';

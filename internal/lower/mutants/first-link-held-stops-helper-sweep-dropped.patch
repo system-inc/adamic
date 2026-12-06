@@ -1,10 +1,11 @@
---- a/internal/lower/first_link_passes.go
-+++ b/internal/lower/first_link_passes.go
-@@ -349,7 +349,6 @@
- 	if !l.firstLinkTraps {
+diff --git a/internal/lower/lowering_first_link_passes.go b/internal/lower/lowering_first_link_passes.go
+--- a/internal/lower/lowering_first_link_passes.go
++++ b/internal/lower/lowering_first_link_passes.go
+@@ -377,7 +377,6 @@
+ 	if !lowering.firstLinkTraps {
  		return
  	}
--	l.firstLinkStubHelpers()
- 	if l.unlowerable != nil {
+-	lowering.firstLinkStubHelpers()
+ 	if lowering.unlowerable != nil {
  		var kept error
- 		for _, stop := range l.firstLinkUnlowerables {
+ 		for _, stop := range lowering.firstLinkUnlowerables {

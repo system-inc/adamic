@@ -1,8 +1,8 @@
 # spreadGetters' relation, an object literal's holder by its regular type (#z6h9s7k)
 
 **M1, the raw holder.** spreadGetters' relation in class_accessors.go,
-`!l.checker.IsTypeAssignableTo(l.relatedShape(holder), viewed)`, made
-`!l.checker.IsTypeAssignableTo(holder, viewed)`, main's code before this change. An object literal's own type is fresh
+`!lowering.checker.IsTypeAssignableTo(lowering.relatedShape(holder), viewed)`, made
+`!lowering.checker.IsTypeAssignableTo(holder, viewed)`, main's code before this change. An object literal's own type is fresh
 and fails a narrower view by excess properties, so its getter is left out of the spread's set. Red:
 
 - `TestSpreadRecordsTheGettersItMayRun`, its two narrower-view rows (internal/lower/spread_getters_test.go).

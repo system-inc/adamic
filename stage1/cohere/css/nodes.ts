@@ -1,17 +1,10 @@
 // Parent and child edges are indexes. The arena is the only strong owner.
 import { panic } from 'adamic';
 import { quote } from '../selector/nodes.ts';
-import type { Input, Position } from './input.ts';
+import type { Input } from './input.ts';
+import type { Position } from './position.ts';
+import type { RawValue } from './raw_value.ts';
 
-export class RawValue {
-    raw: string;
-    readonly value: string;
-    scss: string | undefined = undefined;
-    constructor(raw: string, value: string) {
-        this.raw = raw;
-        this.value = value;
-    }
-}
 export class CssNode {
     type: string;
     readonly keys: string[] = ['raws'];
@@ -47,7 +40,7 @@ export class CssNode {
         return this.rawStrings.get(key) ?? '';
     }
 }
-function positionJSON(position: Position, input: Input): string {
+function positionJSON(position: Position): string {
     return `{"column":${position.column},"line":${position.line},"offset":${position.offset}}`;
 }
 function objectJSON(fields: Map<string, string>): string {
@@ -55,7 +48,7 @@ function objectJSON(fields: Map<string, string>): string {
     for(const key of fields.keys()) {
         keys.push(key);
     }
-    keys.sort((left, right) => left < right ? -1 : left > right ? 1 : 0);
+    keys.sort((left, right) => (left < right ? -1 : left > right ? 1 : 0));
     const parts: string[] = [];
     for(const key of keys) {
         parts.push(`${quote(key)}:${fields.get(key) ?? panic('missing canonical field')}`);
@@ -72,8 +65,11 @@ export function render(nodes: readonly CssNode[], index: number, input: Input): 
     for(const [key, value] of node.rawBooleans) {
         raws.set(key, value ? 'true' : 'false');
     }
-    for(const [key, value] of node.rawValues) {
-        raws.set(key, `{"raw":${quote(value.raw)},${value.scss === undefined ? '' : `"scss":${quote(value.scss)},`}"value":${quote(value.value)}}`);
+    for(const [key, rawValue] of node.rawValues) {
+        raws.set(
+            key,
+            `{"raw":${quote(rawValue.raw)},${rawValue.scss === undefined ? '' : `"scss":${quote(rawValue.scss)},`}"value":${quote(rawValue.value)}}`,
+        );
     }
     fields.set('raws', objectJSON(raws));
     fields.set('type', quote(node.type));
@@ -89,7 +85,10 @@ export function render(nodes: readonly CssNode[], index: number, input: Input): 
         }
         else if(key === 'source') {
             const start = node.start ?? panic('missing source start');
-            fields.set(key, `{${node.end === undefined ? '' : `"end":${positionJSON(node.end, input)},`}"start":${positionJSON(start, input)}}`);
+            fields.set(
+                key,
+                `{${node.end === undefined ? '' : `"end":${positionJSON(node.end)},`}"start":${positionJSON(start)}}`,
+            );
         }
         else if(node.strings.has(key)) {
             fields.set(key, quote(node.get(key)));
@@ -98,8 +97,17 @@ export function render(nodes: readonly CssNode[], index: number, input: Input): 
             fields.set(key, node.booleans.get(key) ? 'true' : 'false');
         }
     }
-    if(node.start !== undefined && node.end !== undefined && (node.range[0] !== node.start.offset || node.range[1] !== node.end.offset)) {
-        fields.set('range', quote(`Range [${node.range[0]} ${node.range[1]}] is not source's [${node.start.offset} ${node.end.offset}]`));
+    if(
+        node.start !== undefined &&
+        node.end !== undefined &&
+        (node.range[0] !== node.start.offset || node.range[1] !== node.end.offset)
+    ) {
+        fields.set(
+            'range',
+            quote(
+                `Range [${node.range[0]} ${node.range[1]}] is not source's [${node.start.offset} ${node.end.offset}]`,
+            ),
+        );
     }
     fields.set('keys', `[${keys.join(',')}]`);
     return objectJSON(fields);

@@ -9,7 +9,12 @@ interface Link {
     readonly next: Link | undefined;
 }
 let chain: Link | undefined = { value: 100, label: 'a,b', next: undefined };
-function effect5(parameter6: number[], parameter7: number, parameter8: number = (parameter7 << -1), parameter9: number = Number.parseFloat(plainCounter.label)): number {
+function effect5(
+    parameter6: number[],
+    parameter7: number,
+    parameter8: number = parameter7 << -1,
+    parameter9: number = Number.parseFloat(plainCounter.label),
+): number {
     chain = chain?.next;
     return 0;
 }

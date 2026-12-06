@@ -1,5 +1,7 @@
 # Explicit any owner adaptation (partial)
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/40-explicit-any/evidence/.
+
 Rule 103 also owns PathPathComponents's declaration shape (optimizer task
 z5d0jye). The brand planner accepts exactly four reviewed declarations: the
 upstream any intersection, the undefined intersection, the previous non-generic

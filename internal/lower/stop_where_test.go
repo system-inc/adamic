@@ -14,7 +14,9 @@ import (
 // checkAccessorSpreads stops at, at main.ts:10:14, inside copy: the shape that named only the file on tsc
 // (#nxb3xh1). body is the spread's function and the rest of the program.
 func stopWhereStatics(body string) string {
-	return "class Counter {\n    static start(): number {\n        return 1;\n    }\n}\ninterface Point {\n    readonly x: number;\n}\n" + body
+	return "class Counter {\n    static start(): number {\n        return 1;\n    }\n}\ninterface Point {\n" +
+		"    readonly x: number;\n}\n" +
+		body
 }
 
 // A judging pass's stop names the spread it's about (stopWhere), so a first-link lowering traps the unit holding
@@ -24,26 +26,41 @@ func stopWhereStatics(body string) string {
 // The same spread in a top-level statement traps that statement. Without the option the stop is at the spread.
 // Mutant (stop_where.mutants.md): stopWhere returns l.result.Source, and each is a Gap again, its judgment
 // abandoned, and the stop names the file alone.
-func TestFirstLinkAccessorSpreadStopTrapsItsUnit(t *testing.T) {
-	t.Parallel()
+func TestFirstLinkAccessorSpreadStopTrapsItsUnit(test *testing.T) {
+	test.Parallel()
 	const stop = "spreading in a program with static constructor objects"
-	source := stopWhereStatics("function copy(point: Point): Point {\n    return { ...point };\n}\nconsole.log(String(copy({ x: 1 }).x + Counter.start()));\n")
-	program, err := lowerFirstLinkTS(t, source, true)
-	firstLinkOneTrap(t, program, err, ir.Trap{Kind: "NotYet", Reason: stop, Unit: "main.ts copy", Phase: "checkAccessorSpreads"})
+	source := stopWhereStatics(
+		"function copy(point: Point): Point {\n    return { ...point };\n}\nconsole.log(String(copy({ x: 1 }).x + Counter.start()));\n",
+	)
+	program, lowerFirstLinkTsError := lowerFirstLinkTs(test, source, true)
+	firstLinkOneTrap(
+		test,
+		program,
+		lowerFirstLinkTsError,
+		ir.Trap{Kind: "NotYet", Reason: stop, Unit: "main.ts copy", Phase: "checkAccessorSpreads"},
+	)
 	if rows := firstLinkLocalSites(program); len(rows) != 1 || rows[0].Site != "main.ts:10:14" {
-		t.Fatalf("Traps: got %+v, want the one row at the spread, main.ts:10:14", rows)
+		test.Fatalf("Traps: got %+v, want the one row at the spread, main.ts:10:14", rows)
 	}
-	firstLinkTrapped(t, program, "", "NotYet: "+stop, "main.ts:10:14")
-	_, err = lowerFirstLinkTS(t, source, false)
+	firstLinkTrapped(test, program, "", "NotYet: "+stop, "main.ts:10:14")
+	_, lowerFirstLinkTsError = lowerFirstLinkTs(test, source, false)
 	var notYet *NotYet
-	if !errors.As(err, &notYet) || firstLinkFromFile(err, "main.ts") != "main.ts:10:14: stage 0 can't lower "+stop+" yet" {
-		t.Errorf("without the option: got %v, want the stop at the spread, main.ts:10:14", err)
+	if !errors.As(lowerFirstLinkTsError, &notYet) ||
+		firstLinkFromFile(lowerFirstLinkTsError, "main.ts") != "main.ts:10:14: stage 0 can't lower "+stop+" yet" {
+		test.Errorf("without the option: got %v, want the stop at the spread, main.ts:10:14", lowerFirstLinkTsError)
 	}
-	statement := stopWhereStatics("const point: Point = { x: 1 };\nconst copied: Point = { ...point };\nconsole.log(String(copied.x + Counter.start()));\n")
-	program, err = lowerFirstLinkTS(t, statement, true)
-	firstLinkOneTrap(t, program, err, ir.Trap{Kind: "NotYet", Reason: stop, Unit: "main.ts module", Phase: "checkAccessorSpreads"})
+	statement := stopWhereStatics(
+		"const point: Point = { x: 1 };\nconst copied: Point = { ...point };\nconsole.log(String(copied.x + Counter.start()));\n",
+	)
+	program, lowerFirstLinkTsError = lowerFirstLinkTs(test, statement, true)
+	firstLinkOneTrap(
+		test,
+		program,
+		lowerFirstLinkTsError,
+		ir.Trap{Kind: "NotYet", Reason: stop, Unit: "main.ts module", Phase: "checkAccessorSpreads"},
+	)
 	if rows := firstLinkLocalSites(program); len(rows) != 1 || !strings.HasSuffix(rows[0].Site, "main.ts:10:25") {
-		t.Errorf("Traps of the top-level spread: got %+v, want the one row at the spread, main.ts:10:25", rows)
+		test.Errorf("Traps of the top-level spread: got %+v, want the one row at the spread, main.ts:10:25", rows)
 	}
 }
 
@@ -57,21 +74,38 @@ func TestFirstLinkAccessorSpreadStopTrapsItsUnit(t *testing.T) {
 // declaration, then in the top-level statement's IR, which traps the statement. Neither abandons the judgment.
 // Mutant (stop_where.mutants.md): stopWhere returns l.result.Source, and the first stop is a Gap, its judgment
 // abandoned.
-func TestFirstLinkRangeUnionStopTrapsItsUnit(t *testing.T) {
-	t.Parallel()
-	loaded, err := load.Load([]string{writeAgreementSource(t, "main.ts", rangeTextRange+rangeNodeArray+"export function width(range: TextRange): number { return range.end - range.pos; }\nconsole.log('ok');\n")})
-	if err != nil {
-		t.Fatalf("Load: %v", err)
+func TestFirstLinkRangeUnionStopTrapsItsUnit(test *testing.T) {
+	test.Parallel()
+	loaded, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", rangeTextRange+
+		rangeNodeArray+
+		"export function width(range: TextRange): number { return range.end - range.pos; }\nconsole.log('ok');\n")})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	entry := loaded.Files()[0]
 	check, release := loaded.Checker(context.Background(), entry)
-	t.Cleanup(release)
-	built, err := lowerWithElementKey(&viewElementKey{}, loaded, check, entry, nil, false, false, ModuleFormatEcmaScript, true, nil)
-	if err != nil {
-		t.Fatal(err)
+	test.Cleanup(release)
+	built, lowerWithElementKeyError := lowerWithElementKey(
+		&viewElementKey{},
+		loaded,
+		check,
+		entry,
+		nil,
+		false,
+		false,
+		ModuleFormatEcmaScript,
+		true,
+		nil,
+	)
+	if lowerWithElementKeyError != nil {
+		test.Fatal(lowerWithElementKeyError)
 	}
 	if len(built.traps) != 0 || !built.rangeUnionsHeld {
-		t.Fatalf("before the narrows: Traps %+v and a range type held as a union %t, want none and held", built.traps, built.rangeUnionsHeld)
+		test.Fatalf(
+			"before the narrows: Traps %+v and a range type held as a union %t, want none and held",
+			built.traps,
+			built.rangeUnionsHeld,
+		)
 	}
 	narrow := func(function int) ir.Statement {
 		held := len(built.result.Locals)
@@ -80,20 +114,31 @@ func TestFirstLinkRangeUnionStopTrapsItsUnit(t *testing.T) {
 	}
 	declaration, statement := entry.Statements.Nodes[3], entry.Statements.Nodes[4]
 	judged := func(name string, want ir.Trap) {
-		t.Helper()
+		test.Helper()
 		rows := len(built.traps)
-		if err := built.firstLinkPass("checkRangeUnionReads", false, built.checkRangeUnionReads(), built.checkRangeUnionReads); err != nil {
-			t.Fatalf("%s: got %v, want its stop recorded and nil", name, err)
+		if firstLinkPassError := built.firstLinkPass(
+			"checkRangeUnionReads",
+			false,
+			built.checkRangeUnionReads(),
+			built.checkRangeUnionReads,
+		); firstLinkPassError != nil {
+			test.Fatalf("%s: got %v, want its stop recorded and nil", name, firstLinkPassError)
 		}
 		recorded := built.traps[rows:]
 		for index := range recorded {
 			recorded[index].Site = firstLinkLocalSite.ReplaceAllString(recorded[index].Site, "$1")
 		}
-		if len(recorded) != 1 || recorded[0].Kind != want.Kind || !strings.HasPrefix(recorded[0].Reason, want.Reason) || recorded[0].Site != want.Site || recorded[0].Unit != want.Unit || recorded[0].Phase != want.Phase || recorded[0].Suspect {
-			t.Fatalf("%s: rows %+v, want the one %s at %s in %s", name, recorded, want.Reason, want.Site, want.Unit)
+		if len(recorded) != 1 ||
+			recorded[0].Kind != want.Kind ||
+			!strings.HasPrefix(recorded[0].Reason, want.Reason) ||
+			recorded[0].Site != want.Site ||
+			recorded[0].Unit != want.Unit ||
+			recorded[0].Phase != want.Phase ||
+			recorded[0].Suspect {
+			test.Fatalf("%s: rows %+v, want the one %s at %s in %s", name, recorded, want.Reason, want.Site, want.Unit)
 		}
 		if got := built.result.TrapJudgmentsAbandoned; len(got) != 0 {
-			t.Fatalf("%s: TrapJudgmentsAbandoned %+v, want none", name, got)
+			test.Fatalf("%s: TrapJudgmentsAbandoned %+v, want none", name, got)
 		}
 	}
 	width := -1
@@ -103,22 +148,34 @@ func TestFirstLinkRangeUnionStopTrapsItsUnit(t *testing.T) {
 		}
 	}
 	if width < 0 {
-		t.Fatal("width's body wasn't lowered from its declaration")
+		test.Fatal("width's body wasn't lowered from its declaration")
 	}
 	built.result.Functions[width].Body = append([]ir.Statement{narrow(width)}, built.result.Functions[width].Body...)
-	judged("in width", ir.Trap{Kind: "NotYet", Reason: "a narrow of a union taken unasked in function ", Site: "main.ts:4:1", Unit: "main.ts width", Phase: "checkRangeUnionReads"})
+	judged("in width", ir.Trap{
+		Kind:   "NotYet",
+		Reason: "a narrow of a union taken unasked in function ",
+		Site:   "main.ts:4:1",
+		Unit:   "main.ts width",
+		Phase:  "checkRangeUnionReads",
+	})
 	body := built.result.Functions[width].Body
 	if trap, isPanic := body[0].(ir.Panic); len(body) != 1 || !isPanic || !trap.Trap {
-		t.Fatalf("width's body: got %+v, want its trap alone", body)
+		test.Fatalf("width's body: got %+v, want its trap alone", body)
 	}
 	start, length, placed := built.firstLinkMainAt(statement)
 	if !placed || length == 0 {
-		t.Fatalf("console.log's statement isn't placed in Main (%d, %d, %t)", start, length, placed)
+		test.Fatalf("console.log's statement isn't placed in Main (%d, %d, %t)", start, length, placed)
 	}
 	built.result.Main[start] = narrow(-1)
-	judged("at the top level", ir.Trap{Kind: "NotYet", Reason: "a narrow of a union taken unasked in the program's body", Site: "main.ts:5:1", Unit: "main.ts module", Phase: "checkRangeUnionReads"})
+	judged("at the top level", ir.Trap{
+		Kind:   "NotYet",
+		Reason: "a narrow of a union taken unasked in the program's body",
+		Site:   "main.ts:5:1",
+		Unit:   "main.ts module",
+		Phase:  "checkRangeUnionReads",
+	})
 	if trap, isPanic := built.result.Main[start].(ir.Panic); !isPanic || !trap.Trap {
-		t.Fatalf("console.log's statement in Main: got %+v, want its trap", built.result.Main[start])
+		test.Fatalf("console.log's statement in Main: got %+v, want its trap", built.result.Main[start])
 	}
 }
 
@@ -126,8 +183,8 @@ func TestFirstLinkRangeUnionStopTrapsItsUnit(t *testing.T) {
 // checkAccessorSpreads and checkRangeUnionReads named it before (#nxb3xh1): an ordinary lowering's message never
 // names no site. A first-link lowering's is "", unplaced, so its Gap fails closed.
 // Mutant (stop_where.mutants.md): stopWhere's mode test dropped, and the ordinary row goes red.
-func TestStopWhereUnplacedNamesTheFileOutsideAFirstLink(t *testing.T) {
-	t.Parallel()
+func TestStopWhereUnplacedNamesTheFileOutsideAFirstLink(test *testing.T) {
+	test.Parallel()
 	for _, mode := range []struct {
 		firstLinkTraps bool
 		want           string
@@ -135,9 +192,9 @@ func TestStopWhereUnplacedNamesTheFileOutsideAFirstLink(t *testing.T) {
 		{false, "main.ts"},
 		{true, ""},
 	} {
-		l := &lowering{result: &ir.Program{Source: "main.ts"}, firstLinkTraps: mode.firstLinkTraps}
-		if got := l.stopWhere(stopSite{function: -1, statement: -1}); got != mode.want {
-			t.Errorf("first-link %t: an empty site's where is %q, want %q", mode.firstLinkTraps, got, mode.want)
+		lowering := &lowering{result: &ir.Program{Source: "main.ts"}, firstLinkTraps: mode.firstLinkTraps}
+		if got := lowering.stopWhere(stopSite{function: -1, statement: -1}); got != mode.want {
+			test.Errorf("first-link %t: an empty site's where is %q, want %q", mode.firstLinkTraps, got, mode.want)
 		}
 	}
 }

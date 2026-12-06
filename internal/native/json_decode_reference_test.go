@@ -13,11 +13,11 @@ import (
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
-func TestJSONDecodeReferenceMatchesIR(t *testing.T) {
-	t.Parallel()
-	decoder, err := os.ReadFile("../native_runtime/c/json_decode.c")
-	if err != nil {
-		t.Fatal(err)
+func TestJsonDecodeReferenceMatchesIr(test *testing.T) {
+	test.Parallel()
+	decoder, readError := os.ReadFile("../native_runtime/c/json_decode.c")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	// Compile the actual decoder in the probe's translation unit to call its
 	// static reference(). Rename its public entry point to avoid the archive's.
@@ -31,25 +31,25 @@ func TestJSONDecodeReferenceMatchesIR(t *testing.T) {
 		fmt.Fprintf(&source, "printf(\"%%d\\n\", reference(adamic_ir_%s));\n", name)
 	}
 	source.WriteString("return 0;\n}\n")
-	binary := filepath.Join(t.TempDir(), "reference")
-	if err := Build(source.String(), binary, native_runtime.Options{}); err != nil {
-		t.Fatal(err)
+	binary := filepath.Join(test.TempDir(), "reference")
+	if buildError := Build(source.String(), binary, native_runtime.Options{}); buildError != nil {
+		test.Fatal(buildError)
 	}
-	stdout, stderr, err := recordRun(binary)
-	if err != nil || stderr != "" {
-		t.Fatalf("reference probe: %v\n%s", err, stderr)
+	stdout, stderr, recordRunError := recordRun(binary)
+	if recordRunError != nil || stderr != "" {
+		test.Fatalf("reference probe: %v\n%s", recordRunError, stderr)
 	}
 	answers := strings.Fields(stdout)
 	if len(answers) != len(names) {
-		t.Fatalf("got %d answers for %d IR representations: %q", len(answers), len(names), stdout)
+		test.Fatalf("got %d answers for %d IR representations: %q", len(answers), len(names), stdout)
 	}
-	for i, name := range names {
+	for index, name := range names {
 		want := "0"
 		if tags[name].IsReference() {
 			want = "1"
 		}
-		if answers[i] != want {
-			t.Errorf("%s: reference()=%s, IsReference()=%s", name, answers[i], want)
+		if answers[index] != want {
+			test.Errorf("%s: reference()=%s, IsReference()=%s", name, answers[index], want)
 		}
 	}
 }

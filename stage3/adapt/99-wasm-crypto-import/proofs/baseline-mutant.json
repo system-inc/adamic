@@ -1,7 +1,5 @@
 {
-  "caught": true,
-  "errors": [
-    "baseline.diff does not exactly describe the API snapshots (extra, missing, or changed diff lines)"
-  ],
-  "laneCliExit": 1
+    "caught": true,
+    "errors": ["baseline.diff does not exactly describe the API snapshots (extra, missing, or changed diff lines)"],
+    "laneCliExit": 1
 }

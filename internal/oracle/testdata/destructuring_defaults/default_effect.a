@@ -4,13 +4,13 @@
 let calls = 0;
 
 function fallback(): number {
-	calls++;
-	return 100 + calls;
+    calls++;
+    return 100 + calls;
 }
 
 function pick(given: { count?: number | undefined }): number {
-	const { count = fallback() } = given;
-	return count;
+    const { count = fallback() } = given;
+    return count;
 }
 
 console.log(String(pick({ count: 1 })));
@@ -22,13 +22,13 @@ console.log(String(calls));
 const order: string[] = [];
 
 function note(text: string): string {
-	order.push(text);
-	return text;
+    order.push(text);
+    return text;
 }
 
 function label(given: { a?: string; b?: string; c?: string }): string {
-	const { a = note('a'), b = note('b'), c = note('c') } = given;
-	return a + b + c;
+    const { a = note('a'), b = note('b'), c = note('c') } = given;
+    return a + b + c;
 }
 
 console.log(label({ a: '' }));
