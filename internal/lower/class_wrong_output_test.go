@@ -8,6 +8,7 @@ import (
 
 func TestClassWrongOutputIteratorReceiver(test *testing.T) {
 	test.Parallel()
+	// Reads: internal/oracle/testdata/class_wrong_output_refused/iterators_override_this.a
 	source, readError := os.ReadFile("../oracle/testdata/class_wrong_output_refused/iterators_override_this.a")
 	if readError != nil {
 		test.Fatal(readError)
@@ -34,6 +35,7 @@ func TestClassWrongOutputIteratorReceiver(test *testing.T) {
 
 func TestClassWrongOutputKeysRepair(test *testing.T) {
 	test.Parallel()
+	// Reads: internal/oracle/testdata/class_wrong_output_refused/iterators_sym_keys_view.a
 	source, readError := os.ReadFile("../oracle/testdata/class_wrong_output_refused/iterators_sym_keys_view.a")
 	if readError != nil {
 		test.Fatal(readError)

@@ -134,6 +134,11 @@ func (checkout *Checkout) tryFile(path string, directory string) Outcome {
 		return Outcome{Verdict: Finding, Key: key, Detail: detail, retry: true}
 	}
 
+	// node.mjs loads adamic.mjs, which re-exports json_encode.mjs and json_decode.mjs.
+	// Reads: oracle/node.mjs
+	// Reads: oracle/adamic.mjs
+	// Reads: oracle/json_decode.mjs
+	// Reads: oracle/json_encode.mjs
 	oracle := filepath.Join(checkout.Root, "oracle", "node.mjs")
 	outcome := Outcome{
 		Node:   execute(directory, nil, 20*time.Second, "node", "--disable-warning=ExperimentalWarning", oracle, path),

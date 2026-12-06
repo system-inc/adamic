@@ -110,6 +110,7 @@ console.log(first.pet.bark);
 // Flow-narrowed never is not an executable arm that fails to return.
 func TestCensusBooleanDeadBranch(test *testing.T) {
 	test.Parallel()
+	// Reads: internal/oracle/testdata/census_boolean_dead_branch.a
 	source, readError := os.ReadFile("../oracle/testdata/census_boolean_dead_branch.a")
 	if readError != nil {
 		test.Fatal(readError)

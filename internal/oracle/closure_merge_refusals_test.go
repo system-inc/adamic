@@ -14,6 +14,7 @@ import (
 // and pin the complete diagnostic instead of silently excluding them from scans.
 func TestClosureMergeRefusals(test *testing.T) {
 	test.Parallel()
+	// Reads: stage3/fixtures/nested-functions/refused/01_scanner_frame.a
 	paths := []string{
 		"stage3/fixtures/nested-functions/refused/01_scanner_frame.a",
 	}

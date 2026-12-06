@@ -147,6 +147,13 @@ func TestDocumentedCitationsResolve(test *testing.T) {
 		test.Fatal(readError)
 	}
 	lineCitations := 0
+	// The page cites docs, cloud scripts, oracle hosts, bridge/typescript_go/README.md and the runtime's C sources,
+	// each kind declared by its directory, so a new citation of the same kind needs no new line. The C sources are
+	// internal/native_runtime's embedded files, which this package's closure holds.
+	// Reads: documentation/*.md
+	// Reads: cloud/*.sh
+	// Reads: oracle/*.mjs
+	// Reads: bridge/typescript_go/README.md
 	for _, match := range tree_walk.Citation.FindAllStringSubmatch(string(page), -1) {
 		path, anchor := match[1], match[2]
 		if strings.HasSuffix(path, ".go") {

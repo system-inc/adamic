@@ -26,6 +26,7 @@ func TestFuzzerSharesRuntimeLibrary(test *testing.T) {
 				if runtimeLibraryError != nil {
 					test.Fatal(runtimeLibraryError)
 				}
+				// Reads: internal/native_runtime/c/*.c
 				checkoutLibrary, runtimeLibraryForSourceError := native_runtime.RuntimeLibraryForSource(
 					filepath.Join(checkout.Root, "internal", "native_runtime", "c"),
 					"",

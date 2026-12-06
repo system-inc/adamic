@@ -108,6 +108,7 @@ func repositoryRoot(test *testing.T) string {
 // submodulePaths are the paths .gitmodules lists, which are other repositories and never read.
 func submodulePaths(test *testing.T, root string) []string {
 	test.Helper()
+	// Reads: .gitmodules
 	modules, readError := os.ReadFile(filepath.Join(root, ".gitmodules"))
 	if readError != nil && !os.IsNotExist(readError) {
 		test.Fatal(readError)

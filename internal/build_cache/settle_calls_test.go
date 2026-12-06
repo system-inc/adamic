@@ -207,6 +207,8 @@ var namedCallExclusions = map[string]namedCallExclusion{
 // different number of times, is red too, so the list stays exactly the literals there are.
 func TestEveryCallNamedInTheReaderIsPinned(test *testing.T) {
 	test.Parallel()
+	// The table is the nested cmd/traced package's file, never this package's own.
+	// Reads: internal/build_cache/cmd/traced/testdata/strace-6.8-x86_64.txt
 	table, readError := os.ReadFile("cmd/traced/testdata/strace-6.8-x86_64.txt")
 	if readError != nil {
 		test.Fatal(readError)

@@ -615,6 +615,8 @@ func TestGlobalNameBijection(test *testing.T) {
 
 func TestEs2024GlobalAudit(test *testing.T) {
 	test.Parallel()
+	// The ES2024 library declarations are typescript_go's, inside the cohere checkout.
+	// Reads: cohere
 	libraries := filepath.Join(
 		"..", "..", "..", "cohere", "libraries", "typescript_go", "tsc", "internal", "bundled", "libs",
 	)

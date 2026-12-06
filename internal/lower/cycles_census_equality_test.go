@@ -328,6 +328,8 @@ func scanProgramRegionCensus(test *testing.T, indexed bool) []byte {
 
 func cycleScanningCensusProduct(test *testing.T) string {
 	test.Helper()
+	// Reads: stage3/source.json
+	// Reads: internal/oracle/testdata/program_region/parse_manifest.json
 	return build_cache.Product(test, build_cache.Inputs{Name: "cycle-scanning-census", Files: []string{
 		"internal/lower",
 		"internal/ir",

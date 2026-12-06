@@ -158,6 +158,7 @@ func TestClosedFrameInputRejectsMutation(test *testing.T) {
 // behind TypeScript's earlier TS2630 diagnostic. The public fixture pins TS2630.
 func TestNestedRebindingNotYet(test *testing.T) {
 	test.Parallel()
+	// Reads: internal/oracle/refusals/nested_rebinding.a
 	path, absolutePathError := filepath.Abs("../oracle/refusals/nested_rebinding.a")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
@@ -225,6 +226,7 @@ func TestNestedBodylessDeclarationsAreLoud(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
+			// Reads: internal/oracle/testdata/scanner_nested_overload.a
 			path, absolutePathError := filepath.Abs("../oracle/testdata/scanner_nested_overload.a")
 			if absolutePathError != nil {
 				test.Fatal(absolutePathError)

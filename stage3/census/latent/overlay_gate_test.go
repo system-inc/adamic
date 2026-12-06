@@ -26,6 +26,12 @@ func latentCensusOverlayBinary(test *testing.T) string {
 		test.Fatal(goInputsError)
 	}
 	inputs.Toolchain = append(inputs.Toolchain, build_cache.Tool("python3", "--version"))
+	// Reads: stage3/census/latent/import_clean/*.go
+	// Reads: stage3/census/latent/refusal_rewrite/*.go
+	// Reads: stage3/census/latent/replay/main.go.txt
+	// Reads: stage3/census/latent/state_copy/*.go
+	// Reads: stage3/census/latent/statement_rewrite/*.go
+	// Reads: stage3/census/latent/timing/timing.go
 	for _, pattern := range []string{
 		"*.go", "*.go.txt", "make_overlay.py", "declared.py", "declared/*.go", "import_clean/*.go",
 		"refusal_rewrite/*.go", "refusal_rewrite/cmd/*.go", "replay/main.go.txt",

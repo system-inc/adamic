@@ -102,6 +102,7 @@ func TestGoModReplacementsAreGosForEveryShapeOfReplace(test *testing.T) {
 		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
 			directory := test.TempDir()
+			// Reads: go.mod
 			write(test, directory, "go.mod", testCase.content)
 			want := goModEditReplacements(test, filepath.Join(directory, "go.mod"))
 			got, goModReplacementsError := goModReplacements([]byte(testCase.content))
@@ -124,6 +125,7 @@ func TestGoModReplacementsAreGosForEveryTrackedGoMod(test *testing.T) {
 	test.Parallel()
 	root := repositoryRootForTest(test)
 	var found []string
+	// Reads: */go.mod
 	walkError := filepath.WalkDir(root, func(name string, entry fs.DirEntry, pathError error) error {
 		if pathError != nil {
 			return pathError
@@ -248,6 +250,11 @@ func TestTheWorkspaceSumsAreWholeSoGoWritesNoneBesideTheWork(test *testing.T) {
 	if changeModeError := os.Chmod(work, 0o555); changeModeError != nil {
 		test.Fatal(changeModeError)
 	}
+	// go list resolves every workspace package's //go:embed patterns, its tests' too, so a missing embedded file fails
+	// the list while its bytes don't matter. These three lie outside this package's closure.
+	// Reads paths: internal/host_configuration/configurations.json
+	// Reads paths: loom/rules.json
+	// Reads paths: internal/oracle/testdata/backend_divergences.json
 	run("list", "-deps", "-test", "-json", "all")
 	after, readError := os.ReadFile(filepath.Join(work, "go.work.sum"))
 	if readError != nil || string(after) != sums {

@@ -33,6 +33,7 @@ func run() int {
 	// Ignored: the scratch holds only this run's overlay, so one left behind under the temporary directory changes no
 	// result.
 	defer os.RemoveAll(scratch)
+	// Reads: stage3/census/latent/make_overlay.py
 	prepare := exec.Command(
 		"python3",
 		filepath.Join(repository, "stage3/census/latent/make_overlay.py"),

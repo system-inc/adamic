@@ -70,6 +70,11 @@ func runWorkerDecodeJsonShard(test *testing.T, shard int) {
 		command.Dir = root
 		if name == "node" {
 			for index, argument := range arguments {
+				// node.mjs loads adamic.mjs, which re-exports json_encode.mjs and json_decode.mjs.
+				// Reads: oracle/node.mjs
+				// Reads: oracle/adamic.mjs
+				// Reads: oracle/json_decode.mjs
+				// Reads: oracle/json_encode.mjs
 				if argument == "oracle/node.mjs" && index+1 < len(arguments) {
 					if jsonTypesPath == "" {
 						jsonTypesPath = jsonTypes(test)

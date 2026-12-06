@@ -10,6 +10,9 @@ import (
 )
 
 func init() {
+	// Reads: stage3/fixtures/namespaces/08_parser_jsdoc_nested.a
+	// Reads: stage3/namespace-init-sys/cwd-control.a
+	// Reads: stage3/namespace-init-sys/realpath-control.a
 	for _, path := range []string{
 		"stage3/namespace-live-export/live.a",
 		"internal/oracle/testdata/namespaces_repeated_var.a",
