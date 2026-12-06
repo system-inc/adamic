@@ -3,7 +3,7 @@
 Adamic ruled this adaptation on Nov 24 2026 (#bbssdcy, the scout pass's proposal 20, casts cause 2). Compiler accepts this re-cut after its review and census, under her #xe25rgw ruling of Nov 25 03:55Z.
 
 The cast at `watch.ts:220:39` in `parseConfigFileWithSystem`
-(`watch.ts:219`) is covered by `docs/rulings.md` rows 39 and 290. Row 83
+(`watch.ts:219`) is covered by `documentation/rulings.md` rows 39 and 290. Row 83
 governs the handler expando. The adapter creates a local host with the
 same diagnostic handler and returns the parser result directly.
 The two optional members use `system.directoryExists?.bind(system)`

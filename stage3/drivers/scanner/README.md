@@ -1,5 +1,7 @@
 # Scanner source proof
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/drivers/scanner/evidence/.
+
 This driver imports the adapted scanner.ts and creates its scanner exactly as
 parser.ts:1444 does: `createScanner(ScriptTarget.Latest, true)`. It calls `scan()`
 until EOF for each input. Parser-directed rescans of slash, template or JSX
@@ -105,11 +107,11 @@ To measure the emitted C without including TypeScript checking/lowering, run
 compiler. From that compiler checkout, run:
 
 ```sh
-go run stage3/drivers/scanner/build-metrics.go scanner.c NEW_METRICS_DIRECTORY 5 > build-metrics.log 2>&1
+go run ./stage3/drivers/scanner scanner.c NEW_METRICS_DIRECTORY 5 > build-metrics.log 2>&1
 ```
 
-Pass nproc instead of 5 on another box. The helper is ignored by ordinary Go
-package builds and needs the integrated native.Options Split/Jobs API. It
+Pass nproc instead of 5 on another box. The helper is a package main of its
+own, built with the rest of the module, and uses native.Options' Split and Jobs. It
 records C bytes/lines, release flags, binary sizes, and wall time for unsplit,
 cold-object-cache split and warm-object-cache split builds. Runtime preparation
 is measured separately and excluded from those build times; split preprocessing,
@@ -139,7 +141,6 @@ All three source mutants exit zero on Node and produce unequal dumps. The
 error mutant removes exactly one row. Native execution remains blocked by the
 previously recorded typed captureStackTrace marker refusal; this expanded
 coverage result is a Node reference proof, not a native proof.
-
 
 ## Driver JSON escaping
 

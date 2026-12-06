@@ -1,17 +1,11 @@
 package javascript
 
 import (
-	"encoding/json"
-	"fmt"
 	"github.com/system-inc/adamic/internal/ir"
 	"strconv"
-	"strings"
 )
 
-// UntaggedUnionRuntime consumes shared non-panicking probes and membership
-// adapters. Dispatch must preserve the returned contract on subsequent reads.
-func UntaggedUnionRuntime() string { return viewUntaggedUnionsRuntime }
-
+// viewUntaggedUnionsRuntime selects an untagged union's member by its tags, through the shared probe and match.
 const viewUntaggedUnionsRuntime = `
 const adamicViewUntaggedUnionSelect = (snapshot, members, probe, match, expression, declared) => {
  if (snapshot.kind === 'object' && snapshot.value !== null && snapshot.value !== undefined && match !== undefined) {
@@ -33,19 +27,9 @@ const adamicViewUntaggedUnionSelect = (snapshot, members, probe, match, expressi
 };
 `
 
-// Named handoff to shared union dispatch. The wrapper evaluates its operand once
-// and every later field read still uses the shared readiness/type checks.
-func (e *emitter) viewUntaggedObjectUnion(property ir.Property, value string) string {
-	if property.ViewType == "" && property.ViewContract > 0 {
-		property.ViewType = e.program.ViewContracts[property.ViewContract-1].Name
-	}
-
-	encoded, err := json.Marshal(e.program.ViewContracts)
-	if err != nil {
-		panic(err)
-	}
-	return fmt.Sprintf("((adamicUntaggedValue) => { %s; adamicUntaggedPlainSelect(adamicUntaggedValue, %s, %d, %s, %s); return adamicUntaggedValue; })(%s)", unionCallableShapeRuntime+viewUntaggedPlainRuntime+"; const adamicUntaggedCallableRecorded=(value)=>"+e.unionCallableRecorded("value"), string(encoded), property.ViewContract, quote(property.View), quote(property.ViewType), value)
-}
+// UntaggedUnionRuntime consumes shared non-panicking probes and membership
+// adapters. Dispatch must preserve the returned contract on subsequent reads.
+func UntaggedUnionRuntime() string { return viewUntaggedUnionsRuntime }
 
 // The closure representation is ir.Closure's number, spelled from Go so the runtime can't drift from it.
 var viewUntaggedPlainRuntime = `
@@ -53,7 +37,9 @@ const adamicUntaggedPlainSelect = (value, contracts, id, expression, declared, e
  if(value===undefined && contracts[id-1]?.Undefined) return element ? true : 0;
  // A class constructor keeps its stop in a union a callable could stand in: a callable or closure member,
  // or one native's table names unknown (a nominal or unsupported one), as plain_union_holds_callable reads it.
- const callable=(union)=>(union?.Members || []).some(member=>{const held=contracts[member-1];return held===undefined || held.Kind===0 || held.Kind===5 || held.Of===` + strconv.Itoa(int(ir.Closure)) + ` || !!held.Nominal || (!!held.Unsupported && held.Unsupported!=='untagged object union');});
+ const callable=(union)=>(union?.Members || []).some(member=>{const held=contracts[member-1];` +
+	`return held===undefined || held.Kind===0 || held.Kind===5 || held.Of===` + strconv.Itoa(int(ir.Closure)) + ` || ` +
+	`!!held.Nominal || (!!held.Unsupported && held.Unsupported!=='untagged object union');});
  // statics reads a class constructor its contract admitted (StaticsAdmitted): a data static on its chain, its own
  // or a base's, as native's static_own_slot walks it (adamicViewStaticField). An object's is own data only.
  const slot = (object,name,statics=false) => {
@@ -122,63 +108,3 @@ const adamicUntaggedPlainSelect = (value, contracts, id, expression, declared, e
  panic('field read failed: '+expression+' matches no member of '+declared+'; expected '+declared+', found '+(value===null?'null':value===undefined?'undefined':Array.isArray(value)?'array':value instanceof Map?'Map':adamicTypeOf(value)));
 };
 `
-
-// Preserve the existing shared-discriminant dispatch.
-func untaggedObjectUnion(contracts []ir.ViewContract, contract ir.ViewContract) bool {
-	return len(contract.Members) != 0 && !ir.ViewUnionHasDiscriminant(contracts, contract)
-}
-
-func (e *emitter) untaggedCallableUnionExpected(property ir.Property, recorded, fallback string) string {
-	id := property.ViewContract
-	if id <= 0 || int(id) > len(e.program.ViewContracts) {
-		return fallback
-	}
-	root := e.program.ViewContracts[id-1]
-	if root.Kind != ir.ViewUnion || root.Of != ir.Closure || len(root.Members) == 0 {
-		return fallback
-	}
-	choices := []string{}
-	for _, child := range root.Members {
-		contract := e.program.ViewContracts[child-1]
-		if contract.Kind != ir.ViewCallable || contract.Result == 0 {
-			continue
-		}
-		parameters := make([]ir.Type, len(contract.Parameters))
-		masks := make([]uint16, len(parameters)+1)
-		known := true
-		for i, parameter := range contract.Parameters {
-			parameters[i] = e.program.ViewContracts[parameter-1].Of
-			masks[i] = e.program.ViewContracts[parameter-1].RepresentationMask
-			known = known && parameters[i] != 0
-		}
-		result := e.program.ViewContracts[contract.Result-1].Of
-		if !known || result == 0 {
-			continue
-		}
-		choices = append(choices, unionCallableSignature(parameters, result, root.Name, masks))
-	}
-	return "((recorded)=>{const choices=[" + strings.Join(choices, ",") + "];return choices.find(expected=>adamicViewCallableSignaturesMatch(recorded,expected)) || choices[0];})(" + recorded + ")"
-}
-
-func (e *emitter) untaggedCallableRecorded(property ir.Property, recorded, expected string) string {
-	id := property.ViewContract
-	if id <= 0 || int(id) > len(e.program.ViewContracts) {
-		return recorded
-	}
-	root := e.program.ViewContracts[id-1]
-	if root.Kind != ir.ViewUnion || root.Of != ir.Closure {
-		return recorded
-	}
-	functions := []int{}
-	certified := false
-	for _, member := range root.Members {
-		contract := e.program.ViewContracts[member-1]
-		certified = certified || contract.ProducerCertified
-		functions = append(functions, contract.Functions...)
-	}
-	if !certified {
-		return recorded
-	}
-	encoded, _ := json.Marshal(functions)
-	return "((recorded)=>!adamicViewCallableSignaturesMatch(recorded," + expected + ") || " + string(encoded) + ".includes(recorded?.function) ? recorded : undefined)(" + recorded + ")"
-}

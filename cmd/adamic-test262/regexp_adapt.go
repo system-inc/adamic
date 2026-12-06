@@ -16,19 +16,32 @@ func adaptRegExpLiterals(source string) adapted {
 		return adapted{Source: source, Counts: counts}
 	}
 	var edits []edit
-	for _, t := range tokens {
-		if t.kind != "regexp" {
+	for _, token := range tokens {
+		if token.kind != "regexp" {
 			continue
 		}
-		last := strings.LastIndex(t.text, "/")
+		last := strings.LastIndex(token.text, "/")
 		if last <= 0 {
 			continue
 		}
-		pattern := t.text[1:last]
-		flags := t.text[last+1:]
-		p, _ := json.Marshal(pattern)
-		f, _ := json.Marshal(flags)
-		edits = append(edits, edit{t.start, t.end, "(new RegExp(" + string(p) + ", " + string(f) + "))"})
+		pattern := token.text[1:last]
+		flags := token.text[last+1:]
+		// A JSON string is a JavaScript string literal, so the constructor gets the literal's exact pattern and flags.
+		patternLiteral, patternEncodeError := json.Marshal(pattern)
+		if patternEncodeError != nil {
+			// Invariant: a string always encodes as JSON, invalid UTF-8 included, which becomes U+FFFD.
+			panic(patternEncodeError)
+		}
+		flagsLiteral, flagsEncodeError := json.Marshal(flags)
+		if flagsEncodeError != nil {
+			// Invariant: a string always encodes as JSON, invalid UTF-8 included, which becomes U+FFFD.
+			panic(flagsEncodeError)
+		}
+		edits = append(edits, edit{
+			token.start,
+			token.end,
+			"(new RegExp(" + string(patternLiteral) + ", " + string(flagsLiteral) + "))",
+		})
 		counts["regex-literal-constructor"]++
 	}
 	return adapted{Source: applyEdits(source, edits), Counts: counts}
@@ -39,53 +52,81 @@ func adaptRegExpLiterals(source string) adapted {
 // fields. Match reads use a checked unwrap, never a cast asserting they exist.
 // The original Node test is an independent prerequisite for every reported pass.
 func adaptRegExp(source string) adapted {
+	adapters := []struct {
+		kind  string
+		adapt func(string) (string, int)
+	}{
+		{"regex-null-assert", adaptRegExpNull},
+		{"regex-expected-metadata", adaptRegExpExpected},
+		{"regex-checked-match-read", adaptRegExpReads},
+		{"regex-checked-code-point", adaptRegExpCodePoint},
+		{"regex-string-collector", adaptRegExpStringCollector},
+		{"regex-harness-optional-field", adaptRegExpHarnessRecord},
+	}
 	counts := map[string]int{}
-	source = adaptRegExpNull(source, counts)
-	source = adaptRegExpExpected(source, counts)
-	source = adaptRegExpReads(source, counts)
-	source = adaptRegExpCodePoint(source, counts)
-	source = adaptRegExpStringCollector(source, counts)
-	source = adaptRegExpHarnessRecord(source, counts)
-	return adapted{Source: source, Counts: counts}
+	rewritten := source
+	for _, adapter := range adapters {
+		var applied int
+		rewritten, applied = adapter.adapt(rewritten)
+		if applied > 0 {
+			counts[adapter.kind] = applied
+		}
+	}
+	return adapted{Source: rewritten, Counts: counts}
 }
 
 // Empty diagnostic collectors are otherwise typed never[] at their declaration.
 // Prove all uses are string-producing pushes or length/join reads; no alias or
 // reassignment is accepted. The annotation changes no evaluation or assertion.
-func adaptRegExpStringCollector(source string, counts map[string]int) string {
-	t := tokenize(source)
+//
+// It returns the rewritten source and how many rewrites it made.
+func adaptRegExpStringCollector(source string) (string, int) {
+	tokens := tokenize(source)
 	var edits []edit
-	for i := 0; i+5 < len(t); i++ {
-		if (t[i].text != "const" && t[i].text != "let") || t[i+1].kind != "ident" || t[i+2].text != "=" || t[i+3].text != "[" || t[i+4].text != "]" || t[i+5].text != ";" {
+	applied := 0
+	for declaration := 0; declaration+5 < len(tokens); declaration++ {
+		if (tokens[declaration].text != "const" && tokens[declaration].text != "let") ||
+			tokens[declaration+1].kind != "ident" ||
+			tokens[declaration+2].text != "=" ||
+			tokens[declaration+3].text != "[" ||
+			tokens[declaration+4].text != "]" ||
+			tokens[declaration+5].text != ";" {
 			continue
 		}
-		name := t[i+1].text
+		name := tokens[declaration+1].text
 		valid, pushes := true, 0
-		for j := 0; j < len(t); j++ {
-			if t[j].text != name || j == i+1 {
+		for use := 0; use < len(tokens); use++ {
+			if tokens[use].text != name || use == declaration+1 {
 				continue
 			}
-			if j <= i+5 || j+2 >= len(t) || t[j+1].text != "." {
+			if use <= declaration+5 || use+2 >= len(tokens) || tokens[use+1].text != "." {
 				valid = false
 				break
 			}
-			switch t[j+2].text {
+			switch tokens[use+2].text {
 			case "length":
-				if j+3 < len(t) && (t[j+3].text == "=" || t[j+3].text == "++" || t[j+3].text == "--" || t[j+3].text == "+=" || t[j+3].text == "-=") {
+				if use+3 < len(tokens) && (tokens[use+3].text == "=" ||
+					tokens[use+3].text == "++" ||
+					tokens[use+3].text == "--" ||
+					tokens[use+3].text == "+=" ||
+					tokens[use+3].text == "-=") {
 					valid = false
 				}
 			case "push", "join":
-				args, _, ok := tokenArguments(t, j+3)
-				if !ok || len(args) != 1 || args[0][0] >= args[0][1] || t[args[0][0]].kind != "str" {
+				pushArguments, _, ok := tokenArguments(tokens, use+3)
+				if !ok ||
+					len(pushArguments) != 1 ||
+					pushArguments[0][0] >= pushArguments[0][1] ||
+					tokens[pushArguments[0][0]].kind != "str" {
 					valid = false
 					break
 				}
-				if t[j+2].text == "push" {
+				if tokens[use+2].text == "push" {
 					pushes++
-					if args[0][1]-args[0][0] > 1 && t[args[0][0]+1].text != "+" {
+					if pushArguments[0][1]-pushArguments[0][0] > 1 && tokens[pushArguments[0][0]+1].text != "+" {
 						valid = false
 					}
-				} else if args[0][1]-args[0][0] != 1 {
+				} else if pushArguments[0][1]-pushArguments[0][0] != 1 {
 					valid = false
 				}
 			default:
@@ -96,88 +137,115 @@ func adaptRegExpStringCollector(source string, counts map[string]int) string {
 			}
 		}
 		if valid && pushes > 0 {
-			edits = append(edits, edit{t[i+1].end, t[i+1].end, ": string[]"})
-			counts["regex-string-collector"]++
+			edits = append(edits, edit{tokens[declaration+1].end, tokens[declaration+1].end, ": string[]"})
+			applied++
 		}
 	}
-	return applyEdits(source, edits)
+	return applyEdits(source, edits), applied
 }
 
 // Generated character-class tests format a code point from the nonempty string
 // yielded by for-of. Retain an explicit runtime check, without a type assertion.
-func adaptRegExpCodePoint(source string, counts map[string]int) string {
-	t := tokenize(source)
-	for _, token := range t {
+//
+// It returns the rewritten source and how many rewrites it made.
+func adaptRegExpCodePoint(source string) (string, int) {
+	tokens := tokenize(source)
+	for _, token := range tokens {
 		if token.text == "try" || token.text == "catch" {
-			return source
+			return source, 0
 		}
 	}
 	var edits []edit
-	for i := 0; i+8 < len(t); i++ {
-		if t[i].kind != "ident" || (i > 0 && (t[i-1].text == "." || t[i-1].text == "?.")) || t[i+1].text != "." || t[i+2].text != "codePointAt" || t[i+3].text != "(" || t[i+4].text != "0" || t[i+5].text != ")" || t[i+6].text != "." || t[i+7].text != "toString" || t[i+8].text != "(" {
+	applied := 0
+	for index := 0; index+8 < len(tokens); index++ {
+		if tokens[index].kind != "ident" ||
+			(index > 0 && (tokens[index-1].text == "." || tokens[index-1].text == "?.")) ||
+			tokens[index+1].text != "." ||
+			tokens[index+2].text != "codePointAt" ||
+			tokens[index+3].text != "(" ||
+			tokens[index+4].text != "0" ||
+			tokens[index+5].text != ")" ||
+			tokens[index+6].text != "." ||
+			tokens[index+7].text != "toString" ||
+			tokens[index+8].text != "(" {
 			continue
 		}
-		edits = append(edits, edit{t[i].start, t[i+5].end, "requiredCodePoint(" + source[t[i].start:t[i+5].end] + ")"})
-		counts["regex-checked-code-point"]++
-		i += 5
+		edits = append(edits, edit{
+			tokens[index].start,
+			tokens[index+5].end,
+			"requiredCodePoint(" + source[tokens[index].start:tokens[index+5].end] + ")",
+		})
+		applied++
+		index += 5
 	}
-	return applyEdits(source, edits)
+	return applyEdits(source, edits), applied
 }
 
 // The upstream helper reads this optional field only. A fresh literal can
 // supply its absent value explicitly without exposing a changed object shape.
-func adaptRegExpHarnessRecord(source string, counts map[string]int) string {
-	t := tokenize(source)
+//
+// It returns the rewritten source and how many rewrites it made.
+func adaptRegExpHarnessRecord(source string) (string, int) {
+	tokens := tokenize(source)
 	var edits []edit
-	for i := 1; i < len(t); i++ {
-		if (t[i].text == "testPropertyOfStrings" || t[i].text == "testExtendedCharacterClass") && (t[i-1].text == "function" || t[i-1].text == "const" || t[i-1].text == "let" || t[i-1].text == "var" || (i+1 < len(t) && t[i+1].text == "=")) {
-			return source
+	applied := 0
+	for index := 1; index < len(tokens); index++ {
+		if (tokens[index].text == "testPropertyOfStrings" || tokens[index].text == "testExtendedCharacterClass") &&
+			(tokens[index-1].text == "function" ||
+				tokens[index-1].text == "const" ||
+				tokens[index-1].text == "let" ||
+				tokens[index-1].text == "var" ||
+				(index+1 < len(tokens) && tokens[index+1].text == "=")) {
+			return source, 0
 		}
 	}
-	for i := 0; i+2 < len(t); i++ {
-		if t[i].text != "testPropertyOfStrings" && t[i].text != "testExtendedCharacterClass" {
+	for call := 0; call+2 < len(tokens); call++ {
+		if tokens[call].text != "testPropertyOfStrings" && tokens[call].text != "testExtendedCharacterClass" {
 			continue
 		}
-		if i > 0 && t[i-1].text == "." {
+		if call > 0 && tokens[call-1].text == "." {
 			continue
 		}
-		args, end, ok := tokenArguments(t, i+1)
-		if !ok || len(args) != 1 {
+		callArguments, end, ok := tokenArguments(tokens, call+1)
+		if !ok || len(callArguments) != 1 {
 			continue
 		}
-		a := args[0]
-		if a[1]-a[0] < 2 || t[a[0]].text != "{" || t[a[1]-1].text != "}" {
+		record := callArguments[0]
+		if record[1]-record[0] < 2 || tokens[record[0]].text != "{" || tokens[record[1]-1].text != "}" {
 			continue
 		}
 		found, unsafe := false, false
 		depth := 0
-		for j := a[0] + 1; j < a[1]-1; j++ {
-			if depth == 0 && (j == a[0]+1 || t[j-1].text == ",") {
-				if t[j].text == "nonMatchStrings" {
+		for field := record[0] + 1; field < record[1]-1; field++ {
+			if depth == 0 && (field == record[0]+1 || tokens[field-1].text == ",") {
+				if tokens[field].text == "nonMatchStrings" {
 					found = true
 				}
-				if t[j].kind != "ident" || j+1 >= a[1] || t[j+1].text != ":" {
+				if tokens[field].kind != "ident" || field+1 >= record[1] || tokens[field+1].text != ":" {
 					unsafe = true
 				}
 			}
-			if matchingClose(t[j].text) != "" {
+			if matchingClose(tokens[field].text) != "" {
 				depth++
 			}
-			if t[j].text == "}" || t[j].text == "]" || t[j].text == ")" {
+			if tokens[field].text == "}" || tokens[field].text == "]" || tokens[field].text == ")" {
 				depth--
 			}
 		}
 		if !found && !unsafe {
 			comma := ", "
-			if a[1]-a[0] == 2 || t[a[1]-2].text == "," {
+			if record[1]-record[0] == 2 || tokens[record[1]-2].text == "," {
 				comma = " "
 			}
-			edits = append(edits, edit{t[a[1]-1].start, t[a[1]-1].start, comma + "nonMatchStrings: undefined "})
-			counts["regex-harness-optional-field"]++
+			edits = append(
+				edits,
+				edit{tokens[record[1]-1].start, tokens[record[1]-1].start, comma + "nonMatchStrings: undefined "},
+			)
+			applied++
 		}
-		i = end
+		call = end
 	}
-	return applyEdits(source, edits)
+	return applyEdits(source, edits), applied
 }
 
 // tokenArguments returns half-open token ranges, with nested delimiters intact.
@@ -187,89 +255,106 @@ func tokenArguments(tokens []token, open int) ([][2]int, int, bool) {
 	}
 	stack := []string{")"}
 	start := open + 1
-	var args [][2]int
-	for i := start; i < len(tokens); i++ {
-		s := tokens[i].text
-		if close := matchingClose(s); close != "" {
+	var argumentRanges [][2]int
+	for index := start; index < len(tokens); index++ {
+		text := tokens[index].text
+		if close := matchingClose(text); close != "" {
 			stack = append(stack, close)
 			continue
 		}
-		if s == ")" || s == "]" || s == "}" {
-			if len(stack) == 0 || stack[len(stack)-1] != s {
+		if text == ")" || text == "]" || text == "}" {
+			if len(stack) == 0 || stack[len(stack)-1] != text {
 				return nil, 0, false
 			}
 			stack = stack[:len(stack)-1]
 			if len(stack) == 0 {
-				if i > start {
-					args = append(args, [2]int{start, i})
+				if index > start {
+					argumentRanges = append(argumentRanges, [2]int{start, index})
 				}
-				return args, i, true
+				return argumentRanges, index, true
 			}
 		}
-		if s == "," && len(stack) == 1 {
-			args = append(args, [2]int{start, i})
-			start = i + 1
+		if text == "," && len(stack) == 1 {
+			argumentRanges = append(argumentRanges, [2]int{start, index})
+			start = index + 1
 		}
 	}
 	return nil, 0, false
 }
 
-func adaptRegExpNull(source string, counts map[string]int) string {
+// adaptRegExpNull rewrites assert.sameValue and notSameValue against null into a checked comparison with true.
+//
+// It returns the rewritten source and how many rewrites it made.
+func adaptRegExpNull(source string) (string, int) {
 	tokens := tokenize(source)
 	var edits []edit
-	for i := 0; i+3 < len(tokens); i++ {
-		if tokens[i].text != "assert" || tokens[i+1].text != "." || (tokens[i+2].text != "sameValue" && tokens[i+2].text != "notSameValue") {
+	applied := 0
+	for tokenIndex := 0; tokenIndex+3 < len(tokens); tokenIndex++ {
+		if tokens[tokenIndex].text != "assert" ||
+			tokens[tokenIndex+1].text != "." ||
+			(tokens[tokenIndex+2].text != "sameValue" && tokens[tokenIndex+2].text != "notSameValue") {
 			continue
 		}
-		args, end, ok := tokenArguments(tokens, i+3)
-		if !ok || len(args) < 2 || len(args) > 3 {
+		assertArguments, end, ok := tokenArguments(tokens, tokenIndex+3)
+		if !ok || len(assertArguments) < 2 || len(assertArguments) > 3 {
 			continue
 		}
 		null := -1
-		for j := 0; j < 2; j++ {
-			if args[j][1]-args[j][0] == 1 && tokens[args[j][0]].text == "null" {
-				null = j
+		for side := 0; side < 2; side++ {
+			if assertArguments[side][1]-assertArguments[side][0] == 1 &&
+				tokens[assertArguments[side][0]].text == "null" {
+				null = side
 			}
 		}
 		if null < 0 {
 			continue
 		}
-		other := args[1-null]
+		other := assertArguments[1-null]
 		if other[0] == other[1] {
 			continue
 		}
-		op := " === null"
-		if tokens[i+2].text == "notSameValue" {
-			op = " !== null"
+		comparison := " === null"
+		if tokens[tokenIndex+2].text == "notSameValue" {
+			comparison = " !== null"
 		}
-		replacement := "assert.sameValue((" + source[tokens[other[0]].start:tokens[other[1]-1].end] + ")" + op + ", true"
-		if len(args) == 3 {
-			a := args[2]
-			replacement += ", " + source[tokens[a[0]].start:tokens[a[1]-1].end]
+		replacement := "assert.sameValue((" +
+			source[tokens[other[0]].start:tokens[other[1]-1].end] +
+			")" +
+			comparison +
+			", true"
+		if len(assertArguments) == 3 {
+			message := assertArguments[2]
+			replacement += ", " + source[tokens[message[0]].start:tokens[message[1]-1].end]
 		}
 		replacement += ")"
-		edits = append(edits, edit{tokens[i].start, tokens[end].end, replacement})
-		counts["regex-null-assert"]++
-		i = end
+		edits = append(edits, edit{tokens[tokenIndex].start, tokens[end].end, replacement})
+		applied++
+		tokenIndex = end
 	}
-	return applyEdits(source, edits)
+	return applyEdits(source, edits), applied
 }
 
-func adaptRegExpExpected(source string, counts map[string]int) string {
-	t := tokenize(source)
+// adaptRegExpExpected folds an expected match array and its index and input writes into one object literal.
+//
+// It returns the rewritten source and how many rewrites it made.
+func adaptRegExpExpected(source string) (string, int) {
+	tokens := tokenize(source)
 	var edits []edit
-	for i := 0; i+3 < len(t); i++ {
-		if (t[i].text != "let" && t[i].text != "const") || t[i+2].text != "=" || t[i+3].text != "[" {
+	applied := 0
+	for declaration := 0; declaration+3 < len(tokens); declaration++ {
+		if (tokens[declaration].text != "let" && tokens[declaration].text != "const") ||
+			tokens[declaration+2].text != "=" ||
+			tokens[declaration+3].text != "[" {
 			continue
 		}
-		name := t[i+1].text
-		end := i + 3
+		name := tokens[declaration+1].text
+		end := declaration + 3
 		depth := 0
-		for ; end < len(t); end++ {
-			if t[end].text == "[" {
+		for ; end < len(tokens); end++ {
+			if tokens[end].text == "[" {
 				depth++
 			}
-			if t[end].text == "]" {
+			if tokens[end].text == "]" {
 				depth--
 				if depth == 0 {
 					break
@@ -278,101 +363,137 @@ func adaptRegExpExpected(source string, counts map[string]int) string {
 		}
 		// The two writes must immediately follow, with literal RHSs. Evaluation
 		// order is then the array first, index second, input third on both sides.
-		if end+13 >= len(t) || t[end+1].text != ";" {
+		if end+13 >= len(tokens) || tokens[end+1].text != ";" {
 			continue
 		}
-		a := end + 2
-		b := end + 8
-		if t[a].text != name || t[a+1].text != "." || t[a+2].text != "index" || t[a+3].text != "=" || t[a+4].kind != "num" || t[a+5].text != ";" || t[b].text != name || t[b+1].text != "." || t[b+2].text != "input" || t[b+3].text != "=" || t[b+4].kind != "str" || t[b+5].text != ";" {
+		indexWrite := end + 2
+		inputWrite := end + 8
+		if tokens[indexWrite].text != name ||
+			tokens[indexWrite+1].text != "." ||
+			tokens[indexWrite+2].text != "index" ||
+			tokens[indexWrite+3].text != "=" ||
+			tokens[indexWrite+4].kind != "num" ||
+			tokens[indexWrite+5].text != ";" ||
+			tokens[inputWrite].text != name ||
+			tokens[inputWrite+1].text != "." ||
+			tokens[inputWrite+2].text != "input" ||
+			tokens[inputWrite+3].text != "=" ||
+			tokens[inputWrite+4].kind != "str" ||
+			tokens[inputWrite+5].text != ";" {
 			continue
 		}
 		valid := true
 		var reads []edit
-		for j := 0; j < len(t); j++ {
-			if t[j].text != name || j == i+1 || j == a || j == b {
+		for use := 0; use < len(tokens); use++ {
+			if tokens[use].text != name || use == declaration+1 || use == indexWrite || use == inputWrite {
 				continue
 			}
-			if j < b+6 || j+1 >= len(t) {
+			if use < inputWrite+6 || use+1 >= len(tokens) {
 				valid = false
 				break
 			}
-			if t[j+1].text == "." && j+2 < len(t) {
-				if (t[j+2].text == "index" || t[j+2].text == "input") && j+3 < len(t) && t[j+3].text != "=" {
+			if tokens[use+1].text == "." && use+2 < len(tokens) {
+				if (tokens[use+2].text == "index" || tokens[use+2].text == "input") &&
+					use+3 < len(tokens) &&
+					tokens[use+3].text != "=" {
 					continue
 				}
-				if t[j+2].text != "length" {
+				if tokens[use+2].text != "length" {
 					valid = false
 					break
 				}
-			} else if t[j+1].text != "[" {
+			} else if tokens[use+1].text != "[" {
 				valid = false
 				break
 			}
-			reads = append(reads, edit{t[j].end, t[j].end, ".entries"})
+			reads = append(reads, edit{tokens[use].end, tokens[use].end, ".entries"})
 		}
 		if !valid {
 			continue
 		}
-		replacement := "{ entries: " + source[t[i+3].start:t[end].end] + ", index: " + t[a+4].text + ", input: " + t[b+4].text + " }"
-		edits = append(edits, edit{t[i+3].start, t[b+5].end, replacement + ";"})
+		replacement := "{ entries: " +
+			source[tokens[declaration+3].start:tokens[end].end] +
+			", index: " +
+			tokens[indexWrite+4].text +
+			", input: " +
+			tokens[inputWrite+4].text +
+			" }"
+		edits = append(edits, edit{tokens[declaration+3].start, tokens[inputWrite+5].end, replacement + ";"})
 		edits = append(edits, reads...)
-		counts["regex-expected-metadata"]++
-		i = b + 5
+		applied++
+		declaration = inputWrite + 5
 	}
-	return applyEdits(source, edits)
+	return applyEdits(source, edits), applied
 }
 
-func adaptRegExpReads(source string, counts map[string]int) string {
+// adaptRegExpReads wraps each read of an exec or match result in its checked unwrap.
+//
+// It returns the rewritten source and how many rewrites it made.
+func adaptRegExpReads(source string) (string, int) {
 	parsed := parseBody(source)
 	if parsed.failed {
-		return source
+		return source, 0
 	}
 	// A changed exception constructor could be observed by a catch. Such
 	// programs stay unchanged and can be refused by the checker.
-	for _, t := range parsed.toks {
-		if t.text == "try" || t.text == "catch" {
-			return source
+	for _, tok := range parsed.toks {
+		if tok.text == "try" || tok.text == "catch" {
+			return source, 0
 		}
 	}
-	t := parsed.toks
+	tokens := parsed.toks
 	var edits []edit
-	for _, ref := range parsed.refs {
-		binding := lookup(ref.scope, ref.name)
-		if binding == nil || binding.poison || len(binding.assigns) != 0 || binding.init == nil || binding.init.op != "call" || binding.init.left == nil || binding.init.left.op != "member" {
+	applied := 0
+	for _, reference := range parsed.refs {
+		binding := lookup(reference.scope, reference.name)
+		if binding == nil ||
+			binding.poison ||
+			len(binding.assigns) != 0 ||
+			binding.init == nil ||
+			binding.init.kind != "call" ||
+			binding.init.left == nil ||
+			binding.init.left.kind != "member" {
 			continue
 		}
-		method := binding.init.left.prop
+		method := binding.init.left.property
 		if method != "exec" && method != "match" {
 			continue
 		}
-		j := ref.at
-		if j < 0 || j+1 >= len(t) || (t[j+1].text != "." && t[j+1].text != "[") {
+		index := reference.at
+		if index < 0 || index+1 >= len(tokens) || (tokens[index+1].text != "." && tokens[index+1].text != "[") {
 			continue
 		}
-		if t[j+1].text == "." && j+2 < len(t) && !strings.Contains("|length|index|input|groups|indices|", "|"+t[j+2].text+"|") {
+		if tokens[index+1].text == "." &&
+			index+2 < len(tokens) &&
+			!strings.Contains("|length|index|input|groups|indices|", "|"+tokens[index+2].text+"|") {
 			continue
 		}
-		fn := "requiredRegexExec"
+		checkedRead := "requiredRegexExec"
 		if method == "match" {
-			fn = "requiredRegexMatch"
+			checkedRead = "requiredRegexMatch"
 		}
-		edits = append(edits, edit{t[j].start, t[j].end, fn + "(" + ref.name + ")"})
-		counts["regex-checked-match-read"]++
+		edits = append(edits, edit{tokens[index].start, tokens[index].end, checkedRead + "(" + reference.name + ")"})
+		applied++
 	}
-	return applyEdits(source, edits)
+	return applyEdits(source, edits), applied
 }
 
 func regexpPristine(tokens []token) bool {
-	for i, t := range tokens {
-		if t.text != "RegExp" {
+	for index, token := range tokens {
+		if token.text != "RegExp" {
 			continue
 		}
-		if i > 0 && (strings.Contains("|const|let|var|function|class|.|...|", "|"+tokens[i-1].text+"|") || (strings.Contains("|[|{|:|", "|"+tokens[i-1].text+"|") && (i+1 >= len(tokens) || tokens[i+1].text != "(")) || ((tokens[i-1].text == "(" || tokens[i-1].text == ",") && (i+1 >= len(tokens) || tokens[i+1].text != "("))) {
+		if index > 0 && (strings.Contains("|const|let|var|function|class|.|...|", "|"+tokens[index-1].text+"|") ||
+			(strings.Contains("|[|{|:|", "|"+tokens[index-1].text+"|") &&
+				(index+1 >= len(tokens) || tokens[index+1].text != "(")) ||
+			((tokens[index-1].text == "(" || tokens[index-1].text == ",") &&
+				(index+1 >= len(tokens) || tokens[index+1].text != "("))) {
 			return false
 		}
-		if i+1 < len(tokens) {
-			switch tokens[i+1].text {
-			case "=", "+=", "-=", "*=", "/=", "%=", "**=", "&=", "^=", "|=", "&&=", "||=", "??=", "<<=", ">>=", ">>>=", "=>", ".", "[", "++", "--":
+		if index+1 < len(tokens) {
+			switch tokens[index+1].text {
+			case "=", "+=", "-=", "*=", "/=", "%=", "**=", "&=", "^=", "|=", "&&=", "||=", "??=", "<<=", ">>=", ">>>=",
+				"=>", ".", "[", "++", "--":
 				return false
 			}
 		}

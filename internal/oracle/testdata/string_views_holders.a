@@ -8,10 +8,10 @@ function keep(word: string): { readonly items: string[]; readonly map: Map<strin
     parent = 'replaced';
     return result;
 }
-for (const word of ['abc', 'é世', '🌍x']) {
+for(const word of ['abc', 'é世', '🌍x']) {
     const holder = keep(word);
     console.log(`${holder.items.join('|')} ${holder.text}`);
-    for (const [key, value] of holder.map) {
+    for(const [key, value] of holder.map) {
         console.log(`${key} ${value} ${holder.map.get(key.slice()) ?? 'missing'} ${value.charCodeAt(0)}`);
     }
     holder.items.splice(0, 1);

@@ -1,21 +1,21 @@
 function isArray(value: unknown): value is readonly unknown[] {
-	return Array.isArray(value);
+    return Array.isArray(value);
 }
 function direct(value: unknown): number {
-	if (Array.isArray(value)) return value.length;
-	return -1;
+    if(Array.isArray(value)) return value.length;
+    return -1;
 }
 function guarded(value: unknown): number {
-	if (isArray(value)) return value.length;
-	return -1;
+    if(isArray(value)) return value.length;
+    return -1;
 }
 function wrapped(value: string | readonly number[]): number {
-	if (isArray(value)) return (value[0] ?? 0) + value.length;
-	return value.length;
+    if(isArray(value)) return (value[0] ?? 0) + value.length;
+    return value.length;
 }
 function builtin(value: string | readonly number[]): number {
-	if (Array.isArray(value)) return (value[0] ?? 0) + value.length;
-	return value.length;
+    if(Array.isArray(value)) return (value[0] ?? 0) + value.length;
+    return value.length;
 }
 const numbers = [4, 5];
 const strings = ['one', 'two', 'three'];
@@ -39,5 +39,5 @@ const unknownNull: unknown = null;
 const unknownUndefined: unknown = undefined;
 console.log(String(Array.isArray(unknownArray)) + ' ' + String(isArray(unknownString)));
 console.log(String(Array.isArray(unknownNull)) + ' ' + String(isArray(unknownUndefined)));
-if (Array.isArray(unknownArray)) console.log(String(unknownArray.length));
-if (isArray(unknownArray)) console.log(String(unknownArray.length));
+if(Array.isArray(unknownArray)) console.log(String(unknownArray.length));
+if(isArray(unknownArray)) console.log(String(unknownArray.length));

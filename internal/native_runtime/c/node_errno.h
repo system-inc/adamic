@@ -10,7 +10,7 @@
 // on the oracle's host and on every box, and anything else to libuv's UV_UNKNOWN, -4094, beside the
 // code UNKNOWN that table gives it (Adamic on #z4a9p9e, Nov 13 2026). Linux's numbers are Node's on
 // macOS too except for EAGAIN, ENAMETOOLONG, ENOSYS, ENOTEMPTY and ELOOP, and are never Windows':
-// docs/wasm-limits.md, "The host's errno numbers". internal/oracle/wasi_errno_test.go holds the table
+// documentation/wasm-limits.md, "The host's errno numbers". internal/oracle/wasi_errno_test.go holds the table
 // to Node on Linux.
 static inline double adamic_node_errno(int error) {
 #ifdef ADAMIC_TARGET_WASI

@@ -2,7 +2,7 @@
 
 Family 127, Compiler accepts under the Nov 22 split. At the Adamic pin, the fully adapted declaration is at `src/compiler/commandLineParser.ts:4191:1`.
 
-The adapter finds the local `CanonicalKey` alias in the syntax tree and pins its full declaration. It replaces the `never` token of `__canonicalKey` with `undefined`. Ruling [row 29](../../../docs/rulings.md#L29) gives a phantom string brand its primitive representation, [row 30](../../../docs/rulings.md#L30) allows the erased cast, and [row 35](../../../docs/rulings.md#L35) specifies `undefined` and the observation audit. The existing mint keeps the path or uses `toFileNameLowerCase(path)`, then casts it to `CanonicalKey`.
+The adapter finds the local `CanonicalKey` alias in the syntax tree and pins its full declaration. It replaces the `never` token of `__canonicalKey` with `undefined`. Ruling [row 29](../../../documentation/rulings.md#L29) gives a phantom string brand its primitive representation, [row 30](../../../documentation/rulings.md#L30) allows the erased cast, and [row 35](../../../documentation/rulings.md#L35) specifies `undefined` and the observation audit. The existing mint keeps the path or uses `toFileNameLowerCase(path)`, then casts it to `CanonicalKey`.
 
 Stock TypeScript 6.0.3 `LanguageService.findReferences` over the fully adapted source returned the following references. The checker excluded `CanonicalKey` from the module exports. The only `__canonicalKey` reference was its definition, with zero reads, writes or presence tests. The shipped and reference declarations contain neither name.
 

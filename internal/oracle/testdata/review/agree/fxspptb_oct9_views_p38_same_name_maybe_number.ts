@@ -1,10 +1,16 @@
 // A valid program: an unrelated, never viewed object has a field of type number | undefined whose name a view
 // checks elsewhere.
-interface Root { readonly kind: 'Holder'; }
-interface View extends Root { readonly name: string; }
-interface Other { readonly name: number | undefined; }
+interface Root {
+    readonly kind: 'Holder';
+}
+interface View extends Root {
+    readonly name: string;
+}
+interface Other {
+    readonly name: number | undefined;
+}
 function show(holder: Other): string {
-	return `${holder.name}`;
+    return `${holder.name}`;
 }
 const raw = { kind: 'Holder' as const, name: 'abc' };
 const base: Root = raw;

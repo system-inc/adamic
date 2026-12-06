@@ -17,8 +17,8 @@ function isS(n: Node): n is Statement {
 const statement: Node = { kind: 'S', s: 'x' };
 function f(ns: Node[], test: Test): number {
     let total = 0;
-    for (const n of ns) {
-        if (test(n)) {
+    for(const n of ns) {
+        if(test(n)) {
             continue;
         }
         total = total + n.e;

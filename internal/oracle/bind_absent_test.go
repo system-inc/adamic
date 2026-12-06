@@ -11,7 +11,7 @@ const bindAbsentThrow = "TypeError: Cannot read properties of undefined (reading
 
 // A spread copies own data only, so { ...new Scale() } seen as a type declaring weigh has no weigh, and
 // value.weigh.bind(value) finds nothing. Natively the bound closure once kept a null code pointer and its
-// call was an ASan SEGV (#1k4z29h), then the bind stopped uncatchably with "method weigh is absent", where
+// call was an ASan `SEGV` (#1k4z29h), then the bind stopped uncatchably with "method weigh is absent", where
 // Node throws a TypeError a catch takes. Now both backends throw Node's TypeError, in Node's words, where
 // the bind is made and before any fixed argument runs (fixed_argument and fixed_argument_message: Node
 // prints no note), for both forms of weigh, a method signature and a function-typed field. Caught, the
@@ -23,8 +23,8 @@ const bindAbsentThrow = "TypeError: Cannot read properties of undefined (reading
 // (value.weigh(), a parameter's, a local's, a destructured one) stop at compile time on main, on both
 // backends, at #r8mazrh's read of a spread's copy or as a method read as a value (J-0rft329), so none
 // reaches run time. Mutants: bind_absent.mutants.md.
-func TestBindOfAbsentMethodAgreesWithNode(t *testing.T) {
-	t.Parallel()
+func TestBindOfAbsentMethodAgreesWithNode(test *testing.T) {
+	test.Parallel()
 	const caught = "before\n" + bindAbsentThrow + "\nafter\n"
 	const uncaught = "adamic: panic: " + bindAbsentThrow + "\n"
 	for _, probe := range []struct {
@@ -45,33 +45,52 @@ func TestBindOfAbsentMethodAgreesWithNode(t *testing.T) {
 		{"present_method.ts", "20\n", ""},
 		{"present_field.ts", "5\n", ""},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/bind_absent", probe.name))
-			if err != nil {
-				t.Fatal(err)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/bind_absent", probe.name),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			want := run{stdout: []byte(probe.stdout), stderr: []byte(probe.stderr)}
 			if probe.stderr != "" {
 				want.exitCode = 70
 			}
-			node := onNode(t, path)
+			node := onNode(test, path)
 			if difference := disagreement(want, node); difference != "" {
-				t.Fatalf("Node: %s: exit %d, stdout %q, stderr %q", difference, node.exitCode, node.stdout, node.stderr)
+				test.Fatalf(
+					"Node: %s: exit %d, stdout %q, stderr %q",
+					difference,
+					node.exitCode,
+					node.stdout,
+					node.stderr,
+				)
 			}
-			program, err := lowered(t, path)
-			if err != nil {
-				t.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
-			sanitized, binary := nativelyUncached(t, program)
-			for name, got := range map[string]run{"the JavaScript backend": onJavaScriptBackend(t, program), "sanitized native": sanitized, "release native": releasedUncached(t, program)} {
+			sanitized, binary := nativelyUncached(test, program)
+			for name, got := range map[string]run{
+				"the JavaScript backend": onJavaScriptBackend(test, program),
+				"sanitized native":       sanitized,
+				"release native":         releasedUncached(test, program),
+			} {
 				if difference := disagreement(node, got); difference != "" {
-					t.Errorf("%s: %s: exit %d, stdout %q, stderr %q", name, difference, got.exitCode, got.stdout, got.stderr)
+					test.Errorf(
+						"%s: %s: exit %d, stdout %q, stderr %q",
+						name,
+						difference,
+						got.exitCode,
+						got.stdout,
+						got.stderr,
+					)
 				}
 			}
 			if node.exitCode == 0 {
-				if report := leaksUncached(t, program, binary); report != "" {
-					t.Fatal(report)
+				if report := leaksUncached(test, program, binary); report != "" {
+					test.Fatal(report)
 				}
 			}
 		})

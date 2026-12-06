@@ -13,7 +13,7 @@ old text
 
 ```go
 		if held.Kind == ast.KindAsExpression && !ast.IsConstTypeReference(held.AsAsExpression().Type) {
-			handles = append(handles, l.checker.GetTypeFromTypeNode(held.AsAsExpression().Type))
+			handles = append(handles, lowering.checker.GetTypeFromTypeNode(held.AsAsExpression().Type))
 		}
 ```
 
@@ -21,10 +21,10 @@ becomes
 
 ```go
 		if held.Kind == ast.KindAsExpression && !ast.IsConstTypeReference(held.AsAsExpression().Type) {
-			handles = append(handles, l.checker.GetTypeFromTypeNode(held.AsAsExpression().Type))
+			handles = append(handles, lowering.checker.GetTypeFromTypeNode(held.AsAsExpression().Type))
 		}
 		if held.Kind == ast.KindSatisfiesExpression {
-			handles = append(handles, l.checker.GetTypeFromTypeNode(held.AsSatisfiesExpression().Type))
+			handles = append(handles, lowering.checker.GetTypeFromTypeNode(held.AsSatisfiesExpression().Type))
 		}
 ```
 
@@ -39,7 +39,7 @@ In entries_records.go, typesMayReach, the old text
 
 ```go
 	if records && receiver.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection) != 0 {
-		if empty := l.recordEmptyObject(); empty == nil || l.checker.IsTypeAssignableTo(empty, receiver) {
+		if empty := lowering.recordEmptyObject(); empty == nil || lowering.checker.IsTypeAssignableTo(empty, receiver) {
 			return true
 		}
 	}
@@ -49,7 +49,7 @@ becomes
 
 ```go
 	if false && records && receiver.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection) != 0 {
-		if empty := l.recordEmptyObject(); empty == nil || l.checker.IsTypeAssignableTo(empty, receiver) {
+		if empty := lowering.recordEmptyObject(); empty == nil || lowering.checker.IsTypeAssignableTo(empty, receiver) {
 			return true
 		}
 	}

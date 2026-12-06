@@ -6,7 +6,7 @@ type Square = { readonly kind: 'Square'; readonly side: number };
 type Shape = Circle | Square;
 type Round = Extract<Shape, { kind: 'Circle' }>;
 function radius(shape: Shape): number {
-	const round = shape as Round;
-	return round.radius;
+    const round = shape as Round;
+    return round.radius;
 }
 console.log(`radius ${radius({ kind: 'Circle', radius: 2 })}`);

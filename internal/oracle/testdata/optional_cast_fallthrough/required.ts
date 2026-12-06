@@ -1,5 +1,11 @@
-interface Type { readonly flags: number }
-interface TypeParameter { readonly flags: number | string; label: string; isThisType?: boolean }
+interface Type {
+    readonly flags: number;
+}
+interface TypeParameter {
+    readonly flags: number | string;
+    label: string;
+    isThisType?: boolean;
+}
 
 function print(type: Type): void {
     console.log(String((type as TypeParameter).isThisType ?? false));

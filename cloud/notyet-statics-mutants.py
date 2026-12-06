@@ -9,8 +9,8 @@ import tempfile
 root = Path(__file__).resolve().parent.parent
 logs = Path('/tmp/notyet-statics-mutants')
 logs.mkdir(exist_ok=True)
-class_path = root / 'internal/lower/class.go'
-static_path = root / 'internal/lower/class_static.go'
+class_path = root / 'internal/lower/lowering_class.go'
+static_path = root / 'internal/lower/lowering_class_static.go'
 expression_path = root / 'internal/lower/expression.go'
 class_source = class_path.read_text()
 static_source = static_path.read_text()
@@ -18,13 +18,13 @@ expression_source = expression_path.read_text()
 javascript_path = root / 'internal/javascript/javascript.go'
 javascript_source = javascript_path.read_text()
 guard = '\t// A structural signature identifies neither the static side nor an instance.'
-old_guard = '''\tif len(l.staticGlobals) > 0 && method != nil && len(method.Declarations) > 0 && method.Declarations[0].Kind == ast.KindMethodSignature {
-        return nil, l.notYet(node, "a method call through a structural signature in a program with statics; use typeof the declaring class")
+old_guard = '''\tif len(lowering.staticGlobals) > 0 && method != nil && len(method.Declarations()) > 0 && method.Declarations()[0].Kind == ast.KindMethodSignature {
+        return nil, lowering.notYet(node, "a method call through a structural signature in a program with statics; use typeof the declaring class")
     }
 '''
-call = '\treturn ir.CallClosure{Closure: closure, Arguments: arguments, Spread: spread, FunctionType: int(l.concrete(l.checker.GetTypeAtLocation(node.AsCallExpression().Expression)).Id()), Returns: returns}, nil'
+call = '\treturn ir.CallClosure{Closure: closure, Arguments: arguments, Spread: spread, FunctionType: int(lowering.concrete(lowering.checker.GetTypeAtLocation(node.AsCallExpression().Expression)).Id()), Returns: returns}, nil'
 guess = '''    if property, ok := closure.(ir.Property); ok && property.Method {
-        for _, side := range l.statics {
+        for _, side := range lowering.statics {
             if function, exists := side.methods[property.Name]; exists {
                 return ir.Call{Function: function, Arguments: append([]ir.Expression{property.Object}, arguments...), Returns: returns}, nil
             }
@@ -33,13 +33,13 @@ guess = '''    if property, ok := closure.(ir.Property); ok && property.Method {
 '''
 mutants = [
     ('blanket-guard', 'instance', class_path, class_source, guard, old_guard + guard, 'Lower:'),
-    ('missing-static-map', 'static', static_path, static_source, ', Methods: lowered.methodList()', '', 'native'),
+    ('missing-static-map', 'static', static_path, static_source, '\t\tMethods:       lowered.methodList(),\n', '', 'native'),
     ('guess-static-side', 'mixed', expression_path, expression_source, call, guess + call, 'stdout'),
     ('missing-inherited-map', 'inherited', static_path, static_source,
      'lowered.methods[name] = function', 'if name != "read" { lowered.methods[name] = function }', 'native'),
     ('lose-optional-short-circuit', 'optional', expression_path, expression_source,
      'property.Method = true', 'property.Method = true; property.Optional = false', 'native'),
-    ('missing-generic-static-map', 'generic', static_path, static_source, ', Methods: lowered.methodList()', '', 'native'),
+    ('missing-generic-static-map', 'generic', static_path, static_source, '\t\tMethods:       lowered.methodList(),\n', '', 'native'),
     ('javascript-loses-static-map', 'static', javascript_path, javascript_source,
      'adamicStaticMethods.set(value, Object.getPrototypeOf(storage)); ', '', 'JavaScript backend'),
     ('javascript-late-main-maps', 'static', javascript_path, javascript_source,

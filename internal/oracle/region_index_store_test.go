@@ -10,7 +10,7 @@ import (
 )
 
 // A statement that hands a fresh function's object to a parameter that flows nowhere gets a region,
-// and the object is freed when the statement ends (internal/native/region.go, #22h1bv2). A parameter
+// and the object is freed when the statement ends (internal/native/region_plan.go, #22h1bv2). A parameter
 // stored into an outer array, by index or by push, outlives the call, so escapes must mark it and the
 // object stays on the heap: in a region, the array would point at freed memory by the next statement.
 // control.a pins that the region path is live for this shape, so the stores' missing regions are
@@ -22,90 +22,94 @@ const regionIndexStoreDirectory = "internal/oracle/testdata/region_index_store"
 
 // regionIndexStoreAgrees runs one program Node's way, the JavaScript backend's and natively sanitized,
 // holds all three to the pinned text, and returns the program's C for its region assertion.
-func regionIndexStoreAgrees(t *testing.T, name, want string) string {
-	t.Helper()
-	path, err := filepath.Abs(filepath.Join(repository, regionIndexStoreDirectory, name))
-	if err != nil {
-		t.Fatal(err)
+func regionIndexStoreAgrees(test *testing.T, name, want string) string {
+	test.Helper()
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, regionIndexStoreDirectory, name))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	truth := onNode(t, path)
+	truth := onNode(test, path)
 	if truth.exitCode != 0 || string(truth.stdout) != want || len(truth.stderr) != 0 {
-		t.Fatalf("Node: %d %q %s", truth.exitCode, truth.stdout, truth.stderr)
+		test.Fatalf("Node: %d %q %s", truth.exitCode, truth.stdout, truth.stderr)
 	}
-	program, err := lowered(t, path)
-	if err != nil {
-		t.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
-	if difference := disagreement(truth, onJavaScriptBackend(t, program)); difference != "" {
-		t.Fatalf("JavaScript backend: %s", difference)
+	if difference := disagreement(truth, onJavaScriptBackend(test, program)); difference != "" {
+		test.Fatalf("JavaScript backend: %s", difference)
 	}
 	code := native.C(program)
-	binary := filepath.Join(t.TempDir(), "program")
-	if err := native.Build(code, binary, native_runtime.Options{Sanitize: true}); err != nil {
-		t.Fatal(err)
+	binary := filepath.Join(test.TempDir(), "program")
+	if buildError := native.Build(code, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
-	result := executeWith(t, []string{"ASAN_OPTIONS=detect_leaks=1"}, binary)
+	result := executeWith(test, []string{"ASAN_OPTIONS=detect_leaks=1"}, binary)
 	if difference := disagreement(truth, result); difference != "" {
-		t.Fatalf("native: %s %d %q %s", difference, result.exitCode, result.stdout, result.stderr)
+		test.Fatalf("native: %s %d %q %s", difference, result.exitCode, result.stdout, result.stderr)
 	}
 	return code
 }
 
-func TestRegionIndexStoreControl(t *testing.T) {
-	t.Parallel()
-	code := regionIndexStoreAgrees(t, "control.a", "9\n")
+func TestRegionIndexStoreControl(test *testing.T) {
+	test.Parallel()
+	code := regionIndexStoreAgrees(test, "control.a", "9\n")
 	if !strings.Contains(code, "ADAMIC_REGION") {
-		t.Fatal("control.a's statement holds no region: the region path isn't live for this shape, so the stores' missing regions prove nothing")
+		test.Fatal(
+			"control.a's statement holds no region: the region path isn't live for this shape, so the stores' missing regions prove nothing",
+		)
 	}
 }
 
-func TestRegionIndexStoreKeepsObjectOffRegion(t *testing.T) {
-	t.Parallel()
-	code := regionIndexStoreAgrees(t, "index_store.a", "9 p7 7\n")
+func TestRegionIndexStoreKeepsObjectOffRegion(test *testing.T) {
+	test.Parallel()
+	code := regionIndexStoreAgrees(test, "index_store.a", "9 p7 7\n")
 	if strings.Contains(code, "ADAMIC_REGION") {
-		t.Fatal("index_store.a's C holds a region: the object stored into outer[0] is freed when its statement ends")
+		test.Fatal("index_store.a's C holds a region: the object stored into outer[0] is freed when its statement ends")
 	}
 }
 
 // keep returns nothing here, so no return can mark the escape: the SetIndex arm is all there is.
-func TestRegionVoidIndexStoreKeepsObjectOffRegion(t *testing.T) {
-	t.Parallel()
-	code := regionIndexStoreAgrees(t, "void_index_store.a", "p7 7\n")
+func TestRegionVoidIndexStoreKeepsObjectOffRegion(test *testing.T) {
+	test.Parallel()
+	code := regionIndexStoreAgrees(test, "void_index_store.a", "p7 7\n")
 	if strings.Contains(code, "ADAMIC_REGION") {
-		t.Fatal("void_index_store.a's C holds a region: the object stored into outer[0] is freed when its statement ends")
+		test.Fatal(
+			"void_index_store.a's C holds a region: the object stored into outer[0] is freed when its statement ends",
+		)
 	}
 }
 
 // The push isn't the SetIndex arm's to mark. outer.push(p) lowers to an ir.ArrayPush, which isn't
 // pure and so isn't a consumer (borrow.go's consumes), and escaping's general rule, the operand check
 // at the end of derived, marks the parameter it holds as escaping.
-func TestRegionPushStoreKeepsObjectOffRegion(t *testing.T) {
-	t.Parallel()
-	code := regionIndexStoreAgrees(t, "push_store.a", "9 p7 2\n")
+func TestRegionPushStoreKeepsObjectOffRegion(test *testing.T) {
+	test.Parallel()
+	code := regionIndexStoreAgrees(test, "push_store.a", "9 p7 2\n")
 	if strings.Contains(code, "ADAMIC_REGION") {
-		t.Fatal("push_store.a's C holds a region: the object pushed onto outer is freed when its statement ends")
+		test.Fatal("push_store.a's C holds a region: the object pushed onto outer is freed when its statement ends")
 	}
 }
 
 // A number returned off the parameter is a copy, so it lets nothing out, and the statement keeps its
 // region (#1jch5ez). Mutant: region.go's derived follows every Property to its object again, and
 // look's return marks the escape, so this program's C holds no region.
-func TestRegionScalarReturnGetsRegion(t *testing.T) {
-	t.Parallel()
-	code := regionIndexStoreAgrees(t, "scalar_return.a", "7\n")
+func TestRegionScalarReturnGetsRegion(test *testing.T) {
+	test.Parallel()
+	code := regionIndexStoreAgrees(test, "scalar_return.a", "7\n")
 	if !strings.Contains(code, "ADAMIC_REGION") {
-		t.Fatal("scalar_return.a's statement holds no region: returning p.x was taken for the parameter escaping")
+		test.Fatal("scalar_return.a's statement holds no region: returning p.x was taken for the parameter escaping")
 	}
 }
 
 // A string returned off the parameter is held by reference, so it lets the parameter escape and the
 // object stays on the heap (#1jch5ez's other side). Mutant: String among derived's scalars, and this
 // program's C holds a region whose label is read after the region ends, which ASan reports.
-func TestRegionStringReturnKeepsObjectOffRegion(t *testing.T) {
-	t.Parallel()
-	code := regionIndexStoreAgrees(t, "string_return.a", "p7 2\n")
+func TestRegionStringReturnKeepsObjectOffRegion(test *testing.T) {
+	test.Parallel()
+	code := regionIndexStoreAgrees(test, "string_return.a", "p7 2\n")
 	if strings.Contains(code, "ADAMIC_REGION") {
-		t.Fatal("string_return.a's C holds a region: the label returned out of the region is read after it ends")
+		test.Fatal("string_return.a's C holds a region: the label returned out of the region is read after it ends")
 	}
 }
 
@@ -114,10 +118,10 @@ func TestRegionStringReturnKeepsObjectOffRegion(t *testing.T) {
 // judges as a call, so make(7) stays on the heap. Mutant: escaping's Call case lets the arguments of a
 // call whose result is a scalar go, and this program's C holds a region whose object the getter kept,
 // its label read after the region ends.
-func TestRegionGetterReturnKeepsObjectOffRegion(t *testing.T) {
-	t.Parallel()
-	code := regionIndexStoreAgrees(t, "getter_return.a", "1 b7\n")
+func TestRegionGetterReturnKeepsObjectOffRegion(test *testing.T) {
+	test.Parallel()
+	code := regionIndexStoreAgrees(test, "getter_return.a", "1 b7\n")
 	if strings.Contains(code, "ADAMIC_REGION") {
-		t.Fatal("getter_return.a's C holds a region: the getter keeps the object past the statement")
+		test.Fatal("getter_return.a's C holds a region: the getter keeps the object past the statement")
 	}
 }

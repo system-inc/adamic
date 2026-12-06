@@ -13,28 +13,34 @@ with `Debug.assertEachNode` and `Debug.assertNode`, which do nothing below
 `AssertionLevel.Normal`, and tsc runs at `None`. Six edits, each made at a node the
 adapter finds by the syntax tree:
 
-| Owner | Site | Edit |
-| --- | --- | --- |
-| visitArrayWorker | `Debug.assertEachNode(updated, test);` after the prefix slice | the element loop over `updated` |
-| visitArrayWorker | `Debug.assertNode(visitedNode, test);` before its push | the single check of `visitedNode` |
-| visitArrayWorker | `Debug.assertNode(visited, test);` before its push | the single check of `visited` |
-| visitArrayWorker | `Debug.assertEachNode(nodes, test);` before `return nodes` | the element loop over `nodes` |
-| visitNodes | before `return updatedArray`, after `setTextRangePosEnd` | the element loop over `updatedArray`, inserted |
-| visitNodes | before the final `return nodes` | the element loop over `nodes`, inserted |
+| Owner            | Site                                                          | Edit                                           |
+| ---------------- | ------------------------------------------------------------- | ---------------------------------------------- |
+| visitArrayWorker | `Debug.assertEachNode(updated, test);` after the prefix slice | the element loop over `updated`                |
+| visitArrayWorker | `Debug.assertNode(visitedNode, test);` before its push        | the single check of `visitedNode`              |
+| visitArrayWorker | `Debug.assertNode(visited, test);` before its push            | the single check of `visited`                  |
+| visitArrayWorker | `Debug.assertEachNode(nodes, test);` before `return nodes`    | the element loop over `nodes`                  |
+| visitNodes       | before `return updatedArray`, after `setTextRangePosEnd`      | the element loop over `updatedArray`, inserted |
+| visitNodes       | before the final `return nodes`                               | the element loop over `nodes`, inserted        |
 
 The element loop, and the single check:
 
 ```ts
-if (test !== undefined) {
-    for (const testedNode of updatedArray) {
-        if (!test(testedNode)) Debug.fail("False expression: Unexpected node.\r\nVerbose Debug Information: Node array did not pass test.");
+if(test !== undefined) {
+    for(const testedNode of updatedArray) {
+        if(!test(testedNode))
+            Debug.fail(
+                'False expression: Unexpected node.\r\nVerbose Debug Information: Node array did not pass test.',
+            );
     }
 }
 return updatedArray;
 ```
 
 ```ts
-if (test !== undefined && !test(visited)) Debug.fail(`False expression: Unexpected node.\r\nVerbose Debug Information: Node ${Debug.formatSyntaxKind(visited.kind)} did not pass test.`);
+if(test !== undefined && !test(visited))
+    Debug.fail(
+        `False expression: Unexpected node.\r\nVerbose Debug Information: Node ${Debug.formatSyntaxKind(visited.kind)} did not pass test.`,
+    );
 ```
 
 Each loop sits as the statement right before the return of the array it checks, with

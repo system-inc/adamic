@@ -7,30 +7,33 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/child_guard"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
-func TestStackReservationMeasuresArgv(t *testing.T)        { t.Parallel(); reservationProbe(t, true) }
-func TestStackReservationMeasuresEnvironment(t *testing.T) { t.Parallel(); reservationProbe(t, false) }
+func TestStackReservationMeasuresArgv(test *testing.T) { test.Parallel(); reservationProbe(test, true) }
+func TestStackReservationMeasuresEnvironment(test *testing.T) {
+	test.Parallel()
+	reservationProbe(test, false)
+}
 
 // Linux cannot exec macOS's above-quarter argv layouts. A deterministic constructor probe
 // exercises that reservation with real strings and a controlled initial frame and soft limit.
-func reservationProbe(t *testing.T, argv bool) {
-	t.Helper()
-	runtimeDirectory, err := filepath.Abs(filepath.Join(repository, "internal/native_runtime/c"))
-	if err != nil {
-		t.Fatal(err)
+func reservationProbe(test *testing.T, argv bool) {
+	test.Helper()
+	runtimeDirectory, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/native_runtime/c"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	source, err := os.ReadFile(filepath.Join(runtimeDirectory, "stack.c"))
-	if err != nil {
-		t.Fatal(err)
+	source, readError := os.ReadFile(filepath.Join(runtimeDirectory, "stack.c"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	// For the build's triple, as every native compile names it (#5xsd2ha).
-	target, err := native_runtime.ResolveTarget(native_runtime.Options{})
-	if err != nil {
-		t.Fatal(err)
+	target, resolveTargetError := native_runtime.ResolveTarget(native_runtime.Options{})
+	if resolveTargetError != nil {
+		test.Fatal(resolveTargetError)
 	}
 	for _, mutant := range []bool{false, true} {
 		body := string(source)
@@ -58,26 +61,40 @@ int main(void) {
  return adamic_stack_limit == expected ? 0 : 1;
 }
 `, list)
-		directory := t.TempDir()
+		directory := test.TempDir()
 		path := filepath.Join(directory, "probe.c")
 		binary := filepath.Join(directory, "probe")
-		if err := os.WriteFile(path, []byte(harness), 0600); err != nil {
-			t.Fatal(err)
+		if writeError := os.WriteFile(path, []byte(harness), 0o600); writeError != nil {
+			test.Fatal(writeError)
 		}
-		ctx, command := bounded(t, "clang", "--target="+target.Target, "-std=c11", "-Wall", "-Wextra", "-Werror", "-pedantic", "-I", runtimeDirectory, path, "-o", binary)
-		command.Env = toolchain.Env()
-		if stdout, stderr, err := childguard.Capture(ctx, command); err != nil {
-			t.Fatalf("compile mutant=%v: %v\n%s%s", mutant, err, stdout, stderr)
+		boundedContext, command := bounded(
+			test,
+			"clang",
+			"--target="+target.Target,
+			"-std=c11",
+			"-Wall",
+			"-Wextra",
+			"-Werror",
+			"-pedantic",
+			"-I",
+			runtimeDirectory,
+			path,
+			"-o",
+			binary,
+		)
+		command.Env = toolchain.Environment()
+		if stdout, stderr, captureError := child_guard.Capture(boundedContext, command); captureError != nil {
+			test.Fatalf("compile mutant=%v: %v\n%s%s", mutant, captureError, stdout, stderr)
 		}
-		got := execute(t, binary)
+		got := execute(test, binary)
 		if !mutant && got.exitCode != 0 {
-			t.Fatalf("measured reservation missing: %+v", got)
+			test.Fatalf("measured reservation missing: %+v", got)
 		}
 		if mutant && got.exitCode != 1 {
-			t.Fatalf("quarter-only mutant escaped: %+v", got)
+			test.Fatalf("quarter-only mutant escaped: %+v", got)
 		}
 		if mutant {
-			t.Log("quarter-only reservation mutant caught: exit 1")
+			test.Log("quarter-only reservation mutant caught: exit 1")
 		}
 	}
 }

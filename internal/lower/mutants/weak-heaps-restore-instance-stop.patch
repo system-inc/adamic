@@ -1,9 +1,9 @@
-diff --git a/internal/lower/weak_field_heaps.go b/internal/lower/weak_field_heaps.go
---- a/internal/lower/weak_field_heaps.go
-+++ b/internal/lower/weak_field_heaps.go
-@@ -105,7 +105,7 @@
- 			}
- 			instances = append(instances, ir.If{Condition: ir.InstanceOf{Value: receiver, Class: id, Exact: true}, Then: body})
+diff --git a/internal/lower/lowering_weak_field_heaps.go b/internal/lower/lowering_weak_field_heaps.go
+--- a/internal/lower/lowering_weak_field_heaps.go
++++ b/internal/lower/lowering_weak_field_heaps.go
+@@ -122,7 +122,7 @@
+ 				ir.If{Condition: ir.InstanceOf{Value: receiver, Class: id, Exact: true}, Then: body},
+ 			)
  		}
 -		if len(instances) != 0 {
 +		if false && len(instances) != 0 {

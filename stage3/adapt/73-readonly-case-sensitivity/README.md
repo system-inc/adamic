@@ -87,11 +87,11 @@ Sealed on azure-proof-7, at scratch commit `845ec4c1` on main `c0abc64f`, with
 the meter's latent census (first error, scoped tail) on the tree with and
 without this directory.
 
-| Measurement | Without 73 | With 73 |
-|---|---:|---:|
-| "whose method useCaseSensitiveFileNames becomes a writable field" | 25 | 0 |
-| The meter's latent total | 3,869 | 3,842 |
-| Lane `stage3-lane-byte-comparisons` | fails, this member missing | passes |
+| Measurement                                                       |                 Without 73 | With 73 |
+| ----------------------------------------------------------------- | -------------------------: | ------: |
+| "whose method useCaseSensitiveFileNames becomes a writable field" |                         25 |       0 |
+| The meter's latent total                                          |                      3,869 |   3,842 |
+| Lane `stage3-lane-byte-comparisons`                               | fails, this member missing |  passes |
 
 The 25 are 12 CompilerHost, 9 CompilerHost or ResolutionCacheHost and 3
 SolutionBuilderHost<T> seen as ModuleResolutionHost, and 1
@@ -120,7 +120,7 @@ them, not by this adaptation. They are adaptation 72's two premises:
   readonly on the target's properties; that is filed as #w9ysnpk.
 - A generic key write `t[k] = v` with `K extends keyof T`. It is NotYet today.
   Whoever lifts it judges readonly per property of K's constraint, under the
-  ruling on writes through a key that isn't a literal (docs/rulings.md:290).
+  ruling on writes through a key that isn't a literal (documentation/rulings.md:290).
 
 If either stop is lifted without that judgment, this certificate no longer
 holds for the slot.

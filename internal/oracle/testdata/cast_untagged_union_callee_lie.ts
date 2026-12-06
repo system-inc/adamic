@@ -1,7 +1,20 @@
-interface X { readonly a: number; readonly b: string }
-interface Y { readonly b: number; readonly a: string }
-interface A { readonly child: X; readonly f: number }
-interface B { readonly f: number; readonly g: string; readonly child: Y }
+interface X {
+    readonly a: number;
+    readonly b: string;
+}
+interface Y {
+    readonly b: number;
+    readonly a: string;
+}
+interface A {
+    readonly child: X;
+    readonly f: number;
+}
+interface B {
+    readonly f: number;
+    readonly g: string;
+    readonly child: Y;
+}
 // The lie read in a callee compiled for A (#axqgdck, Language's y04): the view's checks travel with the value, so the
 // read of a.child.b stops there, after the honest call agrees. Node runs on and prints number.
 function make(which: number): A | B {

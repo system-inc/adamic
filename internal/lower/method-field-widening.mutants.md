@@ -1,15 +1,18 @@
 # Mutant for a method seen as a writable field (#9dmh4em)
 
-internal/lower/invariance.go, `widenedProperties`. Old:
+internal/lower/lowering_invariance.go, `widenedProperties`. Old:
 
 ```go
-		if viewed.Flags&ast.SymbolFlagsMethod == 0 && inside.Flags&ast.SymbolFlagsMethod != 0 && !l.hostDeclaredSymbol(inside) && !fresh
+		if viewed.Flags()&ast.SymbolFlagsMethod == 0 &&
+			inside.Flags()&ast.SymbolFlagsMethod != 0 &&
+			!lowering.hostDeclaredSymbol(inside) &&
+			!fresh
 ```
 
 New:
 
 ```go
-		if false && viewed.Flags&ast.SymbolFlagsMethod == 0 && inside.Flags&ast.SymbolFlagsMethod != 0 && !l.hostDeclaredSymbol(inside) && !fresh
+		if false && viewed.Flags()&ast.SymbolFlagsMethod == 0 && inside.Flags()&ast.SymbolFlagsMethod != 0 && !lowering.hostDeclaredSymbol(inside) && !fresh
 ```
 
 Run: `go test ./internal/lower -count=1 -run 'TestMethodSeenAsWritableFieldIsRefused' -v`

@@ -12,34 +12,58 @@ import (
 // view's own message, on both backends alike, while Node runs on. The fixtures sit in a directory of their own,
 // outside fixtures, so they carry no counts row. Mutant: castRoad without its union target arm, and neither program
 // lowers.
-func TestObjectUnionTargetCast(t *testing.T) {
-	t.Parallel()
-	t.Run("honest", func(t *testing.T) {
-		t.Parallel()
-		program, path := castFixture(t, "cast_object_union_target/honest.ts")
-		node := onNode(t, path)
+func TestObjectUnionTargetCast(test *testing.T) {
+	test.Parallel()
+	test.Run("honest", func(test *testing.T) {
+		test.Parallel()
+		program, path := castFixture(test, "cast_object_union_target/honest.ts")
+		node := onNode(test, path)
 		if node.exitCode != 0 || string(node.stdout) != "4\n8\n1\n2\n" {
-			t.Fatalf("Node: exit %d stdout %q stderr %q", node.exitCode, node.stdout, node.stderr)
+			test.Fatalf("Node: exit %d stdout %q stderr %q", node.exitCode, node.stdout, node.stderr)
 		}
-		native, _ := natively(t, program)
-		for backend, result := range map[string]run{"native": native, "release": released(t, program), "JavaScript": onJavaScriptBackend(t, program)} {
+		native, _ := natively(test, program)
+		for backend, result := range map[string]run{
+			"native":     native,
+			"release":    released(test, program),
+			"JavaScript": onJavaScriptBackend(test, program),
+		} {
 			if difference := disagreement(node, result); difference != "" {
-				t.Errorf("%s: %s: exit %d stdout %q stderr %q", backend, difference, result.exitCode, result.stdout, result.stderr)
+				test.Errorf(
+					"%s: %s: exit %d stdout %q stderr %q",
+					backend,
+					difference,
+					result.exitCode,
+					result.stdout,
+					result.stderr,
+				)
 			}
 		}
 	})
-	t.Run("lie", func(t *testing.T) {
-		t.Parallel()
-		program, path := castFixture(t, "cast_object_union_target/lie.ts")
+	test.Run("lie", func(test *testing.T) {
+		test.Parallel()
+		program, path := castFixture(test, "cast_object_union_target/lie.ts")
 		const stop = "adamic: panic: field read failed: (t as ObjectType | UnionType).objectFlags is not initialized; expected number, found missing\n"
-		native, _ := natively(t, program)
-		for backend, result := range map[string]run{"native": native, "release": released(t, program), "JavaScript": onJavaScriptBackend(t, program)} {
-			if result.exitCode != 70 || string(result.stdout) != "casting\n" || string(result.stderr) != stop || strings.Contains(string(result.stderr), "cast failed") {
-				t.Errorf("%s: exit %d, stdout %q, stderr %q; want 70 at the read, in the view's words, never at the cast", backend, result.exitCode, result.stdout, result.stderr)
+		native, _ := natively(test, program)
+		for backend, result := range map[string]run{
+			"native":     native,
+			"release":    released(test, program),
+			"JavaScript": onJavaScriptBackend(test, program),
+		} {
+			if result.exitCode != 70 ||
+				string(result.stdout) != "casting\n" ||
+				string(result.stderr) != stop ||
+				strings.Contains(string(result.stderr), "cast failed") {
+				test.Errorf(
+					"%s: exit %d, stdout %q, stderr %q; want 70 at the read, in the view's words, never at the cast",
+					backend,
+					result.exitCode,
+					result.stdout,
+					result.stderr,
+				)
 			}
 		}
-		if node := onNode(t, path); node.exitCode != 0 || string(node.stdout) != "casting\nundefined\n" {
-			t.Fatalf("source on Node must run on: exit %d stdout %q", node.exitCode, node.stdout)
+		if node := onNode(test, path); node.exitCode != 0 || string(node.stdout) != "casting\nundefined\n" {
+			test.Fatalf("source on Node must run on: exit %d stdout %q", node.exitCode, node.stdout)
 		}
 	})
 }

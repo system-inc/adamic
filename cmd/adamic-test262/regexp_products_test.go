@@ -8,70 +8,75 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/buildcache"
-	"github.com/system-inc/adamic/internal/native/runtimeproducts"
+	"github.com/system-inc/adamic/internal/build_cache"
+	"github.com/system-inc/adamic/internal/native/runtime_products"
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
 // Oracle owns these shared archives. The product units find them ahead;
 // runner shards only read them, lower their program and link it.
-func regExpRunnerRuntime(t testing.TB, options native_runtime.Options) (string, native_runtime.RuntimeRequest) {
-	t.Helper()
-	request, err := native_runtime.RuntimeRequestFor(options)
-	if err != nil {
-		t.Fatal(err)
+func regExpRunnerRuntime(test testing.TB, options native_runtime.Options) (string, native_runtime.RuntimeRequest) {
+	test.Helper()
+	request, runtimeRequestForError := native_runtime.RuntimeRequestFor(options)
+	if runtimeRequestForError != nil {
+		test.Fatal(runtimeRequestForError)
 	}
-	if err := runtimeproducts.Declared(request); err != nil {
-		t.Fatal(err)
+	if declaredError := runtime_products.Declared(request); declaredError != nil {
+		test.Fatal(declaredError)
 	}
-	directory, err := buildcache.BuiltAhead(runtimeproducts.Inputs(request), fmt.Errorf("RegExp runner runtime not built ahead for options %+v; run TestProduct_RegExpRunner tests first", options))
-	if err != nil {
-		t.Fatal(err)
+	directory, builtAheadError := build_cache.BuiltAhead(runtime_products.Inputs(request), fmt.Errorf(
+		"RegExp runner runtime not built ahead for options %+v; run TestProduct_RegExpRunner tests first",
+		options,
+	))
+	if builtAheadError != nil {
+		test.Fatal(builtAheadError)
 	}
 	return directory, request
 }
 
-func TestProduct_RegExpRunnerNative(t *testing.T) {
-	t.Parallel()
-	runtimeproducts.Find(t, "sanitized", 0, "internal/oracle TestProduct_NativeRuntimesSanitized0")
+func TestProduct_RegExpRunnerNative(test *testing.T) {
+	test.Parallel()
+	runtime_products.Find(test, "sanitized", 0, "internal/oracle TestProduct_NativeRuntimesSanitized0")
 }
-func TestProduct_RegExpRunnerWASI(t *testing.T) {
-	t.Parallel()
-	runtimeproducts.Find(t, "wasm", 0, "internal/oracle TestProduct_NativeRuntimesWASI0")
+func TestProduct_RegExpRunnerWasi(test *testing.T) {
+	test.Parallel()
+	runtime_products.Find(test, "wasm", 0, "internal/oracle TestProduct_NativeRuntimesWasi0")
 }
 
-func regExpCompilerEngine(t testing.TB, corpus string) *engine {
-	t.Helper()
-	tools, err := resolveTools()
-	if err != nil {
-		t.Fatal(err)
+func regExpCompilerEngine(test testing.TB, corpus string) *engine {
+	test.Helper()
+	tools, resolveToolsError := resolveTools()
+	if resolveToolsError != nil {
+		test.Fatal(resolveToolsError)
 	}
 	worker := &compilerWorker{}
-	t.Cleanup(worker.close)
-	return &engine{test262: corpus, work: t.TempDir(), adapt: true, jobs: 1,
+	test.Cleanup(worker.close)
+	return &engine{test262: corpus, work: test.TempDir(), adapt: true, jobs: 1,
 		tools: tools, compiler: worker, log: io.Discard}
 }
 
-func regExpRunnerEngine(t testing.TB, corpus string) *engine {
-	t.Helper()
-	e := regExpCompilerEngine(t, corpus)
-	directory, _ := regExpRunnerRuntime(t, native_runtime.Options{Sanitize: true})
-	e.runtimeLibrary = func(source string, _ native_runtime.Options) (string, error) {
-		if features := native_runtime.Features(source); len(features) != 0 || strings.Contains(source, "#define ADAMIC_REGEXP_RUNTIME_COMPILER 1\n") {
+func regExpRunnerEngine(test testing.TB, corpus string) *engine {
+	test.Helper()
+	engine := regExpCompilerEngine(test, corpus)
+	directory, _ := regExpRunnerRuntime(test, native_runtime.Options{Sanitize: true})
+	engine.runtimeLibrary = func(source string, _ native_runtime.Options) (string, error) {
+		if features := native_runtime.Features(
+			source,
+		); len(features) != 0 || strings.Contains(source, "#define ADAMIC_REGEXP_RUNTIME_COMPILER 1\n") {
 			return "", fmt.Errorf("undeclared RegExp runner runtime features: %v", features)
 		}
 		return filepath.Join(directory, "runtime.a"), nil
 	}
-	e.include = directory
-	return e
+	engine.include = directory
+	return engine
 }
 
-func regExpFixture(t testing.TB, corpus, name string) classified {
-	t.Helper()
+func regExpFixture(test testing.TB, corpus, name string) classified {
+	test.Helper()
 	path := "built-ins/RegExp/" + name + ".js"
-	text, err := os.ReadFile(filepath.Join(corpus, "test", path))
-	if err != nil {
-		t.Fatal(err)
+	text, readError := os.ReadFile(filepath.Join(corpus, "test", path))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	return classify(path, string(text), true)
 }

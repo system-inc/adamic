@@ -6,7 +6,7 @@ import (
 	"debug/dwarf"
 	"debug/elf"
 	"debug/macho"
-	"encoding/json"
+	"encoding/gob"
 	"errors"
 	"io"
 	"io/fs"
@@ -27,15 +27,15 @@ import (
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
-func debugProgram(t *testing.T, path string, debug bool) (*ir.Program, error) {
-	t.Helper()
-	loaded, err := load.Load([]string{path})
-	if err != nil {
-		return nil, err
+func debugProgram(test *testing.T, path string, debug bool) (*ir.Program, error) {
+	test.Helper()
+	loaded, loadError := load.Load([]string{path})
+	if loadError != nil {
+		return nil, loadError
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
-	return lower.LowerWithOptions(ctx, loaded, lower.Options{Debug: debug})
+	return lower.LowerWithOptions(timeoutContext, loaded, lower.Options{Debug: debug})
 }
 
 // Strip metadata recursively, including statements held inside expressions.
@@ -58,9 +58,9 @@ func stripSourceLines(value reflect.Value) reflect.Value {
 	case reflect.Struct:
 		result := reflect.New(value.Type()).Elem()
 		result.Set(value)
-		for i := 0; i < value.NumField(); i++ {
-			if result.Field(i).CanSet() {
-				result.Field(i).Set(stripSourceLines(value.Field(i)))
+		for index := 0; index < value.NumField(); index++ {
+			if result.Field(index).CanSet() {
+				result.Field(index).Set(stripSourceLines(value.Field(index)))
 			}
 		}
 		return result
@@ -69,11 +69,11 @@ func stripSourceLines(value reflect.Value) reflect.Value {
 			return value
 		}
 		result := reflect.MakeSlice(value.Type(), 0, value.Len())
-		for i := 0; i < value.Len(); i++ {
-			if _, ok := value.Index(i).Interface().(ir.SourceLine); ok {
+		for index := 0; index < value.Len(); index++ {
+			if _, ok := value.Index(index).Interface().(ir.SourceLine); ok {
 				continue
 			}
-			result = reflect.Append(result, stripSourceLines(value.Index(i)))
+			result = reflect.Append(result, stripSourceLines(value.Index(index)))
 		}
 		return result
 	default:
@@ -81,14 +81,14 @@ func stripSourceLines(value reflect.Value) reflect.Value {
 	}
 }
 
-func debugPendingProgram(t *testing.T, path string) bool {
-	t.Helper()
-	_, err := os.Stat(strings.TrimSuffix(path, filepath.Ext(path)) + ".pending")
-	if err == nil {
+func debugPendingProgram(test *testing.T, path string) bool {
+	test.Helper()
+	_, statError := os.Stat(strings.TrimSuffix(path, filepath.Ext(path)) + ".pending")
+	if statError == nil {
 		return true
 	}
-	if !errors.Is(err, os.ErrNotExist) {
-		t.Fatal(err)
+	if !errors.Is(statError, os.ErrNotExist) {
+		test.Fatal(statError)
 	}
 	return false
 }
@@ -98,235 +98,287 @@ func debugRefusedProgram(path string) bool {
 	return filepath.Base(directory) == "refused" && filepath.Base(filepath.Dir(directory)) == "review"
 }
 
-func reviewPrograms(t *testing.T) []string {
-	t.Helper()
+func reviewPrograms(test *testing.T) []string {
+	test.Helper()
 	paths := []string{}
-	err := filepath.WalkDir("../oracle/testdata/review", func(path string, d fs.DirEntry, err error) error {
-		if err == nil && !d.IsDir() && (strings.HasSuffix(path, ".a") || strings.HasSuffix(path, ".ts")) {
-			if !debugPendingProgram(t, path) {
+	walkError := filepath.WalkDir("../oracle/testdata/review", func(
+		path string,
+		entry fs.DirEntry,
+		pathError error,
+	) error {
+		if pathError == nil && !entry.IsDir() && (strings.HasSuffix(path, ".a") || strings.HasSuffix(path, ".ts")) {
+			if !debugPendingProgram(test, path) {
 				paths = append(paths, path)
 			}
 		}
-		return err
+		return pathError
 	})
-	if err != nil {
-		t.Fatal(err)
+	if walkError != nil {
+		test.Fatal(walkError)
 	}
 	return paths
 }
 
-func debugCorpus(t *testing.T) []string {
-	t.Helper()
-	paths := reviewPrograms(t)
-	graph, err := filepath.Glob("../oracle/testdata/graph_regions*.a")
-	if err != nil {
-		t.Fatal(err)
+func debugCorpus(test *testing.T) []string {
+	test.Helper()
+	paths := reviewPrograms(test)
+	graph, globError := filepath.Glob("../oracle/testdata/graph_regions*.a")
+	if globError != nil {
+		test.Fatal(globError)
 	}
 	for _, path := range graph {
-		if !debugPendingProgram(t, path) {
+		if !debugPendingProgram(test, path) {
 			paths = append(paths, path)
 		}
 	}
 	return paths
 }
 
-func runDebugStrippedIR(t *testing.T, shard int) {
+func runDebugStrippedIr(test *testing.T, shard int) {
 	classAllocators := 0
-	for _, path := range debugFamilyPaths(debugCorpus(t), shard, true) {
-		t.Run(path, func(t *testing.T) {
-			release, err := debugProgram(t, path, false)
-			debug, debugErr := debugProgram(t, path, true)
+	for _, path := range debugFamilyPaths(debugCorpus(test), shard, true) {
+		// Not parallel: each subtest adds to classAllocators, which this function reads once every subtest has run.
+		test.Run(path, func(test *testing.T) {
+			release, debugProgramError := debugProgram(test, path, false)
+			debug, debugError := debugProgram(test, path, true)
 			if debugRefusedProgram(path) {
-				if err == nil || debugErr == nil {
-					t.Fatal("review/refused program unexpectedly lowered")
+				if debugProgramError == nil || debugError == nil {
+					test.Fatal("review/refused program unexpectedly lowered")
 				}
-				requireDebugDiagnostic(t, err)
-				requireDebugDiagnostic(t, debugErr)
+				requireDebugDiagnostic(test, debugProgramError)
+				requireDebugDiagnostic(test, debugError)
 				return
 			}
-			if err != nil {
-				t.Fatalf("agree/smoke program failed to lower: %v", err)
+			if debugProgramError != nil {
+				test.Fatalf("agree/smoke program failed to lower: %v", debugProgramError)
 			}
-			if debugErr != nil {
-				t.Fatal(debugErr)
+			if debugError != nil {
+				test.Fatal(debugError)
 			}
 			// Module boundaries count all physical statements. Translate the counts before stripping.
 			offset := len(debug.Main)
 			for _, module := range debug.MainModules {
 				offset -= module.Statements
 			}
-			for i := range debug.MainModules {
-				end := offset + debug.MainModules[i].Statements
+			for index := range debug.MainModules {
+				end := offset + debug.MainModules[index].Statements
 				for _, statement := range debug.Main[offset:end] {
 					if _, ok := statement.(ir.SourceLine); ok {
-						debug.MainModules[i].Statements--
+						debug.MainModules[index].Statements--
 					}
 				}
 				offset = end
 			}
 			releasePlan, debugPlan := planRegions(release), planRegions(debug)
 			classAllocators += len(releasePlan.classObjects)
-			if !reflect.DeepEqual(releasePlan.classObjects, debugPlan.classObjects) || !reflect.DeepEqual(releasePlan.fresh, debugPlan.fresh) {
-				t.Fatal("debug metadata changed region eligibility")
+			if !reflect.DeepEqual(releasePlan.classObjects, debugPlan.classObjects) ||
+				!reflect.DeepEqual(releasePlan.fresh, debugPlan.fresh) {
+				test.Fatal("debug metadata changed region eligibility")
 			}
-			stripped := stripSourceLines(reflect.ValueOf(debug)).Interface().(*ir.Program)
-			if !equalSourceIR(reflect.ValueOf(release), reflect.ValueOf(stripped)) {
-				a, _ := json.Marshal(release)
-				b, _ := json.Marshal(stripped)
-				for i := 0; i < len(a) && i < len(b); i++ {
-					if a[i] != b[i] {
-						end := i + 180
-						if end > len(a) {
-							end = len(a)
-						}
-						end2 := i + 180
-						if end2 > len(b) {
-							end2 = len(b)
-						}
-						t.Fatalf("IR differs at JSON byte %d: release %s debug %s", i, a[i:end], b[i:end2])
+			strippedValue := stripSourceLines(reflect.ValueOf(debug)).Interface()
+			stripped, isProgram := strippedValue.(*ir.Program)
+			if !isProgram {
+				test.Fatalf("stripping source lines made a %T, not a program", strippedValue)
+			}
+			if !equalSourceIr(reflect.ValueOf(release), reflect.ValueOf(stripped)) {
+				// gob, since a program's maps have keys JSON can't spell (ir.SortedMap), and ir's encoding of them is
+				// sorted, so two equal programs encode alike.
+				var releaseEncoding bytes.Buffer
+				if encodeError := gob.NewEncoder(&releaseEncoding).Encode(release); encodeError != nil {
+					test.Fatal(encodeError)
+				}
+				var strippedEncoding bytes.Buffer
+				if encodeError := gob.NewEncoder(&strippedEncoding).Encode(stripped); encodeError != nil {
+					test.Fatal(encodeError)
+				}
+				releaseBytes, strippedBytes := releaseEncoding.Bytes(), strippedEncoding.Bytes()
+				for index := 0; index < len(releaseBytes) && index < len(strippedBytes); index++ {
+					if releaseBytes[index] != strippedBytes[index] {
+						test.Fatalf(
+							"IR differs at gob byte %d: release %q debug %q",
+							index,
+							releaseBytes[index:min(index+180, len(releaseBytes))],
+							strippedBytes[index:min(index+180, len(strippedBytes))],
+						)
 					}
 				}
-				t.Fatalf("IR differs: JSON lengths %d/%d equal=%t", len(a), len(b), bytes.Equal(a, b))
+				test.Fatalf(
+					"IR differs: gob lengths %d/%d equal=%t",
+					len(releaseBytes),
+					len(strippedBytes),
+					bytes.Equal(releaseBytes, strippedBytes),
+				)
 			}
 		})
 	}
 	if shard == -1 && classAllocators == 0 {
-		t.Fatal("corpus contains no region-eligible class allocator")
+		test.Fatal("corpus contains no region-eligible class allocator")
 	}
-	t.Logf("stripped IR equal; %d region-eligible class allocator observations", classAllocators)
+	test.Logf("stripped IR equal; %d region-eligible class allocator observations", classAllocators)
 }
 
-func TestDebugTwoDirectories(t *testing.T) {
-	t.Parallel()
+func TestDebugTwoDirectories(test *testing.T) {
+	test.Parallel()
 	for _, mode := range []struct {
 		name    string
 		options native_runtime.Options
 	}{
-		{"release", native_runtime.Options{Release: true}}, {"sanitized", native_runtime.Options{Sanitize: true}}, {"debug", native_runtime.Options{Debug: true}},
+		{"release", native_runtime.Options{Release: true}},
+		{"sanitized", native_runtime.Options{Sanitize: true}},
+		{"debug", native_runtime.Options{Debug: true}},
 	} {
-		t.Run(mode.name, func(t *testing.T) {
+		test.Run(mode.name, func(test *testing.T) {
+			test.Parallel()
 			var firstBinary []byte
 			var first string
 			var firstKeys []string
-			for i := 0; i < 2; i++ {
-				path := filepath.Join(t.TempDir(), "fixture.a")
-				if err := os.Mkdir(filepath.Join(filepath.Dir(path), "lib"), 0755); err != nil {
-					t.Fatal(err)
+			for index := 0; index < 2; index++ {
+				path := filepath.Join(test.TempDir(), "fixture.a")
+				if createDirectoryError := os.Mkdir(
+					filepath.Join(filepath.Dir(path), "lib"),
+					0o755,
+				); createDirectoryError != nil {
+					test.Fatal(createDirectoryError)
 				}
-				if err := os.WriteFile(filepath.Join(filepath.Dir(path), "lib", "value.a"), []byte("export function f(n: number): number { return n + 1; }\n"), 0644); err != nil {
-					t.Fatal(err)
+				if writeError := os.WriteFile(
+					filepath.Join(filepath.Dir(path), "lib", "value.a"),
+					[]byte("export function f(n: number): number { return n + 1; }\n"),
+					0o644,
+				); writeError != nil {
+					test.Fatal(writeError)
 				}
-				if err := os.WriteFile(path, []byte("import { f } from './lib/value.a';\nconsole.log((f(4)).toString());\n"), 0644); err != nil {
-					t.Fatal(err)
+				if writeError := os.WriteFile(
+					path,
+					[]byte("import { f } from './lib/value.a';\nconsole.log((f(4)).toString());\n"),
+					0o644,
+				); writeError != nil {
+					test.Fatal(writeError)
 				}
 				options := mode.options
 				options.DebugDirectory = filepath.Dir(path)
-				program, err := debugProgram(t, path, options.Debug)
-				if err != nil {
-					t.Fatal(err)
+				program, debugProgramError := debugProgram(test, path, options.Debug)
+				if debugProgramError != nil {
+					test.Fatal(debugProgramError)
 				}
 				source := CWithOptions(program, EmitOptions{Options: options})
 				binary := filepath.Join(filepath.Dir(path), "program")
-				if err := BuildWithRuntime(source, binary, options, debugArchiveProduct(t, options, false)); err != nil {
-					t.Fatal(err)
+				if buildWithRuntimeError := BuildWithRuntime(
+					source,
+					binary,
+					options,
+					debugArchiveProduct(test, options, false),
+				); buildWithRuntimeError != nil {
+					test.Fatal(buildWithRuntimeError)
 				}
 				if options.Debug && !strings.Contains(source, `#line 1 "lib/value.a"`) {
-					t.Fatal("missing entry-relative imported marker")
+					test.Fatal("missing entry-relative imported marker")
 				}
 				if options.Debug && !strings.Contains(source, `#line 2 "fixture.a"`) {
-					t.Fatal("missing relative entry marker")
+					test.Fatal("missing relative entry marker")
 				}
-				contents, err := os.ReadFile(binary)
-				if err != nil {
-					t.Fatal(err)
+				contents, readError := os.ReadFile(binary)
+				if readError != nil {
+					test.Fatal(readError)
 				}
-				if i == 0 {
+				if index == 0 {
 					firstBinary = contents
 				} else if options.Debug {
 					if bytes.Equal(firstBinary, contents) {
-						t.Fatal("debug binaries must differ by entry directory")
+						test.Fatal("debug binaries must differ by entry directory")
 					}
 				} else if !bytes.Equal(firstBinary, contents) {
-					t.Fatal("release/sanitized binaries must match")
+					test.Fatal("release/sanitized binaries must match")
 				}
-				if i == 0 {
+				if index == 0 {
 					first = source
 				} else if source != first {
-					t.Fatal("C differs between directories")
+					test.Fatal("C differs between directories")
 				}
 				// Splitting is deterministic too, including each unit's resolved reset.
-				header, units, err := splitC(source)
-				if err != nil {
-					t.Fatal(err)
+				header, units, splitCError := splitC(source)
+				if splitCError != nil {
+					test.Fatal(splitCError)
 				}
-				header2, units2, err := splitC(first)
-				if err != nil {
-					t.Fatal(err)
+				header2, units2, splitCError := splitC(first)
+				if splitCError != nil {
+					test.Fatal(splitCError)
 				}
 				if header != header2 || !reflect.DeepEqual(units, units2) {
-					t.Fatal("split unit bytes differ")
+					test.Fatal("split unit bytes differ")
 				}
-				common, err := native_runtime.ReadRuntime(native_runtime.Sources, "c")
-				if err != nil {
-					t.Fatal(err)
+				common, readRuntimeError := native_runtime.ReadRuntime(native_runtime.Sources, "c")
+				if readRuntimeError != nil {
+					test.Fatal(readRuntimeError)
 				}
 				common = append(common, native_runtime.RuntimeFile{Name: "units.h", Contents: []byte(header)})
-				keying, err := newUnitKeying(unitFirst, common, append(native_runtime.SourceFlags(source, options), programDebugFlags(options)...), unitKeyCompiler(t), unitKeyEnvironment(), options.Sanitize || options.ThreadSanitize)
-				if err != nil {
-					t.Fatal(err)
+				keying, newUnitKeyingError := newUnitKeying(
+					unitFirst,
+					common,
+					append(native_runtime.SourceFlags(source, options), programDebugFlags(options)...),
+					unitKeyCompiler(test),
+					unitKeyEnvironment(),
+					options.Sanitize || options.ThreadSanitize,
+				)
+				if newUnitKeyingError != nil {
+					test.Fatal(newUnitKeyingError)
 				}
 				var keys []string
 				for _, unit := range units {
 					keys = append(keys, keying.key(unit))
 				}
-				if i == 0 {
+				if index == 0 {
 					firstKeys = keys
 				} else if options.Debug {
 					if reflect.DeepEqual(firstKeys, keys) {
-						t.Fatal("debug keys must differ by entry directory")
+						test.Fatal("debug keys must differ by entry directory")
 					}
 				} else if !reflect.DeepEqual(firstKeys, keys) {
-					t.Fatal("release/sanitized keys must match")
+					test.Fatal("release/sanitized keys must match")
 				}
 
 			}
 			// Debug binaries and unit keys embed the absolute entry directory, as Go
 			// does without -trimpath. C bytes remain identical in every mode.
 			if mode.options.Debug {
-				t.Log("C identical; debug binaries and keys differ because they embed the absolute entry directory")
+				test.Log("C identical; debug binaries and keys differ because they embed the absolute entry directory")
 			} else {
-				t.Log("C, binaries and keys identical")
+				test.Log("C, binaries and keys identical")
 			}
 		})
 	}
 }
 
-func TestDebugCounterType(t *testing.T) {
-	t.Parallel()
-	path := filepath.Join(t.TempDir(), "counter.a")
-	if err := os.WriteFile(path, []byte("function sum(n: number): number { let total = 0; for (let i = 0; i < 10; i++) { total += i; } return total + n; }\nconsole.log((sum(2)).toString());\n"), 0644); err != nil {
-		t.Fatal(err)
+func TestDebugCounterType(test *testing.T) {
+	test.Parallel()
+	path := filepath.Join(test.TempDir(), "counter.a")
+	if writeError := os.WriteFile(path, []byte(
+		"function sum(n: number): number { let total = 0; for (let i = 0; i < 10; i++) { total += i; } return total + n; }\nconsole.log((sum(2)).toString());\n",
+	), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	for _, debug := range []bool{false, true} {
-		program, err := debugProgram(t, path, debug)
-		if err != nil {
-			t.Fatal(err)
+		program, debugProgramError := debugProgram(test, path, debug)
+		if debugProgramError != nil {
+			test.Fatal(debugProgramError)
 		}
 		found := false
-		for i, local := range program.Locals {
+		for index, local := range program.Locals {
 			if local.Name == "i" {
 				found = true
 				if !local.Counter {
-					t.Fatalf("debug=%t: counter lost integer proof", debug)
+					test.Fatalf("debug=%t: counter lost integer proof", debug)
 				}
-				e := emitter{program: program}
-				if !strings.Contains(CWithOptions(program, EmitOptions{Options: native_runtime.Options{Debug: debug}}), "int64_t "+e.localName(i)) {
-					t.Fatal("no emitted integer counter")
+				emitter := emitter{program: program}
+				if !strings.Contains(
+					CWithOptions(program, EmitOptions{Options: native_runtime.Options{Debug: debug}}),
+					"int64_t "+emitter.localName(index),
+				) {
+					test.Fatal("no emitted integer counter")
 				}
 			}
 		}
 		if !found {
-			t.Fatal("missing counter")
+			test.Fatal("missing counter")
 		}
 	}
 }
@@ -343,14 +395,14 @@ func sourceLineIn(value reflect.Value) bool {
 	case reflect.Interface, reflect.Pointer:
 		return !value.IsNil() && sourceLineIn(value.Elem())
 	case reflect.Struct:
-		for i := 0; i < value.NumField(); i++ {
-			if sourceLineIn(value.Field(i)) {
+		for index := 0; index < value.NumField(); index++ {
+			if sourceLineIn(value.Field(index)) {
 				return true
 			}
 		}
 	case reflect.Slice, reflect.Array:
-		for i := 0; i < value.Len(); i++ {
-			if sourceLineIn(value.Index(i)) {
+		for index := 0; index < value.Len(); index++ {
+			if sourceLineIn(value.Index(index)) {
 				return true
 			}
 		}
@@ -364,21 +416,21 @@ func sourceLineIn(value reflect.Value) bool {
 	return false
 }
 
-func debugByteIdentityPaths(t *testing.T) []string {
-	t.Helper()
+func debugByteIdentityPaths(test *testing.T) []string {
+	test.Helper()
 	paths := map[string]bool{}
-	for _, path := range reviewPrograms(t) {
+	for _, path := range reviewPrograms(test) {
 		paths[path] = true
 	}
-	smoke, err := os.ReadFile("../../cloud/fast-gate/smoke.txt")
-	if err != nil {
-		t.Fatal(err)
+	smoke, readError := os.ReadFile("../../cloud/fast-gate/smoke.txt")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	for _, line := range strings.Split(string(smoke), "\n") {
 		fields := strings.Fields(line)
 		if len(fields) > 0 && !strings.HasPrefix(fields[0], "#") {
 			path := filepath.Join("../..", fields[len(fields)-1])
-			if !debugPendingProgram(t, path) {
+			if !debugPendingProgram(test, path) {
 				paths[path] = true
 			}
 		}
@@ -391,108 +443,123 @@ func debugByteIdentityPaths(t *testing.T) []string {
 	return ordered
 }
 
-func requireDebugDiagnostic(t *testing.T, err error) {
-	t.Helper()
+func requireDebugDiagnostic(test *testing.T, sourceError error) {
+	test.Helper()
 	var refused *lower.Refused
 	var notYet *lower.NotYet
-	if !errors.As(err, &refused) && !errors.As(err, &notYet) {
-		t.Fatalf("non-compiling program must return Refused or NotYet, got %T: %v", err, err)
+	if !errors.As(sourceError, &refused) && !errors.As(sourceError, &notYet) {
+		test.Fatalf("non-compiling program must return Refused or NotYet, got %T: %v", sourceError, sourceError)
 	}
-	if strings.TrimSpace(err.Error()) == "" {
-		t.Fatal("non-compiling program has an empty diagnostic")
+	if strings.TrimSpace(sourceError.Error()) == "" {
+		test.Fatal("non-compiling program has an empty diagnostic")
 	}
-	t.Logf("typed lowering diagnostic: %v", err)
+	test.Logf("typed lowering diagnostic: %v", sourceError)
 }
 
 // Review's refused family proves its diagnostic claim. Every other program
 // must lower and prove the C and IR claims; pending programs were not enumerated.
-func checkDebugByteIdentity(t *testing.T, path string) bool {
-	t.Helper()
-	program, err := debugProgram(t, path, false)
+func checkDebugByteIdentity(test *testing.T, path string) bool {
+	test.Helper()
+	program, debugProgramError := debugProgram(test, path, false)
 	if debugRefusedProgram(path) {
-		if err == nil {
-			t.Fatal("review/refused program unexpectedly lowered")
+		if debugProgramError == nil {
+			test.Fatal("review/refused program unexpectedly lowered")
 		}
-		requireDebugDiagnostic(t, err)
+		requireDebugDiagnostic(test, debugProgramError)
 		return false
 	}
-	if err != nil {
-		t.Fatalf("agree/smoke program failed to lower: %v", err)
+	if debugProgramError != nil {
+		test.Fatalf("agree/smoke program failed to lower: %v", debugProgramError)
 	}
 	if sourceLineIn(reflect.ValueOf(program.Main)) {
-		t.Fatal("non-debug main contains SourceLine")
+		test.Fatal("non-debug main contains SourceLine")
 	}
 	for _, function := range program.Functions {
 		if sourceLineIn(reflect.ValueOf(function.Body)) {
-			t.Fatalf("non-debug function %s contains SourceLine", function.Name)
+			test.Fatalf("non-debug function %s contains SourceLine", function.Name)
 		}
 	}
 	plain, options := C(program), CWithOptions(program, EmitOptions{})
 	if plain != options {
-		t.Fatal("C and CWithOptions without Debug differ")
+		test.Fatal("C and CWithOptions without Debug differ")
 	}
 	for _, source := range []string{plain, options} {
 		if strings.Contains(source, "#line") || strings.Contains(source, "/* adamic source reset */") {
-			t.Fatal("non-debug C contains source metadata")
+			test.Fatal("non-debug C contains source metadata")
 		}
 	}
 	return true
 }
 
-func runDebugByteIdentity(t *testing.T, shard int) {
+func runDebugByteIdentity(test *testing.T, shard int) {
 	compiled, refused := 0, 0
-	for _, path := range debugFamilyPaths(debugByteIdentityPaths(t), shard, false) {
-		t.Run(path, func(t *testing.T) {
-			if checkDebugByteIdentity(t, path) {
+	for _, path := range debugFamilyPaths(debugByteIdentityPaths(test), shard, false) {
+		// Not parallel: each subtest counts into compiled or refused, which this function logs once every subtest has
+		// run.
+		test.Run(path, func(test *testing.T) {
+			if checkDebugByteIdentity(test, path) {
 				compiled++
 			} else {
 				refused++
 			}
 		})
 	}
-	t.Logf("%d current review/smoke programs compiled: default C identical, no directives/reset tags, no SourceLine IR; %d returned typed lowering diagnostics", compiled, refused)
+	test.Logf(
+		"%d current review/smoke programs compiled: default C identical, no directives/reset tags, no SourceLine IR; %d returned typed lowering diagnostics",
+		compiled,
+		refused,
+	)
 }
 
-func TestDebugLineTable(t *testing.T) {
-	t.Parallel()
-	binary := filepath.Join(debugLineProduct(t, false), "program")
-	tool, err := toolchain.Path("llvm-dwarfdump")
-	if err != nil {
-		clang, clangErr := toolchain.Path("clang")
-		if clangErr == nil {
-			clang, clangErr = filepath.EvalSymlinks(clang)
+func TestDebugLineTable(test *testing.T) {
+	test.Parallel()
+	binary := filepath.Join(debugLineProduct(test, false), "program")
+	tool, pathError := toolchain.Path("llvm-dwarfdump")
+	if pathError != nil {
+		clang, clangError := toolchain.Path("clang")
+		if clangError == nil {
+			clang, clangError = filepath.EvalSymlinks(clang)
 		}
-		if clangErr != nil {
-			t.Fatal(clangErr)
+		if clangError != nil {
+			test.Fatal(clangError)
 		}
 		tool = filepath.Join(filepath.Dir(clang), "llvm-dwarfdump")
-		if _, statErr := os.Stat(tool); statErr != nil {
-			t.Fatal("toolchain has no llvm-dwarfdump: stop line-table proof")
+		if _, statError := os.Stat(tool); statError != nil {
+			test.Fatal("toolchain has no llvm-dwarfdump: stop line-table proof")
 		}
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	output, err := exec.CommandContext(ctx, tool, "--debug-line", binary).CombinedOutput()
-	if err != nil {
-		t.Fatalf("dwarfdump: %v: %s", err, output)
+	output, combinedOutputError := exec.CommandContext(timeoutContext, tool, "--debug-line", binary).CombinedOutput()
+	if combinedOutputError != nil {
+		test.Fatalf("dwarfdump: %v: %s", combinedOutputError, output)
 	}
 	if !bytes.Contains(output, []byte("fixture.a")) {
-		t.Fatal("dwarfdump has no fixture.a")
+		test.Fatal("dwarfdump has no fixture.a")
 	}
 	var dwarfData *dwarf.Data
-	if object, openErr := elf.Open(binary); openErr == nil {
-		defer object.Close()
-		dwarfData, err = object.DWARF()
+	var dwarfError error
+	if object, openError := elf.Open(binary); openError == nil {
+		defer func() {
+			if closeError := object.Close(); closeError != nil {
+				test.Error(closeError)
+			}
+		}()
+		dwarfData, dwarfError = object.DWARF()
 	} else {
-		object, openErr := macho.Open(binary)
-		if openErr != nil {
-			t.Fatal(openErr)
+		object, openError := macho.Open(binary)
+		if openError != nil {
+			test.Fatal(openError)
 		}
-		defer object.Close()
-		dwarfData, err = object.DWARF()
+		defer func() {
+			if closeError := object.Close(); closeError != nil {
+				test.Error(closeError)
+			}
+		}()
+		dwarfData, dwarfError = object.DWARF()
 	}
-	if err != nil {
-		t.Fatal(err)
+	if dwarfError != nil {
+		test.Fatal(dwarfError)
 	}
 	var symbols []struct {
 		Name        string
@@ -500,9 +567,9 @@ func TestDebugLineTable(t *testing.T) {
 	}
 	functions := dwarfData.Reader()
 	for {
-		entry, err := functions.Next()
-		if err != nil {
-			t.Fatal(err)
+		entry, nextError := functions.Next()
+		if nextError != nil {
+			test.Fatal(nextError)
 		}
 		if entry == nil {
 			break
@@ -511,9 +578,9 @@ func TestDebugLineTable(t *testing.T) {
 			continue
 		}
 		name, _ := entry.Val(dwarf.AttrName).(string)
-		ranges, err := dwarfData.Ranges(entry)
-		if err != nil {
-			t.Fatal(err)
+		ranges, rangesError := dwarfData.Ranges(entry)
+		if rangesError != nil {
+			test.Fatal(rangesError)
 		}
 		for _, span := range ranges {
 			symbols = append(symbols, struct {
@@ -534,9 +601,9 @@ func TestDebugLineTable(t *testing.T) {
 		right := map[int]bool{}
 		reader := dwarfData.Reader()
 		for {
-			unit, err := reader.Next()
-			if err != nil {
-				t.Fatal(err)
+			unit, nextError := reader.Next()
+			if nextError != nil {
+				test.Fatal(nextError)
 			}
 			if unit == nil {
 				break
@@ -544,21 +611,21 @@ func TestDebugLineTable(t *testing.T) {
 			if unit.Tag != dwarf.TagCompileUnit {
 				continue
 			}
-			lines, err := dwarfData.LineReader(unit)
-			if err != nil {
-				t.Fatal(err)
+			lines, lineReaderError := dwarfData.LineReader(unit)
+			if lineReaderError != nil {
+				test.Fatal(lineReaderError)
 			}
 			if lines == nil {
 				continue
 			}
 			var row dwarf.LineEntry
 			for {
-				err := lines.Next(&row)
-				if err == io.EOF {
+				nextError := lines.Next(&row)
+				if nextError == io.EOF {
 					break
 				}
-				if err != nil {
-					t.Fatal(err)
+				if nextError != nil {
+					test.Fatal(nextError)
 				}
 				if row.EndSequence || row.Address < symbol.Value || row.Address >= symbol.Value+symbol.Size {
 					continue
@@ -572,137 +639,141 @@ func TestDebugLineTable(t *testing.T) {
 				} else if strings.HasSuffix(file, ".c") {
 					right[row.Line] = true
 				} else if !strings.HasSuffix(file, ".h") {
-					t.Fatalf("unmarked async children helper maps to %s:%d", file, row.Line)
+					test.Fatalf("unmarked async children helper maps to %s:%d", file, row.Line)
 				}
 			}
 		}
 		if rows == 0 {
-			t.Fatalf("no rows for %s", symbol.Name)
+			test.Fatalf("no rows for %s", symbol.Name)
 		}
 		if syncSubject {
 			// Inlined formatting may use runtime rows; the branch and return retain source rows.
 			if !right[3] || !right[4] {
-				t.Fatalf("marked rows %v, want 3,4", right)
+				test.Fatalf("marked rows %v, want 3,4", right)
 			}
 			marked = true
 		} else if asyncSubject {
 			for _, line := range []int{7, 8, 10, 12} {
 				if !right[line] {
-					t.Fatalf("async rows %v, want fixture.a line %d before/after await and at throw", right, line)
+					test.Fatalf("async rows %v, want fixture.a line %d before/after await and at throw", right, line)
 				}
 			}
 			async = true
 		} else {
 			if len(right) == 0 {
-				t.Fatal("following async children helper has no C rows")
+				test.Fatal("following async children helper has no C rows")
 			}
 			unmarked = true
 		}
 	}
 	if !marked || !async || !unmarked {
-		t.Fatalf("subjects: marked=%t async=%t unmarked=%t", marked, async, unmarked)
+		test.Fatalf("subjects: marked=%t async=%t unmarked=%t", marked, async, unmarked)
 	}
-	t.Log("llvm-dwarfdump: sync fixture.a lines 3,4; async fixture.a lines 7,8,10,12; following adamic_async_children_after helper: C")
+	test.Log(
+		"llvm-dwarfdump: sync fixture.a lines 3,4; async fixture.a lines 7,8,10,12; following adamic_async_children_after helper: C",
+	)
 }
 
-func debugRunBinary(t *testing.T, binary string) mainPartsRun {
-	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+func debugRunBinary(test *testing.T, binary string) mainPartsRun {
+	test.Helper()
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	command := exec.CommandContext(ctx, binary)
+	command := exec.CommandContext(timeoutContext, binary)
 	command.Env = append(command.Environ(), "ASAN_OPTIONS=detect_leaks=1:halt_on_error=1", "LSAN_OPTIONS=exitcode=99")
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout = &stdout
 	command.Stderr = &stderr
-	err := command.Run()
-	if ctx.Err() != nil {
-		t.Fatal(ctx.Err())
+	runError := command.Run()
+	if timeoutContext.Err() != nil {
+		test.Fatal(timeoutContext.Err())
 	}
 	if command.ProcessState == nil {
-		t.Fatal(err)
+		test.Fatal(runError)
 	}
 	return mainPartsRun{stdout.String(), stderr.String(), command.ProcessState.ExitCode()}
 }
 
-func runDebugReviewOutputAndOwnership(t *testing.T, shard int) {
+func runDebugReviewOutputAndOwnership(test *testing.T, shard int) {
 	exercised := 0
 	var paths []string
-	for _, path := range reviewPrograms(t) {
+	for _, path := range reviewPrograms(test) {
 		if filepath.Dir(path) == "../oracle/testdata/review/agree" {
 			paths = append(paths, path)
 		}
 	}
 	for _, path := range debugFamilyPaths(paths, shard, false) {
-		t.Run(filepath.Base(path), func(t *testing.T) {
+		// Not parallel: each subtest counts into exercised, which this function logs once every subtest has run.
+		test.Run(filepath.Base(path), func(test *testing.T) {
 
-			want := debugRunBinary(t, filepath.Join(debugReviewProduct(t, path, 0, false), "program"))
-			got := debugRunBinary(t, filepath.Join(debugReviewProduct(t, path, 1, false), "program"))
+			want := debugRunBinary(test, filepath.Join(debugReviewProduct(test, path, 0, false), "program"))
+			got := debugRunBinary(test, filepath.Join(debugReviewProduct(test, path, 1, false), "program"))
 			if got != want {
-				t.Fatalf("debug=%+v release=%+v", got, want)
+				test.Fatalf("debug=%+v release=%+v", got, want)
 			}
-			sanitized := debugRunBinary(t, filepath.Join(debugReviewProduct(t, path, 2, false), "program"))
+			sanitized := debugRunBinary(test, filepath.Join(debugReviewProduct(test, path, 2, false), "program"))
 			if sanitized != want {
-				t.Fatalf("debug ASan/UBSan/LSan=%+v release=%+v", sanitized, want)
+				test.Fatalf("debug ASan/UBSan/LSan=%+v release=%+v", sanitized, want)
 			}
 			exercised++
 		})
 	}
-	t.Logf("%d agree programs exercised: identical output/status, ASan, UBSan and LeakSanitizer", exercised)
+	test.Logf("%d agree programs exercised: identical output/status, ASan, UBSan and LeakSanitizer", exercised)
 }
 
 // DeepEqual considers NaN unequal to itself. IR constants compare by their IEEE bits.
-func equalSourceIR(a, b reflect.Value) bool {
-	if !a.IsValid() || !b.IsValid() {
-		return a.IsValid() == b.IsValid()
+func equalSourceIr(left, right reflect.Value) bool {
+	if !left.IsValid() || !right.IsValid() {
+		return left.IsValid() == right.IsValid()
 	}
-	if a.Type() != b.Type() {
+	if left.Type() != right.Type() {
 		return false
 	}
-	switch a.Kind() {
+	switch left.Kind() {
 	case reflect.Float64, reflect.Float32:
-		return math.Float64bits(a.Float()) == math.Float64bits(b.Float())
+		return math.Float64bits(left.Float()) == math.Float64bits(right.Float())
 	case reflect.Pointer, reflect.Interface:
-		if a.IsNil() || b.IsNil() {
-			return a.IsNil() == b.IsNil()
+		if left.IsNil() || right.IsNil() {
+			return left.IsNil() == right.IsNil()
 		}
-		return equalSourceIR(a.Elem(), b.Elem())
+		return equalSourceIr(left.Elem(), right.Elem())
 	case reflect.Struct:
-		for i := 0; i < a.NumField(); i++ {
-			if !equalSourceIR(a.Field(i), b.Field(i)) {
+		for index := 0; index < left.NumField(); index++ {
+			if !equalSourceIr(left.Field(index), right.Field(index)) {
 				return false
 			}
 		}
 		return true
 	case reflect.Slice:
-		if a.IsNil() != b.IsNil() || a.Len() != b.Len() {
+		if left.IsNil() != right.IsNil() || left.Len() != right.Len() {
 			return false
 		}
-		for i := 0; i < a.Len(); i++ {
-			if !equalSourceIR(a.Index(i), b.Index(i)) {
+		for index := 0; index < left.Len(); index++ {
+			if !equalSourceIr(left.Index(index), right.Index(index)) {
 				return false
 			}
 		}
 		return true
 	case reflect.Map:
-		if a.IsNil() != b.IsNil() || a.Len() != b.Len() {
+		if left.IsNil() != right.IsNil() || left.Len() != right.Len() {
 			return false
 		}
-		for _, key := range a.MapKeys() {
-			if !equalSourceIR(a.MapIndex(key), b.MapIndex(key)) {
+		for _, key := range left.MapKeys() {
+			if !equalSourceIr(left.MapIndex(key), right.MapIndex(key)) {
 				return false
 			}
 		}
 		return true
 	case reflect.Bool:
-		return a.Bool() == b.Bool()
+		return left.Bool() == right.Bool()
 	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
-		return a.Int() == b.Int()
+		return left.Int() == right.Int()
 	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
-		return a.Uint() == b.Uint()
+		return left.Uint() == right.Uint()
 	case reflect.String:
-		return a.String() == b.String()
+		return left.String() == right.String()
 	default:
-		return reflect.DeepEqual(a.Interface(), b.Interface())
+		return reflect.DeepEqual(left.Interface(), right.Interface())
 	}
 }
 

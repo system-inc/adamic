@@ -7,7 +7,7 @@ import (
 )
 
 // The premise of the FlowNode adaptation (#5pstmvw). Adamic sees a value through a union as each
-// member it's assignable to (invariance.go's widened), and tsc's flow arms aren't discriminated by a
+// member it's assignable to (lowering_invariance.go's widened), and tsc's flow arms aren't discriminated by a
 // literal (flags is a number), so a FlowCall is assignable to FlowArrayMutation and FlowCondition too,
 // whose writable node could write a wider node into the call's. That's the 39 refusals. With node
 // readonly on every arm, no arm the call fits can write its node, so the view relates. FlowLabel's
@@ -37,48 +37,61 @@ addAntecedent(label, call);
 console.log(String(seen.flags) + ' ' + String(holder.flow.flags) + ' ' + call.node + ' ' + String(call.antecedent.flags) + ' ' + String(label.antecedent ? label.antecedent.length : 0));
 `
 
-func TestFlowUnionReadonlyArmsRelate(t *testing.T) {
-	t.Parallel()
-	if _, err := lowerSource(t, flowUnionArms+flowUnionProgram); err != nil {
-		t.Fatalf("a FlowCall seen as the union, with node readonly on every arm, should relate and lower, got %v", err)
+func TestFlowUnionReadonlyArmsRelate(test *testing.T) {
+	test.Parallel()
+	if _, lowerSourceError := lowerSource(test, flowUnionArms+flowUnionProgram); lowerSourceError != nil {
+		test.Fatalf(
+			"a FlowCall seen as the union, with node readonly on every arm, should relate and lower, got %v",
+			lowerSourceError,
+		)
 	}
 }
 
 // The mutant: with node writable on every arm, a FlowCall seen as the union is seen as
 // FlowArrayMutation too, which can write a number where the call's string is read, so the view is
 // refused. That the pin above lowers is then the readonly nodes' doing, not a rule that never looks.
-func TestFlowUnionWritableArmsRefused(t *testing.T) {
-	t.Parallel()
+func TestFlowUnionWritableArmsRefused(test *testing.T) {
+	test.Parallel()
 	writable := strings.ReplaceAll(flowUnionArms, "readonly node", "node")
-	_, err := lowerSource(t, writable+flowUnionProgram)
+	_, lowerSourceError := lowerSource(test, writable+flowUnionProgram)
 	var refusal *Refused
-	if !errors.As(err, &refusal) || !strings.Contains(refusal.What, "FlowCall seen as") || !strings.Contains(refusal.What, "can write") {
-		t.Fatalf("with node writable on every arm, a FlowCall seen as the union should be refused as a view that can write, got %v", err)
+	if !errors.As(lowerSourceError, &refusal) ||
+		!strings.Contains(refusal.What, "FlowCall seen as") ||
+		!strings.Contains(refusal.What, "can write") {
+		test.Fatalf(
+			"with node writable on every arm, a FlowCall seen as the union should be refused as a view that can write, got %v",
+			lowerSourceError,
+		)
 	}
-	t.Logf("refused as expected: %s at %s", refusal.What, refusal.Where)
+	test.Logf("refused as expected: %s at %s", refusal.What, refusal.Where)
 }
 
 // FlowUnreachable fits FlowLabel's arm (both nodes undefined, and undefined is in the label's
 // antecedent), whose antecedent stays writable, so seeing it as the union may be a view that can write
 // FlowNode[] where undefined is read. Logged, not asserted: the adaptation's census says whether tsc
 // holds this view anywhere.
-func TestFlowUnionUnreachableSeesLabel(t *testing.T) {
-	t.Parallel()
-	program := strings.Replace(flowUnionArms, "type FlowNode = FlowStart", "interface FlowUnreachable { flags: number; readonly node: undefined; readonly antecedent: undefined; }\ntype FlowNode = FlowUnreachable | FlowStart", 1) + `const unreachable: FlowUnreachable = { flags: 0, node: undefined, antecedent: undefined };
+func TestFlowUnionUnreachableSeesLabel(test *testing.T) {
+	test.Parallel()
+	program := strings.Replace(
+		flowUnionArms,
+		"type FlowNode = FlowStart",
+		"interface FlowUnreachable { flags: number; readonly node: undefined; readonly antecedent: undefined; }\ntype FlowNode = FlowUnreachable | FlowStart",
+		1,
+	) + `const unreachable: FlowUnreachable = { flags: 0, node: undefined, antecedent: undefined };
 const seen: FlowNode = unreachable;
 console.log(String(seen.flags));
 `
-	if _, err := lowerSource(t, program); err != nil {
-		t.Logf("FlowUnreachable seen as the union: %v", err)
+	if _, lowerSourceError := lowerSource(test, program); lowerSourceError != nil {
+		test.Logf("FlowUnreachable seen as the union: %v", lowerSourceError)
 		return
 	}
-	t.Log("FlowUnreachable seen as the union lowers")
+	test.Log("FlowUnreachable seen as the union lowers")
 }
 
 // What a downcast of the union to FlowLabel meets, as tsc's checker does at every
 // (flow as FlowLabel): logged, not asserted, so the adaptation's census can be read against it.
-func TestFlowUnionDowncastToLabel(t *testing.T) {
-	t.Parallel()
+func TestFlowUnionDowncastToLabel(test *testing.T) {
+	test.Parallel()
 	program := flowUnionArms + `function antecedents(flow: FlowNode): number {
 	if (flow.flags & 2) {
 		const label = flow as FlowLabel;
@@ -89,9 +102,9 @@ func TestFlowUnionDowncastToLabel(t *testing.T) {
 const label: FlowLabel = { flags: 2, node: undefined, antecedent: undefined };
 console.log(String(antecedents(label)));
 `
-	if _, err := lowerSource(t, program); err != nil {
-		t.Logf("the union cast to FlowLabel: %v", err)
+	if _, lowerSourceError := lowerSource(test, program); lowerSourceError != nil {
+		test.Logf("the union cast to FlowLabel: %v", lowerSourceError)
 		return
 	}
-	t.Log("the union cast to FlowLabel lowers")
+	test.Log("the union cast to FlowLabel lowers")
 }

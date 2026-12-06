@@ -9,7 +9,8 @@ enum WatchFileKind {
     FixedPollingInterval = 0,
     UseFsEvents = 4,
 }
-type CompilerOptionsValue = string | number | boolean | (string | number)[] | string[] | MapLike<string[]> | null | undefined;
+type CompilerOptionsValue =
+    string | number | boolean | (string | number)[] | string[] | MapLike<string[]> | null | undefined;
 interface CompilerOptions {
     strict?: boolean;
     outDir?: string;
@@ -26,27 +27,34 @@ interface OptionsBase {
 const hasOwnProperty = Object.prototype.hasOwnProperty;
 
 function text(value: CompilerOptionsValue): string {
-    if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+    if(typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
         return `${typeof value} ${String(value)}`;
     }
-    if (value === null || value === undefined) {
-        return value === null ? "null" : "undefined";
+    if(value === null || value === undefined) {
+        return value === null ? 'null' : 'undefined';
     }
     return typeof value;
 }
 function serializeOptionBaseObject(options: OptionsBase): string {
     const result: string[] = [];
-    for (const name in options) {
-        if (hasOwnProperty.call(options, name)) {
+    for(const name in options) {
+        if(hasOwnProperty.call(options, name)) {
             result.push(`${name}=${text(options[name])}`);
         }
     }
-    return result.join(" ");
+    return result.join(' ');
 }
 
-const extra: string = ["no", "Emit"].join("");
-const compilerOptions: CompilerOptions = { outDir: "out", strict: true, lib: ["es2022", "dom"], target: 9, paths: { "*": ["types/*"] }, [extra]: false };
-const watchOptions: WatchOptions = { watchFile: WatchFileKind.UseFsEvents, excludeFiles: ["a.ts"] };
+const extra: string = ['no', 'Emit'].join('');
+const compilerOptions: CompilerOptions = {
+    outDir: 'out',
+    strict: true,
+    lib: ['es2022', 'dom'],
+    target: 9,
+    paths: { '*': ['types/*'] },
+    [extra]: false,
+};
+const watchOptions: WatchOptions = { watchFile: WatchFileKind.UseFsEvents, excludeFiles: ['a.ts'] };
 console.log(serializeOptionBaseObject(compilerOptions));
 console.log(serializeOptionBaseObject(watchOptions));
 console.log(serializeOptionBaseObject({}));

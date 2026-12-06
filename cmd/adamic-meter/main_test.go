@@ -7,57 +7,57 @@ import (
 	"testing"
 )
 
-func TestFixtureCorpusCountsEveryDiagnosticKind(t *testing.T) {
-	t.Parallel()
-	r, err := measure("testdata/corpus", false)
-	if err != nil {
-		t.Fatal(err)
+func TestFixtureCorpusCountsEveryDiagnosticKind(test *testing.T) {
+	test.Parallel()
+	report, measureError := measure("testdata/corpus", false)
+	if measureError != nil {
+		test.Fatal(measureError)
 	}
 	got := map[string]int{}
-	for _, reason := range r.Reasons {
+	for _, reason := range report.Reasons {
 		got[reason.Kind] += reason.Count
 	}
-	if r.FilesReachingLowering != 2 {
-		t.Fatalf("entries reaching lowering = %d, want 2", r.FilesReachingLowering)
+	if report.FilesReachingLowering != 2 {
+		test.Fatalf("entries reaching lowering = %d, want 2", report.FilesReachingLowering)
 	}
 	if got["Refused"] != 1 || got["NotYet"] != 1 {
-		t.Fatalf("counts = %#v, want one Refused and one NotYet", got)
+		test.Fatalf("counts = %#v, want one Refused and one NotYet", got)
 	}
 }
 
-func TestAdaptRewritesTypeOnlyImportInMemory(t *testing.T) {
-	t.Parallel()
+func TestAdaptRewritesTypeOnlyImportInMemory(test *testing.T) {
+	test.Parallel()
 	const path = "testdata/adapt/main.ts"
-	before, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
+	before, readError := os.ReadFile(path)
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	plain, err := measure("testdata/adapt", false)
-	if err != nil {
-		t.Fatal(err)
+	plain, measureError := measure("testdata/adapt", false)
+	if measureError != nil {
+		test.Fatal(measureError)
 	}
-	adapted, err := measure("testdata/adapt", true)
-	if err != nil {
-		t.Fatal(err)
+	adapted, measureError := measure("testdata/adapt", true)
+	if measureError != nil {
+		test.Fatal(measureError)
 	}
 	if countKind(plain, "mechanical") != 1 {
-		t.Fatalf("plain mechanical diagnostics = %d, want 1", countKind(plain, "mechanical"))
+		test.Fatalf("plain mechanical diagnostics = %d, want 1", countKind(plain, "mechanical"))
 	}
 	if countKind(adapted, "mechanical") != 0 || len(adapted.Adaptations) != 1 || adapted.Adaptations[0].Removed != 1 {
-		t.Fatalf("adapted report = %#v", adapted)
+		test.Fatalf("adapted report = %#v", adapted)
 	}
-	after, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
+	after, readError := os.ReadFile(path)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	if !bytes.Equal(before, after) {
-		t.Fatal("--adapt changed the fixture on disk")
+		test.Fatal("--adapt changed the fixture on disk")
 	}
 }
 
-func countKind(r *report, kind string) int {
+func countKind(report *report, kind string) int {
 	count := 0
-	for _, reason := range r.Reasons {
+	for _, reason := range report.Reasons {
 		if reason.Kind == kind {
 			count += reason.Count
 		}
@@ -65,37 +65,38 @@ func countKind(r *report, kind string) int {
 	return count
 }
 
-func TestJSONIsMachineReadable(t *testing.T) {
-	t.Parallel()
-	var stdout, stderr bytes.Buffer
+func TestJsonIsMachineReadable(test *testing.T) {
+	test.Parallel()
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	if code := run([]string{"--json", "testdata/corpus"}, &stdout, &stderr); code != 0 {
-		t.Fatalf("run = %d, stderr = %s", code, stderr.String())
+		test.Fatalf("run = %d, stderr = %s", code, stderr.String())
 	}
 	var got report
-	if err := json.Unmarshal(stdout.Bytes(), &got); err != nil {
-		t.Fatalf("invalid JSON: %v\n%s", err, stdout.String())
+	if decodeError := json.Unmarshal(stdout.Bytes(), &got); decodeError != nil {
+		test.Fatalf("invalid JSON: %v\n%s", decodeError, stdout.String())
 	}
 	if got.FilesExamined != 2 || len(got.Reasons) != 2 {
-		t.Fatalf("report = %#v", got)
+		test.Fatalf("report = %#v", got)
 	}
 }
 
-func TestNormalizeDropsIncidentalDetails(t *testing.T) {
-	t.Parallel()
+func TestNormalizeDropsIncidentalDetails(test *testing.T) {
+	test.Parallel()
 	got := normalize("/tmp/place.ts:4:2: a value of type Dog seen as Cat (detail)")
 	if got != "<location>: a value of type <type>" {
-		t.Fatalf("normalize = %q", got)
+		test.Fatalf("normalize = %q", got)
 	}
 }
 
 // The former NotYet corpus witness is admitted by optional boolean field lowering.
-func TestUnionClassFieldHasNoDiagnostic(t *testing.T) {
-	t.Parallel()
-	r, err := measure("testdata/compiled", false)
-	if err != nil {
-		t.Fatal(err)
+func TestUnionClassFieldHasNoDiagnostic(test *testing.T) {
+	test.Parallel()
+	report, measureError := measure("testdata/compiled", false)
+	if measureError != nil {
+		test.Fatal(measureError)
 	}
-	if r.FilesExamined != 1 || r.FilesReachingLowering != 1 || len(r.Reasons) != 0 {
-		t.Fatalf("compiled union field report = %#v", r)
+	if report.FilesExamined != 1 || report.FilesReachingLowering != 1 || len(report.Reasons) != 0 {
+		test.Fatalf("compiled union field report = %#v", report)
 	}
 }

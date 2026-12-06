@@ -3,8 +3,15 @@
 // Tree | Leaf | undefined, which is in the Program region's strongly connected types, so the literal is
 // adopted as a member. Its keys are then read in write order, which adoption must carry with it. Leaf
 // keeps three fields so its construction storage is longer than a plain object's.
-interface Leaf { size: number; label: string; weight: number; }
-interface Tree { name: string; next: Tree | Leaf | undefined; }
+interface Leaf {
+    size: number;
+    label: string;
+    weight: number;
+}
+interface Tree {
+    name: string;
+    next: Tree | Leaf | undefined;
+}
 function run(): void {
     const root: Tree = { name: `root${1}`, next: undefined };
     const branch: Tree = { name: `branch${2}`, next: root };

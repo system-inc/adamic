@@ -9,14 +9,14 @@ then TestProduct_StdoutColumnsProbes, and run:
 
 ```
 ADAMIC_ORACLE_STDOUT_PTY=1 go test ./internal/oracle -count=1 \
-  -run '^TestStdoutIsTTYMatchesNodeOnPty$' -v
+  -run '^TestStdoutIsTtyMatchesNodeOnPty$' -v
 ```
 
 The product compiles six independent mutants of stdout_tty_impl.h. Public
 symbols are wrapped so incoming calls from async.c reach the mutant's own cache,
 not the control archive. Every control is compared exactly to Node first.
 
-| Mutant | Red control under TestStdoutIsTTYMatchesNodeOnPty | Observed catch |
+| Mutant | Red control under TestStdoutIsTtyMatchesNodeOnPty | Observed catch |
 | --- | --- | --- |
 | Refresh on each read | ColumnsSynchronousResize | stderr differs |
 | Never refresh | ColumnsAwaitResize | stderr differs |

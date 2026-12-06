@@ -12,33 +12,33 @@ import (
 	"github.com/system-inc/adamic/internal/lower"
 )
 
-func TestDebugIRFlow(t *testing.T) {
-	t.Parallel()
-	source, err := os.ReadFile("../oracle/testdata/graph_regions_list.a")
-	if err != nil {
-		t.Fatal(err)
+func TestDebugIrFlow(test *testing.T) {
+	test.Parallel()
+	source, readError := os.ReadFile("../oracle/testdata/graph_regions_list.a")
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	path := filepath.Join(t.TempDir(), "debug.a")
-	if err := os.WriteFile(path, source, 0644); err != nil {
-		t.Fatal(err)
+	path := filepath.Join(test.TempDir(), "debug.a")
+	if writeError := os.WriteFile(path, source, 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	loaded, err := load.Load([]string{path})
-	if err != nil {
-		t.Fatal(err)
+	loaded, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
-	program, err := lower.LowerWithOptions(ctx, loaded, lower.Options{Debug: true})
-	if err != nil {
-		t.Fatal(err)
+	program, lowerWithOptionsError := lower.LowerWithOptions(timeoutContext, loaded, lower.Options{Debug: true})
+	if lowerWithOptionsError != nil {
+		test.Fatal(lowerWithOptionsError)
 	}
 	for index := -1; index < len(program.Functions); index++ {
 		graph := flow.Build(program, index)
 		flow.Construct(graph)
-		if problems := flow.VerifySSA(graph); len(problems) > 0 {
-			t.Fatal(problems)
+		if problems := flow.VerifySsa(graph); len(problems) > 0 {
+			test.Fatal(problems)
 		}
 	}
-	flow.CheckDebugProgram(t, path, program)
-	t.Logf("debug IR: main and %d functions passed SSA, graph paths and liveness", len(program.Functions))
+	flow.CheckDebugProgram(test, path, program)
+	test.Logf("debug IR: main and %d functions passed SSA, graph paths and liveness", len(program.Functions))
 }

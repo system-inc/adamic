@@ -3,12 +3,12 @@
 // both lines, a10 after a2 under numeric collation; both backends print the first and stop at the
 // call in the one ruled form, Intl.Collator's compare isn't built yet, never an ordinal answer.
 function getUILocale(): string | undefined {
-	return undefined;
+    return undefined;
 }
 
 function createComparer(locale: string | undefined): (a: string, b: string) => number {
-	const collator = new Intl.Collator(locale, { usage: 'sort', sensitivity: 'variant', numeric: true });
-	return (a, b) => collator.compare(a, b);
+    const collator = new Intl.Collator(locale, { usage: 'sort', sensitivity: 'variant', numeric: true });
+    return (a, b) => collator.compare(a, b);
 }
 
 const comparer = createComparer(getUILocale());

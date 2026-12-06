@@ -3,14 +3,14 @@
 // its check is still the assertion's own: the same words and exit as when it called the field's value
 // with no object (asserted_method_test.go).
 interface Box {
-	run?: (() => void) | undefined;
+    run?: (() => void) | undefined;
 }
 function hello(): void {
-	console.log('hello');
+    console.log('hello');
 }
 const box: Box = { run: hello };
 function clear(): void {
-	box.run = undefined;
+    box.run = undefined;
 }
 box.run!();
 clear();

@@ -23,8 +23,8 @@ func init() { narrowedArmViewSites = &enumTagSwingRecord{} }
 // string and enum direct lies. Every arm here has a literal tag no other arm holds, so each read's value is tested
 // for the tag it was narrowed by, in place of a checked view (narrowingTagCheck, Adamic's ruling on #ga8cxre): a
 // stale value stops loudly at the read, exit 70, "narrowing failed: m.n is no longer kind 'a'", on sanitized native
-// and the JavaScript backend (STOP), and each honest twin, whose call writes an A, lowers and agrees with Node on
-// both (AGREE). The lies are string tags and an open enum's, read directly and handed on, through an element by a
+// and the JavaScript backend (`STOP`), and each honest twin, whose call writes an A, lowers and agrees with Node on
+// both (`AGREE`). The lies are string tags and an open enum's, read directly and handed on, through an element by a
 // literal index (Language's r08), a const index (e02) or a const enum member (e05), and a stale value whose field
 // comes from a base class (-12). A stale B whose v A's read would take at its own representation stops too, at the
 // tag, where a checked view of the field let it agree with Node (Adamic's ruling on #ga8cxre): both arms holding v
@@ -39,71 +39,215 @@ func init() { narrowedArmViewSites = &enumTagSwingRecord{} }
 // none, so a read moved across that line is seen even where the program prints the same. Mutants
 // (narrowed_arm_property.mutants.md) hold each part: the property dispatch, the write test, the check itself and the
 // superseded filter restored.
-func TestNarrowedArmPropertyRead(t *testing.T) {
-	t.Parallel()
+func TestNarrowedArmPropertyRead(test *testing.T) {
+	test.Parallel()
 	const enumTypes = "enum K { A = 1, B = 2 }\ninterface A { readonly kind: K.A; readonly v: number }\ninterface B { readonly kind: K.B; readonly v: string }\ntype N = A | B;\ninterface M { n: N }\nconst a: A = { kind: K.A, v: 1 };\nconst b: B = { kind: K.B, v: \"x\" };\nfunction reset(m: M): void { m.n = b; }\nfunction keep(m: M): void { m.n = a; }\nfunction use(x: A): string { return String(x.v + 1); }\n"
 	const stringTypes = "type A = { readonly kind: 'a'; readonly v: number };\ntype B = { readonly kind: 'b'; readonly v: string };\ntype N = A | B;\ninterface M { n: N }\nconst a: A = { kind: 'a', v: 1 };\nconst b: B = { kind: 'b', v: \"x\" };\nfunction reset(m: M): void { m.n = b; }\nfunction keep(m: M): void { m.n = a; }\nfunction use(x: A): string { return String(x.v + 1); }\n"
 	const sameTypes = "type A = { readonly kind: 'a'; readonly v: string };\ntype B = { readonly kind: 'b'; readonly v: string };\ntype N = A | B;\ninterface M { n: N }\nconst a: A = { kind: 'a', v: \"y\" };\nconst b: B = { kind: 'b', v: \"x\" };\nfunction reset(m: M): void { m.n = b; }\n"
 	const numberTypes = "type A = { readonly kind: 'a'; readonly v: number };\ntype B = { readonly kind: 'b'; readonly v: number };\ntype N = A | B;\ninterface M { n: N }\nconst a: A = { kind: 'a', v: 1 };\nconst b: B = { kind: 'b', v: 5 };\nfunction reset(m: M): void { m.n = b; }\n"
 	const stop = "narrowed to A where a call may have rewritten it"
 	const refusedInA = ": Adamic 0.1 refuses a read of property n narrowed to A where a call may have rewritten it: the narrowing is kept across the call, which nothing proves leaves it holding; test the property again after the call, or read it into a const before the call and narrow that"
-	const stringDirectLie = stringTypes + "function show(m: M): string { if (m.n.kind === 'a') { reset(m); return String(m.n.v + 1); } return 'b'; }\nconsole.log(show({ n: a }));\n"
-	const enumDirectLie = enumTypes + "function show(m: M): string { if (m.n.kind === K.A) { reset(m); return String(m.n.v + 1); } return 'b'; }\nconsole.log(show({ n: a }));\n"
+	const stringDirectLie = stringTypes +
+		"function show(m: M): string { if (m.n.kind === 'a') { reset(m); return String(m.n.v + 1); } return 'b'; }\nconsole.log(show({ n: a }));\n"
+	const enumDirectLie = enumTypes +
+		"function show(m: M): string { if (m.n.kind === K.A) { reset(m); return String(m.n.v + 1); } return 'b'; }\nconsole.log(show({ n: a }));\n"
 	const inheritedTypes = "type A = { readonly kind: 'a'; readonly v: number };\ntype B = { readonly kind: 'b' };\ntype N = A | B;\ninterface M { n: N }\nconst a: A = { kind: 'a', v: 1 };\n"
 	const inheritedShow = "function show(m: M): string { if (m.n.kind === 'a') { reset(m); return String(m.n.v + 1); } return 'b'; }\nconsole.log(show({ n: a }));\n"
 	const elements = "function resetFirst(x: N[]): void { x[0] = b; }\nfunction keepFirst(x: N[]): void { x[0] = a; }\n"
 	for _, row := range []struct{ name, source, want, stdout string }{
 		{"string direct lie", stringDirectLie, "STOP", ""},
-		{"string handed on lie", stringTypes + "function show(m: M): string { if (m.n.kind === 'a') { reset(m); return use(m.n); } return 'b'; }\nconsole.log(show({ n: a }));\n", "STOP", ""},
+		{
+			"string handed on lie",
+			stringTypes +
+				"function show(m: M): string { if (m.n.kind === 'a') { reset(m); return use(m.n); } return 'b'; }\nconsole.log(show({ n: a }));\n",
+			"STOP",
+			"",
+		},
 		{"enum direct lie", enumDirectLie, "STOP", ""},
-		{"enum handed on lie", enumTypes + "function show(m: M): string { if (m.n.kind === K.A) { reset(m); return use(m.n); } return 'b'; }\nconsole.log(show({ n: a }));\n", "STOP", ""},
-		{"string honest twin", stringTypes + "function show(m: M): string { if (m.n.kind === 'a') { keep(m); return String(m.n.v + 1); } return 'b'; }\nconsole.log(show({ n: a }));\n", "AGREE", ""},
-		{"same representation", sameTypes + "function show(m: M): string { if (m.n.kind === 'a') { reset(m); return m.n.v; } return 'b'; }\nconsole.log(show({ n: a }));\n", "STOP", ""},
-		{"string nothing between", stringTypes + "function show(m: M): string { if (m.n.kind === 'a') { return String(m.n.v + 1); } return 'b'; }\nconsole.log(show({ n: a }));\nconsole.log(show({ n: b }));\n", "", "2\nb\n"},
-		{"enum nothing between", enumTypes + "function show(m: M): string { if (m.n.kind === K.A) { return String(m.n.v + 1); } return 'b'; }\nconsole.log(show({ n: a }));\n", "", "2\n"},
-		{"getter named n", stringTypes + "const g = { get n(): N { return b; } };\nconsole.log(g.n.kind);\nfunction show(m: M): string { if (m.n.kind === 'a') { return String(m.n.v + 1); } return 'b'; }\nconsole.log(show({ n: a }));\n", "NotYet", ""},
-		{"unrelated getter", stringTypes + "const g = { get other(): number { return 1; } };\nfunction show(m: M): string { if (m.n.kind === 'a') { return String(m.n.v + 1); } return 'b'; }\nconsole.log(show({ n: a }));\nconsole.log(String(g.other));\n", "", "2\n1\n"},
-		{"element lie", stringTypes + elements + "function show(arr: N[]): string { if (arr[0] !== undefined && arr[0].kind === 'a') { resetFirst(arr); return String(arr[0].v + 1); } return 'b'; }\nconsole.log(show([a]));\n", "STOP", ""},
-		{"element honest twin", stringTypes + elements + "function show(arr: N[]): string { if (arr[0] !== undefined && arr[0].kind === 'a') { keepFirst(arr); return String(arr[0].v + 1); } return 'b'; }\nconsole.log(show([a]));\n", "AGREE", ""},
-		{"element const index lie", stringTypes + elements + "const index = 0;\nfunction show(arr: N[]): string { if (arr[index] !== undefined && arr[index].kind === 'a') { resetFirst(arr); return String(arr[index].v + 1); } return 'b'; }\nconsole.log(show([a]));\n", "STOP", ""},
-		{"element const enum index lie", stringTypes + elements + "const enum Slot { First = 0 }\nfunction show(arr: N[]): string { if (arr[Slot.First] !== undefined && arr[Slot.First].kind === 'a') { resetFirst(arr); return String(arr[Slot.First].v + 1); } return 'b'; }\nconsole.log(show([a]));\n", "STOP", ""},
-		{"element held after the call", stringTypes + elements + "const index = 0;\nfunction show(arr: N[]): string { if (arr[index] !== undefined && arr[index].kind === 'a') { resetFirst(arr); const got = arr[index]; if (got !== undefined && got.kind === 'a') { return String(got.v + 1); } return 'changed'; } return 'b'; }\nconsole.log(show([a]));\n", "STOP", ""},
-		{"element nothing between", stringTypes + elements + "function show(arr: N[]): string { if (arr[0] !== undefined && arr[0].kind === 'a') { return String(arr[0].v + 1); } return 'b'; }\nconsole.log(show([a]));\nconsole.log(show([b]));\n", "", "2\nb\n"},
-		{"unrelated declarer", numberTypes + "interface Other { readonly v: string }\nconst other: Other = { v: \"o\" };\nfunction show(m: M): string { if (m.n.kind === 'a') { reset(m); return String(m.n.v + 1); } return other.v; }\nconsole.log(show({ n: a }));\n", "STOP", ""},
-		{"computed key elsewhere", numberTypes + "const key: string = \"q\";\nconst bag: Record<string, number> = { [key]: 1 };\nfunction show(m: M): string { if (m.n.kind === 'a') { reset(m); return String(m.n.v + 1); } return String(bag[key]); }\nconsole.log(show({ n: a }));\n", "STOP", ""},
-		{"base class lie", inheritedTypes + "class Base { readonly v: string = \"s\"; }\nclass Bin extends Base { readonly kind = 'b' as const; }\nfunction reset(m: M): void { m.n = new Bin(); }\n" + inheritedShow, "STOP", ""},
-		{"base class twin", inheritedTypes + "class Base { readonly v: number = 5; }\nclass Bin extends Base { readonly kind = 'b' as const; }\nfunction reset(m: M): void { m.n = new Bin(); }\n" + inheritedShow, "STOP", ""},
-		{"extended interface lie", inheritedTypes + "interface Base { readonly v: string }\ninterface Bin extends Base { readonly kind: 'b' }\nfunction make(base: Base): Bin { return { ...base, kind: 'b' }; }\nfunction reset(m: M): void { m.n = make({ v: \"s\" }); }\n" + inheritedShow, "STOP", ""},
-		{"extended interface twin", inheritedTypes + "interface Base { readonly v: number }\ninterface Bin extends Base { readonly kind: 'b' }\nfunction make(base: Base): Bin { return { ...base, kind: 'b' }; }\nfunction reset(m: M): void { m.n = make({ v: 5 }); }\n" + inheritedShow, "STOP", ""},
-		{"intersection member lie", inheritedTypes + "type Base = { readonly v: string };\ntype Bin = { readonly kind: 'b' } & Base;\nfunction make(base: Base): Bin { return { ...base, kind: 'b' }; }\nfunction reset(m: M): void { m.n = make({ v: \"s\" }); }\n" + inheritedShow, "STOP", ""},
-		{"intersection member twin", inheritedTypes + "type Base = { readonly v: number };\ntype Bin = { readonly kind: 'b' } & Base;\nfunction make(base: Base): Bin { return { ...base, kind: 'b' }; }\nfunction reset(m: M): void { m.n = make({ v: 5 }); }\n" + inheritedShow, "STOP", ""},
-		{"string held binding", stringTypes + "function show(m: M): string { const n = m.n; if (n.kind === 'a') { reset(m); return String(n.v + 1); } return 'b'; }\nconsole.log(show({ n: a }));\n", "", "2\n"},
+		{
+			"enum handed on lie",
+			enumTypes +
+				"function show(m: M): string { if (m.n.kind === K.A) { reset(m); return use(m.n); } return 'b'; }\nconsole.log(show({ n: a }));\n",
+			"STOP",
+			"",
+		},
+		{
+			"string honest twin",
+			stringTypes +
+				"function show(m: M): string { if (m.n.kind === 'a') { keep(m); return String(m.n.v + 1); } return 'b'; }\nconsole.log(show({ n: a }));\n",
+			"AGREE",
+			"",
+		},
+		{
+			"same representation",
+			sameTypes +
+				"function show(m: M): string { if (m.n.kind === 'a') { reset(m); return m.n.v; } return 'b'; }\nconsole.log(show({ n: a }));\n",
+			"STOP",
+			"",
+		},
+		{
+			"string nothing between",
+			stringTypes +
+				"function show(m: M): string { if (m.n.kind === 'a') { return String(m.n.v + 1); } return 'b'; }\nconsole.log(show({ n: a }));\nconsole.log(show({ n: b }));\n",
+			"",
+			"2\nb\n",
+		},
+		{
+			"enum nothing between",
+			enumTypes +
+				"function show(m: M): string { if (m.n.kind === K.A) { return String(m.n.v + 1); } return 'b'; }\nconsole.log(show({ n: a }));\n",
+			"",
+			"2\n",
+		},
+		{
+			"getter named n",
+			stringTypes +
+				"const g = { get n(): N { return b; } };\nconsole.log(g.n.kind);\nfunction show(m: M): string { if (m.n.kind === 'a') { return String(m.n.v + 1); } return 'b'; }\nconsole.log(show({ n: a }));\n",
+			"NotYet",
+			"",
+		},
+		{
+			"unrelated getter",
+			stringTypes +
+				"const g = { get other(): number { return 1; } };\nfunction show(m: M): string { if (m.n.kind === 'a') { return String(m.n.v + 1); } return 'b'; }\nconsole.log(show({ n: a }));\nconsole.log(String(g.other));\n",
+			"",
+			"2\n1\n",
+		},
+		{
+			"element lie",
+			stringTypes +
+				elements +
+				"function show(arr: N[]): string { if (arr[0] !== undefined && arr[0].kind === 'a') { resetFirst(arr); return String(arr[0].v + 1); } return 'b'; }\nconsole.log(show([a]));\n",
+			"STOP",
+			"",
+		},
+		{
+			"element honest twin",
+			stringTypes +
+				elements +
+				"function show(arr: N[]): string { if (arr[0] !== undefined && arr[0].kind === 'a') { keepFirst(arr); return String(arr[0].v + 1); } return 'b'; }\nconsole.log(show([a]));\n",
+			"AGREE",
+			"",
+		},
+		{
+			"element const index lie",
+			stringTypes +
+				elements +
+				"const index = 0;\nfunction show(arr: N[]): string { if (arr[index] !== undefined && arr[index].kind === 'a') { resetFirst(arr); return String(arr[index].v + 1); } return 'b'; }\nconsole.log(show([a]));\n",
+			"STOP",
+			"",
+		},
+		{
+			"element const enum index lie",
+			stringTypes +
+				elements +
+				"const enum Slot { First = 0 }\nfunction show(arr: N[]): string { if (arr[Slot.First] !== undefined && arr[Slot.First].kind === 'a') { resetFirst(arr); return String(arr[Slot.First].v + 1); } return 'b'; }\nconsole.log(show([a]));\n",
+			"STOP",
+			"",
+		},
+		{
+			"element held after the call",
+			stringTypes +
+				elements +
+				"const index = 0;\nfunction show(arr: N[]): string { if (arr[index] !== undefined && arr[index].kind === 'a') { resetFirst(arr); const got = arr[index]; if (got !== undefined && got.kind === 'a') { return String(got.v + 1); } return 'changed'; } return 'b'; }\nconsole.log(show([a]));\n",
+			"STOP",
+			"",
+		},
+		{
+			"element nothing between",
+			stringTypes +
+				elements +
+				"function show(arr: N[]): string { if (arr[0] !== undefined && arr[0].kind === 'a') { return String(arr[0].v + 1); } return 'b'; }\nconsole.log(show([a]));\nconsole.log(show([b]));\n",
+			"",
+			"2\nb\n",
+		},
+		{
+			"unrelated declarer",
+			numberTypes +
+				"interface Other { readonly v: string }\nconst other: Other = { v: \"o\" };\nfunction show(m: M): string { if (m.n.kind === 'a') { reset(m); return String(m.n.v + 1); } return other.v; }\nconsole.log(show({ n: a }));\n",
+			"STOP",
+			"",
+		},
+		{
+			"computed key elsewhere",
+			numberTypes +
+				"const key: string = \"q\";\nconst bag: Record<string, number> = { [key]: 1 };\nfunction show(m: M): string { if (m.n.kind === 'a') { reset(m); return String(m.n.v + 1); } return String(bag[key]); }\nconsole.log(show({ n: a }));\n",
+			"STOP",
+			"",
+		},
+		{"base class lie", inheritedTypes +
+			"class Base { readonly v: string = \"s\"; }\nclass Bin extends Base { readonly kind = 'b' as const; }\n" +
+			"function reset(m: M): void { m.n = new Bin(); }\n" +
+			inheritedShow, "STOP", ""},
+		{"base class twin", inheritedTypes +
+			"class Base { readonly v: number = 5; }\nclass Bin extends Base { readonly kind = 'b' as const; }\n" +
+			"function reset(m: M): void { m.n = new Bin(); }\n" +
+			inheritedShow, "STOP", ""},
+		{"extended interface lie", inheritedTypes +
+			"interface Base { readonly v: string }\ninterface Bin extends Base { readonly kind: 'b' }\n" +
+			"function make(base: Base): Bin { return { ...base, kind: 'b' }; }\n" +
+			"function reset(m: M): void { m.n = make({ v: \"s\" }); }\n" +
+			inheritedShow, "STOP", ""},
+		{"extended interface twin", inheritedTypes +
+			"interface Base { readonly v: number }\ninterface Bin extends Base { readonly kind: 'b' }\n" +
+			"function make(base: Base): Bin { return { ...base, kind: 'b' }; }\n" +
+			"function reset(m: M): void { m.n = make({ v: 5 }); }\n" +
+			inheritedShow, "STOP", ""},
+		{"intersection member lie", inheritedTypes +
+			"type Base = { readonly v: string };\ntype Bin = { readonly kind: 'b' } & Base;\n" +
+			"function make(base: Base): Bin { return { ...base, kind: 'b' }; }\n" +
+			"function reset(m: M): void { m.n = make({ v: \"s\" }); }\n" +
+			inheritedShow, "STOP", ""},
+		{"intersection member twin", inheritedTypes +
+			"type Base = { readonly v: number };\ntype Bin = { readonly kind: 'b' } & Base;\n" +
+			"function make(base: Base): Bin { return { ...base, kind: 'b' }; }\n" +
+			"function reset(m: M): void { m.n = make({ v: 5 }); }\n" +
+			inheritedShow, "STOP", ""},
+		{
+			"string held binding",
+			stringTypes +
+				"function show(m: M): string { const n = m.n; if (n.kind === 'a') { reset(m); return String(n.v + 1); } return 'b'; }\nconsole.log(show({ n: a }));\n",
+			"",
+			"2\n",
+		},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
 			// Every row the floor judges is read through a view, and every row it passes over takes none, which
 			// only its site shows where the program prints the same either way. The getter's row stops before any
 			// view.
-			sites := narrowedArmViewedAt(t, row.source)
+			sites := narrowedArmViewedAt(test, row.source)
 			if viewed := row.want == "STOP" || row.want == "AGREE"; viewed != (len(sites) > 0) {
-				t.Fatalf("want a view taken %v, got sites %v", viewed, sites)
+				test.Fatalf("want a view taken %v, got sites %v", viewed, sites)
 			}
 			switch row.want {
 			case "NotYet":
-				_, err := lowerSourceAs(t, row.source, ".ts")
+				_, lowerSourceAsError := lowerSourceAs(test, row.source, ".ts")
 				var notYet *NotYet
-				if !errors.As(err, &notYet) || !strings.Contains(err.Error(), stop) {
-					t.Fatalf("want a not yet with %q, got %v", stop, err)
+				if !errors.As(lowerSourceAsError, &notYet) || !strings.Contains(lowerSourceAsError.Error(), stop) {
+					test.Fatalf("want a not yet with %q, got %v", stop, lowerSourceAsError)
 				}
 			case "STOP", "AGREE":
-				nativeClass, javascriptClass, observed := narrowedArmViewClasses(t, row.source)
+				nativeClass, javascriptClass, observed := narrowedArmViewClasses(test, row.source)
 				if nativeClass != row.want || javascriptClass != row.want {
-					t.Fatalf("want %s on both backends, got native %s and JavaScript %s; %s", row.want, nativeClass, javascriptClass, observed)
+					test.Fatalf(
+						"want %s on both backends, got native %s and JavaScript %s; %s",
+						row.want,
+						nativeClass,
+						javascriptClass,
+						observed,
+					)
 				}
 			default:
-				program := lowersAndAgreesWithNodeAs(t, row.source, ".ts")
-				if code, stdout, stderr := brandedNative(t, program); code != 0 || stdout != row.stdout {
-					t.Fatalf("native: exit %d, stdout %q, stderr %q; want 0 and %q", code, stdout, stderr, row.stdout)
+				program := lowersAndAgreesWithNodeAs(test, row.source, ".ts")
+				if code, stdout, stderr := brandedNative(test, program); code != 0 || stdout != row.stdout {
+					test.Fatalf(
+						"native: exit %d, stdout %q, stderr %q; want 0 and %q",
+						code,
+						stdout,
+						stderr,
+						row.stdout,
+					)
 				}
 			}
 		})
@@ -112,12 +256,12 @@ func TestNarrowedArmPropertyRead(t *testing.T) {
 		{"string direct lie in .a", stringDirectLie},
 		{"enum direct lie in .a", enumDirectLie},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, row.source, ".a")
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			_, lowerSourceAsError := lowerSourceAs(test, row.source, ".a")
 			var refused *Refused
-			if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), refusedInA) {
-				t.Fatalf("want a refusal ending %q, got %v", refusedInA, err)
+			if !errors.As(lowerSourceAsError, &refused) || !strings.HasSuffix(lowerSourceAsError.Error(), refusedInA) {
+				test.Fatalf("want a refusal ending %q, got %v", refusedInA, lowerSourceAsError)
 			}
 		})
 	}
@@ -126,14 +270,16 @@ func TestNarrowedArmPropertyRead(t *testing.T) {
 // narrowedArmViewedAt lowers source as main.ts and gives the sites where the floor read through checked views in
 // place of its stop (narrowedArmViewSites), sorted, whatever the lowering's answer. Each call writes its program in a
 // directory of its own, so the sites are that program's alone.
-func narrowedArmViewedAt(t *testing.T, source string) []string {
-	t.Helper()
-	path := writeAgreementSource(t, "main.ts", source)
-	loaded, err := load.Load([]string{path})
-	if err != nil {
-		t.Fatalf("Load: %v", err)
+func narrowedArmViewedAt(test *testing.T, source string) []string {
+	test.Helper()
+	path := writeAgreementSource(test, "main.ts", source)
+	loaded, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
-	_, _ = Lower(context.Background(), loaded) // The rows judge the lowering's answer themselves.
+	// Ignored: only the view sites the lowering records on its way are read here, whatever it answers, and each row
+	// judges the lowering's answer itself.
+	Lower(context.Background(), loaded)
 	narrowedArmViewSites.mutex.Lock()
 	defer narrowedArmViewSites.mutex.Unlock()
 	sites := slices.Clone(narrowedArmViewSites.sites[filepath.Dir(path)])
@@ -143,18 +289,28 @@ func narrowedArmViewedAt(t *testing.T, source string) []string {
 
 // narrowedArmViewClasses lowers source as .ts, runs it on sanitized native and on the JavaScript backend, and names
 // each run against Node's as the swing's rows do (enumTagSwingClass), with what each printed for a failure's words.
-func narrowedArmViewClasses(t *testing.T, source string) (nativeClass, javascriptClass, observed string) {
-	t.Helper()
-	program, err := lowerSourceAs(t, source, ".ts")
-	if err != nil {
-		t.Fatalf("want the checked view to lower it, got %v", err)
+func narrowedArmViewClasses(test *testing.T, source string) (nativeClass, javascriptClass, observed string) {
+	test.Helper()
+	program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatalf("want the checked view to lower it, got %v", lowerSourceAsError)
 	}
-	node := runAgreementNode(t, writeAgreementSource(t, "main.ts", source))
-	nativeCode, nativeStdout, nativeStderr := brandedNative(t, program)
-	generated := runAgreementNode(t, writeAgreementSource(t, "generated.mjs", javascript.JavaScript(program)))
+	node := runAgreementNode(test, writeAgreementSource(test, "main.ts", source))
+	nativeCode, nativeStdout, nativeStderr := brandedNative(test, program)
+	generated := runAgreementNode(test, writeAgreementSource(test, "generated.mjs", javascript.JavaScript(program)))
 	nativeClass = enumTagSwingClass(nativeCode, nativeStdout, nativeStderr, node)
 	javascriptClass = enumTagSwingClass(generated.code, string(generated.stdout), string(generated.stderr), node)
-	observed = fmt.Sprintf("native exit %d stdout %q stderr %.300q, JavaScript exit %d stdout %q stderr %.300q, Node exit %d stdout %q", nativeCode, nativeStdout, nativeStderr, generated.code, generated.stdout, generated.stderr, node.code, node.stdout)
+	observed = fmt.Sprintf(
+		"native exit %d stdout %q stderr %.300q, JavaScript exit %d stdout %q stderr %.300q, Node exit %d stdout %q",
+		nativeCode,
+		nativeStdout,
+		nativeStderr,
+		generated.code,
+		generated.stdout,
+		generated.stderr,
+		node.code,
+		node.stdout,
+	)
 	return nativeClass, javascriptClass, observed
 }
 
@@ -166,8 +322,8 @@ func narrowedArmViewClasses(t *testing.T, source string) (nativeClass, javascrip
 // Node on both backends, and the lie, whose call writes a B, lowers and stops at the checked read with exit 70 on
 // sanitized native and the JavaScript backend. The floor once passed over a read the swing took; dropping that
 // exemption left both rows green (J-6jsr1da's M6), since the floor's views are the swing's, so it was deleted.
-func TestNarrowedArmPropertyReadSwingExempt(t *testing.T) {
-	t.Parallel()
+func TestNarrowedArmPropertyReadSwingExempt(test *testing.T) {
+	test.Parallel()
 	const types = `enum K { A = 1, B = 2 }
 enum F { X = 1 }
 interface A { readonly kind: K.A; readonly flag: F; readonly v: number }
@@ -183,20 +339,44 @@ function keep(m: M): void { m.n = a; }
 		{"honest", "keep", "AGREE"},
 		{"lie", "reset", "STOP"},
 	} {
-		t.Run(side.name, func(t *testing.T) {
-			t.Parallel()
-			source := types + "function show(m: M): string { if (m.n.kind === K.A) { " + side.call + "(m); return String(m.n.v + 1); } return 'b'; }\nconsole.log(show({ n: a }));\n"
-			program, err := lowerSourceAs(t, source, ".ts")
-			if err != nil {
-				t.Fatalf("want the swing's checked view to lower it, got %v", err)
+		test.Run(side.name, func(test *testing.T) {
+			test.Parallel()
+			source := types +
+				"function show(m: M): string { if (m.n.kind === K.A) { " +
+				side.call +
+				"(m); return String(m.n.v + 1); } return 'b'; }\nconsole.log(show({ n: a }));\n"
+			program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+			if lowerSourceAsError != nil {
+				test.Fatalf("want the swing's checked view to lower it, got %v", lowerSourceAsError)
 			}
-			node := runAgreementNode(t, writeAgreementSource(t, "main.ts", source))
-			nativeCode, nativeStdout, nativeStderr := brandedNative(t, program)
-			generated := runAgreementNode(t, writeAgreementSource(t, "generated.mjs", javascript.JavaScript(program)))
+			node := runAgreementNode(test, writeAgreementSource(test, "main.ts", source))
+			nativeCode, nativeStdout, nativeStderr := brandedNative(test, program)
+			generated := runAgreementNode(
+				test,
+				writeAgreementSource(test, "generated.mjs", javascript.JavaScript(program)),
+			)
 			nativeClass := enumTagSwingClass(nativeCode, nativeStdout, nativeStderr, node)
-			javascriptClass := enumTagSwingClass(generated.code, string(generated.stdout), string(generated.stderr), node)
+			javascriptClass := enumTagSwingClass(
+				generated.code,
+				string(generated.stdout),
+				string(generated.stderr),
+				node,
+			)
 			if nativeClass != side.want || javascriptClass != side.want {
-				t.Fatalf("want %s on both backends, got native %s (exit %d stdout %q stderr %q) and JavaScript %s (exit %d stdout %q stderr %q); Node exit %d stdout %q", side.want, nativeClass, nativeCode, nativeStdout, nativeStderr, javascriptClass, generated.code, generated.stdout, generated.stderr, node.code, node.stdout)
+				test.Fatalf(
+					"want %s on both backends, got native %s (exit %d stdout %q stderr %q) and JavaScript %s (exit %d stdout %q stderr %q); Node exit %d stdout %q",
+					side.want,
+					nativeClass,
+					nativeCode,
+					nativeStdout,
+					nativeStderr,
+					javascriptClass,
+					generated.code,
+					generated.stdout,
+					generated.stderr,
+					node.code,
+					node.stdout,
+				)
 			}
 		})
 	}

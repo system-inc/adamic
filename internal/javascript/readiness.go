@@ -1,7 +1,5 @@
 package javascript
 
-import "fmt"
-
 // Hidden readiness state leaves own keys and object spread unchanged.
 const fieldReadinessRuntime = `const adamicTupleObjects = new WeakSet();
 const adamicTuple = (values) => { adamicTupleObjects.add(values); return values; };
@@ -84,17 +82,3 @@ const adamicDefineField = (object, name, value, enumerable, ready, type) => { if
 const adamicSpreadFields = (object, expression) => { const result = {}; if (object !== undefined && object !== null) for (const name of Object.keys(object)) Object.defineProperty(result, name, {value: adamicReadField(object, name, expression), enumerable: true, writable: true, configurable: true}); return adamicRecordFieldTypes(result, adamicFieldRepresentations.get(object) || {}); };
 const adamicWriteField = (object, name, value) => { object[name] = value; adamicFieldReadiness.get(object)?.delete(name); };
 `
-
-func (e *emitter) localReady(local int) string {
-	if e.program.Locals[local].Captured && !e.program.Locals[local].Global {
-		if e.function != nil {
-			for index, captured := range e.function.Environment {
-				if captured == local {
-					return fmt.Sprintf("self.cells[%d].ready", index)
-				}
-			}
-		}
-		return e.cellName(local) + ".ready"
-	}
-	return readyName(local)
-}

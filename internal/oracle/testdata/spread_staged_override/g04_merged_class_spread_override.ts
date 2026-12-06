@@ -2,10 +2,10 @@
 // never writes, so the class's layout reserves it as an absent slot (internal/lower/merged_fields.go:201).
 // The spread copies the instance's public fields, label still absent, and the explicit label is written in.
 class Box {
-  kind = 1;
+    kind = 1;
 }
 interface Box {
-  label: string;
+    label: string;
 }
 const b = new Box();
 const m = { ...b, label: 'x' };

@@ -8,37 +8,41 @@ import (
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/oracle/countproducts"
+	"github.com/system-inc/adamic/internal/oracle/count_products"
 )
 
 func init() {
 	for _, name := range []string{"paths.a", "errors.a", "closure.a", "nul.a", "walk-paths.a", "walk-errors.a"} {
 		key := "internal/oracle/testdata/host_realpath/" + name
-		additionalFixtureCounts = append(additionalFixtureCounts, countCase{key, func(t *testing.T) (string, func() string) {
-			path, err := filepath.Abs(filepath.Join(repository, key))
-			if err != nil {
-				t.Fatal(err)
-			}
-			loaded, err := load.LoadDisplayed([]string{path}, func(file string) string {
-				if file == path {
-					return "<source>.a"
+		additionalFixtureCounts = append(
+			additionalFixtureCounts,
+			countCase{key, func(test *testing.T) (string, func() string) {
+				path, absolutePathError := filepath.Abs(filepath.Join(repository, key))
+				if absolutePathError != nil {
+					test.Fatal(absolutePathError)
 				}
-				return countPortable(t, file, "")
-			})
-			if err != nil {
-				t.Fatal(err)
-			}
-			program, err := lower.Lower(context.Background(), loaded)
-			if err != nil {
-				t.Fatal(err)
-			}
-			source := native.C(program)
-			// The filesystem, working directory and environment it runs in are countproducts' (its realpath layout, as
-			// realpathDirectory lays one out), which key its shard's product with countproducts' files; temporary
-			// directory spelling changes no value count. It must finish.
-			row := countproducts.Row{Key: key, C: source, Run: countproducts.Realpath, Checked: true}
-			countRows.Store(key, row)
-			return countPortable(t, source, path) + "\nrealpath", func() string { return countMeasuredHere(t, row) }
-		}})
+				loaded, loadDisplayedError := load.LoadDisplayed([]string{path}, func(file string) string {
+					if file == path {
+						return "<source>.a"
+					}
+					return countPortable(test, file, "")
+				})
+				if loadDisplayedError != nil {
+					test.Fatal(loadDisplayedError)
+				}
+				program, lowerError := lower.Lower(context.Background(), loaded)
+				if lowerError != nil {
+					test.Fatal(lowerError)
+				}
+				source := native.C(program)
+				// The filesystem, working directory and environment it runs in are count_products' (its realpath
+				// layout, as realpathDirectory lays one out), which key its shard's product with count_products' files;
+				// temporary directory spelling changes no value count. It must finish.
+				row := count_products.Row{Key: key, C: source, Run: count_products.Realpath, Checked: true}
+				countRows.Store(key, row)
+				return countPortable(test, source, path) +
+					"\nrealpath", func() string { return countMeasuredHere(test, row) }
+			}},
+		)
 	}
 }

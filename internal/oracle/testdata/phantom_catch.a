@@ -5,8 +5,9 @@ function read(value: Escaped | Missing): string {
 }
 try {
     console.log(read(undefined as Missing));
-} catch (error) {
-    if (error instanceof Error) {
+}
+catch(error) {
+    if(error instanceof Error) {
         console.log(`${error.name}: ${error.message}`);
     }
 }
@@ -29,12 +30,17 @@ type SlicedCount = number & { slice: void };
 console.log(String((true as SizedAnswer).length));
 console.log(String((4 as SlicedCount).slice));
 let current: Escaped | Missing = ('new' + 'value') as Escaped;
-function drop(): void { current = undefined as Missing; }
-if (current !== undefined) {
+function drop(): void {
+    current = undefined as Missing;
+}
+if(current !== undefined) {
     drop();
     try {
         console.log(String(current.__escapedIdentifier));
-    } catch (error) {
-        if (error instanceof Error) { console.log(`${error.name}: ${error.message}`); }
+    }
+    catch(error) {
+        if(error instanceof Error) {
+            console.log(`${error.name}: ${error.message}`);
+        }
     }
 }

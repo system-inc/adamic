@@ -10,12 +10,12 @@ import (
 	"github.com/system-inc/adamic/internal/load"
 )
 
-// lowerFirstLinkTS is lowerFirstLink for a .ts program, as the overload result shapes are written.
-func lowerFirstLinkTS(t *testing.T, source string, traps bool) (*ir.Program, error) {
-	t.Helper()
-	program, err := load.Load([]string{writeAgreementSource(t, "main.ts", source)})
-	if err != nil {
-		t.Fatalf("Load: %v", err)
+// lowerFirstLinkTs is lowerFirstLink for a .ts program, as the overload result shapes are written.
+func lowerFirstLinkTs(test *testing.T, source string, traps bool) (*ir.Program, error) {
+	test.Helper()
+	program, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	return LowerWithOptions(context.Background(), program, Options{FirstLinkTraps: traps})
 }
@@ -27,26 +27,39 @@ func lowerFirstLinkTS(t *testing.T, source string, traps bool) (*ir.Program, err
 // each lowers with the refusal as its one trap, and without the option each is refused at compile time.
 // Mutant: checkOverloadResults without its two firstLinkSkips guards, and both rows panic again,
 // "a call to an overload accepted narrow ... lowered without its result check".
-func TestFirstLinkOverloadCallInATrappedUnitIsPassedOver(t *testing.T) {
-	t.Parallel()
+func TestFirstLinkOverloadCallInATrappedUnitIsPassedOver(test *testing.T) {
+	test.Parallel()
 	shape := strings.Replace(overloadLiteralShape, "BODY", "true", 1)
 	for _, row := range []struct{ name, source, unit string }{
-		{"function", shape + "function second(n: number): boolean {\n\tconst ok = canDecorate(true, declaration);\n\treturn ok == true;\n}\nconsole.log('before');\nconsole.log(`${second(1)}`);\n", "main.ts second"},
-		{"statement", shape + "console.log('before');\nconst flag = canDecorate(true, declaration) == true;\nconsole.log(`${flag}`);\n", "main.ts module"},
+		{
+			"function",
+			shape +
+				"function second(n: number): boolean {\n\tconst ok = canDecorate(true, declaration);\n\treturn ok == true;\n}\nconsole.log('before');\nconsole.log(`${second(1)}`);\n",
+			"main.ts second",
+		},
+		{
+			"statement",
+			shape +
+				"console.log('before');\nconst flag = canDecorate(true, declaration) == true;\nconsole.log(`${flag}`);\n",
+			"main.ts module",
+		},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			program, err := lowerFirstLinkTS(t, row.source, true)
-			if err != nil {
-				t.Fatal(err)
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			program, lowerFirstLinkTsError := lowerFirstLinkTs(test, row.source, true)
+			if lowerFirstLinkTsError != nil {
+				test.Fatal(lowerFirstLinkTsError)
 			}
-			if len(program.Traps) != 1 || program.Traps[0].Kind != "Refused" || program.Traps[0].Phase != "Refusal" || program.Traps[0].Unit != row.unit {
-				t.Fatalf("Traps: got %+v, want the one refusal of == in %s", program.Traps, row.unit)
+			if len(program.Traps) != 1 ||
+				program.Traps[0].Kind != "Refused" ||
+				program.Traps[0].Phase != "Refusal" ||
+				program.Traps[0].Unit != row.unit {
+				test.Fatalf("Traps: got %+v, want the one refusal of == in %s", program.Traps, row.unit)
 			}
-			_, off := lowerFirstLinkTS(t, row.source, false)
+			_, off := lowerFirstLinkTs(test, row.source, false)
 			var refused *Refused
 			if !errors.As(off, &refused) {
-				t.Fatalf("without the option: got %v, want the refusal of ==", off)
+				test.Fatalf("without the option: got %v, want the refusal of ==", off)
 			}
 		})
 	}
@@ -55,14 +68,23 @@ func TestFirstLinkOverloadCallInATrappedUnitIsPassedOver(t *testing.T) {
 // The same narrow call in a unit that lowers is still held to its result check: the guard keeps its promise
 // everywhere the code is real, and a unit that lowered and then stopped (Math.random, a NotYet) has its call
 // checked before the stop, so its trap leaves the count as the untrapped program's.
-func TestFirstLinkOverloadCallInALoweredUnitIsStillChecked(t *testing.T) {
-	t.Parallel()
+func TestFirstLinkOverloadCallInALoweredUnitIsStillChecked(test *testing.T) {
+	test.Parallel()
 	shape := strings.Replace(overloadLiteralShape, "BODY", "true", 1)
-	program, err := lowerFirstLinkTS(t, shape+"function second(): number {\n\tconst ok = canDecorate(true, declaration);\n\tconsole.log(String(ok));\n\treturn Math.random();\n}\nconsole.log('before');\nconsole.log(`${second()}`);\n", true)
-	if err != nil {
-		t.Fatal(err)
+	program, lowerFirstLinkTsError := lowerFirstLinkTs(
+		test,
+		shape+
+			"function second(): number {\n\tconst ok = canDecorate(true, declaration);\n\tconsole.log(String(ok));\n\treturn Math.random();\n}\nconsole.log('before');\nconsole.log(`${second()}`);\n",
+		true,
+	)
+	if lowerFirstLinkTsError != nil {
+		test.Fatal(lowerFirstLinkTsError)
 	}
 	if len(program.Traps) != 1 || program.Traps[0].Kind != "NotYet" || program.OverloadResultChecks.Checked != 2 {
-		t.Fatalf("got traps %+v and checks %+v, want one NotYet trap and both calls checked", program.Traps, program.OverloadResultChecks)
+		test.Fatalf(
+			"got traps %+v and checks %+v, want one NotYet trap and both calls checked",
+			program.Traps,
+			program.OverloadResultChecks,
+		)
 	}
 }

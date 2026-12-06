@@ -6,15 +6,16 @@ import { panic } from 'adamic';
 let finallies = 0;
 
 function respond(path: string): string {
-	try {
-		if (path === '/panic') {
-			panic('panic inside try with a finally');
-		}
-		return 'no panic';
-	} finally {
-		finallies += 1;
-		console.log(`finally ${finallies}`);
-	}
+    try {
+        if(path === '/panic') {
+            panic('panic inside try with a finally');
+        }
+        return 'no panic';
+    }
+    finally {
+        finallies += 1;
+        console.log(`finally ${finallies}`);
+    }
 }
 console.log(respond('/ok'));
 console.log(respond('/panic'));

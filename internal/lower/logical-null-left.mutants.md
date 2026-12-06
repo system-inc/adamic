@@ -5,7 +5,7 @@ internal/oracle/testdata/logical_null_left/, each lowering and agreeing with Nod
 
 ## The null arm off
 
-internal/lower/logical_null_left.go, `logicalNullLeft`. Old:
+internal/lower/lowering_logical_null_left.go, `logicalNullLeft`. Old:
 
 ```go
 	held := left.Type()

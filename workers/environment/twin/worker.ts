@@ -2,9 +2,9 @@
 export default {
     async fetch(request: Request, bindings: Record<string, unknown>): Promise<Response> {
         const projected: Record<string, string> = {};
-        for (const key of ['ZONE', 'GREETING']) {
+        for(const key of ['ZONE', 'GREETING']) {
             const candidate = bindings[key];
-            if (typeof candidate !== 'string') {
+            if(typeof candidate !== 'string') {
                 console.error(`environment binding ${JSON.stringify(key)} is missing or not a string`);
                 return new Response('internal error', { status: 500 });
             }
@@ -12,7 +12,8 @@ export default {
         }
         const greeting = await Promise.resolve(projected.GREETING);
         return new Response([greeting, projected.ZONE, new URL(request.url).pathname].join(' '), {
-            status: 200, headers: { 'content-type': 'text/plain; charset=utf-8' },
+            status: 200,
+            headers: { 'content-type': 'text/plain; charset=utf-8' },
         });
     },
 };

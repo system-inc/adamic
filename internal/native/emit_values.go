@@ -42,8 +42,9 @@ func cType(valueType ir.Type) string {
 	case ir.String:
 		return "adamic_string *"
 	}
-	// A type with no case here has no C representation yet. Falling back to a string pointer would
-	// compile a value of it as one, silently (#tky5538).
+	// Invariant: the switch above names every ir.Type a lowered value carries; a type with no case
+	// has no C representation yet. Falling back to a string pointer would compile a value of it as
+	// one, silently (#tky5538).
 	panic(fmt.Sprintf("native: compiler bug: no C type for ir.Type %d", valueType))
 }
 
@@ -93,7 +94,7 @@ func cNumber(value float64) string {
 }
 
 // absent is an omitted argument, distinct from an uninitialized local's placeholder.
-// References use NULL; scalar optionals carry their explicit absence bit.
+// References use `NULL`; scalar optionals carry their explicit absence bit.
 func absent(valueType ir.Type) string {
 	if valueType.IsMaybe() {
 		return zero(valueType)
@@ -101,6 +102,8 @@ func absent(valueType ir.Type) string {
 	if valueType.IsReference() {
 		return "NULL"
 	}
+	// Invariant: a call omits only an optional parameter, whose type admits undefined, so it is a
+	// maybe or a reference; the callers reading an argument count test for one of those first.
 	panic("native: omitted argument has no undefined representation")
 }
 

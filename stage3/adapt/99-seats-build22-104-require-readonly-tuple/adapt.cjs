@@ -13,8 +13,9 @@ function argumentType(text) {
     assert.equal(ts.version, '6.0.3');
     const source = ts.createSourceFile(relative, text, ts.ScriptTarget.Latest, true);
     assert.equal(source.parseDiagnostics.length, 0);
-    const aliases = source.statements.filter(node =>
-        ts.isTypeAliasDeclaration(node) && node.name.text === 'RequireOrImportCall');
+    const aliases = source.statements.filter(
+        (node) => ts.isTypeAliasDeclaration(node) && node.name.text === 'RequireOrImportCall',
+    );
     assert.equal(aliases.length, 1, 'expected one RequireOrImportCall');
     const type = aliases[0].type;
     assert(ts.isIntersectionTypeNode(type) && type.types.length === 2);
@@ -32,7 +33,7 @@ function argumentType(text) {
 function plan(text) {
     const type = argumentType(text);
     const actual = type.getText();
-    if (actual === readonlyTuple) return text;
+    if(actual === readonlyTuple) return text;
     assert.equal(actual, mutableTuple, 'unreviewed RequireOrImportCall.arguments');
     return text.slice(0, type.getStart()) + readonlyTuple + text.slice(type.end);
 }
@@ -41,14 +42,14 @@ function adapt(tree) {
     const file = path.join(tree, relative);
     const text = fs.readFileSync(file, 'utf8');
     const output = plan(text);
-    if (output === text) return { files: 0, edits: 0 };
+    if(output === text) return { files: 0, edits: 0 };
     assert.equal(fs.readFileSync(file, 'utf8'), text, 'source changed during adaptation');
     fs.writeFileSync(file, output);
     return { files: 1, edits: 1 };
 }
 
 module.exports = { argumentType, plan, relative };
-if (require.main === module) {
+if(require.main === module) {
     assert.equal(process.argv.length, 3, 'usage: node adapt.cjs <tree>');
     console.log(JSON.stringify(adapt(path.resolve(process.argv[2]))));
 }

@@ -8,20 +8,22 @@ import (
 	"github.com/system-inc/adamic/internal/ir"
 )
 
-func TestNodeFSStatsOptionalCallNullishMutant(t *testing.T) {
-	t.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/node_fs_stats_optional_call.a"))
-	if err != nil {
-		t.Fatal(err)
+func TestNodeFileSystemStatsOptionalCallNullishMutant(test *testing.T) {
+	test.Parallel()
+	path, absolutePathError := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/node_fs_stats_optional_call.a"),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(t, path)
-	if err != nil {
-		t.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	how := inputRun{directory: filepath.Dir(path)}
-	truth := onNodeWith(t, how, path)
+	truth := onNodeWith(test, how, path)
 	if truth.exitCode != 0 || len(truth.stderr) != 0 {
-		t.Fatalf("Node failed: %+v", truth)
+		test.Fatalf("Node failed: %+v", truth)
 	}
 	changed := 0
 	mutateStringExpressions(reflect.ValueOf(program).Elem(), func(value ir.Expression) ir.Expression {
@@ -42,34 +44,36 @@ func TestNodeFSStatsOptionalCallNullishMutant(t *testing.T) {
 		return effects
 	})
 	if changed != 18 {
-		t.Fatalf("want eighteen removed nullish guards, got %d", changed)
+		test.Fatalf("want eighteen removed nullish guards, got %d", changed)
 	}
-	shared := sharedDirectory(t)
-	bad, _ := inputNatively(t, how, program, shared)
+	shared := sharedDirectory(test)
+	bad, _ := inputNatively(test, how, program, shared)
 	if disagreement(truth, bad) == "" {
-		t.Fatal("native accepted missing-receiver mutant")
+		test.Fatal("native accepted missing-receiver mutant")
 	}
-	bad = inputBackend(t, how, program, shared)
+	bad = inputBackend(test, how, program, shared)
 	if disagreement(truth, bad) == "" {
-		t.Fatal("JavaScript accepted missing-receiver mutant")
+		test.Fatal("JavaScript accepted missing-receiver mutant")
 	}
-	t.Log("removed nullish guards: undefined isFile row, stdout line 15, differs from Node on native and JavaScript")
+	test.Log("removed nullish guards: undefined isFile row, stdout line 15, differs from Node on native and JavaScript")
 }
 
-func TestLibraryOptionalIntrinsicNullGuardMutant(t *testing.T) {
-	t.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/library_optional_intrinsic_null.a"))
-	if err != nil {
-		t.Fatal(err)
+func TestLibraryOptionalIntrinsicNullGuardMutant(test *testing.T) {
+	test.Parallel()
+	path, absolutePathError := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/library_optional_intrinsic_null.a"),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(t, path)
-	if err != nil {
-		t.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	how := inputRun{directory: filepath.Dir(path)}
-	truth := onNodeWith(t, how, path)
+	truth := onNodeWith(test, how, path)
 	if truth.exitCode != 0 || len(truth.stderr) != 0 {
-		t.Fatalf("Node failed: %+v", truth)
+		test.Fatalf("Node failed: %+v", truth)
 	}
 	changed := 0
 	mutateStringExpressions(reflect.ValueOf(program).Elem(), func(value ir.Expression) ir.Expression {
@@ -107,11 +111,13 @@ func TestLibraryOptionalIntrinsicNullGuardMutant(t *testing.T) {
 		return effects
 	})
 	if changed != 1 {
-		t.Fatalf("want one undefined-only guard, got %d", changed)
+		test.Fatalf("want one undefined-only guard, got %d", changed)
 	}
-	bad := inputBackend(t, how, program, sharedDirectory(t))
+	bad := inputBackend(test, how, program, sharedDirectory(test))
 	if disagreement(truth, bad) == "" {
-		t.Fatal("JavaScript accepted undefined-only null receiver mutant")
+		test.Fatal("JavaScript accepted undefined-only null receiver mutant")
 	}
-	t.Log("undefined-only guard: null pop row, stdout line 2, differs from Node on JavaScript; native already represents this null as missing")
+	test.Log(
+		"undefined-only guard: null pop row, stdout line 2, differs from Node on JavaScript; native already represents this null as missing",
+	)
 }

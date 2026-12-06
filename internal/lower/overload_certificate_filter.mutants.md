@@ -17,12 +17,14 @@ reading that overload 2's calls need.
 
 ## m3. The freshness test dropped: every const that doesn't hold an element is fresh
 
-File: internal/lower/overload_certificate_filter.go
+File: internal/lower/lowering_overload_certificate_filter.go
 
 Old:
 
 ```go
-				case initializer.Kind == ast.KindArrayLiteralExpression && len(initializer.AsArrayLiteralExpression().Elements.Nodes) == 0, l.overloadFilterSlice(initializer, array):
+				case initializer.Kind == ast.KindArrayLiteralExpression && len(
+					initializer.AsArrayLiteralExpression().Elements.Nodes,
+				) == 0, lowering.overloadFilterSlice(initializer, array):
 ```
 
 New:
@@ -40,18 +42,20 @@ and "m2 written parameter" stay green.
 
 ## m3name. The freshness test widened: a const initialized to a name is fresh
 
-File: internal/lower/overload_certificate_filter.go
+File: internal/lower/lowering_overload_certificate_filter.go
 
 Old:
 
 ```go
-				case initializer.Kind == ast.KindArrayLiteralExpression && len(initializer.AsArrayLiteralExpression().Elements.Nodes) == 0, l.overloadFilterSlice(initializer, array):
+				case initializer.Kind == ast.KindArrayLiteralExpression && len(
+					initializer.AsArrayLiteralExpression().Elements.Nodes,
+				) == 0, lowering.overloadFilterSlice(initializer, array):
 ```
 
 New:
 
 ```go
-				case initializer.Kind == ast.KindArrayLiteralExpression && len(initializer.AsArrayLiteralExpression().Elements.Nodes) == 0, l.overloadFilterSlice(initializer, array), ast.IsIdentifier(initializer):
+				case initializer.Kind == ast.KindArrayLiteralExpression && len(initializer.AsArrayLiteralExpression().Elements.Nodes) == 0, lowering.overloadFilterSlice(initializer, array), ast.IsIdentifier(initializer):
 ```
 
 Observed (J-5fnqd1q): only `TestOverloadCertificateFilterNegativesStayRefused/m1_outer_alias` reds, so that row is
@@ -59,18 +63,18 @@ held by the freshness test alone. Every pin and the other negatives stay green.
 
 ## m4. The parameter's reads unjudged: overloadFilterParameterRead answers true
 
-File: internal/lower/overload_certificate_filter.go
+File: internal/lower/lowering_overload_certificate_filter.go
 
 Old:
 
 ```go
-func (l *lowering) overloadFilterParameterRead(reference *ast.Node, array *ast.Symbol) bool {
+func (lowering *lowering) overloadFilterParameterRead(reference *ast.Node, array *ast.Symbol) bool {
 ```
 
 New:
 
 ```go
-func (l *lowering) overloadFilterParameterRead(reference *ast.Node, array *ast.Symbol) bool {
+func (lowering *lowering) overloadFilterParameterRead(reference *ast.Node, array *ast.Symbol) bool {
 	return true
 ```
 

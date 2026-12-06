@@ -1,5 +1,7 @@
 import { performance } from './barrel.a';
-function helper(): number { return performance.mark(); }
+function helper(): number {
+    return performance.mark();
+}
 const mark = performance.mark;
 console.log(`${performance.count}:${helper()}:${mark()}:${performance.count}`);
 console.log(`${mark === performance.mark}`);

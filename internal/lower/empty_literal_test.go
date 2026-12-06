@@ -6,8 +6,8 @@ import (
 	"github.com/system-inc/adamic/internal/ir"
 )
 
-func TestNestedEmptyArrayElementKinds(t *testing.T) {
-	t.Parallel()
+func TestNestedEmptyArrayElementKinds(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct {
 		name, source string
 		kind         ir.Type
@@ -19,44 +19,61 @@ func TestNestedEmptyArrayElementKinds(t *testing.T) {
 		{"objects", `const cases = [[{ text: 'text' }], []];`, ir.Object},
 		{"union", `const cases: (number[] | string[])[] = [[]];`, ir.Number},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			program, err := lowerSource(t, probe.source)
-			if err != nil {
-				t.Fatal(err)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			program, lowerSourceError := lowerSource(test, probe.source)
+			if lowerSourceError != nil {
+				test.Fatal(lowerSourceError)
 			}
-			outer := program.Main[0].(ir.Declare).Value.(ir.ArrayLiteral)
+			declared, isDeclare := program.Main[0].(ir.Declare)
+			if !isDeclare {
+				test.Fatalf("main's first statement is a %T, want the declaration of cases", program.Main[0])
+			}
+			outer, isLiteral := declared.Value.(ir.ArrayLiteral)
+			if !isLiteral {
+				test.Fatalf("cases is declared as a %T, want an array literal", declared.Value)
+			}
 			found := false
 			for _, value := range outer.Elements {
-				literal := value.(ir.ArrayLiteral)
+				literal, isElementLiteral := value.(ir.ArrayLiteral)
+				if !isElementLiteral {
+					test.Fatalf("an element of cases is a %T, want an array literal", value)
+				}
 				if len(literal.Elements) == 0 {
 					found = true
 					if literal.Element != probe.kind && !(probe.name == "union" && literal.Element == ir.String) {
-						t.Fatalf("empty element kind %v, want %v", literal.Element, probe.kind)
+						test.Fatalf("empty element kind %v, want %v", literal.Element, probe.kind)
 					}
 				}
 			}
 			if !found {
-				t.Fatal("empty literal absent")
+				test.Fatal("empty literal absent")
 			}
 		})
 	}
 }
 
-func TestEmptyLiteralGenericReturnUsesSamePath(t *testing.T) {
-	t.Parallel()
-	program, err := lowerSource(t, `function empty<T>(): T[] { return [] as T[]; }
+func TestEmptyLiteralGenericReturnUsesSamePath(test *testing.T) {
+	test.Parallel()
+	program, lowerSourceError := lowerSource(test, `function empty<T>(): T[] { return [] as T[]; }
 interface Item { readonly text: string; }
 empty<number>(); empty<Item>();`)
-	if err != nil {
-		t.Fatal(err)
+	if lowerSourceError != nil {
+		test.Fatal(lowerSourceError)
 	}
 	kinds := map[ir.Type]int{}
 	for _, function := range program.Functions {
-		literal := function.Body[0].(ir.Return).Value.(ir.ArrayLiteral)
+		returned, isReturn := function.Body[0].(ir.Return)
+		if !isReturn {
+			test.Fatalf("%s's first statement is a %T, want its return", function.Name, function.Body[0])
+		}
+		literal, isLiteral := returned.Value.(ir.ArrayLiteral)
+		if !isLiteral {
+			test.Fatalf("%s returns a %T, want an array literal", function.Name, returned.Value)
+		}
 		kinds[literal.Element]++
 	}
 	if kinds[ir.Number] != 1 || kinds[ir.Object] != 1 || len(kinds) != 2 {
-		t.Fatalf("generic empty kinds: %v", kinds)
+		test.Fatalf("generic empty kinds: %v", kinds)
 	}
 }

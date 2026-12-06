@@ -12,9 +12,9 @@
 # sandboxed job, is sourced, so each gap the sandboxed road has settled is settled here the same way (#3jge4gw: the reports
 # before it failed on setup gaps, not on the block).
 #
-# The wrapper lays the asked commit as archives: no .git, and gitlinks one level deep, so cohere arrives and
-# cohere/TypeScript is an empty directory (block 2334 on azure-block-1, Nov 12). This script asks git nothing about the
-# tree, lays cohere/TypeScript itself from the machine's own mirror, and keeps every scratch file outside the tree.
+# The wrapper lays the asked commit as archives: no .git, and gitlinks one level deep, so cohere arrives and cohere's
+# TypeScript submodule is an empty directory (block 2334 on azure-block-1, Nov 12). This script asks git nothing about
+# the tree, lays that submodule itself from the machine's own mirror, and keeps every scratch file outside the tree.
 set -u
 
 mirrors=${BLOCK_REPORT_MIRRORS:-/var/lib/loom/mirrors}
@@ -59,15 +59,17 @@ echo "block-report: TMPDIR is $TMPDIR, over the preamble's $preambleTemporary, a
 
 # The commit: the wrapper's word for it when it gives one (#sgn0nk9), else git's when the tree is a checkout.
 sha=${LOOM_JOB_COMMIT:-$(git rev-parse --verify 'HEAD^{commit}' 2> /dev/null || echo "unnamed: the wrapper gives no commit and the tree has no .git")}
-# cohere/TypeScript's pin, as the tree's own constant states it; internal/load's pin test holds it to the gitlink.
-typescriptCommit=$(sed -n 's/^const TypeScriptGoCommit = "\([0-9a-f]\{40\}\)"$/\1/p' internal/corpusfiles/files.go)
-[ "${#typescriptCommit}" = 40 ] || { echo "block-report: internal/corpusfiles/files.go names no TypeScriptGoCommit, so nothing ran"; exit 64; }
+# cohere's TypeScript submodule's pin, as the tree's own constant states it; internal/load's pin test holds it to the
+# gitlink.
+typescriptCommit=$(sed -n 's/^const TypeScriptGoCommit = "\([0-9a-f]\{40\}\)"$/\1/p' internal/corpus_files/files.go)
+[ "${#typescriptCommit}" = 40 ] || { echo "block-report: internal/corpus_files/files.go names no TypeScriptGoCommit, so nothing ran"; exit 64; }
 echo "block-report: the tree at $sha, as laid: $([ -e .git ] && echo "a checkout" || echo "an archive with no .git")"
 
-# cohere/TypeScript: go.mod replaces github.com/microsoft/TypeScript/tsc with ./cohere/TypeScript/tsc and go.work uses it,
-# so an empty directory fails every go command at module load. Lay it from root's mirror, read only, or stop here. Its
-# path is the one cohere's own .gitmodules names, read by the preamble's cohere_typescript_path, so it follows cohere when
-# cohere moves it.
+# cohere/libraries/typescript_go: go.mod replaces github.com/microsoft/TypeScript/tsc with
+# ./cohere/libraries/typescript_go/tsc and go.work uses it, so an empty directory fails every go command at module load.
+# Lay it from root's mirror, read only, or stop here. Its path is the one cohere's own .gitmodules names, read by the
+# preamble's cohere_typescript_path, so it follows cohere when cohere moves it.
+
 cohereTypeScript="cohere/$(cohere_typescript_path)" || { echo "block-report: cohere's TypeScript submodule has no path to read from cohere/.gitmodules, in its words above, so nothing ran"; exit 64; }
 if [ -f "$cohereTypeScript/tsc/go.mod" ]; then
 	echo "block-report: $cohereTypeScript is laid already"
@@ -93,15 +95,15 @@ else
 	echo "block-report: $cohereTypeScript laid by the job at $typescriptCommit from $mirror"
 fi
 
-# The image's TypeScript source is root's, and internal/buildcache.PinnedGit reads it with no configuration that could
+# The image's TypeScript source is root's, and internal/build_cache.PinnedGit reads it with no configuration that could
 # name it safe, so the job reads a copy of its own (J-r6ctetr, Nov 12). The preamble's sandboxed_typescript_source makes
 # it, and the products below read it (#3jge4gw).
 sandboxed_typescript_source || { echo "block-report: sandboxed_typescript_source failed, in its words above, so nothing ran"; exit 64; }
 
 # node_modules for each npm project the image cached, installed offline from its cache by the preamble's sandboxed_npm, but
 # only where the project's own .gitignore keeps node_modules out of the tree. Any other project's dependencies
-# environment.sh lays outside the tree, and an install in cloud/markdown-width left a node_modules that markdowninline's
-# corpus walk read as untracked files (#3jge4gw).
+# environment.sh lays outside the tree, and an install in cloud/markdown-width left a node_modules that
+# markdown_inline's corpus walk read as untracked files (#3jge4gw).
 npmProjects=""
 for project in ${BLOCK_REPORT_NPM_PROJECTS:-}; do
 	if ! grep -qxE 'node_modules/?' "$project/.gitignore" 2> /dev/null; then
@@ -124,7 +126,7 @@ fi
 export ADAMIC_GATE_UNCACHED=1 ADAMIC_TEST_WASI=1 ADAMIC_ORACLE_WASI=1 ADAMIC_GATE_COHERE=1
 echo "block-report: products and tests run under the gate's ADAMIC_GATE_UNCACHED=1 ADAMIC_TEST_WASI=1 ADAMIC_ORACLE_WASI=1 ADAMIC_GATE_COHERE=1"
 
-# The flags the house builds every product with (internal/buildcache.ReproducibleGoFlags), so a binary's bytes are a
+# The flags the house builds every product with (internal/build_cache.ReproducibleGoFlags), so a binary's bytes are a
 # function of its sources and not of this checkout's path or commit.
 reproducible="-trimpath -ldflags=-buildid= -buildvcs=false"
 started=$(date -u +%FT%TZ)
@@ -362,7 +364,7 @@ def first_failures(stream, name):
             lines = stream['buildOutput'].get(stream['failedBuild'].get(package, ''), []) + stream['packageOutput'][package]
         shown = [line.rstrip()[:240] for line in lines if line.strip() and not line.startswith(('=== RUN', '=== PAUSE', '=== CONT'))]
         # Its first four lines and its last ten: a test's own log lines come first and its failure last, so a cut at the
-        # front alone showed markdowninline's corpus log and never its cause (J-es4wbkq).
+        # front alone showed markdown_inline's corpus log and never its cause (J-es4wbkq).
         kept = shown if len(shown) <= 14 else shown[:4] + ['... %d lines ...' % (len(shown) - 14)] + shown[-10:]
         print(json.dumps({'package': package, 'stream': name, 'firstFailure': first, 'lines': kept}))
 

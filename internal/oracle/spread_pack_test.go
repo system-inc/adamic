@@ -22,60 +22,99 @@ import (
 // boxes are constant) and o20 (a string, retained once) are held to the leak check. o18's own rest of
 // number | undefined is copied by segment too and read, a fixed argument between two spreads.
 
-func TestSpreadPackAlikeAgreesWithNode(t *testing.T) {
-	t.Parallel()
-	for _, name := range []string{"o01-number-spread-into-union-rest", "o02-number-fixed-into-union-parameter", "o03-string-spread-into-union-rest", "o04-boolean-spread-into-union-rest", "o05-number-after-spread", "o06-method-number-spread", "o07-function-value-number-spread", "o08-function-value-string-spread", "o09-function-value-fixed-beside-spread", "o10-function-value-layout-union-rest-beside-string-spread", "o11-function-value-layout-union-rest", "o12-function-value-two-union-rests-string-spread", "o13-function-value-number-rests-apart", "o14-function-declarations-union-rest-beside-number-rest", "o15-function-value-maybe-number-slot", "o18-function-value-maybe-number-rest-fixed-between-spreads", "o19-function-value-layout-boolean-segment", "o20-function-value-layout-reference-segment"} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			path, err := filepath.Abs(filepath.Join("testdata", "spread_pack", name+".ts"))
-			if err != nil {
-				t.Fatal(err)
+func TestSpreadPackAlikeAgreesWithNode(test *testing.T) {
+	test.Parallel()
+	for _, name := range []string{
+		"o01-number-spread-into-union-rest",
+		"o02-number-fixed-into-union-parameter",
+		"o03-string-spread-into-union-rest",
+		"o04-boolean-spread-into-union-rest",
+		"o05-number-after-spread",
+		"o06-method-number-spread",
+		"o07-function-value-number-spread",
+		"o08-function-value-string-spread",
+		"o09-function-value-fixed-beside-spread",
+		"o10-function-value-layout-union-rest-beside-string-spread",
+		"o11-function-value-layout-union-rest",
+		"o12-function-value-two-union-rests-string-spread",
+		"o13-function-value-number-rests-apart",
+		"o14-function-declarations-union-rest-beside-number-rest",
+		"o15-function-value-maybe-number-slot",
+		"o18-function-value-maybe-number-rest-fixed-between-spreads",
+		"o19-function-value-layout-boolean-segment",
+		"o20-function-value-layout-reference-segment",
+	} {
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
+			path, absolutePathError := filepath.Abs(filepath.Join("testdata", "spread_pack", name+".ts"))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			truth := onNode(t, path)
+			truth := onNode(test, path)
 			if truth.exitCode != 0 {
-				t.Fatalf("Node stopped: %+v", truth)
+				test.Fatalf("Node stopped: %+v", truth)
 			}
-			program, err := lowered(t, path)
-			if err != nil {
-				t.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
-			got, binary := natively(t, program)
-			for backend, run := range map[string]run{"sanitized": got, "release": released(t, program), "JavaScript": onJavaScriptBackend(t, program)} {
+			got, binary := natively(test, program)
+			for backend, run := range map[string]run{
+				"sanitized":  got,
+				"release":    released(test, program),
+				"JavaScript": onJavaScriptBackend(test, program),
+			} {
 				if difference := disagreement(truth, run); difference != "" {
-					t.Errorf("%s: %s; Node %q, got %q; stderr %q", backend, difference, truth.stdout, run.stdout, run.stderr)
+					test.Errorf(
+						"%s: %s; Node %q, got %q; stderr %q",
+						backend,
+						difference,
+						truth.stdout,
+						run.stdout,
+						run.stderr,
+					)
 				}
 			}
-			if leaked := leaks(t, program, binary); leaked != "" {
-				t.Fatal(leaked)
+			if leaked := leaks(test, program, binary); leaked != "" {
+				test.Fatal(leaked)
 			}
 		})
 	}
 }
 
-func TestSpreadPackUnlikeStops(t *testing.T) {
-	t.Parallel()
+func TestSpreadPackUnlikeStops(test *testing.T) {
+	test.Parallel()
 	const union = "union of differently held members"
 	for _, row := range []struct{ name, where, what string }{
 		// After the empty spread, 7 lands in first or in rest, which read it differently, so there's no one
 		// type to make it; it's boxed for rest, which first would read as a number's bits.
-		{"o16-number-after-spread-into-two-slot-types", "3:13", "a call with a spread passing a " + union + " where the callee's slots read as a number | undefined and a " + union},
+		{"o16-number-after-spread-into-two-slot-types", "5:13", "a call with a spread passing a " +
+			union +
+			" where the callee's slots read as a number | undefined and a " +
+			union},
 		// lead's own signature reads 7 alike, but its type admits show, whose first the layout reads as a union.
 		// After the spread, where 7 lands is known only at run time, and a fixed slot converts nothing.
-		{"o17-function-value-number-after-spread-into-layout-fixed-slot", "5:13", "a call with a spread through a function value whose layout reads a " + union + " where the call packs a number"},
+		{
+			"o17-function-value-number-after-spread-into-layout-fixed-slot",
+			"9:13",
+			"a call with a spread through a function value whose layout reads a " +
+				union +
+				" where the call packs a number",
+		},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			path, err := filepath.Abs(filepath.Join("testdata", "spread_pack", row.name+".ts"))
-			if err != nil {
-				t.Fatal(err)
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			path, absolutePathError := filepath.Abs(filepath.Join("testdata", "spread_pack", row.name+".ts"))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			if truth := onNode(t, path); truth.exitCode != 0 {
-				t.Fatalf("Node stopped: %+v", truth)
+			if truth := onNode(test, path); truth.exitCode != 0 {
+				test.Fatalf("Node stopped: %+v", truth)
 			}
-			_, err = lowered(t, path)
+			_, loweredError := lowered(test, path)
 			var gap *lower.NotYet
-			if !errors.As(err, &gap) || gap.What != row.what || !strings.HasSuffix(gap.Where, ":"+row.where) {
-				t.Fatalf("got %v; want NotYet at :%s, %q", err, row.where, row.what)
+			if !errors.As(loweredError, &gap) || gap.What != row.what || !strings.HasSuffix(gap.Where, ":"+row.where) {
+				test.Fatalf("got %v; want NotYet at :%s, %q", loweredError, row.where, row.what)
 			}
 		})
 	}

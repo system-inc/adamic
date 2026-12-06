@@ -11,8 +11,8 @@ import (
 // keeps for it. An honest value passes a checked read and a plain one alike, so this is what shows the check
 // behavior can't. A read marked but stripped of its view would read the field raw, the mutant where readiness
 // strips the view anyway, so it fails t.
-func widenedReadsOf(t *testing.T, program *ir.Program, name string) (checked, other int) {
-	t.Helper()
+func widenedReadsOf(test *testing.T, program *ir.Program, name string) (checked, other int) {
+	test.Helper()
 	inspect := func(node any) bool {
 		read, isProperty := node.(ir.Property)
 		if !isProperty || read.Name != name || read.ViewWhere == "" {
@@ -22,7 +22,11 @@ func widenedReadsOf(t *testing.T, program *ir.Program, name string) (checked, ot
 		case !program.WidenedReads[ir.WidenedReadKey(read)]:
 			other++
 		case read.View == "":
-			t.Errorf("%s: the read of %s is marked widened but has no view, so it reads the field raw", read.ViewWhere, name)
+			test.Errorf(
+				"%s: the read of %s is marked widened but has no view, so it reads the field raw",
+				read.ViewWhere,
+				name,
+			)
 		default:
 			checked++
 		}

@@ -5,6 +5,6 @@ type Circle = { readonly kind: 'Circle'; readonly radius: number };
 type Square = { readonly kind: 'Square'; readonly side: number };
 type Shape = Circle | Square;
 function radius<T extends Shape>(shape: T): number {
-	return (shape as Circle).radius;
+    return (shape as Circle).radius;
 }
 console.log(`radius ${radius({ kind: 'Circle', radius: 2 })}`);

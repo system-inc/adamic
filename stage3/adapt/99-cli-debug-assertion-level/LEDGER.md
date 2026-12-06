@@ -86,7 +86,7 @@ npm install --no-audit --no-fund typescript@6.0.3
 Save this as repro.cjs and run `node repro.cjs` with `NODE_ENV` unset:
 
 ```js
-const ts = require("typescript");
+const ts = require('typescript');
 // With NODE_ENV unset, loading typescript set the assertion level to None.
 ts.Debug.assertNode(undefined, ts.isIdentifier);
 ts.Debug.setAssertionLevel(ts.AssertionLevel.Normal);

@@ -13,13 +13,13 @@ import (
 // closureLinksPerRecord is the closure arm as it was before closureGroups: every function value related
 // to proven on its own, in closureRecords' order, and its captured cells added when it relates. The
 // grouped arm must give exactly these links, in this order.
-func closureLinksPerRecord(l *lowering, proven *checker.Type) []cycleNode {
+func closureLinksPerRecord(lowering *lowering, proven *checker.Type) []cycleNode {
 	links := []cycleNode{}
-	for _, closure := range l.closureRecords {
-		if !l.checker.IsTypeAssignableTo(closure.proven, proven) {
+	for _, closure := range lowering.closureRecords {
+		if !lowering.checker.IsTypeAssignableTo(closure.proven, proven) {
 			continue
 		}
-		for _, local := range l.closureLinks(closure) {
+		for _, local := range lowering.closureLinks(closure) {
 			links = append(links, cycleNode{cell: local + 1})
 		}
 	}
@@ -33,19 +33,33 @@ func closureLinksPerRecord(l *lowering, proven *checker.Type) []cycleNode {
 // value of type one, whose first value captures nothing and whose next captures only a number, is found.
 // Mutants: (a) values not grouped by type, and each query count is 5; (b) a value that captured nothing
 // related too, and each count is 3; a group keeping its first value's links alone, and holder goes unreached.
-func TestClosureArmRelatesEachCapturingTypeOnce(t *testing.T) {
-	t.Parallel()
-	f, types := cycleIndexTypes(t, `declare const one: (value: number) => number; declare const other: (text: string) => string; declare const none: () => void; declare const holder: { back: number }; declare const count: number;`)
+func TestClosureArmRelatesEachCapturingTypeOnce(test *testing.T) {
+	test.Parallel()
+	finder, types := cycleIndexTypes(
+		test,
+		`declare const one: (value: number) => number; declare const other: (text: string) => string; declare const none: () => void; declare const holder: { back: number }; declare const count: number;`,
+	)
 	for _, name := range []string{"one", "other", "none", "holder", "count"} {
 		if types[name] == nil {
-			t.Fatalf("no type for %s", name)
+			test.Fatalf("no type for %s", name)
 		}
 	}
-	l := f.l
-	l.result.Locals = []ir.Local{{Name: "held", Function: -1, Captured: true}, {Name: "tally", Function: -1, Captured: true}, {Name: "total", Function: -1, Captured: true}}
-	l.localTypes = map[int]*checker.Type{0: types["holder"], 1: types["count"], 2: types["count"]}
-	l.result.Functions = []ir.Function{{}, {}, {Environment: []int{1}}, {Environment: []int{0}}, {Environment: []int{2}}, {}}
-	l.closureRecords = []closureRecord{
+	lowering := finder.lowering
+	lowering.result.Locals = []ir.Local{
+		{Name: "held", Function: -1, Captured: true},
+		{Name: "tally", Function: -1, Captured: true},
+		{Name: "total", Function: -1, Captured: true},
+	}
+	lowering.localTypes = map[int]*checker.Type{0: types["holder"], 1: types["count"], 2: types["count"]}
+	lowering.result.Functions = []ir.Function{
+		{},
+		{},
+		{Environment: []int{1}},
+		{Environment: []int{0}},
+		{Environment: []int{2}},
+		{},
+	}
+	lowering.closureRecords = []closureRecord{
 		{proven: types["one"], function: 0},
 		{proven: types["none"], function: 1},
 		{proven: types["one"], function: 2},
@@ -63,23 +77,29 @@ func TestClosureArmRelatesEachCapturingTypeOnce(t *testing.T) {
 		"none":  {},
 	}
 	for _, name := range []string{"one", "other", "none"} {
-		asked := f.closureQueries
-		links := f.closureLinksTo(types[name])
-		if queries := f.closureQueries - asked; queries != 2 {
-			t.Errorf("relating the values to %s asked %d queries, want 2, one for each type whose values captured something", name, queries)
+		asked := finder.closureQueries
+		links := finder.closureLinksTo(types[name])
+		if queries := finder.closureQueries - asked; queries != 2 {
+			test.Errorf(
+				"relating the values to %s asked %d queries, want 2, one for each type whose values captured something",
+				name,
+				queries,
+			)
 		}
 		if !reflect.DeepEqual(links, want[name]) {
-			t.Errorf("links to %s: got %v, want %v", name, links, want[name])
+			test.Errorf("links to %s: got %v, want %v", name, links, want[name])
 		}
-		if perRecord := closureLinksPerRecord(l, types[name]); !reflect.DeepEqual(links, perRecord) {
-			t.Errorf("links to %s: grouped %v, per value %v", name, links, perRecord)
+		if perRecord := closureLinksPerRecord(lowering, types[name]); !reflect.DeepEqual(links, perRecord) {
+			test.Errorf("links to %s: grouped %v, per value %v", name, links, perRecord)
 		}
 	}
-	if !f.reaches(types["one"], cycleNode{proven: types["holder"]}) {
-		t.Error("a value of type one reaches no holder, though the second of its values that captured something captured one")
+	if !finder.reaches(types["one"], cycleNode{proven: types["holder"]}) {
+		test.Error(
+			"a value of type one reaches no holder, though the second of its values that captured something captured one",
+		)
 	}
-	if f.reaches(types["none"], cycleNode{proven: types["holder"]}) {
-		t.Error("a value of type none reaches a holder, though none of its values captured anything")
+	if finder.reaches(types["none"], cycleNode{proven: types["holder"]}) {
+		test.Error("a value of type none reaches a holder, though none of its values captured anything")
 	}
 }
 
@@ -87,8 +107,8 @@ func TestClosureArmRelatesEachCapturingTypeOnce(t *testing.T) {
 // in the per-value arm's order, and asks one query for each distinct type of a value that captured something.
 // The program lowers with no refusal both ways, and a cycle through a closure stays refused ("a closure in a
 // cell it captures", TestWhatZeroOneRefusesIsRefusedWithAFix).
-func TestClosureArmMatchesThePerValueArm(t *testing.T) {
-	t.Parallel()
+func TestClosureArmMatchesThePerValueArm(test *testing.T) {
+	test.Parallel()
 	source := "function make(n: number): (from: number) => number {\n" +
 		"\treturn (from: number): number => from * n;\n" +
 		"}\n" +
@@ -102,16 +122,16 @@ func TestClosureArmMatchesThePerValueArm(t *testing.T) {
 		"\treturn scale(2) + again(3) + twice(1) + shift(4) + other(5) + (label(\"a\") === \"a1\" ? 1 : 0);\n" +
 		"}\n" +
 		"console.log(`${run(1)}`);\n"
-	loaded, err := load.Load([]string{writeAgreementSource(t, "main.a", source)})
-	if err != nil {
-		t.Fatalf("Load: %v", err)
+	loaded, loadError := load.Load([]string{writeAgreementSource(test, "main.a", source)})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
 	entry := loaded.Files()[0]
 	check, release := loaded.Checker(context.Background(), entry)
-	t.Cleanup(release)
-	lowered, err := lowerChecked(loaded, check, entry, nil, false, false)
-	if err != nil {
-		t.Fatal(err)
+	test.Cleanup(release)
+	lowered, lowerCheckedError := lowerChecked(loaded, check, entry, nil, false, false)
+	if lowerCheckedError != nil {
+		test.Fatal(lowerCheckedError)
 	}
 	capturing := map[*checker.Type]bool{}
 	captureless := 0
@@ -129,18 +149,33 @@ func TestClosureArmMatchesThePerValueArm(t *testing.T) {
 		}
 	}
 	if len(capturing) < 2 || captureless == 0 {
-		t.Fatalf("the program's %d function values hold %d capturing types and %d values that capture nothing; the pin needs at least 2 and 1", len(lowered.closureRecords), len(capturing), captureless)
+		test.Fatalf(
+			"the program's %d function values hold %d capturing types and %d values that capture nothing; the pin needs at least 2 and 1",
+			len(lowered.closureRecords),
+			len(capturing),
+			captureless,
+		)
 	}
-	finder := &cycleFinder{l: lowered}
+	finder := &cycleFinder{lowering: lowered}
 	for _, target := range targets {
 		asked := finder.closureQueries
 		links := finder.closureLinksTo(target)
 		if queries := finder.closureQueries - asked; queries != len(capturing) {
-			t.Errorf("relating the values to %s asked %d queries, want %d", check.TypeToString(target), queries, len(capturing))
+			test.Errorf(
+				"relating the values to %s asked %d queries, want %d",
+				check.TypeToString(target),
+				queries,
+				len(capturing),
+			)
 		}
 		if perRecord := closureLinksPerRecord(lowered, target); !reflect.DeepEqual(links, perRecord) {
-			t.Errorf("links to %s: grouped %v, per value %v", check.TypeToString(target), links, perRecord)
+			test.Errorf("links to %s: grouped %v, per value %v", check.TypeToString(target), links, perRecord)
 		}
 	}
-	t.Logf("%d function values, %d capturing types, %d capturing nothing", len(lowered.closureRecords), len(capturing), captureless)
+	test.Logf(
+		"%d function values, %d capturing types, %d capturing nothing",
+		len(lowered.closureRecords),
+		len(capturing),
+		captureless,
+	)
 }

@@ -4,16 +4,17 @@ import { panic } from 'adamic';
 // catch's to take. Node, native and the JavaScript backend each print "in the try", "no panic" and
 // "in the try", then exit 70 with "adamic: panic: panic inside try".
 function respond(path: string): string {
-	try {
-		console.log('in the try');
-		if (path === '/panic') {
-			panic('panic inside try');
-		}
-		return 'no panic';
-	} catch {
-		console.log('caught a panic: never seen');
-		return 'caught';
-	}
+    try {
+        console.log('in the try');
+        if(path === '/panic') {
+            panic('panic inside try');
+        }
+        return 'no panic';
+    }
+    catch {
+        console.log('caught a panic: never seen');
+        return 'caught';
+    }
 }
 console.log(respond('/ok'));
 console.log(respond('/panic'));

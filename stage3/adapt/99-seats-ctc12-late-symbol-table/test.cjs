@@ -14,13 +14,21 @@ const utilities = 'src/compiler/utilities.ts';
 const originalCall = 'const lateSymbols = createSymbolTable() as Map<__String, TransientSymbol>;';
 const typedCall = 'const lateSymbols = createSymbolTable<TransientSymbol>();';
 const signature = 'export function createSymbolTable(symbols?: readonly Symbol[]): SymbolTable {';
-const generic = 'export function createSymbolTable<S extends Symbol = Symbol>(symbols?: readonly NoInfer<S>[]): Map<__String, S> {';
+const generic =
+    'export function createSymbolTable<S extends Symbol = Symbol>(symbols?: readonly NoInfer<S>[]): Map<__String, S> {';
 const oldMap = '    const result = new Map<__String, Symbol>();';
 const newMap = '    const result = new Map<__String, S>();';
 
 function snapshot(side) {
-    return Object.fromEntries([checker, utilities].map(file => [file, execFileSync('git',
-        ['-C', tree, 'show', `${ref}-${side}:${file}`], { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 })]));
+    return Object.fromEntries(
+        [checker, utilities].map((file) => [
+            file,
+            execFileSync('git', ['-C', tree, 'show', `${ref}-${side}:${file}`], {
+                encoding: 'utf8',
+                maxBuffer: 8 * 1024 * 1024,
+            }),
+        ]),
+    );
 }
 const before = snapshot('before');
 const after = snapshot('after');
@@ -34,8 +42,7 @@ test('site 1 family 188: specialized call and producer types', () => {
     assert.equal(after[checker].split(typedCall).length, 2, 'one specialized call in after');
     assert.equal(after[checker], once(before[checker], originalCall, typedCall));
     const newline = before[utilities].includes('\r\n') ? '\r\n' : '\n';
-    assert.equal(after[utilities], once(before[utilities], signature + newline + oldMap,
-        generic + newline + newMap));
+    assert.equal(after[utilities], once(before[utilities], signature + newline + oldMap, generic + newline + newMap));
     assert.deepEqual(plan(before), after);
 });
 
@@ -50,8 +57,11 @@ test('changed lateSymbols statement refuses', () => {
 
 test('changed allocation refuses', () => {
     const newline = before[utilities].includes('\r\n') ? '\r\n' : '\n';
-    const changed = once(before[utilities], signature + newline + oldMap,
-        signature + newline + oldMap.replace('Symbol>()', 'TransientSymbol>()'));
+    const changed = once(
+        before[utilities],
+        signature + newline + oldMap,
+        signature + newline + oldMap.replace('Symbol>()', 'TransientSymbol>()'),
+    );
     assert.throws(() => plan({ ...before, [utilities]: changed }), /createSymbolTable: producer snapshot drift/);
 });
 

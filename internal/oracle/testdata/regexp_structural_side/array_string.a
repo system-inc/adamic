@@ -1,3 +1,5 @@
-interface Maybe { test?: (text: string) => boolean }
+interface Maybe {
+    test?: (text: string) => boolean;
+}
 const values: Maybe[] = [/a/];
-console.log(values.map(v => String(v.test?.('a'))).join(','));
+console.log(values.map((v) => String(v.test?.('a'))).join(','));

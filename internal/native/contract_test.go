@@ -26,8 +26,8 @@ int main(void) {
 `
 
 // fusingProcessor is the -march that gives clang a fused multiply-add on this machine: none needed on
-// arm64, where every processor has one (every Apple silicon Mac); Haswell, the first x86 with FMA, on
-// an x86 that has it. It says why when there's no FMA to test against.
+// arm64, where every processor has one (every Apple silicon Mac); Haswell, the first x86 with `FMA`, on
+// an x86 that has it. It says why when there's no `FMA` to test against.
 func fusingProcessor() (cpu string, why string, ok bool) {
 	switch goruntime.GOARCH {
 	case "arm64":
@@ -35,17 +35,17 @@ func fusingProcessor() (cpu string, why string, ok bool) {
 	case "amd64":
 		switch goruntime.GOOS {
 		case "linux":
-			cpuinfo, err := os.ReadFile("/proc/cpuinfo")
-			if err != nil {
-				return "", "no /proc/cpuinfo to say whether this x86 has FMA: " + err.Error(), false
+			cpuinfo, readError := os.ReadFile("/proc/cpuinfo")
+			if readError != nil {
+				return "", "no /proc/cpuinfo to say whether this x86 has FMA: " + readError.Error(), false
 			}
 			if !strings.Contains(string(cpuinfo), " fma ") {
 				return "", "this x86 has no FMA (/proc/cpuinfo doesn't list fma)", false
 			}
 			return "haswell", "", true
 		case "darwin":
-			output, err := exec.Command("sysctl", "-n", "hw.optional.fma").Output()
-			if err != nil || strings.TrimSpace(string(output)) != "1" {
+			output, outputError := exec.Command("sysctl", "-n", "hw.optional.fma").Output()
+			if outputError != nil || strings.TrimSpace(string(output)) != "1" {
 				return "", "this Intel Mac has no FMA (sysctl hw.optional.fma isn't 1)", false
 			}
 			return "haswell", "", true
@@ -58,39 +58,55 @@ func fusingProcessor() (cpu string, why string, ok bool) {
 // on a processor that could. This compiles for one that can and runs it here. First it proves the
 // harness can see fusion on this machine at all, by building it with contraction allowed and getting
 // the fused answers; a test that can't fail proves nothing, so that has to differ, or this fails.
-func TestArithmeticIsNeverFused(t *testing.T) {
-	t.Parallel()
+func TestArithmeticIsNeverFused(test *testing.T) {
+	test.Parallel()
 	cpu, why, ok := fusingProcessor()
 	if !ok {
-		// Never on arm64, where it matters most: there FMA is always there and this always runs.
-		t.Skip(why)
+		// Never on arm64, where it matters most: there `FMA` is always there and this always runs.
+		test.Skip(why)
 	}
-	source := filepath.Join(t.TempDir(), "fused.c")
-	if err := os.WriteFile(source, []byte(fusedHarness), 0o644); err != nil {
-		t.Fatal(err)
+	source := filepath.Join(test.TempDir(), "fused.c")
+	if writeError := os.WriteFile(source, []byte(fusedHarness), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	control := filepath.Join(t.TempDir(), "contracted")
+	control := filepath.Join(test.TempDir(), "contracted")
 	arguments := []string{"-std=c11", "-O2", "-ffp-contract=fast", "-o", control, source}
 	if cpu != "" {
 		arguments = append(arguments, "-march="+cpu)
 	}
-	if combined, err := toolchain.Command("clang", arguments...).CombinedOutput(); err != nil {
-		t.Fatalf("clang %v: %v\n%s", arguments, err, combined)
+	if combined, combinedOutputError := toolchain.Command(
+		"clang",
+		arguments...,
+	).CombinedOutput(); combinedOutputError != nil {
+		test.Fatalf("clang %v: %v\n%s", arguments, combinedOutputError, combined)
 	}
-	if got := runWithInput(t, "", control); got == "0 0 0\n" {
-		t.Fatalf("with contraction allowed (-ffp-contract=fast, -march=%q) the harness still printed %q: it can't see fusion on this machine, so it proves nothing", cpu, got)
+	if got := runWithInput(test, "", control); got == "0 0 0\n" {
+		test.Fatalf(
+			"with contraction allowed (-ffp-contract=fast, -march=%q) the harness still printed %q: it can't see fusion on this machine, so it proves nothing",
+			cpu,
+			got,
+		)
 	}
 	for _, sanitize := range []bool{false, true} {
-		binary := filepath.Join(t.TempDir(), "fused")
-		if err := Build(fusedHarness, binary, native_runtime.Options{Sanitize: sanitize, CPU: cpu}); err != nil {
-			t.Fatal(err)
+		binary := filepath.Join(test.TempDir(), "fused")
+		if buildError := Build(
+			fusedHarness,
+			binary,
+			native_runtime.Options{Sanitize: sanitize, Cpu: cpu},
+		); buildError != nil {
+			test.Fatal(buildError)
 		}
-		if got := runWithInput(t, "", binary); got != "0 0 0\n" {
-			t.Errorf("sanitize %v: got %q, want \"0 0 0\\n\", as JavaScript computes it", sanitize, got)
+		if got := runWithInput(test, "", binary); got != "0 0 0\n" {
+			test.Errorf("sanitize %v: got %q, want \"0 0 0\\n\", as JavaScript computes it", sanitize, got)
 		}
 	}
-	if t.Failed() {
+	if test.Failed() {
 		return
 	}
-	t.Logf("%s/%s, -march=%q: contraction allowed fuses, and Build never does, with or without the sanitizers", goruntime.GOOS, goruntime.GOARCH, cpu)
+	test.Logf(
+		"%s/%s, -march=%q: contraction allowed fuses, and Build never does, with or without the sanitizers",
+		goruntime.GOOS,
+		goruntime.GOARCH,
+		cpu,
+	)
 }

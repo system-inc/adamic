@@ -1,6 +1,8 @@
 import { parallelMap } from 'adamic';
 function run(): void {
     const items = [{ value: 1 }];
-    const results = parallelMap(items, ({ value }) => { return { value }; });
+    const results = parallelMap(items, ({ value }) => {
+        return { value };
+    });
 }
 run();

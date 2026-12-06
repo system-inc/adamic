@@ -1,11 +1,17 @@
 // The assignment's function is lowered before the cast that makes count checked, and its read and write
 // are checked all the same.
-interface Root { readonly kind: 'Holder'; }
-interface View extends Root { count: number; }
-function bump(view: View): number {
-	return view.count &&= 7;
+interface Root {
+    readonly kind: 'Holder';
 }
-function initial(): string | number { return 5; }
+interface View extends Root {
+    count: number;
+}
+function bump(view: View): number {
+    return (view.count &&= 7);
+}
+function initial(): string | number {
+    return 5;
+}
 const raw = { kind: 'Holder' as const, count: initial() };
 const base: Root = raw;
 const result = bump(base as View);

@@ -17,15 +17,15 @@ definitions with arguments, the `commentPragmas` table. Each tuple is an
 object-literal property with its full arity visible at construction. These
 are the positions on upstream pin 050880ce59e30b356b686bd3144efe24f875ebc8.
 
-| Definition | Argument literal | Arity |
-| --- | --- | ---: |
-| reference | `src/compiler/types.ts:10242` | 6 |
-| amd-dependency | `src/compiler/types.ts:10253` | 2 |
-| amd-module | `src/compiler/types.ts:10257` | 1 |
-| jsx | `src/compiler/types.ts:10267` | 1 |
-| jsxfrag | `src/compiler/types.ts:10271` | 1 |
-| jsximportsource | `src/compiler/types.ts:10275` | 1 |
-| jsxruntime | `src/compiler/types.ts:10279` | 1 |
+| Definition      | Argument literal              | Arity |
+| --------------- | ----------------------------- | ----: |
+| reference       | `src/compiler/types.ts:10242` |     6 |
+| amd-dependency  | `src/compiler/types.ts:10253` |     2 |
+| amd-module      | `src/compiler/types.ts:10257` |     1 |
+| jsx             | `src/compiler/types.ts:10267` |     1 |
+| jsxfrag         | `src/compiler/types.ts:10271` |     1 |
+| jsximportsource | `src/compiler/types.ts:10275` |     1 |
+| jsxruntime      | `src/compiler/types.ts:10279` |     1 |
 
 `ts-check` and `ts-nocheck` omit args. The two parser lookups read the original
 entries. The classifier checks membership in the table. The named-argument
