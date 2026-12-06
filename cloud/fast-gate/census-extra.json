@@ -10377,5 +10377,25 @@
     "opt_in_off": [
       "ADAMIC_CYCLE_LEDGER_ROOT"
     ]
+  },
+  {
+    "file": "command/steward/renames/replay_test.go",
+    "test": "TestReplayOfWaveOne",
+    "id": "TestReplayOfWaveOne:640761b366edf09fdd9de712be847e27a1c3e15c3570a6598fdb7a611e61c718",
+    "line": 124,
+    "condition": "repositoryDirectory == \"\"",
+    "reads": [
+      "os.Getenv(\"PATH\")",
+      "os.Getenv(replayRepositoryVariable)"
+    ],
+    "callers": [
+      "TestReplayOfWaveOne"
+    ],
+    "message": "\"%s names no repository that holds zero's history, so wave 1 isn't replayed\"",
+    "class": "opt-in-lane",
+    "provides": "The steward's folder-rename replay lane: TestReplayOfWaveOne replays zero's folder wave 1 (25 moves, 84 text-pass files, 7 anchors) against the history of cohere/zero-integrate, which main doesn't hold (main has zero as one commit). It runs only when STEWARD_RENAMES_REPLAY_REPOSITORY names a clone holding that history, by hand, as the test's comment says (Codebase, #fb3707e; green on Home, J-d345m4b and J-80rxk27).",
+    "opt_in_off": [
+      "STEWARD_RENAMES_REPLAY_REPOSITORY"
+    ]
   }
 ]
