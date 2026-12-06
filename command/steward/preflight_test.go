@@ -65,7 +65,7 @@ func (repository changeRepository) commit(files map[string]string, removed ...st
 }
 
 // movedChange builds a base and a candidate on it. The candidate moves the folder tools to scripts while README.md and
-// notes/guide.md still name it, and a log, a dated record, names it too; it moves a csv, adds a file under data/, and
+// guide/start.md still name it, and a log, a dated record, names it too; it moves a csv, adds a file under data/, and
 // adds a line to a log the base already tracks. The candidate is the checkout's `HEAD`.
 func movedChange(test *testing.T) (repository changeRepository, base string, candidate string) {
 	test.Helper()
@@ -73,7 +73,7 @@ func movedChange(test *testing.T) (repository changeRepository, base string, can
 	base = repository.commit(map[string]string{
 		"tools/run.sh":   "echo run\n",
 		"README.md":      "Run tools/run.sh first.\n",
-		"notes/guide.md": "Start here,\nthen run tools/run.sh again.\n",
+		"guide/start.md": "Start here,\nthen run tools/run.sh again.\n",
 		"notes/old.log":  "first\n",
 		"tables/old.csv": "a,b\n",
 	})
@@ -194,7 +194,7 @@ func TestRenamesStepFindsEveryLineAndFailsOnce(test *testing.T) {
 	if run.exitCode != 1 {
 		test.Errorf("verify exited %d, want 1\n%s\n%s", run.exitCode, run.standardOutput, run.standardError)
 	}
-	if places, want := findingPlaces(run.findings), []string{"README.md:1", "notes/guide.md:2"}; !slices.Equal(
+	if places, want := findingPlaces(run.findings), []string{"README.md:1", "guide/start.md:2"}; !slices.Equal(
 		places,
 		want,
 	) {
@@ -222,7 +222,7 @@ func TestRenamesStepPassesWhenNothingNamesAMove(test *testing.T) {
 	repository, base, _ := movedChange(test)
 	fixed := repository.commit(map[string]string{
 		"README.md":      "Run scripts/run.sh first.\n",
-		"notes/guide.md": "Start here,\nthen run scripts/run.sh again.\n",
+		"guide/start.md": "Start here,\nthen run scripts/run.sh again.\n",
 	})
 	run := verifyStep(
 		test,

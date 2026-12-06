@@ -248,6 +248,41 @@ func TestRecordShapesReadPathsAsThePushHookDoes(test *testing.T) {
 	}
 }
 
+// Each record shape is held to a path it holds, and to a path beside it that it doesn't.
+func TestRecordShapesReadPathsAsRecords(test *testing.T) {
+	test.Parallel()
+	for filePath, want := range map[string]string{
+		"stage3/runs/build.log":                               "**/*.log",
+		"verify/catalog/logs/00-whole-control.jsonl":          "**/logs/*.jsonl",
+		"workers/compute/corpus/cases.jsonl":                  "",
+		"stage3/evidence/proof.txt":                           "**/evidence/**",
+		"internal/native/clang_units_evidence/run-mutants.sh": "**/*_evidence/**",
+		"internal/native/evidenced.go":                        "",
+		"stage3/meter/runs/20261007T053859Z.fVzNrN/out.txt":   "**/runs/<stamp>/**",
+		"stage3/meter/runs/summary.md":                        "",
+		"review/compiler/notes.md":                            "review/**",
+		"internal/oracle/testdata/review/case.md":             "",
+		"notes/borrow-chains/README.md":                       "**/notes/**",
+		"documentation/notes.md":                              "",
+		"stage3/area-stack/REPORT.md":                         "**/*{REPORT,VALIDATION}*",
+		"stage1/cohere/typescript_printer/VALIDATION.md":      "**/*{REPORT,VALIDATION}*",
+		"documentation/report.md":                             "",
+		"stage1/cohere/estree/validation/summary.md":          "**/validation{,-*}/**",
+		"stage1/cohere/type_aware/validation-volume/a.json":   "**/validation{,-*}/**",
+		"internal/load/validation.go":                         "",
+		"oracles/testdata/auditcorpus/gaps/case.md.txt":       "**/auditcorpus/**",
+		"oracles/testdata/corpus/gaps/case.md.txt":            "",
+	} {
+		shape, found := RecordShapeOf(filePath)
+		if found != (want != "") || shape.Name != want {
+			test.Errorf("RecordShapeOf(%q) = %q, %v, want %q", filePath, shape.Name, found, want)
+		}
+		if found && declaredRecord(filePath) != shape.Description {
+			test.Errorf("declaredRecord(%q) = %q, want %q", filePath, declaredRecord(filePath), shape.Description)
+		}
+	}
+}
+
 func TestRecordListingWritesCountsAndTheNamedClasses(test *testing.T) {
 	test.Parallel()
 	listing := Listing{Base: "base", Candidate: "candidate", Entries: []Entry{
