@@ -442,6 +442,11 @@ func agreeEntry(
 
 func runAgreementNode(agreementTesting agreementTesting, path string) nodeObservation {
 	agreementTesting.Helper()
+	// node.mjs loads adamic.mjs, which re-exports json_encode.mjs and json_decode.mjs.
+	// Reads: oracle/node.mjs
+	// Reads: oracle/adamic.mjs
+	// Reads: oracle/json_decode.mjs
+	// Reads: oracle/json_encode.mjs
 	runner, absolutePathError := filepath.Abs("../../oracle/node.mjs")
 	if absolutePathError != nil {
 		agreementTesting.Fatal(absolutePathError)

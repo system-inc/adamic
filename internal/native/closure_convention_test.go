@@ -18,6 +18,7 @@ import (
 // The ruling explicitly requires this mutant to die in the C compiler.
 func TestClosureConventionDropCount(test *testing.T) {
 	test.Parallel()
+	// Reads: internal/oracle/testdata/arguments_length_value_count.a
 	checked, loadError := load.Load(
 		[]string{filepath.Join("..", "oracle", "testdata", "arguments_length_value_count.a")},
 	)
@@ -66,6 +67,7 @@ func TestClosureConventionDropCount(test *testing.T) {
 // The runtime callback site must obey the same compiler-enforced arity.
 func TestClosureConventionRuntimeDropCount(test *testing.T) {
 	test.Parallel()
+	// Reads: internal/oracle/testdata/closure_convention_regexp_count.a
 	checked, loadError := load.Load(
 		[]string{filepath.Join("..", "oracle", "testdata", "closure_convention_regexp_count.a")},
 	)
@@ -280,6 +282,7 @@ func TestClosureConventionOwnerRuntimeSites(test *testing.T) {
 
 func TestParserHasNoUnusedOptionalMethodThunks(test *testing.T) {
 	test.Parallel()
+	// Reads: stage1/typescript/parser/main.ts
 	checked, loadError := load.Load([]string{filepath.Join("..", "..", "stage1", "typescript", "parser", "main.ts")})
 	if loadError != nil {
 		test.Fatal(loadError)

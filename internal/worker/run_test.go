@@ -10,6 +10,7 @@ import (
 
 func TestOraclePanicPolicy(test *testing.T) {
 	test.Parallel()
+	// Reads: oracle/adamic.mjs
 	runtime, readError := os.ReadFile("../../oracle/adamic.mjs")
 	if readError != nil {
 		test.Fatal(readError)

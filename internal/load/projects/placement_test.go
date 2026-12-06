@@ -104,6 +104,12 @@ func rowsOfShard(expected expectations, inShard map[string]bool) expectations {
 // whose program reaches Apple's bindings is an apple row, and each apple row for a source of the shard such a source.
 // TestTheRootProjectsAreLoadsOwn holds the rest of the files to those lists, loading nothing.
 func runPlacementShard(test *testing.T, shard int) {
+	// sources walks each of the include directories projects.go names.
+	// Reads: dedication/*
+	// Reads: internal/load/testdata/*
+	// Reads: internal/oracle/testdata/*
+	// Reads: stage1/*
+	// Reads: bench/*
 	all, sourcesError := sources(repository)
 	if sourcesError != nil {
 		test.Fatal(sourcesError)
@@ -154,6 +160,12 @@ func runPlacementShard(test *testing.T, shard int) {
 // internal/oracle/testdata/views_v3/console.ts, so no shard holds it, and this fails naming it.
 func TestTheShardsHoldEachSourceOnce(test *testing.T) {
 	test.Parallel()
+	// sources walks each of the include directories projects.go names.
+	// Reads: dedication/*
+	// Reads: internal/load/testdata/*
+	// Reads: internal/oracle/testdata/*
+	// Reads: stage1/*
+	// Reads: bench/*
 	all, sourcesError := sources(repository)
 	if sourcesError != nil {
 		test.Fatal(sourcesError)

@@ -17,6 +17,7 @@ func TestWasiReleaseSections(test *testing.T) {
 	}
 	for _, count := range []bool{false, true} {
 		output := filepath.Join(test.TempDir(), "hello.wasm")
+		// Reads: internal/load/testdata/0.1/compile/01_hello.ts
 		arguments := []string{
 			"build",
 			"--target",

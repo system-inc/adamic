@@ -25,6 +25,7 @@ func TestClassFeaturesPrivateChecker(test *testing.T) {
 
 func TestClassFeaturesPrivateStorage(test *testing.T) {
 	test.Parallel()
+	// Reads: internal/oracle/testdata/class_features_private.a
 	source, readError := os.ReadFile("../oracle/testdata/class_features_private.a")
 	if readError != nil {
 		test.Fatal(readError)

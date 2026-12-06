@@ -11,6 +11,7 @@ import (
 
 func TestOverloadInferenceWitnesses(test *testing.T) {
 	test.Parallel()
+	// Reads: internal/oracle/testdata/overload_inference_contracts.a
 	path, absolutePathError := filepath.Abs("../oracle/testdata/overload_inference_contracts.a")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)

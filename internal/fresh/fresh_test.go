@@ -19,6 +19,17 @@ import (
 func freshPrograms(test *testing.T) []string {
 	test.Helper()
 	var paths []string
+	// load.Load follows each program's imports: 07_modules/main.ts imports geometry.ts, and modules/main.a imports
+	// counter.a and format.a. The oracle's .ts twins, its cast_*.ts among them, are lowered beside its .a programs.
+	// Reads: dedication/dedication.a
+	// Reads: internal/flow/testdata/*.a
+	// Reads: internal/load/testdata/0.1/compile/*.ts
+	// Reads: internal/load/testdata/0.1/compile/07_modules/geometry.ts
+	// Reads: internal/load/testdata/0.1/compile/07_modules/main.ts
+	// Reads: internal/oracle/testdata/*.ts
+	// Reads: internal/oracle/testdata/modules/counter.a
+	// Reads: internal/oracle/testdata/modules/format.a
+	// Reads: internal/oracle/testdata/modules/main.a
 	for _, pattern := range []string{
 		"../../dedication/dedication.a",
 		"../load/testdata/0.1/compile/*.ts",
