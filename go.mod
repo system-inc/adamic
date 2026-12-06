@@ -38,6 +38,7 @@ require (
 	github.com/system-inc/cohere/modules/static_single_assignment v0.0.0
 	github.com/system-inc/cohere/modules/unicode_properties v0.0.0
 	github.com/system-inc/cohere v0.0.0
+	github.com/system-inc/steward-go v0.6.0
 	github.com/microsoft/TypeScript/tsc/shim/ast v0.0.0
 	github.com/microsoft/TypeScript/tsc/shim/bundled v0.0.0
 	github.com/microsoft/TypeScript/tsc/shim/checker v0.0.0

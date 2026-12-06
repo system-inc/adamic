@@ -191,6 +191,46 @@
             "internal/flow",
             "cmd/adamic"
         ],
+        "command/steward": [
+            "internal/load",
+            "internal/lower",
+            "internal/native",
+            "internal/native_runtime",
+            "internal/javascript",
+            "internal/ir",
+            "internal/flow",
+            "cmd/adamic"
+        ],
+        "command/steward/closure": [
+            "internal/load",
+            "internal/lower",
+            "internal/native",
+            "internal/native_runtime",
+            "internal/javascript",
+            "internal/ir",
+            "internal/flow",
+            "cmd/adamic"
+        ],
+        "command/steward/outcomes": [
+            "internal/load",
+            "internal/lower",
+            "internal/native",
+            "internal/native_runtime",
+            "internal/javascript",
+            "internal/ir",
+            "internal/flow",
+            "cmd/adamic"
+        ],
+        "command/steward/renames": [
+            "internal/load",
+            "internal/lower",
+            "internal/native",
+            "internal/native_runtime",
+            "internal/javascript",
+            "internal/ir",
+            "internal/flow",
+            "cmd/adamic"
+        ],
         "internal/acheck": [
             "internal/load",
             "internal/lower",
