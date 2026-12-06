@@ -1,0 +1,353 @@
+package main
+
+import (
+	"bufio"
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/system-inc/steward-go/report"
+	"github.com/system-inc/steward-go/steward"
+
+	"github.com/system-inc/adamic/internal/toolchain"
+)
+
+// Each test builds its own repository under its temporary directory, with git's environment from toolchain, which
+// reads no configuration but the repository's own, and an identity and clock of the test's, so nothing of the
+// machine's git reaches it.
+
+// changeRepository is a repository a test writes commits into.
+type changeRepository struct {
+	test      *testing.T
+	directory string
+}
+
+// newChangeRepository makes an empty repository under the test's temporary directory.
+func newChangeRepository(test *testing.T) changeRepository {
+	test.Helper()
+	repository := changeRepository{test: test, directory: test.TempDir()}
+	repository.git("init", "--quiet")
+	return repository
+}
+
+// git runs git in the repository, failing the test when it fails, and is its standard output, trimmed.
+func (repository changeRepository) git(arguments ...string) string {
+	repository.test.Helper()
+	command := toolchain.GitCommandIn(repository.directory, arguments...)
+	command.Env = append(command.Env, "TZ=UTC", "GIT_AUTHOR_NAME=Test", "GIT_AUTHOR_EMAIL=test@example.invalid",
+		"GIT_COMMITTER_NAME=Test", "GIT_COMMITTER_EMAIL=test@example.invalid",
+		"GIT_AUTHOR_DATE=2000-01-01T00:00:00Z", "GIT_COMMITTER_DATE=2000-01-01T00:00:00Z")
+	output, runError := command.CombinedOutput()
+	if runError != nil {
+		repository.test.Fatalf("git %s: %v\n%s", strings.Join(arguments, " "), runError, output)
+	}
+	return strings.TrimSpace(string(output))
+}
+
+// commit writes files, removes removed, commits every change, and is the commit's full name.
+func (repository changeRepository) commit(files map[string]string, removed ...string) string {
+	repository.test.Helper()
+	writeTree(repository.test, repository.directory, files)
+	for _, path := range removed {
+		if removeError := os.Remove(filepath.Join(repository.directory, filepath.FromSlash(path))); removeError != nil {
+			repository.test.Fatal(removeError)
+		}
+	}
+	repository.git("add", "--all")
+	repository.git("commit", "--quiet", "--allow-empty", "--message", "change")
+	return repository.git("rev-parse", "HEAD")
+}
+
+// movedChange builds a base and a candidate on it. The candidate moves the folder tools to scripts while README.md and
+// notes/guide.md still name it, and a log, a dated record, names it too; it moves a csv, adds a file under data/, and
+// adds a line to a log the base already tracks. The candidate is the checkout's `HEAD`.
+func movedChange(test *testing.T) (repository changeRepository, base string, candidate string) {
+	test.Helper()
+	repository = newChangeRepository(test)
+	base = repository.commit(map[string]string{
+		"tools/run.sh":   "echo run\n",
+		"README.md":      "Run tools/run.sh first.\n",
+		"notes/guide.md": "Start here,\nthen run tools/run.sh again.\n",
+		"notes/old.log":  "first\n",
+		"tables/old.csv": "a,b\n",
+	})
+	candidate = repository.commit(map[string]string{
+		"scripts/run.sh":  "echo run\n",
+		"tables/new.csv":  "a,b\n",
+		"data/fresh.json": "{}\n",
+		"results/run.log": "ran tools/run.sh\n",
+		"notes/old.log":   "first\nsecond\n",
+	}, "tools/run.sh", "tables/old.csv")
+	return repository, base, candidate
+}
+
+// verified is what one verify run said: its exit code, its output, and the Finding, Failure and StepEnded objects its
+// report holds.
+type verified struct {
+	exitCode       int
+	standardOutput string
+	standardError  string
+	findings       []reportedObject
+	failures       []reportedObject
+	stepsEnded     []reportedObject
+}
+
+// reportedObject is the part of one report object the tests read: its type, and the fields of a Finding, a Failure and
+// a StepEnded they check, each absent field its zero value or nil.
+type reportedObject struct {
+	Type    string  `json:"type"`
+	Name    string  `json:"name"`
+	Outcome string  `json:"outcome"`
+	Reason  *string `json:"reason"`
+	File    *string `json:"file"`
+	Line    *uint64 `json:"line"`
+	Rule    string  `json:"rule"`
+	Message string  `json:"message"`
+}
+
+// verifyStep runs verify with step alone in root, with the runner's variables given.
+func verifyStep(test *testing.T, root string, step steward.Step, variables map[string]string) verified {
+	test.Helper()
+	return verifySteps(test, root, []steward.Step{step}, variables)
+}
+
+// verifySteps runs verify with steps in root, with the runner's variables given.
+func verifySteps(test *testing.T, root string, steps []steward.Step, variables map[string]string) verified {
+	test.Helper()
+	project := steward.Project{Name: "adamic", Verify: &steward.Command{Steps: steps}}
+	// The report goes to a file of its own, since on a log it is framed and can't be read as it is.
+	reportPath := filepath.Join(test.TempDir(), "report.jsonl")
+	var standardOutput bytes.Buffer
+	var standardError bytes.Buffer
+	exitCode := steward.Run(project, []string{"verify", "--report", reportPath}, steward.Environment{
+		StandardOutput:   &standardOutput,
+		StandardError:    &standardError,
+		Variables:        variables,
+		WorkingDirectory: root,
+		Now:              time.Now,
+	})
+	reported, readError := os.ReadFile(reportPath)
+	if readError != nil {
+		test.Fatal(readError)
+	}
+	run := verified{exitCode: exitCode, standardOutput: standardOutput.String(), standardError: standardError.String()}
+	lines := bufio.NewScanner(bytes.NewReader(reported))
+	lines.Buffer(nil, 1<<20)
+	for lines.Scan() {
+		// The report's last line is its end line, which isn't an object.
+		if !bytes.HasPrefix(lines.Bytes(), []byte("{")) {
+			continue
+		}
+		var object reportedObject
+		if decodeError := json.Unmarshal(lines.Bytes(), &object); decodeError != nil {
+			test.Fatalf("the report holds a line that isn't JSON: %v\n%s", decodeError, lines.Bytes())
+		}
+		switch object.Type {
+		case string(report.TypeFinding):
+			run.findings = append(run.findings, object)
+		case string(report.TypeFailure):
+			run.failures = append(run.failures, object)
+		case string(report.TypeStepEnded):
+			run.stepsEnded = append(run.stepsEnded, object)
+		}
+	}
+	if scanError := lines.Err(); scanError != nil {
+		test.Fatal(scanError)
+	}
+	return run
+}
+
+// findingPlaces are each finding's file, and its line when it has one, sorted.
+func findingPlaces(findings []reportedObject) []string {
+	var places []string
+	for _, finding := range findings {
+		place := ""
+		if finding.File != nil {
+			place = *finding.File
+		}
+		if finding.Line != nil {
+			place = fmt.Sprintf("%s:%d", place, *finding.Line)
+		}
+		places = append(places, place)
+	}
+	slices.Sort(places)
+	return places
+}
+
+// The Renames step names every line that still spells a moved folder, each its own finding on its line, and fails
+// once naming them all. The log that names the folder is a dated record, and no finding.
+func TestRenamesStepFindsEveryLineAndFailsOnce(test *testing.T) {
+	test.Parallel()
+	repository, base, candidate := movedChange(test)
+	run := verifyStep(
+		test,
+		repository.directory,
+		steward.Step{Name: renamesStep, Phase: report.PhasePreflight, Run: checkRenames},
+		map[string]string{steward.VariableBase: base, steward.VariableCandidate: candidate},
+	)
+	if run.exitCode != 1 {
+		test.Errorf("verify exited %d, want 1\n%s\n%s", run.exitCode, run.standardOutput, run.standardError)
+	}
+	if places, want := findingPlaces(run.findings), []string{"README.md:1", "notes/guide.md:2"}; !slices.Equal(
+		places,
+		want,
+	) {
+		test.Errorf("the findings are at %v, want %v", places, want)
+	}
+	for _, finding := range run.findings {
+		if finding.Rule != "RenamedFolder" || finding.Message != "names tools, which the change moved to scripts" {
+			test.Errorf("a finding says %v", finding)
+		}
+	}
+	if len(run.failures) != 1 {
+		test.Fatalf("the report holds %d failures, want 1: %v", len(run.failures), run.failures)
+	}
+	if !strings.HasPrefix(run.failures[0].Message, "2 lines still name a path or package the change moved") {
+		test.Errorf("the failure says %q", run.failures[0].Message)
+	}
+	if !strings.Contains(run.standardOutput, "1 of them in dated records") {
+		test.Errorf("the step's output doesn't count the log's line as a record's\n%s", run.standardOutput)
+	}
+}
+
+// A candidate whose every text spells the moved folder by its new name passes Renames.
+func TestRenamesStepPassesWhenNothingNamesAMove(test *testing.T) {
+	test.Parallel()
+	repository, base, _ := movedChange(test)
+	fixed := repository.commit(map[string]string{
+		"README.md":      "Run scripts/run.sh first.\n",
+		"notes/guide.md": "Start here,\nthen run scripts/run.sh again.\n",
+	})
+	run := verifyStep(
+		test,
+		repository.directory,
+		steward.Step{Name: renamesStep, Phase: report.PhasePreflight, Run: checkRenames},
+		map[string]string{steward.VariableBase: base, steward.VariableCandidate: fixed},
+	)
+	if run.exitCode != 0 || len(run.findings) != 0 || len(run.failures) != 0 {
+		test.Errorf("verify exited %d with findings %v and failures %v, want 0 and none\n%s\n%s",
+			run.exitCode, run.findings, run.failures, run.standardOutput, run.standardError)
+	}
+}
+
+// The Records step names each file the push hook would refuse, the log the base already tracks left out, and passes:
+// it warns ahead of the push and never turns verify red.
+func TestRecordsStepWarnsAndFailsNothing(test *testing.T) {
+	test.Parallel()
+	repository, base, _ := movedChange(test)
+	// The candidate is read from `HEAD`, the checkout's, when STEWARD_CANDIDATE is unset.
+	run := verifyStep(
+		test,
+		repository.directory,
+		steward.Step{Name: recordsStep, Phase: report.PhasePreflight, Run: checkRecords},
+		map[string]string{steward.VariableBase: base},
+	)
+	if run.exitCode != 0 || len(run.failures) != 0 {
+		test.Errorf(
+			"verify exited %d with failures %v, want 0 and none\n%s\n%s",
+			run.exitCode,
+			run.failures,
+			run.standardOutput,
+			run.standardError,
+		)
+	}
+	want := []string{"data/fresh.json", "results/run.log", "tables/new.csv"}
+	if places := findingPlaces(run.findings); !slices.Equal(places, want) {
+		test.Errorf("the findings name %v, want %v", places, want)
+	}
+	for _, finding := range run.findings {
+		if !strings.HasPrefix(finding.Message, "ahra's push hook would refuse it") {
+			test.Errorf("a finding says %v", finding)
+		}
+	}
+	if !strings.Contains(run.standardOutput, "4 listed, 3 the push hook would refuse") {
+		test.Errorf("the step's output doesn't count the listing\n%s", run.standardOutput)
+	}
+}
+
+// With no STEWARD_BASE there is no change to read, and each step ends Skipped saying so, judging nothing, while the
+// command goes on to a step that judges.
+func TestPreflightStepsSkipWithoutABase(test *testing.T) {
+	test.Parallel()
+	repository, _, _ := movedChange(test)
+	judges := steward.Step{Name: "Judges", Phase: report.PhaseCheck, Run: func(*steward.Context) error { return nil }}
+	for _, step := range []steward.Step{
+		{Name: renamesStep, Phase: report.PhasePreflight, Run: checkRenames},
+		{Name: recordsStep, Phase: report.PhasePreflight, Run: checkRecords},
+	} {
+		run := verifySteps(test, repository.directory, []steward.Step{step, judges}, map[string]string{})
+		if run.exitCode != 0 || len(run.findings) != 0 || len(run.failures) != 0 {
+			test.Errorf("%s: verify exited %d with findings %v and failures %v, want 0 and none\n%s",
+				step.Name, run.exitCode, run.findings, run.failures, run.standardError)
+		}
+		var outcomes []string
+		for _, ended := range run.stepsEnded {
+			outcome := ended.Name + " " + ended.Outcome
+			if ended.Reason != nil {
+				outcome += " " + *ended.Reason
+			}
+			outcomes = append(outcomes, outcome)
+		}
+		want := []string{
+			step.Name + " Skipped STEWARD_BASE is unset, so there is no change to read",
+			"Judges Passed",
+		}
+		if !slices.Equal(outcomes, want) {
+			test.Errorf("%s: the steps ended %q, want %q", step.Name, outcomes, want)
+		}
+	}
+}
+
+// A base the history doesn't hold is the runner's to fix, so the steps refuse, judging nothing, and never fail the
+// change.
+func TestPreflightStepsRefuseABaseTheHistoryLacks(test *testing.T) {
+	test.Parallel()
+	repository, _, candidate := movedChange(test)
+	missing := strings.Repeat("0", 40)
+	for _, step := range []steward.Step{
+		{Name: renamesStep, Phase: report.PhasePreflight, Run: checkRenames},
+		{Name: recordsStep, Phase: report.PhasePreflight, Run: checkRecords},
+	} {
+		run := verifyStep(
+			test,
+			repository.directory,
+			step,
+			map[string]string{steward.VariableBase: missing, steward.VariableCandidate: candidate},
+		)
+		if run.exitCode != 2 {
+			test.Errorf(
+				"%s: verify exited %d, want 2\n%s\n%s",
+				step.Name,
+				run.exitCode,
+				run.standardOutput,
+				run.standardError,
+			)
+		}
+	}
+}
+
+// Verify holds Renames and Records in its Preflight phase, so both run before anything builds.
+func TestVerifyHoldsRenamesAndRecordsInPreflight(test *testing.T) {
+	test.Parallel()
+	root := test.TempDir()
+	writeTree(test, root, map[string]string{"go.mod": "module example.com/project\n\ngo 1.27\n"})
+	project, projectError := projectAt(root)
+	if projectError != nil {
+		test.Fatal(projectError)
+	}
+	var preflight []string
+	for _, step := range project.Verify.Steps {
+		if step.Phase == report.PhasePreflight {
+			preflight = append(preflight, step.Name)
+		}
+	}
+	if want := []string{renamesStep, recordsStep}; !slices.Equal(preflight, want) {
+		test.Errorf("verify's Preflight steps are %v, want %v", preflight, want)
+	}
+}
