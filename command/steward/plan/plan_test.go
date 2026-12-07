@@ -15,7 +15,7 @@ import (
 	"github.com/system-inc/steward-go/report"
 	"github.com/system-inc/steward-go/steward"
 
-	"github.com/system-inc/adamic/command/steward/renames"
+	"github.com/system-inc/adamic/command/steward/gate"
 	"github.com/system-inc/adamic/compiler/toolchain"
 	"github.com/system-inc/adamic/internal/compiler_census"
 )
@@ -75,19 +75,19 @@ func (made fixture) commit(files map[string]string, removed ...string) string {
 }
 
 // change is the change from base to candidate in the fixture's repository.
-func (made fixture) change(base string, candidate string) Change {
-	return Change{Base: base, Candidate: candidate, Git: renames.CommandGit(made.root, toolchain.GitEnvironment())}
+func (made fixture) change(base string, candidate string) gate.Change {
+	return gate.Change{Base: base, Candidate: candidate, Repository: made.root}
 }
 
 // judged is what the checks read of the change from base to candidate, with the checkout at root.
 func (made fixture) judged(base string, candidate string) judged {
 	made.test.Helper()
-	change := made.change(base, candidate)
-	changes, changesError := readChanges(change.Git, base, candidate)
+	git := made.change(base, candidate).Git()
+	changes, changesError := gate.ReadChangedPaths(git, base, candidate)
 	if changesError != nil {
 		made.test.Fatal(changesError)
 	}
-	return judged{root: made.root, git: change.Git, base: base, candidate: candidate, changes: changes}
+	return judged{root: made.root, git: git, base: base, candidate: candidate, changes: changes}
 }
 
 // places are each finding as its file, its line when it has one, and its rule, sorted.
@@ -474,12 +474,12 @@ func TestPackagesAreThoseOfEveryPlatform(test *testing.T) {
 		"deep/no_go_here/data.txt": "data\n",
 		"deep/below/below.go":      "package below\n",
 	})
-	change := made.change(commit, commit)
-	entries, treeError := treeAt(change.Git, commit)
+	git := made.change(commit, commit).Git()
+	entries, treeError := treeAt(git, commit)
 	if treeError != nil {
 		test.Fatal(treeError)
 	}
-	packages, packagesError := packagesIn(change.Git, entries)
+	packages, packagesError := packagesIn(git, entries)
 	if packagesError != nil {
 		test.Fatal(packagesError)
 	}

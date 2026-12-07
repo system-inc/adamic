@@ -22,6 +22,7 @@ import (
 	"github.com/system-inc/steward-go/report"
 	"github.com/system-inc/steward-go/steward"
 
+	"github.com/system-inc/adamic/command/steward/catalog"
 	"github.com/system-inc/adamic/command/steward/plan"
 )
 
@@ -50,6 +51,12 @@ func projectAt(root string) (steward.Project, error) {
 			{Name: renamesStep, Phase: report.PhasePreflight, Run: checkRenames, Description: checkRenamesDescription},
 			{Name: recordsStep, Phase: report.PhasePreflight, Run: checkRecords, Description: checkRecordsDescription},
 			{Name: "Generated", Phase: report.PhaseCheck, Run: checkGenerated, Description: checkGeneratedDescription},
+			{
+				Name:        catalog.ApplyName,
+				Phase:       report.PhaseTest,
+				Run:         catalog.Apply,
+				Description: catalog.ApplyDescription,
+			},
 		}},
 		Generate: &steward.Command{Steps: []steward.Step{
 			{Name: "Generated", Phase: report.PhaseBuild, Run: generate, Description: generateDescription},

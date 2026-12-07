@@ -9,6 +9,7 @@ import (
 
 	"github.com/system-inc/steward-go/report"
 
+	"github.com/system-inc/adamic/command/steward/gate"
 	"github.com/system-inc/adamic/command/steward/renames"
 	"github.com/system-inc/adamic/internal/compiler_census"
 	"github.com/system-inc/adamic/internal/reads_lines"
@@ -57,19 +58,19 @@ func checkCoverage(judged judged) (outcome, error) {
 	// gone is each base package the candidate doesn't hold, with a count of where its renamed files went.
 	gone := map[string]map[string]int{}
 	for _, changed := range judged.changes {
-		if changed.candidatePath != "" {
-			if _, owned := packageOwner(candidatePackages, changed.candidatePath); !owned &&
-				!covered(rules, changed.candidatePath) {
-				uncovered[changed.candidatePath] = true
+		if changed.CandidatePath != "" {
+			if _, owned := packageOwner(candidatePackages, changed.CandidatePath); !owned &&
+				!covered(rules, changed.CandidatePath) {
+				uncovered[changed.CandidatePath] = true
 			}
 		}
-		if !changed.deleted() {
+		if !changed.Deleted() {
 			continue
 		}
-		owner, owned := packageOwner(basePackages, changed.basePath)
+		owner, owned := packageOwner(basePackages, changed.BasePath)
 		if !owned {
-			if !covered(rules, changed.basePath) {
-				uncovered[changed.basePath] = true
+			if !covered(rules, changed.BasePath) {
+				uncovered[changed.BasePath] = true
 			}
 			continue
 		}
@@ -79,8 +80,8 @@ func checkCoverage(judged judged) (outcome, error) {
 		if gone[owner] == nil {
 			gone[owner] = map[string]int{}
 		}
-		if changed.status == 'R' {
-			if successor, successorOwned := packageOwner(candidatePackages, changed.candidatePath); successorOwned {
+		if changed.Status == gate.StatusRenamed {
+			if successor, successorOwned := packageOwner(candidatePackages, changed.CandidatePath); successorOwned {
 				gone[owner][successor]++
 			}
 		}
@@ -184,7 +185,7 @@ func executorsIn(git renames.Git, entries []treeEntry) ([]byte, error) {
 	if index < 0 {
 		return nil, nil
 	}
-	contents, readError := readBlobs(git, []string{entries[index].object})
+	contents, readError := gate.ReadBlobs(git, []string{entries[index].object})
 	if readError != nil {
 		return nil, readError
 	}
