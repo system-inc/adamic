@@ -2,8 +2,8 @@ package oracle
 
 import (
 	"errors"
-	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/load"
+	"github.com/system-inc/adamic/compiler/lower"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -29,7 +29,7 @@ var elementStopWords = map[string]string{
 	// A record's string[] member read out of its union slot (#y852c3c): a (string | number)[] alias stored
 	// under lib through the index signature holds a 1, and the slot reach's read names itself. A pushed 1
 	// can't be the lie: a push into any array of a program with a slot origin stops at compile time
-	// (internal/lower TestRecordSlotArrayWritesStop), so the alias holds it from the start, as per-read does.
+	// (compiler/lower TestRecordSlotArrayWritesStop), so the alias holds it from the start, as per-read does.
 	"record-slot-alias-lie": "adamic: panic: element read failed: opts.lib[1] is not a string; expected string, found number\n",
 	// The same read of an undefined a (string | undefined)[] stored under lib holds: a `NULL` slot, as a
 	// hole is natively, which the string contract fails closed on and never reads as a string. A real hole

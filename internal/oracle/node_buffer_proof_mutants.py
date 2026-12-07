@@ -8,7 +8,7 @@ logs = Path('/tmp/host-buffer-mutants')
 logs.mkdir(exist_ok=True)
 mutants = [
     ('hash_alias', 'internal/fresh/analysis_library_node_buffer.go', 'return receiver', '_ = receiver; return analysis.fresh(anyField, value{})', './internal/fresh', 'TestNodeBufferHashUpdateKeepsAlias', 'Hash.update lost its receiver alias'),
-    ('hash_fields', 'internal/native/fields.go', '\n\t\t{"bytes", "finalized"},', '', './internal/native', 'TestRuntimeFieldLayoutsAreIncluded', 'runtime field "bytes" at 0 is absent'),
+    ('hash_fields', 'compiler/native/fields.go', '\n\t\t{"bytes", "finalized"},', '', './compiler/native', 'TestRuntimeFieldLayoutsAreIncluded', 'runtime field "bytes" at 0 is absent'),
     ('host_cycle_dispatch', 'internal/fresh/analysis_library_language.go', '\n\tcase ir.NodeBufferCall:\n\t\treturn analysis.nodeBufferCall(expression), true', '', './internal/fresh', 'TestEveryWriteIsRecordedAndKnown', 'ir.NodeBufferCall is a node the cycle finder'),
 ]
 summary = []

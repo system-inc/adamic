@@ -8,9 +8,9 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
-	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/compiler/toolchain"
 )
 
 // mathLinkBuilds are the builds a Linux binary is linked as, each of which names libm through

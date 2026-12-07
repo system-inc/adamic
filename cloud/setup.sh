@@ -245,7 +245,7 @@ if "$wasiSDK"; then
  "$wasiDirectory/bin/clang" --version | head -n 1
  # The WASI tests link with the clang on PATH ($tools/bin/clang), whose resource directory holds builtins for the
  # native target only, so wasm-ld can't open wasm32-unknown-wasi/libclang_rt.builtins.a and every WASI test skips
- # (Oct 10: the 36 internal/native wasm units on each box-strict box). The SDK carries the wasm32 builtins for its
+ # (Oct 10: the 36 compiler/native wasm units on each box-strict box). The SDK carries the wasm32 builtins for its
  # own clang; linked into the PATH clang's resource directory when both are the same clang major, they serve it.
  resource=$("$tools/bin/clang" -print-resource-dir)
  sdkBuiltins="$wasiDirectory/lib/clang/$(basename "$resource")/lib"

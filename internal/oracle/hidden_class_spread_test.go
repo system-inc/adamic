@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 // A spread needn't be generic to hide a class (#r8mazrh): copy(source: Weighs) { return { ...source }; }
@@ -14,7 +14,7 @@ import (
 // 27 natively for interface_call where Node throws (native reuse kept the source object and its methods),
 // read interface_truthy's !value.weigh false where Node reads true, and both setter writes, generic and not,
 // stopped natively on a compiler bug where Node defines an own field. Each now stops at compile time, naming
-// the member, the spread and the class (checkGenericSpreadCopyReads, internal/lower/
+// the member, the spread and the class (checkGenericSpreadCopyReads, compiler/lower/
 // generic_spread_copy_reads.go). A spread that isn't generic is judged only where the graph can't prove its
 // source holds plain literals alone, so literal_with_class (a literal with its own weigh through the same
 // copy, in a program where a Scale could be passed and isn't) lowers, as control_literal (no class in the

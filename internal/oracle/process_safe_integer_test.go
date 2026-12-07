@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/compiler/ir"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 )
 
 func TestProcessExitSafeInteger_000(test *testing.T) {
@@ -91,7 +91,7 @@ func processExitSafeInteger(test *testing.T, shard int) {
 			processExitSafeIntegerAgreement(test, program, truth, shard, value)
 			continue
 		}
-		data, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/process.c"))
+		data, readError := os.ReadFile(filepath.Join(repository, "compiler/native_runtime/c/process.c"))
 		if readError != nil {
 			test.Fatal(readError)
 		}
@@ -140,7 +140,7 @@ func processExitSafeInteger(test *testing.T, shard int) {
 // exponent notation ungrouped, so the mutant reaches process.c's text alone.
 func processExitSafeIntegerGroupingMutant(test *testing.T, process string) string {
 	test.Helper()
-	data, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/number.c"))
+	data, readError := os.ReadFile(filepath.Join(repository, "compiler/native_runtime/c/number.c"))
 	if readError != nil {
 		test.Fatal(readError)
 	}

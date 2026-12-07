@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/ir"
+	"github.com/system-inc/adamic/compiler/ir"
 )
 
 // timerSourceFixtures are setTimeout and clearTimeout called from source (#995spev), held to Node by
@@ -139,7 +139,7 @@ func TestClearTimeoutHeldAsUnionCancels(test *testing.T) {
 // Each stop_extra_ program hands setTimeout's value a fourth argument through a view of four
 // parameters, which Node's setTimeout would forward to the callback and the value can't: assigned,
 // passed as an argument and held in an array. A rest tuple's view and a bind are not yet at compile
-// time, before anything runs (internal/lower's TestNodeTimerValueViewsNotYet). Each stops at the
+// time, before anything runs (compiler/lower's TestNodeTimerValueViewsNotYet). Each stops at the
 // value's entry in its one run-time NotYet, alike natively, released and on the JavaScript backend,
 // after what Node printed first (Adamic's ruling on #995spev, Nov 13 05:48Z). Mutant: the count check
 // dropped from the value's body, and each prints what Node doesn't.

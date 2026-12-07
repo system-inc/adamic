@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 )
 
 // commonJsSource reads __filename and __dirname, which bind only in a .ts file of a build that declares one bundled

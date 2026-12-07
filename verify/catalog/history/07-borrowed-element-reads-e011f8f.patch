@@ -1,5 +1,5 @@
---- a/internal/native/element_borrow.go
-+++ b/internal/native/element_borrow.go
+--- a/compiler/native/element_borrow.go
++++ b/compiler/native/element_borrow.go
 @@ -154,7 +154,7 @@
  	case ir.Call:
  		// A virtual call names a static signature, not the implementation that runs.

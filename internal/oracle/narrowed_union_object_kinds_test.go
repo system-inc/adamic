@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 // typeof says object for a typed array and a class instance alike, so a local narrowed to Box by instanceof can't be
@@ -18,7 +18,7 @@ import (
 // object (number, boolean, string, function, their maybe pairs), so every other member stops at the narrowing, a kind
 // added to the IR later too. An Array.isArray recheck keeps its own list. The fixtures sit in reland_refused, beside
 // narrowed_union_record_tag.ts, since they don't lower and the flow and fresh corpora lower every program in testdata.
-// Mutant: the old list put back in internal/lower/lowering_locals.go; with it applied, this test goes red, and
+// Mutant: the old list put back in compiler/lower/lowering_locals.go; with it applied, this test goes red, and
 // ADAMIC_NARROWED_OBJECT_KINDS_MUTANT=1 holds the mutant's admitted program to Node on sanitized and release native to
 // show the miscompile (testdata/narrowed-union-object-kinds-mutant.json).
 func TestNarrowedUnionTypedArrayTag(test *testing.T) {
@@ -86,7 +86,7 @@ func TestNarrowedUnionObjectKindTags(test *testing.T) {
 // Box | number | null, nulled by a call inside the narrowed block, now panics as the narrowing's other members do
 // (TestNarrowedUnionMemberCheck), where main's release native read 4.8e-310 and sanitized saw a global overflow at
 // adamic_null; Node throws a TypeError. Box | null is held as one object reference, not a union, so it never reaches
-// this recheck: defined (internal/lower/lowering_narrowed.go) checks the reference the checker narrowed null out of and
+// this recheck: defined (compiler/lower/lowering_narrowed.go) checks the reference the checker narrowed null out of and
 // throws Node's own TypeError, on every backend, on main and here.
 func TestNarrowedNullableObjectRead(test *testing.T) {
 	test.Parallel()

@@ -25,7 +25,7 @@ func TestWaitDelay(test *testing.T) {
 	test.Parallel()
 	analysistest.Run(errorsOnly{test}, analysistest.TestData(), wait_delay.Analyzer,
 		"flagged", "allowed", "github.com/system-inc/adamic/childguardcalls",
-		"github.com/system-inc/adamic/internal/child_guard")
+		"github.com/system-inc/adamic/testing/child_guard")
 }
 
 // errorsOnly hands analysistest.Run a reporter that isn't a testing.TB. Given a testing.TB, Run first proves the go

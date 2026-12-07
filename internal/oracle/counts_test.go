@@ -15,14 +15,14 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/build_cache"
+	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/compiler/load"
+	"github.com/system-inc/adamic/compiler/lower"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/compiler/toolchain"
 	"github.com/system-inc/adamic/internal/leak_check"
-	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/internal/oracle/count_products"
-	"github.com/system-inc/adamic/internal/toolchain"
 )
 
 // updateCounts rewrites the committed per-fixture records with what was measured: go test ./internal/oracle -run
@@ -638,7 +638,7 @@ func countShard(test *testing.T, index int) map[string]string {
 //
 // Its tests are sequential, never test.Parallel(): each settles its shard's count_products product, a lean build keyed
 // by its own window, and go runs no parallel top-level test's body until every sequential one has finished, so no other
-// test reads inside the window to put its reads in a shard's key (internal/lower's files, as it lowers, among them). No
+// test reads inside the window to put its reads in a shard's key (compiler/lower's files, as it lowers, among them). No
 // oracle test leaves a goroutine reading past its end either, a watcher or a server: every one a test starts is done
 // before it returns (moves_test.go's two emitters, each received; output_test.go's prompt reader, received;
 // cache_test.go's workers, waited for). Inside its window a shard's rows run four at a time, every one finished before
@@ -722,7 +722,7 @@ func TestACountRowsFileIsTheSameBytesTwice(test *testing.T) {
 		"internal/oracle/testdata/node_fs_file_close.a",
 		"internal/oracle/testdata/process_env/reads.a",
 		"internal/oracle/testdata/host_realpath/paths.a",
-		"internal/lower/testdata/predicates_checked/true.a (.ts checked mode)",
+		"compiler/lower/testdata/predicates_checked/true.a (.ts checked mode)",
 		"internal/oracle/testdata/statements_small_typescript/nonnull.a",
 	}
 	cases := map[string]countCase{}

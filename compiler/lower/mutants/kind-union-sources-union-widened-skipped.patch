@@ -1,0 +1,16 @@
+diff --git a/compiler/lower/lowering_cast_kind_union.go b/compiler/lower/lowering_cast_kind_union.go
+--- a/compiler/lower/lowering_cast_kind_union.go
++++ b/compiler/lower/lowering_cast_kind_union.go
+@@ -67,11 +67,7 @@
+ 		if !lowering.checker.IsTypeAssignableTo(member, source) {
+ 			return nil, nil
+ 		}
+-		if unionSource {
+-			if lowering.unionSourceWidened(member, source) {
+-				return nil, nil
+-			}
+-		} else if lowering.widened(member, source, map[[2]*checker.Type]bool{}) != nil {
++		if !unionSource && lowering.widened(member, source, map[[2]*checker.Type]bool{}) != nil {
+ 			return nil, nil
+ 		}
+ 	}

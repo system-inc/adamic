@@ -3,8 +3,8 @@ package fresh
 import (
 	"slices"
 
+	"github.com/system-inc/adamic/compiler/ir"
 	"github.com/system-inc/adamic/internal/flow"
-	"github.com/system-inc/adamic/internal/ir"
 )
 
 // windowWatch is what the judging pass keeps of one allocation's window: its site once the

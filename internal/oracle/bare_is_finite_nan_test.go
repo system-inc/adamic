@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 // The global isNaN and isFinite on a number are Number.isNaN and Number.isFinite, and lower as those do, through

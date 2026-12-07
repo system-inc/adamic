@@ -1,5 +1,5 @@
---- a/internal/native/runtime/string_append.c
-+++ b/internal/native/runtime/string_append.c
+--- a/compiler/native/runtime/string_append.c
++++ b/compiler/native/runtime/string_append.c
 @@ -61,7 +61,7 @@
  	// of memory and write into bytes that are its owner's. length + added can't overflow, as the loop
  	// above held it under SIZE_MAX / 2.

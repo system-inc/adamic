@@ -4,4 +4,4 @@
   disappeared; 99q dropped the test in 529705a1. Workers' checker survey found no
   reader across 79 roots. Adamic ruled Nov 13 09:08Z. Amend 32's embedded core
   measurement sources and hashes; add 30's check-mode guard and restoring mutant.
-  internal/load/host_bindings.json's require row and all internal/ fixtures stay.
+  compiler/load/host_bindings.json's require row and all internal/ fixtures stay.

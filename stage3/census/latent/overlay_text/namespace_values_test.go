@@ -9,12 +9,12 @@ import (
 
 func TestLatentNamespaceValueScanEntryMatchesMain(test *testing.T) {
 	test.Parallel()
-	// Reads: internal/lower/*.go
+	// Reads: compiler/lower/*.go
 	// Reads: stage3/census/latent/lower.go.txt
 	// Reads: stage3/census/latent/units.go.txt
 	// Reads: stage3/census/latent/speculative.go.txt
 	repo := filepath.Join("..", "..", "..", "..")
-	// Main's side is read from the file that declares each method, wherever internal/lower keeps it.
+	// Main's side is read from the file that declares each method, wherever compiler/lower keeps it.
 	lowerAnchors := []struct{ method, text string }{
 		{
 			"namespaceInitialization",

@@ -27,7 +27,7 @@ var carryReplayBodies = map[string]string{
 	"entriesRecordLiteralWalk":  "6165ccdf6f59f7e48e9b6f8cdace786417ea3eb052bce1da06686ec10b15a225",
 }
 
-// carryReplayBodyGaps holds the carried bodies, wherever sources, internal/lower's files by name, declare them.
+// carryReplayBodyGaps holds the carried bodies, wherever sources, compiler/lower's files by name, declare them.
 func carryReplayBodyGaps(sources map[string][]byte) []string {
 	const proof = "carry replay was proven against the old bodies; re-prove it with the subset byte-identity run in stage3/census/latent/evidence/carry-facts/report.md"
 	actual := map[string]string{}
@@ -98,7 +98,7 @@ func carryReplayBodyChanges(actual map[string]string, proof string) []string {
 
 func TestLatentCarryFactsReplayBodiesMatchMain(test *testing.T) {
 	test.Parallel()
-	// Reads: internal/lower/*.go
+	// Reads: compiler/lower/*.go
 	files, readError := readMainLowerFiles()
 	if readError != nil {
 		test.Fatal(readError)

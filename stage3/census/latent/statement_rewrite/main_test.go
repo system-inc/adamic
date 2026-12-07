@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/build_cache"
+	"github.com/system-inc/adamic/compiler/build_cache"
 	"github.com/system-inc/adamic/stage3/census/latent/declared"
 )
 
@@ -138,12 +138,12 @@ func TestStatementRewriteRefusesOtherSignatures(test *testing.T) {
 	}
 }
 
-// Main's own lowering.statement rewrites, so a signature change in internal/lower reds here, at its author's change,
+// Main's own lowering.statement rewrites, so a signature change in compiler/lower reds here, at its author's change,
 // not at the next meter run.
 func TestStatementRewriteReadsMainStatements(test *testing.T) {
 	test.Parallel()
-	// Reads: internal/lower/*.go
-	lower, absolutePathError := filepath.Abs("../../../../internal/lower")
+	// Reads: compiler/lower/*.go
+	lower, absolutePathError := filepath.Abs("../../../../compiler/lower")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}

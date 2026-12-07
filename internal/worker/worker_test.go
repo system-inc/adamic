@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/load"
+	"github.com/system-inc/adamic/compiler/load"
 )
 
 func write(test *testing.T, path, text string) {

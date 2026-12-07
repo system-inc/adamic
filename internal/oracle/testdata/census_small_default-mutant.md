@@ -76,7 +76,7 @@ Log: /tmp/census-agreement-2-callback-mutant.log.
 
 ## Reproducing the source mutants
 
-A temporary external Go overlay replaces Load in internal/load/load.go with
+A temporary external Go overlay replaces Load in compiler/load/load.go with
 the following function. Existing imports supply os, filepath, strings and fmt.
 No loader, compiler, test helper or harness change is committed.
 
@@ -106,7 +106,7 @@ func Load(paths []string) (*Program, error) {
 }
 ```
 
-The external overlay file maps the repository's absolute internal/load/load.go
+The external overlay file maps the repository's absolute compiler/load/load.go
 to /tmp/census-agreement-2-mutants/load.go. Build the observation binary:
 
 ```sh

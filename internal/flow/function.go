@@ -3,7 +3,7 @@ package flow
 import (
 	"fmt"
 
-	"github.com/system-inc/adamic/internal/ir"
+	"github.com/system-inc/adamic/compiler/ir"
 )
 
 // Function is one IR function (or the program's top level) as a control-flow graph.

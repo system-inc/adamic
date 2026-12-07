@@ -23,12 +23,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/child_guard"
+	"github.com/system-inc/adamic/compiler/javascript"
+	"github.com/system-inc/adamic/compiler/load"
+	"github.com/system-inc/adamic/compiler/lower"
+	"github.com/system-inc/adamic/compiler/toolchain"
 	"github.com/system-inc/adamic/internal/host_configuration"
-	"github.com/system-inc/adamic/internal/javascript"
-	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
-	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/testing/child_guard"
 )
 
 var update = flag.Bool("update", false, "update stage0 only after native agrees with recorded and current Node")

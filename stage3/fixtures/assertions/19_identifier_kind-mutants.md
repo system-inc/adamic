@@ -20,15 +20,15 @@ fixtures_test.go:472: gap changed: update status.json and check the native outpu
 
 Each is red in `TestViewOptionalReadsStopAtTheRead`, which holds five lying layouts to their located stop, exit 70, on native, sanitized and JavaScript.
 
-- Native, an absent optional read returns the snapshot without its membership or kind check (`internal/native/view_unions_read.go`, before `e.presentReceiver`): `name_number.ts` runs on, a heap-use-after-free under the sanitizer.
+- Native, an absent optional read returns the snapshot without its membership or kind check (`compiler/native/view_unions_read.go`, before `e.presentReceiver`): `name_number.ts` runs on, a heap-use-after-free under the sanitizer.
 - Native, an absent optional read skips only the union's membership select: `name_wrong_node.ts`, a StringLiteral where the view says Identifier, passes the kind check (it is an object) and stops later, at `name.kind`. Membership is the guarantee and the kind check the cast's backstop (the comment above `presentReceiver` in `view_unions_read.go`); a number in the slot is caught by both, so dropping the kind check alone survives by design.
-- Native, a `?.` read in place reads the slot through `adamic_object_read` instead of `adamic_object_view` (`internal/native/emitter_view_fields.go`): `chained_text.ts` runs on, a sanitizer `DEADLYSIGNAL`.
-- JavaScript, a `?.` read returns `adamicReceiver[name]` instead of the checked read (`internal/javascript/emitter_view_fields.go`, `throughOptionalReceiver`): `chained_text.ts` prints `7`, and `specifier_name.ts` stops later, at `name.kind`.
-- JavaScript, an absent optional read returns the raw read before its checks (`internal/javascript/view_unions_read.go`): `name_number.ts` stops later, at `name.escapedText`.
+- Native, a `?.` read in place reads the slot through `adamic_object_read` instead of `adamic_object_view` (`compiler/native/emitter_view_fields.go`): `chained_text.ts` runs on, a sanitizer `DEADLYSIGNAL`.
+- JavaScript, a `?.` read returns `adamicReceiver[name]` instead of the checked read (`compiler/javascript/emitter_view_fields.go`, `throughOptionalReceiver`): `chained_text.ts` prints `7`, and `specifier_name.ts` stops later, at `name.kind`.
+- JavaScript, an absent optional read returns the raw read before its checks (`compiler/javascript/view_unions_read.go`): `name_number.ts` stops later, at `name.escapedText`.
 
 ### A receiver that is null
 
-Each is red in `TestViewOptionalReadsAgreeWithNode/null_receiver.ts`, where `?.` reads through a `FunctionDeclaration | null` that holds null: the union adapter, an in-place number, and a chained `?.name?.kind`. A property read's receiver is always an Object in the IR (`internal/lower/object.go`'s `case object.Type() == ir.Object`), and an Object holds null as `NULL`: narrowing a boxed union to an Object maps `&adamic_null` to `NULL` (`view_unions_read.go`, `allowNull`). So `== NULL` is the whole test.
+Each is red in `TestViewOptionalReadsAgreeWithNode/null_receiver.ts`, where `?.` reads through a `FunctionDeclaration | null` that holds null: the union adapter, an in-place number, and a chained `?.name?.kind`. A property read's receiver is always an Object in the IR (`compiler/lower/object.go`'s `case object.Type() == ir.Object`), and an Object holds null as `NULL`: narrowing a boxed union to an Object maps `&adamic_null` to `NULL` (`view_unions_read.go`, `allowNull`). So `== NULL` is the whole test.
 
 - Native, the union adapter's `?.` never sees the receiver as absent (`false && ` before its `== NULL`): it reads `found?.name` off a null receiver and stops, "is not initialized".
 - Native, the in-place `?.` never sees it absent: it stops at `found?.flags`.
@@ -36,7 +36,7 @@ Each is red in `TestViewOptionalReadsAgreeWithNode/null_receiver.ts`, where `?.`
 
 ### What emission is handed
 
-Each is red in `TestOptionalCheckedReadsReachOnlyWhatEmissionCanSay` (`internal/lower/view_lazy_optional_test.go`), which hands `unemittableCheckedViewRead` one read per case.
+Each is red in `TestOptionalCheckedReadsReachOnlyWhatEmissionCanSay` (`compiler/lower/view_lazy_optional_test.go`), which hands `unemittableCheckedViewRead` one read per case.
 
 - Dropping the callable refusal: `absent callable` and `?. of a callable` are handed to an emitter that panics on them.
 - Dropping the refusal of an absent read whose union lacks undefined: `absent through a union without undefined`.

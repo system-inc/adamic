@@ -1,5 +1,5 @@
---- a/internal/native/element_borrow.go
-+++ b/internal/native/element_borrow.go
+--- a/compiler/native/element_borrow.go
++++ b/compiler/native/element_borrow.go
 @@ -152,12 +152,7 @@
  		}
  		return true

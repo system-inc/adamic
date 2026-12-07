@@ -5,7 +5,7 @@ native and the JavaScript backend. It reads a file of every byte value 0 to 255,
 UTF-8, and prints each one's length, its bytes joined by spaces and a checksum, then each failure's message: a missing
 file, a directory, an empty path, a path through a file and a path holding a NUL.
 
-**M1, the native read drops the file's last byte.** `adamic_read_binary_file` (`internal/native_runtime/c/input.c`)
+**M1, the native read drops the file's last byte.** `adamic_read_binary_file` (`compiler/native_runtime/c/input.c`)
 takes one off the length after the read, so the typed array is one byte short. The C compiles and runs clean under both
 sanitizers, and the fixture's length line, byte line and checksum differ from Node's on every non-empty file. Red at
 `TestInputAgreesWithNode/internal/oracle/testdata/read_binary_files.a`, "stdout differs".

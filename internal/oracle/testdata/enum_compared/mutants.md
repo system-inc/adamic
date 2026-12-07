@@ -1,6 +1,6 @@
 # Mutants of enumComparedMember (#snypn8c, c3)
 
-Each mutant replaces exactly one line, checked to match once, runs `go test -run TestEnumCompared ./internal/lower/`,
+Each mutant replaces exactly one line, checked to match once, runs `go test -run TestEnumCompared ./compiler/lower/`,
 and is put back from a copy of the head file. Each but M6 is red beside the same pins green at head.
 
 | Mutant | Line replaced | Red |

@@ -12,7 +12,7 @@ func init() {
 }
 
 // String references print from their non-null pointer even before the byte-copy
-// fix. The runtime-only null and sentinel cases live in internal/native.
+// fix. The runtime-only null and sentinel cases live in compiler/native.
 func TestObjectAssignBytesAgreesWithNode(test *testing.T) {
 	test.Parallel()
 	for _, backend := range []struct {

@@ -13,7 +13,7 @@ It's the map minds steer by on #bbssdcy (#f2kma1s; measured on #yfemexs).
 - `families.py` is the list of refusal families, the first rule whose regex matches the whole reason. A reason no rule
   takes is its own family, so when a reason is reworded, the diff lists it as reworded until a rule learns the words.
 
-A kingdom watch asks it when a landing touches `internal/lower`, `internal/ir`, `internal/load`, `stage3/adapt` or
+A kingdom watch asks it when a landing touches `compiler/lower`, `compiler/ir`, `compiler/load`, `stage3/adapt` or
 `stage3/census/latent`, one at a time, and posts the diff's head on #bbssdcy with the table attached.
 
 ## Against the first link

@@ -1,0 +1,186 @@
+{
+    "about": "What the root's two projects, tsconfig.json and compiler/load/projects/node/tsconfig.json, leave out by name, and every type diagnostic cohere reports in what they hold. refused names each source Load's checker refuses alone, by each code it refuses it with, and why: a program built to be refused belongs in the test that proves the refusal, not in a project, which declares the programs that are valid Adamic. apple names each source whose program reaches Apple's bindings, which Load serves from the Mac's SDK (compiler/load/apple.go) at a path no project can name. compiler/load/projects derives both lists from Load, source by source, and fails when they differ from these rows (TestEachSourceIsWhereLoadPlacesIt_000 and the shards after it), so a newly refused program is added here with its cause and one Load accepts again is removed. The projects also include the declarations that generator writes from Load's corrections to the published declarations (compiler/load/regexp_library_file_system.go, compiler/load/host_axioms.json), so cohere checks what they hold as Load does. diagnostics lists what cohere still reports there, by project, file and code, how many times, and why it's expected rather than a finding to fix. cohere isn't run inside a Go test, since that would build cohere from its submodule and check the whole tree in one unit, so a job holds cohere's output equal to this list (the count job on #kyq0pyn), and TestTheExpectedDiagnosticsNameTheProjects holds each row to a real file, in the project it names or left out of both.",
+    "refused": [
+        {
+            "file": "compiler/load/testdata/checker_verdicts/own_to_string_literal_key.a",
+            "code": "TS2322",
+            "cause": "a deliberate refusal: it pins typescript-go's TS2322 for an own toString written through a literal key, which the checker reads as Object's toString, a function (TestEachSourceIsWhereLoadPlacesIt_000 and the shards after it hold it)"
+        },
+        {
+            "file": "internal/oracle/testdata/array_slice_refused/null_end.a",
+            "code": "TS2345",
+            "cause": "a deliberate refusal: the checker refuses this program, and the test that holds the fixture expects it"
+        },
+        {
+            "file": "internal/oracle/testdata/array_union_refused/mutate.a",
+            "code": "TS2339",
+            "cause": "a deliberate refusal: the checker refuses this program, and the test that holds the fixture expects it"
+        },
+        {
+            "file": "internal/oracle/testdata/array_union_refused/write.a",
+            "code": "TS2542",
+            "cause": "a deliberate refusal: the checker refuses this program, and the test that holds the fixture expects it"
+        },
+        {
+            "file": "internal/oracle/testdata/boxed_rest_spread/b02.ts",
+            "code": "TS2741",
+            "cause": "a deliberate refusal: the checker refuses this program, and the test that holds the fixture expects it (TestBoxedRestSpreadKeepsBrandedStops)"
+        },
+        {
+            "file": "internal/oracle/testdata/cast_split_type_error/octal_escape.a",
+            "code": "TS1534",
+            "cause": "a deliberate refusal: the checker refuses this program, and the test that holds the fixture expects it"
+        },
+        {
+            "file": "internal/oracle/testdata/cast_split_type_error/octal_escape_sets.a",
+            "code": "TS1534",
+            "cause": "a deliberate refusal: the checker refuses this program, and the test that holds the fixture expects it"
+        },
+        {
+            "file": "internal/oracle/testdata/cast_split_type_error/octal_escape_unicode.a",
+            "code": "TS1534",
+            "cause": "a deliberate refusal: the checker refuses this program, and the test that holds the fixture expects it"
+        },
+        {
+            "file": "internal/oracle/testdata/cast_split_type_error/quantified_lookbehind.a",
+            "code": "TS1507",
+            "cause": "a deliberate refusal: the checker refuses this program, and the test that holds the fixture expects it"
+        },
+        {
+            "file": "internal/oracle/testdata/enum_views/stop_class_instance.a",
+            "code": "TS2352",
+            "cause": "a deliberate refusal: the checker refuses this program, and the test that holds the fixture expects it"
+        },
+        {
+            "file": "internal/oracle/testdata/enum_views/stop_const_key_union.a",
+            "code": "TS2476",
+            "cause": "a deliberate refusal: the checker refuses this program, and the test that holds the fixture expects it"
+        },
+        {
+            "file": "internal/oracle/testdata/enum_views/stop_key_class.a",
+            "code": "TS2352",
+            "cause": "a deliberate refusal: the checker refuses this program, and the test that holds the fixture expects it"
+        },
+        {
+            "file": "internal/oracle/testdata/enum_views/stop_key_function.a",
+            "code": "TS2352",
+            "cause": "a deliberate refusal: the checker refuses this program, and the test that holds the fixture expects it"
+        },
+        {
+            "file": "internal/oracle/testdata/enum_views/stop_key_index.a",
+            "code": "TS2352",
+            "cause": "a deliberate refusal: the checker refuses this program, and the test that holds the fixture expects it"
+        },
+        {
+            "file": "internal/oracle/testdata/enum_views/stop_number_view.a",
+            "code": "TS2352",
+            "cause": "a deliberate refusal: the checker refuses this program, and the test that holds the fixture expects it"
+        },
+        {
+            "file": "internal/oracle/testdata/enum_views/stop_string_view.a",
+            "code": "TS2352",
+            "cause": "a deliberate refusal: the checker refuses this program, and the test that holds the fixture expects it"
+        },
+        {
+            "file": "internal/oracle/testdata/generic_slot_hiding/infers_source.ts",
+            "code": "TS2339",
+            "cause": "a deliberate refusal: the checker refuses this program, and the test that holds the fixture expects it"
+        },
+        {
+            "file": "internal/oracle/testdata/library_array_is_array_refused/typed_read.a",
+            "code": "TS2571",
+            "cause": "a deliberate refusal: the checker refuses this program, and the test that holds the fixture expects it"
+        },
+        {
+            "file": "internal/oracle/testdata/library_array_is_array_refused/typed_read.a",
+            "code": "TS4104",
+            "cause": "a deliberate refusal: the checker refuses this program, and the test that holds the fixture expects it"
+        },
+        {
+            "file": "internal/oracle/testdata/never_parameter/c02.ts",
+            "code": "TS2339",
+            "cause": "a deliberate refusal: the checker refuses this program, and the test that holds the fixture expects it (TestNeverParameterRuling, a checker stop: the stack hooks named with no Node import)"
+        },
+        {
+            "file": "internal/oracle/testdata/never_parameter/c03.ts",
+            "code": "TS2339",
+            "cause": "a deliberate refusal: the checker refuses this program, and the test that holds the fixture expects it (TestNeverParameterRuling, a checker stop: the stack hooks named with no Node import)"
+        },
+        {
+            "file": "internal/oracle/testdata/never_parameter/c03.ts",
+            "code": "TS7006",
+            "cause": "a deliberate refusal: the checker refuses this program, and the test that holds the fixture expects it (TestNeverParameterRuling, a checker stop: the stack hooks named with no Node import)"
+        },
+        {
+            "file": "internal/oracle/testdata/node_error_stack_trace_limit_refused/delete.a",
+            "code": "TS2790",
+            "cause": "a deliberate refusal: the checker refuses this program, and the test that holds the fixture expects it (TestNodeErrorStackTraceLimitRefusals)"
+        },
+        {
+            "file": "internal/oracle/testdata/records_buckets/17_compare_missing_object.a",
+            "code": "TS2345",
+            "cause": "a deliberate refusal: a census bucket kept as upstream wrote it, whose console.log takes the helper's boolean, which Adamic's string-only console refuses, as the file's own a-check header says; TestRecordCensusComparisonBuckets (internal/oracle/records_observation_test.go) runs it on Node unchanged and loads it with each logged value wrapped in String()"
+        },
+        {
+            "file": "internal/oracle/testdata/records_buckets/18_compare_missing_scalar.a",
+            "code": "TS2345",
+            "cause": "a deliberate refusal: a census bucket kept as upstream wrote it, whose console.log takes the helper's boolean, which Adamic's string-only console refuses, as the file's own a-check header says; TestRecordCensusComparisonBuckets (internal/oracle/records_observation_test.go) runs it on Node unchanged and loads it with each logged value wrapped in String()"
+        },
+        {
+            "file": "internal/oracle/testdata/records_buckets/19_compare_empty_objects.a",
+            "code": "TS2345",
+            "cause": "a deliberate refusal: a census bucket kept as upstream wrote it, whose console.log takes the helper's boolean, which Adamic's string-only console refuses, as the file's own a-check header says; TestRecordCensusComparisonBuckets (internal/oracle/records_observation_test.go) runs it on Node unchanged and loads it with each logged value wrapped in String()"
+        },
+        {
+            "file": "internal/oracle/testdata/regexp_served_values/receiver_unknown.a",
+            "code": "TS18046",
+            "cause": "a deliberate refusal: the checker refuses this program, and the test that holds the fixture expects it"
+        },
+        {
+            "file": "internal/oracle/testdata/regexp_structural_side/copy.a",
+            "code": "TS2375",
+            "cause": "a deliberate refusal: the checker refuses this program, and the test that holds the fixture expects it"
+        },
+        {
+            "file": "internal/oracle/testdata/regexp_structural_side/impostor.a",
+            "code": "TS2353",
+            "cause": "a deliberate refusal: the checker refuses this program, and the test that holds the fixture expects it"
+        },
+        {
+            "file": "internal/oracle/testdata/typed_presence/65-overwrite.ts",
+            "code": "TS2783",
+            "cause": "a deliberate refusal: the checker refuses this program, and the test that holds the fixture expects it (TestTypedPresenceOverwriteRefusals)"
+        },
+        {
+            "file": "internal/oracle/testdata/views_v3/console.ts",
+            "code": "TS2345",
+            "cause": "a deliberate refusal: the checker refuses this program, and the test that holds the fixture expects it"
+        }
+    ],
+    "apple": [
+        {
+            "file": "bench/apple/testdata/crossing.a",
+            "cause": "Load serves apple/appkit from the Mac SDK; only Load on a Mac checks it"
+        },
+        {
+            "file": "bench/apple/testdata/frame.a",
+            "cause": "Load serves apple/appkit from the Mac SDK; only Load on a Mac checks it"
+        }
+    ],
+    "diagnostics": [
+        {
+            "project": "compiler/load/projects/node/tsconfig.json",
+            "file": "internal/oracle/testdata/process_env/mutation_values.a",
+            "code": "TS2790",
+            "count": 1,
+            "cause": "not yet explained, and cohere reports it on some runs only (#mffpq91): `delete` on an operand that isn't optional under exactOptionalPropertyTypes, a real diagnostic, so it's listed; a run that drops it is cohere's nondeterminism, never a pass"
+        },
+        {
+            "project": "compiler/load/projects/node/tsconfig.json",
+            "file": "internal/oracle/testdata/process_env/mutations.a",
+            "code": "TS2790",
+            "count": 1,
+            "cause": "not yet explained: Load checks this program clean (library_node_environment_test.go runs it), and cohere reported TS2790 here in the measured split (J-95prens); read on the first run of the split"
+        }
+    ]
+}

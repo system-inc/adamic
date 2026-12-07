@@ -14,7 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/compiler/toolchain"
 )
 
 // sandboxed-job.sh keeps the kit's own files outside the tree it lays, so a walker that reads every file under $PWD
@@ -259,7 +259,7 @@ go build -work -o "$TMPDIR/probe" .
 }
 
 // sandboxed-job.sh gives the job's `TMPDIR` to the scratch's own tmp where the runner names LOOM_JOB_SCRATCH, made 0700
-// and the job's, so every temporary directory a job makes lands on the scratch's disk: internal/native's
+// and the job's, so every temporary directory a job makes lands on the scratch's disk: compiler/native's
 // adamic-build-*, adamic-units-* and adamic-runtime-headers-* filled Lunatic's 16 GB /tmp held in memory while its
 // scratch sat nearly empty (J-54dascs; #7k79mkn). A scratch's tmp that resolves inside the tree keeps the caller's
 // `TMPDIR` and says so, and where the runner names no scratch `TMPDIR` stays the caller's. The test sources the script

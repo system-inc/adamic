@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/ir"
+	"github.com/system-inc/adamic/compiler/ir"
 )
 
 // This census uses statement() receivers, never expression Type() receivers.
@@ -37,8 +37,8 @@ func TestEveryStatementIsClassified(test *testing.T) {
 		classified[name] = "nested control flow"
 	}
 	found := map[string]bool{}
-	// Reads: internal/ir/*.go
-	files, globError := filepath.Glob("../ir/*.go")
+	// Reads: compiler/ir/*.go
+	files, globError := filepath.Glob("../../compiler/ir/*.go")
 	if globError != nil {
 		test.Fatal(globError)
 	}

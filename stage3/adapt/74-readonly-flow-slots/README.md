@@ -112,7 +112,7 @@ The fact: FlowUnreachable is `{ node: undefined, antecedent: undefined }`, and
 with both readonly it still fits FlowLabel `{ node: undefined, antecedent:
 FlowNode[] | undefined }`, whose `antecedent` stays writable. Adamic judges a
 value seen through a union as each arm it fits (pinned in
-`internal/lower/flow_union_readonly_test.go`), and that's sound by Adamic's own
+`compiler/lower/flow_union_readonly_test.go`), and that's sound by Adamic's own
 checks. In `.ts`, a cast to FlowLabel is checked by structure, and the check
 can't tell an unreachable node from a label: both carry `flags: FlowFlags`.
 

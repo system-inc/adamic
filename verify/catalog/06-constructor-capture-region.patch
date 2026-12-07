@@ -1,6 +1,6 @@
-diff --git a/internal/native/region_plan.go b/internal/native/region_plan.go
---- a/internal/native/region_plan.go
-+++ b/internal/native/region_plan.go
+diff --git a/compiler/native/region_plan.go b/compiler/native/region_plan.go
+--- a/compiler/native/region_plan.go
++++ b/compiler/native/region_plan.go
 @@ -180,7 +180,7 @@
  		// A closure that captures the object (this, in the source) holds it through a cell that
  		// escaping doesn't follow, since MakeClosure names only its function: keep it on the heap, as

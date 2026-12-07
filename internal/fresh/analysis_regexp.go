@@ -3,7 +3,7 @@ package fresh
 import (
 	"fmt"
 
-	"github.com/system-inc/adamic/internal/ir"
+	"github.com/system-inc/adamic/compiler/ir"
 )
 
 // regexCall knows only the native regex operations, not arbitrary calls on an

@@ -3,11 +3,11 @@ package oracle
 import (
 	"context"
 	"fmt"
-	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/compiler/ir"
+	"github.com/system-inc/adamic/compiler/load"
+	"github.com/system-inc/adamic/compiler/lower"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -47,7 +47,7 @@ func TestCheckedViewV2ReadsAfterWrites(test *testing.T) {
 // In .a the cast is refused first, since its tag test, kind === 'Holder', is one every Root passes (#q97a1rr); its .ts
 // twin keeps the cast a checked view, and since V3 (#6wfvfhm) its readonly Node[] arm has an element contract, so the
 // twin lowers and is held to Node on every backend. With V3's element contracts undone, the twin stops again at
-// "views-v3: array element kind" and this goes red (internal/lower/view_elements.mutants.md).
+// "views-v3: array element kind" and this goes red (compiler/lower/view_elements.mutants.md).
 func TestCheckedViewV2ArrayArmBoundary(test *testing.T) {
 	test.Parallel()
 	path, absolutePathError := filepath.Abs("../../stage3/interface-downcasts/v2/array-arm.a")

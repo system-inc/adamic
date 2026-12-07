@@ -4,12 +4,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/ir"
+	"github.com/system-inc/adamic/compiler/ir"
 )
 
 // madeUpExpression is an operation the IR doesn't have, standing for one added later that CheckPure
 // has no case for. It embeds ir.Node for the unexported marker every expression has, which a type outside
-// internal/ir can't declare.
+// compiler/ir can't declare.
 type madeUpExpression struct {
 	ir.Node
 	Value ir.Expression

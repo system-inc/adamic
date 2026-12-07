@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/javascript"
+	"github.com/system-inc/adamic/compiler/ir"
+	"github.com/system-inc/adamic/compiler/javascript"
 )
 
 // point is one instruction of one graph: the function (-1 for the top level) and its id.

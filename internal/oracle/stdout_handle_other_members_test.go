@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/javascript"
+	"github.com/system-inc/adamic/compiler/javascript"
 )
 
 var stdoutHandleOtherMembers = []struct{ file, node, diagnostic string }{

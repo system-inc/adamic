@@ -17,7 +17,7 @@ type CorpusPin struct {
 }
 
 // corpusPinsFile is where the tree declares its corpus pins, as constants named <repository>Commit.
-const corpusPinsFile = "internal/corpus_files/files.go"
+const corpusPinsFile = "testing/corpus_files/files.go"
 
 // readCorpusPins is every top-level constant of corpusPinsFile whose name ends in Commit, in the file's order, read
 // by Go's own parser: a commented-out line, or a constant inside a function, is no pin, and a pin a regular expression

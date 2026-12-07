@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/system-inc/adamic/compiler/load"
+	"github.com/system-inc/adamic/compiler/lower"
 	"github.com/system-inc/adamic/internal/fresh"
-	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
 )
 
 // Every write in every program the oracle runs is one lowering recorded (so its holder's type is
@@ -23,17 +23,17 @@ func freshPrograms(test *testing.T) []string {
 	// counter.a and format.a. The oracle's .ts twins, its cast_*.ts among them, are lowered beside its .a programs.
 	// Reads: dedication/dedication.a
 	// Reads: internal/flow/testdata/*.a
-	// Reads: internal/load/testdata/0.1/compile/*.ts
-	// Reads: internal/load/testdata/0.1/compile/07_modules/geometry.ts
-	// Reads: internal/load/testdata/0.1/compile/07_modules/main.ts
+	// Reads: compiler/load/testdata/0.1/compile/*.ts
+	// Reads: compiler/load/testdata/0.1/compile/07_modules/geometry.ts
+	// Reads: compiler/load/testdata/0.1/compile/07_modules/main.ts
 	// Reads: internal/oracle/testdata/*.ts
 	// Reads: internal/oracle/testdata/modules/counter.a
 	// Reads: internal/oracle/testdata/modules/format.a
 	// Reads: internal/oracle/testdata/modules/main.a
 	for _, pattern := range []string{
 		"../../dedication/dedication.a",
-		"../load/testdata/0.1/compile/*.ts",
-		"../load/testdata/0.1/compile/07_modules/main.ts",
+		"../../compiler/load/testdata/0.1/compile/*.ts",
+		"../../compiler/load/testdata/0.1/compile/07_modules/main.ts",
 		"../oracle/testdata/*.a",
 		"../oracle/testdata/*.ts",
 		"../oracle/testdata/non_null_refused/non_null_possible_*.a",

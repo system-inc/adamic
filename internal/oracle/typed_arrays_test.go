@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 )
 
 func init() {
@@ -154,7 +154,7 @@ func TestTypedArrayIntegerBoundsMutant(test *testing.T) {
 		strings.Count(control, "adamic_typed_array_set_integer(") != 4 {
 		test.Fatal("all four kinds must use integer reads and writes")
 	}
-	header, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/adamic.h"))
+	header, readError := os.ReadFile(filepath.Join(repository, "compiler/native_runtime/c/adamic.h"))
 	if readError != nil {
 		test.Fatal(readError)
 	}

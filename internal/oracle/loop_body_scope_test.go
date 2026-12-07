@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/native"
+	"github.com/system-inc/adamic/compiler/native"
 )
 
 // loopBodyScopePrograms are #9grybqc's pins, in testdata/loop_body_scope: a rest packed for a callback

@@ -134,7 +134,7 @@ func moduleFormatGap(production, census string) error {
 
 func TestLatentModuleFormatMatchesProduction(test *testing.T) {
 	test.Parallel()
-	// Reads: internal/lower/*.go
+	// Reads: compiler/lower/*.go
 	production := readMainLowerDeclaring(test, "", "lowerWithElementKey")
 	census, readError := os.ReadFile("../units.go.txt")
 	if readError != nil {
@@ -147,7 +147,7 @@ func TestLatentModuleFormatMatchesProduction(test *testing.T) {
 
 func TestLatentModuleFormatOmissionMutant(test *testing.T) {
 	test.Parallel()
-	// Reads: internal/lower/*.go
+	// Reads: compiler/lower/*.go
 	production := readMainLowerDeclaring(test, "", "lowerWithElementKey")
 	census, readError := os.ReadFile("../units.go.txt")
 	if readError != nil {
@@ -172,7 +172,7 @@ func TestLatentModuleFormatOmissionMutant(test *testing.T) {
 
 func TestProductionModuleFormatAssignmentOmissionMutant(test *testing.T) {
 	test.Parallel()
-	// Reads: internal/lower/*.go
+	// Reads: compiler/lower/*.go
 	production := readMainLowerDeclaring(test, "", "lowerWithElementKey")
 	census, readError := os.ReadFile("../units.go.txt")
 	if readError != nil {

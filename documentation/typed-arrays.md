@@ -1,7 +1,7 @@
 # Typed arrays runtime contract
 
 October 7, 2026: Uint8Array, Uint16Array, Int32Array and Float64Array. The C contract is
-`internal/native_runtime/c/adamic.h`; reads return `adamic_maybe_number`, agreed
+`compiler/native_runtime/c/adamic.h`; reads return `adamic_maybe_number`, agreed
 with the compiler so lowering can reuse plain-array read paths.
 
 `adamic_typed_array` begins with `adamic_heap`, followed by element `kind`,
@@ -59,9 +59,9 @@ confirms that the numeric constructor and set failure probes are RangeErrors.
 Run with the setup environment sourced:
 
 ```sh
-go test ./internal/native -run '^TestTypedArrayRuntime$' -count=1 -timeout 10m > /tmp/typed-arrays-focused-final.log 2>&1
-python3 internal/native/testdata/typed-arrays/run-mutants.py > /tmp/typed-arrays-mutants-final.log 2>&1
-ADAMIC_GATE_UNCACHED=1 go test -count=1 -timeout 30m ./internal/native ./internal/oracle > /tmp/typed-arrays-packages.log 2>&1
+go test ./compiler/native -run '^TestTypedArrayRuntime$' -count=1 -timeout 10m > /tmp/typed-arrays-focused-final.log 2>&1
+python3 compiler/native/testdata/typed-arrays/run-mutants.py > /tmp/typed-arrays-mutants-final.log 2>&1
+ADAMIC_GATE_UNCACHED=1 go test -count=1 -timeout 30m ./compiler/native ./internal/oracle > /tmp/typed-arrays-packages.log 2>&1
 ```
 
 The runner restores every source mutation and writes individual logs under
@@ -91,7 +91,7 @@ ToIndex lengths on the tested 64-bit target cannot overflow at these widths.
 
 Toolchain: Go 1.27.1, clang 20.1.8, Node 24.19.0, Linux, `nproc` 5,
 CPU quota 4. The initial setup cache-warming run failed with
-`vet: internal/native/emit.go:86:30: emitter.requestABI undefined (type *emitter has no field or method requestABI)`.
+`vet: compiler/native/emit.go:86:30: emitter.requestABI undefined (type *emitter has no field or method requestABI)`.
 Rerunning `bash cloud/setup.sh` on the stable runtime checkout passed: Go,
 clang, Node and submodules ready at 0s, build cache warm at 97s, done in 97s.
 Every build/test shell sourced `/workspace/adamic-tools/env.sh`. Setup logs
@@ -100,9 +100,9 @@ are `/tmp/typed-arrays-setup.log` and `/tmp/typed-arrays-setup-final.log`.
 Final observations, after restoring all mutants:
 
 ```text
-focused runtime: ok github.com/system-inc/adamic/internal/native 0.726s
+focused runtime: ok github.com/system-inc/adamic/compiler/native 0.726s
 mutant runner: all 12 caught; exit 0
-complete native package, uncached: ok github.com/system-inc/adamic/internal/native 315.219s
+complete native package, uncached: ok github.com/system-inc/adamic/compiler/native 315.219s
 complete oracle package, uncached: ok github.com/system-inc/adamic/internal/oracle 145.456s
 focused owner/array oracle, uncached: ok github.com/system-inc/adamic/internal/oracle 1.032s
 go vet ./...: exit 0, no diagnostics
@@ -134,7 +134,7 @@ fixture pins the Adamic panic and independently verifies Node drops the write.
 The Uint16-specific runner restores the runtime after each mutation:
 
 ```sh
-python3 internal/native/testdata/typed-arrays/run-uint16-mutants.py > /tmp/uint16-mutants.log 2>&1
+python3 compiler/native/testdata/typed-arrays/run-uint16-mutants.py > /tmp/uint16-mutants.log 2>&1
 ```
 
 All three mutants were caught independently by the C harness and backend
@@ -156,7 +156,7 @@ build shell sourced `/workspace/adamic-tools/env.sh`.
 Final Uint16 validation, after restoring the mutants:
 
 ```sh
-ADAMIC_GATE_UNCACHED=1 go test -count=1 -timeout 30m ./internal/native ./internal/lower ./internal/oracle > /tmp/uint16-packages.log 2>&1
+ADAMIC_GATE_UNCACHED=1 go test -count=1 -timeout 30m ./compiler/native ./compiler/lower ./internal/oracle > /tmp/uint16-packages.log 2>&1
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -timeout 30m -args -update-counts > /tmp/uint16-counts.log 2>&1
 go vet ./... > /tmp/uint16-vet.log 2>&1
 gofmt -l cmd internal > /tmp/uint16-format.log 2>&1
@@ -194,8 +194,8 @@ with git ls-files '*.go' -z and xargs -0 gofmt -w, with no formatting diff.
 The final commands, each test capped with timeout 59s, passed:
 
 ```sh
-ADAMIC_GATE_UNCACHED=1 go test -count=1 -timeout 90s ./internal/native -run TypedArray
-ADAMIC_GATE_UNCACHED=1 go test -count=1 -timeout 90s ./internal/lower -run TypedArray
+ADAMIC_GATE_UNCACHED=1 go test -count=1 -timeout 90s ./compiler/native -run TypedArray
+ADAMIC_GATE_UNCACHED=1 go test -count=1 -timeout 90s ./compiler/lower -run TypedArray
 ADAMIC_GATE_UNCACHED=1 go test -count=1 -timeout 90s ./internal/oracle -run TypedArray
 ADAMIC_GATE_UNCACHED=1 go test -count=1 -timeout 90s ./internal/oracle -run 'TestNativeAgreesWithNode/internal/oracle/testdata/typed_arrays_uint16'
 ```

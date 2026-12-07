@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/load"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 var regexpStructuralSideRows = []struct{ name, stdout, diagnostic string }{
@@ -243,7 +243,7 @@ func TestRegExpStructuralSideRoads(test *testing.T) {
 
 func TestRegExpClosureEntryStaysDirect(test *testing.T) {
 	test.Parallel()
-	source, readError := os.ReadFile(filepath.Join(repository, "internal/javascript/javascript.go"))
+	source, readError := os.ReadFile(filepath.Join(repository, "compiler/javascript/javascript.go"))
 	if readError != nil {
 		test.Fatal(readError)
 	}

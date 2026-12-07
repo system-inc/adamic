@@ -3,7 +3,7 @@ package wasm
 import (
 	"context"
 	"encoding/json"
-	"github.com/system-inc/adamic/internal/build_cache"
+	"github.com/system-inc/adamic/compiler/build_cache"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -30,7 +30,7 @@ func workersWasmProduct(test *testing.T) string {
 		compiler := build_cache.AdamicBuiltElsewhere(test)
 		fixtures := map[string]string{
 			"driver":  "cmd/adamic/testdata/wasi/request.a",
-			"counted": "internal/native/wasm/request.a",
+			"counted": "compiler/native/wasm/request.a",
 			"grow":    "internal/worker/wasm/grow.a",
 			"panic":   "internal/worker/wasm/panic.a",
 		}

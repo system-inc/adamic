@@ -8,7 +8,7 @@ path = root / 'cloud/fast-gate/product-order.json'
 order = json.loads(path.read_text())
 assert order['version'] == 1
 for name in ('StatsOptionalReceiverMarkMutant', 'DirentOptionalReceiverMarkMutant'):
-    order['waits']['internal/lower TestProduct_' + name] = []
+    order['waits']['compiler/lower TestProduct_' + name] = []
 if '--check' in sys.argv:
     if json.loads(path.read_text()) != order:
         raise SystemExit('run cloud/fast-gate/stats-optional-product-order.py')

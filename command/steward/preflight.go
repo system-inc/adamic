@@ -11,7 +11,7 @@ import (
 
 	"github.com/system-inc/adamic/command/steward/records"
 	"github.com/system-inc/adamic/command/steward/renames"
-	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/compiler/toolchain"
 )
 
 // Verify's Preflight steps of Adamic's own, which read the change between STEWARD_BASE and the candidate from git

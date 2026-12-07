@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/build_cache/location"
+	"github.com/system-inc/adamic/compiler/build_cache/location"
 )
 
 // Each subprocess owns its stdout/stderr; other driver tests capture those globals.
@@ -32,8 +32,8 @@ func TestExplainChecksOutput(test *testing.T) {
 			if readError != nil {
 				test.Fatal(readError)
 			}
-			// Reads: internal/lower/testdata/predicates/*.a
-			witness := "internal/lower/testdata/predicates/" + fixture + ".a"
+			// Reads: compiler/lower/testdata/predicates/*.a
+			witness := "compiler/lower/testdata/predicates/" + fixture + ".a"
 			source, readError := os.ReadFile(filepath.Join(repository, witness))
 			if readError != nil {
 				test.Fatal(readError)

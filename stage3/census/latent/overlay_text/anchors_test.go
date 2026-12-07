@@ -1,4 +1,4 @@
-// Package overlay_text holds make_overlay.py's plain-text edits on internal/lower to main's own files, so a compiler
+// Package overlay_text holds make_overlay.py's plain-text edits on compiler/lower to main's own files, so a compiler
 // change that reshapes a line the overlay rewrites reds at its author's change, not at the next meter run.
 package overlay_text
 
@@ -15,10 +15,10 @@ import (
 	"github.com/system-inc/adamic/stage3/census/latent/declared"
 )
 
-// mainLower is main's own internal/lower, from this package's directory.
-const mainLower = "../../../../internal/lower"
+// mainLower is main's own compiler/lower, from this package's directory.
+const mainLower = "../../../../compiler/lower"
 
-// overlayAnchor is one edit make_overlay.py makes inside a declaration of internal/lower, which it finds by its
+// overlayAnchor is one edit make_overlay.py makes inside a declaration of compiler/lower, which it finds by its
 // header in whichever file declares it (declared.py). anchor is the text it edits there, which its replace_once needs
 // exactly once; once is false where the script needs it at least once, its .index cut. An empty anchor is an edit
 // of the header itself.
@@ -28,7 +28,7 @@ type overlayAnchor struct {
 	once        bool
 }
 
-// overlayAnchors mirrors make_overlay.py's own edits on internal/lower, in its order; an edit there is an edit here.
+// overlayAnchors mirrors make_overlay.py's own edits on compiler/lower, in its order; an edit there is an edit here.
 // The statement and refusal rewrites and the lowering struct's copier are left out: statement_rewrite, refusal_rewrite
 // and state_copy each test theirs.
 var overlayAnchors = []overlayAnchor{
@@ -102,7 +102,7 @@ func declarationText(files map[string]string, header string) (text string, found
 	return text, found
 }
 
-// overlayAnchorGaps is every make_overlay.py edit main's internal/lower, as read gives it, would miss, in the
+// overlayAnchorGaps is every make_overlay.py edit main's compiler/lower, as read gives it, would miss, in the
 // script's order. read gives each non-test file of the package by name.
 func overlayAnchorGaps(read func() (map[string]string, error)) []string {
 	files, readError := read()
@@ -148,7 +148,7 @@ func overlayAnchorGaps(read func() (map[string]string, error)) []string {
 	return gaps
 }
 
-// readMainLowerFiles reads every non-test file of main's own internal/lower, by name.
+// readMainLowerFiles reads every non-test file of main's own compiler/lower, by name.
 func readMainLowerFiles() (map[string]string, error) {
 	paths, globError := filepath.Glob(filepath.Join(mainLower, "*.go"))
 	if globError != nil {
@@ -168,7 +168,7 @@ func readMainLowerFiles() (map[string]string, error) {
 	return files, nil
 }
 
-// readMainLowerDeclaring reads the file of main's own internal/lower that declares name, a method of receiver, or a
+// readMainLowerDeclaring reads the file of main's own compiler/lower that declares name, a method of receiver, or a
 // plain function when receiver is "".
 func readMainLowerDeclaring(test testing.TB, receiver, name string) string {
 	test.Helper()
@@ -187,13 +187,13 @@ func readMainLowerDeclaring(test testing.TB, receiver, name string) string {
 	return string(text)
 }
 
-// Main's own internal/lower holds every declaration make_overlay.py edits, and every text it edits in one, as many
+// Main's own compiler/lower holds every declaration make_overlay.py edits, and every text it edits in one, as many
 // times as it asserts.
 func TestMakeOverlayTextEditsHoldOnMainLower(test *testing.T) {
 	test.Parallel()
-	// Reads: internal/lower/*.go
+	// Reads: compiler/lower/*.go
 	if gaps := overlayAnchorGaps(readMainLowerFiles); len(gaps) > 0 {
-		test.Fatalf("make_overlay.py's text edits miss main's internal/lower:\n%s", strings.Join(gaps, "\n"))
+		test.Fatalf("make_overlay.py's text edits miss main's compiler/lower:\n%s", strings.Join(gaps, "\n"))
 	}
 }
 
@@ -202,7 +202,7 @@ func TestMakeOverlayTextEditsHoldOnMainLower(test *testing.T) {
 // lowering struct renamed.
 func TestMakeOverlayTextEditsNameAReshape(test *testing.T) {
 	test.Parallel()
-	// Reads: internal/lower/*.go
+	// Reads: compiler/lower/*.go
 	mutants := []struct {
 		name   string
 		old    string
@@ -250,7 +250,7 @@ func TestMakeOverlayTextEditsNameAReshape(test *testing.T) {
 			}
 			if len(holders) != 1 {
 				return nil, fmt.Errorf(
-					"mutant %s: main's internal/lower holds %q in %v, want one file",
+					"mutant %s: main's compiler/lower holds %q in %v, want one file",
 					mutant.name,
 					mutant.old,
 					holders,

@@ -13,7 +13,7 @@ import (
 // answers true (a2, a3), and a read narrowed to boolean past it panicked (a1, a5, a9). Its missing arm is
 // now the boxed null. a6 is the present left. b1 is a number result and b3 an array left, both live at
 // the parent too. Each lowers and agrees with Node on release,
-// sanitized native and the JavaScript backend. Mutant (internal/lower/logical-null-left.mutants.md):
+// sanitized native and the JavaScript backend. Mutant (compiler/lower/logical-null-left.mutants.md):
 // logicalNullLeft answers nil, and a1 to a5 and a9 disagree again.
 func TestLogicalNullLefts(test *testing.T) {
 	test.Parallel()

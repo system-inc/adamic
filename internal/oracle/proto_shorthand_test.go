@@ -6,7 +6,7 @@ import (
 )
 
 // A shorthand { __proto__ } makes an own key named __proto__ in JavaScript, never the prototype, so the
-// JavaScript backend writes it computed (objectKey, internal/javascript/javascript.go) and each program
+// JavaScript backend writes it computed (objectKey, compiler/javascript/javascript.go) and each program
 // here agrees with Node on both backends, natively under the leak check (#pyak7te, Adamic's ruling: fix
 // the backend, don't refuse the program). The quoted key it wrote before set the prototype, and
 // Object.keys then stopped with exit 70 on the JavaScript backend alone.

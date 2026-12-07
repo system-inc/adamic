@@ -1,5 +1,5 @@
 // toUpperCase and toLowerCase, as Node does them: Unicode's full, locale-independent mappings, one
-// fixture line for each special case. The case-mapping sweep (internal/native/case_test.go) holds
+// fixture line for each special case. The case-mapping sweep (compiler/native/case_test.go) holds
 // every code point; this holds the method through the compiler, on strings the program builds.
 
 // units writes a string's UTF-16 code units, so a lone surrogate is seen as itself and not as the

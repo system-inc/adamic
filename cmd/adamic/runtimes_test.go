@@ -7,10 +7,10 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/build_cache"
-	"github.com/system-inc/adamic/internal/compiler_job_server"
-	"github.com/system-inc/adamic/internal/native/runtime_products"
-	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/compiler/compiler_job_server"
+	"github.com/system-inc/adamic/compiler/native/runtime_products"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 )
 
 // A shared archive has one builder package. The owner names the product test

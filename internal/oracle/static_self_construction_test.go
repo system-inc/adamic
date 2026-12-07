@@ -13,8 +13,8 @@ import (
 // future-read entry of documentation/rulings.md). Each agrees with Node natively, sanitized and on JavaScript,
 // tsc's real Version.zero (tsc_version_zero.ts) among them: 0.0.0-0, 1.2.3-beta.1+build.5, 2.0.0,
 // then the Debug Failure its constructor throws for a negative major. The stops are pinned in
-// internal/lower's TestStaticSelfConstructionStops, TestStaticWalkReachAdmissions and
-// TestPrepareStackTraceStaysStopped. Mutants: internal/lower/static-self-construction.mutants.md.
+// compiler/lower's TestStaticSelfConstructionStops, TestStaticWalkReachAdmissions and
+// TestPrepareStackTraceStaysStopped. Mutants: compiler/lower/static-self-construction.mutants.md.
 func TestStaticSelfConstructionAgreesWithNode(test *testing.T) {
 	test.Parallel()
 	directory := "internal/oracle/testdata/static_self_construction"

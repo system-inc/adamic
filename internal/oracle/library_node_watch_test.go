@@ -13,12 +13,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/build_cache"
-	"github.com/system-inc/adamic/internal/compiler_inputs"
-	"github.com/system-inc/adamic/internal/javascript"
-	"github.com/system-inc/adamic/internal/lower"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/compiler/compiler_inputs"
+	"github.com/system-inc/adamic/compiler/javascript"
+	"github.com/system-inc/adamic/compiler/lower"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 )
 
 // fileSystemWatchFixtures are held to Node on native under the sanitizers and on the JavaScript backend
@@ -26,7 +26,7 @@ import (
 // host entry by name (wasi_refusals_test.go). Each does its file system work before the loop runs, so
 // both runtimes read the same inotify queue, and each hears from one watcher, since Node doesn't
 // define the order across watchers in one turn. The rename row of Node's measured table is the C
-// harness's (internal/native/fswatch_test.go): no program can rename yet.
+// harness's (compiler/native/fswatch_test.go): no program can rename yet.
 var fileSystemWatchFixtures = []string{
 	"tsc_shape",
 	"write",
@@ -217,7 +217,7 @@ func fileSystemWatchProduct(test *testing.T, fixture, variant string) string {
 		if createDirectoryError := os.Mkdir(runtimeDirectory, 0o700); createDirectoryError != nil {
 			return createDirectoryError
 		}
-		entries, readDirectoryError := os.ReadDir("../native_runtime/c")
+		entries, readDirectoryError := os.ReadDir("../../compiler/native_runtime/c")
 		if readDirectoryError != nil {
 			return readDirectoryError
 		}
@@ -226,7 +226,7 @@ func fileSystemWatchProduct(test *testing.T, fixture, variant string) string {
 			if entry.IsDir() {
 				continue
 			}
-			data, readError := os.ReadFile(filepath.Join("../native_runtime/c", entry.Name()))
+			data, readError := os.ReadFile(filepath.Join("../../compiler/native_runtime/c", entry.Name()))
 			if readError != nil {
 				return readError
 			}
@@ -457,7 +457,7 @@ func TestFileSystemWatchTwoEventsIsRefused(test *testing.T) {
 
 // Workers' program (#7s8hgd5): closing the only persistent watcher leaves a pending close, so the
 // persistent: false watcher's queued events arrive in the one turn it keeps (Runtime's ruling on
-// #j71fn59). One turn only is the readiness source's pin (internal/native's
+// #j71fn59). One turn only is the readiness source's pin (compiler/native's
 // TestSourcePendingCloseKeepsOneTurn): no program here can keep a file changing across that turn
 // deterministically, since a listener's own write is read in the same dispatch, as libuv reads
 // until `EAGAIN`.
@@ -578,7 +578,7 @@ func TestProduct_FsWatchMutantUnwatchFileDoneAtOnce(test *testing.T) {
 }
 
 // The tree builds each product above ahead by its row in cloud/fast-gate/product-order.json, which
-// fswatch-product-order.py writes from this file's and internal/native/fswatch_test.go's
+// fswatch-product-order.py writes from this file's and compiler/native/fswatch_test.go's
 // TestProduct_ names. A product added without rerunning it reds this test.
 func TestFileSystemWatchProductOrderIsCurrent(test *testing.T) {
 	test.Parallel()

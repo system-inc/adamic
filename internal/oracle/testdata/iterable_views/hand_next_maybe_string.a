@@ -1,7 +1,7 @@
 // Generator<string | undefined> through a hand-driven next() (Language's pin on #qk8rztp S2c-2b): a
 // string that may be undefined is a reference, its undefined a `NULL` pointer, which the result holds
 // as it holds any reference, so it lowers, agrees with Node and prints the undefined. A boolean or a
-// number that may be undefined stays not yet built (internal/lower's TestHandDrivenNextOverAGeneratorStops).
+// number that may be undefined stays not yet built (compiler/lower's TestHandDrivenNextOverAGeneratorStops).
 function* maybeNames(labels: readonly string[]): Generator<string | undefined, undefined, undefined> {
     for(let index = 0; index < labels.length; index++) {
         yield index % 2 === 0 ? undefined : `${labels[index] ?? ''}!`;

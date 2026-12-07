@@ -35,10 +35,10 @@ func TestPerformanceCoreYewmv46PinsEqualAdaptedProductBytes(test *testing.T) {
 				test.Fatalf("performanceCore.ts has fewer than %d lines", pin.last)
 			}
 			actual := bytes.Join(lines[pin.first-1:pin.last], nil)
-			// Reads: internal/lower/testdata/host_binding/performance_core_adapted.txt
-			// Reads: internal/lower/testdata/host_binding/performance_core_timing_facade.txt
+			// Reads: compiler/lower/testdata/host_binding/performance_core_adapted.txt
+			// Reads: compiler/lower/testdata/host_binding/performance_core_timing_facade.txt
 			expected, readError := os.ReadFile(
-				filepath.Join(repositoryFromLane, "internal/lower/testdata/host_binding", pin.file),
+				filepath.Join(repositoryFromLane, "compiler/lower/testdata/host_binding", pin.file),
 			)
 			if readError != nil {
 				test.Fatal(readError)

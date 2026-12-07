@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/ir"
+	"github.com/system-inc/adamic/compiler/ir"
 )
 
 // recordSourceHandles is records_source_handles, as the test names its fixtures.
@@ -41,7 +41,7 @@ func weakFieldReads(program *ir.Program) int {
 // seen as `object`, then as Read) isn't here: it lowers and fails at clang on main too, an object
 // source rulings.md:71 misses, and it's #1q9w1yf's pin.
 //
-// The mutants in internal/lower/record-source-handles.mutants.md: dropping the `{}` question turns
+// The mutants in compiler/lower/record-source-handles.mutants.md: dropping the `{}` question turns
 // empty_source red, and relating a type parameter as itself, not unknown, turns
 // generic_holder red. Counting satisfies as a holding place has no program to observe it yet.
 func TestRecordSourceHandles(test *testing.T) {

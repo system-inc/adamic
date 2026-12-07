@@ -11,8 +11,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/load"
+	"github.com/system-inc/adamic/compiler/ir"
+	"github.com/system-inc/adamic/compiler/load"
 )
 
 // Lower is lower.Lower, set by lower_test.go: lower depends on this package (the cycle finder's
@@ -27,9 +27,9 @@ func programs(test *testing.T) []string {
 	// load.Load follows each program's imports: 07_modules/main.ts imports geometry.ts, and modules/main.a imports
 	// counter.a and format.a. The oracle's .ts programs, its cast_*.ts among them, are lowered beside its .a ones.
 	// Reads: dedication/dedication.a
-	// Reads: internal/load/testdata/0.1/compile/*.ts
-	// Reads: internal/load/testdata/0.1/compile/07_modules/geometry.ts
-	// Reads: internal/load/testdata/0.1/compile/07_modules/main.ts
+	// Reads: compiler/load/testdata/0.1/compile/*.ts
+	// Reads: compiler/load/testdata/0.1/compile/07_modules/geometry.ts
+	// Reads: compiler/load/testdata/0.1/compile/07_modules/main.ts
 	// Reads: internal/oracle/testdata/*.ts
 	// Reads: internal/oracle/testdata/modules/counter.a
 	// Reads: internal/oracle/testdata/modules/format.a
@@ -83,8 +83,8 @@ func programs(test *testing.T) []string {
 	// Reads: internal/oracle/testdata/non_null_weak_freed.ts
 	for _, pattern := range []string{
 		"../../dedication/dedication.a",
-		"../load/testdata/0.1/compile/*.ts",
-		"../load/testdata/0.1/compile/07_modules/main.ts",
+		"../../compiler/load/testdata/0.1/compile/*.ts",
+		"../../compiler/load/testdata/0.1/compile/07_modules/main.ts",
 		"../oracle/testdata/*.a",
 		"../oracle/testdata/*.ts",
 		"../oracle/testdata/modules/main.a",

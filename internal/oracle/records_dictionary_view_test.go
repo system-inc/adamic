@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/ir"
+	"github.com/system-inc/adamic/compiler/ir"
 )
 
 // The checked dictionary view (lower's dictionaryView, #2v3xtgm, re-ruled Nov 23): a value typed object cast to

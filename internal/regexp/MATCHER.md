@@ -30,7 +30,7 @@ lookbehind subprogram emits terms in reverse order and consumes code points or
 code units backwards; alternatives keep their source order. No syntax tree or
 Go predicate callback is retained in the executor. NativeDeclarations serializes instruction targets, range sets, strings, registers,
 flags and assertion subprograms for the same backtracking C interpreter in
-internal/native/runtime/regexp.c. Stage 0 compiles patterns before emitting C.
+compiler/native/runtime/regexp.c. Stage 0 compiles patterns before emitting C.
 
 Canonicalize uses generated Unicode 17.0.0 tables, matching Node 24: C/S simple
 case-fold mappings for `u`/`v`, and full uppercase without expansions or
@@ -138,13 +138,13 @@ one oracle failure. The mutation script restores all changed files in `finally`.
 The final touched-package run passed with all execution and parser probes,
 with zero unexplained failures. `gofmt -l cmd internal` and `go vet ./...` produced
 empty logs and exited zero. The repository-wide command exited 1: every package passed except
-`internal/native`. Its normalization points sweep hit its 300-second context
+`compiler/native`. Its normalization points sweep hit its 300-second context
 deadline after 925,042 lines; native and Node were killed and the final line
 was truncated. `internal/oracle` passed in 1,384.803s. The focused normalization
 rerun passed all 1,114,112 code points with zero mismatches in 54.282s:
 
 ```sh
-go test -v -count=1 -timeout 10m -run '^TestNormalizeMatchesNode/points$' ./internal/native > /tmp/regex-matcher-normalize-isolated.log 2>&1
+go test -v -count=1 -timeout 10m -run '^TestNormalizeMatchesNode/points$' ./compiler/native > /tmp/regex-matcher-normalize-isolated.log 2>&1
 ```
 
 The full extraction accounting, including every file and reason omitted, is
@@ -214,9 +214,9 @@ production matching remains unlimited.
 Reproduce the new checks with output redirected:
 
 ```sh
-go test -v -count=1 -timeout 10m -run '^TestRegExp' ./internal/native ./internal/load ./internal/lower > /tmp/regex-native-all.log 2>&1
+go test -v -count=1 -timeout 10m -run '^TestRegExp' ./compiler/native ./compiler/load ./compiler/lower > /tmp/regex-native-all.log 2>&1
 go test -v -count=1 -timeout 5m -run 'TestNativeAgreesWithNode/internal/oracle/testdata/regexp.a' ./internal/oracle > /tmp/regex-native-fixture.log 2>&1
-python3 internal/native/testdata/run-regexp-mutants.py > /tmp/regex-native-mutants.log 2>&1
+python3 compiler/native/testdata/run-regexp-mutants.py > /tmp/regex-native-mutants.log 2>&1
 python3 internal/regexp/testdata/generate-native-folds.py
 ```
 
@@ -263,9 +263,9 @@ fixture and failure fixtures still exercise the added IR in the flow suite.
 Final regression commands (logs remain in /tmp):
 
 ```sh
-go test -count=1 -timeout 15m -parallel 4 ./internal/load ./internal/lower ./internal/ir ./internal/javascript ./internal/regexp ./internal/flow > /tmp/regex-native-packages.log 2>&1
-go test -count=1 -timeout 15m -parallel 4 ./internal/lower > /tmp/regex-native-lower.log 2>&1
-go test -v -count=1 -timeout 15m -parallel 4 ./internal/native > /tmp/regex-native-package-full.log 2>&1
+go test -count=1 -timeout 15m -parallel 4 ./compiler/load ./compiler/lower ./compiler/ir ./compiler/javascript ./internal/regexp ./internal/flow > /tmp/regex-native-packages.log 2>&1
+go test -count=1 -timeout 15m -parallel 4 ./compiler/lower > /tmp/regex-native-lower.log 2>&1
+go test -v -count=1 -timeout 15m -parallel 4 ./compiler/native > /tmp/regex-native-package-full.log 2>&1
 go test -count=1 -timeout 15m -parallel 4 ./internal/flow > /tmp/regex-native-flow-final.log 2>&1
 go test -v -count=1 -timeout 5m -parallel 4 -run 'TestNativeAgreesWithNode/internal/oracle/testdata/regexp' ./internal/oracle > /tmp/regex-native-oracle-final.log 2>&1
 go test -v -count=1 -timeout 5m -run 'TestNativeAgreesWithNode/internal/oracle/testdata/sweeps/regexp_methods.a' ./internal/oracle > /tmp/regex-native-wrappers-final.log 2>&1

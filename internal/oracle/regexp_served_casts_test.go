@@ -2,8 +2,8 @@ package oracle
 
 import (
 	"context"
-	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/load"
+	"github.com/system-inc/adamic/compiler/lower"
 	"path/filepath"
 	"testing"
 )

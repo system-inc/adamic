@@ -3,7 +3,7 @@ package flow
 import (
 	"testing"
 
-	"github.com/system-inc/adamic/internal/ir"
+	"github.com/system-inc/adamic/compiler/ir"
 )
 
 // A write of a global in its temporal dead zone throws once its value has run (#bxmdk73), so the

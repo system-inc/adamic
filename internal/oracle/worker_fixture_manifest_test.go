@@ -7,7 +7,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/build_cache"
+	"github.com/system-inc/adamic/compiler/build_cache"
 )
 
 // The registry is assembled by this package's init functions. Export its data,

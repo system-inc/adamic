@@ -49,7 +49,7 @@ import (
 const unicodeVersion = cohere.Version
 
 // pinned is each Unicode Character Database file's SHA-256. UnicodeData.txt's hash is the same pin
-// internal/native's case tables use, so the two generators cannot drift apart
+// compiler/native's case tables use, so the two generators cannot drift apart
 // onto different copies of Unicode 17.
 var pinned = map[string]string{
 	"UnicodeData.txt":         "2e1efc1dcb59c575eedf5ccae60f95229f706ee6d031835247d843c11d96470c",

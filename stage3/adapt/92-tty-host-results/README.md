@@ -121,7 +121,7 @@ reads that cache at src/testRunner/parallel/host.ts:204 and writes it at :600.
 Final logs show the stock size-based packing and unchanged counters.
 
 The official apply command regenerated the patch table, including older stale
-rows; there is no hand merge. No internal/load, library_node_host.go, fixture
+rows; there is no hand merge. No compiler/load, library_node_host.go, fixture
 status, oracle implementation, lane checker, expected count or API sanction is
 changed by B1. Compressed raw logs use the same layout as adaptation 91.
 

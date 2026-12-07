@@ -2,67 +2,67 @@
     "_comment": "Adding a row is a ruling. A row names a program whose both-stop a test already holds: the JavaScript backend and native stop alike, exit 70, with the same stdout and stderr, where Node runs the program to the end, exit 0. The agreement mode of cmd/adamic-admission-delta counts such a program as a checked stop, not as a disagreement, only when its path is listed here and the backends' stderr is the row's byte for byte. A row is itself the pin of the stop's words (Adamic on #d358hc1), and only a hatch may stop a valid program loudly, so a program with no hatch in it is never a row. Schema: stops is an array of rows, each with path (the program's repository path, listed once), stderr (the backends' exact stderr, the run's checkout written {root}), hatch (the hatch the program uses, as <kind>[ (<detail>)], line <n>: <that line of the program, trimmed>, a language hatch's detail citing documentation/rulings.md:<line>, \"<the row's opening words>\") and test (the test that holds the stop, as <repository path>_test.go: <TestName>). A row without its hatch or its test is refused, and TestHeldStopListHoldsItsRows holds each row's hatch line, ruling and test to the tree.",
     "stops": [
         {
-            "path": "internal/lower/testdata/predicate_values/open_tag_lie.a",
+            "path": "compiler/lower/testdata/predicate_values/open_tag_lie.a",
             "stderr": "adamic: panic: field read failed: node.text is not initialized; expected string, found missing\n",
             "hatch": "predicate, line 5: function isIdentifier(node: Node): node is Identifier { return node.kind === SyntaxKind.Identifier; }",
             "test": "internal/oracle/predicate_values_test.go: TestPredicateValuesOverAnOpenTag"
         },
         {
-            "path": "internal/lower/testdata/predicates_checked/open_tag_view_lie.a",
+            "path": "compiler/lower/testdata/predicates_checked/open_tag_view_lie.a",
             "stderr": "adamic: panic: field read failed: node.width is not initialized; expected number, found missing\n",
             "hatch": "predicate, line 5: function isIdentifier(node: Node): node is Identifier { return node.kind === SyntaxKind.Identifier; }",
             "test": "internal/oracle/predicates_checked_test.go: TestCheckedPredicateOpenTagViews"
         },
         {
-            "path": "internal/lower/testdata/predicates_checked/open_tag_view_nested.a",
+            "path": "compiler/lower/testdata/predicates_checked/open_tag_view_nested.a",
             "stderr": "adamic: panic: field read failed: node.name.text is not initialized; expected string, found missing\n",
             "hatch": "predicate, line 7: function isIdentifier(node: Node): node is Identifier { return node.kind === SyntaxKind.Identifier; }",
             "test": "internal/oracle/predicates_checked_test.go: TestCheckedPredicateOpenTagViews"
         },
         {
-            "path": "internal/lower/testdata/predicates_checked/open_tag_view_retype.a",
+            "path": "compiler/lower/testdata/predicates_checked/open_tag_view_retype.a",
             "stderr": "adamic: panic: field read failed: node.width is not a number; expected number, found string\n",
             "hatch": "predicate, line 5: function isIdentifier(node: Node): node is Identifier { return node.kind === SyntaxKind.Identifier; }",
             "test": "internal/oracle/predicates_checked_test.go: TestCheckedPredicateOpenTagViews"
         },
         {
-            "path": "internal/lower/testdata/predicates_checked/shared_kind.a",
+            "path": "compiler/lower/testdata/predicates_checked/shared_kind.a",
             "stderr": "adamic: panic: field read failed: node.text is not initialized; expected string, found missing\n",
             "hatch": "predicate, line 5: function isIdentifier(node: Node): node is Identifier { return node.kind === Kind.Identifier; }",
             "test": "internal/oracle/predicates_checked_test.go: TestCheckedPredicateOpenTagViews"
         },
         {
-            "path": "internal/lower/testdata/predicates_function_type/iface_asserts_lie.ts",
-            "stderr": "adamic: panic: predicate a.assertIdentifier at {root}/internal/lower/testdata/predicates_function_type/iface_asserts_lie.ts:5:48 asserts branch: source Node, target Identifier\n",
+            "path": "compiler/lower/testdata/predicates_function_type/iface_asserts_lie.ts",
+            "stderr": "adamic: panic: predicate a.assertIdentifier at {root}/compiler/lower/testdata/predicates_function_type/iface_asserts_lie.ts:5:48 asserts branch: source Node, target Identifier\n",
             "hatch": "predicate (the asserts claim is filled by the void function at line 4), line 3: interface Asserter { assertIdentifier(node: Node): asserts node is Identifier; }",
-            "test": "internal/lower/predicates_function_type_test.go: TestFunctionTypeClaimIsCheckedAtTheCall"
+            "test": "compiler/lower/predicates_function_type_test.go: TestFunctionTypeClaimIsCheckedAtTheCall"
         },
         {
-            "path": "internal/lower/testdata/predicates_function_type/overload_checked_impl.ts",
-            "stderr": "adamic: panic: predicate assert at {root}/internal/lower/testdata/predicates_function_type/overload_checked_impl.ts:4:101 asserts branch: source Node, target Identifier\n",
+            "path": "compiler/lower/testdata/predicates_function_type/overload_checked_impl.ts",
+            "stderr": "adamic: panic: predicate assert at {root}/compiler/lower/testdata/predicates_function_type/overload_checked_impl.ts:4:101 asserts branch: source Node, target Identifier\n",
             "hatch": "predicate (the asserts claim is filled by the void function at line 5), line 4: export function check(node: Node, assert: (node: Node) => asserts node is Identifier): Identifier { assert(node); return node; }",
-            "test": "internal/lower/predicates_function_type_test.go: TestFunctionTypeClaimIsCheckedAtTheCall"
+            "test": "compiler/lower/predicates_function_type_test.go: TestFunctionTypeClaimIsCheckedAtTheCall"
         },
         {
-            "path": "internal/lower/testdata/predicates_function_type/param_asserts_lie.ts",
-            "stderr": "adamic: panic: predicate assertIdentifier at {root}/internal/lower/testdata/predicates_function_type/param_asserts_lie.ts:3:108 asserts branch: source Node, target Identifier\n",
+            "path": "compiler/lower/testdata/predicates_function_type/param_asserts_lie.ts",
+            "stderr": "adamic: panic: predicate assertIdentifier at {root}/compiler/lower/testdata/predicates_function_type/param_asserts_lie.ts:3:108 asserts branch: source Node, target Identifier\n",
             "hatch": "predicate (the asserts claim is filled by the void function at line 4), line 3: export function nameOf(node: Node, assertIdentifier: (node: Node) => asserts node is Identifier): string { assertIdentifier(node); return node.escapedText; }",
-            "test": "internal/lower/predicates_function_type_test.go: TestFunctionTypeClaimIsCheckedAtTheCall"
+            "test": "compiler/lower/predicates_function_type_test.go: TestFunctionTypeClaimIsCheckedAtTheCall"
         },
         {
-            "path": "internal/lower/testdata/ruling12a/narrower.ts",
-            "stderr": "adamic: panic: unreachable read of name at {root}/internal/lower/testdata/ruling12a/narrower.ts:10:21, never after the check isPrivateIdentifier(name) at {root}/internal/lower/testdata/ruling12a/narrower.ts:9:31\n",
+            "path": "compiler/lower/testdata/ruling12a/narrower.ts",
+            "stderr": "adamic: panic: unreachable read of name at {root}/compiler/lower/testdata/ruling12a/narrower.ts:10:21, never after the check isPrivateIdentifier(name) at {root}/compiler/lower/testdata/ruling12a/narrower.ts:9:31\n",
             "hatch": "predicate, line 6: function isPrivateIdentifier(node: Node): node is PrivateIdentifier { return node.kind === SyntaxKind.PrivateIdentifier && node.pos > 1; }",
-            "test": "internal/lower/predicates_remainder_never_test.go: TestClosedNeverRemainderNarrowerPredicateStops"
+            "test": "compiler/lower/predicates_remainder_never_test.go: TestClosedNeverRemainderNarrowerPredicateStops"
         },
         {
-            "path": "internal/lower/testdata/scalar_union_views/misfit_boolean.ts",
+            "path": "compiler/lower/testdata/scalar_union_views/misfit_boolean.ts",
             "stderr": "adamic: panic: field read failed: viewed.value matches no member of boolean | undefined; expected boolean | undefined, found string\n",
             "hatch": "cast, line 5: const viewed = base as View;",
             "test": "internal/oracle/scalar_union_views_test.go: TestScalarUnionViewMisfitBooleanNative"
         },
         {
-            "path": "internal/lower/testdata/scalar_union_views/misfit_number.ts",
+            "path": "compiler/lower/testdata/scalar_union_views/misfit_number.ts",
             "stderr": "adamic: panic: field read failed: viewed.value matches no member of number | undefined; expected number | undefined, found string\n",
             "hatch": "cast, line 5: const viewed = base as View;",
             "test": "internal/oracle/scalar_union_views_test.go: TestScalarUnionViewMisfitNumberNative"

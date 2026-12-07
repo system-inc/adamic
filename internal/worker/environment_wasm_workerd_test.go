@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/build_cache"
-	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 )
 
 func workerdEnvironmentWasmProduct(test *testing.T, build bool) string {

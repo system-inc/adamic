@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 // JSON.stringify of an object reference (#d9ep7de) prints the allocation, through json_objects.c's provider:

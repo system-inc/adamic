@@ -5,15 +5,15 @@ ported from other projects, each under its own license, reproduced here in full.
 
 ## In every program Adamic compiles
 
-Adamic's runtime (`internal/native_runtime/c/`) is compiled into every native program Adamic builds, so a
+Adamic's runtime (`compiler/native_runtime/c/`) is compiled into every native program Adamic builds, so a
 binary Adamic makes carries what is ported into the runtime, and these notices travel with it.
 
 ### Node.js
 
 - Source: https://github.com/nodejs/node/blob/v24.14.1/lib/fs.js
 - Version: Node.js v24.14.1, lib/fs.js, realpathSync (POSIX component walk).
-- In Adamic: `internal/native_runtime/c/directory.c`, `real_path_input` and `adamic_real_path`.
-- Also ported: Node.js v24.19.0, `lib/path.js` POSIX `basename`, in `internal/native_runtime/c/node_path.c`.
+- In Adamic: `compiler/native_runtime/c/directory.c`, `real_path_input` and `adamic_real_path`.
+- Also ported: Node.js v24.19.0, `lib/path.js` POSIX `basename`, in `compiler/native_runtime/c/node_path.c`.
 - License: `MIT`
 
 ```text
@@ -106,7 +106,7 @@ is preserved.
 - Source: https://www.unicode.org/Public/17.0.0/ucd/ (UnicodeData.txt, SpecialCasing.txt, DerivedCoreProperties.txt)
 - License: `Unicode-3.0`
 - In Adamic: the case-mapping tables in `runtime/case_tables.h`, generated from those files by
-  `internal/native/generate_case_tables` for `toUpperCase` and `toLowerCase`.
+  `compiler/native/generate_case_tables` for `toUpperCase` and `toLowerCase`.
 
 ```text
 UNICODE LICENSE V3
@@ -221,7 +221,7 @@ cohere's THIRD_PARTY_NOTICES.md.
 - Source: https://registry.npmjs.org/@types/node
 - Version: 25.3.3
 - License: `MIT`
-- In Adamic: unchanged declarations embedded from `internal/load/node_types/node_modules/@types/node`.
+- In Adamic: unchanged declarations embedded from `compiler/load/node_types/node_modules/@types/node`.
 
 ```text
     MIT License
@@ -252,7 +252,7 @@ cohere's THIRD_PARTY_NOTICES.md.
 - Source: https://registry.npmjs.org/undici-types
 - Version: 7.18.2
 - License: `MIT`
-- In Adamic: unchanged declarations embedded from `internal/load/node_types/node_modules/undici-types`.
+- In Adamic: unchanged declarations embedded from `compiler/load/node_types/node_modules/undici-types`.
 
 ```text
 MIT License

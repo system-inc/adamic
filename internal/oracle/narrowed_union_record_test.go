@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 // typeof says object for a dictionary and a class instance alike, so a local narrowed to Box by instanceof can't be
@@ -16,7 +16,7 @@ import (
 // field load's record guard, as a compiler bug. Record is now among the object kinds the narrowed read stops at. The
 // fixture sits in reland_refused, beside narrowed_union_object_tag_unknown.a, since it doesn't lower and the flow and
 // fresh corpora lower every program in testdata. Mutant: Record dropped from that list in
-// internal/lower/lowering_locals.go; with it applied, this test goes red, and ADAMIC_NARROWED_RECORD_MUTANT=1 holds the
+// compiler/lower/lowering_locals.go; with it applied, this test goes red, and ADAMIC_NARROWED_RECORD_MUTANT=1 holds the
 // mutant's admitted program to Node on sanitized and release native to show the miscompile
 // (testdata/narrowed-union-record-mutant.json).
 func TestNarrowedUnionRecordTag(test *testing.T) {

@@ -106,7 +106,7 @@ covered by the zero-edit reruns. No claim is made about unprovided B/C code.
 
 ## Diagnostic, source and mutant proofs
 
-The production census tool loads only src/tsc/tsc.ts using internal/load options.
+The production census tool loads only src/tsc/tsc.ts using compiler/load options.
 Following 95a's compare-census.py, compare-census.py normalizes root paths,
 requires root and aggregate observations to match, counts one, and counts
 checker diagnostics only by the primary file location. Full sets are compared,

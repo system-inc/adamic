@@ -1,4 +1,4 @@
-import { readFile } from '../../../load/node_fs_file_system.a';
+import { readFile } from '../../../../compiler/load/node_fs_file_system.a';
 import { readFileSync, openSync, closeSync } from 'node:fs';
 import { programArguments } from 'adamic';
 const root = programArguments()[0] ?? '';

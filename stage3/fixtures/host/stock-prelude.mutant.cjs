@@ -5,7 +5,7 @@ const fs = require('node:fs'),
 const root = path.resolve(__dirname, '../../..'),
     filename = __dirname + '/stock-check.cjs';
 const [version, mutation, mode] = process.argv.slice(2);
-let text = fs.readFileSync(root + '/internal/load/prelude.d.ts', 'utf8');
+let text = fs.readFileSync(root + '/compiler/load/prelude.d.ts', 'utf8');
 if(mutation !== 'real')
     text = require(
         root +
@@ -16,7 +16,7 @@ if(mutation !== 'real')
 const fakeFS = {
     ...fs,
     readFileSync(file, ...args) {
-        return file === root + '/internal/load/prelude.d.ts' ? text : fs.readFileSync(file, ...args);
+        return file === root + '/compiler/load/prelude.d.ts' ? text : fs.readFileSync(file, ...args);
     },
 };
 const req = require('node:module').createRequire(filename);

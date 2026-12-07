@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/native/runtime_products"
-	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/compiler/native/runtime_products"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/internal/wasitest"
 )
 
@@ -119,7 +119,7 @@ func regExpWasiAgrees(test testing.TB, engine *engine, one classified) {
 		nil,
 		engine.tools.node,
 		"--disable-warning=ExperimentalWarning",
-		"../../internal/native/wasm/run.mjs",
+		"../../compiler/native/wasm/run.mjs",
 		binary,
 	)
 	original := engine.originalRegExp(one)

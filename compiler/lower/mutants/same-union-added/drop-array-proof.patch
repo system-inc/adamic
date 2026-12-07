@@ -1,0 +1,14 @@
+diff --git a/compiler/lower/lowering_invariance.go b/compiler/lower/lowering_invariance.go
+index 008c51c291..6a358d5f88 100644
+--- a/compiler/lower/lowering_invariance.go
++++ b/compiler/lower/lowering_invariance.go
+@@ -923,8 +923,7 @@ func (lowering *lowering) unionAdditionDistinguishable(added *checker.Type, sour
+ 	if lowering.unbranded(added) == added && !checker.IsTupleType(added) &&
+ 		(lowering.isArrayType(added) || lowering.isLibraryType(added, "ReadonlyArray")) {
+ 		for _, arm := range source {
+-			if arm.Flags()&(unresolved|checker.TypeFlagsIntersection|checker.TypeFlagsNonPrimitive) != 0 ||
+-				!lowering.arrayExcludedArm(arm) {
++			if arm.Flags()&(unresolved|checker.TypeFlagsIntersection|checker.TypeFlagsNonPrimitive) != 0 {
+ 				return false
+ 			}
+ 		}

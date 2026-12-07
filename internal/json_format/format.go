@@ -1,5 +1,5 @@
 // Package json_format writes JSON laid out the way cohere formats a .json file, so a file a generator writes with it
-// is one cohere leaves alone. The tsconfigs internal/load/projects writes and the compiler map
+// is one cohere leaves alone. The tsconfigs compiler/load/projects writes and the compiler map
 // internal/compiler_census writes both take their bytes from Formatted.
 package json_format
 
@@ -12,7 +12,7 @@ import (
 
 // The layout cohere's formatter gives a file, Prettier under cohere's options
 // (cohere/internal/format/format_options/options.go): four spaces an indent, and a line held to 120 columns where it
-// can break. The options are the same for every language it formats, so a writer of another (internal/load/projects'
+// can break. The options are the same for every language it formats, so a writer of another (compiler/load/projects'
 // .d.ts files) lays its lines out by these too.
 const (
 	IndentWidth = 4

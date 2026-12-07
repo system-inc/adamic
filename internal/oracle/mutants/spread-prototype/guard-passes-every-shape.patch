@@ -1,6 +1,6 @@
-diff --git a/internal/native/emitter_objects.go b/internal/native/emitter_objects.go
---- a/internal/native/emitter_objects.go
-+++ b/internal/native/emitter_objects.go
+diff --git a/compiler/native/emitter_objects.go b/compiler/native/emitter_objects.go
+--- a/compiler/native/emitter_objects.go
++++ b/compiler/native/emitter_objects.go
 @@ -123,6 +123,9 @@
  // in the list, so their objects take the by-name road, which is correct and slower. With no literal holding
  // name, every object takes it.
@@ -11,9 +11,9 @@ diff --git a/internal/native/emitter_objects.go b/internal/native/emitter_object
  	checks := []string{}
  	for _, shape := range nativeEmitter.literalShapesHolding(name) {
  		checks = append(checks, fmt.Sprintf("%s->shape == &%s", object, shape))
-diff --git a/internal/native/fields.go b/internal/native/fields.go
---- a/internal/native/fields.go
-+++ b/internal/native/fields.go
+diff --git a/compiler/native/fields.go b/compiler/native/fields.go
+--- a/compiler/native/fields.go
++++ b/compiler/native/fields.go
 @@ -139,7 +139,7 @@
  	}
  	walkExpressions(program, func(expression ir.Expression) {

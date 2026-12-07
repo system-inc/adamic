@@ -3,8 +3,8 @@ package fresh_test
 import (
 	"testing"
 
+	"github.com/system-inc/adamic/compiler/ir"
 	"github.com/system-inc/adamic/internal/fresh"
-	"github.com/system-inc/adamic/internal/ir"
 )
 
 func TestNodeFileSystemFileOperationsAreKnown(test *testing.T) {

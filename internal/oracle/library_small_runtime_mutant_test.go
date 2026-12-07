@@ -2,8 +2,8 @@ package oracle
 
 import (
 	"bytes"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 	"os"
 	"path/filepath"
 	"strings"
@@ -21,7 +21,7 @@ func librarySmallRuntimeMutant(test *testing.T, fixture, rule string) {
 	if loweredError != nil {
 		test.Fatal(loweredError)
 	}
-	runtime, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/regexp_replace.c"))
+	runtime, readError := os.ReadFile(filepath.Join(repository, "compiler/native_runtime/c/regexp_replace.c"))
 	if readError != nil {
 		test.Fatal(readError)
 	}

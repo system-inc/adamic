@@ -1,0 +1,12 @@
+diff --git a/compiler/lower/cycle_finder.go b/compiler/lower/cycle_finder.go
+--- a/compiler/lower/cycle_finder.go
++++ b/compiler/lower/cycle_finder.go
+@@ -150,7 +150,7 @@
+ // graphTypes stop met before the graph is whole, past which the arms after it read a graph marked only in part.
+ // A finding that is itself a gathered run's findings, as checkLazyViewReads could give, adds each of its own.
+ func (finder *cycleFinder) stop(finding error, rerun bool) bool {
+-	if finder.gathered == nil {
++	if finder.gathered == nil || len(finder.gathered.stops) >= 0 {
+ 		return true
+ 	}
+ 	leftShort := rerun

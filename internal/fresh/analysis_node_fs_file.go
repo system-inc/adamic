@@ -1,6 +1,6 @@
 package fresh
 
-import "github.com/system-inc/adamic/internal/ir"
+import "github.com/system-inc/adamic/compiler/ir"
 
 // nodeFileSystemFile evaluates arguments in order. A watcher retains its listener, and
 // FSWatcher.on its receiver too; conservatively let their reachable values escape.

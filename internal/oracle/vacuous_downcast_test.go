@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 // The sound sibling of a vacuous cast in .a, a discriminated union narrowed by === (#q97a1rr). Stage 1

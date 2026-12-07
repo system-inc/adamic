@@ -165,18 +165,18 @@ var heldStopReads = []struct{ prefix, suffix string }{
 	{"internal/oracle/testdata/", ".a"},
 	// Reads: internal/oracle/testdata/*.ts
 	{"internal/oracle/testdata/", ".ts"},
-	// Reads: internal/lower/testdata/*.a
-	{"internal/lower/testdata/", ".a"},
-	// Reads: internal/lower/testdata/*.ts
-	{"internal/lower/testdata/", ".ts"},
+	// Reads: compiler/lower/testdata/*.a
+	{"compiler/lower/testdata/", ".a"},
+	// Reads: compiler/lower/testdata/*.ts
+	{"compiler/lower/testdata/", ".ts"},
 	// Reads: stage3/interface-downcasts/*.ts
 	{"stage3/interface-downcasts/", ".ts"},
 	// Reads: stage3/fixtures/*.a
 	{"stage3/fixtures/", ".a"},
 	// Reads: internal/oracle/*_test.go
 	{"internal/oracle/", "_test.go"},
-	// Reads: internal/lower/*_test.go
-	{"internal/lower/", "_test.go"},
+	// Reads: compiler/lower/*_test.go
+	{"compiler/lower/", "_test.go"},
 }
 
 // heldStopKeyed says file sits in one of heldStopReads' places.

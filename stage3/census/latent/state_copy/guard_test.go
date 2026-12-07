@@ -21,9 +21,9 @@ func TestLatentStatecopySortedMapProgramMembership(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
 	for name, source := range map[string]string{
-		"internal/ir/map.go":               "package ir; type SortedMap[K comparable,V any] map[K]V",
-		"internal/lower/lower.go":          "package lower; type lowering struct {plan *programMembership}",
-		"internal/lower/program_region.go": "package lower; type programMembership struct {types ir.SortedMap[int, []bool]}",
+		"compiler/ir/map.go":               "package ir; type SortedMap[K comparable,V any] map[K]V",
+		"compiler/lower/lower.go":          "package lower; type lowering struct {plan *programMembership}",
+		"compiler/lower/program_region.go": "package lower; type programMembership struct {types ir.SortedMap[int, []bool]}",
 	} {
 		path := filepath.Join(root, name)
 		if createDirectoryError := os.MkdirAll(filepath.Dir(path), 0o700); createDirectoryError != nil {
@@ -33,7 +33,7 @@ func TestLatentStatecopySortedMapProgramMembership(test *testing.T) {
 			test.Fatal(writeError)
 		}
 	}
-	generated, generateError := generate(root, filepath.Join(root, "internal/lower/lower.go"))
+	generated, generateError := generate(root, filepath.Join(root, "compiler/lower/lower.go"))
 	if generateError != nil {
 		test.Fatalf("program_region.go: programMembership.types: %v", generateError)
 	}
@@ -47,8 +47,8 @@ func TestLatentStatecopySortedMapProgramMembership(test *testing.T) {
 // All production state follows the same root and recursive struct decisions as generation.
 func TestLatentStatecopyCoversEveryLoweringStateField(test *testing.T) {
 	test.Parallel()
-	// Reads: internal/lower/*.go
-	// Reads: internal/ir/*.go
+	// Reads: compiler/lower/*.go
+	// Reads: compiler/ir/*.go
 	root, absolutePathError := filepath.Abs("../../../..")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
@@ -97,7 +97,7 @@ func TestLatentStatecopyCoversEveryLoweringStateField(test *testing.T) {
 }
 
 func fieldSource(root, name string) string {
-	paths, globError := filepath.Glob(filepath.Join(root, "internal/lower/*.go"))
+	paths, globError := filepath.Glob(filepath.Join(root, "compiler/lower/*.go"))
 	if globError != nil {
 		// Invariant: the pattern is a directory and *.go, which filepath.Match accepts, and Glob fails for nothing
 		// but a malformed pattern.
@@ -125,10 +125,10 @@ func fieldSource(root, name string) string {
 	return name
 }
 
-// mainLoweringFile is the file of main's internal/lower that declares the lowering struct, wherever it's kept.
+// mainLoweringFile is the file of main's compiler/lower that declares the lowering struct, wherever it's kept.
 func mainLoweringFile(test testing.TB, root string) string {
 	test.Helper()
-	path, findError := declared.Type(filepath.Join(root, "internal/lower"), "lowering")
+	path, findError := declared.Type(filepath.Join(root, "compiler/lower"), "lowering")
 	if findError != nil {
 		test.Fatal(findError)
 	}
@@ -160,8 +160,8 @@ func generatedCopier(test testing.TB, root, lowerInput string) string {
 // result.sourceIdentities from a fresh map.
 func TestLatentStatecopySharesSourceIdentities(test *testing.T) {
 	test.Parallel()
-	// Reads: internal/lower/*.go
-	// Reads: internal/ir/*.go
+	// Reads: compiler/lower/*.go
+	// Reads: compiler/ir/*.go
 	root, absolutePathError := filepath.Abs("../../../..")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
@@ -183,8 +183,8 @@ func TestLatentStatecopyRefusesAnUnnamedPrivateIrField(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
 	for name, source := range map[string]string{
-		"internal/ir/ir.go":       "package ir; type Program struct {Functions []int; methodTables *int; addedLater map[string]int}",
-		"internal/lower/lower.go": "package lower; type lowering struct {result *ir.Program}",
+		"compiler/ir/ir.go":       "package ir; type Program struct {Functions []int; methodTables *int; addedLater map[string]int}",
+		"compiler/lower/lower.go": "package lower; type lowering struct {result *ir.Program}",
 	} {
 		path := filepath.Join(root, name)
 		if createDirectoryError := os.MkdirAll(filepath.Dir(path), 0o700); createDirectoryError != nil {
@@ -194,7 +194,7 @@ func TestLatentStatecopyRefusesAnUnnamedPrivateIrField(test *testing.T) {
 			test.Fatal(writeError)
 		}
 	}
-	_, generateError := generate(root, filepath.Join(root, "internal/lower/lower.go"))
+	_, generateError := generate(root, filepath.Join(root, "compiler/lower/lower.go"))
 	if generateError == nil {
 		test.Fatal("an unexported IR field missing from irPrivateFields was not refused")
 	}
@@ -206,11 +206,11 @@ func TestLatentStatecopyRefusesAnUnnamedPrivateIrField(test *testing.T) {
 
 // irPrivateFields names exactly the unexported fields of exported IR structs on this tree: none missing, which
 // loadGenerator refuses, and none stale, so the table can't keep a policy for a field the IR dropped. Mutant: an
-// entry for a field internal/ir doesn't declare.
+// entry for a field compiler/ir doesn't declare.
 func TestLatentStatecopyNamesEveryPrivateIrField(test *testing.T) {
 	test.Parallel()
-	// Reads: internal/lower/*.go
-	// Reads: internal/ir/*.go
+	// Reads: compiler/lower/*.go
+	// Reads: compiler/ir/*.go
 	root, absolutePathError := filepath.Abs("../../../..")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
@@ -222,7 +222,7 @@ func TestLatentStatecopyNamesEveryPrivateIrField(test *testing.T) {
 	}
 	for key := range irPrivateFields {
 		if !declared[key] {
-			test.Errorf("irPrivateFields names %s, which internal/ir no longer declares", key)
+			test.Errorf("irPrivateFields names %s, which compiler/ir no longer declares", key)
 		}
 	}
 	generated := generatedCopier(test, root, mainLoweringFile(test, root))
@@ -387,8 +387,8 @@ var latentProbeSourceRootError = func() error {
 
 func TestLatentSpeculativePrivateIrFields(test *testing.T) {
 	test.Parallel()
-	// Reads: internal/lower/*.go
-	// Reads: internal/ir/*.go
+	// Reads: compiler/lower/*.go
+	// Reads: compiler/ir/*.go
 	if latentProbeSourceRootError != nil {
 		test.Fatal(latentProbeSourceRootError)
 	}
@@ -432,7 +432,7 @@ func TestLatentSpeculativePrivateIrFields(test *testing.T) {
 		}
 		return result
 	}
-	source := "package probe\nimport (\"reflect\"; \"os\"; \"github.com/system-inc/adamic/internal/ir\")\n"
+	source := "package probe\nimport (\"reflect\"; \"os\"; \"github.com/system-inc/adamic/compiler/ir\")\n"
 	source += extract("generated.go", generated, map[string]bool{
 		"latentPrivateIRField":      true,
 		"latentSharedIRPointer":     true,
@@ -486,7 +486,7 @@ func TestLatentSpeculativePrivateIrFields(test *testing.T) {
 func TestLatentSpeculativeRefusesUnnamedExportedIrField(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
-	path := filepath.Join(root, "internal/ir/ir.go")
+	path := filepath.Join(root, "compiler/ir/ir.go")
 	if createDirectoryError := os.MkdirAll(filepath.Dir(path), 0o700); createDirectoryError != nil {
 		test.Fatal(createDirectoryError)
 	}
@@ -497,7 +497,7 @@ func TestLatentSpeculativeRefusesUnnamedExportedIrField(test *testing.T) {
 	); writeError != nil {
 		test.Fatal(writeError)
 	}
-	_, generateError := generate(root, filepath.Join(root, "internal/lower/lower.go"))
+	_, generateError := generate(root, filepath.Join(root, "compiler/lower/lower.go"))
 	if generateError == nil ||
 		!strings.Contains(generateError.Error(), "Function.AddedLater") ||
 		!strings.Contains(generateError.Error(), "ir.go:1") {
@@ -569,7 +569,7 @@ type latentProbeSourceImporter struct {
 }
 
 func (sourceImporter latentProbeSourceImporter) Import(name string) (*types.Package, error) {
-	if name == "github.com/system-inc/adamic/internal/ir" {
+	if name == "github.com/system-inc/adamic/compiler/ir" {
 		importerFrom, isImporterFrom := sourceImporter.Importer.(types.ImporterFrom)
 		if !isImporterFrom {
 			return nil, fmt.Errorf(
@@ -578,7 +578,7 @@ func (sourceImporter latentProbeSourceImporter) Import(name string) (*types.Pack
 				name,
 			)
 		}
-		return importerFrom.ImportFrom("./internal/ir", sourceImporter.root, 0)
+		return importerFrom.ImportFrom("./compiler/ir", sourceImporter.root, 0)
 	}
 	return sourceImporter.Importer.Import(name)
 }

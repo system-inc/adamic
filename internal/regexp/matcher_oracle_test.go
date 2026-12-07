@@ -15,7 +15,7 @@ import (
 	"testing"
 	"unicode/utf16"
 
-	"github.com/system-inc/adamic/internal/child_guard"
+	"github.com/system-inc/adamic/testing/child_guard"
 )
 
 type executionCase struct {

@@ -329,7 +329,7 @@ it creates no new adaptation directory. The TypeScript pin stays
 final main bases and the unchanged measurement inputs across main's advance.
 
 The amendment writes `range.split(/\s+/) as string[]`. Stage 0's
-internal/lower/cast_split.go accepts a string receiver, a literal written at
+compiler/lower/cast_split.go accepts a string receiver, a literal written at
 this call, a string-array target, and a separator with no capturing groups.
 It never follows a RegExp variable. The assertion therefore stays and erases.
 The adapter pins the exact flag-free separator, validates its sole declaration

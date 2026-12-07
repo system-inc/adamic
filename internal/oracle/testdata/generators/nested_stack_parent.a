@@ -2,7 +2,7 @@
 // the call: its one escape is its nested generator's call, whose frame keeps the carrier, so the
 // environment is put on the heap (region.go's environmentCalleeEscapes: a callee that suspends keeps
 // its carrier). Memory's seam on #qk8rztp S3a, pinned by TestEnvironmentPlacementNestedGenerator
-// (internal/native), whose control is the same parent with an ordinary nested function; this runs
+// (compiler/native), whose control is the same parent with an ordinary nested function; this runs
 // the placement under the sanitizers and the leak check.
 function host(first: string, second: string): string {
     const pair = `${first}+${second}`;

@@ -34,7 +34,7 @@
         {
             "number": 7,
             "applies": false,
-            "diagnostic": "error: patch failed: internal/native/element_borrow.go:154\nerror: internal/native/element_borrow.go: patch does not apply\n"
+            "diagnostic": "error: patch failed: compiler/native/element_borrow.go:154\nerror: compiler/native/element_borrow.go: patch does not apply\n"
         },
         {
             "number": 8,

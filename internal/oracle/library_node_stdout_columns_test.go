@@ -11,13 +11,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/build_cache"
-	"github.com/system-inc/adamic/internal/child_guard"
-	"github.com/system-inc/adamic/internal/compiler_inputs"
-	"github.com/system-inc/adamic/internal/javascript"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
-	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/compiler/compiler_inputs"
+	"github.com/system-inc/adamic/compiler/javascript"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/compiler/toolchain"
+	"github.com/system-inc/adamic/testing/child_guard"
 )
 
 func stdoutTtyColumns(test *testing.T, transport string) {
@@ -125,11 +125,11 @@ func stdoutColumnsProducts(test *testing.T) string {
 		); buildSharedProbeError != nil {
 			return buildSharedProbeError
 		}
-		source, readError := read("internal/native_runtime/c/adamic.c")
+		source, readError := read("compiler/native_runtime/c/adamic.c")
 		if readError != nil {
 			return readError
 		}
-		header, readError := read("internal/native_runtime/c/stdout_tty_impl.h")
+		header, readError := read("compiler/native_runtime/c/stdout_tty_impl.h")
 		if readError != nil {
 			return readError
 		}

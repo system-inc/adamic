@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 func TestWeakReadHeapsAgreeWithNode(test *testing.T) {

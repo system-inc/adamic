@@ -1,6 +1,6 @@
 package fresh
 
-import "github.com/system-inc/adamic/internal/ir"
+import "github.com/system-inc/adamic/compiler/ir"
 
 // These methods never capture mutable values. The lowering admits only scalar values and entries,
 // and assign only copies numbers, booleans and strings into fields the target already has.

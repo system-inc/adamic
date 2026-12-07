@@ -7,7 +7,7 @@ root = Path(__file__).resolve().parents[2]
 path = root / 'cloud/fast-gate/product-order.json'
 order = json.loads(path.read_text())
 for name in ('Everywhere', 'Nullable'):
-    order['waits']['internal/lower TestProduct_ProcessOptional' + name + 'Mutant'] = []
+    order['waits']['compiler/lower TestProduct_ProcessOptional' + name + 'Mutant'] = []
 if '--check' in sys.argv:
     if json.loads(path.read_text()) != order:
         raise SystemExit('process product order is stale; run cloud/fast-gate/process-product-order.py')

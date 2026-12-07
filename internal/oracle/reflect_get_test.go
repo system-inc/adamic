@@ -8,12 +8,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/javascript"
+	"github.com/system-inc/adamic/compiler/ir"
+	"github.com/system-inc/adamic/compiler/javascript"
+	"github.com/system-inc/adamic/compiler/lower"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/internal/leak_check"
-	"github.com/system-inc/adamic/internal/lower"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
 // Reflect.get(Object(value), key, value), 94's propertyOf, lowered as a read of an unknown by a key
@@ -632,7 +632,7 @@ var reflectGetStops = []struct{ file, stdout, stop, key, node string }{
 }
 
 // reflectGetStop is the run a stop fixture makes on each backend: what it printed, and the stop's
-// words from internal/ir's one table with the key it was reading.
+// words from compiler/ir's one table with the key it was reading.
 func reflectGetStop(test *testing.T, stdout, stop, key string) run {
 	test.Helper()
 	// Object.keys of a host value stops in a whole message that names no key (ir.DynamicKeysStop).

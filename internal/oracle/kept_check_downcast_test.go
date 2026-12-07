@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 // The .ts twins of kept_check_downcast_refused (#m8dvvmf): each cast stays a checked cast in .ts, its

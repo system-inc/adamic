@@ -6,7 +6,7 @@ at both owners stays the same, and tsc's `object as MapLike<unknown>` casts ther
 ## The lie
 
 Adamic lowers tsc's `object as MapLike<unknown>` as the checked dictionary view
-(`internal/lower/cast_dictionary_view.go`): at the cast, the value must be a record whose values are
+(`compiler/lower/cast_dictionary_view.go`): at the cast, the value must be a record whose values are
 references, or the program stops with a run-time NotYet. tsc's types promise that, since `object` is all the
 cast says, but at two owners Node hands the cast other kinds:
 
