@@ -28,4 +28,4 @@ Echo and suspect flags are tallied separately and stay in their phase totals. Th
 
 ## Fixtures
 
-`testdata/body.json`, `testdata/body-and-statement.json` and `testdata/setter.json` are byte-for-byte reports from the door at `ea68172c` on small programs. `testdata/wave2.json` was written by hand to test flags, gaps, skipped rewrites, site fallbacks and additional fields. `testdata/judgment-abandoned.json` was written by hand under the key names of Lower's door-2 (24e05b66, not yet on main) to test the report it writes alone. These fixtures test the report reader.
+`tests/body.json`, `tests/body-and-statement.json` and `tests/setter.json` are byte-for-byte reports from the door at `ea68172c` on small programs. `tests/wave2.json` was written by hand to test flags, gaps, skipped rewrites, site fallbacks and additional fields. `tests/judgment-abandoned.json` was written by hand under the key names of Lower's door-2 (24e05b66, not yet on main) to test the report it writes alone. These fixtures test the report reader.

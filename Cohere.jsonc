@@ -63,6 +63,16 @@
             "reason": "TypeScript 6.0.3's own test inputs from tests/cases/compiler with their upstream baselines and Node goldens (stage3/drivers/tsc/README.md): foreign code the diagnostics oracle feeds to tsc byte for byte, so cohere neither checks nor formats it, as with vendored code (Kirk's cohere-zero ask, Nov 24, #ybkwr91).",
             "kind": "Input",
         },
+        {
+            "pattern": "stage3/census/pair/tests/**",
+            "reason": "Two recorded census pairs, qeanycw and kind-predicates, that the pair census's own test pairs: each tree holds adapted TypeScript files byte for byte, the files whose lines and columns the recorded base and head streams name, and provenance.json records the sha256 of every source and of each stream, which that test holds the streams to. Formatting would move the sites the streams point at and break the hashes, so cohere neither checks nor formats them (#mzmgket).",
+            "kind": "Input",
+        },
+        {
+            "pattern": "stage3/firstlink/tests/**",
+            "reason": "The first-link reports the firstlink test feeds to report.py, which records the sha256 of the bytes it reads: body.json, body-and-statement.json and setter.json are the firstlink command's own output byte for byte at ea68172c, and wave2.json and judgment-abandoned.json are written by hand in that output's two-space layout, so every input reaches report.py in the shape the firstlink command writes (stage3/firstlink/README.md, #mzmgket).",
+            "kind": "Input",
+        },
         "internal/oracle/testdata/records_buckets/**",
         "internal/lower/testdata/input-spread/*_array.a",
         {
@@ -102,7 +112,7 @@
         },
         {
             "pattern": "internal/oracle/testdata/reflect_get/hostErrors.ts",
-            "reason": "A copy of outside bytes, held to its origin: formatting would make it no longer the copy. It is the adapted TypeScript tree's src/compiler/hostErrors.ts byte for byte, which reflect_get_test.go lowers as stage3 will carry it, and its sha256 is the one stage3/census/pair/testdata/qeanycw/provenance.json records for that file (Adamic's ruling, Dec 4, #h2c34ad). cloud/cohere_format_exclusions_test.go holds it to that hash.",
+            "reason": "A copy of outside bytes, held to its origin: formatting would make it no longer the copy. It is the adapted TypeScript tree's src/compiler/hostErrors.ts byte for byte, which reflect_get_test.go lowers as stage3 will carry it, and its sha256 is the one stage3/census/pair/tests/qeanycw/provenance.json records for that file (Adamic's ruling, Dec 4, #h2c34ad). cloud/cohere_format_exclusions_test.go holds it to that hash.",
             "kind": "Input",
             "check": "Types",
         },
