@@ -105,6 +105,7 @@ var runtimeObjectTagLiteral = regexp.MustCompile(`"\[object ([^"\]]+)\]"`)
 // spells exactly ir.LibraryObjectTags' rows, in order, and no other runtime file spells any of them.
 func TestRuntimeObjectTagsAreIrs(test *testing.T) {
 	test.Parallel()
+	// Reads: compiler/native_runtime/c/*
 	directory := filepath.Join("..", "native_runtime", "c")
 	source, readError := os.ReadFile(filepath.Join(directory, "map_set.c"))
 	if readError != nil {

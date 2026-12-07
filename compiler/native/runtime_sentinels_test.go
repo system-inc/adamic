@@ -75,6 +75,13 @@ var groupsSentinelHomes = []string{
 // compiler, internal and testing, the runtime's, and every Go file that isn't a test, to that.
 func TestGroupsSentinelNamesOnlyGroupsShapes(test *testing.T) {
 	test.Parallel()
+	// Reads: compiler/*.go
+	// Reads: compiler/*.c
+	// Reads: compiler/*.h
+	// Reads: internal/*.go
+	// Reads: internal/*.c
+	// Reads: internal/*.h
+	// Reads: testing/*.go
 	root := filepath.Join("..", "..")
 	var found []string
 	for _, top := range []string{"compiler", "internal", "testing"} {
