@@ -9,6 +9,7 @@ import (
 	"path"
 	"strings"
 
+	"github.com/system-inc/adamic/command/steward/gate"
 	"github.com/system-inc/adamic/command/steward/renames"
 	"github.com/system-inc/adamic/internal/compiler_census"
 	"github.com/system-inc/adamic/internal/reads_lines"
@@ -45,7 +46,7 @@ func packagesIn(git renames.Git, entries []treeEntry) (map[string]bool, error) {
 		objects = append(objects, entry.object)
 		goDirectories[path.Dir(entry.path)] = true
 	}
-	contents, readError := readBlobs(git, objects)
+	contents, readError := gate.ReadBlobs(git, objects)
 	if readError != nil {
 		return nil, readError
 	}
