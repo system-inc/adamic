@@ -9,6 +9,7 @@ import (
 	"github.com/system-inc/steward-go/report"
 	"github.com/system-inc/steward-go/steward"
 
+	"github.com/system-inc/adamic/command/steward/plan"
 	"github.com/system-inc/adamic/command/steward/records"
 	"github.com/system-inc/adamic/command/steward/renames"
 	"github.com/system-inc/adamic/internal/toolchain"
@@ -21,6 +22,7 @@ import (
 
 // The steps' names, as the report and explain say them.
 const (
+	planStep    = "Plan"
 	renamesStep = "Renames"
 	recordsStep = "Records"
 )
@@ -86,6 +88,24 @@ func readJudgedChange(stepContext *steward.Context) (change judgedChange, hasBas
 // skippedWithoutBase ends a step Skipped, for a run handed no base.
 func skippedWithoutBase() error {
 	return steward.Skip(steward.VariableBase + " is unset, so there is no change to read")
+}
+
+// checkPlan is verify's Plan step: every pre-test check over the change between STEWARD_BASE and the candidate, each
+// run to its end and every finding listed (command/steward/plan). A history it can't read is a refusal, as it is for
+// Renames.
+func checkPlan(stepContext *steward.Context) error {
+	change, hasBase, changeError := readJudgedChange(stepContext)
+	if changeError != nil {
+		return changeError
+	}
+	if !hasBase {
+		return skippedWithoutBase()
+	}
+	return plan.Run(stepContext, plan.Change{
+		Base:      change.base,
+		Candidate: change.candidate,
+		Git:       renames.CommandGit(change.history, toolchain.GitEnvironment()),
+	})
 }
 
 // checkRenames is verify's Renames step: a Finding for each line of the candidate's text that still names a path or

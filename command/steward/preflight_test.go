@@ -298,6 +298,7 @@ func TestPreflightStepsSkipWithoutABase(test *testing.T) {
 	repository, _, _ := movedChange(test)
 	judges := steward.Step{Name: "Judges", Phase: report.PhaseCheck, Run: func(*steward.Context) error { return nil }}
 	for _, step := range []steward.Step{
+		{Name: planStep, Phase: report.PhasePreflight, Run: checkPlan},
 		{Name: renamesStep, Phase: report.PhasePreflight, Run: checkRenames},
 		{Name: recordsStep, Phase: report.PhasePreflight, Run: checkRecords},
 	} {
@@ -331,6 +332,7 @@ func TestPreflightStepsRefuseABaseTheHistoryLacks(test *testing.T) {
 	repository, _, candidate := movedChange(test)
 	missing := strings.Repeat("0", 40)
 	for _, step := range []steward.Step{
+		{Name: planStep, Phase: report.PhasePreflight, Run: checkPlan},
 		{Name: renamesStep, Phase: report.PhasePreflight, Run: checkRenames},
 		{Name: recordsStep, Phase: report.PhasePreflight, Run: checkRecords},
 	} {
@@ -352,8 +354,8 @@ func TestPreflightStepsRefuseABaseTheHistoryLacks(test *testing.T) {
 	}
 }
 
-// Verify holds Renames and Records in its Preflight phase, so both run before anything builds.
-func TestVerifyHoldsRenamesAndRecordsInPreflight(test *testing.T) {
+// Verify holds Plan, Renames and Records in its Preflight phase, Plan first, so all three run before anything builds.
+func TestVerifyHoldsPlanRenamesAndRecordsInPreflight(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
 	writeTree(test, root, map[string]string{"go.mod": "module example.com/project\n\ngo 1.27\n"})
@@ -367,7 +369,7 @@ func TestVerifyHoldsRenamesAndRecordsInPreflight(test *testing.T) {
 			preflight = append(preflight, step.Name)
 		}
 	}
-	if want := []string{renamesStep, recordsStep}; !slices.Equal(preflight, want) {
+	if want := []string{planStep, renamesStep, recordsStep}; !slices.Equal(preflight, want) {
 		test.Errorf("verify's Preflight steps are %v, want %v", preflight, want)
 	}
 }

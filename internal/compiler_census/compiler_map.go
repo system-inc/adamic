@@ -175,50 +175,13 @@ func mapDifferences(committed, generated []byte) ([]string, error) {
 	if decodeError := json.Unmarshal(generated, &generatedMap); decodeError != nil {
 		return []string{"the generated map isn't JSON: " + decodeError.Error()}, nil
 	}
-	var differences []string
-	for directory := range unitedKeys(committedMap.Packages, generatedMap.Packages) {
-		committedEntry, inCommitted := committedMap.Packages[directory]
-		generatedEntry, inGenerated := generatedMap.Packages[directory]
-		switch {
-		case !inCommitted:
-			differences = append(
-				differences,
-				fmt.Sprintf("packages: %s is missing, generated %v", directory, generatedEntry),
-			)
-		case !inGenerated:
-			differences = append(
-				differences,
-				fmt.Sprintf("packages: %s isn't generated, committed %v", directory, committedEntry),
-			)
-		case !slices.Equal(committedEntry, generatedEntry):
-			differences = append(
-				differences,
-				fmt.Sprintf("packages: %s is %v, generated %v", directory, committedEntry, generatedEntry),
-			)
-		}
+	found, differencesError := Differences(committedMap, generatedMap)
+	if differencesError != nil {
+		return nil, differencesError
 	}
-	for directory := range unitedKeys(committedMap.Launchers, generatedMap.Launchers) {
-		committedLauncher, inCommitted := committedMap.Launchers[directory]
-		generatedLauncher, inGenerated := generatedMap.Launchers[directory]
-		switch {
-		case !inCommitted:
-			differences = append(differences, "launchers: "+directory+" is missing")
-			continue
-		case !inGenerated:
-			differences = append(differences, "launchers: "+directory+" isn't generated")
-			continue
-		}
-		var committedCompact bytes.Buffer
-		if compactError := json.Compact(&committedCompact, committedLauncher); compactError != nil {
-			return nil, fmt.Errorf("the committed launcher %s: %w", directory, compactError)
-		}
-		var generatedCompact bytes.Buffer
-		if compactError := json.Compact(&generatedCompact, generatedLauncher); compactError != nil {
-			return nil, fmt.Errorf("the generated launcher %s: %w", directory, compactError)
-		}
-		if !bytes.Equal(committedCompact.Bytes(), generatedCompact.Bytes()) {
-			differences = append(differences, "launchers: "+directory+" differs from its declaration")
-		}
+	var differences []string
+	for _, difference := range found {
+		differences = append(differences, difference.String())
 	}
 	sort.Strings(differences)
 	if len(differences) == 0 {
