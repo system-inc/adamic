@@ -5,8 +5,8 @@
 // .git is asked through git, exactly as before: the manifest is read only where git can't answer.
 //
 // The manifest is one directory per repository, at the repository's path under ManifestDirectory (the tree's own at
-// its top, cohere's at cohere, cohere's TypeScript at cohere/TypeScript), holding three files, each a git command's
-// output byte for byte, run in that repository:
+// its top, cohere's at libraries/cohere, cohere's TypeScript at libraries/cohere/libraries/typescript_go), holding
+// three files, each a git command's output byte for byte, run in that repository:
 //
 //	HEAD    git rev-parse HEAD
 //	commit  git cat-file commit HEAD

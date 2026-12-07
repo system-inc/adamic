@@ -8,30 +8,30 @@ toolchain go1.27.1
 // typescript-go's internals. They live in the cohere submodule: one checker for both, pinned
 // to cohere's TypeScript submodule commit (see compiler/load/pin_test.go), with nothing copied.
 replace (
-	github.com/microsoft/TypeScript/tsc => ./cohere/libraries/typescript_go/tsc
-	github.com/system-inc/cohere => ./cohere
-	github.com/microsoft/TypeScript/tsc/shim/format => ./cohere/libraries/typescript_shim/format
-	github.com/microsoft/TypeScript/tsc/shim/incremental => ./cohere/libraries/typescript_shim/incremental
-	github.com/system-inc/cohere/modules/static_single_assignment => ./cohere/modules/static_single_assignment
-	github.com/system-inc/cohere/modules/mutation_aliasing => ./cohere/modules/mutation_aliasing
-	github.com/system-inc/cohere/modules/go_cache => ./cohere/modules/go_cache
-	github.com/system-inc/cohere/modules/go_listing => ./cohere/modules/go_listing
-	github.com/system-inc/cohere/modules/jsonc => ./cohere/modules/jsonc
-	github.com/system-inc/cohere/modules/memory_limit => ./cohere/modules/memory_limit
-	github.com/system-inc/cohere/modules/unicode_properties => ./cohere/modules/unicode_properties
-	github.com/microsoft/TypeScript/tsc/shim/ast => ./cohere/libraries/typescript_shim/ast
-	github.com/microsoft/TypeScript/tsc/shim/bundled => ./cohere/libraries/typescript_shim/bundled
-	github.com/microsoft/TypeScript/tsc/shim/checker => ./cohere/libraries/typescript_shim/checker
-	github.com/microsoft/TypeScript/tsc/shim/compiler => ./cohere/libraries/typescript_shim/compiler
-	github.com/microsoft/TypeScript/tsc/shim/core => ./cohere/libraries/typescript_shim/core
-	github.com/microsoft/TypeScript/tsc/shim/locale => ./cohere/libraries/typescript_shim/locale
-	github.com/microsoft/TypeScript/tsc/shim/parser => ./cohere/libraries/typescript_shim/parser
-	github.com/microsoft/TypeScript/tsc/shim/scanner => ./cohere/libraries/typescript_shim/scanner
-	github.com/microsoft/TypeScript/tsc/shim/tsoptions => ./cohere/libraries/typescript_shim/tsoptions
-	github.com/microsoft/TypeScript/tsc/shim/tspath => ./cohere/libraries/typescript_shim/tspath
-	github.com/microsoft/TypeScript/tsc/shim/vfs => ./cohere/libraries/typescript_shim/vfs
-	github.com/microsoft/TypeScript/tsc/shim/vfs/cachedvfs => ./cohere/libraries/typescript_shim/vfs/cachedvfs
-	github.com/microsoft/TypeScript/tsc/shim/vfs/osvfs => ./cohere/libraries/typescript_shim/vfs/osvfs
+	github.com/microsoft/TypeScript/tsc => ./libraries/cohere/libraries/typescript_go/tsc
+	github.com/system-inc/cohere => ./libraries/cohere
+	github.com/microsoft/TypeScript/tsc/shim/format => ./libraries/cohere/libraries/typescript_shim/format
+	github.com/microsoft/TypeScript/tsc/shim/incremental => ./libraries/cohere/libraries/typescript_shim/incremental
+	github.com/system-inc/cohere/modules/static_single_assignment => ./libraries/cohere/modules/static_single_assignment
+	github.com/system-inc/cohere/modules/mutation_aliasing => ./libraries/cohere/modules/mutation_aliasing
+	github.com/system-inc/cohere/modules/go_cache => ./libraries/cohere/modules/go_cache
+	github.com/system-inc/cohere/modules/go_listing => ./libraries/cohere/modules/go_listing
+	github.com/system-inc/cohere/modules/jsonc => ./libraries/cohere/modules/jsonc
+	github.com/system-inc/cohere/modules/memory_limit => ./libraries/cohere/modules/memory_limit
+	github.com/system-inc/cohere/modules/unicode_properties => ./libraries/cohere/modules/unicode_properties
+	github.com/microsoft/TypeScript/tsc/shim/ast => ./libraries/cohere/libraries/typescript_shim/ast
+	github.com/microsoft/TypeScript/tsc/shim/bundled => ./libraries/cohere/libraries/typescript_shim/bundled
+	github.com/microsoft/TypeScript/tsc/shim/checker => ./libraries/cohere/libraries/typescript_shim/checker
+	github.com/microsoft/TypeScript/tsc/shim/compiler => ./libraries/cohere/libraries/typescript_shim/compiler
+	github.com/microsoft/TypeScript/tsc/shim/core => ./libraries/cohere/libraries/typescript_shim/core
+	github.com/microsoft/TypeScript/tsc/shim/locale => ./libraries/cohere/libraries/typescript_shim/locale
+	github.com/microsoft/TypeScript/tsc/shim/parser => ./libraries/cohere/libraries/typescript_shim/parser
+	github.com/microsoft/TypeScript/tsc/shim/scanner => ./libraries/cohere/libraries/typescript_shim/scanner
+	github.com/microsoft/TypeScript/tsc/shim/tsoptions => ./libraries/cohere/libraries/typescript_shim/tsoptions
+	github.com/microsoft/TypeScript/tsc/shim/tspath => ./libraries/cohere/libraries/typescript_shim/tspath
+	github.com/microsoft/TypeScript/tsc/shim/vfs => ./libraries/cohere/libraries/typescript_shim/vfs
+	github.com/microsoft/TypeScript/tsc/shim/vfs/cachedvfs => ./libraries/cohere/libraries/typescript_shim/vfs/cachedvfs
+	github.com/microsoft/TypeScript/tsc/shim/vfs/osvfs => ./libraries/cohere/libraries/typescript_shim/vfs/osvfs
 )
 
 require (

@@ -41,9 +41,9 @@ func GoBuild(test testing.TB, output, packagePath string, arguments []string, en
 }
 
 // GoTest is GoBuild for a test binary: the product of 'go test -c <arguments> -o <output> <pkg>' run in module, a
-// directory of the repository with a go.mod of its own (cohere, cohere/libraries/typescript_go/tsc), or the root when
-// empty. It is how a port's test builds its Go oracle: a package of the module with a harness laid over it by -overlay,
-// then run.
+// directory of the repository with a go.mod of its own (libraries/cohere,
+// libraries/cohere/libraries/typescript_go/tsc), or the root when empty. It is how a port's test builds its Go oracle:
+// a package of the module with a harness laid over it by -overlay, then run.
 // Its key is GoBuild's, with the test files go list -test names, and the module's own go.mod, go.sum and go.work. An
 // overlay file that adds a path the module doesn't have (a harness, a synthesized main) is keyed through the overlay,
 // never as a file on disk.
@@ -59,9 +59,9 @@ func GoTest(test testing.TB, module, output, packagePath string, arguments []str
 	})
 }
 
-// GoBuildIn is GoBuild run in module, a directory of the repository with a go.mod of its own (cohere): how a port
-// builds a Go oracle from a main its overlay synthesizes. packagePath may name several files, separated by spaces, as
-// go build takes them.
+// GoBuildIn is GoBuild run in module, a directory of the repository with a go.mod of its own (libraries/cohere): how a
+// port builds a Go oracle from a main its overlay synthesizes. packagePath may name several files, separated by spaces,
+// as go build takes them.
 func GoBuildIn(test testing.TB, module, output, packagePath string, arguments []string, environment ...string) string {
 	test.Helper()
 	return goProduct(test, goRequest{

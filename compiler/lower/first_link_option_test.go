@@ -51,7 +51,7 @@ func firstLinkOptionLeaks(test *testing.T, root string, override map[string]stri
 			if name := entry.Name(); name == ".git" ||
 				name == "testdata" ||
 				name == "node_modules" ||
-				relative == "cohere" {
+				relative == "libraries/cohere" {
 				return filepath.SkipDir
 			}
 			return nil

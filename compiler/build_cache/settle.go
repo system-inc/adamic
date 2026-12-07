@@ -139,10 +139,10 @@ func treeStateAt(root string) (string, error) {
 				continue
 			}
 			state.WriteString("repository " + strings.TrimPrefix(repository, root) + "\n")
-			// status asks no submodule whether it is dirty (--ignore-submodules=all), so cohere/libraries/typescript_go
-			// is swept once rather than once for each repository above it. Nothing goes unseen: every submodule with
-			// a .git gets its own status and ls-files in this loop, and submodule status --recursive above records
-			// each one's `HEAD`.
+			// status asks no submodule whether it is dirty (--ignore-submodules=all), so
+			// libraries/cohere/libraries/typescript_go is swept once rather than once for each repository above it.
+			// Nothing goes unseen: every submodule with a .git gets its own status and ls-files in this loop, and
+			// submodule status --recursive above records each one's `HEAD`.
 			keep(git(repository, "status", "--porcelain=v2", "-uall", "--ignore-submodules=all"))
 			for _, name := range strings.Split(
 				git(repository, "ls-files", "-m", "-o", "--exclude-standard", "-z"),
@@ -1293,8 +1293,8 @@ func recipeListed(root string, process journalEntry, listings []recipeListing) r
 		}
 	}
 	// A module the main module replaces with a directory of the tree selects versions through its go.mod, whether or
-	// not the binary links a package of it (the cohere/libraries/typescript_shim modules, #c2chyab): only the main
-	// module's and the workspace's replace directives apply, so those name every such go.mod.
+	// not the binary links a package of it (the libraries/cohere/libraries/typescript_shim modules, #c2chyab): only the
+	// main module's and the workspace's replace directives apply, so those name every such go.mod.
 	replaced, localReplacementsError := localReplacements(root, root)
 	if localReplacementsError != nil {
 		return recipe{reason: localReplacementsError.Error()}

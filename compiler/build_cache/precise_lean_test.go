@@ -186,7 +186,8 @@ func handedBuildsIn(test *testing.T, root string) []string {
 			return nil
 		}
 		if entry.IsDir() &&
-			(entry.Name() == ".git" || entry.Name() == "node_modules" || name == filepath.Join(root, "cohere")) {
+			(entry.Name() == ".git" || entry.Name() == "node_modules" ||
+				name == filepath.Join(root, "libraries", "cohere")) {
 			return filepath.SkipDir
 		}
 		if entry.IsDir() || !strings.HasSuffix(name, ".go") {
@@ -265,7 +266,8 @@ func leanCallersIn(test *testing.T, root string) []string {
 			return nil
 		}
 		if entry.IsDir() &&
-			(entry.Name() == ".git" || entry.Name() == "node_modules" || name == filepath.Join(root, "cohere")) {
+			(entry.Name() == ".git" || entry.Name() == "node_modules" ||
+				name == filepath.Join(root, "libraries", "cohere")) {
 			return filepath.SkipDir
 		}
 		if entry.IsDir() ||

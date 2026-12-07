@@ -20,8 +20,8 @@ import (
 // reads_lines.PackageListed with the platform's `GOOS` and `GOARCH` and cgo on.
 //
 // The tree is read from git's objects, never a checkout, so the base is listed with no tree laid for it: a base laid
-// from git alone lacks its submodule, and go list there can't load a module whose go.mod replaces into ./cohere, while
-// build.ImportDir reads only the directory's Go files.
+// from git alone lacks its submodule, and go list there can't load a module whose go.mod replaces into
+// ./libraries/cohere, while build.ImportDir reads only the directory's Go files.
 func packagesIn(git renames.Git, entries []treeEntry) (map[string]bool, error) {
 	source := sourceTree{
 		files:       map[string][]byte{},

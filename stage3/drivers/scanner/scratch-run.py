@@ -161,8 +161,8 @@ def main():
                 raise RuntimeError('merge failed without conflict paths; see merge log')
         summary['integrated_sha'] = git_text(['rev-parse', 'HEAD'], 'integrated-ref', compiler_tree)
         # Isolated Git metadata borrows local objects, never shared submodule configuration.
-        dependency = git_text(['ls-tree', 'HEAD', 'cohere'], 'cohere-pin', compiler_tree).split()[2]
-        shared = REPO / 'cohere'
+        dependency = git_text(['ls-tree', 'HEAD', 'libraries/cohere'], 'cohere-pin', compiler_tree).split()[2]
+        shared = REPO / 'libraries/cohere'
         def initialize_dependency(local, shared_tree, pin, remote, label):
             require(['git', 'init', str(local)], label + '-init-local')
             if (shared_tree / '.git').exists():
@@ -176,10 +176,10 @@ def main():
                 require(['git', 'fetch', '--depth=1', remote, pin], label + '-fetch', local)
             require(['git', 'checkout', '--detach', pin], label + '-checkout', local)
 
-        initialize_dependency(compiler_tree / 'cohere', shared, dependency,
+        initialize_dependency(compiler_tree / 'libraries/cohere', shared, dependency,
                               'https://github.com/system-inc/cohere.git', 'cohere')
-        nested_pin = git_text(['ls-tree', 'HEAD', 'TypeScript'], 'cohere-typescript-pin', compiler_tree / 'cohere').split()[2]
-        initialize_dependency(compiler_tree / 'cohere/TypeScript', shared / 'TypeScript', nested_pin,
+        nested_pin = git_text(['ls-tree', 'HEAD', 'TypeScript'], 'cohere-typescript-pin', compiler_tree / 'libraries/cohere').split()[2]
+        initialize_dependency(compiler_tree / 'libraries/cohere/TypeScript', shared / 'TypeScript', nested_pin,
                               'https://github.com/system-inc/TypeScript.git', 'cohere-typescript')
         summary['cohere_sha'] = dependency
         require(['bash', 'cloud/setup.sh'], 'setup', compiler_tree)

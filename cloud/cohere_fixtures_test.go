@@ -415,7 +415,7 @@ func fixtureFilesProblems(root string, project compilerFixtureProject, files []s
 		}
 		relative = filepath.ToSlash(relative)
 		if entry.IsDir() {
-			if relative == ".git" || relative == "cohere" || entry.Name() == "node_modules" {
+			if relative == ".git" || relative == "libraries/cohere" || entry.Name() == "node_modules" {
 				return filepath.SkipDir
 			}
 			return nil
@@ -571,7 +571,7 @@ func checkFixtureProjects(root string, projects []compilerFixtureProject) []stri
 		}
 		relative = filepath.ToSlash(relative)
 		if entry.IsDir() {
-			if relative == ".git" || relative == "cohere" || entry.Name() == "node_modules" {
+			if relative == ".git" || relative == "libraries/cohere" || entry.Name() == "node_modules" {
 				return filepath.SkipDir
 			}
 			return nil
