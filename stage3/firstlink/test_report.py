@@ -15,7 +15,7 @@ HERE = Path(__file__).resolve().parent
 
 
 def fixture(name):
-    return (HERE / "testdata" / name).read_bytes()
+    return (HERE / "tests" / name).read_bytes()
 
 
 class FirstLinkReportTests(unittest.TestCase):
@@ -175,7 +175,7 @@ class FirstLinkReportTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             output = Path(directory)
             source = output / "traps.json"
-            shutil.copyfile(HERE / "testdata" / "body.json", source)
+            shutil.copyfile(HERE / "tests" / "body.json", source)
             run = subprocess.run([sys.executable, "-I", "-B", str(HERE / "report.py"), str(output)],
                                  cwd=directory, check=True, capture_output=True, text=True)
             digest = hashlib.sha256(source.read_bytes()).hexdigest()
@@ -222,7 +222,7 @@ class FirstLinkReportTests(unittest.TestCase):
         for name, data, door_exit, emitted, want in cases:
             with self.subTest(name), TemporaryDirectory() as directory:
                 output = Path(directory)
-                shutil.copyfile(HERE / "testdata" / data, output / "traps.json")
+                shutil.copyfile(HERE / "tests" / data, output / "traps.json")
                 (output / "traps.md").write_text("# traps\n", encoding="utf-8")
                 for path in emitted:
                     (output / path).parent.mkdir(parents=True)
