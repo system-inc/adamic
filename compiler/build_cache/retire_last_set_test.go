@@ -81,6 +81,7 @@ func TestAProductsLastSetIsGivenUpOnlyWhenNoLookupOnThisTreeWouldUseIt(test *tes
 			retireUsed(test, rig, productA, retireReading(0x22, productB), true)
 		}, false},
 	} {
+		// Not parallel: newRig changes the working directory and the build environment through this subtest.
 		test.Run(testCase.name, func(test *testing.T) {
 			rig := newRig(test)
 			writeReadsFile(test, rig.cache, productB, readsFile{Sets: []readSet{retirePlain(0x33)}})
