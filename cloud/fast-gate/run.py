@@ -2546,7 +2546,9 @@ class Gate:
         executors = self.cover(unowned, changed, [path for path in pathSetChanged if path])
         if executors is None:
             return
-        if "cohere" in executors:
+        if "cohere" in executors and os.path.isdir(os.path.join(tree, "stage1/cohere")):
+            # A tree without stage 1 (Adamic's removal of it, #szdnh7d) has no package that reads the cohere submodule,
+            # and go list of a folder that isn't there is an error.
             packages = sorted(set(packages) | set(self.goList("./stage1/cohere/...")))
         packages = sorted(set(packages) | set(self.extraPackages))
         # A requested deferred test in a package the change doesn't touch runs alone in it.
