@@ -1119,7 +1119,8 @@ def coverageChanged(tree, change, full):
 # retraces before it's trusted again.
 coverageGoStatePathspec = ["*.go", ":(glob)**/go.mod", ":(glob)**/go.sum", ":(glob)**/go.work", ":(glob)**/go.work.sum",
                            "*.c", "*.cc", "*.cpp", "*.cxx", "*.h", "*.hh", "*.hpp", "*.hxx", "*.m", "*.s", "*.S", "*.sx",
-                           "*.f", "*.F", "*.for", "*.f90", "*.syso", "*.swig", "*.swigcxx", "cohere", "stage3/drivers"]
+                           "*.f", "*.F", "*.for", "*.f90", "*.syso", "*.swig", "*.swigcxx", "cohere", "libraries/cohere",
+                           "stage3/drivers"]
 
 
 # phaseSetupPaths are what every bounded phase reads beside its own inputs (phaseInputs adds them): runPhase's npm setup

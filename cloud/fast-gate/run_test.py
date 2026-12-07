@@ -4359,6 +4359,8 @@ class CoverageBounded(unittest.TestCase):
         log = self.change(lambda: self.write("notes/counts.log", "6224\n"))
         self.assertNotIn(".", self.inputs(readme)["paths"])
         self.assertIn("cohere", self.inputs(readme)["paths"])
+        # The submodule's new path (#6kqwenj): a tree after its move holds the gitlink there, and coverage reads it too.
+        self.assertIn("libraries/cohere", self.inputs(readme)["paths"])
         self.assertEqual(self.keyed(readme), self.keyed(guide))
         self.assertEqual(self.keyed(readme), self.keyed(log))
         self.assertIn("160000 %s 0\tcohere" % self.cohere, self.keyed(readme)[2])
