@@ -103,3 +103,5 @@ affected-package and full-oracle logs are preserved under
 `stage3/drivers/scanner/evidence/nested-references/`. Main was fetched again
 before landing and remained `48c05d09`; merging origin/main reports already
 up to date.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.

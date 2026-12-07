@@ -72,6 +72,8 @@ The main compiler already passes the dispatched mapper fixture through generic
 binder inference in 6b33ec61; its reverted-function mutant fails. No production
 compiler file changes in this branch.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 The published table uses one whole-compiler project. Each bounded process loads
 all 79 roots and filters only its census walk to one file. Every completed record
 is persisted immediately; incomplete files have no claimed complete-file coverage.

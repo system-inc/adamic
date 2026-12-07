@@ -1,5 +1,7 @@
 Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/census/void-widening/evidence/.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 Requested full latent count: **not obtained**; the full latent comparison is blocked.<br>
 Separate compiler-owned source scan: **116 sites**: **111 type-only**, **4 real value**, **1 unclassified**.<br>
 Draft 90 retypes **69 declarations in seven files**; the source scan falls **116 to 5**, with no new finding from that check.<br>
@@ -9,7 +11,7 @@ Node corpus: **106,366 passing, one existing API baseline failure, zero pending*
 # Void widening, October 20, 2026
 
 This is a partial unit, not the requested completed full latent measurement.
-[The table](void-widening-2026-10-20.json) separates each observation from its
+The table separates each observation from its
 judgment. It has exact compiler refusal text, source lines, one-based UTF-16
 columns, expressions, resolved return declarations, public reachability,
 checked rewrites and runtime evidence. `measurement.fullSiteCount` is null and
@@ -33,11 +35,11 @@ runs also yielded only headers. The before process disappeared while the cgroup
 recorded one OOM kill. The victim PID and the process exit were not retained, so
 attributing that specific process to the OOM is an inference. The after run was
 stopped after the baseline was lost, having consumed 3,430.31 CPU seconds.
-[evidence/full-blocker.json](evidence/full-blocker.json) records the observations.
+evidence/full-blocker.json records the observations.
 
 A separate 60-second SIGQUIT probe sampled predicateReferenceDirections,
 predicateSameReference and checker spelling-suggestion lookup. The stack is in
-[evidence/stack-probe.log.gz](evidence/stack-probe.log.gz). This identifies sampled
+evidence/stack-probe.log.gz. This identifies sampled
 cost; it does not prove a permanent hang. Fixing that implementation is outside
 this unit's territory. No full count, full-set mutant delta, or absence of new
 refusals from every compiler check is claimed.

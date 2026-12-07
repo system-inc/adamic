@@ -47,10 +47,12 @@ with and without stripInternal.
 
 ## Verification
 
-All required checks passed. [PROOF.md](PROOF.md) gives the measured results,
+All required checks passed. PROOF.md gives the measured results,
 all emitted JavaScript hunks, the remaining getFunctionName handoff, controller
-history and reproduction. [PROOF.json](PROOF.json) is the machine-readable gate
-record. [ARCHIVES.json](ARCHIVES.json) lists the raw archives and hashes.
+history and reproduction. PROOF.json is the machine-readable gate
+record. ARCHIVES.json lists the raw archives and hashes.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
 
 | Required check                               | Result                                                                                    |
 | -------------------------------------------- | ----------------------------------------------------------------------------------------- |

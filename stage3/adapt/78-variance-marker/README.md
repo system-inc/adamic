@@ -1,5 +1,7 @@
 Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/78-variance-marker/proofs/.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 Adaptation 78 changes only outofbandVarianceMarkerHandler from void to boolean at checker.ts:2127.
 Fresh census: 491 -> 490, exactly checker.ts:23401:28 removed, no new site; all 16 void-union sites unchanged.
 Full lane PASS: 106,366 passing, one sanctioned API failure, zero pending; its diff is byte-identical to main.

@@ -3,9 +3,11 @@
 This adaptation repairs 11 of the 22 nonliteral assertions that received
 `undefined` while stock TypeScript 6.0.3 ran the 301 acceptance projects. Eleven
 remain blocked by the simultaneous unchanged-JavaScript and unchanged-public-API
-requirements. [BUGS.md](BUGS.md) lists every stock file:line:column, expression,
+requirements. BUGS.md lists every stock file:line:column, expression,
 input set, first triggering input, Node value and repair or blocker.
 [disposition.json](disposition.json) is the complete machine-readable ledger.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
 
 The October 8, 12:35 ruling reserves literal `undefined!` and `null!` for compiler
 placeholder support (#9wc5q5j). This adaptation leaves those 50 observed sites

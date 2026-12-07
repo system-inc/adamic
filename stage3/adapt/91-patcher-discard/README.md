@@ -20,6 +20,8 @@ prepare.py movement mutant now changes the owner rather than appending an
 unrelated newline; the independent complete-source delta proof still rejects
 unrelated changes when comparing the two semantic 91 trees.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 The historical measurements below are retained. Fresh composed results are
 recorded after execution. Run the new fixture with the stock parser:
 
@@ -54,13 +56,13 @@ lines 204 and 205, and again at 184156 and 184157). Such a caller uses an intern
 API with no declaration and no contract, and the native tsc binary has no
 JavaScript `ts` object at all. Adamic admitted 91 with this named (#wks9251,
 October 20). The witnesses for the behavior dropped are
-[hooks.cjs](proofs/hooks.cjs): patchers returning 42 and 17 stop the loop on Node
+hooks.cjs: patchers returning 42 and 17 stop the loop on Node
 before 91 and don't after.
 
 ## Exact scope and public API
 
-[scope.json](proofs/scope.json), [source.diff](proofs/source.diff), and
-[transpile.diff](proofs/transpile.diff) prove the complete change across all
+scope.json, source.diff, and
+transpile.diff prove the complete change across all
 746 source files. Both comments-retained and comments-removed transpilation
 have only these two arrow-body differences:
 
@@ -78,7 +80,7 @@ The actual built and tested tree passes the same source-scope and idempotence
 checks after the suites. Full `stage3/apply.sh` passed; its incremental row is
 2 files, 2 lines added, 2 removed. The repository's patch table is untouched.
 
-[api.json](proofs/api.json) and [oracle-comparison.json](proofs/oracle-comparison.json)
+api.json and oracle-comparison.json
 record byte-identical `built/local/typescript.d.ts` with and without 91:
 590,861 bytes, SHA-256
 `477a56fb7b35a5f268be6131441c67d237b4646a9f8d2e1f50dc163879450051`.
@@ -89,11 +91,11 @@ and the directoryProbablyExists parameter change are accepted by the new owner c
 
 ## Registration references
 
-[references.cjs](proofs/references.cjs) parses all 39,349 TypeScript and JavaScript
+references.cjs parses all 39,349 TypeScript and JavaScript
 program files under src/, tests/, and scripts/, including harness, test inputs,
 baselines, .cts and .mts. It uses an iterative AST inventory, then stock
 `LanguageService.findReferences` with 711 source roots and any test candidates.
-This is not a text search. [references.json](proofs/references.json) records
+This is not a text search. references.json records
 only each definition, with no caller or value alias:
 
 - `addNodeFactoryPatcher`: factory/nodeFactory.ts:481.
@@ -101,7 +103,7 @@ only each definition, with no caller or value alias:
 
 A scratch test-runner module importing and calling `addNodeFactoryPatcher`
 fails the reference check. Its call reference is retained in
-[registrant-mutant.json](proofs/registrant-mutant.json). This is a claim about
+registrant-mutant.json. This is a claim about
 the adapted tree; these internal registration functions remain callable by the
 separate JavaScript witnesses.
 
@@ -112,7 +114,7 @@ The initial failure log is preserved.
 
 ## JavaScript witnesses
 
-[hooks.cjs](proofs/hooks.cjs) is copied byte-for-byte from
+hooks.cjs is copied byte-for-byte from
 `typescript/stage3-void-widening`, commit
 `175f0de29e9b2334023c8b5550a6eeb3df8e4eee`. Its SHA-256 is
 `a2df41c33e68c4d9e5361dc6ddbdc851d0eb50f25cfb8b9697c7965eea70fa57`.
@@ -120,15 +122,15 @@ It registers a factory callback returning 42 and an allocator callback returning
 each second callback is skipped. Its original early-stop assertion fails on
 the with-91 compiler, as expected.
 
-[hooks-check.cjs](proofs/hooks-check.cjs) separately checks both actual built
+hooks-check.cjs separately checks both actual built
 compilers: `[first, second]` is `[1, 0]` before and `[1, 1]` after for each
 registry. Allocator counters are reset after registration's immediate calls.
-[hooks-before.json](proofs/hooks-before.json) and
-[hooks-after.json](proofs/hooks-after.json) retain the Node observations.
+hooks-before.json and
+hooks-after.json retain the Node observations.
 
 ## Refusal scan and required mutant
 
-[make-scan.py](proofs/make-scan.py) and [extract.py](proofs/extract.py) are copied
+make-scan.py and extract.py are copied
 unchanged from the same census commit. The original README's guarded latent
 overlay is rebuilt against this branch's main compiler. The production
 `refuseVoidWidening` is unchanged. Each run retains the no-output loader and IR
@@ -138,7 +140,7 @@ This is explicitly a **void-widening-only-source-scan**, measured on a
 checker-rejected program. It performs no lowering or concrete generic
 instantiation and makes no full latent census claim.
 
-[scan-delta.json](proofs/scan-delta.json) records 5 to 1, exactly four removed
+scan-delta.json records 5 to 1, exactly four removed
 rows: nodeFactory.ts:1164 columns 34 and 40, utilities.ts:8582 columns 38 and 44.
 They are the callback argument and concise returned call at each site. All
 other findings are unchanged, and no finding of any kind is added.
@@ -147,8 +149,8 @@ The remaining row is outside this adaptation's scope.
 In scratch, only nodeFactory's body is reverted. The scan returns to 3 rows,
 restoring exactly its two original findings. The transpile comparison against
 the control then has exactly one changed body, utilities.ts; see
-[mutant-scope.json](proofs/mutant-scope.json) and
-[mutant-transpile.diff](proofs/mutant-transpile.diff).
+mutant-scope.json and
+mutant-transpile.diff.
 
 ## Sequential oracle runs
 
@@ -172,7 +174,7 @@ failure. The existing API normalizer accepts all 223 sanctioned declarations,
 with no missing, additional, or changed declaration. No sanction or expected
 count is edited.
 
-The full [baseline.diff](proofs/baseline.diff) is identical in both runs:
+The full baseline.diff is identical in both runs:
 51,093 bytes, SHA-256
 `5333568a661aea24fc8af3149e9f4d2dfca70731842461c677f385b092adc4f0`.
 An extra-line mutant fails the existing actual baseline-byte checker, and the
@@ -181,8 +183,8 @@ diff is restored. Raw suite logs and reports are retained under proofs/logs/.
 ## Commands and environment
 
 Commands run from /workspace/adamic. Test output goes directly to files.
-[commands.json](proofs/commands.json) records every serial preparation command,
-working directory, limit, exit, and timing. [oracles.py](proofs/oracles.py)
+commands.json records every serial preparation command,
+working directory, limit, exit, and timing. oracles.py
 records and enforces the suite order and stopping gates.
 The control was made with the same apply module and complete adaptation list,
 excluding only 91; the with-91 tree used the normal full `stage3/apply.sh`.
@@ -216,7 +218,7 @@ markdown ready 1.259s; submodules ready 246.962s; shared cache off 246.964s;
 Go build ready 401.292s; test binaries deferred 401.397s; build cache warm
 401.398s; total 401.429s. `nproc` is 5; CPU quota is 4. Node 24.19.0,
 Go 1.27.1, clang 20.1.8. The environment file is
-`/workspace/adamic-tools/env.sh`; [setup.log](proofs/setup.log) retains all lines.
+`/workspace/adamic-tools/env.sh`; setup.log retains all lines.
 
 No new Adamic program or production compiler change is introduced. All committed
 paths are under this adaptation. No pull request is opened.
@@ -224,19 +226,19 @@ paths are under this adaptation. No pull request is opened.
 ## Fresh owner-scope validation for b5w3ycg
 
 On main d0c13607 plus the 32 declaration correction, full apply passes.
-[The new fixture](proofs/owner-scoped/contract.json) accepts unrelated utility
+The new fixture accepts unrelated utility
 code and the directory-helper parameter change, refuses changes to both owners
 before writes, and proves a zero-write rerun. The original registrant search,
 body-only scope checks, reversion scan and unchanged Node witnesses all pass;
-[scope](proofs/owner-scoped/scope.json), [scan](proofs/owner-scoped/scan-delta.json)
-and [preparation](proofs/owner-scoped/preparation.json) retain the results.
+scope, scan
+and preparation retain the results.
 
 The documented serial four-worker oracle proof passes with exactly 106,366
 passing, one sanctioned API failure and zero pending on both trees, identical
 baseline diff bytes, unchanged public declaration bytes, and unchanged memory
 events. Clean cached file pages were released before each suite to prevent the
 builds' retained cache from meeting the memory limit. The prior resource-gate
-attempts are retained in [prior-memory-gates.json](proofs/owner-scoped/prior-memory-gates.json);
+attempts are retained in prior-memory-gates.json;
 none had an OOM or OOM-kill. No memory guard was weakened.
 
 The separate required eight-worker composed lane also passes; all 106,367 test

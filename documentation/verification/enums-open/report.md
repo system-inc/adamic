@@ -165,11 +165,13 @@ proofs is attempted. Dynamic property and mixed-enum union never paths were not
 specifically exercised in this unit. The original source fixtures and status
 files are unchanged; open-results.json records the new observations.
 
-Final logs: [lower/load](enums-open-packages-final.log),
-[uncached full oracle](enums-open-oracle-final.log),
-[counts](enums-open-counts-final.log),
-[mutant replay](enums-open-mutants.log),
-[stage3 matrix](enums-open-matrix.log).
+Final logs: lower/load,
+uncached full oracle,
+counts,
+mutant replay,
+stage3 matrix.
 Individual mutant logs use the basenames recorded in mutants.json.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
 
 The compiler implementation commit is 287a5ec543b10b51d7944b3855815f0fa8d96445. A follow-up trims three trailing spaces from the matrix summary log; source comparisons and JSON observations are unchanged.

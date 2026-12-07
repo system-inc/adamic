@@ -29,7 +29,7 @@ The RegExp unit has not landed. Regex-dependent `match`, `matchAll`, `search`, R
 
 Five fixtures are registered in `internal/oracle/oracle_test.go` with measured rows in `counts.md`: conversion, prototype, indices, raw, existing. Nine negative probes verify that unsafe shapes still refuse.
 
-`TestLibraryStringMutants` runs 12 executable mutants. Each compiles, exits 0, has clean sanitizer and leak results, and is caught solely by `stdout differs` against the original fixture on Node. See [mutants.log](mutants.log) for every result.
+`TestLibraryStringMutants` runs 12 executable mutants. Each compiles, exits 0, has clean sanitizer and leak results, and is caught solely by `stdout differs` against the original fixture on Node. See mutants.log for every result.
 
 | Family       | Mutation caught by Node                                  |
 | ------------ | -------------------------------------------------------- |
@@ -52,14 +52,16 @@ An initial raw mutant changed only the first generated helper and survived becau
 
 All test output was redirected to log files, never piped. Commands below run after `source /workspace/adamic-tools/env.sh` (the actual setup path).
 
-`bash cloud/setup.sh > /tmp/adamic-string-setup.log 2>&1` succeeded. Setup timing lines: go ready 0s; clang ready 0s; node ready 0s; submodules ready 0s; build cache warm 14s; done 14s. `nproc` is 5; cgroup cpu.max is `400000 100000` (four CPUs). Go 1.27.1, clang 20.1.8, Node v24.19.0. Full setup output: [setup.log](setup.log).
+`bash cloud/setup.sh > /tmp/adamic-string-setup.log 2>&1` succeeded. Setup timing lines: go ready 0s; clang ready 0s; node ready 0s; submodules ready 0s; build cache warm 14s; done 14s. `nproc` is 5; cgroup cpu.max is `400000 100000` (four CPUs). Go 1.27.1, clang 20.1.8, Node v24.19.0. Full setup output: setup.log.
 
 - Baseline: `go run ./cmd/adamic-test262 -json -test262 /tmp/adamic-string-test262 -work /tmp/adamic-string-before built-ins/String > /tmp/adamic-string-before.json 2> /tmp/adamic-string-before.log`.
 - Final: same command with work and output prefix `/tmp/adamic-string-complete`.
 - Fixtures and mutants: `go test ./compiler/lower ./internal/oracle -run 'TestLibraryString|TestNativeAgreesWithNode/internal/oracle/testdata/library_string_raw' -v -count=1 -timeout 10m > /tmp/adamic-string-tags.log 2>&1`. PASS: lower 0.762s; oracle 20.784s; all 12 Node-only mutants and nine refusal probes passed.
-- Package checks: `go test ./compiler/lower ./cmd/adamic-test262 -count=1 -timeout 10m > /tmp/adamic-string-packages.log 2>&1`. PASS: lower 13.032s; runner 44.399s. See [packages.log](packages.log).
+- Package checks: `go test ./compiler/lower ./cmd/adamic-test262 -count=1 -timeout 10m > /tmp/adamic-string-packages.log 2>&1`. PASS: lower 13.032s; runner 44.399s. See packages.log.
 - Counts: `go test ./internal/oracle -run TestCountsAreRecorded -count=1 -timeout 30m -args -update-counts > /tmp/adamic-string-counts.log 2>&1`. PASS, 185.024s. After adding tagged raw cases and the 300 literal arguments, filtered measurements refreshed only those two rows; the final full gate checks all rows.
 - `go vet ./... > /tmp/adamic-string-vet.log 2>&1` succeeded with empty output; `gofmt -l cmd internal` produced empty output; `git diff --check` succeeded.
-- Full gate: `go test -count=1 -timeout 30m ./... > /tmp/adamic-string-gate.log 2>&1`. PASS across all packages, including oracle 890.890s and native 387.672s; all counts match. Complete output and package timings are recorded in [gate.log](gate.log).
+- Full gate: `go test -count=1 -timeout 30m ./... > /tmp/adamic-string-gate.log 2>&1`. PASS across all packages, including oracle 890.890s and native 387.672s; all counts match. Complete output and package timings are recorded in gate.log.
 
-Before/after totals, full directory tables, refusal tables, skip tables, and every newly passing test are recorded in [measurements.md](measurements.md), with unabridged runner JSON in [before.json](before.json) and [after.json](after.json).
+Before/after totals, full directory tables, refusal tables, skip tables, and every newly passing test are recorded in [measurements.md](measurements.md), with unabridged runner JSON in before.json and after.json.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.

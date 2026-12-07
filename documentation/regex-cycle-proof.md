@@ -192,3 +192,5 @@ their optional environment variables were not set. No CSS production source or
 submodule source changed. `gofmt -l` and `git diff --check` produced no output.
 
 Evidence is retained under [verification/regex-cycle-proof](verification/regex-cycle-proof).
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.

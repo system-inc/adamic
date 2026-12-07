@@ -102,6 +102,8 @@ All 77 pristine source SHA256s match `stage3/census/data/files.json`. Its fresh
 whole-program diagnostic counts exactly match `data/stock.jsonl.gz` at `429c117`.
 Neither tree reaches lowering. Whole-program total: **6,569 -> 2,851**.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 | Reason  | Pristine | Adapted |
 | ------- | -------: | ------: |
 | TS1294  |      180 |     180 |

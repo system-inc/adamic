@@ -32,3 +32,5 @@ PROOF.md records the complete lane count, positive controls, witness, restoring
 mutant, next wall, every JavaScript hunk and runtime export comparison. Raw logs,
 counters, census streams and measurement scripts live only on the separate
 branch typescript/tracing-assert-evidence.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.

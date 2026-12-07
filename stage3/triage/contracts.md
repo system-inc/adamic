@@ -45,6 +45,8 @@ go build -o /tmp/stage3-contracts-census ./stage3/census/tool > /tmp/stage3-cont
 python3 stage3/triage/audit_contracts.py /tmp/stage3-contracts-census.jsonl stage3/triage/contracts.json > /tmp/stage3-contracts-audit.log 2>&1
 ```
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 The final raw record is the whole program. Per-entry duplicate diagnostics are
 retained in compressed census evidence but do not inflate row counts. The stock
 6.0.3 AST inspector supplies source and argument-origin evidence; its argument

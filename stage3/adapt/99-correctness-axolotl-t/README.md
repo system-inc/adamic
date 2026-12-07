@@ -6,9 +6,11 @@
 
 > Nov 10 debugger-display amendment: current behavior and evidence are in
 > [debug-display-README.md](debug-display-README.md) and
-> [debug-display-PROOF.md](debug-display-PROOF.md). The original measurements
+> debug-display-PROOF.md. The original measurements
 > below predate this amendment; CW143 and automatic getter installation are
 > withdrawn with enableDebugInfo's body.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
 
 # 99t: visible checks for debug formatters and a function-expression claim
 
@@ -56,7 +58,7 @@ Debug.fail creates its Error at line 178 and unconditionally executes `throw e` 
 
 The method follows `typescript/debug-assertion-level-census`'s `stage3/census/debug-assertion-level/REPORT.md`: a complete applied base, a scratch-only instrumented copy, a startup preload exposing the same emitter in new VM contexts, active Mocha titles, and complete pass/fail/pending title/outcome multisets. The original-base uncounted run and proposal census both ran the unmodified stage3/oracle/run.sh, exactly the oracle invoked by stage3/lane/run.sh: all runners, eight workers, no filter, default timeout. Instrumentation observes conditions without throwing, so rejected proposals cannot erase later measurements. All injections remain in scratch copies, not the shipped source transformation.
 
-The final main-stack oracle counts the exact eleven retained assertion conditions in a scratch copy of the accepted candidate, together with fresh non-throwing probes for the six individually stopped callers. Its assertions remain active. The ordinary candidate is separately built without instrumentation for declarations and Node witnesses. [counter-conditions.json](counter-conditions.json) records the proposal predicates; [shipped-counter-conditions.json](shipped-counter-conditions.json) records the actual retained predicates. [counter-results.json](counter-results.json) retains the final main-stack counts and every failing title. [stopped-titles.json](stopped-titles.json) provides the stopped titles without compression.
+The final main-stack oracle counts the exact eleven retained assertion conditions in a scratch copy of the accepted candidate, together with fresh non-throwing probes for the six individually stopped callers. Its assertions remain active. The ordinary candidate is separately built without instrumentation for declarations and Node witnesses. [counter-conditions.json](counter-conditions.json) records the proposal predicates; [shipped-counter-conditions.json](shipped-counter-conditions.json) records the actual retained predicates. counter-results.json retains the final main-stack counts and every failing title. stopped-titles.json provides the stopped titles without compression.
 
 | Check                                   | Proposal oracle runs | Would fail | Direct startup control runs/failures |
 | --------------------------------------- | -------------------: | ---------: | -----------------------------------: |

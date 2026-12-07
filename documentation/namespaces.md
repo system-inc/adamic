@@ -107,7 +107,7 @@ project bindings. Two imported `reading performance` signatures did reproduce
 and disappear with this qualification fix. This is a five-site replay result,
 not a claim that all 557 Debug or 51 performance roots lower. Exact sites, other
 blockers, Node fixtures and real readiness mutants are recorded in
-[the namespace-reads report](../stage3/notyet-namespace-reads/REPORT.md).
+the namespace-reads report.
 
 ## Nested receiver scopes in parser Debug (October 8)
 
@@ -121,7 +121,7 @@ boundary. Actual namespace-owned `this` retains its named receiver refusal.
 The unchanged parser probe lowers in both backends. An executed returned method
 reads and then mutates its object's flags, separately from Debug's flags. A mutant
 substituting Debug's flags for the method receiver is caught by Node stdout in
-both backends. [Parser-stop evidence](../stage3/namespace-parser-stops/REPORT.md)
+both backends. Parser-stop evidence
 records the exact programs, baseline refusals, validation and remaining scope.
 
 ## Namespace class declarations (October 8)
@@ -135,7 +135,7 @@ refusals remain in force; class/namespace merging remains NotYet.
 
 The parser's DebugTypeMapper declaration probe and an executed two-instance
 fixture match Node in both backends. Removing the actual constructor registration
-must trigger the existing readiness check. See [the parser-stop report](../stage3/namespace-parser-stops/REPORT.md).
+must trigger the existing readiness check. See the parser-stop report.
 
 ## Qualified callable namespaces (October 8)
 
@@ -156,7 +156,7 @@ Initialization preflight is unchanged on this base.
 
 The unchanged Debug.log parser probe and executed callable/attached function
 fixture match Node in native and JavaScript. Redirecting attached calls to the
-root function is caught by Node stdout. [The report](../stage3/namespace-parser-stops/REPORT.md)
+root function is caught by Node stdout. The report
 records all three units and their retained limits; the whole Debug body is not
 claimed to lower.
 
@@ -294,7 +294,7 @@ runtime fixture, but that is weaker than its complete declaration shape.
 The day 3 proof of unchanged parser.ts running natively is **not achieved**.
 
 Regressions live in `TestTscNamespaceDeclarationShapes`. All five accepted
-shapes are also oracle fixtures. The [validation report](../stage3/namespaces/REPORT.md) records commands,
+shapes are also oracle fixtures. The validation report records commands,
 outputs, commits, mutants and the setup retry.
 
 ## Original-source fixtures after the fixture branch merge
@@ -309,7 +309,7 @@ releaseCache already compiled on the base. Every successful native execution
 matches independent Node; the merged successes also pass sanitizers and leak
 checks. These are selected real executable bodies, stronger than normalized
 shapes but weaker than complete namespace or parser.ts support. See the
-[per-step matrix and all twelve outcomes](../stage3/namespaces/REAL_FIXTURES.md).
+per-step matrix and all twelve outcomes.
 
 ## Original Parser.JSDocParser slice
 
@@ -344,7 +344,7 @@ a snapshot plus flattened calls can disagree with Node. The two original
 Refused fixtures were left unchanged. BinaryExpressionState appears overly
 strict for alpha-equivalent generic binders; IncrementalParser is required by
 the current exhaustive-switch policy, though its post-switch return is sound.
-The [exact programs, diagnostics, Node outputs and narrow acceptance judgments](../stage3/namespaces/DECISIONS.md)
+The exact programs, diagnostics, Node outputs and narrow acceptance judgments
 are recorded for integration review. No language decision was made here.
 
 ## Parser discovery Debug probe after batch 3
@@ -356,7 +356,7 @@ undefined-observation and union-narrowing checks. Both wrong initialization and
 restoring the old observation guard are caught by Node regressions. The twelve
 original namespace slices still have five Compiles, five NotYet and two Refused;
 this minimal Debug probe does not establish full Debug or parser execution.
-[Integration repair, exact source, mutants and fresh counts](../stage3/namespaces/DEBUG_PROBE.md)
+Integration repair, exact source, mutants and fresh counts
 record the evidence.
 
 ## Reachable initialization calls from core.ts
@@ -374,7 +374,7 @@ Refused. Current main's open numeric-enum policy admits fixture 09; its source
 was not edited. Main's checked-cast policy changes 02 and 03 from NotYet to
 Refused. Fixture 06 and its refusal are unchanged. The initialization unit
 clears the separate core Map probe; it does not change those three policy rows.
-[Reachability report, programs, diagnostics, counts and validation](../stage3/namespaces/REACHABILITY.md)
+Reachability report, programs, diagnostics, counts and validation
 record the observations and remaining limits.
 
 ## Memoized initialization reachability
@@ -394,7 +394,7 @@ depth 12 and 25 at depth 24, including repeat queries; dropping completed-body
 memoization produces 8,191 walks at depth 12 and fails the pin. A three-function
 cycle must give every member both reachable namespaces. Native cycle execution
 matches Node after initialization; the same cycle before initialization remains
-located NotYet. The [component report](../stage3/namespaces/CALL_GRAPH.md) records
+located NotYet. The component report records
 exact timings, sources, diagnostics, mutants, commands and the unchanged matrix.
 
 Parser and IncrementalParser declaration-shape tests now require the same
@@ -422,6 +422,8 @@ process.cwd. It does not register new host operations or admit authored ambient
 namespace implementations. Unsupported host members retain their named NotYet.
 Executable namespaces retain SCC reachability and runtime readiness checks.
 
-The [sys initialization report](../stage3/namespace-init-sys/REPORT.md) records
+The sys initialization report records
 exact host reductions, Node observations, both backend diagnostics, runnable
 structural controls, the reaching-access mutant and the production rerun.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.

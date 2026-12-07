@@ -149,6 +149,8 @@ The helper audit requires the independent v6.0.3 source checkout and stock
 TypeScript 6.0.3 API. Representative logs are committed under logs/; complete
 individual run logs remain under /tmp/nested-comparison.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 ## Left unfinished
 
 The requested several-hundred-sibling createTypeChecker fixture is not built.

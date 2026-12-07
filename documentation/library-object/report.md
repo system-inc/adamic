@@ -9,7 +9,7 @@ Test262 commit: `5992dc3b60faf62a48fd6be8a40ae9d9a8c84d81`. Node: `v24.19.0`. Th
 | Before      |    0 |             0 |    2335 |       0 |    1076 |  3411 |
 | After       |   11 |             0 |    2324 |       0 |    1076 |  3411 |
 
-Observed: 11 newly passing, every one agreed with Node, no disagreements or crashes. The biggest remaining refusal is `var`: 394 tests both before and after. Full machine-readable reports: [before.json](before.json) and [after.json](after.json).
+Observed: 11 newly passing, every one agreed with Node, no disagreements or crashes. The biggest remaining refusal is `var`: 394 tests both before and after. Full machine-readable reports: before.json and after.json.
 
 ## What was built
 
@@ -48,19 +48,19 @@ These are implementation boundaries, not a claim that all ordinary JavaScript fo
 
 Six source oracles cover ordering, SameValue, declared own fields, assign, freeze and a failing frozen write. Every successful fixture is compared with source on Node, the JavaScript backend, sanitized native and release native, and receives a separate leak check. The keys fixture exercises `0`, `2`, `10`, `01`, `-0`, `4294967294`, `4294967295` and `1e0`, alongside ordinary strings. Values and entries include strings constructed at runtime.
 
-| Mutant                                                   | Fixture                       | What caught it                                                     |
-| -------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------ |
-| [keys-integer-last](mutants/keys-integer-last.log)       | library_object_keys.a         | Node stdout; test exit 1, no sanitizer or clang rejection          |
-| [keys-descending](mutants/keys-descending.log)           | library_object_keys.a         | Node stdout; test exit 1, no sanitizer or clang rejection          |
-| [values-first-slot](mutants/values-first-slot.log)       | library_object_keys.a         | Node stdout; test exit 1, no sanitizer or clang rejection          |
-| [entries-wrong-key](mutants/entries-wrong-key.log)       | library_object_keys.a         | Node stdout; test exit 1, no sanitizer or clang rejection          |
-| [assign-a-plus-one](mutants/assign-a-plus-one.log)       | library_object_assign.a       | Node stdout; test exit 1, no sanitizer or clang rejection          |
-| [same-value-nan-false](mutants/same-value-nan-false.log) | library_object_is.a           | Node stdout; test exit 1, no sanitizer or clang rejection          |
-| [same-value-zero](mutants/same-value-zero.log)           | library_object_is.a           | Node stdout; test exit 1, no sanitizer or clang rejection          |
-| [has-own-always-false](mutants/has-own-always-false.log) | library_object_has_own.a      | Node stdout; test exit 1, no sanitizer or clang rejection          |
-| [freeze-no-flag](mutants/freeze-no-flag.log)             | library_object_freeze.a       | Node stdout; test exit 1, no sanitizer or clang rejection          |
-| [freeze-write-ignored](mutants/freeze-write-ignored.log) | library_object_freeze_write.a | Node exit and stdout; test exit 1, no sanitizer or clang rejection |
-| [spread-reuses-frozen](mutants/spread-reuses-frozen.log) | library_object_freeze.a       | Node stdout; test exit 1, no sanitizer or clang rejection          |
+| Mutant               | Fixture                       | What caught it                                                     |
+| -------------------- | ----------------------------- | ------------------------------------------------------------------ |
+| keys-integer-last    | library_object_keys.a         | Node stdout; test exit 1, no sanitizer or clang rejection          |
+| keys-descending      | library_object_keys.a         | Node stdout; test exit 1, no sanitizer or clang rejection          |
+| values-first-slot    | library_object_keys.a         | Node stdout; test exit 1, no sanitizer or clang rejection          |
+| entries-wrong-key    | library_object_keys.a         | Node stdout; test exit 1, no sanitizer or clang rejection          |
+| assign-a-plus-one    | library_object_assign.a       | Node stdout; test exit 1, no sanitizer or clang rejection          |
+| same-value-nan-false | library_object_is.a           | Node stdout; test exit 1, no sanitizer or clang rejection          |
+| same-value-zero      | library_object_is.a           | Node stdout; test exit 1, no sanitizer or clang rejection          |
+| has-own-always-false | library_object_has_own.a      | Node stdout; test exit 1, no sanitizer or clang rejection          |
+| freeze-no-flag       | library_object_freeze.a       | Node stdout; test exit 1, no sanitizer or clang rejection          |
+| freeze-write-ignored | library_object_freeze_write.a | Node exit and stdout; test exit 1, no sanitizer or clang rejection |
+| spread-reuses-frozen | library_object_freeze.a       | Node stdout; test exit 1, no sanitizer or clang rejection          |
 
 All eleven were run and restored. `run-mutants.py` rejects a mutant caught by compilation or a sanitizer. The first attempted assign mutant skipped the store while retaining/releasing strings and was caught by ASan; it does not qualify and was replaced by the numeric `assign-a-plus-one` mutation. A temporary fixture interpolated standalone undefined and was corrected to compare it with Object.is, since standalone undefined interpolation is an existing lowering gap.
 
@@ -99,13 +99,13 @@ go test -count=1 -timeout 30m ./internal/oracle -run TestCountsAreRecorded -args
 go test -count=1 -timeout 30m ./... > /tmp/object-gate.log 2>&1
 ```
 
-Formatting and vet: exit 0, empty output. The final [refusal tests](refusals.log) passed. [Oracle log](oracle.log) records the six fixtures passing. [Mutant summary](mutants.log) records all eleven Node comparisons failing as intended. All test output was redirected to files, never piped from a running test.
+Formatting and vet: exit 0, empty output. The final refusal tests passed. Oracle log records the six fixtures passing. Mutant summary records all eleven Node comparisons failing as intended. All test output was redirected to files, never piped from a running test.
 
-Counts regeneration: exit 0, `ok github.com/system-inc/adamic/internal/oracle 103.086s`. Exactly six rows were added; no existing count changed. The failing frozen-write row ends at the panic, so it is not expected to free its live object. [Counts log](counts.log). The first counts attempt failed on the single-target assign fixture when the any-result guard was added; the fixture was corrected and the full counts command rerun.
+Counts regeneration: exit 0, `ok github.com/system-inc/adamic/internal/oracle 103.086s`. Exactly six rows were added; no existing count changed. The failing frozen-write row ends at the panic, so it is not expected to free its live object. Counts log. The first counts attempt failed on the single-target assign fixture when the any-result guard was added; the fixture was corrected and the full counts command rerun.
 
-The assign mutant was rechecked after the final fixture correction: [final assign mutant summary](assign-mutant-final.log), caught by Node comparison.
+The assign mutant was rechecked after the final fixture correction: final assign mutant summary, caught by Node comparison.
 
-Full gate: exit 0. `go test -count=1 -timeout 30m ./...` passed every package, including native (267.994s), the complete oracle package (713.461s), and all stage1/cohere packages. [Full gate output](gate.log). This final run validates the corrected assign fixture and all current implementation changes; the earlier filtered oracle run is supplementary.
+Full gate: exit 0. `go test -count=1 -timeout 30m ./...` passed every package, including native (267.994s), the complete oracle package (713.461s), and all stage1/cohere packages. Full gate output. This final run validates the corrected assign fixture and all current implementation changes; the earlier filtered oracle run is supplementary.
 
 ## Per-directory tables
 
@@ -212,3 +212,5 @@ Full gate: exit 0. `go test -count=1 -timeout 30m ./...` passed every package, i
 ## Commits
 
 Implementation: `a18b3035896488f330040a98ee682bdde8268857` (`Lower sound Object methods and refuse unproven shapes`). The following report commit contains this report, both test262 snapshots, setup and validation logs, and the executable mutant harness. No pull request was opened.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.

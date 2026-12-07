@@ -2,7 +2,9 @@
 
 The completion-details read uses the precise harness-local full-reply shape authorized after the reach measurement. It preserves protocol string tags and service numeric-span code actions by identity. All harness flow edits erase to identical JavaScript; the only runtime change in this repair is accepting checked string tag text.
 
-The latest accepted-head integration is recorded in [COMPOSITION.md](COMPOSITION.md): wave 6 plus 52 and 98-d, merged with main for the generator. It replaces the second harness import with named specifiers and verifies the actual 99f composition. The original-main measurements below remain historical.
+The latest accepted-head integration is recorded in COMPOSITION.md: wave 6 plus 52 and 98-d, merged with main for the generator. It replaces the second harness import with named specifiers and verifies the actual 99f composition. The original-main measurements below remain historical.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
 
 Adamic task r2628wp. Main is `470e16f8315f7a83c5c7b7f6f2a77d8328db0a25`. Upstream is TypeScript 6.0.3 at `050880ce59e30b356b686bd3144efe24f875ebc8`. Number 41 is occupied; the requested next free number is 52. This adaptation changes JavaScript.
 

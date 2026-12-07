@@ -5,6 +5,8 @@ and kind names. Extract it into a new directory. `current.json` records the area
 commit, TypeScript pin, counts and artifact hash. The existing 81-file dump
 reference and 10,406-case manifest remain the acceptance targets.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 Re-cut with the scanner-owned stage3/slice/run.sh from main efe9f404 plus
 temporary 65. Every adaptation in that checkout is applied by apply.sh.
 The seven entry symbols are recorded in current.json and slice.json.

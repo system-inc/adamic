@@ -1,7 +1,9 @@
 # Stage 3 optional-widening sites
 
 415 distinct AST locations in 42 files; 79 implementation files scanned in the compiler project.
-Full expression text and type strings are in [stage3-sites.jsonl](stage3-sites.jsonl).
+Full expression text and type strings are in stage3-sites.jsonl.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
 
 | File:line:column                                | AST kind                 | Missing property                                  | Source S                                                                                                                  | Target T                                                                                                                                                                                                                                  |
 | ----------------------------------------------- | ------------------------ | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

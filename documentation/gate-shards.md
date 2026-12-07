@@ -164,6 +164,8 @@ are claimed. The initial calibration had 2923/1/30: its width failure was missin
 inputs; the corrected focused width run passed all four test verdicts. The timing file is a
 scheduling seed from that calibration, not a clean performance proof.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 Validation uses seven tool tests, full `go vet ./...`, one exactly selected type-aware child
 (parent plus `assignable-types`, both pass), and a tiny scratch repository with real Go JSON logs.
 Two scratch shards merge GREEN (1 pass, 0 fail, 1 skip) and compare with a separate scratch

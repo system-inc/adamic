@@ -536,3 +536,5 @@ Every current Refuse or Check ruling whose test column is NONE. A refusal here c
 55. Check: a fresh object literal narrowed to a class is a checked downcast.
 56. Check: a wrong-typed dynamic write into a declared record slot.
 57. Check: `.ts` initializer assertions are eager (main pins lazy).
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.

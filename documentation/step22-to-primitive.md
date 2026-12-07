@@ -174,11 +174,13 @@ The source-map generator's returned object also defines a toString closure at
 `sourcemap.ts:83`; its observed compiler uses call it explicitly. Builtin Array,
 Object, Error and host prototypes are outside this class declaration count.
 
-[sites.json](../cloud/reports/step22-to-primitive/sites.json) preserves every
+sites.json preserves every
 candidate operand, exact expression/type, all 77 source SHA256 values, method
-inventory and diagnostics. [audit.mjs](../cloud/reports/step22-to-primitive/audit.mjs)
+inventory and diagnostics. audit.mjs
 regenerates it; it does not change the compiler source. The generated diagnostic
 map is a dependency, not one of the 77 handwritten audited files.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
 
 ```sh
 # In a scratch checkout of the pinned upstream TypeScript commit:

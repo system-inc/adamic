@@ -19,6 +19,8 @@ python3 stage3/performance/allocation/parse.py /tmp/new-allocation-run/fixture -
 python3 stage3/performance/allocation/parse.py /tmp/new-allocation-run/fixture --fixture --drop-constructor Node > /tmp/mutant.log 2>&1
 ```
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 Prerequisites: Linux, Node at the pinned version, npm, git, Python 3.12+, network
 access, and enough memory/disk for large heap snapshots. This observation used a
 16 GiB memory quota. Setup completed in 39.405s; nproc=5, CPU quota four CPUs,
@@ -97,7 +99,7 @@ Node --check, bash -n, Python AST parsing, and git diff --check. Logs are in
 Raw --heap-prof and snapshot-free inspector profiles, both replay peak snapshots,
 and every final fixture snapshot are committed compressed. Large compiler/mitt
 phase snapshots remain in /tmp/allocation-complete, with hashes committed in
-[evidence/snapshot-hashes.json](evidence/snapshot-hashes.json); rerunning the
+evidence/snapshot-hashes.json; rerunning the
 script regenerates the complete artifact set. The reader supports .gz inputs.
 Collection-time harness hashes are preserved separately from final reader hashes.
 The final reader adds compressed-input support and stronger fixture assertions;

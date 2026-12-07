@@ -1,8 +1,0 @@
-{
-    "status": "pass",
-    "before": 491,
-    "after": 471,
-    "exactlyMatchesIsolatedProof": true,
-    "newSites": [],
-    "removedExitSites": 20
-}

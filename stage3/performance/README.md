@@ -14,6 +14,8 @@ stage3/performance/run.sh /tmp/new-native-results --native /absolute/native-tsc 
 stage3/performance/prove-mutant.sh /tmp/new-mutant-results /absolute/typescript/lib/tsc.js > /tmp/mutant.log 2>&1
 ```
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 The output directory must not exist. Prerequisites: Linux x64, Python 3.12 or
 newer, Node at the pinned version, npm, git, GNU timeout, network access,
 and a C compiler plus make if GNU time is absent. npm ci verifies package
@@ -116,7 +118,7 @@ recursiveTypeRelatedTo (0.132s), and getFlowTypeOfReference (0.125s).
 These are self samples, not inclusive phase totals. The exact profile summary
 was removed Dec 3, in git history at
 stage3/performance/evidence/results/profile-summary.json. The gzip-compressed
-[raw V8 profile](evidence/results/tsc.cpuprofile.gz) is retained; decompress
+raw V8 profile is retained; decompress
 with gzip -dk to open it in a profiler. All extended diagnostics are in
 `evidence/results/raw/typescript-compiler/*-extended.stdout`.
 Go reports an Emit label despite --noEmit; no output files were produced.

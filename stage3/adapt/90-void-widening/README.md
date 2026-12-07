@@ -2,12 +2,14 @@
 
 Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/90-void-widening/proofs/.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 The separate compiler-owned source scan finds 116 sites. This draft removes 111,
 leaving four open-hook findings and the unclassified noop timer fallback. It
 changes 69 return annotations in seven compiler files. The requested complete
 full latent comparison is **blocked**, so this is not a completed landing proof.
 See [the census report](../../census/void-widening/README.md) for the limits and
-[the per-site table](../../census/void-widening/void-widening-2026-10-20.json).
+the per-site table.
 
 Run `node adapt.cjs <tree>`. Stock TypeScript 6.0.3 resolves every target signature.
 Owner function hashes, owner-relative declaration positions, lines and return
@@ -90,19 +92,19 @@ application, including zero-write reruns with unchanged bytes and timestamps.
 Run it with `NODE_PATH=stage3/api/node_modules node proofs/owner-contract.cjs
 BEFORE AFTER SCRATCH`, using this adaptation's official apply snapshots.
 
-The earlier bounded evidence under [proofs/owner-scoped](proofs/owner-scoped/)
+The earlier bounded evidence under proofs/owner-scoped
 was recorded on main `e4c3a1632aa33563574178f359dec4e44c78374f`; its oracle
 evidence is retained unchanged. The current change is based on
 `9295787a403578ffd8762fb0e29cee61035285f6` from
 `typescript/adapt32-directory-exists`. Adaptation 91 is inherited unchanged
 from that branch. Fresh rebase validation is recorded under
-[proofs/owner-scoped/rebased](proofs/owner-scoped/rebased/), using that branch's
+proofs/owner-scoped/rebased, using that branch's
 own adapted product as the control, including its utilities.ts declaration edit.
 
 `proofs/owner-proof.py MAIN_PRODUCT NEW_SCRATCH VOID_SCANNER` replays the
 checker, source scan, mutants and two fresh builds from the official before
 snapshot. Build VOID_SCANNER with 91's existing overlay commands.
-[owner-proof-results.json](proofs/owner-proof-results.json) records 140/140/141
+owner-proof-results.json records 140/140/141
 diagnostics, 116/5 source-scan findings, both scan mutants, seven erasure
 mutants and 12 byte-identical built artifacts. This remains a void-only source
 scan, with no claim about a complete full latent census.

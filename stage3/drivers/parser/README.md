@@ -1,5 +1,7 @@
 Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/drivers/parser/evidence/jsdoc-final/.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 Current reference v2: **36,429,231 bytes**, SHA256
 686a89adf8f215a92b3751b02b767fb062d6bc285d63bb4e363b60f16395d615.
 Full adapted tree and slice outputs compare byte for byte, empty stderr.

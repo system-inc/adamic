@@ -2,6 +2,8 @@
 
 Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/scouts/step09/adapted-casts/evidence/.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 Measured population: ledger 855bcfaa and classification ea1b2359. These are adapted-source coordinates, not stock coordinates. Reconstruction uses the ledger commit's main-45487a80 pipeline, adaptation 43 from 643639ea, and its documented timer/71 compositions. No current-main adaptation is merged into that measurement. The delivery branch starts at origin/main 031a1259.
 
 All 31 casts are attributed to the immediate before/after adaptation that first introduced their exact AST text. Final UTF-16 start/end spans must match the pinned ledger; the independent outside-stock classifier must have the identical location/text population. Source hashes and introduction counts are in evidence/source-measurement.json.

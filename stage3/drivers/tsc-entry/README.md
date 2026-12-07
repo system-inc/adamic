@@ -3,17 +3,19 @@
 Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/drivers/tsc-entry/evidence/.
 
 The project-reference build witness and scratch source-root experiment are in
-[PROJECT-REFERENCES.md](PROJECT-REFERENCES.md). All compiler changes for that
+PROJECT-REFERENCES.md. All compiler changes for that
 experiment remain outside this publication checkout.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 The project-options composition and remaining-site adaptation audit are in
-[MODE-AND-ADAPTATIONS.md](MODE-AND-ADAPTATIONS.md). Its scratch compiler has
+MODE-AND-ADAPTATIONS.md. Its scratch compiler has
 explicit uncommitted reconciliation choices; admission is separate from emission.
 
-The two compiler-tip comparison is recorded in [COMPILER-TIPS.md](COMPILER-TIPS.md),
+The two compiler-tip comparison is recorded in COMPILER-TIPS.md,
 with exact pins, all fifteen saved-stop classifications and reproducible commands.
 
-The current-main rerun is recorded in [REFRESH.md](REFRESH.md), with evidence
+The current-main rerun is recorded in REFRESH.md, with evidence
 under `evidence/main-efe9f404/` and exact-message comparison against
 `stage3/census/latent/REPORT.md`. The original unit remains in `REPORT.md`.
 

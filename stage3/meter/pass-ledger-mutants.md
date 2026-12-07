@@ -15,3 +15,5 @@ The restored implementation passed the whole latent Go tree, its real overlay,
 the meter suite and the pairing suite. No post-lowering pass is executed by this
 change. The real emission sample and validation totals remain under
 `stage3/census/latent/evidence/pass-ledger/`.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.

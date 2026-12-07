@@ -2,6 +2,8 @@
 
 Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/slice/evidence/.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 The claim is **tsc's own code, unchanged, gathered by a tool**. This tool uses stock TypeScript 6.0.3's checker, starts from exported entry symbols, and follows value references to their declarations at top-level declaration granularity. Functions (including overloads), variable statements, enums and classes are kept whole. Namespace members are gathered separately: reached members retain their exact bytes, surrounded by the namespace's original header and closing brace. Required interfaces and type aliases come along verbatim, with type-only imports where appropriate. Declaration text and attached comments are copied directly from the original source, without printing or rewriting an AST. The only rewrites are import lines, plus the namespace wrapper keeps only the members that are reached. Type imports point at declaring modules. Value imports retain their original binding modules, including the _namespaces barrels, so rewriting bindings does not add evaluation edges into a partially initialized cycle. Original export facades are copied verbatim. The output mirrors source paths and file names.
 
 Run:

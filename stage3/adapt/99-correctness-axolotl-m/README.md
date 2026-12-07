@@ -28,13 +28,15 @@ and writes and preserves bytes and mtime. `javascriptChanging` is false.
 `sort.json` records the real Python directory sort: 99m is immediately
 after 99l and before 99-wasm-crypto-import. No existing adapter changes.
 
-The final 79-root census and exact next stops are in [CENSUS.md](CENSUS.md).
+The final 79-root census and exact next stops are in CENSUS.md.
 No second edit was selected: the next shared stop is the inferred helper
 return reaching deduplicate's declared return at core.ts:726:12. It needs
 its own adaptation analysis. The core.ts root instead reaches an unchecked
 cast in debug.ts:167:31. Only core.ts is adapted here.
 
-See [PROOF.md](PROOF.md) for proof commands and results. With NODE_PATH set
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
+See PROOF.md for proof commands and results. With NODE_PATH set
 to stage3/api/node_modules, the retained helpers can be run as follows:
 
 ```sh

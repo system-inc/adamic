@@ -1719,7 +1719,7 @@ retains are absent optional string reads in `literal_optional_shapes.a`: their
 NULL values were passed on by `??` without a corresponding temporary release.
 Batch8 removes 15,334,163 pairs on the 77-file compiler corpus, while its best
 release time moves only 2.4 percent. Full evidence, commands and remaining
-accessor/iterator work are in [the borrow-chains report](../compiler/native/performance/borrow-chains/REPORT.md).
+accessor/iterator work are in the borrow-chains report.
 
 ## Strings, specifically
 
@@ -1738,3 +1738,5 @@ Since a string is immutable, a slice can read its parent's bytes in place, as a 
 - Every native fixture runs under ASan and UBSan (use-after-free, overflow, undefined behavior) and, separately, under a leak check for anything never freed: LeakSanitizer on Linux; on macOS the counted build, whose allocations must be its frees and its values in regions, and `leaks --atExit` on that binary for what the runtime takes from malloc outside the counts. (`leaks` alone can't see a value: the size-class allocator's chunks stay reachable from its own table.) A mutant that drops releases is caught by the leak check (`2a2e30b`).
 - Every change to counting or reuse is checked by the oracle against Node, byte for byte.
 - Retains and releases per fixture are counted (`adamic build --count`), and every oracle fixture's counts are checked in as `internal/oracle/counts.md`. A change that moves them fails the gate until the table is updated, so its effect shows in review as a diff of numbers, not a feeling.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.

@@ -282,6 +282,8 @@ go vet ./... > vet.log 2>&1
 gofmt -l cmd internal > gofmt.log
 ```
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 | Mutant or control                                            | What caught it                                                                                                                                            |
 | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | CPU samples charged twice                                    | Independent raw timeDeltas budget, on all three profiles.                                                                                                 |

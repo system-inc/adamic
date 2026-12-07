@@ -75,7 +75,7 @@ python3 documentation/escape-hatches/observe.py /tmp/escape-observations > /tmp/
 
 The AST walk counted all 38 direct .ts files in src/compiler, declarations and comments included in the nonblank-line denominator, with tests outside this directory excluded. There are **133,533 nonblank lines**, **145,474 physical lines**. The probe runner invokes exactly `go run ./cmd/adamic c <file>`, then `go run ./cmd/adamic build <file> -o <binary>` for every emitted program, then runs the binary when build succeeds. It copies source .a files to .ts in scratch so Node runs the original source with type stripping, independently of Adamic's JavaScript backend. All command output is captured in files, never piped.
 
-[Count tool](escape-hatches/count.cjs), [count evidence](escape-hatches/counts.json), [probe runner](escape-hatches/observe.py), and [exact observations](escape-hatches/observations.json) are retained. Successful C is in the scratch observations directory; generated C and binaries are not committed.
+Count tool, count evidence, probe runner, and exact observations are retained. Successful C is in the scratch observations directory; generated C and binaries are not committed.
 
 ### Count definitions and limits
 
@@ -193,7 +193,7 @@ The later design must preserve TypeScript object behavior, including integer-key
 
 ### any
 
-[any.a](escape-hatches/any.a):
+any.a:
 
 ```ts
 const x: any = 'wrong';
@@ -212,7 +212,7 @@ Node source: exit 0; stdout "wrong1\n"; stderr "".
 
 ### as upcast
 
-[cast-up.a](escape-hatches/cast-up.a):
+cast-up.a:
 
 ```ts
 const x: { readonly n: number; readonly s: string } = { n: 1, s: 'ok' };
@@ -226,7 +226,7 @@ Node source: exit 0; stdout "1\n"; stderr "".
 
 ### as primitive downcast
 
-[cast-down.a](escape-hatches/cast-down.a):
+cast-down.a:
 
 ```ts
 function f(x: number | string): number {
@@ -246,7 +246,7 @@ Node source: exit 0; stdout "3\n"; stderr "".
 
 ### as primitive downcast wrong input
 
-[cast-down-mutant.a](escape-hatches/cast-down-mutant.a):
+cast-down-mutant.a:
 
 ```ts
 function f(x: number | string): number {
@@ -266,7 +266,7 @@ Node source: exit 0; stdout "wrong1\n"; stderr "".
 
 ### as tagged downcast
 
-[cast-tag.a](escape-hatches/cast-tag.a):
+cast-tag.a:
 
 ```ts
 type A = { readonly kind: 'a'; readonly n: number };
@@ -283,7 +283,7 @@ Node source: exit 0; stdout "2\n"; stderr "".
 
 ### as tagged downcast wrong tag
 
-[cast-tag-mutant.a](escape-hatches/cast-tag-mutant.a):
+cast-tag-mutant.a:
 
 ```ts
 type A = { readonly kind: 'a'; readonly n: number };
@@ -300,7 +300,7 @@ Node source: exit 0; stdout "2\n"; stderr "".
 
 ### as unknown as
 
-[cast-unrelated.a](escape-hatches/cast-unrelated.a):
+cast-unrelated.a:
 
 ```ts
 const n = 'wrong' as unknown as number;
@@ -318,7 +318,7 @@ Node source: exit 0; stdout "wrong1\n"; stderr "".
 
 ### non-null !
 
-[non-null.a](escape-hatches/non-null.a):
+non-null.a:
 
 ```ts
 const m = new Map<string, number>();
@@ -337,7 +337,7 @@ Node source: exit 0; stdout "NaN\n"; stderr "".
 
 ### field definite assignment
 
-[definite-field.a](escape-hatches/definite-field.a):
+definite-field.a:
 
 ```ts
 class Box {
@@ -352,7 +352,7 @@ Node source: exit 0; stdout "NaN\n"; stderr "".
 
 ### field initialization control
 
-[definite-field-assigned.a](escape-hatches/definite-field-assigned.a):
+definite-field-assigned.a:
 
 ```ts
 class Box {
@@ -370,7 +370,7 @@ Node source: exit 0; stdout "3\n"; stderr "".
 
 ### local definite assignment
 
-[definite-local.a](escape-hatches/definite-local.a):
+definite-local.a:
 
 ```ts
 let n!: number;
@@ -383,7 +383,7 @@ Node source: exit 0; stdout "NaN\n"; stderr "".
 
 ### local initialization control
 
-[definite-local-assigned.a](escape-hatches/definite-local-assigned.a):
+definite-local-assigned.a:
 
 ```ts
 let n!: number;
@@ -397,7 +397,7 @@ Node source: exit 0; stdout "3\n"; stderr "".
 
 ### type guard
 
-[guard.a](escape-hatches/guard.a):
+guard.a:
 
 ```ts
 function isNumber(x: number | string): x is number {
@@ -422,7 +422,7 @@ Node source: exit 0; stdout "wrong1\n"; stderr "".
 
 ### assertion function
 
-[assertion.a](escape-hatches/assertion.a):
+assertion.a:
 
 ```ts
 function assertNumber(x: number | string): asserts x is number {}
@@ -444,7 +444,7 @@ Node source: exit 0; stdout "wrong1\n"; stderr "".
 
 ### expando assignment
 
-[expando.a](escape-hatches/expando.a):
+expando.a:
 
 ```ts
 function f() {
@@ -467,7 +467,7 @@ Node source: exit 0; stdout "1\n"; stderr "".
 
 ### direct expando assignment
 
-[expando-inferred.a](escape-hatches/expando-inferred.a):
+expando-inferred.a:
 
 ```ts
 const x = {};
@@ -487,7 +487,7 @@ Node source: exit 0; stdout "1\n"; stderr "".
 
 ### Object.defineProperty
 
-[define-property.a](escape-hatches/define-property.a):
+define-property.a:
 
 ```ts
 const x = {};
@@ -506,7 +506,7 @@ Node source: exit 0; stdout "done\n"; stderr "".
 
 ### Object.assign adding field
 
-[assign-existing.a](escape-hatches/assign-existing.a):
+assign-existing.a:
 
 ```ts
 const x = { n: 1 };
@@ -525,7 +525,7 @@ Node source: exit 0; stdout "2\n"; stderr "".
 
 ### Object.assign fixed fields
 
-[assign-fixed.a](escape-hatches/assign-fixed.a):
+assign-fixed.a:
 
 ```ts
 const x = { n: 1 };
@@ -539,7 +539,7 @@ Node source: exit 0; stdout "2\n"; stderr "".
 
 ### bivariant method
 
-[bivariant.a](escape-hatches/bivariant.a):
+bivariant.a:
 
 ```ts
 interface Animal {
@@ -567,7 +567,7 @@ Node source: exit 1; stdout ""; stderr contains `TypeError: x.bark is not a func
 
 ### Function type
 
-[function-type.a](escape-hatches/function-type.a):
+function-type.a:
 
 ```ts
 const f: Function = (x: number): number => x + 1;
@@ -585,7 +585,7 @@ Node source: exit 0; stdout "wrong1\n"; stderr "".
 
 ### @ts-ignore nonliteral
 
-[ts-ignore-call.a](escape-hatches/ts-ignore-call.a):
+ts-ignore-call.a:
 
 ```ts
 function value(): number {
@@ -602,7 +602,7 @@ Node source: exit 0; stdout "2\n"; stderr "".
 
 ### @ts-expect-error nonliteral
 
-[ts-expect-error-call.a](escape-hatches/ts-expect-error-call.a):
+ts-expect-error-call.a:
 
 ```ts
 function value(): number {
@@ -619,7 +619,7 @@ Node source: exit 0; stdout "2\n"; stderr "".
 
 ### @ts-ignore incompatible representation
 
-[ts-ignore.a](escape-hatches/ts-ignore.a):
+ts-ignore.a:
 
 ```ts
 // @ts-ignore
@@ -643,7 +643,7 @@ Node source: exit 0; stdout "wrong1\n"; stderr "".
 
 ### @ts-expect-error incompatible representation
 
-[ts-expect-error.a](escape-hatches/ts-expect-error.a):
+ts-expect-error.a:
 
 ```ts
 // @ts-expect-error
@@ -667,7 +667,7 @@ Node source: exit 0; stdout "wrong1\n"; stderr "".
 
 ### @ts-ignore literal numeric conversion
 
-[ts-ignore-boolean.a](escape-hatches/ts-ignore-boolean.a):
+ts-ignore-boolean.a:
 
 ```ts
 // @ts-ignore
@@ -691,7 +691,7 @@ Node source: exit 0; stdout "2\n"; stderr "".
 
 ### @ts-expect-error literal numeric conversion
 
-[ts-expect-error-boolean.a](escape-hatches/ts-expect-error-boolean.a):
+ts-expect-error-boolean.a:
 
 ```ts
 // @ts-expect-error
@@ -715,7 +715,7 @@ Node source: exit 0; stdout "2\n"; stderr "".
 
 ### satisfies
 
-[satisfies.a](escape-hatches/satisfies.a):
+satisfies.a:
 
 ```ts
 const x = { n: 1 } satisfies { readonly n: number };
@@ -733,7 +733,7 @@ Node source: exit 0; stdout "1\n"; stderr "".
 
 ### satisfies negative control
 
-[satisfies-mutant.a](escape-hatches/satisfies-mutant.a):
+satisfies-mutant.a:
 
 ```ts
 const x = { n: 'wrong' } satisfies { readonly n: number };
@@ -751,7 +751,7 @@ Node source: exit 0; stdout "wrong\n"; stderr "".
 
 ### optional number
 
-[optional-chain.a](escape-hatches/optional-chain.a):
+optional-chain.a:
 
 ```ts
 const x = { n: 1 };
@@ -769,7 +769,7 @@ Node source: exit 0; stdout "1\n"; stderr "".
 
 ### optional string
 
-[optional-chain-string.a](escape-hatches/optional-chain-string.a):
+optional-chain-string.a:
 
 ```ts
 const x = { s: 'ok' };
@@ -782,7 +782,7 @@ Node source: exit 0; stdout "ok\n"; stderr "".
 
 ### index-signature unchecked demand
 
-[index-signature.a](escape-hatches/index-signature.a):
+index-signature.a:
 
 ```ts
 const x: { [key: string]: number } = {};
@@ -802,7 +802,7 @@ Node source: exit 0; stdout "NaN\n"; stderr "".
 
 ### index-signature fallback
 
-[index-signature-optional.a](escape-hatches/index-signature-optional.a):
+index-signature-optional.a:
 
 ```ts
 const x: { [key: string]: number } = {};
@@ -1561,3 +1561,5 @@ existing runtime linker failure. Clean `337aa466` reproduces the same missing
 left unchanged. Root disk exhaustion interrupted one count check; discarding
 only reproducible Go cache artifacts allowed its complete rerun to pass. The
 full repository gate, census replay and scanner slice were not run.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.

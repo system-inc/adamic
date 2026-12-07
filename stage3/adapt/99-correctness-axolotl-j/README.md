@@ -4,7 +4,9 @@ Base: WebAssembly scoped-pin fix `b434890646453e5fc0895628169f10f36f253cd9`, on 
 
 The adapter ships fourteen of the seventeen inventoried sites: four narrowings and ten invariant checks, implemented as twelve statement edits across six files. The builder null-path site and both commandLineParser.ts string-array sites are left byte-for-byte unchanged. The four text.split string-array identities are outside this slice and stay unchanged too. No other adaptation or public declaration is edited.
 
-**Current composition status: passed.** Full apply on b4348906 plus 99j applies both 99j and the later scoped WebAssembly adapter. Replay, both no-write checks, the full oracle, shard check and Go lane fixtures pass. See [PROOF.md](PROOF.md).
+**Current composition status: passed.** Full apply on b4348906 plus 99j applies both 99j and the later scoped WebAssembly adapter. Replay, both no-write checks, the full oracle, shard check and Go lane fixtures pass. See PROOF.md.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
 
 JavaScript-changing: true. Fourteen sites are shipped; three are left. The invalid builder assertion from the prior prototype is removed. Runtime checks use tsc's Debug.assert, which throws through Debug.fail when an invariant is broken. No conversion, replacement default or primitive cast is introduced. The original generator callers, checker flag guards and option-metadata relationships are the basis of the choices below.
 
@@ -48,9 +50,9 @@ All edits are planned, all candidates are parsed and their after-owner hashes va
 
 Current full stage3/apply.sh and replay both pass on b4348906 plus 99j. All 69 adapters apply, including 99j before 99-wasm-crypto-import. Both adapters then return zero changes without writes on the completed tree. The full lane oracle passes with 106,366 passing, one sanctioned failure and zero pending; complete pass/fail identities match the retained main reference. Public declaration bytes match main. generate_shards.py --check and the stage3/lane Go fixture command pass.
 
-[PROOF.md](PROOF.md), [proof-results.json](proof-results.json), and [apply.log.gz](apply.log.gz) record current results. The earlier whole-file-pin stop is retained in [prior-composition-stop.json](prior-composition-stop.json) and [prior-apply-stop.log.gz](prior-apply-stop.log.gz). The refusal fixtures in contract-results.json are retained unchanged from 99j-3; actual full composition and both adapters' no-write checks were rerun here.
+PROOF.md, proof-results.json, and [apply.log.gz](apply.log.gz) record current results. The earlier whole-file-pin stop is retained in [prior-composition-stop.json](prior-composition-stop.json) and [prior-apply-stop.log.gz](prior-apply-stop.log.gz). The refusal fixtures in contract-results.json are retained unchanged from 99j-3; actual full composition and both adapters' no-write checks were rerun here.
 
-[CENSUS.md](CENSUS.md), [census-delta.json](census-delta.json), and [prior-proof-results.json](prior-proof-results.json) are historical 99j-2 evidence. No 79-root checker or latent census was rerun on b4348906 plus 99j, and no current-base census count is claimed. The null-path Node measurement below is retained from 99j-2. Raw logs remain in /workspace/scratch with the 99j, 99j2, 99j3 or 99j4 prefix. Only adapt.cjs defines transformation rules.
+CENSUS.md, [census-delta.json](census-delta.json), and [prior-proof-results.json](prior-proof-results.json) are historical 99j-2 evidence. No 79-root checker or latent census was rerun on b4348906 plus 99j, and no current-base census count is claimed. The null-path Node measurement below is retained from 99j-2. Raw logs remain in /workspace/scratch with the 99j, 99j2, 99j3 or 99j4 prefix. Only adapt.cjs defines transformation rules.
 
 ## Upstream candidate: a string parameter receives null
 

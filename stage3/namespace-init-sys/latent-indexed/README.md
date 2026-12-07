@@ -17,6 +17,8 @@ python3 stage3/namespace-init-sys/latent-indexed/audit_eligibility_mutant.py /tm
 python3 stage3/census/latent/audit_output_guards.py /workspace/adamic /tmp/namespace-init-sys-latent-v2 /tmp/namespace-init-sys-latent-v2-guard-mutants > /tmp/namespace-init-sys-latent-v2-guard-audit.log 2>&1
 ```
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 The builder adapts stale tool assumptions about the current loader return, compiler entry collection, and record/discriminant refusal returns. It preserves the original production `refuse` function. The adapted refusal collector's own tests run in `/tmp/namespace-init-sys-latent-v2/refusal_rewrite` with `GOWORK=off go test -count=1 ./...`.
 
 Scheduled JSON diagnostics are excluded from checker-body skip eligibility, matching production. Unresolved ordinary diagnostics and the five remaining option errors keep the existing body skip policy. The `.a` audit fixture is materialized as a scratch `.ts` input solely to exercise the owning project profile.

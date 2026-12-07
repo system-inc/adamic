@@ -342,3 +342,5 @@ go test ./internal/oracle -count=1 -timeout 30m
 
 The final fetch confirmed origin/main remains the tested 71d7e491 merge parent.
 Logs for this refresh have relanding- names under cloud/reports/typed-arrays.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.

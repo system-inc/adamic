@@ -2,6 +2,8 @@
 
 Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/45-regex-captures/evidence/.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 `adapt.cjs` resolves all 29 upstream-config regex diagnostics. The original
 proof recorded 19 AST-planned edits in eight compiler files; the parseRange
 amendment below also removes the obsolete separator declaration. It uses stock
@@ -112,7 +114,7 @@ The existing `case undefined:` at semver.ts:378 handles plain comparators.
 A truthful operator parameter would include undefined; asserting group 1 would
 claim something demonstrably false. The adapter makes precisely that parameter declaration change.
 
-The locale expression is `/^([a-z]+)(?:[_-]([a-z]+))?$/`.
+The locale expression is `/^([a-z]+)(?:_-)?$/`.
 Language is mandatory; territory is optional and already passed to a parameter
 of type string | undefined.
 
