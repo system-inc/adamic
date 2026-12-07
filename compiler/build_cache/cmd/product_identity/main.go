@@ -93,6 +93,8 @@ func main() {
 		fail("%s is not empty: every mode needs empty caches and stores", scratch)
 	}
 	check(os.MkdirAll(scratch, 0o755))
+	// productUnits reads every _test.go file of the tree for a TestProduct_ unit.
+	// Reads: *_test.go
 	root, repositoryRootError := repositoryRoot()
 	check(repositoryRootError)
 

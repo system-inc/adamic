@@ -217,6 +217,7 @@ func fileSystemWatchProduct(test *testing.T, fixture, variant string) string {
 		if createDirectoryError := os.Mkdir(runtimeDirectory, 0o700); createDirectoryError != nil {
 			return createDirectoryError
 		}
+		// Reads: compiler/native_runtime/c/*
 		entries, readDirectoryError := os.ReadDir("../../compiler/native_runtime/c")
 		if readDirectoryError != nil {
 			return readDirectoryError

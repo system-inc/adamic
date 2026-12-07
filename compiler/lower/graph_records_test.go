@@ -28,6 +28,7 @@ func TestGraphRecordFormsMeetARule(test *testing.T) {
 	covered := map[string]string{
 		"RecordLiteral": "planned (graphFlowRules), a graph member by its selected record type or site, and noteRecordSlot's stop for a record type graphTypes didn't select (#a9e21hc, #1vb0x5s)",
 	}
+	// Reads: compiler/ir/*.go
 	paths, globError := filepath.Glob("../ir/*.go")
 	if globError != nil {
 		test.Fatal(globError)
@@ -217,6 +218,7 @@ func recordWriterFindings(writers map[string]recordWriter) ([]string, error) {
 	if len(cases) == 0 {
 		return nil, fmt.Errorf("found no case of graphFlows in cycle_finder_graph_flow.go")
 	}
+	// Reads: compiler/native/*.go
 	sources, globError := filepath.Glob(filepath.Join("..", "native", "*.go"))
 	if globError != nil {
 		return nil, globError
@@ -296,6 +298,7 @@ func recordWriterFindings(writers map[string]recordWriter) ([]string, error) {
 			)
 		}
 	}
+	// Reads: compiler/native_runtime/c/*.c
 	runtime, globError := filepath.Glob(filepath.Join("..", "native_runtime", "c", "*.c"))
 	if globError != nil {
 		return nil, globError
