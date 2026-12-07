@@ -114,6 +114,17 @@ func generatorNames(generator, name string) bool {
 
 func TestCohereGeneratedEntriesNameTheirGenerators(test *testing.T) {
 	test.Parallel()
+	// Each Generated entry of Cohere.jsonc names a file that must exist and the generator that writes it, whose
+	// sources (a file, or a directory's files but its tests) must spell the file's name.
+	// Reads paths: stage3/lane/sanctioned-api.json
+	// Reads paths: stage3/lane/shard-plan.json
+	// Reads paths: stage3/lane/shards.json
+	// Reads paths: stage3/verdict/selection.json
+	// Reads paths: stage3/drivers/tsc/selection.json
+	// Reads: stage3/lane/generate-api.py
+	// Reads: stage3/lane/shard_plan.py
+	// Reads: stage3/verdict/*
+	// Reads: stage3/drivers/tsc/corpus.py
 	root, absolutePathError := filepath.Abs("..")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)

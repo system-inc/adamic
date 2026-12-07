@@ -265,6 +265,7 @@ func latentDiscardedPrepassErrors(methods map[string]bool, templates map[string]
 
 func TestLatentPrepassErrorsAreRecorded(test *testing.T) {
 	test.Parallel()
+	// Reads: compiler/lower/*.go
 	root := "../../.."
 	methods, latentErrorPrepassesError := latentErrorPrepasses(
 		root,
