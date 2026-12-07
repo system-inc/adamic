@@ -407,7 +407,7 @@ class FailClosed(unittest.TestCase):
         self.sha = run.git(self.tree, "rev-parse", "HEAD")
         with mock.patch.object(run.Gate, "touched", lambda gate, paths: ([], paths)), \
                 mock.patch.object(run.Gate, "npmCli", side_effect=AssertionError("listing installs nothing")):
-            # internal/native/wasm_test.go is among the fixture's own changes, a Go file the cohere check judges.
+            # compiler/native/wasm_test.go is among the fixture's own changes, a Go file the cohere check judges.
             self.assertEqual(run.fastUnits(self.tree, base, self.sha), run.fastBasePhases + ["workers", "a-check", "cohere-check"])
             self.assertEqual(run.fastUnits(self.tree, self.sha, self.sha), run.fastBasePhases)
         gate, status, result = self.gate(base=base, extra={"phase": "coverage"})
