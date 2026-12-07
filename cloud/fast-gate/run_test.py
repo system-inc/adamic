@@ -791,7 +791,7 @@ class DeferredFamiliesInTheWholeGate(unittest.TestCase):
         self.addCleanup(shutil.rmtree, directory, True)
         os.makedirs(os.path.join(directory, "cloud/fast-gate"))
         with open(os.path.join(directory, "cloud/fast-gate/deferred.txt"), "w") as handle:
-            handle.write("# package test seconds kind\ninternal/native    TestFamily    40.0    differential-sweep\n")
+            handle.write("# package test seconds kind\ncompiler/native    TestFamily    40.0    differential-sweep\n")
         realRun(["git", "-C", directory, "init", "-q"], check=True)
         with open(os.path.join(directory, "test.jsonl"), "w") as handle:
             for action, test in events:
