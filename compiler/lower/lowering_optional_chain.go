@@ -326,8 +326,8 @@ func (lowering *lowering) optionalChainOperandType(node *ast.Node) *checker.Type
 // The type is what holds an absent optional field right, and it holds it because the checker keeps two
 // undefineds apart. GetTypeOfSymbol gives n?: number as number | missing, the missing type tsc adds to an
 // optional property under exactOptionalPropertyTypes
-// (cohere/libraries/typescript_go/tsc/internal/checker/checker.go:17081 through getOptionalType, :19049, and :1014).
-// GetNonOptionalType takes out only tsc's optional marker, the undefined it adds inside a chain
+// (libraries/cohere/libraries/typescript_go/tsc/internal/checker/checker.go:17081 through getOptionalType, :19049, and
+// :1014). GetNonOptionalType takes out only tsc's optional marker, the undefined it adds inside a chain
 // (removeOptionalTypeMarker, :29609), a different intrinsic from missing (:1013 and :1015). So the field stays
 // number | undefined, representation makes it a MaybeNumber, and fixedFieldRead reads it as one (object.go's
 // of.IsMaybe() arm), with readObjectField marking the read Absent so a shape without the field reads undefined. A

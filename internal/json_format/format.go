@@ -11,9 +11,9 @@ import (
 )
 
 // The layout cohere's formatter gives a file, Prettier under cohere's options
-// (cohere/internal/format/format_options/options.go): four spaces an indent, and a line held to 120 columns where it
-// can break. The options are the same for every language it formats, so a writer of another (compiler/load/projects'
-// .d.ts files) lays its lines out by these too.
+// (libraries/cohere/internal/format/format_options/options.go): four spaces an indent, and a line held to 120 columns
+// where it can break. The options are the same for every language it formats, so a writer of another
+// (compiler/load/projects' .d.ts files) lays its lines out by these too.
 const (
 	IndentWidth = 4
 	PrintWidth  = 120

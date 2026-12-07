@@ -1,4 +1,4 @@
 [submodule "cohere"]
-	path = cohere
+	path = libraries/cohere
 	url = https://github.com/system-inc/cohere.git
 	shallow = true

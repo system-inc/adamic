@@ -29,7 +29,7 @@ func TestNoLookupThatOnlyRefusesGoesThroughGet(test *testing.T) {
 			if entry.Name() == ".git" ||
 				entry.Name() == "vendor" ||
 				entry.Name() == "testdata" ||
-				path == filepath.Join(root, "cohere") {
+				path == filepath.Join(root, "libraries", "cohere") {
 				return filepath.SkipDir
 			}
 			return nil

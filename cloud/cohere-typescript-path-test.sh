@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # cloud/cohere-typescript-path-test.sh holds cloud/cohere-typescript-path.sh's cohere_typescript_path to its contract,
-# over fixture trees it builds in a directory of its own: each case is a cohere/.gitmodules and the directories beside
-# it, and the answer it must give, a path on stdout and exit 0, or one FAIL line on stderr, nothing on stdout and exit 1.
+# over fixture trees it builds in a directory of its own: each case is a libraries/cohere/.gitmodules and the
+# directories beside it, and the answer it must give, a path on stdout and exit 0, or one FAIL line on stderr, nothing
+# on stdout and exit 1.
 #
 #   bash cloud/cohere-typescript-path-test.sh
 #
@@ -28,15 +29,15 @@ testEnd() {
 }
 trap testEnd EXIT
 
-# fixture <case> <gitmodules or -> <directory under cohere>...: a tree at $work/<case> with cohere/.gitmodules holding
-# the text given (none for -) and each directory named made.
+# fixture <case> <gitmodules or -> <directory under cohere>...: a tree at $work/<case> with libraries/cohere/.gitmodules
+# holding the text given (none for -) and each directory named made.
 fixture() {
 	local root="$work/$1" gitmodules=$2 directory
 	shift 2
-	mkdir -p "$root/cohere"
-	[ "$gitmodules" = - ] || printf '%s' "$gitmodules" > "$root/cohere/.gitmodules"
+	mkdir -p "$root/libraries/cohere"
+	[ "$gitmodules" = - ] || printf '%s' "$gitmodules" > "$root/libraries/cohere/.gitmodules"
 	for directory in "$@"; do
-		mkdir -p "$root/cohere/$directory"
+		mkdir -p "$root/libraries/cohere/$directory"
 	done
 }
 
@@ -87,7 +88,7 @@ fixture parent "[submodule \"TypeScript\"]
 " TypeScript
 mkdir -p "$work/parent/TypeScript"
 fixture absolute "[submodule \"TypeScript\"]
-	path = $work/absolute/cohere/TypeScript
+	path = $work/absolute/libraries/cohere/TypeScript
 	url = $typescriptUrl
 " TypeScript
 fixture absent "[submodule \"TypeScript\"]
@@ -123,14 +124,14 @@ cases() {
 	check moved libraries/typescript_go ''
 	check nested libraries/typescript/TypeScript ''
 	check mirror libraries/typescript_go ''
-	check missing FAIL "$work/missing/cohere/.gitmodules isn't there"
+	check missing FAIL "$work/missing/libraries/cohere/.gitmodules isn't there"
 	check none FAIL 'has 0 submodule paths named TypeScript, not one (it read: other at other from https://github.com/system-inc/other.git)'
 	check renamed FAIL "has 0 submodule paths named TypeScript, not one (it read: libraries/typescript_go at libraries/typescript_go from $typescriptUrl)"
 	check lowercase FAIL "has 0 submodule paths named TypeScript, not one (it read: typescript at TypeScript from $typescriptUrl)"
 	check two FAIL 'has 2 submodule paths named TypeScript, not one (it read: TypeScript at TypeScript'
 	check parent FAIL "the path '../TypeScript', which is no relative path inside cohere"
-	check absolute FAIL "the path '$work/absolute/cohere/TypeScript', which is no relative path inside cohere"
-	check absent FAIL "$work/absent/cohere/libraries/typescript_go is no directory of the tree's"
+	check absolute FAIL "the path '$work/absolute/libraries/cohere/TypeScript', which is no relative path inside cohere"
+	check absent FAIL "$work/absent/libraries/cohere/libraries/typescript_go is no directory of the tree's"
 	local out code=0
 	out=$(cd "$work/moved" && . "$helper" && cohere_typescript_path_under_test 2>&1) || code=$?
 	if [ "$code" = 0 ] && [ "$out" = libraries/typescript_go ]; then
