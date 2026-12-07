@@ -631,6 +631,61 @@ func TestARetireDropsOnlyTheNamedTracesSetWhenAnotherTraceHoldsOneWithTheSameKey
 	}
 }
 
+// A retire's guard asks each reader in a pass of its own, as a lookup of that reader's set would, so what an earlier
+// reader spent of the fallback bound never decides a later one. The bound is two sets. Product five holds a newest set
+// of t0 giving y and an older one of t0 giving x, and product six's set reads product five by x: its lookup needs the
+// fallback and spends both sets of the bound, and the older set of t0 gives x, so it is valued before the retire and
+// after. Product three holds a newest set of t0 giving y and an older set of t1 giving x, and product seven's set reads
+// it by x: valued through the fallback before the retire, and lost after it, since only the set of t1 gave x. Product
+// six is asked first. RetireTraces for t1 refuses and changes no file. Mutant: one pass for every reader (the memo made
+// once outside the loop): product six spends the bound, product seven reads as not valued before, and the retire goes
+// ahead.
+// Not parallel: newRig changes the working directory and the build environment, and the test sets the fallback bound.
+func TestARetireTakesNothingWhenALaterReadersValueNeedsTheFallbackAnEarlierReaderSpent(test *testing.T) {
+	rig := newRig(test)
+	original := fallbackBound
+	fallbackBound = 2
+	test.Cleanup(func() { fallbackBound = original })
+	_, valueFive := madeSet(test, rig, rig.cache, tracedProduct(5), "t0", "x", false, readEntry{Kind: "content", Path: "notes.txt"})
+	madeSet(test, rig, rig.cache, tracedProduct(5), "t0", "y", false, readEntry{Kind: "content", Path: "source/a.c"})
+	_, valueThree := madeSet(test, rig, rig.cache, tracedProduct(3), "t1", "x", false)
+	madeSet(test, rig, rig.cache, tracedProduct(3), "t0", "y", false, readEntry{Kind: "content", Path: "source/a.c"})
+	for number, read := range map[int]readEntry{
+		6: {Kind: "product", Path: tracedProduct(5), Value: valueFive},
+		7: {Kind: "product", Path: tracedProduct(3), Value: valueThree},
+	} {
+		writeReadsFile(test, rig.cache, tracedProduct(number), readsFile{
+			Sets: []readSet{tracedSet("t0", tracedSetKey(number, 1), read)},
+		})
+	}
+	retireTakesNothing(test, rig.cache, []string{"t1"}, "t2", lostValueWhy)
+}
+
+// A retire that fails after it wrote a file the place didn't hold takes that file away: a retry's cache is its own
+// output directory, the sets of t1 live only in the build cache, and the first owner's retire writes the whole union
+// into a new file of the output directory. The second owner's write fails (a directory where its lock belongs), so
+// RetireTraces gives up none and the output directory is as it was, empty, with the build cache untouched. Mutant: the
+// removal of a file the retire made does nothing in `restoreReads` (product one's file stays in the output directory).
+// Not parallel: newRig changes the working directory and the build environment, and test.Setenv sets the output
+// directory.
+func TestARetireThatFailsAfterWritingAFileThePlaceDidNotHoldTakesItAway(test *testing.T) {
+	rig := newRig(test)
+	output := test.TempDir()
+	test.Setenv(location.OutputDirectoryVariable, output)
+	writeTracedChain(test, rig.cache)
+	if createDirectoryError := os.Mkdir(filepath.Join(output, tracedProduct(2)+".reads.lock"), 0o755); createDirectoryError != nil {
+		test.Fatal(createDirectoryError)
+	}
+	cacheBefore := cacheFiles(test, rig.cache)
+	retireTakesNothing(test, output, []string{"t1"}, "t2", "retiring product")
+	if files := cacheFiles(test, output); len(files) != 0 {
+		test.Errorf("the output directory holds %q after the failed retire, want no file", slices.Sorted(maps.Keys(files)))
+	}
+	if after := cacheFiles(test, rig.cache); !maps.Equal(after, cacheBefore) {
+		test.Errorf("the build cache's files changed")
+	}
+}
+
 // RetireRequested is the ids RetireVariable names, trimmed, sorted and each once, and the variable is out of the
 // environment after it: " 20261207T083959Z-2 ,20261207T083959Z-1,,20261207T083959Z-2" is the two trace ids, the
 // variable is not set afterwards, and an unset variable names none. A variable holding one id that is no trace
