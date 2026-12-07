@@ -223,9 +223,9 @@ func CheckLogOn(input io.Reader, output io.Writer, rows []Row, landed Landed, pl
 
 // ruleCovers says whether a rule row (Packages and Subtest) classes this skip: the skip is the row's subtest directly
 // under a top-level test (never a deeper one), its package directory is one the row names, and its output says the
-// row's message. A row with no packages or no readable message covers nothing, so a rule row fails closed.
+// row's message. A row with no subtest, no packages (nothing is under an empty list) or no readable message covers nothing, so a rule row fails closed.
 func ruleCovers(row Row, directory, test, output string) bool {
-	if row.Subtest == "" || len(row.Packages) == 0 {
+	if row.Subtest == "" {
 		return false
 	}
 	parts := strings.Split(test, "/")
