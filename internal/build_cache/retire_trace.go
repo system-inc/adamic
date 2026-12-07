@@ -34,6 +34,13 @@ import (
 // key puts it, within the pass's fallback bound. A name key says none of that, since a reproducible product is read by
 // name from every day's traces.
 //
+// Known misses, each a lost hit and never a wrong key: a reader another process records between the guard's answer and
+// the write (`recordReads` takes the product's file lock and not the graph lock, which every product lookup can reach),
+// a sibling product test's reader in its own output directory, which the guard can't see until that test copies in (the
+// retry builds again the products it uses and records sets giving the same bytes, so only a product it doesn't use is
+// left without one), and a file another process writes between the snapshot a failed write puts back from and that put
+// back.
+//
 // It doesn't cover a refusal whose own trace left no set, nor a ring between two traces that both passed: those keep the
 // ring's refusal as it always was.
 
@@ -199,31 +206,51 @@ func readersKeepTheirValues(cache string, traces []string, mine map[string][]rea
 	if rootError != nil {
 		return fmt.Sprintf("the tree's root can't be found (%v), so what the readers value can't be asked", rootError)
 	}
-	var asked []traceReader
+	// A reader is asked once for each of its entries, in a pass of its own: the pass a lookup of that set would make,
+	// with its own fallback bound (fallbackBound), so what an earlier reader spent never decides a later one's answer.
+	type question struct {
+		reader traceReader
+		held   string
+	}
+	var asked []question
 	seen := map[string]bool{}
 	for _, reader := range readers {
-		held := reader.entry.Kind + "\x00" + reader.entry.Path + "\x00" + reader.entry.Value
-		if _, readsMine := mine[reader.entry.Path]; readsMine && !seen[held] {
+		if _, readsMine := mine[reader.entry.Path]; !readsMine {
+			continue
+		}
+		held := strings.Join(
+			[]string{reader.owner, reader.set.Key, reader.entry.Kind, reader.entry.Path, reader.entry.Value},
+			"\x00",
+		)
+		if !seen[held] {
 			seen[held] = true
-			asked = append(asked, reader)
+			asked = append(asked, question{reader: reader, held: held})
 		}
 	}
-	valued := map[string]bool{}
-	known := productMemo{freshLookups: &productLookup{done: true}}
-	for _, reader := range asked {
-		valued[reader.entry.Kind+"\x00"+reader.entry.Path+"\x00"+reader.entry.Value] = entryValued(root, cache, reader.entry, known)
+	// ask is whether the lookup values each question's entry as it recorded, every reader set in a fresh pass.
+	ask := func() map[string]bool {
+		passes := map[string]productMemo{}
+		answers := map[string]bool{}
+		for _, one := range asked {
+			pass := strings.Join([]string{one.reader.owner, one.reader.set.Key}, "\x00")
+			if _, held := passes[pass]; !held {
+				passes[pass] = productMemo{freshLookups: &productLookup{done: true}}
+			}
+			answers[one.held] = entryValued(root, cache, one.reader.entry, passes[pass])
+		}
+		return answers
 	}
+	valued := ask()
 	hiddenTraces.Store(&traces)
 	defer hiddenTraces.Store(nil)
-	known = productMemo{freshLookups: &productLookup{done: true}}
-	for _, reader := range asked {
-		held := reader.entry.Kind + "\x00" + reader.entry.Path + "\x00" + reader.entry.Value
-		if valued[held] && !entryValued(root, cache, reader.entry, known) {
+	after := ask()
+	for _, one := range asked {
+		if valued[one.held] && !after[one.held] {
 			return fmt.Sprintf(
 				"product %s's set %s reads product %s by a value only the traces' sets give the lookup",
-				reader.owner[:min(12, len(reader.owner))],
-				reader.set.Key[:min(12, len(reader.set.Key))],
-				reader.entry.Path[:min(12, len(reader.entry.Path))],
+				one.reader.owner[:min(12, len(one.reader.owner))],
+				one.reader.set.Key[:min(12, len(one.reader.set.Key))],
+				one.reader.entry.Path[:min(12, len(one.reader.entry.Path))],
 			)
 		}
 	}
