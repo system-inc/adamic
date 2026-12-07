@@ -30,6 +30,8 @@ landed readonly helper and pre-construction slot, while preserving parent edits.
 
 Acceptance receipts are recorded in PROOF.md; no evidence files belong here.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 ## Touched directories
 
 | Directory                           | Why                                                                     |
@@ -39,6 +41,6 @@ Acceptance receipts are recorded in PROOF.md; no evidence files belong here.
 | 99-correctness-write-file-view      | Its whole helper pin owns deleting the sys.ts declaration.              |
 | 99-correctness-write-file-construct | Own the unpinned initializer/import/local helper edits and ledger line. |
 
-Fresh acceptance: [PROOF.md](PROOF.md). Evidence: [`6b362fe55551e862c3d8775047e0e2dc41317a45`](https://github.com/system-inc/adamic/tree/6b362fe55551e862c3d8775047e0e2dc41317a45/stage3/census/write-file-slot-scout/construct-1).
+Fresh acceptance: PROOF.md. Evidence: [`6b362fe55551e862c3d8775047e0e2dc41317a45`](https://github.com/system-inc/adamic/tree/6b362fe55551e862c3d8775047e0e2dc41317a45/stage3/census/write-file-slot-scout/construct-1).
 All 79 production outcomes, the full census pair, source/JavaScript diffs, the
 once-run lane and every owning proof/mutant exit are preserved there.

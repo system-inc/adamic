@@ -27,6 +27,8 @@ go run ./cmd/adamic-admission-delta --base origin/main --head HEAD \
   --manifest-generator cloud/admission-corpus/manifest.py --json
 ```
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 Use `--base-binary /path/to/base-adamic --head-binary /path/to/head-adamic`
 with the corresponding `--base` and `--head` source revisions to skip runtime
 compiler builds. A supplied compiler gets a cached lowering companion

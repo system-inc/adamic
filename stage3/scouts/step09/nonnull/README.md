@@ -57,6 +57,8 @@ checked site, including those never reached. Unvisited assertions are not proved
 safe. The unchanged corpus is stage3/drivers/tsc's 300 upstream projects and its
 three-file tiny project, with its existing materialization, options and goldens.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 bundle.cjs bundles the stock tsc entry with esbuild@0.27.3. Compiler-API AST
 transformations insert an identity observer at every check candidate; proven
 candidates undergo ordinary TypeScript erasure. The helper records null/undefined

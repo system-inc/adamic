@@ -103,6 +103,8 @@ hash is checked before and after; the mutant never touches it.
 
 outputs/witnesses.json and outputs/mutant.json are the two recorded runs.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 ## Measured
 
 Own-file diagnostics come from the stage 3 census tool, attributed the way

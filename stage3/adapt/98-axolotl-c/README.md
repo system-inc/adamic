@@ -93,6 +93,8 @@ Thrown null and undefined with the flag false go red (the original throws
 TypeError, the mutant gives false), 12 of 14, exit 1. The adapted sys.ts's
 hash is checked after. outputs/ holds both runs.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 ## Measured
 
 | Tree        | Own-file diagnostics | Files with any | sys.ts |

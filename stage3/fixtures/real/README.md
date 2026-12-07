@@ -8,13 +8,15 @@ Limits: historical census counts, reduced dependencies, no compiler changes or n
 
 # Real compiler fixtures
 
-The ranking comes from main's [latent report](../../census/latent/REPORT.md),
+The ranking comes from main's latent report,
 `main-unmerged`, measured at `b8fb957aa839a9e8cb0b54279dd9864fa317bd30`.
 That report combines NotYet and Refused and explicitly measures a
 checker-rejected program. Its counts below are historical priorities, not
 new current-main census totals. Continue down that ranking to obtain ten
 surviving families after checking landed representations and earlier refusals.
 The current fixture compiler is the unedited topic base `89ac4a8c`.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
 
 | Historical count | Reason                                           | Function and source                                                                 |
 | ---------------: | ------------------------------------------------ | ----------------------------------------------------------------------------------- |
@@ -51,7 +53,7 @@ predicate diagnostic is not claimed to remain available.
 |               37 | reading CharacterCodes | Same landed enum representation; CharacterCodes member control compiles.                                                                                                                                                                                    |
 |               30 | a value of type T      | Ordinary generic parameter specialization is landed; the real equateValues function compiles with numeric parameters. The latent meter attempts unspecialized functions independently. This does not claim that every higher-order generic signature works. |
 
-[landed-controls.json](logs/landed-controls.json) contains all six control
+landed-controls.json contains all six control
 programs and compiler exits; enum controls cover both declaration and member
 rows. The generic optional return remains separately reproducible, so it was
 retained. Counts for unproven original predicates cannot be inferred from their

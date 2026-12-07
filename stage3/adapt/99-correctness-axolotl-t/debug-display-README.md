@@ -158,4 +158,6 @@ stripInternal. The normal emitted bundles are checked separately.
 See debug-display-PROOF.md and the adjacent JSON records for the remaining
 census, normal JavaScript comparison, contract and full-apply evidence.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 The five largest evidence records (bundle classification, runtime export keys, witness, final lane and count) are stored gzipped as written by their scripts, `gzip -n -9`, to keep the change small. Read each with `gzip -dc`.

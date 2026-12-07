@@ -46,6 +46,8 @@ TestTTYHostAxiomTypecheck must report TS2322 at sys.ts:1531:13 and :1534:13;
 restoring 92 removes those two errors. The checker must also admit the adapted
 bodies against the published declarations. See proofs/typecheck.mutant.md.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 ## Bounded preparation results
 
 Both full numbered applies exit 0. The official apply tool regenerated
@@ -132,13 +134,13 @@ application, including zero-write reruns with unchanged bytes and timestamps.
 Run it with `NODE_PATH=stage3/api/node_modules node proofs/owner-contract.cjs
 BEFORE AFTER SCRATCH`, using this adaptation's official apply snapshots.
 
-The earlier bounded evidence under [proofs/owner-scoped](proofs/owner-scoped/)
+The earlier bounded evidence under proofs/owner-scoped
 was recorded on main `e4c3a1632aa33563574178f359dec4e44c78374f`; its oracle
 evidence is retained unchanged. The current change is based on
 `9295787a403578ffd8762fb0e29cee61035285f6` from
 `typescript/adapt32-directory-exists`. Adaptation 91 is inherited unchanged
 from that branch. Fresh rebase validation is recorded under
-[proofs/owner-scoped/rebased](proofs/owner-scoped/rebased/), using that branch's
+proofs/owner-scoped/rebased, using that branch's
 own adapted product as the control, including its utilities.ts declaration edit.
 
 For the bounded replay, set TTY_PROOF_SCRATCH to the directory containing

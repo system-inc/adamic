@@ -2,6 +2,8 @@ Adamic, item 14, Nov 24 16:19Z on #bbssdcy: "A yes, on a condition: extend :406'
 
 The public `updateSourceFile` writes `flags` on an already constructed node. Under the named extension of `documentation/rulings.md:406`, the adapter makes `Node.flags` writable. The checker counted zero narrower declarations across 714 TypeScript files. The table in `evidence/flags-declarations.tsv` uses coordinates in the applied tree at f7de5d65. The summary is in `evidence/flags-count.txt`. `ADAPTED_BASELINE_TREE` is the full tree that `bash stage3/apply.sh <out>` writes at f7de5d65 with this adapter's directory absent. From the repository root, after installing the locked packages with `npm ci --ignore-scripts --no-audit --no-fund` in `stage3/api`, reproduce both with `NODE_PATH="$PWD/stage3/api/node_modules" node stage3/adapt/99-seats-scout24-writable-node-flags/evidence/count-flags.cjs "$PWD" "$ADAPTED_BASELINE_TREE" stage3/adapt/99-seats-scout24-writable-node-flags/evidence`. Rules 96 and 265 still govern writable views and unproven writes through `Mutable<T>`.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 The adapter pins the exact property signature and the statements it edits. It plans every change before writing. Each of the 20 casts below is the receiver of a single assignment to `flags`. Removing the cast preserves the receiver, assignment operator and right-hand side. These are coordinates in the applied tree at the pin.
 
 - `src/compiler/binder.ts:1101`: `(node as Mutable<Node>).flags &= ~NodeFlags.Unreachable;`

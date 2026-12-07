@@ -117,6 +117,8 @@ python3 stage3/fixtures/objects/mutant.py > /tmp/objects-mutant.log 2>&1
 python3 stage3/fixtures/objects/audit.py /tmp/objects-typescript /tmp/objects-census/stage3/census --mutants > /tmp/objects-audit.log 2>&1
 ```
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 The inventory checker is used for symbol resolution only; this run does not
 assert that an unprepared upstream project passes pre-emit diagnostics.
 

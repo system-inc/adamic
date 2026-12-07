@@ -1,5 +1,7 @@
 Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/fixtures/real/bytes-revealed/logs/.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 Built: ten more real tsc extracts, selected in descending attributed-byte order.
 Pins: ranking 6c4fc1af; exact negative compiler ed6e2975; accepted f9b004ad files preserved.
 Checks: ten Node goldens and ten exact diagnostics pass; seven NotYet and three Refused.
@@ -33,7 +35,7 @@ note and [status entry](status.json) also gives the actual extracted function's
 `src/compiler/file:line`. A fresh `stage3/apply.sh` from the `ed6e2975`
 checkout produced the source at TypeScript commit
 `050880ce59e30b356b686bd3144efe24f875ebc8`; source hashes and complete commands
-are in [provenance.json](logs/provenance.json). The existing
+are in provenance.json. The existing
 [fixture NOTICE](../../NOTICE) applies.
 
 # Exclusions in the ranked prefix
@@ -59,7 +61,7 @@ primitive input in the selected examples. The actual `toPath` function at
 string `as Path`; ordinary lowering refuses that assertion first. A direct
 Path-input control was masked by its input cast as well. No fake brand or
 unchecked cast was added to a selected fixture to force the ranked spelling.
-[excluded-controls.json](logs/excluded-controls.json) retains the standalone
+excluded-controls.json retains the standalone
 source, Node bytes, and actual compiler diagnostics for these two exclusions.
 The search therefore continued to rank 13 to obtain ten exact-reason cases.
 
@@ -109,7 +111,7 @@ golden and the Node comparison fails; stage0 passes. The diagnostic mutant
 changes only the first byte of `__String` in the scratch diagnostic golden;
 stage0 fails while Node passes. Each mutant test exits 1 with exactly one
 failing leaf. The proof script exits 0 after confirming both catches.
-[results.json](logs/results.json) records the actual commands and exits.
+results.json records the actual commands and exits.
 
 For topic headers, obtain `run.py` from `devtools/fast-gate` at
 `bebd5966c6747a9ae107c7e23f56f3a90532bde7`, build the topic compiler, then run:
@@ -123,8 +125,8 @@ This focused invocation reuses that built binary for the method's build step;
 its header parsing, classification, matching and failure path run unchanged.
 All ten headers pass. A scratch computed-field header changed to
 `refused nonexistent-mutant` fails only this expectation check.
-[headers.json](logs/headers.json) and
-[header-mutant.json](logs/header-mutant.json) retain the observations.
+headers.json and
+header-mutant.json retain the observations.
 
 Setup timings: Go 0.024s, Node 0.026s, submodules 0.069s, markdown ready
 0.080s, clang 0.167s, build 34.505s, tests deferred 34.614s, cache warm

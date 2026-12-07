@@ -40,6 +40,8 @@ any of those three edits was built. All three conditional counts were zero;
 every counter ran, the real absence control fired 111,773 times, and each planted
 undefined was recorded exactly once through the same recording path.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 `javascriptChanging` is true. Edit 3 and the built checks in edits 4, 5 and 6
 change JavaScript. Edits 1, 2 and 7 are type-only. Both complete core.ts transpiles,
 with comments retained and removed, are byte-identical. Checks can throw if a

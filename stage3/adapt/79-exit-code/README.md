@@ -19,8 +19,10 @@ validates every planned edit before writing, and is idempotent.
 ## Rewrites
 
 Locations are before and after in the tree after adaptations 1 through 76;
-none of these edits inserts a newline. [exit.patch](proofs/exit.patch) records
+none of these edits inserts a newline. exit.patch records
 the complete source diff, so the surrounding functions can be reviewed.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
 
 | File:line                                                           | Before                                             | After                                                                              |
 | ------------------------------------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------- |
@@ -77,7 +79,7 @@ The census script is byte-for-byte from 2670c4e7, SHA-256
 The main census has 491 pure-void reads; this tree has 471, with no new site.
 Union-with-void reads fall from 16 to 12, with no new site. The marker read at
 checker.ts:23401:28 stays present. Each removed call now has checker type
-number | undefined; [results.json](proofs/results.json) records expressions,
+number | undefined; results.json records expressions,
 locations and before/after types. The 20 executeCommandLine.ts locations are:
 
 ```text
@@ -175,7 +177,7 @@ exact eight-file source patch, with no other source change.
 A fresh run of the original census on the lane's actual built tree reports
 471 pure-void reads and 12 union-with-void reads. Its sites, union sites and
 all 79 source root hashes exactly match the isolated proof. This is recorded
-in [lane-census.json](proofs/lane-census.json), with raw JSON and logs retained.
+in lane-census.json, with raw JSON and logs retained.
 The two required mutants and eleven additional proof mutants are all caught.
 The 37 existing lane checker cases also pass, including their planted invalid
 counts, missing/extra/changed declarations, API comments and malformed diffs.

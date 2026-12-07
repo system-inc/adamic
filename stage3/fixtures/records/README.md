@@ -135,6 +135,8 @@ assignment target counted as a read, invented fixed classification, and erased
 user-input origin. These are count/audit mutants, not runtime compiler mutants.
 Logs are committed in logs/global-*.log.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 ## Limits
 
 The standalone native fixtures do not cover JSON.parse/fromEntries, null-prototype construction, `__proto__` writes,

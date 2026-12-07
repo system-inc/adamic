@@ -165,7 +165,9 @@ prints the shorthand for both, and of the ten built/local JavaScript files only 
 [api-sanctions.json](api-sanctions.json) has the two declared rows, named by generate-api.cjs's `ownerPath`,
 which drops the `ts` namespace: `["ResolvedModuleFull", "packageId"]` and
 `["ResolvedTypeReferenceDirective", "packageId"]`, each `PackageId` to `PackageId | undefined`.
-[proofs/api-lines.md](proofs/api-lines.md) has the built typescript.d.ts diff: exactly those two lines.
+proofs/api-lines.md has the built typescript.d.ts diff: exactly those two lines.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
 
 The @internal members need no row, since they never reach typescript.d.ts: both originalPath members,
 `ResolutionWithResolvedFileName.packageId` and `ResolutionWithFailedLookupLocations.files`. stage3/lane is

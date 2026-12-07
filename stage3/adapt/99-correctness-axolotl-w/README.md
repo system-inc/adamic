@@ -34,3 +34,5 @@ JavaScript witnesses contain the function but do not pin it.
 
 Verification and the ordinary main compiler census are recorded in PROOF.md
 and CENSUS.md when completed. Logs are retained as files.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.

@@ -16,6 +16,8 @@ Upstream: TypeScript 6.0.3 `050880ce59e30b356b686bd3144efe24f875ebc8`.
 stop commit remains on typescript/debug-type-claims-stop; this branch starts
 from main and contains a real adapter, not the refusing stop adapter.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 javascriptChanging: true. Five empty Debug.type calls and the first owner's
 empty assertType call are dropped. Ten new Debug.assert calls perform tsc's
 existing case-kind tests. Four remaining empty assertType calls now receive

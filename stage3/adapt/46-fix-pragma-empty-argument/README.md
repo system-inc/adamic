@@ -2,6 +2,8 @@
 
 Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/46-fix-pragma-empty-argument/evidence/.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 This is a fork bug fix, separate from adaptation 45's soundness assertions.
 It replaces only the `||` token in parser.ts:10731's argument selection:
 

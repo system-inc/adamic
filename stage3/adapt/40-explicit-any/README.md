@@ -47,7 +47,9 @@ separate evidence. The getPathComponents overload-result refusal remains.
 
 The ResolvedConfigFileName amendment (#666zzs5) is a separate pinned never-to-undefined
 phantom-brand class in this adaptation, with its own per-adaptation API sanction.
-See [BRANDS-UNDEFINED.md](BRANDS-UNDEFINED.md) for the proof and validation.
+See BRANDS-UNDEFINED.md for the proof and validation.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
 
 Current hasProperty amendment, task b5w3ycg: the final helper is generic over
 T extends object, with map: T and its original body. Its whole-owner planner
@@ -58,9 +60,9 @@ See [the measurement and proof](../99-correctness-core-assign/README.md).
 The object-only helper described in the original proof below is historical.
 
 The enum namespace views now use double Readonly under task 52zja36.
-See [READONLY-VIEWS.md](READONLY-VIEWS.md) for the amendment and verification status.
+See READONLY-VIEWS.md for the amendment and verification status.
 
-Current progress: 75 tokens removed, 135 left. The opaque solution-builder timer slot uses unknown; see [TIMER-SLOT.md](TIMER-SLOT.md). Four Error host-member assertions are removed; see [ERROR-HOST.md](ERROR-HOST.md). The 36 phantom brand sites use undefined, isArray takes unknown, and the filesystem stat local carries Stats | Dirent | undefined. See [BRANDS-UNDEFINED.md](BRANDS-UNDEFINED.md) and [PROGRESS.md](PROGRESS.md)
+Current progress: 75 tokens removed, 135 left. The opaque solution-builder timer slot uses unknown; see TIMER-SLOT.md. Four Error host-member assertions are removed; see ERROR-HOST.md. The 36 phantom brand sites use undefined, isArray takes unknown, and the filesystem stat local carries Stats | Dirent | undefined. See BRANDS-UNDEFINED.md and PROGRESS.md
 for the combined 10+30+40 proof and reproduction. The section below records
 the original three-owner proof and its historical commands.
 
@@ -86,7 +88,7 @@ build diagnostic from that rejected contract. The final object parameter is
 chosen from those actual uses at the owning declaration.
 
 The remaining 207 sites are now classified by semantic pattern in
-[CLASSIFICATION.md](CLASSIFICATION.md), with exact token locations and proposed
+CLASSIFICATION.md, with exact token locations and proposed
 owner rules in evidence/classification.json. They have not received the complete
 owner-and-consumer proof needed to promise their replacement types. In particular, assertions, dynamic constructors, brands,
 JSON pipelines, timers, and heterogeneous callbacks cannot be repaired by a
