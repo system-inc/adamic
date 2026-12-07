@@ -107,7 +107,7 @@ func TestWhatABuildReadsOfTheMachineIsKeyed(test *testing.T) {
 	if _, readingError := reading(
 		test,
 		port,
-	); !errors.Is(readingError, ErrNotBuilt) || !strings.Contains(readingError.Error(), "system "+stdio) {
+	); !errors.Is(readingError, ErrorNotBuilt) || !strings.Contains(readingError.Error(), "system "+stdio) {
 		test.Fatalf("libc6-dev upgraded and port read as %v", readingError)
 	}
 	status("2.39-0ubuntu8")
@@ -116,7 +116,7 @@ func TestWhatABuildReadsOfTheMachineIsKeyed(test *testing.T) {
 	if _, readingError := reading(
 		test,
 		port,
-	); !errors.Is(readingError, ErrNotBuilt) || !strings.Contains(readingError.Error(), "system "+stdio) {
+	); !errors.Is(readingError, ErrorNotBuilt) || !strings.Contains(readingError.Error(), "system "+stdio) {
 		test.Fatalf("an installed file edited in place, port read as %v", readingError)
 	}
 	write(test, system, "include/stdio.h", installed[stdio])
@@ -127,7 +127,7 @@ func TestWhatABuildReadsOfTheMachineIsKeyed(test *testing.T) {
 	if _, readingError := reading(
 		test,
 		port,
-	); !errors.Is(readingError, ErrNotBuilt) || !strings.Contains(readingError.Error(), "system "+crt) {
+	); !errors.Is(readingError, ErrorNotBuilt) || !strings.Contains(readingError.Error(), "system "+crt) {
 		test.Fatalf("an unowned file changed and port read as %v", readingError)
 	}
 }
@@ -198,7 +198,7 @@ func TestTheBinarysBuildSettingsKeyItsProducts(test *testing.T) {
 	if _, readingError := reading(
 		test,
 		port,
-	); !errors.Is(readingError, ErrNotBuilt) || !strings.Contains(readingError.Error(), "settings binary") {
+	); !errors.Is(readingError, ErrorNotBuilt) || !strings.Contains(readingError.Error(), "settings binary") {
 		test.Fatalf("a binary built with -race read as %v", readingError)
 	}
 }

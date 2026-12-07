@@ -264,15 +264,6 @@ var recordedRuns = []recordedRun{
 		wantReason: "loom-runner prepare: prepareStalled: git -C /var/lib/loom/units/tree fetch passed its 300 s deadline twice",
 	},
 	{
-		name:     "the markdown blocks preflight past its hard deadline",
-		tool:     MarkdownBlocksPreflight,
-		exitCode: 124,
-		// stage1/cohere/markdown_blocks/oracles/preflight_product_budget.go:41-42.
-		output:     "cooked: preflight products exceeded 600s hard deadline\n",
-		wantResult: TimedOut,
-		wantReason: "cooked: preflight products exceeded 600s hard deadline",
-	},
-	{
 		name:     "the meter ended by run.sh's timeout, a bare 124",
 		tool:     Meter,
 		exitCode: 124,
@@ -281,15 +272,6 @@ var recordedRuns = []recordedRun{
 		output:     "2026-11-24T09:17:02Z meter-daily: failed at meter (exit 124); nothing pushed; log /var/lib/adamic-meter/logs/20261124T061702Z.log\n",
 		wantResult: TimedOut,
 		wantReason: "Meter exited a bare 124, a deadline that passed with no line of its own: 2026-11-24T09:17:02Z meter-daily: failed at meter (exit 124); nothing pushed; log /var/lib/adamic-meter/logs/20261124T061702Z.log",
-	},
-	{
-		name:     "the markdown blocks preflight ended by timeout with no output, a bare 124",
-		tool:     MarkdownBlocksPreflight,
-		exitCode: 124,
-		// coreutils' timeout ends the command and says nothing.
-		output:     "",
-		wantResult: TimedOut,
-		wantReason: "MarkdownBlocksPreflight exited a bare 124, a deadline that passed with no line of its own: no output",
 	},
 	{
 		name:       "a tool no mapping names, a bare 124",
@@ -405,7 +387,7 @@ func TestUnreadOutputIsFailedWithItsWordsKept(test *testing.T) {
 func TestEveryToolHasItsMeanings(test *testing.T) {
 	test.Parallel()
 	for _, tool := range []Tool{
-		GateRecipe, SandboxedJob, WaveCensus, RunPy, Adamic, Meter, MeterSubmit, Prepare, MarkdownBlocksPreflight,
+		GateRecipe, SandboxedJob, WaveCensus, RunPy, Adamic, Meter, MeterSubmit, Prepare,
 	} {
 		if _, isKnownTool := meanings[tool]; !isKnownTool {
 			test.Errorf("%s has no entry in meanings", tool)

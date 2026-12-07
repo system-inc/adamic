@@ -1,8 +1,8 @@
 // The stage-1 witness: kinds, UTF-16 positions/ends and identifier text only.
 import { panic, programArguments, readTextFile } from 'adamic';
-import { Parser } from '../../../stage1/typescript/parser/parser.ts';
-import { written } from '../../../stage1/typescript/parser/nodes.ts';
-import type { ParseNode } from '../../../stage1/typescript/parser/nodes.ts';
+import { Parser } from '../../../internal/oracle/testdata/program_region/parser/parser.ts';
+import { written } from '../../../internal/oracle/testdata/program_region/parser/nodes.ts';
+import type { ParseNode } from '../../../internal/oracle/testdata/program_region/parser/nodes.ts';
 
 function dump(nodes: readonly ParseNode[], index: number): void {
     const node = nodes[index] ?? panic('missing witness node');

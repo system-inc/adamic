@@ -10,7 +10,7 @@
 // The rule reads one function at a time. A WaitDelay is flagged when the same function gives that command an output
 // that isn't an *os.File, calls its Output or CombinedOutput, hands it to child_guard.Run or
 // child_guard.CombinedOutput, or returns it, since a caller may buffer what it is handed:
-// stage1/cohere/markdown_blocks' leafCompositionCommand set WaitDelay and returned the command, and its caller gave it
+// the markdown_blocks port's leafCompositionCommand set WaitDelay and returned the command, and its caller gave it
 // bytes.Buffer outputs. child_guard.Run wraps every output in a writer of its own, never an *os.File, and
 // child_guard.CombinedOutput gives the command a bytes.Buffer, so exec copies through pipes under both;
 // child_guard.Capture gives it *os.File pipes, so a command handed to it is not. A line carrying // WaitDelay:

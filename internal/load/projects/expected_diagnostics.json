@@ -155,21 +155,6 @@
             "file": "internal/oracle/testdata/views_v3/console.ts",
             "code": "TS2345",
             "cause": "a deliberate refusal: the checker refuses this program, and the test that holds the fixture expects it"
-        },
-        {
-            "file": "stage1/cohere/estree/gaps/crlf.ts",
-            "code": "TS2304",
-            "cause": "a parser input, never a program: `x`, then a CRLF, then a semicolon, the minimal input for the estree port's documented difference in CRLF ranges against Prettier (stage1/cohere/estree/GAPS.md), which the checker refuses since nothing declares `x`"
-        },
-        {
-            "file": "stage1/cohere/estree/gaps/lineSeparator.ts",
-            "code": "TS2304",
-            "cause": "a parser input, never a program: `x`, then U+2028, then a semicolon, the minimal input for the estree port's documented difference in ContentEnd against Prettier (stage1/cohere/estree/GAPS.md), which the checker refuses since nothing declares `x`"
-        },
-        {
-            "file": "stage1/cohere/estree/gaps/nbsp.ts",
-            "code": "TS2304",
-            "cause": "a parser input, never a program: `x`, then a no-break space, then a semicolon, the minimal input for the estree port's documented difference in ContentEnd against Prettier (stage1/cohere/estree/GAPS.md), which the checker refuses since nothing declares `x`"
         }
     ],
     "apple": [

@@ -4,8 +4,7 @@
 # consume may come out of that cache. This check builds the first three, with the exact go invocation of
 # their recipe in bridge/typescript_go/products_test.go (buildBridgeProduct): stage 0 (TestProduct_Stage0), the
 # checker archive tsgo.a (TestProduct_TsgoArchive) and the oracle (TestProduct_Oracle). The archive
-# mutants, the sanitized archive, region-stage0, linkage.test and the stage1 parser and scanner oracles
-# are the next products to add. Each is built five ways, and every way must give the same bytes:
+# mutants, the sanitized archive, region-stage0 and linkage.test are the next products to add. Each is built five ways, and every way must give the same bytes:
 #
 #   baseline  GOCACHEPROG unset, a fresh GOCACHE: plain go, the reference
 #   cold      through adamic-gocacheprog over an empty store, which this build fills

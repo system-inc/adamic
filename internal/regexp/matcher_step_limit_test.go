@@ -27,9 +27,9 @@ func TestMatcherStepLimitBoundary(test *testing.T) {
 			budget := executionBudget{limit: testCase.limit}
 			_, matched, runError := program.run([]uint16{'a', 'b'}, 0, []int{0, -1}, &budget)
 			if testCase.wantLimit {
-				if !errors.Is(runError, ErrStepLimit) || matched {
+				if !errors.Is(runError, ErrorStepLimit) || matched {
 					test.Fatalf(
-						"limit %d: matched=%t error=%v; want ErrStepLimit before accept",
+						"limit %d: matched=%t error=%v; want ErrorStepLimit before accept",
 						testCase.limit,
 						matched,
 						runError,
@@ -51,9 +51,9 @@ func TestMatcherStepLimitBoundary(test *testing.T) {
 			matcher.StepLimit = testCase.limit
 			match, execStringError := matcher.ExecString("ab")
 			if testCase.wantLimit {
-				if !errors.Is(execStringError, ErrStepLimit) || match != nil {
+				if !errors.Is(execStringError, ErrorStepLimit) || match != nil {
 					test.Fatalf(
-						"ExecString limit %d: match=%+v error=%v; want nil, ErrStepLimit",
+						"ExecString limit %d: match=%+v error=%v; want nil, ErrorStepLimit",
 						testCase.limit,
 						match,
 						execStringError,

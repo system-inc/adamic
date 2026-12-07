@@ -74,7 +74,7 @@ func (nativeEmitter *emitter) counterBlock(block ir.Block) bool {
 		fmt.Sprintf("(%s >= 1.0 && %s <= %s && %s == trunc(%s))", step, step, exact, step, step),
 	}
 	if plan.Square {
-		checks = append(checks, fmt.Sprintf("(%s <= %s)", step, strconv.FormatFloat(plan.MaxStep, 'f', 1, 64)))
+		checks = append(checks, fmt.Sprintf("(%s <= %s)", step, strconv.FormatFloat(plan.MaximumStep, 'f', 1, 64)))
 	} else {
 		size := step
 		if !plan.Inclusive {

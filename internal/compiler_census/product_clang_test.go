@@ -13,7 +13,7 @@ import (
 )
 
 // productClangRoots are the trees whose Go files build products.
-var productClangRoots = []string{"internal", "cmd", "stage1", "stage2", "stage3"}
+var productClangRoots = []string{"internal", "cmd", "stage2", "stage3"}
 
 // bareProductClang is each function, in a file that builds a product, that runs clang by name itself rather than
 // through native's clangIn: how many such calls it holds, and why it may. clangIn maps the compiler's installation and

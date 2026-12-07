@@ -23,7 +23,7 @@ import (
 // declaration (c10, where all three backends printed late where Node throws), and lowers and agrees
 // when it's made only after (c11). A library call on primitives can't reach program code, so a class
 // after `const knownUnits = '...'.split(' ')`, used from an exported function, lowers and agrees (c12,
-// stage1/cohere/css/print.ts's shape); a library call taking a program callback before the class still
+// the css port's print.ts shape); a library call taking a program callback before the class still
 // stops, by name (c13, [1].map(make)) or through another module ('1'.replace('1', callBack) in e02, with
 // e02_class_exported_library_callback/back calling the exported function).
 // Language's rows on that proof, each with its back module calling the exported function from a value

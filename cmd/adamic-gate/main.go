@@ -304,9 +304,6 @@ func literalChildren(file, parent string, table ...string) ([]string, error) {
 	return names, nil
 }
 func children(packagePath, parent string) ([]string, error) {
-	if strings.HasSuffix(packagePath, "/stage1/cohere/type_aware") && parent == "TestVolumeAgreementAndMutants" {
-		return literalChildren("stage1/cohere/type_aware/volume_test.go", parent, "changes")
-	}
 	if strings.HasSuffix(packagePath, "/internal/oracle") {
 		switch parent {
 		case "TestInputAgreesWithNode":
@@ -320,17 +317,6 @@ func children(packagePath, parent string) ([]string, error) {
 				return nil, errors.New("fresh probes disappeared")
 			}
 			return paths, globError
-		}
-	}
-	if strings.HasSuffix(packagePath, "/stage1/cohere/css") && parent == "TestCssPrinterAgreesWithGo" {
-		return literalChildren("stage1/cohere/css/print_test.go", parent)
-	}
-	if strings.HasSuffix(packagePath, "/stage1/cohere/lint") {
-		switch parent {
-		case "TestMutants":
-			return literalChildren("stage1/cohere/lint/lint_test.go", parent)
-		case "TestVolumeMutants":
-			return literalChildren("stage1/cohere/lint/volume_test.go", parent)
 		}
 	}
 	if strings.HasSuffix(packagePath, "/internal/native") {

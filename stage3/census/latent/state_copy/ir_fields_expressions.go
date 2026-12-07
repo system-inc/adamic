@@ -279,7 +279,7 @@ var irExpressionFields = map[string]irFieldPolicy{
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
-	"CounterGuard.MaxStep": {
+	"CounterGuard.MaximumStep": {
 		"float64",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",

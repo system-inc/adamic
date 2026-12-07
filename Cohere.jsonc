@@ -57,7 +57,6 @@
             "kind": "ThirdParty",
         },
         "internal/load/testdata/0.1/refuse/**",
-        "stage1/**/gaps/**",
         "review/**",
         {
             "pattern": "stage3/drivers/tsc/corpus/**",
@@ -66,11 +65,6 @@
         },
         "internal/oracle/testdata/records_buckets/**",
         "internal/lower/testdata/input-spread/*_array.a",
-        {
-            "pattern": "stage1/cohere/lint/.generated/registry.ts",
-            "reason": "Written by stage1/cohere/lint/registry's Render, and registry.go's Stale check, run inside every lint test, holds it to Render's bytes (Adamic's ruling, Dec 3, #h2c34ad).",
-            "kind": "Generated",
-        },
         {
             "pattern": "stage3/lane/sanctioned-api.json",
             "reason": "Written by stage3/lane/generate-api.py over generate-api.cjs, and test_sanctioned_api_freshness.py regenerates it and compares bytes (Adamic's ruling, Dec 3, #h2c34ad).",
@@ -94,11 +88,6 @@
         {
             "pattern": "stage3/drivers/tsc/selection.json",
             "reason": "Written by stage3/drivers/tsc/corpus.py (selection_manifest), and stage3/verdict/test_regeneration.py's test_acceptance_regenerates regenerates it and compares bytes (Adamic's ruling, Dec 3, #h2c34ad).",
-            "kind": "Generated",
-        },
-        {
-            "pattern": "stage1/cohere/lint/regex/sites.json",
-            "reason": "Written by stage1/cohere/lint/regex's census, testdata/inventory.go run over cohere's lint rules (README.md:58 gives the command), and regex_test.go's TestInventoryMatchesPinnedSource reruns it and compares bytes (Adamic's ruling, Dec 3, #h2c34ad).",
             "kind": "Generated",
         },
         {
@@ -335,6 +324,7 @@
                 "nexus/consistency-no-shouting": "off",
                 "nexus/consistency-no-stuttering-name": "off",
                 "nexus/consistency-require-matching-return-type": "off",
+                "nexus/consistency-require-sorted-named-imports": "off",
                 "nexus/consistency-require-type-suffix": "off",
                 "no-case-declarations": "off",
                 "no-else-return": "off",
@@ -483,26 +473,8 @@
             "reason": "bench/holdout is Adamic's fixed measurement set: Benchmarks Game programs written once in Adamic and timed against their Node runs, held byte for byte so a measurement compares like with like across commits. A style or correctness rewrite would change what is measured, so their lint is Adamic's own rules alone, through rulesFrom, while the type check and format still run (Adamic's ruling, Dec 3, #h2c34ad; cohere #xm60qr6). This project holds fannkuchredux, fasta and regexredux; internal/load/projects/node/Cohere.jsonc says the same for the three the node project holds.",
             "rulesFrom": ["cohere:adamic"],
         },
-        {
-            "files": ["stage1/cohere/lint/regex/testdata/corpus_comments.a"],
-            "reason": "corpus_comments.a is generated input data: stage1/cohere/lint/regex/testdata/generate.py writes it from comments taken from real TypeScript source, and TestProduct_RegexRunner feeds them to the regex ports, so a `${` inside one is the input the ports are judged on, not a template written by mistake. It is the one part of the corpus that holds a `${`. Only no-template-curly-in-string is off, for this one file (Adamic's ruling, Dec 4, #h2c34ad). If the corpus is ever written as data the ports read, such as json beside them, this override goes with it.",
-            "rules": { "no-template-curly-in-string": "off" },
-        },
     ],
     "go": {
         "rules": {},
-        "placedPackages": [
-            {
-                "files": [
-                    "stage1/cohere/lint/testdata/oracle.go",
-                    "stage1/cohere/lint/.generated/registry.go",
-                    "stage1/cohere/lint/rules/*/oracle.go",
-                ],
-                "module": "cohere",
-                "as": "adamic_lint_oracle",
-                "tags": ["lintoracle"],
-                "reason": "Each lint-oracle adapter imports cohere's internal packages to run the real Go rule as stage 1's reference answer, so it compiles only as a package of cohere's module, placed there as adamic's oracle tests place it (stage1/cohere/lint/oracles/oracles.go, goOracleOverlay).",
-            },
-        ],
     },
 }

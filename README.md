@@ -149,7 +149,7 @@ A program Adamic built exits with its own code, `0` when none was set. It exits 
 ## How It Gets Built
 
 1. **Stage 0.** A compiler written in Go, on cohere's front end (the TypeScript checker, typescript-go), lowering Adamic to C and handing it to clang.
-2. **Stage 1.** cohere, rewritten in Adamic, compiled by stage 0, with findings byte for byte the same.
+2. **Stage 1.** cohere, rewritten in Adamic, compiled by stage 0, with findings byte for byte the same. It lives in cohere's own repository, under `adamic/`.
 3. **Stage 2.** The Adamic compiler, rewritten in Adamic, compiling itself.
 4. **Stage 3.** The TypeScript compiler's own original source, written in TypeScript, compiled natively by Adamic. The language's compiler comes home.
 

@@ -12,7 +12,7 @@
 // A product on disk is always complete: it is filled in a private directory and placed whole by rename, so a failed
 // build leaves nothing. ADAMIC_BUILD_CACHE=off builds every time into a fresh directory: the uncached proof mode,
 // which is what lands main. ADAMIC_BUILD_CACHE=read never builds: a runner's mode, whose products and read sets arrive
-// built (ErrNotBuilt). The cache is local to the machine (ADAMIC_BUILD_CACHE_DIR, or the user cache directory's
+// built (ErrorNotBuilt). The cache is local to the machine (ADAMIC_BUILD_CACHE_DIR, or the user cache directory's
 // adamic-build), and a miss there fetches from the shared store by the keys its read sets give (store.go). A process
 // whose ADAMIC_BUILD_OUTPUT_DIR names another directory reads the cache and never writes it: everything it makes goes
 // there, at the place it would have in the cache, and every lookup reads there first (location.Output, location.Roots).
@@ -140,9 +140,7 @@ const modulePath = "github.com/system-inc/adamic"
 // files; internal/lower's native agreement binaries, each a LeanProductOf build of its C and its archive through
 // native.BuildLean, whose reach runtime_products' census holds (TestTheLeanBuildReachesOnlyItsDeclaredFiles, #egjbcre),
 // and their C, a LeanProductOf build running the stage 0 compiler it's handed over the package's programs
-// (TestTheAgreementCBuildReachesOnlyItsDeclaredFiles); and typescript_printer's library oracles and their shards, each
-// a LeanProductOf build of what it's handed (#zb9268t), whose package holds its census
-// (TestALibraryOraclesBuildReadsNoStateButItsInitializers); and stage3/lane's adapted tree, a LeanProductOf build of
+// (TestTheAgreementCBuildReachesOnlyItsDeclaredFiles); and stage3/lane's adapted tree, a LeanProductOf build of
 // the TypeScript source and the two installs it's handed, settled by its own package's binary, never lane's, whose
 // census holds its reach to its one file and build_cache's slice (TestTheAdaptedTreeBuildReachesOnlyItsDeclaredFile),
 // and whose runtime reads, apply.py's and node's, are its window's (TestAHandedBuildsUndeclaredReadIsKeyedByItsWindow);
@@ -180,7 +178,6 @@ var leanCallers = []leanCaller{
 			"TestTheCountProductsPathReadsOnlyWhatItsKeyHolds",
 		}},
 	},
-	{packageDirectory: "stage1/cohere/typescript_printer/oracles"},
 	{packageDirectory: "stage3/lane/adapted_tree"},
 }
 
@@ -243,11 +240,11 @@ func leanRecipeTaken(caller string) bool {
 	return index >= 0 && len(leanCallers[index].census.tests) > 0
 }
 
-// ErrNotBuilt is a product missing under ADAMIC_BUILD_CACHE=read, the mode of a machine that runs tests and never
+// ErrorNotBuilt is a product missing under ADAMIC_BUILD_CACHE=read, the mode of a machine that runs tests and never
 // builds: Workshop's loom build-tree runs every TestProduct_ test and ships the cache it filled, and a runner reads it.
 // A miss there is a product no TestProduct_ test builds, or a key this machine computes differently from Workshop, and
 // the error names the product, its key and every input that keyed it, so either reads as what it is.
-var ErrNotBuilt = errors.New("not built")
+var ErrorNotBuilt = errors.New("not built")
 
 func product(test testing.TB, inputs Inputs, build func(directory string) error, lean *leanBuild) string {
 	test.Helper()
@@ -255,7 +252,7 @@ func product(test testing.TB, inputs Inputs, build func(directory string) error,
 	if line != "" {
 		test.Log(line)
 	}
-	if errors.Is(getError, ErrNotBuilt) {
+	if errors.Is(getError, ErrorNotBuilt) {
 		test.Fatal(getError)
 	}
 	if getError != nil {
@@ -320,9 +317,9 @@ func missedBecause(inputs Inputs, refusal error) error {
 	return fmt.Errorf("%w (name key %s: %s)", refusal, nameKey[:min(12, len(nameKey))], why)
 }
 
-// ErrUntraced is a product Workshop's tree builder (ADAMIC_BUILD_STORE=traced) would build outside cmd/traced: what it
-// builds is for every runner, so it must be keyed by what its build read, and building untraced there is refused.
-var ErrUntraced = errors.New("ADAMIC_BUILD_STORE=traced builds only under cmd/traced")
+// ErrorUntraced is a product Workshop's tree builder (ADAMIC_BUILD_STORE=traced) would build outside cmd/traced: what
+// it builds is for every runner, so it must be keyed by what its build read, and building untraced there is refused.
+var ErrorUntraced = errors.New("ADAMIC_BUILD_STORE=traced builds only under cmd/traced")
 
 // get finds or builds inputs' product; a lean build takes nothing from its caller (LeanProduct), so Settle keys it by
 // its own window, and nil is any other. finding is a BuiltAhead lookup, whose build only refuses, so it never audits
@@ -436,7 +433,7 @@ func get(inputs Inputs, build func(directory string) error, lean *leanBuild, fin
 			"product %s (name key %s) is %w: %s, in %s, and ADAMIC_BUILD_CACHE=read reads products and never builds them; its package's TestProduct_ test builds it, on Workshop under a trace. Its inputs, as this machine keys them:\n%s",
 			inputs.Name,
 			nameKey[:12],
-			ErrNotBuilt,
+			ErrorNotBuilt,
 			looked.why,
 			strings.Join(location.ReadPlaces(cache), " and "),
 			described,
@@ -469,7 +466,7 @@ func get(inputs Inputs, build func(directory string) error, lean *leanBuild, fin
 			inputs.Name,
 			nameKey[:12],
 			looked.why,
-			ErrUntraced,
+			ErrorUntraced,
 		)
 	}
 	// Untraced, as every machine but Workshop's tree builder builds: for this machine alone, keyed by the declared

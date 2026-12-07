@@ -26,7 +26,7 @@
 // Node project, so tsc in the projects accepts the programs Load's checker accepts.
 //
 // The root is the standalone project itself, never a solution file of references alone: cohere's file mode (`cohere
-// --fix <file>`, as stage1/cohere/markdown_blocks' generators format their output) builds the nearest tsconfig.json
+// --fix <file>`, as a generator formatting its output runs it) builds the nearest tsconfig.json
 // whole and stops at one that holds no files (#kyq0pyn, blocks 3688 and 3709). Nor does the root reference the Node
 // project, since a project with files of its own may only reference composite projects that emit, which Load's
 // options aren't (TS6306, TS6310). cohere finds the Node project by its name, as it finds every tsconfig.json under the
@@ -52,7 +52,7 @@ import (
 )
 
 // includes are the directories the standalone project includes, relative to the repository's root.
-var includes = []string{"dedication", "internal/load/testdata", "internal/oracle/testdata", "stage1", "bench"}
+var includes = []string{"dedication", "internal/load/testdata", "internal/oracle/testdata", "bench"}
 
 // The prelude files, as the projects name them from the repository's root.
 const (

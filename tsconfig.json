@@ -20,7 +20,7 @@
         "internal/load/prelude.d.ts",
         "internal/load/projects/regexp_library.d.ts"
     ],
-    "include": ["dedication", "internal/load/testdata", "internal/oracle/testdata", "stage1", "bench"],
+    "include": ["dedication", "internal/load/testdata", "internal/oracle/testdata", "bench"],
     "exclude": [
         "**/node_modules",
         "bench/apple/testdata/crossing.a",
@@ -482,9 +482,6 @@
         "internal/oracle/testdata/typed_presence/65-overwrite.ts",
         "internal/oracle/testdata/unknown_narrowing_host.a",
         "internal/oracle/testdata/views_v3/console.ts",
-        "internal/oracle/testdata/wasi/symlink_empty.a",
-        "stage1/cohere/estree/gaps/crlf.ts",
-        "stage1/cohere/estree/gaps/lineSeparator.ts",
-        "stage1/cohere/estree/gaps/nbsp.ts"
+        "internal/oracle/testdata/wasi/symlink_empty.a"
     ]
 }

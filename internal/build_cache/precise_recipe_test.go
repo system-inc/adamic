@@ -254,7 +254,7 @@ func TestATracedListingCountsTestFiles(test *testing.T) {
 	if found, readingError := reading(
 		test,
 		port,
-	); !errors.Is(readingError, ErrNotBuilt) || !strings.Contains(readingError.Error(), "listing source") {
+	); !errors.Is(readingError, ErrorNotBuilt) || !strings.Contains(readingError.Error(), "listing source") {
 		test.Fatalf(
 			"a test file added where the build listed found %q (settled %s), %v; want a miss naming listing source",
 			found,

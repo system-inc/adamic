@@ -68,13 +68,7 @@ main moves.** Ordinary worker gates may use the cache. Keep `-timeout 30m` for t
 
 The input tests drop to uid 65534 when run as root, so TMPDIR must be world-traversable (for example /tmp/adamic-gate, mode 1777) and Node must not live under /root. A new counted fixture needs its committed file under internal/oracle/testdata/counts/ (layout and columns in README.md there): `go test ./internal/oracle -run TestCountsAreRecorded -count=1 -args -update-counts`.
 
-Add a stage 1 lint rule only under `stage1/cohere/lint/rules/<slug>/`. Its directory
-owns `rule.json`, `rule.ts`, messages, its upstream Go `oracle.go` adapter,
-`mutant.json` and raw `testdata/*.ts.txt` witnesses. Omit `order` for new rules.
-Never edit a dispatch, oracle, corpus or copied-file list. After adding or changing a
-rule, run `go run ./cmd/lint-registry` and commit `.generated/`; the tests check it is
-current and never write it, since a test that writes the tree breaks a Loom runner.
-See `documentation/lint-registration.md` for the descriptor and adapter contracts.
+cohere's port to Adamic (its formatters, lint rules, the typescript-go scanner and parser they read, and their Go oracles) lives in cohere's own repository, under `adamic/`, beside the Go it is held to. A lint rule or a port change goes there.
 
 Send test output to a log and read the log. Never pipe a test run into `head` or `tail`: it kills the run mid-way and can orphan the fixtures' processes. Tests are parallel by default; a test that can't be says why in a "Not parallel:" comment.
 
@@ -82,10 +76,9 @@ On Linux there's no `leaks` tool: LeakSanitizer (part of ASan there) does that j
 
 ## Adamic's own code passes Adamic's own gate
 
-cohere checks and formats every Adamic program in this repository, `.ts` and `.a` alike. Two projects split them as Load splits programs: a program Load gives Node's declarations checks in the Node project, `internal/load/projects/node/tsconfig.json`, with the pinned `@types/node` and the Node prelude, and every other in the root's `tsconfig.json`, the standalone project, which excludes the Node project's files by name so each file has one project. The root is a project with files, never a solution file of references alone, because cohere's file mode (`cohere --fix <file>`, which the markdown_blocks generators run) builds the nearest `tsconfig.json` whole and stops at one that holds no files. It doesn't reference the Node project either, since a project with files may only reference composite projects that emit. cohere finds the Node project by its name and gives each file to the nearest tsconfig that includes it. Each carries the compiler options stage 0 sets in `internal/load/load.go` (keep the two identical), the prelude Load roots, and `"sourceExtensions": [".a"]`, which cohere's TypeScript reads and stock tools ignore. `go run ./internal/load/projects` writes both from Load's own predicate, and its test fails when they differ, so rerun it after adding a program or changing what one imports. The type diagnostics cohere still reports there are each named, with why, in `internal/load/projects/expected_diagnostics.json`. `Cohere.jsonc` turns on `cohere:typescript` (soundness, style and correctness) and ignores the files that are wrong on purpose, for these reasons:
+cohere checks and formats every Adamic program in this repository, `.ts` and `.a` alike. Two projects split them as Load splits programs: a program Load gives Node's declarations checks in the Node project, `internal/load/projects/node/tsconfig.json`, with the pinned `@types/node` and the Node prelude, and every other in the root's `tsconfig.json`, the standalone project, which excludes the Node project's files by name so each file has one project. The root is a project with files, never a solution file of references alone, because cohere's file mode (`cohere --fix <file>`, which a generator formatting its output runs) builds the nearest `tsconfig.json` whole and stops at one that holds no files. It doesn't reference the Node project either, since a project with files may only reference composite projects that emit. cohere finds the Node project by its name and gives each file to the nearest tsconfig that includes it. Each carries the compiler options stage 0 sets in `internal/load/load.go` (keep the two identical), the prelude Load roots, and `"sourceExtensions": [".a"]`, which cohere's TypeScript reads and stock tools ignore. `go run ./internal/load/projects` writes both from Load's own predicate, and its test fails when they differ, so rerun it after adding a program or changing what one imports. The type diagnostics cohere still reports there are each named, with why, in `internal/load/projects/expected_diagnostics.json`. `Cohere.jsonc` turns on `cohere:typescript` (soundness, style and correctness) and ignores the files that are wrong on purpose, for these reasons:
 
 - `internal/load/testdata/0.1/refuse/**`: documentation/0.1.md's five refused programs, whose job is to be refused.
-- `stage1/**/gaps/**`: each stage-1 slice's smallest programs for what stage 0 can't hold yet, kept exactly as written so their gaps tests notice when a gap closes.
 - `review/**`: reviewers' probes, written to break things.
 
 ## Working here
