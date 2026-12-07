@@ -36,7 +36,7 @@ measure() {
   cp ~/bench/original "${file}"
   printf '%s,%s,%s,%s,%.2f,%s\n' "$(date -u +%FT%TZ)" "${sha}" "$(hostname) $(nproc)" "${file}" "$(echo "${ended} - ${started}" | bc)" "${load}"
 }
-measure internal/lower/optional_widening.go go
-measure internal/native/native.go go
+measure compiler/lower/optional_widening.go go
+measure compiler/native/native.go go
 measure stage1/cohere/json/parser.ts adamic
 git status --short | grep -q . && { echo "the bench tree is not clean after the run" >&2; exit 1; }

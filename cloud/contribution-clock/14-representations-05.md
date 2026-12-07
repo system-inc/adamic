@@ -47,14 +47,14 @@ Exit 0. C generation succeeds for the concrete instantiations; this is not proof
 
 Where to fix
 
-internal/lower/expression.go:30 representation, unsubstituted type parameter branch at 36; typeOf at 15. The census site is invokeOnce<Source extends Type, Target extends Type> in checker.ts. Resolve only this constrained structural signature case.
-Packages: internal/lower and internal/oracle; IR/backend packages only if required by the ABI proof.
+compiler/lower/expression.go:30 representation, unsubstituted type parameter branch at 36; typeOf at 15. The census site is invokeOnce<Source extends Type, Target extends Type> in checker.ts. Resolve only this constrained structural signature case.
+Packages: compiler/lower and internal/oracle; IR/backend packages only if required by the ABI proof.
 
 The concrete reduction already compiles on the pushed SHA. The exact census stop is an unresolved Source extends Type parameter. Prove the compiler-Type-shaped constraint selects a consistent object ABI rather than mapping every structural constraint to Object. Include a negative length-only constraint that admits arrays and strings. Add a checked-type representation probe so the new rule, rather than only existing monomorphization, is tested. A census-only stop may be cancelled with evidence instead of broadening production unsafely.
 
 Fixture and registration
 
-Create internal/oracle/testdata/representation_clock_source.a and its own internal/oracle/representation_clock_source_test.go. Register the fixture in that file; do not edit internal/oracle/oracle_test.go. For census-only parameter cases, also add a direct checked-type representation test in a new internal/lower clock-specific _test.go. Existing oracle registration and mutant examples are in internal/oracle/representation_generic_state_test.go and representation_scalar_constraint_test.go.
+Create internal/oracle/testdata/representation_clock_source.a and its own internal/oracle/representation_clock_source_test.go. Register the fixture in that file; do not edit internal/oracle/oracle_test.go. For census-only parameter cases, also add a direct checked-type representation test in a new compiler/lower clock-specific _test.go. Existing oracle registration and mutant examples are in internal/oracle/representation_generic_state_test.go and representation_scalar_constraint_test.go.
 
 Done when
 
@@ -64,4 +64,4 @@ Write all test output directly to log files. Name every file outside representat
 
 Ownership
 
-Before editing a lowering helper, check git log --remotes=origin/codex/notyet-* -- <file>. Another worker's internal/lower function stays theirs. Keep this contribution limited to the reserved kind; do not implement the other five clock briefs or the parent worker's remaining list.
+Before editing a lowering helper, check git log --remotes=origin/codex/notyet-* -- <file>. Another worker's compiler/lower function stays theirs. Keep this contribution limited to the reserved kind; do not implement the other five clock briefs or the parent worker's remaining list.

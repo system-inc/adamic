@@ -54,14 +54,14 @@ exit status 1
 
 Where to fix
 
-internal/lower/expression.go:30 representation, nullable-union refusal at 83-93; typeOf at 15. Existing typeOfNull in internal/lower/typeof.go:10 records what a missing pointer means.
-Packages: Expected internal/lower and internal/oracle; if existing string/null storage is insufficient, also test the IR/native/JavaScript packages actually changed.
+compiler/lower/expression.go:30 representation, nullable-union refusal at 83-93; typeOf at 15. Existing typeOfNull in compiler/lower/typeof.go:10 records what a missing pointer means.
+Packages: Expected compiler/lower and internal/oracle; if existing string/null storage is insufficient, also test the IR/native/JavaScript packages actually changed.
 
 This is a two-state case and has no undefined member. A null reference may already encode null correctly if typeof carries the declared null interpretation. Prove that before introducing a wider tag protocol. Do not enable string | null | undefined accidentally. Keep empty string present, strict null comparison correct, ?? lazy, and stale narrowing checks intact. No unchecked assertion or type erasure is allowed.
 
 Fixture and registration
 
-Create internal/oracle/testdata/representation_clock_string_null.a and its own internal/oracle/representation_clock_string_null_test.go. Register the fixture in that file; do not edit internal/oracle/oracle_test.go. For census-only parameter cases, also add a direct checked-type representation test in a new internal/lower clock-specific _test.go. Existing oracle registration and mutant examples are in internal/oracle/representation_generic_state_test.go and representation_scalar_constraint_test.go.
+Create internal/oracle/testdata/representation_clock_string_null.a and its own internal/oracle/representation_clock_string_null_test.go. Register the fixture in that file; do not edit internal/oracle/oracle_test.go. For census-only parameter cases, also add a direct checked-type representation test in a new compiler/lower clock-specific _test.go. Existing oracle registration and mutant examples are in internal/oracle/representation_generic_state_test.go and representation_scalar_constraint_test.go.
 
 Done when
 
@@ -71,4 +71,4 @@ Write all test output directly to log files. Name every file outside representat
 
 Ownership
 
-Before editing a lowering helper, check git log --remotes=origin/codex/notyet-* -- <file>. Another worker's internal/lower function stays theirs. Keep this contribution limited to the reserved kind; do not implement the other five clock briefs or the parent worker's remaining list.
+Before editing a lowering helper, check git log --remotes=origin/codex/notyet-* -- <file>. Another worker's compiler/lower function stays theirs. Keep this contribution limited to the reserved kind; do not implement the other five clock briefs or the parent worker's remaining list.

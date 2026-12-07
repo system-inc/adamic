@@ -2,26 +2,26 @@
 # alone), the burn-down Kirk's rule started from (Oct 8). Shrinking only: a row leaves when its unit is split under 30 s.
 # package, unit, seconds then, owner
 github.com/system-inc/adamic/internal/unicode_properties	TestCanonicalizeUnicodeNode	614.5	
-github.com/system-inc/adamic/internal/native	TestDecodeASCII/native	303.8	
+github.com/system-inc/adamic/compiler/native	TestDecodeASCII/native	303.8	
 github.com/system-inc/adamic/bridge/typescript_go	TestBridge	288.4	
 github.com/system-inc/adamic/internal/flow	TestEveryFunctionIsInSingleAssignment	184.4	
 github.com/system-inc/adamic/internal/fresh	TestEveryWriteIsRecordedAndKnown	158.7	
 github.com/system-inc/adamic/internal/oracle	TestLoopCountersAgreeWithNode	136.8	
-github.com/system-inc/adamic/internal/native	TestWASI (setup)	113.9	
+github.com/system-inc/adamic/compiler/native	TestWASI (setup)	113.9	
 github.com/system-inc/adamic/internal/flow	TestEveryMutationIsInItsRange (setup)	105.1	
 github.com/system-inc/adamic/internal/flow	TestLivenessHoldsOnEveryPath (setup)	80.0	
 github.com/system-inc/adamic/internal/flow	TestLivenessHoldsOnEveryPath/programs/../oracle/testdata/timsort.a	79.9	
 github.com/system-inc/adamic/internal/oracle	TestCountsAreRecorded (setup)	78.6	
 github.com/system-inc/adamic/internal/fuzz	TestGeneratedProgramsCheckAndLower	75.3	
 github.com/system-inc/adamic/cloud	TestLintWaveCheck	72.3	
-github.com/system-inc/adamic/internal/native	TestNormalizeMatchesNode/points	60.1	
-github.com/system-inc/adamic/internal/native	TestDecodeASCII/wasi	59.8	
-github.com/system-inc/adamic/internal/native	TestDecodeASCII (setup)	58.7	
+github.com/system-inc/adamic/compiler/native	TestNormalizeMatchesNode/points	60.1	
+github.com/system-inc/adamic/compiler/native	TestDecodeASCII/wasi	59.8	
+github.com/system-inc/adamic/compiler/native	TestDecodeASCII (setup)	58.7	
 github.com/system-inc/adamic/internal/fuzz	TestUndefinedNumbersShapes	58.4	
-github.com/system-inc/adamic/internal/native	TestSplitTSGoAgrees	58.1	
+github.com/system-inc/adamic/compiler/native	TestSplitTSGoAgrees	58.1	
 github.com/system-inc/adamic/internal/flow	TestEveryPathNodeTakesIsInTheGraph/../oracle/testdata/timsort.a	57.0	
 github.com/system-inc/adamic/cmd/adamic-test262	TestLargeCompilerOutputIsComplete	55.1	
-github.com/system-inc/adamic/internal/native	TestParserHasNoUnusedOptionalMethodThunks	52.1	
+github.com/system-inc/adamic/compiler/native	TestParserHasNoUnusedOptionalMethodThunks	52.1	
 github.com/system-inc/adamic/internal/flow	TestEveryMutationIsInItsRange/programs/../oracle/testdata/timsort.a	49.2	
 github.com/system-inc/adamic/cmd/adamic-test262	TestParallelCachedMatchesSerial	42.4	
 github.com/system-inc/adamic/internal/fuzz	TestOverridesShapesAndLower	41.2	

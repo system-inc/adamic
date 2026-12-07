@@ -588,8 +588,8 @@ func TestConditionsAreDeclaredForNotApplicableRows(t *testing.T) {
 // toolchain, each passed in a later attempt of the same merged log).
 func TestASkipALaterPassCovers(t *testing.T) {
 	t.Parallel()
-	skip := `{"Action":"skip","Package":"github.com/system-inc/adamic/internal/native","Test":"TestWASIUnit03"}` + "\n"
-	pass := `{"Action":"pass","Package":"github.com/system-inc/adamic/internal/native","Test":"TestWASIUnit03"}` + "\n"
+	skip := `{"Action":"skip","Package":"github.com/system-inc/adamic/compiler/native","Test":"TestWASIUnit03"}` + "\n"
+	pass := `{"Action":"pass","Package":"github.com/system-inc/adamic/compiler/native","Test":"TestWASIUnit03"}` + "\n"
 	for _, c := range []struct {
 		log     string
 		summary string
