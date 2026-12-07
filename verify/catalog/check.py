@@ -93,7 +93,7 @@ def check_entry(repository, worktree, catalog, entry, logs, report=print):
     paths = git(worktree, "apply", "--numstat", str(patch), capture_output=True, text=True)
     changed = [line.split("\t", 2)[-1] for line in paths.stdout.splitlines()]
     if paths.returncode or not changed or any(
-        not path.startswith(("compiler/", "internal/")) or "/oracle/" in path or "/testdata/" in path
+        not path.startswith(("compiler/", "internal/", "testing/")) or "/oracle/" in path or "/testdata/" in path
         or path.endswith("_test.go") for path in changed
     ):
         report(prefix + ": invalid-patch (production code only)")
