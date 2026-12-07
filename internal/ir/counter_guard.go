@@ -8,15 +8,15 @@ type CounterGuard struct {
 	Dependencies                 []int
 	Bound, Step                  Expression
 	Ascending, Inclusive, Square bool
-	MaxStep                      float64
+	MaximumStep                  float64
 }
 
-// GobEncode writes the guard's fields as gob would and MaxStep's bits beside them.
+// GobEncode writes the guard's fields as gob would and MaximumStep's bits beside them.
 func (guard CounterGuard) GobEncode() ([]byte, error) {
-	return encodeFloatBits(counterGuardFields(guard), guard.MaxStep)
+	return encodeFloatBits(counterGuardFields(guard), guard.MaximumStep)
 }
 
 // GobDecode reads what GobEncode wrote.
 func (guard *CounterGuard) GobDecode(data []byte) error {
-	return decodeFloatBits(data, (*counterGuardFields)(guard), &guard.MaxStep)
+	return decodeFloatBits(data, (*counterGuardFields)(guard), &guard.MaximumStep)
 }

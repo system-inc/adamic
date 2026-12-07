@@ -14,7 +14,7 @@ func TestCycleEqualityProgramInputsTrackSiblingChanges(test *testing.T) {
 	test.Parallel()
 	const path = "internal/oracle/testdata/program_region/parse.a"
 	root := test.TempDir()
-	for _, directory := range []string{"review", "stage1", "stage3/fixtures/cycles", filepath.Dir(path)} {
+	for _, directory := range []string{"review", "stage3/fixtures/cycles", filepath.Dir(path)} {
 		if createDirectoryError := os.MkdirAll(filepath.Join(root, directory), 0o700); createDirectoryError != nil {
 			test.Fatal(createDirectoryError)
 		}

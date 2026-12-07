@@ -357,7 +357,7 @@ func TestANegativeZeroReadsBackFromGob(test *testing.T) {
 		Functions: []Function{
 			{Body: []Statement{Evaluate{NumberConstant{negative}}, Return{NumberConstant{negative}}}},
 		},
-		Locals: []Local{{CounterGuard: &CounterGuard{MaxStep: negative}}, {CounterGuard: &CounterGuard{}}},
+		Locals: []Local{{CounterGuard: &CounterGuard{MaximumStep: negative}}, {CounterGuard: &CounterGuard{}}},
 	}
 	var encoded bytes.Buffer
 	if encodeError := gob.NewEncoder(&encoded).Encode(program); encodeError != nil {
@@ -383,8 +383,8 @@ func TestANegativeZeroReadsBackFromGob(test *testing.T) {
 			test.Errorf("statement %d's -0 read back as %#v", position, value)
 		}
 	}
-	if guard := read.Locals[0].CounterGuard; guard == nil || !math.Signbit(guard.MaxStep) {
-		test.Errorf("a guard's -0 MaxStep read back as %#v", guard)
+	if guard := read.Locals[0].CounterGuard; guard == nil || !math.Signbit(guard.MaximumStep) {
+		test.Errorf("a guard's -0 MaximumStep read back as %#v", guard)
 	}
 	if read.Locals[1].CounterGuard == nil {
 		test.Error("a guard with nothing in it read back as none")

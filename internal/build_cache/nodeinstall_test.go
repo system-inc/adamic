@@ -123,7 +123,7 @@ func TestAReadUnderAnInstalledNodeModulesKeysAsItsInstall(test *testing.T) {
 		test.Fatalf("an unchanged install: %v", readingError)
 	}
 	write(test, rig.root, "web/node_modules/a/index.js", "module.exports = 2\n")
-	if _, readingError := reading(test, port); !errors.Is(readingError, ErrNotBuilt) {
+	if _, readingError := reading(test, port); !errors.Is(readingError, ErrorNotBuilt) {
 		test.Fatalf("a changed file in the install: %v", readingError)
 	}
 }
@@ -171,7 +171,7 @@ func TestAReadThroughALinkInAnInstalledNodeModulesKeysAsItsInstall(test *testing
 	if symlinkError := os.Symlink("../a/index.js", link); symlinkError != nil {
 		test.Fatal(symlinkError)
 	}
-	if _, readingError := reading(test, port); !errors.Is(readingError, ErrNotBuilt) {
+	if _, readingError := reading(test, port); !errors.Is(readingError, ErrorNotBuilt) {
 		test.Fatalf("a .bin link pointed elsewhere: %v", readingError)
 	}
 }

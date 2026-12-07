@@ -1,2 +1,0 @@
-/* 🌍 */ if (café /* = */ = value) {}
-const résultat = ((café += value)) ? 1 : 0;

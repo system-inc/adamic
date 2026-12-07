@@ -13,13 +13,11 @@ import (
 	"github.com/system-inc/steward-go/steward"
 
 	"github.com/system-inc/adamic/internal/compiler_inputs"
-	"github.com/system-inc/adamic/stage1/cohere/lint/registry"
 )
 
 // Each generator's name, as its Failure and each of its Findings say it.
 const (
 	compilerInputsGenerator  = "compiler inputs"
-	lintRegistryGenerator    = "lint registry"
 	caseTablesGenerator      = "case tables"
 	normalizeTablesGenerator = "normalize tables"
 	unicodeTablesGenerator   = "unicode tables"
@@ -28,7 +26,6 @@ const (
 // The files and directories the generators write, relative to the root with forward slashes.
 const (
 	compilerInputsTable    = "internal/compiler_inputs/compilerinputs_table.go"
-	lintDirectory          = "stage1/cohere/lint"
 	unicodeTablesDirectory = "internal/unicode_properties"
 )
 
@@ -98,12 +95,6 @@ func generatorsAt(root string) ([]steward.Generator, error) {
 			Write: writeCompilerInputs,
 			Rerun: "go run ./internal/compiler_inputs/generate",
 		},
-		{
-			Name:  lintRegistryGenerator,
-			Owns:  []string{lintDirectory + "/.generated/registry.go", lintDirectory + "/.generated/registry.ts"},
-			Write: writeLintRegistry,
-			Rerun: "go run ./cmd/lint-registry",
-		},
 		// Its Check reads the Unicode version case_tables.h names, not its bytes, so a hand edit passes verify until
 		// the library judges an in-place writer by its bytes in a scratch copy (system_steward's #vtv0rzt).
 		goGenerated(
@@ -171,27 +162,6 @@ func writeCompilerInputs(stepContext *steward.Context, output string) error {
 		return fmt.Errorf("deriving the compiler inputs: %w", generateError)
 	}
 	return writeGeneratedFile(output, compilerInputsTable, table)
-}
-
-// writeLintRegistry writes the lint registry its rules' descriptors render, after the checks
-// `go run ./cmd/lint-registry` makes: every descriptor reads, and every rule has a witness. registry.Generate is
-// Discover and Render with a write into the tree it reads, so the two are called here and their bytes written into
-// the scratch directory instead.
-func writeLintRegistry(stepContext *steward.Context, output string) error {
-	root := filepath.Join(stepContext.WorkingDirectory, filepath.FromSlash(lintDirectory))
-	descriptors, discoverError := registry.Discover(root)
-	if discoverError != nil {
-		return fmt.Errorf("reading the lint rules' descriptors: %w", discoverError)
-	}
-	if witnessesError := registry.CheckWitnesses(root, descriptors); witnessesError != nil {
-		return fmt.Errorf("checking the lint rules' witnesses: %w", witnessesError)
-	}
-	typescript, golang := registry.Render(descriptors)
-	writeError := writeGeneratedFile(output, lintDirectory+"/.generated/registry.ts", typescript)
-	if writeError != nil {
-		return writeError
-	}
-	return writeGeneratedFile(output, lintDirectory+"/.generated/registry.go", golang)
 }
 
 // writeGeneratedFile writes one generated file under output, path relative to it with forward slashes.

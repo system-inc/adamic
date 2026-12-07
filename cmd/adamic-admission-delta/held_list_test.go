@@ -173,14 +173,10 @@ var heldStopReads = []struct{ prefix, suffix string }{
 	{"stage3/interface-downcasts/", ".ts"},
 	// Reads: stage3/fixtures/*.a
 	{"stage3/fixtures/", ".a"},
-	// Reads: stage1/cohere/markdown_blocks/gaps/*.ts
-	{"stage1/cohere/markdown_blocks/gaps/", ".ts"},
 	// Reads: internal/oracle/*_test.go
 	{"internal/oracle/", "_test.go"},
 	// Reads: internal/lower/*_test.go
 	{"internal/lower/", "_test.go"},
-	// Reads: stage1/cohere/markdown_blocks/*_test.go
-	{"stage1/cohere/markdown_blocks/", "_test.go"},
 }
 
 // heldStopKeyed says file sits in one of heldStopReads' places.

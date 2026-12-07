@@ -226,7 +226,7 @@ const (
 	// marker under Key: Loom vouches for the test with it only when cmd/find finds it under that very key.
 	ReportReadSet = "readSet"
 	// ReportNeverStarted is a report's only line when cmd/traced never started the command, with no product: the source
-	// is unpacked and not proven closed (ErrSourceNotClosed), its Reason the refusal's words. With traced's exit 4 it
+	// is unpacked and not proven closed (ErrorSourceNotClosed), its Reason the refusal's words. With traced's exit 4 it
 	// is Loom's sourceUnrunnable; traced writes it only before any command of the run could write the report.
 	ReportNeverStarted = "neverStarted"
 )

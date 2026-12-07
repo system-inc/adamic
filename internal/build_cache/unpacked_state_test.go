@@ -202,7 +202,7 @@ func TestTheNoWriteProofRefusesWhatTheProcessCouldChange(test *testing.T) {
 			reads := closedReadsForTest()
 			testCase.open(&reads, file)
 			state, unpackedTreeStateError := unpackedTreeState(root, proofForTest(reads))
-			if !errors.Is(unpackedTreeStateError, ErrSourceNotClosed) ||
+			if !errors.Is(unpackedTreeStateError, ErrorSourceNotClosed) ||
 				!strings.Contains(unpackedTreeStateError.Error(), testCase.want(file)) {
 				test.Fatalf(
 					"recorded %q, err %v, want a refusal saying %q",
@@ -497,7 +497,7 @@ func TestAManifestMissingASubmodulesHeadIsRefused(test *testing.T) {
 func TestAWritableUnpackedSourceIsRefused(test *testing.T) {
 	test.Parallel()
 	state, treeStateAtError := treeStateAt(unpackedSourceForTest(test))
-	if !errors.Is(treeStateAtError, ErrSourceNotClosed) {
+	if !errors.Is(treeStateAtError, ErrorSourceNotClosed) {
 		test.Fatalf("recorded %q, err %v", state, treeStateAtError)
 	}
 }

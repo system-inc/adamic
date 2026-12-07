@@ -479,8 +479,8 @@ func TestReadModeNamesAMissingProductAndNeverBuilds(test *testing.T) {
 	elsewhere := port
 	elsewhere.Flags = []string{"-DOTHER"}
 	_, readingError := reading(test, elsewhere)
-	if !errors.Is(readingError, ErrNotBuilt) {
-		test.Fatalf("a missing product read as %v, want ErrNotBuilt", readingError)
+	if !errors.Is(readingError, ErrorNotBuilt) {
+		test.Fatalf("a missing product read as %v, want ErrorNotBuilt", readingError)
 	}
 	missing := NameKey(rig.root, elsewhere)
 	for _, want := range []string{

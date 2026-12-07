@@ -16,19 +16,19 @@ import (
 // each capped at its maxBytes, at most maxFiles at once. Each file's own test (counts.md's TestCountsAreRecorded) reds
 // bytes that don't match a fresh run, so a regenerated restack's bytes are checked, not believed.
 type generatedList struct {
-	MaxFiles int             `json:"maxFiles"`
-	Files    []generatedFile `json:"files"`
+	MaximumFiles int             `json:"maxFiles"`
+	Files        []generatedFile `json:"files"`
 }
 
 // A generatedFile declares one file by Path, or every file Under a directory whose name ends in Suffix, at any depth
 // (the lander's prefix-and-suffix shape, never a glob, for #ra6ah5s's per-fixture counts; regenerate-contract-2.md).
-// MaxBytes caps each file either way.
+// MaximumBytes caps each file either way.
 type generatedFile struct {
-	Path     string   `json:"path"`
-	Under    string   `json:"under"`
-	Suffix   string   `json:"suffix"`
-	Command  []string `json:"command"`
-	MaxBytes int64    `json:"maxBytes"`
+	Path         string   `json:"path"`
+	Under        string   `json:"under"`
+	Suffix       string   `json:"suffix"`
+	Command      []string `json:"command"`
+	MaximumBytes int64    `json:"maxBytes"`
 }
 
 // insideTree reports whether name is a clean, relative path that stays inside the tree.
@@ -69,8 +69,8 @@ func checkGenerated(root string, data []byte) error {
 	if len(list.Files) == 0 {
 		return fmt.Errorf("generated.json declares no files")
 	}
-	if list.MaxFiles < len(list.Files) {
-		return fmt.Errorf("maxFiles %d is under the %d files declared", list.MaxFiles, len(list.Files))
+	if list.MaximumFiles < len(list.Files) {
+		return fmt.Errorf("maxFiles %d is under the %d files declared", list.MaximumFiles, len(list.Files))
 	}
 	var paths []generatedFile
 	var unders []generatedFile
@@ -86,7 +86,7 @@ func checkGenerated(root string, data []byte) error {
 		case "sh", "bash", "zsh":
 			return fmt.Errorf("%s's command is a shell, not an argument vector", name)
 		}
-		if file.MaxBytes <= 0 {
+		if file.MaximumBytes <= 0 {
 			return fmt.Errorf("%s has no maxBytes", name)
 		}
 		if file.Path != "" {
@@ -99,7 +99,7 @@ func checkGenerated(root string, data []byte) error {
 			if checkGeneratedFileError := checkGeneratedFile(
 				root,
 				file.Path,
-				file.MaxBytes,
+				file.MaximumBytes,
 			); checkGeneratedFileError != nil {
 				return checkGeneratedFileError
 			}
@@ -127,7 +127,7 @@ func checkGenerated(root string, data []byte) error {
 				return relativePathError
 			}
 			held++
-			return checkGeneratedFile(root, filepath.ToSlash(relative), file.MaxBytes)
+			return checkGeneratedFile(root, filepath.ToSlash(relative), file.MaximumBytes)
 		})
 		if walkError != nil {
 			return fmt.Errorf("%s: %w", file.Under, walkError)

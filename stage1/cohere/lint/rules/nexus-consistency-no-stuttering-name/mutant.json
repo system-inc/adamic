@@ -1,5 +1,0 @@
-{
-    "name": "nexus-stuttering-name-equality",
-    "from": "if(receiver.text !== property.text) {\n            return;\n        }",
-    "to": "if(false) {\n            return;\n        }"
-}

@@ -51,7 +51,7 @@ all 65,536 code units: zero differences. Both implement Unicode 17.0.0, so the
 matcher keeps the identical sparse compile-time maps.
 
 A zero `StepLimit` is unlimited. The oracle sets ten million instruction steps
-per execution. `ErrStepLimit` is an error, never a failed match. A separate
+per execution. `ErrorStepLimit` is an error, never a failed match. A separate
 catastrophic `(a+)+$` probe uses 1,000 steps and requires that error.
 
 Matching exposed parser representation and Annex B cases beyond the original

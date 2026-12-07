@@ -65,9 +65,8 @@ for gatePackage in "${gateWalked[@]}"; do
 done
 # Why each was dropped, read from its ignored files as go/build reads them: a //go:build line, or the legacy // +build
 # lines, or a _GOOS or _GOARCH file name, or an import of "C" with cgo off. A constraint of the platform alone (cgo
-# among it) is the OS or arch; any other word is a build tag (Compiler on #0t7w29t, 20:14:14Z:
-# stage1/cohere/lint/rules/base-consistency-no-console's one Go file is lintoracle's, J-sc90d8h), and the line names
-# who runs the package with it, since this gate never does. A file ignored for no reason read here stops the gate.
+# among it) is the OS or arch; any other word is a build tag (Compiler on #0t7w29t, 20:14:14Z, J-sc90d8h), and the
+# line names who runs the package with it, since this gate never does. A file ignored for no reason read here stops the gate.
 python3 -I - "$gateScratch/dropped" > "$gateScratch/why" << 'PYTHON' || gate_abort packages "reading why one dropped"
 import os, re, sys
 # go/build's own lists (internal/syslist), and the release and compiler words a toolchain sets for itself
@@ -76,10 +75,9 @@ systems = {'aix', 'android', 'darwin', 'dragonfly', 'freebsd', 'hurd', 'illumos'
 architectures = {'386', 'amd64', 'amd64p32', 'arm', 'armbe', 'arm64', 'arm64be', 'loong64', 'mips', 'mipsle',
                  'mips64', 'mips64le', 'mips64p32', 'mips64p32le', 'ppc', 'ppc64', 'ppc64le', 'riscv', 'riscv64',
                  's390', 's390x', 'sparc', 'sparc64', 'wasm'}
-# Who builds a tag's files, by the -tags it passes in the tree: lintoracle's adapters are compiled into the lint Go
-# oracle with -tags=lintoracle and an overlay inside cohere (stage1/cohere/lint/oracles/oracles.go), and nothing else
-# in the tree passes it. A tag missing here prints that none does, so a tag a gate or lane takes up is added here.
-runners = {'lintoracle': 'stage1/cohere/lint/oracles TestProduct_LintGoOracle'}
+# Who builds a tag's files, by the -tags it passes in the tree, each as the package and test that pass it. Nothing in
+# the tree passes one today. A tag missing here prints that none does, so a tag a gate or lane takes up is added here.
+runners = {}
 def platform(word):
     return (word in systems or word in architectures or word in ('unix', 'cgo', 'gc', 'gccgo')
             or re.fullmatch(r'go1\.\d+', word) is not None or word.startswith('goexperiment.'))

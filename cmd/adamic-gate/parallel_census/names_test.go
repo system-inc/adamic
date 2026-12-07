@@ -42,65 +42,14 @@ var nameCensusGeneric = map[string]bool{
 var nameCensusPinned = []nameCensusEntry{
 	{Identifier: "Ceiling", Rule: nameCensusUndescriptive, Packages: []string{"internal/child_guard"}},
 	{Identifier: "Child", Rule: nameCensusUndescriptive, Packages: []string{"internal/child_guard"}},
-	{Identifier: "EachGapStandsWhereGapsMdSaysItDoes", Rule: nameCensusCollides, Packages: []string{
-		"stage1/cohere/css",
-		"stage1/cohere/gitignore",
-		"stage1/cohere/graphql",
-		"stage1/cohere/media_query",
-		"stage1/cohere/selector",
-		"stage1/cohere/static_single_assignment",
-		"stage1/cohere/suppression",
-		"stage1/cohere/values",
-	}},
-	{Identifier: "JsxNode", Rule: nameCensusUndescriptive, Packages: []string{"stage1/typescript/parser"}},
-	{Identifier: "Mutants", Rule: nameCensusUndescriptive, Packages: []string{"stage1/cohere/typescript_printer"}},
-	{
-		Identifier: "MutantsUnion",
-		Rule:       nameCensusCollides,
-		Packages:   []string{"stage1/cohere/lint", "stage1/cohere/typescript_printer"},
-	},
 	{Identifier: "NoToken", Rule: nameCensusUndescriptive, Packages: []string{"cmd/adamic-gocacheprog"}},
 	{Identifier: "Parse", Rule: nameCensusUndescriptive, Packages: []string{"internal/regexp"}},
-	{
-		Identifier: "Performance",
-		Rule:       nameCensusCollides,
-		Packages:   []string{"stage1/typescript/parser", "stage1/typescript/scanner"},
-	},
-	{
-		Identifier: "ProfileArtifacts",
-		Rule:       nameCensusCollides,
-		Packages:   []string{"stage1/cohere/lint", "stage1/typescript/scanner"},
-	},
-	{
-		Identifier: "ProfileSnapshotsAgree",
-		Rule:       nameCensusCollides,
-		Packages:   []string{"stage1/cohere/json", "stage1/cohere/lint", "stage1/typescript/scanner"},
-	},
 	{
 		Identifier: "RuntimeFeaturesMatchNode",
 		Rule:       nameCensusCollides,
 		Packages:   []string{"cloud/reports/decode-ascii", "cmd/adamic-test262", "internal/fuzz"},
 	},
 	{Identifier: "Stalled", Rule: nameCensusUndescriptive, Packages: []string{"internal/child_guard"}},
-	{Identifier: "ThePortParsesAsGoCohereDoes", Rule: nameCensusCollides, Packages: []string{
-		"stage1/cohere/css",
-		"stage1/cohere/format_files",
-		"stage1/cohere/graphql",
-		"stage1/cohere/media_query",
-		"stage1/cohere/selector",
-		"stage1/cohere/suppression",
-		"stage1/cohere/values",
-	}},
-	{
-		Identifier: "ThePortParsesAsGoCohereDoesUnion",
-		Rule:       nameCensusCollides,
-		Packages:   []string{"stage1/cohere/css", "stage1/cohere/format_files"},
-	},
-	{
-		Identifier: "Throughput",
-		Rule:       nameCensusCollides,
-		Packages:   []string{"stage1/cohere/estree", "stage1/cohere/lint"},
-	},
 	{
 		Identifier: "ViewMixedUnionUnknownAndUnavailable",
 		Rule:       nameCensusCollides,
@@ -127,13 +76,10 @@ type nameCensusRefusal struct {
 
 func TestEveryTestHasOneDescriptiveName(test *testing.T) {
 	test.Parallel()
-	// Reads: stage1/cohere/type_aware/volume_test.go
 	// Reads: internal/native/normalize_test.go
 	// Reads: internal/native/string_index_test.go
 	// Reads: internal/oracle/input_test.go
 	// Reads: internal/oracle/oracle_test.go
-	// Reads: stage1/cohere/css/print_test.go
-	// Reads: stage1/cohere/lint/lint_test.go
 	// Reads: *_test.go
 	root := parallelCheckRoot(test)
 	var tests []nameCensusTest

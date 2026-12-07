@@ -62,7 +62,7 @@ func TestSettlementsOfOneProductKeepEveryRead(test *testing.T) {
 		if _, readingError := reading(
 			test,
 			port,
-		); !errors.Is(readingError, ErrNotBuilt) || !strings.Contains(readingError.Error(), "content "+name) {
+		); !errors.Is(readingError, ErrorNotBuilt) || !strings.Contains(readingError.Error(), "content "+name) {
 			test.Fatalf("a change to %s read as %v", name, readingError)
 		}
 		write(test, rig.root, name, string(before))
@@ -165,7 +165,7 @@ func TestASiblingsProductIsAnInput(test *testing.T) {
 		test.Fatal(readingError)
 	}
 	write(test, rig.root, "include/x.h", "#define X 2\n")
-	if _, readingError := reading(test, port); !errors.Is(readingError, ErrNotBuilt) {
+	if _, readingError := reading(test, port); !errors.Is(readingError, ErrorNotBuilt) {
 		test.Fatalf("header's input changed and port read as %v", readingError)
 	}
 }

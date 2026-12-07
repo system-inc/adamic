@@ -165,13 +165,10 @@ var viewWalkPins = map[string]string{"pins/casts.ts": viewSitesCasts, "pins/writ
 // internal/oracle's corpus by its slash-separated path under internal/oracle/testdata.
 func viewWalkPrograms() ([]string, error) {
 	names := slices.Sorted(maps.Keys(viewWalkPins))
-	// load.Load follows each program's imports, which leave the corpus for eleven files: the stage-1 parser and scanner
-	// (program_region's parse.a and context.a), stage3/host/fs_directory.a (node_fs_directory_*.a) and
-	// internal/load/node_fs_file_system.a (optional_widening_refused's node_fs_file_*.a).
+	// load.Load follows each program's imports, which leave the corpus for two files: stage3/host/fs_directory.a
+	// (node_fs_directory_*.a) and internal/load/node_fs_file_system.a (optional_widening_refused's node_fs_file_*.a).
 	// Reads: internal/oracle/testdata/*.a
 	// Reads: internal/oracle/testdata/*.ts
-	// Reads: stage1/typescript/parser/*.ts
-	// Reads: stage1/typescript/scanner/*.ts
 	// Reads: stage3/host/fs_directory.a
 	// Reads: internal/load/node_fs_file_system.a
 	walkError := filepath.WalkDir("../oracle/testdata", func(path string, entry fs.DirEntry, pathError error) error {

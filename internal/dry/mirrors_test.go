@@ -60,7 +60,6 @@ func goFiles(root string, visit func(string, *ast.File, fileValues) error) error
 		}
 		if entry.IsDir() {
 			if path == filepath.Join(root, "cohere") ||
-				path == filepath.Join(root, "stage1") ||
 				entry.Name() == ".git" ||
 				entry.Name() == "review" ||
 				entry.Name() == "node_modules" {
@@ -302,7 +301,7 @@ func hasProvenance(file *ast.File) bool {
 	return false
 }
 
-// Check leading source comments in every language, including stage1 ports. Prose
+// Check leading source comments in every language. Prose
 // documents and string literals are not source provenance headers.
 func sourceHeaders(root string) (map[string]bool, error) {
 	headers := map[string]bool{}
@@ -558,7 +557,7 @@ func checkMirrors(root string) ([]string, error) {
 	}
 	for path := range headers {
 		// Go comment groups have already produced their detailed diagnostic.
-		if !strings.HasSuffix(path, ".go") || strings.HasPrefix(path, "stage1/") {
+		if !strings.HasSuffix(path, ".go") {
 			problems = append(
 				problems,
 				path+": cohere source provenance is unlisted; record its decision in cohere-mirrors.json",

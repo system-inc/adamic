@@ -1,7 +1,0 @@
-{
- "digest": "61573b94b6f4507420b448b348c232f988c86f60dc9b23d089ce3b179b2afc98",
- "answers": [
-  {"case":"repository/stage1/cohere/css/testdata/audit-form-feed.css:0:C","key":"82dd1d7e4a313047","output":"a {\n}\n"},
-  {"case":"repository/stage1/cohere/css/testdata/audit-form-feed.css:0:S","key":"18288e8297555c81","output":"a {\n}\n"}
- ]
-}

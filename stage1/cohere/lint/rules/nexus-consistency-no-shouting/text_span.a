@@ -1,9 +1,0 @@
-// A token's or a run's place in a text, from its start to the unit after its end.
-export class TextSpan {
-    readonly start: number;
-    readonly end: number;
-    constructor(start: number, end: number) {
-        this.start = start;
-        this.end = end;
-    }
-}

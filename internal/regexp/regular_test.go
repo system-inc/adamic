@@ -20,7 +20,7 @@ func TestRegularCompileBudget(test *testing.T) {
 	}
 	matcher := program.New()
 	matcher.StepLimit = 100
-	if _, execError := matcher.Exec(nil); !errors.Is(execError, ErrStepLimit) {
+	if _, execError := matcher.Exec(nil); !errors.Is(execError, ErrorStepLimit) {
 		test.Fatalf("counted empty VM budget: %v", execError)
 	}
 }

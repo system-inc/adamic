@@ -282,8 +282,10 @@ func TestClosureConventionOwnerRuntimeSites(test *testing.T) {
 
 func TestParserHasNoUnusedOptionalMethodThunks(test *testing.T) {
 	test.Parallel()
-	// Reads: stage1/typescript/parser/main.ts
-	checked, loadError := load.Load([]string{filepath.Join("..", "..", "stage1", "typescript", "parser", "main.ts")})
+	// Reads: internal/oracle/testdata/program_region/parser/main.ts
+	checked, loadError := load.Load(
+		[]string{filepath.Join("..", "oracle", "testdata", "program_region", "parser", "main.ts")},
+	)
 	if loadError != nil {
 		test.Fatal(loadError)
 	}

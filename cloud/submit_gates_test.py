@@ -298,8 +298,8 @@ class SubmitGatesTests(unittest.TestCase):
                          "refusal-added", "oracle-whole")
         self.assertQuiet({"internal/lower/lower_test.go": "package lower\n\nvar x = &Refused{}\n"}, "refusal-added")
 
-    def test_whole_gap_and_fixture_gates_follow_compiler_changes_and_refusals(self):
-        owed = ("stage1-gaps-whole", "stage3-fixtures-whole")
+    def test_the_whole_fixture_gate_follows_compiler_changes_and_refusals(self):
+        owed = ("stage3-fixtures-whole",)
         for rule, files in (
             ("compiler-change", {"internal/native/emit.go": "package native\n\nvar emitted = 1\n"}),
             ("refusal-added", {"internal/example/example.go": "package example\n\nvar stop = &Refused{}\n"}),
@@ -1611,10 +1611,10 @@ class GateTreeTests(unittest.TestCase):
         # J-r12y51n). The recipe runs whole in bash on a fixture tree with real go list for linux, its products and go
         # test replaced: the darwin package is named on the line above the verdict and never reaches products or go
         # test, alone or beside a package the box builds. A package whose one Go file is under a build tag is dropped
-        # the same way, as stage1/cohere/lint/rules/base-consistency-no-console's lintoracle file is (Compiler on
-        # #0t7w29t, 20:14:14Z, J-sc90d8h), its line naming the tag and who runs it with the tag, or that none does. The
-        # drop is for build constraints alone: a touched directory of another module, as bench/game is outside go.work,
-        # stops the gate at packages naming go's error, and nothing reaches products or go test
+        # the same way (Compiler on #0t7w29t, 20:14:14Z, J-sc90d8h), its line naming the tag and who runs it with the
+        # tag, or that none does. The drop is for build constraints alone: a touched directory of another module, as
+        # bench/game is outside go.work, stops the gate at packages naming go's error, and nothing reaches products or
+        # go test
         self.assertIsNotNone(shutil.which("go"), "go list decides what the box builds, so the test needs go on PATH")
         stubs = f"""
 sandboxed_npm() {{ :; }}
@@ -1642,8 +1642,8 @@ source "{Cloud / "gates" / "steps.sh"}"
                 "tools/probe/probe.go": "//go:build integration\n\npackage probe\n",
                 "internal/withc/c.go": "package withc\n\n// #include <stdlib.h>\nimport \"C\"\n"}
         apple = "# ./bench/apple: no Go files for linux (darwin), not tested here"
-        console = ("# ./stage1/lint/rules/no-console: only under build tag lintoracle, not tested here; run with it by "
-                   "stage1/cohere/lint/oracles TestProduct_LintGoOracle")
+        console = ("# ./stage1/lint/rules/no-console: only under build tag lintoracle, not tested here; none does run "
+                   "it with the tag")
         probe = "# ./tools/probe: only under build tag integration, not tested here; none does run it with the tag"
         # A package of cgo files alone is go's CgoFiles while cgo is on, never its GoFiles, so it's kept and tested;
         # with cgo off go ignores its file for cgo, and the line names that constraint
@@ -1746,8 +1746,7 @@ source "{Cloud / "gates" / "steps.sh"}"
                          recipes["unit-census-directory"].removesuffix("directory"))
 
     def test_new_whole_recipes_settle_and_test_their_packages(self):
-        for gate, package in (("stage1-gaps-whole", "./stage1/cohere/estree"),
-                              ("stage3-fixtures-whole", "./stage3/fixtures"),
+        for gate, package in (("stage3-fixtures-whole", "./stage3/fixtures"),
                               ("projects-whole", "./internal/load/projects")):
             with self.subTest(gate=gate):
                 lines = (Cloud / "gates" / (gate + ".sh")).read_text().splitlines()

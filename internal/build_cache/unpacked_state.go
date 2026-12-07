@@ -12,9 +12,9 @@ import (
 	"strings"
 )
 
-// ErrSourceNotClosed is TreeState's refusal of an unpacked source not proven closed to this process, wrapped with why:
-// cmd/traced tells it from TreeState's other errors, since such a source can't be run traced at all.
-var ErrSourceNotClosed = errors.New("an unpacked source records its state only when closed to this process")
+// ErrorSourceNotClosed is TreeState's refusal of an unpacked source not proven closed to this process, wrapped with
+// why: cmd/traced tells it from TreeState's other errors, since such a source can't be run traced at all.
+var ErrorSourceNotClosed = errors.New("an unpacked source records its state only when closed to this process")
 
 // unpackedTreeState is TreeState for an unpacked source (unpackedSource), which no git answers for (#3z7bv9q). Its
 // manifest says what commit each repository was unpacked from, never what the source holds now, so the manifest's
@@ -28,7 +28,7 @@ func unpackedTreeState(root string, proof func(root string) (string, error)) (st
 	keying(func() {
 		held, proofError := proof(root)
 		if proofError != nil {
-			stateError = fmt.Errorf("%w: %w", ErrSourceNotClosed, proofError)
+			stateError = fmt.Errorf("%w: %w", ErrorSourceNotClosed, proofError)
 			return
 		}
 		state.WriteString("unpacked closed " + held + "\n")

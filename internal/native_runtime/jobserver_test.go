@@ -216,7 +216,7 @@ func asChild() bool {
 }
 
 // The process's jobserver is set once (Compiler's addition 1 on #yzwm4rj): the same again changes nothing, and another
-// is ErrJobserverSet, so nothing swaps the bound mid-run. Mutant: a second UseJobserver replacing the first.
+// is ErrorJobserverSet, so nothing swaps the bound mid-run. Mutant: a second UseJobserver replacing the first.
 func TestTheProcessJobserverIsSetOnce(test *testing.T) {
 	test.Parallel()
 	inChild(test, "TestTheProcessJobserverIsSetOnceChild", time.Minute)
@@ -235,7 +235,7 @@ func TestTheProcessJobserverIsSetOnceChild(test *testing.T) {
 	if useJobserverError := UseJobserver(first, nil); useJobserverError != nil {
 		test.Fatalf("the same jobserver again: %v", useJobserverError)
 	}
-	if useJobserverError := UseJobserver(second, nil); !errors.Is(useJobserverError, ErrJobserverSet) {
+	if useJobserverError := UseJobserver(second, nil); !errors.Is(useJobserverError, ErrorJobserverSet) {
 		test.Fatalf("another jobserver: %v", useJobserverError)
 	}
 	if got, defaultJobserverError := DefaultJobserver(); got != first || defaultJobserverError != nil {
