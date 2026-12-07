@@ -21,6 +21,8 @@ import (
 
 	"github.com/system-inc/steward-go/report"
 	"github.com/system-inc/steward-go/steward"
+
+	"github.com/system-inc/adamic/command/steward/plan"
 )
 
 // projectAt is Adamic as its steward declares it, its toolchains read from the go.mod at root, so the version
@@ -44,6 +46,7 @@ func projectAt(root string) (steward.Project, error) {
 		Name:       "adamic",
 		Toolchains: toolchains,
 		Verify: &steward.Command{Steps: []steward.Step{
+			{Name: planStep, Phase: report.PhasePreflight, Run: checkPlan, Description: plan.Description},
 			{Name: renamesStep, Phase: report.PhasePreflight, Run: checkRenames, Description: checkRenamesDescription},
 			{Name: recordsStep, Phase: report.PhasePreflight, Run: checkRecords, Description: checkRecordsDescription},
 			{Name: "Generated", Phase: report.PhaseCheck, Run: checkGenerated, Description: checkGeneratedDescription},
