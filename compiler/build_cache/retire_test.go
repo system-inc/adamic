@@ -445,8 +445,9 @@ func TestARetirementIsRefusedWhenItsSetIsRecentPinnedUnreadableOrTheProductsLast
 			"its recording time",
 			false,
 		},
-		{"the product's only set", func(rig *rig) {
-			writeReadsFile(test, rig.cache, productA, readsFile{Sets: []readSet{retireReading(0x22, productB)}})
+		{"the product's only set, which a lookup would use", func(rig *rig) {
+			retirePlace(test, rig, productB, retirePlain(0x33))
+			retireUsed(test, rig, productA, retireReading(0x22, productB), true)
 		}, productA, "reads it back through recorded sets", "so none would be left", false},
 		{
 			"B's set reads B",

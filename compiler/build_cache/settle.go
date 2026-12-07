@@ -909,7 +909,7 @@ func recordUnion(
 				// the set itself: a lookup would never have chosen them, and the ring refuses as it always did when
 				// they can't be.
 				beforeRetire(nameKey)
-				plan, why := retireRing(cache, entry.Path, nameKey)
+				plan, why := retireRing(root, cache, entry.Path, nameKey)
 				if !holdsGraph {
 					// Retiring writes another product's file inside this one's lock, which only the graph lock makes
 					// safe.
