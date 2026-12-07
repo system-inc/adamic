@@ -628,3 +628,28 @@ func TestPlanPassesAChangeEveryCheckPasses(test *testing.T) {
 			run.exitCode, run.findings, run.failures, run.standardOutput)
 	}
 }
+
+// A check that couldn't run judged nothing, so Plan ends refused, exit 2, naming it, and never failed, whatever the
+// others found; the others still run and record their findings. Here the compiler map's declarations don't read, so
+// its census can't run, while gofmt finds an unformatted file. Mutant: the checks that couldn't run are dropped, and
+// Plan fails on gofmt's red alone, exit 1.
+func TestACheckThatCouldntRunRefusesPlan(test *testing.T) {
+	test.Parallel()
+	made, base := compilerFixture(test)
+	candidate := made.commit(map[string]string{
+		compiler_census.DeclarationsPath: "{\"version\": 1, \"edges\": {\n",
+		"imports/unformatted.go":         "package imports\n\nfunc   Unformatted() {\n}\n",
+	})
+	run := runPlan(test, made, base, candidate)
+	if run.exitCode != 2 {
+		test.Errorf("verify exited %d, want 2\n%s", run.exitCode, run.standardOutput)
+	}
+	for _, said := range []string{"Plan compiler map: couldn't run", "Plan gofmt: 1 finding fails", "Plan coverage:"} {
+		if !strings.Contains(run.standardOutput, said) {
+			test.Errorf("the step's output doesn't say %q\n%s", said, run.standardOutput)
+		}
+	}
+	if !slices.ContainsFunc(run.findings, func(finding reportedObject) bool { return finding.Rule == "Gofmt" }) {
+		test.Errorf("gofmt's red wasn't recorded beside the refusal: %v", run.findings)
+	}
+}
