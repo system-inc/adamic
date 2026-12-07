@@ -211,6 +211,16 @@
             "internal/flow",
             "cmd/adamic"
         ],
+        "command/steward/plan": [
+            "compiler/load",
+            "compiler/lower",
+            "compiler/native",
+            "compiler/native_runtime",
+            "compiler/javascript",
+            "compiler/ir",
+            "internal/flow",
+            "cmd/adamic"
+        ],
         "command/steward/renames": [
             "compiler/load",
             "compiler/lower",
