@@ -28,6 +28,7 @@ func TestPlainMethodsKnowEveryRecordMaker(test *testing.T) {
 	// A graph record is made by its own factory (#1vb0x5s), in the same emitters.
 	maker := regexp.MustCompile(`adamic_record_new(?:_capacity|_graph)?\(`)
 	found := map[string]bool{}
+	// Reads: internal/native/*.go
 	sources, globError := filepath.Glob(filepath.Join("..", "native", "*.go"))
 	if globError != nil {
 		test.Fatal(globError)
@@ -75,6 +76,7 @@ func TestPlainMethodsKnowEveryRecordMaker(test *testing.T) {
 			test.Errorf("%s (%s) no longer makes a record; drop it here and check plainMethods", name, node)
 		}
 	}
+	// Reads: internal/native_runtime/c/*.c
 	runtime, globError := filepath.Glob(filepath.Join("..", "native_runtime", "c", "*.c"))
 	if globError != nil {
 		test.Fatal(globError)
