@@ -6,7 +6,7 @@ import (
 	"io/fs"
 	"maps"
 	"os"
-	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -25,12 +25,14 @@ import (
 // builds the products again and records its own.
 //
 // RetireTraces gives up every set the named traces recorded, or none. It gives up nothing, and the retry goes on as
-// before, when a set was recorded since this process began, when a file can't be read, or when a set of another trace
-// would lose a value it recorded by it: a product a set outside the traces reads is read by the bytes it recorded
-// (readEntry), and retiring the only set that gives them leaves that reader with no way to value, a void on the line
-// where it would have been a hit. Which sets another trace's reader still has is read from the sets themselves, the
-// product's own directory and the lookup's own refusals (entryFallback), never from a name key, since a reproducible
-// product is read by name from every day's traces.
+// before, when a set was recorded since this process began, when a file can't be read, when a write fails (the files it
+// wrote are put back), or when a reader of another trace would lose a value it recorded by: a product a set outside the
+// traces reads is read by the bytes it recorded (readEntry), and retiring the only set that gives them leaves that reader
+// with no way to value, a void on the line where it would have been a hit. Whether a reader keeps its value is the
+// lookup's own answer (entryProduct), asked before and again with the traces' sets hidden (hiddenTraces), so it counts
+// a stand-in only when the lookup would use it: a set that evaluates on this tree, whose product is where its evaluated
+// key puts it, within the pass's fallback bound. A name key says none of that, since a reproducible product is read by
+// name from every day's traces.
 //
 // It doesn't cover a refusal whose own trace left no set, nor a ring between two traces that both passed: those keep the
 // ring's refusal as it always was.
@@ -40,16 +42,29 @@ import (
 // Unset or empty, a run retires nothing by trace.
 const RetireVariable = "ADAMIC_TRACE_RETIRE"
 
+// retireTracePattern is a trace id's shape: the base name of a trace directory, a UTC time and a unique number
+// (cmd/traced).
+var retireTracePattern = regexp.MustCompile(`^[0-9]{8}T[0-9]{6}Z-[0-9]+$`)
+
 // RetireRequested is the trace ids RetireVariable names, sorted, each once, and takes the variable out of the
-// environment, so the command a traced run starts never sees it, as ADAMIC_TRACE_REPORT is taken out.
+// environment, so the command a traced run starts never sees it, as ADAMIC_TRACE_REPORT is taken out. An id that isn't a
+// trace directory's base name refuses the whole variable: no id is returned and the error names it, so a malformed list
+// retires nothing.
 func RetireRequested() ([]string, error) {
 	value := os.Getenv(RetireVariable)
 	if unsetError := os.Unsetenv(RetireVariable); unsetError != nil {
 		return nil, fmt.Errorf("%s: %w", RetireVariable, unsetError)
 	}
-	traces := slices.DeleteFunc(strings.Split(value, ","), func(trace string) bool { return strings.TrimSpace(trace) == "" })
-	for index := range traces {
-		traces[index] = strings.TrimSpace(traces[index])
+	var traces []string
+	for _, trace := range strings.Split(value, ",") {
+		trace = strings.TrimSpace(trace)
+		switch {
+		case trace == "":
+		case !retireTracePattern.MatchString(trace):
+			return nil, fmt.Errorf("%s names %q, which is no trace id", RetireVariable, trace)
+		default:
+			traces = append(traces, trace)
+		}
 	}
 	return sortedRetired(traces), nil
 }
@@ -83,11 +98,8 @@ func RetireTraces(cache string, traces []string, own string) (int, string) {
 	if namesError != nil {
 		return 0, fmt.Sprintf("the cache's read sets can't be listed (%v)", namesError)
 	}
-	// mine is every set the traces recorded, by name key, and files the whole file of each name key that holds one: the
-	// sets another trace holds beside them are the readers' other ways to value. readers is every product entry of the
-	// sets that aren't mine.
+	// mine is every set the traces recorded, by name key. readers is every product entry of the sets that aren't mine.
 	mine := map[string][]readSet{}
-	files := map[string]readsFile{}
 	var readers []traceReader
 	for _, nameKey := range names {
 		file, loadReadsError := loadReads(cache, nameKey)
@@ -101,7 +113,6 @@ func RetireTraces(cache string, traces []string, own string) (int, string) {
 		for _, set := range file.Sets {
 			if slices.Contains(traces, set.Trace) {
 				mine[nameKey] = append(mine[nameKey], set)
-				files[nameKey] = file
 				continue
 			}
 			for _, entry := range set.Entries {
@@ -136,7 +147,7 @@ func RetireTraces(cache string, traces []string, own string) (int, string) {
 			count++
 		}
 	}
-	if why := readersKeepTheirValues(cache, traces, mine, files, readers); why != "" {
+	if why := readersKeepTheirValues(cache, traces, mine, readers); why != "" {
 		return 0, why
 	}
 	plan := map[string]map[string]readSet{}
@@ -150,6 +161,7 @@ func RetireTraces(cache string, traces []string, own string) (int, string) {
 		cache,
 		fmt.Sprintf("recorded by trace %s, whose run was refused and is traced again", strings.Join(traces, ", ")),
 		plan,
+		traces,
 	); retireError != nil {
 		return 0, retireError.Error()
 	}
@@ -178,49 +190,37 @@ func readsNameKeys(cache string) ([]string, error) {
 }
 
 // readersKeepTheirValues says why retiring mine would take a value from a reader outside the traces, "" when none does.
-// A reader's entry (a product read by name key and the value it recorded) loses its value when a set of mine gives it
-// today and no other set of that product does: the lookup values the entry through the newest set, or through the one
-// that gives the value it recorded (entryProduct), so a value given by mine alone has no way left. A value no set gives
-// now isn't lost by this.
-func readersKeepTheirValues(
-	cache string,
-	traces []string,
-	mine map[string][]readSet,
-	files map[string]readsFile,
-	readers []traceReader,
-) string {
-	known := productMemo{}
-	gives := map[string]string{}
-	othersOf := map[string][]readSet{}
+// A reader's entry (a product read by name key and the value it recorded) is asked of the lookup itself (entryProduct),
+// in a pass of its own: once as the cache stands, and again with the traces' sets hidden (hiddenTraces), so the answer
+// is the one the retire would leave, the lookup's refusals, evaluation and fallback bound included. An entry the lookup
+// values as recorded today and no longer values then is lost by this retire; one it doesn't value today isn't.
+func readersKeepTheirValues(cache string, traces []string, mine map[string][]readSet, readers []traceReader) string {
+	root, rootError := repositoryRoot()
+	if rootError != nil {
+		return fmt.Sprintf("the tree's root can't be found (%v), so what the readers value can't be asked", rootError)
+	}
+	var asked []traceReader
+	seen := map[string]bool{}
 	for _, reader := range readers {
-		held, readsMine := mine[reader.entry.Path]
-		if !readsMine {
-			continue
+		held := reader.entry.Kind + "\x00" + reader.entry.Path + "\x00" + reader.entry.Value
+		if _, readsMine := mine[reader.entry.Path]; readsMine && !seen[held] {
+			seen[held] = true
+			asked = append(asked, reader)
 		}
-		others, counted := othersOf[reader.entry.Path]
-		if !counted {
-			components := componentsFor(cache, reader.entry.Path, known)
-			for _, set := range files[reader.entry.Path].Sets {
-				if !slices.Contains(traces, set.Trace) && refusedSet(set, reader.entry.Path, components) == "" {
-					others = append(others, set)
-				}
-			}
-			othersOf[reader.entry.Path] = others
-		}
-		givenByMine, mineError := givesValue(cache, held, reader.entry, gives)
-		if mineError != nil {
-			return fmt.Sprintf("product %s's set can't be valued (%v)", reader.entry.Path[:min(12, len(reader.entry.Path))], mineError)
-		}
-		if !givenByMine {
-			continue
-		}
-		givenByOthers, othersError := givesValue(cache, others, reader.entry, gives)
-		if othersError != nil {
-			return fmt.Sprintf("product %s's set can't be valued (%v)", reader.entry.Path[:min(12, len(reader.entry.Path))], othersError)
-		}
-		if !givenByOthers {
+	}
+	valued := map[string]bool{}
+	known := productMemo{freshLookups: &productLookup{done: true}}
+	for _, reader := range asked {
+		valued[reader.entry.Kind+"\x00"+reader.entry.Path+"\x00"+reader.entry.Value] = entryValued(root, cache, reader.entry, known)
+	}
+	hiddenTraces.Store(&traces)
+	defer hiddenTraces.Store(nil)
+	known = productMemo{freshLookups: &productLookup{done: true}}
+	for _, reader := range asked {
+		held := reader.entry.Kind + "\x00" + reader.entry.Path + "\x00" + reader.entry.Value
+		if valued[held] && !entryValued(root, cache, reader.entry, known) {
 			return fmt.Sprintf(
-				"product %s's set %s reads product %s by a value only the traces' set gives",
+				"product %s's set %s reads product %s by a value only the traces' sets give the lookup",
 				reader.owner[:min(12, len(reader.owner))],
 				reader.set.Key[:min(12, len(reader.set.Key))],
 				reader.entry.Path[:min(12, len(reader.entry.Path))],
@@ -230,29 +230,13 @@ func readersKeepTheirValues(
 	return ""
 }
 
-// givesValue says whether any of sets, sets of the product entry names, has a product in the cache that values as entry
-// recorded: its bytes for a product entry, its key for a product key one. A set whose product isn't there gives none.
-// gives holds each product's value by kind and key, so a product's bytes are read once.
-func givesValue(cache string, sets []readSet, entry readEntry, gives map[string]string) (bool, error) {
-	for _, set := range sets {
-		held := entry.Kind + "\x00" + set.Key
-		value, known := gives[held]
-		if !known {
-			directory, placed := existingPlace(filepath.Join(cache, set.Key))
-			if !placed {
-				gives[held] = "\x00"
-				continue
-			}
-			valued, valueError := productEntryValue(entry.Kind, found{key: set.Key, directory: directory})
-			if valueError != nil {
-				return false, valueError
-			}
-			value = shortValue(valued)
-			gives[held] = value
-		}
-		if value == entry.Value {
-			return true, nil
-		}
+// entryValued says whether the lookup values entry as it recorded: the product its name key finds (entryProduct) gives
+// the value entry holds. A lookup that fails, or finds no product, values nothing.
+func entryValued(root, cache string, entry readEntry, known productMemo) bool {
+	product, entryProductError := entryProduct(root, cache, entry, 0, known)
+	if entryProductError != nil || product.key == "" {
+		return false
 	}
-	return false, nil
+	value, valueError := productEntryValue(entry.Kind, product)
+	return valueError == nil && shortValue(value) == entry.Value
 }
