@@ -314,6 +314,8 @@ func carryFactGuardGaps(root, lowerInput string) []string {
 
 func TestLatentCarryFactsAuditedFields(test *testing.T) {
 	test.Parallel()
+	// Reads: compiler/lower/*.go
+	// Reads: compiler/ir/*.go
 	root, absolutePathError := filepath.Abs("../../../..")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
@@ -328,6 +330,8 @@ func TestLatentCarryFactsAuditedFields(test *testing.T) {
 // carried fact still has its table entry, its type and its copies.
 func TestLatentCarryFactsIgnoresUncarriedFields(test *testing.T) {
 	test.Parallel()
+	// Reads: compiler/lower/*.go
+	// Reads: compiler/ir/*.go
 	root, absolutePathError := filepath.Abs("../../../..")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
@@ -387,11 +391,13 @@ var latentProbeSourceRootError = func() error {
 
 func TestLatentSpeculativePrivateIrFields(test *testing.T) {
 	test.Parallel()
-	// Reads: compiler/lower/*.go
-	// Reads: compiler/ir/*.go
 	if latentProbeSourceRootError != nil {
 		test.Fatal(latentProbeSourceRootError)
 	}
+	// Reads: compiler/lower/*.go
+	// Reads: compiler/ir/*.go
+	// Reads: stage3/census/latent/full.go.txt
+	// Reads: stage3/census/latent/speculative.go.txt
 	root, absolutePathError := filepath.Abs("../../../..")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
@@ -507,6 +513,8 @@ func TestLatentSpeculativeRefusesUnnamedExportedIrField(test *testing.T) {
 
 func TestLatentSpeculativeBoundaryPolicyRequiredAtBuild(test *testing.T) {
 	test.Parallel()
+	// Reads: compiler/lower/*.go
+	// Reads: compiler/ir/*.go
 	root, absolutePathError := filepath.Abs("../../../..")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
@@ -527,6 +535,8 @@ func TestLatentSpeculativeBoundaryPolicyRequiredAtBuild(test *testing.T) {
 
 func TestLatentSpeculativeEveryIrFieldPolicyIsCurrent(test *testing.T) {
 	test.Parallel()
+	// Reads: compiler/lower/*.go
+	// Reads: compiler/ir/*.go
 	root, absolutePathError := filepath.Abs("../../../..")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
@@ -812,6 +822,8 @@ func TestLatentStatecopyRefusesFixedArrayNeedingCopy(test *testing.T) {
 
 func TestLatentScopedOptionalReceiverCallCopyPolicy(test *testing.T) {
 	test.Parallel()
+	// Reads: compiler/lower/*.go
+	// Reads: compiler/ir/*.go
 	root, absolutePathError := filepath.Abs("../../../..")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
@@ -852,6 +864,8 @@ func TestLatentScopedOptionalReceiverCallCopyPolicy(test *testing.T) {
 // different Panic with a coincidentally equal slot number.
 func TestInspectorDoomedMarkersStaySnapshotOwned(test *testing.T) {
 	test.Parallel()
+	// Reads: compiler/lower/*.go
+	// Reads: compiler/ir/*.go
 	root, absolutePathError := filepath.Abs("../../../..")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
@@ -874,6 +888,8 @@ func TestInspectorDoomedMarkersStaySnapshotOwned(test *testing.T) {
 // program's lowering would mark a view taken that its IR never made.
 func TestRelationViewsStaySnapshotOwned(test *testing.T) {
 	test.Parallel()
+	// Reads: compiler/lower/*.go
+	// Reads: compiler/ir/*.go
 	root, absolutePathError := filepath.Abs("../../../..")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
@@ -907,6 +923,8 @@ func TestRelationViewsStaySnapshotOwned(test *testing.T) {
 // Carrying either into another program's lowering would stop it at a write its own IR never made.
 func TestSourceSlotPendingStaysSnapshotOwned(test *testing.T) {
 	test.Parallel()
+	// Reads: compiler/lower/*.go
+	// Reads: compiler/ir/*.go
 	root, absolutePathError := filepath.Abs("../../../..")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
@@ -940,6 +958,8 @@ func TestSourceSlotPendingStaysSnapshotOwned(test *testing.T) {
 // from loweringFieldPolicies, and this fails on its policy.
 func TestOverloadVerdictsStaySnapshotOwned(test *testing.T) {
 	test.Parallel()
+	// Reads: compiler/lower/*.go
+	// Reads: compiler/ir/*.go
 	root, absolutePathError := filepath.Abs("../../../..")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
@@ -966,6 +986,8 @@ func TestOverloadVerdictsStaySnapshotOwned(test *testing.T) {
 // program's views to an enumeration it never made.
 func TestEnumerationReachSitesStaySnapshotOwned(test *testing.T) {
 	test.Parallel()
+	// Reads: compiler/lower/*.go
+	// Reads: compiler/ir/*.go
 	root, absolutePathError := filepath.Abs("../../../..")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
@@ -987,6 +1009,8 @@ func TestEnumerationReachSitesStaySnapshotOwned(test *testing.T) {
 // that program's views to an arm it never tested.
 func TestArrayArmSitesStaySnapshotOwned(test *testing.T) {
 	test.Parallel()
+	// Reads: compiler/lower/*.go
+	// Reads: compiler/ir/*.go
 	root, absolutePathError := filepath.Abs("../../../..")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
@@ -1008,6 +1032,8 @@ func TestArrayArmSitesStaySnapshotOwned(test *testing.T) {
 // program's lowering would judge that program's target sets by a call it never made.
 func TestClosureSpreadSitesStaySnapshotOwned(test *testing.T) {
 	test.Parallel()
+	// Reads: compiler/lower/*.go
+	// Reads: compiler/ir/*.go
 	root, absolutePathError := filepath.Abs("../../../..")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
