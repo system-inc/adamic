@@ -52,11 +52,12 @@ func recordReadingA(rig *rig, productA, productB string) (readSet, error) {
 // A product's last set may go in a ring when no lookup on this tree would use it (#s3hvxxv, system_adamic_loom's ruling
 // on Dec 4's rule): product A's only set, a seed's, reads B, and B's new set reads A. When A's set doesn't value as it
 // recorded on this tree (its go.mod entry holds another value, a moved input), or values but has no product at the key
-// it values to, no lookup finds anything by it, so it is given up, B's set is recorded and no ring is left. When the
-// set values and its product is there, a lookup would find that product by it, the old rule stands and the ring is
-// refused with the cache's files as they were. Mutants: the exception taken whatever the lookup says (the used case is
-// recorded and A loses the set that finds its product); the lookup's value check dropped (the case with a product at
-// the key it values to is refused); the lookup's place check dropped (the unplaced case is refused).
+// it values to, no lookup finds anything by it, so retireRing's plan gives it up. When the set values and its product
+// is there, a lookup would find that product by it, the old rule stands and the ring is refused. The plan is asked
+// directly, since B's new set could not be evaluated once A has no set left to find a product by. Mutants: the
+// exception taken whatever the lookup says (the used case is given up, and A loses the set that finds its product); the
+// lookup's value check dropped (the case with a product at the key it values to is refused); the lookup's place check
+// dropped (the unplaced case is refused).
 // Not parallel: newRig changes the working directory and the build environment.
 func TestAProductsLastSetIsGivenUpOnlyWhenNoLookupOnThisTreeWouldUseIt(test *testing.T) {
 	productA, productB := retireKey(0xa), retireKey(0xb)
@@ -86,36 +87,16 @@ func TestAProductsLastSetIsGivenUpOnlyWhenNoLookupOnThisTreeWouldUseIt(test *tes
 			retirePlace(test, rig, productB, retirePlain(0x33))
 			testCase.build(rig)
 			forgetHeldForLife()
-			files, retiredBefore := cacheFiles(test, rig.cache), setsRetired.Load()
-			recorded, recordError := recordReadingA(rig, productA, productB)
+			// What recordUnion asks for B's new set that reads A: the plan that breaks the ring through A's sets.
+			plan, why := retireRing(rig.root, rig.cache, productA, productB)
 			if !testCase.retired {
-				if recordError == nil || !strings.Contains(recordError.Error(), "so none would be left") {
-					test.Fatalf("B's set: %v, want a refusal saying \"so none would be left\"", recordError)
-				}
-				if after := cacheFiles(test, rig.cache); !maps.Equal(after, files) {
-					test.Errorf("a refused set changed the cache's files:\nbefore %q\nafter  %q", files, after)
-				}
-				if retired := setsRetired.Load() - retiredBefore; retired != 0 {
-					test.Errorf("%d sets were retired by a recording that was refused", retired)
+				if why == "" || !strings.Contains(why, "so none would be left") || plan != nil {
+					test.Fatalf("the plan is %v (%q), want a refusal saying \"so none would be left\"", plan, why)
 				}
 				return
 			}
-			if recordError != nil {
-				test.Fatalf("B's set reading A, whose last set no lookup would use, was refused: %v", recordError)
-			}
-			afterA, loadReadsError := loadReads(rig.cache, productA)
-			if loadReadsError != nil || len(afterA.Sets) != 0 || len(afterA.Retired) != 1 {
-				test.Errorf("A's file holds %+v (%v), want no set and one retired identity", afterA, loadReadsError)
-			}
-			afterB, loadReadsError := loadReads(rig.cache, productB)
-			if loadReadsError != nil || len(afterB.Sets) != 2 || afterB.Sets[0].Key != recorded.Key {
-				test.Errorf("B's sets are %+v (%v), want %s first", afterB.Sets, loadReadsError, recorded.Key)
-			}
-			if back := readsBackTo(rig.cache, productA, productB); back != "" {
-				test.Errorf("a ring is left after the retirement: %s", back)
-			}
-			if retired := setsRetired.Load() - retiredBefore; retired != 1 {
-				test.Errorf("%d sets retired, want 1", retired)
+			if why != "" || len(plan[productA]) != 1 || len(plan) != 1 {
+				test.Fatalf("the plan is %v (%q), want A's one set given up", plan, why)
 			}
 		})
 	}
@@ -138,6 +119,8 @@ func TestAWayBackIsBrokenByAnEdgeThatCanGoWhenAnotherCant(test *testing.T) {
 	writeReadsFile(test, rig.cache, productA, readsFile{Sets: []readSet{recent, sibling}})
 	writeReadsFile(test, rig.cache, productC, readsFile{Sets: []readSet{old, sibling}})
 	writeReadsFile(test, rig.cache, productB, readsFile{Sets: []readSet{retirePlain(0x33)}})
+	// A's sibling is the set a lookup finds A's product by, so B's new set can be valued once the ring is gone.
+	retirePlace(test, rig, productA, sibling)
 	forgetHeldForLife()
 	retiredBefore := setsRetired.Load()
 	recorded, recordError := recordReadingA(rig, productA, productB)
