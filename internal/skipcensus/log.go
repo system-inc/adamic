@@ -120,6 +120,14 @@ func CheckLogOn(input io.Reader, output io.Writer, rows []Row, landed Landed, pl
 				}
 			}
 		}
+		for _, row := range rows {
+			if !ruleCovers(row, directory, event.Test, messages[k]) {
+				continue
+			}
+			if !slices.ContainsFunc(candidates, func(other Row) bool { return other.File == row.File && other.ID == row.ID }) {
+				candidates = append(candidates, row)
+			}
+		}
 		if len(candidates) > 1 {
 			var matched []Row
 			for _, row := range candidates {
@@ -212,6 +220,57 @@ func CheckLogOn(input io.Reader, output io.Writer, rows []Row, landed Landed, pl
 	}
 	return nil
 }
+
+// ruleCovers says whether a rule row (Packages and Subtest) classes this skip: the skip is the row's subtest directly
+// under a top-level test (never a deeper one), its package directory is one the row names, and its output says the
+// row's message. A row with no packages or no readable message covers nothing, so a rule row fails closed.
+func ruleCovers(row Row, directory, test, output string) bool {
+	if row.Subtest == "" || len(row.Packages) == 0 {
+		return false
+	}
+	parts := strings.Split(test, "/")
+	if len(parts) != 2 || parts[1] != row.Subtest {
+		return false
+	}
+	if !slices.ContainsFunc(row.Packages, func(pattern string) bool { return directoryUnder(directory, pattern) }) {
+		return false
+	}
+	literal, err := strconv.Unquote(row.Message)
+	return err == nil && literal != "" && templateMatches(literal, output)
+}
+
+// directoryUnder is a package directory held to a row's pattern: the directory itself, or with a trailing "/..." that
+// directory and everything below it.
+func directoryUnder(directory, pattern string) bool {
+	if prefix, ok := strings.CutSuffix(pattern, "/..."); ok {
+		return prefix != "" && (directory == prefix || strings.HasPrefix(directory, prefix+"/"))
+	}
+	return pattern != "" && directory == pattern
+}
+
+// templateMatches holds a skip's output to a message literal with %s and %d directives (any other directive fails
+// closed): each %s is one word and each %d a number, and the rest is the literal's own text.
+func templateMatches(literal, output string) bool {
+	var pattern strings.Builder
+	for index := 0; index < len(literal); index++ {
+		if literal[index] != '%' {
+			pattern.WriteString(regexp.QuoteMeta(literal[index : index+1]))
+			continue
+		}
+		index++
+		switch {
+		case index < len(literal) && literal[index] == 's':
+			pattern.WriteString(`\S+`)
+		case index < len(literal) && literal[index] == 'd':
+			pattern.WriteString(`[+-]?[0-9]+`)
+		default:
+			return false
+		}
+	}
+	matched, err := regexp.MatchString(pattern.String(), output)
+	return err == nil && matched
+}
+
 func base(path string) string { parts := strings.Split(path, "/"); return parts[len(parts)-1] }
 
 // unmet says why a conditional row doesn't hold for this skip, or "" when it does (or has no condition).

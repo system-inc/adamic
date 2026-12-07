@@ -41,6 +41,13 @@ type Row struct {
 	// Platforms are the GOOS values on which the skip is not-applicable (@system_adamic, Oct 9). On a log from
 	// any other platform the skip reads unknown.
 	Platforms []string `json:"platforms,omitempty"`
+	// Packages and Subtest make a rule row, for a skip in a helper that is not a test file (the scan reads only
+	// _test.go, so it never sees it) and that every test of some packages reaches through a subtest of its own. Such
+	// a row classes a skip of <any test>/<Subtest> in a package directory named here ("dir" exactly, "dir/..." for dir
+	// and everything below), when the skip's output says the row's message, whatever the test's name: a new test that
+	// calls the helper needs no row. The row is an extra, checked against the log only, never against the scan.
+	Packages []string `json:"packages,omitempty"`
+	Subtest  string   `json:"subtest,omitempty"`
 }
 
 // conditional says whether a row holds only under a sibling or platform condition. Such a row is not-applicable

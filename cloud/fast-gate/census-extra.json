@@ -2659,5 +2659,28 @@
     "opt_in_off": [
       "STEWARD_RENAMES_REPLAY_REPOSITORY"
     ]
+  },
+  {
+    "file": "command/steward/gate/gate_fixture/tool_runs.go",
+    "test": "EachRunner",
+    "id": "EachRunner:RealTools",
+    "line": 56,
+    "condition": "os.Getenv(RealToolsVariable) != \"1\"",
+    "reads": [
+      "os.Getenv(RealToolsVariable)"
+    ],
+    "callers": [
+      "EachRunner"
+    ],
+    "message": "\"runs the machine's real tools: run it with %s=1 go test ./command/steward/...\"",
+    "class": "opt-in-lane",
+    "provides": "The steward's real-tools lane: each steward test that runs a tool goes through gate_fixture.EachRunner, whose RecordedTools subtest replays what the real go and cohere once said (testdata/tool_runs) and always runs on the line, and whose RealTools subtest runs the machine's own and skips unless ADAMIC_STEWARD_REAL_TOOLS is 1, since the line never builds inside a test. The proof jobs run the lane with the variable set. A rule row: it classes the RealTools skip of any test under command/steward, so a port's new tests need no row.",
+    "opt_in_off": [
+      "ADAMIC_STEWARD_REAL_TOOLS"
+    ],
+    "packages": [
+      "command/steward/..."
+    ],
+    "subtest": "RealTools"
   }
 ]

@@ -606,3 +606,50 @@ func TestASkipALaterPassCovers(t *testing.T) {
 		}
 	}
 }
+
+// A rule row classes a skip of <any test>/<Subtest> under the packages it names, whatever the test's name, when the
+// skip says the row's message (#1whs9ac, Codebase's gate_fixture.EachRunner: every steward test that runs a tool skips
+// its RealTools subtest unless a variable is set, and the skip lives in a helper the scan never reads). Mutants, each
+// read red by a case below: the packages not held (an other package passes), the subtest not held (a top-level skip or
+// another subtest passes), the message not held (another reason passes), a deeper subtest taken for the row's own.
+func TestARuleRowClassesASubtestSkipUnderItsPackages(t *testing.T) {
+	t.Parallel()
+	row := Row{File: "command/steward/gate/gate_fixture/tool_runs.go", ID: "EachRunner:RealTools", Callers: []string{"EachRunner"},
+		Message: `"runs the machine's real tools: run it with %s=1 go test ./command/steward/..."`, Class: "opt-in-lane",
+		Provides: "the steward's real-tools lane", Packages: []string{"command/steward/..."}, Subtest: "RealTools"}
+	reason := "runs the machine's real tools: run it with ADAMIC_STEWARD_REAL_TOOLS=1 go test ./command/steward/..."
+	check := func(row Row, pkg, test, reason string) (string, error) {
+		var output bytes.Buffer
+		err := CheckLog(strings.NewReader(skipEvents("github.com/system-inc/adamic/"+pkg, test, reason)), &output, []Row{row})
+		return output.String(), err
+	}
+	for _, c := range []struct {
+		name, pkg, test, reason string
+		row                     func(Row) Row
+		want                    string
+	}{
+		{"a test the row never named, in a package under the rule", "command/steward/go_checks", "TestAnyNewPortTest/RealTools", reason, nil, "opt-in-lane"},
+		{"the rule's own directory, never below it", "command/steward", "TestAnything/RealTools", reason, nil, "opt-in-lane"},
+		{"a package outside the rule", "command/other", "TestAnything/RealTools", reason, nil, "unknown=1"},
+		{"a directory that only starts like the rule's", "command/stewardship", "TestAnything/RealTools", reason, nil, "unknown=1"},
+		{"a top-level skip with the same reason", "command/steward/go_checks", "TestAnything", reason, nil, "unknown=1"},
+		{"another subtest with the same reason", "command/steward/go_checks", "TestAnything/RecordedTools", reason, nil, "unknown=1"},
+		{"a deeper subtest of the same name", "command/steward/go_checks", "TestAnything/RealTools/inner", reason, nil, "unknown=1"},
+		{"another reason in the row's place", "command/steward/go_checks", "TestAnything/RealTools", "the machine has no go", nil, "unknown=1"},
+		{"a row with no packages covers nothing", "command/steward/go_checks", "TestAnything/RealTools", reason, func(row Row) Row { row.Packages = nil; return row }, "unknown=1"},
+		{"a row with no subtest covers nothing", "command/steward/go_checks", "TestAnything/RealTools", reason, func(row Row) Row { row.Subtest = ""; return row }, "unknown=1"},
+		{"a row whose message names a directive the census can't read", "command/steward/go_checks", "TestAnything/RealTools", reason, func(row Row) Row { row.Message = `"run it with %v"`; return row }, "unknown=1"},
+	} {
+		use := row
+		if c.row != nil {
+			use = c.row(row)
+		}
+		output, err := check(use, c.pkg, c.test, c.reason)
+		if c.want == "opt-in-lane" && (err != nil || !strings.Contains(output, "opt-in-lane\t")) {
+			t.Fatalf("%s: want it classed opt-in-lane: %v %s", c.name, err, output)
+		}
+		if c.want == "unknown=1" && (err == nil || !strings.Contains(output, "unknown=1")) {
+			t.Fatalf("%s: want it unknown: %v %s", c.name, err, output)
+		}
+	}
+}

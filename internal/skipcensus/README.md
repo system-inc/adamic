@@ -33,6 +33,16 @@ reason when the message is a literal (directives only `%d`), so a row naming a
 test can't take a different skip of that test; pending rows keep their own
 reason check.
 
+## Rule rows
+
+A skip in a helper that is not a `_test.go` file is never seen by the scan, and every test of a package may reach it
+through a subtest of its own (steward's `gate_fixture.EachRunner` skips `<test>/RealTools` unless
+`ADAMIC_STEWARD_REAL_TOOLS` is 1). A row in `cloud/fast-gate/census-extra.json` with `packages` (a directory, or
+`dir/...` for it and everything below) and `subtest` classes the skip of any test's subtest of that name under those
+packages, when the skip's output says the row's message (`%s` is one word, `%d` a number, any other directive reads
+nothing). A new test that calls the helper needs no row. A deeper subtest, a top-level skip, another package or another
+reason stays unknown.
+
 ## Observed proofs
 
 `go test -v -count=1 ./internal/skipcensus/...` and
