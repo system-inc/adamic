@@ -186,6 +186,7 @@ class FailClosed(unittest.TestCase):
                 mock.patch.object(run.Gate, silent, lambda *arguments: None) if silent else contextlib.nullcontext(), \
                 mock.patch.object(run.Gate, failing, lambda gate, *arguments: gate.fail(failing, "planted failure")) if failing else mock.patch.object(run, "longTestSeconds", run.longTestSeconds), \
                 mock.patch.object(run.Gate, "npmCli", lambda gate: "npm-cli.js"), \
+                mock.patch.object(run, "cohereFiles", run.cohereFiles if getattr(self, "judgesCohere", False) else (lambda tree, changed: [])), \
                 mock.patch.object(sys, "argv", ["run.py"]), mock.patch("builtins.print"):
             gate = run.Gate(arguments)
             gate.packageDirectories = {}
@@ -440,6 +441,7 @@ class FailClosed(unittest.TestCase):
             gate.exits["cohere-check"] = 0
         realRun(["git", "-C", self.tree, "checkout", "-q", withGo], check=True)
         self.sha = withGo
+        self.judgesCohere = True
         with mock.patch.object(run.Gate, "cohereCheck", execute):
             gate, status, result = self.gate(base=base, extra={"phase": "cohere-check"})
         self.assertTrue(status.startswith("green:"), status)
@@ -5093,6 +5095,11 @@ class FastCheck(unittest.TestCase):
     literal (M6)."""
 
     def setUp(self):
+        # The cohere check has tests of its own (CohereCheck, and the listing in FailClosed): here a change's units are
+        # the ones these tests name, whatever Go files its fixtures carry.
+        judged = mock.patch.object(run, "cohereFiles", lambda tree, changed: [])
+        judged.start()
+        self.addCleanup(judged.stop)
         scratch = tempfile.TemporaryDirectory()
         self.addCleanup(scratch.cleanup)
         self.scratch = scratch.name
