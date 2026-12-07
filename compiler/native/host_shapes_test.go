@@ -1074,6 +1074,11 @@ func scannedHostShapes(test *testing.T) ([]foundShape, []string) {
 			hostShapeScan.scanError = runtimeShapesError
 			return
 		}
+		// Reads: compiler/*.go
+		// Reads: internal/*.go
+		// Reads: testing/*.go
+		// Reads: cmd/*.go
+		// Reads: bridge/*.go
 		generated, generatedUnclassified, generatedShapesError := generatedShapes(filepath.Join("..", ".."))
 		if generatedShapesError != nil {
 			hostShapeScan.scanError = generatedShapesError

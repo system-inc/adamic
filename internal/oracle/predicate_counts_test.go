@@ -11,8 +11,8 @@ import (
 func predicateCountKeys() ([]string, error) {
 	var keys []string
 	for _, extension := range []string{"a", "ts"} {
-		// Reads: compiler/lower/testdata/*
 		paths, globError := filepath.Glob(
+			// Reads: compiler/lower/testdata/*
 			filepath.Join(repository, "compiler/lower/testdata/predicates/overload_*."+extension),
 		)
 		if globError != nil {
