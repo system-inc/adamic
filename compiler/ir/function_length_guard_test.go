@@ -14,7 +14,7 @@ import (
 // Length cases in compiler proofs and emitters from overlooking the new node.
 func TestEverySwitchOverLengthNamesFunctionLength(test *testing.T) {
 	test.Parallel()
-	// Test files and testdata aside, every Go file of the compiler, and of its passes still in internal/.
+	// Test files and testdata aside, every Go file of the compiler, and of internal/ and testing/.
 	files := token.NewFileSet()
 	switches := 0
 	for _, root := range []string{
@@ -22,6 +22,8 @@ func TestEverySwitchOverLengthNamesFunctionLength(test *testing.T) {
 		"..",
 		// Reads: internal/**/*.go
 		"../../internal",
+		// Reads: testing/**/*.go
+		"../../testing",
 	} {
 		walkError := filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
 			if pathError != nil {
@@ -83,8 +85,9 @@ func TestEverySwitchOverLengthNamesFunctionLength(test *testing.T) {
 			test.Fatal(walkError)
 		}
 	}
-	// At least the emitters, freshness analysis, and explicit read proofs.
-	if switches < 8 {
+	// The emitters, freshness analysis and explicit read proofs: the 10 the walk finds today, so a walk
+	// that stops reaching part of the tree reds here.
+	if switches < 10 {
 		test.Fatalf("found %d switches with a case for Length: the walk no longer finds the compiler's", switches)
 	}
 }
