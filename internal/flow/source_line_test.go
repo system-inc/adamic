@@ -75,6 +75,7 @@ func TestEveryStatementIsClassified(test *testing.T) {
 	// Exhaustive statement dispatchers must explicitly recognize metadata. Reflection
 	// walkers see only File and Line, neither an operand nor a nested statement.
 	dispatchers := 0
+	// Reads: internal/*.go
 	walkError := filepath.WalkDir("..", func(path string, entry fs.DirEntry, pathError error) error {
 		if pathError != nil {
 			return pathError

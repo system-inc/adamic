@@ -179,7 +179,7 @@ func firstLinkOptionLeaks(test *testing.T, root string, override map[string]stri
 // Options unkeyed; LowerWithOptions sets it from the environment.
 func TestFirstLinkTrapsOptionHasOneDoor(test *testing.T) {
 	test.Parallel()
-	// Reads: every Go file in the repository
+	// Reads: *.go
 	root, absolutePathError := filepath.Abs("../..")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
