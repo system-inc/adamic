@@ -1016,7 +1016,7 @@ func buildAdamicAt(root, commit, binary string) error {
 	defer func() {
 		// layCohere's link goes first, back to the empty directory git left, so the worktree reads
 		// clean and git removes it without --force.
-		cohere := filepath.Join(tree, "cohere")
+		cohere := filepath.Join(tree, "libraries", "cohere")
 		if information, statError := os.Lstat(cohere); statError == nil && information.Mode()&os.ModeSymlink != 0 {
 			if removeError := os.Remove(cohere); removeError == nil {
 				// Without the empty directory the worktree reads dirty, and the removal below says so.
@@ -1054,13 +1054,13 @@ func buildAdamicAt(root, commit, binary string) error {
 // checker would compare the wrong compiler. A cohere already holding files (a tree whose cohere was
 // committed as files, as a sealed job's is) is left as it is.
 func layCohere(root, tree, commit string) error {
-	target := filepath.Join(tree, "cohere")
+	target := filepath.Join(tree, "libraries", "cohere")
 	entries, readDirectoryError := os.ReadDir(target)
 	if readDirectoryError == nil && len(entries) > 0 {
 		return nil
 	}
 	pin := func(revision string) (string, error) {
-		command := exec.Command("git", "rev-parse", revision+":cohere")
+		command := exec.Command("git", "rev-parse", revision+":libraries/cohere")
 		command.Dir = root
 		output, outputError := command.Output()
 		return strings.TrimSpace(string(output)), outputError
@@ -1081,13 +1081,13 @@ func layCohere(root, tree, commit string) error {
 			laid,
 		)
 	}
-	if _, statError := os.Stat(filepath.Join(root, "cohere", "go.mod")); statError != nil {
-		return fmt.Errorf("this checkout's cohere isn't laid (no cohere/go.mod): %w", statError)
+	if _, statError := os.Stat(filepath.Join(root, "libraries", "cohere", "go.mod")); statError != nil {
+		return fmt.Errorf("this checkout's cohere isn't laid (no libraries/cohere/go.mod): %w", statError)
 	}
 	if removeError := os.Remove(target); removeError != nil && !os.IsNotExist(removeError) {
 		return fmt.Errorf("clearing the worktree's empty cohere: %w", removeError)
 	}
-	return os.Symlink(filepath.Join(root, "cohere"), target)
+	return os.Symlink(filepath.Join(root, "libraries", "cohere"), target)
 }
 
 // makeInput builds an input's generator natively and runs it once with the size as its argument, its

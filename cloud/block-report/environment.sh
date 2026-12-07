@@ -17,8 +17,8 @@
 # Under the prefix:
 #
 #   tools/              cloud/setup.sh --wasi-sdk's tool directory (Go, clang, Node 24, tsc, WASI SDK) and its env.sh
-#   gomodcache/         every module adamic's, cohere's and cohere/libraries/typescript_go's workspaces read, the
-#                       checkout's and each --also checkout's, and the Go toolchain if go.work's had to be fetched
+#   gomodcache/         every module adamic's, cohere's and libraries/cohere/libraries/typescript_go's workspaces read,
+#                       the checkout's and each --also checkout's, and the Go toolchain if go.work's had to be fetched
 #   npmcache/           every tarball each tracked package-lock.json names, the checkout's and each --also checkout's
 #   npm/                npm from its pin in cloud/markdown-width/npm-bootstrap.json, when the toolchain has none
 #   typescript-source/  stage3/source.json's repository at its tag, for ADAMIC_TYPESCRIPT_SOURCE
@@ -141,11 +141,12 @@ checkSubmodules() {
 		checkedSubmodules="$checkedSubmodules$path"$'\t'"$sha"$'\n'
 	done < "$log"
 	[ -n "$checkedSubmodules" ] || { echo "block-env: $checkout has no submodules laid; cohere and cohere's TypeScript submodule are needed" >&2; exit 1; }
-	# cohere's TypeScript submodule is wherever cohere's own .gitmodules puts it (cohere/libraries/typescript_go at
-	# cohere's pin), read by the one reader every script under cloud/ shares, as the checkout's own commit spells it.
+	# cohere's TypeScript submodule is wherever cohere's own .gitmodules puts it
+	# (libraries/cohere/libraries/typescript_go at cohere's pin), read by the one reader every script under cloud/
+	# shares, as the checkout's own commit spells it.
 	# shellcheck disable=SC1091
 	. "$checkout/cloud/cohere-typescript-path.sh"
-	checkedTypeScript="cohere/$(cohere_typescript_path "$checkout")" || { echo "block-env: cohere's TypeScript submodule has no path to read from $checkout/cohere/.gitmodules, in its words above" >&2; exit 1; }
+	checkedTypeScript="libraries/cohere/$(cohere_typescript_path "$checkout")" || { echo "block-env: cohere's TypeScript submodule has no path to read from $checkout/libraries/cohere/.gitmodules, in its words above" >&2; exit 1; }
 }
 
 # submodulesSaid <submodules>: each one's path at its commit, for a step's line.
@@ -291,26 +292,26 @@ goGraphs() {
 	offlineLoad "$checkout" "" "the workspace"
 	step "$(printf '%s' "$modules" | tr '\n' ' ')downloaded into $gomodcache, and the workspace's tests load from it offline"
 
-	# cohere's own workspace, which its Go-oracle tests load from inside cohere (go list and go test -c in cohere/), is
-	# a second module graph adamic's go.work never reads: on azure-block-1 they failed on golang.org/x/sys@v0.33.0
-	# (J-z5p8ce2). Its download, then the same load online and with the network refused.
+	# cohere's own workspace, which its Go-oracle tests load from inside cohere (go list and go test -c in
+	# libraries/cohere/), is a second module graph adamic's go.work never reads: on azure-block-1 they failed on
+	# golang.org/x/sys@v0.33.0 (J-z5p8ce2). Its download, then the same load online and with the network refused.
 	begin "${3}cohere-gomodules"
 	# In cohere's workspace, never module by module with it off: cohere requires
 	# github.com/microsoft/TypeScript/tsc@v0.0.0, which only its go.work resolves (GOWORK=off fails it as an unknown
 	# revision, Pupa, Nov 12).
 	echo "== go mod download in cohere's workspace" >> "$log"
-	(cd "$checkout/cohere" && go mod download) >> "$log" 2>&1 || { echo "block-env: go mod download failed in cohere's workspace" >&2; exit 1; }
+	(cd "$checkout/libraries/cohere" && go mod download) >> "$log" 2>&1 || { echo "block-env: go mod download failed in cohere's workspace" >&2; exit 1; }
 	echo "== go list -deps -test ./... in cohere" >> "$log"
-	(cd "$checkout/cohere" && GOFLAGS="${GOFLAGS:+$GOFLAGS }-mod=readonly" go list -deps -test ./... > /dev/null) >> "$log" 2>&1
-	offlineLoad "$checkout/cohere" " in cohere" "cohere's workspace"
+	(cd "$checkout/libraries/cohere" && GOFLAGS="${GOFLAGS:+$GOFLAGS }-mod=readonly" go list -deps -test ./... > /dev/null) >> "$log" 2>&1
+	offlineLoad "$checkout/libraries/cohere" " in cohere" "cohere's workspace"
 	step "cohere's workspace downloaded, and its tests load offline"
 
-	# cohere/libraries/typescript_go's own workspace (its go.work uses ./tools and ./tsc) is a third graph: the Go
-	# oracles of stage1's TypeScript scanner and parser, and lint's jsx parser, build inside
-	# cohere/libraries/typescript_go/tsc under it, so every module tools/go.mod requires has to load too, though tsc
-	# reads none of it. On azure-f109-6 they failed on github.com/anchore/quill@v0.7.1, tools' alone, with the network
-	# refused (J-mwkyqjb, #1ndpe51). Its download, then the same load online and with the network refused, so a module
-	# this graph names and the cache lacks refuses the image.
+	# libraries/cohere/libraries/typescript_go's own workspace (its go.work uses ./tools and ./tsc) is a third graph:
+	# the Go oracles of stage1's TypeScript scanner and parser, and lint's jsx parser, build inside
+	# libraries/cohere/libraries/typescript_go/tsc under it, so every module tools/go.mod requires has to load too,
+	# though tsc reads none of it. On azure-f109-6 they failed on github.com/anchore/quill@v0.7.1, tools' alone, with
+	# the network refused (J-mwkyqjb, #1ndpe51). Its download, then the same load online and with the network refused,
+	# so a module this graph names and the cache lacks refuses the image.
 	begin "${3}typescript-gomodules"
 	echo "== go mod download in $cohereTypeScript's workspace" >> "$log"
 	(cd "$checkout/$cohereTypeScript" && go mod download) >> "$log" 2>&1 || { echo "block-env: go mod download failed in $cohereTypeScript's workspace" >&2; exit 1; }

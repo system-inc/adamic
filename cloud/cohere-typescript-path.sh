@@ -7,16 +7,16 @@
 #
 # cohere_typescript_path [root]: the path of cohere's TypeScript submodule relative to cohere's root, on stdout
 # (TypeScript at cohere's pin as of Nov 25, a path under libraries/typescript_go once cohere moves it), read from
-# <root>/cohere/.gitmodules as the tree holds it, so the answer is always the pinned commit's. The root is adamic's, and
-# . when none is named. The entry is the one named TypeScript, exactly as git spells it, since cohere's move keeps that
-# name and changes only the path. Its url decides nothing, so a mirror or a fork in the url changes nothing, and an
-# entry renamed away from TypeScript is refused rather than found by what it points at. It never falls back to a
-# default: no .gitmodules, no entry named TypeScript with a path, more than one, or a path that is absolute, holds a
-# `..` or `.` part, or isn't a directory in the tree prints one FAIL line on stderr naming what it read, and returns 1.
-# cloud/cohere-typescript-path-test.sh holds it to each of those.
+# <root>/libraries/cohere/.gitmodules as the tree holds it, so the answer is always the pinned commit's. The root is
+# adamic's, and . when none is named. The entry is the one named TypeScript, exactly as git spells it, since cohere's
+# move keeps that name and changes only the path. Its url decides nothing, so a mirror or a fork in the url changes
+# nothing, and an entry renamed away from TypeScript is refused rather than found by what it points at. It never falls
+# back to a default: no .gitmodules, no entry named TypeScript with a path, more than one, or a path that is absolute,
+# holds a `..` or `.` part, or isn't a directory in the tree prints one FAIL line on stderr naming what it read, and
+# returns 1. cloud/cohere-typescript-path-test.sh holds it to each of those.
 cohere_typescript_path() {
 	local root=${1:-.} gitmodules key value name url entries="" paths=() path
-	gitmodules="$root/cohere/.gitmodules"
+	gitmodules="$root/libraries/cohere/.gitmodules"
 	if [ ! -f "$gitmodules" ]; then
 		echo "FAIL cohere_typescript_path: $gitmodules isn't there, so cohere isn't laid and its TypeScript submodule's path can't be read" >&2
 		return 1
@@ -45,8 +45,8 @@ cohere_typescript_path() {
 			return 1
 			;;
 	esac
-	if [ ! -d "$root/cohere/$path" ] || [ -L "$root/cohere/$path" ]; then
-		echo "FAIL cohere_typescript_path: $gitmodules gives the TypeScript submodule the path $path, and $root/cohere/$path is no directory of the tree's" >&2
+	if [ ! -d "$root/libraries/cohere/$path" ] || [ -L "$root/libraries/cohere/$path" ]; then
+		echo "FAIL cohere_typescript_path: $gitmodules gives the TypeScript submodule the path $path, and $root/libraries/cohere/$path is no directory of the tree's" >&2
 		return 1
 	fi
 	printf '%s\n' "$path"

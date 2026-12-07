@@ -16,7 +16,7 @@ import (
 // gofmtSkipped are the trees the gofmt check doesn't read, as the merge line's gofmt phase skips them
 // (adamic-loom's protocol.GofmtPaths): cohere is its own module, held gofmt-clean by its own test; stage3/upstream is
 // upstream's code; and bench/game is the Benchmarks Game's own Go entries, held byte for byte to their archive.
-var gofmtSkipped = []string{"cohere/", "stage3/upstream/", "bench/game/"}
+var gofmtSkipped = []string{"libraries/cohere/", "stage3/upstream/", "bench/game/"}
 
 // regularFileModes are the modes git gives a file that isn't a link or a submodule.
 var regularFileModes = []string{"100644", "100755"}

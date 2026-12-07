@@ -14,7 +14,7 @@
 // emoji-data.txt SHA-256 2cb2bb9455cda83e8481541ecf5b6dfda66a3bb89efa3fa7c5297eccf607b72b
 // emoji-sequences.txt SHA-256 12cc8267dc33cbd11ed32bcf6fc5dc2ad9c7a77bae1bdfba2f41b1b9b3ead8dd
 // emoji-zwj-sequences.txt SHA-256 5b25441daed2322b068c5e70cda522946a4f0274df864445a1965a92e5fc5cad
-// Unicode 17.0.0, from cohere/modules/unicode_properties/tables_generated.go and internal/unicode_properties/tables.go.
+// Unicode 17.0.0, from libraries/cohere/modules/unicode_properties/tables_generated.go and internal/unicode_properties/tables.go.
 // https://www.unicode.org/license.txt
 #ifndef ADAMIC_REGEXP_COMPILE_TABLES_H
 #define ADAMIC_REGEXP_COMPILE_TABLES_H

@@ -91,7 +91,7 @@ func TestEveryCCompilerRunsThroughNative(test *testing.T) {
 		}
 		relative = filepath.ToSlash(relative)
 		if entry.IsDir() {
-			if relative == "cohere" ||
+			if relative == "libraries/cohere" ||
 				relative == "compiler/native" ||
 				relative == "compiler/native_runtime" ||
 				relative == "internal/compiler_census" ||

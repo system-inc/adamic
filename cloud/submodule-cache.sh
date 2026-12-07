@@ -15,7 +15,9 @@ set -euo pipefail
 # The cache's Worker retired with the old gate path (Oct 10), and nothing serves these payloads yet, so the
 # cache is off unless ADAMIC_BUILD_CACHE_URL names one; setup then clones as it always could.
 url=${ADAMIC_BUILD_CACHE_URL:-}
-format=adamic-submodules-v1
+# The format is part of each key and names the payload's layout, cohere at libraries/cohere, so a payload of
+# another layout is never restored into this one.
+format=adamic-submodules-v2
 
 key() { printf '%s cohere %s' "${format}" "$1" | sha256sum | cut -d' ' -f1; }
 digest() { sha256sum "$1" | cut -d' ' -f1; }
@@ -27,7 +29,7 @@ publish() {
   scratch=$(mktemp -d)
   git clone -q --no-checkout https://github.com/system-inc/adamic.git "${scratch}/repository"
   git -C "${scratch}/repository" checkout -q --detach "${commit}"
-  gitlink=$(git -C "${scratch}/repository" ls-tree HEAD cohere | awk '{print $3}')
+  gitlink=$(git -C "${scratch}/repository" ls-tree HEAD libraries/cohere | awk '{print $3}')
   name=$(key "${gitlink}")
   if curl -fsS -o /dev/null "${url}/${name}.manifest"; then
     echo "cohere ${gitlink}: already cached as ${name}"
@@ -36,7 +38,7 @@ publish() {
   # The same submodule step as cloud/setup.sh, so the payload is what a worker would have made.
   git -C "${scratch}/repository" config submodule.cohere.url https://github.com/system-inc/cohere.git
   git -C "${scratch}/repository" submodule update -q --init --recursive --depth 1 --filter=blob:none
-  tar -C "${scratch}/repository" -cf - cohere .git/modules | gzip -1 > "${scratch}/payload.tgz"
+  tar -C "${scratch}/repository" -cf - libraries/cohere .git/modules | gzip -1 > "${scratch}/payload.tgz"
   # 16 MB parts: the Worker reads a whole body into memory and hashes it, and past about 30 MB it
   # dies with error 1102 (resources exceeded) often enough to fail a publish (Oct 7, 503 on a 90 MB part).
   split -b 16m -a 3 "${scratch}/payload.tgz" "${scratch}/part."
@@ -63,8 +65,8 @@ restore() {
   [ -n "${url}" ] || { echo "submodule cache: off"; return 0; }
   [ -d "${repository}/.git" ] || return 0
   # Already there (a resumed container, or setup ran before): nothing to do.
-  [ -e "${repository}/cohere/.git" ] && return 0
-  gitlink=$(git -C "${repository}" ls-tree HEAD cohere | awk '{print $3}')
+  [ -e "${repository}/libraries/cohere/.git" ] && return 0
+  gitlink=$(git -C "${repository}" ls-tree HEAD libraries/cohere | awk '{print $3}')
   [ -n "${gitlink}" ] || return 0
   name=$(key "${gitlink}")
   scratch=$(mktemp -d)

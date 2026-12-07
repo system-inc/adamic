@@ -52,8 +52,8 @@ func TestGoBuildKeysWhatTheBuildCompilesAndRuns(test *testing.T) {
 	// none of it (#c2chyab). Mutant: keyInputs without the replacements. Holds where the cohere submodule is checked
 	// out.
 	if root, repositoryRootError := repositoryRoot(); repositoryRootError == nil &&
-		len(existing(filepath.Join(root, "cohere/libraries/typescript_shim/ast"), "go.mod")) == 1 &&
-		!slices.Contains(inputs.Files, "cohere/libraries/typescript_shim/ast/go.mod") {
+		len(existing(filepath.Join(root, "libraries/cohere/libraries/typescript_shim/ast"), "go.mod")) == 1 &&
+		!slices.Contains(inputs.Files, "libraries/cohere/libraries/typescript_shim/ast/go.mod") {
 		test.Fatalf("a locally replaced module's go.mod isn't in the key's files: %v", inputs.Files)
 	}
 	if !slices.ContainsFunc(inputs.Flags, func(flag string) bool { return strings.HasPrefix(flag, "CGO_CFLAGS=") }) ||
