@@ -41,7 +41,10 @@
 // nameKey, key and reads when settled, reason when refused), for Loom's tree builder. A run that can't be keyed at all
 // writes one line more, outcome lost, first; one that can't trace or settle (exit 2) writes only that line; one strace
 // failed under before the command exited (exit 2) writes it first, then whatever settled before. The file is
-// emptied before the command runs, so a report left by an earlier run never reads as this one's.
+// emptied before the command runs, so a report left by an earlier run never reads as this one's. Every line names the run
+// (trace, the base name of its trace directory, which the sets it recorded carry too), and a retry of a refused run names
+// that id in ADAMIC_TRACE_RETIRE: traced then gives up every read set that run recorded, together, before starting the
+// command, unless a reader outside it would lose a value it recorded (build_cache.RetireTraces).
 package main
 
 import (
@@ -205,6 +208,20 @@ func run(command []string, report string) (int, error) {
 	if temporaryDirectoryError != nil {
 		return 0, temporaryDirectoryError
 	}
+	// A retry gives up the sets of the run it follows, which was refused, before it starts, so it builds the products
+	// that run left again and records its own sets of them (build_cache.RetireTraces). Only the one trace id it names
+	// is retired, and what it can't retire it leaves as it was: the run goes on and a ring refuses as it always did.
+	traces, retireRequestedError := build_cache.RetireRequested()
+	if retireRequestedError != nil {
+		return 0, retireRequestedError
+	}
+	if len(traces) > 0 {
+		if retired, why := build_cache.RetireTraces(cache, traces, filepath.Base(directory)); why != "" {
+			complain(fmt.Sprintf("traced: kept the read sets of trace %s: %s", strings.Join(traces, ", "), why))
+		} else {
+			complain(fmt.Sprintf("traced: retired %d read sets of trace %s before this run", retired, strings.Join(traces, ", ")))
+		}
+	}
 	pipe := filepath.Join(directory, "trace.fifo")
 	if mkfifoError := syscall.Mkfifo(pipe, 0o600); mkfifoError != nil {
 		return 0, mkfifoError
@@ -288,6 +305,10 @@ func run(command []string, report string) (int, error) {
 		)
 	}
 	if report != "" {
+		// Every line names the run it belongs to, the id its sets carry, so a retry can ask for them to be given up.
+		for index := range result.settlement.Reports {
+			result.settlement.Reports[index].Trace = filepath.Base(directory)
+		}
 		if writeReportError := build_cache.WriteReport(report, result.settlement.Reports); writeReportError != nil {
 			return 0, fmt.Errorf("ADAMIC_TRACE_REPORT: %w", writeReportError)
 		}
