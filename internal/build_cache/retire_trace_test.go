@@ -633,7 +633,7 @@ func TestARetireDropsOnlyTheNamedTracesSetWhenAnotherTraceHoldsOneWithTheSameKey
 
 // A retire's guard asks each reader in a pass of its own, as a lookup of that reader's set would, so what an earlier
 // reader spent of the fallback bound never decides a later one. The bound is two sets. Product five holds a newest set
-// of t0 giving y and an older one of t0 giving x, and product six's set reads product five by x: its lookup needs the
+// of t0 giving y, an older one of t0 giving x and the oldest of t1, and product six's set reads product five by x: its lookup needs the
 // fallback and spends both sets of the bound, and the older set of t0 gives x, so it is valued before the retire and
 // after. Product three holds a newest set of t0 giving y and an older set of t1 giving x, and product seven's set reads
 // it by x: valued through the fallback before the retire, and lost after it, since only the set of t1 gave x. Product
@@ -646,6 +646,9 @@ func TestARetireTakesNothingWhenALaterReadersValueNeedsTheFallbackAnEarlierReade
 	original := fallbackBound
 	fallbackBound = 2
 	test.Cleanup(func() { fallbackBound = original })
+	// Product five holds a set of t1 too, the oldest, so its readers are asked at all (the guard asks the readers of
+	// the products it retires); its fallback finds the older set of t0 before it reaches it.
+	madeSet(test, rig, rig.cache, tracedProduct(5), "t1", "z", false, readEntry{Kind: "content", Path: "include/x.h"})
 	_, valueFive := madeSet(test, rig, rig.cache, tracedProduct(5), "t0", "x", false, readEntry{Kind: "content", Path: "notes.txt"})
 	madeSet(test, rig, rig.cache, tracedProduct(5), "t0", "y", false, readEntry{Kind: "content", Path: "source/a.c"})
 	_, valueThree := madeSet(test, rig, rig.cache, tracedProduct(3), "t1", "x", false)
