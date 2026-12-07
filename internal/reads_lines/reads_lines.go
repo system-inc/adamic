@@ -66,7 +66,7 @@ func Render(existing []byte, lines []Line) []byte {
 		if held == "" {
 			continue
 		}
-		if fields := strings.Fields(held); len(fields) > 0 && fields[0] == "reads" {
+		if IsReadsLine(held) {
 			continue
 		}
 		rendered.WriteString(held)
@@ -78,6 +78,13 @@ func Render(existing []byte, lines []Line) []byte {
 		rendered.WriteString(line.String() + "\n")
 	}
 	return rendered.Bytes()
+}
+
+// IsReadsLine says a line of an executors.txt is a reads line, one whose first word is reads, as run.py's
+// executorMap reads one.
+func IsReadsLine(line string) bool {
+	fields := strings.Fields(line)
+	return len(fields) > 0 && fields[0] == "reads"
 }
 
 // Lines is the reads line of every // Reads comment in the tracked Go files under root outside testdata, sorted and
@@ -93,31 +100,17 @@ func Lines(root string) ([]Line, error) {
 
 // linesOf is Lines over paths, root's repository-relative files, the Go ones among them read for comments.
 func linesOf(root string, paths []string) ([]Line, error) {
-	packages := packageDirectories{root: root, known: map[string]bool{}}
+	comments, commentsError := commentsIn(root, paths)
+	if commentsError != nil {
+		return nil, commentsError
+	}
 	found := map[string]Line{}
-	for _, name := range paths {
-		if !strings.HasSuffix(name, ".go") || slices.Contains(strings.Split(name, "/"), "testdata") {
+	for _, comment := range comments {
+		if comment.Package == "" {
 			continue
 		}
-		source, readError := os.ReadFile(filepath.Join(root, filepath.FromSlash(name)))
-		if readError != nil {
-			return nil, readError
-		}
-		declarations := commentDeclarations(name, source)
-		if len(declarations) == 0 {
-			continue
-		}
-		owner, owned, ownerError := packages.nearest(path.Dir(name))
-		if ownerError != nil {
-			return nil, fmt.Errorf("%s: %w", name, ownerError)
-		}
-		if !owned {
-			continue
-		}
-		for _, declaration := range declarations {
-			line := Line{Package: owner, Declaration: declaration}
-			found[line.String()] = line
-		}
+		line := Line{Package: comment.Package, Declaration: comment.Declaration}
+		found[line.String()] = line
 	}
 	var lines []Line
 	for _, key := range slices.Sorted(maps.Keys(found)) {
@@ -126,29 +119,84 @@ func linesOf(root string, paths []string) ([]Line, error) {
 	return lines, nil
 }
 
-// commentDeclarations are what the // comments of a Go file's source declare, as go/scanner reads them: a comment's
-// words inside a string or a /* */ comment are no comment, as run.py's readsComments finds them. A file that doesn't
-// scan as Go is read as far as the scanner gets.
-func commentDeclarations(name string, source []byte) []reads_comment.Declaration {
+// Comment is one // Reads comment: the tracked Go file that holds it, repository-relative, its line counting from 1,
+// what it declares, and the package nearest the file (NearestPackage), whose reads line it makes, "" when no package
+// owns it.
+type Comment struct {
+	File        string
+	Line        uint64
+	Declaration reads_comment.Declaration
+	Package     string
+}
+
+// Comments is every // Reads comment in the tracked Go files under root outside testdata, each with its package, the
+// comments Lines makes lines of, file by file in the order tracked lists them and each file's in its order.
+func Comments(root string) ([]Comment, error) {
+	paths, pathsError := tracked.PathsUnder(root, ".", "testdata")
+	if pathsError != nil {
+		return nil, pathsError
+	}
+	return commentsIn(root, paths)
+}
+
+// commentsIn is Comments over paths, root's repository-relative files: each Go file outside testdata is read, and
+// each comment's package is the one nearest its file in the tree at root.
+func commentsIn(root string, paths []string) ([]Comment, error) {
+	packages := packageDirectories{root: root, known: map[string]bool{}}
+	var comments []Comment
+	for _, name := range paths {
+		if !strings.HasSuffix(name, ".go") || slices.Contains(strings.Split(name, "/"), "testdata") {
+			continue
+		}
+		source, readError := os.ReadFile(filepath.Join(root, filepath.FromSlash(name)))
+		if readError != nil {
+			return nil, readError
+		}
+		found := commentsOf(name, source)
+		if len(found) == 0 {
+			continue
+		}
+		owner, owned, ownerError := NearestPackage(path.Dir(name), packages.isPackage)
+		if ownerError != nil {
+			return nil, fmt.Errorf("%s: %w", name, ownerError)
+		}
+		for index := range found {
+			if owned {
+				found[index].Package = owner
+			}
+		}
+		comments = append(comments, found...)
+	}
+	return comments, nil
+}
+
+// commentsOf are the // Reads comments of a Go file's source, as go/scanner reads them: a comment's words inside a
+// string or a /* */ comment are no comment, as run.py's readsComments finds them. A file that doesn't scan as Go is
+// read as far as the scanner gets.
+func commentsOf(name string, source []byte) []Comment {
 	if !bytes.Contains(source, []byte("// Reads")) {
 		return nil
 	}
 	files := token.NewFileSet()
+	file := files.AddFile(name, -1, len(source))
 	var reader scanner.Scanner
 	// The scanner's errors are left unreported: a file that doesn't scan is the compiler's to refuse, and what it
 	// declares up to there is still declared.
-	reader.Init(files.AddFile(name, -1, len(source)), source, nil, scanner.ScanComments)
-	var declarations []reads_comment.Declaration
+	reader.Init(file, source, nil, scanner.ScanComments)
+	var comments []Comment
 	for {
-		_, kind, text := reader.Scan()
+		position, kind, text := reader.Scan()
 		if kind == token.EOF {
-			return declarations
+			return comments
 		}
 		if kind != token.COMMENT {
 			continue
 		}
 		if declaration, declares := reads_comment.Parse(text); declares {
-			declarations = append(declarations, declaration)
+			comments = append(
+				comments,
+				Comment{File: name, Line: uint64(file.Line(position)), Declaration: declaration},
+			)
 		}
 	}
 }
