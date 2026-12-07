@@ -1,6 +1,0 @@
-{
-    "name": "shouting_word_omitted",
-    "file": "rule.a",
-    "from": "shoutingMessage([token])",
-    "to": "shoutingMessage([])"
-}

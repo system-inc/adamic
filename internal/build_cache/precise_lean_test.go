@@ -847,7 +847,7 @@ func TestEveryLeanCallersCensusIsATestOfItsPackage(test *testing.T) {
 			test.Errorf("count_products' census doesn't name %s", want)
 		}
 	}
-	if !leanRecipeTaken("") || leanRecipeTaken(modulePath+"/stage1/cohere/lint") {
+	if !leanRecipeTaken("") || leanRecipeTaken(modulePath+"/internal/lower") {
 		test.Error("build_cache's own build must take the lean recipe, and a package that isn't a lean caller never")
 	}
 	// The check itself, on a package of its own.
@@ -1034,7 +1034,7 @@ func TestALeanBuildIsBuildcachesOrAReviewedCallers(test *testing.T) {
 	); lean == nil || lean.caller != modulePath+"/internal/native/runtime_products" {
 		test.Errorf("a reviewed caller's build: %+v", lean)
 	}
-	if lean := leanBuildOf(modulePath + "/stage1/cohere/lint"); lean != nil {
+	if lean := leanBuildOf(modulePath + "/internal/lower"); lean != nil {
 		test.Errorf("an unreviewed caller's build is lean: %+v", lean)
 	}
 }

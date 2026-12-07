@@ -323,7 +323,7 @@ func TestATracedBuildIsKeyedByWhatItRead(test *testing.T) {
 		change.change()
 		forgetTracked()
 		_, readingError := reading(test, port)
-		if !errors.Is(readingError, ErrNotBuilt) || !strings.Contains(readingError.Error(), change.named) {
+		if !errors.Is(readingError, ErrorNotBuilt) || !strings.Contains(readingError.Error(), change.named) {
 			test.Fatalf(
 				"%s: a change in the read set read as %v; want a miss naming %q",
 				change.name,
@@ -852,7 +852,7 @@ func TestAProductReadingAnotherIsKeyedByItsKey(test *testing.T) {
 	}
 	write(test, rig.root, "include/x.h", "#define X 2\n")
 	_, readingError := reading(test, port)
-	if !errors.Is(readingError, ErrNotBuilt) ||
+	if !errors.Is(readingError, ErrorNotBuilt) ||
 		!strings.Contains(readingError.Error(), "reads product "+built["header"].NameKey[:12]) {
 		test.Fatalf("a change header read left port %v", readingError)
 	}
@@ -869,7 +869,7 @@ func TestAProductReadingAnotherIsKeyedByItsKey(test *testing.T) {
 	if _, readingError = reading(
 		test,
 		port,
-	); !errors.Is(readingError, ErrNotBuilt) ||
+	); !errors.Is(readingError, ErrorNotBuilt) ||
 		!strings.Contains(readingError.Error(), "product "+built["header"].NameKey) {
 		test.Fatalf("port, built from the old header, read as %v", readingError)
 	}
@@ -895,7 +895,7 @@ func TestAnUntracedMachineBuildsOnlyForItself(test *testing.T) {
 		if _, readingError := reading(
 			test,
 			port,
-		); !errors.Is(readingError, ErrNotBuilt) || !strings.Contains(readingError.Error(), "no traced build") {
+		); !errors.Is(readingError, ErrorNotBuilt) || !strings.Contains(readingError.Error(), "no traced build") {
 			test.Fatalf("read mode found a local product: %v", readingError)
 		}
 	}
@@ -904,8 +904,8 @@ func TestAnUntracedMachineBuildsOnlyForItself(test *testing.T) {
 	if _, getError := Get(
 		port,
 		func(string) error { test.Fatal("the tree builder built untraced"); return nil },
-	); !errors.Is(getError, ErrUntraced) {
-		test.Fatalf("the tree builder outside a trace: %v, want ErrUntraced", getError)
+	); !errors.Is(getError, ErrorUntraced) {
+		test.Fatalf("the tree builder outside a trace: %v, want ErrorUntraced", getError)
 	}
 }
 
@@ -1062,7 +1062,7 @@ func TestAReadThroughASymbolicLinkKeysTheLinkAndItsTarget(test *testing.T) {
 	if _, readingError := reading(
 		test,
 		port,
-	); !errors.Is(readingError, ErrNotBuilt) || !strings.Contains(readingError.Error(), "content source/a.c") {
+	); !errors.Is(readingError, ErrorNotBuilt) || !strings.Contains(readingError.Error(), "content source/a.c") {
 		test.Fatalf("a changed link target read as %v", readingError)
 	}
 	gitIn(test, rig.root, "checkout", "-q", "--", "source/a.c")
@@ -1075,7 +1075,7 @@ func TestAReadThroughASymbolicLinkKeysTheLinkAndItsTarget(test *testing.T) {
 	if _, readingError := reading(
 		test,
 		port,
-	); !errors.Is(readingError, ErrNotBuilt) || !strings.Contains(readingError.Error(), "link alias.c") {
+	); !errors.Is(readingError, ErrorNotBuilt) || !strings.Contains(readingError.Error(), "link alias.c") {
 		test.Fatalf("a repointed link read as %v", readingError)
 	}
 
@@ -1139,7 +1139,7 @@ func TestAnExecOfATrackedLinkKeysTheProgramItRuns(test *testing.T) {
 	if _, readingError := reading(
 		test,
 		port,
-	); !errors.Is(readingError, ErrNotBuilt) || !strings.Contains(readingError.Error(), "tools/run.sh") {
+	); !errors.Is(readingError, ErrorNotBuilt) || !strings.Contains(readingError.Error(), "tools/run.sh") {
 		test.Fatalf("an edited program behind the link read as %v", readingError)
 	}
 	gitIn(test, rig.root, "checkout", "-q", "--", "tools/run.sh")
@@ -1152,7 +1152,7 @@ func TestAnExecOfATrackedLinkKeysTheProgramItRuns(test *testing.T) {
 	if _, readingError := reading(
 		test,
 		port,
-	); !errors.Is(readingError, ErrNotBuilt) || !strings.Contains(readingError.Error(), "link tools/link-to-run") {
+	); !errors.Is(readingError, ErrorNotBuilt) || !strings.Contains(readingError.Error(), "link tools/link-to-run") {
 		test.Fatalf("a repointed link read as %v", readingError)
 	}
 }
@@ -1261,7 +1261,7 @@ func TestAReadThatDependsOnAnotherRebuildsTracedAndKeepsBothSets(test *testing.T
 	if _, readingError := reading(
 		test,
 		port,
-	); !errors.Is(readingError, ErrNotBuilt) || !strings.Contains(readingError.Error(), "content selector.txt") {
+	); !errors.Is(readingError, ErrorNotBuilt) || !strings.Contains(readingError.Error(), "content selector.txt") {
 		test.Fatalf("a changed selector read as %v", readingError)
 	}
 	rig.retrace(test, "b")

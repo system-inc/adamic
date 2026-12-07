@@ -358,7 +358,7 @@ func TestAHandedBuildsUndeclaredReadIsKeyedByItsWindow(test *testing.T) {
 	if found, readingError := reading(
 		test,
 		port,
-	); !errors.Is(readingError, ErrNotBuilt) || !strings.Contains(readingError.Error(), "content notes.txt") {
+	); !errors.Is(readingError, ErrorNotBuilt) || !strings.Contains(readingError.Error(), "content notes.txt") {
 		test.Fatalf(
 			"an edit to the undeclared file it read found %q, %v; want a miss naming content notes.txt (it was %s)",
 			found,

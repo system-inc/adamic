@@ -176,7 +176,7 @@ func extendedCounter(program *ir.Program, block ir.Block, known facts) {
 		if guard {
 			plan.Bound, plan.Step = condition.Right, sum.Right
 			plan.Ascending, plan.Inclusive, plan.Square = ascending, inclusive, square
-			plan.MaxStep = maximumStep
+			plan.MaximumStep = maximumStep
 		}
 		program.Locals[counter].CounterGuard = plan
 		known.guarded[counter] = true

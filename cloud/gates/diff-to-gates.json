@@ -31,7 +31,6 @@
         "value-count-reached": "the adaptation's value count job: 0 counterexamples, and calls observed above 0 on the changed path (a count that never reached its path proves nothing), or a fixture held to Node that drives it",
         "declarations-identical": "the adapted tree's public .d.ts byte-identical to stock, or the head carries Adamic's ruling on the declaration diff",
         "stock-js-identical": "tsc's emitted JavaScript for the adapted files byte-identical to stock; true makes an adaptation type-only and drops value-count-reached",
-        "stage1-gaps-whole": "go test ./stage1/cohere/estree/ whole: its gap tests pin recorded gaps as stops, and a head that closes one must update it (block 3532's TestPostfixValueGap, Nov 23)",
         "stage3-fixtures-whole": "go test ./stage3/fixtures/ whole: its recorded stops (status.json) move when lowering refuses earlier (block 3532, Nov 23)",
         "projects-whole": "go test ./internal/load/projects/ whole: its TestTheRootProjectsAreLoadsOwn holds the root tsconfig.json and internal/load/projects/node/tsconfig.json to what go run ./internal/load/projects writes from the tree as tested (#kyq0pyn, #w5zzdjp)",
         "adaptation-value-identical": "a test.cjs drives stock and adapted tsc on inputs that reach each changed branch, and the reader states line by line that no input tells them apart (identity, key order, thrown errors and the timing of reads included); anything that changes identity, key order or a failure path is Adamic's to accept"
@@ -80,7 +79,6 @@
                 "admission-delta",
                 "unit-census-entry",
                 "unit-census-directory",
-                "stage1-gaps-whole",
                 "stage3-fixtures-whole"
             ]
         },
@@ -116,12 +114,6 @@
                     "paths": "internal/oracle/testdata/**/*.ts"
                 },
                 {
-                    "paths": "stage1/**/*.a"
-                },
-                {
-                    "paths": "stage1/**/*.ts"
-                },
-                {
                     "paths": "bench/**/*.a"
                 },
                 {
@@ -140,7 +132,7 @@
                     "addedLineMatches": "&Refused\\{|\\.notYet\\(|\\brefused\\("
                 }
             ],
-            "requires": ["oracle-whole", "admission-delta", "stage1-gaps-whole", "stage3-fixtures-whole"]
+            "requires": ["oracle-whole", "admission-delta", "stage3-fixtures-whole"]
         },
         {
             "id": "lower-tests-or-pass",

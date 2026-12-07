@@ -1,10 +1,6 @@
 {
     "version": 1,
     "edges": {
-        "internal/native": {
-            "dependencies": ["bridge/typescript_go/archive"],
-            "why": "internal/native's tests link the TypeScript checker's C archive, ./bridge/typescript_go/archive built with go build -buildmode=c-archive as a product ahead (units_tsgo_test.go's tsgoArchive), which no import names, so a change to the archive's package must rerun them (#vah7g5n, #bgy89ez)"
-        },
         "internal/split": {
             "dependencies": ["internal/oracle"],
             "why": "internal/split's oracle_fixtures_test.go reads the fixture registry internal/oracle's TestProduct_OracleCompilingFixtures writes, keyed by oracle's whole test closure (build_cache.GoTestInputs), which no import of split's names, so an oracle test edit that moves the registry must rerun split (#vah7g5n)"

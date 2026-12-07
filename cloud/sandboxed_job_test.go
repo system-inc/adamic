@@ -142,8 +142,8 @@ printf 'cache=%s\ncopy=%s\n' "$ADAMIC_BUILD_CACHE_DIR" "$ADAMIC_TYPESCRIPT_SOURC
 
 // sandboxed-job.sh puts Go's work directory (`$WORK`, where every action of a build writes its scratch files) under
 // LOOM_JOB_SCRATCH where the runner names one. go makes it under `GOTMPDIR`, else `TMPDIR`, and a house box's `TMPDIR`
-// is a 16 GB /tmp held in memory, which stage1/cohere/markdown_blocks' oracle builds filled while the job's scratch on
-// the data disk sat empty (J-3y63xbt, J-ramwydp; #7k79mkn). Where the runner names none, `GOTMPDIR` stays the caller's
+// is a 16 GB /tmp held in memory, which a port's Go oracle builds filled while the job's scratch on the data disk sat
+// empty (J-3y63xbt, J-ramwydp; #7k79mkn). Where the runner names none, `GOTMPDIR` stays the caller's
 // (unset here) and go works under `TMPDIR` as before. The test sources the script in a temporary tree holding a module
 // of one empty main, runs a real `go build -work` there with `GOTOOLCHAIN=local` and nothing to fetch, and reads the
 // `WORK=` line go prints on stderr.
@@ -523,7 +523,7 @@ sandboxed_products ./internal/oracle
 // sandboxed_products settles product tests wave by wave in the order cloud/fast-gate/product-order.json gives, a
 // package at a time, since one go test over every package ran them at once and a test that reads another's product got
 // there first (internal/worker's TestProduct_WorkerWasm_005). A wait on a test in a package the union doesn't hold
-// brings that test alone, as stage1/cohere/estree's tests wait on stage1/cohere/estree/oracles'. The test sources the
+// brings that test alone, as a package's product tests can wait on its oracles package's. The test sources the
 // script in a temporary tree beside a stand-in go that lists each package's product tests from a fixed set, among go's
 // own lines, and writes down each run's package and -run expression. app is named, compiler-dependencies.json lists lib
 // under it, and oracles is reached only through a wait. A wait on a test lib doesn't list is dropped; a cycle refuses

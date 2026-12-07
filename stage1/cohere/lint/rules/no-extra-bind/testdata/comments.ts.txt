@@ -1,2 +1,0 @@
-const x = function() {}/**/.bind(obj);
-const y = function() {}.bind/**/(obj);

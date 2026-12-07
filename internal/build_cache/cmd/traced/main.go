@@ -1,7 +1,7 @@
 // traced runs a command whose tests build products, under strace, and keys each product by what its build read
 // (#vt46geg): only Workshop builds products, and only a traced build is placed under its key.
 //
-//	go run ./internal/build_cache/cmd/traced -- go test -count=1 -run '^TestProduct_' ./stage1/cohere/...
+//	go run ./internal/build_cache/cmd/traced -- go test -count=1 -run '^TestProduct_' ./internal/oracle/...
 //
 // Run it inside the adamic tree, with the environment the command builds in (ADAMIC_BUILD_CACHE_DIR,
 // ADAMIC_BUILD_OUTPUT_DIR, `GOFLAGS`). Workshop's tree builder sets ADAMIC_BUILD_STORE=traced, which refuses any
@@ -28,11 +28,11 @@
 // placed. It exits with the command's status, or 3 when the command passed and a product was refused. Linux only:
 // strace 6 with --seccomp-bpf and --decode-fds=path.
 //
-// 4: the source is unpacked and not proven closed to this process (build_cache.ErrSourceNotClosed), so it can't be run
-// traced; Loom reads it as a void, sourceUnrunnable, never retried. Exit 4 means that only together with the report's
-// one line saying the command never started (outcome neverStarted, the refusal's words its reason), since the command
-// can exit 4 itself. traced writes that line before starting anything, from -tree-state or from a run's tree state
-// before its command, and exits 4 only once it is written: with no report, or one it can't write, it exits 2. The
+// 4: the source is unpacked and not proven closed to this process (build_cache.ErrorSourceNotClosed), so it can't be
+// run traced; Loom reads it as a void, sourceUnrunnable, never retried. Exit 4 means that only together with the
+// report's one line saying the command never started (outcome neverStarted, the refusal's words its reason), since the
+// command can exit 4 itself. traced writes that line before starting anything, from -tree-state or from a run's tree
+// state before its command, and exits 4 only once it is written: with no report, or one it can't write, it exits 2. The
 // command is never told where the report is (ADAMIC_TRACE_REPORT is unset before it starts), and a run that started its
 // command writes the report whole after the command and every process it started has ended, over anything written to it
 // meanwhile, and exits 2 when it can't, so a command never leaves that line beside traced's exit 4.
@@ -104,7 +104,7 @@ func main() {
 	if *treeState != "" && flag.NArg() == 0 {
 		if writeTreeStateError := writeTreeState(*treeState); writeTreeStateError != nil {
 			complain("traced:", writeTreeStateError)
-			if errors.Is(writeTreeStateError, build_cache.ErrSourceNotClosed) {
+			if errors.Is(writeTreeStateError, build_cache.ErrorSourceNotClosed) {
 				report, traceReportError := traceReport()
 				if traceReportError != nil {
 					complain("traced:", traceReportError)
@@ -136,7 +136,7 @@ func main() {
 		complain("traced:", runError)
 		// Only the tree's state before the run is TreeState's own error (Settle words the state after it as a lost
 		// line), so a refusal here is one from before strace started anything.
-		if errors.Is(runError, build_cache.ErrSourceNotClosed) {
+		if errors.Is(runError, build_cache.ErrorSourceNotClosed) {
 			exitNeverStarted(report, runError)
 		}
 		if report != "" {
@@ -351,7 +351,7 @@ func traceReport() (string, error) {
 }
 
 // exitNeverStarted ends traced before it started any command, the source being unpacked and not proven closed
-// (build_cache.ErrSourceNotClosed), with neverStarted's status.
+// (build_cache.ErrorSourceNotClosed), with neverStarted's status.
 func exitNeverStarted(report string, sourceError error) {
 	os.Exit(neverStarted(report, sourceError))
 }

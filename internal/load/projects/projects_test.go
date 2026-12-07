@@ -18,7 +18,6 @@ import (
 // Reads: internal/load/projects/node/tsconfig.json
 // Reads: dedication/*
 // Reads: bench/*
-// Reads: stage1/*
 // Reads: internal/load/testdata/*
 // Reads: internal/oracle/testdata/*
 const repository = "../../.."
@@ -127,7 +126,6 @@ func TestEachSourceHasOneProject(test *testing.T) {
 	// Reads: dedication/*
 	// Reads: internal/load/testdata/*
 	// Reads: internal/oracle/testdata/*
-	// Reads: stage1/*
 	// Reads: bench/*
 	all, sourcesError := sources(repository)
 	if sourcesError != nil {

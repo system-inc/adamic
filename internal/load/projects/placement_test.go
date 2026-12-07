@@ -108,7 +108,6 @@ func runPlacementShard(test *testing.T, shard int) {
 	// Reads: dedication/*
 	// Reads: internal/load/testdata/*
 	// Reads: internal/oracle/testdata/*
-	// Reads: stage1/*
 	// Reads: bench/*
 	all, sourcesError := sources(repository)
 	if sourcesError != nil {
@@ -164,7 +163,6 @@ func TestTheShardsHoldEachSourceOnce(test *testing.T) {
 	// Reads: dedication/*
 	// Reads: internal/load/testdata/*
 	// Reads: internal/oracle/testdata/*
-	// Reads: stage1/*
 	// Reads: bench/*
 	all, sourcesError := sources(repository)
 	if sourcesError != nil {

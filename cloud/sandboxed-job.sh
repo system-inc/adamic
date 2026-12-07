@@ -22,8 +22,8 @@
 #     programs, CLI's J-0pmqbfg; Adamic's rule on #qee4r6g), and internal/native's debug products refuse the home cache
 #     (Apple's J-7me59b7 and J-8xkd55x);
 #   - Go's work directory goes there too where the runner names a scratch (GOTMPDIR): go makes it under GOTMPDIR, else
-#     TMPDIR, and a house box's TMPDIR is a 16 GB /tmp held in memory, which stage1/cohere/markdown_blocks' oracle
-#     builds filled while the scratch sat empty (J-3y63xbt, J-ramwydp; #7k79mkn). Where the runner names none, GOTMPDIR
+#     TMPDIR, and a house box's TMPDIR is a 16 GB /tmp held in memory, which a port's Go oracle builds filled while
+#     the scratch sat empty (J-3y63xbt, J-ramwydp; #7k79mkn). Where the runner names none, GOTMPDIR
 #     stays the caller's;
 #   - npm's logs go under it, since /opt/adamic-block/npmcache/_logs is read-only (WebAssembly);
 #   - sandboxed_git gives the job a one-commit git of the tree as laid, for a mutant script that restores a file with
@@ -382,8 +382,8 @@ sandboxed_npm() {
 # before TestProduct_WorkerWasmTransform had built what it reads.
 # A wait on a test in a package outside the union brings that test and whatever it waits on in turn, though not the rest
 # of its package's product tests (internal/oracle has over a hundred, and cmd/adamic's and internal/lower's wait on
-# seven): stage1/cohere/estree's product tests wait on stage1/cohere/estree/oracles', which compiler-dependencies.json
-# doesn't list under it. Here it parts from the kit, whose waits stop at the union. A wait on a test its package doesn't
+# seven): a package's product tests can wait on its oracles package's, which compiler-dependencies.json doesn't list
+# under it. Here it parts from the kit, whose waits stop at the union. A wait on a test its package doesn't
 # list is dropped, as the kit drops it, and waits that hold a cycle refuse. Nothing of either file is ever run: each is
 # read as JSON, and a test's name is held to Go's identifier characters before it reaches -run.
 # It runs with -timeout 0, so the job's own ceiling is the only clock: go's default 10 minutes killed internal/oracle's

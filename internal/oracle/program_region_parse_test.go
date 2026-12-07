@@ -33,8 +33,6 @@ func programParseBuildKind(test *testing.T, enabled, sanitized bool) string {
 			"internal/lower",
 			"internal/native",
 			"internal/native_runtime",
-			"stage1/typescript/parser",
-			"stage1/typescript/scanner",
 		},
 	}, func(directory string) error {
 		data, readError := os.ReadFile(filepath.Join(programParseLower(test, enabled), "code.c"))
@@ -193,8 +191,6 @@ func programParseLower(test *testing.T, enabled bool) string {
 			"internal/lower",
 			"internal/native",
 			"internal/javascript",
-			"stage1/typescript/parser",
-			"stage1/typescript/scanner",
 		},
 	}, func(directory string) error {
 		source, loadError := load.Load([]string{"testdata/program_region/parse.a"})

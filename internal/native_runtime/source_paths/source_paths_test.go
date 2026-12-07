@@ -123,9 +123,8 @@ func TestNoGoFileReadsTheRuntimeWhereItWas(test *testing.T) {
 // it, by file and the function or package variable holding the list, each with its reason: none compiles or reads the
 // runtime's C.
 var wholeNativeWithoutTheRuntime = map[string]string{
-	"cmd/adamic-gate/parallel_census/names_test.go nameCensusPinned":                        "the packages a test's name collides across, not a key's files",
-	"internal/oracle/program_region_parse_test.go programParseLower":                        "native.C's text and the JavaScript backend's, written as files; nothing is compiled, so no runtime C is read",
-	"stage1/typescript/parser/compiler_expressions_shards_test.go compilerExpressionsLower": "native.C's text, written as main.c; compilerExpressionsNative compiles it, under a key naming internal/native_runtime",
+	"cmd/adamic-gate/parallel_census/names_test.go nameCensusPinned": "the packages a test's name collides across, not a key's files",
+	"internal/oracle/program_region_parse_test.go programParseLower": "native.C's text and the JavaScript backend's, written as files; nothing is compiled, so no runtime C is read",
 }
 
 // A key that names internal/native whole names internal/native_runtime beside it: until the runtime's C moved out,

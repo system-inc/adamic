@@ -45,7 +45,8 @@ type lockfileRead struct {
 // readLockfiles is every npm lockfile the tree at top tracks, whose index entries are entries, sorted by path. A
 // lockfile counts when it is named package-lock.json with a tracked package.json beside it and lies under no
 // node_modules, the rule cloud/block-report/environment.sh caches the box's npm installs by: a test's fixture that only
-// looks like one (stage1/cohere/json's audit lock is `[1,2]`) is no install. Each is read from the tree's own files.
+// looks like one (an audit lock of `[1,2]` with no package.json beside it) is no install. Each is read from the tree's
+// own files.
 func readLockfiles(top string, entries []indexEntry) ([]Lockfile, error) {
 	tracked := map[string]bool{}
 	for _, entry := range entries {

@@ -69,6 +69,7 @@
                 "nexus/consistency-no-shouting": "off",
                 "nexus/consistency-no-stuttering-name": "off",
                 "nexus/consistency-require-matching-return-type": "off",
+                "nexus/consistency-require-sorted-named-imports": "off",
                 "nexus/consistency-require-type-suffix": "off",
                 "no-case-declarations": "off",
                 "no-else-return": "off",

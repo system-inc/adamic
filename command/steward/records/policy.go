@@ -136,20 +136,14 @@ func RecordShapeOf(filePath string) (RecordShape, bool) {
 	return RecordShape{}, false
 }
 
-// regexpTablesGenerator and lintInventoryGenerator say what writes each generated file.
-const (
-	regexpTablesGenerator  = "written by internal/regexp/testdata/generate-runtime-properties.py"
-	lintInventoryGenerator = "written by stage1/cohere/lint/inventory, cohere's lint rules inventoried"
-)
+// regexpTablesGenerator says what writes the generated file it is listed against.
+const regexpTablesGenerator = "written by internal/regexp/testdata/generate-runtime-properties.py"
 
 // generatedFiles are the files a generator writes from the tree, each with the generator that writes it: derived code,
 // whatever its size or shape. It is declared here for now; once Adamic's steward holds its generators, the listing
 // reads this from their Owns instead, so the two can't drift.
 var generatedFiles = map[string]string{
 	"internal/native_runtime/c/regexp_compile_tables.h": regexpTablesGenerator,
-	"stage1/cohere/lint/inventory/inventory.json":       lintInventoryGenerator,
-	"stage1/cohere/lint/inventory/inventory.md":         lintInventoryGenerator,
-	"stage1/cohere/lint/inventory/test-cases.jsonl":     lintInventoryGenerator,
 }
 
 // dataShape is why the hook reads filePath as data rather than code, or empty when it reads it as code. It reads the

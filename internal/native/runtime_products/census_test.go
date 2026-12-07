@@ -1124,11 +1124,11 @@ var jobserverEnvironment = map[string]string{
 // may write, each with its reason: the build's own scheduling, what decides only when a compile runs or what a request
 // remembers of one whose result the key holds, and the embedded runtime the request reads its files from.
 var requestState = map[string]string{
-	"jobserver":        schedulingState["jobserver"],
-	"processJobserver": "the process's compile token pool the header scan behind RuntimeRequestFor runs clang -M under (UseJobserver): when it runs, never what it lists",
-	"headerScans":      "the process's memo of the header scan, found by the runtime key of the same sources, flags and compiler and handed out only while each header it lists holds what it hashed (headersHold, TestARewrittenHeaderMovesAHeldScan): what it holds is the request's headers part, which the key holds (TestRuntimeProductKeyHoldsEveryPart)",
-	"ErrJobserverSet":  "the error UseJobserver returns for a second jobserver, which fails the process's setup before any compile, never reaches one",
-	"Sources":          "the runtime's C, which go:embed fills when the package is built: a request reads its files from it, and each file is a part of the request's key by what it holds (runtimeSourceParts), so whatever it held, its bytes are keyed as they are, never built under another's key",
+	"jobserver":         schedulingState["jobserver"],
+	"processJobserver":  "the process's compile token pool the header scan behind RuntimeRequestFor runs clang -M under (UseJobserver): when it runs, never what it lists",
+	"headerScans":       "the process's memo of the header scan, found by the runtime key of the same sources, flags and compiler and handed out only while each header it lists holds what it hashed (headersHold, TestARewrittenHeaderMovesAHeldScan): what it holds is the request's headers part, which the key holds (TestRuntimeProductKeyHoldsEveryPart)",
+	"ErrorJobserverSet": "the error UseJobserver returns for a second jobserver, which fails the process's setup before any compile, never reaches one",
+	"Sources":           "the runtime's C, which go:embed fills when the package is built: a request reads its files from it, and each file is a part of the request's key by what it holds (runtimeSourceParts), so whatever it held, its bytes are keyed as they are, never built under another's key",
 }
 
 // jobserverState are compiler_job_server's package variables that decide when a compile runs, never what one writes.

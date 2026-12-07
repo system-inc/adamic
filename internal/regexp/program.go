@@ -11,8 +11,8 @@ import (
 	"unicode/utf16"
 )
 
-// ErrStepLimit is an interrupted computation, never a failed match.
-var ErrStepLimit = errors.New("regexp: instruction step limit exceeded")
+// ErrorStepLimit is an interrupted computation, never a failed match.
+var ErrorStepLimit = errors.New("regexp: instruction step limit exceeded")
 
 // Capture holds UTF-16 offsets. {-1,-1} means undefined, distinct from empty.
 type Capture struct{ Start, End int }

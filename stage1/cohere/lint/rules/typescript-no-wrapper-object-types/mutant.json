@@ -1,5 +1,0 @@
-{
-    "name": "wrapper reported without a type checker",
-    "from": "if(!this.context.hasTypeChecker) {",
-    "to": "if(this.context.hasTypeChecker) {"
-}

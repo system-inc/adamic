@@ -52,8 +52,6 @@ const (
 	// Prepare is the Loom runner's preparation of a test job, adamic-loom's runner/prepare.sh. Loom maps it at its own
 	// side too; it is here so a step that reads a runner's log reads it the same way.
 	Prepare Tool = "Prepare"
-	// MarkdownBlocksPreflight is stage1/cohere/markdown_blocks/oracles' preflight, under its product budget.
-	MarkdownBlocksPreflight Tool = "MarkdownBlocksPreflight"
 )
 
 // meaning is one thing a tool's exit code says: the code, the line that says it, and the outcome it reads as.
@@ -150,12 +148,6 @@ var meanings = map[Tool][]meaning{
 		// The instance couldn't be readied (disk, network, setup): Loom's, never the change's (prepare.sh:38-39). Every
 		// one of its exit 2 paths says why on a line of its own first.
 		{exitCode: 2, line: regexp.MustCompile(`^loom-runner prepare: `), outcome: NotNow},
-	},
-	MarkdownBlocksPreflight: {
-		// The product budget's hard deadline passed and the preflight ended its children
-		// (stage1/cohere/markdown_blocks/oracles/preflight_product_budget.go:24-43). Its line is the reason; a 124
-		// without it is still TimedOut, read as a bare 124 in Read.
-		{exitCode: 124, line: regexp.MustCompile(`^cooked: .+ exceeded \d+s hard deadline$`), outcome: TimedOut},
 	},
 }
 

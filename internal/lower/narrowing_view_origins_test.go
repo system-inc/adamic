@@ -11,12 +11,12 @@ import (
 
 func init() { narrowingViewOriginsJudged = &narrowingViewOriginsRecord{} }
 
-// narrowingViewTypes is the graphql port's outline() cut down (stage1/cohere/graphql/main.ts): a field whose value
-// is narrowed, an arm holding a readonly array view contract, and calls that may write the field again, so the
-// floor reads the field through a checked view of each arm it was narrowed to (narrowedArmView). Open holds the
-// whole open enum as its kind, so a narrowing to Kind.List keeps Open beside List and has no literal tag to test: a
-// narrowing by a literal tag registers no view, its read's tag tested in the view's place (narrowingTagCheck), so
-// these rows keep a narrowing with views.
+// narrowingViewTypes is the graphql port's outline() cut down (graphql/main.ts in cohere's adamic/): a field whose
+// value is narrowed, an arm holding a readonly array view contract, and calls that may write the field again, so the
+// floor reads the field through a checked view of each arm it was narrowed to (narrowedArmView). Open holds the whole
+// open enum as its kind, so a narrowing to Kind.List keeps Open beside List and has no literal tag to test: a narrowing
+// by a literal tag registers no view, its read's tag tested in the view's place (narrowingTagCheck), so these rows keep
+// a narrowing with views.
 const narrowingViewTypes = `enum Kind { Text = 1, List = 2 }
 type Text = { readonly kind: Kind.Text; readonly text: string };
 type List = { readonly kind: Kind.List; readonly nodes: readonly number[] };
