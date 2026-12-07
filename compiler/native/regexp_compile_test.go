@@ -71,9 +71,9 @@ func TestRegExpRuntimePropertiesGenerated(test *testing.T) {
 	test.Parallel()
 	path := filepath.Join(test.TempDir(), "tables.h")
 	// The generator reads cohere's Unicode tables and the Unicode data archive cohere vendors beside them
-	// (cohere/modules/unicode_properties/internal/ucd), which no Go package of this test imports.
+	// (libraries/cohere/modules/unicode_properties/internal/ucd), which no Go package of this test imports.
 	// Reads: internal/regexp/testdata/*
-	// Reads: cohere
+	// Reads: libraries/cohere
 	command := exec.Command(
 		"python3", "../../internal/regexp/testdata/generate-runtime-properties.py", "--output", path,
 	)

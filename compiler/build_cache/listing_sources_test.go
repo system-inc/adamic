@@ -136,7 +136,7 @@ func cgoPreambles(name string, content []byte) ([]string, []int) {
 				first := files.Position(comment.Slash).Line
 				text, line := strings.CutPrefix(comment.Text, "//")
 				if !line {
-					// Reads: cohere
+					// Reads: libraries/cohere
 					text = strings.TrimSuffix(strings.TrimPrefix(comment.Text, "/*"), "*/")
 				}
 				for offset, one := range strings.Split(text, "\n") {

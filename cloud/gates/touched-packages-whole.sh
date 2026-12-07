@@ -2,12 +2,12 @@ source /opt/adamic-block/environment.sh && source cloud/sandboxed-job.sh && sour
 # ask: --size F16 --needs History
 # touched-packages-whole: go test of every package holding a changed file, whole (cloud/gates/diff-to-gates.json). A
 # changed file's package is the nearest directory at or above it that holds .go files, above any testdata, so a new
-# oracle fixture runs internal/oracle whole; a path under cohere/ is the submodule's, and one with no package above it
-# (a doc at the root) is named and needs none. A walked package is tested only where the box can build it: one whose Go
-# files build constraints all exclude for linux, as ./bench/apple's are darwin's, made its go test -list stop the gate
-# at setup, red for the box's platform and never the head's (Library's red on #0t7w29t, J-r12y51n), so it's named on
-# the line above the verdict as not tested here, never read as passed. The drop is for build constraints alone: a
-# package go list can't read any other way stops the gate at packages, naming go's error.
+# oracle fixture runs internal/oracle whole; a path under libraries/cohere/ is the submodule's, and one with no package
+# above it (a doc at the root) is named and needs none. A walked package is tested only where the box can build it: one
+# whose Go files build constraints all exclude for linux, as ./bench/apple's are darwin's, made its go test -list stop
+# the gate at setup, red for the box's platform and never the head's (Library's red on #0t7w29t, J-r12y51n), so it's
+# named on the line above the verdict as not tested here, never read as passed. The drop is for build constraints alone:
+# a package go list can't read any other way stops the gate at packages, naming go's error.
 # This file is the whole command of a Loom sealed job at the head's own sha, from its first line, which opens sealed so a
 # rented machine takes it. cloud/submit-gates.py matches it by sha256 against the job's commandSha256, so any change here
 # is a new recipe, and jobs of the old one stop counting.
@@ -18,7 +18,7 @@ changed = subprocess.run(['git', 'diff', '--no-renames', '--name-only', '-z', sy
                          capture_output=True, check=True).stdout.decode().split('\0')
 packages = set()
 for path in filter(None, changed):
-    if path == 'cohere' or path.startswith('cohere/'):
+    if path == 'libraries/cohere' or path.startswith('libraries/cohere/'):
         print(f'# {path}: the submodule, not read here', file=sys.stderr)
         continue
     parts = path.split('/')[:-1]

@@ -32,7 +32,7 @@ type mirror struct {
 
 func TestCohereMirrors(test *testing.T) {
 	test.Parallel()
-	// Reads: cohere
+	// Reads: libraries/cohere
 	// Reads: *.go
 	// Reads: *.a
 	// Reads: *.ts
@@ -59,7 +59,7 @@ func goFiles(root string, visit func(string, *ast.File, fileValues) error) error
 			return pathError
 		}
 		if entry.IsDir() {
-			if path == filepath.Join(root, "cohere") ||
+			if path == filepath.Join(root, "libraries", "cohere") ||
 				entry.Name() == ".git" ||
 				entry.Name() == "review" ||
 				entry.Name() == "node_modules" {
@@ -86,7 +86,7 @@ func goFiles(root string, visit func(string, *ast.File, fileValues) error) error
 // Registration and definition are joined by package directory and variable name. An id
 // merely mentioned in a cohere test or policy message is not a registered rule.
 func cohereIds(root string) (map[string]bool, error) {
-	data, readError := os.ReadFile(filepath.Join(root, "cohere/internal/settings/sets/adamic.json"))
+	data, readError := os.ReadFile(filepath.Join(root, "libraries/cohere/internal/settings/sets/adamic.json"))
 	if readError != nil {
 		return nil, fmt.Errorf("read cohere adamic set (initialize submodules): %w", readError)
 	}
@@ -101,7 +101,7 @@ func cohereIds(root string) (map[string]bool, error) {
 	}
 	definitions := map[string]string{}
 	registrations := map[string]bool{}
-	rulesRoot := filepath.Join(root, "cohere/internal/typescript_language/rules")
+	rulesRoot := filepath.Join(root, "libraries/cohere/internal/typescript_language/rules")
 	goFilesError := goFiles(rulesRoot, func(path string, file *ast.File, values fileValues) error {
 		if strings.HasSuffix(path, "_test.go") {
 			return nil
@@ -440,7 +440,7 @@ func checkMirrors(root string) ([]string, error) {
 		if entry.Kind == "rule" && !ids[entry.RuleId] {
 			return nil, fmt.Errorf("%s: rule mirror needs a registered cohere rule_id", entry.Path)
 		}
-		if !strings.HasPrefix(entry.Counterpart, "cohere/") || strings.Contains(entry.Counterpart, "..") {
+		if !strings.HasPrefix(entry.Counterpart, "libraries/cohere/") || strings.Contains(entry.Counterpart, "..") {
 			return nil, fmt.Errorf("%s: counterpart must name a cohere path", entry.Path)
 		}
 		if _, statError := os.Stat(filepath.Join(root, entry.Counterpart)); statError != nil {
@@ -583,11 +583,14 @@ func checkMirrors(root string) ([]string, error) {
 func mirrorMutant(test *testing.T, mutation string) {
 	test.Helper()
 	root := test.TempDir()
-	cohere, absolutePathError := filepath.Abs("../../cohere")
+	cohere, absolutePathError := filepath.Abs("../../libraries/cohere")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	if symlinkError := os.Symlink(cohere, filepath.Join(root, "cohere")); symlinkError != nil {
+	if createDirectoryError := os.MkdirAll(filepath.Join(root, "libraries"), 0o755); createDirectoryError != nil {
+		test.Fatal(createDirectoryError)
+	}
+	if symlinkError := os.Symlink(cohere, filepath.Join(root, "libraries", "cohere")); symlinkError != nil {
 		test.Fatal(symlinkError)
 	}
 	write := func(path string, data []byte) {

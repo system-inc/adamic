@@ -20,7 +20,7 @@ set -u
 mirrors=${BLOCK_REPORT_MIRRORS:-/var/lib/loom/mirrors}
 environment=${BLOCK_REPORT_ENVIRONMENT:-/opt/adamic-block/environment.sh}
 
-[ -f go.mod ] && [ -f cohere/go.mod ] || { echo "block-report: $PWD lacks adamic's go.mod or cohere's, so nothing ran"; exit 64; }
+[ -f go.mod ] && [ -f libraries/cohere/go.mod ] || { echo "block-report: $PWD lacks adamic's go.mod or cohere's, so nothing ran"; exit 64; }
 [ -r "$environment" ] || { echo "block-report: no environment at $environment, so nothing ran"; exit 64; }
 # A commit from before the preamble would report its own setup gaps, so it reports nothing at all (#3jge4gw). Until the
 # preamble is on main, an ask may carry its copy in and name it (BLOCK_REPORT_PREAMBLE, a path inside the tree, as a probe
@@ -65,12 +65,12 @@ typescriptCommit=$(sed -n 's/^const TypeScriptGoCommit = "\([0-9a-f]\{40\}\)"$/\
 [ "${#typescriptCommit}" = 40 ] || { echo "block-report: testing/corpus_files/files.go names no TypeScriptGoCommit, so nothing ran"; exit 64; }
 echo "block-report: the tree at $sha, as laid: $([ -e .git ] && echo "a checkout" || echo "an archive with no .git")"
 
-# cohere/libraries/typescript_go: go.mod replaces github.com/microsoft/TypeScript/tsc with
-# ./cohere/libraries/typescript_go/tsc and go.work uses it, so an empty directory fails every go command at module load.
-# Lay it from root's mirror, read only, or stop here. Its path is the one cohere's own .gitmodules names, read by the
-# preamble's cohere_typescript_path, so it follows cohere when cohere moves it.
+# libraries/cohere/libraries/typescript_go: go.mod replaces github.com/microsoft/TypeScript/tsc with
+# ./libraries/cohere/libraries/typescript_go/tsc and go.work uses it, so an empty directory fails every go command at
+# module load. Lay it from root's mirror, read only, or stop here. Its path is the one cohere's own .gitmodules names,
+# read by the preamble's cohere_typescript_path, so it follows cohere when cohere moves it.
 
-cohereTypeScript="cohere/$(cohere_typescript_path)" || { echo "block-report: cohere's TypeScript submodule has no path to read from cohere/.gitmodules, in its words above, so nothing ran"; exit 64; }
+cohereTypeScript="libraries/cohere/$(cohere_typescript_path)" || { echo "block-report: cohere's TypeScript submodule has no path to read from libraries/cohere/.gitmodules, in its words above, so nothing ran"; exit 64; }
 if [ -f "$cohereTypeScript/tsc/go.mod" ]; then
 	echo "block-report: $cohereTypeScript is laid already"
 else

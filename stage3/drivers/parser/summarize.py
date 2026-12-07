@@ -22,7 +22,7 @@ for name in ['main', 'taste', 'flags', 'namespaces', 'nested', 'combined']:
     diff = subprocess.check_output(['git', 'diff', '--', 'compiler/lower', 'compiler/load'], cwd=scratch / name)
     (output / (name + '-scratch-resolution.patch')).write_bytes(diff)
     record['scratchResolutionPatchSha256'] = hashlib.sha256(diff).hexdigest()
-    record['cohereGitlink'] = subprocess.check_output(['git', 'ls-tree', 'HEAD', 'cohere'], cwd=scratch / name, text=True).strip()
+    record['cohereGitlink'] = subprocess.check_output(['git', 'ls-tree', 'HEAD', 'libraries/cohere'], cwd=scratch / name, text=True).strip()
     (output / (name + '-integration.json')).write_text(json.dumps(record, indent=2) + '\n')
     shutil.copyfile(scratch / (name + '.log'), output / (name + '-integration.log'))
     loader = (scratch / (name + '-load.go.txt')).read_text()

@@ -89,7 +89,7 @@ overlay('compiler/lower/latent_pass_ledger.go', (territory / 'pass_ledger.go.txt
 overlay('compiler/lower/latent_full.go', (territory / 'full.go.txt').read_text())
 overlay('compiler/lower/latent_units.go', (territory / 'units.go.txt').read_text())
 overlay('compiler/lower/latent_witness.go', (territory / 'witness.go.txt').read_text())
-overlay('cohere/libraries/typescript_go/tsc/internal/checker/latent_witness.go', (territory / 'witness_checker.go.txt').read_text())
+overlay('libraries/cohere/libraries/typescript_go/tsc/internal/checker/latent_witness.go', (territory / 'witness_checker.go.txt').read_text())
 if '--witness-tests' in sys.argv[3:]:
     # Production lower tests exercise entry points removed by the guarded overlay.
     # Keep main's overlaid tests and add the in-process witness test.

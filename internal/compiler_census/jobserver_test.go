@@ -56,7 +56,7 @@ func TestEveryNativeBuildIsBoundedByTheProcessJobserver(test *testing.T) {
 		}
 		relative = filepath.ToSlash(relative)
 		if entry.IsDir() {
-			if relative == "cohere" ||
+			if relative == "libraries/cohere" ||
 				relative == "compiler/compiler_job_server" ||
 				entry.Name() == "testdata" ||
 				entry.Name() == "node_modules" ||

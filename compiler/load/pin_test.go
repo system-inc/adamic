@@ -23,7 +23,7 @@ func TestTypeScriptIsThePinnedCommit(test *testing.T) {
 	// guessed path would answer for a checkout that isn't the one cohere declares. submodules.Path opens the root
 	// .gitmodules and, by name, each one under the cohere checkout.
 	// Reads: .gitmodules
-	// Reads: cohere
+	// Reads: libraries/cohere
 	path, pathError := submodules.Path("../..", "TypeScript")
 	if pathError != nil {
 		test.Fatal(pathError)

@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-CORPUS = ROOT / 'cohere/libraries/typescript_go/tsc/testdata/fixtures/compiler'
+CORPUS = ROOT / 'libraries/cohere/libraries/typescript_go/tsc/testdata/fixtures/compiler'
 
 
 def function(text, name):
@@ -57,8 +57,8 @@ def main():
     version = lambda path: subprocess.check_output(['git', '-C', str(path), 'rev-parse', 'HEAD'], text=True).strip()
     evidence = {
         'corpus': str(CORPUS.relative_to(ROOT)),
-        'cohere_commit': version(ROOT / 'cohere'),
-        'typescript_go_commit': version(ROOT / 'cohere/libraries/typescript_go'),
+        'cohere_commit': version(ROOT / 'libraries/cohere'),
+        'typescript_go_commit': version(ROOT / 'libraries/cohere/libraries/typescript_go'),
         'source_sha256': {str(path.relative_to(CORPUS)): hashlib.sha256(path.read_bytes()).hexdigest() for path in (utilities, factory, types, CORPUS / 'factory/baseNodeFactory.ts', CORPUS / 'parser.ts')},
         'cast_counts': 'Use stage3/fixtures/assertions/ledger-summary.json at 5b173f3920ab2c5b7058f0a9fe4b8e4a91f52523; not remeasured',
         'predicate_obligations': 'Use stage3/fixtures/predicates/ledger.json at e42eaf9854563617734ff13987cc27e4e09f78b1; descriptions are not proof verdicts',

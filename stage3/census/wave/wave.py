@@ -49,7 +49,7 @@ def verify():
         paths = {os.fsdecode(row.split(b"\t", 2)[2]) for row in stat.split(b"\0") if row}
         if paths != set(item["paths"]):
             raise ValueError(f"patch paths disagree with manifest: {patch}")
-        if "cohere" in paths:
+        if "libraries/cohere" in paths:
             raise ValueError(f"{item['name']} changes cohere; the box only lays one cohere pin")
     return manifest
 
@@ -136,7 +136,7 @@ class Wave:
         self.build_seeds = {}
         self.locks = {}
         self.archive = root / "base.tar"
-        self.cohere = root / "cohere"
+        self.cohere = root / "libraries/cohere"
         self.store = root / "restricted"
         self.cpu = min(16, max(1, len(os.sched_getaffinity(0)) // 4))
         self.memory = memory_bytes()
@@ -145,7 +145,7 @@ class Wave:
 
     def setup(self):
         subprocess.run(("git", "archive", "-o", self.archive, self.manifest["base"]), check=True)
-        shutil.copytree(self.repo / "cohere", self.cohere, symlinks=True,
+        shutil.copytree(self.repo / "libraries/cohere", self.cohere, symlinks=True,
                         ignore=shutil.ignore_patterns(".git"))
 
     def environment(self, scratch, store):
@@ -183,8 +183,8 @@ class Wave:
                 names = ", ".join(self.heads[i - 1]["name"] for i in patches)
                 raise ValueError(f"cannot apply {self.heads[number - 1]['name']} in [{names}]: "
                                  f"{result.stderr.strip()}")
-        (directory / "cohere").rmdir()
-        (directory / "cohere").symlink_to(self.cohere, target_is_directory=True)
+        (directory / "libraries/cohere").rmdir()
+        (directory / "libraries/cohere").symlink_to(self.cohere, target_is_directory=True)
         (directory / "stage3/api/node_modules").symlink_to(self.repo / "stage3/api/node_modules",
                                                           target_is_directory=True)
 
