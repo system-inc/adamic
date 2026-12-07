@@ -1,8 +1,11 @@
 package build_cache
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"maps"
+	"os"
 	"slices"
 	"sync/atomic"
 	"time"
@@ -122,23 +125,50 @@ func applyRetirements(cache, nameKey string, plan map[string]map[string]readSet)
 		cache,
 		fmt.Sprintf("which read a product that reads %s back through recorded sets", nameKey[:min(12, len(nameKey))]),
 		plan,
+		nil,
 	)
 }
 
 // retireSets is applyRetirements for any reason: because is what each set's line in the build's log says after its
-// recording time.
-func retireSets(cache, because string, plan map[string]map[string]readSet) error {
-	for _, owner := range slices.Sorted(maps.Keys(plan)) {
+// recording time. With traces named (retireTraces) a file drops only the sets of those traces, whatever other set shares
+// an identity with one of them.
+//
+// It gives up every product's sets or none: before it writes anything it keeps each file as it stands, and when a write
+// fails it puts back the files it already wrote, so a failure never leaves some of a trace's sets retired and the rest
+// reading them. The count and the log lines come after the last write.
+func retireSets(cache, because string, plan map[string]map[string]readSet, traces []string) error {
+	owners := slices.Sorted(maps.Keys(plan))
+	kept := map[string][]byte{}
+	for _, owner := range owners {
+		content, readError := os.ReadFile(readsPath(cache, owner))
+		switch {
+		case errors.Is(readError, fs.ErrNotExist):
+			kept[owner] = nil
+		case readError != nil:
+			return fmt.Errorf("reading product %s's sets before retiring them: %w", owner[:min(12, len(owner))], readError)
+		default:
+			kept[owner] = content
+		}
+	}
+	for index, owner := range owners {
 		ids := map[string]bool{}
 		for id := range plan[owner] {
 			ids[id] = true
 		}
 		if withReadsError := withReads(cache, owner, func(file *readsFile) error {
-			file.retire(ids)
+			file.retire(ids, traces)
 			return nil
 		}); withReadsError != nil {
-			return fmt.Errorf("retiring product %s's sets: %w", owner[:min(12, len(owner))], withReadsError)
+			failure := fmt.Errorf("retiring product %s's sets: %w", owner[:min(12, len(owner))], withReadsError)
+			for _, written := range owners[:index+1] {
+				if restoreError := restoreReads(cache, written, kept[written]); restoreError != nil {
+					failure = errors.Join(failure, restoreError)
+				}
+			}
+			return failure
 		}
+	}
+	for _, owner := range owners {
 		for _, id := range slices.Sorted(maps.Keys(plan[owner])) {
 			set := plan[owner][id]
 			note(
@@ -150,6 +180,36 @@ func retireSets(cache, because string, plan map[string]map[string]readSet) error
 			)
 			setsRetired.Add(1)
 		}
+	}
+	return nil
+}
+
+// restoreReads puts nameKey's read set file in cache back as content, the bytes it held before a retirement wrote it, or
+// takes it away when it held none (content nil), writing as withReads does: whole, by rename.
+func restoreReads(cache, nameKey string, content []byte) error {
+	path := readsPath(cache, nameKey)
+	if content == nil {
+		if removeError := os.Remove(path); removeError != nil && !errors.Is(removeError, fs.ErrNotExist) {
+			return fmt.Errorf("putting product %s's sets back: %w", nameKey[:min(12, len(nameKey))], removeError)
+		}
+		return nil
+	}
+	temporary, createError := os.CreateTemp(cache, ".reads-")
+	if createError != nil {
+		return fmt.Errorf("putting product %s's sets back: %w", nameKey[:min(12, len(nameKey))], createError)
+	}
+	_, writeError := temporary.Write(content)
+	if writeError == nil {
+		writeError = temporary.Close()
+	}
+	if writeError == nil {
+		writeError = os.Rename(temporary.Name(), path)
+	}
+	if writeError != nil {
+		return errors.Join(
+			fmt.Errorf("putting product %s's sets back: %w", nameKey[:min(12, len(nameKey))], writeError),
+			os.Remove(temporary.Name()),
+		)
 	}
 	return nil
 }

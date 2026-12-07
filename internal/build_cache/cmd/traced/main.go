@@ -208,20 +208,6 @@ func run(command []string, report string) (int, error) {
 	if temporaryDirectoryError != nil {
 		return 0, temporaryDirectoryError
 	}
-	// A retry gives up the sets of the run it follows, which was refused, before it starts, so it builds the products
-	// that run left again and records its own sets of them (build_cache.RetireTraces). Only the one trace id it names
-	// is retired, and what it can't retire it leaves as it was: the run goes on and a ring refuses as it always did.
-	traces, retireRequestedError := build_cache.RetireRequested()
-	if retireRequestedError != nil {
-		return 0, retireRequestedError
-	}
-	if len(traces) > 0 {
-		if retired, why := build_cache.RetireTraces(cache, traces, filepath.Base(directory)); why != "" {
-			complain(fmt.Sprintf("traced: kept the read sets of trace %s: %s", strings.Join(traces, ", "), why))
-		} else {
-			complain(fmt.Sprintf("traced: retired %d read sets of trace %s before this run", retired, strings.Join(traces, ", ")))
-		}
-	}
 	pipe := filepath.Join(directory, "trace.fifo")
 	if mkfifoError := syscall.Mkfifo(pipe, 0o600); mkfifoError != nil {
 		return 0, mkfifoError
@@ -237,6 +223,21 @@ func run(command []string, report string) (int, error) {
 	if os.Getenv("GOENV") == "" {
 		if setGoEnvironmentError := os.Setenv("GOENV", "off"); setGoEnvironmentError != nil {
 			return 0, fmt.Errorf("turning GOENV off: %w", setGoEnvironmentError)
+		}
+	}
+	// A retry gives up the sets of the run it follows, which was refused, before it starts, so it builds the products
+	// that run left again and records its own sets of them (build_cache.RetireTraces). Only the trace ids it names are
+	// retired, and what it can't retire it leaves as it was: the run goes on and a ring refuses as it always did. It
+	// comes after every refusal that ends the run before its command starts, so a retry that never runs gives up nothing.
+	traces, retireRequestedError := build_cache.RetireRequested()
+	if retireRequestedError != nil {
+		complain("traced: retiring nothing:", retireRequestedError)
+	}
+	if len(traces) > 0 {
+		if retired, why := build_cache.RetireTraces(cache, traces, filepath.Base(directory)); why != "" {
+			complain(fmt.Sprintf("traced: kept the read sets of trace %s: %s", strings.Join(traces, ", "), why))
+		} else {
+			complain(fmt.Sprintf("traced: retired %d read sets of trace %s before this run", retired, strings.Join(traces, ", ")))
 		}
 	}
 	type settled struct {

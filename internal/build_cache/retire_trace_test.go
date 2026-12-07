@@ -22,7 +22,10 @@ const noProductValue = "bbbbbbbbbbbbbbbb"
 const tracedSetsOfT1 = 12
 
 // lostValueWhy is what RetireTraces says when a reader outside the traces would lose the value it recorded.
-const lostValueWhy = "by a value only the traces' set gives"
+const lostValueWhy = "by a value only the traces' sets give the lookup"
+
+// guardedSetsOfT1 is how many sets of trace t1 writeReaderOfProductThree writes, both in product three.
+const guardedSetsOfT1 = 2
 
 // tracedKey is a key whose first four hex digits are number, so the twelve characters a message names a key by tell one
 // from the next.
@@ -99,18 +102,108 @@ func writeTracedChain(test *testing.T, cache string) map[int][]readSet {
 	return retiring
 }
 
-// madeProduct makes the product a set of key key gives: a directory under the key in cache holding content as its one
-// file. It says what a `product` entry records of that product, through the same digest the lookup reads. The digest
-// is kept beside the product as the lookup keeps it, so a snapshot taken after this one holds it.
-func madeProduct(test *testing.T, cache, key, content string) string {
+// madeSet records into cache, as nameKey's newest set, a set of trace that reads reads (entries that read no product,
+// or product entries by name key with no value yet), and makes its product: the set evaluates on rig's tree
+// (evaluate), its key is the key it evaluated to, each entry carries shortValue of what it evaluated to (as
+// recordUnion fills them), and a directory under that key in cache holds content as its one file, so the lookup finds
+// the product where the set's evaluation puts it. A product entry needs the upstream's product to exist already, so
+// products are made in dependency order, and it takes the value of the newest set of its upstream whose product
+// exists at that moment. It returns the set and the value a `product` entry reading it records: shortValue of
+// productDigest of that directory. Two sets of one product need different keys, so they differ in an entry the tree
+// values differently.
+func madeSet(
+	test *testing.T,
+	rig *rig,
+	cache, nameKey, trace, content string,
+	pinned bool,
+	reads ...readEntry,
+) (readSet, string) {
 	test.Helper()
-	directory := filepath.Join(cache, key)
-	write(test, directory, "out", content)
-	digest, digestError := productDigest(directory)
+	set := readSet{
+		Recorded: retireOld,
+		Trace:    trace,
+		Entries:  sortedEntries([]readEntry{{Kind: "content", Path: "go.mod"}}, reads),
+	}
+	forgetHeldForLife()
+	evaluated, evaluateError := evaluate(rig.root, cache, nameKey, set, 0, nil)
+	if evaluateError != nil {
+		test.Fatalf("product %s's set of trace %s doesn't evaluate on the tree: %v", nameKey[:12], trace, evaluateError)
+	}
+	set.Key = evaluated.key
+	for index := range set.Entries {
+		set.Entries[index].Value = shortValue(evaluated.values[index])
+	}
+	write(test, filepath.Join(cache, set.Key), "out", content)
+	digest, digestError := productDigest(filepath.Join(cache, set.Key))
 	if digestError != nil {
 		test.Fatal(digestError)
 	}
-	return shortValue(digest)
+	if pinned {
+		set.Pinned = pinTree(cache)
+	}
+	file, loadReadsError := loadReads(cache, nameKey)
+	if loadReadsError != nil {
+		test.Fatal(loadReadsError)
+	}
+	file.Sets = append([]readSet{set}, file.Sets...)
+	writeReadsFile(test, cache, nameKey, file)
+	return set, shortValue(digest)
+}
+
+// writeReaderOfProductThree writes into rig's cache the layout the guard's tests share, and leaves out the rest of
+// writeTracedChain since nothing here reads it. Product three holds, newest first, a pinned set of t1 and a loose one
+// of t1 (reading notes.txt), both giving the bytes x, and under them a stand-in set of t0 (reading source/a.c, so its
+// key is its own) whose product holds standInContent. Product seven holds one set of t0 that reads product three by
+// readKind, which values product three as the pinned set of t1 does, since it is the newest whose product exists. It
+// returns the stand-in, the two sets of t1 (guardedSetsOfT1) and the reader.
+func writeReaderOfProductThree(
+	test *testing.T,
+	rig *rig,
+	standInContent, readKind string,
+) (readSet, []readSet, readSet) {
+	test.Helper()
+	standIn, _ := madeSet(
+		test,
+		rig,
+		rig.cache,
+		tracedProduct(3),
+		"t0",
+		standInContent,
+		false,
+		readEntry{Kind: "content", Path: "source/a.c"},
+	)
+	loose, _ := madeSet(
+		test,
+		rig,
+		rig.cache,
+		tracedProduct(3),
+		"t1",
+		"x",
+		false,
+		readEntry{Kind: "content", Path: "notes.txt"},
+	)
+	pinned, bytesValue := madeSet(test, rig, rig.cache, tracedProduct(3), "t1", "x", true)
+	reader, _ := madeSet(
+		test,
+		rig,
+		rig.cache,
+		tracedProduct(7),
+		"t0",
+		"reader",
+		false,
+		readEntry{Kind: readKind, Path: tracedProduct(3)},
+	)
+	// The reader records what the pinned set of t1 gives, so a retire of t1 leaves it asking the stand-in.
+	want := bytesValue
+	if readKind == productKeyKind {
+		want = shortValue(pinned.Key)
+	}
+	if index := slices.IndexFunc(reader.Entries, func(entry readEntry) bool {
+		return entry.Path == tracedProduct(3)
+	}); index < 0 || reader.Entries[index].Value != want {
+		test.Fatalf("the reader of product three records %+v, want %s, the pinned set of t1's", reader.Entries, want)
+	}
+	return standIn, []readSet{pinned, loose}, reader
 }
 
 // tracedIdentities is the identities of sets, sorted, as a file lists them in Retired.
@@ -172,11 +265,12 @@ func retireTakesNothing(test *testing.T, cache string, traces []string, own, why
 // reason; after it no file holds a set of t1, product three keeps its t0 set and product seven its own, every
 // product's file lists the identities it gave up, the ring is gone and the retired counter is up by twelve. Mutants:
 // only the first set of each product's file retired (the second set of each is still there); every trace but the
-// caller's own retired (the t0 sets go with them).
-// Not parallel: readsAlone sets the output directory and build log variables through test.Setenv.
+// caller's own retired (the t0 sets go with them). The readers of product seven value no product the lookup finds, so
+// the guard ignores them; the rig gives the guard a tree to ask on.
+// Not parallel: newRig changes the working directory and the build environment.
 func TestATracesSetsAreRetiredTogetherWhateverTheirPins(test *testing.T) {
-	readsAlone(test)
-	cache := test.TempDir()
+	rig := newRig(test)
+	cache := rig.cache
 	retiring := writeTracedChain(test, cache)
 	if readsBackTo(cache, tracedProduct(6), tracedProduct(1)) == "" {
 		test.Fatal("the chain built for the test reads no way from product six back to product one")
@@ -218,22 +312,23 @@ func TestATracesSetsAreRetiredTogetherWhateverTheirPins(test *testing.T) {
 	}
 }
 
-// A retire is given up when a set of another trace reads a product by a value only the retired set gives. Product
-// three's pinned set of t1 has its product in the cache, bytes x, and product seven's set of t0 reads product three by
-// the digest value of those bytes; product three's only other set, of t0, has no product there, so nothing else gives
-// the value. RetireTraces for t1 gives up none, says which set reads which product, changes no file and counts none.
-// Mutant: readersKeepTheirValues returning "" at once (the guard dropped: the twelve sets are retired).
-// Not parallel: readsAlone sets the output directory and build log variables through test.Setenv.
+// A retire is given up when a set of another trace reads a product by a value only the retired sets give the lookup.
+// Product three holds two sets of t1 whose product has the bytes x and a stand-in set of t0 whose product has the bytes
+// y, and product seven's set of t0 reads product three by the value of x, which the lookup finds through the newest set
+// of t1. Without the sets of t1 the lookup finds y, so the reader would lose its value. RetireTraces for t1 gives up
+// none, says which set reads which product, changes no file and counts none. Only the layout product three and seven
+// need is built (writeReaderOfProductThree): nothing of the chain's other products is read here.
+// Mutants: readersKeepTheirValues returning "" at its start (the guard dropped: the two sets are retired), the
+// `hiddenTraces.Store(&traces)` taken out (the lookup finds the sets of t1 in both passes, so nothing is lost and the
+// two sets are retired), and `entryValued` true once the lookup finds any product (the stand-in's y counts as the
+// value).
+// Not parallel: newRig changes the working directory and the build environment.
 func TestARetireIsGivenUpWhenAnotherTracesReaderWouldLoseItsValue(test *testing.T) {
-	readsAlone(test)
-	cache := test.TempDir()
-	writeTracedChain(test, cache)
-	value := madeProduct(test, cache, tracedSetKey(3, 1), "x")
-	reader := tracedReader(readEntry{Kind: "product", Path: tracedProduct(3), Value: value})
-	writeReadsFile(test, cache, tracedProduct(7), readsFile{Sets: []readSet{reader}})
+	rig := newRig(test)
+	_, _, reader := writeReaderOfProductThree(test, rig, "y", "product")
 	// The reason names the reader's product and set and the product it reads, each by its first twelve characters.
-	retireTakesNothing(test, cache, []string{"t1"}, "t2", lostValueWhy)
-	_, why := RetireTraces(cache, []string{"t1"}, "t2")
+	retireTakesNothing(test, rig.cache, []string{"t1"}, "t2", lostValueWhy)
+	_, why := RetireTraces(rig.cache, []string{"t1"}, "t2")
 	for _, named := range []string{tracedProduct(7)[:12], reader.Key[:12], tracedProduct(3)[:12]} {
 		if !strings.Contains(why, named) {
 			test.Errorf("the reason %q doesn't name %s", why, named)
@@ -241,71 +336,97 @@ func TestARetireIsGivenUpWhenAnotherTracesReaderWouldLoseItsValue(test *testing.
 	}
 }
 
-// A value another set of the product also gives holds the retire no more: the same layout as the one before, a reader
-// of product three recording the value of a pinned set of t1 that exists in the cache, and each row says what else
-// product three has. Another set of t0 whose product has the same bytes gives the value too (a reproducible product
-// read by name from yesterday's traces), so the retire goes ahead and all twelve sets go, product three's t0 set
-// staying. A set of t0 whose product has other bytes gives another value, so the reader would lose its own: refused.
-// A reader of kind `product key` records the key of the retired set, which no other set has even when its product
-// exists: refused. Mutants: any reader of a retired name key refusing, whatever another set gives (the first row is
-// refused); a value matched by whether the product exists, not by what it values as (the second row is retired).
-// Not parallel: readsAlone sets the output directory and build log variables through test.Setenv.
+// A value another set of the product also gives the lookup holds the retire no more: the layout of the test before
+// (writeReaderOfProductThree), a reader of product three recording the value of its pinned set of t1, and each row says
+// what the stand-in set of t0 gives. A stand-in whose product has the same bytes and evaluates on the tree gives the
+// value too (a reproducible product read by name from yesterday's traces), so the retire goes ahead: the two sets of t1
+// go and product three's stand-in and product seven's reader stay. A stand-in whose product has other bytes gives
+// another value, so the reader would lose its own: refused. A reader of kind `product key` records the key of the
+// retired set, which no other set has even when the stand-in's product has the same bytes: refused. Mutant: the guard
+// refusing every reader of a retired name key, whatever another set gives (the second row is refused).
+// Not parallel: newRig changes the working directory and the build environment.
 func TestAReadersValueAnotherSetAlsoGivesDoesNotHoldTheRetire(test *testing.T) {
-	readsAlone(test)
 	for _, testCase := range []struct {
-		name    string
-		made    func(test *testing.T, cache string) readEntry
-		retires bool
+		name           string
+		standInContent string
+		readKind       string
+		retires        bool
 	}{
-		{"another set gives the same bytes", func(test *testing.T, cache string) readEntry {
-			value := madeProduct(test, cache, tracedSetKey(3, 1), "x")
-			madeProduct(test, cache, tracedSetKey(3, 3), "x")
-			return readEntry{Kind: "product", Path: tracedProduct(3), Value: value}
-		}, true},
-		{"another set's product has other bytes", func(test *testing.T, cache string) readEntry {
-			value := madeProduct(test, cache, tracedSetKey(3, 1), "x")
-			madeProduct(test, cache, tracedSetKey(3, 3), "y")
-			return readEntry{Kind: "product", Path: tracedProduct(3), Value: value}
-		}, false},
-		{"a product key no other set has", func(test *testing.T, cache string) readEntry {
-			madeProduct(test, cache, tracedSetKey(3, 1), "x")
-			madeProduct(test, cache, tracedSetKey(3, 3), "x")
-			return readEntry{Kind: productKeyKind, Path: tracedProduct(3), Value: shortValue(tracedSetKey(3, 1))}
-		}, false},
+		{"the stand-in's product has other bytes", "y", "product", false},
+		{"the stand-in's product has the same bytes and evaluates", "x", "product", true},
+		{"a product key no other set has", "x", productKeyKind, false},
 	} {
-		cache := test.TempDir()
-		writeTracedChain(test, cache)
-		reader := tracedReader(testCase.made(test, cache))
-		writeReadsFile(test, cache, tracedProduct(7), readsFile{Sets: []readSet{reader}})
-		if !testCase.retires {
-			retireTakesNothing(test, cache, []string{"t1"}, "t2", lostValueWhy)
-			continue
-		}
-		retiredBefore := setsRetired.Load()
-		count, why := RetireTraces(cache, []string{"t1"}, "t2")
-		if count != tracedSetsOfT1 || why != "" {
-			test.Errorf(
-				"%s: RetireTraces gave up %d sets with reason %q, want %d and none",
-				testCase.name,
-				count,
-				why,
-				tracedSetsOfT1,
+		test.Run(testCase.name, func(test *testing.T) {
+			rig := newRig(test)
+			standIn, retiring, reader := writeReaderOfProductThree(
+				test,
+				rig,
+				testCase.standInContent,
+				testCase.readKind,
 			)
-		}
-		if held := setsOfTrace(test, cache, "t1"); len(held) != 0 {
-			test.Errorf("%s: the files still hold sets of t1: %q", testCase.name, held)
-		}
-		if held := setsOfTrace(test, cache, "t0"); len(held) != 2 {
-			test.Errorf(
-				"%s: the files hold the sets of t0 %q, want product three's and product seven's",
-				testCase.name,
-				held,
-			)
-		}
-		if retired := setsRetired.Load() - retiredBefore; retired != tracedSetsOfT1 {
-			test.Errorf("%s: %d sets counted retired, want %d", testCase.name, retired, tracedSetsOfT1)
-		}
+			if !testCase.retires {
+				retireTakesNothing(test, rig.cache, []string{"t1"}, "t2", lostValueWhy)
+				return
+			}
+			retiredBefore := setsRetired.Load()
+			count, why := RetireTraces(rig.cache, []string{"t1"}, "t2")
+			if count != guardedSetsOfT1 || why != "" {
+				test.Errorf("RetireTraces gave up %d sets with reason %q, want %d", count, why, guardedSetsOfT1)
+			}
+			if held := setsOfTrace(test, rig.cache, "t1"); len(held) != 0 {
+				test.Errorf("the files still hold sets of t1: %q", held)
+			}
+			for number, want := range map[int]readSet{3: standIn, 7: reader} {
+				file, loadReadsError := loadReads(rig.cache, tracedProduct(number))
+				if loadReadsError != nil || len(file.Sets) != 1 || file.Sets[0].Key != want.Key {
+					test.Errorf(
+						"product %d holds %+v (%v), want the set of t0 %s alone",
+						number,
+						file.Sets,
+						loadReadsError,
+						want.Key[:12],
+					)
+				}
+			}
+			file, loadReadsError := loadReads(rig.cache, tracedProduct(3))
+			if want := tracedIdentities(retiring...); loadReadsError != nil || !slices.Equal(file.Retired, want) {
+				test.Errorf("product three lists %q as retired (%v), want %q", file.Retired, loadReadsError, want)
+			}
+			if retired := setsRetired.Load() - retiredBefore; retired != guardedSetsOfT1 {
+				test.Errorf("%d sets counted retired, want %d", retired, guardedSetsOfT1)
+			}
+		})
 	}
+}
+
+// A stand-in the lookup would not use is no value for a reader to keep: the layout of the second row before, but the
+// stand-in's recorded key is not the key it evaluates to. Its product is at the stored key, with the same bytes, and
+// nothing is at the key it evaluates to, so counting the stored key's product would let the retire go ahead while the
+// lookup, which finds a product where a set evaluates to, finds none and leaves the reader with no value. RetireTraces
+// for t1 gives up none and changes no file. Mutants: `entryValued` true once the lookup finds any product, and the
+// `hiddenTraces.Store(&traces)` taken out (each is retired here, as the first row of the test before is).
+// Not parallel: newRig changes the working directory and the build environment.
+func TestARetireTakesNothingWhenAStandInTheLookupWouldNotUseIsTheOnlyOtherWay(test *testing.T) {
+	rig := newRig(test)
+	standIn, _, _ := writeReaderOfProductThree(test, rig, "x", "product")
+	storedKey := tracedSetKey(3, 4)
+	if renameError := os.Rename(
+		filepath.Join(rig.cache, standIn.Key),
+		filepath.Join(rig.cache, storedKey),
+	); renameError != nil {
+		test.Fatal(renameError)
+	}
+	file, loadReadsError := loadReads(rig.cache, tracedProduct(3))
+	if loadReadsError != nil {
+		test.Fatal(loadReadsError)
+	}
+	index := slices.IndexFunc(file.Sets, func(set readSet) bool { return set.Key == standIn.Key })
+	if index < 0 {
+		test.Fatalf("product three holds no set of key %s: %+v", standIn.Key[:12], file.Sets)
+	}
+	file.Sets[index].Key = storedKey
+	writeReadsFile(test, rig.cache, tracedProduct(3), file)
+	retireTakesNothing(test, rig.cache, []string{"t1"}, "t2", lostValueWhy)
 }
 
 // A retire gives up nothing, changes no file and counts none when a set of the traces was recorded since this process
@@ -430,21 +551,119 @@ func TestRetiredByTraceInAnOutputDirectoryTheCacheStillHoldsIsLeftOutOfTheUnion(
 	}
 }
 
+// A retire whose write fails leaves every file as it was: products one to six hold sets of t1 (the chain), and a
+// directory where the lock file of one product belongs makes that product's write fail (withReads opens the path as a
+// file). Each row fails a product's write, the second owner's (product one's write has landed by then and is put back)
+// and the first's. RetireTraces gives up none and says which product it was retiring, every file of the cache is as it
+// was, none is counted retired and every set of t1 is still there. Mutant: the loop of `retireSets` that puts the
+// files back taking `owners[:0]` (the second row's product one stays written: red there).
+// Not parallel: newRig changes the working directory and the build environment.
+func TestARetireThatCannotWriteASecondOwnersFileLeavesEveryFileAsItWas(test *testing.T) {
+	for _, testCase := range []struct {
+		name   string
+		failed int
+	}{
+		{"the second owner's write fails", 2},
+		{"the first owner's write fails", 1},
+	} {
+		test.Run(testCase.name, func(test *testing.T) {
+			rig := newRig(test)
+			writeTracedChain(test, rig.cache)
+			if createDirectoryError := os.Mkdir(
+				filepath.Join(rig.cache, tracedProduct(testCase.failed)+".reads.lock"),
+				0o755,
+			); createDirectoryError != nil {
+				test.Fatal(createDirectoryError)
+			}
+			retireTakesNothing(test, rig.cache, []string{"t1"}, "t2", "retiring product")
+			if held := setsOfTrace(test, rig.cache, "t1"); len(held) != tracedSetsOfT1 {
+				test.Errorf("%d sets of t1 are held after the failure, want %d: %q", len(held), tracedSetsOfT1, held)
+			}
+			for number := 1; number <= 6; number++ {
+				file, loadReadsError := loadReads(rig.cache, tracedProduct(number))
+				if loadReadsError != nil || len(file.Retired) != 0 {
+					test.Errorf("product %d lists %q as retired (%v), want none", number, file.Retired, loadReadsError)
+				}
+			}
+		})
+	}
+}
+
+// A retire drops only the named trace's set when another trace holds one with the same key and entries: product one
+// holds a set of t1 and a set of t0 with one key and one list of entries, so one identity (setId hashes neither the
+// trace), both written as they are, and product two holds a set of t1. RetireTraces for t1 gives up two sets, product
+// one holds the set of t0 alone and its file doesn't list the identity as retired (the set of t0 holds it), and product
+// two holds none and lists its own. Mutant: `file.retire(ids, traces)` in `retireSets` called with nil traces, so a set
+// goes by its identity alone (product one's set of t0 goes with the other).
+// Not parallel: newRig changes the working directory and the build environment.
+func TestARetireDropsOnlyTheNamedTracesSetWhenAnotherTraceHoldsOneWithTheSameKeyAndEntries(test *testing.T) {
+	rig := newRig(test)
+	byT1, byT0 := tracedSet("t1", tracedSetKey(1, 1)), tracedSet("t0", tracedSetKey(1, 1))
+	if setId(byT1) != setId(byT0) {
+		test.Fatal("the two sets of product one don't share an identity")
+	}
+	other := tracedSet("t1", tracedSetKey(2, 1))
+	writeReadsFile(test, rig.cache, tracedProduct(1), readsFile{Sets: []readSet{byT1, byT0}})
+	writeReadsFile(test, rig.cache, tracedProduct(2), readsFile{Sets: []readSet{other}})
+	retiredBefore := setsRetired.Load()
+	count, why := RetireTraces(rig.cache, []string{"t1"}, "t2")
+	if count != 2 || why != "" {
+		test.Fatalf("RetireTraces gave up %d sets with reason %q, want 2 and none", count, why)
+	}
+	one, loadOneError := loadReads(rig.cache, tracedProduct(1))
+	if loadOneError != nil || len(one.Sets) != 1 || one.Sets[0].Trace != "t0" || one.Sets[0].Key != byT0.Key {
+		test.Errorf("product one holds %+v (%v), want the set of t0 alone", one.Sets, loadOneError)
+	}
+	if slices.Contains(one.Retired, setId(byT0)) {
+		test.Errorf("product one lists %q as retired, which names the set of t0 it still holds", one.Retired)
+	}
+	two, loadTwoError := loadReads(rig.cache, tracedProduct(2))
+	if loadTwoError != nil || len(two.Sets) != 0 || !slices.Equal(two.Retired, tracedIdentities(other)) {
+		test.Errorf(
+			"product two holds %+v and lists %q as retired (%v), want no set and its own",
+			two.Sets,
+			two.Retired,
+			loadTwoError,
+		)
+	}
+	if retired := setsRetired.Load() - retiredBefore; retired != 2 {
+		test.Errorf("%d sets counted retired, want 2", retired)
+	}
+}
+
 // RetireRequested is the ids RetireVariable names, trimmed, sorted and each once, and the variable is out of the
-// environment after it: " b ,a,,b" is a and b, the variable is not set afterwards, and an unset variable names none.
-// Mutants: the ids not sorted; not each once; not trimmed; the variable left in the environment.
+// environment after it: " 20261207T083959Z-2 ,20261207T083959Z-1,,20261207T083959Z-2" is the two trace ids, the
+// variable is not set afterwards, and an unset variable names none. A variable holding one id that is no trace
+// directory's name returns no id at all and an error naming it, and is taken out too, so a malformed list retires
+// nothing. Mutants: the ids not sorted; not each once; not trimmed; the variable left in the environment; the id's
+// pattern check dropped (the bad id is returned and no error is).
 // Not parallel: test.Setenv sets the variable.
 func TestRetireRequestedReadsTheVariableOnceAndTakesItOut(test *testing.T) {
-	test.Setenv(RetireVariable, " b ,a,,b")
+	first, second := "20261207T083959Z-1", "20261207T083959Z-2"
+	test.Setenv(RetireVariable, " "+second+" ,"+first+",,"+second)
 	traces, retireRequestedError := RetireRequested()
 	if retireRequestedError != nil {
 		test.Fatal(retireRequestedError)
 	}
-	if !slices.Equal(traces, []string{"a", "b"}) {
-		test.Errorf("RetireRequested is %q, want a and b", traces)
+	if !slices.Equal(traces, []string{first, second}) {
+		test.Errorf("RetireRequested is %q, want %q and %q", traces, first, second)
 	}
 	if value, present := os.LookupEnv(RetireVariable); present {
 		test.Errorf("the variable is still in the environment, holding %q", value)
+	}
+	test.Setenv(RetireVariable, first+",not-a-trace")
+	traces, retireRequestedError = RetireRequested()
+	if len(traces) != 0 ||
+		retireRequestedError == nil ||
+		!strings.Contains(retireRequestedError.Error(), "not-a-trace") {
+		test.Errorf(
+			"with a bad id RetireRequested is %q (%v), want no ids and an error naming not-a-trace",
+			traces,
+			retireRequestedError,
+		)
+	}
+	if value, present := os.LookupEnv(RetireVariable); present {
+		test.Errorf("a variable with a bad id is still in the environment, holding %q", value)
 	}
 	test.Setenv(RetireVariable, "")
 	if unsetError := os.Unsetenv(RetireVariable); unsetError != nil {

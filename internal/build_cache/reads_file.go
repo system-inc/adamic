@@ -23,9 +23,14 @@ type readsFile struct {
 	applied map[string]bool
 }
 
-// retire drops from file every set whose identity is in ids, and records each id as retired by this write.
-func (file *readsFile) retire(ids map[string]bool) {
-	file.Sets = slices.DeleteFunc(file.Sets, func(set readSet) bool { return ids[setId(set)] })
+// retire drops from file every set whose identity is in ids, and records each id as retired by this write. With traces
+// named it drops only those sets of the traces: an identity hashes a set's key and entries and never its trace, so a
+// set of another trace with the same key and entries stays, and the id is then not recorded as retired (settleRetired
+// leaves out an identity a set in the file holds).
+func (file *readsFile) retire(ids map[string]bool, traces []string) {
+	file.Sets = slices.DeleteFunc(file.Sets, func(set readSet) bool {
+		return ids[setId(set)] && (traces == nil || slices.Contains(traces, set.Trace))
+	})
 	if file.applied == nil {
 		file.applied = map[string]bool{}
 	}
