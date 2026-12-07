@@ -1,5 +1,0 @@
-Traceback (most recent call last):
-  File "/tmp/meter-ledger-drop-refused-or7hnkwe/validation/lower-ledger.py", line 51, in <module>
-    assert site_counts[kind] == expected, (kind, site_counts[kind], expected)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError: ('Refused', 0, 4149)

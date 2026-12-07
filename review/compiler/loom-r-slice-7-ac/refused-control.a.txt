@@ -1,2 +1,0 @@
-interface Dictionary { [key: string]: string; }
-console.log('control');

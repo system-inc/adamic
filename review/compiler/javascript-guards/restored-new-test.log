@@ -1,6 +1,0 @@
-=== RUN   TestViewMixedUnionSelectsNumber
-=== PAUSE TestViewMixedUnionSelectsNumber
-=== CONT  TestViewMixedUnionSelectsNumber
---- PASS: TestViewMixedUnionSelectsNumber (0.06s)
-PASS
-ok  	github.com/system-inc/adamic/internal/javascript	0.060s

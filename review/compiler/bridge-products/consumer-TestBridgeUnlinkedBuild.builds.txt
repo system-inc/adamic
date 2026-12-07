@@ -1,2 +1,0 @@
-build bridge-test-stage0 6430d092d416 hit 0.04
-build bridge-test-stage0 6430d092d416 hit 0.03

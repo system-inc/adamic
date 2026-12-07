@@ -1,2 +1,0 @@
-mutant test exit=1
-mutant diff exit=1

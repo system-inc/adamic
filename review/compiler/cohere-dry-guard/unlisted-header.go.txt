@@ -1,2 +1,0 @@
-// Lifted from cohere
-package internal

@@ -1,6 +1,0 @@
-=== RUN   TestCallTargetReaders
-=== PAUSE TestCallTargetReaders
-=== CONT  TestCallTargetReaders
---- PASS: TestCallTargetReaders (19.36s)
-PASS
-ok  	github.com/system-inc/adamic/internal/ir	19.372s

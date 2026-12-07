@@ -1,5 +1,0 @@
-=== RUN   TestSharedCommandRuntimeCannotBuildItsOwnersArchive
-=== PAUSE TestSharedCommandRuntimeCannotBuildItsOwnersArchive
-=== CONT  TestSharedCommandRuntimeCannotBuildItsOwnersArchive
---- PASS: TestSharedCommandRuntimeCannotBuildItsOwnersArchive (3.70s)
-PASS

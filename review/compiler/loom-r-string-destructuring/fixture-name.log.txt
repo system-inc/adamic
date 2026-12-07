@@ -1,2 +1,0 @@
-TestNativeAgreesWithNode_097
-ok  	github.com/system-inc/adamic/internal/oracle	0.009s

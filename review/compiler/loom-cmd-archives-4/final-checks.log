@@ -1,3 +1,0 @@
-cmd/adamic/runtimes_test.go: gofmt clean
-cmd/adamic/runtime_owners_test.go: gofmt clean
-main product order unchanged except the two owner waits

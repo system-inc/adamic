@@ -1,3 +1,0 @@
-testing: warning: no tests to run
-PASS
-ok  	github.com/system-inc/adamic/internal/native/runtimeproducts	0.006s [no tests to run]

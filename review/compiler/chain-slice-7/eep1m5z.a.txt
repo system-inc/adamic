@@ -1,2 +1,0 @@
-function size(entry: [string] | [string, number]): number { return entry.length; }
-console.log(`${size(['a'])} ${size(['b', 2])}`);

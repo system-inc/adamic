@@ -1,2 +1,0 @@
-go: warning: "./stage3/meter/..." matched no packages
-no packages to test

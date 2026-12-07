@@ -1,4 +1,0 @@
-=== RUN   TestAnArchivesBuildIsJournaledAsRuntimeproducts
---- PASS: TestAnArchivesBuildIsJournaledAsRuntimeproducts (0.00s)
-PASS
-ok  	github.com/system-inc/adamic/internal/native/runtimeproducts	0.004s

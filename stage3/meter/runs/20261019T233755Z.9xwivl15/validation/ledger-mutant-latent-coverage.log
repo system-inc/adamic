@@ -1,5 +1,0 @@
-Traceback (most recent call last):
-  File "/tmp/meter-ledger-latent-coverage-petzi4xc/validation/lower-ledger.py", line 53, in <module>
-    assert len(coverage) == 79
-           ^^^^^^^^^^^^^^^^^^^
-AssertionError
