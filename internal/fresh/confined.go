@@ -4,8 +4,8 @@ import (
 	"reflect"
 	"slices"
 
+	"github.com/system-inc/adamic/compiler/ir"
 	"github.com/system-inc/adamic/internal/flow"
-	"github.com/system-inc/adamic/internal/ir"
 )
 
 // Confined reports whether the object function's allocation statement makes stays the function's own on

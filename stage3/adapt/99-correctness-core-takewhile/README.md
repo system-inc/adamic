@@ -14,7 +14,7 @@ and existing-index writes; native arrays cannot represent a hole this way.
 ## Change and ownership
 
 Site F42 is the prefix cast at adapted core.ts:2595:16, Refused "a cast the
-runtime can't check" (internal/lower/cast_proof.go:188). Both overloads stay
+runtime can't check" (compiler/lower/cast_proof.go:188). Both overloads stay
 unchanged. The implementation creates `const result: U[] = []`, reads each
 leading element once, breaks when its predicate rejects, pushes the now-narrowed
 U, increments index, and returns result. The cast disappears. The bounded read

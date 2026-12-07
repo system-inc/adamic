@@ -9,10 +9,10 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/lower"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
-	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/compiler/lower"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/compiler/toolchain"
 )
 
 // The fixtures that read or write files, which the shim refuses by design (documentation/wasm.md). They are
@@ -328,7 +328,7 @@ func TestWasiShimContractsAndMutants(test *testing.T) {
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 		test.Skip("set ADAMIC_ORACLE_WASI=1")
 	}
-	original, readError := os.ReadFile(filepath.Join(repository, "internal/native/wasm/shim.mjs"))
+	original, readError := os.ReadFile(filepath.Join(repository, "compiler/native/wasm/shim.mjs"))
 	if readError != nil {
 		test.Fatal(readError)
 	}
@@ -471,7 +471,7 @@ if(mode==='source') {
  console.error('IMPORTS request reactor | '+WebAssembly.Module.imports(module).filter(i=>i.module==='wasi_snapshot_preview1').map(i=>i.name).sort().join(', '));
  let instance;
  if(mode==='shim') {
-  const {wasiShim}=await import(pathToFileURL(root+'/internal/native/wasm/shim.mjs'));
+  const {wasiShim}=await import(pathToFileURL(root+'/compiler/native/wasm/shim.mjs'));
   const shim=wasiShim({stdout:b=>process.stdout.write(b),stderr:b=>process.stderr.write(b)});
   instance=await WebAssembly.instantiate(module,shim.imports); shim.attach(instance); instance.exports._initialize();
  } else {
@@ -582,7 +582,7 @@ func TestWasiShimClockReadsTheHost(test *testing.T) {
 		)
 	}
 	// The same runner over a shim whose clock returns without writing the time.
-	original, readError := os.ReadFile(filepath.Join(repository, "internal/native/wasm/shim.mjs"))
+	original, readError := os.ReadFile(filepath.Join(repository, "compiler/native/wasm/shim.mjs"))
 	if readError != nil {
 		test.Fatal(readError)
 	}
@@ -596,7 +596,7 @@ func TestWasiShimClockReadsTheHost(test *testing.T) {
 		test.Fatal("clock mutant did not change the shim")
 	}
 	for path, contents := range map[string]string{
-		"internal/native/wasm/shim.mjs": mutant,
+		"compiler/native/wasm/shim.mjs": mutant,
 		"oracle/wasi-shim.mjs":          string(runner),
 	} {
 		if createDirectoryError := os.MkdirAll(

@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/compiler/toolchain"
 )
 
 // The product retains apply.py's incremental refs, before any later adaptation

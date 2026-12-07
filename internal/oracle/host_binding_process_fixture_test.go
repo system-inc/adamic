@@ -9,14 +9,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/build_cache"
-	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/native"
+	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/compiler/ir"
+	"github.com/system-inc/adamic/compiler/native"
 )
 
 func hostBindingProcessOracleLower(test testing.TB) string {
 	test.Helper()
-	return build_cache.GoTest(test, "", "host-binding-process-oracle-lower.test", "./internal/lower", nil)
+	return build_cache.GoTest(test, "", "host-binding-process-oracle-lower.test", "./compiler/lower", nil)
 }
 
 func TestProduct_HostBindingProcessOracleLower(test *testing.T) {
@@ -39,7 +39,7 @@ func hostBindingTypedProcessAgrees(test *testing.T, of string) {
 		"-test.count=1",
 		"-test.timeout=900s",
 	)
-	command.Dir = filepath.Join(repository, "internal", "lower")
+	command.Dir = filepath.Join(repository, "compiler", "lower")
 	command.Env = append(os.Environ(), "ADAMIC_PROCESS_ORACLE_TYPE="+of, "ADAMIC_PROCESS_ORACLE_IR="+output)
 	if log, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
 		test.Fatalf("typed-row builder: %v\n%s", combinedOutputError, log)

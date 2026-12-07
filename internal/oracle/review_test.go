@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 const reviewRoot = repository + "/internal/oracle/testdata/review"

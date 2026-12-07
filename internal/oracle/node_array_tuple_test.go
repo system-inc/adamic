@@ -10,7 +10,7 @@ import (
 // Adamic's ruling 3 on the scout pass (#bbssdcy, Nov 24, families 1 D and 13 B), as she amended it by
 // @system_adamic_language's must: NodeArray<E> & readonly [T1..Tn] is held as its NodeArray part's layout, and a
 // position read is a checked view read where Ti is narrower than E unless the proof of Ti, the predicate or a kind
-// test of that position, dominates it with no call and no write between (internal/lower/lowering_node_array.go,
+// test of that position, dominates it with no call and no write between (compiler/lower/lowering_node_array.go,
 // nodeArrayTupleRead). Each program in testdata/node_array_tuple is a row below, held to Node on both backends.
 const nodeArrayTupleDirectory = "internal/oracle/testdata/node_array_tuple"
 
@@ -26,7 +26,7 @@ func nodeArrayTuplePath(test *testing.T, name string) string {
 
 // Language's t01, formatted (776 bytes, sha256 c3a3c64a7702ed50b9caf0cfe6f522a29a21af9d576b43b3a9dea731da044cc8)
 // can't reach its read. Its NodeArray declares pos and end, two of the four fields the NodeArray layout requires
-// (internal/lower/node_array_layout.go:33 to :36, refused at :58: hasTrailingComma and transformFlags are missing),
+// (compiler/lower/node_array_layout.go:33 to :36, refused at :58: hasTrailingComma and transformFlags are missing),
 // so `const list = makeArray(raw)` stops at the plain NodeArray<Node> binding, at t01.ts:23:7, before any
 // intersection or position read, the same with head 1 as before it. Both backends lower the one IR, so the stop
 // in lowering is each backend's decline. t01-alias.ts is the program that reaches the read.

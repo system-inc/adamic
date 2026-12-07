@@ -45,7 +45,7 @@ source /workspace/adamic-tools/env.sh
 export PATH=/workspace/adamic-tools/wasi-sdk-27.0-x86_64-linux/bin:$PATH
 export WASI_SYSROOT=/workspace/adamic-tools/wasi-sdk-27.0-x86_64-linux/share/wasi-sysroot
 ADAMIC_TEST_WASI=1 ADAMIC_WASI_ARTIFACT=/tmp/adamic-request.wasm \
-  go test ./internal/native -run '^TestWASI$' -count=1 -v -timeout 15m \
+  go test ./compiler/native -run '^TestWASI$' -count=1 -v -timeout 15m \
   > /tmp/wasm-test.log 2>&1
 ```
 
@@ -61,7 +61,7 @@ clang --target=wasm32-wasi --sysroot="$WASI_SYSROOT" \
   -O2 -ffp-contract=off -fno-optimize-sibling-calls \
   -Wl,-z,stack-size=131072 -Wl,--stack-first -Wl,--export=__stack_low \
   -I runtime-directory main.c runtime-objects/*.o -lm -o main.wasm
-node --disable-warning=ExperimentalWarning internal/native/wasm/run.mjs main.wasm
+node --disable-warning=ExperimentalWarning compiler/native/wasm/run.mjs main.wasm
 ```
 
 Generated C has the same unused-code warning exemptions as native builds.
@@ -117,7 +117,7 @@ prototype probes, not required application ABI. Input buffers are host-owned;
 responses must be released exactly once. Reacquire memory views after a wasm
 call, since allocation can grow memory.
 
-`internal/native/wasm/request.a` is the source witness. Its handler builds and
+`compiler/native/wasm/request.a` is the source witness. Its handler builds and
 counts a 63-object tree inside a declaration's statement region and returns
 `hello <request>: 63`. The tree dies when that statement ends; the response is
 an ordinary owned heap string and survives the region. No current-region global
@@ -215,7 +215,7 @@ those green runs were discarded and all listed witnesses rerun with full paths.
 Native verification used the native clang PATH, separately from WASI SDK:
 
 ```sh
-go test ./internal/native/... -count=1 -timeout 15m > /tmp/wasm-native-final.log 2>&1
+go test ./compiler/native/... -count=1 -timeout 15m > /tmp/wasm-native-final.log 2>&1
 go test ./internal/oracle -count=1 -timeout 30m > /tmp/wasm-oracle-full-final.log 2>&1
 go vet ./... > /tmp/wasm-vet-all.log 2>&1
 gofmt -l cmd internal > /tmp/wasm-format.log
@@ -249,7 +249,7 @@ them, imports set C; the compiler request reactor imports set R. Both gained
 | C   | `args_get, args_sizes_get, clock_time_get, fd_close, fd_fdstat_get, fd_prestat_dir_name, fd_prestat_get, fd_seek, fd_write, proc_exit` |
 | R   | `clock_time_get, fd_close, fd_fdstat_get, fd_prestat_dir_name, fd_prestat_get, fd_seek, fd_write, proc_exit`                           |
 
-`internal/native/wasm/shim.mjs` is 44 physical lines including comments and
+`compiler/native/wasm/shim.mjs` is 44 physical lines including comments and
 blank lines, has no Node imports, and exports `wasiShim({ stdout, stderr })`.
 Instantiate with `shim.imports`, call `shim.attach(instance)`, then call `_start`
 for a command or `_initialize` once for a reactor before using request exports.

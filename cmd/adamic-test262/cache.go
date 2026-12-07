@@ -14,7 +14,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/compiler/toolchain"
 )
 
 func recordExecution(value execution) recordedExecution {
@@ -276,7 +276,7 @@ func nodeHarnessSourceIdentity(sources fs.FS) string {
 // invalidates observations for library-worker edits that Go can elide from linked code,
 // such as same-length comment changes. It only adds misses; it does not replace the binary.
 func loweringSourceIdentity(root string) (string, error) {
-	directory := filepath.Join(root, "internal", "lower")
+	directory := filepath.Join(root, "compiler", "lower")
 	entries, readDirectoryError := os.ReadDir(directory)
 	if readDirectoryError != nil {
 		return "", readDirectoryError

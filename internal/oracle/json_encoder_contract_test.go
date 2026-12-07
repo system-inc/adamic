@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/internal/wasitest"
 )
 
@@ -15,7 +15,7 @@ func jsonEncoderSource(test *testing.T) string {
 	test.Helper()
 	var code strings.Builder
 	for _, path := range []string{
-		"internal/native_runtime/c/json_stringify.c",
+		"compiler/native_runtime/c/json_stringify.c",
 		"internal/oracle/testdata/json_encoder_contract/runtime.c",
 	} {
 		data, readError := os.ReadFile(filepath.Join(repository, path))

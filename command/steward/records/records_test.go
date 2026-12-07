@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/compiler/toolchain"
 )
 
 // Each test builds its own repository under its temporary directory, with git's environment from toolchain, which
@@ -137,7 +137,7 @@ func TestRecordListingReadsSourceUnderADataFolderAsCode(test *testing.T) {
 	repository := newFixture(test)
 	base := repository.commit(map[string]string{"src/main.go": "package main\n"})
 	candidate := repository.commit(map[string]string{
-		"internal/native/wasm/exports/oracle.mjs": "import assert from 'node:assert/strict';\n",
+		"compiler/native/wasm/exports/oracle.mjs": "import assert from 'node:assert/strict';\n",
 		"exports/README.md":                       "export\n",
 	})
 	listing := repository.list(base, candidate)
@@ -163,7 +163,7 @@ func TestRecordListingGivesEachShapeItsClass(test *testing.T) {
 		"review/probe/case.ts":                                 "export {}\n",
 		"stage/data/sites.json":                                "{\"sites\": 2}\n",
 		"assets/big-picture.bin":                               overLargest,
-		"internal/native_runtime/c/regexp_compile_tables.h":    overLargest + "\n",
+		"compiler/native_runtime/c/regexp_compile_tables.h":    overLargest + "\n",
 		"source/main.go":                                       "package main\n\nfunc main() {}\n",
 		"stage/meter/runs/20261008T171021Z.iBLy18/report.json": "{\"run\": 1}\n",
 	})
@@ -176,7 +176,7 @@ func TestRecordListingGivesEachShapeItsClass(test *testing.T) {
 		"review/probe/case.ts":                                 {Record, ""},
 		"stage/data/sites.json":                                {Record, ""},
 		"assets/big-picture.bin":                               {Large, "1.0 MB"},
-		"internal/native_runtime/c/regexp_compile_tables.h":    {Generated, "1.0 MB"},
+		"compiler/native_runtime/c/regexp_compile_tables.h":    {Generated, "1.0 MB"},
 		"stage/meter/runs/20261008T171021Z.iBLy18/report.json": {Record, ""},
 	}
 	for filePath, expected := range want {
@@ -238,7 +238,7 @@ func TestRecordShapesReadPathsAsThePushHookDoes(test *testing.T) {
 		"census.jsonl.gz":             "a .gz file",
 		"scratch":                     "",
 		"work/scratchpad/note.md":     "under scratchpad/",
-		"internal/native/wasm/exports/oracle.mjs": "",
+		"compiler/native/wasm/exports/oracle.mjs": "",
 		"exports/README.md":                       "under exports/",
 		"data/dump.go":                            "a dump",
 	} {
@@ -256,8 +256,8 @@ func TestRecordShapesReadPathsAsRecords(test *testing.T) {
 		"verify/catalog/logs/00-whole-control.jsonl":          "**/logs/*.jsonl",
 		"workers/compute/corpus/cases.jsonl":                  "",
 		"stage3/evidence/proof.txt":                           "**/evidence/**",
-		"internal/native/clang_units_evidence/run-mutants.sh": "**/*_evidence/**",
-		"internal/native/evidenced.go":                        "",
+		"compiler/native/clang_units_evidence/run-mutants.sh": "**/*_evidence/**",
+		"compiler/native/evidenced.go":                        "",
 		"stage3/meter/runs/20261007T053859Z.fVzNrN/out.txt":   "**/runs/<stamp>/**",
 		"stage3/meter/runs/summary.md":                        "",
 		"review/compiler/notes.md":                            "review/**",
@@ -269,7 +269,7 @@ func TestRecordShapesReadPathsAsRecords(test *testing.T) {
 		"documentation/report.md":                             "",
 		"stage1/cohere/estree/validation/summary.md":          "**/validation{,-*}/**",
 		"stage1/cohere/type_aware/validation-volume/a.json":   "**/validation{,-*}/**",
-		"internal/load/validation.go":                         "",
+		"compiler/load/validation.go":                         "",
 		"oracles/testdata/auditcorpus/gaps/case.md.txt":       "**/auditcorpus/**",
 		"oracles/testdata/corpus/gaps/case.md.txt":            "",
 	} {

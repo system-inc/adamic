@@ -1,4 +1,4 @@
-// A product directory from internal/build_cache is outside every package, but the rule can't trace it, so it is not
+// A product directory from compiler/build_cache is outside every package, but the rule can't trace it, so it is not
 // flagged; this package sits under adamic's path because only adamic may import its internal packages.
 package productwalk
 
@@ -6,7 +6,7 @@ import (
 	"io/fs"
 	"path/filepath"
 
-	"github.com/system-inc/adamic/internal/build_cache"
+	"github.com/system-inc/adamic/compiler/build_cache"
 )
 
 func productDirectory() {

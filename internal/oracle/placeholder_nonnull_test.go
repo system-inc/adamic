@@ -4,7 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
-	"github.com/system-inc/adamic/internal/ir"
+	"github.com/system-inc/adamic/compiler/ir"
 	"os"
 	"path/filepath"
 	"strings"
@@ -129,7 +129,7 @@ func assertPlaceholderUseCheck(test *testing.T, name, message string, nodeExit i
 
 func TestPlaceholderNonliteralAssertionStillChecks(test *testing.T) {
 	test.Parallel()
-	sourcePath := filepath.Join(repository, "internal/lower/testdata/placeholders/nonliteral.a")
+	sourcePath := filepath.Join(repository, "compiler/lower/testdata/placeholders/nonliteral.a")
 	source, readError := os.ReadFile(sourcePath)
 	if readError != nil {
 		test.Fatal(readError)

@@ -4,7 +4,7 @@ Fixture 09 reads process.platform at line 17 before realpathSync at line 18, so 
 visitor's admission of the platform read (nodePlatformUseRefusal), not the lowering of the read itself: the
 visitor runs first, so a mutant in nodePlatformRead, or one dropping the member's registration, survives.
 
-Mutant: internal/lower/lowering_library_node_host.go nodePlatformUseRefusal returns (false, nil) as its first line, so the
+Mutant: compiler/lower/lowering_library_node_host.go nodePlatformUseRefusal returns (false, nil) as its first line, so the
 platform read is never admitted and falls back to the generic refusal of an unimplemented Node member.
 Command: go test ./stage3/fixtures -count=1 -run 'TestFixturesHost/host/09_realpath.a' -v
 Result with the mutant: exit 1. Restored, the same command passes. Run on Linux at 7e70f1f9.

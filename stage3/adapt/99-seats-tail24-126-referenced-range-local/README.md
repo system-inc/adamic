@@ -4,11 +4,11 @@ All three cases initially share switch scope. Scope each new const within its ca
 
 Ruling 50
 
-> - **Postfix `!` in `.ts` is an inserted check (operand evaluated once, only null and undefined rejected, the original value returned, panic `non-null assertion failed: <expression> is null or undefined`, exit 70, counted) unless a narrowing already proves presence; in `.a`, `!` stays refused.** Check in .ts, Refuse in .a. Oct 8 2026, @system_adamic; source: #bw3xg7c (t4xajgcc, item 1; 4jzgk4p1) / documentation/escape-hatches.md:1405-1411,1459. Spec: What's refused in 0.1 (row non-null `!`); Decisions for Kirk, 4 (both still say refused; see Open questions). Test: internal/oracle/non_null_checked_test.go:23 TestCheckedNonNullTypeScript; internal/lower/lower_test.go:113 (the `.a` refusal); internal/oracle/non_null_checked_test.go:138 TestCheckedNonNullAdamicRefusal; cohere/internal/lint/rules/typescript/no_non_null_assertion_test.go:14.
+> - **Postfix `!` in `.ts` is an inserted check (operand evaluated once, only null and undefined rejected, the original value returned, panic `non-null assertion failed: <expression> is null or undefined`, exit 70, counted) unless a narrowing already proves presence; in `.a`, `!` stays refused.** Check in .ts, Refuse in .a. Oct 8 2026, @system_adamic; source: #bw3xg7c (t4xajgcc, item 1; 4jzgk4p1) / documentation/escape-hatches.md:1405-1411,1459. Spec: What's refused in 0.1 (row non-null `!`); Decisions for Kirk, 4 (both still say refused; see Open questions). Test: internal/oracle/non_null_checked_test.go:23 TestCheckedNonNullTypeScript; compiler/lower/lower_test.go:113 (the `.a` refusal); internal/oracle/non_null_checked_test.go:138 TestCheckedNonNullAdamicRefusal; cohere/internal/lint/rules/typescript/no_non_null_assertion_test.go:14.
 
 Ruling 64
 
-> - **An indexed read gives `T | undefined` (`noUncheckedIndexedAccess`), and reads at 3, -1, 1.5, NaN, -0 and 2^53 hold `undefined` as on Node.** Meaning. Oct 5 2026, Kirk; source: #8vpywxp. Spec: Compiler options; The standard library for 0.1 (Array, String). Test: internal/load/load_test.go:107; internal/oracle/oracle_test.go:206 (`indexing.a`).
+> - **An indexed read gives `T | undefined` (`noUncheckedIndexedAccess`), and reads at 3, -1, 1.5, NaN, -0 and 2^53 hold `undefined` as on Node.** Meaning. Oct 5 2026, Kirk; source: #8vpywxp. Spec: Compiler options; The standard library for 0.1 (Array, String). Test: compiler/load/load_test.go:107; internal/oracle/oracle_test.go:206 (`indexing.a`).
 
 Ruling 165
 

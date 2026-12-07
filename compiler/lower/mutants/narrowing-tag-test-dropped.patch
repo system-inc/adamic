@@ -1,0 +1,13 @@
+diff --git a/compiler/lower/lowering_expression.go b/compiler/lower/lowering_expression.go
+--- a/compiler/lower/lowering_expression.go
++++ b/compiler/lower/lowering_expression.go
+@@ -397,7 +397,8 @@
+ 		lowering.narrowingOrigin(node, lowered)
+ 	}
+ 	if _, tagged := lowering.narrowingOrigins.tags[node]; tagged && expressionValueError == nil {
+-		return lowering.narrowingTagCheck(node, lowered)
++		_, _ = lowering.narrowingTagCheck(node, lowered)
++		return lowered, expressionValueError
+ 	}
+ 	return lowered, expressionValueError
+ }

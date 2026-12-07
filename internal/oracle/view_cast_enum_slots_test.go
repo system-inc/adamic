@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 // A view cast's member-literal slots are checked at each read through the view, by name: present, and holding
@@ -14,7 +14,7 @@ import (
 // tsc's shapes is a program here: a nested parent (binder 3078, emitter 1888), an overlap cast's own kind
 // (binder 3369, moduleSpecifiers 915, parser 10804 and 10805, ts.ts 2191), a union nested parent (emitter
 // 1868), and name.expression.kind two levels down (declarations 1808). Mutants, in
-// internal/lower/view_cast_enum_slots.mutants.md: the slots dropped from the walk refuses every one of these
+// compiler/lower/view_cast_enum_slots.mutants.md: the slots dropped from the walk refuses every one of these
 // at the cast.
 const viewCastEnumSlotsDirectory = "internal/oracle/testdata/view_cast_enum_slots/"
 

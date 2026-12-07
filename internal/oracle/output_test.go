@@ -16,9 +16,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/javascript"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/compiler/javascript"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 )
 
 // The fixtures compare stdout and stderr each on its own, which can't see the order the two were

@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/ir"
+	"github.com/system-inc/adamic/compiler/load"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 // These operations remain refused. Object references, including structural views and arrays of

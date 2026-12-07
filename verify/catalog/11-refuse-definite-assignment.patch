@@ -1,6 +1,6 @@
-diff --git a/internal/lower/lowering_readiness.go b/internal/lower/lowering_readiness.go
---- a/internal/lower/lowering_readiness.go
-+++ b/internal/lower/lowering_readiness.go
+diff --git a/compiler/lower/lowering_readiness.go b/compiler/lower/lowering_readiness.go
+--- a/compiler/lower/lowering_readiness.go
++++ b/compiler/lower/lowering_readiness.go
 @@ -35,11 +35,9 @@
  func (lowering *lowering) uninitializedDeclaration(node *ast.Node) bool {
  	switch node.Kind {

@@ -1,6 +1,6 @@
-diff --git a/internal/lower/lowering_refusals.go b/internal/lower/lowering_refusals.go
---- a/internal/lower/lowering_refusals.go
-+++ b/internal/lower/lowering_refusals.go
+diff --git a/compiler/lower/lowering_refusals.go b/compiler/lower/lowering_refusals.go
+--- a/compiler/lower/lowering_refusals.go
++++ b/compiler/lower/lowering_refusals.go
 @@ -19,21 +19,6 @@
  		// A first-link lowering traps each refusal's unit and walks on (first_link_refusals.go).
  		found = lowering.firstLinkRefuse(module)

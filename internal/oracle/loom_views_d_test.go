@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 func init() {
@@ -81,43 +81,43 @@ func loomViewsDAgreesBackend(test *testing.T, relative, backend string) {
 }
 func TestLoomViewsDTupleObject(test *testing.T) {
 	test.Parallel()
-	loomViewsDAgreesBackend(test, "internal/lower/testdata/fx7_tuple_recognition/p68.ts", "native")
+	loomViewsDAgreesBackend(test, "compiler/lower/testdata/fx7_tuple_recognition/p68.ts", "native")
 }
 func TestLoomViewsDTupleUnion(test *testing.T) {
 	test.Parallel()
-	loomViewsDAgreesBackend(test, "internal/lower/testdata/fx7_tuple_recognition/p69.ts", "native")
+	loomViewsDAgreesBackend(test, "compiler/lower/testdata/fx7_tuple_recognition/p69.ts", "native")
 }
 func TestLoomViewsDWideCallable(test *testing.T) {
 	test.Parallel()
-	loomViewsDAgreesBackend(test, "internal/lower/testdata/fx7_wrong_aborts/wide.ts", "native")
+	loomViewsDAgreesBackend(test, "compiler/lower/testdata/fx7_wrong_aborts/wide.ts", "native")
 }
 func TestLoomViewsDTupleObjectSanitized(test *testing.T) {
 	test.Parallel()
-	loomViewsDAgreesBackend(test, "internal/lower/testdata/fx7_tuple_recognition/p68.ts", "sanitized")
+	loomViewsDAgreesBackend(test, "compiler/lower/testdata/fx7_tuple_recognition/p68.ts", "sanitized")
 }
 func TestLoomViewsDTupleObjectJavaScript(test *testing.T) {
 	test.Parallel()
-	loomViewsDAgreesBackend(test, "internal/lower/testdata/fx7_tuple_recognition/p68.ts", "javascript")
+	loomViewsDAgreesBackend(test, "compiler/lower/testdata/fx7_tuple_recognition/p68.ts", "javascript")
 }
 func TestLoomViewsDTupleUnionSanitized(test *testing.T) {
 	test.Parallel()
-	loomViewsDAgreesBackend(test, "internal/lower/testdata/fx7_tuple_recognition/p69.ts", "sanitized")
+	loomViewsDAgreesBackend(test, "compiler/lower/testdata/fx7_tuple_recognition/p69.ts", "sanitized")
 }
 func TestLoomViewsDTupleUnionJavaScript(test *testing.T) {
 	test.Parallel()
-	loomViewsDAgreesBackend(test, "internal/lower/testdata/fx7_tuple_recognition/p69.ts", "javascript")
+	loomViewsDAgreesBackend(test, "compiler/lower/testdata/fx7_tuple_recognition/p69.ts", "javascript")
 }
 func TestLoomViewsDWideCallableSanitized(test *testing.T) {
 	test.Parallel()
-	loomViewsDAgreesBackend(test, "internal/lower/testdata/fx7_wrong_aborts/wide.ts", "sanitized")
+	loomViewsDAgreesBackend(test, "compiler/lower/testdata/fx7_wrong_aborts/wide.ts", "sanitized")
 }
 func TestLoomViewsDWideCallableJavaScript(test *testing.T) {
 	test.Parallel()
-	loomViewsDAgreesBackend(test, "internal/lower/testdata/fx7_wrong_aborts/wide.ts", "javascript")
+	loomViewsDAgreesBackend(test, "compiler/lower/testdata/fx7_wrong_aborts/wide.ts", "javascript")
 }
 func TestLoomViewsDCallableUnion(test *testing.T) {
 	test.Parallel()
-	loomViewsDAgrees(test, "internal/lower/testdata/fx7_wrong_aborts/p20.ts")
+	loomViewsDAgrees(test, "compiler/lower/testdata/fx7_wrong_aborts/p20.ts")
 }
 
 // A stored function that fits no member of the view's callable target is a cast the checker was told to believe, so
@@ -128,7 +128,7 @@ func TestLoomViewsDCallableUnion(test *testing.T) {
 func TestLoomViewsDBadCallable(test *testing.T) {
 	test.Parallel()
 	path, absolutePathError := filepath.Abs(
-		filepath.Join(repository, "internal/lower/testdata/fx7_wrong_aborts/bad_callable.a"),
+		filepath.Join(repository, "compiler/lower/testdata/fx7_wrong_aborts/bad_callable.a"),
 	)
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)

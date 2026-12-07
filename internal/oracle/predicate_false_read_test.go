@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 // A checked predicate's false side is checked only where a read observes it (#39wtqdj, Adamic's ruling of
@@ -20,9 +20,9 @@ import (
 // keeps its false check and stops at the call with the located message where Node prints, on sanitized and
 // release native and the JavaScript backend. A getter read on the false side itself, narrowed to undefined,
 // stops lowering before the call is reached, on main as here, so getter pins that stop and getter_capture
-// reaches the call (internal/lower's TestCheckedPredicateFalseReadDirections holds the plain getter read
+// reaches the call (compiler/lower's TestCheckedPredicateFalseReadDirections holds the plain getter read
 // checked). .a refuses the lying some at its declaration, so these are .ts alone.
-// Mutants (internal/lower/predicate_false_read.mutants.md): the condition-only arm restored stops no_read at
+// Mutants (compiler/lower/predicate_false_read.mutants.md): the condition-only arm restored stops no_read at
 // its call, the shorthand read dropped lowers shorthand unchecked, and holders read stop no_read at its
 // call, through its constructor's this.build = build.
 func TestPredicateFalseRead(test *testing.T) {

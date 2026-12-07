@@ -28,7 +28,7 @@ args.logs.mkdir(parents=True, exist_ok=True)
 # The selected host-capable library compiler may predate main's option ruling.
 # A Go overlay changes only its two house-style options and erasable syntax
 # policy to current main, without editing the compiler checkout.
-loader_path = args.compiler_repo.resolve() / 'internal/load/load.go'
+loader_path = args.compiler_repo.resolve() / 'compiler/load/load.go'
 loader_source = loader_path.read_text()
 for style_option in ('NoImplicitReturns', 'NoFallthroughCasesInSwitch'):
     loader_source = re.sub(r'^\s*' + style_option + r':\s*core.TSTrue,\n', '', loader_source, flags=re.MULTILINE)

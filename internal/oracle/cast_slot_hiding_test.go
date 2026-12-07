@@ -24,7 +24,7 @@ import (
 // (panicsAtTheRead). s15's angle assertion, no longer refused first, stops as the construct stage 0 doesn't
 // lower. Every .a twin keeps the refusal. Mutants: the cast's own slot left unjudged turns s1.a back into the
 // native segfault, and every .a row the fix refuses red; rule 3300 refusing in .ts again
-// (internal/lower/relation_views.mutants.md) turns every moved .ts row red.
+// (compiler/lower/relation_views.mutants.md) turns every moved .ts row red.
 func TestCastSlotHiding(test *testing.T) {
 	test.Parallel()
 	directory := "internal/oracle/testdata/cast_slot_hiding"

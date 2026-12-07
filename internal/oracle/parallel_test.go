@@ -12,11 +12,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/child_guard"
-	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native/runtime_products"
-	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/compiler/ir"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native/runtime_products"
+	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/testing/child_guard"
 )
 
 func init() {
@@ -422,8 +422,8 @@ func buildParallelProgram(test *testing.T, code, binary string, options native_r
 		return
 	}
 	directory := test.TempDir()
-	// Reads: internal/native_runtime/c/regexp_replace.c
-	root := filepath.Join(repository, "internal/native_runtime/c")
+	// Reads: compiler/native_runtime/c/regexp_replace.c
+	root := filepath.Join(repository, "compiler/native_runtime/c")
 	files, readDirectoryError := os.ReadDir(root)
 	if readDirectoryError != nil {
 		test.Fatal(readDirectoryError)

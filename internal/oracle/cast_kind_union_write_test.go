@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 // A value built as a Node, whose kind is the open SyntaxKind, holding kind ElementAccessExpression and no flags, cast

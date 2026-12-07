@@ -34,7 +34,7 @@ var goModMoved = strings.NewReplacer(
 ).Replace(goModToday)
 
 // GoModReplacements reads every shape of replace directive go accepts to the directives go reads, in its order, as
-// internal/build_cache's goModReplacements reads them (its test holds that reader to go mod edit -json on these same
+// compiler/build_cache's goModReplacements reads them (its test holds that reader to go mod edit -json on these same
 // shapes). Mutants: a block's entries ignored ("a block of several"); a comment line read as a directive ("comments
 // everywhere"); an old-side version read as the replacement ("versions on either side"); a quoted => taken for the
 // arrow ("an old path that is a quoted =>"); every duplicate kept where go keeps the last ("a later replacement of

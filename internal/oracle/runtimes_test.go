@@ -11,15 +11,15 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/build_cache"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native/runtime_products"
-	"github.com/system-inc/adamic/internal/native_runtime"
-	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native/runtime_products"
+	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/compiler/toolchain"
 	"github.com/system-inc/adamic/internal/wasitest"
 )
 
-// Every process of this binary takes its runtime archives from their products (internal/native/runtime_products),
+// Every process of this binary takes its runtime archives from their products (compiler/native/runtime_products),
 // stage3/fixtures' oracle hook too, this binary run once per fixture in stage3/fixtures' unit: that package declares
 // the sanitized archives its hook links as its own products, which its unit fetches, rather than the hook compiling
 // seven archives in every unit, 12 s before its first fixture could finish and most of its CPU (#43k99f8).

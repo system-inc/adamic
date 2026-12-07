@@ -309,7 +309,7 @@ node "$unit/witnesses.cjs" --mutant /tmp/tsc-main /tmp/tsc-99p /tmp/tsc-99p-muta
 
 The census, from a compiler checkout at main, on Golem. The selecting overlay
 adds three lines at the top of the first-error loop in the generated
-internal/lower latent hook, `for _, file := range program.Files() {`: skip
+compiler/lower latent hook, `for _, file := range program.Files() {`: skip
 the file unless its name is one of `LATENT_SELECT_FILE`'s newline-separated
 paths.
 

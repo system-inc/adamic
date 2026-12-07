@@ -43,7 +43,7 @@ Commands (from the source checkout, with its toolchain environment):
 
 ```
 go test ./internal/oracle -run '^TestDateIsoStringRuntimeMutantsAreCaught$' -count=1 -v
-go test ./internal/lower -run '^TestDateIsoStringMethodMutantIsCaught$' -count=1 -v
+go test ./compiler/lower -run '^TestDateIsoStringMethodMutantIsCaught$' -count=1 -v
 ```
 
 Runtime reader audit: `date.c` owns no shapes or static storage and adds no IR or

@@ -7,9 +7,9 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/internal/leak_check"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
 // graphFlowLoopSource is Memory's loop witness for #y7wexf5: a long-lived cyclic graph, and a loop of

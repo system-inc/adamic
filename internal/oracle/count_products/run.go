@@ -13,8 +13,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/system-inc/adamic/internal/child_guard"
-	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/compiler/toolchain"
+	"github.com/system-inc/adamic/testing/child_guard"
 )
 
 // The run helpers here are internal/oracle's, as its counts measured with them before they moved (counts_test.go,

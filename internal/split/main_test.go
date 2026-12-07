@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/build_cache"
-	_ "github.com/system-inc/adamic/internal/compiler_job_server"
+	"github.com/system-inc/adamic/compiler/build_cache"
+	_ "github.com/system-inc/adamic/compiler/compiler_job_server"
 )
 
 // Each package declares the same input-keyed tool product; no TestMain build.

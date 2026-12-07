@@ -15,7 +15,7 @@ import (
 	"github.com/system-inc/steward-go/report"
 	"github.com/system-inc/steward-go/steward"
 
-	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/compiler/toolchain"
 )
 
 // Each test builds its own repository under its temporary directory, with git's environment from toolchain, which

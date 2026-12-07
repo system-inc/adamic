@@ -1,0 +1,11 @@
+diff --git a/compiler/lower/lowering_narrowed_nullish.go b/compiler/lower/lowering_narrowed_nullish.go
+--- a/compiler/lower/lowering_narrowed_nullish.go
++++ b/compiler/lower/lowering_narrowed_nullish.go
+@@ -58,7 +58,6 @@
+ func init() {
+ 	refusalRules.register(3330, "narrowedNullishReadGap", (*lowering).narrowedNullishReadGap)
+ 	refusalRules.register(3340, "narrowedNeverReadGap", (*lowering).narrowedNeverReadGap)
+-	refusalRules.register(3350, "narrowedArmReadGap", (*lowering).narrowedArmReadGap)
+ }
+ 
+ // narrowedNeverReadGap is narrowedNullishReadGap's twin for never (rulings.md:74 and :151, #v59xyph). A

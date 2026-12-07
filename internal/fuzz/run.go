@@ -15,10 +15,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/system-inc/adamic/internal/child_guard"
-	_ "github.com/system-inc/adamic/internal/compiler_job_server"
-	"github.com/system-inc/adamic/internal/native_runtime"
-	"github.com/system-inc/adamic/internal/toolchain"
+	_ "github.com/system-inc/adamic/compiler/compiler_job_server"
+	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/compiler/toolchain"
+	"github.com/system-inc/adamic/testing/child_guard"
 )
 
 // Prepare builds a checkout's adamic command into directory and prepares it for per-program runtime builds.
@@ -50,7 +50,7 @@ func PrepareBuilt(root string, adamic string, directory string) (*Checkout, erro
 	checkout := &Checkout{Root: absoluteRoot, directory: directory, adamic: adamic}
 	// TSan is a separate build. A machine without it still runs; the report says so.
 	tsanRuntime, tsanError := native_runtime.RuntimeLibrary(
-		filepath.Join(absoluteRoot, "internal", "native_runtime", "c"),
+		filepath.Join(absoluteRoot, "compiler", "native_runtime", "c"),
 		native_runtime.Options{ThreadSanitize: true},
 	)
 	if tsanError != nil {

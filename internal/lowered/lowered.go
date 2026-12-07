@@ -2,15 +2,15 @@
 // or the runtime reuses the load and the lowering and only emits C again (the IR cache's stage 1; stage 2, the C,
 // is a product keyed on this one's key and emit's closure).
 //
-// It lives apart from both halves it joins. internal/lower can't hold it: the key would then name build_cache's
+// It lives apart from both halves it joins. compiler/lower can't hold it: the key would then name build_cache's
 // closure, and lower is in its own key. build_cache can't hold it: every product's package would link the compiler.
 // The products that keep a program.gob today (estree's, lint's, flow's) each wrote their own in a test file, which no
 // other package can call; this one is a package, so each of them, and stage 2, can.
 //
 // Stage 1's key is what the lowering is a function of, and nothing else:
 //
-//   - the Go closure of the lowering, computed by go list -deps ./internal/load ./internal/lower (closure.go), with
-//     this package's own files, which build the product. internal/native and internal/javascript are not in it, so a
+//   - the Go closure of the lowering, computed by go list -deps ./compiler/load ./compiler/lower (closure.go), with
+//     this package's own files, which build the product. compiler/native and compiler/javascript are not in it, so a
 //     change confined to emit keeps the key;
 //   - the program's sources, by content, laid out as they sit beside the entry;
 //   - lower's options and load's (TsGo), every environment variable the closure reads that can shape the IR
@@ -40,10 +40,10 @@ import (
 	"testing"
 
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
-	"github.com/system-inc/adamic/internal/build_cache"
-	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/compiler/ir"
+	"github.com/system-inc/adamic/compiler/load"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 // Options are what a program is loaded and lowered with besides its sources: lower's options, and whether the program

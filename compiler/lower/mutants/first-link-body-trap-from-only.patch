@@ -1,0 +1,16 @@
+diff --git a/compiler/lower/lowering_first_link_traps.go b/compiler/lower/lowering_first_link_traps.go
+--- a/compiler/lower/lowering_first_link_traps.go
++++ b/compiler/lower/lowering_first_link_traps.go
+@@ -43,7 +43,11 @@
+ 	})
+ 	lowering.firstLinkNoteHelpers(from, declaration)
+ 	if trapped {
+-		lowering.firstLinkStubPlaced(declaration, stub)
++		for lowered := from; lowered < len(lowering.result.Functions); lowered++ {
++			if inside := lowering.functionNodes[lowered]; inside != nil {
++				lowering.firstLinkStubDeclared(lowered, inside, declaration, stub)
++			}
++		}
+ 		lowering.result.Functions[index].Body = []ir.Statement{stub}
+ 		return firstLinkCatchError
+ 	}

@@ -10,17 +10,17 @@ path = root / 'cloud/fast-gate/product-order.json'
 order = json.loads(path.read_text())
 assert order['version'] == 1
 for key in list(order['waits']):
-    if key.startswith(('internal/native TestProduct_WatchFile',
+    if key.startswith(('compiler/native TestProduct_WatchFile',
                        'internal/oracle TestProduct_WatchFile')):
         del order['waits'][key]
-sets_source = (root / 'internal/native/runtime_products/runtimeproducts.go').read_text()
+sets_source = (root / 'compiler/native/runtime_products/runtimeproducts.go').read_text()
 sets = sets_source.split('var Sets = []Set{', 1)[1].split('\n}', 1)[0]
 entries = re.findall(r'^\s*\{(nil|\[\]string\{[^}]*\}), "[^"]+"\}', sets, re.M)
 if entries.count('[]string{"ADAMIC_NODE_HOST"}') != 1:
     raise SystemExit('cannot identify the Node-host runtime owner')
 groups = int(re.search(r'const Groups = (\d+)', sets_source)[1])
 host_group = str(entries.index('[]string{"ADAMIC_NODE_HOST"}') % groups)
-for package, filename in [('internal/native', 'watchfile_test.go'),
+for package, filename in [('compiler/native', 'watchfile_test.go'),
                           ('internal/oracle', 'library_node_watch_file_test.go')]:
     source = (root / package / filename).read_text()
     names = re.findall(r'^func (TestProduct_WatchFile\w+)\(', source, re.M)
@@ -28,7 +28,7 @@ for package, filename in [('internal/native', 'watchfile_test.go'),
         raise SystemExit('no watchFile products in ' + filename)
     for name in names:
         waits = []
-        if package == 'internal/native':
+        if package == 'compiler/native':
             # Native's private harness builds its archive in this product, like
             # the timer harness. It does not make native's test binary a lean
             # runtime_products builder (the runtime census checks that boundary).

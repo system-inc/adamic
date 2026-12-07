@@ -29,7 +29,7 @@ type Replacement struct {
 // to its ). Of two directives replacing one module (its path and version), the later stands where it is and the
 // earlier goes, as go mod edit's clean-up keeps them (modfile's removeDups): Adamic's go.mod replaces the shim's
 // parser twice. It runs no go command: a Loom runner's stand-in go refuses go mod edit. It is the reader
-// internal/build_cache's goModReplacements is, reporting every directive where that one keeps the directories alone.
+// compiler/build_cache's goModReplacements is, reporting every directive where that one keeps the directories alone.
 func GoModReplacements(content []byte) ([]Replacement, error) {
 	var replacements []Replacement
 	block := ""

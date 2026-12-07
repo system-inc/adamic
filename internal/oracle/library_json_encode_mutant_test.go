@@ -6,15 +6,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/javascript"
-	"github.com/system-inc/adamic/internal/native"
+	"github.com/system-inc/adamic/compiler/javascript"
+	"github.com/system-inc/adamic/compiler/native"
 )
 
 // Mutate runtime writing, not source values or the Node schema. Each mutant must
 // build with -Werror, exit zero and leak nothing; only the byte oracle may kill it.
 func TestJsonEncodeNativeMutants(test *testing.T) {
 	test.Parallel()
-	original, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/json_encode.c"))
+	original, readError := os.ReadFile(filepath.Join(repository, "compiler/native_runtime/c/json_encode.c"))
 	if readError != nil {
 		test.Fatal(readError)
 	}
@@ -140,7 +140,7 @@ func TestJsonEncodePlainStringifyMutant(test *testing.T) {
 
 func TestJsonEncodeNativeStringMetadata(test *testing.T) {
 	test.Parallel()
-	runtime, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/json_encode.c"))
+	runtime, readError := os.ReadFile(filepath.Join(repository, "compiler/native_runtime/c/json_encode.c"))
 	if readError != nil {
 		test.Fatal(readError)
 	}

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 var unhandledRejectionFixtures = []struct {
@@ -21,7 +21,7 @@ func unhandledRejectionPath(name string) string {
 
 func init() {
 	// Keep the handled-later agreement and its ordinary count record. The old
-	// void views are exact refusal pins; internal/native holds the runtime harness.
+	// void views are exact refusal pins; compiler/native holds the runtime harness.
 	for _, fixture := range unhandledRejectionFixtures {
 		path := unhandledRejectionPath(fixture.name)
 		additionalFixtureCounts = append(
@@ -35,7 +35,7 @@ func init() {
 
 // Omitting await's handled bit reds
 // TestUnhandledRejectionAgreesWithNode/handled_later/sanitized. The checkpoint
-// and retain mutants now red internal/native's TestAsyncUnhandledRejections
+// and retain mutants now red compiler/native's TestAsyncUnhandledRejections
 // unhandled/sanitized and chained/sanitized cases, with a sanitizer failure for
 // the dropped retain in unhandled/sanitized.
 func TestUnhandledRejectionAgreesWithNode(test *testing.T) {

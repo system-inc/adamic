@@ -148,7 +148,7 @@ with Adamic's real checker, finds this owner and exact call text, verifies overl
 
 This is a call-contract census, not Lower output. It establishes the actual
 signature and the assertion guard that makes main's limited proof return false.
-At internal/lower/census_small.go:308-317 on measured main, that failed proof plus
+At compiler/lower/census_small.go:308-317 on measured main, that failed proof plus
 an optional implementation result and defined overload result produces the
 call-site undefined check. The ordinary censuses stop earlier at core.ts:736,
 so they do not establish emitted native output for this call.
@@ -283,7 +283,7 @@ so acceptance as a checked downcast cannot satisfy the contract. No compiler
 source or refusal rule is patched. Set ADAMIC_RELATION_EVIDENCE to retain probes
 and complete outputs at a chosen scratch directory.
 
-castProof's upcast path is internal/lower/cast_proof.go:219-229; it calls
+castProof's upcast path is compiler/lower/cast_proof.go:219-229; it calls
 provenRelation in proven_relations.go:11-30, checking writable slots, optional
 fields and nominal identity after the assignability candidate. cast then erases
 the accepted view. The owner contract also rejects the former mutable arm with

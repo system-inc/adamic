@@ -18,7 +18,7 @@ class HookTests(unittest.TestCase):
     def test_nil_populated_unknown_and_permissive_mutant(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            folder = root / 'internal/lower'
+            folder = root / 'compiler/lower'
             folder.mkdir(parents=True)
             source = folder / 'lower.go'
             output = root / 'copy.go'
@@ -34,7 +34,7 @@ class HookTests(unittest.TestCase):
                     continue
                 self.assertEqual(code, 0, log)
                 generated = (output.read_text().replace('github.com/microsoft/TypeScript/tsc/shim/', 'probe/')
-                             .replace('github.com/system-inc/adamic/internal/ir', 'probe/ir'))
+                             .replace('github.com/system-inc/adamic/compiler/ir', 'probe/ir'))
                 (root / 'go.mod').write_text('module probe\n\ngo 1.23\n')
                 for package, typename in [('ast', 'Node'), ('checker', 'Type')]:
                     (root / package).mkdir()

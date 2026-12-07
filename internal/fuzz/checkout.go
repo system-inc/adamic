@@ -9,10 +9,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/compiler/toolchain"
 	"github.com/system-inc/adamic/internal/leak_check"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
-	"github.com/system-inc/adamic/internal/toolchain"
 )
 
 // Checkout is a compiler under test: a checkout of the repository, with its own adamic command built
@@ -348,7 +348,7 @@ func (checkout *Checkout) runtimeFor(
 		return prebuilt, nil
 	}
 	return native_runtime.RuntimeLibraryForSource(
-		filepath.Join(checkout.Root, "internal", "native_runtime", "c"),
+		filepath.Join(checkout.Root, "compiler", "native_runtime", "c"),
 		string(source),
 		options,
 	)

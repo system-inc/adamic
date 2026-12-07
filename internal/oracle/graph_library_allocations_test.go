@@ -5,9 +5,9 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/internal/leak_check"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
 // Lowering builds these allocations outside expression, and in a graph program each was measured
@@ -19,7 +19,7 @@ import (
 // string arrays as tsc reads one, never held anything a cycle could run through.
 //
 // Mutant: make ArraySort's, ArrayReverse's or Coalesce's arm silent, or mark RecordCall can't hold
-// (internal/lower/graph-flow-exhaustive.mutants.md 1, 2, 3 and 5), and its case leaks by the counted
+// (compiler/lower/graph-flow-exhaustive.mutants.md 1, 2, 3 and 5), and its case leaks by the counted
 // build.
 const graphLibraryNode = `interface Node { name: string; next: Node[] }
 const a: Node = { name: 'a' + '', next: [] };

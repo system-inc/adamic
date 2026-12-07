@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 // A never read trusted as the checker's proof (#p6vawef, never_read.go) lowers as a trap, and a valid run

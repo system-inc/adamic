@@ -7,8 +7,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/ir"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 // weakReadPath is a fixture of records_weak_read, absolute, as a NotYet's Where names it.

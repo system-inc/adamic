@@ -1,6 +1,6 @@
 package fresh
 
-import "github.com/system-inc/adamic/internal/ir"
+import "github.com/system-inc/adamic/compiler/ir"
 
 // These language nodes do not write into an existing slot. Keep the previous opaque-call model
 // for their reachability until the cycle finder has a more precise model of reflected keys and

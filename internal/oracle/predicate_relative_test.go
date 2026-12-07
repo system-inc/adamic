@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 // Ruling 11 (Adamic on #bbssdcy, Nov 24; #4cvdkk3): an untagged checked predicate's target is judged relative

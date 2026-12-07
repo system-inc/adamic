@@ -40,7 +40,7 @@
     "retiring_task": "#2kb2kje"
   },
   {
-    "path": "internal/lower/lowering.go",
+    "path": "compiler/lower/lowering.go",
     "kind": "rule",
     "rule_id": "adamic/no-unchecked-cast",
     "counterpart": "cohere/internal/typescript_language/rules/adamic/no_unchecked_cast.go",
@@ -49,7 +49,7 @@
     "retiring_task": "#xjdce2d"
   },
   {
-    "path": "internal/lower/lowering_cast_stop.go",
+    "path": "compiler/lower/lowering_cast_stop.go",
     "kind": "rule",
     "rule_id": "adamic/no-unchecked-cast",
     "counterpart": "cohere/internal/typescript_language/rules/adamic/no_unchecked_cast.go",
@@ -58,7 +58,7 @@
     "retiring_task": "#xjdce2d"
   },
   {
-    "path": "internal/lower/lowering_cast_stop.go",
+    "path": "compiler/lower/lowering_cast_stop.go",
     "kind": "rule",
     "rule_id": "adamic/invariant-mutable",
     "counterpart": "cohere/internal/typescript_language/rules/adamic/invariant_mutable.go",
@@ -67,7 +67,7 @@
     "retiring_task": "#brf7xmj"
   },
   {
-    "path": "internal/lower/lowering_class_generic_calls.go",
+    "path": "compiler/lower/lowering_class_generic_calls.go",
     "kind": "rule",
     "rule_id": "adamic/nominal-class",
     "counterpart": "cohere/internal/typescript_language/rules/adamic/nominal_class.go",
@@ -76,7 +76,7 @@
     "retiring_task": "#brf7xmj"
   },
   {
-    "path": "internal/lower/lowering_class_inheritance.go",
+    "path": "compiler/lower/lowering_class_inheritance.go",
     "kind": "rule",
     "rule_id": "adamic/invariant-mutable",
     "counterpart": "cohere/internal/typescript_language/rules/adamic/invariant_mutable.go",
@@ -85,7 +85,7 @@
     "retiring_task": "#brf7xmj"
   },
   {
-    "path": "internal/lower/lowering_class_inheritance.go",
+    "path": "compiler/lower/lowering_class_inheritance.go",
     "kind": "rule",
     "rule_id": "adamic/nominal-class",
     "counterpart": "cohere/internal/typescript_language/rules/adamic/nominal_class.go",
@@ -94,7 +94,7 @@
     "retiring_task": "#brf7xmj"
   },
   {
-    "path": "internal/lower/lowering_generic.go",
+    "path": "compiler/lower/lowering_generic.go",
     "kind": "rule",
     "rule_id": "adamic/invariant-mutable",
     "counterpart": "cohere/internal/typescript_language/rules/adamic/invariant_mutable.go",
@@ -103,7 +103,7 @@
     "retiring_task": "#brf7xmj"
   },
   {
-    "path": "internal/lower/lowering_widening_sites.go",
+    "path": "compiler/lower/lowering_widening_sites.go",
     "kind": "rule",
     "rule_id": "adamic/invariant-mutable",
     "counterpart": "cohere/internal/typescript_language/rules/adamic/invariant_mutable.go",
@@ -112,7 +112,7 @@
     "retiring_task": "#brf7xmj"
   },
   {
-    "path": "internal/lower/lowering_widening_slots.go",
+    "path": "compiler/lower/lowering_widening_slots.go",
     "kind": "rule",
     "rule_id": "adamic/invariant-mutable",
     "counterpart": "cohere/internal/typescript_language/rules/adamic/invariant_mutable.go",
@@ -121,7 +121,7 @@
     "retiring_task": "#brf7xmj"
   },
   {
-    "path": "internal/lower/lowering_object.go",
+    "path": "compiler/lower/lowering_object.go",
     "kind": "rule",
     "rule_id": "adamic/single-spread",
     "counterpart": "cohere/internal/typescript_language/rules/adamic/single_spread.go",
@@ -130,7 +130,7 @@
     "retiring_task": "#xjdce2d"
   },
   {
-    "path": "internal/lower/lowering_optional_widening.go",
+    "path": "compiler/lower/lowering_optional_widening.go",
     "kind": "rule",
     "rule_id": "adamic/no-optional-widening",
     "counterpart": "cohere/internal/typescript_language/rules/adamic/no_optional_widening.go",
@@ -139,7 +139,7 @@
     "retiring_task": "#brf7xmj"
   },
   {
-    "path": "internal/lower/lowering_predicates.go",
+    "path": "compiler/lower/lowering_predicates.go",
     "kind": "rule",
     "rule_id": "adamic/no-type-predicate",
     "counterpart": "cohere/internal/typescript_language/rules/adamic/no_type_predicate.go",
@@ -148,7 +148,7 @@
     "retiring_task": "#xjdce2d"
   },
   {
-    "path": "internal/lower/predicate_flow_proof.go",
+    "path": "compiler/lower/predicate_flow_proof.go",
     "kind": "rule",
     "rule_id": "adamic/no-type-predicate",
     "counterpart": "cohere/internal/typescript_language/rules/adamic/no_type_predicate.go",
@@ -157,7 +157,7 @@
     "retiring_task": "#xjdce2d"
   },
   {
-    "path": "internal/lower/lowering_predicates_proof.go",
+    "path": "compiler/lower/lowering_predicates_proof.go",
     "kind": "rule",
     "rule_id": "adamic/no-type-predicate",
     "counterpart": "cohere/internal/typescript_language/rules/adamic/no_type_predicate.go",
@@ -166,7 +166,7 @@
     "retiring_task": "#xjdce2d"
   },
   {
-    "path": "internal/lower/lowering_proven_relations.go",
+    "path": "compiler/lower/lowering_proven_relations.go",
     "kind": "rule",
     "rule_id": "adamic/no-optional-widening",
     "counterpart": "cohere/internal/typescript_language/rules/adamic/no_optional_widening.go",
@@ -175,7 +175,7 @@
     "retiring_task": "#brf7xmj"
   },
   {
-    "path": "internal/lower/lowering_proven_relations.go",
+    "path": "compiler/lower/lowering_proven_relations.go",
     "kind": "rule",
     "rule_id": "adamic/nominal-class",
     "counterpart": "cohere/internal/typescript_language/rules/adamic/nominal_class.go",
@@ -184,7 +184,7 @@
     "retiring_task": "#brf7xmj"
   },
   {
-    "path": "internal/lower/lowering_records.go",
+    "path": "compiler/lower/lowering_records.go",
     "kind": "rule",
     "rule_id": "adamic/invariant-mutable",
     "counterpart": "cohere/internal/typescript_language/rules/adamic/invariant_mutable.go",
@@ -193,7 +193,7 @@
     "retiring_task": "#brf7xmj"
   },
   {
-    "path": "internal/lower/lowering_records.go",
+    "path": "compiler/lower/lowering_records.go",
     "kind": "rule",
     "rule_id": "adamic/single-spread",
     "counterpart": "cohere/internal/typescript_language/rules/adamic/single_spread.go",
@@ -202,7 +202,7 @@
     "retiring_task": "#xjdce2d"
   },
   {
-    "path": "internal/lower/lowering_refusals.go",
+    "path": "compiler/lower/lowering_refusals.go",
     "kind": "rule",
     "rule_id": "@typescript-eslint/unbound-method",
     "counterpart": "cohere/internal/typescript_language/rules/typescript/unbound_method.go",
@@ -211,7 +211,7 @@
     "retiring_task": "#xjdce2d"
   },
   {
-    "path": "internal/lower/lowering_void_widening.go",
+    "path": "compiler/lower/lowering_void_widening.go",
     "kind": "rule",
     "rule_id": "adamic/no-void-widening",
     "counterpart": "cohere/internal/typescript_language/rules/adamic/no_void_widening.go",
@@ -220,7 +220,7 @@
     "retiring_task": "#brf7xmj"
   },
   {
-    "path": "internal/lower/lowering_widening_sites.go",
+    "path": "compiler/lower/lowering_widening_sites.go",
     "kind": "rule",
     "rule_id": "@typescript-eslint/method-signature-style",
     "counterpart": "cohere/internal/typescript_language/rules/typescript/method_signature_style.go",
@@ -229,7 +229,7 @@
     "retiring_task": "#brf7xmj"
   },
   {
-    "path": "internal/lower/lowering_property.go",
+    "path": "compiler/lower/lowering_property.go",
     "kind": "rule",
     "rule_id": "@typescript-eslint/unbound-method",
     "counterpart": "cohere/internal/typescript_language/rules/typescript/unbound_method.go",
@@ -238,7 +238,7 @@
     "retiring_task": "#xjdce2d"
   },
   {
-    "path": "internal/lower/lowering_prototype.go",
+    "path": "compiler/lower/lowering_prototype.go",
     "kind": "rule",
     "rule_id": "@typescript-eslint/unbound-method",
     "counterpart": "cohere/internal/typescript_language/rules/typescript/unbound_method.go",
@@ -247,7 +247,7 @@
     "retiring_task": "#xjdce2d"
   },
   {
-    "path": "internal/lower/lowering_refusals.go",
+    "path": "compiler/lower/lowering_refusals.go",
     "kind": "rule",
     "rule_id": "@typescript-eslint/ban-ts-comment",
     "counterpart": "cohere/internal/typescript_language/rules/typescript/ban_ts_comment.go",

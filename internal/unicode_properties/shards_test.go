@@ -12,8 +12,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/build_cache"
-	"github.com/system-inc/adamic/internal/test_guard"
+	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/testing/test_guard"
 )
 
 const (

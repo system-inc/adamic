@@ -41,7 +41,7 @@ is on the original call result, at its original evaluation point.
 
 Row 2 drops the type-only assertion. The any the call now reads off comes from
 @types/node 25.3.3's global `var require: NodeJS.Require`, whose call
-signature is `(id: string): any`, from internal/load/node_types; it is not
+signature is `(id: string): any`, from compiler/load/node_types; it is not
 adaptation 65's, whose require declarations are file-local to
 performanceCore.ts and tracing.ts. Assigning sys.ts's `require` to a number
 reports type `Require`, which is how this was found. The parentheses only

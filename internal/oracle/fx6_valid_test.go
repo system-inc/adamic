@@ -2,7 +2,7 @@ package oracle
 
 import (
 	"errors"
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/lower"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -13,43 +13,43 @@ func init() {
 		path    string
 		lowers  bool
 		checked bool
-	}{"internal/lower/testdata/fx6/p38_number.ts", true, false})
+	}{"compiler/lower/testdata/fx6/p38_number.ts", true, false})
 	fixtures = append(fixtures, struct {
 		path    string
 		lowers  bool
 		checked bool
-	}{"internal/lower/testdata/fx6/p35.ts", true, false})
+	}{"compiler/lower/testdata/fx6/p35.ts", true, false})
 	fixtures = append(fixtures, struct {
 		path    string
 		lowers  bool
 		checked bool
-	}{"internal/lower/testdata/fx6/p36.ts", true, false})
+	}{"compiler/lower/testdata/fx6/p36.ts", true, false})
 	fixtures = append(fixtures, struct {
 		path    string
 		lowers  bool
 		checked bool
-	}{"internal/lower/testdata/fx6/p37.ts", true, false})
+	}{"compiler/lower/testdata/fx6/p37.ts", true, false})
 	fixtures = append(fixtures, struct {
 		path    string
 		lowers  bool
 		checked bool
-	}{"internal/lower/testdata/fx6/p38.ts", true, false})
+	}{"compiler/lower/testdata/fx6/p38.ts", true, false})
 	fixtures = append(fixtures, struct {
 		path    string
 		lowers  bool
 		checked bool
-	}{"internal/lower/testdata/fx6/p51.ts", true, false})
+	}{"compiler/lower/testdata/fx6/p51.ts", true, false})
 	fixtures = append(fixtures, struct {
 		path    string
 		lowers  bool
 		checked bool
-	}{"internal/lower/testdata/fx6/p53.ts", true, false})
+	}{"compiler/lower/testdata/fx6/p53.ts", true, false})
 
 }
 
 func TestOracleViewsViewedProducerMutation(test *testing.T) {
 	test.Parallel()
-	path, absolutePathError := filepath.Abs("../../internal/lower/testdata/fx6/p35.ts")
+	path, absolutePathError := filepath.Abs("../../compiler/lower/testdata/fx6/p35.ts")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
@@ -73,7 +73,7 @@ func TestOracleViewsViewedProducerMutation(test *testing.T) {
 
 func TestOracleViewsUnrelatedMutableField(test *testing.T) {
 	test.Parallel()
-	path, absolutePathError := filepath.Abs("../../internal/lower/testdata/fx6/p36.ts")
+	path, absolutePathError := filepath.Abs("../../compiler/lower/testdata/fx6/p36.ts")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
@@ -97,7 +97,7 @@ func TestOracleViewsUnrelatedMutableField(test *testing.T) {
 
 func TestOracleViewsUnrelatedUnionField(test *testing.T) {
 	test.Parallel()
-	path, absolutePathError := filepath.Abs("../../internal/lower/testdata/fx6/p37.ts")
+	path, absolutePathError := filepath.Abs("../../compiler/lower/testdata/fx6/p37.ts")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
@@ -121,7 +121,7 @@ func TestOracleViewsUnrelatedUnionField(test *testing.T) {
 
 func TestOracleViewsUnrelatedOptionalStringField(test *testing.T) {
 	test.Parallel()
-	path, absolutePathError := filepath.Abs("../../internal/lower/testdata/fx6/p38.ts")
+	path, absolutePathError := filepath.Abs("../../compiler/lower/testdata/fx6/p38.ts")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
@@ -145,7 +145,7 @@ func TestOracleViewsUnrelatedOptionalStringField(test *testing.T) {
 
 func TestOracleViewsDestructuredScalarUnion(test *testing.T) {
 	test.Parallel()
-	path, absolutePathError := filepath.Abs("../../internal/lower/testdata/fx6/p51.ts")
+	path, absolutePathError := filepath.Abs("../../compiler/lower/testdata/fx6/p51.ts")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
@@ -169,7 +169,7 @@ func TestOracleViewsDestructuredScalarUnion(test *testing.T) {
 
 func TestOracleViewsDestructuredCallableUnion(test *testing.T) {
 	test.Parallel()
-	path, absolutePathError := filepath.Abs("../../internal/lower/testdata/fx6/p53.ts")
+	path, absolutePathError := filepath.Abs("../../compiler/lower/testdata/fx6/p53.ts")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
@@ -195,7 +195,7 @@ func TestOracleViewsDestructuredCallableUnion(test *testing.T) {
 // value passes (#q97a1rr). Its .ts twin keeps the cast a checked view and is refused at the destructuring.
 func TestOracleViewsDestructuredInvalidObjectUnionRefuses(test *testing.T) {
 	test.Parallel()
-	path, absolutePathError := filepath.Abs("../lower/testdata/fx6_refused/p49.a")
+	path, absolutePathError := filepath.Abs("../../compiler/lower/testdata/fx6_refused/p49.a")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
@@ -228,7 +228,7 @@ func TestOracleViewsDestructuredInvalidObjectUnionRefuses(test *testing.T) {
 // is one every source value passes (#q97a1rr); its .ts twin keeps the cast a checked view and is refused at the read.
 func TestOracleViewsDestructuredInvalidCallableRefuses(test *testing.T) {
 	test.Parallel()
-	path, absolutePathError := filepath.Abs("../../internal/lower/testdata/fx6/p51_wrong.a")
+	path, absolutePathError := filepath.Abs("../../compiler/lower/testdata/fx6/p51_wrong.a")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}

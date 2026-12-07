@@ -25,12 +25,12 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/build_cache"
-	"github.com/system-inc/adamic/internal/compiler_job_server"
+	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/compiler/compiler_job_server"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/compiler/toolchain"
 	"github.com/system-inc/adamic/internal/leak_check"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
-	"github.com/system-inc/adamic/internal/toolchain"
 )
 
 // Harness is how a row is built and run beyond what it runs (Measure, pinnedStack): bump it when that changes, and
@@ -300,20 +300,20 @@ func keyingOf(rows []byte, compiler string) (keying, error) {
 	}, nil
 }
 
-// nativeFiles are internal/native's and internal/native_runtime's files defining everything native.BuildLean reaches,
+// nativeFiles are compiler/native's and compiler/native_runtime's files defining everything native.BuildLean reaches,
 // agreement_products.NativeFiles, which runtime_products' census holds BuildLean to. They're spelled here rather than
 // imported, since a count's recipe keys every package this package imports, and agreement_products' programs move with
-// internal/lower's agreement rows; TestTheNativeFilesAreAgreementProductsOwn holds the two lists to one.
+// compiler/lower's agreement rows; TestTheNativeFilesAreAgreementProductsOwn holds the two lists to one.
 func nativeFiles() []string {
 	return []string{
-		"internal/native/lean_build.go",
-		"internal/native/native.go",
-		"internal/native/regexp_compiler_library.go",
-		"internal/native_runtime/jobserver.go",
-		"internal/native_runtime/library.go",
-		"internal/native_runtime/runtime_request.go",
-		"internal/native_runtime/options.go",
-		"internal/native_runtime/target.go",
+		"compiler/native/lean_build.go",
+		"compiler/native/native.go",
+		"compiler/native/regexp_compiler_library.go",
+		"compiler/native_runtime/jobserver.go",
+		"compiler/native_runtime/library.go",
+		"compiler/native_runtime/runtime_request.go",
+		"compiler/native_runtime/options.go",
+		"compiler/native_runtime/target.go",
 	}
 }
 

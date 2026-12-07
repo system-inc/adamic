@@ -40,8 +40,8 @@ var nameCensusGeneric = map[string]bool{
 // nameCensusPinned is the offenders on the day the census landed, sorted by identifier. It is an exact set that only
 // shrinks: a new offender fails, and so does an entry that no longer offends.
 var nameCensusPinned = []nameCensusEntry{
-	{Identifier: "Ceiling", Rule: nameCensusUndescriptive, Packages: []string{"internal/child_guard"}},
-	{Identifier: "Child", Rule: nameCensusUndescriptive, Packages: []string{"internal/child_guard"}},
+	{Identifier: "Ceiling", Rule: nameCensusUndescriptive, Packages: []string{"testing/child_guard"}},
+	{Identifier: "Child", Rule: nameCensusUndescriptive, Packages: []string{"testing/child_guard"}},
 	{Identifier: "NoToken", Rule: nameCensusUndescriptive, Packages: []string{"cmd/adamic-gocacheprog"}},
 	{Identifier: "Parse", Rule: nameCensusUndescriptive, Packages: []string{"internal/regexp"}},
 	{
@@ -49,11 +49,11 @@ var nameCensusPinned = []nameCensusEntry{
 		Rule:       nameCensusCollides,
 		Packages:   []string{"cloud/reports/decode-ascii", "cmd/adamic-test262", "internal/fuzz"},
 	},
-	{Identifier: "Stalled", Rule: nameCensusUndescriptive, Packages: []string{"internal/child_guard"}},
+	{Identifier: "Stalled", Rule: nameCensusUndescriptive, Packages: []string{"testing/child_guard"}},
 	{
 		Identifier: "ViewMixedUnionUnknownAndUnavailable",
 		Rule:       nameCensusCollides,
-		Packages:   []string{"internal/javascript", "internal/native"},
+		Packages:   []string{"compiler/javascript", "compiler/native"},
 	},
 }
 
@@ -76,8 +76,8 @@ type nameCensusRefusal struct {
 
 func TestEveryTestHasOneDescriptiveName(test *testing.T) {
 	test.Parallel()
-	// Reads: internal/native/normalize_test.go
-	// Reads: internal/native/string_index_test.go
+	// Reads: compiler/native/normalize_test.go
+	// Reads: compiler/native/string_index_test.go
 	// Reads: internal/oracle/input_test.go
 	// Reads: internal/oracle/oracle_test.go
 	// Reads: *_test.go

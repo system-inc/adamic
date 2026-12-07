@@ -37,8 +37,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/internal/benchmark"
-	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
 // fullCommit is a commit as -commit takes it: all 40 hex digits, so the file names one commit forever.

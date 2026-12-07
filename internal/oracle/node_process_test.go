@@ -10,10 +10,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/child_guard"
-	"github.com/system-inc/adamic/internal/lower"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/compiler/lower"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/testing/child_guard"
 )
 
 func init() {
@@ -332,7 +332,7 @@ func nodeProcessMutant(test *testing.T, fixture, before, after string) (string, 
 	if loweredError != nil {
 		test.Fatal(loweredError)
 	}
-	data, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/node_process.c"))
+	data, readError := os.ReadFile(filepath.Join(repository, "compiler/native_runtime/c/node_process.c"))
 	if readError != nil {
 		test.Fatal(readError)
 	}
@@ -596,7 +596,7 @@ int main(void) {
 	for _, mutant := range []bool{false, true} {
 		implementation := code + "\n"
 		if mutant {
-			data, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/node_process.c"))
+			data, readError := os.ReadFile(filepath.Join(repository, "compiler/native_runtime/c/node_process.c"))
 			if readError != nil {
 				test.Fatal(readError)
 			}
@@ -759,7 +759,7 @@ func TestNodeProcessRawWriteFileModeMutant(test *testing.T) {
 	if string(truth.stdout) != "raw|line\n9\n" || len(truth.stderr) != 0 {
 		test.Fatalf("unexpected Node file observation: %+v", truth)
 	}
-	data, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/adamic.c"))
+	data, readError := os.ReadFile(filepath.Join(repository, "compiler/native_runtime/c/adamic.c"))
 	if readError != nil {
 		test.Fatal(readError)
 	}

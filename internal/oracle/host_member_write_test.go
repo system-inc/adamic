@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/internal/leak_check"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
 // tsc patches its host interfaces' method members on program object literals (program.ts:547,
@@ -44,7 +44,7 @@ import (
 //     refusal first, and so does lowering: refuse's walk stops at it before it reaches the write, so no
 //     stop is deferred, and a deferred write's stop never replaces it (hostMemberPending).
 //
-// Mutants (internal/lower/host-member-write.mutants.md): (a) the reach rule dropped, and s3, s4 and s5
+// Mutants (compiler/lower/host-member-write.mutants.md): (a) the reach rule dropped, and s3, s4 and s5
 // lower; (b) the holder rule judging the write site's type alone, and s1 and s2 lower.
 func TestHostMemberWriteAgreesOrStops(test *testing.T) {
 	test.Parallel()

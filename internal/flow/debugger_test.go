@@ -3,7 +3,7 @@ package flow
 import (
 	"testing"
 
-	"github.com/system-inc/adamic/internal/ir"
+	"github.com/system-inc/adamic/compiler/ir"
 )
 
 func TestDebuggerHasNoFlowInstruction(test *testing.T) {

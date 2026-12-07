@@ -149,7 +149,7 @@ stock JavaScript bytes in both comments modes and checks CRLF counts.
 ## Meter counts and required mutant
 
 Use the real census executable built from the 95a compiler, rooted only at
-src/tsc/tsc.ts, with unchanged production internal/load options. Like 95a's
+src/tsc/tsc.ts, with unchanged production compiler/load options. Like 95a's
 compare-census.py, this head's comparator verifies the root and aggregate
 observations agree and counts one observation, rather than doubling them.
 Primary-file locations determine checker.ts attribution; elaboration lines

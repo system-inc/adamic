@@ -83,7 +83,7 @@ func declaredBelowAReason() {
 
 // A walk that reads names alone, and one bounded by a generated list, declare themselves in their own forms.
 func declaredByNamesAlone() {
-	// Reads paths: internal/native_runtime/*
+	// Reads paths: compiler/native_runtime/*
 	_ = filepath.WalkDir("../..", visit)
 }
 

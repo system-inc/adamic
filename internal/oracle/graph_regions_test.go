@@ -2,10 +2,10 @@ package oracle
 
 import (
 	"errors"
+	"github.com/system-inc/adamic/compiler/lower"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/internal/leak_check"
-	"github.com/system-inc/adamic/internal/lower"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -281,7 +281,7 @@ func TestGraphOracleGraphRegionsFlowUnknownResult(test *testing.T) {
 // What a function value whose targets are Unknown is handed is demanded only when its type can reach a
 // graph type (#x490w4a): a fresh { depth, flags } and a fresh number array passed to an interface method
 // through a parameter are left counted, as Performance's tsc-shaped loop wants, and everything is freed.
-// internal/lower's TestGraphFlowScalarArgumentsUnplanned holds their plan.
+// compiler/lower's TestGraphFlowScalarArgumentsUnplanned holds their plan.
 func TestGraphOracleGraphRegionsFlowUnknownScalarArguments(test *testing.T) {
 	test.Parallel()
 	graphOracleWitness(test, "internal/oracle/testdata/graph_regions/flow_unknown_scalar_arguments.a")

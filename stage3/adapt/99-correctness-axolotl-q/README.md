@@ -63,7 +63,7 @@ that case more truthfully, but changing overloads needs caller analysis.
 
 The fresh census reports unproven callback predicates at 2474:66 and 2474:91:
 `a type predicate whose return is not proven (there is no body proving this parameter)`.
-internal/lower/predicates.go's proveFlowPredicate requires a body unless its narrow
+compiler/lower/predicates.go's proveFlowPredicate requires a body unless its narrow
 marker-contract proof applies. Function-type callback parameters have no body.
 The returned predicate overload has no implementation body of its own either.
 

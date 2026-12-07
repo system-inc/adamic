@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 // Inside a generic body a type parameter stays rigid (documentation/rulings.md, the generic body, and the
@@ -28,7 +28,7 @@ import (
 // function value called through ?. lowers (#036ve6w), and q03 with that call written as a checked one. Each program's
 // stop is pinned in its .stop file as its wall, Refused or NotYet, where it stops, and the rule's tag when the stop
 // names one, never another rule's words; or "lowers", and a lowering one is held to Node on release, sanitized
-// native and JavaScript. internal/lower/generic-body-rigid.mutants.md has the mutants.
+// native and JavaScript. compiler/lower/generic-body-rigid.mutants.md has the mutants.
 func TestGenericBodyKeepsTypeParameterRigid(test *testing.T) {
 	test.Parallel()
 	directory := "internal/oracle/testdata/generic_body_rigid"

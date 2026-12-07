@@ -138,7 +138,7 @@ transformation accessors. No silent miscompile was observed among these builds.
 Additional checks, redirected to logs:
 
 ```sh
-go test ./internal/lower -run 'TestWhatStageZeroCannotLowerIsRefusedWithWhereAndWhat|TestWhatZeroOneRefusesIsRefusedWithAFix' -count=1 > /tmp/objects-lower-test.log 2>&1
+go test ./compiler/lower -run 'TestWhatStageZeroCannotLowerIsRefusedWithWhereAndWhat|TestWhatZeroOneRefusesIsRefusedWithAFix' -count=1 > /tmp/objects-lower-test.log 2>&1
 go test ./internal/oracle -run 'TestTheOracleCatchesOneByte|TestNativeAgreesWithNode/internal/oracle/testdata/(class_features_accessors|class_inheritance|spread_snapshot)\.a$' -count=1 -timeout 30m -v > /tmp/objects-oracle.log 2>&1
 ```
 

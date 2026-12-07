@@ -56,7 +56,7 @@
             "reason": "The Benchmarks Game's own Go and Rust entries, vendored byte for byte from the game's archive (salsa.debian.org benchmarksgame, commit 40296663, 3-clause license): third-party code adamic doesn't maintain, never edited, which TestVendoredFilesAreTheArchivesBytes holds to the sha256 bench/game/programs.json records for each (Kirk's ruling, Dec 3, #h2c34ad). bench/game's own go.mod, README.md, programs.json and harness are adamic's and stay judged.",
             "kind": "ThirdParty",
         },
-        "internal/load/testdata/0.1/refuse/**",
+        "compiler/load/testdata/0.1/refuse/**",
         "review/**",
         {
             "pattern": "stage3/drivers/tsc/corpus/**",
@@ -74,7 +74,7 @@
             "kind": "Input",
         },
         "internal/oracle/testdata/records_buckets/**",
-        "internal/lower/testdata/input-spread/*_array.a",
+        "compiler/lower/testdata/input-spread/*_array.a",
         {
             "pattern": "stage3/lane/sanctioned-api.json",
             "reason": "Written by stage3/lane/generate-api.py over generate-api.cjs, and test_sanctioned_api_freshness.py regenerates it and compares bytes (Adamic's ruling, Dec 3, #h2c34ad).",
@@ -232,25 +232,25 @@
         },
         {
             "pattern": "internal/oracle/testdata/json_decode_coverage_calls.a",
-            "reason": "Syntax shape is the subject: the formatter would add or remove the very token the test is about. Here the subject is the parenthesized argument, the trailing comma and the comment in decode's call, the trivia internal/lower/lowering_library_json_decode.go inserts its schema text before, of which the formatter drops the parentheses and the comma (Adamic's ruling, Dec 4, #h2c34ad). cloud/cohere_format_exclusions_test.go holds the file to that token.",
+            "reason": "Syntax shape is the subject: the formatter would add or remove the very token the test is about. Here the subject is the parenthesized argument, the trailing comma and the comment in decode's call, the trivia compiler/lower/lowering_library_json_decode.go inserts its schema text before, of which the formatter drops the parentheses and the comma (Adamic's ruling, Dec 4, #h2c34ad). cloud/cohere_format_exclusions_test.go holds the file to that token.",
             "kind": "Input",
             "check": "Types",
         },
         {
             "pattern": "internal/oracle/testdata/json_decode_scalars.a",
-            "reason": "Syntax shape is the subject: the formatter would add or remove the very token the test is about. Here the subject is the trailing comma and the comment in line 35's decodeJson call, the same trivia internal/lower/lowering_library_json_decode.go inserts its schema text before, whose comma the formatter drops (Adamic's ruling, Dec 4, #h2c34ad). cloud/cohere_format_exclusions_test.go holds the file to that token.",
+            "reason": "Syntax shape is the subject: the formatter would add or remove the very token the test is about. Here the subject is the trailing comma and the comment in line 35's decodeJson call, the same trivia compiler/lower/lowering_library_json_decode.go inserts its schema text before, whose comma the formatter drops (Adamic's ruling, Dec 4, #h2c34ad). cloud/cohere_format_exclusions_test.go holds the file to that token.",
             "kind": "Input",
             "check": "Types",
         },
         {
             "pattern": "internal/oracle/testdata/params_namespaces_dotted.a",
-            "reason": "Syntax shape is the subject: the formatter would add or remove the very token the test is about. Here the subject is the empty `;` statement in namespace Empty's body, which lowering meets in a case of its own (internal/lower/namespaces.go and lowering_namespaces.go) and the formatter deletes (Adamic's ruling, Dec 4, #h2c34ad). cloud/cohere_format_exclusions_test.go holds the file to that token.",
+            "reason": "Syntax shape is the subject: the formatter would add or remove the very token the test is about. Here the subject is the empty `;` statement in namespace Empty's body, which lowering meets in a case of its own (compiler/lower/namespaces.go and lowering_namespaces.go) and the formatter deletes (Adamic's ruling, Dec 4, #h2c34ad). cloud/cohere_format_exclusions_test.go holds the file to that token.",
             "kind": "Input",
             "check": "Types",
         },
         {
             "pattern": "internal/oracle/testdata/params_namespaces_types.a",
-            "reason": "Syntax shape is the subject: the formatter would add or remove the very token the test is about. Here the subject is the empty `;` statement in namespace Shapes' body, which lowering meets in a case of its own (internal/lower/namespaces.go and lowering_namespaces.go) and the formatter deletes (Adamic's ruling, Dec 4, #h2c34ad). cloud/cohere_format_exclusions_test.go holds the file to that token.",
+            "reason": "Syntax shape is the subject: the formatter would add or remove the very token the test is about. Here the subject is the empty `;` statement in namespace Shapes' body, which lowering meets in a case of its own (compiler/lower/namespaces.go and lowering_namespaces.go) and the formatter deletes (Adamic's ruling, Dec 4, #h2c34ad). cloud/cohere_format_exclusions_test.go holds the file to that token.",
             "kind": "Input",
             "check": "Types",
         },
@@ -262,7 +262,7 @@
         },
         {
             "pattern": "internal/oracle/testdata/string_destructuring.a",
-            "reason": "Syntax shape is the subject: the formatter would add or remove the very token the test is about. Here the subject is the quoted `length` key beside the plain one in a string's destructuring pattern, a property name destructureString in internal/lower/lowering_collections.go takes in a case of its own. Lowering takes a string-literal key apart from an identifier key, so unquoting moves which code the fixture exercises (Adamic's ruling, Dec 4, #h2c34ad). cloud/cohere_format_exclusions_test.go holds the file to that token.",
+            "reason": "Syntax shape is the subject: the formatter would add or remove the very token the test is about. Here the subject is the quoted `length` key beside the plain one in a string's destructuring pattern, a property name destructureString in compiler/lower/lowering_collections.go takes in a case of its own. Lowering takes a string-literal key apart from an identifier key, so unquoting moves which code the fixture exercises (Adamic's ruling, Dec 4, #h2c34ad). cloud/cohere_format_exclusions_test.go holds the file to that token.",
             "kind": "Input",
             "check": "Types",
         },
@@ -275,8 +275,8 @@
     ],
     "overrides": [
         {
-            "files": ["internal/load/testdata/**", "internal/oracle/testdata/**"],
-            "reason": "Compiler fixtures, the programs the oracle and load tests compile and hold to Node or to a refusal: these files exist so the compiler meets one construct each, and style rewrites would quietly stop the test covering it. Kirk chose this over a comment on each line, because a thousand ignore lines would move the line numbers and bytes those tests pin (Kirk's ruling, Dec 3, #h2c34ad). Off here are only the rules cohere's metadata calls style, an upstream meta.type of suggestion or layout or a house consistency-* rule, each named below; the problem, correctness and adamic/* rules are off in blocks of their own beside it, and types and formatting still run on these files. This file fences the fixtures the root tsconfig.json puts in its program; the ones that need Node's types are the node project's (internal/load/projects/node), whose run reads its own Cohere.jsonc, which carries the same two blocks. internal/lower/testdata is in no project's program, so cohere lints none of it and a block naming it would reach no file. cloud/cohere_fixtures_test.go holds the block to these two directories and to style rules.",
+            "files": ["compiler/load/testdata/**", "internal/oracle/testdata/**"],
+            "reason": "Compiler fixtures, the programs the oracle and load tests compile and hold to Node or to a refusal: these files exist so the compiler meets one construct each, and style rewrites would quietly stop the test covering it. Kirk chose this over a comment on each line, because a thousand ignore lines would move the line numbers and bytes those tests pin (Kirk's ruling, Dec 3, #h2c34ad). Off here are only the rules cohere's metadata calls style, an upstream meta.type of suggestion or layout or a house consistency-* rule, each named below; the problem, correctness and adamic/* rules are off in blocks of their own beside it, and types and formatting still run on these files. This file fences the fixtures the root tsconfig.json puts in its program; the ones that need Node's types are the node project's (compiler/load/projects/node), whose run reads its own Cohere.jsonc, which carries the same two blocks. compiler/lower/testdata is in no project's program, so cohere lints none of it and a block naming it would reach no file. cloud/cohere_fixtures_test.go holds the block to these two directories and to style rules.",
             "rules": {
                 "@eslint-community/eslint-comments/require-description": "off",
                 "@typescript-eslint/array-type": "off",
@@ -380,14 +380,14 @@
             },
         },
         {
-            "files": ["internal/load/testdata/**", "internal/oracle/testdata/**"],
+            "files": ["compiler/load/testdata/**", "internal/oracle/testdata/**"],
             "reason": "Compiler fixtures, the same two directories, with nexus/import-require-node-namespace off by purpose rather than by the style metadata, which gives it the import category: how a program names a Node module is a construct the lowering meets, so rewriting a fixture's import changes what it tests (Adamic's ruling, Dec 3, #h2c34ad). cloud/cohere_fixtures_test.go holds it as the one rule off on these files outside the style list.",
             "rules": {
                 "nexus/import-require-node-namespace": "off",
             },
         },
         {
-            "files": ["internal/load/testdata/**", "internal/oracle/testdata/**"],
+            "files": ["compiler/load/testdata/**", "internal/oracle/testdata/**"],
             "reason": "Compiler fixtures, the same two directories: a compiler fixture's program is its test, its correctness is proven by the oracle against Node, and any rewrite stops it covering what it covered (Kirk's ruling, Dec 4, #h2c34ad). Off here are the rules cohere's metadata calls problem, an upstream meta.type of problem at the versions cohere ports, and the house concurrency-* and performance-* rules, which judge a program's behavior (Adamic's ruling, Dec 4), each named below. Types and formatting still run on these files. cloud/cohere_fixtures_test.go holds this block to these two directories and to problem rules.",
             "rules": {
                 "@typescript-eslint/await-thenable": "off",
@@ -450,7 +450,7 @@
             },
         },
         {
-            "files": ["internal/load/testdata/**", "internal/oracle/testdata/**"],
+            "files": ["compiler/load/testdata/**", "internal/oracle/testdata/**"],
             "reason": "Compiler fixtures, the same two directories: a compiler fixture's program is its test, its correctness is proven by the oracle against Node, and any rewrite stops it covering what it covered (Kirk's ruling, Dec 4, #h2c34ad). Off here are cohere's house correctness rules, a correctness-* name in cohere's rules.json, each named below. Types and formatting still run on these files. cloud/cohere_fixtures_test.go holds this block to these two directories and to correctness rules.",
             "rules": {
                 "nexus/correctness-no-caller-data-mutation": "off",
@@ -462,7 +462,7 @@
             },
         },
         {
-            "files": ["internal/load/testdata/**", "internal/oracle/testdata/**"],
+            "files": ["compiler/load/testdata/**", "internal/oracle/testdata/**"],
             "reason": "Compiler fixtures, the same two directories: for a compiler fixture, what's tested is the compiler's own verdict on the construct (refused, NotYet, or output equal to Node's), and the oracle pins that verdict, so a lint rule's guess at the same question is a second and weaker judge of the same thing (Adamic's ruling, Dec 4, #h2c34ad). Off here are the adamic/* rules seen on these files, each named below. Types and formatting still run on these files. cloud/cohere_fixtures_test.go holds this block to these two directories and to adamic/* rules.",
             "rules": {
                 "adamic/invariant-mutable": "off",
@@ -480,7 +480,7 @@
         },
         {
             "files": ["bench/holdout/**/*.a"],
-            "reason": "bench/holdout is Adamic's fixed measurement set: Benchmarks Game programs written once in Adamic and timed against their Node runs, held byte for byte so a measurement compares like with like across commits. A style or correctness rewrite would change what is measured, so their lint is Adamic's own rules alone, through rulesFrom, while the type check and format still run (Adamic's ruling, Dec 3, #h2c34ad; cohere #xm60qr6). This project holds fannkuchredux, fasta and regexredux; internal/load/projects/node/Cohere.jsonc says the same for the three the node project holds.",
+            "reason": "bench/holdout is Adamic's fixed measurement set: Benchmarks Game programs written once in Adamic and timed against their Node runs, held byte for byte so a measurement compares like with like across commits. A style or correctness rewrite would change what is measured, so their lint is Adamic's own rules alone, through rulesFrom, while the type check and format still run (Adamic's ruling, Dec 3, #h2c34ad; cohere #xm60qr6). This project holds fannkuchredux, fasta and regexredux; compiler/load/projects/node/Cohere.jsonc says the same for the three the node project holds.",
             "rulesFrom": ["cohere:adamic"],
         },
     ],

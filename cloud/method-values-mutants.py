@@ -6,8 +6,8 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-LOWER = "internal/lower/lowering_library_method_values.go"
-REFUSALS = "internal/lower/lowering_refusals.go"
+LOWER = "compiler/lower/lowering_library_method_values.go"
+REFUSALS = "compiler/lower/lowering_refusals.go"
 MUTANTS = [
     ("mutable alias", LOWER, [("ast.NodeFlagsConst", "ast.NodeFlagsBlockScoped")]),
     ("opaque field", LOWER, [("if !constMethodInitializer(node) {", "if false {")]),
@@ -51,7 +51,7 @@ def main():
         apply(patch)
         try:
             with (logs / (name.replace(" ", "-") + ".log")).open("w") as log:
-                result = subprocess.run(["go", "test", "./internal/lower", "-count=1", "-run",
+                result = subprocess.run(["go", "test", "./compiler/lower", "-count=1", "-run",
                                          "^TestLibraryMethodValueSafety$/^" + name.replace(" ", "_") + "$", "-v"],
                                         cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
             output = (logs / (name.replace(" ", "-") + ".log")).read_text()

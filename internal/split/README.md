@@ -53,7 +53,7 @@ declaration markers.
 Verification commands:
 
     source /workspace/adamic-tools/env.sh
-    go test -count=1 -v ./internal/ir ./internal/lower ./internal/split ./cmd/adamic-split > /tmp/workers-boundary-packages.log 2>&1
+    go test -count=1 -v ./compiler/ir ./compiler/lower ./internal/split ./cmd/adamic-split > /tmp/workers-boundary-packages.log 2>&1
     ADAMIC_GATE_UNCACHED=1 go test -count=1 -v ./internal/oracle -run 'TestJSONDecode' > /tmp/workers-boundary-json-oracle.log 2>&1
     go vet ./... > /tmp/workers-boundary-vet.log 2>&1
     go test -count=1 -run TestAnalyzeOracleFixtures -v ./internal/split > /tmp/workers-boundary-sweep.log 2>&1
@@ -73,7 +73,7 @@ JavaScript codegen are part of this unit. The lowering hook requires compiler
 owner review before merge.
 
 The only schema-builder factor is lowering.jsonDecodeSchema(node, rootType,
-mode, intern) in internal/lower/lowering_library_json_decode.go. decodeJson and encodeJson
+mode, intern) in compiler/lower/lowering_library_json_decode.go. decodeJson and encodeJson
 pass jsonSchemaDecode and jsonSchemaEncode respectively, with the codegen interner
 l.constant. Function metadata passes jsonSchemaBoundary and
 ir.Program.BoundaryStrings.Intern. The shared walker uses this explicit mode,

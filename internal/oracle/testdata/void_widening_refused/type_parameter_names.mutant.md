@@ -1,6 +1,6 @@
 # Mutant: a type-argument step printed by position (#v97ejyb)
 
-Edit: internal/lower/void_widening.go, in voidWidened's reference arm, put the position back:
+Edit: compiler/lower/void_widening.go, in voidWidened's reference arm, put the position back:
 `found.path = "<" + strconv.Itoa(index+1) + ">" + found.path`.
 
 Red: TestVoidWideningIsRefused (internal/oracle) in contained_promise.a, container_interface.a,

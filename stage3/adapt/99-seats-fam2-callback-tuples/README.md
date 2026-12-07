@@ -2,7 +2,7 @@
 
 Compiler routed this type-only head on #bbssdcy on Nov 30, 2026 at
 11:48:49Z under the self-accept tier. The rule in
-`internal/lower/invariance.go:1886`, at :1917 and :1935, refuses a writable
+`compiler/lower/invariance.go:1886`, at :1917 and :1935, refuses a writable
 array element slot when the contextual view can write a value wider than
 the slot's own type.
 

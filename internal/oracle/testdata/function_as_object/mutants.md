@@ -2,7 +2,7 @@
 
 ## M1: the stop dropped
 
-In `internal/lower/lowering_invariance.go`'s `widenedPast`:
+In `compiler/lower/lowering_invariance.go`'s `widenedPast`:
 
 ```go
 if false && lowering.functionSeenAsObject(from, to) {

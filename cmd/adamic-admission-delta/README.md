@@ -33,7 +33,7 @@ compiler builds. A supplied compiler gets a cached lowering companion
 from its revision, or use `--base-lower-binary` / `--head-lower-binary` for
 companions that implement `admission-lower <path>`. Otherwise each compiler
 builds in its own detached checkout with its pinned submodules.
-Compiler products use `internal/build_cache`, keyed by SHA, lowering adapter,
+Compiler products use `compiler/build_cache`, keyed by SHA, lowering adapter,
 build settings and toolchain. `ADAMIC_BUILD_LOG` records hits and misses.
 A program whose text holds `decodeJson` or `encodeJson` runs on Node with
 `ADAMIC_JSON_TYPES` naming head's `oracle/json_types.go` built, as the oracle's
@@ -140,7 +140,7 @@ means the entire admission delta has not been proven. A mismatch or an
 unrecognized compiler error or crash exits 1. A run that proved nothing about the
 change is `void`: a compile timeout, a runtime command's timeout (Node, either
 backend's compile, or either backend's run) on a program that didn't agree, or no
-clang where the native build resolves it (`internal/toolchain`'s `Path`), checked
+clang where the native build resolves it (`compiler/toolchain`'s `Path`), checked
 before anything runs. It exits 3 with `"void": true` and `void_reason`, and each
 program it names carries its own `void_reason`, so the judge reruns it instead of
 charging the change. A red beside a void is still a red: it exits 1, records the
@@ -153,12 +153,12 @@ where the judgment is `agrees with Node`, `disagrees with Node`, a ruled negativ
 backend divergence, `void, <why>`, or `not run on Node, omitted by the budget` (#1zscjp1).
 
 The admission projection, `compiler_inputs.Admission()` in
-`internal/compiler_inputs/compilerinputs_table.go`, names the repository paths whose
+`compiler/compiler_inputs/compilerinputs_table.go`, names the repository paths whose
 change can move a candidate's admission set, sorted: the lowering companion's Go
 import closure.
 `admission-lower` calls cmd/adamic's `compile`, which loads and lowers and stops,
-so the list is cmd/adamic, every in-repository package internal/load and
-internal/lower link on Linux and macOS, each module file pinning one, and go.work.
+so the list is cmd/adamic, every in-repository package compiler/load and
+compiler/lower link on Linux and macOS, each module file pinning one, and go.work.
 The C emitter and the JavaScript backend move runtime outcomes, never the
 admission set, and are not on it. `TestInputsAreWhatTheLoweringCompanionLinks`
 fails when a linked package is under no entry or an entry is not needed.
@@ -322,7 +322,7 @@ matched whole too. Adamic ruled the Error form on Nov 23 under documentation/rul
 A key no one sets on the Error, where Node answers `false`, stops too: an over-stop
 that fails closed, counted by #nw1kfem. Each form names the ruling that made it, and the tool
 refuses an entry whose `ruling_task` is not its form's ruling. The first
-allowlist holds the ten `internal/ir` DynamicKeyedStops forms a ruled fixture
+allowlist holds the ten `compiler/ir` DynamicKeyedStops forms a ruled fixture
 reaches; a `compiler bug:` stop never qualifies, listed or allowlisted.
 
 A listed program passes only when the tool sees all of it: both backends exit 70

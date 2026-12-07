@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// Compiler consumer: github.com/system-inc/adamic/internal/lower.
+// Compiler consumer: github.com/system-inc/adamic/compiler/lower.
 func TestScanAllMainAnchorsMatchExactly(test *testing.T) {
 	test.Parallel()
 	out, combinedOutputError := exec.Command("python3", "make_overlay.py", "--check").CombinedOutput()

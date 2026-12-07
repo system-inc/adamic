@@ -8,7 +8,7 @@
 // overloaded function, and a function declaration with a this parameter, aren't lowered as values
 // yet, so neither is a row. An object literal's methods are function_length_methods.a's rows, a
 // program of their own, since together with this program's functions and its frame's cache they'd
-// need a runtime archive no prebuilt feature set holds (internal/native/runtime_products' Sets).
+// need a runtime archive no prebuilt feature set holds (compiler/native/runtime_products' Sets).
 import * as fs from 'node:fs';
 import { propertyOf } from './hostErrors.ts';
 

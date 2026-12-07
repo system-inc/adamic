@@ -7,13 +7,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/build_cache"
+	"github.com/system-inc/adamic/compiler/build_cache"
 )
 
 func TestUnknownMutableContainerFailsLoudly(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
-	folder := filepath.Join(root, "internal", "lower")
+	folder := filepath.Join(root, "compiler", "lower")
 	if createDirectoryError := os.MkdirAll(folder, 0o700); createDirectoryError != nil {
 		test.Fatal(createDirectoryError)
 	}
@@ -50,7 +50,7 @@ func TestUnknownMutableContainerFailsLoudly(test *testing.T) {
 func TestUnknownForeignPointerFailsLoudly(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
-	folder := filepath.Join(root, "internal", "lower")
+	folder := filepath.Join(root, "compiler", "lower")
 	if createDirectoryError := os.MkdirAll(folder, 0o700); createDirectoryError != nil {
 		test.Fatal(createDirectoryError)
 	}

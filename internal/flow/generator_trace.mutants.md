@@ -7,7 +7,7 @@ printed.
 
 ## M1. The yield emitted plain, with no park or resume around it
 
-File: internal/javascript/javascript.go, `statement`, the `ir.Evaluate` case.
+File: compiler/javascript/javascript.go, `statement`, the `ir.Evaluate` case.
 
 Old:
 
@@ -88,4 +88,4 @@ All three were run through Loom's door at dc1addf1, each applied alone and then 
 return`.
 
 Unmutated (J-fskrpqs on Lunatic): vet, TestFlowGeneratorsTraced, TestAsyncTraceRejectsWrongSuspensionEdge,
-internal/javascript whole and TestGeneratorsAgreeWithNode all green.
+compiler/javascript whole and TestGeneratorsAgreeWithNode all green.

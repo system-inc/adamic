@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 )
 
 var wasiFileAdapters = []struct{ node, path, operation, before, after string }{
@@ -105,7 +105,7 @@ int main(void) {
 	if !wasm {
 		return
 	}
-	data, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/node_fs_file.c"))
+	data, readError := os.ReadFile(filepath.Join(repository, "compiler/native_runtime/c/node_fs_file.c"))
 	if readError != nil {
 		test.Fatal(readError)
 	}
@@ -224,7 +224,7 @@ int main(void) {
 		wasiRefusalReason(actual) != "fs.utimesSync timestamp precision or range is unavailable" {
 		test.Fatalf("want precision refusal: %+v", actual)
 	}
-	data, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/node_fs_file.c"))
+	data, readError := os.ReadFile(filepath.Join(repository, "compiler/native_runtime/c/node_fs_file.c"))
 	if readError != nil {
 		test.Fatal(readError)
 	}
@@ -259,7 +259,7 @@ func wasiFileMutantImplementation(test *testing.T, data []byte) string {
 		if strings.Count(implementation, include) != 1 {
 			test.Fatal("watch implementation include changed: " + name)
 		}
-		header, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c", name))
+		header, readError := os.ReadFile(filepath.Join(repository, "compiler/native_runtime/c", name))
 		if readError != nil {
 			test.Fatal(readError)
 		}

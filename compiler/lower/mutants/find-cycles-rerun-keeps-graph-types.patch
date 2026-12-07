@@ -1,0 +1,11 @@
+diff --git a/compiler/lower/lowering.go b/compiler/lower/lowering.go
+--- a/compiler/lower/lowering.go
++++ b/compiler/lower/lowering.go
+@@ -1866,7 +1866,6 @@
+ 		lowering.findCyclesStart = start
+ 		return
+ 	}
+-	program.GraphTypes = maps.Clone(start.graphTypes)
+ 	program.ProgramTypes = maps.Clone(start.programTypes)
+ 	program.RestGraphTypes = maps.Clone(start.restGraphTypes)
+ 	lowering.programPlan = start.programPlan

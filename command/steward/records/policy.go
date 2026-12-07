@@ -30,7 +30,7 @@ var dataDirectories = map[string]bool{"data": true, "exports": true, "logs": tru
 	"scratch": true, "scratchpad": true}
 
 // codeSuffixes are source code's shapes, which a data directory's name alone never makes data: Adamic's
-// internal/native/wasm/exports/oracle.mjs is code, its folder named for a wasm module's exports.
+// compiler/native/wasm/exports/oracle.mjs is code, its folder named for a wasm module's exports.
 var codeSuffixes = []string{".go", ".ts", ".tsx", ".mts", ".cts", ".js", ".mjs", ".cjs", ".jsx", ".a", ".c", ".h",
 	".cc", ".cpp", ".hpp", ".swift", ".rs", ".py", ".sh"}
 
@@ -143,7 +143,7 @@ const regexpTablesGenerator = "written by internal/regexp/testdata/generate-runt
 // whatever its size or shape. It is declared here for now; once Adamic's steward holds its generators, the listing
 // reads this from their Owns instead, so the two can't drift.
 var generatedFiles = map[string]string{
-	"internal/native_runtime/c/regexp_compile_tables.h": regexpTablesGenerator,
+	"compiler/native_runtime/c/regexp_compile_tables.h": regexpTablesGenerator,
 }
 
 // dataShape is why the hook reads filePath as data rather than code, or empty when it reads it as code. It reads the

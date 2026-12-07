@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/native"
+	"github.com/system-inc/adamic/compiler/native"
 )
 
 // fxspptb_oct8_nodehost_fs_numeric_error.a holds number.c's adamic_number_received, an ERR_OUT_OF_RANGE's Received as

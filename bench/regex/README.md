@@ -30,7 +30,7 @@ This worker's system package installation was unavailable because system directo
 All test commands redirected output to log files. Final commands and observed results:
 
 ```sh
-go test ./internal/native ./internal/regexp ./bench/regex -count=1 -timeout 15m -v > /tmp/regex-speed-gate-packages.log 2>&1
+go test ./compiler/native ./internal/regexp ./bench/regex -count=1 -timeout 15m -v > /tmp/regex-speed-gate-packages.log 2>&1
 # PASS: native 208.153s; regexp 5.628s; benchmark has no test files.
 go test ./internal/oracle -run 'TestNativeAgreesWithNode/.*/.*/.*/(regexp|sweeps)' -count=1 -timeout 15m -v > /tmp/regex-speed-oracle.log 2>&1
 # PASS 75.457s: regex fixtures and sweeps, including 63,960 regex method probes.
@@ -56,8 +56,8 @@ Commands used for these 20 mutations:
 
 ```sh
 python3 internal/regexp/testdata/run-mutants.py > /tmp/regex-speed-go-mutants-final.log 2>&1
-python3 internal/native/testdata/run-regexp-mutants.py native-greedy-as-lazy native-captures-not-reset native-lookbehind-left-to-right native-case-fold-without-u-distinction > /tmp/regex-speed-native-mutants-final.log 2>&1
-python3 internal/native/testdata/run-regexp-speed-mutants.py > /tmp/regex-speed-mutants-release.log 2>&1
+python3 compiler/native/testdata/run-regexp-mutants.py native-greedy-as-lazy native-captures-not-reset native-lookbehind-left-to-right native-case-fold-without-u-distinction > /tmp/regex-speed-native-mutants-final.log 2>&1
+python3 compiler/native/testdata/run-regexp-speed-mutants.py > /tmp/regex-speed-mutants-release.log 2>&1
 ```
 
 All 20 applied mutants were caught:

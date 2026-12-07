@@ -1,5 +1,5 @@
 // The publish gap, as g01 but with nothing reading n after the spread. n is a global, which the reuse plan never
-// takes over (internal/native/reuse.go, owned), so this is the copy path too; g06 is the reused one.
+// takes over (compiler/native/reuse.go, owned), so this is the copy path too; g06 is the reused one.
 interface Token {
     kind: number;
     pos: number;

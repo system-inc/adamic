@@ -10,7 +10,7 @@ import (
 // to the dictionary reads a record, as Node reads the object. Built fixed, Language's g5 p06 on #6c4swvt stopped
 // natively on an honest value. The road here needs no view: a record literal's computed entry under a declared
 // dictionary, left to the named read (recordComputedEntry). A library's union (Object.entries' { [s: string]: T } |
-// ArrayLike<T>) keeps today's build, which internal/lower's TestObjectRefusalsExplainSoundness pins. Mutant: build the
+// ArrayLike<T>) keeps today's build, which compiler/lower's TestObjectRefusalsExplainSoundness pins. Mutant: build the
 // literal fixed again (drop the recordUnionDictionaryMember call in recordLiteralElement), and these disagree with Node
 // natively.
 func TestRecordUnionDictionaryLiteralAgreesWithNode(test *testing.T) {

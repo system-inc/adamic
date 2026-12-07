@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"sort"
 
+	"github.com/system-inc/adamic/compiler/ir"
 	"github.com/system-inc/adamic/internal/flow"
-	"github.com/system-inc/adamic/internal/ir"
 )
 
 // analysis is one function's interpretation.

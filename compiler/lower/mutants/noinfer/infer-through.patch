@@ -1,0 +1,12 @@
+diff --git a/compiler/lower/lowering_generic.go b/compiler/lower/lowering_generic.go
+--- a/compiler/lower/lowering_generic.go
++++ b/compiler/lower/lowering_generic.go
+@@ -522,7 +522,7 @@
+ 	}
+ 	// A NoInfer<T> stands where its T does (withoutNoInfer): the binders inside a parameter declared
+ 	// NoInfer<readonly T[][]> are read back through the array as T's would be (#dwr9t5a).
+-	lowering.inferUnwrappedTypes(withoutNoInfer(declared), withoutNoInfer(instantiated), into)
++	lowering.inferUnwrappedTypes(declared, instantiated, into)
+ }
+ 
+ // inferUnwrappedTypes is inferTypes for declared and instantiated with any NoInfer around them already taken off.

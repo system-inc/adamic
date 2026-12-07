@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 // TestSyntacticResultMembers holds 99-seats-scout24-syntactic-result-member-construction to Node: built member by

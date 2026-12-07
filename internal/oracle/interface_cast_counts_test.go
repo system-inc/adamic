@@ -5,12 +5,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/build_cache"
+	"github.com/system-inc/adamic/compiler/build_cache"
 	"github.com/system-inc/adamic/internal/oracle/count_products"
 )
 
 // TestProduct_Adamic declares the stage 0 compiler interfaceCastCountCases runs, so this package's units are handed it;
-// internal/native's TestProduct_WasiCompiler builds it (build_cache.AdamicOwner), and this one finds it.
+// compiler/native's TestProduct_WasiCompiler builds it (build_cache.AdamicOwner), and this one finds it.
 func TestProduct_Adamic(test *testing.T) {
 	test.Parallel()
 	build_cache.AdamicBuiltElsewhere(test)

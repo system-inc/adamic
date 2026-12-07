@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 // Checked predicate results the direction walk proves read (#6fas8b6, Lower's ruling of Oct 29), in

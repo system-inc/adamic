@@ -6,24 +6,24 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/compiler_inputs"
+	"github.com/system-inc/adamic/compiler/compiler_inputs"
 
 	// The lowering companion's packages, linked so a change to anything they import selects this test wherever
 	// selection follows Go's import graph: a cohere bump that adds a package to the closure then fails here.
-	_ "github.com/system-inc/adamic/internal/load"
-	_ "github.com/system-inc/adamic/internal/lower"
+	_ "github.com/system-inc/adamic/compiler/load"
+	_ "github.com/system-inc/adamic/compiler/lower"
 )
 
 // The packages admission-lower runs: cmd/adamic's compile (with its check) calls the loader and the lowerer and stops,
 // so the C emitter and the JavaScript backend it also links can't move an admission set.
-var lowering = []string{"./internal/load", "./internal/lower"}
+var lowering = []string{"./compiler/load", "./compiler/lower"}
 
-// compiler_inputs.Admission, the admission projection internal/compiler_inputs/compilerinputs_table.go holds, is what
-// the lowering companion links, no more: every in-repository package go list says internal/load and internal/lower
+// compiler_inputs.Admission, the admission projection compiler/compiler_inputs/compilerinputs_table.go holds, is what
+// the lowering companion links, no more: every in-repository package go list says compiler/load and compiler/lower
 // depend on, cmd/adamic (whose compile and check the adapter calls), and each module file pinning one (with its go.sum,
 // and go.work, which picks the modules), is under an entry; every entry is needed, so dropping any leaves a gap; and
 // the list is sorted, once each. It's read live, so no committed copy of it can go stale (#w5zzdjp). Mutants, in the
-// table's admission list: internal/ir dropped (the gap is named), internal/native added (it names nothing the
+// table's admission list: compiler/ir dropped (the gap is named), compiler/native added (it names nothing the
 // companion's lowering links).
 func TestInputsAreWhatTheLoweringCompanionLinks(test *testing.T) {
 	test.Parallel()

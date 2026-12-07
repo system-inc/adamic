@@ -8,7 +8,7 @@ import (
 
 func TestLatentRelationOverflowHooksAndProductionWording(test *testing.T) {
 	test.Parallel()
-	// Reads: internal/lower/*.go
+	// Reads: compiler/lower/*.go
 	main := readMainLowerDeclaring(test, "lowering", "relationOverflowStop")
 	// Reads: stage3/census/latent/relation_overflow.go.txt
 	helper, readError := os.ReadFile("../relation_overflow.go.txt")
@@ -45,7 +45,7 @@ func TestLatentRelationOverflowHooksAndProductionWording(test *testing.T) {
 			`"status": "relation_report"`,
 		},
 		"../make_overlay.py": {
-			"'internal/lower/latent_relation_overflow.go'",
+			"'compiler/lower/latent_relation_overflow.go'",
 			"territory.glob('relation_*_test.go.txt')",
 			"template.name.removesuffix('.txt')",
 		},

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 // A local function value that captures the variable its own initializer declares (#dv99xzy): the variable
@@ -17,7 +17,7 @@ import (
 // program.ts, sys.ts), a recursive closure called in a loop, a const per loop iteration, a let reassigned
 // after a call, a callback the initializer runs reading a function or a number in its dead zone, a switch
 // case's const, and object_fields.a, an object literal of function fields reading the const it initializes
-// (statements_small_stopped's capture.a until this lowered it). Mutants (internal/lower/self-capture.mutants.md):
+// (statements_small_stopped's capture.a until this lowered it). Mutants (compiler/lower/self-capture.mutants.md):
 // the stop put back stops every one; the readiness cell starting ready lets number_during_initializer read
 // total's zero storage and print 1; declaring a switch binding's cell again stops switch_case.
 func TestSelfCaptureAgrees(test *testing.T) {

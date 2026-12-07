@@ -2,9 +2,9 @@ package oracle
 
 import (
 	"bytes"
-	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/compiler/ir"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 	"os"
 	"path/filepath"
 	"reflect"

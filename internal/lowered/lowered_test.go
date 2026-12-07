@@ -18,12 +18,12 @@ import (
 	"testing"
 
 	"github.com/microsoft/TypeScript/tsc/shim/bundled"
-	"github.com/system-inc/adamic/internal/build_cache"
-	"github.com/system-inc/adamic/internal/build_cache/location"
-	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/compiler/build_cache/location"
+	"github.com/system-inc/adamic/compiler/load"
+	"github.com/system-inc/adamic/compiler/lower"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 )
 
 // corpus is a handful of the oracle's lowering corpus, by repository path, each program's entry first and then the
@@ -190,10 +190,10 @@ func TestTheKeyMovesWithEachInputTheLoweringReads(test *testing.T) {
 	}
 }
 
-// A change confined to internal/native or internal/javascript keeps stage 1's key: neither is in the closure go list
+// A change confined to compiler/native or compiler/javascript keeps stage 1's key: neither is in the closure go list
 // computes, and no file under either is among the key's. The closure holds what it must, so the absence isn't of
 // everything: the loader, lowering, the IR, the prelude, the checker's libraries and this package's own build. Mutant:
-// internal/native among the lowering's packages.
+// compiler/native among the lowering's packages.
 func TestTheKeyLeavesOutNativeAndJavaScript(test *testing.T) {
 	test.Parallel()
 	lowering, loweringClosureError := loweringClosure()
@@ -209,7 +209,7 @@ func TestTheKeyLeavesOutNativeAndJavaScript(test *testing.T) {
 	if !slices.Equal(inputs.Files, lowering.files) {
 		test.Fatalf("the key's files are not the closure's: %d and %d", len(inputs.Files), len(lowering.files))
 	}
-	for _, excluded := range []string{"internal/native", "internal/native_runtime", "internal/javascript"} {
+	for _, excluded := range []string{"compiler/native", "compiler/native_runtime", "compiler/javascript"} {
 		for _, file := range inputs.Files {
 			if file == excluded || strings.HasPrefix(file, excluded+"/") {
 				test.Errorf("the key names %s, under %s", file, excluded)
@@ -225,10 +225,10 @@ func TestTheKeyLeavesOutNativeAndJavaScript(test *testing.T) {
 	for _, want := range []string{
 		"go.mod",
 		"go.work",
-		"internal/load/load.go",
-		"internal/lower/lower.go",
-		"internal/ir/gob.go",
-		"internal/load/prelude.d.ts",
+		"compiler/load/load.go",
+		"compiler/lower/lower.go",
+		"compiler/ir/gob.go",
+		"compiler/load/prelude.d.ts",
 		"cohere/libraries/typescript_go/tsc/internal/bundled/libs/lib.es2024.d.ts",
 		"internal/lowered/lowered.go",
 	} {
@@ -432,11 +432,11 @@ func environmentReads(test *testing.T, file string) []environmentRead {
 }
 
 // Every environment variable the lowering's closure reads, in each package of this module go list -deps
-// ./internal/load ./internal/lower names, as Linux and macOS build it, is keyed by its value or said to shape nothing
+// ./compiler/load ./compiler/lower names, as Linux and macOS build it, is keyed by its value or said to shape nothing
 // the IR holds, so a new read can't leave the key silently short; a read by a name no source spells fails, and so does
 // a listed variable nothing reads. Today's reads: ADAMIC_PROGRAM_REGION and ADAMIC_OWNERSHIP_QUERY (lower.Lower),
 // keyed, ADAMIC_APPLE_BINDINGS and its file contents (load.appleBindingsDirectory), keyed,
-// and ADAMIC_BUILD_LOG (build_log.Phase), not. Mutant: an os.Getenv planted in internal/lower with no key line.
+// and ADAMIC_BUILD_LOG (build_log.Phase), not. Mutant: an os.Getenv planted in compiler/lower with no key line.
 func TestEveryEnvironmentReadOfTheLoweringIsKeyed(test *testing.T) {
 	test.Parallel()
 	root, repositoryRootError := repositoryRoot()
@@ -575,11 +575,11 @@ func TestTheLibrariesAndThePreludeAreInTheBinary(test *testing.T) {
 		test.Fatal(loweringClosureError)
 	}
 	for _, embedded := range []string{
-		"internal/load/prelude.d.ts",
-		"internal/load/prelude_console.d.ts",
-		"internal/load/prelude_node.d.ts",
-		"internal/load/host_axioms.json",
-		"internal/load/node_types/node_modules/@types/node/index.d.ts",
+		"compiler/load/prelude.d.ts",
+		"compiler/load/prelude_console.d.ts",
+		"compiler/load/prelude_node.d.ts",
+		"compiler/load/host_axioms.json",
+		"compiler/load/node_types/node_modules/@types/node/index.d.ts",
 		"cohere/libraries/typescript_go/tsc/internal/bundled/libs/lib.es2024.d.ts",
 	} {
 		if !slices.Contains(lowering.files, embedded) {

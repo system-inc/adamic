@@ -39,7 +39,7 @@ var Analyzer = &analysis.Analyzer{
 }
 
 // childguardPath is the package that holds the cure; how it bounds its own reads is its business.
-const childguardPath = "github.com/system-inc/adamic/internal/child_guard"
+const childguardPath = "github.com/system-inc/adamic/testing/child_guard"
 
 const escapePrefix = "WaitDelay:"
 

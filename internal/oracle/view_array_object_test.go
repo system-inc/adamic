@@ -12,7 +12,7 @@ import (
 // array as the object the view said: field_object.ts then stopped one read later, at child.label, and
 // field_empty_interface.ts, whose object type holds only an optional field, ran on to the end. Node,
 // without the checks, prints on. Mutant: the ArrayLiteral case's adamicTuple wrap put back in
-// internal/javascript/javascript.go, and both go red on the JavaScript backend.
+// compiler/javascript/javascript.go, and both go red on the JavaScript backend.
 func TestViewArrayLiteralIsNotAnObject(test *testing.T) {
 	test.Parallel()
 	directory := "internal/oracle/testdata/view_array_object_stops/"

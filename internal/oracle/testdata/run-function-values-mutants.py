@@ -1,7 +1,7 @@
 from pathlib import Path
 import os,re,subprocess
 root=Path(__file__).resolve().parents[3]
-p=root/'internal/lower/lowering_expression_calls.go'
+p=root/'compiler/lower/lowering_expression_calls.go'
 original=p.read_text()
 start=original.index('func (lowering *lowering) functionValue(')
 end=original.index('\n// optionalCall',start)
@@ -32,7 +32,7 @@ try:
     p.write_text(original.replace(old, "_ = fromKept\n\t\t\t_ = toKept\n\t\t\treturn same(inside, viewed)"))
     log = Path("/tmp/function-values-mutant-views.log")
     with log.open("w") as output:
-        result = subprocess.run(["go", "test", "./internal/lower", "-run", "TestFunctionValueUnionViewsStayNotYet", "-count=1", "-timeout", "10m"], cwd=root, stdout=output, stderr=subprocess.STDOUT)
+        result = subprocess.run(["go", "test", "./compiler/lower", "-run", "TestFunctionValueUnionViewsStayNotYet", "-count=1", "-timeout", "10m"], cwd=root, stdout=output, stderr=subprocess.STDOUT)
     text = log.read_text()
     assert result.returncode != 0 and text.count("callable view requires a union slot adapter, got <nil>") == 4
     print("views exit", result.returncode, "caught all four unsafe callable views:", log, flush=True)

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/ir"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 // spreadCopyReadStop is the words a read of weight from c13's spread copy stops with (spreadCopyRead).
@@ -131,7 +131,7 @@ func genericClaim(class, member string) string {
 // contextual type only when the function's return is annotated or the function itself is held, since under
 // `satisfies` the function keeps its own type, whose return is the literal's own. satisfies_return_setter_a's
 // make() is typed as Source, which claims weight, and natively it ended on the compiler bug, so it's refused.
-// An assignment's value is held both ways, whose rows are internal/lower's TestSpreadContextHeldAnswersByThePlace,
+// An assignment's value is held both ways, whose rows are compiler/lower's TestSpreadContextHeldAnswersByThePlace,
 // and Language's s06 is the program that reaches it: its copy is assigned to p, held as Plain, which claims no
 // peek, and the assignment's value is v, held as the literal's own type, which claims peek, so it's refused on
 // the own type judged beside the target's. Natively v.peek() panicked uncatchably where Node throws (#vzx1ase).
@@ -143,7 +143,7 @@ func genericClaim(class, member string) string {
 // still ends natively on the compiler bug where Node prints t number 5, so it stays refused until it lowers.
 // Head 3 (#vjvcnnj, Compiler's acceptance with three holds) makes the .ts reads Node answers honestly lower:
 // a read of a name some spread may pass over as a program class's accessor, where acceptsUndefined says the
-// read is observed as it is, is read by name (spreadAccessorRead, internal/lower/lowering_spread_accessor_reads.go).
+// read is observed as it is, is read by name (spreadAccessorRead, compiler/lower/lowering_spread_accessor_reads.go).
 // read_typeof, read_undefined, read_nullish and read_template are typeof, === undefined, the left of ?? and
 // a template span over the copy, and read_setter_typeof the setter-only name under typeof; each lowers and
 // agrees. read_both reads weight in one function called with a real Sized and with its copy, so a stop would
@@ -165,7 +165,7 @@ func genericClaim(class, member string) string {
 // adds a Base whose getter Sized overrides, 20 for the Base and 30 for the Sized. read_judged_getter is a swapped
 // read the program-wide getter judgment stops (checkDynamicKeyedGetters, since Counter's total loops), and the
 // stop names the read, its receiver as written and why it's read by name.
-// Mutants: spreadCopyRead answering nil lowers c13b again (internal/lower/spread_copy_reads.mutants.md),
+// Mutants: spreadCopyRead answering nil lowers c13b again (compiler/lower/spread_copy_reads.mutants.md),
 // finishAccessors' routing of written_after dropped or widened reds the rows spread_prototype.mutants.md names, the
 // .a refusal answering nil lowers the refused .a rows, the type parameter's arm answering false lowers the
 // generic rows, the union walk dropped lowers the union rows, prototypeFree answering false refuses
@@ -174,7 +174,7 @@ func genericClaim(class, member string) string {
 // judged even when generic lowers generic_partial_a, the satisfies target judged lowers s01_call_a and
 // satisfies_return_setter_a, spreadReturnHeld answering held for any function lowers satisfies_return_setter_a, and
 // alsoOwn always false lowers s06_a
-// (internal/lower/spread_prototype_members.mutants.md).
+// (compiler/lower/spread_prototype_members.mutants.md).
 func TestSpreadPrototypeField(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, node, stop, refused string }{

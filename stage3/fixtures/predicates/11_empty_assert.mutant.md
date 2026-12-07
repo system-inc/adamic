@@ -1,6 +1,6 @@
 Mutant evidence for predicates fixture 11's stage-0 record in status.json.
 
-What moved: in .a, a bodyless predicate overload is now proven through its implementation or refused at its declaration (predicateRefusal, internal/lower/predicates.go), where main's TODO let every one through to a call-site check. Fixture 11 (tsc's debug.ts:365-366, `type<T>(value: unknown): asserts value is T` over the empty `type(_value: unknown) {}`) has an implementation that proves nothing, so its first stop moves from the NotYet at the call (`checked predicate overload target { links: string; }`, 6:1) to the refusal at the overload's predicate (6:42). The fixture is unchanged.
+What moved: in .a, a bodyless predicate overload is now proven through its implementation or refused at its declaration (predicateRefusal, compiler/lower/predicates.go), where main's TODO let every one through to a call-site check. Fixture 11 (tsc's debug.ts:365-366, `type<T>(value: unknown): asserts value is T` over the empty `type(_value: unknown) {}`) has an implementation that proves nothing, so its first stop moves from the NotYet at the call (`checked predicate overload target { links: string; }`, 6:1) to the refusal at the overload's predicate (6:42). The fixture is unchanged.
 
 Mutant: the TODO restored. In predicateRefusal, the bodyless overload branch returns nil again instead of `checkedAssertionSource || predicateOverloadProven` or predicateFailure; the change's status.json stays.
 

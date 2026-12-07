@@ -8,12 +8,12 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 )
 
 // A statement writes its throw checks as one ladder only where that's shorter than the checks in
-// place (internal/native/emitter_exceptions.go), so most fixtures' checks are written in place and their
+// place (compiler/native/emitter_exceptions.go), so most fixtures' checks are written in place and their
 // own runs never take the ladder's releases. Under native.EmitOptions.LadderEveryStatement every
 // statement with checks writes the ladder, and these tests run the exception and environment
 // fixtures that way: each built sanitized, held to Node, and leak-checked where Node exits 0.

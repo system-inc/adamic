@@ -17,7 +17,7 @@ import (
 // declares something, { readonly 0: Options }, handed [narrow], whose element hides Options'
 // overrideImportMode, which the body reads: it keeps the fail-closed stop. Each program's stop is pinned
 // in its .stop file as generic_body_rigid's are (pinnedStop), or "lowers".
-// internal/lower/bound-array-empty-constraint.mutants.md has the mutant.
+// compiler/lower/bound-array-empty-constraint.mutants.md has the mutant.
 func TestBoundArrayEmptyConstraint(test *testing.T) {
 	test.Parallel()
 	directory := "internal/oracle/testdata/bound_array_empty_constraint"
