@@ -6,6 +6,8 @@
 // unseen until the census passed. The library fails fast between steps, so separate steps would bring the rounds
 // back. Here the checks run through steward.RunChecks: each records its findings and one Failure, which carries the
 // check's name as its Where, and the step fails once every check has run, so a change learns everything in one round.
+// A check that couldn't run judged nothing, so once every check has run the step is refused, never failed: the error
+// is the gate's to fix, never the change's, and a runner reads a refusal as no verdict.
 //
 // The checks:
 //
@@ -72,8 +74,10 @@ type judged struct {
 }
 
 // Run is the Plan step over change: every check runs through steward.RunChecks, each records its findings, and each
-// that found a red records one Failure naming them. A check that couldn't run fails saying why, and the others still
-// run. A change whose paths git can't read is refused, since nothing was judged.
+// that found a red records one Failure naming them. A check that couldn't run says why on the step's output, the
+// others still run and record what they found, and the step then ends refused naming each check that couldn't run,
+// whatever the others found, since Plan judged the change only in part. A change whose paths git can't read is
+// refused, since nothing was judged.
 func Run(stepContext *steward.Context, change gate.Change) error {
 	git := change.Git()
 	changes, changesError := gate.ReadChangedPaths(git, change.Base, change.Candidate)
@@ -89,20 +93,28 @@ func Run(stepContext *steward.Context, change gate.Change) error {
 		candidate: change.Candidate,
 		changes:   changes,
 	}
+	// unrun is why each check that couldn't run didn't. RunChecks runs the checks one after another, so only one
+	// writes it at a time.
+	var unrun []string
 	stepChecks := make([]steward.Check, 0, len(checks))
 	for _, each := range checks {
 		stepChecks = append(stepChecks, steward.Check{Name: each.name, Run: func(checkContext *steward.Context) error {
 			found, checkError := each.run(read)
 			if checkError != nil {
-				// Ignored: the Failure RunChecks records holds the same words, and a log that can't be written loses
+				// Ignored: the refusal the step ends with holds the same words, and a log that can't be written loses
 				// only what a person reads.
 				fmt.Fprintf(checkContext.StandardOutput, "Plan %s: couldn't run: %v\n", each.name, checkError)
-				return fmt.Errorf("the %s check couldn't run: %w", each.name, checkError)
+				unrun = append(unrun, fmt.Sprintf("the %s check couldn't run: %v", each.name, checkError))
+				return nil
 			}
 			return recordOutcome(checkContext, each.name, found)
 		}})
 	}
-	return steward.RunChecks(stepContext, stepChecks)
+	checksError := steward.RunChecks(stepContext, stepChecks)
+	if len(unrun) > 0 {
+		return steward.Refuse("Plan judged the change only in part: " + strings.Join(unrun, "; "))
+	}
+	return checksError
 }
 
 // recordOutcome writes one check's findings to the step's output and its report, then fails the check with one
