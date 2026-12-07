@@ -118,6 +118,16 @@ func retireRing(cache, from, nameKey string) (map[string]map[string]readSet, str
 // their identities are recorded in the file's Retired (readsFile.retire), so the build cache's own copy, which this
 // process doesn't write, never brings them back. It says each in the build's log.
 func applyRetirements(cache, nameKey string, plan map[string]map[string]readSet) error {
+	return retireSets(
+		cache,
+		fmt.Sprintf("which read a product that reads %s back through recorded sets", nameKey[:min(12, len(nameKey))]),
+		plan,
+	)
+}
+
+// retireSets is applyRetirements for any reason: because is what each set's line in the build's log says after its
+// recording time.
+func retireSets(cache, because string, plan map[string]map[string]readSet) error {
 	for _, owner := range slices.Sorted(maps.Keys(plan)) {
 		ids := map[string]bool{}
 		for id := range plan[owner] {
@@ -132,11 +142,11 @@ func applyRetirements(cache, nameKey string, plan map[string]map[string]readSet)
 		for _, id := range slices.Sorted(maps.Keys(plan[owner])) {
 			set := plan[owner][id]
 			note(
-				"reads %s: retired set %s (recorded %s), which read a product that reads %s back through recorded sets",
+				"reads %s: retired set %s (recorded %s), %s",
 				owner[:min(12, len(owner))],
 				set.Key[:min(12, len(set.Key))],
 				set.Recorded,
-				nameKey[:min(12, len(nameKey))],
+				because,
 			)
 			setsRetired.Add(1)
 		}
