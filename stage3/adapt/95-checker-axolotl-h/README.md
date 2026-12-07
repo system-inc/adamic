@@ -2,8 +2,10 @@
 
 Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/95-checker-axolotl-h/fold-evidence/six-sites/.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 Task kpp0f8s. All six-site checks pass; the final ledger is
-[fold-evidence/six-sites/checks.json](fold-evidence/six-sites/checks.json).
+fold-evidence/six-sites/checks.json.
 The completed two-site evidence remains historical, at commit
 [c2714b29c](https://github.com/system-inc/adamic/tree/c2714b29c5937f553d79e98e9fae80aab8ed995a/stage3/adapt/95-checker-axolotl-h).
 Only this adaptation directory changes from main
@@ -221,19 +223,19 @@ limit. At most two shard commands ran concurrently. No task process remains
 running.
 
 The complete raw shard results are in one
-[six-sites/oracle/shards.tar.gz](fold-evidence/six-sites/oracle/shards.tar.gz),
-with [its SHA-256 list](fold-evidence/six-sites/oracle/shards.sha256).
+six-sites/oracle/shards.tar.gz,
+with its SHA-256 list.
 The complete raw replay records, including the superseded coordinate-only
-attempt, are in one [replay.tar.gz](fold-evidence/six-sites/replay.tar.gz),
-with [its SHA-256 list](fold-evidence/six-sites/replay.sha256). Source mutants
+attempt, are in one replay.tar.gz,
+with its SHA-256 list. Source mutants
 and the whole lane each have their own compact archive and hash list. Every
 uncompressed member was hash-verified when packed.
 
-[The oracle summary](fold-evidence/six-sites/oracle/summary.json) records each
+The oracle summary records each
 piece commit, timing, input identity and final counts.
-[The official merge verdict](fold-evidence/six-sites/oracle/merge.json) retains
+The official merge verdict retains
 the unchanged acceptance result.
-[The evidence index](fold-evidence/six-sites/evidence-index.json) lists all new
+The evidence index lists all new
 archives and hashes and records the complete adaptation directory's physical
 file count, below 300. Historical two-site evidence is retained separately.
 

@@ -36,6 +36,8 @@ counterexamples follow from byte-identical JavaScript, also checked by witnesses
 See CALLERS.md, COUNT.md, CENSUS.md and PROOF.md. Both generic bodies remain
 uninstantiated in the site meter; this is not a whole-program lowering claim.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 Both full applies and all 85 paired replay outcomes pass their required comparison.
 All 79-root type checks have zero diagnostics; all nine emitted JavaScript files
 and both public declarations are byte-identical. Exactly F6-F11 disappear, no

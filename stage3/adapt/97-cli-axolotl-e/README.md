@@ -159,6 +159,8 @@ guard. A thrown null then goes red at both sites. The original throws
 TypeError, while the mutant hands onError "undefined" and returns normally.
 12 of 14 are as ruled, and the run exits 1. Both runs, `outputs/witnesses.json` and `outputs/mutant.json`, live on the branch `cli/axolotl-97e-evidence` (25cbb64c) at `stage3/adapt/97-cli-axolotl-e/outputs/`, not here, because every file in this directory feeds apply's input key.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 Refused, writing nothing (program.ts's hash checked after each run):
 
 | Tree                                               | Adapter                                                                                                     |

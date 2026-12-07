@@ -55,7 +55,9 @@ The new plan is measured against a separate 12-second alone bound; it changes
 neither runtime limit. The complete under-12 evidence uses the normal adapted-tree
 product path. Retained legacy shared-artifact samples exceed that bound on this
 worker; the exact eight-CPU load proof is also outstanding. See
-[SHARDS_10S_REPORT.md](SHARDS_10S_REPORT.md) for the measured scope and limitations.
+SHARDS_10S_REPORT.md for the measured scope and limitations.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
 
 The inputs hash binds the prepared input tree, stock parser bytes, complete
 runtime harness and the unit definition. Different build inputs, tool versions,

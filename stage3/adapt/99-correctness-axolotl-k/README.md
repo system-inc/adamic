@@ -111,9 +111,11 @@ node stage3/adapt/99-correctness-axolotl-k/witnesses.cjs --mutant BEFORE_TREE AF
 The mutant restores the unchecked identity return and must exit 1. See PROOF.md
 and CENSUS.md for the final verification results and new first stops.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 ## Verification
 
-All measured checks pass. [PROOF.md](PROOF.md) records the 11 matching valid Node
+All measured checks pass. PROOF.md records the 11 matching valid Node
 rows, red mutant, no-write contract, 79-root Adamic checks, byte-identical public
-declarations, complete passing lane and Go fixtures. [CENSUS.md](CENSUS.md)
+declarations, complete passing lane and Go fixtures. CENSUS.md
 records all 73 movers: every one now stops at core.ts:381:26 in unchanged flatten.

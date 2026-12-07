@@ -94,9 +94,11 @@ interface alone. [kind-soundness.cjs](kind-soundness.cjs) creates a genuine stoc
 factory PlusToken, stores it as `ts.Node`, changes its kind through
 `Mutable<ts.Node>`, and casts it to `ts.Identifier`. Stock tsc accepts with **zero
 diagnostics**. Node prints **`true\nundefined\n`**: the kind check passes but
-`escapedText` is absent. [logs/kind-soundness.json](logs/kind-soundness.json)
+`escapedText` is absent. logs/kind-soundness.json
 records the complete source and observations. This is a counterexample to the
 unconditional tag-only rule, not an observation of a native miscompile.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
 
 A native compiler can use a proven closed union or a trusted construction
 invariant. Alternatively it can check an actual runtime shape descriptor that
@@ -196,7 +198,7 @@ nproc 5, CPU quota 4.
 The required mutant changes only `map.get(key)!` to `map.get(key)` in fixture
 01, with no checker or compiler changes. Baseline **Refused** becomes
 **Checker**, TS2322: `Type 'V | undefined' is not assignable to type 'V'.`
-The complete diagnostic and edit are in [logs/mutant.json](logs/mutant.json).
+The complete diagnostic and edit are in logs/mutant.json.
 This proves the checker rejects loss of the unwrap; current main refuses the
 baseline, so it does not prove a future runtime nullish check can fail.
 
@@ -248,7 +250,7 @@ other bucket, or PR was changed or created.
 
 ## Discriminant immutability follow-up
 
-[DISCRIMINANT_WRITES.md](DISCRIMINANT_WRITES.md) gives the stock-checker write
+DISCRIMINANT_WRITES.md gives the stock-checker write
 ledger, declarations, checked written-value types, purpose of outside writes,
 and the unresolved dynamic-key list. `discriminant-writes.json` retains every
 union witness and property declaration. This is a resolved-site census with a

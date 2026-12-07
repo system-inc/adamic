@@ -88,6 +88,8 @@ sort.json records Python's actual directory sort. On this base the predecessor i
 99m because parallel 99p is absent; including 99p's real name still sorts 99q after it.
 See PROOF.md for validation and CENSUS.md for all 79 next stops.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 Set NODE_PATH to stage3/api/node_modules, then run:
 
 ```sh
@@ -138,7 +140,7 @@ that throws `require is not defined`. The covering ruled divergence is
 
 Adamic's ruling (1) on #nqp4p7g accepts the retained whole-lane measurement as
 evidence, following the tracing and adaptation 47 precedents. The count is enforced on every lane run once #syqrshq lands, and is retained
-evidence until then. See [require-drop-PROOF.md](require-drop-PROOF.md)
+evidence until then. See require-drop-PROOF.md
 and [require-drop-counts.json](https://github.com/system-inc/adamic/blob/0f3e20ac2d2caa1d015ae03af69c20c97d87c014/evidence/99q-require-drop/require-drop-counts.json) for the measurement and
 remaining validation.
 Historical type-only proof files above describe the original 99q run, not this

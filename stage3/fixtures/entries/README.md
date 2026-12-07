@@ -2,7 +2,9 @@
 
 Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/fixtures/entries/evidence/.
 
-The October 17 landing refresh and test/mutant timings are in [LANDING.md](LANDING.md).
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
+The October 17 landing refresh and test/mutant timings are in LANDING.md.
 The October 8 measurements and saved evidence below describe the original import;
 `status.json` now records the landing compiler.
 

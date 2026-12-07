@@ -74,10 +74,12 @@ The census emits a root observation and an identical aggregate observation;
 adding the same diagnostics twice. Own-file findings use the primary file
 location, not indented diagnostic elaborations.
 
-[proofs/reproduction.json](proofs/reproduction.json) records all 144 normalized
+proofs/reproduction.json records all 144 normalized
 entry diagnostics and their exact match against the brief's committed meter
-run. [proofs/census.json](proofs/census.json) checks complete diagnostic set
+run. proofs/census.json checks complete diagnostic set
 differences, including all 13 exact locations and no added diagnostic:
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
 
 | Tree            | Whole program | checker.ts own file | Head A |
 | --------------- | ------------: | ------------------: | -----: |
@@ -96,7 +98,7 @@ restores exactly that original diagnostic, with every other finding unchanged.
 A separate in-memory mutant changes the private grammar function's final
 `return false` to `return true`. The independent stock JavaScript comparator
 rejects it in both comments modes. [prove-mutants.cjs](prove-mutants.cjs)
-replays the rejection controls; [proofs/mutants.json](proofs/mutants.json)
+replays the rejection controls; proofs/mutants.json
 records their catchers. No mutant enters the oracle tree.
 
 ## JavaScript identity
@@ -171,8 +173,8 @@ row is `95-checker-axolotl-a | 1 | 13 | 13`. The fresh tree's complete 711-sourc
 map equals the oracle tree's map. Its separate real census again has exactly
 131 whole-program and 17 checker own-file diagnostics, identical to the first
 after observation. Rerunning 95 on this fresh output makes zero edits.
-[proofs/apply.json](proofs/apply.json), [proofs/final-source.json](proofs/final-source.json),
-[proofs/final-idempotence.json](proofs/final-idempotence.json) and the compressed
+proofs/apply.json, proofs/final-source.json,
+proofs/final-idempotence.json and the compressed
 apply log retain these results; [proofs/patch-set.md](proofs/patch-set.md) is
 the generated output table. The checked-in table remains untouched.
 
@@ -209,8 +211,8 @@ public API delta. The retained complete baseline.diff is 51,123 bytes,
 SHA-256 `6d52cd09811c6846c977ea492071c14325816a631706cc79128c4299b9faa031`.
 The older pre-brand-retype 51,093-byte diff is not used as today's expected hash.
 
-[proofs/oracle-summary.json](proofs/oracle-summary.json) and
-[proofs/oracle-report.json](proofs/oracle-report.json) retain the raw verdict,
+proofs/oracle-summary.json and
+proofs/oracle-report.json retain the raw verdict,
 counts, exits and byte comparisons. Compressed phase logs and the complete
 baseline diff are beside them. No lane acceptance predicate is run or changed;
 Loom's Correctness wave supplies that proof.

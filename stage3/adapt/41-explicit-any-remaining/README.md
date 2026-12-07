@@ -2,6 +2,8 @@
 
 Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/41-explicit-any-remaining/evidence/.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 This unit is partial. Its any owner edits remove 11 explicit-any tokens at ten
 reviewed source lines in six files. No compiler source is edited. The current
 main base is ef3141e9b1152ab51b51497f8ce3a2799449c8a3; the additional disposition
@@ -69,9 +71,9 @@ have a separate evaluation/return proof and full oracle comparison. See the
 final report for commands, completed measurements, decisions and remaining work.
 
 Historical result before the October 8 ruling: 15 void expressions removed, lane PASS, and full oracle identical to
-main with its one sanctioned API failure. See [REPORT.md](REPORT.md),
-[RANKED.md](RANKED.md), [REMAINING.md](REMAINING.md), [DEBUGGER.md](DEBUGGER.md),
-[ANY-RETURNS.md](ANY-RETURNS.md), [ANY-CALLS.md](ANY-CALLS.md) and [DROPPED.md](DROPPED.md).
+main with its one sanctioned API failure. See REPORT.md,
+RANKED.md, REMAINING.md, DEBUGGER.md,
+ANY-RETURNS.md, ANY-CALLS.md and DROPPED.md.
 
 To reconstruct the any-only input, use adapter commit 07aacdf9 in a separate
 checkout and apply its pipeline. Batch 4 now retains the type edits and drops all void rewrites. The earlier
@@ -114,7 +116,7 @@ pending, matching main. All ten built JavaScript artifacts and typescript.d.ts
 are byte-identical to main. The prior real build with void rewrites fails the
 same comparison on three bundles. Type adapter idempotence and LF reconstruction
 pass in an isolated 41 control; both retained anchor mutants are caught. See
-[evidence/batch4-ruling.json](evidence/batch4-ruling.json).
+evidence/batch4-ruling.json.
 
 ## getFunctionName home recognition amendment
 

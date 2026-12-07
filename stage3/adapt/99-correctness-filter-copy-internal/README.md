@@ -12,7 +12,7 @@ omits NodeArray's `pos`, `end`, `hasTrailingComma` and `transformFlags`. If any
 element fails, the old result is already a plain array. The public decorator
 and modifier paths remain outside this adapter.
 
-The stock checker reader audit in [READERS.md](READERS.md) lists all eight calls
+The stock checker reader audit in READERS.md lists all eight calls
 and the two retention windows. The class-expression transform visits class
 members while the result is live. Its visitor reuses an unchanged list and
 builds a new list on change. The ES2017 empty-result branch reads the first
@@ -20,6 +20,8 @@ source declaration's name before returning, and that conversion works on the
 name and any nested binding elements. Neither window writes the source array's
 elements or the retained array. The factory's existing metadata fallback is
 documented in the audit.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
 
 The adapter matches both owners by declaration count, order, exact text and
 SHA-256. It rejects mixed line endings inside an owner span. Earlier adapters

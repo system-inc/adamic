@@ -128,8 +128,10 @@ reports zero files and zero additions, with every source hash unchanged. The emi
 API difference between those full before/after builds is exactly the sanctioned
 `JsonSourceFile.extendedSourceFiles?: string[]` addition. Strict diagnostic
 code/message pairs fall from 7,686 to 7,685, with zero introduced pairs and all five
-Adamic checker options retained. [verify.json](evidence/full-apply/verify.json)
+Adamic checker options retained. verify.json
 records the hashes and exact public member.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
 
 The default **full** oracle, all runners and four workers, reports **106,366 passing,
 one failing, zero pending**, with **only api/typescript.d.ts** differing. Install and
@@ -140,7 +142,7 @@ addition. No further API lines were accepted. Every other reference baseline mat
 
 The mechanical API guard rejects extra changes already present in the full
 **before** control, including optional property/method contracts from the indexed-read
-predecessors. Their exact independent diff is [preexisting-api.diff](evidence/full-apply/preexisting-api.diff).
+predecessors. Their exact independent diff is preexisting-api.diff.
 Thus the full oracle is not green under the permitted API snapshot. Adaptation 75
 itself adds exactly its permitted member, as the full before/after proof establishes.
 This unit changes no neighboring adaptation and claims no broader API sanction.

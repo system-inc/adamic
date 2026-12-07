@@ -10,6 +10,8 @@ Repository searches: `git grep -n '\.a' -- stage3/fixtures`, supplemented by sea
 
 Updated discovery in `cycles/audit.py`, `entries/check-headers.py`, `entries/check.py`, `namespaces/observe.py`, `nested-functions/record.py`, `objects/audit.py`, `records/observe.py`, `records/verify.py`, `host/source-audit.cjs`, and `nested-functions/verify-source.cjs`. Each accepts either extension and retains the source's actual filename. `host/check.py` strips the source's own suffix when forming its temporary binary path. Existing `.a` output names are unchanged. No recorded name needs changing.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 The Go runner uses `entry.File` directly for source paths and test identities. No `.a` trim, join, or source glob remains there. Explicit named fixtures and extraction specifications remain unchanged. Historical reports and logs remain unchanged. `records/probe-inputs.py` intentionally converts only `.a` inputs to `.ts` for stock tsc; existing `.ts` inputs already have the target extension. Artifact helpers using `Path.stem` or `with_suffix` already derive the extension from each input.
 
 Python syntax compilation and `node --check` for both edited JavaScript tools passed. `git diff --check` passed.

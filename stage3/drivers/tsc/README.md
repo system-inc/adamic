@@ -130,3 +130,5 @@ syntax-error API baselines, watch/build/incremental modes and Windows newline/pa
 behavior are outside this selection. The small corpus does not prove the adapted
 tree passes Adamic's checker or the full upstream suite. See `REPORT.md` for the
 observed build failure, runnable bundle, verification, mutants and source hashes.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.

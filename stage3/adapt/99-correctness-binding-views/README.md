@@ -26,11 +26,13 @@ overload candidate is excluded after the full program census found a lowering
 refusal; no 95-checker-axolotl-h amendment is included.
 
 The ledger line covers only the four resolution sites under #ty5myjt.
-[PROOF.md](PROOF.md) defines acceptance. Commands, raw full censuses, mutant,
+PROOF.md defines acceptance. Commands, raw full censuses, mutant,
 declaration builds, type checks, JavaScript comparisons and the whole lane are
 retained on the [resolution evidence branch](https://github.com/system-inc/adamic/tree/typescript/binding-views-resolution-evidence/stage3/census/binding-views-resolution).
 The exact implementation commit is created before these proofs run and pushed
 only after acceptance. Nothing is submitted to Loom.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
 
 ## Diagnostic read view amendment
 

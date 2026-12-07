@@ -12,6 +12,8 @@ This changes JavaScript. Raw objectFlags values differ in the measured corpus;
 all five uses and the written intrinsicName values match. See PROOF.md for the
 measurements, restoring mutants, normal builds and written-types witness.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 The pins contain TypeScript 6.0.3 source, copyright Microsoft Corporation,
 licensed under Apache-2.0. Raw evidence remains on the separate evidence branch.
 

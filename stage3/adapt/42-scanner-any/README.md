@@ -67,7 +67,9 @@ its previous exact any diagnostic, while concrete controls reach later gates.
 Drift and duplicate-owner mutants must fail the adapter's guard. No fixture
 bucket or counts.md change is needed for this source adaptation.
 
-See [REPORT.md](REPORT.md) and evidence for measured commits, commands, Node
+See REPORT.md and evidence for measured commits, commands, Node
 stream hashes, lane/oracle results, mutant diagnostics and native limitations.
 Upstream snippets in evidence are TypeScript 6.0.3, Microsoft copyright,
 Apache-2.0 licensed; upstream source is kept in external scratch trees.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.

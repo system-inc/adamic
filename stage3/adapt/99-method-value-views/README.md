@@ -61,4 +61,6 @@ Each of 43 reads takes one of three shapes:
 - **An arrow reads its member when called, not when taken.** Adamic's two counts in `PROOF.md` hold it: no write to a
   wrapped member after the arrow is made, and no identity, `length` or `name` read where tsc's value flowed.
 
-See [PROOF.md](PROOF.md) for what was measured.
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
+See PROOF.md for what was measured.

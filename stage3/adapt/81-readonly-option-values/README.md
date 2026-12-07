@@ -113,6 +113,8 @@ with 81 dropped and 99j's pins as main has them:
 - **The harness mutant:** with `TypeAliasDeclaration` taken back out of generate-api.cjs's `sanctionKinds`,
   test_sanctioned_api_freshness is red on this directory's row (`stage3/lane/evidence/w743639-type-alias-sanction-mutant.md`).
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 ## The casts, by site
 
 Each is a cast of an option value to an array, found by stock tsc's checker on the edited tree (operand holds a

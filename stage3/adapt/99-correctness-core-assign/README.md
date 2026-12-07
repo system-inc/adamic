@@ -28,6 +28,8 @@ calls in the accepted traversal, plus one call from a retained hook-timeout
 attempt. All 61,570 actual argument appearances are plain Object.prototype
 objects, without inherited enumerable properties, own accessors, or symbols.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 Construction and composition pass. PROOF.md records both full applies, both
 ordinary builds, exact source and emitted-byte comparisons, the paired adapter
 replay, and the restoration mutant. The two public declarations and all nine

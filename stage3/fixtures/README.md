@@ -143,12 +143,14 @@ or weakened. Counts are also saved in
 
 ## Thirty-second units
 
-[The measurement report](SHARD-REPORT.md) includes all discovered Stage 3 Go and
+The measurement report includes all discovered Stage 3 Go and
 Python test units, including units already under thirty seconds and existing red
 integration probes. The eight fixture units each execute fresh source Node,
 checker/lowering and the inherited uncached native/sanitizer/leak checks. Native
 fixture compilation still happens in the inherited oracle hook and is included
 in each measured unit's time.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
 
 After preparing a fixtures test binary in the build tier, the independent audit
 orchestrates the units, checks their exact disjoint union, and changes one
@@ -166,5 +168,5 @@ mutant and timing evidence. No fixture source or recorded status is changed in
 the repository. No fixture was added, so oracle counts.md is unchanged.
 
 The fresh-box automatic preparation fix and its cold/mutant measurements are in
-[SELF-PREPARE-REPORT.md](SELF-PREPARE-REPORT.md). TestPrepareFixtureOracleHook is
+SELF-PREPARE-REPORT.md. TestPrepareFixtureOracleHook is
 a separate gate unit; ordinary package tests need no manual --prepare step.

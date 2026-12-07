@@ -13,9 +13,11 @@ enter, the push's enter, and `nextState`'s closed set), and no callback receives
 the state array.
 If any producer inside tsc ever writes a non-tag into that array, the
 `default` becomes owed that day.
-[Review-o's reported prototype probe](proofs/review-o-prototype.md) witnesses
+Review-o's reported prototype probe witnesses
 the excluded inherited accessor case and the hang when it substitutes an
 unknown state tag.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
 
 The exact AST-owned before and after snapshots cover the state alias, handler
 namespace and trampoline implementation. The class declaration is also pinned

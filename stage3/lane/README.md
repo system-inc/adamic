@@ -141,6 +141,8 @@ the checked-in `stage3/patch-set.md`. The lane uses ordinary apply and
 preserves a copy beside its report.json.
 See REPORT.md and evidence for the measured area-tip verdict.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 ## Reading a red lane
 
 report.json now includes failures and cause_counts even when API evidence is
@@ -162,7 +164,7 @@ proof, normal full lane, and dropped-text mutant evidence.
 
 ## Thirty-second file-plan measurement
 
-[SHARDS_REPORT.md](SHARDS_REPORT.md) records an input-hashed shared build,
+SHARDS_REPORT.md records an input-hashed shared build,
 per-file timings, complete candidate test inventory and real input mutants.
 The 30-second whole-file constraint is blocked by the upstream
 sys/symlinkWatching.ts file: 43.102 seconds cold for 16 passing tests. No valid
@@ -184,14 +186,14 @@ watcher case an exact upstream `--tests` grep, and keep the same expected counts
 and Public APIs sanction. The original run.sh remains available; its optional
 `--artifact` mode supplies the same-tree unsharded reference measurement.
 
-[CASE_SHARDS_REPORT.md](CASE_SHARDS_REPORT.md) records cold command walls,
+CASE_SHARDS_REPORT.md records cold command walls,
 complete executed coverage and the real single-watcher failure proof. Developer
 tools owns `cloud/fast-gate/run.py stage3()` on `devtools/fast-gate`; it is not
 modified here. Artifact preparation precedes test units. The separate
 merge_shards.py script checks all actual results against the same-artifact
 unsharded lane rather than acting as a parallel unit with undeclared dependencies.
 
-[SHARDS_10S_REPORT.md](SHARDS_10S_REPORT.md) records the current smaller plan,
+SHARDS_10S_REPORT.md records the current smaller plan,
 serial product-path measurements, executed union, CPU-load experiments and mutants.
 The older shared-artifact measurement path is reported separately.
 

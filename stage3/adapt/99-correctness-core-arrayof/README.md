@@ -100,6 +100,8 @@ hashes, types, full censuses, mutant, compiler provenance and census overlay.
 Each archive has an internal SHA256SUMS, an adjacent archive SHA-256, and a
 successful read-back verification. Go evidence uses .go.txt names.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 The retained scripts use this run's /workspace layout. Setup sources
 /workspace/adamic-tools/env.sh, runs bash cloud/setup.sh and npm ci --prefix
 stage3/api, and exports ADAMIC_TYPESCRIPT_SOURCE=/workspace/typescript-source

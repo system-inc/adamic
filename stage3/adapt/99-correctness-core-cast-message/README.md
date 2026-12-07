@@ -84,3 +84,5 @@ raw archives. The original STOP.json and raw-stopped-proof.tar.gz are marked
 historical. The old -9 applies were manually stopped, not killed by the
 2-hour limit or an observed memory failure. Fresh applies all pass. Peak
 child RSS is recorded; it is not represented as an aggregate process-tree peak.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.

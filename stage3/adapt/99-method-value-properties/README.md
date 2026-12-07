@@ -49,4 +49,6 @@ run writes nothing. `mutant.cjs TREE` restores every member byte for byte.
 - **No member is written after its object is built.** The scan that picked the members reads every write in the tree,
   and a written member is left out (above). Readonly makes stock tsc enforce it from here on.
 
-See [PROOF.md](PROOF.md) for what was measured.
+See PROOF.md for what was measured.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.

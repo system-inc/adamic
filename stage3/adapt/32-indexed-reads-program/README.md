@@ -4,7 +4,7 @@ Some records this page links were removed Dec 3 as dead evidence; they are in gi
 
 ## maybeBind owner fold, task kpp0f8s
 
-The [continuation on main 12fec995](proof/maybebind/continuation/README.md)
+The continuation on main 12fec995
 uses amended 99x at 5fa773b7 and supersedes the earlier composition stop below.
 The twelve source rewrites and their pins are unchanged.
 All requested checks are now recorded: both fresh full applies and all 81
@@ -12,6 +12,8 @@ replay outcomes pass on main 12fec995; the whole lane and all 398 shards pass,
 with each bounded piece committed and pushed. CW051 confirms watch.ts:855:19
 for all three units with 99x 5fa773b7. Packed receipts and the final summary
 are in the continuation linked above.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
 
 Adamic's stage 3 ruling (a) on task kpp0f8s spells maybeBind(X, X.m) as
 X.m?.bind(X) when X is one identifier. Under the owner-pin rule, the twelve
@@ -46,7 +48,7 @@ rewrites before checking the existing JavaScript-identical edits.
 
 The historical run at 997331ef1 stopped after checks 1 through 5 because the
 then-unamended 99x adapter required these twelve watch calls to remain. Its
-receipts and stopping report are retained in [the historical proof](proof/maybebind/README.md).
+receipts and stopping report are retained in the historical proof.
 The continuation above completes the requested checks with amended 99x.
 
 ## Current directoryProbablyExists correction, task b5w3ycg
@@ -127,7 +129,7 @@ The first auxiliary census retained main's stricter style checks; the primary
 census uses the recorded feature commit's configuration on both sides.
 Upstream's build regenerates its diagnostic map, so the primary census uses a
 source-only snapshot and does not credit that regeneration to this unit.
-See [closure proof](closure-builderState/proof.json).
+See closure proof.
 Removing the first generic argument restores TS2345; replacing a ledgered `!`
 with `?? 0` fails both emitted-byte and site-contract checks. An unexpected
 indexed read in the last planned file fails before any source write. An extra
@@ -156,7 +158,7 @@ census is 380 to 377. The removed arrayFrom argument mutant restores both
 TS2488 destructuring errors. The first commandLineArgs[0] assertion replaced
 with `?? 0` fails both the stock emitter and the specific occurrence contract.
 All 26 emitted files remain byte-identical and the second run has zero edits.
-[Execute proof](closure-executeCommandLine/proof.json) records the default oracle:
+Execute proof records the default oracle:
 106,367 passing, zero failing, empty baseline diff.
 
 watch.ts remains at two TS2375 findings, both reviewed and declined in
@@ -165,7 +167,7 @@ legitimately be absent, and their truthful owning declarations require further
 public API changes outside the exact sanctioned set. No source changed during
 that review; the already-green default oracle for the identical source tree
 covers it, with the reuse and fresh census documented in
-[watch proof](closure-watch/proof.json).
+watch proof.
 
 The third wave closes **moduleSpecifiers.ts at zero: 3 to 0**. Its private
 nonempty ending protocol, cache tuple absence unions and map iterator contract
@@ -894,7 +896,7 @@ emission/occurrence mutant fail as required.
 
 The private typesPath undefined contract removes one finding, 6 to 5; the fair
 whole-tree census is 370 to 369, still 40 whole files at zero. This file is not
-counted as zero. [The tracing proof](closure-tracing/README.md) lists every
+counted as zero. The tracing proof lists every
 remaining finding and its reason, as does closure-declined.json. Default oracle:
 106,367 passing, zero failing, empty baseline diff. All 26 emitted outputs and
 CRLF counts remain unchanged; second run zero edits; declaration/census and
@@ -971,7 +973,7 @@ all ten restored source methods against their original signatures; none is an
 allowed API edit. Proof results and the lane verdict are recorded in
 proof/method-restoration/.
 
-Method-restoration proof: [full report](proof/method-restoration/README.md).
+Method-restoration proof: full report.
 Default oracle passes 106,367 tests with an empty baseline diff. The explicit
 three-property lane manifest passes; the supplied default lane manifest still
 rejects exactly those retained sanctioned owners. watch.ts is 0 -> 2, the only
@@ -980,7 +982,7 @@ file leaving zero; original zero files are 55 -> 54 of 78. All 13 mutants pass.
 ## Fresh composed proof for b5w3ycg
 
 Measured on main `d0c13607bfb1228c68d41c5f1e129dfc84dbcce1` plus the
-32 correction and 91 owner-pin correction. [Results](proof/directory-exists/results.json)
+32 correction and 91 owner-pin correction. Results
 record full apply, a byte-identical full-apply replay, zero-edit/zero-write
 adapter reruns, the 27-file two-comment-setting JavaScript proof and its twenty
 refusal fixtures, the existing semver/binder mutants, both 79-root whole-program
@@ -993,7 +995,7 @@ LATENT_ASSERT_NO_OUTPUT=1. Both contain 79 files and zero checker diagnostics.
 Unique Refused findings are 4,294 to 4,279; NotYet findings are 559 to 560.
 Exactly the fifteen cast sites disappear. The one new site is
 moduleNameResolver.ts:674:21: a dictionary member narrowed to an array without
-an element-checked view. [The full delta](proof/directory-exists/census-delta.json)
+an element-checked view. The full delta
 retains the baseline and current stops, attempting units and exact diagnostic text.
 
 All rows below are in moduleNameResolver.ts. Some units retain an earlier stop
