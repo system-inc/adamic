@@ -60,7 +60,7 @@ var formatExclusions = []formatExclusion{
 	{
 		settings:      "Cohere.jsonc",
 		path:          "internal/oracle/testdata/reflect_get/hostErrors.ts",
-		provenance:    "stage3/census/pair/testdata/qeanycw/provenance.json",
+		provenance:    "stage3/census/pair/tests/qeanycw/provenance.json",
 		provenanceKey: "src/compiler/hostErrors.ts",
 	},
 	{
