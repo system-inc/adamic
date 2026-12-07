@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 // slotWritesDirectory holds the programs whose writes of an optional field are admitted where every value
@@ -32,7 +32,7 @@ var (
 // JavaScript backend: an instance of a class declaring name or of one whose base declares it, a literal built at
 // a type holding name as the view does that wrote it undefined or a value. A literal spreading one stops first at
 // main's own whole-object copy of a value that may hold a checked view's (checkViewCopies), so it isn't here;
-// internal/lower's TestSlotWritesThroughACheckedView names that stop, and its plain twin agrees there. The directory
+// compiler/lower's TestSlotWritesThroughACheckedView names that stop, and its plain twin agrees there. The directory
 // holds exactly the two lists' programs and lie.ts, so a program added gets a row.
 func TestSlotWritesThroughAViewAgreeWithNode(test *testing.T) {
 	test.Parallel()

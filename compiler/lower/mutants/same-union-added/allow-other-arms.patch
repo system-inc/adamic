@@ -1,0 +1,13 @@
+diff --git a/compiler/lower/lowering_invariance.go b/compiler/lower/lowering_invariance.go
+index fa6e019c2..5ec77e22f 100644
+--- a/compiler/lower/lowering_invariance.go
++++ b/compiler/lower/lowering_invariance.go
+@@ -930,7 +930,7 @@ func (l *lowering) unionAdditionDistinguishable(added *checker.Type, source []*c
+ 		}
+ 		return true
+ 	}
+-	return false
++	return true
+ }
+ 
+ func unionNullishFlags(union *checker.Type) checker.TypeFlags {

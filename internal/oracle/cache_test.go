@@ -17,12 +17,12 @@ import (
 	"testing"
 
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
-	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/javascript"
-	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
-	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/compiler/ir"
+	"github.com/system-inc/adamic/compiler/javascript"
+	"github.com/system-inc/adamic/compiler/load"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/compiler/toolchain"
 )
 
 // A result is evidence, not a saved verdict: ordinary fixture comparisons and counts still run.
@@ -216,10 +216,10 @@ func identity(test *testing.T) gateIdentity {
 			repository+"/oracle/json_decode.mjs",
 			repository+"/oracle/json_encode.mjs",
 			repository+"/oracle/json_types.go",
-			repository+"/internal/native/native.go",
-			repository+"/internal/native_runtime/library.go",
-			repository+"/internal/native_runtime/runtime_request.go",
-			repository+"/internal/native_runtime/options.go",
+			repository+"/compiler/native/native.go",
+			repository+"/compiler/native_runtime/library.go",
+			repository+"/compiler/native_runtime/runtime_request.go",
+			repository+"/compiler/native_runtime/options.go",
 			repository+"/internal/leak_check/leakcheck.go",
 		)
 		parts := []string{"gate-context-v1", runtime.GOOS, runtime.GOARCH, fmt.Sprint(os.Geteuid())}

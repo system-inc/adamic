@@ -59,7 +59,7 @@ func TestTheMapIsTheCensusOfEveryPlatformLessLaunchersWithEdges(test *testing.T)
 	test.Parallel()
 	files := map[string]string{
 		"go.mod":                "module example.com/standin\n\ngo 1.24\n",
-		"imports/imports.go":    "package imports\n\nconst compiler = \"github.com/system-inc/adamic/internal/lower\"\n",
+		"imports/imports.go":    "package imports\n\nconst compiler = \"github.com/system-inc/adamic/compiler/lower\"\n",
 		"edged/edged.go":        "package edged\n\nimport _ \"os/exec\"\n",
 		"product/product.go":    "package product\n",
 		"launcher/launcher.go":  "package launcher\n\nimport _ \"os/exec\"\n",

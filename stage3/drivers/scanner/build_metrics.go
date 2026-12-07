@@ -11,9 +11,9 @@ import (
 	"strings"
 	"time"
 
-	_ "github.com/system-inc/adamic/internal/compiler_job_server"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
+	_ "github.com/system-inc/adamic/compiler/compiler_job_server"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 )
 
 // errorUsage is a command line the measurement can't run with, which exits 2 where every other failure exits 1.

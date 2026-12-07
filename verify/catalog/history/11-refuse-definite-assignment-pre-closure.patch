@@ -1,5 +1,5 @@
---- a/internal/lower/refusals.go
-+++ b/internal/lower/refusals.go
+--- a/compiler/lower/refusals.go
++++ b/compiler/lower/refusals.go
 @@ -95,19 +95,6 @@ func (l *lowering) refuse(module *ast.SourceFile) error {
  			}
  			checkedCast = len(proof.allowed) > 0 || len(proof.classes) > 0

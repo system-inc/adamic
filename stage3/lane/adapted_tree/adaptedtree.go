@@ -17,8 +17,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/build_cache"
-	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/compiler/toolchain"
 )
 
 // repositoryFromLane is the checkout, as a path from stage3/lane, where every test asking for the product runs.

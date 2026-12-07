@@ -15,4 +15,4 @@ it lowers instead of keeping today's fail-closed container-fit stop. The
 recursive pin alone does not distinguish this mutation.
 
 Run the new pins and both existing families with:
-`go test ./internal/oracle ./internal/lower -run '^(TestYieldResultUnwrap|TestContainerInterfaceValueIsNotYetWhereAMapIsHeld|TestContainerIsNotYetWhereAShapeIsHeld|TestOptionalIndexingMapShapeRefused)' -count=1`.
+`go test ./internal/oracle ./compiler/lower -run '^(TestYieldResultUnwrap|TestContainerInterfaceValueIsNotYetWhereAMapIsHeld|TestContainerIsNotYetWhereAShapeIsHeld|TestOptionalIndexingMapShapeRefused)' -count=1`.

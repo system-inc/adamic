@@ -39,7 +39,7 @@ func latentPrepassRead(test *testing.T, path string) string {
 // reachable moduleOrder-to-refuse window, rather than silently matching any
 // unrelated function or pinning the wrapper's current name.
 func latentProductionPrepasses(source string) ([]string, error) {
-	file, parseFileError := parser.ParseFile(token.NewFileSet(), "internal/lower/lower.go", source, 0)
+	file, parseFileError := parser.ParseFile(token.NewFileSet(), "compiler/lower/lower.go", source, 0)
 	if parseFileError != nil {
 		return nil, parseFileError
 	}
@@ -176,7 +176,7 @@ func TestLatentCensusPrepassesTrackProductionSygfnmc(test *testing.T) {
 		templates[path] = latentPrepassRead(test, filepath.Join(root, path))
 	}
 	for _, gap := range latentPrepassGaps(
-		latentPrepassRead(test, filepath.Join(root, "internal/lower/lower.go")),
+		latentPrepassRead(test, filepath.Join(root, "compiler/lower/lower.go")),
 		templates,
 	) {
 		test.Error(gap)
@@ -194,7 +194,7 @@ func latentErrorPrepasses(root string, production string) (map[string]bool, erro
 	for _, pass := range passes {
 		known[pass] = true
 	}
-	paths, globError := filepath.Glob(filepath.Join(root, "internal/lower/*.go"))
+	paths, globError := filepath.Glob(filepath.Join(root, "compiler/lower/*.go"))
 	if globError != nil {
 		return nil, globError
 	}
@@ -268,7 +268,7 @@ func TestLatentPrepassErrorsAreRecorded(test *testing.T) {
 	root := "../../.."
 	methods, latentErrorPrepassesError := latentErrorPrepasses(
 		root,
-		latentPrepassRead(test, filepath.Join(root, "internal/lower/lower.go")),
+		latentPrepassRead(test, filepath.Join(root, "compiler/lower/lower.go")),
 	)
 	if latentErrorPrepassesError != nil {
 		test.Fatal(latentErrorPrepassesError)

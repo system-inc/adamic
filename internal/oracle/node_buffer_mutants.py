@@ -13,11 +13,11 @@ import sys
 root = Path(__file__).resolve().parents[2]
 logs = Path('/tmp/host-buffer-mutants')
 logs.mkdir(exist_ok=True)
-buffer = 'internal/native_runtime/c/node_buffer.c'
-crypto = 'internal/native_runtime/c/node_crypto.c'
-typed = 'internal/native_runtime/c/typed_array.c'
-lower = 'internal/lower/lowering_typed_arrays.go'
-buffer_lower = 'internal/lower/lowering_library_node_buffer.go'
+buffer = 'compiler/native_runtime/c/node_buffer.c'
+crypto = 'compiler/native_runtime/c/node_crypto.c'
+typed = 'compiler/native_runtime/c/typed_array.c'
+lower = 'compiler/lower/lowering_typed_arrays.go'
+buffer_lower = 'compiler/lower/lowering_library_node_buffer.go'
 mutants = [
     ('from_utf8_surrogate', buffer, '(unsigned)adamic_utf8_at(text, (double)at)', '(unsigned char)text->bytes[at]', 'encodings'),
     ('from_numeric_bytes', typed, '((uint8_t *)array->data)[index] = (uint8_t)modulo;', '((uint8_t *)array->data)[index] = (uint8_t)modulo ^ 1;', 'writes'),

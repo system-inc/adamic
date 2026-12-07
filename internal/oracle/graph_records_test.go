@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/system-inc/adamic/compiler/lower"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/internal/leak_check"
-	"github.com/system-inc/adamic/internal/lower"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
 // A record on a cycle joins its graph region (#1vb0x5s). Before, a record was never a graph member, so a
@@ -22,7 +22,7 @@ import (
 // seeded where it's made, its value taken into the region by the runtime. So each road here that stopped
 // compiles, agrees with Node and balances by the counted build, and the clean twins stay as they were. A
 // record of a type the graph doesn't select, written into a graph slot on a cycle, still stops
-// (noteRecordSlot); a record of loose values never is one (internal/lower's
+// (noteRecordSlot); a record of loose values never is one (compiler/lower's
 // TestGraphLooseRecordsAreNeverSelected). The mutants are graphRecordMutants, below.
 const graphRecordNode = `interface Node { name: string; next: Node[]; r: Record<string, Node[]>; rs: Record<string, Node[]>[] }
 const a: Node = { name: 'a' + '', next: [], r: {}, rs: [] };
@@ -438,7 +438,7 @@ func TestGraphRecordOnACycle(test *testing.T) {
 var graphRecordMutants = []struct{ name, file, before, after, road string }{
 	{
 		name:   "M6 noteRecordSlot's stop left firing on a selected record type",
-		file:   "internal/lower/cycle_finder.go",
+		file:   "compiler/lower/cycle_finder.go",
 		before: "\treturn finder.lowering.result.GraphTypes[int(record.Id())] ||\n\t\tfinder.lowering.result.GraphTypes[int(finder.lowering.concrete(record).Id())]\n",
 		after:  "\treturn false\n",
 		road:   "a record literal stored into a graph field",
@@ -451,7 +451,7 @@ var graphRecordMutants = []struct{ name, file, before, after, road string }{
 	},
 	{
 		name:   "M8 a record write's seed removed from collect",
-		file:   "internal/lower/cycle_finder_graph_flow.go",
+		file:   "compiler/lower/cycle_finder_graph_flow.go",
 		before: "\t\t\tcase ir.RecordCall:\n\t\t\t\tif (node.Method == \"set\" || node.Method == \"defineHidden\") && len(node.Arguments) == 3 {\n\t\t\t\t\tmembers(node.Arguments[2], recordSlot(node.Site), graphDemand{site: node.Site})\n\t\t\t\t}\n",
 		after:  "",
 		road:   "a computed-key write on the cycle",

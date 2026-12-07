@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/build_cache"
+	"github.com/system-inc/adamic/compiler/build_cache"
 )
 
 // Ask Go itself which tests ran. A regex-only check would miss Go's slash splitting rules. The probe
@@ -22,7 +22,7 @@ func TestAnchoredSelectors(test *testing.T) {
 	asked := []unit{
 		{Package: "selectorprobe", Test: "TestParent/internal/oracle/testdata/a.a"},
 		{Package: "selectorprobe", Test: "TestParent/internal/oracle/testdata/b+.a"},
-		{Package: "selectorprobe", Test: "TestParent/internal/load/testdata/0.1/compile/main.a"},
+		{Package: "selectorprobe", Test: "TestParent/compiler/load/testdata/0.1/compile/main.a"},
 	}
 	var all []result
 	for index, pattern := range patterns(asked) {
@@ -67,7 +67,7 @@ func TestAnchoredSelectors(test *testing.T) {
 	}
 	sort.Strings(leaves)
 	want := []string{
-		"TestParent/internal/load/testdata/0.1/compile/main.a",
+		"TestParent/compiler/load/testdata/0.1/compile/main.a",
 		"TestParent/internal/oracle/testdata/a.a",
 		"TestParent/internal/oracle/testdata/b+.a",
 	}

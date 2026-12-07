@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/native"
+	"github.com/system-inc/adamic/compiler/native"
 )
 
 // The loop counter sweep: for loops at every edge of what lower/counters.go keeps in an integer,

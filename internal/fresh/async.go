@@ -1,6 +1,6 @@
 package fresh
 
-import "github.com/system-inc/adamic/internal/ir"
+import "github.com/system-inc/adamic/compiler/ir"
 
 // RuntimeBreaksCycles accepts only compiler-owned protocol identities. It does not prove any
 // source payload write fresh, and it must never inspect a name or structural shape. The first async

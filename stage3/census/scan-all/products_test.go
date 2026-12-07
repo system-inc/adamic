@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/build_cache"
-	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/compiler/toolchain"
 )
 
 // The unoverlaid lower package supplies the complete transitive Go source closure,
@@ -18,7 +18,7 @@ func scanAllProduct(test *testing.T, instrumented bool) string {
 	test.Helper()
 	inputs, goInputsError := build_cache.GoInputs(
 		"scan-all-probe",
-		"./internal/lower",
+		"./compiler/lower",
 		build_cache.ReproducibleGoFlags(),
 		nil,
 	)

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 // The false-direction walk's lowering controls (#vdt9f1q, #1761dah). no_escape holds 43 of

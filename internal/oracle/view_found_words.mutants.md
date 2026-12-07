@@ -1,6 +1,6 @@
 # The found word of a checked view read, and a boolean | undefined slot read as boolean (#yf3k0aj)
 
-**Y1, the nullish words dropped.** In internal/native_runtime/c/object.c's adamic_object_view, the three lines under
+**Y1, the nullish words dropped.** In compiler/native_runtime/c/object.c's adamic_object_view, the three lines under
 "The found word is what the JavaScript backend's check names" removed, main's code before this change. Natively an
 undefined or null slot, or a boolean | undefined one holding undefined, says "found unsupported representation". Red:
 `TestViewFoundWordsAgree/undefined_string.ts`, `null_object.ts` and `undefined_boolean.ts`, on their native rows.

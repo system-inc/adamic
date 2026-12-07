@@ -90,7 +90,7 @@ func (p *Program) LatentOwnDiagnosticsIn(body *ast.Node) []string {
 // first, then the rest in the checker's order (stage3/meter/entry_overlay.py's LatentEntryReach).
 // GetSourceFiles puts dependencies before the entry, and lowering reads Files()[0] as the entry,
 // so with a dependency first every module it doesn't import panics "source module has no
-// import-declaration route" (internal/lower/source_identity.go).
+// import-declaration route" (compiler/lower/source_identity.go).
 func (p *Program) LatentReplayEntryReach() {
 	entry := p.files[0]
 	p.files = []*ast.SourceFile{entry}

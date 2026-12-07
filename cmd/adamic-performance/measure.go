@@ -247,7 +247,7 @@ type buildLog struct {
 	phases     map[string]float64
 }
 
-// parseBuildLog reads a build log in internal/native_runtime's BuildLog grammar, '<kind> <name> <key12>
+// parseBuildLog reads a build log in compiler/native_runtime's BuildLog grammar, '<kind> <name> <key12>
 // hit|miss|off <seconds>', and internal/build_log's phase lines, 'phase <name> - off <seconds>'. Every other line is
 // another reader's, build_cache's census among them, and passes by; a line of a kind read here that doesn't parse is an
 // error, never a zero.

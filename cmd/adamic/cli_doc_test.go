@@ -149,7 +149,7 @@ func TestDocumentedCitationsResolve(test *testing.T) {
 	lineCitations := 0
 	// The page cites docs, cloud scripts, oracle hosts, bridge/typescript_go/README.md and the runtime's C sources,
 	// each kind declared by its directory, so a new citation of the same kind needs no new line. The C sources are
-	// internal/native_runtime's embedded files, which this package's closure holds.
+	// compiler/native_runtime's embedded files, which this package's closure holds.
 	// Reads: documentation/*.md
 	// Reads: cloud/*.sh
 	// Reads: oracle/*.mjs

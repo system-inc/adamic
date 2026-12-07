@@ -2,10 +2,10 @@ package oracle
 
 import (
 	"fmt"
-	"github.com/system-inc/adamic/internal/build_cache"
+	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/internal/leak_check"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -20,9 +20,9 @@ func programMillionMeasured(test *testing.T, enabled, sanitized bool) string {
 		Files: []string{
 			"internal/oracle/program_region_million_measure_test.go",
 			"internal/oracle/testdata/program_region/million.a",
-			"internal/lower",
-			"internal/native",
-			"internal/native_runtime",
+			"compiler/lower",
+			"compiler/native",
+			"compiler/native_runtime",
 		},
 	}, func(directory string) error {
 		path, absolutePathError := filepath.Abs("testdata/program_region/million.a")

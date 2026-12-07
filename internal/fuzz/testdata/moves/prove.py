@@ -10,7 +10,7 @@ import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[4]
-SOURCE = ROOT / 'internal/lower/lowering_moves.go'
+SOURCE = ROOT / 'compiler/lower/lowering_moves.go'
 
 def command(args, log, *, env=None, expected=0):
     started = time.monotonic()
@@ -78,7 +78,7 @@ def main():
                                     stdout=output, stderr=error, timeout=60)
         if result.returncode:
             raise RuntimeError(f'{name}: witness failed to lower')
-        runtime = ROOT/'internal/native_runtime/c'
+        runtime = ROOT/'compiler/native_runtime/c'
         binary = directory/name
         flags = ['-std=c11', '-Wall', '-Wextra', '-Werror', '-pedantic',
                  '-Wno-unused-variable', '-Wno-unused-but-set-variable',

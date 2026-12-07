@@ -1,0 +1,15 @@
+diff --git a/compiler/lower/lowering_method_presence.go b/compiler/lower/lowering_method_presence.go
+--- a/compiler/lower/lowering_method_presence.go
++++ b/compiler/lower/lowering_method_presence.go
+@@ -146,6 +146,11 @@
+ 		other = binary.Left
+ 	}
+ 	other = ast.SkipParentheses(other)
++	if binary.OperatorToken.Kind == ast.KindEqualsEqualsEqualsToken &&
++		(ast.IsLiteralExpression(other) || ast.IsBooleanLiteral(other) ||
++			other.Kind == ast.KindArrayLiteralExpression || other.Kind == ast.KindObjectLiteralExpression) {
++		return true
++	}
+ 	return other.Kind == ast.KindNullKeyword ||
+ 		undefinedIdentifier(other) && lowering.valueSymbol(other) == lowering.checker.GetUndefinedSymbol()
+ }

@@ -4,7 +4,7 @@ package lower
 import (
 	"fmt"
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
-	"github.com/system-inc/adamic/internal/ir"
+	"github.com/system-inc/adamic/compiler/ir"
 	"os"
 	"reflect"
  "maps"
@@ -75,7 +75,7 @@ func latentCopyIR[T any](value T, seen map[any]any) T {
 			if latentSharedIRPointer(v.Type()) {
 				return v
 			}
-			if v.Type().Elem().PkgPath() != "github.com/system-inc/adamic/internal/ir" {
+			if v.Type().Elem().PkgPath() != "github.com/system-inc/adamic/compiler/ir" {
 				panic("latent state copy: unsupported foreign IR pointer " + v.Type().String())
 			}
 			key := v.Interface()

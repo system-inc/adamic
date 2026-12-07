@@ -8,7 +8,7 @@ so native would read 0 where Node gives the target's length less the fixed argum
 at graph_types.go's graph adoption boundary, and the test pins that stop at the read's line with
 Node's answer beside it.
 
-The mutant: in internal/lower/graph_types.go, under `case ir.DynamicProperty, ir.DynamicKeyedProperty:`
+The mutant: in compiler/lower/graph_types.go, under `case ir.DynamicProperty, ir.DynamicKeyedProperty:`
 in graphAdoptionBoundary, the two lines that set reason and site commented out. All six rows go red,
 each with "want existing graph/dynamic stop at Function.length, got <nil>": every program lowers, so
 the boundary is the only stop between these roads and the missing length. Codex session

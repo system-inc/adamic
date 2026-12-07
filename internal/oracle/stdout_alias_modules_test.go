@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 // #1trc7d3 across modules: an exported alias (stdout_alias_modules/out.a) resolves through the import to its

@@ -32,7 +32,7 @@ A temporary capture program calls `load.Load`, `lower.Lower`, `native.C`, `nativ
 
 Whole-repository basename searches are saved in `/workspace/scratch/m8dv-readers.log`. The assertion's manifest, status, extraction specification, and fixture-union identities change only `.a` to `.ts`. The status outcome and Node result are unchanged. Manifest and fixture-union rows contain provenance and identities, not additional runtime outcomes. Historical logs, shard evidence, reports, and a-check records retain their observed paths, as in the precedents.
 
-No counts records or count registrations exist for any of these four fixtures. The optional control's counts remain untouched. Interface holding tests already use `interfaceFixturePath`, directly or through `interfaceFixture`, so no Go test needs editing. No path under internal/lower, internal/native, or internal/javascript changes.
+No counts records or count registrations exist for any of these four fixtures. The optional control's counts remain untouched. Interface holding tests already use `interfaceFixturePath`, directly or through `interfaceFixture`, so no Go test needs editing. No path under compiler/lower, compiler/native, or compiler/javascript changes.
 
 ## Door mutant
 

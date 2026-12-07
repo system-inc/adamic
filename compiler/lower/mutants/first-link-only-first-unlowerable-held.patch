@@ -1,0 +1,12 @@
+diff --git a/compiler/lower/lowering_first_link_passes.go b/compiler/lower/lowering_first_link_passes.go
+--- a/compiler/lower/lowering_first_link_passes.go
++++ b/compiler/lower/lowering_first_link_passes.go
+@@ -360,7 +360,7 @@
+ 	if lowering.unlowerable == nil {
+ 		lowering.unlowerable = stop
+ 	}
+-	if lowering.firstLinkTraps {
++	if lowering.firstLinkTraps && lowering.firstLinkUnlowerables == nil {
+ 		lowering.firstLinkUnlowerables = append(lowering.firstLinkUnlowerables, stop)
+ 	}
+ }

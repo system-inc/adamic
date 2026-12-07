@@ -12,7 +12,7 @@ import (
 
 func TestEditCacheSeparation(test *testing.T) {
 	test.Parallel()
-	// Reads: internal/lower/*.go
+	// Reads: compiler/lower/*.go
 	engine, prepareModeError := prepareMode("../..", "testdata/mini", test.TempDir(), nil, nil, true)
 	if prepareModeError != nil {
 		test.Fatal(prepareModeError)
@@ -75,7 +75,7 @@ func TestNodeHarnessIdentity(test *testing.T) {
 
 func TestWorkerLazyFallback(test *testing.T) {
 	test.Parallel()
-	// Reads: internal/lower/*.go
+	// Reads: compiler/lower/*.go
 	engine, prepareModeError := prepareMode("../..", "testdata/mini", test.TempDir(), productAdamic(test), nil, true)
 	if prepareModeError != nil {
 		test.Fatal(prepareModeError)
@@ -106,23 +106,23 @@ func TestWorkerLazyFallback(test *testing.T) {
 func TestLoweringSourceEdit(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
-	runtime, absolutePathError := filepath.Abs("../../internal/native_runtime/c")
+	runtime, absolutePathError := filepath.Abs("../../compiler/native_runtime/c")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
 	if createDirectoryError := os.MkdirAll(
-		filepath.Join(root, "internal", "native_runtime"),
+		filepath.Join(root, "compiler", "native_runtime"),
 		0o700,
 	); createDirectoryError != nil {
 		test.Fatal(createDirectoryError)
 	}
 	if symlinkError := os.Symlink(
 		runtime,
-		filepath.Join(root, "internal", "native_runtime", "c"),
+		filepath.Join(root, "compiler", "native_runtime", "c"),
 	); symlinkError != nil {
 		test.Fatal(symlinkError)
 	}
-	lower := filepath.Join(root, "internal", "lower")
+	lower := filepath.Join(root, "compiler", "lower")
 	if createDirectoryError := os.MkdirAll(lower, 0o700); createDirectoryError != nil {
 		test.Fatal(createDirectoryError)
 	}

@@ -20,7 +20,7 @@ func TestLatentPrepassesDiscardedMutant(test *testing.T) {
 	}
 	methods, latentErrorPrepassesError := latentErrorPrepasses(
 		"../../..",
-		latentPrepassRead(test, "../../../internal/lower/lower.go"),
+		latentPrepassRead(test, "../../../compiler/lower/lower.go"),
 	)
 	if latentErrorPrepassesError != nil {
 		test.Fatal(latentErrorPrepassesError)

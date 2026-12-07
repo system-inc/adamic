@@ -7,13 +7,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 // A checked view's fields are checked at a read under the view's receiver type, and a spread makes an object whose
 // fields are no view's, so { ...l } of a value cast to Lit copied a lying layout raw: on main, Node printed 5 for
 // view_spread.ts and sanitized native died in AddressSanitizer reading c.text. A whole-object copy of a value of a
-// view's receiver type is now NotYet at the copy (internal/lower/lowering_view_copies.go), decided once lowering is
+// view's receiver type is now NotYet at the copy (compiler/lower/lowering_view_copies.go), decided once lowering is
 // done, so a copy in a function lowered before the cast (view_spread_parameter.ts) is caught too, as is a checked
 // predicate's view (view_spread_predicate.ts). A copy through a wider type that names a checked field, of a value that
 // may be a viewed allocation, is NotYet too (view_spread_supertype.ts). The fixtures sit in reland_refused, since they

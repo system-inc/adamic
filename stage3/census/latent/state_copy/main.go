@@ -260,8 +260,8 @@ func (generator *generator) copyMap(ty string, key, item ast.Expr, value string)
 		")", nil
 }
 
-// loadGenerator reads the IR's types and internal/lower's, with lowerInput read in place of the file that declares
-// the lowering struct, wherever internal/lower keeps it: the overlay's edited copy of that file, or the file itself.
+// loadGenerator reads the IR's types and compiler/lower's, with lowerInput read in place of the file that declares
+// the lowering struct, wherever compiler/lower keeps it: the overlay's edited copy of that file, or the file itself.
 func loadGenerator(repository, lowerInput string) (*generator, error) {
 	generator := &generator{
 		irTypes:   map[string]ast.Expr{},
@@ -270,7 +270,7 @@ func loadGenerator(repository, lowerInput string) (*generator, error) {
 		positions: token.NewFileSet(),
 	}
 
-	irFiles, globError := filepath.Glob(filepath.Join(repository, "internal/ir/*.go"))
+	irFiles, globError := filepath.Glob(filepath.Join(repository, "compiler/ir/*.go"))
 	if globError != nil {
 		return nil, globError
 	}
@@ -322,7 +322,7 @@ func loadGenerator(repository, lowerInput string) (*generator, error) {
 	if checkError := generator.checkIrFields(irPositions, irSpecFields); checkError != nil {
 		return nil, checkError
 	}
-	lower := filepath.Join(repository, "internal/lower")
+	lower := filepath.Join(repository, "compiler/lower")
 	loweringFile, loweringFileError := declared.Type(lower, "lowering")
 	if loweringFileError != nil {
 		return nil, loweringFileError
@@ -593,7 +593,7 @@ func generate(repository, lowerInput string) ([]byte, error) {
 	for _, pair := range [][2]string{
 		{"ast", "github.com/microsoft/TypeScript/tsc/shim/ast"},
 		{"checker", "github.com/microsoft/TypeScript/tsc/shim/checker"},
-		{"ir", "github.com/system-inc/adamic/internal/ir"},
+		{"ir", "github.com/system-inc/adamic/compiler/ir"},
 	} {
 		if strings.Contains(body.String(), pair[0]+".") {
 			fmt.Fprintf(&header, "%q\n", pair[1])

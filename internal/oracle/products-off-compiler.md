@@ -70,9 +70,9 @@ imported by unrelated assertions. load/lower also reach ir and the TypeScript Go
 bridge/checker graph. Runtime rows do not execute lowering just because their
 feature sets have witnesses: TestRuntimeSetsAreEachUsed lowers those separately.
 
-- **R**: Inputs.Name `native-runtime`; Files are `internal/native/runtime`,
-  `internal/native/jobserver.go`, `internal/native/library.go`,
-  `internal/native/native.go`, `internal/native/target.go`. Flags are
+- **R**: Inputs.Name `native-runtime`; Files are `compiler/native/runtime`,
+  `compiler/native/jobserver.go`, `compiler/native/library.go`,
+  `compiler/native/native.go`, `compiler/native/target.go`. Flags are
   request.Portable (platform, runtime contents, headers, features and options);
   tool reports are request.Compiler and request.Archiver versions. Lean recipe
   as described above. Each group owns indices congruent to its number modulo 3.
@@ -87,7 +87,7 @@ feature sets have witnesses: TestRuntimeSetsAreEachUsed lowers those separately.
 - **G**: GoBuild input name `go build ./cmd/adamic adamic`; dependency files and
   module pins from go list, reproducible flags, resolved build settings, Go/C
   tool reports. The mutant additionally keys its exact before/after replacement
-  of the sort in internal/lower/instance.go. The Go build compiles the compiler;
+  of the sort in compiler/lower/instance.go. The Go build compiles the compiler;
   its harness need not import it. GoBuild already uses a lean recipe on this main.
 - **S**: ordinary Product; Files are compiler_inputs.Lowering() plus
   `internal/oracle/testdata/moves/accepted/objects.a`; toolchain is Go version,
@@ -124,7 +124,7 @@ feature sets have witnesses: TestRuntimeSetsAreEachUsed lowers those separately.
 | `TestProduct_CountMeasurements14`        | `counts_test.go`                | countMeasurementProducts(t, 14) -> countShard -> countMeasurements                         | load, lower, native (prepare and measure)                                                                   | C, shard 14                         | Adamic for interface-cast rows; counted runtime archives selected by each emitted source; identity also asks plain sanitized/release/counted archives |
 | `TestProduct_CountMeasurements15`        | `counts_test.go`                | countMeasurementProducts(t, 15) -> countShard -> countMeasurements                         | load, lower, native (prepare and measure)                                                                   | C, shard 15                         | Adamic for interface-cast rows; counted runtime archives selected by each emitted source; identity also asks plain sanitized/release/counted archives |
 | `TestProduct_AdamicMapOrderMutant`       | `determinism_test.go`           | adamicMapOrderMutant -> buildcache.GoBuildInMutated                                        | No compiler execution in harness; go build compiles load/lower/native/javascript                            | G + determinismMutation             | None                                                                                                                                                  |
-| `TestProduct_Adamic`                     | `interface_cast_counts_test.go` | buildcache.AdamicBuiltElsewhere                                                            | None in finder; upstream go build compiles load/lower/native/javascript                                     | G, unmutated, find-only under trace | Adamic, owned by internal/native TestProduct_WasiCompiler                                                                                             |
+| `TestProduct_Adamic`                     | `interface_cast_counts_test.go` | buildcache.AdamicBuiltElsewhere                                                            | None in finder; upstream go build compiles load/lower/native/javascript                                     | G, unmutated, find-only under trace | Adamic, owned by compiler/native TestProduct_WasiCompiler                                                                                             |
 | `TestProduct_MovesNativeMalloc`          | `moves_darwin_test.go`          | moveBinary(t, "malloc") -> buildParallelProgram                                            | native.RuntimeLibraryForSource + native.BuildWithRuntime; source fallback also load/lower/native/javascript | MN, malloc                          | MovesSource program.c; runtime sources compiled directly with allocator override                                                                      |
 | `TestProduct_MovesCounted_Control`       | `moves_test.go`                 | moveCountedBinary(t, false) -> native.Build                                                | native; load/lower/native/javascript if MovesSource fallback builds                                         | MC, control                         | MovesSource program.c; counted runtime archive for generated source                                                                                   |
 | `TestProduct_MovesCounted_SharingMutant` | `moves_test.go`                 | moveCountedBinary(t, true) -> native.Build                                                 | native; load/lower/native/javascript if MovesSource fallback builds                                         | MC, shared-mutant                   | MovesSource program.c; counted runtime archive for generated source                                                                                   |
@@ -158,7 +158,7 @@ feature sets have witnesses: TestRuntimeSetsAreEachUsed lowers those separately.
 Runtime archives (18 declarations) need a compiler-free runtime builder API, or
 an upstream product that performs native.RuntimeRequest.Build and supplies a
 complete archive/request to a compiler-free consumer. That API and its census
-live in internal/native/runtime_products, outside this unit's allowed territory.
+live in compiler/native/runtime_products, outside this unit's allowed territory.
 They already have explicit native build dependencies and lean recipes; a package
 move alone offers no additional default lean-key benefit. Do not discard the
 native build files merely because a lower edit does not affect archives.
@@ -235,9 +235,9 @@ so these timings do not measure an isolated setup or any product speedup.
   rerun passed.
 - `timeout 840 go vet ./...`: exit 0, no output,
   `/tmp/ntdgcnj-vet-all.log`.
-- `timeout 120 go list -deps -test ./internal/oracle ./internal/native/runtime_products`:
+- `timeout 120 go list -deps -test ./internal/oracle ./compiler/native/runtime_products`:
   exit 0, `/tmp/ntdgcnj-deps.log`; includes native and lower.
-- `timeout 120 go list -deps -test ./internal/native/runtime_products`: exit 0,
+- `timeout 120 go list -deps -test ./compiler/native/runtime_products`: exit 0,
   `/tmp/ntdgcnj-runtime-deps.log`; includes native. Therefore extracting just the
   archive declarations, while continuing to call runtime_products.Build, does
   not meet the required dependency-graph condition.

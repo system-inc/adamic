@@ -16,11 +16,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/build_cache/location"
-	"github.com/system-inc/adamic/internal/compiler_job_server"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
-	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/compiler/build_cache/location"
+	"github.com/system-inc/adamic/compiler/compiler_job_server"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/compiler/toolchain"
 )
 
 // jobserverFixtures is how many of the oracle's fixtures that lower the jobserver proof builds: enough to compile

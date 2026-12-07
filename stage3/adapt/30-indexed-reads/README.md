@@ -1269,7 +1269,7 @@ until its test disappeared. Adaptation 99q removed that test in `529705a1`.
 Workers' checker survey on task 93w9rtz found no remaining reader over all 79
 roots. An unread ambient declaration itself stops under the CommonJS bundle,
 because its CommonJS and ES answers differ. Removing it emits no JavaScript.
-`internal/load/host_bindings.json`'s require row remains. All of `internal/`,
+`compiler/load/host_bindings.json`'s require row remains. All of `internal/`,
 including oracle fixtures that declare require in their own programs, is untouched.
 
 `whole-sites.json` now records only the process declaration and its remaining

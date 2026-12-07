@@ -1,0 +1,14 @@
+diff --git a/compiler/lower/enum_tag_walk_kind_alias.go b/compiler/lower/enum_tag_walk_kind_alias.go
+--- a/compiler/lower/enum_tag_walk_kind_alias.go
++++ b/compiler/lower/enum_tag_walk_kind_alias.go
+@@ -50,9 +50,7 @@
+ 		ast.SkipParentheses(variable.Initializer).Kind != ast.KindPropertyAccessExpression {
+ 		return ""
+ 	}
+-	if list.Parent == nil ||
+-		list.Parent.Kind != ast.KindVariableStatement ||
+-		!kindAliasRunsFirst(list.Parent, statement) {
++	if list.Parent == nil || list.Parent.Kind != ast.KindVariableStatement || false && !kindAliasRunsFirst(list.Parent, statement) {
+ 		return ""
+ 	}
+ 	if walk.kindAliasRewritten(list.Parent.Parent, declaration.End(), statement.Pos()) {

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 )
 
 func TestWasiLegacyFileWorkingDirectoryNodeMutant(test *testing.T) {
@@ -67,7 +67,7 @@ int main(void) {
 	if difference := disagreement(truth, control); difference != "" {
 		test.Fatalf("%s: Node %+v, WASI %+v", difference, truth, control)
 	}
-	data, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/input.c"))
+	data, readError := os.ReadFile(filepath.Join(repository, "compiler/native_runtime/c/input.c"))
 	if readError != nil {
 		test.Fatal(readError)
 	}

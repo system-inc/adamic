@@ -25,7 +25,7 @@ import (
 	"strings"
 
 	"github.com/system-inc/adamic/internal/reads_lines/reads_comment"
-	"github.com/system-inc/adamic/internal/tracked"
+	"github.com/system-inc/adamic/testing/tracked"
 )
 
 // ExecutorsPath is the file the lines are written into, repository-relative. Its other lines, those that aren't

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/load"
+	"github.com/system-inc/adamic/compiler/load"
 )
 
 // A mutable write can store a value hiding a field the slot's readers expect (#4ysqm2m). append(held,
@@ -15,7 +15,7 @@ import (
 // held goes in as a Source[], and append's push stores a Source whose hidden label held's reads then take as
 // a Target's string: on main it lowered and native segfaulted where Node printed 5. The invariant-mutable rule
 // judged the write by assignability alone, which a Source passes; it now runs the hiding rule's walk in the
-// write direction too (writeHidesField, internal/lower/lowering_invariance.go), on a mutable container's element and a
+// write direction too (writeHidesField, compiler/lower/lowering_invariance.go), on a mutable container's element and a
 // writable field alike. Each program's row says what it shows:
 //
 //   - stops: refused at compile time, in .ts and .a alike, where the stop holds the row's words: the lie
@@ -28,7 +28,7 @@ import (
 //   - diagnoses: tsc refuses it with the row's diagnostic, so the inference the fix stands on is the
 //     checker's own (infers_source.ts: T is Source, so label doesn't exist on what append returns).
 //
-// Mutant (internal/lower/generic-slot-hiding.mutants.md): writeHidesField returning false turns append_lie.ts,
+// Mutant (compiler/lower/generic-slot-hiding.mutants.md): writeHidesField returning false turns append_lie.ts,
 // append_lie.a, append_honest_source.ts and field_lie.ts red.
 const genericSlotHidingDirectory = "internal/oracle/testdata/generic_slot_hiding"
 

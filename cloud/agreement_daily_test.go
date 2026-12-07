@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/compiler/toolchain"
 )
 
 // agreement-daily's diff_test.py, run here so a gate runs it, as meter-daily's outcome_test.py is (#wfnmhe9). It holds

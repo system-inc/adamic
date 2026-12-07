@@ -4,10 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"github.com/system-inc/adamic/internal/build_cache"
-	"github.com/system-inc/adamic/internal/child_guard"
-	"github.com/system-inc/adamic/internal/lower"
-	"github.com/system-inc/adamic/internal/native"
+	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/compiler/lower"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/testing/child_guard"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -104,7 +104,7 @@ func TestInspectorDoomedReadBehavior(test *testing.T) {
 	for _, name := range []string{"d1", "d1-control", "hoisted", "hoisted-uncaught"} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			path := filepath.Join(repository, "internal/lower/testdata/inspector_doomed", name+".ts")
+			path := filepath.Join(repository, "compiler/lower/testdata/inspector_doomed", name+".ts")
 			program, loweredError := lowered(test, path)
 			if name == "d1-control" || (!dropped && name == "d1") {
 				truth := onSliceNode(test, path)
@@ -168,16 +168,16 @@ func inspectorDoomedOracleMutant(test *testing.T, mode string) string {
 	switch mode {
 	case "Axiom":
 		changes = []build_cache.Mutation{{
-			File:   "internal/lower/lowering_library_node_commonjs.go",
+			File:   "compiler/lower/lowering_library_node_commonjs.go",
 			Before: "effects.Body = append(\n\t\t\teffects.Body,\n\t\t\tir.Evaluate{Value: ir.NodeFsFile{Operation: \"host_inspector_unavailable\", Of: ir.Number}},\n\t\t)",
 			After:  "// mutant: the no-inspector require returns its placeholder",
 		}}
 	case "ReadDropOracle":
 		changes = []build_cache.Mutation{{
-			File:   "internal/lower/lowering_inspector_doomed.go",
+			File:   "compiler/lower/lowering_inspector_doomed.go",
 			Before: "read, expressionError := lowering.expression(root)",
 			After:  "_, expressionError := ir.Expression(nil), error(nil)",
-		}, {File: "internal/lower/lowering_inspector_doomed.go", Before: "ir.Evaluate{Value: read}, ", After: ""}}
+		}, {File: "compiler/lower/lowering_inspector_doomed.go", Before: "ir.Evaluate{Value: read}, ", After: ""}}
 	default:
 		test.Fatal(mode)
 	}

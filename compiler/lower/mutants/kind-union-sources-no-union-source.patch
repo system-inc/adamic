@@ -1,0 +1,19 @@
+diff --git a/compiler/lower/lowering.go b/compiler/lower/lowering.go
+--- a/compiler/lower/lowering.go
++++ b/compiler/lower/lowering.go
+@@ -1356,15 +1356,6 @@
+ 		}
+ 		return castProof{}, stop(cause, detail)
+ 	}
+-	if _, objectWrite := lowering.unionMemberWriteGate(source); objectWrite {
+-		if cast, kindUnionCastError := lowering.kindUnionCast(
+-			node,
+-			source,
+-			target,
+-		); cast != nil || kindUnionCastError != nil {
+-			return castProof{kindUnion: cast}, kindUnionCastError
+-		}
+-	}
+ 	return lowering.unionMemberProof(node, source, target, stop)
+ }
+ 

@@ -224,11 +224,11 @@ node stage3/fixtures/assertions/make-fixtures.cjs /tmp/assertions-work/typescrip
 python3 stage3/fixtures/assertions/observe.py > /tmp/assertions-observe.log 2>&1
 python3 stage3/fixtures/assertions/audit.py /tmp/assertions-work /tmp/assertions-work/typescript --mutants > /tmp/assertions-audit.log 2>&1
 node stage3/fixtures/assertions/kind-soundness.cjs > /tmp/assertions-kind.log 2>&1
-go test ./cmd/adamic ./internal/load -count=1 > /tmp/assertions-package-tests.log 2>&1
+go test ./cmd/adamic ./compiler/load -count=1 > /tmp/assertions-package-tests.log 2>&1
 go test ./internal/oracle -run 'TestNativeAgreesWithNode/internal/oracle/testdata/(casts|cast_fails|unions)\.a$' -count=1 -timeout 30m -v > /tmp/assertions-oracle.log 2>&1
 ```
 
-Package checks passed: `cmd/adamic` has no test files; `internal/load` passed in
+Package checks passed: `cmd/adamic` has no test files; `compiler/load` passed in
 2.359s. The filtered existing oracle ran **casts.a, cast_fails.a, unions.a**,
 all passing, total 17.170s (six native and six Node cache misses). It includes
 the existing rejected-tag panic case; it does not substitute for a `!` runtime

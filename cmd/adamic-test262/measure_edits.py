@@ -131,8 +131,8 @@ compact = {'method': 'Same box, paired before/after for three rounds; edits incl
 # changes the runner/compiler identity. Thus native observations must miss on every edit.
 for name, directory, runtime_file, lowering_file in loops:
     primed = set()
-    for kind, relative in [('runtime-edit', 'internal/native/runtime/' + runtime_file),
-                           ('lowering-edit', 'internal/lower/' + lowering_file)]:
+    for kind, relative in [('runtime-edit', 'compiler/native/runtime/' + runtime_file),
+                           ('lowering-edit', 'compiler/lower/' + lowering_file)]:
         originals = {variant: (root / relative).read_bytes() for variant, root in roots.items()}
         assert originals['before'] == originals['after']
         original = originals['before']

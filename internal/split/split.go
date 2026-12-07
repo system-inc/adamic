@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/system-inc/adamic/internal/ir"
+	"github.com/system-inc/adamic/compiler/ir"
 )
 
 // Function is one decision. Index identifies the original IR function.

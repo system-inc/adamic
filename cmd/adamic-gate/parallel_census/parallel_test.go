@@ -25,8 +25,8 @@ const enforceParallelRule = true
 
 func TestEveryTestIsParallelOrSaysWhy(test *testing.T) {
 	test.Parallel()
-	// Reads: internal/native/normalize_test.go
-	// Reads: internal/native/string_index_test.go
+	// Reads: compiler/native/normalize_test.go
+	// Reads: compiler/native/string_index_test.go
 	// Reads: internal/oracle/input_test.go
 	// Reads: internal/oracle/oracle_test.go
 	// Reads: *_test.go

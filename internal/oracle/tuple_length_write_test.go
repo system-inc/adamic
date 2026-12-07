@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 // A fixed tuple's length written with the length it has, xs.length = 2 on a [number, number], stores
@@ -17,7 +17,7 @@ import (
 // parenthesized and the conformance program lower and agree with Node on release and sanitized native and
 // on JavaScript. The rest stop with tupleLengthWrite's words, each condition failing closed: a value
 // that's the length's literal only through a name, a tuple with an optional element, whose length is
-// 1 | 2, and a tuple held in an object's field. internal/lower/tuple_length_write.mutants.md has the
+// 1 | 2, and a tuple held in an object's field. compiler/lower/tuple_length_write.mutants.md has the
 // mutant.
 func TestTupleLengthWrite(test *testing.T) {
 	test.Parallel()

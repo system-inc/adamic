@@ -1,6 +1,6 @@
 """Scratch-only measurement overlay; --check reads anchors without running Go.
 
-The rewrites read the file of internal/lower that declares Lower, and the one that declares lowering.refuse, wherever
+The rewrites read the file of compiler/lower that declares Lower, and the one that declares lowering.refuse, wherever
 the package keeps them (the latent census's declared.py), so a change that moves either moves the overlay with it.
 """
 import argparse
@@ -75,9 +75,9 @@ def refuse_source(source, location):
 
 
 def check_sources(root):
-    """internal/lower's files that declare Lower and lowering.refuse, the first's source and the preflights of the
+    """compiler/lower's files that declare Lower and lowering.refuse, the first's source and the preflights of the
     second's refuse, each anchor held to the count the rewrites below need."""
-    package = Package(root, 'internal/lower')
+    package = Package(root, 'compiler/lower')
     lower_file = package.path(package.declaring('func Lower('))
     refusal_file = package.path(package.declaring(REFUSE_SIGNATURE))
     lower = (root/lower_file).read_text()
@@ -156,7 +156,7 @@ for match in refusal_preflights:
     clone = once(clone, match[0], 'scoutPhase = "refusal_scan/'+match[1]+'"\n'+match[0])
 s = head + clone
 put(refusal_file, s)
-put('internal/lower/scout.go', (pathlib.Path(__file__).parent/'scout.go.txt').read_text())
+put('compiler/lower/scout.go', (pathlib.Path(__file__).parent/'scout.go.txt').read_text())
 put('stage3/census/scan-all/tool/main.go', (pathlib.Path(__file__).parent/'main.go.txt').read_text())
 (out/'overlay.json').write_text(json.dumps({'Replace':replace},indent=2)+'\n')
 print(out/'overlay.json')

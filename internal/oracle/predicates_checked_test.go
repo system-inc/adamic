@@ -9,12 +9,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/ir"
+	"github.com/system-inc/adamic/compiler/ir"
+	"github.com/system-inc/adamic/compiler/load"
+	"github.com/system-inc/adamic/compiler/lower"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/internal/leak_check"
-	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
 // guard, where given, is the native stderr of the removed-check mutant: it reads a field the false
@@ -106,7 +106,7 @@ var checkedPredicateFixtures = []struct {
 
 func predicateCheckedInput(test *testing.T, name string) (string, string) {
 	test.Helper()
-	return predicateInputFrom(test, "internal/lower/testdata/predicates_checked", name)
+	return predicateInputFrom(test, "compiler/lower/testdata/predicates_checked", name)
 }
 
 // predicateInputFrom is a stored .a witness in directory and its .ts copy, which checked mode reads.
@@ -327,13 +327,13 @@ func TestCheckedPredicateOpenTagViews(test *testing.T) {
 
 // Each row is keyed as its .ts checked mode copy, read from the stored .a witness.
 func checkedPredicateCountKey(name string) string {
-	return "internal/lower/testdata/predicates_checked/" + name + ".a (.ts checked mode)"
+	return "compiler/lower/testdata/predicates_checked/" + name + ".a (.ts checked mode)"
 }
 
 func init() {
 	for _, probe := range checkedPredicateFixtures {
 		key := checkedPredicateCountKey(probe.name)
-		countFixtureSources[key] = "internal/lower/testdata/predicates_checked/" + probe.name + ".a"
+		countFixtureSources[key] = "compiler/lower/testdata/predicates_checked/" + probe.name + ".a"
 		additionalFixtureCounts = append(
 			additionalFixtureCounts,
 			countCase{key, func(test *testing.T) (string, func() string) {
@@ -348,7 +348,7 @@ func init() {
 func checkedPredicateCounted(test *testing.T, key, name string) (string, func() string) {
 	test.Helper()
 	_, typed := predicateCheckedInput(test, name)
-	logical := "<repository>/internal/lower/testdata/predicates_checked/" + name + ".ts"
+	logical := "<repository>/compiler/lower/testdata/predicates_checked/" + name + ".ts"
 	checked, loadDisplayedError := load.LoadDisplayed([]string{typed}, func(path string) string {
 		if path == typed {
 			return logical

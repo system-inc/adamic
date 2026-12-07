@@ -1,0 +1,13 @@
+diff --git a/compiler/lower/lowering_first_link_passes.go b/compiler/lower/lowering_first_link_passes.go
+--- a/compiler/lower/lowering_first_link_passes.go
++++ b/compiler/lower/lowering_first_link_passes.go
+@@ -381,9 +381,6 @@
+ 	if lowering.unlowerable != nil {
+ 		var kept error
+ 		for _, stop := range lowering.firstLinkUnlowerables {
+-			if lowering.firstLinkSkipsAt(firstLinkStopSite(stop)) {
+-				continue
+-			}
+ 			if firstLinkPassError := lowering.firstLinkPass(
+ 				"unlowerable",
+ 				false,

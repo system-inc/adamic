@@ -59,10 +59,10 @@ echo "block-report: TMPDIR is $TMPDIR, over the preamble's $preambleTemporary, a
 
 # The commit: the wrapper's word for it when it gives one (#sgn0nk9), else git's when the tree is a checkout.
 sha=${LOOM_JOB_COMMIT:-$(git rev-parse --verify 'HEAD^{commit}' 2> /dev/null || echo "unnamed: the wrapper gives no commit and the tree has no .git")}
-# cohere's TypeScript submodule's pin, as the tree's own constant states it; internal/load's pin test holds it to the
+# cohere's TypeScript submodule's pin, as the tree's own constant states it; compiler/load's pin test holds it to the
 # gitlink.
-typescriptCommit=$(sed -n 's/^const TypeScriptGoCommit = "\([0-9a-f]\{40\}\)"$/\1/p' internal/corpus_files/files.go)
-[ "${#typescriptCommit}" = 40 ] || { echo "block-report: internal/corpus_files/files.go names no TypeScriptGoCommit, so nothing ran"; exit 64; }
+typescriptCommit=$(sed -n 's/^const TypeScriptGoCommit = "\([0-9a-f]\{40\}\)"$/\1/p' testing/corpus_files/files.go)
+[ "${#typescriptCommit}" = 40 ] || { echo "block-report: testing/corpus_files/files.go names no TypeScriptGoCommit, so nothing ran"; exit 64; }
 echo "block-report: the tree at $sha, as laid: $([ -e .git ] && echo "a checkout" || echo "an archive with no .git")"
 
 # cohere/libraries/typescript_go: go.mod replaces github.com/microsoft/TypeScript/tsc with
@@ -95,7 +95,7 @@ else
 	echo "block-report: $cohereTypeScript laid by the job at $typescriptCommit from $mirror"
 fi
 
-# The image's TypeScript source is root's, and internal/build_cache.PinnedGit reads it with no configuration that could
+# The image's TypeScript source is root's, and compiler/build_cache.PinnedGit reads it with no configuration that could
 # name it safe, so the job reads a copy of its own (J-r6ctetr, Nov 12). The preamble's sandboxed_typescript_source makes
 # it, and the products below read it (#3jge4gw).
 sandboxed_typescript_source || { echo "block-report: sandboxed_typescript_source failed, in its words above, so nothing ran"; exit 64; }
@@ -126,7 +126,7 @@ fi
 export ADAMIC_GATE_UNCACHED=1 ADAMIC_TEST_WASI=1 ADAMIC_ORACLE_WASI=1 ADAMIC_GATE_COHERE=1
 echo "block-report: products and tests run under the gate's ADAMIC_GATE_UNCACHED=1 ADAMIC_TEST_WASI=1 ADAMIC_ORACLE_WASI=1 ADAMIC_GATE_COHERE=1"
 
-# The flags the house builds every product with (internal/build_cache.ReproducibleGoFlags), so a binary's bytes are a
+# The flags the house builds every product with (compiler/build_cache.ReproducibleGoFlags), so a binary's bytes are a
 # function of its sources and not of this checkout's path or commit.
 reproducible="-trimpath -ldflags=-buildid= -buildvcs=false"
 started=$(date -u +%FT%TZ)
@@ -300,7 +300,7 @@ vetExit=$?
 step build go build $reproducible $packages
 buildExit=$?
 # One test stream for every package, uncached, in one process tree; a package that doesn't build is in the stream too.
-# The house runs each test binary with -test.timeout=3h; go test's own default of 10 minutes killed internal/lower whole
+# The house runs each test binary with -test.timeout=3h; go test's own default of 10 minutes killed compiler/lower whole
 # on an 8-core box (Pupa, Nov 12), so a slow machine reads as a failed package.
 # shellcheck disable=SC2086
 step test go test -count=1 -json -timeout 3h $reproducible $packages

@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/javascript"
+	"github.com/system-inc/adamic/compiler/ir"
+	"github.com/system-inc/adamic/compiler/javascript"
 )
 
 // A Worker's handler is emitted with workerBackend's options, which never set FirstLinkTraps, so a program lowered

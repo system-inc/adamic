@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/ir"
+	"github.com/system-inc/adamic/compiler/ir"
 )
 
 // runtimeNotYetFixture is a primitive receiver's stop, ruled on #zhgxzjg and lifted by Runtime's #2ear8zk.
@@ -279,7 +279,7 @@ func TestRuntimeNotYetCollatorForms(test *testing.T) {
 	}
 }
 
-// internal/ir's two compiler-bug stops are never a NotYet, listed or allowlisted.
+// compiler/ir's two compiler-bug stops are never a NotYet, listed or allowlisted.
 // Not parallel: it widens the allowlist for its run, before the parallel tests resume.
 func TestRuntimeNotYetCompilerBugNeverQualifies(test *testing.T) {
 	source, stop, list := runtimeNotYetFixture(test)
@@ -626,7 +626,7 @@ func TestRuntimeNotYetNeverAWitness(test *testing.T) {
 
 // setTimeout's value called with more arguments than it forwards stops in a keyless form of its own
 // (Adamic's ruling on #995spev, Nov 13 05:48Z, lifted by #8q1pjsp), said whole with none of the
-// arguments, since an entry is matched with ==, and it reads under #995spev alone. internal/ir's
+// arguments, since an entry is matched with ==, and it reads under #995spev alone. compiler/ir's
 // HostForwardStop says these words. Mutant: its line dropped from runtimeNotYetKeyless, and the ruled
 // message is refused.
 func TestRuntimeNotYetHostForwardForm(test *testing.T) {
@@ -662,7 +662,7 @@ func TestRuntimeNotYetHostForwardForm(test *testing.T) {
 }
 
 // The checked dictionary view's two stops are keyless forms of their own (Adamic's rulings on #2v3xtgm, Nov 23
-// 04:14Z and Nov 24 09:44Z, lifted by #28ryata), said whole as internal/ir's DictionaryViewRecordStop and
+// 04:14Z and Nov 24 09:44Z, lifted by #28ryata), said whole as compiler/ir's DictionaryViewRecordStop and
 // DictionaryViewReferencesStop say them, and each reads under #2v3xtgm alone. Mutant: either line dropped from
 // runtimeNotYetKeyless, and its ruled message is refused.
 func TestRuntimeNotYetDictionaryViewForms(test *testing.T) {

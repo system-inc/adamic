@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/build_cache"
+	"github.com/system-inc/adamic/compiler/build_cache"
 )
 
 // jsonTypes is oracle/json_types.go built as a product, keyed by everything it compiles: the tool node.mjs runs to

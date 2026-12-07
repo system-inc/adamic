@@ -3,7 +3,7 @@ package flow
 import (
 	"testing"
 
-	"github.com/system-inc/adamic/internal/ir"
+	"github.com/system-inc/adamic/compiler/ir"
 )
 
 // A descriptor selected at runtime can throw through the keyed read into the surrounding catch.

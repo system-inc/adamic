@@ -3,7 +3,7 @@ package oracle
 import (
 	"testing"
 
-	"github.com/system-inc/adamic/internal/ir"
+	"github.com/system-inc/adamic/compiler/ir"
 )
 
 // A .ts cast that keeps undefined or null passes them through and runs the inner cast's own road on the present

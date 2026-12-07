@@ -9,7 +9,7 @@ import (
 // function over readonly NoInfer<S>[] whose loop reads each element (family 188's road for
 // createSymbolTable), called with and without a type argument, beside NoInfer around an array of arrays,
 // in a union and in an object's field. It lowers and agrees with Node on sanitized native and the
-// JavaScript backend. Mutants (internal/lower/noinfer.mutants.md): withoutNoInfer returning its argument
+// JavaScript backend. Mutants (compiler/lower/noinfer.mutants.md): withoutNoInfer returning its argument
 // as it is stops it at make's loop, "an array of NoInfer<Sized>"; inferTypes comparing a NoInfer as it is
 // leaves total's T unread, and its inner loop stops at "an array of T".
 func TestNoInferIsItsType(test *testing.T) {

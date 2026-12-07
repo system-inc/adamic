@@ -1,0 +1,19 @@
+diff --git a/compiler/lower/lowering_cast_kind_union_writes.go b/compiler/lower/lowering_cast_kind_union_writes.go
+--- a/compiler/lower/lowering_cast_kind_union_writes.go
++++ b/compiler/lower/lowering_cast_kind_union_writes.go
+@@ -580,15 +580,6 @@
+ 	if cast.Kind != ast.KindAsExpression {
+ 		return nil
+ 	}
+-	source := lowering.concrete(lowering.checker.GetTypeAtLocation(cast.AsAsExpression().Expression))
+-	if source.Flags()&checker.TypeFlagsUnion == 0 {
+-		target := lowering.concrete(lowering.checker.GetTypeAtLocation(cast))
+-		proof, kindUnionCastError := lowering.kindUnionCast(cast, source, target)
+-		if kindUnionCastError != nil {
+-			return nil
+-		}
+-		return proof
+-	}
+ 	proof, castProofError := lowering.castProof(cast)
+ 	if castProofError != nil {
+ 		return nil

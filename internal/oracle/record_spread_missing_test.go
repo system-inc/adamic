@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 // A record spread from a source that may be undefined or null lowers where the record alone does,
@@ -16,8 +16,8 @@ import (
 // and in .a: undefined_args (s1), overwritten_key (s2) and null_args. tracing_write_stack_event (s3,
 // .ts, tsc's own shape) lowers past the spread and stops at a later wall, JSON.stringify of object
 // references (#d9ep7de) at first, pinned below by its position and wall; main stops it at the spread instead. A
-// fixed object that may be missing keeps main's stop, pinned in internal/lower's
-// TestRecordSpreadFromMissingFixedObjectStops (s4). Mutants: internal/lower/record-spread-missing.mutants.md.
+// fixed object that may be missing keeps main's stop, pinned in compiler/lower's
+// TestRecordSpreadFromMissingFixedObjectStops (s4). Mutants: compiler/lower/record-spread-missing.mutants.md.
 func TestRecordSpreadFromMissingAgreesWithNode(test *testing.T) {
 	test.Parallel()
 	directory := "internal/oracle/testdata/record_spread_missing"

@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/ir"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 // Intl.Collator's head 1 (#zjndrx5, Adamic's ruling at 06:39Z, Runtime's two musts): tsc's collator

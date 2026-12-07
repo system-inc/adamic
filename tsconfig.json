@@ -16,11 +16,11 @@
     },
     "sourceExtensions": [".a"],
     "files": [
-        "internal/load/prelude_console.d.ts",
-        "internal/load/prelude.d.ts",
-        "internal/load/projects/regexp_library.d.ts"
+        "compiler/load/prelude_console.d.ts",
+        "compiler/load/prelude.d.ts",
+        "compiler/load/projects/regexp_library.d.ts"
     ],
-    "include": ["dedication", "internal/load/testdata", "internal/oracle/testdata", "bench"],
+    "include": ["dedication", "compiler/load/testdata", "internal/oracle/testdata", "bench"],
     "exclude": [
         "**/node_modules",
         "bench/apple/testdata/crossing.a",
@@ -32,9 +32,9 @@
         "bench/holdout/revcomp.a",
         "bench/timer_burst.a",
         "bench/timer_dispatch.a",
-        "internal/load/testdata/checker_verdicts/own_to_string_literal_key.a",
-        "internal/load/testdata/node_activation/import_type.a",
-        "internal/load/testdata/node_activation/require.a",
+        "compiler/load/testdata/checker_verdicts/own_to_string_literal_key.a",
+        "compiler/load/testdata/node_activation/import_type.a",
+        "compiler/load/testdata/node_activation/require.a",
         "internal/oracle/testdata/array_slice_refused/null_end.a",
         "internal/oracle/testdata/array_union_refused/mutate.a",
         "internal/oracle/testdata/array_union_refused/write.a",

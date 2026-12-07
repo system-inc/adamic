@@ -47,7 +47,7 @@ exit status 1
 ```
 
 This repeat does not observe a cycle diagnostic or native B execution.
-Inspection of internal/lower/control.go:97 shows that the p2 presence test
+Inspection of compiler/lower/control.go:97 shows that the p2 presence test
 accepts `ir.Object` with undefined; optional callable conditions still reach
 the refusal. The compiler branch's notes describe a successful optional
 clearing control, not the complete two-call memoize B probe. These facts

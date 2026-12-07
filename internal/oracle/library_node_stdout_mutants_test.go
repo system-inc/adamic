@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 )
 
 // Each changes the real raw writer in a private runtime archive. Compiling is
@@ -25,7 +25,7 @@ func stdoutRuntimeMutant(test *testing.T, fixture, before, after, catcher string
 	}
 	source := native.C(program)
 	directory := test.TempDir()
-	entries, readDirectoryError := os.ReadDir("../native_runtime/c")
+	entries, readDirectoryError := os.ReadDir("../../compiler/native_runtime/c")
 	if readDirectoryError != nil {
 		test.Fatal(readDirectoryError)
 	}
@@ -33,7 +33,7 @@ func stdoutRuntimeMutant(test *testing.T, fixture, before, after, catcher string
 		if entry.IsDir() {
 			continue
 		}
-		data, readError := os.ReadFile(filepath.Join("../native_runtime/c", entry.Name()))
+		data, readError := os.ReadFile(filepath.Join("../../compiler/native_runtime/c", entry.Name()))
 		if readError != nil {
 			test.Fatal(readError)
 		}

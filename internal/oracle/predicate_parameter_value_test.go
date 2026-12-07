@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/ir"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 // tsc's getFirstJSDocTag (utilitiesPublic.ts:1280) hands its predicate parameter to core.ts's find, whose
@@ -414,5 +414,5 @@ func predicateParameterRefusedAsA(test *testing.T, witness string) {
 // predicateParameterInput is a fixture's stored .a, which Node runs, and its .ts copy.
 func predicateParameterInput(test *testing.T, name string) (string, string) {
 	test.Helper()
-	return predicateInputFrom(test, "internal/lower/testdata/predicate_parameter", name)
+	return predicateInputFrom(test, "compiler/lower/testdata/predicate_parameter", name)
 }

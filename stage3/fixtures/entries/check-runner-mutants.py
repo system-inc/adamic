@@ -12,7 +12,7 @@ parser.add_argument('--scratch',type=Path,required=True)
 arguments=parser.parse_args()
 work=arguments.scratch.resolve()
 work.mkdir(parents=True,exist_ok=False)
-source=root/'internal/native/emitter_statements.go'
+source=root/'compiler/native/emitter_statements.go'
 original=source.read_text()
 needle='nativeEmitter.line("adamic_write_line(%s, %s);", stream, value)'
 assert original.count(needle)==1

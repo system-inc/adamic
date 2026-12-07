@@ -42,5 +42,5 @@ func TestLoomViewsCOriginal(test *testing.T) {
 // second, is carried by the first, natively and on the JavaScript backend.
 func TestLoomViewsCExactCallableMember(test *testing.T) {
 	test.Parallel()
-	loomViewsDAgrees(test, "internal/lower/testdata/callable_producers/p135_exact_member.ts")
+	loomViewsDAgrees(test, "compiler/lower/testdata/callable_producers/p135_exact_member.ts")
 }

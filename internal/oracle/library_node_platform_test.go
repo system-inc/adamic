@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/ir"
+	"github.com/system-inc/adamic/compiler/ir"
 )
 
 // process.platform is a host read (#t90fcv5). compare.a is tsc's getNodeSystem shape, four reads each

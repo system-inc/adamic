@@ -3,7 +3,7 @@ package count_products
 import (
 	"slices"
 
-	"github.com/system-inc/adamic/internal/build_cache"
+	"github.com/system-inc/adamic/compiler/build_cache"
 )
 
 // A keying is what a shard's key names besides the code that measures it, each apart, so a test can move one alone and

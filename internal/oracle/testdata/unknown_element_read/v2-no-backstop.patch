@@ -1,6 +1,6 @@
-diff --git a/internal/javascript/emitter_view_arrays.go b/internal/javascript/emitter_view_arrays.go
---- a/internal/javascript/emitter_view_arrays.go
-+++ b/internal/javascript/emitter_view_arrays.go
+diff --git a/compiler/javascript/emitter_view_arrays.go b/compiler/javascript/emitter_view_arrays.go
+--- a/compiler/javascript/emitter_view_arrays.go
++++ b/compiler/javascript/emitter_view_arrays.go
 @@ -19,7 +19,6 @@
   const fail=kind=>panic('element read failed: '+check.View+' is not a '+check.ViewType+'; expected '+check.ViewType+', found '+kind);
   if(check.Contract && storage && storage.references && !references)fail(storage.kind);
@@ -9,9 +9,9 @@ diff --git a/internal/javascript/emitter_view_arrays.go b/internal/javascript/em
   if(check.Contract && !adamicUntaggedPlainSelect(value,adamicArrayContracts,check.Contract,check.Where,check.ViewType,true))fail(value===null?'null':Array.isArray(value)?'array':value instanceof Map?'Map':adamicTypeOf(value));
   return value;
  };
-diff --git a/internal/native_runtime/c/view_unions_untagged.c b/internal/native_runtime/c/view_unions_untagged.c
---- a/internal/native_runtime/c/view_unions_untagged.c
-+++ b/internal/native_runtime/c/view_unions_untagged.c
+diff --git a/compiler/native_runtime/c/view_unions_untagged.c b/compiler/native_runtime/c/view_unions_untagged.c
+--- a/compiler/native_runtime/c/view_unions_untagged.c
++++ b/compiler/native_runtime/c/view_unions_untagged.c
 @@ -398,7 +398,6 @@
      // The targetless read's backstop covers any slot it cannot decode. Lower's
      // valueSlotTags handoff guard rejects sharing nullable object storage with

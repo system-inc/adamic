@@ -1,6 +1,6 @@
 package fresh
 
-import "github.com/system-inc/adamic/internal/ir"
+import "github.com/system-inc/adamic/compiler/ir"
 
 // Typed arrays hold only numbers, so their stores cannot introduce reference cycles.
 // Views conservatively share the parent's abstract identity and every operand is evaluated.

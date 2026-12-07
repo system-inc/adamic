@@ -11,7 +11,7 @@ builder.ts's `createBuilderProgram`, at 1715:5 and 1724:5 in the adapted tree (1
 - `newProgram.getBuildInfo = () => getBuildInfo(toBuilderProgramStateWithDefinedProgram(state));`
 - `builderProgram.hasChangedEmitSignature = () => !!state.hasChangedEmitSignature;`
 
-Each writes a function into a slot declared as a method signature, and methodValueRefusal (internal/lower/refusals.go)
+Each writes a function into a slot declared as a method signature, and methodValueRefusal (compiler/lower/refusals.go)
 holds such a write, because a method slot can't be proven to hold a this-free function. What tsc means by these members
 is a function held in a field: it fills each one with an arrow after the object is built, and reads it back with `?.()`.
 So each becomes what it is used as, a property of the same function type, the road 99-method-value-properties took for

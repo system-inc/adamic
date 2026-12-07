@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 
 
-# Mirror compilerOptions() in internal/load/load.go. All checks share that loader's
+# Mirror compilerOptions() in compiler/load/load.go. All checks share that loader's
 # ES2024, ESNext/bundler, forced-module graph, including value imports used only
 # as types. In particular, verbatimModuleSyntax also preserves const enums.
 LOADER_OPTIONS = {

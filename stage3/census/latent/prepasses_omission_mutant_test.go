@@ -14,7 +14,7 @@ func TestLatentPrepassesOmissionMutantSygfnmc(test *testing.T) {
 		test.Fatal("mutant did not delete noteOmittedOptionals")
 	}
 	gaps := latentPrepassGaps(
-		latentPrepassRead(test, "../../../internal/lower/lower.go"),
+		latentPrepassRead(test, "../../../compiler/lower/lower.go"),
 		map[string]string{path: mutant},
 	)
 	if len(gaps) == 0 || !strings.Contains(strings.Join(gaps, "\n"), path+": production prepass noteOmittedOptionals") {

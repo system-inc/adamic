@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 )
 
 // `adamic build <file> -o <relative path>` leaves the binary at that path under the working directory. native links

@@ -1,6 +1,6 @@
 # Mutants for bitwise.c's int64 road (#jwm9r60)
 
-Each is one change to `to_uint32` in `internal/native_runtime/c/bitwise.c`, and `TestBitwiseWideValuesAgreeWithNode` goes red on each, natively (J-av4k3sc). `TestNativeAgreesWithNode_bitwise_sweep` goes red on each too, so the wide pin is a second holder of this road, not its only one: it adds the low bits of values between 2^53 and 2^64, which the sweep's powers of two don't have, and holds them in the release build.
+Each is one change to `to_uint32` in `compiler/native_runtime/c/bitwise.c`, and `TestBitwiseWideValuesAgreeWithNode` goes red on each, natively (J-av4k3sc). `TestNativeAgreesWithNode_bitwise_sweep` goes red on each too, so the wide pin is a second holder of this road, not its only one: it adds the low bits of values between 2^53 and 2^64, which the sweep's powers of two don't have, and holds them in the release build.
 
 ## W1: the range test dropped
 

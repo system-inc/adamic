@@ -12,6 +12,6 @@
 // each shim module is replaced by its directory, and the replace directive is where the build itself looks.
 //
 // It is a leaf, importing the standard library alone, so any reader in the tree can take it without taking anything
-// else. internal/build_cache carries its own unexported go.mod reader (goModReplacements in settle.go), which this
+// else. compiler/build_cache carries its own unexported go.mod reader (goModReplacements in settle.go), which this
 // package's matches token for token; folding that one into this is a later change.
 package submodules

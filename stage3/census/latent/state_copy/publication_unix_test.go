@@ -17,7 +17,7 @@ func TestPublishedCopyModeIsPrivate(test *testing.T) {
 	previous := syscall.Umask(0)
 	defer syscall.Umask(previous)
 	root := test.TempDir()
-	folder := filepath.Join(root, "internal", "lower")
+	folder := filepath.Join(root, "compiler", "lower")
 	if createDirectoryError := os.MkdirAll(folder, 0o700); createDirectoryError != nil {
 		test.Fatal(createDirectoryError)
 	}

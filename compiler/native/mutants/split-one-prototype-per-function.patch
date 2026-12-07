@@ -1,0 +1,10 @@
+--- a/compiler/native/emit.go
++++ b/compiler/native/emit.go
+@@ -363,7 +363,6 @@
+ 					// function's, whose symbol names one source declaration and so one signature.
+ 					panic("native: conflicting prototypes for stable symbol " + name)
+ 				}
+-				continue
+ 			}
+ 			prototypes[name] = prototype
+ 			builder.WriteString(prototype)

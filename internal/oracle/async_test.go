@@ -2,16 +2,16 @@ package oracle
 
 import (
 	"fmt"
-	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/compiler/ir"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 	"path/filepath"
 	"reflect"
 	"regexp"
 	"strings"
 	"testing"
 
+	"github.com/system-inc/adamic/compiler/native"
 	"github.com/system-inc/adamic/internal/leak_check"
-	"github.com/system-inc/adamic/internal/native"
 )
 
 // Generated-C mutants keep the lowering and runtime builds unchanged; warning failures are not kills.

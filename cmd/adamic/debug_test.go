@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/build_cache/location"
-	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/compiler/build_cache/location"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 )
 
 func TestBuildDebugFlag(test *testing.T) {

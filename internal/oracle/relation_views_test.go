@@ -6,12 +6,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/ir"
+	"github.com/system-inc/adamic/compiler/ir"
 )
 
 // rulings.md:72's first slice (#0b9xqhh): in .ts, a relation whose only failure under the hiding rule is an
 // optional field of the target absent from a structural source crosses as an untagged checked view of the
-// slot's type (internal/lower/lowering_relation_views.go), where rule 3300 refused it before. Each program is held to
+// slot's type (compiler/lower/lowering_relation_views.go), where rule 3300 refused it before. Each program is held to
 // Node, and its row says what it shows:
 //
 //   - agrees: it lowers, and release native, sanitized native and the JavaScript backend print what Node
@@ -42,7 +42,7 @@ import (
 // (moduleNameResolver.ts:140's shape, its lie, and a control whose sides are held differently, refused).
 //
 // The fixtures sit in a directory of their own, since the flow and fresh corpora lower every program at
-// testdata's top level. Mutants (internal/lower/relation_views.mutants.md): checkRelationViewsTaken removed
+// testdata's top level. Mutants (compiler/lower/relation_views.mutants.md): checkRelationViewsTaken removed
 // lowers never_lowered.ts, and with shorthand's own refusal removed too, lowers shorthand.ts and reads its
 // label raw; the entry deleted when it's taken leaves lowered_twice.ts's second instantiation unviewed, so its
 // read through Seen is raw and never stops; the .ts condition dropped lowers adamic_twin.a. Each turns its row red.
@@ -125,7 +125,7 @@ var relationViewRows = map[string]relationViewRow{
 		"/never_lowered.ts:14:28: Adamic 0.1 refuses optional property label in Target absent from structural source Source, which can hide fields; declare label on the source type, or build a fresh object with known fields (adamic/no-optional-widening)"},
 	"adamic_twin.a": {kind: "stops", detail: relationViewsDirectory +
 		"/adamic_twin.a:17:22: Adamic 0.1 refuses optional property label in Target absent from structural source Source, which can hide fields; declare label on the source type, or build a fresh object with known fields (adamic/no-optional-widening)"},
-	// The second slice (internal/lower/relation_views.mutants.md, mutants (h) to (j)). Containers: an array
+	// The second slice (compiler/lower/relation_views.mutants.md, mutants (h) to (j)). Containers: an array
 	// going into a readonly array is viewed by its element pair, and a whole-object reader of an element stops.
 	"container_readonly.ts": {kind: "agrees"},
 	"container_absent.ts":   {kind: "agrees"},

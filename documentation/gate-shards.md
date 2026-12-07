@@ -37,7 +37,7 @@ the following audited parents have independently selectable, enumerable children
   fixture (`TestNativeAgreesWithNode`, `TestWASIAgreesWithNode`, `TestCountsAreRecorded`) and
   `TestReviewProgramsAgreeWithNode`, `TestLoopCountersAgreeWithNode` and `TestLibraryMethodValueMutants` are families of
   top-level tests instead, `<name>_000` and on, each case owned by the hash of its key (internal/oracle/families_test.go).
-- `internal/native`: `TestNormalizeMatchesNode` and `TestStringIndexMatchesNode`.
+- `compiler/native`: `TestNormalizeMatchesNode` and `TestStringIndexMatchesNode`.
 
 The first two fixture lists come from literal rows in the checked-in test AST, with every
 named input checked on disk. Globbing all oracle testdata would incorrectly include helpers

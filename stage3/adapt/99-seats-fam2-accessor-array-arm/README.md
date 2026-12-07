@@ -7,7 +7,7 @@ before Compiler accepts it.
 The site at checker.ts:10903:32 returns the producer's AccessorDeclaration[]
 as a union with a writable (T | AccessorDeclaration)[] arm. That view
 could write T where AccessorDeclaration is read. Adamic reports this in
-internal/lower/invariance.go:1886, with the mutable-slot words at
+compiler/lower/invariance.go:1886, with the mutable-slot words at
 1917-1918 and Refused at 1935.
 
 The type-only edit adds readonly to the array arm of the class overload

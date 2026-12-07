@@ -90,7 +90,7 @@ predicate branches and their common signature.
   `createAssignmentCallback`, against that predicate slot. The condition's
   callback takes `Identifier`. `Node -> Identifier` fails and
   `Identifier -> Node` succeeds. The callable-context return in
-  `internal/lower/invariance.go:2033` precedes its branch-membership check
+  `compiler/lower/invariance.go:2033` precedes its branch-membership check
   at line 2036. Both actual predicate branches accept Node. In a scratch
   control, narrowing the true branch declaration's input to Identifier
   changes its signature and the common signature and fails the branch pin.

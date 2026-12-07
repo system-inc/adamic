@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/javascript"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/compiler/ir"
+	"github.com/system-inc/adamic/compiler/javascript"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 )
 
 // Runtime/backend proof with explicit typed IR, independent of source lowering.
@@ -104,7 +104,7 @@ func nodeProcessDirectoryRuntime(test *testing.T, shard int) {
 		nodeProcessRuntimeAgreement(test, program, truth, shard)
 		return
 	}
-	data, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/node_process.c"))
+	data, readError := os.ReadFile(filepath.Join(repository, "compiler/native_runtime/c/node_process.c"))
 	if readError != nil {
 		test.Fatal(readError)
 	}
@@ -196,7 +196,7 @@ func nodeProcessDirectorySymlinksRuntime(test *testing.T, shard int) {
 		test.Skip("set ADAMIC_ORACLE_WASI=1")
 	}
 	{
-		data, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/node_process.c"))
+		data, readError := os.ReadFile(filepath.Join(repository, "compiler/native_runtime/c/node_process.c"))
 		if readError != nil {
 			test.Fatal(readError)
 		}

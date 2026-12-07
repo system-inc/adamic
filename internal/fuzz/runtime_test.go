@@ -4,8 +4,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/build_cache"
-	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 )
 
 func TestFuzzerSharesRuntimeLibrary(test *testing.T) {
@@ -26,9 +26,9 @@ func TestFuzzerSharesRuntimeLibrary(test *testing.T) {
 				if runtimeLibraryError != nil {
 					test.Fatal(runtimeLibraryError)
 				}
-				// Reads: internal/native_runtime/c/*.c
+				// Reads: compiler/native_runtime/c/*.c
 				checkoutLibrary, runtimeLibraryForSourceError := native_runtime.RuntimeLibraryForSource(
-					filepath.Join(checkout.Root, "internal", "native_runtime", "c"),
+					filepath.Join(checkout.Root, "compiler", "native_runtime", "c"),
 					"",
 					native_runtime.Options{Sanitize: true},
 				)

@@ -12,7 +12,7 @@ func init() {
 			lowers  bool
 			checked bool
 		}{
-			"internal/lower/testdata/scalar_union_views/" + name + ".ts",
+			"compiler/lower/testdata/scalar_union_views/" + name + ".ts",
 			true,
 			name == "misfit_number" || name == "misfit_boolean",
 		})
@@ -21,7 +21,7 @@ func init() {
 
 func scalarUnionViewMisfit(test *testing.T, name, declared, backend string) {
 	test.Helper()
-	path, absolutePathError := filepath.Abs("../lower/testdata/scalar_union_views/" + name + ".ts")
+	path, absolutePathError := filepath.Abs("../../compiler/lower/testdata/scalar_union_views/" + name + ".ts")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}

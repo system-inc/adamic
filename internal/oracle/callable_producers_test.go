@@ -2,7 +2,7 @@ package oracle
 
 import (
 	"fmt"
-	"github.com/system-inc/adamic/internal/native"
+	"github.com/system-inc/adamic/compiler/native"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -23,7 +23,7 @@ func init() {
 			path    string
 			lowers  bool
 			checked bool
-		}{"internal/lower/testdata/callable_producers/" + name + ".ts", true, false})
+		}{"compiler/lower/testdata/callable_producers/" + name + ".ts", true, false})
 	}
 	// p22, p59, p62, p135_object_result and p135_unique_object_result are
 	// Refused, not NotYet: in .a each cast tests a tag every source value has
@@ -35,7 +35,7 @@ func init() {
 // Inspect before clang so incompatible-pointer warnings are not a mutant kill.
 func TestCallableProducerRegistryFiltersDirectFunctions(test *testing.T) {
 	test.Parallel()
-	path := filepath.Join(repository, "internal/lower/testdata/callable_producers/p21.ts")
+	path := filepath.Join(repository, "compiler/lower/testdata/callable_producers/p21.ts")
 	program, loweredError := lowered(test, path)
 	if loweredError != nil {
 		test.Fatal(loweredError)

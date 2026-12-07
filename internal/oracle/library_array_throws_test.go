@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/native"
+	"github.com/system-inc/adamic/compiler/native"
 )
 
 // new Array(length) given a length that isn't an integer from 0 to 2^32 - 1, and Array.from({ length })

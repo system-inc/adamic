@@ -10,7 +10,7 @@ JavaScript backend: stdout empty, stderr
 The JavaScript run uses the repository's oracle/node.mjs runtime loader.
 
 Nullable string receivers (`string | null` and `string | null | undefined`)
-for trim and toUpperCase are refused by optionalCall in internal/lower/expression.go
+for trim and toUpperCase are refused by optionalCall in compiler/lower/expression.go
 with `a call through ?. (an optional call)`. builtin's string receiver recognition
 requires ir.String; these nullable string unions use ir.Union. A constant-null
 local additionally narrows to never during TypeScript checking. No string

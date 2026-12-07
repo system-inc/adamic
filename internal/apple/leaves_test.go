@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/system-inc/adamic/compiler/load"
+	"github.com/system-inc/adamic/compiler/lower"
 	"github.com/system-inc/adamic/internal/apple/generate"
-	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
 )
 
 // The leaf table and the declarations left out for deprecation are generated beside the bindings

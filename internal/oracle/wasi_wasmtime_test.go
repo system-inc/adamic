@@ -12,9 +12,9 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/lower"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/compiler/lower"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 )
 
 // The wasmtime witness: the same artifacts on a second engine. It is opt-in
@@ -533,7 +533,7 @@ func TestWasmtimeReactorPerformanceNow(test *testing.T) {
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 		test.Skip("set ADAMIC_ORACLE_WASI=1")
 	}
-	path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/native/wasm/exports/performance.a"))
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, "compiler/native/wasm/exports/performance.a"))
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}

@@ -1,4 +1,4 @@
-// A read lent without a count (internal/native/borrow.go) is only safe when nothing can run between
+// A read lent without a count (compiler/native/borrow.go) is only safe when nothing can run between
 // it and its use. Each line here puts a call that reassigns what's read beside the read, or beside
 // its consumer: JavaScript uses the value read before the call, which must still be alive. The
 // strings are built at runtime and held only by what's reassigned, so a read that took no count

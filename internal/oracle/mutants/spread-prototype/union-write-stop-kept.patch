@@ -1,12 +1,12 @@
-diff --git a/internal/lower/lowering_spread_copy_reads.go b/internal/lower/lowering_spread_copy_reads.go
---- a/internal/lower/lowering_spread_copy_reads.go
-+++ b/internal/lower/lowering_spread_copy_reads.go
+diff --git a/compiler/lower/lowering_spread_copy_reads.go b/compiler/lower/lowering_spread_copy_reads.go
+--- a/compiler/lower/lowering_spread_copy_reads.go
++++ b/compiler/lower/lowering_spread_copy_reads.go
 @@ -3,6 +3,7 @@
  import (
  	"slices"
  
 +	"github.com/microsoft/TypeScript/tsc/shim/checker"
- 	"github.com/system-inc/adamic/internal/ir"
+ 	"github.com/system-inc/adamic/compiler/ir"
  )
  
 @@ -39,9 +40,10 @@

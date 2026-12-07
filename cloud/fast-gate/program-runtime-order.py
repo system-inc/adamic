@@ -6,7 +6,7 @@ import re
 
 root = pathlib.Path(__file__).resolve().parents[2]
 products = set()
-for package in ('internal/lower', 'internal/oracle'):
+for package in ('compiler/lower', 'internal/oracle'):
     for source in (root / package).glob('*_test.go'):
         products.update(package + ' ' + name for name in re.findall(
             r'^func (TestProduct_\w+)\(t \*testing.T\)', source.read_text(), re.M))
@@ -29,7 +29,7 @@ program_counted = named('internal/oracle', 'TestProduct_ProgramRuntimesCounted')
 parse = ['internal/oracle TestProduct_ProgramParseOn', 'internal/oracle TestProduct_ProgramParseOff']
 for product in named('internal/oracle', 'TestProduct_CountMeasurements'):
     wait(product, parse + program_counted)
-for product in named('internal/lower', 'TestProduct_ProgramRegionCensus'):
+for product in named('compiler/lower', 'TestProduct_ProgramRegionCensus'):
     wait(product, ['internal/oracle TestProduct_ProgramTscSource'])
 for enabled in ('On', 'Off'):
     prefix = 'TestProduct_ProgramRuntimes' if enabled == 'On' else 'TestProduct_NativeRuntimes'

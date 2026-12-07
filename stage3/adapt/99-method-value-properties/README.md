@@ -7,7 +7,7 @@ doesn't change, and every member it touches is `@internal`, so typescript.d.ts d
 
 tsc reads 32 of its own `@internal` methods as values: it hands `factory.liftToBlock` to visitNode, the parenthesizer's
 rules to the printer's list emitters, `host.getCanonicalFileName` to path helpers, and so on. Each read is "a method read
-as a value", refused by methodValueRefusal (internal/lower/refusals.go), because a method signature can hold a method
+as a value", refused by methodValueRefusal (compiler/lower/refusals.go), because a method signature can hold a method
 that reads `this`, and the read would lose its object. The rule stays (documentation/rulings.md:114): admitting the read needs the
 body, and a method signature doesn't give one.
 
@@ -44,7 +44,7 @@ run writes nothing. `mutant.cjs TREE` restores every member byte for byte.
 - **No implementation reads `this`.** By reading: parenthesizerRules.ts holds no `this` outside comments; the factory
   and converters are closures; the host and program members are arrows or function references in object literals.
 - **The compiler holds it, not the trace.** A method that reads `this`, converted into one of these function-typed
-  properties, stops at the read through the view (erasedMethodField, internal/lower/iteration_origin.go), as Diagnostics'
+  properties, stops at the read through the view (erasedMethodField, compiler/lower/iteration_origin.go), as Diagnostics'
   probe on #trxxkge showed. So a later implementation written with method syntax is refused there, not trusted.
 - **No member is written after its object is built.** The scan that picked the members reads every write in the tree,
   and a written member is left out (above). Readonly makes stock tsc enforce it from here on.

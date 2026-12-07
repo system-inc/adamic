@@ -1,9 +1,9 @@
 # Mutants for a parameter stored by index into an outer array (#22h1bv2)
 
-One mutant, an edit to internal/native, run on a Linux box: make the edit, run the tests in
+One mutant, an edit to compiler/native, run on a Linux box: make the edit, run the tests in
 internal/oracle/region_index_store_test.go, then put region.go back from a saved copy and `cmp` it.
 
-The mutant: internal/native/region_plan.go, escaping's `case ir.SetIndex:` arm reduced to
+The mutant: compiler/native/region_plan.go, escaping's `case ir.SetIndex:` arm reduced to
 `derived(statement.Value)`, without `escaped = true`, so storing the parameter by index no longer marks
 it escaping.
 
@@ -17,7 +17,7 @@ fired or not, the statement got no region, and the pin witnessed nothing of the 
 
 ## Second run, at 77a188af: killed, with the reshaped keeps
 
-A probe on Cloud (`internal/native`, at the same commit) put two reshaped programs beside the old one,
+A probe on Cloud (`compiler/native`, at the same commit) put two reshaped programs beside the old one,
 under the same mutant:
 
 | Program | Unmutated | Mutant |
@@ -49,7 +49,7 @@ parameter, is a copy and returns false once the object is visited for reads. A s
 since it's held by reference and may be in the object's region. So `return p.x` no longer marks the
 escape on its own, which is what made this directory's first index_store.a witness nothing above.
 
-| Mutant in internal/native/region_plan.go | Program | Named pin | Caught by |
+| Mutant in compiler/native/region_plan.go | Program | Named pin | Caught by |
 | --- | --- | --- | --- |
 | derived's Property arm back to `return derived(expression.Object)`, whatever the field's type | scalar_return.a | TestRegionScalarReturnGetsRegion | its C holds no region |
 | `ir.String` added to the arm's scalars | string_return.a | TestRegionStringReturnKeepsObjectOffRegion | its C holds a region, and the label read after it ends |

@@ -1,0 +1,14 @@
+diff --git a/compiler/lower/lowering_locals.go b/compiler/lower/lowering_locals.go
+--- a/compiler/lower/lowering_locals.go
++++ b/compiler/lower/lowering_locals.go
+@@ -333,9 +333,7 @@
+ 		return
+ 	}
+ 	lowering.result.Locals[local].Captured = true
+-	if name, isInitializing := lowering.initializing[local]; isInitializing &&
+-		declared.Ready == 0 &&
+-		!blockScopedName(name) {
++	if name, isInitializing := lowering.initializing[local]; isInitializing && declared.Ready == 0 && false {
+ 		// var f = g(() => f)!: a var has no dead zone, so a read during its initializer gives undefined, not the
+ 		// ReferenceError a readiness cell would throw; it keeps the stop until it has a hoisted-undefined road of
+ 		// its own (Lower's must on #dv99xzy). Only an assertion var list reaches here, since variables refuses

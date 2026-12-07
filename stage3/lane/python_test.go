@@ -17,7 +17,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/system-inc/adamic/internal/child_guard"
+	"github.com/system-inc/adamic/testing/child_guard"
 )
 
 // The two Python suites phase:stage3 ran beside the upstream suite are Go tests of their own, so Planner places each

@@ -9,8 +9,8 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/system-inc/adamic/compiler/ir"
 	"github.com/system-inc/adamic/internal/flow"
-	"github.com/system-inc/adamic/internal/ir"
 )
 
 // ProveWrites judges every write into a slot that can hold a reference: whether it's proven not to

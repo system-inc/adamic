@@ -2,8 +2,8 @@ package main
 
 import (
 	"errors"
-	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/compiler/load"
+	"github.com/system-inc/adamic/compiler/toolchain"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -83,7 +83,7 @@ func TestPreparedNodeTypesUseHostAxioms(test *testing.T) {
 	}
 	for _, file := range files {
 		published, readError := os.ReadFile(
-			filepath.Join("..", "..", "internal", "load", "node_types", "node_modules", "@types", "node", file),
+			filepath.Join("..", "..", "compiler", "load", "node_types", "node_modules", "@types", "node", file),
 		)
 		if readError != nil {
 			test.Fatal(readError)
@@ -101,7 +101,7 @@ func TestPreparedNodeTypesUseHostAxioms(test *testing.T) {
 	}
 	for _, file := range files {
 		published, readError := os.ReadFile(
-			filepath.Join("..", "..", "internal", "load", "node_types", "node_modules", "@types", "node", file),
+			filepath.Join("..", "..", "compiler", "load", "node_types", "node_modules", "@types", "node", file),
 		)
 		if readError != nil {
 			test.Fatal(readError)
@@ -170,7 +170,7 @@ func layInstall(test *testing.T, tree string) {
 	}
 	for _, file := range hostFiles {
 		published, readError := os.ReadFile(
-			filepath.Join("..", "..", "internal", "load", "node_types", "node_modules", "@types", "node", file),
+			filepath.Join("..", "..", "compiler", "load", "node_types", "node_modules", "@types", "node", file),
 		)
 		if readError != nil {
 			test.Fatal(readError)
@@ -257,7 +257,7 @@ func TestProvisioningCopiesThePinnedLaidInstall(test *testing.T) {
 	}
 	for _, file := range files {
 		published, readError := os.ReadFile(
-			filepath.Join("..", "..", "internal", "load", "node_types", "node_modules", "@types", "node", file),
+			filepath.Join("..", "..", "compiler", "load", "node_types", "node_modules", "@types", "node", file),
 		)
 		if readError != nil {
 			test.Fatal(readError)
@@ -333,7 +333,7 @@ func TestProvisioningCorrectsACopyOfAReadOnlyLay(test *testing.T) {
 	}
 	for _, file := range files {
 		published, readError := os.ReadFile(
-			filepath.Join("..", "..", "internal", "load", "node_types", "node_modules", "@types", "node", file),
+			filepath.Join("..", "..", "compiler", "load", "node_types", "node_modules", "@types", "node", file),
 		)
 		if readError != nil {
 			test.Fatal(readError)

@@ -10,7 +10,7 @@ const bucket = __dirname;
 // An explicit gate API uses the same bundled Node declarations the loader serves.
 // Preserve the installed stage3 API path for the standalone adaptation proof.
 const nodeModules = fs.realpathSync(
-    repo + (process.env.CENSUS_TYPESCRIPT ? '/internal/load/node_types/node_modules' : '/stage3/api/node_modules'),
+    repo + (process.env.CENSUS_TYPESCRIPT ? '/compiler/load/node_types/node_modules' : '/stage3/api/node_modules'),
 );
 const ts = require(process.env.CENSUS_TYPESCRIPT || nodeModules + '/typescript');
 if(ts.version !== '6.0.3' || require(nodeModules + '/@types/node/package.json').version !== '25.3.3')
@@ -30,11 +30,11 @@ const options = {
     lib: ['lib.es2024.d.ts'],
     types: [],
 };
-// The loader's Node view of the prelude, as internal/load/source_file_system.go serves it: prelude.d.ts, which declares
+// The loader's Node view of the prelude, as compiler/load/source_file_system.go serves it: prelude.d.ts, which declares
 // no console, and prelude_node.d.ts in the standalone console's place, Node's console and NodeJS.Process's
 // recordreplay.
-const prelude = fs.readFileSync(repo + '/internal/load/prelude.d.ts', 'utf8');
-const nodePrelude = fs.readFileSync(repo + '/internal/load/prelude_node.d.ts', 'utf8');
+const prelude = fs.readFileSync(repo + '/compiler/load/prelude.d.ts', 'utf8');
+const nodePrelude = fs.readFileSync(repo + '/compiler/load/prelude_node.d.ts', 'utf8');
 function declarations(name, text) {
     const source = ts.createSourceFile(name, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
     const consoles = [],

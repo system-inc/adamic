@@ -1,0 +1,12 @@
+diff --git a/compiler/native_runtime/target.go b/compiler/native_runtime/target.go
+--- a/compiler/native_runtime/target.go
++++ b/compiler/native_runtime/target.go
+@@ -202,7 +202,7 @@ func WasiLinkFlags(options Options) []string {
+ 	// bounds rather than writing over static data, malloc's state among it. Emitted code still panics before that,
+ 	// through ADAMIC_CHECK_STACK; this stops the runtime C that recurses without the check
+ 	// (TestWasiStackOverflowTraps).
+-	flags := []string{"-Wl,-z,stack-size=131072", "-Wl,--stack-first", "-Wl,--strip-debug"}
++	flags := []string{"-Wl,-z,stack-size=131072", "-Wl,--strip-debug"}
+ 	if !options.Request {
+ 		return append(flags, "-mexec-model=command")
+ 	}
