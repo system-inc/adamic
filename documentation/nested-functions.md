@@ -37,7 +37,7 @@ initialization and captured parameter initialization. Keep it visible through
 flow and native statement walking rather than synthesizing unrelated cell_new
 calls in emission. An empty capture layout needs no environment allocation.
 
-internal/native/region_plan.go currently discovers allocations through statement
+compiler/native/region_plan.go currently discovers allocations through statement
 walking and conservatively treats closure parameters/captures as escaping. A
 future environment escape fixed point can key a placement map by this exact IR
 statement and follow MakeClosure edges through Function.Environment. If no
@@ -209,7 +209,7 @@ instances or convert the entire anonymous-closure implementation into regions.
 
 The cycle example above is refused by adamic/cycle-capable. Weak is independently
 tested as an accepted, leak-free alternative. These remaining gaps have named
-refusal probes in internal/lower/nested_functions_test.go:
+refusal probes in compiler/lower/nested_functions_test.go:
 
 - A declaration inside an if block.
 - Storing a generic inner<T> declaration as a value. Direct generic calls are supported.
@@ -295,8 +295,8 @@ No full post-change stage1 gate or native tsc compilation is claimed.
 
 | Final command                                                                                                                                                                  | Result and log                                                                                                                                                                                                                                                                                |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ADAMIC_GATE_UNCACHED=1 go test ./internal/flow ./internal/fresh ./internal/ir ./internal/lower ./internal/native ./internal/javascript ./internal/oracle -count=1 -timeout 20m | flow 124.817s, fresh 55.249s, lower 36.812s, native 186.688s pass; ir/javascript have no standalone tests. Oracle behavior checks pass, but its count-table check fails because the running binary had 13 fixtures while the table gained fixture 14. /tmp/adamic-nested-environment-gate.log |
-| go test ./internal/lower ./internal/oracle -count=1 -timeout 15m                                                                                                               | Final frozen 14-fixture registry: lower 19.744s and complete oracle 83.965s pass. Ordinary oracle cache enabled. /tmp/adamic-nested-final-complete-oracle.log                                                                                                                                 |
+| ADAMIC_GATE_UNCACHED=1 go test ./internal/flow ./internal/fresh ./compiler/ir ./compiler/lower ./compiler/native ./compiler/javascript ./internal/oracle -count=1 -timeout 20m | flow 124.817s, fresh 55.249s, lower 36.812s, native 186.688s pass; ir/javascript have no standalone tests. Oracle behavior checks pass, but its count-table check fails because the running binary had 13 fixtures while the table gained fixture 14. /tmp/adamic-nested-environment-gate.log |
+| go test ./compiler/lower ./internal/oracle -count=1 -timeout 15m                                                                                                               | Final frozen 14-fixture registry: lower 19.744s and complete oracle 83.965s pass. Ordinary oracle cache enabled. /tmp/adamic-nested-final-complete-oracle.log                                                                                                                                 |
 | ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run 'TestNested\|TestNativeAgreesWithNode/internal/oracle/testdata/nested_' -count=1 -timeout 10m                            | All 14 fixtures plus refusal and sibling-cycle mutant tests pass, 3.610s. /tmp/adamic-nested-final-fourteen.log                                                                                                                                                                               |
 | go test ./internal/oracle -run '^TestCountsAreRecorded$' -count=1 -args -update-counts                                                                                         | Pass, 32.953s; fourteen added rows, zero existing rows changed. /tmp/adamic-nested-environment-counts-final.log                                                                                                                                                                               |
 | go vet ./...                                                                                                                                                                   | Exit 0, no diagnostics. /tmp/adamic-nested-final-vet.log                                                                                                                                                                                                                                      |
@@ -418,8 +418,8 @@ The count update adds eleven rows and changes no existing rows (12.361s,
 logs are /tmp/adamic-real-final-{gate,vet,format}.log. No complete stage1 gate,
 whole tsc compilation, placement proof, or 11/11 claim is made.
 
-Final follow-up gate: ADAMIC_GATE_UNCACHED=1 go test ./internal/lower
-./internal/native ./internal/flow ./internal/fresh ./internal/oracle -count=1
+Final follow-up gate: ADAMIC_GATE_UNCACHED=1 go test ./compiler/lower
+./compiler/native ./internal/flow ./internal/fresh ./internal/oracle -count=1
 -timeout 20m passed: lower 32.423s, native 175.564s, flow 116.661s,
 fresh 54.390s, and the complete oracle 174.070s. Vet of lower/oracle and
 format checks of both directories passed with no diagnostics. The final focused
@@ -471,8 +471,8 @@ preserved. There is no additional count movement from integrating these units.
 
 ### Final uncached gate
 
-ADAMIC_GATE_UNCACHED=1 go test ./internal/ir ./internal/flow ./internal/fresh
-./internal/lower ./internal/native ./internal/javascript ./internal/oracle
+ADAMIC_GATE_UNCACHED=1 go test ./compiler/ir ./internal/flow ./internal/fresh
+./compiler/lower ./compiler/native ./compiler/javascript ./internal/oracle
 -count=1 -timeout 30m passed. Results: ir 13.560s, flow 110.036s, fresh 63.580s,
 lower 40.225s, native 180.614s, complete oracle 174.385s. JavaScript has no
 standalone tests; its emitted output is checked by the complete oracle.
@@ -652,8 +652,8 @@ and zero-padding mutant tests passed in 0.966s after the merge.
 
 The merged uncached gate passed:
 
-ADAMIC_GATE_UNCACHED=1 go test ./internal/lower ./internal/native ./internal/ir
-./internal/flow ./internal/fresh ./internal/javascript ./internal/oracle
+ADAMIC_GATE_UNCACHED=1 go test ./compiler/lower ./compiler/native ./compiler/ir
+./internal/flow ./internal/fresh ./compiler/javascript ./internal/oracle
 -count=1 -timeout 30m
 
 Results: lower 41.674s, native 197.799s, IR 12.547s, flow 128.223s,
@@ -786,8 +786,8 @@ resolutions removed the old type-predicate refusal because main now proves these
 retained the non-null branch's asserted initializers, and kept both sets of count
 rows. No new policy was implemented in the feature branch.
 
-The landing gate passed: `ADAMIC_GATE_UNCACHED=1 go test ./internal/lower
-./internal/native ./internal/ir ./internal/javascript ./internal/flow ./internal/fresh
+The landing gate passed: `ADAMIC_GATE_UNCACHED=1 go test ./compiler/lower
+./compiler/native ./compiler/ir ./compiler/javascript ./internal/flow ./internal/fresh
 ./internal/oracle -count=1`. Output: lower 56.861s, native 275.718s, IR 3.462s,
 JavaScript no standalone tests (covered by the whole oracle), flow 173.988s,
 fresh 99.593s, whole oracle 247.308s. The full repository stage1 gate was not run.

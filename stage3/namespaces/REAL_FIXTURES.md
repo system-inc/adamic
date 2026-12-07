@@ -45,7 +45,7 @@ source /workspace/adamic-tools/env.sh
 python3 stage3/namespaces/fixture-matrix.py --scratch /tmp/namespaces-real-matrix --output stage3/namespaces/fixture-matrix.json > /tmp/namespaces-real-matrix.log 2>&1
 python3 stage3/namespaces/fixture-matrix.py --scratch /tmp/namespaces-real-matrix --output stage3/namespaces/fixture-matrix.json --mutant > /tmp/namespaces-real-mutant.log 2>&1
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -args -update-counts > /tmp/namespaces-merge-counts.log 2>&1
-go test -count=1 -timeout 30m ./internal/load ./internal/lower ./internal/native ./internal/oracle > /tmp/namespaces-merge-packages.log 2>&1
+go test -count=1 -timeout 30m ./compiler/load ./compiler/lower ./compiler/native ./internal/oracle > /tmp/namespaces-merge-packages.log 2>&1
 go vet ./... > /tmp/namespaces-merge-vet.log 2>&1
 gofmt -l cmd internal > /tmp/namespaces-merge-format.log
 ```
@@ -57,9 +57,9 @@ The mutant changes the original Parser countNode increment from nodeCount++ to n
 Initial merge package results (the namespace-var failure was then corrected):
 
 ```text
-ok  	github.com/system-inc/adamic/internal/load	2.505s
-ok  	github.com/system-inc/adamic/internal/lower	84.090s
-ok  	github.com/system-inc/adamic/internal/native	369.614s
+ok  	github.com/system-inc/adamic/compiler/load	2.505s
+ok  	github.com/system-inc/adamic/compiler/lower	84.090s
+ok  	github.com/system-inc/adamic/compiler/native	369.614s
 --- FAIL: TestNativeAgreesWithNode (0.02s)
     --- FAIL: TestNativeAgreesWithNode/internal/oracle/testdata/namespaces_parser_state.a (1.44s)
         oracle_test.go:590: gate cache node hit

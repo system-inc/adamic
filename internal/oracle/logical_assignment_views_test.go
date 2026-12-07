@@ -19,8 +19,8 @@ import (
 // the JavaScript backend. A stop's .stop file holds its position on the first line and words its message
 // must carry on the second; a panic's holds "panics" and the words its panic line carries
 // (panicsAtTheRead). Mutants: the logical operators dropped from viewSite
-// (internal/lower/record-storage-roads.mutants.md), and v02 to v06 lower again while v07 lowers with no
-// view and reads b raw; rule 3300 refusing in .ts again (internal/lower/relation_views.mutants.md), and v07
+// (compiler/lower/record-storage-roads.mutants.md), and v02 to v06 lower again while v07 lowers with no
+// view and reads b raw; rule 3300 refusing in .ts again (compiler/lower/relation_views.mutants.md), and v07
 // and v09 refuse where they want the panic.
 func TestLogicalAssignmentViewsArePinned(test *testing.T) {
 	test.Parallel()

@@ -24,8 +24,8 @@ import (
  "context"
  "fmt"
  "github.com/microsoft/TypeScript/tsc/shim/ast"
- "github.com/system-inc/adamic/internal/ir"
- "github.com/system-inc/adamic/internal/load"
+ "github.com/system-inc/adamic/compiler/ir"
+ "github.com/system-inc/adamic/compiler/load"
 )
 // This scan invokes the production refusal unchanged. It performs no lowering
 // and makes no claim about other refusals or concrete generic instantiations.
@@ -56,7 +56,7 @@ func VoidWideningSourceScan(ctx context.Context, program *load.Program, emit fun
 '''
 scan_path = destination / 'scan.go'
 scan_path.write_text(scan)
-overlay['Replace'][str(repository / 'internal/lower/void_widening_source_scan.go')] = str(scan_path)
+overlay['Replace'][str(repository / 'compiler/lower/void_widening_source_scan.go')] = str(scan_path)
 subprocess.run(['gofmt', '-w', str(main_path), str(scan_path)], check=True, timeout=30)
 (destination / 'overlay.json').write_text(json.dumps(overlay, indent=2)+'\n')
 print(destination / 'overlay.json')

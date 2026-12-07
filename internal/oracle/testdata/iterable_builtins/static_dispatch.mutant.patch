@@ -1,6 +1,6 @@
-diff --git a/internal/lower/lowering_iterable_views.go b/internal/lower/lowering_iterable_views.go
---- a/internal/lower/lowering_iterable_views.go
-+++ b/internal/lower/lowering_iterable_views.go
+diff --git a/compiler/lower/lowering_iterable_views.go b/compiler/lower/lowering_iterable_views.go
+--- a/compiler/lower/lowering_iterable_views.go
++++ b/compiler/lower/lowering_iterable_views.go
 @@ -860,7 +860,7 @@
  		dispatch := []ir.Statement{ir.Panic{Message: ir.StringConstant{Index: lowering.constant(message)}}}
  		if builtin.arrays {

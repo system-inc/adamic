@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 // A literal that leaves an optional field out has no slot for it, so a later write to that field is NotYet

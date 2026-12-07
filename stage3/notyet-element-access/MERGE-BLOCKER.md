@@ -16,7 +16,7 @@ at c7095bc7. Attempting the views merge produced conflicts in 20 files. The
 merge was aborted after review rejected the unverified ABI resolution; no
 partial compiler changes remain on codex/notyet-element-access.
 
-The exact representation collision is in internal/ir/ir.go. This branch gives
+The exact representation collision is in compiler/ir/ir.go. This branch gives
 Uint8Array, Int32Array and Float64Array the values 12, 13 and 14. Views integration
 reserves slot tags 12 and 13 for null and undefined and gives Record value 14.
 Keeping both unchanged cannot distinguish the representations. The proposed
@@ -24,9 +24,9 @@ resolution is to keep the integration tags and assign typed arrays 15, 16, 17.
 This is a proposal, not applied code or a certified ABI change.
 
 The typed-array native constructor mapping uses symbolic ir.Type constants in
-internal/native/emitter_typed_arrays.go and distinct C adamic_typed_array_kind values.
+compiler/native/emitter_typed_arrays.go and distinct C adamic_typed_array_kind values.
 But object storage and checked view code carry numeric ir.Type slot tags:
-internal/native/runtime/object.c has explicit 12/13/14 handling. Therefore the
+compiler/native/runtime/object.c has explicit 12/13/14 handling. Therefore the
 combined merger needs typed-array field, union, array, checked-view, ownership
 and sanitizer tests, not just successful compilation. The additional merge
 conflicts include checked non-null .ts-only policy versus earlier integration

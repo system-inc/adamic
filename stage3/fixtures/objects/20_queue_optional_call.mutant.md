@@ -12,7 +12,7 @@ Measured: `go test -count=1 ./stage3/fixtures/...` at the head before this row m
 azure-v118-1, adamic 4ecc2f3a over 47d03322) reported `gap changed: update status.json and check the native
 output; got {Outcome:Compiles What: Stdout:}; recorded {Outcome:Refused What:...20_queue_optional_call.a:4:41...}`.
 
-Mutant: freshValue's `if access.QuestionDotToken != nil {` (internal/lower/invariance.go) made `if false {`,
+Mutant: freshValue's `if access.QuestionDotToken != nil {` (compiler/lower/invariance.go) made `if false {`,
 with this row as it now is. The same command goes red on exactly this fixture, got the 4:41 refusal against the
 recorded Compiles.
 

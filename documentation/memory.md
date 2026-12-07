@@ -110,7 +110,7 @@ The counts are what let Adamic mutate in place without anyone seeing:
 - `push` on an array with count 1 grows it in place, and on a shared one copies first.
 - **Identity is never observable through reuse.** Reuse happens only when nothing else holds the old value, so nothing can compare against it. Program 9 in documentation/0.1.md pins this: while `before` still holds the old tree, the path is copied and the shared subtree stays shared.
 
-**What's built (#6zt3jmn).** In stage 0, the one place a value is consumed to build one of its own shape is the spread: `{ ...source, field: value }` always has the source's shape. When the source's count is exactly 1, the spread takes over its object: the literal's fields are written over its own, and nothing is allocated or freed. Uniqueness is checked at runtime, as Perceus does. What the compiler proves (`internal/native/reuse.go`) is that taking the object can't be seen:
+**What's built (#6zt3jmn).** In stage 0, the one place a value is consumed to build one of its own shape is the spread: `{ ...source, field: value }` always has the source's shape. When the source's count is exactly 1, the spread takes over its object: the literal's fields are written over its own, and nothing is allocated or freed. Uniqueness is checked at runtime, as Perceus does. What the compiler proves (`compiler/native/reuse.go`) is that taking the object can't be seen:
 
 - **The source is owned here.** It's a local, or a consumed parameter. A borrowed parameter's count is its caller's, so a count of 1 there means the caller still holds it, and it's never reused.
 - **The source is dead.** Liveness over `internal/flow`'s graph says it isn't read after the instruction, or the instruction gives its variable a new value.
@@ -216,7 +216,7 @@ A borrowed parameter is neither retained on entry nor released on the way out. N
 ### How the IR knows
 
 - `ir.Assign` is the only statement that writes a local that already exists. `Declare`, `ForOf` and a pattern's `Binding` always make a new one. Only statements hold statements, so one walk over every function's body and over `Main` finds every write. Locals are numbered across the whole program, so a write from inside a closure (through its cell) is the same index as the parameter it writes.
-- The walk goes in lowering, as a small pass of its own (`internal/lower/borrow.go`), and its answer goes on the IR (`Local.Borrowed`). Lowering decides what the program means and the emitter does what it's told, as with `Checked` and `Captured`. The JavaScript backend ignores it.
+- The walk goes in lowering, as a small pass of its own (`compiler/lower/borrow.go`), and its answer goes on the IR (`Local.Borrowed`). Lowering decides what the program means and the emitter does what it's told, as with `Checked` and `Captured`. The JavaScript backend ignores it.
 - The emitter skips the entry retain and the exit release for a borrowed parameter. A `store` into one is a compiler bug, and it says so out loud (a Go panic) rather than emitting a release of something it doesn't own.
 - A default parameter is already two locals: the incoming argument and the local the body declares from it. The incoming one is never written, so it's borrowed, and the declared one is an ordinary local.
 
@@ -249,7 +249,7 @@ Both are oracle fixtures: `borrow_reassigned.a` and `borrow_map_overwrite.a`. Th
 
 A reference read from a place a call could write (a global, a captured variable, a field) is retained the moment JavaScript reads it. Something later in the statement might write that place and free the value before it's used. B measured the cost in the tokenizer benchmark: every `text.charCodeAt(position)` of the global `text` was a retain and a release.
 
-The count buys nothing when nothing can run between the read and its use. So a read is **lent**, taken without a count (`internal/native/borrow.go`), when both of these hold:
+The count buys nothing when nothing can run between the read and its use. So a read is **lent**, taken without a count (`compiler/native/borrow.go`), when both of these hold:
 
 - It's a direct operand of a **consumer**: an operation done with its operands once it's evaluated, whose result is a number, a boolean, a new value, or one holding its own count. A conditional, `??` or a cast hands its operand on as its own value, so it isn't one.
 - Every operand of that consumer is **pure**: it writes no variable, field, element or map, calls no code, and frees nothing. That's a fixed list of the IR's operations. Anything off the list, including an operation added later, isn't pure.
@@ -381,7 +381,7 @@ Reference counting can't free a cycle, and a garbage collector is refused (no cy
 - **A cycle needs a write.** It forms only when an existing object's mutable slot (a mutable field, an array or map element, a closure's captured variable) is set to something that can reach that object back.
 - **That's visible in the types.** A mutable slot of type `T` inside type `S` can close a cycle only if `T` can reach `S` through the type graph. The checker holds that graph, so every _cycle-capable_ slot can be found at compile time.
 
-What stage 0 does (`internal/lower/cycle_finder.go`):
+What stage 0 does (`compiler/lower/cycle_finder.go`):
 
 1. **The finder** walks the whole program's type graph after lowering and refuses every cycle-capable slot that isn't declared `Weak`, with the fix (`adamic/cycle-capable`). A slot is a field (a `readonly` one too, since its constructor writes it: below), an element of an array that isn't `readonly`, a `Map`'s value, or a variable a function value captures (`let` or `const`: the cell is written after the closure captured it). Reaching follows an object's fields and the fields of every object type in the program that can be seen as it (a `Dog` seen as an `Animal` brings its `owner` along), an array's elements, a map's keys and values, and, through a function type, the variables captured by every function value in the program that can be seen as it, since a type doesn't say what a function captured. A `Weak` is not followed. A value just made (a literal, a call's result, `new`) is examined only where it's kept, since nothing writes through it before.
 2. **What that means in practice.** A parent pointer must be `Weak`. A mutable child array of the same type (`children: TreeNode[]`) is cycle-capable too (`node.children.push(root)`), so a tree's children are `readonly`, or `Weak`, or written only with what the relaxation below proves can't close a cycle. Either link of a doubly linked list alone can close a cycle (`a.next = a`), and the types can't tell `next` from `prev`, so both are `Weak` and something else (an array) owns the nodes. A closure kept in a variable it captures (`let countdown = ...; countdown = (n) => countdown(n - 1)`) is a cycle; the fix is a function declaration, which captures nothing. A callback field is refused only when some function value in the program captures a variable that can reach the object holding it.
@@ -408,7 +408,7 @@ A function is _summarized as returning fresh values_ when its result, by proof 1
 
 **How it's held honest.** Every way to sneak a cycle past a proof is a probe that must stay refused: the holder captured into the value before the write; the same on the loop's next iteration; the value and the holder handed to one call; the holder stored in a global, then reached from the value through a function; a function summarized as fresh that really returns its argument, or something read from a global; a write through another view of the holder; a fresh-looking value that spreads an old one (`{ ...old }`); and each runtime write (`splice`, `fill`, `concat`, spread, `Array.from`). Every program it accepts runs under the leak check, which is the ground truth: a hole that lets a cycle through leaks, and LeakSanitizer reports it (with globals cleared at exit, so a cycle behind one shows). Each mutant drops one condition of a proof (ignore captures after the write, take every call's result as fresh, ignore escapes into globals, skip the views) and must turn at least one of those probes from refused into accepted and leaking.
 
-**Built (stream B3).** `internal/fresh` is the proof, `internal/lower/lowering_fresh.go` ties it to the finder. Where it departs from the design above, it's on the side of refusing:
+**Built (stream B3).** `internal/fresh` is the proof, `compiler/lower/lowering_fresh.go` ties it to the finder. Where it departs from the design above, it's on the side of refusing:
 
 - **One interpretation, both proofs.** Each function is interpreted over its graph (`internal/flow`, exception edges included), flow-sensitively to a fixed point, so a capture on a later pass of a loop reaches the write through the back edge. The abstract objects are allocation sites (a literal, `new Map()`, `split`'s array, an object a summarized call makes), each split by recency into its newest instance and its older ones, plus _outside_: anything the function didn't make, or made and let escape. The state is what each variable and each object's fields, elements and entries may hold (weak updates only), and which objects have escaped: handed to a call or a callback, stored in a global or a captured variable, thrown, or stored into anything outside or escaped, with everything they reach, through a `Weak` too, since whoever holds the `Weak` can read it. A write is proven when no object the value reaches strongly may be the holder: the confined objects it reaches aren't the holder, and if it reaches anything outside or escaped, the holder is confined. A fresh value and a fresh holder are the two ways that holds.
 - **The holder is the object written into.** In `node.children.push(child)` that's the array `node.children` holds, found through the field, so a node whose `children` was replaced by an outside array isn't taken as fresh.
@@ -641,7 +641,7 @@ Some work allocates a lot and frees it all at once: one request, one file checke
 
 ### The design (#272q6cv, on paper)
 
-Status: **built** (`internal/native/region_plan.go`, `runtime/region.c`), as designed below. What building it measured is at the end of this section. The benchmark it answers is `bench/trees.ts`. It makes 68,332,244 objects, each its own `malloc` and `free`. Node and Bun bump-allocate them in a young generation and drop each dead tree at once. Reuse in place can't help: nothing there is consumed to build its own shape.
+Status: **built** (`compiler/native/region_plan.go`, `runtime/region.c`), as designed below. What building it measured is at the end of this section. The benchmark it answers is `bench/trees.ts`. It makes 68,332,244 objects, each its own `malloc` and `free`. Node and Bun bump-allocate them in a young generation and drop each dead tree at once. Reuse in place can't help: nothing there is consumed to build its own shape.
 
 **What lives in a region.** A region is scoped to one statement, alive while it runs and freed when it ends. It holds the values the statement creates, directly or through calls, that are dead when it ends. In `total += check(build(depth))`, every node `build` makes is read by `check`, which keeps none of them, and nothing holds the tree after the statement. All of them can be allocated in the statement's region and freed with it: no `free` per node, no count reaching zero node by node.
 
@@ -1019,7 +1019,7 @@ they have no earlier row to compare.
 **Commands and limits.** The focused native checks and uncached borrowing oracle pass:
 
 ```sh
-go test ./internal/native -run 'TestNbodyIndexedElementsBorrow|TestThrowElementBorrowPlan|TestPassThroughsAreNotConsumers' -count=1 > /tmp/borrowed-native-focused.log 2>&1
+go test ./compiler/native -run 'TestNbodyIndexedElementsBorrow|TestThrowElementBorrowPlan|TestPassThroughsAreNotConsumers' -count=1 > /tmp/borrowed-native-focused.log 2>&1
 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run 'TestNativeAgreesWithNode/internal/oracle/testdata/borrow_element' -count=1 -timeout 30m > /tmp/borrowed-oracle.log 2>&1
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -timeout 30m -args -update-counts > /tmp/borrowed-counts.log 2>&1
 ```
@@ -1035,7 +1035,7 @@ ADAMIC_GATE_UNCACHED=1 go test -count=1 -timeout 30m ./... > /tmp/borrowed-gate.
 
 It was stopped using the worker-gate exception after more than eleven minutes, while the
 remaining stage-1 corpus tests were still running (the stopped command's exit was 143).
-Before stopping, it reported `ok` for **all tests in internal/native (251.846s) and all tests
+Before stopping, it reported `ok` for **all tests in compiler/native (251.846s) and all tests
 in internal/oracle (220.546s)**, plus the bridge (510.450s), flow (143.547s), freshness
 (50.080s), lowering (35.021s), loading (1.777s), regexp, fuzz and command test packages.
 The full repository gate is therefore **partial**, not a claimed full pass. The touched
@@ -1168,7 +1168,7 @@ The first captured-binding mutant survived because a closure invocation separate
 refused borrowing. Removing that invocation isolated the guard; its rerun failed.
 
 Run `source /workspace/adamic-tools/env.sh` and
-`python3 internal/native/testdata/run-loop-borrow-mutants.py > /tmp/loop-mutants.log 2>&1`.
+`python3 compiler/native/testdata/run-loop-borrow-mutants.py > /tmp/loop-mutants.log 2>&1`.
 It restores every mutation, writes individual logs under `/tmp/adamic-loop-mutants`,
 and fails if a mutant survives or only breaks a build. Twenty loop/global mutants all
 failed: thirteen ASan reports and seven compiler behavior assertions. The merged runner
@@ -1236,12 +1236,12 @@ before its statement releases temporaries, so its retain and release deltas diff
 | `library_for_in.a`                                      | 79/79/135/123/65/0                 | 79/79/130/118/65/0                 | iterator transfer (-5 R, -5 L)                                                                                   |
 | `library_for_in_keys.a`                                 | 38/38/110/79/34/0                  | 38/38/108/77/34/0                  | iterator transfer (-2 R, -2 L)                                                                                   |
 | `library_for_in_live.a`                                 | 39/39/63/80/21/0                   | 39/39/59/76/21/0                   | iterator transfer (-4 R, -4 L)                                                                                   |
-| `internal/load/testdata/0.1/compile/03_shapes.ts`       | 13/13/17/25/7/0                    | 13/13/16/24/7/0                    | iterator transfer (-1 R, -1 L)                                                                                   |
-| `internal/load/testdata/0.1/compile/05_wordcount.ts`    | 49/49/73/78/26/0                   | 49/49/71/76/26/0                   | iterator transfer (-2 R, -2 L)                                                                                   |
-| `internal/load/testdata/0.1/compile/06_stack.ts`        | 39/39/61/87/7/0                    | 39/39/60/86/7/0                    | iterator transfer (-1 R, -1 L)                                                                                   |
-| `internal/load/testdata/0.1/compile/07_modules/main.ts` | 14/14/14/26/10/0                   | 14/14/9/21/10/0                    | bindings (-4 R, -4 L), global arguments (-1 R, -1 L)                                                             |
-| `internal/load/testdata/0.1/compile/08_results.ts`      | 26/25/37/49/4/0                    | 26/25/36/48/4/0                    | iterator transfer (-1 R, -1 L)                                                                                   |
-| `internal/load/testdata/0.1/compile/09_tree.ts`         | 19/19/85/126/16/0                  | 19/19/82/123/16/0                  | global arguments (-2 R, -2 L), iterator transfer (-1 R, -1 L)                                                    |
+| `compiler/load/testdata/0.1/compile/03_shapes.ts`       | 13/13/17/25/7/0                    | 13/13/16/24/7/0                    | iterator transfer (-1 R, -1 L)                                                                                   |
+| `compiler/load/testdata/0.1/compile/05_wordcount.ts`    | 49/49/73/78/26/0                   | 49/49/71/76/26/0                   | iterator transfer (-2 R, -2 L)                                                                                   |
+| `compiler/load/testdata/0.1/compile/06_stack.ts`        | 39/39/61/87/7/0                    | 39/39/60/86/7/0                    | iterator transfer (-1 R, -1 L)                                                                                   |
+| `compiler/load/testdata/0.1/compile/07_modules/main.ts` | 14/14/14/26/10/0                   | 14/14/9/21/10/0                    | bindings (-4 R, -4 L), global arguments (-1 R, -1 L)                                                             |
+| `compiler/load/testdata/0.1/compile/08_results.ts`      | 26/25/37/49/4/0                    | 26/25/36/48/4/0                    | iterator transfer (-1 R, -1 L)                                                                                   |
+| `compiler/load/testdata/0.1/compile/09_tree.ts`         | 19/19/85/126/16/0                  | 19/19/82/123/16/0                  | global arguments (-2 R, -2 L), iterator transfer (-1 R, -1 L)                                                    |
 | `bitwise_sweep.a`                                       | 4152674/4152674/2076/4154757/9/0   | 4152674/4152674/1260/4153941/9/0   | iterator transfer (-816 R, -816 L)                                                                               |
 | `objects.a`                                             | 58/58/59/110/18/0                  | 58/58/47/98/18/0                   | bindings (-5 R, -5 L), global arguments (-5 R, -5 L), iterator transfer (-2 R, -2 L)                             |
 | `maps_and_text.a`                                       | 59/59/41/94/10/0                   | 59/59/39/92/10/0                   | iterator transfer (-2 R, -2 L)                                                                                   |
@@ -1359,11 +1359,11 @@ before its statement releases temporaries, so its retain and release deltas diff
 unmutated commands and results were:
 
 ```text
-ADAMIC_GATE_UNCACHED=1 go test -count=1 -timeout 30m ./internal/native ./internal/oracle
-ok github.com/system-inc/adamic/internal/native 111.817s
+ADAMIC_GATE_UNCACHED=1 go test -count=1 -timeout 30m ./compiler/native ./internal/oracle
+ok github.com/system-inc/adamic/compiler/native 111.817s
 ok github.com/system-inc/adamic/internal/oracle 108.826s
-ADAMIC_GATE_UNCACHED=1 go test ./internal/native ./internal/oracle -run 'TestNativeAgreesWithNode/internal/oracle/testdata/borrow_|TestLoopBorrowPlan|TestNbodyBorrowedLoopC|TestGlobalArgumentLending|TestPassThroughsAreNotConsumers|TestCountsAreRecorded' -count=1 -timeout 30m
-ok github.com/system-inc/adamic/internal/native 0.188s
+ADAMIC_GATE_UNCACHED=1 go test ./compiler/native ./internal/oracle -run 'TestNativeAgreesWithNode/internal/oracle/testdata/borrow_|TestLoopBorrowPlan|TestNbodyBorrowedLoopC|TestGlobalArgumentLending|TestPassThroughsAreNotConsumers|TestCountsAreRecorded' -count=1 -timeout 30m
+ok github.com/system-inc/adamic/compiler/native 0.188s
 ok github.com/system-inc/adamic/internal/oracle 13.163s
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -args -update-counts
 ok github.com/system-inc/adamic/internal/oracle 12.211s
@@ -1410,12 +1410,12 @@ reported run was repeated after restoration, before the complete package gate.
 
 ```text
 source /workspace/adamic-tools/env.sh
-python3 internal/native/testdata/run-loop-borrow-mutants.py > /tmp/loop-merge-mutants.log 2>&1
+python3 compiler/native/testdata/run-loop-borrow-mutants.py > /tmp/loop-merge-mutants.log 2>&1
 all 21 caught; exit 0
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -args -update-counts
 ok github.com/system-inc/adamic/internal/oracle 12.325s
-ADAMIC_GATE_UNCACHED=1 go test -count=1 -timeout 30m ./internal/native ./internal/oracle
-ok github.com/system-inc/adamic/internal/native 123.226s
+ADAMIC_GATE_UNCACHED=1 go test -count=1 -timeout 30m ./compiler/native ./internal/oracle
+ok github.com/system-inc/adamic/compiler/native 123.226s
 ok github.com/system-inc/adamic/internal/oracle 123.011s
 go vet ./...
 exit 0, no output
@@ -1475,7 +1475,7 @@ iterator temporary in eleven fixture functions and both nbody loop functions,
 including positive local, parameter, push, and throw cases. Existing plan tests
 continue to require the borrowed binding and lending facts.
 
-Run `python3 internal/native/testdata/run-loop-array-hold-mutants.py` with the
+Run `python3 compiler/native/testdata/run-loop-array-hold-mutants.py` with the
 setup environment sourced. Every mutation is restored even on failure; complete
 outputs are in `/tmp/adamic-loop-array-hold-mutants/<mutant>.log`.
 All seven mutants were caught, independently:
@@ -1533,7 +1533,7 @@ Every optimizer-only change is an equal reduction of retains and releases,
 | ------------------------------------------------------- | ------------------------ | ------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
 | `library_array_flat_map.a`                              | 50/50/62/111/17/0        | 50/50/60/109/17/0        | 2 loop entries in the generated string-array `array_flat_map` helper                                                    |
 | `library_array_flat.a`                                  | 33/33/55/71/19/0         | 33/33/41/57/19/0         | 14 loop entries in generated `array_flat` helpers, including nested arrays                                              |
-| `internal/load/testdata/0.1/compile/07_modules/main.ts` | 14/14/9/21/10/0          | 14/14/8/20/10/0          | 1 call to `pathLength` in `07_modules/geometry.ts`                                                                      |
+| `compiler/load/testdata/0.1/compile/07_modules/main.ts` | 14/14/9/21/10/0          | 14/14/8/20/10/0          | 1 call to `pathLength` in `07_modules/geometry.ts`                                                                      |
 | `objects.a`                                             | 58/58/47/98/18/0         | 58/58/45/96/18/0         | 2 calls to `firstNamed`                                                                                                 |
 | `exceptions.a`                                          | 133/133/159/234/20/0     | 133/133/156/231/20/0     | 3 calls to `find`, including its throw paths                                                                            |
 | `unions.a`                                              | 1449/1449/1107/2569/16/0 | 1449/1449/1106/2568/16/0 | 1 entry to `lookups`                                                                                                    |
@@ -1555,7 +1555,7 @@ table, the net diff is +40 allocations, +40 frees, -2 retains, +21 releases,
 +7 in the sum of peaks, and no change in regions. There are no added rows.
 
 **The previous borrowing guards were rerun.**
-`python3 internal/native/testdata/run-loop-borrow-mutants.py` still catches every
+`python3 compiler/native/testdata/run-loop-borrow-mutants.py` still catches every
 one of its 21 independent mutants on the final compiler. Each exits 1, with
 14 sanitizer failures and 7 behavior assertions; no build-warning kill counts.
 Together with the new runner, all 28 mutants were caught (20 ASan, 8 assertions).
@@ -1572,18 +1572,18 @@ to log files and passed:
 
 ```text
 source /workspace/adamic-tools/env.sh
-ADAMIC_GATE_UNCACHED=1 go test ./internal/native ./internal/oracle -run 'TestLoopBorrowPlan|TestLoopArrayHoldC|TestNbodyBorrowedLoopC|TestNativeAgreesWithNode/internal/oracle/testdata/borrow_loop' -count=1 -timeout 30m
-ok github.com/system-inc/adamic/internal/native 0.158s
+ADAMIC_GATE_UNCACHED=1 go test ./compiler/native ./internal/oracle -run 'TestLoopBorrowPlan|TestLoopArrayHoldC|TestNbodyBorrowedLoopC|TestNativeAgreesWithNode/internal/oracle/testdata/borrow_loop' -count=1 -timeout 30m
+ok github.com/system-inc/adamic/compiler/native 0.158s
 ok github.com/system-inc/adamic/internal/oracle 4.772s
-python3 internal/native/testdata/run-loop-array-hold-mutants.py
+python3 compiler/native/testdata/run-loop-array-hold-mutants.py
 7 caught; exit 0
-python3 internal/native/testdata/run-loop-borrow-mutants.py
+python3 compiler/native/testdata/run-loop-borrow-mutants.py
 21 caught; exit 0
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -timeout 30m -args -update-counts
 holds kept counterfactual: ok github.com/system-inc/adamic/internal/oracle 10.862s
 final compiler: ok github.com/system-inc/adamic/internal/oracle 10.462s
-ADAMIC_GATE_UNCACHED=1 go test -count=1 -timeout 30m ./internal/native ./internal/oracle
-ok github.com/system-inc/adamic/internal/native 110.598s
+ADAMIC_GATE_UNCACHED=1 go test -count=1 -timeout 30m ./compiler/native ./internal/oracle
+ok github.com/system-inc/adamic/compiler/native 110.598s
 ok github.com/system-inc/adamic/internal/oracle 107.531s
 go vet ./...
 exit 0, no output
@@ -1640,7 +1640,7 @@ that read.
 | Global lending does not follow callees | ASan heap-use-after-free in `scanLent`, after `resetLent` releases the global |
 
 Run `source /opt/adamic-tools/env.sh` and
-`python3 internal/native/testdata/run-loop-call-mutants.py`. Each mutant is
+`python3 compiler/native/testdata/run-loop-call-mutants.py`. Each mutant is
 restored. Logs are `/tmp/adamic-loop-call-mutants/<mutant>.log`. Both exited 1
 with that ASan report and no other failure mode.
 
@@ -1658,13 +1658,13 @@ under `popLocal`.
 
 ```text
 source /opt/adamic-tools/env.sh
-go test ./internal/native -run 'TestLoopCallCoverage|TestLoopArrayHoldC|TestLoopBorrowPlan|TestGlobalArgumentLending|TestNbodyBorrowedLoopC' -count=1 -timeout 10m
-ok github.com/system-inc/adamic/internal/native 0.266s
+go test ./compiler/native -run 'TestLoopCallCoverage|TestLoopArrayHoldC|TestLoopBorrowPlan|TestGlobalArgumentLending|TestNbodyBorrowedLoopC' -count=1 -timeout 10m
+ok github.com/system-inc/adamic/compiler/native 0.266s
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -args -update-counts
 ok github.com/system-inc/adamic/internal/oracle 22.942s
 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run 'TestNativeAgreesWithNode/internal/oracle/testdata/borrow_loop' -count=1 -timeout 30m
 ok github.com/system-inc/adamic/internal/oracle 0.943s
-python3 internal/native/testdata/run-loop-call-mutants.py
+python3 compiler/native/testdata/run-loop-call-mutants.py
 call-unchanging and touches-ignores-callees caught; exit 0
 ```
 
@@ -1719,7 +1719,7 @@ retains are absent optional string reads in `literal_optional_shapes.a`: their
 NULL values were passed on by `??` without a corresponding temporary release.
 Batch8 removes 15,334,163 pairs on the 77-file compiler corpus, while its best
 release time moves only 2.4 percent. Full evidence, commands and remaining
-accessor/iterator work are in [the borrow-chains report](../internal/native/performance/borrow-chains/REPORT.md).
+accessor/iterator work are in [the borrow-chains report](../compiler/native/performance/borrow-chains/REPORT.md).
 
 ## Strings, specifically
 

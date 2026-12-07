@@ -1,8 +1,8 @@
 Mutant evidence for assertions fixture 19's stage-0 record in status.json.
 
-What moved: this change splits the checked field alias NotYet into its three cases (internal/lower/interface_cast.go, checkedFieldAliasGap). Fixture 19 (tsc's identifier kind read through a checked view) stops at the same node, 19_identifier_kind.a:25:13, and its message moves from "a checked field alias requiring an optional, accessor, or representation conversion" to the optional case, "a checked field alias of an optional field or through ?.". The fixture is unchanged.
+What moved: this change splits the checked field alias NotYet into its three cases (compiler/lower/interface_cast.go, checkedFieldAliasGap). Fixture 19 (tsc's identifier kind read through a checked view) stops at the same node, 19_identifier_kind.a:25:13, and its message moves from "a checked field alias requiring an optional, accessor, or representation conversion" to the optional case, "a checked field alias of an optional field or through ?.". The fixture is unchanged.
 
-Mutant: the change's lowering undone. internal/lower/interface_cast.go goes back to its parent's bytes (309cfed694^); the change's status.json stays.
+Mutant: the change's lowering undone. compiler/lower/interface_cast.go goes back to its parent's bytes (309cfed694^); the change's status.json stays.
 Command: go test -p 1 ./stage3/fixtures -count=1 -timeout 20m -run 'TestFixturesAssertions$' -v
 Result with the mutant: exit 1, red on exactly 19_identifier_kind.a. Restored, the same command passes, 65 assertions subtests green (Golem, linux/amd64, under the suite lock, Oct 27).
 

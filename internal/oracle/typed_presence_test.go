@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/load"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 // Family 65's typed half (#2hzryxh, Adamic's road (b) on #bbssdcy): a spread copies presence per slot, so `in`
@@ -19,7 +19,7 @@ import (
 // module, a copy of a copy, an in in a while condition, a source chosen by a ternary, an optional source given
 // {}, a write that publishes a field the absent spread left out, printed by JSON too, a receiver typed by a type
 // parameter, as builder.ts's isFullChain is, and a field the literal writes after an absent spread, present
-// where the type's other fields aren't. 65-fresh-spread.ts is the row internal/lower's unknown_test.go pinned at
+// where the type's other fields aren't. 65-fresh-spread.ts is the row compiler/lower's unknown_test.go pinned at
 // the family's stop until #2hzryxh. Before this change each stopped with the family's words, or agreed already
 // where no spread may be absent.
 func TestTypedPresenceAgrees(test *testing.T) {

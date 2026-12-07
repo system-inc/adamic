@@ -37,7 +37,7 @@
             "instance_count": 1,
             "unit_count": 1,
             "id": "CW093",
-            "rule_source": ["internal/lower/invariance.go:642"],
+            "rule_source": ["compiler/lower/invariance.go:642"],
             "owner": "Correctness (@system_adamic_compiler_correctness)",
             "existing_task": null,
             "confidence_reason": "downstream hasProperty and Function.prototype.toString remain separate compiler stops"
@@ -76,7 +76,7 @@
             "instance_count": 1,
             "unit_count": 1,
             "id": "CW095",
-            "rule_source": ["internal/lower/invariance.go:642"],
+            "rule_source": ["compiler/lower/invariance.go:642"],
             "owner": "Correctness (@system_adamic_compiler_correctness)",
             "existing_task": null,
             "confidence_reason": "downstream hasProperty and Function.prototype.toString remain separate compiler stops"
@@ -115,7 +115,7 @@
             "instance_count": 1,
             "unit_count": 1,
             "id": "CW096",
-            "rule_source": ["internal/lower/invariance.go:642"],
+            "rule_source": ["compiler/lower/invariance.go:642"],
             "owner": "Correctness (@system_adamic_compiler_correctness)",
             "existing_task": null,
             "confidence_reason": "downstream hasProperty and Function.prototype.toString remain separate compiler stops"
@@ -154,7 +154,7 @@
             "instance_count": 1,
             "unit_count": 1,
             "id": "CW097",
-            "rule_source": ["internal/lower/invariance.go:642"],
+            "rule_source": ["compiler/lower/invariance.go:642"],
             "owner": "Correctness (@system_adamic_compiler_correctness)",
             "existing_task": null,
             "confidence_reason": "downstream hasProperty and Function.prototype.toString remain separate compiler stops"
@@ -193,7 +193,7 @@
             "instance_count": 1,
             "unit_count": 1,
             "id": "CW102",
-            "rule_source": ["internal/lower/invariance.go:642"],
+            "rule_source": ["compiler/lower/invariance.go:642"],
             "owner": "Correctness (@system_adamic_compiler_correctness)",
             "existing_task": null,
             "confidence_reason": null
@@ -232,7 +232,7 @@
             "instance_count": 1,
             "unit_count": 1,
             "id": "CW104",
-            "rule_source": ["internal/lower/invariance.go:642"],
+            "rule_source": ["compiler/lower/invariance.go:642"],
             "owner": "Correctness (@system_adamic_compiler_correctness)",
             "existing_task": null,
             "confidence_reason": null
@@ -271,7 +271,7 @@
             "instance_count": 1,
             "unit_count": 1,
             "id": "CW106",
-            "rule_source": ["internal/lower/invariance.go:642"],
+            "rule_source": ["compiler/lower/invariance.go:642"],
             "owner": "Correctness (@system_adamic_compiler_correctness)",
             "existing_task": null,
             "confidence_reason": null
@@ -310,7 +310,7 @@
             "instance_count": 1,
             "unit_count": 1,
             "id": "CW108",
-            "rule_source": ["internal/lower/invariance.go:642"],
+            "rule_source": ["compiler/lower/invariance.go:642"],
             "owner": "Correctness (@system_adamic_compiler_correctness)",
             "existing_task": null,
             "confidence_reason": null
@@ -349,7 +349,7 @@
             "instance_count": 1,
             "unit_count": 1,
             "id": "CW110",
-            "rule_source": ["internal/lower/invariance.go:642"],
+            "rule_source": ["compiler/lower/invariance.go:642"],
             "owner": "Correctness (@system_adamic_compiler_correctness)",
             "existing_task": null,
             "confidence_reason": null
@@ -388,7 +388,7 @@
             "instance_count": 1,
             "unit_count": 1,
             "id": "CW112",
-            "rule_source": ["internal/lower/invariance.go:642"],
+            "rule_source": ["compiler/lower/invariance.go:642"],
             "owner": "Correctness (@system_adamic_compiler_correctness)",
             "existing_task": null,
             "confidence_reason": null
@@ -427,7 +427,7 @@
             "instance_count": 1,
             "unit_count": 1,
             "id": "CW114",
-            "rule_source": ["internal/lower/invariance.go:642"],
+            "rule_source": ["compiler/lower/invariance.go:642"],
             "owner": "Correctness (@system_adamic_compiler_correctness)",
             "existing_task": null,
             "confidence_reason": null
@@ -466,7 +466,7 @@
             "instance_count": 1,
             "unit_count": 1,
             "id": "CW116",
-            "rule_source": ["internal/lower/invariance.go:642"],
+            "rule_source": ["compiler/lower/invariance.go:642"],
             "owner": "Correctness (@system_adamic_compiler_correctness)",
             "existing_task": null,
             "confidence_reason": null
@@ -505,7 +505,7 @@
             "instance_count": 1,
             "unit_count": 1,
             "id": "CW118",
-            "rule_source": ["internal/lower/invariance.go:642"],
+            "rule_source": ["compiler/lower/invariance.go:642"],
             "owner": "Correctness (@system_adamic_compiler_correctness)",
             "existing_task": null,
             "confidence_reason": null
@@ -544,7 +544,7 @@
             "instance_count": 1,
             "unit_count": 1,
             "id": "CW120",
-            "rule_source": ["internal/lower/invariance.go:642"],
+            "rule_source": ["compiler/lower/invariance.go:642"],
             "owner": "Correctness (@system_adamic_compiler_correctness)",
             "existing_task": null,
             "confidence_reason": null
@@ -583,7 +583,7 @@
             "instance_count": 1,
             "unit_count": 1,
             "id": "CW122",
-            "rule_source": ["internal/lower/invariance.go:642"],
+            "rule_source": ["compiler/lower/invariance.go:642"],
             "owner": "Correctness (@system_adamic_compiler_correctness)",
             "existing_task": null,
             "confidence_reason": null
@@ -622,7 +622,7 @@
             "instance_count": 1,
             "unit_count": 1,
             "id": "CW124",
-            "rule_source": ["internal/lower/invariance.go:642"],
+            "rule_source": ["compiler/lower/invariance.go:642"],
             "owner": "Correctness (@system_adamic_compiler_correctness)",
             "existing_task": null,
             "confidence_reason": null
@@ -661,7 +661,7 @@
             "instance_count": 1,
             "unit_count": 1,
             "id": "CW126",
-            "rule_source": ["internal/lower/invariance.go:642"],
+            "rule_source": ["compiler/lower/invariance.go:642"],
             "owner": "Correctness (@system_adamic_compiler_correctness)",
             "existing_task": null,
             "confidence_reason": null
@@ -700,7 +700,7 @@
             "instance_count": 1,
             "unit_count": 1,
             "id": "CW128",
-            "rule_source": ["internal/lower/invariance.go:642"],
+            "rule_source": ["compiler/lower/invariance.go:642"],
             "owner": "Correctness (@system_adamic_compiler_correctness)",
             "existing_task": null,
             "confidence_reason": null
@@ -739,7 +739,7 @@
             "instance_count": 1,
             "unit_count": 1,
             "id": "CW130",
-            "rule_source": ["internal/lower/invariance.go:642"],
+            "rule_source": ["compiler/lower/invariance.go:642"],
             "owner": "Correctness (@system_adamic_compiler_correctness)",
             "existing_task": null,
             "confidence_reason": null
@@ -778,7 +778,7 @@
             "instance_count": 1,
             "unit_count": 1,
             "id": "CW132",
-            "rule_source": ["internal/lower/invariance.go:642"],
+            "rule_source": ["compiler/lower/invariance.go:642"],
             "owner": "Correctness (@system_adamic_compiler_correctness)",
             "existing_task": null,
             "confidence_reason": null
@@ -817,7 +817,7 @@
             "instance_count": 1,
             "unit_count": 1,
             "id": "CW134",
-            "rule_source": ["internal/lower/invariance.go:642"],
+            "rule_source": ["compiler/lower/invariance.go:642"],
             "owner": "Correctness (@system_adamic_compiler_correctness)",
             "existing_task": null,
             "confidence_reason": null
@@ -856,7 +856,7 @@
             "instance_count": 1,
             "unit_count": 1,
             "id": "CW136",
-            "rule_source": ["internal/lower/invariance.go:642"],
+            "rule_source": ["compiler/lower/invariance.go:642"],
             "owner": "Correctness (@system_adamic_compiler_correctness)",
             "existing_task": null,
             "confidence_reason": null
@@ -895,7 +895,7 @@
             "instance_count": 1,
             "unit_count": 1,
             "id": "CW155",
-            "rule_source": ["internal/lower/invariance.go:642"],
+            "rule_source": ["compiler/lower/invariance.go:642"],
             "owner": "Correctness (@system_adamic_compiler_correctness)",
             "existing_task": null,
             "confidence_reason": "validate that the contextual literal rule admits the complete cast without unchecked widening"
@@ -934,7 +934,7 @@
             "instance_count": 1,
             "unit_count": 1,
             "id": "CW156",
-            "rule_source": ["internal/lower/any_relations.go:43"],
+            "rule_source": ["compiler/lower/any_relations.go:43"],
             "owner": "Correctness (@system_adamic_compiler_correctness)",
             "existing_task": null,
             "confidence_reason": null
@@ -973,7 +973,7 @@
             "instance_count": 1,
             "unit_count": 1,
             "id": "CW157",
-            "rule_source": ["internal/lower/invariance.go:642"],
+            "rule_source": ["compiler/lower/invariance.go:642"],
             "owner": "Correctness (@system_adamic_compiler_correctness)",
             "existing_task": null,
             "confidence_reason": "verify the readonly predicate target with the existing predicate prover before dispatch"
@@ -1012,7 +1012,7 @@
             "instance_count": 1,
             "unit_count": 1,
             "id": "CW158",
-            "rule_source": ["internal/lower/enums.go:433"],
+            "rule_source": ["compiler/lower/enums.go:433"],
             "owner": "Correctness (@system_adamic_compiler_correctness)",
             "existing_task": null,
             "confidence_reason": "verify enum-literal proof and erased output before dispatch"

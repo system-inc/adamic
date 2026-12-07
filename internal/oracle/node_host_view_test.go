@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 // A host object is lowered only through the members its registration names, and rule 800 finds a member by the symbol
@@ -376,7 +376,7 @@ func TestNodeHostViewStopsHeld(test *testing.T) {
 			"a host object of type Performance seen as View, which reaches node:perf_hooks.Performance.eventLoopUtilization",
 		},
 		// Overloads taking the same arguments with a narrower result first (TestNodeRegisteredOverloads
-		// in internal/lower): mkdtempSync isn't a value at all, and realpathSync's value takes one path
+		// in compiler/lower): mkdtempSync isn't a value at all, and realpathSync's value takes one path
 		// and nothing Node reads as options, so its string overload is the one a view can reach.
 		{"node_host_view_held_overload_value.ts", "3:40", "node:fs.mkdtempSync as a value"},
 		{"node_host_view_held_overload_options.ts", "3:20", "is admitted only as a const called with one path"},

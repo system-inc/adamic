@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 // A real Map, Set or array is held as itself, but tsc lets it go where a structural object type is held: as

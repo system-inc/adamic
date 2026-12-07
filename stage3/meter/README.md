@@ -300,7 +300,7 @@ timeouts and clean runs keep counting against the root file. All three measured
 roots (`debug.ts`, `diagnosticInformationMap.generated.ts`, `types.ts`) throw
 with the loader's module graph and qualify when the entry condition also holds.
 `LOADER_OPTIONS` beside the runner mirrors `compilerOptions()` in
-`internal/load/load.go`: strict, unchecked-index and exact-optional checks;
+`compiler/load/load.go`: strict, unchecked-index and exact-optional checks;
 non-erasable syntax; verbatim imports; TypeScript extensions; ESNext modules,
 forced module detection, bundler resolution, ES2024 target/lib and empty types.
 Only emit settings are overridden: noEmit is disabled, noCheck avoids another

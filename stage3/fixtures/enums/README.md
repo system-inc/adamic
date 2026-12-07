@@ -42,7 +42,7 @@ go run ./cmd/adamic build stage3/fixtures/enums/<file>.a -o /workspace/scratch/e
 go build -o /workspace/scratch/enums-flag ./cmd/adamic
 /workspace/scratch/enums-flag build stage3/fixtures/enums/<file>.a -o /workspace/scratch/enums-results/<name>.flags
 # In the feature checkout:
-go test ./internal/lower -run 'Test.*Enum' -count=1 -timeout 10m > /tmp/enums-lower-tests.log 2>&1
+go test ./compiler/lower -run 'Test.*Enum' -count=1 -timeout 10m > /tmp/enums-lower-tests.log 2>&1
 ```
 
 Setup passed in 111s; go/clang/Node/submodules ready at 0s, cache warm at 111s; nproc 5, cgroup quota four CPUs. Feature checkout reused the identical pinned cohere and shim checkout through scratch symlinks after its initial build reported missing submodule files. Lowering enum regressions pass in 1.163s. No Go files or shared fixture harness were changed; the full integration gate and TypeScript's full suite were not run for this fixture-only unit.

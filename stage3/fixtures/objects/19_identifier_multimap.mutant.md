@@ -30,5 +30,5 @@ at 8be26a7e (Loom job J-mqmg9pg) reports `got {Outcome:Refused What:...181:56...
 the 87:33 row, which this change replaces with the measured text.
 
 Mutant: shape 1's `!l.optionalMemberPresenceTest(node)` removed from methodValueStop's exemption
-(internal/lower/refusals.go), with this row as it now is. The same command goes red on exactly this fixture,
+(compiler/lower/refusals.go), with this row as it now is. The same command goes red on exactly this fixture,
 got 87:33's unbound-method refusal against the recorded 181:56.

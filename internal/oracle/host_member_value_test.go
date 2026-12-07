@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/internal/leak_check"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
 // tsc saves a host interface's method before it patches it (program.ts:543, `const originalReadFile =
@@ -48,7 +48,7 @@ import (
 // now lower their .call and stop at the reach rule, in main's words as before. v4 and v5 hand .call an
 // object of another literal and stop there too.
 //
-// Mutants (internal/lower/host-member-value.mutants.md).
+// Mutants (compiler/lower/host-member-value.mutants.md).
 func TestHostMemberValueAgreesOrStops(test *testing.T) {
 	test.Parallel()
 	directory := "internal/oracle/testdata/host_member_value"

@@ -35,7 +35,7 @@ const options = {
     types: [],
     skipLibCheck: false,
 };
-const original = fs.readFileSync(path.join(repo, 'internal/load/prelude.d.ts'), 'utf8');
+const original = fs.readFileSync(path.join(repo, 'compiler/load/prelude.d.ts'), 'utf8');
 let removed = 0;
 const filtered = original.replace(
     /(interface (?:MapIterator|SetIterator)<T> \{\r?\n)([\t ]*next\(\): AdamicCollectionIteratorResult<T>;)/g,

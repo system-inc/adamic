@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/ir"
+	"github.com/system-inc/adamic/compiler/ir"
 )
 
 // Reads: stage3/drivers/scanner/probes/nested-*.a

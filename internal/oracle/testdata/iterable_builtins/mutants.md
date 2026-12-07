@@ -2,7 +2,7 @@
 
 Each mutant is an unapplied patch beside the fixtures, run as a Loom mutant job against the test it
 names with `git apply <patch>` first. The oracle's test is internal/oracle/iterable_builtins_test.go,
-and lower's is internal/lower/iterable_builtins_test.go.
+and lower's is compiler/lower/iterable_builtins_test.go.
 
 | Mutant | Edit | Red |
 |---|---|---|

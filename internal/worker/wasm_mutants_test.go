@@ -5,7 +5,7 @@ import "testing"
 var wasmWorkerMutants = []workerMutation{
 	{
 		"original-js-body",
-		"internal/javascript/javascript.go",
+		"compiler/javascript/javascript.go",
 		"if external, ok := options.ExternalFunctions[index]; ok {",
 		"if external, ok := options.ExternalFunctions[index]; ok && false {",
 		"TestWasmWorkers/transform",
@@ -13,7 +13,7 @@ var wasmWorkerMutants = []workerMutation{
 	},
 	{
 		"reversed-crossing-arguments",
-		"internal/javascript/javascript.go",
+		"compiler/javascript/javascript.go",
 		`external, strings.Join(parameters, ", "))`,
 		`external, strings.Join([]string{parameters[1], parameters[0]}, ", "))`,
 		"TestWasmWorkers/transform",

@@ -11,13 +11,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/build_cache"
-	"github.com/system-inc/adamic/internal/javascript"
+	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/compiler/javascript"
+	"github.com/system-inc/adamic/compiler/load"
+	"github.com/system-inc/adamic/compiler/lower"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/internal/leak_check"
-	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
 func programParseBuild(test *testing.T, enabled bool) string {
@@ -30,9 +30,9 @@ func programParseBuildKind(test *testing.T, enabled, sanitized bool) string {
 		Files: []string{
 			"internal/oracle/program_region_parse_test.go",
 			"internal/oracle/testdata/program_region",
-			"internal/lower",
-			"internal/native",
-			"internal/native_runtime",
+			"compiler/lower",
+			"compiler/native",
+			"compiler/native_runtime",
 		},
 	}, func(directory string) error {
 		data, readError := os.ReadFile(filepath.Join(programParseLower(test, enabled), "code.c"))
@@ -188,9 +188,9 @@ func programParseLower(test *testing.T, enabled bool) string {
 		Files: []string{
 			"internal/oracle/program_region_parse_test.go",
 			"internal/oracle/testdata/program_region",
-			"internal/lower",
-			"internal/native",
-			"internal/javascript",
+			"compiler/lower",
+			"compiler/native",
+			"compiler/javascript",
 		},
 	}, func(directory string) error {
 		source, loadError := load.Load([]string{"testdata/program_region/parse.a"})

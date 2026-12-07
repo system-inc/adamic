@@ -111,7 +111,7 @@ class EntryReportTests(unittest.TestCase):
         source = self.run / 'source'
         source.mkdir(parents=True)
         (source / 'overlay.json').write_text(json.dumps({'Replace': {}}))
-        with self.assertRaisesRegex(ValueError, 'internal/load/latent_hook.go, found 0'):
+        with self.assertRaisesRegex(ValueError, 'compiler/load/latent_hook.go, found 0'):
             prepare(source, self.run / 'overlay')
 
     def test_overlay_keeps_the_entry_first(self):
@@ -124,7 +124,7 @@ class EntryReportTests(unittest.TestCase):
         driver = source / 'main.go'
         driver.write_text('package main\n')
         (source / 'overlay.json').write_text(json.dumps({'Replace': {
-            '/repository/internal/load/latent_hook.go': str(hook),
+            '/repository/compiler/load/latent_hook.go': str(hook),
             '/repository/stage3/census/latent/tool/main.go': str(driver)}}))
         prepare(source, self.run / 'overlay')
         text = (self.run / 'overlay' / 'entry_load_hook.go').read_text()

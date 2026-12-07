@@ -67,8 +67,8 @@ func lower() error { return errors.New(f.Sprint("production")) }
 // meter.
 func TestImportCleanKeepsMainLowerImports(test *testing.T) {
 	test.Parallel()
-	// Reads: internal/lower/*.go
-	paths, globError := filepath.Glob("../../../../internal/lower/*.go")
+	// Reads: compiler/lower/*.go
+	paths, globError := filepath.Glob("../../../../compiler/lower/*.go")
 	if globError != nil {
 		test.Fatal(globError)
 	}
@@ -109,7 +109,7 @@ func TestImportCleanKeepsMainLowerImports(test *testing.T) {
 		cleaned++
 	}
 	if cleaned == 0 {
-		test.Fatal("no internal/lower file was read")
+		test.Fatal("no compiler/lower file was read")
 	}
 }
 

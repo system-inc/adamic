@@ -13,9 +13,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/build_cache"
-	"github.com/system-inc/adamic/internal/native/runtime_products"
-	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/compiler/native/runtime_products"
+	"github.com/system-inc/adamic/compiler/toolchain"
 )
 
 // Discovery uses Go's effective dependency lists, including test sources and

@@ -1,6 +1,6 @@
-diff --git a/internal/lower/lowering_property.go b/internal/lower/lowering_property.go
---- a/internal/lower/lowering_property.go
-+++ b/internal/lower/lowering_property.go
+diff --git a/compiler/lower/lowering_property.go b/compiler/lower/lowering_property.go
+--- a/compiler/lower/lowering_property.go
++++ b/compiler/lower/lowering_property.go
 @@ -743,7 +743,7 @@
  	// program hands them one: lib types their parameter number, and a value typed any is refused when
  	// it's read (refuseAnyValue). numberCall's stop of a non-number argument stands guard all the same.

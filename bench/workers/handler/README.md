@@ -35,7 +35,7 @@ checkout used service `f4ec96cf0a43c0b03b8f99dfcfd3bacb28e80569` and Workers hos
 The exact merged compiler commit, dependency refs, source/corpus and binary hashes,
 commands, compiler versions and dirty status are recorded in every raw report.
 The service is imported by its original path,
-`internal/native/wasm/service/service.a`; it is never copied or edited.
+`compiler/native/wasm/service/service.a`; it is never copied or edited.
 
 Default workloads are a balanced six-line service corpus covering `/health`,
 `/catalog`, `/orders`, `/summary`, `/listing`, and `/quote`, and the sieve control

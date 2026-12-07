@@ -45,7 +45,7 @@ The failure injector operates on TIOCGWINSZ, including Node's duplicated tty fd;
 it never patches JS properties. The manual pty lane is Linux-only evidence.
 
 The three boundary mutants are reproducible with
-`python3 internal/lower/testdata/stdout-istty-mutants.py`, after the oracle's
+`python3 compiler/lower/testdata/stdout-istty-mutants.py`, after the oracle's
 sanitized and WASI runtime products have been built ahead. They must turn red
 `TestStdoutIsTtyMatchesNodeOnPipe`, `TestNodeStdoutIsTtyRefusesOtherStreams`,
 and `TestNodeStdoutIsTtyRefusesMutation`, respectively.

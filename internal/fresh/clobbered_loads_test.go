@@ -3,7 +3,7 @@ package fresh
 import (
 	"testing"
 
-	"github.com/system-inc/adamic/internal/ir"
+	"github.com/system-inc/adamic/compiler/ir"
 )
 
 // These reads really add outside. Removing just that addition leaves their placeholder, which

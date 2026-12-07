@@ -1,0 +1,12 @@
+diff --git a/compiler/lower/lowering_cast_kind_union.go b/compiler/lower/lowering_cast_kind_union.go
+--- a/compiler/lower/lowering_cast_kind_union.go
++++ b/compiler/lower/lowering_cast_kind_union.go
+@@ -163,7 +163,7 @@
+ 			continue
+ 		}
+ 		taken = true
+-		if lowering.widenedPastReadonly(member, held) != nil {
++		if lowering.widened(member, held, map[[2]*checker.Type]bool{}) != nil {
+ 			return true
+ 		}
+ 	}

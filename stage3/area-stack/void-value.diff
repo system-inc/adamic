@@ -1,7 +1,7 @@
-diff --cc internal/lower/expression.go
+diff --cc compiler/lower/expression.go
 index ce4d1f6f4,c3ab861dc..000000000
---- a/internal/lower/expression.go
-+++ b/internal/lower/expression.go
+--- a/compiler/lower/expression.go
++++ b/compiler/lower/expression.go
 @@@ -695,7 -596,7 +695,11 @@@ func (l *lowering) enumNeverValue(node
         }
         if lowered, isBuiltin, err := l.builtin(node); isBuiltin {

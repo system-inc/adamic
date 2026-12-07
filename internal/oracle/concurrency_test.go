@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/lower"
-	"github.com/system-inc/adamic/internal/native"
+	"github.com/system-inc/adamic/compiler/lower"
+	"github.com/system-inc/adamic/compiler/native"
 )
 
 // Check inference and the independent sequential witness; the main oracle runs native variants.

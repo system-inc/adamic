@@ -3,8 +3,8 @@
     "about": "Adamic's submit script input: what a head's diff requires before it submits. Every rule is read from the head's diff against main's tip at submit. A rule fires when any of its triggers matches; a head owes the union of what its fired rules require. Written by Compiler from #system_adamic_compiler's standing rules (#mbtv3vv, #07a4th6). When unsure, a rule fires: a gate run needlessly costs a job, a gate missed costs a red block.",
     "definitions": {
         "productionGo": "a .go file not ending _test.go",
-        "compilerProduction": "productionGo under internal/lower/, internal/ir/, internal/flow/, internal/native/ (outside internal/native_runtime/), internal/javascript/, internal/load/, cmd/adamic/",
-        "fresh": "a job counts only when its commit is the head's own sha, and its base (for a paired job) is main's tip at submit, or a main commit with no change under internal/lower, internal/ir, internal/flow, internal/native or internal/load since",
+        "compilerProduction": "productionGo under compiler/lower/, compiler/ir/, internal/flow/, compiler/native/ (outside compiler/native_runtime/), compiler/javascript/, compiler/load/, cmd/adamic/",
+        "fresh": "a job counts only when its commit is the head's own sha, and its base (for a paired job) is main's tip at submit, or a main commit with no change under compiler/lower, compiler/ir, internal/flow, compiler/native or compiler/load since",
         "green": "the job's outcome is exit 0, and its command's sha256 equals the sha256 of the named gate recipe read at main's tip (Loom keeps a command's hash, never its text, so a gate is a fixed recipe file, cloud/gates/<gate>.sh, and the script compares hashes)",
         "red": "for a mutant job: exit non-zero, with the named test's FAIL line in its kept tail",
         "goFunctionBodyChanged": "the named function's body differs between base and head by go/ast, comments and formatting ignored",
@@ -16,11 +16,11 @@
         "touched-packages-whole": "go test of every package holding a changed file, whole",
         "compilercensus": "go test ./internal/compiler_census/ whole",
         "parallelcensus": "go test ./cmd/adamic-gate/parallel_census/ whole",
-        "lower-whole": "go test ./internal/lower/ whole, products settled",
-        "lower-subpackages-whole": "go test of every package under internal/lower but internal/lower itself, whole, products settled: lower-whole runs ./internal/lower/ alone, and first_link_phases went red in line after every gate passed (#ezmc8kq)",
+        "lower-whole": "go test ./compiler/lower/ whole, products settled",
+        "lower-subpackages-whole": "go test of every package under compiler/lower but compiler/lower itself, whole, products settled: lower-whole runs ./compiler/lower/ alone, and first_link_phases went red in line after every gate passed (#ezmc8kq)",
         "oracle-whole": "go test ./internal/oracle/ whole, products settled (one job or its three recorded parts)",
-        "native-whole-wasi": "go test ./internal/native/ whole with ADAMIC_TEST_WASI=1",
-        "ir-whole": "go test ./internal/ir/ whole (its call-target census)",
+        "native-whole-wasi": "go test ./compiler/native/ whole with ADAMIC_TEST_WASI=1",
+        "ir-whole": "go test ./compiler/ir/ whole (its call-target census)",
         "latent-whole": "go test ./stage3/census/latent/... whole (the state_copy guard and the pass ledger)",
         "admission-delta": "the admission delta against main's tip: its verdict line pass, and its admitted programs listed",
         "unit-census-entry": "tsc's paired census in its entry pass, base main's tip and head, by stage3/census/pair/pair.py's rule: 0 units newly stopping, or each newly stopping unit named in the commit message with the ruling that allows it; or a wave job whose stack names the head and attributes 0 units newly stopping to it (waveRecipes, wave-census)",
@@ -32,7 +32,7 @@
         "declarations-identical": "the adapted tree's public .d.ts byte-identical to stock, or the head carries Adamic's ruling on the declaration diff",
         "stock-js-identical": "tsc's emitted JavaScript for the adapted files byte-identical to stock; true makes an adaptation type-only and drops value-count-reached",
         "stage3-fixtures-whole": "go test ./stage3/fixtures/ whole: its recorded stops (status.json) move when lowering refuses earlier (block 3532, Nov 23)",
-        "projects-whole": "go test ./internal/load/projects/ whole: its TestTheRootProjectsAreLoadsOwn holds the root tsconfig.json and internal/load/projects/node/tsconfig.json to what go run ./internal/load/projects writes from the tree as tested (#kyq0pyn, #w5zzdjp)",
+        "projects-whole": "go test ./compiler/load/projects/ whole: its TestTheRootProjectsAreLoadsOwn holds the root tsconfig.json and compiler/load/projects/node/tsconfig.json to what go run ./compiler/load/projects writes from the tree as tested (#kyq0pyn, #w5zzdjp)",
         "adaptation-value-identical": "a test.cjs drives stock and adapted tsc on inputs that reach each changed branch, and the reader states line by line that no input tells them apart (identity, key order, thrown errors and the timing of reads included); anything that changes identity, key order or a failure path is Adamic's to accept"
     },
     "waveRecipes": {
@@ -40,7 +40,7 @@
         "unit-census-directory": "source /opt/adamic-block/environment.sh && { [ -e .git ] || { echo \"GAP lay: the wave census reads its pinned base's history, which this box didn't lay, and a sealed tree's sandboxed_git commits it as one root with no base, so nothing of the wave ran; its ask needs --needs History\"; exit 3; }; } && bash probe/wave.sh directory"
     },
     "sameDiff": {
-        "statecopy-row": "stage3/census/latent/state_copy/main.go names each new exported internal/ir field in irSpecFields",
+        "statecopy-row": "stage3/census/latent/state_copy/main.go names each new exported compiler/ir field in irSpecFields",
         "pass-ledger-row": "stage3/census/latent/pass_ledger.go.txt names each new lowering pass",
         "skip-census-row": "a skip-census row for each new t.Skip on a path Loom runs",
         "pending-sidecar": "a .pending sidecar naming a task, beside each newly added program whose expected outcome is a stop where Node runs",
@@ -84,10 +84,10 @@
         },
         {
             "id": "projects-lists",
-            "source": "Compiler on #w5zzdjp (Nov 26, 21:54Z): a head that adds or changes an Adamic source under the TypeScript projects' include directories, or touches internal/load, runs the projects generator's check, since the two tsconfigs name each program by file and Load's own predicate places it (#kyq0pyn's five landing reds were this list going stale under a head); the root tsconfig.json and cohere's pin, which carries typescript-go's checker that place() asks, fire it too (Compiler's accept, Nov 26 22:01Z)",
+            "source": "Compiler on #w5zzdjp (Nov 26, 21:54Z): a head that adds or changes an Adamic source under the TypeScript projects' include directories, or touches compiler/load, runs the projects generator's check, since the two tsconfigs name each program by file and Load's own predicate places it (#kyq0pyn's five landing reds were this list going stale under a head); the root tsconfig.json and cohere's pin, which carries typescript-go's checker that place() asks, fire it too (Compiler's accept, Nov 26 22:01Z)",
             "triggers": [
                 {
-                    "paths": "internal/load/**"
+                    "paths": "compiler/load/**"
                 },
                 {
                     "paths": "tsconfig.json"
@@ -102,10 +102,10 @@
                     "paths": "dedication/**/*.ts"
                 },
                 {
-                    "paths": "internal/load/testdata/**/*.a"
+                    "paths": "compiler/load/testdata/**/*.a"
                 },
                 {
-                    "paths": "internal/load/testdata/**/*.ts"
+                    "paths": "compiler/load/testdata/**/*.ts"
                 },
                 {
                     "paths": "internal/oracle/testdata/**/*.a"
@@ -121,14 +121,22 @@
                 }
             ],
             "requires": ["projects-whole"],
-            "note": "A red here means the tsconfigs aren't what go run ./internal/load/projects writes from the head's tree: run it and commit both files. A head can red without its own hand being wrong when another change in line made a shared module import a node: module, so a fixture importing it became a Node program: regenerate on the second head. It's a red, never a wrong pass."
+            "note": "A red here means the tsconfigs aren't what go run ./compiler/load/projects writes from the head's tree: run it and commit both files. A head can red without its own hand being wrong when another change in line made a shared module import a node: module, so a fixture importing it became a Node program: regenerate on the second head. It's a red, never a wrong pass."
         },
         {
             "id": "refusal-added",
             "source": "domain body: a head that adds a refusal also runs internal/oracle whole, since the admission delta can't see oracle's own fixtures (Nov 12)",
             "triggers": [
                 {
+                    "paths": "productionGo under compiler/",
+                    "addedLineMatches": "&Refused\\{|\\.notYet\\(|\\brefused\\("
+                },
+                {
                     "paths": "productionGo under internal/",
+                    "addedLineMatches": "&Refused\\{|\\.notYet\\(|\\brefused\\("
+                },
+                {
+                    "paths": "productionGo under testing/",
                     "addedLineMatches": "&Refused\\{|\\.notYet\\(|\\brefused\\("
                 }
             ],
@@ -136,15 +144,15 @@
         },
         {
             "id": "lower-tests-or-pass",
-            "source": "domain body: a head that touches internal/lower's tests or adds a pass runs internal/ir's call-target census and stage3/census/latent whole (Nov 13)",
+            "source": "domain body: a head that touches compiler/lower's tests or adds a pass runs compiler/ir's call-target census and stage3/census/latent whole (Nov 13)",
             "triggers": [
                 {
-                    "paths": "internal/lower/**/*_test.go"
+                    "paths": "compiler/lower/**/*_test.go"
                 },
                 {
                     "goFunctionBodyChanged": [
-                        "internal/lower/lower.go: lowerChecked",
-                        "internal/lower/lower.go: lowerTarget"
+                        "compiler/lower/lower.go: lowerChecked",
+                        "compiler/lower/lower.go: lowerTarget"
                     ]
                 }
             ],
@@ -152,10 +160,10 @@
         },
         {
             "id": "new-call-site",
-            "source": "internal/ir's call-target census reads every closure and call target lowering makes",
+            "source": "compiler/ir's call-target census reads every closure and call target lowering makes",
             "triggers": [
                 {
-                    "paths": "productionGo under internal/lower/",
+                    "paths": "productionGo under compiler/lower/",
                     "addedLineMatches": "ir\\.(CallClosure|MakeClosure|Call)\\{"
                 }
             ],
@@ -166,7 +174,7 @@
             "source": "domain body: a new field on the lowering struct runs stage3/census/latent whole in its proof",
             "triggers": [
                 {
-                    "goStructFieldAdded": "internal/lower: type lowering struct"
+                    "goStructFieldAdded": "compiler/lower: type lowering struct"
                 }
             ],
             "requires": ["latent-whole"]
@@ -176,7 +184,7 @@
             "source": "domain body: a new exported IR field carries its statecopy row in the same commit (Nov 7)",
             "triggers": [
                 {
-                    "goStructFieldAdded": "internal/ir: any exported struct, exported field"
+                    "goStructFieldAdded": "compiler/ir: any exported struct, exported field"
                 }
             ],
             "requires": ["latent-whole", "ir-whole"],
@@ -184,12 +192,12 @@
         },
         {
             "id": "pass-added",
-            "source": "domain body: a head that adds a pass registers it in stage3/census/latent's pass ledger in the same commit. Amended Nov 23 on Adamic's read of internal/lower/lower.go: passes aren't all named check* or finish*, the receiver is `lowering.`, and some are free functions (checkWorkerBindings, checkGeneratorRoads), so the trigger is the pass lists' bodies, never a callee's name",
+            "source": "domain body: a head that adds a pass registers it in stage3/census/latent's pass ledger in the same commit. Amended Nov 23 on Adamic's read of compiler/lower/lower.go: passes aren't all named check* or finish*, the receiver is `lowering.`, and some are free functions (checkWorkerBindings, checkGeneratorRoads), so the trigger is the pass lists' bodies, never a callee's name",
             "triggers": [
                 {
                     "goFunctionBodyChanged": [
-                        "internal/lower/lower.go: lowerChecked",
-                        "internal/lower/lower.go: lowerTarget"
+                        "compiler/lower/lower.go: lowerChecked",
+                        "compiler/lower/lower.go: lowerTarget"
                     ]
                 }
             ],
@@ -291,7 +299,7 @@
             "source": "Loom's heavy-wave rule: a buildcache change lands alone, in a buildcache hour",
             "triggers": [
                 {
-                    "paths": "internal/build_cache/**"
+                    "paths": "compiler/build_cache/**"
                 }
             ],
             "requires": ["touched-packages-whole"],

@@ -23,7 +23,7 @@ import (
 // node:process.Process.cwd in the table makes it print present where Node prints undefined.
 // p1, a method the program declares, called on undefined and present receivers, still lowers and
 // agrees with Node. Each program's whole stop is pinned in its .stop file, or "lowers". The two
-// mutants are recorded in internal/lower/optional-host-call.mutants.md and caught by n6's pair.
+// mutants are recorded in compiler/lower/optional-host-call.mutants.md and caught by n6's pair.
 func TestOptionalHostCalls(test *testing.T) {
 	test.Parallel()
 	directory := "internal/oracle/testdata/optional_host_call"

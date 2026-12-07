@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/build_cache"
-	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/compiler/toolchain"
 )
 
 // The tagged test binary is a Loom product. The test unit looks it up
@@ -21,7 +21,7 @@ func latentCensusOverlayBinary(test *testing.T) string {
 	flags := append(build_cache.ReproducibleGoFlags(), "-tags=census_overlay")
 	// The unoverlaid compiler supplies the Go input closure. The measurements,
 	// tests and generator inputs that are outside that closure are keyed below.
-	inputs, goInputsError := build_cache.GoInputs(binary, "./internal/lower", flags, nil)
+	inputs, goInputsError := build_cache.GoInputs(binary, "./compiler/lower", flags, nil)
 	if goInputsError != nil {
 		test.Fatal(goInputsError)
 	}

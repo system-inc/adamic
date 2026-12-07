@@ -12,11 +12,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/javascript"
-	"github.com/system-inc/adamic/internal/lower"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/compiler/ir"
+	"github.com/system-inc/adamic/compiler/javascript"
+	"github.com/system-inc/adamic/compiler/lower"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 )
 
 func processExitOutput(test *testing.T, destination string, shared, backpressure bool, command ...string) run {
@@ -103,7 +103,7 @@ func processOutputProgramWith(
 	program, path, script := processOutputSources(test, source)
 	code := native.C(program)
 	if mutation != "" {
-		data, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/adamic.c"))
+		data, readError := os.ReadFile(filepath.Join(repository, "compiler/native_runtime/c/adamic.c"))
 		if readError != nil {
 			test.Fatal(readError)
 		}
@@ -957,7 +957,7 @@ func TestProcessExitNormalizationMutant(test *testing.T) {
 	if loweredError != nil {
 		test.Fatal(loweredError)
 	}
-	data, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/process.c"))
+	data, readError := os.ReadFile(filepath.Join(repository, "compiler/native_runtime/c/process.c"))
 	if readError != nil {
 		test.Fatal(readError)
 	}
@@ -1041,7 +1041,7 @@ func processExitValidationCode(test *testing.T, shard int) {
 		nodeProcessRuntimeAgreement(test, program, truth, shard)
 		return
 	}
-	data, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/process.c"))
+	data, readError := os.ReadFile(filepath.Join(repository, "compiler/native_runtime/c/process.c"))
 	if readError != nil {
 		test.Fatal(readError)
 	}

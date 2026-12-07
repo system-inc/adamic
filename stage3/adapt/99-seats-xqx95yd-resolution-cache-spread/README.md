@@ -8,7 +8,7 @@ three each for the module and type-reference resolution cache factories.
 The return keeps the caller's package cache spread first. It copies the
 local caches' members in their original first-insertion order, with
 clear and update taking the joining factory's own final values. This
-avoids the second-spread refusal at internal/lower/object.go:30.
+avoids the second-spread refusal at compiler/lower/object.go:30.
 
 The readonly views use #rv75m9k road B at a new site, following
 99-method-value-views. Each view aliases the original const cache. No

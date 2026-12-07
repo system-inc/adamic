@@ -22,10 +22,10 @@ OPT = TOOLS / 'binaryen-version_126/bin/wasm-opt'
 ESBUILD = TOOLS / 'node_modules/.bin/esbuild'
 BROTLI = TOOLS / 'brotli-build/brotli'
 PROGRAMS = {
-    'hello': 'internal/load/testdata/0.1/compile/01_hello.ts',
+    'hello': 'compiler/load/testdata/0.1/compile/01_hello.ts',
     'dedication': 'dedication/dedication.a',
     'collections': 'internal/oracle/testdata/collections.a',
-    'request': 'internal/native/wasm/request.a',
+    'request': 'compiler/native/wasm/request.a',
 }
 CONFIGS = {
     'O2': {}, 'Oz': {'optimization': '-Oz'},

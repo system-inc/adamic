@@ -13,7 +13,7 @@ sys.ts:1270, where lowering's literal "error" can't look. two_events.a, whose as
 listener's microtask between two events in one read, is refused now (an async listener in a void slot,
 #8j8ecw0), so the per-event drain's mutant moves to the fs.watch C harness's drain mode, where
 TestFsWatchDrainsJobsPerEvent holds it and TestFileSystemWatchMutantDrainDropped plants it
-(internal/native/testdata/fswatch/harness.mutant.md, #cbj1hpd).
+(compiler/native/testdata/fswatch/harness.mutant.md, #cbj1hpd).
 
 | Mutation in node_fs_watch_impl.h | Fixture | Named pin | Caught by |
 | --- | --- | --- | --- |
@@ -30,7 +30,7 @@ watch hears nothing of its directory. unwatch_file_pending.a pins watchFile's si
 retirement in node_watch_file_impl.h, since that poller lives on the timer provider. The no-hang
 pin is close_twice.a, a lone persistent watcher closed with nothing else armed. One turn only is
 the readiness source's pin, TestSourcePendingCloseKeepsOneTurn
-(internal/native/testdata/sources/readiness.mutant.md): a listener's own write is read in the
+(compiler/native/testdata/sources/readiness.mutant.md): a listener's own write is read in the
 same dispatch, as libuv reads until `EAGAIN`, so no program here keeps a file changing across
 that turn deterministically.
 

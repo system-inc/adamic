@@ -14,7 +14,7 @@ import (
 // pattern and a destructured parameter each agree with Node natively, sanitized and on
 // JavaScript. Union fields containing null and unknown are held to Node by
 // TestDestructureUnionAgrees. The eager-default mutant is documented in
-// internal/lower/destructuring-defaults.mutants.md.
+// compiler/lower/destructuring-defaults.mutants.md.
 func TestDestructuringDefaultsAgree(test *testing.T) {
 	test.Parallel()
 	directory := "internal/oracle/testdata/destructuring_defaults"

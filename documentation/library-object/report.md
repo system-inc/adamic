@@ -22,7 +22,7 @@ Observed: 11 newly passing, every one agreed with Node, no disagreements or cras
 
 **Freeze enforcement is at runtime**, not a proof from readonly types. Objects carry a frozen flag. Every emitted field store and assign checks it, including updates and mutable aliases of a readonly freeze result. The write fixture creates such a mutable alias and agrees with Node on its TypeError. Nested objects remain writable: freezing is shallow. A spread must copy a frozen source instead of reusing it; a mutant proves that guard matters.
 
-New implementation is in `internal/lower/lowering_library_object.go`, `internal/native_runtime/c/library_object.c`, and slice-specific IR, native emission and cycle-analysis files. Existing files have small dispatch, scalar-intersection representation, frozen-state initialization, write-check and reuse hooks. `internal/native/native.go` and `internal/lower/lower.go` were not edited. Six fixtures are registered in `internal/oracle/oracle_test.go` and recorded in `counts.md`.
+New implementation is in `compiler/lower/lowering_library_object.go`, `compiler/native_runtime/c/library_object.c`, and slice-specific IR, native emission and cycle-analysis files. Existing files have small dispatch, scalar-intersection representation, frozen-state initialization, write-check and reuse hooks. `compiler/native/native.go` and `compiler/lower/lower.go` were not edited. Six fixtures are registered in `internal/oracle/oracle_test.go` and recorded in `counts.md`.
 
 ## Explicit refusals and remaining coverage
 
@@ -90,7 +90,7 @@ bash cloud/setup.sh > /tmp/library-object-setup.log 2>&1
 source /workspace/adamic-tools/env.sh
 go run ./cmd/adamic-test262 -json -test262 /workspace/scratch/test262 -work /tmp/object-before built-ins/Object > /tmp/object-before.json 2> /tmp/object-before.log
 go run ./cmd/adamic-test262 -json -test262 /workspace/scratch/test262 -work /tmp/object-final built-ins/Object > /tmp/object-final.json 2> /tmp/object-final.log
-go test -count=1 ./internal/lower -run TestObject > /tmp/object-refusals.log 2>&1
+go test -count=1 ./compiler/lower -run TestObject > /tmp/object-refusals.log 2>&1
 go test -count=1 -timeout 10m ./internal/oracle -run TestNativeAgreesWithNode/internal/oracle/testdata/library_object > /tmp/object-oracle.log 2>&1
 python3 documentation/library-object/run-mutants.py > /tmp/object-mutants.log 2>&1
 gofmt -l cmd internal > /tmp/object-format.log

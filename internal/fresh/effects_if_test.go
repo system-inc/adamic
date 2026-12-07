@@ -3,8 +3,8 @@ package fresh_test
 import (
 	"testing"
 
+	"github.com/system-inc/adamic/compiler/ir"
 	"github.com/system-inc/adamic/internal/fresh"
-	"github.com/system-inc/adamic/internal/ir"
 )
 
 // An assignment on one path cannot erase a possible self-cycle on the other.

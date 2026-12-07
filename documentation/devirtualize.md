@@ -143,7 +143,7 @@ without changing the system installation.
 Commands and observed outputs, each test run redirected to its named log:
 
 ```sh
-go test ./internal/native ./internal/ir -count=1 -timeout 30m > /tmp/devirtualize-packages.log 2>&1
+go test ./compiler/native ./compiler/ir -count=1 -timeout 30m > /tmp/devirtualize-packages.log 2>&1
 # ok native 77.045s; ok ir 0.534s
 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run 'TestNativeAgreesWithNode/internal/oracle/testdata/(devirtualize|class_inheritance|call_targets|borrow_element_virtual)' -count=1 -timeout 30m > /tmp/devirtualize-oracle-expanded.log 2>&1
 # ok oracle 2.392s
@@ -151,7 +151,7 @@ ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -count=1 -timeout 30m > /tmp/de
 # ok oracle 71.532s
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -timeout 30m -args -update-counts > /tmp/devirtualize-counts.log 2>&1
 # ok oracle 13.826s
-go test ./internal/native -run 'TestDevirtualizedCalls|TestExactReceiverRejectsAssignments' -count=1 > /tmp/devirtualize-focused-final.log 2>&1
+go test ./compiler/native -run 'TestDevirtualizedCalls|TestExactReceiverRejectsAssignments' -count=1 > /tmp/devirtualize-focused-final.log 2>&1
 # ok native 0.095s
 go vet ./... > /tmp/devirtualize-vet.log 2>&1
 # exit 0, no diagnostics
@@ -186,7 +186,7 @@ the inherited call-target prerequisite, not only the devirtualization emitter:
 source /workspace/adamic-tools/env.sh
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -timeout 30m -args -update-counts > /tmp/devirtualize-landing-counts.log 2>&1
 # ok oracle 11.348s; no further counts.md changes
-ADAMIC_GATE_UNCACHED=1 go test ./internal/native ./internal/ir ./internal/flow ./internal/fresh ./internal/lower ./internal/oracle -count=1 -timeout 30m > /tmp/devirtualize-landing-gate.log 2>&1
+ADAMIC_GATE_UNCACHED=1 go test ./compiler/native ./compiler/ir ./internal/flow ./internal/fresh ./compiler/lower ./internal/oracle -count=1 -timeout 30m > /tmp/devirtualize-landing-gate.log 2>&1
 # ok native 157.059s; ir 1.354s; flow 102.290s; fresh 56.138s;
 # lower 38.761s; oracle 147.351s; exit 0
 ```

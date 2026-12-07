@@ -1,7 +1,7 @@
-diff --cc internal/lower/object.go
+diff --cc compiler/lower/object.go
 index 743d4489c,d1f56acf3..000000000
---- a/internal/lower/object.go
-+++ b/internal/lower/object.go
+--- a/compiler/lower/object.go
++++ b/compiler/lower/object.go
 @@@ -294,12 -276,19 +294,27 @@@ func (l *lowering) elementType(node *as
         return 0, l.notYet(node, "a value of type "+l.checker.TypeToString(arrayType)+" where an array goes")
     }

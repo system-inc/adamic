@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/ir"
+	"github.com/system-inc/adamic/compiler/ir"
 )
 
 // tsc writes CompilerOptions through its index signature (commandLineParser's options[opt.name] = value), so any value

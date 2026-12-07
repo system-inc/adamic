@@ -5,16 +5,16 @@ import "testing"
 
 var freshCorpusPaths = []string{
 	"../../dedication/dedication.a",
-	"../load/testdata/0.1/compile/01_hello.ts",
-	"../load/testdata/0.1/compile/02_fizzbuzz.ts",
-	"../load/testdata/0.1/compile/03_shapes.ts",
-	"../load/testdata/0.1/compile/04_closures.ts",
-	"../load/testdata/0.1/compile/05_wordcount.ts",
-	"../load/testdata/0.1/compile/06_stack.ts",
-	"../load/testdata/0.1/compile/08_results.ts",
-	"../load/testdata/0.1/compile/09_tree.ts",
-	"../load/testdata/0.1/compile/10_unicode.ts",
-	"../load/testdata/0.1/compile/07_modules/main.ts",
+	"../../compiler/load/testdata/0.1/compile/01_hello.ts",
+	"../../compiler/load/testdata/0.1/compile/02_fizzbuzz.ts",
+	"../../compiler/load/testdata/0.1/compile/03_shapes.ts",
+	"../../compiler/load/testdata/0.1/compile/04_closures.ts",
+	"../../compiler/load/testdata/0.1/compile/05_wordcount.ts",
+	"../../compiler/load/testdata/0.1/compile/06_stack.ts",
+	"../../compiler/load/testdata/0.1/compile/08_results.ts",
+	"../../compiler/load/testdata/0.1/compile/09_tree.ts",
+	"../../compiler/load/testdata/0.1/compile/10_unicode.ts",
+	"../../compiler/load/testdata/0.1/compile/07_modules/main.ts",
 	"../oracle/testdata/047cb0d_f_maybe.a",
 	"../oracle/testdata/047cb0d_f_maybe_ref.a",
 	"../oracle/testdata/047cb0d_n_arrayindex.a",
@@ -1314,16 +1314,16 @@ var freshCorpusPaths = []string{
 var freshCorpusTests = [][]func(*testing.T){
 	{
 		TestFreshWrites_______dedication_dedication_a_5b18fcb1ef6f,
-		TestFreshWrites____load_testdata_0_1_compile_01_hello_ts_525fab25b749,
-		TestFreshWrites____load_testdata_0_1_compile_02_fizzbuzz_ts_44ab101c5f9c,
-		TestFreshWrites____load_testdata_0_1_compile_03_shapes_ts_8c1c1dde768b,
-		TestFreshWrites____load_testdata_0_1_compile_04_closures_ts_e00c7d9c50b2,
-		TestFreshWrites____load_testdata_0_1_compile_05_wordcount_ts_e485501a0a59,
-		TestFreshWrites____load_testdata_0_1_compile_06_stack_ts_3051102e7887,
-		TestFreshWrites____load_testdata_0_1_compile_08_results_ts_93a33fa4d82e,
-		TestFreshWrites____load_testdata_0_1_compile_09_tree_ts_1391d32dcb51,
-		TestFreshWrites____load_testdata_0_1_compile_10_unicode_ts_258bee085835,
-		TestFreshWrites____load_testdata_0_1_compile_07_modules_main_ts_b045c38bbd40,
+		TestFreshWrites_______compiler_load_testdata_0_1_compile_01_hello_ts_ce83a026820f,
+		TestFreshWrites_______compiler_load_testdata_0_1_compile_02_fizzbuzz_ts_99a2a8360ae6,
+		TestFreshWrites_______compiler_load_testdata_0_1_compile_03_shapes_ts_afbe69b6f32b,
+		TestFreshWrites_______compiler_load_testdata_0_1_compile_04_closures_ts_8c5733c433ff,
+		TestFreshWrites_______compiler_load_testdata_0_1_compile_05_wordcount_ts_29a43dce8929,
+		TestFreshWrites_______compiler_load_testdata_0_1_compile_06_stack_ts_8873dbf74707,
+		TestFreshWrites_______compiler_load_testdata_0_1_compile_08_results_ts_9aa1d8d21828,
+		TestFreshWrites_______compiler_load_testdata_0_1_compile_09_tree_ts_a3cd3351ba7b,
+		TestFreshWrites_______compiler_load_testdata_0_1_compile_10_unicode_ts_e90adbdb7fc3,
+		TestFreshWrites_______compiler_load_testdata_0_1_compile_07_modules_main_ts_053e5251dfa7,
 		TestFreshWrites____oracle_testdata_047cb0d_f_maybe_a_80aa68c5e6f1,
 		TestFreshWrites____oracle_testdata_047cb0d_f_maybe_ref_a_6726420fc2c6,
 		TestFreshWrites____oracle_testdata_047cb0d_n_arrayindex_a_961148726e38,
@@ -2627,61 +2627,61 @@ func TestFreshWrites_______dedication_dedication_a_5b18fcb1ef6f(t *testing.T) {
 	checkFreshProgram(t, freshCorpusPaths[0])
 }
 
-func TestFreshWrites____load_testdata_0_1_compile_01_hello_ts_525fab25b749(t *testing.T) {
+func TestFreshWrites_______compiler_load_testdata_0_1_compile_01_hello_ts_ce83a026820f(t *testing.T) {
 	t.Parallel()
 	beginFreshUnit(t)
 	checkFreshProgram(t, freshCorpusPaths[1])
 }
 
-func TestFreshWrites____load_testdata_0_1_compile_02_fizzbuzz_ts_44ab101c5f9c(t *testing.T) {
+func TestFreshWrites_______compiler_load_testdata_0_1_compile_02_fizzbuzz_ts_99a2a8360ae6(t *testing.T) {
 	t.Parallel()
 	beginFreshUnit(t)
 	checkFreshProgram(t, freshCorpusPaths[2])
 }
 
-func TestFreshWrites____load_testdata_0_1_compile_03_shapes_ts_8c1c1dde768b(t *testing.T) {
+func TestFreshWrites_______compiler_load_testdata_0_1_compile_03_shapes_ts_afbe69b6f32b(t *testing.T) {
 	t.Parallel()
 	beginFreshUnit(t)
 	checkFreshProgram(t, freshCorpusPaths[3])
 }
 
-func TestFreshWrites____load_testdata_0_1_compile_04_closures_ts_e00c7d9c50b2(t *testing.T) {
+func TestFreshWrites_______compiler_load_testdata_0_1_compile_04_closures_ts_8c5733c433ff(t *testing.T) {
 	t.Parallel()
 	beginFreshUnit(t)
 	checkFreshProgram(t, freshCorpusPaths[4])
 }
 
-func TestFreshWrites____load_testdata_0_1_compile_05_wordcount_ts_e485501a0a59(t *testing.T) {
+func TestFreshWrites_______compiler_load_testdata_0_1_compile_05_wordcount_ts_29a43dce8929(t *testing.T) {
 	t.Parallel()
 	beginFreshUnit(t)
 	checkFreshProgram(t, freshCorpusPaths[5])
 }
 
-func TestFreshWrites____load_testdata_0_1_compile_06_stack_ts_3051102e7887(t *testing.T) {
+func TestFreshWrites_______compiler_load_testdata_0_1_compile_06_stack_ts_8873dbf74707(t *testing.T) {
 	t.Parallel()
 	beginFreshUnit(t)
 	checkFreshProgram(t, freshCorpusPaths[6])
 }
 
-func TestFreshWrites____load_testdata_0_1_compile_08_results_ts_93a33fa4d82e(t *testing.T) {
+func TestFreshWrites_______compiler_load_testdata_0_1_compile_08_results_ts_9aa1d8d21828(t *testing.T) {
 	t.Parallel()
 	beginFreshUnit(t)
 	checkFreshProgram(t, freshCorpusPaths[7])
 }
 
-func TestFreshWrites____load_testdata_0_1_compile_09_tree_ts_1391d32dcb51(t *testing.T) {
+func TestFreshWrites_______compiler_load_testdata_0_1_compile_09_tree_ts_a3cd3351ba7b(t *testing.T) {
 	t.Parallel()
 	beginFreshUnit(t)
 	checkFreshProgram(t, freshCorpusPaths[8])
 }
 
-func TestFreshWrites____load_testdata_0_1_compile_10_unicode_ts_258bee085835(t *testing.T) {
+func TestFreshWrites_______compiler_load_testdata_0_1_compile_10_unicode_ts_e90adbdb7fc3(t *testing.T) {
 	t.Parallel()
 	beginFreshUnit(t)
 	checkFreshProgram(t, freshCorpusPaths[9])
 }
 
-func TestFreshWrites____load_testdata_0_1_compile_07_modules_main_ts_b045c38bbd40(t *testing.T) {
+func TestFreshWrites_______compiler_load_testdata_0_1_compile_07_modules_main_ts_053e5251dfa7(t *testing.T) {
 	t.Parallel()
 	beginFreshUnit(t)
 	checkFreshProgram(t, freshCorpusPaths[10])

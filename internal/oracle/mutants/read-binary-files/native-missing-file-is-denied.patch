@@ -1,7 +1,7 @@
-diff --git a/internal/native_runtime/c/input.c b/internal/native_runtime/c/input.c
+diff --git a/compiler/native_runtime/c/input.c b/compiler/native_runtime/c/input.c
 index 6a49992120..d7915d8686 100644
---- a/internal/native_runtime/c/input.c
-+++ b/internal/native_runtime/c/input.c
+--- a/compiler/native_runtime/c/input.c
++++ b/compiler/native_runtime/c/input.c
 @@ -392,7 +392,7 @@ adamic_object *adamic_read_binary_file(const adamic_string *path) {
  	size_t length;
  	int error;

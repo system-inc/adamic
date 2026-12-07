@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 
 root = Path(__file__).resolve().parents[2]
-source = root / "internal/lower/lowering_typed_arrays.go"
+source = root / "compiler/lower/lowering_typed_arrays.go"
 text = source.read_text()
 old = 'case ir.Int32Array:\n\t\treturn "Int32Array"'
 assert text.count(old) == 1

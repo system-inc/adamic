@@ -5,9 +5,9 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/internal/leak_check"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
 // graphSharedAllocationBalanced lowers source as main.<extension>, and holds it to Node and to the counted
@@ -70,7 +70,7 @@ func TestGraphSharedAllocationKeepsKnownCycles(test *testing.T) {
 // finder's own relation for selection, which reads names alone, would relate them. viewAlsoTable keeps the
 // checker's relation, so the edge stays and the cycle is found; widened to mayShareAllocation it would skip the
 // pair as one allocation that reachLinks' shapes road, which walks by IsTypeAssignableTo, never walks, and the
-// plain program's cycle would leak by the counted build (the mutant in internal/lower's
+// plain program's cycle would leak by the counted build (the mutant in compiler/lower's
 // shared_allocation.mutants.md). The rows are .ts, where the cast stays checked.
 func TestGraphViewDepthSharedNames(test *testing.T) {
 	test.Parallel()

@@ -24,7 +24,7 @@ The governing rows are in the repository at the lines cited above.
 
 The HR-Time [timeOrigin getter](https://www.w3.org/TR/hr-time-3/#dom-performance-timeorigin) returns the time origin timestamp for its relevant global object. The origin is defined for that global, independently of the progression measured by `now()`.
 
-At the pin, `internal/native/library_node_process.go:13` maps the member to `adamic_node_time_origin`. `internal/native_runtime/c/node_process.c:65` returns `adamic_host_time_origin()`. The host object's materialized slot uses that same value at `node_process.c:450`. `internal/native_runtime/c/host_runtime.c:67` declares the startup constructor `capture_clock_origin`. It pairs a realtime clock sample with a monotonic origin and assigns `epoch_origin` at line 78. This is the sole assignment. The getter at line 120 returns that stored number, while lines 114 to 118 compute elapsed time from a fresh monotonic reading.
+At the pin, `compiler/native/library_node_process.go:13` maps the member to `adamic_node_time_origin`. `compiler/native_runtime/c/node_process.c:65` returns `adamic_host_time_origin()`. The host object's materialized slot uses that same value at `node_process.c:450`. `compiler/native_runtime/c/host_runtime.c:67` declares the startup constructor `capture_clock_origin`. It pairs a realtime clock sample with a monotonic origin and assigns `epoch_origin` at line 78. This is the sole assignment. The getter at line 120 returns that stored number, while lines 114 to 118 compute elapsed time from a fresh monotonic reading.
 
 The round 1 lane audit's `tmp-audit/time-origin.ts` imports Adamic's modeled Node host export and waits for 250 ms of measured monotonic time before the second read. Node v24.19.0, Adamic JavaScript on that Node, and unsanitized Adamic native (Clang 20.1.8) each exited 0 and printed exactly `true\ntrue\n`. The first boolean checks that the two origins are equal. The second checks that `performance.now()` advanced. The runner exited 0. See round 1's probe table and complete outputs, and review-j's rerun with the round 2 local, guard and shorthand store.
 
@@ -60,4 +60,4 @@ NODE_PATH="$PWD/stage3/api/node_modules" node stage3/adapt/99-seats-build22-121-
 
 ## Adapted-tree byte guard
 
-The adapted-tree guard compares lines 62 to 89 of the applied `tryGetPerformanceHooks` with `internal/lower/testdata/host_binding/performance_core_timing_facade.txt`, including the CRLF line endings. Lower's host-view tests continue to use the pre-facade body in `performance_core_hooks.txt`.
+The adapted-tree guard compares lines 62 to 89 of the applied `tryGetPerformanceHooks` with `compiler/lower/testdata/host_binding/performance_core_timing_facade.txt`, including the CRLF line endings. Lower's host-view tests continue to use the pre-facade body in `performance_core_hooks.txt`.

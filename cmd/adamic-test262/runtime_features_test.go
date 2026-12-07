@@ -9,7 +9,7 @@ import (
 
 func TestRuntimeFeaturesMatchNode(test *testing.T) {
 	test.Parallel()
-	// Reads: internal/lower/*.go
+	// Reads: compiler/lower/*.go
 	engine, prepareModeError := prepareMode("../..", "testdata/mini", test.TempDir(), nil, nil, true)
 	if prepareModeError != nil {
 		test.Fatal(prepareModeError)

@@ -115,7 +115,7 @@ values.push((collection as MapLike<T>)[key]!);
 ```
 
 castProof constructs "a cast the runtime can't check" at
-internal/lower/cast_proof.go:188. Its union-write gate is :294 and refusal return
+compiler/lower/cast_proof.go:188. Its union-write gate is :294 and refusal return
 :295; castUnionWrites begins at :340 and returns false at :349 when a member
 property is absent or cannot receive the union's write. MapLike<T> has no named
 length property, while T[] does. This branch explanation is source inspection,

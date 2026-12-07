@@ -1,5 +1,5 @@
---- a/internal/lower/object.go
-+++ b/internal/lower/object.go
+--- a/compiler/lower/object.go
++++ b/compiler/lower/object.go
 @@ -69,7 +69,7 @@ func (l *lowering) objectLiteral(node *ast.Node) (ir.Expression, error) {
  			if literal.Spread != nil && !l.hasProperty(node.AsObjectLiteralExpression().Properties.Nodes[0].AsSpreadAssignment().Expression, fieldName) {
  				return nil, l.notYet(property, "a spread that adds a field the source doesn't have")
@@ -37,8 +37,8 @@
  	field := l.checker.GetPropertyOfType(contextual, name)
  	if field == nil {
  		return 0
---- a/internal/native/emit_expressions.go
-+++ b/internal/native/emit_expressions.go
+--- a/compiler/native/emit_expressions.go
++++ b/compiler/native/emit_expressions.go
 @@ -120,11 +120,8 @@ func (e *emitter) evaluate(expression ir.Expression) string {
  		lent := e.lendable && lendable(expression.Of) && !expression.Optional
  		object := e.value(expression.Object)

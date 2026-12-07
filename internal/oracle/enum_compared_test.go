@@ -11,7 +11,7 @@ import (
 // parser.ts:8701) and a conditional's true arm either way round (conditional). Each lowers and agrees with
 // Node on the JavaScript backend and natively under the leak check, every value a member it proves or
 // one it doesn't, 7 among them, which never reaches the slot. negative_zero holds -0 beside 0 through the
-// slot, its sign kept (Language's z01). The stops are pinned in internal/lower/enum_compared_test.go, and
+// slot, its sign kept (Language's z01). The stops are pinned in compiler/lower/enum_compared_test.go, and
 // the mutants in testdata/enum_compared/mutants.md.
 func TestEnumComparedMemberAgreesWithNode(test *testing.T) {
 	test.Parallel()

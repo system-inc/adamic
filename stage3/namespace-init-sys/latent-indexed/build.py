@@ -9,7 +9,7 @@ base=(territory/'make_overlay.py').read_text()
 base=base.replace('territory = pathlib.Path(__file__).resolve().parent',f'territory = pathlib.Path({str(territory)!r})')
 old='return nil, &CheckError{Diagnostics: diagnostics}'
 new='return nil, &CheckError{Diagnostics: diagnostics, OptionSites: sites, ScheduledOptionSites: scheduled, OptionDispositions: loaded.optionDispositions, OrdinaryDiagnostics: ordinaryDiagnostics}'
-assert (repo/'internal/load/load.go').read_text().count(new)==1
+assert (repo/'compiler/load/load.go').read_text().count(new)==1
 base=base.replace("needle = '"+old+"'","needle = '"+new+"'")
 base=base.replace("original.index('\\tfiles := program.Files()')", "original.index('\\tfiles := []*ast.SourceFile{}')")
 # The refusal AST collector predates the record-operation and discriminant passes.
@@ -108,10 +108,10 @@ func (l *lowering) latentIndexedRead(node *ast.Node) {
     latentReads = append(latentReads,read)
 }
 ''';path.write_text(s)
-indexed=(repo/'internal/lower/indexed_checks.go').read_text();needle='message := "indexed read is absent: " + l.program.Where(node)';assert indexed.count(needle)==1
+indexed=(repo/'compiler/lower/indexed_checks.go').read_text();needle='message := "indexed read is absent: " + l.program.Where(node)';assert indexed.count(needle)==1
 indexed=indexed.replace(needle,'l.latentIndexedRead(node)\n\t'+needle)
 (scratch/'internal_lower_indexed_checks.go').write_text(indexed)
-overlay=json.loads((scratch/'overlay.json').read_text());overlay['Replace'][str(repo/'internal/lower/indexed_checks.go')]=str(scratch/'internal_lower_indexed_checks.go');(scratch/'overlay.json').write_text(json.dumps(overlay,indent=2)+'\n')
+overlay=json.loads((scratch/'overlay.json').read_text());overlay['Replace'][str(repo/'compiler/lower/indexed_checks.go')]=str(scratch/'internal_lower_indexed_checks.go');(scratch/'overlay.json').write_text(json.dumps(overlay,indent=2)+'\n')
 subprocess.run(['gofmt','-w',*[str(x) for x in scratch.glob('*.go')]],check=True)
 subprocess.run(['go','build','-buildvcs=false','-overlay',str(scratch/'overlay.json'),'-o',str(scratch/'latent-census'),'./stage3/census/latent/tool'],cwd=repo,check=True)
 (scratch/'provenance.json').write_text(json.dumps({'compiler_baseline':baseline,'compiler':subprocess.check_output(['git','rev-parse','HEAD'],cwd=repo,text=True).strip(),'production_compiler_modified':False,'overlay_sha256':{str(k):hashlib.sha256(Path(v).read_bytes()).hexdigest() for k,v in overlay['Replace'].items()}},indent=2)+'\n')

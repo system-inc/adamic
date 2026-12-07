@@ -47,7 +47,7 @@ go build -buildvcs=false -overlay=/tmp/latent-witness-overlay/overlay.json \
 
 witness_suite=stage3/census/latent/witness
 python3 "${witness_suite}_test.py" /tmp/latent-census /tmp/latent-census-baseline
-go test -overlay=/tmp/latent-witness-overlay/overlay.json ./internal/lower \
+go test -overlay=/tmp/latent-witness-overlay/overlay.json ./compiler/lower \
   -run '^TestLatentWitnessSnapshotPreservesLaterCallResult$' -count=1
 ```
 

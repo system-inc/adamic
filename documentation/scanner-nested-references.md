@@ -84,7 +84,7 @@ All test output is redirected to logs, never piped. Commands:
 ```sh
 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run 'TestScannerNestedReference|TestNestedReferenceIdentityMutant' -count=1 -v > /tmp/scanner-nested-focus.log 2>&1
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -args -update-counts > /tmp/scanner-nested-counts.log 2>&1
-go test ./internal/lower ./internal/native ./internal/javascript ./internal/ir ./internal/flow ./internal/fresh -count=1 > /tmp/scanner-nested-packages.log 2>&1
+go test ./compiler/lower ./compiler/native ./compiler/javascript ./compiler/ir ./internal/flow ./internal/fresh -count=1 > /tmp/scanner-nested-packages.log 2>&1
 go test ./internal/oracle -count=1 > /tmp/scanner-nested-oracle.log 2>&1
 go vet ./... > /tmp/scanner-nested-vet.log 2>&1
 gofmt -l cmd internal > /tmp/scanner-nested-gofmt.log

@@ -10,7 +10,7 @@
 # machine runs the job in a laid tree with no .git, an empty HOME at /tmp/home and a read-only /opt/adamic-block, so:
 #   - TMPDIR is made, since the job's tools write there first. Where the runner names a scratch it is the scratch's
 #     own tmp, made 0700 and the job's, so every temporary directory a job makes lands on the scratch's disk, never a
-#     house box's 16 GB /tmp held in memory: internal/native's adamic-build-*, adamic-units-* and
+#     house box's 16 GB /tmp held in memory: compiler/native's adamic-build-*, adamic-units-* and
 #     adamic-runtime-headers-* filled Lunatic's while its 73 GB scratch sat nearly empty (J-54dascs; Adamic Loom's road
 #     on #7k79mkn). A path that doesn't read, isn't the job's or resolves inside the tree keeps the caller's TMPDIR and
 #     says so on stderr. It is set outright, never built from TMPDIR, so a job that sources this twice gets one value.
@@ -19,7 +19,7 @@
 #   - the build cache (ADAMIC_BUILD_CACHE_DIR) and the TypeScript copy live outside the tree, in LOOM_JOB_SCRATCH where
 #     the runner names one (the job's own directory on the tree's data disk) and in TMPDIR where it doesn't: a walker
 #     that reads every file under $PWD never meets the kit's own files (internal/acheck read the cache's runtime.a as
-#     programs, CLI's J-0pmqbfg; Adamic's rule on #qee4r6g), and internal/native's debug products refuse the home cache
+#     programs, CLI's J-0pmqbfg; Adamic's rule on #qee4r6g), and compiler/native's debug products refuse the home cache
 #     (Apple's J-7me59b7 and J-8xkd55x);
 #   - Go's work directory goes there too where the runner names a scratch (GOTMPDIR): go makes it under GOTMPDIR, else
 #     TMPDIR, and a house box's TMPDIR is a 16 GB /tmp held in memory, which a port's Go oracle builds filled while
@@ -176,8 +176,8 @@ esac
 
 # sandboxed_typescript_source: the image's TypeScript source becomes the job's own copy, in the job's scratch, and
 # ADAMIC_TYPESCRIPT_SOURCE names it. The image's copy is root's and the job runs as its own user, so git calls it dubious
-# and the corpus can't read its pin (J-hstk35n, J-6nnj4ys: internal/lower's census products). No config can name it
-# safe for that reader: internal/build_cache's PinnedGit runs git with GIT_CONFIG_GLOBAL=/dev/null and no system config,
+# and the corpus can't read its pin (J-hstk35n, J-6nnj4ys: compiler/lower's census products). No config can name it
+# safe for that reader: compiler/build_cache's PinnedGit runs git with GIT_CONFIG_GLOBAL=/dev/null and no system config,
 # and git ignores safe.directory given by -c or the environment. A copy the job owns is block-report's road
 # (cloud/block-report/run.sh). sandboxed_products calls it; a command that reads the source some other way can too.
 sandboxed_typescript_source() {
@@ -381,7 +381,7 @@ sandboxed_npm() {
 # it. One go test over the whole union ran its packages at once, so internal/worker's TestProduct_WorkerWasm_005 got there
 # before TestProduct_WorkerWasmTransform had built what it reads.
 # A wait on a test in a package outside the union brings that test and whatever it waits on in turn, though not the rest
-# of its package's product tests (internal/oracle has over a hundred, and cmd/adamic's and internal/lower's wait on
+# of its package's product tests (internal/oracle has over a hundred, and cmd/adamic's and compiler/lower's wait on
 # seven): a package's product tests can wait on its oracles package's, which compiler-dependencies.json doesn't list
 # under it. Here it parts from the kit, whose waits stop at the union. A wait on a test its package doesn't
 # list is dropped, as the kit drops it, and waits that hold a cycle refuse. Nothing of either file is ever run: each is

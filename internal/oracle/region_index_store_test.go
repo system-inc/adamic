@@ -5,12 +5,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 )
 
 // A statement that hands a fresh function's object to a parameter that flows nowhere gets a region,
-// and the object is freed when the statement ends (internal/native/region_plan.go, #22h1bv2). A parameter
+// and the object is freed when the statement ends (compiler/native/region_plan.go, #22h1bv2). A parameter
 // stored into an outer array, by index or by push, outlives the call, so escapes must mark it and the
 // object stays on the heap: in a region, the array would point at freed memory by the next statement.
 // control.a pins that the region path is live for this shape, so the stores' missing regions are

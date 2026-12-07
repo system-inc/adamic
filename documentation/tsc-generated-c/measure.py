@@ -23,9 +23,9 @@ import tempfile
 import time
 
 REPOSITORY = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-RUNTIME = os.path.join(REPOSITORY, "internal", "native", "runtime")
+RUNTIME = os.path.join(REPOSITORY, "compiler", "native", "runtime")
 
-# native.Flags for an ordinary release build on Linux (internal/native/native.go), without -O, which
+# native.Flags for an ordinary release build on Linux (compiler/native/native.go), without -O, which
 # the measurement varies. Split builds and ThinLTO are opt-in and not measured here.
 FLAGS = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-Wcast-function-type-strict", "-pedantic",
          "-Wno-unused-variable", "-Wno-unused-but-set-variable", "-Wno-unused-function",

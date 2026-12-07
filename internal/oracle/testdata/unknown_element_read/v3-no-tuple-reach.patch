@@ -1,6 +1,6 @@
-diff --git a/internal/lower/lowering_unknown.go b/internal/lower/lowering_unknown.go
---- a/internal/lower/lowering_unknown.go
-+++ b/internal/lower/lowering_unknown.go
+diff --git a/compiler/lower/lowering_unknown.go b/compiler/lower/lowering_unknown.go
+--- a/compiler/lower/lowering_unknown.go
++++ b/compiler/lower/lowering_unknown.go
 @@ -295,12 +295,6 @@
  			continue
  		}

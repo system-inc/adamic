@@ -1,13 +1,13 @@
 from pathlib import Path
 import subprocess
 
-hook = Path("internal/lower/optional_node_host.go")
-rule = Path("internal/lower/optional_widening.go")
+hook = Path("compiler/lower/optional_node_host.go")
+rule = Path("compiler/lower/optional_widening.go")
 original_hook, original_rule = hook.read_text(), rule.read_text()
 
 def run(name, expected):
     with open("/tmp/optional3-" + name + ".log", "w") as log:
-        result = subprocess.run(["go", "test", "./internal/lower", "-run", "TestOptionalWideningRefused/(argument|field_access_paths)$", "-count=1"], stdout=log, stderr=subprocess.STDOUT)
+        result = subprocess.run(["go", "test", "./compiler/lower", "-run", "TestOptionalWideningRefused/(argument|field_access_paths)$", "-count=1"], stdout=log, stderr=subprocess.STDOUT)
     print(name, "exit", result.returncode, flush=True)
     if (result.returncode == 0) != (expected == 0):
         raise SystemExit("unexpected mutant result: " + name)

@@ -10,7 +10,7 @@ No main or area branch was merged into or pushed. Only codex/flag-enums and code
 
 The flag merge had no textual conflicts. Its parents are 4097384 and e011f8f. Both existing features and the new main ownership layout survived. Lower/load passed in 25.393s/2.050s, full uncached oracle in 136.783s, counts in 37.282s. Vet and formatting were clean.
 
-Checked downcasts had two textual conflicts. In internal/lower/refusals.go, retain checked-cast validation and definite-assignment assertion checks as successive complete blocks, including the generic string-widening exception. In internal/oracle/counts.md, retain cast rows and main's regexp/class rows, selecting the current regexp_unicode counts. Two nominalAncestor calls in cast_proof.go also needed main's visited-map argument. The enum cleanup mutant exposed stale conservative LeakSanitizer stack/register roots; disable these roots for this deliberately leaking test, retaining global roots. The final lower/load run passed in 40.485s/1.980s, full uncached oracle in 116.777s, counts verification in 13.562s. Vet and formatting were clean.
+Checked downcasts had two textual conflicts. In compiler/lower/refusals.go, retain checked-cast validation and definite-assignment assertion checks as successive complete blocks, including the generic string-widening exception. In internal/oracle/counts.md, retain cast rows and main's regexp/class rows, selecting the current regexp_unicode counts. Two nominalAncestor calls in cast_proof.go also needed main's visited-map argument. The enum cleanup mutant exposed stale conservative LeakSanitizer stack/register roots; disable these roots for this deliberately leaking test, retaining global roots. The final lower/load run passed in 40.485s/1.980s, full uncached oracle in 116.777s, counts verification in 13.562s. Vet and formatting were clean.
 
 Counts regeneration moved these seven rows after the cast rows, without numerical changes: class_features_static, class_features_static_private, class_features_private, class_features_accessors, class_features_twice, class_features_retained, class_features_distinct. Other changes are inherited from the merged branches and main, listed exactly below. Tuple order is the existing counts header order.
 
@@ -30,7 +30,7 @@ Inherited new rows:
 | Row                                                   | Before                       | After                        |
 | ----------------------------------------------------- | ---------------------------- | ---------------------------- |
 | internal/oracle/testdata/class_oct6_subclass_holder.a | [76, 76, 49, 110, 12, 0]     | [76, 76, 55, 116, 12, 0]     |
-| internal/load/testdata/0.1/compile/09_tree.ts         | [19, 19, 82, 123, 16, 0]     | [19, 19, 85, 126, 16, 0]     |
+| compiler/load/testdata/0.1/compile/09_tree.ts         | [19, 19, 82, 123, 16, 0]     | [19, 19, 85, 126, 16, 0]     |
 | internal/oracle/testdata/casts.a                      | [9, 9, 16, 24, 6, 0]         | [9, 9, 17, 25, 6, 0]         |
 | internal/oracle/testdata/visits.a                     | [95, 95, 124, 208, 23, 0]    | [95, 95, 125, 209, 23, 0]    |
 | internal/oracle/testdata/narrowed_reads.a             | [5, 5, 0, 5, 4, 0]           | [5, 5, 3, 7, 4, 0]           |
@@ -134,7 +134,7 @@ All commands use `source /workspace/adamic-tools/env.sh`. Test output goes to th
 
 | Command                                                                                               | Result                                              |
 | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| go test ./internal/lower ./internal/load -count=1                                                     | PASS 13.017s / 1.088s                               |
+| go test ./compiler/lower ./compiler/load -count=1                                                     | PASS 13.017s / 1.088s                               |
 | ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -count=1 -timeout=30m                                | PASS 129.919s                                       |
 | go test ./internal/oracle -run '^TestCountsAreRecorded$' -count=1 -args -update-counts                | PASS 28.850s                                        |
 | ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run '^TestCountsAreRecorded$' -count=1 -timeout=30m | PASS 34.483s                                        |

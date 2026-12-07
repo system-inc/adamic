@@ -1,0 +1,232 @@
+[
+  {
+    "file": "docs/0.1.md",
+    "hunk": 1,
+    "choice": "ours"
+  },
+  {
+    "file": "docs/0.1.md",
+    "hunk": 0,
+    "choice": "conditions"
+  },
+  {
+    "file": "compiler/ir/ir.go",
+    "hunk": 1,
+    "choice": "theirs"
+  },
+  {
+    "file": "compiler/ir/ir.go",
+    "hunk": 0,
+    "choice": "direct"
+  },
+  {
+    "file": "compiler/javascript/javascript.go",
+    "hunk": 2,
+    "choice": "canonical_make_js"
+  },
+  {
+    "file": "compiler/javascript/javascript.go",
+    "hunk": 1,
+    "choice": "environment_js"
+  },
+  {
+    "file": "compiler/javascript/javascript.go",
+    "hunk": 0,
+    "choice": "canonical_js"
+  },
+  {
+    "file": "compiler/lower/collections.go",
+    "hunk": 0,
+    "choice": "initialize"
+  },
+  {
+    "file": "compiler/lower/expression.go",
+    "hunk": 8,
+    "choice": "ours"
+  },
+  {
+    "file": "compiler/lower/expression.go",
+    "hunk": 7,
+    "choice": "ours"
+  },
+  {
+    "file": "compiler/lower/expression.go",
+    "hunk": 6,
+    "choice": "concrete_return"
+  },
+  {
+    "file": "compiler/lower/expression.go",
+    "hunk": 5,
+    "choice": "ours"
+  },
+  {
+    "file": "compiler/lower/expression.go",
+    "hunk": 4,
+    "choice": "ours"
+  },
+  {
+    "file": "compiler/lower/expression.go",
+    "hunk": 3,
+    "choice": "ours"
+  },
+  {
+    "file": "compiler/lower/expression.go",
+    "hunk": 2,
+    "choice": "ours"
+  },
+  {
+    "file": "compiler/lower/expression.go",
+    "hunk": 1,
+    "choice": "ours"
+  },
+  {
+    "file": "compiler/lower/expression.go",
+    "hunk": 0,
+    "choice": "ours"
+  },
+  {
+    "file": "compiler/lower/functions.go",
+    "hunk": 1,
+    "choice": "ours"
+  },
+  {
+    "file": "compiler/lower/functions.go",
+    "hunk": 0,
+    "choice": "ours"
+  },
+  {
+    "file": "compiler/lower/lower_test.go",
+    "hunk": 0,
+    "choice": "ours"
+  },
+  {
+    "file": "compiler/lower/object.go",
+    "hunk": 0,
+    "choice": "ours"
+  },
+  {
+    "file": "compiler/lower/statements.go",
+    "hunk": 0,
+    "choice": "ours"
+  },
+  {
+    "file": "compiler/native/class_accessors.go",
+    "hunk": 1,
+    "choice": "ours"
+  },
+  {
+    "file": "compiler/native/class_accessors.go",
+    "hunk": 0,
+    "choice": "ours"
+  },
+  {
+    "file": "compiler/native/emit_arrays.go",
+    "hunk": 1,
+    "choice": "ours"
+  },
+  {
+    "file": "compiler/native/emit_arrays.go",
+    "hunk": 0,
+    "choice": "ours"
+  },
+  {
+    "file": "compiler/native/emit_expressions.go",
+    "hunk": 1,
+    "choice": "ours"
+  },
+  {
+    "file": "compiler/native/emit_expressions.go",
+    "hunk": 0,
+    "choice": "canonical_make_native"
+  },
+  {
+    "file": "compiler/native/emit_functions.go",
+    "hunk": 1,
+    "choice": "direct_call"
+  },
+  {
+    "file": "compiler/native/emit_functions.go",
+    "hunk": 0,
+    "choice": "ours"
+  },
+  {
+    "file": "compiler/native/emit_locals.go",
+    "hunk": 1,
+    "choice": "both_readiness"
+  },
+  {
+    "file": "compiler/native/emit_locals.go",
+    "hunk": 0,
+    "choice": "readiness"
+  },
+  {
+    "file": "compiler/native/emit_maps.go",
+    "hunk": 0,
+    "choice": "ours"
+  },
+  {
+    "file": "compiler/native/emit_objects.go",
+    "hunk": 1,
+    "choice": "ours"
+  },
+  {
+    "file": "compiler/native/emit_objects.go",
+    "hunk": 0,
+    "choice": "ours"
+  },
+  {
+    "file": "compiler/native/from.go",
+    "hunk": 0,
+    "choice": "ours"
+  },
+  {
+    "file": "compiler/native/reuse.go",
+    "hunk": 0,
+    "choice": "ours"
+  },
+  {
+    "file": "compiler/native/runtime/adamic.h",
+    "hunk": 4,
+    "choice": "ours"
+  },
+  {
+    "file": "compiler/native/runtime/adamic.h",
+    "hunk": 3,
+    "choice": "both"
+  },
+  {
+    "file": "compiler/native/runtime/adamic.h",
+    "hunk": 2,
+    "choice": "ours"
+  },
+  {
+    "file": "compiler/native/runtime/adamic.h",
+    "hunk": 1,
+    "choice": "theirs"
+  },
+  {
+    "file": "compiler/native/runtime/adamic.h",
+    "hunk": 0,
+    "choice": "ours"
+  },
+  {
+    "file": "compiler/native/runtime/array.c",
+    "hunk": 0,
+    "choice": "ours"
+  },
+  {
+    "file": "compiler/native/runtime/closure.c",
+    "hunk": 0,
+    "choice": "theirs"
+  },
+  {
+    "file": "compiler/native/runtime/maybe.c",
+    "hunk": 0,
+    "choice": "ours"
+  },
+  {
+    "file": "compiler/native/slots.go",
+    "hunk": 0,
+    "choice": "ours"
+  }
+]

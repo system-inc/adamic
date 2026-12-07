@@ -18,7 +18,7 @@ import (
 // the rule's annotation and any arms are unreached today and stand as fail-closed defense. Past the
 // chain, a parameter or variable that adds an optional member is the hiding rule's too (Codex 01a1bf0d).
 // node_process_blocking.a and node_process_terminal.a (TestNodeProcess*) are the controls that still
-// lower and agree. Mutant (internal/lower/stdout-handle-view.mutants.md): stdoutHandleView answers "",
+// lower and agree. Mutant (compiler/lower/stdout-handle-view.mutants.md): stdoutHandleView answers "",
 // and n1 and n2 lower and print undefined natively.
 func TestStdoutHandleViews(test *testing.T) {
 	test.Parallel()

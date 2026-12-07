@@ -8,9 +8,9 @@ The element representation prerequisite is af0a0ae70f58c5e63ef7cab7d6eb7ff89bbb4
 
 Shared runtime hunks currently applied locally, all derived from V2’s own commits:
 
-- internal/native/runtime/object.c: include the union probe header and add the readiness-aware snapshot (0af43ea7213a80b80193d885e25eb60c2ebb0cf3); allow initialized undefined reference slots to receive reference writes (f426929a0cf100ab74d6dde9f78b62a852008055); initialize tuple identity to false (f753567dd8837e90914e7c229df88d8536a3bf8b).
-- internal/native/runtime/adamic.h: add tuple identity to adamic_object (f753567dd8837e90914e7c229df88d8536a3bf8b).
-- internal/native/runtime/region.c: initialize tuple identity to false (f753567dd8837e90914e7c229df88d8536a3bf8b).
+- compiler/native/runtime/object.c: include the union probe header and add the readiness-aware snapshot (0af43ea7213a80b80193d885e25eb60c2ebb0cf3); allow initialized undefined reference slots to receive reference writes (f426929a0cf100ab74d6dde9f78b62a852008055); initialize tuple identity to false (f753567dd8837e90914e7c229df88d8536a3bf8b).
+- compiler/native/runtime/adamic.h: add tuple identity to adamic_object (f753567dd8837e90914e7c229df88d8536a3bf8b).
+- compiler/native/runtime/region.c: initialize tuple identity to false (f753567dd8837e90914e7c229df88d8536a3bf8b).
 
 No additional array runtime hunk, graph admission or ownership emission change has been applied. The normalized snapshot preserves static-owner readiness and interprets representation 9 as the stack’s packed maybe-boolean convention.
 

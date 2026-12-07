@@ -1,0 +1,12 @@
+diff --git a/compiler/lower/lowering_entries_records.go b/compiler/lower/lowering_entries_records.go
+--- a/compiler/lower/lowering_entries_records.go
++++ b/compiler/lower/lowering_entries_records.go
+@@ -911,7 +911,7 @@
+ 			}
+ 			test = ir.IsUndefined{Value: value}
+ 		case "object":
+-			nonNull := ir.Unary{Operator: ir.Not, Operand: ir.IsNull{Value: value}}
++			nonNull := ir.BooleanConstant{Value: true}
+ 			object := ir.Binary{Operator: ir.And, Left: isTag("object"), Right: nonNull}
+ 			test = ir.Binary{Operator: ir.Or, Left: object, Right: isTag("function")}
+ 		case "string", "number", "boolean":

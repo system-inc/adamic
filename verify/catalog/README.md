@@ -54,9 +54,9 @@ Commit discovery used `git log --all` after fetching all branch refs, because th
 
 ```sh
 git fetch origin '+refs/heads/*:refs/remotes/origin/*'
-git log --all --oneline -- internal/native/runtime/string_append.c
+git log --all --oneline -- compiler/native/runtime/string_append.c
 git log --all --oneline --grep='Return object for typeof null\|Use checker type identity'
-git log --all --oneline -G 'useOfThis' -- internal/lower/class.go
+git log --all --oneline -G 'useOfThis' -- compiler/lower/class.go
 git log --all --oneline origin/coverage/proven-guards-relations
 git show da12012 --stat
 git show cbcc765c --stat
@@ -138,8 +138,8 @@ logs /tmp/adamic-gate/adamic-catalog-logs-qdg0u4q3
 08 narrowed-number-field: applies-and-fails-as-recorded
 09 literal-undefined-field: applies-and-fails-as-recorded
 10 override-representation: skipped (Not an ancestor of target main; its oracle fixture override_same_representation.a is a supported neighbor, not a failing refusal probe. The actual regressions are lowerer refusal tests.)
-11 refuse-definite-assignment: skipped (Fix is on main but adds only internal/lower/definite_assignment_test.go inline probes, no oracle fixture or Node comparison. Cannot meet the required oracle command without changing tests.)
-12 refuse-suppression-directives: skipped (Fix is on main but adds only internal/lower/suppression_directives_test.go inline probes, no oracle fixture or Node comparison. Cannot meet the required oracle command without changing tests.)
+11 refuse-definite-assignment: skipped (Fix is on main but adds only compiler/lower/definite_assignment_test.go inline probes, no oracle fixture or Node comparison. Cannot meet the required oracle command without changing tests.)
+12 refuse-suppression-directives: skipped (Fix is on main but adds only compiler/lower/suppression_directives_test.go inline probes, no oracle fixture or Node comparison. Cannot meet the required oracle command without changing tests.)
 13 typeof-null: skipped (Fix and its oracle fixtures are not on target main. Main already has the pre-fix typeOf implementation; there is no fix to undo on this target.)
 14 constructor-arrow-this: skipped (Fix is not on target main and adds only lowerer refusal tests, no oracle fixture. Main already lacks the arrow capture refusal.)
 15 class-instance-key: skipped (Fix and its oracle fixtures are not on target main. Main already uses representation-based instantiation keys, so cannot undo the absent fix.)
@@ -170,8 +170,8 @@ Named lowerer entries on e8ba3d5d81de4d3773c723914fccd4c76248b965:
 
 | Entry | Command                                                                          | Recorded failure line                                                         | Required failing subtests |
 | ----- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------: |
-| 11    | `go test -count=1 ./internal/lower -run '^TestDefiniteAssignmentIsRefused$'`     | `definite_assignment_test.go:22: got <nil>, want definite assignment refusal` |                         4 |
-| 12    | `go test -count=1 ./internal/lower -run '^TestSuppressionDirectivesAreRefused$'` | `suppression_directives_test.go:23: got <nil>, want directive refusal`        |                        24 |
+| 11    | `go test -count=1 ./compiler/lower -run '^TestDefiniteAssignmentIsRefused$'`     | `definite_assignment_test.go:22: got <nil>, want definite assignment refusal` |                         4 |
+| 12    | `go test -count=1 ./compiler/lower -run '^TestSuppressionDirectivesAreRefused$'` | `suppression_directives_test.go:23: got <nil>, want directive refusal`        |                        24 |
 
 Each new command passed without its patch and failed with it in three interleaved rounds. The whole lowerer control passed; each whole-package mutant run failed only its named refusal test family, with all four definite-assignment cases and all twenty-four suppression cases failing. Test sources and fixtures are unchanged. Complete output is in `logs/named-*.log`, and full failure-name inventories are in `whole_lowerer`.
 
@@ -181,8 +181,8 @@ Entry 10 was rechecked after `git fetch origin`: `git merge-base --is-ancestor 1
 
 | Loop | Before (control), best of 3 | After (reverse patch), best of 3 | Instrument                                                                                              |
 | ---- | --------------------------: | -------------------------------: | ------------------------------------------------------------------------------------------------------- |
-| 11   |                      1.766s |                           1.793s | `ADAMIC_GATE_UNCACHED=1 go test -count=1 ./internal/lower -run '^TestDefiniteAssignmentIsRefused$'`     |
-| 12   |                      2.329s |                           2.350s | `ADAMIC_GATE_UNCACHED=1 go test -count=1 ./internal/lower -run '^TestSuppressionDirectivesAreRefused$'` |
+| 11   |                      1.766s |                           1.793s | `ADAMIC_GATE_UNCACHED=1 go test -count=1 ./compiler/lower -run '^TestDefiniteAssignmentIsRefused$'`     |
+| 12   |                      2.329s |                           2.350s | `ADAMIC_GATE_UNCACHED=1 go test -count=1 ./compiler/lower -run '^TestSuppressionDirectivesAreRefused$'` |
 
 11 build flags: commit `e8ba3d5d81de4d3773c723914fccd4c76248b965`; nproc `5`; cgroup cpu.max `400000 100000`; `go version go1.27.1 linux/amd64`; `clang version 20.1.8 (https://github.com/llvm/llvm-project 87f0227cb60147a26a1eeb4fb06e3b505e9c7261)`; Node `v24.19.0`; `go test -count=1`; GOFLAGS ``; `ADAMIC_GATE_UNCACHED=1`. Clean load before/after `5.84 4.08 4.05 1/219 122610` / `5.45 4.03 4.03 1/219 122662`; mutant load before/after `5.45 4.03 4.03 1/219 122663` / `5.45 4.03 4.03 1/219 122713`. These lowerer tests do not build native binaries.
 
@@ -350,7 +350,7 @@ required literal representation and maybe-number read fix.
 refusal of definite assignment with readiness. Its refreshed undo removes only
 recognition of declaration ! tokens, restoring the same uninitialized-read hole.
 The null!/undefined! initializer mechanism stays. The detecting command is now
-`go test -count=1 ./internal/lower -run '^TestDefiniteAssignmentUsesReadiness$'`:
+`go test -count=1 ./compiler/lower -run '^TestDefiniteAssignmentUsesReadiness$'`:
 the mutant reports `0 checked reads, want 1`. The original refusal command and
 all old evidence are preserved under this entry's history.
 

@@ -17,11 +17,11 @@ All 22 replay commands and findings are recorded in evidence/nonnull-roots.json.
 Commands sourced /workspace/adamic-tools/env.sh and wrote output to logs:
 python3 stage3/census/latent/make_overlay.py "$PWD" /tmp/new-expression-nonnull-overlay
 go build -buildvcs=false -overlay=/tmp/new-expression-nonnull-overlay/overlay.json -o /tmp/new-expression-nonnull-replay ./stage3/census/latent/replay/worker
-go test ./internal/lower ./internal/oracle -count=1 -timeout 30m
-go test ./internal/ir ./internal/native ./internal/javascript ./internal/flow ./cmd/adamic -count=1 -timeout 30m
+go test ./compiler/lower ./internal/oracle -count=1 -timeout 30m
+go test ./compiler/ir ./compiler/native ./compiler/javascript ./internal/flow ./cmd/adamic -count=1 -timeout 30m
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -timeout 10m -args -update-counts
 
-Runtime owner review remains limited to the two new independent files internal/native/runtime/uint16_array.c and uint16_array.h, introduced by b50442f2. Existing runtime C files remain unchanged. Initial setup timing was 231.369s; nproc 5 (CPU quota 4). No full repository gate or PR.
+Runtime owner review remains limited to the two new independent files compiler/native/runtime/uint16_array.c and uint16_array.h, introduced by b50442f2. Existing runtime C files remain unchanged. Initial setup timing was 231.369s; nproc 5 (CPU quota 4). No full repository gate or PR.
 
 Post-merge lower and oracle package tests passed in 34.276s and 348.762s. The counts refresh passed in 92.633s with no diff. Full source Node oracle includes the new constructor and Uint16 fixtures and the imported checked non-null fixtures.
 Other post-merge packages passed: ir 46.868s, native 402.877s, flow 185.935s, cmd/adamic 14.655s; JavaScript compiled with no test files. Evidence includes package outputs and individual mutant failure logs. All 22 roots replayed; 18 old constructor assertions reproduced, three remained masked, and Uint16Array reached the next named binary stop.

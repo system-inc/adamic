@@ -3,12 +3,12 @@ package oracle
 import (
 	"bytes"
 	"fmt"
-	"github.com/system-inc/adamic/internal/build_cache"
-	"github.com/system-inc/adamic/internal/compiler_inputs"
+	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/compiler/compiler_inputs"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/compiler/toolchain"
 	"github.com/system-inc/adamic/internal/leak_check"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
-	"github.com/system-inc/adamic/internal/toolchain"
 	"os"
 	"path/filepath"
 	"strings"
@@ -66,8 +66,8 @@ func allocatorSlabProduct(test *testing.T) string {
 			return writeError
 		}
 		snapshot := test.TempDir()
-		// Reads: internal/native_runtime/c/*
-		files, readDirectoryError := os.ReadDir(filepath.Join(repository, "internal/native_runtime/c"))
+		// Reads: compiler/native_runtime/c/*
+		files, readDirectoryError := os.ReadDir(filepath.Join(repository, "compiler/native_runtime/c"))
 		if readDirectoryError != nil {
 			return readDirectoryError
 		}
@@ -75,7 +75,7 @@ func allocatorSlabProduct(test *testing.T) string {
 			if file.IsDir() {
 				continue
 			}
-			data, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c", file.Name()))
+			data, readError := os.ReadFile(filepath.Join(repository, "compiler/native_runtime/c", file.Name()))
 			if readError != nil {
 				return readError
 			}
@@ -208,7 +208,7 @@ func TestAllocatorSlabSizesUndersizeMutant(test *testing.T) {
 // Giving a fresh temporary up before later arguments finish strands it when
 // a later argument throws. Plant that compiler defect only through an overlay.
 var allocatorFreshMutation = build_cache.Mutation{
-	File:   "internal/native/emitter_reuse.go",
+	File:   "compiler/native/emitter_reuse.go",
 	Before: "if slices.Contains(nativeEmitter.owned, value) {\n\t\treturn value\n\t}",
 	After:  "if index := slices.Index(nativeEmitter.owned, value); index >= 0 {\n\t\tnativeEmitter.owned = slices.Delete(nativeEmitter.owned, index, index+1)\n\t\treturn value\n\t}",
 }

@@ -588,7 +588,7 @@ explains their independent Node validation and mutants.
 
 ```sh
 source /workspace/adamic-tools/env.sh
-ADAMIC_GATE_UNCACHED=1 go test -count=1 -timeout 30m ./internal/load ./internal/lower ./internal/native ./internal/oracle ./internal/ir ./internal/flow ./internal/fresh > /tmp/namespaces-final-packages.log 2>&1
+ADAMIC_GATE_UNCACHED=1 go test -count=1 -timeout 30m ./compiler/load ./compiler/lower ./compiler/native ./internal/oracle ./compiler/ir ./internal/flow ./internal/fresh > /tmp/namespaces-final-packages.log 2>&1
 python3 stage3/namespaces/progress-matrix.py --label 'Latest main with closure targets and devirtualization' --scratch /tmp/namespaces-progress-final > /tmp/namespaces-progress-final.log 2>&1
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -timeout 30m -args -update-counts > /tmp/namespaces-final-counts.log 2>&1
 go vet ./... > /tmp/namespaces-final-vet.log 2>&1

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/native"
+	"github.com/system-inc/adamic/compiler/native"
 )
 
 // A number format given an argument out of its range throws Node's RangeError, and a catch takes it,

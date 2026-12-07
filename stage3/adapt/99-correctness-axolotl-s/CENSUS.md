@@ -33,7 +33,7 @@ lower; both restored controls are NotYet. direct-mutant-result.json retains
 the exact diagnostics and source hashes. No finding count substitutes for this
 direct proof.
 
-Current main's internal/lower/class.go:471 and :706 call l.notYet for a field
+Current main's compiler/lower/class.go:471 and :706 call l.notYet for a field
 assignment whose object has this representation. The ruling in documentation/rulings.md:285 and :439 is Refused, with enforcement
 owed by #53r37a3. Adamic explicitly authorized building these splices while
 recording main's current NotYet classification. No production compiler change

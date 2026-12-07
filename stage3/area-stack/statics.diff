@@ -1,7 +1,7 @@
-diff --cc internal/javascript/javascript.go
+diff --cc compiler/javascript/javascript.go
 index ff8bbe46e,e5f363db5..000000000
---- a/internal/javascript/javascript.go
-+++ b/internal/javascript/javascript.go
+--- a/compiler/javascript/javascript.go
++++ b/compiler/javascript/javascript.go
 @@@ -48,27 -48,16 +48,34 @@@ func JavaScriptWith(program *ir.Program
     // A closure is its code and its cells, an instance of its own class so typeof can tell it from an
     // object that happens to have fields of those names.

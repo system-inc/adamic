@@ -4,8 +4,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/system-inc/adamic/compiler/ir"
 	"github.com/system-inc/adamic/internal/fresh"
-	"github.com/system-inc/adamic/internal/ir"
 )
 
 // windowFactory is a factory over the construction window's locals: it allocates o, runs between, and returns

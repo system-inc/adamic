@@ -3,7 +3,7 @@
 // on the same tree with both before owners put back, isJsonEqual's and loadModuleFromExports', read through the
 // compiler host so nothing is copied. Diagnostics compare by file and message, since the lines below each owner move
 // by its growth. It also prints the type stock tsc gives each value the after owners cast, which must be object, the
-// type the checked dictionary view takes (internal/lower/cast_dictionary_view.go).
+// type the checked dictionary view takes (compiler/lower/cast_dictionary_view.go).
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');

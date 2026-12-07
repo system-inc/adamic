@@ -19,7 +19,7 @@ The branch was cut from fetched origin/main
 `165f427eb629dda1b27553bca3c01e0328edcaa2`. Compiler and dependency pins come from
 that ref's meter worktree. The production compiler is unchanged.
 
-The compiler has two Refused prefixes in internal/lower/void_widening.go:
+The compiler has two Refused prefixes in compiler/lower/void_widening.go:
 `a void value at a return site whose function returns ` and
 `a void-returning function at the `. Structural paths and the target type remain
 in the complete text. Its separate structural-depth NotYet is not counted as a

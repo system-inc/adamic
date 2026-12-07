@@ -4,9 +4,9 @@ Loom sizes its C object cache from the size of the C Adamic emits for TypeScript
 
 ## Inputs and box
 
-- Adamic at origin/main `dd5009aa`, built with Go 1.27.1. This page is based on the next commit, `1adfd80b`, which changes none of internal/lower, internal/native, internal/load, cmd/adamic, cmd/adamic-meter, stage3/apply.py or stage3/adapt.
+- Adamic at origin/main `dd5009aa`, built with Go 1.27.1. This page is based on the next commit, `1adfd80b`, which changes none of compiler/lower, compiler/native, compiler/load, cmd/adamic, cmd/adamic-meter, stage3/apply.py or stage3/adapt.
 - TypeScript v6.0.3, `050880ce59e30b356b686bd3144efe24f875ebc8`, adapted by `stage3/apply.sh` (adaptations 00 through 75 at that main).
-- clang 20.1.8, the official LLVM release (`87f0227cb601`), with `native.Flags`' release flags: `-std=c11 -Wall -Wextra -Werror -Wcast-function-type-strict -pedantic -Wno-unused-variable -Wno-unused-but-set-variable -Wno-unused-function -Wno-unused-parameter -Wno-self-assign -ffp-contract=off -fno-optimize-sibling-calls -pthread`, plus `-O0`, `-O1` or `-O2` and `-I internal/native_runtime/c`. Each run is `clang -c` of one emitted file, which is all `adamic build` compiles per program: the runtime is a separately cached archive and isn't counted.
+- clang 20.1.8, the official LLVM release (`87f0227cb601`), with `native.Flags`' release flags: `-std=c11 -Wall -Wextra -Werror -Wcast-function-type-strict -pedantic -Wno-unused-variable -Wno-unused-but-set-variable -Wno-unused-function -Wno-unused-parameter -Wno-self-assign -ffp-contract=off -fno-optimize-sibling-calls -pthread`, plus `-O0`, `-O1` or `-O2` and `-I compiler/native_runtime/c`. Each run is `clang -c` of one emitted file, which is all `adamic build` compiles per program: the runtime is a separately cached archive and isn't counted.
 - Box: Intel Xeon Processor @ 2.10GHz, 4 cores, 15.7 GiB, no swap, Linux 6.18. One measurement at a time, nothing else running. The one-minute load average was 1.0 to 1.3 throughout, which is the measuring clang itself.
 - Seconds are wall clock from `/usr/bin/time -v`, memory is its maximum resident set. Units under 300 KB of C ran three times and the fastest is reported, larger ones once.
 
@@ -24,7 +24,7 @@ The line is `root: arrayFrom(rootFileNames, r => relativeToBuildInfo(r))`, where
 
 - Stock tsc 6.0.3 over the adapted tree, with Adamic's options (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, and `strictBindCallApply` and `useUnknownInCatchVariables`, which tsc's own base config turns off), reports no diagnostic at builder.ts:1246 in any combination.
 - A 12-line repro (`arrayFrom` copied from core.ts, a branded `Path`, a `Set<Path>`) fails under `adamic types` at the same column and passes stock tsc with the same options.
-- Adding only the prelude's iterator lines to that stock run (`internal/load/prelude.d.ts`: `AdamicCollectionIteratorResult<T>`, with `done: true; value: undefined`, merged into `SetIterator.next()` and `MapIterator.next()`) reproduces the TS2345 exactly.
+- Adding only the prelude's iterator lines to that stock run (`compiler/load/prelude.d.ts`: `AdamicCollectionIteratorResult<T>`, with `done: true; value: undefined`, merged into `SetIterator.next()` and `MapIterator.next()`) reproduces the TS2345 exactly.
 
 So the first stop is the prelude's collection-iterator declaration. Inferring `T` from `Iterable<T>` over a `Set<Path>` picks up the `done: true` arm's `undefined`, which every `for...of` and `arrayFrom` over a Set or Map in tsc will meet. Removing that one stop doesn't make tsc measurable: stock tsc with Adamic's options and no Node types still reports 234 diagnostics on the tree, and 135 with `noUncheckedIndexedAccess` off. Those are #k881crd's. Measuring real tsc needs the iterator declaration fixed, then the remaining option diagnostics (the 87 TS2345, 49 TS18048, 25 TS2412 and 16 TS2375 are, by their codes, most likely `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`; that's inference) and sys.ts's 46 TS2591 Node-typing gaps adapted or fixed, then whatever lowering finds next.
 

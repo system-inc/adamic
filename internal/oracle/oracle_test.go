@@ -17,15 +17,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/child_guard"
-	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/javascript"
+	"github.com/system-inc/adamic/compiler/ir"
+	"github.com/system-inc/adamic/compiler/javascript"
+	"github.com/system-inc/adamic/compiler/load"
+	"github.com/system-inc/adamic/compiler/lower"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/compiler/toolchain"
 	"github.com/system-inc/adamic/internal/leak_check"
-	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
-	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/testing/child_guard"
 )
 
 // repository is the repository's root, from this package's directory.
@@ -37,17 +37,17 @@ const repository = "../.."
 // 07_modules/main.ts reads geometry.ts beside it, and request.a reads module.a.
 // Reads: cmd/adamic/testdata/*
 // Reads: cmd/adamic/testdata/wasi/request.a
-// Reads: internal/load/testdata/*
-// Reads: internal/load/testdata/0.1/compile/01_hello.ts
-// Reads: internal/load/testdata/0.1/compile/02_fizzbuzz.ts
-// Reads: internal/load/testdata/0.1/compile/03_shapes.ts
-// Reads: internal/load/testdata/0.1/compile/04_closures.ts
-// Reads: internal/load/testdata/0.1/compile/05_wordcount.ts
-// Reads: internal/load/testdata/0.1/compile/06_stack.ts
-// Reads: internal/load/testdata/0.1/compile/07_modules/main.ts
-// Reads: internal/load/testdata/0.1/compile/08_results.ts
-// Reads: internal/load/testdata/0.1/compile/09_tree.ts
-// Reads: internal/load/testdata/0.1/compile/10_unicode.ts
+// Reads: compiler/load/testdata/*
+// Reads: compiler/load/testdata/0.1/compile/01_hello.ts
+// Reads: compiler/load/testdata/0.1/compile/02_fizzbuzz.ts
+// Reads: compiler/load/testdata/0.1/compile/03_shapes.ts
+// Reads: compiler/load/testdata/0.1/compile/04_closures.ts
+// Reads: compiler/load/testdata/0.1/compile/05_wordcount.ts
+// Reads: compiler/load/testdata/0.1/compile/06_stack.ts
+// Reads: compiler/load/testdata/0.1/compile/07_modules/main.ts
+// Reads: compiler/load/testdata/0.1/compile/08_results.ts
+// Reads: compiler/load/testdata/0.1/compile/09_tree.ts
+// Reads: compiler/load/testdata/0.1/compile/10_unicode.ts
 var fixtures = []struct {
 	path   string
 	lowers bool
@@ -229,16 +229,16 @@ var fixtures = []struct {
 	{"internal/oracle/testdata/library_for_in_live.a", true, false},
 	{"internal/oracle/testdata/library_globals.a", true, false},
 	{"internal/oracle/testdata/library_globals_typeof.a", true, false},
-	{"internal/load/testdata/0.1/compile/01_hello.ts", true, false},
-	{"internal/load/testdata/0.1/compile/02_fizzbuzz.ts", true, false},
-	{"internal/load/testdata/0.1/compile/03_shapes.ts", true, false},
-	{"internal/load/testdata/0.1/compile/04_closures.ts", true, false},
-	{"internal/load/testdata/0.1/compile/05_wordcount.ts", true, false},
-	{"internal/load/testdata/0.1/compile/06_stack.ts", true, false},
-	{"internal/load/testdata/0.1/compile/07_modules/main.ts", true, false},
-	{"internal/load/testdata/0.1/compile/08_results.ts", true, false},
-	{"internal/load/testdata/0.1/compile/09_tree.ts", true, false},
-	{"internal/load/testdata/0.1/compile/10_unicode.ts", true, false},
+	{"compiler/load/testdata/0.1/compile/01_hello.ts", true, false},
+	{"compiler/load/testdata/0.1/compile/02_fizzbuzz.ts", true, false},
+	{"compiler/load/testdata/0.1/compile/03_shapes.ts", true, false},
+	{"compiler/load/testdata/0.1/compile/04_closures.ts", true, false},
+	{"compiler/load/testdata/0.1/compile/05_wordcount.ts", true, false},
+	{"compiler/load/testdata/0.1/compile/06_stack.ts", true, false},
+	{"compiler/load/testdata/0.1/compile/07_modules/main.ts", true, false},
+	{"compiler/load/testdata/0.1/compile/08_results.ts", true, false},
+	{"compiler/load/testdata/0.1/compile/09_tree.ts", true, false},
+	{"compiler/load/testdata/0.1/compile/10_unicode.ts", true, false},
 	{"internal/oracle/testdata/strings.a", true, false},
 	{"internal/oracle/testdata/string_build_caches.a", true, false},
 	{"internal/oracle/testdata/string_build_padding.a", true, false},

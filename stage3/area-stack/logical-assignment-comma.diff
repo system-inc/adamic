@@ -1,7 +1,7 @@
-diff --cc internal/lower/expression.go
+diff --cc compiler/lower/expression.go
 index ce4d1f6f4,000e91f12..000000000
---- a/internal/lower/expression.go
-+++ b/internal/lower/expression.go
+--- a/compiler/lower/expression.go
++++ b/compiler/lower/expression.go
 @@@ -609,18 -508,9 +609,24 @@@ func (l *lowering) enumNeverValue(node
         return ir.TypeOf{Value: operand, Null: null}, nil
     case ast.KindBinaryExpression:
@@ -27,17 +27,17 @@ index ce4d1f6f4,000e91f12..000000000
         if binary.OperatorToken.Kind == ast.KindQuestionQuestionToken {
             return l.coalesce(node)
         }
-diff --cc internal/lower/logical_assignment.go
+diff --cc compiler/lower/logical_assignment.go
 index ad567e031,924af7adb..000000000
---- a/internal/lower/logical_assignment.go
-+++ b/internal/lower/logical_assignment.go
+--- a/compiler/lower/logical_assignment.go
++++ b/compiler/lower/logical_assignment.go
 @@@ -2,117 -2,168 +2,284 @@@ package lowe
 
   import (
     "github.com/microsoft/TypeScript/tsc/shim/ast"
 ++<<<<<<< HEAD
  +  "github.com/microsoft/TypeScript/tsc/shim/checker"
- +  "github.com/system-inc/adamic/internal/ir"
+ +  "github.com/system-inc/adamic/compiler/ir"
  +)
  +
  +func logicalAssignment(kind ast.Kind) bool {
@@ -150,7 +150,7 @@ index ad567e031,924af7adb..000000000
  +  }
  +  return assignment, nil
 ++=======
-+   "github.com/system-inc/adamic/internal/ir"
++   "github.com/system-inc/adamic/compiler/ir"
 + )
 +
 + func logicalAssignment(operator ast.Kind) bool {
@@ -316,10 +316,10 @@ index ad567e031,924af7adb..000000000
 +   }
 ++>>>>>>> 0a613ddf8 (Lower logical OR assignment with one saved reference and a conditional write)
   }
-diff --cc internal/lower/refusals.go
+diff --cc compiler/lower/refusals.go
 index f259ebec2,b1e4336f2..000000000
---- a/internal/lower/refusals.go
-+++ b/internal/lower/refusals.go
+--- a/compiler/lower/refusals.go
++++ b/compiler/lower/refusals.go
 @@@ -32,8 -34,11 +32,16 @@@ var refusals = map[ast.Kind]refusal
 
   // refusedOperators are binary operators 0.1 refuses.
@@ -337,10 +337,10 @@ index f259ebec2,b1e4336f2..000000000
   }
 
   // refuse walks a module for what 0.1 refuses and returns the first, with where it is and the fix.
-diff --cc internal/native/slots.go
+diff --cc compiler/native/slots.go
 index f72e935bc,232e87fb5..000000000
---- a/internal/native/slots.go
-+++ b/internal/native/slots.go
+--- a/compiler/native/slots.go
++++ b/compiler/native/slots.go
 @@@ -15,7 -14,7 +15,11 @@@ func slotted(valueType ir.Type, value s
         return fmt.Sprintf("adamic_maybe_number_pack(%s)", value)
     }

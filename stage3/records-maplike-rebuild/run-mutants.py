@@ -11,7 +11,7 @@ logs.mkdir(parents=True, exist_ok=True)
 
 
 def text(file):
-    return (root / ('internal/lower/' + file)).read_text()
+    return (root / ('compiler/lower/' + file)).read_text()
 
 
 def replace(file, before, after):
@@ -59,12 +59,12 @@ for name, files, test, witness in mutants:
         assert source != text(file), name
         modified = logs / (name + '-' + file)
         modified.write_text(source)
-        replacements[str(root / ('internal/lower/' + file))] = str(modified)
+        replacements[str(root / ('compiler/lower/' + file))] = str(modified)
     overlay = logs / (name + '.json')
     overlay.write_text(json.dumps({'Replace': replacements}))
     log = logs / (name + '.log')
     with log.open('w') as output:
-        result = subprocess.run(['go', 'test', '-overlay', str(overlay), './internal/lower', '-run', '^' + test + '$', '-count=1', '-timeout', '10m'], cwd=root, stdout=output, stderr=subprocess.STDOUT)
+        result = subprocess.run(['go', 'test', '-overlay', str(overlay), './compiler/lower', '-run', '^' + test + '$', '-count=1', '-timeout', '10m'], cwd=root, stdout=output, stderr=subprocess.STDOUT)
     observed = log.read_text()
     if result.returncode == 0 or witness not in observed:
         raise AssertionError((name, result.returncode, observed))

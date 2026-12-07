@@ -377,7 +377,7 @@ in a separate uncommitted source copy; no adaptation or compiler edit.
 
 Fresh scratch started from front-3 0059e65c. Convention 22fd701a was not an
 ancestor and its merge conflicted in 28 files, including
-internal/lower/lowering_non_null.go, closure emission/runtime, record and array handling.
+compiler/lower/lowering_non_null.go, closure emission/runtime, record and array handling.
 The merge was resolved in scratch before the subsequent user instruction to
 leave these conflicts to compiler/front-3's merger. No compiler source or merge
 is pushed. The user instruction now supersedes continuing this scratch.
@@ -1146,7 +1146,7 @@ native-sorted-array-brand.a still refuses at 7:12 with adamic/no-unchecked-cast.
 Node prints `2\n`, exit 0, empty stderr. No native binary/output was emitted,
 so the native comparison and native-output byte mutant could not run.
 
-Focused `go test ./internal/lower -run TestPhantomArray -count=1` fails (1.171s).
+Focused `go test ./compiler/lower -run TestPhantomArray -count=1` fails (1.171s).
 Required and optional brand cast tests hit the same legacy cast refusal; other
 proof-boundary tests receive that refusal instead of their expected diagnostics.
 See evidence/front14/tests.log for every failure. No focused test pass is claimed.
@@ -2521,8 +2521,8 @@ scratch/parser-proof. That branch has never been pushed.
    with exit 2. Git reported "Should not be doing an octopus."
 2. A sequential merge of taste fast-forwarded successfully.
 3. The sequential flag-enums merge conflicted in four files:
-   internal/lower/lowering_class_inheritance.go, internal/lower/lower.go,
-   internal/lower/refusals.go and internal/oracle/counts.md.
+   compiler/lower/lowering_class_inheritance.go, compiler/lower/lower.go,
+   compiler/lower/refusals.go and internal/oracle/counts.md.
 4. I stopped without resolving these conflicts. Namespaces and nested
    functions were not subsequently merged. The scratch tree is still in its
    conflicted merge state; it is not a buildable four-feature compiler.

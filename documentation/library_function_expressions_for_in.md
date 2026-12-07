@@ -98,13 +98,13 @@ After:
 
 All test output was written to files. Commands and results:
 
-- `go test ./internal/lower -count=1`: passed, 1.886s before the final optional-field boundary addition.
+- `go test ./compiler/lower -count=1`: passed, 1.886s before the final optional-field boundary addition.
 - `go test ./internal/oracle -count=1 -run 'TestNativeAgreesWithNode/internal/oracle/testdata/library_' -timeout 10m`: passed, 5.739s, including Node source, JavaScript backend, sanitized native, release native, and leak checks.
 - `go test ./internal/oracle -run TestCountsAreRecorded -count=1 -timeout 30m -args -update-counts`: passed, 122.577s. The new function, enumeration, and global fixtures allocate/free 56/56, 74/74, and 5/5 respectively; zero region-held values.
 - `gofmt -l cmd internal`: empty output.
 - `go vet ./...`: empty output, exit 0.
 - `go test -count=1 -timeout 30m ./...`: the initial full invocation exited 1 solely because TestEveryWriteIsRecordedAndKnown did not recognize the three new IR nodes. All other packages passed, including the full oracle (759.146s), native (263.674s), flow (158.248s), and all six stage1/cohere packages. After adding the slice integration hook, fresh/lower and the filtered feature oracles were rerun and passed. The full 13-minute suite was not repeated after that hook; this report does not claim a clean single full-gate invocation on the final tree. The original full-gate log is /tmp/adamic-language-gate.log; corrected integration and oracle logs are /tmp/adamic-language-integration.log and /tmp/adamic-language-final-oracle.log.
-- `go test ./internal/fresh ./internal/lower -count=1 -timeout 10m`: passed after the missing IR integration hook was added, fresh 41.082s, lower 11.138s.
+- `go test ./internal/fresh ./compiler/lower -count=1 -timeout 10m`: passed after the missing IR integration hook was added, fresh 41.082s, lower 11.138s.
 - The filtered feature oracle command above was repeated after that hook: passed, 22.684s.
 
 One temporary source mutant was run for each feature and restored immediately afterward. Each

@@ -12,7 +12,7 @@ import (
 // f(null) for f(x: number | null = 1) printed 1 where Node prints null, on every backend (Codex
 // 01a1c449). number | null, string | null, a default with an effect that must run once, for undefined
 // only, and a control whose parameters hold no null each agree with Node natively, sanitized and on
-// JavaScript. The mutant in internal/lower/parameter-default-null.mutants.md, ?? restored, turns the
+// JavaScript. The mutant in compiler/lower/parameter-default-null.mutants.md, ?? restored, turns the
 // first three red.
 func TestParameterDefaultNullAgrees(test *testing.T) {
 	test.Parallel()

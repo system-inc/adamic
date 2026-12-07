@@ -319,12 +319,12 @@ func children(packagePath, parent string) ([]string, error) {
 			return paths, globError
 		}
 	}
-	if strings.HasSuffix(packagePath, "/internal/native") {
+	if strings.HasSuffix(packagePath, "/compiler/native") {
 		switch parent {
 		case "TestNormalizeMatchesNode":
-			return literalChildren("internal/native/normalize_test.go", parent)
+			return literalChildren("compiler/native/normalize_test.go", parent)
 		case "TestStringIndexMatchesNode":
-			return literalChildren("internal/native/string_index_test.go", parent)
+			return literalChildren("compiler/native/string_index_test.go", parent)
 		}
 	}
 	return nil, nil
@@ -796,7 +796,7 @@ func shard(index, count int, out, scratch string, resume bool) (shardError error
 		if createError != nil {
 			return createError
 		}
-		code := runCommand("gofmt", []string{"-l", "cmd", "internal"}, temp, file)
+		code := runCommand("gofmt", []string{"-l", "cmd", "compiler", "internal", "testing"}, temp, file)
 		if closeError := file.Close(); closeError != nil {
 			summary.Errors = append(summary.Errors, closeError.Error())
 		}

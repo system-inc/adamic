@@ -15,7 +15,7 @@ import (
 // compilerNames are the C compilers a Go file can run by name.
 var compilerNames = []string{"clang", "clang++", "cc", "gcc"}
 
-// compilerSites are the functions outside internal/native and internal/native_runtime that name a C compiler, each with
+// compilerSites are the functions outside compiler/native and compiler/native_runtime that name a C compiler, each with
 // why it may: every product a test builds by compiling C goes through Build, BuildFlags or BuildTsGo, which give clang
 // no absolute path to read. A product site that ran clang itself kept its build directory in a sanitized binary's
 // globals, random per build, twice (landable-15's markdown list layout, landable-18's malformed events). A version
@@ -51,10 +51,10 @@ var compilerSites = map[string]string{
 	"cmd/adamic-test262/corpus_test.go:TestMiniRunner":                                         "skips when clang is missing; compiles nothing",
 	"cmd/adamic-test262/engine.go:attempt":                                                     "test262's runner links each case into its own run directory, never a product",
 	"cmd/adamic-test262/run_test.go:TestProgramCpuDeadline":                                    "compiles a fixture into a t.TempDir(), never a product",
-	"internal/build_cache/precise_machine_test.go:TestWhatABuildReadsOfTheMachineIsKeyed":      "a fake system directory's cc link, a path in a trace; nothing runs",
-	"internal/build_cache/precise_test.go:TestWhatABuildOnlyLooksForOrRunsThroughALinkIsKeyed": "a fake tools directory's clang script, run through a link in a trace; nothing compiles",
-	"internal/toolchain/toolchain_test.go:TestAToolsCompilersAreClangUnlessTheCallerNamesOne":  "checks Env names clang and clang++ as CC and CXX; compiles nothing",
-	"internal/lower/agree_test.go:TestNativeAgreementLeanBuildIsBuildsBytes":                   "finds the clang native.Build runs, to hand native.BuildLean that one by its path and prove the lean binary is Build's bytes; compiles through native alone",
+	"compiler/build_cache/precise_machine_test.go:TestWhatABuildReadsOfTheMachineIsKeyed":      "a fake system directory's cc link, a path in a trace; nothing runs",
+	"compiler/build_cache/precise_test.go:TestWhatABuildOnlyLooksForOrRunsThroughALinkIsKeyed": "a fake tools directory's clang script, run through a link in a trace; nothing compiles",
+	"compiler/toolchain/toolchain_test.go:TestAToolsCompilersAreClangUnlessTheCallerNamesOne":  "checks Env names clang and clang++ as CC and CXX; compiles nothing",
+	"compiler/lower/agree_test.go:TestNativeAgreementLeanBuildIsBuildsBytes":                   "finds the clang native.Build runs, to hand native.BuildLean that one by its path and prove the lean binary is Build's bytes; compiles through native alone",
 	"internal/fuzz/checkout.go:tryFile":                                                        "the fuzzer compiles each case into its own scratch directory, never a product",
 	"internal/oracle/runtimes_test.go:TestARuntimeProductKeyIsTheSameThroughEitherLink":        "finds clang to reach it through two links and key a runtime; compiles nothing",
 	"internal/oracle/counts_test.go:countKeptMeasurements":                                     "resolves clang to key the kept count product by its version report; compiles nothing",
@@ -63,11 +63,11 @@ var compilerSites = map[string]string{
 	"internal/oracle/wasi_test.go:TestWasiRunnerCatchesMutants":                                "the WASI SDK's clang, into a t.TempDir(), never a product",
 
 	// build_cache's compiler report tests read a real clang's version under a cross triple (#5xsd2ha).
-	"internal/build_cache/compiler_report_test.go:compilerReportBuild":                                       "finds the real clang whose version report a test reads under a cross triple, with that triple's config beside it or named; compiles nothing",
-	"internal/build_cache/compiler_report_test.go:TestACompilerReportReadsTheBuildsTriplesConfigBesideClang": "hard links or copies clang beside a config to read its version report there; compiles nothing",
+	"compiler/build_cache/compiler_report_test.go:compilerReportBuild":                                       "finds the real clang whose version report a test reads under a cross triple, with that triple's config beside it or named; compiles nothing",
+	"compiler/build_cache/compiler_report_test.go:TestACompilerReportReadsTheBuildsTriplesConfigBesideClang": "hard links or copies clang beside a config to read its version report there; compiles nothing",
 }
 
-// Every Go file outside internal/native and internal/native_runtime, which compile through their own functions, that
+// Every Go file outside compiler/native and compiler/native_runtime, which compile through their own functions, that
 // names a C compiler does so in a function compilerSites gives a reason for: a new product site that runs clang itself
 // reds here, where a grep for one call shape let the second one through (#rmmw95x). Each reason is a judgment, so a new
 // site is one someone made. A listed function that no longer names a compiler reds too, so the list says what is.
@@ -92,8 +92,8 @@ func TestEveryCCompilerRunsThroughNative(test *testing.T) {
 		relative = filepath.ToSlash(relative)
 		if entry.IsDir() {
 			if relative == "cohere" ||
-				relative == "internal/native" ||
-				relative == "internal/native_runtime" ||
+				relative == "compiler/native" ||
+				relative == "compiler/native_runtime" ||
 				relative == "internal/compiler_census" ||
 				entry.Name() == "testdata" ||
 				entry.Name() == "node_modules" ||

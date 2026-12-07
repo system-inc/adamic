@@ -13,7 +13,7 @@ import (
 )
 
 // productClangRoots are the trees whose Go files build products.
-var productClangRoots = []string{"internal", "cmd", "stage2", "stage3"}
+var productClangRoots = []string{"compiler", "internal", "testing", "cmd", "stage2", "stage3"}
 
 // bareProductClang is each function, in a file that builds a product, that runs clang by name itself rather than
 // through native's clangIn: how many such calls it holds, and why it may. clangIn maps the compiler's installation and
@@ -25,7 +25,7 @@ var bareProductClang = map[string]struct {
 	calls  int
 	reason string
 }{
-	"internal/native/timers_test.go:timerBuildBare": {
+	"compiler/native/timers_test.go:timerBuildBare": {
 		1,
 		"the reproducibility pin's mutant: it must stay bare so TestTimerMutantProductPinCatchesBareClang can show the pin fails",
 	},
@@ -43,9 +43,9 @@ var productCommandCalls = map[string]int{
 // In a Go file that builds a product (it names build_cache.Product or build_cache.Inputs), no function runs clang or
 // clang++ by name itself unless bareProductClang gives it a reason: a product's clang runs through native's clangIn,
 // which maps the tools root out of the bytes as every native product's compile does.
-// TestEveryCCompilerRunsThroughNative reads every name of a compiler but skips internal/native, and lists product
+// TestEveryCCompilerRunsThroughNative reads every name of a compiler but skips compiler/native, and lists product
 // builders that map their own directories; this reads the one shape that escapes the tools-root maps, in
-// internal/native too, so a new bare call reds at its own change. A listed function whose count no longer matches reds
+// compiler/native too, so a new bare call reds at its own change. A listed function whose count no longer matches reds
 // too, so the list says what is. Mutant: a bare toolchain.CommandIn(..., "clang", ...) added to a product file.
 func TestProductClangRunsThroughClangIn(test *testing.T) {
 	test.Parallel()

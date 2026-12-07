@@ -10,20 +10,20 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/system-inc/adamic/internal/toolchain"
-	"github.com/system-inc/adamic/internal/tracked"
+	"github.com/system-inc/adamic/compiler/toolchain"
+	"github.com/system-inc/adamic/testing/tracked"
 )
 
 // Compiler is the compiler's packages, by repository directory: what a compiler consumer depends on. A change to any
-// of them selects every consumer. internal/native_runtime is the C runtime every native program links, so a change to
+// of them selects every consumer. compiler/native_runtime is the C runtime every native program links, so a change to
 // its C selects them too.
 var Compiler = []string{
-	"internal/load",
-	"internal/lower",
-	"internal/native",
-	"internal/native_runtime",
-	"internal/javascript",
-	"internal/ir",
+	"compiler/load",
+	"compiler/lower",
+	"compiler/native",
+	"compiler/native_runtime",
+	"compiler/javascript",
+	"compiler/ir",
 	"internal/flow",
 	"cmd/adamic",
 }
@@ -34,7 +34,8 @@ var Compiler = []string{
 // commands are no reference to it.
 var (
 	compilerImport = regexp.MustCompile(
-		`github\.com/system-inc/adamic/internal/(?:load|lower|native|javascript|ir|flow)|oracle/adamic|ADAMIC_(?:BIN|BINARY)|"adamic"`,
+		`github\.com/system-inc/adamic/(?:compiler/(?:load|lower|native|javascript|ir)|internal/flow)` +
+			`|oracle/adamic|ADAMIC_(?:BIN|BINARY)|"adamic"`,
 	)
 	compilerDriver = regexp.MustCompile(`cmd/adamic`)
 	launch         = regexp.MustCompile(`"os/exec"|os\.StartProcess|syscall\.Exec`)

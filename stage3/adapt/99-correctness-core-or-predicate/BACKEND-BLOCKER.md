@@ -34,7 +34,7 @@ These controls distinguish the instantiated generic checked-claim stop from
 the full group's independent rest-overload stop.
 
 The reported checked-claim wording is emitted by
-internal/lower/predicates_branded.go in brandedCall (line 182 on this base). This report
+compiler/lower/predicates_branded.go in brandedCall (line 182 on this base). This report
 does not propose relaxing that check or changing the binder invariant.
 
 PROOF-EVIDENCE.tar.gz contains witness-before, witness-after, witness-helpers,

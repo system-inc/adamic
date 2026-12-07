@@ -3,7 +3,7 @@ package oracle
 import (
 	"testing"
 
-	"github.com/system-inc/adamic/internal/build_cache"
+	"github.com/system-inc/adamic/compiler/build_cache"
 	"github.com/system-inc/adamic/internal/program_source"
 )
 

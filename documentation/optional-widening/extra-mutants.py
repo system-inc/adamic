@@ -1,6 +1,6 @@
 from pathlib import Path
 import subprocess
-p=Path('internal/lower/lowering_optional_widening.go');original=p.read_text()
+p=Path('compiler/lower/lowering_optional_widening.go');original=p.read_text()
 mutants={
  'skip-nested': ('if found := l.optionalWidened(l.checker.GetTypeOfSymbol(declared), l.checker.GetTypeOfSymbol(property), nil, visited); found != nil {','if found := (*optionalWidening)(nil); found != nil {','TestOptionalWideningRefused/(nested|generic)$'),
  'reject-class': ('property.Flags&ast.SymbolFlagsOptional != 0 && !isClassInstance(source)','property.Flags&ast.SymbolFlagsOptional != 0','TestOptionalWideningAllowed/class$'),
@@ -13,6 +13,6 @@ for name,(old,new,pattern) in mutants.items():
  try:
   p.write_text(original.replace(old,new,1))
   with open('/tmp/optional-widening-mutant-'+name+'.log','w') as log:
-   result=subprocess.run(['go','test','./internal/lower','-run',pattern,'-count=1'],stdout=log,stderr=subprocess.STDOUT)
+   result=subprocess.run(['go','test','./compiler/lower','-run',pattern,'-count=1'],stdout=log,stderr=subprocess.STDOUT)
   print(name,'exit',result.returncode,flush=True)
  finally: p.write_text(original)

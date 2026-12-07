@@ -9,13 +9,13 @@ import tempfile
 root = Path(__file__).resolve().parent.parent
 logs = Path('/tmp/notyet-statics-mutants')
 logs.mkdir(exist_ok=True)
-class_path = root / 'internal/lower/lowering_class.go'
-static_path = root / 'internal/lower/lowering_class_static.go'
-expression_path = root / 'internal/lower/expression.go'
+class_path = root / 'compiler/lower/lowering_class.go'
+static_path = root / 'compiler/lower/lowering_class_static.go'
+expression_path = root / 'compiler/lower/expression.go'
 class_source = class_path.read_text()
 static_source = static_path.read_text()
 expression_source = expression_path.read_text()
-javascript_path = root / 'internal/javascript/javascript.go'
+javascript_path = root / 'compiler/javascript/javascript.go'
 javascript_source = javascript_path.read_text()
 guard = '\t// A structural signature identifies neither the static side nor an instance.'
 old_guard = '''\tif len(lowering.staticGlobals) > 0 && method != nil && len(method.Declarations()) > 0 && method.Declarations()[0].Kind == ast.KindMethodSignature {

@@ -5,7 +5,7 @@ never a list of its values made ahead (documentation/rulings.md, the generators 
 This page says what stage 0 lowers today, what stays not yet built and why, and the rules the frame
 keeps. It is held by `internal/oracle/generators_test.go` (every program in
 `internal/oracle/testdata/generators/` against Node natively, sanitized and on JavaScript, and leak
-checked) and `internal/lower/generators_test.go` (every form below that stays not yet built).
+checked) and `compiler/lower/generators_test.go` (every form below that stays not yet built).
 
 ## What lowers
 

@@ -12,7 +12,7 @@ and exit 70. The runtime's key reads adamic.h's bytes, so the edited header is a
 
 ## M1. The inline write drops its bounds check
 
-File: internal/native_runtime/c/adamic.h, `adamic_array_set`.
+File: compiler/native_runtime/c/adamic.h, `adamic_array_set`.
 
 Old:
 

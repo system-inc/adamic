@@ -1,0 +1,11 @@
+diff --git a/compiler/lower/lowering_first_link_passes.go b/compiler/lower/lowering_first_link_passes.go
+--- a/compiler/lower/lowering_first_link_passes.go
++++ b/compiler/lower/lowering_first_link_passes.go
+@@ -377,7 +377,6 @@
+ 	if !lowering.firstLinkTraps {
+ 		return
+ 	}
+-	lowering.firstLinkStubHelpers()
+ 	if lowering.unlowerable != nil {
+ 		var kept error
+ 		for _, stop := range lowering.firstLinkUnlowerables {

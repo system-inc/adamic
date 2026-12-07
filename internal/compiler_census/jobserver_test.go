@@ -15,20 +15,20 @@ import (
 )
 
 const (
-	nativePath      = "github.com/system-inc/adamic/internal/native"
-	runtimePath     = "github.com/system-inc/adamic/internal/native_runtime"
-	ccjobserverPath = "github.com/system-inc/adamic/internal/compiler_job_server"
+	nativePath      = "github.com/system-inc/adamic/compiler/native"
+	runtimePath     = "github.com/system-inc/adamic/compiler/native_runtime"
+	ccjobserverPath = "github.com/system-inc/adamic/compiler/compiler_job_server"
 )
 
 // nativeBuilds are the functions that run clang under the process's jobserver (native_runtime.UseJobserver), by the
-// package that holds them: internal/native's builds of a program, and internal/native_runtime's of its archive and the
+// package that holds them: compiler/native's builds of a program, and compiler/native_runtime's of its archive and the
 // header scan behind a request.
 var nativeBuilds = map[string][]string{
 	nativePath:  {"Build", "BuildFlags", "BuildSharedProbe", "BuildTsGo", "BuildSplitTsGo"},
 	runtimePath: {"RuntimeLibrary", "RuntimeLibraryForSource", "RuntimeRequestFor"},
 }
 
-// Every package that builds C through native or native_runtime imports internal/compiler_job_server, so its builds
+// Every package that builds C through native or native_runtime imports compiler/compiler_job_server, so its builds
 // compile under the jobserver Loom names (#yzwm4rj): neither reads the environment for it, so a package that calls a
 // native build without the import would build unbounded under Loom. A call from a package's own code needs the import
 // in its own code, since its binary links no test file; a call from its tests needs it in any of its files. A package
@@ -57,7 +57,7 @@ func TestEveryNativeBuildIsBoundedByTheProcessJobserver(test *testing.T) {
 		relative = filepath.ToSlash(relative)
 		if entry.IsDir() {
 			if relative == "cohere" ||
-				relative == "internal/compiler_job_server" ||
+				relative == "compiler/compiler_job_server" ||
 				entry.Name() == "testdata" ||
 				entry.Name() == "node_modules" ||
 				strings.HasPrefix(entry.Name(), ".") && relative != "." {
@@ -68,8 +68,8 @@ func TestEveryNativeBuildIsBoundedByTheProcessJobserver(test *testing.T) {
 		// native's and native_runtime's own files build through their own functions, under the jobserver they're handed
 		// or the process's.
 		if !strings.HasSuffix(relative, ".go") ||
-			filepath.ToSlash(filepath.Dir(relative)) == "internal/native" ||
-			filepath.ToSlash(filepath.Dir(relative)) == "internal/native_runtime" {
+			filepath.ToSlash(filepath.Dir(relative)) == "compiler/native" ||
+			filepath.ToSlash(filepath.Dir(relative)) == "compiler/native_runtime" {
 			return nil
 		}
 		files := token.NewFileSet()
@@ -98,7 +98,7 @@ func TestEveryNativeBuildIsBoundedByTheProcessJobserver(test *testing.T) {
 					found.importsCode = true
 				}
 			case nativePath, runtimePath:
-				name := strings.TrimPrefix(importPath, "github.com/system-inc/adamic/internal/")
+				name := strings.TrimPrefix(importPath, "github.com/system-inc/adamic/compiler/")
 				if imported.Name != nil {
 					name = imported.Name.Name
 				}

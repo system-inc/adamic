@@ -107,7 +107,7 @@ roots, exit 0. Both ordinary binder rows agree on each side: baseline is
 Refused at core.ts:1326:26; the measured candidate reaches NotYet at
 core.ts:1364:29, assign's hasProperty(arg, p). The exact source is recorded in
 record-tables-candidate-probe.json. (*lowering).detachedOwnRefusal constructs
-this NotYet in internal/lower/detached_own.go:94. This is a binder observation,
+this NotYet in compiler/lower/detached_own.go:94. This is a binder observation,
 not a claim that the amended 73-root census has been completed.
 
 STOP before construction: the public declaration is byte-identical, but the

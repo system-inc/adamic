@@ -144,7 +144,7 @@ export function assign<T extends object>(t: T, ...args: (T | undefined)[]): T {
 ```
 
 The unchanged rule is (*lowering).detachedOwnRefusal, declared at
-internal/lower/detached_own.go:69, constructing this NotYet at line 94:
+compiler/lower/detached_own.go:69, constructing this NotYet at line 94:
 `a non-object representation passed through an opaque object parameter`.
 It is registered as ordinal 900 at line 144. The opaque object slot requires
 an Object representation; this branch stops when representation is unknown

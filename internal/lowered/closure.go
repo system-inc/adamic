@@ -13,12 +13,12 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/compiler/toolchain"
 )
 
 // loweringEntry is the lowering's two packages, whose Go closure go list computes: what a test that lowers links of the
-// compiler, never internal/native or internal/javascript.
-var loweringEntry = []string{"./internal/load", "./internal/lower"}
+// compiler, never compiler/native or compiler/javascript.
+var loweringEntry = []string{"./compiler/load", "./compiler/lower"}
 
 // ownPackage is this package, which builds the product: its files are keyed beside the closure, its tests are not.
 const ownPackage = "./internal/lowered"

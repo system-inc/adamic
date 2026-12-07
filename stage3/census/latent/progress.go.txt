@@ -4,7 +4,7 @@ package lower
 import (
 	"encoding/json"
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
-	"github.com/system-inc/adamic/internal/load"
+	"github.com/system-inc/adamic/compiler/load"
 	"os"
 	"time"
 )

@@ -38,7 +38,7 @@ The continuation compared all 173 existing counted rows with pre-inheritance mai
 
 Mutants that ignored escaping overrides triggered ASan on an object stored beyond its temporary region. A mutant that omitted the shared consumption convention leaked under LeakSanitizer. Following only the static target for a global move produced a null access caught by UBSan and Node exit parity. Restoring either blanket optimizer guard failed the plan test. The optimization step used native and lowering package tests, filtered oracles and the complete counts update. The final full gate below verifies the combined implementation.
 
-Outside the original lowering/native territory, this continuation updates `internal/oracle/class_inheritance_test.go` to register the memory fixture, `internal/oracle/testdata/class_inheritance_memory.a` to exercise dynamic ownership, and `internal/oracle/counts.md` to record measurements. `internal/native/emit.go` has small integration changes for joined region arguments and constructor allocation, and moves the final field-store temporary rather than retaining and releasing it. `documentation/inheritance.md` is the reader-facing report.
+Outside the original lowering/native territory, this continuation updates `internal/oracle/class_inheritance_test.go` to register the memory fixture, `internal/oracle/testdata/class_inheritance_memory.a` to exercise dynamic ownership, and `internal/oracle/counts.md` to record measurements. `compiler/native/emit.go` has small integration changes for joined region arguments and constructor allocation, and moves the final field-store temporary rather than retaining and releasing it. `documentation/inheritance.md` is the reader-facing report.
 
 ## Generic hierarchies
 
@@ -50,7 +50,7 @@ The generic oracle covers number, string, boolean, object and array fields, base
 
 Collapsing the class cache to representation labels failed the separate-layout assertion for object fields. Comparing descriptors instead of erased identities changed Node/native ancestor results with both exiting successfully. Omitting base substitution failed the generic layout test. Native and lowering package tests, filtered oracles, vet and the complete counts update passed; all 173 pre-branch rows still have no regression.
 
-Additional integration files for this step are `internal/ir/ir.go` (erased identity metadata), `internal/javascript/javascript.go` (matching erased ancestry tests), and `internal/native_runtime/c/adamic.h` (the descriptor identity). The oracle registration, counts table and new `internal/oracle/testdata/class_inheritance_generic.a` hold the generic fixture. Fresh structural literals are checked through their constituent class values rather than treated as pre-existing mutable views; spreads retain the aggregate check.
+Additional integration files for this step are `compiler/ir/ir.go` (erased identity metadata), `compiler/javascript/javascript.go` (matching erased ancestry tests), and `compiler/native_runtime/c/adamic.h` (the descriptor identity). The oracle registration, counts table and new `internal/oracle/testdata/class_inheritance_generic.a` hold the generic fixture. Fresh structural literals are checked through their constituent class values rather than treated as pre-existing mutable views; spreads retain the aggregate check.
 
 ## Conditional construction
 
@@ -95,35 +95,35 @@ Virtual return allocation currently uses the heap calling convention. Region esc
 
 ## Integration files
 
-Files outside the original new lowering/native files and `internal/lower/lowering_class.go`, across the initial unit and continuation:
+Files outside the original new lowering/native files and `compiler/lower/lowering_class.go`, across the initial unit and continuation:
 
 | File                                                       | Reason                                                                       |
 | ---------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | `internal/flow/build.go`                                   | Include every virtual target's exceptional control flow.                     |
-| `internal/lower/cycle_finder.go`                           | Preserve private field spelling in cycle diagnostics.                        |
-| `internal/lower/lowering_exceptions.go`                    | Propagate virtual exceptions through all possible targets.                   |
-| `internal/lower/lowering_fresh.go`                         | Match private symbols to qualified write slots.                              |
-| `internal/lower/lower_test.go`                             | Remove the obsolete ordinary-instanceof gap expectation.                     |
-| `internal/lower/object.go`                                 | Qualify private fields by declaring class.                                   |
-| `internal/lower/refusals.go`                               | Apply override and nominal-view checks before lowering.                      |
-| `internal/native/borrow.go`                                | Visit ancestry operands while classifying the test as pure.                  |
-| `internal/native_runtime/c/heap.c`                         | Use the class destructor chain with iterative teardown.                      |
-| `internal/native_runtime/c/object.c`                       | Give plain and copied objects no class identity.                             |
-| `internal/native_runtime/c/region.c`                       | Release region children through the shared class helper.                     |
+| `compiler/lower/cycle_finder.go`                           | Preserve private field spelling in cycle diagnostics.                        |
+| `compiler/lower/lowering_exceptions.go`                    | Propagate virtual exceptions through all possible targets.                   |
+| `compiler/lower/lowering_fresh.go`                         | Match private symbols to qualified write slots.                              |
+| `compiler/lower/lower_test.go`                             | Remove the obsolete ordinary-instanceof gap expectation.                     |
+| `compiler/lower/object.go`                                 | Qualify private fields by declaring class.                                   |
+| `compiler/lower/refusals.go`                               | Apply override and nominal-view checks before lowering.                      |
+| `compiler/native/borrow.go`                                | Visit ancestry operands while classifying the test as pure.                  |
+| `compiler/native_runtime/c/heap.c`                         | Use the class destructor chain with iterative teardown.                      |
+| `compiler/native_runtime/c/object.c`                       | Give plain and copied objects no class identity.                             |
+| `compiler/native_runtime/c/region.c`                       | Release region children through the shared class helper.                     |
 | `internal/oracle/testdata/class_identity.a`                | Test spread identity loss and instanceof side effects.                       |
 | `internal/oracle/testdata/class_inheritance.a`             | Test dispatch, ancestry, abstracts, Weak and private fields.                 |
 | `internal/oracle/testdata/class_inheritance_exceptions.a`  | Test virtual throws and failed-construction cleanup.                         |
 | `internal/oracle/testdata/class_inheritance_order.a`       | Make constructor and field order observable.                                 |
 | `internal/oracle/testdata/class_layouts.a`                 | Use interfaces for structural literals instead of nominal fakes.             |
-| `internal/native/region_plan.go`                           | Join virtual escapes and recognize class allocators.                         |
-| `internal/native/reuse.go`                                 | Normalize virtual parameter ownership and follow all targets for moves.      |
-| `internal/native/emit.go`                                  | Small hooks for region calls, field ownership and named errors.              |
-| `internal/native_runtime/c/adamic.h`                       | Add erased class identity to descriptors.                                    |
-| `internal/ir/ir.go`                                        | Carry erased identity and constructor ReferenceError names.                  |
-| `internal/javascript/javascript.go`                        | Match erased identity and named errors in the second backend.                |
+| `compiler/native/region_plan.go`                           | Join virtual escapes and recognize class allocators.                         |
+| `compiler/native/reuse.go`                                 | Normalize virtual parameter ownership and follow all targets for moves.      |
+| `compiler/native/emit.go`                                  | Small hooks for region calls, field ownership and named errors.              |
+| `compiler/native_runtime/c/adamic.h`                       | Add erased class identity to descriptors.                                    |
+| `compiler/ir/ir.go`                                        | Carry erased identity and constructor ReferenceError names.                  |
+| `compiler/javascript/javascript.go`                        | Match erased identity and named errors in the second backend.                |
 | `internal/fresh/fresh.go`                                  | Analyze virtual calls, ancestry operands and error-name operands.            |
-| `internal/lower/lower.go`                                  | Small conditional-super hook and generic factory cache field.                |
-| `internal/lower/expression.go`                             | Lower class instanceof and resolve concrete generic representations.         |
+| `compiler/lower/lower.go`                                  | Small conditional-super hook and generic factory cache field.                |
+| `compiler/lower/expression.go`                             | Lower class instanceof and resolve concrete generic representations.         |
 | `internal/oracle/class_inheritance_test.go`                | Register the new differential fixtures.                                      |
 | `internal/oracle/testdata/class_inheritance_memory.a`      | Exercise regions, reuse and dynamic ownership.                               |
 | `internal/oracle/testdata/class_inheritance_generic.a`     | Exercise generic hierarchies, identities and factories.                      |
@@ -140,7 +140,7 @@ Source `/workspace/adamic-tools/env.sh` for this cloud setup. It installed Go 1.
 ```sh
 gofmt -l cmd internal
 go vet ./...
-go test -count=1 ./internal/lower ./internal/oracle \
+go test -count=1 ./compiler/lower ./internal/oracle \
     -run 'TestInheritance|TestNativeAgreesWithNode/internal/oracle/testdata/(class_|generic_functions)' \
     > /tmp/inheritance-focused.log 2>&1
 go test -count=1 -timeout 30m ./internal/oracle \
@@ -159,7 +159,7 @@ The final counts update passed in 99.847s. Comparing all 173 pre-branch rows pri
 
 The generic row increased from its earlier version because the fixture gained six constructed objects, generic factories and additional output. It did not exist on pre-branch main; existing input rows remain unchanged or improve.
 
-Cohere formatted the three new fixtures through equivalent `.ts` copies with `--format-only --no-cache` (exit 0, three files formatted). Full Cohere lint, performance comparisons and cross-platform ABI behavior are not claimed. `internal/native/native.go` and `internal/oracle/oracle_test.go` were not edited. No pull request was opened.
+Cohere formatted the three new fixtures through equivalent `.ts` copies with `--format-only --no-cache` (exit 0, three files formatted). Full Cohere lint, performance comparisons and cross-platform ABI behavior are not claimed. `compiler/native/native.go` and `internal/oracle/oracle_test.go` were not edited. No pull request was opened.
 
 The final `gofmt -l cmd internal` and `go vet ./...` produced no output (exit 0). The focused factory oracle passed (lower 1.015s, oracle 17.260s), and the expanded lowering refusal/layout tests passed in 0.523s. The full final gate exited 0, including the recorded-count check and all sanitizer oracles:
 
@@ -170,11 +170,11 @@ The final `gofmt -l cmd internal` and `go vet ./...` produced no output (exit 0)
 ok  	github.com/system-inc/adamic/internal/flow	153.203s
 ok  	github.com/system-inc/adamic/internal/fresh	33.114s
 ok  	github.com/system-inc/adamic/internal/fuzz	11.992s
-?   	github.com/system-inc/adamic/internal/ir	[no test files]
-?   	github.com/system-inc/adamic/internal/javascript	[no test files]
-ok  	github.com/system-inc/adamic/internal/load	1.280s
-ok  	github.com/system-inc/adamic/internal/lower	8.155s
-ok  	github.com/system-inc/adamic/internal/native	267.845s
+?   	github.com/system-inc/adamic/compiler/ir	[no test files]
+?   	github.com/system-inc/adamic/compiler/javascript	[no test files]
+ok  	github.com/system-inc/adamic/compiler/load	1.280s
+ok  	github.com/system-inc/adamic/compiler/lower	8.155s
+ok  	github.com/system-inc/adamic/compiler/native	267.845s
 ok  	github.com/system-inc/adamic/internal/oracle	690.283s
 ok  	github.com/system-inc/adamic/stage1/cohere/formatfiles	118.354s
 ok  	github.com/system-inc/adamic/stage1/cohere/gitignore	185.082s

@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/system-inc/adamic/internal/load"
+	"github.com/system-inc/adamic/compiler/load"
 )
 
 func main() {

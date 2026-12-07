@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
-// Ruling 17's road (a) (#d1chbm7): each admitted dispatch program lowers (internal/lower/lowering_dispatch.go), and
+// Ruling 17's road (a) (#d1chbm7): each admitted dispatch program lowers (compiler/lower/lowering_dispatch.go), and
 // TestNativeAgreesWithNode holds both backends to Node on it. t00.ts, t05.ts, t22.ts and t24.ts are the brief's
 // programs byte for byte; t06.ts is t19.ts with its line 1 `enum Kind { A, B, C }`, so kind C, which no entry names,
 // answers "none" through the presence test; minus-zero.ts is t00.ts with its line 15's kind -0, which finds kind 0's
@@ -43,7 +43,7 @@ const dispatchAnyWords = "a member typed any (0(0)) related to NodeA at the asse
 // primitive cast and g01.ts's and g02.ts's `as unknown as` pairs, as t03.ts's is; c13-prototype.ts's Object.assign
 // at :16, which reaches no dispatch). g03.ts, as Language wrote it, is a tsc refusal (TS2322 at :6:7: its Partial
 // annotation over constructor and toString), so it pins nothing here and has no row. The twins are t00.ts with one line
-// changed or inserted, as internal/lower/dispatch_cast_test.go writes them; t21.ts is g04.ts in the ruled shape, t25.ts
+// changed or inserted, as compiler/lower/dispatch_cast_test.go writes them; t21.ts is g04.ts in the ruled shape, t25.ts
 // is t24.ts with its view and call cut to one parameter, and the escapes are t00.ts with fn called through .call,
 // .apply or .bind, stored and called later, or returned. Mutant, red: any condition of lowering_dispatch_cast.go
 // answering "" for its own pin, which then lowers or stops elsewhere.

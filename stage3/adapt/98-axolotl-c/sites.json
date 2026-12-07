@@ -28,7 +28,7 @@
         "action": "drop type-only assertion",
         "after": "require(\"source-map-support\").install()",
         "javascript": "erased",
-        "source_of_any": "@types/node 25.3.3's global var require: NodeJS.Require, (id: string): any, from internal/load/node_types; not adaptation 65's file-local declarations"
+        "source_of_any": "@types/node 25.3.3's global var require: NodeJS.Require, (id: string): any, from compiler/load/node_types; not adaptation 65's file-local declarations"
     },
     {
         "row": 3,

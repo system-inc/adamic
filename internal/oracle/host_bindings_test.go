@@ -8,13 +8,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
-	"github.com/system-inc/adamic/internal/native"
+	"github.com/system-inc/adamic/compiler/load"
+	"github.com/system-inc/adamic/compiler/lower"
+	"github.com/system-inc/adamic/compiler/native"
 )
 
 // Every host-binding row's columns are held to Node's real typeof, whether or not the row lowers today
-// (#00qn5az, Adamic's ruling; internal/load/host_bindings.json). Each row has a program at
+// (#00qn5az, Adamic's ruling; compiler/load/host_bindings.json). Each row has a program at
 // testdata/host_bindings/typeof/<name>/<file>, its declaration as the row names it, in a file named as
 // the row's declaration is, and console.log(typeof <name>); a name with a row in two files, as process
 // has in core.ts and tracing.ts, has a program for each. Node, running it as oracle/node.mjs runs every

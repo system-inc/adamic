@@ -2,7 +2,7 @@ package flow
 
 // LiveOut is, for every instruction, the variables whose current value something may still read
 // after it: classic backward liveness over the graph, by variable rather than by value, so it can be
-// run on a graph before or after single assignment. Reuse in place reads it (internal/native): a
+// run on a graph before or after single assignment. Reuse in place reads it (compiler/native): a
 // value whose variable isn't live after an instruction is dead there, and its memory may be taken.
 //
 // Only the variables the graph tracks are here (flow.go): a global or a captured variable is never
@@ -13,7 +13,7 @@ func LiveOut(function *Function) map[InstructionId]map[DeclarationId]bool {
 }
 
 // LiveIn is, for every block, the variables whose value on entry to it something may still read:
-// what a generator's frame must keep across the yield that resumes there (internal/native). The
+// what a generator's frame must keep across the yield that resumes there (compiler/native). The
 // same caveat holds: an untracked variable is in no set, and is always live.
 func LiveIn(function *Function) map[BlockId]map[DeclarationId]bool {
 	liveIn, _ := liveness(function)

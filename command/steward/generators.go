@@ -12,7 +12,7 @@ import (
 	"github.com/system-inc/steward-go/report"
 	"github.com/system-inc/steward-go/steward"
 
-	"github.com/system-inc/adamic/internal/compiler_inputs"
+	"github.com/system-inc/adamic/compiler/compiler_inputs"
 )
 
 // Each generator's name, as its Failure and each of its Findings say it.
@@ -25,7 +25,7 @@ const (
 
 // The files and directories the generators write, relative to the root with forward slashes.
 const (
-	compilerInputsTable    = "internal/compiler_inputs/compilerinputs_table.go"
+	compilerInputsTable    = "compiler/compiler_inputs/compilerinputs_table.go"
 	unicodeTablesDirectory = "internal/unicode_properties"
 )
 
@@ -39,11 +39,11 @@ type goGenerateDirective struct {
 // The directives the in-place generators run, each in its package's directory as go generate runs it.
 var (
 	caseTablesDirective = goGenerateDirective{
-		directory: "internal/native",
+		directory: "compiler/native",
 		command:   "go run ./generate_case_tables",
 	}
 	normalizeTablesDirective = goGenerateDirective{
-		directory: "internal/native",
+		directory: "compiler/native",
 		command:   "go run ./generate_normalize_tables",
 	}
 	unicodeTablesDirective = goGenerateDirective{
@@ -58,7 +58,7 @@ var (
 // compiler inputs directive runs a command that only writes compiler_inputs.Generate's bytes, so its generator calls
 // that function itself and runs no tool.
 var goGenerateDirectives = map[goGenerateDirective]string{
-	{directory: "internal/compiler_inputs", command: "go run ./generate -root ../.."}: compilerInputsGenerator,
+	{directory: "compiler/compiler_inputs", command: "go run ./generate -root ../.."}: compilerInputsGenerator,
 	caseTablesDirective:      caseTablesGenerator,
 	normalizeTablesDirective: normalizeTablesGenerator,
 	unicodeTablesDirective:   unicodeTablesGenerator,
@@ -73,7 +73,7 @@ type packageTest struct {
 
 // caseTablesTest fails when case_tables.h or normalize_tables.h names another Unicode version than the Node the
 // oracle runs, which is when either generator has to run again.
-var caseTablesTest = packageTest{directory: "internal/native", test: "TestCaseTablesMatchNodesUnicode"}
+var caseTablesTest = packageTest{directory: "compiler/native", test: "TestCaseTablesMatchNodesUnicode"}
 
 // unicodeTablesTest fails when any of the generated tables doesn't open with generate_tables' header for cohere's
 // Unicode version.
@@ -93,14 +93,14 @@ func generatorsAt(root string) ([]steward.Generator, error) {
 			Name:  compilerInputsGenerator,
 			Owns:  []string{compilerInputsTable},
 			Write: writeCompilerInputs,
-			Rerun: "go run ./internal/compiler_inputs/generate",
+			Rerun: "go run ./compiler/compiler_inputs/generate",
 		},
 		// Its Check reads the Unicode version case_tables.h names, not its bytes, so a hand edit passes verify until
 		// the library judges an in-place writer by its bytes in a scratch copy (system_steward's #vtv0rzt).
 		goGenerated(
 			caseTablesGenerator,
 			caseTablesDirective,
-			[]string{"internal/native_runtime/c/case_tables.h"},
+			[]string{"compiler/native_runtime/c/case_tables.h"},
 			caseTablesTest,
 		),
 		// Its Check reads the Unicode version normalize_tables.h names, not its bytes, so a hand edit passes verify
@@ -108,7 +108,7 @@ func generatorsAt(root string) ([]steward.Generator, error) {
 		goGenerated(
 			normalizeTablesGenerator,
 			normalizeTablesDirective,
-			[]string{"internal/native_runtime/c/normalize_tables.h"},
+			[]string{"compiler/native_runtime/c/normalize_tables.h"},
 			caseTablesTest,
 		),
 		// Its Check reads each table's header line, not the tables, so a hand edit below the header passes verify
@@ -155,7 +155,7 @@ func unicodeTablesAt(root string) ([]string, error) {
 }
 
 // writeCompilerInputs writes the compiler input table compiler_inputs.Generate derives from the tree, the bytes
-// `go run ./internal/compiler_inputs/generate` writes in place.
+// `go run ./compiler/compiler_inputs/generate` writes in place.
 func writeCompilerInputs(stepContext *steward.Context, output string) error {
 	table, generateError := compiler_inputs.Generate(stepContext.WorkingDirectory)
 	if generateError != nil {

@@ -48,7 +48,7 @@ function census(tree, name) {
         const previous = JSON.parse(fs.readFileSync(dest));
         if(
             previous.typescriptVersion === ts.version &&
-            previous.prelude.originalSha256 === hash(read(repo, 'internal/load/prelude.d.ts')) &&
+            previous.prelude.originalSha256 === hash(read(repo, 'compiler/load/prelude.d.ts')) &&
             previous.roots.every((r) => hash(fs.readFileSync(path.join(tree, r.file))) === r.sha256)
         )
             return previous;

@@ -4,17 +4,17 @@
 native, release native and the JavaScript backend. Its getters log each read, so the order and count of reads per step
 are in its output.
 
-1. **destructureFrom reading a pattern's bindings in reverse** (`internal/lower/lowering_collections.go`, its binding loop run
+1. **destructureFrom reading a pattern's bindings in reverse** (`compiler/lower/lowering_collections.go`, its binding loop run
    from the last element to the first, each binding keeping its index). The C compiles, and each step runs `b`'s getter
    before `a`'s. Red at `TestForOfObjectPatternReadsAsADeclaration/getters.ts`, "stdout differs": the native run prints
    `read b of one` first, where Node prints `read a of one` (Loom's J-1wty85y at wip f6ba0c39).
 
-2. **The viewed-array use left to the identifier road alone** (`internal/lower/object.go`, forOf's `recordViewArrayUse`
+2. **The viewed-array use left to the identifier road alone** (`compiler/lower/object.go`, forOf's `recordViewArrayUse`
    condition back to `ast.IsIdentifier(name)`). The pattern loop over a checked view's array with no element check is
    still refused: checkViewArrays' rewrite walk stops every demanded array for-of that has no element check
    (`view_arrays.go`, `needed && road.handout && check == nil`), whether or not the loop recorded its use. The record
    gives that stop the loop's own position: without it the stop names only the program's file, `main.ts`, with no
-   line. Red at `TestForOfObjectPatternRecordsAViewedArrayUse/object_pattern` in internal/lower, which wants the
+   line. Red at `TestForOfObjectPatternRecordsAViewedArrayUse/object_pattern` in compiler/lower, which wants the
    words "a checked view's array read through for-of (not checked yet)" at `main.ts:9:1` and gets them at `main.ts`
    (J-7cs1q77 at e3002f02). So Lower's must on #rm22wzv is a stop placed where the loop is, never a road left open. The array's element union is widened with a program class arm, held as Node is: a Map arm, as the
    first cut had it, is held differently, so destructureFrom refused the pattern ("destructuring a union of differently

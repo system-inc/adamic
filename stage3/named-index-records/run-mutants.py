@@ -5,7 +5,7 @@ import os
 import subprocess
 
 root = Path(__file__).resolve().parents[2]
-source = root / "internal/lower/lowering_records_named.go"
+source = root / "compiler/lower/lowering_records_named.go"
 logs = Path(os.environ.get("NAMED_INDEX_MUTANT_LOGS", "/tmp/named-index-mutants"))
 logs.mkdir(parents=True, exist_ok=True)
 original = source.read_text()
@@ -21,7 +21,7 @@ for name, function, replacement, test, witness in mutants:
         source.write_text(original[:insert] + "\t" + replacement + " // deliberate mutant\n" + original[insert:])
         log = logs / (name + ".log")
         with log.open("w") as output:
-            result = subprocess.run(["go", "test", "./internal/lower", "-run", "^" + test + "$", "-count=1", "-timeout", "10m"], cwd=root, stdout=output, stderr=subprocess.STDOUT)
+            result = subprocess.run(["go", "test", "./compiler/lower", "-run", "^" + test + "$", "-count=1", "-timeout", "10m"], cwd=root, stdout=output, stderr=subprocess.STDOUT)
         observed = log.read_text()
         assert result.returncode != 0 and witness in observed, (name, result.returncode, observed)
         print(name + ": caught by " + test + " (exit " + str(result.returncode) + ")")

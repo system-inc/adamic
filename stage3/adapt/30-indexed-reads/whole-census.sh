@@ -11,7 +11,7 @@ from pathlib import Path
 repo, unit, out = map(Path, sys.argv[1:])
 pin = '176a496'
 feature = subprocess.check_output(['git', '-C', str(repo), 'show', pin + ':stage3/census/latent/data/meter3/loader-options.go.txt'], text=True)
-original = (repo / 'internal/load/load.go').read_text()
+original = (repo / 'compiler/load/load.go').read_text()
 pattern = r'func compilerOptions\(\) \*core.CompilerOptions \{.*?\n\}'
 before = re.search(pattern, original, re.S).group()
 after = re.search(pattern, feature, re.S).group()
@@ -23,7 +23,7 @@ expected = expected.replace('\t\tNoFallthroughCasesInSwitch: core.TSTrue,\n', ''
 assert expected == after, 'loader options drift from the pinned meter'
 (out / 'meter-load.go').write_text(original.replace(before, after))
 (out / 'overlay.json').write_text(json.dumps({'Replace': {
-    str(repo / 'internal/load/load.go'): str(out / 'meter-load.go'),
+    str(repo / 'compiler/load/load.go'): str(out / 'meter-load.go'),
     str(repo / 'cmd/adamic-meter/indexed_reads_export_test.go'): str(unit / 'census-export.go.txt'),
 }}))
 PY

@@ -1,5 +1,5 @@
---- a/internal/native/borrow.go
-+++ b/internal/native/borrow.go
+--- a/compiler/native/borrow.go
++++ b/compiler/native/borrow.go
 @@ -22,7 +22,7 @@
  // did: borrow_defined_lent.a). TestPassThroughsAreNotConsumers holds every pure kind to a decision.
  func consumes(expression ir.Expression) bool {

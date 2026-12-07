@@ -26,7 +26,7 @@ def overlay(name, text):
     replace[str(repository / name)] = str(output)
     return output
 
-lower = Package(repository, 'internal/lower')
+lower = Package(repository, 'compiler/lower')
 # The production pipeline goes: lowerTarget stops where it would start lowering the program's files, and the three
 # functions only that tail reaches go with it.
 lower.edit('func lowerTarget(', lambda text: text[:text.index('\tfiles := program.Files()')] +
@@ -75,7 +75,7 @@ def rewritten(package, header, tool):
 
 rewritten(lower, 'func (lowering *lowering) statement(',
           lambda source, output: [str(territory / 'statement_rewrite'), str(source), str(output)])
-overlay('internal/lower/latent_relation_overflow.go', (territory / 'relation_overflow.go.txt').read_text())
+overlay('compiler/lower/latent_relation_overflow.go', (territory / 'relation_overflow.go.txt').read_text())
 # Relation stream test templates belong to the tool package in the overlay.
 for template in sorted(territory.glob('relation_*_test.go.txt')):
     overlay('stage3/census/latent/tool/' + template.name.removesuffix('.txt'), template.read_text())
@@ -83,26 +83,26 @@ for template in sorted(territory.glob('relation_*_test.go.txt')):
 # no build of the plain tree has, so each is kept as .go.txt and joins the package here, where that API exists.
 for test in ('relation_view_cast', 'deferred_census', 'family111_census', 'family125_census', 'scoped_tail_census'):
     overlay('stage3/census/latent/' + test + '_test.go', (territory / (test + '_test.go.txt')).read_text())
-overlay('internal/lower/latent_scoped_tail.go', (territory / 'scoped_tail.go.txt').read_text())
-overlay('internal/lower/latent_scoped_tail_test.go', (territory / 'scoped_tail_test.go.txt').read_text())
-overlay('internal/lower/latent_pass_ledger.go', (territory / 'pass_ledger.go.txt').read_text())
-overlay('internal/lower/latent_full.go', (territory / 'full.go.txt').read_text())
-overlay('internal/lower/latent_units.go', (territory / 'units.go.txt').read_text())
-overlay('internal/lower/latent_witness.go', (territory / 'witness.go.txt').read_text())
+overlay('compiler/lower/latent_scoped_tail.go', (territory / 'scoped_tail.go.txt').read_text())
+overlay('compiler/lower/latent_scoped_tail_test.go', (territory / 'scoped_tail_test.go.txt').read_text())
+overlay('compiler/lower/latent_pass_ledger.go', (territory / 'pass_ledger.go.txt').read_text())
+overlay('compiler/lower/latent_full.go', (territory / 'full.go.txt').read_text())
+overlay('compiler/lower/latent_units.go', (territory / 'units.go.txt').read_text())
+overlay('compiler/lower/latent_witness.go', (territory / 'witness.go.txt').read_text())
 overlay('cohere/libraries/typescript_go/tsc/internal/checker/latent_witness.go', (territory / 'witness_checker.go.txt').read_text())
 if '--witness-tests' in sys.argv[3:]:
     # Production lower tests exercise entry points removed by the guarded overlay.
     # Keep main's overlaid tests and add the in-process witness test.
-    for test in (repository / 'internal/lower').glob('*_test.go'):
+    for test in (repository / 'compiler/lower').glob('*_test.go'):
         replace[str(test)] = ''
-    overlay('internal/lower/latent_witness_test.go', (territory / 'witness_test.go.txt').read_text())
+    overlay('compiler/lower/latent_witness_test.go', (territory / 'witness_test.go.txt').read_text())
 # Execute the deferred-probe guard against main's real preflight and state copier.
-overlay('internal/lower/latent_deferred_probe_test.go', (territory / 'deferred_probe_test.go.txt').read_text())
+overlay('compiler/lower/latent_deferred_probe_test.go', (territory / 'deferred_probe_test.go.txt').read_text())
 # Compile the tested recorder into the overlay, including per-ref source snapshots.
 for timing in sorted((territory / 'timing').glob('*.go')):
     if not timing.name.endswith('_test.go'):
-        overlay('internal/lower/latent_timing_' + timing.name, timing.read_text().replace('package timing', 'package lower', 1))
-overlay('internal/lower/latent_replay.go', (territory / 'replay.go.txt').read_text())
+        overlay('compiler/lower/latent_timing_' + timing.name, timing.read_text().replace('package timing', 'package lower', 1))
+overlay('compiler/lower/latent_replay.go', (territory / 'replay.go.txt').read_text())
 
 # Parse the exact refusal function and its visitor scopes; fail on unsupported shapes.
 refusals = rewritten(lower, 'func (lowering *lowering) refuse(',
@@ -120,7 +120,7 @@ for visitor, phase in [('contracts', 'contract_scan'), ('visit', 'refusal_scan')
     refusal_source = refusal_source.replace(entry, entry + '\n latentProgressScan(node, "' + phase + '")')
 lower.replace_file(refusals, refusal_source)
 # Keep all checker diagnostics and populated roots, but expose them only to measurement.
-loader = Package(repository, 'internal/load')
+loader = Package(repository, 'compiler/load')
 loader.edit('type Program struct {', lambda text: replace_once(text, 'type Program struct {', 'type Program struct {\n latentRoots []*ast.SourceFile\n latentSites []*ast.Diagnostic\n latentDiagnostics []string'))
 loader.replace_file(loader.declaring('type Program struct {'),
                     ensure_import(loader.text(loader.declaring('type Program struct {')), 'github.com/microsoft/TypeScript/tsc/shim/ast'))
@@ -134,7 +134,7 @@ loader_file = loader.append('func LatentLoad(paths []string)', '\nfunc Load(path
 loader.replace_file(loader_file, ensure_import(loader.text(loader_file), 'fmt'))
 for file in sorted(loader.edited):
     overlay(loader.path(file), loader.text(file))
-overlay('internal/load/latent_hook.go', (territory / 'load.go.txt').read_text())
+overlay('compiler/load/latent_hook.go', (territory / 'load.go.txt').read_text())
 # Direct sibling calls need signatures, not sibling bodies. Prepare signatures lazily.
 needle = 'func (lowering *lowering) callFunction(call *ast.CallExpression, function int) (ir.Expression, error) {'
 lower.edit(needle, lambda text: replace_once(text, needle, needle + '\n if err := lowering.latentSignature(function); err != nil { return nil, err }'))
@@ -202,7 +202,7 @@ if lower.declares('func (lowering *lowering) enumLocal('):
                 if local, err := l.enumLocal(node); err == nil { l.result.Locals[local].Global = true }
             }()
         }""")
-overlay('internal/lower/latent_hook.go', hook)
+overlay('compiler/lower/latent_hook.go', hook)
 overlay('stage3/census/latent/tool/main.go', (territory / 'main.go.txt').read_text())
 overlay('stage3/census/latent/tool/witness_output.go', (territory / 'witness_output.go.txt').read_text())
 overlay('stage3/census/latent/replay/worker/main.go', (territory / 'replay/main.go.txt').read_text())
@@ -228,22 +228,22 @@ for signature, renamed, wrapper in [
     name = signature[len('func (lowering *lowering) '):signature.index('(', len('func (lowering *lowering) '))]
     lower.edit(signature, lambda text, signature=signature, name=name, renamed=renamed: replace_once(text, signature, signature.replace(' ' + name + '(', ' ' + renamed + '(')))
     lower.append('func (lowering *lowering) ' + renamed + '(', wrapper)
-overlay('internal/lower/latent_piece.go', (territory / 'piece.go.txt').read_text())
+overlay('compiler/lower/latent_piece.go', (territory / 'piece.go.txt').read_text())
 # Unassigned selected-file bodies are never lowered by generic dependency calls.
 pending = '\tpending := lowering.signed[index]'
 lower.edit('func (lowering *lowering) lowerImplementation(', lambda text: replace_once(text, pending, '\tif latentPieceSkipBody(declaration) { return nil }\n if latentFindingOwner != lowering.program.Where(declaration) { if stop := lowering.latentDeferredStop(declaration); stop != nil { return &latentDeferredFailure{cause: stop} } }\n' + pending))
-overlay('internal/lower/latent_progress.go', (territory / 'progress.go.txt').read_text())
-overlay('internal/lower/latent_speculative.go', (territory / 'speculative.go.txt').read_text())
+overlay('compiler/lower/latent_progress.go', (territory / 'progress.go.txt').read_text())
+overlay('compiler/lower/latent_speculative.go', (territory / 'speculative.go.txt').read_text())
 
 for file in sorted(lower.edited):
     overlay(lower.path(file), lower.text(file))
-# Generate typed snapshots of all lowering-owned state from the overlay's own lowering struct, wherever internal/lower
+# Generate typed snapshots of all lowering-owned state from the overlay's own lowering struct, wherever compiler/lower
 # declares it; unknown shapes fail loudly.
 state_output = scratch / 'internal_lower_latent_state.go'
 subprocess.run(['go', 'run', str(territory / 'state_copy'), str(repository),
                 replace[str(repository / lower.path(lower.declaring('type lowering struct {')))], str(state_output)],
                check=True, cwd=territory)
-replace[str(repository / 'internal/lower/latent_state.go')] = str(state_output)
+replace[str(repository / 'compiler/lower/latent_state.go')] = str(state_output)
 
 # Clean imports after every rewrite, including files subsequently extended above.
 subprocess.run(['go', 'run', str(territory / 'import_clean'),

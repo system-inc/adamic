@@ -2,7 +2,7 @@
 
 Each mutant is one edit to the runtime, run on a Linux box (Cloud, job 01M6R38JK9W0B2KVE81GQ1RTNP, at
 48a4d4fb) against internal/oracle's TestIteratorResultBuilderAgreesWithNode and
-TestIteratorResultKeysAgreeWithNode with `ADAMIC_GATE_UNCACHED=1`, and internal/native's
+TestIteratorResultKeysAgreeWithNode with `ADAMIC_GATE_UNCACHED=1`, and compiler/native's
 TestCollectionIteratorStepsCountedElement and TestCollectionElementOfAnotherRepresentationStops, then put
 back from a saved copy and checked with `cmp`.
 

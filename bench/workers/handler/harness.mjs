@@ -130,7 +130,7 @@ export async function prepare(input = {}) {
         : [
               {
                   name: 'service',
-                  entry: path.join(options.repo, 'internal/native/wasm/service/service.a'),
+                  entry: path.join(options.repo, 'compiler/native/wasm/service/service.a'),
                   corpus: path.join(here, 'service.jsonl'),
               },
               { name: 'sieve', entry: path.join(here, 'sieve.a'), corpus: path.join(here, 'sieve.txt') },

@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/system-inc/adamic/internal/load"
+	"github.com/system-inc/adamic/compiler/load"
 )
 
 func main() {

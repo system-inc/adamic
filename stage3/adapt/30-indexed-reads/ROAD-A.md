@@ -124,7 +124,7 @@ and preparation provenance and the excluded counter seeds.
 All four full proposed-body witnesses fail compilation on both backends at
 fixture line 8:37, the narrowed collection read in collection.filter. No
 full-body witness is claimed to run or match Node. localRead at
-internal/lower/locals.go:318 asks arrayPredicateDomain (library_array_predicate.go:97)
+compiler/lower/locals.go:318 asks arrayPredicateDomain (library_array_predicate.go:97)
 about every original union member; the structural MapLike member is outside
 that domain. Replacing only the array return with [] in a measurement control
 exposes the narrowed record branch: both backends stop at its for-in receiver,
@@ -146,9 +146,9 @@ adamic: panic: index 5 is outside an array of length 0
 ```
 
 There is no length growth, gap filling or filter execution. Native
-adamic_array_set at internal/native/runtime/array.c:504 asks for an existing
+adamic_array_set at compiler/native/runtime/array.c:504 asks for an existing
 slot; line 512 constructs the bounds message and line 513 panics. The
-JavaScript backend's adamicSetIndex helper at internal/javascript/javascript.go:111
+JavaScript backend's adamicSetIndex helper at compiler/javascript/javascript.go:111
 checks bounds before assignment and gives the same stop. Node instead
 grows to length 6, leaves holes, then filter returns one x. Thus the tested
 native representation cannot hold the sparse state used by symbolWalker.

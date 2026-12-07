@@ -1,0 +1,15 @@
+diff --git a/compiler/lower/lowering_cast.go b/compiler/lower/lowering_cast.go
+--- a/compiler/lower/lowering_cast.go
++++ b/compiler/lower/lowering_cast.go
+@@ -230,11 +230,7 @@
+ 		}
+ 		cast.Allowed = append(cast.Allowed, allowed)
+ 		cast.FieldType = fieldType
+-	}
+-	if _, viewError := lowering.view(node, value, source, target); viewError != nil {
+-		return nil, viewError
+ 	}
+-	lowering.viewSources[len(lowering.viewSources)-1].cast = true
+ 	cast.CheckedFields = true
+ 	return cast, nil
+ }

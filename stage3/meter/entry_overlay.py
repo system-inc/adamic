@@ -15,13 +15,13 @@ def prepare(source, output):
         if len(matches) != 1:
             raise ValueError(f'entry overlay: expected one {suffix}, found {len(matches)}')
         return matches[0]
-    hook = target('internal/load/latent_hook.go')
+    hook = target('compiler/load/latent_hook.go')
     original = Path(replacements[hook]).read_text()
     if 'func (p *Program) LatentEntryReach(' in original:
         raise ValueError('entry overlay: duplicate Program.LatentEntryReach')
     # GetSourceFiles is the checker's resolved graph, not every file in a directory. Its order puts
     # dependencies before the entry, and lowering reads Files()[0] as the entry: module identities
-    # are routes from it (internal/lower/lowering_source_identity.go). So the entry stays first, and the rest
+    # are routes from it (compiler/lower/lowering_source_identity.go). So the entry stays first, and the rest
     # follow in the checker's order. With the entry anywhere else, every module the first file
     # doesn't import panics "source module has no import-declaration route" (2,279 sites on a0ba9dd5).
     text = original + '''

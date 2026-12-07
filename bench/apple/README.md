@@ -21,7 +21,7 @@ Not a quiet machine: load averages were 37 to 71 (other work was running), and t
 
 What Adamic pays that Swift doesn't, from reading the generated C, not yet measured one by one:
 
-- **object**: a box allocated and freed for every object result (`internal/native_runtime/c/foreign.c`). Keeping one box per object would also make `===` true for the same object.
+- **object**: a box allocated and freed for every object result (`compiler/native_runtime/c/foreign.c`). Keeping one box per object would also make `===` true for the same object.
 - **scalar**: `adamic_apple_unbox` is a call into another translation unit that checks the value's kind, plus the stack check every Adamic function makes.
 - **string**: each crossing goes by UTF-16 units: `adamic_apple_string_from` copies the units out, widens each to a double, and builds the string from those. An ASCII or UTF-8 fast path is the obvious first step.
 

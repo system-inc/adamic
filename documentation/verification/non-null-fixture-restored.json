@@ -9,11 +9,11 @@
             "log": "/tmp/non-null-next-base-packages.json",
             "sha256": "0f25c45a52f0f9422f7791608cd5cdc2e9fa7b37ad0e5c8313b5d9d8a6f10469",
             "results": {
-                "github.com/system-inc/adamic/internal/ir": {
+                "github.com/system-inc/adamic/compiler/ir": {
                     "result": "pass",
                     "seconds": 1.221
                 },
-                "github.com/system-inc/adamic/internal/lower": {
+                "github.com/system-inc/adamic/compiler/lower": {
                     "result": "pass",
                     "seconds": 77.958
                 },
@@ -27,11 +27,11 @@
             "log": "/tmp/non-null-migration-packages.json",
             "sha256": "b252a73086401cb72bbb9c3197de078b7d35f531414c46589be610e32bb0cc01",
             "results": {
-                "github.com/system-inc/adamic/internal/ir": {
+                "github.com/system-inc/adamic/compiler/ir": {
                     "result": "pass",
                     "seconds": 29.249
                 },
-                "github.com/system-inc/adamic/internal/lower": {
+                "github.com/system-inc/adamic/compiler/lower": {
                     "result": "pass",
                     "seconds": 154.77
                 },
@@ -78,51 +78,51 @@
             "github.com/system-inc/adamic/internal/flow::TestLivenessHoldsOnEveryPath/programs/../oracle/testdata/non_null_checked_undefined.ts",
             "github.com/system-inc/adamic/internal/flow::TestLivenessHoldsOnEveryPath/programs/../oracle/testdata/non_null_refuse_null.ts",
             "github.com/system-inc/adamic/internal/flow::TestLivenessHoldsOnEveryPath/programs/../oracle/testdata/non_null_refuse_undefined.ts",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/null/class_Box_{_value=1;_}_const_box=new_Box();_console.log(`${box.value=null!}`);",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/null/console.log(`${null!_+_1}`);",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/null/console.log(`${null!_===_undefined}`);",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/null/console.log(null!);",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/null/const_absent_=_null;_console.log(absent!);",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/null/const_box:_{value:_number;_other:_number}_=_{value:_null!,_get_other():_number_{_return_1;_}};",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/null/const_value:_number_=_1_||_null!;",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/null/const_value:_number_=_true_?_null!_:_1;",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/null/const_values=[1];_values[0]=null!;",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/null/const_values_=_[...null!];",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/null/const_values_=_[null!];",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/null/function_f():_number_{_return_null!;_}",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/null/function_f(value:_null):_void_{_console.log(value!);_}",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/null/function_f(value:_number_=_null!):_number_{return_value;}",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/null/let_value=1;_console.log(`${value=null!}`);",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/null/let_value=1;_const_absent=null;_value=absent!;",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/null/let_value=1;_const_assigned=(value=null!);",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/null/let_value=1;_const_clear=():_number_=>_value=null!;",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/null/let_value=1;_function_f():_number_{_return_value=null!;_}",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/null/let_value=1;_let_other=2;_value=other=null!;",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/null/let_value=1;_value=(null!_+_1);",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/null/let_value=1;_value_+=_null!;",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/class_Box_{_value=1;_}_const_box=new_Box();_console.log(`${box.value=undefined!}`);",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/console.log(`${undefined!_+_1}`);",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/console.log(`${undefined!_===_undefined}`);",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/console.log(undefined!);",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/const_absent_=_undefined;_console.log(absent!);",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/const_box:_{value:_number;_other:_number}_=_{value:_undefined!,_get_other():_number_{_return_1;_}};",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/const_value:_number_=_1_||_undefined!;",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/const_value:_number_=_true_?_undefined!_:_1;",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/const_values=[1];_values[0]=undefined!;",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/const_values_=_[...undefined!];",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/const_values_=_[undefined!];",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/function_f():_number_{_return_undefined!;_}",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/function_f(value:_number_=_undefined!):_number_{return_value;}",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/function_f(value:_undefined):_void_{_console.log(value!);_}",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/let_value=1;_console.log(`${value=undefined!}`);",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/let_value=1;_const_absent=undefined;_value=absent!;",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/let_value=1;_const_assigned=(value=undefined!);",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/let_value=1;_const_clear=():_number_=>_value=undefined!;",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/let_value=1;_function_f():_number_{_return_value=undefined!;_}",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/let_value=1;_let_other=2;_value=other=undefined!;",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/let_value=1;_value=(undefined!_+_1);",
-            "github.com/system-inc/adamic/internal/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/let_value=1;_value_+=_undefined!;"
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/null/class_Box_{_value=1;_}_const_box=new_Box();_console.log(`${box.value=null!}`);",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/null/console.log(`${null!_+_1}`);",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/null/console.log(`${null!_===_undefined}`);",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/null/console.log(null!);",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/null/const_absent_=_null;_console.log(absent!);",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/null/const_box:_{value:_number;_other:_number}_=_{value:_null!,_get_other():_number_{_return_1;_}};",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/null/const_value:_number_=_1_||_null!;",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/null/const_value:_number_=_true_?_null!_:_1;",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/null/const_values=[1];_values[0]=null!;",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/null/const_values_=_[...null!];",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/null/const_values_=_[null!];",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/null/function_f():_number_{_return_null!;_}",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/null/function_f(value:_null):_void_{_console.log(value!);_}",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/null/function_f(value:_number_=_null!):_number_{return_value;}",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/null/let_value=1;_console.log(`${value=null!}`);",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/null/let_value=1;_const_absent=null;_value=absent!;",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/null/let_value=1;_const_assigned=(value=null!);",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/null/let_value=1;_const_clear=():_number_=>_value=null!;",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/null/let_value=1;_function_f():_number_{_return_value=null!;_}",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/null/let_value=1;_let_other=2;_value=other=null!;",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/null/let_value=1;_value=(null!_+_1);",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/null/let_value=1;_value_+=_null!;",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/class_Box_{_value=1;_}_const_box=new_Box();_console.log(`${box.value=undefined!}`);",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/console.log(`${undefined!_+_1}`);",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/console.log(`${undefined!_===_undefined}`);",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/console.log(undefined!);",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/const_absent_=_undefined;_console.log(absent!);",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/const_box:_{value:_number;_other:_number}_=_{value:_undefined!,_get_other():_number_{_return_1;_}};",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/const_value:_number_=_1_||_undefined!;",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/const_value:_number_=_true_?_undefined!_:_1;",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/const_values=[1];_values[0]=undefined!;",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/const_values_=_[...undefined!];",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/const_values_=_[undefined!];",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/function_f():_number_{_return_undefined!;_}",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/function_f(value:_number_=_undefined!):_number_{return_value;}",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/function_f(value:_undefined):_void_{_console.log(value!);_}",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/let_value=1;_console.log(`${value=undefined!}`);",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/let_value=1;_const_absent=undefined;_value=absent!;",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/let_value=1;_const_assigned=(value=undefined!);",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/let_value=1;_const_clear=():_number_=>_value=undefined!;",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/let_value=1;_function_f():_number_{_return_value=undefined!;_}",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/let_value=1;_let_other=2;_value=other=undefined!;",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/let_value=1;_value=(undefined!_+_1);",
+            "github.com/system-inc/adamic/compiler/lower::TestAdamicNullishAssertionsAreRefused/a/undefined/let_value=1;_value_+=_undefined!;"
         ],
         "changed": [],
         "restored_flow_cases": [
@@ -461,8 +461,8 @@
                 "to": "stage3/interface-downcasts/readiness-number-uninitialized.ts"
             },
             {
-                "from": "internal/lower/testdata/predicates/overload_every.a",
-                "to": "internal/lower/testdata/predicates/overload_every.ts"
+                "from": "compiler/lower/testdata/predicates/overload_every.a",
+                "to": "compiler/lower/testdata/predicates/overload_every.ts"
             }
         ],
         "changed_measurements": [
@@ -619,7 +619,7 @@
             "log": "/tmp/non-null-migration-lower-controls.json",
             "sha256": "6f0d1352c0a4eb71163a72d6fb53aead1afca0e9b45f724d07ddfa1ec01e2ac1",
             "results": {
-                "github.com/system-inc/adamic/internal/lower": {
+                "github.com/system-inc/adamic/compiler/lower": {
                     "result": "pass",
                     "seconds": 16.613
                 }
@@ -679,7 +679,7 @@
             "log": "/tmp/non-null-migration-packages.json",
             "sha256": "b252a73086401cb72bbb9c3197de078b7d35f531414c46589be610e32bb0cc01",
             "results": {
-                "github.com/system-inc/adamic/internal/native": {
+                "github.com/system-inc/adamic/compiler/native": {
                     "result": "fail",
                     "seconds": 428.389
                 }
@@ -689,7 +689,7 @@
             "log": "/tmp/non-null-migration-base-decode.json",
             "sha256": "c6c8440c56cd54348c6c9be81473ffdaf3af09399b269fb3b08731d6c08c3d6a",
             "results": {
-                "github.com/system-inc/adamic/internal/native": {
+                "github.com/system-inc/adamic/compiler/native": {
                     "result": "fail",
                     "seconds": 18.576
                 }

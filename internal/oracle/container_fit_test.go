@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 // A ReadonlyMap or ReadonlySet slot is held as a map, and every operation on it is the map's, but tsc lets
@@ -37,7 +37,7 @@ import (
 // its leaf, depth_6_real_map, a real Map six fields into a literal, lowers (it stopped at the bound before
 // #zrnkpdz), and depth_6_generic, a real Map in a Box<T> five fields down, lowers (it stopped at the bound
 // before #rt5evf5 head 2). Growing generics are pinned where the walk is handed their types directly
-// (internal/lower's TestContainerFitBoundsGrowingGenerics), since a program built of them stops on another
+// (compiler/lower's TestContainerFitBoundsGrowingGenerics), since a program built of them stops on another
 // wall first (#fzx0j5z). tsc's shape, a node narrowed from Node walked against Node through its parent chain
 // past the bound: parent_chain lowers, and parent_chain_fake, whose fifth link holds a FakeMap where Node
 // holds a ReadonlyMap, stops. A pair judged whole is kept program-wide, and a fit that leaned on a pair

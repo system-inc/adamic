@@ -1,0 +1,14 @@
+diff --git a/compiler/lower/lowering_cast_kind_union_writes.go b/compiler/lower/lowering_cast_kind_union_writes.go
+--- a/compiler/lower/lowering_cast_kind_union_writes.go
++++ b/compiler/lower/lowering_cast_kind_union_writes.go
+@@ -332,9 +332,7 @@
+ 			return proof.literals
+ 		}
+ 		assignment := target.Parent.AsBinaryExpression()
+-		if assignment.Left != target ||
+-			!ast.IsAssignmentOperator(assignment.OperatorToken.Kind) ||
+-			lowering.kindUnionWriteEffect(assignment.Right) {
++		if lowering.kindUnionWriteEffect(assignment.Right) {
+ 			return proof.literals
+ 		}
+ 		own = map[*checker.Type]bool{}

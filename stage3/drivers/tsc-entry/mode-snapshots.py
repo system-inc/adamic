@@ -26,7 +26,7 @@ import (
  "encoding/json"
  "errors"
  "os"
- "github.com/system-inc/adamic/internal/load"
+ "github.com/system-inc/adamic/compiler/load"
 )
 func main() {
  program, err := load.Load(os.Args[1:])

@@ -1,7 +1,7 @@
 package oracle
 
 import (
-	"github.com/system-inc/adamic/internal/native"
+	"github.com/system-inc/adamic/compiler/native"
 	"os"
 	"path/filepath"
 	"strings"
@@ -44,7 +44,7 @@ func TestInspectorDoomedLetAgrees(test *testing.T) {
 func TestInspectorLetNonNullCheckPrecedesTrap(test *testing.T) {
 	test.Parallel()
 	path, absolutePathError := filepath.Abs(
-		filepath.Join(repository, "internal/lower/testdata/inspector_doomed/non_null_let.ts"),
+		filepath.Join(repository, "compiler/lower/testdata/inspector_doomed/non_null_let.ts"),
 	)
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)

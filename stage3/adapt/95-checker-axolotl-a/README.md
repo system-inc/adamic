@@ -68,7 +68,7 @@ owner; they are not fixed full-file acceptance pins.
 
 The meter's own executable, built with
 `go build -o /tmp/axolotl-census ./stage3/census/tool`, loads only
-`src/tsc/tsc.ts`, using production `internal/load` options unchanged.
+`src/tsc/tsc.ts`, using production `compiler/load` options unchanged.
 The census emits a root observation and an identical aggregate observation;
 `compare-census.py` verifies equality and counts one observation, rather than
 adding the same diagnostics twice. Own-file findings use the primary file

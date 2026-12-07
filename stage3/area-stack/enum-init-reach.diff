@@ -1,13 +1,13 @@
-diff --cc internal/lower/enum_initialization.go
+diff --cc compiler/lower/enum_initialization.go
 index 60e4ec9b9,40edf1897..000000000
---- a/internal/lower/enum_initialization.go
-+++ b/internal/lower/enum_initialization.go
+--- a/compiler/lower/enum_initialization.go
++++ b/compiler/lower/enum_initialization.go
 @@@ -2,134 -2,17 +2,138 @@@ package lowe
 
   import (
     "github.com/microsoft/TypeScript/tsc/shim/ast"
 -   "github.com/microsoft/TypeScript/tsc/shim/checker"
--   "github.com/system-inc/adamic/internal/load"
+-   "github.com/system-inc/adamic/compiler/load"
   )
 
 - // Regular enum declarations emit a hoisted var in JavaScript. A call before that var's assignment
@@ -147,10 +147,10 @@ index 60e4ec9b9,40edf1897..000000000
             }
         }
     }
-diff --cc internal/lower/namespaces.go
+diff --cc compiler/lower/namespaces.go
 index d50c8262f,192303f19..000000000
---- a/internal/lower/namespaces.go
-+++ b/internal/lower/namespaces.go
+--- a/compiler/lower/namespaces.go
++++ b/compiler/lower/namespaces.go
 @@@ -253,6 -232,30 +253,33 @@@ func (l *lowering) namespaceInitializat
         if node == nil || ast.IsTypeNode(node) || ast.IsFunctionLike(node) {
             return nil
@@ -423,10 +423,10 @@ index d50c8262f,192303f19..000000000
 +   return statements
 + }
 ++>>>>>>> e0a9d0258 (Share namespace and enum initialization reachability)
-diff --cc internal/lower/refusals.go
+diff --cc compiler/lower/refusals.go
 index f259ebec2,f0265469d..000000000
---- a/internal/lower/refusals.go
-+++ b/internal/lower/refusals.go
+--- a/compiler/lower/refusals.go
++++ b/compiler/lower/refusals.go
 @@@ -83,15 -68,10 +83,22 @@@ func (l *lowering) refuse(module *ast.S
         if found != nil {
             return true
@@ -450,4 +450,4 @@ index f259ebec2,f0265469d..000000000
             found = &Refused{Where: l.program.Where(node), What: refused.what, Fix: refused.fix}
             return true
         }
-* Unmerged path internal/lower/namespaces_call_graph.go
+* Unmerged path compiler/lower/namespaces_call_graph.go

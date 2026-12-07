@@ -27,7 +27,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/compiler/toolchain"
 )
 
 // Class is what a listed file is, and so whether a public push of it sends a record.

@@ -17,11 +17,11 @@ import (
 
 // compilerFixtureDirectories are the directories the compiler fixtures overrides cover, each named whole: the programs
 // the oracle and load tests compile and hold to Node or to a refusal. A directory joins the overrides only by being
-// named here too, so the fence widens by a reviewed edit and never by a glob. internal/lower/testdata holds fixtures of
+// named here too, so the fence widens by a reviewed edit and never by a glob. compiler/lower/testdata holds fixtures of
 // the same kind, but no tsconfig puts them in a program, so cohere lints none of them, and a pattern naming it would
 // reach no file, which cohere refuses as a vacuous selector.
 var compilerFixtureDirectories = []string{
-	"internal/load/testdata",
+	"compiler/load/testdata",
 	"internal/oracle/testdata",
 }
 
@@ -40,7 +40,7 @@ type compilerFixtureProject struct {
 // project's, which names the fixtures that need Node's types, the ones the root tsconfig.json excludes.
 var compilerFixtureProjects = []compilerFixtureProject{
 	{settings: "Cohere.jsonc", tsconfig: "tsconfig.json"},
-	{settings: "internal/load/projects/node/Cohere.jsonc", tsconfig: "internal/load/projects/node/tsconfig.json"},
+	{settings: "compiler/load/projects/node/Cohere.jsonc", tsconfig: "compiler/load/projects/node/tsconfig.json"},
 }
 
 // compilerFixturesReason is the sentence Kirk's ruling gives for the override (Dec 3, #h2c34ad), held verbatim, and
@@ -730,7 +730,7 @@ func TestCohereCompilerFixturesOverrideCheckCanFail(test *testing.T) {
         {
             "files": [
                 "internal/oracle/testdata/**",
-                "internal/lower/testdata/**",
+                "compiler/lower/testdata/**",
                 "internal/conformance/testdata/**",
                 "internal/*/testdata/**",
             ],
@@ -746,7 +746,7 @@ func TestCohereCompilerFixturesOverrideCheckCanFail(test *testing.T) {
             },
         },
         {
-            "files": ["internal/load/testdata/**", "internal/lower/testdata/**", "internal/oracle/testdata/**"],
+            "files": ["compiler/load/testdata/**", "compiler/lower/testdata/**", "internal/oracle/testdata/**"],
             "reason": ` + string(purposeReason) + `,
             "rules": {"` + nodeNamespaceRule + `": "off", "no-debugger": "off"},
         },
@@ -758,7 +758,7 @@ func TestCohereCompilerFixturesOverrideCheckCanFail(test *testing.T) {
 		"internal/conformance/testdata/** in Cohere.jsonc isn't a directory compilerFixtureDirectories lists",
 		"internal/*/testdata/** in Cohere.jsonc isn't a directory compilerFixtureDirectories lists",
 		"internal/conformance/testdata/program.a falls under Cohere.jsonc's compiler fixtures override",
-		"internal/load/testdata is listed but Cohere.jsonc's override doesn't name it",
+		"compiler/load/testdata is listed but Cohere.jsonc's override doesn't name it",
 		"no-self-compare isn't a style rule",
 		"adamic/no-unchecked-cast isn't a style rule",
 		"nexus/correctness-no-caller-data-mutation isn't a style rule",
@@ -790,13 +790,13 @@ func TestCohereCompilerFixturesProjectsCheckCanFail(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
 	files := map[string]string{
-		"internal/load/testdata/loaded.a":        "console.log(1);\n",
+		"compiler/load/testdata/loaded.a":        "console.log(1);\n",
 		"internal/oracle/testdata/judged.a":      "console.log(2);\n",
 		"internal/oracle/testdata/hosted.a":      "console.log(3);\n",
 		"internal/oracle/testdata/notes.md":      "not a program\n",
 		"tsconfig.json":                          `{"sourceExtensions": [".a"], "include": ["internal/oracle/testdata"]}`,
 		"internal/host/tsconfig.json":            `{"sourceExtensions": [".a"], "files": ["../oracle/testdata/hosted.a"]}`,
-		"internal/stray/tsconfig.json":           `{"sourceExtensions": [".a"], "files": ["../load/testdata/loaded.a"]}`,
+		"internal/stray/tsconfig.json":           `{"sourceExtensions": [".a"], "files": ["../../compiler/load/testdata/loaded.a"]}`,
 		"internal/unparsed/tsconfig.json":        `{"files": [`,
 		"internal/elsewhere/tsconfig.json":       `{"sourceExtensions": [".a"]}`,
 		"internal/elsewhere/own.a":               "console.log(4);\n",
@@ -817,9 +817,9 @@ func TestCohereCompilerFixturesProjectsCheckCanFail(test *testing.T) {
 	}
 	problems := strings.Join(checkFixtureProjects(root, projects), "\n")
 	for _, want := range []string{
-		"tsconfig.json puts no file of internal/load/testdata in its program",
-		"internal/host/tsconfig.json puts no file of internal/load/testdata in its program",
-		"internal/stray/tsconfig.json puts internal/load/testdata/loaded.a in its program, and no settings file",
+		"tsconfig.json puts no file of compiler/load/testdata in its program",
+		"internal/host/tsconfig.json puts no file of compiler/load/testdata in its program",
+		"internal/stray/tsconfig.json puts compiler/load/testdata/loaded.a in its program, and no settings file",
 	} {
 		if !strings.Contains(problems, want) {
 			test.Errorf("a project the fence misses went unreported: want %q in:\n%s", want, problems)
@@ -835,14 +835,15 @@ func TestCohereCompilerFixturesProjectsCheckCanFail(test *testing.T) {
 	if marshalError != nil {
 		test.Fatal(marshalError)
 	}
-	nested := `{"overrides": [{"files": ["../load/testdata/**", "internal/oracle/testdata/**"], "reason": ` +
-		string(reason) + `, "rules": {"prefer-template": "off"}}]}`
+	nested := `{"overrides": [{"files": ["../../compiler/load/testdata/**", "internal/oracle/testdata/**"], ` +
+		`"reason": ` + string(reason) + `, "rules": {"prefer-template": "off"}}]}`
 	nestedProblems := strings.Join(checkCompilerFixturesOverride(root, projects[1], []byte(nested)), "\n")
 	if !strings.Contains(nestedProblems, "internal/oracle/testdata/** in internal/host/Cohere.jsonc isn't a directory "+
 		"compilerFixtureDirectories lists, written as <directory>/** relative to internal/host") {
 		test.Errorf("a nested fence written relative to the root went unreported:\n%s", nestedProblems)
 	}
-	if strings.Contains(nestedProblems, "../load/testdata/** in") || strings.Contains(nestedProblems, "falls under") {
+	if strings.Contains(nestedProblems, "../../compiler/load/testdata/** in") ||
+		strings.Contains(nestedProblems, "falls under") {
 		test.Errorf("a nested fence written relative to its own directory was reported:\n%s", nestedProblems)
 	}
 }
@@ -856,7 +857,7 @@ func TestCohereCompilerFixturesClassBlocksCheckCanFail(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
 	for _, name := range []string{
-		"internal/load/testdata/loaded.a",
+		"compiler/load/testdata/loaded.a",
 		"internal/oracle/testdata/judged.a",
 		"internal/conformance/testdata/outside.a",
 		"internal/worker/testdata/beyond.a",
@@ -876,7 +877,7 @@ func TestCohereCompilerFixturesClassBlocksCheckCanFail(test *testing.T) {
 		}
 		return string(encoded)
 	}
-	fence := `["internal/load/testdata/**", "internal/oracle/testdata/**"]`
+	fence := `["compiler/load/testdata/**", "internal/oracle/testdata/**"]`
 	settings := `{
     "overrides": [
         {"files": ` + fence + `, "reason": ` + quoted(compilerFixturesReason+" "+compilerFixturesChoice+".") + `,
@@ -885,10 +886,10 @@ func TestCohereCompilerFixturesClassBlocksCheckCanFail(test *testing.T) {
          "rules": {"` + nodeNamespaceRule + `": "off"}},
         {"files": ` + fence + `, "reason": ` + quoted(problemBlockMarker+", without the ruling's sentence.") + `,
          "rules": {"no-self-compare": "off", "no-dupe-keys": "off", "adamic/no-unchecked-cast": "off"}},
-        {"files": ["internal/load/testdata/**", "internal/oracle/testdata/**", "internal/conformance/testdata/**"],
+        {"files": ["compiler/load/testdata/**", "internal/oracle/testdata/**", "internal/conformance/testdata/**"],
          "reason": ` + quoted(programIsTheTestReason+". "+correctnessBlockMarker+".") + `,
          "rules": {"nexus/correctness-no-caller-data-mutation": "off", "no-unreachable-loop": "off"}},
-        {"files": ["internal/load/testdata/**", "internal/oracle/testdata/**", "internal/worker/testdata/**"],
+        {"files": ["compiler/load/testdata/**", "internal/oracle/testdata/**", "internal/worker/testdata/**"],
          "reason": ` + quoted(adamicVerdictReason+". "+adamicBlockMarker+".") + `,
          "rules": {"adamic/no-type-predicate": "off", "prefer-const": "off"}},
     ],

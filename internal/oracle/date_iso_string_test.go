@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 )
 
 func TestDateIsoStringRuntimeMutantsAreCaught(test *testing.T) {
@@ -25,7 +25,7 @@ func TestDateIsoStringRuntimeMutantsAreCaught(test *testing.T) {
 	if truth.exitCode != 0 || len(truth.stderr) != 0 {
 		test.Fatalf("Node fixture: %+v", truth)
 	}
-	original, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/date.c"))
+	original, readError := os.ReadFile(filepath.Join(repository, "compiler/native_runtime/c/date.c"))
 	if readError != nil {
 		test.Fatal(readError)
 	}

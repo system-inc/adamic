@@ -7,8 +7,8 @@ import (
 	"os/exec"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/build_cache"
-	"github.com/system-inc/adamic/internal/child_guard"
+	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/testing/child_guard"
 )
 
 // Stage 0's emission is deterministic (@system_adamic, Oct 9: a 43,250-line main.c on the Threadripper against 5,470
@@ -21,7 +21,7 @@ import (
 // determinismMutation is the probe's planted nondeterminism: methodList's sort dropped, so a class's dispatch map
 // follows map order.
 var determinismMutation = build_cache.Mutation{
-	File:   "internal/lower/instance.go",
+	File:   "compiler/lower/instance.go",
 	Before: "\tsort.Strings(names)\n",
 	After:  "\t_ = sort.Strings\n",
 }

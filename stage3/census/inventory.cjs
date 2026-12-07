@@ -24,7 +24,7 @@ const functionExpandos = [];
 const graph = [];
 const inventory = [];
 const sourceLines = new Map();
-const lowerSource = fs.readFileSync(path.resolve(__dirname, '../../internal/lower/refusals.go'), 'utf8');
+const lowerSource = fs.readFileSync(path.resolve(__dirname, '../../compiler/lower/refusals.go'), 'utf8');
 const syntax = new Map();
 const operators = new Map();
 for(const match of lowerSource.matchAll(/ast\.Kind(\w+):\s*\{"([^"]+)", "([^"]+)"\}/g)) {

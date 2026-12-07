@@ -6,7 +6,7 @@ source, so an edited map.c or record.c is a fresh build, not a cached result.
 
 ## M1. A new key doesn't let go of the list
 
-File: internal/native_runtime/c/map.c, `adamic_map_set`.
+File: compiler/native_runtime/c/map.c, `adamic_map_set`.
 
 Old:
 
@@ -29,7 +29,7 @@ JavaScript leg stays green: it never caches.
 
 ## M2. A hidden key doesn't let go of the list
 
-File: internal/native_runtime/c/record.c, `adamic_record_define_hidden`.
+File: compiler/native_runtime/c/record.c, `adamic_record_define_hidden`.
 
 Old:
 
@@ -52,7 +52,7 @@ prints `b hidden: a,c`.
 
 ## M3. A shared record fills its table's list
 
-File: internal/native_runtime/c/record.c, `adamic_record_for_in_keys`.
+File: compiler/native_runtime/c/record.c, `adamic_record_for_in_keys`.
 
 Old:
 
@@ -66,7 +66,7 @@ New:
 	if (adamic_graph_is(record) || adamic_graph_is(map)) {
 ```
 
-Automated: `go test ./internal/native -run '^TestParallelMutantForInKeysShared$' -count=1 -v`
+Automated: `go test ./compiler/native -run '^TestParallelMutantForInKeysShared$' -count=1 -v`
 (parallelCheckMutant's for_in_keys_shared row). adamic_share let the list go as it marked the table, so both
 workers find key_list NULL, write it, and retain an array one of them made with plain counts: TSan reports
 `WARNING: ThreadSanitizer: data race`. Where TSan isn't available the row skips; there the harness's check
@@ -74,7 +74,7 @@ after the join still aborts on `a shared record's loops share a list` (TestParal
 
 ## M4. A deleted key doesn't let go of the list
 
-File: internal/native_runtime/c/map.c, `adamic_map_delete`.
+File: compiler/native_runtime/c/map.c, `adamic_map_delete`.
 
 Old:
 

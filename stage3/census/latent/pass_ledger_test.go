@@ -111,7 +111,7 @@ func passPrinted(node ast.Node) string {
 // Follow LowerWithOptions's local function calls, so a production wrapper or
 // helper rename cannot silently disconnect the guard from the actual tail.
 func productionPassKeys(source []byte) ([]string, error) {
-	file, parseFileError := parser.ParseFile(token.NewFileSet(), "internal/lower/lower.go", source, 0)
+	file, parseFileError := parser.ParseFile(token.NewFileSet(), "compiler/lower/lower.go", source, 0)
 	if parseFileError != nil {
 		return nil, parseFileError
 	}
@@ -246,7 +246,7 @@ func readPassLedgerMain(test *testing.T) ([]PassStep, []byte) {
 	if passLedgerTableError != nil {
 		test.Fatal(passLedgerTableError)
 	}
-	main, readError := os.ReadFile("../../../internal/lower/lower.go")
+	main, readError := os.ReadFile("../../../compiler/lower/lower.go")
 	if readError != nil {
 		test.Fatal(readError)
 	}
@@ -255,7 +255,7 @@ func readPassLedgerMain(test *testing.T) ([]PassStep, []byte) {
 
 func TestLatentPassLedgerMatchesMainTailPb47(test *testing.T) {
 	test.Parallel()
-	// Reads: internal/lower/lower.go
+	// Reads: compiler/lower/lower.go
 	table, main := readPassLedgerMain(test)
 	if checkPassLedgerTailError := checkPassLedgerTail(table, main); checkPassLedgerTailError != nil {
 		test.Fatal(checkPassLedgerTailError)
@@ -264,7 +264,7 @@ func TestLatentPassLedgerMatchesMainTailPb47(test *testing.T) {
 
 func TestLatentPassLedgerDroppedStepMutantPb47(test *testing.T) {
 	test.Parallel()
-	// Reads: internal/lower/lower.go
+	// Reads: compiler/lower/lower.go
 	table, main := readPassLedgerMain(test)
 	if checkPassLedgerTailError := checkPassLedgerTail(
 		table[1:],
@@ -312,7 +312,7 @@ func TestLatentPassLedgerOnlyRecordsOmissionsPb47(test *testing.T) {
 
 func TestLatentPassLedgerNestedCallDriftPb47(test *testing.T) {
 	test.Parallel()
-	// Reads: internal/lower/lower.go
+	// Reads: compiler/lower/lower.go
 	table, main := readPassLedgerMain(test)
 	mutant := bytes.Replace(
 		main,

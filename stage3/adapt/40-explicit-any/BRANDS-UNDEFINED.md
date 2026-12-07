@@ -133,7 +133,7 @@ The interface is `interface P { readonly _b: undefined; x: number }`. The cast `
 
 ## Primitive-brand control
 
-The current `phantomField` predicate in internal/lower/view_unions_primitive_brands.go accepts void, or optional undefined. It does not accept required undefined. The identical small programs `type Brand = number & { readonly _b: TYPE }; export const value = 7 as Brand` lower with TYPE=void (exit 0) and refuse TYPE=undefined (exit 1): `a primitive brand member _b whose type is not void`. Both inputs and outputs are retained under evidence/brands-undefined. This contradicts the premise that required void and undefined brand members are treated alike; no compiler fix is attempted.
+The current `phantomField` predicate in compiler/lower/view_unions_primitive_brands.go accepts void, or optional undefined. It does not accept required undefined. The identical small programs `type Brand = number & { readonly _b: TYPE }; export const value = 7 as Brand` lower with TYPE=void (exit 0) and refuse TYPE=undefined (exit 1): `a primitive brand member _b whose type is not void`. Both inputs and outputs are retained under evidence/brands-undefined. This contradicts the premise that required void and undefined brand members are treated alike; no compiler fix is attempted.
 
 ## Latent census
 

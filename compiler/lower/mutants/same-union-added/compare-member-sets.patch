@@ -1,0 +1,16 @@
+diff --git a/compiler/lower/lowering_invariance.go b/compiler/lower/lowering_invariance.go
+index 008c51c291..81f2246cd9 100644
+--- a/compiler/lower/lowering_invariance.go
++++ b/compiler/lower/lowering_invariance.go
+@@ -847,7 +847,10 @@ func (lowering *lowering) sameUnionView(from, to *checker.Type) bool {
+ 		kept := filterUnionView(lowering.checker, to, func(member *checker.Type) bool {
+ 			return member.Flags()&difference == 0 && !slices.Contains(added, member)
+ 		})
+-		if kept != from {
++		if kept.Flags()&checker.TypeFlagsUnion == 0 || len(kept.Types()) != len(source) ||
++			slices.ContainsFunc(kept.Types(), func(member *checker.Type) bool {
++				return !slices.Contains(source, member)
++			}) {
+ 			return false
+ 		}
+ 		for _, member := range added {

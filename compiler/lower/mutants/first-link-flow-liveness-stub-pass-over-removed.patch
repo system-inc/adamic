@@ -1,0 +1,11 @@
+--- a/compiler/lower/view_flow.go
++++ b/compiler/lower/view_flow.go
+@@ -174,7 +174,7 @@
+ func checkFlowLiveness(program *ir.Program, dead map[int]bool) error {
+ 	running := runningFunctions(program)
+ 	for function := range running {
+-		if dead[function] && running[function] && !firstLinkStubBody(program.Functions[function].Body) {
++		if dead[function] && running[function] {
+ 			return fmt.Errorf("lower: compiler bug: function %d was named after the flow graph was built", function)
+ 		}
+ 	}

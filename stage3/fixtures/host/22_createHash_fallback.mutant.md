@@ -1,6 +1,6 @@
 Mutant evidence for host fixture 22's stage-0 record in status.json (#3bddhs8).
 
-Mutant: internal/lower/lowering_ambient.go ambientRefusal returns nil at its top, so the ambient refusal never fires.
+Mutant: compiler/lower/lowering_ambient.go ambientRefusal returns nil at its top, so the ambient refusal never fires.
 Command: go test ./stage3/fixtures -count=1 -run 'TestFixturesHost/host/22_createHash_fallback.a' -v
 Result with the mutant: exit 1. Restored, the same command passes.
 

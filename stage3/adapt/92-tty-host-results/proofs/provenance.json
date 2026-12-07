@@ -11,7 +11,7 @@
         "after": 0
     },
     "bodiesOnly": true,
-    "protected": ["internal/load", "internal/lower/library_node_host.go"],
+    "protected": ["compiler/load", "compiler/lower/library_node_host.go"],
     "oracleWorkers": 8,
     "applySnapshots": {
         "before": "cdf3f6942a3cd94bbdd8b91b61b0b17a138f2f48",

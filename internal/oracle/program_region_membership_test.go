@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/ir"
+	"github.com/system-inc/adamic/compiler/ir"
 )
 
 // Port of d23a4fdc's ruling mutants. The landing already has the actual-storage

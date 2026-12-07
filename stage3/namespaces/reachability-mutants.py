@@ -4,7 +4,7 @@ import os
 import subprocess
 
 root = Path(__file__).resolve().parents[2]
-subject = root / 'internal/lower/lowering_namespaces.go'
+subject = root / 'compiler/lower/lowering_namespaces.go'
 original = subject.read_text()
 scratch = Path('/tmp/namespaces-reach-mutants')
 scratch.mkdir(exist_ok=True)
@@ -12,7 +12,7 @@ start = original.index('func (lowering *lowering) namespaceReadyReads(')
 end = original.index('func (lowering *lowering) namespaceReadyValue(', start)
 header = original[start:original.index('{', start)+1]
 mutations = [
-    ('reaching-as-unreaching', original.replace('case ast.KindFunctionDeclaration:\n\t\t\tif declaration.Body() != nil {\n\t\t\t\treturn declaration\n\t\t\t}', 'case ast.KindFunctionDeclaration:\n\t\t\treturn nil'), './internal/lower', '^TestNamespaceInitializationReachability$', 'reaching call lost its initialization refusal'),
+    ('reaching-as-unreaching', original.replace('case ast.KindFunctionDeclaration:\n\t\t\tif declaration.Body() != nil {\n\t\t\t\treturn declaration\n\t\t\t}', 'case ast.KindFunctionDeclaration:\n\t\t\treturn nil'), './compiler/lower', '^TestNamespaceInitializationReachability$', 'reaching call lost its initialization refusal'),
     ('drop-runtime-readiness', original[:start] + header + '\n\treturn nil\n}\n\n' + original[end:], './internal/oracle', '^TestNativeAgreesWithNode_/internal/oracle/testdata/namespaces_unknown_function_before.a$', 'exit codes differ'),
 ]
 for name, changed, package, pattern, expected in mutations:
@@ -30,7 +30,7 @@ for name, changed, package, pattern, expected in mutations:
         subject.write_text(original)
 
 # Removing only the const-enum hook must also fail by behavior, not by a warning.
-enums = root / 'internal/lower/lowering_enums.go'
+enums = root / 'compiler/lower/lowering_enums.go'
 enum_original = enums.read_text()
 needle = '\t\t\tif enumConstantError == nil {\n\t\t\t\tvalue = lowering.namespaceReadyValue(node, value)\n\t\t\t}\n'
 assert needle in enum_original

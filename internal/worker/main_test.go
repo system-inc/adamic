@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/build_cache"
-	_ "github.com/system-inc/adamic/internal/compiler_job_server"
+	"github.com/system-inc/adamic/compiler/build_cache"
+	_ "github.com/system-inc/adamic/compiler/compiler_job_server"
 	"github.com/system-inc/adamic/internal/worker/test_tools"
 )
 

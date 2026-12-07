@@ -5,7 +5,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE = ROOT / 'internal/lower/interface_cast.go'
+SOURCE = ROOT / 'compiler/lower/interface_cast.go'
 LOGS = ROOT / 'stage3/interface-downcasts/logs'
 
 
@@ -14,9 +14,9 @@ def main():
     original = SOURCE.read_text()
     tests = [
         ('tag-only', 'if err := l.interfaceConstructions(node, target, field, literal); err != nil {', 'if err := error(nil); err != nil {', './internal/oracle', '^TestInterfaceCastRefusesMalformed$', 'construction check must refuse', 'accepted mutant emitted and built valid C'),
-        ('missing-field', 'fail(node, "matching kind lacks required field "+name)', 'continue', './internal/lower', '^TestInterfaceConstructionProof$/^missing_payload$', 'want refusal', 'got <nil>'),
-        ('wrong-field-type', '(name != field && !l.checker.IsTypeAssignableTo(actual, wanted))', '(name != field && wanted == nil)', './internal/lower', '^TestInterfaceConstructionProof$/^wrong_payload$', 'want refusal', 'got <nil>'),
-        ('ignore-writes', 'l.interfaceWrite(binary.Left, checked, fail)', '// mutant: ignore writes', './internal/lower', '^TestInterfaceConstructionProof$/^alias_write$', 'want refusal', 'got <nil>'),
+        ('missing-field', 'fail(node, "matching kind lacks required field "+name)', 'continue', './compiler/lower', '^TestInterfaceConstructionProof$/^missing_payload$', 'want refusal', 'got <nil>'),
+        ('wrong-field-type', '(name != field && !l.checker.IsTypeAssignableTo(actual, wanted))', '(name != field && wanted == nil)', './compiler/lower', '^TestInterfaceConstructionProof$/^wrong_payload$', 'want refusal', 'got <nil>'),
+        ('ignore-writes', 'l.interfaceWrite(binary.Left, checked, fail)', '// mutant: ignore writes', './compiler/lower', '^TestInterfaceConstructionProof$/^alias_write$', 'want refusal', 'got <nil>'),
         ('entry-only', 'for _, module := range modules {', 'for _, module := range modules[len(modules)-1:] {', './internal/oracle', '^TestInterfaceCastImportedConstruction$', 'imported malformed factory', '<nil>'),
     ]
     try:

@@ -40,7 +40,7 @@ checker-rejected program" remains unchanged despite those empty diagnostics.
 | New sites after the adaptation | - | 0 | - |
 
 The exact removed reason is "a cast the runtime can't check", constructed by
-internal/lower/cast_proof.go:188. The comparison checks the complete site sets,
+compiler/lower/cast_proof.go:188. The comparison checks the complete site sets,
 not only these totals, and adjusts only the four source lines added inside the
 owner. The mutant restores the entire original owner, makes core.ts and all
 746 src files byte-identical to before, and restores the complete original
@@ -70,7 +70,7 @@ and existing-index writes; native arrays cannot represent a hole this way.
 ## Change and ownership
 
 Site F42 is the prefix cast at adapted core.ts:2595:16, Refused "a cast the
-runtime can't check" (internal/lower/cast_proof.go:188). Both overloads stay
+runtime can't check" (compiler/lower/cast_proof.go:188). Both overloads stay
 unchanged. The implementation creates `const result: U[] = []`, reads each
 leading element once, breaks when its predicate rejects, pushes the now-narrowed
 U, increments index, and returns result. The cast disappears. The bounded read

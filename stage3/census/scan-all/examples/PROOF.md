@@ -44,7 +44,7 @@ Whole-package results (`go test -count=1 -timeout=10m ./cmd/adamic-gate/... ./in
 - `cmd/adamic-gate/parallelcensus`: PASS, 3.819 s.
 - `internal/compilercensus`: PASS, 3.878 s.
 
-A repository search for `scan-all|SCAN_ALL`, excluding this tool directory and the cohere submodule, found only the compiler-dependency manifest entry. No gate reads the stream or the summary output. `git diff --name-only HEAD -- internal/lower stage3/meter stage3/fixtures` was empty. No Loom command was run.
+A repository search for `scan-all|SCAN_ALL`, excluding this tool directory and the cohere submodule, found only the compiler-dependency manifest entry. No gate reads the stream or the summary output. `git diff --name-only HEAD -- compiler/lower stage3/meter stage3/fixtures` was empty. No Loom command was run.
 
 ## Closure examples
 

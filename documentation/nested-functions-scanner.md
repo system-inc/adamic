@@ -37,7 +37,7 @@ in 19.721s. Logs: /tmp/scanner-overload-{before,after,proof}.log,
 
 ```sh
 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run 'TestScannerNestedOverloadImplementationMutantIsCaught|TestNativeAgreesWithNode/internal/oracle/testdata/scanner_nested_overload' -count=1 -v
-go test ./internal/lower -count=1
+go test ./compiler/lower -count=1
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -args -update-counts
 ```
 
@@ -75,7 +75,7 @@ native tests, plus the JavaScript package, in /tmp/scanner-landing-gate.log.
 The whole repository stage1 gate is not claimed. This unit does not run a native
 createScanner or claim that its remaining scanner blockers are cleared.
 
-The broader gate passed internal/native in 194.607s and reached one failure in
+The broader gate passed compiler/native in 194.607s and reached one failure in
 the whole oracle: the imported old TestRealNestedBlockers still expected fixture
 08's truthiness to be refused. Current main accepts it. Fixture 08 now belongs
 to the positive Node oracle instead; its exact source is unchanged and passes

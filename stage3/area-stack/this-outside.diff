@@ -14,10 +14,10 @@ index f89bca775,d2f6aac8b..000000000
         a.value(expression.Value)
         return value{}
     case ir.TypeOf:
-diff --cc internal/javascript/javascript.go
+diff --cc compiler/javascript/javascript.go
 index ff8bbe46e,95fa547de..000000000
---- a/internal/javascript/javascript.go
-+++ b/internal/javascript/javascript.go
+--- a/compiler/javascript/javascript.go
++++ b/compiler/javascript/javascript.go
 @@@ -995,8 -759,19 +995,24 @@@ func (e *emitter) value(expression ir.E
         return e.value(expression.Value)
     case ir.Narrow:
@@ -43,10 +43,10 @@ index ff8bbe46e,95fa547de..000000000
     case ir.TypeOf:
         return "adamicTypeOf(" + e.value(expression.Value) + ")"
     case ir.UnionToString:
-diff --cc internal/lower/expression.go
+diff --cc compiler/lower/expression.go
 index f91b152a5,b8fc7353c..000000000
---- a/internal/lower/expression.go
-+++ b/internal/lower/expression.go
+--- a/compiler/lower/expression.go
++++ b/compiler/lower/expression.go
 @@@ -558,10 -492,10 +559,17 @@@ func (l *lowering) enumNeverValue(node
                 b := l.libraryArrayBuilder([]ir.Expression{read})
                 held := b.read(b.parameters[0])
@@ -65,10 +65,10 @@ index f91b152a5,b8fc7353c..000000000
                     matches = ir.Binary{Operator: ir.Or, Left: matches, Right: ir.IsUndefined{Value: held}}
                 }
                 message := "union member where the checker narrowed it away: a call since the narrowing put it back"
-diff --cc internal/native/emit_expressions.go
+diff --cc compiler/native/emit_expressions.go
 index 3549a0f52,51dd124b1..000000000
---- a/internal/native/emit_expressions.go
-+++ b/internal/native/emit_expressions.go
+--- a/compiler/native/emit_expressions.go
++++ b/compiler/native/emit_expressions.go
 @@@ -259,9 -209,8 +259,14 @@@ func (e *emitter) evaluate(expression i
         return e.own(expression.To, fmt.Sprintf("(%s)adamic_retain(%s(%s))", cType(expression.To), target, e.value(expression.Value)))
     case ir.Narrow:

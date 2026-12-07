@@ -184,7 +184,7 @@ match the adapted tree. Node stdout/stderr/exit are byte-identical before and
 after extraction, and all 25 recorded Node goldens remain unchanged.
 
 Main's documentation/0.1.md October 7 ruling removes noImplicitReturns and
-noFallthroughCasesInSwitch. The shared runner inherits internal/load options;
+noFallthroughCasesInSwitch. The shared runner inherits compiler/load options;
 the host CLI harness now supplies a Go overlay for older host-capable library
 compilers, dropping both flags and matching main's erasableSyntaxOnly false.
 Stock checker options match this policy. Production compiler files are not
@@ -220,7 +220,7 @@ python3 stage3/fixtures/host/check.py --compiler-repo /workspace/host-followup-l
 node stage3/fixtures/host/stock-check.cjs /workspace/host-followup-library /tmp/host-followup-stock-final > /tmp/host-followup-stock-final.log 2>&1
 node stage3/fixtures/host/stock-check.cjs /workspace/host-followup-library /tmp/host-followup-stock-final --mutant > /tmp/host-followup-stock-final-mutant.log 2>&1
 # In the independent current-main checkout:
-go test ./internal/load -run '^TestAdamicOptionsAreOn$' -count=1 > /tmp/host-followup-options.log 2>&1
+go test ./compiler/load -run '^TestAdamicOptionsAreOn$' -count=1 > /tmp/host-followup-options.log 2>&1
 ```
 
 All 25 semantic Node mutants and the invented diagnostic were caught. Source

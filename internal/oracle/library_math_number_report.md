@@ -23,7 +23,7 @@ Corpus: `tc39/test262` at `7ab7fafa0003f73fc85c1b95d88094d33f7eb8bd`. Every pass
 - Number.prototype valueOf, toString, toFixed, toExponential and toPrecision directly, and through .call with a numeric receiver. Number.prototype's own numeric data is +0.
 - Number and Number.prototype hasOwnProperty with string keys, Number.length, Number.name and typeof Number.
 
-New code is isolated in `internal/lower/lowering_library_math_number.go`, `internal/native/emitter_library_math_number.go` and `internal/native/runtime/library_math_number.c`. Existing dispatch, IR return typing and the JavaScript backend have small hooks. V8 attribution is in THIRD_PARTY_NOTICES.md.
+New code is isolated in `compiler/lower/lowering_library_math_number.go`, `compiler/native/emitter_library_math_number.go` and `compiler/native/runtime/library_math_number.c`. Existing dispatch, IR return typing and the JavaScript backend have small hooks. V8 attribution is in THIRD_PARTY_NOTICES.md.
 
 Math.sign, Math.cbrt and the other transcendental functions were already implemented on main. The measured remaining Math refusals contain no missing supported numeric Math operation. Existing V8 ports remain unchanged.
 
@@ -144,15 +144,15 @@ Output: PASS, all 3 fixtures and all 7 mutants; oracle package 71.762s. Fixtures
 
 ```sh
 go vet ./... > /tmp/adamic-math-number-vet-final.log 2>&1
-go test ./internal/lower ./internal/native ./internal/ir ./internal/javascript ./cmd/adamic-test262 -run 'TestIeee754MatchesNodeBitForBit|TestMathAndToFixedMatchJavaScript|Test' -count=1 -timeout=30m > /tmp/adamic-math-number-packages-verified.log 2>&1
+go test ./compiler/lower ./compiler/native ./compiler/ir ./compiler/javascript ./cmd/adamic-test262 -run 'TestIeee754MatchesNodeBitForBit|TestMathAndToFixedMatchJavaScript|Test' -count=1 -timeout=30m > /tmp/adamic-math-number-packages-verified.log 2>&1
 ```
 
 ```text
 go vet ./...: exit 0, no diagnostics
-ok  	github.com/system-inc/adamic/internal/lower	7.042s
-ok  	github.com/system-inc/adamic/internal/native	116.181s
-?   	github.com/system-inc/adamic/internal/ir	[no test files]
-?   	github.com/system-inc/adamic/internal/javascript	[no test files]
+ok  	github.com/system-inc/adamic/compiler/lower	7.042s
+ok  	github.com/system-inc/adamic/compiler/native	116.181s
+?   	github.com/system-inc/adamic/compiler/ir	[no test files]
+?   	github.com/system-inc/adamic/compiler/javascript	[no test files]
 ok  	github.com/system-inc/adamic/cmd/adamic-test262	34.608s
 ```
 

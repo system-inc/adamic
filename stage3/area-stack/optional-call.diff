@@ -1,7 +1,7 @@
-diff --cc internal/ir/ir.go
+diff --cc compiler/ir/ir.go
 index a7f924b82,690e64383..000000000
---- a/internal/ir/ir.go
-+++ b/internal/ir/ir.go
+--- a/compiler/ir/ir.go
++++ b/compiler/ir/ir.go
 @@@ -693,13 -579,11 +693,21 @@@ type
 
     // CallClosure calls a function value. Returns is its result type, 0 for void.
@@ -24,10 +24,10 @@ index a7f924b82,690e64383..000000000
     }
 
     // ArrayMap is array.map(callback): a new array of the callback's results, each called with the
-diff --cc internal/javascript/javascript.go
+diff --cc compiler/javascript/javascript.go
 index ff8bbe46e,323196150..000000000
---- a/internal/javascript/javascript.go
-+++ b/internal/javascript/javascript.go
+--- a/compiler/javascript/javascript.go
++++ b/compiler/javascript/javascript.go
 @@@ -64,11 -54,7 +64,15 @@@ func JavaScriptWith(program *ir.Program
     builder.WriteString("const adamicCall = (closure, values) => closure.code(closure, values);\n")
     // object.name(...) through an interface: the object's own function value, or else its class's
@@ -67,10 +67,10 @@ index ff8bbe46e,323196150..000000000
         }
         if property, isProperty := expression.Closure.(ir.Property); isProperty && property.Method {
             if property.Optional {
-diff --cc internal/lower/expression.go
+diff --cc compiler/lower/expression.go
 index ce4d1f6f4,ee23bcb90..000000000
---- a/internal/lower/expression.go
-+++ b/internal/lower/expression.go
+--- a/compiler/lower/expression.go
++++ b/compiler/lower/expression.go
 @@@ -462,18 -386,9 +462,24 @@@ func (l *lowering) value(node *ast.Node
 
   func (l *lowering) enumNeverValue(node *ast.Node) (ir.Expression, error) {
@@ -96,10 +96,10 @@ index ce4d1f6f4,ee23bcb90..000000000
     if value, known, err := l.enumExpression(node); known {
         return value, err
     }
-diff --cc internal/lower/lower_test.go
+diff --cc compiler/lower/lower_test.go
 index f3143fc87,6572a5bad..000000000
---- a/internal/lower/lower_test.go
-+++ b/internal/lower/lower_test.go
+--- a/compiler/lower/lower_test.go
++++ b/compiler/lower/lower_test.go
 @@@ -78,7 -89,6 +78,10 @@@ func TestWhatStageZeroCannotLowerIsRefu
         {"a tuple given to a function value taking an array", "const pair: [number, number] = [3, 4];\nconst measure = (values: readonly number[]): number => values.length;\nconsole.log(`${measure(pair)}`);\n", "main.a:3:24: stage 0 can't lower a [number, number] seen as a readonly number[] (a tuple is held as an object, not an array, so far; write it as an array where it's made, or copy it into one: [pair[0], pair[1]]) yet"},
         {"tuples where arrays of arrays go", "type Pair = readonly [number, number];\nconst pairs: Pair[] = [[1, 2]];\nconst rows: readonly (readonly number[])[] = pairs;\n", "main.a:3:46: stage 0 can't lower a Pair seen as a readonly number[] (a tuple is held as an object, not an array, so far; write it as an array where it's made, or copy it into one: [pair[0], pair[1]]) yet"},
@@ -111,10 +111,10 @@ index f3143fc87,6572a5bad..000000000
         {"a generic function as a value", "function same<Item>(item: Item): Item {\n\treturn item;\n}\nconst copy: (value: number) => number = same;\n", "main.a:4:41: stage 0 can't lower a generic function as a value yet"},
         {"a try around repeat", "function line(count: number): string {\n\ttry {\n\t\treturn '-'.repeat(count);\n\t} catch {\n\t\treturn '';\n\t}\n}\nconsole.log(line(3));\n", "main.a:2:2: stage 0 can't lower a try around repeat, whose failure is a panic natively but a throw a catch can take on Node (docs/memory.md) yet"},
         {"a try around a call that reaches toFixed", "function shown(value: number, digits: number): string {\n\treturn value.toFixed(digits);\n}\nfunction safe(value: number): string {\n\ttry {\n\t\treturn shown(value, 2);\n\t} finally {\n\t\tconsole.log('done');\n\t}\n}\nconsole.log(safe(1));\n", "main.a:5:2: stage 0 can't lower a try around toFixed, whose failure is a panic natively but a throw a catch can take on Node (docs/memory.md) yet"},
-diff --cc internal/native/emit_functions.go
+diff --cc compiler/native/emit_functions.go
 index 568a2b677,c8fa8c4a3..000000000
---- a/internal/native/emit_functions.go
-+++ b/internal/native/emit_functions.go
+--- a/compiler/native/emit_functions.go
++++ b/compiler/native/emit_functions.go
 @@@ -298,59 -216,39 +298,80 @@@ func (e *emitter) callThrough(expressio
             // Keep the interface adapter's borrowed-input convention and the same
             // exception and result handling, but call its proven method directly.
@@ -203,10 +203,10 @@ index 568a2b677,c8fa8c4a3..000000000
     if expression.Returns == 0 {
         e.line("%s;", call)
         e.closureThrown()
-diff --cc internal/native/runtime/adamic.h
+diff --cc compiler/native/runtime/adamic.h
 index 15277a8b9,ff77d3610..000000000
---- a/internal/native/runtime/adamic.h
-+++ b/internal/native/runtime/adamic.h
+--- a/compiler/native/runtime/adamic.h
++++ b/compiler/native/runtime/adamic.h
 @@@ -308,7 -203,9 +308,13 @@@ struct adamic_methods
   // adamic_object_callee finds what object.name(...) calls, where the object is seen through an
   // interface: its own field of that name, a function value, which it returns; or else its class's

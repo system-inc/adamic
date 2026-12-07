@@ -3,7 +3,7 @@ package oracle
 import (
 	"testing"
 
-	"github.com/system-inc/adamic/internal/ir"
+	"github.com/system-inc/adamic/compiler/ir"
 )
 
 // A .ts cast that only removes undefined or null is the presence check a non-null assertion makes (presentCast,

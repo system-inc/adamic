@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/system-inc/adamic/compiler/lower"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/internal/leak_check"
-	"github.com/system-inc/adamic/internal/lower"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
 // looseSlotWords end lower's loose-slot stop (loose_slots.go's looseStopWords), a NotYet naming the link
@@ -59,7 +59,7 @@ var looseSlotStops = []struct {
 // g09c, g09d, g10, k02, k07, k08, k09, k16), a leaf object written into unknown (c01), a Node handed to
 // an unknown parameter that stores it nowhere (c02), a generator whose TNext is unknown collected by new
 // Map (c03: only its yield type is stored, as generators/new_map_plain.a's) and Language's u00, which is
-// internal/lower's TestAsyncRepeatedBindingsLower row 004 (c04: a catch binding captured by a closure
+// compiler/lower's TestAsyncRepeatedBindingsLower row 004 (c04: a catch binding captured by a closure
 // pushed into readers, in a loop around an await, every throw a new Error). c04 is the catch narrowing's
 // pin (loose_slots.go's looseCaughtRoad): what can be caught can't reach readers, so it lowers and lets go
 // of everything, as on main (11 of 11 at J-n1gttw4), and the narrowing's mutant m4 sends it back to the

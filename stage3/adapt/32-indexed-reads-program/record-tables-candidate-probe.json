@@ -46,6 +46,6 @@
     ],
     "candidateStopOwner": "assign",
     "compilerFunction": "(*lowering).detachedOwnRefusal",
-    "compilerSource": "internal/lower/detached_own.go:94",
+    "compilerSource": "compiler/lower/detached_own.go:94",
     "nextStopSource": "export function assign<T extends object>(t: T, ...args: (T | undefined)[]): T {\n    for (const arg of args) {\n        if (arg === undefined) continue;\n        for (const p in arg) {\n            if (hasProperty(arg, p)) {\n                t[p] = arg[p];\n            }\n        }\n    }\n    return t;\n}"
 }

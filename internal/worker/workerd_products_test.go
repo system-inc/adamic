@@ -7,8 +7,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/build_cache"
-	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 )
 
 // The two products compile inputs only: corpus observations always run fresh.

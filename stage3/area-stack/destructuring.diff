@@ -1,7 +1,7 @@
-diff --cc internal/lower/collections.go
+diff --cc compiler/lower/collections.go
 index bd8774058,c6fb621a5..000000000
---- a/internal/lower/collections.go
-+++ b/internal/lower/collections.go
+--- a/compiler/lower/collections.go
++++ b/compiler/lower/collections.go
 @@@ -351,15 -364,7 +364,19 @@@ func (l *lowering) destructureFrom(patt
         if err != nil {
             return nil, err

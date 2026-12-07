@@ -94,11 +94,11 @@ ShaPattern = re.compile(r"[0-9a-f]{40}\Z")
 # a map whose words differ rather than read new words by old code; each is read by the function named beside it.
 DefinitionsRead = {
     "productionGo": "a .go file not ending _test.go",
-    "compilerProduction": "productionGo under internal/lower/, internal/ir/, internal/flow/, internal/native/ (outside "
-                          "internal/native_runtime/), internal/javascript/, internal/load/, cmd/adamic/",
+    "compilerProduction": "productionGo under compiler/lower/, compiler/ir/, internal/flow/, compiler/native/ (outside "
+                          "compiler/native_runtime/), compiler/javascript/, compiler/load/, cmd/adamic/",
     "fresh": "a job counts only when its commit is the head's own sha, and its base (for a paired job) is main's tip at "
-             "submit, or a main commit with no change under internal/lower, internal/ir, internal/flow, internal/native "
-             "or internal/load since",
+             "submit, or a main commit with no change under compiler/lower, compiler/ir, internal/flow, compiler/native "
+             "or compiler/load since",
     "green": "the job's outcome is exit 0, and its command's sha256 equals the sha256 of the named gate recipe read at "
              "main's tip (Loom keeps a command's hash, never its text, so a gate is a fixed recipe file, "
              "cloud/gates/<gate>.sh, and the script compares hashes)",
@@ -118,10 +118,10 @@ DefinitionsRead = {
     "exposure": "a lowering-phase stop the head's census newly lists is an exposure when the adapter neither wrote "
                 "nor changed the expression's operands or their types, only moved them; otherwise it's new",
 }
-CompilerProductionPrefixes = ("internal/lower/", "internal/ir/", "internal/flow/", "internal/native/",
-                              "internal/javascript/", "internal/load/", "cmd/adamic/")
+CompilerProductionPrefixes = ("compiler/lower/", "compiler/ir/", "internal/flow/", "compiler/native/",
+                              "compiler/javascript/", "compiler/load/", "cmd/adamic/")
 # fresh's directories: a change under one of them between a paired job's base and main's tip makes the job stale.
-FreshDirectories = ("internal/lower", "internal/ir", "internal/flow", "internal/native", "internal/load")
+FreshDirectories = ("compiler/lower", "compiler/ir", "internal/flow", "compiler/native", "compiler/load")
 
 # Gates compared against a base: their recipe reads HEAD^ and ends on its verdict line naming it, which fresh holds to
 # main's tip.
@@ -168,7 +168,7 @@ ByHandRows = {
                        "adamic's tree",
     "pass-ledger-row": "that the pass ledger names each pass the change adds, a call added to the pass lists by go/ast, "
                        "which the script can't read",
-    "statecopy-row": "that irSpecFields names each new exported internal/ir field, by go/ast, which the script can't read",
+    "statecopy-row": "that irSpecFields names each new exported compiler/ir field, by go/ast, which the script can't read",
     "adapter-output-test": "that test.cjs runs the edited output, on a tree stage3/apply.sh wrote with its -before and "
                            "-after refs, compares against the -after ref, and goes red on a reviewer's mutation of it "
                            "(a swapped pair, a dropped entry)",
@@ -684,9 +684,9 @@ def fire(gates_map, diff):
 # Same-diff rows.
 
 def row_statecopy(diff, rule_ids):
-    """Owed whenever internal/ir changes. Which exported fields are new is go/ast's question, so the row is owed by hand;
+    """Owed whenever compiler/ir changes. Which exported fields are new is go/ast's question, so the row is owed by hand;
     the fields a token read finds new, and whether irSpecFields names each, are listed for the accepter's read."""
-    added = new_struct_fields(diff, "internal/ir: any exported struct, exported field")
+    added = new_struct_fields(diff, "compiler/ir: any exported struct, exported field")
     text = "".join(diff.source(diff.head, path) or "" for path in diff.repository.files(diff.head, StatecopyDirectory)
                    if path.endswith(".go"))
     listed = ("a struct wasn't read whole" if added is None else

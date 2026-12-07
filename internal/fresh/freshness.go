@@ -3,8 +3,8 @@ package fresh
 import (
 	"slices"
 
+	"github.com/system-inc/adamic/compiler/ir"
 	"github.com/system-inc/adamic/internal/flow"
-	"github.com/system-inc/adamic/internal/ir"
 )
 
 // freshness is the whole program's proof.

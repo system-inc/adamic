@@ -2,7 +2,7 @@
 
 Each mutant is one exact line edit, run on a Linux box against the test it names, then put back from
 a saved copy. The oracle rows run with `ADAMIC_GATE_UNCACHED=1`. The lower tests are in
-internal/lower/iterable_views_test.go, and the oracle's is internal/oracle/iterable_views_test.go.
+compiler/lower/iterable_views_test.go, and the oracle's is internal/oracle/iterable_views_test.go.
 
 | Mutant | Edit | Red |
 |---|---|---|
@@ -22,7 +22,7 @@ internal/lower/iterable_views_test.go, and the oracle's is internal/oracle/itera
 
 ## A hand-driven next() through a view (#qk8rztp S2c-2a)
 
-The lower rows are internal/lower/iterable_hand_next_test.go's; run by s2c2a-proof.sh.
+The lower rows are compiler/lower/iterable_hand_next_test.go's; run by s2c2a-proof.sh.
 
 | Mutant | Edit | Red |
 |---|---|---|
@@ -35,10 +35,10 @@ The lower rows are internal/lower/iterable_hand_next_test.go's; run by s2c2a-pro
 
 ## A hand-driven next() through a view a generator feeds (#qk8rztp S2c-2b)
 
-Run by s2c2b's h3-proof.sh. The lower rows are internal/lower/iterable_hand_next_test.go's, and the
+Run by s2c2b's h3-proof.sh. The lower rows are compiler/lower/iterable_hand_next_test.go's, and the
 oracle's are this directory's hand_next_generator.a, hand_next_generator_throw.a, hand_next_mixed.a
-and hand_next_maybe_string.a. The closed defaults' rows are in internal/ir, internal/worker and
-internal/native, the await's witness is internal/oracle/testdata/reuse_await, and the spread's is
+and hand_next_maybe_string.a. The closed defaults' rows are in compiler/ir, internal/worker and
+compiler/native, the await's witness is internal/oracle/testdata/reuse_await, and the spread's is
 internal/oracle/testdata/reuse_spread.
 
 | Mutant | Edit | Red |
@@ -56,8 +56,8 @@ internal/oracle/testdata/reuse_spread.
 | Purity's step not followed | the GeneratorNext arm's `if inspectError := inspect(node.Function); inspectError != nil {` made `if inspectError := error(nil); inspectError != nil {` | TestCheckPureInspectsAGeneratorStepsBody |
 | Reuse's default opened | native/reuse.go, `reachesGlobal`: `return !ir.Inert(expression)` made `return false && ...` | TestReuseTakesAnOperationNoReviewNamesAsTouchingTheGlobal |
 | Reuse's await reaching nothing, main's behavior (Memory's question 1) | native/reuse.go, `reachesGlobal`: `ir.Await` added to the case of an encoding and the host operations, which reach nothing | Expected to survive, an equivalent mutant by reading: flow.NormalizeAsync snapshots every operand before a suspension into a frame cell that owns its value, so reuse_await/global_across_await.a's read of g is held counted across the await on main too; movable meets no await in a normalized instruction (flow's suspend emits only the awaited operand), and touches meets one only in an async callee, whose frame owns its parameters. The program stays as the pin that the read survives swap's write. If the box shows this mutant RED, that reading is wrong and the program is the witness |
-| A spread plain inert again, its getters never recorded (Memory's and Compiler's spread ruling) | lower/class_accessors.go, `finishAccessors`: `expression.SpreadGetters = lowering.spreadGetters(expression)` made `expression.SpreadGetters = nil` | TestReuseSpreadAgreesWithNode, reuse_spread/getter_writes_global.a, sanitized: describe is lent tree, and the object literal's getter replaces tree during the spread, so describe reads the freed tree, heap-use-after-free, if the native emitter lends that argument (in a program with an accessor every spread is NoReuse, so the lend, not a spread's move, is the road). class_getter.ts and inherited_getter.ts (.ts, since .a refuses their spreads, #vjvcnnj) stay green under it by construction: a spread copies own properties only, so neither runtime runs a prototype's getter, and the rule's set over-approximates them. A second run of the same edit, TestSpreadRecordsTheGettersItMayRun (internal/lower), goes red on its class, inherited and object literal rows either way, and holds the case if the fixture SURVIVES |
+| A spread plain inert again, its getters never recorded (Memory's and Compiler's spread ruling) | lower/class_accessors.go, `finishAccessors`: `expression.SpreadGetters = lowering.spreadGetters(expression)` made `expression.SpreadGetters = nil` | TestReuseSpreadAgreesWithNode, reuse_spread/getter_writes_global.a, sanitized: describe is lent tree, and the object literal's getter replaces tree during the spread, so describe reads the freed tree, heap-use-after-free, if the native emitter lends that argument (in a program with an accessor every spread is NoReuse, so the lend, not a spread's move, is the road). class_getter.ts and inherited_getter.ts (.ts, since .a refuses their spreads, #vjvcnnj) stay green under it by construction: a spread copies own properties only, so neither runtime runs a prototype's getter, and the rule's set over-approximates them. A second run of the same edit, TestSpreadRecordsTheGettersItMayRun (compiler/lower), goes red on its class, inherited and object literal rows either way, and holds the case if the fixture SURVIVES |
 | Reuse's spread case dropped | native/reuse.go, `reachesGlobal`'s ObjectLiteral arm: `if touches(program, getter, global, seen) {` made `if false && ...` | Only a unit test: TestReuseTakesASpreadsGettersAsWhatItRuns, on built IR |
 | Purity's spread case dropped | worker/purity.go's ObjectLiteral arm: `if inspectError := inspect(getter); inspectError != nil {` made `if inspectError := error(nil); getter < 0 && inspectError != nil {` | Only a unit test: TestCheckPureInspectsASpreadsGetters, on built IR |
 | Reuse's step not followed | the GeneratorNext arm's `return touches(...)` made `return false` | TestReuseFollowsAGeneratorStepIntoItsBody |
-| A switch's IteratorNext case dropped | flow/infer.go, `callsBack`: `case ir.GeneratorNext, ir.IteratorNext:` made `case ir.GeneratorNext:` | TestEverySwitchOverGeneratorNextNamesIteratorNext (internal/ir), naming infer.go's line |
+| A switch's IteratorNext case dropped | flow/infer.go, `callsBack`: `case ir.GeneratorNext, ir.IteratorNext:` made `case ir.GeneratorNext:` | TestEverySwitchOverGeneratorNextNamesIteratorNext (compiler/ir), naming infer.go's line |

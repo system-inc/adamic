@@ -123,14 +123,14 @@ JavaScript exit comparison.
 ```sh
 bash cloud/setup.sh > /tmp/namespaces-graph-setup.log 2>&1
 source /workspace/adamic-tools/env.sh
-go test ./internal/lower -count=1 > /tmp/namespaces-graph-lower-final.log 2>&1
-go test ./internal/lower -run 'TestNamespace|TestTscNamespaceDeclarationShapes' -v -count=1 > /tmp/namespaces-graph-focused-final.log 2>&1
+go test ./compiler/lower -count=1 > /tmp/namespaces-graph-lower-final.log 2>&1
+go test ./compiler/lower -run 'TestNamespace|TestTscNamespaceDeclarationShapes' -v -count=1 > /tmp/namespaces-graph-focused-final.log 2>&1
 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run 'TestNativeAgreesWithNode.*|TestNamespace' -count=1 -timeout 30m > /tmp/namespaces-graph-oracle.log 2>&1
 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run 'TestNativeAgreesWithNode/(internal/oracle/testdata/namespaces|stage3/fixtures/namespaces|stage3/namespaces/shapes)|TestNamespace' -count=1 -timeout 30m > /tmp/namespaces-graph-oracle-final.log 2>&1
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -args -update-counts > /tmp/namespaces-graph-counts.log 2>&1
 python3 stage3/namespaces/call-graph-mutant.py > /tmp/namespaces-graph-mutant-final.log 2>&1
 python3 stage3/namespaces/reachability-mutants.py > /tmp/namespaces-graph-old-mutants.log 2>&1
-go vet ./internal/lower ./internal/oracle > /tmp/namespaces-graph-vet.log 2>&1
+go vet ./compiler/lower ./internal/oracle > /tmp/namespaces-graph-vet.log 2>&1
 ```
 
 Observed passes: complete lower package 35.082 s; focused namespace/shape tests

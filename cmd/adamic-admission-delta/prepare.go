@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/compiler/load"
+	"github.com/system-inc/adamic/compiler/toolchain"
 )
 
 // Tools come from cloud/setup.sh's environment. Checkout-local declarations

@@ -1,0 +1,14 @@
+diff --git a/compiler/lower/lowering_invariance.go b/compiler/lower/lowering_invariance.go
+index 038adb0822..dacd87328e 100644
+--- a/compiler/lower/lowering_invariance.go
++++ b/compiler/lower/lowering_invariance.go
+@@ -673,9 +673,6 @@ func (l *lowering) sameUnionView(from, to *checker.Type) bool {
+ 		return false
+ 	}
+ 	sourceNullish, viewNullish := unionNullishFlags(from), unionNullishFlags(to)
+-	if sourceNullish&^viewNullish != 0 {
+-		return false
+-	}
+ 	difference := sourceNullish ^ viewNullish
+ 	if difference == 0 {
+ 		return from == to

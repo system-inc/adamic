@@ -13,7 +13,7 @@ Setup, the pinned API install and the complete baseline full apply with
 
 ## Libs and the earlier record
 
-internal/load/load.go:74 pins lib.es2024.d.ts; it does not read tsc's tsconfig.
+compiler/load/load.go:74 pins lib.es2024.d.ts; it does not read tsc's tsconfig.
 Upstream src/compiler/tsconfig.json extends src/tsconfig-base.json, which declares
 lib: ["es2020"]. The experiment checks ES2024 and ES2020 under Adamic's options,
 then repeats the latter with the exact parsed upstream tsconfig options.
@@ -114,7 +114,7 @@ values.push((collection as MapLike<T>)[key]!);
 ```
 
 The source is MapLike<T> | T[], target MapLike<T>, not an assignable upcast.
-castProof constructs the refusal at internal/lower/cast_proof.go:188.
+castProof constructs the refusal at compiler/lower/cast_proof.go:188.
 Its union-write gate is at :294, with the refusal return at :295;
 castUnionWrites at :340 rejects a missing member property at :349. The stock
 checker reports the union's mutable length property, while MapLike<T> has no

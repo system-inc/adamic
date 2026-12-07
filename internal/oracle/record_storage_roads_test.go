@@ -17,7 +17,7 @@ import (
 // carrying a real record (c1 to c3), lower and agree with Node on release native, sanitized native and the
 // JavaScript backend. A stop's .stop file holds its position; the message must start there and carry the
 // storage rule's words, so another rule's wording moving never reds this. Mutants:
-// internal/lower/record-storage-roads.mutants.md.
+// compiler/lower/record-storage-roads.mutants.md.
 func TestRecordStorageRoadsArePinned(test *testing.T) {
 	test.Parallel()
 	const wall = "(fixed objects and records have different storage; copy explicitly)"

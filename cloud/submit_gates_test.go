@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/compiler/toolchain"
 )
 
 // submit-gates.py's tests, run here so a gate runs them (#v3q9ayd): each rule of cloud/gates/diff-to-gates.json firing

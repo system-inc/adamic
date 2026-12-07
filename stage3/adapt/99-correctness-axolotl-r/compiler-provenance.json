@@ -23,5 +23,5 @@
     "goFlags": "-buildvcs=false -trimpath",
     "vcsBuildInfo": "Not embedded by this environment; exact source commits, source comparison and binary SHA-256 are recorded independently.",
     "goWork": "/workspace/scratch/99r/main/go.work",
-    "lowerPackageDirectory": "/workspace/scratch/99r/main/internal/lower"
+    "lowerPackageDirectory": "/workspace/scratch/99r/main/compiler/lower"
 }

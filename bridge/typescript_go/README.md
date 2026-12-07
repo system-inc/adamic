@@ -35,7 +35,7 @@ refused during lowering. JavaScript and the ordinary C command cannot compile
 bridge calls. The library calls are direct calls; taking them as function values
 is not implemented. A checker failure panics with its reason and exit 70.
 
-`internal/native/tsgo.go` supplies linking and replaces the bodies of the four
+`compiler/native/tsgo.go` supplies linking and replaces the bodies of the four
 reserved compiler-generated functions, including the query's region version.
 Their signatures, calls, argument snapshots and cleanup come from the existing
 emitter. Body boundaries and borrowed parameters are checked before replacement.

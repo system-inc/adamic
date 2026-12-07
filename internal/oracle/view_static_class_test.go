@@ -45,7 +45,7 @@ const viewStaticClassWrite = "adamic: panic: field write failed: a write to coun
 const viewStaticClassNotInner = "adamic: panic: field read failed: viewed.value is not a Inner; expected Inner, found function\n"
 
 // viewStaticClassNarrowed is the stop the check lowering puts on a union local typeof narrowed gives a class
-// constructor (localRead, internal/lower/lowering_locals.go), which asks typeof === 'object' and is answered 'function'
+// constructor (localRead, compiler/lower/lowering_locals.go), which asks typeof === 'object' and is answered 'function'
 // (#775qbxz).
 const viewStaticClassNarrowed = "adamic: panic: union member where the checker narrowed it away: a call since the narrowing put it back\n"
 
@@ -73,7 +73,7 @@ var viewStaticClassStops = []viewStaticClassStop{
 	// A static declared wider than Inner's count, holding a string, stops at lowering today (class_static.go).
 	// Pinned for its own sake: when wide statics get native slots, the view's check must still stop it.
 	{name: "wide_static.ts", lowering: "a static field without a native slot"},
-	// The check lowering puts on a narrowed local (localRead, internal/lower/lowering_locals.go) asks typeof ===
+	// The check lowering puts on a narrowed local (localRead, compiler/lower/lowering_locals.go) asks typeof ===
 	// 'object' of what the read put back, and a class answers 'function'. It awaits a follow-up there.
 	{name: "narrowed_read.ts", stderr: viewStaticClassNarrowed},
 	// An optional field named like a static method any class in the program declares admits no class (#24kvb6k):
@@ -104,10 +104,10 @@ var viewStaticClassStops = []viewStaticClassStop{
 // which the union's selection admits; the others hold it at a field typed as the object itself, which the read's own
 // check admits (ir.Program's ObjectReadContract), so nothing narrows between the read and its use. Mutants
 // (scratch-s03p1/proof.sh, then scratch-k24/proof.sh): the is_static refusal put back in plain_matches's
-// object branch (internal/native_runtime/c/view_unions_untagged.c), and union_typeof goes red natively;
+// object branch (compiler/native_runtime/c/view_unions_untagged.c), and union_typeof goes red natively;
 // adamic_view_static_read refusing every class constructor, and the others go red natively; adamicViewField's
-// statics dropped (internal/javascript/emitter_view_fields.go), and the others go red on the JavaScript backend;
-// static_own_slot or adamicViewStaticField (internal/javascript/readiness.go) not following the parent, and
+// statics dropped (compiler/javascript/emitter_view_fields.go), and the others go red on the JavaScript backend;
+// static_own_slot or adamicViewStaticField (compiler/javascript/readiness.go) not following the parent, and
 // the inherited ones go red on that backend (scratch-k24r/proof.sh carries each of scratch-k24's).
 func TestViewStaticClassAgreesWithNode(test *testing.T) {
 	test.Parallel()

@@ -1,7 +1,7 @@
-// The publish gap, copy path. `{ kind: 1 } as Token` is a construction cast (internal/lower/construction.go:12):
+// The publish gap, copy path. `{ kind: 1 } as Token` is a construction cast (compiler/lower/construction.go:12):
 // every field of Token is a required scalar and the literal leaves pos out, so constructLiteral (:85) reserves pos
 // as an absent slot and the object carries write_order. The spread copies that, pos still absent, and the explicit
-// pos is then written into the slot (internal/native/emit_objects.go:150) with no adamic_object_publish.
+// pos is then written into the slot (compiler/native/emit_objects.go:150) with no adamic_object_publish.
 // n is read again after the spread, so the spread copies rather than reusing n.
 interface Token {
     kind: number;

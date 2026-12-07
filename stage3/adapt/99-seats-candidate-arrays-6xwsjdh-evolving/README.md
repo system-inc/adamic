@@ -7,7 +7,7 @@ addition. This adapter sorts immediately after the landed
 It follows 99-seats-build22-83-typed-candidates for the annotations and
 99-seats-build22-152-inline-number-test for the compiler program.
 
-The 20 push and unshift sites reach internal/lower/object.go:481 when
+The 20 push and unshift sites reach compiler/lower/object.go:481 when
 their receivers read as any[]. A declared element gives the array its
 storage type before the writes. The annotations erase in stock TypeScript.
 

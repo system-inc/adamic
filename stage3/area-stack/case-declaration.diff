@@ -1,7 +1,7 @@
-diff --cc internal/javascript/javascript.go
+diff --cc compiler/javascript/javascript.go
 index b23d25c8c,f627c796b..000000000
---- a/internal/javascript/javascript.go
-+++ b/internal/javascript/javascript.go
+--- a/compiler/javascript/javascript.go
++++ b/compiler/javascript/javascript.go
 @@@ -280,13 -214,9 +280,19 @@@ func (e *emitter) cellName(local int) s
     return e.name(local) + "_cell"
   }
@@ -69,10 +69,10 @@ index b23d25c8c,f627c796b..000000000
     case ir.Unary:
         operator := map[ir.Operator]string{ir.Negate: "-", ir.Plus: "+", ir.Not: "!", ir.BitNot: "~"}[expression.Operator]
         return "(" + operator + e.value(expression.Operand) + ")"
-diff --cc internal/lower/locals.go
+diff --cc compiler/lower/locals.go
 index 69e036c2f,63a3e0155..000000000
---- a/internal/lower/locals.go
-+++ b/internal/lower/locals.go
+--- a/compiler/lower/locals.go
++++ b/compiler/lower/locals.go
 @@@ -82,9 -52,9 +82,9 @@@ func (l *lowering) variables(list *ast.
         if closure, literal := value.(ir.MakeClosure); literal && list.Flags&ast.NodeFlagsConst != 0 {
             l.result.Locals[local].ConstantClosure = closure.Function + 1
@@ -101,10 +101,10 @@ index 69e036c2f,63a3e0155..000000000
   }
 
   func (l *lowering) constant(value string) int {
-diff --cc internal/lower/object.go
+diff --cc compiler/lower/object.go
 index 15733ff1b,6ab3371d0..000000000
---- a/internal/lower/object.go
-+++ b/internal/lower/object.go
+--- a/compiler/lower/object.go
++++ b/compiler/lower/object.go
 @@@ -1070,17 -988,22 +1070,36 @@@ func (l *lowering) switchStatement(nod
     if err != nil {
         return nil, err
@@ -181,10 +181,10 @@ index 15733ff1b,6ab3371d0..000000000
   }
 
   // arrayMethod lowers array.push(value) and array.join(separator).
-diff --cc internal/native/emit_locals.go
+diff --cc compiler/native/emit_locals.go
 index 4638a92cc,0e9ca10c6..000000000
---- a/internal/native/emit_locals.go
-+++ b/internal/native/emit_locals.go
+--- a/compiler/native/emit_locals.go
++++ b/compiler/native/emit_locals.go
 @@@ -60,24 -60,13 +60,32 @@@ func (e *emitter) store(local int, valu
   }
 

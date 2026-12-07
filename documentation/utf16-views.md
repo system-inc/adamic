@@ -109,7 +109,7 @@ Commands used on the final implementation, with all test output redirected:
 source /workspace/adamic-tools/env.sh
 gofmt -l cmd internal > /tmp/utf16-final-gofmt.log 2>&1
 go vet ./... > /tmp/utf16-final-vet.log 2>&1
-go test -count=1 -timeout 30m ./internal/native > /tmp/utf16-final-native.log 2>&1
+go test -count=1 -timeout 30m ./compiler/native > /tmp/utf16-final-native.log 2>&1
 go test -count=1 -v -run 'TestNativeAgreesWithNode/internal/oracle/testdata/(strings|strings_more|string_positions|string_index|string_append|shared_slices|lone_surrogates)\.a$' -timeout 30m ./internal/oracle > /tmp/utf16-final-oracle.log 2>&1
 go test -count=1 -timeout 30m -run '^TestCountsAreRecorded$' ./internal/oracle > /tmp/utf16-final-counts.log 2>&1
 ADAMIC_TYPESCRIPT_SOURCE=/workspace/utf16-measure/typescript ADAMIC_SCANNER_PROFILE_SNAPSHOTS=/workspace/utf16-measure/final go test -count=1 -v -timeout 30m ./stage1/typescript/scanner > /workspace/utf16-measure/scanner-final-validation.log 2>&1

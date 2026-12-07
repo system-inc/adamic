@@ -1,7 +1,7 @@
 # Typed arrays: compiler claim
 
 Compiler owner: codex/typed-arrays. Runtime owns documentation/typed-arrays.md and
-internal/native_runtime/c/adamic.h on codex/typed-arrays-runtime. This claim
+compiler/native_runtime/c/adamic.h on codex/typed-arrays-runtime. This claim
 precedes implementation. Native emission waits for runtime's interface commit;
 its published names and signatures supersede the provisional names below.
 
@@ -152,8 +152,8 @@ All test commands wrote directly to log files. The final commands were:
 ```sh
 gofmt -l cmd internal
 go vet ./...
-go test ./internal/lower ./internal/flow ./internal/fresh -count=1 -timeout 30m
-go test ./internal/ir ./internal/native ./internal/javascript -count=1 -timeout 30m
+go test ./compiler/lower ./internal/flow ./internal/fresh -count=1 -timeout 30m
+go test ./compiler/ir ./compiler/native ./compiler/javascript -count=1 -timeout 30m
 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run 'TestTypedArrayWriteStopIsPinned|TestNativeAgreesWithNode/internal/oracle/testdata/typed_arrays_' -count=1 -timeout 30m
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -timeout 30m -args -update-counts
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -timeout 30m
@@ -203,11 +203,11 @@ checked writes, borrowed fill, shared subarray and counted iterator calls.
 Post-merge commands, with the setup environment sourced and outputs logged:
 
 ```sh
-go test ./internal/native -run '^TestTypedArrayRuntime$' -count=1 -timeout 10m
+go test ./compiler/native -run '^TestTypedArrayRuntime$' -count=1 -timeout 10m
 go run ./cmd/adamic c internal/oracle/testdata/typed_arrays_views.a
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -timeout 30m -args -update-counts
-go test ./internal/lower ./internal/ir ./internal/flow ./internal/fresh ./internal/javascript -count=1 -timeout 30m
-ADAMIC_GATE_UNCACHED=1 go test ./internal/native ./internal/oracle -count=1 -timeout 30m
+go test ./compiler/lower ./compiler/ir ./internal/flow ./internal/fresh ./compiler/javascript -count=1 -timeout 30m
+ADAMIC_GATE_UNCACHED=1 go test ./compiler/native ./internal/oracle -count=1 -timeout 30m
 gofmt -l cmd internal
 go vet ./...
 ```
@@ -274,9 +274,9 @@ Final landing commands, all with logged output:
 
 ```sh
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -timeout 30m -args -update-counts
-go test ./internal/lower ./internal/ir ./internal/flow ./internal/fresh ./internal/javascript -count=1 -timeout 30m
+go test ./compiler/lower ./compiler/ir ./internal/flow ./internal/fresh ./compiler/javascript -count=1 -timeout 30m
 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run 'TestTypedArrayWorkersStatsMatchesPlatforms|TestTypedArrayWriteStopIsPinned|TestNativeAgreesWithNode/internal/oracle/testdata/typed_arrays_' -count=1 -timeout 30m
-ADAMIC_GATE_UNCACHED=1 go test ./internal/native ./internal/oracle -count=1 -timeout 30m
+ADAMIC_GATE_UNCACHED=1 go test ./compiler/native ./internal/oracle -count=1 -timeout 30m
 gofmt -l cmd internal
 go vet ./...
 ```
@@ -312,7 +312,7 @@ done 34.598s. nproc is 5; cpu.max is 400000 100000 (four CPUs).
 Validation uses the printed /workspace/adamic-tools/env.sh in each test shell:
 
 ```sh
-ADAMIC_GATE_UNCACHED=1 go test ./internal/lower ./internal/ir ./internal/flow ./internal/fresh ./internal/javascript ./internal/native ./internal/oracle -count=1 -timeout 30m
+ADAMIC_GATE_UNCACHED=1 go test ./compiler/lower ./compiler/ir ./internal/flow ./internal/fresh ./compiler/javascript ./compiler/native ./internal/oracle -count=1 -timeout 30m
 gofmt -l cmd internal
 go vet ./...
 ```

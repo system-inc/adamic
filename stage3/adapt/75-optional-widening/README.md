@@ -177,7 +177,7 @@ NODE_PATH=/home/agent/.cache/adamic-stage3/api/node_modules node stage3/adapt/75
 NODE_PATH=/home/agent/.cache/adamic-stage3/api/node_modules node stage3/adapt/75-optional-widening/audit.cjs TREE > audit.json 2> audit.log
 npm run build --prefix TREE > build.log 2>&1
 NODE_PATH=/home/agent/.cache/adamic-stage3/api/node_modules node stage3/adapt/75-optional-widening/verify.cjs BEFORE TREE > verify.json 2> verify.log
-OPTIONAL_WIDENING_CONFIG=TREE/src/compiler/tsconfig.json OPTIONAL_WIDENING_OUTPUT=sites.jsonl go test ./internal/lower -run TestOptionalWideningCensus -v -count=1 -timeout 30m > census.log 2>&1
+OPTIONAL_WIDENING_CONFIG=TREE/src/compiler/tsconfig.json OPTIONAL_WIDENING_OUTPUT=sites.jsonl go test ./compiler/lower -run TestOptionalWideningCensus -v -count=1 -timeout 30m > census.log 2>&1
 bash stage3/oracle/run.sh TREE NEW_ORACLE_OUTPUT > oracle.log 2>&1
 ```
 
