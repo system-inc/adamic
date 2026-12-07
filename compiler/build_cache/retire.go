@@ -26,6 +26,10 @@ import (
 // bytes, #xjqwsad), was recorded since this process began (a sibling's build in this tree, whose reader may not have
 // recorded yet), has no recording time that reads, or when a file along the way can't be read, or when a product would
 // be left with no set at all.
+//
+// A way back is broken by any of its edges, so every edge that can go is given up and the way is refused only when
+// none can: a set recorded by this build on one edge never refuses a ring an older set on another edge would break
+// (#s3hvxxv).
 
 // processStarted is when this process began: a set recorded at or after its second was recorded by this build. It is
 // the wall clock's, as every set's recording time is, so a clock stepped across a recording reads that set older or
@@ -65,9 +69,9 @@ func retirable(cache string, set readSet) string {
 
 // retireRing is the older sets to give up, by name key and identity, so that a set of nameKey reading the product from
 // is no ring through the recorded sets: each round, the sets of the shortest way back from from to nameKey that carry
-// its edges, all of a file's that read the next product on it, and the rounds again until none is left. The reason it
-// can't come back instead, "" when it can: nothing is given up unless every ring can be broken, and the sets of a
-// product are never all given up.
+// its edges that can go, all of a file's that read the next product on each, and the rounds again until none is
+// left. The reason it can't come back instead, "" when it can: nothing is given up unless every ring can be broken,
+// and the sets of a product are never all given up.
 func retireRing(cache, from, nameKey string) (map[string]map[string]readSet, string) {
 	walk := &ringWalk{
 		cache: cache,
@@ -85,33 +89,20 @@ func retireRing(cache, from, nameKey string) (map[string]map[string]readSet, str
 		case len(way) == 1:
 			return nil, "the set reads its own product"
 		}
+		// A way is broken once any edge of it is given up: every edge that can go does, and the way is refused only
+		// when none can, so a set this build recorded on one edge never refuses a ring an older set on another would
+		// break.
+		given, firstWhy := 0, ""
 		for index := 0; index+1 < len(way); index++ {
-			owner, read := way[index], way[index+1]
-			file, fileError := walk.file(owner)
-			if fileError != nil {
-				return nil, fmt.Sprintf("a file on the way can't be read (%v)", fileError)
+			switch why := walk.giveEdge(way[index], way[index+1]); {
+			case why == "":
+				given++
+			case firstWhy == "":
+				firstWhy = why
 			}
-			for _, set := range file.Sets {
-				if !readsProduct(set, read) {
-					continue
-				}
-				if why := walk.give(owner, set); why != "" {
-					return nil, why
-				}
-			}
-			kept := 0
-			for _, set := range file.Sets {
-				if !walk.gone[owner][setId(set)] {
-					kept++
-				}
-			}
-			if kept == 0 {
-				return nil, fmt.Sprintf(
-					"every set of product %s reads product %s, so none would be left",
-					owner[:min(12, len(owner))],
-					read[:min(12, len(read))],
-				)
-			}
+		}
+		if given == 0 {
+			return nil, firstWhy
 		}
 	}
 	return nil, fmt.Sprintf("more than %d rings", maximumRetireRounds)
