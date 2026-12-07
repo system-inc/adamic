@@ -1,1 +1,0 @@
-{"mutant":"inject an observation hook into emitted tsc","caught":"zero-instrumentation audit","restored":true}

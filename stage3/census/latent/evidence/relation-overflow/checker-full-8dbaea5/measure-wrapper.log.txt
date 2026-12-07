@@ -1,3 +1,0 @@
-main-npm_exit=0
-apply_exit=0
-measurement_exit=241

@@ -1,4 +1,0 @@
-legacy baseline child exit 0
-full baseline child exit 0
-speculative baseline child exit 0
-PASS: fixture byte identity, meter equality, and paired-reader repair

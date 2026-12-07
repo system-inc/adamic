@@ -1,9 +1,0 @@
-{
-    "command": [
-        "/workspace/scratch/main-bin/latent",
-        "/workspace/q-probe/src/compiler",
-        "/workspace/scratch/site-baseline.jsonl"
-    ],
-    "exit": 0,
-    "seconds": 20.796908189000078
-}

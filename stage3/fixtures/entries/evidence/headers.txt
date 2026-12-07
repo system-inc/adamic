@@ -1,2 +1,0 @@
-PASS unchanged Gate.aCheck: 6 accepted
-PASS six header mutants caught by unchanged Gate.aCheck predicate
