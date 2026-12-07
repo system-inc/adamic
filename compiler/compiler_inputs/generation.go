@@ -40,9 +40,11 @@ func Generate(repositoryRoot string) (table []byte, generateError error) {
 		fmt.Fprintln(&source, "}},")
 	}
 	fmt.Fprintln(&source, "}")
-	coarse := []string{"compiler", "internal", "testing", "bridge/typescript_go", "cohere/libraries/typescript_shim"}
+	coarse := []string{
+		"compiler", "internal", "testing", "bridge/typescript_go", "libraries/cohere/libraries/typescript_shim",
+	}
 	lowering := project(sets[0].inputs, coarse)
-	markdown := project(sets[0].inputs, append(coarse, "cohere/libraries/typescript_go/tsc"))
+	markdown := project(sets[0].inputs, append(coarse, "libraries/cohere/libraries/typescript_go/tsc"))
 	admission := project(append(sets[2].inputs, "cmd/adamic"), nil)
 	for _, projection := range []struct {
 		name  string

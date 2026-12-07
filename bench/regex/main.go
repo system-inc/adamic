@@ -42,7 +42,11 @@ func run(directory string, buildOnly bool) error {
 		return createDirectoryError
 	}
 	var probes []probe
-	walkError := filepath.WalkDir("cohere/internal/lint", func(path string, entry os.DirEntry, pathError error) error {
+	walkError := filepath.WalkDir("libraries/cohere/internal/lint", func(
+		path string,
+		entry os.DirEntry,
+		pathError error,
+	) error {
 		if pathError != nil {
 			return pathError
 		}

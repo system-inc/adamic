@@ -871,7 +871,7 @@ func linknames(root string, packages []string) ([]string, error) {
 			return relativeError
 		}
 		if entry.IsDir() {
-			if relative == "cohere" ||
+			if relative == "libraries/cohere" ||
 				entry.Name() == "testdata" ||
 				entry.Name() == "node_modules" ||
 				strings.HasPrefix(entry.Name(), ".") && relative != "." {

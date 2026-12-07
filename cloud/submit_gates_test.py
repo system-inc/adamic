@@ -1794,7 +1794,7 @@ git() {
         case "${@: -1}" in
         HEAD) printf '%040d\\n' 2 ;;
         'HEAD^') printf '%040d\\n' 1 ;;
-        *:cohere) printf '%040d\\n' 3 ;;
+        *:libraries/cohere) printf '%040d\\n' 3 ;;
         *) return 9 ;;
         esac ;;
     archive)

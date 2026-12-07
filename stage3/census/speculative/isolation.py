@@ -17,8 +17,8 @@ with archive.open('wb') as destination:
     subprocess.run(['git','archive',base_revision,'go.mod','go.work','cmd','internal','bridge'],cwd=repository,stdout=destination,check=True)
 with tarfile.open(archive) as source:
     source.extractall(base,filter='data')
-if not (base/'cohere').exists():
-    (base/'cohere').symlink_to(repository/'cohere',target_is_directory=True)
+if not (base/'libraries/cohere').exists():
+    (base/'libraries/cohere').symlink_to(repository/'libraries/cohere',target_is_directory=True)
 with (output/'production-diff.log').open('w') as log:
     subprocess.run(['git','diff','--exit-code',base_revision,'--','cmd','internal','bridge','go.mod','go.sum','go.work'],cwd=repository,stdout=log,stderr=subprocess.STDOUT,check=True)
 for name, tree in [('base',base),('normal',repository)]:

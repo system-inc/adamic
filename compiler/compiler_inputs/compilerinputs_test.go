@@ -23,10 +23,10 @@ var compiler = []string{"./compiler/load", "./compiler/lower", "./compiler/nativ
 // Lowering is what the compiler links, no more: every in-repository package go list says the compiler's packages
 // depend on, and each module file pinning one (with its go.sum, and go.work, which picks the modules), is under an
 // entry; every entry is needed, so dropping any leaves a gap; and none holds
-// cohere/libraries/typescript_go/tsc/testdata, the submodule's 48,000 baselines, so tsc whole can't come back. The
-// committed table must equal the generator's output, so a hand edit (an entry dropped, added or reordered) reds here
-// first. Mutants: a link-only cohere import (the table is stale until regenerated, and then every consumer's guard
-// passes with it), and cohere/libraries/typescript_go/tsc whole added (it holds the baselines).
+// libraries/cohere/libraries/typescript_go/tsc/testdata, the submodule's 48,000 baselines, so tsc whole can't come
+// back. The committed table must equal the generator's output, so a hand edit (an entry dropped, added or reordered)
+// reds here first. Mutants: a link-only cohere import (the table is stale until regenerated, and then every consumer's
+// guard passes with it), and libraries/cohere/libraries/typescript_go/tsc whole added (it holds the baselines).
 func TestLoweringIsWhatTheCompilerLinks(test *testing.T) {
 	test.Parallel()
 	root, absolutePathError := filepath.Abs(filepath.Join("..", ".."))
@@ -57,7 +57,7 @@ func TestLoweringIsWhatTheCompilerLinks(test *testing.T) {
 		test.Fatalf("Lowering misses what the compiler links: %s", strings.Join(missing, ", "))
 	}
 	for _, input := range declared {
-		if baselines := "cohere/libraries/typescript_go/tsc/testdata"; baselines == input ||
+		if baselines := "libraries/cohere/libraries/typescript_go/tsc/testdata"; baselines == input ||
 			strings.HasPrefix(baselines, input+"/") {
 			test.Fatalf("Lowering's %s holds %s, which no compiler links", input, baselines)
 		}

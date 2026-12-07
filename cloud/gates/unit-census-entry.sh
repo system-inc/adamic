@@ -25,7 +25,7 @@ source /opt/adamic-block/environment.sh && source cloud/sandboxed-job.sh && sour
 # is a new recipe, and jobs of the old one stop counting.
 censusPass=entry
 gate_base
-[ "$(git rev-parse "$gateBase:cohere")" = "$(git rev-parse HEAD:cohere)" ] ||
+[ "$(git rev-parse "$gateBase:libraries/cohere")" = "$(git rev-parse HEAD:libraries/cohere)" ] ||
 	gate_abort cohere "the head moves cohere's pin, and the laid cohere is the head's alone"
 gate_preamble npm sandboxed_npm stage3/api
 gate_preamble typescript sandboxed_typescript_source
@@ -44,8 +44,8 @@ census_side() (
 	export ADAMIC_BUILD_CACHE_DIR="$scratch/products"
 	unset STAGE3_PRODUCT_STORE ADAMIC_BUILD_CACHE_URL GOCACHEPROG
 	git archive "$revision" | tar -xf - -C "$scratch/source" || { echo "  $side: git archive $revision failed"; exit 1; }
-	mkdir -p "$scratch/source/cohere"
-	tar -C "$gateRepository/cohere" --exclude=.git -cf - . | tar -xf - -C "$scratch/source/cohere" || exit 1
+	mkdir -p "$scratch/source/libraries/cohere"
+	tar -C "$gateRepository/libraries/cohere" --exclude=.git -cf - . | tar -xf - -C "$scratch/source/libraries/cohere" || exit 1
 	ln -s "$gateRepository/stage3/api/node_modules" "$scratch/source/stage3/api/node_modules" || exit 1
 	cd "$scratch/source" || exit 1
 	bash stage3/apply.sh "$scratch/adapted" > "$scratch/apply.log" 2>&1 || { tail -40 "$scratch/apply.log"; echo "  $side: stage3/apply.sh failed"; exit 1; }

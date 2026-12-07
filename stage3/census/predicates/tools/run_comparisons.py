@@ -20,9 +20,9 @@ def measure(spec):
     row['features'] = spec.get('feature_shas') or {feature: subprocess.check_output(['git', 'rev-parse', 'origin/'+feature], cwd=repository, text=True).strip() for feature in spec['features']}
     for sha in [row['main'], *row['features'].values()]:
         subprocess.run(['git', 'merge-base', '--is-ancestor', sha, row['head']], cwd=tree, check=True)
-    dep = tree/'cohere'
+    dep = tree/'libraries/cohere'
     if not dep.is_symlink():
-        dep.rmdir(); dep.symlink_to(pathlib.Path(spec.get('cohere_tree', str(repository/'cohere'))), target_is_directory=True)
+        dep.rmdir(); dep.symlink_to(pathlib.Path(spec.get('cohere_tree', str(repository/'libraries/cohere'))), target_is_directory=True)
     shutil.copytree(territory, tree/'stage3/census/latent', dirs_exist_ok=True)
     row['durations_seconds']={}
     phases = [('overlay', ['python3', str(territory/'make_overlay.py'), str(tree), str(scratch/(name+'-overlay'))]),

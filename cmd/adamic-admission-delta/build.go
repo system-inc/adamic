@@ -163,11 +163,16 @@ func layRevision(root, scratch, sha, name string) (string, func(), error) {
 	// The revision's pinned cohere and its TypeScript, each from the first repository that holds the pin: the
 	// invoking repository's own submodule checkout, which reuses its objects without cloning the checker's history,
 	// or else the box's mirrors, which is where a Loom door job's are, since its lay kit lays the submodules as plain
-	// files with no repository of their own (#t7b148j, J-b54e1fs).
-	cohereSha, gitError := git(root, "rev-parse", sha+":cohere")
+	// files with no repository of their own (#t7b148j, J-b54e1fs). Its path is the one the revision's own .gitmodules
+	// gives it, so a revision from before cohere moved under libraries/ lays it where that revision kept it.
+	coherePath, gitError := submodules.Path(tree, "cohere")
+	var cohereSha string
 	if gitError == nil {
-		cohereRoot := filepath.Join(root, "cohere")
-		cohereTree := filepath.Join(tree, "cohere")
+		cohereSha, gitError = git(root, "rev-parse", sha+":"+coherePath)
+	}
+	if gitError == nil {
+		cohereRoot := filepath.Join(root, "libraries", "cohere")
+		cohereTree := filepath.Join(tree, filepath.FromSlash(coherePath))
 		undoCohere, checkoutPinnedError := checkoutPinned("cohere", cohereSha, cohereRoot, cohereTree)
 		if checkoutPinnedError != nil {
 			cleanup()
@@ -175,14 +180,14 @@ func layRevision(root, scratch, sha, name string) (string, func(), error) {
 		}
 		undo = append(undo, undoCohere)
 		// The TypeScript submodule's path is the one the revision's cohere declares, so a revision from before cohere
-		// moved it (cohere/TypeScript) and ones after (cohere/libraries/typescript, then
-		// cohere/libraries/typescript_go) each lay their own.
+		// moved it (TypeScript) and ones after (libraries/typescript, then libraries/typescript_go) each lay their own.
 		typeScriptPath, pathError := submodules.Path(tree, "TypeScript")
 		if pathError != nil {
 			cleanup()
 			return "", nil, pathError
 		}
-		typescriptSha, gitError := git(cohereTree, "rev-parse", "HEAD:"+strings.TrimPrefix(typeScriptPath, "cohere/"))
+		typeScriptInCohere := strings.TrimPrefix(typeScriptPath, coherePath+"/")
+		typescriptSha, gitError := git(cohereTree, "rev-parse", "HEAD:"+typeScriptInCohere)
 		if gitError != nil {
 			cleanup()
 			return "", nil, gitError
@@ -190,7 +195,7 @@ func layRevision(root, scratch, sha, name string) (string, func(), error) {
 		undoTypeScript, checkoutPinnedError := checkoutPinned(
 			"TypeScript",
 			typescriptSha,
-			filepath.Join(root, filepath.FromSlash(typeScriptPath)),
+			filepath.Join(cohereRoot, filepath.FromSlash(typeScriptInCohere)),
 			filepath.Join(tree, filepath.FromSlash(typeScriptPath)),
 		)
 		if checkoutPinnedError != nil {

@@ -34,7 +34,7 @@ func TestCaptureFactsCompilerTable(test *testing.T) {
 	if pathError != nil {
 		test.Fatal(pathError)
 	}
-	// Reads: cohere
+	// Reads: libraries/cohere
 	root := filepath.Join("../..", filepath.FromSlash(typeScript), "tsc", "testdata", "fixtures", "compiler")
 	var actual []captureLiteral
 	walkError := filepath.WalkDir(root, func(path string, entry os.DirEntry, pathError error) error {
