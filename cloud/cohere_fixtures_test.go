@@ -678,6 +678,9 @@ func segmentsMatch(pattern, segments []string) bool {
 
 func TestCohereCompilerFixturesOverrideIsFenced(test *testing.T) {
 	test.Parallel()
+	// fixtureFilesProblems walks every path of the tree, .git, node_modules and the cohere submodule aside, for a
+	// file an override's pattern matches outside its listed directories.
+	// Reads paths: *
 	root, absolutePathError := filepath.Abs("..")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
