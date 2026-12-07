@@ -843,24 +843,31 @@ func TestAPinnedSetSharingAnIdentityWithAnOlderOneIsNotRetired(test *testing.T) 
 	productA, productB := retireKey(0xa), retireKey(0xb)
 	for _, testCase := range []struct {
 		name string
-		sets func(cache string) []readSet
+		sets func(rig *rig) []readSet
 		why  string
 	}{
-		{"one pinned to this tree, beside a sibling", func(cache string) []readSet {
+		{"one pinned to this tree, beside a sibling", func(rig *rig) []readSet {
 			unpinned := retireReading(0x22, productB)
 			pinned := unpinned
-			pinned.Pinned = pinTree(cache)
+			pinned.Pinned = pinTree(rig.cache)
 			return []readSet{unpinned, pinned, retirePlain(0x11)}
 		}, "it's pinned to this tree"},
-		{"the pair is all A holds", func(cache string) []readSet {
-			unpinned := retireReading(0x22, productB)
-			elsewhere := unpinned
+		{"the pair is all A holds, and a lookup would use it", func(rig *rig) []readSet {
+			// The pair values on this tree and its product is there, as a set a lookup finds by is.
+			writeReadsFile(test, rig.cache, productB, readsFile{Sets: []readSet{retirePlain(0x33)}})
+			retirePlace(test, rig, productB, retirePlain(0x33))
+			retireUsed(test, rig, productA, retireReading(0x22, productB), true)
+			used, loadReadsError := loadReads(rig.cache, productA)
+			if loadReadsError != nil || len(used.Sets) != 1 {
+				test.Fatalf("A's used set reads %+v (%v)", used.Sets, loadReadsError)
+			}
+			elsewhere := used.Sets[0]
 			elsewhere.Pinned = "/another/tree"
-			return []readSet{unpinned, elsewhere}
+			return []readSet{used.Sets[0], elsewhere}
 		}, "so none would be left"},
 	} {
 		rig := newRig(test)
-		sets := testCase.sets(rig.cache)
+		sets := testCase.sets(rig)
 		if setId(sets[0]) != setId(sets[1]) {
 			test.Fatalf("%s: the pair has two identities", testCase.name)
 		}
