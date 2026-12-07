@@ -74,11 +74,27 @@ func (walk *ringWalk) path(from, to string) ([]string, error) {
 // place's own file is read too and every set in it of the same entries goes with it: left in the older place, the next
 // read of the union would bring it back and the ring would stand with the newer set already retired.
 func (walk *ringWalk) give(owner string, set readSet) string {
+	sets, why := walk.canGive(owner, set)
+	if why != "" {
+		return why
+	}
+	if walk.gone[owner] == nil {
+		walk.gone[owner], walk.plan[owner] = map[string]bool{}, map[string]readSet{}
+	}
+	for _, one := range sets {
+		id := setId(one)
+		walk.gone[owner][id], walk.plan[owner][id] = true, one
+	}
+	return ""
+}
+
+// canGive is the sets that go with set if it is given up, and why they can't, "": give's check, without giving.
+func (walk *ringWalk) canGive(owner string, set readSet) ([]readSet, string) {
 	sets := []readSet{set}
 	for _, place := range location.ReadPlaces(readsPath(walk.cache, owner)) {
 		file, readsAtError := readsAt(place)
 		if readsAtError != nil {
-			return fmt.Sprintf("a file on the way can't be read (%v)", readsAtError)
+			return nil, fmt.Sprintf("a file on the way can't be read (%v)", readsAtError)
 		}
 		for _, other := range file.Sets {
 			if sameEntries(other.Entries, set.Entries) {
@@ -88,7 +104,7 @@ func (walk *ringWalk) give(owner string, set readSet) string {
 	}
 	for _, one := range sets {
 		if why := retirable(walk.cache, one); why != "" {
-			return fmt.Sprintf(
+			return nil, fmt.Sprintf(
 				"product %s's set %s reads a product on the way, and %s",
 				owner[:min(12, len(owner))],
 				one.Key[:min(12, len(one.Key))],
@@ -96,12 +112,43 @@ func (walk *ringWalk) give(owner string, set readSet) string {
 			)
 		}
 	}
-	if walk.gone[owner] == nil {
-		walk.gone[owner], walk.plan[owner] = map[string]bool{}, map[string]readSet{}
+	return sets, ""
+}
+
+// giveEdge gives up every set of owner's that the walk still holds and that reads read, the edge from owner to read,
+// and says why it can't, "", leaving the walk as it was: one of those sets can't go (canGive), or owner would be left
+// with no set at all.
+func (walk *ringWalk) giveEdge(owner, read string) string {
+	file, fileError := walk.file(owner)
+	if fileError != nil {
+		return fmt.Sprintf("a file on the way can't be read (%v)", fileError)
 	}
-	for _, one := range sets {
-		id := setId(one)
-		walk.gone[owner][id], walk.plan[owner][id] = true, one
+	kept := 0
+	var given []readSet
+	for _, set := range file.Sets {
+		if walk.gone[owner][setId(set)] {
+			continue
+		}
+		if !readsProduct(set, read) {
+			kept++
+			continue
+		}
+		if _, why := walk.canGive(owner, set); why != "" {
+			return why
+		}
+		given = append(given, set)
+	}
+	if kept == 0 {
+		return fmt.Sprintf(
+			"every set of product %s reads product %s, so none would be left",
+			owner[:min(12, len(owner))],
+			read[:min(12, len(read))],
+		)
+	}
+	for _, set := range given {
+		if why := walk.give(owner, set); why != "" {
+			return why
+		}
 	}
 	return ""
 }
