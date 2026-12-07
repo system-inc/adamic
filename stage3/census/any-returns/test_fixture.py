@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent
 
 def inspect(directory, mutant=False):
     source = directory / 'three-callees.a'
-    source.write_bytes((ROOT / 'testdata/three-callees.a.txt').read_bytes())
+    source.write_bytes((ROOT / 'tests/three-callees.a.txt').read_bytes())
     output = directory / ('mutant.json' if mutant else 'normal.json')
     environment = dict(os.environ)
     if mutant:
