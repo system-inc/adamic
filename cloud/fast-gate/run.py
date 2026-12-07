@@ -912,6 +912,68 @@ def aCheckMeets(expect, outcome, errors):
     return outcome == "checked"
 
 
+# cohereJudgedSuffixes are the files whose change asks the cohere check: Go and TypeScript, the languages cohere lints
+# over the tree. cohereUnjudgedPrefixes are the places it never judges for the change: the submodules and the
+# vendored upstream the gofmt rule already leaves alone, which cohere's own settings ignore the same way.
+cohereJudgedSuffixes = (".go", ".ts", ".tsx", ".mts", ".cts")
+cohereUnjudgedPrefixes = ("cohere/", "libraries/", "stage3/upstream/", "bench/game/")
+
+
+def cohereJudgedPath(path):
+    """Whether cohere's findings on this path count against a change that touches it."""
+    return not path.startswith(cohereUnjudgedPrefixes)
+
+
+def cohereFiles(tree, changed):
+    """The changed Go and TypeScript files the cohere check judges, which are still in the tree. A change with none
+    (a document, a data file, a deletion) has no work for the check."""
+    return [path for path in changed if path.endswith(cohereJudgedSuffixes) and cohereJudgedPath(path)
+            and os.path.isfile(os.path.join(tree, path))]
+
+
+def cohereSource(tree):
+    """The directory of the cohere the tree pins: its submodule's checkout, wherever the tree keeps it."""
+    for directory in ("libraries/cohere", "cohere"):
+        if os.path.isfile(os.path.join(tree, directory, "go.mod")):
+            return os.path.join(tree, directory)
+    return None
+
+
+def cohereCount(text, tree, changed):
+    """What cohere's --json run said, read for the change: (findings, summaries, records, unreadable). A finding counts
+    when its path is one the change touched and cohere judges; it is named as 'path:line rule: message'. A line that
+    isn't a json object is unreadable, and a run with no summary record never ran at all, which the caller reads as a
+    missing result and never as a clean one."""
+    root = os.path.realpath(tree).rstrip("/") + "/"
+    touched = set(changed)
+    findings, summaries, records, unreadable = [], 0, 0, 0
+    for line in text.split("\n"):
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            record = json.loads(line)
+        except ValueError:
+            unreadable += 1
+            continue
+        if not isinstance(record, dict):
+            unreadable += 1
+            continue
+        records += 1
+        kind = record.get("kind")
+        if kind == "summary":
+            summaries += 1
+            continue
+        if kind != "finding":
+            continue
+        path = record.get("path") or record.get("file") or ""
+        path = path[len(root):] if path.startswith(root) else path
+        if path in touched and cohereJudgedPath(path):
+            findings.append("%s:%s %s: %s" % (path, record.get("line", 0), record.get("rule") or record.get("source") or "?",
+                                              " ".join(str(record.get("message", "")).split())[:300]))
+    return findings, summaries, records, unreadable
+
+
 # goListFields are the fields of a go list record that its readers read, goPackages and goCommandInputs, and all go list
 # writes of one: asked by name, go list leaves out what nothing reads, staleness above all, which it works out against the
 # build cache for every package (about 0.7 s of adamic's package graph on Pupa at load 117, Oct 31). A reader that reads
@@ -2588,6 +2650,10 @@ class Gate:
         if "a-check" in executors and self.result.get("unchecked_a_files"):
             self.planned.append("a-check")
             threads.append(self.guarded("a-check", self.aCheck, self.result["unchecked_a_files"]))
+        cohered = cohereFiles(self.arguments.tree, changed)
+        if cohered:
+            self.planned.append("cohere-check")
+            threads.append(self.guarded("cohere-check", self.cohereCheck, cohered))
         staling = self.catalogEntriesTouched(changed)
         if staling:
             self.planned.append("catalog-apply")
@@ -2724,6 +2790,12 @@ class Gate:
                 self.requestedRan()
                 # The pool's census, never planned, so never kept: it runs at every candidate, as the guard must.
                 self.readsGuard()
+        elif phase == "cohere-check":
+            changed, _ = self.fastPhaseInputs()
+            cohered = cohereFiles(self.arguments.tree, changed)
+            if not cohered:
+                raise ValueError("cohere-check has no work for this change")
+            self.cohereCheck(cohered)
         elif phase in ("workers", "a-check", "catalog-apply"):
             changed, executors = self.fastPhaseInputs()
             if phase == "workers":
@@ -3091,6 +3163,47 @@ class Gate:
         if failed:
             self.fail("a-check", "a-check failed for %d file%s:\n%s" % (len(failed), "" if len(failed) == 1 else "s", "\n".join(failed[:50])),
                       evidenceMissing=not faulted)
+
+    @declaresInputs("cohere-check", lambda tree, unit, full, change: treeInputs("cohere judges every tracked Go and TypeScript file by the settings in the tree, with the cohere the tree pins"))
+    def cohereCheck(self, paths):
+        """Cohere's lint over the tree, read for the files this change touched (#yzcmrwg): the cohere the tree pins is
+        built from its own submodule checkout, run read-only over the whole tree as the census runs it (no path
+        arguments, --no-fix, GOFLAGS and GOWORK unset, which cohere's Go loading can't take), and any finding on a changed
+        path is red, named by its rule, file and line. A box that can't build or run cohere, and a run that wrote no
+        summary record, leave the evidence missing, never a green; cohere's own exit code says nothing here, since it
+        exits 1 on a clean tree for the Swift engine this box lacks."""
+        started = time.monotonic()
+        tree = os.path.realpath(self.arguments.tree)
+        source = cohereSource(tree)
+        if source is None:
+            self.exits["cohere-check"] = 1
+            self.fail("cohere-check", "the tree has no cohere checkout (libraries/cohere or cohere with a go.mod), so the check can't build the cohere it pins", evidenceMissing=True)
+            return
+        binary = tree + "-binaries/cohere-check"
+        os.makedirs(os.path.dirname(binary), exist_ok=True)
+        unset = ["env", "-u", "GOFLAGS", "-u", "GOWORK"]
+        with open(os.path.join(self.arguments.out, "cohere-check-build.log"), "w") as log:
+            built = self.spawn(unset + ["CGO_ENABLED=0", "go", "build", "-trimpath", "-buildvcs=false", "-o", binary, "./command/cohere"], log, directory=source).wait()
+        if built != 0:
+            self.exits["cohere-check"] = 1
+            with open(os.path.join(self.arguments.out, "cohere-check-build.log")) as handle:
+                self.fail("cohere-check", "cohere at the tree's pin didn't build on this box:\n" + handle.read()[-3000:], evidenceMissing=True)
+            return
+        counted = os.path.join(self.arguments.out, "cohere-check.jsonl")
+        with open(counted, "w") as output, open(os.path.join(self.arguments.out, "cohere-check.stderr"), "w") as errors:
+            self.spawn(unset + [binary, "--no-fix", "--json"], output, stderr=errors).wait()
+        with open(counted, errors="replace") as handle:
+            findings, summaries, records, unreadable = cohereCount(handle.read(), tree, self.result.get("changed_files", paths))
+        self.steps["cohere-check"] = round(time.monotonic() - started, 1)
+        self.result["cohere_check"] = {"files": paths, "findings": len(findings), "summaries": summaries, "records": records, "unreadable": unreadable}
+        if summaries == 0:
+            self.exits["cohere-check"] = 1
+            with open(os.path.join(self.arguments.out, "cohere-check.stderr"), errors="replace") as handle:
+                self.fail("cohere-check", "cohere wrote no summary record (%d records, %d unreadable lines), so it judged nothing:\n%s" % (records, unreadable, handle.read()[-3000:]), evidenceMissing=True)
+            return
+        self.exits["cohere-check"] = 1 if findings else 0
+        if findings:
+            self.fail("cohere-check", "cohere found %d finding%s in the files this change touches:\n%s" % (len(findings), "" if len(findings) == 1 else "s", "\n".join(findings[:50])))
 
     def catalogEntriesTouched(self, changed):
         """The bug catalog's entries whose undo patch edits a file this change touches."""
@@ -4825,7 +4938,7 @@ def longTests(units):
 wholePhases = ["coverage", "tools", "build", "vet", "wasi", "catalog"]
 # The unconditional non-test units; conditional executors are listed with --base.
 fastBasePhases = ["coverage", "tools", "build", "vet", "darwin-vet", "census"]
-fastPhases = fastBasePhases + ["workers", "a-check", "catalog-apply", "catalog", "darwin"]
+fastPhases = fastBasePhases + ["workers", "a-check", "cohere-check", "catalog-apply", "catalog", "darwin"]
 
 
 def fastUnits(tree, base=None, sha=None, tools=None):
@@ -4859,6 +4972,8 @@ def fastListing(tree, base=None, sha=None, tools=None):
             units.append("workers")
         if "a-check" in executors and gate.result.get("unchecked_a_files"):
             units.append("a-check")
+        if cohereFiles(tree, changed):
+            units.append("cohere-check")
         if gate.catalogEntriesTouched(changed):
             units.append("catalog-apply")
         if "catalog" in executors:

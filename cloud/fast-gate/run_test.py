@@ -406,16 +406,49 @@ class FailClosed(unittest.TestCase):
         self.sha = run.git(self.tree, "rev-parse", "HEAD")
         with mock.patch.object(run.Gate, "touched", lambda gate, paths: ([], paths)), \
                 mock.patch.object(run.Gate, "npmCli", side_effect=AssertionError("listing installs nothing")):
-            self.assertEqual(run.fastUnits(self.tree, base, self.sha), run.fastBasePhases + ["workers", "a-check"])
+            # internal/native/wasm_test.go is among the fixture's own changes, a Go file the cohere check judges.
+            self.assertEqual(run.fastUnits(self.tree, base, self.sha), run.fastBasePhases + ["workers", "a-check", "cohere-check"])
             self.assertEqual(run.fastUnits(self.tree, self.sha, self.sha), run.fastBasePhases)
         gate, status, result = self.gate(base=base, extra={"phase": "coverage"})
         self.assertTrue(status.startswith("green:"), status)
         self.assertIn("workers/probe.mjs", result["changed_files"])
         self.assertEqual(result["planned_stages"], ["coverage"])
 
+    def test_the_cohere_check_is_listed_and_run_for_a_changed_go_file_and_for_nothing_else(self):
+        base = self.sha
+        for path in ("lib/probe.go", "docs/probe.md"):
+            os.makedirs(os.path.dirname(os.path.join(self.tree, path)), exist_ok=True)
+            with open(os.path.join(self.tree, path), "w") as handle:
+                handle.write("probe\n")
+        with open(os.path.join(self.tree, "cloud/fast-gate/executors.txt"), "a") as handle:
+            handle.write("inert lib/*\ninert docs/*\ninert cloud/*\n")
+        for command in (["add", "lib", "docs", "cloud"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "go"]):
+            realRun(["git", "-C", self.tree] + command, check=True)
+        withGo = run.git(self.tree, "rev-parse", "HEAD")
+        for command in (["rm", "-q", "lib/probe.go"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "doc only"]):
+            realRun(["git", "-C", self.tree] + command, check=True)
+        self.sha = run.git(self.tree, "rev-parse", "HEAD")
+        with mock.patch.object(run.Gate, "touched", lambda gate, paths: ([], paths)):
+            realRun(["git", "-C", self.tree, "checkout", "-q", withGo], check=True)
+            self.assertEqual(run.fastUnits(self.tree, base, withGo), run.fastBasePhases + ["cohere-check"])
+            realRun(["git", "-C", self.tree, "checkout", "-q", self.sha], check=True)
+            self.assertEqual(run.fastUnits(self.tree, withGo, self.sha), run.fastBasePhases)
+        calls = []
+        def execute(gate, inputs):
+            calls.append(inputs)
+            gate.steps["cohere-check"] = 0.1
+            gate.exits["cohere-check"] = 0
+        realRun(["git", "-C", self.tree, "checkout", "-q", withGo], check=True)
+        self.sha = withGo
+        with mock.patch.object(run.Gate, "cohereCheck", execute):
+            gate, status, result = self.gate(base=base, extra={"phase": "cohere-check"})
+        self.assertTrue(status.startswith("green:"), status)
+        self.assertEqual(result["planned_stages"], ["cohere-check"])
+        self.assertEqual(calls, [["lib/probe.go"]])
+
     def test_unknown_and_whole_only_fast_phases_are_red(self):
         # smoke retired (#r8ghgkt): a plan that still names it is refused, never run.
-        for phase in ("no-such-phase", "smoke", "wasi", "tests", "workers", "a-check", "catalog-apply", "darwin"):
+        for phase in ("no-such-phase", "smoke", "wasi", "tests", "workers", "a-check", "cohere-check", "catalog-apply", "darwin"):
             with self.subTest(phase=phase):
                 gate, status, result = self.gate(extra={"phase": phase})
                 self.assertTrue(status.startswith("red:"), status)
@@ -5522,6 +5555,119 @@ class VetDiagnostics(unittest.TestCase):
     def test_an_analyzer_s_own_error_is_an_error_never_a_diagnostic(self):
         self.assertEqual(run.vetDiagnostics('{"example.com/m/apple": {"printf": {"error": "analysis failed"}}}\n', self.root),
                          ([], ["example.com/m/apple printf: analysis failed"]))
+
+
+class CohereCheck(unittest.TestCase):
+    """The line's cohere check (#yzcmrwg): cohere at the tree's pin, run over the tree, red on a finding in a path the
+    change touches, and never green when it didn't run."""
+
+    def setUp(self):
+        self.tree = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tree, True)
+        self.tree = os.path.realpath(self.tree)
+        self.addCleanup(shutil.rmtree, self.tree + "-binaries", True)
+        for path in ("lib/a.go", "lib/b.go", "web/c.ts", "docs/d.md", "cohere/e.go", "stage3/upstream/f.ts"):
+            os.makedirs(os.path.dirname(os.path.join(self.tree, path)), exist_ok=True)
+            with open(os.path.join(self.tree, path), "w") as handle:
+                handle.write("x\n")
+        with open(os.path.join(self.tree, "cohere/go.mod"), "w") as handle:
+            handle.write("module cohere\n")
+
+    def finding(self, path, line=3, rule="no-long-line"):
+        return json.dumps({"kind": "finding", "path": self.tree + "/" + path, "line": line, "rule": rule, "message": "too long\n here"})
+
+    def summary(self):
+        return json.dumps({"kind": "summary", "label": "."})
+
+    def test_only_a_changed_go_or_typescript_file_the_tree_holds_asks_for_the_check(self):
+        changed = ["lib/a.go", "web/c.ts", "docs/d.md", "cohere/e.go", "stage3/upstream/f.ts", "lib/gone.go"]
+        self.assertEqual(run.cohereFiles(self.tree, changed), ["lib/a.go", "web/c.ts"])
+        self.assertEqual(run.cohereFiles(self.tree, ["docs/d.md"]), [])
+
+    def test_a_finding_counts_only_on_a_changed_path_cohere_judges(self):
+        text = "\n".join([self.finding("lib/a.go"), self.finding("lib/b.go"), self.finding("cohere/e.go"), "not json", "[1]", self.summary()])
+        findings, summaries, records, unreadable = run.cohereCount(text, self.tree, ["lib/a.go", "cohere/e.go"])
+        self.assertEqual(findings, ["lib/a.go:3 no-long-line: too long here"])
+        self.assertEqual((summaries, records, unreadable), (1, 4, 2))
+
+    def test_the_pinned_cohere_is_found_where_the_tree_keeps_it(self):
+        self.assertEqual(run.cohereSource(self.tree), os.path.join(self.tree, "cohere"))
+        os.makedirs(os.path.join(self.tree, "libraries/cohere"))
+        with open(os.path.join(self.tree, "libraries/cohere/go.mod"), "w") as handle:
+            handle.write("module cohere\n")
+        self.assertEqual(run.cohereSource(self.tree), os.path.join(self.tree, "libraries/cohere"))
+
+    def run_check(self, lines, build=0, source=True, changed=("lib/a.go",)):
+        """Runs cohereCheck with a fake cohere that prints lines, built by a fake go; returns (gate, failure, exits)."""
+        out = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, out, True)
+        if not source:
+            os.remove(os.path.join(self.tree, "cohere/go.mod"))
+        gate = run.Gate.__new__(run.Gate)
+        gate.arguments = types.SimpleNamespace(tree=self.tree, out=out, full=False, sha="s", base="b")
+        gate.result, gate.failure, gate.lock, gate.started = {"changed_files": list(changed)}, None, threading.Lock(), 0.0
+        gate.complete, gate.killSessions, gate.status = False, lambda: None, lambda *arguments: None
+        gate.exits, gate.steps, gate.failedBeyondEvidence = {}, {}, False
+        calls = []
+
+        def spawn(command, stdout, stderr=None, directory=None, environment=None):
+            calls.append((command, directory))
+            if "go" in command:
+                binary = command[command.index("-o") + 1]
+                os.makedirs(os.path.dirname(binary), exist_ok=True)
+                with open(binary, "w") as handle:
+                    handle.write("#!/bin/sh\ncat <<'EOF'\n" + "\n".join(lines) + "\nEOF\nexit 1\n")
+                os.chmod(binary, 0o755)
+                return types.SimpleNamespace(wait=lambda: build)
+            return realPopen(command, stdout=stdout, stderr=stderr, cwd=directory, text=True)
+        gate.spawn = spawn
+        with mock.patch.object(run, "boxLoad", return_value={"load_1m": 0.1, "cores": 8}), mock.patch("builtins.print"):
+            gate.cohereCheck(list(changed))
+        return gate, calls
+
+    def test_a_clean_run_is_green_though_cohere_exits_one(self):
+        gate, calls = self.run_check([self.summary()])
+        self.assertIsNone(gate.failure)
+        self.assertEqual(gate.exits["cohere-check"], 0)
+        build, count = calls[0][0], calls[1][0]
+        self.assertEqual(build[:5], ["env", "-u", "GOFLAGS", "-u", "GOWORK"])
+        self.assertEqual(calls[0][1], os.path.join(self.tree, "cohere"))
+        self.assertEqual(count[:5], ["env", "-u", "GOFLAGS", "-u", "GOWORK"])
+        self.assertEqual(count[-2:], ["--no-fix", "--json"])
+
+    def test_a_finding_on_a_changed_file_is_red_naming_its_rule_file_and_line(self):
+        gate, _ = self.run_check([self.finding("lib/a.go", 17, "no-long-line"), self.summary()])
+        self.assertEqual(gate.exits["cohere-check"], 1)
+        self.assertEqual(gate.failure["step"], "cohere-check")
+        self.assertIn("lib/a.go:17 no-long-line", gate.failure["detail"])
+        self.assertTrue(gate.failedBeyondEvidence)
+
+    def test_a_finding_on_a_file_the_change_leaves_alone_is_not_the_changes(self):
+        gate, _ = self.run_check([self.finding("lib/b.go"), self.summary()])
+        self.assertIsNone(gate.failure)
+        self.assertEqual(gate.exits["cohere-check"], 0)
+
+    def test_a_run_with_no_summary_is_missing_evidence_never_green(self):
+        gate, _ = self.run_check([self.finding("lib/b.go")])
+        self.assertEqual(gate.exits["cohere-check"], 1)
+        self.assertIn("wrote no summary record", gate.failure["detail"])
+        self.assertFalse(gate.failedBeyondEvidence)
+
+    def test_a_build_that_fails_is_missing_evidence_never_green(self):
+        gate, _ = self.run_check([self.summary()], build=1)
+        self.assertEqual(gate.exits["cohere-check"], 1)
+        self.assertIn("didn't build", gate.failure["detail"])
+        self.assertFalse(gate.failedBeyondEvidence)
+
+    def test_a_tree_with_no_cohere_checkout_is_missing_evidence_never_green(self):
+        gate, calls = self.run_check([self.summary()], source=False)
+        self.assertEqual(calls, [])
+        self.assertEqual(gate.exits["cohere-check"], 1)
+        self.assertFalse(gate.failedBeyondEvidence)
+
+    def test_the_phase_is_one_the_fast_check_can_run_and_its_units_are_listed_for_a_go_change(self):
+        self.assertIn("cohere-check", run.fastPhases)
+        self.assertNotIn("cohere-check", run.fastBasePhases)
 
 
 if __name__ == "__main__":
