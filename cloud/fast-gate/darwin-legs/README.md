@@ -100,7 +100,7 @@ file <path> <blob sha>\n
 - `dir`: one for every directory inside the checkout that
   `GOOS=darwin GOARCH=arm64 CGO_ENABLED=1 GOFLAGS=-mod=readonly go list -deps -test -f '{{.Dir}}' ./internal/apple/... <compilers>`
   names, the Mac's build of the package with its tests' imports, so its whole in-module dependency closure
-  (internal/lower, internal/ir, internal/native and more). `<compilers>` are the declared compilers of internal/apple:
+  (compiler/lower, compiler/ir, compiler/native and more). `<compilers>` are the declared compilers of internal/apple:
   every directory `cloud/fast-gate/compiler-dependencies.json` declares for internal/apple or a package below it, read
   as the gate's census reads the map (the tools checkout's, with the checkout's entries laid over it), each as
   `./<dir>`, sorted. They're there because the leg's tests build `./cmd/adamic` at run time and run `adamic c`

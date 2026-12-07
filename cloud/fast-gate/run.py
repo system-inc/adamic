@@ -316,7 +316,7 @@ def wasiCommands(names):
     return [["go", "test", "-count=1", "-json", "-timeout", fullPackageTimeout,
              "-p", "1", "-parallel", "1", "-skip", "^TestProduct_", "-run",
              "^%s$" % name if wasiUnit.fullmatch(name) else fixturePattern(["TestWASI"], [name]),
-             "./internal/native"] for name in names]
+             "./compiler/native"] for name in names]
 
 
 def wasiInputs(tree, unit, full, change):
@@ -329,7 +329,7 @@ def wasiInputs(tree, unit, full, change):
     # The fixture may import siblings; the Node oracle reads its runtime and hooks,
     # and read_files.a runs from the oracle testdata directory. Include entire fixture
     # directories, not only their entry points. requests reads the wasm ABI and hosts.
-    inputs["paths"] += ["oracle", "internal/native/wasm", "internal/oracle/testdata"]
+    inputs["paths"] += ["oracle", "compiler/native/wasm", "internal/oracle/testdata"]
     for name in chosen:
         if wasiUnit.fullmatch(name):
             return treeInputs("top-level WASI unit's fixture slice is not yet bounded")
@@ -565,7 +565,7 @@ def darwinOnlyFiles(tree):
 def darwinVetPatterns(tree, tools):
     """The packages the darwin vet compiles, as go patterns: the leg's (./internal/apple/... and the compilers its tests
     build, darwinClosureCommand's), then the directory of every darwin-only file outside them (darwinOnlyFiles), sorted:
-    bench/apple, internal/buildcache, internal/native, internal/native_runtime, internal/oracle and stage1/cohere/css on
+    bench/apple, internal/buildcache, compiler/native, compiler/native_runtime, internal/oracle and stage1/cohere/css on
     Nov 21, each a darwin-only file no unit of the line compiles (Adamic Loom's ruling). Raises DarwinPathsRefusal when
     the compiler map or the search can't be read."""
     leg = darwinClosureCommand(darwinCompilers(tools, tree))[6:]
@@ -642,7 +642,7 @@ def darwinPathsDigest(tree, commit, tools):
     "dir <path> <object>\\n" for each directory inside tree that go list -deps -test names for the Mac's build
     (darwinClosureCommand in darwinClosureEnvironment) of ./internal/apple/... and of the compilers the map declares for
     it (darwinCompilers, since the leg's tests build cmd/adamic at run time), so the in-module dependency closure of both
-    (internal/lower, internal/ir, internal/native and more) with its tests' imports, each by its tree object, or a
+    (compiler/lower, compiler/ir, compiler/native and more) with its tests' imports, each by its tree object, or a
     gitlink's commit object for a directory at or inside a submodule; "file <path> <blob>\\n" for each darwinModuleFiles present at commit; and
     "<mode> <object> <path>\\n" for each entry whose first rule in tools' executors.txt is darwin. A directory's tree
     object takes its subdirectories too, conservatively: a main that moved a package's testdata, or a package below one
@@ -1109,7 +1109,7 @@ def coverageChanged(tree, change, full):
 # coverageGoStatePathspec is what coverage reads of the tree at any change (#gw93f6b, #gamwqs2, Node's rulings), traced
 # whole on Pupa: at a README edit (Oct 29, adamic cad2afb1c7,
 # Pupa:~/scratch/judge-tools-trace/trace8.txt) and at Go changes (Oct 31, trace-go-coverage-*.txt: Optimizer's
-# internal/lower and catalog change de5c28cc11, and three more), every tracked file coverage opened was in it or the
+# compiler/lower and catalog change de5c28cc11, and three more), every tracked file coverage opened was in it or the
 # phases' setup. go list -deps -test -json ./... (touched() and coverageReduced()) reads go.work and every module it
 # names, cohere's among them, opens each package's .go files and the C-family sources it checks build constraints in, and
 # probes a go.mod in every directory for a nested module; memoryFloors opens every tracked .go file;
@@ -1283,7 +1283,7 @@ def trackedMatches(files, pattern):
 def readsTargets(files, tracked, glob):
     """The paths a // Reads: comment names: every tracked path its glob matches (trackedMatches), or for a plain path,
     the path itself, the tracked files under it when it names a directory (a walk of it, as runtimeproducts' names
-    internal/native_runtime), or the path alone when nothing tracked answers it, which no key can hold. A glob nothing
+    compiler/native_runtime), or the path alone when nothing tracked answers it, which no key can hold. A glob nothing
     tracked matches (its files moved, or it reaches inside a gitlink, as cohere/*.ts does) is the glob alone, so it reads
     as a missing path, never as a comment naming nothing."""
     if any(character in glob for character in "*?["):
@@ -1540,7 +1540,7 @@ def readsGuardFindings(tree, tools, changed=None, pathSetChanged=None, record=No
                 if commentCensus or path in changedSet or any(fnmatch.fnmatchcase(gone, glob) or gone.startswith(glob.rstrip("/") + "/") for gone in deleted):
                     comments.append((path, line, glob))
     # By directory alone, never import path: goPackages files a dependency compiled for another package's test under
-    # that package's path (ForTest), so internal/fresh's directory can map to internal/ir, and an import path read back
+    # that package's path (ForTest), so internal/fresh's directory can map to compiler/ir, and an import path read back
     # names the wrong directory and calls the wrong package's files its own.
     packageDirectorySet = set(readsPackageDirectories(tree)) if comments else set()
     closures = {}
@@ -1977,7 +1977,7 @@ def goArguments(code, index, count):
 # line: the compiler-reference rule is per file, so a launcher that computed its executable could run the compiler
 # from a path built elsewhere and pass (system_adamic's review of #9qqvs57). Every road a launch can take is read, each
 # call resolved by the name its file imports the package as, never by its text alone (Adamic Loom's rule on #ry3pfc6):
-# os/exec's and internal/toolchain's launchers, os.StartProcess, and syscall's and x/sys/unix's exec calls each name
+# os/exec's and compiler/toolchain's launchers, os.StartProcess, and syscall's and x/sys/unix's exec calls each name
 # their executable as a literal its declaration's runs list, or refuse. What can't be read refuses: a computed
 # executable, a spread where the executable sits, a launcher named without being called, a hand-built exec.Cmd or a
 # command's Path set by hand, a raw system call, cgo, and a dot or blank import of a package that launches. An executable
@@ -2012,7 +2012,7 @@ def goArguments(code, index, count):
 literalName = re.compile(r'"((?:[^"\\\n]|\\.)*)"|`([^`]*)`')
 # houseModule is adamic's module; an import under it is a house package, read from the tree.
 houseModule = "github.com/system-inc/adamic/"
-toolchainImport = houseModule + "internal/toolchain"
+toolchainImport = houseModule + "compiler/toolchain"
 # launchRoads are the functions that launch, by the package they're called through: the leading argument (from 1)
 # naming the executable, or the one executable the function always runs.
 launchRoads = {
@@ -2187,7 +2187,7 @@ class LaunchHouse:
 def launcherRefusal(source, runs, house=None, launcher=None, references=None):
     """Why a declared launcher's Go file, running only runs, can't pass, as "line N: why", or None when it can. house
     (a LaunchHouse) reads the house packages it imports, and with none any house package it imports that isn't
-    internal/toolchain refuses. references, a dict, gathers {(package, member)} of each allowed house package the file
+    compiler/toolchain refuses. references, a dict, gathers {(package, member)} of each allowed house package the file
     names, for the census's dead allows."""
     code, calls = goCode(source), goCode(source, strings=False)
     line = lambda index: "line %d" % (code.count("\n", 0, index) + 1)
@@ -2322,14 +2322,14 @@ def launcherTreeRefusal(tree):
 
 # compilerPackages are the compiler's own packages, which compilerMarker names: a packages entry naming one of them is a
 # compiler declaration.
-compilerPackages = ("internal/load", "internal/lower", "internal/native", "internal/javascript", "internal/ir", "internal/flow", "cmd/adamic")
+compilerPackages = ("compiler/load", "compiler/lower", "compiler/native", "compiler/javascript", "compiler/ir", "internal/flow", "cmd/adamic")
 
 # The package whose MemoryLimit reads the unit's cgroup limit, the share a test sizes itself from (the memory floor census).
-testguardImport = "github.com/system-inc/adamic/internal/test_guard"
+testguardImport = "github.com/system-inc/adamic/testing/test_guard"
 
 
 def memoryReader(source):
-    """Whether a Go file calls internal/test_guard's MemoryLimit, by the name it imports the package as: test_guard, its
+    """Whether a Go file calls testing/test_guard's MemoryLimit, by the name it imports the package as: test_guard, its
     alias, or bare under a dot import. A comment or a string naming the call is no read."""
     if "MemoryLimit" not in source:
         return False  # Every call names it, so a file without the word reads nothing, and the census costs no parse.
@@ -2515,7 +2515,7 @@ class Gate:
         self.watchers = []
         self.planned = (["coverage", "tools", "build", "vet", "tests", "wasi", "catalog", "census"] if arguments.full
                         else ["coverage", "tools", "build", "vet", "tests", "census"])
-        if os.path.isfile(os.path.join(arguments.tree, "internal/build_cache/cmd/buildcache-publish/main.go")):
+        if os.path.isfile(os.path.join(arguments.tree, "compiler/build_cache/cmd/buildcache-publish/main.go")):
             index = self.planned.index("tests") + 1
             self.planned[index:index] = ["audit", "upload"]
         selected = vars(arguments).get("phases")
@@ -2916,7 +2916,7 @@ class Gate:
         deferred = self.deferredList()
         outcomes = topLevelOutcomes(os.path.join(self.arguments.out, "test.jsonl"))
         # A family split into shards is judged over its shards, as the fast gate judges a requested one (familyOutcome,
-        # 7adc5bf9): matched by exact name, five internal/native families read missing on main 20d538c0's whole log with
+        # 7adc5bf9): matched by exact name, five compiler/native families read missing on main 20d538c0's whole log with
         # every shard passing.
         results = {importPath + " " + name: familyOutcome(outcomes, importPath, name)
                    for importPath, names in deferred.items() for name in sorted(names)}
@@ -3571,7 +3571,7 @@ class Gate:
             or any(path.startswith(driver + "/") for path in changed)
             or "cloud/fast-gate/compiler-dependencies.json" in changed)
         packages.intersection_update(self.packageDirectories)
-        compilerChanged = any(path.startswith(("internal/load/", "internal/lower/", "internal/native/", "internal/javascript/", "internal/ir/", "internal/flow/", "cmd/adamic/")) for path in changed)
+        compilerChanged = any(path.startswith(("compiler/load/", "compiler/lower/", "compiler/native/", "compiler/javascript/", "compiler/ir/", "internal/flow/", "cmd/adamic/")) for path in changed)
         if compilerChanged:
             # No affected check is dropped to meet the fast gate's budget.
             self.deferred = {}
@@ -3653,7 +3653,7 @@ class Gate:
             if package in packages and any(dependency in compilerPackages for dependency in packages[package]):
                 continue
             if package in launchers:
-                # Every file of a declared launcher is read, marked or not: one launching through internal/toolchain or
+                # Every file of a declared launcher is read, marked or not: one launching through compiler/toolchain or
                 # another house package carries no os/exec import (Keys' finding on #ry3pfc6).
                 launcherFiles.setdefault(package, []).append(path)
                 refusal = launcherRefusal(source, launchers[package]["runs"], house, package, references)
@@ -3700,7 +3700,7 @@ class Gate:
 
     # The memory floor census (the planner's --fit-memory, Node's ruling): it finds the files that call test_guard's
     # MemoryLimit by name. It doesn't chase a call through a func value (f := test_guard.MemoryLimit), MemoryLimit
-    # re-exported from another package, or a cgroup read by hand outside internal/test_guard: each reads its limit unseen.
+    # re-exported from another package, or a cgroup read by hand outside testing/test_guard: each reads its limit unseen.
     def memoryFloors(self, changed=()):
         """A package whose tests size themselves from the unit's memory limit refuses to start under what they need, so
         the planner's fit to a measured peak must never share it under a floor its unit needs declare. A reader with no
@@ -3714,7 +3714,7 @@ class Gate:
             floors = unitFloors(handle.read(), tools)
         readers = {}
         for path in self.git(self.arguments.tree, "ls-files").splitlines():
-            if not path.endswith(".go") or path.startswith("internal/test_guard/"):
+            if not path.endswith(".go") or path.startswith("testing/test_guard/"):
                 continue  # test_guard's own MemoryLimit and its tests are the reading, not a reader of it.
             with open(os.path.join(self.arguments.tree, path)) as handle:
                 if memoryReader(handle.read()):
@@ -4134,7 +4134,7 @@ class Gate:
 
     def slotted(self, command, log, importPath, name, tally):
         environment = None
-        if (name == "TestWASI" or wasiUnit.fullmatch(name)) and importPath == module + "/internal/native" and os.environ.get("WASI_SYSROOT"):
+        if (name == "TestWASI" or wasiUnit.fullmatch(name)) and importPath == module + "/compiler/native" and os.environ.get("WASI_SYSROOT"):
             # As the whole gate runs it: the WASI SDK's clang first, so wasm-ld finds the wasm32 builtins.
             environment = {"PATH": os.path.join(os.path.dirname(os.path.dirname(os.environ["WASI_SYSROOT"])), "bin") + os.pathsep + os.environ["PATH"]}
         code = self.stream("tests", command, log, self.packageDirectories[importPath], environment)
@@ -4174,11 +4174,11 @@ class Gate:
     @declaresInputs("audit", lambda tree, unit, full, change: treeInputs("publisher reads externally generated audit/spool records; repository inputs alone do not identify the verdict"))
     def cacheDrain(self, name):
         required = name == "audit"
-        command = ["go", "run", "./internal/build_cache/cmd/buildcache-publish"]
+        command = ["go", "run", "./compiler/build_cache/cmd/buildcache-publish"]
         if required:
             command.append("-audit")
         started = time.monotonic()
-        row = {"package": module + "/internal/build_cache/cmd/buildcache-publish",
+        row = {"package": module + "/compiler/build_cache/cmd/buildcache-publish",
                "test": name, "command": command, "required": required}
         self.result.setdefault("cache_drain_units", []).append(row)
         try:
@@ -4644,7 +4644,7 @@ class Gate:
             # A red whose first failure ran above the box's core count says so itself, so a page reads it as load first.
             loaded = ", under load (%s at first failure)" % loadWords(self.result["box_load"]["first_failure"]) if self.failure.get("under_load") else ""
             # A deferred red names the requested tests it lacked, so a page reads what didn't run (trio 114a6439, Oct 9
-            # 10:50Z: "first failure at deferred" with nothing named, and five internal/native tests behind it).
+            # 10:50Z: "first failure at deferred" with nothing named, and five compiler/native tests behind it).
             unproven = sorted(test.rsplit("/", 1)[-1] + " " + outcome for test, outcome in self.result.get("deferred_run_results", {}).items()
                               if outcome not in ("pass", "fail")) if self.failure["step"] == "deferred" else []
             if unproven:
@@ -5025,7 +5025,7 @@ def wasiFixtures(tree):
     """Read the compiler-owned fixture inventory; refuse changes we cannot enumerate. Since main 7e403e44 the
     fixtures are top-level units (TestWASIUnit00 and on, each a slice of the inventory): those are the phase's
     units, run by name, and the tests stage skips them (wasiSkip)."""
-    with open(os.path.join(tree, "internal/native/wasm_test.go")) as handle:
+    with open(os.path.join(tree, "compiler/native/wasm_test.go")) as handle:
         source = handle.read()
     if "func TestWASI(t *testing.T) {" not in source:
         units = re.findall(r"^func (TestWASIUnit[0-9]+)\(t \*testing\.T\) \{", source, re.M)

@@ -511,7 +511,7 @@
     "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
     "reads": [
       "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
-      "os.ReadFile(filepath.Join(repository, \"internal/native/wasm/shim.mjs\"))"
+      "os.ReadFile(filepath.Join(repository, \"compiler/native/wasm/shim.mjs\"))"
     ],
     "callers": [
       "TestWASIShimContractsAndMutants"
@@ -543,7 +543,7 @@
     ]
   },
   {
-    "file": "internal/native/wasm_service_test.go",
+    "file": "compiler/native/wasm_service_test.go",
     "test": "TestWASIService",
     "id": "TestWASIService:362f333fa4b72ea7c25a5bb02fd791f13e6995ff1db70c6bcd5e8b503ce3da89",
     "line": 17,
@@ -565,7 +565,7 @@
     ]
   },
   {
-    "file": "internal/native/wasm_test.go",
+    "file": "compiler/native/wasm_test.go",
     "test": "runWASIUnit",
     "id": "TestWASIUnit00,TestWASIUnit01,TestWASIUnit02,TestWASIUnit03,TestWASIUnit04,TestWASIUnit05,TestWASIUnit06,TestWASIUnit07,TestWASIUnit08,TestWASIUnit09,TestWASIUnit10,TestWASIUnit11,TestWASIUnit12,TestWASIUnit13,TestWASIUnit14,TestWASIUnit15,TestWASIUnit16,TestWASIUnit17,TestWASIUnit18,TestWASIUnit19,TestWASIUnit20,TestWASIUnit21,TestWASIUnit22,TestWASIUnit23,TestWASIUnit24,TestWASIUnit25,TestWASIUnit26,TestWASIUnit27,TestWASIUnit28,TestWASIUnit29,TestWASIUnit30,TestWASIUnit31,TestWASIUnit32,TestWASIUnit33,TestWASIUnit34,TestWASIUnit35:362f333fa4b72ea7c25a5bb02fd791f13e6995ff1db70c6bcd5e8b503ce3da89",
     "line": 49,
@@ -627,7 +627,7 @@
     ]
   },
   {
-    "file": "internal/native/wasm_test.go",
+    "file": "compiler/native/wasm_test.go",
     "test": "runWASIUnit",
     "id": "TestWASIUnit00,TestWASIUnit01,TestWASIUnit02,TestWASIUnit03,TestWASIUnit04,TestWASIUnit05,TestWASIUnit06,TestWASIUnit07,TestWASIUnit08,TestWASIUnit09,TestWASIUnit10,TestWASIUnit11,TestWASIUnit12,TestWASIUnit13,TestWASIUnit14,TestWASIUnit15,TestWASIUnit16,TestWASIUnit17,TestWASIUnit18,TestWASIUnit19,TestWASIUnit20,TestWASIUnit21,TestWASIUnit22,TestWASIUnit23,TestWASIUnit24,TestWASIUnit25,TestWASIUnit26,TestWASIUnit27,TestWASIUnit28,TestWASIUnit29,TestWASIUnit30,TestWASIUnit31,TestWASIUnit32,TestWASIUnit33,TestWASIUnit34,TestWASIUnit35:e331d554fc45e12edd105c0ed30539b5b8161c822ca013eeb9b559b9a29e4822",
     "line": 53,
@@ -692,7 +692,7 @@
     ]
   },
   {
-    "file": "internal/native/wasm_test.go",
+    "file": "compiler/native/wasm_test.go",
     "test": "runWASIUnit",
     "id": "TestWASIUnit00,TestWASIUnit01,TestWASIUnit02,TestWASIUnit03,TestWASIUnit04,TestWASIUnit05,TestWASIUnit06,TestWASIUnit07,TestWASIUnit08,TestWASIUnit09,TestWASIUnit10,TestWASIUnit11,TestWASIUnit12,TestWASIUnit13,TestWASIUnit14,TestWASIUnit15,TestWASIUnit16,TestWASIUnit17,TestWASIUnit18,TestWASIUnit19,TestWASIUnit20,TestWASIUnit21,TestWASIUnit22,TestWASIUnit23,TestWASIUnit24,TestWASIUnit25,TestWASIUnit26,TestWASIUnit27,TestWASIUnit28,TestWASIUnit29,TestWASIUnit30,TestWASIUnit31,TestWASIUnit32,TestWASIUnit33,TestWASIUnit34,TestWASIUnit35:c21b865ade4f7ec33e3c43e989d4915bb320441b56260e70d1b404d8e6ee400c",
     "line": 57,
@@ -755,7 +755,7 @@
     ]
   },
   {
-    "file": "internal/native/wasm_test.go",
+    "file": "compiler/native/wasm_test.go",
     "test": "runWASIUnit",
     "id": "TestWASIUnit00,TestWASIUnit01,TestWASIUnit02,TestWASIUnit03,TestWASIUnit04,TestWASIUnit05,TestWASIUnit06,TestWASIUnit07,TestWASIUnit08,TestWASIUnit09,TestWASIUnit10,TestWASIUnit11,TestWASIUnit12,TestWASIUnit13,TestWASIUnit14,TestWASIUnit15,TestWASIUnit16,TestWASIUnit17,TestWASIUnit18,TestWASIUnit19,TestWASIUnit20,TestWASIUnit21,TestWASIUnit22,TestWASIUnit23,TestWASIUnit24,TestWASIUnit25,TestWASIUnit26,TestWASIUnit27,TestWASIUnit28,TestWASIUnit29,TestWASIUnit30,TestWASIUnit31,TestWASIUnit32,TestWASIUnit33,TestWASIUnit34,TestWASIUnit35:ab517074b39ce9a04d300b62cb0376874d6d269fd76acec08584916b675e7e9f",
     "line": 77,
@@ -818,7 +818,7 @@
     ]
   },
   {
-    "file": "internal/native/wasm_test.go",
+    "file": "compiler/native/wasm_test.go",
     "test": "runWASIUnit",
     "id": "TestWASIUnit00,TestWASIUnit01,TestWASIUnit02,TestWASIUnit03,TestWASIUnit04,TestWASIUnit05,TestWASIUnit06,TestWASIUnit07,TestWASIUnit08,TestWASIUnit09,TestWASIUnit10,TestWASIUnit11,TestWASIUnit12,TestWASIUnit13,TestWASIUnit14,TestWASIUnit15,TestWASIUnit16,TestWASIUnit17,TestWASIUnit18,TestWASIUnit19,TestWASIUnit20,TestWASIUnit21,TestWASIUnit22,TestWASIUnit23,TestWASIUnit24,TestWASIUnit25,TestWASIUnit26,TestWASIUnit27,TestWASIUnit28,TestWASIUnit29,TestWASIUnit30,TestWASIUnit31,TestWASIUnit32,TestWASIUnit33,TestWASIUnit34,TestWASIUnit35:f69cd3364c297e515a7579901e72251584219181e3d65f6db4443ff8a7833420",
     "line": 81,
@@ -1770,7 +1770,7 @@
     ]
   },
   {
-    "file": "internal/native/wasm_service_test.go",
+    "file": "compiler/native/wasm_service_test.go",
     "test": "serviceOptedIn",
     "id": "TestWasiService,TestWasiServiceCounted,TestWasiServiceMutantResponseByte,TestWasiServiceMutantRetainedObject,TestWasiServiceMutantShrunkCount,TestWasiServiceMutantUnicodeEscape,TestWasiServiceNativeAgrees_0,TestWasiServiceNativeAgrees_1,TestWasiServiceNativeAgrees_2,TestWasiServiceNativeAgrees_3,TestWasiServiceNativeAgrees_4,TestWasiServiceNativeAgrees_5,TestWasiServiceNativeAgrees_6,TestWasiServiceNativeAgrees_7:362f333fa4b72ea7c25a5bb02fd791f13e6995ff1db70c6bcd5e8b503ce3da89",
     "line": 107,
@@ -2115,7 +2115,7 @@
     "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
     "reads": [
       "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
-      "os.ReadFile(filepath.Join(repository, \"internal/native/wasm/shim.mjs\"))"
+      "os.ReadFile(filepath.Join(repository, \"compiler/native/wasm/shim.mjs\"))"
     ],
     "callers": [
       "TestWasiShimContractsAndMutants"
@@ -2541,7 +2541,7 @@
     "reads": [
       "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
       "os.Getenv(\"WASI_SYSROOT\")",
-      "os.ReadFile(filepath.Join(repository, \"internal/native/wasm/shim.mjs\"))",
+      "os.ReadFile(filepath.Join(repository, \"compiler/native/wasm/shim.mjs\"))",
       "os.ReadFile(filepath.Join(repository, \"oracle\", \"wasi-shim.mjs\"))"
     ],
     "callers": [
@@ -2618,7 +2618,7 @@
     ]
   },
   {
-    "file": "internal/lower/cycle_ledger/ledger_test.go",
+    "file": "compiler/lower/cycle_ledger/ledger_test.go",
     "test": "TestOriginalCycleLedger",
     "id": "TestOriginalCycleLedger:da7324176e508bbe06d88e40d3c1a68ace2387bbb1468c4611df3044e9b9c591",
     "line": 34,

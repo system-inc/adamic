@@ -56,14 +56,14 @@ exit status 1
 
 Where to fix
 
-internal/lower/expression.go:30 representation, nullable-union refusal at 83-93; typeOf at 15. Related observations are internal/lower/typeof.go:10 typeOfNull and the existing conversion helper fit in expression.go. Do not edit the binary worker's combine function; preserve or coordinate its null and undefined comparison contract.
-Packages: internal/lower, internal/oracle; if tags are added, internal/ir, internal/native, internal/javascript, and flow walkers that carry that IR.
+compiler/lower/expression.go:30 representation, nullable-union refusal at 83-93; typeOf at 15. Related observations are compiler/lower/typeof.go:10 typeOfNull and the existing conversion helper fit in expression.go. Do not edit the binary worker's combine function; preserve or coordinate its null and undefined comparison contract.
+Packages: compiler/lower, internal/oracle; if tags are added, compiler/ir, compiler/native, compiler/javascript, and flow walkers that carry that IR.
 
 This is one three-state string representation: present string, null, undefined. Keep empty string distinct from both absent states. Merely returning ir.String or ir.Union collapses information or mislabels typeof. Hold typeof, strict null/undefined equality, and ?? to Node. Keep conversions, retain/release, and stale narrowing checks consistent. Any runtime C change must be a new, separate helper reviewed by the runtime owner.
 
 Fixture and registration
 
-Create internal/oracle/testdata/representation_clock_string_null_undefined.a and its own internal/oracle/representation_clock_string_null_undefined_test.go. Register the fixture in that file; do not edit internal/oracle/oracle_test.go. For census-only parameter cases, also add a direct checked-type representation test in a new internal/lower clock-specific _test.go. Existing oracle registration and mutant examples are in internal/oracle/representation_generic_state_test.go and representation_scalar_constraint_test.go.
+Create internal/oracle/testdata/representation_clock_string_null_undefined.a and its own internal/oracle/representation_clock_string_null_undefined_test.go. Register the fixture in that file; do not edit internal/oracle/oracle_test.go. For census-only parameter cases, also add a direct checked-type representation test in a new compiler/lower clock-specific _test.go. Existing oracle registration and mutant examples are in internal/oracle/representation_generic_state_test.go and representation_scalar_constraint_test.go.
 
 Done when
 
@@ -73,4 +73,4 @@ Write all test output directly to log files. Name every file outside representat
 
 Ownership
 
-Before editing a lowering helper, check git log --remotes=origin/codex/notyet-* -- <file>. Another worker's internal/lower function stays theirs. Keep this contribution limited to the reserved kind; do not implement the other five clock briefs or the parent worker's remaining list.
+Before editing a lowering helper, check git log --remotes=origin/codex/notyet-* -- <file>. Another worker's compiler/lower function stays theirs. Keep this contribution limited to the reserved kind; do not implement the other five clock briefs or the parent worker's remaining list.

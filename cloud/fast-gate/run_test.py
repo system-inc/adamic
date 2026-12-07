@@ -36,7 +36,7 @@ def stage(command):
         return "build"
     if command[:2] == ["go", "vet"]:
         return "vet"
-    if command[:3] == ["go", "run", "./internal/build_cache/cmd/buildcache-publish"]:
+    if command[:3] == ["go", "run", "./compiler/build_cache/cmd/buildcache-publish"]:
         return "audit" if "-audit" in command else "upload"
     if command[:2] == ["go", "run"]:
         return "census"
@@ -160,8 +160,8 @@ class FailClosed(unittest.TestCase):
         for command in (["init", "-q"], ["add", "."], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "t"]):
             realRun(["git", "-C", self.tree] + command, check=True)
         self.sha = run.git(self.tree, "rev-parse", "HEAD")
-        os.makedirs(os.path.join(self.tree, "internal/native"), exist_ok=True)
-        with open(os.path.join(self.tree, "internal/native/wasm_test.go"), "w") as handle:
+        os.makedirs(os.path.join(self.tree, "compiler/native"), exist_ok=True)
+        with open(os.path.join(self.tree, "compiler/native/wasm_test.go"), "w") as handle:
             handle.write('func TestWASI(t *testing.T) {\n\tfixtures := []string{\n\t\t"a.a",\n\t}\n\tt.Run(fixture, f)\n\tt.Run("requests", f)\n}\n')
 
     def gate(self, full=False, broken=None, silent=None, unowned=(), base=None, failing=None, runToEnd=False, extra=None):
@@ -830,7 +830,7 @@ class DeferredFamiliesInTheWholeGate(unittest.TestCase):
         realRun(["git", "-C", directory, "init", "-q"], check=True)
         with open(os.path.join(directory, "test.jsonl"), "w") as handle:
             for action, test in events:
-                handle.write(json.dumps({"Action": action, "Package": run.module + "/internal/native", "Test": test}) + "\n")
+                handle.write(json.dumps({"Action": action, "Package": run.module + "/compiler/native", "Test": test}) + "\n")
         failures = []
 
         def refuse(*arguments):
@@ -841,7 +841,7 @@ class DeferredFamiliesInTheWholeGate(unittest.TestCase):
         gate.deferredList = lambda: run.Gate.deferredList(gate)
         with mock.patch.object(run, "deferredClassedOut", lambda tools, deferred: []):
             run.Gate.deferredRanWhole(gate)
-        return gate.result["deferred_whole_results"][run.module + "/internal/native TestFamily"], failures
+        return gate.result["deferred_whole_results"][run.module + "/compiler/native TestFamily"], failures
 
     def test_a_split_family_is_judged_over_its_shards_even_after_the_run_was_cancelled(self):
         self.assertEqual(self.check([("pass", "TestFamilyUnit00"), ("pass", "TestFamilyUnit01")]), ("pass", []))
@@ -1480,9 +1480,9 @@ class DarwinLegs(unittest.TestCase):
     edited = "package apple\n\nvar Edited = 1\n"
     # The leg's closure as the stubbed go list names it for ./internal/apple/..., tree-relative: internal/apple and the
     # in-module package it imports. internal/unrelated sits in the tree outside it, and outside the darwin globs.
-    closure = ("internal/apple", "internal/lower")
+    closure = ("internal/apple", "compiler/lower")
     # The listing the setUp map makes: ./internal/apple/..., then the compilers it declares for internal/apple, sorted.
-    declaredCommand = ["go", "list", "-deps", "-test", "-f", "{{.Dir}}", "./internal/apple/...", "./cmd/adamic", "./internal/lower"]
+    declaredCommand = ["go", "list", "-deps", "-test", "-f", "{{.Dir}}", "./internal/apple/...", "./cmd/adamic", "./compiler/lower"]
     # The pool Mac's tools as the gate tools' darwin-legs/tools.json declares them, the spellings the records carry.
     declaredTools = {"xcode": "Xcode 27.2 (27B52)", "sdk": "macOS 27.2 (26B118)", "go": "go1.27.1 darwin/arm64", "node": "v24.19.0"}
 
@@ -1493,9 +1493,9 @@ class DarwinLegs(unittest.TestCase):
                                                     "inert *.md\nstage3 stage3/*\ninert notes/*\n",
                    "go.mod": "module " + run.module + "\n\ngo 1.24\n", "go.sum": "",
                    # internal/apple's tests build cmd/adamic and run it, so the map declares it, with lower, as its compilers.
-                   run.compilerDependenciesPath: self.mapOf({"internal/apple": ["cmd/adamic", "internal/lower"]}),
-                   "cmd/adamic/main.go": "package main\n", "internal/ir/ir.go": "package ir\n",
-                   "internal/apple/apple.go": "package apple\n", "internal/lower/lower.go": "package lower\n",
+                   run.compilerDependenciesPath: self.mapOf({"internal/apple": ["cmd/adamic", "compiler/lower"]}),
+                   "cmd/adamic/main.go": "package main\n", "compiler/ir/ir.go": "package ir\n",
+                   "internal/apple/apple.go": "package apple\n", "compiler/lower/lower.go": "package lower\n",
                    "internal/unrelated/unrelated.go": "package unrelated\n", "examples/apple/app.a": "const x = 1\n",
                    "examples/apple/refused.a": "// a-check: refused no-any\nconst x: any = 1\n", "examples/apple/exempt/vendored.a": "vendored\n",
                    "notes/main.md": "# main\n", "probes/probe.a": "const y = 1\n"}
@@ -1851,7 +1851,7 @@ class DarwinLegs(unittest.TestCase):
         digest = printed.strip()
         lines = sorted(["100644 %s %s\n" % (self.objectAt(tip, path), path)
                         for path in ("internal/apple/apple.go", "examples/apple/app.a", "examples/apple/refused.a", "examples/apple/exempt/vendored.a")]
-                       + ["dir %s %s\n" % (directory, self.objectAt(tip, directory)) for directory in ("internal/apple", "internal/lower", "cmd/adamic")]
+                       + ["dir %s %s\n" % (directory, self.objectAt(tip, directory)) for directory in ("internal/apple", "compiler/lower", "cmd/adamic")]
                        + ["file %s %s\n" % (path, self.objectAt(tip, path)) for path in ("go.mod", "go.sum")])
         self.assertEqual(digest, hashlib.sha256("".join(lines).encode()).hexdigest())
         gate, status, result = self.gate(base=base)
@@ -1871,11 +1871,11 @@ class DarwinLegs(unittest.TestCase):
         self.assertEqual(run.darwinAPaths(self.tree, tip, self.tree), ["examples/apple/app.a", "examples/apple/refused.a"])
 
     def test_main_moving_inside_the_closure_is_red(self):
-        # The dir lines: internal/lower is no darwin path, so the darwin entry lines alone match, but go list names it,
+        # The dir lines: compiler/lower is no darwin path, so the darwin entry lines alone match, but go list names it,
         # and its tree object, subdirectories and all, moves with a source of it or a file below it.
         rules = run.executorMap(self.tree)[0]
-        for why, path, source in (("a source of a listed package", "internal/lower/lower.go", "package lower\n\nvar Moved = 1\n"),
-                                  ("a file below a listed directory", "internal/lower/testdata/case.txt", "moved\n")):
+        for why, path, source in (("a source of a listed package", "compiler/lower/lower.go", "package lower\n\nvar Moved = 1\n"),
+                                  ("a file below a listed directory", "compiler/lower/testdata/case.txt", "moved\n")):
             with self.subTest(why):
                 self.clearLegs()
                 base, tip = self.candidate((path, source))
@@ -1903,7 +1903,7 @@ class DarwinLegs(unittest.TestCase):
         self.record(tip)
         self.assertEqual(run.darwinLegFor(self.tree, self.sha, self.tree)[0], tip + ".json")
         # A refusal names the whole command that ran, the declared compilers among its patterns.
-        words = "GOOS=darwin GOARCH=arm64 CGO_ENABLED=1 GOFLAGS=-mod=readonly go list -deps -test -f {{.Dir}} ./internal/apple/... ./cmd/adamic ./internal/lower"
+        words = "GOOS=darwin GOARCH=arm64 CGO_ENABLED=1 GOFLAGS=-mod=readonly go list -deps -test -f {{.Dir}} ./internal/apple/... ./cmd/adamic ./compiler/lower"
         stderr = "go: updates to go.mod needed\n\tgo mod tidy\nthird\nfourth\nfifth\nsixth, past the first lines\n"
         for why, listed, refusal in (
                 ("go list failing", subprocess.CompletedProcess([], 1, "", stderr),
@@ -1958,10 +1958,10 @@ class DarwinLegs(unittest.TestCase):
         realRun(["git", "-C", self.tree, "update-index", "--add", "--cacheinfo", "160000,%s,internal/vendored" % self.main], check=True)
         linked = self.commit("a submodule")
         os.makedirs(os.path.join(self.tree, "internal/vendored/inner"), exist_ok=True)
-        self.closure = ("internal/apple", "internal/lower", "internal/vendored", "internal/vendored/inner")
+        self.closure = ("internal/apple", "compiler/lower", "internal/vendored", "internal/vendored/inner")
         lines = sorted(["100644 %s %s\n" % (self.objectAt(linked, path), path)
                         for path in ("internal/apple/apple.go", "examples/apple/app.a", "examples/apple/refused.a", "examples/apple/exempt/vendored.a")]
-                       + ["dir %s %s\n" % (directory, self.objectAt(linked, directory)) for directory in ("internal/apple", "internal/lower", "cmd/adamic")]
+                       + ["dir %s %s\n" % (directory, self.objectAt(linked, directory)) for directory in ("internal/apple", "compiler/lower", "cmd/adamic")]
                        + ["dir internal/vendored %s\n" % self.main]
                        + ["file %s %s\n" % (path, self.objectAt(linked, path)) for path in ("go.mod", "go.sum")])
         self.assertEqual(run.darwinPathsDigest(self.tree, linked, self.tree), hashlib.sha256("".join(lines).encode()).hexdigest())
@@ -1992,16 +1992,16 @@ class DarwinLegs(unittest.TestCase):
         base = run.darwinClosureCommand()
         self.assertEqual(base, ["go", "list", "-deps", "-test", "-f", "{{.Dir}}", "./internal/apple/..."])
         for why, toolsMap, treeMap, command in (
-                ("the tools' declaration alone", self.mapOf({"internal/apple": ["cmd/adamic", "internal/lower"]}),
-                 self.mapOf({"bench": ["internal/ir"]}), self.declaredCommand),
-                ("a declaration the tree adds joins it", self.mapOf({"internal/apple": ["cmd/adamic", "internal/lower"]}),
-                 self.mapOf({"internal/apple/generate": ["internal/ir", "cmd/adamic"], "internal/applesauce": ["internal/unrelated"]}),
-                 base + ["./cmd/adamic", "./internal/ir", "./internal/lower"]),
-                ("the tree's declaration over the tools'", self.mapOf({"internal/apple": ["cmd/adamic", "internal/lower"]}),
-                 self.mapOf({"internal/apple": ["internal/ir"]}), base + ["./internal/ir"]),
+                ("the tools' declaration alone", self.mapOf({"internal/apple": ["cmd/adamic", "compiler/lower"]}),
+                 self.mapOf({"bench": ["compiler/ir"]}), self.declaredCommand),
+                ("a declaration the tree adds joins it", self.mapOf({"internal/apple": ["cmd/adamic", "compiler/lower"]}),
+                 self.mapOf({"internal/apple/generate": ["compiler/ir", "cmd/adamic"], "internal/applesauce": ["internal/unrelated"]}),
+                 base + ["./cmd/adamic", "./compiler/ir", "./compiler/lower"]),
+                ("the tree's declaration over the tools'", self.mapOf({"internal/apple": ["cmd/adamic", "compiler/lower"]}),
+                 self.mapOf({"internal/apple": ["compiler/ir"]}), base + ["./compiler/ir"]),
                 ("the tree's map alone", None, self.mapOf({"internal/apple": ["cmd/adamic"]}), base + ["./cmd/adamic"]),
                 # No internal/apple package declared: the listing is ./internal/apple/... alone, the map-less shape.
-                ("no internal/apple package declared", self.mapOf({"bench": ["cmd/adamic"]}), self.mapOf({"internal/applesauce": ["internal/ir"]}), base)):
+                ("no internal/apple package declared", self.mapOf({"bench": ["cmd/adamic"]}), self.mapOf({"internal/applesauce": ["compiler/ir"]}), base)):
             with self.subTest(why):
                 tools, sha = self.toolsWith(toolsMap), self.mapCommit(treeMap)
                 run.darwinPathsDigest(self.tree, sha, tools)
@@ -2171,15 +2171,15 @@ class GateRuns(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tree:
             commit = lambda message: realRun(["git", "-C", tree, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", message], check=True)
             realRun(["git", "init", "-q", tree], check=True)
-            commit("base\n\nGate-runs: internal/native TestRecordMutants")
+            commit("base\n\nGate-runs: compiler/native TestRecordMutants")
             base = run.git(tree, "rev-parse", "HEAD")
-            commit("fix the split build\n\nGate-runs: internal/native TestSplitTSGoAgrees\nGate-runs: internal/native TestNotDeferred")
+            commit("fix the split build\n\nGate-runs: compiler/native TestSplitTSGoAgrees\nGate-runs: compiler/native TestNotDeferred")
             commit("unrelated")
             gate = run.Gate.__new__(run.Gate)
             gate.arguments = types.SimpleNamespace(tree=tree, base=base, sha=run.git(tree, "rev-parse", "HEAD"))
             gate.result = {}
             gate.spawn = lambda command, stdout, stderr=None, directory=None, environment=None: realPopen(command, stdout=stdout, stderr=stderr, cwd=directory, text=True)
-            native = run.module + "/internal/native"
+            native = run.module + "/compiler/native"
             gate.deferred = {native: {"TestSplitTSGoAgrees", "TestRecordMutants", "TestWASI"}}
             gate.runRequested()
             # Only trailers since the base count, and only for deferred tests.
@@ -2201,7 +2201,7 @@ class GateRunsDeferred(unittest.TestCase):
         gate.result, gate.failure, gate.lock, gate.started = {}, None, threading.Lock(), 0.0
         gate.complete, gate.killSessions = False, lambda: None
         gate.spawn = lambda command, stdout, stderr=None, directory=None, environment=None: realPopen(command, stdout=stdout, stderr=stderr, cwd=directory, text=True)
-        native, lint = run.module + "/internal/native", run.module + "/stage1/cohere/lint"
+        native, lint = run.module + "/compiler/native", run.module + "/stage1/cohere/lint"
         gate.deferred = {native: {"TestSplitTSGoAgrees", "TestWASI"}, lint: {"TestShardsAgree"}}
         return gate, native, lint
 
@@ -2250,7 +2250,7 @@ class GateRunsDeferred(unittest.TestCase):
         self.assertEqual(run.familyOutcome({"p TestA": "skip"}, "p", "TestA"), "skip")
 
     def test_every_requested_test_reaching_a_verdict_passes_the_check(self):
-        gate, native, lint = self.gate("internal/native TestWASI")
+        gate, native, lint = self.gate("compiler/native TestWASI")
         gate.runRequested()
         with open(os.path.join(gate.arguments.out, "test.jsonl"), "w") as handle:
             handle.write(json.dumps({"Action": "fail", "Package": native, "Test": "TestWASI"}) + "\n")
@@ -3082,9 +3082,9 @@ class ReverseDependencies(unittest.TestCase):
         self.tree = self.scratch.name
         realRun(["git", "init", "-q", self.tree], check=True)
         self.packages = []
-        for name, fields in (("internal/load", {}), ("middle", {"TestImports": [run.module + "/ordinary"]}),
+        for name, fields in (("compiler/load", {}), ("middle", {"TestImports": [run.module + "/ordinary"]}),
                              ("outer", {"XTestImports": [run.module + "/middle"]}),
-                             ("ordinary", {"Imports": [run.module + "/internal/load"]}), ("realouter", {"Imports": [run.module + "/ordinary"]}), ("unrelated", {}), ("internal/oracle", {}), ("stage1/gaps", {})):
+                             ("ordinary", {"Imports": [run.module + "/compiler/load"]}), ("realouter", {"Imports": [run.module + "/ordinary"]}), ("unrelated", {}), ("internal/oracle", {}), ("stage1/gaps", {})):
             directory = os.path.join(self.tree, name)
             os.makedirs(directory)
             self.packages.append(dict(Dir=directory, ImportPath=run.module + "/" + name, **fields))
@@ -3095,7 +3095,7 @@ class ReverseDependencies(unittest.TestCase):
         self.gate.selectOracle = mock.Mock(return_value={"whole": False})
         self.gate.command = mock.Mock(return_value=types.SimpleNamespace(returncode=0, stdout="".join(json.dumps(p) for p in self.packages)))
         self.gate.git = lambda tree, *args: run.git(tree, *args)
-        self.declare({"stage1/gaps": ["internal/load"], "internal/oracle": ["internal/load"]})
+        self.declare({"stage1/gaps": ["compiler/load"], "internal/oracle": ["compiler/load"]})
         writeUnitNeeds(self.tree)
 
     def declare(self, packages):
@@ -3105,7 +3105,7 @@ class ReverseDependencies(unittest.TestCase):
             json.dump({"version": 1, "packages": packages}, handle)
 
     def test_real_closure_then_one_test_edge(self):
-        packages, unowned = self.gate.touched(["internal/load/load.go"])
+        packages, unowned = self.gate.touched(["compiler/load/load.go"])
         self.assertIn(run.module + "/ordinary", packages)
         self.assertIn(run.module + "/realouter", packages)
         self.assertIn(run.module + "/middle", packages)
@@ -3120,15 +3120,15 @@ class ReverseDependencies(unittest.TestCase):
         self.packages[2]["XTestImports"] = [self.packages[1]["ImportPath"]]
         self.packages.append(dict(Dir=os.path.join(self.tree, "outer"), Name="main", ImportPath=run.module + "/outer.test", Imports=[run.module + "/outer"]))
         self.gate.command.return_value.stdout = "".join(json.dumps(p) for p in self.packages)
-        packages, _ = self.gate.touched(["internal/load/load.go"])
+        packages, _ = self.gate.touched(["compiler/load/load.go"])
         self.assertIn(run.module + "/middle", packages)
         self.assertNotIn(run.module + "/outer", packages)
         self.assertNotIn(run.module + "/outer.test", packages)
 
     def test_external_test_package_uses_its_real_owner(self):
-        self.packages.append(dict(Dir=os.path.join(self.tree, "outer"), ForTest=run.module + "/outer", ImportPath=run.module + "/outer_test [" + run.module + "/outer.test]", Imports=[run.module + "/internal/load"]))
+        self.packages.append(dict(Dir=os.path.join(self.tree, "outer"), ForTest=run.module + "/outer", ImportPath=run.module + "/outer_test [" + run.module + "/outer.test]", Imports=[run.module + "/compiler/load"]))
         self.gate.command.return_value.stdout = "".join(json.dumps(p) for p in self.packages)
-        packages, unowned = self.gate.touched(["internal/load/load.go"])
+        packages, unowned = self.gate.touched(["compiler/load/load.go"])
         self.assertIn(run.module + "/outer", packages)
         packages, unowned = self.gate.touched(["outer/source.go"])
         self.assertEqual(packages, [run.module + "/outer"])
@@ -3176,7 +3176,7 @@ class ReverseDependencies(unittest.TestCase):
         self.assertEqual(packages, [run.module + "/middle", run.module + "/outer"])
 
     def test_opaque_gap_and_whole_oracle_are_selected(self):
-        packages, _ = self.gate.touched(["internal/load/load.go"])
+        packages, _ = self.gate.touched(["compiler/load/load.go"])
         self.assertIn(run.module + "/stage1/gaps", packages)
         self.assertTrue(self.gate.oracleSelection["whole"])
         self.assertEqual(self.gate.deferred, {})
@@ -3188,7 +3188,7 @@ class ReverseDependencies(unittest.TestCase):
             handle.write('package new\nvar command = "cmd/adamic"\n')
         realRun(["git", "-C", self.tree, "add", "."], check=True)
         with self.assertRaisesRegex(ValueError, "census.*stage1/new/probe_test.go"):
-            self.gate.touched(["internal/load/load.go", "stage1/new/probe_test.go"])
+            self.gate.touched(["compiler/load/load.go", "stage1/new/probe_test.go"])
 
     def test_census_rejects_computed_compiler_outside_stage1(self):
         path = os.path.join(self.tree, "cmd/new/probe_test.go")
@@ -3197,16 +3197,16 @@ class ReverseDependencies(unittest.TestCase):
             handle.write('package new\nimport "os/exec"\nfunc TestCompiler(t *testing.T) { exec.Command(binary(), "types", "input.a").Run() }\n')
         realRun(["git", "-C", self.tree, "add", "."], check=True)
         with self.assertRaisesRegex(ValueError, "census.*cmd/new/probe_test.go"):
-            self.gate.touched(["internal/load/load.go", "cmd/new/probe_test.go"])
+            self.gate.touched(["compiler/load/load.go", "cmd/new/probe_test.go"])
 
     def test_census_rejects_removed_declaration(self):
         path = os.path.join(self.tree, "stage1/gaps/probe_test.go")
         with open(path, "w") as handle:
             handle.write('package gaps\nimport "os/exec"\n')
         realRun(["git", "-C", self.tree, "add", "."], check=True)
-        self.declare({"internal/oracle": ["internal/load"]})
+        self.declare({"internal/oracle": ["compiler/load"]})
         with self.assertRaisesRegex(ValueError, "census.*stage1/gaps/probe_test.go"):
-            self.gate.touched(["internal/load/load.go", "stage1/gaps/probe_test.go"])
+            self.gate.touched(["compiler/load/load.go", "stage1/gaps/probe_test.go"])
 
     def test_an_undeclared_consumer_on_the_base_is_named_not_red(self):
         path = os.path.join(self.tree, "stage1/old/probe_test.go")
@@ -3215,7 +3215,7 @@ class ReverseDependencies(unittest.TestCase):
             handle.write('package old\nvar command = "cmd/adamic"\n')
         realRun(["git", "-C", self.tree, "add", "."], check=True)
         try:
-            self.gate.touched(["internal/load/load.go"])
+            self.gate.touched(["compiler/load/load.go"])
         except ValueError as error:
             self.fail("a consumer the change didn't touch turned it red: %s" % error)
         self.assertEqual(self.gate.result["compiler_consumers_undeclared_on_base"], ["stage1/old/probe_test.go"])
@@ -3226,7 +3226,7 @@ class ReverseDependencies(unittest.TestCase):
         tools = toolsDirectory.name
         os.makedirs(os.path.join(tools, "cloud/fast-gate"))
         with open(os.path.join(tools, "cloud/fast-gate/compiler-dependencies.json"), "w") as handle:
-            json.dump({"version": 1, "packages": {"internal/oracle": ["internal/load"]}}, handle)
+            json.dump({"version": 1, "packages": {"internal/oracle": ["compiler/load"]}}, handle)
         writeUnitNeeds(tools)
         self.gate.arguments = types.SimpleNamespace(tree=self.tree, tools=tools)
         path = os.path.join(self.tree, "stage1/gaps/probe_test.go")
@@ -3235,7 +3235,7 @@ class ReverseDependencies(unittest.TestCase):
         realRun(["git", "-C", self.tree, "add", "."], check=True)
         # The tree's map declares stage1/gaps (setUp); the tools' map doesn't: merged, the consumer is declared.
         try:
-            packages, _ = self.gate.touched(["internal/load/load.go", "stage1/gaps/probe_test.go"])
+            packages, _ = self.gate.touched(["compiler/load/load.go", "stage1/gaps/probe_test.go"])
         except ValueError as error:
             self.fail("the branch's own declaration wasn't read: %s" % error)
         self.assertIn(run.module + "/stage1/gaps", packages)
@@ -3247,7 +3247,7 @@ class ReverseDependencies(unittest.TestCase):
         declarations["drivers"] = {"stage3/drivers/parser": {"dependencies": ["middle"]}}
         with open(path, "w") as handle:
             json.dump(declarations, handle)
-        self.gate.touched(["internal/load/load.go"])
+        self.gate.touched(["compiler/load/load.go"])
         self.assertEqual(self.gate.result["selected_compiler_drivers"], ["stage3/drivers/parser"])
         self.gate.touched(["unrelated/source.go"])
         self.assertEqual(self.gate.result["selected_compiler_drivers"], [])
@@ -3260,7 +3260,7 @@ class ReverseDependencies(unittest.TestCase):
         with open(path, "w") as handle:
             json.dump(declarations, handle)
         with self.assertRaisesRegex(ValueError, "invalid compiler driver dependencies"):
-            self.gate.touched(["internal/load/load.go"])
+            self.gate.touched(["compiler/load/load.go"])
 
     def test_census_rejects_undeclared_script_driver(self):
         path = os.path.join(self.tree, "stage3/drivers/new/run.py")
@@ -3269,22 +3269,22 @@ class ReverseDependencies(unittest.TestCase):
             handle.write('import subprocess\nsubprocess.run([compiler, "build", "input.a"])\n')
         realRun(["git", "-C", self.tree, "add", "."], check=True)
         with self.assertRaisesRegex(ValueError, "census.*stage3/drivers/new/run.py"):
-            self.gate.touched(["internal/load/load.go", "stage3/drivers/new/run.py"])
+            self.gate.touched(["compiler/load/load.go", "stage3/drivers/new/run.py"])
 
     def test_invalid_map_fails_closed(self):
         self.declare({"stage1/gaps": ["internal/missing"]})
         with self.assertRaisesRegex(ValueError, "invalid compiler dependencies"):
-            self.gate.touched(["internal/load/load.go"])
+            self.gate.touched(["compiler/load/load.go"])
 
     def test_embedding_and_fixture_ownership_survive(self):
         os.makedirs(os.path.join(self.tree, "cloud/fast-gate"), exist_ok=True)
         with open(os.path.join(self.tree, "cloud/fast-gate/test-reads.json"), "w") as handle:
             handle.write("{}")
         self.packages[0]["EmbedFiles"] = ["runtime/header.h"]
-        self.packages.append(dict(self.packages[0], ForTest=run.module + "/internal/load",
-                                  ImportPath=run.module + "/internal/load [" + run.module + "/internal/load.test]"))
+        self.packages.append(dict(self.packages[0], ForTest=run.module + "/compiler/load",
+                                  ImportPath=run.module + "/compiler/load [" + run.module + "/compiler/load.test]"))
         self.gate.command.return_value.stdout = "".join(json.dumps(p) for p in self.packages)
-        packages, unowned = self.gate.touched(["internal/load/runtime/header.h", "middle/testdata/input.ts", "unknown.txt"])
+        packages, unowned = self.gate.touched(["compiler/load/runtime/header.h", "middle/testdata/input.ts", "unknown.txt"])
         self.assertIn(run.module + "/ordinary", packages)
         self.assertNotIn(run.module + "/outer", packages)
         self.assertEqual(unowned, ["unknown.txt"])
@@ -3310,8 +3310,8 @@ class ToolsOnlyDeclarations(unittest.TestCase):
 
     def test_a_tools_only_entry_for_an_absent_package_is_dropped_in_every_field(self):
         tools, tree = self.layers(
-            {"version": 1, "packages": {"stage3/lane/adaptedtree": ["internal/load"]}, "drivers": {"stage3/lane/adaptedtree": ["x"]}, "launchers": {"stage3/lane/adaptedtree": self.launcher}},
-            {"version": 1, "packages": {"stage3/lane/adapted_tree": ["internal/load"]}, "launchers": {"stage3/lane/adapted_tree": self.launcher}}, ["stage3/lane/adapted_tree"])
+            {"version": 1, "packages": {"stage3/lane/adaptedtree": ["compiler/load"]}, "drivers": {"stage3/lane/adaptedtree": ["x"]}, "launchers": {"stage3/lane/adaptedtree": self.launcher}},
+            {"version": 1, "packages": {"stage3/lane/adapted_tree": ["compiler/load"]}, "launchers": {"stage3/lane/adapted_tree": self.launcher}}, ["stage3/lane/adapted_tree"])
         declarations, _ = run.compilerDeclarations(tools, tree)
         self.assertEqual(sorted(declarations["packages"]), ["stage3/lane/adapted_tree"])
         self.assertEqual(sorted(declarations["launchers"]), ["stage3/lane/adapted_tree"])
@@ -3319,16 +3319,16 @@ class ToolsOnlyDeclarations(unittest.TestCase):
 
     def test_a_tools_only_entry_whose_package_is_in_the_tree_is_kept_and_a_candidate_entry_wins(self):
         tools, tree = self.layers(
-            {"version": 1, "packages": {"internal/oracle": ["internal/load"], "stage1/ahead": ["internal/lower"]}},
-            {"version": 1, "packages": {"internal/oracle": ["internal/ir"], "not/a/directory": ["internal/load"]}}, ["internal/oracle", "stage1/ahead"])
+            {"version": 1, "packages": {"internal/oracle": ["compiler/load"], "stage1/ahead": ["compiler/lower"]}},
+            {"version": 1, "packages": {"internal/oracle": ["compiler/ir"], "not/a/directory": ["compiler/load"]}}, ["internal/oracle", "stage1/ahead"])
         declarations, _ = run.compilerDeclarations(tools, tree)
         # The candidate's own entry for a package that isn't a directory is its own to declare, and is kept.
-        self.assertEqual(declarations["packages"], {"internal/oracle": ["internal/ir"], "stage1/ahead": ["internal/lower"], "not/a/directory": ["internal/load"]})
+        self.assertEqual(declarations["packages"], {"internal/oracle": ["compiler/ir"], "stage1/ahead": ["compiler/lower"], "not/a/directory": ["compiler/load"]})
 
     def test_a_tools_map_alone_drops_nothing(self):
-        tools, tree = self.layers({"version": 1, "packages": {"gone/package": ["internal/load"]}}, None, [])
+        tools, tree = self.layers({"version": 1, "packages": {"gone/package": ["compiler/load"]}}, None, [])
         declarations, _ = run.compilerDeclarations(tools, tree)
-        self.assertEqual(declarations["packages"], {"gone/package": ["internal/load"]})
+        self.assertEqual(declarations["packages"], {"gone/package": ["compiler/load"]})
 
     def test_a_tools_only_launcher_for_a_package_in_the_tree_is_kept_for_the_census_to_judge(self):
         bad = {"runs": ["adamic"], "why": "it names the compiler, which the launcher check refuses"}
@@ -3452,7 +3452,7 @@ class PhaseUnitTests(unittest.TestCase):
         names = run.wasiFixtures(tree)
         self.assertEqual(len(names), 36)
         self.assertEqual(names[-1], "requests")
-        self.assertIn("internal/native/wasm/io.a", names)
+        self.assertIn("compiler/native/wasm/io.a", names)
         for name in names:
             pattern = run.fixturePattern(["TestWASI"], [name])
             self.assertEqual(len(pattern.split("/")), len(name.split("/")) + 1)
@@ -3460,8 +3460,8 @@ class PhaseUnitTests(unittest.TestCase):
 
     def test_inventory_refuses_unknown_registration(self):
         with tempfile.TemporaryDirectory() as tree:
-            os.makedirs(os.path.join(tree, "internal/native"))
-            with open(os.path.join(tree, "internal/native/wasm_test.go"), "w") as handle:
+            os.makedirs(os.path.join(tree, "compiler/native"))
+            with open(os.path.join(tree, "compiler/native/wasm_test.go"), "w") as handle:
                 handle.write('func TestWASI(t *testing.T) {\nfixtures := []string{\n"a",\n\t}\nt.Run(fixture, f)\nt.Run(dynamic, f)\n}')
             with self.assertRaises(ValueError):
                 run.wasiFixtures(tree)
@@ -3480,8 +3480,8 @@ class PhaseUnitTests(unittest.TestCase):
             open(os.path.join(tree, "verify/catalog/check.sh"), "w").close()
             with open(os.path.join(tree, "verify/catalog/catalog.json"), "w") as handle:
                 json.dump([{"number": 1, "name": "one"}, {"number": 12, "name": "twelve"}], handle)
-            os.makedirs(os.path.join(tree, "internal/native"))
-            with open(os.path.join(tree, "internal/native/wasm_test.go"), "w") as handle:
+            os.makedirs(os.path.join(tree, "compiler/native"))
+            with open(os.path.join(tree, "compiler/native/wasm_test.go"), "w") as handle:
                 handle.write('func TestWASI(t *testing.T) {\n\tfixtures := []string{\n\t\t"a.a",\n\t}\n\tt.Run(fixture, f)\n\tt.Run("requests", f)\n}\n')
             listed = subprocess.run([sys.executable, run.__file__, "--full", "--list-units", "--tree", tree], capture_output=True, text=True, check=True).stdout.split("\n")
             self.assertEqual([line for line in listed if line], ["coverage", "tools", "build", "vet", "wasi a.a", "wasi requests",
@@ -3591,10 +3591,10 @@ class PhaseUnitTests(unittest.TestCase):
                 json.dump([{"number":1,"name":"good"},{"number":2,"name":"planted"}], handle)
             with open(os.path.join(tree, "verify/catalog/check.sh"), "w") as handle:
                 handle.write('if [ "$2" = 1 ]; then echo "01 good: applies-and-fails-as-recorded"; else echo "02 planted: applies-but-failure-not-as-recorded"; exit 1; fi\n')
-            os.makedirs(os.path.join(tree, "internal/native"))
+            os.makedirs(os.path.join(tree, "compiler/native"))
             with open(os.path.join(tree, "go.mod"), "w") as handle:
                 handle.write("module example.com/phase-probe\n\ngo 1.25\n")
-            with open(os.path.join(tree, "internal/native/wasm_test.go"), "w") as handle:
+            with open(os.path.join(tree, "compiler/native/wasm_test.go"), "w") as handle:
                 handle.write('package native\nimport "testing"\nfunc TestWASI(t *testing.T) {\n\tfixtures := []string{\n\t\t"good", "planted",\n\t}\nfor _, fixture := range fixtures { t.Run(fixture, func(t *testing.T) { if fixture == "planted" { t.Fatal("planted unit failure") } }) }\n}\n')
             for phase in ("catalog", "wasi"):
                 out = tempfile.mkdtemp(dir=tree)
@@ -3622,7 +3622,7 @@ class PhaseUnitTests(unittest.TestCase):
                               (["passed"], ["cancelled"]), json.dumps(result[phase+"_units"], indent=1))
                 if phase == "wasi":
                     self.assertIn("TestWASI/planted", result["failure"]["detail"])
-                    self.assertIn("example.com/phase-probe/internal/native TestWASI/planted",result["failed_tests"])
+                    self.assertIn("example.com/phase-probe/compiler/native TestWASI/planted",result["failed_tests"])
 
     def test_slot_cpu_quota(self):
         with mock.patch.object(run.os, "sched_getaffinity", return_value=set(range(8)), create=True), \
@@ -3695,7 +3695,7 @@ class CacheDrains(unittest.TestCase):
         shutil.rmtree(self.directory)
 
     def publisher(self):
-        directory = os.path.join(self.tree, "internal/build_cache/cmd/buildcache-publish")
+        directory = os.path.join(self.tree, "compiler/build_cache/cmd/buildcache-publish")
         os.makedirs(directory)
         with open(os.path.join(directory, "main.go"), "w") as handle:
             handle.write("package main\nfunc main() {}\n")
@@ -3892,8 +3892,8 @@ class WASIUnits(unittest.TestCase):
     def tree(self, source):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
-        os.makedirs(os.path.join(directory.name, "internal/native"))
-        with open(os.path.join(directory.name, "internal/native/wasm_test.go"), "w") as handle:
+        os.makedirs(os.path.join(directory.name, "compiler/native"))
+        with open(os.path.join(directory.name, "compiler/native/wasm_test.go"), "w") as handle:
             handle.write(source)
         return directory.name
 
@@ -3931,8 +3931,8 @@ class WASIUnits(unittest.TestCase):
         run.Gate.wasiSplit(gate, io.StringIO())
         for extra, ok in (([], True), (["TestWASIUnit04"], False)):
             events = [{"Action": "run", "Test": "TestWASIUnit03"},
-                      {"Action": "run", "Test": "TestWASIUnit03/internal/load/testdata/0.1/compile/04_closures.ts"},
-                      {"Action": "pass", "Test": "TestWASIUnit03/internal/load/testdata/0.1/compile/04_closures.ts"},
+                      {"Action": "run", "Test": "TestWASIUnit03/compiler/load/testdata/0.1/compile/04_closures.ts"},
+                      {"Action": "pass", "Test": "TestWASIUnit03/compiler/load/testdata/0.1/compile/04_closures.ts"},
                       {"Action": "pass", "Test": "TestWASIUnit03"}] + [{"Action": "run", "Test": name} for name in extra]
             def stream(name, command, log, environment=None):
                 for event in events:
@@ -4098,7 +4098,7 @@ class PhaseInputs(unittest.TestCase):
 
     def test_wasi_inputs_cover_inventory_and_command_working_directories(self):
         # Independently check the compiler's fixture inventory, not the provider's path list.
-        with open(os.path.join(self.tree, "internal/native/wasm_test.go")) as handle:
+        with open(os.path.join(self.tree, "compiler/native/wasm_test.go")) as handle:
             source = handle.read()
         fixture = re.search(r'fixtures := \[\]string\{\s*"([^"]+)"', source)[1]
         self.assertIn(fixture, run.wasiFixtures(self.tree))
@@ -4107,15 +4107,15 @@ class PhaseInputs(unittest.TestCase):
             selectedUnits=lambda phase, names: [fixture],
             phaseUnits=lambda phase, names, planned, execute: commands.extend(planned))
         run.Gate.wasiSplit(gate, io.StringIO())
-        self.assertEqual(commands[0][-1], "./internal/native")
+        self.assertEqual(commands[0][-1], "./compiler/native")
         inputs = run.phaseInputs(self.tree, "wasi " + fixture, True)["inputs"]
-        self.assertIn(run.module + "/internal/native", inputs["packages"])
+        self.assertIn(run.module + "/compiler/native", inputs["packages"])
         self.assertIn(run.module + "/cmd/adamic", inputs["packages"])
-        # go test's working directory is internal/native, whose test resolves ../..
+        # go test's working directory is compiler/native, whose test resolves ../..
         # to the repository for compiler/Node commands. Node reads hooks and fixture siblings.
         for path in (fixture, os.path.dirname(fixture) + "/sibling.ts",
-                     "oracle/node.mjs", "oracle/adamic.mjs", "internal/native/wasm/run.mjs",
-                     "internal/native/wasm/request-abi.c", "internal/oracle/testdata/files/input.txt"):
+                     "oracle/node.mjs", "oracle/adamic.mjs", "compiler/native/wasm/run.mjs",
+                     "compiler/native/wasm/request-abi.c", "internal/oracle/testdata/files/input.txt"):
             self.assertTrue(self.covered(inputs, path), (path, inputs))
 
     def test_catalog_inputs_cover_inventory_patch_and_root_working_directory(self):
@@ -4679,9 +4679,9 @@ class CensusLaunchers(unittest.TestCase):
     computed executable read as no launch (exec.Command(compilerPath()) passes)."""
 
     launcher = 'package launch\n\nimport "os/exec"\n\nfunc run() error {\n\treturn %s.Run()\n}\n'
-    # The same launcher launching through internal/toolchain alone, as the house's code does: no os/exec import, so a
+    # The same launcher launching through compiler/toolchain alone, as the house's code does: no os/exec import, so a
     # file the census read only when marked was never read (Keys' finding on #ry3pfc6).
-    toolchainLauncher = 'package launch\n\nimport "github.com/system-inc/adamic/internal/toolchain"\n\nfunc run() error {\n\treturn %s.Run()\n}\n'
+    toolchainLauncher = 'package launch\n\nimport "github.com/system-inc/adamic/compiler/toolchain"\n\nfunc run() error {\n\treturn %s.Run()\n}\n'
     # Every other road a launch takes, its packages imported as a launcher would.
     roadsLauncher = 'package launch\n\nimport (\n\t"os"\n\t"os/exec"\n\t"syscall"\n\n\t"golang.org/x/sys/unix"\n)\n\nfunc run() error {\n\t%s\n\treturn nil\n}\n'
 
@@ -4706,7 +4706,7 @@ class CensusLaunchers(unittest.TestCase):
             realRun(["git", "-C", tree, "add", "."], check=True)
             gate = types.SimpleNamespace(arguments=types.SimpleNamespace(tree=tree, tools=tools), result={},
                                          git=lambda directory, *arguments: realRun(["git", "-C", directory] + list(arguments), capture_output=True, text=True, check=True).stdout.strip())
-            directories = {"tool/launch", "internal/load"} | {os.path.dirname(path) for path in (files or {})}
+            directories = {"tool/launch", "compiler/load"} | {os.path.dirname(path) for path in (files or {})}
             run.Gate.compilerDependencies(gate, directories, ["tool/launch/launch_test.go"] if changed is None else changed)
             return gate.result
 
@@ -4826,7 +4826,7 @@ class CensusLaunchers(unittest.TestCase):
         # answer the census for what lane launches. Mutant: any packages entry exempting its package (the computed launch
         # passes, and so does the undeclared one).
         computed = self.launcher % "exec.Command(compilerPath())"
-        self.census(computed, self.declared, self.helper, packages={"tool/launch": ["internal/load"]})
+        self.census(computed, self.declared, self.helper, packages={"tool/launch": ["compiler/load"]})
         with self.assertRaises(run.ChangeRefusal) as raised:
             self.census(computed, self.declared, self.helper, packages={"tool/launch": ["internal/quiet"]})
         self.assertIn("refused at line 6: launches a computed executable, exec.Command(compilerPath())", str(raised.exception))
@@ -4864,7 +4864,7 @@ class CensusLaunchers(unittest.TestCase):
         # The tools' own lines parse as one launcher, package and function each, so a bad one never reaches a gate.
         tools = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(run.__file__))))
         allows = run.launchAllows(tools)
-        self.assertEqual(sorted(allows.get(("stage3/lane/adapted_tree", "internal/build_cache"), {})), ["LeanProductOf", "PinnedGit", "Tool"])
+        self.assertEqual(sorted(allows.get(("stage3/lane/adapted_tree", "compiler/build_cache"), {})), ["LeanProductOf", "PinnedGit", "Tool"])
         self.assertEqual(sorted(allows.get(("stage3/lane", "stage3/lane/adapted_tree"), {})), ["Product"])
 
     def test_a_dead_allow_is_the_changes_when_it_touches_the_launcher(self):
@@ -4983,7 +4983,7 @@ class CensusMemoryFloors(unittest.TestCase):
     comments unstripped; the touched reader named, never refused; the floor-lowering compare skipped; a missing table
     or a floor of 0 read as no floors."""
 
-    reader = ('package json\n\nimport (\n\t"testing"\n\n\t"github.com/system-inc/adamic/internal/test_guard"\n)\n\n'
+    reader = ('package json\n\nimport (\n\t"testing"\n\n\t"github.com/system-inc/adamic/testing/test_guard"\n)\n\n'
               'func TestBudget(t *testing.T) {\n\tif limit, ok := test_guard.MemoryLimit(); ok {\n\t\tt.Log(limit)\n\t}\n}\n')
     needs = "cloud/fast-gate/unit-needs.json"
 
@@ -5031,8 +5031,8 @@ class CensusMemoryFloors(unittest.TestCase):
     def test_an_aliased_import_is_followed(self):
         """A reader that imports test_guard under an alias, in a block or on one line, still refuses."""
         block = self.reader.replace('\t"github.com', '\ttg "github.com').replace("test_guard.MemoryLimit()", "tg.MemoryLimit()")
-        line = block.replace('import (\n\t"testing"\n\n\ttg "github.com/system-inc/adamic/internal/test_guard"\n)',
-                             'import "testing"\nimport tg "github.com/system-inc/adamic/internal/test_guard"')
+        line = block.replace('import (\n\t"testing"\n\n\ttg "github.com/system-inc/adamic/testing/test_guard"\n)',
+                             'import "testing"\nimport tg "github.com/system-inc/adamic/testing/test_guard"')
         self.assertNotEqual(line, block)
         for source in (block, line):
             self.assertIn("stage1/cohere/fresh declares no memoryMegabytes", self.refused({"stage1/cohere/fresh/budget_test.go": source}), source)
@@ -5056,9 +5056,9 @@ class CensusMemoryFloors(unittest.TestCase):
         self.assertEqual(result, {"memory_readers_undeclared_on_base": ["stage1/cohere/fresh/budget_test.go"]})
 
     def test_test_guard_itself_is_exempt(self):
-        """internal/test_guard's own files calling MemoryLimit are the reading, never a reader of it."""
-        files = {"internal/test_guard/memory.go": "package test_guard\n\nfunc MemoryLimit() (int64, bool) { return 0, false }\n\nfunc share() { MemoryLimit() }\n",
-                 "internal/test_guard/memory_test.go": self.reader.replace("package json", "package test_guard_test")}
+        """testing/test_guard's own files calling MemoryLimit are the reading, never a reader of it."""
+        files = {"testing/test_guard/memory.go": "package test_guard\n\nfunc MemoryLimit() (int64, bool) { return 0, false }\n\nfunc share() { MemoryLimit() }\n",
+                 "testing/test_guard/memory_test.go": self.reader.replace("package json", "package test_guard_test")}
         self.assertEqual(self.census(files, {}), {})
 
     def test_a_change_lowering_or_removing_a_readers_floor_refuses(self):

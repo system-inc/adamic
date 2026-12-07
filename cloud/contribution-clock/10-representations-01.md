@@ -51,14 +51,14 @@ exit status 1
 
 Where to fix
 
-internal/lower/expression.go:30 representation, intersection branch at 48; typeOf at 15. The minimal program also stops at the generic return representation requested by internal/lower/functions.go:80. Fix the NonNullable<T> intersection case in representation and its own helper; functions.go is owned by the generic-return worker, so do not edit it without coordination.
-Packages: internal/lower and internal/oracle; IR or backend packages only if the chosen representation needs them.
+compiler/lower/expression.go:30 representation, intersection branch at 48; typeOf at 15. The minimal program also stops at the generic return representation requested by compiler/lower/functions.go:80. Fix the NonNullable<T> intersection case in representation and its own helper; functions.go is owned by the generic-return worker, so do not edit it without coordination.
+Packages: compiler/lower and internal/oracle; IR or backend packages only if the chosen representation needs them.
 
 NonNullable<T> is T intersected with the empty non-nullish structural type. A concrete substitution must determine storage; empty structural views can still contain primitive values. Do not treat every T & {} as a plain object or erase an unsubstituted T. Test concrete string and object cases and a direct checked-type representation probe. If only an isolated generic context remains, document a census-echo cancellation rather than inventing an ABI.
 
 Fixture and registration
 
-Create internal/oracle/testdata/representation_clock_nonnullable_t.a and its own internal/oracle/representation_clock_nonnullable_t_test.go. Register the fixture in that file; do not edit internal/oracle/oracle_test.go. For census-only parameter cases, also add a direct checked-type representation test in a new internal/lower clock-specific _test.go. Existing oracle registration and mutant examples are in internal/oracle/representation_generic_state_test.go and representation_scalar_constraint_test.go.
+Create internal/oracle/testdata/representation_clock_nonnullable_t.a and its own internal/oracle/representation_clock_nonnullable_t_test.go. Register the fixture in that file; do not edit internal/oracle/oracle_test.go. For census-only parameter cases, also add a direct checked-type representation test in a new compiler/lower clock-specific _test.go. Existing oracle registration and mutant examples are in internal/oracle/representation_generic_state_test.go and representation_scalar_constraint_test.go.
 
 Done when
 
@@ -68,4 +68,4 @@ Write all test output directly to log files. Name every file outside representat
 
 Ownership
 
-Before editing a lowering helper, check git log --remotes=origin/codex/notyet-* -- <file>. Another worker's internal/lower function stays theirs. Keep this contribution limited to the reserved kind; do not implement the other five clock briefs or the parent worker's remaining list.
+Before editing a lowering helper, check git log --remotes=origin/codex/notyet-* -- <file>. Another worker's compiler/lower function stays theirs. Keep this contribution limited to the reserved kind; do not implement the other five clock briefs or the parent worker's remaining list.

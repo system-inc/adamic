@@ -91,7 +91,7 @@
     ]
   },
   {
-    "file": "internal/lower/import_cycle_ledger_test.go",
+    "file": "compiler/lower/import_cycle_ledger_test.go",
     "test": "TestOriginalCycleLedger",
     "id": "TestOriginalCycleLedger:da7324176e508bbe06d88e40d3c1a68ace2387bbb1468c4611df3044e9b9c591",
     "line": 31,
@@ -114,7 +114,7 @@
     ]
   },
   {
-    "file": "internal/lower/optional_widening_census_test.go",
+    "file": "compiler/lower/optional_widening_census_test.go",
     "test": "TestOptionalWideningCensus",
     "id": "TestOptionalWideningCensus:6db2c24faa7463ea36fb143a758faf5111de53a4d3f94c7e93eaf86c24f8af9e",
     "line": 28,
@@ -134,7 +134,7 @@
     ]
   },
   {
-    "file": "internal/lower/prototype_test.go",
+    "file": "compiler/lower/prototype_test.go",
     "test": "nodePrototypeMembers",
     "id": "TestInheritedLibraryReadsNeverLoadOwnFields,TestNullishPrototypeReadsAreRejectedByChecker:c7462b9a2227a7a13105687b1b5da770404c35e872a8a6f92c8fdc51eb949e59",
     "line": 162,
@@ -151,7 +151,7 @@
     "provides": "cloud/setup.sh provides Node 24 on PATH; test runs Node to enumerate Object.prototype."
   },
   {
-    "file": "internal/native/contract_test.go",
+    "file": "compiler/native/contract_test.go",
     "test": "TestArithmeticIsNeverFused",
     "id": "TestArithmeticIsNeverFused:68a1e560349b814265320601735313cc56fd64f117739324596c52aefd7d984f",
     "line": 63,
@@ -167,7 +167,7 @@
     "provides": "Requires an FMA-capable arm64 or amd64 CPU; amd64 capability is read from /proc/cpuinfo on Linux or sysctl hw.optional.fma on macOS."
   },
   {
-    "file": "internal/native/normalize_benchmark_test.go",
+    "file": "compiler/native/normalize_benchmark_test.go",
     "test": "TestNormalizeLongMeasurements",
     "id": "TestNormalizeLongMeasurements:6dcd1081c12d5b6018fcc9cefc4b64e74675be953be75185fa2be02d217f45de",
     "line": 19,
@@ -186,7 +186,7 @@
     ]
   },
   {
-    "file": "internal/native/record_test.go",
+    "file": "compiler/native/record_test.go",
     "test": "TestRecordBenchmark",
     "id": "TestRecordBenchmark:06ee23e4bcdbf34555e793a31d7dc4a10bdb21fb5c9a110c068aa7683ad1f84d",
     "line": 271,
@@ -206,7 +206,7 @@
     ]
   },
   {
-    "file": "internal/native/units_measure_test.go",
+    "file": "compiler/native/units_measure_test.go",
     "test": "TestMeasureClangUnits",
     "id": "TestMeasureClangUnits:03683169fb662d98215fb4465dea1cc535cddd2f3b736fc257b8ceee2618bd70",
     "line": 17,
@@ -230,7 +230,7 @@
     ]
   },
   {
-    "file": "internal/native/units_tsgo_test.go",
+    "file": "compiler/native/units_tsgo_test.go",
     "test": "TestSplitTSGoAgrees",
     "id": "TestSplitTSGoAgrees:fe6e33c0c5029eba251ce8abd2b20d0057e044956c6b84aa601a203a9d9680ae",
     "line": 19,
@@ -249,7 +249,7 @@
     ]
   },
   {
-    "file": "internal/native/wasm_test.go",
+    "file": "compiler/native/wasm_test.go",
     "test": "TestWASI",
     "id": "TestWASI:362f333fa4b72ea7c25a5bb02fd791f13e6995ff1db70c6bcd5e8b503ce3da89",
     "line": 20,
@@ -273,7 +273,7 @@
     ]
   },
   {
-    "file": "internal/native/wasm_test.go",
+    "file": "compiler/native/wasm_test.go",
     "test": "TestWASI",
     "id": "TestWASI:e331d554fc45e12edd105c0ed30539b5b8161c822ca013eeb9b559b9a29e4822",
     "line": 24,
@@ -300,7 +300,7 @@
     ]
   },
   {
-    "file": "internal/native/wasm_test.go",
+    "file": "compiler/native/wasm_test.go",
     "test": "TestWASI",
     "id": "TestWASI:c21b865ade4f7ec33e3c43e989d4915bb320441b56260e70d1b404d8e6ee400c",
     "line": 28,
@@ -325,7 +325,7 @@
     ]
   },
   {
-    "file": "internal/native/wasm_test.go",
+    "file": "compiler/native/wasm_test.go",
     "test": "TestWASI",
     "id": "TestWASI:84bb45dda60b9ac4a325def472053ec24083a3eca7b2cf2474e71763541bf80c",
     "line": 41,
@@ -350,7 +350,7 @@
     ]
   },
   {
-    "file": "internal/native/wasm_test.go",
+    "file": "compiler/native/wasm_test.go",
     "test": "TestWASI",
     "id": "TestWASI:f69cd3364c297e515a7579901e72251584219181e3d65f6db4443ff8a7833420",
     "line": 45,
