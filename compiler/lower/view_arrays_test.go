@@ -408,6 +408,7 @@ func TestViewElementKeyPredicateFilter(test *testing.T) {
 // every read checked. Each views_v3 fixture must decide and need no second lowering.
 func TestViewElementKeyAgreesWithLowering(test *testing.T) {
 	test.Parallel()
+	// Reads: internal/oracle/testdata/views_v3/*.ts
 	paths, globError := filepath.Glob("../../internal/oracle/testdata/views_v3/*.ts")
 	if globError != nil || len(paths) == 0 {
 		test.Fatalf("no fixtures: %v", globError)

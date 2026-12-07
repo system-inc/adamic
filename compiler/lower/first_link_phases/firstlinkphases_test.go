@@ -184,6 +184,7 @@ func firstLinkRowNames(declaration *ast.FuncDecl) map[string]bool {
 // names no phase on either side fails the test.
 func firstLinkLoweringPhases(test *testing.T, override map[string]string) (body, whole, unread []string) {
 	test.Helper()
+	// Reads: compiler/lower/*.go
 	paths, globError := filepath.Glob(filepath.Join(firstLinkLowerDirectory, "*.go"))
 	if globError != nil {
 		test.Fatal(globError)

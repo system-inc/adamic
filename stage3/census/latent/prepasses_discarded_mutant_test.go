@@ -19,6 +19,7 @@ func TestLatentPrepassesDiscardedMutant(test *testing.T) {
 		test.Fatal("mutant did not discard collectViewedElements error")
 	}
 	methods, latentErrorPrepassesError := latentErrorPrepasses(
+		// Reads: compiler/lower/*.go
 		"../../..",
 		latentPrepassRead(test, "../../../compiler/lower/lower.go"),
 	)

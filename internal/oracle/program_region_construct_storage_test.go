@@ -123,8 +123,8 @@ func TestProgramRegionConstructedOrderMutant(test *testing.T) {
 	test.Parallel()
 	oracle, checked, _ := programConstructed(test)
 	directory := test.TempDir()
-	sources := filepath.Join(repository, "compiler/native_runtime/c")
 	// Reads: compiler/native_runtime/c/*
+	sources := filepath.Join(repository, "compiler/native_runtime/c")
 	entries, readDirectoryError := os.ReadDir(sources)
 	if readDirectoryError != nil {
 		test.Fatal(readDirectoryError)
