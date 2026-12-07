@@ -1,6 +1,6 @@
 # TypeScript checker allocations
 
-Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/performance/allocation/evidence/.
+Some records this page links, the fixture run's snapshots among them, were removed as dead evidence; they are in git history at stage3/performance/allocation/evidence/.
 
 `run.sh <new output directory>` profiles stock TypeScript 6.0.3 on Node 24.19.0
 checking TypeScript's own src/compiler and the accepted mitt library source.

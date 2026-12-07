@@ -20,7 +20,7 @@ class PairTests(unittest.TestCase):
     def setUpClass(cls):
         cls.witnesses = {}
         for label in ('qeanycw', 'kind-predicates'):
-            root = HERE / 'testdata' / label
+            root = HERE / 'tests' / label
             base, head = (pair.load(root / f'{side}.jsonl.gz') for side in ('base', 'head'))
             cls.witnesses[label] = pair.compare(base, head, root / 'tree', TS)
 
@@ -119,7 +119,7 @@ class PairTests(unittest.TestCase):
         self.assertEqual(len(d['regressions']), 0)
 
     def test_normalization_off_mutant_turns_qeanycw_zero_new_red_with_54(self):
-        root = HERE / 'testdata/qeanycw'
+        root = HERE / 'tests/qeanycw'
         mutant = pair.compare(pair.load(root / 'base.jsonl.gz'), pair.load(root / 'head.jsonl.gz'),
                               root / 'tree', TS, normalize=False)['distinct_reads']
         self.assertEqual(len(mutant['new_sites']), 54)
@@ -251,7 +251,7 @@ sys.exit(not result.wasSuccessful())
 
     def test_fixture_stream_hashes_match_provenance(self):
         for name in self.witnesses:
-            root = HERE / 'testdata' / name
+            root = HERE / 'tests' / name
             manifest = json.loads((root / 'provenance.json').read_text())
             for side in ('base', 'head'):
                 payload = gzip.decompress((root / f'{side}.jsonl.gz').read_bytes())
@@ -266,7 +266,7 @@ sys.exit(not result.wasSuccessful())
         self.assertEqual(len(d['distinct_reads']['new_findings']), 0)
 
     def test_cli_writes_json_and_side_by_side_report(self):
-        root = HERE / 'testdata/qeanycw'
+        root = HERE / 'tests/qeanycw'
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory)
             subprocess.run(['python3', '-B', str(HERE / 'pair.py'), str(root / 'base.jsonl.gz'),

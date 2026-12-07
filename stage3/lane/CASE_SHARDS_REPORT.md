@@ -158,7 +158,8 @@ verification runs by test file: all 68 fixtures passed; the longest file was
 `test_check.py` at 9.329388 seconds. The 12 shard/shared-artifact fixtures passed
 in 1.066790 seconds. No new Adamic fixture is added; lane counts.md is refreshed
 to 68. The original combined attempt and final per-file logs and timing ledger
-are retained in evidence/case-shards/fixtures/.
+were removed as dead evidence; they are in git history at
+evidence/case-shards/fixtures/.
 
 | New guard mutant actually run                 | Isolated catch                                                                                |
 | --------------------------------------------- | --------------------------------------------------------------------------------------------- |

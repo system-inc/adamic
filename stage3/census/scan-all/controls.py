@@ -4,7 +4,7 @@ name = sys.argv[1]
 here = pathlib.Path(__file__).resolve().parent
 binary = os.environ['SCAN_ALL_BINARY']
 production = os.environ['SCAN_ALL_PRODUCTION']
-source = (here/'fixtures'/(name+'.ts')).read_text()
+source = (here/'tests'/(name+'.ts')).read_text()
 def call(binary, path):
     return json.loads(subprocess.check_output([binary,str(path)],text=True,timeout=40))
 with tempfile.TemporaryDirectory() as directory:

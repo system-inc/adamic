@@ -547,7 +547,7 @@ class SiteRelocationTests(unittest.TestCase):
     def test_job_sites_collapse_to_68_relocations(self):
         base, stack = Reading("first-error", {}), Reading("first-error", {})
         readings = {"added": stack, "removed": base}
-        fixture = HERE / "testdata/j-87x3s1p-sites.txt"
+        fixture = HERE / "tests/j-87x3s1p-sites.txt"
         for line in fixture.read_text().splitlines():
             self.assertTrue(line.startswith("SITE "))
             record = json.loads(line.removeprefix("SITE "))
@@ -614,7 +614,7 @@ class MutantTests(unittest.TestCase):
                 gate = root / "cloud/gates/units-compare.py"
                 gate.parent.mkdir(parents=True)
                 shutil.copy2(HERE.parents[2] / "cloud/gates/units-compare.py", gate)
-                shutil.copytree(HERE / "testdata", directory / "testdata")
+                shutil.copytree(HERE / "tests", directory / "tests")
                 path = directory / file
                 source = path.read_text()
                 self.assertEqual(source.count(original), 1, mutant)
