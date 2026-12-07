@@ -72,22 +72,39 @@ func (made Repository) Commit(files map[string]string, removed ...string) string
 }
 
 // Verify runs verify with steps in the repository's checkout, with the runner's variables given, and reads back what
-// its report holds.
+// its report holds. A step's tools are the real programs it names (VerifyGiven).
 func (made Repository) Verify(steps []steward.Step, variables map[string]string) Verified {
+	made.test.Helper()
+	return made.VerifyGiven(steps, variables, Given{})
+}
+
+// VerifyGiven is Verify handed what given holds beside its steps and variables: verify's own flags and the arguments
+// that give them, and the runner a step's tools run through.
+func (made Repository) VerifyGiven(steps []steward.Step, variables map[string]string, given Given) Verified {
 	made.test.Helper()
 	// The project's name is a stand-in, since a package that spells Adamic's own name reads to the compiler census as
 	// one that runs the compiler, and its tests would rerun on every compiler change.
-	project := steward.Project{Name: "standin", Verify: &steward.Command{Steps: steps}}
+	project := steward.Project{Name: "standin", Verify: &steward.Command{Steps: steps, Flags: given.Flags}}
 	// The report goes to a file of its own, since on a log it is framed and can't be read as it is.
 	reportPath := filepath.Join(made.test.TempDir(), "report.jsonl")
+	// The process's own tool runner unless given hands one, so a step that runs a tool through RunTool runs the real
+	// one. A tool runs with the test's variables alone, never the machine's, and only a program the test's step names.
+	tools := steward.FromProcess().Tools
+	if given.Tools != nil {
+		tools = *given.Tools
+	}
 	var standardOutput bytes.Buffer
 	var standardError bytes.Buffer
-	exitCode := steward.Run(project, []string{"verify", "--report", reportPath}, steward.Environment{
+	arguments := append([]string{"verify", "--report", reportPath}, given.Arguments...)
+	exitCode := steward.Run(project, arguments, steward.Environment{
 		StandardOutput:   &standardOutput,
 		StandardError:    &standardError,
 		Variables:        variables,
 		WorkingDirectory: made.Root,
 		Now:              time.Now,
+		Tools:            tools,
+		// The run's scratch is the test's own, so nothing a step lays outlives the test.
+		TemporaryDirectory: made.test.TempDir(),
 	})
 	reported, readError := os.ReadFile(reportPath)
 	if readError != nil {
