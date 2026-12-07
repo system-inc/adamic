@@ -1,13 +1,13 @@
 source /opt/adamic-block/environment.sh && source cloud/sandboxed-job.sh && source cloud/gates/steps.sh && gate_begin format || exit 1
 # ask: --needs History
 # format: gofmt -l on the head's changed .go files prints nothing, and go vet of every touched package
-# (cloud/gates/diff-to-gates.json). The changed files are the head's own, HEAD^ to HEAD; a file under cohere/ is the
-# submodule's and isn't read here.
+# (cloud/gates/diff-to-gates.json). The changed files are the head's own, HEAD^ to HEAD; a file under libraries/cohere/
+# is the submodule's and isn't read here.
 # This file is the whole command of a Loom sealed job at the head's own sha, from its first line, which opens sealed so a
 # rented machine takes it. cloud/submit-gates.py matches it by sha256 against the job's commandSha256, so any change here
 # is a new recipe, and jobs of the old one stop counting.
 gate_base
-git diff --no-renames --diff-filter=d --name-only -z "$gateBase" HEAD -- '*.go' ':(exclude)cohere' > "$gateScratch/changed" ||
+git diff --no-renames --diff-filter=d --name-only -z "$gateBase" HEAD -- '*.go' ':(exclude)libraries/cohere' > "$gateScratch/changed" ||
 	gate_abort changed "git diff of the head's .go files"
 mapfile -d '' -t gateFiles < "$gateScratch/changed"
 printf 'changed .go files: %s\n' "${#gateFiles[@]}"

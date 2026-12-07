@@ -185,11 +185,11 @@ reads compiler/build_cache *.[ch]
 reads compiler/build_cache *.[ch][chpx]*
 reads compiler/build_cache *.go
 reads compiler/build_cache */go.mod
-reads compiler/build_cache cohere
 reads compiler/build_cache compiler/build_cache/cmd/traced/testdata/strace-6.8-x86_64.txt
 reads compiler/build_cache go.mod
 reads compiler/build_cache internal/host_configuration/configurations.json paths
 reads compiler/build_cache internal/oracle/testdata/backend_divergences.json paths
+reads compiler/build_cache libraries/cohere
 reads compiler/build_cache loom/rules.json paths
 reads compiler/build_cache/cmd/product_identity *_test.go
 reads compiler/ir compiler/**/*.go
@@ -204,7 +204,7 @@ reads compiler/ir internal/flow/*.go
 reads compiler/ir internal/fresh/*.go
 reads compiler/ir testing/**/*.go
 reads compiler/load .gitmodules
-reads compiler/load cohere
+reads compiler/load libraries/cohere
 reads compiler/load/projects bench/*
 reads compiler/load/projects compiler/load/projects/node/tsconfig.json
 reads compiler/load/projects compiler/load/testdata/*
@@ -251,7 +251,6 @@ reads compiler/native bench/nbody.ts
 reads compiler/native bench/regex/cases.json
 reads compiler/native bridge/*.go
 reads compiler/native cmd/*.go
-reads compiler/native cohere
 reads compiler/native compiler/*.c
 reads compiler/native compiler/*.go
 reads compiler/native compiler/*.h
@@ -316,6 +315,7 @@ reads compiler/native internal/oracle/testdata/write_stderr_order.a
 reads compiler/native internal/oracle/testdata/write_stdout_order.a
 reads compiler/native internal/regexp/testdata/*
 reads compiler/native internal/regexp/testdata/matches.json.gz
+reads compiler/native libraries/cohere
 reads compiler/native oracle/adamic.mjs
 reads compiler/native oracle/json_decode.mjs
 reads compiler/native oracle/json_encode.mjs
@@ -331,7 +331,7 @@ reads internal/acheck *.a
 reads internal/acheck *.go paths
 reads internal/acheck internal/oracle/testdata/program_region/parser/*
 reads internal/acheck internal/oracle/testdata/program_region/scanner/*
-reads internal/apple/naming cohere
+reads internal/apple/naming libraries/cohere
 reads internal/compiler_census *.go
 reads internal/dry *.a
 reads internal/dry *.c
@@ -342,7 +342,7 @@ reads internal/dry *.mjs
 reads internal/dry *.py
 reads internal/dry *.sh
 reads internal/dry *.ts
-reads internal/dry cohere
+reads internal/dry libraries/cohere
 reads internal/flow compiler/**/*.go
 reads internal/flow compiler/ir/*.go
 reads internal/flow compiler/load/testdata/0.1/compile/*.ts
@@ -477,7 +477,7 @@ reads internal/reads_lines *.go
 reads internal/reads_lines *go.mod paths
 reads internal/reads_lines cloud/fast-gate/executors.txt
 reads internal/regexp .gitmodules
-reads internal/regexp cohere
+reads internal/regexp libraries/cohere
 reads internal/split internal/oracle/testdata/*
 reads internal/worker internal/oracle/testdata/json_*.a
 reads internal/worker oracle/adamic.mjs

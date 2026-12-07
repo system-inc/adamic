@@ -17,7 +17,7 @@ def check(value):
   assert subprocess.check_output(['git','rev-parse','HEAD'],cwd=tree,text=True).strip()==r['head'],'untouched pin'
   for area in ['internal','stage3/adapt','stage3/apply.sh','stage3/apply.py']:
    assert not subprocess.check_output(['git','diff','HEAD','--',area],cwd=tree),'untouched compiler/adaptations'
-  assert subprocess.check_output(['git','rev-parse','HEAD:cohere'],cwd=tree,text=True).strip()==subprocess.check_output(['git','rev-parse','HEAD'],cwd=tree/'cohere',text=True).strip(),'dependency pin'
+  assert subprocess.check_output(['git','rev-parse','HEAD:libraries/cohere'],cwd=tree,text=True).strip()==subprocess.check_output(['git','rev-parse','HEAD'],cwd=tree/'libraries/cohere',text=True).strip(),'dependency pin'
   rows=raw[r['name']];h=rows[0];assert h['checker_rejected'] and r['measurement']==LABEL,'label'
   manifest={m['file']:m['sha256'] for m in r['source']['files']}
   actual={str(p.relative_to(adapted)):hashlib.sha256(p.read_bytes()).hexdigest() for p in (adapted/'src/compiler').rglob('*.ts')}

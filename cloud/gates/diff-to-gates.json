@@ -93,7 +93,7 @@
                     "paths": "tsconfig.json"
                 },
                 {
-                    "paths": "cohere"
+                    "paths": "libraries/cohere"
                 },
                 {
                     "paths": "dedication/**/*.a"

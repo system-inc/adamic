@@ -25,7 +25,7 @@ from unit_status import unit_counts as units_count
 site_sets={}; eligible={}; unit_sites={}
 for run in runs:
     name=run['name']; run['measurement']=LABEL
-    dependency=pathlib.Path(run['tree'])/'cohere'
+    dependency=pathlib.Path(run['tree'])/'libraries/cohere'
     run['dependencies']={key:subprocess.check_output(['git','rev-parse','HEAD'],cwd=path,text=True).strip() for key,path in [('cohere',dependency),('typescript_go',dependency/'TypeScript')]}
     assert run['status']=='complete',run
     for phase in ['overlay','build','run']:

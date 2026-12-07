@@ -151,14 +151,14 @@ manifestOf() {
 		checkout=/build/adamic environmentScript=/opt/adamic-block/tools/env.sh goRoot=/opt/adamic-block/tools/go
 		goVersion="go version go1.27.1 linux/amd64" nodeVersion=v24.11.1 clangVersion="clang version 20.1.8"
 		npmVersion=11.6.2 wasiSysroot=/opt/adamic-block/tools/wasi-sysroot
-		submodules=$'cohere\t1111111111111111111111111111111111111111\ncohere/TypeScript\t2222222222222222222222222222222222222222\n'
+		submodules=$'libraries/cohere\t1111111111111111111111111111111111111111\nlibraries/cohere/TypeScript\t2222222222222222222222222222222222222222\n'
 		alsoCheckouts=()
 		alsoCommits=()
 		alsoSubmodules=()
 		for also in "$@"; do
 			alsoCheckouts+=("/build/adamic-$also")
 			alsoCommits+=("$also")
-			alsoSubmodules+=($'cohere\t3333333333333333333333333333333333333333\ncohere/TypeScript\t4444444444444444444444444444444444444444\n')
+			alsoSubmodules+=($'libraries/cohere\t3333333333333333333333333333333333333333\nlibraries/cohere/TypeScript\t4444444444444444444444444444444444444444\n')
 		done
 		declare -p scratch prefix pieces commit checkout environmentScript goVersion goRoot nodeVersion clangVersion \
 			npmVersion wasiSysroot submodules alsoCheckouts alsoCommits alsoSubmodules
@@ -196,17 +196,18 @@ git() {
 	case "$3" in
 		rev-parse) cat "$2/head" ;;
 		status) ;;
-		submodule) printf ' %s cohere (heads/main)\n %s cohere/TypeScript (v5.9.3)\n' 1111111111111111111111111111111111111111 2222222222222222222222222222222222222222 ;;
+		submodule) printf ' %s libraries/cohere (heads/main)\n %s libraries/cohere/TypeScript (v5.9.3)\n' 1111111111111111111111111111111111111111 2222222222222222222222222222222222222222 ;;
 		*) echo "stand-in git: no answer for $*" >&2; return 1 ;;
 	esac
 }
 GIT
 
 # standInCheckout <name> <commit> <toolchain>: a stand-in adamic checkout under $work/checkouts, its HEAD in the file the
-# stand-in git reads, its go.mod pinning the toolchain, and cohere's TypeScript submodule at cohere/TypeScript.
+# stand-in git reads, its go.mod pinning the toolchain, and cohere's TypeScript submodule at
+# libraries/cohere/TypeScript.
 standInCheckout() {
 	local directory="$work/checkouts/$1"
-	mkdir -p "$directory/cloud" "$directory/cohere/TypeScript"
+	mkdir -p "$directory/cloud" "$directory/libraries/cohere/TypeScript"
 	printf '%s\n' "$2" > "$directory/head"
 	printf 'module github.com/system-inc/adamic\n\ngo 1.27\n\ntoolchain %s\n' "$3" > "$directory/go.mod"
 	printf '%s\n' 'cohere_typescript_path() { printf "%s\n" TypeScript; }' > "$directory/cloud/cohere-typescript-path.sh"
@@ -262,7 +263,7 @@ goLast='done'
 
 # The stand-in go: a line to $standInCalls for each call, tab-separated, of its directory under $standInRoots, its
 # GOPROXY, its GOWORK and its arguments, and go.work's modules for `go work edit -json`, as each go.work uses them:
-# adamic's root for a checkout, and ./tools and ./tsc for cohere/TypeScript.
+# adamic's root for a checkout, and ./tools and ./tsc for libraries/cohere/TypeScript.
 cat > "$work/stand-in-go.sh" << 'GO'
 go() {
 	printf '%s\t%s\t%s\t%s\n' "${PWD#"$standInRoots"/}" "${GOPROXY:-}" "${GOWORK:-}" "$*" >> "$standInCalls"
@@ -278,7 +279,7 @@ GO
 goCalls() {
 	local script=$1 directory=$2 root
 	for root in primary also; do
-		mkdir -p "$directory/roots/$root/cohere/TypeScript/tools" "$directory/roots/$root/cohere/TypeScript/tsc" || return 1
+		mkdir -p "$directory/roots/$root/libraries/cohere/TypeScript/tools" "$directory/roots/$root/libraries/cohere/TypeScript/tsc" || return 1
 	done
 	{ definition "$script" offlineLoad && definition "$script" goGraphs && between "$script" "$goFirst" "$goLast"; } > "$directory/graphs.sh" ||
 		{ echo "FAIL: $script has no offlineLoad, goGraphs, or Go modules steps from '$goFirst' to '$goLast'"; return 1; }
@@ -288,9 +289,9 @@ goCalls() {
 		source "$1"
 		begin() { stepName=$1; }
 		step() { :; }
-		log=/dev/null gomodcache=/opt/adamic-block/gomodcache checkout="$standInRoots/primary" cohereTypeScript=cohere/TypeScript
+		log=/dev/null gomodcache=/opt/adamic-block/gomodcache checkout="$standInRoots/primary" cohereTypeScript=libraries/cohere/TypeScript
 		alsoCheckouts=("$standInRoots/also")
-		alsoTypeScripts=(cohere/TypeScript)
+		alsoTypeScripts=(libraries/cohere/TypeScript)
 		source "$2"' graphs "$work/stand-in-go.sh" "$directory/graphs.sh" > "$directory/output" 2>&1 ||
 		{ echo "FAIL: the Go modules steps in $script failed: $(tail -n 3 "$directory/output" | tr '\n' ' ')"; return 1; }
 }
@@ -314,11 +315,11 @@ alsoLoadedOffline() {
 
 # (o) and (p) read the calls (n)'s run left.
 expect "(n) each --also graph is loaded with GOPROXY=off from its own directory" \
-	"also also/cohere also/cohere/TypeScript/tools also/cohere/TypeScript/tsc" "$(alsoLoadedOffline "$writer" "$work/graphs-real")"
+	"also also/libraries/cohere also/libraries/cohere/TypeScript/tools also/libraries/cohere/TypeScript/tsc" "$(alsoLoadedOffline "$writer" "$work/graphs-real")"
 expect "(o) each of the checkout's graphs is loaded with GOPROXY=off from its own directory" \
-	"primary primary/cohere primary/cohere/TypeScript/tools primary/cohere/TypeScript/tsc" "$(loadedOffline "$work/graphs-real" primary)"
+	"primary primary/libraries/cohere primary/libraries/cohere/TypeScript/tools primary/libraries/cohere/TypeScript/tsc" "$(loadedOffline "$work/graphs-real" primary)"
 expect "(p) each --also graph is downloaded as the checkout's are" \
-	"also: GOWORK=off mod download all; also/cohere: mod download; also/cohere/TypeScript: mod download" \
+	"also: GOWORK=off mod download all; also/libraries/cohere: mod download; also/libraries/cohere/TypeScript: mod download" \
 	"$(downloaded "$work/graphs-real" also)"
 
 # mutantFails <name> <label> <wanted> <check> <edit>: environment.sh through the edit, a function from stdin to stdout,
@@ -349,6 +350,6 @@ alsoUnproved() { awk '{ print } $0 == "offlineLoad() {" { print "\tcase \"$stepN
 
 mutantFails one-commit-writes-commits "(h)" same oneCommitForm oneCommitWritesCommits
 mutantFails also-dropped "(i)" "$primaryCommit $alsoCommit" servedCommits alsoDropped
-mutantFails also-unproved "(n)" "also also/cohere also/cohere/TypeScript/tools also/cohere/TypeScript/tsc" alsoLoadedOffline alsoUnproved
+mutantFails also-unproved "(n)" "also also/libraries/cohere also/libraries/cohere/TypeScript/tools also/libraries/cohere/TypeScript/tsc" alsoLoadedOffline alsoUnproved
 
 [ "$failures" = 0 ] && echo "environment-writer: all checks passed" || { echo "environment-writer: $failures failed"; exit 1; }

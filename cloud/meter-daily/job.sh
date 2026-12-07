@@ -80,7 +80,7 @@ lay() {
 # cohere's TypeScript submodule is wherever cohere's own .gitmodules puts it, which can be read once cohere is laid.
 # shellcheck disable=SC1091
 . cloud/cohere-typescript-path.sh || exit 66
-lay "$PWD" cohere cohere && typescriptPath=$(cohere_typescript_path) && lay "$PWD/cohere" "$typescriptPath" TypeScript ||
+lay "$PWD" libraries/cohere cohere && typescriptPath=$(cohere_typescript_path) && lay "$PWD/libraries/cohere" "$typescriptPath" TypeScript ||
 	{ echo "meter-job: a submodule didn't lay, so nothing ran"; exit 66; }
 
 # twice-daily.sh runs npm ci. When the toolchain has no npm, it comes from its pin and integrity, as in run.sh.

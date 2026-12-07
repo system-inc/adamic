@@ -25,9 +25,9 @@ import (
 )
 
 // A product's key is its read set (#vt46geg): what its last traced build read, evaluated on the tree at hand. The
-// declared Files key every file under a directory a product might read (178 products named all of cohere/, so a
-// cohere bump rebuilt 584 of 647); a measured read set names only what the build opened, listed, stat'ed or looked for
-// and missed, so a change misses only the products that read it.
+// declared Files key every file under a directory a product might read (178 products named all of libraries/cohere/, so
+// a cohere bump rebuilt 584 of 647); a measured read set names only what the build opened, listed, stat'ed or looked
+// for and missed, so a change misses only the products that read it.
 //
 // A deterministic build whose every read answers the same makes the same bytes, so a read set is sound for any tree
 // on which it evaluates the same, data-dependent reads included: a build that reads another file when one changes

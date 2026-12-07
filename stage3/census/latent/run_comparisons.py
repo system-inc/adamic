@@ -21,20 +21,20 @@ def measure(spec):
     row['adapted'] = str(source)
     if spec.get('unmerged'):
         assert row['head'] == row['main'] and not spec['features'], 'unmerged configuration changed'
-    assert subprocess.check_output(['git','rev-parse','HEAD'],cwd=repository/'cohere',text=True).strip() == subprocess.check_output(['git','rev-parse','HEAD:cohere'],cwd=tree,text=True).strip(), 'dependency pin mismatch'
+    assert subprocess.check_output(['git','rev-parse','HEAD'],cwd=repository/'libraries/cohere',text=True).strip() == subprocess.check_output(['git','rev-parse','HEAD:libraries/cohere'],cwd=tree,text=True).strip(), 'dependency pin mismatch'
     row['features'] = {feature: spec.get('pinned_commits',{}).get('origin/'+feature) or subprocess.check_output(['git', 'rev-parse', 'origin/'+feature], cwd=repository, text=True).strip() for feature in spec['features']}
     for sha in [row['main'], *row['features'].values()]:
         subprocess.run(['git', 'merge-base', '--is-ancestor', sha, row['head']], cwd=tree, check=True)
-    dep = tree/'cohere'
+    dep = tree/'libraries/cohere'
     if not dep.is_symlink():
-        dep.rmdir(); dep.symlink_to(repository/'cohere', target_is_directory=True)
+        dep.rmdir(); dep.symlink_to(repository/'libraries/cohere', target_is_directory=True)
     shutil.copytree(territory, tree/'stage3/census/latent', dirs_exist_ok=True)
     row['durations_seconds']={}
     # Use canonical dependency paths so independent worktrees share the warm Go cache.
     module = json.loads(subprocess.check_output(['go','mod','edit','-json'],cwd=tree,text=True))
     work = scratch/(name+'.go.work')
-    replacements = [r for r in module['Replace'] if r['New']['Path'].startswith('./cohere/')]
-    work.write_text('go 1.27\nuse (\n'+str(tree)+'\n'+str(repository/'cohere/libraries/typescript_go/tsc')+'\n)\nreplace (\n'+''.join(r['Old']['Path']+' => '+str(repository/r['New']['Path'])+'\n' for r in replacements)+')\n')
+    replacements = [r for r in module['Replace'] if r['New']['Path'].startswith('./libraries/cohere/')]
+    work.write_text('go 1.27\nuse (\n'+str(tree)+'\n'+str(repository/'libraries/cohere/libraries/typescript_go/tsc')+'\n)\nreplace (\n'+''.join(r['Old']['Path']+' => '+str(repository/r['New']['Path'])+'\n' for r in replacements)+')\n')
     environment = dict(os.environ,GOWORK=str(work),LATENT_ASSERT_NO_OUTPUT='1')
     phases = [('overlay' , ['python3', str(territory/'make_overlay.py'), str(tree), str(scratch/(name+'-overlay'))]),
               ('build', ['go', 'build', '-buildvcs=false', '-overlay='+str(scratch/(name+'-overlay/overlay.json')), '-o', str(scratch/(name+'-census')), './stage3/census/latent/tool']),

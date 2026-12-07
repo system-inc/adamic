@@ -40,11 +40,11 @@ for name, features in profiles:
                 run('git', 'add', '--', *conflicts)
                 run('git', 'commit', '-m', 'Resolve scratch feature conflicts retaining both changes')
         # Reuse the initialized, pinned cohere checkout rather than fetching it again.
-        cohere = work / 'cohere'
+        cohere = work / 'libraries/cohere'
         if cohere.is_dir() and not any(cohere.iterdir()): cohere.rmdir()
-        if not cohere.exists(): cohere.symlink_to(repo / 'cohere', target_is_directory=True)
+        if not cohere.exists(): cohere.symlink_to(repo / 'libraries/cohere', target_is_directory=True)
         go_mod = work / 'go.mod'
-        go_mod.write_text(go_mod.read_text().replace('=> ./cohere/', '=> ' + str(repo / 'cohere') + '/'))
+        go_mod.write_text(go_mod.read_text().replace('=> ./libraries/cohere/', '=> ' + str(repo / 'libraries/cohere') + '/'))
         record['submoduleInputs'] = 'same pinned cohere checkout via absolute module replacement paths'
         probe = work / 'stage3/drivers/parser/probe'
         probe.mkdir(parents=True, exist_ok=True)

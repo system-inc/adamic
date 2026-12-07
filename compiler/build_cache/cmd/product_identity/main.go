@@ -203,7 +203,7 @@ func productUnits(root, packages, run string) ([]productUnit, error) {
 			}
 			if entry.IsDir() && (entry.Name() == ".git" ||
 				entry.Name() == "testdata" ||
-				entry.Name() == "cohere" && filepath.Dir(path) == root) {
+				path == filepath.Join(root, "libraries", "cohere")) {
 				return filepath.SkipDir
 			}
 			if entry.IsDir() || !strings.HasSuffix(path, "_test.go") {
@@ -1022,7 +1022,7 @@ func elsewhere(
 		}
 	}
 	// The cohere submodule's files, linked in (copied across file systems), without its git directory.
-	check(linkTree(filepath.Join(root, "cohere"), filepath.Join(other, "cohere")))
+	check(linkTree(filepath.Join(root, "libraries", "cohere"), filepath.Join(other, "libraries", "cohere")))
 	otherHead, gitOutputError := gitOutput(other, "rev-parse", "HEAD")
 	check(gitOutputError)
 	say("elsewhere: %s at %s, another checkout at %s at %s\n", root, head[:10], other, otherHead[:10])
