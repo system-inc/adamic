@@ -93,6 +93,8 @@ node stage3/adapt/44-config-generics/check-types.cjs /tmp/adapt44-final/adapted-
 node stage3/adapt/44-config-generics/proof.cjs /tmp/adapt44-before /tmp/adapt44-final /tmp/adapt44-proof > /tmp/adapt44-proof.log 2>&1
 ```
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 The lane itself runs stage3/apply.sh and the complete stage3/oracle, with eight
 workers and no test filter. Evidence/report.md records observed results.
 The checked-in patch table changes only 44's incremental row. The generated

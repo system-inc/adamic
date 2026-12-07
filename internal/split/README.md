@@ -155,10 +155,12 @@ The assertion mutant summary is /tmp/workers-boundary-review-mutants.log.
 No full repository test gate, Wasm emission or bridge generation was run.
 
 The panic/JSON refinement and the complete real compute Worker before/after
-decision tables are recorded in [refine-report.md](refine-report.md). Encoder
+decision tables are recorded in refine-report.md. Encoder
 fixtures run automatically when its independently landing compiler dependency
 is present; until then the base reports a skip and the compute integration
 witness runs the full source/JavaScript/native comparison.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
 
 Snapshots select compiling `.a` entry points from the oracle package's actual
 initialized registry via `TestProduct_OracleCompilingFixtures`, consumed ahead

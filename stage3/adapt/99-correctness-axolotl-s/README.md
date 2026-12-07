@@ -6,6 +6,8 @@ JavaScript-changing (byte-different, value-identical): the private mappingCharCo
 
 Run `NODE_PATH=stage3/api/node_modules node stage3/adapt/99-correctness-axolotl-s/contract.cjs APPLIED_TREE` for owner integrity and replay, and the same witness.cjs for Node equivalence. The restoring mutant is observed using Workers e8a1529e's full single-file latent census, not the standalone lowering probe (whose earlier apply NotYet remains documented). See SOURCEMAP-PROOF.md and the separate evidence branch typescript/sourcemap-splice-evidence, directory stage3/census/sourcemap-splice-evidence. Use the house `adamic types` check over all compiler roots together.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 # Generic clear amendment
 
 Task sdhn5pe amends 99s's whole-owner pin to `export function clear<T>(array: T[]): void { array.splice(0); }`. Each caller infers its concrete mutable element type, retaining storage information for Lower. The splice body and every caller are unchanged. This amendment is type-only and adds no ledger line. Fully adapted previous 99s states migrate as a whole; mixed or changed owners are still refused before any write. See CLEAR-GENERIC-PROOF.md for current evidence.
@@ -22,7 +24,7 @@ The whole lane and all 398 bounded units each compare 10041 enqueues, 10123 dequ
 
 Both full applies, paired replay of every adapter, all 79 roots of adamic types, both public declaration comparisons, owner-only JavaScript checks and the uninstrumented complete lane pass. The full core.ts census removes exactly F15/F16/F17, adds no site and restores all three under the whole-owner mutant. Generic body coverage remains deferred.
 
-See [QUEUE-BOX-PROOF.md](QUEUE-BOX-PROOF.md), [the count table](queue-box-count-table.json), [all hunks](QUEUE-BOX-JAVASCRIPT.md) and [structured results](queue-box-results.json). Raw evidence is packed with SHA-256 manifests. The original record below is historical, including its rejected map-based draft.
+See QUEUE-BOX-PROOF.md, [the count table](queue-box-count-table.json), all hunks and [structured results](queue-box-results.json). Raw evidence is packed with SHA-256 manifests. The original record below is historical, including its rejected map-based draft.
 
 ## Original 99s record (historical)
 

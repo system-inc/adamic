@@ -38,6 +38,8 @@ in numeric line, column, code order. Waves address ranks 1-200, 201-400,
 401-600, and 601-796 of that frozen input, so declined findings do not consume
 later waves repeatedly. `findings-wave-a.json` records every Wave A disposition.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 ## Wave A
 
 Ranks 1-200, through `checker.ts:16133:46`: **102 required-read assertions**,

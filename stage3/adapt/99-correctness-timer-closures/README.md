@@ -66,6 +66,8 @@ fits. The lane manifest, runtime hash and sanction count move together.
 calls.json gives every original call and its replacement, keyed by main's adapted
 coordinates. PROOF.md describes the checks and separate evidence destination.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 ## Premises a reader can re-check
 
 Node calls a timer callback with the Timeout object as `this`. The firing arrow

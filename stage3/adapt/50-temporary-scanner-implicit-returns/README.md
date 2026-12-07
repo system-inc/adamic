@@ -19,6 +19,8 @@ a scratch removal of one added return caught by TS7030, and an idempotence run.
 This README-only commit announces the edit; it does not claim it was made or
 validated. Results are recorded in stage3/drivers/scanner/BLOCKERS.md.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 ## Completed validation
 
 The README-only announcement was pushed in 586caf4 before adapt.cjs was written.

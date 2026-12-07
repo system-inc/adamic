@@ -1,5 +1,7 @@
 Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/71-writable-views/evidence/.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 Built type-only range, cache, diagnostic, tuple and fresh-array adaptations; no compiler or runtime edits.
 Base: ef3141e9b1152ab51b51497f8ce3a2799449c8a3; refusal-table input: d35a81d36fdafccf827bad0f572d311b2a0d4deb.
 Apply builds; landing lane PASS; oracle results match main: 106366 passing, one sanctioned API-baseline failure.
@@ -8,7 +10,7 @@ Census 1174 -> 1047; exact table writable subset 755 -> 637. Full table adaptati
 
 The 487f0d6c generic diagnostic experiment is withdrawn: captured types still escaped into writable collections. Only its two JSON push sinks remain, removing nine rows. The minimal generic-storage.a witness demonstrates the missed alias.
 
-The final continuation is documented in [FOLLOWUP.md](FOLLOWUP.md), including remaining-family counts, guards, the EvaluatorResult control, and final verification. [DIAGNOSTICS.md](DIAGNOSTICS.md) records the prior diagnostic continuation. The detailed counts below are the historical initial 3bc49948 subset; evidence/reconciliation.json and REMAINING.md now describe the final continuation.
+The final continuation is documented in FOLLOWUP.md, including remaining-family counts, guards, the EvaluatorResult control, and final verification. DIAGNOSTICS.md records the prior diagnostic continuation. The detailed counts below are the historical initial 3bc49948 subset; evidence/reconciliation.json and REMAINING.md now describe the final continuation.
 
 The initial edit changes only type annotations, preserves source bytes elsewhere, and introduces neither any nor unknown. The range inputs become Readonly<TextRange>, including their existing undefined unions. The sibling 70 checker-symbol audit proves no writes or escapes, following local callees. parameters.json is the explicit selection; evidence/range-survey.json records the wider candidate survey. These are internal functions or local closures.
 
@@ -49,7 +51,7 @@ Commands run, with all test output redirected to logs:
 
 Logs, verdicts, guard results, idempotence audit, witness outputs and failed witness assertions are retained under evidence/. No compiler edits, full package confirmation runs, public API expansion or runtime source changes were made. This branch is a reviewable partial result, not completion of all Disposition=adaptation rows.
 
-The corrected diagnostic follow-up removes nine sites. The tuple and fresh-allocation follow-ups remove another 26 and 30. See [DIAGNOSTICS.md](DIAGNOSTICS.md) and [FOLLOWUP.md](FOLLOWUP.md) for current proofs, retained sites and evidence; the historical 75-row claim is withdrawn.
+The corrected diagnostic follow-up removes nine sites. The tuple and fresh-allocation follow-ups remove another 26 and 30. See DIAGNOSTICS.md and FOLLOWUP.md for current proofs, retained sites and evidence; the historical 75-row claim is withdrawn.
 
 Batch composition: runtime fingerprints are captured from the input after earlier numbered adaptations. The unchanged proposed-file guard compares 71's output to that input before writing any file. family-guards.cjs plants runtime edits in each plan family; plan-mutants.cjs also plants an array-copy runtime edit. Both must be refused without source writes. Historical pristine-body hashes in the specifications are provenance, not a composition gate.
 
@@ -70,12 +72,12 @@ edits in all three plan families.
 
 Both composed sink patterns occur exactly once. Batch 5 full apply passes;
 all two wrong-type, three family runtime, and four plan mutants are rejected
-before source writes. [evidence/batch5-composition.json](evidence/batch5-composition.json)
+before source writes. evidence/batch5-composition.json
 records these nine catches. Historical census counts are not remeasured here.
 
 Batch 5b repeats the full apply and all nine composition mutants on the
 45487a80 base, without either hidden-source branch. All mutants are rejected
-before source writes. [evidence/batch5b-composition.json](evidence/batch5b-composition.json)
+before source writes. evidence/batch5b-composition.json
 records this fresh run.
 
 ## LineMapSource amendment, baobab (Nov 11)

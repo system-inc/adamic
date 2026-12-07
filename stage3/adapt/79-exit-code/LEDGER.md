@@ -31,10 +31,12 @@ if(closer) closer.close(); // TypeError: closer.close is not a function
 
 Observed: the invalid-option path calls exit with 1, executeCommandLine returns
 1, and the harness's exact old close statement throws the TypeError above.
-[The runnable proof](../adapt/79-exit-code/proofs/host-witness.cjs) extracts that
+The runnable proof extracts that
 statement from the actual consumer, rather than maintaining a second copy.
 This is a counterexample to the narrowing, not evidence that the unchanged
 upstream suite exercises that invalid-option input in this particular consumer.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
 
 Our adaptation declares System.exit as number | undefined, gives the two
 noop-as-exit test hosts dedicated stubs with that signature, and narrows the

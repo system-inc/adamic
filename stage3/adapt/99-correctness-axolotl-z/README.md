@@ -16,6 +16,8 @@ reassignments, and ts.elementAt reads. The internal declaration changes kind
 and group; both public declarations stay byte-identical. The historical proofs
 below describe the fallback-only phase; DECLARATION-PROOF.md records this amendment.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 ## Ruling and ledger entry
 
 Status: JavaScript-changing adaptation under Adamic's road (b), task b5w3ycg,

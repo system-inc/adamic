@@ -29,6 +29,8 @@ go test -overlay=/tmp/adamic-header-blanket-warning-overlay.json ./compiler/nati
 
 Run `bash compiler/native/clang_units_evidence/run-system-header-mutants.sh` to recreate all four correction overlays from this checkout; the runner requires the expected diagnostic/output failure, not merely a nonzero exit.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 Mutant observations:
 
 - Reintroduce `-P`: the planted system-header extension fails with `-Werror,-Wnullability-extension`. This regression deliberately proves compiler acceptance of a platform header; this diagnostic is the requested observation, rather than a behavioral miscompile mutant.

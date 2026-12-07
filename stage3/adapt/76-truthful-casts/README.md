@@ -17,11 +17,13 @@ builder.ts:564 TS2322. Widening that private helper reveals three further
 assignments to DiagnosticMessageChain.next. The existing public diagnostic
 contract cannot accept reusable chain entries. No compensating cast is allowed.
 The proposal, checker output and counterexample are evidence, not an applied
-source change. The new [four-site analysis](TRUTHFUL-SITES.md) follows private
+source change. The new four-site analysis follows private
 widening through the public messageText boundary, with a fixture and a mutant
 for each site. No gate-passing truthful type-only repair was found without a
 public contract change or an additional ownership/runtime proof. sameMap
 remains unchanged; no hiding assertion is added.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
 
 Validation: stage3/apply.sh and the complete stage3/oracle through stage3/lane
 pass identically to main: 106,366 passing, the same one sanctioned API baseline
@@ -35,7 +37,7 @@ rejects a string-only result assignment, and catches the old-signature mutant
 that incorrectly accepts it. Its function JavaScript is byte-identical.
 Full and sliced extended parser dumps remain 36,429,231 bytes, SHA256
 686a89adf8f215a92b3751b02b767fb062d6bc285d63bb4e363b60f16395d615.
-See [unit evidence](../../drivers/parser/evidence/front32/README.md) for commands,
+See unit evidence for commands,
 full checker logs and both proposal patches. The failed first contract check
 used the already widened scratch draft as the supposed old-signature source;
 rerunning on the production tree correctly tests and catches that mutant.
@@ -46,4 +48,4 @@ artifacts and ten JavaScript artifacts are byte-identical; API diffs also match.
 Four new per-site signature mutants are caught; the boundary fixture prints
 four false rows, and 32 local lane tests pass. The sameMap draft remains
 unapplied. Results and rejected type-only patches are under
-[evidence/same-map](evidence/same-map/README.md).
+evidence/same-map.

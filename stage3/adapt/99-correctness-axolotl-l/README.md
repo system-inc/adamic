@@ -16,5 +16,7 @@ JavaScript must match with comments kept and removed before any write.
 `javascriptChanging` is false.
 
 Python's real directory sort puts 99l immediately after 99k. See
-[PROOF.md](PROOF.md) for passing checks and [CENSUS.md](CENSUS.md) for
+PROOF.md for passing checks and CENSUS.md for
 the observed new first stops of all 73 moving roots.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.

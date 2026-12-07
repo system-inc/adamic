@@ -279,8 +279,10 @@ real optional probes are enabled by the runner, rather than silently skipped.
 Census replay's ordinary unittest invocation also requires prepared products.
 The local content store can be copied to another worker at the same repository
 path with the same keyed inputs; this helper does not configure remote storage.
-See [the full timing report](../fixtures/SHARD-REPORT.md) for measured failures
+See the full timing report for measured failures
 and limits. The audit is an orchestrator, not one gate test unit.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
 
 Each run's README compares main's whole-program, own-file and ordinary lowering
 counts and tsc entry diagnostic count with the latest earlier paired report

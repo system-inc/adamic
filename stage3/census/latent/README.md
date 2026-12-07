@@ -4,9 +4,11 @@ Some records this page links were removed Dec 3 as dead evidence; they are in gi
 
 The current report measures untouched `origin/main` and `origin/area/stage3`,
 with no additional feature merges. Each uses its own `apply.sh` and adapted
-source tree. [REPORT.md](REPORT.md) and [REPORT.json](REPORT.json) record NotYet
+source tree. REPORT.md and [REPORT.json](REPORT.json) record NotYet
 and Refused totals, both combined top-ten reason tables, and full file/reason
 ledgers. All counts are measured on a checker-rejected program.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
 
 Use `unmerged4.py OUTPUT_DIRECTORY` to recount/render and `audit_unmerged4.py`
 to verify untouched pins, source hashes, unique sites, rankings and body skips.
@@ -263,7 +265,7 @@ do not include the speculative implementation. `root_kind` is the exact reason;
 buffers file observations until every file is examined so depth includes dependency
 boundaries discovered later. It retains checker diagnostics and never emits IR.
 
-[Speculative results](../speculative/README.md) contain the depth tables, top twenty,
+Speculative results contain the depth tables, top twenty,
 coverage inventory, reproduction commands and mutants.
 [Method and limits](../speculative/method.md) explain opaque checked placeholders
 and how speculative examination differs from successful lowering.
@@ -376,7 +378,7 @@ that end-only detection marks all attempts and explains the unknown onset.
 
 The bounded tsc entry run reached its 30-minute limit before the end query.
 Its after-load answer was `""`; the run-end answer is unavailable and the
-whole-run overflow result remains unknown. See the [run evidence](evidence/relation-overflow/report.md).
+whole-run overflow result remains unknown. See the run evidence.
 
 ## Production prepasses
 
@@ -394,7 +396,7 @@ facts join the registered program-facts capture; installations and snapshots own
 separate maps. `LATENT_PREPASS_TIMES` optionally writes pass, attempting unit and
 elapsed nanoseconds as tab-separated rows, outside the findings stream.
 
-[Prepass evidence](evidence/prepasses/report.md) records scope, exemptions, costs,
+Prepass evidence records scope, exemptions, costs,
 paired observations and validation status.
 
 Module-list preparation returns production ordering errors instead of using a
@@ -506,7 +508,7 @@ View-target prepass errors are recorded with phase `prepass`, both at file scope
 
 ## Deferred generic witness mode
 
-[WITNESS.md](WITNESS.md) describes the opt-in forecast and its separate output stream.
+WITNESS.md describes the opt-in forecast and its separate output stream.
 
 The first-error census carries the file scan's rule 3300 relation views into
 each unit in that file, including units that instantiate another declaration

@@ -53,6 +53,8 @@ BLOCKERS.md states the observed gate and the stopping point. Evidence retains
 all checker diagnostics in returned order. It does not claim an exhaustive
 Refused/NotYet traversal while checking still fails.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 ## Current feature profile
 
 After gathering the raw scanner slice, set SLICE_TYPESCRIPT to stock TypeScript
@@ -166,7 +168,7 @@ SCANNER_TYPESCRIPT=/workspace/scratch/native3-cache/api/node_modules/typescript/
 ```
 
 Omit the two compiler arguments for a Node-only proof. See
-[evidence/json-escape/REPORT.md](evidence/json-escape/REPORT.md) for the measured
+evidence/json-escape/REPORT.md for the measured
 fixture, mutant, complete token-stream comparison and discovery checkpoint.
 
 ## One-command scratch measurement
@@ -215,4 +217,4 @@ never counts as a native scanner pass. No compiler or adaptation sources change.
 
 The scratch worktree, branch and logs remain for inspection. STAGE3_CACHE may
 select an existing pinned stage3 cache. The replay results and false-pass summary
-mutant are in [evidence/scratch-run/REPORT.md](evidence/scratch-run/REPORT.md).
+mutant are in evidence/scratch-run/REPORT.md.

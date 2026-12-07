@@ -26,7 +26,9 @@ It reads flags and its caller only reads node. The original CW157 writable union
 | H10  | CW157                         | Kept     | One finding removed; zero new findings or regressions                              |
 | H11  | CW158                         | Dropped  | New Array-as-value lowering in renderGraph and inherited fill storage              |
 
-Every individual ID and reason is in [sites.json](sites.json). H07's exact counts, the raw census, the real pair result, and all 105 declaration next stops are in [CENSUS.md](CENSUS.md). Passing proof details are in [PROOF.md](PROOF.md).
+Every individual ID and reason is in [sites.json](sites.json). H07's exact counts, the raw census, the real pair result, and all 105 declaration next stops are in CENSUS.md. Passing proof details are in PROOF.md.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
 
 ## Adapter contract
 

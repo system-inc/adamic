@@ -75,9 +75,11 @@ All 22 removed sites are `EvaluatorResult` wider views in `utilities.ts`.
 No variance refusal was added. The normalized checker diagnostics are identical;
 the compiler source hash manifests differ only for `src/compiler/types.ts`.
 The full before/after reasons, exact removed sites, source hashes and eligibility
-comparison are in [evidence/census.json](evidence/census.json).
+comparison are in evidence/census.json.
 Normalized raw event logs are saved as `evidence/before.jsonl.gz` and
 `evidence/after.jsonl.gz`.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
 
 Every number is **measured on a checker-rejected program**. The latent tool still
 stops at the first lowering error within each attempted unit and omits final
@@ -122,7 +124,7 @@ Wave 3 resolves that bounded inferred-local alias and edits the declaration,
 as proved below. Generic, method-variance and inferred
 views are not converted on the strength of a textual reason alone.
 
-[UPSTREAM_CANDIDATES.md](UPSTREAM_CANDIDATES.md) records the inspected writes and
+UPSTREAM_CANDIDATES.md records the inspected writes and
 the absence of a verified reachable wrong-typed counterexample. No unreviewed
 site is mislabeled as a reachable or latent upstream bug.
 
@@ -163,7 +165,7 @@ LATENT_ASSERT_NO_OUTPUT=1 /tmp/adaptation70-census /tmp/adaptation70-before/src/
 Both upstream builds exited 0. All 10 emitted JavaScript files from the complete
 default build have identical SHA-256 hashes before and after. Source maps and
 internal declarations are not claimed byte-identical. Hashes are in
-[evidence/javascript.json](evidence/javascript.json). A second adaptation run
+evidence/javascript.json. A second adaptation run
 changed zero files, and the hashes of all 710 upstream source files were
 unchanged. The final audit was repeated after tightening structural declines.
 
@@ -301,7 +303,7 @@ and emitNewLineBeforeLeadingComments. SearchResult.value also becomes readonly.
 These are 12 owner edits across three compiler files. No public declaration
 changes in this wave.
 
-[Per-owner proofs](evidence/wave3/adapt.json) record checker-resolved references
+Per-owner proofs record checker-resolved references
 and transitive consumer edges. The parameter audit scans each parameter's symbol
 through its entire function, including nested closures, then follows resolved
 whole-object arguments into upstream function bodies. It permits primitive

@@ -1,13 +1,15 @@
 # tsc Node host fixtures
 
 25 standalone programs cover the 19 requested System members as TypeScript
-6.0.3's adapted getNodeSystem implements them. See [ADAPTED.md](ADAPTED.md)
+6.0.3's adapted getNodeSystem implements them. See ADAPTED.md
 for source pins, per-fixture changes and current loader results. The census declares 44 System members;
 33 are reached at 196 sites. Its separate Node-derived ledger has 126 accesses.
 These populations overlap and must not be added. In the two measured noEmit
 workloads, readFile runs 53 times each, fileExists and directoryExists twice,
 getExecutingFilePath twice, and getCurrentDirectory once. Four readFile fixtures
 therefore cover the frequently executed decoding and error paths.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
 
 Every fixture creates and removes its own scratch directory. Output is stable
 on the Linux environment recorded in status.json: paths are compared or made
@@ -124,7 +126,7 @@ Fixture 14 now applies adaptation 48 A, re-extracted from the actual composed
 adapted tree. Its memoize parameter is `callback: (() => T) | undefined` and
 its clearing assignment is `callback = undefined;`. Emitted JavaScript and
 Node stdout/stderr/exit are unchanged. See
-[ADAPTED.md](ADAPTED.md#fixture-14-applied-memoize-a) for current source pins,
+ADAPTED.md for current source pins,
 audit and mutant evidence. The earlier decline is historical; tsc adaptation
 acceptance and native compiler support are separate. The old status.json
 compiler observation for fixture 14 has not been remeasured on this source.
@@ -137,5 +139,5 @@ Adaptation 40 now supplies the Node-declared Error host members. Fixture 25's
 copies `fail`; no host fixture copies `setStackTraceLimit`. Its two receivers
 now use `Error.captureStackTrace`. All 25 Node observations are unchanged,
 stock tsc accepts every fixture, and the full source audit passes. See
-[ADAPTED.md](ADAPTED.md#fixture-25-error-host-members) for reproduction and
-[evidence/error-host](evidence/error-host) for the logs and mutants.
+ADAPTED.md for reproduction and
+evidence/error-host for the logs and mutants.

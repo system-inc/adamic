@@ -20,5 +20,7 @@ programs match that raw Node behavior. The checked stop prints exactly
 `before entries\n`, reports the incompatible hidden string, and exits 70,
 matching generated JavaScript on Node. The six source mutants all compile;
 two exercise exit-70 checks and four finish successfully. All twelve backend
-acceptance contracts are now met. See [LANDING.md](LANDING.md) for the measured
+acceptance contracts are now met. See LANDING.md for the measured
 shared-runner gates, individual walls, and independent runner mutants.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.

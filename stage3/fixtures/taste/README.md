@@ -216,6 +216,8 @@ byte from a copied successful observation, and its schema assertion can fail by
 adding an extra status key. Both artifact mutants are caught. They do not change
 saved evidence. Exact caught messages are in `logs/audit.log`.
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 ## Reproduction and validation
 
 Obtain the three census JSON files from `origin/codex/tsc-census` in a scratch

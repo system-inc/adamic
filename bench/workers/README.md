@@ -167,8 +167,10 @@ The proof runner saves every baseline and mutant raw report, source mutant and
 `proofs.json` in the destination. It exits nonzero on an undetected mutant or a
 failed positive check. It also holds measured counts and rotating order, stable Worker-visible URLs,
 UTF-8 request bodies and observed weighted dispatch. Under workerd it verifies
-an actual Wasm module against Node WebAssembly API. See [REPORT.md](REPORT.md)
+an actual Wasm module against Node WebAssembly API. See REPORT.md
 for the commands and observations from this container.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
 
 The fixtures are hand-written JavaScript for testing this harness only: fast,
 CPU (4,000,000 dependent integer operations per non-health request) and allocate

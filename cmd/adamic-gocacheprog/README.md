@@ -42,4 +42,6 @@ build must contain no compiler invocation. Each child command has a 25-second
 deadline. Its 18 test functions live in `main_test.go`, beside the helper's
 single source file, `main.go`.
 
-See [REPORT.md](REPORT.md) for validation and real-package timings.
+See REPORT.md for validation and real-package timings.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.

@@ -69,6 +69,8 @@ NODE_PATH=$HOME/.cache/adamic-stage3/api/node_modules node stage3/adapt/43-any-r
 NODE_PATH=$HOME/.cache/adamic-stage3/api/node_modules node stage3/adapt/43-any-returns/declines.cjs /tmp/real-any-verified-lane/adapted-tree stage3/adapt/43-any-returns/evidence > /tmp/real-any-declines.log 2>&1
 ```
 
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+
 Each lane invokes the entire apply pipeline and `stage3/oracle/run.sh`, with all
 upstream runners and eight workers. The permanent proof compares all emitted
 JavaScript files and the public typescript declaration artifacts by SHA-256,

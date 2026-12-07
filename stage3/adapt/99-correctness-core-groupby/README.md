@@ -14,7 +14,9 @@ It checks complete core.ts JavaScript byte equality with comments kept and
 removed before any write. No compiler overlay or refusal suppression is used
 for the ordinary 79-root types check. The census overlay is measurement only.
 
-All proof checks are complete. See [PROOF.md](PROOF.md) for the results and pre-existing
-matched replay refusals, [REFERENCES.md](REFERENCES.md) for every resolved source reference and
-API exposure, and [MEASURE.md](MEASURE.md) for the complete lane call census. The selected
+All proof checks are complete. See PROOF.md for the results and pre-existing
+matched replay refusals, REFERENCES.md for every resolved source reference and
+API exposure, and MEASURE.md for the complete lane call census. The selected
 JavaScript and all public declarations are byte-identical to main.
+
+Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
