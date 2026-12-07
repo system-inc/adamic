@@ -4,7 +4,7 @@ Branch: `codex/library-string`, based on `origin/main` (`fe3b9f2`), with runner 
 
 ## What changed
 
-`internal/lower/lowering_library_string.go` contains the slice. Small dispatch and refusal hooks are in `expression.go`, `object.go`, and `refusals.go`. All operations use existing IR and native runtime operations; no new runtime C is necessary, and `emit.go`, `native.go`, and `lower.go` are untouched. Helpers use ordinary function calls to snapshot receiver and arguments once, in source order, before repeated reads.
+`compiler/lower/lowering_library_string.go` contains the slice. Small dispatch and refusal hooks are in `expression.go`, `object.go`, and `refusals.go`. All operations use existing IR and native runtime operations; no new runtime C is necessary, and `emit.go`, `native.go`, and `lower.go` are untouched. Helpers use ordinary function calls to snapshot receiver and arguments once, in source order, before repeated reads.
 
 - `String()` and `String(value)` convert supported primitives, including null literals, undefined, optional primitives and primitive unions. `typeof String` and callable intrinsic String methods are observable as `"function"`.
 - Immediate `String.prototype.x.call(receiver, ...)` lowers supported methods with a proven present primitive receiver. Generic methods convert numeric and boolean receivers. `toString` and `valueOf` require primitive string receivers because they require a String internal slot rather than generic ToString. Null and undefined receivers refuse because their TypeError is not catchable natively. Detached method values still refuse. The exemption checks the checker symbol, so local objects named String do not become intrinsics.
@@ -56,8 +56,8 @@ All test output was redirected to log files, never piped. Commands below run aft
 
 - Baseline: `go run ./cmd/adamic-test262 -json -test262 /tmp/adamic-string-test262 -work /tmp/adamic-string-before built-ins/String > /tmp/adamic-string-before.json 2> /tmp/adamic-string-before.log`.
 - Final: same command with work and output prefix `/tmp/adamic-string-complete`.
-- Fixtures and mutants: `go test ./internal/lower ./internal/oracle -run 'TestLibraryString|TestNativeAgreesWithNode/internal/oracle/testdata/library_string_raw' -v -count=1 -timeout 10m > /tmp/adamic-string-tags.log 2>&1`. PASS: lower 0.762s; oracle 20.784s; all 12 Node-only mutants and nine refusal probes passed.
-- Package checks: `go test ./internal/lower ./cmd/adamic-test262 -count=1 -timeout 10m > /tmp/adamic-string-packages.log 2>&1`. PASS: lower 13.032s; runner 44.399s. See [packages.log](packages.log).
+- Fixtures and mutants: `go test ./compiler/lower ./internal/oracle -run 'TestLibraryString|TestNativeAgreesWithNode/internal/oracle/testdata/library_string_raw' -v -count=1 -timeout 10m > /tmp/adamic-string-tags.log 2>&1`. PASS: lower 0.762s; oracle 20.784s; all 12 Node-only mutants and nine refusal probes passed.
+- Package checks: `go test ./compiler/lower ./cmd/adamic-test262 -count=1 -timeout 10m > /tmp/adamic-string-packages.log 2>&1`. PASS: lower 13.032s; runner 44.399s. See [packages.log](packages.log).
 - Counts: `go test ./internal/oracle -run TestCountsAreRecorded -count=1 -timeout 30m -args -update-counts > /tmp/adamic-string-counts.log 2>&1`. PASS, 185.024s. After adding tagged raw cases and the 300 literal arguments, filtered measurements refreshed only those two rows; the final full gate checks all rows.
 - `go vet ./... > /tmp/adamic-string-vet.log 2>&1` succeeded with empty output; `gofmt -l cmd internal` produced empty output; `git diff --check` succeeded.
 - Full gate: `go test -count=1 -timeout 30m ./... > /tmp/adamic-string-gate.log 2>&1`. PASS across all packages, including oracle 890.890s and native 387.672s; all counts match. Complete output and package timings are recorded in [gate.log](gate.log).

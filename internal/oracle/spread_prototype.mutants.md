@@ -4,7 +4,7 @@ Each is a wrong version of the routing or of the native layout it leans on, plan
 must turn red. A literal that writes after its spread a name the spread may pass over as a class's prototype getter
 lowers as a SpreadWith literal (finishAccessors, spreadWritesPassedGetter), so the write lands as the copy's own key,
 appended after the source's, as Node's does. The rows are `TestSpreadPrototypeField/written_after.ts` and
-`written_after_fields.ts` (spread_prototype_test.go) and internal/lower's
+`written_after_fields.ts` (spread_prototype_test.go) and compiler/lower's
 `TestSpreadWritesPassedGetterRoutesOnlyThatLiteral` (spread_copy_reads_test.go), green at the head first (J-fx8mfd0,
 J-9crngbg).
 
@@ -15,17 +15,17 @@ the plain copy, laid out on Sized's public shape, which holds no weight, while t
 
 **M2, every literal that writes a name routed.** The arm routes any spread literal with a field
 (`len(expression.Fields) > 0`). Equivalent in values: adamic_object_spread_with answers what Node's spread does
-whichever literal takes it, so every Spread, Reuse and Accessor row in internal/lower and internal/oracle stayed green
+whichever literal takes it, so every Spread, Reuse and Accessor row in compiler/lower and internal/oracle stayed green
 (J-kjxq362), and the cost is a fresh object built at run time where the copy serves. The routing's precision is held by
 a lowering test instead. Red (J-ymn1fbk): `TestSpreadWritesPassedGetterRoutesOnlyThatLiteral/data_field_written`, whose
 `{ ...built, label: "x" }` becomes SpreadWith.
 
-**M3a, the SpreadWith arm of uniformFieldOffsets dropped.** internal/native/fields.go no longer gives a SpreadWith
+**M3a, the SpreadWith arm of uniformFieldOffsets dropped.** compiler/native/fields.go no longer gives a SpreadWith
 literal's names offset -1 (`if false && literal.SpreadWith`), so written_after_fields' weight keeps the honest literal's
 uniform slot 0, where spread_with appends it at 2. Equivalent (J-xwne8se, green): every load or store through a uniform
-slot sits behind uniformFieldGuard (internal/native/emit_objects.go:114-122), which tests the object's shape against
+slot sits behind uniformFieldGuard (compiler/native/emit_objects.go:114-122), which tests the object's shape against
 the layouts of spread-free object literals (literalShapesHolding, :129-139), and spread_with's shape, interned at run
-time (internal/native_runtime/c/object_spread.c:216), is never one of them, so the read takes the by-name fallback.
+time (compiler/native_runtime/c/object_spread.c:216), is never one of them, so the read takes the by-name fallback.
 
 **M3b, M3a with the guard passing every shape.** uniformFieldGuard returns the slot whenever there is one, so a read of
 weight from the routed copy loads slot 0, label's. Red (J-w8mys4g): `TestSpreadPrototypeField/written_after_fields.ts`
@@ -54,6 +54,6 @@ none red, so its record is J-xwne8se and the reason above.
 | Mutant                                          | Patch                                                                         | Red                                                                    | Run                                                                                                                                                                                                                                                                |
 | ----------------------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | M1, the routing dropped                         | `internal/oracle/mutants/spread-prototype/routing-dropped.patch`              | `TestSpreadPrototypeField/written_after.ts`                            | `source /opt/adamic-block/environment.sh && source cloud/sandboxed-job.sh && sandboxed_npm stage3/api && sandboxed_products ./internal/oracle; go test ./internal/oracle/ -count=1 -run '^TestSpreadPrototypeField$/^written_after\.ts$'`                          |
-| M2, every literal that writes a name routed     | `internal/oracle/mutants/spread-prototype/every-written-literal-routed.patch` | `TestSpreadWritesPassedGetterRoutesOnlyThatLiteral/data_field_written` | `source /opt/adamic-block/environment.sh && source cloud/sandboxed-job.sh && sandboxed_npm stage3/api && sandboxed_products ./internal/lower; go test ./internal/lower/ -count=1 -run '^TestSpreadWritesPassedGetterRoutesOnlyThatLiteral$/^data_field_written$'`  |
+| M2, every literal that writes a name routed     | `internal/oracle/mutants/spread-prototype/every-written-literal-routed.patch` | `TestSpreadWritesPassedGetterRoutesOnlyThatLiteral/data_field_written` | `source /opt/adamic-block/environment.sh && source cloud/sandboxed-job.sh && sandboxed_npm stage3/api && sandboxed_products ./compiler/lower; go test ./compiler/lower/ -count=1 -run '^TestSpreadWritesPassedGetterRoutesOnlyThatLiteral$/^data_field_written$'`  |
 | M3b, M3a with the guard passing every shape     | `internal/oracle/mutants/spread-prototype/guard-passes-every-shape.patch`     | `TestSpreadPrototypeField/written_after_fields.ts`                     | `source /opt/adamic-block/environment.sh && source cloud/sandboxed-job.sh && sandboxed_npm stage3/api && sandboxed_products ./internal/oracle; go test ./internal/oracle/ -count=1 -run '^TestSpreadPrototypeField$/^written_after_fields\.ts$'`                   |
 | M4, the stop kept for a spread typed as a union | `internal/oracle/mutants/spread-prototype/union-write-stop-kept.patch`        | `TestSpreadPrototypeWrittenRunTimeStop/written_after_union_tuple.ts`   | `source /opt/adamic-block/environment.sh && source cloud/sandboxed-job.sh && sandboxed_npm stage3/api && sandboxed_products ./internal/oracle; go test ./internal/oracle/ -count=1 -run '^TestSpreadPrototypeWrittenRunTimeStop$/^written_after_union_tuple\.ts$'` |

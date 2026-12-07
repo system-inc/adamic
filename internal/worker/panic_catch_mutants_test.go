@@ -5,7 +5,7 @@ import "testing"
 var panicCatchMutants = []workerMutation{
 	{
 		"panic-catch-identity",
-		"internal/javascript/emitter.go",
+		"compiler/javascript/emitter.go",
 		`javascriptEmitter.line("if (adamicIsPanic(%s)) throw %s;", caught, caught)`,
 		`_ = caught`,
 		"TestWorkerPanicIsNeverCaught/catch",
@@ -13,7 +13,7 @@ var panicCatchMutants = []workerMutation{
 	},
 	{
 		"panic-finally-guard",
-		"internal/javascript/emitter.go",
+		"compiler/javascript/emitter.go",
 		`javascriptEmitter.line("if (!adamicProcessExiting() && !%s) {", panicking)`,
 		`javascriptEmitter.line("if (!adamicProcessExiting()) {")`,
 		"TestWorkerPanicIsNeverCaught/finally",
@@ -21,7 +21,7 @@ var panicCatchMutants = []workerMutation{
 	},
 	{
 		"panic-finally-unset",
-		"internal/javascript/emitter.go",
+		"compiler/javascript/emitter.go",
 		`javascriptEmitter.line("\tif (adamicIsPanic(%s)) %s = true;", unwinding, panicking)`,
 		`javascriptEmitter.line("\tif (adamicIsPanic(%s)) %s;", unwinding, panicking)`,
 		"TestWorkerPanicIsNeverCaught/finally_return",

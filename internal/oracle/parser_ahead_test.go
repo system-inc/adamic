@@ -5,12 +5,12 @@ import (
 	"os"
 	"reflect"
 
-	"github.com/system-inc/adamic/internal/javascript"
-	"github.com/system-inc/adamic/internal/native"
+	"github.com/system-inc/adamic/compiler/javascript"
+	"github.com/system-inc/adamic/compiler/native"
 
-	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/ir"
+	"github.com/system-inc/adamic/compiler/load"
+	"github.com/system-inc/adamic/compiler/lower"
 	"path/filepath"
 	"strings"
 	"testing"

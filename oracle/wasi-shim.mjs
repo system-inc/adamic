@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { wasiShim, AdamicExit } from '../internal/native/wasm/shim.mjs';
+import { wasiShim, AdamicExit } from '../compiler/native/wasm/shim.mjs';
 
 const shim = wasiShim({
     stdout: (bytes) => process.stdout.write(bytes),

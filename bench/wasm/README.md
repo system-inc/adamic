@@ -2,7 +2,7 @@
 
 Measured at `997b5c5c3fcbc611679af2941006d3c026c15008` on Node v24.19.0, WASI SDK 27 (clang 20.1.8), Binaryen 126, esbuild 0.25.12, gzip 1.13 and brotli 1.1.0 CLI at `-q 11`. No compiler changes were authored and this unit changed no production flags. Final gates and measurements follow the merge of origin/main at f8013f0; premerge oracle logs are retained separately.
 
-`hello` is `internal/load/testdata/0.1/compile/01_hello.ts`; `dedication` is `dedication/dedication.a`. These sources contain the same dedication text and are intentional identical controls. `collections` is `internal/oracle/testdata/collections.a` (6,396 source bytes), the largest existing oracle fixture containing `new Map` in the source-byte census in `results/map-candidates.json`. It exercises dynamically built strings, map keys and values, arrays, live collection iteration and closures together. `request` is `internal/native/wasm/request.a`, selected automatically as a reactor by its exported `handleRequest(request: string): string`.
+`hello` is `compiler/load/testdata/0.1/compile/01_hello.ts`; `dedication` is `dedication/dedication.a`. These sources contain the same dedication text and are intentional identical controls. `collections` is `internal/oracle/testdata/collections.a` (6,396 source bytes), the largest existing oracle fixture containing `new Map` in the source-byte census in `results/map-candidates.json`. It exercises dynamically built strings, map keys and values, arrays, live collection iteration and closures together. `request` is `compiler/native/wasm/request.a`, selected automatically as a reactor by its exported `handleRequest(request: string): string`.
 
 ## Flags and instruments
 
@@ -148,7 +148,7 @@ python3 bench/wasm/render.py
 bash bench/wasm/run.sh archive
 ```
 
-The oracle mode runs `ADAMIC_ORACLE_WASI=1 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run '^TestWASIAgreesWithNode$' -count=1 -v -timeout 30m` into a log file. An isolated SDK directory symlinks the real sysroot and llvm-ar and supplies `clang.py` as its compiler. The wrapper replaces `-O2`, appends only the named flags, or postprocesses successful links. Its `--version` includes the configuration so the unchanged runtime cache cannot reuse an archive built with different hidden flags. Compiler argv and all build commands are recorded. It never edits `internal/native`.
+The oracle mode runs `ADAMIC_ORACLE_WASI=1 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run '^TestWASIAgreesWithNode$' -count=1 -v -timeout 30m` into a log file. An isolated SDK directory symlinks the real sysroot and llvm-ar and supplies `clang.py` as its compiler. The wrapper replaces `-O2`, appends only the named flags, or postprocesses successful links. Its `--version` includes the configuration so the unchanged runtime cache cannot reuse an archive built with different hidden flags. Compiler argv and all build commands are recorded. It never edits `compiler/native`.
 
 Setup printed Go/clang/Node ready at 0s, WASI SDK and submodules ready at 9s, build cache warm and done at 117s, 5 processors and four CPUs of quota. CMake was unavailable (`cmake: command not found`), so Brotli was built directly with the recorded C command.
 

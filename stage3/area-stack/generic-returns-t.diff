@@ -1,7 +1,7 @@
-diff --cc internal/lower/functions.go
+diff --cc compiler/lower/functions.go
 index 24db8ead2,8343d5d6c..000000000
---- a/internal/lower/functions.go
-+++ b/internal/lower/functions.go
+--- a/compiler/lower/functions.go
++++ b/compiler/lower/functions.go
 @@@ -76,20 -75,9 +76,24 @@@ func (l *lowering) signature(index int
         // A function that never returns (it panics on every path, as (why) => panic(why) does) has no
         // result to hold, as one returning void hasn't. An arrow whose expression is never for another

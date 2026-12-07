@@ -11,7 +11,7 @@ Conservative assumption: a structural view can hide fields, even when this one
 happens to have an initializer without amount. The refusal is right under this
 policy. The repaired source explicitly declares readonly amount?: number and
 retains label and padding. The complete original program is preserved under
-internal/lower/testdata/optional_widening/field_access_paths.a, with its complete
+compiler/lower/testdata/optional_widening/field_access_paths.a, with its complete
 line 20, column 18 diagnostic pinned in field_access_paths.refused.
 Both source programs ran on Node 24.19.0, exited 0, and printed identical bytes,
 including absent-extra -1. The focused oracle also passed against source Node,
@@ -22,7 +22,7 @@ path and filesystem checker APIs; the cast diagnostic pin now includes p2b's
 existing unchecked-cast guidance. No refusal was weakened for either adaptation.
 
 Library hook
-p2b has no internal/lower/library_node*.go consumption predicate. The one-line
+p2b has no compiler/lower/library_node*.go consumption predicate. The one-line
 nodeHostConsumesArgument hook in optional_node_host.go returns false. Library
 can fill it when rebuilding p3. optionalAtSite calls it only for an actual
 argument of a call whose callee binding comes from a node:* import. The import
@@ -45,7 +45,7 @@ The initial default fetch also lacked the p2b ref; explicit ref fetching worked.
 A stale recursive fetch and overlapping cold builds were stopped; final checks
 below completed. Build failures are not claimed as mutant catches.
 
-go test ./internal/ir ./internal/lower ./internal/flow -count=1 -timeout 30m
+go test ./compiler/ir ./compiler/lower ./internal/flow -count=1 -timeout 30m
 exit 0: IR 4.378s, lower 99.997s, flow 219.088s.
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -timeout 30m -args -update-counts
 exit 0: 100.196s, complete table regenerated on Linux.
@@ -53,7 +53,7 @@ go test ./internal/oracle -run TestCountsAreRecorded -count=1 -timeout 30m
 exit 0: 41.101s, restored checked-in table compared with measurements.
 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run 'TestNativeAgreesWithNode/internal/oracle/testdata/(field_access_paths|optional_widening_)' -count=1 -timeout 30m
 exit 0: 2.370s.
-go test ./internal/lower -run TestOptionalWidening -count=1 -timeout 10m
+go test ./compiler/lower -run TestOptionalWidening -count=1 -timeout 10m
 exit 0: 1.181s.
 go vet ./...
 exit 0, no output.

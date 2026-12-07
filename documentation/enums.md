@@ -7,7 +7,7 @@ The earlier decisions and their verification records are retained as history.
 Decision for Kirk, October 6, 2026: admit constant-valued numeric and string
 enums, const enums, and enum member types. Keep enum values a closed union of
 that declaration's members. Disable `erasableSyntaxOnly` in both
-`internal/load/load.go` and `tsconfig.json`; explicit lowering refusals continue
+`compiler/load/load.go` and `tsconfig.json`; explicit lowering refusals continue
 to exclude namespaces and parameter properties. This supersedes the enum entry
 in the approved [0.1 refusal table](0.1.md), without opening the other syntax in
 that entry.
@@ -50,7 +50,7 @@ number>>>>).SyntaxKind` does. Reach is computed over every module and fails
   only their possible values; void switches are checked too.
 
 Adamic compiles a closed, typed program under the fixed options in
-`internal/load/load.go`, so no program has a `preserveConstEnums` to read. The
+`compiler/load/load.go`, so no program has a `preserveConstEnums` to read. The
 source oracle builds every const enum's object, as that option does, and Adamic
 builds one exactly where the program can observe it, so reach alone decides
 (ruled by @system_adamic on #52zja36, November 6, 2026, amending the October 6
@@ -192,7 +192,7 @@ Reproduce the permanent semantic and ownership mutants with:
 ```sh
 source /workspace/adamic-tools/env.sh
 go test ./internal/oracle -run 'TestEnumSemanticMutants|TestEnumCleanupMutant' -count=1 -v > /tmp/enums-mutants.log 2>&1
-go test ./internal/lower -run 'TestEnum|TestConstEnum' -count=1 -v > /tmp/enums-types.log 2>&1
+go test ./compiler/lower -run 'TestEnum|TestConstEnum' -count=1 -v > /tmp/enums-types.log 2>&1
 ```
 
 Compiler guard mutants were run by temporarily removing each listed guard,
@@ -210,17 +210,17 @@ fixtures and permanent semantic/cleanup mutants. The existing-file edits are:
 
 | File                                           | Reason                                                       |
 | ---------------------------------------------- | ------------------------------------------------------------ |
-| `internal/load/load.go`                        | Admit enum syntax by disabling the checker option.           |
-| `internal/load/load_test.go`                   | Remove the superseded enum syntax rejection expectation.     |
+| `compiler/load/load.go`                        | Admit enum syntax by disabling the checker option.           |
+| `compiler/load/load_test.go`                   | Remove the superseded enum syntax rejection expectation.     |
 | `tsconfig.json`                                | Match the compiler's language option.                        |
 | `oracle/node.mjs`                              | Let independent Node transform enum syntax.                  |
-| `internal/lower/refusals.go`                   | Replace blanket enum rejection with precise checks.          |
-| `internal/lower/lower.go`                      | Declare runtime bindings and invoke enum lowering/preflight. |
-| `internal/lower/expression.go`                 | Route enum reads to their lowering.                          |
-| `internal/lower/object.go`                     | Accept enum switch labels and check exhaustiveness.          |
-| `internal/lower/lowering_widening_sites.go`    | Preserve closed enum domains through views and writes.       |
-| `internal/lower/lowering_class_inheritance.go` | Preserve enum domains in invariant generic class arguments.  |
-| `internal/lower/lowering_library_object.go`    | Check reflection shapes and Object.assign writes.            |
+| `compiler/lower/refusals.go`                   | Replace blanket enum rejection with precise checks.          |
+| `compiler/lower/lower.go`                      | Declare runtime bindings and invoke enum lowering/preflight. |
+| `compiler/lower/expression.go`                 | Route enum reads to their lowering.                          |
+| `compiler/lower/object.go`                     | Accept enum switch labels and check exhaustiveness.          |
+| `compiler/lower/lowering_widening_sites.go`    | Preserve closed enum domains through views and writes.       |
+| `compiler/lower/lowering_class_inheritance.go` | Preserve enum domains in invariant generic class arguments.  |
+| `compiler/lower/lowering_library_object.go`    | Check reflection shapes and Object.assign writes.            |
 | `internal/oracle/counts.md`                    | Record the three new fixtures.                               |
 
 No native emitter, runtime or analysis visitor changes are needed: enums use
@@ -249,7 +249,7 @@ Reproduce the final checks:
 ```sh
 go vet ./... > /tmp/enums-vet.log 2>&1
 go test -count=1 -timeout 30m ./... > /tmp/enums-gate.log 2>&1
-go test -count=1 -timeout 30m ./internal/lower ./internal/load ./internal/native ./internal/flow ./internal/fresh ./internal/oracle > /tmp/enums-final.log 2>&1
+go test -count=1 -timeout 30m ./compiler/lower ./compiler/load ./compiler/native ./internal/flow ./internal/fresh ./internal/oracle > /tmp/enums-final.log 2>&1
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 > /tmp/enums-counts.log 2>&1
 gofmt -l cmd internal > /tmp/enums-format.log
 git diff --check > /tmp/enums-diff.log
@@ -258,9 +258,9 @@ git diff --check > /tmp/enums-diff.log
 Recorded final command output:
 
 ```text
-ok  internal/lower   30.065s
-ok  internal/load     1.958s
-ok  internal/native 161.801s
+ok  compiler/lower   30.065s
+ok  compiler/load     1.958s
+ok  compiler/native 161.801s
 ok  internal/flow   100.816s
 ok  internal/fresh   46.614s
 ok  internal/oracle 156.175s
@@ -384,7 +384,7 @@ gate or a compilation of TypeScript's compiler.
 
 ```sh
 source /workspace/adamic-tools/env.sh
-go test ./internal/lower -count=1 -timeout 30m > /tmp/flag-enums-final-lower.log 2>&1
+go test ./compiler/lower -count=1 -timeout 30m > /tmp/flag-enums-final-lower.log 2>&1
 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run 'TestNativeAgreesWithNode/internal/oracle/testdata/enums_flags' -count=1 -v -timeout 30m > /tmp/flag-enums-final-oracle.log 2>&1
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -timeout 30m > /tmp/flag-enums-final-counts.log 2>&1
 go vet ./... > /tmp/flag-enums-final-vet.log 2>&1
@@ -395,13 +395,13 @@ git diff --check > /tmp/flag-enums-final-diff.log
 ## Integration with current main
 
 Merged `origin/main` at `50045bd` with a merge commit. The only conflict was
-`internal/lower/lower.go`: the enum branch modified code that main extracted.
+`compiler/lower/lower.go`: the enum branch modified code that main extracted.
 The resolution preserves main's ownership map: initialization preflight stays
 in `lower.go`, module enum registration moves to `modules.go`, and enum statement
 dispatch moves to `statements.go`. The native split is unchanged from main.
 
 Validation passed: `go vet ./...`; `gofmt -l cmd internal` (empty output);
-`go test ./internal/lower ./internal/load -count=1 -timeout 30m` (52.204s and
+`go test ./compiler/lower ./compiler/load -count=1 -timeout 30m` (52.204s and
 2.586s); the six enum Node fixtures with `ADAMIC_GATE_UNCACHED=1`, `-count=1`
 (65.508s, zero cache hits); and `TestCountsAreRecorded -count=1` (101.364s).
 Logs are `/tmp/flag-enums-merge-{vet,format,packages,oracle,counts}.log`.
@@ -416,7 +416,7 @@ Only retains and releases changed. All fixture paths are under
 | Fixture                                       | Retains before | Retains after | Releases before | Releases after |
 | --------------------------------------------- | -------------: | ------------: | --------------: | -------------: |
 | class_oct6_subclass_holder.a                  |             49 |            55 |             110 |            116 |
-| internal/load/testdata/0.1/compile/09_tree.ts |             82 |            85 |             123 |            126 |
+| compiler/load/testdata/0.1/compile/09_tree.ts |             82 |            85 |             123 |            126 |
 | casts.a                                       |             16 |            17 |              24 |             25 |
 | visits.a                                      |            124 |           125 |             208 |            209 |
 | narrowed_reads.a                              |              0 |             3 |               5 |              7 |
@@ -505,7 +505,7 @@ whitespace outputs are empty.
 
 ```sh
 source /workspace/adamic-tools/env.sh
-go test ./internal/lower ./internal/load -count=1 -timeout 30m > /tmp/stage3-enums-packages.log 2>&1
+go test ./compiler/lower ./compiler/load -count=1 -timeout 30m > /tmp/stage3-enums-packages.log 2>&1
 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run 'TestStage3EnumBoundaries|TestNativeAgreesWithNode' -count=1 -v -timeout 30m > /tmp/stage3-enums-oracle-restored.log 2>&1
 go test ./internal/oracle -run 'TestEnumNameEnumerationMutant|TestStage3EnumBoundaries' -count=1 -v -timeout 30m > /tmp/stage3-enums-permanent-mutant-restored.log 2>&1
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -timeout 30m -args -update-counts > /tmp/stage3-enums-counts-update-restored.log 2>&1

@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/system-inc/adamic/compiler/load"
+	"github.com/system-inc/adamic/compiler/lower"
 	"github.com/system-inc/adamic/internal/fresh"
-	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
 )
 
 // A nested generator's call is a CallClosure through its carrier, direct to the generator (#qk8rztp

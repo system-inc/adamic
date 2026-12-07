@@ -14,13 +14,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/build_cache"
-	"github.com/system-inc/adamic/internal/child_guard"
-	"github.com/system-inc/adamic/internal/compiler_inputs"
-	"github.com/system-inc/adamic/internal/javascript"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
-	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/compiler/compiler_inputs"
+	"github.com/system-inc/adamic/compiler/javascript"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/compiler/toolchain"
+	"github.com/system-inc/adamic/testing/child_guard"
 )
 
 var watchFileFixtures = []string{
@@ -215,7 +215,7 @@ func watchFileProduct(test *testing.T, fixture, variant string) string {
 		if createDirectoryError := os.Mkdir(runtimeDirectory, 0o700); createDirectoryError != nil {
 			return createDirectoryError
 		}
-		entries, readDirectoryError := os.ReadDir("../native_runtime/c")
+		entries, readDirectoryError := os.ReadDir("../../compiler/native_runtime/c")
 		if readDirectoryError != nil {
 			return readDirectoryError
 		}
@@ -224,7 +224,7 @@ func watchFileProduct(test *testing.T, fixture, variant string) string {
 			if entry.IsDir() {
 				continue
 			}
-			data, readError := os.ReadFile(filepath.Join("../native_runtime/c", entry.Name()))
+			data, readError := os.ReadFile(filepath.Join("../../compiler/native_runtime/c", entry.Name()))
 			if readError != nil {
 				return readError
 			}

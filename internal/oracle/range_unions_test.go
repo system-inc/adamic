@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 // A closed range type ({ pos; end }) is held as a Union in a program with the NodeArray layout (#hae423v), and a

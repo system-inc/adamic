@@ -12,7 +12,7 @@ import (
 // literal by its regular type (#z6h9s7k), so compute's spread of a { readonly label: string } may run the
 // literal's getter, which writes the module global state, and compute is refused before any Wasm build.
 // Related raw, the getter was left out and compute was judged pure (spread_getters.mutants.md in
-// internal/lower).
+// compiler/lower).
 func TestWasmPurityInspectsANarrowSpreadsLiteralGetter(test *testing.T) {
 	test.Parallel()
 	builds := 0

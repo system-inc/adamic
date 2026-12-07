@@ -1,6 +1,6 @@
-diff --git a/internal/lower/lowering_collection_views.go b/internal/lower/lowering_collection_views.go
---- a/internal/lower/lowering_collection_views.go
-+++ b/internal/lower/lowering_collection_views.go
+diff --git a/compiler/lower/lowering_collection_views.go b/compiler/lower/lowering_collection_views.go
+--- a/compiler/lower/lowering_collection_views.go
++++ b/compiler/lower/lowering_collection_views.go
 @@ -579,7 +579,7 @@
  			Callback:     call.Arguments[0],
  			Key:          view.key,

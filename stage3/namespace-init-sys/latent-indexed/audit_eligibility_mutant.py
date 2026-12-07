@@ -2,7 +2,7 @@
 import json,subprocess,sys
 from pathlib import Path
 repo=Path(__file__).resolve().parents[3];baseline=Path(sys.argv[1]).resolve();scratch=Path(sys.argv[2]).resolve();scratch.mkdir(parents=True,exist_ok=True)
-overlay=json.loads((baseline/'overlay.json').read_text());key=str(repo/'internal/load/latent_hook.go');source=Path(overlay['Replace'][key]).read_text()
+overlay=json.loads((baseline/'overlay.json').read_text());key=str(repo/'compiler/load/latent_hook.go');source=Path(overlay['Replace'][key]).read_text()
 old='row.Site.Message == message {\n\t\t\treturn true';assert source.count(old)==1
 changed=scratch/'load.go';changed.write_text(source.replace(old,'row.Site.Message == message {\n\t\t\treturn false'))
 overlay['Replace'][key]=str(changed);(scratch/'overlay.json').write_text(json.dumps(overlay))

@@ -118,7 +118,7 @@ the table.
 Every file's set of diagnostics is identical, text, line and column. The
 census binary built at main's tip is byte-identical to the one built at
 `7b9c0fe7`, where the control tree was measured; main's change between them
-touches no stage3, internal/load or cloud file, and the control apply and the
+touches no stage3, compiler/load or cloud file, and the control apply and the
 94 apply differ in src/ only by hostErrors.ts.
 
 apply.sh passes end to end. Its patch-set row is
@@ -148,7 +148,7 @@ never Refused.
 
 Measured here, with the census built at main `4d63c0a6`, without #bbhwj30:
 hostErrors.ts was `accepted` before 94 and is `Refused` with it, at
-hostErrors.ts:14:15, `throwing a TypeError` (internal/lower/exceptions.go:58).
+hostErrors.ts:14:15, `throwing a TypeError` (compiler/lower/exceptions.go:58).
 No other root's outcome moves. That is the gap #bbhwj30 closes; this head has
 not measured a census with #bbhwj30 in it, so the NotYet outcome above is the
 ruling's, not an observation.

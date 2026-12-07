@@ -1,0 +1,18 @@
+diff --git a/compiler/lower/lowering_locals.go b/compiler/lower/lowering_locals.go
+--- a/compiler/lower/lowering_locals.go
++++ b/compiler/lower/lowering_locals.go
+@@ -349,13 +349,7 @@
+ 		// lexical binding does (switchBindings), and variables declares both ahead of it. A read through
+ 		// the capture is checked, so a call made during the initializer throws Node's ReferenceError,
+ 		// and the declaration readies it once the initializer is done (#dv99xzy).
+-		ready := len(lowering.result.Locals)
+-		lowering.result.Locals = append(
+-			lowering.result.Locals,
+-			ir.Local{Name: name.Text() + "_ready", Type: ir.Boolean, Function: declared.Function},
+-		)
+-		lowering.result.Locals[local].Ready = ready + 1
+-		lowering.touch(ready)
++		lowering.holdUnlowerable(lowering.notYet(name, "a function value that captures the variable its own initializer declares"))
+ 	}
+ 	start := 0
+ 	for position, closure := range lowering.closures {

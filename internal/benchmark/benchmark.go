@@ -22,7 +22,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 )
 
 // reaperSource is reaper/reaper.c, in a directory of its own because a .c file beside this package's Go files would

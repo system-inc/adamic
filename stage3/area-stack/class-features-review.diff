@@ -1,7 +1,7 @@
-diff --cc internal/lower/iteration_origin.go
+diff --cc compiler/lower/iteration_origin.go
 index 0fa454537,b9730a83d..000000000
---- a/internal/lower/iteration_origin.go
-+++ b/internal/lower/iteration_origin.go
+--- a/compiler/lower/iteration_origin.go
++++ b/compiler/lower/iteration_origin.go
 @@@ -382,9 -382,9 +382,15 @@@ func (l *lowering) genericIteratorFacto
     return l.iterationReturnsClass(body, iterator, source, 0)
   }

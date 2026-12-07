@@ -46,12 +46,12 @@ removed to make the group green.
 
 Two prerequisite judgments still prevent a green group:
 
-- `internal/lower/namespaces.go`, witnessed by
+- `compiler/lower/namespaces.go`, witnessed by
   `namespaces_observed_narrowing.a:14:57`: the stack refuses a qualified narrowed
   union read; the namespace topic admits it. Proposal: use the existing local
   primitive-union tag proof at the qualified read, retaining readiness and
   refusal of object tags that cannot be checked.
-- `internal/lower/lowering_locals.go`, witnessed by
+- `compiler/lower/lowering_locals.go`, witnessed by
   `namespaces_parser_state.a:3:6`: the stack refuses repeated var assertion
   declarations; the namespace topic shares a hoisted var slot. Proposal: allow
   only repeated namespace vars to share one slot, preserve initializer order,
@@ -87,7 +87,7 @@ The scanner's `debug.ts:8:5` mutable export is reduced in
 `stage3/namespace-live-export/live.a`. Node observes `false:false`,
 `true:true`, and `false:false`: external reads and a namespace function agree
 after each outside write. The delivery stops exactly at `live.a:8:5`, in
-`internal/lower/namespaces.go`, with `a mutable namespace export; use a module
+`compiler/lower/namespaces.go`, with `a mutable namespace export; use a module
 or export functions around private state`. `TestNamespaceLiveExportBoundary`
 pins both Node's observation and that named stop. A production overlay which
 changes the boundary is caught by this test.
@@ -111,6 +111,6 @@ Checked-view-dependent topics remain skipped as ruled.
 
 Delivery catalog: `bash verify/catalog/check.sh 8bf45dadc --jobs 2` validates 11 applicable entries; five remain the catalog's recorded nonapplicable entries. Entry 2's initial control build ran out of disk, then `bash verify/catalog/check.sh 8bf45dadc --entry 2 --jobs 1` passes its control and mutant. No undo patch drifted. All compiler changes in the delivery were checked at 8bf45dadc; the final commit adds reports and logs only.
 
-Exact delivery commands: `go test ./internal/lower ./internal/ir ./internal/flow ./internal/javascript`; filtered oracle patterns in the retained delivery-oracle log; `go test ./internal/oracle -run '^TestCountsAreRecorded$' -count=1 -timeout 30m -args -update-counts`; the two catalog commands above. Additional scanner-boundary test and its production overlay mutant pass and fail respectively, as expected.
+Exact delivery commands: `go test ./compiler/lower ./compiler/ir ./internal/flow ./compiler/javascript`; filtered oracle patterns in the retained delivery-oracle log; `go test ./internal/oracle -run '^TestCountsAreRecorded$' -count=1 -timeout 30m -args -update-counts`; the two catalog commands above. Additional scanner-boundary test and its production overlay mutant pass and fail respectively, as expected.
 
 The method-values resolution remains blocked by automatic approval review, which rejected a multi-file native closure ABI rewrite as unverified. No rejected code was applied. See METHOD-VALUES-PROPOSAL.md for the concrete counted-dispatch, packed-slot and ownership resolution. Other accepted topics beyond the prepared candidates still require replay and validation; they are not claimed delivered here.

@@ -3,7 +3,7 @@ package fresh
 import (
 	"testing"
 
-	"github.com/system-inc/adamic/internal/ir"
+	"github.com/system-inc/adamic/compiler/ir"
 )
 
 func TestViewElementPreservesFreshness(test *testing.T) {

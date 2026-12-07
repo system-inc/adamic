@@ -45,8 +45,8 @@ specifies the error type, not this engine-specific wording.
 
 ## Compiler C contract
 
-Declarations are in `internal/native_runtime/c/adamic.h`; implementation is in
-`internal/native_runtime/c/exceptions.c`:
+Declarations are in `compiler/native_runtime/c/adamic.h`; implementation is in
+`compiler/native_runtime/c/exceptions.c`:
 
 ```c
 adamic_primitive adamic_ordinary_to_primitive(
@@ -110,7 +110,7 @@ Symbol.toPrimitive lookup/call and Symbol/BigInt return tags are not implemented
 Lowering must issue NotYet for a conversion needing those, or an unsupported
 builtin/exotic adapter (including Date's default-hint override); it must not
 silently bypass their semantics. No emission file or lowering file was edited.
-At this base, `internal/lower/expression.go:842` and `:850` still reject object
+At this base, `compiler/lower/expression.go:842` and `:850` still reject object
 and object-union templates. End-to-end object interpolation is therefore NotYet.
 
 ## TypeScript compiler research
@@ -192,7 +192,7 @@ node cloud/reports/step22-to-primitive/audit.mjs /path/to/TypeScript \
 
 ## Evidence and remaining work
 
-`internal/native/testdata/to-primitive/node.a` runs directly on Node as the
+`compiler/native/testdata/to-primitive/node.a` runs directly on Node as the
 external truth. `runtime.c` calls the new contract directly through typed
 Get/Call adapters. These are C-contract witnesses, not accepted source programs
 or a claim that compiler-generated adapters exist. The Version fixture is a
@@ -246,15 +246,15 @@ Final completed checks, with every command's output written to a log:
 
 ```sh
 source /workspace/adamic-tools/env.sh
-go test ./internal/native -count=1 -parallel 4 -timeout 30m > /workspace/scratch/step22-to-primitive/native-final.log 2>&1
+go test ./compiler/native -count=1 -parallel 4 -timeout 30m > /workspace/scratch/step22-to-primitive/native-final.log 2>&1
 # PASS, 545.191s. Production helper and the twenty conversion witnesses unchanged.
-go test ./internal/native -run '^TestOrdinaryToPrimitive' -count=1 -v -timeout 15m > /workspace/scratch/step22-to-primitive/protocol-final.log 2>&1
+go test ./compiler/native -run '^TestOrdinaryToPrimitive' -count=1 -v -timeout 15m > /workspace/scratch/step22-to-primitive/protocol-final.log 2>&1
 # PASS, 13.093s. Includes the two protocol tests added after the full package started.
 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run 'TestNativeAgreesWithNode/.*(exceptions|throw|error|class_as_interface)|TestCountsAreRecorded' -count=1 -parallel 4 -timeout 30m > /workspace/scratch/step22-to-primitive/oracle.log 2>&1
 # PASS, 106.818s. Includes the complete existing counts table; no rows changed.
 go vet ./... > /workspace/scratch/step22-to-primitive/vet.log 2>&1
 # PASS, empty log.
-go vet ./internal/native > /workspace/scratch/step22-to-primitive/vet-native-final.log 2>&1
+go vet ./compiler/native > /workspace/scratch/step22-to-primitive/vet-native-final.log 2>&1
 # PASS, empty log, after the protocol tests were added.
 gofmt -l cmd internal > /workspace/scratch/step22-to-primitive/gofmt-final.log 2>&1
 git diff --check > /workspace/scratch/step22-to-primitive/diff-final.log 2>&1
@@ -280,13 +280,13 @@ commands passed, with their complete output in `/tmp/loom-to-primitive-*` logs:
 ```text
 go build -p 1 ./...
 go vet -p 1 ./...
-go test -p 1 -parallel 1 -count=1 -timeout 90s -v ./internal/native -run '^TestOrdinaryToPrimitive$'
+go test -p 1 -parallel 1 -count=1 -timeout 90s -v ./compiler/native -run '^TestOrdinaryToPrimitive$'
   all forty allocator-lane witnesses: 3.372s
-go test -p 1 -parallel 1 -count=1 -timeout 90s -v ./internal/native -run '^TestOrdinaryToPrimitive$|^TestOrdinaryToPrimitiveMutants$/wrong-order$'
+go test -p 1 -parallel 1 -count=1 -timeout 90s -v ./compiler/native -run '^TestOrdinaryToPrimitive$|^TestOrdinaryToPrimitiveMutants$/wrong-order$'
   all forty witnesses and the order mutant: 21.740s
-go test -p 1 -parallel 1 -count=1 -timeout 90s -v ./internal/native -run '^TestOrdinaryToPrimitiveProtocolGuards$'
+go test -p 1 -parallel 1 -count=1 -timeout 90s -v ./compiler/native -run '^TestOrdinaryToPrimitiveProtocolGuards$'
   protocol guards: 16.219s
-go test -p 1 -parallel 1 -count=1 -timeout 90s -v ./internal/native -run '^TestOrdinaryToPrimitiveMutants$/(missing-TypeError|leaked-object-result)$'
+go test -p 1 -parallel 1 -count=1 -timeout 90s -v ./compiler/native -run '^TestOrdinaryToPrimitiveMutants$/(missing-TypeError|leaked-object-result)$'
   remaining runtime mutants: 14.002s
 ADAMIC_GATE_UNCACHED=1 go test -p 1 -parallel 1 -count=1 -timeout 90s -v ./internal/oracle -run '^TestNativeAgreesWithNode_[0-9]+$/internal/oracle/testdata/(exceptions|closures_throw|closures_throw_uncaught|class_as_interface)\.a$'
   exception and method-dispatch oracle: 30.788s

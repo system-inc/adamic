@@ -8,8 +8,8 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/toolchain"
-	"github.com/system-inc/adamic/internal/tracked"
+	"github.com/system-inc/adamic/compiler/toolchain"
+	"github.com/system-inc/adamic/testing/tracked"
 )
 
 // The census on a stand-in repository: a package that imports the compiler, one that launches a process, one whose only
@@ -22,7 +22,7 @@ func TestDependenciesFollowTheMarkers(test *testing.T) {
 	test.Parallel()
 	files := map[string]string{
 		"go.mod":                          "module example.com/standin\n\ngo 1.24\n",
-		"imports/imports.go":              "package imports\n\nconst compiler = \"github.com/system-inc/adamic/internal/lower\"\n",
+		"imports/imports.go":              "package imports\n\nconst compiler = \"github.com/system-inc/adamic/compiler/lower\"\n",
 		"launches/launches.go":            "package launches\n\nimport _ \"os/exec\"\n",
 		"fixture/fixture.go":              "package fixture\n",
 		"fixture/testdata/program/run.go": "package main\n\nconst driver = \"./cmd/adamic\"\n",

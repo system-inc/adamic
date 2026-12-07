@@ -1,0 +1,14 @@
+diff --git a/compiler/lower/lowering_cast_kind_union.go b/compiler/lower/lowering_cast_kind_union.go
+--- a/compiler/lower/lowering_cast_kind_union.go
++++ b/compiler/lower/lowering_cast_kind_union.go
+@@ -87,8 +87,8 @@
+ 					valid = false
+ 					break
+ 				}
+-				literal := lowering.fieldLiteral(member, cast.field)
+-				if literal == nil || lowering.tagHoldsAnyNumber(literal) {
++				declared := lowering.checker.GetTypeOfSymbol(tag)
++				if lowering.tagHoldsAnyNumber(declared) {
+ 					valid = false
+ 					break
+ 				}

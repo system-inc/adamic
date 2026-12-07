@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/build_cache"
-	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/compiler/toolchain"
 	"github.com/system-inc/adamic/stage3/census/latent/declared"
 )
 
@@ -358,11 +358,11 @@ func TestCompilerSlice3Shape(test *testing.T) {
 }
 
 // Main's own lowering.refuse rewrites and keeps every line make_overlay.py counts on afterwards, so a reshape in
-// internal/lower reds here, at its author's change, not at the next meter run.
+// compiler/lower reds here, at its author's change, not at the next meter run.
 func TestRefusalRewriteReadsMainRefusals(test *testing.T) {
 	test.Parallel()
-	// Reads: internal/lower/*.go
-	refusals, findError := declared.Method("../../../../internal/lower", "lowering", "refuse")
+	// Reads: compiler/lower/*.go
+	refusals, findError := declared.Method("../../../../compiler/lower", "lowering", "refuse")
 	if findError != nil {
 		test.Fatal(findError)
 	}

@@ -1,7 +1,7 @@
-diff --cc internal/lower/class.go
+diff --cc compiler/lower/class.go
 index 1cc890bf1,b7b3f8d5d..000000000
---- a/internal/lower/class.go
-+++ b/internal/lower/class.go
+--- a/compiler/lower/class.go
++++ b/compiler/lower/class.go
 @@@ -15,7 -14,9 +15,13 @@@ import
   // Each instantiation has one nominal identity and one prefix layout. A virtual call keeps its
   // static signature while selecting the implementation from the object's dynamic table.
@@ -107,10 +107,10 @@ index 1cc890bf1,b7b3f8d5d..000000000
             return nil
         }
     }
-diff --cc internal/lower/class_inheritance.go
+diff --cc compiler/lower/class_inheritance.go
 index b1906e9d2,91bc18e3c..000000000
---- a/internal/lower/class_inheritance.go
-+++ b/internal/lower/class_inheritance.go
+--- a/compiler/lower/class_inheritance.go
++++ b/compiler/lower/class_inheritance.go
 @@@ -585,12 -514,15 +610,15 @@@ func (l *lowering) nominalAncestor(sour
     if weak := l.weakTarget(source); weak != nil {
         source = weak
@@ -155,10 +155,10 @@ index b1906e9d2,91bc18e3c..000000000
         if symbol := to.Symbol(); symbol != nil && len(symbol.Declarations) > 0 && load.IsPrelude(ast.GetSourceFileOfNode(symbol.Declarations[0])) {
             return nil
         }
-diff --cc internal/lower/exceptions.go
+diff --cc compiler/lower/exceptions.go
 index 6b81dc895,d8a11325d..000000000
---- a/internal/lower/exceptions.go
-+++ b/internal/lower/exceptions.go
+--- a/compiler/lower/exceptions.go
++++ b/compiler/lower/exceptions.go
 @@@ -22,39 -21,8 +21,42 @@@ type tryRecord struct
   // throwStatement lowers throw.
   func (l *lowering) throwStatement(node *ast.Node) ([]ir.Statement, error) {
@@ -203,10 +203,10 @@ index 6b81dc895,d8a11325d..000000000
         return nil, &Refused{Where: l.program.Where(thrown), What: "throwing a " + l.checker.TypeToString(l.checker.GetTypeAtLocation(thrown)), Fix: "throw an Error: throw new Error(String(value)); what a catch takes is unknown, and an Error is what it can be sure of"}
     }
     value, err := l.expression(thrown)
-diff --cc internal/lower/expression.go
+diff --cc compiler/lower/expression.go
 index 7acd7415c,4238e78a7..000000000
---- a/internal/lower/expression.go
-+++ b/internal/lower/expression.go
+--- a/compiler/lower/expression.go
++++ b/compiler/lower/expression.go
 @@@ -13,28 -13,19 +13,44 @@@ import
   // typeOf is what's left at runtime of the type the checker proved for a node: a number, a boolean or
   // a string. A union counts when every member is the same one ('Fizz' | 'Buzz' is a string).
@@ -252,10 +252,10 @@ index 7acd7415c,4238e78a7..000000000
         return valueType, nil
     }
     return 0, l.notYet(node, "a value of type "+l.checker.TypeToString(l.checker.GetTypeAtLocation(node)))
-diff --cc internal/lower/lower_test.go
+diff --cc compiler/lower/lower_test.go
 index d78cd6c44,fb644b5f3..000000000
---- a/internal/lower/lower_test.go
-+++ b/internal/lower/lower_test.go
+--- a/compiler/lower/lower_test.go
++++ b/compiler/lower/lower_test.go
 @@@ -77,11 -89,9 +77,14 @@@ func TestWhatStageZeroCannotLowerIsRefu
         {"a tuple given to a function value taking an array", "const pair: [number, number] = [3, 4];\nconst measure = (values: readonly number[]): number => values.length;\nconsole.log(`${measure(pair)}`);\n", "main.a:3:24: stage 0 can't lower a [number, number] seen as a readonly number[] (a tuple is held as an object, not an array, so far; write it as an array where it's made, or copy it into one: [pair[0], pair[1]]) yet"},
         {"tuples where arrays of arrays go", "type Pair = readonly [number, number];\nconst pairs: Pair[] = [[1, 2]];\nconst rows: readonly (readonly number[])[] = pairs;\n", "main.a:3:46: stage 0 can't lower a Pair seen as a readonly number[] (a tuple is held as an object, not an array, so far; write it as an array where it's made, or copy it into one: [pair[0], pair[1]]) yet"},
@@ -272,10 +272,10 @@ index d78cd6c44,fb644b5f3..000000000
         {"an object seen with a field weak in one view only", "import type { Weak } from 'adamic';\ninterface Box {\n\treadonly label: string;\n}\ninterface Strong {\n\treadonly v: Box;\n}\ninterface Weakly {\n\treadonly v: Weak<Box>;\n}\nfunction run(n: number): void {\n\tconst box: Box = { label: `b${n}` };\n\tconst s: Strong = { v: box };\n\tconst w: Weakly = s;\n\tconsole.log(`${s.v === box} ${w.v === box}`);\n}\nrun(1);\n", "main.a:14:20: stage 0 can't lower a Strong seen as a Weakly (one keeps something weakly that the other keeps strongly) yet"},
         {"a function seen with a parameter weak in one view only", "import type { Weak } from 'adamic';\ninterface Box {\n\treadonly label: string;\n}\nfunction run(n: number): void {\n\tconst box: Box = { label: `b${n}` };\n\tconst f: (x: Box) => boolean = (x: Weak<Box>): boolean => x === box;\n\tconsole.log(`${f(box)}`);\n}\nrun(1);\n", "main.a:7:33: stage 0 can't lower a (x: Weak<Box>) => boolean seen as a (x: Box) => boolean (one keeps something weakly that the other keeps strongly) yet"},
         {"a function seen with a result weak in one view only", "import type { Weak } from 'adamic';\ninterface Box {\n\treadonly label: string;\n}\nfunction run(n: number): void {\n\tconst box: Box = { label: `b${n}` };\n\tconst f: () => Weak<Box> = (): Box => box;\n\tconst got = f();\n\tconsole.log(`${got === box}`);\n}\nrun(1);\n", "main.a:7:29: stage 0 can't lower a () => Box seen as a () => Weak<Box> (one keeps something weakly that the other keeps strongly) yet"},
-diff --cc internal/lower/narrowed.go
+diff --cc compiler/lower/narrowed.go
 index 4051d8931,2f5b1ff2d..000000000
---- a/internal/lower/narrowed.go
-+++ b/internal/lower/narrowed.go
+--- a/compiler/lower/narrowed.go
++++ b/compiler/lower/narrowed.go
 @@@ -73,11 -60,8 +73,16 @@@ func (l *lowering) defined(node *ast.No
         }
         message = "TypeError: Cannot read properties of " + absent + " (reading '" + parent.Name().Text() + "')"
@@ -293,10 +293,10 @@ index 4051d8931,2f5b1ff2d..000000000
     }
     return ir.Defined{Value: value, Message: message, Null: null}
   }
-diff --cc internal/lower/object.go
+diff --cc compiler/lower/object.go
 index 15733ff1b,c0ea507cf..000000000
---- a/internal/lower/object.go
-+++ b/internal/lower/object.go
+--- a/compiler/lower/object.go
++++ b/compiler/lower/object.go
 @@@ -649,8 -493,11 +670,16 @@@ func (l *lowering) builtin(node *ast.No
     if value, matched, err := l.regexBuiltin(node); matched {
         return value, true, err

@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/build_cache"
-	"github.com/system-inc/adamic/internal/native/runtime_products"
-	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/compiler/native/runtime_products"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 )
 
 // Oracle owns these shared archives. The product units find them ahead;

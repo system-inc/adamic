@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/build_cache"
+	"github.com/system-inc/adamic/compiler/build_cache"
 )
 
 func TestMovesFeatureCoverage(test *testing.T) {

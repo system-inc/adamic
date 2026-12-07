@@ -91,8 +91,8 @@ ADAMIC_TYPESCRIPT_SOURCE=/workspace/typescript-source go test -count=1 -parallel
 [SITE-STOPS.md](evidence/readonly-views/SITE-STOPS.md) lists every site and owner.
 [site-stops.json](evidence/readonly-views/site-stops.json) retains exact reasons,
 locations and phase-specific findings. Every before cast has the writable-record
-Refused from internal/lower/invariance.go:673. Every final cast has the expected
-namespace-value NotYet from internal/lower/module_namespace.go:27. No final cast
+Refused from compiler/lower/invariance.go:673. Every final cast has the expected
+namespace-value NotYet from compiler/lower/module_namespace.go:27. No final cast
 has a Refused scan finding. Successful native lowering is not claimed.
 
 The before and final full latent pieces are restricted to debug.ts. Each has

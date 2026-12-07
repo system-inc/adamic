@@ -1,7 +1,7 @@
 package flow
 
 import (
-	"github.com/system-inc/adamic/internal/ir"
+	"github.com/system-inc/adamic/compiler/ir"
 	"reflect"
 	"testing"
 )

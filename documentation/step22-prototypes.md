@@ -156,7 +156,7 @@ the interpolated template omission above.
 ## Per-site interim fixtures
 
 `TestPrototypeDebugSiteRefusals` holds every `debug.ts` site to Node and the
-current lowerer. Fixtures are under `internal/native/testdata/prototypes/sites`.
+current lowerer. Fixtures are under `compiler/native/testdata/prototypes/sites`.
 No prototype-link operation is currently admitted. Each operation is isolated
 so an earlier Object.create, unchecked cast or descriptor call cannot mask the
 setter being tested. The aggregate `debug_shapes.a` outside Node fixture covers
@@ -313,12 +313,12 @@ CENSUS_TYPESCRIPT=/home/agent/.cache/adamic-stage3/api/node_modules/typescript \
   node /tmp/step22-census.cjs /workspace/scratch/typescript-6.0.3 \
   /tmp/step22-census.json > /tmp/step22-census.log 2>&1
 go test -count=1 -timeout 10m \
-  -run '^TestPrototype' -v ./internal/native \
+  -run '^TestPrototype' -v ./compiler/native \
   > /tmp/step22-prototypes-probes.log 2>&1
-go run ./cmd/adamic build internal/native/testdata/prototypes/mixed_cycle.a -o /tmp/step22-mixed-cycle \
+go run ./cmd/adamic build compiler/native/testdata/prototypes/mixed_cycle.a -o /tmp/step22-mixed-cycle \
   > /tmp/step22-prototypes-lowering.log 2>&1
-go vet ./internal/native ./internal/leak_check > /tmp/step22-prototypes-vet.log 2>&1
-gofmt -l internal/native/prototype_contract_probe_test.go > /tmp/step22-prototypes-gofmt.log
+go vet ./compiler/native ./internal/leak_check > /tmp/step22-prototypes-vet.log 2>&1
+gofmt -l compiler/native/prototype_contract_probe_test.go > /tmp/step22-prototypes-gofmt.log
 gofmt -l cmd internal > /tmp/step22-prototypes-gofmt-all.log 2>&1
 go vet ./... > /tmp/step22-prototypes-vet-all.log 2>&1
 ```
@@ -361,7 +361,7 @@ commands passed with complete output in `/tmp/loom-prototypes-*` logs:
 ```text
 go build -p 1 ./...
 go vet -p 1 ./...
-go test -p 1 -parallel 1 -count=1 -timeout 90s -v ./internal/native -run '^TestPrototype'
+go test -p 1 -parallel 1 -count=1 -timeout 90s -v ./compiler/native -run '^TestPrototype'
   all prototype contracts, refusals and controls: 13.077s
 ADAMIC_GATE_UNCACHED=1 go test -p 1 -parallel 1 -count=1 -timeout 90s -v ./internal/oracle -run '^TestNativeAgreesWithNode_[0-9]+$/internal/oracle/testdata/^(object_prototype|class_as_interface|class_inheritance)\.a$'
   existing admitted object/class oracle: 17.354s
@@ -380,7 +380,7 @@ A CLI check of all twelve .a probes rejects every one: ten named lowerer
 refusals and two aggregate outside-Node inputs blocked by the checker. The eight
 isolated debug sites retain the exact main refusal reasons, including the two
 unbound-method availability refusals. An empty production diff against 87ad5a4f
-covers cmd/adamic, internal/load, lower, ir, javascript and native/runtime.
+covers cmd/adamic, compiler/load, lower, ir, javascript and native/runtime.
 No production source changes, new admissions or changed refusal messages exist.
 Graph-owned control execution, macOS and the full repository test gate remain
 uncovered. Initial duplicate cold builds hit memory limits; final serial gates

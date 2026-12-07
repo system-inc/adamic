@@ -15,9 +15,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/system-inc/adamic/internal/child_guard"
-	_ "github.com/system-inc/adamic/internal/compiler_job_server"
-	"github.com/system-inc/adamic/internal/toolchain"
+	_ "github.com/system-inc/adamic/compiler/compiler_job_server"
+	"github.com/system-inc/adamic/compiler/toolchain"
+	"github.com/system-inc/adamic/testing/child_guard"
 )
 
 // An adamicBuilder puts the stage 0 compiler at output: go build of ./cmd/adamic for the command, the shared keyed
@@ -58,8 +58,8 @@ func prepareMode(
 		}
 	}
 	done()
-	// Reads: internal/native_runtime/c/*.c
-	include := filepath.Join(root, "internal", "native_runtime", "c")
+	// Reads: compiler/native_runtime/c/*.c
+	include := filepath.Join(root, "compiler", "native_runtime", "c")
 	var executableError error
 	done = profile.preparing("cache-context")
 	identityPath := adamic

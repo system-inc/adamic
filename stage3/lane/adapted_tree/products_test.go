@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/compiler/toolchain"
 )
 
 // Not parallel: establishes the tests' stage3/lane-relative working directory, where Product's paths resolve as lane's

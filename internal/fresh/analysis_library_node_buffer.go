@@ -3,7 +3,7 @@ package fresh
 import (
 	"fmt"
 
-	"github.com/system-inc/adamic/internal/ir"
+	"github.com/system-inc/adamic/compiler/ir"
 )
 
 // Lowering admits numeric bytes and immutable strings only. These operations

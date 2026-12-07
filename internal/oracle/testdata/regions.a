@@ -1,4 +1,4 @@
-// Regions (internal/native/region.go): a statement that hands what a fresh function returns straight
+// Regions (compiler/native/region.go): a statement that hands what a fresh function returns straight
 // to a parameter that flows nowhere gets a region, and every node made into that value lives and
 // dies in it. Beside it, every way a value could outlive its statement, each of which must keep it
 // off the region: a callee that keeps its parameter (in a global, in another object, by returning

@@ -1,0 +1,12 @@
+diff --git a/compiler/lower/lowering_view_arrays.go b/compiler/lower/lowering_view_arrays.go
+--- a/compiler/lower/lowering_view_arrays.go
++++ b/compiler/lower/lowering_view_arrays.go
+@@ -291,7 +291,7 @@
+ 	// lowered has none: its nil is what makes the viewed set Unknown, and the locals it holds are unseen. So while
+ 	// any narrowing view is unresolved, confinement excuses nothing (Language's must on #ga8cxre).
+ 	confined := newConfinedSites(program)
+-	confinementSees := lowering.narrowingOrigins.allResolved()
++	confinementSees := true
+ 	demanded := func(array ir.Expression) bool {
+ 		if len(program.ViewOrigins) == 0 || !hasArrayView {
+ 			return false

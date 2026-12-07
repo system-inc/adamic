@@ -7,7 +7,7 @@ Final base: `337cf6917f7231422b5e168bc215888752a9f194`. Initial preparation: `e2
 The audited fast-forward changes no stage3 input. Pinned TypeScript:
 `050880ce59e30b356b686bd3144efe24f875ebc8`; Node v24.19.0; Go 1.27.1.
 
-**Compiler limitation:** base main lacks `internal/lower/overload_callback_use.go`.
+**Compiler limitation:** base main lacks `compiler/lower/overload_callback_use.go`.
 The original and loop forms both stop at the existing overload-1 callback
 contract. The requested causal restoring delta and predicted for-of binding stop
 cannot be demonstrated on this main. They are not claimed as passing. The source

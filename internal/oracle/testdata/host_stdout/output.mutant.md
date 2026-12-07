@@ -19,7 +19,7 @@ With runtime products prepared first:
 
 ```sh
 ADAMIC_ORACLE_WASI=1 go test ./internal/oracle -count=1 -run '^TestStdoutWrite|^TestWASIAgreesWithNode_017$' -v
-python3 internal/lower/testdata/stdout-mutants.py
+python3 compiler/lower/testdata/stdout-mutants.py
 ```
 
 The closed-pipe witness has no console call: nothing else can register the

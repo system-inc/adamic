@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/build_cache"
-	"github.com/system-inc/adamic/internal/lean_census"
+	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/testing/lean_census"
 )
 
 // buildcacheSlice are the packages of the tree build_cache links, which the build may reach as it likes, and nothing
@@ -20,9 +20,9 @@ import (
 // recipeFor, since only build_cache's own builds take leanRecipeOf), and build_cache's part of that recipe is counted
 // by its make files: a build_cache file outside them, as pinned.go is, moves no key (#yzwm4rj).
 var buildcacheSlice = []string{
-	lean_census.ModulePath + "/internal/build_cache", lean_census.ModulePath + "/internal/build_cache/go_plan",
-	lean_census.ModulePath + "/internal/build_cache/location", lean_census.ModulePath + "/internal/child_guard",
-	lean_census.ModulePath + "/internal/toolchain",
+	lean_census.ModulePath + "/compiler/build_cache", lean_census.ModulePath + "/compiler/build_cache/go_plan",
+	lean_census.ModulePath + "/compiler/build_cache/location", lean_census.ModulePath + "/testing/child_guard",
+	lean_census.ModulePath + "/compiler/toolchain",
 }
 
 // censusExports is the export data of stage3/lane/adapted_tree and every package it and its tests import, built ahead
@@ -76,7 +76,7 @@ func TestTheAdaptedTreeBuildReachesOnlyItsDeclaredFile(test *testing.T) {
 		TestsBuildLean: true,
 	}
 	// Findings walks every .go file under the root for a //go:linkname naming a reached package
-	// (internal/lean_census's linknames), skipping cohere and any testdata, node_modules or hidden directory.
+	// (testing/lean_census's linknames), skipping cohere and any testdata, node_modules or hidden directory.
 	// Reads: *.go
 	findings, findingsError := census.Findings()
 	if findingsError != nil {

@@ -1,6 +1,6 @@
 // Package build_log writes the compiler's phase lines to $ADAMIC_BUILD_LOG: how long a program took to load, to lower
-// and to emit as C, so loom can size lowering across the tree (#9x03wa7). internal/load, internal/lower and
-// internal/native each time their own phase, and neither of the first two can import internal/native, whose buildLog
+// and to emit as C, so loom can size lowering across the tree (#9x03wa7). compiler/load, compiler/lower and
+// compiler/native each time their own phase, and neither of the first two can import compiler/native, whose buildLog
 // writes the log's clang lines; this package imports nothing of the tree, so all three can reach it.
 package build_log
 
@@ -11,7 +11,7 @@ import (
 )
 
 // Phase appends one line about a phase of the compiler to $ADAMIC_BUILD_LOG when it is set, in the format of
-// internal/native's buildLog: 'phase <name> - off <seconds>', name load, lower or emit, - since nothing keys a phase,
+// compiler/native's buildLog: 'phase <name> - off <seconds>', name load, lower or emit, - since nothing keys a phase,
 // off since none reads a cache. started is when the phase began, so a caller's
 //
 //	defer build_log.Phase("load", time.Now())

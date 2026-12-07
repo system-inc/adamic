@@ -1,6 +1,6 @@
 # Mutants of the literal run test (#zpzm9ta)
 
-Each is one edit to `internal/native/view_literal_runs.go`, in `viewLiteralTests`, made alone, with the test it must
+Each is one edit to `compiler/native/view_literal_runs.go`, in `viewLiteralTests`, made alone, with the test it must
 turn red. Kind is the runs 0..7 and 10..13, so every fixture here reads through two run tests.
 
 ## M1: the trunc test dropped
@@ -45,4 +45,4 @@ Red: `go test ./internal/oracle -run 'TestViewLiteralRunsHonestReadsAgreeWithNod
 member, and honest.ts's first checked read holds 0, so natively and sanitized it stops there with
 `field read failed: imported.argument.literal expected Kind, found number 0` and exit 70, where Node prints `node:fs 0`
 and goes on. The JavaScript backend stays green, as for M1. The unit test `TestViewLiteralRunsAreRangeTests` in
-internal/native goes red with it, its expected line spelling `>=`.
+compiler/native goes red with it, its expected line spelling `>=`.

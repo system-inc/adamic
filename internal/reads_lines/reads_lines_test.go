@@ -76,7 +76,7 @@ func TestEveryFormBecomesTheLineOfItsNearestPackage(test *testing.T) {
 		"rooted.go": "package standin\n\n// Reads: rooted.txt\nconst rooted = 1\n",
 		"reader/reader_test.go": "package reader\n\n" +
 			"// Reads: internal/*.go\n" +
-			"// Reads paths: internal/native_runtime/*\n" +
+			"// Reads paths: compiler/native_runtime/*\n" +
 			"// Reads generated: cloud/fast-gate/generated.json\n" +
 			"const quoted = `\n// Reads: inside/a/string.go\n`\n\n" +
 			"/* Reads: in/a/block.go */\n" +
@@ -116,9 +116,9 @@ func TestEveryFormBecomesTheLineOfItsNearestPackage(test *testing.T) {
 		"reads . rooted.txt",
 		"reads reader apple/darwin.txt",
 		"reads reader cloud/fast-gate/generated.json generated",
+		"reads reader compiler/native_runtime/* paths",
 		"reads reader helper/ignored.txt",
 		"reads reader internal/*.go",
-		"reads reader internal/native_runtime/* paths",
 	}
 	if !slices.Equal(written, want) {
 		test.Errorf("lines:\n%s\nwant:\n%s", strings.Join(written, "\n"), strings.Join(want, "\n"))

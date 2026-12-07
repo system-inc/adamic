@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/build_cache"
-	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/compiler/toolchain"
 )
 
 type workerMutation struct{ name, file, before, after, check, witness string }
@@ -43,7 +43,7 @@ var workerMutants = []workerMutation{
 	},
 	{
 		"wrong-handle-export",
-		"internal/javascript/javascript.go",
+		"compiler/javascript/javascript.go",
 		"name = functionName(program, exported.Function)",
 		`name = functionName(program, exported.Function); if exported.Name == "handle" { for function, value := range program.Functions { if value.Name == "other" { name = functionName(program, function) } } }`,
 		"TestWorkerModulesMatchSourceResponses/echo",

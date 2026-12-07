@@ -8,7 +8,7 @@ import sys
 source, output, tree = [pathlib.Path(p).resolve() for p in sys.argv[1:]]
 output.mkdir(parents=True, exist_ok=False)
 metadata = json.loads((source / 'overlay.json').read_text())
-keys = [key for key in metadata['Replace'] if key.endswith('/internal/load/latent_hook.go')]
+keys = [key for key in metadata['Replace'] if key.endswith('/compiler/load/latent_hook.go')]
 assert len(keys) == 1
 key = keys[0]
 text = pathlib.Path(metadata['Replace'][key]).read_text()

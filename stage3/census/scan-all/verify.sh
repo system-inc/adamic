@@ -37,8 +37,8 @@ name = 'TestScanAllMainAnchorsMatchExactly'
 lower_anchor = 'lowering.refuse(module)'
 refusal_anchor = 'contracts = func(node *ast.Node) bool {'
 signature = 'func (lowering *lowering) refuse(module *ast.SourceFile) error {'
-# The files that declare Lower and lowering.refuse, wherever internal/lower keeps them, as make_overlay.py finds them.
-package = Package(repo, 'internal/lower')
+# The files that declare Lower and lowering.refuse, wherever compiler/lower keeps them, as make_overlay.py finds them.
+package = Package(repo, 'compiler/lower')
 lower_file = package.path(package.declaring('func Lower('))
 refusal_file = package.path(package.declaring(signature))
 files = [lower_file, refusal_file, 'stage3/census/latent/declared.py',

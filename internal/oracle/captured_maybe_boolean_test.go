@@ -6,14 +6,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/ir"
+	"github.com/system-inc/adamic/compiler/ir"
 )
 
 // capturedMaybeBooleanPins are #fds729j's programs: a boolean | undefined local or parameter a
 // function value captures, held in its cell as adamic_value's maybe_boolean byte. local is the
 // captured local each pin is about. Each is held to Node, and to the pinned output too, so an
 // agreement on the wrong text can't pass. Every pin prints a captured undefined somewhere, so a cell
-// read as a plain boolean shows false there (internal/lower/captured_maybe_boolean.mutants.md).
+// read as a plain boolean shows false there (compiler/lower/captured_maybe_boolean.mutants.md).
 var capturedMaybeBooleanPins = []struct{ name, local, want string }{
 	{"uninitialized", "seen", "fresh undefined\nfresh false\n"},
 	{"initialized", "seen", "initialized undefined\ninitialized true\n"},

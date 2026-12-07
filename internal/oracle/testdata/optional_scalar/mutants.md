@@ -1,7 +1,7 @@
 # Mutants of the ?. read to a scalar (#0d56xpd, rule (d))
 
 Each mutant replaces exactly one line, checked to match once, runs `go test -run
-'TestOptionalScalar' ./internal/lower/ ./internal/oracle/`, and is put back
+'TestOptionalScalar' ./compiler/lower/ ./internal/oracle/`, and is put back
 from a copy of the head file. Each is red beside the same pins green at head.
 
 | Mutant | Line replaced | Red |
@@ -16,4 +16,4 @@ from a copy of the head file. Each is red beside the same pins green at head.
 accessKind's own shape, `const { parent } = node; switch (parent?.kind)` (u1_switch.ts), agrees with Node since Lower's
 #s59xxn3: an unannotated destructured binding of a field that may hold its placeholder is a placeholder slot, as the
 plain form `const parent = node.parent` (u1_switch_plain.ts) is, so its `?.` reads undefined where #jjf9ppe's check at
-the binding had stopped it. Its mutant, the slot road dropped, is in internal/lower/placeholder_destructure.mutants.md.
+the binding had stopped it. Its mutant, the slot road dropped, is in compiler/lower/placeholder_destructure.mutants.md.

@@ -3,7 +3,7 @@
 The host stock checker omits noImplicitReturns and
 noFallthroughCasesInSwitch, following documentation/0.1.md's October 7 ruling on main.
 The shared stage 0 runner (fixtures_test.go, load.Load) and host/check.py
-(go run ./cmd/adamic build) inherit internal/load.compilerOptions; they do
+(go run ./cmd/adamic build) inherit compiler/load.compilerOptions; they do
 not define a second checker configuration. Use a compiler with main's ruling.
 For a host-capable library compiler predating the ruling, check.py writes a
 Go overlay in its log directory, removes both style options, and sets

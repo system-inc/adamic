@@ -9,11 +9,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/child_guard"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
-	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/compiler/toolchain"
 	"github.com/system-inc/adamic/internal/wasitest"
+	"github.com/system-inc/adamic/testing/child_guard"
 )
 
 // Regular destinations always run. Only the terminal overlay requires a host

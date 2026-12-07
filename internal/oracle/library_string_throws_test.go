@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/native"
+	"github.com/system-inc/adamic/compiler/native"
 )
 
 // normalize given a form that isn't one of the four, and String.fromCodePoint given a code that isn't a

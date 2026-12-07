@@ -12,7 +12,7 @@ const tree = path.resolve(treeArg);
 const configPath = path.join(tree, 'src/compiler/tsconfig.json');
 const config = ts.readConfigFile(configPath, ts.sys.readFile);
 if(config.error) throw new Error(ts.flattenDiagnosticMessageText(config.error.messageText, '\n'));
-// stage3/census/tool -> load.Load -> internal/load/load.go:compilerOptions.
+// stage3/census/tool -> load.Load -> compiler/load/load.go:compilerOptions.
 const overrides = {
     strict: true,
     strictBindCallApply: true,

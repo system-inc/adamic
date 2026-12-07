@@ -107,7 +107,7 @@ inferred callback/function result types. Their saved scratch coordinates are
 ## Mode scope
 
 The mode is not restricted to the 79 ledger roots. `nearestProject` and
-`projectOptionsForRoots` in `internal/load/project_loader.go` select the nearest
+`projectOptionsForRoots` in `compiler/load/project_loader.go` select the nearest
 `tsconfig.json` for explicit `.ts` roots. That project's source graph uses its
 options plus mandatory strict null/function checks; supported stricter-option
 sites go through the production option audit. Explicit `.a` roots and standalone
@@ -161,7 +161,7 @@ suite is claimed.
 Commands, with outputs retained in this evidence directory:
 
 ```sh
-go test ./internal/load -run 'TestOptionLedger|TestUnsupportedOptionContract|TestPerFileProject|TestProjectOptions' -count=1 -timeout 20m > loader-tests.log 2>&1
+go test ./compiler/load -run 'TestOptionLedger|TestUnsupportedOptionContract|TestPerFileProject|TestProjectOptions' -count=1 -timeout 20m > loader-tests.log 2>&1
 python3 -m unittest discover -s stage3/lane -p 'test_*.py' > lane-tests.log 2>&1
 python3 stage3/drivers/tsc-entry/verify-mode.py > verification.log 2>&1
 python3 stage3/drivers/tsc-entry/mode-mutants.py > mutants.log 2>&1

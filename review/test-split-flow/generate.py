@@ -9,8 +9,8 @@ import re
 import subprocess
 
 root = Path(__file__).resolve().parents[2]
-patterns = ['dedication/dedication.a', 'internal/load/testdata/0.1/compile/*.ts',
-            'internal/load/testdata/0.1/compile/07_modules/main.ts', 'internal/oracle/testdata/*.a',
+patterns = ['dedication/dedication.a', 'compiler/load/testdata/0.1/compile/*.ts',
+            'compiler/load/testdata/0.1/compile/07_modules/main.ts', 'internal/oracle/testdata/*.a',
             'internal/oracle/testdata/*.ts', 'internal/oracle/testdata/modules/main.a', 'internal/flow/testdata/*.a']
 # flow's programs() globs the generator fixtures' subdirectories after these; fresh's doesn't.
 flow_patterns = patterns + ['internal/oracle/testdata/generators/*.a', 'internal/oracle/testdata/generators_several/*.a',

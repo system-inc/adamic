@@ -44,7 +44,7 @@ export const elementAt: <T>(array: readonly T[] | undefined, offset: number) => 
       };
 ```
 
-`castRefusal` calls `castProof`. In internal/lower/cast_proof.go:196-197, the source-or-target TypeFlagsAny branch returns the Refused value constructed at line 188. The target of `Array.prototype as any` is any. Neither this initializer nor its casts were edited.
+`castRefusal` calls `castProof`. In compiler/lower/cast_proof.go:196-197, the source-or-target TypeFlagsAny branch returns the Refused value constructed at line 188. The target of `Array.prototype as any` is any. Neither this initializer nor its casts were edited.
 
 ## Census method and provenance
 

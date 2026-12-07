@@ -1,4 +1,4 @@
-// Commands handed to child_guard. This package sits under adamic's path so it may import internal/child_guard.
+// Commands handed to child_guard. This package sits under adamic's path so it may import testing/child_guard.
 package childguardcalls
 
 import (
@@ -7,7 +7,7 @@ import (
 	"os/exec"
 	"time"
 
-	"github.com/system-inc/adamic/internal/child_guard"
+	"github.com/system-inc/adamic/testing/child_guard"
 	elsewhere "lookalike/child_guard"
 )
 

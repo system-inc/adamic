@@ -1,6 +1,6 @@
 package flow
 
-import "github.com/system-inc/adamic/internal/ir"
+import "github.com/system-inc/adamic/compiler/ir"
 
 // Async completions are executable ordinary IR, rather than the conservative Choose
 // edges used to analyze synchronous finally. Each finally has its own selector and

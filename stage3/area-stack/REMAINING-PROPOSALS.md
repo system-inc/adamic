@@ -4,7 +4,7 @@ These are concrete proposals for held topics. Automatic approval review rejected
 
 ## case-declaration
 
-Files: internal/javascript/javascript.go, internal/lower/lowering_locals.go, internal/lower/object.go, internal/native/emitter_locals.go, and the topic's switch_declarations.go versus the stack's switch_bindings.go.
+Files: compiler/javascript/javascript.go, compiler/lower/lowering_locals.go, compiler/lower/object.go, compiler/native/emitter_locals.go, and the topic's switch_declarations.go versus the stack's switch_bindings.go.
 
 Stack: captured bindings carry readiness, global declarations are recorded, function declarations are hoisted, and switch scrutinees are evaluated outside case scope. Topic: case bindings and optional or literal-undefined declarations acquire readiness through a second switch declaration helper.
 
@@ -12,7 +12,7 @@ Proposal: retain switch_bindings.go and its captured/global readiness and hoisti
 
 ## void-or-undefined
 
-Files: internal/lower/expression.go and internal/native/emit_objects.go.
+Files: compiler/lower/expression.go and compiler/native/emit_objects.go.
 
 Stack: spreads, defaults, counted arguments and FunctionType are carried through call lowering; method thunks retain ClosureTargets and packed slot proofs, and unsupported union methods refuse. Topic: void-or-undefined result handling and union method parameters.
 
@@ -20,7 +20,7 @@ Proposal: add the optional-void result only alongside the existing concrete void
 
 ## for-in
 
-Files: internal/fresh/analysis_library_language.go, internal/native/emitter_functions.go, internal/native/emit_objects.go, internal/native/emitter_statements.go, internal/native/reuse.go, and the incoming for_in.go/runtime/for_in.c.
+Files: internal/fresh/analysis_library_language.go, compiler/native/emitter_functions.go, compiler/native/emit_objects.go, compiler/native/emitter_statements.go, compiler/native/reuse.go, and the incoming for_in.go/runtime/for_in.c.
 
 Stack: counted argument fitting, ignored argument effects, Node Buffer freshness, object readiness/accessor metadata and ownership are already established. Topic: enumerated hidden keys and a manual object copier.
 

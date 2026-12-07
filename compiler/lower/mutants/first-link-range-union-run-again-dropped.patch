@@ -1,0 +1,13 @@
+diff --git a/compiler/lower/lowering_range_unions.go b/compiler/lower/lowering_range_unions.go
+--- a/compiler/lower/lowering_range_unions.go
++++ b/compiler/lower/lowering_range_unions.go
+@@ -62,9 +62,6 @@
+ 	}
+ 	if refused != nil {
+ 		return refused
+-	}
+-	if len(gathered.stops) != 0 {
+-		gathered.rerun = true
+ 	}
+ 	return gathered.stopError()
+ }

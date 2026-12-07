@@ -17,16 +17,16 @@ a length, indexed reads and writes, fill, same-kind set, overlapping subarrays,
 view ownership and iteration are held to source Node in new_expression_uint16.a.
 
 No existing runtime C file changed. New independent helpers for runtime-owner
-review: internal/native/runtime/uint16_array.c and uint16_array.h. They reuse
+review: compiler/native/runtime/uint16_array.c and uint16_array.h. They reuse
 existing allocation, writes and bitwise conversion, with no new heap kind or
 collector. No cohere code was copied.
 
 Checked fetched origin/codex/notyet-* histories: no peer edits typed_arrays.go.
 The command must enumerate refs because git log does not expand a ref glob.
 The functions changed there are helpers on the existing new-expression path.
-Other modified implementation files are internal/ir/ir.go,
-internal/ir/typed_arrays.go, internal/javascript/typed_arrays.go,
-internal/native/emit.go, emit_values.go, emit_statements.go and typed_arrays.go.
+Other modified implementation files are compiler/ir/ir.go,
+compiler/ir/typed_arrays.go, compiler/javascript/typed_arrays.go,
+compiler/native/emit.go, emit_values.go, emit_statements.go and typed_arrays.go.
 The emitter prelude includes the independent helper header.
 
 ## Replays
@@ -58,7 +58,7 @@ All output went to log files. Commands sourced /workspace/adamic-tools/env.sh.
 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run 'TestNativeAgreesWithNode/internal/oracle/testdata/new_expression_uint16' -count=1 -timeout 10m
 python3 stage3/notyet-new-expression/run-uint16-mutants.py
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -timeout 10m -args -update-counts
-go test ./internal/ir ./internal/lower ./internal/native ./internal/javascript ./internal/oracle -count=1 -timeout 30m
+go test ./compiler/ir ./compiler/lower ./compiler/native ./compiler/javascript ./internal/oracle -count=1 -timeout 30m
 ```
 
 The focused run passed source Node, JavaScript backend, release native, native

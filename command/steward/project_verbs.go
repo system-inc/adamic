@@ -12,7 +12,7 @@ import (
 	"github.com/system-inc/adamic/command/steward/closure"
 	"github.com/system-inc/adamic/command/steward/records"
 	"github.com/system-inc/adamic/command/steward/renames"
-	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/compiler/toolchain"
 )
 
 // Adamic's own verbs beside the library's five standard commands, as cohere's steward has lay-only beside its own. The

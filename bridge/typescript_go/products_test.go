@@ -17,9 +17,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/build_cache"
-	"github.com/system-inc/adamic/internal/native_runtime"
-	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/compiler/toolchain"
 )
 
 var bridgeProductNames = []string{
@@ -461,12 +461,12 @@ func buildBridgeProduct(test testing.TB, repository, directory, name string) err
 		))
 	}
 	if name == "region-stage0" || name == "linkage.test" {
-		// Reads: internal/native_runtime/c/tsgo.c
-		path, before, after := "internal/native_runtime/c/tsgo.c",
+		// Reads: compiler/native_runtime/c/tsgo.c
+		path, before, after := "compiler/native_runtime/c/tsgo.c",
 			"adamic_object_new_in(region, &shape)", "adamic_object_new(&shape)"
 		if name == "linkage.test" {
-			// Reads: internal/lower/lowering_tsgo.go
-			path, before, after = "internal/lower/lowering_tsgo.go",
+			// Reads: compiler/lower/lowering_tsgo.go
+			path, before, after = "compiler/lower/lowering_tsgo.go",
 				"if !lowering.program.TsGoEnabled() {", "if false {"
 		}
 		replacement, overlayError := overlay(path, before, after)

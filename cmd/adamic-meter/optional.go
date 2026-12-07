@@ -23,7 +23,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/shim/tspath"
 	"github.com/microsoft/TypeScript/tsc/shim/vfs/cachedvfs"
 	"github.com/microsoft/TypeScript/tsc/shim/vfs/osvfs"
-	"github.com/system-inc/adamic/internal/load"
+	"github.com/system-inc/adamic/compiler/load"
 )
 
 var optionalDiagnostic = regexp.MustCompile(`^([^\n]+):([0-9]+):([0-9]+): error TS(2412|2375|2379):`)

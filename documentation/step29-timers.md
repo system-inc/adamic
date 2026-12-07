@@ -124,7 +124,7 @@ macro is added. Linux validation does not stand in for that pending Darwin check
 ## C entry points for library
 
 Declarations and one contract comment per entry point live in
-internal/native_runtime/c/timers.h. Include that header, not timers_impl.h.
+compiler/native_runtime/c/timers.h. Include that header, not timers_impl.h.
 
 ```c
 // Borrow the one native provider. Its identity is immutable for the process.
@@ -173,7 +173,7 @@ timers are registered.
 ## Source binding (#995spev)
 
 A direct `setTimeout(callback, delay, ...args)` and `clearTimeout(value)` now
-lower on both backends (internal/lower/lowering_library_node_timers.go). Natively the
+lower on both backends (compiler/lower/lowering_library_node_timers.go). Natively the
 call is `adamic_node_set_timeout`, which starts a timeout on this provider and
 hands back its Timeout: an object of a host shape, `timeout_shape` in
 timers_impl.h, whose one slot is the registration's identity and whose address
@@ -220,13 +220,13 @@ Go 1.27.1, clang 20.1.8, Node v24.19.0:
   Environment: `source /workspace/adamic-tools/env.sh`.
 - `go build ./...` and `go vet ./...`: exit 0. Final vet after adding release
   comparisons also exited 0. gofmt and git diff --check are clean.
-- `go test ./internal/native -run 'TestTimersAgainstNode|TestTimerMutants|TestHostPromises|TestGraph|TestRuntimeStaticsAreListed' -count=1 -timeout 20m -v`:
+- `go test ./compiler/native -run 'TestTimersAgainstNode|TestTimerMutants|TestHostPromises|TestGraph|TestRuntimeStaticsAreListed' -count=1 -timeout 20m -v`:
   passed, 67.396s. Eleven Node comparisons with balanced counts, shared leak
   checks and matching -O2 ThinLTO release output; all six timer mutants caught.
   Existing host-promise ASan/UBSan and TSan controls and mutants passed, as did
   graph controls/mutants, including the million-member test. Log:
   /tmp/step29-timers-green-native.log.
-- `go test ./internal/lower ./internal/fresh ./internal/flow -count=1 -timeout 20m`:
+- `go test ./compiler/lower ./internal/fresh ./internal/flow -count=1 -timeout 20m`:
   passed, 126.986s / 168.678s / 257.738s. Log: /tmp/step29-timers-lower.log.
 - `go test ./internal/oracle -run 'TestNativeAgreesWithNode/internal/oracle/testdata/(async|closures|graph_regions|cycles)' -count=1 -timeout 20m`:
   passed, 197.414s, including the oracle's sanitizer and leak runs.
@@ -234,11 +234,11 @@ Go 1.27.1, clang 20.1.8, Node v24.19.0:
 - `go test ./internal/oracle -run '^TestCountsAreRecorded$' -count=1 -timeout 20m`:
   passed, 140.963s. Every existing counts row is unchanged; no regeneration or
   table edit was needed. Log: /tmp/step29-timers-counts.log.
-- `go test ./internal/native -run '^TestTimerMutants/cancel-leaks-registration$' -count=1 -v`:
+- `go test ./compiler/native -run '^TestTimerMutants/cancel-leaks-registration$' -count=1 -v`:
   passed, 0.400s, after strengthening the assertion to require a specific leak
   diagnostic. Final `go vet ./...` also passed after this test-only change.
   Log: /tmp/step29-timers-leak-mutant.log.
-- `go test ./internal/native -run '^TestWASIHostPromises$' -count=1 -v`:
+- `go test ./compiler/native -run '^TestWASIHostPromises$' -count=1 -v`:
   skipped: ADAMIC_TEST_WASI not enabled and WASI_SYSROOT unset. No WASI execution
   or macOS execution is claimed. Log: /tmp/step29-timers-wasi.log.
 

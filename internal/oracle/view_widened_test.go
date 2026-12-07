@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/ir"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 // A checked view's fields are checked at a read under the view's receiver type, and a value the view admitted can be
@@ -21,7 +21,7 @@ import (
 // arm, a class field and satisfies, and a ?. read and a method read through the wider type besides, the same with a
 // checked predicate as the entry instead of the cast, through a type written inline, and for the value a checked read
 // takes out of a viewed one. #80cs7rz held each NotYet at the read. #zpzm9ta checks the read where it's made instead,
-// by name against the read's own declared type (internal/lower/lowering_view_widened.go), so each road lowers and its
+// by name against the read's own declared type (compiler/lower/lowering_view_widened.go), so each road lowers and its
 // lie stops at that read with the located failure, the same message and exit 70 on sanitized native, release native and
 // JavaScript, where Node prints the field. So does a widened read of what a widened read returned, h.parent.label, with
 // the lie one level down: it stops at the second read, where the lie is. A method read through the wider type stays

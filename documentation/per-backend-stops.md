@@ -22,7 +22,7 @@ call is the necessary hook; the list and its tests are kept outside the protecte
 Every emitted IR catch now checks instanceof RangeError and the exact V8 message
 Maximum call stack size exceeded before declaring the catch binding, marking catch
 entry or running its body. It calls the existing terminal panic function, using
-RangeError: Maximum call stack size exceeded from internal/native_runtime/c/stack.c.
+RangeError: Maximum call stack size exceeded from compiler/native_runtime/c/stack.c.
 The pinned try_stack source catches on original Node, printing caught the overflow
 and after. Both Adamic backends stop terminally with exit 70 and empty stdout.
 Native emits `adamic: panic: RangeError: Maximum call stack size exceeded in depth`
@@ -53,7 +53,7 @@ Final verification commands, each with complete output sent to a file:
 source /workspace/adamic-tools/env.sh
 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run 'Test(RuledBackendOutcomes|UnlistedBackendAgreement|TerminalStackStop|NonOverflowRangeErrorCatch)$|TestNativeAgreesWithNode/internal/oracle/testdata/(4ddd17f_weak_single_narrowed|d96d304_try_stack|backend_stop_catches|exceptions|panic_in_try|stack_overflow)' -count=1 -v -timeout 10m > /tmp/stops-restored.log 2>&1
 python3 internal/oracle/testdata/run-backend-stop-mutants.py > /tmp/stops-mutants.log 2>&1
-go vet ./internal/javascript ./internal/oracle > /tmp/stops-vet.log 2>&1
+go vet ./compiler/javascript ./internal/oracle > /tmp/stops-vet.log 2>&1
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -timeout 10m -args -update-counts > /tmp/stops-counts-final-update.log 2>&1
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -timeout 10m > /tmp/stops-counts-check.log 2>&1
 git diff --check > /tmp/stops-diff-check.log 2>&1

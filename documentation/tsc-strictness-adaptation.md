@@ -121,7 +121,7 @@ Commands, with every test run redirected to a log:
 ```sh
 source /workspace/adamic-tools/env.sh
 go run ./cmd/adamic-meter --adapt --json /tmp/adamic-tsc-strictness/typescript/src/compiler > /tmp/adamic-tsc-strictness/meter-optional-final.json 2> /tmp/adamic-tsc-strictness/meter-optional-final.stderr
-go test ./cmd/adamic-meter ./internal/load -count=1 > /tmp/adamic-tsc-strictness/optional-tests-final.log 2>&1
+go test ./cmd/adamic-meter ./compiler/load -count=1 > /tmp/adamic-tsc-strictness/optional-tests-final.log 2>&1
 go vet ./... > /tmp/adamic-tsc-strictness/optional-vet-final.log 2>&1
 go test -count=1 -timeout 30m ./... > /tmp/adamic-tsc-strictness/optional-gate-final.log 2>&1
 ```
@@ -141,7 +141,7 @@ stripping to execute original and adapted source; no npm install is required by
 these package tests.
 
 The `.a` fixture exposed an existing `LoadOverlay` bug: alias reads bypassed the
-overlay and read disk. The small `internal/load/source_file_system.go` fix honors both the
+overlay and read disk. The small `compiler/load/source_file_system.go` fix honors both the
 synthetic `.a.ts` name and the caller's `.a` name before reading disk. A loader
 regression proves the overlay is checked and the disk source remains unchanged.
 

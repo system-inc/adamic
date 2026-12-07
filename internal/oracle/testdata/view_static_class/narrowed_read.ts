@@ -1,5 +1,5 @@
 // #s03ndgw, a stop: the union shape, narrowed by typeof before .count reads. The check lowering puts on the
-// narrowed local (localRead, internal/lower/locals.go) asks typeof === 'object' of what the read put back,
+// narrowed local (localRead, compiler/lower/locals.go) asks typeof === 'object' of what the read put back,
 // and a class answers 'function', so it stops there at run time. It awaits a follow-up that teaches that
 // check a class constructor.
 interface Root {

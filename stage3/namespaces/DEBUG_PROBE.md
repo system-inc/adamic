@@ -43,7 +43,7 @@ Commands source /workspace/adamic-tools/env.sh. All test output goes directly to
 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run '^TestNativeAgreesWithNode$/internal/oracle/testdata/(namespaces_debug_probe|namespaces_observed_narrowing)|TestNamespaceSemanticMutants/wrong_debug_initialization' -count=1 -v
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -timeout 30m -args -update-counts
 python3 stage3/namespaces/progress-matrix.py --label 'Debug parser row 11 and batch 3 integration repair' --scratch /tmp/namespaces-debug-matrix
-ADAMIC_GATE_UNCACHED=1 go test -count=1 -timeout 30m ./internal/load ./internal/lower ./internal/native ./internal/oracle ./internal/ir ./internal/flow ./internal/fresh
+ADAMIC_GATE_UNCACHED=1 go test -count=1 -timeout 30m ./compiler/load ./compiler/lower ./compiler/native ./internal/oracle ./compiler/ir ./internal/flow ./internal/fresh
 ```
 
 Focused oracle passes in 1.079s, counts regenerate in 35.599s, matrix passes, go vet and gofmt pass. The broad affected-package gate passes: load 3.969s, lower 97.302s, native 457.693s, oracle 424.900s, IR 7.324s, flow 241.474s, fresh 127.962s. Log: /tmp/namespaces-debug-packages.log. go vet ./... is clean; git diff --check is clean for this change. Full go test ./... was not run.

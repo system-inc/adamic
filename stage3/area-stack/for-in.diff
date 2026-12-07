@@ -18,10 +18,10 @@ index a85031a0e,60adf3da0..000000000
         return a.call(a.operands(expression), expression.Type()), true
     }
     return value{}, false
-diff --cc internal/native/emit_functions.go
+diff --cc compiler/native/emit_functions.go
 index 568a2b677,ad87f9fe4..000000000
---- a/internal/native/emit_functions.go
-+++ b/internal/native/emit_functions.go
+--- a/compiler/native/emit_functions.go
++++ b/compiler/native/emit_functions.go
 @@@ -261,27 -198,14 +261,31 @@@ func (e *emitter) arguments(call ir.Cal
             }
             value = boxed
@@ -58,10 +58,10 @@ index 568a2b677,ad87f9fe4..000000000
     }
     return arguments
   }
-diff --cc internal/native/emit_objects.go
+diff --cc compiler/native/emit_objects.go
 index b417bd748,7ecb9da66..000000000
---- a/internal/native/emit_objects.go
-+++ b/internal/native/emit_objects.go
+--- a/compiler/native/emit_objects.go
++++ b/compiler/native/emit_objects.go
 @@@ -136,13 -136,10 +136,20 @@@ func (e *emitter) objectLiteral(litera
         }
         for index, field := range literal.Fields {
@@ -83,10 +83,10 @@ index b417bd748,7ecb9da66..000000000
             }
             if field.Value.Type().IsReference() {
                 e.line("adamic_release(%s->reference);", slot)
-diff --cc internal/native/emit_statements.go
+diff --cc compiler/native/emit_statements.go
 index d1d2d9c3b,5445d9dae..000000000
---- a/internal/native/emit_statements.go
-+++ b/internal/native/emit_statements.go
+--- a/compiler/native/emit_statements.go
++++ b/compiler/native/emit_statements.go
 @@@ -136,12 -110,7 +137,16 @@@ func (e *emitter) statement(statement i
             break
         }
@@ -141,10 +141,10 @@ index d1d2d9c3b,5445d9dae..000000000
         }
         if statement.Value.Type().IsReference() {
             // The new reference is taken before the old is let go: they may be the same.
-diff --cc internal/native/reuse.go
+diff --cc compiler/native/reuse.go
 index 8332a2bc0,7b3c59f42..000000000
---- a/internal/native/reuse.go
-+++ b/internal/native/reuse.go
+--- a/compiler/native/reuse.go
++++ b/compiler/native/reuse.go
 @@@ -553,13 -542,10 +553,20 @@@ func (e *emitter) reused(literal ir.Obj
     e.taking = outer
     for index, field := range literal.Fields {

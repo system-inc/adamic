@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/internal/leak_check"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
 // A construction cast's object is longer than adamic_object_size says, and its write order points into
@@ -123,8 +123,8 @@ func TestProgramRegionConstructedOrderMutant(test *testing.T) {
 	test.Parallel()
 	oracle, checked, _ := programConstructed(test)
 	directory := test.TempDir()
-	sources := filepath.Join(repository, "internal/native_runtime/c")
-	// Reads: internal/native_runtime/c/*
+	sources := filepath.Join(repository, "compiler/native_runtime/c")
+	// Reads: compiler/native_runtime/c/*
 	entries, readDirectoryError := os.ReadDir(sources)
 	if readDirectoryError != nil {
 		test.Fatal(readDirectoryError)

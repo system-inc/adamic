@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 )
 
 func TestViewsDeepChain(test *testing.T) {
@@ -57,8 +57,8 @@ func TestViewsDeepChainRecursiveWalkMutant(test *testing.T) {
 		test.Fatalf("control: %s", diff)
 	}
 	directory := test.TempDir()
-	// Reads: internal/native_runtime/c/*
-	files, readDirectoryError := os.ReadDir(filepath.Join(repository, "internal/native_runtime/c"))
+	// Reads: compiler/native_runtime/c/*
+	files, readDirectoryError := os.ReadDir(filepath.Join(repository, "compiler/native_runtime/c"))
 	if readDirectoryError != nil {
 		test.Fatal(readDirectoryError)
 	}
@@ -72,7 +72,7 @@ func TestViewsDeepChainRecursiveWalkMutant(test *testing.T) {
 		if file.IsDir() {
 			continue
 		}
-		data, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c", file.Name()))
+		data, readError := os.ReadFile(filepath.Join(repository, "compiler/native_runtime/c", file.Name()))
 		if readError != nil {
 			test.Fatal(readError)
 		}

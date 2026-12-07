@@ -94,7 +94,7 @@ codes are in the per-compiler JSON tables:
 - [stage3-front-3 comparison](evidence/compiler-tips/front3-a36d1c04/comparison.json)
 
 Observed compiler behavior is consistent with the loading boundary. At both
-pins, `internal/load/load.go:131` returns `CheckError` when the program has
+pins, `compiler/load/load.go:131` returns `CheckError` when the program has
 checker diagnostics; semantic diagnostics are collected at line 217. That code
 is identical to the measured main. The inserted-check implementation does not
 make these particular strictness diagnostics admissible at either measured tip.

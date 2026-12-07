@@ -29,7 +29,7 @@ not the stock checker's contextual type at the read. These are distinct facts.
 
 ### Refusal decision
 
-The reason is constructed by wideningRefusal in internal/lower/invariance.go:737.
+The reason is constructed by wideningRefusal in compiler/lower/invariance.go:737.
 Its caller refuseWidening (449-587) asks impliedTarget (834-850) for the reduced
 conditional type when there is no relevant slot, and freshOrWidened/widened walks
 the writable array element; wideningRefusal emits the type-parameter reason.
@@ -95,7 +95,7 @@ remain unchanged. No Step 2 or checks 1-5 after an amendment are claimed.
 No ruling names emptyArray or specifically a shared empty-array view. The general
 rule at documentation/rulings.md:91 is:
 
-> - **A mutable location (array element, mutable property, map value, class type argument) is invariant: `Dog[]` as `Animal[]`, `{ pet: Dog }` as `{ pet: Animal }` and `Map<string, Dog>` as `Map<string, Animal>` are refused, through a type parameter's constraint or an intersection too, and so is a `readonly` field seen again as writable; a `readonly` location is covariant.** Refuse. Oct 5 2026, Kirk and @system_adamic; source: #8vpywxp, #qffy2j8. Spec: The soundness rules (row `adamic/invariant-mutable`, and "Taken together"); Five programs 0.1 refuses, 5. Test: internal/lower/lower_test.go:170 TestAMutableLocationSeenWiderIsRefused; cohere/internal/lint/rules/adamic/invariant_mutable_test.go:36.
+> - **A mutable location (array element, mutable property, map value, class type argument) is invariant: `Dog[]` as `Animal[]`, `{ pet: Dog }` as `{ pet: Animal }` and `Map<string, Dog>` as `Map<string, Animal>` are refused, through a type parameter's constraint or an intersection too, and so is a `readonly` field seen again as writable; a `readonly` location is covariant.** Refuse. Oct 5 2026, Kirk and @system_adamic; source: #8vpywxp, #qffy2j8. Spec: The soundness rules (row `adamic/invariant-mutable`, and "Taken together"); Five programs 0.1 refuses, 5. Test: compiler/lower/lower_test.go:170 TestAMutableLocationSeenWiderIsRefused; cohere/internal/lint/rules/adamic/invariant_mutable_test.go:36.
 
 ### Other emptyArray sites in the latent census on main
 

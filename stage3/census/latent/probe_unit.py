@@ -7,9 +7,9 @@ import sys
 source, output = map(lambda name: Path(name).resolve(), sys.argv[1:3])
 output.mkdir(parents=True, exist_ok=True)
 metadata = json.loads((source / 'overlay.json').read_text())
-keys = [key for key in metadata['Replace'] if key.endswith('/internal/load/latent_hook.go')]
+keys = [key for key in metadata['Replace'] if key.endswith('/compiler/load/latent_hook.go')]
 if len(keys) != 1:
-    raise SystemExit('probe: expected exactly one internal/load/latent_hook.go')
+    raise SystemExit('probe: expected exactly one compiler/load/latent_hook.go')
 key = keys[0]
 text = Path(metadata['Replace'][key]).read_text()
 needle = 'func (p *Program) LatentDiagnosticsIn(node *ast.Node) []string {'

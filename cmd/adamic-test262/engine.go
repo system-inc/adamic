@@ -10,7 +10,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 )
 
 // engine owns one checkout's compiler, keyed runtime archive and observation cache. Each worker

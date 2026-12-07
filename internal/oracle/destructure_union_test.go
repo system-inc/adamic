@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/native"
+	"github.com/system-inc/adamic/compiler/native"
 )
 
 var destructureUnionFixtures = []string{"semver", "null", "former_stops", "object", "closure"}

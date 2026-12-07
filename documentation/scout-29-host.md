@@ -18,9 +18,9 @@ landing results. Linux validation is reported separately; macOS is not executed.
 
 ## Result and ownership
 
-Existing native entry points are declared in [prelude.d.ts](../internal/load/prelude.d.ts), lowered in [input.go](../internal/lower/input.go), emitted in [emit_expressions.go](../internal/native/emit_expressions.go), and implemented in [input.c](../internal/native_runtime/c/input.c) and [directory.c](../internal/native_runtime/c/directory.c).
+Existing native entry points are declared in [prelude.d.ts](../compiler/load/prelude.d.ts), lowered in [input.go](../compiler/lower/input.go), emitted in [emit_expressions.go](../compiler/native/emit_expressions.go), and implemented in [input.c](../compiler/native_runtime/c/input.c) and [directory.c](../compiler/native_runtime/c/directory.c).
 
-The shipping native surface is the `'adamic'` file/argument API and one-string console output. **There are no shipping Node `fs`, `path`, `process`, `os`, Buffer, performance or inspector bindings in this base.** Existing file/status/directory/argv primitives are useful partial implementations, not working imports of Node modules. A scratch native-source probe importing `readFileSync` from `node:fs` stops at checker error TS2591. `internal/lower/optional_node_host.go` still returns false for the future Node-host argument-consumption hook.
+The shipping native surface is the `'adamic'` file/argument API and one-string console output. **There are no shipping Node `fs`, `path`, `process`, `os`, Buffer, performance or inspector bindings in this base.** Existing file/status/directory/argv primitives are useful partial implementations, not working imports of Node modules. A scratch native-source probe importing `readFileSync` from `node:fs` stops at checker error TS2591. `compiler/lower/optional_node_host.go` still returns false for the future Node-host argument-consumption hook.
 
 First unblock file reads plus Buffer decoding, then file classification/directory enumeration, startup cwd/identity/argv and exit/output behavior. Emit needs writable-fd/directory operations. Diagnostics makes monotonic timing significant. Watch, tracing and CPU profiling remain separate optional surfaces. Pure tsc path functions in `src/compiler/path.ts` are not Node's `path` module and do not establish native `path.resolve` support.
 
@@ -400,7 +400,7 @@ Branch `runtime/host-exit-clocks`, based on named-fetch `origin/area/runtime` at
 
 ### C contract library binds
 
-[host_runtime.h](../internal/native_runtime/c/host_runtime.h) declares each entry with a short contract; [host_runtime.c](../internal/native_runtime/c/host_runtime.c) implements observations, clock state and metrics. Raw output and immediate termination live beside the existing output buffer in [adamic.c](../internal/native_runtime/c/adamic.c). Inputs are borrowed during calls, owned strings/arrays are released by their caller, and startup argv storage lives for the process lifetime. Observations are called on the language thread; environment mutation from Adamic is not exposed.
+[host_runtime.h](../compiler/native_runtime/c/host_runtime.h) declares each entry with a short contract; [host_runtime.c](../compiler/native_runtime/c/host_runtime.c) implements observations, clock state and metrics. Raw output and immediate termination live beside the existing output buffer in [adamic.c](../compiler/native_runtime/c/adamic.c). Inputs are borrowed during calls, owned strings/arrays are released by their caller, and startup argv storage lives for the process lifetime. Observations are called on the language thread; environment mutation from Adamic is not exposed.
 
 | Entry point                                                | Binding contract                                                                                                                                                                                                                                                                                                                                                                       |
 | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -435,9 +435,9 @@ The layout contract is proved by putting the real bundled lib.d.ts beside both o
 
 ### Source shapes, oracle and mutants
 
-[oracle.mjs](../internal/native/testdata/host-runtime/oracle.mjs) and [harness.c](../internal/native/testdata/host-runtime/harness.c) exercise fixtures 14–20 and 23's source shapes, plus performanceCore's timestamp and sys's memoryUsage().heapUsed paths. They run through the C boundary because Node import binding is library's work. C equivalents preserve the observation order rather than rewrite the host declarations.
+[oracle.mjs](../compiler/native/testdata/host-runtime/oracle.mjs) and [harness.c](../compiler/native/testdata/host-runtime/harness.c) exercise fixtures 14–20 and 23's source shapes, plus performanceCore's timestamp and sys's memoryUsage().heapUsed paths. They run through the C boundary because Node import binding is library's work. C equivalents preserve the observation order rather than rewrite the host declarations.
 
-[TestHostRuntimeContractsAndMutants](../internal/native/host_runtime_test.go) holds stdout/stderr/status, including stdout and stderr sharing one pipe, to Node v24.19.0 in both shipped release and ASan/UBSan builds. Timestamp equality across processes would be false: the clock fixture compares monotonic ordering, progress, fractional precision, fixed origin, epoch agreement and whole Date.now. Native memory is deliberately different from V8: the memory fixture compares names, finite/nonnegative bounds, resident presence and retained backing-store growth; it additionally checks native backing bytes return to baseline after the last view is released.
+[TestHostRuntimeContractsAndMutants](../compiler/native/host_runtime_test.go) holds stdout/stderr/status, including stdout and stderr sharing one pipe, to Node v24.19.0 in both shipped release and ASan/UBSan builds. Timestamp equality across processes would be false: the clock fixture compares monotonic ordering, progress, fractional precision, fixed origin, epoch agreement and whole Date.now. Native memory is deliberately different from V8: the memory fixture compares names, finite/nonnegative bounds, resident presence and retained backing-store growth; it additionally checks native backing bytes return to baseline after the last view is released.
 
 | Shape                           | Runtime/source mutation that the fixture catches                                                                                                                                                                                                                                                                                        |
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -458,12 +458,12 @@ The shared leak checker recognizes only the runtime's terminal intentional-exit 
 
 Required setup ran with GOPROXY, `bash cloud/setup.sh --wasi-sdk`, sourced env, and Node v24.19.0. No whole package was tested. The targeted commands are:
 
-- `go test ./internal/native -run '^TestHostRuntimeContractsAndMutants$' -count=1 -v`
+- `go test ./compiler/native -run '^TestHostRuntimeContractsAndMutants$' -count=1 -v`
 - `go test ./internal/leak_check -run '^TestIntentionalExitIsNarrow$' -count=1`
-- `go test ./internal/native -run '^TestTypedArrayRuntime$' -count=1`
+- `go test ./compiler/native -run '^TestTypedArrayRuntime$' -count=1`
 - `go test ./internal/oracle -run '^TestInputAgreesWithNode$/internal/oracle/testdata/arguments.a$' -count=1`
 - `go test ./internal/oracle -run TestCountsAreRecorded -args -update-counts`
-- `ADAMIC_TEST_WASI=1 go test ./internal/native -run '^TestWASIHostPromises$' -count=1 -v`
+- `ADAMIC_TEST_WASI=1 go test ./compiler/native -run '^TestWASIHostPromises$' -count=1 -v`
 
 All listed checks pass. The 13 compiled runtime mutants disagree with Node only in the intended stdout semantics; the narrow accounting test also catches five malformed/missing-record controls. Linux native sanitizer/leak checks are clean; WASI host-promise ownership checks and their missing-release mutant pass.
 
@@ -477,7 +477,7 @@ commands passed, with complete output in `/tmp/loom-host-*` logs:
 ```text
 go build -p 1 ./...
 go vet -p 1 ./...
-go test -p 1 -parallel 1 -count=1 -timeout 90s -v ./internal/native -run '^TestHostRuntimeContractsAndMutants$/sanitized=|^TestHostRuntimeContractsAndMutants$/mutant-1-exit$|^TestTypedArrayRuntime$'
+go test -p 1 -parallel 1 -count=1 -timeout 90s -v ./compiler/native -run '^TestHostRuntimeContractsAndMutants$/sanitized=|^TestHostRuntimeContractsAndMutants$/mutant-1-exit$|^TestTypedArrayRuntime$'
   package 32.865s; host contracts 27.66s; typed arrays 5.19s
 go test -p 1 -parallel 1 -count=1 -timeout 90s -v ./internal/leak_check -run '^TestIntentionalExitIsNarrow$'
   teardown classification 0.002s

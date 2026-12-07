@@ -65,7 +65,7 @@ changed. Allocations/frees/retains/releases/peak/regions:
 | union   | 22/22/10/29/13/0 |
 
 Setup's first run overlapped file edits and failed with
-internal/lower/object.go:269:20: l.literalArrayElement undefined. Retrying after
+compiler/lower/object.go:269:20: l.literalArrayElement undefined. Retrying after
 all files were present passed: Go ready 0.024s, Node 0.027s, submodules 0.056s,
 markdown dependencies 0.080s, clang 0.174s, build 25.975s, cache warm 26.125s,
 done 26.153s. nproc is 5 and cpu.max is 400000 100000, a four-CPU quota.
@@ -75,11 +75,11 @@ Go 1.27.1, clang 20.1.8 and Node 24.19.0; environment sourced from
 All test output is redirected to logs. Commands:
 
 ```sh
-go test ./internal/lower -run 'TestNestedEmptyArrayElementKinds|TestEmptyLiteralGenericReturnUsesSamePath' -count=1 -v
+go test ./compiler/lower -run 'TestNestedEmptyArrayElementKinds|TestEmptyLiteralGenericReturnUsesSamePath' -count=1 -v
 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run 'TestNativeAgreesWithNode/internal/oracle/testdata/array_literal_empty_' -count=1 -v -timeout 30m
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -timeout 30m -args -update-counts
-ADAMIC_GATE_UNCACHED=1 go test ./internal/lower ./internal/oracle -count=1 -timeout 30m
-go test -overlay=/tmp/empty-literal-wrong-kind-overlay.json ./internal/lower -run 'TestNestedEmptyArrayElementKinds|TestEmptyLiteralGenericReturnUsesSamePath' -count=1 -v
+ADAMIC_GATE_UNCACHED=1 go test ./compiler/lower ./internal/oracle -count=1 -timeout 30m
+go test -overlay=/tmp/empty-literal-wrong-kind-overlay.json ./compiler/lower -run 'TestNestedEmptyArrayElementKinds|TestEmptyLiteralGenericReturnUsesSamePath' -count=1 -v
 ADAMIC_GATE_UNCACHED=1 go test -overlay=/tmp/empty-literal-wrong-kind-overlay.json ./internal/oracle -run 'TestNativeAgreesWithNode/internal/oracle/testdata/array_literal_empty_first' -count=1 -v -timeout 30m
 gofmt -l cmd internal
 go vet ./...

@@ -111,7 +111,7 @@ stage3/drivers/parser/evidence/.
 
 The four predicate headers still promise an unproven predicate refusal under
 R-T80. Their observed results do not authorize retiring those promises. Reviewed
-`git log -- internal/lower/predicates.go` and `internal/lower` history, including
+`git log -- compiler/lower/predicates.go` and `compiler/lower` history, including
 `36a286b0a`, `a85a9cb19`, `bde00304d`, `6feee11b6`, and `0ee00f60c`.
 The last explicitly preserves `.a` refusal. These are history leads, not a
 measured first-checking commit. **Did not bisect** any of the four: identifying

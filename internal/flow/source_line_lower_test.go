@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/system-inc/adamic/compiler/load"
+	"github.com/system-inc/adamic/compiler/lower"
 	"github.com/system-inc/adamic/internal/flow"
-	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
 )
 
 func TestDebugIrFlow(test *testing.T) {

@@ -127,17 +127,17 @@ nproc=5, CPU quota 4, Go 1.27.1, clang 20.1.8, Node 24.19.0. The environment
 Final restored commands and logs:
 
 ```text
-go test ./internal/lower -count=1 -timeout 30m
+go test ./compiler/lower -count=1 -timeout 30m
   PASS 14.828s, /tmp/enum-init-lower-final.log
 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run 'TestEnumInitialization|TestNativeAgreesWithNode/.*(namespaces|enum-init-reach)' -count=1
   PASS 4.817s, /tmp/enum-init-oracle-restored.log
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -timeout 30m -args -update-counts
   PASS 20.099s, /tmp/enum-init-counts-final.log
-go test ./internal/lower -run 'TestEnumInitialization|TestEnumNamespaceSharedCycle' -count=1 -v
+go test ./compiler/lower -run 'TestEnumInitialization|TestEnumNamespaceSharedCycle' -count=1 -v
   PASS 0.503s, /tmp/enum-init-shared-graph.log
-go vet ./internal/lower ./internal/oracle
+go vet ./compiler/lower ./internal/oracle
   PASS, /tmp/enum-init-vet.log empty
-gofmt -l internal/lower internal/oracle
+gofmt -l compiler/lower internal/oracle
   /tmp/enum-init-format.log empty
 git diff --check
   /tmp/enum-init-whitespace.log empty
@@ -147,7 +147,7 @@ Every test command redirected output to its log file. The full repository gate
 was not run. Final fetch confirms main f4efdd23 is an ancestor of this branch.
 Only codex/enum-init-reach is pushed; no main/area push or pull request.
 
-Manual files: internal/lower/lowering_enum_initialization.go, enums_test.go, expression.go,
+Manual files: compiler/lower/lowering_enum_initialization.go, enums_test.go, expression.go,
 namespaces.go, namespaces_call_graph.go, refusals.go;
 new literal_callable_branch.go and enum_initialization_reach_test.go;
 new internal/oracle/enum_initialization_reach_test.go;

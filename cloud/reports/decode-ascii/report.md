@@ -43,12 +43,12 @@ Logs: cache-only-oracle.log, cache-combined-oracle.log, cache-native-gate.log, c
 
 ```bash
 source /workspace/adamic-tools/env.sh
-ADAMIC_TEST_WASI=1 go test ./internal/native -run "^TestDecodeASCII$" -count=1 -v -timeout 30m > /tmp/decode-ascii/cache-only-oracle.log 2>&1
-python3 internal/native/decode_ascii/mutants.py > /tmp/decode-ascii/cache-mutants.log 2>&1
+ADAMIC_TEST_WASI=1 go test ./compiler/native -run "^TestDecodeASCII$" -count=1 -v -timeout 30m > /tmp/decode-ascii/cache-only-oracle.log 2>&1
+python3 compiler/native/decode_ascii/mutants.py > /tmp/decode-ascii/cache-mutants.log 2>&1
 git fetch origin codex/string-views codex/wasm-requests-profile
 bash cloud/reports/decode-ascii/build.sh > /tmp/decode-ascii/cache-prepare.log 2>&1
 python3 cloud/reports/decode-ascii/cache-build.py > /tmp/decode-ascii/cache-build.log 2>&1
-ADAMIC_DECODE_RUNTIME=/tmp/decode-ascii/cache-combined-runtime ADAMIC_TEST_WASI=1 go test ./internal/native -run "^TestDecodeASCII$" -count=1 -v -timeout 30m > /tmp/decode-ascii/cache-combined-oracle.log 2>&1
+ADAMIC_DECODE_RUNTIME=/tmp/decode-ascii/cache-combined-runtime ADAMIC_TEST_WASI=1 go test ./compiler/native -run "^TestDecodeASCII$" -count=1 -v -timeout 30m > /tmp/decode-ascii/cache-combined-oracle.log 2>&1
 # After all other work finishes:
 ADAMIC_DECODE_RESULTS=cloud/reports/decode-ascii/cache-results.json node --disable-warning=ExperimentalWarning cloud/reports/decode-ascii/measure.mjs measure > /tmp/decode-ascii/cache-measure.log 2>&1
 ```
@@ -67,7 +67,7 @@ Best rates: Wasm 8,376 -> 8,610 req/s, native 11,808 -> 11,732; decode after 1.9
 
 **Change and correctness argument**
 
-Base: `4d86c305dda261768b35687d199c1b2188c7ab71`, fetched explicitly from `origin/area/runtime` because this clone normally fetches only main. Claim-only commit: `54ec0b1`. The implementation is local to `decode` and a new private `ascii_prefix` helper in `internal/native/runtime/input.c`. No header, compiler, emitter, ownership, string cache or other runtime source changed.
+Base: `4d86c305dda261768b35687d199c1b2188c7ab71`, fetched explicitly from `origin/area/runtime` because this clone normally fetches only main. Claim-only commit: `54ec0b1`. The implementation is local to `decode` and a new private `ascii_prefix` helper in `compiler/native/runtime/input.c`. No header, compiler, emitter, ownership, string cache or other runtime source changed.
 
 The helper loads eight-byte words with `memcpy` only when `length - offset >= sizeof(uint64_t)`. The repeated high-bit mask is endian independent; memcpy supports unaligned pointers without violating aliasing or alignment rules, including wasm32. The scalar tail stops at the first byte >= 0x80. Offsets remain <= length throughout, so neither loop reads past the buffer. Empty inputs cause no input load or copy.
 
@@ -75,7 +75,7 @@ Every scanned byte is ASCII, including NUL, and WHATWG decoding preserves those 
 
 **Oracle and corpus coverage**
 
-`internal/native/decode_ascii/baseline.c` snapshots the original decoder portion of input.c from the runtime base, with only the exported entry point renamed. It remains a separate translation unit with the old implementation. `corpus.mjs` uses Node `Buffer.toString("utf8")`, re-encodes the result as UTF-8 and emits binary oracle records. For every record it additionally compares the full ASCII-wrapped byte input to Node for each run length 0..64, with and without a trailing ASCII run. Pointer alignment does not change the input bytes or the Node expected output.
+`compiler/native/decode_ascii/baseline.c` snapshots the original decoder portion of input.c from the runtime base, with only the exported entry point renamed. It remains a separate translation unit with the old implementation. `corpus.mjs` uses Node `Buffer.toString("utf8")`, re-encodes the result as UTF-8 and emits binary oracle records. For every record it additionally compares the full ASCII-wrapped byte input to Node for each run length 0..64, with and without a trailing ASCII run. Pointer alignment does not change the input bytes or the Node expected output.
 
 `probe.c` expands each of 92,014 records at allocation offsets 0..7, ASCII prefix runs 0..64, and both suffix variants. That is 95,694,560 runtime calls per target, plus an equal number of original-decoder calls. Every result is compared byte for byte to Node and the original decoder. Each input allocation ends exactly at input[length], so native ASan detects tail word over-reads. Outputs and inputs are released on both success and comparison failure.
 
@@ -158,11 +158,11 @@ All test output went to log files; no test process was piped to head or tail. Fi
 
 ```bash
 source /workspace/adamic-tools/env.sh
-ADAMIC_TEST_WASI=1 go test ./internal/native -run "^TestDecodeASCII$" -count=1 -v -timeout 30m > /tmp/decode-ascii/oracle-final.log 2>&1
+ADAMIC_TEST_WASI=1 go test ./compiler/native -run "^TestDecodeASCII$" -count=1 -v -timeout 30m > /tmp/decode-ascii/oracle-final.log 2>&1
 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run "^(TestNativeAgreesWithNode|TestInputAgreesWithNode)$" -count=1 -timeout 30m > /tmp/decode-ascii/native-gate.log 2>&1
 ADAMIC_ORACLE_WASI=1 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run "^TestWASI" -count=1 -timeout 30m > /tmp/decode-ascii/wasi-oracle.log 2>&1
-ADAMIC_TEST_WASI=1 PATH=/workspace/adamic-tools/wasi-sdk/bin:$PATH go test ./internal/native -run "^TestWASI$" -count=1 -v -timeout 30m > /tmp/decode-ascii/wasi-integration.log 2>&1
-python3 internal/native/decode_ascii/mutants.py > /tmp/decode-ascii/mutants.log 2>&1
+ADAMIC_TEST_WASI=1 PATH=/workspace/adamic-tools/wasi-sdk/bin:$PATH go test ./compiler/native -run "^TestWASI$" -count=1 -v -timeout 30m > /tmp/decode-ascii/wasi-integration.log 2>&1
+python3 compiler/native/decode_ascii/mutants.py > /tmp/decode-ascii/mutants.log 2>&1
 go vet ./... > /tmp/decode-ascii/vet-final.log 2>&1
 gofmt -l cmd internal > /tmp/decode-ascii/gofmt-final.log
 git diff --check

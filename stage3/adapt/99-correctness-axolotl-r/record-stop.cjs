@@ -37,7 +37,7 @@ console.log(
             lines: owner.split(/\r?\n/).length,
             sha256: crypto.createHash('sha256').update(owner).digest('hex'),
             refusal: {
-                file: 'internal/lower/cast_proof.go',
+                file: 'compiler/lower/cast_proof.go',
                 function: 'castProof',
                 line: 197,
                 reasonConstructionLine: 188,

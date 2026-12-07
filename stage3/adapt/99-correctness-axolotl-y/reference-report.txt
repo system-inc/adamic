@@ -67,7 +67,7 @@ export function combine<T extends {}>(xs: T | T[] | undefined, ys: T | T[] | und
 /**
 ```
 
-The stop is line 966, column 72: the first argument `xs` in `append(xs, ys)`. The exact reason is assembled by `wideningRefusal` in `internal/lower/invariance.go:715`, with `Refused` returned at line 729. `reason-grep.txt` retains the grep hits and `invariance.go.txt` retains lines 699-730. These are the compiler files at 7e3c0682.
+The stop is line 966, column 72: the first argument `xs` in `append(xs, ys)`. The exact reason is assembled by `wideningRefusal` in `compiler/lower/invariance.go:715`, with `Refused` returned at line 729. `reason-grep.txt` retains the grep hits and `invariance.go.txt` retains lines 699-730. These are the compiler files at 7e3c0682.
 
 ## Reproduction and evidence
 

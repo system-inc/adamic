@@ -12,25 +12,25 @@ def mutant(name, relative, before, after, pattern, evidence):
     try:
         subject.write_text(original.replace(before, after, 1))
         with log.open('w') as output:
-            result = subprocess.run(['go', 'test', './internal/lower' if name in ('unreaching', 'no-memo') else './internal/oracle', '-run', pattern, '-count=1', '-v'], cwd=root, stdout=output, stderr=subprocess.STDOUT, timeout=120)
+            result = subprocess.run(['go', 'test', './compiler/lower' if name in ('unreaching', 'no-memo') else './internal/oracle', '-run', pattern, '-count=1', '-v'], cwd=root, stdout=output, stderr=subprocess.STDOUT, timeout=120)
         observed = log.read_text()
         assert result.returncode != 0 and evidence in observed and 'build failed' not in observed, observed
         print(name, 'caught:', evidence, log)
     finally:
         subject.write_text(original)
 
-mutant('unreaching', 'internal/lower/namespace_call_graph.go',
+mutant('unreaching', 'compiler/lower/namespace_call_graph.go',
        '\t\t\tif declaration := graph.lowering.namespaceRuntimeEnum(node); declaration != nil {\n\t\t\t\tentry.reads[declaration] = node\n\t\t\t}\n', '',
        '^TestEnumInitializationReach/reaching-', 'pending enum read on line 2 must stay refused: <nil>')
-mutant('no-memo', 'internal/lower/namespace_call_graph.go',
+mutant('no-memo', 'compiler/lower/namespace_call_graph.go',
        'if cached := graph.functions[function]; cached != nil {',
        'if cached := graph.functions[function]; cached != nil && cached.active {',
        '^TestEnumInitializationGraphMemo/12$', 'nonlinear enum function walks: got 8191, want 13')
-mutant('no-readiness', 'internal/lower/lowering_locals.go',
+mutant('no-readiness', 'compiler/lower/lowering_locals.go',
        'Checked:   lowering.result.Locals[local].NamespaceState || lowering.checkedModuleRead(node, local)',
        'Checked:   (lowering.result.Locals[local].NamespaceState || lowering.checkedModuleRead(node, local)) && lowering.namespaceRuntimeEnum(node) == nil',
        '^TestEnumInitializationUnknownPinned$', '--- FAIL: TestEnumInitializationUnknownPinned')
-mutant('wrong-callable-branch', 'internal/lower/lowering_literal_callable_branch.go',
+mutant('wrong-callable-branch', 'compiler/lower/lowering_literal_callable_branch.go',
        'case ast.KindTrueKeyword:\n\t\treturn expression.WhenTrue',
        'case ast.KindTrueKeyword:\n\t\treturn expression.WhenFalse',
        '^TestEnumInitializationNode/callable-selection$', 'stdout differs')

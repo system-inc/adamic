@@ -7,7 +7,7 @@
     "argument": "arg in hasProperty(arg, p)",
     "kind": "NotYet",
     "reason": "a non-object representation passed through an opaque object parameter",
-    "loweringFile": "internal/lower/detached_own.go",
+    "loweringFile": "compiler/lower/detached_own.go",
     "loweringFunction": "(*lowering).detachedOwnRefusal",
     "loweringFunctionLine": 69,
     "loweringLine": 94,

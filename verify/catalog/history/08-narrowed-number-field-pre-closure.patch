@@ -1,5 +1,5 @@
---- a/internal/lower/object.go
-+++ b/internal/lower/object.go
+--- a/compiler/lower/object.go
++++ b/compiler/lower/object.go
 @@ -458,20 +458,6 @@ func (l *lowering) property(node *ast.Node) (ir.Expression, error) {
  			return nil, err
  		}

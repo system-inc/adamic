@@ -1,6 +1,6 @@
 package fresh
 
-import "github.com/system-inc/adamic/internal/ir"
+import "github.com/system-inc/adamic/compiler/ir"
 
 func (analysis *analysis) recordCall(call ir.RecordCall) value {
 	arguments := make([]value, len(call.Arguments))

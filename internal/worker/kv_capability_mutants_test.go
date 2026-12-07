@@ -5,7 +5,7 @@ import "testing"
 var kvCapabilityMutants = []workerMutation{
 	{
 		"kv-slot-symbol",
-		"internal/lower/worker_environment_rules.go",
+		"compiler/lower/worker_environment_rules.go",
 		`(!kvOnly && rules.exact(subjectType)) || rules.kv(subjectType)`,
 		`(!kvOnly && rules.exact(subjectType))`,
 		"TestWorkerKvCapabilityStops/let",
@@ -13,7 +13,7 @@ var kvCapabilityMutants = []workerMutation{
 	},
 	{
 		"kv-function-value",
-		"internal/lower/worker_environment_rules.go",
+		"compiler/lower/worker_environment_rules.go",
 		`if rules.kvFunction(symbol) {`,
 		`if false && rules.kvFunction(symbol) {`,
 		"TestWorkerKvCapabilityStops/callback",
@@ -21,7 +21,7 @@ var kvCapabilityMutants = []workerMutation{
 	},
 	{
 		"kv-registration",
-		"internal/lower/lowering_library_node.go",
+		"compiler/lower/lowering_library_node.go",
 		`if load.WorkerKv(lowering.checker, proven) {`,
 		`if false && load.WorkerKv(lowering.checker, proven) {`,
 		"TestWorkerKvCapabilityStops/object_literal",
@@ -47,7 +47,7 @@ var kvCapabilityMutants = []workerMutation{
 	},
 	{
 		"kv-suspended",
-		"internal/lower/worker_environment_rules.go",
+		"compiler/lower/worker_environment_rules.go",
 		`if kvSuspendedError := rules.kvSuspended(node); kvSuspendedError != nil {`,
 		`if kvSuspendedError := rules.kvSuspended(node); false && kvSuspendedError != nil {`,
 		"TestWorkerKvSuspendedResultsWait/held_promise",
@@ -55,7 +55,7 @@ var kvCapabilityMutants = []workerMutation{
 	},
 	{
 		"kv-suspended-callee",
-		"internal/lower/worker_environment_rules.go",
+		"compiler/lower/worker_environment_rules.go",
 		`if !handsBinding || !rules.suspendedResult(rules.lowering.checker.GetTypeAtLocation(node)) {`,
 		`if !handsBinding || !rules.suspendedResult(rules.lowering.checker.GetTypeAtLocation(node)) ||` +
 			` ast.SkipParentheses(node.Expression()).Kind != ast.KindIdentifier {`,

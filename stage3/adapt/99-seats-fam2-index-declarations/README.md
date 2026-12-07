@@ -11,7 +11,7 @@ stays declarations?: Declaration[]. This is a type-only change with
 byte-identical JavaScript.
 
 The original refusal is the mutable-array case in
-internal/lower/invariance.go:1917-1918, returned at :1935. The base probe
+compiler/lower/invariance.go:1917-1918, returned at :1935. The base probe
 reproduces it and the road probe agrees with Node. This is one
 refusal-scan site and zero lowering-phase sites by the task's table.
 It is outside the first stops of createTypeChecker.

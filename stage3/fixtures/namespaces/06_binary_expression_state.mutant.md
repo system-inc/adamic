@@ -8,7 +8,7 @@ go test -count=1 ./stage3/fixtures/ exit 0, no FAIL lines.
 Main c1e9379e, the same, exit 0. The isolated reruns of TestProduct_FixtureOracleHook and
 TestHostConfigurationFixtureReaders pass at both shas (their whole-package timeouts were load).
 
-## Mutant: rule G undone, internal/lower/invariance.go from main c1e9379e (expected red)
+## Mutant: rule G undone, compiler/lower/invariance.go from main c1e9379e (expected red)
 
 go test -count=1 -run 'TestFixturesNamespaces' -v ./stage3/fixtures/ exit 1
 --- FAIL: TestFixturesNamespaces/namespaces/06_binary_expression_state.a/stage0

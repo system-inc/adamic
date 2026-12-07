@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 const recordSeenAsIntersectionDirectory = "internal/oracle/testdata/record_seen_as_intersection"

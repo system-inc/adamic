@@ -8,11 +8,11 @@ ok  	github.com/system-inc/adamic/cmd/adamic-test262	75.959s
 ok  	github.com/system-inc/adamic/internal/flow	92.612s
 ok  	github.com/system-inc/adamic/internal/fresh	14.520s
 ok  	github.com/system-inc/adamic/internal/fuzz	5.294s
-?   	github.com/system-inc/adamic/internal/ir	[no test files]
-?   	github.com/system-inc/adamic/internal/javascript	[no test files]
-ok  	github.com/system-inc/adamic/internal/load	1.527s
-ok  	github.com/system-inc/adamic/internal/lower	15.167s
-ok  	github.com/system-inc/adamic/internal/native	232.685s
+?   	github.com/system-inc/adamic/compiler/ir	[no test files]
+?   	github.com/system-inc/adamic/compiler/javascript	[no test files]
+ok  	github.com/system-inc/adamic/compiler/load	1.527s
+ok  	github.com/system-inc/adamic/compiler/lower	15.167s
+ok  	github.com/system-inc/adamic/compiler/native	232.685s
 ok  	github.com/system-inc/adamic/internal/oracle	201.524s
 ok  	github.com/system-inc/adamic/internal/regexp	4.185s
 ok  	github.com/system-inc/adamic/internal/unicodeproperties	705.404s

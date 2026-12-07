@@ -3,8 +3,8 @@ package fresh
 import (
 	"slices"
 
+	"github.com/system-inc/adamic/compiler/ir"
 	"github.com/system-inc/adamic/internal/flow"
-	"github.com/system-inc/adamic/internal/ir"
 )
 
 // An object's layout holds a slot for an optional field its factory writes, on any path, inside the

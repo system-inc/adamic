@@ -2,8 +2,8 @@ package fresh
 
 import (
 	"fmt"
+	"github.com/system-inc/adamic/compiler/ir"
 	"github.com/system-inc/adamic/internal/flow"
-	"github.com/system-inc/adamic/internal/ir"
 	"reflect"
 	"sort"
 	"strings"

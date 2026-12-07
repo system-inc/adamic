@@ -29,13 +29,13 @@ import (
 	"runtime/debug"
 	"strings"
 
-	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/javascript"
-	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
-	"github.com/system-inc/adamic/internal/native"
+	"github.com/system-inc/adamic/compiler/ir"
+	"github.com/system-inc/adamic/compiler/javascript"
+	"github.com/system-inc/adamic/compiler/load"
+	"github.com/system-inc/adamic/compiler/lower"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/toolchain"
 	"github.com/system-inc/adamic/internal/platform"
-	"github.com/system-inc/adamic/internal/toolchain"
 )
 
 const usage = `usage:
@@ -231,7 +231,7 @@ var releaseVersion string
 var releaseCommit string
 
 // writeVersion names what a bug report needs, a line each: the version and commit adamic was built from, the Go that
-// built it, and the clang a native build would run, resolved by toolchain.Path as internal/native's runtimeInputs
+// built it, and the clang a native build would run, resolved by toolchain.Path as compiler/native's runtimeInputs
 // resolves it. A clang that can't be found or run is its own line, never a failure, since a report is most wanted where
 // the toolchain is broken. The lines are written in one write, whose error it returns.
 func writeVersion(output io.Writer) error {

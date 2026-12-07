@@ -1,7 +1,7 @@
 package oracle
 
 import (
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/lower"
 	"os"
 	"path/filepath"
 	"testing"
@@ -218,7 +218,7 @@ func TestCallbackWideningOptionalObjectMap(test *testing.T) {
 
 func TestCallbackWideningUnrepresentedParameter(test *testing.T) {
 	test.Parallel()
-	path, absolutePathError := filepath.Abs("../lower/testdata/callback_widening/array_structural.a")
+	path, absolutePathError := filepath.Abs("../../compiler/lower/testdata/callback_widening/array_structural.a")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}

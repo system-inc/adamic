@@ -86,13 +86,13 @@ type Call struct {
 
 baseTree = {
     "go.mod": "module example\n",
-    "internal/lower/lower.go": lowerSource,
-    "internal/lower/lower_test.go": "package lower\n",
-    "internal/lower/calls.go": "package lower\n\nfunc calls() {}\n",
-    "internal/ir/ir.go": irSource,
-    "internal/native/emit.go": "package native\n",
-    "internal/native_runtime/runtime.go": "package native_runtime\n",
-    "internal/build_cache/cache.go": "package build_cache\n",
+    "compiler/lower/lower.go": lowerSource,
+    "compiler/lower/lower_test.go": "package lower\n",
+    "compiler/lower/calls.go": "package lower\n\nfunc calls() {}\n",
+    "compiler/ir/ir.go": irSource,
+    "compiler/native/emit.go": "package native\n",
+    "compiler/native_runtime/runtime.go": "package native_runtime\n",
+    "compiler/build_cache/cache.go": "package build_cache\n",
     "internal/oracle/oracle_test.go": "package oracle\n",
     "stage3/census/latent/pass_ledger.go.txt": 'var latentPostLoweringSteps = []latent.PassStep{\n\t{Name: "finishClassCalls"},\n\t{Name: "certifySourceSlots"},\n}\n',
     "stage3/census/latent/state_copy/ir_fields.go": 'package main\n\nvar irSpecFields = map[string]irFieldPolicy{\n\t"Program.Main": {},\n}\n',
@@ -273,35 +273,35 @@ class SubmitGatesTests(unittest.TestCase):
         self.assertEqual(self.owed(report), {"format", "touched-packages-whole", "compilercensus", "parallelcensus"})
 
     def test_compiler_change(self):
-        self.assertFires({"internal/native/emit.go": "package native\n\nvar emitted = 1\n"}, "compiler-change", "native-whole-wasi")
-        self.assertQuiet({"internal/native_runtime/runtime.go": "package native_runtime\n\nvar x = 1\n"}, "compiler-change")
-        self.assertQuiet({"internal/lower/lower_test.go": "package lower\n\nvar x = 1\n"}, "compiler-change")
+        self.assertFires({"compiler/native/emit.go": "package native\n\nvar emitted = 1\n"}, "compiler-change", "native-whole-wasi")
+        self.assertQuiet({"compiler/native_runtime/runtime.go": "package native_runtime\n\nvar x = 1\n"}, "compiler-change")
+        self.assertQuiet({"compiler/lower/lower_test.go": "package lower\n\nvar x = 1\n"}, "compiler-change")
 
     def test_a_compiler_change_owes_lower_subpackages_beside_lower(self):
-        report = self.assertFires({"internal/native/emit.go": "package native\n\nvar emitted = 1\n"}, "compiler-change",
+        report = self.assertFires({"compiler/native/emit.go": "package native\n\nvar emitted = 1\n"}, "compiler-change",
                                   "lower-subpackages-whole")
         self.assertIn("lower-whole", self.owed(report))
 
     def test_lower_subpackages_whole_runs_every_package_under_lower_but_lower(self):
         # Its list is go's own, read at the head, so a subpackage added later needs no new recipe; lower-whole keeps
-        # ./internal/lower/ alone, byte for byte, so its jobs still count (#ezmc8kq).
+        # ./compiler/lower/ alone, byte for byte, so its jobs still count (#ezmc8kq).
         recipe = (Cloud / "gates" / "lower-subpackages-whole.sh").read_text()
-        self.assertIn("go list -f '{{.Dir}}' ./internal/lower/... ", recipe)
-        self.assertIn("grep -v '^\\./internal/lower$'", recipe)
+        self.assertIn("go list -f '{{.Dir}}' ./compiler/lower/... ", recipe)
+        self.assertIn("grep -v '^\\./compiler/lower$'", recipe)
         self.assertIn('gate_products "${gatePackages[@]}"', recipe)
         self.assertIn('gate_go_test lower-subpackages-whole "${gatePackages[@]/%//}"', recipe)
         whole = (Cloud / "gates" / "lower-whole.sh").read_text().splitlines()
-        self.assertIn("gate_go_test lower-whole ./internal/lower/", whole)
+        self.assertIn("gate_go_test lower-whole ./compiler/lower/", whole)
 
     def test_refusal_added(self):
-        self.assertFires({"internal/lower/calls.go": "package lower\n\nfunc calls() error { return &Refused{} }\n"},
+        self.assertFires({"compiler/lower/calls.go": "package lower\n\nfunc calls() error { return &Refused{} }\n"},
                          "refusal-added", "oracle-whole")
-        self.assertQuiet({"internal/lower/lower_test.go": "package lower\n\nvar x = &Refused{}\n"}, "refusal-added")
+        self.assertQuiet({"compiler/lower/lower_test.go": "package lower\n\nvar x = &Refused{}\n"}, "refusal-added")
 
     def test_the_whole_fixture_gate_follows_compiler_changes_and_refusals(self):
         owed = ("stage3-fixtures-whole",)
         for rule, files in (
-            ("compiler-change", {"internal/native/emit.go": "package native\n\nvar emitted = 1\n"}),
+            ("compiler-change", {"compiler/native/emit.go": "package native\n\nvar emitted = 1\n"}),
             ("refusal-added", {"internal/example/example.go": "package example\n\nvar stop = &Refused{}\n"}),
         ):
             with self.subTest(rule=rule):
@@ -323,22 +323,22 @@ class SubmitGatesTests(unittest.TestCase):
         self.assertTrue(set(owed).isdisjoint(self.owed(quiet)))
 
     def test_lower_tests_fire(self):
-        self.assertFires({"internal/lower/lower_test.go": "package lower\n\nvar x = 1\n"}, "lower-tests-or-pass", "ir-whole")
-        self.assertQuiet({"internal/lower/calls.go": "package lower\n\nfunc calls() { _ = 1 }\n"}, "lower-tests-or-pass")
+        self.assertFires({"compiler/lower/lower_test.go": "package lower\n\nvar x = 1\n"}, "lower-tests-or-pass", "ir-whole")
+        self.assertQuiet({"compiler/lower/calls.go": "package lower\n\nfunc calls() { _ = 1 }\n"}, "lower-tests-or-pass")
 
     def test_pass_list_body_changed_by_text(self):
         added = lowerSource.replace("\tlowering.finishClassCalls()\n", "\tlowering.finishClassCalls()\n\tlowering.checkWorkers()\n")
-        report = self.assertFires({"internal/lower/lower.go": added}, "pass-added", "latent-whole")
-        self.assertIn("internal/lower/lower.go changed", report["fired"]["pass-added"])
+        report = self.assertFires({"compiler/lower/lower.go": added}, "pass-added", "latent-whole")
+        self.assertIn("compiler/lower/lower.go changed", report["fired"]["pass-added"])
         row = self.rows(report)["pass-ledger-row"]
         self.assertFalse(row["satisfied"])
         self.assertIn("checkWorkers (not named)", row["why"])
         # A comment is a change: the file is read byte for byte
         commented = lowerSource.replace("\treturn lowerWithElementKey(options)\n", "\t// forwards\n\treturn lowerWithElementKey(options)\n")
-        self.assertFires({"internal/lower/lower.go": commented}, "pass-added")
+        self.assertFires({"compiler/lower/lower.go": commented}, "pass-added")
         # Any change to the file fires, even to a function the pass lists never name: no span is selected
         elsewhere = lowerSource.replace("func (l *lowering) finishClassCalls() {}", "func (l *lowering) finishClassCalls() { _ = l }")
-        self.assertFires({"internal/lower/lower.go": elsewhere}, "pass-added")
+        self.assertFires({"compiler/lower/lower.go": elsewhere}, "pass-added")
 
     def test_a_declaration_shaped_comment_hides_no_change(self):
         # review-r round 3: a block comment before the real lowerTarget holds a column-zero line shaped like its
@@ -346,17 +346,17 @@ class SubmitGatesTests(unittest.TestCase):
         # change is unseen. Both sides compile; only the real body changes.
         base = ("package lower\n\n/*\nfunc lowerTarget() is where lowering starts, read before the passes\n*/\n"
                 "func lowerChecked() {}\n\nfunc lowerTarget() (result int) {\n\tresult = 1\n\treturn\n}\n")
-        first = self.commit({"internal/lower/lower.go": base})
-        head = self.commit({"internal/lower/lower.go": base.replace("\tresult = 1\n", "\tresult = 2\n")}, parent=first)
+        first = self.commit({"compiler/lower/lower.go": base})
+        head = self.commit({"compiler/lower/lower.go": base.replace("\tresult = 1\n", "\tresult = 2\n")}, parent=first)
         report = self.judge(head, main=first)
         for rule in ("pass-added", "lower-tests-or-pass"):
             self.assertIn(rule, report["fired"], report["fired"])
-        self.assertIn("internal/lower/lower.go changed", report["fired"]["pass-added"])
+        self.assertIn("compiler/lower/lower.go changed", report["fired"]["pass-added"])
         self.assertTrue({"latent-whole", "ir-whole"} <= self.owed(report), self.owed(report))
         # A pass list moved to another file of the package is still read there, by its name in that file's bytes
-        moved = self.commit({"internal/lower/entry.go": "package lower\n\n// lowerTarget's passes live here now\nvar entry = 1\n"})
+        moved = self.commit({"compiler/lower/entry.go": "package lower\n\n// lowerTarget's passes live here now\nvar entry = 1\n"})
         self.assertIn("pass-added", self.judge(moved)["fired"])
-        self.assertIn("internal/lower/entry.go changed and holds the word lowerTarget", self.judge(moved)["fired"]["pass-added"])
+        self.assertIn("compiler/lower/entry.go changed and holds the word lowerTarget", self.judge(moved)["fired"]["pass-added"])
 
     def test_a_unicode_statement_split_fires(self):
         # review-r round 2's pair, both forms gofmt-clean and compiling: one assignment of a nested call's result, against
@@ -365,20 +365,20 @@ class SubmitGatesTests(unittest.TestCase):
         base = ("package lower\n\nfunc α(callback func()) func() int { return func() int { return 1 } }\n\n"
                 "func lowerChecked() {}\n\n"
                 "func lowerTarget() (result any) {\n\tf := func() {}\n\tresult = α(f)()\n\treturn\n}\n")
-        first = self.commit({"internal/lower/lower.go": base})
+        first = self.commit({"compiler/lower/lower.go": base})
         split = base.replace("\tresult = α(f)()\n", "\tresult = α\n\t(f)()\n")
         self.assertEqual(re.sub(r"\s+", "", split), re.sub(r"\s+", "", base))
-        head = self.commit({"internal/lower/lower.go": split}, parent=first)
+        head = self.commit({"compiler/lower/lower.go": split}, parent=first)
         report = self.judge(head, main=first)
         self.assertIn("pass-added", report["fired"], report["fired"])
-        self.assertIn("internal/lower/lower.go changed", report["fired"]["pass-added"])
+        self.assertIn("compiler/lower/lower.go changed", report["fired"]["pass-added"])
         self.assertTrue({"latent-whole", "ir-whole"} <= self.owed(report))
 
     def test_inserted_semicolons_split_a_statement(self):
         # review-r's pair: one return of a call against a bare return and then a call, the same tokens but for the
         # semicolon Go inserts at the line end, one statement against two
         split = lowerSource.replace("\treturn lowerWithElementKey(options)\n", "\treturn\n\tlowerWithElementKey(options)\n")
-        report = self.assertFires({"internal/lower/lower.go": split}, "pass-added")
+        report = self.assertFires({"compiler/lower/lower.go": split}, "pass-added")
         self.assertTrue({"latent-whole", "ir-whole"} <= self.owed(report), self.owed(report))
         self.assertEqual([token[1] for token in gates.go_tokens("return\nf()\n")], ["return", ";", "f", "(", ")", ";"])
         self.assertEqual([token[1] for token in gates.go_tokens("return f()\n")], ["return", "f", "(", ")", ";"])
@@ -388,44 +388,44 @@ class SubmitGatesTests(unittest.TestCase):
         # added line can open or close a comment around unchanged calls), so the row is the accepter's read
         added = lowerSource.replace("\tlowering.finishClassCalls()\n", "\tlowering.finishClassCalls()\n\tcheckWorkers(lowering)\n")
         ledger = baseTree["stage3/census/latent/pass_ledger.go.txt"][:-2] + '\t{Name: "checkWorkers"},\n}\n'
-        head = self.commit({"internal/lower/lower.go": added, "stage3/census/latent/pass_ledger.go.txt": ledger})
+        head = self.commit({"compiler/lower/lower.go": added, "stage3/census/latent/pass_ledger.go.txt": ledger})
         row = self.rows(self.judge(head))["pass-ledger-row"]
         self.assertFalse(row["satisfied"], row)
         self.assertIn("owed by hand, the accepter checks", row["why"])
         self.assertIn("checkWorkers (named)", row["why"])
         # A change that adds no call still owes the row: the script can't say no call was added
         changed = lowerSource.replace("return nil, err", "return lowering, err")
-        report = self.judge(self.commit({"internal/lower/lower.go": changed}))
+        report = self.judge(self.commit({"compiler/lower/lower.go": changed}))
         self.assertIn("pass-added", report["fired"])
         self.assertFalse(self.rows(report)["pass-ledger-row"]["satisfied"])
 
     def test_new_call_site(self):
-        self.assertFires({"internal/lower/calls.go": "package lower\n\nvar call = ir.Call{}\n"}, "new-call-site", "ir-whole")
-        self.assertQuiet({"internal/native/emit.go": "package native\n\nvar call = ir.Call{}\n"}, "new-call-site")
+        self.assertFires({"compiler/lower/calls.go": "package lower\n\nvar call = ir.Call{}\n"}, "new-call-site", "ir-whole")
+        self.assertQuiet({"compiler/native/emit.go": "package native\n\nvar call = ir.Call{}\n"}, "new-call-site")
 
     def test_lowering_struct_field(self):
         added = lowerSource.replace("\tdebug   bool // a comment\n", "\tdebug   bool // a comment\n\tworkers []string\n")
-        self.assertFires({"internal/lower/lower.go": added}, "lowering-struct-field", "latent-whole")
+        self.assertFires({"compiler/lower/lower.go": added}, "lowering-struct-field", "latent-whole")
         # whether a change adds a field is go/ast's question, so any change to the directory's files fires
         recommented = lowerSource.replace("// a comment", "// a different comment")
-        self.assertFires({"internal/lower/lower.go": recommented}, "lowering-struct-field", "latent-whole")
-        self.assertQuiet({"internal/lower/lower_test.go": "package lower\n\nvar y = 1\n"}, "lowering-struct-field")
+        self.assertFires({"compiler/lower/lower.go": recommented}, "lowering-struct-field", "latent-whole")
+        self.assertQuiet({"compiler/lower/lower_test.go": "package lower\n\nvar y = 1\n"}, "lowering-struct-field")
 
     def test_ir_field_and_its_statecopy_row(self):
         added = irSource.replace("\t\tUnits int\n", "\t\tUnits int\n\t\tRegions []int\n")
-        report = self.assertFires({"internal/ir/ir.go": added}, "ir-field", "latent-whole")
+        report = self.assertFires({"compiler/ir/ir.go": added}, "ir-field", "latent-whole")
         self.assertFalse(self.rows(report)["statecopy-row"]["satisfied"])
         self.assertIn("Program.Regions (not named)", self.rows(report)["statecopy-row"]["why"])
         # irSpecFields naming every field a token read finds is no proof: the row is the accepter's read
         named = baseTree["stage3/census/latent/state_copy/ir_fields.go"].replace("}\n", '\t"Program.Regions": {},\n}\n')
-        head = self.commit({"internal/ir/ir.go": added, "stage3/census/latent/state_copy/ir_fields.go": named})
+        head = self.commit({"compiler/ir/ir.go": added, "stage3/census/latent/state_copy/ir_fields.go": named})
         row = self.rows(self.judge(head))["statecopy-row"]
         self.assertFalse(row["satisfied"], row)
         self.assertIn("Program.Regions (named)", row["why"])
         self.assertIn("owed by hand, the accepter checks", row["why"])
-        # any change to internal/ir fires, an unexported field's included
+        # any change to compiler/ir fires, an unexported field's included
         unexported = irSource.replace("\t\tkept bool\n", "\t\tkept bool\n\t\tseen bool\n")
-        self.assertFires({"internal/ir/ir.go": unexported}, "ir-field", "ir-whole")
+        self.assertFires({"compiler/ir/ir.go": unexported}, "ir-field", "ir-whole")
 
     def test_test_skip_owes_its_row_by_hand(self):
         report = self.assertFires({"internal/oracle/oracle_test.go": 'package oracle\n\nfunc TestX(t *testing.T) { t.Skip("why") }\n'},
@@ -614,13 +614,13 @@ class SubmitGatesTests(unittest.TestCase):
                          report["choices"])
 
     def test_buildcache_routes_alone(self):
-        report = self.assertFires({"internal/build_cache/cache.go": "package build_cache\n\nvar x = 1\n"}, "buildcache")
+        report = self.assertFires({"compiler/build_cache/cache.go": "package build_cache\n\nvar x = 1\n"}, "buildcache")
         self.assertTrue(any("alone" in note for note in report["notes"]))
 
     # Freshness, hashes and the refusal.
 
     def test_a_head_with_every_job_is_ready(self):
-        head = self.commit({"internal/native/emit.go": "package native\n\nvar ready = 1\n"})
+        head = self.commit({"compiler/native/emit.go": "package native\n\nvar ready = 1\n"})
         report = self.judge(head)
         report = self.judge(head, self.every_green(head, report))
         self.assertEqual(report["missing"], [], report)
@@ -628,10 +628,10 @@ class SubmitGatesTests(unittest.TestCase):
     def test_fresh_base(self):
         # main moves twice past the head's base: once outside lowering, once inside it, there changing the head's own
         # file, so the overlap test fails and the stale pair is refused (test_a_stale_pair_* hold the overlap's cases)
-        head = self.commit({"internal/native/emit.go": "package native\n\nvar fresh = 1\n"})
+        head = self.commit({"compiler/native/emit.go": "package native\n\nvar fresh = 1\n"})
         quiet = self.commit({"README.md": "adamic, moved\n"})
-        lowered = self.commit({"internal/lower/calls.go": "package lower\n\nfunc calls() { _ = 2 }\n",
-                               "internal/native/emit.go": "package native\n\nvar lowered = 1\n"}, parent=quiet)
+        lowered = self.commit({"compiler/lower/calls.go": "package lower\n\nfunc calls() { _ = 2 }\n",
+                               "compiler/native/emit.go": "package native\n\nvar lowered = 1\n"}, parent=quiet)
         rows = self.every_green(head, self.judge(head))
         report = self.judge(head, rows, main=quiet)
         self.assertEqual(report["missing"], [], "a base with no lowering change since is fresh")
@@ -663,9 +663,9 @@ class SubmitGatesTests(unittest.TestCase):
         and on_main, every gate's job green at the head's base, the admission delta's tail listing what it admitted, and
         the report against the moved main."""
         start = start or self.main
-        moved = self.commit({"internal/lower/calls.go": "package lower\n\nfunc calls() { _ = 3 }\n", **on_main},
+        moved = self.commit({"compiler/lower/calls.go": "package lower\n\nfunc calls() { _ = 3 }\n", **on_main},
                             parent=start)
-        head = self.commit({"internal/native/emit.go": "package native\n\nvar stale = 1\n", **on_head}, parent=start)
+        head = self.commit({"compiler/native/emit.go": "package native\n\nvar stale = 1\n", **on_head}, parent=start)
         rows = [dict(row, tailText=admitted + row["tailText"]) if row["title"].startswith("admission-delta ") else row
                 for row in self.every_green(head, self.judge(head, main=moved), base=start)]
         return self.judge(head, rows, main=moved)
@@ -741,7 +741,7 @@ class SubmitGatesTests(unittest.TestCase):
         self.assertIn("newly admitted none listed: admission-delta isn't held at the head",
                       self.rows(report)["paired-overlap"]["why"])
         # a head that owes no admission delta, an adapter's, says so
-        moved = self.commit({"internal/lower/calls.go": "package lower\n\nfunc calls() { _ = 4 }\n"})
+        moved = self.commit({"compiler/lower/calls.go": "package lower\n\nfunc calls() { _ = 4 }\n"})
         head = self.commit({"stage3/adapt/99-x/adapt.cjs": "module.exports = 1;\n"})
         report = self.judge(head, self.every_green(head, self.judge(head, main=moved)), main=moved)
         self.assertNotIn("admission-delta", self.owed(report))
@@ -784,7 +784,7 @@ class SubmitGatesTests(unittest.TestCase):
                 passed = dict(red, id="J-noverdc", outcome=outcome, exit=None)
                 self.assertEqual(self.judge(head, rows + [passed])["missing"], [])
         # a paired gate's newest verdict, red, refuses it though an older green is fresh
-        native = self.commit({"internal/native/emit.go": "package native\n\nvar paired = 1\n"})
+        native = self.commit({"compiler/native/emit.go": "package native\n\nvar paired = 1\n"})
         rows = self.every_green(native, self.judge(native))
         paired = dict(self.job("unit-census-entry", native, self.main, exit=1, job_id="J-pairred"), endedAt="2026-11-23T11:00:00Z")
         self.assertEqual(self.judge(native, rows + [paired])["missing"], ["unit-census-entry"])
@@ -809,7 +809,7 @@ class SubmitGatesTests(unittest.TestCase):
 
     def paired(self, tail, head=None, main=None):
         """The report for a compiler head whose unit-census-entry job ends on this tail."""
-        head = head or self.commit({"internal/native/emit.go": "package native\n\nvar verdict = 1\n"})
+        head = head or self.commit({"compiler/native/emit.go": "package native\n\nvar verdict = 1\n"})
         rows = [dict(row, tailText=tail(head)) if row["title"].startswith("unit-census-entry ") else row
                 for row in self.every_green(head, self.judge(head, main=main), base=self.git("rev-parse", head + "^"))]
         return self.judge(head, rows, main=main)
@@ -823,7 +823,7 @@ class SubmitGatesTests(unittest.TestCase):
     def test_a_paired_verdict_measured_the_heads_parent(self):
         # main moves outside lowering and the head is cut on it: the old main is fresh, but it isn't what HEAD^ measured
         moved = self.commit({"README.md": "adamic, before the head\n"})
-        head = self.commit({"internal/native/emit.go": "package native\n\nvar parent = 1\n"}, parent=moved)
+        head = self.commit({"compiler/native/emit.go": "package native\n\nvar parent = 1\n"}, parent=moved)
         report = self.paired(lambda head: f"VERDICT PASS unit-census-entry head {head} base {self.main}\n", head=head, main=moved)
         self.assertEqual(report["missing"], ["unit-census-entry"])
         self.assertIn("not the head's parent", next(e for e in report["gates"] if e["name"] == "unit-census-entry")["why"])
@@ -855,13 +855,13 @@ class SubmitGatesTests(unittest.TestCase):
         # Every recipe reads its base as HEAD^ (gate_base), so on a head of several commits each paired gate measures
         # the last commit alone: family 26's census at 6d87748c measured part (b) alone (Compiler on #vkg2c9v, Nov 29).
         # The script refuses it before anything else is read, by its count of commits past main's tip
-        one = self.commit({"internal/native/emit.go": "package native\n\nvar stacked = 1\n"})
+        one = self.commit({"compiler/native/emit.go": "package native\n\nvar stacked = 1\n"})
         self.assertEqual(self.judge(one)["commits"], 1)
         # one commit on a main that has moved on since its cut is still one commit on main, for fresh to judge
         moved = self.commit({"README.md": "adamic, moved past the cut\n"})
         self.assertEqual(self.judge(one, main=moved)["commits"], 1)
-        two = self.commit({"internal/native/emit.go": "package native\n\nvar stacked = 2\n"}, parent=one)
-        three = self.commit({"internal/native/emit.go": "package native\n\nvar stacked = 3\n"}, parent=two)
+        two = self.commit({"compiler/native/emit.go": "package native\n\nvar stacked = 2\n"}, parent=one)
+        three = self.commit({"compiler/native/emit.go": "package native\n\nvar stacked = 3\n"}, parent=two)
         for head, commits, main in ((two, 2, self.main), (three, 3, self.main), (three, 3, moved)):
             with self.subTest(commits=commits, main=main[:8]):
                 with self.assertRaises(gates.Unreadable) as refused:
@@ -892,7 +892,7 @@ class SubmitGatesTests(unittest.TestCase):
         as [head, its parent, ..., the root]."""
         members = [start or self.main]
         for number in range(depth):
-            files = (on_member or {}).get(number, {"internal/native/emit.go": f"package native\n\nvar member = {number}\n"})
+            files = (on_member or {}).get(number, {"compiler/native/emit.go": f"package native\n\nvar member = {number}\n"})
             members.insert(0, self.commit(files, f"member {number}", parent=members[0]))
         return members[:-1]
 
@@ -912,7 +912,7 @@ class SubmitGatesTests(unittest.TestCase):
                 for gate in gates.PairedGates:
                     self.assertEqual(self.gate(report, gate)["why"],
                                      f"green at its parent {parents[0][:8]}, on the stack's base {self.main[:8]}, fresh")
-                # its rules fire on the stack's whole change: the members' internal/native fires compiler-change on
+                # its rules fire on the stack's whole change: the members' compiler/native fires compiler-change on
                 # a head that changes only README.md
                 self.assertIn("compiler-change", report["fired"])
                 # a member's paired base is its parent: a job that measured the stack's base is no evidence
@@ -927,7 +927,7 @@ class SubmitGatesTests(unittest.TestCase):
         # main moves past the root's base by a lowering-side change; the members' own changes to one file are the
         # stack's, never main's, so the overlap is empty and the pair passes at the head's parent, named stale
         head, parent = self.stack(2)
-        moved = self.commit({"internal/lower/calls.go": "package lower\n\nfunc calls() { _ = 5 }\n"})
+        moved = self.commit({"compiler/lower/calls.go": "package lower\n\nfunc calls() { _ = 5 }\n"})
         rows = [dict(row, tailText=self.noneAdmitted + row["tailText"]) if row["title"].startswith("admission-delta ")
                 else row for row in self.every_green(head, self.judge(head, main=moved, parents=[parent]), base=parent)]
         report = self.judge(head, rows, main=moved, parents=[parent])
@@ -937,14 +937,14 @@ class SubmitGatesTests(unittest.TestCase):
             f"passed at its parent {parent[:8]}, on the stack's base {self.main[:8]}, stale by 1 lowering-side files, "
             "overlap empty"), self.gate(report, "unit-census-entry"))
         # a file main changed under the root's base that a member changes too refuses the pair
-        moved = self.commit({"internal/native/emit.go": "package native\n\nvar moved = 1\n"})
+        moved = self.commit({"compiler/native/emit.go": "package native\n\nvar moved = 1\n"})
         self.assertEqual(sorted(self.judge(head, rows, main=moved, parents=[parent])["missing"]),
                          ["admission-delta", "paired-overlap", "unit-census-directory", "unit-census-entry"])
 
     def test_a_child_two_commits_on_its_parent_refuses(self):
         root, = self.stack(1)
         middle = self.commit({"README.md": "a commit the child never named\n"}, parent=root)
-        head = self.commit({"internal/native/emit.go": "package native\n\nvar child = 1\n"}, parent=middle)
+        head = self.commit({"compiler/native/emit.go": "package native\n\nvar child = 1\n"}, parent=middle)
         self.assertEqual(self.refused(head, [root]),
                          f"FAIL base: head {head[:8]} is 2 commits on its parent {root[:8]}; squash to one")
         off = self.commit({"README.md": "off the stack\n"})
@@ -957,15 +957,15 @@ class SubmitGatesTests(unittest.TestCase):
     def test_a_parent_not_one_commit_on_its_own_parent_refuses(self):
         root, = self.stack(1)
         first = self.commit({"README.md": "the parent's first commit\n"}, parent=root)
-        second = self.commit({"internal/native/emit.go": "package native\n\nvar parent = 2\n"}, parent=first)
-        head = self.commit({"internal/native/emit.go": "package native\n\nvar child = 2\n"}, parent=second)
+        second = self.commit({"compiler/native/emit.go": "package native\n\nvar parent = 2\n"}, parent=first)
+        head = self.commit({"compiler/native/emit.go": "package native\n\nvar child = 2\n"}, parent=second)
         self.assertEqual(self.refused(head, [second, root]),
                          f"FAIL base: stack member {second[:8]} is 2 commits on its parent {root[:8]}; squash to one")
         # named without its own parent, the root it stands on is two commits on main
         self.assertEqual(self.refused(head, [second]),
                          f"FAIL base: the stack's root, stack member {second[:8]}, is 3 commits on main; squash to one")
         # a member main already holds, or a merge, is never a member
-        child = self.commit({"internal/native/emit.go": "package native\n\nvar child = 4\n"}, parent=root)
+        child = self.commit({"compiler/native/emit.go": "package native\n\nvar child = 4\n"}, parent=root)
         self.assertEqual(self.refused(child, [root, self.main]),
                          f"FAIL base: stack member {self.main[:8]} is already on main {self.main[:8]}; name the stack "
                          "from its first member main doesn't hold")
@@ -973,7 +973,7 @@ class SubmitGatesTests(unittest.TestCase):
         self.git("checkout", "-q", "--detach", root)
         self.git("merge", "-q", "--no-ff", "-m", "a side line into a member", side)
         merged = self.git("rev-parse", "HEAD")
-        child = self.commit({"internal/native/emit.go": "package native\n\nvar child = 3\n"}, parent=merged)
+        child = self.commit({"compiler/native/emit.go": "package native\n\nvar child = 3\n"}, parent=merged)
         self.assertEqual(self.refused(child, [merged, root]),
                          f"FAIL base: stack member {merged[:8]} is a merge or has no parent; each member is one commit "
                          "on its parent")
@@ -1120,7 +1120,7 @@ class SubmitGatesTests(unittest.TestCase):
         self.assertIn("ran a probe/wave.py that isn't main's stage3/census/wave/wave.py", entry["why"])
         # main moved past the wave's base by a lowering-side change: freshness is read at the wave's base, where an empty
         # overlap passes it, named stale
-        moved = self.commit({"internal/lower/calls.go": "package lower\n\nfunc calls() { _ = 6 }\n"}, parent=wave["main"])
+        moved = self.commit({"compiler/lower/calls.go": "package lower\n\nfunc calls() { _ = 6 }\n"}, parent=wave["main"])
         report = self.judge(head, wave["rows"], main=moved, logs=wave["logs"])
         self.assertEqual(report["overlap"]["base"], wave["main"])
         entry = self.gate(report, "unit-census-entry")
@@ -1424,7 +1424,7 @@ class SubmitGatesTests(unittest.TestCase):
         self.assertIn("compares against the -after ref", row["why"])
 
     def test_live_hole_submits_on_its_gates(self):
-        head = self.commit({"internal/lower/calls.go": "package lower\n\nfunc calls() error { return &Refused{} }\n"})
+        head = self.commit({"compiler/lower/calls.go": "package lower\n\nfunc calls() error { return &Refused{} }\n"})
         rows = [self.job(gate, head) for gate in gates.LiveHoleGates]
         report = self.judge(head, rows, live_hole=True)
         self.assertEqual(report["missing"], [], report)
@@ -1433,7 +1433,7 @@ class SubmitGatesTests(unittest.TestCase):
 
     def test_a_missing_gate_is_reported_missing(self):
         # Adamic's one mutant (14:33Z): a gate whose job is deleted is reported as missing, by name, with its ask
-        head = self.commit({"internal/native/emit.go": "package native\n\nvar mutant = 1\n"})
+        head = self.commit({"compiler/native/emit.go": "package native\n\nvar mutant = 1\n"})
         rows = self.every_green(head, self.judge(head))
         jobs = Path(self.temporary.name) / "mutant-jobs.json"
 
@@ -1747,7 +1747,7 @@ source "{Cloud / "gates" / "steps.sh"}"
 
     def test_new_whole_recipes_settle_and_test_their_packages(self):
         for gate, package in (("stage3-fixtures-whole", "./stage3/fixtures"),
-                              ("projects-whole", "./internal/load/projects")):
+                              ("projects-whole", "./compiler/load/projects")):
             with self.subTest(gate=gate):
                 lines = (Cloud / "gates" / (gate + ".sh")).read_text().splitlines()
                 self.assertIn(f"gate_products {package}", lines)
@@ -1774,7 +1774,7 @@ source "{Cloud / "gates" / "steps.sh"}"
         with self.assertRaisesRegex(gates.Unreadable, "version 5"):
             gates.read_map(json.dumps(changed))
         changed = json.loads((Cloud / "gates" / "diff-to-gates.json").read_text())
-        changed["rules"][0]["triggers"].append({"goInterfaceChanged": "internal/ir"})
+        changed["rules"][0]["triggers"].append({"goInterfaceChanged": "compiler/ir"})
         with self.assertRaises(gates.Unreadable):
             gates.read_map(json.dumps(changed))
 

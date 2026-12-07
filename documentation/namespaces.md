@@ -235,7 +235,7 @@ of the namespace's block, where the block's functions already exist, and a read
 of the name as a value goes through the namespace's readiness, as a qualified
 read does, so nothing sees it before the block ran. Identity holds across reads
 and imports, and a member read through a value of `typeof N` is a read by name.
-internal/lower/namespace_value.go holds it, and
+compiler/lower/namespace_value.go holds it, and
 internal/oracle/testdata/namespace_value/mutants.md its mutants.
 
 Only the narrow form is built, and everything else stays NotYet in its own words:

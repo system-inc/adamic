@@ -5,7 +5,7 @@ release native, sanitized native and the JavaScript backend. It prints, a line p
 isFinite say of NaN, plus and minus Infinity, 0, -0, 1.25, and a 0/0 and a 1/-0 made at run time.
 
 **M1, the global isNaN lowered as Number.isFinite.** builtin's arm for the global isNaN and isFinite
-(`internal/lower/object.go`) hands numberCall `isFinite` whichever of the two the program called, so the C and the
+(`compiler/lower/object.go`) hands numberCall `isFinite` whichever of the two the program called, so the C and the
 JavaScript both compile, and every row's isNaN column says what isFinite does: `NaN isNaN false`, where Node prints
 `NaN isNaN true`. Red at `TestBareIsFiniteAndIsNaN/numbers.a`, "stdout differs".
 

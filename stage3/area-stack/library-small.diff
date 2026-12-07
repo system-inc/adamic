@@ -1,7 +1,7 @@
-diff --cc internal/lower/regexp.go
+diff --cc compiler/lower/regexp.go
 index 64326817c,e0f890762..000000000
---- a/internal/lower/regexp.go
-+++ b/internal/lower/regexp.go
+--- a/compiler/lower/regexp.go
++++ b/compiler/lower/regexp.go
 @@@ -188,7 -191,60 +191,64 @@@ func (l *lowering) regexBuiltin(node *a
     }
     if name == "replace" || name == "replaceAll" {

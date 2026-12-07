@@ -10,11 +10,11 @@ path = root / 'cloud/fast-gate/product-order.json'
 order = json.loads(path.read_text())
 assert order['version'] == 1
 for key in list(order['waits']):
-    if key.startswith(('internal/native TestProduct_FsWatch', 'internal/oracle TestProduct_FsWatch')):
+    if key.startswith(('compiler/native TestProduct_FsWatch', 'internal/oracle TestProduct_FsWatch')):
         del order['waits'][key]
-sets_source = (root / 'internal/native/runtime_products/runtimeproducts.go').read_text()
+sets_source = (root / 'compiler/native/runtime_products/runtimeproducts.go').read_text()
 groups = int(re.search(r'const Groups = (\d+)', sets_source)[1])
-for package, filename in [('internal/native', 'fswatch_test.go'),
+for package, filename in [('compiler/native', 'fswatch_test.go'),
                           ('internal/oracle', 'library_node_watch_test.go')]:
     source = (root / package / filename).read_text()
     names = re.findall(r'^func (TestProduct_FsWatch\w+)\(', source, re.M)
@@ -22,7 +22,7 @@ for package, filename in [('internal/native', 'fswatch_test.go'),
         raise SystemExit('no fs.watch products in ' + filename)
     for name in names:
         waits = []
-        if package == 'internal/native':
+        if package == 'compiler/native':
             # The harness builds its runtime archive inside its own product, as the timer, watchFile
             # and readiness-source harnesses do, and its mutant a private copy there too.
             if name not in ('TestProduct_FsWatchHarnessRelease', 'TestProduct_FsWatchHarnessSanitized', 'TestProduct_FsWatchSharedHarness') and 'Mutant' not in name:

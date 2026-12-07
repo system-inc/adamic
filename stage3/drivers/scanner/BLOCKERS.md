@@ -124,7 +124,7 @@ The Go compiler built in 10.315s, but its targeted tests failed: nullable-record
 admission disagrees with the records refusal test, the Buffer typed-array view
 reports a changed diagnostic, and the automatically merged JSON runtime passes
 an enum where main now requires a schema pointer. The semantic integration in
-internal/lower/expression.go is not verified. Scratch remains uncommitted and
+compiler/lower/expression.go is not verified. Scratch remains uncommitted and
 never pushed. No scanner rebuild or native comparison follows this failed
 prerequisite. No blocker retirement or mutant catch is claimed.
 
@@ -1034,7 +1034,7 @@ not proof that every real usage already compiles:
 | &&=                                      |             1 | codex/taste-not-soundness                                                    |
 
 Module cycles are a separate unresolved integration requirement. The merged
-`internal/lower/lowering_modules.go` still returns Refused "an import cycle" at its DFS
+`compiler/lower/lowering_modules.go` still returns Refused "an import cycle" at its DFS
 back edge. That is an inspected implementation fact, not an observed scanner
 lowering result. None of the four fetched branches closes it. The Node direct
 scanner-root experiment also observed a real ESM load-time value read in

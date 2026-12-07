@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[4]
-SOURCE = ROOT / 'internal/lower/lowering_moves.go'
+SOURCE = ROOT / 'compiler/lower/lowering_moves.go'
 
 def command(args, log, *, env=None, expected=0):
     with open(log, 'w') as stream:
@@ -43,7 +43,7 @@ def main():
     if result.returncode != 0:
         raise RuntimeError(f'alias mutant did not lower: {directory}/alias-lower.log')
     binary = directory / 'alias'
-    runtime = ROOT / 'internal/native_runtime/c'
+    runtime = ROOT / 'compiler/native_runtime/c'
     flags = ['-std=c11', '-Wall', '-Wextra', '-Werror', '-pedantic',
              '-Wno-unused-variable', '-Wno-unused-but-set-variable',
              '-Wno-unused-function', '-Wno-unused-parameter', '-Wno-self-assign',

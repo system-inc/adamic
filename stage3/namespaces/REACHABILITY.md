@@ -33,7 +33,7 @@ Node, sanitized native, release native and checked JavaScript all exit 0, print 
 
 ## Direct and helper reaching calls
 
-The two exact programs are committed in internal/lower/testdata/namespaces_notyet/reaching_direct.a and reaching_helper.a:
+The two exact programs are committed in compiler/lower/testdata/namespaces_notyet/reaching_direct.a and reaching_helper.a:
 
 ```typescript
 function read(): boolean {
@@ -124,7 +124,7 @@ Existing namespace rows preserve allocations and frees. Retain/release pairs ris
 Final commands, with /workspace/adamic-tools/env.sh sourced, write directly to logs:
 
 ```
-go test ./internal/lower ./internal/load -count=1 -timeout 30m
+go test ./compiler/lower ./compiler/load -count=1 -timeout 30m
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -timeout 30m -args -update-counts
 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run 'TestNamespace|TestNativeAgreesWithNode/internal/oracle/testdata/namespaces|TestNativeAgreesWithNode/stage3/namespaces/shapes|TestASignalLeavesWhatWasPrinted' -count=1 -timeout 30m -v
 python3 stage3/namespaces/progress-matrix.py --label 'Reachable namespace initialization and current main' --scratch /tmp/namespaces-reach-delivery-matrix
@@ -138,7 +138,7 @@ Final lower 45.865s and load 2.240s pass; counts 51.274s pass; uncached oracle 1
 A broader affected-package command was also run uncached:
 
 ```
-ADAMIC_GATE_UNCACHED=1 go test -count=1 -timeout 30m ./internal/load ./internal/lower ./internal/native ./internal/oracle ./internal/ir ./internal/flow ./internal/fresh
+ADAMIC_GATE_UNCACHED=1 go test -count=1 -timeout 30m ./compiler/load ./compiler/lower ./compiler/native ./internal/oracle ./compiler/ir ./internal/flow ./internal/fresh
 ```
 
 Native 475.859s, IR 19.577s, flow 297.453s and fresh 128.671s pass. That initial command exits 1: the new direct static-field test was rejected by the checker before lowering (TS2729), and two old namespace mutants no longer matched the changed IR or the clean-exit precondition. The test now reaches the field through a checker-accepted helper, and the mutants are adapted as described above. Full lower/load and the affected namespace oracle/mutants were re-green on the final code. The whole Oracle package and whole repository gate were not repeated after those test repairs; the final filtered gate also covers the const-enum fix and refreshed-main runtime. Broader log: /tmp/namespaces-reach-packages.log.

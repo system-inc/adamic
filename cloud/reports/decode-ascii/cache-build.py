@@ -4,15 +4,15 @@ import io,pathlib,shutil,subprocess,tarfile
 root=pathlib.Path.cwd();scratch=pathlib.Path('/tmp/decode-ascii')
 base='4eb5187c2faa312d1945c7a439d60ad27bfeee5b';views='ba9c9ef87e38d5369e0eaa1b0b6d24f93bbd227a'
 tree=subprocess.check_output(['git','merge-tree','--write-tree',base,views],text=True).splitlines()[0]
-archive=subprocess.check_output(['git','archive',tree,'internal/native/runtime'])
+archive=subprocess.check_output(['git','archive',tree,'compiler/native/runtime'])
 for label in ['only','combined']:(scratch/f'cache-{label}-runtime').mkdir(parents=True,exist_ok=True)
 with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
     for item in tar:
-        if item.isfile() and pathlib.Path(item.name).parent==pathlib.Path('internal/native/runtime'):
+        if item.isfile() and pathlib.Path(item.name).parent==pathlib.Path('compiler/native/runtime'):
             (scratch/'cache-combined-runtime'/pathlib.Path(item.name).name).write_bytes(tar.extractfile(item).read())
-for source in (root/'internal/native_runtime/c').iterdir():
+for source in (root/'compiler/native_runtime/c').iterdir():
     if source.suffix in ('.c','.h'):shutil.copy2(source,scratch/'cache-only-runtime'/source.name)
-shutil.copy2(root/'internal/native_runtime/c/input.c',scratch/'cache-combined-runtime/input.c')
+shutil.copy2(root/'compiler/native_runtime/c/input.c',scratch/'cache-combined-runtime/input.c')
 subprocess.run(['go','build','-o',str(scratch/'build-service'),'cloud/reports/decode-ascii/build.go'],check=True)
 # build.sh prepares the unchanged service/host/command sources; it is not run during measurement.
 for label in ['only','combined']:

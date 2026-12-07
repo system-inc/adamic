@@ -38,7 +38,7 @@ pre-emit diagnostic list. Diagnostic error types are not accepted types.
 
 The declared-project measurement keeps src/tsconfig-base.json's es2020 lib and
 ES2020 target. The Adamic-options measurement uses exactly the fixed options
-in internal/load/load.go: strict, noUncheckedIndexedAccess,
+in compiler/load/load.go: strict, noUncheckedIndexedAccess,
 exactOptionalPropertyTypes, verbatimModuleSyntax, erasableSyntaxOnly false,
 allowImportingTsExtensions, noEmit, ESNext modules, force module detection,
 Bundler resolution, ES2024 target, lib.es2024.d.ts and an empty types list.
@@ -148,11 +148,11 @@ The separate read-free readonly relation control passes the cast rule but stops 
 
 ## Why Lower refuses, and what it currently accepts
 
-The reason text is constructed by castProof at internal/lower/cast_proof.go:188. castRefusal, lines 156-172, calls it and is registered at ordinal 1900. refuse in internal/lower/refusals.go:104 visits the registered rules. The upcast branch at cast_proof.go:219 asks provenRelation. The checked-interface fallback at lines 270-278 is restricted to a non-union source. For a union, the remaining path requires matching members, safe union writes and a common distinguishing literal/enum property (lines 294-335). MapLike<T> and T[] have no such discriminant, so the final refusal remains; an own-property test on the enumerated key does not distinguish those receiver representations.
+The reason text is constructed by castProof at compiler/lower/cast_proof.go:188. castRefusal, lines 156-172, calls it and is registered at ordinal 1900. refuse in compiler/lower/refusals.go:104 visits the registered rules. The upcast branch at cast_proof.go:219 asks provenRelation. The checked-interface fallback at lines 270-278 is restricted to a non-union source. For a union, the remaining path requires matching members, safe union writes and a common distinguishing literal/enum property (lines 294-335). MapLike<T> and T[] have no such discriminant, so the final refusal remains; an own-property test on the enumerated key does not distinguish those receiver representations.
 
-The readonly relation control reaches recordStorageView, internal/lower/records.go:446-459, through the rule registered at line 503. sameRecordStorage at line 553 preserves the native storage kind. It cannot erase a mutable record into a readonly fixed-object representation just because TypeScript accepts the type relation.
+The readonly relation control reaches recordStorageView, compiler/lower/records.go:446-459, through the rule registered at line 503. sameRecordStorage at line 553 preserves the native storage kind. It cannot erase a mutable record into a readonly fixed-object representation just because TypeScript accepts the type relation.
 
-For enumeration, forIn in internal/lower/library_for_in.go:13 rejects arrays at line 17 and requires a record, a supported readonly object view, a construction, or a proven fixed plain-object origin at lines 22-29. recordElement in records.go:12 requires an object with a pure mutable string index signature and excludes arrays. readonlyObjectView in records_entries.go:67 likewise requires an object view, not this array/dictionary union. There is no existing for-in read rule that turns this union and an arbitrary string key into T. A true mutable dictionary parameter admits the read, as the focused positive control shows, but the actual array calls preclude that contract.
+For enumeration, forIn in compiler/lower/library_for_in.go:13 rejects arrays at line 17 and requires a record, a supported readonly object view, a construction, or a proven fixed plain-object origin at lines 22-29. recordElement in records.go:12 requires an object with a pure mutable string index signature and excludes arrays. readonlyObjectView in records_entries.go:67 likewise requires an object view, not this array/dictionary union. There is no existing for-in read rule that turns this union and an arbitrary string key into T. A true mutable dictionary parameter admits the read, as the focused positive control shows, but the actual array calls preclude that contract.
 
 The governing rulings are documentation/rulings.md:9-18 (checked member casts, unchecked assertions, proven upcasts and checked views), :92 (mutable invariance and readonly covariance), :170 (enumeration over proven objects/records, arrays still NotYet), and :271 (record declared-key reads and writes). The existing `!` is the separately owned required-value check; it proves neither a dictionary receiver nor an enumerable array-key type. The older for-in statement at :260 must be read with the explicit Nov 1 ruling at :170.
 

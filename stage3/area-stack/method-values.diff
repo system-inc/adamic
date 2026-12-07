@@ -1,7 +1,7 @@
-diff --cc internal/javascript/javascript.go
+diff --cc compiler/javascript/javascript.go
 index ff8bbe46e,0bacce0fe..000000000
---- a/internal/javascript/javascript.go
-+++ b/internal/javascript/javascript.go
+--- a/compiler/javascript/javascript.go
++++ b/compiler/javascript/javascript.go
 @@@ -48,19 -48,10 +48,23 @@@ func JavaScriptWith(program *ir.Program
     // A closure is its code and its cells, an instance of its own class so typeof can tell it from an
     // object that happens to have fields of those names.
@@ -51,10 +51,10 @@ index ff8bbe46e,0bacce0fe..000000000
         }
         if expression.Optional {
             return e.value(expression.Object) + "?.[" + quote(expression.Name) + "]"
-diff --cc internal/native/emit_expressions.go
+diff --cc compiler/native/emit_expressions.go
 index 3549a0f52,e4d6a427b..000000000
---- a/internal/native/emit_expressions.go
-+++ b/internal/native/emit_expressions.go
+--- a/compiler/native/emit_expressions.go
++++ b/compiler/native/emit_expressions.go
 @@@ -144,13 -114,17 +144,27 @@@ func (e *emitter) evaluate(expression i
     case ir.ObjectLiteral:
         return e.objectLiteral(expression)
@@ -83,10 +83,10 @@ index 3549a0f52,e4d6a427b..000000000
         }
         lent := e.lendable && lendable(expression.Of) && !expression.Optional
         object := e.value(expression.Object)
-diff --cc internal/native/emit_objects.go
+diff --cc compiler/native/emit_objects.go
 index b417bd748,12784e1d8..000000000
---- a/internal/native/emit_objects.go
-+++ b/internal/native/emit_objects.go
+--- a/compiler/native/emit_objects.go
++++ b/compiler/native/emit_objects.go
 @@@ -279,20 -243,16 +279,32 @@@ func (e *emitter) shapeWith(fieldNames
         }
         methodNames = append(methodNames, cString(method.Name))
@@ -120,10 +120,10 @@ index b417bd748,12784e1d8..000000000
         table = "&" + name + "_methods"
     }
     if len(fields) == 0 {
-diff --cc internal/native/runtime/adamic.h
+diff --cc compiler/native/runtime/adamic.h
 index 15277a8b9,e62bc8973..000000000
---- a/internal/native/runtime/adamic.h
-+++ b/internal/native/runtime/adamic.h
+--- a/compiler/native/runtime/adamic.h
++++ b/compiler/native/runtime/adamic.h
 @@@ -100,29 -81,19 +100,40 @@@ adamic_cell *adamic_cell_new(adamic_val
 
   // adamic_closure is a function value: its code, and the cells it captured. Every closure is called
@@ -213,10 +213,10 @@ index 15277a8b9,e62bc8973..000000000
 
   // adamic_object_callee finds what object.name(...) calls, where the object is seen through an
   // interface: its own field of that name, a function value, which it returns; or else its class's
-diff --cc internal/native/runtime/closure.c
+diff --cc compiler/native/runtime/closure.c
 index bf2f47b6b,123794b1c..000000000
---- a/internal/native/runtime/closure.c
-+++ b/internal/native/runtime/closure.c
+--- a/compiler/native/runtime/closure.c
++++ b/compiler/native/runtime/closure.c
 @@@ -13,94 -9,60 +13,147 @@@ adamic_cell *adamic_cell_new(adamic_val
     return cell;
   }
@@ -366,10 +366,10 @@ index bf2f47b6b,123794b1c..000000000
 +   return unbound;
 + }
 ++>>>>>>> df6ea3ce8 (Lower method values with an explicit receiver convention)
-diff --cc internal/native/runtime/heap.c
+diff --cc compiler/native/runtime/heap.c
 index db97e947e,502a3e641..000000000
---- a/internal/native/runtime/heap.c
-+++ b/internal/native/runtime/heap.c
+--- a/compiler/native/runtime/heap.c
++++ b/compiler/native/runtime/heap.c
 @@@ -310,21 -300,13 +310,29 @@@ static void free_one(void *value)
         }
         break;

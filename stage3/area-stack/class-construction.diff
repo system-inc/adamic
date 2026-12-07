@@ -1,7 +1,7 @@
-diff --cc internal/lower/expression.go
+diff --cc compiler/lower/expression.go
 index ce4d1f6f4,5dddc0441..000000000
---- a/internal/lower/expression.go
-+++ b/internal/lower/expression.go
+--- a/compiler/lower/expression.go
++++ b/compiler/lower/expression.go
 @@@ -201,23 -163,9 +201,29 @@@ func (l *lowering) expression(node *ast
     if err := l.regexUnsupportedUse(node); err != nil {
         return nil, err

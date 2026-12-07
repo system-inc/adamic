@@ -2,7 +2,7 @@ package wasm
 
 import (
 	"context"
-	"github.com/system-inc/adamic/internal/build_cache"
+	"github.com/system-inc/adamic/compiler/build_cache"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -62,7 +62,7 @@ func TestGeneratedCrossing(test *testing.T) {
 			test.Fatal(writeError)
 		}
 	}
-	reference := filepath.Join(root, "internal/native/wasm/exports.mjs")
+	reference := filepath.Join(root, "compiler/native/wasm/exports.mjs")
 	generated := filepath.Join(directory, "crossing.mjs")
 	trapSource := filepath.Join(directory, "trap.c")
 	write(trapSource, `

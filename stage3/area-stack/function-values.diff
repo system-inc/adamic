@@ -1,7 +1,7 @@
-diff --cc internal/lower/census_small.go
+diff --cc compiler/lower/census_small.go
 index fbc43f253,f98877366..000000000
---- a/internal/lower/census_small.go
-+++ b/internal/lower/census_small.go
+--- a/compiler/lower/census_small.go
++++ b/compiler/lower/census_small.go
 @@@ -329,7 -299,8 +329,12 @@@ func (l *lowering) censusOverloadResult
     return value, nil
   }
@@ -15,10 +15,10 @@ index fbc43f253,f98877366..000000000
   func censusCallableSlotless(of ir.Type) bool {
     return slotless(of) && of != ir.MaybeBoolean && of != ir.Union
   }
-diff --cc internal/lower/lower_test.go
+diff --cc compiler/lower/lower_test.go
 index f3143fc87,5c5520cf5..000000000
---- a/internal/lower/lower_test.go
-+++ b/internal/lower/lower_test.go
+--- a/compiler/lower/lower_test.go
++++ b/compiler/lower/lower_test.go
 @@@ -68,7 -70,11 +68,11 @@@ func TestWhatStageZeroCannotLowerIsRefu
         {"assigning Array.from's undefined", "const made = Array.from({ length: 2 }, (value, index) => {\n\tvalue = index;\n\treturn index;\n});\n", "main.a:2:2: stage 0 can't lower assigning to a parameter that only ever receives undefined yet"},
         {"an array of boolean | undefined", "const answers: (boolean | undefined)[] = [true, undefined];\n", "main.a:1:42: stage 0 can't lower an array of true | undefined yet"},

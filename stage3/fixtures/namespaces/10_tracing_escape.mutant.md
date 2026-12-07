@@ -1,7 +1,7 @@
 # Mutant evidence for namespaces/10_tracing_escape.a's row moving from NotYet to Compiles (#67jk7wq)
 
 The row moves because tracingEnabled, a program namespace read as a value (`tracing = tracingEnabled`), now
-lowers to one object made at the start of its block (internal/lower/namespace_value.go).
+lowers to one object made at the start of its block (compiler/lower/namespace_value.go).
 
 ## Mutant: the row left NotYet, with the lowering in (expected red)
 

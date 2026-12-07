@@ -28,7 +28,7 @@ import sys
 
 corpora = [
     ("witnesses", ["review/admission-corpus/witnesses/*.a", "review/admission-corpus/witnesses/*.ts"], []),
-    ("fixtures", ["internal/oracle/testdata/**/*.a", "internal/oracle/testdata/**/*.ts", "internal/load/testdata/0.1/compile/*.ts", "internal/load/testdata/0.1/compile/*/main.ts", "internal/flow/testdata/**/*.a", "internal/flow/testdata/**/*.ts", "internal/lower/testdata/**/*.a", "internal/lower/testdata/**/*.ts", "internal/conformance/testdata/**/*.a", "internal/conformance/testdata/**/*.ts"], ["internal/oracle/testdata/bind_runtime/**/*"]),
+    ("fixtures", ["internal/oracle/testdata/**/*.a", "internal/oracle/testdata/**/*.ts", "compiler/load/testdata/0.1/compile/*.ts", "compiler/load/testdata/0.1/compile/*/main.ts", "internal/flow/testdata/**/*.a", "internal/flow/testdata/**/*.ts", "compiler/lower/testdata/**/*.a", "compiler/lower/testdata/**/*.ts", "internal/conformance/testdata/**/*.a", "internal/conformance/testdata/**/*.ts"], ["internal/oracle/testdata/bind_runtime/**/*"]),
     ("review", ["review/*/*.a", "review/*/*.ts", "review/*/*/*.a", "review/*/*/*.ts"], ["review/test-audit/**/*", "review/admission-corpus/**/*"]),
     ("fuzz", ["internal/fuzz/corpus/*.a", "internal/fuzz/corpus/*.ts"], []),
     ("stage3", ["stage3/**/*.a", "stage3/**/*.ts"], ["stage3/drivers/tsc/corpus/**/*"]),

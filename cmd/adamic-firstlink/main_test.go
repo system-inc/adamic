@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/ir"
+	"github.com/system-inc/adamic/compiler/ir"
 )
 
 // A usage error is exit 2 with the usage line, and writes nothing. Mutant: parse accepting a third word that isn't
@@ -263,7 +263,7 @@ console.log(String(second()));
 // (#w2mmzwt), so it pins that the door sets it on all three roads. Mutants: lowering without FirstLinkTraps, red here
 // (exit 1 at lower, the refusal); the C's EmitOptions without it, red here (native's guard panics at the emit);
 // the JavaScript twin's Options without it, red here (javascript's guard panics). The --link build's Options carry
-// it too, but no flag or key reads it there (internal/native_runtime/options.go), so dropping it there is no mutant.
+// it too, but no flag or key reads it there (compiler/native_runtime/options.go), so dropping it there is no mutant.
 func TestTheDoorReportsATrapAndTheBinaryStopsAtIt(test *testing.T) {
 	test.Parallel()
 	work := test.TempDir()

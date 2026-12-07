@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/build_cache"
+	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/internal/leak_check"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
 func programHostMeasuredBuild(test *testing.T, enabled bool) string {
@@ -21,9 +21,9 @@ func programHostMeasuredBuild(test *testing.T, enabled bool) string {
 		Files: []string{
 			"internal/oracle/program_region_measure_test.go",
 			"stage3/fixtures/host/14_getCurrentDirectory.a",
-			"internal/lower",
-			"internal/native",
-			"internal/native_runtime",
+			"compiler/lower",
+			"compiler/native",
+			"compiler/native_runtime",
 		},
 	}, func(directory string) error {
 		absolute, absolutePathError := filepath.Abs("../../stage3/fixtures/host/14_getCurrentDirectory.a")

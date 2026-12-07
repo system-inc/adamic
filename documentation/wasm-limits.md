@@ -39,7 +39,7 @@ preopened implicitly.
   (merging through area/runtime). Reading a directory reports `EISDIR` rather than WASI's `EBADF`.
 - Writing to `/dev/stdout` or `/dev/stderr` uses the output descriptor the host supplied, since Preview 1
   has no `/dev` namespace to reopen. Ordinary files still go through `open`.
-- Hosts without a file system (Workers, browsers) use the shim in `internal/native/wasm/shim.mjs`: every
+- Hosts without a file system (Workers, browsers) use the shim in `compiler/native/wasm/shim.mjs`: every
   `fd_` and `path_` call other than stdout and stderr returns `EBADF`, and `fd_prestat_get` tells libc there
   are no preopens. A program that reads files fails there with Adamic's ordinary error values, never with
   data that isn't there.
@@ -66,7 +66,7 @@ the platform is listed and a listed one reads it.
 Node's `errno` on a system error is libuv's, which is the host's own number negated: -2 for `ENOENT` on Linux and on
 macOS, and libuv's -4058 on Windows. A module can't see which host it runs on, and wasi-libc's constants are `WASI`'s
 numbering, where `ENOENT` is 44. So a wasm32-wasi build gives every code the runtime names Linux's number, Node's on
-the gate of record and every box, and any other code libuv's `UNKNOWN`, -4094 (internal/native_runtime/c/node_errno.h;
+the gate of record and every box, and any other code libuv's `UNKNOWN`, -4094 (compiler/native_runtime/c/node_errno.h;
 Adamic on #z4a9p9e, Nov 13 2026). That's Node's answer on Linux. On macOS it's Node's for every named code but
 `EAGAIN` (11, macOS 35), `ENAMETOOLONG` (36, 63), `ENOSYS` (38, 78), `ENOTEMPTY` (39, 66) and `ELOOP` (40, 62), and it's never
 Windows'. The `code` string is the portable answer and agrees on every host. A program that reports `errno` reads
@@ -98,7 +98,7 @@ native check.
 Linear memory has no guard page. wasm-ld's default puts the linear stack above the program's static data, and
 the stack grows down, so a frame that ran past its end used to write over that data, malloc's state among it,
 and the program went on with memory it couldn't trust. Every module now links with `-Wl,--stack-first`
-(`WasiLinkFlags` in `internal/native_runtime/target.go`), which puts the stack at the bottom of linear memory
+(`WasiLinkFlags` in `compiler/native_runtime/target.go`), which puts the stack at the bottom of linear memory
 and the data above it. Running past the stack now reaches address 0 and the next store falls outside linear
 memory, so the engine stops the module with an out-of-bounds trap and the data is never touched.
 
@@ -112,7 +112,7 @@ memory, so the engine stops the module with an out-of-bounds trap and the data i
 Held by: `TestWasiStackOverflowTraps`, which links a C program whose unchecked recursion needs twice the
 stack, beside a 512 KiB static array, with the flags `WasiLinkFlags` gives a command. It must trap out of bounds
 and never print the array's checksum. Without `--stack-first` it prints a wrong checksum instead
-(`internal/native/wasm_stack.mutants.md`).
+(`compiler/native/wasm_stack.mutants.md`).
 
 ## Exceptions
 
@@ -139,7 +139,7 @@ Linear memory grows in 64 KiB pages and never shrinks. Flat memory therefore mea
 after warmup, not that it returns. Over 100,000 requests in one instance, capacity holds steady and the live
 value count returns to the module's baseline after every request.
 
-Held by: the request witness (`request.a`), the JSON service (`internal/native/wasm/service/`) and the
+Held by: the request witness (`request.a`), the JSON service (`compiler/native/wasm/service/`) and the
 exports test, each with mutants that retain a value or skip a release.
 
 ## Checks that can't run inside Wasm

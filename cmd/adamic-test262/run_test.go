@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/native_runtime"
-	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/compiler/toolchain"
 )
 
 // Not parallel: changes `runtime.GOMAXPROCS` and saturates all CPUs in the saturated subtest.
@@ -105,7 +105,7 @@ int main(int argc, char **argv) {
 
 func TestRunFilterAttemptLimit(test *testing.T) {
 	test.Parallel()
-	// Reads: internal/lower/*.go
+	// Reads: compiler/lower/*.go
 	engine, prepareModeError := prepareMode("../..", "testdata/mini", test.TempDir(), nil, nil, true)
 	if prepareModeError != nil {
 		test.Fatal(prepareModeError)

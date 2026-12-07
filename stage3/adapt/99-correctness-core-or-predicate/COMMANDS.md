@@ -70,7 +70,7 @@ source lines and columns are independently compared. The own builds both pass.
 
 The witnesses are built by extracting the exact original/adapted core declaration
 group and the node/predicate/findAncestor shapes from
-internal/lower/predicates_overload_rest_test.go. Both original arities and both
+compiler/lower/predicates_overload_rest_test.go. Both original arities and both
 mutants reproduce the binder refusal. Both full adapted-text witnesses and the
 helper-only companions are blocked, with the exact errors in README.md. Node
 returns the expected values for every program. Neither backend has a successful

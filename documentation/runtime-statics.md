@@ -34,7 +34,7 @@ self-linked entries.
 
 Run `TestRuntimeStaticsProtectionMutantsUnit00` through `Unit10`,
 `TestRuntimeStaticsSignalAndExit`, and `TestRuntimeStaticsAreListed` in
-`internal/native`. The normalization units are `Unit08` through `Unit10`;
+`compiler/native`. The normalization units are `Unit08` through `Unit10`;
 `TestRuntimeStaticsParallelUnit11` is the clean shape registry control.
 
 ## Host runtime storage audit

@@ -14,7 +14,7 @@ checker-rejected program" remains unchanged despite those empty diagnostics.
 | New sites after the adaptation                |       - |      0 |                     - |
 
 The exact removed reason is "a cast the runtime can't check", constructed by
-internal/lower/cast_proof.go:188. The comparison checks the complete site sets,
+compiler/lower/cast_proof.go:188. The comparison checks the complete site sets,
 not only these totals, and adjusts only the four source lines added inside the
 owner. The mutant restores the entire original owner, makes core.ts and all
 746 src files byte-identical to before, and restores the complete original

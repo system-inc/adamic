@@ -5,7 +5,7 @@ Each was run at the head through Loom (J-m81vz3v, the scratch script `scratch-cm
 
 ## M1: the undefined test dropped
 
-In `internal/lower/object.go`'s `arraySort`, the optional comparator's test never stops:
+In `compiler/lower/object.go`'s `arraySort`, the optional comparator's test never stops:
 
 ```go
 ir.If{Condition: ir.BooleanConstant{Value: false}, Then: []ir.Statement{

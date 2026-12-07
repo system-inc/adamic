@@ -3,7 +3,7 @@
 Each mutant is one exact edit, run on a Linux box against TestBindOfAbsentMethodAgreesWithNode with
 `ADAMIC_GATE_UNCACHED=1`, then put back (J-hq02nvw, every one red as written here, the control green).
 
-- **The throw put back to the panic.** In internal/native/emit_expressions.go's boundMethod, pass
+- **The throw put back to the panic.** In compiler/native/emit_expressions.go's boundMethod, pass
   `"method "+expression.Name+" is absent"` to `nativeEmitter.checkDefinedWhen` in place of `bindAbsentMessage`. The ten
   absent rows go red natively, sanitized and released: each ends with exit 70 and "adamic: panic: method weigh
   is absent", main's stop before #8vptg16, where Node prints its TypeError and goes on, or, uncaught, ends on
@@ -17,12 +17,12 @@ Each mutant is one exact edit, run on a Linux box against TestBindOfAbsentMethod
   code to call", with no AddressSanitizer report, which is the backstop holding. The fixed-argument rows print
   "note" first, since the fixed argument now runs before the stop, and through_function prints "bound", since
   the bind no longer stops where it's made.
-- **Lowering and the flow graph don't count the bind as a throw.** internal/ir/bound_method.go's Throws made
+- **Lowering and the flow graph don't count the bind as a throw.** compiler/ir/bound_method.go's Throws made
   `return false`. through_function alone goes red, natively: bindOf is no longer a function a throw can
   leave, so its caller in the try never tests for one and calls the closure that was never made. Sanitized,
   that's UBSan's member access within a null `adamic_closure`; released, the run dies. The count is what
   keeps a throw out of a function from being missed.
-- **adamicBindMethod's throw dropped** (#wrvgvbd). In internal/javascript/javascript.go's adamicBindMethod, put
+- **adamicBindMethod's throw dropped** (#wrvgvbd). In compiler/javascript/javascript.go's adamicBindMethod, put
   back `if (optional && fn == null) return undefined;` in place of the check that throws Node's TypeError for a
   non-optional bind of an absent method. Eight rows go red on the JavaScript backend, which makes the bound
   closure and throws "TypeError: fn is not a function" only when it's called: caught_message,

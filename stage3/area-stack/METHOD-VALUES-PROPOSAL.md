@@ -25,10 +25,10 @@ The proposed resolution is:
 - In JavaScript, preserve counted direct-call dispatch and static-method tables.
   Extraction and binding must use that dispatch and retain callable identity.
 
-The affected conflict files are `internal/javascript/javascript.go`,
-`internal/native/emit_expressions.go`, `internal/native/emit_objects.go`,
-`internal/native/runtime/adamic.h`, `internal/native/runtime/closure.c`, and
-`internal/native/runtime/heap.c`. A program-level extraction flag would select
+The affected conflict files are `compiler/javascript/javascript.go`,
+`compiler/native/emit_expressions.go`, `compiler/native/emit_objects.go`,
+`compiler/native/runtime/adamic.h`, `compiler/native/runtime/closure.c`, and
+`compiler/native/runtime/heap.c`. A program-level extraction flag would select
 the existing counted convention for wrappers, without editing emit.go.
 
 Before delivery, the topic's own positive fixtures must agree with Node in both

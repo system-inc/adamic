@@ -11,9 +11,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/build_cache"
-	"github.com/system-inc/adamic/internal/lean_census"
-	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/compiler/toolchain"
+	"github.com/system-inc/adamic/testing/lean_census"
 )
 
 // importPath is this package's, as go names it.
@@ -43,7 +43,7 @@ func repositoryRoot(test *testing.T) string {
 
 // dependencies are the packages this package's own files link, its tests apart, itself among them, as go list names
 // them: what a count's lean recipe keys (build_cache's leanRecipeOf, the caller's import closure), and what
-// TestTheMeasuringImportsNothingThatLowers holds. go list, as internal/native_runtime/compiler_free's guard reads it.
+// TestTheMeasuringImportsNothingThatLowers holds. go list, as compiler/native_runtime/compiler_free's guard reads it.
 func dependencies(test *testing.T) []string {
 	test.Helper()
 	listed, outputError := toolchain.CommandIn(
@@ -69,7 +69,7 @@ func dependencies(test *testing.T) []string {
 }
 
 // recipeSlice are the packages of the tree a count's recipe keys whole: every one this package links (leanRecipeOf
-// lists the caller with -deps, every non-test file of each), internal/native, ir and flow among them, which turn C into
+// lists the caller with -deps, every non-test file of each), compiler/native, ir and flow among them, which turn C into
 // the counted binary. A count may reach them as it likes, since each of their files is in its key; what the census
 // holds is this package's own code.
 func recipeSlice(test *testing.T) []string {

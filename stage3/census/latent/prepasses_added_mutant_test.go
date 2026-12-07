@@ -7,7 +7,7 @@ import (
 
 func TestLatentPrepassesAddedProductionMutantSygfnmc(test *testing.T) {
 	test.Parallel()
-	source := latentPrepassRead(test, "../../../internal/lower/lower.go")
+	source := latentPrepassRead(test, "../../../compiler/lower/lower.go")
 	mutant := strings.Replace(
 		source,
 		"lowering.noteOmittedOptionals(modules)",

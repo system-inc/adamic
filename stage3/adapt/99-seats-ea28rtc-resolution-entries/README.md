@@ -1,8 +1,8 @@
 # Family 19 resolution entries
 
 The nine casts counted on #ea28rtc in checker.ts:11528:41 through
-11544:37 reach castUnionWrites in internal/lower/cast_proof.go:765.
-The refusal at internal/lower/cast_stop.go:97-98 names the writable
+11544:37 reach castUnionWrites in compiler/lower/cast_proof.go:765.
+The refusal at compiler/lower/cast_stop.go:97-98 names the writable
 flags field: "a cast the runtime can't check: a cast over
 TypeSystemEntity, whose writable field flags some member can't hold
 every value of, so a write through the cast could break that member".

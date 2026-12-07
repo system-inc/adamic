@@ -3,7 +3,7 @@
 // and mutable ranges that reuse in place and arenas are built on (documentation/memory.md, #5jck546).
 //
 // It is not a second lowering. Every semantic decision (JavaScript's evaluation order, the snapshots,
-// the inserted checks) was made once, by internal/lower, and the oracle holds it there. A block here
+// the inserted checks) was made once, by compiler/lower, and the oracle holds it there. A block here
 // holds instructions that each point back at the IR statement or condition they came from, and say
 // only which locals that piece of the program reads and which one it defines. That is all single
 // assignment asks.
@@ -24,7 +24,7 @@ package flow
 import (
 	"fmt"
 
-	"github.com/system-inc/adamic/internal/ir"
+	"github.com/system-inc/adamic/compiler/ir"
 )
 
 // BlockId identifies a basic block within one Function. Ids are dense and in creation order;

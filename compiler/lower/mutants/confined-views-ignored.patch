@@ -1,0 +1,12 @@
+diff --git a/compiler/lower/confined_sites.go b/compiler/lower/confined_sites.go
+--- a/compiler/lower/confined_sites.go
++++ b/compiler/lower/confined_sites.go
+@@ -82,7 +82,7 @@
+ 	made, named := sites.statements[site]
+ 	answer := named &&
+ 		made.statement != nil &&
+-		fresh.Confined(sites.program, made.function, made.statement, sites.views)
++		fresh.Confined(sites.program, made.function, made.statement, nil)
+ 	sites.answers[site] = answer
+ 	return answer
+ }

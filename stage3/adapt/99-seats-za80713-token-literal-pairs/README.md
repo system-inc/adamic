@@ -1,7 +1,7 @@
 # Scanner token Map, family 140
 
 `src/compiler/scanner.ts:224:29` enumerates a literal containing `"#"`.
-`internal/lower/entries_provenance.go:137` stops on that reserved key.
+`compiler/lower/entries_provenance.go:137` stops on that reserved key.
 Form A supplies literal pairs to `new Map<string, SyntaxKind>`, so
 lowering the initializer requires no object enumeration.
 

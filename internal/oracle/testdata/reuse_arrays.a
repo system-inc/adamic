@@ -1,4 +1,4 @@
-// Reuse for arrays (internal/native/reuse.go): a map over a unique array no one reads after writes
+// Reuse for arrays (compiler/native/reuse.go): a map over a unique array no one reads after writes
 // its results over its elements, and [...list, more] of one appends to it, instead of making a new
 // array. Beside each, the cases where that would be seen: the array read after, held by someone
 // else, or handed to the callback as its third argument. A splice whose result nothing uses makes no

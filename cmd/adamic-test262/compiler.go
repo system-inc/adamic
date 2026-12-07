@@ -8,9 +8,9 @@ import (
 	"os"
 	"strings"
 
-	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
-	"github.com/system-inc/adamic/internal/native"
+	"github.com/system-inc/adamic/compiler/load"
+	"github.com/system-inc/adamic/compiler/lower"
+	"github.com/system-inc/adamic/compiler/native"
 )
 
 // Compiler workers amortize startup without giving up the original process isolation: a hung

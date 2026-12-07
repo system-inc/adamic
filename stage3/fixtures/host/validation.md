@@ -23,7 +23,7 @@ implemented natively on codex/require-builtins.
 python3 -u stage3/fixtures/host/check.py --record /workspace/scratch/host-fixture-metadata-final.json --mutants --logs /workspace/scratch/host-final-record-logs > /tmp/host-final-record.log 2>&1
 NODE_PATH=/workspace/scratch/host-inputs/stage3/api/node_modules node stage3/fixtures/host/source-audit.cjs /workspace/scratch/host-pristine > /tmp/host-source-audit-final-pass.log 2>&1
 NODE_PATH=/workspace/scratch/host-inputs/stage3/api/node_modules node stage3/adapt/50-temporary-node-imports/audit.cjs /workspace/scratch/host-pristine > /tmp/host-adapt-audit-final.log 2>&1
-go test ./cmd/adamic ./internal/load -count=1 > /tmp/host-package-tests.log 2>&1
+go test ./cmd/adamic ./compiler/load -count=1 > /tmp/host-package-tests.log 2>&1
 go test ./internal/oracle -run 'TestNativeAgreesWithNode/internal/oracle/testdata/(functions|library_object_order)\.a$' -count=1 -timeout 30m -v > /tmp/host-filtered-oracle.log 2>&1
 ```
 
@@ -35,7 +35,7 @@ The source audit holds 124 upstream function/method spans and catches a changed
 SHA256 call. The adapter audit holds seven declined builtin sites, retains the
 optional package and plugin calls, and passes source-byte/idempotence checks.
 
-Package check: cmd/adamic has no test files; internal/load passes in 3.744s.
+Package check: cmd/adamic has no test files; compiler/load passes in 3.744s.
 Filtered native oracle: functions.a, generic_functions.a and
 library_object_order.a all pass; total 51.077s. Cache: 3 native hits, 6 native
 misses, 0 Node hits, 6 Node misses. This was not the full uncached Adamic gate.

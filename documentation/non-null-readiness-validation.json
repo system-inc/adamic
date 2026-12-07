@@ -23,7 +23,7 @@
     },
     "validation": [
         {
-            "command": "go test ./internal/lower ./internal/fresh ./internal/flow ./internal/ir -count=1",
+            "command": "go test ./compiler/lower ./internal/fresh ./internal/flow ./compiler/ir -count=1",
             "result": "PASS: lower 42.445s, fresh 61.600s, flow 109.974s, ir 22.570s",
             "log": "/tmp/readiness-lazy-green-packages.log"
         },
@@ -38,7 +38,7 @@
             "log": "/tmp/readiness-lazy-latest-counts.log"
         },
         {
-            "command": "go test ./internal/lower ./internal/fresh ./internal/native -count=1",
+            "command": "go test ./compiler/lower ./internal/fresh ./compiler/native -count=1",
             "result": "PASS: lower 34.321s, fresh 56.378s, native 222.860s; before the final Hoisted metadata guard, which is exercised by the latest oracle",
             "log": "/tmp/readiness-lazy-packages.log"
         },

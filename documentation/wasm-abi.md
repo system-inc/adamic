@@ -206,7 +206,7 @@ using filesystem or other runtime services can import additional WASI functions;
 a signature alone does not determine imports. No filesystem preopens are implicit.
 Output imports must have real host behavior; proc_exit must terminate the instance.
 
-`internal/native/wasm/exports.mjs` provides `wrapExports(instance, table)` and
+`compiler/native/wasm/exports.mjs` provides `wrapExports(instance, table)` and
 `instantiateExports(module, table, imports, initialize)`. The latter takes a
 compiled WebAssembly.Module; initialization defaults to `_initialize()`. With
 Node WASI, pass `instance => wasi.initialize(instance)` so WASI binds memory

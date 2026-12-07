@@ -5,8 +5,8 @@
 Main base: `d799ede40af1d947efe8c4a897efbb90c2ef2264`.
 CSS dependency: `e8e03a8df4179c90b44e1bf93218588759769ae0`.
 
-The failure is not a missing edge rule in `internal/lower/cycle_finder.go`.
-`internal/lower/lowering_fresh.go` asks `fresh.ProveWrites` to judge writes into recursive
+The failure is not a missing edge rule in `compiler/lower/cycle_finder.go`.
+`compiler/lower/lowering_fresh.go` asks `fresh.ProveWrites` to judge writes into recursive
 slots. An unrecognized IR expression produces `WriteUnknown`, which refuses
 **every** cycle-capable slot, regardless of the unknown expression's location.
 `ir.RegExpCall` in selector parsing consequently poisons the unrelated
@@ -16,7 +16,7 @@ The change teaches `internal/fresh` the regex IR operations. No lowering cycle
 rule is weakened. Unknown operations still refuse everything they could affect.
 
 Current main contains the Go regex matcher, but not native regex lowering and
-emission. `internal/ir/regexp.go` is copied verbatim from the CSS branch so this
+emission. `compiler/ir/regexp.go` is copied verbatim from the CSS branch so this
 small proof change builds on main, without importing its native regex runtime,
 emitter or lowerer. The same file merges without a conflict. The source fixture
 is registered with the ordinary oracle when the dependency's `Program.Regexps`
@@ -84,12 +84,12 @@ sourced `/workspace/adamic-tools/env.sh`. Test output went to log files.
 Main commands:
 
 ```sh
-go test ./internal/fresh ./internal/lower -count=1 > proof-initial.log 2>&1
+go test ./internal/fresh ./compiler/lower -count=1 > proof-initial.log 2>&1
 go test ./internal/fresh -run 'TestRegex|TestFutureRegex' -v -count=1 > proof.log 2>&1
 go vet ./... > vet.log 2>&1
 go test -count=1 -timeout 30m ./... > gate.log 2>&1
 go vet ./... > vet-final.log 2>&1
-go test ./internal/fresh ./internal/lower ./internal/oracle \
+go test ./internal/fresh ./compiler/lower ./internal/oracle \
   -run 'TestRegex|TestFutureRegex|TestFreshWriteProbesStayRefused|TestCountsAreRecorded' \
   -count=1 -timeout 30m > final-proof-oracle.log 2>&1
 ```

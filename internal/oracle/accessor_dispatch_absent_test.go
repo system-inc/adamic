@@ -11,7 +11,7 @@ import (
 // read's Absent in the dispatcher's fallback, so a plain literal without the field reads as absent, as
 // Node does, natively, sanitized and on JavaScript (#4gpbn7w). On main 2f327160 the fallback was a bare
 // Property, and the `{}` row read past the literal's allocation (ASan heap-buffer-overflow, release
-// printing Node's answer by luck). Mutant (internal/lower/accessor-dispatch-absent.mutants.md): the
+// printing Node's answer by luck). Mutant (compiler/lower/accessor-dispatch-absent.mutants.md): the
 // fallback's Absent dropped, which reds both programs' sanitized runs.
 func TestAccessorDispatchAbsentAgreesWithNode(test *testing.T) {
 	test.Parallel()

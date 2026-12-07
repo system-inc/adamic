@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/native"
+	"github.com/system-inc/adamic/compiler/native"
 )
 
 // statsFieldFixtures are a Stats' every field (#6xfkdwj), held to Node by the ordinary families: native

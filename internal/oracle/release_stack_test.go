@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/child_guard"
-	"github.com/system-inc/adamic/internal/native_runtime"
-	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/compiler/toolchain"
+	"github.com/system-inc/adamic/testing/child_guard"
 )
 
 func TestStackReservationMeasuresArgv(test *testing.T) { test.Parallel(); reservationProbe(test, true) }
@@ -22,7 +22,7 @@ func TestStackReservationMeasuresEnvironment(test *testing.T) {
 // exercises that reservation with real strings and a controlled initial frame and soft limit.
 func reservationProbe(test *testing.T, argv bool) {
 	test.Helper()
-	runtimeDirectory, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/native_runtime/c"))
+	runtimeDirectory, absolutePathError := filepath.Abs(filepath.Join(repository, "compiler/native_runtime/c"))
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}

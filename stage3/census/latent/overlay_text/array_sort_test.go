@@ -7,7 +7,7 @@ import (
 
 func TestLatentArraySortReadsNamedComparatorSignature(test *testing.T) {
 	test.Parallel()
-	// Reads: internal/lower/*.go
+	// Reads: compiler/lower/*.go
 	source := readMainLowerDeclaring(test, "lowering", "arraySort")
 	const header = "func (lowering *lowering) arraySort(node *ast.Node, array ir.Expression, element ir.Type) (ir.Expression, bool, error) {"
 	_, body, found := strings.Cut(source, header)

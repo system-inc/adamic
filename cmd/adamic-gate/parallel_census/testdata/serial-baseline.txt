@@ -1,4 +1,4 @@
-internal/native/normalize_benchmark_test.go	TestNormalizeLongMeasurements
+compiler/native/normalize_benchmark_test.go	TestNormalizeLongMeasurements
 internal/oracle/cache_test.go	TestGateCacheUncached
 internal/oracle/enums_test.go	TestEnumSemanticMutants
 internal/oracle/library_map_set_test.go	TestLibraryMapSetMutants

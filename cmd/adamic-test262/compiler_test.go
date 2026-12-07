@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/child_guard"
+	"github.com/system-inc/adamic/testing/child_guard"
 )
 
 func TestCompilerWorkerMatchesSubprocess(test *testing.T) {

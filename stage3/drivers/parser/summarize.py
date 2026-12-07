@@ -19,7 +19,7 @@ baseline = None
 for name in ['main', 'taste', 'flags', 'namespaces', 'nested', 'combined']:
     record = json.loads((scratch / (name + '-integration.json')).read_text())
     record['head'] = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=scratch / name, text=True).strip()
-    diff = subprocess.check_output(['git', 'diff', '--', 'internal/lower', 'internal/load'], cwd=scratch / name)
+    diff = subprocess.check_output(['git', 'diff', '--', 'compiler/lower', 'compiler/load'], cwd=scratch / name)
     (output / (name + '-scratch-resolution.patch')).write_bytes(diff)
     record['scratchResolutionPatchSha256'] = hashlib.sha256(diff).hexdigest()
     record['cohereGitlink'] = subprocess.check_output(['git', 'ls-tree', 'HEAD', 'cohere'], cwd=scratch / name, text=True).strip()

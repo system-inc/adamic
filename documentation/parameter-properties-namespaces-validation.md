@@ -19,7 +19,7 @@ Commands, with every test's output sent directly to a log:
 
 ```sh
 source /workspace/adamic-tools/env.sh
-go test ./internal/lower ./internal/load -count=1 > /tmp/adamic-pp-packages-final.log 2>&1
+go test ./compiler/lower ./compiler/load -count=1 > /tmp/adamic-pp-packages-final.log 2>&1
 go test ./internal/oracle -run 'TestNativeAgreesWithNode/internal/oracle/testdata/parameter_properties|TestParameterProperty' -count=1 -v > /tmp/adamic-pp-green.log 2>&1
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -args -update-counts > /tmp/adamic-pp-counts.log 2>&1
 go vet ./... > /tmp/adamic-pp-vet.log 2>&1
@@ -116,18 +116,18 @@ unchanged. These are the four new rows:
 
 | File                                         | Reason                                                                                                                    |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| internal/load/load.go                        | Disable erasableSyntaxOnly to admit the new syntax.                                                                       |
-| internal/load/load_test.go                   | Remove the obsolete syntax-option rejection; enum lowering stays refused.                                                 |
+| compiler/load/load.go                        | Disable erasableSyntaxOnly to admit the new syntax.                                                                       |
+| compiler/load/load_test.go                   | Remove the obsolete syntax-option rejection; enum lowering stays refused.                                                 |
 | tsconfig.json                                | Match the loader option.                                                                                                  |
 | oracle/node.mjs                              | Use independent Node transform mode for parameter properties and namespaces.                                              |
-| internal/lower/lowering_class.go             | Recognize parameter properties as fields in layout lookup and constructor this checks.                                    |
-| internal/lower/lowering_class_inheritance.go | Include parameter fields in overrides/layout and place derived resets/stores around super.                                |
-| internal/lower/lowering_functions.go         | Bind the lexical parameter symbol, check defaults and emit base stores after defaults.                                    |
-| internal/lower/lower.go                      | Run namespace initialization preflight.                                                                                   |
-| internal/lower/lowering_modules.go           | Register namespace declarations with their checker symbols.                                                               |
-| internal/lower/lowering_statements.go        | Lower scoped namespace bodies in source order.                                                                            |
-| internal/lower/expression.go                 | Resolve qualified bindings/calls, preserve structural-object dispatch, and refuse unsupported dynamic callback receivers. |
-| internal/lower/refusals.go                   | Replace blanket namespace refusal with subset checks.                                                                     |
+| compiler/lower/lowering_class.go             | Recognize parameter properties as fields in layout lookup and constructor this checks.                                    |
+| compiler/lower/lowering_class_inheritance.go | Include parameter fields in overrides/layout and place derived resets/stores around super.                                |
+| compiler/lower/lowering_functions.go         | Bind the lexical parameter symbol, check defaults and emit base stores after defaults.                                    |
+| compiler/lower/lower.go                      | Run namespace initialization preflight.                                                                                   |
+| compiler/lower/lowering_modules.go           | Register namespace declarations with their checker symbols.                                                               |
+| compiler/lower/lowering_statements.go        | Lower scoped namespace bodies in source order.                                                                            |
+| compiler/lower/expression.go                 | Resolve qualified bindings/calls, preserve structural-object dispatch, and refuse unsupported dynamic callback receivers. |
+| compiler/lower/refusals.go                   | Replace blanket namespace refusal with subset checks.                                                                     |
 | internal/oracle/counts.md                    | Record the four new fixtures.                                                                                             |
 
 Implementation and tests are in the new parameter_properties.go/namespaces.go
@@ -144,7 +144,7 @@ logs, with no test-output pipes:
 go vet ./... > /tmp/adamic-pp-ns-vet.log 2>&1
 go test -count=1 -timeout 30m ./... > /tmp/adamic-pp-ns-gate.log 2>&1
 go vet ./... > /tmp/adamic-pp-ns-vet-final.log 2>&1
-go test -count=1 -timeout 30m ./internal/lower ./internal/load ./internal/oracle > /tmp/adamic-pp-ns-final-packages.log 2>&1
+go test -count=1 -timeout 30m ./compiler/lower ./compiler/load ./internal/oracle > /tmp/adamic-pp-ns-final-packages.log 2>&1
 gofmt -l cmd internal > /tmp/adamic-pp-ns-format.log
 git diff --check > /tmp/adamic-pp-ns-diff.log
 ```

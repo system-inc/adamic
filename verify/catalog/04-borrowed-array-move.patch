@@ -1,6 +1,6 @@
-diff --git a/internal/native/reuse_plan.go b/internal/native/reuse_plan.go
---- a/internal/native/reuse_plan.go
-+++ b/internal/native/reuse_plan.go
+diff --git a/compiler/native/reuse_plan.go b/compiler/native/reuse_plan.go
+--- a/compiler/native/reuse_plan.go
++++ b/compiler/native/reuse_plan.go
 @@ -165,11 +165,6 @@
  	if local.Captured || local.ExpressionAssigned || read.Checked || readsOf(evaluated(instruction), read.Local) != 1 {
  		return false

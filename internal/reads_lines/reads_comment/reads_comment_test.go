@@ -15,8 +15,8 @@ func TestEachFormReadsAsItsModeAndNothingElseDeclares(test *testing.T) {
 			declaration: Declaration{Mode: Contents, Glob: "internal/oracle/testdata/*.a"},
 		},
 		{
-			text:        "// Reads paths: internal/native_runtime/*",
-			declaration: Declaration{Mode: Paths, Glob: "internal/native_runtime/*"},
+			text:        "// Reads paths: compiler/native_runtime/*",
+			declaration: Declaration{Mode: Paths, Glob: "compiler/native_runtime/*"},
 		},
 		{
 			text:        "// Reads generated: cloud/fast-gate/generated.json",

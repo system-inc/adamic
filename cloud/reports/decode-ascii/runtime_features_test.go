@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/system-inc/adamic/internal/load"
-	"github.com/system-inc/adamic/internal/lower"
-	"github.com/system-inc/adamic/internal/native"
+	"github.com/system-inc/adamic/compiler/load"
+	"github.com/system-inc/adamic/compiler/lower"
+	"github.com/system-inc/adamic/compiler/native"
 )
 
 func TestRuntimeFeaturesMatchNode(test *testing.T) {
@@ -28,7 +28,7 @@ func TestRuntimeFeaturesMatchNode(test *testing.T) {
 		test.Fatal("fixture does not enable closure convention")
 	}
 	binary := filepath.Join(test.TempDir(), "program")
-	runError := run([]string{"decode-ascii", "../../../internal/native_runtime/c", fixture, "native", binary})
+	runError := run([]string{"decode-ascii", "../../../compiler/native_runtime/c", fixture, "native", binary})
 	if runError != nil {
 		test.Fatal(runError)
 	}

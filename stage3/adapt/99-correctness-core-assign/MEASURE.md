@@ -15,7 +15,7 @@ hasProperty(map: object, key: string) uses the own-property-only opaque
 parameter path and requires ir.Object at that call boundary.
 
 The complete detached_own.go was read. detachedOwnRefusal constructs the
-NotYet at internal/lower/detached_own.go:94. Upstream hasProperty takes
+NotYet at compiler/lower/detached_own.go:94. Upstream hasProperty takes
 MapLike<any>; adaptation 40 changed it to object. A plain JavaScript object
 can use ir.Record storage when its declared type has a string index signature,
 so prototype shape alone does not prove the helper storage contract. The

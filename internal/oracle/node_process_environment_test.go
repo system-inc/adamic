@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/compiler/ir"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 )
 
 // This is an independent runtime/backend proof with explicit typed IR.
@@ -83,7 +83,7 @@ func nodeProcessEnvironmentRuntime(test *testing.T, shard int) {
 		nodeProcessRuntimeAgreement(test, program, truth, shard)
 		return
 	}
-	data, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/host_runtime.c"))
+	data, readError := os.ReadFile(filepath.Join(repository, "compiler/native_runtime/c/host_runtime.c"))
 	if readError != nil {
 		test.Fatal(readError)
 	}
@@ -100,7 +100,7 @@ func nodeProcessEnvironmentRuntime(test *testing.T, shard int) {
 				test.Fatal("mutant anchor changed")
 			}
 			directory := test.TempDir()
-			entries, readDirectoryError := os.ReadDir(filepath.Join(repository, "internal/native_runtime/c"))
+			entries, readDirectoryError := os.ReadDir(filepath.Join(repository, "compiler/native_runtime/c"))
 			if readDirectoryError != nil {
 				test.Fatal(readDirectoryError)
 			}
@@ -108,7 +108,7 @@ func nodeProcessEnvironmentRuntime(test *testing.T, shard int) {
 				if entry.IsDir() {
 					continue
 				}
-				data, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c", entry.Name()))
+				data, readError := os.ReadFile(filepath.Join(repository, "compiler/native_runtime/c", entry.Name()))
 				if readError != nil {
 					test.Fatal(readError)
 				}

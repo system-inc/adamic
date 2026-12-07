@@ -1,7 +1,7 @@
-diff --git a/internal/native/runtime/regexp.c b/internal/native/runtime/regexp.c
+diff --git a/compiler/native/runtime/regexp.c b/compiler/native/runtime/regexp.c
 index 4c9226b..a673dc9 100644
---- a/internal/native/runtime/regexp.c
-+++ b/internal/native/runtime/regexp.c
+--- a/compiler/native/runtime/regexp.c
++++ b/compiler/native/runtime/regexp.c
 @@ -333,7 +333,7 @@ static const char *const regex_names[] = {"__program", "lastIndex",	 "source",
  										  "sticky",	   "hasIndices", "unicodeSets", "dotAll"};
  static const bool regex_references[] = {false, false, true,	 true,	false, false,

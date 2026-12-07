@@ -7,7 +7,7 @@ path = Path(__file__).resolve().parent / 'product-order.json'
 order = json.loads(path.read_text())
 assert order['version'] == 1
 for name in ['Any', 'Eval', 'Function', 'Array']:
-    order['waits']['internal/lower TestProduct_NeverRefusal' + name + 'Mutant'] = []
+    order['waits']['compiler/lower TestProduct_NeverRefusal' + name + 'Mutant'] = []
 if '--check' in sys.argv:
     if json.loads(path.read_text()) != order:
         raise SystemExit('run cloud/fast-gate/never-refused-product-order.py')

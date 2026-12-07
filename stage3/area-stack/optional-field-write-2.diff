@@ -1,7 +1,7 @@
-diff --cc internal/javascript/javascript.go
+diff --cc compiler/javascript/javascript.go
 index b23d25c8c,2e9d7605e..000000000
---- a/internal/javascript/javascript.go
-+++ b/internal/javascript/javascript.go
+--- a/compiler/javascript/javascript.go
++++ b/compiler/javascript/javascript.go
 @@@ -470,12 -410,12 +470,20 @@@ func (e *emitter) statement(at *ir.Stat
     case ir.Panic:
         e.line("panic(%s);", e.value(statement.Message))
@@ -47,10 +47,10 @@ index b23d25c8c,2e9d7605e..000000000
         if expression.Function == "prototypeHasOwnProperty" {
             return "Number.prototype.hasOwnProperty(" + e.values(expression.Arguments) + ")"
         }
-diff --cc internal/lower/invariance.go
+diff --cc compiler/lower/invariance.go
 index 634372b75,6bb38092b..000000000
---- a/internal/lower/invariance.go
-+++ b/internal/lower/invariance.go
+--- a/compiler/lower/invariance.go
++++ b/compiler/lower/invariance.go
 @@@ -195,6 -194,151 +195,154 @@@ func (l *lowering) widenedProperties(fr
     return nil
   }
@@ -206,10 +206,10 @@ index 634372b75,6bb38092b..000000000
   // generic reports whether a function type has a type parameter of its own.
   func (l *lowering) generic(proven *checker.Type) bool {
     for _, signature := range l.checker.GetSignaturesOfType(proven, checker.SignatureKindCall) {
-diff --cc internal/lower/lower_test.go
+diff --cc compiler/lower/lower_test.go
 index d78cd6c44,7a613512c..000000000
---- a/internal/lower/lower_test.go
-+++ b/internal/lower/lower_test.go
+--- a/compiler/lower/lower_test.go
++++ b/compiler/lower/lower_test.go
 @@@ -112,11 -118,11 +112,19 @@@ func TestWhatZeroOneRefusesIsRefusedWit
         {"throwing a string", "function stop(): void {\n\tthrow 'stopped';\n}\nstop();\n", "main.a:2:8: Adamic 0.1 refuses throwing a \"stopped\"; throw an Error: throw new Error(String(value))"},
         {"throwing a number", "function stop(code: number): void {\n\tthrow code;\n}\nstop(1);\n", "main.a:2:8: Adamic 0.1 refuses throwing a number; throw an Error"},
@@ -230,10 +230,10 @@ index d78cd6c44,7a613512c..000000000
         {"a filter that decides by truthiness", "const kept = [1, 2].filter((value) => value);\n", "main.a:1:28: Adamic 0.1 refuses a filter callback that doesn't return a boolean;"},
         {"Array.from's undefined typed as a number", "const made = Array.from({ length: 2 }, (value: number, index: number) => value + index);\n", "main.a:1:41: Adamic 0.1 refuses a first Array.from parameter typed number, which is undefined every time;"},
         {"a parent pointer not declared weak", "interface TreeNode {\n\treadonly name: string;\n\tparent: TreeNode | undefined;\n\treadonly children: readonly TreeNode[];\n}\nconst root: TreeNode = { name: 'root', parent: undefined, children: [] };\nroot.parent = root;\n", "main.a:3:2: Adamic 0.1 refuses TreeNode.parent, a mutable field of type TreeNode | undefined, which can reach back to the TreeNode holding it: a cycle reference counting can't free, and the write at "},
-diff --cc internal/lower/object.go
+diff --cc compiler/lower/object.go
 index 15733ff1b,15d4b2c82..000000000
---- a/internal/lower/object.go
-+++ b/internal/lower/object.go
+--- a/compiler/lower/object.go
++++ b/compiler/lower/object.go
 @@@ -82,9 -109,17 +82,21 @@@ func (l *lowering) objectLiteral(node *
                 return nil, err
             }
@@ -257,10 +257,10 @@ index 15733ff1b,15d4b2c82..000000000
                 // Store the value as the member's slot holds it, rather than the initializer's type.
                 value = fit(value, declared)
             }
-diff --cc internal/lower/refusals.go
+diff --cc compiler/lower/refusals.go
 index f259ebec2,3b7037b77..000000000
---- a/internal/lower/refusals.go
-+++ b/internal/lower/refusals.go
+--- a/compiler/lower/refusals.go
++++ b/compiler/lower/refusals.go
 @@@ -83,9 -68,15 +83,21 @@@ func (l *lowering) refuse(module *ast.S
         if found != nil {
             return true
@@ -283,10 +283,10 @@ index f259ebec2,3b7037b77..000000000
         }
         if err := l.nodeLibraryRefusal(node); err != nil {
             found = err
-diff --cc internal/lower/statements.go
+diff --cc compiler/lower/statements.go
 index e947f693c,f14da0292..000000000
---- a/internal/lower/statements.go
-+++ b/internal/lower/statements.go
+--- a/compiler/lower/statements.go
++++ b/compiler/lower/statements.go
 @@@ -119,7 -114,7 +119,11 @@@ func (l *lowering) expressionStatement(
         return statements, err
     }
@@ -299,10 +299,10 @@ index e947f693c,f14da0292..000000000
         value, err := l.expression(expression)
         if err != nil {
             return nil, err
-diff --cc internal/lower/taste_representation_test.go
+diff --cc compiler/lower/taste_representation_test.go
 index 356781057,b52f325b9..000000000
---- a/internal/lower/taste_representation_test.go
-+++ b/internal/lower/taste_representation_test.go
+--- a/compiler/lower/taste_representation_test.go
++++ b/compiler/lower/taste_representation_test.go
 @@@ -9,7 -9,9 +9,11 @@@ import
   func TestTasteRepresentationLimitsStayExplicit(t *testing.T) {
     t.Parallel()
@@ -316,10 +316,10 @@ index 356781057,b52f325b9..000000000
         {"evolving different objects", `let value; value = {a: 1}; value = {b: "b"};`, "a value of type any"},
         {"explicit any", `let value: any; value = {a: 1};`, "a value of type any"},
         {"computed enum", `function next(): number { return 1; } enum Code {Value = next()}`, "a computed enum member"},
-diff --cc internal/native/emit_objects.go
+diff --cc compiler/native/emit_objects.go
 index b417bd748,e4239b5eb..000000000
---- a/internal/native/emit_objects.go
-+++ b/internal/native/emit_objects.go
+--- a/compiler/native/emit_objects.go
++++ b/compiler/native/emit_objects.go
 @@@ -136,14 -147,7 +147,18 @@@ func (e *emitter) objectLiteral(litera
         }
         for index, field := range literal.Fields {
@@ -339,10 +339,10 @@ index b417bd748,e4239b5eb..000000000
             if field.Value.Type().IsReference() {
                 e.line("adamic_release(%s->reference);", slot)
                 e.line("%s->reference = %s;", slot, e.kept(values[index]))
-diff --cc internal/native/reuse.go
+diff --cc compiler/native/reuse.go
 index 8332a2bc0,de3687ac8..000000000
---- a/internal/native/reuse.go
-+++ b/internal/native/reuse.go
+--- a/compiler/native/reuse.go
++++ b/compiler/native/reuse.go
 @@@ -553,14 -532,7 +553,18 @@@ func (e *emitter) reused(literal ir.Obj
     e.taking = outer
     for index, field := range literal.Fields {
@@ -362,10 +362,10 @@ index 8332a2bc0,de3687ac8..000000000
         if field.Value.Type().IsReference() {
             // A field moved out of a unique object left NULL behind, and releasing that is nothing.
             e.line("adamic_release(%s->reference);", slot)
-diff --cc internal/native/runtime/library_object.c
+diff --cc compiler/native/runtime/library_object.c
 index fab992572,a44a55a6c..000000000
---- a/internal/native/runtime/library_object.c
-+++ b/internal/native/runtime/library_object.c
+--- a/compiler/native/runtime/library_object.c
++++ b/compiler/native/runtime/library_object.c
 @@@ -118,8 -123,9 +119,14 @@@ adamic_array *adamic_object_values(cons
    for (size_t at = 0; at < object->shape->count; at++) {
     size_t index = indices[at];
@@ -399,10 +399,10 @@ index fab992572,a44a55a6c..000000000
     if (source->shape->references[index]) {
      adamic_retain(value.reference);
      adamic_release(slot->reference);
-diff --cc internal/native/runtime/object.c
+diff --cc compiler/native/runtime/object.c
 index 2e863841b,2661f8136..000000000
---- a/internal/native/runtime/object.c
-+++ b/internal/native/runtime/object.c
+--- a/compiler/native/runtime/object.c
++++ b/compiler/native/runtime/object.c
 @@@ -7,13 -7,15 +7,20 @@@
   #include <stdlib.h>
 
@@ -634,10 +634,10 @@ index 2e863841b,2661f8136..000000000
  +  }
  +  return adamic_maybe_boolean_unpack(slot->maybe_boolean);
  +}
-diff --cc internal/native/runtime/region.c
+diff --cc compiler/native/runtime/region.c
 index dedb75c56,d1ccd76cf..000000000
---- a/internal/native/runtime/region.c
-+++ b/internal/native/runtime/region.c
+--- a/compiler/native/runtime/region.c
++++ b/compiler/native/runtime/region.c
 @@@ -26,7 -26,7 +26,11 @@@ struct adamic_region_block
   #define ALIGN 16
 
@@ -898,4 +898,4 @@ index 804018439,45d233f83..000000000
   | stage3/fixtures/nested-functions/02_scanner_digits.a | 21 | 21 | 92 | 70 | 15 | 0 |
   | stage3/fixtures/nested-functions/03_scanner_hoisting.a | 2 | 2 | 4 | 5 | 2 | 0 |
   | stage3/fixtures/nested-functions/04_scanner_escaped_text.a | 4 | 4 | 14 | 18 | 4 | 0 |
-* Unmerged path internal/lower/optional_write.go
+* Unmerged path compiler/lower/optional_write.go

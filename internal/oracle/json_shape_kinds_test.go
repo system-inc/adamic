@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 )
 
 // Use the decoder's real schemas and allocations, then release the objects before
@@ -104,7 +104,7 @@ func TestJsonDecodeShapeKinds(test *testing.T) {
 
 func TestJsonDecodeShapeInternKindMutant(test *testing.T) {
 	test.Parallel()
-	original, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/json_decode.c"))
+	original, readError := os.ReadFile(filepath.Join(repository, "compiler/native_runtime/c/json_decode.c"))
 	if readError != nil {
 		test.Fatal(readError)
 	}
@@ -126,7 +126,7 @@ func TestJsonDecodeShapeInternKindMutant(test *testing.T) {
 
 func TestJsonDecodeShapeKindMutant(test *testing.T) {
 	test.Parallel()
-	original, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/json_decode.c"))
+	original, readError := os.ReadFile(filepath.Join(repository, "compiler/native_runtime/c/json_decode.c"))
 	if readError != nil {
 		test.Fatal(readError)
 	}

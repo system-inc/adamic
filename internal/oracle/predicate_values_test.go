@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/lower"
+	"github.com/system-inc/adamic/compiler/ir"
+	"github.com/system-inc/adamic/compiler/lower"
 )
 
 // A checked .ts predicate used as a value (#vdt9f1q, ruled Oct 25) is the checked forwarder
@@ -255,5 +255,5 @@ func TestPredicateValuesOverAnOpenTag(test *testing.T) {
 // The witness is the stored .a, which Node runs and which stays refused; checked mode is its .ts copy.
 func predicateValueInput(test *testing.T, name string) (string, string) {
 	test.Helper()
-	return predicateInputFrom(test, "internal/lower/testdata/predicate_values", name)
+	return predicateInputFrom(test, "compiler/lower/testdata/predicate_values", name)
 }

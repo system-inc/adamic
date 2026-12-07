@@ -49,7 +49,7 @@ for name, features in profiles:
         probe = work / 'stage3/drivers/parser/probe'
         probe.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(repo / 'stage3/drivers/parser/probe/main.go', probe / 'main.go')
-        source = (work / 'internal/load/load.go').read_text()
+        source = (work / 'compiler/load/load.go').read_text()
         # External input integration only: Node declarations replace the Adamic
         # prelude for upstream compiler source. All soundness/subset options remain.
         assert source.count('roots = append(roots, preludePath)') == 1
@@ -63,7 +63,7 @@ for name, features in profiles:
         overlay_source = scratch / (name + '-load.go.txt')
         overlay_source.write_text(source)
         overlay = scratch / (name + '-overlay.json')
-        overlay.write_text(json.dumps({'Replace': {str(work / 'internal/load/load.go'): str(overlay_source)}}))
+        overlay.write_text(json.dumps({'Replace': {str(work / 'compiler/load/load.go'): str(overlay_source)}}))
         binary = scratch / (name + '-probe')
         built = run('go', 'build', '-buildvcs=false', '-overlay=' + str(overlay), '-o', str(binary), './stage3/drivers/parser/probe', check=False)
         record['buildExit'] = built.returncode

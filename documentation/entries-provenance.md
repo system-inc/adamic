@@ -71,11 +71,11 @@ silently treated as inline object fields. This is not general dictionary lowerin
 Focused checks (complete output in logs):
 
 ```sh
-ADAMIC_GATE_UNCACHED=1 go test ./internal/lower ./internal/native ./internal/oracle -run '^TestEntries|^TestObjectRefusalsExplainSoundness$|^TestObjectUnprovenShapesStayNotYet$|^TestUniformFieldsMatchNode$|^TestRuntimeFieldLayoutsAreIncluded$|^TestRegexProgramsKeepCheckedFieldReads$|TestNativeAgreesWithNode/internal/oracle/testdata/(library_object_|class_features_|regexp_match)' -count=1 -v > /tmp/entries-acceptance-related-final.log 2>&1
+ADAMIC_GATE_UNCACHED=1 go test ./compiler/lower ./compiler/native ./internal/oracle -run '^TestEntries|^TestObjectRefusalsExplainSoundness$|^TestObjectUnprovenShapesStayNotYet$|^TestUniformFieldsMatchNode$|^TestRuntimeFieldLayoutsAreIncluded$|^TestRegexProgramsKeepCheckedFieldReads$|TestNativeAgreesWithNode/internal/oracle/testdata/(library_object_|class_features_|regexp_match)' -count=1 -v > /tmp/entries-acceptance-related-final.log 2>&1
 python3 stage3/fixtures/entries/check.py --acceptance --scratch /tmp/entries-acceptance-delivery > /tmp/entries-acceptance-delivery.log 2>&1
 python3 internal/oracle/testdata/run-entries-provenance-mutants.py > /tmp/entries-acceptance-mutants.log 2>&1
 python3 internal/oracle/testdata/run-entries-provenance-mutants.py lowering-drop-indexed-origin-boundary lowering-drop-indexed-read-boundary lowering-drop-record-spread-boundary > /tmp/entries-boundary-mutants.log 2>&1
-go vet ./internal/ir ./internal/lower ./internal/native ./internal/javascript ./internal/oracle > /tmp/entries-acceptance-vet.log 2>&1
+go vet ./compiler/ir ./compiler/lower ./compiler/native ./compiler/javascript ./internal/oracle > /tmp/entries-acceptance-vet.log 2>&1
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -args -update-counts > /tmp/entries-acceptance-counts.log 2>&1
 ```
 
@@ -154,9 +154,9 @@ All test output is retained in log files. No whole package suite or full gate wa
 export GOPROXY='https://proxy.golang.org|direct'
 bash cloud/setup.sh > /tmp/entries-setup.log 2>&1
 source /workspace/adamic-tools/env.sh
-ADAMIC_GATE_UNCACHED=1 go test ./internal/lower ./internal/oracle -run '^TestEntries|^TestObjectRefusalsExplainSoundness$|^TestObjectUnprovenShapesStayNotYet$|TestNativeAgreesWithNode/internal/oracle/testdata/library_object_' -count=1 -v > /tmp/entries-verified.log 2>&1
+ADAMIC_GATE_UNCACHED=1 go test ./compiler/lower ./internal/oracle -run '^TestEntries|^TestObjectRefusalsExplainSoundness$|^TestObjectUnprovenShapesStayNotYet$|TestNativeAgreesWithNode/internal/oracle/testdata/library_object_' -count=1 -v > /tmp/entries-verified.log 2>&1
 python3 internal/oracle/testdata/run-entries-provenance-mutants.py > /tmp/entries-mutants.log 2>&1
-go vet ./internal/ir ./internal/lower ./internal/native ./internal/javascript ./internal/oracle > /tmp/entries-vet.log 2>&1
+go vet ./compiler/ir ./compiler/lower ./compiler/native ./compiler/javascript ./internal/oracle > /tmp/entries-vet.log 2>&1
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -args -update-counts > /tmp/entries-counts.log 2>&1
 ```
 

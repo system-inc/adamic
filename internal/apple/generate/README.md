@@ -9,7 +9,7 @@ without spawning the command or changing its own embedded-binding mechanism.
 On a Mac, using the current SDK:
 
 ```sh
-go run ./cmd/adamic-apple-bindings AppKit Foundation CoreGraphics -o internal/load/apple
+go run ./cmd/adamic-apple-bindings AppKit Foundation CoreGraphics -o compiler/load/apple
 ```
 
 The command accepts framework operands before or after flags. `-sdk` selects

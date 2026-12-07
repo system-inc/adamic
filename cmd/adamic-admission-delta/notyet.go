@@ -9,7 +9,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/system-inc/adamic/internal/ir"
+	"github.com/system-inc/adamic/compiler/ir"
 )
 
 // runtimeNotYetStop is a run-time NotYet (#zhgxzjg, Adamic, Nov 2): an honest stop where a key or a
@@ -28,7 +28,7 @@ type runtimeNotYetStopList struct {
 }
 
 // runtimeNotYetForms is the closed allowlist of run-time NotYet messages, each followed by
-// " (reading 'key')", and the ruling that made each. The words are internal/ir's DynamicKeyedStops, the
+// " (reading 'key')", and the ruling that made each. The words are compiler/ir's DynamicKeyedStops, the
 // nine a ruled fixture reaches. The table's two compiler-bug stops never qualify, and nor does a form
 // not here: a new one needs Adamic's ruling and its line here. A Stats field's stop left with #6xfkdwj:
 // both backends answer every field, and only a wasm32-wasi build stops on one, which no fixture of

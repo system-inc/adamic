@@ -58,6 +58,6 @@ internal/oracle/testdata/writes.a
 internal/oracle/testdata/devirtualize_modules/main.a
 internal/oracle/testdata/modules/main.a
 # Red in the whole gate of df2de6f1 (r3), Oct 7: an unchanged fixture broken by compiler changes. It was
-# caught in TestWASIInputAgreesWithNode, a lane of a stack that never reached main (internal/native's
+# caught in TestWASIInputAgreesWithNode, a lane of a stack that never reached main (compiler/native's
 # TestWASIUnitNN run WASI now, in another package); here it runs in internal/oracle's input lane.
 TestInputAgreesWithNode internal/oracle/testdata/walk.a

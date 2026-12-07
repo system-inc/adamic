@@ -1,6 +1,6 @@
 # Restore the scalar-only Union gate
 
-In internal/lower/lowering_collections.go, destructureFrom, replace
+In compiler/lower/lowering_collections.go, destructureFrom, replace
 `slotless(stored) && stored != ir.Union` with
 `slotless(stored) && !(stored == ir.Union && lowering.writable(fieldType))`.
 

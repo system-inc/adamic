@@ -2,7 +2,7 @@
 
 Each mutant is one exact line edit, run on a Linux box against the test it names, then put back from
 a saved copy. The oracle rows run with `ADAMIC_GATE_UNCACHED=1`. The lower tests are in
-internal/lower/library_function_values_test.go, and the oracle's is
+compiler/lower/library_function_values_test.go, and the oracle's is
 internal/oracle/library_function_values_test.go.
 
 | Mutant | Edit | Red |

@@ -364,9 +364,9 @@ with a four-CPU cgroup quota. All test output was redirected to session logs.
 
 ```sh
 source /workspace/adamic-tools/env.sh
-go test ./internal/lower ./internal/ir ./internal/fresh ./internal/flow ./internal/javascript ./internal/native -count=1 -timeout 10m
+go test ./compiler/lower ./compiler/ir ./internal/fresh ./internal/flow ./compiler/javascript ./compiler/native -count=1 -timeout 10m
 # After correcting the Weak test import and moving the refusal fixture:
-go test ./internal/lower ./internal/flow -count=1 -timeout 10m
+go test ./compiler/lower ./internal/flow -count=1 -timeout 10m
 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -count=1 -timeout 10m -run 'TestNativeAgreesWithNode/internal/oracle/testdata/records_|TestRecord' -v
 go test ./internal/oracle -run '^TestCountsAreRecorded$' -count=1 -timeout 10m -args -update-counts
 go test ./internal/oracle -run '^TestRecordOperationMutants$/has_own' -count=1 -v
@@ -441,11 +441,11 @@ Each retain/release change is recorded here:
 Final commands, all exit 0:
 
 ```sh
-go test ./internal/lower ./internal/ir ./internal/javascript ./internal/flow ./internal/fresh -count=1
+go test ./compiler/lower ./compiler/ir ./compiler/javascript ./internal/flow ./internal/fresh -count=1
 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -count=1 -v -run 'TestPartialRecord|TestNativeAgreesWithNode/internal/oracle/testdata/(records_|detached_own_|optional_|object_|enum)'
 go test ./internal/oracle -count=1 -run '^TestCountsAreRecorded$' -args -update-counts
-go vet ./internal/lower ./internal/ir ./internal/javascript ./internal/oracle
-gofmt -l internal/lower/expression.go internal/lower/lowering_records.go internal/lower/lowering_records_partial.go internal/lower/records_partial_test.go internal/oracle/records_partial_test.go
+go vet ./compiler/lower ./compiler/ir ./compiler/javascript ./internal/oracle
+gofmt -l compiler/lower/expression.go compiler/lower/lowering_records.go compiler/lower/lowering_records_partial.go compiler/lower/records_partial_test.go internal/oracle/records_partial_test.go
 git diff --check
 ```
 
@@ -513,7 +513,7 @@ and n is live keys. It does not sort ordinary strings.
 
 ## Counting and C interface
 
-The declarations are in `internal/native_runtime/c/adamic.h`:
+The declarations are in `compiler/native_runtime/c/adamic.h`:
 
 ```c
 typedef adamic_object adamic_record;
@@ -632,8 +632,8 @@ not end-to-end record lowering or generic dynamic-record JSON support.
 
 ## Verification
 
-`internal/native/record_test.go` builds the C fixture in
-`internal/native/testdata/records/harness.c` through the same Build path as heap tests.
+`compiler/native/record_test.go` builds the C fixture in
+`compiler/native/testdata/records/harness.c` through the same Build path as heap tests.
 `oracle.js` uses Node's own operations as the independent oracle. Every successful
 fixture runs with Count, ASan, UBSan and LeakSanitizer enabled, compares stdout byte
 for byte, and requires allocations equal frees. The deliberate missing-member
@@ -667,7 +667,7 @@ prototype name) and a mutant silently returning NULL from `get` are caught by th
 exact stop checks, with no sanitizer failure and with balanced counts. Moving
 the guard onto the hit path is caught by an own `toString` read that must succeed.
 
-`ADAMIC_RECORD_BENCH=1 go test ./internal/native -run '^TestRecordBenchmark$' -count=1 -v`
+`ADAMIC_RECORD_BENCH=1 go test ./compiler/native -run '^TestRecordBenchmark$' -count=1 -v`
 runs five alternating fresh native/Node process pairs at 1,000, 10,000, 100,000 and
 1,000,000 keys. Both build k-prefixed keys, look up every hit and a separate set of
 misses through the dynamic `get` API, delete even-numbered keys, then enumerate
@@ -702,13 +702,13 @@ Final checks, all exit 0, with output redirected to session log files:
 
 ```sh
 source /workspace/adamic-tools/env.sh
-go test ./internal/native -count=1 -timeout 10m
-go test ./internal/native -run '^TestRecordsAgainstNode$' -count=1 -timeout 10m -v
-go test ./internal/native -run '^TestRuntimeFieldLayoutsAreIncluded$' -count=1 -v
+go test ./compiler/native -count=1 -timeout 10m
+go test ./compiler/native -run '^TestRecordsAgainstNode$' -count=1 -timeout 10m -v
+go test ./compiler/native -run '^TestRuntimeFieldLayoutsAreIncluded$' -count=1 -v
 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run '^TestNativeAgreesWithNode$/internal/oracle/testdata/(maps_and_text|objects|library_object_order|library_object_own|library_map|map_)' -count=1 -timeout 10m -v
-ADAMIC_RECORD_BENCH=1 go test ./internal/native -run '^TestRecordBenchmark$' -count=1 -timeout 10m -v
-go vet ./internal/native
-gofmt -l internal/native/record_test.go
+ADAMIC_RECORD_BENCH=1 go test ./compiler/native -run '^TestRecordBenchmark$' -count=1 -timeout 10m -v
+go vet ./compiler/native
+gofmt -l compiler/native/record_test.go
 git diff --check
 ```
 
@@ -745,12 +745,12 @@ helpers, ordered keys, iteration and spread remain unchanged in the runtime.
 Final commands, all exit 0, with output redirected to `/tmp/runtime-records-read-*.log`:
 
 ```sh
-go test ./internal/native -run '^TestRecordsAgainstNode$|^TestRecordReadMutants$' -count=1 -timeout 10m -v
-go test ./internal/native -count=1 -timeout 10m
+go test ./compiler/native -run '^TestRecordsAgainstNode$|^TestRecordReadMutants$' -count=1 -timeout 10m -v
+go test ./compiler/native -count=1 -timeout 10m
 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run '^TestNativeAgreesWithNode$/internal/oracle/testdata/(maps_and_text|objects|library_object_order|library_object_own|library_map|map_)' -count=1 -timeout 10m -v
-ADAMIC_RECORD_BENCH=1 go test ./internal/native -run '^TestRecordBenchmark$' -count=1 -timeout 10m -v
-go vet ./internal/native
-gofmt -l internal/native/record_test.go
+ADAMIC_RECORD_BENCH=1 go test ./compiler/native -run '^TestRecordBenchmark$' -count=1 -timeout 10m -v
+go vet ./compiler/native
+gofmt -l compiler/native/record_test.go
 git diff --check
 ```
 

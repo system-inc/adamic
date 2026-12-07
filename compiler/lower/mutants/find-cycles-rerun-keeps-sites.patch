@@ -1,0 +1,12 @@
+diff --git a/compiler/lower/lowering.go b/compiler/lower/lowering.go
+--- a/compiler/lower/lowering.go
++++ b/compiler/lower/lowering.go
+@@ -1882,7 +1882,7 @@
+ 		program.Classes[index].Graph = index < len(start.graphClasses) && start.graphClasses[index]
+ 		program.Classes[index].ProgramRegion = index < len(start.programClasses) && start.programClasses[index]
+ 	}
+-	if dropped := lowering.resultSitings - start.sitings; dropped > 0 {
++	if dropped := lowering.resultSitings - start.sitings; dropped > 0 && false {
+ 		program.Main = droppedStatementSites(program.Main, dropped)
+ 		for index := range program.Functions {
+ 			program.Functions[index].Body = droppedStatementSites(program.Functions[index].Body, dropped)

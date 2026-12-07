@@ -1,7 +1,7 @@
 package oracle
 
 import (
-	"github.com/system-inc/adamic/internal/ir"
+	"github.com/system-inc/adamic/compiler/ir"
 	"os"
 	"path/filepath"
 	"strings"

@@ -1,10 +1,10 @@
 package oracle
 
 import (
-	"github.com/system-inc/adamic/internal/javascript"
+	"github.com/system-inc/adamic/compiler/javascript"
+	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/internal/leak_check"
-	"github.com/system-inc/adamic/internal/native"
-	"github.com/system-inc/adamic/internal/native_runtime"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -151,7 +151,7 @@ func jsonDecodeValidationKeys() []string {
 }
 
 func runJsonDecodeValidationMutantsShard(test *testing.T, shard int) {
-	original, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/json_decode.c"))
+	original, readError := os.ReadFile(filepath.Join(repository, "compiler/native_runtime/c/json_decode.c"))
 	if readError != nil {
 		test.Fatal(readError)
 	}
@@ -204,7 +204,7 @@ func inlineDecodeMutant(runtime, code string) string {
 }
 func TestJsonDecodeParserMutants(test *testing.T) {
 	test.Parallel()
-	original, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/json_decode.c"))
+	original, readError := os.ReadFile(filepath.Join(repository, "compiler/native_runtime/c/json_decode.c"))
 	if readError != nil {
 		test.Fatal(readError)
 	}
@@ -258,7 +258,7 @@ func TestJsonDecodeParserMutants(test *testing.T) {
 }
 func TestJsonDecodeErrorLeakMutant(test *testing.T) {
 	test.Parallel()
-	original, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/json_decode.c"))
+	original, readError := os.ReadFile(filepath.Join(repository, "compiler/native_runtime/c/json_decode.c"))
 	if readError != nil {
 		test.Fatal(readError)
 	}
@@ -294,7 +294,7 @@ func TestJsonDecodeErrorLeakMutant(test *testing.T) {
 
 func TestJsonDecodeFieldPresenceMutants(test *testing.T) {
 	test.Parallel()
-	original, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/json_decode.c"))
+	original, readError := os.ReadFile(filepath.Join(repository, "compiler/native_runtime/c/json_decode.c"))
 	if readError != nil {
 		test.Fatal(readError)
 	}

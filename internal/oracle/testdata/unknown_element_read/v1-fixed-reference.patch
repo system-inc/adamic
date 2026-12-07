@@ -1,5 +1,5 @@
---- a/internal/native_runtime/c/view_unions_untagged.c
-+++ b/internal/native_runtime/c/view_unions_untagged.c
+--- a/compiler/native_runtime/c/view_unions_untagged.c
++++ b/compiler/native_runtime/c/view_unions_untagged.c
 @@ -393,6 +393,8 @@
      adamic_view_union_value result = {adamic_view_union_undefined, {.reference = NULL}};
      adamic_value *slot = relative ? adamic_array_at_relative(array, index) : adamic_array_at(array, index);

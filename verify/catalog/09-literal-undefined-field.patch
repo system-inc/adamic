@@ -1,6 +1,6 @@
-diff --git a/internal/lower/lowering_object.go b/internal/lower/lowering_object.go
---- a/internal/lower/lowering_object.go
-+++ b/internal/lower/lowering_object.go
+diff --git a/compiler/lower/lowering_object.go b/compiler/lower/lowering_object.go
+--- a/compiler/lower/lowering_object.go
++++ b/compiler/lower/lowering_object.go
 @@ -223,7 +223,7 @@
  			if lowering.placeholderOrigin(property.Name()) != "" {
  				value = fit(value, placeholderStorage(value.Type()))
@@ -46,9 +46,9 @@ diff --git a/internal/lower/lowering_object.go b/internal/lower/lowering_object.
  	}
  	field := lowering.checker.GetPropertyOfType(contextual, name)
  	if field == nil {
-diff --git a/internal/native/emitter.go b/internal/native/emitter.go
---- a/internal/native/emitter.go
-+++ b/internal/native/emitter.go
+diff --git a/compiler/native/emitter.go b/compiler/native/emitter.go
+--- a/compiler/native/emitter.go
++++ b/compiler/native/emitter.go
 @@ -722,12 +722,6 @@
  			if expression.Readiness != "" && !expression.Absent {
  				nativeEmitter.line("(void)%s;", slot)

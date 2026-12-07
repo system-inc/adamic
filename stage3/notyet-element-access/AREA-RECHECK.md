@@ -53,7 +53,7 @@ Commands, with output redirected directly to /tmp/element-access-area-*.log:
 ```sh
 source /workspace/adamic-tools/env.sh
 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run 'TestCheckedNonNull|TestNativeAgreesWithNode/internal/oracle/testdata/element_access_' -count=1 -timeout 10m
-go test ./internal/lower ./cmd/adamic -run 'TestNonNull|TestCensusSmallFiniteKeyRead|TestExplainChecksDriver' -count=1 -timeout 10m
+go test ./compiler/lower ./cmd/adamic -run 'TestNonNull|TestCensusSmallFiniteKeyRead|TestExplainChecksDriver' -count=1 -timeout 10m
 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run TestElementAccessCompilerAreaBoundaries -v -count=1 -timeout 10m
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -timeout 10m -args -update-counts
 python3 stage3/notyet-element-access/coverage.py

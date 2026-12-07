@@ -17,7 +17,7 @@ hook.write_text(prefix+body)
 (output/'selector.patch').write_text(''.join(difflib.unified_diff(original.splitlines(True),(prefix+body).splitlines(True),fromfile='original-hook',tofile='selected-hook')))
 mapping=json.loads((output/'overlay.json').read_text())
 selector=Path(__file__).resolve().parent/'latent-selector.go.txt'
-mapping['Replace'][str(repo/'internal/lower/any_members_census_piece.go')]=str(selector)
+mapping['Replace'][str(repo/'compiler/lower/any_members_census_piece.go')]=str(selector)
 for key,value in list(mapping['Replace'].items()):
     file=Path(value)
     if file.suffix=='.go':

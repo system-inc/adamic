@@ -72,15 +72,15 @@ unit, whose provenance is in `evidence/mode-c09c22b8/provenance.json`.
 
 ## Where Adamic chooses this behavior
 
-In that compiler, **internal/load/load.go, `loadInput`**, passes
+In that compiler, **compiler/load/load.go, `loadInput`**, passes
 `projectConfig.ProjectReferences()` into `tsoptions.NewParsedCommandLine` and
 its `buildProgram` closure calls `compiler.NewProgram`. It does not invoke a
 solution builder, recursively emit declarations, or set
 `UseSourceOfProjectReference`. It therefore creates an ordinary checker program
 whose referenced modules resolve to declaration output. This is the decisive
-Adamic choice. **internal/load/project_loader.go, `projectOptionsForRoots`**
+Adamic choice. **compiler/load/project_loader.go, `projectOptionsForRoots`**
 selects the nearest tsconfig and clones its options; it does not build the
-references. **internal/load/project_options.go, `auditProjectOptions`**, passes
+references. **compiler/load/project_options.go, `auditProjectOptions`**, passes
 `config.ProjectReferences()` to its ordinary/stricter shadow programs as well.
 The actual unchanged call sites are recorded in `loader-trace.json`.
 
@@ -93,7 +93,7 @@ The TS6305 message is emitted by `Checker.resolveExternalModule` in
 names an output declaration that is absent. Adamic formats the checker diagnostic;
 it does not invent TS6305.
 
-A separate API path, `internal/load/project.go`, `parseProject`, explicitly
+A separate API path, `compiler/load/project.go`, `parseProject`, explicitly
 rejects project references with "project references are not yet supported; build
 each project explicitly". That path is not the file-root command used here.
 All these names refer to the pinned stricter-options composition, not to a claim
@@ -199,7 +199,7 @@ Toolchain setup succeeded: Go build 52.337s, cache warm 52.490s, total 52.583s;
 `nproc` 5, CPU quota 4. All setup output is retained.
 
 ```sh
-ADAMIC_REFERENCE_EXPERIMENT=0 go test ./internal/load -run 'TestProduction|TestProject|TestOptionLedger|TestUnsupportedOptionContract' -count=1 -timeout 20m > loader-tests.log 2>&1
+ADAMIC_REFERENCE_EXPERIMENT=0 go test ./compiler/load -run 'TestProduction|TestProject|TestOptionLedger|TestUnsupportedOptionContract' -count=1 -timeout 20m > loader-tests.log 2>&1
 python3 stage3/drivers/tsc-entry/verify-references.py > verification.log 2>&1
 python3 stage3/drivers/tsc-entry/reference-mutants.py > mutants.log 2>&1
 ```

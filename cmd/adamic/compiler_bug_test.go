@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/compiler/native_runtime"
 )
 
 // A panic in the compiler exits 4 with "adamic: compiler bug:", its value and its stack, never Go's 2, which is

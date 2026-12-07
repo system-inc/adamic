@@ -30,7 +30,7 @@ const (
 
 // nodeProjectSettings is the node project's settings file, which its own run reads alone, so a fixture the node
 // project compiles is excluded there, by a pattern relative to its directory.
-const nodeProjectSettings = "internal/load/projects/node/Cohere.jsonc"
+const nodeProjectSettings = "compiler/load/projects/node/Cohere.jsonc"
 
 // formatExclusion is one fixture an ignore entry keeps out of the format check: the settings file whose entry excludes
 // it and its path from the root, then what still holds it there. A copy of outside bytes names its origin's sha256:

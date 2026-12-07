@@ -73,10 +73,10 @@ index f89bca775,1e5f2a95c..000000000
 +   return held, stored
 ++>>>>>>> c1b2c9f9e (Lower plain assignment values through represented stores)
   }
-diff --cc internal/ir/ir.go
+diff --cc compiler/ir/ir.go
 index 5e2cce436,ff443b2f5..000000000
---- a/internal/ir/ir.go
-+++ b/internal/ir/ir.go
+--- a/compiler/ir/ir.go
++++ b/compiler/ir/ir.go
 @@@ -10,16 -10,8 +10,21 @@@ import "fmt
 
   // Program is one compiled Adamic program.
@@ -123,12 +123,12 @@ index 5e2cce436,ff443b2f5..000000000
     // Borrowed is a reference parameter the function only looks at: its caller keeps the value alive
     // for the whole call, so the function neither retains it on entry nor releases it on the way out
     // (docs/memory.md, "Borrowed parameters"). Nothing ever assigns a borrowed parameter.
-diff --cc internal/lower/assignment_value.go
+diff --cc compiler/lower/assignment_value.go
 index 510fba7c7,3d250db16..000000000
---- a/internal/lower/assignment_value.go
-+++ b/internal/lower/assignment_value.go
+--- a/compiler/lower/assignment_value.go
++++ b/compiler/lower/assignment_value.go
 @@@ -5,34 -5,95 +5,128 @@@ import
-    "github.com/system-inc/adamic/internal/ir"
+    "github.com/system-inc/adamic/compiler/ir"
   )
 
 ++<<<<<<< HEAD
@@ -256,10 +256,10 @@ index 510fba7c7,3d250db16..000000000
 +   return false
 ++>>>>>>> c1b2c9f9e (Lower plain assignment values through represented stores)
   }
-diff --cc internal/lower/expression.go
+diff --cc compiler/lower/expression.go
 index 1d41e7200,17df0e331..000000000
---- a/internal/lower/expression.go
-+++ b/internal/lower/expression.go
+--- a/compiler/lower/expression.go
++++ b/compiler/lower/expression.go
 @@@ -609,18 -532,9 +609,24 @@@ func (l *lowering) enumNeverValue(node
         return ir.TypeOf{Value: operand, Null: null}, nil
     case ast.KindBinaryExpression:

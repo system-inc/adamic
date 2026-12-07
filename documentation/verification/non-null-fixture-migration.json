@@ -4,20 +4,20 @@
     "branch": "codex/non-null-checked-next",
     "moves": [
         {
-            "from": "internal/lower/testdata/predicates/every_alias.a",
-            "to": "internal/lower/testdata/predicates/every_alias.ts",
+            "from": "compiler/lower/testdata/predicates/every_alias.a",
+            "to": "compiler/lower/testdata/predicates/every_alias.ts",
             "sha256": "1ed47ba68ab106ab992fe023cc7da62e4c4b06a5bc19e4dabe8ed0570da0cda0",
             "had_count_row": false
         },
         {
-            "from": "internal/lower/testdata/predicates/overload_every.a",
-            "to": "internal/lower/testdata/predicates/overload_every.ts",
+            "from": "compiler/lower/testdata/predicates/overload_every.a",
+            "to": "compiler/lower/testdata/predicates/overload_every.ts",
             "sha256": "15dca793aa005d0697a0fe17f212bf6c827bdc2c59072d4896a578aa4aa2f4f5",
             "had_count_row": true
         },
         {
-            "from": "internal/lower/testdata/predicates/parser_every_result.a",
-            "to": "internal/lower/testdata/predicates/parser_every_result.ts",
+            "from": "compiler/lower/testdata/predicates/parser_every_result.a",
+            "to": "compiler/lower/testdata/predicates/parser_every_result.ts",
             "sha256": "f5042cd1b4d908970fe13125451147d7f0651f05a832786cbbba8e60545fcab4",
             "had_count_row": false
         },

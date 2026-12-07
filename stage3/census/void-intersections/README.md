@@ -44,7 +44,7 @@ The six most frequent type texts cover 1,357 sites; the remaining 14 texts cover
   Its product key was `7044f75a637960aedc26a704a05ad044f5055601db565853132d87aa1072d47a`.
   No compiler or adaptation code was changed. The requested setup completed successfully.
 - `stage3/census/tool/main.go` calls `load.Load`; its options come from
-  `internal/load/load.go:compilerOptions`. The script parses the adapted
+  `compiler/load/load.go:compilerOptions`. The script parses the adapted
   `src/compiler/tsconfig.json` for roots and inherited configuration, then overrides
   the census settings: strict (including strict bind/call/apply and unknown catch
   variables), unchecked indexed access, exact optional properties, verbatim modules,

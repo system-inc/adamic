@@ -837,7 +837,7 @@ The counter control copies non-null.a to a one-file .ts corpus, runs count.cjs, 
 **Observation.** Regression commands, with output in files:
 
 ```sh
-go test ./internal/lower ./internal/load -count=1 > /tmp/escape-packages.log 2>&1
+go test ./compiler/lower ./compiler/load -count=1 > /tmp/escape-packages.log 2>&1
 ADAMIC_GATE_UNCACHED=1 go test -v -count=1 -timeout 30m ./internal/oracle -run '^TestNativeAgreesWithNode$/^internal$/^oracle$/^testdata$/^(casts|cast_fails|optional_strings|optional_numbers)[.]a$' > /tmp/escape-oracle.log 2>&1
 ```
 
@@ -1175,7 +1175,7 @@ The non-null tip `e2ea9ab2`, including `c680ecf4`, supplies the shared readiness
 and state; no second initialization representation was added.
 
 The reusable lowering entry point is `(*lowering).view(node, value, target)` in
-`internal/lower/interface_cast.go`. It returns the original operand, preserving
+`compiler/lower/interface_cast.go`. It returns the original operand, preserving
 identity, and registers fields for conservative program-wide checks across aliases.
 This checkpoint is incomplete: optional/nullish, object-valued, mixed scalar and
 recursive contracts remain NotYet, as do unsupported accessor/conversion aliases.
@@ -1320,7 +1320,7 @@ fields; lowering does not replace it with T. A candidate `expr as T` upcast must
 pass the same proof before erasure. The existing checked-downcast lowering is
 unchanged.
 
-The common proof in `internal/lower/lowering_proven_relations.go` combines ordinary checker
+The common proof in `compiler/lower/lowering_proven_relations.go` combines ordinary checker
 assignability with the existing assignment walks for mutable invariance, readonly
 covariance, contravariant function parameters, covariant results and nominal class
 ancestry. It reuses the writable-slot diagnostics, which name the source and target
@@ -1377,7 +1377,7 @@ mutant wraps the lowered operand in `ir.Coalesce` with itself as its fallback.
 
 **Observation.** Setup selected `/workspace/adamic-tools/env.sh`. The first run
 failed cache warming while the cast call site was edited before its helper was
-written: `vet: internal/lower/lowering_cast.go:30:15: l.provenRelation undefined`.
+written: `vet: compiler/lower/lowering_cast.go:30:15: l.provenRelation undefined`.
 The completed-source retry exited 0 and printed:
 
 ```text
@@ -1405,7 +1405,7 @@ log file, exited 0:
 source /workspace/adamic-tools/env.sh
 gofmt -l cmd internal > /tmp/proven-format-final.log
 go vet ./... > /tmp/proven-vet-final.log 2>&1
-go test ./internal/lower ./internal/load -count=1 > /tmp/proven-packages-final.log 2>&1
+go test ./compiler/lower ./compiler/load -count=1 > /tmp/proven-packages-final.log 2>&1
 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run 'TestNativeAgreesWithNode/internal/oracle/testdata/(proven_|casts[.]a|cast_fails[.]a)' -count=1 -timeout 30m -v > /tmp/proven-oracle-complete.log 2>&1
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -timeout 30m > /tmp/proven-counts-check.log 2>&1
 ```
@@ -1446,9 +1446,9 @@ Proof and inserted check counts are included in `--explain-checks`. Initializers
 the eager check, not a readiness marker. Adamic `.a` retains the area's existing
 refusal and repair text.
 
-The minimal front-3 dependency is `internal/lower/lowering_non_null.go`, including its source
+The minimal front-3 dependency is `compiler/lower/lowering_non_null.go`, including its source
 text helper and the rule that preserves a narrowing's representation and checks.
-`internal/lower/expression.go` dispatches assertions to it. `internal/ir/ir.go`
+`compiler/lower/expression.go` dispatches assertions to it. `compiler/ir/ir.go`
 records sites and counts. `cmd/adamic/checks.go`, `main.go` and `tsgo.go` expose the
 report without importing front-3's predicate implementation or readiness state.
 The area's class, field, static, optional-read and definite-assignment behavior is
@@ -1483,8 +1483,8 @@ The port on `codex/non-null-checked-next` starts at `compiler/area-next` commit
 `337aa466`. Its first two commits cherry-pick only this worker's `ae4fe9e6` and
 `c41c0e06`, with conflicts resolved hunk by hunk. The base already carries
 closure conventions, predicates and readiness. Those remain, with one
-`internal/lower/lowering_non_null.go` and the existing source text helper in
-`internal/lower/readiness.go`. The minimal narrowing rule keeps `ir.Narrow`
+`compiler/lower/lowering_non_null.go` and the existing source text helper in
+`compiler/lower/readiness.go`. The minimal narrowing rule keeps `ir.Narrow`
 and narrowing calls in their result representations with their checks intact.
 The initializer gates in `locals.go`, `functions.go`, `class_inheritance.go`,
 `class_static.go` and `object.go` keep `.ts` assertions eager. The base's admitted

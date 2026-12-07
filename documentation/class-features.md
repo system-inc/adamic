@@ -54,7 +54,7 @@ Reproduce with output in logs:
     bash cloud/setup.sh > /tmp/adamic-class-features-setup.log 2>&1
     go vet ./... > /tmp/adamic-class-features-vet.log 2>&1
     gofmt -l cmd internal > /tmp/adamic-class-features-format.log 2>&1
-    go test -count=1 -timeout 30m ./internal/lower ./internal/native ./internal/fresh ./stage1/cohere/values > /tmp/adamic-class-features-core-packages.log 2>&1
+    go test -count=1 -timeout 30m ./compiler/lower ./compiler/native ./internal/fresh ./stage1/cohere/values > /tmp/adamic-class-features-core-packages.log 2>&1
     go test -count=1 ./internal/oracle -run 'TestNativeAgreesWithNode/internal/oracle/testdata/class_features' > /tmp/adamic-class-features-ownership.log 2>&1
     go test -count=1 -timeout 30m ./internal/oracle -run TestCountsAreRecorded -args -update-counts > /tmp/adamic-class-features-counts-final.log 2>&1
 
@@ -85,22 +85,22 @@ Each mutation changed real lowering or runtime code, was run, then restored. The
 
 ## Files outside the original territory
 
-The original territory is new files under internal/lower and internal/native, plus internal/lower/lowering_class.go. Additional files:
+The original territory is new files under compiler/lower and compiler/native, plus compiler/lower/lowering_class.go. Additional files:
 
 | File                                                | Why                                                                       |
 | --------------------------------------------------- | ------------------------------------------------------------------------- |
-| internal/ir/ir.go                                   | Carry visibility, descriptors, accessor calls and enumeration.            |
-| internal/javascript/javascript.go                   | Match dispatch, hidden storage and literal enumeration.                   |
+| compiler/ir/ir.go                                   | Carry visibility, descriptors, accessor calls and enumeration.            |
+| compiler/javascript/javascript.go                   | Match dispatch, hidden storage and literal enumeration.                   |
 | internal/fresh/fresh.go                             | Visit new expressions and account for spread callback escape.             |
-| internal/lower/lower.go                             | Small preparation/finalization hooks and static diagnostic.               |
-| internal/lower/object.go                            | Literal/property hooks, narrowing, enumeration and spread.                |
-| internal/lower/refusals.go                          | Remove the blanket accessor refusal.                                      |
-| internal/lower/lower_test.go                        | Remove its obsolete getter refusal expectation.                           |
-| internal/lower/cycle_finder.go                      | Follow captures and distinguish physical fields.                          |
-| internal/native/emit.go                             | Small shape/call/exception hooks; own spread receivers across callbacks.  |
-| internal/native/reuse.go                            | Prevent reuse when spread drops private storage or closures.              |
-| internal/native_runtime/c/adamic.h                  | Declare descriptors and helpers.                                          |
-| internal/native_runtime/c/object.c                  | Copy public fields and materialize accessor results in order.             |
+| compiler/lower/lower.go                             | Small preparation/finalization hooks and static diagnostic.               |
+| compiler/lower/object.go                            | Literal/property hooks, narrowing, enumeration and spread.                |
+| compiler/lower/refusals.go                          | Remove the blanket accessor refusal.                                      |
+| compiler/lower/lower_test.go                        | Remove its obsolete getter refusal expectation.                           |
+| compiler/lower/cycle_finder.go                      | Follow captures and distinguish physical fields.                          |
+| compiler/native/emit.go                             | Small shape/call/exception hooks; own spread receivers across callbacks.  |
+| compiler/native/reuse.go                            | Prevent reuse when spread drops private storage or closures.              |
+| compiler/native_runtime/c/adamic.h                  | Declare descriptors and helpers.                                          |
+| compiler/native_runtime/c/object.c                  | Copy public fields and materialize accessor results in order.             |
 | internal/oracle/class_inheritance_test.go           | Register differential fixtures.                                           |
 | internal/oracle/testdata/class_features_private.a   | Hold private/readonly behavior and ownership to Node.                     |
 | internal/oracle/testdata/class_features_accessors.a | Hold accessor behavior and ownership to Node.                             |
@@ -122,27 +122,27 @@ Additional integration files in this step:
 
 | File                                                     | Why                                                                         |
 | -------------------------------------------------------- | --------------------------------------------------------------------------- |
-| internal/ir/ir.go                                        | Static descriptors, presence slots and own-definition writes.               |
-| internal/javascript/javascript.go                        | Constructor objects, prototypes and own field definitions.                  |
-| internal/lower/lower.go                                  | Register constructor storage and execute static declarations.               |
-| internal/lower/expression.go                             | Resolve the inner class binding separately from the outer declaration.      |
-| internal/lower/object.go                                 | Diagnose implicit constructor properties.                                   |
-| internal/lower/lowering_class_inheritance.go             | Share override checks with static members and require constructor ancestry. |
-| internal/lower/lowering_class_accessors.go               | Preserve own definitions, static super data and conservative spread safety. |
-| internal/lower/lowering_class_features.go                | Remove the obsolete blanket static diagnostic.                              |
-| internal/lower/class_features_test.go                    | Exercise static effects and soundness refusals.                             |
-| internal/lower/cycle_finder.go                           | Follow constructor fields and strong parent edges.                          |
-| internal/native/emitter_class_inheritance.go             | Emit static descriptor metadata.                                            |
-| internal/native/emit.go                                  | Write own static slots and emit constructor typeof.                         |
-| internal/native_runtime/c/adamic.h                       | Declare static lookup, presence metadata and typeof helpers.                |
-| internal/native_runtime/c/class_features.c               | Enumerate current own static keys.                                          |
+| compiler/ir/ir.go                                        | Static descriptors, presence slots and own-definition writes.               |
+| compiler/javascript/javascript.go                        | Constructor objects, prototypes and own field definitions.                  |
+| compiler/lower/lower.go                                  | Register constructor storage and execute static declarations.               |
+| compiler/lower/expression.go                             | Resolve the inner class binding separately from the outer declaration.      |
+| compiler/lower/object.go                                 | Diagnose implicit constructor properties.                                   |
+| compiler/lower/lowering_class_inheritance.go             | Share override checks with static members and require constructor ancestry. |
+| compiler/lower/lowering_class_accessors.go               | Preserve own definitions, static super data and conservative spread safety. |
+| compiler/lower/lowering_class_features.go                | Remove the obsolete blanket static diagnostic.                              |
+| compiler/lower/class_features_test.go                    | Exercise static effects and soundness refusals.                             |
+| compiler/lower/cycle_finder.go                           | Follow constructor fields and strong parent edges.                          |
+| compiler/native/emitter_class_inheritance.go             | Emit static descriptor metadata.                                            |
+| compiler/native/emit.go                                  | Write own static slots and emit constructor typeof.                         |
+| compiler/native_runtime/c/adamic.h                       | Declare static lookup, presence metadata and typeof helpers.                |
+| compiler/native_runtime/c/class_features.c               | Enumerate current own static keys.                                          |
 | internal/oracle/class_inheritance_test.go                | Register the static oracle.                                                 |
 | internal/oracle/testdata/class_features_static.a         | Hold static semantics and ownership to Node.                                |
 | internal/oracle/testdata/class_features_static_private.a | Hold private brands, write order and Weak ownership to Node.                |
 | internal/oracle/counts.md                                | Record measured costs.                                                      |
 | documentation/class-features.md                          | Publish the static implementation and its limits.                           |
 
-New implementation files: internal/lower/lowering_class_static.go, internal/lower/lowering_class_static_private.go and internal/native_runtime/c/class_static.c.
+New implementation files: compiler/lower/lowering_class_static.go, compiler/lower/lowering_class_static_private.go and compiler/native_runtime/c/class_static.c.
 
 The additional constructor-binding and private mutants bypass outside-helper temporal dead zone checks, skip static override soundness, replace exact private brands with ancestry, expose private static fields, check private write brands before the RHS, read the outer class binding inside its body, skip the constructor-parent edge and ignore constructors held behind construct-signature interfaces. Each is held by its dedicated lowering test or a Node oracle. An initial inner-binding mutation failed at compilation because it left an unused Go local; that attempt does not count. The corrected mutation preserves the local and must fail through the oracle.
 
@@ -170,7 +170,7 @@ The additional constructor-binding and private mutants bypass outside-helper tem
 Final verification commands, with each test's output redirected to its log:
 
     source /workspace/adamic-tools/env.sh
-    go test -count=1 -timeout 30m ./internal/lower ./internal/native ./internal/fresh > /tmp/adamic-static-packages-final.log 2>&1
+    go test -count=1 -timeout 30m ./compiler/lower ./compiler/native ./internal/fresh > /tmp/adamic-static-packages-final.log 2>&1
     go test -count=1 -timeout 30m ./internal/oracle -run 'TestNativeAgreesWithNode/internal/oracle/testdata/class_features' > /tmp/adamic-static-oracles-final.log 2>&1
     go test -count=1 -timeout 30m ./internal/oracle -run TestCountsAreRecorded -args -update-counts > /tmp/adamic-static-counts-green.log 2>&1
     go vet ./... > /tmp/adamic-static-vet-final.log 2>&1
@@ -185,4 +185,4 @@ Final results: class-feature Node/release/ASan/UBSan/leak oracles passed in 19.2
 
 The diagnostic-only repair was verified with:
 
-    go test -count=1 -timeout 30m ./internal/lower > /tmp/adamic-static-lower-green.log 2>&1
+    go test -count=1 -timeout 30m ./compiler/lower > /tmp/adamic-static-lower-green.log 2>&1

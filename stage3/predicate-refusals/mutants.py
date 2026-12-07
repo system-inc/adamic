@@ -3,7 +3,7 @@ from pathlib import Path
 import subprocess
 root=Path.cwd()
 mutants=[
- ("1-helper-parameter-index", "internal/lower/lowering_predicates_proof.go", """					claim := predicateOfSignature(
+ ("1-helper-parameter-index", "compiler/lower/lowering_predicates_proof.go", """					claim := predicateOfSignature(
 						verifier.lowering.checker,
 						verifier.lowering.checker.GetSignatureFromDeclaration(declaration),
 					)
@@ -15,11 +15,11 @@ mutants=[
 						)
 					}
 """, "", "p(05|06|13)_"),
- ("2-filter-union-representation", "internal/lower/lowering_object.go", 'if name == "filter" && element == ir.Union {', 'if false && name == "filter" && element == ir.Union {', "p(22|24)_"),
- ("3-find-result-representation", "internal/lower/object.go", 'if name == "find" && !(element == ir.MaybeNumber && claim.Type().Flags()&checker.TypeFlagsUndefined != 0) {\n\t\t\tresult, err := l.typeOf(node)', 'if false && name == "find" {\n\t\t\tresult, err := l.typeOf(node)', "p(12|21|23)_"),
- ("4-optional-chain-container", "internal/lower/lowering_predicates_proof.go", 'references = append(references, container)', 'references = references', "p14_"),
- ("5a-missing-else", "internal/lower/predicate_verifier.go", 'return branch.ElseStatement != nil &&\n\t\t\tverifier.neverStatement(branch.ThenStatement, visiting) &&\n\t\t\tverifier.neverStatement(branch.ElseStatement, visiting)', 'return verifier.neverStatement(branch.ThenStatement, visiting) && (branch.ElseStatement == nil || verifier.neverStatement(branch.ElseStatement, visiting))', "p26_"),
- ("5b-parameter-write", "internal/lower/lowering_predicates_proof.go", 'implementation.Body().ForEachChild(writes)\n\tif changed {', 'implementation.Body().ForEachChild(writes)\n\tif false && changed {', "p27_"),
+ ("2-filter-union-representation", "compiler/lower/lowering_object.go", 'if name == "filter" && element == ir.Union {', 'if false && name == "filter" && element == ir.Union {', "p(22|24)_"),
+ ("3-find-result-representation", "compiler/lower/object.go", 'if name == "find" && !(element == ir.MaybeNumber && claim.Type().Flags()&checker.TypeFlagsUndefined != 0) {\n\t\t\tresult, err := l.typeOf(node)', 'if false && name == "find" {\n\t\t\tresult, err := l.typeOf(node)', "p(12|21|23)_"),
+ ("4-optional-chain-container", "compiler/lower/lowering_predicates_proof.go", 'references = append(references, container)', 'references = references', "p14_"),
+ ("5a-missing-else", "compiler/lower/predicate_verifier.go", 'return branch.ElseStatement != nil &&\n\t\t\tverifier.neverStatement(branch.ThenStatement, visiting) &&\n\t\t\tverifier.neverStatement(branch.ElseStatement, visiting)', 'return verifier.neverStatement(branch.ThenStatement, visiting) && (branch.ElseStatement == nil || verifier.neverStatement(branch.ElseStatement, visiting))', "p26_"),
+ ("5b-parameter-write", "compiler/lower/lowering_predicates_proof.go", 'implementation.Body().ForEachChild(writes)\n\tif changed {', 'implementation.Body().ForEachChild(writes)\n\tif false && changed {', "p27_"),
 ]
 for name,path,old,new,selector in mutants:
  p=root/path;original=p.read_text();assert original.count(old)==1,(name,original.count(old))

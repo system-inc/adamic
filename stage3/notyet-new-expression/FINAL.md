@@ -31,7 +31,7 @@ New commands (all output redirected to logs):
 - ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run TestNativeAgreesWithNode/internal/oracle/testdata/new_expression_class_cache_local -count=1 -timeout 10m: passed 0.540s, Node against JavaScript/native/release and sanitizers.
 - go test ./internal/oracle -run TestNewExpressionCacheCaptureRemainsNotYet -count=1 -timeout 10m: passed 0.185s.
 - python3 stage3/notyet-new-expression/run-cache-local-mutants.py: eager initialization killed by Node stdout; missing cache store killed by allocator trap and Node exit comparison; removed capture proof killed by exact NotYet test (got nil before emission). Scratch overlays leave production unchanged; no compiler failure counted as a mutant kill.
-- go test ./internal/lower ./internal/oracle -count=1 -timeout 30m: passed lower 43.395s and oracle 220.076s; output in evidence/cache-local-packages.log.txt.
+- go test ./compiler/lower ./internal/oracle -count=1 -timeout 30m: passed lower 43.395s and oracle 220.076s; output in evidence/cache-local-packages.log.txt.
 - go test ./internal/oracle -run TestCountsAreRecorded -count=1 -timeout 10m -args -update-counts: passed 57.910s. Only new row: allocations/frees 49/49, retains/releases 36/78, peak 10, regions 0.
 - python3 stage3/census/latent/make_overlay.py followed by go build -buildvcs=false -overlay=... ./stage3/census/latent/replay/worker; worker's exact 22 commands are recorded in cache-local-roots.json.
 

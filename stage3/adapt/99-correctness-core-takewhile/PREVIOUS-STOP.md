@@ -6,7 +6,7 @@ See README.md for the completed adaptation. The original stop follows.
 Task b5w3ycg, wave row 11. Base origin/main:
 `f0271c6a7b2e92900eb7046d8246cfb89f52cfb6`.
 Requested site: adapted core.ts:2595:16, census F42,
-Refused "a cast the runtime can't check" at internal/lower/cast_proof.go:188.
+Refused "a cast the runtime can't check" at compiler/lower/cast_proof.go:188.
 Rule class: proposed JavaScript-changing established-shape adaptation.
 
 No adapter is built or installed. No compiler, oracle, public declaration,
