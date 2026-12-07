@@ -25,6 +25,7 @@ func stdoutRuntimeMutant(test *testing.T, fixture, before, after, catcher string
 	}
 	source := native.C(program)
 	directory := test.TempDir()
+	// Reads: compiler/native_runtime/c/*
 	entries, readDirectoryError := os.ReadDir("../../compiler/native_runtime/c")
 	if readDirectoryError != nil {
 		test.Fatal(readDirectoryError)

@@ -100,6 +100,7 @@ func nodeProcessEnvironmentRuntime(test *testing.T, shard int) {
 				test.Fatal("mutant anchor changed")
 			}
 			directory := test.TempDir()
+			// Reads: compiler/native_runtime/c/*
 			entries, readDirectoryError := os.ReadDir(filepath.Join(repository, "compiler/native_runtime/c"))
 			if readDirectoryError != nil {
 				test.Fatal(readDirectoryError)
