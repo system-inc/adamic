@@ -205,6 +205,9 @@ type Report struct {
 	// Lean is a product keyed by the lean recipe (leanRecipeOf), settled or found under a lean set (leanSet): the
 	// products Loom's sampled key check draws from, hits as well as builds.
 	Lean bool `json:"lean,omitempty"`
+	// Trace is the id of the run that wrote this line, the base name of its trace directory and the Trace of every read set
+	// it recorded: what a retry names in RetireVariable to give up the sets of a run that was refused (RetireTraces).
+	Trace string `json:"trace,omitempty"`
 }
 
 // How a settled build's reads were taken: a lean build (LeanProduct) by its own window and declared files; a lean build
