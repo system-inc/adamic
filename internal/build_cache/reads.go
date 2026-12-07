@@ -138,8 +138,16 @@ func loadReads(cache, nameKey string) (readsFile, error) {
 			union = unionReads(union, file)
 		}
 	}
+	if hidden := hiddenTraces.Load(); hidden != nil {
+		union.Sets = slices.DeleteFunc(slices.Clone(union.Sets), func(set readSet) bool { return slices.Contains(*hidden, set.Trace) })
+	}
 	return union, nil
 }
+
+// hiddenTraces, while set, makes loadReads leave out every set a run of those traces recorded, so a lookup answers as
+// it would once they are retired (RetireTraces asks it before it retires anything). Nothing sets it but a retire that
+// holds the cache's graph lock, in a process that does nothing else, and tests that run alone.
+var hiddenTraces atomic.Pointer[[]string]
 
 // readsAt is the read sets file at path: none when it isn't there or is another version's.
 func readsAt(path string) (readsFile, error) {
