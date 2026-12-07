@@ -64,6 +64,7 @@ reads compiler/ir internal/*.go
 reads compiler/ir internal/*/*.go
 reads compiler/ir internal/flow/*.go
 reads compiler/ir internal/fresh/*.go
+reads compiler/ir testing/**/*.go
 reads compiler/load .gitmodules
 reads compiler/load cohere
 reads compiler/load/projects bench/*
@@ -183,11 +184,13 @@ reads internal/dry *.py
 reads internal/dry *.sh
 reads internal/dry *.ts
 reads internal/dry cohere
+reads internal/flow compiler/**/*.go
 reads internal/flow compiler/ir/*.go
 reads internal/flow compiler/load/testdata/0.1/compile/*.ts
 reads internal/flow compiler/load/testdata/0.1/compile/07_modules/geometry.ts
 reads internal/flow compiler/load/testdata/0.1/compile/07_modules/main.ts
 reads internal/flow dedication/dedication.a
+reads internal/flow internal/**/*.go
 reads internal/flow internal/oracle/testdata/*.a
 reads internal/flow internal/oracle/testdata/*.ts
 reads internal/flow internal/oracle/testdata/modules/counter.a
@@ -248,6 +251,7 @@ reads internal/flow oracle/adamic.mjs
 reads internal/flow oracle/json_decode.mjs
 reads internal/flow oracle/json_encode.mjs
 reads internal/flow oracle/node.mjs
+reads internal/flow testing/**/*.go
 reads internal/fresh compiler/load/testdata/0.1/compile/*.ts
 reads internal/fresh compiler/load/testdata/0.1/compile/07_modules/geometry.ts
 reads internal/fresh compiler/load/testdata/0.1/compile/07_modules/main.ts

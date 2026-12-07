@@ -19,7 +19,7 @@ import (
 // this names its file and line.
 func TestEverySwitchOverGeneratorNextNamesIteratorNext(test *testing.T) {
 	test.Parallel()
-	// Test files and testdata aside, every Go file of the compiler, and of its passes still in internal/.
+	// Test files and testdata aside, every Go file of the compiler, and of internal/ and testing/.
 	files := token.NewFileSet()
 	switches := 0
 	for _, root := range []string{
@@ -27,6 +27,8 @@ func TestEverySwitchOverGeneratorNextNamesIteratorNext(test *testing.T) {
 		"..",
 		// Reads: internal/**/*.go
 		"../../internal",
+		// Reads: testing/**/*.go
+		"../../testing",
 	} {
 		walkError := filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
 			if pathError != nil {
@@ -89,8 +91,8 @@ func TestEverySwitchOverGeneratorNextNamesIteratorNext(test *testing.T) {
 		}
 	}
 	// The emitters, fresh, split, flow's throws, lowering's proofs and the closed defaults'
-	// own cases: fewer means the walk no longer finds the compiler.
-	if switches < 12 {
+	// own cases, the 13 the walk finds today: fewer means the walk no longer finds the compiler.
+	if switches < 13 {
 		test.Fatalf(
 			"found %d switches with a case for GeneratorNext: the walk no longer finds the compiler's",
 			switches,
