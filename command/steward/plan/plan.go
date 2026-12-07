@@ -30,6 +30,7 @@ import (
 	"github.com/system-inc/steward-go/report"
 	"github.com/system-inc/steward-go/steward"
 
+	"github.com/system-inc/adamic/command/steward/gate"
 	"github.com/system-inc/adamic/command/steward/renames"
 )
 
@@ -37,14 +38,6 @@ import (
 const Description = "every pre-test check, each to its end: gofmt of the change's Go files, the compiler map, the " +
 	"reads lines and their globs, and coverage of every changed path; runs only when " + steward.VariableBase +
 	" is set"
-
-// Change is the change Plan judges: the base and candidate commits, and git in the repository that holds their
-// history. The candidate's checkout is the step's working directory.
-type Change struct {
-	Base      string
-	Candidate string
-	Git       renames.Git
-}
 
 // outcome is what one check found. reds are findings that fail the step, each named again in the check's one
 // Failure; notes are findings that fail nothing. message says what the reds are, and is read only when there are any.
@@ -75,14 +68,15 @@ type judged struct {
 	git       renames.Git
 	base      string
 	candidate string
-	changes   []changedPath
+	changes   []gate.ChangedPath
 }
 
 // Run is the Plan step over change: every check runs through steward.RunChecks, each records its findings, and each
 // that found a red records one Failure naming them. A check that couldn't run fails saying why, and the others still
 // run. A change whose paths git can't read is refused, since nothing was judged.
-func Run(stepContext *steward.Context, change Change) error {
-	changes, changesError := readChanges(change.Git, change.Base, change.Candidate)
+func Run(stepContext *steward.Context, change gate.Change) error {
+	git := change.Git()
+	changes, changesError := gate.ReadChangedPaths(git, change.Base, change.Candidate)
 	if changesError != nil {
 		return steward.Refuse(
 			fmt.Sprintf("the paths %s changes from %s can't be read: %v", change.Candidate, change.Base, changesError),
@@ -90,7 +84,7 @@ func Run(stepContext *steward.Context, change Change) error {
 	}
 	read := judged{
 		root:      stepContext.WorkingDirectory,
-		git:       change.Git,
+		git:       git,
 		base:      change.Base,
 		candidate: change.Candidate,
 		changes:   changes,

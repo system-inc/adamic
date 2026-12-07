@@ -2,7 +2,13 @@ package main
 
 import (
 	"maps"
+	"slices"
 	"testing"
+
+	"github.com/system-inc/steward-go/report"
+	"github.com/system-inc/steward-go/steward"
+
+	"github.com/system-inc/adamic/command/steward/catalog"
 )
 
 // The toolchain explain names is the one the go command selects from go.mod: its toolchain line over its go line.
@@ -42,5 +48,24 @@ func TestToolchainsOf(test *testing.T) {
 		if !maps.Equal(toolchains, example.want) {
 			test.Errorf("%s: toolchainsOf = %v, want %v", example.name, toolchains, example.want)
 		}
+	}
+}
+
+// Verify holds CatalogApply in its Test phase, after every Preflight and Check step, so a change whose plan is red
+// never gets as far as applying the catalog's patches.
+func TestVerifyHoldsCatalogApplyInTest(test *testing.T) {
+	test.Parallel()
+	root := test.TempDir()
+	writeTree(test, root, map[string]string{"go.mod": "module example.com/project\n\ngo 1.27\n"})
+	project, projectError := projectAt(root)
+	if projectError != nil {
+		test.Fatal(projectError)
+	}
+	index := slices.IndexFunc(project.Verify.Steps, func(step steward.Step) bool {
+		return step.Name == catalog.ApplyName
+	})
+	if index < 0 || project.Verify.Steps[index].Phase != report.PhaseTest || index != len(project.Verify.Steps)-1 {
+		test.Errorf("verify holds %s at %d of %d steps, want it last, in the Test phase", catalog.ApplyName, index,
+			len(project.Verify.Steps))
 	}
 }
