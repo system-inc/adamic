@@ -73,69 +73,79 @@ func TestEveryStatementIsClassified(test *testing.T) {
 		}
 	}
 	// Exhaustive statement dispatchers must explicitly recognize metadata. Reflection
-	// walkers see only File and Line, neither an operand nor a nested statement.
+	// walkers see only File and Line, neither an operand nor a nested statement. Test
+	// files and testdata aside, every Go file of the compiler and of internal/ and testing/.
 	dispatchers := 0
-	// Reads: internal/*.go
-	walkError := filepath.WalkDir("..", func(path string, entry fs.DirEntry, pathError error) error {
-		if pathError != nil {
-			return pathError
-		}
-		if entry.IsDir() {
-			if entry.Name() == "testdata" || entry.Name() == "performance" {
-				return filepath.SkipDir
+	for _, root := range []string{
+		// Reads: compiler/**/*.go
+		"../../compiler",
+		// Reads: internal/**/*.go
+		"..",
+		// Reads: testing/**/*.go
+		"../../testing",
+	} {
+		walkError := filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
+			if pathError != nil {
+				return pathError
 			}
-			return nil
-		}
-		if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
-			return nil
-		}
-		file, parseFileError := parser.ParseFile(token.NewFileSet(), path, nil, 0)
-		if parseFileError != nil {
-			return parseFileError
-		}
-		ast.Inspect(file, func(node ast.Node) bool {
-			sw, ok := node.(*ast.TypeSwitchStmt)
-			if !ok {
-				return true
-			}
-			debugger, source, exhaustive := false, false, false
-			for _, clause := range sw.Body.List {
-				caseClause, isCaseClause := clause.(*ast.CaseClause)
-				if !isCaseClause {
-					test.Errorf("%s: a type switch holds a %T among its cases", path, clause)
-					continue
+			if entry.IsDir() {
+				if entry.Name() == "testdata" || entry.Name() == "performance" {
+					return filepath.SkipDir
 				}
-				for _, choice := range caseClause.List {
-					if expression, ok := choice.(*ast.SelectorExpr); ok {
-						debugger = debugger || expression.Sel.Name == "Debugger"
-						source = source || expression.Sel.Name == "SourceLine"
+				return nil
+			}
+			if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+				return nil
+			}
+			file, parseFileError := parser.ParseFile(token.NewFileSet(), path, nil, 0)
+			if parseFileError != nil {
+				return parseFileError
+			}
+			ast.Inspect(file, func(node ast.Node) bool {
+				sw, ok := node.(*ast.TypeSwitchStmt)
+				if !ok {
+					return true
+				}
+				debugger, source, exhaustive := false, false, false
+				for _, clause := range sw.Body.List {
+					caseClause, isCaseClause := clause.(*ast.CaseClause)
+					if !isCaseClause {
+						test.Errorf("%s: a type switch holds a %T among its cases", path, clause)
+						continue
+					}
+					for _, choice := range caseClause.List {
+						if expression, ok := choice.(*ast.SelectorExpr); ok {
+							debugger = debugger || expression.Sel.Name == "Debugger"
+							source = source || expression.Sel.Name == "SourceLine"
+						}
+					}
+					if caseClause.List == nil {
+						ast.Inspect(caseClause, func(node ast.Node) bool {
+							if call, ok := node.(*ast.CallExpr); ok {
+								if id, ok := call.Fun.(*ast.Ident); ok && id.Name == "panic" {
+									exhaustive = true
+								}
+							}
+							return true
+						})
 					}
 				}
-				if caseClause.List == nil {
-					ast.Inspect(caseClause, func(node ast.Node) bool {
-						if call, ok := node.(*ast.CallExpr); ok {
-							if id, ok := call.Fun.(*ast.Ident); ok && id.Name == "panic" {
-								exhaustive = true
-							}
-						}
-						return true
-					})
+				if debugger {
+					dispatchers++
+					if !source {
+						test.Errorf("%s: statement dispatcher loses SourceLine (exhaustive=%t)", path, exhaustive)
+					}
 				}
-			}
-			if debugger {
-				dispatchers++
-				if !source {
-					test.Errorf("%s: statement dispatcher loses SourceLine (exhaustive=%t)", path, exhaustive)
-				}
-			}
-			return true
+				return true
+			})
+			return nil
 		})
-		return nil
-	})
-	if walkError != nil {
-		test.Fatal(walkError)
+		if walkError != nil {
+			test.Fatal(walkError)
+		}
 	}
-	if dispatchers < 4 {
+	// The 13 dispatchers the walk finds today, so a walk that stops reaching part of the tree reds here.
+	if dispatchers < 13 {
 		test.Fatalf("census found only %d dispatchers", dispatchers)
 	}
 	sourceLineType := reflect.TypeOf(ir.SourceLine{})
