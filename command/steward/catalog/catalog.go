@@ -4,9 +4,12 @@
 //
 //   - CatalogApply (apply.go): each undo patch whose target the change touches still applies at the candidate when
 //     it applied at the base.
+//   - Catalog (check_script.go): the catalog's checker, check.sh, still parses as bash when the change touches the
+//     catalog.
 package catalog
 
-// patchesDirectory holds the catalog's undo patches, one `<entry number>-<name>.patch` for each entry.
+// patchesDirectory is the bug catalog's directory: its undo patches, one `<entry number>-<name>.patch` for each entry,
+// and its checker.
 const patchesDirectory = "verify/catalog"
 
 // patchesGlob names every undo patch, as a step declares what it reads.

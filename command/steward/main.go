@@ -23,6 +23,9 @@ import (
 	"github.com/system-inc/steward-go/steward"
 
 	"github.com/system-inc/adamic/command/steward/catalog"
+	"github.com/system-inc/adamic/command/steward/cohere_check"
+	"github.com/system-inc/adamic/command/steward/darwin"
+	"github.com/system-inc/adamic/command/steward/go_checks"
 	"github.com/system-inc/adamic/command/steward/plan"
 )
 
@@ -46,18 +49,72 @@ func projectAt(root string) (steward.Project, error) {
 	return steward.Project{
 		Name:       "adamic",
 		Toolchains: toolchains,
-		Verify: &steward.Command{Steps: []steward.Step{
-			{Name: planStep, Phase: report.PhasePreflight, Run: checkPlan, Description: plan.Description},
-			{Name: renamesStep, Phase: report.PhasePreflight, Run: checkRenames, Description: checkRenamesDescription},
-			{Name: recordsStep, Phase: report.PhasePreflight, Run: checkRecords, Description: checkRecordsDescription},
-			{Name: "Generated", Phase: report.PhaseCheck, Run: checkGenerated, Description: checkGeneratedDescription},
-			{
-				Name:        catalog.ApplyName,
-				Phase:       report.PhaseTest,
-				Run:         catalog.Apply,
-				Description: catalog.ApplyDescription,
+		Verify: &steward.Command{
+			Steps: []steward.Step{
+				{
+					Name:        planStep,
+					Phase:       report.PhasePreflight,
+					Run:         checkPlan,
+					Description: plan.Description,
+				},
+				{
+					Name:        renamesStep,
+					Phase:       report.PhasePreflight,
+					Run:         checkRenames,
+					Description: checkRenamesDescription,
+				},
+				{
+					Name:        recordsStep,
+					Phase:       report.PhasePreflight,
+					Run:         checkRecords,
+					Description: checkRecordsDescription,
+				},
+				{
+					Name:        go_checks.BuildName,
+					Phase:       report.PhaseBuild,
+					Run:         go_checks.Build,
+					Description: go_checks.BuildDescription,
+				},
+				{
+					Name:        "Generated",
+					Phase:       report.PhaseCheck,
+					Run:         checkGenerated,
+					Description: checkGeneratedDescription,
+				},
+				{
+					Name:        go_checks.VetName,
+					Phase:       report.PhaseCheck,
+					Run:         go_checks.Vet,
+					Description: go_checks.VetDescription,
+				},
+				{
+					Name:        darwin.VetName,
+					Phase:       report.PhaseCheck,
+					Run:         darwin.Vet,
+					Description: darwin.VetDescription,
+				},
+				{
+					Name:        cohere_check.CohereCheckName,
+					Phase:       report.PhaseTest,
+					Run:         cohere_check.CohereCheck,
+					Description: cohere_check.CohereCheckDescription,
+				},
+				{
+					Name:        catalog.CheckScriptName,
+					Phase:       report.PhaseTest,
+					Run:         catalog.CheckScript,
+					Description: catalog.CheckScriptDescription,
+				},
+				{
+					Name:        catalog.ApplyName,
+					Phase:       report.PhaseTest,
+					Run:         catalog.Apply,
+					Description: catalog.ApplyDescription,
+				},
 			},
-		}},
+			// The door's DarwinVet asks for no module fetched (run.py's --fast-check-darwin-vet).
+			Flags: []steward.Flag{darwin.OfflineFlag},
+		},
 		Generate: &steward.Command{Steps: []steward.Step{
 			{Name: "Generated", Phase: report.PhaseBuild, Run: generate, Description: generateDescription},
 		}},
