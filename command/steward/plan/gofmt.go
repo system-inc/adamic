@@ -9,6 +9,8 @@ import (
 	"strings"
 
 	"github.com/system-inc/steward-go/report"
+
+	"github.com/system-inc/adamic/command/steward/gate"
 )
 
 // gofmtSkipped are the trees the gofmt check doesn't read, as the merge line's gofmt phase skips them
@@ -23,11 +25,11 @@ var regularFileModes = []string{"100644", "100755"}
 // candidate, that gofmt would change, or can't format at all. The file is formatted by go/format, gofmt's own
 // formatting, in the Go this steward is built with, which is the release go.mod names.
 func checkGofmt(judged judged) (outcome, error) {
-	var checked []changedPath
+	var checked []gate.ChangedPath
 	for _, changed := range judged.changes {
-		if changed.candidatePath == "" || !strings.HasSuffix(changed.candidatePath, ".go") ||
+		if changed.CandidatePath == "" || !strings.HasSuffix(changed.CandidatePath, ".go") ||
 			slices.ContainsFunc(gofmtSkipped, func(prefix string) bool {
-				return strings.HasPrefix(changed.candidatePath, prefix)
+				return strings.HasPrefix(changed.CandidatePath, prefix)
 			}) {
 			continue
 		}
@@ -35,11 +37,11 @@ func checkGofmt(judged judged) (outcome, error) {
 	}
 	var names []string
 	for _, changed := range checked {
-		if slices.Contains(regularFileModes, changed.candidateMode) {
-			names = append(names, changed.candidateBlob)
+		if slices.Contains(regularFileModes, changed.CandidateMode) {
+			names = append(names, changed.CandidateBlob)
 		}
 	}
-	contents, readError := readBlobs(judged.git, names)
+	contents, readError := gate.ReadBlobs(judged.git, names)
 	if readError != nil {
 		return outcome{}, readError
 	}
@@ -47,9 +49,9 @@ func checkGofmt(judged judged) (outcome, error) {
 		message: "gofmt would change Go files the change adds or changes; run gofmt -w on each and commit it",
 	}
 	for _, changed := range checked {
-		finding := report.Finding{File: new(changed.candidatePath)}
-		source, isFile := contents[changed.candidateBlob]
-		if !slices.Contains(regularFileModes, changed.candidateMode) || !isFile {
+		finding := report.Finding{File: new(changed.CandidatePath)}
+		source, isFile := contents[changed.CandidateBlob]
+		if !slices.Contains(regularFileModes, changed.CandidateMode) || !isFile {
 			finding.Rule = "GofmtNotAFile"
 			finding.Message = "isn't a regular file, so gofmt can't read it as Go source"
 			found.reds = append(found.reds, finding)
@@ -69,7 +71,7 @@ func checkGofmt(judged judged) (outcome, error) {
 		}
 		if !bytes.Equal(formatted, source) {
 			finding.Rule = "Gofmt"
-			finding.Message = "isn't gofmt-formatted: run gofmt -w " + changed.candidatePath
+			finding.Message = "isn't gofmt-formatted: run gofmt -w " + changed.CandidatePath
 			found.reds = append(found.reds, finding)
 		}
 	}
