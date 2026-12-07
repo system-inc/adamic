@@ -75,6 +75,9 @@ var groupsSentinelHomes = []string{
 // internal, the runtime's, and every Go file that isn't a test, to that.
 func TestGroupsSentinelNamesOnlyGroupsShapes(test *testing.T) {
 	test.Parallel()
+	// Reads: internal/*.go
+	// Reads: internal/*.c
+	// Reads: internal/*.h
 	root := filepath.Join("..", "..")
 	var found []string
 	walkError := filepath.WalkDir(filepath.Join(

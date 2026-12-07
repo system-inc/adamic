@@ -83,6 +83,8 @@ func decodeAsciiCorpus(test *testing.T) string {
 // cache as the corpus.
 func decodeAsciiDecoder(test *testing.T, target string) string {
 	test.Helper()
+	// clang compiles the runtime's sources, which include its headers.
+	// Reads: internal/native_runtime/c/*
 	repository, absolutePathError := filepath.Abs("../..")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
