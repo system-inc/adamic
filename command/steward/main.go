@@ -19,8 +19,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/system-inc/steward-go/report"
-	"github.com/system-inc/steward-go/steward"
+	"github.com/system-inc/steward-go/source/report"
+	"github.com/system-inc/steward-go/source/steward"
 
 	"github.com/system-inc/adamic/command/steward/catalog"
 	"github.com/system-inc/adamic/command/steward/cohere_check"

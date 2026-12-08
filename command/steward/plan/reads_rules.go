@@ -11,7 +11,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/system-inc/steward-go/report"
+	"github.com/system-inc/steward-go/source/report"
 
 	"github.com/system-inc/adamic/internal/reads_lines"
 	"github.com/system-inc/adamic/internal/reads_lines/reads_comment"

@@ -3,7 +3,7 @@ package gate
 import (
 	"fmt"
 
-	"github.com/system-inc/steward-go/steward"
+	"github.com/system-inc/steward-go/source/steward"
 )
 
 // ReadPolicy reads the policy file at policyPath, slash-separated from the root, as the change's base records it,

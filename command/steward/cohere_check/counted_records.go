@@ -11,7 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/system-inc/steward-go/report"
+	"github.com/system-inc/steward-go/source/report"
 )
 
 // cohereRecord is the part of one of cohere's `--json` lines the step reads: its kind, and a finding's place, rule

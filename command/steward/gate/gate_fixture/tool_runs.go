@@ -15,7 +15,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/system-inc/steward-go/steward"
+	"github.com/system-inc/steward-go/source/steward"
 )
 
 // RealToolsVariable opts a test into running the machine's real tools beside the recorded ones:

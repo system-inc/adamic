@@ -1,6 +1,6 @@
 package gate_fixture
 
-import "github.com/system-inc/steward-go/steward"
+import "github.com/system-inc/steward-go/source/steward"
 
 // Given is what a verify run is handed beyond its steps and its variables, each field's zero value the plain run's.
 type Given struct {
