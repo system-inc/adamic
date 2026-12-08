@@ -11,6 +11,7 @@ import (
 
 	"github.com/system-inc/steward-go/source/steward"
 
+	"github.com/system-inc/adamic/command/steward/a_check"
 	"github.com/system-inc/adamic/command/steward/catalog"
 	"github.com/system-inc/adamic/command/steward/cohere_check"
 	"github.com/system-inc/adamic/command/steward/darwin"
@@ -52,6 +53,7 @@ var stepUnits = map[string]stepUnit{
 	},
 	catalog.ApplyName:   {inputs: catalog.ApplyInputs, asked: catalog.ApplyAsked},
 	workers.WorkersName: {inputs: workers.WorkersInputs, asked: workers.WorkersAsked},
+	a_check.ACheckName:  {inputs: a_check.ACheckInputs, asked: a_check.ACheckAsked},
 }
 
 // undeclaredInputs are what a step that declares no Inputs is keyed on: the whole tree, as run.py's treeInputs keyed

@@ -10,6 +10,7 @@ import (
 
 	"github.com/system-inc/steward-go/source/steward"
 
+	"github.com/system-inc/adamic/command/steward/a_check"
 	"github.com/system-inc/adamic/command/steward/catalog"
 	"github.com/system-inc/adamic/command/steward/cohere_check"
 	"github.com/system-inc/adamic/command/steward/darwin"
@@ -27,13 +28,15 @@ var conditionalSteps = []string{
 	catalog.CheckScriptName,
 	catalog.ApplyName,
 	workers.WorkersName,
+	a_check.ACheckName,
 }
 
 // unitsTree is a base that gives each conditional step something to ask about: a go.mod for projectAt, an executor
-// rule for workers, the catalog's checker and an undo patch whose target is a Go file.
+// rule for workers and an a-check exemption, the catalog's checker and an undo patch whose target is a Go file in a
+// package.
 var unitsTree = map[string]string{
 	"go.mod":                  "module example.invalid/standin\n\ngo 1.27\n",
-	reads_lines.ExecutorsPath: "workers         workers/*\n",
+	reads_lines.ExecutorsPath: "workers         workers/*\na-check-exempt  evidence/*.a\n",
 	"verify/catalog/check.sh": "echo check\n",
 	"verify/catalog/01-x.patch": "--- a/library/shape.go\n+++ b/library/shape.go\n" +
 		"@@ -1 +1 @@\n-package shape\n+package x\n",
@@ -43,8 +46,9 @@ var unitsTree = map[string]string{
 }
 
 // askingEveryStep is a change to unitsTree that gives every conditional step work: a Go file cohere judges that is an
-// undo patch's target, the catalog's checker, and a workers script.
+// undo patch's target, the catalog's checker, a workers script, and a .a program outside every package.
 var askingEveryStep = map[string]string{
+	"programs/new.a":             "console.log(\"new\");\n",
 	"library/shape.go":           "package shape\n\nconst moved = 1\n",
 	"verify/catalog/check.sh":    "echo checked\n",
 	"workers/compute/verify.mjs": "console.log('verified')\n",
@@ -130,6 +134,7 @@ func TestUnitsVerbListsEveryVerifyStepTheChangeAsks(test *testing.T) {
 		catalog.CheckScriptName:      catalog.CheckScriptInputs,
 		catalog.ApplyName:            catalog.ApplyInputs,
 		workers.WorkersName:          workers.WorkersInputs,
+		a_check.ACheckName:           a_check.ACheckInputs,
 	}
 	for _, unit := range units {
 		want, isDeclared := declared[unit]
@@ -159,6 +164,39 @@ func TestUnitsVerbLeavesOutTheStepsTheChangeDoesntAsk(test *testing.T) {
 	})
 	if !slices.Equal(units, want) {
 		test.Errorf("units listed\n%v\nwant every step that runs for any change\n%v", units, want)
+	}
+}
+
+// A change that adds a .a program outside every package, which the base's exemptions don't name, lists ACheck, and
+// one whose programs are a package's, exempt, or gone doesn't. Mutant: ACheck listed for every change, and the
+// changes without such a program list it.
+func TestUnitsVerbListsACheckForAProgramOutsideEveryPackage(test *testing.T) {
+	test.Parallel()
+	for _, example := range []struct {
+		name    string
+		files   map[string]string
+		removed []string
+		want    bool
+	}{
+		{name: "an unexempt program outside every package", files: map[string]string{
+			"programs/new.a": "console.log(\"new\");\n",
+		}, want: true},
+		{name: "a program a package owns", files: map[string]string{"library/owned.a": "console.log(1);\n"}},
+		{name: "a program the base exempts", files: map[string]string{"evidence/x.a": "console.log(2);\n"}},
+		{name: "a deleted program", files: map[string]string{}, removed: []string{"programs/old.a"}},
+	} {
+		repository := gate_fixture.NewRepository(test)
+		tree := map[string]string{"programs/old.a": "console.log(\"old\");\n"}
+		for name, content := range unitsTree {
+			tree[name] = content
+		}
+		base := repository.Commit(tree)
+		candidate := repository.Commit(example.files, example.removed...)
+		units, _, _ := listedUnits(test, repository.Root, map[string]string{}, "--base", base, "--sha", candidate)
+		if got := slices.Contains(units, a_check.ACheckName); got != example.want {
+			test.Errorf("%s: units listed %s %t, want %t: %v", example.name, a_check.ACheckName, got, example.want,
+				units)
+		}
 	}
 }
 
