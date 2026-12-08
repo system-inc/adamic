@@ -1,0 +1,57 @@
+# What the real tools said in one test's runs, recorded by gate_fixture.EachRunner with ADAMIC_STEWARD_REAL_TOOLS=1 and ADAMIC_STEWARD_RECORD=1, and replayed by its RecordedTools subtest: each run a line of JSON, then its standard output and standard error, each as many bytes as the line says, then a newline.
+{"program":"go","arguments":["vet","-json","./internal/apple/...","./compiler/thing","./bench/apple"],"directory":"{{test}}/002","variables":["CGO_ENABLED=0","GOARCH=arm64","GOFLAGS=-buildvcs=false -trimpath","GOOS=darwin","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":468,"standardErrorBytes":0}
+{
+	"example.com/standin/bench/apple": {
+		"assign": [
+			{
+				"posn": "{{test}}/002/bench/apple/run.go:5:30",
+				"end": "{{test}}/002/bench/apple/run.go:5:30",
+				"message": "self-assignment of kept",
+				"suggested_fixes": [
+					{
+						"message": "Remove self-assignment",
+						"edits": [
+							{
+								"filename": "{{test}}/002/bench/apple/run.go",
+								"start": 63,
+								"end": 74,
+								"new": ""
+							}
+						]
+					}
+				]
+			}
+		]
+	}
+}
+{}
+{}
+
+{"program":"go","arguments":["vet","-json","./internal/apple/...","./compiler/thing","./bench/apple"],"directory":"{{test}}/002","variables":["CGO_ENABLED=0","GOARCH=arm64","GOFLAGS=-buildvcs=false -trimpath","GOOS=darwin","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":468,"standardErrorBytes":0}
+{}
+{
+	"example.com/standin/bench/apple": {
+		"assign": [
+			{
+				"posn": "{{test}}/002/bench/apple/run.go:5:30",
+				"end": "{{test}}/002/bench/apple/run.go:5:30",
+				"message": "self-assignment of kept",
+				"suggested_fixes": [
+					{
+						"message": "Remove self-assignment",
+						"edits": [
+							{
+								"filename": "{{test}}/002/bench/apple/run.go",
+								"start": 63,
+								"end": 74,
+								"new": ""
+							}
+						]
+					}
+				]
+			}
+		]
+	}
+}
+{}
+
