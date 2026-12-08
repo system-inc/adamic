@@ -64,17 +64,48 @@ type readsAllow struct {
 	glob      string
 }
 
-// readsAllowLine is an allow line of executors.txt, "# allow: <package> <glob>: <why>", with its words after "allow:"
-// as run.py's readsAllowLine and readsAllowFields read them: a package and a glob, neither with a space in it, then a
-// colon and the why, never empty.
-var readsAllowLine = regexp.MustCompile(`^\s*#\s*allow:\s*(\S+)\s+(\S+):\s+\S`)
+// readsAllowLine is an allow line of executors.txt, "# allow: <package> <glob>: <why>", and readsAllowFields its words
+// after "allow:", trimmed, as run.py's readsAllowLine and readsAllowFields read them: a package and a glob, neither
+// with a space in it, then a colon and the why, never empty.
+var (
+	readsAllowLine   = regexp.MustCompile(`^\s*#\s*allow:(.*)`)
+	readsAllowFields = regexp.MustCompile(`^(\S+)\s+(\S+):\s+\S`)
+)
+
+// writtenAllow is one allow line of an executors.txt as written: its number counting from 1, what it exempts, and
+// whether it is well formed, with its package, its glob and its why. One that isn't exempts nothing.
+type writtenAllow struct {
+	number uint64
+	allow  readsAllow
+	formed bool
+}
+
+// writtenAllowsIn is every allow line of an executors.txt's content, in its order.
+func writtenAllowsIn(content []byte) []writtenAllow {
+	var written []writtenAllow
+	number := uint64(0)
+	for line := range strings.Lines(string(content)) {
+		number++
+		words := readsAllowLine.FindStringSubmatch(line)
+		if words == nil {
+			continue
+		}
+		allow := writtenAllow{number: number}
+		if fields := readsAllowFields.FindStringSubmatch(strings.TrimSpace(words[1])); fields != nil {
+			allow.allow = readsAllow{directory: fields[1], glob: fields[2]}
+			allow.formed = true
+		}
+		written = append(written, allow)
+	}
+	return written
+}
 
 // readsAllowsIn is each well-formed allow line of an executors.txt's content. One without its why exempts nothing.
 func readsAllowsIn(content []byte) map[readsAllow]bool {
 	allows := map[readsAllow]bool{}
-	for line := range strings.Lines(string(content)) {
-		if fields := readsAllowLine.FindStringSubmatch(line); fields != nil {
-			allows[readsAllow{directory: fields[1], glob: fields[2]}] = true
+	for _, written := range writtenAllowsIn(content) {
+		if written.formed {
+			allows[written.allow] = true
 		}
 	}
 	return allows
