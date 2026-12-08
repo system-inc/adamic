@@ -14,6 +14,7 @@
 package renames
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"go/parser"
@@ -104,12 +105,22 @@ type renamed struct {
 	pairing Pairing
 }
 
-// tree is one commit's tracked paths, and the files each folder holds directly.
+// tree is one commit's tracked paths, the files each folder holds directly, and its regular files' blobs.
 type tree struct {
 	commit  string
 	paths   map[string]bool
 	folders map[string]bool
 	files   map[string][]string
+	// blobs are the regular files, executable or not, in the order git lists them: every file git grep would read,
+	// links and submodules aside.
+	blobs []treeBlob
+}
+
+// treeBlob is one regular file of a tree: its path, its blob's name and its size in bytes.
+type treeBlob struct {
+	file string
+	name string
+	size int
 }
 
 // List derives the moves between base and candidate, revisions as git reads them, and lists every hit in the
@@ -138,14 +149,14 @@ func List(git Git, base string, candidate string) (Listing, error) {
 	}
 	spellings := slices.Concat(moveSpellings(moves), importPaths)
 	spellings = append(spellings, anchorSpellings(packages)...)
-	hits, recordHits, hitsError := hitsIn(git, candidateTree.commit, spellings)
+	hits, recordHits, hitsError := hitsIn(git, candidateTree, spellings)
 	if hitsError != nil {
 		return Listing{}, hitsError
 	}
 	return Listing{Moves: moves, Packages: packages, Hits: hits, RecordHits: recordHits}, nil
 }
 
-// readTree resolves revision to its commit and lists the paths its tree tracks.
+// readTree resolves revision to its commit and lists the paths its tree tracks, with its regular files' blobs.
 func readTree(git Git, revision string) (tree, error) {
 	if strings.HasPrefix(revision, "-") {
 		return tree{}, fmt.Errorf("%q is no revision: it would read as an option", revision)
@@ -155,14 +166,33 @@ func readTree(git Git, revision string) (tree, error) {
 		return tree{}, fmt.Errorf("resolving %s: %w", revision, resolveError)
 	}
 	commit := strings.TrimSpace(string(resolved))
-	names, listError := git(nil, "ls-tree", "-r", "-z", "--name-only", commit)
+	listed, listError := git(nil, "ls-tree", "-r", "-z", "--long", commit)
 	if listError != nil {
 		return tree{}, fmt.Errorf("listing %s: %w", revision, listError)
 	}
 	read := tree{commit: commit, paths: map[string]bool{}, folders: map[string]bool{}, files: map[string][]string{}}
-	for _, each := range strings.Split(string(names), "\x00") {
-		if each == "" {
+	for _, record := range strings.Split(string(listed), "\x00") {
+		if record == "" {
 			continue
+		}
+		// A record: `<mode> <type> <object> <size>`, the size padded and `-` for a submodule, then a tab and its path.
+		meta, each, found := strings.Cut(record, "\t")
+		fields := strings.Fields(meta)
+		if !found || len(fields) != 4 {
+			return tree{}, fmt.Errorf("listing %s: git ls-tree answered a record it doesn't read: %q", revision, record)
+		}
+		if fields[1] == "blob" && strings.HasPrefix(fields[0], "100") {
+			size, sizeError := strconv.Atoi(fields[3])
+			if sizeError != nil {
+				return tree{}, fmt.Errorf(
+					"listing %s: git ls-tree answered size %q for %s: %w",
+					revision,
+					fields[3],
+					each,
+					sizeError,
+				)
+			}
+			read.blobs = append(read.blobs, treeBlob{file: each, name: fields[2], size: size})
 		}
 		read.paths[each] = true
 		folder := parentFolder(each)
@@ -628,100 +658,174 @@ func anchorSpellings(packages []PackageRename) []spelling {
 	return spellings
 }
 
-// grepLine is one line git grep matched: its number and its text.
+// grepLine is one line of a text that holds an old spelling: its number, counting from 1, and its text without its
+// newline.
 type grepLine struct {
 	number int
 	text   string
 }
 
-// hitsIn lists every hit in the candidate's text files, those in dated records apart. git grep finds the lines that
-// hold any old spelling at all; each line is then read for spellings that stand as whole path segments, and each
-// _test.go file that holds an anchor's text is read whole for its string literals.
-func hitsIn(git Git, candidateCommit string, spellings []spelling) (hits []Hit, recordHits []Hit, hitsError error) {
-	patterns := map[string]bool{}
-	for _, each := range spellings {
-		patterns[each.oldText] = true
-	}
-	if len(patterns) == 0 {
+// binaryPrefix is how many of a file's first bytes git grep -I looks through for a NUL, which makes the file binary.
+const binaryPrefix = 8000
+
+// batchBytes bounds the blob bytes one git cat-file --batch run reads, so a large tree is read in a few runs and
+// never held whole.
+const batchBytes = 64 << 20
+
+// hitsIn lists every hit in the candidate's text files, those in dated records apart. Each text file is read once
+// and each of its lines walked once for every old spelling at once (spellingIndex); a line that holds any is then read
+// for spellings that stand as whole path segments, and a _test.go file that holds an anchor's text for its string
+// literals. A text file is one git grep -I reads: a regular file its diff attribute or its first 8000 bytes don't
+// make binary. git grep -F -f itself would take as long as its patterns are many, since it runs each over the text in
+// turn: a move of thousands of files would read the tree thousands of times.
+func hitsIn(git Git, candidateTree tree, spellings []spelling) (hits []Hit, recordHits []Hit, hitsError error) {
+	if len(spellings) == 0 {
 		return nil, nil, nil
 	}
-	sortedPatterns := make([]string, 0, len(patterns))
-	for pattern := range patterns {
-		sortedPatterns = append(sortedPatterns, pattern)
-	}
-	slices.Sort(sortedPatterns)
-	output, grepError := git([]byte(strings.Join(sortedPatterns, "\n")+"\n"),
-		"grep", "-z", "-n", "-I", "-F", "--no-color", "-f", "-", candidateCommit, "--")
-	if grepError != nil {
-		var gitError *GitError
-		if errors.As(grepError, &gitError) && gitError.ExitCode == 1 && gitError.StandardError == "" {
-			return nil, nil, nil
-		}
-		return nil, nil, fmt.Errorf("searching %s for old spellings: %w", candidateCommit, grepError)
-	}
-	lines, parseError := grepLines(string(output), candidateCommit+":")
-	if parseError != nil {
-		return nil, nil, parseError
-	}
+	index := newSpellingIndex(spellings)
 	var anchors []spelling
 	for _, each := range spellings {
 		if each.kind == KindTestAnchor {
 			anchors = append(anchors, each)
 		}
 	}
-	files := make([]string, 0, len(lines))
-	for file := range lines {
-		files = append(files, file)
+	binaryByDiff, attributeError := binaryByAttribute(git, candidateTree.blobs)
+	if attributeError != nil {
+		return nil, nil, attributeError
 	}
-	slices.Sort(files)
-	for _, file := range files {
+	texts := make([]treeBlob, 0, len(candidateTree.blobs))
+	for _, blob := range candidateTree.blobs {
+		if !binaryByDiff[blob.file] {
+			texts = append(texts, blob)
+		}
+	}
+	readError := readBlobs(git, texts, func(blob treeBlob, content []byte) {
+		// A file its diff attribute leaves undecided is binary when a NUL falls in its first bytes.
+		_, decided := binaryByDiff[blob.file]
+		if !decided && bytes.IndexByte(content[:min(len(content), binaryPrefix)], 0) >= 0 {
+			return
+		}
 		var fileHits []Hit
 		holdsAnchor := false
-		for _, line := range lines[file] {
-			fileHits = append(fileHits, lineHits(file, line, spellings)...)
-			holdsAnchor = holdsAnchor ||
-				slices.ContainsFunc(
-					anchors,
-					func(anchor spelling) bool { return strings.Contains(line.text, anchor.oldText) },
-				)
-		}
-		if holdsAnchor && strings.HasSuffix(file, "_test.go") {
-			source, readError := readBlob(git, candidateCommit, file)
-			if readError != nil {
-				return nil, nil, readError
+		for number, unread := 1, content; len(unread) > 0; number++ {
+			line, rest, _ := bytes.Cut(unread, []byte("\n"))
+			unread = rest
+			found := index.spellingsIn(line)
+			if len(found) == 0 {
+				continue
 			}
-			fileHits = append(fileHits, anchorHits(file, source, anchors)...)
+			onLine := make([]spelling, 0, len(found))
+			for _, position := range found {
+				onLine = append(onLine, spellings[position])
+				holdsAnchor = holdsAnchor || spellings[position].kind == KindTestAnchor
+			}
+			fileHits = append(fileHits, lineHits(blob.file, grepLine{number: number, text: string(line)}, onLine)...)
 		}
-		if _, isRecord := records.RecordShapeOf(file); isRecord {
+		if holdsAnchor && strings.HasSuffix(blob.file, "_test.go") {
+			fileHits = append(fileHits, anchorHits(blob.file, content, anchors)...)
+		}
+		if _, isRecord := records.RecordShapeOf(blob.file); isRecord {
 			recordHits = append(recordHits, fileHits...)
 		} else {
 			hits = append(hits, fileHits...)
 		}
+	})
+	if readError != nil {
+		return nil, nil, fmt.Errorf("searching %s for old spellings: %w", candidateTree.commit, readError)
 	}
 	return sortedHits(hits), sortedHits(recordHits), nil
 }
 
-// grepLines reads git grep -z -n's output, a record a line, `<commit>:<path>\0<line>\0<text>\n`, into each file's
-// lines. The text is read to its newline, so a NUL in it beyond where git looks for binary content is kept as text.
-func grepLines(output string, prefix string) (map[string][]grepLine, error) {
-	lines := map[string][]grepLine{}
-	unread := output
-	for unread != "" {
-		file, rest, fileFound := strings.Cut(unread, "\x00")
-		number, rest, numberFound := strings.Cut(rest, "\x00")
-		text, rest, _ := strings.Cut(rest, "\n")
-		if !fileFound || !numberFound || !strings.HasPrefix(file, prefix) {
-			return nil, fmt.Errorf("git grep answered a line it cut short: %q", file)
-		}
-		lineNumber, numberError := strconv.Atoi(number)
-		if numberError != nil {
-			return nil, fmt.Errorf("git grep answered line %q of %s: %w", number, file, numberError)
-		}
-		file = strings.TrimPrefix(file, prefix)
-		lines[file] = append(lines[file], grepLine{number: lineNumber, text: text})
-		unread = rest
+// binaryByAttribute answers the files whose diff attribute decides what git grep -I takes them for, whatever their
+// bytes: true for binary (`-diff`, or a diff driver set binary), false for text (`diff`). A file it leaves out is
+// decided by its bytes. git check-attr reads the attributes git grep does.
+func binaryByAttribute(git Git, blobs []treeBlob) (map[string]bool, error) {
+	decided := map[string]bool{}
+	if len(blobs) == 0 {
+		return decided, nil
 	}
-	return lines, nil
+	var input strings.Builder
+	for _, blob := range blobs {
+		input.WriteString(blob.file + "\x00")
+	}
+	output, checkError := git([]byte(input.String()), "check-attr", "-z", "--stdin", "diff")
+	if checkError != nil {
+		return nil, fmt.Errorf("reading the diff attribute: %w", checkError)
+	}
+	// A record: the path, the attribute, and its value: `set`, `unset`, `unspecified` or a diff driver's name.
+	fields := strings.Split(strings.TrimSuffix(string(output), "\x00"), "\x00")
+	if len(fields)%3 != 0 {
+		return nil, fmt.Errorf("git check-attr answered a record it cut short at %q", fields[len(fields)-1])
+	}
+	drivers := map[string]string{}
+	for index := 0; index < len(fields); index += 3 {
+		switch file, value := fields[index], fields[index+2]; value {
+		case "unspecified":
+		case "set":
+			decided[file] = false
+		case "unset":
+			decided[file] = true
+		default:
+			drivers[file] = value
+		}
+	}
+	if len(drivers) == 0 {
+		return decided, nil
+	}
+	settings, settingsError := git(nil, "config", "-z", "--type=bool", "--get-regexp", `^diff\..*\.binary$`)
+	if settingsError != nil {
+		var gitError *GitError
+		if !errors.As(settingsError, &gitError) || gitError.ExitCode != 1 || gitError.StandardError != "" {
+			return nil, fmt.Errorf("reading the diff drivers' binary setting: %w", settingsError)
+		}
+	}
+	// A setting: `diff.<driver>.binary`, a newline and `true` or `false`.
+	binaryDrivers := map[string]bool{}
+	for _, setting := range strings.Split(strings.TrimSuffix(string(settings), "\x00"), "\x00") {
+		if key, value, found := strings.Cut(setting, "\n"); found {
+			binaryDrivers[strings.TrimSuffix(strings.TrimPrefix(key, "diff."), ".binary")] = value == "true"
+		}
+	}
+	for file, driver := range drivers {
+		if binary, set := binaryDrivers[driver]; set {
+			decided[file] = binary
+		}
+	}
+	return decided, nil
+}
+
+// readBlobs reads each blob once, in git cat-file --batch runs of about batchBytes each, and hands read each file's
+// content in order.
+func readBlobs(git Git, blobs []treeBlob, read func(blob treeBlob, content []byte)) error {
+	for start := 0; start < len(blobs); {
+		end, held := start, 0
+		var input strings.Builder
+		for end < len(blobs) && (end == start || held+blobs[end].size <= batchBytes) {
+			input.WriteString(blobs[end].name + "\n")
+			held += blobs[end].size
+			end++
+		}
+		output, catError := git([]byte(input.String()), "cat-file", "--batch")
+		if catError != nil {
+			return catError
+		}
+		for _, blob := range blobs[start:end] {
+			// An object: `<name> blob <size>`, a newline, its content and a newline.
+			header, rest, found := bytes.Cut(output, []byte("\n"))
+			fields := strings.Fields(string(header))
+			if !found || len(fields) != 3 || fields[0] != blob.name || fields[1] != "blob" {
+				return fmt.Errorf("git cat-file answered %q for %s, not its blob", header, blob.file)
+			}
+			size, sizeError := strconv.Atoi(fields[2])
+			if sizeError != nil || size+1 > len(rest) {
+				return fmt.Errorf("git cat-file answered %s's blob cut short: %q", blob.file, header)
+			}
+			read(blob, rest[:size])
+			output = rest[size+1:]
+		}
+		start = end
+	}
+	return nil
 }
 
 // isNameByte says whether a byte continues a path segment's name, so a spelling that a name byte touches is part
