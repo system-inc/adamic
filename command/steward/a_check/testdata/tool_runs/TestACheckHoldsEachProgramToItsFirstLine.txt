@@ -1,0 +1,21 @@
+# What the real tools said in one test's runs, recorded by gate_fixture.EachRunner with ADAMIC_STEWARD_REAL_TOOLS=1 and ADAMIC_STEWARD_RECORD=1, and replayed by its RecordedTools subtest: each run a line of JSON, then its standard output and standard error, each as many bytes as the line says, then a newline.
+{"program":"go","arguments":["build","-o","{{temporary}}/adamic","./cmd/adamic"],"directory":"{{test}}/002","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":0,"standardErrorBytes":0}
+
+{"program":"adamic","arguments":["c","fixtures/testdata/fixture.a"],"directory":"{{test}}/002","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":29,"standardErrorBytes":0}
+int main(void) { return 0; }
+
+{"program":"adamic","arguments":["c","programs/clean.a"],"directory":"{{test}}/002","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":29,"standardErrorBytes":0}
+int main(void) { return 0; }
+
+{"program":"adamic","arguments":["c","programs/later.a"],"directory":"{{test}}/002","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":1,"standardOutputBytes":0,"standardErrorBytes":84}
+adamic: programs/later.a:1:1: stage 0 can't lower node:process.Process.nextTick yet
+
+{"program":"adamic","arguments":["c","programs/refused.a"],"directory":"{{test}}/002","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":1,"standardOutputBytes":0,"standardErrorBytes":77}
+adamic: programs/refused.a:5:24: Adamic 0.1 refuses the non-null assertion !
+
+{"program":"adamic","arguments":["c","programs/typed.a"],"directory":"{{test}}/002","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":1,"standardOutputBytes":0,"standardErrorBytes":88}
+programs/typed.a(2,23): error TS2322: Type 'string' is not assignable to type 'number'.
+
+{"program":"adamic","arguments":["c","tools/tool.a"],"directory":"{{test}}/002","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":29,"standardErrorBytes":0}
+int main(void) { return 0; }
+

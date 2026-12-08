@@ -191,6 +191,16 @@
             "internal/flow",
             "cmd/adamic"
         ],
+        "command/steward/a_check": [
+            "compiler/load",
+            "compiler/lower",
+            "compiler/native",
+            "compiler/native_runtime",
+            "compiler/javascript",
+            "compiler/ir",
+            "internal/flow",
+            "cmd/adamic"
+        ],
         "command/steward/closure": [
             "compiler/load",
             "compiler/lower",

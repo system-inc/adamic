@@ -23,6 +23,7 @@ import (
 	"github.com/system-inc/steward-go/source/report"
 	"github.com/system-inc/steward-go/source/steward"
 
+	"github.com/system-inc/adamic/command/steward/a_check"
 	"github.com/system-inc/adamic/command/steward/catalog"
 	"github.com/system-inc/adamic/command/steward/cohere_check"
 	"github.com/system-inc/adamic/command/steward/darwin"
@@ -34,8 +35,8 @@ import (
 // projectAt is Adamic as its steward declares it, its toolchains read from the go.mod at root, so the version
 // explain names is the one the go command selects and never a second copy of it. Explain comes from the library.
 //
-// No step runs one of Adamic's tools yet, so none reads command/steward/outcomes. The step that first runs a tool (a
-// gate recipe, run.py, the meter) reads the tool's exit and words through it, rather than reading a bare code.
+// A step that runs one of Adamic's own tools reads the tool's exit and words through command/steward/outcomes, rather
+// than reading a bare code, as ACheck reads adamic's typed platform stop.
 func projectAt(root string) (steward.Project, error) {
 	goModule, readError := os.ReadFile(filepath.Join(root, "go.mod"))
 	if readError != nil {
@@ -112,6 +113,12 @@ func projectAt(root string) (steward.Project, error) {
 					Phase:       report.PhaseTest,
 					Run:         catalog.Apply,
 					Description: catalog.ApplyDescription,
+				},
+				{
+					Name:        a_check.ACheckName,
+					Phase:       report.PhaseTest,
+					Run:         a_check.ACheck,
+					Description: a_check.ACheckDescription,
 				},
 				{
 					Name:        workers.WorkersName,
