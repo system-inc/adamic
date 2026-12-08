@@ -19,7 +19,7 @@ import (
 func workerdEnvironmentWasmProduct(test *testing.T, build bool) string {
 	test.Helper()
 	requireWasm(test)
-	inputs, goBuildInInputsError := build_cache.GoBuildInInputs("", "adamic", "./cmd/adamic", nil, nil)
+	inputs, goBuildInInputsError := build_cache.GoBuildInInputs("", "adamic", "./command/adamic", nil, nil)
 	if goBuildInInputsError != nil {
 		test.Fatal(goBuildInInputsError)
 	}

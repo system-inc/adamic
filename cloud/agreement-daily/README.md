@@ -1,6 +1,6 @@
 # Daily agreement
 
-The admission delta's agreement mode (cmd/adamic-admission-delta/README.md, "Agreement mode") as a
+The admission delta's agreement mode (command/adamic_admission_delta/README.md, "Agreement mode") as a
 daily sealed Loom job in four shards, and `diff.py`, which holds each day against the one before
 (#wfnmhe9). The agreement run judges every program head accepts on Node, the JavaScript backend and a
 sanitized native build, so a wrong answer already on main shows here when no head's gate can see it.

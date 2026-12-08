@@ -117,7 +117,7 @@ For topic headers, obtain `run.py` from `devtools/fast-gate` at
 `bebd5966c6747a9ae107c7e23f56f3a90532bde7`, build the topic compiler, then run:
 
 ```sh
-go build -buildvcs=false -o /tmp/real-fixtures-2-topic-adamic ./cmd/adamic > /tmp/real-fixtures-2-topic-build.log 2>&1
+go build -buildvcs=false -o /tmp/real-fixtures-2-topic-adamic ./command/adamic > /tmp/real-fixtures-2-topic-build.log 2>&1
 python3 stage3/fixtures/real/bytes-revealed/check_headers.py /tmp/real-fixtures-fastgate.py /tmp/real-fixtures-2-topic-adamic /tmp/real-fixtures-2-verification > /tmp/real-fixtures-2-headers.log 2>&1
 ```
 

@@ -1,0 +1,13 @@
+diff --git a/command/adamic/main.go b/command/adamic/main.go
+index 28ed548..7e1f651 100644
+--- a/command/adamic/main.go
++++ b/command/adamic/main.go
+@@ -423,7 +423,7 @@ func compileLibrary(path string, tsgo, debug bool, format lower.ModuleFormat) (*
+ 	)
+ 	if lowerWithOptionsError != nil {
+ 		// Ignored: the exit code below already reports the failure, and stderr is the only place left to say why.
+-		fmt.Fprintln(os.Stderr, "adamic: "+relative(lowerWithOptionsError.Error()))
++		fmt.Fprintln(os.Stderr, relative("adamic: "+lowerWithOptionsError.Error()))
+ 		return nil, compilerErrorExit(lowerWithOptionsError)
+ 	}
+ 	return lowered, 0

@@ -122,7 +122,7 @@ func Plant(name, code string) (string, error) {
 //
 // It's a LeanProductOf build of what it's handed, the stage 0 compiler (build_cache.AdamicBuiltElsewhere, found first),
 // whose window values that binary by its product's key: every file of the tree it compiles (lower, load and
-// prelude.d.ts, ir, native's C emitter and the rest, cmd/adamic's GoInputs). The programs and their plants are this
+// prelude.d.ts, ir, native's C emitter and the rest, command/adamic's GoInputs). The programs and their plants are this
 // package's code, keyed by its recipe and its Files. Outside a trace it's keyed by Inputs alone, which declare the
 // compiler's files and this package's, so a change to the lowering misses it on every machine.
 func C(test testing.TB) string {
@@ -145,13 +145,13 @@ func FindC(test testing.TB, owner string) string {
 }
 
 // cInputs key the lower agreement C: its name, the platform, and as files every file of the tree the stage 0 compiler
-// compiles (cmd/adamic's GoInputs, its go version among its tool reports) and this package, which holds the programs
-// and their plants.
+// compiles (command/adamic's GoInputs, its go version among its tool reports) and this package, which holds the
+// programs and their plants.
 func cInputs(test testing.TB) build_cache.Inputs {
 	test.Helper()
-	compiler, goInputsError := build_cache.GoInputs("adamic", "./cmd/adamic", nil, nil)
+	compiler, goInputsError := build_cache.GoInputs("adamic", "./command/adamic", nil, nil)
 	if goInputsError != nil {
-		test.Fatalf("go list ./cmd/adamic: %v", goInputsError)
+		test.Fatalf("go list ./command/adamic: %v", goInputsError)
 	}
 	return build_cache.Inputs{
 		// v1: lowered by stage 0's `adamic c` in a build of what it's handed (#egjbcre).

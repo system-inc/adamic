@@ -273,7 +273,8 @@ func Get(inputs Inputs, build func(directory string) error) (string, error) {
 // of a find read as a failed rebuild of a product that was there under its key (#v08876: internal/worker's wasm mutants
 // find the compiler they built a moment before, and Builder's lean check listed it under 0.8.876's rekey). The lookup
 // that builds the product audits it, so a tree still checks what it built. Every lookup whose only build is a "not
-// built ahead" refusal is a BuiltAhead (cmd/adamic-gate/parallel_census's TestNoLookupThatOnlyRefusesGoesThroughGet).
+// built ahead" refusal is a BuiltAhead (command/adamic_gate/parallel_census's
+// TestNoLookupThatOnlyRefusesGoesThroughGet).
 func BuiltAhead(inputs Inputs, missing error) (string, error) {
 	directory, _, getError := get(inputs, func(string) error { return missing }, nil, true)
 	if errors.Is(getError, missing) {

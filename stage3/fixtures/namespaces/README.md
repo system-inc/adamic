@@ -94,7 +94,7 @@ Commands, with shell environment loaded from `/workspace/adamic-tools/env.sh`:
 ```sh
 bash cloud/setup.sh > /tmp/namespaces-setup.log 2>&1
 node --disable-warning=ExperimentalWarning /tmp/namespaces-tsc/oracle/node.mjs <fixture.a> > /tmp/fixture-node.log 2>&1
-go run ./cmd/adamic build <fixture.a> -o /tmp/fixture-native > /tmp/fixture-build.log 2>&1
+go run ./command/adamic build <fixture.a> -o /tmp/fixture-native > /tmp/fixture-build.log 2>&1
 /tmp/fixture-native > /tmp/fixture-native.log 2>&1
 go test ./compiler/load ./compiler/lower -count=1 -timeout 30m > /tmp/namespaces-main-packages.log 2>&1
 ```

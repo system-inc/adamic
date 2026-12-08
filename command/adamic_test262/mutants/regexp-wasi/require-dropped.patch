@@ -1,0 +1,12 @@
+diff --git a/command/adamic_test262/regexp_shards_test.go b/command/adamic_test262/regexp_shards_test.go
+--- a/command/adamic_test262/regexp_shards_test.go
++++ b/command/adamic_test262/regexp_shards_test.go
+@@ -68,7 +68,7 @@
+ // archive up and fails "not built ahead".
+ func regExpRunnerWasiShard(test *testing.T, name string) {
+ 	test.Helper()
+-	wasitest.Require(test, runtime_products.OracleWasi)
++	_, _ = wasitest.Require, runtime_products.OracleWasi
+ 	engine := regExpCompilerEngine(test, "testdata/regexp")
+ 	one := regExpFixture(test, engine.test262, name)
+ 	if writeError := os.WriteFile(

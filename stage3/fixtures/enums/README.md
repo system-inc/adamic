@@ -37,9 +37,9 @@ bash cloud/setup.sh > /tmp/enums-setup.log 2>&1
 source /workspace/adamic-tools/env.sh
 # Each fixture, from the main repository root:
 node --disable-warning=ExperimentalWarning /workspace/scratch/enums-runner/node.mjs stage3/fixtures/enums/<file>.a
-go run ./cmd/adamic build stage3/fixtures/enums/<file>.a -o /workspace/scratch/enums-results/<name>.main
+go run ./command/adamic build stage3/fixtures/enums/<file>.a -o /workspace/scratch/enums-results/<name>.main
 # Build the isolated feature revision, then run each fixture:
-go build -o /workspace/scratch/enums-flag ./cmd/adamic
+go build -o /workspace/scratch/enums-flag ./command/adamic
 /workspace/scratch/enums-flag build stage3/fixtures/enums/<file>.a -o /workspace/scratch/enums-results/<name>.flags
 # In the feature checkout:
 go test ./compiler/lower -run 'Test.*Enum' -count=1 -timeout 10m > /tmp/enums-lower-tests.log 2>&1

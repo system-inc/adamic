@@ -29,7 +29,7 @@ func workersWasmProduct(test *testing.T) string {
 		run := commandRunner(test, root)
 		compiler := build_cache.AdamicBuiltElsewhere(test)
 		fixtures := map[string]string{
-			"driver":  "cmd/adamic/testdata/wasi/request.a",
+			"driver":  "command/adamic/testdata/wasi/request.a",
 			"counted": "compiler/native/wasm/request.a",
 			"grow":    "internal/worker/wasm/grow.a",
 			"panic":   "internal/worker/wasm/panic.a",
@@ -63,7 +63,7 @@ func workersWasmProduct(test *testing.T) string {
 			"--disable-warning=ExperimentalWarning",
 			"internal/worker/wasm/reference.mjs",
 			filepath.Join(directory, "driver.wasm"),
-			filepath.Join(root, "cmd/adamic/testdata/wasi/request-host.mjs"),
+			filepath.Join(root, "command/adamic/testdata/wasi/request-host.mjs"),
 			filepath.Join(directory, "requests.json"),
 			filepath.Join(directory, "expected.json"),
 		)
@@ -73,7 +73,7 @@ func workersWasmProduct(test *testing.T) string {
 			"--disable-warning=ExperimentalWarning",
 			"internal/worker/wasm/reference.mjs",
 			filepath.Join(directory, "grow.wasm"),
-			filepath.Join(root, "cmd/adamic/testdata/wasi/request-host.mjs"),
+			filepath.Join(root, "command/adamic/testdata/wasi/request-host.mjs"),
 			filepath.Join(directory, "grow-requests.json"),
 			filepath.Join(directory, "grow-expected.json"),
 		)
@@ -81,9 +81,9 @@ func workersWasmProduct(test *testing.T) string {
 		run(
 			"node",
 			"--disable-warning=ExperimentalWarning",
-			"cmd/adamic/testdata/wasi/request-host.mjs",
+			"command/adamic/testdata/wasi/request-host.mjs",
 			filepath.Join(directory, "driver.wasm"),
-			filepath.Join(root, "cmd/adamic/testdata/wasi/request.a"),
+			filepath.Join(root, "command/adamic/testdata/wasi/request.a"),
 			filepath.Join(directory, "driver-stdout"),
 		)
 		generated := filepath.Join(directory, "generated")

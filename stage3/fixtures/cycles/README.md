@@ -44,7 +44,7 @@ all nine successful Node cases.
 
 `status.json` uses relative paths to each directory's `main.a`, and stores the
 exact Node oracle stdout, stderr and exit. Stage0 records the exact diagnostic
-from `go run ./cmd/adamic build`, without Go's trailing `exit status 1` line.
+from `go run ./command/adamic build`, without Go's trailing `exit status 1` line.
 Raw build output is retained in `logs/`. None compiled, so there was no native
 output to compare and no exercised opportunity to detect a silent miscompile.
 No production compiler files or shared fixtures test were edited.

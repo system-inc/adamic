@@ -36,7 +36,7 @@ for row in manifest:
     results[file]={'node':node}
     for name,repo in [('main',root),('namespaces-tsc',args.namespaces_tsc.resolve()),('parameter-properties-namespaces',args.parameter_properties_namespaces.resolve())]:
         binary=scratch/(file+'.'+name)
-        build=run(['go','run','./cmd/adamic','build',str(p),'-o',str(binary)],repo)
+        build=run(['go','run','./command/adamic','build',str(p),'-o',str(binary)],repo)
         (scratch/(file+'.'+name+'.build.log')).write_text(json.dumps(build,indent=2))
         kind=outcome(build); record={'outcome':kind,'what':build['stderr']+build['stdout']}
         if kind=='Compiles':

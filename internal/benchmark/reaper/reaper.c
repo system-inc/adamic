@@ -1,5 +1,5 @@
 // reaper.c: the process internal/benchmark starts every program through on Linux, for bench and
-// cmd/adamic-performance alike, so the peak resident set it reads is the program's own.
+// command/adamic_performance alike, so the peak resident set it reads is the program's own.
 //
 //	reaper <fd> <program> [arguments...]
 //

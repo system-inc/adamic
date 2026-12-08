@@ -5,7 +5,7 @@ import pathlib
 import re
 
 root = pathlib.Path(__file__).resolve().parents[2]
-source = (root / 'cmd/adamic/runtimes_test.go').read_text()
+source = (root / 'command/adamic/runtimes_test.go').read_text()
 products = dict(re.findall(
     r'func (TestProduct_\w+)\(t \*testing.T\)\s*\{\s*t.Parallel\(\);?\s*'
     r'(?:debugDriverEnvironment\(t\)\s*)?commandRuntimeProduct\(t, "([^"]+)"\)', source))
@@ -18,7 +18,7 @@ if not owners or len(owners) != len(table.strip().splitlines()):
 path = root / 'cloud/fast-gate/product-order.json'
 order = json.loads(path.read_text())
 for name, owner in owners:
-    test = 'cmd/adamic ' + tests[name]
+    test = 'command/adamic ' + tests[name]
     if owner:
         waits = order['waits'].setdefault(test, [])
         if owner not in waits:

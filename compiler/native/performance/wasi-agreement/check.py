@@ -11,7 +11,7 @@ def observe(args,combined=False):
  r=subprocess.run(args,cwd=repo,stdout=subprocess.PIPE,stderr=subprocess.STDOUT if combined else subprocess.PIPE,timeout=30)
  return dict(exit=r.returncode,stdout=r.stdout.decode(),stderr='' if combined else r.stderr.decode())
 node=['node','--disable-warning=ExperimentalWarning']
-compiler=root/'adamic';run(['go','build','-o',str(compiler),'./cmd/adamic'])
+compiler=root/'adamic';run(['go','build','-o',str(compiler),'./command/adamic'])
 rt=root/'runtime';shutil.copytree(repo/'compiler/native_runtime/c',rt,dirs_exist_ok=True)
 objects=root/'objects';objects.mkdir(exist_ok=True)
 for p in sorted(rt.glob('*.c')):

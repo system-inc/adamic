@@ -42,7 +42,7 @@ const (
 	WaveCensus Tool = "WaveCensus"
 	// RunPy is the fast gate, cloud/fast-gate/run.py, in any of its modes.
 	RunPy Tool = "RunPy"
-	// Adamic is the compiler's own command, cmd/adamic.
+	// Adamic is the compiler's own command, command/adamic.
 	Adamic Tool = "Adamic"
 	// Meter is the daily meter: cloud/meter-daily/run.sh and the stage3/meter/twice-daily.sh it runs, whose exit it
 	// passes on.
@@ -107,7 +107,7 @@ var meanings = map[Tool][]meaning{
 	},
 	Adamic: {
 		// platform.MissingExitCode, which only the typed platform stop exits with: a program that needs a platform this
-		// box can't provide (cmd/adamic/main.go:346-349, 447-455; internal/platform/missing.go:12-14).
+		// box can't provide (command/adamic/main.go:346-349, 447-455; internal/platform/missing.go:12-14).
 		{exitCode: 5, line: regexp.MustCompile(`^adamic: .*\bplatform missing: `), outcome: NotNow},
 	},
 	Meter: {

@@ -215,7 +215,7 @@ sandboxed_git() {
 # Each submodule laid as a repository of its own holding exactly its pin, one commit deep, as the lay kit's
 # --repositories lays one on a house box (loom's contract/proof/lay.sh, layRepository), for a tool that reads a
 # submodule's directory as a repository: adamic's admission delta runs `git -C cohere worktree add --detach <path>
-# <pin>` (cmd/adamic-admission-delta, checkoutPinnedFrom). A sandboxed job reaches no submodule's mirror, so the
+# <pin>` (command/adamic_admission_delta, checkoutPinnedFrom). A sandboxed job reaches no submodule's mirror, so the
 # repository is built from what the job holds, the files laid at the pin and the runner's manifest of them,
 # .tracked/<path>/{HEAD,commit,files} (adamic-loom's jobwrapper, writeManifest), and the pin is proved, never taken on
 # the manifest's word (Operations on #52cxm6c):
@@ -381,7 +381,7 @@ sandboxed_npm() {
 # it. One go test over the whole union ran its packages at once, so internal/worker's TestProduct_WorkerWasm_005 got there
 # before TestProduct_WorkerWasmTransform had built what it reads.
 # A wait on a test in a package outside the union brings that test and whatever it waits on in turn, though not the rest
-# of its package's product tests (internal/oracle has over a hundred, and cmd/adamic's and compiler/lower's wait on
+# of its package's product tests (internal/oracle has over a hundred, and command/adamic's and compiler/lower's wait on
 # seven): a package's product tests can wait on its oracles package's, which compiler-dependencies.json doesn't list
 # under it. Here it parts from the kit, whose waits stop at the union. A wait on a test its package doesn't
 # list is dropped, as the kit drops it, and waits that hold a cycle refuse. Nothing of either file is ever run: each is

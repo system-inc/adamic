@@ -36,7 +36,7 @@ type wasmEngine struct {
 var v8Engine = wasmEngine{run: onV8Input}
 
 // buildEngineFixture builds the fixture's wasm32 command in process, as TestWASIAgreesWithNode does, from the runtime
-// products built ahead. It once built cmd/adamic and ran adamic build, and on Loom's uncached boxes every shard
+// products built ahead. It once built command/adamic and ran adamic build, and on Loom's uncached boxes every shard
 // building the whole compiler at once ran each past its 60 s budget.
 func buildEngineFixture(test *testing.T, path, directory string) (string, string) {
 	test.Helper()

@@ -126,7 +126,7 @@ The source and API scratch paths were created by cloning the pinned tag and
 `npm install --prefix /tmp/objects-api --no-audit --no-fund typescript@6.0.3`.
 The census scratch path is a git archive of the branch named above.
 `observe.py` runs exactly `node --disable-warning=ExperimentalWarning
-oracle/node.mjs <fixture>` and `go run ./cmd/adamic build <fixture> -o <binary>`.
+oracle/node.mjs <fixture>` and `go run ./command/adamic build <fixture> -o <binary>`.
 No non-erasable Node runner change is needed. Compiler diagnostics retain their
 text and final newline; only go run's `exit status 1` launcher trailer is removed.
 `native.json` records each successful binary's stdout/stderr/exit comparison.

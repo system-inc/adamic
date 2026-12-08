@@ -14,9 +14,9 @@ import (
 // Stage 0's emission is deterministic (@system_adamic, Oct 9: a 43,250-line main.c on the Threadripper against 5,470
 // lines on a Codex box for the same tree). Each fixture's C is emitted twice, each in its own process so Go's
 // per-process map order can differ, and the two must match byte for byte, exit code included. This was the gate's
-// determinism phase over the 46 smoke programs, which compiled ./cmd/adamic in every unit (128 s of its 129.5 s, Tests'
-// measurement on #zw6hb47); here it reads the stage 0 product the tree builds ahead (TestProduct_Adamic) and holds
-// every registered fixture to it, lowering or not, as a family like the oracle's others (#86znq4s).
+// determinism phase over the 46 smoke programs, which compiled ./command/adamic in every unit (128 s of its 129.5 s,
+// Tests' measurement on #zw6hb47); here it reads the stage 0 product the tree builds ahead (TestProduct_Adamic) and
+// holds every registered fixture to it, lowering or not, as a family like the oracle's others (#86znq4s).
 
 // determinismMutation is the probe's planted nondeterminism: methodList's sort dropped, so a class's dispatch map
 // follows map order.
@@ -51,7 +51,7 @@ func adamicMapOrderMutant(test *testing.T) string {
 		test,
 		"",
 		"adamic",
-		"./cmd/adamic",
+		"./command/adamic",
 		nil,
 		[]build_cache.Mutation{determinismMutation},
 	)

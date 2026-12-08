@@ -3,7 +3,7 @@
 // Loom keys each test unit by its package's Go closure, its own testdata/, and the reads lines its planner keeps in
 // cloud/fast-gate/executors.txt. A test that walks a directory outside its package, with no reads line, isn't rerun
 // when what it walks changes, so a breaking change lands on a stale green and the red surfaces later on someone else's
-// change. All four such reds in eight days were walks: on Oct 19 cmd/adamic's runtime_owners_test.go walked another
+// change. All four such reds in eight days were walks: on Oct 19 command/adamic's runtime_owners_test.go walked another
 // package's _test.go files, and internal/dry's TestCohereMirrors walked the whole repository.
 //
 // A walk is filepath.WalkDir, filepath.Walk, fs.WalkDir, os.ReadDir, filepath.Glob, os.DirFS or parser.ParseDir. Its

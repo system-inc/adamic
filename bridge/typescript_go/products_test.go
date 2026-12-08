@@ -170,7 +170,7 @@ func bridgeDependencies(test testing.TB, repository string) bridgeSources {
 		"./bridge/typescript_go",
 		"./bridge/typescript_go/archive",
 		"./bridge/typescript_go/oracle",
-		"./cmd/adamic",
+		"./command/adamic",
 	)
 	data, outputError := command.Output()
 	if outputError != nil {
@@ -284,7 +284,7 @@ func bridgeDependencies(test testing.TB, repository string) bridgeSources {
 var bridgeProducts sync.Map
 
 // bridgeProduct is the product name of the bridge recipe, built ahead. Its path is remembered for the process, since
-// a unit fetches each product more than once and every fetch hashes all of cmd/adamic's sources again.
+// a unit fetches each product more than once and every fetch hashes all of command/adamic's sources again.
 func bridgeProduct(test testing.TB, repository, name string) string {
 	test.Helper()
 	if stored, ok := bridgeProducts.Load(repository + "\x00" + name); ok {
@@ -451,7 +451,7 @@ func buildBridgeProduct(test testing.TB, repository, directory, name string) err
 		return run(osCommand)
 	}
 	if name == "stage0" || name == "oracle" {
-		packagePath := "./cmd/adamic"
+		packagePath := "./command/adamic"
 		if name == "oracle" {
 			packagePath = "./bridge/typescript_go/oracle"
 		}
@@ -490,7 +490,7 @@ func buildBridgeProduct(test testing.TB, repository, directory, name string) err
 			replacement,
 			"-o",
 			destination,
-			"./cmd/adamic",
+			"./command/adamic",
 		)...))
 	}
 	drivers := map[string]string{

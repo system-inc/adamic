@@ -74,7 +74,7 @@ NODE_PATH=<stock-typescript-6.0.3-node_modules> node stage3/fixtures/host/source
 
 The first command independently invokes
 `node --disable-warning=ExperimentalWarning oracle/node.mjs <fixture>` and
-`go run ./cmd/adamic build <fixture> -o <scratch-binary>` for every row. It checks
+`go run ./command/adamic build <fixture> -o <scratch-binary>` for every row. It checks
 exact bytes and exit codes, including the nonzero success observations for
 exit_1 and exit_2. Each fixture has a semantic mutant, listed in check.py and
 validation.md, and every final mutant is caught. Each compiler record also has

@@ -64,7 +64,7 @@ const (
 
 // keyedEnvironment is every environment variable the lowering's closure reads that can change the IR it makes, each
 // keyed by its value: lower.Lower's two (lower.go). Lowered lowers with the Options it's given, which lower.Lower and
-// cmd/adamic take from these, so the key holds both. ADAMIC_APPLE_BINDINGS names the generated bindings;
+// command/adamic take from these, so the key holds both. ADAMIC_APPLE_BINDINGS names the generated bindings;
 // its value and every regular file below it (relative path and SHA-256, sorted by relative path) are keyed.
 var keyedEnvironment = []string{"ADAMIC_PROGRAM_REGION", "ADAMIC_OWNERSHIP_QUERY", "ADAMIC_APPLE_BINDINGS"}
 

@@ -1,6 +1,6 @@
-// Package benchmark runs a program to measure it: its wall time from this process's clock, its user and system time
-// and its peak resident set from the reaper on Linux (BuildReaper says why) or from the process's own usage elsewhere,
-// and what it printed, kept small enough to hold over many runs. bench, its -game included, and cmd/adamic-performance
+// Package benchmark runs a program to measure it: its wall time from this process's clock, its user and system time and
+// its peak resident set from the reaper on Linux (BuildReaper says why) or from the process's own usage elsewhere, and
+// what it printed, kept small enough to hold over many runs. bench, its -game included, and command/adamic_performance
 // both measure through it, so a number one prints is read the way the other's is.
 package benchmark
 

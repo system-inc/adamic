@@ -35,7 +35,7 @@ with tempfile.TemporaryDirectory(prefix='assertions-observe-') as scratch:
         filename = 'stage3/fixtures/assertions/' + row['file']
         node = run(['node', '--disable-warning=ExperimentalWarning', 'oracle/node.mjs', filename])
         assert node['exit'] == 0 and node['stderr'] == '', (filename, node)
-        command = ['go', 'run', './cmd/adamic', 'build', filename, '-o', scratch + '/program']
+        command = ['go', 'run', './command/adamic', 'build', filename, '-o', scratch + '/program']
         build = run(command)
         stage0 = outcome(build)
         native = None
@@ -49,7 +49,7 @@ with tempfile.TemporaryDirectory(prefix='assertions-observe-') as scratch:
     assert original.count('map.get(key)!') == 1
     mutant_path = Path(scratch) / 'missing-bang.a'
     mutant_path.write_text(original.replace('map.get(key)!', 'map.get(key)'))
-    mutant = run(['go', 'run', './cmd/adamic', 'build', str(mutant_path), '-o', scratch + '/mutant'])
+    mutant = run(['go', 'run', './command/adamic', 'build', str(mutant_path), '-o', scratch + '/mutant'])
     assert outcome(mutant)['outcome'] == 'Checker', mutant
     assert records[0]['stage0']['outcome'] != 'Checker'
     # Normalize only the scratch path so the committed evidence has a stable location.

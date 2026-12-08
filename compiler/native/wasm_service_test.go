@@ -152,7 +152,7 @@ func serviceCompiledInputs(
 	if resolveTargetError != nil {
 		test.Fatal(resolveTargetError)
 	}
-	adamic, goBuildInInputsError := build_cache.GoBuildInInputs("", "adamic", "./cmd/adamic", nil, nil)
+	adamic, goBuildInInputsError := build_cache.GoBuildInInputs("", "adamic", "./command/adamic", nil, nil)
 	if goBuildInInputsError != nil {
 		test.Fatal(goBuildInInputsError)
 	}

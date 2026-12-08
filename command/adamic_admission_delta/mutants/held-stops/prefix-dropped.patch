@@ -1,0 +1,11 @@
+diff --git a/command/adamic_admission_delta/held.go b/command/adamic_admission_delta/held.go
+--- a/command/adamic_admission_delta/held.go
++++ b/command/adamic_admission_delta/held.go
+@@ -129,6 +129,5 @@
+ 		javascript.Exit == 70 &&
+ 		native.Exit == 70 &&
+ 		javascript.Stdout == native.Stdout &&
+-		javascript.Stderr == native.Stderr &&
+-		strings.HasPrefix(node.Stdout, native.Stdout)
++		javascript.Stderr == native.Stderr
+ }
