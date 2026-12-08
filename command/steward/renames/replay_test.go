@@ -11,7 +11,8 @@ import (
 	"testing"
 )
 
-// replayRepositoryVariable names a git repository that holds zero's history, which TestReplayOfWaveOne reads.
+// replayRepositoryVariable names a git repository that holds zero's history. TestReplayOfWaveOne reads that history
+// when it is set and the recording of it otherwise, and TestRecordReplayOfWaveOne writes the recording from it.
 const replayRepositoryVariable = "STEWARD_RENAMES_REPLAY_REPOSITORY"
 
 // The commits the replay reads: wave 1 of zero's folder renames, made by cohere's folder_names codemod; the hand
@@ -25,6 +26,63 @@ const (
 // declaredMove is a line of wave 1's commit message, `<old> -> <new> (package <name>)`: the codemod's own map, which
 // the replay holds the derived moves to and reads the text pass by, and which List never reads.
 var declaredMove = regexp.MustCompile(`^(\S+) -> (\S+) \(package (\S+)\)$`)
+
+// waveOneReplay is what the replay reads: a repository holding wave 1's base and candidate, wave 1's commit message,
+// and the lines the text pass removed from each file, under the path wave 1's candidate has for the file. Read from
+// zero's history, it holds the files the anchor fix changed too, which the replay logs and never holds List to.
+type waveOneReplay struct {
+	git            Git
+	base           string
+	candidate      string
+	message        string
+	removals       map[string][]string
+	anchorFixFiles []string
+}
+
+// liveReplay reads the replay from a repository that holds zero's history.
+func liveReplay(test *testing.T, repositoryDirectory string) waveOneReplay {
+	test.Helper()
+	git := CommandGit(repositoryDirectory, isolatedEnvironment(test))
+	for _, commit := range []string{waveOneCommit + "^", waveOneCommit, textPassCommit, anchorFixCommit} {
+		runGit(test, git, nil, "cat-file", "-e", commit+"^{commit}")
+	}
+	before := pathsBefore(test, git)
+	removals := map[string][]string{}
+	for _, removal := range textPassRemovals(test, git) {
+		file := removal.file
+		if earlier, moved := before[file]; moved {
+			file = earlier
+		}
+		removals[file] = append(removals[file], removal.text)
+	}
+	fixPrecedesBase := runGitExit(git, "merge-base", "--is-ancestor", anchorFixCommit, waveOneCommit+"^")
+	test.Logf("anchor fix %s is an ancestor of the base: %v", anchorFixCommit[:10], fixPrecedesBase)
+	return waveOneReplay{
+		git:       git,
+		base:      waveOneCommit + "^",
+		candidate: waveOneCommit,
+		message:   runGit(test, git, nil, "log", "-1", "--format=%B", waveOneCommit),
+		removals:  removals,
+		anchorFixFiles: strings.Split(
+			runGit(test, git, nil, "diff-tree", "-r", "--name-only", "--no-commit-id", anchorFixCommit),
+			"\n",
+		),
+	}
+}
+
+// recordedReplay builds wave 1's base and candidate from the recording, in a repository of the test's own.
+func recordedReplay(test *testing.T) waveOneReplay {
+	test.Helper()
+	recorded := readRecording(test)
+	built := newRepository(test)
+	return waveOneReplay{
+		git:       built.git(),
+		base:      built.commit(test, recorded.base),
+		candidate: built.commit(test, recorded.candidate),
+		message:   recorded.message,
+		removals:  recorded.removals,
+	}
+}
 
 // removedLine is a line the text pass took out of a file, the file as the wave 1 candidate names it.
 type removedLine struct {
@@ -112,26 +170,23 @@ var anchorShape = regexp.MustCompile(`(^|[^A-Za-z0-9_./])([a-z][a-z0-9_]*)\.[A-Z
 // the listing against the text pass (7ed7a7e9c9): every file it changed to replace an old folder's path, and every
 // line it fixed where a _test.go file's string literal qualified a name by a renamed package. It logs what the listing
 // names, what it misses, and what it adds beyond the text pass, and which pairing rule found each move. Every
-// declared move must be derived and every one of those files and lines named; a miss fails the test. It reads zero's
-// history, so it runs only when
-// STEWARD_RENAMES_REPLAY_REPOSITORY names a repository that holds it:
+// declared move must be derived and every one of those files and lines named; a miss fails the test.
+//
+// It reads the recording in testdata/wave_one.txtar, a cut of zero's history that replay_record_test.go says the
+// shape of, so it runs sealed every time. When STEWARD_RENAMES_REPLAY_REPOSITORY names a repository that holds zero's
+// history it reads that instead, every file the text pass changed:
 //
 //	STEWARD_RENAMES_REPLAY_REPOSITORY=<repository> go test -run '^TestReplayOfWaveOne$' -v ./command/steward/renames/
 func TestReplayOfWaveOne(test *testing.T) {
 	test.Parallel()
-	repositoryDirectory := os.Getenv(replayRepositoryVariable)
-	if repositoryDirectory == "" {
-		test.Skipf(
-			"%s names no repository that holds zero's history, so wave 1 isn't replayed",
-			replayRepositoryVariable,
-		)
-	}
-	git := CommandGit(repositoryDirectory, isolatedEnvironment(test))
-	for _, commit := range []string{waveOneCommit + "^", waveOneCommit, textPassCommit, anchorFixCommit} {
-		runGit(test, git, nil, "cat-file", "-e", commit+"^{commit}")
+	var replay waveOneReplay
+	if repositoryDirectory := os.Getenv(replayRepositoryVariable); repositoryDirectory != "" {
+		replay = liveReplay(test, repositoryDirectory)
+	} else {
+		replay = recordedReplay(test)
 	}
 
-	listing, listError := List(git, waveOneCommit+"^", waveOneCommit)
+	listing, listError := List(replay.git, replay.base, replay.candidate)
 	if listError != nil {
 		test.Fatal(listError)
 	}
@@ -141,7 +196,7 @@ func TestReplayOfWaveOne(test *testing.T) {
 	// The derived moves, held to the map the codemod was given.
 	declared := map[string]string{}
 	declaredPackages := map[string]string{}
-	for _, line := range strings.Split(runGit(test, git, nil, "log", "-1", "--format=%B", waveOneCommit), "\n") {
+	for _, line := range strings.Split(replay.message, "\n") {
 		if match := declaredMove.FindStringSubmatch(line); match != nil {
 			declared[match[1]] = match[2]
 			declaredPackages[match[1]] = match[3]
@@ -193,18 +248,9 @@ func TestReplayOfWaveOne(test *testing.T) {
 	)
 
 	// The text pass's files, as wave 1's candidate names them.
-	candidateTree, treeError := readTree(git, waveOneCommit)
+	candidateTree, treeError := readTree(replay.git, replay.candidate)
 	if treeError != nil {
 		test.Fatal(treeError)
-	}
-	before := pathsBefore(test, git)
-	removalsByFile := map[string][]string{}
-	for _, removal := range textPassRemovals(test, git) {
-		file := removal.file
-		if earlier, moved := before[file]; moved {
-			file = earlier
-		}
-		removalsByFile[file] = append(removalsByFile[file], removal.text)
 	}
 	hitsByFile := map[string][]Hit{}
 	for _, hit := range listing.Hits {
@@ -228,13 +274,13 @@ func TestReplayOfWaveOne(test *testing.T) {
 	var anchorLines int
 	var anchorsNamed int
 	var anchorsUnderived int
-	for _, file := range slices.Sorted(maps.Keys(removalsByFile)) {
+	for _, file := range slices.Sorted(maps.Keys(replay.removals)) {
 		if !candidateTree.paths[file] {
 			absent = append(absent, file)
 			continue
 		}
 		pathLine, pathDerived := "", false
-		for _, text := range removalsByFile[file] {
+		for _, text := range replay.removals[file] {
 			if folder := namesOldFolder(text, oldFolders); folder != "" {
 				if pathLine == "" || !pathDerived && derived[folder] != "" {
 					pathLine, pathDerived = text, derived[folder] != ""
@@ -242,7 +288,7 @@ func TestReplayOfWaveOne(test *testing.T) {
 			}
 		}
 		if pathLine == "" {
-			beyondRules = append(beyondRules, file+": "+strings.TrimSpace(removalsByFile[file][0]))
+			beyondRules = append(beyondRules, file+": "+strings.TrimSpace(replay.removals[file][0]))
 		} else {
 			expected = append(expected, file)
 			if len(hitsByFile[file]) > 0 {
@@ -262,8 +308,11 @@ func TestReplayOfWaveOne(test *testing.T) {
 		if !strings.HasSuffix(file, "_test.go") {
 			continue
 		}
-		candidateLines := strings.Split(runGit(test, git, nil, "cat-file", "blob", waveOneCommit+":"+file), "\n")
-		for _, text := range removalsByFile[file] {
+		candidateLines := strings.Split(
+			runGit(test, replay.git, nil, "cat-file", "blob", replay.candidate+":"+file),
+			"\n",
+		)
+		for _, text := range replay.removals[file] {
 			if !strings.ContainsAny(text, "\"`") || namesOldFolder(text, oldFolders) != "" {
 				continue
 			}
@@ -302,7 +351,7 @@ func TestReplayOfWaveOne(test *testing.T) {
 	}
 	added := []string{}
 	for _, file := range slices.Sorted(maps.Keys(hitsByFile)) {
-		if _, changed := removalsByFile[file]; !changed {
+		if _, changed := replay.removals[file]; !changed {
 			added = append(added, hitsByFile[file][0].String())
 		}
 	}
@@ -311,7 +360,7 @@ func TestReplayOfWaveOne(test *testing.T) {
 		"text pass: %d files changed, %d replaced an old folder's path, %d named, %d missed under a derived "+
 			"move, %d missed under a move not derived; %d respelled names only, beyond the rules; "+
 			"%d not in the candidate",
-		len(removalsByFile),
+		len(replay.removals),
 		len(expected),
 		len(named),
 		len(missed),
@@ -343,10 +392,7 @@ func TestReplayOfWaveOne(test *testing.T) {
 	}
 
 	// The anchor fix's files, and whether wave 1 could have named them.
-	fixPrecedesBase := runGitExit(git, "merge-base", "--is-ancestor", anchorFixCommit, waveOneCommit+"^")
-	test.Logf("anchor fix %s is an ancestor of the base: %v", anchorFixCommit[:10], fixPrecedesBase)
-	fixFiles := runGit(test, git, nil, "diff-tree", "-r", "--name-only", "--no-commit-id", anchorFixCommit)
-	for _, file := range strings.Split(fixFiles, "\n") {
+	for _, file := range replay.anchorFixFiles {
 		test.Logf("anchor fix file %s: %d hits in the listing", file, len(hitsByFile[file]))
 	}
 }
