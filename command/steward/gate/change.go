@@ -7,6 +7,7 @@
 //     (ReadPolicy), since a broken policy is the gate's to fix and never the change's;
 //   - the variables run.py sets for every command it runs, with its go flags merged in and never doubled
 //     (Environment, Variables, GoFlags);
+//   - a place go printed, read as a file of the tree by any spelling go gives it (Place, Roots);
 //   - what a step reads, declared for a listing to key it on (Inputs).
 //
 // A step built on it ends through steward's outcomes as run.py's exits read: a red, its exit 3, is Failed, with one
