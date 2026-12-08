@@ -12,6 +12,7 @@ import (
 	"github.com/system-inc/steward-go/source/report"
 	"github.com/system-inc/steward-go/source/steward"
 
+	"github.com/system-inc/adamic/command/steward/gate"
 	"github.com/system-inc/adamic/command/steward/gate/gate_fixture"
 )
 
@@ -224,6 +225,52 @@ func TestTheGatesGoFlagsReplaceTheRunsOwn(test *testing.T) {
 			test.Errorf("the steps ended %v, want %v\n%s", got, want, run.Said())
 		}
 	})
+}
+
+// Build and Vet each declare, for a listing to key them on, exactly the packages they hand go and no path beside
+// them, so the closure a listing keys is the one the step compiles, and a change to no file of it (a document) leaves
+// the key. Each runs with a go that notes the packages it was handed, every argument naming one from the root, and
+// passes. Mutants: Build's declaration drops a package (`./command/...` in place of `./...`); Vet's is keyed on the
+// whole tree again (paths `.`); go is handed a package Build's declaration doesn't name.
+func TestBuildAndVetDeclareThePackagesTheyHandGo(test *testing.T) {
+	test.Parallel()
+	made, _ := newModule(test, nil)
+	for _, example := range []struct {
+		step   steward.Step
+		inputs gate.Inputs
+	}{
+		{step: buildStep, inputs: BuildInputs},
+		{step: vetStep, inputs: VetInputs},
+	} {
+		handed := []string{}
+		tools := steward.ToolRunner{
+			Find: func(name string) (string, error) { return filepath.Join("/standin", name), nil },
+			Run: func(_ context.Context, command steward.ToolCommand) (steward.ToolExit, error) {
+				for _, argument := range command.Arguments {
+					if strings.HasPrefix(argument, "./") {
+						handed = append(handed, argument)
+					}
+				}
+				return steward.ToolExit{Code: 0}, nil
+			},
+		}
+		run := made.VerifyGiven([]steward.Step{example.step}, gate_fixture.GoVariables(), gate_fixture.Given{
+			Tools: &tools,
+		})
+		if run.ExitCode != 0 {
+			test.Fatalf("%s: verify exited %d under a go that passes, want 0\n%s", example.step.Name, run.ExitCode,
+				run.Said())
+		}
+		if declared := slices.Sorted(slices.Values(example.inputs.Packages)); len(handed) == 0 ||
+			!slices.Equal(slices.Sorted(slices.Values(handed)), declared) {
+			test.Errorf("%s handed go the packages %v and declares %v, want the same packages", example.step.Name,
+				handed, declared)
+		}
+		if len(example.inputs.Paths) != 0 || example.inputs.ReadsBase || example.inputs.Note != "" {
+			test.Errorf("%s declares %+v, want its packages alone: no path, no base, and nothing left wide to say",
+				example.step.Name, example.inputs)
+		}
+	}
 }
 
 // A go that isn't on the path, or that can't be started, kept the step from judging anything, so the run is Refused,
