@@ -5,7 +5,8 @@ package gate
 // whether the base's tree is read beside them, since a step that reads the base can't be vouched for by a witness of
 // the candidate alone.
 type Inputs struct {
-	// Packages are the import paths whose go list -deps closure the step reads.
+	// Packages are the packages whose go list -deps closure the step reads, as go list names them: import paths, or a
+	// pattern such as `./...`, which the listing's reader expands with its own go list at the checkout it keys.
 	Packages []string `json:"packages"`
 	// Paths are globs of the tree's paths the step reads, "." for the whole tree.
 	Paths []string `json:"paths"`

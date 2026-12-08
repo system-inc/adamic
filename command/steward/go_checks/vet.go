@@ -11,9 +11,9 @@ const VetName = "Vet"
 const VetDescription = "every package of the tree and its tests pass go vet (go vet ./... with the gate's go " +
 	"flags), each problem a finding at its file and line; runs on every change, and without " + steward.VariableBase
 
-// VetInputs are what Vet reads, for a listing to key it on.
-var VetInputs = treeInputs("reads every package of ./... with its test imports and the files they compile or " +
-	"embed, at the candidate; keyed on the whole tree until a listing derives their go list -deps -test closure")
+// VetInputs are what Vet reads, for a listing to key it on: the closure of every package it vets (treeInputs), with
+// each package's tests and what they import, since go vet compiles them.
+var VetInputs = treeInputs()
 
 // Vet is verify's Vet step, run.py's vet phase: `go vet ./...` from the root (runGo). Each problem go vet names is a
 // Finding at its file and line, and the step fails with go vet's last lines. It vets each package's tests too, so a

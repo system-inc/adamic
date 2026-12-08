@@ -5,9 +5,10 @@
 //   - Build (build.go): every package compiles, `go build ./...`.
 //   - Vet (vet.go): every package and its tests pass go vet, `go vet ./...`.
 //
-// Both run go through steward's RunTool from the root (runGo), with the gate's variables (gate.Variables) laid over
-// the run's own, so the tree is built as every other go command of the gate builds it. A failure that names places in
-// the tree is the change's red, a Finding at each; one that names none failed before it judged the change (a module
+// Both run go through steward's RunTool from the root (runGo), with the gate's variables (gate.Variables) laid over the
+// run's own, so the tree is built as every other go command of the gate builds it. Each declares, for a listing to key
+// it on, the very packages it hands go (treeInputs), so its key is the closure it compiles. A failure that names places
+// in the tree is the change's red, a Finding at each; one that names none failed before it judged the change (a module
 // this machine's cache lacks, a go that can't read the module) and is refused, never red. Neither reads the change:
 // they judge the checkout the runner laid, so they run without `STEWARD_BASE` as well, as a person runs them before
 // sending.
@@ -16,6 +17,7 @@ package go_checks
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/system-inc/steward-go/source/report"
@@ -24,12 +26,19 @@ import (
 	"github.com/system-inc/adamic/command/steward/gate"
 )
 
-// treeInputs are what Build and Vet read, for a listing to key them on: the packages of `./...` and every file they
-// compile or embed, at the candidate, which run.py's goCommandInputs listed as the go list -deps closure (with the test
-// imports for vet). A static declaration can't list that closure, so until a listing derives it the steps are keyed
-// on the whole tree, as run.py's treeInputs keyed a phase whose bounds it couldn't name.
-func treeInputs(note string) gate.Inputs {
-	return gate.Inputs{Packages: []string{}, Paths: []string{"."}, Note: note}
+// treePackages are the packages Build and Vet hand go: every package of the tree, `./...` from the root, as go build
+// and go vet name them.
+var treePackages = []string{"./..."}
+
+// treeInputs are what Build and Vet read, for a listing to key them on: the go list -deps closure of treePackages, the
+// packages they hand go. run.py's goCommandInputs listed `./...` at the tree and named each package it found; the
+// pattern names the same roots, and the listing's reader expands it with its own go list -deps at the checkout it
+// keys, so a package the change adds or removes moves the key as it did. The closure holds each module's go.mod and
+// go.sum and the workspace's go.work and go.work.sum, and every file a package embeds, so no path is declared beside
+// it, and a change to no file of it (a document, a script) leaves the key. Whether the closure holds each package's
+// tests is the reader's, by the step: Build compiles none, and Vet compiles them all.
+func treeInputs() gate.Inputs {
+	return gate.Inputs{Packages: slices.Clone(treePackages), Paths: []string{}}
 }
 
 // positioned is one line go build or go vet prints about a place in a Go file: its position, `<file>:<line>:<column>`,
@@ -45,13 +54,13 @@ var positioned = regexp.MustCompile(`^(?:vet: )?(\S+\.go:\d+:\d+): (.+)$`)
 // machine's module cache or its network, never a place the change wrote.
 var unfetched = regexp.MustCompile(`^[^\s:@]+@v[^\s:]+: |/cache/download/`)
 
-// runGo is stepName's work: `go <arguments> ./...` from the root, with the gate's variables over the run's own, ended
-// as the step ends. A go that exits 0 passes. A go that failed naming places in the tree's Go files is a red: a
-// Finding at each, its rule the step's name, and a Failure with go's last lines. A go that failed naming no such place
-// (placesIn) is refused, since it failed before it judged the change, as on a module this machine's cache lacks or a
-// go.mod this go can't read; so is a go that couldn't be run, since it judged nothing.
+// runGo is stepName's work: `go <arguments>` over treePackages from the root, with the gate's variables over the run's
+// own, ended as the step ends. A go that exits 0 passes. A go that failed naming places in the tree's Go files is a
+// red: a Finding at each, its rule the step's name, and a Failure with go's last lines. A go that failed naming no such
+// place (placesIn) is refused, since it failed before it judged the change, as on a module this machine's cache lacks
+// or a go.mod this go can't read; so is a go that couldn't be run, since it judged nothing.
 func runGo(stepContext *steward.Context, stepName string, arguments ...string) error {
-	command := append(append([]string{}, arguments...), "./...")
+	command := append(append([]string{}, arguments...), treePackages...)
 	words := "go " + strings.Join(command, " ")
 	ran, runError := stepContext.RunTool(steward.Tool{Name: "go", Arguments: command, Variables: gate.Variables("")})
 	if runError != nil {

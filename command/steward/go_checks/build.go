@@ -13,9 +13,9 @@ const BuildName = "Build"
 const BuildDescription = "every package of the tree compiles (go build ./... with the gate's go flags), each " +
 	"compile error a finding at its file and line; runs on every change, and without " + steward.VariableBase
 
-// BuildInputs are what Build reads, for a listing to key it on.
-var BuildInputs = treeInputs("reads every package of ./... and the files they compile or embed, at the candidate; " +
-	"keyed on the whole tree until a listing derives their go list -deps closure")
+// BuildInputs are what Build reads, for a listing to key it on: the closure of every package it builds (treeInputs),
+// with no test, since go build compiles none.
+var BuildInputs = treeInputs()
 
 // buildArguments are go build's own arguments: `-o` naming the null device, which go reads as building every package
 // named and writing no result at all, so a tree whose `./...` holds a single main package never has its executable

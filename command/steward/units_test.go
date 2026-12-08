@@ -176,6 +176,27 @@ func TestUnitsVerbPrintsTheCatalogLineThePlannerParses(test *testing.T) {
 	}
 }
 
+// Build and Vet are keyed on the packages they hand go, never the whole tree, so a change to a document alone leaves
+// their keys: each line's packages are `./...`, which the planner's go list -deps expands at the checkout it
+// keys, and no path. DarwinVet keys on the whole tree until it bounds its own. Mutants: Build keyed on the tree again
+// (paths `.`); Vet's packages dropped.
+func TestUnitsVerbKeysBuildAndVetOnTheirPackages(test *testing.T) {
+	test.Parallel()
+	repository := gate_fixture.NewRepository(test)
+	base := repository.Commit(unitsTree)
+	candidate := repository.Commit(map[string]string{"README.md": "standin, read\n"})
+	_, inputs, printed := listedUnits(test, repository.Root, map[string]string{}, "--base", base, "--sha", candidate)
+	for _, unit := range []string{go_checks.BuildName, go_checks.VetName} {
+		want := `{"unit":"` + unit + `","inputs":{"packages":["./..."],"paths":[],"readsBase":false}}`
+		if !slices.Contains(printed, want) {
+			test.Errorf("units printed\n%s\nwith no line\n%s", strings.Join(printed, "\n"), want)
+		}
+	}
+	if got := inputs[darwin.VetName]; !slices.Equal(got.Paths, []string{"."}) {
+		test.Errorf("%s was listed with %+v, want the whole tree until it bounds its own", darwin.VetName, got)
+	}
+}
+
 // With no flags the change is `STEWARD_BASE` against `STEWARD_CANDIDATE`, or against the checkout's `HEAD`, and
 // lists what the flags list.
 func TestUnitsVerbReadsTheChangeFromTheRunnersVariables(test *testing.T) {
