@@ -231,6 +231,16 @@
             "internal/flow",
             "cmd/adamic"
         ],
+        "command/steward/workers": [
+            "compiler/load",
+            "compiler/lower",
+            "compiler/native",
+            "compiler/native_runtime",
+            "compiler/javascript",
+            "compiler/ir",
+            "internal/flow",
+            "cmd/adamic"
+        ],
         "compiler/build_cache": [
             "compiler/load",
             "compiler/lower",

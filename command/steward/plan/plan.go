@@ -17,11 +17,18 @@
 //   - Reads: the reads lines reads_lines writes at the candidate against the committed executors.txt, and each
 //     // Reads comment whose glob matches no tracked path and that no allow line of the base's executors.txt
 //     exempts (reads.go).
-//   - Coverage: each changed path owned by a package at the candidate, or, for a path the change deleted, at the
-//     base, or covered by a rule of the base's executors.txt (coverage.go).
+//   - Reads rules: each // Reads comment whose glob Python and Go read apart or that reaches the root's
+//     Performance.jsonc, a Performance.jsonc anywhere but the root, and an allow line of the candidate's
+//     executors.txt without its why (reads_rules.go).
+//   - Coverage: each changed path owned by its directory's package, the package that embeds it, or the nearest above,
+//     at the candidate or, for a deleted path, at the base, or covered by a rule of the base's executors.txt; red
+//     under `mode enforce` or no mode, a note under `mode report` (coverage.go).
+//   - Tools: each name the change's Go code hands os/exec that the base's tools.txt doesn't declare (tools.go).
+//   - Floors: each reader of its unit's memory limit without a floor in the base's unit-needs.json, and each
+//     reader's floor the change lowers (floors.go).
 //
-// The checks backed by policy (allow-launch lines, the tools.txt literals, memory floors) need policy files that live
-// today only on the gate tools line. They come with those files' move into the tree, read at the base (H10).
+// The check backed by the base's allow-launch lines, launchers, comes with its own port, read at the base as the
+// others are.
 package plan
 
 import (
@@ -38,8 +45,9 @@ import (
 
 // Description says what verify's Plan step checks.
 const Description = "every pre-test check, each to its end: gofmt of the change's Go files, the compiler map, the " +
-	"reads lines and their globs, and coverage of every changed path; runs only when " + steward.VariableBase +
-	" is set"
+	"reads lines and their globs, the reads rules, coverage of every changed path, each tool the change's Go code " +
+	"runs against the base's tools.txt, and each reader of the unit's memory limit against the base's " +
+	"unit-needs.json floors; runs only when " + steward.VariableBase + " is set"
 
 // outcome is what one check found. reds are findings that fail the step, each named again in the check's one
 // Failure; notes are findings that fail nothing. message says what the reds are, and is read only when there are any.
@@ -60,7 +68,10 @@ var checks = []check{
 	{name: "gofmt", run: checkGofmt},
 	{name: "compiler map", run: func(judged judged) (outcome, error) { return checkCompilerMap(judged.root) }},
 	{name: "reads", run: checkReads},
+	{name: "reads rules", run: checkReadsRules},
 	{name: "coverage", run: checkCoverage},
+	{name: "tools", run: checkTools},
+	{name: "floors", run: checkFloors},
 }
 
 // judged is what every check reads: the candidate's checkout at root, the change's git, its commits, and the paths

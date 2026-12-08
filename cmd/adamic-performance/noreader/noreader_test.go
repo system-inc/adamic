@@ -3,6 +3,7 @@ package noreader
 import (
 	"bytes"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -17,10 +18,23 @@ const performanceFile = "Performance.jsonc"
 // line above the walk. Docs, data and the file itself are left unread.
 var codeExtensions = []string{".go", ".sh", ".py", ".mjs", ".cjs", ".js"}
 
+// enforcers are the files outside cmd/adamic-performance that name Performance.jsonc to hold the same rule this test
+// holds, each with why it names the file. None reads it: each names it to fail a change that would. The walk skips
+// exactly these paths, and fails one that is gone or no longer names the file, so the list can't outlive its reasons.
+var enforcers = map[string]string{
+	"command/steward/plan/plan.go": "the Plan step's package doc lists the reads rules check, which fails a " +
+		"Reads comment reaching the root's Performance.jsonc",
+	"command/steward/plan/reads_rules.go": "the reads rules check fails a Reads comment whose reads line reaches the " +
+		"root's Performance.jsonc, and a Performance.jsonc anywhere but the root",
+	"command/steward/plan/reads_rules_test.go": "the reads rules check's tests plant the comments and the files it " +
+		"fails",
+}
+
 // No code outside cmd/adamic-performance names Performance.jsonc, so nothing that builds or tests reads it: the line
 // writes it after the gate. Only code is read (codeExtensions), so the walk's key never holds the file itself, which
 // moves in every landing, nor the tree's data and baselines; .git, node_modules and every submodule .gitmodules lists
-// are never entered. Mutant: a _test.go elsewhere reading Performance.jsonc, named here.
+// are never entered. The enforcers name the file to forbid reading it, and each must still be there naming it.
+// Mutants: a _test.go elsewhere reading Performance.jsonc, named here; an enforcer that no longer names it.
 func TestNothingOutsideItsCommandReadsPerformanceJsonc(test *testing.T) {
 	test.Parallel()
 	// Reads: *.go
@@ -33,6 +47,8 @@ func TestNothingOutsideItsCommandReadsPerformanceJsonc(test *testing.T) {
 	submodules := submodulePaths(test, root)
 	read := 0
 	var readers []string
+	// enforcing is each enforcer the walk found, and whether it names the file.
+	enforcing := map[string]bool{}
 	walkError := filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
 		if pathError != nil {
 			return pathError
@@ -59,7 +75,12 @@ func TestNothingOutsideItsCommandReadsPerformanceJsonc(test *testing.T) {
 			return readError
 		}
 		read++
-		if bytes.Contains(contents, []byte(performanceFile)) {
+		names := bytes.Contains(contents, []byte(performanceFile))
+		if _, isEnforcer := enforcers[relative]; isEnforcer {
+			enforcing[relative] = names
+			return nil
+		}
+		if names {
 			readers = append(readers, relative)
 		}
 		return nil
@@ -78,10 +99,31 @@ func TestNothingOutsideItsCommandReadsPerformanceJsonc(test *testing.T) {
 			performanceFile,
 		)
 	}
+	for _, enforcer := range slices.Sorted(maps.Keys(enforcers)) {
+		names, found := enforcing[enforcer]
+		switch {
+		case !found:
+			test.Errorf(
+				"%s is listed as naming %s because %s, but it isn't there: take it off enforcers",
+				enforcer,
+				performanceFile,
+				enforcers[enforcer],
+			)
+		case !names:
+			test.Errorf(
+				"%s is listed as naming %s because %s, but no longer names it: take it off enforcers",
+				enforcer,
+				performanceFile,
+				enforcers[enforcer],
+			)
+		}
+	}
 	test.Logf(
-		"read %d code files; skipped .git, node_modules, cmd/adamic-performance and submodules %v",
+		"read %d code files; skipped .git, node_modules, cmd/adamic-performance and submodules %v; held the "+
+			"enforcers %v apart",
 		read,
 		submodules,
+		slices.Sorted(maps.Keys(enforcing)),
 	)
 }
 
