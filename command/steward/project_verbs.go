@@ -10,6 +10,7 @@ import (
 	"github.com/system-inc/steward-go/source/steward"
 
 	"github.com/system-inc/adamic/command/steward/closure"
+	"github.com/system-inc/adamic/command/steward/darwin"
 	"github.com/system-inc/adamic/command/steward/records"
 	"github.com/system-inc/adamic/command/steward/renames"
 	"github.com/system-inc/adamic/compiler/toolchain"
@@ -34,10 +35,12 @@ const refusedExitCode = 2
 type projectVerbTools struct {
 	// printClosure writes the closure of the tree at root to output.
 	printClosure func(root string, output io.Writer) error
+	// darwinGoList is the go the darwin-paths verb lists the darwin leg's closure with, in the checkout at root.
+	darwinGoList func(root string) darwin.GoList
 }
 
 // realProjectVerbTools are the tools main runs the project verbs with.
-var realProjectVerbTools = projectVerbTools{printClosure: closure.Print}
+var realProjectVerbTools = projectVerbTools{printClosure: closure.Print, darwinGoList: machineGoList}
 
 // runProjectVerb runs the project verb arguments name, and answers its exit code. isProjectVerb is false when the
 // first argument names none of them, and the arguments are then steward.Run's.
@@ -96,6 +99,16 @@ func runProjectVerb(
 	case unitsVerb:
 		if unitsError := runUnits(arguments[1:], environment); unitsError != nil {
 			return refuse(unitsError), true
+		}
+		return 0, true
+	case darwinPathsVerb:
+		if pathsError := runDarwinPaths(arguments[1:], environment, tools); pathsError != nil {
+			return refuse(pathsError), true
+		}
+		return 0, true
+	case darwinAPathsVerb:
+		if pathsError := runDarwinAPaths(arguments[1:], environment); pathsError != nil {
+			return refuse(pathsError), true
 		}
 		return 0, true
 	}

@@ -1,0 +1,21 @@
+# What the real tools said in one test's runs, recorded by gate_fixture.EachRunner with ADAMIC_STEWARD_REAL_TOOLS=1 and ADAMIC_STEWARD_RECORD=1, and replayed by its RecordedTools subtest: each run a line of JSON, then its standard output and standard error, each as many bytes as the line says, then a newline.
+{"program":"go","arguments":["list","-deps","-test","-f","{{.Dir}}","./internal/apple/...","./compiler/thing"],"directory":"{{test}}/002","variables":["CGO_ENABLED=1","GOARCH=arm64","GOFLAGS=-mod=readonly","GOOS=darwin","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":56,"standardErrorBytes":0}
+{{test}}/002/internal/apple
+{{test}}/002/compiler/thing
+
+{"program":"go","arguments":["list","-deps","-test","-f","{{.Dir}}","./internal/apple/...","./compiler/thing"],"directory":"{{test}}/002","variables":["CGO_ENABLED=1","GOARCH=arm64","GOFLAGS=-mod=readonly","GOOS=darwin","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":56,"standardErrorBytes":0}
+{{test}}/002/internal/apple
+{{test}}/002/compiler/thing
+
+{"program":"go","arguments":["list","-deps","-test","-f","{{.Dir}}","./internal/apple/...","./compiler/thing"],"directory":"{{test}}/002","variables":["CGO_ENABLED=1","GOARCH=arm64","GOFLAGS=-mod=readonly","GOOS=darwin","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":56,"standardErrorBytes":0}
+{{test}}/002/internal/apple
+{{test}}/002/compiler/thing
+
+{"program":"go","arguments":["list","-deps","-test","-f","{{.Dir}}","./internal/apple/...","./compiler/thing"],"directory":"{{test}}/002","variables":["CGO_ENABLED=1","GOARCH=arm64","GOFLAGS=-mod=readonly","GOOS=darwin","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":56,"standardErrorBytes":0}
+{{test}}/002/internal/apple
+{{test}}/002/compiler/thing
+
+{"program":"go","arguments":["list","-deps","-test","-f","{{.Dir}}","./internal/apple/...","./compiler/thing"],"directory":"{{test}}/002","variables":["CGO_ENABLED=1","GOARCH=arm64","GOFLAGS=-mod=readonly","GOOS=darwin","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":56,"standardErrorBytes":0}
+{{test}}/002/internal/apple
+{{test}}/002/compiler/thing
+

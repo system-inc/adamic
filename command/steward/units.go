@@ -54,6 +54,7 @@ var stepUnits = map[string]stepUnit{
 	catalog.ApplyName:   {inputs: catalog.ApplyInputs, asked: catalog.ApplyAsked},
 	workers.WorkersName: {inputs: workers.WorkersInputs, asked: workers.WorkersAsked},
 	a_check.ACheckName:  {inputs: a_check.ACheckInputs, asked: a_check.ACheckAsked},
+	darwin.DarwinName:   {inputs: darwin.DarwinInputs, asked: darwin.DarwinAsked},
 }
 
 // undeclaredInputs are what a step that declares no Inputs is keyed on: the whole tree, as run.py's treeInputs keyed
