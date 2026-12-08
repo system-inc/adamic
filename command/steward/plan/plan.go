@@ -26,9 +26,9 @@
 //   - Tools: each name the change's Go code hands os/exec that the base's tools.txt doesn't declare (tools.go).
 //   - Floors: each reader of its unit's memory limit without a floor in the base's unit-needs.json, and each
 //     reader's floor the change lowers (floors.go).
-//
-// The check backed by the base's allow-launch lines, launchers, comes with its own port, read at the base as the
-// others are.
+//   - Launchers: each file of a launcher the candidate declares that launches what it can't vouch for, an import of
+//     a launching house package or a name of it with no allow-launch line in the base's executors.txt, and a dead
+//     allow-launch line (launchers.go).
 package plan
 
 import (
@@ -46,16 +46,9 @@ import (
 // Description says what verify's Plan step checks.
 const Description = "every pre-test check, each to its end: gofmt of the change's Go files, the compiler map, the " +
 	"reads lines and their globs, the reads rules, coverage of every changed path, each tool the change's Go code " +
-	"runs against the base's tools.txt, and each reader of the unit's memory limit against the base's " +
-	"unit-needs.json floors; runs only when " + steward.VariableBase + " is set"
-
-// outcome is what one check found. reds are findings that fail the step, each named again in the check's one
-// Failure; notes are findings that fail nothing. message says what the reds are, and is read only when there are any.
-type outcome struct {
-	reds    []report.Finding
-	notes   []report.Finding
-	message string
-}
+	"runs against the base's tools.txt, each reader of the unit's memory limit against the base's unit-needs.json " +
+	"floors, and each declared launcher against the base's allow-launch lines; runs only when " +
+	steward.VariableBase + " is set"
 
 // check is one of Plan's checks, with the name its output and its Failure's Where say.
 type check struct {
@@ -72,6 +65,7 @@ var checks = []check{
 	{name: "coverage", run: checkCoverage},
 	{name: "tools", run: checkTools},
 	{name: "floors", run: checkFloors},
+	{name: "launchers", run: checkLaunchers},
 }
 
 // judged is what every check reads: the candidate's checkout at root, the change's git, its commits, and the paths
