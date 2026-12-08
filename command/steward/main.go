@@ -27,6 +27,7 @@ import (
 	"github.com/system-inc/adamic/command/steward/darwin"
 	"github.com/system-inc/adamic/command/steward/go_checks"
 	"github.com/system-inc/adamic/command/steward/plan"
+	"github.com/system-inc/adamic/command/steward/workers"
 )
 
 // projectAt is Adamic as its steward declares it, its toolchains read from the go.mod at root, so the version
@@ -110,6 +111,12 @@ func projectAt(root string) (steward.Project, error) {
 					Phase:       report.PhaseTest,
 					Run:         catalog.Apply,
 					Description: catalog.ApplyDescription,
+				},
+				{
+					Name:        workers.WorkersName,
+					Phase:       report.PhaseTest,
+					Run:         workers.Workers,
+					Description: workers.WorkersDescription,
 				},
 			},
 			// The door's DarwinVet asks for no module fetched (run.py's --fast-check-darwin-vet).
