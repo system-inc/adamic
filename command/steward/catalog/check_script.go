@@ -57,7 +57,7 @@ func CheckScript(stepContext *steward.Context) error {
 			fmt.Sprintf("the paths %s changes from %s can't be read: %v", change.Candidate, change.Base, changesError),
 		)
 	}
-	if !slices.ContainsFunc(changes, touchesCatalog) {
+	if !CheckScriptAsked(changes) {
 		return steward.Skip("no catalog path in this change")
 	}
 	script, isFile, scriptError := fileAt(git, change.Candidate, checkScriptPath)
@@ -101,6 +101,12 @@ func CheckScript(stepContext *steward.Context) error {
 			"fix it in this landing",
 		syntaxFindings(result.Output),
 	)
+}
+
+// CheckScriptAsked says the change gives the Catalog step work: it touches a path under verify/catalog, at its base
+// path or its candidate path. The step ends Skipped when it doesn't, and the units listing leaves the step out.
+func CheckScriptAsked(changes []gate.ChangedPath) bool {
+	return slices.ContainsFunc(changes, touchesCatalog)
 }
 
 // touchesCatalog says a changed path is under verify/catalog, at its base path or its candidate path.

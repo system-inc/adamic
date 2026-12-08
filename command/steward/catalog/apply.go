@@ -161,6 +161,19 @@ func Apply(stepContext *steward.Context) error {
 	})
 }
 
+// ApplyAsked says the change gives the CatalogApply step work: it touches a target of an undo patch the candidate
+// holds, at the target's base path or its candidate path, read as the step reads them (patchesAt, touchedTargets). The
+// step ends Skipped when it doesn't, and the units listing leaves the step out. Patches that can't be read are an
+// error, never a change with no work.
+func ApplyAsked(change gate.Change, changes []gate.ChangedPath) (bool, error) {
+	patches, patchesError := patchesAt(change.Git(), change.Candidate)
+	if patchesError != nil {
+		return false, fmt.Errorf("the undo patches in %s at %s can't be read: %w", patchesDirectory, change.Candidate,
+			patchesError)
+	}
+	return len(touchedTargets(patches, changes)) > 0, nil
+}
+
 // patchesAt is every undo patch the commit holds in patchesDirectory, in git's order, which is by name, each with
 // the files its +++ b/ lines name.
 func patchesAt(git renames.Git, commit string) ([]undoPatch, error) {

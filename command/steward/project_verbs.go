@@ -93,6 +93,11 @@ func runProjectVerb(
 			return refuse(writeError), true
 		}
 		return 0, true
+	case unitsVerb:
+		if unitsError := runUnits(arguments[1:], environment); unitsError != nil {
+			return refuse(unitsError), true
+		}
+		return 0, true
 	}
 	return 0, false
 }

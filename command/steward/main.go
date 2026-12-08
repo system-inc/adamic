@@ -10,6 +10,7 @@
 //	go run ./command/steward closure                                      every pin a machine must hold, as JSON
 //	go run ./command/steward renames [--base <sha>] [--candidate <sha>]   every line still naming a moved path
 //	go run ./command/steward records [--base <sha>] [--candidate <sha>]   every file a public push could read as data
+//	go run ./command/steward units [--base <sha>] [--sha <sha>]           the steps the change runs, with their inputs
 package main
 
 import (
