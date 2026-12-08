@@ -51,8 +51,8 @@ func TestToolchainsOf(test *testing.T) {
 	}
 }
 
-// Verify holds CatalogApply in its Test phase, after every Preflight and Check step, so a change whose plan is red
-// never gets as far as applying the catalog's patches.
+// Verify holds CatalogApply in its Test phase, which the library runs after every Preflight, Build and Check step
+// wherever the list names it, so a change whose plan is red never gets as far as applying the catalog's patches.
 func TestVerifyHoldsCatalogApplyInTest(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
@@ -64,8 +64,8 @@ func TestVerifyHoldsCatalogApplyInTest(test *testing.T) {
 	index := slices.IndexFunc(project.Verify.Steps, func(step steward.Step) bool {
 		return step.Name == catalog.ApplyName
 	})
-	if index < 0 || project.Verify.Steps[index].Phase != report.PhaseTest || index != len(project.Verify.Steps)-1 {
-		test.Errorf("verify holds %s at %d of %d steps, want it last, in the Test phase", catalog.ApplyName, index,
+	if index < 0 || project.Verify.Steps[index].Phase != report.PhaseTest {
+		test.Errorf("verify holds %s at %d of %d steps, want it in the Test phase", catalog.ApplyName, index,
 			len(project.Verify.Steps))
 	}
 }
