@@ -160,7 +160,7 @@ var recordedRuns = []recordedRun{
 		name:     "adamic needs a platform this box can't provide",
 		tool:     Adamic,
 		exitCode: 5,
-		// cmd/adamic/main.go:346-349, the line as a gate's go test log recorded it on a Linux box.
+		// command/adamic/main.go:346-349, the line as a gate's go test log recorded it on a Linux box.
 		output:     "adamic: darwin platform missing: Apple's frameworks are generated from Xcode's SDK, which only a Mac has; set ADAMIC_APPLE_BINDINGS to a directory of generated bindings\n",
 		wantResult: NotNow,
 		wantReason: "adamic: darwin platform missing: Apple's frameworks are generated from Xcode's SDK, which only a Mac has; set ADAMIC_APPLE_BINDINGS to a directory of generated bindings",

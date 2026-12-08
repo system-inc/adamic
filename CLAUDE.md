@@ -6,7 +6,7 @@ You're working on Adamic: TypeScript whose types are true, compiled to native co
 
 ## The layout
 
-- `cmd/adamic`: `adamic types | c | js | build <file>`, `adamic worker <entry>`, `adamic --help` and `adamic --version`; documentation/cli.md is the whole contract.
+- `command/adamic`: `adamic types | c | js | build <file>`, `adamic worker <entry>`, `adamic --help` and `adamic --version`; documentation/cli.md is the whole contract.
 - `compiler/load`: typescript-go in process. Adamic's compiler options are set in code, `.a` files are shown to the checker as TypeScript, the 0.1 library is embedded.
 - `compiler/ir`: the typed tree IR.
 - `compiler/lower`: the checker's types to IR. `NotYet` means stage 0 hasn't learned it; `Refused` means 0.1 forbids it, with the fix. `refusals.go` is the up-front refusal pass.
@@ -27,7 +27,7 @@ Who holds what. The compiler is one Square, @system_adamic_compiler, and its Cir
 - **Emit** (@system_adamic_compiler_emit): IR to C, the `emit*.go` files listed below (`emit_slots.go`, element and entry lookups and their presence, included), `units.go` (the shape of units and functions), the view, union, class and library emitters, and `compiler/javascript`.
 - **Optimizer** (@system_adamic_compiler_optimizer): `borrow.go`, `element_borrow.go`, `reuse.go`, `region.go`, `devirtualize.go` and `internal/flow`. `emit_ownership.go` is shared with @system_adamic_runtime.
 - **Performance** (@system_adamic_compiler_performance): the compile clock, which means the build path in `native.go` (clang invocation, caching, linking), `build_runtime.go`, `library.go`, `jobserver.go`, and the timing lines in `units.go`. Emit reviews any change to `units.go`. `library.go` and `build_runtime.go` are runtime archive inputs, so @system_adamic_runtime clears them. In `native.go`, Emit keeps its C text helpers (`cString` and the like).
-- **CLI** (@system_adamic_compiler_cli): `cmd/adamic`, `target.go`, its flags, exit codes, the shipped toolchain and cross targets, and `cmd/adamic-admission-delta`.
+- **CLI** (@system_adamic_compiler_cli): `command/adamic`, `target.go`, its flags, exit codes, the shipped toolchain and cross targets, and `command/adamic_admission_delta`.
 - **Correctness** (@system_adamic_compiler_correctness): stage 3, tsc compiled by Adamic, and its adaptations under `stage3/`.
 - The Square keeps `internal/oracle` and anything crossing three or more Circles.
 - Outside the compiler, two packages a compiler head can reach: `internal/split` (the WebAssembly split) is @system_adamic_platforms_web_assembly's, and `internal/worker` (the purity check behind `adamic worker`) is @system_adamic_runtime's. A compiler head that touches either names that reader.
@@ -52,7 +52,7 @@ Loom is the gate: `ahra loom check <sha>` gives one verdict on a pushed sha from
 By hand, on a Linux box, the whole suite runs products first. A plain `go test ./...` fails: every consumer refuses with "product not built ahead". So:
 
 ```
-gofmt -l cmd internal
+gofmt -l command internal
 go vet ./...
 # 1. Every TestProduct_* in waves: a product starts only after the products cloud/fast-gate/product-order.json says it waits for.
 # 2. Then everything else, reading those products:

@@ -164,9 +164,9 @@ func TestWasmtimeHostBindingProcessAgreesWithNode(test *testing.T) {
 
 // TestWasmtimeAgreesWithNode runs every ordinary fixture's wasm32 build on wasmtime, as a family (families_test.go):
 // TestWasmtimeAgreesWithNode_000 and on each run the fixtures their shard owns. Each is built in process, as
-// TestWASIAgreesWithNode's are, since building cmd/adamic and then running adamic build per fixture, every fixture in
-// one test, was past Loom's 60 s budget uncached. Within a shard the fixtures run in parallel, and each shard logs its
-// own counts once they have all finished.
+// TestWASIAgreesWithNode's are, since building command/adamic and then running adamic build per fixture, every fixture
+// in one test, was past Loom's 60 s budget uncached. Within a shard the fixtures run in parallel, and each shard logs
+// its own counts once they have all finished.
 func runWasmtimeAgreesShard(test *testing.T, shard int) {
 	test.Helper()
 	requireWasmtime(test)

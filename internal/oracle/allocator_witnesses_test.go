@@ -219,7 +219,7 @@ func allocatorFreshCompiler(test *testing.T) string {
 		test,
 		"",
 		"allocator-fresh-mutant",
-		"./cmd/adamic",
+		"./command/adamic",
 		nil,
 		[]build_cache.Mutation{allocatorFreshMutation},
 	)

@@ -5,7 +5,7 @@
 //	go run ./bench -compare <baseline sha> <candidate sha> -suite everyday [-samples 15] [-only trees] \
 //		[-plant candidate [-plant-ms 25]] [-seed n]
 //
-// cmd/adamic is built at each commit in a detached worktree, and every program in the suite is built
+// command/adamic is built at each commit in a detached worktree, and every program in the suite is built
 // with each of the two compilers from the same source, the one in this checkout, so the compiler is
 // the only thing that differs. Each sample runs the floor and every program eight times (sampleRuns):
 // Node, the baseline, Node, the candidate, Node, the candidate, Node, the baseline, with the sides
@@ -995,7 +995,7 @@ func resolveCommit(revision string) (string, error) {
 	return strings.TrimSpace(string(output)), nil
 }
 
-// buildAdamicAt builds cmd/adamic as it stands at a commit, in a detached worktree removed once the
+// buildAdamicAt builds command/adamic as it stands at a commit, in a detached worktree removed once the
 // binary is built: the binary embeds its runtime, so it needs nothing from the tree after.
 func buildAdamicAt(root, commit, binary string) error {
 	parent, temporaryDirectoryError := os.MkdirTemp("", "adamic-compare-tree-")
@@ -1039,7 +1039,7 @@ func buildAdamicAt(root, commit, binary string) error {
 	if layCohereError := layCohere(root, tree, commit); layCohereError != nil {
 		return layCohereError
 	}
-	build := exec.Command("go", "build", "-buildvcs=false", "-o", binary, "./cmd/adamic")
+	build := exec.Command("go", "build", "-buildvcs=false", "-o", binary, "./command/adamic")
 	build.Dir = tree
 	if output, stepError := step("building adamic at "+commit, build); stepError != nil {
 		return fmt.Errorf("building adamic at %s: %w\n%s", commit, stepError, output)

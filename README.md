@@ -57,7 +57,7 @@ You need Git, Go 1.27 or newer, and clang.
 git clone https://github.com/system-inc/adamic.git
 cd adamic
 git submodule update --init --recursive --depth 1
-go build -o adamic ./cmd/adamic
+go build -o adamic ./command/adamic
 ```
 
 The submodule is cohere, which carries typescript-go, the TypeScript checker Adamic reads every program through. Put the `adamic` binary somewhere on your `PATH`.

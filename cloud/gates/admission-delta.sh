@@ -2,7 +2,7 @@ source /opt/adamic-block/environment.sh && source cloud/sandboxed-job.sh && sour
 # ask: --size F64 --needs History
 # admission-delta: the admission delta against main's tip, its verdict pass and its admitted programs listed
 # (cloud/gates/diff-to-gates.json). Its base is HEAD^, main's tip when the head was cut, and submit-gates.py holds it to
-# main's tip at submit by the map's fresh rule. cmd/adamic-admission-delta checks out each revision with its pinned
+# main's tip at submit by the map's fresh rule. command/adamic_admission_delta checks out each revision with its pinned
 # submodules from the tree's own git (checkoutPinnedFrom), so the submodules are laid as repositories at their pins
 # first, and stage3/api's install is laid for the head checkout to copy (its README's first road).
 # This file is the whole command of a Loom sealed job at the head's own sha, from its first line, which opens sealed so a
@@ -17,7 +17,7 @@ python3 cloud/admission-corpus/manifest.py --sha HEAD > "$gateScratch/manifest.j
 gate_pass "manifest at the head"
 began=$SECONDS
 rc=0
-go run ./cmd/adamic-admission-delta --base "$gateBase" --head HEAD --manifest "$gateScratch/manifest.json" \
+go run ./command/adamic_admission_delta --base "$gateBase" --head HEAD --manifest "$gateScratch/manifest.json" \
 	--manifest-generator cloud/admission-corpus/manifest.py --json > "$gateScratch/delta.json" 2> "$gateScratch/delta.stderr" || rc=$?
 printf 'admission delta exit=%s wall_seconds=%s\n' "$rc" "$((SECONDS - began))"
 grep -E '^(admitted|verdict|crashes fixed|crash fixed)' "$gateScratch/delta.stderr" | head -60

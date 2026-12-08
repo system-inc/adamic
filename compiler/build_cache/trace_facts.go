@@ -399,7 +399,8 @@ func (facts *traceFacts) classifyPath(name string, kinds int) classed {
 // -test looks for the test main it cached at the package's directory joined to the cache's absolute path, a lookup
 // that always misses (strace of go1.27.1 on Cloud, Oct 13: openat of <package>/home/ahra/.../gc/bb/...-d, `ENOENT`). It
 // is go's bookkeeping in its own cache, never a tree path: classed as one, every product keyed where its builder's Go
-// cache sat (#pqq9z5q: exists cmd/adamic/<`GOCACHE`>/28/...-d and bridge/typescript_go's, 313 entries of Server's run).
+// cache sat (#pqq9z5q: exists command/adamic/<`GOCACHE`>/28/...-d and bridge/typescript_go's, 313 entries of Server's
+// run).
 func (facts *traceFacts) goCacheJoined(relative string) bool {
 	for _, cache := range facts.goCaches {
 		if strings.Contains("/"+relative+"/", "/"+cache+"/") {

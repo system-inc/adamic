@@ -194,7 +194,7 @@ def main():
         summary['nproc'] = int((out / 'nproc.stdout').read_text())
         require(['npm', 'ci', '--prefix', str(compiler_tree / 'stage3/api'), '--ignore-scripts', '--no-audit', '--no-fund'], 'compiler-node-types')
         compiler = out / 'adamic'
-        code = run(['go', 'build', '-buildvcs=false', '-o', compiler, './cmd/adamic'], 'compiler-build', compiler_tree)
+        code = run(['go', 'build', '-buildvcs=false', '-o', compiler, './command/adamic'], 'compiler-build', compiler_tree)
         summary['compiler'] = {'exit': code, 'sha': summary['integrated_sha']}
         if code:
             summary['status'] = 'compiler-failed'

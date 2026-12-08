@@ -104,7 +104,7 @@ go test -json ./compiler/lower -run '^TestBound(NameAccessorsStayStopped|ValueRe
 GOMEMLIMIT=6GiB go test -json ./compiler/lower -run 'Bind|Bound' -count=1 -parallel 8 -timeout 30m
 gofmt -l -e compiler/lower internal/oracle
 go vet ./compiler/lower
-go test -json ./cmd/adamic-gate/parallel_census -count=1
+go test -json ./command/adamic_gate/parallel_census -count=1
 ADAMIC_GATE_UNCACHED=1 go test -json ./internal/oracle -run '^Test(Function|Method)Bind' -count=1 -timeout 30m
 ```
 

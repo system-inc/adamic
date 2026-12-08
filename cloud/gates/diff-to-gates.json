@@ -3,7 +3,7 @@
     "about": "Adamic's submit script input: what a head's diff requires before it submits. Every rule is read from the head's diff against main's tip at submit. A rule fires when any of its triggers matches; a head owes the union of what its fired rules require. Written by Compiler from #system_adamic_compiler's standing rules (#mbtv3vv, #07a4th6). When unsure, a rule fires: a gate run needlessly costs a job, a gate missed costs a red block.",
     "definitions": {
         "productionGo": "a .go file not ending _test.go",
-        "compilerProduction": "productionGo under compiler/lower/, compiler/ir/, internal/flow/, compiler/native/ (outside compiler/native_runtime/), compiler/javascript/, compiler/load/, cmd/adamic/",
+        "compilerProduction": "productionGo under compiler/lower/, compiler/ir/, internal/flow/, compiler/native/ (outside compiler/native_runtime/), compiler/javascript/, compiler/load/, command/adamic/",
         "fresh": "a job counts only when its commit is the head's own sha, and its base (for a paired job) is main's tip at submit, or a main commit with no change under compiler/lower, compiler/ir, internal/flow, compiler/native or compiler/load since",
         "green": "the job's outcome is exit 0, and its command's sha256 equals the sha256 of the named gate recipe read at main's tip (Loom keeps a command's hash, never its text, so a gate is a fixed recipe file, cloud/gates/<gate>.sh, and the script compares hashes)",
         "red": "for a mutant job: exit non-zero, with the named test's FAIL line in its kept tail",
@@ -15,7 +15,7 @@
         "format": "gofmt -l on the head's changed .go files prints nothing; go vet of every touched package",
         "touched-packages-whole": "go test of every package holding a changed file, whole",
         "compilercensus": "go test ./internal/compiler_census/ whole",
-        "parallelcensus": "go test ./cmd/adamic-gate/parallel_census/ whole",
+        "parallelcensus": "go test ./command/adamic_gate/parallel_census/ whole",
         "lower-whole": "go test ./compiler/lower/ whole, products settled",
         "lower-subpackages-whole": "go test of every package under compiler/lower but compiler/lower itself, whole, products settled: lower-whole runs ./compiler/lower/ alone, and first_link_phases went red in line after every gate passed (#ezmc8kq)",
         "oracle-whole": "go test ./internal/oracle/ whole, products settled (one job or its three recorded parts)",

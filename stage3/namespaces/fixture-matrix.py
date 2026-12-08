@@ -76,7 +76,7 @@ for index, (label, revision) in enumerate(points + [('fixture branch merge', 'wo
             (checkout / 'libraries/cohere').symlink_to(repo / 'libraries/cohere', target_is_directory=True)
         (checkout / 'go.work').write_text(f'go 1.27\n\nuse (\n\t.\n\t{repo / "libraries/cohere/libraries/typescript_go/tsc"}\n)\n')
     cli = scratch / f'adamic-{index}'
-    build = run(['go', 'build', '-o', str(cli), './cmd/adamic'], checkout, f'stage-{index}.compiler')
+    build = run(['go', 'build', '-o', str(cli), './command/adamic'], checkout, f'stage-{index}.compiler')
     assert build['exit'] == 0, build
     stage = {'label': label, 'compiler_commit': sha, 'fixtures': []}
     for fixture in fixtures:

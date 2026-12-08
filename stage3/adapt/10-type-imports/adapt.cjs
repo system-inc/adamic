@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 
-// Use the checker's decisions, as cmd/adamic-meter does, but validate the
+// Use the checker's decisions, as command/adamic_meter does, but validate the
 // specifiers with the AST and insert only the inline modifier into real text.
 const fs = require('node:fs');
 const path = require('node:path');

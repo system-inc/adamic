@@ -56,7 +56,7 @@ class WriteEnvironment(unittest.TestCase):
     def test_the_shared_cache_is_on_only_in_a_shell_that_opts_in(self):
         # Nothing writes refs/gocache, so a shell with the cache on only asks the store for a 404 (#6dg2cwd).
         repository = self.tools / "repository"
-        (repository / "cmd/adamic-gocacheprog").mkdir(parents=True)
+        (repository / "command/adamic_go_cache_program").mkdir(parents=True)
         program = self.tools / "bin/adamic-gocacheprog"
         program.parent.mkdir()
         program.write_text("#!/bin/sh\n")

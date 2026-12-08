@@ -34,7 +34,7 @@ func wasiClang(test *testing.T) string {
 // built ahead. The harness and each planted mutant still run in every test.
 func integrationInputs(test *testing.T, name string) build_cache.Inputs {
 	test.Helper()
-	inputs, goBuildInInputsError := build_cache.GoBuildInInputs("", "adamic", "./cmd/adamic", nil, nil)
+	inputs, goBuildInInputsError := build_cache.GoBuildInInputs("", "adamic", "./command/adamic", nil, nil)
 	if goBuildInInputsError != nil {
 		test.Fatal(goBuildInInputsError)
 	}
@@ -42,7 +42,7 @@ func integrationInputs(test *testing.T, name string) build_cache.Inputs {
 	inputs.Files = append(
 		append([]string{}, inputs.Files...),
 		"internal/worker/wasm",
-		"cmd/adamic/testdata/wasi",
+		"command/adamic/testdata/wasi",
 		"compiler/native/wasm",
 	)
 	request, runtimeRequestForError := native_runtime.RuntimeRequestFor(

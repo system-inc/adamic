@@ -323,7 +323,7 @@ func measureGame(request gameRequest) {
 	printReport("processes over 5%% CPU at start: %s\n\n", busyProcesses())
 
 	adamic := filepath.Join(work, "adamic")
-	build := exec.Command("go", "build", "-buildvcs=false", "-o", adamic, "./cmd/adamic")
+	build := exec.Command("go", "build", "-buildvcs=false", "-o", adamic, "./command/adamic")
 	build.Dir = root
 	if output, stepError := step("building adamic at this checkout", build); stepError != nil {
 		fail(fmt.Errorf("building adamic: %w\n%s", stepError, output))

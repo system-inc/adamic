@@ -23,7 +23,7 @@ def command(args, log, *, env=None, expected=0):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--fuzzer', required=True, help='built cmd/adamic-fuzz from this branch')
+    parser.add_argument('--fuzzer', required=True, help='built command/adamic_fuzz from this branch')
     args = parser.parse_args()
     directory = Path(tempfile.mkdtemp(prefix='adamic-fuzz-moves-mutants-'))
     original = SOURCE.read_text()
@@ -71,7 +71,7 @@ def main():
                             if not line.startswith('// moves-refuse:')
                             and not line.startswith('// moves-fix:'))+'\n')
         compiler = directory/(name+'-compiler')
-        command(['go', 'build', '-o', str(compiler), './cmd/adamic'], directory/(name+'-build.log'), env=environment)
+        command(['go', 'build', '-o', str(compiler), './command/adamic'], directory/(name+'-build.log'), env=environment)
         cfile = directory/(name+'.c')
         with cfile.open('w') as output, (directory/(name+'-lower.log')).open('w') as error:
             result = subprocess.run([str(compiler), 'c', str(fixture)], cwd=ROOT,

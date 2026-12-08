@@ -43,7 +43,7 @@ func workerJsonProduct(test *testing.T, key string, build bool) string {
 	if !ok {
 		test.Fatal(key)
 	}
-	inputs, goBuildInInputsError := build_cache.GoBuildInInputs("", "adamic", "./cmd/adamic", nil, nil)
+	inputs, goBuildInInputsError := build_cache.GoBuildInInputs("", "adamic", "./command/adamic", nil, nil)
 	if goBuildInInputsError != nil {
 		test.Fatal(goBuildInInputsError)
 	}

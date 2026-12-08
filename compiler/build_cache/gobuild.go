@@ -136,10 +136,10 @@ func GoBuildInInputs(
 	}.inputs()
 }
 
-// Adamic is the stage 0 compiler, ./cmd/adamic, as one product every test that runs adamic shares.
+// Adamic is the stage 0 compiler, ./command/adamic, as one product every test that runs adamic shares.
 func Adamic(test testing.TB) string {
 	test.Helper()
-	return GoBuild(test, "adamic", "./cmd/adamic", nil)
+	return GoBuild(test, "adamic", "./command/adamic", nil)
 }
 
 // errorBuiltElsewhere is BuiltElsewhere's build: the one product test that builds the product is its owner.
@@ -153,18 +153,18 @@ const AdamicOwner = "compiler/native TestProduct_WasiCompiler"
 // AdamicBuiltElsewhere is Adamic for a product test whose package reads the stage 0 compiler that AdamicOwner, another
 // package's product test, builds (BuiltElsewhere), and outside a trace Adamic. Four product tests each building Adamic
 // in their own process settled it under four keys, and a unit of one package missed the key another's set gave it
-// (chg_35f264p7's void on tree 29b74b3d, Oct 14: internal/fuzz, cmd/adamic-test262 and internal/oracle against
+// (chg_35f264p7's void on tree 29b74b3d, Oct 14: internal/fuzz, command/adamic_test262 and internal/oracle against
 // compiler/native's).
 func AdamicBuiltElsewhere(test testing.TB) string {
 	test.Helper()
 	if traceDirectory() == "" {
 		return Adamic(test)
 	}
-	request := goRequest{verb: "build", output: "adamic", packagePath: "./cmd/adamic"}
+	request := goRequest{verb: "build", output: "adamic", packagePath: "./command/adamic"}
 	request.arguments = reproducible(request.arguments)
 	inputs, inputsError := request.inputs()
 	if inputsError != nil {
-		test.Fatalf("go build ./cmd/adamic: %v", inputsError)
+		test.Fatalf("go build ./command/adamic: %v", inputsError)
 	}
 	return filepath.Join(BuiltElsewhere(
 		test,

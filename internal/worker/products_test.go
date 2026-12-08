@@ -58,9 +58,15 @@ func workerCompilerProduct(test *testing.T, mutant *workerMutation, build bool) 
 		if mutant == nil {
 			return build_cache.AdamicBuiltElsewhere(test)
 		}
-		return build_cache.GoBuildInMutated(test, "", "adamic", "./cmd/adamic", nil, mutationOf(mutant))
+		return build_cache.GoBuildInMutated(test, "", "adamic", "./command/adamic", nil, mutationOf(mutant))
 	}
-	inputs, goBuildInInputsError := build_cache.GoBuildInInputs("", "adamic", "./cmd/adamic", nil, mutationOf(mutant))
+	inputs, goBuildInInputsError := build_cache.GoBuildInInputs(
+		"",
+		"adamic",
+		"./command/adamic",
+		nil,
+		mutationOf(mutant),
+	)
 	if goBuildInInputsError != nil {
 		test.Fatal(goBuildInInputsError)
 	}
@@ -114,7 +120,13 @@ func wasmVariantNamed(test *testing.T, key string) wasmVariant {
 func workerWasmInputs(test *testing.T, key string, mutant *workerMutation) build_cache.Inputs {
 	test.Helper()
 	variant := wasmVariantNamed(test, key)
-	inputs, goBuildInInputsError := build_cache.GoBuildInInputs("", "adamic", "./cmd/adamic", nil, mutationOf(mutant))
+	inputs, goBuildInInputsError := build_cache.GoBuildInInputs(
+		"",
+		"adamic",
+		"./command/adamic",
+		nil,
+		mutationOf(mutant),
+	)
 	if goBuildInInputsError != nil {
 		test.Fatal(goBuildInInputsError)
 	}

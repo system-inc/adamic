@@ -11,10 +11,10 @@ from pathlib import Path
 import sys
 repo, unit, out = map(Path, sys.argv[1:])
 (out / "overlay.json").write_text(json.dumps({"Replace": {
-    str(repo / "cmd/adamic-meter/indexed_reads_export_test.go"): str(unit / "census-export.go.txt")
+    str(repo / "command/adamic_meter/indexed_reads_export_test.go"): str(unit / "census-export.go.txt")
 }}))
 PY
 cd "$repo"
 ADAMIC_INDEXED_ROOT="$tree/src/compiler" ADAMIC_INDEXED_OUT="$out/all-diagnostics.json" \
-    go test -overlay="$out/overlay.json" ./cmd/adamic-meter -run '^TestIndexedReadsCensus$' -count=1 -v > "$out/export.log" 2>&1
+    go test -overlay="$out/overlay.json" ./command/adamic_meter -run '^TestIndexedReadsCensus$' -count=1 -v > "$out/export.log" 2>&1
 python3 "$unit/census.py" "$out/all-diagnostics.json" "$out/census.json" "${3:-}" > "$out/counts.log" 2>&1

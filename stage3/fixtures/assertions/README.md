@@ -189,7 +189,7 @@ outcomes on main, not predictions about the feature implementations in flight.
 ## Verification and mutants
 
 `observe.py` ran `node --disable-warning=ExperimentalWarning oracle/node.mjs
-<fixture>` and `go run ./cmd/adamic build <fixture> -o <scratch binary>` for every
+<fixture>` and `go run ./command/adamic build <fixture> -o <scratch binary>` for every
 row, then ran each successful binary and compared all three outputs. It stops
 on a mismatch. The setup log records Go 1.27.1, clang 20.1.8, Node 24.19.0;
 Go ready 0s, clang/Node/submodules ready 1s, build cache warm 367s, total 367s,
@@ -226,11 +226,11 @@ node stage3/fixtures/assertions/make-fixtures.cjs /tmp/assertions-work/typescrip
 python3 stage3/fixtures/assertions/observe.py > /tmp/assertions-observe.log 2>&1
 python3 stage3/fixtures/assertions/audit.py /tmp/assertions-work /tmp/assertions-work/typescript --mutants > /tmp/assertions-audit.log 2>&1
 node stage3/fixtures/assertions/kind-soundness.cjs > /tmp/assertions-kind.log 2>&1
-go test ./cmd/adamic ./compiler/load -count=1 > /tmp/assertions-package-tests.log 2>&1
+go test ./command/adamic ./compiler/load -count=1 > /tmp/assertions-package-tests.log 2>&1
 go test ./internal/oracle -run 'TestNativeAgreesWithNode/internal/oracle/testdata/(casts|cast_fails|unions)\.a$' -count=1 -timeout 30m -v > /tmp/assertions-oracle.log 2>&1
 ```
 
-Package checks passed: `cmd/adamic` has no test files; `compiler/load` passed in
+Package checks passed: `command/adamic` has no test files; `compiler/load` passed in
 2.359s. The filtered existing oracle ran **casts.a, cast_fails.a, unions.a**,
 all passing, total 17.170s (six native and six Node cache misses). It includes
 the existing rejected-tag panic case; it does not substitute for a `!` runtime

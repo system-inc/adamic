@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Measure the C Adamic emits per file: bytes, lines, units, largest function, clang seconds and memory.
 
-Usage (from the repository root, after building cmd/adamic and running stage3/apply.sh):
+Usage (from the repository root, after building command/adamic and running stage3/apply.sh):
 
     python3 -I documentation/tsc-generated-c/measure.py \
         --adamic BIN --clang CLANG --adapted ADAPTED_TREE --meter METER_JSON --out DIRECTORY [--only N]

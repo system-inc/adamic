@@ -34,18 +34,18 @@ const ACheckDescription = "each .a program the change adds or edits outside ever
 	reads_lines.ExecutorsPath + " names"
 
 // ACheckInputs are what ACheck reads, for a listing to key it on: the whole tree, as run.py's a-check phase was keyed,
-// since adamic is built from ./cmd/adamic's closure and a program may import files outside its directory. The
+// since adamic is built from ./command/adamic's closure and a program may import files outside its directory. The
 // exemptions, and a deleted program's package, are read at the base.
 var ACheckInputs = gate.Inputs{
 	Packages:  []string{},
 	Paths:     []string{"."},
 	ReadsBase: true,
-	Note: "adamic is built from ./cmd/adamic's closure, and a program's imports are read wherever they lead; the " +
+	Note: "adamic is built from ./command/adamic's closure, and a program's imports are read wherever they lead; the " +
 		"base's " + reads_lines.ExecutorsPath + " gives the exemptions",
 }
 
 // adamicPackage is the command the step builds to check each program with.
-const adamicPackage = "./cmd/adamic"
+const adamicPackage = "./command/adamic"
 
 // scratchBinary is the one file the step's scratch directory holds: the adamic it builds.
 const scratchBinary = "adamic"
@@ -60,11 +60,11 @@ var goPosition = regexp.MustCompile(`^(\S+\.go:\d+:\d+): (.+)$`)
 // the base's executors.txt names it, which is said as a note. The exemptions are policy, read at the base, so a change
 // can't exempt its own program. A .a the change deletes is a note, since nothing is left to check.
 //
-// For the programs left it builds adamic into a scratch directory (`go build -o <scratch>/adamic ./cmd/adamic`, with
-// the gate's variables) and runs `adamic c <program>` from the root on each, in path order, reading what it says on
-// standard error as run.py's aCheckOutcome reads it: exit 0, or a "can't lower ... yet" stop, is checked clean; then
-// a refusal (`Adamic 0.1 refuses`), a type error (` error TS`), or any other failure. A program whose first line is
-// `// a-check: refused <rule>` must be refused naming the rule, one whose first line is
+// For the programs left it builds adamic into a scratch directory (`go build -o <scratch>/adamic ./command/adamic`,
+// with the gate's variables) and runs `adamic c <program>` from the root on each, in path order, reading what it says
+// on standard error as run.py's aCheckOutcome reads it: exit 0, or a "can't lower ... yet" stop, is checked clean;
+// then a refusal (`Adamic 0.1 refuses`), a type error (` error TS`), or any other failure. A program whose first line
+// is `// a-check: refused <rule>` must be refused naming the rule, one whose first line is
 // `// a-check: type error <code>` must be that type error, and any other must check clean. Each program that breaks
 // its promise is a red, a Finding at the place adamic names, or at its first line when that line made the promise.
 //
@@ -171,9 +171,9 @@ func judgeDarwinPrograms(stepContext *steward.Context, programs []report.Finding
 		strings.Join(names, ", ")))
 }
 
-// buildAdamic builds ./cmd/adamic to binary with the gate's variables. A build that fails naming places in the tree's
-// Go files is a red, a Finding at each, since the change broke the compiler it is checked with; one that names none
-// failed before it judged the change, as on a module this box's cache lacks, and is refused.
+// buildAdamic builds ./command/adamic to binary with the gate's variables. A build that fails naming places in the
+// tree's Go files is a red, a Finding at each, since the change broke the compiler it is checked with; one that names
+// none failed before it judged the change, as on a module this box's cache lacks, and is refused.
 func buildAdamic(stepContext *steward.Context, binary string, rerun string) error {
 	built, buildError := stepContext.RunTool(steward.Tool{
 		Name:      "go",

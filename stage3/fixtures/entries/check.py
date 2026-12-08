@@ -65,12 +65,12 @@ def observe(file, label, expected):
     node = run(['node', '--disable-warning=ExperimentalWarning', 'oracle/node.mjs', str(file)], label + '.node')
     assert node['exit'] == 0 and node['stderr'] == '', ('source Node unexpectedly failed', label, node)
     binary = args.scratch / (label + '.native')
-    build = run(['go', 'run', './cmd/adamic', 'build', str(file), '-o', str(binary)], label + '.build')
+    build = run(['go', 'run', './command/adamic', 'build', str(file), '-o', str(binary)], label + '.build')
     stage = classify(build)
     native = javascript = None
     if stage['outcome'] == 'Compiles':
         native = run([str(binary.resolve())], label + '.native-run')
-        js = run(['go', 'run', './cmd/adamic', 'js', str(file)], label + '.javascript-build')
+        js = run(['go', 'run', './command/adamic', 'js', str(file)], label + '.javascript-build')
         assert js['exit'] == 0, ('native-only support does not satisfy both backends', label, js)
         js_file = args.scratch / (label + '.javascript.mjs')
         js_file.write_text(js['stdout'])

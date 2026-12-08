@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""manifest.py: the admission-delta corpora at one sha, as the JSON manifest cmd/adamic-admission-delta reads with
+"""manifest.py: the admission-delta corpora at one sha, as the JSON manifest command/adamic_admission_delta reads with
 --manifest (@system_adamic's ruling, Oct 9 07:20; #9dse25n, @system_adamic_tests). Each corpus is a list of program
 paths pinned by git blob hash at the sha, read from git, never from the working tree, so the manifest is the sha's own.
 

@@ -20,7 +20,7 @@ for name,repo in [('main',root),('nested-functions',feature)]:
   e['node']={'stdout':n.stdout.decode(),'stderr':n.stderr.decode(),'exit':n.returncode}
   log.with_suffix('.node.log').write_bytes(n.stdout+n.stderr)
   binary=str(log)+'.bin'
-  p=subprocess.run(['go','run','./cmd/adamic','build',file,'-o',binary],cwd=repo,capture_output=True)
+  p=subprocess.run(['go','run','./command/adamic','build',file,'-o',binary],cwd=repo,capture_output=True)
   log.with_suffix('.build.log').write_bytes(p.stdout+p.stderr)
   diagnostic=(p.stdout+p.stderr).decode()
   if p.returncode==0:

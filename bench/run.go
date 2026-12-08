@@ -257,7 +257,7 @@ func main() {
 		"build",
 		"-o",
 		adamic,
-		"./cmd/adamic",
+		"./command/adamic",
 	).CombinedOutput(); combinedOutputError != nil {
 		fail(fmt.Errorf("building adamic: %w\n%s", combinedOutputError, output))
 	}

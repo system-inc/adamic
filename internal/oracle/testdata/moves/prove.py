@@ -34,7 +34,7 @@ def main():
     overlay = directory / 'alias.json'
     overlay.write_text(json.dumps({'Replace': {str(SOURCE): str(alias)}}))
     compiler = directory / 'compiler'
-    command(['go', 'build', '-overlay', str(overlay), '-o', str(compiler), './cmd/adamic'], directory/'alias-build.log')
+    command(['go', 'build', '-overlay', str(overlay), '-o', str(compiler), './command/adamic'], directory/'alias-build.log')
     cfile = directory / 'alias.c'
     fixture = 'internal/oracle/testdata/moves/refused/race_alias.a'
     with cfile.open('w') as output, (directory/'alias-lower.log').open('w') as error:
@@ -70,7 +70,7 @@ def main():
     overlay = directory/'nested.json'
     overlay.write_text(json.dumps({'Replace': {str(SOURCE): str(nested)}}))
     compiler = directory/'nested-compiler'
-    command(['go', 'build', '-overlay', str(overlay), '-o', str(compiler), './cmd/adamic'], directory/'nested-build.log')
+    command(['go', 'build', '-overlay', str(overlay), '-o', str(compiler), './command/adamic'], directory/'nested-build.log')
     cfile = directory/'nested.c'
     with cfile.open('w') as output, (directory/'nested-lower.log').open('w') as error:
         result = subprocess.run([str(compiler), 'c', 'internal/oracle/testdata/moves/refused/nested_race.a'],

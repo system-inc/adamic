@@ -28,7 +28,7 @@ if __name__=='__main__':
   side=sys.argv[2];tree=s/side;modules=tree/'node_modules'
   if not modules.exists():modules.symlink_to(repo/'stage3/typescript/node_modules',target_is_directory=True)
   run(side+'-build',['npm','run','build'],cwd=tree,env=env)
- elif mode=='compiler':run('adamic-build',['go','build','-o',s/'adamic','./cmd/adamic'],env=env)
+ elif mode=='compiler':run('adamic-build',['go','build','-o',s/'adamic','./command/adamic'],env=env)
  elif mode=='types':
   side=sys.argv[2];roots=sorted((s/side/'src/compiler').rglob('*.ts'));assert len(roots)==79
   run(side+'-types',[s/'adamic','types',*roots],env=env)

@@ -23,7 +23,7 @@ with (output/'production-diff.log').open('w') as log:
     subprocess.run(['git','diff','--exit-code',base_revision,'--','cmd','internal','bridge','go.mod','go.sum','go.work'],cwd=repository,stdout=log,stderr=subprocess.STDOUT,check=True)
 for name, tree in [('base',base),('normal',repository)]:
     with (output/(name+'-build.log')).open('w') as log:
-        subprocess.run(['go','build','-buildvcs=false','-o',str(output/(name+'-adamic')),'./cmd/adamic'],cwd=tree,stdout=log,stderr=subprocess.STDOUT,check=True)
+        subprocess.run(['go','build','-buildvcs=false','-o',str(output/(name+'-adamic')),'./command/adamic'],cwd=tree,stdout=log,stderr=subprocess.STDOUT,check=True)
 fixture = repository/'internal/oracle/testdata/functions.a'
 results={}
 for name,binary,extra in [('base',output/'base-adamic',{}),('overlay-off',output/'normal-adamic',{}),('flag-on-production',output/'normal-adamic',{'LATENT_SPECULATIVE':'1'})]:

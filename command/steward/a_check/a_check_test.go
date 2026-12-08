@@ -17,8 +17,8 @@ import (
 	"github.com/system-inc/adamic/internal/reads_lines"
 )
 
-// Each test builds a tree in a repository of its own (gate_fixture): a module of a few lines whose ./cmd/adamic is a
-// stand-in for adamic c, built from the standard library alone, answering a program by the words it holds as the real
+// Each test builds a tree in a repository of its own (gate_fixture): a module of a few lines whose ./command/adamic is
+// a stand-in for adamic c, built from the standard library alone, answering a program by the words it holds as the real
 // front end would (a refusal for `)!`, a type error for "one", a stop before C for nextTick, the darwin platform stop
 // for apple/, and a clean check for anything else), and .a programs of a line or two that keep or break their promise
 // as the test wants. A test whose step runs a tool runs through gate_fixture.EachRunner: replaying what the real go and
@@ -113,15 +113,15 @@ const fixtureRules = "# The fixture's rules.\n" +
 	"a-check-exempt evidence/*.a\n" +
 	"reads cloud programs/* paths\n"
 
-// fixtureTree is a base's files: the rules given, a module whose ./cmd/adamic is the stand-in, a package, and a
+// fixtureTree is a base's files: the rules given, a module whose ./command/adamic is the stand-in, a package, and a
 // program outside every package for a change to delete. Rules of "" leave executors.txt out.
 func fixtureTree(rules string) map[string]string {
 	files := map[string]string{
-		"go.mod":             "module standin\n\ngo 1.22\n",
-		"cmd/adamic/main.go": fakeAdamic,
-		"pkg/pkg.go":         "package pkg\n",
-		"programs/gone.a":    goneProgram,
-		"programs/README.md": "the programs\n",
+		"go.mod":                 "module standin\n\ngo 1.22\n",
+		"command/adamic/main.go": fakeAdamic,
+		"pkg/pkg.go":             "package pkg\n",
+		"programs/gone.a":        goneProgram,
+		"programs/README.md":     "the programs\n",
 	}
 	if rules != "" {
 		files[reads_lines.ExecutorsPath] = rules
@@ -232,7 +232,7 @@ func TestACheckHoldsEachProgramToItsFirstLine(test *testing.T) {
 			test.Errorf("the findings are %v, want the notes %v\n%s", got, wantNotes, run.Said())
 		}
 		want := []string{
-			"ACheck: go build ./cmd/adamic exited 0",
+			"ACheck: go build ./command/adamic exited 0",
 			"ACheck: adamic c fixtures/testdata/fixture.a exited 0",
 			"ACheck: adamic c programs/clean.a exited 0",
 			"ACheck: adamic c programs/later.a exited 1",
@@ -372,14 +372,14 @@ func TestACheckFailsAnAdamicThatDoesntBuild(test *testing.T) {
 			"\ttext := string(content)\n\tundefinedHelper()\n", 1)
 		line := strings.Count(broken[:strings.Index(broken, "undefinedHelper")], "\n") + 1
 		candidate := made.Commit(map[string]string{
-			"cmd/adamic/main.go": broken,
-			"programs/clean.a":   cleanProgram,
+			"command/adamic/main.go": broken,
+			"programs/clean.a":       cleanProgram,
 		})
 		run := verifyACheck(made, base, candidate, tools)
 		if run.ExitCode != 1 {
 			test.Fatalf("verify exited %d, want 1\n%s", run.ExitCode, run.Said())
 		}
-		want := []string{"cmd/adamic/main.go:" + strconv.Itoa(line) + " ACheckBuild"}
+		want := []string{"command/adamic/main.go:" + strconv.Itoa(line) + " ACheckBuild"}
 		if got := gate_fixture.Places(run.Findings); !slices.Equal(got, want) {
 			test.Errorf("the findings are %v, want %v\n%s", got, want, run.Said())
 		}

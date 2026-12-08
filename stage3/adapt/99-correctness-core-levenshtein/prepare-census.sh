@@ -15,4 +15,4 @@ p.write_text(json.dumps(data,indent=2)+'\n')
 PY
 gofmt -w /workspace/scratch/levenshtein/overlay/*.go.txt > /workspace/scratch/levenshtein/gofmt.log 2>&1
 go build -buildvcs=false -overlay=/workspace/scratch/levenshtein/overlay/overlay.json -o /workspace/scratch/levenshtein/latent ./stage3/census/latent/tool > /workspace/scratch/levenshtein/census-build.log 2>&1
-go build -o /workspace/scratch/levenshtein/adamic ./cmd/adamic > /workspace/scratch/levenshtein/adamic-build.log 2>&1
+go build -o /workspace/scratch/levenshtein/adamic ./command/adamic > /workspace/scratch/levenshtein/adamic-build.log 2>&1

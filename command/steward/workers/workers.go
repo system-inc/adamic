@@ -31,13 +31,13 @@ const WorkersDescription = "the Cloudflare Workers' scripts pass on Node with an
 	" gives to workers or bench-workers"
 
 // WorkersInputs are what Workers reads, for a listing to key it on: the whole tree, as run.py's workers phase was
-// keyed, since the scripts read what they will at run time and adamic is built from ./cmd/adamic's closure. Which
+// keyed, since the scripts read what they will at run time and adamic is built from ./command/adamic's closure. Which
 // changes run it is the base's executor rules' to say, and never part of its verdict.
 var WorkersInputs = gate.Inputs{
 	Packages: []string{},
 	Paths:    []string{"."},
 	Note: "the workers' scripts and their run-time reads are not yet bounded, and adamic is built from " +
-		"./cmd/adamic's closure",
+		"./command/adamic's closure",
 }
 
 // The workers' scripts the suite runs, in run.py's order, from the root.
@@ -49,7 +49,7 @@ const (
 )
 
 // adamicPackage is the command the suite builds for verify-handler.mjs to run.
-const adamicPackage = "./cmd/adamic"
+const adamicPackage = "./command/adamic"
 
 // scratchBinary is the one file the step's scratch directory holds: the adamic it builds.
 const scratchBinary = "adamic"
@@ -71,7 +71,7 @@ var nodeError = regexp.MustCompile(`^[A-Za-z]*Error: .+$`)
 // Workers is verify's Workers step, run.py's workers phase. Each path the change touches, at its base path and its
 // candidate path, goes to the first executor rule of the base's executors.txt whose glob fits it, as run.py's cover
 // sends it; the rules are policy, read at the base, so a change can't rule its own paths away. For a workers path it
-// builds adamic into a scratch directory (`go build -o <scratch>/adamic ./cmd/adamic`, with the gate's variables)
+// builds adamic into a scratch directory (`go build -o <scratch>/adamic ./command/adamic`, with the gate's variables)
 // and runs, from the root, `node workers/compute/verify.mjs`, `node workers/replay-all.mjs` and
 // `node workers/compute/verify-handler.mjs <adamic>`, and `node workers/compute/verify-url.mjs` when the change
 // touches the transport (workers/replay.mjs or verify-url.mjs itself); a change to executors.txt runs the suite too
@@ -135,9 +135,9 @@ func Workers(stepContext *steward.Context) error {
 	return nil
 }
 
-// buildAdamic builds ./cmd/adamic to binary with the gate's variables. A build that fails naming places in the tree's
-// Go files is a red, a Finding at each; one that names none failed before it judged the change, as on a module this
-// box's cache lacks, and is refused.
+// buildAdamic builds ./command/adamic to binary with the gate's variables. A build that fails naming places in the
+// tree's Go files is a red, a Finding at each; one that names none failed before it judged the change, as on a module
+// this box's cache lacks, and is refused.
 func buildAdamic(stepContext *steward.Context, binary string, rerun string) error {
 	built, buildError := stepContext.RunTool(steward.Tool{
 		Name:      "go",

@@ -12,7 +12,7 @@ for row in rows:
     node = subprocess.run(['node', '--disable-warning=ExperimentalWarning', 'oracle/node.mjs', fixture], cwd=repository, capture_output=True)
     row['node'] = {'stdout': node.stdout.decode(), 'stderr': node.stderr.decode(), 'exit': node.returncode}
     binary = '/tmp/objects-' + row['file'] + '.bin'
-    stage0 = subprocess.run(['go', 'run', './cmd/adamic', 'build', fixture, '-o', binary], cwd=repository, capture_output=True)
+    stage0 = subprocess.run(['go', 'run', './command/adamic', 'build', fixture, '-o', binary], cwd=repository, capture_output=True)
     diagnostic = stage0.stderr.decode().removesuffix('exit status 1\n')
     if stage0.returncode == 0:
         outcome = 'Compiles'

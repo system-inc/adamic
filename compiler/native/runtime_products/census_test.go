@@ -1031,9 +1031,9 @@ func runtimeCensusTypes(test *testing.T) (exports map[string]string, tree []stri
 // repositoryRoot is the tree this package sits in, three directories up.
 func repositoryRoot(test *testing.T) string {
 	test.Helper()
-	// archivesMadeIn reads the Go files of internal/oracle and cmd/adamic, their tests with them, from this root.
+	// archivesMadeIn reads the Go files of internal/oracle and command/adamic, their tests with them, from this root.
 	// Reads: internal/oracle/*.go
-	// Reads: cmd/adamic/*.go
+	// Reads: command/adamic/*.go
 	root, absolutePathError := filepath.Abs(filepath.Join("..", "..", ".."))
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
@@ -1077,9 +1077,10 @@ func TestTheRuntimeBuildReachesOnlyItsDeclaredFiles(test *testing.T) {
 
 // buildPath are the entries of an archive's path to its build, by package, each held by a census of its package's own
 // (TestTheArchivesBuildPathReadsOnlyWhatItsKeyHolds), and what each may reach of the next: runtime_products' product
-// tests and supplier, a program region's archive (ProgramArchive) and cmd/adamic's (CommandArchive), native_runtime's
-// request and the build its window runs, the resolution a request's options are compared to a variant's by
-// (ResolveTarget), and the jobserver handed to it. Every exported function of runtime_products is one of its entries.
+// tests and supplier, a program region's archive (ProgramArchive) and command/adamic's (CommandArchive),
+// native_runtime's request and the build its window runs, the resolution a request's options are compared to a
+// variant's by (ResolveTarget), and the jobserver handed to it. Every exported function of runtime_products is one of
+// its entries.
 var buildPath = map[string][]string{
 	modulePath + "/compiler/native/runtime_products": {
 		"Build",
@@ -1145,7 +1146,7 @@ var productsState = map[string]string{
 	"Sets":            "decides which archives are asked for and built ahead; each request's features are its key's flags (TestRuntimeProductKeyHoldsEveryFeatureAndOption), so a write elsewhere asks for another archive, never other bytes under one key",
 	"Variants":        "decides which options archives are asked for with; each request's options are its key's flags (TestRuntimeProductKeyHoldsEveryFeatureAndOption), so a write elsewhere asks for another archive, never other bytes under one key",
 	"ProgramVariants": "decides which options a program region's archives are asked for with (ProgramArchive); each request's options are its key's flags, a program region's -DADAMIC_PROGRAM_REGION among them (TestAProgramRegionKeysItsArchiveApart), so a write elsewhere asks for another archive, never other bytes under one key",
-	"CommandVariants": "decides which options cmd/adamic's archives are asked for with (CommandArchive); each request's options are its key's flags, as Inputs holds every portable part of the request (cmd/adamic's TestCommandRuntimeProductKeyHoldsEveryPart), so a write elsewhere asks for another archive, never other bytes under one key",
+	"CommandVariants": "decides which options command/adamic's archives are asked for with (CommandArchive); each request's options are its key's flags, as Inputs holds every portable part of the request (command/adamic's TestCommandRuntimeProductKeyHoldsEveryPart), so a write elsewhere asks for another archive, never other bytes under one key",
 }
 
 // An archive's path to its build reads nothing in process that its key doesn't hold (Node's must 2 on #gr5y0yf item 1):
@@ -1157,12 +1158,12 @@ var productsState = map[string]string{
 // another package must be one of that package's entries. Its recipe is the import closure (build_cache's leanRecipeOf),
 // so declared is each package whole. A program region's archive (ProgramArchive) is one of its entries, so its path is
 // held as the rest are: ADAMIC_PROGRAM_REGION is read on it only as the refusal requestEnvironment names, and its
-// options reach the archive as a flag (TestAProgramRegionKeysItsArchiveApart). cmd/adamic's archive (CommandArchive) is
-// another, its options its key's flags as every variant's are. Every exported function of runtime_products is an entry,
-// since each is a way into an archive's build from another package. It's the other test build_cache's leanCallers names
-// as this package's census, beside TestTheRuntimeBuildReachesOnlyItsDeclaredFiles. Mutants that each fail it: an
-// os.Getenv planted in Build; Build reading another package's variable; native_runtime's entries left without
-// UseJobserver; ProgramArchive or CommandArchive left out of buildPath.
+// options reach the archive as a flag (TestAProgramRegionKeysItsArchiveApart). command/adamic's archive
+// (CommandArchive) is another, its options its key's flags as every variant's are. Every exported function of
+// runtime_products is an entry, since each is a way into an archive's build from another package. It's the other test
+// build_cache's leanCallers names as this package's census, beside TestTheRuntimeBuildReachesOnlyItsDeclaredFiles.
+// Mutants that each fail it: an os.Getenv planted in Build; Build reading another package's variable; native_runtime's
+// entries left without UseJobserver; ProgramArchive or CommandArchive left out of buildPath.
 func TestTheArchivesBuildPathReadsOnlyWhatItsKeyHolds(test *testing.T) {
 	test.Parallel()
 	root := repositoryRoot(test)
@@ -1341,8 +1342,8 @@ func TestTheSysrootReadIsTheSysrootFlag(test *testing.T) {
 // ProgramArchive and CommandArchive each fail the test that asks for an archive they don't declare, by the guard's own
 // words, before any request is made: a feature set Sets doesn't hold, or options their list, ProgramVariants or
 // CommandVariants, doesn't. Both lists are apart from Variants: each is refused by Declared, so Supply, which a native
-// build mid-test asks, never builds a program region's archive or cmd/adamic's. Mutants that each fail it: either guard
-// dropped; a program region's options, or cmd/adamic's debug options, added to Variants.
+// build mid-test asks, never builds a program region's archive or command/adamic's. Mutants that each fail it: either
+// guard dropped; a program region's options, or command/adamic's debug options, added to Variants.
 func TestALeanArchiveRefusesWhatItDoesntDeclare(test *testing.T) {
 	test.Parallel()
 	for name, ask := range map[string]struct {
@@ -1363,7 +1364,7 @@ func TestALeanArchiveRefusesWhatItDoesntDeclare(test *testing.T) {
 			nil,
 			"undeclared Program runtime options: ",
 		},
-		"a feature set Sets doesn't hold for cmd/adamic": {
+		"a feature set Sets doesn't hold for command/adamic": {
 			CommandArchive,
 			CommandVariants[0].Options,
 			[]string{"ADAMIC_NO_SUCH_FEATURE"},

@@ -1077,7 +1077,7 @@ func scannedHostShapes(test *testing.T) ([]foundShape, []string) {
 		// Reads: compiler/*.go
 		// Reads: internal/*.go
 		// Reads: testing/*.go
-		// Reads: cmd/*.go
+		// Reads: command/*.go
 		// Reads: bridge/*.go
 		generated, generatedUnclassified, generatedShapesError := generatedShapes(filepath.Join("..", ".."))
 		if generatedShapesError != nil {
@@ -1497,13 +1497,13 @@ func errorSentinel(name string) bool {
 // generatorShape matches a shape initializer a Go generator writes into C, its fields captured.
 var generatorShape = regexp.MustCompile(`adamic_shape\s+[%\w]+\s*=\s*\{([^{}]*)\}`)
 
-// generatedShapes finds every shape initializer a Go generator writes, in internal, cmd and bridge,
-// by the function whose string literal holds it. A literal that is just the name adamic_shape is a
-// mention, as a stable name's prefix or a token compared; any other literal naming it is refused.
+// generatedShapes finds every shape initializer a Go generator writes, in compiler, internal, testing, command and
+// bridge, by the function whose string literal holds it. A literal that is just the name adamic_shape is a mention,
+// as a stable name's prefix or a token compared; any other literal naming it is refused.
 func generatedShapes(root string) ([]foundShape, []string, error) {
 	var shapes []foundShape
 	var unclassified []string
-	for _, top := range []string{"compiler", "internal", "testing", "cmd", "bridge"} {
+	for _, top := range []string{"compiler", "internal", "testing", "command", "bridge"} {
 		walkError := filepath.WalkDir(filepath.Join(
 			root,
 			top,

@@ -43,7 +43,7 @@ func noJavaScriptPlugins(path string) string {
 const requireInEsModule = "ReferenceError: require is not defined"
 
 // backendDivergencesPath is the ruled rows' one home, a data file, since the admission delta
-// (cmd/adamic-admission-delta) reads the same rows (#tqm95v6). Only Adamic adds a row.
+// (command/adamic_admission_delta) reads the same rows (#tqm95v6). Only Adamic adds a row.
 const backendDivergencesPath = "internal/oracle/testdata/backend_divergences.json"
 
 // backendDivergencesJson is that file, compiled into the test binary, so the rows never depend on the

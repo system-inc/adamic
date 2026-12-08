@@ -12,7 +12,7 @@
 #   and vcs.modified, which differ between a GitHub checkout and a sealed Loom tree. go stamps no vcs settings in
 #   workspace mode today, and adamic builds through go.work, so the flag changes no byte now (J-ze206nk built both
 #   trees without it and their sums agreed); it holds the bytes still if the build ever leaves workspace mode;
-# - the version and commit are stamped by -X (cmd/adamic/main.go:releaseVersion,releaseCommit), and read back from the
+# - the version and commit are stamped by -X (command/adamic/main.go:releaseVersion,releaseCommit), and read back from the
 #   host's own binary, since go build accepts an -X naming a variable that is gone and stamps nothing.
 #
 # It prints go version, then PASS or FAIL a step, then SHA256SUMS whole, so a Loom job's ending carries the sums in its
@@ -45,7 +45,7 @@ esac
 # The tree's root, so the recipe builds the same package from wherever it is run.
 tree=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$tree"
-[ -f go.mod ] && [ -d cmd/adamic ] || fail "$tree isn't adamic's tree"
+[ -f go.mod ] && [ -d command/adamic ] || fail "$tree isn't adamic's tree"
 
 unset GOFLAGS GOAMD64 GOARM64 GOEXPERIMENT
 export GOENV=off GOTOOLCHAIN=local CGO_ENABLED=0
@@ -63,7 +63,7 @@ for target in darwin/arm64 linux/amd64 linux/arm64; do
 	asset=adamic-$os-$arch
 	GOOS=$os GOARCH=$arch go build -trimpath -buildvcs=false \
 		-ldflags "-X main.releaseVersion=$version -X main.releaseCommit=$commit" \
-		-o "$outdir/$asset" ./cmd/adamic || fail "build $asset"
+		-o "$outdir/$asset" ./command/adamic || fail "build $asset"
 	echo "PASS build $asset"
 done
 

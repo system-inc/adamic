@@ -13,11 +13,11 @@ import (
 )
 
 // firstLinkOptionDoors are the directories, from the repository's root, whose Go files may set any field called
-// FirstLinkTraps, lower's Options' and the two backends' of the same name: cmd/adamic-firstlink, the one command
+// FirstLinkTraps, lower's Options' and the two backends' of the same name: command/adamic_first_link, the one command
 // that sets them, and compiler/lower, whose own tests set lower's and whose other files may only read it. A
 // trap-mode program is measurement and never a product, so a setter anywhere else is how one would leak into a
 // build, an oracle run or a gate.
-var firstLinkOptionDoors = []string{"compiler/lower", "cmd/adamic-firstlink"}
+var firstLinkOptionDoors = []string{"compiler/lower", "command/adamic_first_link"}
 
 // firstLinkOptionBackends are the directories whose Go files may read a FirstLinkTraps but never set one: the
 // backends, each refusing a trap-mode program unless its own field is set (native_runtime.Options and
@@ -28,7 +28,7 @@ var firstLinkOptionBackends = []string{"compiler/native", "compiler/javascript",
 const firstLinkLowerImport = `"github.com/system-inc/adamic/compiler/lower"`
 
 // firstLinkOptionLeaks is every Go file under root that could set a FirstLinkTraps but the door's, by its path from
-// root. Outside cmd/adamic-firstlink and compiler/lower's tests, that's a setter: a composite literal's key, an
+// root. Outside command/adamic_first_link and compiler/lower's tests, that's a setter: a composite literal's key, an
 // assignment to the field, the field's address taken, which a write could go through, or a literal of lower's
 // Options with its fields unkeyed, which sets every one. Outside compiler/lower and the backends, it's a read as
 // well, and, in a file that isn't a test, a string literal holding the name, which reflection could set the field
@@ -59,7 +59,7 @@ func firstLinkOptionLeaks(test *testing.T, root string, override map[string]stri
 		directory := filepath.ToSlash(filepath.Dir(relative))
 		test := strings.HasSuffix(relative, "_test.go")
 		lowerItself := directory == "compiler/lower"
-		if !strings.HasSuffix(relative, ".go") || directory == "cmd/adamic-firstlink" || lowerItself && test {
+		if !strings.HasSuffix(relative, ".go") || directory == "command/adamic_first_link" || lowerItself && test {
 			return nil
 		}
 		reads := lowerItself || slices.Contains(firstLinkOptionBackends, directory)
@@ -171,11 +171,11 @@ func firstLinkOptionLeaks(test *testing.T, root string, override map[string]stri
 	return leaks
 }
 
-// Options.FirstLinkTraps has one door: no Go file in the repository but cmd/adamic-firstlink and compiler/lower's
+// Options.FirstLinkTraps has one door: no Go file in the repository but command/adamic_first_link and compiler/lower's
 // tests sets it or either backend's field of the same name, none outside compiler/lower and the backends reads
 // one, and none of theirs that isn't a test holds the name in a string, so no environment variable, flag or gate
-// of adamic's can lower or build a program in trap mode. Mutants, each named: cmd/adamic's loweringOptions sets
-// FirstLinkTraps: true; cmd/adamic finds the field by its name through reflection; cmd/adamic writes lower's
+// of adamic's can lower or build a program in trap mode. Mutants, each named: command/adamic's loweringOptions sets
+// FirstLinkTraps: true; command/adamic finds the field by its name through reflection; command/adamic writes lower's
 // Options unkeyed; LowerWithOptions sets it from the environment.
 func TestFirstLinkTrapsOptionHasOneDoor(test *testing.T) {
 	test.Parallel()
@@ -190,19 +190,19 @@ func TestFirstLinkTrapsOptionHasOneDoor(test *testing.T) {
 	for _, mutant := range []struct{ name, path, before, after string }{
 		{
 			"loweringOptions setting it",
-			"cmd/adamic/main.go",
+			"command/adamic/main.go",
 			"Debug:          debug,\n\t\tModuleFormat:   format,\n\t}",
 			"Debug:          debug,\n\t\tModuleFormat:   format,\n\t\tFirstLinkTraps: true,\n\t}",
 		},
 		{
 			"the field found by its name",
-			"cmd/adamic/main.go",
+			"command/adamic/main.go",
 			"\nfunc compileLibrary(",
 			"\nvar firstLinkField, _ = reflect.TypeFor[lower.Options]().FieldByName(\"FirstLinkTraps\")\n\nfunc compileLibrary(",
 		},
 		{
 			"lower's Options unkeyed",
-			"cmd/adamic/main.go",
+			"command/adamic/main.go",
 			"\nfunc compileLibrary(",
 			"\nvar unkeyed = lower.Options{true}\n\nfunc compileLibrary(",
 		},
@@ -236,8 +236,8 @@ func TestFirstLinkTrapsOptionHasOneDoor(test *testing.T) {
 	}
 }
 
-// The door's directory may be there or not: on a tree without cmd/adamic-firstlink the guard still finds no
-// leak, and one there that sets the option is let through, while the same line in cmd/adamic is named, as an
+// The door's directory may be there or not: on a tree without command/adamic_first_link the guard still finds no
+// leak, and one there that sets the option is let through, while the same line in command/adamic is named, as an
 // assignment or a key. compiler/lower's tests may set lower's, and its other files may only read it. A backend
 // may read its own field but never set it, by a key, an assignment or the field's address, and anywhere else a
 // plain read is named too, as is the name in a string outside a test, and lower's Options unkeyed, through an
@@ -274,29 +274,35 @@ func TestFirstLinkTrapsOptionDoorMayBeAbsent(test *testing.T) {
 		"package javascript\n\nfunc refuses(options Options) bool { return !(options).FirstLinkTraps }\n",
 	)
 	write(
-		"cmd/adamic/keyed.go",
+		"command/adamic/keyed.go",
 		"package main\n\nimport \"github.com/system-inc/adamic/compiler/lower\"\n\nvar options = lower.Options{Debug: true}\n",
 	)
-	write("cmd/adamic/reflect_test.go", "package main\n\nconst field = \"FirstLinkTraps\"\n")
+	write("command/adamic/reflect_test.go", "package main\n\nconst field = \"FirstLinkTraps\"\n")
 	if leaks := firstLinkOptionLeaks(test, root, nil); len(leaks) != 0 {
-		test.Fatalf("without cmd/adamic-firstlink, lower and the backends reading theirs: got %v, want no leak", leaks)
+		test.Fatalf(
+			"without command/adamic_first_link, lower and the backends reading theirs: got %v, want no leak",
+			leaks,
+		)
 	}
-	write("cmd/adamic-firstlink/main.go", "package main\n\nvar options = lower.Options{FirstLinkTraps: true}\n")
+	write("command/adamic_first_link/main.go", "package main\n\nvar options = lower.Options{FirstLinkTraps: true}\n")
 	if leaks := firstLinkOptionLeaks(test, root, nil); len(leaks) != 0 {
-		test.Fatalf("with cmd/adamic-firstlink setting it: got %v, want no leak", leaks)
+		test.Fatalf("with command/adamic_first_link setting it: got %v, want no leak", leaks)
 	}
-	write("cmd/adamic/main.go", "package main\n\nfunc set(options *lower.Options) { options.FirstLinkTraps = true }\n")
-	write("cmd/adamic/options.go", "package main\n\nvar options = lower.Options{FirstLinkTraps: true}\n")
 	write(
-		"cmd/adamic/read.go",
+		"command/adamic/main.go",
+		"package main\n\nfunc set(options *lower.Options) { options.FirstLinkTraps = true }\n",
+	)
+	write("command/adamic/options.go", "package main\n\nvar options = lower.Options{FirstLinkTraps: true}\n")
+	write(
+		"command/adamic/read.go",
 		"package main\n\nfunc read(options lower.Options) bool { return options.FirstLinkTraps }\n",
 	)
 	write(
-		"cmd/adamic/reflect.go",
+		"command/adamic/reflect.go",
 		"package main\n\nvar field, _ = reflect.TypeFor[lower.Options]().FieldByName(\"FirstLinkTraps\")\n",
 	)
 	write(
-		"cmd/adamic/unkeyed.go",
+		"command/adamic/unkeyed.go",
 		"package main\n\nimport lowering \"github.com/system-inc/adamic/compiler/lower\"\n\nvar options = &lowering.Options{true}\n",
 	)
 	write(
@@ -318,11 +324,11 @@ func TestFirstLinkTrapsOptionDoorMayBeAbsent(test *testing.T) {
 		"package oracle\n\nimport \"github.com/system-inc/adamic/compiler/lower\"\n\nvar options = map[string]*lower.Options{\"trapped\": {true}}\n",
 	)
 	want := []string{
-		"cmd/adamic/main.go",
-		"cmd/adamic/options.go",
-		"cmd/adamic/read.go",
-		"cmd/adamic/reflect.go",
-		"cmd/adamic/unkeyed.go",
+		"command/adamic/main.go",
+		"command/adamic/options.go",
+		"command/adamic/read.go",
+		"command/adamic/reflect.go",
+		"command/adamic/unkeyed.go",
 		"compiler/javascript/set.go",
 		"compiler/lower/door.go",
 		"compiler/lower/positional.go",
