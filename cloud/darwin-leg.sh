@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The Darwin leg: does this commit's runtime compile on macOS? Builds cmd/adamic and compiles one native
+# The Darwin leg: does this commit's runtime compile on macOS? Builds command/adamic and compiles one native
 # fixture (which compiles the whole runtime) on a Mac mini, one leg at a time per Mac. Linux gates can't
 # see a macOS-only compile break (area-next 517cb633: node_fs_file.c, st_atimespec, Oct 8).
 #
@@ -70,8 +70,8 @@ git fetch -q origin "${sha}" && git checkout -q -f --detach "${sha}" || { echo "
 git submodule update -q --init --recursive 2> /dev/null || { echo "void: $(hostname -s) could not update submodules at ${sha}"; exit 2; }
 mkdir -p ~/darwin-leg
 started=$(date +%s)
-if ! go build -o ~/darwin-leg/adamic ./cmd/adamic > ~/darwin-leg/build.log 2>&1; then
-  echo "red: darwin build of cmd/adamic failed on $(hostname -s):"; tail -20 ~/darwin-leg/build.log; exit 1
+if ! go build -o ~/darwin-leg/adamic ./command/adamic > ~/darwin-leg/build.log 2>&1; then
+  echo "red: darwin build of command/adamic failed on $(hostname -s):"; tail -20 ~/darwin-leg/build.log; exit 1
 fi
 fixture=$(ls internal/oracle/testdata/*.a | head -1)
 if ! ~/darwin-leg/adamic build "${fixture}" -o ~/darwin-leg/out > ~/darwin-leg/compile.log 2>&1; then

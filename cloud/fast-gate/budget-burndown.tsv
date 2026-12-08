@@ -20,10 +20,10 @@ github.com/system-inc/adamic/compiler/native	TestDecodeASCII (setup)	58.7
 github.com/system-inc/adamic/internal/fuzz	TestUndefinedNumbersShapes	58.4	
 github.com/system-inc/adamic/compiler/native	TestSplitTSGoAgrees	58.1	
 github.com/system-inc/adamic/internal/flow	TestEveryPathNodeTakesIsInTheGraph/../oracle/testdata/timsort.a	57.0	
-github.com/system-inc/adamic/cmd/adamic-test262	TestLargeCompilerOutputIsComplete	55.1	
+github.com/system-inc/adamic/command/adamic_test262	TestLargeCompilerOutputIsComplete	55.1	
 github.com/system-inc/adamic/compiler/native	TestParserHasNoUnusedOptionalMethodThunks	52.1	
 github.com/system-inc/adamic/internal/flow	TestEveryMutationIsInItsRange/programs/../oracle/testdata/timsort.a	49.2	
-github.com/system-inc/adamic/cmd/adamic-test262	TestParallelCachedMatchesSerial	42.4	
+github.com/system-inc/adamic/command/adamic_test262	TestParallelCachedMatchesSerial	42.4	
 github.com/system-inc/adamic/internal/fuzz	TestOverridesShapesAndLower	41.2	
 github.com/system-inc/adamic/internal/fuzz	TestReduceKeepsTheSignature	39.5	
 github.com/system-inc/adamic/internal/fuzz	TestFuzzerSharesRuntimeLibrary	37.8	

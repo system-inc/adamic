@@ -4,7 +4,7 @@
 #
 # The edit is the same each time, a new function at the end of the file, but it carries a fresh
 # number so the build cache can never answer it from an earlier run. The Go files are timed with
-# go build ./...; the stage 1 file with cmd/adamic building its program (the per-unit object cache on,
+# go build ./...; the stage 1 file with command/adamic building its program (the per-unit object cache on,
 # as a worker's local build has it). Everything is built once untouched first, so the timing is one
 # changed file over a warm cache.
 set -euo pipefail
@@ -17,7 +17,7 @@ git fetch -q origin "${sha}"
 git switch -q --detach "${sha}"
 git submodule update -q --init --recursive
 go build ./...
-go build -o ~/bench/adamic ./cmd/adamic
+go build -o ~/bench/adamic ./command/adamic
 ~/bench/adamic build stage1/cohere/json/main.ts -o ~/bench/json.out > /dev/null
 nonce=$(date +%s%N)
 measure() {
@@ -31,7 +31,7 @@ measure() {
   # The box's 1-minute load as the build starts, beside each row, so a slow row can be read as load.
   load=$(cut -d' ' -f1 /proc/loadavg)
   started=$(date +%s.%N)
-  if [ "${language}" = go ]; then go build ./... ; else go build -o ~/bench/adamic ./cmd/adamic && ~/bench/adamic build stage1/cohere/json/main.ts -o ~/bench/json.out > /dev/null; fi
+  if [ "${language}" = go ]; then go build ./... ; else go build -o ~/bench/adamic ./command/adamic && ~/bench/adamic build stage1/cohere/json/main.ts -o ~/bench/json.out > /dev/null; fi
   ended=$(date +%s.%N)
   cp ~/bench/original "${file}"
   printf '%s,%s,%s,%s,%.2f,%s\n' "$(date -u +%FT%TZ)" "${sha}" "$(hostname) $(nproc)" "${file}" "$(echo "${ended} - ${started}" | bc)" "${load}"

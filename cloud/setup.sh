@@ -175,7 +175,7 @@ fi
 "$tools/bin/node" --version
 step "node ready"
 # Stock tsc, TypeScript 6.0.3 as cohere's checks pin it: library's test262 runner starts it as an oracle
-# (cmd/adamic-test262/typescript.go, exec.LookPath("tsc")), so a missing or other tsc fails setup, never a skipped test.
+# (command/adamic_test262/typescript.go, exec.LookPath("tsc")), so a missing or other tsc fails setup, never a skipped test.
 typescriptVersion=6.0.3
 if ! PATH="$tools/bin:$PATH" tsc --version 2> /dev/null | grep -qx "Version $typescriptVersion"; then
 	typescriptArchive=$(verifiedDownload "https://registry.npmjs.org/typescript/-/typescript-$typescriptVersion.tgz" 33cd0ee1beaa8c9e9d15a9da836c62ddea4c34a42d7c2d349dbc80d94165d22a)

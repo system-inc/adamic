@@ -379,7 +379,7 @@
     ]
   },
   {
-    "file": "cmd/adamic/exports_test.go",
+    "file": "command/adamic/exports_test.go",
     "test": "TestWASIExports",
     "id": "TestWASIExports:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
     "line": 49,
@@ -399,7 +399,7 @@
     ]
   },
   {
-    "file": "cmd/adamic/wasm_release_test.go",
+    "file": "command/adamic/wasm_release_test.go",
     "test": "TestWASIReleaseSections",
     "id": "TestWASIReleaseSections:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
     "line": 16,
@@ -1671,7 +1671,7 @@
     "provides": "The node-without-inspector host configuration (#cn4yapb): with ADAMIC_HOST_NODE_WITHOUT_INSPECTOR naming a Node v24.19.0 built --without-inspector, which the configuration's probe holds to `v24.19.0 false`, the inspector measurement row runs its CommonJS load of inspector, node:inspector and inspector/promises under it and holds each throw to the bytes the backends pin. Stock setup builds no such Node, so no gate sets it, and only this measurement skips: TestInspectorUnavailableBackends' Node, native and JavaScript comparisons run on every runner. An unknown configuration, bad metadata or a failed probe is a t.Fatal in hostconfiguration.Require, never a skip."
   },
   {
-    "file": "cmd/adamic-test262/regexp_shards_test.go",
+    "file": "command/adamic_test262/regexp_shards_test.go",
     "test": "regExpRunnerWASIShard",
     "id": "TestRegExpRunnerMetadataWASI,TestRegExpRunnerUtilitiesWASI:921f92814260ee2f6589d0622ef62614cf832c199b7956ef8c8e68e17727ba2c",
     "line": 71,
@@ -1692,7 +1692,7 @@
     ]
   },
   {
-    "file": "cmd/adamic/exports_test.go",
+    "file": "command/adamic/exports_test.go",
     "test": "TestWasiExports",
     "id": "TestWasiExports:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
     "line": 52,
@@ -1712,7 +1712,7 @@
     ]
   },
   {
-    "file": "cmd/adamic/request_test.go",
+    "file": "command/adamic/request_test.go",
     "test": "TestWasiRequest",
     "id": "TestWasiRequest:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
     "line": 131,
@@ -1731,7 +1731,7 @@
     ]
   },
   {
-    "file": "cmd/adamic/request_test.go",
+    "file": "command/adamic/request_test.go",
     "test": "TestWasiRequestThrows",
     "id": "TestWasiRequestThrows:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
     "line": 223,
@@ -1750,7 +1750,7 @@
     ]
   },
   {
-    "file": "cmd/adamic/wasm_release_test.go",
+    "file": "command/adamic/wasm_release_test.go",
     "test": "TestWasiReleaseSections",
     "id": "TestWasiReleaseSections:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
     "line": 16,
@@ -2475,7 +2475,7 @@
     "awaits": "compiler/program-region-lowering"
   },
   {
-    "file": "cmd/adamic/exports_test.go",
+    "file": "command/adamic/exports_test.go",
     "test": "TestWasiReactorPerformanceNow",
     "id": "TestWasiReactorPerformanceNow:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
     "line": 146,

@@ -325,7 +325,7 @@ def wasiInputs(tree, unit, full, change):
         raise ValueError("unknown WASI unit " + unit)
     chosen = [unit] if unit else names
     inputs = goCommandInputs(tree, wasiCommands(chosen)[0])
-    inputs["packages"].append(module + "/cmd/adamic")  # wasm_test.go builds the stage 0 executable.
+    inputs["packages"].append(module + "/command/adamic")  # wasm_test.go builds the stage 0 executable.
     # The fixture may import siblings; the Node oracle reads its runtime and hooks,
     # and read_files.a runs from the oracle testdata directory. Include entire fixture
     # directories, not only their entry points. requests reads the wasm ABI and hosts.
@@ -506,8 +506,8 @@ def compilerDeclarations(tools, tree):
 
 def darwinCompilers(tools, tree):
     """The directories compilerDeclarations declares for internal/apple and every package below it, sorted: the compiler
-    the leg's tests build and run at run time (internal/apple/generate's tests build ./cmd/adamic with buildcache.Adamic,
-    then run adamic c), which go list -deps -test of ./internal/apple/... never names, since cmd/adamic is a main
+    the leg's tests build and run at run time (internal/apple/generate's tests build ./command/adamic with buildcache.Adamic,
+    then run adamic c), which go list -deps -test of ./internal/apple/... never names, since command/adamic is a main
     package nothing imports. A map that can't be read is a DarwinPathsRefusal, never a listing without the compilers."""
     try:
         declarations = compilerDeclarations(tools, tree)[0]
@@ -641,7 +641,7 @@ def darwinPathsDigest(tree, commit, tools):
     ./internal/apple/... and its git object at commit, so an equal digest means equal inputs (Adamic Loom's ruling):
     "dir <path> <object>\\n" for each directory inside tree that go list -deps -test names for the Mac's build
     (darwinClosureCommand in darwinClosureEnvironment) of ./internal/apple/... and of the compilers the map declares for
-    it (darwinCompilers, since the leg's tests build cmd/adamic at run time), so the in-module dependency closure of both
+    it (darwinCompilers, since the leg's tests build command/adamic at run time), so the in-module dependency closure of both
     (compiler/lower, compiler/ir, compiler/native and more) with its tests' imports, each by its tree object, or a
     gitlink's commit object for a directory at or inside a submodule; "file <path> <blob>\\n" for each darwinModuleFiles present at commit; and
     "<mode> <object> <path>\\n" for each entry whose first rule in tools' executors.txt is darwin. A directory's tree
@@ -2276,14 +2276,14 @@ def launcherRefusal(source, runs, house=None, launcher=None, references=None):
     return None
 
 
-# A reference to the compiler itself, one kind of the census's evidence; launching a process is the other. cmd/adamic is
+# A reference to the compiler itself, one kind of the census's evidence; launching a process is the other. command/adamic is
 # bounded at its name, so cohere's own harness commands (cmd/adamic_path and its siblings, which markdownblocks' oracles
-# run) are no reference to it, while `./cmd/adamic`, `cmd/adamic/...` and `go run ./cmd/adamic c x.ts` still are
+# run) are no reference to it, while `./command/adamic`, `command/adamic/...` and `go run ./command/adamic c x.ts` still are
 # (Cohere's finding on #1byp10f, Loom's ruling). Two spellings beside it are no reference either, a hyphen
-# (cmd/adamic-gate, another command) and a possessive (cmd/adamic's, in prose), and only those two are left out, so
+# (command/adamic_gate, another command) and a possessive (command/adamic's, in prose), and only those two are left out, so
 # every launch spelling still matches: a quote, a backslash in a Go string holding generated source, a shell's ' and ;,
 # a newline (Adamic Loom's ruling and her must on #r2a9vd4). Comments are still read: a cgo preamble and //go:generate run.
-compilerMarker = re.compile(r"github\.com/system-inc/adamic/internal/(?:load|lower|native|javascript|ir|flow)|cmd/adamic(?![A-Za-z0-9_-]|'s\b)|oracle/adamic|ADAMIC_(?:BIN|BINARY)|\"adamic\"")
+compilerMarker = re.compile(r"github\.com/system-inc/adamic/internal/(?:load|lower|native|javascript|ir|flow)|command/adamic(?![A-Za-z0-9_-]|'s\b)|oracle/adamic|ADAMIC_(?:BIN|BINARY)|\"adamic\"")
 launchMarker = re.compile(r'"os/exec"|os\.StartProcess|syscall\.Exec')
 # A launcher's tree lists what its process tree may exec beyond what it launches itself (runs): sh under python3, git's
 # own helpers, a bundler under node. The exec check (Reads', on every traced run of a declared launcher's unit) holds
@@ -2323,7 +2323,7 @@ def launcherTreeRefusal(tree):
 
 # compilerPackages are the compiler's own packages, which compilerMarker names: a packages entry naming one of them is a
 # compiler declaration.
-compilerPackages = ("compiler/load", "compiler/lower", "compiler/native", "compiler/javascript", "compiler/ir", "internal/flow", "cmd/adamic")
+compilerPackages = ("compiler/load", "compiler/lower", "compiler/native", "compiler/javascript", "compiler/ir", "internal/flow", "command/adamic")
 
 # The package whose MemoryLimit reads the unit's cgroup limit, the share a test sizes itself from (the memory floor census).
 testguardImport = "github.com/system-inc/adamic/testing/test_guard"
@@ -3076,7 +3076,7 @@ class Gate:
         commands = []
         if "workers" in executors:
             adamic = os.path.realpath(self.arguments.tree) + "-binaries/adamic"
-            commands += [("workers-build-adamic", ["go", "build", "-o", adamic, "./cmd/adamic"]),
+            commands += [("workers-build-adamic", ["go", "build", "-o", adamic, "./command/adamic"]),
                          ("workers-verify", node + ["workers/compute/verify.mjs"]),
                          ("workers-replay-all", node + ["workers/replay-all.mjs"]),
                          ("workers-verify-handler", node + ["workers/compute/verify-handler.mjs", adamic])]
@@ -3110,7 +3110,7 @@ class Gate:
         it in aCheck, by the same rules and header; a leg that recorded nothing for it, or no leg, leaves it red."""
         started = time.monotonic()
         adamic = os.path.realpath(self.arguments.tree) + "-binaries/adamic-acheck"
-        if self.step("a-check-build", ["go", "build", "-o", adamic, "./cmd/adamic"]) is False:
+        if self.step("a-check-build", ["go", "build", "-o", adamic, "./command/adamic"]) is False:
             self.exits["a-check"] = 1
             return
         # faulted: a path red for a reason other than its darwin leg's record missing (#ycqnr4b).
@@ -3572,7 +3572,7 @@ class Gate:
             or any(path.startswith(driver + "/") for path in changed)
             or "cloud/fast-gate/compiler-dependencies.json" in changed)
         packages.intersection_update(self.packageDirectories)
-        compilerChanged = any(path.startswith(("compiler/load/", "compiler/lower/", "compiler/native/", "compiler/javascript/", "compiler/ir/", "internal/flow/", "cmd/adamic/")) for path in changed)
+        compilerChanged = any(path.startswith(("compiler/load/", "compiler/lower/", "compiler/native/", "compiler/javascript/", "compiler/ir/", "internal/flow/", "command/adamic/")) for path in changed)
         if compilerChanged:
             # No affected check is dropped to meet the fast gate's budget.
             self.deferred = {}

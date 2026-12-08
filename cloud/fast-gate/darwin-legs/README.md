@@ -103,9 +103,9 @@ file <path> <blob sha>\n
   (compiler/lower, compiler/ir, compiler/native and more). `<compilers>` are the declared compilers of internal/apple:
   every directory `cloud/fast-gate/compiler-dependencies.json` declares for internal/apple or a package below it, read
   as the gate's census reads the map (the tools checkout's, with the checkout's entries laid over it), each as
-  `./<dir>`, sorted. They're there because the leg's tests build `./cmd/adamic` at run time and run `adamic c`
-  (internal/apple/generate's tests, through buildcache.Adamic), and cmd/adamic is a main package that go list of
-  `./internal/apple/...` never names, so an edit to cmd/adamic, or to what only it imports, would otherwise move the
+  `./<dir>`, sorted. They're there because the leg's tests build `./command/adamic` at run time and run `adamic c`
+  (internal/apple/generate's tests, through buildcache.Adamic), and command/adamic is a main package that go list of
+  `./internal/apple/...` never names, so an edit to command/adamic, or to what only it imports, would otherwise move the
   binary the leg runs and no line. A map that can't be read is refused, never a digest without them; a map that
   declares no internal/apple package lists `./internal/apple/...` alone. Each listed directory is the path relative to
   the checkout, listed once, and `git rev-parse <commit>:<path>`, its tree object. A directory at or inside a gitlink (a
@@ -139,7 +139,7 @@ gate takes the first green one in file name order.
 
 The PlatformMissing stop comes at load, before the checker and the refusal pass run, so a gate box never learns what a
 darwin .a's types are, and the leg's `go test ./internal/apple/...` never checks `examples/apple/*.a`. The Mac does it:
-at the tip it builds `go build -o adamic ./cmd/adamic`, then runs `adamic c <path>` for every path
+at the tip it builds `go build -o adamic ./command/adamic`, then runs `adamic c <path>` for every path
 
 ```sh
 python3 cloud/fast-gate/run.py --darwin-a-paths --tree <checkout> --sha <tip> --tools <tools checkout>

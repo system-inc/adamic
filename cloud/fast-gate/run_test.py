@@ -1482,7 +1482,7 @@ class DarwinLegs(unittest.TestCase):
     # in-module package it imports. internal/unrelated sits in the tree outside it, and outside the darwin globs.
     closure = ("internal/apple", "compiler/lower")
     # The listing the setUp map makes: ./internal/apple/..., then the compilers it declares for internal/apple, sorted.
-    declaredCommand = ["go", "list", "-deps", "-test", "-f", "{{.Dir}}", "./internal/apple/...", "./cmd/adamic", "./compiler/lower"]
+    declaredCommand = ["go", "list", "-deps", "-test", "-f", "{{.Dir}}", "./internal/apple/...", "./command/adamic", "./compiler/lower"]
     # The pool Mac's tools as the gate tools' darwin-legs/tools.json declares them, the spellings the records carry.
     declaredTools = {"xcode": "Xcode 27.2 (27B52)", "sdk": "macOS 27.2 (26B118)", "go": "go1.27.1 darwin/arm64", "node": "v24.19.0"}
 
@@ -1492,9 +1492,9 @@ class DarwinLegs(unittest.TestCase):
         sources = {"cloud/fast-gate/executors.txt": "a-check-exempt examples/apple/exempt/*\ndarwin internal/apple/*\ndarwin examples/apple/*\n"
                                                     "inert *.md\nstage3 stage3/*\ninert notes/*\n",
                    "go.mod": "module " + run.module + "\n\ngo 1.24\n", "go.sum": "",
-                   # internal/apple's tests build cmd/adamic and run it, so the map declares it, with lower, as its compilers.
-                   run.compilerDependenciesPath: self.mapOf({"internal/apple": ["cmd/adamic", "compiler/lower"]}),
-                   "cmd/adamic/main.go": "package main\n", "compiler/ir/ir.go": "package ir\n",
+                   # internal/apple's tests build command/adamic and run it, so the map declares it, with lower, as its compilers.
+                   run.compilerDependenciesPath: self.mapOf({"internal/apple": ["command/adamic", "compiler/lower"]}),
+                   "command/adamic/main.go": "package main\n", "compiler/ir/ir.go": "package ir\n",
                    "internal/apple/apple.go": "package apple\n", "compiler/lower/lower.go": "package lower\n",
                    "internal/unrelated/unrelated.go": "package unrelated\n", "examples/apple/app.a": "const x = 1\n",
                    "examples/apple/refused.a": "// a-check: refused no-any\nconst x: any = 1\n", "examples/apple/exempt/vendored.a": "vendored\n",
@@ -1846,12 +1846,12 @@ class DarwinLegs(unittest.TestCase):
         code, printed = self.digestMode(tip)
         self.assertIsNone(code)
         self.assertRegex(printed, r"^[0-9a-f]{64}\n$")
-        # The listing named ./internal/apple/... and then internal/apple's declared compilers, so cmd/adamic is a dir line.
+        # The listing named ./internal/apple/... and then internal/apple's declared compilers, so command/adamic is a dir line.
         self.assertEqual(self.commands[-1], self.declaredCommand)
         digest = printed.strip()
         lines = sorted(["100644 %s %s\n" % (self.objectAt(tip, path), path)
                         for path in ("internal/apple/apple.go", "examples/apple/app.a", "examples/apple/refused.a", "examples/apple/exempt/vendored.a")]
-                       + ["dir %s %s\n" % (directory, self.objectAt(tip, directory)) for directory in ("internal/apple", "compiler/lower", "cmd/adamic")]
+                       + ["dir %s %s\n" % (directory, self.objectAt(tip, directory)) for directory in ("internal/apple", "compiler/lower", "command/adamic")]
                        + ["file %s %s\n" % (path, self.objectAt(tip, path)) for path in ("go.mod", "go.sum")])
         self.assertEqual(digest, hashlib.sha256("".join(lines).encode()).hexdigest())
         gate, status, result = self.gate(base=base)
@@ -1903,7 +1903,7 @@ class DarwinLegs(unittest.TestCase):
         self.record(tip)
         self.assertEqual(run.darwinLegFor(self.tree, self.sha, self.tree)[0], tip + ".json")
         # A refusal names the whole command that ran, the declared compilers among its patterns.
-        words = "GOOS=darwin GOARCH=arm64 CGO_ENABLED=1 GOFLAGS=-mod=readonly go list -deps -test -f {{.Dir}} ./internal/apple/... ./cmd/adamic ./compiler/lower"
+        words = "GOOS=darwin GOARCH=arm64 CGO_ENABLED=1 GOFLAGS=-mod=readonly go list -deps -test -f {{.Dir}} ./internal/apple/... ./command/adamic ./compiler/lower"
         stderr = "go: updates to go.mod needed\n\tgo mod tidy\nthird\nfourth\nfifth\nsixth, past the first lines\n"
         for why, listed, refusal in (
                 ("go list failing", subprocess.CompletedProcess([], 1, "", stderr),
@@ -1961,7 +1961,7 @@ class DarwinLegs(unittest.TestCase):
         self.closure = ("internal/apple", "compiler/lower", "internal/vendored", "internal/vendored/inner")
         lines = sorted(["100644 %s %s\n" % (self.objectAt(linked, path), path)
                         for path in ("internal/apple/apple.go", "examples/apple/app.a", "examples/apple/refused.a", "examples/apple/exempt/vendored.a")]
-                       + ["dir %s %s\n" % (directory, self.objectAt(linked, directory)) for directory in ("internal/apple", "compiler/lower", "cmd/adamic")]
+                       + ["dir %s %s\n" % (directory, self.objectAt(linked, directory)) for directory in ("internal/apple", "compiler/lower", "command/adamic")]
                        + ["dir internal/vendored %s\n" % self.main]
                        + ["file %s %s\n" % (path, self.objectAt(linked, path)) for path in ("go.mod", "go.sum")])
         self.assertEqual(run.darwinPathsDigest(self.tree, linked, self.tree), hashlib.sha256("".join(lines).encode()).hexdigest())
@@ -1971,10 +1971,10 @@ class DarwinLegs(unittest.TestCase):
         self.assertNotEqual(run.darwinPathsDigest(self.tree, moved, self.tree), self.digestAt(linked))
 
     def test_main_moving_the_declared_compiler_is_red(self):
-        # The dir lines of the declared compilers: internal/apple's tests build cmd/adamic and run it, a main package go
+        # The dir lines of the declared compilers: internal/apple's tests build command/adamic and run it, a main package go
         # list -deps of ./internal/apple/... never names, so only the map's declaration puts it in the listing.
         rules = run.executorMap(self.tree)[0]
-        base, tip = self.candidate(("cmd/adamic/main.go", "package main\n\nvar Moved = 1\n"))
+        base, tip = self.candidate(("command/adamic/main.go", "package main\n\nvar Moved = 1\n"))
         self.assertEqual(run.darwinEntries(run.commitEntries(self.tree, self.sha), rules), run.darwinEntries(run.commitEntries(self.tree, tip), rules))
         self.record(tip)
         self.assertEqual(self.commands[-1], self.declaredCommand)
@@ -1992,16 +1992,16 @@ class DarwinLegs(unittest.TestCase):
         base = run.darwinClosureCommand()
         self.assertEqual(base, ["go", "list", "-deps", "-test", "-f", "{{.Dir}}", "./internal/apple/..."])
         for why, toolsMap, treeMap, command in (
-                ("the tools' declaration alone", self.mapOf({"internal/apple": ["cmd/adamic", "compiler/lower"]}),
+                ("the tools' declaration alone", self.mapOf({"internal/apple": ["command/adamic", "compiler/lower"]}),
                  self.mapOf({"bench": ["compiler/ir"]}), self.declaredCommand),
-                ("a declaration the tree adds joins it", self.mapOf({"internal/apple": ["cmd/adamic", "compiler/lower"]}),
-                 self.mapOf({"internal/apple/generate": ["compiler/ir", "cmd/adamic"], "internal/applesauce": ["internal/unrelated"]}),
-                 base + ["./cmd/adamic", "./compiler/ir", "./compiler/lower"]),
-                ("the tree's declaration over the tools'", self.mapOf({"internal/apple": ["cmd/adamic", "compiler/lower"]}),
+                ("a declaration the tree adds joins it", self.mapOf({"internal/apple": ["command/adamic", "compiler/lower"]}),
+                 self.mapOf({"internal/apple/generate": ["compiler/ir", "command/adamic"], "internal/applesauce": ["internal/unrelated"]}),
+                 base + ["./command/adamic", "./compiler/ir", "./compiler/lower"]),
+                ("the tree's declaration over the tools'", self.mapOf({"internal/apple": ["command/adamic", "compiler/lower"]}),
                  self.mapOf({"internal/apple": ["compiler/ir"]}), base + ["./compiler/ir"]),
-                ("the tree's map alone", None, self.mapOf({"internal/apple": ["cmd/adamic"]}), base + ["./cmd/adamic"]),
+                ("the tree's map alone", None, self.mapOf({"internal/apple": ["command/adamic"]}), base + ["./command/adamic"]),
                 # No internal/apple package declared: the listing is ./internal/apple/... alone, the map-less shape.
-                ("no internal/apple package declared", self.mapOf({"bench": ["cmd/adamic"]}), self.mapOf({"internal/applesauce": ["compiler/ir"]}), base)):
+                ("no internal/apple package declared", self.mapOf({"bench": ["command/adamic"]}), self.mapOf({"internal/applesauce": ["compiler/ir"]}), base)):
             with self.subTest(why):
                 tools, sha = self.toolsWith(toolsMap), self.mapCommit(treeMap)
                 run.darwinPathsDigest(self.tree, sha, tools)
@@ -2010,15 +2010,15 @@ class DarwinLegs(unittest.TestCase):
     def test_a_compiler_map_that_can_t_be_read_is_refused_and_the_darwin_phase_red(self):
         # The raise before the listing: a map that can't be read never yields a digest computed without the compilers.
         cannot = "the compiler dependency map can't be read, so the compilers the darwin leg builds can't be listed: "
-        good = self.mapOf({"internal/apple": ["cmd/adamic"]})
+        good = self.mapOf({"internal/apple": ["command/adamic"]})
         for why, toolsMap, treeMap, refusal in (
                 ("the tree's map isn't JSON", good, "{", cannot),
-                ("the tree's map isn't the tools' version", good, self.mapOf({"internal/apple": ["cmd/adamic"]}, version=2),
+                ("the tree's map isn't the tools' version", good, self.mapOf({"internal/apple": ["command/adamic"]}, version=2),
                  cannot + "invalid compiler dependency map: %s in %s" % (run.compilerDependenciesPath, self.tree)),
                 ("a map that isn't version 1", self.mapOf({}, version=2), None, cannot + "invalid compiler dependency map: " + run.compilerDependenciesPath),
                 ("no map in either", None, None, cannot + "invalid compiler dependency map: no " + run.compilerDependenciesPath),
-                ("internal/apple's compilers aren't a list", good, self.mapOf({"internal/apple": "cmd/adamic"}),
-                 "the compiler dependency map's internal/apple isn't a list of directories: 'cmd/adamic'")):
+                ("internal/apple's compilers aren't a list", good, self.mapOf({"internal/apple": "command/adamic"}),
+                 "the compiler dependency map's internal/apple isn't a list of directories: 'command/adamic'")):
             with self.subTest(why):
                 tools, sha = self.toolsWith(toolsMap), self.mapCommit(treeMap)
                 del self.commands[:]
@@ -3185,7 +3185,7 @@ class ReverseDependencies(unittest.TestCase):
         path = os.path.join(self.tree, "stage1/new/probe_test.go")
         os.makedirs(os.path.dirname(path))
         with open(path, "w") as handle:
-            handle.write('package new\nvar command = "cmd/adamic"\n')
+            handle.write('package new\nvar command = "command/adamic"\n')
         realRun(["git", "-C", self.tree, "add", "."], check=True)
         with self.assertRaisesRegex(ValueError, "census.*stage1/new/probe_test.go"):
             self.gate.touched(["compiler/load/load.go", "stage1/new/probe_test.go"])
@@ -3212,7 +3212,7 @@ class ReverseDependencies(unittest.TestCase):
         path = os.path.join(self.tree, "stage1/old/probe_test.go")
         os.makedirs(os.path.dirname(path))
         with open(path, "w") as handle:
-            handle.write('package old\nvar command = "cmd/adamic"\n')
+            handle.write('package old\nvar command = "command/adamic"\n')
         realRun(["git", "-C", self.tree, "add", "."], check=True)
         try:
             self.gate.touched(["compiler/load/load.go"])
@@ -3958,8 +3958,8 @@ class DarwinVet(unittest.TestCase):
         self.tree = os.path.join(self.directory, "tree")
         self.sources = {
             "go.mod": "module " + run.module + "\n\ngo 1.24\n",
-            run.compilerDependenciesPath: json.dumps({"version": 1, "packages": {"internal/apple": ["cmd/adamic"]}}),
-            "cmd/adamic/main.go": "package main\n\nfunc main() {}\n",
+            run.compilerDependenciesPath: json.dumps({"version": 1, "packages": {"internal/apple": ["command/adamic"]}}),
+            "command/adamic/main.go": "package main\n\nfunc main() {}\n",
             "internal/apple/apple.go": "package apple\n\n// Resolve is what the darwin-only witness calls.\nfunc Resolve() int { return 1 }\n",
             "internal/apple/witness_test.go": "//go:build darwin\n\npackage apple\n\nimport \"testing\"\n\nfunc TestWitness(t *testing.T) { _ = Resolve() }\n",
             # A darwin-only test outside the leg's closure, and a file every platform but darwin builds, in one package.
@@ -4003,7 +4003,7 @@ class DarwinVet(unittest.TestCase):
                          ["internal/apple/witness_test.go", "internal/other/lock_other.go", "internal/other/moves_darwin_test.go"])
 
     def test_the_vet_takes_the_leg_its_compilers_and_each_darwin_only_package(self):
-        self.assertEqual(run.darwinVetPatterns(self.tree, self.tree), ["./internal/apple/...", "./cmd/adamic", "./internal/other"])
+        self.assertEqual(run.darwinVetPatterns(self.tree, self.tree), ["./internal/apple/...", "./command/adamic", "./internal/other"])
 
     def test_a_darwin_only_file_that_doesn_t_compile_is_red_naming_it_where_a_linux_vet_is_green(self):
         gate = self.vet()
@@ -4032,7 +4032,7 @@ class DarwinVet(unittest.TestCase):
         self.assertEqual(inputs["packages"], [])
         # A change to the darwin-only test outside the leg's closure moves the key, since its directory is a path the
         # planner hashes by git ls-files -s; internal/plain, outside both, never does.
-        for path in (":(literal)internal/apple", ":(literal)cmd/adamic", ":(literal)internal/other", ":(literal)go.mod"):
+        for path in (":(literal)internal/apple", ":(literal)command/adamic", ":(literal)internal/other", ":(literal)go.mod"):
             self.assertIn(path, inputs["paths"])
         self.assertNotIn(":(literal)internal/plain", inputs["paths"])
         self.assertNotIn(".", inputs["paths"])
@@ -4110,7 +4110,7 @@ class PhaseInputs(unittest.TestCase):
         self.assertEqual(commands[0][-1], "./compiler/native")
         inputs = run.phaseInputs(self.tree, "wasi " + fixture, True)["inputs"]
         self.assertIn(run.module + "/compiler/native", inputs["packages"])
-        self.assertIn(run.module + "/cmd/adamic", inputs["packages"])
+        self.assertIn(run.module + "/command/adamic", inputs["packages"])
         # go test's working directory is compiler/native, whose test resolves ../..
         # to the repository for compiler/Node commands. Node reads hooks and fixture siblings.
         for path in (fixture, os.path.dirname(fixture) + "/sibling.ts",
@@ -4896,27 +4896,27 @@ class CensusLaunchers(unittest.TestCase):
         self.census(source, self.declared)
 
     def test_cohere_harness_commands_are_no_reference_to_the_compiler(self):
-        # Cohere's finding on #1byp10f: cmd/adamic matched cohere's cmd/adamic_<name> commands by prefix, so a launcher
+        # Cohere's finding on #1byp10f: command/adamic matched cohere's cmd/adamic_<name> commands by prefix, so a launcher
         # running one was refused as running the compiler. The bound keeps every real reference. Mutant: the bare prefix
         # (the harness command refused).
         self.census(self.launcher % 'exec.Command("go", "run", "./cmd/adamic_path", "x")', self.declared)
         self.census(self.launcher % 'exec.Command("go", "build", "github.com/system-inc/cohere/cmd/adamic_helper_oracle")', self.declared)
-        for reference in ('"./cmd/adamic"', '"github.com/system-inc/adamic/cmd/adamic/internal"', '"go run ./cmd/adamic c x.ts"',
-                          'path := "cmd/adamic"', 'x := `cmd/adamic`', "// cmd/adamic\n"):
+        for reference in ('"./command/adamic"', '"github.com/system-inc/adamic/command/adamic/internal"', '"go run ./command/adamic c x.ts"',
+                          'path := "command/adamic"', 'x := `command/adamic`', "// command/adamic\n"):
             self.assertIsNotNone(run.compilerMarker.search(reference), reference)
-        self.refused(self.launcher % 'exec.Command("go", "run", "./cmd/adamic", "c", "x.ts")', "references the compiler (cmd/adamic)")
+        self.refused(self.launcher % 'exec.Command("go", "run", "./command/adamic", "c", "x.ts")', "references the compiler (command/adamic)")
 
     def test_another_command_or_a_possessive_is_no_reference_to_the_compiler(self):
-        # Seats' tables on #8v9f77x and #mgvwehq: parallel.go:5 names cmd/adamic-gate/parallelcensus and repowalk.go:6
-        # says cmd/adamic's, and the bound at a word character took both for the compiler. Mutant: the old bound
+        # Seats' tables on #8v9f77x and #mgvwehq: parallel.go:5 names command/adamic_gate/parallelcensus and repowalk.go:6
+        # says command/adamic's, and the bound at a word character took both for the compiler. Mutant: the old bound
         # (?![A-Za-z0-9_]) back, both refused.
-        for text in ("// cmd/adamic-gate/parallelcensus reads this\n", "// cmd/adamic's walk\n", '"cmd/adamic-gate"'):
+        for text in ("// command/adamic_gate/parallelcensus reads this\n", "// command/adamic's walk\n", '"command/adamic_gate"'):
             self.assertIsNone(run.compilerMarker.search(text), text)
         # Every launch spelling still names it (Adamic Loom's must on #r2a9vd4): a backslash in a Go string holding
         # generated source, a shell's ' and ;, a newline, as the old bound read them. Mutant: the lookahead
         # (?=["`/\s]|$), the backslash, the quote and the semicolon missed.
-        for reference in ("// go run ./cmd/adamic\n", "cmd/adamic", '"./cmd/adamic"', "x := `./cmd/adamic`",
-                          '"go run ./cmd/adamic\\nx"', '"./cmd/adamic\\"', "sh -c 'go run ./cmd/adamic'", "go run ./cmd/adamic; echo"):
+        for reference in ("// go run ./command/adamic\n", "command/adamic", '"./command/adamic"', "x := `./command/adamic`",
+                          '"go run ./command/adamic\\nx"', '"./command/adamic\\"', "sh -c 'go run ./command/adamic'", "go run ./command/adamic; echo"):
             self.assertIsNotNone(run.compilerMarker.search(reference), reference)
 
     def test_a_launcher_that_runs_the_compiler_is_refused(self):

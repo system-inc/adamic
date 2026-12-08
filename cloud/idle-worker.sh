@@ -18,8 +18,8 @@ git -C ~/idle/tree fetch -q origin main "$sha"
 git -C ~/idle/tree checkout -q --detach "$sha"
 git -C ~/idle/tree submodule update -q --init --recursive
 cd ~/idle/tree
-go build -o "$out/adamic-fuzz" ./cmd/adamic-fuzz
-go build -o "$out/adamic-reduce" ./cmd/adamic-reduce
+go build -o "$out/adamic-fuzz" ./command/adamic_fuzz
+go build -o "$out/adamic-reduce" ./command/adamic_reduce
 code=0
 # Half the box's CPUs (8 on Chonchon): -parallel 1 fuzzed 942 programs in 40 minutes there, and 14 at
 # once was where Chonchon's clang crashed under load (Oct 8). ADAMIC_IDLE_PARALLEL overrides it.
