@@ -3,8 +3,11 @@
 //
 //   - DarwinVet (vet.go): go vet of the darwin build over the leg's packages and each darwin-only file's, so a
 //     darwin-only file that doesn't compile is the change's red where it lands.
+//   - Darwin (record.go): a change touching a darwin path passes on a pool Mac's leg recorded at the change's
+//     darwinPaths (darwin_paths.go), read from records the runner lays outside the tree (leg_record.go).
 //
-// listing.go holds what the darwin steps share: the leg's packages and the tree's darwin-only files.
+// listing.go holds what the darwin steps share: the leg's packages and the tree's darwin-only files. The darwin verbs
+// a hand writing a record runs (darwin-paths, darwin-a-paths) read ReadPathsDigest and ReadAPaths.
 package darwin
 
 // legPattern is the darwin leg's own packages as a go pattern: what the pool Mac's go test runs.

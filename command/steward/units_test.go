@@ -29,14 +29,17 @@ var conditionalSteps = []string{
 	catalog.ApplyName,
 	workers.WorkersName,
 	a_check.ACheckName,
+	darwin.DarwinName,
 }
 
-// unitsTree is a base that gives each conditional step something to ask about: a go.mod for projectAt, an executor
-// rule for workers and an a-check exemption, the catalog's checker and an undo patch whose target is a Go file in a
-// package.
+// unitsTree is a base that gives each conditional step something to ask about: a go.mod for projectAt, executor rules
+// for workers and darwin and an a-check exemption, the catalog's checker and an undo patch whose target is a Go file
+// in a package.
 var unitsTree = map[string]string{
-	"go.mod":                  "module example.invalid/standin\n\ngo 1.27\n",
-	reads_lines.ExecutorsPath: "workers         workers/*\na-check-exempt  evidence/*.a\n",
+	"go.mod": "module example.invalid/standin\n\ngo 1.27\n",
+	reads_lines.ExecutorsPath: "workers         workers/*\n" +
+		"a-check-exempt  evidence/*.a\n" +
+		"darwin          internal/apple/*\n",
 	"verify/catalog/check.sh": "echo check\n",
 	"verify/catalog/01-x.patch": "--- a/library/shape.go\n+++ b/library/shape.go\n" +
 		"@@ -1 +1 @@\n-package shape\n+package x\n",
@@ -46,8 +49,9 @@ var unitsTree = map[string]string{
 }
 
 // askingEveryStep is a change to unitsTree that gives every conditional step work: a Go file cohere judges that is an
-// undo patch's target, the catalog's checker, a workers script, and a .a program outside every package.
+// undo patch's target, the catalog's checker, a workers script, a .a program outside every package, and a darwin path.
 var askingEveryStep = map[string]string{
+	"internal/apple/apple.go":    "package apple\n",
 	"programs/new.a":             "console.log(\"new\");\n",
 	"library/shape.go":           "package shape\n\nconst moved = 1\n",
 	"verify/catalog/check.sh":    "echo checked\n",
@@ -135,6 +139,7 @@ func TestUnitsVerbListsEveryVerifyStepTheChangeAsks(test *testing.T) {
 		catalog.ApplyName:            catalog.ApplyInputs,
 		workers.WorkersName:          workers.WorkersInputs,
 		a_check.ACheckName:           a_check.ACheckInputs,
+		darwin.DarwinName:            darwin.DarwinInputs,
 	}
 	for _, unit := range units {
 		want, isDeclared := declared[unit]
@@ -195,6 +200,48 @@ func TestUnitsVerbListsACheckForAProgramOutsideEveryPackage(test *testing.T) {
 		units, _, _ := listedUnits(test, repository.Root, map[string]string{}, "--base", base, "--sha", candidate)
 		if got := slices.Contains(units, a_check.ACheckName); got != example.want {
 			test.Errorf("%s: units listed %s %t, want %t: %v", example.name, a_check.ACheckName, got, example.want,
+				units)
+		}
+	}
+}
+
+// A change touching a path the base's rules give to darwin, at either side, or executors.txt itself while those rules
+// name darwin, lists Darwin, and a change to no darwin path doesn't. Mutant: Darwin listed for every change, and the
+// README's edit lists it.
+func TestUnitsVerbListsDarwinForADarwinPath(test *testing.T) {
+	test.Parallel()
+	for _, example := range []struct {
+		name    string
+		files   map[string]string
+		removed []string
+		want    bool
+	}{
+		{
+			name:  "a darwin path edited",
+			files: map[string]string{"internal/apple/old.go": "package apple\n\nconst edited = 1\n"},
+			want:  true,
+		},
+		{
+			name:    "a darwin path deleted",
+			files:   map[string]string{},
+			removed: []string{"internal/apple/old.go"},
+			want:    true,
+		},
+		{name: "the rules changed", files: map[string]string{
+			reads_lines.ExecutorsPath: unitsTree[reads_lines.ExecutorsPath] + "inert           *.md\n",
+		}, want: true},
+		{name: "no darwin path", files: map[string]string{"README.md": "standin, read\n"}},
+	} {
+		repository := gate_fixture.NewRepository(test)
+		tree := map[string]string{"internal/apple/old.go": "package apple\n"}
+		for name, content := range unitsTree {
+			tree[name] = content
+		}
+		base := repository.Commit(tree)
+		candidate := repository.Commit(example.files, example.removed...)
+		units, _, _ := listedUnits(test, repository.Root, map[string]string{}, "--base", base, "--sha", candidate)
+		if got := slices.Contains(units, darwin.DarwinName); got != example.want {
+			test.Errorf("%s: units listed %s %t, want %t: %v", example.name, darwin.DarwinName, got, example.want,
 				units)
 		}
 	}
@@ -280,7 +327,8 @@ func TestUnitsVerbRefusesAChangeItCantList(test *testing.T) {
 		{root: repository.Root, arguments: []string{"--base", base, "--candidate", "HEAD"}, says: "-candidate"},
 		{root: repository.Root, arguments: []string{"--base", base, "HEAD"}, says: "and was also given HEAD"},
 		{root: repository.Root, arguments: []string{"--base", "--sha"}, says: "would read as an option"},
-		{root: broken.Root, arguments: []string{"--base", brokenBase}, says: "Workers can't say"},
+		// Darwin is the first step in verify's order whose question reads the base's executor rules.
+		{root: broken.Root, arguments: []string{"--base", brokenBase}, says: "Darwin can't say"},
 	} {
 		ran := runVerb(example.root, map[string]string{}, realProjectVerbTools,
 			append([]string{unitsVerb}, example.arguments...)...)

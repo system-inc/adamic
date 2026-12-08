@@ -11,6 +11,8 @@
 //	go run ./command/steward renames [--base <sha>] [--candidate <sha>]   every line still naming a moved path
 //	go run ./command/steward records [--base <sha>] [--candidate <sha>]   every file a public push could read as data
 //	go run ./command/steward units [--base <sha>] [--sha <sha>]           the steps the change runs, with their inputs
+//	go run ./command/steward darwin-paths [--base <sha>] [--sha <sha>]    the darwinPaths a darwin leg's record names
+//	go run ./command/steward darwin-a-paths [--base <sha>] [--sha <sha>]  the .a files a darwin record's aCheck covers
 package main
 
 import (
@@ -97,6 +99,12 @@ func projectAt(root string) (steward.Project, error) {
 					Description: darwin.VetDescription,
 				},
 				{
+					Name:        darwin.DarwinName,
+					Phase:       report.PhaseCheck,
+					Run:         darwin.Darwin,
+					Description: darwin.DarwinDescription,
+				},
+				{
 					Name:        cohere_check.CohereCheckName,
 					Phase:       report.PhaseTest,
 					Run:         cohere_check.CohereCheck,
@@ -127,8 +135,9 @@ func projectAt(root string) (steward.Project, error) {
 					Description: workers.WorkersDescription,
 				},
 			},
-			// The door's DarwinVet asks for no module fetched (run.py's --fast-check-darwin-vet).
-			Flags: []steward.Flag{darwin.OfflineFlag},
+			// The door's DarwinVet asks for no module fetched (run.py's --fast-check-darwin-vet), and Darwin reads the
+			// records the runner lays outside the tree.
+			Flags: []steward.Flag{darwin.OfflineFlag, darwin.RecordsFlag},
 		},
 		Generate: &steward.Command{Steps: []steward.Step{
 			{Name: "Generated", Phase: report.PhaseBuild, Run: generate, Description: generateDescription},
