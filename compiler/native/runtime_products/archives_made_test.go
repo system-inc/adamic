@@ -108,16 +108,16 @@ func TestOracleMakesNoArchiveOfItsOwn(test *testing.T) {
 	}
 }
 
-// cmd/adamic makes no runtime archive of its own, as internal/oracle makes none (TestOracleMakesNoArchiveOfItsOwn): the
-// one only it reads, its debug build's, is asked of CommandArchive and built here, lean, and each it shares is found by
-// build_cache.BuiltElsewhere, built by its owner. Its debug archive was built there with build_cache.Product, keyed by
-// cmd/adamic's whole test binary, the compiler with it, so nearly every compiler change rebuilt it. The scan itself is
-// held on a file of its own holding that old build. Mutant: cmd/adamic's debug archive built with build_cache.Product
-// again.
+// command/adamic makes no runtime archive of its own, as internal/oracle makes none (TestOracleMakesNoArchiveOfItsOwn):
+// the one only it reads, its debug build's, is asked of CommandArchive and built here, lean, and each it shares is
+// found by build_cache.BuiltElsewhere, built by its owner. Its debug archive was built there with build_cache.Product,
+// keyed by command/adamic's whole test binary, the compiler with it, so nearly every compiler change rebuilt it. The
+// scan itself is held on a file of its own holding that old build. Mutant: command/adamic's debug archive built with
+// build_cache.Product again.
 func TestCommandMakesNoArchiveOfItsOwn(test *testing.T) {
 	test.Parallel()
 	findings, asked, archivesMadeInError := archivesMadeIn(
-		filepath.Join(repositoryRoot(test), "cmd", "adamic"),
+		filepath.Join(repositoryRoot(test), "command", "adamic"),
 		"CommandArchive",
 	)
 	if archivesMadeInError != nil {
@@ -125,13 +125,13 @@ func TestCommandMakesNoArchiveOfItsOwn(test *testing.T) {
 	}
 	if len(findings) > 0 {
 		test.Errorf(
-			"cmd/adamic builds a runtime archive of its own, keyed by its test binary rather than runtime_products' lean recipe:\n%s",
+			"command/adamic builds a runtime archive of its own, keyed by its test binary rather than runtime_products' lean recipe:\n%s",
 			strings.Join(findings, "\n"),
 		)
 	}
 	if asked == 0 {
 		test.Error(
-			"no file of cmd/adamic asks CommandArchive for its debug build's archive, so the scan read nothing it should",
+			"no file of command/adamic asks CommandArchive for its debug build's archive, so the scan read nothing it should",
 		)
 	}
 	fixture := test.TempDir()
@@ -151,7 +151,7 @@ func TestCommandMakesNoArchiveOfItsOwn(test *testing.T) {
 		"CommandArchive",
 	); archivesMadeInError != nil || len(found) != 1 {
 		test.Errorf(
-			"the scan of cmd/adamic's old debug archive build found %q (%v), want its one request.Build",
+			"the scan of command/adamic's old debug archive build found %q (%v), want its one request.Build",
 			found,
 			archivesMadeInError,
 		)

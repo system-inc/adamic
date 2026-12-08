@@ -8,7 +8,7 @@ From the repository root, after `bash cloud/setup.sh` and sourcing its tool envi
 
 ```sh
 go build -buildmode=c-archive -o /tmp/tsgo.a ./bridge/typescript_go/archive
-go build -o /tmp/adamic ./cmd/adamic
+go build -o /tmp/adamic ./command/adamic
 /tmp/adamic build bridge/typescript_go/testdata/queries.a -o /tmp/queries --tsgo /tmp/tsgo.a
 ```
 

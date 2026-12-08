@@ -75,7 +75,7 @@ for form, file, before, after in rewrites:
     node_command = ['node', '--disable-warning=ExperimentalWarning', 'oracle/node.mjs', str(target)]
     node = subprocess.run(node_command, cwd=args.main, capture_output=True, timeout=60)
     binary = args.output / (file + '.bin')
-    command = ['go', 'run', './cmd/adamic', 'build', str(target), '-o', str(binary)]
+    command = ['go', 'run', './command/adamic', 'build', str(target), '-o', str(binary)]
     build = subprocess.run(command, cwd=args.main, capture_output=True, timeout=180)
     diagnostic = (build.stdout + build.stderr).decode()
     outcome = 'Compiles' if build.returncode == 0 else 'NotYet' if "stage 0 can't lower" in diagnostic else 'Refused' if 'Adamic 0.1 refuses' in diagnostic else 'Checker'

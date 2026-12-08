@@ -15,13 +15,13 @@ import (
 	"github.com/system-inc/adamic/internal/reads_lines"
 )
 
-// Each test builds a tree in a repository of its own (gate_fixture): a module of a few lines whose ./cmd/adamic builds
-// from the standard library alone, and workers scripts of a line or two that pass, fail or don't parse as the test
-// wants. A test whose step runs a tool runs through gate_fixture.EachRunner: replaying what the real go and node said
-// over the same tree, recorded in testdata/tool_runs, and, with `ADAMIC_STEWARD_REAL_TOOLS=1`, running the machine's
-// own, handed gate_fixture's GoVariables, so go builds the module from itself and fetches nothing. A replay is strict,
-// so a step that runs another script, in another order, or one past the first red, fails the test as surely as one
-// that reads an exit wrong. A test whose step should run no tool hands a runner that runs none.
+// Each test builds a tree in a repository of its own (gate_fixture): a module of a few lines whose ./command/adamic
+// builds from the standard library alone, and workers scripts of a line or two that pass, fail or don't parse as the
+// test wants. A test whose step runs a tool runs through gate_fixture.EachRunner: replaying what the real go and node
+// said over the same tree, recorded in testdata/tool_runs, and, with `ADAMIC_STEWARD_REAL_TOOLS=1`, running the
+// machine's own, handed gate_fixture's GoVariables, so go builds the module from itself and fetches nothing. A replay
+// is strict, so a step that runs another script, in another order, or one past the first red, fails the test as surely
+// as one that reads an exit wrong. A test whose step should run no tool hands a runner that runs none.
 
 // fixtureRules is the base's executors.txt: a comment, a mode, an allow line, a reads line and an a-check exemption,
 // none of them a rule, then rules whose order decides each path's executor. Markdown is inert before any workers rule
@@ -59,13 +59,13 @@ const handlerScript = "import { statSync } from \"node:fs\";\n" +
 // tornScript is a harness node can't parse: its line 3 closes a block nothing opened.
 const tornScript = "export function measure() {\n\treturn 1;\n}}\n"
 
-// fixtureTree is a base's files: the rules given, a module whose ./cmd/adamic builds, the workers' scripts, each
+// fixtureTree is a base's files: the rules given, a module whose ./command/adamic builds, the workers' scripts, each
 // passing, and the harnesses beside them.
 func fixtureTree(rules string) map[string]string {
 	return map[string]string{
 		reads_lines.ExecutorsPath:   rules,
 		"go.mod":                    "module standin\n\ngo 1.22\n",
-		"cmd/adamic/main.go":        "package main\n\nfunc main() {}\n",
+		"command/adamic/main.go":    "package main\n\nfunc main() {}\n",
 		verifyScript:                passingScript,
 		replayAllScript:             passingScript,
 		verifyHandlerScript:         handlerScript,
@@ -162,7 +162,7 @@ func TestWorkersRunsTheSuiteInOrderForAChangedTransport(test *testing.T) {
 			test.Errorf("verify-handler.mjs was handed %q, want the adamic the step built\n%s", adamic, run.Said())
 		}
 		want := []string{
-			"Workers: go build ./cmd/adamic exited 0",
+			"Workers: go build ./command/adamic exited 0",
 			"Workers: node workers/compute/verify.mjs exited 0",
 			"Workers: node workers/replay-all.mjs exited 0",
 			"Workers: node workers/compute/verify-handler.mjs " + adamicArgument(said) + " exited 0",

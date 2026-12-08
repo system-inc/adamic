@@ -95,7 +95,7 @@ ShaPattern = re.compile(r"[0-9a-f]{40}\Z")
 DefinitionsRead = {
     "productionGo": "a .go file not ending _test.go",
     "compilerProduction": "productionGo under compiler/lower/, compiler/ir/, internal/flow/, compiler/native/ (outside "
-                          "compiler/native_runtime/), compiler/javascript/, compiler/load/, cmd/adamic/",
+                          "compiler/native_runtime/), compiler/javascript/, compiler/load/, command/adamic/",
     "fresh": "a job counts only when its commit is the head's own sha, and its base (for a paired job) is main's tip at "
              "submit, or a main commit with no change under compiler/lower, compiler/ir, internal/flow, compiler/native "
              "or compiler/load since",
@@ -119,7 +119,7 @@ DefinitionsRead = {
                 "nor changed the expression's operands or their types, only moved them; otherwise it's new",
 }
 CompilerProductionPrefixes = ("compiler/lower/", "compiler/ir/", "internal/flow/", "compiler/native/",
-                              "compiler/javascript/", "compiler/load/", "cmd/adamic/")
+                              "compiler/javascript/", "compiler/load/", "command/adamic/")
 # fresh's directories: a change under one of them between a paired job's base and main's tip makes the job stale.
 FreshDirectories = ("compiler/lower", "compiler/ir", "internal/flow", "compiler/native", "compiler/load")
 

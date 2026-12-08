@@ -138,7 +138,7 @@ PREDICATES_TYPESCRIPT=/path/to/typescript/lib/typescript.js node stage3/fixtures
 python3 stage3/fixtures/predicates/record.py > /tmp/predicates-record.log 2>&1
 python3 stage3/fixtures/predicates/verify.py /path/to/sites.json --mutants > /tmp/predicates-verify.log 2>&1
 node --disable-warning=ExperimentalWarning oracle/node.mjs stage3/fixtures/predicates/01_identifier.a > /tmp/predicates-node.log 2>&1
-go run ./cmd/adamic build stage3/fixtures/predicates/01_identifier.a -o /tmp/predicates-native > /tmp/predicates-stage0.log 2>&1
+go run ./command/adamic build stage3/fixtures/predicates/01_identifier.a -o /tmp/predicates-native > /tmp/predicates-stage0.log 2>&1
 ```
 
 The wrong-kind mutant changes only `isIdentifier`'s comparison from Identifier

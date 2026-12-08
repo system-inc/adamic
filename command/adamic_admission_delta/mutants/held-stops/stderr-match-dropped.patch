@@ -1,0 +1,12 @@
+diff --git a/command/adamic_admission_delta/held_stop_list.go b/command/adamic_admission_delta/held_stop_list.go
+--- a/command/adamic_admission_delta/held_stop_list.go
++++ b/command/adamic_admission_delta/held_stop_list.go
+@@ -17,7 +17,7 @@
+ 	for _, stop := range list.Stops {
+ 		if stop.Path == path {
+ 			stderr := strings.ReplaceAll(stop.Stderr, "{root}", root)
+-			return stderr == native.Stderr && stderr == javascript.Stderr
++			return stderr == stderr
+ 		}
+ 	}
+ 	return false

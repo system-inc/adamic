@@ -2,7 +2,7 @@
 set -euo pipefail
 unit=$(cd "$(dirname "$0")" && pwd)
 repo=${CENSUS_COMPILER_REPO:-$(git -C "$unit" rev-parse --show-toplevel)}
-package=${CENSUS_PACKAGE:-cmd/adamic-meter}
+package=${CENSUS_PACKAGE:-command/adamic_meter}
 tree=$(cd "$1" && pwd)
 mkdir -p "$2"
 out=$(cd "$2" && pwd)

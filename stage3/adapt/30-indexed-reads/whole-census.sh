@@ -24,12 +24,12 @@ assert expected == after, 'loader options drift from the pinned meter'
 (out / 'meter-load.go').write_text(original.replace(before, after))
 (out / 'overlay.json').write_text(json.dumps({'Replace': {
     str(repo / 'compiler/load/load.go'): str(out / 'meter-load.go'),
-    str(repo / 'cmd/adamic-meter/indexed_reads_export_test.go'): str(unit / 'census-export.go.txt'),
+    str(repo / 'command/adamic_meter/indexed_reads_export_test.go'): str(unit / 'census-export.go.txt'),
 }}))
 PY
 cd "$repo"
 ADAMIC_INDEXED_ROOT="$tree/src/compiler" ADAMIC_INDEXED_OUT="$out/all-diagnostics.json" \
-    go test -overlay="$out/overlay.json" ./cmd/adamic-meter -run '^TestIndexedReadsCensus$' -count=1 -v > "$out/export.log" 2>&1
+    go test -overlay="$out/overlay.json" ./command/adamic_meter -run '^TestIndexedReadsCensus$' -count=1 -v > "$out/export.log" 2>&1
 python3 - "$out" "$3" <<'PY' > "$out/counts.log" 2>&1
 import json, re, sys
 from pathlib import Path

@@ -160,7 +160,7 @@ fi
 "$tools/bin/node" --version
 step "node ready"
 # Stock tsc, TypeScript 6.0.3 as cohere's checks pin it: library's test262 runner starts it as an oracle
-# (cmd/adamic-test262/typescript.go, exec.LookPath("tsc")), so a missing or other tsc fails setup, never a skipped test.
+# (command/adamic_test262/typescript.go, exec.LookPath("tsc")), so a missing or other tsc fails setup, never a skipped test.
 typescriptVersion=6.0.3
 if ! PATH="$tools/bin:$PATH" tsc --version 2> /dev/null | grep -qx "Version $typescriptVersion"; then
 	# Downloaded whole and checked against its pinned digest before anything unpacks, then staged and renamed in, so a
@@ -327,9 +327,9 @@ unset GOCACHEPROG
 gocacheprog=off
 if [ "${ADAMIC_GOCACHE:-0}" != 1 ]; then
 	step "shared cache off (opt in with ADAMIC_GOCACHE=1)"
-elif [ ! -d "$repository/cmd/adamic-gocacheprog" ]; then
-	step "shared cache off (cmd/adamic-gocacheprog absent)"
-elif (cd "$repository" && env -u GOCACHEPROG go build -o "$tools/bin/adamic-gocacheprog" ./cmd/adamic-gocacheprog) > "$run/gocacheprog.log" 2>&1; then
+elif [ ! -d "$repository/command/adamic_go_cache_program" ]; then
+	step "shared cache off (command/adamic_go_cache_program absent)"
+elif (cd "$repository" && env -u GOCACHEPROG go build -o "$tools/bin/adamic-gocacheprog" ./command/adamic_go_cache_program) > "$run/gocacheprog.log" 2>&1; then
 	export GOCACHEPROG="$tools/bin/adamic-gocacheprog"
 	gocacheprog=on
 	step "shared cache ready"

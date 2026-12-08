@@ -61,7 +61,7 @@ compiler or runtime errors fail the test. Every Adamic fixture builds through
 `adamic build --target wasm32-wasi`, never the temporary C request adapter.
 
 The reference process extracts the driver's own crossing function from
-`cmd/adamic/testdata/wasi/request-host.mjs`, retaining its ownership assertions
+`command/adamic/testdata/wasi/request-host.mjs`, retaining its ownership assertions
 and replacing its source comparison with recording. It uses Node WASI only in
 a separate process. The full original driver host also executes unchanged
 against its stripped-source oracle. The Workers harness rejects any attempt to

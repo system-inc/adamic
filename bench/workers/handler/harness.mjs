@@ -153,7 +153,7 @@ export async function prepare(input = {}) {
         builds.push(
             await command(
                 'go',
-                ['build', '-o', adamic, './cmd/adamic'],
+                ['build', '-o', adamic, './command/adamic'],
                 options,
                 path.join(directory, 'compiler-build.stdout'),
                 path.join(directory, 'compiler-build.stderr'),

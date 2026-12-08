@@ -115,7 +115,7 @@ with tempfile.TemporaryDirectory(prefix='adamic-host-check-') as scratch:
         # Native uses pinned bytes, even with no reference build.
         baseline = observed if args.record else row['node']
         binary = Path(scratch) / str(Path(row['file']).with_suffix(''))
-        built = run(['go', 'run', '-overlay=' + str(overlay), './cmd/adamic', 'build', str(file), '-o', str(binary)], row['file'] + '.stage0', args.compiler_repo)
+        built = run(['go', 'run', '-overlay=' + str(overlay), './command/adamic', 'build', str(file), '-o', str(binary)], row['file'] + '.stage0', args.compiler_repo)
         diagnostic = built['stdout'] + built['stderr']
         diagnostic = diagnostic.removeprefix('adamic: ').removesuffix('exit status 1\n').rstrip('\n')
         diagnostic = diagnostic.replace(str(bucket) + '/', 'stage3/fixtures/host/').replace(str(args.compiler_repo.resolve()) + '/', '')

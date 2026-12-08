@@ -15,5 +15,5 @@ p.write_text(json.dumps(data,indent=2)+'\n')
 PY
 gofmt -w /workspace/scratch/core-compare/overlay/*.go.txt > /workspace/scratch/core-compare/gofmt.log 2>&1
 go build -buildvcs=false -overlay=/workspace/scratch/core-compare/overlay/overlay.json -o /workspace/scratch/core-compare/latent ./stage3/census/latent/tool > /workspace/scratch/core-compare/latent-build.log 2>&1
-go build -o /workspace/scratch/core-compare/adamic ./cmd/adamic > /workspace/scratch/core-compare/adamic-build.log 2>&1
+go build -o /workspace/scratch/core-compare/adamic ./command/adamic > /workspace/scratch/core-compare/adamic-build.log 2>&1
 printf '0\n' > /workspace/scratch/core-compare/tools.exit

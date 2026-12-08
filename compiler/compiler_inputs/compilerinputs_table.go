@@ -413,7 +413,7 @@ var markdownblocks = []string{
 }
 var admission = []string{
 	"bridge/typescript_go/spec",
-	"cmd/adamic",
+	"command/adamic",
 	"compiler/ir",
 	"compiler/load",
 	"compiler/lower",

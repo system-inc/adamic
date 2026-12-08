@@ -34,7 +34,7 @@ func TestFirstLinkTrapProgramIsRefusedAsAWorker(test *testing.T) {
 		javascript.JavaScriptWith(trapped, workerBackend())
 		return ""
 	}()
-	const want = "javascript: compiler bug: a first-link program, lowered in trap mode, builds only through cmd/adamic-firstlink (first trap: trapped.a:1:1 Math.random)"
+	const want = "javascript: compiler bug: a first-link program, lowered in trap mode, builds only through command/adamic_first_link (first trap: trapped.a:1:1 Math.random)"
 	if refusal != want {
 		test.Fatalf("the worker's emit panicked with %q, want %q", refusal, want)
 	}

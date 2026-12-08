@@ -53,7 +53,7 @@ require (
 	github.com/microsoft/TypeScript/tsc/shim/vfs/cachedvfs v0.0.0
 	github.com/microsoft/TypeScript/tsc/shim/vfs/osvfs v0.0.0
 
-	// adamic_lint's rules are go/analysis analyzers run by go vet (cmd/adamic_lint). The version is the one the
+	// adamic_lint's rules are go/analysis analyzers run by go vet (command/adamic_lint). The version is the one the
 	// cohere submodule already requires, so the build graph gains no module.
 	golang.org/x/tools v0.53.0
 )

@@ -14,9 +14,9 @@
 // region tests' archives, TestProduct_ProgramRuntimes*, ProgramArchive), under oracle.test, the binary its unit and
 // stage3/fixtures' hook read them as; stage3/fixtures finds the sanitized ones its hook links
 // (TestProduct_FixtureRuntimesSanitized*, Find), after oracle's in the tree's product order, and never builds them,
-// since one name key two packages build settles twice (build_cache.BuiltElsewhere). cmd/adamic builds the one archive
-// only it reads, its debug build's (TestProduct_CommandRuntimeDebug, CommandArchive). The recipe is here, not in
-// oracle's tests, so stage3/fixtures can key what it finds (#43k99f8).
+// since one name key two packages build settles twice (build_cache.BuiltElsewhere). command/adamic builds the one
+// archive only it reads, its debug build's (TestProduct_CommandRuntimeDebug, CommandArchive). The recipe is here, not
+// in oracle's tests, so stage3/fixtures can key what it finds (#43k99f8).
 package runtime_products
 
 import (
@@ -109,7 +109,7 @@ type Variant struct {
 
 // OracleWasi is the setting the wasm variants require, read by a constant name so the census of an archive's path can
 // hold the read to its reason (TestTheArchivesBuildPathReadsOnlyWhatItsKeyHolds). A test reading a wasm variant's
-// archive skips on it too, as cmd/adamic-test262's wasm32 RegExp runner tests do, so a reader never runs where its
+// archive skips on it too, as command/adamic_test262's wasm32 RegExp runner tests do, so a reader never runs where its
 // product skipped (#8me201p).
 const OracleWasi = "ADAMIC_ORACLE_WASI"
 
@@ -136,7 +136,7 @@ var ProgramVariants = []Variant{
 	{"wasm-counted", native_runtime.Options{Target: "wasm32-wasi", Count: true}, OracleWasi},
 }
 
-// CommandVariants are the ways cmd/adamic builds a program whose archive no other package builds, each with its own
+// CommandVariants are the ways command/adamic builds a program whose archive no other package builds, each with its own
 // archive (CommandArchive): `adamic build --debug`, released with its debug information
 // (TestProduct_CommandRuntimeDebug). They're a list apart from Variants, as ProgramVariants are, so Supply still
 // refuses them.
@@ -342,11 +342,11 @@ func ProgramArchive(test testing.TB, options native_runtime.Options, features []
 	return leanArchive(test, "Program", ProgramVariants, "ProgramVariants", options, features, 1)
 }
 
-// CommandArchive is the directory holding the archive cmd/adamic's TestProduct_CommandRuntime tests build ahead for
-// options, one of CommandVariants, and a program turning on features, one of Sets; cmd/adamic's supplier finds it by
-// the same Inputs and never builds it. It's lean (leanArchive): built in cmd/adamic, it was keyed by cmd/adamic's whole
-// test binary, the compiler with it, and nearly every compiler change rebuilt it. Four units at once, as Build
-// compiles.
+// CommandArchive is the directory holding the archive command/adamic's TestProduct_CommandRuntime tests build ahead for
+// options, one of CommandVariants, and a program turning on features, one of Sets; command/adamic's supplier finds it
+// by the same Inputs and never builds it. It's lean (leanArchive): built in command/adamic, it was keyed by
+// command/adamic's whole test binary, the compiler with it, and nearly every compiler change rebuilt it. Four units at
+// once, as Build compiles.
 func CommandArchive(test testing.TB, options native_runtime.Options, features []string) string {
 	test.Helper()
 	return leanArchive(test, "Command", CommandVariants, "CommandVariants", options, features, 4)

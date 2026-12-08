@@ -78,7 +78,7 @@ timed adapted-tree "$work/apply.log" env HOME="$work/home" XDG_CONFIG_HOME="$wor
 	python3 -E -S -B stage3/apply.py --adapt-checkout "$work/tree" \
 	|| { tail -n 60 "$work/apply.log"; stop "apply"; }
 
-timed door-build "$work/build.log" go build -o "$work/adamic-firstlink" ./cmd/adamic-firstlink \
+timed door-build "$work/build.log" go build -o "$work/adamic-firstlink" ./command/adamic_first_link \
 	|| { tail -n 60 "$work/build.log"; stop "build the door"; }
 
 code=0

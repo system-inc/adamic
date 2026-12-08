@@ -23,7 +23,7 @@ def run(command, cwd, label):
 
 def compile_fixture(repo, file, label, oracle):
     binary = str(args.logs / (label + '.bin'))
-    build = run(['go', 'run', './cmd/adamic', 'build', str(file), '-o', binary], repo, label + '-build')
+    build = run(['go', 'run', './command/adamic', 'build', str(file), '-o', binary], repo, label + '-build')
     diagnostic = build['stdout'] + build['stderr']
     if build['exit'] == 0:
         native = run([binary], repo, label + '-native')

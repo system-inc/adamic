@@ -45,7 +45,7 @@ func Generate(repositoryRoot string) (table []byte, generateError error) {
 	}
 	lowering := project(sets[0].inputs, coarse)
 	markdown := project(sets[0].inputs, append(coarse, "libraries/cohere/libraries/typescript_go/tsc"))
-	admission := project(append(sets[2].inputs, "cmd/adamic"), nil)
+	admission := project(append(sets[2].inputs, "command/adamic"), nil)
 	for _, projection := range []struct {
 		name  string
 		paths []string

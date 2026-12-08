@@ -78,7 +78,7 @@ runs natively.
 ## Observed outcomes
 
 Every entry was run using the unchanged `oracle/node.mjs`, with no enum or
-namespace runner changes. Every entry was then compiled using `go run ./cmd/adamic
+namespace runner changes. Every entry was then compiled using `go run ./command/adamic
 build` on main and on the taste checkout. Every successful binary was executed.
 All 24 Node runs exit 0 with empty stderr. Main compiles none. Taste compiles
 twelve, and **all twelve match stdout, stderr, and exit exactly**. No silent

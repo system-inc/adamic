@@ -35,7 +35,7 @@ ENV
 printf 'unset GOCACHEPROG\n' >> "$next"
 if [ "$gocacheprog" = on ]; then
 	printf 'if [ "${ADAMIC_GOCACHE:-0}" = 1 ] && [ -d %q ] && [ -x %q ]; then\n\texport GOCACHEPROG=%q\nfi\n' \
-		"$repository/cmd/adamic-gocacheprog" "$tools/bin/adamic-gocacheprog" "$tools/bin/adamic-gocacheprog" >> "$next"
+		"$repository/command/adamic_go_cache_program" "$tools/bin/adamic-gocacheprog" "$tools/bin/adamic-gocacheprog" >> "$next"
 fi
 if [ -n "$wasiDirectory" ]; then
 	printf 'export WASI_SYSROOT=%q\n' "$wasiDirectory/share/wasi-sysroot" >> "$next"

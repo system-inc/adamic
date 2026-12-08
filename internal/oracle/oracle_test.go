@@ -35,8 +35,8 @@ const repository = "../.."
 // doesn't lower yet must still be refused loudly, with where and what, so all of them are run every
 // time and the list says exactly how far stage 0 has come. Each program is loaded with its imports, so
 // 07_modules/main.ts reads geometry.ts beside it, and request.a reads module.a.
-// Reads: cmd/adamic/testdata/*
-// Reads: cmd/adamic/testdata/wasi/request.a
+// Reads: command/adamic/testdata/*
+// Reads: command/adamic/testdata/wasi/request.a
 // Reads: compiler/load/testdata/*
 // Reads: compiler/load/testdata/0.1/compile/01_hello.ts
 // Reads: compiler/load/testdata/0.1/compile/02_fizzbuzz.ts
@@ -179,7 +179,7 @@ var fixtures = []struct {
 	{"internal/oracle/testdata/library_object_same.a", true, false},
 	{"internal/oracle/testdata/library_object_own.a", true, false},
 	{"dedication/dedication.a", true, false},
-	{"cmd/adamic/testdata/wasi/request.a", true, false},
+	{"command/adamic/testdata/wasi/request.a", true, false},
 	// October 6 coverage: deeper dispatch, field order, ownership and subclass holders.
 	{"internal/oracle/testdata/class_oct6_deep.a", true, false},
 	{"internal/oracle/testdata/class_oct6_parameters.a", true, false},

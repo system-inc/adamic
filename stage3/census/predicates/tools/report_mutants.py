@@ -1,7 +1,7 @@
 from pathlib import Path
 import subprocess
 mutants=[
- ('drop-false-report','cmd/adamic/checks.go','for _, direction := range site.Directions {','for _, direction := range site.Directions {\n if direction.Direction == "false" { continue }','./cmd/adamic','^TestExplainChecksOutput/overload_some_empty$','explanation:'),
+ ('drop-false-report','command/adamic/checks.go','for _, direction := range site.Directions {','for _, direction := range site.Directions {\n if direction.Direction == "false" { continue }','./command/adamic','^TestExplainChecksOutput/overload_some_empty$','explanation:'),
  ('trust-inferred-callback','compiler/lower/predicates.go','if !lowering.proveInferredPredicate(implementation, target) {','if false && !lowering.proveInferredPredicate(implementation, target) {','./compiler/lower','^TestPredicateCallbackContracts/inferred_opaque$','want pinned callback argument refusal'),
 ]
 for name,file,before,after,package,test,expected in mutants:

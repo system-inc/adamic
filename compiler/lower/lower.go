@@ -32,7 +32,7 @@ type Options struct {
 	ModuleFormat ModuleFormat
 	// FirstLinkTraps lowers each unit that stops as a trap, which ends the program when it runs, instead of
 	// stopping the lowering, so one run of the first link names every wall (lowering_first_link_traps.go). It's
-	// measurement only: a program lowered so is never a product, and cmd/adamic-firstlink is its one reader.
+	// measurement only: a program lowered so is never a product, and command/adamic_first_link is its one reader.
 	// environmentOptions never sets it. Default off.
 	FirstLinkTraps bool
 }

@@ -25,7 +25,7 @@ for name, file, before, after in cases:
     mutant = a.output / (name + '.a')
     mutant.write_text(text.replace(before, after))
     binary = a.output / (name + '.bin')
-    command = ['go', 'run', './cmd/adamic', 'build', str(mutant), '-o', str(binary)]
+    command = ['go', 'run', './command/adamic', 'build', str(mutant), '-o', str(binary)]
     build = subprocess.run(command, cwd=a.taste, capture_output=True, timeout=180)
     result = {'name': name, 'file': file, 'command': command, 'build': {'stdout': build.stdout.decode(), 'stderr': build.stderr.decode(), 'exit': build.returncode}}
     assert build.returncode == 0, result

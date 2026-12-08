@@ -29,7 +29,7 @@ func Prepare(root string, directory string) (*Checkout, error) {
 	}
 	adamic := filepath.Join(directory, "adamic")
 	// CommandIn sets PWD with Dir: go builds root's spelling from PWD into the binary (no -trimpath here).
-	build := toolchain.CommandIn(root, "go", "build", "-o", adamic, "./cmd/adamic")
+	build := toolchain.CommandIn(root, "go", "build", "-o", adamic, "./command/adamic")
 	if output, combinedOutputError := build.CombinedOutput(); combinedOutputError != nil {
 		return nil, fmt.Errorf("fuzz: building adamic in %s: %w\n%s", root, combinedOutputError, output)
 	}

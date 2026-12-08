@@ -49,7 +49,7 @@ python3 stage3/fixtures/records/observe.py > /tmp/records-observe.log 2>&1
 python3 stage3/fixtures/records/verify.py > /tmp/records-verify.log 2>&1
 ```
 
-observe.py invokes exactly Node's source oracle and `go run ./cmd/adamic build`
+observe.py invokes exactly Node's source oracle and `go run ./command/adamic build`
 with an explicit output path for every fixture. It records complete command
 output, including go run's exit-status line, in status.json. It runs any successful
 native build and compares stdout, stderr and exit status. Scratch logs and binaries

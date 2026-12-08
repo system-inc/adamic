@@ -4,7 +4,7 @@ A recorded stop is a measurement lead. It is never a pass or evidence that tsc l
 
 ## Sealed run
 
-Correctness asks for this run on main's door, `cmd/adamic-firstlink` since `51d5dada497611c4afd7fa382bd4f4aabd3fb770` (CLI's 052a8142), which records whole-program stops.
+Correctness asks for this run on main's door, `command/adamic_first_link` since `51d5dada497611c4afd7fa382bd4f4aabd3fb770` (CLI's 052a8142), which records whole-program stops.
 
 ```sh
 ahra loom job 'source /opt/adamic-block/environment.sh && bash stage3/firstlink/run.sh' --kind proof --size F64 --ceiling 120m --task nm7z8fv --title "first link over tsc in trap mode: row 1" --at adamic@<sha>

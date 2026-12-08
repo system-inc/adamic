@@ -434,7 +434,7 @@ func TestWasiShimRequest(test *testing.T) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	path := filepath.Join(root, "cmd/adamic/testdata/wasi/request.a")
+	path := filepath.Join(root, "command/adamic/testdata/wasi/request.a")
 	program, loweredError := lowered(test, path)
 	if loweredError != nil {
 		test.Fatal(loweredError)
@@ -464,7 +464,7 @@ import {pathToFileURL} from 'node:url';
 const [mode,binary,root]=process.argv.slice(2);
 const requests=['','世界 🌍','echo','reassign','x'.repeat(1024),'a\0b'];
 if(mode==='source') {
- const source=await import(pathToFileURL(root+'/cmd/adamic/testdata/wasi/request.a'));
+ const source=await import(pathToFileURL(root+'/command/adamic/testdata/wasi/request.a'));
  for(const request of requests) console.log(JSON.stringify(source.handleRequest(request)));
 } else {
  const module=await WebAssembly.compile(readFileSync(binary));

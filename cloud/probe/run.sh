@@ -60,7 +60,7 @@ build() {
 	if [ -z "$typescriptPath" ] || [ ! -e "$checkout/libraries/cohere/$typescriptPath/tsc/go.mod" ]; then
 		git -C "$checkout" -c protocol.file.allow=always submodule update --init --recursive --depth 1 >"$logs/submodules.log" 2>&1 || return 1
 	fi
-	(cd "$checkout" && go build -o "$binary" ./cmd/adamic) >"$logs/build-$(basename "$binary").log" 2>&1
+	(cd "$checkout" && go build -o "$binary" ./command/adamic) >"$logs/build-$(basename "$binary").log" 2>&1
 }
 
 builds=(head)

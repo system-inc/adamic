@@ -82,7 +82,7 @@ func TestProduct_DecodedInputReads(test *testing.T) { test.Parallel(); decodedRe
 // Keep the emitted native and JavaScript read paths on the same source fixture.
 func decodedBackendProduct(test *testing.T) string {
 	test.Helper()
-	inputs, goInputsError := build_cache.GoInputs("decoded-input-backends", "./cmd/adamic", nil, nil)
+	inputs, goInputsError := build_cache.GoInputs("decoded-input-backends", "./command/adamic", nil, nil)
 	if goInputsError != nil {
 		test.Fatal(goInputsError)
 	}

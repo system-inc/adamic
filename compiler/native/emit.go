@@ -54,13 +54,13 @@ func CWithOptions(program *ir.Program, options EmitOptions) string {
 
 // cProgram is every road from an ir.Program to C: C, CWithOptions, Wasi, WasiExports and TsGoC through C. It
 // panics on a program lowered in first-link trap mode unless its options set FirstLinkTraps, which only CWithOptions
-// can, so such a program builds only through cmd/adamic-firstlink.
+// can, so such a program builds only through command/adamic_first_link.
 func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) string {
 	if len(program.Traps) > 0 && (len(options) == 0 || !options[0].Options.FirstLinkTraps) {
-		// Invariant: only cmd/adamic-firstlink lowers in trap mode (lower's Options.FirstLinkTraps), and it emits
+		// Invariant: only command/adamic_first_link lowers in trap mode (lower's Options.FirstLinkTraps), and it emits
 		// through CWithOptions with FirstLinkTraps set.
 		panic(fmt.Sprintf(
-			"native: compiler bug: a first-link program, lowered in trap mode, builds only through cmd/adamic-firstlink (first trap: %s %s)",
+			"native: compiler bug: a first-link program, lowered in trap mode, builds only through command/adamic_first_link (first trap: %s %s)",
 			program.Traps[0].Site,
 			program.Traps[0].Reason,
 		))

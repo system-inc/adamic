@@ -1,7 +1,7 @@
 package ir
 
 // The two run-time NotYet stops of lower's checked dictionary view (cast_dictionary_view.go, #2v3xtgm), each a
-// whole keyless message both backends say alike, in the shape cmd/adamic-admission-delta's runtimeNotYetKeyless
+// whole keyless message both backends say alike, in the shape command/adamic_admission_delta's runtimeNotYetKeyless
 // lists (" isn't built yet").
 const (
 	// DictionaryViewRecordStop is a value cast from object to a dictionary of unknown values that isn't a record:

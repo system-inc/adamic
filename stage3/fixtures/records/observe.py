@@ -13,7 +13,7 @@ for file in sorted((file for file in ROOT.iterdir() if file.is_file() and file.s
     relative = file.relative_to(REPO)
     node = subprocess.run(['node', '--disable-warning=ExperimentalWarning', 'oracle/node.mjs', str(relative)], cwd=REPO, capture_output=True, text=True)
     (LOGS / (file.stem + '.node.log')).write_text(node.stdout + node.stderr)
-    build = subprocess.run(['go', 'run', './cmd/adamic', 'build', str(relative), '-o', str(LOGS / file.stem)], cwd=REPO, capture_output=True, text=True)
+    build = subprocess.run(['go', 'run', './command/adamic', 'build', str(relative), '-o', str(LOGS / file.stem)], cwd=REPO, capture_output=True, text=True)
     diagnostic = build.stdout + build.stderr
     (LOGS / (file.stem + '.stage0.log')).write_text(diagnostic)
     if build.returncode == 0:

@@ -15,7 +15,7 @@ for row in rows:
                           cwd=ROOT, capture_output=True, text=True)
     row['node'] = dict(stdout=node.stdout, stderr=node.stderr, exit=node.returncode)
     binary = '/tmp/cycles-' + name
-    build = subprocess.run(['go', 'run', './cmd/adamic', 'build', file, '-o', binary],
+    build = subprocess.run(['go', 'run', './command/adamic', 'build', file, '-o', binary],
                            cwd=ROOT, capture_output=True, text=True)
     (logs / (name + '.build.log')).write_text(build.stdout + build.stderr)
     diagnostic = build.stdout + build.stderr.removesuffix('exit status 1\n')

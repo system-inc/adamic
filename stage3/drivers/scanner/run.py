@@ -106,7 +106,7 @@ errors = sum(row.startswith(b'error\t') for row in rows)
 report = {'tokens': tokens, 'errors': errors, 'sha256': hashlib.sha256(dump).hexdigest(), 'bytes': len(dump), 'input_tree': str(inputs), 'files': len(files), 'node_exit': node, 'comparison_control_exit': 0, 'end_mutant_diff_exit': mutation,
           'native': 'not attempted' if args.node_only else 'pending'}
 if not args.node_only:
-    command = [str(args.compiler.resolve())] if args.compiler else ['go', 'run', './cmd/adamic']
+    command = [str(args.compiler.resolve())] if args.compiler else ['go', 'run', './command/adamic']
     compiled = run([*command, 'build', str(out / 'main.a'), '-o', str(out / 'scanner-native')], 'build',
                    args.compiler_cwd.resolve() if args.compiler_cwd else repository)
     report['build_exit'] = compiled

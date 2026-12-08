@@ -9,7 +9,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "bench/apple": [
             "compiler/load",
@@ -19,7 +19,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "bench/regex": [
             "compiler/load",
@@ -29,7 +29,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "bridge/typescript_go": [
             "compiler/load",
@@ -39,7 +39,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "cloud": [
             "compiler/load",
@@ -49,7 +49,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "cloud/reports/decode-ascii": [
             "compiler/load",
@@ -59,9 +59,9 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
-        "cmd/adamic": [
+        "command/adamic": [
             "compiler/load",
             "compiler/lower",
             "compiler/native",
@@ -69,9 +69,9 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
-        "cmd/adamic-admission-delta": [
+        "command/adamic/tree_walk": [
             "compiler/load",
             "compiler/lower",
             "compiler/native",
@@ -79,9 +79,9 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
-        "cmd/adamic-firstlink": [
+        "command/adamic_admission_delta": [
             "compiler/load",
             "compiler/lower",
             "compiler/native",
@@ -89,9 +89,9 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
-        "cmd/adamic-gate": [
+        "command/adamic_first_link": [
             "compiler/load",
             "compiler/lower",
             "compiler/native",
@@ -99,9 +99,9 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
-        "cmd/adamic-gate/parallel_census": [
+        "command/adamic_gate": [
             "compiler/load",
             "compiler/lower",
             "compiler/native",
@@ -109,9 +109,9 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
-        "cmd/adamic-gocacheprog": [
+        "command/adamic_gate/parallel_census": [
             "compiler/load",
             "compiler/lower",
             "compiler/native",
@@ -119,9 +119,9 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
-        "cmd/adamic-meter": [
+        "command/adamic_go_cache_program": [
             "compiler/load",
             "compiler/lower",
             "compiler/native",
@@ -129,9 +129,9 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
-        "cmd/adamic-performance": [
+        "command/adamic_meter": [
             "compiler/load",
             "compiler/lower",
             "compiler/native",
@@ -139,9 +139,9 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
-        "cmd/adamic-performance/noreader": [
+        "command/adamic_performance": [
             "compiler/load",
             "compiler/lower",
             "compiler/native",
@@ -149,9 +149,9 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
-        "cmd/adamic-split": [
+        "command/adamic_performance/no_reader": [
             "compiler/load",
             "compiler/lower",
             "compiler/native",
@@ -159,9 +159,9 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
-        "cmd/adamic-test262": [
+        "command/adamic_split": [
             "compiler/load",
             "compiler/lower",
             "compiler/native",
@@ -169,9 +169,9 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
-        "cmd/adamic/tree_walk": [
+        "command/adamic_test262": [
             "compiler/load",
             "compiler/lower",
             "compiler/native",
@@ -179,7 +179,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "command/steward": [
             "compiler/load",
@@ -189,7 +189,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "command/steward/a_check": [
             "compiler/load",
@@ -199,7 +199,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "command/steward/closure": [
             "compiler/load",
@@ -209,7 +209,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "command/steward/outcomes": [
             "compiler/load",
@@ -219,7 +219,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "command/steward/plan": [
             "compiler/load",
@@ -229,7 +229,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "command/steward/renames": [
             "compiler/load",
@@ -239,7 +239,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "command/steward/workers": [
             "compiler/load",
@@ -249,7 +249,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "compiler/build_cache": [
             "compiler/load",
@@ -259,7 +259,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "compiler/build_cache/cmd/product_identity": [
             "compiler/load",
@@ -269,7 +269,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "compiler/build_cache/cmd/traced": [
             "compiler/load",
@@ -279,7 +279,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "compiler/build_cache/go_plan": [
             "compiler/load",
@@ -289,7 +289,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "compiler/compiler_inputs": [
             "compiler/load",
@@ -299,7 +299,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "compiler/compiler_job_server": [
             "compiler/load",
@@ -309,7 +309,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "compiler/ir": [
             "compiler/load",
@@ -319,7 +319,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "compiler/javascript": [
             "compiler/load",
@@ -329,7 +329,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "compiler/load": [
             "compiler/load",
@@ -339,7 +339,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "compiler/load/projects": [
             "compiler/load",
@@ -349,7 +349,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "compiler/lower": [
             "compiler/load",
@@ -359,7 +359,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "compiler/lower/cycle_ledger": [
             "compiler/load",
@@ -369,7 +369,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "compiler/native": [
             "compiler/load",
@@ -379,7 +379,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "compiler/native/agreement_products": [
             "compiler/load",
@@ -389,7 +389,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "compiler/native/runtime_products": [
             "compiler/load",
@@ -399,7 +399,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "compiler/native_runtime": [
             "compiler/load",
@@ -409,7 +409,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "compiler/native_runtime/compiler_free": [
             "compiler/load",
@@ -419,7 +419,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "compiler/toolchain": [
             "compiler/load",
@@ -429,7 +429,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "internal/acheck": [
             "compiler/load",
@@ -439,7 +439,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "internal/adamic_lint/repo_walk": [
             "compiler/load",
@@ -449,7 +449,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "internal/adamic_lint/wait_delay": [
             "compiler/load",
@@ -459,7 +459,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "internal/apple": [
             "compiler/load",
@@ -469,7 +469,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "internal/apple/generate": [
             "compiler/load",
@@ -479,7 +479,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "internal/apple/naming": [
             "compiler/load",
@@ -489,7 +489,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "internal/benchmark": [
             "compiler/load",
@@ -499,7 +499,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "internal/bounded_run": [
             "compiler/load",
@@ -509,7 +509,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "internal/compiler_census": [
             "compiler/load",
@@ -519,7 +519,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "internal/conformance": [
             "compiler/load",
@@ -529,7 +529,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "internal/flow": [
             "compiler/load",
@@ -539,7 +539,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "internal/fresh": [
             "compiler/load",
@@ -549,7 +549,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "internal/fuzz": [
             "compiler/load",
@@ -559,7 +559,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "internal/host_configuration": [
             "compiler/load",
@@ -569,7 +569,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "internal/leak_check": [
             "compiler/load",
@@ -579,7 +579,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "internal/lowered": [
             "compiler/load",
@@ -589,7 +589,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "internal/oracle": [
             "compiler/load",
@@ -599,7 +599,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "internal/oracle/count_products": [
             "compiler/load",
@@ -609,7 +609,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "internal/program_source": [
             "compiler/load",
@@ -619,7 +619,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "internal/regexp": [
             "compiler/load",
@@ -629,7 +629,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "internal/split": [
             "compiler/load",
@@ -639,7 +639,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic",
+            "command/adamic",
             "internal/oracle"
         ],
         "internal/unicode_properties": [
@@ -650,7 +650,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "internal/worker": [
             "compiler/load",
@@ -660,7 +660,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "internal/worker/wasm": [
             "compiler/load",
@@ -670,7 +670,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "oracle": [
             "compiler/load",
@@ -680,7 +680,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "stage3/census/latent": [
             "compiler/load",
@@ -690,7 +690,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "stage3/census/latent/refusal_rewrite": [
             "compiler/load",
@@ -700,7 +700,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "stage3/census/latent/replay": [
             "compiler/load",
@@ -710,7 +710,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "stage3/census/latent/state_copy": [
             "compiler/load",
@@ -720,7 +720,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "stage3/census/latent/statement_rewrite": [
             "compiler/load",
@@ -730,7 +730,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "stage3/census/scan-all": [
             "compiler/load",
@@ -740,7 +740,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic",
+            "command/adamic",
             "stage3/census/latent/refusal_rewrite"
         ],
         "stage3/census/tool": [
@@ -751,7 +751,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "stage3/drivers/parser/probe": [
             "compiler/load",
@@ -761,7 +761,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "stage3/drivers/scanner": [
             "compiler/load",
@@ -771,7 +771,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "stage3/fixtures": [
             "compiler/load",
@@ -781,7 +781,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "stage3/lane": ["stage3/lane/adapted_tree"],
         "stage3/ledger/checker-259": [
@@ -792,7 +792,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "stage3/ledger/checker-259/rerun-2026-10-08": [
             "compiler/load",
@@ -802,7 +802,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "testing/child_guard": [
             "compiler/load",
@@ -812,7 +812,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "testing/test_guard": [
             "compiler/load",
@@ -822,7 +822,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ],
         "testing/tracked": [
             "compiler/load",
@@ -832,7 +832,7 @@
             "compiler/javascript",
             "compiler/ir",
             "internal/flow",
-            "cmd/adamic"
+            "command/adamic"
         ]
     },
     "launchers": {

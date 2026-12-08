@@ -36,13 +36,13 @@ func firstLinkRefusal(run func()) (refusal string) {
 }
 
 // A program lowered in first-link trap mode is emitted only where the options set FirstLinkTraps, which only
-// cmd/adamic-firstlink does (TestFirstLinkTrapsOptionHasOneDoor): JavaScript and JavaScriptWith refuse it
+// command/adamic_first_link does (TestFirstLinkTrapsOptionHasOneDoor): JavaScript and JavaScriptWith refuse it
 // otherwise, naming its first trap, and the same program without its Traps is emitted as ever. Its emit with the
 // option is TestFirstLinkTrapRunsUpToTheStop's (compiler/lower). Mutant: JavaScriptWith's refusal dropped, and
 // both emit the trapped program.
 func TestFirstLinkTrapProgramIsRefusedByTheJavaScriptEmitter(test *testing.T) {
 	test.Parallel()
-	const want = "javascript: compiler bug: a first-link program, lowered in trap mode, builds only through cmd/adamic-firstlink (first trap: trapped.a:1:1 Math.random)"
+	const want = "javascript: compiler bug: a first-link program, lowered in trap mode, builds only through command/adamic_first_link (first trap: trapped.a:1:1 Math.random)"
 	options := Options{ModuleExports: true, RuntimeImport: "./adamic.mjs"}
 	roads := []struct {
 		name string

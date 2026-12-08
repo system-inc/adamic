@@ -107,7 +107,7 @@ implements the twin's maximal letter/digit runs without changing Unicode boundar
 Build from the repository root with the configured toolchain:
 
 ```sh
-go build -o /tmp/compute-a-adamic ./cmd/adamic
+go build -o /tmp/compute-a-adamic ./command/adamic
 ADAMIC=/tmp/compute-a-adamic workers/compute/build.sh /tmp/compute-a-worker
 node --disable-warning=ExperimentalWarning workers/replay.mjs /tmp/compute-a-worker/worker.mjs workers/compute/corpus/requests.jsonl --compare workers/compute/corpus/responses.jsonl > /tmp/compute-a-generated.log 2>&1
 node --disable-warning=ExperimentalWarning workers/replay-all.mjs > /tmp/compute-a-replay-all.log 2>&1

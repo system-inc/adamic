@@ -26,17 +26,21 @@
         "internal/oracle TestProduct_MovesDeterminism": ["compiler/native TestProduct_WasiCompiler"],
         "compiler/native TestProduct_WasiServiceModules": ["compiler/native TestProduct_WasiCompiler"],
         "compiler/native TestProduct_WasiServiceNative": ["compiler/native TestProduct_WasiCompiler"],
-        "cmd/adamic TestProduct_CommandRuntimeSanitized": ["internal/oracle TestProduct_NativeRuntimesSanitized0"],
-        "cmd/adamic TestProduct_CommandRuntimeWasi": ["internal/oracle TestProduct_NativeRuntimesWasi0"],
-        "cmd/adamic TestProduct_CommandRuntimeWasiCounted": ["internal/oracle TestProduct_NativeRuntimesWasiRequest0"],
-        "cmd/adamic-admission-delta TestProduct_AdmissionCompilerReady": [
-            "cmd/adamic-admission-delta TestProduct_AdmissionCompiler"
+        "command/adamic TestProduct_CommandRuntimeSanitized": ["internal/oracle TestProduct_NativeRuntimesSanitized0"],
+        "command/adamic TestProduct_CommandRuntimeWasi": ["internal/oracle TestProduct_NativeRuntimesWasi0"],
+        "command/adamic TestProduct_CommandRuntimeWasiCounted": [
+            "internal/oracle TestProduct_NativeRuntimesWasiRequest0"
         ],
-        "cmd/adamic-test262 TestProduct_Adamic": ["compiler/native TestProduct_WasiCompiler"],
+        "command/adamic_admission_delta TestProduct_AdmissionCompilerReady": [
+            "command/adamic_admission_delta TestProduct_AdmissionCompiler"
+        ],
+        "command/adamic_test262 TestProduct_Adamic": ["compiler/native TestProduct_WasiCompiler"],
         "internal/acheck TestProduct_Adamic": ["compiler/native TestProduct_WasiCompiler"],
         "internal/apple/generate TestProduct_Adamic": ["compiler/native TestProduct_WasiCompiler"],
-        "cmd/adamic-test262 TestProduct_RegExpRunnerNative": ["internal/oracle TestProduct_NativeRuntimesSanitized0"],
-        "cmd/adamic-test262 TestProduct_RegExpRunnerWasi": ["internal/oracle TestProduct_NativeRuntimesWasi0"],
+        "command/adamic_test262 TestProduct_RegExpRunnerNative": [
+            "internal/oracle TestProduct_NativeRuntimesSanitized0"
+        ],
+        "command/adamic_test262 TestProduct_RegExpRunnerWasi": ["internal/oracle TestProduct_NativeRuntimesWasi0"],
         "internal/fuzz TestProduct_Adamic": ["compiler/native TestProduct_WasiCompiler"],
         "internal/oracle TestProduct_Adamic": ["compiler/native TestProduct_WasiCompiler"],
         "internal/oracle TestProduct_CountMeasurements00": [
@@ -176,8 +180,8 @@
         "stage3/fixtures TestProduct_FixtureRuntimesSanitized2": [
             "internal/oracle TestProduct_NativeRuntimesSanitized2"
         ],
-        "cmd/adamic TestProduct_CommandRuntimeShipped": ["internal/oracle TestProduct_NativeRuntimesShipped0"],
-        "cmd/adamic TestProduct_CommandRuntimeCounted": ["internal/oracle TestProduct_NativeRuntimesCounted0"],
+        "command/adamic TestProduct_CommandRuntimeShipped": ["internal/oracle TestProduct_NativeRuntimesShipped0"],
+        "command/adamic TestProduct_CommandRuntimeCounted": ["internal/oracle TestProduct_NativeRuntimesCounted0"],
         "compiler/native TestProduct_RegExpWitnessClosureInventory": [
             "compiler/native TestProduct_RegExpBytecodeNativePart0",
             "compiler/native TestProduct_RegExpBytecodeNativePart1"
@@ -679,12 +683,12 @@
         "compiler/native TestProduct_DebugReviewSanitized_022": [],
         "compiler/native TestProduct_DebugReviewSanitized_023": [],
         "compiler/native TestProduct_DebugLineTable": ["compiler/native TestProduct_WasiCompiler"],
-        "cmd/adamic TestProduct_CommandRuntimeDebug": [],
+        "command/adamic TestProduct_CommandRuntimeDebug": [],
         "compiler/native TestProduct_DebugRuntimeRelease": [],
         "compiler/native TestProduct_DebugRuntimeSanitized": [],
         "compiler/native TestProduct_DebugRuntimeDebug": [],
         "compiler/native TestProduct_DebugRuntimeDebugSanitized": [],
-        "compiler/native TestProduct_DebugCommandDriver": ["cmd/adamic TestProduct_CommandRuntimeDebug"],
+        "compiler/native TestProduct_DebugCommandDriver": ["command/adamic TestProduct_CommandRuntimeDebug"],
         "compiler/native TestProduct_DebugRuntimeSharing": ["compiler/native TestProduct_WasiCompiler"],
         "internal/oracle TestProduct_StdoutColumnsProbes": [
             "internal/oracle TestProduct_NativeRuntimesSanitized0",

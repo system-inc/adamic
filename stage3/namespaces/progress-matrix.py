@@ -21,7 +21,7 @@ def run(command, name, env=None):
     return result
 
 compiler = scratch / 'adamic'
-build = run(['go', 'build', '-o', str(compiler), './cmd/adamic'], 'compiler')
+build = run(['go', 'build', '-o', str(compiler), './command/adamic'], 'compiler')
 assert build['exit'] == 0, build
 row = {'label': args.label, 'commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip(), 'fixtures': []}
 fixtures = sorted((root / 'stage3/fixtures/namespaces').glob('[0-9][0-9]_*.a'))

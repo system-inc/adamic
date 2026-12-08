@@ -15,7 +15,7 @@ import (
 // The census on a stand-in repository: a package that imports the compiler, one that launches a process, one whose only
 // marker is in a testdata program, one naming cohere's cmd/adamic_path harness, and a clean one. The first three and
 // the compiler's own packages depend on Compiler; the last two don't. The census is the same read from a copy with no
-// .git, through its manifest, as a Loom runner's source is. Mutants: cmd/adamic unbounded (adamic_path counts);
+// .git, through its manifest, as a Loom runner's source is. Mutants: command/adamic unbounded (adamic_path counts);
 // testdata skipped (its owner is missed); launching not counted (the launcher is missed); git's listing alone (the copy
 // fails).
 func TestDependenciesFollowTheMarkers(test *testing.T) {
@@ -25,7 +25,7 @@ func TestDependenciesFollowTheMarkers(test *testing.T) {
 		"imports/imports.go":              "package imports\n\nconst compiler = \"github.com/system-inc/adamic/compiler/lower\"\n",
 		"launches/launches.go":            "package launches\n\nimport _ \"os/exec\"\n",
 		"fixture/fixture.go":              "package fixture\n",
-		"fixture/testdata/program/run.go": "package main\n\nconst driver = \"./cmd/adamic\"\n",
+		"fixture/testdata/program/run.go": "package main\n\nconst driver = \"./command/adamic\"\n",
 		"harness/harness.go":              "package harness\n\nconst command = \"cmd/adamic_path\"\n",
 		"clean/clean.go":                  "package clean\n",
 	}
@@ -63,29 +63,30 @@ func TestDependenciesFollowTheMarkers(test *testing.T) {
 	}
 }
 
-// cmd/adamic names the compiler as a whole path, and only another command (a hyphen) and a possessive are left out, so
-// every launch spelling still names it. Mutant: the hyphen or the possessive dropped, red at their rows; the old bound,
-// which took both for the compiler, red at the first two.
+// command/adamic names the compiler as a whole path, and only another command (an underscore or a hyphen) and a
+// possessive are left out, so every launch spelling still names it. Mutant: the hyphen or the possessive dropped, red
+// at their rows; the old bound, which took both for the compiler, red at the first two.
 func TestCommandAdamicIsTheCompilerOnlyAsAWholePath(test *testing.T) {
 	test.Parallel()
 	for _, row := range []struct {
 		source string
 		names  bool
 	}{
-		{"// cmd/adamic-gate/parallel_census reads this", false},
-		{"// cmd/adamic's walk", false},
+		{"// command/adamic_gate/parallel_census reads this", false},
+		{"// command/adamic's walk", false},
 		{`const command = "cmd/adamic_path"`, false},
-		{`"cmd/adamicx"`, false},
-		{`"./cmd/adamic"`, true},
-		{"cmd/adamic", true},
-		{"// go run ./cmd/adamic\n", true},
-		{`"go run ./cmd/adamic\nx"`, true},
-		{`"./cmd/adamic\"`, true},
-		{"sh -c 'go run ./cmd/adamic'", true},
-		{"go run ./cmd/adamic; echo", true},
-		{"cmd/adamic/internal", true},
-		{"go run ./cmd/adamic's", false},
-		{"cmd/adamic'sx", true},
+		{`"command/adamicx"`, false},
+		{"go build ./command/adamic-old", false},
+		{`"./command/adamic"`, true},
+		{"command/adamic", true},
+		{"// go run ./command/adamic\n", true},
+		{`"go run ./command/adamic\nx"`, true},
+		{`"./command/adamic\"`, true},
+		{"sh -c 'go run ./command/adamic'", true},
+		{"go run ./command/adamic; echo", true},
+		{"command/adamic/internal", true},
+		{"go run ./command/adamic's", false},
+		{"command/adamic'sx", true},
 	} {
 		if got := CompilerReference([]byte(row.source)); got != row.names {
 			test.Errorf("CompilerReference(%q) = %v, want %v", row.source, got, row.names)

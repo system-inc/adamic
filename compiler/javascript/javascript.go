@@ -69,13 +69,13 @@ const narrowedAwayMessage = "undefined where the checker narrowed it away: a cal
 const stackOverflowMessage = "RangeError: Maximum call stack size exceeded"
 
 // JavaScriptWith is JavaScript with options. It panics on a program lowered in first-link trap mode unless
-// options.FirstLinkTraps is set, so such a program builds only through cmd/adamic-firstlink.
+// options.FirstLinkTraps is set, so such a program builds only through command/adamic_first_link.
 func JavaScriptWith(program *ir.Program, options Options) string {
 	if len(program.Traps) > 0 && !options.FirstLinkTraps {
 		// Invariant: a program carries traps only when lower ran in first-link trap mode, which only
-		// cmd/adamic-firstlink asks for, and it emits with FirstLinkTraps set.
+		// command/adamic_first_link asks for, and it emits with FirstLinkTraps set.
 		panic(fmt.Sprintf(
-			"javascript: compiler bug: a first-link program, lowered in trap mode, builds only through cmd/adamic-firstlink (first trap: %s %s)",
+			"javascript: compiler bug: a first-link program, lowered in trap mode, builds only through command/adamic_first_link (first trap: %s %s)",
 			program.Traps[0].Site,
 			program.Traps[0].Reason,
 		))

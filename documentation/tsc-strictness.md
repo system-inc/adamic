@@ -20,7 +20,7 @@ from mechanical rewrites, with an explicit invariant and a checked read.
 Input: TypeScript **6.0.3**, tag `v6.0.3`, commit
 [`050880ce59e30b356b686bd3144efe24f875ebc8`](https://github.com/microsoft/TypeScript/tree/050880ce59e30b356b686bd3144efe24f875ebc8/src/compiler).
 Meter: Adamic main `d799ede40af1d947efe8c4a897efbb90c2ef2264`.
-`cmd/adamic-meter --adapt --json` examined **77 root files** under `src/compiler`
+`command/adamic_meter --adapt --json` examined **77 root files** under `src/compiler`
 and removed **3,718 TS1484 findings** using its existing in-memory type-import
 rewrite. Imports outside that directory are followed by the checker. All 200
 selected findings below are located inside `src/compiler`.
@@ -280,11 +280,11 @@ source /workspace/adamic-tools/env.sh
 S=$(mktemp -d /tmp/adamic-strictness.XXXXXX)
 git clone --depth 1 --branch v6.0.3 https://github.com/microsoft/TypeScript.git "$S/typescript" > "$S/clone.log" 2>&1
 npm install --prefix "$S/npm" typescript@6.0.3 --no-audit --no-fund > "$S/npm.log" 2>&1
-go run ./cmd/adamic-meter --adapt --json "$S/typescript/src/compiler" > "$S/meter.json" 2> "$S/meter.stderr"
+go run ./command/adamic_meter --adapt --json "$S/typescript/src/compiler" > "$S/meter.json" 2> "$S/meter.stderr"
 ```
 
 The public meter aggregates diagnostics. To export individual locations without
-editing `cmd/` or `internal/`, use the included Go test source through an overlay:
+editing `command/` or `internal/`, use the included Go test source through an overlay:
 
 ```sh
 export ADAMIC_SURVEY_ROOT="$S/typescript/src/compiler"
@@ -293,14 +293,14 @@ python3 - "$S/overlay.json" <<'PY'
 import json, pathlib, sys
 root = pathlib.Path.cwd()
 json.dump({'Replace': {
-    str(root / 'cmd/adamic-meter/survey_export_test.go'):
+    str(root / 'command/adamic_meter/survey_export_test.go'):
     str(root / 'documentation/tsc-strictness/export_test.go.txt')
 }}, open(sys.argv[1], 'w'))
 PY
-go test -overlay="$S/overlay.json" ./cmd/adamic-meter -run '^TestExportStrictnessSurvey$' -count=1 -v > "$S/export.log" 2>&1
+go test -overlay="$S/overlay.json" ./command/adamic_meter -run '^TestExportStrictnessSurvey$' -count=1 -v > "$S/export.log" 2>&1
 python3 documentation/tsc-strictness/audit.py "$S/diagnostics.json" "$S/typescript" > "$S/audit.log" 2>&1
 TSC_SURVEY_TYPESCRIPT="$S/npm/node_modules/typescript/lib/typescript.js" node documentation/tsc-strictness/probes.cjs > "$S/probes.log" 2>&1
-go test ./cmd/adamic-meter > "$S/meter-tests.log" 2>&1
+go test ./command/adamic_meter > "$S/meter-tests.log" 2>&1
 ```
 
 Observed output:

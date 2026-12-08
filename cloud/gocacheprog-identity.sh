@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # cloud/gocacheprog-identity.sh proves the shared Go build cache cannot change what the gate tests.
-# cloud/setup.sh turns cmd/adamic-gocacheprog on as GOCACHEPROG by default, so the products the tests
+# cloud/setup.sh turns command/adamic_go_cache_program on as GOCACHEPROG by default, so the products the tests
 # consume may come out of that cache. This check builds the first three, with the exact go invocation of
 # their recipe in bridge/typescript_go/products_test.go (buildBridgeProduct): stage 0 (TestProduct_Stage0), the
 # checker archive tsgo.a (TestProduct_TsgoArchive) and the oracle (TestProduct_Oracle). The archive
@@ -112,12 +112,12 @@ programStep() {
 	echo "identity: $description failed: $(firstError "$log")" >&2
 	exit 1
 }
-programStep "go vet" "$run/vet.log" go vet ./cmd/adamic-gocacheprog
-programStep "go test -race" "$run/test.log" go test -race -count=1 ./cmd/adamic-gocacheprog
-echo "identity: go vet and go test -race ./cmd/adamic-gocacheprog passed"
+programStep "go vet" "$run/vet.log" go vet ./command/adamic_go_cache_program
+programStep "go test -race" "$run/test.log" go test -race -count=1 ./command/adamic_go_cache_program
+echo "identity: go vet and go test -race ./command/adamic_go_cache_program passed"
 # The program is built as setup.sh builds it: without itself.
 program=$run/adamic-gocacheprog
-programStep "building adamic-gocacheprog" "$run/program.log" go build -o "$program" ./cmd/adamic-gocacheprog
+programStep "building adamic-gocacheprog" "$run/program.log" go build -o "$program" ./command/adamic_go_cache_program
 
 # The HTTP store: public GETs, bearer-authenticated PUTs, a conflicting ref refused with 409, the paths
 # adamic-gocacheprog speaks. Each object is one flat file named for its path, so a test can poison it.
@@ -190,7 +190,7 @@ build() {
 	local product=$1 output=$2 extra=${3:-}
 	cd "$repository"
 	case $product in
-		stage0) go build -x ${extra:+"$extra"} -o "$output/stage0" ./cmd/adamic ;;
+		stage0) go build -x ${extra:+"$extra"} -o "$output/stage0" ./command/adamic ;;
 		tsgo.a) go build -x ${extra:+"$extra"} -buildmode=c-archive -o "$output/tsgo.a" ./bridge/typescript_go/archive ;;
 		oracle) go build -x ${extra:+"$extra"} -o "$output/oracle" ./bridge/typescript_go/oracle ;;
 	esac
