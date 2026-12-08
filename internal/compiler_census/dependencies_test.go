@@ -87,8 +87,8 @@ func TestCommandAdamicIsTheCompilerOnlyAsAWholePath(test *testing.T) {
 		{"go run ./cmd/adamic's", false},
 		{"cmd/adamic'sx", true},
 	} {
-		if got := compilerReference([]byte(row.source)); got != row.names {
-			test.Errorf("compilerReference(%q) = %v, want %v", row.source, got, row.names)
+		if got := CompilerReference([]byte(row.source)); got != row.names {
+			test.Errorf("CompilerReference(%q) = %v, want %v", row.source, got, row.names)
 		}
 	}
 }
