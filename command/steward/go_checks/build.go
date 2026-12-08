@@ -3,7 +3,7 @@ package go_checks
 import (
 	"os"
 
-	"github.com/system-inc/steward-go/steward"
+	"github.com/system-inc/steward-go/source/steward"
 )
 
 // BuildName is the Build step's name, as the report, explain and --step say it.

@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/system-inc/steward-go/report"
+	"github.com/system-inc/steward-go/source/report"
 
 	"github.com/system-inc/adamic/command/steward/gate"
 	"github.com/system-inc/adamic/command/steward/renames"
