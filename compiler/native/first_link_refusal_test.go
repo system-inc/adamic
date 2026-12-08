@@ -37,13 +37,13 @@ func firstLinkRefusal(run func()) (refusal string) {
 }
 
 // A program lowered in first-link trap mode becomes C only where the build's options set FirstLinkTraps, which
-// only cmd/adamic-firstlink does (TestFirstLinkTrapsOptionHasOneDoor): every road from an ir.Program to C refuses
+// only command/adamic_first_link does (TestFirstLinkTrapsOptionHasOneDoor): every road from an ir.Program to C refuses
 // it otherwise, naming its first trap, and the same program without its Traps is written as ever. Its build with
 // the option is TestFirstLinkTrapRunsUpToTheStop's (compiler/lower). Mutant: cProgram's refusal dropped, and every
 // road writes the trapped program's C.
 func TestFirstLinkTrapProgramIsRefusedByTheNativeEmitter(test *testing.T) {
 	test.Parallel()
-	const want = "native: compiler bug: a first-link program, lowered in trap mode, builds only through cmd/adamic-firstlink (first trap: trapped.a:1:1 Math.random)"
+	const want = "native: compiler bug: a first-link program, lowered in trap mode, builds only through command/adamic_first_link (first trap: trapped.a:1:1 Math.random)"
 	roads := []struct {
 		name string
 		run  func()

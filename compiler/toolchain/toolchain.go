@@ -175,7 +175,7 @@ var carried = []string{
 	"SSL_CERT_DIR",
 }
 
-// gocacheSettings is the prefix of the shared Go cache's own settings (cmd/adamic-gocacheprog), passed with
+// gocacheSettings is the prefix of the shared Go cache's own settings (command/adamic_go_cache_program), passed with
 // `GOCACHEPROG`.
 const gocacheSettings = "ADAMIC_GOCACHE_"
 

@@ -1,0 +1,13 @@
+diff --git a/command/adamic/worker.go b/command/adamic/worker.go
+index 6c3d8b9..c086a4d 100644
+--- a/command/adamic/worker.go
++++ b/command/adamic/worker.go
+@@ -61,7 +61,7 @@ func workerCommand(arguments []string) int {
+ 	}}
+ 	if buildWithError := worker.BuildWith(entry, output, options); buildWithError != nil {
+ 		// Ignored: exit 1 already reports the refusal, and stderr is the only place left to say why.
+-		fmt.Fprintln(os.Stderr, "adamic: "+relative(buildWithError.Error()))
++		fmt.Fprintln(os.Stderr, relative("adamic: "+buildWithError.Error()))
+ 		return 1
+ 	}
+ 	return 0

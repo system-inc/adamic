@@ -25,11 +25,11 @@ var Compiler = []string{
 	"compiler/javascript",
 	"compiler/ir",
 	"internal/flow",
-	"cmd/adamic",
+	"command/adamic",
 }
 
 // The census's two kinds of evidence, as the gate tools' run.py reads them (compilerMarker and launchMarker): a
-// reference to the compiler itself, and launching a process, which may run it. cmd/adamic is bounded at its name
+// reference to the compiler itself, and launching a process, which may run it. command/adamic is bounded at its name
 // (CompilerReference's check below, since Go's regexp has no lookahead), so cohere's cmd/adamic_<name> harness
 // commands are no reference to it.
 var (
@@ -37,13 +37,13 @@ var (
 		`github\.com/system-inc/adamic/(?:compiler/(?:load|lower|native|javascript|ir)|internal/flow)` +
 			`|oracle/adamic|ADAMIC_(?:BIN|BINARY)|"adamic"`,
 	)
-	compilerDriver = regexp.MustCompile(`cmd/adamic`)
+	compilerDriver = regexp.MustCompile(`command/adamic`)
 	launch         = regexp.MustCompile(`"os/exec"|os\.StartProcess|syscall\.Exec`)
 )
 
-// CompilerReference is whether source names the compiler: one of compilerImport's forms, or cmd/adamic followed by
-// anything but a letter, a digit, an underscore, a hyphen (cmd/adamic-gate, another command) or a possessive
-// (cmd/adamic's, in prose), so every launch spelling still names it: a quote, a backslash in a Go string holding
+// CompilerReference is whether source names the compiler: one of compilerImport's forms, or command/adamic followed by
+// anything but a letter, a digit, an underscore (command/adamic_gate, another command), a hyphen or a possessive
+// (command/adamic's, in prose), so every launch spelling still names it: a quote, a backslash in a Go string holding
 // generated source, a shell's ' and ;, a newline. run.py's compilerMarker reads it the same way (Adamic Loom's ruling
 // on #ry3pfc6 and her must on #r2a9vd4), and so does Plan's launchers check, which refuses a declared launcher's file
 // that names the compiler.

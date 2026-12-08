@@ -30,7 +30,7 @@ func Lowering() []string {
 // includes tsc whole and internal whole, rather than changing those product recipes.
 func Markdownblocks() []string { return slices.Clone(markdownblocks) }
 
-// Admission is the lowering companion's inputs, including cmd/adamic's adapter site.
+// Admission is the lowering companion's inputs, including command/adamic's adapter site.
 func Admission() []string { return slices.Clone(admission) }
 
 // InputsFor returns the committed dependency set for roots, not a new go list run.

@@ -48,7 +48,7 @@ for index, record in enumerate(records, 1):
     (logs / (file.stem + '.node.stderr')).write_bytes(run.stderr)
     compare(run, record['node'], record['file'])
     binary = logs / (file.stem + '.native')
-    build = subprocess.run(['go', 'run', './cmd/adamic', 'build', str(file), '-o', str(binary)], cwd=repository, capture_output=True)
+    build = subprocess.run(['go', 'run', './command/adamic', 'build', str(file), '-o', str(binary)], cwd=repository, capture_output=True)
     text = (build.stdout + build.stderr).decode()
     (logs / (file.stem + '.build.log')).write_text(text)
     if build.returncode == 0:

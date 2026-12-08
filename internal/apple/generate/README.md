@@ -9,7 +9,7 @@ without spawning the command or changing its own embedded-binding mechanism.
 On a Mac, using the current SDK:
 
 ```sh
-go run ./cmd/adamic-apple-bindings AppKit Foundation CoreGraphics -o compiler/load/apple
+go run ./command/adamic_apple_bindings AppKit Foundation CoreGraphics -o compiler/load/apple
 ```
 
 The command accepts framework operands before or after flags. `-sdk` selects
@@ -25,7 +25,7 @@ declarations. The caller supplies header roots when using the library.
 For the original Linux fixture SDK:
 
 ```sh
-go run ./cmd/adamic-apple-bindings AppKit Foundation -o /tmp/apple-fixture-bindings \
+go run ./command/adamic_apple_bindings AppKit Foundation -o /tmp/apple-fixture-bindings \
   -headers internal/apple/generate/testdata/SDK \
   -umbrella internal/apple/generate/testdata/umbrella.h
 clang -x objective-c -fobjc-runtime=macosx-10.13 -fblocks -fsyntax-only \
@@ -160,7 +160,7 @@ nothing is generated, and additions merged into a generated module.
 
 ## The real SDK (macOS 27.0 SDK, October 6, 2026)
 
-`go run ./cmd/adamic-apple-bindings Foundation AppKit CoreGraphics -o <directory>`
+`go run ./command/adamic_apple_bindings Foundation AppKit CoreGraphics -o <directory>`
 generates all three whole: 1,383 modules, 9.1 MB, about 6 seconds. Its check
 file holds 8,664 calls and compiles clean against the real headers with
 `xcrun clang -x objective-c -fsyntax-only -fno-objc-arc -Werror
@@ -170,7 +170,7 @@ should be; without `-Wno-deprecated-declarations`, deprecated declarations warn.
 
 Every module type-checks under Adamic's own compiler with no errors: a program
 importing each of the 1,383, compiled with `ADAMIC_APPLE_BINDINGS` naming the
-output and `go run ./cmd/adamic c`. The first such run, through an overlay that
+output and `go run ./command/adamic c`. The first such run, through an overlay that
 kept the hand-written seeds beside them, held 197 errors: duplicates of the
 seeds, protocol overloads written as properties, and, most of them, subclass
 members meeting inherited ones. internal/apple's witnesses (a window with a
@@ -199,7 +199,7 @@ custom properties, getter/setter pairs, categories, protocols and an excluded
 framework followed by another selected declaration.
 
 `TestCompilerLowersGeneratedModules` writes the fixture's generated modules into
-a temporary directory and runs `go run ./cmd/adamic c
+a temporary directory and runs `go run ./command/adamic c
 internal/apple/generate/testdata/bindings.a` from the repository root with
 `ADAMIC_APPLE_BINDINGS` naming it. The program imports the generated modules,
 constructs objects and calls rectangle, enum, options, nullable-object,
@@ -245,7 +245,7 @@ the explicit init(_:) leaves its first argument positional.
 Final Linux validation on October 7, 2026:
 
 ```sh
-go test -count=1 -race -cover ./internal/apple/... ./cmd/adamic-apple-bindings > /tmp/apple-generator-race.log 2>&1
+go test -count=1 -race -cover ./internal/apple/... ./command/adamic_apple_bindings > /tmp/apple-generator-race.log 2>&1
 gofmt -l cmd internal > /tmp/apple-generator-format.log
 go vet ./... > /tmp/apple-generator-vet.log 2>&1
 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -count=1 -timeout 5m -run '^TestNativeAgreesWithNode$/^internal$/^load$/^testdata$/^0.1$/^compile$/^(01_hello.ts|06_stack.ts|10_unicode.ts)$' > /tmp/apple-generator-oracle.log 2>&1

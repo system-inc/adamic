@@ -49,7 +49,7 @@ go test ./stage3/fixtures -run 'TestFixtures/assignment-proofs' -count=1 -timeou
 ```
 
 check.py runs stock TypeScript 6.0.3, source Node via oracle/node.mjs, and current
-`go run ./cmd/adamic build` on every fixture; any compiled binary must equal
+`go run ./command/adamic build` on every fixture; any compiled binary must equal
 Node stdout, stderr and exit. Six isolated child mutant runs must exit 1 at
 `Node stdout byte comparison`, after zero TypeScript diagnostics. It writes
 raw build/type/Node/mutant logs to the scratch path printed at completion.

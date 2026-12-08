@@ -53,7 +53,7 @@ func debugProductInputs(name string, options native_runtime.Options) build_cache
 	}
 	return build_cache.Inputs{
 		Name:      name,
-		Files:     append(compiler_inputs.Lowering(), "cmd/adamic"),
+		Files:     append(compiler_inputs.Lowering(), "command/adamic"),
 		Flags:     flags,
 		Toolchain: []string{goruntime.Version(), build_cache.CompilerReport("clang")},
 	}
@@ -134,7 +134,7 @@ func debugLineProduct(test *testing.T, build bool) string {
 			test,
 			"",
 			"adamic-debug-lines",
-			"./cmd/adamic",
+			"./command/adamic",
 			nil,
 			debugWitnessMutations,
 		)
@@ -220,7 +220,7 @@ func debugCommandProduct(test *testing.T, build bool) string {
 		"debug-command-driver",
 		native_runtime.Options{Debug: true},
 	), build, func(directory string) error {
-		driver := build_cache.GoTest(test, "", "command.test", "./cmd/adamic", nil)
+		driver := build_cache.GoTest(test, "", "command.test", "./command/adamic", nil)
 		contents, readError := os.ReadFile(driver)
 		if readError != nil {
 			return readError
@@ -234,7 +234,7 @@ func debugCommandProduct(test *testing.T, build bool) string {
 			test,
 			"",
 			"command-witness.test",
-			"./cmd/adamic",
+			"./command/adamic",
 			nil,
 			debugWitnessMutations,
 		)
@@ -259,7 +259,7 @@ func debugCommandProduct(test *testing.T, build bool) string {
 				filepath.Join(directory, name),
 				"--debug",
 			)
-			command.Dir = build_cache.Absolute("<repository>/cmd/adamic")
+			command.Dir = build_cache.Absolute("<repository>/command/adamic")
 			command.Env = debugCacheEnvironment(test, append(os.Environ(), "ADAMIC_BUILD_DEBUG_DRIVER=1"))
 			output, combinedOutputError := command.CombinedOutput()
 			cancel()
@@ -287,7 +287,7 @@ func debugSharingProduct(test *testing.T, build bool) string {
 			test,
 			"",
 			"adamic-debug-sharing",
-			"./cmd/adamic",
+			"./command/adamic",
 			nil,
 			debugWitnessMutations,
 		)

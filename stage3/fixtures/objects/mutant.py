@@ -19,7 +19,7 @@ with tempfile.TemporaryDirectory(prefix='objects-mutant-') as directory:
     source.write_text(mutated)
     binary = Path(directory) / 'plain'
     node = subprocess.run(['node', '--disable-warning=ExperimentalWarning', 'oracle/node.mjs', str(source)], cwd=repository, capture_output=True)
-    build = subprocess.run(['go', 'run', './cmd/adamic', 'build', str(source), '-o', str(binary)], cwd=repository, capture_output=True)
+    build = subprocess.run(['go', 'run', './command/adamic', 'build', str(source), '-o', str(binary)], cwd=repository, capture_output=True)
     assert build.returncode == 0, build.stderr.decode()
     native = subprocess.run([str(binary)], cwd=repository, capture_output=True)
     assert node.stdout == native.stdout == status['node']['stdout'].encode()

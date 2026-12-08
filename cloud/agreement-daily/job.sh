@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# cloud/agreement-daily/job.sh <k/n> runs one shard of the admission delta's agreement mode (cmd/adamic-admission-delta,
+# cloud/agreement-daily/job.sh <k/n> runs one shard of the admission delta's agreement mode (command/adamic_admission_delta,
 # "Agreement mode") as a sealed Loom job, so the run that judges every program head accepts runs every day and
 # diff.py can hold it against the day before (#wfnmhe9). Four jobs make the day, shards 1/4 to 4/4:
 #
@@ -39,8 +39,8 @@ head=$(git rev-parse --verify 'HEAD^{commit}') || { echo "agreement-daily: $PWD 
 # The tool runs `git -C cohere worktree add` at the pin, so every submodule is a repository before anything else
 sandboxed_repositories || { echo "agreement-daily: sandboxed_repositories failed, so nothing ran"; exit 65; }
 sandboxed_npm stage3/api || { echo "agreement-daily: sandboxed_npm stage3/api failed, so nothing ran"; exit 65; }
-go build -o "$TMPDIR/agreement-tool" ./cmd/adamic-admission-delta ||
-	{ echo "agreement-daily: go build ./cmd/adamic-admission-delta failed, so nothing ran"; exit 66; }
+go build -o "$TMPDIR/agreement-tool" ./command/adamic_admission_delta ||
+	{ echo "agreement-daily: go build ./command/adamic_admission_delta failed, so nothing ran"; exit 66; }
 python3 -I cloud/admission-corpus/manifest.py --sha "$head" > "$TMPDIR/manifest.json" ||
 	{ echo "agreement-daily: cloud/admission-corpus/manifest.py failed at $head, so nothing ran"; exit 66; }
 

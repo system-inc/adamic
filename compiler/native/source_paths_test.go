@@ -207,7 +207,7 @@ func debugBuildWithCommandLine(test *testing.T, entry, binary string, environmen
 		binary,
 		"--debug",
 	)
-	command.Dir = build_cache.Absolute("<repository>/cmd/adamic")
+	command.Dir = build_cache.Absolute("<repository>/command/adamic")
 	command.Env = debugCacheEnvironment(
 		test,
 		append(append(os.Environ(), "ADAMIC_BUILD_DEBUG_DRIVER=1"), environment...),

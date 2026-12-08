@@ -177,7 +177,7 @@ func WriteFinding(path string, program *Program, seed uint64, without []string, 
 	if createDirectoryError := os.MkdirAll(filepath.Dir(path), 0o755); createDirectoryError != nil {
 		return createDirectoryError
 	}
-	command := fmt.Sprintf("go run ./cmd/adamic-fuzz -seed %d -count 1", seed)
+	command := fmt.Sprintf("go run ./command/adamic_fuzz -seed %d -count 1", seed)
 	if program.Feature == "moves" {
 		command += " -only-moves"
 	}

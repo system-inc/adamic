@@ -120,7 +120,7 @@ class Extract(Scratch):
 
     def test_a_log_with_no_report_is_refused(self):
         good = self.log('good.log', report('1/2', []))
-        bare = self.write('bare.log', 'agreement-daily: go build ./cmd/adamic-admission-delta failed, so nothing ran\n')
+        bare = self.write('bare.log', 'agreement-daily: go build ./command/adamic_admission_delta failed, so nothing ran\n')
         self.assertRefused(self.extract(good, bare), 'bare.log')
 
     def test_a_report_that_doesnt_decode_is_refused(self):

@@ -92,7 +92,7 @@ def wasm_command(path, request=False, check=False):
 
 def measure_sizes():
     rows = []
-    run(['go', 'build', '-o', OUT / 'adamic', './cmd/adamic'])
+    run(['go', 'build', '-o', OUT / 'adamic', './command/adamic'])
     package = OUT / 'node_modules/adamic'
     package.mkdir(parents=True, exist_ok=True)
     (package / 'package.json').write_text(json.dumps({'type': 'module', 'exports': './index.mjs'}))

@@ -2,7 +2,7 @@
 
 Run the command on a checked Adamic source:
 
-    go run ./cmd/adamic-split internal/split/testdata/decisions.a
+    go run ./command/adamic_split internal/split/testdata/decisions.a
 
 Each fixture's expected table is the `.txt` beside it, and TestFixtures holds the output to it.
 
@@ -53,7 +53,7 @@ declaration markers.
 Verification commands:
 
     source /workspace/adamic-tools/env.sh
-    go test -count=1 -v ./compiler/ir ./compiler/lower ./internal/split ./cmd/adamic-split > /tmp/workers-boundary-packages.log 2>&1
+    go test -count=1 -v ./compiler/ir ./compiler/lower ./internal/split ./command/adamic_split > /tmp/workers-boundary-packages.log 2>&1
     ADAMIC_GATE_UNCACHED=1 go test -count=1 -v ./internal/oracle -run 'TestJSONDecode' > /tmp/workers-boundary-json-oracle.log 2>&1
     go vet ./... > /tmp/workers-boundary-vet.log 2>&1
     go test -count=1 -run TestAnalyzeOracleFixtures -v ./internal/split > /tmp/workers-boundary-sweep.log 2>&1
