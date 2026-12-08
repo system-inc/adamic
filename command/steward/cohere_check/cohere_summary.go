@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/system-inc/steward-go/report"
+	"github.com/system-inc/steward-go/source/report"
 )
 
 // recordsFixtureRoots is where the records input fixtures keep their roots: TypeScript projects whose tsconfig names a

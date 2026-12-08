@@ -1,7 +1,7 @@
 package go_checks
 
 import (
-	"github.com/system-inc/steward-go/steward"
+	"github.com/system-inc/steward-go/source/steward"
 )
 
 // VetName is the Vet step's name, as the report, explain and --step say it.
