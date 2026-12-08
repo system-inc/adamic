@@ -101,7 +101,7 @@ func CohereCheck(stepContext *steward.Context) error {
 			continue
 		}
 		touched[changed.CandidatePath] = true
-		if changed.CandidateMode != gitlinkMode && judgedFile(changed.CandidatePath) {
+		if judgedChange(changed) {
 			judged = append(judged, changed.CandidatePath)
 		}
 	}
@@ -206,6 +206,18 @@ func CohereCheck(stepContext *steward.Context) error {
 		Rerun: new(fmt.Sprintf("%s=%s go run ./command/steward verify --step %s", steward.VariableBase, change.Base,
 			CohereCheckName)),
 	})
+}
+
+// CohereCheckAsked says the change gives the CohereCheck step work: it leaves a Go or TypeScript file cohere judges at
+// the candidate (judgedChange). The step ends Skipped when it doesn't, and the units listing leaves the step out.
+func CohereCheckAsked(changes []gate.ChangedPath) bool {
+	return slices.ContainsFunc(changes, judgedChange)
+}
+
+// judgedChange is whether one entry of the change asks for the check: a file the candidate holds, not a submodule's
+// pin, that judgedFile takes.
+func judgedChange(changed gate.ChangedPath) bool {
+	return changed.CandidatePath != "" && changed.CandidateMode != gitlinkMode && judgedFile(changed.CandidatePath)
 }
 
 // judgedFile is whether a changed path asks for the check: a Go or TypeScript file in a place cohere judges for the
