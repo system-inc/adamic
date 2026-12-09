@@ -5,7 +5,7 @@
 //	go run ./command/steward generate
 //	go run ./command/steward explain
 //
-// and Adamic's own verbs beside them, each printing a listing and judging nothing (project_verbs.go):
+// and Adamic's own commands beside them, each printing a listing and judging nothing (project_commands.go):
 //
 //	go run ./command/steward closure                                      every pin a machine must hold, as JSON
 //	go run ./command/steward renames [--base <sha>] [--candidate <sha>]   every line still naming a moved path
@@ -174,7 +174,8 @@ func toolchainsOf(goModule []byte) (map[string]string, error) {
 
 func main() {
 	environment := steward.FromProcess()
-	if exitCode, isProjectVerb := runProjectVerb(os.Args[1:], environment, realProjectVerbTools); isProjectVerb {
+	exitCode, isProjectCommand := runProjectCommand(os.Args[1:], environment, realProjectCommandTools)
+	if isProjectCommand {
 		os.Exit(exitCode)
 	}
 	project, projectError := projectAt(environment.WorkingDirectory)

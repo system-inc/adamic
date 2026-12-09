@@ -1,0 +1,40 @@
+# What the real tools said in one test's runs, recorded by gate_fixture.EachRunner with ADAMIC_STEWARD_REAL_TOOLS=1 and ADAMIC_STEWARD_RECORD=1, and replayed by its RecordedTools subtest: each run a line of JSON, then its standard output and standard error, each as many bytes as the line says, then a newline.
+{"program":"go","arguments":["test","-trimpath","./tables","-run","^TestStandinTablesVersion$","-count=1","-json"],"directory":"{{test}}/002","variables":["GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":1119,"standardErrorBytes":0}
+{"Time":"2026-12-08T18:53:13.777275097-07:00","Action":"start","Package":"standin/tables"}
+{"Time":"2026-12-08T18:53:13.780198491-07:00","Action":"run","Package":"standin/tables","Test":"TestStandinTablesVersion"}
+{"Time":"2026-12-08T18:53:13.780265094-07:00","Action":"output","Package":"standin/tables","Test":"TestStandinTablesVersion","Output":"=== RUN   TestStandinTablesVersion\n","OutputType":"frame"}
+{"Time":"2026-12-08T18:53:13.780295795-07:00","Action":"output","Package":"standin/tables","Test":"TestStandinTablesVersion","Output":"--- PASS: TestStandinTablesVersion (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-08T18:53:13.780299295-07:00","Action":"pass","Package":"standin/tables","Test":"TestStandinTablesVersion","Elapsed":0}
+{"Time":"2026-12-08T18:53:13.780304395-07:00","Action":"output","Package":"standin/tables","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-12-08T18:53:13.780814411-07:00","Action":"output","Package":"standin/tables","Output":"ok  \tstandin/tables\t0.003s\n"}
+{"Time":"2026-12-08T18:53:13.780847212-07:00","Action":"pass","Package":"standin/tables","Elapsed":0.004}
+
+{"program":"go","arguments":["test","-trimpath","./tables","-run","^TestStandinTablesVersoin$","-count=1","-json"],"directory":"{{test}}/002","variables":["GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":619,"standardErrorBytes":0}
+{"Time":"2026-12-08T18:53:13.990841697-07:00","Action":"start","Package":"standin/tables"}
+{"Time":"2026-12-08T18:53:13.994001699-07:00","Action":"output","Package":"standin/tables","Output":"testing: warning: no tests to run\n"}
+{"Time":"2026-12-08T18:53:13.994099503-07:00","Action":"output","Package":"standin/tables","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-12-08T18:53:13.994705422-07:00","Action":"output","Package":"standin/tables","Output":"ok  \tstandin/tables\t0.003s [no tests to run]\n"}
+{"Time":"2026-12-08T18:53:13.994740323-07:00","Action":"pass","Package":"standin/tables","Elapsed":0.004}
+
+{"program":"go","arguments":["test","-trimpath","./tables","-run","^TestStandinTablesSkipped$","-count=1","-json"],"directory":"{{test}}/002","variables":["GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":1295,"standardErrorBytes":0}
+{"Time":"2026-12-08T18:53:14.205450731-07:00","Action":"start","Package":"standin/tables"}
+{"Time":"2026-12-08T18:53:14.208309724-07:00","Action":"run","Package":"standin/tables","Test":"TestStandinTablesSkipped"}
+{"Time":"2026-12-08T18:53:14.208381826-07:00","Action":"output","Package":"standin/tables","Test":"TestStandinTablesSkipped","Output":"=== RUN   TestStandinTablesSkipped\n","OutputType":"frame"}
+{"Time":"2026-12-08T18:53:14.208431528-07:00","Action":"output","Package":"standin/tables","Test":"TestStandinTablesSkipped","Output":"    tables_test.go:12: judges nothing\n"}
+{"Time":"2026-12-08T18:53:14.208439328-07:00","Action":"output","Package":"standin/tables","Test":"TestStandinTablesSkipped","Output":"--- SKIP: TestStandinTablesSkipped (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-08T18:53:14.208442428-07:00","Action":"skip","Package":"standin/tables","Test":"TestStandinTablesSkipped","Elapsed":0}
+{"Time":"2026-12-08T18:53:14.208448128-07:00","Action":"output","Package":"standin/tables","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-12-08T18:53:14.209083049-07:00","Action":"output","Package":"standin/tables","Output":"ok  \tstandin/tables\t0.003s\n"}
+{"Time":"2026-12-08T18:53:14.20911355-07:00","Action":"pass","Package":"standin/tables","Elapsed":0.004}
+
+{"program":"go","arguments":["test","-trimpath","./tables","-run","^TestStandinTablesVersion$","-count=1","-json"],"directory":"{{test}}/002","variables":["GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":1,"standardOutputBytes":1365,"standardErrorBytes":0}
+{"Time":"2026-12-08T18:53:14.426217264-07:00","Action":"start","Package":"standin/tables"}
+{"Time":"2026-12-08T18:53:14.428938852-07:00","Action":"run","Package":"standin/tables","Test":"TestStandinTablesVersion"}
+{"Time":"2026-12-08T18:53:14.429009555-07:00","Action":"output","Package":"standin/tables","Test":"TestStandinTablesVersion","Output":"=== RUN   TestStandinTablesVersion\n","OutputType":"frame"}
+{"Time":"2026-12-08T18:53:14.429044056-07:00","Action":"output","Package":"standin/tables","Test":"TestStandinTablesVersion","Output":"    tables_test.go:7: the tables are Unicode 16.0.0, want 17.0.0\n","OutputType":"error"}
+{"Time":"2026-12-08T18:53:14.429053356-07:00","Action":"output","Package":"standin/tables","Test":"TestStandinTablesVersion","Output":"--- FAIL: TestStandinTablesVersion (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-08T18:53:14.429056256-07:00","Action":"fail","Package":"standin/tables","Test":"TestStandinTablesVersion","Elapsed":0}
+{"Time":"2026-12-08T18:53:14.429061656-07:00","Action":"output","Package":"standin/tables","Output":"FAIL\n","OutputType":"frame"}
+{"Time":"2026-12-08T18:53:14.429732778-07:00","Action":"output","Package":"standin/tables","Output":"FAIL\tstandin/tables\t0.003s\n","OutputType":"frame"}
+{"Time":"2026-12-08T18:53:14.429763479-07:00","Action":"fail","Package":"standin/tables","Elapsed":0.004}
+

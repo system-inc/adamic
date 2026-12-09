@@ -91,8 +91,8 @@ func Read(root string, run Runner) (Listing, error) {
 	return Listing{Go: goClosure, Gitlinks: gitlinks, Lockfiles: lockfiles, CorpusPins: corpusPins}, nil
 }
 
-// Print writes the listing for the tree at root to output as indented JSON, go and git run for real. It is what a
-// steward verb calls.
+// Print writes the listing for the tree at root to output as indented JSON, go and git run for real. It is what the
+// steward's closure command calls.
 func Print(root string, output io.Writer) error {
 	listing, readError := Read(root, RunCommand)
 	if readError != nil {
