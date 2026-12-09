@@ -1,5 +1,5 @@
 # What the real tools said in one test's runs, recorded by gate_fixture.EachRunner with ADAMIC_STEWARD_REAL_TOOLS=1 and ADAMIC_STEWARD_RECORD=1, and replayed by its RecordedTools subtest: each run a line of JSON, then its standard output and standard error, each as many bytes as the line says, then a newline.
-{"program":"go","arguments":["build","-trimpath","-buildvcs=false","-o","{{temporary}}/cohere","./command/cohere"],"directory":"{{test}}/002/cohere","variables":["CGO_ENABLED=0","GOPROXY=off","GOTOOLCHAIN=local"],"exitCode":0,"standardOutputBytes":0,"standardErrorBytes":0}
+{"program":"go","arguments":["build","-trimpath","-trimpath","-buildvcs=false","-o","{{temporary}}/cohere","./command/cohere"],"directory":"{{test}}/002/cohere","variables":["CGO_ENABLED=0","GOPROXY=off","GOTOOLCHAIN=local"],"exitCode":0,"standardOutputBytes":0,"standardErrorBytes":0}
 
 {"program":"cohere","arguments":["--no-fix","--json"],"directory":"{{test}}/002","variables":["GOPROXY=off","GOTOOLCHAIN=local"],"exitCode":1,"standardOutputBytes":834,"standardErrorBytes":0}
 {"kind":"summary","schemaVersion":1,"label":"web","language":"TypeScript","verdict":"fail","error":"the config web/tsconfig.json names web/main.ts, which is not there (TS6053)","findings":0,"phases":[],"gaps":{"phasesNotRun":["fix","types","lint"]}}
@@ -8,7 +8,7 @@
 {"kind":"summary","schemaVersion":1,"label":"stage3/fixtures/records/input-fixtures/12_exports","language":"TypeScript","verdict":"fail","findings":0,"gaps":{"phasesNotRun":["fix","types","lint"]}}
 {"kind":"summary","schemaVersion":1,"label":". (Go)","language":"Go","verdict":"pass","findings":0,"gaps":{"unread":"3 files built only for other systems"}}
 
-{"program":"go","arguments":["build","-trimpath","-buildvcs=false","-o","{{temporary}}/cohere","./command/cohere"],"directory":"{{test}}/006/cohere","variables":["CGO_ENABLED=0","GOPROXY=off","GOTOOLCHAIN=local"],"exitCode":0,"standardOutputBytes":0,"standardErrorBytes":0}
+{"program":"go","arguments":["build","-trimpath","-trimpath","-buildvcs=false","-o","{{temporary}}/cohere","./command/cohere"],"directory":"{{test}}/006/cohere","variables":["CGO_ENABLED=0","GOPROXY=off","GOTOOLCHAIN=local"],"exitCode":0,"standardOutputBytes":0,"standardErrorBytes":0}
 
 {"program":"cohere","arguments":["--no-fix","--json"],"directory":"{{test}}/006","variables":["GOPROXY=off","GOTOOLCHAIN=local"],"exitCode":1,"standardOutputBytes":962,"standardErrorBytes":0}
 {"kind":"summary","schemaVersion":1,"label":"web","language":"TypeScript","verdict":"fail","typeErrors":1,"findings":0,"phases":[{"name":"fix","outcome":"checked","seconds":0},{"name":"types","outcome":"ran","seconds":0},{"name":"lint","outcome":"not reached","seconds":0,"detail":"types bailed: 1 type diagnostics; lint findings against wrong semantics are noise"}],"gaps":{}}
@@ -17,7 +17,7 @@
 {"kind":"summary","schemaVersion":1,"label":"stage3/fixtures/records/input-fixtures/12_exports","language":"TypeScript","verdict":"fail","findings":0,"gaps":{"phasesNotRun":["fix","types","lint"]}}
 {"kind":"summary","schemaVersion":1,"label":". (Go)","language":"Go","verdict":"pass","findings":0,"gaps":{"unread":"3 files built only for other systems"}}
 
-{"program":"go","arguments":["build","-trimpath","-buildvcs=false","-o","{{temporary}}/cohere","./command/cohere"],"directory":"{{test}}/010/cohere","variables":["CGO_ENABLED=0","GOPROXY=off","GOTOOLCHAIN=local"],"exitCode":0,"standardOutputBytes":0,"standardErrorBytes":0}
+{"program":"go","arguments":["build","-trimpath","-trimpath","-buildvcs=false","-o","{{temporary}}/cohere","./command/cohere"],"directory":"{{test}}/010/cohere","variables":["CGO_ENABLED=0","GOPROXY=off","GOTOOLCHAIN=local"],"exitCode":0,"standardOutputBytes":0,"standardErrorBytes":0}
 
 {"program":"cohere","arguments":["--no-fix","--json"],"directory":"{{test}}/010","variables":["GOPROXY=off","GOTOOLCHAIN=local"],"exitCode":1,"standardOutputBytes":1064,"standardErrorBytes":0}
 {"kind":"summary","schemaVersion":1,"label":".","language":"TypeScript","verdict":"pass","findings":0,"phases":[{"name":"types","outcome":"ran","seconds":0},{"name":"lint","outcome":"not reached","seconds":0,"detail":"types bailed: 3 type diagnostics"}],"gaps":{}}
@@ -27,7 +27,7 @@
 {"kind":"summary","schemaVersion":1,"label":"stage3/fixtures/records/input-fixtures/12_exports","language":"TypeScript","verdict":"fail","findings":0,"gaps":{"phasesNotRun":["fix","types","lint"]}}
 {"kind":"summary","schemaVersion":1,"label":". (Go)","language":"Go","verdict":"pass","findings":0,"gaps":{"unread":"3 files built only for other systems"}}
 
-{"program":"go","arguments":["build","-trimpath","-buildvcs=false","-o","{{temporary}}/cohere","./command/cohere"],"directory":"{{test}}/014/cohere","variables":["CGO_ENABLED=0","GOPROXY=off","GOTOOLCHAIN=local"],"exitCode":0,"standardOutputBytes":0,"standardErrorBytes":0}
+{"program":"go","arguments":["build","-trimpath","-trimpath","-buildvcs=false","-o","{{temporary}}/cohere","./command/cohere"],"directory":"{{test}}/014/cohere","variables":["CGO_ENABLED=0","GOPROXY=off","GOTOOLCHAIN=local"],"exitCode":0,"standardOutputBytes":0,"standardErrorBytes":0}
 
 {"program":"cohere","arguments":["--no-fix","--json"],"directory":"{{test}}/014","variables":["GOPROXY=off","GOTOOLCHAIN=local"],"exitCode":1,"standardOutputBytes":1064,"standardErrorBytes":0}
 {"kind":"summary","schemaVersion":1,"label":".","language":"TypeScript","verdict":"pass","findings":0,"phases":[{"name":"types","outcome":"ran","seconds":0},{"name":"lint","outcome":"not reached","seconds":0,"detail":"types bailed: 3 type diagnostics"}],"gaps":{}}
@@ -37,7 +37,7 @@
 {"kind":"summary","schemaVersion":1,"label":"stage3/fixtures/records/input-fixtures/12_exports","language":"TypeScript","verdict":"fail","findings":0,"gaps":{"phasesNotRun":["fix","types","lint"]}}
 {"kind":"summary","schemaVersion":1,"label":". (Go)","language":"Go","verdict":"pass","findings":0,"gaps":{"unread":"3 files built only for other systems"}}
 
-{"program":"go","arguments":["build","-trimpath","-buildvcs=false","-o","{{temporary}}/cohere","./command/cohere"],"directory":"{{test}}/018/cohere","variables":["CGO_ENABLED=0","GOPROXY=off","GOTOOLCHAIN=local"],"exitCode":0,"standardOutputBytes":0,"standardErrorBytes":0}
+{"program":"go","arguments":["build","-trimpath","-trimpath","-buildvcs=false","-o","{{temporary}}/cohere","./command/cohere"],"directory":"{{test}}/018/cohere","variables":["CGO_ENABLED=0","GOPROXY=off","GOTOOLCHAIN=local"],"exitCode":0,"standardOutputBytes":0,"standardErrorBytes":0}
 
 {"program":"cohere","arguments":["--no-fix","--json"],"directory":"{{test}}/018","variables":["GOPROXY=off","GOTOOLCHAIN=local"],"exitCode":1,"standardOutputBytes":838,"standardErrorBytes":0}
 {"kind":"summary","schemaVersion":1,"label":"stage3/fixtures/records/input-fixtures/12_exports","language":"TypeScript","verdict":"fail","error":"names main.ts, which is not there","findings":0,"phases":[],"gaps":{"phasesNotRun":["fix","types","lint"]}}
@@ -46,7 +46,7 @@
 {"kind":"summary","schemaVersion":1,"label":"stage3/fixtures/records/input-fixtures/12_exports","language":"TypeScript","verdict":"fail","findings":0,"gaps":{"phasesNotRun":["fix","types","lint"]}}
 {"kind":"summary","schemaVersion":1,"label":". (Go)","language":"Go","verdict":"pass","findings":0,"gaps":{"unread":"3 files built only for other systems"}}
 
-{"program":"go","arguments":["build","-trimpath","-buildvcs=false","-o","{{temporary}}/cohere","./command/cohere"],"directory":"{{test}}/022/cohere","variables":["CGO_ENABLED=0","GOPROXY=off","GOTOOLCHAIN=local"],"exitCode":0,"standardOutputBytes":0,"standardErrorBytes":0}
+{"program":"go","arguments":["build","-trimpath","-trimpath","-buildvcs=false","-o","{{temporary}}/cohere","./command/cohere"],"directory":"{{test}}/022/cohere","variables":["CGO_ENABLED=0","GOPROXY=off","GOTOOLCHAIN=local"],"exitCode":0,"standardOutputBytes":0,"standardErrorBytes":0}
 
 {"program":"cohere","arguments":["--no-fix","--json"],"directory":"{{test}}/022","variables":["GOPROXY=off","GOTOOLCHAIN=local"],"exitCode":1,"standardOutputBytes":764,"standardErrorBytes":0}
 {"kind":"summary","schemaVersion":1,"label":"web","language":"TypeScript","verdict":"pass","findings":0,"phases":[],"gaps":{"nothingToCheck":true,"phasesNotRun":["types","lint"]}}

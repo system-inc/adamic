@@ -84,7 +84,17 @@ type judged struct {
 // whatever the others found, since Plan judged the change only in part. A change whose paths git can't read is
 // refused, since nothing was judged.
 func Run(stepContext *steward.Context, change gate.Change) error {
-	read, readError := readJudged(stepContext.WorkingDirectory, change)
+	// Plan reads the tree it judges, gate.JudgedRoot's, while it holds the candidate's commit alone (gate.TreeUnmoved):
+	// the checkout on the line's runs, and the candidate's work tree on a run built from the base with a candidate
+	// named, which a tool of an earlier step may have written in.
+	root, rootError := gate.JudgedRoot(stepContext)
+	if rootError != nil {
+		return rootError
+	}
+	if movedError := gate.TreeUnmoved(stepContext); movedError != nil {
+		return movedError
+	}
+	read, readError := readJudged(root, change)
 	if readError != nil {
 		return steward.Refuse(readError.Error())
 	}

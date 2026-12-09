@@ -107,6 +107,11 @@ func ACheck(stepContext *steward.Context) error {
 	if buildError := buildAdamic(stepContext, adamic, rerun); buildError != nil {
 		return buildError
 	}
+	// adamic is the candidate's code, built and run as the thing under test, and what each run says is judged only of
+	// a tree it left as the candidate's commit (gate.TreeUnmoved).
+	if movedError := gate.TreeUnmoved(stepContext); movedError != nil {
+		return movedError
+	}
 	graph := apple_imports.New(selected.candidate.holdsFile, selected.candidate.readFile)
 	var reds []report.Finding
 	var darwinPrograms []report.Finding
@@ -114,6 +119,9 @@ func ACheck(stepContext *steward.Context) error {
 		ran, runError := checkProgram(stepContext, adamic, checked.path)
 		if runError != nil {
 			return runError
+		}
+		if movedError := gate.TreeUnmoved(stepContext); movedError != nil {
+			return movedError
 		}
 		said := string(ran.Output)
 		if reading, _ := outcomes.Read(outcomes.Adamic, ran.ExitCode, said); reading == outcomes.NotNow {
@@ -179,6 +187,7 @@ func buildAdamic(stepContext *steward.Context, binary string, rerun string) erro
 		Name:      "go",
 		Arguments: []string{"build", "-o", binary, adamicPackage},
 		Variables: gate.Variables(""),
+		UnderTest: true,
 	})
 	if buildError != nil {
 		if stepContext.Err() != nil {
@@ -217,6 +226,7 @@ func checkProgram(stepContext *steward.Context, adamic string, program string) (
 		Arguments:      []string{"c", program},
 		Variables:      gate.Variables(""),
 		StandardOutput: io.Discard,
+		UnderTest:      true,
 	})
 	if runError != nil {
 		if stepContext.Err() != nil {

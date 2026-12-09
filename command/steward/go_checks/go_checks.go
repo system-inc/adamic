@@ -58,16 +58,28 @@ var unfetched = regexp.MustCompile(`^[^\s:@]+@v[^\s:]+: |/cache/download/`)
 // own, ended as the step ends. A go that exits 0 passes. A go that failed naming places in the tree's Go files is a
 // red: a Finding at each, its rule the step's name, and a Failure with go's last lines. A go that failed naming no such
 // place (placesIn) is refused, since it failed before it judged the change, as on a module this machine's cache lacks
-// or a go.mod this go can't read; so is a go that couldn't be run, since it judged nothing.
+// or a go.mod this go can't read; so is a go that couldn't be run, since it judged nothing. A go that left the work
+// tree moved fails, treeMoved, before what it said is judged (gate.TreeUnmoved).
 func runGo(stepContext *steward.Context, stepName string, arguments ...string) error {
 	command := append(append([]string{}, arguments...), treePackages...)
 	words := "go " + strings.Join(command, " ")
-	ran, runError := stepContext.RunTool(steward.Tool{Name: "go", Arguments: command, Variables: gate.Variables("")})
+	// go compiles the candidate's code, so it runs as the thing under test: in the run's work tree on a run built from
+	// the base with a candidate named (gate.JudgedRoot), and in the checkout on the line's runs.
+	ran, runError := stepContext.RunTool(steward.Tool{
+		Name:      "go",
+		Arguments: command,
+		Variables: gate.Variables(""),
+		UnderTest: true,
+	})
 	if runError != nil {
 		if stepContext.Err() != nil {
 			return runError
 		}
 		return steward.Refuse(fmt.Sprintf("%s couldn't run %s, so nothing was judged: %v", stepName, words, runError))
+	}
+	// What go said is judged only of a tree it left as the candidate's commit.
+	if movedError := gate.TreeUnmoved(stepContext); movedError != nil {
+		return movedError
 	}
 	if !ran.Failed() {
 		return nil

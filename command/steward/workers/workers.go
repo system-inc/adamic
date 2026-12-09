@@ -136,14 +136,16 @@ func Workers(stepContext *steward.Context) error {
 	return nil
 }
 
-// buildAdamic builds ./command/adamic to binary with the gate's variables. A build that fails naming places in the
-// tree's Go files is a red, a Finding at each; one that names none failed before it judged the change, as on a module
-// this box's cache lacks, and is refused.
+// buildAdamic builds ./command/adamic to binary with the gate's variables, as the thing under test. A build that fails
+// naming places in the tree's Go files is a red, a Finding at each, and so is one that left the work tree moved
+// (gate.TreeUnmoved); one that names none failed before it judged the change, as on a module this box's cache lacks,
+// and is refused.
 func buildAdamic(stepContext *steward.Context, binary string, rerun string) error {
 	built, buildError := stepContext.RunTool(steward.Tool{
 		Name:      "go",
 		Arguments: []string{"build", "-o", binary, adamicPackage},
 		Variables: gate.Variables(""),
+		UnderTest: true,
 	})
 	if buildError != nil {
 		if stepContext.Err() != nil {
@@ -151,6 +153,9 @@ func buildAdamic(stepContext *steward.Context, binary string, rerun string) erro
 		}
 		return steward.Refuse(fmt.Sprintf("go build %s couldn't be run, so nothing was judged: %v", adamicPackage,
 			buildError))
+	}
+	if movedError := gate.TreeUnmoved(stepContext); movedError != nil {
+		return movedError
 	}
 	said(stepContext, "go build "+adamicPackage, built.ExitCode)
 	if !built.Failed() {
@@ -206,14 +211,16 @@ func checkSyntax(stepContext *steward.Context, script string, rerun string) erro
 	})
 }
 
-// runNode runs node with arguments from the root, with the gate's variables, and says how it exited. A node this box
-// can't run, or one a signal stopped, judged nothing here and another box may judge it, so either is NotNow; a step
-// whose deadline passed answers the deadline's own error, so the run reads a timeout.
+// runNode runs node with arguments from the root, with the gate's variables, as the thing under test, and says how it
+// exited. A node this box can't run, or one a signal stopped, judged nothing here and another box may judge it, so
+// either is NotNow; a step whose deadline passed answers the deadline's own error, so the run reads a timeout; and a
+// node that left the work tree moved fails the step, treeMoved (gate.TreeUnmoved).
 func runNode(stepContext *steward.Context, words string, arguments []string) (steward.ToolResult, error) {
 	ran, runError := stepContext.RunTool(steward.Tool{
 		Name:      "node",
 		Arguments: arguments,
 		Variables: gate.Variables(""),
+		UnderTest: true,
 	})
 	if runError != nil {
 		if stepContext.Err() != nil {
@@ -221,6 +228,9 @@ func runNode(stepContext *steward.Context, words string, arguments []string) (st
 		}
 		return ran, steward.NotNow(fmt.Sprintf("%s couldn't be run on this box, so nothing was judged: %v; a box "+
 			"with Node 24, as cloud/fast-gate/tools.txt's node line has it, can judge it", words, runError))
+	}
+	if movedError := gate.TreeUnmoved(stepContext); movedError != nil {
+		return ran, movedError
 	}
 	said(stepContext, words, ran.ExitCode)
 	if ran.ExitCode == -1 {

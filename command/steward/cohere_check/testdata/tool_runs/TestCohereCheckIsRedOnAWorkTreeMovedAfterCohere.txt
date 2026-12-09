@@ -1,0 +1,25 @@
+# What the real tools said in one test's runs, recorded by gate_fixture.EachRunner with ADAMIC_STEWARD_REAL_TOOLS=1 and ADAMIC_STEWARD_RECORD=1, and replayed by its RecordedTools subtest: each run a line of JSON, then its standard output and standard error, each as many bytes as the line says, then a newline.
+{"program":"git","arguments":["read-tree","d404dca4a9ed8fa904e7b88a4de6dbb6cf687b73"],"directory":"{{test}}/005/steward-run-{{run}}/under-test","variables":["GOFLAGS=-mod=nonsense","GOPROXY=off","GOTOOLCHAIN=local","GOWORK={{test}}/003/missing.work"],"exitCode":0,"standardOutputBytes":0,"standardErrorBytes":0}
+
+{"program":"git","arguments":["rev-parse","--show-toplevel"],"directory":"{{test}}/005/steward-run-{{run}}/under-test","variables":["GOFLAGS=-mod=nonsense","GOPROXY=off","GOTOOLCHAIN=local"],"exitCode":0,"standardOutputBytes":44,"standardErrorBytes":0}
+{{test}}/005/steward-run-{{run}}/under-test
+
+{"program":"git","arguments":["rev-parse","--show-toplevel"],"directory":"{{test}}/005/steward-run-{{run}}/under-test","variables":["GOFLAGS=-mod=nonsense","GOPROXY=off","GOTOOLCHAIN=local"],"exitCode":0,"standardOutputBytes":44,"standardErrorBytes":0}
+{{test}}/005/steward-run-{{run}}/under-test
+
+{"program":"git","arguments":["status","--porcelain","--untracked-files=all"],"directory":"{{test}}/005/steward-run-{{run}}/under-test","variables":["GOFLAGS=-mod=nonsense","GOPROXY=off","GOTOOLCHAIN=local"],"exitCode":0,"standardOutputBytes":0,"standardErrorBytes":0}
+
+{"program":"go","arguments":["build","-trimpath","-trimpath","-buildvcs=false","-o","{{temporary}}/cohere","./command/cohere"],"directory":"{{test}}/005/steward-run-{{run}}/under-test/cohere","variables":["CGO_ENABLED=0","GOPROXY=off","GOTOOLCHAIN=local"],"exitCode":0,"standardOutputBytes":0,"standardErrorBytes":0}
+
+{"program":"cohere","arguments":["--no-fix","--json"],"directory":"{{test}}/005/steward-run-{{run}}/under-test","variables":["GOPROXY=off","GOTOOLCHAIN=local"],"exitCode":1,"standardOutputBytes":1098,"standardErrorBytes":0}
+{"kind":"finding","path":"{{test}}/005/steward-run-{{run}}/under-test/code/thing.go","line":3,"column":121,"severity":"error","rule":"cohere-go/consistency-no-long-line","message":"This line is 130 columns,\n a tab counted as four"}
+{"kind":"finding","path":"{{test}}/005/steward-run-{{run}}/under-test/code/other.go","line":1,"rule":"cohere-go/x","message":"not this"}
+{"kind":"finding","path":"{{test}}/005/steward-run-{{run}}/under-test/stage3/upstream/vendored/upstream.ts","line":1,"rule":"r","message":"no"}
+{"kind":"ignorePatterns","ignorePatterns":[]}
+{"kind":"summary","schemaVersion":1,"label":"(Swift)","language":"Swift","verdict":"fail","findings":0,"gaps":{"engineUnavailable":{"engine":"cohere-swift"},"phasesNotRun":["lint"]}}
+{"kind":"summary","schemaVersion":1,"label":"stage3/fixtures/records/input-fixtures/12_exports","language":"TypeScript","verdict":"fail","findings":0,"gaps":{"phasesNotRun":["fix","types","lint"]}}
+{"kind":"summary","schemaVersion":1,"label":". (Go)","language":"Go","verdict":"pass","findings":0,"gaps":{"unread":"3 files built only for other systems"}}
+
+{"program":"git","arguments":["status","--porcelain","--untracked-files=all"],"directory":"{{test}}/005/steward-run-{{run}}/under-test","variables":["GOFLAGS=-mod=nonsense","GOPROXY=off","GOTOOLCHAIN=local"],"exitCode":0,"standardOutputBytes":17,"standardErrorBytes":0}
+ M code/thing.go
+

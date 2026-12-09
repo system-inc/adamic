@@ -35,6 +35,14 @@ const (
 	temporaryToken = "{{temporary}}"
 )
 
+// runScratch is the scratch a run built from the base makes for its copied trees under its temporary directory, its
+// name ending in the random digits os.MkdirTemp gives it, and runToken stands for it in a recorded run, so a run of
+// the candidate's work tree replays whatever digits the replay's run drew.
+var runScratch = regexp.MustCompile(`steward-run-[0-9]+`)
+
+// runToken is a run's scratch as a recorded run writes it.
+const runToken = "steward-run-{{run}}"
+
 // decidingVariables are the variables a recorded run keeps and a replayed one must match: those that decide what go
 // builds and how, and so what it says.
 var decidingVariables = []string{"GOOS", "GOARCH", "CGO_ENABLED", "GOPROXY", "GOFLAGS", "GOWORK", "GOTOOLCHAIN"}
@@ -104,9 +112,9 @@ func replay(test *testing.T, runsPath string) steward.ToolRunner {
 				return steward.ToolExit{Code: -1}, errors.New("the step asked for another run than the recorded one")
 			}
 			// Ignored: the replayed words reach RunTool's own writers, which don't fail a write.
-			_, _ = io.WriteString(command.StandardOutput, strings.ReplaceAll(want.StandardOutput, testToken, base))
+			_, _ = io.WriteString(command.StandardOutput, untokened(want.StandardOutput, base, command))
 			// Ignored: as above.
-			_, _ = io.WriteString(command.StandardError, strings.ReplaceAll(want.StandardError, testToken, base))
+			_, _ = io.WriteString(command.StandardError, untokened(want.StandardError, base, command))
 			return steward.ToolExit{Code: want.ExitCode}, nil
 		},
 	}
@@ -141,8 +149,10 @@ func record(test *testing.T, runsPath string, real steward.ToolRunner) steward.T
 			}
 			run := askedOf(command, base)
 			run.ExitCode = exit.Code
-			run.StandardOutput = strings.ReplaceAll(standardOutput.String(), base, testToken)
-			run.StandardError = strings.ReplaceAll(standardError.String(), base, testToken)
+			run.StandardOutput = runScratch.ReplaceAllString(strings.ReplaceAll(standardOutput.String(), base,
+				testToken), runToken)
+			run.StandardError = runScratch.ReplaceAllString(strings.ReplaceAll(standardError.String(), base,
+				testToken), runToken)
 			mutex.Lock()
 			runs = append(runs, run)
 			mutex.Unlock()
@@ -171,9 +181,21 @@ func askedOf(command steward.ToolCommand, base string) ToolRun {
 // digits os.MkdirTemp gives it.
 var scratchDirectory = regexp.MustCompile(regexp.QuoteMeta(filepath.Clean(os.TempDir())) + `/[A-Za-z_-]*[0-9]+`)
 
-// tokened is text with base written as testToken and each scratch directory as temporaryToken.
+// tokened is text with base written as testToken, each scratch directory as temporaryToken and a run's scratch as
+// runToken.
 func tokened(text string, base string) string {
-	return scratchDirectory.ReplaceAllString(strings.ReplaceAll(text, base, testToken), temporaryToken)
+	tokenedText := scratchDirectory.ReplaceAllString(strings.ReplaceAll(text, base, testToken), temporaryToken)
+	return runScratch.ReplaceAllString(tokenedText, runToken)
+}
+
+// untokened is what a recorded run said, with testToken written as base and runToken as the run's scratch the
+// replayed command names in its directory, where it names one.
+func untokened(said string, base string, command steward.ToolCommand) string {
+	untokenedSaid := strings.ReplaceAll(said, testToken, base)
+	if scratch := runScratch.FindString(command.Directory); scratch != "" {
+		return strings.ReplaceAll(untokenedSaid, runToken, scratch)
+	}
+	return untokenedSaid
 }
 
 // toolRunsHeader is the first line of a recording, saying what it is.
