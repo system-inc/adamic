@@ -84,7 +84,11 @@ func (made Repository) VerifyGiven(steps []steward.Step, variables map[string]st
 	made.test.Helper()
 	// The project's name is a stand-in, since a package that spells Adamic's own name reads to the compiler census as
 	// one that runs the compiler, and its tests would rerun on every compiler change.
-	project := steward.Project{Name: "standin", Verify: &steward.Command{Steps: steps, Flags: given.Flags}}
+	project := steward.Project{
+		Name:   "standin",
+		Verify: &steward.Command{Steps: steps, Flags: given.Flags},
+		Events: given.Events,
+	}
 	// The report goes to a file of its own, since on a log it is framed and can't be read as it is.
 	reportPath := filepath.Join(made.test.TempDir(), "report.jsonl")
 	// The process's own tool runner unless given hands one, so a step that runs a tool through RunTool runs the real
@@ -129,6 +133,8 @@ func (made Repository) VerifyGiven(steps []steward.Step, variables map[string]st
 			run.Failures = append(run.Failures, object)
 		case string(report.TypeStepEnded):
 			run.StepsEnded = append(run.StepsEnded, object)
+		case string(report.TypeEvent):
+			run.Events = append(run.Events, object)
 		}
 	}
 	if scanError := lines.Err(); scanError != nil {

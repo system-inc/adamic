@@ -11,6 +11,7 @@ import (
 	"github.com/system-inc/steward-go/source/steward"
 
 	"github.com/system-inc/adamic/command/steward/a_check"
+	"github.com/system-inc/adamic/command/steward/admission_delta"
 	"github.com/system-inc/adamic/command/steward/catalog"
 	"github.com/system-inc/adamic/command/steward/cohere_check"
 	"github.com/system-inc/adamic/command/steward/darwin"
@@ -32,6 +33,7 @@ var conditionalSteps = []string{
 	a_check.ACheckName,
 	darwin.DarwinName,
 	mutants.MutantsName,
+	admission_delta.AdmissionDeltaName,
 	testsStep,
 }
 
@@ -52,8 +54,8 @@ var unitsTree = map[string]string{
 }
 
 // askingEveryStep is a change to unitsTree that gives every conditional step work: a Go file cohere judges that is an
-// undo patch's target, the catalog's checker, a workers script, a .a program outside every package, a darwin path, and
-// a declaration of mutants.
+// undo patch's target, the catalog's checker, a workers script, a .a program outside every package, a darwin path, a
+// declaration of mutants, and a production Go file of the compiler.
 var askingEveryStep = map[string]string{
 	"internal/apple/apple.go":    "package apple\n",
 	"programs/new.a":             "console.log(\"new\");\n",
@@ -61,6 +63,7 @@ var askingEveryStep = map[string]string{
 	"verify/catalog/check.sh":    "echo checked\n",
 	"workers/compute/verify.mjs": "console.log('verified')\n",
 	"library/shape.mutants.md":   "| Mutant | Patch | Red | Run |\n",
+	"compiler/lower/lower.go":    "package lower\n",
 }
 
 // listedUnits runs the units command with arguments and variables in root, failing the test unless it exits 0, and
@@ -140,16 +143,17 @@ func TestUnitsCommandListsEveryVerifyStepTheChangeAsks(test *testing.T) {
 		test.Fatalf("units listed\n%v\nwant every verify step but %s\n%v", units, testsStep, want)
 	}
 	declared := map[string]gate.Inputs{
-		go_checks.BuildName:          go_checks.BuildInputs,
-		go_checks.VetName:            go_checks.VetInputs,
-		darwin.VetName:               darwin.VetInputs,
-		cohere_check.CohereCheckName: cohere_check.CohereCheckInputs,
-		catalog.CheckScriptName:      catalog.CheckScriptInputs,
-		catalog.ApplyName:            catalog.ApplyInputs,
-		workers.WorkersName:          workers.WorkersInputs,
-		a_check.ACheckName:           a_check.ACheckInputs,
-		darwin.DarwinName:            darwin.DarwinInputs,
-		mutants.MutantsName:          mutants.MutantsInputs,
+		go_checks.BuildName:                go_checks.BuildInputs,
+		go_checks.VetName:                  go_checks.VetInputs,
+		darwin.VetName:                     darwin.VetInputs,
+		cohere_check.CohereCheckName:       cohere_check.CohereCheckInputs,
+		catalog.CheckScriptName:            catalog.CheckScriptInputs,
+		catalog.ApplyName:                  catalog.ApplyInputs,
+		workers.WorkersName:                workers.WorkersInputs,
+		a_check.ACheckName:                 a_check.ACheckInputs,
+		darwin.DarwinName:                  darwin.DarwinInputs,
+		admission_delta.AdmissionDeltaName: admission_delta.AdmissionDeltaInputs,
+		mutants.MutantsName:                mutants.MutantsInputs,
 	}
 	for _, unit := range units {
 		want, isDeclared := declared[unit]

@@ -1,0 +1,478 @@
+package admission_delta
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/system-inc/steward-go/source/report"
+	"github.com/system-inc/steward-go/source/steward"
+
+	"github.com/system-inc/adamic/command/steward/gate"
+	"github.com/system-inc/adamic/command/steward/gate/gate_fixture"
+)
+
+// Each test builds a tree in a repository of its own (gate_fixture): a module whose ./command/adamic_admission_delta is
+// a stand-in of a few lines that checks the manifest it is handed is the head's and prints a delta's JSON the test
+// chooses, with the exit the real delta gives it, and whose cloud/admission-corpus/manifest.py is a stand-in that
+// prints a manifest naming the head. A test whose step runs them runs through gate_fixture.EachRunner: replaying what
+// the real go and python3 said, recorded in testdata/tool_runs, and, with `ADAMIC_STEWARD_REAL_TOOLS=1`, running the
+// machine's own, handed gate_fixture's GoVariables, so go builds the stand-in from the module alone and fetches
+// nothing. A test whose step should run no tool hands a runner that runs none.
+
+// manifestStandIn is the corpus manifest generator's stand-in: the head's sha, read from git, and no corpus.
+const manifestStandIn = "import argparse, json, subprocess, sys\n" +
+	"\n" +
+	"parser = argparse.ArgumentParser()\n" +
+	"parser.add_argument(\"--sha\", required=True)\n" +
+	"parser.add_argument(\"--repository\", required=True)\n" +
+	"arguments = parser.parse_args()\n" +
+	"sha = subprocess.run([\"git\", \"-C\", arguments.repository, \"rev-parse\", arguments.sha], check=True,\n" +
+	"                     capture_output=True, text=True).stdout.strip()\n" +
+	"json.dump({\"sha\": sha, \"generator\": \"cloud/admission-corpus/manifest.py\", \"corpora\": []}, sys.stdout)\n" +
+	"print(\"corpora: none\", file=sys.stderr)\n"
+
+// failingManifest is a generator stand-in that fails before it writes a manifest.
+const failingManifest = "import sys\n" +
+	"\n" +
+	"sys.exit(\"manifest: the tree's corpora can't be listed\")\n"
+
+// deltaStandIn is the delta's stand-in, which prints output and exits with exitCode once the manifest it is handed
+// names the head it is asked about, and says so and exits 1 when it doesn't.
+func deltaStandIn(output string, exitCode int) string {
+	return "package main\n" +
+		"\n" +
+		"import (\n" +
+		"\t\"encoding/json\"\n" +
+		"\t\"flag\"\n" +
+		"\t\"fmt\"\n" +
+		"\t\"os\"\n" +
+		")\n" +
+		"\n" +
+		"func main() {\n" +
+		"\tmanifestPath := flag.String(\"manifest\", \"\", \"\")\n" +
+		"\thead := flag.String(\"head\", \"\", \"\")\n" +
+		"\tflag.String(\"base\", \"\", \"\")\n" +
+		"\tflag.String(\"manifest-generator\", \"\", \"\")\n" +
+		"\tflag.String(\"manifest-generator-revision\", \"\", \"\")\n" +
+		"\tflag.Bool(\"json\", false, \"\")\n" +
+		"\tflag.Parse()\n" +
+		"\tvar manifest struct {\n" +
+		"\t\tSha string `json:\"sha\"`\n" +
+		"\t}\n" +
+		"\tcontent, readError := os.ReadFile(*manifestPath)\n" +
+		"\tif readError != nil || json.Unmarshal(content, &manifest) != nil || manifest.Sha != *head {\n" +
+		"\t\tfmt.Fprintln(os.Stderr, \"delta: the manifest isn't the head's\")\n" +
+		"\t\tos.Exit(1)\n" +
+		"\t}\n" +
+		"\tfmt.Fprintln(os.Stderr, \"delta: the corpus classified\")\n" +
+		"\tfmt.Print(" + strconv.Quote(output) + ")\n" +
+		"\tos.Exit(" + strconv.Itoa(exitCode) + ")\n" +
+		"}\n"
+}
+
+// passingDelta is a delta that passes: two programs newly admitted, each agreeing with Node, one newly stopped, and
+// one accepted by both.
+const passingDelta = `{"verdict":"pass","void":false,"admitted":2,"diff_count":1,"crash_fixed_paths":[],` +
+	`"stale_runtime_stops":[],"programs":[` +
+	`{"path":"programs/b.ts","corpus":"fixtures","class":"newly-accepted","sampled":true,"agree":true},` +
+	`{"path":"programs/a.ts","corpus":"diff","class":"newly-accepted","sampled":true,"agree":true},` +
+	`{"path":"programs/c.ts","corpus":"fixtures","class":"newly-refused","sampled":false,"agree":null},` +
+	`{"path":"programs/d.ts","corpus":"fixtures","class":"accepted-by-both","sampled":false,"agree":null}]}` + "\n"
+
+// failingDelta is a delta that fails: one program newly admitted that agrees, one that disagrees with Node, one a
+// compiler crashed on, and a listed run-time stop whose program changed.
+const failingDelta = `{"verdict":"fail","void":false,"admitted":2,"diff_count":2,"crash_fixed_paths":[],` +
+	`"stale_runtime_stops":["programs/g.ts"],"programs":[` +
+	`{"path":"programs/a.ts","corpus":"diff","class":"newly-accepted","sampled":true,"agree":true},` +
+	`{"path":"programs/e.ts","corpus":"diff","class":"newly-accepted","sampled":true,"agree":false},` +
+	`{"path":"programs/f.ts","corpus":"fixtures","class":"compiler-crash","sampled":false,"agree":null}]}` + "\n"
+
+// voidDelta is a delta that proved nothing about the change, the native toolchain missing.
+const voidDelta = `{"verdict":"void","void":true,"void_reason":"native toolchain missing: clang not found",` +
+	`"admitted":1,"diff_count":1,"crash_fixed_paths":[],"stale_runtime_stops":[],"programs":[` +
+	`{"path":"programs/a.ts","corpus":"diff","class":"newly-accepted","sampled":false,"agree":null}]}` + "\n"
+
+// fixtureTree is a base's files: the module, the two stand-ins, and a compiler file a change can touch.
+func fixtureTree(manifest string, delta string) map[string]string {
+	return map[string]string{
+		"go.mod":                                 "module standin\n\ngo 1.22\n",
+		manifestScript:                           manifest,
+		"command/adamic_admission_delta/main.go": delta,
+		"compiler/lower/lower.go":                "package lower\n\n// Lower lowers.\nfunc Lower() {}\n",
+		"README.md":                              "the stand-in compiler\n",
+	}
+}
+
+// compilerChange is a change to the compiler's production code, which asks for the delta.
+var compilerChange = map[string]string{
+	"compiler/lower/lower.go": "package lower\n\n// Lower lowers, again.\nfunc Lower() {}\n",
+}
+
+// passes is a step after AdmissionDelta that judges and passes, so a run whose AdmissionDelta skipped still judged
+// something and ends Passed, as verify's other steps do.
+var passes = steward.Step{Name: "Passes", Phase: report.PhaseCheck, Run: func(*steward.Context) error { return nil }}
+
+// admissionDeltaStep is AdmissionDelta as verify holds it.
+var admissionDeltaStep = steward.Step{
+	Name:        AdmissionDeltaName,
+	Phase:       report.PhaseTest,
+	Run:         AdmissionDelta,
+	Description: AdmissionDeltaDescription,
+}
+
+// verifyAdmissionDelta runs AdmissionDelta, then passes, over the change from base to candidate in made's checkout,
+// with its events declared and its tools run through tools, go reading no go env file, using only the local
+// toolchain and reaching no proxy (gate_fixture.GoVariables). An empty base runs it with none.
+func verifyAdmissionDelta(
+	made gate_fixture.Repository,
+	base string,
+	candidate string,
+	tools *steward.ToolRunner,
+) gate_fixture.Verified {
+	variables := gate_fixture.GoVariables()
+	if base != "" {
+		variables[steward.VariableBase] = base
+	}
+	variables[steward.VariableCandidate] = candidate
+	return made.VerifyGiven(
+		[]steward.Step{admissionDeltaStep, passes},
+		variables,
+		gate_fixture.Given{Tools: tools, Events: AdmissionDeltaEvents},
+	)
+}
+
+// endedOf is how the named step ended in run, "" when it didn't.
+func endedOf(run gate_fixture.Verified, name string) string {
+	for _, ended := range run.StepsEnded {
+		if ended.Name == name {
+			return ended.Ended()
+		}
+	}
+	return ""
+}
+
+// noTools is a runner that runs nothing and fails the test when a step asks it to.
+func noTools(test *testing.T) *steward.ToolRunner {
+	return &steward.ToolRunner{
+		Find: func(name string) (string, error) {
+			test.Errorf("the step looked for %s, and should run no tool", name)
+			return "", errors.New("no tool runs here")
+		},
+		Run: func(context.Context, steward.ToolCommand) (steward.ToolExit, error) {
+			test.Error("the step ran a tool, and should run none")
+			return steward.ToolExit{Code: -1}, errors.New("no tool runs here")
+		},
+	}
+}
+
+// textField is the event's text field named name, failing the test when it holds no text.
+func textField(test *testing.T, event gate_fixture.Reported, name string) string {
+	test.Helper()
+	var text string
+	if decodeError := json.Unmarshal(event.Fields[name], &text); decodeError != nil {
+		test.Errorf("the %s event's %s is %s, not text: %v", event.Name, name, event.Fields[name], decodeError)
+	}
+	return text
+}
+
+// numberField is the event's number field named name, failing the test when it holds no number.
+func numberField(test *testing.T, event gate_fixture.Reported, name string) float64 {
+	test.Helper()
+	var number float64
+	if decodeError := json.Unmarshal(event.Fields[name], &number); decodeError != nil {
+		test.Errorf("the %s event's %s is %s, not a number: %v", event.Name, name, event.Fields[name], decodeError)
+	}
+	return number
+}
+
+// sha256Text is a sha256 as an event says it.
+var sha256Text = regexp.MustCompile(`^[0-9a-f]{64}$`)
+
+// A delta that passes passes the step, which says both counts on one line, records them in a summary event with the
+// JSON's bytes and sha256, and records each program newly admitted or newly stopped, in path order, with how it was
+// judged. Mutants: the newly stopped left uncounted, and the line and the event say 0; the program events left out.
+func TestAdmissionDeltaPassesAndCountsWhatItAdmitsAndStops(test *testing.T) {
+	test.Parallel()
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		made := gate_fixture.NewRepository(test)
+		base := made.Commit(fixtureTree(manifestStandIn, deltaStandIn(passingDelta, 0)))
+		candidate := made.Commit(compilerChange)
+		run := verifyAdmissionDelta(made, base, candidate, tools)
+		if run.ExitCode != 0 || len(run.Findings) != 0 || len(run.Failures) != 0 {
+			test.Fatalf("verify exited %d with findings or failures, want 0 and none\n%s", run.ExitCode, run.Said())
+		}
+		if got := endedOf(run, AdmissionDeltaName); got != AdmissionDeltaName+" Passed" {
+			test.Errorf("the step ended %q, want it Passed\n%s", got, run.Said())
+		}
+		if !strings.Contains(run.StandardOutput, "AdmissionDelta: admitted 2, newly stopped 1, verdict pass\n") {
+			test.Errorf("the step didn't say both counts\n%s", run.Said())
+		}
+		if !strings.Contains(run.StandardError, "delta: the corpus classified") {
+			test.Errorf("the delta's log isn't the step's\n%s", run.Said())
+		}
+		if len(run.Events) != 4 {
+			test.Fatalf("the report holds %d events, want 4: %+v", len(run.Events), run.Events)
+		}
+		summary := run.Events[0]
+		if got := textField(test, summary, "verdict"); got != "pass" {
+			test.Errorf("the summary event's verdict is %q, want pass", got)
+		}
+		for name, want := range map[string]float64{
+			"admitted": 2, "newlyStopped": 1, "crashesFixed": 0, "changedPrograms": 1,
+			"deltaBytes": float64(len(passingDelta)),
+		} {
+			if got := numberField(test, summary, name); got != want {
+				test.Errorf("the summary event's %s is %v, want %v", name, got, want)
+			}
+		}
+		if digest := textField(test, summary, "deltaSha256"); !sha256Text.MatchString(digest) {
+			test.Errorf("the summary event's deltaSha256 is %q, want a sha256", digest)
+		}
+		var programs []string
+		for _, event := range run.Events[1:] {
+			programs = append(programs, strings.Join([]string{event.Name, textField(test, event, "path"),
+				textField(test, event, "corpus"), textField(test, event, "class"), textField(test, event, "judgment")},
+				" "))
+		}
+		want := []string{
+			"AdmissionDeltaProgram programs/a.ts diff newly-accepted agrees with Node",
+			"AdmissionDeltaProgram programs/b.ts fixtures newly-accepted agrees with Node",
+			"AdmissionDeltaProgram programs/c.ts fixtures newly-refused newly stopped",
+		}
+		if !slices.Equal(programs, want) {
+			test.Errorf("the program events are\n%v\nwant\n%v", programs, want)
+		}
+	})
+}
+
+// A delta that fails is a red: a Finding on the newly admitted program that disagrees with Node, on the program a
+// compiler crashed on, and on the listed run-time stop whose program changed, never on the program that agrees, and
+// the JSON is written to the log. Mutants: the delta's fail read as a pass, and the run is green; a program read as
+// disagreeing whatever Node said, and programs/a.ts is red too.
+func TestAdmissionDeltaFailsAnAdmittedProgramThatDisagreesWithNode(test *testing.T) {
+	test.Parallel()
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		made := gate_fixture.NewRepository(test)
+		base := made.Commit(fixtureTree(manifestStandIn, deltaStandIn(failingDelta, 1)))
+		candidate := made.Commit(compilerChange)
+		run := verifyAdmissionDelta(made, base, candidate, tools)
+		if run.ExitCode != 1 {
+			test.Fatalf("verify exited %d, want 1\n%s", run.ExitCode, run.Said())
+		}
+		want := []string{
+			"programs/e.ts AdmissionDisagreesWithNode",
+			"programs/f.ts AdmissionCompilerFailure",
+			"programs/g.ts AdmissionStaleRuntimeStop",
+		}
+		if got := gate_fixture.Places(run.Findings); !slices.Equal(got, want) {
+			test.Fatalf("the findings are %v, want %v\n%s", got, want, run.Said())
+		}
+		if !strings.Contains(run.Findings[0].Message, "disagrees with Node") {
+			test.Errorf("the finding on programs/e.ts says %q, want it to say it disagrees with Node",
+				run.Findings[0].Message)
+		}
+		for _, words := range []string{
+			"AdmissionDelta: admitted 2, newly stopped 0, verdict fail\n",
+			"AdmissionDelta: the delta's JSON, " + strconv.Itoa(len(failingDelta)) + " bytes:\n" +
+				strings.TrimSpace(failingDelta),
+		} {
+			if !strings.Contains(run.StandardOutput, words) {
+				test.Errorf("the step didn't say %q\n%s", words, run.Said())
+			}
+		}
+		if len(run.Failures) != 1 || !strings.Contains(run.Failures[0].Message, "the admission delta against "+base) {
+			test.Errorf("the failures are %v, want one naming the base\n%s", run.Failures, run.Said())
+		}
+	})
+}
+
+// A void delta, the native toolchain missing, proved nothing about the change, so the run is NotNow, exit 75, saying
+// why, and is never a red. Mutant: the void read as a fail, and the run exits 1.
+func TestAdmissionDeltaIsNotNowForAVoidRun(test *testing.T) {
+	test.Parallel()
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		made := gate_fixture.NewRepository(test)
+		base := made.Commit(fixtureTree(manifestStandIn, deltaStandIn(voidDelta, 3)))
+		candidate := made.Commit(compilerChange)
+		run := verifyAdmissionDelta(made, base, candidate, tools)
+		if got := endedOf(run, AdmissionDeltaName); run.ExitCode != 75 || got != AdmissionDeltaName+" Skipped" ||
+			len(run.Findings) != 0 {
+			test.Fatalf("verify exited %d, the step ended %q, with %d findings; want 75, Skipped and none\n%s",
+				run.ExitCode, got, len(run.Findings), run.Said())
+		}
+		if !strings.Contains(run.StandardError, "not now, said AdmissionDelta: the admission delta was void") ||
+			!strings.Contains(run.StandardError, "native toolchain missing") {
+			test.Errorf("the run doesn't say the delta was void, and why\n%s", run.Said())
+		}
+	})
+}
+
+// A delta that fails with no verdict to read, and a manifest that can't be written, judged nothing, so each is a
+// refusal, exit 2, saying the tool's last words. Mutant: a delta with no verdict read as a fail, and the run exits 1.
+func TestAdmissionDeltaRefusesARunWithNoVerdict(test *testing.T) {
+	test.Parallel()
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		for _, example := range []struct {
+			name     string
+			manifest string
+			delta    string
+			want     string
+		}{
+			{name: "a delta that printed no JSON", manifest: manifestStandIn, delta: deltaStandIn("", 1),
+				want: "the admission delta exited 1 with no verdict to read"},
+			{name: "a manifest that failed", manifest: failingManifest, delta: deltaStandIn(passingDelta, 0),
+				want: "manifest: the tree's corpora can't be listed"},
+		} {
+			made := gate_fixture.NewRepository(test)
+			base := made.Commit(fixtureTree(example.manifest, example.delta))
+			candidate := made.Commit(compilerChange)
+			run := verifyAdmissionDelta(made, base, candidate, tools)
+			if run.ExitCode != 2 || len(run.Findings) != 0 {
+				test.Errorf("%s: verify exited %d with %d findings, want 2 and none\n%s", example.name, run.ExitCode,
+					len(run.Findings), run.Said())
+			}
+			if !strings.Contains(run.StandardError, example.want) {
+				test.Errorf("%s: the run doesn't say %q\n%s", example.name, example.want, run.Said())
+			}
+		}
+	})
+}
+
+// A change that gives the step no work ends it Skipped saying so, and the command goes on: one touching the
+// compiler's tests, the runtime, another command and the prose alone, and one with no base. Mutant: every change read
+// as asking, and the step asks for a tool.
+func TestAdmissionDeltaSkipsAChangeThatAsksNoDelta(test *testing.T) {
+	test.Parallel()
+	made := gate_fixture.NewRepository(test)
+	base := made.Commit(fixtureTree(manifestStandIn, deltaStandIn(passingDelta, 0)))
+	candidate := made.Commit(map[string]string{
+		"compiler/lower/lower_test.go":        "package lower\n",
+		"compiler/native_runtime/runtime.go":  "package native_runtime\n",
+		"command/adamic_admission_delta/x.go": "package main\n\nvar refused = 1\n",
+		"README.md":                           "the stand-in compiler, read again\n",
+		"internal/oracle/oracle.go":           "package oracle\n\n// The oracle refuses nothing new.\n",
+	})
+	for _, example := range []struct {
+		name string
+		base string
+		want string
+	}{
+		{name: "no compiler change", base: base,
+			want: "no production Go file of the compiler and no added refusal in this change"},
+		{name: "no base", base: "", want: steward.VariableBase + " is unset, so there is no change to read"},
+	} {
+		run := verifyAdmissionDelta(made, example.base, candidate, noTools(test))
+		if run.ExitCode != 0 {
+			test.Errorf("%s: verify exited %d, want 0\n%s", example.name, run.ExitCode, run.Said())
+		}
+		if got := endedOf(run, AdmissionDeltaName); got != AdmissionDeltaName+" Skipped "+example.want {
+			test.Errorf("%s: the step ended %q, want it Skipped saying %q", example.name, got, example.want)
+		}
+	}
+}
+
+// askedExample is one change a trigger test makes on its base: the files it writes, the files it takes away, and
+// whether it asks for the delta.
+type askedExample struct {
+	name    string
+	files   map[string]string
+	removed []string
+	want    bool
+}
+
+// checkAsked commits each example on base in made, one at a time and each from base, and holds what
+// AdmissionDeltaAsked answers for it to what it wants.
+func checkAsked(test *testing.T, made gate_fixture.Repository, base string, examples []askedExample) {
+	test.Helper()
+	for _, example := range examples {
+		made.Git("checkout", "--quiet", "--detach", base)
+		candidate := made.Commit(example.files, example.removed...)
+		change := gate.Change{Base: base, Candidate: candidate, Repository: made.Root}
+		changes, changesError := gate.ReadChangedPaths(change.Git(), base, candidate)
+		if changesError != nil {
+			test.Fatal(changesError)
+		}
+		asked, askedError := AdmissionDeltaAsked(change, changes)
+		if askedError != nil || asked != example.want {
+			test.Errorf("%s: asked %t (%v), want %t", example.name, asked, askedError, example.want)
+		}
+	}
+}
+
+// The compiler-change rule: a change asks for the delta when it adds, edits, deletes or moves a production Go file in
+// one of the compiler's directories, at either side, and not for the compiler's tests, the runtime, or a command whose
+// name only begins as the compiler's does. Mutants: a deleted file's base path left unread, and deleting
+// compiler/ir's file asks nothing; the tests read as production, and the edited lower_test.go asks.
+func TestAdmissionDeltaAsksForAChangeToTheCompilersCode(test *testing.T) {
+	test.Parallel()
+	made := gate_fixture.NewRepository(test)
+	base := made.Commit(map[string]string{
+		"compiler/ir/ir.go":                  "package ir\n",
+		"compiler/lower/lower_test.go":       "package lower\n",
+		"compiler/native_runtime/runtime.go": "package native_runtime\n",
+		"command/adamic_lint/lint.go":        "package main\n",
+		"internal/flow/flow.go":              "package flow\n",
+	})
+	checkAsked(test, made, base, []askedExample{
+		{name: "a compiler file added", files: map[string]string{"compiler/javascript/emit.go": "package javascript\n"},
+			want: true},
+		{name: "a compiler file edited", files: map[string]string{
+			"internal/flow/flow.go": "package flow\n\nvar x = 1\n",
+		}, want: true},
+		{name: "a compiler file deleted", removed: []string{"compiler/ir/ir.go"}, want: true},
+		{name: "the command's file added", files: map[string]string{"command/adamic/main.go": "package main\n"},
+			want: true},
+		{name: "a compiler test edited", files: map[string]string{
+			"compiler/lower/lower_test.go": "package lower\n\nvar y = 1\n",
+		}},
+		{name: "the runtime edited", files: map[string]string{
+			"compiler/native_runtime/runtime.go": "package native_runtime\n\nvar z = 1\n",
+		}},
+		{name: "another command edited", files: map[string]string{
+			"command/adamic_lint/lint.go": "package main\n\nvar w = 1\n",
+		}},
+	})
+}
+
+// The refusal-added rule: a change asks for the delta when it adds a line holding `&Refused{`, `.notYet(` or
+// `refused(` to a production Go file under compiler/, internal/ or testing/, and not when it takes a refusal away,
+// writes one in a test, or writes the word in a comment. Mutants: the added lines read with the removed ones, and
+// taking a refusal away asks; a test file read as production, and the refusal written in a test asks.
+func TestAdmissionDeltaAsksForAnAddedRefusal(test *testing.T) {
+	test.Parallel()
+	made := gate_fixture.NewRepository(test)
+	base := made.Commit(map[string]string{
+		"internal/oracle/oracle.go":      "package oracle\n\nfunc refuse() error { return refused(\"old\") }\n",
+		"testing/harness/harness.go":     "package harness\n",
+		"internal/oracle/oracle_test.go": "package oracle\n",
+		"compiler/build_cache/cache.go":  "package build_cache\n",
+	})
+	checkAsked(test, made, base, []askedExample{
+		{name: "a refusal added to the oracle", files: map[string]string{
+			"internal/oracle/oracle.go": "package oracle\n\nfunc refuse() error { return refused(\"old\") }\n" +
+				"\nfunc refuseMore() error { return &Refused{} }\n",
+		}, want: true},
+		{name: "a refusal added to a harness", files: map[string]string{
+			"testing/harness/harness.go": "package harness\n\nfunc stop(at site) { at.notYet(\"x\") }\n",
+		}, want: true},
+		{name: "a refusal added under compiler/, outside its code", files: map[string]string{
+			"compiler/build_cache/cache.go": "package build_cache\n\nfunc stop() error { return refused(\"y\") }\n",
+		}, want: true},
+		{name: "a refusal taken away", files: map[string]string{
+			"internal/oracle/oracle.go": "package oracle\n\nfunc refuse() error { return nil }\n",
+		}},
+		{name: "a refusal written in a test", files: map[string]string{
+			"internal/oracle/oracle_test.go": "package oracle\n\nvar wanted = &Refused{}\n",
+		}},
+		{name: "a comment", files: map[string]string{
+			"internal/oracle/oracle.go": "package oracle\n\n// Nothing new is refused here.\n" +
+				"func refuse() error { return refused(\"old\") }\n",
+		}},
+	})
+}
