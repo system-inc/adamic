@@ -165,3 +165,19 @@ J-ge760sv (15 to 19). Each control was green at 126 rows. Version 20
 hasn't run yet, and no version has run against the rows added on #db79g62. Every version
 turned exactly its table's rows red but `wrong-binding-unpinned`, whose 14
 rows are the ones listed above, where the lane's table had predicted 2.
+
+## The copy loops' plant, in machine form
+
+Adamic's ruling on #sytpky3, Dec 9 (#8819vnh): the kind skips change tsc's JavaScript, so a plant must show that
+`test.cjs`'s witness of both copy loops, each run stock and adapted on nodes from tsc's own allocator, sees a skip that
+changes what a clone holds. `test.cjs` prints those rows' verdict over the pinned owners as
+TestKindSkipCopiesAsStock. The plant below makes the adapter write a skip of `symbol` in place of `kind`, and moves
+both owners' `-after` texts in `owners.json` to match, so the apply still passes and a bound node's clone loses the
+`symbol` key stock copies: TestKindSkipCopiesAsStock is red at the rows the in-test version `symbol skipped in place of
+kind` names. Verify's Mutants step runs it as
+`stage3/adapt/99-seats-scout24-writable-node-flags/writable-node-flags.mutants.md:1`. The versions above stay in
+prose, run by hand.
+
+| Mutant         | Edit                                                                                                | Patch                                                                            | Red                         | Run                                                                                                                                                                                                                                                                      |
+| -------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| symbol-skipped | Both copy loops skip `symbol` in place of `kind`, in the adapter and in both owners' `-after` texts | `stage3/adapt/99-seats-scout24-writable-node-flags/mutants/symbol-skipped.patch` | `TestKindSkipCopiesAsStock` | `source cloud/sandboxed-job.sh && sandboxed_npm stage3/api && sandboxed_typescript_source && tree=$(mktemp -d)/tree && bash stage3/apply.sh "$tree" && NODE_PATH="$PWD/stage3/api/node_modules" node stage3/adapt/99-seats-scout24-writable-node-flags/test.cjs "$tree"` |
