@@ -14,6 +14,7 @@ import (
 	"github.com/system-inc/adamic/command/steward/records"
 	"github.com/system-inc/adamic/command/steward/renames"
 	"github.com/system-inc/adamic/compiler/toolchain"
+	"github.com/system-inc/adamic/internal/compiler_census"
 )
 
 // Adamic's own commands beside the library's five standard commands, as cohere's steward has lay-only beside its own.
@@ -37,10 +38,20 @@ type projectCommandTools struct {
 	printClosure func(root string, output io.Writer) error
 	// darwinGoList is the go the darwin-paths command lists the darwin leg's closure with, in the checkout at root.
 	darwinGoList func(root string) darwin.GoList
+	// compilerMap derives the compiler map of the checkout at root, for the compiler-dependencies command.
+	compilerMap func(root string) (compiler_census.CompilerMap, error)
+	// listPackages lists, in the checkout at root, the directory of each package the patterns name or depend on, and
+	// each file one embeds, for the unread command.
+	listPackages func(root string, patterns []string) (directories []string, embedded []string, listError error)
 }
 
 // realProjectCommandTools are the tools main runs the project commands with.
-var realProjectCommandTools = projectCommandTools{printClosure: closure.Print, darwinGoList: machineGoList}
+var realProjectCommandTools = projectCommandTools{
+	printClosure: closure.Print,
+	darwinGoList: machineGoList,
+	compilerMap:  compiler_census.Map,
+	listPackages: listStepPackages,
+}
 
 // runProjectCommand runs the project command arguments name, and answers its exit code. isProjectCommand is false when
 // the first argument names none of them, and the arguments are then steward.Run's.
@@ -109,6 +120,16 @@ func runProjectCommand(
 	case darwinAPathsCommand:
 		if pathsError := runDarwinAPaths(arguments[1:], environment); pathsError != nil {
 			return refuse(pathsError), true
+		}
+		return 0, true
+	case compilerDependenciesCommand:
+		if mapError := runCompilerDependencies(arguments[1:], environment, tools); mapError != nil {
+			return refuse(mapError), true
+		}
+		return 0, true
+	case unreadCommand:
+		if unreadError := runUnread(arguments[1:], environment, tools); unreadError != nil {
+			return refuse(unreadError), true
 		}
 		return 0, true
 	}
