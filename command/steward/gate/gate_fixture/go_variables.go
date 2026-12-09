@@ -29,3 +29,14 @@ func GoVariables(own ...string) map[string]string {
 	delete(variables, "PWD")
 	return variables
 }
+
+// GitVariables are the variables a step's git runs with in a test that runs the machine's git: git's environment from
+// toolchain, which reads no configuration but the repository's own, so nothing of the machine's git reaches it.
+func GitVariables() map[string]string {
+	variables := map[string]string{}
+	for _, entry := range toolchain.GitEnvironment() {
+		name, value, _ := strings.Cut(entry, "=")
+		variables[name] = value
+	}
+	return variables
+}

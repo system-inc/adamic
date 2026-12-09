@@ -152,7 +152,9 @@ func TestUndeclaredDirectiveFailsTheStep(test *testing.T) {
 	project := steward.Project{
 		Name: "adamic",
 		Verify: &steward.Command{Steps: []steward.Step{
-			{Name: "Generated", Phase: report.PhaseCheck, Run: checkDirectivesDeclared},
+			{Name: "Generated", Phase: report.PhaseCheck, Run: func(stepContext *steward.Context) error {
+				return checkDirectivesDeclared(stepContext, stepContext.WorkingDirectory)
+			}},
 		}},
 	}
 	// The report goes to a file of its own, since on a log it is framed and can't be read as it is.

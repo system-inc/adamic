@@ -114,8 +114,20 @@ func Darwin(stepContext *steward.Context) error {
 		return steward.Refuse(fmt.Sprintf("the base %s holds no %s, so no record can be held to the pool Mac's "+
 			"tools and none can be judged; declare them at the base", change.Base, ToolsPath))
 	}
-	root := stepContext.WorkingDirectory
-	digest, digestError := pathsDigest(root, change.Candidate, policy, stepGoList(stepContext))
+	// The darwinPaths are the judged tree's (gate.JudgedRoot), read while it holds the candidate's commit alone: before
+	// the step reads it, and again once go list, which reads its files, has said its directories.
+	root, rootError := gate.JudgedRoot(stepContext)
+	if rootError != nil {
+		return rootError
+	}
+	if movedError := gate.TreeUnmoved(stepContext); movedError != nil {
+		return movedError
+	}
+	list, movedOf := stepGoList(stepContext)
+	digest, digestError := pathsDigest(root, change.Candidate, policy, list)
+	if moved := movedOf(); moved != nil {
+		return moved
+	}
 	if digestError != nil {
 		if stepContext.Err() != nil {
 			return digestError
@@ -261,8 +273,12 @@ func recordSummary(verdict legVerdict) string {
 	return strings.Join(words, ", ")
 }
 
-// stepGoList is GoList through the step's RunTool, so a recorded run replays it and the report times it.
-func stepGoList(stepContext *steward.Context) GoList {
+// stepGoList is GoList through the step's RunTool, so a recorded run replays it and the report times it. go reads the
+// candidate's files as the thing under test, and what it said is answered only of a tree it left as the candidate's
+// commit: a moved tree fails the step, treeMoved, and is answered as an error, which movedOf then answers too, for
+// the step to end with in place of the error pathsDigest wraps it in.
+func stepGoList(stepContext *steward.Context) (list GoList, movedOf func() error) {
+	var moved error
 	return func(arguments []string, variables map[string]string) (string, int, string, error) {
 		var standardOutput bytes.Buffer
 		ran, runError := stepContext.RunTool(steward.Tool{
@@ -270,10 +286,15 @@ func stepGoList(stepContext *steward.Context) GoList {
 			Arguments:      arguments,
 			Variables:      variables,
 			StandardOutput: &standardOutput,
+			UnderTest:      true,
 		})
 		if runError != nil {
 			return "", -1, "", runError
 		}
+		if movedError := gate.TreeUnmoved(stepContext); movedError != nil {
+			moved = movedError
+			return "", -1, "", movedError
+		}
 		return standardOutput.String(), ran.ExitCode, string(ran.Output), nil
-	}
+	}, func() error { return moved }
 }

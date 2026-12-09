@@ -12,6 +12,7 @@ import (
 	"github.com/system-inc/steward-go/source/report"
 	"github.com/system-inc/steward-go/source/steward"
 
+	"github.com/system-inc/adamic/command/steward/gate"
 	"github.com/system-inc/adamic/compiler/compiler_inputs"
 )
 
@@ -212,7 +213,16 @@ func unicodeTablesAt(root string) ([]string, error) {
 // writeCompilerInputs writes the compiler input table compiler_inputs.Generate derives from the tree, the bytes
 // `go run ./compiler/compiler_inputs/generate` writes in place.
 func writeCompilerInputs(stepContext *steward.Context, output string) error {
-	table, generateError := compiler_inputs.Generate(stepContext.WorkingDirectory)
+	// Derived from the tree the step judges, read while it holds the candidate's commit alone: a generator's check run
+	// before it is a tool under test that may have written there.
+	root, rootError := gate.JudgedRoot(stepContext)
+	if rootError != nil {
+		return rootError
+	}
+	if movedError := gate.TreeUnmoved(stepContext); movedError != nil {
+		return movedError
+	}
+	table, generateError := compiler_inputs.Generate(root)
 	if generateError != nil {
 		return fmt.Errorf("deriving the compiler inputs: %w", generateError)
 	}
@@ -302,11 +312,11 @@ func goGenerateDirectivesIn(root string) ([]foundDirective, error) {
 	return found, nil
 }
 
-// checkDirectivesDeclared holds goGenerateDirectives to the tree: a `//go:generate` line no generator runs is a
+// checkDirectivesDeclared holds goGenerateDirectives to the tree at root: a `//go:generate` line no generator runs is a
 // Finding with rule GoGenerate on its line, and a declared directive the tree no longer holds is named too, each
 // recorded as the step's Failure, which leaves the generators still judged after it.
-func checkDirectivesDeclared(stepContext *steward.Context) error {
-	found, findError := goGenerateDirectivesIn(stepContext.WorkingDirectory)
+func checkDirectivesDeclared(stepContext *steward.Context, root string) error {
+	found, findError := goGenerateDirectivesIn(root)
 	if findError != nil {
 		return findError
 	}
@@ -373,11 +383,20 @@ const checkGeneratedDescription = "every generated file is what its generator ma
 // checkGenerated is verify's Generated step: it judges every generator without writing into the tree, and holds the
 // tree's `//go:generate` lines to the generators.
 func checkGenerated(stepContext *steward.Context) error {
-	generators, generatorsError := generatorsAt(stepContext.WorkingDirectory)
+	// The generators and directives are read of the tree the step judges (gate.JudgedRoot), while it holds the
+	// candidate's commit alone (gate.TreeUnmoved); the library judges each generator in the tree under test itself.
+	root, rootError := gate.JudgedRoot(stepContext)
+	if rootError != nil {
+		return rootError
+	}
+	if movedError := gate.TreeUnmoved(stepContext); movedError != nil {
+		return movedError
+	}
+	generators, generatorsError := generatorsAt(root)
 	if generatorsError != nil {
 		return generatorsError
 	}
-	if directivesError := checkDirectivesDeclared(stepContext); directivesError != nil {
+	if directivesError := checkDirectivesDeclared(stepContext, root); directivesError != nil {
 		return directivesError
 	}
 	return steward.CheckGenerators(stepContext, generators)
@@ -393,7 +412,7 @@ func generate(stepContext *steward.Context) error {
 	if generatorsError != nil {
 		return generatorsError
 	}
-	if directivesError := checkDirectivesDeclared(stepContext); directivesError != nil {
+	if directivesError := checkDirectivesDeclared(stepContext, stepContext.WorkingDirectory); directivesError != nil {
 		return directivesError
 	}
 	return steward.RunGenerators(stepContext, generators)

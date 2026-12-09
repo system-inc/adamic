@@ -75,9 +75,17 @@ func Vet(stepContext *steward.Context) error {
 // the machine's to fix. The door's flavor differs only in fetching no module (`GOPROXY=off`). Packages that can't be
 // listed, or a go that can't be run, refuse either flavor too.
 //
-// The checkout is vetted as it stands, the steward's working directory, since go vet reads its files.
+// The tree vetted is the one the step judges, gate.JudgedRoot's, since go vet reads its files: the checkout as it
+// stands on the line's runs, and the candidate's work tree on a run built from the base with a candidate named, read
+// only while it holds the candidate's commit alone (gate.TreeUnmoved).
 func vet(stepContext *steward.Context, offline bool) error {
-	root := stepContext.WorkingDirectory
+	root, rootError := gate.JudgedRoot(stepContext)
+	if rootError != nil {
+		return rootError
+	}
+	if movedError := gate.TreeUnmoved(stepContext); movedError != nil {
+		return movedError
+	}
 	patterns, patternsError := vetPatterns(root, gate.Change{Repository: root}.Git())
 	if patternsError != nil {
 		return steward.Refuse(fmt.Sprintf("the darwin vet's packages can't be listed, so nothing was vetted: %v",
@@ -92,12 +100,16 @@ func vet(stepContext *steward.Context, offline bool) error {
 		Name:      "go",
 		Arguments: append([]string{"vet", "-json"}, patterns...),
 		Variables: toolVariables(variables),
+		UnderTest: true,
 	})
 	if runError != nil {
 		if stepContext.Err() != nil {
 			return runError
 		}
 		return steward.Refuse(fmt.Sprintf("go vet of the darwin build (%s) didn't run: %v", words, runError))
+	}
+	if movedError := gate.TreeUnmoved(stepContext); movedError != nil {
+		return movedError
 	}
 	// RunTool has already said what go said on the step's standard error, the root taken out of it.
 	output := string(ran.Output)
