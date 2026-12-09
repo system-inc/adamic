@@ -16,39 +16,39 @@ import (
 	"github.com/system-inc/adamic/compiler/toolchain"
 )
 
-// Adamic's own verbs beside the library's five standard commands, as cohere's steward has lay-only beside its own. The
-// steward library at v0.6.0 holds a closed set of standard commands (verify, measure, release, generate, explain) and
-// no way for a project to add one, so main reads these words before it hands the arguments to steward.Run. Each prints
-// a listing and judges nothing: verify's Renames and Records steps are where a listing becomes a finding.
+// Adamic's own commands beside the library's five standard commands, as cohere's steward has lay-only beside its own.
+// The steward library at v0.9.2 holds a closed set of standard commands (verify, measure, release, generate, explain)
+// and no way for a project to add one, so main reads these words before it hands the arguments to steward.Run. Each
+// prints a listing and judges nothing: verify's Renames and Records steps are where a listing becomes a finding.
 const (
-	closureVerb = "closure"
-	renamesVerb = "renames"
-	recordsVerb = "records"
+	closureCommand = "closure"
+	renamesCommand = "renames"
+	recordsCommand = "records"
 )
 
-// refusedExitCode is the contract's exit code for Refused: the verb judged nothing, an argument or an input it
+// refusedExitCode is the contract's exit code for Refused: the command judged nothing, an argument or an input it
 // couldn't read.
 const refusedExitCode = 2
 
-// projectVerbTools are what the project verbs read the tree through, handed in so a test stands in for what it
+// projectCommandTools are what the project commands read the tree through, handed in so a test stands in for what it
 // doesn't build a repository for.
-type projectVerbTools struct {
+type projectCommandTools struct {
 	// printClosure writes the closure of the tree at root to output.
 	printClosure func(root string, output io.Writer) error
-	// darwinGoList is the go the darwin-paths verb lists the darwin leg's closure with, in the checkout at root.
+	// darwinGoList is the go the darwin-paths command lists the darwin leg's closure with, in the checkout at root.
 	darwinGoList func(root string) darwin.GoList
 }
 
-// realProjectVerbTools are the tools main runs the project verbs with.
-var realProjectVerbTools = projectVerbTools{printClosure: closure.Print, darwinGoList: machineGoList}
+// realProjectCommandTools are the tools main runs the project commands with.
+var realProjectCommandTools = projectCommandTools{printClosure: closure.Print, darwinGoList: machineGoList}
 
-// runProjectVerb runs the project verb arguments name, and answers its exit code. isProjectVerb is false when the
-// first argument names none of them, and the arguments are then steward.Run's.
-func runProjectVerb(
+// runProjectCommand runs the project command arguments name, and answers its exit code. isProjectCommand is false when
+// the first argument names none of them, and the arguments are then steward.Run's.
+func runProjectCommand(
 	arguments []string,
 	environment steward.Environment,
-	tools projectVerbTools,
-) (exitCode int, isProjectVerb bool) {
+	tools projectCommandTools,
+) (exitCode int, isProjectCommand bool) {
 	if len(arguments) == 0 {
 		return 0, false
 	}
@@ -58,7 +58,7 @@ func runProjectVerb(
 		return refusedExitCode
 	}
 	switch arguments[0] {
-	case closureVerb:
+	case closureCommand:
 		if len(arguments) > 1 {
 			return refuse(
 				fmt.Errorf("closure takes no arguments, and was given %s", strings.Join(arguments[1:], " ")),
@@ -69,7 +69,7 @@ func runProjectVerb(
 			return refuse(printError), true
 		}
 		return 0, true
-	case renamesVerb:
+	case renamesCommand:
 		revisions, revisionsError := readRevisions(arguments[0], arguments[1:], environment)
 		if revisionsError != nil {
 			return refuse(revisionsError), true
@@ -83,7 +83,7 @@ func runProjectVerb(
 			return refuse(writeError), true
 		}
 		return 0, true
-	case recordsVerb:
+	case recordsCommand:
 		revisions, revisionsError := readRevisions(arguments[0], arguments[1:], environment)
 		if revisionsError != nil {
 			return refuse(revisionsError), true
@@ -96,17 +96,17 @@ func runProjectVerb(
 			return refuse(writeError), true
 		}
 		return 0, true
-	case unitsVerb:
+	case unitsCommand:
 		if unitsError := runUnits(arguments[1:], environment); unitsError != nil {
 			return refuse(unitsError), true
 		}
 		return 0, true
-	case darwinPathsVerb:
+	case darwinPathsCommand:
 		if pathsError := runDarwinPaths(arguments[1:], environment, tools); pathsError != nil {
 			return refuse(pathsError), true
 		}
 		return 0, true
-	case darwinAPathsVerb:
+	case darwinAPathsCommand:
 		if pathsError := runDarwinAPaths(arguments[1:], environment); pathsError != nil {
 			return refuse(pathsError), true
 		}
@@ -115,27 +115,27 @@ func runProjectVerb(
 	return 0, false
 }
 
-// revisions are the base and candidate a listing verb compares, each any revision git resolves to a commit.
+// revisions are the base and candidate a listing command compares, each any revision git resolves to a commit.
 type revisions struct {
 	base      string
 	candidate string
 }
 
-// readRevisions reads a listing verb's --base and --candidate. The base defaults to STEWARD_BASE, the base a runner
+// readRevisions reads a listing command's --base and --candidate. The base defaults to STEWARD_BASE, the base a runner
 // hands every command, and the candidate to the checkout's `HEAD`. With neither --base nor STEWARD_BASE there is
-// nothing to compare against, and the verb is refused rather than guess one such as `HEAD^`.
-func readRevisions(verb string, arguments []string, environment steward.Environment) (revisions, error) {
-	flags := flag.NewFlagSet(verb, flag.ContinueOnError)
+// nothing to compare against, and the command is refused rather than guess one such as `HEAD^`.
+func readRevisions(command string, arguments []string, environment steward.Environment) (revisions, error) {
+	flags := flag.NewFlagSet(command, flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	base := flags.String("base", "", "the base to compare against, "+steward.VariableBase+" when not given")
 	candidate := flags.String("candidate", "HEAD", "the candidate the listing reads")
 	if parseError := flags.Parse(arguments); parseError != nil {
-		return revisions{}, fmt.Errorf("%w; %s takes [--base <revision>] [--candidate <revision>]", parseError, verb)
+		return revisions{}, fmt.Errorf("%w; %s takes [--base <revision>] [--candidate <revision>]", parseError, command)
 	}
 	if flags.NArg() > 0 {
 		return revisions{}, fmt.Errorf(
 			"%s takes [--base <revision>] [--candidate <revision>], and was also given %s",
-			verb,
+			command,
 			strings.Join(flags.Args(), " "),
 		)
 	}

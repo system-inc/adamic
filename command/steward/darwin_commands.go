@@ -16,19 +16,19 @@ import (
 	"github.com/system-inc/adamic/compiler/toolchain"
 )
 
-// The darwin verbs a hand writing a pool Mac's darwin leg record runs in a checkout at the record's tip, as run.py's
+// The darwin commands a hand writing a pool Mac's darwin leg record runs in a checkout at the record's tip, as run.py's
 // `--darwin-paths-digest` and `--darwin-a-paths` were run: the darwinPaths the record names, the same digest the Darwin
 // step matches the candidate by, and the .a files its aCheck must cover.
 const (
-	darwinPathsVerb  = "darwin-paths"
-	darwinAPathsVerb = "darwin-a-paths"
+	darwinPathsCommand  = "darwin-paths"
+	darwinAPathsCommand = "darwin-a-paths"
 )
 
-// runDarwinPaths is the darwin-paths verb: the change from its arguments and the runner's variables
+// runDarwinPaths is the darwin-paths command: the change from its arguments and the runner's variables
 // (readDarwinChange), and its candidate's darwinPaths (darwin.ReadPathsDigest), computed in the checkout, one line on
 // standard output.
-func runDarwinPaths(arguments []string, environment steward.Environment, tools projectVerbTools) error {
-	change, changeError := readDarwinChange(darwinPathsVerb, arguments, environment)
+func runDarwinPaths(arguments []string, environment steward.Environment, tools projectCommandTools) error {
+	change, changeError := readDarwinChange(darwinPathsCommand, arguments, environment)
 	if changeError != nil {
 		return changeError
 	}
@@ -41,10 +41,10 @@ func runDarwinPaths(arguments []string, environment steward.Environment, tools p
 	return writeError
 }
 
-// runDarwinAPaths is the darwin-a-paths verb: the change from its arguments and the runner's variables, and each .a
+// runDarwinAPaths is the darwin-a-paths command: the change from its arguments and the runner's variables, and each .a
 // file of its candidate a record's aCheck must cover (darwin.ReadAPaths), one a line on standard output.
 func runDarwinAPaths(arguments []string, environment steward.Environment) error {
-	change, changeError := readDarwinChange(darwinAPathsVerb, arguments, environment)
+	change, changeError := readDarwinChange(darwinAPathsCommand, arguments, environment)
 	if changeError != nil {
 		return changeError
 	}
@@ -60,13 +60,13 @@ func runDarwinAPaths(arguments []string, environment steward.Environment) error 
 	return writeError
 }
 
-// readDarwinChange reads the change a darwin verb names: --base, `STEWARD_BASE` when not given, whose executors.txt
+// readDarwinChange reads the change a darwin command names: --base, `STEWARD_BASE` when not given, whose executors.txt
 // says which paths are darwin's, as the Darwin step reads the base's; and --sha, `STEWARD_CANDIDATE` when not given and
 // the checkout's `HEAD` when neither is, the record's tip. Each is resolved to its full commit name in the checkout's
-// repository. With no base there are no rules to digest by, and the verb is refused rather than guess one.
-func readDarwinChange(verb string, arguments []string, environment steward.Environment) (gate.Change, error) {
-	usage := verb + " takes [--base <revision>] [--sha <revision>]"
-	flags := flag.NewFlagSet(verb, flag.ContinueOnError)
+// repository. With no base there are no rules to digest by, and the command is refused rather than guess one.
+func readDarwinChange(command string, arguments []string, environment steward.Environment) (gate.Change, error) {
+	usage := command + " takes [--base <revision>] [--sha <revision>]"
+	flags := flag.NewFlagSet(command, flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	base := flags.String("base", "", "the base whose executor rules name the darwin paths, "+steward.VariableBase+
 		" when not given")
@@ -106,7 +106,7 @@ func readDarwinChange(verb string, arguments []string, environment steward.Envir
 }
 
 // machineGoList is darwin.GoList through the machine's go, run in root with toolchain's environment and the asked
-// variables laid over it, for the darwin verbs, which run outside a verify and so have no step's RunTool.
+// variables laid over it, for the darwin commands, which run outside a verify and so have no step's RunTool.
 func machineGoList(root string) darwin.GoList {
 	return func(arguments []string, variables map[string]string) (string, int, string, error) {
 		command := toolchain.CommandIn(root, "go", arguments...)

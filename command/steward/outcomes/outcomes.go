@@ -14,7 +14,7 @@ import (
 	"strings"
 )
 
-// Outcome is how a tool's run ended, in steward's closed set (the steward contract's Verbs.md, exit codes).
+// Outcome is how a tool's run ended, in steward's closed set (the steward contract's Commands.md, exit codes).
 type Outcome string
 
 const (
@@ -152,8 +152,8 @@ var meanings = map[Tool][]meaning{
 }
 
 // deadlineExit is the code of a deadline that passed: coreutils' `timeout` exits with it, and it is steward's own
-// TimedOut (the steward contract's Verbs.md, exit codes). A command under `timeout` says nothing of its own when it is
-// ended, so a 124 means a deadline passed even with no line to read.
+// TimedOut (the steward contract's Commands.md, exit codes). A command under `timeout` says nothing of its own when it
+// is ended, so a 124 means a deadline passed even with no line to read.
 const deadlineExit = 124
 
 // Read is the outcome of a tool's run that exited exitCode and said output, its stdout and stderr together, with the

@@ -12,9 +12,9 @@ import (
 	"github.com/system-inc/adamic/internal/reads_lines"
 )
 
-// darwinVerbTree is a base the darwin verbs read: rules giving internal/apple and examples/apple to darwin with an
-// exemption among them, a compiler map naming no compiler for the leg, and the leg's package.
-var darwinVerbTree = map[string]string{
+// darwinCommandTree is a base the darwin commands read: rules giving internal/apple and examples/apple to darwin with
+// an exemption among them, a compiler map naming no compiler for the leg, and the leg's package.
+var darwinCommandTree = map[string]string{
 	"go.mod":                "module example.invalid/standin\n\ngo 1.27\n",
 	compiler_census.MapPath: `{"version": 1, "packages": {}, "launchers": {}}` + "\n",
 	reads_lines.ExecutorsPath: "darwin         internal/apple/*\n" +
@@ -25,8 +25,8 @@ var darwinVerbTree = map[string]string{
 	"examples/apple/exempt/fixture.a": "not a program\n",
 }
 
-// darwinVerbTools are the project verbs' tools with a go that lists the leg's package alone, never running go.
-var darwinVerbTools = projectVerbTools{darwinGoList: func(root string) darwin.GoList {
+// darwinCommandTools are the project commands' tools with a go that lists the leg's package alone, never running go.
+var darwinCommandTools = projectCommandTools{darwinGoList: func(root string) darwin.GoList {
 	return func([]string, map[string]string) (string, int, string, error) {
 		return filepath.Join(root, "internal", "apple") + "\n", 0, "", nil
 	}
@@ -34,15 +34,15 @@ var darwinVerbTools = projectVerbTools{darwinGoList: func(root string) darwin.Go
 
 // darwin-paths prints the candidate's darwinPaths, the one the Darwin step matches a record by, read by the base's
 // rules: --base, or `STEWARD_BASE`, and the checkout's `HEAD` when no --sha is given.
-func TestDarwinPathsVerbPrintsTheCandidatesDigest(test *testing.T) {
+func TestDarwinPathsCommandPrintsTheCandidatesDigest(test *testing.T) {
 	test.Parallel()
 	repository := gate_fixture.NewRepository(test)
-	base := repository.Commit(darwinVerbTree)
+	base := repository.Commit(darwinCommandTree)
 	candidate := repository.Commit(map[string]string{"internal/apple/apple.go": "package apple\n\nconst x = 1\n"})
 	want, digestError := darwin.ReadPathsDigest(
 		gate.Change{Base: base, Candidate: candidate, Repository: repository.Root},
 		repository.Root,
-		darwinVerbTools.darwinGoList(repository.Root),
+		darwinCommandTools.darwinGoList(repository.Root),
 	)
 	if digestError != nil {
 		test.Fatal(digestError)
@@ -54,54 +54,54 @@ func TestDarwinPathsVerbPrintsTheCandidatesDigest(test *testing.T) {
 		{variables: map[string]string{}, arguments: []string{"--base", base}},
 		{variables: map[string]string{"STEWARD_BASE": base}, arguments: []string{"--sha", candidate}},
 	} {
-		ran := runVerb(repository.Root, example.variables, darwinVerbTools,
-			append([]string{darwinPathsVerb}, example.arguments...)...)
-		if !ran.isProjectVerb || ran.exitCode != 0 || ran.standardOutput != want+"\n" {
-			test.Errorf("%v: project verb %t, exit %d, printed %q, want true, 0 and %q\n%s", example.arguments,
-				ran.isProjectVerb, ran.exitCode, ran.standardOutput, want, ran.standardError)
+		ran := runCommand(repository.Root, example.variables, darwinCommandTools,
+			append([]string{darwinPathsCommand}, example.arguments...)...)
+		if !ran.isProjectCommand || ran.exitCode != 0 || ran.standardOutput != want+"\n" {
+			test.Errorf("%v: project command %t, exit %d, printed %q, want true, 0 and %q\n%s", example.arguments,
+				ran.isProjectCommand, ran.exitCode, ran.standardOutput, want, ran.standardError)
 		}
 	}
 }
 
 // darwin-a-paths prints each darwin program of the candidate the base's rules don't exempt, one a line, reading git
 // alone.
-func TestDarwinAPathsVerbPrintsEachDarwinProgram(test *testing.T) {
+func TestDarwinAPathsCommandPrintsEachDarwinProgram(test *testing.T) {
 	test.Parallel()
 	repository := gate_fixture.NewRepository(test)
-	base := repository.Commit(darwinVerbTree)
+	base := repository.Commit(darwinCommandTree)
 	repository.Commit(map[string]string{"examples/apple/menu.a": "const menu = 1;\n"})
-	ran := runVerb(repository.Root, map[string]string{}, projectVerbTools{}, darwinAPathsVerb, "--base", base)
-	if want := "examples/apple/menu.a\nexamples/apple/window.a\n"; !ran.isProjectVerb || ran.exitCode != 0 ||
+	ran := runCommand(repository.Root, map[string]string{}, projectCommandTools{}, darwinAPathsCommand, "--base", base)
+	if want := "examples/apple/menu.a\nexamples/apple/window.a\n"; !ran.isProjectCommand || ran.exitCode != 0 ||
 		ran.standardOutput != want {
-		test.Errorf("project verb %t, exit %d, printed %q, want true, 0 and %q\n%s", ran.isProjectVerb, ran.exitCode,
-			ran.standardOutput, want, ran.standardError)
+		test.Errorf("project command %t, exit %d, printed %q, want true, 0 and %q\n%s", ran.isProjectCommand,
+			ran.exitCode, ran.standardOutput, want, ran.standardError)
 	}
 }
 
-// A darwin verb with no base, an argument it doesn't take, or a tip the checkout isn't at is refused with the
+// A darwin command with no base, an argument it doesn't take, or a tip the checkout isn't at is refused with the
 // contract's code for Refused, naming why, and prints no digest.
-func TestDarwinVerbsRefuseWhatTheyCantRead(test *testing.T) {
+func TestDarwinCommandsRefuseWhatTheyCantRead(test *testing.T) {
 	test.Parallel()
 	repository := gate_fixture.NewRepository(test)
-	base := repository.Commit(darwinVerbTree)
+	base := repository.Commit(darwinCommandTree)
 	candidate := repository.Commit(map[string]string{"internal/apple/apple.go": "package apple\n\nconst x = 1\n"})
 	repository.Commit(map[string]string{"README.md": "words\n"})
 	for _, example := range []struct {
 		arguments []string
 		says      string
 	}{
-		{arguments: []string{darwinPathsVerb}, says: "no --base was given and STEWARD_BASE is unset"},
-		{arguments: []string{darwinAPathsVerb, "--base", base, "HEAD"}, says: "and was also given HEAD"},
+		{arguments: []string{darwinPathsCommand}, says: "no --base was given and STEWARD_BASE is unset"},
+		{arguments: []string{darwinAPathsCommand, "--base", base, "HEAD"}, says: "and was also given HEAD"},
 		{
-			arguments: []string{darwinPathsVerb, "--base", base, "--sha", candidate},
+			arguments: []string{darwinPathsCommand, "--base", base, "--sha", candidate},
 			says:      "no darwinPaths: " + repository.Root + " is checked out at",
 		},
 	} {
-		ran := runVerb(repository.Root, map[string]string{}, darwinVerbTools, example.arguments...)
-		if !ran.isProjectVerb || ran.exitCode != 2 || ran.standardOutput != "" ||
+		ran := runCommand(repository.Root, map[string]string{}, darwinCommandTools, example.arguments...)
+		if !ran.isProjectCommand || ran.exitCode != 2 || ran.standardOutput != "" ||
 			!strings.Contains(ran.standardError, example.says) {
-			test.Errorf("%v: project verb %t, exit %d, printed %q, want true, 2, nothing and %q\n%s",
-				example.arguments, ran.isProjectVerb, ran.exitCode, ran.standardOutput, example.says,
+			test.Errorf("%v: project command %t, exit %d, printed %q, want true, 2, nothing and %q\n%s",
+				example.arguments, ran.isProjectCommand, ran.exitCode, ran.standardOutput, example.says,
 				ran.standardError)
 		}
 	}

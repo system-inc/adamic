@@ -82,7 +82,9 @@ var unicodeTablesTest = packageTest{directory: unicodeTablesDirectory, test: "Te
 // generatorsAt are Adamic's generators, for the tree at root: generate writes each, and verify's Generated step
 // judges each without writing. The generators that call Adamic's own Go write into the scratch directory they are
 // handed. The `//go:generate` programs can write only in place, so each runs in its package's directory, its owned
-// files are read back and the tree is put back, and verify judges each by its package's test instead.
+// files are read back and the tree is put back, and verify judges each by its package's test instead. The library
+// could judge one by its bytes, run in a scratch tree copied from the candidate when it declares no Check, but that
+// copies the candidate's whole tree for each, so each declares its package's cheap test.
 func generatorsAt(root string) ([]steward.Generator, error) {
 	unicodeTables, unicodeTablesError := unicodeTablesAt(root)
 	if unicodeTablesError != nil {
@@ -95,42 +97,95 @@ func generatorsAt(root string) ([]steward.Generator, error) {
 			Write: writeCompilerInputs,
 			Rerun: "go run ./compiler/compiler_inputs/generate",
 		},
-		// Its Check reads the Unicode version case_tables.h names, not its bytes, so a hand edit passes verify until
-		// the library judges an in-place writer by its bytes in a scratch copy (system_steward's #vtv0rzt).
+		// Its Check reads the Unicode version case_tables.h names, not its bytes, so a hand edit passes verify.
 		goGenerated(
 			caseTablesGenerator,
 			caseTablesDirective,
 			[]string{"compiler/native_runtime/c/case_tables.h"},
 			caseTablesTest,
 		),
-		// Its Check reads the Unicode version normalize_tables.h names, not its bytes, so a hand edit passes verify
-		// until the library judges an in-place writer by its bytes in a scratch copy (system_steward's #vtv0rzt).
+		// Its Check reads the Unicode version normalize_tables.h names, not its bytes, so a hand edit passes verify.
 		goGenerated(
 			normalizeTablesGenerator,
 			normalizeTablesDirective,
 			[]string{"compiler/native_runtime/c/normalize_tables.h"},
 			caseTablesTest,
 		),
-		// Its Check reads each table's header line, not the tables, so a hand edit below the header passes verify
-		// until the library judges an in-place writer by its bytes in a scratch copy (system_steward's #vtv0rzt).
+		// Its Check reads each table's header line, not the tables, so a hand edit below the header passes verify.
 		goGenerated(unicodeTablesGenerator, unicodeTablesDirective, unicodeTables, unicodeTablesTest),
 	}, nil
 }
 
 // goGenerated is the generator that runs one `//go:generate` directive in place, in its package's directory as go
-// generate runs it, judged in verify by check.
+// generate runs it, judged in verify by check. A go test whose -run matches nothing exits 0, so a test renamed,
+// misspelled or left out by a build constraint would pass a check that judged nothing: the check runs through the
+// generator's RunTool, which reads its -json events and fails the generator unless check.test ran and passed.
 func goGenerated(name string, directive goGenerateDirective, owns []string, check packageTest) steward.Generator {
 	words := strings.Fields(directive.command)
+	checkTool := steward.Tool{
+		Name:      "go",
+		Arguments: []string{"test", "./" + check.directory, "-run", "^" + check.test + "$", "-count=1", "-json"},
+	}
 	return steward.Generator{
 		Name:    name,
 		Owns:    owns,
 		InPlace: &steward.Tool{Name: words[0], Arguments: words[1:], Directory: directive.directory},
-		Check: &steward.Tool{
-			Name:      "go",
-			Arguments: []string{"test", "./" + check.directory, "-run", "^" + check.test + "$", "-count=1"},
+		Check:   &checkTool,
+		Rerun:   "(cd " + directive.directory + " && " + directive.command + ")",
+		// The library runs both InPlace and Check through RunTool, and only the check is a go test.
+		RunTool: func(stepContext *steward.Context, tool steward.Tool) (steward.ToolResult, error) {
+			if tool.Name != checkTool.Name || !slices.Equal(tool.Arguments, checkTool.Arguments) {
+				return stepContext.RunTool(tool)
+			}
+			return runPackageTest(stepContext, tool, check)
 		},
-		Rerun: "(cd " + directive.directory + " && " + directive.command + ")",
 	}
+}
+
+// runPackageTest runs check's go test -json and reads its events. The result's Output is what go said on standard
+// error, then what the test said, as go test prints it without -json, so a Failure's lines read as a person's own run
+// would. A go test that exited 0 without check.test passing is a GeneratorFailure saying why: it ran no such test, it
+// skipped, which judges nothing, or it ended otherwise.
+func runPackageTest(
+	stepContext *steward.Context,
+	tool steward.Tool,
+	check packageTest,
+) (steward.ToolResult, error) {
+	events := &testEvents{ended: map[string]string{}}
+	tool.StandardOutput = events
+	result, runError := stepContext.RunTool(tool)
+	events.flush()
+	if said := strings.Join(events.said, "\n"); said != "" {
+		result.Output = append(append(result.Output, said...), '\n')
+	}
+	if runError != nil || result.Failed() {
+		return result, runError
+	}
+	var problem string
+	switch ended := events.ended[check.test]; ended {
+	case "pass":
+		return result, nil
+	case "skip":
+		problem = fmt.Sprintf("%s skipped in ./%s, and a test that skips judges nothing", check.test, check.directory)
+	case "":
+		problem = fmt.Sprintf(
+			"go test ran no test named %s in ./%s, and exited 0 having judged nothing; a test renamed, misspelled or "+
+				"left out by a build constraint isn't run",
+			check.test,
+			check.directory,
+		)
+		if events.unread {
+			problem = fmt.Sprintf(
+				"a line go test said passed %d bytes, so whether %s ran in ./%s couldn't be read",
+				testEventLineBound,
+				check.test,
+				check.directory,
+			)
+		}
+	default:
+		problem = fmt.Sprintf("%s ended %s in ./%s, and go test still exited 0", check.test, ended, check.directory)
+	}
+	return result, &steward.GeneratorFailure{Message: problem, Lines: result.Lines()}
 }
 
 // unicodeTablesAt are the files generate_tables writes, relative to root: tables.go, canonicalize_tables.go and every
