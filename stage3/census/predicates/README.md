@@ -5,7 +5,7 @@ complete seven-configuration finding ledger; FAMILIES.json pins exact diagnostic
 messages and family counts. data/ contains compressed raw measurements; evidence/
 contains tests, mutant outcomes, merge recipes and the after integration patch.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 8 and are kept in git history before those dates.
 
 Tools are scratch-only and retain the original latent tool path. See the original
 `70456b7:stage3/census/latent/README.md` for preparation and output guards. The

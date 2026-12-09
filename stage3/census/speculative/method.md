@@ -96,3 +96,5 @@ Their old method and validation are available at f6bb0b41; their observations ar
 not included in the new whole-project table. The comparison ledger lists every
 observable change on the 12 historical files that completed on main. Six other
 historical files hit limits and have no complete measured comparison.
+
+Records this page linked were removed from the tree on Dec 8 and are kept in git history before that date.

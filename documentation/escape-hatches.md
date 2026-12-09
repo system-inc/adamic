@@ -1562,4 +1562,4 @@ left unchanged. Root disk exhaustion interrupted one count check; discarding
 only reproducible Go cache artifacts allowed its complete rerun to pass. The
 full repository gate, census replay and scanner slice were not run.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 8 and are kept in git history before those dates.

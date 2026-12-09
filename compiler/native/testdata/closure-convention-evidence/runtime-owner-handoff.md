@@ -33,3 +33,5 @@ Whole-runtime searches are preserved in final-runtime-call-audit.log. Actual
 indirect invocations are only adamic.h:139/143 (counted/plain closure) and
 adamic.h:293/294 (counted/plain method). Object method lookup returns a typed
 entry; the nominal virtual table stores numeric identities, not function pointers.
+
+Records this page linked were removed from the tree on Dec 8 and are kept in git history before that date.

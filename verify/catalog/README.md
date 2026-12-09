@@ -255,7 +255,7 @@ Refreshed 07 build flags: commit `e8ba3d5d81de4d3773c723914fccd4c76248b965`; npr
 
 Latest required setup output (raw log: logs/setup-parallel.log):
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 8 and are kept in git history before those dates.
 
 ```text
 go version go1.27.1 linux/amd64
