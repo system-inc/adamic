@@ -3316,7 +3316,8 @@ class ReverseDependencies(unittest.TestCase):
 class ToolsOnlyDeclarations(unittest.TestCase):
     """compilerDeclarations drops an entry only the tools' map holds when its package isn't a directory in the tree (#fb3707e)."""
 
-    def layers(self, toolsMap, treeMap, directories):
+    def layers(self, toolsMap, treeMap, directories, folders=()):
+        # directories are packages, each holding a Go file; folders are directories that hold no Go file of their own.
         toolsDirectory, treeDirectory = tempfile.TemporaryDirectory(), tempfile.TemporaryDirectory()
         self.addCleanup(toolsDirectory.cleanup)
         self.addCleanup(treeDirectory.cleanup)
@@ -3326,10 +3327,27 @@ class ToolsOnlyDeclarations(unittest.TestCase):
                 with open(os.path.join(root, run.compilerDependenciesPath), "w") as handle:
                     json.dump(content, handle)
         for directory in directories:
-            os.makedirs(os.path.join(treeDirectory.name, directory))
+            os.makedirs(os.path.join(treeDirectory.name, directory), exist_ok=True)
+            with open(os.path.join(treeDirectory.name, directory, "held.go"), "w") as handle:
+                handle.write("package held\n")
+        for folder in folders:
+            os.makedirs(os.path.join(treeDirectory.name, folder), exist_ok=True)
         return toolsDirectory.name, treeDirectory.name
 
     launcher = {"runs": ["git"], "why": "a package that runs git and nothing of adamic"}
+
+    def test_a_tools_only_entry_for_a_folder_that_holds_only_packages_is_dropped_but_a_driver_is_kept(self):
+        # stage3/lane after the measure move (#kg1rhd6): the folder stands for adapted_tree, but its own package moved, so a
+        # tools-only package or launcher entry for it names no package and its launcher check would refuse the tree. A
+        # driver's directory holds scripts, no Go file, and stays when the directory does.
+        tools, tree = self.layers(
+            {"version": 1, "packages": {"stage3/lane": ["compiler/load"]}, "drivers": {"stage3/drivers/parser": ["x"]}, "launchers": {"stage3/lane": self.launcher}},
+            {"version": 1, "packages": {"measure/typescript/lane": ["compiler/load"]}, "launchers": {"measure/typescript/lane": self.launcher}},
+            ["stage3/lane/adapted_tree", "measure/typescript/lane"], folders=["stage3/drivers/parser"])
+        declarations, _ = run.compilerDeclarations(tools, tree)
+        self.assertEqual(sorted(declarations["packages"]), ["measure/typescript/lane"])
+        self.assertEqual(sorted(declarations["launchers"]), ["measure/typescript/lane"])
+        self.assertEqual(sorted(declarations["drivers"]), ["stage3/drivers/parser"])
 
     def test_a_tools_only_entry_for_an_absent_package_is_dropped_in_every_field(self):
         tools, tree = self.layers(
