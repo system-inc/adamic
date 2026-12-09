@@ -142,6 +142,11 @@ func runProjectCommand(
 			return refuse(unreadError), true
 		}
 		return 0, true
+	case copyPathsCommand:
+		if pathsError := runCopyPaths(arguments[1:], environment); pathsError != nil {
+			return refuse(pathsError), true
+		}
+		return 0, true
 	case fastCheckCommand:
 		checkExitCode, argumentsError := runFastCheck(arguments[1:], environment, tools)
 		if argumentsError != nil {
