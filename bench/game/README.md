@@ -59,11 +59,19 @@ go-pcre binds PCRE 1 through cgo, and regexredux.rust-7's pcre2-sys binds PCRE 2
 
 Each entry is linked with `--extern` against every crate it names, those its build line passes with `--extern` and those its source names with `extern crate` that the game found through `-L /opt/src/rust-libs`, and with `-L` at the crates' directory for what they depend on. The game's build lines name two builds each of futures and of num_cpus, by their hashes, and the versions it used aren't published, so these are the pins above. rust-deps/.cargo/config.toml builds the crates for the entries' target, ivybridge, and resolves what they depend on to releases rustc 1.84.1 supports.
 
-On the box, once:
+On the box, once: [lay-toolchains.sh](lay-toolchains.sh) lays the game's toolchains and offline dependency sets at `/opt/bench-game`, so a sealed job with no network builds and runs every entry. Run it as root on a fresh image builder, from an adamic checkout, before anything takes the box's network away: `bash bench/game/lay-toolchains.sh`. It lays Go's and Rust's tarballs for the builder's own architecture, amd64 or arm64, each held to the sha256 its publisher posts, and refuses any other architecture and a prefix that is already there. It reads rust-deps' Cargo.toml, Cargo.lock, src/lib.rs and .cargo/config.toml and this directory's go.mod and go.sum as the checkout holds them, and writes `/opt/bench-game/manifest.json` last, with each input's sha256. Nothing it lays is on `PATH`, so a job names each by its path:
+
+- Go 1.23.1's go is `/opt/bench-game/go1.23.1/bin/go`, which `-go` takes.
+- rustc 1.84.1 is `/opt/bench-game/rust-1.84.1/bin/rustc`, which `-rustc` takes, with its cargo beside it, `/opt/bench-game/rust-1.84.1/bin/cargo`.
+- The crates Cargo.lock names are vendored at `/opt/bench-game/cargo-vendor/<Cargo.lock's sha256>`, and the `[source]` replacement that builds rust-deps from them is beside it, `/opt/bench-game/cargo-vendor/<Cargo.lock's sha256>.config.toml`, which cargo takes as `--config`. The rlibs that build leaves are what `-crates` takes.
+- The module cache go.sum's modules are downloaded into is `/opt/bench-game/gomod/<go.sum's sha256>`, which `-go-modules` takes.
+- libpcre3, libpcre2 and pkgconf are unpacked with `dpkg -x` under `/opt/bench-game/pcre`, which `-pcre` takes.
+
+`<Cargo.lock's sha256>` is what `sha256sum bench/game/rust-deps/Cargo.lock` prints, and `<go.sum's sha256>` what `sha256sum bench/game/go.sum` prints. Then, from the repository's root on an x86_64 box:
 
 ```
-cd bench/game/rust-deps && cargo build --release --target x86_64-unknown-linux-gnu    # with rustc 1.84.1's cargo
-go run ./bench -game -go <Go 1.23.1's go> -rustc <rustc 1.84.1> -crates bench/game/rust-deps/target/x86_64-unknown-linux-gnu/release/deps -pcre <prefix>
+(cd bench/game/rust-deps && RUSTC=/opt/bench-game/rust-1.84.1/bin/rustc /opt/bench-game/rust-1.84.1/bin/cargo build --release --offline --config /opt/bench-game/cargo-vendor/<Cargo.lock's sha256>.config.toml --target x86_64-unknown-linux-gnu)
+go run ./bench -game -go /opt/bench-game/go1.23.1/bin/go -rustc /opt/bench-game/rust-1.84.1/bin/rustc -crates bench/game/rust-deps/target/x86_64-unknown-linux-gnu/release/deps -pcre /opt/bench-game/pcre -go-modules /opt/bench-game/gomod/<go.sum's sha256>
 ```
 
 The `--target` keeps the crates the entries link apart from those cargo builds for build scripts: without it both land in one directory, and a crate both need, such as libc, is there twice at one version with different features (J-wme5jp2), which the runner refuses to guess between. pcre2-sys links -pcre's libpcre2 only when pkg-config finds it, and otherwise builds its bundled copy without a word: build rust-deps with pkg-config on `PATH`, `PKG_CONFIG_LIBDIR` at -pcre's `usr/lib/x86_64-linux-gnu/pkgconfig` and `PKG_CONFIG_SYSROOT_DIR` at -pcre, as the runner sets them for the Go entry.

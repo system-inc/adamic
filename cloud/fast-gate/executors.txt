@@ -128,6 +128,7 @@ inert       .claude/*
 # The reads lines below are written from the // Reads comments beside the code that reads, by
 # go run ./internal/reads_lines/cmd/reads_lines -write, and internal/reads_lines's TestTheReadsLinesAreGenerated
 # reds any other bytes.
+reads bench bench/game/lay-toolchains.sh
 reads bridge/typescript_go bridge/typescript_go/archive/boundary.c
 reads bridge/typescript_go compiler/lower/lowering_tsgo.go
 reads bridge/typescript_go compiler/native_runtime/c/tsgo.c
