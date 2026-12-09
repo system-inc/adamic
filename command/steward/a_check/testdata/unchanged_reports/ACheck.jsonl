@@ -1,0 +1,8 @@
+{"type":"Begin","format":"StewardReport","version":1,"command":"Verify","project":"standin","commit":"{{commit 2}}","base":"{{commit 1}}","builtFrom":"{{commit 1}}"}
+{"type":"StepStarted","name":"Passes","phase":"Check"}
+{"type":"StepEnded","name":"Passes","phase":"Check","outcome":"Passed","seconds":0}
+{"type":"StepStarted","name":"ACheck","phase":"Test"}
+{"type":"Finding","step":"ACheck","file":"programs/mistyped.a","line":2,"column":23,"rule":"ACheckPromise","message":"adamic c programs/mistyped.a found a type error (programs/mistyped.a(2,23): error TS2322: Type 'string' is not assignable to type 'number'.), and with no `// a-check:` first line it must check clean; fix the program, or give it the first line that says how it must fail"}
+{"type":"Failure","step":"ACheck","message":"1 of the change's .a programs outside a Go package break the promise their first line makes through adamic c; fix each finding's program, or its first line when the program is meant to fail that way","rerun":"STEWARD_BASE={{commit 1}} go run ./command/steward verify --step ACheck"}
+{"type":"StepEnded","name":"ACheck","phase":"Test","outcome":"Failed","seconds":0}
+{"type":"End","outcome":"Failed","seconds":0}
