@@ -35,6 +35,9 @@ replace (
 )
 
 require (
+	// steward's copy-paths reads Loom's integrate facts file, JSON with comments, through cohere's one reader of
+	// such files (command/steward/copy_paths.go).
+	github.com/system-inc/cohere/modules/jsonc v0.0.0
 	github.com/system-inc/cohere/modules/static_single_assignment v0.0.0
 	github.com/system-inc/cohere/modules/unicode_properties v0.0.0
 	github.com/system-inc/cohere v0.0.0

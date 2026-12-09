@@ -1,0 +1,54 @@
+# What the real tools said in one test's runs, recorded by gate_fixture.EachRunner with ADAMIC_STEWARD_REAL_TOOLS=1 and ADAMIC_STEWARD_RECORD=1, and replayed by its RecordedTools subtest: each run a line of JSON, then its standard output and standard error, each as many bytes as the line says, then a newline.
+{"program":"go","arguments":["list","-deps","-f","{{if not .Standard}}{{.Dir}}{{end}}","./command/steward"],"directory":"{{test}}/002","variables":["CGO_ENABLED=0","GOARCH=amd64","GOOS=linux","GOPROXY=off","GOTOOLCHAIN=local","GOWORK="],"exitCode":0,"standardOutputBytes":190,"standardErrorBytes":0}
+{{test}}/002/vendored/kept/piece
+{{test}}/002/internal/onlylinux
+{{test}}/002/internal/shared/inner
+{{test}}/002/internal/shared
+{{test}}/002/modules/worker/job
+{{test}}/002/command/steward
+
+{"program":"go","arguments":["list","-deps","-f","{{if not .Standard}}{{.Dir}}{{end}}","./command/steward"],"directory":"{{test}}/002","variables":["CGO_ENABLED=1","GOARCH=amd64","GOOS=linux","GOPROXY=off","GOTOOLCHAIN=local","GOWORK="],"exitCode":0,"standardOutputBytes":220,"standardErrorBytes":0}
+{{test}}/002/vendored/kept/piece
+{{test}}/002/internal/onlylinux
+{{test}}/002/internal/shared/inner
+{{test}}/002/internal/shared
+{{test}}/002/internal/withcgo
+{{test}}/002/modules/worker/job
+{{test}}/002/command/steward
+
+{"program":"go","arguments":["list","-deps","-f","{{if not .Standard}}{{.Dir}}{{end}}","./command/steward"],"directory":"{{test}}/002","variables":["CGO_ENABLED=0","GOARCH=arm64","GOOS=linux","GOPROXY=off","GOTOOLCHAIN=local","GOWORK="],"exitCode":0,"standardOutputBytes":221,"standardErrorBytes":0}
+{{test}}/002/vendored/kept/piece
+{{test}}/002/internal/linuxarm
+{{test}}/002/internal/onlylinux
+{{test}}/002/internal/shared/inner
+{{test}}/002/internal/shared
+{{test}}/002/modules/worker/job
+{{test}}/002/command/steward
+
+{"program":"go","arguments":["list","-deps","-f","{{if not .Standard}}{{.Dir}}{{end}}","./command/steward"],"directory":"{{test}}/002","variables":["CGO_ENABLED=1","GOARCH=arm64","GOOS=linux","GOPROXY=off","GOTOOLCHAIN=local","GOWORK="],"exitCode":0,"standardOutputBytes":251,"standardErrorBytes":0}
+{{test}}/002/vendored/kept/piece
+{{test}}/002/internal/linuxarm
+{{test}}/002/internal/onlylinux
+{{test}}/002/internal/shared/inner
+{{test}}/002/internal/shared
+{{test}}/002/internal/withcgo
+{{test}}/002/modules/worker/job
+{{test}}/002/command/steward
+
+{"program":"go","arguments":["list","-deps","-f","{{if not .Standard}}{{.Dir}}{{end}}","./command/steward"],"directory":"{{test}}/002","variables":["CGO_ENABLED=0","GOARCH=arm64","GOOS=darwin","GOPROXY=off","GOTOOLCHAIN=local","GOWORK="],"exitCode":0,"standardOutputBytes":191,"standardErrorBytes":0}
+{{test}}/002/vendored/kept/piece
+{{test}}/002/internal/onlydarwin
+{{test}}/002/internal/shared/inner
+{{test}}/002/internal/shared
+{{test}}/002/modules/worker/job
+{{test}}/002/command/steward
+
+{"program":"go","arguments":["list","-deps","-f","{{if not .Standard}}{{.Dir}}{{end}}","./command/steward"],"directory":"{{test}}/002","variables":["CGO_ENABLED=1","GOARCH=arm64","GOOS=darwin","GOPROXY=off","GOTOOLCHAIN=local","GOWORK="],"exitCode":0,"standardOutputBytes":221,"standardErrorBytes":0}
+{{test}}/002/vendored/kept/piece
+{{test}}/002/internal/onlydarwin
+{{test}}/002/internal/shared/inner
+{{test}}/002/internal/shared
+{{test}}/002/internal/withcgo
+{{test}}/002/modules/worker/job
+{{test}}/002/command/steward
+

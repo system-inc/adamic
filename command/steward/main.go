@@ -15,6 +15,7 @@
 //	go run ./command/steward darwin-a-paths [--base <sha>] [--sha <sha>]  the .a files a darwin record's aCheck covers
 //	go run ./command/steward compiler-dependencies                        the compiler map every unit's key reads
 //	go run ./command/steward unread                                       every file no step reads when it alone moves
+//	go run ./command/steward copy-paths                                   every path an integrate job's runner copies
 //
 // and the census door's, which judge a submitted change and exit as run.py's door flags did (fast_check_commands.go):
 //
