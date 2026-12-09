@@ -1,0 +1,18 @@
+# What the real tools said in one test's runs, recorded by gate_fixture.EachRunner with ADAMIC_STEWARD_REAL_TOOLS=1 and ADAMIC_STEWARD_RECORD=1, and replayed by its RecordedTools subtest: each run a line of JSON, then its standard output and standard error, each as many bytes as the line says, then a newline.
+{"program":"bash","arguments":["-c","cd -- \"$1\" \u0026\u0026 exec bash -c \"$2\"","Mutants","{{temporary}}/tree","go test -count=1 -run '^TestStandinDouble$' ./double/"],"directory":"{{test}}/002","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":1,"standardOutputBytes":118,"standardErrorBytes":0}
+--- FAIL: TestStandinDouble (0.00s)
+    double_test.go:7: Double(3) is 9, want 6
+FAIL
+FAIL	standin/double	0.001s
+FAIL
+
+{"program":"bash","arguments":["-c","cd -- \"$1\" \u0026\u0026 exec bash -c \"$2\"","Mutants","{{temporary}}/tree","go test -count=1 -run '^TestStandinDouble$' ./double/"],"directory":"{{test}}/002","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":27,"standardErrorBytes":0}
+ok  	standin/double	0.001s
+
+{"program":"bash","arguments":["-c","cd -- \"$1\" \u0026\u0026 exec bash -c \"$2\"","Mutants","{{temporary}}/tree","go test -count=1 ./double/"],"directory":"{{test}}/002","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":1,"standardOutputBytes":118,"standardErrorBytes":0}
+--- FAIL: TestStandinDouble (0.00s)
+    double_test.go:7: Double(3) is 9, want 6
+FAIL
+FAIL	standin/double	0.001s
+FAIL
+

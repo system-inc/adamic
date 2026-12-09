@@ -24,7 +24,7 @@ buffer.byteLength)`, so for a small file its buffer is the pool's 8 KiB and its 
 program reads is right, so `read_binary_files.a` stays green; `TestReadBinaryFileIsAnExactArray` runs the oracle's
 runtime on a 3 byte file and a 5,000 byte one and goes red at the small file's row.
 
-Each row below is in the machine form `cloud/gates/mutants-red.sh` runs by its name,
+Each row below is in the machine form verify's Mutants step runs by its name,
 `internal/oracle/read_binary_files.mutants.md:<row>`: its patch is the planted text above, applied at the head, and
 its Red test goes red.
 

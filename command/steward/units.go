@@ -17,6 +17,7 @@ import (
 	"github.com/system-inc/adamic/command/steward/darwin"
 	"github.com/system-inc/adamic/command/steward/gate"
 	"github.com/system-inc/adamic/command/steward/go_checks"
+	"github.com/system-inc/adamic/command/steward/mutants"
 	"github.com/system-inc/adamic/command/steward/workers"
 )
 
@@ -55,6 +56,7 @@ var stepUnits = map[string]stepUnit{
 	workers.WorkersName: {inputs: workers.WorkersInputs, asked: workers.WorkersAsked},
 	a_check.ACheckName:  {inputs: a_check.ACheckInputs, asked: a_check.ACheckAsked},
 	darwin.DarwinName:   {inputs: darwin.DarwinInputs, asked: darwin.DarwinAsked},
+	mutants.MutantsName: {inputs: mutants.MutantsInputs, asked: mutants.MutantsAsked},
 	testsStep:           testsUnit,
 }
 

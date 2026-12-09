@@ -110,7 +110,7 @@ Each check prints `--- PASS: <name>` or `--- FAIL: <name> (<why>)`:
 
 A reviewer's mutation of the output turns it red: drop any one of the six edits, or
 move a loop after its return, in the `-after` ref. `test.mutants.md` declares those nine
-for `cloud/gates/mutants-red.sh`, each a patch under `mutants/` that makes the adapter
+for verify's Mutants step, each a patch under `mutants/` that makes the adapter
 write the mutated output, each red on `TestSixEditsInPlace`.
 
 `node check.cjs TREE` runs stock tsc over `src/compiler` on the applied tree, with the

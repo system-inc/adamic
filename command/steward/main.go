@@ -54,6 +54,7 @@ import (
 	"github.com/system-inc/adamic/command/steward/cohere_check"
 	"github.com/system-inc/adamic/command/steward/darwin"
 	"github.com/system-inc/adamic/command/steward/go_checks"
+	"github.com/system-inc/adamic/command/steward/mutants"
 	"github.com/system-inc/adamic/command/steward/plan"
 	"github.com/system-inc/adamic/command/steward/workers"
 )
@@ -157,6 +158,12 @@ func projectAt(root string) (steward.Project, error) {
 					Phase:       report.PhaseTest,
 					Run:         workers.Workers,
 					Description: workers.WorkersDescription,
+				},
+				{
+					Name:        mutants.MutantsName,
+					Phase:       report.PhaseTest,
+					Run:         mutants.Mutants,
+					Description: mutants.MutantsDescription,
 				},
 				{
 					Name:        testsStep,
