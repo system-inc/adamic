@@ -134,7 +134,7 @@ its remaining body lowers. Exact sources, errors and exit codes are retained.
   positive witness remains blocked; this best-effort allowance does not waive
   the missing backend runtime agreement.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
 
 Base: origin/main 3214dd465e1155d7bf4d41653e95b29a3f1060a6. TypeScript source:
 050880ce59e30b356b686bd3144efe24f875ebc8. d15620712's parameter rule stays.

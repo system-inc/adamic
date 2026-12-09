@@ -1,6 +1,6 @@
 # 99w proofs
 
-Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/99-correctness-axolotl-w/provenance.json.
+Records this page linked were removed from the tree on Dec 3 and Dec 9 and are kept in git history before those dates.
 
 The base and ordinary compiler are unmodified main a28effb2c. No compiler overlay,
 refusal suppression, backend change or partial-root fallback is used.

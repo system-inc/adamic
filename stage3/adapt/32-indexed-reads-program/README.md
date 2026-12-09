@@ -13,7 +13,7 @@ with each bounded piece committed and pushed. CW051 confirms watch.ts:855:19
 for all three units with 99x 5fa773b7. Packed receipts and the final summary
 are in the continuation linked above.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
 
 Adamic's stage 3 ruling (a) on task kpp0f8s spells maybeBind(X, X.m) as
 X.m?.bind(X) when X is one identifier. Under the owner-pin rule, the twelve
@@ -141,8 +141,8 @@ Older proof totals below describe the previous unit.
 The October 7 22:32 ruling sanctions adaptation 40's exact 28 API lines
 (27 brands and ErrorCallback.arg0), alongside adaptation 20's 189 lines and any
 mechanically proven adaptation 70 readonly lines. Adaptation 70 is not present
-in this integration. [api-exceptions.cjs](api-exceptions.cjs) composes adaptation
-20's parsed-owner reconstruction with [api40-sites.json](api40-sites.json),
+in this integration. api-exceptions.cjs composes adaptation
+20's parsed-owner reconstruction with api40-sites.json,
 requires the exact 27/1 owner counts, and rejects all other API edits or
 reference baseline edits. Adaptation 40's pre-applied 28-line reference is also
 verified. No additional baseline is accepted. The initial default oracle had
@@ -162,7 +162,7 @@ Execute proof records the default oracle:
 106,367 passing, zero failing, empty baseline diff.
 
 watch.ts remains at two TS2375 findings, both reviewed and declined in
-[closure-declined.json](closure-declined.json): the optional host methods can
+closure-declined.json: the optional host methods can
 legitimately be absent, and their truthful owning declarations require further
 public API changes outside the exact sanctioned set. No source changed during
 that review; the already-green default oracle for the identical source tree

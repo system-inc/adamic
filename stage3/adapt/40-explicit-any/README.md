@@ -49,7 +49,7 @@ The ResolvedConfigFileName amendment (#666zzs5) is a separate pinned never-to-un
 phantom-brand class in this adaptation, with its own per-adaptation API sanction.
 See BRANDS-UNDEFINED.md for the proof and validation.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
 
 Current hasProperty amendment, task b5w3ycg: the final helper is generic over
 T extends object, with map: T and its original body. Its whole-owner planner

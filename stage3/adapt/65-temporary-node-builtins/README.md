@@ -37,6 +37,8 @@ re-cut slice dumps compare byte for byte: 36,429,231 bytes, SHA256
 686a89adf8f215a92b3751b02b767fb062d6bc285d63bb4e363b60f16395d615.
 The node-end and JSDoc mutants are caught. All 32 local lane tests pass.
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 The temporary removes checker dependencies only. Native builtin calls are
 not replaced by a fallback, and native acceptance remains red at the Error
 captureStackTrace checker fact on current main.
@@ -45,7 +47,7 @@ Reproduce with NODE_PATH pointing at the pinned stock TypeScript 6.0.3 API:
 `node adapt.cjs TREE`, then `node check.cjs TREE`. Run the unmodified full lane
 with a new output directory, redirecting output to a log. Compare against a
 separate current-main lane. Full commands and reports live in
-[the parser evidence](../../drivers/parser/evidence/front31/result.json), including
+the parser evidence, including
 both complete lane reports, apply tables, oracle logs, runtime JS hashes and mutants.
 
 ## Tracing import amendment, nqp4p7g

@@ -5,9 +5,9 @@ This adaptation repairs 11 of the 22 nonliteral assertions that received
 remain blocked by the simultaneous unchanged-JavaScript and unchanged-public-API
 requirements. BUGS.md lists every stock file:line:column, expression,
 input set, first triggering input, Node value and repair or blocker.
-[disposition.json](disposition.json) is the complete machine-readable ledger.
+disposition.json is the complete machine-readable ledger.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
 
 The October 8, 12:35 ruling reserves literal `undefined!` and `null!` for compiler
 placeholder support (#9wc5q5j). This adaptation leaves those 50 observed sites
@@ -70,7 +70,7 @@ builder, symbol name/expression helpers, lookupSymbolChain, getSymbolChain, and
 stay narrower than an accepting private implementation; they alone do not prove
 that widening `meaning` changes the API. Its numeric read is the blocker.
 
-[all-removals-diagnostics.json](all-removals-diagnostics.json) records the trial:
+all-removals-diagnostics.json records the trial:
 zero upstream semantic diagnostics before removing all 22 false assertions and
 81 afterward. `blocker-proof.cjs` rejects explicit coercion edits by JavaScript
 identity and shows that widening public Type.symbol changes the API bytes. It
@@ -104,8 +104,8 @@ compiler API. All 301 project output triples remain identical; 38 sites execute
 910,898,035 checked reads without a nullish value, and 78 sites are unvisited.
 Those 78 remain outside the runtime evidence. The lifecycle/guard argument and
 unchanged emitted stock JavaScript are separate evidence, not a claim that the
-probe executed them. [read-summary.json](read-summary.json) and
-[read-observations.json](read-observations.json) retain the exact counts and inputs.
+probe executed them. read-summary.json and
+read-observations.json retain the exact counts and inputs.
 
 `idempotence.cjs` applies the script twice to one adapted tree and requires source
 byte identity. `mutants.cjs` restores the bad unwrap at each of the 11 repaired
@@ -134,6 +134,6 @@ the required measurements for this follow-up.
 
 Latest-main gate follow-up
 
-Merged origin/main 73352e874ddbda5a78c95c5c670860d43275e4d0. Its production compiler and stage3 adaptation/pipeline sources are identical to the measured reference main; the intervening changes are tests and reports. The default lane passed in 777.147 seconds, and an independent `python3 stage3/lane/check.py` passed: 106,366 passing, exactly one sanctioned Public APIs failure, zero pending. Build exited zero. Every other upstream baseline remains identical. See [verification.json](verification.json) and the final evidence logs.
+Merged origin/main 73352e874ddbda5a78c95c5c670860d43275e4d0. Its production compiler and stage3 adaptation/pipeline sources are identical to the measured reference main; the intervening changes are tests and reports. The default lane passed in 777.147 seconds, and an independent `python3 stage3/lane/check.py` passed: 106,366 passing, exactly one sanctioned Public APIs failure, zero pending. Build exited zero. Every other upstream baseline remains identical. See verification.json and the final evidence logs.
 
 The gate's reported failing check was `test counts`: expected one failing upstream test, observed four, with three extra `unusedTypeParamet...` compiler tests. Those extra failures did not reproduce after the merge. A source/emitted-JavaScript audit scanned 756 files and found zero observation hooks; its injected-hook mutant was rejected and restored. Probes generate separate scratch bundles and never write instrumentation into apply.sh's adapted tree. No cause for the historical three failures is claimed.

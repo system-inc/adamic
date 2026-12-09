@@ -7,7 +7,7 @@ MEASURE.md records the stock checker evidence collected before editing.
 Stock TypeScript already infers combine's T. The annotation makes that
 information explicit for Adamic. There is no cast or runtime change.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
 
 Run with stock typescript 6.0.3 on NODE_PATH: node adapt.cjs TREE.
 All four combine declarations are pinned by exact text and owner-scoped

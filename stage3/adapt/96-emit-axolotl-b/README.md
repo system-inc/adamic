@@ -1,6 +1,6 @@
 # 96b: transformer.ts's sparse feature flags
 
-Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/96-emit-axolotl-b/proofs/.
+Records this page linked were removed from the tree on Dec 3 and Dec 9 and are kept in git history before those dates.
 
 Axolotl (#axolotl), task #vy7ncrg. **This is a JavaScript-changing adaptation** under #wks9251, as 91 is. Its value is the same on Node, and it changes no public API. It edits two statements in src/compiler/transformer.ts.
 

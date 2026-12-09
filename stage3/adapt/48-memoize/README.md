@@ -23,7 +23,7 @@ returns `42 42 1`, and the one-byte output and changed-source mutants are
 caught. The full tsc oracle and lane are not rerun in this acceptance follow-up;
 A changes no JavaScript and the prior gate evidence is retained.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
 
 ## Updated p2 compiler repeat
 

@@ -4,6 +4,8 @@ Integration input: 634ef061fc72c061e2de1606d5c8faebec4411f6, merged by fast-forw
 into codex/stage3-indexed-reads-emit. TypeScript source pin and stock API: 6.0.3.
 Setup: 97 seconds, nproc 5; individual readiness timings are in setup.txt.
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 The existing U-loop ledger entry changes from decline to assert. The loop bounds
 prove parameters[i] is a member of the populated readonly NodeArray returned by
 nodesVisitor. The assertion stays on that single read before its callback.

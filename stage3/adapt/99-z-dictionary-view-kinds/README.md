@@ -169,6 +169,8 @@ assumed, below.
 
 `node witness.cjs TREE` holds the tree to both after owners, then:
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 - **isJsonEqual:** runs the pinned before and after bodies, each beside the tree's own core.ts
   `equalOwnProperties`, `equateValues`, `every`, `isArray` and `hasProperty`, over every ordered pair of a
   generated table: dense arrays of lengths 0 to 3, records keyed as each array is, with and without `"length"`

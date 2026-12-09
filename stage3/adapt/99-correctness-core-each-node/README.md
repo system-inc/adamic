@@ -38,11 +38,11 @@ only the newly unused every import.
 ## Proof and compiler handoff
 
 PROOF.md lists every emitted hunk, the complete static inventory,
-Node witness, guard checks and reproduction. [witness-result.json](witness-result.json)
+Node witness, guard checks and reproduction. witness-result.json
 retains 32 paired cases plus four index cases. Raw records, counts, logs and
 census streams live on the [evidence branch](https://github.com/system-inc/adamic/tree/typescript/each-node-evidence/each-node-evidence), outside adaptation keys.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
 
 The current main compiler still refuses overload 1's test contract in **both**
 forms. It does not yet contain Optimizer's rule-1 implementation. Consequently

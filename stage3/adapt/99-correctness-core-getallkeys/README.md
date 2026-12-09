@@ -11,3 +11,5 @@ The pre-write search of every earlier adapt.cjs and owners JSON found no getAllK
 The existing reach measurement is f9d57ee2d8213572b02748c323b43b85d48d6a37, typescript/getallkeys-reach, stage3/census/getallkeys/REPORT.md: 6,566 calls, all at fourslashImpl.ts:461, and zero namespace reads. These are prior measurements, not a new instrumented count. The accepted lane uses ordinary emitted JavaScript.
 
 supervise.py retains actual child exits and stopping reasons separately, bounds silence to 30 minutes, and cleans each process group. All command output goes to files. prepare-census.py uses the cited next-stops-after-wave procedure, modifying only physical scratch Go filenames to end in .go.txt. The ordinary compiler sources remain unchanged.
+
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.

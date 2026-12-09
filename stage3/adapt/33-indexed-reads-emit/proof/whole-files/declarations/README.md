@@ -15,6 +15,8 @@ source with two clause lengths [1,0] and no parse diagnostics, then declaration
 emit crashes reading kind. Nonemptiness of that second list cannot be asserted.
 The exact remainder is in after.json; the observation is in counterexample.json.
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 All-code pinned latent census 2 -> 1. Stock JavaScript and adapter idempotence
 pass. The props[0]! -> ?? 0 mutant fails both independent checks. Default oracle:
 106367 passing, zero failing/pending, empty baseline diff,

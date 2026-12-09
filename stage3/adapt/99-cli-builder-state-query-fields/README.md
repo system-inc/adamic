@@ -79,6 +79,8 @@ stage3/apply.sh and test.cjs:
 - `wrong-required.patch` drops the `?`, which stock tsc would refuse where the objects are built without the
   members.
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 Each turns the same four rows red, and only them: **after members**, **only these members replaced**, **replay** (the
 adapter refuses its own output as carrying a modifier, or as no longer optional) and **half-adapted tree refused** (the
 adapter refuses the -after member for the same reason before it reaches the half-adapted check). The other five rows

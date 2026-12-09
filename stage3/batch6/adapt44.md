@@ -22,6 +22,8 @@ process deadline; focused Node proofs have a 90-second deadline.
   Zero consumer diagnostics, four wrong-return diagnostics, one narrower-default
   subtype diagnostic, nine diagnostics for the declined raw-field generic.
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 Eighteen mutants caught: thirteen reviewed-source/predicate guards, one
 wrong-return checker mutant, one falsy-input runtime mutant, two real artifact
 bytes, and one lane-count mutant. adapt44-proof.json retains fresh receipts.

@@ -86,4 +86,4 @@ are retained. SHA256SUMS and ARCHIVES.json identify the evidence. Historical
 stop files remain marked as history. The revised cast mutant is recorded here
 and copied/cited by head 1 without a circular commit-hash dependency.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.

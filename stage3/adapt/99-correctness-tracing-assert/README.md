@@ -33,4 +33,4 @@ mutant, next wall, every JavaScript hunk and runtime export comparison. Raw logs
 counters, census streams and measurement scripts live only on the separate
 branch typescript/tracing-assert-evidence.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.

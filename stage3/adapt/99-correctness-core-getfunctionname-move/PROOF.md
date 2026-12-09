@@ -35,6 +35,8 @@ Historical stop records remain visible and are superseded by this proof.
 | Edge name witnesses                                  | named, arrow, bound, empty name, deleted own name and nonfunction agree                     |
 | Ledger                                               | exact ruled destination and reflection deferral recorded                                    |
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 All 20 lane archives, 797 process/thread records, outer and inner hashes and
 ordinary reports were independently reconciled. Sequential piece times sum to
 2008.623s; largest piece 147.489s.

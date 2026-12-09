@@ -25,6 +25,8 @@ of that branch; no evidence files are required by the adapter. Create one with
 `git worktree add /workspace/scratch/95d-evidence-checkout typescript/axolotl-checker-d-evidence`
 and run the reproduction commands from that checkout.
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 ## Runtime measurements
 
 The built adapted 95a compiler is instrumented in scratch by

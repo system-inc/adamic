@@ -48,6 +48,8 @@ independently emits the replacement signatures; upstream's pinned dprint
 configuration formats the result. Host method representation adds exactly 40
 physical API lines. All 60,930 other reference baselines remain pristine.
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 Default oracle: **106,367 passing, zero failing, empty baseline diff** after the
 exact API proof. Stock JavaScript bytes match untouched input for all 26 files;
 CRLF and a zero-edit second run pass. Mutants remove the required owner (one

@@ -61,6 +61,8 @@ bodies on tsc's own two maps. Each map is recovered from stock 6.0.3's
 `tokenToString` and `regularExpressionFlagToCharacterCode`, which are upstream's sparse
 builds read by index. For each map it checks five things:
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 - the lengths are equal;
 - every index up to the length plus 16 reads the same value by `Object.is`;
 - the dense build reads stock's answer at every index from 0 to 1023;

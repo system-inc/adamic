@@ -33,6 +33,8 @@ land, the proposed RawSourceMap union can be promoted from its declined ledger
 entry under the same proofs. No assertion is justified: caller-owned getter
 reads can return different content, and the final undefined payload is stored.
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 Ten parsed producer bodies are protected by stock-emitted runtime hashes:
 processPragmasIntoFields; appendSourceMap and setSourceContent; and the three
 decorator result producers; the two synthetic-comment producers; and the two

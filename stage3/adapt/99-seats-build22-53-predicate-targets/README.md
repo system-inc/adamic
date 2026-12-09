@@ -258,6 +258,8 @@ statements by exact text. A deliberate upstream change to that shape updates
 the generator as well as the list, and either change is read for what each
 new or moved module loads and exposes before it lands.
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 Run `NODE_PATH="$PWD/stage3/api/node_modules" node stage3/adapt/99-seats-build22-53-predicate-targets/test.cjs <applied-tree>` from the repository.
 The test reads the adapter's before snapshot, checks clean reapply bytes,
 and checks nine controls on both input states. The controls cover the

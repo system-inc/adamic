@@ -79,7 +79,7 @@ comparison are in evidence/census.json.
 Normalized raw event logs are saved as `evidence/before.jsonl.gz` and
 `evidence/after.jsonl.gz`.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
 
 Every number is **measured on a checker-rejected program**. The latent tool still
 stops at the first lowering error within each attempted unit and omits final

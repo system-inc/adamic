@@ -103,7 +103,7 @@ hash is checked before and after; the mutant never touches it.
 
 outputs/witnesses.json and outputs/mutant.json are the two recorded runs.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
 
 ## Measured
 

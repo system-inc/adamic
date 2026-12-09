@@ -72,4 +72,4 @@ stream hashes, lane/oracle results, mutant diagnostics and native limitations.
 Upstream snippets in evidence are TypeScript 6.0.3, Microsoft copyright,
 Apache-2.0 licensed; upstream source is kept in external scratch trees.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.

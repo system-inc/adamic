@@ -95,6 +95,8 @@ createSyntacticTypeNodeBuilder (expressionToTypeNode.ts).
   byte-identical, with and without `stripInternal`. Each tree's `node_modules` is a link
   to `stage3/typescript/node_modules`, for `@types/node`.
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 No later adaptation in apply order pins or edits visitNode's implementation: the ones
 after this one that edit visitorPublic.ts own visitArrayWorker and visitNodes
 (99-apple-visit-nodes-guard), one factory call each in

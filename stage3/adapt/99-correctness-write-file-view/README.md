@@ -51,7 +51,7 @@ No checker, compiler, public declaration, API sanction, oracle, worker count or
 expected count is changed. PROOF.md gives the acceptance contract and measured
 source checks.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
 
 ## Write-file construction amendment
 

@@ -40,11 +40,13 @@ The earlier upstream investigation at Microsoft/TypeScript main [6161772c1370bdd
 
 ## Runnable proofs
 
-[witness.cjs](witness.cjs) runs the actual built before and after compiler libraries through executeCommandLine, using isolated directories with an index.ts input. It records the generated tsconfig.json, init stdout/stderr, and a second invocation's --showConfig readback. It also runs the pinned Go executable for the same commands and retains every line difference. It covers ordinary --init, --init --strict false, and null-cleared outFile, strict, target and rootDir. Additional API controls cover absent and inherited properties, own null, empty string, zero, false and empty arrays.
+witness.cjs runs the actual built before and after compiler libraries through executeCommandLine, using isolated directories with an index.ts input. It records the generated tsconfig.json, init stdout/stderr, and a second invocation's --showConfig readback. It also runs the pinned Go executable for the same commands and retains every line difference. It covers ordinary --init, --init --strict false, and null-cleared outFile, strict, target and rootDir. Additional API controls cover absent and inherited properties, own null, empty string, zero, false and empty arrays.
+
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
 
 The mutant restores generateTSConfig's original compiled function in the real after library, reverting this repair's lines. The identical after checker runs as a separate Node process and must fail specifically because outFile did not retain null. Its stdout, stderr and exit status are saved.
 
-[verify.cjs](verify.cjs) checks the exact source diff, equality of the baseline snapshot and 99g's input snapshot, unchanged public API bytes, JavaScript-changing transpilation, the no-write second run, and six refusal fixtures. [prove.py](prove.py) builds both upstream artifacts and runs all local checks before the sequential unfiltered oracle suites. It applies 91's strict count, sanctioned API failure, memory-event, exact baseline-byte and public-API gates. No test, baseline, sanction, expected count or oracle implementation is changed.
+verify.cjs checks the exact source diff, equality of the baseline snapshot and 99g's input snapshot, unchanged public API bytes, JavaScript-changing transpilation, the no-write second run, and six refusal fixtures. prove.py builds both upstream artifacts and runs all local checks before the sequential unfiltered oracle suites. It applies 91's strict count, sanctioned API failure, memory-event, exact baseline-byte and public-API gates. No test, baseline, sanction, expected count or oracle implementation is changed.
 
 All raw logs, configs, readbacks and oracle reports are under /workspace/scratch/99g. Commands:
 

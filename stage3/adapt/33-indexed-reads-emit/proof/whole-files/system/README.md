@@ -19,6 +19,8 @@ context protocol review remains unfinished; each read has an individual decline
 reason in sites.json. The optional noSubstitution map is already handled by its
 truthful optional owner and guard and receives no assertion.
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 Stock JavaScript equality and idempotence pass for all 30 owned files. The group
 read ! -> ?? 0 mutant fails emitted-JavaScript equality and the site contract.
 Census command uses /tmp/emit33-close-meter and source-only

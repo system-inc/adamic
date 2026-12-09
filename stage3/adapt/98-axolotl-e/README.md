@@ -167,7 +167,7 @@ Mutants, each recorded and reverted:
 
 outputs/ holds the witness run and the helper mutant's run.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
 
 ## Declarations
 

@@ -13,10 +13,12 @@ The adapter locates the `EmitResolver` object `notImplementedResolver`
 and the transformer initializer, checks the exact slot snapshots, and
 checks stock TypeScript's emitted JavaScript against the expected changes.
 
-[stub-readers.cjs](stub-readers.cjs) covers the resolver,
-[slot-to-baseline.cjs](slot-to-baseline.cjs) covers the transformer
-slots at `:679` and `:689`, and [remaining-stubs.cjs](remaining-stubs.cjs)
+stub-readers.cjs covers the resolver,
+slot-to-baseline.cjs covers the transformer
+slots at `:679` and `:689`, and remaining-stubs.cjs
 covers the other 17 transformer slots.
+
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
 
 `documentation/rulings.md` row 347 describes value and reference storage. Rows 363 and
 364 describe Weak storage and row 365 includes callable slots in storage
@@ -28,7 +30,7 @@ meaning-preserving meter adaptation constraint.
 Source citations below use this adapter's after snapshot at the pin.
 
 The recorded TypeScript 6.0.3 checker and language service trace is in
-[stub-readers.cjs](stub-readers.cjs). It resolves the wrapper call to the
+stub-readers.cjs. It resolves the wrapper call to the
 shared declaration through the stub's import and traces the changed slot,
 its contextual property, and the object carrying the slot.
 
@@ -59,7 +61,7 @@ notImplemented local message = "Not implemented"
 
 Adamic's round 2 ruling on #bbssdcy limits the identity condition to
 readers reachable from the slot. The whole-src checker trace is
-[slot-to-baseline.cjs](slot-to-baseline.cjs).
+slot-to-baseline.cjs.
 
 - `src/compiler/transformer.ts:679` initializes the slot. The context
   is the default argument of `visitEachChild` at
@@ -105,7 +107,7 @@ measured shared and local arity as 1.
 
 The Nov 23 follow-up on #bbssdcy applies the same rule to every remaining
 `noop` and `notImplemented` slot in the initializer. The whole-src
-[remaining-stubs.cjs](remaining-stubs.cjs) trace checks the contextual
+remaining-stubs.cjs trace checks the contextual
 property symbols, accepting only direct calls and the declarations or
 initializations of those properties. It loads 713 roots, including 38
 from the harness. The context and spread-alias flows and the bounded
@@ -129,7 +131,7 @@ this unit's exposed stop. Round 6 cleared it.
 
 The current inventory from Round 6's census of unit
 `src/compiler/transformer.ts:669:1` holds no exposed stop, and
-[exposed-stops.jsonl](exposed-stops.jsonl) is empty.
+exposed-stops.jsonl is empty.
 
 For each stop a later census exposes in this directory's units, add a
 row here with its family and unit, copy the census record's own `text`
@@ -146,7 +148,7 @@ specific finding from that run. Historically, the old pin used
 ## Replay the checker evidence
 
 With the locked packages installed in `stage3/api`, pass a tree that
-`stage3/apply.sh` wrote to [replay.cjs](replay.cjs).
+`stage3/apply.sh` wrote to replay.cjs.
 
 ```sh
 node stage3/adapt/99-family34-local-stubs/replay.cjs /path/to/applied-tree

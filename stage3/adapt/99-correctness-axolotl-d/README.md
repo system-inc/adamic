@@ -35,6 +35,8 @@ formatStringFromArgs checks each argument with Debug.checkDefined and then
 concatenates it. Node 24.19.0 observations follow. Diagnostic cells give the
 suffix in `Cannot read file 'config.json': <suffix>.`.
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 | Thrown value                | Before                                                               | After          |
 | --------------------------- | -------------------------------------------------------------------- | -------------- |
 | `new Error("read failed")`  | `read failed`                                                        | `read failed`  |

@@ -50,6 +50,8 @@ No cast, no assertion. A guard alone doesn't clear the row: with the field decla
 - **Idempotence:** a second run edits nothing and leaves the file's SHA-256 unchanged. An input already holding both edits is accepted with no write.
 - **Witnesses:** `node witnesses.cjs <watchPublic.ts before> <watchPublic.ts after>` lifts the `clearMap` callback over `sourceFilesCache` out of `close()` in each file, with the cache's two predicates, transpiles them, and runs the callback through stock TypeScript's own `clearMap`. The cache holds four entries: present with a watcher, unknown with a watcher, invalidated (a present entry whose version `nextSourceFileVersion` set to false, `sourceFile` and watcher kept), and missing (`false`). It records each watcher's `close()` count, each entry's state as `map.clear()` starts, and the final size:
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
     | Entry                         | close() before / after | `fileWatcher` before clear, before / after |
     | ----------------------------- | ---------------------- | ------------------------------------------ |
     | present, `version: "1"`       | 1 / 1                  | undefined / its watcher                    |

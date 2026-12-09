@@ -33,6 +33,8 @@ whole-program census, and a one-public-overload undo mutant. The census uses
 agree, and count once. CENSUS is the unchanged production tool built with
 `go build -o CENSUS ./stage3/census/tool`.
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 ## Declared API line and sanction
 
 [api-sanctions.json](api-sanctions.json) is an array, not a lane-file update.

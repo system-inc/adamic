@@ -66,7 +66,7 @@ fits. The lane manifest, runtime hash and sanction count move together.
 calls.json gives every original call and its replacement, keyed by main's adapted
 coordinates. PROOF.md describes the checks and separate evidence destination.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
 
 ## Premises a reader can re-check
 

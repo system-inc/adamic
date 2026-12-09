@@ -88,7 +88,7 @@ sort.json records Python's actual directory sort. On this base the predecessor i
 99m because parallel 99p is absent; including 99p's real name still sorts 99q after it.
 See PROOF.md for validation and CENSUS.md for all 79 next stops.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
 
 Set NODE_PATH to stage3/api/node_modules, then run:
 

@@ -47,6 +47,8 @@ For cascade findings in moduleNameResolver.ts, resolutionCache.ts and tsbuildPub
 
 Locations refer to the final adapted source. Full diagnostic chains are in declined-findings.json; every other-code finding and reason is in other-findings.json. No additional indexed assertion is justified by these findings. The file table above gives the proposed repair for each group.
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 ### builder.ts
 
 | Location | Code   | Reviewed reason                                                                                                                                               |

@@ -1,8 +1,0 @@
-{
-    "status": "PASS",
-    "directProof": "direct-mutant-result.json",
-    "meterOnlyHistoricalResult": "meter-mutant-result.json",
-    "spliceProgramsLower": true,
-    "restoredLengthPrograms": "NotYet: assigning a field of a value",
-    "classificationIsNotRelabeled": true
-}

@@ -118,7 +118,7 @@ cleared and no new sites. The latent lowering-reason meter is **82 before, 76 af
 all `refusal_scan`, on checker-rejected programs. These are eligible-body findings,
 not another count of the 415 relations. The complete remaining relation records
 and all 76 latent findings and reasons are in [full-apply evidence](evidence/full-apply).
-The ruling classification in [READ_WRITE.md](READ_WRITE.md) retains the coordinates
+The ruling classification in READ_WRITE.md retains the coordinates
 of the original 391-site handoff; its proof boundaries explicitly distinguish
 Adamic's static `never` records from stock-checker reachability.
 
@@ -131,7 +131,7 @@ code/message pairs fall from 7,686 to 7,685, with zero introduced pairs and all 
 Adamic checker options retained. verify.json
 records the hashes and exact public member.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
 
 The default **full** oracle, all runners and four workers, reports **106,366 passing,
 one failing, zero pending**, with **only api/typescript.d.ts** differing. Install and
@@ -218,7 +218,7 @@ uses the unchanged four-worker default. Failed attempt reports are retained.
 ## Historical declaration declines
 
 The following records the pre-ruling declaration investigation. Current dispositions
-and write witnesses are in [READ_WRITE.md](READ_WRITE.md), which supersedes these recommendations.
+and write witnesses are in READ_WRITE.md, which supersedes these recommendations.
 
 `never` sources have no owning object declaration to enlarge. The general `Type`
 to `TypeParameter` cases need subtype proof: adding `constraint` alone exposes

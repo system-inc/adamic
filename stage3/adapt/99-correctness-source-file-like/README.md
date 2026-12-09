@@ -9,3 +9,5 @@ The token-position helper accepts the text it reads. The two line-map helpers us
 The paired first-error entry measurement on `491e020de` found 12 gone, zero new, zero changed, and zero reached. The independent `getFunctionFlags` finding was unchanged. Both 79-root stock configurations passed, and their JavaScript and the public `typescript.d.ts` matched byte for byte. The [site audit and raw streams](https://github.com/system-inc/adamic/tree/fcb64b4fbeb774a19ce39e974b0a755631953c02/stage3/census/family5-c02-sites) retain the individual results.
 
 The adapter checks exact owner text, parser diagnostics, and byte-identical transpilation with and without comments. It preserves line endings and writes nothing on replay. `mutant.cjs` restores the pinned original readers.
+
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.

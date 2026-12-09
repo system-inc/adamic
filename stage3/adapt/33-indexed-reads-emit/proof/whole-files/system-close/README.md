@@ -44,6 +44,8 @@ observations. The required moduleInfo ! -> ?? 0 mutant fails emitted-JavaScript
 and site-contract checks. Owner and conditional protocol mutants are retained.
 All stock JavaScript bytes, idempotence and CRLF are preserved.
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 Source-only census: /tmp/emit33-system-close-census; before snapshot:
 /tmp/emit33-close-source-before-system-close; default oracle:
 /tmp/emit33-system-close-oracle. Use the configured Go environment and

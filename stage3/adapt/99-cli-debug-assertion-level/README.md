@@ -141,6 +141,8 @@ does. Then it calls an assertion from a tsc-style call site,
 `Debug.assertNode(...)`, and records what the call returns or throws (type
 and exact message), and whether the namespace member is still the assertion.
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 Each of the six assertion functions runs five rows. 30 of 30 are as ruled on
 Node 24.14.1, and the six assertions give the same answer (assertNode shown):
 

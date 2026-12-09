@@ -42,6 +42,8 @@ The emitted JavaScript differs in the text of that one condition and nowhere els
 - **Idempotence:** a second run edits nothing and leaves the file's SHA-256 unchanged. An input already holding the adapted condition is accepted with no write.
 - **Witnesses:** `node witnesses.cjs <program.ts before> <program.ts after>` lifts the substitution loop out of each file, transpiles it, and runs it with stock TypeScript's own `hasZeroOrOneAsteriskCharacter`, `pathIsRelative`, `pathIsAbsolute`, `Diagnostics` and `formatStringFromArgs`, with `baseUrl` unset. Before and after report the same diagnostics, by message and argument:
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
     | Entry          | Diagnostics, before and after                                                                                                                                                                                           |
     | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
     | `"*/*"`        | 5062 "Substitution '\*/\*' in pattern '@app/\*' can have at most one '\*' character." args `*/*`, `@app/*`; 5090 "Non-relative paths are not allowed when 'baseUrl' is not set. Did you forget a leading './'?" no args |
