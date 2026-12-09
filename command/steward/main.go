@@ -5,6 +5,12 @@
 //	go run ./command/steward generate
 //	go run ./command/steward explain
 //
+// and verify as Loom's integrate kind asks for it, each flag naming the run its variables name (integrate_flags.go):
+//
+//	go run ./command/steward verify --merge <sha> --task <id>   a Land of Loom's merge, refused testsNotRun
+//	go run ./command/steward verify --proof <sha> --task <id>   a Proof of a test merge, refused testsNotRun
+//	go run ./command/steward verify --fill --task <id>          a Fill of main's tip, `STEWARD_BASE`
+//
 // and Adamic's own commands beside them, each printing a listing and judging nothing (project_commands.go):
 //
 //	go run ./command/steward closure                                      every pin a machine must hold, as JSON
@@ -152,10 +158,17 @@ func projectAt(root string) (steward.Project, error) {
 					Run:         workers.Workers,
 					Description: workers.WorkersDescription,
 				},
+				{
+					Name:        testsStep,
+					Phase:       report.PhaseTest,
+					Run:         checkTests(testsHeldEvents),
+					Description: checkTestsDescription,
+				},
 			},
-			// The door's DarwinVet asks for no module fetched (run.py's --fast-check-darwin-vet), and Darwin reads the
-			// records the runner lays outside the tree.
-			Flags: []steward.Flag{darwin.OfflineFlag, darwin.RecordsFlag},
+			// The door's DarwinVet asks for no module fetched (run.py's --fast-check-darwin-vet), Darwin reads the
+			// records the runner lays outside the tree, and Loom's integrate kind names the run it asks for
+			// (integrate_flags.go).
+			Flags: append([]steward.Flag{darwin.OfflineFlag, darwin.RecordsFlag}, integrateFlags...),
 		},
 		Generate: &steward.Command{Steps: []steward.Step{
 			{Name: "Generated", Phase: report.PhaseBuild, Run: generate, Description: generateDescription},
@@ -196,6 +209,14 @@ func main() {
 	if isProjectCommand {
 		os.Exit(exitCode)
 	}
+	variables, integrateError := integrateVariables(os.Args[1:], environment.Variables)
+	if integrateError != nil {
+		// Said as Run says an argument it doesn't take, before Begin, with the contract's exit code for Refused.
+		// Ignored: exit 2 already reports the refusal, and standard error is the only place left to say why.
+		fmt.Fprintf(environment.StandardError, "steward: refused: %v\n", integrateError)
+		os.Exit(refusedExitCode)
+	}
+	environment.Variables = variables
 	project, projectError := projectAt(environment.WorkingDirectory)
 	if projectError != nil {
 		// Without a project there is no command to begin, so the refusal is said as Run says one before Begin, with
