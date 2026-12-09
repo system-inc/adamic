@@ -108,7 +108,17 @@ func CohereCheck(stepContext *steward.Context) error {
 	if len(judged) == 0 {
 		return steward.Skip("no Go or TypeScript file cohere judges in this change")
 	}
-	source, sourceError := cohereSource(stepContext, change)
+	// cohere is built from the judged tree's pin and run over that tree (gate.JudgedRoot), the checkout on the line's
+	// runs and the candidate's work tree on a run built from the base with a candidate named, each read while the tree
+	// holds the candidate's commit alone (gate.TreeUnmoved).
+	root, rootError := gate.JudgedRoot(stepContext)
+	if rootError != nil {
+		return rootError
+	}
+	if movedError := gate.TreeUnmoved(stepContext); movedError != nil {
+		return movedError
+	}
+	source, sourceError := cohereSource(root, change)
 	if sourceError != nil {
 		return sourceError
 	}
@@ -124,6 +134,7 @@ func CohereCheck(stepContext *steward.Context) error {
 		Directory: source,
 		Variables: toolVariables(map[string]string{"CGO_ENABLED": "0"}),
 		Unset:     unsetVariables,
+		UnderTest: true,
 	})
 	if buildError != nil {
 		return refusedUnlessCutOff(stepContext, "go build of cohere in "+source, buildError)
@@ -148,6 +159,7 @@ func CohereCheck(stepContext *steward.Context) error {
 		StandardOutput: output,
 		Variables:      toolVariables(nil),
 		Unset:          unsetVariables,
+		UnderTest:      true,
 	})
 	closeError := output.Close()
 	if runError != nil {
@@ -156,7 +168,12 @@ func CohereCheck(stepContext *steward.Context) error {
 	if closeError != nil {
 		return steward.Refuse(fmt.Sprintf("cohere's records couldn't be kept: %v", closeError))
 	}
-	counted, readError := readRecords(outputPath, rootsOf(stepContext.WorkingDirectory), touched)
+	// cohere's records name the tree's files by their place on the disk, so they are read only of a tree it left as
+	// the candidate's commit.
+	if movedError := gate.TreeUnmoved(stepContext); movedError != nil {
+		return movedError
+	}
+	counted, readError := readRecords(outputPath, rootsOf(root), touched)
 	if readError != nil {
 		return steward.Refuse(fmt.Sprintf("cohere's records couldn't be read back: %v", readError))
 	}
@@ -241,12 +258,12 @@ func judgedPath(path string) bool {
 	return true
 }
 
-// cohereSource is the directory, relative to the root, of the cohere checkout the tree pins: the first of
-// sourceDirectories that holds a go.mod. With none laid, a pin the candidate records is a checkout this box didn't
-// lay, NotNow, and a candidate that pins no cohere is a refusal, since there is no cohere to judge by.
-func cohereSource(stepContext *steward.Context, change gate.Change) (string, error) {
+// cohereSource is the directory, relative to root, the tree the step judges, of the cohere checkout the tree pins:
+// the first of sourceDirectories that holds a go.mod. With none laid, a pin the candidate records is a checkout this
+// box didn't lay, NotNow, and a candidate that pins no cohere is a refusal, since there is no cohere to judge by.
+func cohereSource(root string, change gate.Change) (string, error) {
 	for _, directory := range sourceDirectories {
-		module := filepath.Join(stepContext.WorkingDirectory, filepath.FromSlash(directory), "go.mod")
+		module := filepath.Join(root, filepath.FromSlash(directory), "go.mod")
 		if information, statError := os.Stat(module); statError == nil && information.Mode().IsRegular() {
 			return directory, nil
 		}
