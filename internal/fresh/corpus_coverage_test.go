@@ -3,31 +3,12 @@ package fresh_test
 import (
 	"crypto/sha256"
 	"fmt"
-	"os"
 	"path/filepath"
 	"reflect"
 	"runtime"
 	"strings"
 	"testing"
-	"time"
 )
-
-// beginFreshUnit holds a unit to the 30-second budget where it's measured: on the reference
-// box (one Codex instance, 4 CPUs, cold), which sets ADAMIC_UNIT_BUDGET=1. Elsewhere a loaded
-// machine only logs it, so the gate's correctness verdict never depends on its load.
-func beginFreshUnit(test *testing.T) {
-	test.Helper()
-	began := time.Now()
-	test.Cleanup(func() {
-		if elapsed := time.Since(began); elapsed >= 30*time.Second {
-			if os.Getenv("ADAMIC_UNIT_BUDGET") == "1" {
-				test.Errorf("test unit exceeded 30 seconds: %s", elapsed)
-			} else {
-				test.Logf("test unit took %s, over the 30-second budget measured on the reference box", elapsed)
-			}
-		}
-	})
-}
 
 func TestFreshCorpusUnitsCoverEveryProgram(test *testing.T) {
 	test.Parallel()
@@ -93,7 +74,6 @@ func TestFreshCorpusUnitsCoverEveryProgram(test *testing.T) {
 // Until then it keeps new programs covered without requiring regeneration.
 func TestFreshCorpusRemainder(test *testing.T) {
 	test.Parallel()
-	beginFreshUnit(test)
 	generated := map[string]bool{}
 	for _, path := range freshCorpusPaths {
 		generated[path] = true

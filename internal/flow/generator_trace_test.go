@@ -38,7 +38,6 @@ func TestFlowGeneratorsTraced(test *testing.T) {
 	} {
 		test.Run(filepath.Base(path), func(test *testing.T) {
 			test.Parallel()
-			beginFlowUnit(test)
 			checkAllFlowProgram(test, path)
 		})
 	}

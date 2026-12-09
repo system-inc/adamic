@@ -177,7 +177,7 @@ its JSON did not reproduce the reviewed file byte for byte. The writer now
 matches the reviewed key order. `TestVerdictAcceptanceRegenerationPython`
 and `TestVerdictUpstreamRegenerationPython` independently regenerate their
 reviewed selections. Each requires the pinned checkout, compares every
-byte, logs its SHA-256, fails on a skip, and has a 30-second unit budget.
+byte, logs its SHA-256 and fails on a skip.
 
 The first version excludes virtual `@filename` units, all external module
 specifiers and triple-slash references, option variants, unsupported directives

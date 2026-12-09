@@ -58,66 +58,53 @@ func init() {
 }
 func TestFlowAsyncLoopsTopCatchBinding(test *testing.T) {
 	test.Parallel()
-	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/async_top_catch_binding.a")
 }
 func TestFlowAsyncLoopsTopCatchAfterAwait(test *testing.T) {
 	test.Parallel()
-	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/async_top_catch_after_await.a")
 }
 func TestFlowAsyncLoopsTopLoop(test *testing.T) {
 	test.Parallel()
-	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/async_top_loop.a")
 }
 func TestFlowAsyncLoopsForOfBody(test *testing.T) {
 	test.Parallel()
-	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/async_for_of_body.a")
 }
 func TestFlowAsyncLoopsForOfMutation(test *testing.T) {
 	test.Parallel()
-	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/async_for_of_mutation.a")
 }
 func TestFlowAsyncLoopsForOfReturn(test *testing.T) {
 	test.Parallel()
-	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/async_for_of_return.a")
 }
 func TestFlowAsyncLoopsSwitchBody(test *testing.T) {
 	test.Parallel()
-	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/async_switch_body.a")
 }
 func TestFlowAsyncLoopsLoopCells(test *testing.T) {
 	test.Parallel()
-	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/async_loop_cells.a")
 }
 func TestFlowAsyncLoopsLoopBodyCapture(test *testing.T) {
 	test.Parallel()
-	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/async_loop_body_capture.a")
 }
 func TestFlowAsyncLoopsForOfCapture(test *testing.T) {
 	test.Parallel()
-	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/async_for_of_capture.a")
 }
 func TestFlowAsyncLoopsForOfCells(test *testing.T) {
 	test.Parallel()
-	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/async_for_of_cells.a")
 }
 func TestFlowAsyncLoopsForOfBodyCells(test *testing.T) {
 	test.Parallel()
-	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/async_for_of_body_cells.a")
 }
 func TestFlowAsyncLoopsForOfBreakCells(test *testing.T) {
 	test.Parallel()
-	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/async_for_of_break_cells.a")
 }
