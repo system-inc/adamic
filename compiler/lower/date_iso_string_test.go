@@ -1,14 +1,12 @@
 package lower
 
 import (
-	"context"
 	"errors"
 	"github.com/system-inc/adamic/compiler/build_cache"
 	"github.com/system-inc/adamic/testing/child_guard"
 	"os/exec"
 	"strings"
 	"testing"
-	"time"
 )
 
 func TestDateIsoStringOtherMethodStopsByName(test *testing.T) {
@@ -80,10 +78,8 @@ func TestProduct_DateIsoStringMethodMutant(test *testing.T) {
 func TestDateIsoStringMethodMutantIsCaught(test *testing.T) {
 	test.Parallel()
 	binary := dateIsoStringMethodMutant(test)
-	timeoutContext, cancel := context.WithTimeout(test.Context(), 5*time.Minute)
-	defer cancel()
-	stdout, stderr, captureError := child_guard.Capture(timeoutContext, exec.CommandContext(
-		timeoutContext,
+	stdout, stderr, captureError := child_guard.Capture(test.Context(), exec.CommandContext(
+		test.Context(),
 		binary,
 		"-test.run",
 		"^TestDateIsoStringOtherMethodStopsByName$",

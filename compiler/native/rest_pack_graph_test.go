@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"strconv"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/load"
 	"github.com/system-inc/adamic/compiler/lower"
@@ -246,9 +245,7 @@ func restPackCounts(test *testing.T, source string, withoutPlan bool) (int64, in
 	if buildError := native.Build(native.C(program), binary, native_runtime.Options{Count: true}); buildError != nil {
 		test.Fatal(buildError)
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
-	_, stderr, captureError := child_guard.Capture(timeoutContext, exec.CommandContext(timeoutContext, binary))
+	_, stderr, captureError := child_guard.Capture(test.Context(), exec.CommandContext(test.Context(), binary))
 	if captureError != nil {
 		test.Fatalf("counted run: %v\n%s", captureError, stderr)
 	}

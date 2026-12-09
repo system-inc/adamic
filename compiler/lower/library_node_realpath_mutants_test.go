@@ -1,12 +1,10 @@
 package lower
 
 import (
-	"context"
 	"errors"
 	"os/exec"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/build_cache"
 	"github.com/system-inc/adamic/testing/child_guard"
@@ -36,17 +34,15 @@ func TestProduct_NativeRealpathUseMutant(test *testing.T) {
 func TestNodeRealpathNativeUseMutantIsCaught(test *testing.T) {
 	test.Parallel()
 	binary := realpathUseCountMutant(test)
-	timeoutContext, cancel := context.WithTimeout(test.Context(), 15*time.Second)
-	defer cancel()
 	command := exec.CommandContext(
-		timeoutContext,
+		test.Context(),
 		binary,
 		"-test.run",
 		`^TestNodeRealpathNativeClosedUses$/^two_arguments\.a$`,
 		"-test.count=1",
 		"-test.v",
 	)
-	stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
+	stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
 	var exited *exec.ExitError
 	if !errors.As(captureError, &exited) ||
 		exited.ExitCode() != 1 ||

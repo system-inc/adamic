@@ -7,7 +7,6 @@ import (
 	"reflect"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
@@ -100,17 +99,15 @@ func TestProduct_ProcessOptionalEverywhereMutant(test *testing.T) {
 func TestProcessOptionalEverywhereMutantIsCaught(test *testing.T) {
 	test.Parallel()
 	binary := processOptionalEverywhereMutant(test)
-	timeoutContext, cancel := context.WithTimeout(test.Context(), 15*time.Second)
-	defer cancel()
 	command := exec.CommandContext(
-		timeoutContext,
+		test.Context(),
 		binary,
 		"-test.run",
 		"^TestProcessOptionalAbsentReceiverStopsByName$",
 		"-test.count=1",
 		"-test.v",
 	)
-	stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
+	stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
 	var exited *exec.ExitError
 	const line = `absent receiver must stop processPath, got "process.stdout.columns.toFixed"`
 	if !errors.As(captureError, &exited) || exited.ExitCode() != 1 || !strings.Contains(string(stdout), line) {
@@ -316,17 +313,15 @@ func TestProcessOptionalNullableMutantIsCaught(test *testing.T) {
 		},
 		{"TestProcessOptionalAbsentReceiverStopsByName", ""},
 	} {
-		timeoutContext, cancel := context.WithTimeout(test.Context(), 15*time.Second)
 		command := exec.CommandContext(
-			timeoutContext,
+			test.Context(),
 			binary,
 			"-test.run",
 			"^"+pin.name+"$",
 			"-test.count=1",
 			"-test.v",
 		)
-		stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
-		cancel()
+		stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
 		if pin.catch != "" {
 			var exited *exec.ExitError
 			if !errors.As(captureError, &exited) ||

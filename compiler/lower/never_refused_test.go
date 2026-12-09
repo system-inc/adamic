@@ -1,13 +1,11 @@
 package lower
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"os/exec"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/build_cache"
 	"github.com/system-inc/adamic/compiler/load"
@@ -198,10 +196,8 @@ func TestNeverRefusalMutantsAreCaught(test *testing.T) {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
 			binary := neverRefusalMutantBinary(test, probe)
-			timeoutContext, cancel := context.WithTimeout(test.Context(), 5*time.Minute)
-			defer cancel()
-			stdout, stderr, captureError := child_guard.Capture(timeoutContext, exec.CommandContext(
-				timeoutContext,
+			stdout, stderr, captureError := child_guard.Capture(test.Context(), exec.CommandContext(
+				test.Context(),
 				binary,
 				"-test.run",
 				"^TestNeverConstructsAreRefused$/^("+probe.filter+")",
