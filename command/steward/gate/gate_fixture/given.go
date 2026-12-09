@@ -1,6 +1,9 @@
 package gate_fixture
 
-import "github.com/system-inc/steward-go/source/steward"
+import (
+	"github.com/system-inc/steward-go/source/report"
+	"github.com/system-inc/steward-go/source/steward"
+)
 
 // Given is what a verify run is handed beyond its steps and its variables, each field's zero value the plain run's.
 type Given struct {
@@ -11,4 +14,7 @@ type Given struct {
 	// Tools is the runner a step's tools run through. Nil is the process's own, which runs the real program a step
 	// names; a test of a tool that won't run hands a fake.
 	Tools *steward.ToolRunner
+	// Events are the events the project declares, as Adamic's own steward declares its, so a step that records one
+	// is held to its declaration. Nil declares none.
+	Events []report.DeclaredEvent
 }

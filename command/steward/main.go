@@ -50,6 +50,7 @@ import (
 	"github.com/system-inc/steward-go/source/steward"
 
 	"github.com/system-inc/adamic/command/steward/a_check"
+	"github.com/system-inc/adamic/command/steward/admission_delta"
 	"github.com/system-inc/adamic/command/steward/catalog"
 	"github.com/system-inc/adamic/command/steward/cohere_check"
 	"github.com/system-inc/adamic/command/steward/darwin"
@@ -79,6 +80,8 @@ func projectAt(root string) (steward.Project, error) {
 	return steward.Project{
 		Name:       "adamic",
 		Toolchains: toolchains,
+		// AdmissionDelta says what a change newly admits and newly stops as events of its own.
+		Events: admission_delta.AdmissionDeltaEvents,
 		Verify: &steward.Command{
 			Steps: []steward.Step{
 				{
@@ -164,6 +167,12 @@ func projectAt(root string) (steward.Project, error) {
 					Phase:       report.PhaseTest,
 					Run:         mutants.Mutants,
 					Description: mutants.MutantsDescription,
+				},
+				{
+					Name:        admission_delta.AdmissionDeltaName,
+					Phase:       report.PhaseTest,
+					Run:         admission_delta.AdmissionDelta,
+					Description: admission_delta.AdmissionDeltaDescription,
 				},
 				{
 					Name:        testsStep,

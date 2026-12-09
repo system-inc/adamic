@@ -1,12 +1,13 @@
 package gate_fixture
 
 import (
+	"encoding/json"
 	"fmt"
 	"slices"
 )
 
-// Reported is the part of one report object a test reads: its type, and the fields of a Finding, a Failure and a
-// StepEnded, each absent field its zero value or nil.
+// Reported is the part of one report object a test reads: its type, and the fields of a Finding, a Failure, a
+// StepEnded and an Event, each absent field its zero value or nil.
 type Reported struct {
 	Type    string  `json:"type"`
 	Name    string  `json:"name"`
@@ -17,6 +18,9 @@ type Reported struct {
 	Rule    string  `json:"rule"`
 	Message string  `json:"message"`
 	Where   *string `json:"where"`
+	// Fields are an Event's fields by name, each as its JSON, a string, a number or a boolean, for the test to
+	// decode as the event declares it.
+	Fields map[string]json.RawMessage `json:"fields"`
 }
 
 // Place is a finding's file, and its line when it has one, then its rule: `path:line Rule`, "." for no file.
