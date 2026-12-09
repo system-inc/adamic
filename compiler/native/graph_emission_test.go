@@ -10,7 +10,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/ir"
 	"github.com/system-inc/adamic/compiler/javascript"
@@ -19,6 +18,8 @@ import (
 	"github.com/system-inc/adamic/compiler/native"
 	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/internal/leak_check"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // These are compiler ownership witnesses, not the later graph corpus. Each
@@ -49,15 +50,11 @@ func graphCompilerModulesWitness(
 		}
 	}
 	run := func(env []string, name string, arguments ...string) ([]byte, []byte, error) {
-		timeoutContext, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-		defer cancel()
-		command := exec.CommandContext(timeoutContext, name, arguments...)
+		command := exec.CommandContext(test.Context(), name, arguments...)
 		command.Env = append(os.Environ(), env...)
 		var out bytes.Buffer
 		var diagnostic bytes.Buffer
-		command.Stdout = &out
-		command.Stderr = &diagnostic
-		runError := command.Run()
+		runError := child_guard.CaptureTo(test_deadline.Context(test), command, &out, &diagnostic)
 		return out.Bytes(), diagnostic.Bytes(), runError
 	}
 	truth, diagnostic, runError := run(
@@ -246,11 +243,13 @@ func TestGraphCompilerLinkCountsDecrease(test *testing.T) {
 		if buildError := native.Build(code, binary, native_runtime.Options{Count: true}); buildError != nil {
 			test.Fatal(buildError)
 		}
-		timeoutContext, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-		defer cancel()
-		output, combinedOutputError := exec.CommandContext(timeoutContext, binary).CombinedOutput()
-		if combinedOutputError != nil {
-			test.Fatalf("counted: %v\n%s", combinedOutputError, output)
+		stdout, stderr, captureError := child_guard.Capture(
+			test_deadline.Context(test),
+			exec.CommandContext(test.Context(), binary),
+		)
+		output := append(stdout, stderr...)
+		if captureError != nil {
+			test.Fatalf("counted: %v\n%s", captureError, output)
 		}
 		match := leak_check.CountsLine.FindStringSubmatch(string(output))
 		if match == nil {

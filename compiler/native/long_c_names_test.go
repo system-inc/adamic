@@ -5,13 +5,14 @@ import (
 	"fmt"
 	"github.com/system-inc/adamic/compiler/load"
 	"github.com/system-inc/adamic/compiler/lower"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
-	"time"
 )
 
 // Both expression and array initializer contexts must preserve every byte and the terminator.
@@ -44,11 +45,9 @@ int main(void) {
 	if writeError := os.WriteFile(path, []byte(source), 0o600); writeError != nil {
 		test.Fatal(writeError)
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
 	binary := filepath.Join(directory, "names")
 	command := exec.CommandContext(
-		timeoutContext,
+		test.Context(),
 		"clang",
 		"-std=c11",
 		"-Wall",
@@ -59,12 +58,24 @@ int main(void) {
 		"-o",
 		binary,
 	)
-	if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
-		test.Fatalf("compile: %v\n%s", combinedOutputError, output)
+	if stdout, stderr, captureError := child_guard.Capture(
+		test_deadline.Context(test),
+		command,
+	); captureError != nil {
+		test.Fatalf("compile: %v\n%s%s", captureError, stdout, stderr)
 	}
-	output, outputError := exec.CommandContext(timeoutContext, binary).Output()
-	if outputError != nil || string(output) != value {
-		test.Fatalf("name bytes differ: exit %v, got %d bytes, want %d", outputError, len(output), len(value))
+	output, stderr, captureError := child_guard.Capture(
+		test_deadline.Context(test),
+		exec.CommandContext(test.Context(), binary),
+	)
+	if captureError != nil || string(output) != value {
+		test.Fatalf(
+			"name bytes differ: exit %v, got %d bytes, want %d\n%s",
+			captureError,
+			len(output),
+			len(value),
+			stderr,
+		)
 	}
 }
 

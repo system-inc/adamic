@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/ir"
 	"github.com/system-inc/adamic/compiler/javascript"
@@ -18,6 +17,8 @@ import (
 	"github.com/system-inc/adamic/compiler/native"
 	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/internal/leak_check"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 func initializerWitness(test *testing.T, split bool, exceptions bool) {
@@ -84,13 +85,11 @@ func initializerCompiledWitness(test *testing.T, entry string, program *ir.Progr
 	}
 	run := func(command string, arguments ...string) []byte {
 		test.Helper()
-		timeoutContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		osCommand := exec.CommandContext(timeoutContext, command, arguments...)
+		osCommand := exec.CommandContext(test.Context(), command, arguments...)
 		osCommand.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
-		out, outputError := osCommand.Output()
-		if outputError != nil {
-			test.Fatalf("%s: %v", command, outputError)
+		out, stderr, captureError := child_guard.Capture(test_deadline.Context(test), osCommand)
+		if captureError != nil {
+			test.Fatalf("%s: %v\n%s", command, captureError, stderr)
 		}
 		return out
 	}

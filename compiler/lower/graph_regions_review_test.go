@@ -2,20 +2,20 @@ package lower
 
 import (
 	"bytes"
-	"context"
 	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/ir"
 	"github.com/system-inc/adamic/compiler/javascript"
 	"github.com/system-inc/adamic/compiler/native"
 	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/internal/leak_check"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // A refusal becoming graph ownership must agree with source Node and finish
@@ -41,15 +41,12 @@ func graphAccepted(test *testing.T, source string) *ir.Program {
 	if buildError := native.Build(code, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
 		test.Fatal(buildError)
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
-	command := exec.CommandContext(timeoutContext, binary)
+	command := exec.CommandContext(test.Context(), binary)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
 	var out bytes.Buffer
 	var diagnostic bytes.Buffer
-	command.Stdout = &out
-	command.Stderr = &diagnostic
-	if runError := command.Run(); runError != nil || !bytes.Equal(out.Bytes(), truth.stdout) {
+	runError := child_guard.CaptureTo(test_deadline.Context(test), command, &out, &diagnostic)
+	if runError != nil || !bytes.Equal(out.Bytes(), truth.stdout) {
 		test.Fatalf(
 			"graph native disagrees: %v\n%s\n%s, Node %s",
 			runError,

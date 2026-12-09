@@ -1,13 +1,13 @@
 package native
 
 import (
-	"context"
 	"os/exec"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 func TestViewSnapshotPayloadOwnership(test *testing.T) {
@@ -51,12 +51,10 @@ int main(void){
 	if buildError := Build(source, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
 		test.Fatal(buildError)
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	if output, combinedOutputError := exec.CommandContext(
-		timeoutContext,
-		binary,
-	).CombinedOutput(); combinedOutputError != nil {
-		test.Fatalf("%v: %s", combinedOutputError, output)
+	if stdout, stderr, captureError := child_guard.Capture(
+		test_deadline.Context(test),
+		exec.CommandContext(test.Context(), binary),
+	); captureError != nil {
+		test.Fatalf("%v: %s%s", captureError, stdout, stderr)
 	}
 }

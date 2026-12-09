@@ -1,16 +1,16 @@
 package oracle
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/toolchain"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 func TestOracleNodeTransformPreservesEnumTabThrowPosition(test *testing.T) {
@@ -35,21 +35,17 @@ func TestOracleNodeTransformPreservesEnumTabThrowPosition(test *testing.T) {
 	if pathError != nil {
 		test.Fatal(pathError)
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-	defer cancel()
 	command := exec.CommandContext(
-		timeoutContext,
+		test.Context(),
 		node,
 		"--disable-warning=ExperimentalWarning",
 		"../../oracle/node.mjs",
 		fixture,
 	)
-	output, combinedOutputError := command.CombinedOutput()
-	if timeoutContext.Err() != nil {
-		test.Fatal(timeoutContext.Err())
-	}
-	if combinedOutputError != nil {
-		test.Fatalf("Node: %v: %s", combinedOutputError, output)
+	stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
+	output := append(stdout, stderr...)
+	if captureError != nil {
+		test.Fatalf("Node: %v: %s", captureError, output)
 	}
 	want := fmt.Sprintf("at sourceMapThrow (%s:%d:%d)", fixture, line, column)
 	if got := strings.TrimSpace(string(output)); got != want {

@@ -1,15 +1,15 @@
 package native
 
 import (
-	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // jsonObjectsRuntimeBinary builds a harness in testdata/json-objects-runtime/ against runtime/json_objects.c, its
@@ -46,14 +46,11 @@ func jsonObjectsRuntimeBinary(test *testing.T, harnessName, old, replacement str
 // jsonObjectsRuntimeRun runs the harness, with an argument for the stop's case.
 func jsonObjectsRuntimeRun(test *testing.T, binary string, arguments ...string) (string, string, int) {
 	test.Helper()
-	timeoutContext, cancel := context.WithTimeout(test.Context(), 30*time.Second)
-	defer cancel()
-	command := exec.CommandContext(timeoutContext, binary, arguments...)
+	command := exec.CommandContext(test.Context(), binary, arguments...)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1")
 	var stdout strings.Builder
 	var stderr strings.Builder
-	command.Stdout, command.Stderr = &stdout, &stderr
-	runError := command.Run()
+	runError := child_guard.CaptureTo(test_deadline.Context(test), command, &stdout, &stderr)
 	code := 0
 	if exit, ok := runError.(*exec.ExitError); ok {
 		code = exit.ExitCode()

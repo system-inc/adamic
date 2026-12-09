@@ -6,7 +6,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/build_cache"
 	"github.com/system-inc/adamic/compiler/compiler_inputs"
@@ -16,6 +15,8 @@ import (
 	"github.com/system-inc/adamic/compiler/native"
 	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/internal/leak_check"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 func stableSplitProduct(test *testing.T, name string) string {
@@ -94,13 +95,11 @@ func stableSplitWitness(test *testing.T, name string) {
 	directory := stableSplitProduct(test, name)
 	run := func(command string, arguments ...string) []byte {
 		test.Helper()
-		timeoutContext, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-		defer cancel()
-		osCommand := exec.CommandContext(timeoutContext, command, arguments...)
+		osCommand := exec.CommandContext(test.Context(), command, arguments...)
 		osCommand.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
-		output, outputError := osCommand.Output()
-		if outputError != nil {
-			test.Fatalf("%s: %v", command, outputError)
+		output, stderr, captureError := child_guard.Capture(test_deadline.Context(test), osCommand)
+		if captureError != nil {
+			test.Fatalf("%s: %v\n%s", command, captureError, stderr)
 		}
 		return output
 	}

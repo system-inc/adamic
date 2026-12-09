@@ -10,13 +10,14 @@ import (
 	"regexp"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/javascript"
 	"github.com/system-inc/adamic/compiler/load"
 	"github.com/system-inc/adamic/compiler/lower"
 	"github.com/system-inc/adamic/compiler/native"
 	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // records_define_hidden.a is Object.defineProperty's hidden record key, as tsc's commandLineParser hides
@@ -92,16 +93,13 @@ func recordUncaughtWitness(test *testing.T, source string, mutant func(string) s
 		exitCode       int
 	}
 	run := func(environment []string, name string, arguments ...string) ran {
-		timeoutContext, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-		defer cancel()
-		command := exec.CommandContext(timeoutContext, name, arguments...)
+		command := exec.CommandContext(test.Context(), name, arguments...)
 		command.Env = append(os.Environ(), environment...)
 		var stdout bytes.Buffer
 		var stderr bytes.Buffer
-		command.Stdout = &stdout
-		command.Stderr = &stderr
 		var exited *exec.ExitError
-		if runError := command.Run(); runError != nil && !errors.As(runError, &exited) {
+		runError := child_guard.CaptureTo(test_deadline.Context(test), command, &stdout, &stderr)
+		if runError != nil && !errors.As(runError, &exited) {
 			test.Fatalf("running %s: %v", name, runError)
 		}
 		return ran{stdout: stdout.Bytes(), stderr: stderr.Bytes(), exitCode: command.ProcessState.ExitCode()}

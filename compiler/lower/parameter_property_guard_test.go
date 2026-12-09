@@ -2,14 +2,14 @@ package lower
 
 import (
 	"bytes"
-	"context"
 	"os/exec"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/native"
 	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 const parameterPropertyValueSource = "class C {constructor(public value:number){}} const c=new C(7); console.log(`${c.value}`);"
@@ -20,14 +20,12 @@ func TestParameterPropertyValueMatchesNode(test *testing.T) {
 	directory := test.TempDir()
 	run := func(name, executable string, arguments ...string) []byte {
 		test.Helper()
-		timeoutContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		command := exec.CommandContext(timeoutContext, executable, arguments...)
-		var stderr bytes.Buffer
-		command.Stderr = &stderr
-		stdout, outputError := command.Output()
-		if outputError != nil || stderr.Len() != 0 {
-			test.Fatalf("%s: error %v, stdout %q, stderr %q", name, outputError, stdout, stderr.Bytes())
+		stdout, stderr, captureError := child_guard.Capture(
+			test_deadline.Context(test),
+			exec.CommandContext(test.Context(), executable, arguments...),
+		)
+		if captureError != nil || len(stderr) != 0 {
+			test.Fatalf("%s: error %v, stdout %q, stderr %q", name, captureError, stdout, stderr)
 		}
 		return stdout
 	}

@@ -10,7 +10,6 @@ import (
 	"regexp"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/ir"
 	"github.com/system-inc/adamic/compiler/javascript"
@@ -19,6 +18,8 @@ import (
 	"github.com/system-inc/adamic/compiler/native"
 	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/internal/leak_check"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 const programOwnershipSource = `interface RegionNode { id: string; next: RegionNode | undefined; payload: string; }
@@ -61,15 +62,11 @@ func programCompilerWitness(test *testing.T, source string, mutant func(string) 
 		test.Fatal(writeError)
 	}
 	run := func(env []string, name string, arguments ...string) ([]byte, []byte, error) {
-		timeoutContext, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-		defer cancel()
-		command := exec.CommandContext(timeoutContext, name, arguments...)
+		command := exec.CommandContext(test.Context(), name, arguments...)
 		command.Env = append(os.Environ(), env...)
 		var out bytes.Buffer
 		var diagnostic bytes.Buffer
-		command.Stdout = &out
-		command.Stderr = &diagnostic
-		runError := command.Run()
+		runError := child_guard.CaptureTo(test_deadline.Context(test), command, &out, &diagnostic)
 		return out.Bytes(), diagnostic.Bytes(), runError
 	}
 	truth, diagnostic, runError := run(

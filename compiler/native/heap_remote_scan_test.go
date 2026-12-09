@@ -2,16 +2,16 @@ package native
 
 import (
 	"bytes"
-	"context"
 	"fmt"
 	"github.com/system-inc/adamic/compiler/build_cache"
 	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 )
 
 // Each profile builds its shipping runtime once. Only heap.c differs in the two
@@ -164,14 +164,11 @@ func TestProduct_RemoteScanSanitized(test *testing.T) { test.Parallel(); remoteS
 func checkRemoteScan(test *testing.T, sanitized bool, variant string) {
 	test.Helper()
 	binary := filepath.Join(remoteScanProduct(test, sanitized), variant)
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	command := exec.CommandContext(timeoutContext, binary)
+	command := exec.CommandContext(test.Context(), binary)
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
-	command.Stdout, command.Stderr = &stdout, &stderr
-	runError := command.Run()
-	if timeoutContext.Err() != nil || command.ProcessState == nil {
+	runError := child_guard.CaptureTo(test_deadline.Context(test), command, &stdout, &stderr)
+	if command.ProcessState == nil {
 		test.Fatalf("%s did not finish: %v", variant, runError)
 	}
 	got := command.ProcessState.ExitCode()

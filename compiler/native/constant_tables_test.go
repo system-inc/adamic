@@ -2,7 +2,6 @@ package native
 
 import (
 	"bytes"
-	"context"
 	"fmt"
 	"os"
 	"os/exec"
@@ -11,11 +10,12 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/ir"
 	"github.com/system-inc/adamic/compiler/javascript"
 	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 func constantTableWitness(test *testing.T, source, template string, split, sanitize bool) string {
@@ -57,15 +57,11 @@ func constantTableConfiguredWitness(
 	}
 	run := func(name string, arguments ...string) (string, string) {
 		test.Helper()
-		timeoutContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		command := exec.CommandContext(timeoutContext, name, arguments...)
+		command := exec.CommandContext(test.Context(), name, arguments...)
 		command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
 		var out bytes.Buffer
 		var errors bytes.Buffer
-		command.Stdout = &out
-		command.Stderr = &errors
-		if runError := command.Run(); runError != nil {
+		if runError := child_guard.CaptureTo(test_deadline.Context(test), command, &out, &errors); runError != nil {
 			test.Fatalf("%s: %v\n%s", name, runError, errors.String())
 		}
 		return out.String(), errors.String()

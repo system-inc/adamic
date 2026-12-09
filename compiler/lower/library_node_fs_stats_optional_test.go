@@ -6,13 +6,13 @@ import (
 	"os/exec"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/system-inc/adamic/compiler/build_cache"
 	"github.com/system-inc/adamic/compiler/ir"
 	"github.com/system-inc/adamic/compiler/load"
 	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 const statsOptionalReceiverSource = "import {statSync} from 'node:fs';\nconst stat = statSync('missing', {throwIfNoEntry: false});\nconsole.log(`${stat?.isFile()}`);\n"
@@ -108,11 +108,9 @@ func TestNodeFileSystemStatsOptionalReceiverMarkMutantIsCaught(test *testing.T) 
 
 func checkEntryReceiverMarkMutant(test *testing.T, lower, direct, catch string) {
 	test.Helper()
-	timeoutContext, cancel := context.WithTimeout(test.Context(), 5*time.Minute)
-	defer cancel()
 	stdout, stderr, captureError := child_guard.Capture(
-		timeoutContext,
-		exec.CommandContext(timeoutContext, lower, "-test.run", "^"+direct+"$", "-test.count=1", "-test.v"),
+		test_deadline.Context(test),
+		exec.CommandContext(test.Context(), lower, "-test.run", "^"+direct+"$", "-test.count=1", "-test.v"),
 	)
 	var exited *exec.ExitError
 	if !errors.As(captureError, &exited) || exited.ExitCode() != 1 || !strings.Contains(string(stdout), catch) {

@@ -7,12 +7,13 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/ir"
 	"github.com/system-inc/adamic/compiler/load"
 	"github.com/system-inc/adamic/compiler/lower"
 	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // A constructor's region version makes a class literal with an Absent field as a construction object
@@ -77,14 +78,11 @@ func TestRegionConstructInWalk(test *testing.T) {
 	); buildError != nil {
 		test.Fatal(buildError)
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-	defer cancel()
-	command := exec.CommandContext(timeoutContext, binary)
+	command := exec.CommandContext(test.Context(), binary)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
 	var stdout strings.Builder
 	var stderr strings.Builder
-	command.Stdout, command.Stderr = &stdout, &stderr
-	runError := command.Run()
+	runError := child_guard.CaptureTo(test_deadline.Context(test), command, &stdout, &stderr)
 	if want := "walk live 0\nalone live 0\nheap live 0\n"; runError != nil ||
 		stdout.String() != want ||
 		strings.Contains(stderr.String(), "Sanitizer") ||
@@ -179,12 +177,10 @@ console.log('measure ' + String(measure(new Point(3))));
 	if buildError := Build(code, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
 		test.Fatal(buildError)
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-	defer cancel()
-	command := exec.CommandContext(timeoutContext, binary)
+	command := exec.CommandContext(test.Context(), binary)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
-	output, combinedOutputError := command.CombinedOutput()
-	if combinedOutputError != nil || string(output) != "measure 9\n" {
-		test.Fatalf("region-planned constructor with an Absent field: %v\n%s", combinedOutputError, output)
+	stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
+	if captureError != nil || string(stdout) != "measure 9\n" || len(stderr) != 0 {
+		test.Fatalf("region-planned constructor with an Absent field: %v\n%s%s", captureError, stdout, stderr)
 	}
 }

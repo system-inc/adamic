@@ -1,13 +1,13 @@
 package native
 
 import (
-	"context"
 	"os/exec"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/ir"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 func TestAsyncMainPastPartLimitStaysWhole(test *testing.T) {
@@ -38,13 +38,11 @@ func TestAsyncMainPastPartLimitStaysWhole(test *testing.T) {
 	if !strings.Contains(main, "adamic_async_run();") {
 		test.Fatal("promise main lost the scheduler")
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), time.Minute)
-	defer cancel()
-	node := exec.CommandContext(timeoutContext, "node", "--input-type=module")
+	node := exec.CommandContext(test.Context(), "node", "--input-type=module")
 	node.Stdin = strings.NewReader("Promise.resolve();\n" + strings.Repeat("console.log('line');\n", statements))
-	want, combinedOutputError := node.CombinedOutput()
-	if combinedOutputError != nil || string(want) != strings.Repeat("line\n", statements) {
-		test.Fatalf("Node: %v %s", combinedOutputError, want)
+	want, stderr, captureError := child_guard.Capture(test_deadline.Context(test), node)
+	if captureError != nil || string(want) != strings.Repeat("line\n", statements) || len(stderr) != 0 {
+		test.Fatalf("Node: %v %s%s", captureError, want, stderr)
 	}
 	got := runMainParts(test, code)
 	if got.Exit != 0 || got.Stderr != "" || got.Stdout != string(want) {

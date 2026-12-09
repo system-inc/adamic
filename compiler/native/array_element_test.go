@@ -11,7 +11,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/ir"
 	"github.com/system-inc/adamic/compiler/javascript"
@@ -19,6 +18,8 @@ import (
 	"github.com/system-inc/adamic/compiler/lower"
 	"github.com/system-inc/adamic/compiler/native"
 	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // The element byte (adamic.h's adamic_array) is read natively from the arrays a program itself
@@ -64,15 +65,11 @@ func arrayElementWitness(
 		test.Fatal(writeError)
 	}
 	run := func(env []string, name string, arguments ...string) ([]byte, []byte, error) {
-		timeoutContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		defer cancel()
-		command := exec.CommandContext(timeoutContext, name, arguments...)
+		command := exec.CommandContext(test.Context(), name, arguments...)
 		command.Env = append(os.Environ(), env...)
 		var out bytes.Buffer
 		var diagnostic bytes.Buffer
-		command.Stdout = &out
-		command.Stderr = &diagnostic
-		runError := command.Run()
+		runError := child_guard.CaptureTo(test_deadline.Context(test), command, &out, &diagnostic)
 		return out.Bytes(), diagnostic.Bytes(), runError
 	}
 	// The source decodes JSON, so Node takes its type descriptors from the prebuilt json-types product.
@@ -496,14 +493,10 @@ var scalarElementRows = []struct{ kind, answer string }{
 
 func scalarElementAnswer(test *testing.T, binary, kind, which string) string {
 	test.Helper()
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
 	var out bytes.Buffer
 	var diagnostic bytes.Buffer
-	command := exec.CommandContext(timeoutContext, binary, kind, which)
-	command.Stdout = &out
-	command.Stderr = &diagnostic
-	if runError := command.Run(); runError != nil {
+	command := exec.CommandContext(test.Context(), binary, kind, which)
+	if runError := child_guard.CaptureTo(test_deadline.Context(test), command, &out, &diagnostic); runError != nil {
 		if line, found := strings.CutPrefix(strings.TrimSpace(diagnostic.String()), "adamic: "); found {
 			return line
 		}

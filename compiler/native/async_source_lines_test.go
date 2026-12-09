@@ -1,16 +1,16 @@
 package native
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"reflect"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/ir"
 	"github.com/system-inc/adamic/compiler/toolchain"
 	"github.com/system-inc/adamic/internal/flow"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 func TestDebugAsyncTerminals(test *testing.T) {
@@ -86,19 +86,18 @@ func TestDebugAsyncTerminals(test *testing.T) {
 	directory := debugLineProduct(test, false)
 	release := debugRunBinary(test, filepath.Join(directory, "release"))
 	debug := debugRunBinary(test, filepath.Join(directory, "program"))
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
 	command := toolchain.CommandContextIn(
-		timeoutContext,
+		test.Context(),
 		"../..",
 		"node",
 		"--disable-warning=ExperimentalWarning",
 		"oracle/node.mjs",
 		path,
 	)
-	output, combinedOutputError := command.CombinedOutput()
-	if combinedOutputError != nil {
-		test.Fatalf("source Node: %v: %s", combinedOutputError, output)
+	stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
+	output := append(stdout, stderr...)
+	if captureError != nil {
+		test.Fatalf("source Node: %v: %s", captureError, output)
 	}
 	expected := mainPartsRun{Stdout: "3\n2\n1\n0\n6\n5\ncaught\n9\n", Exit: 0}
 	if release != expected || debug != expected || string(output) != expected.Stdout {
