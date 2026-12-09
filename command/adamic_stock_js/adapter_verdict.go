@@ -15,6 +15,16 @@ type adapterVerdict struct {
 	different []string
 }
 
+// record is the verdict as --json prints it, its lists empty rather than null.
+func (verdict adapterVerdict) record() verdictRecord {
+	return verdictRecord{
+		Name:      verdict.name,
+		Compared:  verdict.compared,
+		Unread:    append([]string{}, verdict.unread...),
+		Different: append([]string{}, verdict.different...),
+	}
+}
+
 // identical says the adapter leaves tsc's emitted JavaScript as it found it.
 func (verdict adapterVerdict) identical() bool {
 	return len(verdict.different) == 0

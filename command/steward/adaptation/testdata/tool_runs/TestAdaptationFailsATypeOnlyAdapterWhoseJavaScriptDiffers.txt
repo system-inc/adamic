@@ -1,0 +1,9 @@
+# What the real tools said in one test's runs, recorded by gate_fixture.EachRunner with ADAMIC_STEWARD_REAL_TOOLS=1 and ADAMIC_STEWARD_RECORD=1, and replayed by its RecordedTools subtest: each run a line of JSON, then its standard output and standard error, each as many bytes as the line says, then a newline.
+{"program":"python3","arguments":["{{temporary}}/candidate/stage3/apply.py","{{temporary}}/adapted"],"directory":"{{test}}/002","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":35,"standardErrorBytes":0}
+applied the adapters into the tree
+
+{"program":"go","arguments":["build","-C","{{temporary}}/base","-o","{{temporary}}/adamic_stock_js","./command/adamic_stock_js"],"directory":"{{test}}/002","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":0,"standardErrorBytes":0}
+
+{"program":"adamic_stock_js","arguments":["--json","--tree","{{temporary}}/adapted","10-typed"],"directory":"{{test}}/002","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":1,"standardOutputBytes":258,"standardErrorBytes":0}
+{"adapters":[{"name":"10-typed","different":["src/compiler/checker.ts: lines 12-12:\n    kept.push(next);\n  became lines 12-12:\n    kept = [...kept, next];","src/compiler/utilities.ts: lines 40-40:\n    return a;\n  became lines 40-40:\n    return b;"]}]}
+

@@ -223,12 +223,12 @@ func runRows(stepContext *steward.Context, change gate.Change, rows []row) ([]re
 	if len(rows) == 0 {
 		return nil, nil
 	}
-	gitlinks, gitlinksError := gitlinksAt(change.Git(), change.Candidate)
+	gitlinks, gitlinksError := gate.GitlinksAt(change.Git(), change.Candidate)
 	if gitlinksError != nil {
 		return nil, steward.Refuse(fmt.Sprintf("the submodules %s pins can't be read: %v", change.Candidate,
 			gitlinksError))
 	}
-	if holdsError := checkoutHolds(stepContext.WorkingDirectory, gitlinks); holdsError != nil {
+	if holdsError := gate.CheckoutHolds(stepContext.WorkingDirectory, gitlinks); holdsError != nil {
 		return nil, holdsError
 	}
 	scratch, scratchError := os.MkdirTemp("", "steward-mutants-")
@@ -258,14 +258,15 @@ func runRow(
 	gitlinks map[string]string,
 	each row,
 ) (*report.Finding, error) {
-	tree, addError := addTree(change, stepContext.WorkingDirectory, directory, gitlinks)
+	tree, addError := gate.AddWorktree(change, change.Candidate, directory,
+		gate.SubmoduleLinks(stepContext.WorkingDirectory, gitlinks))
 	defer removeTree(stepContext, tree)
 	if addError != nil {
 		return nil, steward.Refuse(fmt.Sprintf("no checkout of %s for %s: %v", change.Candidate, each.name(),
 			addError))
 	}
 	red := report.Finding{File: new(each.file), Line: new(each.line)}
-	_, applyError := renames.CommandGit(tree.directory, toolchain.GitEnvironment())(nil, "apply", each.patch)
+	_, applyError := renames.CommandGit(tree.Directory, toolchain.GitEnvironment())(nil, "apply", each.patch)
 	if applyError != nil {
 		var gitError *renames.GitError
 		if !errors.As(applyError, &gitError) || gitError.ExitCode <= 0 {
@@ -279,7 +280,7 @@ func runRow(
 	}
 	ran, runError := stepContext.RunTool(steward.Tool{
 		Name:      "bash",
-		Arguments: []string{"-c", inTree, MutantsName, tree.directory, each.run},
+		Arguments: []string{"-c", inTree, MutantsName, tree.Directory, each.run},
 		Variables: gate.Variables(""),
 	})
 	if runError != nil {
@@ -332,10 +333,10 @@ func said(stepContext *steward.Context, each row, what string) {
 
 // removeTree removes a mutant's checkout. One it can't remove is said on the step's output, since a checkout left in
 // the temporary directory changes no verdict, and the next row's checkout is then refused.
-func removeTree(stepContext *steward.Context, tree scratchTree) {
-	if removeError := tree.remove(); removeError != nil {
+func removeTree(stepContext *steward.Context, tree gate.Worktree) {
+	if removeError := tree.Remove(); removeError != nil {
 		// Ignored: a log that can't be written loses only what a person reads.
-		fmt.Fprintf(stepContext.StandardOutput, "%s: the checkout %s stays: %v\n", MutantsName, tree.directory,
+		fmt.Fprintf(stepContext.StandardOutput, "%s: the checkout %s stays: %v\n", MutantsName, tree.Directory,
 			removeError)
 	}
 }

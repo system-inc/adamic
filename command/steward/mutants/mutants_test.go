@@ -390,16 +390,16 @@ func TestMutantsLinksTheCheckoutsSubmodulesAtTheCandidatesPins(test *testing.T) 
 		declarationPath: declaration(mutantRow("A", caughtPath, "TestStandinDouble", runDouble)),
 	})
 	change := gate.Change{Base: base, Candidate: candidate, Repository: made.Root}
-	gitlinks, gitlinksError := gitlinksAt(change.Git(), candidate)
+	gitlinks, gitlinksError := gate.GitlinksAt(change.Git(), candidate)
 	if gitlinksError != nil || len(gitlinks) != 1 || gitlinks["libraries/inner"] != innerHead {
 		test.Fatalf("the candidate's submodules read %v (%v), want libraries/inner at %s", gitlinks, gitlinksError,
 			innerHead)
 	}
-	if holdsError := checkoutHolds(made.Root, gitlinks); holdsError != nil {
+	if holdsError := gate.CheckoutHolds(made.Root, gitlinks); holdsError != nil {
 		test.Fatalf("the checkout holding libraries/inner at its pin reads %v, want it held", holdsError)
 	}
 	directory := filepath.Join(test.TempDir(), treeName)
-	tree, addError := addTree(change, made.Root, directory, gitlinks)
+	tree, addError := gate.AddWorktree(change, change.Candidate, directory, gate.SubmoduleLinks(made.Root, gitlinks))
 	if addError != nil {
 		test.Fatal(addError)
 	}
@@ -411,7 +411,7 @@ func TestMutantsLinksTheCheckoutsSubmodulesAtTheCandidatesPins(test *testing.T) 
 		!strings.Contains(string(read), "| A |") {
 		test.Errorf("the tree's %s reads %q (%v), want the candidate's", declarationPath, read, readError)
 	}
-	if removeError := tree.remove(); removeError != nil {
+	if removeError := tree.Remove(); removeError != nil {
 		test.Fatal(removeError)
 	}
 	if _, statError := os.Lstat(directory); !errors.Is(statError, os.ErrNotExist) {
