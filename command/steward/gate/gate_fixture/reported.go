@@ -7,17 +7,18 @@ import (
 )
 
 // Reported is the part of one report object a test reads: its type, and the fields of a Finding, a Failure, a
-// StepEnded and an Event, each absent field its zero value or nil.
+// StepEnded and an Event, each absent field its zero value or nil. Lines are a Finding's or a Failure's own lines.
 type Reported struct {
-	Type    string  `json:"type"`
-	Name    string  `json:"name"`
-	Outcome string  `json:"outcome"`
-	Reason  *string `json:"reason"`
-	File    *string `json:"file"`
-	Line    *uint64 `json:"line"`
-	Rule    string  `json:"rule"`
-	Message string  `json:"message"`
-	Where   *string `json:"where"`
+	Type    string   `json:"type"`
+	Name    string   `json:"name"`
+	Outcome string   `json:"outcome"`
+	Reason  *string  `json:"reason"`
+	File    *string  `json:"file"`
+	Line    *uint64  `json:"line"`
+	Rule    string   `json:"rule"`
+	Message string   `json:"message"`
+	Lines   []string `json:"lines"`
+	Where   *string  `json:"where"`
 	// Fields are an Event's fields by name, each as its JSON, a string, a number or a boolean, for the test to
 	// decode as the event declares it.
 	Fields map[string]json.RawMessage `json:"fields"`

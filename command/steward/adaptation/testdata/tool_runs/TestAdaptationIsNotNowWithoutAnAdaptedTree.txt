@@ -1,0 +1,10 @@
+# What the real tools said in one test's runs, recorded by gate_fixture.EachRunner with ADAMIC_STEWARD_REAL_TOOLS=1 and ADAMIC_STEWARD_RECORD=1, and replayed by its RecordedTools subtest: each run a line of JSON, then its standard output and standard error, each as many bytes as the line says, then a newline.
+{"program":"python3","arguments":["{{temporary}}/candidate/stage3/apply.py","{{temporary}}/adapted"],"directory":"{{test}}/002","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":1,"standardOutputBytes":50,"standardErrorBytes":785}
+restoring the adapted tree from the product store
+Traceback (most recent call last):
+  File "/run/loom-scratch/tmp/steward-stock-js-3202149914/candidate/stage3/apply.py", line 12, in <module>
+    restore()
+  File "/run/loom-scratch/tmp/steward-stock-js-3202149914/candidate/stage3/apply.py", line 8, in restore
+    raise RuntimeError("stage3 product cache miss; set ADAMIC_TYPESCRIPT_SOURCE to the gate inputs' "
+RuntimeError: stage3 product cache miss; set ADAMIC_TYPESCRIPT_SOURCE to the gate inputs' TypeScript checkout, or lay the product store, or lay the product store, or lay the product store, or lay the product store, or lay the product store, or lay the product store, or lay the product store, or lay the product store, or lay the product store, or lay the product store, or lay the product store, or lay the product store
+

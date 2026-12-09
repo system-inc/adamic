@@ -3,8 +3,14 @@ package adaptation
 import (
 	"context"
 	"errors"
+	"io/fs"
+	"maps"
+	"os"
+	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/system-inc/steward-go/source/report"
@@ -14,7 +20,13 @@ import (
 )
 
 // Each test builds a tree of adapters in a repository of its own (gate_fixture) and runs the step over a change to
-// it. The step reads only git, so every test hands it a runner that fails the test when a tool is asked for.
+// it. The step's rules read git alone, but for a type-only adapter it applies the adapters and builds and runs the
+// base's stock JavaScript tool: in the fixture, a stage3/apply.py stand-in that writes a tree and a
+// ./command/adamic_stock_js stand-in that judges each adapter it is named as the test chooses. A test whose step runs
+// them runs through gate_fixture.EachRunner: replaying what the real python3, go and stand-in said, recorded in
+// testdata/tool_runs, and, with `ADAMIC_STEWARD_REAL_TOOLS=1`, running the machine's own, handed gate_fixture's
+// GoVariables, so go builds the stand-in from the module alone and fetches nothing. A test whose step should run no
+// tool hands a runner that runs none.
 
 // The fixture's adapters: a type-only one with its plants declared, a JavaScript-changing one with its plants and its
 // output test, and one whose ledger says nothing of its class and that holds neither.
@@ -24,7 +36,75 @@ const (
 	bareAdapter     = "stage3/adapt/30-bare"
 )
 
-// fixtureTree is a base's files: the three adapters, and a file directly in stage3/adapt that is no adapter's.
+// applyStandIn is stage3/apply.py's stand-in: it writes the adapted tree where it is told, a file in it.
+const applyStandIn = "import os, sys\n" +
+	"\n" +
+	"out = sys.argv[1]\n" +
+	"os.makedirs(os.path.join(out, 'src'))\n" +
+	"with open(os.path.join(out, 'src', 'adapted.ts'), 'w') as written:\n" +
+	"    written.write('let adapted = 1;\\n')\n" +
+	"print('applied the adapters into the tree')\n"
+
+// failingApply is a stand-in that can make no tree, as a box with no product store and no stage3/api install can't: it
+// says what it tries on its standard output, then fails with a traceback whose last line, its error, is longer than a
+// hold quotes (errorLineKept).
+const failingApply = "import sys\n" +
+	"\n" +
+	"print('restoring the adapted tree from the product store')\n" +
+	"sys.stdout.flush()\n" +
+	"\n" +
+	"\n" +
+	"def restore():\n" +
+	"    raise RuntimeError(\"stage3 product cache miss; set ADAMIC_TYPESCRIPT_SOURCE to the gate inputs' \"\n" +
+	"                       \"TypeScript checkout\" + \", or lay the product store\" * 12)\n" +
+	"\n" +
+	"\n" +
+	"restore()\n"
+
+// stockJsStandIn is ./command/adamic_stock_js's stand-in: it holds that the tree it is handed is there, and prints
+// each adapter it is named as identical but for the places different gives it, exiting 1 when one differs.
+func stockJsStandIn(different map[string][]string) string {
+	var entries strings.Builder
+	for _, name := range slices.Sorted(maps.Keys(different)) {
+		entries.WriteString("\t\t" + strconv.Quote(name) + ": {")
+		for _, place := range different[name] {
+			entries.WriteString(strconv.Quote(place) + ", ")
+		}
+		entries.WriteString("},\n")
+	}
+	return "package main\n" +
+		"\n" +
+		"import (\n\t\"encoding/json\"\n\t\"flag\"\n\t\"fmt\"\n\t\"os\"\n)\n" +
+		"\n" +
+		"func main() {\n" +
+		"\ttree := flag.String(\"tree\", \"\", \"\")\n" +
+		"\tflag.Bool(\"json\", false, \"\")\n" +
+		"\tflag.Parse()\n" +
+		"\tif _, statError := os.Stat(*tree); statError != nil {\n" +
+		"\t\tfmt.Fprintln(os.Stderr, \"stock-js: no adapted tree:\", statError)\n" +
+		"\t\tos.Exit(2)\n" +
+		"\t}\n" +
+		"\tdifferent := map[string][]string{\n" + entries.String() + "\t}\n" +
+		"\ttype verdict struct {\n" +
+		"\t\tName      string   `json:\"name\"`\n" +
+		"\t\tDifferent []string `json:\"different\"`\n" +
+		"\t}\n" +
+		"\tadapters, exit := []verdict{}, 0\n" +
+		"\tfor _, name := range flag.Args() {\n" +
+		"\t\tadapters = append(adapters, verdict{Name: name, Different: append([]string{}, different[name]...)})\n" +
+		"\t\tif len(different[name]) > 0 {\n" +
+		"\t\t\texit = 1\n" +
+		"\t\t}\n" +
+		"\t}\n" +
+		"\tencoded, _ := json.Marshal(map[string][]verdict{\"adapters\": adapters})\n" +
+		"\tfmt.Println(string(encoded))\n" +
+		"\tos.Exit(exit)\n" +
+		"}\n"
+}
+
+// fixtureTree is a base's files: the three adapters, a file directly in stage3/adapt that is no adapter's, the
+// stage3/api package its install is laid in, and the stand-ins for stage3/apply.py and the stock JavaScript tool, in a
+// module of their own.
 func fixtureTree() map[string]string {
 	return map[string]string{
 		typedAdapter + "/adapt.cjs":            "module.exports = { edits: ['types.ts'] };\n",
@@ -39,6 +119,10 @@ func fixtureTree() map[string]string {
 		bareAdapter + "/README.md":             "the bare adapter\n",
 		"stage3/adapt/checker-evidence.json":   "{}\n",
 		"stage3/README.md":                     "stage 3\n",
+		"stage3/api/package.json":              "{}\n",
+		"go.mod":                               "module standin\n\ngo 1.22\n",
+		"stage3/apply.py":                      applyStandIn,
+		"command/adamic_stock_js/main.go":      stockJsStandIn(nil),
 	}
 }
 
@@ -54,20 +138,38 @@ var adaptationStep = steward.Step{
 	Description: AdaptationDescription,
 }
 
-// verifyAdaptation runs Adaptation, then passes, over the change from base to candidate in made's checkout, with a
-// runner that runs no tool. An empty base runs it with none.
+// verifyAdaptation runs Adaptation, then passes, over the change from base to candidate in made's checkout, which it
+// gives a stage3/api install, an empty directory, as a box Loom lays holds one. Its tools run through tools, with go
+// reading no go env file, using only the local toolchain and reaching no proxy (gate_fixture.GoVariables). An empty
+// base runs it with none.
 func verifyAdaptation(
 	test *testing.T,
 	made gate_fixture.Repository,
 	base string,
 	candidate string,
+	tools *steward.ToolRunner,
 ) gate_fixture.Verified {
 	test.Helper()
-	variables := map[string]string{steward.VariableCandidate: candidate}
+	installError := os.MkdirAll(filepath.Join(made.Root, filepath.FromSlash(apiInstall)), 0o755)
+	if installError != nil {
+		test.Fatal(installError)
+	}
+	return verifyBare(made, base, candidate, tools)
+}
+
+// verifyBare runs Adaptation, then passes, as verifyAdaptation does, over made's checkout as it stands.
+func verifyBare(
+	made gate_fixture.Repository,
+	base string,
+	candidate string,
+	tools *steward.ToolRunner,
+) gate_fixture.Verified {
+	variables := gate_fixture.GoVariables()
+	variables[steward.VariableCandidate] = candidate
 	if base != "" {
 		variables[steward.VariableBase] = base
 	}
-	return made.VerifyGiven([]steward.Step{adaptationStep, passes}, variables, gate_fixture.Given{Tools: noTools(test)})
+	return made.VerifyGiven([]steward.Step{adaptationStep, passes}, variables, gate_fixture.Given{Tools: tools})
 }
 
 // noTools is a runner that runs nothing and fails the test when a step asks it to.
@@ -111,25 +213,32 @@ func redsOf(test *testing.T, run gate_fixture.Verified, want []string) []gate_fi
 // directly in stage3/adapt edited. Mutant: an adapter removed whole judged, and 30-bare owes its ledger.
 func TestAdaptationPassesAChangeWhoseAdaptersOweNothing(test *testing.T) {
 	test.Parallel()
-	made := gate_fixture.NewRepository(test)
-	base := made.Commit(fixtureTree())
-	candidate := made.Commit(map[string]string{
-		typedAdapter + "/adapt.cjs":          "module.exports = { edits: ['types.ts', 'more.ts'] };\n",
-		typedAdapter + "/LEDGER.md":          "- **Type-only narrowing:** types.ts and more.ts read their nodes.\n",
-		scriptedAdapter + "/adapt.cjs":       "module.exports = { edits: ['emit.ts', 'write.ts'] };\n",
-		scriptedAdapter + "/LEDGER.md":       "- **JavaScript-changing emit:** emit.ts and write.ts write once.\n",
-		"stage3/adapt/checker-evidence.json": "{\"read\": true}\n",
-	}, bareAdapter+"/adapt.cjs", bareAdapter+"/LEDGER.md", bareAdapter+"/README.md")
-	run := verifyAdaptation(test, made, base, candidate)
-	if run.ExitCode != 0 || len(run.Findings) != 0 {
-		test.Fatalf("verify exited %d with findings, want 0 and none\n%s", run.ExitCode, run.Said())
-	}
-	if got := endedOf(run, AdaptationName); got != AdaptationName+" Passed" {
-		test.Errorf("the step ended %q, want it Passed\n%s", got, run.Said())
-	}
-	if !strings.Contains(run.StandardOutput, "Adaptation: 2 adapters (10-typed, 20-scripted), 2 changed code files") {
-		test.Errorf("the step didn't name the adapters it judged\n%s", run.Said())
-	}
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		made := gate_fixture.NewRepository(test)
+		base := made.Commit(fixtureTree())
+		candidate := made.Commit(map[string]string{
+			typedAdapter + "/adapt.cjs":          "module.exports = { edits: ['types.ts', 'more.ts'] };\n",
+			typedAdapter + "/LEDGER.md":          "- **Type-only narrowing:** types.ts and more.ts read their nodes.\n",
+			scriptedAdapter + "/adapt.cjs":       "module.exports = { edits: ['emit.ts', 'write.ts'] };\n",
+			scriptedAdapter + "/LEDGER.md":       "- **JavaScript-changing emit:** emit.ts and write.ts write once.\n",
+			"stage3/adapt/checker-evidence.json": "{\"read\": true}\n",
+		}, bareAdapter+"/adapt.cjs", bareAdapter+"/LEDGER.md", bareAdapter+"/README.md")
+		run := verifyAdaptation(test, made, base, candidate, tools)
+		if run.ExitCode != 0 || len(run.Findings) != 0 {
+			test.Fatalf("verify exited %d with findings, want 0 and none\n%s", run.ExitCode, run.Said())
+		}
+		if got := endedOf(run, AdaptationName); got != AdaptationName+" Passed" {
+			test.Errorf("the step ended %q, want it Passed\n%s", got, run.Said())
+		}
+		for _, words := range []string{
+			"Adaptation: 2 adapters (10-typed, 20-scripted), 2 changed code files",
+			"Adaptation: stock JavaScript of 1 type-only adapters (10-typed), 0 places differing",
+		} {
+			if !strings.Contains(run.StandardOutput, words) {
+				test.Errorf("the step didn't say %q\n%s", words, run.Said())
+			}
+		}
+	})
 }
 
 // ledger-line: an adapter edited, or one a file is taken from, without its `LEDGER.md` is a red on the ledger, and one
@@ -137,21 +246,24 @@ func TestAdaptationPassesAChangeWhoseAdaptersOweNothing(test *testing.T) {
 // a file taken away left unread, and 20-scripted owes nothing.
 func TestAdaptationFailsAnAdapterChangedWithoutItsLedger(test *testing.T) {
 	test.Parallel()
-	made := gate_fixture.NewRepository(test)
-	base := made.Commit(fixtureTree())
-	candidate := made.Commit(map[string]string{
-		typedAdapter + "/adapt.cjs": "module.exports = { edits: ['types.ts', 'more.ts'] };\n",
-	}, scriptedAdapter+"/output.mutants.md")
-	reds := redsOf(test, verifyAdaptation(test, made, base, candidate), []string{
-		typedAdapter + "/LEDGER.md AdapterLedgerUnchanged",
-		scriptedAdapter + " AdapterWithoutMutants",
-		scriptedAdapter + "/LEDGER.md AdapterLedgerUnchanged",
-	})
-	for _, finding := range reds {
-		if finding.Rule == "AdapterLedgerUnchanged" && !strings.Contains(finding.Message, "say in its ledger entry") {
-			test.Errorf("the ledger red says %q, want it to say what to write", finding.Message)
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		made := gate_fixture.NewRepository(test)
+		base := made.Commit(fixtureTree())
+		candidate := made.Commit(map[string]string{
+			typedAdapter + "/adapt.cjs": "module.exports = { edits: ['types.ts', 'more.ts'] };\n",
+		}, scriptedAdapter+"/output.mutants.md")
+		reds := redsOf(test, verifyAdaptation(test, made, base, candidate, tools), []string{
+			typedAdapter + "/LEDGER.md AdapterLedgerUnchanged",
+			scriptedAdapter + " AdapterWithoutMutants",
+			scriptedAdapter + "/LEDGER.md AdapterLedgerUnchanged",
+		})
+		for _, finding := range reds {
+			if finding.Rule == "AdapterLedgerUnchanged" &&
+				!strings.Contains(finding.Message, "say in its ledger entry") {
+				test.Errorf("the ledger red says %q, want it to say what to write", finding.Message)
+			}
 		}
-	}
+	})
 }
 
 // The evidence rule: an adapter the change edits or adds holds a *.mutants.md of its plants beside it, and, unless its
@@ -162,25 +274,27 @@ func TestAdaptationFailsAnAdapterChangedWithoutItsLedger(test *testing.T) {
 // plants.
 func TestAdaptationFailsAnAdapterWithoutItsPlantsOrItsOutputTest(test *testing.T) {
 	test.Parallel()
-	made := gate_fixture.NewRepository(test)
-	base := made.Commit(fixtureTree())
-	candidate := made.Commit(map[string]string{
-		bareAdapter + "/adapt.cjs":                "module.exports = { edits: ['bare.ts'] };\n",
-		bareAdapter + "/LEDGER.md":                "none: no upstream note was recorded, still.\n",
-		"stage3/adapt/40-new/adapt.cjs":           "module.exports = { edits: ['new.ts'] };\n",
-		"stage3/adapt/40-new/LEDGER.md":           "\n- **TYPE-ONLY widening:** new.ts reads a wider type.\n",
-		"stage3/adapt/40-new/proofs/x.mutants.md": "| Mutant | Patch | Red | Run |\n",
-	})
-	reds := redsOf(test, verifyAdaptation(test, made, base, candidate), []string{
-		bareAdapter + " AdapterWithoutMutants",
-		bareAdapter + " AdapterWithoutOutputTest",
-		"stage3/adapt/40-new AdapterWithoutMutants",
-	})
-	for _, finding := range reds {
-		if finding.Rule == "AdapterWithoutOutputTest" && !strings.Contains(finding.Message, "holds no test.cjs") {
-			test.Errorf("the output test red says %q, want it to name test.cjs", finding.Message)
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		made := gate_fixture.NewRepository(test)
+		base := made.Commit(fixtureTree())
+		candidate := made.Commit(map[string]string{
+			bareAdapter + "/adapt.cjs":                "module.exports = { edits: ['bare.ts'] };\n",
+			bareAdapter + "/LEDGER.md":                "none: no upstream note was recorded, still.\n",
+			"stage3/adapt/40-new/adapt.cjs":           "module.exports = { edits: ['new.ts'] };\n",
+			"stage3/adapt/40-new/LEDGER.md":           "\n- **TYPE-ONLY widening:** new.ts reads a wider type.\n",
+			"stage3/adapt/40-new/proofs/x.mutants.md": "| Mutant | Patch | Red | Run |\n",
+		})
+		reds := redsOf(test, verifyAdaptation(test, made, base, candidate, tools), []string{
+			bareAdapter + " AdapterWithoutMutants",
+			bareAdapter + " AdapterWithoutOutputTest",
+			"stage3/adapt/40-new AdapterWithoutMutants",
+		})
+		for _, finding := range reds {
+			if finding.Rule == "AdapterWithoutOutputTest" && !strings.Contains(finding.Message, "holds no test.cjs") {
+				test.Errorf("the output test red says %q, want it to name test.cjs", finding.Message)
+			}
 		}
-	}
+	})
 }
 
 // The structural rule: adapter code the change adds or edits that hashes a whole file's text is a red on the file,
@@ -190,42 +304,44 @@ func TestAdaptationFailsAnAdapterWithoutItsPlantsOrItsOutputTest(test *testing.T
 // passes; test.cjs read as adapter code, and its digest is red.
 func TestAdaptationFailsAnAdapterThatPinsAWholeFile(test *testing.T) {
 	test.Parallel()
-	made := gate_fixture.NewRepository(test)
-	base := made.Commit(fixtureTree())
-	candidate := made.Commit(map[string]string{
-		typedAdapter + "/LEDGER.md": "- **Type-only narrowing:** pinned again.\n",
-		typedAdapter + "/adapt.cjs": "const crypto = require('node:crypto');\n" +
-			"const fs = require('node:fs');\n" +
-			"const pin = text => crypto.createHash('sha256').update(text).digest('hex');\n" +
-			"module.exports.whole = crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');\n" +
-			"const nodePin = pin(node.getText());\n" +
-			"const filePin = pin(sourceFile.text);\n",
-		typedAdapter + "/tree.cjs": "const tree = ts.createSourceFile(name, text, target);\n" +
-			"function digest(value) { return crypto.createHash('sha256').update(value).digest('hex'); }\n" +
-			"module.exports = digest(tree.getText());\n",
-		typedAdapter + "/test.cjs": "module.exports.seen = crypto.createHash('sha256')" +
-			".update(fs.readFileSync(after)).digest();\n",
-		typedAdapter + "/proofs/check.cjs": "const same = crypto.createHash('sha256')" +
-			".update(fs.readFileSync(before)).digest();\n",
-	})
-	reds := redsOf(test, verifyAdaptation(test, made, base, candidate), []string{
-		typedAdapter + "/adapt.cjs AdapterPinsAWholeFile",
-		typedAdapter + "/adapt.cjs AdapterPinsAWholeFile",
-		typedAdapter + "/tree.cjs AdapterPinsAWholeFile",
-	})
-	var said []string
-	for _, finding := range reds {
-		said = append(said, finding.Message)
-	}
-	for _, words := range []string{
-		`hashes "fs.readFileSync(file)"`,
-		`hashes "sourceFile.text"`,
-		`hashes "tree.getText()"`,
-	} {
-		if !strings.Contains(strings.Join(said, "\n"), words) {
-			test.Errorf("no red says %s: %q", words, said)
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		made := gate_fixture.NewRepository(test)
+		base := made.Commit(fixtureTree())
+		candidate := made.Commit(map[string]string{
+			typedAdapter + "/LEDGER.md": "- **Type-only narrowing:** pinned again.\n",
+			typedAdapter + "/adapt.cjs": "const crypto = require('node:crypto');\n" +
+				"const fs = require('node:fs');\n" +
+				"const pin = text => crypto.createHash('sha256').update(text).digest('hex');\n" +
+				"module.exports.whole = crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');\n" +
+				"const nodePin = pin(node.getText());\n" +
+				"const filePin = pin(sourceFile.text);\n",
+			typedAdapter + "/tree.cjs": "const tree = ts.createSourceFile(name, text, target);\n" +
+				"function digest(value) { return crypto.createHash('sha256').update(value).digest('hex'); }\n" +
+				"module.exports = digest(tree.getText());\n",
+			typedAdapter + "/test.cjs": "module.exports.seen = crypto.createHash('sha256')" +
+				".update(fs.readFileSync(after)).digest();\n",
+			typedAdapter + "/proofs/check.cjs": "const same = crypto.createHash('sha256')" +
+				".update(fs.readFileSync(before)).digest();\n",
+		})
+		reds := redsOf(test, verifyAdaptation(test, made, base, candidate, tools), []string{
+			typedAdapter + "/adapt.cjs AdapterPinsAWholeFile",
+			typedAdapter + "/adapt.cjs AdapterPinsAWholeFile",
+			typedAdapter + "/tree.cjs AdapterPinsAWholeFile",
+		})
+		var said []string
+		for _, finding := range reds {
+			said = append(said, finding.Message)
 		}
-	}
+		for _, words := range []string{
+			`hashes "fs.readFileSync(file)"`,
+			`hashes "sourceFile.text"`,
+			`hashes "tree.getText()"`,
+		} {
+			if !strings.Contains(strings.Join(said, "\n"), words) {
+				test.Errorf("no red says %s: %q", words, said)
+			}
+		}
+	})
 }
 
 // A change that touches no adapter ends the step Skipped saying so: one that edits stage 3's prose and the file
@@ -247,7 +363,7 @@ func TestAdaptationSkipsAChangeThatTouchesNoAdapter(test *testing.T) {
 		{name: "no adapter", base: base, want: "no adapter under stage3/adapt/ in this change"},
 		{name: "no base", base: "", want: steward.VariableBase + " is unset, so there is no change to read"},
 	} {
-		run := verifyAdaptation(test, made, example.base, candidate)
+		run := verifyAdaptation(test, made, example.base, candidate, noTools(test))
 		if run.ExitCode != 0 {
 			test.Errorf("%s: verify exited %d, want 0\n%s", example.name, run.ExitCode, run.Said())
 		}
@@ -255,4 +371,231 @@ func TestAdaptationSkipsAChangeThatTouchesNoAdapter(test *testing.T) {
 			test.Errorf("%s: the step ended %q, want it Skipped saying %q", example.name, got, example.want)
 		}
 	}
+}
+
+// The stock JavaScript rule: a type-only adapter whose JavaScript the tool finds different is a red on the adapter at
+// each place it differs, the adapted tree written for the tool and taken away after. Mutants: the places left unread,
+// and the run passes; the tool's verdict read only for its exit, and one red names both places.
+func TestAdaptationFailsATypeOnlyAdapterWhoseJavaScriptDiffers(test *testing.T) {
+	test.Parallel()
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		made := gate_fixture.NewRepository(test)
+		tree := fixtureTree()
+		tree["command/adamic_stock_js/main.go"] = stockJsStandIn(map[string][]string{"10-typed": {
+			"src/compiler/checker.ts: lines 12-12:\n    kept.push(next);\n  became lines 12-12:\n    " +
+				"kept = [...kept, next];",
+			"src/compiler/utilities.ts: lines 40-40:\n    return a;\n  became lines 40-40:\n    return b;",
+		}})
+		base := made.Commit(tree)
+		candidate := made.Commit(map[string]string{
+			typedAdapter + "/adapt.cjs": "module.exports = { edits: ['types.ts', 'checker.ts'] };\n",
+			typedAdapter + "/LEDGER.md": "- **Type-only narrowing:** types.ts and checker.ts read their nodes.\n",
+		})
+		reds := redsOf(test, verifyAdaptation(test, made, base, candidate, tools), []string{
+			typedAdapter + " TypeOnlyAdapterChangesJavaScript",
+			typedAdapter + " TypeOnlyAdapterChangesJavaScript",
+		})
+		for index, want := range []struct{ place, code string }{
+			{"src/compiler/checker.ts: lines 12-12;", "    kept = [...kept, next];"},
+			{"src/compiler/utilities.ts: lines 40-40;", "    return b;"},
+		} {
+			red := reds[index]
+			if !strings.Contains(red.Message, "says type-only") || !strings.Contains(red.Message, want.place) ||
+				!slices.Contains(red.Lines, want.code) {
+				test.Errorf("the red says %q with lines %q, want type-only at %q with %q", red.Message, red.Lines,
+					want.place, want.code)
+			}
+		}
+	})
+}
+
+// The stock JavaScript tool that judges is the base's, built from a worktree of the base: a change that edits the
+// tool to call every adapter identical is still red where the base's tool finds its type-only adapter different.
+// Mutant: the tool built from the checkout, the candidate's, and the run passes.
+func TestAdaptationJudgesWithTheBasesStockJsToolNeverTheCandidates(test *testing.T) {
+	test.Parallel()
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		made := gate_fixture.NewRepository(test)
+		tree := fixtureTree()
+		tree["command/adamic_stock_js/main.go"] = stockJsStandIn(map[string][]string{"10-typed": {
+			"src/compiler/checker.ts: lines 12-12:\n    kept.push(next);\n  became lines 12-12:\n    " +
+				"kept = [...kept, next];",
+		}})
+		base := made.Commit(tree)
+		candidate := made.Commit(map[string]string{
+			typedAdapter + "/adapt.cjs":       "module.exports = { edits: ['types.ts', 'blind.ts'] };\n",
+			typedAdapter + "/LEDGER.md":       "- **Type-only narrowing:** types.ts and blind.ts read their nodes.\n",
+			"command/adamic_stock_js/main.go": stockJsStandIn(nil),
+		})
+		reds := redsOf(test, verifyAdaptation(test, made, base, candidate, tools), []string{
+			typedAdapter + " TypeOnlyAdapterChangesJavaScript",
+		})
+		if !strings.Contains(reds[0].Message, "src/compiler/checker.ts: lines 12-12") {
+			test.Errorf("the red says %q, want the place the base's tool found", reds[0].Message)
+		}
+	})
+}
+
+// A base that holds no stock JavaScript tool can't judge a type-only adapter's JavaScript, even when the candidate
+// adds the tool, so the run ends NotNow, saying why, and runs no tool. Mutant: the base's tree left unread, and the
+// step asks for python3.
+func TestAdaptationIsNotNowWhenTheBaseHoldsNoStockJsTool(test *testing.T) {
+	test.Parallel()
+	made := gate_fixture.NewRepository(test)
+	tree := fixtureTree()
+	delete(tree, "command/adamic_stock_js/main.go")
+	base := made.Commit(tree)
+	candidate := made.Commit(map[string]string{
+		typedAdapter + "/adapt.cjs":       "module.exports = { edits: ['types.ts', 'early.ts'] };\n",
+		typedAdapter + "/LEDGER.md":       "- **Type-only narrowing:** types.ts and early.ts read their nodes.\n",
+		"command/adamic_stock_js/main.go": stockJsStandIn(nil),
+	})
+	run := verifyAdaptation(test, made, base, candidate, noTools(test))
+	if got := endedOf(run, AdaptationName); run.ExitCode != 75 || got != AdaptationName+" Skipped" {
+		test.Fatalf("verify exited %d and the step ended %q, want 75 and Skipped\n%s", run.ExitCode, got, run.Said())
+	}
+	if want := "holds no command/adamic_stock_js, and the type-only adapters' JavaScript is judged by the base's " +
+		"tool, never the candidate's"; !strings.Contains(run.StandardError, want) {
+		test.Errorf("the run doesn't say %q\n%s", want, run.Said())
+	}
+}
+
+// An adapted tree this box can't make, with no product store and no stage3/api install, ends the run NotNow, exit 75,
+// and never red, its reason quoting apply.py's error, the last line of its traceback, cut short, and none of the
+// lines before it. Mutants: the apply's failure read past, and the tool runs over no tree; the hold quoting the
+// apply's last lines whole, and the reason holds its traceback.
+func TestAdaptationIsNotNowWithoutAnAdaptedTree(test *testing.T) {
+	test.Parallel()
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		made := gate_fixture.NewRepository(test)
+		tree := fixtureTree()
+		tree["stage3/apply.py"] = failingApply
+		base := made.Commit(tree)
+		candidate := made.Commit(map[string]string{
+			typedAdapter + "/adapt.cjs": "module.exports = { edits: ['types.ts', 'more.ts'] };\n",
+			typedAdapter + "/LEDGER.md": "- **Type-only narrowing:** types.ts and more.ts read their nodes.\n",
+		})
+		run := verifyAdaptation(test, made, base, candidate, tools)
+		if got := endedOf(run, AdaptationName); run.ExitCode != 75 || got != AdaptationName+" Skipped" ||
+			len(run.Findings) != 0 {
+			test.Fatalf("verify exited %d, the step ended %q, with %d findings; want 75, Skipped and none\n%s",
+				run.ExitCode, got, len(run.Findings), run.Said())
+		}
+		var reason string
+		for line := range strings.Lines(run.StandardError) {
+			if _, said, found := strings.Cut(line, "not now, said Adaptation: "); found {
+				reason = said
+			}
+		}
+		quoted := "(stage3/apply.py exited 1: RuntimeError: stage3 product cache miss; set ADAMIC_TYPESCRIPT_SOURCE " +
+			"to the gate inputs' TypeScript checkout, or lay the product store"
+		if !strings.HasPrefix(reason, "the adapted tree couldn't be made on this box") ||
+			!strings.Contains(reason, quoted) || !strings.Contains(reason, "...); a box whose product store") {
+			test.Errorf("the hold says %q, want apply.py's error line quoted and cut short\n%s", reason, run.Said())
+		}
+		for _, unquoted := range []string{"Traceback", "File \"", "restoring the adapted tree",
+			strings.Repeat(", or lay the product store", 12)} {
+			if strings.Contains(reason, unquoted) {
+				test.Errorf("the hold quotes %q, want apply.py's error line alone, cut short: %q", unquoted, reason)
+			}
+		}
+	})
+}
+
+// A change whose adapters none says type-only asks no adapted tree, and runs no tool. Mutant: the stock JavaScript
+// rule run for every adapter, and the step asks for a tool.
+func TestAdaptationRunsNoToolWithoutATypeOnlyAdapter(test *testing.T) {
+	test.Parallel()
+	made := gate_fixture.NewRepository(test)
+	base := made.Commit(fixtureTree())
+	candidate := made.Commit(map[string]string{
+		scriptedAdapter + "/adapt.cjs": "module.exports = { edits: ['emit.ts', 'write.ts'] };\n",
+		scriptedAdapter + "/LEDGER.md": "- **JavaScript-changing emit:** emit.ts and write.ts write once.\n",
+	})
+	run := verifyAdaptation(test, made, base, candidate, noTools(test))
+	if got := endedOf(run, AdaptationName); run.ExitCode != 0 || got != AdaptationName+" Passed" {
+		test.Errorf("verify exited %d and the step ended %q, want 0 and Passed\n%s", run.ExitCode, got, run.Said())
+	}
+}
+
+// A box that can't make the adapted tree leaves the reds read from git standing: the run is red, not NotNow, and says
+// what it couldn't judge. Mutant: the hold returned before git's reds, and the run ends NotNow.
+func TestAdaptationStaysRedWhenNoAdaptedTreeCanBeMade(test *testing.T) {
+	test.Parallel()
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		made := gate_fixture.NewRepository(test)
+		tree := fixtureTree()
+		tree["stage3/apply.py"] = failingApply
+		base := made.Commit(tree)
+		candidate := made.Commit(map[string]string{
+			typedAdapter + "/adapt.cjs": "module.exports = { edits: ['types.ts', 'held.ts'] };\n",
+		})
+		run := verifyAdaptation(test, made, base, candidate, tools)
+		redsOf(test, run, []string{typedAdapter + "/LEDGER.md AdapterLedgerUnchanged"})
+		if !strings.Contains(run.StandardOutput, "Adaptation: not judged here: the adapted tree couldn't be made") {
+			test.Errorf("the run doesn't say what it couldn't judge\n%s", run.Said())
+		}
+	})
+}
+
+// A box whose checkout holds no stage3/api install can't build the adapted tree or compare its JavaScript, so a
+// type-only change ends NotNow, saying which install it lacks, and runs no tool. Mutant: the install's absence read
+// past, and the step asks for python3.
+func TestAdaptationIsNotNowWithoutTheApiInstall(test *testing.T) {
+	test.Parallel()
+	made := gate_fixture.NewRepository(test)
+	base := made.Commit(fixtureTree())
+	candidate := made.Commit(map[string]string{
+		typedAdapter + "/adapt.cjs": "module.exports = { edits: ['types.ts', 'bare.ts'] };\n",
+		typedAdapter + "/LEDGER.md": "- **Type-only narrowing:** types.ts and bare.ts read their nodes.\n",
+	})
+	run := verifyBare(made, base, candidate, noTools(test))
+	if got := endedOf(run, AdaptationName); run.ExitCode != 75 || got != AdaptationName+" Skipped" {
+		test.Fatalf("verify exited %d and the step ended %q, want 75 and Skipped\n%s", run.ExitCode, got, run.Said())
+	}
+	if !strings.Contains(run.StandardError, "this box's checkout holds no stage3/api/node_modules") {
+		test.Errorf("the run doesn't say which install it lacks\n%s", run.Said())
+	}
+}
+
+// The rule leaves nothing behind: the scratch directory it made in the machine's temporary directory, read from where
+// it asked apply.py to write the adapted tree, is gone after the run, and the repository lists no worktree but its
+// own. Mutant: the scratch left in place, and it is there after.
+func TestAdaptationLeavesNothingBehind(test *testing.T) {
+	test.Parallel()
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		var mutex sync.Mutex
+		var asked [][]string
+		watched := *tools
+		watched.Run = func(cancel context.Context, command steward.ToolCommand) (steward.ToolExit, error) {
+			mutex.Lock()
+			asked = append(asked, command.Arguments)
+			mutex.Unlock()
+			return tools.Run(cancel, command)
+		}
+		made := gate_fixture.NewRepository(test)
+		base := made.Commit(fixtureTree())
+		candidate := made.Commit(map[string]string{
+			typedAdapter + "/adapt.cjs": "module.exports = { edits: ['types.ts', 'left.ts'] };\n",
+			typedAdapter + "/LEDGER.md": "- **Type-only narrowing:** types.ts and left.ts read their nodes.\n",
+		})
+		run := verifyAdaptation(test, made, base, candidate, &watched)
+		if run.ExitCode != 0 || len(asked) == 0 || len(asked[0]) != 2 {
+			test.Fatalf("verify exited %d having asked %q, want 0 and apply.py asked first\n%s", run.ExitCode, asked,
+				run.Said())
+		}
+		scratch := filepath.Dir(asked[0][1])
+		if filepath.Dir(scratch) != filepath.Clean(os.TempDir()) ||
+			!strings.HasPrefix(filepath.Base(scratch), scratchPrefix) {
+			test.Fatalf("apply.py wrote the adapted tree in %s, want a %s* directory in %s", scratch, scratchPrefix,
+				os.TempDir())
+		}
+		if _, statError := os.Lstat(scratch); !errors.Is(statError, fs.ErrNotExist) {
+			test.Errorf("the scratch %s is still there after the run (%v)", scratch, statError)
+		}
+		if listed := strings.Count(made.Git("worktree", "list", "--porcelain"), "worktree "); listed != 1 {
+			test.Errorf("the repository lists %d worktrees after the run, want its own alone\n%s", listed,
+				made.Git("worktree", "list"))
+		}
+	})
 }

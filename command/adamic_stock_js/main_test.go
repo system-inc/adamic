@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -10,6 +11,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/system-inc/steward-go/source/steward"
+
 	"github.com/system-inc/adamic/command/steward/gate/gate_fixture"
 	"github.com/system-inc/adamic/command/steward/renames"
 	"github.com/system-inc/adamic/compiler/toolchain"
@@ -17,8 +20,10 @@ import (
 
 // Each test builds an adapted tree's history in a repository of its own (gate_fixture): a snapshot before and after
 // each adapter, recorded as stage3/apply.py records them, under refs/stage3. Its transpiler is a stand-in that drops
-// every `: <type>` annotation, which is what tsc's transpiler does to the annotations these sources hold, so the
-// tests run no Node; the real transpiler's emit is read on the real tree in a Loom job.
+// every `: <type>` annotation, which is what tsc's transpiler does to the annotations these sources hold, and the
+// comparer by meaning runs through gate_fixture.EachRunner, replaying what Node said, recorded in testdata/tool_runs,
+// so the tests run no Node unless `ADAMIC_STEWARD_REAL_TOOLS=1` asks; the real transpiler's emit is read on the real
+// tree in a Loom job.
 
 // annotation is a type annotation the stand-in transpiler drops.
 var annotation = regexp.MustCompile(`: [A-Za-z]+`)
@@ -110,7 +115,7 @@ func adaptedTree(test *testing.T) gate_fixture.Repository {
 // file and where; and each source is transpiled once, 20-valued's after standing as 25-retyped's before. Mutants: the
 // sources compared rather than their emit, and 10-typed is different; a declaration file transpiled, and 10-typed
 // compares 2 files; files outside src compared, and tests/case.ts is read; each side transpiled on its own, and 7
-// sources are.
+// sources are. --json prints each verdict with its lists empty, never null, for the Adaptation step to read.
 func TestStockJsJudgesEachAdapterByItsEmittedJavaScript(test *testing.T) {
 	test.Parallel()
 	made := adaptedTree(test)
@@ -136,6 +141,15 @@ func TestStockJsJudgesEachAdapterByItsEmittedJavaScript(test *testing.T) {
 	}
 	if transpiled != 6 {
 		test.Errorf("%d sources transpiled, want 6: a.ts twice, b.ts three times and d.ts once", transpiled)
+	}
+	encoded, encodeError := json.Marshal([]verdictRecord{verdicts[0].record(), verdicts[1].record()})
+	if encodeError != nil {
+		test.Fatal(encodeError)
+	}
+	wantJson := `[{"name":"10-typed","compared":1,"unread":["src/lib.d.ts","tests/case.ts"],"different":[]},` +
+		`{"name":"20-valued","compared":1,"unread":[],"different":["src/b.ts: line 1"]}]`
+	if string(encoded) != wantJson {
+		test.Errorf("--json prints the verdicts as\n%s\nwant\n%s", encoded, wantJson)
 	}
 }
 
@@ -215,50 +229,55 @@ var meaningCases = []filePair{
 
 // The comparer reads two emits by tsc's parser and tells them apart by meaning alone: the printer's parentheses
 // around an arrow's one parameter, spacing and comments are the same, while a push made a spread differs, and a file
-// that differs in two places names both, each with its own lines. It runs Node with the typescript of the box's own
-// tsc, 6.0.3 as the gate's tools list holds it and as stage3/api pins it, since every gate box holds that tsc and a
-// unit lays no stage3/api install. Mutants: the nodes compared by their text, and the arrow differs; the differences
-// cut to the first, and two.ts names one place.
+// that differs in two places names both, each with its own lines. Its recorded run replays what Node said; its real
+// one runs Node with the typescript of the box's own tsc, 6.0.3 as the gate's tools list holds it and as stage3/api
+// pins it, since every gate box holds that tsc and a unit lays no stage3/api install. Mutants, read by the real run:
+// the nodes compared by their text, and the arrow differs; the differences cut to the first, and two.ts names one
+// place.
 func TestStockJsComparesEmittedJavaScriptByItsTree(test *testing.T) {
 	test.Parallel()
-	root, rootError := filepath.Abs(filepath.Join("..", ".."))
-	if rootError != nil {
-		test.Fatal(rootError)
-	}
-	tsc, tscError := toolchain.Path("tsc")
-	if tscError != nil {
-		test.Fatalf("no tsc on the path, whose typescript the comparer runs on: %v", tscError)
-	}
-	resolved, resolveError := filepath.EvalSymlinks(tsc)
-	if resolveError != nil {
-		test.Fatal(resolveError)
-	}
-	// tsc is <packages>/typescript/bin/tsc.
-	typescriptPackage := filepath.Dir(filepath.Dir(resolved))
-	if filepath.Base(typescriptPackage) != "typescript" {
-		test.Fatalf("tsc resolves to %s, outside a typescript package", resolved)
-	}
-	script := nodeScript{root: root, scratch: test.TempDir(), nodePath: filepath.Dir(typescriptPackage)}
-	compared, compareError := nodeComparer(script)(meaningCases)
-	if compareError != nil {
-		test.Fatal(compareError)
-	}
-	got := map[string][]string{}
-	for _, comparison := range compared {
-		got[comparison.Path] = comparison.Differences
-	}
-	for _, same := range []string{"src/arrow.ts", "src/spacing.ts"} {
-		if len(got[same]) != 0 {
-			test.Errorf("%s differs in %d places, want none: %q", same, len(got[same]), got[same])
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		scratch := test.TempDir()
+		var variables []string
+		// A replay runs no Node and reads no package, so only the real run looks for tsc's typescript.
+		if strings.HasSuffix(test.Name(), "/RealTools") {
+			tsc, tscError := toolchain.Path("tsc")
+			if tscError != nil {
+				test.Fatalf("no tsc on the path, whose typescript the comparer runs on: %v", tscError)
+			}
+			resolved, resolveError := filepath.EvalSymlinks(tsc)
+			if resolveError != nil {
+				test.Fatal(resolveError)
+			}
+			// tsc is <packages>/typescript/bin/tsc.
+			typescriptPackage := filepath.Dir(filepath.Dir(resolved))
+			if filepath.Base(typescriptPackage) != "typescript" {
+				test.Fatalf("tsc resolves to %s, outside a typescript package", resolved)
+			}
+			variables = []string{"NODE_PATH=" + filepath.Dir(typescriptPackage)}
 		}
-	}
-	if spread := got["src/spread.ts"]; len(spread) != 1 || !strings.Contains(spread[0], "kept.push(next);") ||
-		!strings.Contains(spread[0], "kept = [...kept, next];") {
-		test.Errorf("src/spread.ts differs at %q, want one place naming the push and the spread", spread)
-	}
-	two := got["src/two.ts"]
-	if len(two) != 2 || !strings.Contains(two[0], "lines 2-2") || !strings.Contains(two[0], "let b = 20;") ||
-		!strings.Contains(two[1], "lines 5-5") || !strings.Contains(two[1], "let e = 50;") {
-		test.Errorf("src/two.ts differs at %q, want two places, line 2's and line 5's", two)
-	}
+		script := nodeScript{root: scratch, scratch: scratch, tools: *tools, variables: variables}
+		compared, compareError := nodeComparer(script)(meaningCases)
+		if compareError != nil {
+			test.Fatal(compareError)
+		}
+		got := map[string][]string{}
+		for _, comparison := range compared {
+			got[comparison.Path] = comparison.Differences
+		}
+		for _, same := range []string{"src/arrow.ts", "src/spacing.ts"} {
+			if len(got[same]) != 0 {
+				test.Errorf("%s differs in %d places, want none: %q", same, len(got[same]), got[same])
+			}
+		}
+		if spread := got["src/spread.ts"]; len(spread) != 1 || !strings.Contains(spread[0], "kept.push(next);") ||
+			!strings.Contains(spread[0], "kept = [...kept, next];") {
+			test.Errorf("src/spread.ts differs at %q, want one place naming the push and the spread", spread)
+		}
+		two := got["src/two.ts"]
+		if len(two) != 2 || !strings.Contains(two[0], "lines 2-2") || !strings.Contains(two[0], "let b = 20;") ||
+			!strings.Contains(two[1], "lines 5-5") || !strings.Contains(two[1], "let e = 50;") {
+			test.Errorf("src/two.ts differs at %q, want two places, line 2's and line 5's", two)
+		}
+	})
 }

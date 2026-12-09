@@ -1,18 +1,21 @@
 // Command adamic_stock_js says whether each stage 3 adapter leaves tsc's emitted JavaScript as stock's: in an
 // adapted tree stage3/apply.py wrote, it transpiles every TypeScript source an adapter changes under src/, as it was
 // before the adapter (refs/stage3/<adapter>-before) and after it (-after), with tsc's own transpiler and the tree's
-// compiler options, and compares the two byte for byte. An adapter whose emit is identical changes tsc's types alone.
+// compiler options, and compares the two by meaning, their trees as tsc's parser reads them. An adapter whose emit
+// means the same changes tsc's types alone.
 //
 //	python3 stage3/apply.py <tree>
-//	go run ./command/adamic_stock_js --tree <tree> [--type-only] [<adapter>...]
+//	go run ./command/adamic_stock_js --tree <tree> [--type-only] [--json] [<adapter>...]
 //
 // With no adapter named it judges every adapter under stage3/adapt, and with --type-only only those whose
-// `LEDGER.md` says they are type-only. It prints a line for each adapter, `IDENTICAL` or `DIFFERENT` with each file
-// whose JavaScript differs and where, then a summary, and exits 0 when every adapter it judged is identical, 1 when
-// one isn't, and 2 when it judged nothing: an argument or a tree it can't read, or a transpiler that failed.
+// `LEDGER.md` says they are type-only. It prints a line for each adapter, `IDENTICAL` or `DIFFERENT` with every place
+// its JavaScript differs, then a summary, or with --json one object holding the same, for verify's Adaptation step to
+// read. It exits 0 when every adapter it judged is identical, 1 when one isn't, and 2 when it judged nothing: an
+// argument or a tree it can't read, or a transpiler that failed.
 package main
 
 import (
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -47,6 +50,7 @@ func run(arguments []string, root string, output io.Writer, standardError io.Wri
 	tree := flags.String("tree", "",
 		"an adapted tree stage3/apply.py wrote, holding refs/stage3/<adapter>-before and -after")
 	typeOnly := flags.Bool("type-only", false, "judge only the adapters whose LEDGER.md says they are type-only")
+	asJson := flags.Bool("json", false, "print the verdicts as one JSON object")
 	if parseError := flags.Parse(arguments); parseError != nil {
 		return refusedExitCode
 	}
@@ -78,7 +82,7 @@ func run(arguments []string, root string, output io.Writer, standardError io.Wri
 	version := ""
 	began := time.Now()
 	git := renames.CommandGit(absoluteTree, toolchain.GitEnvironment())
-	script := nodeScript{root: absoluteRoot, scratch: scratch, nodePath: stage3ApiPackages(absoluteRoot)}
+	script := processNodeScript(absoluteRoot, scratch)
 	verdicts, transpiled, judgeError := judgeAdapters(git, adapters,
 		nodeTranspiler(script, absoluteTree, func(said string) { version = said }), nodeComparer(script))
 	if judgeError != nil {
@@ -86,8 +90,10 @@ func run(arguments []string, root string, output io.Writer, standardError io.Wri
 	}
 	different := 0
 	var text strings.Builder
+	records := make([]verdictRecord, 0, len(verdicts))
 	for _, verdict := range verdicts {
 		text.WriteString(verdict.line() + "\n")
+		records = append(records, verdict.record())
 		if !verdict.identical() {
 			different++
 		}
@@ -95,6 +101,16 @@ func run(arguments []string, root string, output io.Writer, standardError io.Wri
 	fmt.Fprintf(&text, "stock-js: %d adapters, %d identical, %d different; %d files transpiled with typescript %s "+
 		"in %.1f s\n", len(verdicts), len(verdicts)-different, different, transpiled, version,
 		time.Since(began).Seconds())
+	if *asJson {
+		encoded, encodeError := json.Marshal(verdictsRecord{TypeScript: version, Transpiled: transpiled,
+			Adapters: records})
+		if encodeError != nil {
+			return refuse(encodeError)
+		}
+		text.Reset()
+		text.Write(encoded)
+		text.WriteString("\n")
+	}
 	if _, writeError := io.WriteString(output, text.String()); writeError != nil {
 		return refuse(writeError)
 	}
