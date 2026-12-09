@@ -21,11 +21,11 @@ import (
 	"github.com/system-inc/adamic/internal/compiler_census"
 )
 
-// Loom's integrate job builds steward from the runner's tree and runs its verify, which judges the merge it reads from
-// the job's history and never the runner's tree (#rn5cz2q, as cohere's integrate does). So the runner need copy only
-// what steward's build reads: the facts file's copyPaths (loom source/IntegrateFacts.ts), which the runner copies and
-// nothing else, a directory whole and a path inside a submodule from that submodule's own tree (loom-node
-// job_wrapper/checkout/copy.go). The copy's seconds go with the files it leaves out.
+// Loom's integrate kind builds steward from the runner's tree and runs its verify, as cohere's integrate does
+// (#rn5cz2q). The runner's tree holds the facts file's copyPaths (loom source/IntegrateFacts.ts) and nothing else, a
+// directory whole and a path inside a submodule from that submodule's own tree (loom-node
+// job_wrapper/checkout/copy.go), and copy-paths lists what steward's build reads, so the build has every file it
+// needs. The copy's seconds go with the files it leaves out.
 //
 // The list is generated, never written by hand: the module files go reads (the root's, each workspace module's and
 // each module a replace serves from a directory of the tree, most of them inside libraries/cohere), and the directory
