@@ -14,6 +14,7 @@ from threading import Barrier
 import unittest
 
 from tables import Reading, attribute, changed_units, pair_units, read_table, site_changes
+from tables import kit as units_compare
 from wave import Wave, apply_input, build_dependencies, verdict
 
 HERE = Path(__file__).resolve().parent
@@ -190,8 +191,8 @@ class PrepareTests(unittest.TestCase):
         checked = subprocess.run(("python3", "-E", "-S", "-B", probe / "wave.py", "--verify"),
                                  cwd=self.repo, env=self.env, capture_output=True, text=True)
         self.assertEqual(checked.returncode, 0, checked.stderr)
-        gate = HERE.parents[2] / "cloud/gates/units-compare.py"
-        self.assertEqual((probe / gate.name).read_bytes(), gate.read_bytes())
+        comparator = HERE / "units-compare.py"
+        self.assertEqual((probe / comparator.name).read_bytes(), comparator.read_bytes())
         self.assertEqual(self.git("show-ref"), refs)
         self.assertEqual((self.repo / ".git" / "index").read_bytes(), index)
         self.assertEqual(sorted((self.repo / ".git" / "objects").rglob("*")), objects)
@@ -589,6 +590,9 @@ class MutantTests(unittest.TestCase):
             ("treat every absence as a removal", "tables.py",
              "if not file_changed(unit[0], readings[left], readings[right]):", "if False:",
              "RunnerTests.test_unit_gone_from_untouched_file_aborts_attribution"),
+            ("a first stop moving site under the same words read as nothing", "units-compare.py",
+             "and base_first[u][2] == head_first[u][2] and base_first[u][1] != head_first[u][1])", "and False)",
+             "UnitsCompareTests.test_a_first_stop_that_moves_site_under_the_same_words_is_listed_apart"),
             ("pair without stripping positions", "tables.py",
              'return kind, *(kit.position.sub(r"\\1", value) for value in (where, reason, text))',
              "return kind, where, reason, text",
@@ -609,11 +613,9 @@ class MutantTests(unittest.TestCase):
                 root = Path(tmp)
                 directory = root / "stage3/census/wave"
                 directory.mkdir(parents=True)
-                for name in ("tables.py", "wave.py", "test_wave.py", "prepare.py", "prepare.sh", "wave.sh", "run.sh", "patches.py"):
+                for name in ("tables.py", "wave.py", "test_wave.py", "prepare.py", "prepare.sh", "wave.sh", "run.sh",
+                             "patches.py", "units-compare.py"):
                     shutil.copy2(HERE / name, directory)
-                gate = root / "cloud/gates/units-compare.py"
-                gate.parent.mkdir(parents=True)
-                shutil.copy2(HERE.parents[2] / "cloud/gates/units-compare.py", gate)
                 shutil.copytree(HERE / "tests", directory / "tests")
                 path = directory / file
                 source = path.read_text()
@@ -628,6 +630,112 @@ class MutantTests(unittest.TestCase):
                 if mutant == "pair without prerequisite chain":
                     self.assertIn("patch failed", result.stderr)
                 print(f"Mutant {mutant} failed {test}")
+
+
+
+class UnitsCompareTests(unittest.TestCase):
+    def census(self, tree, stops):
+        units = [{"where": f"{tree}/src/a.ts:{line}:1", "name": name, "kind": "function"}
+                 for line, name in enumerate(("first", "second", "third"), 1)]
+        findings = [{"unit": f"{tree}/src/a.ts:{line}:1", "phase": phase, "kind": "NotYet",
+                     "where": f"{tree}/src/a.ts:{line}:5", "reason": "a reason"} for line, phase in stops]
+        return [{"file": f"{tree}/src/a.ts", "units": units, "findings": findings}]
+
+    def units(self, tree, names, stops):
+        """A census over src/a.ts holding the named units, each name's stop phase in stops when it stops."""
+        units = [{"where": f"{tree}/src/a.ts:{line}:1", "name": name, "kind": "function"} for line, name in enumerate(names, 1)]
+        findings = [{"unit": f"{tree}/src/a.ts:{line}:1", "phase": stops[name], "kind": "NotYet",
+                     "where": f"{tree}/src/a.ts:{line}:5", "reason": "a reason"}
+                    for line, name in enumerate(names, 1) if name in stops]
+        return [{"file": f"{tree}/src/a.ts", "units": units, "findings": findings}]
+
+    def test_a_head_only_unit_that_stops_is_newly_stopping(self):
+        result = units_compare.compare(self.units("/base", ["kept"], {}), self.units("/head", ["kept", "added"], {"added": "lowering"}),
+                                      "/base", "/head")
+        self.assertEqual([unit[1] for unit in result["newly"]], ["added"])
+        self.assertEqual(result["head_only_quiet"], [])
+
+    def test_a_head_only_unit_with_no_stop_fails_nothing(self):
+        result = units_compare.compare(self.units("/base", ["kept"], {}), self.units("/head", ["kept", "added"], {}),
+                                      "/base", "/head")
+        self.assertEqual(result["newly"], [])
+        self.assertEqual([unit[1] for unit in result["head_only_quiet"]], ["added"])
+
+    def test_a_base_only_unit_fails_nothing(self):
+        result = units_compare.compare(self.units("/base", ["kept", "gone"], {"gone": "lowering"}), self.units("/head", ["kept"], {}),
+                                      "/base", "/head")
+        self.assertEqual(result["newly"], [])
+        self.assertEqual([unit[1] for unit in result["base_only"]], ["gone"])
+
+    def test_newly_stopping_is_read_by_unit_and_phase(self):
+        base = self.census("/base", [(1, "lowering"), (2, "refusal_scan")])
+        head = self.census("/head", [(2, "deferred"), (3, "prepass")])
+        result = units_compare.compare(base, head, "/base", "/head")
+        self.assertEqual([unit[1] for unit in result["newly"]], ["second", "third"])
+        self.assertEqual([unit[1] for unit in result["cleared"]], ["first"])
+
+    def test_a_first_stop_that_moves_site_under_the_same_words_is_listed_apart(self):
+        # Performance on #hj3ajhz: engine 1's A moved binder.ts:3730's 14 units to binder.ts:3743 under the same words,
+        # and the pass read 0 cleared and 0 moved. The unit reads as moved site and fails nothing; a change of words
+        # still reads as moved; and a stop that kept its site and its words is neither
+        def side(tree, where, reason):
+            return [{"file": f"{tree}/src/a.ts",
+                     "units": [{"where": f"{tree}/src/a.ts:1:1", "name": "f", "kind": "function"}],
+                     "findings": [{"unit": f"{tree}/src/a.ts:1:1", "phase": "lowering", "kind": "NotYet",
+                                   "where": f"{tree}/src/a.ts:{where}", "reason": reason}]}]
+        for head, moved, movedSite in ((side("/head", "43:5", "a reason"), [], ["f"]),
+                                       (side("/head", "43:5", "another reason"), ["f"], []),
+                                       (side("/head", "30:5", "a reason"), [], [])):
+            with self.subTest(head=head[0]["findings"][0]):
+                result = units_compare.compare(side("/base", "30:5", "a reason"), head, "/base", "/head")
+                self.assertEqual([unit[1] for unit in result["moved"]], moved)
+                self.assertEqual([unit[1] for unit in result["moved_site"]], movedSite)
+                self.assertEqual(result["newly"], [])
+                self.assertEqual(result["cleared"], [])
+
+    def test_a_newly_stopping_unit_is_allowed_by_its_line(self):
+        unit, unique = ("src/a.ts", "third", "function", 1), {("src/a.ts", "third")}
+        self.assertIsNone(units_compare.allowed(unit, "adapt: a change\n\nnothing named", unique))
+        self.assertEqual(units_compare.allowed(unit, "x\n\n  allowed: src/a.ts third #abc1234\n", unique),
+                         "allowed: src/a.ts third #abc1234")
+        self.assertIsNone(units_compare.allowed(unit, "allowed: src/a.ts thirdly #abc1234", unique))
+        self.assertIsNone(units_compare.allowed(unit, "allowed: src/a.ts third #abc1234, though not really", unique))
+
+    def test_a_bare_mention_allows_nothing(self):
+        unit, unique = ("src/a.ts", "third", "function", 1), {("src/a.ts", "third")}
+        self.assertIsNone(units_compare.allowed(unit, "adapt: src/a.ts third now stops\n", unique))
+        self.assertIsNone(units_compare.allowed(unit, "src/a.ts third stops, ruled on #abc1234\n", unique))
+        self.assertIsNone(units_compare.allowed(unit, "allowed: src/a.ts third stops\n", unique))
+
+    def test_a_denial_allows_nothing(self):
+        unit = ("src/a.ts", "added", "function", 1)
+        self.assertIsNone(units_compare.allowed(unit, "src/a.ts added stops and is not allowed by #abc1234\n",
+                                               {("src/a.ts", "added")}))
+
+    def test_a_ruling_covers_a_name_only_when_it_is_one_unit_on_each_side(self):
+        # Seats' default for census instance identity (#v3q9ayd round 4): a line names a file and a name, never an
+        # instance, so it covers a unit only when that name is one unit in its file at the base and at the head
+        ruling = "allowed: src/a.ts f #abc1234\n"
+        result = units_compare.compare(self.units("/base", ["f", "g"], {}), self.units("/head", ["f", "f", "g"], {"f": "lowering"}),
+                                      "/base", "/head")
+        self.assertEqual([unit[1] for unit in result["newly"]], ["f", "f"])
+        for unit in result["newly"]:
+            self.assertIsNone(units_compare.allowed(unit, ruling, result["unique"]), unit)
+        result = units_compare.compare(self.units("/base", ["g"], {}), self.units("/head", ["g", "f"], {"f": "lowering"}),
+                                      "/base", "/head")
+        self.assertIsNone(units_compare.allowed(result["newly"][0], ruling, result["unique"]), "a name only the head holds")
+        result = units_compare.compare(self.units("/base", ["f", "g"], {}), self.units("/head", ["f", "g"], {"f": "lowering"}),
+                                      "/base", "/head")
+        self.assertEqual(units_compare.allowed(result["newly"][0], ruling, result["unique"]), ruling.strip())
+
+    def test_a_name_held_a_different_number_of_times_fails_closed(self):
+        # review-r round 2: two base functions named f, the first stopping, against one head f, stopping
+        base = self.units("/base", ["f", "f"], {})
+        base[0]["findings"] = [{"unit": "/base/src/a.ts:1:1", "phase": "lowering", "kind": "NotYet",
+                                "where": "/base/src/a.ts:1:5", "reason": "a reason"}]
+        result = units_compare.compare(base, self.units("/head", ["f"], {"f": "lowering"}), "/base", "/head")
+        self.assertEqual(result["newly"], [("src/a.ts", "f", "function", 1)])
+        self.assertEqual(result["ambiguous"], [("src/a.ts", "f", "function")])
 
 
 if __name__ == "__main__":

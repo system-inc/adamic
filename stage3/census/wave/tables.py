@@ -8,8 +8,6 @@ from pathlib import Path
 import re
 
 comparator = Path(__file__).resolve().with_name("units-compare.py")
-if not comparator.is_file():
-    comparator = Path(__file__).resolve().parents[3] / "cloud/gates/units-compare.py"
 spec = importlib.util.spec_from_file_location("units_compare", comparator)
 kit = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(kit)
