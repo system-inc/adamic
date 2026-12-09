@@ -156,6 +156,8 @@ func runProjectCommand(
 		return vetExitCode, true
 	case submitCommand:
 		return runSubmit(arguments[1:], environment), true
+	case followCommand:
+		return runFollow(arguments[1:], environment), true
 	}
 	return 0, false
 }
