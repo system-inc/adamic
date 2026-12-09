@@ -154,6 +154,8 @@ func runProjectCommand(
 			return refuse(argumentsError), true
 		}
 		return vetExitCode, true
+	case submitCommand:
+		return runSubmit(arguments[1:], environment), true
 	}
 	return 0, false
 }

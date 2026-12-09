@@ -20,6 +20,11 @@
 //
 //	go run ./command/steward fast-check --verdict <path> [--base <sha>] [--sha <sha>]   Plan's checks, with a verdict
 //	go run ./command/steward fast-check-darwin-vet [--sha <sha>]                       the darwin vet, offline
+//
+// and a mind's own submit, which lands its branch through Loom's Queue as one commit on main's tip (submit.go):
+//
+//	go run ./command/steward submit --task <id> --title <title> [--branch <name>] [--parent <change>]
+//		[--supersedes <change>] [--large <why it is one change>] [--dry-run]
 package main
 
 import (
