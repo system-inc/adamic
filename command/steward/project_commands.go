@@ -27,6 +27,16 @@ const (
 	recordsCommand = "records"
 )
 
+// The census door's commands (fast_check_commands.go), which judge a submitted change and exit as run.py's flags did
+// rather than printing a listing: fast-check, Plan's checks and whether the darwin vet's inputs are met, with a verdict
+// file, as `--list-units --fast-check <verdict>`; fast-check-darwin-vet, the darwin vet's door flavor, as
+// `--fast-check-darwin-vet`. Loom asks a tree for them only when its steward declares them, the line below holding each
+// as `= "<name>"`.
+const (
+	fastCheckCommand          = "fast-check"
+	fastCheckDarwinVetCommand = "fast-check-darwin-vet"
+)
+
 // refusedExitCode is the contract's exit code for Refused: the command judged nothing, an argument or an input it
 // couldn't read.
 const refusedExitCode = 2
@@ -132,6 +142,18 @@ func runProjectCommand(
 			return refuse(unreadError), true
 		}
 		return 0, true
+	case fastCheckCommand:
+		checkExitCode, argumentsError := runFastCheck(arguments[1:], environment, tools)
+		if argumentsError != nil {
+			return refuse(argumentsError), true
+		}
+		return checkExitCode, true
+	case fastCheckDarwinVetCommand:
+		vetExitCode, argumentsError := runFastCheckDarwinVet(arguments[1:], environment, tools)
+		if argumentsError != nil {
+			return refuse(argumentsError), true
+		}
+		return vetExitCode, true
 	}
 	return 0, false
 }

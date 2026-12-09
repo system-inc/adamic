@@ -15,6 +15,11 @@
 //	go run ./command/steward darwin-a-paths [--base <sha>] [--sha <sha>]  the .a files a darwin record's aCheck covers
 //	go run ./command/steward compiler-dependencies                        the compiler map every unit's key reads
 //	go run ./command/steward unread                                       every file no step reads when it alone moves
+//
+// and the census door's, which judge a submitted change and exit as run.py's door flags did (fast_check_commands.go):
+//
+//	go run ./command/steward fast-check --verdict <path> [--base <sha>] [--sha <sha>]   Plan's checks, with a verdict
+//	go run ./command/steward fast-check-darwin-vet [--sha <sha>]                       the darwin vet, offline
 package main
 
 import (
