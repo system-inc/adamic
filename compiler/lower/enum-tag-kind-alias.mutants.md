@@ -26,7 +26,7 @@ and in the whole compiler/lower.
 | Rewritten: skip kindAliasRewritten                         | `compiler/lower/mutants/kind-alias-rewritten.patch`   | `TestKindAliasFallbacksKeepFamilyOne` | `source /opt/adamic-block/environment.sh && source cloud/sandboxed-job.sh && sandboxed_npm stage3/api && sandboxed_products ./compiler/lower; go test ./compiler/lower/ -count=1 -run '^TestKindAliasFallbacksKeepFamilyOne$'` | 3              | TestKindAliasFallbacksKeepFamilyOne/(assigned\|destructured\|shorthand) | 101, `kind-alias fallback <row> was recognized` |
 | Let: accept any block-scoped alias                         | `compiler/lower/mutants/kind-alias-let.patch`         | `TestKindAliasFallbacksKeepFamilyOne` | `source /opt/adamic-block/environment.sh && source cloud/sandboxed-job.sh && sandboxed_npm stage3/api && sandboxed_products ./compiler/lower; go test ./compiler/lower/ -count=1 -run '^TestKindAliasFallbacksKeepFamilyOne$'` | 1, the let row | TestKindAliasFallbacksKeepFamilyOne/let                                 | 101, `kind-alias fallback <row> was recognized` |
 
-The catcher requires every listed row's witness, not one failing row. Each row is also in the machine form `cloud/gates/mutants-red.sh`
+The catcher requires every listed row's witness, not one failing row. Each row is also in the machine form verify's Mutants step
 runs by its name, `compiler/lower/enum-tag-kind-alias.mutants.md:<row>`: its patch is the row's mutation of
 enum_tag_kind_alias.go (kindAliasMutations), and TestKindAliasFallbacksKeepFamilyOne goes red with it applied.
 

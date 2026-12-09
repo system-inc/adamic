@@ -17,6 +17,7 @@ import (
 	"github.com/system-inc/adamic/command/steward/gate"
 	"github.com/system-inc/adamic/command/steward/gate/gate_fixture"
 	"github.com/system-inc/adamic/command/steward/go_checks"
+	"github.com/system-inc/adamic/command/steward/mutants"
 	"github.com/system-inc/adamic/command/steward/workers"
 	"github.com/system-inc/adamic/internal/reads_lines"
 )
@@ -30,6 +31,7 @@ var conditionalSteps = []string{
 	workers.WorkersName,
 	a_check.ACheckName,
 	darwin.DarwinName,
+	mutants.MutantsName,
 	testsStep,
 }
 
@@ -50,13 +52,15 @@ var unitsTree = map[string]string{
 }
 
 // askingEveryStep is a change to unitsTree that gives every conditional step work: a Go file cohere judges that is an
-// undo patch's target, the catalog's checker, a workers script, a .a program outside every package, and a darwin path.
+// undo patch's target, the catalog's checker, a workers script, a .a program outside every package, a darwin path, and
+// a declaration of mutants.
 var askingEveryStep = map[string]string{
 	"internal/apple/apple.go":    "package apple\n",
 	"programs/new.a":             "console.log(\"new\");\n",
 	"library/shape.go":           "package shape\n\nconst moved = 1\n",
 	"verify/catalog/check.sh":    "echo checked\n",
 	"workers/compute/verify.mjs": "console.log('verified')\n",
+	"library/shape.mutants.md":   "| Mutant | Patch | Red | Run |\n",
 }
 
 // listedUnits runs the units command with arguments and variables in root, failing the test unless it exits 0, and
@@ -145,6 +149,7 @@ func TestUnitsCommandListsEveryVerifyStepTheChangeAsks(test *testing.T) {
 		workers.WorkersName:          workers.WorkersInputs,
 		a_check.ACheckName:           a_check.ACheckInputs,
 		darwin.DarwinName:            darwin.DarwinInputs,
+		mutants.MutantsName:          mutants.MutantsInputs,
 	}
 	for _, unit := range units {
 		want, isDeclared := declared[unit]

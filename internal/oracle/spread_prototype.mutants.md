@@ -46,7 +46,7 @@ whatever finishAccessors routes; only the lifted stop held it at compile time. R
 whose row wants both backends to print the class arm's `number 3` and then stop, exit 70, with
 ir.SpreadWithSourceStop.
 
-Each row below is in the machine form `cloud/gates/mutants-red.sh` runs by its name,
+Each row below is in the machine form verify's Mutants step runs by its name,
 `internal/oracle/spread_prototype.mutants.md:<row>`: its patch is the planted text above, applied at the head, and its
 Red test goes red. M3a has no row: the form holds a mutant and the one test it turns red, and M3a, equivalent, turns
 none red, so its record is J-xwne8se and the reason above.
