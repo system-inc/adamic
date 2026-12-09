@@ -34,6 +34,11 @@ func NewRepository(test *testing.T) Repository {
 	return made
 }
 
+// RepositoryAt is the repository a test's own fixture already made at root, for a verify run through VerifyGiven.
+func RepositoryAt(test *testing.T, root string) Repository {
+	return Repository{test: test, Root: root}
+}
+
 // Git runs git in the repository, failing the test when it fails, and is its standard output, trimmed.
 func (made Repository) Git(arguments ...string) string {
 	made.test.Helper()
@@ -114,7 +119,12 @@ func (made Repository) VerifyGiven(steps []steward.Step, variables map[string]st
 	if readError != nil {
 		made.test.Fatalf("%v\n%s", readError, standardError.String())
 	}
-	run := Verified{ExitCode: exitCode, StandardOutput: standardOutput.String(), StandardError: standardError.String()}
+	run := Verified{
+		ExitCode:       exitCode,
+		StandardOutput: standardOutput.String(),
+		StandardError:  standardError.String(),
+		Report:         reported,
+	}
 	lines := bufio.NewScanner(bytes.NewReader(reported))
 	lines.Buffer(nil, 1<<20)
 	for lines.Scan() {

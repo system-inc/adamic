@@ -1,0 +1,7 @@
+{"type":"Begin","format":"StewardReport","version":1,"command":"Verify","project":"standin","commit":"{{commit 2}}","base":"{{commit 1}}","builtFrom":"{{commit 1}}"}
+{"type":"StepStarted","name":"Darwin","phase":"Check"}
+{"type":"Finding","step":"Darwin","rule":"DarwinLeg","message":"the pool Mac's darwin leg at this change's darwinPaths 493e06259f9434a4224c04bd1405678dff21ca8c4846db51342ff1429dc3590b says its tests failed: cccccccccccccccccccccccccccccccccccccccc.json isn't green: counts.failed is 1, not 0; fix them where the leg's log names them, since go test ./internal/apple/... fails on the Mac"}
+{"type":"Failure","step":"Darwin","message":"the pool Mac's darwin leg at this change's darwinPaths 493e06259f9434a4224c04bd1405678dff21ca8c4846db51342ff1429dc3590b says its tests failed: cccccccccccccccccccccccccccccccccccccccc.json isn't green: counts.failed is 1, not 0; fix them where the leg's log names them, since go test ./internal/apple/... fails on the Mac","rerun":"STEWARD_BASE={{commit 1}} go run ./command/steward verify --step Darwin --darwin-records {{test}}/003"}
+{"type":"StepEnded","name":"Darwin","phase":"Check","outcome":"Failed","seconds":0}
+{"type":"StepEnded","name":"Passes","phase":"Check","outcome":"Skipped","seconds":0,"reason":"after the run failed at Darwin"}
+{"type":"End","outcome":"Failed","seconds":0}

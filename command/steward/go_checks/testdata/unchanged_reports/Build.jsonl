@@ -1,0 +1,6 @@
+{"type":"Begin","format":"StewardReport","version":1,"command":"Verify","project":"standin","commit":"{{commit 2}}","base":"{{commit 1}}","builtFrom":"{{commit 1}}"}
+{"type":"StepStarted","name":"Build","phase":"Build"}
+{"type":"Finding","step":"Build","file":"thing/thing.go","line":5,"column":16,"rule":"Build","message":"undefined: missing"}
+{"type":"Failure","step":"Build","message":"go build -o /dev/null ./... failed at 1 place in the tree; fix each where it is named","lines":["# standin/thing","thing/thing.go:5:16: undefined: missing"],"rerun":"go run ./command/steward verify --step Build"}
+{"type":"StepEnded","name":"Build","phase":"Build","outcome":"Failed","seconds":0}
+{"type":"End","outcome":"Failed","seconds":0}

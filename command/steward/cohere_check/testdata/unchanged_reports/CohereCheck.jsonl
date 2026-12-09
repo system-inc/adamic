@@ -1,0 +1,8 @@
+{"type":"Begin","format":"StewardReport","version":1,"command":"Verify","project":"standin","commit":"{{commit 2}}","base":"{{commit 1}}","builtFrom":"{{commit 1}}"}
+{"type":"StepStarted","name":"Passes","phase":"Check"}
+{"type":"StepEnded","name":"Passes","phase":"Check","outcome":"Passed","seconds":0}
+{"type":"StepStarted","name":"CohereCheck","phase":"Test"}
+{"type":"Finding","step":"CohereCheck","file":"code/thing.go","line":3,"column":121,"rule":"cohere-go/consistency-no-long-line","message":"This line is 130 columns, a tab counted as four; fix it in this change, since cohere judges every file a change touches (`cohere` at the root rewrites what it can)"}
+{"type":"Failure","step":"CohereCheck","message":"cohere found 1 finding in the files this change touches; fix each in this landing, since main holds at cohere zero","lines":["code/thing.go:3 cohere-go/consistency-no-long-line: This line is 130 columns, a tab counted as four"],"rerun":"STEWARD_BASE={{commit 1}} go run ./command/steward verify --step CohereCheck"}
+{"type":"StepEnded","name":"CohereCheck","phase":"Test","outcome":"Failed","seconds":0}
+{"type":"End","outcome":"Failed","seconds":0}
