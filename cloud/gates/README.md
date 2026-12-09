@@ -63,13 +63,14 @@ head is refused too, since its `HEAD^` is the head's own commit. Until a box can
 `LOOM_JOB_MAIN`, asked of Jobs), a head re-cuts onto main's tip as one commit. A merge on main that joins two heads is
 two, and the report says so. Several `--head` arguments are each reported on their own.
 
-A stacked head, submitted with `ahra loom submit --parent`, is one commit on its parent instead, and its paired base
-is that parent's sha, which is the `HEAD^` its recipes already read (Compiler on #etgb12g, Nov 29). The script can't
-read Loom, so `--parent` names every member below the head, nearest first, down to the stack's root. Every member is
-one commit on the next, none a merge or already on main, and the root is one commit on main. The stack is at most five
-deep counting the head, Loom's limit. Anything else is refused the same way, naming the member and its count, such as
-`FAIL base: stack member <sha8> is 2 commits on its parent <sha8>; squash to one`. Naming the members, rather than
-walking the commits below the head, is what catches a member of two commits: a walk would read it as two members.
+A stacked head, submitted with `steward submit --parent <change>`, is one commit on its parent instead, and its
+paired base is that parent's sha, which is the `HEAD^` its recipes already read (Compiler on #etgb12g, Nov 29). The
+script can't read Loom, so `--parent` names every member below the head, nearest first, down to the stack's root.
+Every member is one commit on the next, none a merge or already on main, and the root is one commit on main. The stack
+is at most five deep counting the head, Loom's limit. Anything else is refused the same way, naming the member and
+its count, such as `FAIL base: stack member <sha8> is 2 commits on its parent <sha8>; squash to one`. Naming the
+members, rather than walking the commits below the head, is what catches a member of two commits: a walk would read it
+as two members.
 Without `--parent`, a head is one commit on main as above.
 
 A stack is judged from its root's base on main. Compiler's ruling names the parent as the paired base; the rest is

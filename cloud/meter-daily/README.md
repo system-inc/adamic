@@ -26,8 +26,9 @@ box, so it needs no one's session. Never on a Mac: both scripts refuse to run th
   branch `meter/daily-<stamp>` cut from origin/main's tip, written by `slim.py` and
   nothing force-added past git's ignore rules, pushes it with the deploy key and posts it to Loom's Queue for
   system_adamic_compiler_correctness: `POST https://loom.system.inc/changes` with the submit token
-  as a bearer `Authorization` header and the body `{sha, base, owner, paths}`, the call
-  `ahra loom submit` makes with `--base` off. It exits 3, "not configured", pushing nothing, until /etc/adamic-meter/submit.env names
+  as a bearer `Authorization` header and the body `{sha, base, owner, paths}`, its base the merge base with
+  origin/main, then says to follow the change with `go run ./command/steward follow <change>`. It exits 3, "not
+  configured", pushing nothing, until /etc/adamic-meter/submit.env names
   `ADAMIC_METER_DEPLOY_KEY` and `ADAMIC_METER_SUBMIT_TOKEN`, each a readable file. `--dry-run`
   builds the commit and the body and prints them without either secret.
 - `meter-daily.service` (User=adamicmeter, TimeoutStartSec=4h, its own /tmp) starts

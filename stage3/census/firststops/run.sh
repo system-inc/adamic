@@ -3,8 +3,8 @@
 # the job is laid on, both passes (entry rooted at tsc.ts, and src/compiler) side by side, first-error, CommonJSBundle,
 # LATENT_TAIL=1. Every phase is timed. Prints CENSUS-SHA, the PHASE lines, each pass's peak memory, the table as
 # firststops.py's FS lines, and a verdict. fsdiff.py beside it reads two such logs into one diff. Ask it sealed at F16:
-#   ahra loom job 'source /opt/adamic-block/environment.sh && bash stage3/census/firststops/run.sh' --kind proof \
-#       --size F16 --ceiling 90m --at adamic@<main's sha> ...
+#   go run ./command/steward prove --task <id> --title "<what it proves>" --script stage3/census/firststops/run.sh \
+#       --size F16 --ceiling 90m --at <main's sha>
 set -u -o pipefail
 here=$(cd -- "$(dirname -- "$0")" && pwd -P)
 repository=$(cd -- "$here/../../.." && pwd -P)

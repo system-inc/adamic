@@ -69,8 +69,8 @@ that pins none, or `digest <actual> is not the pin <pinned>`).
 
 No house box has npm, so the tool needs a worktree that already holds the pinned
 `stage3/api/node_modules`, one `stage3/apply.py --packages-digest` reads as
-`stage3/api/node_modules.sha256` before any correction. The old `ahra loom proof`
-laid one in every proof (#th1nzka). A door job (`ahra loom job --kind proof`)
+`stage3/api/node_modules.sha256` before any correction. ahra's old proof verb laid
+one in every proof (#th1nzka). A door job, a Loom job of the proof kind,
 lays neither that install nor the submodules, so on a house box it fails at
 provisioning until the door lays them (#08j5ptg for submodules; the install is
 named to Jobs on #jobs, Nov 13). A copy of an install corrected in place reads as

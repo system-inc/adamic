@@ -11,10 +11,13 @@ head's earlier ancestors and merge base on a single chain.
 
 ```bash
 bash stage3/census/wave/prepare.sh /path/to/probe <base-sha> <head-1> <head-2> ...
-ahra loom job 'source /opt/adamic-block/environment.sh && bash probe/wave.sh entry' \
-  --kind proof --needs History --size F64 --ceiling 120m \
-  --at adamic@<base-sha> --probe /path/to/probe
 ```
+
+Then ask a proof job running `bash probe/wave.sh entry` at a commit holding the probe directory as `probe/`, on
+the base, on a machine with History, at F64 and a 120 minute ceiling. With `go run ./command/steward prove`,
+which runs a script the commit tracks, that is a tracked two-line script calling it, `#!/usr/bin/env bash` and
+`bash probe/wave.sh entry`, named by `--script`; prove asks no History today, so that ask waits on a way to name
+it.
 
 Ask for `directory` in a separate job for the compiler-directory pass. History
 lets the runner archive the pinned base even when Loom lays a probe-only child.

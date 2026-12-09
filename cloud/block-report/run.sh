@@ -4,7 +4,8 @@
 # the tree: no loom keys are made and none are compared. Its answer is a report, read by hand beside the house's decided
 # run of the same commit, and nothing in it lands, charges or clears anything.
 #
-#   ahra loom job 'bash cloud/block-report/run.sh' --kind block-report --task <id> --at adamic@<sha>
+# It is asked as a Loom job of the block-report kind at the commit it reports on, its command
+# `bash cloud/block-report/run.sh`, under the kind's own ceiling.
 #
 # Everything the build fetches was laid on the image ahead of time by cloud/block-report/environment.sh, read-only, and
 # its environment.sh is sourced here: Go reads modules only from that cache and npm only from its cache, so a module the
