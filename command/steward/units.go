@@ -20,9 +20,9 @@ import (
 	"github.com/system-inc/adamic/command/steward/workers"
 )
 
-// unitsVerb lists the units a planner keys for a change, as run.py's `--list-units --with-inputs` listed its phases:
+// unitsCommand lists the units a planner keys for a change, as run.py's `--list-units --with-inputs` listed its phases:
 // one JSON line for each verify step the change gives work, with what the step reads (unitLine).
-const unitsVerb = "units"
+const unitsCommand = "units"
 
 // stepUnit is what the units listing reads of one verify step beyond its name: what it reads, and for a step that
 // runs only for some changes, the question it asks of the change, the same one the step's own Skip answers.
@@ -65,7 +65,7 @@ var undeclaredInputs = gate.Inputs{
 	Note:     "the step declares no inputs yet, so it is keyed on the whole tree",
 }
 
-// runUnits is the units verb: the change from its arguments and the runner's variables (readUnitsChange), and a line
+// runUnits is the units command: the change from its arguments and the runner's variables (readUnitsChange), and a line
 // for each unit of it (listUnits) on standard output.
 func runUnits(arguments []string, environment steward.Environment) error {
 	change, changeError := readUnitsChange(arguments, environment)
@@ -89,13 +89,13 @@ func runUnits(arguments []string, environment steward.Environment) error {
 	return writeError
 }
 
-// readUnitsChange reads the change the units verb lists, from run.py's flags for it: --base, `STEWARD_BASE` when
+// readUnitsChange reads the change the units command lists, from run.py's flags for it: --base, `STEWARD_BASE` when
 // not given, and --sha, `STEWARD_CANDIDATE` when not given and the checkout's `HEAD` when neither is. Each is resolved
 // to its full commit name in the checkout's repository, as the runner hands them to verify. With no base there is no
-// change to list, and the verb is refused rather than guess one such as `HEAD^`.
+// change to list, and the command is refused rather than guess one such as `HEAD^`.
 func readUnitsChange(arguments []string, environment steward.Environment) (gate.Change, error) {
-	usage := unitsVerb + " takes [--base <revision>] [--sha <revision>]"
-	flags := flag.NewFlagSet(unitsVerb, flag.ContinueOnError)
+	usage := unitsCommand + " takes [--base <revision>] [--sha <revision>]"
+	flags := flag.NewFlagSet(unitsCommand, flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	base := flags.String("base", "", "the base the change is listed against, "+steward.VariableBase+" when not given")
 	candidate := flags.String(

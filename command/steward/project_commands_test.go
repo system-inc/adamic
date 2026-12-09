@@ -10,50 +10,50 @@ import (
 	"github.com/system-inc/steward-go/source/steward"
 )
 
-// ranVerb is what one project verb run said.
-type ranVerb struct {
-	exitCode       int
-	isProjectVerb  bool
-	standardOutput string
-	standardError  string
+// ranCommand is what one project command run said.
+type ranCommand struct {
+	exitCode         int
+	isProjectCommand bool
+	standardOutput   string
+	standardError    string
 }
 
-// runVerb runs the arguments as main does before steward.Run, in root, with the runner's variables given.
-func runVerb(root string, variables map[string]string, tools projectVerbTools, arguments ...string) ranVerb {
+// runCommand runs the arguments as main does before steward.Run, in root, with the runner's variables given.
+func runCommand(root string, variables map[string]string, tools projectCommandTools, arguments ...string) ranCommand {
 	var standardOutput bytes.Buffer
 	var standardError bytes.Buffer
-	exitCode, isProjectVerb := runProjectVerb(arguments, steward.Environment{
+	exitCode, isProjectCommand := runProjectCommand(arguments, steward.Environment{
 		StandardOutput:   &standardOutput,
 		StandardError:    &standardError,
 		Variables:        variables,
 		WorkingDirectory: root,
 	}, tools)
-	return ranVerb{
-		exitCode:       exitCode,
-		isProjectVerb:  isProjectVerb,
-		standardOutput: standardOutput.String(),
-		standardError:  standardError.String(),
+	return ranCommand{
+		exitCode:         exitCode,
+		isProjectCommand: isProjectCommand,
+		standardOutput:   standardOutput.String(),
+		standardError:    standardError.String(),
 	}
 }
 
 // renames prints every hit with its file and line, and the hits in dated records apart, under a line of their own.
-func TestRenamesVerbPrintsEveryHit(test *testing.T) {
+func TestRenamesCommandPrintsEveryHit(test *testing.T) {
 	test.Parallel()
 	repository, base, candidate := movedChange(test)
-	ran := runVerb(
+	ran := runCommand(
 		repository.directory,
 		map[string]string{},
-		realProjectVerbTools,
+		realProjectCommandTools,
 		"renames",
 		"--base",
 		base,
 		"--candidate",
 		candidate,
 	)
-	if !ran.isProjectVerb || ran.exitCode != 0 {
+	if !ran.isProjectCommand || ran.exitCode != 0 {
 		test.Fatalf(
-			"renames: project verb %t, exit %d, want true and 0\n%s",
-			ran.isProjectVerb,
+			"renames: project command %t, exit %d, want true and 0\n%s",
+			ran.isProjectCommand,
 			ran.exitCode,
 			ran.standardError,
 		)
@@ -69,10 +69,15 @@ func TestRenamesVerbPrintsEveryHit(test *testing.T) {
 }
 
 // With no --base, renames compares against STEWARD_BASE, and with no --candidate it reads the checkout's `HEAD`.
-func TestRenamesVerbReadsTheBaseFromStewardBaseAndTheCandidateFromHead(test *testing.T) {
+func TestRenamesCommandReadsTheBaseFromStewardBaseAndTheCandidateFromHead(test *testing.T) {
 	test.Parallel()
 	repository, base, _ := movedChange(test)
-	ran := runVerb(repository.directory, map[string]string{steward.VariableBase: base}, realProjectVerbTools, "renames")
+	ran := runCommand(
+		repository.directory,
+		map[string]string{steward.VariableBase: base},
+		realProjectCommandTools,
+		"renames",
+	)
 	if ran.exitCode != 0 {
 		test.Fatalf("renames exited %d, want 0\n%s", ran.exitCode, ran.standardError)
 	}
@@ -85,21 +90,21 @@ func TestRenamesVerbReadsTheBaseFromStewardBaseAndTheCandidateFromHead(test *tes
 }
 
 // records prints the record listing: its counts, then each listed file under its class.
-func TestRecordsVerbPrintsTheListing(test *testing.T) {
+func TestRecordsCommandPrintsTheListing(test *testing.T) {
 	test.Parallel()
 	repository, base, candidate := movedChange(test)
-	ran := runVerb(
+	ran := runCommand(
 		repository.directory,
 		map[string]string{},
-		realProjectVerbTools,
+		realProjectCommandTools,
 		"records",
 		"--base="+base,
 		"--candidate="+candidate,
 	)
-	if !ran.isProjectVerb || ran.exitCode != 0 {
+	if !ran.isProjectCommand || ran.exitCode != 0 {
 		test.Fatalf(
-			"records: project verb %t, exit %d, want true and 0\n%s",
-			ran.isProjectVerb,
+			"records: project command %t, exit %d, want true and 0\n%s",
+			ran.isProjectCommand,
 			ran.exitCode,
 			ran.standardError,
 		)
@@ -116,9 +121,9 @@ func TestRecordsVerbPrintsTheListing(test *testing.T) {
 	}
 }
 
-// A listing verb with no base to compare against, or an argument it doesn't take, is refused with the contract's
+// A listing command with no base to compare against, or an argument it doesn't take, is refused with the contract's
 // code for Refused, naming why.
-func TestListingVerbsRefuseWhatTheyCantRead(test *testing.T) {
+func TestListingCommandsRefuseWhatTheyCantRead(test *testing.T) {
 	test.Parallel()
 	repository, base, _ := movedChange(test)
 	for _, example := range []struct {
@@ -137,12 +142,12 @@ func TestListingVerbsRefuseWhatTheyCantRead(test *testing.T) {
 			says:      "resolving 0000000000000000000000000000000000000000",
 		},
 	} {
-		ran := runVerb(repository.directory, map[string]string{}, realProjectVerbTools, example.arguments...)
-		if !ran.isProjectVerb || ran.exitCode != 2 {
+		ran := runCommand(repository.directory, map[string]string{}, realProjectCommandTools, example.arguments...)
+		if !ran.isProjectCommand || ran.exitCode != 2 {
 			test.Errorf(
-				"%v: project verb %t, exit %d, want true and 2",
+				"%v: project command %t, exit %d, want true and 2",
 				example.arguments,
-				ran.isProjectVerb,
+				ran.isProjectCommand,
 				ran.exitCode,
 			)
 		}
@@ -153,20 +158,20 @@ func TestListingVerbsRefuseWhatTheyCantRead(test *testing.T) {
 }
 
 // closure prints what closure.Print writes for the project's root, and is refused when that can't be read.
-func TestClosureVerbPrintsTheTreesClosure(test *testing.T) {
+func TestClosureCommandPrintsTheTreesClosure(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
 	var printedFor []string
-	printing := projectVerbTools{printClosure: func(printedRoot string, output io.Writer) error {
+	printing := projectCommandTools{printClosure: func(printedRoot string, output io.Writer) error {
 		printedFor = append(printedFor, printedRoot)
 		_, writeError := io.WriteString(output, "{\"go\": {\"toolchain\": \"go1.27.1\"}}\n")
 		return writeError
 	}}
-	ran := runVerb(root, map[string]string{}, printing, "closure")
-	if !ran.isProjectVerb || ran.exitCode != 0 || ran.standardOutput != "{\"go\": {\"toolchain\": \"go1.27.1\"}}\n" {
+	ran := runCommand(root, map[string]string{}, printing, "closure")
+	if !ran.isProjectCommand || ran.exitCode != 0 || ran.standardOutput != "{\"go\": {\"toolchain\": \"go1.27.1\"}}\n" {
 		test.Errorf(
-			"closure: project verb %t, exit %d, printed %q",
-			ran.isProjectVerb,
+			"closure: project command %t, exit %d, printed %q",
+			ran.isProjectCommand,
 			ran.exitCode,
 			ran.standardOutput,
 		)
@@ -174,10 +179,10 @@ func TestClosureVerbPrintsTheTreesClosure(test *testing.T) {
 	if len(printedFor) != 1 || printedFor[0] != root {
 		test.Errorf("closure read the trees %v, want only %s", printedFor, root)
 	}
-	failing := projectVerbTools{
+	failing := projectCommandTools{
 		printClosure: func(string, io.Writer) error { return errors.New("go.sum can't be read") },
 	}
-	if ran := runVerb(root, map[string]string{}, failing, "closure"); ran.exitCode != 2 ||
+	if ran := runCommand(root, map[string]string{}, failing, "closure"); ran.exitCode != 2 ||
 		!strings.Contains(ran.standardError, "go.sum can't be read") {
 		test.Errorf(
 			"a closure that can't be read exited %d saying %q, want 2 and its reason",
@@ -185,7 +190,7 @@ func TestClosureVerbPrintsTheTreesClosure(test *testing.T) {
 			ran.standardError,
 		)
 	}
-	if ran := runVerb(root, map[string]string{}, printing, "closure", "--json"); ran.exitCode != 2 {
+	if ran := runCommand(root, map[string]string{}, printing, "closure", "--json"); ran.exitCode != 2 {
 		test.Errorf("closure with an argument exited %d, want 2", ran.exitCode)
 	}
 }
@@ -194,8 +199,9 @@ func TestClosureVerbPrintsTheTreesClosure(test *testing.T) {
 func TestOtherCommandLinesAreTheLibrarys(test *testing.T) {
 	test.Parallel()
 	for _, arguments := range [][]string{nil, {"verify"}, {"explain"}, {"generate"}, {"--help"}, {"lay-only"}} {
-		if ran := runVerb(test.TempDir(), map[string]string{}, realProjectVerbTools, arguments...); ran.isProjectVerb {
-			test.Errorf("%v was read as a project verb", arguments)
+		ran := runCommand(test.TempDir(), map[string]string{}, realProjectCommandTools, arguments...)
+		if ran.isProjectCommand {
+			test.Errorf("%v was read as a project command", arguments)
 		}
 	}
 }

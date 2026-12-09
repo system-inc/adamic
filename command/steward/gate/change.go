@@ -17,10 +17,7 @@
 package gate
 
 import (
-	"bytes"
-	"fmt"
 	"path/filepath"
-	"strings"
 
 	"github.com/system-inc/steward-go/source/steward"
 
@@ -42,10 +39,11 @@ func (change Change) Git(variables ...string) renames.Git {
 	return renames.CommandGit(change.Repository, toolchain.GitEnvironment(variables...))
 }
 
-// ReadChange reads the change from the runner's inputs: STEWARD_CANDIDATE, or the checkout's `HEAD` when that is
-// unset, in STEWARD_HISTORY's repository, or the checkout's when that is unset, as the library's own preflight kit
-// reads them. With no STEWARD_BASE there is no change to read, and the answer is a skip saying so, for the step to
-// return: it judged nothing, and the command goes on. A candidate that can't be named is a refusal.
+// ReadChange reads the change from the runner's inputs: STEWARD_BASE, and the candidate the library's
+// Context.Candidate names, STEWARD_CANDIDATE or the checkout's `HEAD` when that is unset, in STEWARD_HISTORY's
+// repository, or the checkout's when that is unset. With no STEWARD_BASE there is no change to read, and the answer is
+// a skip saying so, for the step to return: it judged nothing, and the command goes on. A candidate that can't be
+// named is a refusal.
 func ReadChange(stepContext *steward.Context) (Change, error) {
 	if stepContext.Inputs.Base == nil {
 		return Change{}, steward.Skip(steward.VariableBase + " is unset, so there is no change to read")
@@ -58,29 +56,13 @@ func ReadChange(stepContext *steward.Context) (Change, error) {
 			change.Repository = filepath.Join(stepContext.WorkingDirectory, change.Repository)
 		}
 	}
-	switch {
-	case stepContext.Inputs.Candidate != nil:
-		change.Candidate = *stepContext.Inputs.Candidate
-	case stepContext.Inputs.History == nil:
-		change.Candidate = "HEAD"
-	default:
-		// The history is another repository, whose `HEAD` isn't the checkout's, so the checkout's `HEAD` is named by
-		// its commit.
-		command := toolchain.GitCommandIn(stepContext.WorkingDirectory, "rev-parse", "--verify", "HEAD^{commit}")
-		var standardError bytes.Buffer
-		command.Stderr = &standardError
-		head, headError := command.Output()
-		if headError != nil {
-			return Change{}, steward.Refuse(
-				fmt.Sprintf(
-					"%s is unset and the checkout's HEAD can't be read, so there is no candidate to judge: %v: %s",
-					steward.VariableCandidate,
-					headError,
-					strings.TrimSpace(standardError.String()),
-				),
-			)
-		}
-		change.Candidate = strings.TrimSpace(string(head))
+	candidate, named := stepContext.Candidate()
+	if !named {
+		return Change{}, steward.Refuse(
+			steward.VariableCandidate + " is unset and the checkout's HEAD can't be read, so there is no candidate " +
+				"to judge",
+		)
 	}
+	change.Candidate = candidate
 	return change, nil
 }

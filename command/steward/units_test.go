@@ -58,7 +58,7 @@ var askingEveryStep = map[string]string{
 	"workers/compute/verify.mjs": "console.log('verified')\n",
 }
 
-// listedUnits runs the units verb with arguments and variables in root, failing the test unless it exits 0, and
+// listedUnits runs the units command with arguments and variables in root, failing the test unless it exits 0, and
 // answers each line it printed, decoded as Loom's planner decodes it (planner/phases.go's phaseLine, its fields and
 // no others), with the lines themselves.
 func listedUnits(
@@ -68,9 +68,9 @@ func listedUnits(
 	arguments ...string,
 ) (units []string, inputs map[string]gate.Inputs, printed []string) {
 	test.Helper()
-	ran := runVerb(root, variables, realProjectVerbTools, append([]string{unitsVerb}, arguments...)...)
-	if !ran.isProjectVerb || ran.exitCode != 0 {
-		test.Fatalf("units: project verb %t, exit %d, want true and 0\n%s", ran.isProjectVerb, ran.exitCode,
+	ran := runCommand(root, variables, realProjectCommandTools, append([]string{unitsCommand}, arguments...)...)
+	if !ran.isProjectCommand || ran.exitCode != 0 {
+		test.Fatalf("units: project command %t, exit %d, want true and 0\n%s", ran.isProjectCommand, ran.exitCode,
 			ran.standardError)
 	}
 	inputs = map[string]gate.Inputs{}
@@ -121,7 +121,7 @@ func verifyStepNames(test *testing.T, root string) []string {
 
 // A change that gives every step work lists every verify step, in verify's order, each with the inputs it exports, and
 // a step that exports none keyed on the whole tree.
-func TestUnitsVerbListsEveryVerifyStepTheChangeAsks(test *testing.T) {
+func TestUnitsCommandListsEveryVerifyStepTheChangeAsks(test *testing.T) {
 	test.Parallel()
 	repository := gate_fixture.NewRepository(test)
 	base := repository.Commit(unitsTree)
@@ -158,7 +158,7 @@ func TestUnitsVerbListsEveryVerifyStepTheChangeAsks(test *testing.T) {
 
 // A change that gives a conditional step no work leaves it out, since its run would end Skipped, and lists every other
 // verify step.
-func TestUnitsVerbLeavesOutTheStepsTheChangeDoesntAsk(test *testing.T) {
+func TestUnitsCommandLeavesOutTheStepsTheChangeDoesntAsk(test *testing.T) {
 	test.Parallel()
 	repository := gate_fixture.NewRepository(test)
 	base := repository.Commit(unitsTree)
@@ -175,7 +175,7 @@ func TestUnitsVerbLeavesOutTheStepsTheChangeDoesntAsk(test *testing.T) {
 // A change that adds a .a program outside every package, which the base's exemptions don't name, lists ACheck, and
 // one whose programs are a package's, exempt, or gone doesn't. Mutant: ACheck listed for every change, and the
 // changes without such a program list it.
-func TestUnitsVerbListsACheckForAProgramOutsideEveryPackage(test *testing.T) {
+func TestUnitsCommandListsACheckForAProgramOutsideEveryPackage(test *testing.T) {
 	test.Parallel()
 	for _, example := range []struct {
 		name    string
@@ -208,7 +208,7 @@ func TestUnitsVerbListsACheckForAProgramOutsideEveryPackage(test *testing.T) {
 // A change touching a path the base's rules give to darwin, at either side, or executors.txt itself while those rules
 // name darwin, lists Darwin, and a change to no darwin path doesn't. Mutant: Darwin listed for every change, and the
 // README's edit lists it.
-func TestUnitsVerbListsDarwinForADarwinPath(test *testing.T) {
+func TestUnitsCommandListsDarwinForADarwinPath(test *testing.T) {
 	test.Parallel()
 	for _, example := range []struct {
 		name    string
@@ -249,7 +249,7 @@ func TestUnitsVerbListsDarwinForADarwinPath(test *testing.T) {
 
 // The Catalog step's line is the planner's line byte for byte, so a change to what the step declares it reads is seen
 // here, as it moves the key Loom plans it under.
-func TestUnitsVerbPrintsTheCatalogLineThePlannerParses(test *testing.T) {
+func TestUnitsCommandPrintsTheCatalogLineThePlannerParses(test *testing.T) {
 	test.Parallel()
 	repository := gate_fixture.NewRepository(test)
 	base := repository.Commit(unitsTree)
@@ -265,7 +265,7 @@ func TestUnitsVerbPrintsTheCatalogLineThePlannerParses(test *testing.T) {
 // their keys: each line's packages are `./...`, which the planner's go list -deps expands at the checkout it
 // keys, and no path. DarwinVet keys on the whole tree until it bounds its own. Mutants: Build keyed on the tree again
 // (paths `.`); Vet's packages dropped.
-func TestUnitsVerbKeysBuildAndVetOnTheirPackages(test *testing.T) {
+func TestUnitsCommandKeysBuildAndVetOnTheirPackages(test *testing.T) {
 	test.Parallel()
 	repository := gate_fixture.NewRepository(test)
 	base := repository.Commit(unitsTree)
@@ -284,7 +284,7 @@ func TestUnitsVerbKeysBuildAndVetOnTheirPackages(test *testing.T) {
 
 // With no flags the change is `STEWARD_BASE` against `STEWARD_CANDIDATE`, or against the checkout's `HEAD`, and
 // lists what the flags list.
-func TestUnitsVerbReadsTheChangeFromTheRunnersVariables(test *testing.T) {
+func TestUnitsCommandReadsTheChangeFromTheRunnersVariables(test *testing.T) {
 	test.Parallel()
 	repository := gate_fixture.NewRepository(test)
 	base := repository.Commit(unitsTree)
@@ -301,10 +301,10 @@ func TestUnitsVerbReadsTheChangeFromTheRunnersVariables(test *testing.T) {
 	}
 }
 
-// A change the verb can't list is refused with the contract's code for Refused, naming why: no base, a revision that
+// A change the command can't list is refused with the contract's code for Refused, naming why: no base, a revision that
 // names no commit, an argument it doesn't take, and a base whose executor rules don't parse, which keeps Workers from
 // saying whether the change gives it work.
-func TestUnitsVerbRefusesAChangeItCantList(test *testing.T) {
+func TestUnitsCommandRefusesAChangeItCantList(test *testing.T) {
 	test.Parallel()
 	repository := gate_fixture.NewRepository(test)
 	base := repository.Commit(unitsTree)
@@ -330,11 +330,11 @@ func TestUnitsVerbRefusesAChangeItCantList(test *testing.T) {
 		// Darwin is the first step in verify's order whose question reads the base's executor rules.
 		{root: broken.Root, arguments: []string{"--base", brokenBase}, says: "Darwin can't say"},
 	} {
-		ran := runVerb(example.root, map[string]string{}, realProjectVerbTools,
-			append([]string{unitsVerb}, example.arguments...)...)
-		if !ran.isProjectVerb || ran.exitCode != 2 || ran.standardOutput != "" {
-			test.Errorf("%v: project verb %t, exit %d, printed %q, want true, 2 and nothing", example.arguments,
-				ran.isProjectVerb, ran.exitCode, ran.standardOutput)
+		ran := runCommand(example.root, map[string]string{}, realProjectCommandTools,
+			append([]string{unitsCommand}, example.arguments...)...)
+		if !ran.isProjectCommand || ran.exitCode != 2 || ran.standardOutput != "" {
+			test.Errorf("%v: project command %t, exit %d, printed %q, want true, 2 and nothing", example.arguments,
+				ran.isProjectCommand, ran.exitCode, ran.standardOutput)
 		}
 		if !strings.Contains(ran.standardError, example.says) {
 			test.Errorf("%v: standard error says no %q\n%s", example.arguments, example.says, ran.standardError)
@@ -344,7 +344,7 @@ func TestUnitsVerbRefusesAChangeItCantList(test *testing.T) {
 
 // Every name stepUnits holds is a verify step's, so a step renamed or removed can't leave its inputs or its question
 // behind under a name nothing lists.
-func TestUnitsVerbDeclaresOnlyVerifySteps(test *testing.T) {
+func TestUnitsCommandDeclaresOnlyVerifySteps(test *testing.T) {
 	test.Parallel()
 	repository := gate_fixture.NewRepository(test)
 	repository.Commit(unitsTree)
