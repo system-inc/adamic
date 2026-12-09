@@ -145,13 +145,13 @@ func TestRecordUnionDeclaredReadMutant(test *testing.T) {
 }
 
 // Both lying programs are ruled negative witnesses (#bq3fvdt, Adamic, Oct 27): the { [name]: 3 } probe and its null
-// twin, the same lie stopped at the same checked read. Each is listed in cloud/admission-corpus/negative-witnesses.json
+// twin, the same lie stopped at the same checked read. Each is listed in tests/admission/negative-witnesses.json
 // by its content hash with the stop the backends print, so the admission delta accepts it. Its repair, writing the
 // declared key by name with a string, agrees with Node. Mutant: an entry removed from the list, recorded in
 // testdata/records-union-witness-mutant.json.
 func TestRecordUnionWitnessIsRuled(test *testing.T) {
 	test.Parallel()
-	listed, readError := os.ReadFile(filepath.Join(repository, "cloud/admission-corpus/negative-witnesses.json"))
+	listed, readError := os.ReadFile(filepath.Join(repository, "tests/admission/negative-witnesses.json"))
 	if readError != nil {
 		test.Fatal(readError)
 	}

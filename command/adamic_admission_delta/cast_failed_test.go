@@ -209,13 +209,13 @@ func castFailedCommand(test *testing.T, name, declared, printed string) (observa
 			test.Fatal(gitError)
 		}
 	}
-	writeNegativeList(test, filepath.Join(dir, "cloud/admission-corpus/negative-witnesses.json"), list)
+	writeNegativeList(test, filepath.Join(dir, "tests/admission/negative-witnesses.json"), list)
 	if _, gitError := git(
 		dir,
 		"add",
 		"corpus/"+name,
 		"oracle/node.mjs",
-		"cloud/admission-corpus/negative-witnesses.json",
+		"tests/admission/negative-witnesses.json",
 	); gitError != nil {
 		test.Fatal(gitError)
 	}

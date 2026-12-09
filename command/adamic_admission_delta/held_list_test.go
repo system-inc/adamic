@@ -145,7 +145,7 @@ func saysOnce(text []byte, words string) error {
 func TestHeldStopListHoldsItsRows(test *testing.T) {
 	test.Parallel()
 	root := filepath.Join("..", "..")
-	list, readHeldStopsError := readHeldStops(filepath.Join(root, "cloud/admission-corpus/held-stops.json"))
+	list, readHeldStopsError := readHeldStops(filepath.Join(root, "tests/admission/held-stops.json"))
 	if readHeldStopsError != nil {
 		test.Fatal(readHeldStopsError)
 	}
@@ -195,8 +195,8 @@ func heldStopKeyed(file string) bool {
 // place, red.
 func TestHeldStopRowsSitWhereTheKeyReads(test *testing.T) {
 	test.Parallel()
-	// Reads: cloud/admission-corpus/held-stops.json
-	list, readHeldStopsError := readHeldStops(filepath.Join("..", "..", "cloud/admission-corpus/held-stops.json"))
+	// Reads: tests/admission/held-stops.json
+	list, readHeldStopsError := readHeldStops(filepath.Join("..", "..", "tests/admission/held-stops.json"))
 	if readHeldStopsError != nil {
 		test.Fatal(readHeldStopsError)
 	}

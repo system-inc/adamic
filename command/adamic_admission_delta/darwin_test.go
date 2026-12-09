@@ -353,7 +353,7 @@ func TestDarwinDoesNotJudgeOldStopAtItsPath(test *testing.T) {
 	dir, _, baseCompiler, headCompiler := commandFixture(test)
 	source, _, list := runtimeNotYetFixture(test)
 	platformWrite(test, dir, "corpus/input.a", string(source))
-	writeRuntimeNotYetList(test, filepath.Join(dir, "cloud/admission-corpus/runtime-notyet-stops.json"), list)
+	writeRuntimeNotYetList(test, filepath.Join(dir, "tests/admission/runtime-notyet-stops.json"), list)
 	base := platformCommit(test, dir)
 	platformWrite(test, dir, "corpus/input.a", "import 'apple/view'; console.log('42');")
 	head := platformCommit(test, dir)

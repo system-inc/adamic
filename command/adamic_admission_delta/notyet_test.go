@@ -40,7 +40,7 @@ func writeRuntimeNotYetList(test *testing.T, path string, list runtimeNotYetStop
 func TestRuntimeNotYetListReads(test *testing.T) {
 	test.Parallel()
 	list, readRuntimeNotYetStopsError := readRuntimeNotYetStops(
-		filepath.Join("..", "..", "cloud/admission-corpus/runtime-notyet-stops.json"),
+		filepath.Join("..", "..", "tests/admission/runtime-notyet-stops.json"),
 	)
 	if readRuntimeNotYetStopsError != nil {
 		test.Fatal(readRuntimeNotYetStopsError)
@@ -417,13 +417,13 @@ func runtimeNotYetCommand(
 	if rewrite != nil {
 		rewrite(&list)
 	}
-	writeRuntimeNotYetList(test, filepath.Join(dir, "cloud/admission-corpus/runtime-notyet-stops.json"), list)
+	writeRuntimeNotYetList(test, filepath.Join(dir, "tests/admission/runtime-notyet-stops.json"), list)
 	if _, gitError := git(
 		dir,
 		"add",
 		"corpus/input.a",
 		"oracle/node.mjs",
-		"cloud/admission-corpus/runtime-notyet-stops.json",
+		"tests/admission/runtime-notyet-stops.json",
 	); gitError != nil {
 		test.Fatal(gitError)
 	}
@@ -600,9 +600,9 @@ func TestRuntimeNotYetNeverAWitness(test *testing.T) {
 	source, stop, list := runtimeNotYetFixture(test)
 	_, witness, negatives := negativeFixture(test)
 	negatives.Witnesses = map[string]negativeWitness{contentHash(source): witness}
-	writeNegativeList(test, filepath.Join(dir, "cloud/admission-corpus/negative-witnesses.json"), negatives)
+	writeNegativeList(test, filepath.Join(dir, "tests/admission/negative-witnesses.json"), negatives)
 	list.Stops[contentHash(source)] = stop
-	writeRuntimeNotYetList(test, filepath.Join(dir, "cloud/admission-corpus/runtime-notyet-stops.json"), list)
+	writeRuntimeNotYetList(test, filepath.Join(dir, "tests/admission/runtime-notyet-stops.json"), list)
 	observation := invokeCommand(
 		test,
 		dir,

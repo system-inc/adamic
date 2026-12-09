@@ -28,7 +28,7 @@ const AdmissionDeltaName = "AdmissionDelta"
 
 // AdmissionDeltaDescription says what verify's AdmissionDelta step checks.
 const AdmissionDeltaDescription = "the admission delta between the base's compiler and the candidate's over every " +
-	"corpus program (command/adamic_admission_delta, its corpus from cloud/admission-corpus/manifest.py): its " +
+	"corpus program (command/adamic_admission_delta, its corpus from tests/admission/manifest.py): its " +
 	"verdict is pass, so every newly admitted program agrees with Node on both backends and no compiler crashes, " +
 	"with what it admits and newly stops counted and named; runs only when " + steward.VariableBase + " is set " +
 	"and the change touches a production Go file of the compiler or adds a refusal"
@@ -40,7 +40,7 @@ var AdmissionDeltaInputs = gate.Inputs{
 	Paths:     []string{"."},
 	ReadsBase: true,
 	Note: "builds the base's compiler and the candidate's from ./command/adamic's closure with their pinned " +
-		"submodules, and classifies every program cloud/admission-corpus/manifest.py names at the candidate",
+		"submodules, and classifies every program tests/admission/manifest.py names at the candidate",
 }
 
 // The events the step records, which Adamic's steward declares (AdmissionDeltaEvents).
@@ -81,7 +81,7 @@ const (
 
 // The tools the step runs, the base's copies, from the checkout's root.
 const (
-	manifestScript = "cloud/admission-corpus/manifest.py"
+	manifestScript = "tests/admission/manifest.py"
 	deltaPackage   = "./command/adamic_admission_delta"
 )
 
@@ -96,9 +96,9 @@ const voidExitCode = 3
 const lastLinesKept = 12
 
 // AdmissionDelta is verify's AdmissionDelta step. For a change AdmissionDeltaAsked says gives it work, it writes the
-// corpus manifest at the candidate (`python3 cloud/admission-corpus/manifest.py --sha <candidate> --repository <its
+// corpus manifest at the candidate (`python3 tests/admission/manifest.py --sha <candidate> --repository <its
 // repository>`) into a scratch directory, then runs `go run ./command/adamic_admission_delta --base <base> --head
-// <candidate> --manifest <it> --manifest-generator cloud/admission-corpus/manifest.py --manifest-generator-revision
+// <candidate> --manifest <it> --manifest-generator tests/admission/manifest.py --manifest-generator-revision
 // <base> --json`, each with the gate's variables. Both run from the checkout's root, which holds the base's tree on a
 // run built from the base, so the judge is the base's code and never the change's, and the delta finds the stage3/api
 // install and the submodules the box laid there. The delta's stderr is the step's log.
@@ -289,7 +289,7 @@ func fail(
 			File: new(stale),
 			Rule: "AdmissionStaleRuntimeStop",
 			Message: stale + " is a listed run-time stop whose program changed or now agrees; update its row in " +
-				"cloud/admission-corpus/runtime-notyet-stops.json",
+				"tests/admission/runtime-notyet-stops.json",
 		})
 	}
 	lines := make([]string, 0, len(reds))

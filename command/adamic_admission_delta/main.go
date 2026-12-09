@@ -304,12 +304,12 @@ func run(arguments []string) error {
 	)
 	negativePath := flags.String(
 		"negative-witnesses",
-		"cloud/admission-corpus/negative-witnesses.json",
+		"tests/admission/negative-witnesses.json",
 		"ruled content-hash negative witnesses",
 	)
 	runtimeNotYetPath := flags.String(
 		"runtime-notyet-stops",
-		"cloud/admission-corpus/runtime-notyet-stops.json",
+		"tests/admission/runtime-notyet-stops.json",
 		"ruled content-hash run-time NotYet stops",
 	)
 	backendDivergencesPath := flags.String(
@@ -319,7 +319,7 @@ func run(arguments []string) error {
 	)
 	heldStopsPath := flags.String(
 		"held-stops",
-		"cloud/admission-corpus/held-stops.json",
+		"tests/admission/held-stops.json",
 		"both-stops a test holds, by exact path and stderr, which --agreement counts as checked stops and the delta "+
 			"passes as held stops",
 	)

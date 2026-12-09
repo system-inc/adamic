@@ -72,7 +72,7 @@ func heldDeltaCommand(test *testing.T, testCase heldDeltaCase) (observation, rep
 	if encodeListError != nil {
 		test.Fatal(encodeListError)
 	}
-	files["cloud/admission-corpus/held-stops.json"] = string(data)
+	files["tests/admission/held-stops.json"] = string(data)
 	paths := []string{}
 	for path, text := range files {
 		if writeError := os.WriteFile(filepath.Join(dir, path), []byte(text), 0o755); writeError != nil {
