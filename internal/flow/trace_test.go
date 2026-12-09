@@ -271,8 +271,7 @@ func traced(test *testing.T, path string, watched bool) run {
 	if writeError := os.WriteFile(module, []byte(source), 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
-	// The trace keeps the whole test's five-minute limit: a loaded gate box can be slower than the
-	// reference box the 30-second unit budget is measured on (beginFlowUnit reports that).
+	// The trace keeps the whole test's five-minute limit, which a loaded gate box can need.
 	timeoutContext, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 	command := exec.CommandContext(

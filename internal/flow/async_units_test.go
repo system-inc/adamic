@@ -45,79 +45,66 @@ var asyncFlowUnits = []struct {
 
 func TestFlowAsyncCoverageDiscard(test *testing.T) {
 	test.Parallel()
-	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/async_coverage_discard.a")
 }
 
 func TestFlowAsyncCoverageParameters(test *testing.T) {
 	test.Parallel()
-	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/async_coverage_parameters.a")
 }
 
 func TestFlowAsyncCoverageRejectEager(test *testing.T) {
 	test.Parallel()
-	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/async_coverage_reject_eager.a")
 }
 
 func TestFlowAsyncCoverageRejectEmpty(test *testing.T) {
 	test.Parallel()
-	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/async_coverage_reject_empty.a")
 }
 
 func TestFlowAsyncCoverageRejectNested(test *testing.T) {
 	test.Parallel()
-	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/async_coverage_reject_nested.a")
 }
 
 func TestFlowAsyncCoverageTypeof(test *testing.T) {
 	test.Parallel()
-	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/async_coverage_typeof.a")
 }
 
 func TestFlowAsyncCoverageUnions(test *testing.T) {
 	test.Parallel()
-	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/async_coverage_unions.a")
 }
 
 func TestFlowAsyncCoverageValues(test *testing.T) {
 	test.Parallel()
-	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/async_coverage_values.a")
 }
 
 func TestFlowAsyncNested(test *testing.T) {
 	test.Parallel()
-	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/async_nested.a")
 }
 
 func TestFlowAsyncPlain(test *testing.T) {
 	test.Parallel()
-	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/async_plain.a")
 }
 
 func TestFlowAsyncThree(test *testing.T) {
 	test.Parallel()
-	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/async_three.a")
 }
 
 func TestFlowAsyncThrow(test *testing.T) {
 	test.Parallel()
-	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/async_throw.a")
 }
 
 func TestFlowAsyncTypeof(test *testing.T) {
 	test.Parallel()
-	beginFlowUnit(test)
 	checkAllFlowProgram(test, "../oracle/testdata/async_typeof.a")
 }
 
