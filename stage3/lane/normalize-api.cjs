@@ -4,7 +4,20 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const ts = require(process.env.TSC_ADAPT_TYPESCRIPT || path.join(__dirname, '../api/node_modules/typescript'));
+// The checkout, found as checkout.py finds it: the nearest directory at or above this file whose go.mod declares
+// adamic's module, so stage3/api's install is named from it and never from the lane's depth.
+function checkout() {
+    for(let directory = __dirname; ; directory = path.dirname(directory)) {
+        const module = path.join(directory, 'go.mod');
+        const declared = fs.existsSync(module) && fs.readFileSync(module, 'utf8').split('\n');
+        if(declared && declared.includes('module github.com/system-inc/adamic')) {
+            return directory;
+        }
+        const parent = path.dirname(directory);
+        assert.notEqual(parent, directory, `no go.mod at or above ${__dirname} declares adamic's module`);
+    }
+}
+const ts = require(process.env.TSC_ADAPT_TYPESCRIPT || path.join(checkout(), 'stage3/api/node_modules/typescript'));
 assert.equal(ts.version, '6.0.3');
 function canonical(node) {
     if(ts.isParenthesizedTypeNode(node)) return canonical(node.type);

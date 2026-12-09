@@ -7,13 +7,14 @@ from pathlib import Path
 import shutil
 import tempfile
 from artifact import prepare, payload_digest
+from checkout import STAGE
 
 
 def prepare_shared(cache):
     prepared = prepare(cache)
     artifact = Path(prepared['tree']).parent
     # The tree's locked stock parser, stage3/api's installed packages. Bundle it for per-unit caches.
-    source = Path(__file__).resolve().parents[1] / 'api/node_modules/typescript'
+    source = STAGE / 'api/node_modules/typescript'
     with (artifact / 'shards.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         stock = artifact / 'api'

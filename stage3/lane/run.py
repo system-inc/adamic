@@ -10,9 +10,9 @@ import time
 import tempfile
 
 from check import check_results, write_verdict
+from checkout import ROOT, STAGE
 
 LANE = Path(__file__).resolve().parent
-ROOT = LANE.parents[1]
 
 
 def main():
@@ -63,7 +63,7 @@ def main():
 
     tree = results / 'adapted-tree'
     if args.artifact is None:
-        execution['apply_exit'] = run('apply', ['bash', str(ROOT / 'stage3/apply.sh'), str(tree)])
+        execution['apply_exit'] = run('apply', ['bash', str(STAGE / 'apply.sh'), str(tree)])
     else:
         from shard import shared_artifact
         from shard_plan import load_plan
@@ -82,12 +82,12 @@ def main():
         except OSError as error:
             table_error = f'cannot preserve apply patch table: {error}'
     if execution['apply_exit'] == 0 and table_error is None:
-        command = ['bash', str(ROOT / 'stage3/oracle/run.sh'), str(tree), str(results / 'oracle')]
+        command = ['bash', str(LANE.parent / 'oracle/run.sh'), str(tree), str(results / 'oracle')]
         env = dict(os.environ)
         if args.artifact is not None:
             command.append('--prepared')
             env['STAGE3_TASK_PROFILE'] = str(results / 'whole-tasks.jsonl')
-            env['NODE_OPTIONS'] = env.get('NODE_OPTIONS', '') + ' --require=' + str(ROOT / 'stage3/oracle/profile-tasks.cjs')
+            env['NODE_OPTIONS'] = env.get('NODE_OPTIONS', '') + ' --require=' + str(LANE.parent / 'oracle/profile-tasks.cjs')
             env['NODE_DISABLE_COMPILE_CACHE'] = '1'
         execution['oracle_exit'] = run('oracle', command, env)
     execution['wall_seconds'] = round(time.monotonic() - started, 3)

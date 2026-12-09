@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Run one manifest unit cold against the adapted tree: stage3/lane's product, or a verified shared artifact."""
+"""Run one manifest unit cold against the adapted tree: stage3/lane/adapted_tree's product, or a verified shared
+artifact."""
 import argparse
 from collections import Counter
 import difflib
@@ -13,11 +14,12 @@ import sys
 import time
 from artifact import input_key, payload_digest
 from check import api_check, test_counts
+from checkout import STAGE
 from shard_plan import LANE, load_plan, names_digest, runtime_hash, title, unit_inputs_hash
 from view import make_view
 sys.path.append(str(LANE.parent / 'oracle'))
 from failure_details import read_failures, markdown
-sys.path.append(str(LANE.parent))
+sys.path.append(str(STAGE))
 from caches import cache_root
 
 
@@ -43,10 +45,10 @@ def shared_artifact(plan):
 
 def adapted_inputs(plan):
     """The adapted tree a unit runs against, the stock API parser, the producer's phases, and the packages the view links
-    in as node_modules (None when the tree holds its own). With STAGE3_ADAPTED_TREE, the tree is stage3/lane's
-    TestProduct_Stage3AdaptedTree product, whose key is its identity, so none of the shared artifact's identity checks
-    apply; the parser is stage3/api's install, checked against the manifest's digest, and the packages are
-    stage3/typescript's install, the tree's devDependencies, which the product leaves out."""
+    in as node_modules (None when the tree holds its own). With STAGE3_ADAPTED_TREE, the tree is
+    stage3/lane/adapted_tree's TestProduct_Stage3AdaptedTree product, whose key is its identity, so none of the shared
+    artifact's identity checks apply; the parser is stage3/api's install, checked against the manifest's digest, and
+    the packages are stage3/typescript's install, the tree's devDependencies, which the product leaves out."""
     supplied = os.environ.get('STAGE3_ADAPTED_TREE')
     if not supplied:
         artifact, ready = shared_artifact(plan)
@@ -54,12 +56,12 @@ def adapted_inputs(plan):
     tree = Path(supplied).resolve()
     if not (tree / 'built/local/run.js').is_file():
         raise ValueError('the adapted tree product holds no built harness: ' + str(tree))
-    api = LANE.parent / 'api/node_modules/typescript'
+    api = STAGE / 'api/node_modules/typescript'
     if payload_digest(api) != plan['api_digest']:
         raise ValueError('stage3/api\'s stock API parser differs from the manifest\'s')
     if runtime_hash() != plan['runtime']:
         raise ValueError('shard harness inputs changed; regenerate the manifest')
-    return tree, api, None, LANE.parent / 'typescript/node_modules'
+    return tree, api, None, STAGE / 'typescript/node_modules'
 
 
 def baseline_diff(tree):

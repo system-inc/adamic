@@ -7,6 +7,8 @@ import math
 from pathlib import Path
 import re
 
+from checkout import ROOT
+
 LANE = Path(__file__).resolve().parent
 WATCHER = 'src/testRunner/unittests/sys/symlinkWatching.ts'
 PUBLIC_API = 'src/testRunner/unittests/publicApi.ts'
@@ -26,11 +28,14 @@ PAIRED_CASE_FILES = {
 # Project-reference groups need headroom under CPU contention; other partitions stay fixed.
 CASE_GROUPS = {file: 24 if label == 'project-reference-cases' else 3
                for file, label in CASE_PARTITIONS.items()}
+# The lane's own files and the oracle's beside it, named from the lane, so a move of the two together names them alike.
 RUNTIME = ['run.py', '../oracle/run.py', '../oracle/profile-tasks.cjs', 'artifact.py', 'view.py', 'shard_plan.py', 'shard.py', 'merge_shards.py',
-           'prepare_shards.py', 'check.py', '../adapt/99-method-parameter-adaptations/signatures.cjs',
+           'prepare_shards.py', 'check.py', 'checkout.py',
            'normalize-api.cjs', 'expected.json',
            'sanctioned-api.json', '../oracle/run-prepared.mjs', '../oracle/run-tasks.cjs', '../oracle/observe-tests.cjs',
            '../oracle/observe-errors.cjs', '../oracle/failure_details.py']
+# What the lane runs from stage3, which stays with the adaptations, named from the checkout.
+STAGE_RUNTIME = ['stage3/adapt/99-method-parameter-adaptations/signatures.cjs']
 
 
 def digest(value):
@@ -38,7 +43,8 @@ def digest(value):
 
 
 def runtime_hash():
-    return digest({name: hashlib.sha256((LANE / name).read_bytes()).hexdigest() for name in RUNTIME})
+    files = {name: LANE / name for name in RUNTIME} | {name: ROOT / name for name in STAGE_RUNTIME}
+    return digest({name: hashlib.sha256(file.read_bytes()).hexdigest() for name, file in files.items()})
 
 
 def title(name):
@@ -149,7 +155,8 @@ def build_plan(api_digest):
 
 def gate_manifest(plan):
     return dict(version=1, units=[dict(name=unit['name'], command=[
-        'python3', 'stage3/lane/shard.py', unit['name'], '$STAGE3_RESULTS'], expect=unit['expect']) for unit in plan['units']])
+        'python3', (LANE / 'shard.py').relative_to(ROOT).as_posix(), unit['name'], '$STAGE3_RESULTS'], expect=unit['expect'])
+        for unit in plan['units']])
 
 
 def load_plan():

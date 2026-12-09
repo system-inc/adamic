@@ -10,6 +10,8 @@ import time
 import tempfile
 import sys
 
+from checkout import STAGE
+
 LANE = Path(__file__).resolve().parent
 sys.path.append(str(LANE.parent / 'oracle'))
 from failure_details import read_failures, cause_counts, diff_previews, markdown
@@ -83,7 +85,7 @@ def inspect(execution, oracle, log, expected, api_errors):
     equal('node version', oracle.get('node'), platform.get('node'))
     equal('runners', oracle.get('runners'), 'all')
     equal('test filter', oracle.get('tests'), None)
-    # Eight, fixed, whatever the box (stage3/oracle/run.py).
+    # Eight, fixed, whatever the box (the oracle's run.py).
     equal('workers', oracle.get('workers'), 8)
     return dict(status='fail' if errors else 'pass', errors=errors,
                 counts=oracle.get('counts'), failed_tests=titles,
@@ -92,7 +94,7 @@ def inspect(execution, oracle, log, expected, api_errors):
 
 def method_signature_errors(tree, deadline):
     name = '99-method-parameter-adaptations'
-    checker = LANE.parent / 'adapt' / name / 'signatures.cjs'
+    checker = STAGE / 'adapt' / name / 'signatures.cjs'
     remaining = None if deadline is None else deadline - time.monotonic()
     if remaining is not None and remaining <= 0:
         return ['family 7 printer signatures: shard deadline expired']

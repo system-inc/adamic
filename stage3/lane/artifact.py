@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 import time
 
-ROOT = Path(__file__).resolve().parents[2]
+from checkout import ROOT
 
 
 def digest_files(root, files):
