@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"context"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
@@ -20,6 +19,8 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/compiler/toolchain"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // Not parallel: this subprocess entry point owns stdin/stdout and exits the process.
@@ -128,9 +129,7 @@ func tokenFile(test *testing.T) string {
 
 func transact(test *testing.T, dir, url, trust, token string, sent request, body []byte) (response, string) {
 	test.Helper()
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 25*time.Second)
-	defer cancel()
-	command := exec.CommandContext(timeoutContext, os.Args[0], "-test.run=^TestHelperProcess$")
+	command := exec.CommandContext(test.Context(), os.Args[0], "-test.run=^TestHelperProcess$")
 	command.Env = helperEnvironment(dir, url, trust, token)
 	var input bytes.Buffer
 	var stderr bytes.Buffer
@@ -148,9 +147,7 @@ func transact(test *testing.T, dir, url, trust, token string, sent request, body
 		test.Fatal(encodeError)
 	}
 	command.Stdin = &input
-	command.Stdout = &stdout
-	command.Stderr = &stderr
-	if runError := command.Run(); runError != nil {
+	if runError := child_guard.CaptureTo(test_deadline.Context(test), command, &stdout, &stderr); runError != nil {
 		test.Fatalf("helper: %v: %s", runError, stderr.String())
 	}
 	dec := json.NewDecoder(&stdout)
@@ -305,8 +302,6 @@ func TestEmptyBody(test *testing.T) {
 
 func runGo(test *testing.T, dir, url, token string, arguments ...string) (string, time.Duration) {
 	test.Helper()
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 25*time.Second)
-	defer cancel()
 	// `runtime.GOROOT` is empty in a test binary built with -trimpath, so the go command is toolchain's, and it runs
 	// with toolchain's environment, the helper's settings over it: go hands them to the helper it starts as
 	// `GOCACHEPROG`. A go test that's running has a Go, so toolchain not finding one is the box's, said red: a skip
@@ -315,7 +310,7 @@ func runGo(test *testing.T, dir, url, token string, arguments ...string) (string
 	if pathError != nil {
 		test.Fatalf("no go command: %v", pathError)
 	}
-	command := exec.CommandContext(timeoutContext, goCommand, arguments...)
+	command := exec.CommandContext(test.Context(), goCommand, arguments...)
 	command.Dir = dir
 	var settings []string
 	for key, value := range helperSettings(test.TempDir(), url, "main", token) {
@@ -328,12 +323,13 @@ func runGo(test *testing.T, dir, url, token string, arguments ...string) (string
 		"GOMAXPROCS=4",
 	)...)
 	start := time.Now()
-	output, combinedOutputError := command.CombinedOutput()
+	stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
 	elapsed := time.Since(start)
-	if combinedOutputError != nil {
-		test.Fatalf("go %v: %v\n%s", arguments, combinedOutputError, output)
+	if captureError != nil {
+		test.Fatalf("go %v: %v\n%s%s", arguments, captureError, stdout, stderr)
 	}
-	return string(output), elapsed
+	// Both streams, as the callers read them: -x writes the commands it runs to stderr.
+	return string(stdout) + string(stderr), elapsed
 }
 
 func TestGoBuildEndToEnd(test *testing.T) {

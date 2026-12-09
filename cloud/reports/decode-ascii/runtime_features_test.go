@@ -6,11 +6,12 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/load"
 	"github.com/system-inc/adamic/compiler/lower"
 	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 func TestRuntimeFeaturesMatchNode(test *testing.T) {
@@ -32,24 +33,28 @@ func TestRuntimeFeaturesMatchNode(test *testing.T) {
 	if runError != nil {
 		test.Fatal(runError)
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-	defer cancel()
-	actual, combinedOutputError := exec.CommandContext(timeoutContext, binary).CombinedOutput()
-	if combinedOutputError != nil {
-		test.Fatalf("native: %v: %s", combinedOutputError, actual)
+	actual, actualStderr, captureError := child_guard.Capture(
+		test_deadline.Context(test),
+		exec.CommandContext(test.Context(), binary),
+	)
+	if captureError != nil {
+		test.Fatalf("native: %v: %s%s", captureError, actual, actualStderr)
 	}
-	expected, combinedOutputError := exec.CommandContext(
-		timeoutContext,
-		"node",
-		"--disable-warning=ExperimentalWarning",
-		"../../../oracle/node.mjs",
-		fixture,
-	).CombinedOutput()
-	if combinedOutputError != nil {
-		test.Fatalf("Node: %v: %s", combinedOutputError, expected)
+	expected, expectedStderr, captureError := child_guard.Capture(
+		test_deadline.Context(test),
+		exec.CommandContext(
+			test.Context(),
+			"node",
+			"--disable-warning=ExperimentalWarning",
+			"../../../oracle/node.mjs",
+			fixture,
+		),
+	)
+	if captureError != nil {
+		test.Fatalf("Node: %v: %s%s", captureError, expected, expectedStderr)
 	}
-	if string(actual) != string(expected) {
-		test.Fatalf("native %q != Node %q", actual, expected)
+	if string(actual) != string(expected) || string(actualStderr) != string(expectedStderr) {
+		test.Fatalf("native %q %q != Node %q %q", actual, actualStderr, expected, expectedStderr)
 	}
 	test.Logf("Node/native output: %q", actual)
 }

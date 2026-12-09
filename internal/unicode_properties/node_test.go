@@ -10,9 +10,10 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/toolchain"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 	cohere "github.com/system-inc/cohere/modules/unicode_properties"
 )
 
@@ -185,7 +186,7 @@ func TestNodeAgrees(test *testing.T) {
 	expressions := cohere.Names()
 	// Each Node process pays about 0.3 s on one core to build every code point and self-check before its first
 	// expression, so four batches instead of twenty-two do the same scans with that cost paid four times. A batch of
-	// 440 is a few seconds of Node, far inside runScanner's four-minute deadline.
+	// 440 is a few seconds of Node.
 	const batchSize = 440
 	var batches [][]string
 	for start := 0; start < len(expressions); start += batchSize {
@@ -212,7 +213,7 @@ func TestNodeAgrees(test *testing.T) {
 		go func() {
 			defer workers.Done()
 			for batch := range jobs {
-				got, runScannerError := runScanner(batch)
+				got, runScannerError := runScanner(test, batch)
 				mutex.Lock()
 				if runScannerError != nil {
 					problems = append(problems, disagreement{detail: runScannerError.Error()})
@@ -313,16 +314,12 @@ func formatPoints(points []uint32) string {
 	return strings.Join(parts, " ")
 }
 
-func runScanner(expressions []string) (map[string][]Range, error) {
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
-	defer cancel()
-	command := nodeEval(timeoutContext, nodeScanner)
+func runScanner(test *testing.T, expressions []string) (map[string][]Range, error) {
+	command := nodeEval(test.Context(), nodeScanner)
 	command.Stdin = strings.NewReader(strings.Join(expressions, "\n") + "\n")
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
-	command.Stdout = &stdout
-	command.Stderr = &stderr
-	if runError := command.Run(); runError != nil {
+	if runError := child_guard.CaptureTo(test_deadline.Context(test), command, &stdout, &stderr); runError != nil {
 		return nil, fmt.Errorf("node scanner: %w\n%s", runError, stderr.String())
 	}
 	return parseRanges(stdout.String())
@@ -424,15 +421,11 @@ func TestNodeStringProperties(test *testing.T) {
 		input.WriteString(".\n")
 	}
 
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-	defer cancel()
-	command := nodeEval(timeoutContext, nodeStrings)
+	command := nodeEval(test.Context(), nodeStrings)
 	command.Stdin = strings.NewReader(input.String())
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
-	command.Stdout = &stdout
-	command.Stderr = &stderr
-	if runError := command.Run(); runError != nil {
+	if runError := child_guard.CaptureTo(test_deadline.Context(test), command, &stdout, &stderr); runError != nil {
 		test.Fatalf("node strings: %v\n%s", runError, stderr.String())
 	}
 	answers := strings.Fields(stdout.String())

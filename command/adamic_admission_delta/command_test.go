@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -16,6 +15,8 @@ import (
 
 	"github.com/system-inc/adamic/compiler/build_cache"
 	"github.com/system-inc/adamic/compiler/toolchain"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // Not parallel: the child helper exits the test process after running the command.
@@ -168,11 +169,7 @@ func invokeCommandWith(test *testing.T, dir string, environment []string, argume
 	if encodeError != nil {
 		test.Fatal(encodeError)
 	}
-	// A bound for a hang, never the clock a test reads: the timeout tests time out two commands at 4s and retry
-	// both alone, about 16s, and the 4s leaves the real node room on a loaded box (timeout_retry_test.go).
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	command := exec.CommandContext(timeoutContext, exe, "-test.run=^TestCommandHelper$")
+	command := exec.CommandContext(test.Context(), exe, "-test.run=^TestCommandHelper$")
 	command.Dir = dir
 	command.Env = append(
 		append(os.Environ(), "ADMISSION_COMMAND_HELPER=1", "ADMISSION_COMMAND_ARGS="+string(data)),
@@ -180,9 +177,7 @@ func invokeCommandWith(test *testing.T, dir string, environment []string, argume
 	)
 	var out bytes.Buffer
 	var errors bytes.Buffer
-	command.Stdout = &out
-	command.Stderr = &errors
-	runError := command.Run()
+	runError := child_guard.CaptureTo(test_deadline.Context(test), command, &out, &errors)
 	code := 0
 	if exit, ok := runError.(*exec.ExitError); ok {
 		code = exit.ExitCode()
@@ -479,10 +474,8 @@ func compilerFixture(test *testing.T) (string, string) {
 	if gitError != nil {
 		test.Fatal(gitError)
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
 	command := exec.CommandContext(
-		timeoutContext,
+		test.Context(),
 		"git",
 		"-c",
 		"commit.gpgsign=false",
@@ -501,9 +494,9 @@ func compilerFixture(test *testing.T) (string, string) {
 		"GIT_AUTHOR_DATE=2000-01-01T00:00:00Z",
 		"GIT_COMMITTER_DATE=2000-01-01T00:00:00Z",
 	)
-	out, outputError := command.Output()
-	if outputError != nil {
-		test.Fatal(outputError)
+	out, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
+	if captureError != nil {
+		test.Fatalf("%v\n%s", captureError, stderr)
 	}
 	sha := strings.TrimSpace(string(out))
 	if _, gitError := git(dir, "update-ref", "HEAD", sha); gitError != nil {

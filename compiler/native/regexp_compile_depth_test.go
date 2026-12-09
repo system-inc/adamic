@@ -2,7 +2,6 @@ package native
 
 import (
 	"bytes"
-	"context"
 	"encoding/binary"
 	"fmt"
 	"os"
@@ -11,10 +10,11 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/native_runtime"
 	reference "github.com/system-inc/adamic/internal/regexp"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // The runtime compiler's walks and its V8 check keep their depth in heap
@@ -184,15 +184,12 @@ func runtimeDepthBuild(test *testing.T, source string, options native_runtime.Op
 
 // The program's output at a depth, or its failure with the head of its
 // diagnostics, where a sanitizer names the frame that overflowed.
-func runtimeDepthRun(binaryPath string, depth int) ([]byte, error) {
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
-	defer cancel()
-	command := exec.CommandContext(timeoutContext, binaryPath, strconv.Itoa(depth))
+func runtimeDepthRun(test *testing.T, binaryPath string, depth int) ([]byte, error) {
+	command := exec.CommandContext(test.Context(), binaryPath, strconv.Itoa(depth))
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1")
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
-	command.Stdout, command.Stderr = &stdout, &stderr
-	if runError := command.Run(); runError != nil {
+	if runError := child_guard.CaptureTo(test_deadline.Context(test), command, &stdout, &stderr); runError != nil {
 		lines := strings.SplitN(stderr.String(), "\n", 16)
 		if len(lines) > 15 {
 			lines = lines[:15]
@@ -249,11 +246,12 @@ catch(e){console.log('THROW '+e.name+': '+e.message);}`,
 		depth-1,
 		depth,
 	)
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-	defer cancel()
-	output, combinedOutputError := exec.CommandContext(timeoutContext, "node", "-e", script).CombinedOutput()
-	if combinedOutputError != nil {
-		test.Fatalf("Node: %v %s", combinedOutputError, output)
+	output, stderr, captureError := child_guard.Capture(
+		test_deadline.Context(test),
+		exec.CommandContext(test.Context(), "node", "-e", script),
+	)
+	if captureError != nil || len(stderr) != 0 {
+		test.Fatalf("Node: %v %s%s", captureError, output, stderr)
 	}
 	return string(output)
 }
@@ -270,7 +268,7 @@ func runtimeCompilerDepth(test *testing.T, shape runtimeDepthShape, binaryPath s
 	test.Helper()
 	want := runtimeDepthWant(test, shape, depth)
 	node := runtimeDepthNode(test, shape, depth)
-	got, runtimeDepthRunError := runtimeDepthRun(binaryPath, depth)
+	got, runtimeDepthRunError := runtimeDepthRun(test, binaryPath, depth)
 	if runtimeDepthRunError != nil {
 		test.Fatalf("the %d-deep %s pattern: %v", depth, shape.name, runtimeDepthRunError)
 	}
@@ -345,7 +343,7 @@ func TestRegExpRuntimeV8CheckStack(test *testing.T) {
 				binaryPath := runtimeDepthBuild(test, runtimeDepthV8StackProgram(shape), build.options)
 				held := shape.held[build.name]
 				want := runtimeDepthWant(test, shape, held)
-				got, runtimeDepthRunError := runtimeDepthRun(binaryPath, held)
+				got, runtimeDepthRunError := runtimeDepthRun(test, binaryPath, held)
 				if runtimeDepthRunError != nil {
 					test.Fatalf(
 						"the %d-deep %s pattern with the V8 check on a %d KiB stack: %v",

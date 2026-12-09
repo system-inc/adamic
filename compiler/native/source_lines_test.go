@@ -2,7 +2,6 @@ package native
 
 import (
 	"bytes"
-	"context"
 	"debug/dwarf"
 	"debug/elf"
 	"debug/macho"
@@ -18,13 +17,14 @@ import (
 	"sort"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/ir"
 	"github.com/system-inc/adamic/compiler/load"
 	"github.com/system-inc/adamic/compiler/lower"
 	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/compiler/toolchain"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 func debugProgram(test *testing.T, path string, debug bool) (*ir.Program, error) {
@@ -33,9 +33,7 @@ func debugProgram(test *testing.T, path string, debug bool) (*ir.Program, error)
 	if loadError != nil {
 		return nil, loadError
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), time.Minute)
-	defer cancel()
-	return lower.LowerWithOptions(timeoutContext, loaded, lower.Options{Debug: debug})
+	return lower.LowerWithOptions(test_deadline.Context(test), loaded, lower.Options{Debug: debug})
 }
 
 // Strip metadata recursively, including statements held inside expressions.
@@ -530,11 +528,12 @@ func TestDebugLineTable(test *testing.T) {
 			test.Fatal("toolchain has no llvm-dwarfdump: stop line-table proof")
 		}
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	output, combinedOutputError := exec.CommandContext(timeoutContext, tool, "--debug-line", binary).CombinedOutput()
-	if combinedOutputError != nil {
-		test.Fatalf("dwarfdump: %v: %s", combinedOutputError, output)
+	output, stderr, captureError := child_guard.Capture(
+		test_deadline.Context(test),
+		exec.CommandContext(test.Context(), tool, "--debug-line", binary),
+	)
+	if captureError != nil {
+		test.Fatalf("dwarfdump: %v: %s%s", captureError, output, stderr)
 	}
 	if !bytes.Contains(output, []byte("fixture.a")) {
 		test.Fatal("dwarfdump has no fixture.a")
@@ -678,17 +677,14 @@ func TestDebugLineTable(test *testing.T) {
 
 func debugRunBinary(test *testing.T, binary string) mainPartsRun {
 	test.Helper()
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	command := exec.CommandContext(timeoutContext, binary)
+	command := exec.CommandContext(test.Context(), binary)
 	command.Env = append(command.Environ(), "ASAN_OPTIONS=detect_leaks=1:halt_on_error=1", "LSAN_OPTIONS=exitcode=99")
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
-	command.Stdout = &stdout
-	command.Stderr = &stderr
-	runError := command.Run()
-	if timeoutContext.Err() != nil {
-		test.Fatal(timeoutContext.Err())
+	teardownContext := test_deadline.Context(test)
+	runError := child_guard.CaptureTo(teardownContext, command, &stdout, &stderr)
+	if teardownContext.Err() != nil {
+		test.Fatalf("%s killed at the test's teardown: %v", binary, runError)
 	}
 	if command.ProcessState == nil {
 		test.Fatal(runError)

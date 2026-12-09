@@ -1,15 +1,14 @@
 package flow_test
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/load"
 	"github.com/system-inc/adamic/compiler/lower"
 	"github.com/system-inc/adamic/internal/flow"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 func TestDebugIrFlow(test *testing.T) {
@@ -26,9 +25,11 @@ func TestDebugIrFlow(test *testing.T) {
 	if loadError != nil {
 		test.Fatal(loadError)
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), time.Minute)
-	defer cancel()
-	program, lowerWithOptionsError := lower.LowerWithOptions(timeoutContext, loaded, lower.Options{Debug: true})
+	program, lowerWithOptionsError := lower.LowerWithOptions(
+		test_deadline.Context(test),
+		loaded,
+		lower.Options{Debug: true},
+	)
 	if lowerWithOptionsError != nil {
 		test.Fatal(lowerWithOptionsError)
 	}

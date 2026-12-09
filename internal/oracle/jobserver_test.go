@@ -1,7 +1,6 @@
 package oracle
 
 import (
-	"context"
 	"crypto/sha256"
 	"fmt"
 	"os"
@@ -14,13 +13,14 @@ import (
 	"sync"
 	"syscall"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/build_cache/location"
 	"github.com/system-inc/adamic/compiler/compiler_job_server"
 	"github.com/system-inc/adamic/compiler/native"
 	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/compiler/toolchain"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // jobserverFixtures is how many of the oracle's fixtures that lower the jobserver proof builds: enough to compile
@@ -121,10 +121,8 @@ func jobserverRun(test *testing.T, clang string, tokens int) (report, commands s
 	if writeError := os.WriteFile(filepath.Join(tools, "bin", "clang"), []byte(wrapper), 0o755); writeError != nil {
 		test.Fatal(writeError)
 	}
-	runContext, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
-	defer cancel()
 	command := exec.CommandContext(
-		runContext,
+		test.Context(),
 		os.Args[0],
 		"-test.run",
 		"^TestTheJobserverNeverReachesTheEmittedCOrClangChild$",
@@ -145,10 +143,10 @@ func jobserverRun(test *testing.T, clang string, tokens int) (report, commands s
 		"ADAMIC_BUILD_CACHE=",
 		location.OutputDirectoryVariable+"=",
 	)
-	output, combinedOutputError := command.CombinedOutput()
-	if combinedOutputError != nil ||
-		!strings.Contains(string(output), "--- PASS: TestTheJobserverNeverReachesTheEmittedCOrClangChild") {
-		test.Fatalf("the run under a jobserver of %d tokens: %v\n%s", tokens, combinedOutputError, output)
+	stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
+	if captureError != nil ||
+		!strings.Contains(string(stdout), "--- PASS: TestTheJobserverNeverReachesTheEmittedCOrClangChild") {
+		test.Fatalf("the run under a jobserver of %d tokens: %v\n%s%s", tokens, captureError, stdout, stderr)
 	}
 	written, readError := os.ReadFile(filepath.Join(out, "report"))
 	if readError != nil {

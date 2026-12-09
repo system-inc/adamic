@@ -3,7 +3,6 @@ package native
 import (
 	"bytes"
 	"compress/gzip"
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -17,11 +16,12 @@ import (
 	"sort"
 	"strings"
 	"testing"
-	"time"
 	"unicode/utf16"
 
 	"github.com/system-inc/adamic/compiler/build_cache"
 	"github.com/system-inc/adamic/compiler/toolchain"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 type regexCase struct {
@@ -592,19 +592,17 @@ int main(int argc,char **argv) {
 		binary := filepath.Join(test.TempDir(), "regex-probes")
 		test.Logf("compiling %d patterns, %d executions, %d C bytes", len(programs), len(cases), source.Len())
 		buildRegexWitness(test, source.String(), binary, native_runtime.Options{Sanitize: true})
-		timeoutContext, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-		defer cancel()
 		for _, arguments := range [][]string{nil, {"unlimited"}, {"unlimited", "vm"}} {
-			command := exec.CommandContext(timeoutContext, binary, arguments...)
+			command := exec.CommandContext(test.Context(), binary, arguments...)
 			command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1")
-			output, combinedOutputError := command.CombinedOutput()
-			if combinedOutputError != nil {
-				test.Fatalf("native regex oracle (%v): %v\n%s", arguments, combinedOutputError, output)
+			stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
+			if captureError != nil {
+				test.Fatalf("native regex oracle (%v): %v\n%s%s", arguments, captureError, stdout, stderr)
 			}
-			if !bytes.Contains(output, []byte("0 disagreements")) {
-				test.Fatalf("native regex oracle missing totals: %s", output)
+			if !bytes.Contains(stdout, []byte("0 disagreements")) {
+				test.Fatalf("native regex oracle missing totals: %s%s", stdout, stderr)
 			}
-			test.Logf("mode=%v %s", arguments, output)
+			test.Logf("mode=%v %s%s", arguments, stdout, stderr)
 		}
 	}
 	if wasmOnly {
@@ -617,21 +615,18 @@ int main(int argc,char **argv) {
 			test.Fatal(buildError)
 		}
 		for _, arguments := range [][]string{nil, {"unlimited"}, {"unlimited", "vm"}} {
-			timeoutContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			nodeArguments := append(
 				[]string{"--disable-warning=ExperimentalWarning", "../../oracle/wasi.mjs", wasm},
 				arguments...,
 			)
-			output, combinedOutputError := exec.CommandContext(
-				timeoutContext,
-				"node",
-				nodeArguments...,
-			).CombinedOutput()
-			cancel()
-			if combinedOutputError != nil || !bytes.Contains(output, []byte("0 disagreements")) {
-				test.Fatalf("wasm32 regex oracle (%v): %v\n%s", arguments, combinedOutputError, output)
+			stdout, stderr, captureError := child_guard.Capture(
+				test_deadline.Context(test),
+				exec.CommandContext(test.Context(), "node", nodeArguments...),
+			)
+			if captureError != nil || !bytes.Contains(stdout, []byte("0 disagreements")) {
+				test.Fatalf("wasm32 regex oracle (%v): %v\n%s%s", arguments, captureError, stdout, stderr)
 			}
-			test.Logf("wasm32 mode=%v %s", arguments, output)
+			test.Logf("wasm32 mode=%v %s%s", arguments, stdout, stderr)
 		}
 	}
 }
@@ -698,9 +693,7 @@ func runRegExpBytecodeRandomNodeShard(test *testing.T, unit int) {
 	if encodeError != nil {
 		test.Fatal(encodeError)
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	command := programCommand(timeoutContext, "", "node", "-e", `
+	command := programCommand(test.Context(), "", "node", "-e", `
 const cases=JSON.parse(require('fs').readFileSync(0,'utf8'));
 if(!process.version.startsWith('v24.')) throw Error('Node 24 required');
 for(const c of cases) {
@@ -711,9 +704,9 @@ for(const c of cases) {
 }
 process.stdout.write(JSON.stringify(cases));`)
 	command.Stdin = bytes.NewReader(data)
-	output, combinedOutputError := command.CombinedOutput()
-	if combinedOutputError != nil {
-		test.Fatalf("Node oracle: %v\\n%s", combinedOutputError, output)
+	output, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
+	if captureError != nil || len(stderr) != 0 {
+		test.Fatalf("Node oracle: %v\\n%s%s", captureError, output, stderr)
 	}
 	if decodeError := json.Unmarshal(output, &cases); decodeError != nil {
 		test.Fatal(decodeError)
@@ -750,34 +743,33 @@ int main(int argc, char **argv) {
 	}
 	for index, steps := range []int{2, 4} {
 		for _, limit := range []int{steps, steps - 1} {
-			timeoutContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-			command := exec.CommandContext(timeoutContext, binary, fmt.Sprint(index), fmt.Sprint(limit))
+			command := exec.CommandContext(test.Context(), binary, fmt.Sprint(index), fmt.Sprint(limit))
 			// Panic terminates before cleanup; successful cases retain leak detection.
 			if limit < steps {
 				command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0")
 			}
-			output, combinedOutputError := command.CombinedOutput()
-			cancel()
+			stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
+			output := string(stdout) + string(stderr)
 			if limit == steps {
-				if combinedOutputError != nil || string(output) != "matched 1\n" {
+				if captureError != nil || output != "matched 1\n" {
 					test.Errorf(
 						"%d instructions at limit %d: want matched 1, got exit=%v output=%q",
 						steps,
 						limit,
-						combinedOutputError,
+						captureError,
 						output,
 					)
 				}
 			} else {
 				var exit *exec.ExitError
-				if !errors.As(combinedOutputError, &exit) ||
+				if !errors.As(captureError, &exit) ||
 					exit.ExitCode() != 70 ||
-					string(output) != "adamic: panic: regexp: instruction step limit exceeded\n" {
+					output != "adamic: panic: regexp: instruction step limit exceeded\n" {
 					test.Errorf(
 						"%d instructions at limit %d: want exit 70 and step-limit diagnostic, got exit=%v output=%q",
 						steps,
 						limit,
-						combinedOutputError,
+						captureError,
 						output,
 					)
 				}

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"os"
@@ -11,6 +10,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 func TestCompilerWorkerMatchesSubprocess(test *testing.T) {
@@ -31,19 +31,18 @@ func TestCompilerWorkerMatchesSubprocess(test *testing.T) {
 		if writeError := os.WriteFile(source, []byte(program(body)), 0o600); writeError != nil {
 			test.Fatal(writeError)
 		}
-		// The reference is our own compiler. Drain both streams completely while
-		// retaining the deadline and bounded diagnostic capture.
-		timeoutContext, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-		command := exec.CommandContext(timeoutContext, engine.adamic, "c", source)
+		// The reference is our own compiler. Drain both streams completely, with bounded diagnostic capture, until it
+		// exits or the test's teardown kills it.
+		teardownContext := test_deadline.Context(test)
+		command := exec.CommandContext(test.Context(), engine.adamic, "c", source)
 		stdout, stderr := limitedBuffer{limit: 16 << 20}, limitedBuffer{limit: 16 << 20}
-		captureToError := child_guard.CaptureTo(timeoutContext, command, &stdout, &stderr)
-		cancel()
+		captureToError := child_guard.CaptureTo(teardownContext, command, &stdout, &stderr)
 		var exitError *exec.ExitError
 		if captureToError != nil && !errors.As(captureToError, &exitError) {
 			test.Fatalf("reference compiler failed: %v", captureToError)
 		}
-		if timeoutContext.Err() == context.DeadlineExceeded || stdout.exceeded || stderr.exceeded {
-			test.Fatal("reference compiler exceeded its deadline or output limit")
+		if teardownContext.Err() != nil || stdout.exceeded || stderr.exceeded {
+			test.Fatal("reference compiler killed at the test's teardown or past its output limit")
 		}
 		expected := execution{Stdout: stdout.String(), Stderr: stderr.String()}
 		if exitError != nil {

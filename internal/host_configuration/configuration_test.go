@@ -2,7 +2,6 @@ package host_configuration
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -12,7 +11,9 @@ import (
 	"strings"
 	"syscall"
 	"testing"
-	"time"
+
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 const switchName = "ADAMIC_HOST_NODE_WITHOUT_INSPECTOR"
@@ -196,9 +197,7 @@ func TestHostConfigurationScriptReaders(test *testing.T) {
 	for _, command := range [][]string{{"python3", "-B", "test_readers.py", "-v"}, {"node", "readers_test.cjs"}} {
 		test.Run(command[0], func(test *testing.T) {
 			test.Parallel()
-			timeoutContext, cancel := context.WithTimeout(test.Context(), 20*time.Second)
-			defer cancel()
-			osCommand := exec.CommandContext(timeoutContext, command[0], command[1:]...)
+			osCommand := exec.CommandContext(test.Context(), command[0], command[1:]...)
 			if command[0] == "node" {
 				// setup.sh pins tsc and its adjacent API; no npm install lives in a runner's tree.
 				tsc, lookPathError := exec.LookPath("tsc")
@@ -212,11 +211,11 @@ func TestHostConfigurationScriptReaders(test *testing.T) {
 				api := filepath.Join(filepath.Dir(tsc), "../lib/typescript.js")
 				osCommand.Env = append(os.Environ(), "CENSUS_TYPESCRIPT="+api)
 			}
-			out, combinedOutputError := osCommand.CombinedOutput()
-			if combinedOutputError != nil {
-				test.Fatalf("reader proofs: %v\n%s", combinedOutputError, out)
+			stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), osCommand)
+			if captureError != nil {
+				test.Fatalf("reader proofs: %v\n%s%s", captureError, stdout, stderr)
 			}
-			test.Logf("%s", out)
+			test.Logf("%s%s", stdout, stderr)
 		})
 	}
 }

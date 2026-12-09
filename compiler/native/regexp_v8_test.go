@@ -2,7 +2,6 @@ package native
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -10,10 +9,11 @@ import (
 	"os/exec"
 	"strings"
 	"testing"
-	"time"
 	"unicode/utf16"
 
 	regex "github.com/system-inc/adamic/internal/regexp"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // Every refusal is counted explicitly. The Go reference still runs the entire
@@ -121,18 +121,16 @@ func runRegExpBytecodeV8NodeUnit(test *testing.T, shard int, wasmOnly bool) {
 	if encodeError != nil {
 		test.Fatal(encodeError)
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
 	command := exec.CommandContext(
-		timeoutContext,
+		test.Context(),
 		"node",
 		"-e",
 		`if(!process.version.startsWith('v24.'))throw Error('Node 24 required');const cases=JSON.parse(require('fs').readFileSync(0,'utf8'));for(const c of cases){const r=new RegExp(c.pattern,c.flags+'d');r.lastIndex=c.lastIndex;const m=r.exec(String.fromCharCode(...c.input));c.expected={captures:m?Array.from(m.indices,x=>x??null):null,lastIndex:r.lastIndex,groups:m?.indices.groups??null};}process.stdout.write(JSON.stringify(cases));`,
 	)
 	command.Stdin = bytes.NewReader(data)
-	output, combinedOutputError := command.CombinedOutput()
-	if combinedOutputError != nil {
-		test.Fatalf("Node: %v\n%s", combinedOutputError, output)
+	output, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
+	if captureError != nil || len(stderr) != 0 {
+		test.Fatalf("Node: %v\n%s%s", captureError, output, stderr)
 	}
 	if decodeError := json.Unmarshal(output, &cases); decodeError != nil {
 		test.Fatal(decodeError)

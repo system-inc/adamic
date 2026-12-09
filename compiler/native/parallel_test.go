@@ -15,6 +15,8 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 func parallelHarness(test *testing.T, file string, options native_runtime.Options) string {
@@ -48,14 +50,11 @@ func parallelRun(test *testing.T, binary string, threads string, arguments ...st
 	var firstError string
 	started := time.Now()
 	for attempt := 0; attempt < runs; attempt++ {
-		timeoutContext, cancel := context.WithTimeout(context.Background(), time.Minute)
-		command := exec.CommandContext(timeoutContext, binary, arguments...)
+		command := exec.CommandContext(test.Context(), binary, arguments...)
 		command.Env = parallelEnvironment(threads, true)
 		var stdout bytes.Buffer
 		var stderr bytes.Buffer
-		command.Stdout, command.Stderr = &stdout, &stderr
-		runError := command.Run()
-		cancel()
+		runError := child_guard.CaptureTo(test_deadline.Context(test), command, &stdout, &stderr)
 		if runError != nil {
 			test.Fatalf(
 				"threads=%s attempt=%d: %v\n%s\n%s",
@@ -207,18 +206,16 @@ func TestParallelWorkerPanic(test *testing.T) {
 		test.Run(build.name, func(test *testing.T) {
 			test.Parallel()
 			binary := parallelHarness(test, "map.c", build.options)
-			timeoutContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-			defer cancel()
-			command := exec.CommandContext(timeoutContext, binary, "panic")
+			command := exec.CommandContext(test.Context(), binary, "panic")
 			command.Env = parallelEnvironment("4", false)
-			output, combinedOutputError := command.CombinedOutput()
-			failure, ok := combinedOutputError.(*exec.ExitError)
+			stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
+			failure, ok := captureError.(*exec.ExitError)
 			if !ok ||
 				failure.ExitCode() != 70 ||
-				strings.Count(string(output), "adamic: panic: worker panic\n") != 1 ||
-				strings.Contains(string(output), "Sanitizer") ||
-				!strings.HasPrefix(string(output), "before worker panic\n") {
-				test.Fatalf("got %v\n%s", combinedOutputError, output)
+				string(stdout) != "before worker panic\n" ||
+				strings.Count(string(stderr), "adamic: panic: worker panic\n") != 1 ||
+				strings.Contains(string(stderr), "Sanitizer") {
+				test.Fatalf("got %v\n%s%s", captureError, stdout, stderr)
 			}
 		})
 	}
@@ -504,39 +501,39 @@ func parallelCheckMutant(test *testing.T, name string) {
 				attempts = 3
 			}
 			for attempt := 0; attempt < attempts; attempt++ {
-				timeoutContext, cancel := context.WithTimeout(context.Background(), time.Minute)
-
 				runArguments := []string{}
 				if mutant.mode != "" {
 					runArguments = append(runArguments, mutant.mode)
 				}
-				command := exec.CommandContext(timeoutContext, binary, runArguments...)
+				command := exec.CommandContext(test.Context(), binary, runArguments...)
 				command.Env = parallelEnvironment(mutant.threads, false)
 				started := time.Now()
-				output, combinedOutputError := command.CombinedOutput()
-				timedOut := timeoutContext.Err() != nil
-				cancel()
+				teardownContext := test_deadline.Context(test)
+				stdout, stderr, captureError := child_guard.Capture(teardownContext, command)
+				output := string(stdout) + string(stderr)
+				// A run the teardown killed is a hang, and never reads as a caught mutant.
+				timedOut := teardownContext.Err() != nil
 				test.Logf("mutant attempt=%d elapsed=%s", attempt+1, time.Since(started))
-				if combinedOutputError == nil || timedOut || !strings.Contains(string(output), mutant.want) {
-					test.Fatalf("mutant not caught by %q: %v\n%s", mutant.want, combinedOutputError, output)
+				if captureError == nil || timedOut || !strings.Contains(output, mutant.want) {
+					test.Fatalf("mutant not caught by %q: %v\n%s", mutant.want, captureError, output)
 				}
 				if mutant.name == "one_worker" {
-					failure, ok := combinedOutputError.(*exec.ExitError)
+					failure, ok := captureError.(*exec.ExitError)
 					if !ok || failure.ExitCode() != -1 {
-						test.Fatalf("want harness abort, got %v\n%s", combinedOutputError, output)
+						test.Fatalf("want harness abort, got %v\n%s", captureError, output)
 					}
 				}
 				report := "harness failure"
 				if mutant.race {
 					report = "TSan data race"
-					for _, line := range strings.Split(string(output), "\n") {
+					for _, line := range strings.Split(output, "\n") {
 						if strings.Contains(line, "SUMMARY: ThreadSanitizer:") {
 							report = line
 							break
 						}
 					}
 				}
-				test.Logf("%s caught: %s (%v)", mutant.name, report, combinedOutputError)
+				test.Logf("%s caught: %s (%v)", mutant.name, report, captureError)
 			}
 		})
 	}
@@ -598,13 +595,11 @@ func parallelLeaks(
 	if goruntime.GOOS != "darwin" || (options.Sanitize || options.ThreadSanitize) {
 		return
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), time.Minute)
-	defer cancel()
 	leaksArguments := append([]string{"--atExit", "--", binary}, arguments...)
-	command := exec.CommandContext(timeoutContext, "leaks", leaksArguments...)
+	command := exec.CommandContext(test.Context(), "leaks", leaksArguments...)
 	command.Env = parallelEnvironment(threads, false)
-	if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
-		test.Fatalf("Darwin leaks, threads=%s: %v\n%s", threads, combinedOutputError, output)
+	if stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command); captureError != nil {
+		test.Fatalf("Darwin leaks, threads=%s: %v\n%s%s", threads, captureError, stdout, stderr)
 	}
 }
 

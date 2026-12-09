@@ -1,7 +1,6 @@
 package native
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"go/ast"
@@ -14,10 +13,11 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/build_cache"
 	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // The service oracle's claim is 100,000 generated requests through one instance, every response equal to Node's,
@@ -115,11 +115,13 @@ func serviceOptedIn(test *testing.T) string {
 // runServiceHost runs host over module with the original service source as its oracle, and returns its output. Module
 // "-" generates the requests and Node's responses only, writing those in span, [start, end), into directory; a module
 // serves every request, so its span must be all of them, and it writes nothing.
-func runServiceHost(repository, host, module, directory, counted, regions string, span [2]int) ([]byte, error) {
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
-	defer cancel()
+func runServiceHost(
+	test *testing.T,
+	repository, host, module, directory, counted, regions string,
+	span [2]int,
+) ([]byte, error) {
 	command := programCommand(
-		timeoutContext,
+		test.Context(),
 		repository,
 		"node",
 		"--disable-warning=ExperimentalWarning",
@@ -133,7 +135,9 @@ func runServiceHost(repository, host, module, directory, counted, regions string
 		strconv.Itoa(span[0]),
 		strconv.Itoa(span[1]),
 	)
-	return command.CombinedOutput()
+	stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
+	// Both streams, as the callers read them.
+	return append(stdout, stderr...), captureError
 }
 
 // serviceCompiledInputs keys a product the stage 0 compiler makes from the service's files, named name and built for
@@ -373,6 +377,7 @@ func wasmLeg(test *testing.T, counted string) {
 		module = "service-counted.wasm"
 	}
 	output, runServiceHostError := runServiceHost(
+		test,
 		repository,
 		filepath.Join(repository, serviceHost),
 		filepath.Join(modules, module),
@@ -411,6 +416,7 @@ func nativePart(test *testing.T, part int) {
 	directory := test.TempDir()
 	span := serviceParts[part]
 	output, runServiceHostError := runServiceHost(
+		test,
 		repository,
 		filepath.Join(repository, serviceHost),
 		"-",
@@ -464,14 +470,12 @@ func nativePart(test *testing.T, part int) {
 		)
 	}
 	binary := serviceNative(test)
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
-	defer cancel()
-	native, outputError := exec.CommandContext(timeoutContext, binary, partRequests).Output()
-	if outputError != nil {
-		if failed, ok := outputError.(*exec.ExitError); ok {
-			test.Fatalf("native service: %v\n%s", outputError, failed.Stderr)
-		}
-		test.Fatalf("native service: %v", outputError)
+	native, stderr, captureError := child_guard.Capture(
+		test_deadline.Context(test),
+		exec.CommandContext(test.Context(), binary, partRequests),
+	)
+	if captureError != nil {
+		test.Fatalf("native service: %v\n%s", captureError, stderr)
 	}
 	actualLines := strings.Split(strings.TrimSuffix(string(native), "\n"), "\n")
 	for index := span[0]; index < span[1]; index++ {
@@ -625,6 +629,7 @@ func serviceMutant(test *testing.T, name string) {
 	}
 	modules := serviceModules(test)
 	output, runServiceHostError := runServiceHost(
+		test,
 		repository,
 		filepath.Join(repository, serviceHost),
 		filepath.Join(modules, name+".wasm"),
@@ -670,7 +675,7 @@ func TestWasiServiceMutantShrunkCount(test *testing.T) {
 	directory := test.TempDir()
 	host := filepath.Join(directory, "host-shrunk.mjs")
 	writeWasiFile(test, host, shrunk)
-	output, runServiceHostError := runServiceHost(repository, host, "-", directory, "0", "0", [2]int{0, 1000})
+	output, runServiceHostError := runServiceHost(test, repository, host, "-", directory, "0", "0", [2]int{0, 1000})
 	if runServiceHostError != nil {
 		test.Fatalf("shrunk host: %v\n%s", runServiceHostError, output)
 	}

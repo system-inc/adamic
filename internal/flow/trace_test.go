@@ -1,7 +1,6 @@
 package flow
 
 import (
-	"context"
 	"fmt"
 	"maps"
 	"os"
@@ -12,10 +11,11 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/ir"
 	"github.com/system-inc/adamic/compiler/javascript"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // point is one instruction of one graph: the function (-1 for the top level) and its id.
@@ -271,24 +271,23 @@ func traced(test *testing.T, path string, watched bool) run {
 	if writeError := os.WriteFile(module, []byte(source), 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
-	// The trace keeps the whole test's five-minute limit, which a loaded gate box can need.
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
-	defer cancel()
 	command := exec.CommandContext(
-		timeoutContext,
+		test.Context(),
 		"node",
 		"--disable-warning=ExperimentalWarning",
 		setup.runner,
 		module,
 	)
 	command.Dir = filepath.Dir(path)
-	if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
-		if _, exited := combinedOutputError.(*exec.ExitError); !exited {
-			test.Fatalf("node: %v\n%s", combinedOutputError, output)
+	teardownContext := test_deadline.Context(test)
+	if stdout, stderr, captureError := child_guard.Capture(teardownContext, command); captureError != nil {
+		if _, exited := captureError.(*exec.ExitError); !exited {
+			test.Fatalf("node: %v\n%s%s", captureError, stdout, stderr)
 		}
 	}
-	if timeoutContext.Err() != nil {
-		test.Fatalf("Node trace exceeded five minutes: %v", timeoutContext.Err())
+	// A trace the teardown killed is cut short, and its events would read as the program's.
+	if teardownContext.Err() != nil {
+		test.Fatalf("Node trace killed at the test's teardown: %v", teardownContext.Err())
 	}
 	contents, readError := os.ReadFile(trace)
 	if readError != nil {

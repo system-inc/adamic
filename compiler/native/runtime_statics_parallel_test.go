@@ -1,7 +1,6 @@
 package native
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"os/exec"
@@ -13,6 +12,8 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // Each fixture has its own four-worker process and uses the same immutable runtime snapshot.
@@ -257,19 +258,17 @@ func TestRuntimeStaticsStopWholeLines(test *testing.T) {
 			library, root := staticsRaceLibrary(test, file, old, changed)
 			binary := staticsRaceFixture(test, root, library, "stop_whole_lines")
 			for attempt := 0; attempt < 3; attempt++ {
-				timeoutContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-				command := exec.CommandContext(timeoutContext, binary)
-				var errors strings.Builder
-				command.Stderr = &errors
+				command := exec.CommandContext(test.Context(), binary)
 				command.Env = append(os.Environ(), "TSAN_OPTIONS=halt_on_error=1")
-				actual, outputError := command.Output()
-				timedOut := timeoutContext.Err() != nil
-				cancel()
-				if outputError == nil ||
+				teardownContext := test_deadline.Context(test)
+				actual, stderr, captureError := child_guard.Capture(teardownContext, command)
+				// A run the teardown killed is a hang, never the stop the fixture raises.
+				timedOut := teardownContext.Err() != nil
+				if captureError == nil ||
 					timedOut ||
 					processSignal(command.ProcessState) != syscall.SIGUSR2 ||
-					errors.Len() != 0 {
-					test.Fatalf("unexpected stop: %v %s", outputError, errors.String())
+					len(stderr) != 0 {
+					test.Fatalf("unexpected stop: %v %s", captureError, stderr)
 				}
 				if mutant {
 					if len(actual) != 0 {
@@ -331,8 +330,7 @@ func staticsSignalRaceLibrary(test *testing.T, mutant bool) (string, string) {
 func staticsSignalRun(test *testing.T, binary string, worker bool, signal syscall.Signal, mutant bool) {
 	test.Helper()
 	for attempt := 0; attempt < 3; attempt++ {
-		timeoutContext, cancel := context.WithTimeout(context.Background(), 60*time.Second)
-		command := exec.CommandContext(timeoutContext, binary)
+		command := exec.CommandContext(test.Context(), binary)
 		command.Env = append(
 			os.Environ(),
 			"ADAMIC_THREADS=4",
@@ -343,33 +341,35 @@ func staticsSignalRun(test *testing.T, binary string, worker bool, signal syscal
 			command.Env = append(command.Env, "ADAMIC_STOP_WORKER=1")
 		}
 		started := time.Now()
-		output, combinedOutputError := command.CombinedOutput()
+		teardownContext := test_deadline.Context(test)
+		stdout, stderr, captureError := child_guard.Capture(teardownContext, command)
+		output := string(stdout) + string(stderr)
 		test.Logf("signal process attempt %d: %s (%d bytes)", attempt+1, time.Since(started), len(output))
-		timedOut := timeoutContext.Err() != nil
-		cancel()
-		race := strings.Contains(string(output), "WARNING: ThreadSanitizer: data race")
+		// A run the teardown killed is a hang, and never reads as a caught race or a clean stop.
+		timedOut := teardownContext.Err() != nil
+		race := strings.Contains(output, "WARNING: ThreadSanitizer: data race")
 		if mutant {
-			if combinedOutputError == nil || timedOut || !race {
-				test.Fatalf("signal mutant not caught (attempt %d): %v\n%s", attempt+1, combinedOutputError, output)
+			if captureError == nil || timedOut || !race {
+				test.Fatalf("signal mutant not caught (attempt %d): %v\n%s", attempt+1, captureError, output)
 			}
-			for _, line := range strings.Split(string(output), "\n") {
+			for _, line := range strings.Split(output, "\n") {
 				if strings.Contains(line, "SUMMARY: ThreadSanitizer:") {
 					test.Log(line)
 				}
 			}
 			continue
 		}
-		if timedOut || race || !strings.Contains(string(output), "signal worker line\n") {
-			test.Fatalf("signal fixture failed: %v\n%s", combinedOutputError, output)
+		if timedOut || race || !strings.Contains(output, "signal worker line\n") {
+			test.Fatalf("signal fixture failed: %v\n%s", captureError, output)
 		}
 		if signal == 0 {
-			if combinedOutputError != nil {
-				test.Fatalf("exit fixture failed: %v\n%s", combinedOutputError, output)
+			if captureError != nil {
+				test.Fatalf("exit fixture failed: %v\n%s", captureError, output)
 			}
 		} else {
 			status, ok := command.ProcessState.Sys().(syscall.WaitStatus)
 			if !ok || !status.Signaled() || status.Signal() != signal {
-				test.Fatalf("wanted signal %d, got %v\n%s", signal, combinedOutputError, output)
+				test.Fatalf("wanted signal %d, got %v\n%s", signal, captureError, output)
 			}
 		}
 	}
@@ -517,14 +517,12 @@ func staticsCompile(test *testing.T, tool string, arguments ...string) {
 	test.Helper()
 	started := time.Now()
 	defer func() { test.Logf("%s compile/link: %s", tool, time.Since(started)) }()
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-	defer cancel()
-	command := exec.CommandContext(timeoutContext, tool, arguments...)
+	command := exec.CommandContext(test.Context(), tool, arguments...)
 	if strings.HasPrefix(filepath.Base(tool), "clang") {
-		command = productCompilerCommand(test, timeoutContext, tool, arguments...)
+		command = productCompilerCommand(test, test.Context(), tool, arguments...)
 	}
-	if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
-		test.Fatalf("fixture and mutant must compile: %v\n%s", combinedOutputError, output)
+	if stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command); captureError != nil {
+		test.Fatalf("fixture and mutant must compile: %v\n%s%s", captureError, stdout, stderr)
 	}
 }
 
@@ -613,8 +611,7 @@ func staticsRaceRun(test *testing.T, binary string, mutant bool) {
 	// Repeat both positive and negative observations. A crash, timeout or compiler
 	// error is never accepted as evidence of catching a race mutant.
 	for attempt := 0; attempt < 3; attempt++ {
-		timeoutContext, cancel := context.WithTimeout(context.Background(), 60*time.Second)
-		command := exec.CommandContext(timeoutContext, binary)
+		command := exec.CommandContext(test.Context(), binary)
 		var env []string
 		for _, entry := range os.Environ() {
 			if !strings.HasPrefix(entry, "ADAMIC_THREADS=") &&
@@ -631,21 +628,23 @@ func staticsRaceRun(test *testing.T, binary string, mutant bool) {
 			"ADAMIC_TSGO_TIMING=1",
 			"ADAMIC_TSGO_PROFILE=1",
 		)
-		output, combinedOutputError := command.CombinedOutput()
-		timedOut := timeoutContext.Err() != nil
-		cancel()
-		race := strings.Contains(string(output), "WARNING: ThreadSanitizer: data race")
+		teardownContext := test_deadline.Context(test)
+		stdout, stderr, captureError := child_guard.Capture(teardownContext, command)
+		output := string(stdout) + string(stderr)
+		// A run the teardown killed is a hang, and never reads as a caught race or a clean run.
+		timedOut := teardownContext.Err() != nil
+		race := strings.Contains(output, "WARNING: ThreadSanitizer: data race")
 		if mutant {
-			if combinedOutputError == nil || timedOut || !race {
-				test.Fatalf("race mutant was not caught (attempt %d): %v\n%s", attempt+1, combinedOutputError, output)
+			if captureError == nil || timedOut || !race {
+				test.Fatalf("race mutant was not caught (attempt %d): %v\n%s", attempt+1, captureError, output)
 			}
-			for _, line := range strings.Split(string(output), "\n") {
+			for _, line := range strings.Split(output, "\n") {
 				if strings.Contains(line, "SUMMARY: ThreadSanitizer:") {
 					test.Log(line)
 				}
 			}
-		} else if combinedOutputError != nil || race || !strings.Contains(string(output), "runtime statics clean\n") {
-			test.Fatalf("fixture failed (attempt %d): %v\n%s", attempt+1, combinedOutputError, output)
+		} else if captureError != nil || race || !strings.Contains(output, "runtime statics clean\n") {
+			test.Fatalf("fixture failed (attempt %d): %v\n%s", attempt+1, captureError, output)
 		}
 	}
 }

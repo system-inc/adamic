@@ -2,7 +2,6 @@ package native
 
 import (
 	"bytes"
-	"context"
 	"crypto/sha256"
 	"errors"
 	"fmt"
@@ -23,6 +22,8 @@ import (
 	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/compiler/toolchain"
 	"github.com/system-inc/adamic/internal/wasitest"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // Not parallel: this opt-in integration probe builds one complete runtime and runs a request
@@ -321,14 +322,13 @@ func writeWasiFile(test *testing.T, path, contents string) {
 
 func wasiCommand(test *testing.T, directory, name string, arguments ...string) []byte {
 	test.Helper()
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-	defer cancel()
-	command := programCommand(timeoutContext, directory, name, arguments...)
-	output, combinedOutputError := command.CombinedOutput()
-	if combinedOutputError != nil {
-		test.Fatalf("%s %v: %v\n%s", name, arguments, combinedOutputError, output)
+	command := programCommand(test.Context(), directory, name, arguments...)
+	stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
+	if captureError != nil {
+		test.Fatalf("%s %v: %v\n%s%s", name, arguments, captureError, stdout, stderr)
 	}
-	return output
+	// What the command said, both streams, as its callers have always read it.
+	return append(stdout, stderr...)
 }
 
 type wasiObservation struct {
@@ -338,17 +338,15 @@ type wasiObservation struct {
 
 func observeWasi(test *testing.T, directory, name string, arguments ...string) wasiObservation {
 	test.Helper()
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	command := programCommand(timeoutContext, directory, name, arguments...)
+	command := programCommand(test.Context(), directory, name, arguments...)
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
-	command.Stdout, command.Stderr = &stdout, &stderr
-	runError := command.Run()
+	teardownContext := test_deadline.Context(test)
+	runError := child_guard.CaptureTo(teardownContext, command, &stdout, &stderr)
 	exit := 0
 	if runError != nil {
 		var failed *exec.ExitError
-		if !errors.As(runError, &failed) || timeoutContext.Err() != nil {
+		if !errors.As(runError, &failed) || teardownContext.Err() != nil {
 			test.Fatalf("%s %v: %v", name, arguments, runError)
 		}
 		exit = failed.ExitCode()
