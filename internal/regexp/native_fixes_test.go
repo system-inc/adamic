@@ -2,14 +2,14 @@ package regexp
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"os/exec"
 	"testing"
-	"time"
 	"unicode/utf16"
+
+	"github.com/system-inc/adamic/testing/child_guard"
 )
 
 func TestLegacyClassOctalNode(test *testing.T) {
@@ -75,22 +75,20 @@ func compareSyntaxCases(test *testing.T, cases []oracleCase) {
 	if encodeError != nil {
 		test.Fatal(encodeError)
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
 	command := exec.CommandContext(
-		timeoutContext,
+		test.Context(),
 		"node",
 		"-e",
 		`process.stdout.write(JSON.stringify(JSON.parse(require('fs').readFileSync(0,'utf8')).map(c=>{try{new RegExp(c.Pattern,c.Flags);return true}catch(e){if(!(e instanceof SyntaxError))throw e;return false}})))`,
 	)
 	command.Stdin = bytes.NewReader(input)
-	out, combinedOutputError := command.CombinedOutput()
-	if combinedOutputError != nil {
-		test.Fatalf("Node: %v %s", combinedOutputError, out)
+	out, stderr, captureError := child_guard.Capture(test.Context(), command)
+	if captureError != nil {
+		test.Fatalf("Node: %v %s%s", captureError, out, stderr)
 	}
 	var valid []bool
 	if decodeError := json.Unmarshal(out, &valid); decodeError != nil {
-		test.Fatal(decodeError)
+		test.Fatalf("%v\n%s%s", decodeError, out, stderr)
 	}
 	if len(valid) != len(cases) {
 		test.Fatal("Node answer count")

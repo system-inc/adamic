@@ -1,13 +1,12 @@
 package meter
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/toolchain"
+	"github.com/system-inc/adamic/testing/child_guard"
 )
 
 // Keep these Python suites in the Go gate too. Their local fixtures include Go
@@ -35,17 +34,15 @@ func TestNodeReadinessPython(test *testing.T) {
 
 func runPython(test *testing.T, module string) {
 	test.Helper()
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 180*time.Second)
-	defer cancel()
 	path := filepath.Join(test.TempDir(), "python.log")
 	log, createError := os.Create(path)
 	if createError != nil {
 		test.Fatal(createError)
 	}
-	command := toolchain.CommandContextIn(timeoutContext, ".", "python3", "-E", "-S", "-B", "-m", "unittest", module)
+	command := toolchain.CommandContextIn(test.Context(), ".", "python3", "-E", "-S", "-B", "-m", "unittest", module)
 	command.Env = append(command.Env, "PYTHONDONTWRITEBYTECODE=1")
-	command.Stdout, command.Stderr = log, log
-	runError := command.Run()
+	// Both streams are copied into the one log as they arrive, as unittest's two streams went to it before.
+	runError := child_guard.CaptureTo(test.Context(), command, log, log)
 	if closeError := log.Close(); closeError != nil {
 		test.Fatal(closeError)
 	}

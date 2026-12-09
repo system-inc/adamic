@@ -1,11 +1,10 @@
 package javascript
 
 import (
-	"context"
 	"github.com/system-inc/adamic/compiler/ir"
+	"github.com/system-inc/adamic/testing/child_guard"
 	"os/exec"
 	"testing"
-	"time"
 )
 
 func TestNodeGlobalUseMatchesOnlyNodeGlobals(test *testing.T) {
@@ -53,17 +52,20 @@ console.log(adamicCall(adamicCallee(own,'run'),[41]));
 const inherited=Object.create({run:(receiver,value)=>receiver.base+value}); inherited.base=2;
 console.log(adamicCall(adamicCallee(inherited,'run'),[40]));
 `
-			timeoutContext, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-			defer cancel()
-			output, combinedOutputError := exec.CommandContext(
-				timeoutContext,
+			stdout, stderr, captureError := child_guard.Capture(test.Context(), exec.CommandContext(
+				test.Context(),
 				"node",
 				"--input-type=module",
 				"-e",
 				code,
-			).CombinedOutput()
-			if combinedOutputError != nil || string(output) != "42\n42\n" {
-				test.Fatalf("Workers method dispatch without Node globals: %v\n%s", combinedOutputError, output)
+			))
+			if captureError != nil || string(stdout) != "42\n42\n" || len(stderr) != 0 {
+				test.Fatalf(
+					"Workers method dispatch without Node globals: %v\nstdout %q\nstderr %q",
+					captureError,
+					stdout,
+					stderr,
+				)
 			}
 		})
 	}

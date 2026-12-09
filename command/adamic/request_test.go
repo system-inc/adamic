@@ -1,17 +1,16 @@
 package main
 
 import (
-	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/lower"
 	"github.com/system-inc/adamic/compiler/native"
 	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/testing/child_guard"
 )
 
 func requestSource(test *testing.T, source string) string {
@@ -141,10 +140,8 @@ func TestWasiRequest(test *testing.T) {
 			if code := run([]string{"build", "--target", "wasm32-wasi", source, "-o", output, "--count"}); code != 0 {
 				test.Fatalf("build returned %d", code)
 			}
-			timeoutContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-			defer cancel()
 			command := exec.CommandContext(
-				timeoutContext,
+				test.Context(),
 				"node",
 				"--disable-warning=ExperimentalWarning",
 				"testdata/wasi/request-host.mjs",
@@ -152,11 +149,11 @@ func TestWasiRequest(test *testing.T) {
 				source,
 				filepath.Join(test.TempDir(), "stdout"),
 			)
-			if result, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
-				test.Fatalf("request host: %v\n%s", combinedOutputError, result)
-			} else {
-				test.Log(string(result))
+			stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
+			if captureError != nil {
+				test.Fatalf("request host: %v\n%s%s", captureError, stdout, stderr)
 			}
+			test.Logf("%s%s", stdout, stderr)
 		})
 	}
 }
@@ -230,18 +227,16 @@ func TestWasiRequestThrows(test *testing.T) {
 	if code := run([]string{"build", "--target", "wasm32-wasi", source, "-o", output}); code != 0 {
 		test.Fatalf("build returned %d", code)
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
 	command := exec.CommandContext(
-		timeoutContext,
+		test.Context(),
 		"node",
 		"--disable-warning=ExperimentalWarning",
 		"testdata/wasi/throw-host.mjs",
 		output,
 	)
-	result, combinedOutputError := command.CombinedOutput()
-	exit, ok := combinedOutputError.(*exec.ExitError)
-	if !ok || exit.ExitCode() != 70 || string(result) != "adamic: panic: Error: boundary\n" {
-		test.Fatalf("uncaught handler exception: %v, %q", combinedOutputError, result)
+	stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
+	exit, ok := captureError.(*exec.ExitError)
+	if !ok || exit.ExitCode() != 70 || len(stdout) != 0 || string(stderr) != "adamic: panic: Error: boundary\n" {
+		test.Fatalf("uncaught handler exception: %v, stdout %q, stderr %q", captureError, stdout, stderr)
 	}
 }

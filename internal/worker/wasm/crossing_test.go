@@ -1,14 +1,14 @@
 package wasm
 
 import (
-	"context"
+	"errors"
 	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/testing/child_guard"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 )
 
 // Not parallel: full lifetime checks and independent mutant processes share the toolchain.
@@ -178,10 +178,8 @@ encoder0.offset += 8;`, "compare", "recordValue input bytes differ"},
 					test.Fatal(writeError)
 				}
 			}
-			timeoutContext, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-			defer cancel()
 			command := exec.CommandContext(
-				timeoutContext,
+				test.Context(),
 				"node",
 				filepath.Join(root, "internal/worker/wasm/crossing-harness.mjs"),
 				directory,
@@ -189,11 +187,11 @@ encoder0.offset += 8;`, "compare", "recordValue input bytes differ"},
 				filepath.Join(scratch, "crossing.mjs"),
 				mutant.mode,
 			)
-			output, combinedOutputError := command.CombinedOutput()
-			if combinedOutputError == nil ||
-				timeoutContext.Err() != nil ||
-				!strings.Contains(string(output), mutant.diagnosis) {
-				test.Fatalf("mutant must fail its intended check: %v\n%s", combinedOutputError, output)
+			stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
+			output := append(stdout, stderr...)
+			var exited *exec.ExitError
+			if !errors.As(captureError, &exited) || !strings.Contains(string(output), mutant.diagnosis) {
+				test.Fatalf("mutant must fail its intended check: %v\n%s", captureError, output)
 			}
 			test.Logf("caught %s: %s", mutant.name, mutant.diagnosis)
 		})

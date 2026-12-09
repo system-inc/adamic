@@ -2,16 +2,15 @@ package regexp
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"os/exec"
 	"reflect"
 	"sync/atomic"
 	"testing"
-	"time"
 	"unicode/utf16"
 
 	"github.com/system-inc/adamic/compiler/toolchain"
+	"github.com/system-inc/adamic/testing/child_guard"
 )
 
 // These cases combine features that the extracted test262 executions seldom combine.
@@ -110,9 +109,7 @@ func oct6NodeLoops(test *testing.T, loops []oct6Loop) [][]executionResult {
 	if pathError != nil {
 		test.Fatalf("Node loop oracle: %v", pathError)
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	command := exec.CommandContext(timeoutContext, node, "-e", `
+	command := exec.CommandContext(test.Context(), node, "-e", `
 if(!process.version.startsWith('v24.'))throw Error('Node 24 required');
 const cases=JSON.parse(require('fs').readFileSync(0,'utf8'));
 const results=cases.map(c=>{
@@ -131,13 +128,13 @@ const results=cases.map(c=>{
 });process.stdout.write(JSON.stringify(results));`)
 	command.Env = toolchain.Environment()
 	command.Stdin = bytes.NewReader(data)
-	output, combinedOutputError := command.CombinedOutput()
-	if combinedOutputError != nil {
-		test.Fatalf("Node loop oracle: %v\n%s", combinedOutputError, output)
+	output, stderr, captureError := child_guard.Capture(test.Context(), command)
+	if captureError != nil {
+		test.Fatalf("Node loop oracle: %v\n%s%s", captureError, output, stderr)
 	}
 	var results [][]executionResult
 	if decodeError := json.Unmarshal(output, &results); decodeError != nil {
-		test.Fatal(decodeError)
+		test.Fatalf("%v\n%s%s", decodeError, output, stderr)
 	}
 	if len(results) != len(loops) {
 		test.Fatal("Node loop result count")
