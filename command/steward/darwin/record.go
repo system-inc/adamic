@@ -12,8 +12,12 @@ import (
 	"github.com/system-inc/steward-go/source/steward"
 
 	"github.com/system-inc/adamic/command/steward/gate"
+	"github.com/system-inc/adamic/command/steward/gate/executors"
 	"github.com/system-inc/adamic/internal/reads_lines"
 )
+
+// darwinExecutor is the executor executors.txt gives the darwin leg's paths: what a pool Mac's leg tests.
+const darwinExecutor = "darwin"
 
 // DarwinName is the Darwin step's name, as the report, explain and --step say it.
 const DarwinName = "Darwin"
@@ -81,7 +85,7 @@ func Darwin(stepContext *steward.Context) error {
 	if changeError != nil {
 		return changeError
 	}
-	rules, found, policyError := gate.ReadPolicy(change, reads_lines.ExecutorsPath, parseExecutorRules)
+	policy, found, policyError := gate.ReadPolicy(change, reads_lines.ExecutorsPath, executors.Parse)
 	if policyError != nil {
 		return policyError
 	}
@@ -94,7 +98,7 @@ func Darwin(stepContext *steward.Context) error {
 			fmt.Sprintf("the paths %s changes from %s can't be read: %v", change.Candidate, change.Base, changesError),
 		)
 	}
-	named := askedPaths(rules, changes)
+	named := askedPaths(policy, changes)
 	if len(named) == 0 {
 		return steward.Skip("no darwin path in this change")
 	}
@@ -111,7 +115,7 @@ func Darwin(stepContext *steward.Context) error {
 			"tools and none can be judged; declare them at the base", change.Base, ToolsPath))
 	}
 	root := stepContext.WorkingDirectory
-	digest, digestError := pathsDigest(root, change.Candidate, rules, stepGoList(stepContext))
+	digest, digestError := pathsDigest(root, change.Candidate, policy, stepGoList(stepContext))
 	if digestError != nil {
 		if stepContext.Err() != nil {
 			return digestError
@@ -167,25 +171,25 @@ func recordMissing(why string) error {
 // and the units listing leaves the step out. A base executors.txt that doesn't parse, or a history that can't be read,
 // is the refusal gate.ReadPolicy answers, as it is for the step.
 func DarwinAsked(change gate.Change, changes []gate.ChangedPath) (bool, error) {
-	rules, found, policyError := gate.ReadPolicy(change, reads_lines.ExecutorsPath, parseExecutorRules)
+	policy, found, policyError := gate.ReadPolicy(change, reads_lines.ExecutorsPath, executors.Parse)
 	if policyError != nil {
 		return false, policyError
 	}
-	return found && len(askedPaths(rules, changes)) > 0, nil
+	return found && len(askedPaths(policy, changes)) > 0, nil
 }
 
 // askedPaths are the paths the change touches, at the base and at the candidate, whose first rule is darwin, sorted;
 // and executors.txt itself when the change touches it and the base's rules name darwin, since a change to the rules
 // runs every executor they name, as run.py's cover runs them, so the rules can't quietly lose a darwin path.
-func askedPaths(rules []executorRule, changes []gate.ChangedPath) []string {
+func askedPaths(policy executors.Policy, changes []gate.ChangedPath) []string {
 	touched := map[string]bool{}
 	for _, changed := range changes {
 		for _, touchedPath := range []string{changed.BasePath, changed.CandidatePath} {
 			if touchedPath == "" {
 				continue
 			}
-			if firstExecutor(rules, touchedPath) == darwinExecutor ||
-				(touchedPath == reads_lines.ExecutorsPath && namesDarwin(rules)) {
+			if policy.FirstExecutor(touchedPath) == darwinExecutor ||
+				(touchedPath == reads_lines.ExecutorsPath && policy.Names(darwinExecutor)) {
 				touched[touchedPath] = true
 			}
 		}

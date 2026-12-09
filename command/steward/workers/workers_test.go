@@ -3,6 +3,7 @@ package workers
 import (
 	"context"
 	"errors"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -11,6 +12,7 @@ import (
 	"github.com/system-inc/steward-go/source/steward"
 
 	"github.com/system-inc/adamic/command/steward/gate"
+	"github.com/system-inc/adamic/command/steward/gate/executors"
 	"github.com/system-inc/adamic/command/steward/gate/gate_fixture"
 	"github.com/system-inc/adamic/internal/reads_lines"
 )
@@ -310,20 +312,28 @@ func TestWorkersSkipsAChangeThatGivesItNoWork(test *testing.T) {
 	}
 }
 
-// A base executors.txt that doesn't parse is the gate's to fix, never the change's, so the run is Refused, exit 2, even
-// when the candidate fixes it. Mutant: a rule line with no glob skipped, and the change is judged by the rest.
-func TestWorkersRefusesABaseRuleThatDoesntParse(test *testing.T) {
+// A base executors.txt that doesn't parse, in any of the shapes executors.Parse refuses, is the gate's to fix, never
+// the change's, so the run is Refused, exit 2, saying Parse's own words, even when the candidate fixes it. Mutant: a
+// rule line with no glob skipped, and the change is judged by the rest.
+func TestWorkersRefusesABaseExecutorsFileThatDoesntParse(test *testing.T) {
 	test.Parallel()
 	made := gate_fixture.NewRepository(test)
-	base := made.Commit(fixtureTree(fixtureRules + "workers\n"))
-	candidate := made.Commit(map[string]string{
-		reads_lines.ExecutorsPath: fixtureRules,
-		verifyScript:              failingScript,
-	})
-	run := verifyWorkers(made, base, candidate, noTools(test))
-	if run.ExitCode != 2 || !strings.Contains(run.StandardError, "doesn't parse") ||
-		!strings.Contains(run.StandardError, "names an executor and no glob") {
-		test.Errorf("verify exited %d, want 2 saying the base's rules don't parse\n%s", run.ExitCode, run.Said())
+	for _, shape := range slices.Sorted(maps.Keys(gate_fixture.UnparsedExecutors)) {
+		unparsed := fixtureRules + gate_fixture.UnparsedExecutors[shape]
+		_, parseError := executors.Parse([]byte(unparsed))
+		if parseError == nil {
+			test.Fatalf("%s: executors.Parse read %q", shape, unparsed)
+		}
+		base := made.Commit(fixtureTree(unparsed))
+		candidate := made.Commit(map[string]string{
+			reads_lines.ExecutorsPath: fixtureRules,
+			verifyScript:              failingScript,
+		})
+		run := verifyWorkers(made, base, candidate, noTools(test))
+		if run.ExitCode != 2 || !strings.Contains(run.StandardError, "doesn't parse") ||
+			!strings.Contains(run.StandardError, parseError.Error()) {
+			test.Errorf("%s: verify exited %d, want 2 saying %q\n%s", shape, run.ExitCode, parseError, run.Said())
+		}
 	}
 }
 
@@ -355,11 +365,11 @@ func TestWorkersIsNotNowOnABoxWithoutNode(test *testing.T) {
 // for the suite when the rules name workers, and for nothing when they don't.
 func TestWorkersSelectsEachPathByItsFirstRule(test *testing.T) {
 	test.Parallel()
-	rules, parseError := parseExecutorRules([]byte(fixtureRules))
+	rules, parseError := executors.Parse([]byte(fixtureRules))
 	if parseError != nil {
 		test.Fatal(parseError)
 	}
-	harnesses, harnessError := parseExecutorRules([]byte(harnessRules))
+	harnesses, harnessError := executors.Parse([]byte(harnessRules))
 	if harnessError != nil {
 		test.Fatal(harnessError)
 	}
@@ -368,7 +378,7 @@ func TestWorkersSelectsEachPathByItsFirstRule(test *testing.T) {
 	}
 	for _, example := range []struct {
 		name    string
-		rules   []executorRule
+		rules   executors.Policy
 		changes []gate.ChangedPath
 		want    selection
 	}{
@@ -399,18 +409,18 @@ func TestWorkersSelectsEachPathByItsFirstRule(test *testing.T) {
 	}
 }
 
-// The rules are read as run.py's executorMap reads them: comments, modes, reads lines and a-check exemptions are no
-// rules, each rule is its first two words in file order, and a glob's * spans directories. A rule line with no glob,
-// or a glob that can't be matched, doesn't parse.
+// The rules are read as run.py's executorMap reads them (executors.Parse): comments, modes, an allow line, reads lines
+// and a-check exemptions are no rules, each rule is its two words in file order, and a glob's * spans directories, so
+// markdown under workers is inert's and a deep harness bench-workers'.
 func TestWorkersReadsExecutorRulesAsRunPyDoes(test *testing.T) {
 	test.Parallel()
-	rules, parseError := parseExecutorRules([]byte(fixtureRules))
+	policy, parseError := executors.Parse([]byte(fixtureRules))
 	if parseError != nil {
 		test.Fatal(parseError)
 	}
 	var got []string
-	for _, rule := range rules {
-		got = append(got, rule.executor+" "+rule.glob)
+	for _, rule := range policy.Rules {
+		got = append(got, rule.Executor+" "+rule.Glob)
 	}
 	want := []string{"inert *.md", "workers workers/*", "bench-workers bench/workers/*.mjs", "inert bench/*"}
 	if !slices.Equal(got, want) {
@@ -423,28 +433,8 @@ func TestWorkersReadsExecutorRulesAsRunPyDoes(test *testing.T) {
 		"bench/workers/config.capnp":  "inert",
 		"cloud/x.txt":                 "",
 	} {
-		if got := firstExecutor(rules, changedPath); got != wantExecutor {
-			test.Errorf("firstExecutor(%q) = %q, want %q", changedPath, got, wantExecutor)
+		if got := policy.FirstExecutor(changedPath); got != wantExecutor {
+			test.Errorf("FirstExecutor(%q) = %q, want %q", changedPath, got, wantExecutor)
 		}
 	}
-	for content, wantSaid := range map[string]string{
-		"inert *.md\nworkers\n":    "line 2, \"workers\", names an executor and no glob",
-		"workers workers/[x\n":     "line 1's glob \"workers/[x\" can't be matched",
-		"  # indented comment\n":   "",
-		"mode report\nreads a b\n": "",
-	} {
-		_, contentError := parseExecutorRules([]byte(content))
-		gotSaid := errorText(contentError)
-		if !strings.Contains(gotSaid, wantSaid) || (wantSaid == "") != (gotSaid == "") {
-			test.Errorf("parseExecutorRules(%q) said %q, want %q", content, gotSaid, wantSaid)
-		}
-	}
-}
-
-// errorText is an error's words, "" for none.
-func errorText(failure error) string {
-	if failure == nil {
-		return ""
-	}
-	return failure.Error()
 }

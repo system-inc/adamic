@@ -16,6 +16,7 @@ import (
 	"github.com/system-inc/steward-go/source/steward"
 
 	"github.com/system-inc/adamic/command/steward/gate"
+	"github.com/system-inc/adamic/command/steward/gate/executors"
 	"github.com/system-inc/adamic/command/steward/gate/gate_fixture"
 	"github.com/system-inc/adamic/internal/reads_lines"
 )
@@ -428,6 +429,31 @@ func TestDarwinRefusesABaseThatDoesntDeclareTheMacsTools(test *testing.T) {
 		if run.ExitCode != 2 || !strings.Contains(run.StandardError, example.says) {
 			test.Errorf("%s: verify exited %d, want 2 saying %q\n%s", example.name, run.ExitCode, example.says,
 				run.Said())
+		}
+	}
+}
+
+// A base executors.txt that doesn't parse, in any of the shapes executors.Parse refuses, is the gate's to fix, never
+// the change's, so the run is Refused, exit 2, saying Parse's own words, before anything is listed, even when the
+// candidate fixes it. Mutant: a rule line with a word past its glob read by its first two words, and the run lists
+// the closure.
+func TestDarwinRefusesABaseExecutorsFileThatDoesntParse(test *testing.T) {
+	test.Parallel()
+	for _, shape := range slices.Sorted(maps.Keys(gate_fixture.UnparsedExecutors)) {
+		unparsed := standinRules + gate_fixture.UnparsedExecutors[shape]
+		_, parseError := executors.Parse([]byte(unparsed))
+		if parseError == nil {
+			test.Fatalf("%s: executors.Parse read %q", shape, unparsed)
+		}
+		made, base := recordsBase(test, map[string]string{reads_lines.ExecutorsPath: unparsed})
+		candidate := made.Commit(map[string]string{
+			"internal/apple/apple.go": appleEdit["internal/apple/apple.go"],
+			reads_lines.ExecutorsPath: standinRules,
+		})
+		run := verifyDarwin(made, base, candidate, noTools(test), test.TempDir())
+		if run.ExitCode != 2 || !strings.Contains(run.StandardError, "doesn't parse") ||
+			!strings.Contains(run.StandardError, parseError.Error()) {
+			test.Errorf("%s: verify exited %d, want 2 saying %q\n%s", shape, run.ExitCode, parseError, run.Said())
 		}
 	}
 }

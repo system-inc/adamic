@@ -17,6 +17,7 @@ import (
 	"github.com/system-inc/steward-go/source/steward"
 
 	"github.com/system-inc/adamic/command/steward/gate"
+	"github.com/system-inc/adamic/command/steward/gate/executors"
 	"github.com/system-inc/adamic/internal/reads_lines"
 )
 
@@ -88,7 +89,7 @@ func Workers(stepContext *steward.Context) error {
 	if changeError != nil {
 		return changeError
 	}
-	rules, found, policyError := gate.ReadPolicy(change, reads_lines.ExecutorsPath, parseExecutorRules)
+	policy, found, policyError := gate.ReadPolicy(change, reads_lines.ExecutorsPath, executors.Parse)
 	if policyError != nil {
 		return policyError
 	}
@@ -101,7 +102,7 @@ func Workers(stepContext *steward.Context) error {
 			fmt.Sprintf("the paths %s changes from %s can't be read: %v", change.Candidate, change.Base, changesError),
 		)
 	}
-	work := selectWork(rules, changes)
+	work := selectWork(policy, changes)
 	if work.empty() {
 		return steward.Skip("no workers or bench-workers path in this change")
 	}

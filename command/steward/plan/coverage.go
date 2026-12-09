@@ -10,6 +10,7 @@ import (
 	"github.com/system-inc/steward-go/source/report"
 
 	"github.com/system-inc/adamic/command/steward/gate"
+	"github.com/system-inc/adamic/command/steward/gate/executors"
 	"github.com/system-inc/adamic/command/steward/renames"
 	"github.com/system-inc/adamic/internal/compiler_census"
 	"github.com/system-inc/adamic/internal/reads_lines"
@@ -67,9 +68,9 @@ func checkCoverage(judged judged) (outcome, error) {
 	if baseEmbeddedError != nil {
 		return outcome{}, fmt.Errorf("listing the files the base's packages embed: %w", baseEmbeddedError)
 	}
-	rules, enforced, rulesError := executorPolicyIn(judged.git, baseTree)
-	if rulesError != nil {
-		return outcome{}, rulesError
+	policy, policyError := executorPolicyIn(judged.git, baseTree)
+	if policyError != nil {
+		return outcome{}, policyError
 	}
 	found := outcome{message: coverageMessage}
 	uncovered := map[string]bool{}
@@ -78,7 +79,7 @@ func checkCoverage(judged judged) (outcome, error) {
 	for _, changed := range judged.changes {
 		if changed.CandidatePath != "" {
 			if _, owned := packageOwner(candidatePackages, candidateEmbedded, changed.CandidatePath); !owned &&
-				!covered(rules, changed.CandidatePath) {
+				!covered(policy, changed.CandidatePath) {
 				uncovered[changed.CandidatePath] = true
 			}
 		}
@@ -87,7 +88,7 @@ func checkCoverage(judged judged) (outcome, error) {
 		}
 		owner, owned := packageOwner(basePackages, baseEmbedded, changed.BasePath)
 		if !owned {
-			if !covered(rules, changed.BasePath) {
+			if !covered(policy, changed.BasePath) {
 				uncovered[changed.BasePath] = true
 			}
 			continue
@@ -112,7 +113,7 @@ func checkCoverage(judged judged) (outcome, error) {
 			Message: "no package owns it at the candidate, or at the base for a path the change deleted, and no " +
 				"rule of the base's " + reads_lines.ExecutorsPath + " covers it",
 		}
-		if !enforced {
+		if !policy.Enforced() {
 			finding.Message += "; the base's `mode report` records it without failing"
 			found.notes = append(found.notes, finding)
 			continue
@@ -159,11 +160,8 @@ func packageFile(directory string) *string {
 }
 
 // covered says a path is the compiler map, or a rule's glob matches it.
-func covered(rules []executorRule, changedPath string) bool {
-	if changedPath == compiler_census.MapPath {
-		return true
-	}
-	return slices.ContainsFunc(rules, func(rule executorRule) bool { return fnmatch(rule.glob, changedPath) })
+func covered(policy executors.Policy, changedPath string) bool {
+	return changedPath == compiler_census.MapPath || policy.FirstExecutor(changedPath) != ""
 }
 
 // packageOwner is the package a path belongs to among packages, package directories relative to the root, in
@@ -183,69 +181,16 @@ func packageOwner(packages map[string]bool, embedded map[string]string, owned st
 	return owner, isOwned
 }
 
-// executorRule is one executor rule of an executors.txt: the step that reads the paths it matches, and its glob.
-type executorRule struct {
-	executor string
-	glob     string
-}
-
-// executorModes are the words a `mode` line of executors.txt may say: enforce and report are coverage's, and
-// guard-reads turns on the reads guard.
-var executorModes = []string{"enforce", "report", "guard-reads"}
-
-// executorPolicyIn is what coverage reads of the executors.txt a tree's entries hold: its executor rules in file order,
-// none when it holds none, and whether it enforces coverage, true unless a `mode report` line says otherwise. Each
-// line run.py's executorMap reads as a rule is one, but the reads lines and the a-check exemptions, which name .a
-// files that aren't Adamic programs and cover nothing.
-//
-// A file that says nothing sure is an error, which Plan ends refused, since the gate then has no policy to judge by
-// and a change can't fix its base's: a rule line that isn't an executor and a glob, as two words, which run.py's
-// executorMap crashes on or reads only in part; a `mode` line that isn't one known mode; and `mode enforce` beside
-// `mode report`.
-func executorPolicyIn(git renames.Git, entries []treeEntry) ([]executorRule, bool, error) {
+// executorPolicyIn is the executor policy of the executors.txt a tree's entries hold, as executors.Parse reads it: its
+// executor rules in file order, none when it holds none, and its modes, so coverage is enforced unless a `mode report`
+// line says otherwise. A file that says nothing sure is an error, which Plan ends refused, since the gate then has no
+// policy to judge by and a change can't fix its base's.
+func executorPolicyIn(git renames.Git, entries []treeEntry) (executors.Policy, error) {
 	content, readError := executorsIn(git, entries)
 	if readError != nil {
-		return nil, false, readError
+		return executors.Policy{}, readError
 	}
-	var rules []executorRule
-	modes := map[string]bool{}
-	number := 0
-	for line := range strings.Lines(string(content)) {
-		number++
-		fields := strings.Fields(line)
-		place := fmt.Sprintf("%s:%d", reads_lines.ExecutorsPath, number)
-		switch {
-		case len(fields) == 0 || strings.HasPrefix(fields[0], "#") || reads_lines.IsReadsLine(line):
-			// A blank line, a comment, an allow line or a reads line, none of them coverage's.
-		case fields[0] == "mode":
-			if len(fields) != 2 || !slices.Contains(executorModes, fields[1]) {
-				return nil, false, fmt.Errorf(
-					"%s holds %q, not a mode line: a mode line is `mode` and one of %s",
-					place,
-					strings.TrimSpace(line),
-					strings.Join(executorModes, ", "),
-				)
-			}
-			modes[fields[1]] = true
-		case len(fields) != 2:
-			return nil, false, fmt.Errorf(
-				"%s holds %q, not a rule: a rule is an executor and one glob, two words",
-				place,
-				strings.TrimSpace(line),
-			)
-		case fields[0] == "a-check-exempt":
-			// An exemption from the a-check, which covers nothing.
-		default:
-			rules = append(rules, executorRule{executor: fields[0], glob: fields[1]})
-		}
-	}
-	if modes["enforce"] && modes["report"] {
-		return nil, false, fmt.Errorf(
-			"%s says both `mode enforce` and `mode report`, so whether coverage fails is unsaid",
-			reads_lines.ExecutorsPath,
-		)
-	}
-	return rules, !modes["report"], nil
+	return executors.Parse(content)
 }
 
 // executorsIn is the executors.txt a tree's entries hold, nil when they hold none, and an error when the tree records

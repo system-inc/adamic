@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/system-inc/adamic/command/steward/gate"
+	"github.com/system-inc/adamic/command/steward/gate/executors"
 	"github.com/system-inc/adamic/command/steward/renames"
 	"github.com/system-inc/adamic/internal/reads_lines"
 )
@@ -34,11 +35,11 @@ var objectName = regexp.MustCompile(`^[0-9a-f]{40}$`)
 // the base's executors.txt: what a hand writing a darwin leg's record names, and what the Darwin step matches a record
 // by. A base holding no executors.txt, or one that doesn't parse, is an error, as is anything pathsDigest refuses.
 func ReadPathsDigest(change gate.Change, root string, list GoList) (string, error) {
-	rules, rulesError := readRules(change)
-	if rulesError != nil {
-		return "", rulesError
+	policy, policyError := readPolicy(change)
+	if policyError != nil {
+		return "", policyError
 	}
-	return pathsDigest(root, change.Candidate, rules, list)
+	return pathsDigest(root, change.Candidate, policy, list)
 }
 
 // ReadAPaths are the .a files a darwin leg's record must carry adamic c's result for at the change's candidate (its
@@ -46,9 +47,9 @@ func ReadPathsDigest(change gate.Change, root string, list GoList) (string, erro
 // base's executors.txt is darwin and that no a-check-exempt line of it names, sorted. That's every darwin .a ACheck
 // could be handed, a package's own among them, so the Mac runs a superset, never less. It reads git alone.
 func ReadAPaths(change gate.Change) ([]string, error) {
-	rules, rulesError := readRules(change)
-	if rulesError != nil {
-		return nil, rulesError
+	policy, policyError := readPolicy(change)
+	if policyError != nil {
+		return nil, policyError
 	}
 	entries, entriesError := commitEntries(change.Git(), change.Candidate)
 	if entriesError != nil {
@@ -57,7 +58,7 @@ func ReadAPaths(change gate.Change) ([]string, error) {
 	paths := []string{}
 	for _, entry := range entries {
 		if entry.kind == "blob" && strings.HasSuffix(entry.path, ".a") &&
-			firstExecutor(rules, entry.path) == darwinExecutor && !exempted(rules, entry.path) {
+			policy.FirstExecutor(entry.path) == darwinExecutor && policy.ExemptedBy(entry.path) == "" {
 			paths = append(paths, entry.path)
 		}
 	}
@@ -65,19 +66,19 @@ func ReadAPaths(change gate.Change) ([]string, error) {
 	return paths, nil
 }
 
-// readRules are the base's executor rules and a-check-exempt lines, read as the gate reads its policy
+// readPolicy is the base's executor rules and a-check-exempt lines, read as the gate reads its policy
 // (gate.ReadPolicy). A base that holds no executors.txt has no darwin rule to digest by, which is an error here, never
 // an empty rule set.
-func readRules(change gate.Change) ([]executorRule, error) {
-	rules, found, policyError := gate.ReadPolicy(change, reads_lines.ExecutorsPath, parseExecutorRules)
+func readPolicy(change gate.Change) (executors.Policy, error) {
+	policy, found, policyError := gate.ReadPolicy(change, reads_lines.ExecutorsPath, executors.Parse)
 	if policyError != nil {
-		return nil, policyError
+		return executors.Policy{}, policyError
 	}
 	if !found {
-		return nil, fmt.Errorf("the base %s holds no %s, so no rule names a darwin path", change.Base,
+		return executors.Policy{}, fmt.Errorf("the base %s holds no %s, so no rule names a darwin path", change.Base,
 			reads_lines.ExecutorsPath)
 	}
-	return rules, nil
+	return policy, nil
 }
 
 // pathsDigest is what a darwin leg vouches for at commit, as run.py's darwinPathsDigest computes it, so a record
@@ -92,7 +93,7 @@ func readRules(change gate.Change) ([]executorRule, error) {
 //     moved a package's testdata, or a package below one the closure names, moves the digest though go may read
 //     neither.
 //   - "file <path> <blob>" for each of moduleFiles commit holds.
-//   - "<mode> <object> <path>" for each entry of commit whose first rule in rules is darwin.
+//   - "<mode> <object> <path>" for each entry of commit whose first rule in policy is darwin.
 //
 // The gate can't see a change's own tip, since a candidate is rebased onto main with one parent, so a record is matched
 // by this content: a main that moved outside the leg's inputs keeps the digest, and one that moved inside them changes
@@ -100,7 +101,7 @@ func readRules(change gate.Change) ([]executorRule, error) {
 // commit's. Anything that keeps it from naming the inputs is an error, never a digest: a checkout at another commit, a
 // compiler map that can't be read, a go list that fails or names nothing inside root, or a directory commit doesn't
 // hold.
-func pathsDigest(root string, commit string, rules []executorRule, list GoList) (string, error) {
+func pathsDigest(root string, commit string, policy executors.Policy, list GoList) (string, error) {
 	git := gate.Change{Repository: root}.Git()
 	sha, shaError := checkedOutAt(git, root, commit)
 	if shaError != nil {
@@ -165,7 +166,7 @@ func pathsDigest(root string, commit string, rules []executorRule, list GoList) 
 		}
 	}
 	for _, entry := range entries {
-		if firstExecutor(rules, entry.path) == darwinExecutor {
+		if policy.FirstExecutor(entry.path) == darwinExecutor {
 			lines[entry.mode+" "+entry.object+" "+entry.path+"\n"] = true
 		}
 	}
