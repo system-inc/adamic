@@ -145,6 +145,8 @@ Pinned mutants in TestClosureConventionWrongOrder, all caught:
 Full compiler errors: closure-convention-evidence/abi-order-mutants.log.
 Generated and runtime drop-count mutants still fail with expected 3, have 2.
 
+Records this page linked were removed from the tree on Dec 8 and are kept in git history before that date.
+
 Node acceptance includes the exact native-arguments-length-value.a source from
 c109c06d, arguments_length_value_count.a, and arguments_length_reduce_left.a.
 TestArgumentsLengthTypeScriptSource checks source Node, release -O2 native,

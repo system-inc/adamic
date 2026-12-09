@@ -182,7 +182,6 @@ reads command/adamic_performance/no_reader .gitmodules
 reads command/adamic_test262 compiler/lower/*.go
 reads command/adamic_test262 compiler/native_runtime/c/*.c
 reads compiler/build_cache *.[ch]
-reads compiler/build_cache *.[ch][chpx]*
 reads compiler/build_cache *.go
 reads compiler/build_cache */go.mod
 reads compiler/build_cache compiler/build_cache/cmd/traced/testdata/strace-6.8-x86_64.txt

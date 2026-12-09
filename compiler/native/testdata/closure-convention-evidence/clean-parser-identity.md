@@ -74,6 +74,8 @@ units stay unselected, including direct cache harnesses, and no dependency stub
 was invented. C object compilation is claimed, not a full threaded scheduler or
 performance-host execution proof.
 
+Records this page linked were removed from the tree on Dec 8 and are kept in git history before that date.
+
 Full touched suites: native 193.860s, lower 53.986s, IR 17.792s pass. The first
 native attempt found direct cache harnesses bypassing owner-module selection;
 be3926dc moves that selection into the shared cache entry point. Its complete

@@ -36,11 +36,11 @@ func TestNoTrackedIncludeNamesAFileAPackageListingLeavesOut(test *testing.T) {
 	test.Parallel()
 	root := repositoryRootForTest(test)
 	walked := 0
-	// *.[ch] keys the .c and .h files and *.[ch][chpx]* the other six extensions, wider than the read and never
-	// narrower, so the first such file added is keyed.
+	// *.[ch] keys the .c and .h files. The tree tracks no file of the other six extensions (.hh, .hpp, .hxx, .cc, .cpp
+	// and .cxx), and a reads glob must match a tracked path (steward's ReadsDead check), so the change that adds the
+	// first such file adds its glob here.
 	// Reads: *.go
 	// Reads: *.[ch]
-	// Reads: *.[ch][chpx]*
 	walkError := filepath.WalkDir(root, func(file string, entry fs.DirEntry, pathError error) error {
 		if pathError != nil {
 			return pathError
