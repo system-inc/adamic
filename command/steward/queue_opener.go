@@ -6,20 +6,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"strings"
 	"time"
 
 	"github.com/system-inc/steward-go/source/steward"
 )
-
-// queueRequestBound is how long the Queue's answer to a change is waited for. The Queue asks GitHub for the change's
-// facts before it answers, which takes seconds.
-const queueRequestBound = 2 * time.Minute
-
-// queueAnswerMostBytes is the most of the Queue's answer read, an answer being a line of JSON.
-const queueAnswerMostBytes = 1 << 20
 
 // gitOutputBound is how long the opener waits, once a git it ran has exited, for its output to end, as the library's
 // session waits (steward.DefaultHeldOutputBound).
@@ -47,15 +39,12 @@ type queueOpener struct {
 // readQueue reads the Queue's address and the mind's token from the process's variables, the one place either is
 // read, refusing an address the token may not go to and a token no header carries.
 func (opener *queueOpener) readQueue(variables map[string]string) error {
-	endpoint, addressError := queueAddressOf(variables[queueAddressVariable])
-	if addressError != nil {
-		return addressError
-	}
-	if tokenError := checkQueueToken(variables[queueTokenVariable]); tokenError != nil {
-		return tokenError
+	endpoint, token, accessError := readQueueAccess(variables)
+	if accessError != nil {
+		return accessError
 	}
 	opener.endpoint = endpoint
-	opener.token = variables[queueTokenVariable]
+	opener.token = token
 	return nil
 }
 
@@ -225,62 +214,31 @@ func awaitGitOutput(exit steward.ToolExit) {
 	<-exit.OutputEnded
 }
 
-// post posts change to the Queue with the token as its bearer and answers what the Queue said once it took the
-// change. A refusal is said in the Queue's words, never the token's: the token rides the Authorization header alone.
-// A redirect is never followed, since it would carry the token somewhere the mind never named.
+// post posts change to the Queue with the token as its bearer (askQueue) and answers what the Queue said once it took
+// the change. A refusal is said in the Queue's words, never the token's.
 func (opener *queueOpener) post(cancel context.Context, change queueChange) (queueAnswer, error) {
 	body, encodeError := json.Marshal(change)
 	if encodeError != nil {
 		return queueAnswer{}, fmt.Errorf("encoding the change: %w", encodeError)
 	}
-	request, requestError := http.NewRequestWithContext(cancel, http.MethodPost, opener.endpoint,
-		bytes.NewReader(body))
-	if requestError != nil {
-		return queueAnswer{}, fmt.Errorf("making the request to %s: %w", opener.endpoint, requestError)
-	}
-	request.Header.Set("Authorization", "Bearer "+opener.token)
-	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("User-Agent", "adamic-steward-submit")
-	client := http.Client{
-		Timeout: queueRequestBound,
-		CheckRedirect: func(*http.Request, []*http.Request) error {
-			return http.ErrUseLastResponse
-		},
-	}
-	response, postError := client.Do(request)
-	if postError != nil {
+	status, _, read, askError := askQueue(cancel, http.MethodPost, opener.endpoint, opener.token, body)
+	if askError != nil {
 		return queueAnswer{}, fmt.Errorf(
-			"posting the change to %s got no answer, and the Queue may have taken it all the same: find it on "+
+			"posting the change to %s got no whole answer, and the Queue may have taken it all the same: find it on "+
 				"Loom's board before submitting again: %w",
 			opener.endpoint,
-			postError,
+			askError,
 		)
 	}
-	defer func() {
-		// Ignored: the answer was read whole or its reading failed, and a close that fails loses nothing of it.
-		_ = response.Body.Close()
-	}()
-	read, readError := io.ReadAll(io.LimitReader(response.Body, queueAnswerMostBytes))
-	if readError != nil {
-		return queueAnswer{}, fmt.Errorf("reading the Queue's answer, HTTP %d: %w", response.StatusCode, readError)
+	if status != http.StatusCreated && status != http.StatusOK {
+		return queueAnswer{}, fmt.Errorf("the Queue refused the change, HTTP %d: %s", status, queueSaid(read))
 	}
 	var answer queueAnswer
-	decodeError := json.Unmarshal(read, &answer)
-	if response.StatusCode != http.StatusCreated && response.StatusCode != http.StatusOK {
-		said := strings.Join(strings.Fields(answer.Reason+" "+answer.Error), " ")
-		if decodeError != nil || said == "" {
-			said = strings.Join(strings.Fields(string(read)), " ")
-		}
-		if answer.Law != "" {
-			said += " (" + answer.Law + ")"
-		}
-		return queueAnswer{}, fmt.Errorf("the Queue refused the change, HTTP %d: %s", response.StatusCode, said)
-	}
-	if decodeError != nil {
+	if decodeError := json.Unmarshal(read, &answer); decodeError != nil {
 		return queueAnswer{}, fmt.Errorf(
 			"the Queue took the change, HTTP %d, and its answer isn't JSON: find it on Loom's board before "+
 				"submitting again: %w",
-			response.StatusCode,
+			status,
 			decodeError,
 		)
 	}
