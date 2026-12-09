@@ -36,11 +36,17 @@ func afterReference(adapter string) string {
 }
 
 // judgeAdapters compares, for each adapter by its directory's name, the JavaScript tsc's sources emit before and
-// after it, in the adapted tree git reads: every TypeScript source it changes under src/ transpiled on both sides, a
-// JavaScript source it changes there compared as it is, and every other file it changes counted as unread, since it
-// emits none of tsc's JavaScript. Each source is transpiled once, however many adapters it stands before or after,
-// since one adapter's after is the next one's before: transpiled counts the sources handed to the transpiler.
-func judgeAdapters(git renames.Git, adapters []string, transpile transpiler) ([]adapterVerdict, int, error) {
+// after it, in the adapted tree git reads: every TypeScript source it changes under src/ transpiled on both sides and
+// the two emits compared by meaning (compareMeaning), every place they differ named, a JavaScript source it changes
+// there a difference as it stands, and every other file it changes counted as unread, since it emits none of tsc's
+// JavaScript. Each source is transpiled once, however many adapters it stands before or after, since one adapter's
+// after is the next one's before: transpiled counts the sources handed to the transpiler.
+func judgeAdapters(
+	git renames.Git,
+	adapters []string,
+	transpile transpiler,
+	compareMeaning comparer,
+) ([]adapterVerdict, int, error) {
 	verdicts := make([]adapterVerdict, len(adapters))
 	// Each TypeScript file to compare and the verdict it belongs to, at the same index.
 	var compared []changedFile
@@ -115,9 +121,44 @@ func judgeAdapters(git renames.Git, adapters []string, transpile transpiler) ([]
 		}
 		return &emitted[sourceIndex[sourceKey(filePath, object)]].Text
 	}
+	// A file on one side alone differs as it stands, one whose two emits are the same bytes means the same, and any
+	// other is compared by meaning, every place it differs the verdict's.
+	var pairs []filePair
+	var pairOwners []int
 	for index, file := range compared {
-		if why, differs := difference(emitOf(file.path, file.before), emitOf(file.path, file.after)); differs {
-			verdicts[owners[index]].different = append(verdicts[owners[index]].different, file.path+": "+why)
+		emittedBefore, emittedAfter := emitOf(file.path, file.before), emitOf(file.path, file.after)
+		switch {
+		case emittedBefore == nil && emittedAfter == nil:
+		case emittedBefore == nil:
+			verdicts[owners[index]].different = append(verdicts[owners[index]].different,
+				file.path+": added, emitting JavaScript stock has none of")
+		case emittedAfter == nil:
+			verdicts[owners[index]].different = append(verdicts[owners[index]].different,
+				file.path+": removed, taking away JavaScript stock emits")
+		case *emittedBefore != *emittedAfter:
+			pairs = append(pairs, filePair{Path: file.path, Before: *emittedBefore, After: *emittedAfter})
+			pairOwners = append(pairOwners, owners[index])
+		}
+	}
+	if len(pairs) == 0 {
+		return verdicts, len(sources), nil
+	}
+	comparisons, compareError := compareMeaning(pairs)
+	if compareError != nil {
+		return nil, 0, compareError
+	}
+	if len(comparisons) != len(pairs) {
+		return nil, 0, fmt.Errorf("the comparer answered %d files of the %d it was handed", len(comparisons),
+			len(pairs))
+	}
+	for index, comparison := range comparisons {
+		if comparison.Path != pairs[index].Path {
+			return nil, 0, fmt.Errorf("the comparer answered %s where it was handed %s", comparison.Path,
+				pairs[index].Path)
+		}
+		for _, found := range comparison.Differences {
+			verdicts[pairOwners[index]].different = append(verdicts[pairOwners[index]].different,
+				comparison.Path+": "+found)
 		}
 	}
 	return verdicts, len(sources), nil
@@ -148,47 +189,6 @@ func changedFiles(git renames.Git, adapter string) ([]changedFile, error) {
 		changed = append(changed, changedFile{path: fields[index+1], before: header[2], after: header[3]})
 	}
 	return changed, nil
-}
-
-// difference says where a file's emitted JavaScript before an adapter and after it differs, and false when it
-// doesn't: the first line that differs, or that the file is emitted on one side alone, nil for the side it is absent.
-func difference(emittedBefore *string, emittedAfter *string) (string, bool) {
-	switch {
-	case emittedBefore == nil && emittedAfter == nil:
-		return "", false
-	case emittedBefore == nil:
-		return "added, emitting JavaScript stock has none of", true
-	case emittedAfter == nil:
-		return "removed, taking away JavaScript stock emits", true
-	case *emittedBefore == *emittedAfter:
-		return "", false
-	}
-	before, after := strings.Split(*emittedBefore, "\n"), strings.Split(*emittedAfter, "\n")
-	for line := 0; line < max(len(before), len(after)); line++ {
-		left, right := lineAt(before, line), lineAt(after, line)
-		if left != right {
-			return fmt.Sprintf("JavaScript differs at emitted line %d: %q became %q", line+1, clipped(left),
-				clipped(right)), true
-		}
-	}
-	return "JavaScript differs", true
-}
-
-// lineAt is lines[index], "" past their end.
-func lineAt(lines []string, index int) string {
-	if index < len(lines) {
-		return lines[index]
-	}
-	return ""
-}
-
-// clipped is a line cut to 120 bytes, so a minified line doesn't flood the report.
-func clipped(line string) string {
-	const most = 120
-	if len(line) <= most {
-		return line
-	}
-	return line[:most] + "..."
 }
 
 // hasSuffix says the path ends in one of suffixes.

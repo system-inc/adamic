@@ -21,16 +21,20 @@ const (
 )
 
 // TypeOnly says the adapter's `LEDGER.md` says it is type-only: its first line that holds anything names it so, in any
-// case, and doesn't also call it JavaScript-changing, as a ledger whose purpose is type-only and whose edit isn't
-// says. Any other ledger, one that says JavaScript-changing, one that says nothing of its class, or none, is read as
+// case, and no entry of it calls the adapter JavaScript-changing. A ledger is a log, its entries added as the adapter
+// grows, so a later entry that changes tsc's JavaScript changes the adapter's class whatever the first one said. Any
+// other ledger, one that says JavaScript-changing anywhere, one that says nothing of its class, or none, is read as
 // changing tsc's JavaScript, since only a type-only adapter can go without an output test.
 func TypeOnly(ledger []byte) bool {
-	for line := range strings.Lines(string(ledger)) {
+	lowered := strings.ToLower(string(ledger))
+	if strings.Contains(lowered, javaScriptChangingWords) {
+		return false
+	}
+	for line := range strings.Lines(lowered) {
 		if strings.TrimSpace(line) == "" {
 			continue
 		}
-		lowered := strings.ToLower(line)
-		return strings.Contains(lowered, typeOnlyWords) && !strings.Contains(lowered, javaScriptChangingWords)
+		return strings.Contains(line, typeOnlyWords)
 	}
 	return false
 }

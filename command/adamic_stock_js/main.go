@@ -33,7 +33,7 @@ import (
 const refusedExitCode = 2
 
 // The files the tool's scratch directory holds while Node runs, each removed by its name.
-var scratchFiles = []string{"transpile.cjs", "sources.json"}
+var scratchFiles = []string{"transpile.cjs", "sources.json", "pairs.json"}
 
 func main() {
 	os.Exit(run(os.Args[1:], ".", os.Stdout, os.Stderr))
@@ -78,8 +78,9 @@ func run(arguments []string, root string, output io.Writer, standardError io.Wri
 	version := ""
 	began := time.Now()
 	git := renames.CommandGit(absoluteTree, toolchain.GitEnvironment())
+	script := nodeScript{root: absoluteRoot, scratch: scratch, nodePath: stage3ApiPackages(absoluteRoot)}
 	verdicts, transpiled, judgeError := judgeAdapters(git, adapters,
-		nodeTranspiler(absoluteRoot, absoluteTree, scratch, func(said string) { version = said }))
+		nodeTranspiler(script, absoluteTree, func(said string) { version = said }), nodeComparer(script))
 	if judgeError != nil {
 		return refuse(judgeError)
 	}

@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -21,6 +22,22 @@ import (
 
 // annotation is a type annotation the stand-in transpiler drops.
 var annotation = regexp.MustCompile(`: [A-Za-z]+`)
+
+// standInComparer names every line two emits differ at, by its number on both sides, standing in for the comparer
+// by meaning, which TestStockJsComparesEmittedJavaScriptByItsTree holds with the real parser.
+func standInComparer(pairs []filePair) ([]fileComparison, error) {
+	compared := make([]fileComparison, len(pairs))
+	for index, pair := range pairs {
+		compared[index].Path = pair.Path
+		before, after := strings.Split(pair.Before, "\n"), strings.Split(pair.After, "\n")
+		for line := range max(len(before), len(after)) {
+			if line >= len(before) || line >= len(after) || before[line] != after[line] {
+				compared[index].Differences = append(compared[index].Differences, fmt.Sprintf("line %d", line+1))
+			}
+		}
+	}
+	return compared, nil
+}
 
 // standInTranspiler emits each source with its annotations dropped.
 func standInTranspiler(sources []fileSource) ([]fileSource, error) {
@@ -99,7 +116,7 @@ func TestStockJsJudgesEachAdapterByItsEmittedJavaScript(test *testing.T) {
 	made := adaptedTree(test)
 	git := renames.CommandGit(made.Root, toolchain.GitEnvironment())
 	verdicts, transpiled, judgeError := judgeAdapters(git,
-		[]string{"10-typed", "20-valued", "25-retyped", "30-scripted", "40-added"}, standInTranspiler)
+		[]string{"10-typed", "20-valued", "25-retyped", "30-scripted", "40-added"}, standInTranspiler, standInComparer)
 	if judgeError != nil {
 		test.Fatal(judgeError)
 	}
@@ -109,8 +126,7 @@ func TestStockJsJudgesEachAdapterByItsEmittedJavaScript(test *testing.T) {
 	}
 	want := []string{
 		"IDENTICAL 10-typed compared 1 unread 2",
-		"DIFFERENT 20-valued compared 1 unread 0\n" +
-			"  src/b.ts: JavaScript differs at emitted line 1: \"let y = 1;\" became \"let y = 2;\"",
+		"DIFFERENT 20-valued compared 1 unread 0\n  src/b.ts: line 1",
 		"IDENTICAL 25-retyped compared 1 unread 0",
 		"DIFFERENT 30-scripted compared 1 unread 0\n  src/c.js: a JavaScript source it changes, which emits as it is",
 		"DIFFERENT 40-added compared 1 unread 0\n  src/d.ts: added, emitting JavaScript stock has none of",
@@ -129,16 +145,16 @@ func TestStockJsRefusesAnAdapterTheTreeHoldsNoSnapshotsOf(test *testing.T) {
 	test.Parallel()
 	made := adaptedTree(test)
 	git := renames.CommandGit(made.Root, toolchain.GitEnvironment())
-	_, _, judgeError := judgeAdapters(git, []string{"10-typed", "50-missing"}, standInTranspiler)
+	_, _, judgeError := judgeAdapters(git, []string{"10-typed", "50-missing"}, standInTranspiler, standInComparer)
 	if judgeError == nil || !strings.Contains(judgeError.Error(), "holds no snapshots of 50-missing") {
 		test.Errorf("judging 50-missing answered %v, want a refusal naming its snapshots", judgeError)
 	}
 }
 
 // With no adapter named every adapter directory is judged, with --type-only only those whose ledger says type-only
-// and not JavaScript-changing, and a name that is no adapter's is refused; the command with no tree judges nothing,
-// exit 2. Mutants: --type-only ignored, and 20-valued is chosen; a ledger that says both read as type-only, and
-// 25-mixed is chosen; a named adapter left unchecked, and 99-none is judged.
+// and in no entry JavaScript-changing, and a name that is no adapter's is refused; the command with no tree judges
+// nothing, exit 2. Mutants: --type-only ignored, and 20-valued is chosen; a ledger read by its first entry alone, and
+// 26-logged, whose later entry changes JavaScript, is chosen; a named adapter left unchecked, and 99-none is judged.
 func TestStockJsSelectsTheAdaptersToJudge(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
@@ -146,6 +162,7 @@ func TestStockJsSelectsTheAdaptersToJudge(test *testing.T) {
 		"10-typed":  "- **Type-only narrowing.**\n",
 		"20-valued": "- **JavaScript-changing values.**\n",
 		"25-mixed":  "- **Type-only purpose; JavaScript-changing and value-identical edit.**\n",
+		"26-logged": "- **Type-only narrowing (#a).**\n\n- **JavaScript-changing, value-identical (#b).**\n",
 		"30-none":   "none: no note.\n",
 	} {
 		directory := filepath.Join(root, "stage3", "adapt", name)
@@ -162,7 +179,7 @@ func TestStockJsSelectsTheAdaptersToJudge(test *testing.T) {
 		typeOnly bool
 		want     []string
 	}{
-		{name: "every adapter", want: []string{"10-typed", "20-valued", "25-mixed", "30-none"}},
+		{name: "every adapter", want: []string{"10-typed", "20-valued", "25-mixed", "26-logged", "30-none"}},
 		{name: "the type-only ones", typeOnly: true, want: []string{"10-typed"}},
 		{name: "one named", named: []string{"20-valued"}, want: []string{"20-valued"}},
 	} {
@@ -180,5 +197,68 @@ func TestStockJsSelectsTheAdaptersToJudge(test *testing.T) {
 		!strings.Contains(said.String(), "--tree names no adapted tree") {
 		test.Errorf("with no tree the command exited %d saying %q, want %d and why", exitCode, said.String(),
 			refusedExitCode)
+	}
+}
+
+// meaningCases are emits the real comparer is handed: an arrow's parameter in parentheses, a comment and spacing,
+// which mean the same; a push made a spread, which doesn't; and two changes apart in one file, each its own place.
+var meaningCases = []filePair{
+	{Path: "src/arrow.ts", Before: "const found = find(node, n => !!n.parent);\n",
+		After: "const found = find(node, (n) => !!n.parent);\n"},
+	{Path: "src/spacing.ts", Before: "function f(a, b) {\n    return a + b;\n}\n",
+		After: "function f( a, b ) {\n    // the sum\n    return a+b;\n}\n"},
+	{Path: "src/spread.ts", Before: "const kept = [];\nkept.push(next);\n",
+		After: "const kept = [];\nkept = [...kept, next];\n"},
+	{Path: "src/two.ts", Before: "let a = 1;\nlet b = 2;\nlet c = 3;\nlet d = 4;\nlet e = 5;\n",
+		After: "let a = 1;\nlet b = 20;\nlet c = 3;\nlet d = 4;\nlet e = 50;\n"},
+}
+
+// The comparer reads two emits by tsc's parser and tells them apart by meaning alone: the printer's parentheses
+// around an arrow's one parameter, spacing and comments are the same, while a push made a spread differs, and a file
+// that differs in two places names both, each with its own lines. It runs Node with the typescript of the box's own
+// tsc, 6.0.3 as the gate's tools list holds it and as stage3/api pins it, since every gate box holds that tsc and a
+// unit lays no stage3/api install. Mutants: the nodes compared by their text, and the arrow differs; the differences
+// cut to the first, and two.ts names one place.
+func TestStockJsComparesEmittedJavaScriptByItsTree(test *testing.T) {
+	test.Parallel()
+	root, rootError := filepath.Abs(filepath.Join("..", ".."))
+	if rootError != nil {
+		test.Fatal(rootError)
+	}
+	tsc, tscError := toolchain.Path("tsc")
+	if tscError != nil {
+		test.Fatalf("no tsc on the path, whose typescript the comparer runs on: %v", tscError)
+	}
+	resolved, resolveError := filepath.EvalSymlinks(tsc)
+	if resolveError != nil {
+		test.Fatal(resolveError)
+	}
+	// tsc is <packages>/typescript/bin/tsc.
+	typescriptPackage := filepath.Dir(filepath.Dir(resolved))
+	if filepath.Base(typescriptPackage) != "typescript" {
+		test.Fatalf("tsc resolves to %s, outside a typescript package", resolved)
+	}
+	script := nodeScript{root: root, scratch: test.TempDir(), nodePath: filepath.Dir(typescriptPackage)}
+	compared, compareError := nodeComparer(script)(meaningCases)
+	if compareError != nil {
+		test.Fatal(compareError)
+	}
+	got := map[string][]string{}
+	for _, comparison := range compared {
+		got[comparison.Path] = comparison.Differences
+	}
+	for _, same := range []string{"src/arrow.ts", "src/spacing.ts"} {
+		if len(got[same]) != 0 {
+			test.Errorf("%s differs in %d places, want none: %q", same, len(got[same]), got[same])
+		}
+	}
+	if spread := got["src/spread.ts"]; len(spread) != 1 || !strings.Contains(spread[0], "kept.push(next);") ||
+		!strings.Contains(spread[0], "kept = [...kept, next];") {
+		test.Errorf("src/spread.ts differs at %q, want one place naming the push and the spread", spread)
+	}
+	two := got["src/two.ts"]
+	if len(two) != 2 || !strings.Contains(two[0], "lines 2-2") || !strings.Contains(two[0], "let b = 20;") ||
+		!strings.Contains(two[1], "lines 5-5") || !strings.Contains(two[1], "let e = 50;") {
+		test.Errorf("src/two.ts differs at %q, want two places, line 2's and line 5's", two)
 	}
 }
