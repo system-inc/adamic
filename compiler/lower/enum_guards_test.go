@@ -13,6 +13,7 @@ import (
 	"github.com/system-inc/adamic/compiler/native"
 	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // The numeric IR has no flag-domain annotation. Query the actual checker-backed
@@ -77,7 +78,10 @@ func TestEnumMemberValuesAndReverseNameMatchNode(test *testing.T) {
 	); buildError != nil {
 		test.Fatal(buildError)
 	}
-	stdout, stderr, captureError := child_guard.Capture(test.Context(), exec.CommandContext(test.Context(), binary))
+	stdout, stderr, captureError := child_guard.Capture(
+		test_deadline.Context(test),
+		exec.CommandContext(test.Context(), binary),
+	)
 	if captureError != nil || string(stdout) != "1 2 1 Alias\n" || len(stderr) != 0 {
 		test.Fatalf("native: %v, stdout %q, stderr %q", captureError, stdout, stderr)
 	}

@@ -10,6 +10,7 @@ import (
 	"github.com/system-inc/adamic/compiler/native"
 	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 const staticSideEffectSource = `class Box { static { console.log('static side effect'); } } console.log('done');`
@@ -67,7 +68,7 @@ func TestClassStaticSideEffectMatchesNode(test *testing.T) {
 	run := func(name, executable string, arguments ...string) []byte {
 		test.Helper()
 		stdout, stderr, captureError := child_guard.Capture(
-			test.Context(),
+			test_deadline.Context(test),
 			exec.CommandContext(test.Context(), executable, arguments...),
 		)
 		if captureError != nil || len(stderr) != 0 {

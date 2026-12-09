@@ -4,6 +4,7 @@ import (
 	"errors"
 	"github.com/system-inc/adamic/compiler/build_cache"
 	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 	"os/exec"
 	"strings"
 	"testing"
@@ -78,7 +79,7 @@ func TestProduct_DateIsoStringMethodMutant(test *testing.T) {
 func TestDateIsoStringMethodMutantIsCaught(test *testing.T) {
 	test.Parallel()
 	binary := dateIsoStringMethodMutant(test)
-	stdout, stderr, captureError := child_guard.Capture(test.Context(), exec.CommandContext(
+	stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), exec.CommandContext(
 		test.Context(),
 		binary,
 		"-test.run",

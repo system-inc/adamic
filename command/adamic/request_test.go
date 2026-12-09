@@ -11,6 +11,7 @@ import (
 	"github.com/system-inc/adamic/compiler/native"
 	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 func requestSource(test *testing.T, source string) string {
@@ -149,7 +150,7 @@ func TestWasiRequest(test *testing.T) {
 				source,
 				filepath.Join(test.TempDir(), "stdout"),
 			)
-			stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
+			stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
 			if captureError != nil {
 				test.Fatalf("request host: %v\n%s%s", captureError, stdout, stderr)
 			}
@@ -234,7 +235,7 @@ func TestWasiRequestThrows(test *testing.T) {
 		"testdata/wasi/throw-host.mjs",
 		output,
 	)
-	stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
+	stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
 	exit, ok := captureError.(*exec.ExitError)
 	if !ok || exit.ExitCode() != 70 || len(stdout) != 0 || string(stderr) != "adamic: panic: Error: boundary\n" {
 		test.Fatalf("uncaught handler exception: %v, stdout %q, stderr %q", captureError, stdout, stderr)

@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // numberHarness formats doubles, given as hexadecimal bit patterns on stdin, one per line.
@@ -39,7 +40,7 @@ process.stdout.write(out.join('\n') + '\n');
 `
 
 // runWithInput runs a command on input and returns its stdout. Like the oracle's, the command runs in
-// its own process group, which is killed when the test's context ends.
+// its own process group, which is killed when the test ends or test_deadline.Teardown before its deadline.
 func runWithInput(test *testing.T, input string, name string, arguments ...string) string {
 	test.Helper()
 	command := programCommand(test.Context(), "", name, arguments...)
@@ -48,7 +49,7 @@ func runWithInput(test *testing.T, input string, name string, arguments ...strin
 	}
 	command.Stdin = strings.NewReader(input)
 	// Each stream read to its end, with no timer deciding when (child_guard.Capture, #n3gk22h).
-	stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
+	stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
 	if captureError != nil {
 		test.Fatalf("%s: %v\n%s", name, captureError, stderr)
 	}

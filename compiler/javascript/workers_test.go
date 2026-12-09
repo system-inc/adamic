@@ -3,6 +3,7 @@ package javascript
 import (
 	"github.com/system-inc/adamic/compiler/ir"
 	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 	"os/exec"
 	"testing"
 )
@@ -52,7 +53,7 @@ console.log(adamicCall(adamicCallee(own,'run'),[41]));
 const inherited=Object.create({run:(receiver,value)=>receiver.base+value}); inherited.base=2;
 console.log(adamicCall(adamicCallee(inherited,'run'),[40]));
 `
-			stdout, stderr, captureError := child_guard.Capture(test.Context(), exec.CommandContext(
+			stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), exec.CommandContext(
 				test.Context(),
 				"node",
 				"--input-type=module",

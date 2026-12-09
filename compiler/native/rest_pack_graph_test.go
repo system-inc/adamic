@@ -14,6 +14,7 @@ import (
 	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/internal/leak_check"
 	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // A rest parameter's array is packed by its caller, after lowering, so it takes its graph plan
@@ -245,7 +246,10 @@ func restPackCounts(test *testing.T, source string, withoutPlan bool) (int64, in
 	if buildError := native.Build(native.C(program), binary, native_runtime.Options{Count: true}); buildError != nil {
 		test.Fatal(buildError)
 	}
-	_, stderr, captureError := child_guard.Capture(test.Context(), exec.CommandContext(test.Context(), binary))
+	_, stderr, captureError := child_guard.Capture(
+		test_deadline.Context(test),
+		exec.CommandContext(test.Context(), binary),
+	)
 	if captureError != nil {
 		test.Fatalf("counted run: %v\n%s", captureError, stderr)
 	}

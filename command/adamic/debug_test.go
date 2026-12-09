@@ -13,6 +13,7 @@ import (
 	"github.com/system-inc/adamic/compiler/build_cache/location"
 	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 func TestBuildDebugFlag(test *testing.T) {
@@ -90,7 +91,10 @@ func TestBuildDebugBinary(test *testing.T) {
 		"--debug",
 	)
 	command.Env = debugDriverEnvironment(test)
-	if stdout, stderr, captureError := child_guard.Capture(test.Context(), command); captureError != nil {
+	if stdout, stderr, captureError := child_guard.Capture(
+		test_deadline.Context(test),
+		command,
+	); captureError != nil {
 		test.Fatalf("build --debug: %v: %s%s", captureError, stdout, stderr)
 	}
 	if object, openError := elf.Open(binary); openError == nil {
@@ -116,7 +120,10 @@ func TestBuildDebugBinary(test *testing.T) {
 			test.Fatal(dwarfError)
 		}
 	}
-	stdout, stderr, captureError := child_guard.Capture(test.Context(), exec.CommandContext(test.Context(), binary))
+	stdout, stderr, captureError := child_guard.Capture(
+		test_deadline.Context(test),
+		exec.CommandContext(test.Context(), binary),
+	)
 	if captureError != nil || string(stdout) != "4\n" || len(stderr) != 0 {
 		test.Fatalf("run: %v: stdout %q, stderr %q", captureError, stdout, stderr)
 	}
@@ -160,7 +167,7 @@ func TestBuildDebugDirectoryFailure(test *testing.T) {
 	}
 	command := exec.CommandContext(test.Context(), os.Args[0], "-test.run=^TestBuildDebugDirectoryFailure$")
 	command.Env = append(command.Environ(), "ADAMIC_TEST_DEBUG_DIRECTORY_FAILURE=1")
-	stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
+	stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
 	output := append(stdout, stderr...)
 	if command.ProcessState == nil ||
 		command.ProcessState.ExitCode() != 3 ||

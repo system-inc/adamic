@@ -12,6 +12,7 @@ import (
 
 	"github.com/system-inc/adamic/compiler/toolchain"
 	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 func TestUsageExitStatus(test *testing.T) {
@@ -279,7 +280,7 @@ func runGuardCommandIn(test *testing.T, environment []string, arguments []string
 		append([]string{"-test.run=^TestExplainChecksDriver$", "--"}, arguments...)...,
 	)
 	command.Env = append(environment, "ADAMIC_EXPLAIN_TEST_DRIVER=1")
-	output, diagnostic, captureError := child_guard.Capture(test.Context(), command)
+	output, diagnostic, captureError := child_guard.Capture(test_deadline.Context(test), command)
 	code := 0
 	if captureError != nil {
 		if exit, ok := captureError.(*exec.ExitError); ok {

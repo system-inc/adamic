@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // Not parallel: checker diagnostics and in-process command state are shared.
@@ -95,7 +96,7 @@ func TestWasiExports(test *testing.T) {
 		source,
 		table,
 	)
-	stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
+	stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
 	result := append(stdout, stderr...)
 	if captureError != nil {
 		test.Fatalf("oracle: %v\n%s", captureError, result)
@@ -171,7 +172,7 @@ func TestWasiReactorPerformanceNow(test *testing.T) {
 				table,
 				mode,
 			)
-			stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
+			stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
 			output := append(stdout, stderr...)
 			if captureError != nil {
 				test.Fatalf("%s: %v\n%s", mode, captureError, output)

@@ -13,6 +13,8 @@ import (
 
 	"github.com/system-inc/adamic/compiler/toolchain"
 	"github.com/system-inc/adamic/stage3/lane/adapted_tree"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // The upstream TypeScript suite is partitioned into manifest units (shards.json): file shards balanced from the
@@ -98,17 +100,19 @@ func runManifestShard(test *testing.T, name string) {
 		test.Fatal(manifestUnitError)
 	}
 	results := test.TempDir()
-	// shard.py's limit is this test's: its deadline, the go test deadline when sooner, less a margin for teardown, so
-	// shard.py kills upstream and reports a timeout naming the shard before the context kills shard.py.
+	// shard.py's limit is this test's: its deadline, or the children's deadline test_deadline.Context reads from the
+	// go test deadline when sooner, less a margin for teardown. So shard.py kills upstream and reports a timeout naming
+	// the shard before the context kills shard.py's process group, and that before go test's alarm ends the binary.
+	childContext := test_deadline.Context(test)
 	deadline := time.Now().Add(55 * time.Second)
-	if testDeadline, ok := test.Deadline(); ok && testDeadline.Before(deadline) {
-		deadline = testDeadline
+	if childDeadline, ok := childContext.Deadline(); ok && childDeadline.Before(deadline) {
+		deadline = childDeadline
 	}
 	limit := time.Until(deadline) - shardTeardown
 	if limit <= 0 {
 		test.Fatalf("%s: the test's deadline leaves no time for the shard", name)
 	}
-	timeoutContext, cancel := context.WithDeadline(context.Background(), deadline)
+	timeoutContext, cancel := context.WithDeadline(childContext, deadline)
 	defer cancel()
 	// Every shard runs under python3, the one program the lane runs its shards with, so a manifest naming another is
 	// refused here, never run unread. -E and -S keep python off the box's `PYTHON*` settings and site directories, as
@@ -123,9 +127,9 @@ func runManifestShard(test *testing.T, name string) {
 	command := boundedPython(timeoutContext, root, append([]string{"-E", "-S", "-B"}, selected.Command[1:]...)...)
 	command.Env = append(command.Env, "STAGE3_ADAPTED_TREE="+tree, "STAGE3_RESULTS="+results,
 		"STAGE3_SHARD_SECONDS="+strconv.FormatFloat(limit.Seconds(), 'f', 1, 64))
-	output, combinedOutputError := command.CombinedOutput()
-	if combinedOutputError != nil {
-		test.Fatalf("%s: %v\n%s", command, combinedOutputError, output)
+	stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
+	if captureError != nil {
+		test.Fatalf("%s: %v\n%s%s", command, captureError, stdout, stderr)
 	}
 	data, readError := os.ReadFile(filepath.Join(results, name, "report.json"))
 	if readError != nil {

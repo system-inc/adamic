@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 var workerJsonDecodeMutants = []struct{ name, before, after string }{
@@ -81,7 +82,7 @@ func runWorkerDecodeJsonShard(test *testing.T, shard int) {
 				}
 			}
 		}
-		stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
+		stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
 		if captureError != nil {
 			test.Fatalf("%s %v: %v\nstdout: %s\nstderr: %s", name, arguments, captureError, stdout, stderr)
 		}
