@@ -5,16 +5,18 @@ import (
 	"strings"
 )
 
-// Verified is what one verify run said: its exit code, its output, and the Finding, Failure, StepEnded and Event
-// objects its report holds.
+// Verified is what one verify run said: its exit code, its output, its report's bytes, and the Finding, Failure,
+// StepEnded and Event objects its report holds.
 type Verified struct {
 	ExitCode       int
 	StandardOutput string
 	StandardError  string
-	Findings       []Reported
-	Failures       []Reported
-	StepsEnded     []Reported
-	Events         []Reported
+	// Report is the report's bytes as the run wrote them, for HoldsReport.
+	Report     []byte
+	Findings   []Reported
+	Failures   []Reported
+	StepsEnded []Reported
+	Events     []Reported
 }
 
 // Said is the run's exit code, report objects and output in words, for a test's message when the run isn't what it

@@ -1,0 +1,7 @@
+{"type":"Begin","format":"StewardReport","version":1,"command":"Verify","project":"standin","commit":"{{commit 2}}","base":"{{commit 1}}","builtFrom":"{{commit 1}}"}
+{"type":"StepStarted","name":"Records","phase":"Preflight"}
+{"type":"Finding","step":"Records","file":"data/fresh.json","rule":"PublicPushRecord","message":"ahra's push hook would refuse it on a push to the public repository: under data/; it is Record, under data/"}
+{"type":"Finding","step":"Records","file":"results/run.log","rule":"PublicPushRecord","message":"ahra's push hook would refuse it on a push to the public repository: a .log file; it is Record, a .log file"}
+{"type":"Failure","step":"Records","message":"2 files read as data to ahra's push hook, which would refuse a push of them to the public repository; data, exports, logs and notes go only to a private repository","lines":["data/fresh.json (under data/)","results/run.log (a .log file)"],"rerun":"go run ./command/steward records --base {{commit 1}} --candidate {{commit 2}}"}
+{"type":"StepEnded","name":"Records","phase":"Preflight","outcome":"Failed","seconds":0}
+{"type":"End","outcome":"Failed","seconds":0}

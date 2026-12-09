@@ -1,0 +1,6 @@
+{"type":"Begin","format":"StewardReport","version":1,"command":"Verify","project":"standin","commit":"{{commit 2}}","base":"{{commit 1}}","builtFrom":"{{commit 1}}"}
+{"type":"StepStarted","name":"Vet","phase":"Check"}
+{"type":"Finding","step":"Vet","file":"thing/say.go","line":7,"column":14,"rule":"Vet","message":"fmt.Printf format %d has arg \"x\" of wrong type string"}
+{"type":"Failure","step":"Vet","message":"go vet ./... failed at 1 place in the tree; fix each where it is named","lines":["thing/say.go:7:14: fmt.Printf format %d has arg \"x\" of wrong type string"],"rerun":"go run ./command/steward verify --step Vet"}
+{"type":"StepEnded","name":"Vet","phase":"Check","outcome":"Failed","seconds":0}
+{"type":"End","outcome":"Failed","seconds":0}
