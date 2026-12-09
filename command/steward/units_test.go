@@ -22,7 +22,7 @@ import (
 )
 
 // conditionalSteps are the verify steps that run only for some changes, each listed only when the change gives it
-// work.
+// work, and Tests, which no change of the line's gives work.
 var conditionalSteps = []string{
 	cohere_check.CohereCheckName,
 	catalog.CheckScriptName,
@@ -30,6 +30,7 @@ var conditionalSteps = []string{
 	workers.WorkersName,
 	a_check.ACheckName,
 	darwin.DarwinName,
+	testsStep,
 }
 
 // unitsTree is a base that gives each conditional step something to ask about: a go.mod for projectAt, executor rules
@@ -127,8 +128,12 @@ func TestUnitsCommandListsEveryVerifyStepTheChangeAsks(test *testing.T) {
 	base := repository.Commit(unitsTree)
 	candidate := repository.Commit(askingEveryStep)
 	units, inputs, _ := listedUnits(test, repository.Root, map[string]string{}, "--base", base, "--sha", candidate)
-	if want := verifyStepNames(test, repository.Root); !slices.Equal(units, want) {
-		test.Fatalf("units listed\n%v\nwant every verify step\n%v", units, want)
+	// Tests refuses a merge or a proof that ran no tests, and the line's runs are neither, so no change lists it.
+	want := slices.DeleteFunc(verifyStepNames(test, repository.Root), func(name string) bool {
+		return name == testsStep
+	})
+	if !slices.Equal(units, want) {
+		test.Fatalf("units listed\n%v\nwant every verify step but %s\n%v", units, testsStep, want)
 	}
 	declared := map[string]gate.Inputs{
 		go_checks.BuildName:          go_checks.BuildInputs,
