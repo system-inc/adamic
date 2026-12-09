@@ -1,14 +1,13 @@
 source /opt/adamic-block/environment.sh && source cloud/sandboxed-job.sh && source cloud/gates/steps.sh && gate_begin declarations-identical || exit 1
 # ask: --size F64 --ceiling 90m --needs History
 # declarations-identical: the adapted tree's public .d.ts byte-identical to stock, or the head carries Adamic's ruling on
-# the declaration diff (cloud/gates/diff-to-gates.json). Read as the lane reads it: stage3/lane/sanctioned-api.json holds
+# the declaration diff. Read as the lane reads it: stage3/lane/sanctioned-api.json holds
 # every public declaration difference from stock that Adamic has sanctioned, so a head with no public line leaves it the
 # base's byte for byte, and the lane's public shard (stage3-lane-byte-comparisons) composes the adapted tree's
 # declarations and finds exactly the sanctioned ones, no more. Seats' step 6 for family 7 (J-nkj6ja4). A head that moves
 # the sanction is red here by design: its ruling is read by hand.
 # This file is the whole command of a Loom sealed job at the head's own sha, from its first line, which opens sealed so a
-# rented machine takes it. cloud/submit-gates.py matches it by sha256 against the job's commandSha256, so any change here
-# is a new recipe, and jobs of the old one stop counting.
+# rented machine takes it (cloud/gates/README.md says how to ask it).
 gate_base
 export STAGE3_CACHE="$gateScratch/stage3-cache"
 unset STAGE3_PRODUCT_STORE ADAMIC_BUILD_CACHE_URL GOCACHEPROG

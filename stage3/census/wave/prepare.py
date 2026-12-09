@@ -12,7 +12,7 @@ import tempfile
 
 from patches import with_ancestors
 
-SCRIPTS = ("wave.sh", "wave.py", "run.sh", "tables.py", "patches.py")
+SCRIPTS = ("wave.sh", "wave.py", "run.sh", "tables.py", "patches.py", "units-compare.py")
 
 
 def git(*args, **kwargs):
@@ -127,8 +127,6 @@ def prepare(out, base, names):
         (probe / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
         for script in SCRIPTS:
             shutil.copy2(Path(__file__).with_name(script), probe)
-        comparator = Path(__file__).resolve().parents[3] / "cloud/gates/units-compare.py"
-        shutil.copy2(comparator, probe)
         probe.rename(out)
 
 

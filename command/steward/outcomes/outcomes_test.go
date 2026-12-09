@@ -11,7 +11,7 @@ import (
 // around them as the tool prints them before, so a reading has to find its line among others.
 
 // gapBase is a recipe's run on a box that laid the tip alone: gate_begin's line, then gate_base's gap
-// (cloud/gates/steps.sh:31, 39-41).
+// (cloud/gates/steps.sh:29, 38-39).
 const gapBase = "gate format head 313e89744bc3421b6dec56f5524dae69436cd38f scratch " +
 	"/run/loom-scratch/J-7f5jdwn/gate-format.Xr2Lq9\n" +
 	"GAP base: the laid history holds no HEAD^, so the head's base can't be read on this box, which laid the tip alone; the recipe's ask needs --needs History\n"
@@ -69,7 +69,7 @@ var recordedRuns = []recordedRun{
 		name:     "a wave census on a sealed tree with no history",
 		tool:     WaveCensus,
 		exitCode: 3,
-		// cloud/gates/diff-to-gates.json:40, the unit-census-entry recipe.
+		// stage3/census/wave/README.md's command for the entry pass.
 		output:     "GAP lay: the wave census reads its pinned base's history, which this box didn't lay, and a sealed tree's sandboxed_git commits it as one root with no base, so nothing of the wave ran; its ask needs --needs History\n",
 		wantResult: NotNow,
 		wantReason: "GAP lay: the wave census reads its pinned base's history, which this box didn't lay, and a sealed tree's sandboxed_git commits it as one root with no base, so nothing of the wave ran; its ask needs --needs History",
