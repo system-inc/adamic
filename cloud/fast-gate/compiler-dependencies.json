@@ -753,16 +753,6 @@
             "internal/flow",
             "command/adamic"
         ],
-        "stage3/drivers/parser/probe": [
-            "compiler/load",
-            "compiler/lower",
-            "compiler/native",
-            "compiler/native_runtime",
-            "compiler/javascript",
-            "compiler/ir",
-            "internal/flow",
-            "command/adamic"
-        ],
         "stage3/drivers/scanner": [
             "compiler/load",
             "compiler/lower",

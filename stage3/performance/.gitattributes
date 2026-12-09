@@ -1,3 +1,0 @@
-# Preserve raw tool log whitespace.
-evidence/**/*.log -whitespace
-evidence/*.log -whitespace

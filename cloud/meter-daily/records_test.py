@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """No meter record newer than the last full one holds a raw log or a file over 1 MB (#jnx6n47, Kirk's ruling of Nov 24).
 
-The 43 records up to 20261122T131040Z.tNkys1 keep their logs and their full report.json: rewriting public history isn't
-worth it, by Kirk's word. Every record after them is slim.py's shape, its raw files left with the job.
+The records up to 20261122T131040Z.tNkys1 that the tree still holds keep their full report.json alone, which
+stage3/meter/report_test.py reads; their logs and per-tree files are in git history (#m5e8zcz). Every record after them
+is slim.py's shape, its raw files left with the job.
 
 Mutant: a 2 MB file planted under a new stamp in stage3/meter/runs turns test_newer_records_hold_no_log_and_no_bulk
 red, as test_a_planted_file_goes_red shows on a scratch copy of the shape.
