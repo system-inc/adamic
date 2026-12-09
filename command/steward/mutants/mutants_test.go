@@ -347,9 +347,9 @@ func TestMutantsSkipsAChangeThatGivesItNoWork(test *testing.T) {
 		want      string
 	}{
 		{name: "no declaration edited", base: base, candidate: edited,
-			want: "no *.mutants.md added or edited in this change"},
+			want: "no *.mutants.md added or edited in this change, nor beside an adapter it changes"},
 		{name: "the declaration deleted", base: edited, candidate: deleted,
-			want: "no *.mutants.md added or edited in this change"},
+			want: "no *.mutants.md added or edited in this change, nor beside an adapter it changes"},
 		{name: "no base", base: "", candidate: edited,
 			want: steward.VariableBase + " is unset, so there is no change to read"},
 	} {
@@ -517,5 +517,36 @@ func TestMutantsReadsATestsOwnFailureLine(test *testing.T) {
 		if got := redOn(example.lines, example.test); got != example.want {
 			test.Errorf("%s: red on %s read %t, want %t", example.name, example.test, got, example.want)
 		}
+	}
+}
+
+// A change to a stage 3 adapter runs the declarations beside it though it doesn't edit them, since an adapter's
+// mutants are its plants: one directly in the adapter's directory is read, and red here for holding no table, while
+// one in a subdirectory, and one beside an adapter the change removes whole, aren't. Mutants: the adapters'
+// declarations left unread, and the step skips; a subdirectory's declaration read, and proofs/deep.mutants.md is red
+// too.
+func TestMutantsRunsTheDeclarationsBesideAChangedAdapter(test *testing.T) {
+	test.Parallel()
+	made := gate_fixture.NewRepository(test)
+	tree := fixtureTree()
+	tree["stage3/adapt/10-doubling/adapt.cjs"] = "module.exports = {};\n"
+	tree["stage3/adapt/10-doubling/LEDGER.md"] = "- **Type-only doubling.**\n"
+	tree["stage3/adapt/10-doubling/plants.mutants.md"] = "Undo the doubling by hand.\n"
+	tree["stage3/adapt/10-doubling/proofs/deep.mutants.md"] = "A proof's own notes.\n"
+	tree["stage3/adapt/20-gone/adapt.cjs"] = "module.exports = {};\n"
+	tree["stage3/adapt/20-gone/LEDGER.md"] = "none: gone soon.\n"
+	tree["stage3/adapt/20-gone/plants.mutants.md"] = "Nothing to run.\n"
+	base := made.Commit(tree)
+	candidate := made.Commit(
+		map[string]string{"stage3/adapt/10-doubling/adapt.cjs": "module.exports = { doubled: true };\n"},
+		"stage3/adapt/20-gone/adapt.cjs", "stage3/adapt/20-gone/LEDGER.md", "stage3/adapt/20-gone/plants.mutants.md",
+	)
+	run := verifyMutants(made, base, candidate, noTools(test))
+	if run.ExitCode != 1 {
+		test.Fatalf("verify exited %d, want 1\n%s", run.ExitCode, run.Said())
+	}
+	want := []string{"stage3/adapt/10-doubling/plants.mutants.md MutantsWithoutTable"}
+	if got := gate_fixture.Places(run.Findings); !slices.Equal(got, want) {
+		test.Errorf("the findings are %v, want %v\n%s", got, want, run.Said())
 	}
 }

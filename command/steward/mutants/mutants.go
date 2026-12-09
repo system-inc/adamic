@@ -15,6 +15,7 @@ import (
 	"github.com/system-inc/steward-go/source/report"
 	"github.com/system-inc/steward-go/source/steward"
 
+	"github.com/system-inc/adamic/command/steward/adaptation"
 	"github.com/system-inc/adamic/command/steward/gate"
 	"github.com/system-inc/adamic/command/steward/renames"
 	"github.com/system-inc/adamic/compiler/toolchain"
@@ -48,7 +49,9 @@ const inTree = `cd -- "$1" && exec bash -c "$2"`
 const lastLinesKept = 8
 
 // Mutants is verify's Mutants step. Each path the change adds, edits or moves to whose name ends .mutants.md is a
-// declaration, read at the candidate: every row of its tables headed `| Mutant |` is a mutant, named
+// declaration, and so is each such file in the directory of a stage 3 adapter the change adds or edits, since an
+// adapter's mutants are its plants and must stay red whenever it changes (declarationsFor). Each is read at the
+// candidate: every row of its tables headed `| Mutant |` is a mutant, named
 // `<file>:<row>`, its rows counted from 1 across the file. A row is in machine form when its Patch cell is an exact
 // .patch path in the tree, its Red cell the one test the patch turns red, and its Run cell the command that runs it;
 // any other row is a red at its line, and so is a declaration with no such table, since a mutant nothing can run
@@ -76,9 +79,14 @@ func Mutants(stepContext *steward.Context) error {
 			fmt.Sprintf("the paths %s changes from %s can't be read: %v", change.Candidate, change.Base, changesError),
 		)
 	}
-	declarations := declarationsOf(changes)
+	declarations, declarationsError := declarationsFor(change, changes)
+	if declarationsError != nil {
+		return steward.Refuse(fmt.Sprintf("the adapters' mutants at %s can't be read: %v", change.Candidate,
+			declarationsError))
+	}
 	if len(declarations) == 0 {
-		return steward.Skip("no *" + declarationSuffix + " added or edited in this change")
+		return steward.Skip("no *" + declarationSuffix + " added or edited in this change, nor beside an adapter it " +
+			"changes")
 	}
 	var blobs []string
 	for _, declared := range declarations {
@@ -157,9 +165,37 @@ func Mutants(stepContext *steward.Context) error {
 }
 
 // MutantsAsked says the change gives the Mutants step work: it adds, edits or moves to a path whose name ends
-// .mutants.md. The step ends Skipped when it doesn't, and the units listing leaves the step out.
-func MutantsAsked(_ gate.Change, changes []gate.ChangedPath) (bool, error) {
-	return len(declarationsOf(changes)) > 0, nil
+// .mutants.md, or changes an adapter whose directory holds one (declarationsFor). The step ends Skipped when it
+// doesn't, and the units listing leaves the step out.
+func MutantsAsked(change gate.Change, changes []gate.ChangedPath) (bool, error) {
+	declarations, declarationsError := declarationsFor(change, changes)
+	return len(declarations) > 0, declarationsError
+}
+
+// declarationsFor are the declarations the change asks the step to run, in path order, each once: the ones it adds,
+// edits or moves to (declarationsOf), and each the candidate holds directly in the directory of a stage 3 adapter
+// the change adds or edits, read from git (adaptation.AdapterDeclarations).
+func declarationsFor(change gate.Change, changes []gate.ChangedPath) ([]gate.ChangedPath, error) {
+	declarations := declarationsOf(changes)
+	adapters, _ := adaptation.ChangedAdapters(changes)
+	if len(adapters) == 0 {
+		return declarations, nil
+	}
+	beside, besideError := adaptation.AdapterDeclarations(change.Git(), change.Candidate, adapters)
+	if besideError != nil {
+		return nil, besideError
+	}
+	for _, declared := range beside {
+		if !slices.ContainsFunc(declarations, func(listed gate.ChangedPath) bool {
+			return listed.CandidatePath == declared.CandidatePath
+		}) {
+			declarations = append(declarations, declared)
+		}
+	}
+	slices.SortFunc(declarations, func(first gate.ChangedPath, second gate.ChangedPath) int {
+		return strings.Compare(first.CandidatePath, second.CandidatePath)
+	})
+	return declarations, nil
 }
 
 // declarationsOf are the change's paths that declare mutants at the candidate, in path order: each it adds, edits or

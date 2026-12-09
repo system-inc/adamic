@@ -1,0 +1,140 @@
+// Package adaptation is verify's Adaptation step: what a change to one of stage 3's adapters (stage3/adapt/<name>,
+// each an edit stage3/apply.py makes to tsc) owes beside the lane's own run of the adapted tree, read from git alone:
+// its ledger entry in the same change, its plants declared as mutants beside it and, for an adapter that changes tsc's
+// JavaScript, its output test, and its pins made on the nodes it edits, never on a whole file.
+package adaptation
+
+import (
+	"fmt"
+	"path"
+	"slices"
+	"strings"
+
+	"github.com/system-inc/steward-go/source/report"
+	"github.com/system-inc/steward-go/source/steward"
+
+	"github.com/system-inc/adamic/command/steward/gate"
+)
+
+// AdaptationName is the Adaptation step's name, as the report, explain and --step say it.
+const AdaptationName = "Adaptation"
+
+// AdaptationDescription says what verify's Adaptation step checks.
+const AdaptationDescription = "each stage3/adapt adapter the change adds or edits changes its LEDGER.md in the " +
+	"same change, holds a *.mutants.md of its plants (which the Mutants step runs) and, unless its ledger says it is " +
+	"type-only, a test.cjs of its output, and pins its input by the nodes it edits, never by a digest of a whole " +
+	"file; runs only when " + steward.VariableBase + " is set and the change touches an adapter's directory"
+
+// AdaptationInputs are what Adaptation reads, for a listing to key it on: the adapters' directories at the
+// candidate, read from git.
+var AdaptationInputs = gate.Inputs{
+	Packages: []string{},
+	Paths:    []string{AdaptersDirectory + "*"},
+	Note:     "reads, from git, the files of each adapter directory the change touches",
+}
+
+// Adaptation is verify's Adaptation step. The adapters it judges are the directories under stage3/adapt the change
+// adds a file to, edits a file in, or takes a file from, but for one it removes whole (ChangedAdapters). For each it
+// reads the candidate's files there from git and holds three rules: the ledger rule (checkLedgers), the evidence rule
+// (checkEvidence) and, over the adapter code the change adds or edits, the structural rule (checkStructure). Each
+// break is a red. A change that touches no adapter ends Skipped. A change or a tree that can't be read is a refusal.
+// It runs no tool.
+func Adaptation(stepContext *steward.Context) error {
+	change, changeError := gate.ReadChange(stepContext)
+	if changeError != nil {
+		return changeError
+	}
+	git := change.Git()
+	changes, changesError := gate.ReadChangedPaths(git, change.Base, change.Candidate)
+	if changesError != nil {
+		return steward.Refuse(
+			fmt.Sprintf("the paths %s changes from %s can't be read: %v", change.Candidate, change.Base, changesError),
+		)
+	}
+	adapters, ledgerChanged := ChangedAdapters(changes)
+	if len(adapters) == 0 {
+		return steward.Skip("no adapter under " + AdaptersDirectory + " in this change")
+	}
+	held, listError := filesUnder(git, change.Candidate, adapters)
+	if listError != nil {
+		return steward.Refuse(fmt.Sprintf("the adapters' files at %s can't be read: %v", change.Candidate, listError))
+	}
+	// The blobs read: each adapter's ledger, and each adapter code file the change adds or edits.
+	changedPaths := map[string]bool{}
+	for _, changed := range changes {
+		changedPaths[changed.CandidatePath] = true
+	}
+	ledgerObjects := map[string]string{}
+	var codePaths []string
+	codeObjects := map[string]string{}
+	var objects []string
+	for _, adapter := range adapters {
+		for _, file := range held[adapter] {
+			if file.mode != "100644" && file.mode != "100755" {
+				continue
+			}
+			switch {
+			case file.path == adapter+"/"+ledgerName:
+				ledgerObjects[adapter] = file.object
+				objects = append(objects, file.object)
+			case changedPaths[file.path] && isAdapterCode(file, adapter):
+				codePaths = append(codePaths, file.path)
+				codeObjects[file.path] = file.object
+				objects = append(objects, file.object)
+			}
+		}
+	}
+	contents, readError := gate.ReadBlobs(git, objects)
+	if readError != nil {
+		return steward.Refuse(fmt.Sprintf("the adapters' files at %s can't be read: %v", change.Candidate, readError))
+	}
+	ledgers := map[string][]byte{}
+	for adapter, object := range ledgerObjects {
+		ledgers[adapter] = contents[object]
+	}
+	codes := map[string]string{}
+	for codePath, object := range codeObjects {
+		codes[codePath] = string(contents[object])
+	}
+	slices.Sort(codePaths)
+	var reds []report.Finding
+	reds = append(reds, checkLedgers(adapters, ledgerChanged)...)
+	reds = append(reds, checkEvidence(adapters, held, ledgers)...)
+	reds = append(reds, checkStructure(codes, codePaths)...)
+	// Ignored: a log that can't be written loses only what a person reads, since the report holds every red.
+	fmt.Fprintf(stepContext.StandardOutput, "%s: %d adapters (%s), %d changed code files, %d reds\n", AdaptationName,
+		len(adapters), strings.Join(names(adapters), ", "), len(codePaths), len(reds))
+	if len(reds) == 0 {
+		return nil
+	}
+	lines := make([]string, 0, len(reds))
+	for _, finding := range reds {
+		if findingError := stepContext.Finding(finding); findingError != nil {
+			return findingError
+		}
+		lines = append(lines, *finding.File+": "+finding.Message)
+	}
+	return stepContext.Fail(report.Failure{
+		Message: fmt.Sprintf("%d reds in the adapters this change touches: each owes what its finding names, in "+
+			"this change", len(reds)),
+		Lines: lines,
+		Rerun: new(fmt.Sprintf("%s=%s go run ./command/steward verify --step %s", steward.VariableBase, change.Base,
+			AdaptationName)),
+	})
+}
+
+// AdaptationAsked says the change gives the Adaptation step work: it adds, edits or takes a file from an adapter's
+// directory it doesn't remove whole. The step ends Skipped when it doesn't, and the units listing leaves it out.
+func AdaptationAsked(_ gate.Change, changes []gate.ChangedPath) (bool, error) {
+	adapters, _ := ChangedAdapters(changes)
+	return len(adapters) > 0, nil
+}
+
+// names are the adapters' names, each its directory's last part.
+func names(adapters []string) []string {
+	named := make([]string, 0, len(adapters))
+	for _, adapter := range adapters {
+		named = append(named, path.Base(adapter))
+	}
+	return named
+}

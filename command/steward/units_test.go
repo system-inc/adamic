@@ -11,6 +11,7 @@ import (
 	"github.com/system-inc/steward-go/source/steward"
 
 	"github.com/system-inc/adamic/command/steward/a_check"
+	"github.com/system-inc/adamic/command/steward/adaptation"
 	"github.com/system-inc/adamic/command/steward/admission_delta"
 	"github.com/system-inc/adamic/command/steward/catalog"
 	"github.com/system-inc/adamic/command/steward/cohere_check"
@@ -34,6 +35,7 @@ var conditionalSteps = []string{
 	darwin.DarwinName,
 	mutants.MutantsName,
 	admission_delta.AdmissionDeltaName,
+	adaptation.AdaptationName,
 	testsStep,
 }
 
@@ -55,15 +57,16 @@ var unitsTree = map[string]string{
 
 // askingEveryStep is a change to unitsTree that gives every conditional step work: a Go file cohere judges that is an
 // undo patch's target, the catalog's checker, a workers script, a .a program outside every package, a darwin path, a
-// declaration of mutants, and a production Go file of the compiler.
+// declaration of mutants, a production Go file of the compiler, and an adapter's code.
 var askingEveryStep = map[string]string{
-	"internal/apple/apple.go":    "package apple\n",
-	"programs/new.a":             "console.log(\"new\");\n",
-	"library/shape.go":           "package shape\n\nconst moved = 1\n",
-	"verify/catalog/check.sh":    "echo checked\n",
-	"workers/compute/verify.mjs": "console.log('verified')\n",
-	"library/shape.mutants.md":   "| Mutant | Patch | Red | Run |\n",
-	"compiler/lower/lower.go":    "package lower\n",
+	"internal/apple/apple.go":     "package apple\n",
+	"programs/new.a":              "console.log(\"new\");\n",
+	"library/shape.go":            "package shape\n\nconst moved = 1\n",
+	"verify/catalog/check.sh":     "echo checked\n",
+	"workers/compute/verify.mjs":  "console.log('verified')\n",
+	"library/shape.mutants.md":    "| Mutant | Patch | Red | Run |\n",
+	"compiler/lower/lower.go":     "package lower\n",
+	"stage3/adapt/10-x/adapt.cjs": "module.exports = {};\n",
 }
 
 // listedUnits runs the units command with arguments and variables in root, failing the test unless it exits 0, and
@@ -154,6 +157,7 @@ func TestUnitsCommandListsEveryVerifyStepTheChangeAsks(test *testing.T) {
 		darwin.DarwinName:                  darwin.DarwinInputs,
 		admission_delta.AdmissionDeltaName: admission_delta.AdmissionDeltaInputs,
 		mutants.MutantsName:                mutants.MutantsInputs,
+		adaptation.AdaptationName:          adaptation.AdaptationInputs,
 	}
 	for _, unit := range units {
 		want, isDeclared := declared[unit]

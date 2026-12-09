@@ -50,6 +50,7 @@ import (
 	"github.com/system-inc/steward-go/source/steward"
 
 	"github.com/system-inc/adamic/command/steward/a_check"
+	"github.com/system-inc/adamic/command/steward/adaptation"
 	"github.com/system-inc/adamic/command/steward/admission_delta"
 	"github.com/system-inc/adamic/command/steward/catalog"
 	"github.com/system-inc/adamic/command/steward/cohere_check"
@@ -173,6 +174,12 @@ func projectAt(root string) (steward.Project, error) {
 					Phase:       report.PhaseTest,
 					Run:         admission_delta.AdmissionDelta,
 					Description: admission_delta.AdmissionDeltaDescription,
+				},
+				{
+					Name:        adaptation.AdaptationName,
+					Phase:       report.PhaseTest,
+					Run:         adaptation.Adaptation,
+					Description: adaptation.AdaptationDescription,
 				},
 				{
 					Name:        testsStep,
