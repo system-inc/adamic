@@ -616,7 +616,7 @@ func TestARuleRowClassesASubtestSkipUnderItsPackages(t *testing.T) {
 	t.Parallel()
 	row := Row{File: "command/steward/gate/gate_fixture/tool_runs.go", ID: "EachRunner:RealTools", Callers: []string{"EachRunner"},
 		Message: `"runs the machine's real tools: run it with %s=1 go test ./command/steward/..."`, Class: "opt-in-lane",
-		Provides: "the steward's real-tools lane", Packages: []string{"command/steward/..."}, Subtest: "RealTools"}
+		Provides: "the steward's real-tools lane", Packages: []string{"command/steward/...", "command/adamic_stock_js"}, Subtest: "RealTools"}
 	reason := "runs the machine's real tools: run it with ADAMIC_STEWARD_REAL_TOOLS=1 go test ./command/steward/..."
 	check := func(row Row, pkg, test, reason string) (string, error) {
 		var output bytes.Buffer
@@ -630,6 +630,9 @@ func TestARuleRowClassesASubtestSkipUnderItsPackages(t *testing.T) {
 	}{
 		{"a test the row never named, in a package under the rule", "command/steward/go_checks", "TestAnyNewPortTest/RealTools", reason, nil, "opt-in-lane"},
 		{"the rule's own directory, never below it", "command/steward", "TestAnything/RealTools", reason, nil, "opt-in-lane"},
+		{"a package the rule names exactly, beside the steward's tree", "command/adamic_stock_js", "TestStockJsComparesEmittedJavaScriptByItsTree/RealTools", reason, nil, "opt-in-lane"},
+		{"below a package the rule names exactly, which it does not take", "command/adamic_stock_js/inner", "TestAnything/RealTools", reason, nil, "unknown=1"},
+		{"a directory that only starts like the exact package", "command/adamic_stock_jsx", "TestAnything/RealTools", reason, nil, "unknown=1"},
 		{"a package outside the rule", "command/other", "TestAnything/RealTools", reason, nil, "unknown=1"},
 		{"a directory that only starts like the rule's", "command/stewardship", "TestAnything/RealTools", reason, nil, "unknown=1"},
 		{"a top-level skip with the same reason", "command/steward/go_checks", "TestAnything", reason, nil, "unknown=1"},
