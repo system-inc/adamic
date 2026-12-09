@@ -1,0 +1,202 @@
+package main
+
+import (
+	"fmt"
+	"path"
+	"slices"
+	"strings"
+
+	"github.com/system-inc/adamic/command/steward/gate"
+	"github.com/system-inc/adamic/command/steward/renames"
+)
+
+// absentObject is the object git diff --raw names for the side of a file that isn't there.
+const absentObject = "0000000000000000000000000000000000000000"
+
+// sourceDirectory holds tsc's own sources, the only files that emit the JavaScript tsc runs as.
+const sourceDirectory = "src/"
+
+// typeScriptExtensions are the extensions of a source tsc's build emits JavaScript from, a declaration file aside.
+var typeScriptExtensions = []string{".ts", ".tsx", ".mts", ".cts"}
+
+// javaScriptExtensions are the extensions of a source that is JavaScript already, compared as it is.
+var javaScriptExtensions = []string{".js", ".cjs", ".mjs"}
+
+// declarationSuffixes end a declaration file, which emits no JavaScript.
+var declarationSuffixes = []string{".d.ts", ".d.mts", ".d.cts"}
+
+// beforeReference is the snapshot stage3/apply.py records of the tree before one adapter runs.
+func beforeReference(adapter string) string {
+	return "refs/stage3/" + adapter + "-before"
+}
+
+// afterReference is the snapshot after the adapter runs.
+func afterReference(adapter string) string {
+	return "refs/stage3/" + adapter + "-after"
+}
+
+// judgeAdapters compares, for each adapter by its directory's name, the JavaScript tsc's sources emit before and
+// after it, in the adapted tree git reads: every TypeScript source it changes under src/ transpiled on both sides, a
+// JavaScript source it changes there compared as it is, and every other file it changes counted as unread, since it
+// emits none of tsc's JavaScript. Each source is transpiled once, however many adapters it stands before or after,
+// since one adapter's after is the next one's before: transpiled counts the sources handed to the transpiler.
+func judgeAdapters(git renames.Git, adapters []string, transpile transpiler) ([]adapterVerdict, int, error) {
+	verdicts := make([]adapterVerdict, len(adapters))
+	// Each TypeScript file to compare and the verdict it belongs to, at the same index.
+	var compared []changedFile
+	var owners []int
+	// Each source to transpile once, and its index there by its path and object.
+	var sources []fileSource
+	sourceIndex := map[string]int{}
+	for index, adapter := range adapters {
+		verdicts[index].name = adapter
+		changed, changedError := changedFiles(git, adapter)
+		if changedError != nil {
+			return nil, 0, changedError
+		}
+		var wanted []changedFile
+		var objects []string
+		for _, file := range changed {
+			switch {
+			case !strings.HasPrefix(file.path, sourceDirectory) || hasSuffix(file.path, declarationSuffixes) ||
+				!hasSuffix(file.path, slices.Concat(typeScriptExtensions, javaScriptExtensions)):
+				verdicts[index].unread = append(verdicts[index].unread, file.path)
+			case hasSuffix(file.path, javaScriptExtensions):
+				verdicts[index].compared++
+				verdicts[index].different = append(verdicts[index].different, file.path+": a JavaScript source it "+
+					"changes, which emits as it is")
+			default:
+				verdicts[index].compared++
+				compared = append(compared, file)
+				owners = append(owners, index)
+				wanted = append(wanted, file)
+				for _, object := range []string{file.before, file.after} {
+					if _, seen := sourceIndex[sourceKey(file.path, object)]; !seen && object != absentObject {
+						objects = append(objects, object)
+					}
+				}
+			}
+		}
+		contents, readError := gate.ReadBlobs(git, objects)
+		if readError != nil {
+			return nil, 0, fmt.Errorf("%s's files can't be read: %w", adapter, readError)
+		}
+		for _, file := range wanted {
+			for _, object := range []string{file.before, file.after} {
+				key := sourceKey(file.path, object)
+				if _, seen := sourceIndex[key]; seen || object == absentObject {
+					continue
+				}
+				sourceIndex[key] = len(sources)
+				sources = append(sources, fileSource{Path: file.path, Text: string(contents[object])})
+			}
+		}
+	}
+	if len(sources) == 0 {
+		return verdicts, 0, nil
+	}
+	emitted, transpileError := transpile(sources)
+	if transpileError != nil {
+		return nil, 0, transpileError
+	}
+	if len(emitted) != len(sources) {
+		return nil, 0, fmt.Errorf("the transpiler answered %d files of the %d it was handed", len(emitted),
+			len(sources))
+	}
+	for index, source := range sources {
+		if emitted[index].Path != source.Path {
+			return nil, 0, fmt.Errorf("the transpiler answered %s where it was handed %s", emitted[index].Path,
+				source.Path)
+		}
+	}
+	emitOf := func(filePath string, object string) *string {
+		if object == absentObject {
+			return nil
+		}
+		return &emitted[sourceIndex[sourceKey(filePath, object)]].Text
+	}
+	for index, file := range compared {
+		if why, differs := difference(emitOf(file.path, file.before), emitOf(file.path, file.after)); differs {
+			verdicts[owners[index]].different = append(verdicts[owners[index]].different, file.path+": "+why)
+		}
+	}
+	return verdicts, len(sources), nil
+}
+
+// sourceKey names one source by its path and its object, since the same text at another path is another module.
+func sourceKey(filePath string, object string) string {
+	return filePath + "\x00" + object
+}
+
+// changedFiles are the files an adapter changes, from its snapshot before it to its snapshot after, each with the
+// object of each side, absentObject for a side that isn't there.
+func changedFiles(git renames.Git, adapter string) ([]changedFile, error) {
+	output, diffError := git(nil, "diff", "--raw", "-z", "--no-abbrev", "--no-renames", beforeReference(adapter),
+		afterReference(adapter), "--")
+	if diffError != nil {
+		return nil, fmt.Errorf("the tree holds no snapshots of %s to compare (%s, %s): %w", adapter,
+			beforeReference(adapter), afterReference(adapter), diffError)
+	}
+	fields := strings.Split(strings.TrimSuffix(string(output), "\x00"), "\x00")
+	var changed []changedFile
+	for index := 0; index+1 < len(fields); index += 2 {
+		// `:<base mode> <candidate mode> <base object> <candidate object> <status>`, then the path.
+		header := strings.Fields(strings.TrimPrefix(fields[index], ":"))
+		if len(header) != 5 {
+			return nil, fmt.Errorf("git diff printed %q, not a raw entry", fields[index])
+		}
+		changed = append(changed, changedFile{path: fields[index+1], before: header[2], after: header[3]})
+	}
+	return changed, nil
+}
+
+// difference says where a file's emitted JavaScript before an adapter and after it differs, and false when it
+// doesn't: the first line that differs, or that the file is emitted on one side alone, nil for the side it is absent.
+func difference(emittedBefore *string, emittedAfter *string) (string, bool) {
+	switch {
+	case emittedBefore == nil && emittedAfter == nil:
+		return "", false
+	case emittedBefore == nil:
+		return "added, emitting JavaScript stock has none of", true
+	case emittedAfter == nil:
+		return "removed, taking away JavaScript stock emits", true
+	case *emittedBefore == *emittedAfter:
+		return "", false
+	}
+	before, after := strings.Split(*emittedBefore, "\n"), strings.Split(*emittedAfter, "\n")
+	for line := 0; line < max(len(before), len(after)); line++ {
+		left, right := lineAt(before, line), lineAt(after, line)
+		if left != right {
+			return fmt.Sprintf("JavaScript differs at emitted line %d: %q became %q", line+1, clipped(left),
+				clipped(right)), true
+		}
+	}
+	return "JavaScript differs", true
+}
+
+// lineAt is lines[index], "" past their end.
+func lineAt(lines []string, index int) string {
+	if index < len(lines) {
+		return lines[index]
+	}
+	return ""
+}
+
+// clipped is a line cut to 120 bytes, so a minified line doesn't flood the report.
+func clipped(line string) string {
+	const most = 120
+	if len(line) <= most {
+		return line
+	}
+	return line[:most] + "..."
+}
+
+// hasSuffix says the path ends in one of suffixes.
+func hasSuffix(slashPath string, suffixes []string) bool {
+	for _, suffix := range suffixes {
+		if strings.HasSuffix(path.Base(slashPath), suffix) {
+			return true
+		}
+	}
+	return false
+}

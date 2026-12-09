@@ -13,18 +13,24 @@ const mutantsSuffix = ".mutants.md"
 // outputTestName is the test beside an adapter that runs its edited output, red on a reviewer's mutation of it.
 const outputTestName = "test.cjs"
 
-// typeOnlyWords open the ledger of an adapter that changes tsc's types alone, so its JavaScript is stock's.
-const typeOnlyWords = "type-only"
+// typeOnlyWords open the ledger of an adapter that changes tsc's types alone, so its JavaScript is stock's, and
+// javaScriptChangingWords one whose edit changes tsc's JavaScript.
+const (
+	typeOnlyWords           = "type-only"
+	javaScriptChangingWords = "javascript-changing"
+)
 
-// typeOnly says the adapter's `LEDGER.md` says it is type-only: its first line that holds anything names it so, in any
-// case. Any other ledger, one that says JavaScript-changing, one that says nothing of its class, or none, is read as
+// TypeOnly says the adapter's `LEDGER.md` says it is type-only: its first line that holds anything names it so, in any
+// case, and doesn't also call it JavaScript-changing, as a ledger whose purpose is type-only and whose edit isn't
+// says. Any other ledger, one that says JavaScript-changing, one that says nothing of its class, or none, is read as
 // changing tsc's JavaScript, since only a type-only adapter can go without an output test.
-func typeOnly(ledger []byte) bool {
+func TypeOnly(ledger []byte) bool {
 	for line := range strings.Lines(string(ledger)) {
 		if strings.TrimSpace(line) == "" {
 			continue
 		}
-		return strings.Contains(strings.ToLower(line), typeOnlyWords)
+		lowered := strings.ToLower(line)
+		return strings.Contains(lowered, typeOnlyWords) && !strings.Contains(lowered, javaScriptChangingWords)
 	}
 	return false
 }
@@ -55,7 +61,7 @@ func checkEvidence(adapters []string, held map[string][]treeFile, ledgers map[st
 					"that runs it), which verify's Mutants step runs",
 			})
 		}
-		if !hasOutputTest && !typeOnly(ledgers[adapter]) {
+		if !hasOutputTest && !TypeOnly(ledgers[adapter]) {
 			reds = append(reds, report.Finding{
 				File: new(adapter),
 				Rule: "AdapterWithoutOutputTest",
