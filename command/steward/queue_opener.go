@@ -1,28 +1,22 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 	"strings"
-	"time"
 
 	"github.com/system-inc/steward-go/source/steward"
 )
-
-// gitOutputBound is how long the opener waits, once a git it ran has exited, for its output to end, as the library's
-// session waits (steward.DefaultHeldOutputBound).
-const gitOutputBound = steward.DefaultHeldOutputBound
 
 // queueOpener opens a landing in Loom's Queue as the mind itself: the library's submit hands it the landing it pushed
 // (--commit), and it posts the change to the Queue's `POST /changes` with the mind's own token, from steward's own
 // process. It is also the tool runner the library runs every other program through, which hands none of them the
 // Queue's variables.
 type queueOpener struct {
-	// endpoint is the Queue's `/changes`, read from its address (queueAddressOf); empty on a dry run.
+	// endpoint is the Queue's `/changes`, read from its address (loomEndpointOf); empty on a dry run.
 	endpoint string
 	// token is the mind's own Loom client token, which rides the Authorization header and nothing else.
 	token string
@@ -69,7 +63,7 @@ func (opener *queueOpener) runner() steward.ToolRunner {
 			if opener.tools.Run == nil {
 				return steward.ToolExit{Code: -1}, errors.New("submit was handed no way to run outside programs")
 			}
-			command.Variables = withoutQueueVariables(command.Variables)
+			command.Variables = withoutLoomVariables(command.Variables)
 			return opener.tools.Run(cancel, command)
 		},
 	}
@@ -159,69 +153,24 @@ func (opener *queueOpener) openLanding(cancel context.Context, command steward.T
 	return fmt.Sprintf("%s %s, position %d in the Queue", answer.Change, state, answer.Position), nil
 }
 
-// git runs git where the library ran the opener, with its variables less the Queue's, and answers what it printed, as
-// it printed it, or an error in git's words when it exited with another code than 0.
+// git runs git where the library ran the opener, with its variables less Loom's (runGit), and answers what it
+// printed, as it printed it, or an error in git's words when it exited with another code than 0.
 func (opener *queueOpener) git(
 	cancel context.Context,
 	command steward.ToolCommand,
 	arguments ...string,
 ) (string, error) {
-	if opener.tools.Find == nil || opener.tools.Run == nil {
-		return "", errors.New("submit was handed no way to run git")
-	}
-	program, findError := opener.tools.Find("git")
-	if findError != nil {
-		return "", fmt.Errorf("git isn't on the path: %w", findError)
-	}
-	var output bytes.Buffer
-	var said bytes.Buffer
-	exit, runError := opener.tools.Run(cancel, steward.ToolCommand{
-		Path:           program,
-		Arguments:      arguments,
-		Directory:      command.Directory,
-		Variables:      withoutQueueVariables(command.Variables),
-		StandardInput:  strings.NewReader(""),
-		StandardOutput: &output,
-		StandardError:  &said,
-	})
-	awaitGitOutput(exit)
-	if runError != nil {
-		return "", fmt.Errorf("git couldn't be run: %w", runError)
-	}
-	if exit.Code != 0 {
-		return "", fmt.Errorf("git %s exited %d: %s", strings.Join(arguments, " "), exit.Code,
-			strings.TrimSpace(said.String()))
-	}
-	return output.String(), nil
+	return runGit(cancel, opener.tools, command.Directory, command.Variables, "", arguments...)
 }
 
-// awaitGitOutput waits for a git's output to end once it has exited, for at most gitOutputBound, since something it
-// started may hold its output open; past the bound the reading stops, and the wait is only for the readers to return.
-func awaitGitOutput(exit steward.ToolExit) {
-	if exit.OutputEnded == nil {
-		return
-	}
-	timer := time.NewTimer(gitOutputBound)
-	defer timer.Stop()
-	select {
-	case <-exit.OutputEnded:
-		return
-	case <-timer.C:
-	}
-	if exit.StopReading != nil {
-		exit.StopReading()
-	}
-	<-exit.OutputEnded
-}
-
-// post posts change to the Queue with the token as its bearer (askQueue) and answers what the Queue said once it took
+// post posts change to the Queue with the token as its bearer (askLoom) and answers what the Queue said once it took
 // the change. A refusal is said in the Queue's words, never the token's.
 func (opener *queueOpener) post(cancel context.Context, change queueChange) (queueAnswer, error) {
 	body, encodeError := json.Marshal(change)
 	if encodeError != nil {
 		return queueAnswer{}, fmt.Errorf("encoding the change: %w", encodeError)
 	}
-	status, _, read, askError := askQueue(cancel, http.MethodPost, opener.endpoint, opener.token, body)
+	status, _, read, askError := askLoom(cancel, http.MethodPost, opener.endpoint, opener.token, "", body)
 	if askError != nil {
 		return queueAnswer{}, fmt.Errorf(
 			"posting the change to %s got no whole answer, and the Queue may have taken it all the same: find it on "+

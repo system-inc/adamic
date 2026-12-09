@@ -30,10 +30,18 @@ const submitCommand = "submit"
 // The two variables a mind's submit reads the Queue from, and the only place either is read: the mind's own Loom
 // client token, the one `ahra loom submit` presents, and the Queue's address. Never a file steward finds and never a
 // token steward mints. The token rides the Authorization header alone, never an address or a message, and neither
-// variable reaches any process submit starts (withoutQueueVariables).
+// variable reaches any process submit starts (withoutLoomVariables).
 const (
 	queueTokenVariable   = "LOOM_CLIENT_TOKEN"
 	queueAddressVariable = "LOOM_QUEUE_URL"
+)
+
+// The two further variables prove reads beside the token (prove.go): the address of Loom's Jobs on Zach, and the mind
+// the token is bound to, which Jobs reads from the ask's `X-Loom-Mind` header. Neither reaches any process steward
+// starts either.
+const (
+	jobsAddressVariable = "LOOM_JOBS_URL"
+	mindVariable        = "LOOM_MIND"
 )
 
 // lineVariables are the variables Loom's runners set and a mind's shell never does, so one set means submit runs in
@@ -155,24 +163,26 @@ func libraryEnvironment(environment steward.Environment, opener queueOpener) ste
 	library := environment
 	library.Variables = maps.Clone(environment.Variables)
 	maps.DeleteFunc(library.Variables, func(name string, _ string) bool {
-		return isQueueVariable(name)
+		return isLoomVariable(name)
 	})
 	opener.tools = environment.Tools
 	library.Tools = opener.runner()
 	return library
 }
 
-// isQueueVariable says whether name is one of the two variables the Queue is read from.
-func isQueueVariable(name string) bool {
-	return name == queueTokenVariable || name == queueAddressVariable
+// isLoomVariable says whether name is one of the variables steward reads Loom from: the token, the Queue's and Jobs'
+// addresses, and the mind the token is bound to.
+func isLoomVariable(name string) bool {
+	return name == queueTokenVariable || name == queueAddressVariable || name == jobsAddressVariable ||
+		name == mindVariable
 }
 
-// withoutQueueVariables is a program's variables, each `NAME=value`, with the Queue's two taken out, so no process
-// submit starts, its own checks' and the library's among them, ever holds the token.
-func withoutQueueVariables(variables []string) []string {
+// withoutLoomVariables is a program's variables, each `NAME=value`, with Loom's taken out (isLoomVariable), so no
+// process steward starts, its own checks' and the library's among them, ever holds the token.
+func withoutLoomVariables(variables []string) []string {
 	return slices.DeleteFunc(slices.Clone(variables), func(entry string) bool {
 		name, _, _ := strings.Cut(entry, "=")
-		return isQueueVariable(name)
+		return isLoomVariable(name)
 	})
 }
 
@@ -253,13 +263,13 @@ func asksDryRun(passed []string) bool {
 	return false
 }
 
-// queueAddressOf is the Queue's change endpoint at address: https, or http to this machine's own loopback alone, since
-// the token rides every request; with no name and password, query or fragment, each of which would carry what the
-// token's header carries or change where it goes.
-func queueAddressOf(address string) (string, error) {
+// loomEndpointOf is route at the Loom service address names, as variable holds it: https, or http to this machine's
+// own loopback alone, since the token rides every request; with no name and password, query or fragment, each of
+// which would carry what the token's header carries or change where it goes.
+func loomEndpointOf(variable string, address string, route string) (string, error) {
 	parsed, parseError := url.Parse(address)
 	if parseError != nil {
-		return "", fmt.Errorf("%s doesn't read as an address: %w", queueAddressVariable, parseError)
+		return "", fmt.Errorf("%s doesn't read as an address: %w", variable, parseError)
 	}
 	isLoopback := parsed.Hostname() == "localhost"
 	if internetProtocol := net.ParseIP(parsed.Hostname()); internetProtocol != nil {
@@ -267,20 +277,20 @@ func queueAddressOf(address string) (string, error) {
 	}
 	switch {
 	case parsed.Host == "":
-		return "", fmt.Errorf("%s is %q, which names no host", queueAddressVariable, address)
+		return "", fmt.Errorf("%s is %q, which names no host", variable, address)
 	case parsed.Scheme != "https" && (parsed.Scheme != "http" || !isLoopback):
 		return "", fmt.Errorf(
 			"%s is %q, and the token is sent only over https, or over http to this machine's own loopback",
-			queueAddressVariable,
+			variable,
 			address,
 		)
 	case parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "":
 		return "", fmt.Errorf(
-			"%s names a name and password, a query or a fragment, and the Queue's address holds none",
-			queueAddressVariable,
+			"%s names a name and password, a query or a fragment, and a Loom service's address holds none",
+			variable,
 		)
 	}
-	return strings.TrimSuffix(parsed.String(), "/") + "/changes", nil
+	return strings.TrimSuffix(parsed.String(), "/") + route, nil
 }
 
 // checkQueueToken refuses a token no Authorization header can carry as it is, never saying the token itself.

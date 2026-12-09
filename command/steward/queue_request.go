@@ -22,7 +22,7 @@ const queueAnswerMostBytes = 16 << 20
 // read, refusing an address the token may not go to and a token no header carries. It answers the Queue's `/changes`
 // endpoint and the token.
 func readQueueAccess(variables map[string]string) (string, string, error) {
-	endpoint, addressError := queueAddressOf(variables[queueAddressVariable])
+	endpoint, addressError := loomEndpointOf(queueAddressVariable, variables[queueAddressVariable], "/changes")
 	if addressError != nil {
 		return "", "", addressError
 	}
@@ -32,15 +32,17 @@ func readQueueAccess(variables map[string]string) (string, string, error) {
 	return endpoint, variables[queueTokenVariable], nil
 }
 
-// askQueue sends one request to the Queue at address with the token as its bearer, and answers the status, the
-// headers and the body read whole, or why it got no whole answer. The token rides the Authorization header alone,
-// never the address, so no error names it; a redirect is never followed, since it would carry the token somewhere the
-// mind never named. A body is sent as JSON; nil sends none.
-func askQueue(
+// askLoom sends one request to a Loom service at address, the Queue or Jobs, with the token as its bearer, and
+// answers the status, the headers and the body read whole, or why it got no whole answer. The token rides the
+// Authorization header alone, never the address, so no error names it; a redirect is never followed, since it would
+// carry the token somewhere the mind never named. mind, when set, is the `X-Loom-Mind` the token is bound to, as Jobs
+// reads an ask's owner. A body is sent as JSON; nil sends none.
+func askLoom(
 	cancel context.Context,
 	method string,
 	address string,
 	token string,
+	mind string,
 	body []byte,
 ) (int, http.Header, []byte, error) {
 	request, requestError := http.NewRequestWithContext(cancel, method, address, bytes.NewReader(body))
@@ -49,6 +51,9 @@ func askQueue(
 	}
 	request.Header.Set("Authorization", "Bearer "+token)
 	request.Header.Set("User-Agent", "adamic-steward")
+	if mind != "" {
+		request.Header.Set("X-Loom-Mind", mind)
+	}
 	if body != nil {
 		request.Header.Set("Content-Type", "application/json")
 	}

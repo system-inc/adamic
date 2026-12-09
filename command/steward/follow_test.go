@@ -38,7 +38,7 @@ func followedRecord(candidate string, isPlanned bool) string {
 func TestFollowSaysWhereAChangeStandsAndItsNewestRun(test *testing.T) {
 	test.Parallel()
 	run := func(number string) string { return `"future-` + followedCandidate + `-` + number + `"` }
-	queue := newQueueStandInAnswering(test, func(request *http.Request) (int, http.Header, string) {
+	queue := newLoomStandInAnswering(test, func(request *http.Request) (int, http.Header, string) {
 		switch request.URL.Path + "?" + request.URL.RawQuery {
 		case "/changes/" + followedChange + "?":
 			return http.StatusOK, nil, followedRecord(followedCandidate, true)
@@ -99,7 +99,7 @@ func TestFollowSaysWhereAChangeStandsAndItsNewestRun(test *testing.T) {
 // A change the Queue hasn't built yet is said with no candidate and no run.
 func TestFollowSaysAChangeWithNoCandidateYet(test *testing.T) {
 	test.Parallel()
-	queue := newQueueStandInAnswering(test, func(request *http.Request) (int, http.Header, string) {
+	queue := newLoomStandInAnswering(test, func(request *http.Request) (int, http.Header, string) {
 		if strings.HasSuffix(request.URL.Path, "/events") {
 			return http.StatusOK, nil, ""
 		}
@@ -123,7 +123,7 @@ func TestFollowSaysAChangeWithNoCandidateYet(test *testing.T) {
 // the read, in the Queue's words. Mutant: the refusal in the line dropped.
 func TestFollowIsRefusedInTheLineForAnythingButAChangeAndWhenTheQueueRefuses(test *testing.T) {
 	test.Parallel()
-	queue := newQueueStandIn(test, http.StatusNotFound, `{"error":"no such change"}`)
+	queue := newLoomStandIn(test, http.StatusNotFound, `{"error":"no such change"}`)
 	reached := map[string]string{queueTokenVariable: standInToken, queueAddressVariable: queue.address()}
 	for _, example := range []struct {
 		arguments []string

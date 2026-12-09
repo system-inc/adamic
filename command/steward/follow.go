@@ -72,7 +72,7 @@ func runFollow(arguments []string, environment steward.Environment) int {
 
 // readFollowedChange reads one change from the Queue at address, its `/changes/<id>`.
 func readFollowedChange(cancel context.Context, address string, token string) (queueChangeRead, error) {
-	status, _, read, askError := askQueue(cancel, http.MethodGet, address, token, nil)
+	status, _, read, askError := askLoom(cancel, http.MethodGet, address, token, "", nil)
 	if askError != nil {
 		return queueChangeRead{}, fmt.Errorf("reading %s got no whole answer: %w", address, askError)
 	}
@@ -97,7 +97,7 @@ func readFollowedEvents(cancel context.Context, address string, token string) ([
 	after := int64(0)
 	for range followEventsMostPages {
 		page := address + "?after=" + strconv.FormatInt(after, 10)
-		status, header, read, askError := askQueue(cancel, http.MethodGet, page, token, nil)
+		status, header, read, askError := askLoom(cancel, http.MethodGet, page, token, "", nil)
 		if askError != nil {
 			return nil, fmt.Errorf("reading %s got no whole answer: %w", page, askError)
 		}

@@ -21,12 +21,15 @@
 //	go run ./command/steward fast-check --verdict <path> [--base <sha>] [--sha <sha>]   Plan's checks, with a verdict
 //	go run ./command/steward fast-check-darwin-vet [--sha <sha>]                       the darwin vet, offline
 //
-// and a mind's own commands with Loom's Queue: submit, which lands its branch as one commit on main's tip
-// (submit.go), and follow, which reads where a change stands and its newest run (follow.go):
+// and a mind's own commands with Loom: submit, which lands its branch as one commit on main's tip (submit.go);
+// follow, which reads where a change stands and its newest run (follow.go); and prove, which asks Zach for a proof
+// job running a script at a commit (prove.go):
 //
 //	go run ./command/steward submit --task <id> --title <title> [--branch <name>] [--parent <change>]
 //		[--supersedes <change>] [--large <why it is one change>] [--dry-run]
 //	go run ./command/steward follow <change>
+//	go run ./command/steward prove --task <id> --title <what it proves> --script <path> [--at <commit>]
+//		[--size H8|F16|F64] [--ceiling <45m>] [--keep <path>] [--dry-run]
 package main
 
 import (

@@ -177,7 +177,7 @@ func TestSubmitSquashesABranchOntoMainsTipAndPostsItToTheQueueAsTheMind(test *te
 		made, mainTip := landingBranch(test)
 		head := made.Git("rev-parse", "HEAD")
 		landing := landingObjects(test, made, mainTip)
-		queue := newQueueStandIn(test, http.StatusCreated, standInAnswer)
+		queue := newLoomStandIn(test, http.StatusCreated, standInAnswer)
 		spied, children := spiedTools(*tools)
 		environment, standardOutput, standardError := submitEnvironment(made.Root, submitGitVariables(map[string]string{
 			queueTokenVariable:   standInToken,
@@ -283,7 +283,7 @@ func TestSubmitsDryRunCutsAndChecksTheLandingAndPushesAndPostsNothing(test *test
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
 		made, mainTip := landingBranch(test)
 		landingObjects(test, made, mainTip)
-		queue := newQueueStandIn(test, http.StatusCreated, standInAnswer)
+		queue := newLoomStandIn(test, http.StatusCreated, standInAnswer)
 		spied, children := spiedTools(*tools)
 		environment, standardOutput, standardError := submitEnvironment(made.Root, submitGitVariables(map[string]string{
 			queueAddressVariable: queue.address(),
@@ -318,7 +318,7 @@ func TestTheQueueOpenerPostsOnlyALandingWhoseOneParentIsMainsTip(test *testing.T
 		made.Git("merge", "--quiet", "--no-ff", "--message", "merge work", "work")
 		merge := made.Git("rev-parse", "HEAD")
 		single := made.Git("commit-tree", "-p", mainTip, "-m", "one parent", merge+"^{tree}")
-		queue := newQueueStandIn(test, http.StatusCreated, standInAnswer)
+		queue := newLoomStandIn(test, http.StatusCreated, standInAnswer)
 		opener := &queueOpener{endpoint: queue.address() + "/changes", token: standInToken, tools: *tools}
 		for _, example := range []struct {
 			landing string
@@ -367,7 +367,7 @@ func TestTheQueueOpenerPostsOnlyALandingWhoseOneParentIsMainsTip(test *testing.T
 // line dropped; `LOOM_JOB_STARTED` dropped from the list.
 func TestSubmitIsRefusedInLoomsLineBeforeItReadsTheQueue(test *testing.T) {
 	test.Parallel()
-	queue := newQueueStandIn(test, http.StatusCreated, standInAnswer)
+	queue := newLoomStandIn(test, http.StatusCreated, standInAnswer)
 	for _, name := range []string{
 		"LOOM_JOB_STARTED",
 		"LOOM_JOB_SCRATCH",
@@ -469,7 +469,7 @@ func TestSubmitRefusesAQueueItCantSendTheTokenTo(test *testing.T) {
 		}
 	}
 	for _, address := range []string{"https://queue.example.invalid/", "http://127.0.0.1:8080", "http://[::1]:80"} {
-		if _, addressError := queueAddressOf(address); addressError != nil {
+		if _, addressError := loomEndpointOf(queueAddressVariable, address, "/changes"); addressError != nil {
 			test.Errorf("%s was refused: %v", address, addressError)
 		}
 	}
@@ -532,7 +532,7 @@ func TestSubmitsRunnerHandsNoProgramTheQueueVariables(test *testing.T) {
 // Authorization header and not its address.
 func TestTheQueueOpenerSaysTheQueuesRefusalAndNeverTheToken(test *testing.T) {
 	test.Parallel()
-	queue := newQueueStandIn(test, http.StatusUnprocessableEntity,
+	queue := newLoomStandIn(test, http.StatusUnprocessableEntity,
 		`{"reason":"its history touches paths its diff doesn't","law":"HistoryOutsideDiff"}`)
 	opener := &queueOpener{endpoint: queue.address() + "/changes", token: standInToken}
 	_, postError := opener.post(context.Background(), queueChange{
