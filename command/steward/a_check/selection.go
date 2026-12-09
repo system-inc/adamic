@@ -9,6 +9,7 @@ import (
 	"github.com/system-inc/steward-go/source/steward"
 
 	"github.com/system-inc/adamic/command/steward/gate"
+	"github.com/system-inc/adamic/command/steward/gate/executors"
 	"github.com/system-inc/adamic/internal/reads_lines"
 )
 
@@ -43,13 +44,14 @@ func ACheckAsked(change gate.Change, changes []gate.ChangedPath) (bool, error) {
 
 // askedWork is what the change asks of the step, read the same way for the step and for ACheckAsked: the base's
 // exemptions, none when the base holds no executors.txt, and selectPrograms over the change's paths. Its errors are
-// refusals: a base exemption that doesn't parse, as gate.ReadPolicy answers it, or a history that can't be read.
+// refusals: a base executors.txt that doesn't parse (executors.Parse), as gate.ReadPolicy answers it, or a history that
+// can't be read.
 func askedWork(change gate.Change, changes []gate.ChangedPath) (selection, error) {
-	exemptions, _, policyError := gate.ReadPolicy(change, reads_lines.ExecutorsPath, parseExemptions)
+	policy, _, policyError := gate.ReadPolicy(change, reads_lines.ExecutorsPath, executors.Parse)
 	if policyError != nil {
 		return selection{}, policyError
 	}
-	selected, selectError := selectPrograms(change, exemptions, changes)
+	selected, selectError := selectPrograms(change, policy, changes)
 	if selectError != nil {
 		return selection{}, steward.Refuse(
 			fmt.Sprintf("the change's .a programs can't be read from its history: %v", selectError),
@@ -66,7 +68,7 @@ func (selected selection) asked() bool {
 // selectPrograms reads what the change asks of the step: each .a path the candidate holds, owned or not by its package
 // at the candidate, and each .a path the change deleted, a rename's old path among them, owned or not by its package at
 // the base, the tree that held it. Neither tree is read when the change touches no .a.
-func selectPrograms(change gate.Change, exemptions []string, changes []gate.ChangedPath) (selection, error) {
+func selectPrograms(change gate.Change, policy executors.Policy, changes []gate.ChangedPath) (selection, error) {
 	var selected selection
 	var held []gate.ChangedPath
 	var deleted []string
@@ -93,12 +95,12 @@ func selectPrograms(change gate.Change, exemptions []string, changes []gate.Chan
 			if isOwned {
 				continue
 			}
-			if glob := exemptedBy(exemptions, changed.CandidatePath); glob != "" {
+			if glob := policy.ExemptedBy(changed.CandidatePath); glob != "" {
 				selected.notes = append(selected.notes, report.Finding{
 					File: new(changed.CandidatePath),
 					Rule: "ExemptProgram",
 					Message: fmt.Sprintf("not checked: the base's %s exempts it as a .a that isn't an Adamic program "+
-						"(`%s %s`)", reads_lines.ExecutorsPath, exemptionWord, glob),
+						"(`%s %s`)", reads_lines.ExecutorsPath, executors.ExemptionWord, glob),
 				})
 				continue
 			}

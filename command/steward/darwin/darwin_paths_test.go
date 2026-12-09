@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/command/steward/gate"
+	"github.com/system-inc/adamic/command/steward/gate/executors"
 	"github.com/system-inc/adamic/internal/reads_lines"
 )
 
@@ -174,11 +175,13 @@ func TestTheDarwinAPathsAreEachDarwinProgramTheBaseDoesntExempt(test *testing.T)
 	}
 }
 
-// The executor rules are read as run.py's executorMap reads them: a path's executor is the first rule whose glob fits
-// it, * spanning directories, an a-check-exempt line is no rule, and a line naming no glob doesn't parse.
+// The base's executor rules give darwin its paths as run.py's executorMap reads them (executors.Parse): a path's
+// executor is the first rule whose glob fits it, * spanning directories, so the leg's README is inert's, read first,
+// and an exempt program darwin's, and an a-check-exempt line is no rule. Mutants: * stops at /, or the last rule that
+// fits is read.
 func TestTheDarwinExecutorRulesAreReadInFileOrder(test *testing.T) {
 	test.Parallel()
-	rules, parseError := parseExecutorRules([]byte(standinRules + "reads cloud x paths\n# allow: cloud *: why\n"))
+	policy, parseError := executors.Parse([]byte(standinRules + "reads cloud x paths\n# allow: cloud *: why\n"))
 	if parseError != nil {
 		test.Fatal(parseError)
 	}
@@ -189,14 +192,12 @@ func TestTheDarwinExecutorRulesAreReadInFileOrder(test *testing.T) {
 		"stage3/probe.a":                      "a-check",
 		"cloud/run.go":                        "",
 	} {
-		if got := firstExecutor(rules, path); got != want {
-			test.Errorf("firstExecutor(%s) = %q, want %q", path, got, want)
+		if got := policy.FirstExecutor(path); got != want {
+			test.Errorf("FirstExecutor(%s) = %q, want %q", path, got, want)
 		}
 	}
-	if !namesDarwin(rules) || !exempted(rules, "examples/apple/exempt/fixture.a") || exempted(rules, "stage3/probe.a") {
-		test.Errorf("the rules %v don't name darwin, or exempt the wrong programs", rules)
-	}
-	if _, parseError := parseExecutorRules([]byte("darwin\n")); parseError == nil {
-		test.Error("a rule naming no glob parsed")
+	if !policy.Names(darwinExecutor) || policy.ExemptedBy("examples/apple/exempt/fixture.a") == "" ||
+		policy.ExemptedBy("stage3/probe.a") != "" {
+		test.Errorf("the policy %v doesn't name darwin, or exempts the wrong programs", policy)
 	}
 }

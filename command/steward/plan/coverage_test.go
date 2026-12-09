@@ -1,12 +1,15 @@
 package plan
 
 import (
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/system-inc/adamic/command/steward/gate/executors"
+	"github.com/system-inc/adamic/command/steward/gate/gate_fixture"
 	"github.com/system-inc/adamic/internal/reads_lines"
 )
 
@@ -201,7 +204,7 @@ func TestCoverageIsJudgedByTheBasesMode(test *testing.T) {
 func TestCoverageReadsTheGatesExecutorRulesAsWritten(test *testing.T) {
 	test.Parallel()
 	made := newFixture(test)
-	executors := "# The gate's policy, read at the change's base by command/steward.\n" +
+	gatePolicy := "# The gate's policy, read at the change's base by command/steward.\n" +
 		"#\n" +
 		"# \"mode report\" records uncovered paths in fast.json without failing; \"mode enforce\" makes them red.\n" +
 		"mode enforce\n" +
@@ -222,28 +225,28 @@ func TestCoverageReadsTheGatesExecutorRulesAsWritten(test *testing.T) {
 		"# allow-launch: stage3/lane testing/child_guard.Capture: starts the command its caller built\n" +
 		"reads cloud cloud/fast-gate/generated.json generated\n" +
 		"reads internal/oracle oracle/*.mjs\n"
-	commit := made.commit(map[string]string{"go.mod": goModule, reads_lines.ExecutorsPath: executors})
+	commit := made.commit(map[string]string{"go.mod": goModule, reads_lines.ExecutorsPath: gatePolicy})
 	git := made.change(commit, commit).Git()
 	entries, treeError := treeAt(git, commit)
 	if treeError != nil {
 		test.Fatal(treeError)
 	}
-	rules, enforced, policyError := executorPolicyIn(git, entries)
+	policy, policyError := executorPolicyIn(git, entries)
 	if policyError != nil {
 		test.Fatal(policyError)
 	}
-	want := []executorRule{
-		{executor: "darwin", glob: "internal/apple/*"},
-		{executor: "inert", glob: "*.md"},
-		{executor: "build", glob: "*/go.mod"},
-		{executor: "package:stage3/lane", glob: "stage3/*"},
-		{executor: "cohere", glob: "libraries/cohere"},
-		{executor: "package:compiler/load", glob: "tsconfig.json"},
-		{executor: "bench-workers", glob: "bench/workers/*.mjs"},
-		{executor: "a-check", glob: "*.a"},
+	want := []executors.Rule{
+		{Executor: "darwin", Glob: "internal/apple/*"},
+		{Executor: "inert", Glob: "*.md"},
+		{Executor: "build", Glob: "*/go.mod"},
+		{Executor: "package:stage3/lane", Glob: "stage3/*"},
+		{Executor: "cohere", Glob: "libraries/cohere"},
+		{Executor: "package:compiler/load", Glob: "tsconfig.json"},
+		{Executor: "bench-workers", Glob: "bench/workers/*.mjs"},
+		{Executor: "a-check", Glob: "*.a"},
 	}
-	if !slices.Equal(rules, want) || !enforced {
-		test.Errorf("the rules are %v, enforcing %t; want %v, enforcing", rules, enforced, want)
+	if !slices.Equal(policy.Rules, want) || !policy.Enforced() {
+		test.Errorf("the rules are %v, enforcing %t; want %v, enforcing", policy.Rules, policy.Enforced(), want)
 	}
 }
 
@@ -311,20 +314,24 @@ func TestCoverageCantRunOnABaseExecutorsFileThatDoesntParse(test *testing.T) {
 	}
 }
 
-// A base executors.txt that doesn't parse ends Plan refused, exit 2, with coverage named as the check that couldn't
-// run, and never failed, though the change holds a path no rule covers. Mutant: a rule line that doesn't parse is
-// skipped, and Plan fails on stray.txt, exit 1.
+// A base executors.txt that doesn't parse, in any of the shapes executors.Parse refuses, ends Plan refused, exit 2,
+// with coverage named as the check that couldn't run in Parse's own words, and never failed, though the change holds
+// a path no rule covers. Mutant: a rule line that doesn't parse is skipped, and Plan fails on stray.txt, exit 1.
 func TestABaseExecutorsFileThatDoesntParseRefusesPlan(test *testing.T) {
 	test.Parallel()
 	made, _ := compilerFixture(test)
-	base := made.commit(map[string]string{reads_lines.ExecutorsPath: "inert\n"})
-	candidate := made.commit(map[string]string{"stray.txt": "stray\n"})
-	run := runPlan(test, made, base, candidate)
-	if run.exitCode != 2 {
-		test.Errorf("verify exited %d, want 2\n%s", run.exitCode, run.standardOutput)
-	}
-	said := "Plan coverage: couldn't run: " + reads_lines.ExecutorsPath + ":1 holds \"inert\", not a rule"
-	if !strings.Contains(run.standardOutput, said) {
-		test.Errorf("the step's output doesn't say %q\n%s", said, run.standardOutput)
+	for _, shape := range slices.Sorted(maps.Keys(gate_fixture.UnparsedExecutors)) {
+		unparsed := "inert *.md\n" + gate_fixture.UnparsedExecutors[shape]
+		_, parseError := executors.Parse([]byte(unparsed))
+		if parseError == nil {
+			test.Fatalf("%s: executors.Parse read %q", shape, unparsed)
+		}
+		base := made.commit(map[string]string{reads_lines.ExecutorsPath: unparsed})
+		candidate := made.commit(map[string]string{"stray.txt": shape + "\n"})
+		run := runPlan(test, made, base, candidate)
+		said := "Plan coverage: couldn't run: " + parseError.Error()
+		if run.exitCode != 2 || !strings.Contains(run.standardOutput, said) {
+			test.Errorf("%s: verify exited %d, want 2 saying %q\n%s", shape, run.exitCode, said, run.standardOutput)
+		}
 	}
 }

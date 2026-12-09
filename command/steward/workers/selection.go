@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/system-inc/adamic/command/steward/gate"
+	"github.com/system-inc/adamic/command/steward/gate/executors"
 	"github.com/system-inc/adamic/internal/reads_lines"
 )
 
@@ -38,16 +39,16 @@ type selection struct {
 // doesn't, and the units listing leaves the step out. A base executors.txt that doesn't parse, or a history that can't
 // be read, is the refusal gate.ReadPolicy answers, as it is for the step.
 func WorkersAsked(change gate.Change, changes []gate.ChangedPath) (bool, error) {
-	rules, found, policyError := gate.ReadPolicy(change, reads_lines.ExecutorsPath, parseExecutorRules)
+	policy, found, policyError := gate.ReadPolicy(change, reads_lines.ExecutorsPath, executors.Parse)
 	if policyError != nil {
 		return false, policyError
 	}
-	return found && !selectWork(rules, changes).empty(), nil
+	return found && !selectWork(policy, changes).empty(), nil
 }
 
 // selectWork reads what the change asks of the step: each path it touches, at the base and at the candidate, sorted
 // to its first rule.
-func selectWork(rules []executorRule, changes []gate.ChangedPath) selection {
+func selectWork(policy executors.Policy, changes []gate.ChangedPath) selection {
 	touched := map[string]bool{}
 	held := map[string]bool{}
 	for _, changed := range changes {
@@ -61,7 +62,7 @@ func selectWork(rules []executorRule, changes []gate.ChangedPath) selection {
 	}
 	var work selection
 	for _, touchedPath := range slices.Sorted(maps.Keys(touched)) {
-		switch firstExecutor(rules, touchedPath) {
+		switch policy.FirstExecutor(touchedPath) {
 		case workersExecutor:
 			work.suite = true
 			work.verifyUrl = work.verifyUrl || slices.Contains(transportPaths, touchedPath)
@@ -71,8 +72,7 @@ func selectWork(rules []executorRule, changes []gate.ChangedPath) selection {
 			}
 		}
 	}
-	if touched[reads_lines.ExecutorsPath] &&
-		slices.ContainsFunc(rules, func(rule executorRule) bool { return rule.executor == workersExecutor }) {
+	if touched[reads_lines.ExecutorsPath] && policy.Names(workersExecutor) {
 		work.suite = true
 	}
 	return work

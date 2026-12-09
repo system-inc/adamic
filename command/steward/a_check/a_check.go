@@ -71,7 +71,7 @@ var goPosition = regexp.MustCompile(`^(\S+\.go:\d+:\d+): (.+)$`)
 // A program adamic stops at load because this box has no darwin platform (the typed platform stop, exit
 // platform.MissingExitCode, read through outcomes) whose imports reach apple/ (internal/apple_imports: neither key
 // alone grants it) is darwin's, judged by judgeDarwinPrograms on a pool Mac's darwin leg record. A change that gives
-// the step no work ends Skipped. A base exemption that doesn't parse, a change that can't be read, an
+// the step no work ends Skipped. A base executors.txt that doesn't parse, a change that can't be read, an
 // adamic whose build fails naming no place in the tree, or one that won't start, is a refusal.
 func ACheck(stepContext *steward.Context) error {
 	change, changeError := gate.ReadChange(stepContext)

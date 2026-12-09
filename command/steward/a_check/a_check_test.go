@@ -3,6 +3,7 @@ package a_check
 import (
 	"context"
 	"errors"
+	"maps"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -13,6 +14,7 @@ import (
 	"github.com/system-inc/steward-go/source/steward"
 
 	"github.com/system-inc/adamic/command/steward/gate"
+	"github.com/system-inc/adamic/command/steward/gate/executors"
 	"github.com/system-inc/adamic/command/steward/gate/gate_fixture"
 	"github.com/system-inc/adamic/internal/reads_lines"
 )
@@ -484,21 +486,28 @@ func TestACheckAskedAnswersAsTheStepSkips(test *testing.T) {
 	}
 }
 
-// A base exemption that doesn't parse is the gate's to fix, never the change's, so the run is Refused, exit 2, even
-// when the candidate fixes it. Mutant: an exemption line with no glob skipped, and the change is judged.
-func TestACheckRefusesABaseExemptionThatDoesntParse(test *testing.T) {
+// A base executors.txt that doesn't parse, in any of the shapes executors.Parse refuses, is the gate's to fix, never
+// the change's, so the run is Refused, exit 2, saying Parse's own words, even when the candidate fixes it. Mutant: an
+// exemption line with no glob skipped, and the change is judged.
+func TestACheckRefusesABaseExecutorsFileThatDoesntParse(test *testing.T) {
 	test.Parallel()
 	made := gate_fixture.NewRepository(test)
-	base := made.Commit(fixtureTree(fixtureRules + "a-check-exempt\n"))
-	candidate := made.Commit(map[string]string{
-		reads_lines.ExecutorsPath: fixtureRules,
-		"programs/mistyped.a":     mistypedProgram,
-	})
-	run := verifyACheck(made, base, candidate, noTools(test))
-	if run.ExitCode != 2 || !strings.Contains(run.StandardError, "doesn't parse") ||
-		!strings.Contains(run.StandardError, "isn't a-check-exempt and one glob") {
-		test.Errorf("verify exited %d, want 2 saying the base's exemptions don't parse\n%s", run.ExitCode,
-			run.Said())
+	for _, shape := range slices.Sorted(maps.Keys(gate_fixture.UnparsedExecutors)) {
+		unparsed := fixtureRules + gate_fixture.UnparsedExecutors[shape]
+		_, parseError := executors.Parse([]byte(unparsed))
+		if parseError == nil {
+			test.Fatalf("%s: executors.Parse read %q", shape, unparsed)
+		}
+		base := made.Commit(fixtureTree(unparsed))
+		candidate := made.Commit(map[string]string{
+			reads_lines.ExecutorsPath: fixtureRules,
+			"programs/mistyped.a":     mistypedProgram,
+		})
+		run := verifyACheck(made, base, candidate, noTools(test))
+		if run.ExitCode != 2 || !strings.Contains(run.StandardError, "doesn't parse") ||
+			!strings.Contains(run.StandardError, parseError.Error()) {
+			test.Errorf("%s: verify exited %d, want 2 saying %q\n%s", shape, run.ExitCode, parseError, run.Said())
+		}
 	}
 }
 
@@ -576,26 +585,6 @@ func TestACheckReadsEachOutcomeAsRunPyDoes(test *testing.T) {
 	} {
 		if got := promiseOf([]byte(content)); got != want {
 			test.Errorf("promiseOf(%q) = %q, want %q", content, got, want)
-		}
-	}
-	globs, parseError := parseExemptions([]byte("# a comment\nmode enforce\na-check-exempt notes/*.a\n" +
-		"reads cloud x paths\na-check-exempt review/*\n"))
-	if parseError != nil || !slices.Equal(globs, []string{"notes/*.a", "review/*"}) {
-		test.Errorf("parseExemptions read %q, %v", globs, parseError)
-	}
-	for _, unparsed := range []string{"a-check-exempt\n", "a-check-exempt a b\n", "a-check-exempt [x\n"} {
-		if _, unparsedError := parseExemptions([]byte(unparsed)); unparsedError == nil {
-			test.Errorf("parseExemptions(%q) parsed", unparsed)
-		}
-	}
-	for programPath, want := range map[string]string{
-		"notes/deep/x.a": "notes/*.a",
-		"notes/x.a":      "notes/*.a",
-		"notes.a":        "",
-		"review/x.a":     "review/*",
-	} {
-		if got := exemptedBy(globs, programPath); got != want {
-			test.Errorf("exemptedBy(%q) = %q, want %q", programPath, got, want)
 		}
 	}
 }

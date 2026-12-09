@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -13,6 +12,7 @@ import (
 
 	"github.com/system-inc/steward-go/source/report"
 
+	"github.com/system-inc/adamic/command/steward/gate/executors"
 	"github.com/system-inc/adamic/internal/reads_lines"
 	"github.com/system-inc/adamic/testing/tracked"
 )
@@ -205,8 +205,9 @@ func deadComments(root string, allows map[readsAllow]bool) ([]report.Finding, er
 }
 
 // globMatchesTracked says glob matches one of files, sorted tracked paths, as the gate's readers match a reads glob
-// (run.py's readsTargets, the planner's MatchTracked): with a wildcard, by fnmatch, where * and ? span directories,
-// trying only the paths that start with the glob's literal head; without one, the path itself or any path under it.
+// (run.py's readsTargets, the planner's MatchTracked): with a wildcard, by executors.Match, where * and ? span
+// directories, trying only the paths that start with the glob's literal head; without one, the path itself or any path
+// under it.
 func globMatchesTracked(files []string, glob string) bool {
 	head, wildcard := glob, false
 	if end := strings.IndexAny(glob, "*?["); end >= 0 {
@@ -223,21 +224,9 @@ func globMatchesTracked(files []string, glob string) bool {
 		if !strings.HasPrefix(file, head) {
 			return false
 		}
-		if fnmatch(glob, file) {
+		if executors.Match(glob, file) {
 			return true
 		}
 	}
 	return false
-}
-
-// fnmatch is Python's fnmatch.fnmatchcase as the gate matches its globs: * and ? match any character, / included. It
-// matches as the merge line's planner does (planner/reads.go), through path.Match with / swapped for a byte no
-// repository path holds, since path.Match stops * at /.
-func fnmatch(pattern string, name string) bool {
-	if !strings.ContainsAny(pattern, "*?[") {
-		return pattern == name
-	}
-	const slash = "\x01"
-	matched, matchError := path.Match(strings.ReplaceAll(pattern, "/", slash), strings.ReplaceAll(name, "/", slash))
-	return matchError == nil && matched
 }
