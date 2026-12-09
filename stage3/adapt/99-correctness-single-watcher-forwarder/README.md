@@ -27,6 +27,8 @@ and SHA-256. The adapter parses before planning and after replacement, rejects
 drift, duplicates and mixed states before writing, rereads before writing,
 preserves CRLF and makes no writes on replay. contract.cjs exercises those gates.
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 resolved-sites.json resolves adaptation 40's two declined rows, identified by
 file, line, column and source: src/compiler/sys.ts:516:30 and :516:58. Both any
 annotations disappear; there is no replacement any or cast. The repository

@@ -167,7 +167,7 @@ mutant changes only `...stack[0]!` back to `...stack[0]`. The independent verifi
 exits 1 for `all eight required-read edits must be present`, `7 !== 8`; the
 adapter's check exits 1 for `required assertion missing: reportIncompatibleStack:1`.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
 
 A separate in-memory runtime mutant adds an extra reportError argument; stock
 JavaScript comparison rejects it with comments retained and removed.

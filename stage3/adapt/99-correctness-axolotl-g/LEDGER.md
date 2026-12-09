@@ -37,6 +37,8 @@ Microsoft/TypeScript main 6161772c1370bdd4a82f808e6823bd755eb1870d has an active
 Go init.go identical to the pinned version and retains a TypeScript fixture
 with generateTSConfig unchanged from 6.0.3.
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 ### Draft GitHub issue
 
 Title: tsc --init --outFile null writes an undefined value into tsconfig.json

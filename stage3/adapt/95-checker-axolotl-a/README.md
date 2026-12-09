@@ -79,7 +79,7 @@ entry diagnostics and their exact match against the brief's committed meter
 run. proofs/census.json checks complete diagnostic set
 differences, including all 13 exact locations and no added diagnostic:
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
 
 | Tree            | Whole program | checker.ts own file | Head A |
 | --------------- | ------------: | ------------------: | -----: |
@@ -97,13 +97,13 @@ restores exactly that original diagnostic, with every other finding unchanged.
 
 A separate in-memory mutant changes the private grammar function's final
 `return false` to `return true`. The independent stock JavaScript comparator
-rejects it in both comments modes. [prove-mutants.cjs](prove-mutants.cjs)
+rejects it in both comments modes. prove-mutants.cjs
 replays the rejection controls; proofs/mutants.json
 records their catchers. No mutant enters the oracle tree.
 
 ## JavaScript identity
 
-[proofs/source.json](proofs/source.json) records one changed source file out of
+proofs/source.json records one changed source file out of
 711 and exact stock checker JavaScript equality:
 
 | Comments |     Bytes | SHA-256, before and after                                          |

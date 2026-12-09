@@ -22,7 +22,7 @@ Locations are before and after in the tree after adaptations 1 through 76;
 none of these edits inserts a newline. exit.patch records
 the complete source diff, so the surrounding functions can be reviewed.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
 
 | File:line                                                           | Before                                             | After                                                                              |
 | ------------------------------------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------- |
@@ -37,7 +37,7 @@ Records this page linked were removed from the tree on Dec 7 and are kept in git
 | src/testRunner/unittests/tscWatch/incremental.ts:77                 | if (closer)                                        | if (typeof closer === "object")                                                    |
 
 The complete 15-definition inventory is in
-[testdata/exit-implementations.json](testdata/exit-implementations.json).
+testdata/exit-implementations.json.
 Node's exit method falls through to undefined when profiler shutdown is
 asynchronous; otherwise process.exit does not return. It is not never.
 The two throwing harness methods accept numeric-returning replacements, so

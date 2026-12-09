@@ -2,7 +2,7 @@
 
 Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/47-host-errors/evidence/.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
 
 Adaptation 47 adds `src/compiler/hostErrors.ts` to the external TypeScript
 6.0.3 tree, rewrites two caught-property reads, and adds seven BOM assertions

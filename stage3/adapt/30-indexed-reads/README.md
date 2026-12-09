@@ -834,7 +834,7 @@ Evidence: `whole-debug-{before,after,mutant}.json`, `whole-debug-proof.json`,
 `whole-debug-baseline.diff`. Toolchain setup: Go 0s, clang 0s, Node 0s,
 submodules 0s, cache 117s, total 117s; nproc 5, CPU quota 4.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
 
 ### October 7, 22:32 ruling: sanctioned adaptation 40 API edits
 

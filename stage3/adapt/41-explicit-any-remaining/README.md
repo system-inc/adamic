@@ -2,7 +2,7 @@
 
 Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/41-explicit-any-remaining/evidence/.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
 
 This unit is partial. Its any owner edits remove 11 explicit-any tokens at ten
 reviewed source lines in six files. No compiler source is edited. The current

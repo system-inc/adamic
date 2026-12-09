@@ -32,7 +32,7 @@ retained on the [resolution evidence branch](https://github.com/system-inc/adami
 The exact implementation commit is created before these proofs run and pushed
 only after acceptance. Nothing is submitted to Loom.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
 
 ## Diagnostic read view amendment
 

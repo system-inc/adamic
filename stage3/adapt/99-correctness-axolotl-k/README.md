@@ -111,7 +111,7 @@ node stage3/adapt/99-correctness-axolotl-k/witnesses.cjs --mutant BEFORE_TREE AF
 The mutant restores the unchecked identity return and must exit 1. See PROOF.md
 and CENSUS.md for the final verification results and new first stops.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
 
 ## Verification
 

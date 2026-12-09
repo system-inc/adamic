@@ -41,6 +41,8 @@ in isolation, idempotence, and the one-edit undo mutant. Build CENSUS with
 The census normalization is the same entry-root deduplication as 95a's
 compare-census.py: root and aggregate observations must agree and count once.
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 ## Measured scope and limitation
 
 The literal four-edit candidate fails the no-new-diagnostics rule. Its census

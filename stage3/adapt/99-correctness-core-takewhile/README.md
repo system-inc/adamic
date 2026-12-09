@@ -77,7 +77,7 @@ the two actual full-applied owners. build-adapter.json timestamps construction
 after the complete verified count. COUNT.json and COUNT-VERIFIED.json retain
 the full result. Recorder seeds are excluded from the canonical count.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
 
 ## Node witnesses and the named off-count difference
 

@@ -60,7 +60,7 @@ restoring a prepared product does not run adapters again. `order.json` records
 the complete order and the AST-checked loop locations. No later reader of these
 crypto expressions or automatic rerun of 98-e was found in the apply/lane path.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
 
 98-e is a reader of the line this adapter removes: its store guard at
 `stage3/adapt/98-axolotl-e/adapt.cjs:141` requires exactly

@@ -20,6 +20,8 @@ overload inference. This is a contract diagnostic, not a required indexed read.
 An explicit type argument is a plausible type-only repair; it has not been
 validated against the native overload resolver and is declined rather than cast.
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 Stock JavaScript equality and idempotence pass for all 30 owned files. The JSON
 endpoint ! -> ?? 0 mutant fails both the emitted-JavaScript and site-contract
 checks. Census command: latent-file-census.sh /tmp/emit33-close-meter

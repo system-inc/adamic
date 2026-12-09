@@ -21,6 +21,8 @@ Thus these private transform helpers retain a present producer value throughout
 this graph. Assertions stay on original receiver reads, without moving reads,
 adding defaults, or replacing absent cache values.
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 The second diagnostic is an overload contract: arrayFrom inferred an optional
 element from Set<Identifier>. Every set insertion is a binding from
 ExternalModuleInfo.exportedBindings, whose element type is Identifier. The

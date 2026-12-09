@@ -24,6 +24,8 @@ then the store) is observable by nothing else. createTypeParameter runs before b
 as it did. The inferred return type stays `Type`, which check.cjs (b) shows on both
 trees.
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 No public declaration moves: the function, the field and createTypeParameter are all
 internal to createTypeChecker or `@internal`.
 

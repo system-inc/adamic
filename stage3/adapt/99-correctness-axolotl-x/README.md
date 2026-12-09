@@ -29,6 +29,8 @@ literal JSON references too, and distinguishes full-owner pins from local
 expression or ancestry guards. owner-pin-audit.json, owner-pin-audit-extra.json
 and ownership.json retain the evidence. No earlier adaptation directory changes.
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 Baseline without earlier folds: **28 rewritten, 18 left**. Complete earlier
 folds reduce the remaining-original count; the 28 own rewrites stay unchanged. Six left sites belong to 95h;
 twelve belong to 32. The requested two checker sites carry the exact reason

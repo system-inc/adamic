@@ -92,6 +92,8 @@ The full-suite checked model is reproducible with parser's
 `instrument-range.cjs TREE` followed by the existing stage3/oracle/run.sh.
 The same exact sanctioned API preparation from temporaries 60-63 applies.
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 Lowering is now reached and first refuses `an import cycle` at core.ts:1:1.
 The attempt to integrate import-cycles 779ff9d in scratch could not build with
 its SDK after conflict resolution: the retained older loader uses pre-typed

@@ -132,9 +132,9 @@ is now the value the guard tested. appendSourceMap is @internal (not in typescri
 `ts.createSourceMapGenerator` is on the runtime `ts` object of the published typescript.js, which is how the
 witness reaches it.
 
-[witness.cjs](witness.cjs) runs appendSourceMap from each actual built compiler on two maps, a plain
+witness.cjs runs appendSourceMap from each actual built compiler on two maps, a plain
 `sourcesContent: ['present']` and 33's getter (`['present']` for the first two property accesses, `[]` after),
-both with one mapping to source 0. Its output is [witness-output.json](witness-output.json):
+both with one mapping to source 0. Its output is witness-output.json:
 
 | Compiler   | Plain array   | Getter: reads | Getter: merged sourcesContent |
 | ---------- | ------------- | ------------: | ----------------------------- |
@@ -167,7 +167,7 @@ which drops the `ts` namespace: `["ResolvedModuleFull", "packageId"]` and
 `["ResolvedTypeReferenceDirective", "packageId"]`, each `PackageId` to `PackageId | undefined`.
 proofs/api-lines.md has the built typescript.d.ts diff: exactly those two lines.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
 
 The @internal members need no row, since they never reach typescript.d.ts: both originalPath members,
 `ResolutionWithResolvedFileName.packageId` and `ResolutionWithFailedLookupLocations.files`. stage3/lane is

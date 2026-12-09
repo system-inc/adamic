@@ -9,3 +9,5 @@ The block passes sys to setCustomPollingValues and calls sys.getEnvironmentVaria
 Ownership search covered owners.json, targets.json and every adapt.cjs. Existing sys.ts pins own other declarations, not this top-level if statement. owners.json pins that whole statement before and after with exact text and SHA-256. Parse errors, unknown owner text, half-adapted owners, duplicates and mixed line endings fail before writing. Replay writes nothing. Both commented and comment-free transpiled JavaScript must be byte-identical after accounting for exactly the authorized condition spelling; all other emitted text is unchanged.
 
 `mutant.cjs TREE` restores exactly the original test for measurement. Proofs and raw evidence are on [typescript/env-presence-1965-evidence](https://github.com/system-inc/adamic/tree/typescript/env-presence-1965-evidence/stage3/census/env-presence-1965). Nothing is submitted to Loom.
+
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.

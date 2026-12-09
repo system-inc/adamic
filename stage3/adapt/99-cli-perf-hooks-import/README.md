@@ -226,6 +226,8 @@ node:perf_hooks alone. The return type and readonly strip away on both
 sides; the witnesses require the after tree to carry both and the before
 tree neither.
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 Four rows are ruled, and four of four hold on Node 24.21.0, with each row the
 same on both sides:
 

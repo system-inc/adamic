@@ -47,6 +47,8 @@ This is the Round 3 replay scope, with its archived offsets and abandoned compar
 
 These rows come from the pinned full-mode selection in `exposure-selection.json`. `replay-exposures.sh` collects the baseline and candidate records and checks this table. Both MapLike callers lose an earlier any refusal. The November 21 meter omits that predicate reason. Route any first-error instance to @system_adamic. The first-error census remains the daily inventory.
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 | Site                                    | Unit                                   | Verdict | Reason                                                                                                                                                                 | November 21 meter                    |
 | --------------------------------------- | -------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
 | `compiler/commandLineParser.ts:2624:13` | `compiler/commandLineParser.ts:2621:1` | NotYet  | a field read through a union whose members store .type in different representations (CommandLineOptionOfBooleanType as string, CommandLineOptionOfCustomType as value) | Exact match                          |

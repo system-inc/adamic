@@ -8,6 +8,8 @@ behavior proving the guard does not establish the payload's presence: three
 property reads, undefined payload, serialized content [null]. No getter reads
 are cached, skipped, moved or defaulted.
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 Stock JavaScript bytes and adapter idempotence pass on all 30 owned files.
 The new call-result ! -> ?? 0 mutant is caught by JavaScript and site-contract
 checks. Default oracle: 106367 passing, zero failing/pending,

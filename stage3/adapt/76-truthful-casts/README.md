@@ -23,7 +23,7 @@ for each site. No gate-passing truthful type-only repair was found without a
 public contract change or an additional ownership/runtime proof. sameMap
 remains unchanged; no hiding assertion is added.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
 
 Validation: stage3/apply.sh and the complete stage3/oracle through stage3/lane
 pass identically to main: 106,366 passing, the same one sanctioned API baseline

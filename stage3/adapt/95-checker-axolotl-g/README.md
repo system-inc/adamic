@@ -49,6 +49,8 @@ inventoried statement replacement inside the pinned owner. The patch changes
 JavaScript intentionally. Existing CRLFs are preserved; added branch lines
 use CRLF. Idempotence, diagnostic, Node and oracle results follow below.
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 ## Baseline witness
 
 The existing 95a built compiler was queried, without rebuilding or modifying it.

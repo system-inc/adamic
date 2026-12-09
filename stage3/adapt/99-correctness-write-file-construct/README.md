@@ -30,7 +30,7 @@ landed readonly helper and pre-construction slot, while preserving parent edits.
 
 Acceptance receipts are recorded in PROOF.md; no evidence files belong here.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
 
 ## Touched directories
 

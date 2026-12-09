@@ -118,6 +118,8 @@ adapted owners and with the before owners put back: no diagnostics on either. Th
 `node_modules` must be tsc's own install, a link to `stage3/typescript/node_modules`
 after `sandboxed_npm stage3/api stage3/typescript`, for `@types/node`.
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 ## The count
 
 Adamic's premise is tsc's own suite, which runs these assertions live at `Normal`

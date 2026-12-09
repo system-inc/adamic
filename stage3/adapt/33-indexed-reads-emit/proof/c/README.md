@@ -126,6 +126,8 @@ MUTANT_FILE=transformers/destructuring.ts node mutant.cjs BEFORE TREE NEW_MUTANT
 stage3/oracle/run.sh TREE OUTPUT # default suites, adaptations 10 + 30 + 33, no 20
 ```
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 The mutant changes transformers/destructuring.ts elements[i]! to (elements[i] ?? 0). Both emitted-JavaScript equality and the site contract reject it with exit 1. No mutant oracle was run. CRLF is preserved because edits insert tokens without rewriting lines.
 
 Default oracle: pass; {'passing': 106367, 'failing': 0, 'pending': 0}; 0 baseline differences; 214.656 seconds. See oracle.json and baseline.diff.

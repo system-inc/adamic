@@ -34,7 +34,7 @@ return reaching deduplicate's declared return at core.ts:726:12. It needs
 its own adaptation analysis. The core.ts root instead reaches an unchecked
 cast in debug.ts:167:31. Only core.ts is adapted here.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
 
 See PROOF.md for proof commands and results. With NODE_PATH set
 to stage3/api/node_modules, the retained helpers can be run as follows:

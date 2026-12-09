@@ -8,4 +8,6 @@ Retype the internal optional `SourceFileLike.getPositionOfLineAndCharacter` meth
 
 `mutant.cjs TREE` restores the optional method on that same pinned owner. It is a measurement mutant, not part of normal apply.
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 Commands, logs, full censuses, the upstream declaration builds, API guard, type check, restoring-mutant observation and final lane result are retained on [the evidence branch](https://github.com/system-inc/adamic/tree/typescript/sourcefile-like-position-evidence/stage3/census/sourcefile-like-position). No evidence products belong in this directory. Nothing is submitted to Loom.

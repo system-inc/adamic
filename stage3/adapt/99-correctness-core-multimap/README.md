@@ -6,7 +6,7 @@ The approved split is additive first. 94-correctness-multimap adds multiMapAddVa
 
 The completed checker census is in CENSUS.md and census.json: 27 add calls, 5 remove calls, 24 factory calls, 70 flow observations, zero value reads and zero typed own-key enumerations. It covers all src files, including the harness and test runner callers needed to build the lane. The prior owner-pin and pipeline-order stop reports are historical; the user's subsequent split design resolves both.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
 
 owners.json pins every complete edited function, the interface/type alias, removed functions and changed import declarations, before and after. Planning and validation finish before writes. Drift, missing or duplicate owners and partial adaptation refuse. LF/CRLF survive and replay preserves bytes and mtime. The new contracts pass 44 checks. 95h's two calls and import gap have their own symbol checks, while its original createProgram before-pin remains and its after-pin includes both calls.
 

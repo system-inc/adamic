@@ -2,7 +2,7 @@
 
 Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/45-regex-captures/evidence/.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
 
 `adapt.cjs` resolves all 29 upstream-config regex diagnostics. The original
 proof recorded 19 AST-planned edits in eight compiler files; the parseRange

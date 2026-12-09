@@ -8,6 +8,8 @@ or the non-legacy decorator mode is selected. Ordinary decorated class, getter
 and method Node probes demonstrate the own undefined property in all three cases.
 An assertion or omission would lie about presence or change the object's shape.
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 The truthful fix is `| undefined` at AllDecorators.parameters in
 src/compiler/types.ts:5828. That declaration is outside this worker's territory.
 No outside file or declaration is edited and no consumer cast masks the owner.

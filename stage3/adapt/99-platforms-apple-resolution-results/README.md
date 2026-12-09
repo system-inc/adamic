@@ -30,6 +30,8 @@ program.ts makes new outer resolution wrappers in two `Array.map` callbacks (ada
 - `check.cjs BEFORE AFTER` runs on two complete applies, one without this directory. It checks three things: only the named files differ under src, and undoing these edits gives the before files; stock 6.0.3 reports the same diagnostics over the 79 src/compiler roots; and each changed file transpiles to byte-identical JavaScript at ES2020 and ESNext.
 - No published API changes: every member is `@internal` or sits on an internal interface, and every annotation is on a private function.
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 ## Why its name sorts after 99-correctness-binding-views
 
 stage3/apply.py applies adaptations in name order. Correctness's 99-correctness-binding-views pins program.ts's `createProgram` whole, as 95-checker-axolotl-h's diagnostic owner leaves it, and refuses any other spelling as owner drift. C15's two type arguments sit inside `createProgram`, so this directory applies after binding-views, and its name says so: 99-platforms-apple-resolution-results, where the other five family 5 directories are 99-apple-*. Applied before binding-views, the whole tree refuses at its pin (J-cca6pkx at ec855744).

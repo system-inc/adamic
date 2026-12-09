@@ -11,6 +11,8 @@ All five calls therefore use the string overload. The typingsInstaller caller is
 
 `owners.json` pins the complete top-level owner, including Path Traversal, its documentation, all overloads and the implementation, before and after, by exact LF text and SHA-256. The adapter refuses changed, half-adapted, missing, moved and duplicate owners, verifies the complete planned owner and full-file stock transpile equality before its sole write, rereads the original input before writing, and preserves CRLF. Replay makes zero edits and writes, preserving bytes and mtime. `contract.cjs BEFORE_TREE` exercises these properties and unrelated-owner preservation.
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 No existing adaptation owns this complete function. Adaptation 30 pins indexed reads elsewhere in path.ts, including getPathFromPathComponents's root read, but no read in this loop. `99-correctness-path-from-components` pins only its own named owner. Neither is amended. Full stage-by-stage apply, rather than replaying an early adapter over every later adaptation, is the integration gate.
 
 Evidence, actual output comparisons, stock/Adamic checks, guarded full-mode censuses, restoring mutant, replay and complete stage3/lane results are recorded on [typescript/for-each-ancestor-evidence](https://github.com/system-inc/adamic/tree/typescript/for-each-ancestor-evidence/stage3/census/for-each-ancestor-adapt). The prior shape measurements are on [typescript/for-each-ancestor](https://github.com/system-inc/adamic/tree/typescript/for-each-ancestor/stage3/census/for-each-ancestor).

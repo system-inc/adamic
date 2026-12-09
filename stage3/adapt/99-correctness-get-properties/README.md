@@ -6,6 +6,8 @@ Widen only the true overload result from readonly InitializedPropertyDeclaration
 
 The first ownership search found only an esnext.ts import in 99-correctness-receiver-transformers. No existing adapter pins getProperties whole, so this is a new adaptation. owners.json pins the complete three-declaration overload owner before and after. The stock 6.0.3 parser checks it; drift, duplicate owners, parse errors, half-adapted text and mixed line endings are refused. CRLF is preserved, and a replay writes nothing. Alphabetical apply order introduces no owner overlap. mutant.cjs restores the exact original owner for the red proof.
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 Compiler accepted this candidate under the #ev14ch9 delegation after the original 0-new gate held. The pre-existing walls at transformers/utilities.ts:590:12 (return cast) and binder.ts:2258:13 (checked field write) are newly reached. The edit creates no cast or write. The full latent census on this base is:
 
 | File                        | Before | After | Newly reached events | Gone events | Changed events |

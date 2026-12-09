@@ -59,6 +59,8 @@ NODE_PATH="$PWD/stage3/api/node_modules" node stage3/adapt/99-correctness-axolot
 NODE_PATH="$PWD/stage3/api/node_modules" node /workspace/scratch/verify99b-string.cjs > /workspace/scratch/99b-string-verify.log 2>&1
 ```
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 99b-string-types-before.stdout/stderr and 99b-string-types-after.stdout/stderr contain both complete checker runs. 99b-string-measurement.json records the counts and the full removed diagnostic. 99b-string-verify.json records the exact JavaScript comparison, no-write second run and refusal checks.
 
 ## D036 research and proposed 99g repair, not implemented

@@ -2,7 +2,7 @@
 
 Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/95-checker-axolotl-h/fold-evidence/six-sites/.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
 
 Task kpp0f8s. All six-site checks pass; the final ledger is
 fold-evidence/six-sites/checks.json.
@@ -241,7 +241,7 @@ file count, below 300. Historical two-site evidence is retained separately.
 
 MultiMap amendment (task b5w3ycg, wave row 7): 94-correctness-multimap first exports multiMapAddValue and multiMapRemoveValue. 95h owns the two createProgram calls in findSourceFileWorker and addFileIncludeReason and rewrites them to multiMapAddValue; its whole createProgram after-pin includes both calls. The pinned import gap adds multiMapAddValue. Other calls and the final plain Map representation belong to 99-correctness-core-multimap. The interim names remain because a later rename would touch this pinned owner.
 
-verify.cjs independently reconstructs the two MultiMap calls and pinned import gap, and contract.cjs checks the three partial MultiMap states with refusal reasons, zero writes and unchanged file hashes ([mutant evidence](tooling-mutant-evidence.json)).
+verify.cjs independently reconstructs the two MultiMap calls and pinned import gap, and contract.cjs checks the three partial MultiMap states with refusal reasons, zero writes and unchanged file hashes (mutant evidence).
 
 Diagnostic read-view amendment (base 8e3a784aa): diagnostic-owners.json pins the
 whole createProgram declaration group and its complete namespace import,

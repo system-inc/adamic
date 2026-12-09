@@ -72,6 +72,8 @@ verify.cjs independently compares all src TypeScript files and requires exactly
 that one insertion in the pinned owner. JavaScript is deliberately different
 in both transpileModule comments modes; this is not an erasure claim.
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 ## Evidence and reproduction
 
 Fixtures, stacks, complete diagnostic/query output, census records and oracle

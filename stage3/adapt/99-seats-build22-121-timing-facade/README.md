@@ -58,6 +58,8 @@ git -C "$adapted" archive refs/stage3/99-seats-build22-121-timing-facade-before 
 NODE_PATH="$PWD/stage3/api/node_modules" node stage3/adapt/99-seats-build22-121-timing-facade/witnesses.cjs "$snapshot" "$snapshot/verdicts.json"
 ```
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 ## Adapted-tree byte guard
 
 The adapted-tree guard compares lines 62 to 89 of the applied `tryGetPerformanceHooks` with `compiler/lower/testdata/host_binding/performance_core_timing_facade.txt`, including the CRLF line endings. Lower's host-view tests continue to use the pre-facade body in `performance_core_hooks.txt`.

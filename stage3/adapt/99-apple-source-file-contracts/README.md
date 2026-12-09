@@ -23,3 +23,5 @@ SourceFile constructors and services' SourceFileObject omit `skipTrivia`. The di
 - `contract.cjs TREE` checks the edits under LF and CRLF, the zero-edit replay with mtime kept, and the refusals: each owner renamed, each replaced text drifted, and the set half made.
 - `check.cjs BEFORE AFTER` runs on two complete applies, one without this directory. It checks three things: only the named files differ under src, and undoing these edits gives the before files; stock 6.0.3 reports the same diagnostics over the 79 src/compiler roots; and each changed file transpiles to byte-identical JavaScript at ES2020 and ESNext.
 - No published API changes: every member is `@internal` or sits on an internal interface, and every annotation is on a private function.
+
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.

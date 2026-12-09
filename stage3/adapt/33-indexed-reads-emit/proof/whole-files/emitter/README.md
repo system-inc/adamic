@@ -30,3 +30,5 @@ Reproduce with latent-file-census.sh /tmp/emit33-close-meter SOURCE OUTPUT,
 verify.cjs /tmp/emit33-close-source-before-emitter SOURCE, and the default oracle
 on /tmp/emit33-close-tree. SOURCE is /tmp/emit33-close-meter-source. Mutant
 expressions are transform.isEmitNotificationEnabled and JSON.stringify(buildInfo).
+
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.

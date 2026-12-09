@@ -157,6 +157,8 @@ tracked source/reference inputs, and that upstream's pristine declaration emitte
 reproduces the original API reference exactly. Namespace-qualified owner paths
 keep `ts.Diagnostic` distinct from `ts.server.protocol.Diagnostic`.
 
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
+
 From the original snapshot it constructs exactly the permitted additions at the
 373-owner ledger's matching public optional property types, keeping each `?`.
 Function/constructor/conditional types alone receive necessary parentheses. The
