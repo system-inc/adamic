@@ -58,7 +58,7 @@ func TestTheGameConfigurationNamesOnlyVendoredFilesThatExist(test *testing.T) {
 	if !vendored["LICENSE"] {
 		test.Error("the game's root LICENSE isn't vendored")
 	}
-	ours := []string{"README.md", "programs.json", "go.mod", "go.sum", ".gitattributes"}
+	ours := []string{"README.md", "programs.json", "go.mod", "go.sum", ".gitattributes", "lay-toolchains.sh"}
 	walkError := filepath.WalkDir("game", func(path string, entry fs.DirEntry, pathError error) error {
 		if pathError != nil {
 			return pathError
