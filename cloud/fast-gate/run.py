@@ -1120,7 +1120,7 @@ def coverageChanged(tree, change, full):
 coverageGoStatePathspec = ["*.go", ":(glob)**/go.mod", ":(glob)**/go.sum", ":(glob)**/go.work", ":(glob)**/go.work.sum",
                            "*.c", "*.cc", "*.cpp", "*.cxx", "*.h", "*.hh", "*.hpp", "*.hxx", "*.m", "*.s", "*.S", "*.sx",
                            "*.f", "*.F", "*.for", "*.f90", "*.syso", "*.swig", "*.swigcxx", "cohere", "libraries/cohere",
-                           "stage3/drivers"]
+                           "stage3/drivers", "measure/typescript/drivers"]
 
 
 # phaseSetupPaths are what every bounded phase reads beside its own inputs (phaseInputs adds them): runPhase's npm setup
@@ -3618,7 +3618,7 @@ class Gate:
             raise ValueError("invalid compiler driver declarations")
         for driver, declaration in self.compilerDrivers.items():
             inputs = declaration.get("dependencies") if isinstance(declaration, dict) else None
-            if not driver.startswith("stage3/drivers/") or not isinstance(inputs, list) or not inputs or any(value not in directories for value in inputs):
+            if not driver.startswith(("stage3/drivers/", "measure/typescript/drivers/")) or not isinstance(inputs, list) or not inputs or any(value not in directories for value in inputs):
                 raise ValueError("invalid compiler driver dependencies for " + driver)
         missing, touchedFiles = [], set(changed)
         listed = self.git(self.arguments.tree, "ls-files").splitlines()
@@ -3629,7 +3629,7 @@ class Gate:
         allows = launchAllows(self.arguments.tools)
         house, references, launcherFiles = LaunchHouse(self.arguments.tree, goFiles, allows), {}, {}
         for path in listed:
-            if path.startswith("stage3/drivers/") and path.endswith((".py", ".sh", ".cjs", ".mjs")):
+            if path.startswith(("stage3/drivers/", "measure/typescript/drivers/")) and path.endswith((".py", ".sh", ".cjs", ".mjs")):
                 with open(os.path.join(self.arguments.tree, path)) as handle:
                     source = handle.read()
                 if re.search(r"subprocess|child_process|\badamic\b|\bcompiler\b|ADAMIC", source) and not any(path.startswith(driver + "/") for driver in self.compilerDrivers):
