@@ -84,19 +84,9 @@ type judged struct {
 // whatever the others found, since Plan judged the change only in part. A change whose paths git can't read is
 // refused, since nothing was judged.
 func Run(stepContext *steward.Context, change gate.Change) error {
-	git := change.Git()
-	changes, changesError := gate.ReadChangedPaths(git, change.Base, change.Candidate)
-	if changesError != nil {
-		return steward.Refuse(
-			fmt.Sprintf("the paths %s changes from %s can't be read: %v", change.Candidate, change.Base, changesError),
-		)
-	}
-	read := judged{
-		root:      stepContext.WorkingDirectory,
-		git:       git,
-		base:      change.Base,
-		candidate: change.Candidate,
-		changes:   changes,
+	read, readError := readJudged(stepContext.WorkingDirectory, change)
+	if readError != nil {
+		return steward.Refuse(readError.Error())
 	}
 	// unrun is why each check that couldn't run didn't. RunChecks runs the checks one after another, so only one
 	// writes it at a time.
@@ -109,7 +99,7 @@ func Run(stepContext *steward.Context, change gate.Change) error {
 				// Ignored: the refusal the step ends with holds the same words, and a log that can't be written loses
 				// only what a person reads.
 				fmt.Fprintf(checkContext.StandardOutput, "Plan %s: couldn't run: %v\n", each.name, checkError)
-				unrun = append(unrun, fmt.Sprintf("the %s check couldn't run: %v", each.name, checkError))
+				unrun = append(unrun, couldntRun(each.name, checkError))
 				return nil
 			}
 			return recordOutcome(checkContext, each.name, found)
@@ -117,9 +107,31 @@ func Run(stepContext *steward.Context, change gate.Change) error {
 	}
 	checksError := steward.RunChecks(stepContext, stepChecks)
 	if len(unrun) > 0 {
-		return steward.Refuse("Plan judged the change only in part: " + strings.Join(unrun, "; "))
+		return steward.Refuse(judgedInPart(unrun))
 	}
 	return checksError
+}
+
+// judgedInPart is Plan's refusal when the checks unrun names couldn't run, each why one of them didn't.
+func judgedInPart(unrun []string) string {
+	return "Plan judged the change only in part: " + strings.Join(unrun, "; ")
+}
+
+// readJudged is what every check reads of change, with the candidate's checkout at root. A change whose paths git
+// can't read is an error, since no check can judge it.
+func readJudged(root string, change gate.Change) (judged, error) {
+	git := change.Git()
+	changes, changesError := gate.ReadChangedPaths(git, change.Base, change.Candidate)
+	if changesError != nil {
+		return judged{}, fmt.Errorf("the paths %s changes from %s can't be read: %w", change.Candidate, change.Base,
+			changesError)
+	}
+	return judged{root: root, git: git, base: change.Base, candidate: change.Candidate, changes: changes}, nil
+}
+
+// couldntRun is why a check that couldn't run didn't, as Plan's refusal names it.
+func couldntRun(name string, checkError error) string {
+	return fmt.Sprintf("the %s check couldn't run: %v", name, checkError)
 }
 
 // recordOutcome writes one check's findings to the step's output and its report, then fails the check with one

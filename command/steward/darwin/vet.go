@@ -104,7 +104,7 @@ func vet(stepContext *steward.Context, offline bool) error {
 	// Ignored: a log that can't be written loses only what a person reads, since the report holds every finding.
 	fmt.Fprintf(stepContext.StandardOutput, "%s: go vet -json in the darwin build (%s), exit %d, over %s\n", VetName,
 		words, ran.ExitCode, strings.Join(patterns, " "))
-	diagnostics, analyzerFailures := vetDiagnostics(output)
+	diagnostics, unjudged := readVet(output, ran.ExitCode, words)
 	if len(diagnostics) > 0 {
 		rerun := "go run ./command/steward verify --step " + VetName
 		if offline {
@@ -122,16 +122,28 @@ func vet(stepContext *steward.Context, offline bool) error {
 			Rerun: new(rerun),
 		})
 	}
-	if ran.ExitCode == 0 && len(analyzerFailures) == 0 {
+	if unjudged == "" {
 		return nil
+	}
+	return steward.Refuse(unjudged)
+}
+
+// readVet is what go vet -json's output and exit code say: the diagnostics it reported in a package
+// (vetDiagnostics), and, when it reported none, unjudged, why go failed before it judged the change, "" when it
+// passed. A go that exits other than 0, or an analyzer that fails, with no diagnostic judged nothing. words are the
+// build's variables, as a refusal names them.
+func readVet(output string, exitCode int, words string) (diagnostics []vetDiagnostic, unjudged string) {
+	diagnostics, analyzerFailures := vetDiagnostics(output)
+	if len(diagnostics) > 0 || (exitCode == 0 && len(analyzerFailures) == 0) {
+		return diagnostics, ""
 	}
 	said := strings.Join(analyzerFailures, "\n")
 	if said == "" {
 		said = output
 	}
-	return steward.Refuse(fmt.Sprintf("go vet of the darwin build (%s) exited %d with no diagnostic in a package, so "+
-		"it failed before it judged the change, such as on a module this machine's cache doesn't hold: %s", words,
-		ran.ExitCode, firstLines(said)))
+	return nil, fmt.Sprintf("go vet of the darwin build (%s) exited %d with no diagnostic in a package, so it "+
+		"failed before it judged the change, such as on a module this machine's cache doesn't hold: %s", words,
+		exitCode, firstLines(said))
 }
 
 // toolVariables are what go vet runs with, laid over the run's own: the gate's (gate.Variables), then each of
@@ -159,14 +171,12 @@ func writeFindings(
 			Rule:    findingRule,
 			Message: diagnostic.message + ", in the darwin build (" + words + ")",
 		}
-		where := diagnostic.position
 		if file, line, column, placed := gate.Place(diagnostic.position, roots); placed {
 			finding.File, finding.Line, finding.Column = new(file), new(line), new(column)
-			where = fmt.Sprintf("%s:%d:%d", file, line, column)
 		} else {
 			finding.Message = diagnostic.position + ": " + finding.Message
 		}
-		lines = append(lines, where+": "+diagnostic.message)
+		lines = append(lines, diagnosticLine(diagnostic, roots))
 		if findingError := stepContext.Finding(finding); findingError != nil {
 			return nil, findingError
 		}

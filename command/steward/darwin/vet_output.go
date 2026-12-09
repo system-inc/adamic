@@ -2,10 +2,13 @@ package darwin
 
 import (
 	"encoding/json"
+	"fmt"
 	"maps"
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/system-inc/adamic/command/steward/gate"
 )
 
 // vetPositioned is a line go vet prints for a package whose source doesn't type-check or parse: the vet tool's own
@@ -17,6 +20,15 @@ var vetPositioned = regexp.MustCompile(`^vet: (\S+\.go:\d+:\d+): (.*)$`)
 type vetDiagnostic struct {
 	position string
 	message  string
+}
+
+// diagnosticLine is diagnostic as a failure's line: its place, as a file of the tree at roots when its position names
+// one (gate.Place) and as go printed it otherwise, then its words.
+func diagnosticLine(diagnostic vetDiagnostic, roots []string) string {
+	if file, line, column, placed := gate.Place(diagnostic.position, roots); placed {
+		return fmt.Sprintf("%s:%d:%d: %s", file, line, column, diagnostic.message)
+	}
+	return diagnostic.position + ": " + diagnostic.message
 }
 
 // analyzerFinding is one analyzer's finding as go vet -json prints it.
