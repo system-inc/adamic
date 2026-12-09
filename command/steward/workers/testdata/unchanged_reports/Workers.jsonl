@@ -1,0 +1,8 @@
+{"type":"Begin","format":"StewardReport","version":1,"command":"Verify","project":"standin","commit":"{{commit 2}}","base":"{{commit 1}}","builtFrom":"{{commit 1}}"}
+{"type":"StepStarted","name":"Passes","phase":"Check"}
+{"type":"StepEnded","name":"Passes","phase":"Check","outcome":"Passed","seconds":0}
+{"type":"StepStarted","name":"Workers","phase":"Test"}
+{"type":"Finding","step":"Workers","file":"workers/compute/verify.mjs","rule":"WorkersScript","message":"node workers/compute/verify.mjs exited 1: verify: the twin answered 41, not 42; run it from the root and fix what it says"}
+{"type":"Failure","step":"Workers","message":"node workers/compute/verify.mjs failed, so the Cloudflare Workers don't pass their own check; fix it in this landing","lines":["verify: the twin answered 41, not 42"],"rerun":"STEWARD_BASE={{commit 1}} go run ./command/steward verify --step Workers"}
+{"type":"StepEnded","name":"Workers","phase":"Test","outcome":"Failed","seconds":0}
+{"type":"End","outcome":"Failed","seconds":0}

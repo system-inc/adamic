@@ -1,0 +1,8 @@
+{"type":"Begin","format":"StewardReport","version":1,"command":"Verify","project":"standin","commit":"{{commit 2}}","base":"{{commit 1}}","builtFrom":"{{commit 1}}"}
+{"type":"StepStarted","name":"Passes","phase":"Check"}
+{"type":"StepEnded","name":"Passes","phase":"Check","outcome":"Passed","seconds":0}
+{"type":"StepStarted","name":"CatalogApply","phase":"Test"}
+{"type":"Finding","step":"CatalogApply","file":"verify/catalog/03-undo-thing.patch","line":2,"rule":"CatalogPatchStaled","message":"applies at the base and not at the candidate, which changes code/thing.c (git apply: error: patch failed: code/thing.c:2; error: code/thing.c: patch does not apply); refresh the patch in this landing, and `verify/catalog/check.sh <candidate> --entry 03` must say applies-and-fails-as-recorded"}
+{"type":"Failure","step":"CatalogApply","message":"1 undo patch of the bug catalog no longer applies with this change, which stops its entry from putting its bug back; refresh each in this landing","lines":["verify/catalog/03-undo-thing.patch:2: applies at the base and not at the candidate, which changes code/thing.c (git apply: error: patch failed: code/thing.c:2; error: code/thing.c: patch does not apply); refresh the patch in this landing, and `verify/catalog/check.sh <candidate> --entry 03` must say applies-and-fails-as-recorded"],"rerun":"STEWARD_BASE={{commit 1}} go run ./command/steward verify --step CatalogApply"}
+{"type":"StepEnded","name":"CatalogApply","phase":"Test","outcome":"Failed","seconds":0}
+{"type":"End","outcome":"Failed","seconds":0}

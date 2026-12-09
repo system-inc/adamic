@@ -1,0 +1,7 @@
+{"type":"Begin","format":"StewardReport","version":1,"command":"Verify","project":"standin","commit":"{{commit 2}}","base":"{{commit 1}}","builtFrom":"{{commit 1}}"}
+{"type":"StepStarted","name":"Renames","phase":"Preflight"}
+{"type":"Finding","step":"Renames","file":"README.md","line":1,"rule":"RenamedFolder","message":"names tools, which the change moved to scripts"}
+{"type":"Finding","step":"Renames","file":"guide/start.md","line":2,"rule":"RenamedFolder","message":"names tools, which the change moved to scripts"}
+{"type":"Failure","step":"Renames","message":"2 lines still name a path or package the change moved; spell each by its new name","lines":["README.md:1: names tools, now scripts (Folder)","guide/start.md:2: names tools, now scripts (Folder)"],"rerun":"go run ./command/steward renames --base {{commit 1}} --candidate {{commit 2}}"}
+{"type":"StepEnded","name":"Renames","phase":"Preflight","outcome":"Failed","seconds":0}
+{"type":"End","outcome":"Failed","seconds":0}

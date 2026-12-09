@@ -1,0 +1,8 @@
+{"type":"Begin","format":"StewardReport","version":1,"command":"Verify","project":"standin","commit":"{{commit 2}}","base":"{{commit 1}}","builtFrom":"{{commit 1}}"}
+{"type":"StepStarted","name":"Passes","phase":"Check"}
+{"type":"StepEnded","name":"Passes","phase":"Check","outcome":"Passed","seconds":0}
+{"type":"StepStarted","name":"Catalog","phase":"Test"}
+{"type":"Finding","step":"Catalog","file":"verify/catalog/check.sh","line":3,"rule":"CatalogScriptSyntax","message":"bash can't parse it: syntax error near unexpected token `fi'; fix the syntax, since the whole gate runs it over every main"}
+{"type":"Failure","step":"Catalog","message":"the bug catalog's verify/catalog/check.sh doesn't parse as bash, so the whole gate can't run it over main; fix it in this landing","lines":["verify/catalog/check.sh:3: bash can't parse it: syntax error near unexpected token `fi'; fix the syntax, since the whole gate runs it over every main"],"rerun":"bash -n verify/catalog/check.sh"}
+{"type":"StepEnded","name":"Catalog","phase":"Test","outcome":"Failed","seconds":0}
+{"type":"End","outcome":"Failed","seconds":0}
