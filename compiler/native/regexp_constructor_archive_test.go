@@ -2,17 +2,17 @@ package native
 
 import (
 	"bytes"
-	"context"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/compiler/toolchain"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 const constructorPreamble = `#define ADAMIC_REGEXP_RUNTIME_COMPILER 1
@@ -144,11 +144,12 @@ static adamic_object *make(void) {
 		test.Fatal("unknown family")
 	}
 	builder.WriteString("return 0;}\n")
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	want, combinedOutputError := exec.CommandContext(timeoutContext, "node", "-e", js.String()).CombinedOutput()
-	if combinedOutputError != nil {
-		test.Fatalf("Node: %v %s", combinedOutputError, want)
+	want, nodeError, captureError := child_guard.Capture(
+		test_deadline.Context(test),
+		exec.CommandContext(test.Context(), "node", "-e", js.String()),
+	)
+	if captureError != nil || len(nodeError) != 0 {
+		test.Fatalf("Node: %v %s%s", captureError, want, nodeError)
 	}
 	if directory := os.Getenv("ADAMIC_REGEX_CONSTRUCTOR_ARTIFACTS"); directory != "" {
 		if writeError := os.WriteFile(
@@ -166,12 +167,10 @@ static adamic_object *make(void) {
 	if buildError := Build(builder.String(), binary, options); buildError != nil {
 		test.Fatal(buildError)
 	}
-	runContext, runCancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer runCancel()
-	command := exec.CommandContext(runContext, binary)
+	command := exec.CommandContext(test.Context(), binary)
 	if options.Target == "wasm32-wasi" {
 		command = exec.CommandContext(
-			runContext,
+			test.Context(),
 			"node",
 			"--disable-warning=ExperimentalWarning",
 			"../../oracle/wasi.mjs",
@@ -179,12 +178,12 @@ static adamic_object *make(void) {
 		)
 	}
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1")
-	got, combinedOutputError := command.CombinedOutput()
-	if combinedOutputError != nil {
-		test.Fatalf("constructor: %v %s", combinedOutputError, got)
+	got, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
+	if captureError != nil {
+		test.Fatalf("constructor: %v %s%s", captureError, got, stderr)
 	}
-	if !bytes.Equal(want, got) {
-		test.Fatalf("Node disagreement (%s):\nNode: %s\nnative: %s", family, want, got)
+	if !bytes.Equal(want, got) || len(stderr) != 0 {
+		test.Fatalf("Node disagreement (%s):\nNode: %s\nnative: %s%s", family, want, got, stderr)
 	}
 }
 

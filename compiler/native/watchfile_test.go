@@ -2,17 +2,17 @@ package native_test
 
 import (
 	"bytes"
-	"context"
 	"fmt"
 	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/internal/leak_check"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 	"os"
 	"os/exec"
 	"path/filepath"
 	goruntime "runtime"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/build_cache"
 	"github.com/system-inc/adamic/compiler/compiler_inputs"
@@ -105,9 +105,7 @@ func TestProduct_WatchFileCustomHooksMutant(test *testing.T) {
 
 func watchProviderRun(test *testing.T, name string, arguments ...string) leak_check.Run {
 	test.Helper()
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	command := exec.CommandContext(timeoutContext, name, arguments...)
+	command := exec.CommandContext(test.Context(), name, arguments...)
 	command.Dir = test.TempDir()
 	command.Env = []string{
 		"TMPDIR=" + command.Dir,
@@ -116,14 +114,13 @@ func watchProviderRun(test *testing.T, name string, arguments ...string) leak_ch
 	}
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
-	command.Stdout = &stdout
-	command.Stderr = &stderr
-	runError := command.Run()
+	teardownContext := test_deadline.Context(test)
+	runError := child_guard.CaptureTo(teardownContext, command, &stdout, &stderr)
 	if command.ProcessState == nil {
 		test.Fatal(runError)
 	}
-	if timeoutContext.Err() != nil {
-		test.Fatal("watchFile provider own deadline")
+	if teardownContext.Err() != nil {
+		test.Fatalf("watchFile provider killed at the test's teardown: %v", runError)
 	}
 	return leak_check.Run{Stdout: stdout.Bytes(), Stderr: stderr.Bytes(), ExitCode: command.ProcessState.ExitCode()}
 }

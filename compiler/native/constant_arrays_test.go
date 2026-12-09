@@ -2,17 +2,17 @@ package native
 
 import (
 	"bytes"
-	"context"
 	"fmt"
 	"github.com/system-inc/adamic/compiler/ir"
 	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 	"os"
 	"path/filepath"
 	"regexp"
 	goruntime "runtime"
 	"strings"
 	"testing"
-	"time"
 )
 
 // constantArraysSource builds a flat table and a table of rows past constantNumbers, with the
@@ -117,13 +117,11 @@ func runConstantArrays(test *testing.T, code string) (string, string) {
 	if buildError := Build(code, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
 		test.Fatal(buildError)
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), time.Minute)
-	defer cancel()
-	command := programCommand(timeoutContext, "", binary)
+	command := programCommand(test.Context(), "", binary)
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
-	command.Stdout, command.Stderr = &stdout, &stderr
-	if runError := command.Run(); runError != nil || stderr.Len() > 0 {
+	runError := child_guard.CaptureTo(test_deadline.Context(test), command, &stdout, &stderr)
+	if runError != nil || stderr.Len() > 0 {
 		return stdout.String(), fmt.Sprintf("%v: %s", runError, stderr.String())
 	}
 	return stdout.String(), ""

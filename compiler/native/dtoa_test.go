@@ -2,7 +2,6 @@ package native
 
 import (
 	"bytes"
-	"context"
 	"errors"
 	"fmt"
 	"math"
@@ -13,9 +12,10 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // dtoaHarness formats one number per line: which method, whether there's an argument, the argument
@@ -395,14 +395,10 @@ type ran struct {
 // outcome runs a program to the end, a nonzero exit included, which runWithInput takes as failure.
 func outcome(test *testing.T, name string, arguments ...string) ran {
 	test.Helper()
-	timeoutContext, cancel := context.WithTimeout(context.Background(), time.Minute)
-	defer cancel()
-	command := programCommand(timeoutContext, "", name, arguments...)
+	command := programCommand(test.Context(), "", name, arguments...)
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
-	command.Stdout = &stdout
-	command.Stderr = &stderr
-	runError := command.Run()
+	runError := child_guard.CaptureTo(test_deadline.Context(test), command, &stdout, &stderr)
 	var exit *exec.ExitError
 	if runError != nil && !errors.As(runError, &exit) {
 		test.Fatalf("%s: %v", name, runError)

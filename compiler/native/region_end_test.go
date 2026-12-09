@@ -8,11 +8,12 @@ import (
 	goruntime "runtime"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/load"
 	"github.com/system-inc/adamic/compiler/lower"
 	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // The planner currently refuses an escaping Weak, even though its runtime read becomes absent.
@@ -68,13 +69,11 @@ int main(void) {
 	if buildError := Build(source, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
 		test.Fatal(buildError)
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-	defer cancel()
-	command := exec.CommandContext(timeoutContext, binary)
+	command := exec.CommandContext(test.Context(), binary)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1:malloc_fill_byte=239")
-	output, combinedOutputError := command.CombinedOutput()
-	if combinedOutputError != nil || len(output) != 0 {
-		test.Fatalf("regional Weak targets: %v\n%s", combinedOutputError, output)
+	stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
+	if captureError != nil || len(stdout) != 0 || len(stderr) != 0 {
+		test.Fatalf("regional Weak targets: %v\n%s%s", captureError, stdout, stderr)
 	}
 }
 
@@ -109,13 +108,11 @@ func TestRegionEndThrowInitialization(test *testing.T) {
 	if combinedOutputError != nil {
 		test.Fatalf("Node: %v\n%s", combinedOutputError, truth)
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-	defer cancel()
-	command := exec.CommandContext(timeoutContext, binary)
+	command := exec.CommandContext(test.Context(), binary)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1:malloc_fill_byte=240")
-	output, combinedOutputError := command.CombinedOutput()
-	if combinedOutputError != nil || string(output) != string(truth) {
-		test.Fatalf("throw initialization: %v\n%s\nNode: %s", combinedOutputError, output, truth)
+	stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
+	if captureError != nil || string(stdout) != string(truth) || len(stderr) != 0 {
+		test.Fatalf("throw initialization: %v\n%s%s\nNode: %s", captureError, stdout, stderr, truth)
 	}
 }
 
@@ -208,12 +205,10 @@ int main(void) {
 	if buildError := Build(source, binary, native_runtime.Options{ThreadSanitize: true}); buildError != nil {
 		test.Fatal(buildError)
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-	defer cancel()
-	command := exec.CommandContext(timeoutContext, binary)
+	command := exec.CommandContext(test.Context(), binary)
 	command.Env = append(os.Environ(), "TSAN_OPTIONS=halt_on_error=1")
-	output, combinedOutputError := command.CombinedOutput()
-	if combinedOutputError != nil || len(output) != 0 {
-		test.Fatalf("concurrent region Weak: %v\n%s", combinedOutputError, output)
+	stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
+	if captureError != nil || len(stdout) != 0 || len(stderr) != 0 {
+		test.Fatalf("concurrent region Weak: %v\n%s%s", captureError, stdout, stderr)
 	}
 }

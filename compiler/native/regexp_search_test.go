@@ -2,14 +2,15 @@ package native
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"os"
 	"os/exec"
 	"strings"
 	"testing"
-	"time"
 	"unicode/utf16"
+
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // Both the generic VM and generated straight-line runners use Node's captures.
@@ -109,18 +110,16 @@ func runRegexNodeCasesForTarget(test *testing.T, cases []regexCase, wasmOnly boo
 	if encodeError != nil {
 		test.Fatal(encodeError)
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
 	command := exec.CommandContext(
-		timeoutContext,
+		test.Context(),
 		"node",
 		"-e",
 		`const cases=JSON.parse(require('fs').readFileSync(0,'utf8'));if(!process.version.startsWith('v24.'))throw Error('Node 24 required');for(const c of cases){const r=new RegExp(c.pattern,c.flags+'d');r.lastIndex=c.lastIndex;const m=r.exec(String.fromCharCode(...c.input));c.expected={captures:m?Array.from(m.indices,x=>x??null):null,lastIndex:r.lastIndex,groups:m?.indices.groups?Object.fromEntries(Object.entries(m.indices.groups).map(([k,v])=>[k,v??null])):null};}process.stdout.write(JSON.stringify(cases));`,
 	)
 	command.Stdin = bytes.NewReader(data)
-	output, combinedOutputError := command.CombinedOutput()
-	if combinedOutputError != nil {
-		test.Fatalf("Node: %v %s", combinedOutputError, output)
+	output, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
+	if captureError != nil || len(stderr) != 0 {
+		test.Fatalf("Node: %v %s%s", captureError, output, stderr)
 	}
 	var answered []regexCase
 	if decodeError := json.Unmarshal(output, &answered); decodeError != nil {

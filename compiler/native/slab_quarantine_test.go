@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // A freed slab slot that the next value of its class takes again is unpoisoned by take, so a stale
@@ -285,23 +287,22 @@ func TestQuarantineIsPerThreadUnderTSan(test *testing.T) {
 			test.Fatalf("mutant must compile: %v\n%s", combinedOutputError, output)
 		}
 		for attempt := 1; attempt <= 3; attempt++ {
-			timeoutContext, cancel := context.WithTimeout(context.Background(), time.Minute)
-			command := exec.CommandContext(timeoutContext, binary)
+			command := exec.CommandContext(test.Context(), binary)
 			command.Env = parallelEnvironment("4", false)
-			output, combinedOutputError := command.CombinedOutput()
-			cancel()
-			if combinedOutputError == nil ||
-				!strings.Contains(string(output), "WARNING: ThreadSanitizer: data race") ||
-				!strings.Contains(string(output), "adamic_slab_quarantine") {
+			stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
+			if captureError == nil ||
+				!strings.Contains(string(stderr), "WARNING: ThreadSanitizer: data race") ||
+				!strings.Contains(string(stderr), "adamic_slab_quarantine") {
 				test.Fatalf(
-					"attempt %d: the shared ring escaped TSan: %v\n%.2000s",
+					"attempt %d: the shared ring escaped TSan: %v\n%.2000s%.2000s",
 					attempt,
-					combinedOutputError,
-					output,
+					captureError,
+					stdout,
+					stderr,
 				)
 			}
 			summary := "data race"
-			for _, line := range strings.Split(string(output), "\n") {
+			for _, line := range strings.Split(string(stderr), "\n") {
 				if strings.Contains(line, "SUMMARY: ThreadSanitizer:") {
 					summary = strings.TrimSpace(line)
 					break

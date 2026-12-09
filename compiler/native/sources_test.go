@@ -1,7 +1,6 @@
 package native_test
 
 import (
-	"context"
 	"fmt"
 	"maps"
 	"os"
@@ -18,6 +17,8 @@ import (
 	"github.com/system-inc/adamic/compiler/native"
 	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/internal/leak_check"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // The readiness source has no Adamic-program caller yet, so a C harness pins it, as the timer provider was pinned:
@@ -354,11 +355,12 @@ func TestSourceProductOrderIsCurrent(test *testing.T) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	output, combinedOutputError := exec.CommandContext(timeoutContext, "python3", script, "--check").CombinedOutput()
-	if combinedOutputError != nil {
-		test.Fatalf("readiness-source product generator: %v\n%s", combinedOutputError, output)
+	stdout, stderr, captureError := child_guard.Capture(
+		test_deadline.Context(test),
+		exec.CommandContext(test.Context(), "python3", script, "--check"),
+	)
+	if captureError != nil {
+		test.Fatalf("readiness-source product generator: %v\n%s%s", captureError, stdout, stderr)
 	}
 }
 func TestProduct_SourcesSanitized(test *testing.T) {

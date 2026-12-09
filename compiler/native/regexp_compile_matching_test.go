@@ -2,7 +2,6 @@ package native
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -10,10 +9,11 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 	"unicode/utf16"
 
 	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // Compile from counted source in C, then compare the matcher's capture spans
@@ -42,18 +42,16 @@ func runtimeCompilerMatching(test *testing.T, wasm bool) {
 	if encodeError != nil {
 		test.Fatal(encodeError)
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
 	command := exec.CommandContext(
-		timeoutContext,
+		test.Context(),
 		"node",
 		"-e",
 		`const c=JSON.parse(require('fs').readFileSync(0,'utf8'));for(const x of c){const r=new RegExp(x.pattern,x.flags+'d');r.lastIndex=x.lastIndex;const m=r.exec(String.fromCharCode(...x.input));x.expected={captures:m?Array.from(m.indices,p=>p??null):null,lastIndex:r.lastIndex};}process.stdout.write(JSON.stringify(c));`,
 	)
 	command.Stdin = bytes.NewReader(wire)
-	output, combinedOutputError := command.CombinedOutput()
-	if combinedOutputError != nil {
-		test.Fatalf("Node: %v %s", combinedOutputError, output)
+	output, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
+	if captureError != nil || len(stderr) != 0 {
+		test.Fatalf("Node: %v %s%s", captureError, output, stderr)
 	}
 	if decodeError := json.Unmarshal(output, &cases); decodeError != nil {
 		test.Fatal(decodeError)
@@ -153,12 +151,10 @@ func runtimeCompilerMatching(test *testing.T, wasm bool) {
 	if buildFlagsError := BuildFlags(source.String(), binary, options, flags); buildFlagsError != nil {
 		test.Fatal(buildFlagsError)
 	}
-	runContext, cancelRun := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancelRun()
-	command = exec.CommandContext(runContext, binary)
+	command = exec.CommandContext(test.Context(), binary)
 	if wasm {
 		command = exec.CommandContext(
-			runContext,
+			test.Context(),
 			"node",
 			"--disable-warning=ExperimentalWarning",
 			"../../oracle/wasi.mjs",
@@ -166,8 +162,8 @@ func runtimeCompilerMatching(test *testing.T, wasm bool) {
 		)
 	}
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1")
-	if output, combinedOutputError = command.CombinedOutput(); combinedOutputError != nil {
-		test.Fatalf("runtime compiler versus Node: %v %s", combinedOutputError, output)
+	if output, stderr, captureError = child_guard.Capture(test_deadline.Context(test), command); captureError != nil {
+		test.Fatalf("runtime compiler versus Node: %v %s%s", captureError, output, stderr)
 	}
 	test.Logf(
 		"%d runtime-compiled matches agree with live Node (wasm=%v), plus one classified V8 refusal",
