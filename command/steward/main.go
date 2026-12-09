@@ -13,6 +13,8 @@
 //	go run ./command/steward units [--base <sha>] [--sha <sha>]           the steps the change runs, with their inputs
 //	go run ./command/steward darwin-paths [--base <sha>] [--sha <sha>]    the darwinPaths a darwin leg's record names
 //	go run ./command/steward darwin-a-paths [--base <sha>] [--sha <sha>]  the .a files a darwin record's aCheck covers
+//	go run ./command/steward compiler-dependencies                        the compiler map every unit's key reads
+//	go run ./command/steward unread                                       every file no step reads when it alone moves
 package main
 
 import (
