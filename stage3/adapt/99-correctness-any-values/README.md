@@ -85,3 +85,14 @@ The reader guard also reports “reading result” at `utilities.ts:7799:36` in 
 The sole call in `isProgramUptoDate` passes complete `CompilerOptions` objects. Their index signature includes `TsConfigSourceFile`, and `setConfigFileInOptions` installs that metadata non-enumerably. Stock TypeScript rejects either complete argument as `CompilerOptionsValue` or `AdamicJsonRecoveryValue`. The owner's fallback therefore needs a checked view of the enumerable options data at the caller.
 
 A cast-free prototype test at the adapted caller produced a new `Refused` at `program.ts:1266:39` in unit `program.ts:1234:1`. The reason is `Object.getPrototypeOf`. Descriptor reflection also has an explicit refusal in the pinned compiler. The comparison stays deferred pending a supported way to check the enumerable data without replacing the objects or invoking accessors ahead of upstream. The sealed measurement observes the proposed data envelope on the original root and recursive calls.
+
+### Own-key test
+
+canJsonReportNoInputFiles changes what tsc runs, so `test.cjs`'s TestCanJsonReportNoInputFilesAnswersAsStock holds
+the runtime pin's `-after` text to TypeScript 6.0.3's own function over an absent key, an own key holding null and an
+inherited key, beside the other values a parsed tsconfig can be (#12z9g2x). `own-keys.mutants.md` holds its plant, a
+null check in place of the hasProperty pair. Run it from the repository root:
+
+```sh
+NODE_PATH="$PWD/stage3/api/node_modules" node stage3/adapt/99-correctness-any-values/test.cjs
+```
