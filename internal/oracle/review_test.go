@@ -11,7 +11,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/lower"
 )
@@ -123,12 +122,6 @@ func reviewEach(test *testing.T, paths []string, check func(*testing.T, string))
 		test.Run(filepath.Base(path), func(test *testing.T) {
 			test.Parallel()
 			reviewSkip(test, path)
-			started := time.Now()
-			test.Cleanup(func() {
-				if elapsed := time.Since(started); elapsed >= 30*time.Second {
-					test.Errorf("review unit took %s; must be under 30s", elapsed)
-				}
-			})
 			absolute, absolutePathError := filepath.Abs(path)
 			if absolutePathError != nil {
 				test.Fatal(absolutePathError)

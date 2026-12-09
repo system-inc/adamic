@@ -269,7 +269,7 @@ func runNormalizeUnit(test *testing.T, index int) {
 	}
 	binary, oracle := normalizeHarnessBinary(test)
 	// The unit's clock starts after the fetch, as a product's build is its own unit's.
-	defer checkGrainBudget(test)()
+	defer logUnitElapsed(test)()
 	piece := pieces[index]
 	first, last := strconv.Itoa(piece.first), strconv.Itoa(piece.last)
 	compareStreams(
@@ -425,7 +425,7 @@ func runNormalizeContexts(test *testing.T, name string) {
 	}
 	binary, oracle := normalizeHarnessBinary(test)
 	// The unit's clock starts after the fetch, as a product's build is its own unit's.
-	defer checkGrainBudget(test)()
+	defer logUnitElapsed(test)()
 	first, last := strconv.Itoa(contexts.first), strconv.Itoa(contexts.last)
 	compareStreams(
 		test,

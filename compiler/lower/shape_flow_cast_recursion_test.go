@@ -1,7 +1,6 @@
 package lower
 
 import (
-	"os"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -23,9 +22,9 @@ const castRecursionFrameBound = 1000
 // (a pin whose subtypes left kind wide never built that receiver, and passed with the memos dropped).
 // Lowering must finish well inside the budget, and the program agree with Node, natively and on
 // JavaScript. The pin is the work itself: a count of the projected query frames lowering opens, which
-// no box's load moves, so it can't red an innocent block the way a deadline can; the 20 s deadline
-// runs only on the budget box (ADAMIC_UNIT_BUDGET=1). Mutant: the frame memo and the follow dedupe
-// both dropped, so the count passes its bound.
+// no box's load moves, so it can't red an innocent block the way a deadline can. Mutant: the frame
+// memo, the follow dedupe and the open-receiver guard all dropped, so the count passes its bound. With
+// the guard kept (#r1ef873), it alone cuts the recursion: the memo and dedupe dropped open 70 frames.
 //
 // Not parallel: projectionFramesOpened counts every projected query in the package while it's set,
 // and no parallel test runs beside a sequential one.
@@ -70,10 +69,6 @@ console.log(String(narrowable(nonNull)));
 		_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 		done <- lowerSourceAsError
 	}()
-	var budget <-chan time.Time
-	if os.Getenv("ADAMIC_UNIT_BUDGET") == "1" {
-		budget = time.After(20 * time.Second)
-	}
 	poll := time.NewTicker(10 * time.Millisecond)
 	defer poll.Stop()
 	for lowered := false; !lowered; {
@@ -91,8 +86,6 @@ console.log(String(narrowable(nonNull)));
 					castRecursionFrameBound,
 				)
 			}
-		case <-budget:
-			test.Fatal("lowering the cast recursion took longer than 20 seconds")
 		}
 	}
 	opened := frames.Load()

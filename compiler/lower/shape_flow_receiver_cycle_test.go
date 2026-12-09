@@ -1,7 +1,6 @@
 package lower
 
 import (
-	"os"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -18,8 +17,8 @@ const receiverCycleFrameBound = 400
 // link spent its whole 55 minutes there (#r1ef873, J-k7dy1eb: goroutine 1 in reachingAllocations and
 // projectedSources, two receivers alternating from depth 25 to 31). A receiver already open on the projection stack
 // now answers Unknown, which keeps the checks. The pin is the work itself, the count of projected query frames
-// lowering opens, which no box's load moves; the 20 s deadline runs only on the budget box
-// (ADAMIC_UNIT_BUDGET=1). Mutant: the open-receiver guard dropped, so every reopening is a frame again.
+// lowering opens, which no box's load moves. Mutant: the open-receiver guard dropped, so every reopening is a
+// frame again.
 //
 // Not parallel: projectionFramesOpened counts every projected query in the package while it's set, and no
 // parallel test runs beside a sequential one.
@@ -63,10 +62,6 @@ console.log(String(walkA(top) + walkB(outer)));
 		_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 		done <- lowerSourceAsError
 	}()
-	var budget <-chan time.Time
-	if os.Getenv("ADAMIC_UNIT_BUDGET") == "1" {
-		budget = time.After(20 * time.Second)
-	}
 	poll := time.NewTicker(10 * time.Millisecond)
 	defer poll.Stop()
 	for lowered := false; !lowered; {
@@ -84,8 +79,6 @@ console.log(String(walkA(top) + walkB(outer)));
 					receiverCycleFrameBound,
 				)
 			}
-		case <-budget:
-			test.Fatal("lowering two receivers that project to each other took longer than 20 seconds")
 		}
 	}
 	opened := frames.Load()

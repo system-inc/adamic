@@ -309,7 +309,7 @@ func runCaseMappingPoints(test *testing.T, name string) {
 	}
 	binary, oracle := caseMappingHarness(test)
 	// The unit's clock starts after the fetch, as a product's build is its own unit's.
-	defer checkGrainBudget(test)()
+	defer logUnitElapsed(test)()
 	first, last := strconv.Itoa(points.first), strconv.Itoa(points.last)
 	compareStreams(
 		test,

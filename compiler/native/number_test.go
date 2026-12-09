@@ -1,11 +1,9 @@
 package native
 
 import (
-	"context"
 	"strings"
 	"syscall"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/testing/child_guard"
 )
@@ -40,19 +38,17 @@ const out = lines.map((line) => { view.setBigUint64(0, BigInt('0x' + line)); ret
 process.stdout.write(out.join('\n') + '\n');
 `
 
-// runWithInput runs a command on input and returns its stdout. Like the oracle's, the command can't
-// outlive its test: a deadline, its own process group, and the group killed when either ends.
+// runWithInput runs a command on input and returns its stdout. Like the oracle's, the command runs in
+// its own process group, which is killed when the test's context ends.
 func runWithInput(test *testing.T, input string, name string, arguments ...string) string {
 	test.Helper()
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-	test.Cleanup(cancel)
-	command := programCommand(timeoutContext, "", name, arguments...)
+	command := programCommand(test.Context(), "", name, arguments...)
 	command.Cancel = func() error {
 		return syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
 	}
 	command.Stdin = strings.NewReader(input)
 	// Each stream read to its end, with no timer deciding when (child_guard.Capture, #n3gk22h).
-	stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
+	stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
 	if captureError != nil {
 		test.Fatalf("%s: %v\n%s", name, captureError, stderr)
 	}
