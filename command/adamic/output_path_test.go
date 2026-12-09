@@ -12,6 +12,7 @@ import (
 	"github.com/system-inc/adamic/compiler/native"
 	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // `adamic build <file> -o <relative path>` leaves the binary at that path under the working directory. native links
@@ -83,7 +84,7 @@ func TestBuildExitsThreeWhenTheWorkingDirectoryIsGone(test *testing.T) {
 	)
 	command.Dir = directory
 	command.Env = append(os.Environ(), "ADAMIC_REMOVED_DIRECTORY_TEST_DRIVER=1")
-	_, diagnostic, captureError := child_guard.Capture(test.Context(), command)
+	_, diagnostic, captureError := child_guard.Capture(test_deadline.Context(test), command)
 	code := 0
 	if captureError != nil {
 		var exit *exec.ExitError

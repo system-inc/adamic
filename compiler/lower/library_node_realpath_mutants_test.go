@@ -8,6 +8,7 @@ import (
 
 	"github.com/system-inc/adamic/compiler/build_cache"
 	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 func realpathUseCountMutant(test *testing.T) string {
@@ -42,7 +43,7 @@ func TestNodeRealpathNativeUseMutantIsCaught(test *testing.T) {
 		"-test.count=1",
 		"-test.v",
 	)
-	stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
+	stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
 	var exited *exec.ExitError
 	if !errors.As(captureError, &exited) ||
 		exited.ExitCode() != 1 ||

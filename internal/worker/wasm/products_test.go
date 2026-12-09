@@ -10,6 +10,7 @@ import (
 	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/internal/worker/test_tools"
 	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // Select tools before parallel tests; no builds or verdicts live in TestMain.
@@ -66,7 +67,7 @@ func commandRunner(test *testing.T, root string) func(string, ...string) []byte 
 		test.Helper()
 		command := exec.CommandContext(test.Context(), name, arguments...)
 		command.Dir = root
-		stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
+		stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
 		if captureError != nil {
 			test.Fatalf("%s %v: %v\n%s%s", name, arguments, captureError, stdout, stderr)
 		}

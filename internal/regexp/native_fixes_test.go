@@ -10,6 +10,7 @@ import (
 	"unicode/utf16"
 
 	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 func TestLegacyClassOctalNode(test *testing.T) {
@@ -82,7 +83,7 @@ func compareSyntaxCases(test *testing.T, cases []oracleCase) {
 		`process.stdout.write(JSON.stringify(JSON.parse(require('fs').readFileSync(0,'utf8')).map(c=>{try{new RegExp(c.Pattern,c.Flags);return true}catch(e){if(!(e instanceof SyntaxError))throw e;return false}})))`,
 	)
 	command.Stdin = bytes.NewReader(input)
-	out, stderr, captureError := child_guard.Capture(test.Context(), command)
+	out, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
 	if captureError != nil {
 		test.Fatalf("Node: %v %s%s", captureError, out, stderr)
 	}

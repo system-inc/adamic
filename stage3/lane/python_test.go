@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // The two Python suites phase:stage3 ran beside the upstream suite are Go tests of their own, so Planner places each
@@ -128,8 +129,8 @@ func TestApplyPythonGroupsCoverEveryTestOnce(test *testing.T) {
 			test.Errorf("apply wrapper %s has no test names", group)
 		}
 	}
-	// The listing runs until python3 exits, under the test's context, which ends its process group should the test end
-	// first; the runner's budget for the unit bounds a hang (#vrtg2dq).
+	// The listing runs until python3 exits; the runner's budget for the unit bounds a hang, and its process group is
+	// killed test_deadline.Teardown before that budget ends the binary (#vrtg2dq).
 	command := boundedPython(test.Context(), filepath.Join(root, "stage3"), "-E", "-S", "-B", "-c", `
 import json, unittest, test_apply
 def names(suite):
@@ -140,7 +141,7 @@ def names(suite):
             yield test.id()
 print(json.dumps(sorted(names(unittest.defaultTestLoader.loadTestsFromModule(test_apply)))))
 `)
-	stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
+	stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
 	if captureError != nil {
 		test.Fatalf("discover apply tests: %v\n%s%s", captureError, stdout, stderr)
 	}
@@ -326,8 +327,8 @@ func TestLaneGenerateApiPythonGroupsCoverEveryTestOnce(test *testing.T) {
 			test.Errorf("generator wrapper %s has no test names", group)
 		}
 	}
-	// The listing runs until python3 exits, under the test's context, which ends its process group should the test end
-	// first; the runner's budget for the unit bounds a hang (#vrtg2dq).
+	// The listing runs until python3 exits; the runner's budget for the unit bounds a hang, and its process group is
+	// killed test_deadline.Teardown before that budget ends the binary (#vrtg2dq).
 	command := boundedPython(
 		test.Context(),
 		filepath.Join(repositoryRoot(test), "stage3/lane"),
@@ -346,7 +347,7 @@ def names(suite):
 print(json.dumps(list(names(unittest.defaultTestLoader.loadTestsFromModule(test_generate_api)))))
 `,
 	)
-	stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
+	stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
 	if captureError != nil {
 		test.Fatalf("discover generator tests: %v\n%s%s", captureError, stdout, stderr)
 	}
@@ -535,11 +536,13 @@ func runPython(test *testing.T, directory string, modules ...string) {
 
 // runPythonCommand runs python3 with arguments from directory, environment added to the toolchain's, and fails with
 // its output when it fails.
-func runPythonCommand(test testing.TB, directory string, environment []string, arguments ...string) []byte {
+func runPythonCommand(test *testing.T, directory string, environment []string, arguments ...string) []byte {
 	test.Helper()
 	root := repositoryRoot(test)
 	// The suite runs until python3 exits, with no deadline of its own: the runner's budget for the unit bounds a suite
-	// that hangs, and a number held here would judge the box's load rather than the suite (#vrtg2dq).
+	// that hangs, and a number held here would judge the box's load rather than the suite (#vrtg2dq). Its process
+	// group is killed test_deadline.Teardown before that budget ends the binary, so a hung suite leaves nothing
+	// behind.
 	// -E and -S keep python off the box's `PYTHON*` settings and site directories, as the adapted tree's build runs it.
 	command := boundedPython(
 		test.Context(),
@@ -554,7 +557,7 @@ func runPythonCommand(test testing.TB, directory string, environment []string, a
 		command.Env = append(command.Env, "ADAMIC_TYPESCRIPT_SOURCE="+source)
 	}
 	command.Env = append(command.Env, environment...)
-	output, capturePythonCommandError := capturePythonCommand(test.Context(), command)
+	output, capturePythonCommandError := capturePythonCommand(test_deadline.Context(test), command)
 	if capturePythonCommandError != nil {
 		test.Fatalf("%s in %s: %v\n%s", command, directory, capturePythonCommandError, output)
 	}

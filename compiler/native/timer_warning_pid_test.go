@@ -12,6 +12,7 @@ import (
 	"github.com/system-inc/adamic/compiler/lower"
 	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // A timer warning names the process that printed it, as Node's does: (node:<pid>) is the running
@@ -40,7 +41,7 @@ func TestTimerWarningNamesItsOwnProcess(test *testing.T) {
 		test.Fatal(buildError)
 	}
 	command := programCommand(test.Context(), directory, binary)
-	stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
+	stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
 	if captureError != nil {
 		test.Fatalf("%v\n%s", captureError, stderr)
 	}

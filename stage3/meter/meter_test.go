@@ -7,6 +7,7 @@ import (
 
 	"github.com/system-inc/adamic/compiler/toolchain"
 	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // Keep these Python suites in the Go gate too. Their local fixtures include Go
@@ -42,7 +43,7 @@ func runPython(test *testing.T, module string) {
 	command := toolchain.CommandContextIn(test.Context(), ".", "python3", "-E", "-S", "-B", "-m", "unittest", module)
 	command.Env = append(command.Env, "PYTHONDONTWRITEBYTECODE=1")
 	// Both streams are copied into the one log as they arrive, as unittest's two streams went to it before.
-	runError := child_guard.CaptureTo(test.Context(), command, log, log)
+	runError := child_guard.CaptureTo(test_deadline.Context(test), command, log, log)
 	if closeError := log.Close(); closeError != nil {
 		test.Fatal(closeError)
 	}

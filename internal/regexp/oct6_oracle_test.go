@@ -11,6 +11,7 @@ import (
 
 	"github.com/system-inc/adamic/compiler/toolchain"
 	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // These cases combine features that the extracted test262 executions seldom combine.
@@ -128,7 +129,7 @@ const results=cases.map(c=>{
 });process.stdout.write(JSON.stringify(results));`)
 	command.Env = toolchain.Environment()
 	command.Stdin = bytes.NewReader(data)
-	output, stderr, captureError := child_guard.Capture(test.Context(), command)
+	output, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
 	if captureError != nil {
 		test.Fatalf("Node loop oracle: %v\n%s%s", captureError, output, stderr)
 	}

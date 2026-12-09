@@ -10,6 +10,7 @@ import (
 	"github.com/system-inc/adamic/compiler/build_cache"
 	"github.com/system-inc/adamic/compiler/load"
 	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 func TestNeverConstructsAreRefused(test *testing.T) {
@@ -196,7 +197,7 @@ func TestNeverRefusalMutantsAreCaught(test *testing.T) {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
 			binary := neverRefusalMutantBinary(test, probe)
-			stdout, stderr, captureError := child_guard.Capture(test.Context(), exec.CommandContext(
+			stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), exec.CommandContext(
 				test.Context(),
 				binary,
 				"-test.run",

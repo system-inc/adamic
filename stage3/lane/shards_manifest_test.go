@@ -13,13 +13,17 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 func TestShardsMatchManifest(test *testing.T) {
 	test.Parallel()
 	root := repositoryRoot(test)
 	command := boundedPython(test.Context(), root, "-B", "stage3/lane/generate_shards.py", "--check")
-	if stdout, stderr, captureError := child_guard.Capture(test.Context(), command); captureError != nil {
+	if stdout, stderr, captureError := child_guard.Capture(
+		test_deadline.Context(test),
+		command,
+	); captureError != nil {
 		test.Fatalf("manifest generation: %v: %s%s", captureError, stdout, stderr)
 	}
 	data, readError := os.ReadFile(filepath.Join(root, "stage3/lane/shards.json"))

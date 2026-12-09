@@ -4,6 +4,7 @@ import (
 	"errors"
 	"github.com/system-inc/adamic/compiler/build_cache"
 	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -187,7 +188,7 @@ encoder0.offset += 8;`, "compare", "recordValue input bytes differ"},
 				filepath.Join(scratch, "crossing.mjs"),
 				mutant.mode,
 			)
-			stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
+			stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
 			output := append(stdout, stderr...)
 			var exited *exec.ExitError
 			if !errors.As(captureError, &exited) || !strings.Contains(string(output), mutant.diagnosis) {

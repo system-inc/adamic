@@ -7,6 +7,7 @@ import (
 	"github.com/system-inc/adamic/compiler/lower"
 	"github.com/system-inc/adamic/compiler/native"
 	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -193,7 +194,7 @@ func inspectorDoomedOracleChild(test *testing.T, binary, pin string, environment
 	test.Helper()
 	command := exec.CommandContext(test.Context(), binary, "-test.run", "^"+pin+"$", "-test.count=1", "-test.v")
 	command.Env = append(os.Environ(), environment...)
-	stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
+	stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
 	if len(stderr) != 0 {
 		test.Logf("child stderr: %s", stderr)
 	}

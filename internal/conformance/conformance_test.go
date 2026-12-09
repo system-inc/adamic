@@ -39,6 +39,7 @@ import (
 	"github.com/system-inc/adamic/compiler/lower"
 	"github.com/system-inc/adamic/compiler/toolchain"
 	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // outcome is what lowering a case must end in.
@@ -204,7 +205,7 @@ func runOnNode(test *testing.T, path string) run {
 	}
 	command := exec.CommandContext(test.Context(), node, "--disable-warning=ExperimentalWarning", runner, path)
 	command.Env = toolchain.Environment()
-	stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
+	stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
 	exit := 0
 	if captureError != nil {
 		var failure *exec.ExitError
