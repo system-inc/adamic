@@ -21,9 +21,9 @@ func TestTwoImplementsTagsKeepBothInTheDeclaration(test *testing.T) {
 		test.Helper()
 		command := exec.Command(
 			"node",
-			"adapted_tree/testdata/implements/declaration.cjs",
+			"testdata/implements/declaration.cjs",
 			compiler,
-			"adapted_tree/testdata/implements/fixture.js",
+			"testdata/implements/fixture.js",
 		)
 		var stderr bytes.Buffer
 		command.Stderr = &stderr
@@ -33,7 +33,7 @@ func TestTwoImplementsTagsKeepBothInTheDeclaration(test *testing.T) {
 		}
 		return output
 	}
-	stock := declaration(filepath.Join(repositoryFromLane, "stage3/api/node_modules/typescript"))
+	stock := declaration(filepath.Join(repositoryRoot(test), "stage3/api/node_modules/typescript"))
 	if !bytes.Contains(stock, []byte("class Both implements A, B {")) {
 		test.Fatalf(
 			"stock TypeScript's declaration names both implements types nowhere, so the fixture proves nothing:\n%s",

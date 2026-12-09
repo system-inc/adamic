@@ -22,10 +22,7 @@ func TestBuiltinImportsScopeFollowsOwnerPins(test *testing.T) {
 	product := Product(test)
 	timeoutContext, cancel := context.WithTimeout(context.Background(), 50*time.Second)
 	defer cancel()
-	root, absolutePathError := filepath.Abs(repositoryFromLane)
-	if absolutePathError != nil {
-		test.Fatal(absolutePathError)
-	}
+	root := repositoryRoot(test)
 	scratch := test.TempDir()
 	for _, side := range []string{"before", "after"} {
 		command := toolchain.CommandContextIn(timeoutContext, filepath.Join(product, "tree"), "git",

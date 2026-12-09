@@ -10,15 +10,6 @@ import (
 	"github.com/system-inc/adamic/compiler/toolchain"
 )
 
-// Not parallel: establishes the tests' stage3/lane-relative working directory, where Product's paths resolve as lane's
-// tests resolve them.
-func TestMain(suite *testing.M) {
-	if chdirError := os.Chdir(".."); chdirError != nil {
-		panic(chdirError)
-	}
-	os.Exit(suite.Run())
-}
-
 // The adapted tree is settled by this package's own test binary, so its key holds this package's recipe, never lane's,
 // which every lane test file's edit would move. It holds no empty directory, which the house's lay would drop
 // (#rhj78rk), and git reads its .keep files as no ref: refs/heads and refs/tags list none, as the pin is checked out
@@ -69,11 +60,7 @@ func TestProduct_Stage3AdaptedTree(test *testing.T) {
 	if outputError != nil {
 		test.Fatal(outputError)
 	}
-	repository, absolutePathError := filepath.Abs(repositoryFromLane)
-	if absolutePathError != nil {
-		test.Fatal(absolutePathError)
-	}
-	if pin := typescriptPin(test, repository); string(bytes.TrimSpace(head)) != pin {
+	if pin := typescriptPin(test, repositoryRoot(test)); string(bytes.TrimSpace(head)) != pin {
 		test.Fatalf("the adapted tree is at %s, not the pinned %s", head, pin)
 	}
 	// built/local/run.js is the harness hereby tests makes, the last thing the build writes.

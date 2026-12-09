@@ -17,7 +17,7 @@ func TestJsDocTagsAreSharedByClones(test *testing.T) {
 	product := Product(test)
 	tags := func(compiler string) []byte {
 		test.Helper()
-		command := exec.Command("node", "adapted_tree/testdata/jsdoc-cache/clone-test.cjs", compiler)
+		command := exec.Command("node", "testdata/jsdoc-cache/clone-test.cjs", compiler)
 		var stderr bytes.Buffer
 		command.Stderr = &stderr
 		output, outputError := command.Output()
@@ -26,7 +26,7 @@ func TestJsDocTagsAreSharedByClones(test *testing.T) {
 		}
 		return output
 	}
-	stock := tags(filepath.Join(repositoryFromLane, "stage3/api/node_modules/typescript"))
+	stock := tags(filepath.Join(repositoryRoot(test), "stage3/api/node_modules/typescript"))
 	adapted := tags(filepath.Join(product, "tree/built/local/typescript.js"))
 	want := []byte("[[332,\"hello\"]]\n")
 	if !bytes.Equal(stock, want) || !bytes.Equal(adapted, stock) {

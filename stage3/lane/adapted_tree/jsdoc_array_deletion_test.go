@@ -12,12 +12,10 @@ import (
 // any writes. Accepting the orphaned span makes the probe fail.
 func TestJsDocArrayDeletionKeepsLocalsContainer(test *testing.T) {
 	test.Parallel()
-	modules, absolutePathError := filepath.Abs(filepath.Join(repositoryFromLane, "stage3/api/node_modules"))
-	if absolutePathError != nil {
-		test.Fatal(absolutePathError)
-	}
+	root := repositoryRoot(test)
+	modules := filepath.Join(root, "stage3/api/node_modules")
 	tree := filepath.Join(Product(test), "tree")
-	probe := filepath.Join(repositoryFromLane, "stage3/adapt/99-correctness-tags-cache-table/deletion-test.cjs")
+	probe := filepath.Join(root, "stage3/adapt/99-correctness-tags-cache-table/deletion-test.cjs")
 	command := exec.Command("node", probe, tree)
 	command.Env = append(command.Environ(), "NODE_PATH="+modules)
 	output, combinedOutputError := command.CombinedOutput()

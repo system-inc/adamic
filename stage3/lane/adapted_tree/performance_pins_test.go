@@ -15,6 +15,7 @@ import (
 func TestPerformanceCoreYewmv46PinsEqualAdaptedProductBytes(test *testing.T) {
 	test.Parallel()
 	product := Product(test)
+	root := repositoryRoot(test)
 	test.Logf("adapted product: %s", product)
 	source, readError := os.ReadFile(filepath.Join(product, "tree", "src/compiler/performanceCore.ts"))
 	if readError != nil {
@@ -38,7 +39,7 @@ func TestPerformanceCoreYewmv46PinsEqualAdaptedProductBytes(test *testing.T) {
 			// Reads: compiler/lower/testdata/host_binding/performance_core_adapted.txt
 			// Reads: compiler/lower/testdata/host_binding/performance_core_timing_facade.txt
 			expected, readError := os.ReadFile(
-				filepath.Join(repositoryFromLane, "compiler/lower/testdata/host_binding", pin.file),
+				filepath.Join(root, "compiler/lower/testdata/host_binding", pin.file),
 			)
 			if readError != nil {
 				test.Fatal(readError)

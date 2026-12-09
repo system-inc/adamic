@@ -2,8 +2,9 @@
 // applied, and built. Its build reads none of lane's code, so it lives here, a LeanProductOf build of what it's handed
 // (build), keyed by its own window, its declared Inputs and the recipe of the binary that settles it, this package's
 // own (TestProduct_Stage3AdaptedTree), never lane's: settled from lane's test binary, every edit to a lane file rebuilt
-// it, 220 s on every lane change's tree. Relative paths resolve from stage3/lane: lane's tests run there, and this
-// package's TestMain changes its working directory to that parent directory, as typescript_printer's oracles do.
+// it, 220 s on every lane change's tree. The checkout is found from wherever a caller's tests run (repositoryRoot),
+// and the build takes it from what it's handed (repositoryOf), so neither depends on how deep the caller's directory
+// sits.
 package adapted_tree
 
 import (
@@ -21,8 +22,8 @@ import (
 	"github.com/system-inc/adamic/compiler/toolchain"
 )
 
-// repositoryFromLane is the checkout, as a path from stage3/lane, where every test asking for the product runs.
-const repositoryFromLane = "../.."
+// modulePath is the module adamic's go.mod declares, by which repositoryRoot knows the checkout's root.
+const modulePath = "github.com/system-inc/adamic"
 
 // pinFlag begins the flag naming the pinned commit, which keys the product and which the build checks out (pinOf).
 const pinFlag = "typescript "
@@ -50,10 +51,7 @@ const pinFlag = "typescript "
 // .package-lock.json and every byte, against node_modules.sha256).
 func Product(test testing.TB) string {
 	test.Helper()
-	repository, absolutePathError := filepath.Abs(repositoryFromLane)
-	if absolutePathError != nil {
-		test.Fatal(absolutePathError)
-	}
+	repository := repositoryRoot(test)
 	source := os.Getenv("ADAMIC_TYPESCRIPT_SOURCE")
 	if source == "" {
 		test.Fatal(
@@ -84,8 +82,8 @@ func Product(test testing.TB) string {
 // build makes the adapted tree in directory from what it's handed: the TypeScript source checkout, stage3/typescript's
 // install and stage3/api's install, in that order (Product). It's a top-level function of what it's handed alone
 // (build_cache.LeanProductOf): no test, no package state (TestTheAdaptedTreeBuildReachesOnlyItsDeclaredFile). It checks
-// out the commit handed.Inputs' flag names, so the tree is always the one its key names, and finds the repository as
-// every caller's working directory names it (repositoryFromLane), where apply.py and the adaptations are read as files
+// out the commit handed.Inputs' flag names, so the tree is always the one its key names, and finds the repository from
+// stage3/api's install, the third path it's handed (repositoryOf), where apply.py and the adaptations are read as files
 // of the tree.
 func build(handed build_cache.Handed, directory string) error {
 	if len(handed.Paths) != 3 {
@@ -95,9 +93,9 @@ func build(handed build_cache.Handed, directory string) error {
 		)
 	}
 	source, install := handed.Paths[0], handed.Paths[1]
-	repository, absolutePathError := filepath.Abs(repositoryFromLane)
-	if absolutePathError != nil {
-		return absolutePathError
+	repository, repositoryOfError := repositoryOf(handed.Paths[2])
+	if repositoryOfError != nil {
+		return repositoryOfError
 	}
 	pin, pinOfError := pinOf(handed.Inputs)
 	if pinOfError != nil {
@@ -250,6 +248,46 @@ func keepEmptyDirectories(root string) error {
 		}
 	}
 	return nil
+}
+
+// repositoryRoot is the checkout the product is made from: the nearest directory at or above the working directory
+// whose go.mod declares adamic's module, the rule build_cache finds the root it keys from by. The lane's tests and this
+// package's run from different depths, and both find the same checkout.
+func repositoryRoot(test testing.TB) string {
+	test.Helper()
+	directory, workingDirectoryError := os.Getwd()
+	if workingDirectoryError != nil {
+		test.Fatal(workingDirectoryError)
+	}
+	for {
+		content, readError := os.ReadFile(filepath.Join(directory, "go.mod"))
+		if readError == nil && strings.HasPrefix(string(content), "module "+modulePath+"\n") {
+			return directory
+		}
+		parent := filepath.Dir(directory)
+		if parent == directory {
+			test.Fatalf("adapted_tree: no go.mod declaring %s at or above the working directory", modulePath)
+			return ""
+		}
+		directory = parent
+	}
+}
+
+// repositoryOf is the checkout holding apiInstall, stage3/api's install as Product hands it (an absolute
+// <checkout>/stage3/api/node_modules). build takes the checkout from what it's handed, never from its working
+// directory, so it makes the same tree whichever directory its caller's tests run in.
+func repositoryOf(apiInstall string) (string, error) {
+	repository, ok := strings.CutSuffix(
+		filepath.Clean(apiInstall),
+		string(filepath.Separator)+filepath.Join("stage3", "api", "node_modules"),
+	)
+	if !ok || !filepath.IsAbs(repository) {
+		return "", fmt.Errorf(
+			"adapted_tree: handed %q as stage3/api's install, want <checkout>/stage3/api/node_modules",
+			apiInstall,
+		)
+	}
+	return repository, nil
 }
 
 // pinOf is the commit inputs' pin flag names, the one the key holds.
