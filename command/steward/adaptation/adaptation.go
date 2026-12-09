@@ -1,7 +1,8 @@
 // Package adaptation is verify's Adaptation step: what a change to one of stage 3's adapters (stage3/adapt/<name>,
-// each an edit stage3/apply.py makes to tsc) owes beside the lane's own run of the adapted tree, read from git alone:
-// its ledger entry in the same change, its plants declared as mutants beside it and, for an adapter that changes tsc's
-// JavaScript, its output test, and its pins made on the nodes it edits, never on a whole file.
+// each an edit stage3/apply.py makes to tsc) owes beside the lane's own run of the adapted tree: its ledger entry in
+// the same change, its plants declared as mutants beside it and, for an adapter that changes tsc's JavaScript, its
+// output test, and its pins made on the nodes it edits, never on a whole file, each read from git; and, for an adapter
+// whose ledger says type-only, tsc's emitted JavaScript meaning what stock's does, read from the adapted tree.
 package adaptation
 
 import (
@@ -23,22 +24,29 @@ const AdaptationName = "Adaptation"
 const AdaptationDescription = "each stage3/adapt adapter the change adds or edits changes its LEDGER.md in the " +
 	"same change, holds a *.mutants.md of its plants (which the Mutants step runs) and, unless its ledger says it is " +
 	"type-only, a test.cjs of its output, and pins its input by the nodes it edits, never by a digest of a whole " +
-	"file; runs only when " + steward.VariableBase + " is set and the change touches an adapter's directory"
+	"file; a type-only one leaves tsc's emitted JavaScript meaning what stock's does (the base's " +
+	"command/adamic_stock_js over the adapted tree); runs only when " + steward.VariableBase + " is set and the " +
+	"change touches an adapter's directory"
 
-// AdaptationInputs are what Adaptation reads, for a listing to key it on: the adapters' directories at the
-// candidate, read from git.
+// AdaptationInputs are what Adaptation reads, for a listing to key it on: stage 3's tree at the candidate, whose
+// adapters it reads from git and applies whole for a type-only one, and the base's tree, whose
+// command/adamic_stock_js judges the adapted tree.
 var AdaptationInputs = gate.Inputs{
-	Packages: []string{},
-	Paths:    []string{AdaptersDirectory + "*"},
-	Note:     "reads, from git, the files of each adapter directory the change touches",
+	Packages:  []string{},
+	Paths:     []string{"stage3/*"},
+	ReadsBase: true,
+	Note: "reads, from git, the files of each adapter directory the change touches, and for a type-only adapter " +
+		"applies every adapter of stage3/adapt to the pinned TypeScript and runs the base's stock JavaScript tool " +
+		"over it",
 }
 
 // Adaptation is verify's Adaptation step. The adapters it judges are the directories under stage3/adapt the change
 // adds a file to, edits a file in, or takes a file from, but for one it removes whole (ChangedAdapters). For each it
 // reads the candidate's files there from git and holds three rules: the ledger rule (checkLedgers), the evidence rule
-// (checkEvidence) and, over the adapter code the change adds or edits, the structural rule (checkStructure). Each
-// break is a red. A change that touches no adapter ends Skipped. A change or a tree that can't be read is a refusal.
-// It runs no tool.
+// (checkEvidence) and, over the adapter code the change adds or edits, the structural rule (checkStructure), and for
+// those whose ledger says type-only, the stock JavaScript rule (checkStockJs). Each break is a red. A change that
+// touches no adapter ends Skipped. A change or a tree that can't be read is a refusal, and an adapted tree this box
+// can't make is NotNow.
 func Adaptation(stepContext *steward.Context) error {
 	change, changeError := gate.ReadChange(stepContext)
 	if changeError != nil {
@@ -104,15 +112,40 @@ func Adaptation(stepContext *steward.Context) error {
 	// Ignored: a log that can't be written loses only what a person reads, since the report holds every red.
 	fmt.Fprintf(stepContext.StandardOutput, "%s: %d adapters (%s), %d changed code files, %d reds\n", AdaptationName,
 		len(adapters), strings.Join(names(adapters), ", "), len(codePaths), len(reds))
-	if len(reds) == 0 {
+	// The reds read from git stay in the report even when the stock JavaScript rule can't judge on this box.
+	lines := make([]string, 0, len(reds))
+	record := func(found []report.Finding) error {
+		for _, finding := range found {
+			if findingError := stepContext.Finding(finding); findingError != nil {
+				return findingError
+			}
+			lines = append(lines, *finding.File+": "+finding.Message)
+		}
 		return nil
 	}
-	lines := make([]string, 0, len(reds))
-	for _, finding := range reds {
-		if findingError := stepContext.Finding(finding); findingError != nil {
-			return findingError
+	if recordError := record(reds); recordError != nil {
+		return recordError
+	}
+	if typeOnly := typeOnlyAdapters(adapters, ledgers); len(typeOnly) > 0 {
+		stockReds, unjudged, stockError := checkStockJs(stepContext, change, typeOnly)
+		if stockError != nil {
+			return stockError
 		}
-		lines = append(lines, *finding.File+": "+finding.Message)
+		// A box that can't judge the JavaScript ends the step NotNow, unless git's reds already end it red.
+		if unjudged != "" && len(reds) == 0 {
+			return steward.NotNow(unjudged)
+		}
+		if unjudged != "" {
+			// Ignored: a log that can't be written loses only what a person reads.
+			fmt.Fprintf(stepContext.StandardOutput, "%s: not judged here: %s\n", AdaptationName, unjudged)
+		}
+		if recordError := record(stockReds); recordError != nil {
+			return recordError
+		}
+		reds = append(reds, stockReds...)
+	}
+	if len(reds) == 0 {
+		return nil
 	}
 	return stepContext.Fail(report.Failure{
 		Message: fmt.Sprintf("%d reds in the adapters this change touches: each owes what its finding names, in "+
