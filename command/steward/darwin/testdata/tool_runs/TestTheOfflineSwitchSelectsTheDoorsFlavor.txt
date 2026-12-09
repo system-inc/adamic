@@ -1,5 +1,5 @@
 # What the real tools said in one test's runs, recorded by gate_fixture.EachRunner with ADAMIC_STEWARD_REAL_TOOLS=1 and ADAMIC_STEWARD_RECORD=1, and replayed by its RecordedTools subtest: each run a line of JSON, then its standard output and standard error, each as many bytes as the line says, then a newline.
-{"program":"go","arguments":["vet","-json","./internal/apple/...","./compiler/thing"],"directory":"{{test}}/002","variables":["CGO_ENABLED=0","GOARCH=arm64","GOFLAGS=-buildvcs=false -trimpath","GOOS=darwin","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":1,"standardOutputBytes":0,"standardErrorBytes":165}
+{"program":"go","arguments":["vet","-trimpath","-json","./internal/apple/...","./compiler/thing"],"directory":"{{test}}/002","variables":["CGO_ENABLED=0","GOARCH=arm64","GOFLAGS=-buildvcs=false -trimpath","GOOS=darwin","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":1,"standardOutputBytes":0,"standardErrorBytes":165}
 go: downloading example.invalid/missing v1.0.0
 compiler/thing/thing.go:3:8: mkdir /opt/adamic-block/gomodcache/cache/download/example.invalid: read-only file system
 
