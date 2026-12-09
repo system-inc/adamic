@@ -1,5 +1,5 @@
 # What the real tools said in one test's runs, recorded by gate_fixture.EachRunner with ADAMIC_STEWARD_REAL_TOOLS=1 and ADAMIC_STEWARD_RECORD=1, and replayed by its RecordedTools subtest: each run a line of JSON, then its standard output and standard error, each as many bytes as the line says, then a newline.
-{"program":"go","arguments":["build","-trimpath","-buildvcs=false","-o","{{temporary}}/cohere","./command/cohere"],"directory":"{{test}}/002/cohere","variables":["CGO_ENABLED=0","GOPROXY=off","GOTOOLCHAIN=local"],"exitCode":0,"standardOutputBytes":0,"standardErrorBytes":0}
+{"program":"go","arguments":["build","-trimpath","-trimpath","-buildvcs=false","-o","{{temporary}}/cohere","./command/cohere"],"directory":"{{test}}/002/cohere","variables":["CGO_ENABLED=0","GOPROXY=off","GOTOOLCHAIN=local"],"exitCode":0,"standardOutputBytes":0,"standardErrorBytes":0}
 
 {"program":"cohere","arguments":["--no-fix","--json"],"directory":"{{test}}/002","variables":["GOPROXY=off","GOTOOLCHAIN=local"],"exitCode":1,"standardOutputBytes":803,"standardErrorBytes":0}
 {"kind":"finding","path":"{{test}}/002/code/other.go","line":1,"rule":"cohere-go/x","message":"not this"}

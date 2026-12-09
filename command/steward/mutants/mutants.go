@@ -228,7 +228,17 @@ func runRows(stepContext *steward.Context, change gate.Change, rows []row) ([]re
 		return nil, steward.Refuse(fmt.Sprintf("the submodules %s pins can't be read: %v", change.Candidate,
 			gitlinksError))
 	}
-	if holdsError := checkoutHolds(stepContext.WorkingDirectory, gitlinks); holdsError != nil {
+	// Each row's checkout is made from git at the candidate, and links the submodules of the tree the step judges
+	// (gate.JudgedRoot): the checkout's on the line's runs, and the candidate's work tree on a run built from the base
+	// with a candidate named, read while it holds the candidate's commit alone (gate.TreeUnmoved).
+	root, rootError := gate.JudgedRoot(stepContext)
+	if rootError != nil {
+		return nil, rootError
+	}
+	if movedError := gate.TreeUnmoved(stepContext); movedError != nil {
+		return nil, movedError
+	}
+	if holdsError := checkoutHolds(root, gitlinks); holdsError != nil {
 		return nil, holdsError
 	}
 	scratch, scratchError := os.MkdirTemp("", "steward-mutants-")
@@ -238,7 +248,7 @@ func runRows(stepContext *steward.Context, change gate.Change, rows []row) ([]re
 	defer removeScratch(stepContext, scratch)
 	var reds []report.Finding
 	for _, each := range rows {
-		red, rowError := runRow(stepContext, change, filepath.Join(scratch, treeName), gitlinks, each)
+		red, rowError := runRow(stepContext, change, root, filepath.Join(scratch, treeName), gitlinks, each)
 		if rowError != nil {
 			return reds, rowError
 		}
@@ -249,16 +259,18 @@ func runRows(stepContext *steward.Context, change gate.Change, rows []row) ([]re
 	return reds, nil
 }
 
-// runRow runs one row in a checkout of its own at directory, removed again before it answers, and answers its red,
-// nil when the mutant holds.
+// runRow runs one row in a checkout of its own at directory, its submodules linked from the tree at root, removed
+// again before it answers, and answers its red, nil when the mutant holds. A row whose run left the tree at root
+// moved, through the links into its submodules, fails the step (gate.TreeUnmoved).
 func runRow(
 	stepContext *steward.Context,
 	change gate.Change,
+	root string,
 	directory string,
 	gitlinks map[string]string,
 	each row,
 ) (*report.Finding, error) {
-	tree, addError := addTree(change, stepContext.WorkingDirectory, directory, gitlinks)
+	tree, addError := addTree(change, root, directory, gitlinks)
 	defer removeTree(stepContext, tree)
 	if addError != nil {
 		return nil, steward.Refuse(fmt.Sprintf("no checkout of %s for %s: %v", change.Candidate, each.name(),
@@ -292,6 +304,9 @@ func runRow(
 	if ran.ExitCode == -1 {
 		return nil, steward.NotNow(fmt.Sprintf("a signal stopped %s's run before it judged, as a box out of memory "+
 			"does: %s; a box with more room can judge it", each.name(), lastLines(ran.Lines())))
+	}
+	if movedError := gate.TreeUnmoved(stepContext); movedError != nil {
+		return nil, movedError
 	}
 	switch {
 	case ran.ExitCode == 0:

@@ -1,0 +1,18 @@
+# What the real tools said in one test's runs, recorded by gate_fixture.EachRunner with ADAMIC_STEWARD_REAL_TOOLS=1 and ADAMIC_STEWARD_RECORD=1, and replayed by its RecordedTools subtest: each run a line of JSON, then its standard output and standard error, each as many bytes as the line says, then a newline.
+{"program":"git","arguments":["read-tree","4f69bd9ba4451647a09ad88f9fee88a68ba76bfa"],"directory":"{{test}}/005/steward-run-{{run}}/under-test","variables":["GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":0,"standardErrorBytes":0}
+
+{"program":"git","arguments":["rev-parse","--show-toplevel"],"directory":"{{test}}/005/steward-run-{{run}}/under-test","variables":["GOPROXY=off","GOTOOLCHAIN=local"],"exitCode":0,"standardOutputBytes":44,"standardErrorBytes":0}
+{{test}}/005/steward-run-{{run}}/under-test
+
+{"program":"git","arguments":["rev-parse","--show-toplevel"],"directory":"{{test}}/005/steward-run-{{run}}/under-test","variables":["GOPROXY=off","GOTOOLCHAIN=local"],"exitCode":0,"standardOutputBytes":44,"standardErrorBytes":0}
+{{test}}/005/steward-run-{{run}}/under-test
+
+{"program":"git","arguments":["status","--porcelain","--untracked-files=all"],"directory":"{{test}}/005/steward-run-{{run}}/under-test","variables":["GOPROXY=off","GOTOOLCHAIN=local"],"exitCode":0,"standardOutputBytes":0,"standardErrorBytes":0}
+
+{"program":"go","arguments":["list","-trimpath","-deps","-test","-f","{{.Dir}}","./internal/apple/...","./compiler/thing"],"directory":"{{test}}/005/steward-run-{{run}}/under-test","variables":["CGO_ENABLED=1","GOARCH=arm64","GOFLAGS=-mod=readonly","GOOS=darwin","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":118,"standardErrorBytes":0}
+{{test}}/005/steward-run-{{run}}/under-test/internal/apple
+{{test}}/005/steward-run-{{run}}/under-test/compiler/thing
+
+{"program":"git","arguments":["status","--porcelain","--untracked-files=all"],"directory":"{{test}}/005/steward-run-{{run}}/under-test","variables":["GOPROXY=off","GOTOOLCHAIN=local"],"exitCode":0,"standardOutputBytes":27,"standardErrorBytes":0}
+ M internal/apple/apple.go
+
