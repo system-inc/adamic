@@ -49,3 +49,25 @@ back.
   family 5 reason: the adapter rewrites the writer on this line, which starts
   at column 29, and the rewrite pushes the token 26 columns right. So the
   line still stops and nothing new appears. This is a moved stop, not a clear.
+
+## Output test and plants
+
+The rewrite changes tsc's JavaScript, so `test.cjs` holds the equivalence
+premise above to the code (#5twjs0g). It reads this adapter's `-before` and
+`-after` snapshots of `checker.ts` from a tree `stage3/apply.sh` wrote, checks
+that the two edits are the only difference, compiles `getImplementsTypes` in
+both forms with stock TypeScript's transpiler, and drives each with stubs of
+the four names it reads. Both forms make the same calls and return the same
+array. No stub is handed the array, and nothing the call was handed reaches
+it, which is why a push and a spread can't differ here. A last check replays
+`adapt.cjs` on the `-before` file. Run it from the repository root:
+
+```sh
+source cloud/sandboxed-job.sh && sandboxed_npm stage3/api && sandboxed_typescript_source
+tree=$(mktemp -d)/tree && bash stage3/apply.sh "$tree"
+NODE_PATH="$PWD/stage3/api/node_modules" node stage3/adapt/99-readonly-family3-implements-types/test.cjs "$tree"
+```
+
+`test.mutants.md` holds its two plants in the form verify's Mutants step runs:
+a second holder of the array, which sees the two forms differ, and the
+reviewer's writer that keeps only the last implements type.
