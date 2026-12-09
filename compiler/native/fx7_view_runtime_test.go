@@ -2,13 +2,13 @@ package native
 
 import (
 	"bytes"
-	"context"
 	"os/exec"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // Runtime controls bypass the language's prohibition on owning reference cycles.
@@ -65,15 +65,14 @@ int main(int argc, char **argv) {
 		}
 		for _, mode := range []string{"cycle", "guard", "deep"} {
 			guard := mode == "guard"
-			timeoutContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 			arguments := []string{}
 			if guard {
 				arguments = append(arguments, "guard")
 			}
-			command := exec.CommandContext(timeoutContext, binary, arguments...)
+			command := exec.CommandContext(test.Context(), binary, arguments...)
 			if mode == "deep" {
 				command = exec.CommandContext(
-					timeoutContext,
+					test.Context(),
 					"sh",
 					"-c",
 					"ulimit -s 512; exec \"$1\" deep walk",
@@ -83,10 +82,7 @@ int main(int argc, char **argv) {
 			}
 			var out bytes.Buffer
 			var errout bytes.Buffer
-			command.Stdout = &out
-			command.Stderr = &errout
-			runError := command.Run()
-			cancel()
+			runError := child_guard.CaptureTo(test_deadline.Context(test), command, &out, &errout)
 			if guard {
 				failure, ok := runError.(*exec.ExitError)
 				if !ok ||

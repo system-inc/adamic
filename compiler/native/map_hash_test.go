@@ -2,17 +2,17 @@ package native
 
 import (
 	"bytes"
-	"context"
 	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/compiler/toolchain"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // Compile the probe in map.c's own translation unit so it measures the private hash, the real
@@ -87,13 +87,10 @@ func mapHashProbe(test *testing.T, options native_runtime.Options, mutation func
 	).CombinedOutput(); combinedOutputError != nil {
 		test.Fatalf("link probe: %v\n%s", combinedOutputError, output)
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-	defer cancel()
-	command := exec.CommandContext(timeoutContext, binary)
+	command := exec.CommandContext(test.Context(), binary)
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
-	command.Stdout, command.Stderr = &stdout, &stderr
-	runError := command.Run()
+	runError := child_guard.CaptureTo(test_deadline.Context(test), command, &stdout, &stderr)
 	return stderr.String() + stdout.String(), runError
 }
 

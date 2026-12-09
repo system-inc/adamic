@@ -1,7 +1,6 @@
 package native
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"os/exec"
@@ -10,10 +9,11 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/compiler/toolchain"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // adamic_object_spread_with (object_spread.c, #5c0z219) is { ...source, name: value } for a literal whose
@@ -292,9 +292,7 @@ type objectSpreadRun struct {
 
 func objectSpreadExecute(test *testing.T, binary, mode string) objectSpreadRun {
 	test.Helper()
-	timeoutContext, cancel := context.WithTimeout(test.Context(), 2*time.Minute)
-	defer cancel()
-	command := exec.CommandContext(timeoutContext, binary, mode)
+	command := exec.CommandContext(test.Context(), binary, mode)
 	command.Env = append(
 		os.Environ(),
 		"ASAN_OPTIONS=detect_leaks=1:halt_on_error=1",
@@ -303,8 +301,7 @@ func objectSpreadExecute(test *testing.T, binary, mode string) objectSpreadRun {
 	)
 	var stdout strings.Builder
 	var stderr strings.Builder
-	command.Stdout, command.Stderr = &stdout, &stderr
-	runError := command.Run()
+	runError := child_guard.CaptureTo(test_deadline.Context(test), command, &stdout, &stderr)
 	// A binary that never ran says nothing about its row, and must not read as a red one.
 	if command.ProcessState == nil {
 		test.Fatalf("%s %s didn't run: %v", filepath.Base(binary), mode, runError)

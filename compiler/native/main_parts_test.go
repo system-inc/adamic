@@ -2,7 +2,6 @@ package native
 
 import (
 	"bytes"
-	"context"
 	"errors"
 	"os/exec"
 	"path/filepath"
@@ -12,9 +11,10 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // A cut falls only where no name a statement declares is used past it, and never takes a statement
@@ -118,17 +118,14 @@ func runMainParts(test *testing.T, source string) mainPartsRun {
 	if buildError := Build(source, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
 		test.Fatal(buildError)
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), time.Minute)
-	defer cancel()
-	command := programCommand(timeoutContext, "", binary)
+	command := programCommand(test.Context(), "", binary)
 	if goruntime.GOOS == "linux" {
 		// A program an uncaught error ends lets nothing go, as any panic; main's leaks are the oracle's.
 		command.Env = append(command.Environ(), "ASAN_OPTIONS=detect_leaks=0")
 	}
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
-	command.Stdout, command.Stderr = &stdout, &stderr
-	runError := command.Run()
+	runError := child_guard.CaptureTo(test_deadline.Context(test), command, &stdout, &stderr)
 	var exit *exec.ExitError
 	if runError != nil && !errors.As(runError, &exit) {
 		test.Fatal(runError)

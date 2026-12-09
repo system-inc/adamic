@@ -1,15 +1,15 @@
 package native
 
 import (
-	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 func jsonRecordsRuntimeBinary(test *testing.T, mutant string) string {
@@ -132,23 +132,23 @@ func TestJsonRecordsRuntimeCycleGuard(test *testing.T) {
 	test.Parallel()
 	for _, mutant := range []string{"", "cycle"} {
 		binary := jsonRecordsRuntimeBinary(test, mutant)
-		timeoutContext, cancel := context.WithTimeout(test.Context(), 10*time.Second)
-		command := exec.CommandContext(timeoutContext, binary, "cycle")
+		command := exec.CommandContext(test.Context(), binary, "cycle")
 		command.Env = append(
 			os.Environ(),
 			"ASAN_OPTIONS=detect_leaks=0:halt_on_error=1",
 			"UBSAN_OPTIONS=halt_on_error=1",
 		)
-		output, combinedOutputError := command.CombinedOutput()
-		cancel()
-		if timeoutContext.Err() == context.DeadlineExceeded ||
-			combinedOutputError == nil ||
-			strings.Contains(string(output), "NotYet: JSON.stringify cyclic container") != (mutant == "") {
+		// A run the teardown killed failed by its kill, not by the guard or a crash, so it says nothing about either.
+		teardownContext := test_deadline.Context(test)
+		stdout, stderr, captureError := child_guard.Capture(teardownContext, command)
+		guarded := strings.Contains(string(stdout)+string(stderr), "NotYet: JSON.stringify cyclic container")
+		if teardownContext.Err() != nil || captureError == nil || guarded != (mutant == "") {
 			test.Fatalf(
-				"cycle mutant=%q: want cycle guard only for control: %v\n%s",
+				"cycle mutant=%q: want cycle guard only for control: %v\n%s%s",
 				mutant,
-				combinedOutputError,
-				output,
+				captureError,
+				stdout,
+				stderr,
 			)
 		}
 	}

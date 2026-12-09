@@ -1,7 +1,6 @@
 package native
 
 import (
-	"context"
 	"fmt"
 	"io/fs"
 	"os"
@@ -11,9 +10,10 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // inheritedIgnoresMutants each break one promise of inherited_signals_impl.h's Linux road, and name the case
@@ -92,18 +92,20 @@ type inheritedIgnoresResult struct {
 
 func inheritedIgnoresRun(test *testing.T, binary, status string) inheritedIgnoresResult {
 	test.Helper()
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	output, combinedOutputError := exec.CommandContext(timeoutContext, binary, status).CombinedOutput()
-	if combinedOutputError != nil {
-		test.Fatalf("%s %s: %v\n%s", filepath.Base(binary), status, combinedOutputError, output)
+	output, stderr, captureError := child_guard.Capture(
+		test_deadline.Context(test),
+		exec.CommandContext(test.Context(), binary, status),
+	)
+	if captureError != nil {
+		test.Fatalf("%s %s: %v\n%s%s", filepath.Base(binary), status, captureError, output, stderr)
 	}
 	lines := strings.Split(strings.TrimSuffix(string(output), "\n"), "\n")
-	if len(lines) != 3 ||
+	if len(stderr) != 0 ||
+		len(lines) != 3 ||
 		!strings.HasPrefix(lines[0], "ignored before:") ||
 		!strings.HasPrefix(lines[1], "ignored after:") ||
 		!strings.HasPrefix(lines[2], "calls ") {
-		test.Fatalf("%s: unexpected output %q", filepath.Base(binary), output)
+		test.Fatalf("%s: unexpected output %q, stderr %q", filepath.Base(binary), output, stderr)
 	}
 	numbers := func(line, prefix string) []int {
 		var result []int

@@ -2,7 +2,6 @@ package native
 
 import (
 	"bytes"
-	"context"
 	"fmt"
 	"os"
 	"os/exec"
@@ -14,6 +13,8 @@ import (
 
 	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/compiler/toolchain"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // Not parallel: test.Setenv changes the process environment variable ADAMIC_GATE_UNCACHED.
@@ -274,14 +275,12 @@ func TestSplitAttributedBindingsAgreeWithNode(test *testing.T) {
 	// run fails the test that asked, a subtest's own when a subtest runs it.
 	run := func(test *testing.T, command string, arguments ...string) string {
 		test.Helper()
-		timeoutContext, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-		defer cancel()
-		osCommand := exec.CommandContext(timeoutContext, command, arguments...)
-		var stderr strings.Builder
-		osCommand.Stderr = &stderr
-		output, outputError := osCommand.Output()
-		if outputError != nil || stderr.Len() != 0 {
-			test.Fatalf("execution: %v stderr=%s", outputError, &stderr)
+		output, stderr, captureError := child_guard.Capture(
+			test_deadline.Context(test),
+			exec.CommandContext(test.Context(), command, arguments...),
+		)
+		if captureError != nil || len(stderr) != 0 {
+			test.Fatalf("execution: %v stderr=%s", captureError, stderr)
 		}
 		return string(output)
 	}

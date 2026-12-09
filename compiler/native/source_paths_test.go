@@ -2,7 +2,6 @@ package native
 
 import (
 	"bytes"
-	"context"
 	"debug/dwarf"
 	"debug/elf"
 	"debug/macho"
@@ -13,10 +12,11 @@ import (
 	"reflect"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/build_cache"
 	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 func debugPathFixture(test *testing.T, root string) string {
@@ -194,10 +194,8 @@ func checkDebugSourcePaths(test *testing.T, split bool) {
 
 func debugBuildWithCommandLine(test *testing.T, entry, binary string, environment ...string) {
 	test.Helper()
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-	defer cancel()
 	command := exec.CommandContext(
-		timeoutContext,
+		test.Context(),
 		filepath.Join(debugCommandProduct(test, false), "command.test"),
 		"-test.run=^TestBuildDebugDriver$",
 		"--",
@@ -212,8 +210,8 @@ func debugBuildWithCommandLine(test *testing.T, entry, binary string, environmen
 		test,
 		append(append(os.Environ(), "ADAMIC_BUILD_DEBUG_DRIVER=1"), environment...),
 	)
-	if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
-		test.Fatalf("build --debug: %v: %s", combinedOutputError, output)
+	if stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command); captureError != nil {
+		test.Fatalf("build --debug: %v: %s%s", captureError, stdout, stderr)
 	}
 }
 

@@ -1,13 +1,14 @@
 package native
 
 import (
-	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
+
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // The hooks exist only in a cloned runtime; the guarded and mutant snapshots
@@ -123,8 +124,7 @@ func staticsSteadyRun(test *testing.T, binary, kind string, mutant bool) {
 		test.Run("threads_"+threads, func(test *testing.T) {
 			test.Parallel()
 			for attempt := 1; attempt <= 3; attempt++ {
-				timeoutContext, cancel := context.WithTimeout(context.Background(), 60*time.Second)
-				command := exec.CommandContext(timeoutContext, binary)
+				command := exec.CommandContext(test.Context(), binary)
 				env := os.Environ()
 				for _, key := range []string{"ADAMIC_THREADS", "TSAN_OPTIONS", "ADAMIC_NORMALIZATION_KIND"} {
 					filtered := env[:0]
@@ -141,28 +141,30 @@ func staticsSteadyRun(test *testing.T, binary, kind string, mutant bool) {
 					"TSAN_OPTIONS=halt_on_error=1:exitcode=66",
 					"ADAMIC_NORMALIZATION_KIND="+kind,
 				)
-				output, combinedOutputError := command.CombinedOutput()
-				timedOut := timeoutContext.Err() != nil
-				cancel()
+				teardownContext := test_deadline.Context(test)
+				stdout, stderr, captureError := child_guard.Capture(teardownContext, command)
+				// A run the teardown killed is a hang, and never reads as a caught race or a clean one.
+				timedOut := teardownContext.Err() != nil
 				function := map[string]string{
 					"normalization_classes":  "combining_class",
 					"normalization_mappings": "mapping_of",
 					"normalization_pairs":    "composite",
 					"exit_flush":             "flush",
 				}[kind]
-				report := strings.Contains(string(output), "WARNING: ThreadSanitizer: data race") &&
-					strings.Contains(string(output), " in "+function+"\n")
+				report := strings.Contains(string(stderr), "WARNING: ThreadSanitizer: data race") &&
+					strings.Contains(string(stderr), " in "+function+"\n")
 				if mutant {
-					if combinedOutputError == nil || timedOut || !report {
+					if captureError == nil || timedOut || !report {
 						test.Fatalf(
-							"%s mutant not caught (attempt %d): %v\n%s",
+							"%s mutant not caught (attempt %d): %v\n%s%s",
 							kind,
 							attempt,
-							combinedOutputError,
-							output,
+							captureError,
+							stdout,
+							stderr,
 						)
 					}
-					for _, line := range strings.Split(string(output), "\n") {
+					for _, line := range strings.Split(string(stderr), "\n") {
 						if strings.Contains(line, "SUMMARY: ThreadSanitizer:") {
 							test.Log(line)
 						}
@@ -172,16 +174,17 @@ func staticsSteadyRun(test *testing.T, binary, kind string, mutant bool) {
 					if kind == "exit_flush" {
 						expected = "signal worker line\n"
 					}
-					if combinedOutputError != nil ||
+					if captureError != nil ||
 						timedOut ||
-						strings.Contains(string(output), "ThreadSanitizer:") ||
-						!strings.Contains(string(output), expected) {
+						strings.Contains(string(stderr), "ThreadSanitizer:") ||
+						!strings.Contains(string(stdout), expected) {
 						test.Fatalf(
-							"%s guarded fixture failed (attempt %d): %v\n%s",
+							"%s guarded fixture failed (attempt %d): %v\n%s%s",
 							kind,
 							attempt,
-							combinedOutputError,
-							output,
+							captureError,
+							stdout,
+							stderr,
 						)
 					}
 				}

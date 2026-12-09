@@ -9,11 +9,12 @@ import (
 	"regexp"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/load"
 	"github.com/system-inc/adamic/compiler/lower"
 	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // Build a real shared string and remove one owner before reading the other.
@@ -140,12 +141,13 @@ void drop(void *value) { adamic_release(value); }
 		{Sanitize: true, Count: true},
 		{ThreadSanitize: true},
 	} {
-		timeoutContext, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		arguments := append(native_runtime.Flags(options), "-S", "-emit-llvm", "-o", "-", source)
-		output, combinedOutputError := exec.CommandContext(timeoutContext, "clang", arguments...).CombinedOutput()
-		cancel()
-		if combinedOutputError != nil {
-			test.Fatalf("%+v clang: %v %s", options, combinedOutputError, output)
+		output, stderr, captureError := child_guard.Capture(
+			test_deadline.Context(test),
+			exec.CommandContext(test.Context(), "clang", arguments...),
+		)
+		if captureError != nil {
+			test.Fatalf("%+v clang: %v %s%s", options, captureError, output, stderr)
 		}
 		for _, name := range []string{"retain", "release"} {
 			call := regexp.MustCompile(`call [^\n]*@adamic_` + name + `\(`)
@@ -171,7 +173,6 @@ void drop(void *value) { adamic_release(value); }
 		test.Fatal(writeError)
 	}
 	for _, sanitizers := range []string{"-fsanitize=address,undefined", "-fsanitize=thread", ""} {
-		timeoutContext, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		arguments := []string{
 			"-std=c11",
 			"-Wall",
@@ -186,14 +187,17 @@ void drop(void *value) { adamic_release(value); }
 		if sanitizers != "" {
 			arguments = append([]string{sanitizers}, arguments...)
 		}
-		output, combinedOutputError := exec.CommandContext(timeoutContext, "clang", arguments...).CombinedOutput()
-		cancel()
-		if combinedOutputError != nil {
+		stdout, stderr, captureError := child_guard.Capture(
+			test_deadline.Context(test),
+			exec.CommandContext(test.Context(), "clang", arguments...),
+		)
+		if captureError != nil {
 			test.Errorf(
-				"%q: the header alone doesn't build under -Werror: %v %s",
+				"%q: the header alone doesn't build under -Werror: %v %s%s",
 				sanitizers,
-				combinedOutputError,
-				output,
+				captureError,
+				stdout,
+				stderr,
 			)
 		}
 	}
