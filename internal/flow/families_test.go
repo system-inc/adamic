@@ -60,7 +60,6 @@ func flowCorpusRemainderShardPaths(test *testing.T, shard int) []string {
 }
 
 func runFlowCorpusRemainderShard(test *testing.T, shard int) {
-	beginFlowUnit(test)
 	paths := flowCorpusRemainderShardPaths(test, shard)
 	for _, path := range paths {
 		test.Run(filepath.ToSlash(path), func(test *testing.T) {

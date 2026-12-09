@@ -3,18 +3,15 @@ package lane
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strings"
 	"testing"
-	"testing/synctest"
 	"time"
 
 	"github.com/system-inc/adamic/testing/child_guard"
@@ -536,118 +533,16 @@ func runPython(test *testing.T, directory string, modules ...string) {
 	runPythonCommand(test, directory, nil, append([]string{"-m", "unittest"}, selected...)...)
 }
 
-func pythonUnitBudget(directory string) time.Duration {
-	if directory == "stage3/verdict" {
-		return 30 * time.Second
-	}
-	return 55 * time.Second
-}
-
-func pythonUnitContext(directory string) (context.Context, context.CancelFunc, time.Duration) {
-	limit := pythonUnitBudget(directory)
-	timeoutContext, cancel := context.WithTimeout(context.Background(), limit)
-	return timeoutContext, cancel, limit
-}
-
-func TestPythonUnitBudget(test *testing.T) {
-	test.Parallel()
-	for directory, want := range map[string]time.Duration{
-		"stage3/verdict": 30 * time.Second,
-		"stage3/lane":    55 * time.Second,
-	} {
-		test.Run(directory, func(test *testing.T) {
-			test.Parallel()
-			synctest.Test(test, func(test *testing.T) {
-				start := time.Now()
-				budgetContext, cancel, limit := pythonUnitContext(directory)
-				defer cancel()
-
-				<-budgetContext.Done()
-				elapsed := time.Since(start)
-				// Timing assertion: inside synctest's bubble the clock is fake and moves only when every goroutine
-				// waits, so elapsed is exactly the budget however loaded the machine is.
-				if limit != want || elapsed != want || budgetContext.Err() != context.DeadlineExceeded {
-					test.Fatalf(
-						"unit budget %s, context expired after %s with %v; want %s and context deadline exceeded",
-						limit,
-						elapsed,
-						budgetContext.Err(),
-						want,
-					)
-				}
-				test.Logf("unit budget %s, context expired after %s with %v", limit, elapsed, budgetContext.Err())
-			})
-		})
-	}
-}
-
-// The test clock advances after runPythonCommand creates its context and
-// before capture begins. The expired context keeps the command from starting.
-type expiredPythonUnit struct {
-	testing.TB
-	diagnostics   chan string
-	contextBudget time.Duration
-}
-
-func (unit *expiredPythonUnit) observePythonUnitContext(callerContext context.Context) {
-	if deadline, ok := callerContext.Deadline(); ok {
-		unit.contextBudget = time.Until(deadline)
-	}
-	if unit.contextBudget != 30*time.Second {
-		runtime.Goexit()
-	}
-}
-
-func (unit expiredPythonUnit) TempDir() string {
-	time.Sleep(30*time.Second + time.Nanosecond)
-	return unit.TB.TempDir()
-}
-
-func (unit expiredPythonUnit) Fatalf(format string, arguments ...any) {
-	unit.diagnostics <- fmt.Sprintf(format, arguments...)
-	runtime.Goexit()
-}
-
-func TestRunPythonCommandVerdictBudget(test *testing.T) {
-	test.Parallel()
-	synctest.Test(test, func(test *testing.T) {
-		unit := expiredPythonUnit{TB: test, diagnostics: make(chan string, 1)}
-		done := make(chan struct{})
-		go func() {
-			defer close(done)
-			runPythonCommand(&unit, "stage3/verdict", nil, "-c", "raise AssertionError('expired command started')")
-		}()
-		<-done
-		if unit.contextBudget != 30*time.Second {
-			test.Fatalf("wrapper context deadline is %s from creation, want 30s", unit.contextBudget)
-		}
-		test.Logf("wrapper context deadline is %s from creation", unit.contextBudget)
-		select {
-		case report := <-unit.diagnostics:
-			const want = "exceeded its 30s unit budget: context deadline exceeded"
-			if !strings.Contains(report, want) || pythonUnitBudget("stage3/verdict") != 30*time.Second {
-				test.Fatalf("want %q, got %q", want, report)
-			}
-			test.Log(strings.TrimSpace(report))
-		default:
-			test.Fatal("expired wrapper returned without a budget diagnostic")
-		}
-	})
-}
-
 // runPythonCommand runs python3 with arguments from directory, environment added to the toolchain's, and fails with
 // its output when it fails.
 func runPythonCommand(test testing.TB, directory string, environment []string, arguments ...string) []byte {
 	test.Helper()
 	root := repositoryRoot(test)
-	budgetContext, cancel, limit := pythonUnitContext(directory)
-	defer cancel()
-	if observer, ok := test.(interface{ observePythonUnitContext(context.Context) }); ok {
-		observer.observePythonUnitContext(budgetContext)
-	}
+	// The suite runs until python3 exits, with no deadline of its own: the runner's budget for the unit bounds a suite
+	// that hangs, and a number held here would judge the box's load rather than the suite (#vrtg2dq).
 	// -E and -S keep python off the box's `PYTHON*` settings and site directories, as the adapted tree's build runs it.
 	command := boundedPython(
-		budgetContext,
+		test.Context(),
 		filepath.Join(root, directory),
 		append([]string{"-E", "-S", "-B"}, arguments...)...,
 	)
@@ -659,24 +554,14 @@ func runPythonCommand(test testing.TB, directory string, environment []string, a
 		command.Env = append(command.Env, "ADAMIC_TYPESCRIPT_SOURCE="+source)
 	}
 	command.Env = append(command.Env, environment...)
-	output, capturePythonCommandError := capturePythonCommand(budgetContext, command)
-	if budgetContext.Err() != nil {
-		test.Fatalf(
-			"%s in %s exceeded its %s unit budget: %v\n%s",
-			command,
-			directory,
-			limit,
-			budgetContext.Err(),
-			output,
-		)
-	}
+	output, capturePythonCommandError := capturePythonCommand(test.Context(), command)
 	if capturePythonCommandError != nil {
 		test.Fatalf("%s in %s: %v\n%s", command, directory, capturePythonCommandError, output)
 	}
 	return output
 }
 
-// Capture the streams within the same deadline as the command and its descendants.
+// Capture the streams within the same context as the command and its descendants.
 func capturePythonCommand(callerContext context.Context, command *exec.Cmd) ([]byte, error) {
 	stdout, stderr, captureError := child_guard.Capture(callerContext, command)
 	return append(stdout, stderr...), captureError

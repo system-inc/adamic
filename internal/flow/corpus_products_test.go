@@ -61,7 +61,6 @@ func flowCorpusRemainderProduct(test *testing.T, path string, build bool) string
 }
 
 func runFlowCorpusRemainderProductsShard(test *testing.T, shard int) {
-	beginFlowUnit(test)
 	for _, path := range flowCorpusRemainderShardPaths(test, shard) {
 		// Not parallel: lowering products share compiler inputs, as the shard tests that run these say.
 		test.Run(filepath.ToSlash(path), func(test *testing.T) { flowCorpusRemainderProduct(test, path, true) })
