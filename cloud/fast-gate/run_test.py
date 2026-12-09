@@ -3271,6 +3271,29 @@ class ReverseDependencies(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "census.*stage3/drivers/new/run.py"):
             self.gate.touched(["compiler/load/load.go", "stage3/drivers/new/run.py"])
 
+    def test_measure_driver_declaration_and_selection(self):
+        # The 1.0 measure's drivers move to measure/typescript/drivers (#kg1rhd6), read beside stage3/drivers until the
+        # move lands: a driver declared there is selected as one of stage3/drivers is.
+        path = os.path.join(self.tree, "cloud/fast-gate/compiler-dependencies.json")
+        with open(path) as handle:
+            declarations = json.load(handle)
+        declarations["drivers"] = {"measure/typescript/drivers/tsc": {"dependencies": ["middle"]}}
+        with open(path, "w") as handle:
+            json.dump(declarations, handle)
+        self.gate.touched(["compiler/load/load.go"])
+        self.assertEqual(self.gate.result["selected_compiler_drivers"], ["measure/typescript/drivers/tsc"])
+        self.gate.touched(["unrelated/source.go"])
+        self.assertEqual(self.gate.result["selected_compiler_drivers"], [])
+
+    def test_census_rejects_undeclared_measure_script_driver(self):
+        path = os.path.join(self.tree, "measure/typescript/drivers/new/run.py")
+        os.makedirs(os.path.dirname(path))
+        with open(path, "w") as handle:
+            handle.write('import subprocess\nsubprocess.run([compiler, "build", "input.a"])\n')
+        realRun(["git", "-C", self.tree, "add", "."], check=True)
+        with self.assertRaisesRegex(ValueError, "census.*measure/typescript/drivers/new/run.py"):
+            self.gate.touched(["compiler/load/load.go", "measure/typescript/drivers/new/run.py"])
+
     def test_invalid_map_fails_closed(self):
         self.declare({"stage1/gaps": ["internal/missing"]})
         with self.assertRaisesRegex(ValueError, "invalid compiler dependencies"):
