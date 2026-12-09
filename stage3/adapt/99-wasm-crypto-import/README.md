@@ -345,3 +345,16 @@ local and hereby tests. Its negative control removes the declaration after
 apply and before hereby local, so the same product test must fail with TS2339.
 Historical amendment-5 evidence used an injected stock prelude and did not
 prove this build; it is not the acceptance proof for this restoration.
+
+## Load test and plant
+
+`test.cjs` loads both compilers, stock TypeScript 6.0.3's and the adapted tree's built one, each in a Node of its
+own, with node:crypto present and made absent (#a63qc3y). Present, both hash as Node's SHA-256. Absent, stock falls
+back to djb2 and the adapted compiler stops at its load, the change this adapter makes. stage3/lane/adapted_tree's
+TestWasmCryptoImportLoadsBothCompilers builds the adapted tree's product and runs it:
+
+```sh
+go test -count=1 -timeout 0 -run '^TestWasmCryptoImportLoadsBothCompilers$' ./stage3/lane/adapted_tree/
+```
+
+`test.mutants.md` holds its plant, a createHash store of generateDjb2Hash.
