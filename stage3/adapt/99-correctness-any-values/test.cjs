@@ -108,3 +108,77 @@ test('tags cache refuses a third namespace specifier', (t) => {
         /src\/compiler\/utilities\.ts: \.\/_namespaces\/ts\.js: drift or half-adapted owner/,
     );
 });
+
+// canJsonReportNoInputFiles is the adapter's one rewrite that changes what tsc runs: a null and a primitive check now
+// stand ahead of its two hasProperty reads (#12z9g2x). hasProperty reads only an own key, whatever it holds, so the
+// adapted function must answer as stock's for a key that is absent, one that is own and holds null, and one that is
+// inherited, beside the values a parsed tsconfig can be. Stock's is TypeScript 6.0.3's own, and the adapted one is the
+// runtime pin's -after text, the text the adapter writes, compiled by stock's transpiler with stock's hasProperty.
+// The Mutants step reads `--- FAIL: <name> (` among a run's last 30 lines, so the test prints its verdict in that form
+// as the run's last line, after node:test's own report.
+const ts = require('typescript');
+let ownKeysVerdict = '--- FAIL: TestCanJsonReportNoInputFilesAnswersAsStock (it never ran)';
+process.on('exit', () => console.log(ownKeysVerdict));
+test('TestCanJsonReportNoInputFilesAnswersAsStock', () => {
+    const name = 'TestCanJsonReportNoInputFilesAnswersAsStock';
+    try {
+        assert.equal(ts.version, '6.0.3');
+        assert.equal(typeof ts.canJsonReportNoInputFiles, 'function', "stock's canJsonReportNoInputFiles");
+        assert.equal(typeof ts.hasProperty, 'function', "stock's hasProperty");
+        const pin = runtimePins.find((rule) => rule.owner === 'canJsonReportNoInputFiles');
+        const compile = (text) => {
+            const { outputText } = ts.transpileModule(text.replace(/^export /, ''), {
+                compilerOptions: { target: ts.ScriptTarget.ES2022 },
+            });
+            return new Function('hasProperty', outputText + '\nreturn canJsonReportNoInputFiles;')(ts.hasProperty);
+        };
+        const forms = [
+            ['stock', ts.canJsonReportNoInputFiles],
+            ['the pinned -before text', compile(pin.before)],
+            ['the adapted text', compile(pin.after)],
+        ];
+        const inherited = (key) => Object.create({ [key]: ['a.ts'] });
+        const cases = [
+            ['no files or references key', {}],
+            ['files absent, references own', { references: [] }],
+            ['files own and null', { files: null }],
+            ['references own and null', { references: null }],
+            ['files own and undefined', { files: undefined }],
+            ['files inherited', inherited('files')],
+            ['references inherited', inherited('references')],
+            ['files own and inherited', Object.assign(inherited('files'), { files: null })],
+            ['files own on a null-prototype object', Object.assign(Object.create(null), { files: [] })],
+            ['an array', []],
+            ['a string', 'files'],
+            ['a number', 0],
+            ['a boolean', false],
+            ['null', null],
+            ['undefined', undefined],
+        ];
+        const answer = (form, raw) => {
+            try {
+                return 'returned ' + form(raw);
+            }
+            catch(error) {
+                return `threw ${error.constructor.name}: ${error.message}`;
+            }
+        };
+        const want = new Map([
+            ['no files or references key', 'returned true'],
+            ['files own and null', 'returned false'],
+            ['files inherited', 'returned true'],
+        ]);
+        for(const [label, raw] of cases) {
+            const [stock, ...others] = forms.map(([, form]) => answer(form, raw));
+            if(want.has(label)) assert.equal(stock, want.get(label), `${label}: stock`);
+            others.forEach((said, index) =>
+                assert.equal(said, stock, `${label}: ${forms[index + 1][0]} ${said}, stock ${stock}`),
+            );
+        }
+        ownKeysVerdict = `--- PASS: ${name}`;
+    }
+    catch(error) {
+        ownKeysVerdict = `--- FAIL: ${name} (${String(error?.message).split('\n').join(' | ')})`;
+        throw error;
+    }
+});
