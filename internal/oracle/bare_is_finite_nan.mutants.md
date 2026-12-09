@@ -9,7 +9,7 @@ isFinite say of NaN, plus and minus Infinity, 0, -0, 1.25, and a 0/0 and a 1/-0 
 JavaScript both compile, and every row's isNaN column says what isFinite does: `NaN isNaN false`, where Node prints
 `NaN isNaN true`. Red at `TestBareIsFiniteAndIsNaN/numbers.a`, "stdout differs".
 
-Each row below is in the machine form `cloud/gates/mutants-red.sh` runs by its name,
+Each row below is in the machine form verify's Mutants step runs by its name,
 `internal/oracle/bare_is_finite_nan.mutants.md:<row>`: its patch is the planted text above, applied at the head, and
 its Red test goes red.
 
