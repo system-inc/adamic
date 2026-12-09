@@ -451,17 +451,30 @@ function kindRow(name, check) {
     try {
         check();
         console.log(`${name} ok`);
+        return true;
     }
     catch(error) {
         failed++;
         console.log(`${name} failed: ${error.message.split('\n')[0]}`);
+        return false;
     }
 }
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'adamic-flags-forms-'));
 let failed = 0;
 try {
-    for(const [name, check] of kindChecks(pinnedKindOwners)) kindRow(name, check);
+    // The kind rows over the pinned owners, both copy loops run stock and adapted on tsc's own nodes, are one verdict
+    // as well, TestKindSkipCopiesAsStock, printed as `--- PASS: <name>` or `--- FAIL: <name> (<why>)`, the form
+    // verify's Mutants step reads a run by (#8819vnh). The step reads a run's last 30 lines, so the verdict is the
+    // run's last line, whatever the rows after it say.
+    const kindRed = kindChecks(pinnedKindOwners)
+        .filter(([name, check]) => !kindRow(name, check))
+        .map(([name]) => name);
+    const kindVerdict =
+        kindRed.length === 0
+            ? '--- PASS: TestKindSkipCopiesAsStock'
+            : `--- FAIL: TestKindSkipCopiesAsStock (red at ${kindRed.join(', ')})`;
+    process.on('exit', () => console.log(kindVerdict));
     for(const [name, version, red] of kindWrongVersions) {
         kindRow(`wrong version ${name}`, () => {
             const actual = kindChecks(version())

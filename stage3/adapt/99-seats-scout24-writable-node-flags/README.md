@@ -104,3 +104,7 @@ The wrong versions of the adapted texts are rows too. Each builds its version fr
 - `wrong version keyed write after the kind skip`, red at `kind skip opens each copy loop` and all three cloneNode witness rows.
 
 Where a skip sits doesn't change a clone, by construction, so only the shape row sees a skip that's moved or missing. `writable-node-flags.mutants.md` lists the adapter's wrong versions, including `wrong-kind-skip-unplanned`.
+
+The kind rows over the pinned owners, the shape row and the five witnesses, also print one verdict as the run's last
+line, `--- PASS: TestKindSkipCopiesAsStock` or `--- FAIL: TestKindSkipCopiesAsStock (red at <rows>)`, which verify's
+Mutants step reads. `writable-node-flags.mutants.md` holds its plant in machine form, `symbol-skipped` (#8819vnh).
