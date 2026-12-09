@@ -4,7 +4,8 @@
 # now does: no systemd, no lock and no hand-job wait (a machine holds one job), no clone and no fetch of main (the
 # keeper lays the asked commit as the job's worktree, and the job starts in it).
 #
-#   ahra loom job 'bash cloud/meter-daily/job.sh' --kind meter --task 6pgqq4m --at adamic@<sha>
+# It is asked as a Loom job of the meter kind for #6pgqq4m at the commit it measures, its command
+# `bash cloud/meter-daily/job.sh`, under the kind's own ceiling.
 #
 # What the door doesn't do yet (release-0.8.1235, Jobs on #6pgqq4m), the job does for itself: it lays cohere and
 # cohere's TypeScript from the machine's own stores, sources the box's toolchain, keeps TMPDIR in a directory beside the

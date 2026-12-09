@@ -28,9 +28,9 @@ import (
 const submitCommand = "submit"
 
 // The two variables a mind's submit reads the Queue from, and the only place either is read: the mind's own Loom
-// client token, the one `ahra loom submit` presents, and the Queue's address. Never a file steward finds and never a
-// token steward mints. The token rides the Authorization header alone, never an address or a message, and neither
-// variable reaches any process submit starts (withoutLoomVariables).
+// client token, the one ahra presents for the mind today, and the Queue's address. Never a file steward finds and
+// never a token steward mints. The token rides the Authorization header alone, never an address or a message, and
+// neither variable reaches any process submit starts (withoutLoomVariables).
 const (
 	queueTokenVariable   = "LOOM_CLIENT_TOKEN"
 	queueAddressVariable = "LOOM_QUEUE_URL"
