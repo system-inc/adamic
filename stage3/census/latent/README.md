@@ -8,7 +8,7 @@ source tree. REPORT.md and [REPORT.json](REPORT.json) record NotYet
 and Refused totals, both combined top-ten reason tables, and full file/reason
 ledgers. All counts are measured on a checker-rejected program.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
 
 Use `unmerged4.py OUTPUT_DIRECTORY` to recount/render and `audit_unmerged4.py`
 to verify untouched pins, source hashes, unique sites, rankings and body skips.

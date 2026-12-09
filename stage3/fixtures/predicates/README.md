@@ -165,3 +165,5 @@ bodies. Assertion-disable behavior is explained from the actual body ledger,
 but has no separate runnable fixture. No upstream adaptation, production compiler
 change, shared fixture harness, full integration gate, or upstream TypeScript
 suite run is included. Only this bucket and the missing shared NOTICE are added.
+
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.

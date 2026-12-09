@@ -2,7 +2,7 @@
 
 Base: `c85076c84741e66d7fe01c6596c6354e85570d83` (`typescript/stage3-fixtures-accept-ts`). Shape follows `d579ff21e10791f78ab269628849513f7db5a39c` and its v2/TWINS.md, with the user's subsequent evidence ruling.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
 
 The directory matched the three requested fixtures; the other seventeen remain unchanged. All three were moved with `git mv`, with unchanged source bytes. No Go logic or expected output changed, and no tests were added; Go test edits change path extensions only.
 

@@ -140,7 +140,7 @@ The filtered feature oracle also passes on codex/namespaces-tsc:
 go test ./internal/oracle -run 'TestNativeAgreesWithNode/internal/oracle/testdata/namespaces_(debug_state|parser_state)\.a$' -count=1 -timeout 30m -v > /tmp/namespaces-feature-oracle.log 2>&1
 ```
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
 
 Both cases ran; total 6.576s, four native and four Node cache misses, two native
 hits for the leak phase. The recorded log is in `logs/feature-oracle.log`.

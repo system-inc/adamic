@@ -98,7 +98,7 @@ diagnostics**. Node prints **`true\nundefined\n`**: the kind check passes but
 records the complete source and observations. This is a counterexample to the
 unconditional tag-only rule, not an observation of a native miscompile.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
 
 A native compiler can use a proven closed union or a trusted construction
 invariant. Alternatively it can check an actual runtime shape descriptor that

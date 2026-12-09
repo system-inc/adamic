@@ -46,3 +46,5 @@ No `declaresBeyond` control is claimed: that rule is absent from this main. The 
 ## Isolation and evidence
 
 Nothing under `compiler/lower` is edited. The only generated replacements are copies of the files that declare `Lower` and `lowering.refuse`, the measurement helper and tool entry point. No gate consumes the report. `verify.sh` adds opt-in mutation proofs to the always-running Go controls; these report streams are not compiler products or acceptance receipts. `examples/` contains summary tables only, with warnings repeated before every table. Raw streams stay outside the repository. Resource measurements cover loading/checking and lowering in the child, excluding adaptation and builds; peak RSS is Linux's child maximum in KiB.
+
+Records this page linked were removed from the tree on Dec 9 and are kept in git history before that date.
