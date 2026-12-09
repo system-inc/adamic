@@ -7,7 +7,6 @@ import (
 	"regexp"
 	"strconv"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/load"
 	"github.com/system-inc/adamic/compiler/lower"
@@ -40,10 +39,8 @@ func TestTimerWarningNamesItsOwnProcess(test *testing.T) {
 	if buildError := Build(C(program), binary, native_runtime.Options{}); buildError != nil {
 		test.Fatal(buildError)
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-	defer cancel()
-	command := programCommand(timeoutContext, directory, binary)
-	stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
+	command := programCommand(test.Context(), directory, binary)
+	stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
 	if captureError != nil {
 		test.Fatalf("%v\n%s", captureError, stderr)
 	}

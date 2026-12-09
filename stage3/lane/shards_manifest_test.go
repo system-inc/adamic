@@ -1,7 +1,6 @@
 package lane
 
 import (
-	"context"
 	"encoding/json"
 	"go/ast"
 	"go/parser"
@@ -12,17 +11,16 @@ import (
 	"sort"
 	"strings"
 	"testing"
-	"time"
+
+	"github.com/system-inc/adamic/testing/child_guard"
 )
 
 func TestShardsMatchManifest(test *testing.T) {
 	test.Parallel()
 	root := repositoryRoot(test)
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-	defer cancel()
-	command := boundedPython(timeoutContext, root, "-B", "stage3/lane/generate_shards.py", "--check")
-	if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
-		test.Fatalf("manifest generation: %v: %s", combinedOutputError, output)
+	command := boundedPython(test.Context(), root, "-B", "stage3/lane/generate_shards.py", "--check")
+	if stdout, stderr, captureError := child_guard.Capture(test.Context(), command); captureError != nil {
+		test.Fatalf("manifest generation: %v: %s%s", captureError, stdout, stderr)
 	}
 	data, readError := os.ReadFile(filepath.Join(root, "stage3/lane/shards.json"))
 	if readError != nil {

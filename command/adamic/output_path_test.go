@@ -1,8 +1,6 @@
 package main
 
 import (
-	"bytes"
-	"context"
 	"errors"
 	"os"
 	"os/exec"
@@ -10,10 +8,10 @@ import (
 	"runtime"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/native"
 	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/testing/child_guard"
 )
 
 // `adamic build <file> -o <relative path>` leaves the binary at that path under the working directory. native links
@@ -73,10 +71,8 @@ func TestBuildExitsThreeWhenTheWorkingDirectoryIsGone(test *testing.T) {
 	if createDirectoryError := os.Mkdir(directory, 0o700); createDirectoryError != nil {
 		test.Fatal(createDirectoryError)
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-	defer cancel()
 	command := exec.CommandContext(
-		timeoutContext,
+		test.Context(),
 		os.Args[0],
 		"-test.run=^TestRemovedWorkingDirectoryDriver$",
 		"--",
@@ -87,22 +83,20 @@ func TestBuildExitsThreeWhenTheWorkingDirectoryIsGone(test *testing.T) {
 	)
 	command.Dir = directory
 	command.Env = append(os.Environ(), "ADAMIC_REMOVED_DIRECTORY_TEST_DRIVER=1")
-	var output bytes.Buffer
-	var diagnostic bytes.Buffer
-	command.Stdout, command.Stderr = &output, &diagnostic
+	_, diagnostic, captureError := child_guard.Capture(test.Context(), command)
 	code := 0
-	if runError := command.Run(); runError != nil {
+	if captureError != nil {
 		var exit *exec.ExitError
-		if !errors.As(runError, &exit) {
-			test.Fatal(runError)
+		if !errors.As(captureError, &exit) {
+			test.Fatal(captureError)
 		}
 		code = exit.ExitCode()
 	}
-	if code != 3 || !strings.HasPrefix(diagnostic.String(), "adamic: -o program: ") {
+	if code != 3 || !strings.HasPrefix(string(diagnostic), "adamic: -o program: ") {
 		test.Fatalf(
 			"got exit %d, stderr %q; want exit 3 and stderr beginning %q",
 			code,
-			diagnostic.String(),
+			diagnostic,
 			"adamic: -o program: ",
 		)
 	}

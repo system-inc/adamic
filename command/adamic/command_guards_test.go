@@ -1,8 +1,6 @@
 package main
 
 import (
-	"bytes"
-	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -11,9 +9,9 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/toolchain"
+	"github.com/system-inc/adamic/testing/child_guard"
 )
 
 func TestUsageExitStatus(test *testing.T) {
@@ -275,26 +273,22 @@ func runGuardCommand(test *testing.T, arguments []string) (int, string, string) 
 func runGuardCommandIn(test *testing.T, environment []string, arguments []string) (int, string, string) {
 	test.Helper()
 	// Reuse the CLI test driver, which exits with run's status in an isolated process.
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-	defer cancel()
 	command := exec.CommandContext(
-		timeoutContext,
+		test.Context(),
 		os.Args[0],
 		append([]string{"-test.run=^TestExplainChecksDriver$", "--"}, arguments...)...,
 	)
 	command.Env = append(environment, "ADAMIC_EXPLAIN_TEST_DRIVER=1")
-	var output bytes.Buffer
-	var diagnostic bytes.Buffer
-	command.Stdout, command.Stderr = &output, &diagnostic
+	output, diagnostic, captureError := child_guard.Capture(test.Context(), command)
 	code := 0
-	if runError := command.Run(); runError != nil {
-		if exit, ok := runError.(*exec.ExitError); ok {
+	if captureError != nil {
+		if exit, ok := captureError.(*exec.ExitError); ok {
 			code = exit.ExitCode()
 		} else {
-			test.Fatal(runError)
+			test.Fatal(captureError)
 		}
 	}
-	return code, output.String(), programStderr(test, diagnostic.String())
+	return code, string(output), programStderr(test, string(diagnostic))
 }
 
 // The two lines Go's coverage runtime writes when a covered process can't finish writing its meta file or its counter

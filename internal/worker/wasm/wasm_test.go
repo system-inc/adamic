@@ -1,15 +1,15 @@
 package wasm
 
 import (
-	"context"
 	"encoding/json"
+	"errors"
 	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/testing/child_guard"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 )
 
 // Not parallel: builds several reactors and runs the lifetime and independent mutant probes.
@@ -222,20 +222,18 @@ __attribute__((export_name("adamic_release"))) void release(void *value) { (void
 					test.Fatal(writeError)
 				}
 			}
-			timeoutContext, cancel := context.WithTimeout(context.Background(), time.Minute)
-			defer cancel()
 			command := exec.CommandContext(
-				timeoutContext,
+				test.Context(),
 				"node",
 				filepath.Join(scratch, "harness.mjs"),
 				directory,
 				mutant.mode,
 			)
-			output, combinedOutputError := command.CombinedOutput()
-			if combinedOutputError == nil ||
-				timeoutContext.Err() != nil ||
-				!strings.Contains(string(output), mutant.diagnosis) {
-				test.Fatalf("mutant must fail its intended check: %v\n%s", combinedOutputError, output)
+			stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
+			output := append(stdout, stderr...)
+			var exited *exec.ExitError
+			if !errors.As(captureError, &exited) || !strings.Contains(string(output), mutant.diagnosis) {
+				test.Fatalf("mutant must fail its intended check: %v\n%s", captureError, output)
 			}
 			test.Logf("caught %s: %s", mutant.name, mutant.diagnosis)
 		})

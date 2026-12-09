@@ -3,13 +3,13 @@
 package main
 
 import (
-	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"syscall"
 	"testing"
-	"time"
+
+	"github.com/system-inc/adamic/testing/child_guard"
 )
 
 // Not parallel: changes the process-wide umask inherited by the generator.
@@ -35,12 +35,9 @@ func TestPublishedCopyModeIsPrivate(test *testing.T) {
 	if createError != nil {
 		test.Fatal(createError)
 	}
-	// The generator is built ahead, so the deadline covers its run alone, not a go run's compile.
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	command := exec.CommandContext(timeoutContext, statecopy(test), root, input, output)
-	command.Stdout, command.Stderr = log, log
-	runError := command.Run()
+	// The generator is built ahead, so this runs it alone, not a go run's compile.
+	command := exec.CommandContext(test.Context(), statecopy(test), root, input, output)
+	runError := child_guard.CaptureTo(test.Context(), command, log, log)
 	closeError := log.Close()
 	if runError != nil {
 		text, readError := os.ReadFile(logPath)

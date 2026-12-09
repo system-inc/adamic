@@ -6,13 +6,13 @@ import (
 	"os/exec"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/system-inc/adamic/compiler/ir"
 	"github.com/system-inc/adamic/compiler/load"
 	"github.com/system-inc/adamic/compiler/native"
 	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/testing/child_guard"
 )
 
 // The numeric IR has no flag-domain annotation. Query the actual checker-backed
@@ -77,11 +77,9 @@ func TestEnumMemberValuesAndReverseNameMatchNode(test *testing.T) {
 	); buildError != nil {
 		test.Fatal(buildError)
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	output, combinedOutputError := exec.CommandContext(timeoutContext, binary).CombinedOutput()
-	if combinedOutputError != nil || string(output) != "1 2 1 Alias\n" {
-		test.Fatalf("native: %v, output %q", combinedOutputError, output)
+	stdout, stderr, captureError := child_guard.Capture(test.Context(), exec.CommandContext(test.Context(), binary))
+	if captureError != nil || string(stdout) != "1 2 1 Alias\n" || len(stderr) != 0 {
+		test.Fatalf("native: %v, stdout %q, stderr %q", captureError, stdout, stderr)
 	}
 }
 

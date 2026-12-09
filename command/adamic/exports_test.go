@@ -1,14 +1,14 @@
 package main
 
 import (
-	"context"
 	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
+
+	"github.com/system-inc/adamic/testing/child_guard"
 )
 
 // Not parallel: checker diagnostics and in-process command state are shared.
@@ -83,13 +83,11 @@ func TestWasiExports(test *testing.T) {
 			test.Fatal("unsupported automatic export")
 		}
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-	defer cancel()
 	// oracle.mjs imports the wrapper, ../exports.mjs.
 	// Reads: compiler/native/wasm/exports/oracle.mjs
 	// Reads: compiler/native/wasm/exports.mjs
 	command := exec.CommandContext(
-		timeoutContext,
+		test.Context(),
 		"node",
 		"--disable-warning=ExperimentalWarning",
 		"../../compiler/native/wasm/exports/oracle.mjs",
@@ -97,9 +95,10 @@ func TestWasiExports(test *testing.T) {
 		source,
 		table,
 	)
-	result, combinedOutputError := command.CombinedOutput()
-	if combinedOutputError != nil {
-		test.Fatalf("oracle: %v\n%s", combinedOutputError, result)
+	stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
+	result := append(stdout, stderr...)
+	if captureError != nil {
+		test.Fatalf("oracle: %v\n%s", captureError, result)
 	}
 	test.Log(string(result))
 	if code := run([]string{
@@ -163,10 +162,8 @@ func TestWasiReactorPerformanceNow(test *testing.T) {
 	for _, mode := range []string{"initialized", "skipped"} {
 		test.Run(mode, func(test *testing.T) {
 			test.Parallel()
-			timeoutContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-			defer cancel()
 			command := exec.CommandContext(
-				timeoutContext,
+				test.Context(),
 				"node",
 				"--disable-warning=ExperimentalWarning",
 				"../../compiler/native/wasm/exports/performance.mjs",
@@ -174,9 +171,10 @@ func TestWasiReactorPerformanceNow(test *testing.T) {
 				table,
 				mode,
 			)
-			output, combinedOutputError := command.CombinedOutput()
-			if combinedOutputError != nil {
-				test.Fatalf("%s: %v\n%s", mode, combinedOutputError, output)
+			stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
+			output := append(stdout, stderr...)
+			if captureError != nil {
+				test.Fatalf("%s: %v\n%s", mode, captureError, output)
 			}
 			test.Log(string(output))
 		})

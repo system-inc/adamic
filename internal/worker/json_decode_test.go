@@ -2,7 +2,6 @@ package worker
 
 import (
 	"bytes"
-	"context"
 	"fmt"
 	"os"
 	"os/exec"
@@ -10,7 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
+
+	"github.com/system-inc/adamic/testing/child_guard"
 )
 
 var workerJsonDecodeMutants = []struct{ name, before, after string }{
@@ -64,9 +64,7 @@ func runWorkerDecodeJsonShard(test *testing.T, shard int) {
 	jsonTypesPath := ""
 	run := func(name string, arguments ...string) []byte {
 		test.Helper()
-		timeoutContext, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
-		defer cancel()
-		command := exec.CommandContext(timeoutContext, name, arguments...)
+		command := exec.CommandContext(test.Context(), name, arguments...)
 		command.Dir = root
 		if name == "node" {
 			for index, argument := range arguments {
@@ -83,14 +81,11 @@ func runWorkerDecodeJsonShard(test *testing.T, shard int) {
 				}
 			}
 		}
-		var stdout bytes.Buffer
-		var stderr bytes.Buffer
-		command.Stdout = &stdout
-		command.Stderr = &stderr
-		if runError := command.Run(); runError != nil {
-			test.Fatalf("%s %v: %v\nstdout: %s\nstderr: %s", name, arguments, runError, &stdout, &stderr)
+		stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
+		if captureError != nil {
+			test.Fatalf("%s %v: %v\nstdout: %s\nstderr: %s", name, arguments, captureError, stdout, stderr)
 		}
-		return stdout.Bytes()
+		return stdout
 	}
 	fixtures, globError := filepath.Glob(filepath.Join(root, "internal/oracle/testdata/json_decode_*.a"))
 	if globError != nil {

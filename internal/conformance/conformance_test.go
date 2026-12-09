@@ -25,7 +25,6 @@ package conformance
 
 import (
 	"bufio"
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -34,12 +33,12 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/javascript"
 	"github.com/system-inc/adamic/compiler/load"
 	"github.com/system-inc/adamic/compiler/lower"
 	"github.com/system-inc/adamic/compiler/toolchain"
+	"github.com/system-inc/adamic/testing/child_guard"
 )
 
 // outcome is what lowering a case must end in.
@@ -203,26 +202,18 @@ func runOnNode(test *testing.T, path string) run {
 	if pathError != nil {
 		test.Fatal(pathError)
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-	defer cancel()
-	command := exec.CommandContext(timeoutContext, node, "--disable-warning=ExperimentalWarning", runner, path)
+	command := exec.CommandContext(test.Context(), node, "--disable-warning=ExperimentalWarning", runner, path)
 	command.Env = toolchain.Environment()
-	var stdout bytes.Buffer
-	var stderr bytes.Buffer
-	command.Stdout, command.Stderr = &stdout, &stderr
-	runError := command.Run()
-	if timeoutContext.Err() != nil {
-		test.Fatalf("Node %s: %v", path, timeoutContext.Err())
-	}
+	stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
 	exit := 0
-	if runError != nil {
+	if captureError != nil {
 		var failure *exec.ExitError
-		if !errors.As(runError, &failure) {
-			test.Fatalf("Node %s: %v", path, runError)
+		if !errors.As(captureError, &failure) {
+			test.Fatalf("Node %s: %v", path, captureError)
 		}
 		exit = failure.ExitCode()
 	}
-	return run{stdout.String(), stderr.String(), exit}
+	return run{string(stdout), string(stderr), exit}
 }
 
 func TestEveryCaseKeepsTheSpecsPromise(test *testing.T) {

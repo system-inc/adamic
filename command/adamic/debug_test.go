@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"debug/elf"
 	"debug/macho"
 	"os"
@@ -10,10 +9,10 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/build_cache/location"
 	"github.com/system-inc/adamic/compiler/native_runtime"
+	"github.com/system-inc/adamic/testing/child_guard"
 )
 
 func TestBuildDebugFlag(test *testing.T) {
@@ -79,10 +78,8 @@ func TestBuildDebugBinary(test *testing.T) {
 	test.Parallel()
 	path := requestSource(test, "function f(n: number): number { return n + 1; }\nconsole.log((f(3)).toString());\n")
 	binary := filepath.Join(test.TempDir(), "program")
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-	defer cancel()
 	command := exec.CommandContext(
-		timeoutContext,
+		test.Context(),
 		os.Args[0],
 		"-test.run=^TestBuildDebugDriver$",
 		"--",
@@ -93,8 +90,8 @@ func TestBuildDebugBinary(test *testing.T) {
 		"--debug",
 	)
 	command.Env = debugDriverEnvironment(test)
-	if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
-		test.Fatalf("build --debug: %v: %s", combinedOutputError, output)
+	if stdout, stderr, captureError := child_guard.Capture(test.Context(), command); captureError != nil {
+		test.Fatalf("build --debug: %v: %s%s", captureError, stdout, stderr)
 	}
 	if object, openError := elf.Open(binary); openError == nil {
 		defer func() {
@@ -119,9 +116,9 @@ func TestBuildDebugBinary(test *testing.T) {
 			test.Fatal(dwarfError)
 		}
 	}
-	output, combinedOutputError := exec.CommandContext(timeoutContext, binary).CombinedOutput()
-	if combinedOutputError != nil || string(output) != "4\n" {
-		test.Fatalf("run: %v: %q", combinedOutputError, output)
+	stdout, stderr, captureError := child_guard.Capture(test.Context(), exec.CommandContext(test.Context(), binary))
+	if captureError != nil || string(stdout) != "4\n" || len(stderr) != 0 {
+		test.Fatalf("run: %v: stdout %q, stderr %q", captureError, stdout, stderr)
 	}
 }
 
@@ -161,15 +158,14 @@ func TestBuildDebugDirectoryFailure(test *testing.T) {
 			func(string, string, native_runtime.Options) error { panic("compile reached after cwd failure") },
 		))
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	command := exec.CommandContext(timeoutContext, os.Args[0], "-test.run=^TestBuildDebugDirectoryFailure$")
+	command := exec.CommandContext(test.Context(), os.Args[0], "-test.run=^TestBuildDebugDirectoryFailure$")
 	command.Env = append(command.Environ(), "ADAMIC_TEST_DEBUG_DIRECTORY_FAILURE=1")
-	output, combinedOutputError := command.CombinedOutput()
+	stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
+	output := append(stdout, stderr...)
 	if command.ProcessState == nil ||
 		command.ProcessState.ExitCode() != 3 ||
 		!strings.Contains(string(output), "getwd") {
-		test.Fatalf("unreadable cwd: error=%v output=%s, want exit 3 and getwd error", combinedOutputError, output)
+		test.Fatalf("unreadable cwd: error=%v output=%s, want exit 3 and getwd error", captureError, output)
 	}
 	test.Log("unreadable cwd reports getwd failure and exits 3")
 }

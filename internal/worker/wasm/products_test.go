@@ -1,16 +1,15 @@
 package wasm
 
 import (
-	"context"
 	"os"
 	"os/exec"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/build_cache"
 	_ "github.com/system-inc/adamic/compiler/compiler_job_server"
 	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/internal/worker/test_tools"
+	"github.com/system-inc/adamic/testing/child_guard"
 )
 
 // Select tools before parallel tests; no builds or verdicts live in TestMain.
@@ -65,14 +64,12 @@ func commandRunner(test *testing.T, root string) func(string, ...string) []byte 
 	test.Helper()
 	return func(name string, arguments ...string) []byte {
 		test.Helper()
-		timeoutContext, cancel := context.WithTimeout(test.Context(), 3*time.Minute)
-		defer cancel()
-		command := exec.CommandContext(timeoutContext, name, arguments...)
+		command := exec.CommandContext(test.Context(), name, arguments...)
 		command.Dir = root
-		output, combinedOutputError := command.CombinedOutput()
-		if combinedOutputError != nil {
-			test.Fatalf("%s %v: %v\n%s", name, arguments, combinedOutputError, output)
+		stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
+		if captureError != nil {
+			test.Fatalf("%s %v: %v\n%s%s", name, arguments, captureError, stdout, stderr)
 		}
-		return output
+		return append(stdout, stderr...)
 	}
 }
