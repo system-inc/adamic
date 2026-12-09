@@ -1,0 +1,13 @@
+{"type":"Begin","format":"StewardReport","version":1,"command":"Verify","project":"standin","commit":"{{commit 2}}","base":"{{commit 1}}","builtFrom":"{{commit 1}}"}
+{"type":"StepStarted","name":"Passes","phase":"Check"}
+{"type":"StepEnded","name":"Passes","phase":"Check","outcome":"Passed","seconds":0}
+{"type":"StepStarted","name":"AdmissionDelta","phase":"Test"}
+{"type":"Event","name":"AdmissionDelta","fields":{"verdict":"fail","admitted":2,"newlyStopped":0,"crashesFixed":0,"changedPrograms":2,"deltaBytes":424,"deltaSha256":"ec15894802229b9cdc37b1c5ce1bf975ce2f873ca8ba1989254e112e93712818"}}
+{"type":"Event","name":"AdmissionDeltaProgram","fields":{"path":"programs/a.ts","corpus":"diff","class":"newly-accepted","judgment":"agrees with Node"}}
+{"type":"Event","name":"AdmissionDeltaProgram","fields":{"path":"programs/e.ts","corpus":"diff","class":"newly-accepted","judgment":"disagrees with Node"}}
+{"type":"Finding","step":"AdmissionDelta","file":"programs/e.ts","rule":"AdmissionDisagreesWithNode","message":"programs/e.ts (diff, newly-accepted) disagrees with Node: its output or exit on the JavaScript backend or a native build isn't Node's; fix the lowering, or keep it stopped"}
+{"type":"Finding","step":"AdmissionDelta","file":"programs/f.ts","rule":"AdmissionCompilerFailure","message":"programs/f.ts (fixtures): compiler-crash, a crash or an error no refusal explains, at the base or the candidate; the compiler must accept or refuse it"}
+{"type":"Finding","step":"AdmissionDelta","file":"programs/g.ts","rule":"AdmissionStaleRuntimeStop","message":"programs/g.ts is a listed run-time stop whose program changed or now agrees; update its row in cloud/admission-corpus/runtime-notyet-stops.json"}
+{"type":"Failure","step":"AdmissionDelta","message":"the admission delta against {{commit 1}} failed, exit 1: 3 programs it charges the change with; fix each before this lands","lines":["programs/e.ts: programs/e.ts (diff, newly-accepted) disagrees with Node: its output or exit on the JavaScript backend or a native build isn't Node's; fix the lowering, or keep it stopped","programs/f.ts: programs/f.ts (fixtures): compiler-crash, a crash or an error no refusal explains, at the base or the candidate; the compiler must accept or refuse it","programs/g.ts: programs/g.ts is a listed run-time stop whose program changed or now agrees; update its row in cloud/admission-corpus/runtime-notyet-stops.json"],"rerun":"STEWARD_BASE={{commit 1}} go run ./command/steward verify --step AdmissionDelta"}
+{"type":"StepEnded","name":"AdmissionDelta","phase":"Test","outcome":"Failed","seconds":0}
+{"type":"End","outcome":"Failed","seconds":0}

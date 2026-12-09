@@ -1,0 +1,6 @@
+{"type":"Begin","format":"StewardReport","version":1,"command":"Verify","project":"standin","commit":"{{commit 1}}","base":"{{commit 1}}","builtFrom":"{{commit 1}}"}
+{"type":"StepStarted","name":"DarwinVet","phase":"Check"}
+{"type":"Finding","step":"DarwinVet","file":"internal/apple/witness_test.go","line":5,"column":18,"rule":"DarwinVet","message":"undefined: missingOptions, in the darwin build (GOOS=darwin GOARCH=arm64 CGO_ENABLED=0)"}
+{"type":"Failure","step":"DarwinVet","message":"go vet of the darwin build (GOOS=darwin GOARCH=arm64 CGO_ENABLED=0) found 1 problem in code no linux build compiles; fix each where it is named, since the pool Mac's leg builds it","lines":["internal/apple/witness_test.go:5:18: undefined: missingOptions"],"rerun":"go run ./command/steward verify --step DarwinVet"}
+{"type":"StepEnded","name":"DarwinVet","phase":"Check","outcome":"Failed","seconds":0}
+{"type":"End","outcome":"Failed","seconds":0}
