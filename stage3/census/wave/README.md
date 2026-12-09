@@ -13,13 +13,20 @@ head's earlier ancestors and merge base on a single chain.
 bash stage3/census/wave/prepare.sh /path/to/probe <base-sha> <head-1> <head-2> ...
 ```
 
-Then ask a proof job running `bash probe/wave.sh entry` at a commit holding the probe directory as `probe/`, on
-the base, on a machine with History, at F64 and a 120 minute ceiling. With `go run ./command/steward prove`,
-which runs a script the commit tracks, that is a tracked two-line script calling it, `#!/usr/bin/env bash` and
-`bash probe/wave.sh entry`, named by `--script`; prove asks no History today, so that ask waits on a way to name
-it.
+Then ask a proof job at a commit holding the probe directory as `probe/`, on the base, on a machine with History, at
+F64 and a 120 minute ceiling, whose command is:
 
-Ask for `directory` in a separate job for the compiler-directory pass. History
+```bash
+source /opt/adamic-block/environment.sh && { [ -e .git ] || { echo "GAP lay: the wave census reads its pinned base's history, which this box didn't lay, and a sealed tree's sandboxed_git commits it as one root with no base, so nothing of the wave ran; its ask needs --needs History"; exit 3; }; } && bash probe/wave.sh entry
+```
+
+With `go run ./command/steward prove`, which runs a script the commit tracks, that is a tracked script holding the
+command, named by `--script`; prove asks no History today, so that ask waits on a way to name it.
+
+Ask for `directory` in a separate job for the compiler-directory pass, the same command with `directory` for `entry`.
+The command names `sandboxed_git` in its guard, so Loom asks it as written rather than writing its own git-laying
+step into a sealed probe's command, and the guard ends the job with a `GAP lay:` line and exit 3 on a box that laid no
+history, the box's gap rather than the wave's verdict. History
 lets the runner archive the pinned base even when Loom lays a probe-only child.
 The box lays one cohere pin and one TypeScript source pin. A cohere change is
 refused up front. An apply that needs a different TypeScript pin fails at the
@@ -107,7 +114,8 @@ cd stage3/census/wave
 python3 -E -S -B -m unittest -v
 ```
 
-The parallel Go wrapper `TestWaveCensusPython` runs the suite from
+The suite holds `units-compare.py`, the comparator `tables.py` loads and `prepare.py` copies into each probe, with
+its own tests. The parallel Go wrapper `TestWaveCensusPython` runs the suite from
 `go test ./stage3/lane -run TestWaveCensusPython`. The fixtures use recorded tables, a simulated
 runner and disposable Git repositories. The suite runs each mutant in a
 temporary copy and requires its named test to go red.
@@ -124,3 +132,4 @@ temporary copy and requires its named test to go red.
 | Always lay from the merge base with main            | `test_two_head_chain_lays_child_from_parent_and_applies_both_prefixes`             |
 | Probe a pair without its prerequisite chain         | `test_pair_probe_lays_stacked_child_ancestors_in_wave_order`                       |
 | Check only adjacent heads for out-of-order ancestry | `test_refuses_a_nonadjacent_ancestor_listed_after_its_child`                       |
+| Read a first stop moving site as nothing            | `test_a_first_stop_that_moves_site_under_the_same_words_is_listed_apart`           |

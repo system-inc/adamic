@@ -38,7 +38,7 @@ const (
 	GateRecipe Tool = "GateRecipe"
 	// SandboxedJob is a job that sources cloud/sandboxed-job.sh.
 	SandboxedJob Tool = "SandboxedJob"
-	// WaveCensus is a waveRecipes command of cloud/gates/diff-to-gates.json.
+	// WaveCensus is the wave census's command, as stage3/census/wave/README.md asks it.
 	WaveCensus Tool = "WaveCensus"
 	// RunPy is the fast gate, cloud/fast-gate/run.py, in any of its modes.
 	RunPy Tool = "RunPy"
@@ -61,9 +61,9 @@ type meaning struct {
 	outcome  Outcome
 }
 
-// boxGap is a box's own lack, never the tree's: the gate recipes' `GAP base: ` (cloud/gates/steps.sh:33-43),
+// boxGap is a box's own lack, never the tree's: the gate recipes' `GAP base: ` (cloud/gates/steps.sh:32-42),
 // sandboxed-job.sh's `GAP sandboxed: ` (cloud/sandboxed-job.sh:295-300), the wave census's `GAP lay: `
-// (cloud/gates/diff-to-gates.json:40-41) and the lay kit's own (Loom's contract/proof/lay.sh, its paragraph on exit
+// (stage3/census/wave/README.md's command) and the lay kit's own (Loom's contract/proof/lay.sh, its paragraph on exit
 // 3), each one line and exit 3 before any verdict. Any tool can be run under the lay kit, so every tool reads it first.
 var boxGap = meaning{
 	exitCode: 3,

@@ -60,7 +60,7 @@ func TestUnionFieldStorage(test *testing.T) {
 		test.Fatal(readDirectoryError)
 	}
 	// The programs are the .ts files; a .stop or .pending beside one is its expected-outcome sidecar
-	// (cloud/submit-gates.py's pending row), read there and not here.
+	// (the program's own tests read it), read there and not here.
 	entries := []os.DirEntry{}
 	for _, entry := range all {
 		if filepath.Ext(entry.Name()) == ".ts" {

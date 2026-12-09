@@ -1,15 +1,14 @@
-# cloud/gates/steps.sh: the steps every gate recipe (cloud/gates/<gate>.sh) is made of, sourced after the image's
-# environment and cloud/sandboxed-job.sh. A recipe is the whole command of a Loom sealed job, run at the head's own sha;
-# cloud/submit-gates.py matches it by its sha256 against the job's commandSha256 and reads its last line, so each step
-# prints PASS or FAIL, and gate_end always ends the job on one line:
+# cloud/gates/steps.sh: the steps a gate recipe (cloud/gates/<gate>.sh, declarations-identical.sh today) is made of,
+# sourced after the image's environment and cloud/sandboxed-job.sh. A recipe is the whole command of a Loom sealed job,
+# run at the head's own sha, and a reader reads its last line, so each step prints PASS or FAIL, and gate_end always
+# ends the job on one line:
 #
 #   VERDICT PASS <gate> head <sha> base <sha|none>
 #   VERDICT FAIL <gate> head <sha> base <sha|none> failed: <step> ...
 #
-# The base is HEAD^, read from the tree's own history: a head is one commit on main, so its parent is the base its paired
-# gates compare against, and submit-gates.py holds that base to main's tip by the map's fresh rule. A box lays no main
-# ref to tell one commit from several by, so submit-gates.py refuses a head whose HEAD^ isn't a main commit before it
-# asks anything, `FAIL base: head is N commits on main; squash to one` (#vkg2c9v). A recipe that reads the base asks
+# The base is HEAD^, read from the tree's own history: a head is one commit on main, so its parent is the base a recipe
+# compares against; a head of several commits measures its last commit alone, so it is squashed to one first (#vkg2c9v),
+# since a box lays no main ref to tell one commit from several by. A recipe that reads the base asks
 # with `--needs History` on its `# ask:` line, since a box on the node road lays the tip alone (#zx98rbc), and a box
 # that laid no parent all the same ends the job on a gap, never a verdict (gate_base). Logs go to the job's scratch,
 # outside the tree; only summaries reach stdout, so the kept tail holds the verdict.
