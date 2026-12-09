@@ -128,9 +128,9 @@ func TestApplyPythonGroupsCoverEveryTestOnce(test *testing.T) {
 			test.Errorf("apply wrapper %s has no test names", group)
 		}
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	command := boundedPython(timeoutContext, filepath.Join(root, "stage3"), "-E", "-S", "-B", "-c", `
+	// The listing runs until python3 exits, under the test's context, which ends its process group should the test end
+	// first; the runner's budget for the unit bounds a hang (#vrtg2dq).
+	command := boundedPython(test.Context(), filepath.Join(root, "stage3"), "-E", "-S", "-B", "-c", `
 import json, unittest, test_apply
 def names(suite):
     for test in suite:
@@ -140,13 +140,13 @@ def names(suite):
             yield test.id()
 print(json.dumps(sorted(names(unittest.defaultTestLoader.loadTestsFromModule(test_apply)))))
 `)
-	output, combinedOutputError := command.CombinedOutput()
-	if combinedOutputError != nil {
-		test.Fatalf("discover apply tests: %v\n%s", combinedOutputError, output)
+	stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
+	if captureError != nil {
+		test.Fatalf("discover apply tests: %v\n%s%s", captureError, stdout, stderr)
 	}
 	var discovered []string
-	if decodeError := json.Unmarshal(output, &discovered); decodeError != nil {
-		test.Fatalf("decode apply tests: %v\n%s", decodeError, output)
+	if decodeError := json.Unmarshal(stdout, &discovered); decodeError != nil {
+		test.Fatalf("decode apply tests: %v\n%s%s", decodeError, stdout, stderr)
 	}
 	for _, name := range discovered {
 		if counts[name] != 1 {
@@ -326,10 +326,10 @@ func TestLaneGenerateApiPythonGroupsCoverEveryTestOnce(test *testing.T) {
 			test.Errorf("generator wrapper %s has no test names", group)
 		}
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
+	// The listing runs until python3 exits, under the test's context, which ends its process group should the test end
+	// first; the runner's budget for the unit bounds a hang (#vrtg2dq).
 	command := boundedPython(
-		timeoutContext,
+		test.Context(),
 		filepath.Join(repositoryRoot(test), "stage3/lane"),
 		"-E",
 		"-S",
@@ -346,13 +346,13 @@ def names(suite):
 print(json.dumps(list(names(unittest.defaultTestLoader.loadTestsFromModule(test_generate_api)))))
 `,
 	)
-	output, combinedOutputError := command.CombinedOutput()
-	if combinedOutputError != nil {
-		test.Fatalf("discover generator tests: %v\n%s", combinedOutputError, output)
+	stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
+	if captureError != nil {
+		test.Fatalf("discover generator tests: %v\n%s%s", captureError, stdout, stderr)
 	}
 	var discovered []string
-	if decodeError := json.Unmarshal(output, &discovered); decodeError != nil {
-		test.Fatal(decodeError)
+	if decodeError := json.Unmarshal(stdout, &discovered); decodeError != nil {
+		test.Fatalf("decode generator tests: %v\n%s%s", decodeError, stdout, stderr)
 	}
 	for _, name := range discovered {
 		if counts[name] != 1 {

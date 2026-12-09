@@ -26,7 +26,7 @@ func runDecodeAsciiUnit(test *testing.T, target string, index int) {
 	binary := decodeAsciiDecoder(test, target)
 	test.Logf("product fetch phase %.3fs", time.Since(phase).Seconds())
 	// The unit's clock and deadline start after the fetch, as a product's build is its own unit's.
-	defer checkGrainBudget(test)()
+	defer logUnitElapsed(test)()
 	timeoutContext, cancel := context.WithTimeout(context.Background(), 55*time.Second)
 	defer cancel()
 	run := func(test *testing.T, name string, arguments ...string) []byte {

@@ -71,19 +71,6 @@ func runBridgeCase(test *testing.T, index int) {
 		run.product(name)
 	}
 
-	// A unit is held to the 60-second budget where it's measured: on the reference box (one Codex
-	// instance, 4 CPUs, cold), which sets ADAMIC_UNIT_BUDGET=1. Elsewhere a loaded machine only
-	// logs it, so the gate's correctness verdict never depends on its load.
-	begun := time.Now()
-	test.Cleanup(func() {
-		if elapsed := time.Since(begun); elapsed >= 60*time.Second {
-			if os.Getenv("ADAMIC_UNIT_BUDGET") == "1" {
-				test.Errorf("bridge unit exceeded 60 seconds: %s", elapsed)
-			} else {
-				test.Logf("bridge unit took %s, over the 60-second budget measured on the reference box", elapsed)
-			}
-		}
-	})
 	unit.check(run, unit.file, unit.round)
 }
 

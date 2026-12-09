@@ -1,7 +1,6 @@
 package oracle
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"github.com/system-inc/adamic/compiler/build_cache"
@@ -14,7 +13,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 )
 
 const inspectorDoomedFixture = "internal/oracle/testdata/node_inspector_doomed.a"
@@ -193,11 +191,9 @@ func TestProduct_InspectorDoomedReadDropOracleMutant(test *testing.T) {
 }
 func inspectorDoomedOracleChild(test *testing.T, binary, pin string, environment []string) (string, error) {
 	test.Helper()
-	timeoutContext, cancel := context.WithTimeout(test.Context(), 120*time.Second)
-	defer cancel()
-	command := exec.CommandContext(timeoutContext, binary, "-test.run", "^"+pin+"$", "-test.count=1", "-test.v")
+	command := exec.CommandContext(test.Context(), binary, "-test.run", "^"+pin+"$", "-test.count=1", "-test.v")
 	command.Env = append(os.Environ(), environment...)
-	stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
+	stdout, stderr, captureError := child_guard.Capture(test.Context(), command)
 	if len(stderr) != 0 {
 		test.Logf("child stderr: %s", stderr)
 	}
