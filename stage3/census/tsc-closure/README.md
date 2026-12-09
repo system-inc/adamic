@@ -4,12 +4,12 @@ Latent: 1,473 NotYet and 5,164 Refused; outside compiler: 5 NotYet and 2 Refused
 Hidden: 5,430,761/10,010,532 bytes; outside compiler: 564/712 bytes; independent byte-mask audit agrees.
 Two-file known-answer fixture, both outside-root-drop mutants, transformer tests and no-output guard mutants pass; no native or full-gate claim.
 
-[RESULT.json](RESULT.json) retains all per-file counts, exact reason families,
+RESULT.json retains all per-file counts, exact reason families,
 hidden ranges, closure edges and source hashes. REASONS.md gives
 complete reason tables separately for compiler, outside compiler and total,
 for both the first-error latent census and the full hidden-source census.
 
-Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
+Records this page linked were removed from the tree on Dec 7 and Dec 8 and are kept in git history before those dates.
 
 | Scope              | Files | Latent NotYet | Latent Refused | Source bytes | Hidden bytes |
 | ------------------ | ----: | ------------: | -------------: | -----------: | -----------: |
