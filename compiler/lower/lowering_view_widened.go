@@ -54,6 +54,11 @@ var viewWidenedReadRuns atomic.Pointer[atomic.Int64]
 // set it aren't parallel, and no parallel test runs beside a sequential one.
 var viewLieCompared atomic.Pointer[func(*lowering, *viewContractNames, viewSource, viewLie)]
 
+// typeHoldsAsked, set only by a test, is shown each type typeHolds is asked of, with the lowering
+// asking, so the test can hold narrowedEntries to asking every narrowed type in a fixed order. The
+// test that sets it isn't parallel, and no parallel test runs beside a sequential one.
+var typeHoldsAsked atomic.Pointer[func(*lowering, *checker.Type)]
+
 // A checked view's fields are checked where they're read, under the view's receiver type
 // (CheckedFieldKey). The value the view admitted can be seen as another type after: widened by an
 // assignment, an argument, a return, a field or element store, a capture or a conditional's arm.
@@ -411,6 +416,12 @@ func deepReach(graph *allocationFlowGraph, value ir.Expression, hit func(int) bo
 // value a predicate's true result admits at its caller. It says false when a field read was
 // narrowed to one too, a value with no local to name.
 //
+// Every narrowed type is asked, in order of local and then type id, though a local's first type
+// that holds target settles it: Loom narrows a unit's reuse by the functions a run executed, and
+// typeHolds reaches membersHold only for a type that isn't target, so asking in map order, or
+// skipping the rest once one holds, ran membersHold in one run and not the next for the same
+// program (#y16edtx).
+//
 // Mutates: locals is the caller's set of the locals a read narrowed, which this adds each one found to.
 func (lowering *lowering) narrowedEntries(target *checker.Type, locals map[int]bool) bool {
 	for _, narrowed := range lowering.narrowedFields {
@@ -418,9 +429,10 @@ func (lowering *lowering) narrowedEntries(target *checker.Type, locals map[int]b
 			return false
 		}
 	}
-	for local, types := range lowering.narrowedReads {
-		for _, narrowed := range types {
-			locals[local] = locals[local] || lowering.typeHolds(narrowed, target)
+	for _, local := range slices.Sorted(maps.Keys(lowering.narrowedReads)) {
+		for _, id := range slices.Sorted(maps.Keys(lowering.narrowedReads[local])) {
+			holds := lowering.typeHolds(lowering.narrowedReads[local][id], target)
+			locals[local] = locals[local] || holds
 		}
 	}
 	return true
@@ -429,6 +441,9 @@ func (lowering *lowering) narrowedEntries(target *checker.Type, locals map[int]b
 // typeHolds says whether a type is target, or a union or intersection holding it. A member is
 // taken as it is: GetNonNullableType of a type parameter is an intersection holding it again.
 func (lowering *lowering) typeHolds(held, target *checker.Type) bool {
+	if asked := typeHoldsAsked.Load(); asked != nil {
+		(*asked)(lowering, held)
+	}
 	nonNullable := lowering.checker.GetNonNullableType(lowering.concrete(held))
 	return nonNullable.Id() == target.Id() || lowering.membersHold(nonNullable, target, map[*checker.Type]bool{})
 }
