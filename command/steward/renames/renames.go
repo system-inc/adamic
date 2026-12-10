@@ -744,7 +744,14 @@ func hitsIn(git Git, candidateTree tree, spellings []spelling, frozen FrozenName
 				onLine = append(onLine, spellings[position])
 				holdsAnchor = holdsAnchor || spellings[position].kind == KindTestAnchor
 			}
+			// A line naming one old spelling twice is one hit, as the listing compacts it, so it takes one count of
+			// its frozen name, never two.
+			onLineHits := map[Hit]bool{}
 			for _, hit := range lineHits(blob.file, grepLine{number: number, text: string(line)}, onLine) {
+				if onLineHits[hit] {
+					continue
+				}
+				onLineHits[hit] = true
 				name := FrozenName{File: hit.File, Old: hit.Old, Text: string(line)}
 				if unfrozen[name] > 0 {
 					unfrozen[name]--
