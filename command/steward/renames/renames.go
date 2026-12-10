@@ -13,7 +13,10 @@
 // the package clause in its old folder in the base, and its new name the clause in its new folder in the candidate.
 //
 // A hit is an old spelling standing as whole path segments. A one-segment spelling stands as a path only with a slash
-// after it (bench/game.go): alone it is a word (internal, oracle, bench), which prose uses for its own meaning.
+// after it (bench/game.go): alone it is a word (internal, oracle, bench), which prose uses for its own meaning, and
+// with a slash it is a hit only when it names the folder or a path the base held under it, so testing/fstest is no
+// hit for a moved testing/. A spelling led by ../ or ./ is read from its file's folder (resolvedLead), so
+// ../../compiler/x in go/command/tool names go/compiler/x, no moved path.
 package renames
 
 import (
@@ -104,6 +107,9 @@ type spelling struct {
 	oldText string
 	newText string
 	kind    Kind
+	// held is every path and folder the base tracks, for a folder's spelling: a one-segment folder's hit must name the
+	// folder itself or a path the base held under it (namesHeld). nil holds every path.
+	held map[string]bool
 }
 
 // renamed is one file that left the base at oldPath and arrived in the candidate at newPath.
@@ -165,7 +171,7 @@ func listFrozen(git Git, base string, candidate string, frozen FrozenNames) (Lis
 	if importPathsError != nil {
 		return Listing{}, importPathsError
 	}
-	spellings := slices.Concat(moveSpellings(moves), importPaths)
+	spellings := slices.Concat(moveSpellings(moves, heldPaths(baseTree)), importPaths)
 	spellings = append(spellings, anchorSpellings(packages)...)
 	found, hitsError := hitsIn(git, candidateTree, spellings, frozen)
 	if hitsError != nil {
@@ -564,17 +570,29 @@ func movedWithFolder(pair renamed, folderMoves map[string]string) string {
 	return ""
 }
 
-// moveSpellings are the old paths of the moves themselves.
-func moveSpellings(moves []Move) []spelling {
+// moveSpellings are the old paths of the moves themselves, each folder's with held, the base's paths.
+func moveSpellings(moves []Move, held map[string]bool) []spelling {
 	spellings := make([]spelling, 0, len(moves))
 	for _, move := range moves {
-		kind := KindPath
 		if move.Folder {
-			kind = KindFolder
+			spellings = append(spellings, spelling{oldText: move.Old, newText: move.New, kind: KindFolder, held: held})
+			continue
 		}
-		spellings = append(spellings, spelling{oldText: move.Old, newText: move.New, kind: kind})
+		spellings = append(spellings, spelling{oldText: move.Old, newText: move.New, kind: KindPath})
 	}
 	return spellings
+}
+
+// heldPaths is every path a tree tracks and every folder that holds one.
+func heldPaths(read tree) map[string]bool {
+	held := make(map[string]bool, len(read.paths)+len(read.folders))
+	for each := range read.paths {
+		held[each] = true
+	}
+	for folder := range read.folders {
+		held[folder] = true
+	}
+	return held
 }
 
 // readBlob reads the file at a path in a commit's tree.
@@ -937,6 +955,46 @@ func wholeSegments(text string, start int, end int, oldText string) bool {
 	return end == len(text) || !isNameByte(text[end])
 }
 
+// resolvedLead answers what leads the spelling at start in text within its path, when that path opens with ./ or ../
+// (../../tests/x leads x with ../../tests/), and whether it does: a spelling read from its file's folder rather than
+// the tree's root.
+func resolvedLead(text string, start int) (string, bool) {
+	index := start
+	for index > 0 && (isNameByte(text[index-1]) || text[index-1] == '.' || text[index-1] == '/') {
+		index--
+	}
+	lead := text[index:start]
+	return lead, strings.HasPrefix(lead, "./") || strings.HasPrefix(lead, "../")
+}
+
+// namesFromLead says whether oldText, led by lead in file, names oldText's own path: read from file's folder, lead
+// then oldText cleaned must be oldText. A lead of ./ alone names it from the tree's root too, as a command run there
+// spells a path (go test ./internal/x/), so only a lead that climbs is read from the folder alone.
+func namesFromLead(file string, lead string, oldText string) bool {
+	if path.Join(path.Dir(file), lead+oldText) == oldText {
+		return true
+	}
+	return lead == "./"
+}
+
+// namesHeld says whether a one-segment folder's spelling found in text ending at end names the folder itself or a path
+// the base held under it: what follows its slash, up to the next slash or a byte no name holds, its trailing dots
+// taken off, must be nothing, dots alone (a Go pattern's ...) or a name held under the folder. A one-segment folder's
+// name is a word other trees use too (Go's testing/fstest, a run's results/oracle/, a benchmark's bench/trees); a
+// spelling of two segments or more is this tree's own, whatever follows it, as the recording of wave 1 (a cut that
+// keeps only the files its readers name) holds it. held nil holds every path.
+func namesHeld(text string, end int, each spelling) bool {
+	if each.held == nil || strings.Contains(each.oldText, "/") || end == len(text) || text[end] != '/' {
+		return true
+	}
+	next := end + 1
+	for next < len(text) && (isNameByte(text[next]) || text[next] == '.') {
+		next++
+	}
+	name := strings.TrimRight(text[end+1:next], ".")
+	return name == "" || each.held[each.oldText+"/"+name]
+}
+
 // bareWord says whether oldText, found in text ending at end, is one path segment with no slash after it: a word, as
 // prose uses internal, oracle or bench, and never a hit. A one-segment folder is named as a path with a slash after it
 // (bench/game.go, bench/).
@@ -1001,7 +1059,12 @@ func lineHits(file string, line grepLine, spellings []spelling) []Hit {
 			}
 			start := offset + index
 			end := start + len(each.oldText)
-			if wholeSegments(line.text, start, end, each.oldText) && !bareWord(line.text, end, each.oldText) &&
+			standing := wholeSegments(line.text, start, end, each.oldText)
+			if lead, led := resolvedLead(line.text, start); led {
+				standing = (end == len(line.text) || !isNameByte(line.text[end])) &&
+					namesFromLead(file, lead, each.oldText)
+			}
+			if standing && !bareWord(line.text, end, each.oldText) && namesHeld(line.text, end, each) &&
 				!insideNew(line.text, start, end, each.newText) && !atCommit(line.text, start) {
 				found = append(found, occurrence{start: start, end: end, spelling: each})
 			}

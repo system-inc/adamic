@@ -181,8 +181,9 @@ func TestExecutorsParseReadsTheGatesRulesInFileOrder(test *testing.T) {
 }
 
 // A file that says nothing sure doesn't parse, each saying the line it stops at: a rule or exemption without its glob
-// or with a word past it, a glob path.Match can't read, a mode line without its mode or with one no check knows, and
-// enforce beside report. Mutant: a line that doesn't parse is skipped.
+// or with a word past it, a history line without its glob or its why or with a glob of two words, a glob path.Match
+// can't read, a mode line without its mode or with one no check knows, and enforce beside report. Mutants: a line that
+// doesn't parse is skipped; a history line is read whatever it holds.
 func TestExecutorsParseRefusesAFileThatSaysNothingSure(test *testing.T) {
 	test.Parallel()
 	for content, want := range map[string]string{
@@ -192,6 +193,11 @@ func TestExecutorsParseRefusesAFileThatSaysNothingSure(test *testing.T) {
 		"a-check-exempt a b\n":              "executors.txt:1 holds \"a-check-exempt a b\", not an exemption",
 		"workers workers/[x\n":              "executors.txt:1's glob \"workers/[x\" can't be matched",
 		"a-check-exempt [x\n":               "executors.txt:1's glob \"[x\" can't be matched",
+		"# renames-history:\n":              "not a history line",
+		"# renames-history: a.json\n":       "not a history line",
+		"# renames-history: a.json: \n":     "not a history line",
+		"# renames-history: a b: why\n":     "not a history line",
+		"# renames-history: [x: why\n":      "whose glob \"[x\" can't be matched",
 		"mode\n":                            "executors.txt:1 holds \"mode\", not a mode line",
 		"inert *.md\nmode sometimes\n":      "executors.txt:2 holds \"mode sometimes\", not a mode line",
 		"mode enforce\nmode report\n":       "both `mode enforce` and `mode report`",
@@ -205,5 +211,37 @@ func TestExecutorsParseRefusesAFileThatSaysNothingSure(test *testing.T) {
 		if (want == "") != (said == "") || !strings.Contains(said, want) {
 			test.Errorf("Parse(%q) said %q, want %q", content, said, want)
 		}
+	}
+}
+
+// A history line is a comment to every reader but this one, which reads its glob apart from the rules and the
+// exemptions, in file order; a file falls to the first one that matches it. Mutant: Parse reads a history line as the
+// comment it is to run.py, and no glob is kept.
+func TestExecutorsParseReadsHistoryApartFromTheRules(test *testing.T) {
+	test.Parallel()
+	policy, parseError := Parse([]byte("inert       *.md\n" +
+		"# renames-history: go/command/adamic_gate/timings.json: measured data, whose keys name what was measured\n" +
+		"  # renames-history: documentation/verification/*: proofs as they ran\n"))
+	if parseError != nil {
+		test.Fatal(parseError)
+	}
+	if !slices.Equal(policy.History, []string{"go/command/adamic_gate/timings.json", "documentation/verification/*"}) {
+		test.Errorf("the history globs are %q", policy.History)
+	}
+	if len(policy.Rules) != 1 || len(policy.Exemptions) != 0 {
+		test.Errorf("the rules are %v and the exemptions %q, want inert's one rule and none", policy.Rules,
+			policy.Exemptions)
+	}
+	for file, want := range map[string]string{
+		"go/command/adamic_gate/timings.json":   "go/command/adamic_gate/timings.json",
+		"documentation/verification/a/proof.md": "documentation/verification/*",
+		"documentation/records.md":              "",
+	} {
+		if got := policy.HistoryBy(file); got != want {
+			test.Errorf("HistoryBy(%q) = %q, want %q", file, got, want)
+		}
+	}
+	if got := policy.FirstExecutor("go/command/adamic_gate/timings.json"); got != "" {
+		test.Errorf("FirstExecutor of the timings is %q, want none: a history line is no rule", got)
 	}
 }

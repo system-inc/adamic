@@ -429,6 +429,76 @@ func TestABareWordIsNoHit(test *testing.T) {
 	}
 }
 
+// A spelling within a path that opens with ../ is read from its file's folder: from go/command/tool,
+// ../../compiler/native is go's own go/compiler/native, no moved path, and from go/internal/split
+// ../../tests/workers/... is go/tests/workers/..., while from docs ../compiler/native is the moved one. A ./ lead names
+// a path from its file's folder or, as a command run at the root spells it, from the root. A climb out of the tree
+// names nothing of it. Mutant: resolvedLead finds no lead, and go/command/tool's correct climb is a hit.
+func TestARelativeSpellingIsReadFromItsFilesFolder(test *testing.T) {
+	test.Parallel()
+	spellings := []spelling{
+		{oldText: "compiler/native", newText: "go/compiler/native", kind: KindFolder},
+		{oldText: "bench", newText: "go/performance", kind: KindFolder},
+		{oldText: "workers/compute/handler.a", newText: "go/tests/workers/compute/handler.a", kind: KindPath},
+	}
+	for _, example := range []struct {
+		file string
+		text string
+		want string
+	}{
+		{file: "go/command/tool/tool_test.go", text: `filepath.Abs("../../compiler/native/x.go")`, want: ""},
+		{file: "go/command/tool/run.sh", text: "cd ../compiler/native", want: ""},
+		{file: "docs/guide.md", text: "see ../compiler/native/x.go", want: "compiler/native"},
+		{file: "docs/guide.md", text: "see ../bench/game.go", want: "bench"},
+		{file: "docs/guide.md", text: "see compiler/native/x.go", want: "compiler/native"},
+		{file: "scripts/run.sh", text: "go test ./compiler/native/", want: "compiler/native"},
+		{file: "README.md", text: "go test ./compiler/native/", want: "compiler/native"},
+		{file: "README.md", text: "see ../compiler/native", want: ""},
+		{file: "go/performance/run.go", text: `filepath.Join("..", "x", "../bench/x")`, want: ""},
+		{file: "go/internal/split/x_test.go", text: `lowered(t, "../../tests/workers/compute/handler.a")`, want: ""},
+		{file: "docs/guide.md", text: "see ../workers/compute/handler.a", want: "workers/compute/handler.a"},
+	} {
+		hits := lineHits(example.file, grepLine{number: 1, text: example.text}, spellings)
+		var got string
+		if len(hits) == 1 {
+			got = hits[0].Old
+		}
+		if len(hits) > 1 || got != example.want {
+			test.Errorf("%s: %q: hits %v, want one naming %q", example.file, example.text, hits, example.want)
+		}
+	}
+}
+
+// A one-segment folder's hit names the folder or a path the base held under it: bench/game.go and bench/ name the
+// moved bench, and so does Go's ./bench/... pattern, while bench/trees, which the base never held, is another tree's (a
+// benchmark's name in prose), as testing/fstest is Go's own. Mutant: namesHeld holds every path, and bench/trees is a
+// hit.
+func TestAFolderHitNamesAPathTheBaseHeld(test *testing.T) {
+	test.Parallel()
+	readme := fileText(
+		"see bench/game.go",
+		"a third of bench/trees' time",
+		"bench/ holds the suite",
+		"go vet ./bench/...",
+	)
+	game := fileText("package bench", "", "// Game times the game.", "var Game = 1")
+	listing := listed(test,
+		map[string]string{"bench/game.go": game, "bench/notes.md": "notes\n", "README.md": readme},
+		map[string]string{"go/performance/game.go": game, "go/performance/notes.md": "notes\n", "README.md": readme},
+	)
+	wantMoves := []Move{{Old: "bench", New: "go/performance", Folder: true, Pairing: PairingExact}}
+	if !slices.Equal(listing.Moves, wantMoves) {
+		test.Errorf("moves = %v, want %v", listing.Moves, wantMoves)
+	}
+	var lines []int
+	for _, hit := range listing.Hits {
+		lines = append(lines, hit.Line)
+	}
+	if !slices.Equal(lines, []int{1, 3, 4}) {
+		test.Errorf("hits on README.md's lines %v, want 1, 3 and 4\n%v", lines, listing.Hits)
+	}
+}
+
 func TestTestAnchorsAreHitsInTestStringLiteralsOnly(test *testing.T) {
 	test.Parallel()
 	mutants := fileText(

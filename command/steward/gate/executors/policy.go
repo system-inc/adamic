@@ -12,21 +12,30 @@ import (
 // Adamic programs, which no a-check runs for. It is no executor, so an exemption is never a rule.
 const ExemptionWord = "a-check-exempt"
 
+// HistoryPrefix starts a history line of executors.txt, `# renames-history: <glob>: <why>`: a glob of files that name
+// the paths of their day on purpose (a recording of a past tree, measured data, a planted fixture), whose hits verify's
+// Renames step counts and never fails on, and why. The step reads it at the base, so a change can't excuse its own
+// stale names. It is a comment to every other reader of the file (run.py's executorMap, Loom's planner), as an
+// allow-launch line is, so none of them reads it as a rule.
+const HistoryPrefix = "# renames-history:"
+
 // modes are the words a `mode` line of executors.txt may say: enforce and report are coverage's, and guard-reads turns
 // on the reads guard.
 var modes = []string{"enforce", "report", "guard-reads"}
 
-// Policy is what the steps read of an executors.txt: its executor rules and its exemptions, each in file order, and
-// the modes its `mode` lines say.
+// Policy is what the steps read of an executors.txt: its executor rules, its exemptions and its history globs, each in
+// file order, and the modes its `mode` lines say.
 type Policy struct {
 	Rules      []Rule
 	Exemptions []string
+	History    []string
 	Modes      map[string]bool
 }
 
 // Parse reads an executors.txt's content as run.py's executorMap reads it: each line whose first word isn't a
-// comment's #, `mode` or a reads line's `reads` is a rule, its executor and its glob, or an exemption when the
-// executor is ExemptionWord. Allow and allow-launch lines are comments here, read by the checks they are theirs.
+// comment's #, `mode` or a reads line's `reads` is a rule, its executor and its glob, an exemption when the executor
+// is ExemptionWord. A history line (HistoryPrefix) is read for its glob; other comments, allow and allow-launch lines
+// among them, are read by the checks they are theirs.
 //
 // A file that says nothing sure doesn't parse, since the gate then has no policy to judge by and a change can't fix
 // its base's: a rule or exemption line that isn't its word and one glob, which run.py's executorMap crashes on or
@@ -40,6 +49,12 @@ func Parse(content []byte) (Policy, error) {
 		fields := strings.Fields(line)
 		place := fmt.Sprintf("%s:%d", reads_lines.ExecutorsPath, number)
 		switch {
+		case strings.HasPrefix(strings.TrimSpace(line), HistoryPrefix):
+			glob, historyError := historyGlob(strings.TrimSpace(line))
+			if historyError != nil {
+				return Policy{}, fmt.Errorf("%s holds %q, %w", place, strings.TrimSpace(line), historyError)
+			}
+			policy.History = append(policy.History, glob)
 		case len(fields) == 0 || strings.HasPrefix(fields[0], "#") || reads_lines.IsReadsLine(line):
 			// A blank line, a comment, an allow or allow-launch line, or a reads line, none of them a rule.
 		case fields[0] == "mode":
@@ -85,6 +100,18 @@ func Parse(content []byte) (Policy, error) {
 	return policy, nil
 }
 
+// historyGlob is a history line's glob, which must be one word path.Match can read, followed by a colon and why.
+func historyGlob(line string) (string, error) {
+	glob, why, found := strings.Cut(strings.TrimSpace(strings.TrimPrefix(line, HistoryPrefix)), ": ")
+	switch {
+	case !found || glob == "" || strings.ContainsAny(glob, " \t") || strings.TrimSpace(why) == "":
+		return "", fmt.Errorf("not a history line: a history line is `%s <glob>: <why>`", HistoryPrefix)
+	case matchable(glob) != nil:
+		return "", fmt.Errorf("whose glob %q can't be matched: %w", glob, matchable(glob))
+	}
+	return glob, nil
+}
+
 // FirstExecutor is a path's executor: the first rule, in file order, whose glob matches it, as run.py's firstExecutor
 // picks it, and "" when none does.
 func (policy Policy) FirstExecutor(changedPath string) string {
@@ -106,6 +133,16 @@ func (policy Policy) Names(executor string) bool {
 func (policy Policy) ExemptedBy(programPath string) string {
 	for _, glob := range policy.Exemptions {
 		if Match(glob, programPath) {
+			return glob
+		}
+	}
+	return ""
+}
+
+// HistoryBy is the first history glob that matches file, "" when none does.
+func (policy Policy) HistoryBy(file string) string {
+	for _, glob := range policy.History {
+		if Match(glob, file) {
 			return glob
 		}
 	}

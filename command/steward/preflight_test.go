@@ -16,6 +16,7 @@ import (
 	"github.com/system-inc/steward-go/source/steward"
 
 	"github.com/system-inc/adamic/compiler/toolchain"
+	"github.com/system-inc/adamic/internal/reads_lines"
 )
 
 // Each test builds its own repository under its temporary directory, with git's environment from toolchain, which
@@ -233,6 +234,57 @@ func TestRenamesStepPassesWhenNothingNamesAMove(test *testing.T) {
 	if run.exitCode != 0 || len(run.findings) != 0 || len(run.failures) != 0 {
 		test.Errorf("verify exited %d with findings %v and failures %v, want 0 and none\n%s\n%s",
 			run.exitCode, run.findings, run.failures, run.standardOutput, run.standardError)
+	}
+}
+
+// A line in a file the base's executors.txt keeps as history (`# renames-history: <glob>: <why>`) is counted and no
+// finding,
+// since it names the paths of its day on purpose; every other line still fails. The candidate that writes its own
+// history line excuses nothing, since the policy is read at the base. Mutants: historyApart reads the candidate's
+// policy, and the second run passes; it keeps every hit, and recordings/old.txt is a finding in the first.
+func TestRenamesStepCountsTheBasesHistoryAndFailsOnTheRest(test *testing.T) {
+	test.Parallel()
+	step := steward.Step{Name: renamesStep, Phase: report.PhasePreflight, Run: checkRenames}
+	for _, example := range []struct {
+		name        string
+		baseHistory string
+		history     string
+		want        []string
+	}{
+		{
+			name:        "the base keeps it",
+			baseHistory: "# renames-history: recordings/*: runs of their day\n",
+			want:        []string{"README.md:1"},
+		},
+		{
+			name:    "the candidate writes it",
+			history: "# renames-history: recordings/*: runs of their day\n",
+			want:    []string{"README.md:1", "recordings/old.txt:1"},
+		},
+	} {
+		repository := newChangeRepository(test)
+		base := repository.commit(map[string]string{
+			"tools/run.sh":            "echo run\n",
+			"README.md":               "Run tools/run.sh first.\n",
+			"recordings/old.txt":      "ran tools/run.sh\n",
+			reads_lines.ExecutorsPath: "inert *.md\n" + example.baseHistory,
+		})
+		candidate := repository.commit(map[string]string{
+			"scripts/run.sh":          "echo run\n",
+			reads_lines.ExecutorsPath: "inert *.md\n" + example.baseHistory + example.history,
+		}, "tools/run.sh")
+		run := verifyStep(test, repository.directory, step, map[string]string{
+			steward.VariableBase:      base,
+			steward.VariableCandidate: candidate,
+		})
+		if places := findingPlaces(run.findings); run.exitCode != 1 || !slices.Equal(places, example.want) {
+			test.Errorf("%s: verify exited %d with findings at %v, want 1 and %v\n%s\n%s", example.name, run.exitCode,
+				places, example.want, run.standardOutput, run.standardError)
+		}
+		counted := strings.Contains(run.standardOutput, "1 of them in files the base's")
+		if counted != (example.baseHistory != "") {
+			test.Errorf("%s: the step's output counts the history as %t\n%s", example.name, counted, run.standardOutput)
+		}
 	}
 }
 
