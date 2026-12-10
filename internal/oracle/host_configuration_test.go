@@ -9,6 +9,9 @@ import (
 	"strings"
 	"syscall"
 	"testing"
+
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 func TestHostConfigurationOracleReaders(test *testing.T) {
@@ -100,12 +103,13 @@ func TestHostConfigurationOracleReaders(test *testing.T) {
 				if mode == "selected" {
 					selected = stub
 				}
-				command := exec.Command(
+				command := exec.CommandContext(
+					test.Context(),
 					binary,
-					"-test.run=^TestHostConfigurationOracleReaders$",
-					"-test.count=1",
-					"-test.v",
-					"-test.timeout=30s",
+					append(
+						[]string{"-test.run=^TestHostConfigurationOracleReaders$", "-test.count=1", "-test.v"},
+						test_deadline.ChildTimeout(test)...,
+					)...,
 				)
 				command.Env = append(
 					os.Environ(),
@@ -116,7 +120,8 @@ func TestHostConfigurationOracleReaders(test *testing.T) {
 				if writeError := os.WriteFile(calls, nil, 0o600); writeError != nil {
 					test.Fatal(writeError)
 				}
-				out, combinedOutputError := command.CombinedOutput()
+				stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
+				out := append(stdout, stderr...)
 				test.Logf("%s", out)
 				if mode == "unset" || mode == "selected" {
 					for _, backend := range []string{"native"} {
@@ -145,24 +150,24 @@ func TestHostConfigurationOracleReaders(test *testing.T) {
 				}
 				switch mode {
 				case "unset":
-					if combinedOutputError != nil || !strings.Contains(
+					if captureError != nil || !strings.Contains(
 						string(out),
 						"needs node-without-inspector; set ADAMIC_HOST_NODE_WITHOUT_INSPECTOR",
 					) || !strings.Contains(string(out), "--- SKIP:") {
-						test.Fatalf("want named skip: %v\n%s", combinedOutputError, out)
+						test.Fatalf("want named skip: %v\n%s", captureError, out)
 					}
 				case "selected":
-					if combinedOutputError != nil || strings.Contains(string(out), "--- SKIP:") {
-						test.Fatalf("want selected-Node pass: %v\n%s", combinedOutputError, out)
+					if captureError != nil || strings.Contains(string(out), "--- SKIP:") {
+						test.Fatalf("want selected-Node pass: %v\n%s", captureError, out)
 					}
 				case "wrong-recorded":
-					if combinedOutputError == nil ||
+					if captureError == nil ||
 						!strings.Contains(string(out), "--- FAIL: TestHostConfigurationOracleReaders/native") {
-						test.Fatalf("recorded bytes mismatch not caught natively: %v\n%s", combinedOutputError, out)
+						test.Fatalf("recorded bytes mismatch not caught natively: %v\n%s", captureError, out)
 					}
 				case "unknown":
-					if combinedOutputError == nil || !strings.Contains(string(out), "unknown host configuration") {
-						test.Fatalf("want unknown-name failure: %v\n%s", combinedOutputError, out)
+					if captureError == nil || !strings.Contains(string(out), "unknown host configuration") {
+						test.Fatalf("want unknown-name failure: %v\n%s", captureError, out)
 					}
 				}
 			})

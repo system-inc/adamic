@@ -13,6 +13,8 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 	"github.com/system-inc/adamic/testing/test_guard"
 )
 
@@ -479,22 +481,28 @@ func TestUnicodeNodeStridePlantedFailure(test *testing.T) {
 // many Node shards at once as this test's share of the unit's CPUs (test_guard.Share).
 func runUnicodeShardPlant(test *testing.T, plant, run, bad, failedShard, passedRange string) {
 	test.Helper()
-	command := exec.Command(
+	command := exec.CommandContext(
+		test.Context(),
 		unicodeShardPlantBinary(test, plant),
-		"-test.count=1",
-		"-test.parallel="+strconv.Itoa(test_guard.Share()),
-		"-test.timeout=75s",
-		"-test.run",
-		run,
-		"-test.v",
+		append(
+			[]string{
+				"-test.count=1",
+				"-test.parallel=" + strconv.Itoa(test_guard.Share()),
+				"-test.run",
+				run,
+				"-test.v",
+			},
+			test_deadline.ChildTimeout(test)...,
+		)...,
 	)
-	output, combinedOutputError := command.CombinedOutput()
-	if combinedOutputError == nil ||
+	stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
+	output := append(stdout, stderr...)
+	if captureError == nil ||
 		bytes.Contains(output, []byte("build failed")) ||
 		!bytes.Contains(output, []byte(bad)) ||
 		!bytes.Contains(output, []byte("--- FAIL: "+failedShard)) ||
 		!bytes.Contains(output, []byte("--- PASS: "+passedRange+" (")) {
-		test.Fatalf("plant did not fail only its Node shard: %v %s", combinedOutputError, output)
+		test.Fatalf("plant did not fail only its Node shard: %v %s", captureError, output)
 	}
 	if strings.HasPrefix(bad, "BAD GROUP") &&
 		(!bytes.Contains(output, []byte("EXTRA 61 MISSING")) || bytes.Count(output, []byte("BAD GROUP")) != 1) {

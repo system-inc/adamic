@@ -17,6 +17,7 @@ import (
 	"github.com/system-inc/adamic/compiler/javascript"
 	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 	"strings"
 	"testing"
 
@@ -367,10 +368,12 @@ func moveDeterminism(test *testing.T) string {
 		binary := build_cache.AdamicBuiltElsewhere(test)
 		// Independent processes need no ordering. Run both on this product's CPU
 		// share so two quadratic lowerings do not consume two leaf budgets.
+		// The emissions are bounded by the test's own deadline, less test_deadline's teardown to report, never a
+		// wall-clock minute: two quadratic lowerings of objects.a take about 40 s together untraced, so a traced or
+		// loaded box can pass a minute without being wrong (#d0bzeyh).
 		emissions := make(chan emitted, 2)
 		killed := make(chan bool, 2)
-		emissionContext, cancel := moveEmissionContext(test)
-		defer cancel()
+		emissionContext := test_deadline.Context(test)
 		for range 2 {
 			go func() {
 				result, deadline := emitWithin(emissionContext, binary, moveObjectsPath)
@@ -397,16 +400,6 @@ func moveDeterminism(test *testing.T) string {
 		}
 		return os.WriteFile(filepath.Join(directory, "program.c"), first.output, 0o600)
 	})
-}
-
-// The emissions are bounded by the product's own share (its test deadline, less time to report),
-// not emit's wall-clock minute: two quadratic lowerings of objects.a take about 40 s together
-// untraced, so a traced or loaded box can pass a minute without being wrong (#d0bzeyh).
-func moveEmissionContext(test *testing.T) (context.Context, context.CancelFunc) {
-	if deadline, ok := test.Deadline(); ok {
-		return context.WithDeadline(context.Background(), deadline.Add(-10*time.Second))
-	}
-	return context.WithTimeout(context.Background(), 10*time.Minute)
 }
 
 // emitWithin is emit under callerContext, and says whether its deadline killed the process group,

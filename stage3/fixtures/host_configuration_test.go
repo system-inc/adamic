@@ -8,6 +8,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 func TestHostConfigurationFixtureReaders(test *testing.T) {
@@ -124,31 +127,32 @@ func TestHostConfigurationFixtureReaders(test *testing.T) {
 				}
 				arguments := append(
 					[]string{"-test.run=" + selector, "-test.count=1", "-test.v", "-fixtures=" + root},
-					childTestTimeout(test)...,
+					test_deadline.ChildTimeout(test)...,
 				)
-				command := exec.Command(executable, arguments...)
+				command := exec.CommandContext(test.Context(), executable, arguments...)
 				selected := ""
 				if mode == "selected" {
 					selected = stub
 				}
 				command.Env = append(os.Environ(), "ADAMIC_HOST_NODE_WITHOUT_INSPECTOR="+selected)
-				out, combinedOutputError := command.CombinedOutput()
+				stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
+				out := append(stdout, stderr...)
 				test.Logf("%s", out)
 				if mode == "wrong-recorded" {
-					if combinedOutputError == nil ||
+					if captureError == nil ||
 						!strings.Contains(string(out), "--- FAIL: TestFixturesHost/host/configuration.a/native") {
-						test.Fatalf("recorded bytes mismatch wasn't caught: %v\n%s", combinedOutputError, out)
+						test.Fatalf("recorded bytes mismatch wasn't caught: %v\n%s", captureError, out)
 					}
 					return
 				}
 				if mode == "unknown" {
-					if combinedOutputError == nil || !strings.Contains(string(out), "unknown host configuration") {
-						test.Fatalf("want unknown-name failure: %v\n%s", combinedOutputError, out)
+					if captureError == nil || !strings.Contains(string(out), "unknown host configuration") {
+						test.Fatalf("want unknown-name failure: %v\n%s", captureError, out)
 					}
 					return
 				}
-				if combinedOutputError != nil {
-					test.Fatalf("configured reader: %v\n%s", combinedOutputError, out)
+				if captureError != nil {
+					test.Fatalf("configured reader: %v\n%s", captureError, out)
 				}
 				if reader == "execute" {
 					for _, backend := range []string{"native", "stage0"} {

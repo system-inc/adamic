@@ -9,6 +9,8 @@ import (
 	"os/exec"
 
 	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 	"regexp"
 	"testing"
 )
@@ -100,19 +102,22 @@ func runRuntimeReferenceMutant(test *testing.T, index int) {
 		test.Fatal(checkRuntimeReferenceMutantCoverageError)
 	}
 	mutant := mutants[index]
-	command := exec.Command(
+	command := exec.CommandContext(
+		test.Context(),
 		runtimeReferenceMutantProduct(test, index),
-		"-test.run=^TestRuntimeReferenceNode$",
-		"-test.count=1",
-		"-test.timeout=90s",
+		append(
+			[]string{"-test.run=^TestRuntimeReferenceNode$", "-test.count=1"},
+			test_deadline.ChildTimeout(test)...,
+		)...,
 	)
-	output, combinedOutputError := command.CombinedOutput()
-	if combinedOutputError == nil {
+	stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
+	output := append(stdout, stderr...)
+	if captureError == nil {
 		test.Fatal("mutant survived")
 	}
 	if bytes.Contains(output, []byte("build failed")) ||
 		!bytes.Contains(output, []byte("--- FAIL: TestRuntimeReferenceNode")) {
-		test.Fatalf("mutant did not reach its assertion: %v %s", combinedOutputError, output)
+		test.Fatalf("mutant did not reach its assertion: %v %s", captureError, output)
 	}
 	test.Logf("caught %s: %s", mutant.name, output)
 }

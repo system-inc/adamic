@@ -1,14 +1,15 @@
 package oracle
 
 import (
-	"context"
 	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
+
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 const hostStatusProbeInput = "ADAMIC_HOST_STATUS_MUTANT_INPUT"
@@ -99,20 +100,20 @@ func TestOracleHostStatusMutants(test *testing.T) {
 					test.Fatal(writeError)
 				}
 			}
-			timeoutContext, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-			defer cancel()
 			command := exec.CommandContext(
-				timeoutContext,
+				test.Context(),
 				binary,
-				"-test.run=^TestOracleHostStatusMutants$",
-				"-test.v",
-				"-test.count=1",
-				"-test.timeout=20s",
+				append(
+					[]string{"-test.run=^TestOracleHostStatusMutants$", "-test.v", "-test.count=1"},
+					test_deadline.ChildTimeout(test)...,
+				)...,
 			)
 			command.Env = append(os.Environ(), hostStatusProbeInput+"="+input)
-			output, runError := command.CombinedOutput()
-			if timeoutContext.Err() != nil {
-				test.Fatalf("status probe exceeded 20s: %v\n%s", timeoutContext.Err(), output)
+			teardownContext := test_deadline.Context(test)
+			stdout, stderr, runError := child_guard.Capture(teardownContext, command)
+			output := append(stdout, stderr...)
+			if teardownContext.Err() != nil {
+				test.Fatalf("status probe killed at the test's teardown: %v\n%s", teardownContext.Err(), output)
 			}
 			if want == "" {
 				if runError != nil || !strings.Contains(string(output), "stage=Refused") {

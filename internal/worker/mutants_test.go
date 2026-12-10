@@ -12,6 +12,8 @@ import (
 
 	"github.com/system-inc/adamic/compiler/build_cache"
 	"github.com/system-inc/adamic/compiler/toolchain"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 type workerMutation struct{ name, file, before, after, check, witness string }
@@ -150,10 +152,7 @@ func runWorkerMutant(test *testing.T, mutant workerMutation) {
 func mutantCheck(test *testing.T, mutant *workerMutation, check string) ([]byte, error) {
 	test.Helper()
 	binary := workerTestProduct(test, mutant, false)
-	command := toolchain.CommandContextIn(
-		test.Context(),
-		"",
-		"go",
+	arguments := []string{
 		"tool",
 		"test2json",
 		"-t",
@@ -163,8 +162,13 @@ func mutantCheck(test *testing.T, mutant *workerMutation, check string) ([]byte,
 		"-test.v=test2json",
 		"-test.count=1",
 		"-test.parallel=1",
-		"-test.timeout=20s",
-		"-test.run=^"+strings.ReplaceAll(check, "/", "$/^")+"$",
+		"-test.run=^" + strings.ReplaceAll(check, "/", "$/^") + "$",
+	}
+	command := toolchain.CommandContextIn(
+		test.Context(),
+		"",
+		"go",
+		append(arguments, test_deadline.ChildTimeout(test)...)...,
 	)
 	name := ""
 	if mutant != nil {
@@ -174,7 +178,8 @@ func mutantCheck(test *testing.T, mutant *workerMutation, check string) ([]byte,
 	// precomputed input index or sandbox settings needed by the test process.
 	command.Env = append(os.Environ(), command.Env...)
 	command.Env = append(command.Env, "ADAMIC_WORKER_TEST_MUTATION="+name)
-	return command.CombinedOutput()
+	stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
+	return append(stdout, stderr...), captureError
 }
 
 func assertMutantCaught(test *testing.T, report []byte, mutantCheckError error, check, witness string) {

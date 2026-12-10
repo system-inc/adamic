@@ -14,6 +14,7 @@ import (
 	"github.com/system-inc/adamic/compiler/native"
 	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/internal/leak_check"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 var recordUnionNullMutant = flag.Bool("record-union-null-mutant", false, "run the throwaway null-pointer record store")
@@ -164,10 +165,10 @@ func TestRecordUnionSlotsNullPointerMutant(test *testing.T) {
 	got := execute(
 		test,
 		os.Args[0],
-		"-test.run=^TestRecordUnionSlotsNull$",
-		"-test.v",
-		"-test.timeout=30s",
-		"-record-union-null-mutant",
+		append(
+			[]string{"-test.run=^TestRecordUnionSlotsNull$", "-test.v", "-record-union-null-mutant"},
+			test_deadline.ChildTimeout(test)...,
+		)...,
 	)
 	if got.exitCode == 0 ||
 		!bytes.Contains(got.stdout, []byte("--- FAIL: TestRecordUnionSlotsNull")) ||

@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 func TestTransformedNodeRunnerGuardHook(test *testing.T) {
@@ -110,9 +112,10 @@ func requireNodeRunnerModeFatal(test *testing.T, source string) {
 		test.TempDir(),
 		[]string{"ADAMIC_NODE_RUNNER_MODE_SOURCE=" + source},
 		os.Args[0],
-		"-test.run=^TestNodeRunnerModeGuardHook$",
-		"-test.count=1",
-		"-test.timeout=85s",
+		append(
+			[]string{"-test.run=^TestNodeRunnerModeGuardHook$", "-test.count=1"},
+			test_deadline.ChildTimeout(test)...,
+		)...,
 	)
 	if result.Exit != 1 ||
 		!strings.Contains(result.Stdout+result.Stderr, "source Node runner changed: review the transform-mode hook") {

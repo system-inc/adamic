@@ -13,6 +13,8 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // Each 1,000-text case interleaves 250 original texts from each schema. Thus
@@ -108,16 +110,17 @@ func catchWorkerJsonPlantedCase(test *testing.T, family string) {
 	command := exec.CommandContext(
 		test.Context(),
 		executable,
-		"-test.run=^"+family+"_[0-9]+$",
-		"-test.v",
-		"-test.parallel=4",
-		"-test.timeout=60s",
+		append(
+			[]string{"-test.run=^" + family + "_[0-9]+$", "-test.v", "-test.parallel=4"},
+			test_deadline.ChildTimeout(test)...,
+		)...,
 	)
 	command.Env = append(os.Environ(), workerJsonProbeVariable+"="+family+"="+key)
-	output, combinedOutputError := command.CombinedOutput()
+	stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
+	output := append(stdout, stderr...)
 	owner := familyCaseName(family, key)
 	failed := regexp.MustCompile(`(?m)^--- FAIL: (`+family+`_[0-9]+) `).FindAllSubmatch(output, -1)
-	if combinedOutputError == nil ||
+	if captureError == nil ||
 		len(failed) != 1 ||
 		string(failed[0][1]) != owner ||
 		!bytes.Contains(output, []byte("--- FAIL: "+owner+"/"+key+" ")) ||
@@ -126,7 +129,7 @@ func catchWorkerJsonPlantedCase(test *testing.T, family string) {
 			"planted wrong case must fail exactly %s/%s with native disagreement: %v\n%s",
 			owner,
 			key,
-			combinedOutputError,
+			captureError,
 			output,
 		)
 	}

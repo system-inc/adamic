@@ -3,6 +3,7 @@ package test_deadline
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 )
@@ -83,4 +84,47 @@ func TestTheTeardownContextFollowsThisBinarysDeadline(test *testing.T) {
 		)
 	}
 	test.Logf("the binary's deadline %v, the children's %v", deadline, got)
+}
+
+// A child test binary's alarm is the teardown context's end, read at the moment ChildTimeout asks: the time it gives,
+// from any instant the call could have read the clock, lands exactly there. A fixed clock in its place turned a loaded
+// box's slow child red for the box's reason (#q89xaef).
+func TestTheChildTimeoutEndsWhenTheTeardownContextDoes(test *testing.T) {
+	test.Parallel()
+	deadline := time.Now().Add(time.Hour)
+	before := time.Now()
+	arguments := ChildTimeout(&deadlinedTest{context: context.Background(), deadline: deadline, hasDeadline: true})
+	after := time.Now()
+	value, found := strings.CutPrefix(strings.Join(arguments, " "), "-test.timeout=")
+	if len(arguments) != 1 || !found {
+		test.Fatalf("want one -test.timeout flag, got %q", arguments)
+	}
+	child, parseDurationError := time.ParseDuration(value)
+	if parseDurationError != nil {
+		test.Fatal(parseDurationError)
+	}
+	ends := deadline.Add(-Teardown)
+	if before.Add(child).After(ends) || after.Add(child).Before(ends) {
+		test.Fatalf(
+			"the child's %v, read between %v and %v, doesn't end at the teardown context's %v",
+			child,
+			before,
+			after,
+			ends,
+		)
+	}
+	test.Logf("deadline %v, the child's alarm %v from the call", deadline, child)
+}
+
+// With no deadline the child gets no flag and runs unbounded, as its parent does; with less than a second left before
+// the teardown it gets a second, never the zero a test binary reads as no deadline.
+func TestTheChildTimeoutWithoutADeadlineOrTimeIsNoneOrASecond(test *testing.T) {
+	test.Parallel()
+	if arguments := ChildTimeout(&deadlinedTest{context: context.Background()}); arguments != nil {
+		test.Fatalf("with no deadline ChildTimeout gave %q, want no flag", arguments)
+	}
+	spent := &deadlinedTest{context: context.Background(), deadline: time.Now().Add(Teardown), hasDeadline: true}
+	if arguments := ChildTimeout(spent); len(arguments) != 1 || arguments[0] != "-test.timeout=1s" {
+		test.Fatalf("with the teardown already reached ChildTimeout gave %q, want -test.timeout=1s", arguments)
+	}
 }

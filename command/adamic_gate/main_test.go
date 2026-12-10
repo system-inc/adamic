@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -10,6 +11,8 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // Ask Go itself which tests ran. A regex-only check would miss Go's slash splitting rules. The probe
@@ -31,24 +34,28 @@ func TestAnchoredSelectors(test *testing.T) {
 		if createError != nil {
 			test.Fatal(createError)
 		}
-		command := exec.Command(
+		command := exec.CommandContext(
+			test.Context(),
 			test2json,
-			"-t",
-			"-p",
-			"selectorprobe",
-			probe,
-			"-test.v=test2json",
-			"-test.timeout=90s",
-			"-test.count=1",
-			"-test.run="+pattern,
+			append(
+				[]string{
+					"-t",
+					"-p",
+					"selectorprobe",
+					probe,
+					"-test.v=test2json",
+					"-test.count=1",
+					"-test.run=" + pattern,
+				},
+				test_deadline.ChildTimeout(test)...,
+			)...,
 		)
 		command.Dir = filepath.Dir(probe)
-		command.Stdout = file
-		command.Stderr = file
-		runError := command.Run()
+		var stderr bytes.Buffer
+		runError := child_guard.CaptureTo(test_deadline.Context(test), command, file, &stderr)
 		closeError := file.Close()
 		if runError != nil {
-			test.Fatal(runError)
+			test.Fatalf("%v\n%s", runError, stderr.String())
 		}
 		if closeError != nil {
 			test.Fatal(closeError)

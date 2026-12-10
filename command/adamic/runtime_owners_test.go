@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"encoding/json"
 	"go/ast"
 	"go/parser"
@@ -13,13 +12,14 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/command/adamic/tree_walk"
 	"github.com/system-inc/adamic/compiler/build_cache"
 	"github.com/system-inc/adamic/compiler/native/runtime_products"
 	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/internal/wasitest"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // There is one builder package per native-runtime name key this package reads.
@@ -174,14 +174,13 @@ func TestCommandRuntimeProductsWaitForOwners(test *testing.T) {
 // BuiltElsewhere with Product, adding a second builder of Loom's a33c0b598f8a key.
 func TestSharedCommandRuntimeCannotBuildItsOwnersArchive(test *testing.T) {
 	test.Parallel()
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 45*time.Second)
-	defer cancel()
 	command := exec.CommandContext(
-		timeoutContext,
+		test.Context(),
 		os.Args[0],
-		"-test.run=^TestProduct_CommandRuntimeSanitized$",
-		"-test.timeout=40s",
-		"-test.v",
+		append(
+			[]string{"-test.run=^TestProduct_CommandRuntimeSanitized$", "-test.v"},
+			test_deadline.ChildTimeout(test)...,
+		)...,
 	)
 	command.Env = append(
 		os.Environ(),
@@ -190,13 +189,14 @@ func TestSharedCommandRuntimeCannotBuildItsOwnersArchive(test *testing.T) {
 		"ADAMIC_BUILD_CACHE=",
 		"ADAMIC_BUILD_STORE=off",
 	)
-	output, combinedOutputError := command.CombinedOutput()
-	if combinedOutputError == nil ||
+	stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
+	output := append(stdout, stderr...)
+	if captureError == nil ||
 		!strings.Contains(string(output), "internal/oracle TestProduct_NativeRuntimesSanitized0's to build") ||
 		!strings.Contains(string(output), "is this test in the tree's product order after it?") {
 		test.Fatalf(
 			"a shared runtime product must fail for its missing owner, never build: %v\n%s",
-			combinedOutputError,
+			captureError,
 			output,
 		)
 	}

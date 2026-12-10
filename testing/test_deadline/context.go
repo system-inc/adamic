@@ -33,3 +33,17 @@ func Context(test Deadlined) context.Context {
 	test.Cleanup(cancel)
 	return teardownContext
 }
+
+// ChildTimeout is the -test.timeout for a child test binary this test runs under Context: the time left until Context
+// ends, so the child's own Context kills its children's groups Teardown before this test kills the child's, and the
+// child's alarm comes no later than that kill. A fixed clock in its place is a guess at the slowest box (#q89xaef).
+// With no deadline it is no flag, and the child runs unbounded as this test does. Less than a second left gives a
+// second, never a zero, which the child would read as no deadline at all.
+func ChildTimeout(test Deadlined) []string {
+	deadline, ok := test.Deadline()
+	if !ok {
+		return nil
+	}
+	remaining := max(time.Until(deadline.Add(-Teardown)), time.Second)
+	return []string{"-test.timeout=" + remaining.String()}
+}

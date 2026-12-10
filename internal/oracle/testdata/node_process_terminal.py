@@ -60,17 +60,15 @@ if kind == 'tty':
             pieces.append(piece)
     reading = threading.Thread(target=drain_terminal)
     reading.start()
-output, error = child.communicate(timeout=15)
+# No wait here has a clock: the Go test runs this script in a process group of its own and kills the group, child and
+# all, when the test ends or before go test's alarm, so a hang is the test's red, never a timeout of ours.
+output, error = child.communicate()
 if kind == 'backpressure':
     destination.close()
     reading.join()
-    if reading.is_alive():
-        raise RuntimeError('pipe reader did not finish')
     output = b''.join(pieces)
 elif kind == 'tty':
     reading.join()
-    if reading.is_alive():
-        raise RuntimeError('terminal reader did not finish')
     output = b''.join(pieces)
     os.close(master)
 elif kind == 'file':

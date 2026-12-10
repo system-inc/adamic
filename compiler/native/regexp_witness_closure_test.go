@@ -17,6 +17,8 @@ import (
 	"github.com/system-inc/adamic/compiler/build_cache"
 	"github.com/system-inc/adamic/compiler/native_runtime"
 	"github.com/system-inc/adamic/compiler/toolchain"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 var regexpClosureMutant = flag.String("regexp-witness-closure-mutant", "", "throwaway RegExp witness closure mutation")
@@ -434,19 +436,25 @@ func regexpWitnessClosureMutant(test *testing.T, name string) {
 		if one.Name != name {
 			continue
 		}
-		command := exec.Command(
+		command := exec.CommandContext(
+			test.Context(),
 			os.Args[0],
-			"-test.run=^"+one.Test+"$",
-			"-test.count=1",
-			"-test.timeout=15s",
-			"-test.v",
-			"-regexp-witness-closure-mutant="+name,
+			append(
+				[]string{
+					"-test.run=^" + one.Test + "$",
+					"-test.count=1",
+					"-test.v",
+					"-regexp-witness-closure-mutant=" + name,
+				},
+				test_deadline.ChildTimeout(test)...,
+			)...,
 		)
-		output, combinedOutputError := command.CombinedOutput()
-		if combinedOutputError == nil ||
+		stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
+		output := append(stdout, stderr...)
+		if captureError == nil ||
 			!strings.Contains(string(output), one.Diagnostic) ||
 			!strings.Contains(string(output), "--- FAIL: "+one.Test) {
-			test.Fatalf("closure mutant %s must fail its own test by name: %v\n%s", name, combinedOutputError, output)
+			test.Fatalf("closure mutant %s must fail its own test by name: %v\n%s", name, captureError, output)
 		}
 		test.Logf("%s", output)
 		return

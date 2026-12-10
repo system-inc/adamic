@@ -86,17 +86,19 @@ func TestHostConfigurationReaderUsesDeclaredNode(test *testing.T) {
 		if writeError := os.WriteFile(input, raw, 0o600); writeError != nil {
 			test.Fatal(writeError)
 		}
-		command := exec.Command(
+		command := exec.CommandContext(
+			test.Context(),
 			binary,
-			"-test.run=^TestHostConfigurationReaderUsesDeclaredNode$",
-			"-test.count=1",
-			"-test.v",
-			"-test.timeout=15s",
+			append(
+				[]string{"-test.run=^TestHostConfigurationReaderUsesDeclaredNode$", "-test.count=1", "-test.v"},
+				test_deadline.ChildTimeout(test)...,
+			)...,
 		)
 		command.Env = append(os.Environ(), "ADAMIC_HOST_CONFIGURATION_PROBE="+input, switchName+"="+selected)
-		out, combinedOutputError := command.CombinedOutput()
+		stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
+		out := append(stdout, stderr...)
 		test.Logf("%s: %s", label, out)
-		return string(out), combinedOutputError
+		return string(out), captureError
 	}
 	// A stock-Node launcher labels the test input, not an inspector implementation.
 	// Removing the field selects stock Node and the real byte comparison must fail.

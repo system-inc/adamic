@@ -1,16 +1,16 @@
 package load
 
 import (
-	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 	"testing/fstest"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // givenNode reports whether a program was built with Node's declarations: whether it holds the Node prelude, which Load
@@ -233,22 +233,23 @@ func TestNodeLibraryRequireMutant(test *testing.T) {
 	// Run the declared product with its require branch disabled. The independent
 	// checker fixture must fail with TS2591.
 	binary := nodeLibraryRequireMutant(test)
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 45*time.Second)
-	defer cancel()
 	command := exec.CommandContext(
-		timeoutContext,
+		test.Context(),
 		binary,
-		"-test.run=^TestNodeLibraryLazyRequire$",
-		"-test.count=1",
-		"-test.timeout=30s",
-		"-test.v",
+		append(
+			[]string{"-test.run=^TestNodeLibraryLazyRequire$", "-test.count=1", "-test.v"},
+			test_deadline.ChildTimeout(test)...,
+		)...,
 	)
-	output, combinedOutputError := command.CombinedOutput()
-	if timeoutContext.Err() != nil ||
-		combinedOutputError == nil ||
+	teardownContext := test_deadline.Context(test)
+	stdout, stderr, captureError := child_guard.Capture(teardownContext, command)
+	output := append(stdout, stderr...)
+	// A child the teardown killed caught nothing, whatever it wrote before.
+	if teardownContext.Err() != nil ||
+		captureError == nil ||
 		!strings.Contains(string(output), "TS2591") ||
 		!strings.Contains(string(output), "FAIL: TestNodeLibraryLazyRequire") {
-		test.Fatalf("require mutant must fail the real checker with TS2591: %v\n%s", combinedOutputError, output)
+		test.Fatalf("require mutant must fail the real checker with TS2591: %v\n%s", captureError, output)
 	}
 }
 

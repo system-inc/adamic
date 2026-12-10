@@ -21,19 +21,30 @@ with tempfile.TemporaryDirectory(prefix='node-process-barrier-') as barrier_dire
                              stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                              stderr=subprocess.PIPE, env=environment)
     output, error = [], []
-    ready = threading.Event()
+    # settled is set once stdout's first six bytes are in or it reached EOF before them, so the wait for it has an event
+    # either way, and announced says whether they were the ready line. No wait here has a clock: the Go test runs this
+    # script in a process group of its own and kills the group, child and all, when the test ends or before go test's
+    # alarm.
+    announced = threading.Event()
+    settled = threading.Event()
 
     def drain(stream, pieces, announce=False):
         prefix = b''
-        while True:
-            part = os.read(stream.fileno(), 65536)
-            if not part:
-                return
-            pieces.append(part)
-            if announce and not ready.is_set():
-                prefix = (prefix + part)[:6]
-                if prefix == b'ready\n':
-                    ready.set()
+        try:
+            while True:
+                part = os.read(stream.fileno(), 65536)
+                if not part:
+                    return
+                pieces.append(part)
+                if announce and not settled.is_set():
+                    prefix = (prefix + part)[:6]
+                    if prefix == b'ready\n':
+                        announced.set()
+                    if len(prefix) == 6:
+                        settled.set()
+        finally:
+            if announce:
+                settled.set()
 
     # One reader owns each pipe from start to EOF. Mixing buffered readline with
     # communicate loses read-ahead bytes; draining live also handles async output.
@@ -43,7 +54,8 @@ with tempfile.TemporaryDirectory(prefix='node-process-barrier-') as barrier_dire
         reader.start()
     writer = None
     try:
-        if not ready.wait(timeout=15):
+        settled.wait()
+        if not announced.is_set():
             raise RuntimeError('child did not announce ready')
         os.rmdir(working)
         while writer is None:
@@ -58,17 +70,15 @@ with tempfile.TemporaryDirectory(prefix='node-process-barrier-') as barrier_dire
         os.write(writer, b'continue')
         os.close(writer)
         writer = None
-        child.wait(timeout=15)
+        child.wait()
     finally:
         if writer is not None:
             os.close(writer)
         if child.poll() is None:
             child.kill()
-        child.wait(timeout=15)
+        child.wait()
         for reader in readers:
             reader.join()
-            if reader.is_alive():
-                raise RuntimeError('child output did not reach EOF')
         child.stdout.close()
         child.stderr.close()
         if os.path.isdir(working):

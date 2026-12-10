@@ -48,16 +48,16 @@ with tempfile.TemporaryFile() as output, tempfile.TemporaryFile() as errors:
 
         thread = threading.Thread(target=drain)
         thread.start()
+    # No wait here has a clock: the Go test runs this script in a process group of its own and kills the group, child
+    # and all, when the test ends or before go test's alarm, so a hang is the test's red, never a timeout of ours.
     try:
-        child.wait(timeout=15)
+        child.wait()
     finally:
         if child.poll() is None:
             child.kill()
-            child.wait(timeout=15)
+            child.wait()
         if reader is not None:
-            thread.join(timeout=5)
-            if thread.is_alive():
-                raise RuntimeError("pipe reader did not finish")
+            thread.join()
     output.seek(0)
     errors.seek(0)
     landed = b"".join(pieces) if destination == "pipe" else output.read()

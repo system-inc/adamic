@@ -1,17 +1,17 @@
 package oracle
 
 import (
-	"context"
 	"encoding/gob"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/build_cache"
 	"github.com/system-inc/adamic/compiler/ir"
 	"github.com/system-inc/adamic/compiler/native"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 func hostBindingProcessOracleLower(test testing.TB) string {
@@ -30,19 +30,21 @@ func hostBindingTypedProcessAgrees(test *testing.T, of string) {
 	test.Helper()
 	output := filepath.Join(test.TempDir(), "program.gob")
 	lowerBinary := hostBindingProcessOracleLower(test)
-	timeoutContext, cancel := context.WithTimeout(test.Context(), 900*time.Second)
-	defer cancel()
 	command := exec.CommandContext(
-		timeoutContext,
+		test.Context(),
 		lowerBinary,
-		"-test.run=^TestHostBindingProcessOracleIr$",
-		"-test.count=1",
-		"-test.timeout=900s",
+		append(
+			[]string{"-test.run=^TestHostBindingProcessOracleIr$", "-test.count=1"},
+			test_deadline.ChildTimeout(test)...,
+		)...,
 	)
 	command.Dir = filepath.Join(repository, "compiler", "lower")
 	command.Env = append(os.Environ(), "ADAMIC_PROCESS_ORACLE_TYPE="+of, "ADAMIC_PROCESS_ORACLE_IR="+output)
-	if log, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
-		test.Fatalf("typed-row builder: %v\n%s", combinedOutputError, log)
+	if stdout, stderr, captureError := child_guard.Capture(
+		test_deadline.Context(test),
+		command,
+	); captureError != nil {
+		test.Fatalf("typed-row builder: %v\n%s%s", captureError, stdout, stderr)
 	}
 	file, openError := os.Open(output)
 	if openError != nil {
