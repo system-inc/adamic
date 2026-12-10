@@ -108,7 +108,7 @@ func TestIntersectionViewsStopAtTheRead(test *testing.T) {
 }
 
 // The four stops are negative witnesses of the checked_boundary form (#qqvq6n7), listed in
-// cloud/admission-corpus/negative-witnesses.json, and each one's repair, which stores what the view
+// tests/admission/negative-witnesses.json, and each one's repair, which stores what the view
 // says the field holds, agrees with Node natively, sanitized and on JavaScript.
 func TestIntersectionViewWitnessRepairsAgreeWithNode(test *testing.T) {
 	test.Parallel()

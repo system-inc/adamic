@@ -112,7 +112,7 @@ func TestViewLogicalWritesStopAsTheirPlainTwinsDo(test *testing.T) {
 }
 
 // The four stops are ruled negative witnesses (#995z2fa, Adamic, Oct 25), listed in
-// cloud/admission-corpus/negative-witnesses.json, and each one's repair, which stores a value of the
+// tests/admission/negative-witnesses.json, and each one's repair, which stores a value of the
 // declared type, agrees with Node natively, sanitized and on JavaScript.
 func TestViewLogicalWriteWitnessRepairsAgreeWithNode(test *testing.T) {
 	test.Parallel()

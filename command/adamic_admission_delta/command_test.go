@@ -86,11 +86,11 @@ func commandFixture(test *testing.T) (string, string, string, string) {
 		}
 	}
 	write(
-		"cloud/admission-corpus/negative-witnesses.json",
+		"tests/admission/negative-witnesses.json",
 		`{ "_comment": "Adding an entry is a ruling routed to @system_adamic", "witnesses": {} }`,
 	)
 	write(
-		"cloud/admission-corpus/runtime-notyet-stops.json",
+		"tests/admission/runtime-notyet-stops.json",
 		`{ "_comment": "Adding an entry is a ruling routed to @system_adamic", "stops": {} }`,
 	)
 	write(
