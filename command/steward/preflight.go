@@ -7,9 +7,11 @@ import (
 	"github.com/system-inc/steward-go/source/steward"
 
 	"github.com/system-inc/adamic/command/steward/gate"
+	"github.com/system-inc/adamic/command/steward/gate/executors"
 	"github.com/system-inc/adamic/command/steward/plan"
 	"github.com/system-inc/adamic/command/steward/records"
 	"github.com/system-inc/adamic/command/steward/renames"
+	"github.com/system-inc/adamic/internal/reads_lines"
 )
 
 // Verify's Preflight steps of Adamic's own, which read the change between STEWARD_BASE and the candidate from git
@@ -74,6 +76,23 @@ func checkRenames(stepContext *steward.Context) error {
 	if writeError != nil {
 		return writeError
 	}
+	kept, historyHits, historyError := historyApart(change, listing.Hits)
+	if historyError != nil {
+		return historyError
+	}
+	listing.Hits = kept
+	if historyHits > 0 {
+		if _, historyWriteError := fmt.Fprintf(
+			stepContext.StandardOutput,
+			"%s: %d of them in files the base's %s keeps as history (%s lines), which name the paths of their day\n",
+			renamesStep,
+			historyHits,
+			reads_lines.ExecutorsPath,
+			executors.HistoryPrefix,
+		); historyWriteError != nil {
+			return historyWriteError
+		}
+	}
 	lines := make([]string, 0, len(listing.Hits))
 	for _, hit := range listing.Hits {
 		lines = append(lines, hit.String())
@@ -100,6 +119,25 @@ func checkRenames(stepContext *steward.Context) error {
 			fmt.Sprintf("go run ./command/steward renames --base %s --candidate %s", change.Base, change.Candidate),
 		),
 	})
+}
+
+// historyApart answers hits without those in files the base's executors.txt keeps as history, `# renames-history:
+// <glob>: <why>` lines (executors.HistoryPrefix), and how many it left out: a recording of a past tree, measured
+// data or a planted fixture names the paths of its day on purpose. The policy is read at the base, so a change can't
+// excuse its own stale names; a base with no executors.txt keeps none. A policy that can't be read is the refusal
+// ReadPolicy says.
+func historyApart(change gate.Change, hits []renames.Hit) (kept []renames.Hit, apart int, historyError error) {
+	policy, found, readError := gate.ReadPolicy(change, reads_lines.ExecutorsPath, executors.Parse)
+	if readError != nil || !found {
+		return hits, 0, readError
+	}
+	kept = make([]renames.Hit, 0, len(hits))
+	for _, hit := range hits {
+		if policy.HistoryBy(hit.File) == "" {
+			kept = append(kept, hit)
+		}
+	}
+	return kept, len(hits) - len(kept), nil
 }
 
 // checkRecords is verify's Records step: a Finding for each file the change adds or changes that ahra's push hook
