@@ -151,6 +151,7 @@ func Recursive(directory string) ([]string, error) {
 // git status lists as untracked. In a source with no .git it is how a stale manifest shows, a file the commit tracks
 // but the record left out. Where git answers it is nil: untracked files are git's to judge, as they always were.
 func Unrecorded(directory, root string) ([]string, error) {
+	// Reads: .gitignore
 	if Git(directory) {
 		return nil, nil
 	}

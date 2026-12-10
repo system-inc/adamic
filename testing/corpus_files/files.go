@@ -323,6 +323,7 @@ func selectManifest(checkout, pin string, roots, patterns, skip []string) ([]str
 				)
 			}
 			// git would select a file its commit tracks; one the manifest leaves out means the manifest is stale.
+			// Reads: .gitignore
 			extra, unrecordedError := tracked.Unrecorded(checkout, root)
 			if unrecordedError != nil {
 				return nil, actual, nil, unrecordedError
