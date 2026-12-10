@@ -140,6 +140,10 @@ func recordsInputTsconfigProblems(root, name string) []string {
 
 func TestRecordsInputFixturesAreOnlyTheProbesInputs(test *testing.T) {
 	test.Parallel()
+	// The check reads the manifest and each case's tsconfig.json, and which paths the cases hold.
+	// Reads: stage3/fixtures/records/input-fixtures/manifest.json
+	// Reads: stage3/fixtures/records/input-fixtures/*/tsconfig.json
+	// Reads paths: stage3/fixtures/records/input-fixtures/*
 	root, absolutePathError := filepath.Abs("..")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)

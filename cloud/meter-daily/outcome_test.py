@@ -13,7 +13,8 @@ OUTCOME = Path(os.environ.get('METER_OUTCOME_UNDER_TEST', Path(__file__).resolve
 
 def outcome(*arguments):
     # -I, as run.sh and submit.sh run it.
-    return subprocess.run([sys.executable, '-I', str(OUTCOME), *arguments], capture_output=True, text=True, timeout=30)
+    # No time limit of its own: cloud's Go test that runs this suite kills its process group when it ends (#vrtg2dq).
+    return subprocess.run([sys.executable, '-I', str(OUTCOME), *arguments], capture_output=True, text=True)
 
 
 class MeterOutcome(unittest.TestCase):

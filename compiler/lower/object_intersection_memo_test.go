@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/load"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // objectIntersectionChain is a program whose types are a chain of plain shapes, each level's two fields
@@ -33,8 +33,10 @@ func objectIntersectionChain(levels int) string {
 }
 
 // An intersection reached by many paths is proven once: objectIntersection keeps each settled answer, so a
-// chain whose paths double at every level lowers in time (#vp9f4yd). Mutant: the kept answer never read,
-// and the 40-level row runs past its bound.
+// chain whose paths double at every level lowers within the test's budget (#vp9f4yd). The lowering is waited on
+// until it returns or test_deadline's teardown comes before go test's alarm, so one that runs on is this test's
+// red. Its context stays its own: a lowering ended by the teardown would return an error this test only logs.
+// Mutant: the kept answer never read, and the 40-level row runs until the teardown.
 func TestObjectIntersectionSettlesEachIntersectionOnce(test *testing.T) {
 	test.Parallel()
 	for _, levels := range []int{4, 40} {
@@ -54,8 +56,8 @@ func TestObjectIntersectionSettlesEachIntersectionOnce(test *testing.T) {
 			select {
 			case lowerError := <-done:
 				test.Logf("%d levels: %v", levels, lowerError)
-			case <-time.After(60 * time.Second):
-				test.Fatalf("%d levels: lowering still running after 60 s", levels)
+			case <-test_deadline.Context(test).Done():
+				test.Fatalf("%d levels: lowering still running at the test's deadline", levels)
 			}
 		})
 	}

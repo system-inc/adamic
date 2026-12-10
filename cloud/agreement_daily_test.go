@@ -1,11 +1,11 @@
 package cloud
 
 import (
-	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/system-inc/adamic/compiler/toolchain"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // agreement-daily's diff_test.py, run here so a gate runs it, as meter-daily's outcome_test.py is (#wfnmhe9). It holds
@@ -14,14 +14,14 @@ import (
 // reports, no network.
 func TestAgreementDailyDiff(test *testing.T) {
 	test.Parallel()
-	path := filepath.Join(test.TempDir(), "agreement-daily-diff.txt")
-	output, createError := os.Create(path)
-	if createError != nil {
-		test.Fatal(createError)
-	}
+	// The suite and the diff.py runs it makes go until they exit, with no time limit of their own: the runner's budget
+	// for the unit bounds a suite that hangs (#vrtg2dq). Their process group is killed when the test ends or
+	// test_deadline's teardown comes before go test's alarm, so a hung suite leaves nothing behind.
 	// -B writes no bytecode, and -X pycache_prefix reads it only under an empty directory of the test's own, never a
 	// __pycache__ in the tree, which no key holds; -s leaves the user site, and a usercustomize there, off sys.path.
-	command := toolchain.Command(
+	command := toolchain.CommandContextIn(
+		test.Context(),
+		"",
 		"python3",
 		"-B",
 		"-s",
@@ -33,18 +33,9 @@ func TestAgreementDailyDiff(test *testing.T) {
 		"diff_test",
 	)
 	command.Dir = "agreement-daily"
-	command.Stdout = output
-	command.Stderr = output
-	runError := command.Run()
-	if closeError := output.Close(); closeError != nil {
-		test.Fatal(closeError)
+	stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
+	if captureError != nil {
+		test.Fatalf("agreement-daily diff tests: %v\n%s%s", captureError, stdout, stderr)
 	}
-	data, readError := os.ReadFile(path)
-	if readError != nil {
-		test.Fatal(readError)
-	}
-	if runError != nil {
-		test.Fatalf("agreement-daily diff tests: %v\n%s", runError, data)
-	}
-	test.Logf("agreement-daily diff tests passed:\n%s", data)
+	test.Logf("agreement-daily diff tests passed:\n%s%s", stdout, stderr)
 }

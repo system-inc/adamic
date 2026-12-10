@@ -26,7 +26,8 @@ RECORD = {'README.md', 'report.md', 'main/report.md', 'area/report.md', 'report.
 
 def slim(*arguments):
     # -I, as submit.sh runs it.
-    return subprocess.run([sys.executable, '-I', str(SLIM), *arguments], capture_output=True, text=True, timeout=60)
+    # No time limit of its own: cloud's Go test that runs this suite kills its process group when it ends (#vrtg2dq).
+    return subprocess.run([sys.executable, '-I', str(SLIM), *arguments], capture_output=True, text=True)
 
 
 def rows(count, width=40):

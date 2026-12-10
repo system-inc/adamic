@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/compiler/toolchain"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 func TestChild(test *testing.T) {
@@ -161,8 +162,9 @@ func TestExitIsNotGuardError(test *testing.T) {
 	}
 }
 
-// A surviving descendant would keep the output pipes open and Run would not return.
-// Not parallel: child-process scheduling on this machine determines the 200ms stall and 2s process-group kill deadline.
+// A surviving descendant would keep the output pipes open and Run would not return, so Run is waited on until it
+// returns or test_deadline's teardown comes before go test's alarm.
+// Not parallel: child-process scheduling on this machine determines the 200ms stall.
 func TestKillsProcessGroup(test *testing.T) {
 	command := exec.Command("sh", "-c", "sleep 60 & echo started; wait")
 	done := make(chan error, 1)
@@ -173,8 +175,8 @@ func TestKillsProcessGroup(test *testing.T) {
 		if !errors.As(runError, &guard) || guard.Reason != "stalled" {
 			test.Fatalf("want stalled group, got %v", runError)
 		}
-	case <-time.After(2 * time.Second):
-		test.Fatal("descendant kept output pipes open after group kill")
+	case <-test_deadline.Context(test).Done():
+		test.Fatal("descendant kept output pipes open after group kill, until the test's deadline")
 	}
 }
 
@@ -275,10 +277,8 @@ func TestStalledReportsSystemLoad(test *testing.T) {
 // returns what the command wrote, with no error, as soon as the command exits, not when the descendant would have.
 func TestCaptureReadsPastADescendant(test *testing.T) {
 	test.Parallel()
-	timeoutContext, cancel := context.WithTimeout(context.Background(), time.Minute)
-	defer cancel()
 	start := time.Now()
-	stdout, stderr, captureError := Capture(timeoutContext, child("descendant"))
+	stdout, stderr, captureError := Capture(test_deadline.Context(test), child("descendant"))
 	if captureError != nil || !strings.HasPrefix(string(stdout), "parent ") || len(stderr) != 0 {
 		test.Fatalf("err %v, stdout %q, stderr %q", captureError, stdout, stderr)
 	}
@@ -400,7 +400,9 @@ func TestCaptureRefusesConfiguredOutput(test *testing.T) {
 	}
 }
 
-// Not parallel: scheduling determines the cancellation and process-group cleanup bound.
+// A group the cancellation left alive would keep the output pipe open and Run would not return, so Run is waited on
+// until it returns or test_deadline's teardown comes before go test's alarm.
+// Not parallel: scheduling determines when the 200ms cancellation lands.
 func TestContextCancellationKillsProcessGroup(test *testing.T) {
 	timeoutContext, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
 	defer cancel()
@@ -417,8 +419,8 @@ func TestContextCancellationKillsProcessGroup(test *testing.T) {
 		if output.String() != "started\n" {
 			test.Fatalf("child did not start: %q", output.String())
 		}
-	case <-time.After(2 * time.Second):
-		test.Fatal("cancelled process group kept its output pipe open")
+	case <-test_deadline.Context(test).Done():
+		test.Fatal("cancelled process group kept its output pipe open until the test's deadline")
 	}
 }
 

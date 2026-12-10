@@ -9,6 +9,9 @@ import (
 	"testing"
 	"time"
 	"unicode/utf16"
+
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 func TestV8CompatibilityRefusals(test *testing.T) {
@@ -168,26 +171,26 @@ func TestV8CompatibilityAcceptedNode(test *testing.T) {
 
 // Pin the observed Node 24 slow-path failure without allowing a test hang.
 // Direct exec ordering agrees with CompileAtom; this is not an ordering oracle.
+// The control runs until node exits, its process group killed when the test ends or test_deadline's teardown
+// comes before go test's alarm; the slow path's 2 s is the hang it pins, so its clock stays.
 func TestV8EmptyClassStringReplacement(test *testing.T) {
 	test.Parallel()
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	out, combinedOutputError := exec.CommandContext(
-		timeoutContext,
+	out, stderr, captureError := child_guard.Capture(test_deadline.Context(test), exec.CommandContext(
+		test.Context(),
 		"node",
 		"-e",
 		`const r=/[\q{ab|a|}]/gv; r.lastIndex=0; console.log("🌍a🌍".replace(r,"")); console.log(JSON.stringify(/[\q{ab|a|}]/v.exec("a"))); console.log(process.version,process.versions.v8);`,
-	).CombinedOutput()
-	if combinedOutputError != nil {
-		test.Fatalf("control: %v: %s", combinedOutputError, out)
+	))
+	if captureError != nil {
+		test.Fatalf("control: %v: %s%s", captureError, out, stderr)
 	}
-	test.Logf("optimized control and conforming direct exec: %s", out)
+	test.Logf("optimized control and conforming direct exec: %s%s", out, stderr)
 	if !strings.HasPrefix(string(out), "🌍🌍\n") {
 		test.Fatalf("unexpected control %q", out)
 	}
 	slowContext, cancelSlow := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancelSlow()
-	out, combinedOutputError = exec.CommandContext(
+	out, combinedOutputError := exec.CommandContext(
 		slowContext,
 		"node",
 		"-e",

@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
 	"github.com/system-inc/adamic/compiler/load"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 const unionKeepingPrelude = `import type { Weak } from 'adamic';
@@ -564,8 +564,8 @@ if (typeof v === 'function') console.log(typeof v());
 // is, or holds, a function taking that same union comes back to one storage pair at every lap
 // through callableKeeping's ordinary walk, whose union block starts a fresh visited, and its types
 // never grow, so the nesting bound never says no. Lower's F and G (on #xmnp0x8) are the member road,
-// and K and Twin the field road. Each walk runs under a deadline, so a regression fails this test
-// rather than the package.
+// and K and Twin the field road. Each walk is waited on until it returns or test_deadline's teardown
+// comes before go test's alarm, so a regression fails this test rather than the package.
 func TestUnionKeepingRepeatingLapFinishes(test *testing.T) {
 	test.Parallel()
 	shapes := map[string]string{
@@ -616,8 +616,8 @@ declare const to: Twin;`,
 					if !same {
 						test.Fatalf("%s lap: got not same, want same for twins that keep every slot alike", name)
 					}
-				case <-time.After(60 * time.Second):
-					test.Fatalf("%s lap: the keeping walk didn't finish in 60 s", name)
+				case <-test_deadline.Context(test).Done():
+					test.Fatalf("%s lap: the keeping walk didn't finish by the test's deadline", name)
 				}
 			})
 		}

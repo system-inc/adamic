@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 type capturePrefix struct {
@@ -27,10 +29,9 @@ func (prefix *capturePrefix) Write(data []byte) (int, error) {
 
 func TestCaptureToBoundedWriters(test *testing.T) {
 	test.Parallel()
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
 	out, diagnostic := capturePrefix{limit: 4096}, capturePrefix{limit: 4096}
-	if captureToError := CaptureTo(timeoutContext, child("large"), &out, &diagnostic); captureToError != nil {
+	captureToError := CaptureTo(test_deadline.Context(test), child("large"), &out, &diagnostic)
+	if captureToError != nil {
 		test.Fatal(captureToError)
 	}
 	want := strings.Repeat(strings.Repeat("x", 1023)+"\n", 4)

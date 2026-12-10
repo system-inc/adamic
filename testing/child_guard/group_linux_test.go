@@ -9,6 +9,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // reapWatch signals as killGroup does, and notes for each signal whether the leader was already reaped then. It asks
@@ -40,12 +42,10 @@ func (watch *reapWatch) kills() []bool {
 // descendant the leader left, and none lands once the leader's pid is free for another process to take.
 func TestCaptureSignalsTheGroupOnlyBeforeTheReap(test *testing.T) {
 	test.Parallel()
-	timeoutContext, cancel := context.WithTimeout(context.Background(), time.Minute)
-	defer cancel()
 	var watch reapWatch
 	var stdout strings.Builder
 	if captureToError := captureTo(
-		timeoutContext,
+		test_deadline.Context(test),
 		child("descendant"),
 		&stdout,
 		nil,

@@ -8,10 +8,10 @@ import (
 	"slices"
 	"strconv"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/compiler/ir"
 	"github.com/system-inc/adamic/compiler/load"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // firstLinkBudgetSpentPlanted is the RelationOverflow text the pins plant through firstLinkOverflowCheck.
@@ -73,10 +73,11 @@ func firstLinkBudgetRow(test *testing.T, row ir.Trap, pass, overflow string) {
 // planted between the first run and the rerun, once the stop's row is recorded, and a rerun made past it hangs,
 // as tsc's did. The pass gets one Error row naming the budget, with no rerun, and is named in
 // TrapJudgmentsAbandoned. A pass after it abandons with the same words and never runs, and the budget, seen
-// spent, isn't read again. The pass runs on its own goroutine under a deadline, so a rerun into the planted
-// budget reads as a red here, never as the package's timeout.
+// spent, isn't read again. The pass runs on its own goroutine, waited on until it returns or test_deadline's
+// teardown comes before go test's alarm, so a rerun into the planted budget reads as a red here, never as the
+// package's timeout.
 // Mutant (first_link_relation_budget.mutants.md, 1): firstLinkPass reads the budget after the run again rather
-// than before it, and the rerun hangs past the deadline.
+// than before it, and the rerun hangs until the teardown.
 func TestFirstLinkPassNeverRunsPastASpentRelationBudget(test *testing.T) {
 	test.Parallel()
 	built, inFirst := firstLinkBudgetLowering(test)
@@ -111,7 +112,7 @@ func TestFirstLinkPassNeverRunsPastASpentRelationBudget(test *testing.T) {
 		if passError != nil {
 			test.Fatalf("the pass: got %v, want its stop and the spent budget recorded and nil", passError)
 		}
-	case <-time.After(10 * time.Second):
+	case <-test_deadline.Context(test).Done():
 		test.Fatal(
 			"the pass ran again past the relation budget planted after its first stop, and that run hung: firstLinkPass must read the budget before each run again",
 		)
