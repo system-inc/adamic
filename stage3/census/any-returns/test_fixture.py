@@ -1,7 +1,7 @@
 """Hold declaration provenance to stock TypeScript's three known callees.
 
 With --evidence it also writes the two results to evidence/, as the reproduce recipe does; without it, it writes
-nothing into the tree, as stage3/lane's TestAnyReturnsFixture runs it."""
+nothing into the tree, as measure/typescript/lane's TestAnyReturnsFixture runs it."""
 import argparse
 import json
 import os

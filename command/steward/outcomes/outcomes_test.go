@@ -25,12 +25,13 @@ const refusedListUnits = "refused: coverage: no gate covers 1 changed path(s): d
 	"tools: docs/x.cjs:1 runs perf, which cloud/fast-gate/tools.txt doesn't declare\n"
 
 // relationBudgetRed is twice-daily.sh's last step on a day over budget: report.md's own line, then the budget's line on
-// stderr (stage3/meter/twice-daily.sh:150-158; stage3/meter/compiler_test.py:245).
+// stderr (measure/typescript/meter/twice-daily.sh:150-158; measure/typescript/meter/compiler_test.py:245).
 const relationBudgetRed = "Relation budget: red; assignable 1,000,001 of 1,000,000 pairs; assignable cache 1,000,001 " +
 	"pairs, past 1,000,000.\n" +
 	"relation budget red: assignable 1000001 of 1000000 pairs; assignable cache 1,000,001 pairs, past 1,000,000\n"
 
-// relationBudgetUnknown is the same step on a day the entry lowering was blocked (stage3/meter/report.py:269-270).
+// relationBudgetUnknown is the same step on a day the entry lowering was blocked
+// (measure/typescript/meter/report.py:269-270).
 const relationBudgetUnknown = "Relation budget: unknown; assignable unread of 1,000,000 pairs; entry lowering " +
 	"blocked by checker diagnostics, so no relation report.\n" +
 	"relation budget unknown: assignable None of 1000000 pairs; entry lowering blocked by checker diagnostics, so no relation report\n"
@@ -193,7 +194,7 @@ var recordedRuns = []recordedRun{
 		name:     "the meter's report.json holding no budget verdict",
 		tool:     Meter,
 		exitCode: 3,
-		// stage3/meter/twice-daily.sh:155-157, the stand-in verdict when report.json has none.
+		// measure/typescript/meter/twice-daily.sh:155-157, the stand-in verdict when report.json has none.
 		output:     "relation budget missing: assignable None of None pairs; no verdict in report.json\n",
 		wantResult: Refused,
 		wantReason: "relation budget missing: assignable None of None pairs; no verdict in report.json",

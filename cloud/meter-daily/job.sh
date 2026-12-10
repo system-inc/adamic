@@ -120,7 +120,7 @@ echo "meter-job: $(uname -n), $(nproc) threads, measuring $sha; $(tr '\n' ';' < 
 meterLog="$work/meter.log"
 meterExit=0
 STAGE3_METER_COMPILER=per-ref STAGE3_METER_LATENT=first-error STAGE3_METER_RUNS=$runs STAGE3_METER_MAIN_REF=$sha \
-	timeout --kill-after=60s 9600 bash stage3/meter/twice-daily.sh > "$meterLog" 2>&1 || meterExit=$?
+	timeout --kill-after=60s 9600 bash measure/typescript/meter/twice-daily.sh > "$meterLog" 2>&1 || meterExit=$?
 run=$(sed -n 's/^run: //p' "$meterLog" | tail -n 1)
 if [ "$meterExit" != 0 ] && [ "$meterExit" != 3 ]; then
 	echo "meter-job: the meter exited $meterExit on $sha; its last lines:"

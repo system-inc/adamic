@@ -70,7 +70,7 @@ console.log(String(seen.tag));
 	}
 }
 
-// literalThisTypeStash is the evidence fixtures' head (stage3/meter/evidence/this-parameter-getter): a
+// literalThisTypeStash is the evidence fixtures' head (measure/typescript/meter/evidence/this-parameter-getter): a
 // getter under a contextual ThisType<{ tag: string }> stores this, which Seen's tag then writes undefined
 // through (#n7mgy3s).
 const literalThisTypeStash = `interface Seen { tag: string | undefined; readonly keep: boolean }

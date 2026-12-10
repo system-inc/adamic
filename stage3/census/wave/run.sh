@@ -11,7 +11,7 @@ case $1 in
         selected=$2
         scratch=$3
         latent="$scratch/latent-overlay"
-        python3 -E -S -B stage3/census/latent/make_overlay.py "$PWD" "$latent"
+        python3 -E -S -B measure/typescript/census/latent/make_overlay.py "$PWD" "$latent"
         # Keep the original kit's last-start marker when a pass times out.
         python3 -E -S -B - "$PWD" "$latent" <<'PY'
 import json
@@ -19,7 +19,7 @@ from pathlib import Path
 import sys
 
 source, overlay = map(Path, sys.argv[1:])
-original = source / "stage3/census/latent/timing/timing.go"
+original = source / "measure/typescript/census/latent/timing/timing.go"
 replacement = overlay / "probe_timing.go"
 text = original.read_text()
 imports = '\t"encoding/json"\n'
@@ -38,12 +38,12 @@ PY
         overlay=$latent
         if [[ $selected == entry ]]; then
             overlay="$scratch/entry-overlay"
-            python3 -E -S -B stage3/meter/entry_overlay.py "$latent" "$overlay"
+            python3 -E -S -B measure/typescript/meter/entry_overlay.py "$latent" "$overlay"
             gofmt -w "$overlay/"*.go
         fi
         go list -deps -json=Dir,EmbedPatterns -overlay="$overlay/overlay.json" \
-            ./stage3/census/latent/tool > "$scratch/census-deps.json"
-        go build -p "$GOMAXPROCS" -buildvcs=false -trimpath -overlay="$overlay/overlay.json" -o "$scratch/census" ./stage3/census/latent/tool
+            ./measure/typescript/census/latent/tool > "$scratch/census-deps.json"
+        go build -p "$GOMAXPROCS" -buildvcs=false -trimpath -overlay="$overlay/overlay.json" -o "$scratch/census" ./measure/typescript/census/latent/tool
         ;;
     pass)
         selected=$2 binary=$3 tree=$4 prefix=$5 file=${6:-}

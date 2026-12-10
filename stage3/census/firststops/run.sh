@@ -36,11 +36,11 @@ phase checkout
 	|| { tail -n 60 "$work/apply.log"; stop "apply"; }
 phase adapted-tree
 
-latent=stage3/census/latent
+latent=measure/typescript/census/latent
 tools="$work/tools"
 python3 "$latent/make_overlay.py" "$repository" "$tools/latent-overlay" > "$tools/latent-overlay.log" 2>&1 \
 	&& gofmt -w "$tools/latent-overlay/"*.go \
-	&& python3 stage3/meter/entry_overlay.py "$tools/latent-overlay" "$tools/entry-overlay" > "$tools/entry-overlay.log" 2>&1 \
+	&& python3 measure/typescript/meter/entry_overlay.py "$tools/latent-overlay" "$tools/entry-overlay" > "$tools/entry-overlay.log" 2>&1 \
 	&& gofmt -w "$tools/entry-overlay/"*.go || { tail -n 40 "$tools/latent-overlay.log" "$tools/entry-overlay.log"; stop "overlays"; }
 phase overlays
 go build -buildvcs=false -overlay="$tools/entry-overlay/overlay.json" -o "$tools/entry-census" ./$latent/tool > "$tools/entry-build.log" 2>&1 \

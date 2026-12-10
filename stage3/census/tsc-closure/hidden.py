@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import re
 import sys
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'latent'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'measure/typescript/census/latent'))
 from stream_records import census_records
 from unit_status import DEFERRED, SKIPPED, attempted, deferred_summary
 

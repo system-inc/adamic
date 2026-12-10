@@ -1,7 +1,7 @@
 source /opt/adamic-block/environment.sh && source cloud/sandboxed-job.sh && source cloud/gates/steps.sh && gate_begin declarations-identical || exit 1
 # ask: --size F64 --ceiling 90m --needs History
 # declarations-identical: the adapted tree's public .d.ts byte-identical to stock, or the head carries Adamic's ruling on
-# the declaration diff. Read as the lane reads it: stage3/lane/sanctioned-api.json holds
+# the declaration diff. Read as the lane reads it: measure/typescript/lane/sanctioned-api.json holds
 # every public declaration difference from stock that Adamic has sanctioned, so a head with no public line leaves it the
 # base's byte for byte, and the lane's public shard (stage3-lane-byte-comparisons) composes the adapted tree's
 # declarations and finds exactly the sanctioned ones, no more. Seats' step 6 for family 7 (J-nkj6ja4). A head that moves
@@ -12,9 +12,9 @@ gate_base
 export STAGE3_CACHE="$gateScratch/stage3-cache"
 unset STAGE3_PRODUCT_STORE ADAMIC_BUILD_CACHE_URL GOCACHEPROG
 mkdir -p "$STAGE3_CACHE"
-git show "$gateBase:stage3/lane/sanctioned-api.json" > "$gateScratch/sanctioned-api.base.json" ||
-	gate_abort sanction "git show of the base's stage3/lane/sanctioned-api.json"
-if cmp -s "$gateScratch/sanctioned-api.base.json" stage3/lane/sanctioned-api.json; then
+git show "$gateBase:measure/typescript/lane/sanctioned-api.json" > "$gateScratch/sanctioned-api.base.json" ||
+	gate_abort sanction "git show of the base's measure/typescript/lane/sanctioned-api.json"
+if cmp -s "$gateScratch/sanctioned-api.base.json" measure/typescript/lane/sanctioned-api.json; then
 	gate_pass "sanctioned-api.json is the base's, byte for byte"
 else
 	gate_fail sanction "sanctioned-api.json differs from the base's: a public declaration difference, Adamic's to rule"
@@ -22,7 +22,7 @@ fi
 gate_preamble repositories sandboxed_repositories
 gate_preamble npm sandboxed_npm stage3/api stage3/typescript
 gate_preamble typescript sandboxed_typescript_source
-gate_products stage3/lane
+gate_products measure/typescript/lane
 go test -count=1 -json -run '^TestPerformanceCoreYewmv46PinsEqualAdaptedProductBytes$' ./stage3/lane/adapted_tree/ \
 	> "$gateScratch/product.jsonl" 2>&1
 product=$(python3 -I -c '
@@ -39,11 +39,11 @@ for line in open(sys.argv[1], errors="replace"):
 gate_pass "adapted tree $product"
 rc=0
 STAGE3_ADAPTED_TREE="$product/tree" STAGE3_RESULTS="$gateScratch/public-shard" STAGE3_SHARD_SECONDS=55 \
-	python3 -E -S -B stage3/lane/shard.py stage3-lane-byte-comparisons "$gateScratch/public-shard" > "$gateScratch/public-shard.log" 2>&1 ||
+	python3 -E -S -B measure/typescript/lane/shard.py stage3-lane-byte-comparisons "$gateScratch/public-shard" > "$gateScratch/public-shard.log" 2>&1 ||
 	rc=$?
 printf 'public shard exit=%s\n' "$rc"
 if python3 -I - "$gateScratch/public-shard/stage3-lane-byte-comparisons/report.json" "$gateScratch/sanctioned-api.base.json" \
-	stage3/lane/shards.json stage3/lane/expected.json << 'PYTHON'; then
+	measure/typescript/lane/shards.json measure/typescript/lane/expected.json << 'PYTHON'; then
 import json, sys
 report_path, base_path, manifest_path, expected_path = sys.argv[1:5]
 ok = True

@@ -123,11 +123,12 @@ func fixtureHookInputsEnvironment(test testing.TB, repository string, environmen
 
 // hookPython runs the oracle hook's python3 under -B, so it never writes bytecode into the tree whatever its caller
 // exports: build-hook.py imports stage3/caches.py, and without it python writes stage3/__pycache__ mid-build (lap 1's
-// traced fallback, a write into the tree), as stage3/verdict/run.py turns it off for its driver. -I and -S keep it off
-// the box's python setup: without -S python imports site, which lists the site directories, and that listing lands in
-// the product's reads, so its key turned on which packages a box has installed (lap A.3, a runner's miss on "system
-// /usr/lib/python3/dist-packages"); -I drops `PYTHON*` settings, the user site and the script's directory on sys.path.
-// The hook and its discovery need only the standard library, and build-hook.py puts stage3 on sys.path itself.
+// traced fallback, a write into the tree), as measure/typescript/verdict/run.py turns it off for its driver. -I and -S
+// keep it off the box's python setup: without -S python imports site, which lists the site directories, and that
+// listing lands in the product's reads, so its key turned on which packages a box has installed (lap A.3, a runner's
+// miss on "system /usr/lib/python3/dist-packages"); -I drops `PYTHON*` settings, the user site and the script's
+// directory on sys.path. The hook and its discovery need only the standard library, and build-hook.py puts stage3 on
+// sys.path itself.
 func hookPython(test testing.TB, directory string, environment []string, arguments ...string) behavior {
 	test.Helper()
 	return execute(test, directory, environment, "python3", append([]string{"-I", "-S", "-B"}, arguments...)...)

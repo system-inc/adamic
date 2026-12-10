@@ -32,7 +32,7 @@ if args.census_report:
         'census_report_sha256': __import__('hashlib').sha256(run.read_bytes()).hexdigest(),
         'census_source': report.splitlines()[0], 'exact_reason_families': len(reasons)}
 else:
-    run = sorted((repository / 'stage3/meter/runs').glob('*/report.json'))[-1]
+    run = sorted((repository / 'measure/typescript/meter/runs').glob('*/report.json'))[-1]
     meter = json.loads(run.read_text())['trees']['main']
     reasons = meter['latent_lowering']['per_reason']
     comparison = {'meter_run': str(run.relative_to(repository)), 'meter_compiler': meter['adamic_commit']}

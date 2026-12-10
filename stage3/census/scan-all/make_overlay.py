@@ -10,8 +10,8 @@ import re
 import subprocess
 import sys
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'latent'))
-# Importing declared from stage3/census/latent must not write __pycache__ into the tree: a traced build refuses a
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / 'measure/typescript/census/latent'))
+# Importing declared from measure/typescript/census/latent must not write __pycache__ into the tree: a traced build refuses a
 # run that writes into the tree it keys.
 sys.dont_write_bytecode = True
 from declared import Package  # noqa: E402
@@ -131,7 +131,7 @@ func LowerWithOptions(ctx context.Context, p *load.Program, o Options) (*ir.Prog
 '''
 put(lower_file, s)
 refusal = out/'refusals.go.txt'
-subprocess.run(['go','run','./stage3/census/latent/refusal_rewrite/cmd','-input',str(repo/refusal_file),'-output',str(refusal)],cwd=repo,check=True)
+subprocess.run(['go','run','./measure/typescript/census/latent/refusal_rewrite/cmd','-input',str(repo/refusal_file),'-output',str(refusal)],cwd=repo,check=True)
 s = refusal.read_text()
 # Its diagnostic-body exclusions belong to per-unit census only. All input to
 # this probe has passed Load; walk every body in the coherent program.
