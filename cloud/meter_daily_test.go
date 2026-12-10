@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/compiler/toolchain"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // meter-daily's outcome_test.py, run here so a gate runs it: a suite only a hand runs can't fail (#mpesmv7, Correctness
@@ -16,14 +18,14 @@ import (
 // read and refuses a log or a file over 1 MB, and no committed record after the last full one holds either.
 func TestMeterDailyOutcomes(test *testing.T) {
 	test.Parallel()
-	path := filepath.Join(test.TempDir(), "meter-daily-outcomes.txt")
-	output, createError := os.Create(path)
-	if createError != nil {
-		test.Fatal(createError)
-	}
+	// The suite and the scripts it runs go until they exit, with no time limit of their own: the runner's budget for
+	// the unit bounds a suite that hangs (#vrtg2dq). Their process group is killed when the test ends or
+	// test_deadline's teardown comes before go test's alarm, so a hung suite leaves nothing behind.
 	// -B writes no bytecode, and -X pycache_prefix reads it only under an empty directory of the test's own, never a
 	// __pycache__ in the tree, which no key holds; -s leaves the user site, and a usercustomize there, off sys.path.
-	command := toolchain.Command(
+	command := toolchain.CommandContextIn(
+		test.Context(),
+		"",
 		"python3",
 		"-B",
 		"-s",
@@ -37,20 +39,11 @@ func TestMeterDailyOutcomes(test *testing.T) {
 		"records_test",
 	)
 	command.Dir = "meter-daily"
-	command.Stdout = output
-	command.Stderr = output
-	runError := command.Run()
-	if closeError := output.Close(); closeError != nil {
-		test.Fatal(closeError)
+	stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
+	if captureError != nil {
+		test.Fatalf("meter-daily outcome tests: %v\n%s%s", captureError, stdout, stderr)
 	}
-	data, readError := os.ReadFile(path)
-	if readError != nil {
-		test.Fatal(readError)
-	}
-	if runError != nil {
-		test.Fatalf("meter-daily outcome tests: %v\n%s", runError, data)
-	}
-	test.Logf("meter-daily outcome tests passed:\n%s", data)
+	test.Logf("meter-daily outcome tests passed:\n%s%s", stdout, stderr)
 }
 
 // meter-daily/hand-jobs.sh decides whether the daily meter may start on a line box: never beside a Loom hand job,

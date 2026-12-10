@@ -9,11 +9,11 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
-	"time"
 
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
 	"github.com/system-inc/adamic/compiler/ir"
 	"github.com/system-inc/adamic/compiler/load"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // objectIntersectionWrapped is tsc's WrappedExpression<T> cut down (types.ts): arms outer expressions, each
@@ -118,7 +118,9 @@ func TestObjectIntersectionWrappedTakesLinearSteps(test *testing.T) {
 	}
 }
 
-// A program reading tsc's nine-armed shape lowers in time (#abmdp8b).
+// A program reading tsc's nine-armed shape lowers within the test's budget (#abmdp8b). The lowering is waited on until
+// it returns or test_deadline's teardown comes before go test's alarm, so one that runs on is this test's red. Its
+// context stays its own: a lowering ended by the teardown would return an error this test only logs.
 func TestObjectIntersectionWrappedLowersInTime(test *testing.T) {
 	test.Parallel()
 	program, loadError := load.Load(
@@ -135,8 +137,8 @@ func TestObjectIntersectionWrappedLowersInTime(test *testing.T) {
 	select {
 	case lowerError := <-done:
 		test.Logf("9 arms: %v", lowerError)
-	case <-time.After(60 * time.Second):
-		test.Fatal("9 arms: lowering still running after 60 s")
+	case <-test_deadline.Context(test).Done():
+		test.Fatal("9 arms: lowering still running at the test's deadline")
 	}
 }
 

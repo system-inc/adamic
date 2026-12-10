@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"github.com/system-inc/adamic/internal/bounded_run/test_fixture"
+	"github.com/system-inc/adamic/testing/test_deadline"
 	"os/exec"
 	"strings"
 	"testing"
@@ -80,11 +81,13 @@ func TestWaitCannotHangInOutputWriter(test *testing.T) {
 	done := make(chan error, 1)
 	go func() { done <- command.Run() }()
 	start := test_fixture.WaitStarted(test, ready)
+	// Waited on until it returns or test_deadline's teardown comes before go test's alarm: a reap that never ends is
+	// red here, and the timing assertion below holds the bound.
 	var runError error
 	select {
 	case runError = <-done:
-	case <-time.After(5 * time.Second):
-		test.Fatal("reaping exceeded the parent wait bound")
+	case <-test_deadline.Context(test).Done():
+		test.Fatal("reaping was still waiting at the test's deadline")
 	}
 	// Timing assertion: a bounded reap is the claim under test, and the 100 ms deadline plus the 2 s reap grace end
 	// the wait well inside five seconds even on a loaded machine, where a hang never ends at all.
@@ -103,13 +106,16 @@ func installReadyClock(
 	WithTimeout = factory
 	test.Cleanup(func() { WithTimeout = previous })
 }
+
+// waitReadyResult is the ready child's result, waited on until it stops or test_deadline's teardown comes before go
+// test's alarm, which is red.
 func waitReadyResult(test *testing.T, done <-chan error) error {
 	test.Helper()
 	select {
 	case resultError := <-done:
 		return resultError
-	case <-time.After(5 * time.Second):
-		test.Fatal("ready child did not stop")
+	case <-test_deadline.Context(test).Done():
+		test.Fatal("ready child did not stop by the test's deadline")
 		return nil
 	}
 }
@@ -135,8 +141,8 @@ func TestReadyDeadlineStartsAfterGrandchild(test *testing.T) {
 		default:
 			test.Fatalf("child terminated before grandchild readiness: %v", combinedOutputError)
 		}
-	case <-time.After(35 * time.Second):
-		test.Fatal("child startup did not finish")
+	case <-test_deadline.Context(test).Done():
+		test.Fatal("child startup did not finish by the test's deadline")
 	}
 	if armed.Before(start.Add(650 * time.Millisecond)) {
 		test.Fatal("execution clock armed before delayed grandchild")

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/compiler/build_cache"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 func TestCompilerCacheIncludesSha(test *testing.T) {
@@ -56,7 +57,9 @@ func TestExecutableForkIsolation(test *testing.T) {
 	if executableError != nil {
 		test.Fatal(executableError)
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+	// The forks press until the loop below is done and cancels them, or until test_deadline's teardown before go test's
+	// alarm, which also ends a loop that would otherwise hold the test to that alarm.
+	pressureContext, cancel := context.WithCancel(test_deadline.Context(test))
 	var forks sync.WaitGroup
 	ready := make(chan struct{}, 8)
 	failures := make(chan error, 8)
@@ -65,12 +68,12 @@ func TestExecutableForkIsolation(test *testing.T) {
 		go func() {
 			defer forks.Done()
 			ready <- struct{}{}
-			for timeoutContext.Err() == nil {
+			for pressureContext.Err() == nil {
 				if runError := exec.CommandContext(
-					timeoutContext,
+					pressureContext,
 					self,
 					"-test.run=^$",
-				).Run(); runError != nil && timeoutContext.Err() == nil {
+				).Run(); runError != nil && pressureContext.Err() == nil {
 					failures <- runError
 					return
 				}
@@ -82,8 +85,8 @@ func TestExecutableForkIsolation(test *testing.T) {
 		<-ready
 	}
 	for program := 0; program < 200; program++ {
-		if deadlineError := timeoutContext.Err(); deadlineError != nil {
-			test.Fatal("fork stress deadline", deadlineError)
+		if deadlineError := pressureContext.Err(); deadlineError != nil {
+			test.Fatal("the fork stress was still running at the test's deadline", deadlineError)
 		}
 		path := filepath.Join(dir, "compiler")
 		writeExecutable(test, path, "#!/bin/sh\necho ready\n")

@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/compiler/build_cache/location"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // retireFixtures is testdata/retire as an absolute path, read once as the package starts, since a rig changes the
@@ -662,11 +663,11 @@ func TestSetIdIsPinned(test *testing.T) {
 // set, and finds the ring A reads B reads A; recorder 2 records a set for B reading A, whose ring runs through that
 // same older set. Each would retire a set in the file the other holds locked, and without the graph lock they wait on
 // each other forever. beforeRetire holds each recorder where it stands until both are there or a second goes by, and a
-// watchdog fails the test if both are not done in ten seconds. After, recorder 1 is recorded (it either retires B's set
-// and records first, or records a plain set after recorder 2 retired A's), recorder 2 is recorded or refused as a ring,
-// and no ring is left. Mutant: the load of the file before the lock in recordUnion dropped, so recorder 1 doesn't take
-// the graph lock: it is refused for the lock it doesn't hold, which fails the test; with the refusal removed too, the
-// two wait on each other and the watchdog fails it.
+// watchdog fails the test if both are not done by test_deadline's teardown, before go test's alarm. After, recorder 1
+// is recorded (it either retires B's set and records first, or records a plain set after recorder 2 retired A's),
+// recorder 2 is recorded or refused as a ring, and no ring is left. Mutant: the load of the file before the lock in
+// recordUnion dropped, so recorder 1 doesn't take the graph lock: it is refused for the lock it doesn't hold, which
+// fails the test; with the refusal removed too, the two wait on each other and the watchdog fails it.
 // Not parallel: newRig changes the working directory and the build environment, and the test sets the package's
 // beforeRetire.
 func TestTwoRecordersThatCouldRetireEachOthersFilesFinish(test *testing.T) {
@@ -735,10 +736,10 @@ func TestTwoRecordersThatCouldRetireEachOthersFilesFinish(test *testing.T) {
 	}()
 	select {
 	case <-done:
-	case <-time.After(10 * time.Second):
+	case <-test_deadline.Context(test).Done():
 		test.Fatal(
-			"two recorders, each able to retire a set in the other's file, were not done in ten seconds: " +
-				"a deadlock",
+			"two recorders, each able to retire a set in the other's file, were not done when the test's deadline " +
+				"came: a deadlock",
 		)
 	}
 	if recordErrors[0] != nil {

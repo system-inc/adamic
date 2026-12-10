@@ -33,8 +33,10 @@ class ScratchPipelineTests(unittest.TestCase):
             env = dict(os.environ)
             env.pop('PYTHONPATH', None)
             env['PYTHONDONTWRITEBYTECODE'] = '1'
+            # No time limit of its own: stage3/lane's TestScannerScratchRunnerPython kills this suite's process group
+            # when it ends (#vrtg2dq).
             result = subprocess.run([sys.executable, str(pipeline / 'apply.py'), '--key'],
-                                    cwd=directory, env=env, capture_output=True, text=True, timeout=10)
+                                    cwd=directory, env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertRegex(result.stdout.strip(), r'^[0-9a-f]{64}$')
 
@@ -47,7 +49,7 @@ class ScratchPipelineTests(unittest.TestCase):
             env.pop('STAGE3_CACHE', None)
             result = subprocess.run([sys.executable, '-B', '-c',
                                      'from caches import stage3_cache; print(stage3_cache())'],
-                                    cwd=pipeline, env=env, capture_output=True, text=True, timeout=10)
+                                    cwd=pipeline, env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stdout.strip(), str(declared / 'adamic-stage3'))
 

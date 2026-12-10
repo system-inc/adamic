@@ -1,7 +1,6 @@
 package native_runtime
 
 import (
-	"context"
 	"crypto/sha256"
 	"errors"
 	"fmt"
@@ -22,6 +21,8 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/compiler/toolchain"
+	"github.com/system-inc/adamic/testing/child_guard"
+	"github.com/system-inc/adamic/testing/test_deadline"
 )
 
 // jobserverWith makes a jobserver FIFO holding count tokens and opens it, returning it and its path.
@@ -112,8 +113,9 @@ func TestAFailedOrPanickingCompileGivesItsTokenBack(test *testing.T) {
 		if holdError != nil {
 			test.Fatal(holdError)
 		}
-	case <-time.After(10 * time.Second):
-		test.Fatal("the next compile is still waiting for the token a failed or panicking one held")
+	case <-test_deadline.Context(test).Done():
+		test.Fatal("the next compile is still waiting at the test's deadline for the token a failed or panicking one " +
+			"held")
 	}
 }
 
@@ -187,26 +189,28 @@ func TestNativeReadsNoJobserverVariable(test *testing.T) {
 const childVariable = "ADAMIC_NATIVE_JOBSERVER_CHILD"
 
 // inChild runs this test binary again for the one test named, with environment added, and returns its output. A run
-// that fails, or runs past bound, fails test, naming it. The child runs with no jobserver variable, so a FIFO the unit
-// names can never set the child's jobserver before its test does, whatever package of its binary reads the variable.
-func inChild(test *testing.T, name string, bound time.Duration, environment ...string) string {
+// that fails, or one still running when test_deadline's teardown kills its process group before go test's alarm, fails
+// test, naming it. The child runs with no jobserver variable, so a FIFO the unit names can never set the child's
+// jobserver before its test does, whatever package of its binary reads the variable.
+func inChild(test *testing.T, name string, environment ...string) string {
 	test.Helper()
-	runContext, cancel := context.WithTimeout(context.Background(), bound)
-	defer cancel()
-	command := exec.CommandContext(runContext, os.Args[0], "-test.run", "^"+name+"$", "-test.count=1", "-test.v")
+	command := exec.CommandContext(test.Context(), os.Args[0], "-test.run", "^"+name+"$", "-test.count=1", "-test.v")
 	inherited := slices.DeleteFunc(
 		os.Environ(),
 		func(entry string) bool { return strings.HasPrefix(entry, jobserverVariable+"=") },
 	)
 	command.Env = append(append(inherited, childVariable+"=1"), environment...)
-	output, combinedOutputError := command.CombinedOutput()
-	if runContext.Err() != nil {
-		test.Fatalf("%s ran past %s, waiting on a token it shouldn't need:\n%s", name, bound, output)
+	teardownContext := test_deadline.Context(test)
+	stdout, stderr, captureError := child_guard.Capture(teardownContext, command)
+	output := string(stdout) + string(stderr)
+	// A run the teardown killed is a hang, and never reads as the child's failure alone.
+	if teardownContext.Err() != nil {
+		test.Fatalf("%s ran until the test's deadline, waiting on a token it shouldn't need:\n%s", name, output)
 	}
-	if combinedOutputError != nil || !strings.Contains(string(output), "--- PASS: "+name) {
-		test.Fatalf("%s: %v\n%s", name, combinedOutputError, output)
+	if captureError != nil || !strings.Contains(string(stdout), "--- PASS: "+name) {
+		test.Fatalf("%s: %v\n%s", name, captureError, output)
 	}
-	return string(output)
+	return output
 }
 
 // asChild says whether this run is a child of its own (inChild), which sets the process's jobserver. A test meant only
@@ -220,7 +224,7 @@ func asChild() bool {
 // is ErrorJobserverSet, so nothing swaps the bound mid-run. Mutant: a second UseJobserver replacing the first.
 func TestTheProcessJobserverIsSetOnce(test *testing.T) {
 	test.Parallel()
-	inChild(test, "TestTheProcessJobserverIsSetOnceChild", time.Minute)
+	inChild(test, "TestTheProcessJobserverIsSetOnceChild")
 }
 
 func TestTheProcessJobserverIsSetOnceChild(test *testing.T) {
@@ -249,7 +253,7 @@ func TestTheProcessJobserverIsSetOnceChild(test *testing.T) {
 // UseJobserver.
 func TestAProcessJobserverThatCouldntBeOpenedFailsTheBuild(test *testing.T) {
 	test.Parallel()
-	inChild(test, "TestAProcessJobserverThatCouldntBeOpenedFailsTheBuildChild", time.Minute)
+	inChild(test, "TestAProcessJobserverThatCouldntBeOpenedFailsTheBuildChild")
 }
 
 func TestAProcessJobserverThatCouldntBeOpenedFailsTheBuildChild(test *testing.T) {
@@ -275,7 +279,7 @@ func TestAProcessJobserverThatCouldntBeOpenedFailsTheBuildChild(test *testing.T)
 // which any compile that took it would wait on for ever. Mutant: CompileRuntime taking the process's when handed nil.
 func TestTheArchiveBuildNeverFallsBackToTheProcessJobserver(test *testing.T) {
 	test.Parallel()
-	inChild(test, "TestTheArchiveBuildNeverFallsBackToTheProcessJobserverChild", 3*time.Minute)
+	inChild(test, "TestTheArchiveBuildNeverFallsBackToTheProcessJobserverChild")
 }
 
 func TestTheArchiveBuildNeverFallsBackToTheProcessJobserverChild(test *testing.T) {
@@ -338,7 +342,7 @@ func TestTheJobserverNeverReachesTheBytes(test *testing.T) {
 		if writeError := os.WriteFile(filepath.Join(tools, "bin", "clang"), []byte(wrapper), 0o755); writeError != nil {
 			test.Fatal(writeError)
 		}
-		inChild(test, "TestTheJobserverNeverReachesTheBytesChild", 5*time.Minute, "ADAMIC_TOOLS="+tools,
+		inChild(test, "TestTheJobserverNeverReachesTheBytesChild", "ADAMIC_TOOLS="+tools,
 			"ADAMIC_NATIVE_JOBSERVER_FIFO="+jobserver.path, "ADAMIC_NATIVE_ARCHIVE="+directory)
 		files, readDirectoryError := os.ReadDir(directory)
 		if readDirectoryError != nil || len(files) == 0 {

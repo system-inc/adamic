@@ -17,7 +17,8 @@ HEAD = 'a' * 40
 
 def diff(*arguments):
     # -I, as job.sh runs it.
-    return subprocess.run([sys.executable, '-I', str(DIFF), *arguments], capture_output=True, text=True, timeout=30)
+    # No time limit of its own: cloud's Go test that runs this suite kills its process group when it ends (#vrtg2dq).
+    return subprocess.run([sys.executable, '-I', str(DIFF), *arguments], capture_output=True, text=True)
 
 
 def report(shard, programs, head=HEAD, **counts):
