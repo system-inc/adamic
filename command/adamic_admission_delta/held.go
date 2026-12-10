@@ -11,7 +11,7 @@ import (
 	"strings"
 )
 
-// heldStop is one row of cloud/admission-corpus/held-stops.json: a program whose both-stop a test already holds, so
+// heldStop is one row of tests/admission/held-stops.json: a program whose both-stop a test already holds, so
 // the agreement mode counts it as a checked stop and the delta passes a newly accepted one as a held stop, rather than
 // a disagreement, but only at that exact path and only while the backends' stderr is the row's, byte for byte. One
 // function judges it for both (heldStopList.holds), so the daily and the gate hold a stop to one rule (#ga8cxre).

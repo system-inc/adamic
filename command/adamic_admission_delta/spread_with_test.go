@@ -53,7 +53,7 @@ func TestRuntimeNotYetSpreadWithSourceRows(test *testing.T) {
 	test.Parallel()
 	root := filepath.Join("..", "..")
 	list, readRuntimeNotYetStopsError := readRuntimeNotYetStops(
-		filepath.Join(root, "cloud/admission-corpus/runtime-notyet-stops.json"),
+		filepath.Join(root, "tests/admission/runtime-notyet-stops.json"),
 	)
 	if readRuntimeNotYetStopsError != nil {
 		test.Fatal(readRuntimeNotYetStopsError)

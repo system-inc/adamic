@@ -794,7 +794,7 @@ func TestAgreementHeldStopNamesItsRoot(test *testing.T) {
 		dir, sha, head := agreementFixtureWith(
 			test,
 			[]agreementSource{{"corpus/rooted.a", heldStopSource(message)}},
-			map[string]string{"cloud/admission-corpus/held-stops.json": list},
+			map[string]string{"tests/admission/held-stops.json": list},
 		)
 		observation, report := agreementCommand(test, dir, sha, head)
 		if observation.Exit != 0 ||
@@ -844,7 +844,7 @@ func TestAgreementHeldStops(test *testing.T) {
 		{"corpus/held.a", heldStopSource(message)},
 		{"corpus/changed.a", heldStopSource("adamic: panic: held for the tesd")},
 		{"corpus/unlisted.a", heldStopSource(message)},
-	}, map[string]string{"cloud/admission-corpus/held-stops.json": list})
+	}, map[string]string{"tests/admission/held-stops.json": list})
 	observation, report := agreementCommand(test, dir, sha, head)
 	if observation.Exit != 1 ||
 		report.CheckedStops != 1 ||
@@ -875,7 +875,7 @@ func TestAgreementHeldStops(test *testing.T) {
 	dir, sha, head = agreementFixtureWith(
 		test,
 		[]agreementSource{{"corpus/held.a", heldStopSource(message)}},
-		map[string]string{"cloud/admission-corpus/held-stops.json": list},
+		map[string]string{"tests/admission/held-stops.json": list},
 	)
 	observation, report = agreementCommand(test, dir, sha, head)
 	if observation.Exit != 0 || report.Verdict != "pass" || report.CheckedStops != 1 || !strings.HasSuffix(

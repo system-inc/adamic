@@ -21,10 +21,10 @@ Each fix is counted on its own line, `crashes fixed: N`, with one `crash fixed`
 line per program and its class at head, and listed in `crash_fixed_paths`.
 
 ```sh
-python3 cloud/admission-corpus/manifest.py --sha HEAD > /tmp/manifest.json
+python3 tests/admission/manifest.py --sha HEAD > /tmp/manifest.json
 go run ./command/adamic_admission_delta --base origin/main --head HEAD \
   --manifest /tmp/manifest.json \
-  --manifest-generator cloud/admission-corpus/manifest.py --json
+  --manifest-generator tests/admission/manifest.py --json
 ```
 
 Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
@@ -78,10 +78,10 @@ a different digest and is refused, as it should be. Where the install is laid:
 
 ```sh
 cd <proof job worktree>
-python3 cloud/admission-corpus/manifest.py --sha HEAD > /tmp/manifest.json
+python3 tests/admission/manifest.py --sha HEAD > /tmp/manifest.json
 go run ./command/adamic_admission_delta --base origin/main --head HEAD \
   --manifest /tmp/manifest.json \
-  --manifest-generator cloud/admission-corpus/manifest.py --json
+  --manifest-generator tests/admission/manifest.py --json
 ```
 
 Base's and head's builds check out each revision's pinned cohere and its
@@ -176,7 +176,7 @@ test without building. The real compiler proof and its lowering mutant are recor
 under `review/compiler/admission-delta/`.
 
 Ruled negative witnesses are read from
-`cloud/admission-corpus/negative-witnesses.json` in the invoking repository,
+`tests/admission/negative-witnesses.json` in the invoking repository,
 or an explicit `--negative-witnesses` path. This allows a separately delivered
 compiler branch to use this tool without merging its unlanded tool dependency.
 The valid JSON header is the `_comment` field; adding an entry is a ruling
@@ -304,7 +304,7 @@ A run-time NotYet (#zhgxzjg, Adamic, Nov 2) is a third thing, neither an
 agreement nor a negative witness: an honest stop where a key or a receiver
 can't be known before the read. It is never a type lie, so it is never listed in
 `negative-witnesses.json`, and the tool refuses a program listed in both. Its
-own list is `cloud/admission-corpus/runtime-notyet-stops.json`, or an explicit
+own list is `tests/admission/runtime-notyet-stops.json`, or an explicit
 `--runtime-notyet-stops` path. Adamic rules each new form. A head may add a
 program entry under an already ruled form (documentation/rulings.md:412). The map key is
 SHA-256 of exact program bytes, so an edited program falls out of the list and
@@ -418,7 +418,7 @@ disagrees. Two more judgments then count apart what would otherwise disagree:
 - `checked-stop`: a both-stop, where the JavaScript backend and native have the
   same exit, stdout and stderr, the exit is 70, that stdout is the start of
   Node's, and Node exits 0, at a path
-  `cloud/admission-corpus/held-stops.json` lists, with the backends' stderr the
+  `tests/admission/held-stops.json` lists, with the backends' stderr the
   row's byte for byte. Each row is a ruling and the pin of the stop's words:
   `{"path", "stderr", "hatch", "test"}`. `stderr` writes the checkout the run
   judges as `{root}`, since a stop naming its program's file names it there.

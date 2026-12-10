@@ -136,13 +136,13 @@ func negativeCommand(test *testing.T, corrected, alreadyAccepted bool) (observat
 			test.Fatal(writeError)
 		}
 	}
-	writeNegativeList(test, filepath.Join(dir, "cloud/admission-corpus/negative-witnesses.json"), list)
+	writeNegativeList(test, filepath.Join(dir, "tests/admission/negative-witnesses.json"), list)
 	if _, gitError := git(
 		dir,
 		"add",
 		"corpus/input.a",
 		"oracle/node.mjs",
-		"cloud/admission-corpus/negative-witnesses.json",
+		"tests/admission/negative-witnesses.json",
 	); gitError != nil {
 		test.Fatal(gitError)
 	}
@@ -546,7 +546,7 @@ func TestNegativeCheckedBoundaryArrayDeclaration(test *testing.T) {
 func TestNegativeWitnessListFieldStopsUnchanged(test *testing.T) {
 	test.Parallel()
 	list, readNegativeWitnessesError := readNegativeWitnesses(
-		filepath.Join("..", "..", "cloud", "admission-corpus", "negative-witnesses.json"),
+		filepath.Join("..", "..", "tests", "admission", "negative-witnesses.json"),
 	)
 	if readNegativeWitnessesError != nil {
 		test.Fatal(readNegativeWitnessesError)
@@ -639,13 +639,13 @@ func checkedBoundaryCommandWith(
 			test.Fatal(gitError)
 		}
 	}
-	writeNegativeList(test, filepath.Join(dir, "cloud/admission-corpus/negative-witnesses.json"), list)
+	writeNegativeList(test, filepath.Join(dir, "tests/admission/negative-witnesses.json"), list)
 	if _, gitError := git(
 		dir,
 		"add",
 		"corpus/"+name,
 		"oracle/node.mjs",
-		"cloud/admission-corpus/negative-witnesses.json",
+		"tests/admission/negative-witnesses.json",
 	); gitError != nil {
 		test.Fatal(gitError)
 	}

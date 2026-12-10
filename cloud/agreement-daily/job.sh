@@ -41,8 +41,8 @@ sandboxed_repositories || { echo "agreement-daily: sandboxed_repositories failed
 sandboxed_npm stage3/api || { echo "agreement-daily: sandboxed_npm stage3/api failed, so nothing ran"; exit 65; }
 go build -o "$TMPDIR/agreement-tool" ./command/adamic_admission_delta ||
 	{ echo "agreement-daily: go build ./command/adamic_admission_delta failed, so nothing ran"; exit 66; }
-python3 -I cloud/admission-corpus/manifest.py --sha "$head" > "$TMPDIR/manifest.json" ||
-	{ echo "agreement-daily: cloud/admission-corpus/manifest.py failed at $head, so nothing ran"; exit 66; }
+python3 -I tests/admission/manifest.py --sha "$head" > "$TMPDIR/manifest.json" ||
+	{ echo "agreement-daily: tests/admission/manifest.py failed at $head, so nothing ran"; exit 66; }
 
 # Half the box: a shard run on every thread timed out under its own load (Nov 21)
 threads=$(nproc) || threads=2

@@ -505,7 +505,7 @@ func TestViewWholeValueReadNotYet(test *testing.T) {
 }
 
 // The lies a widened read checked where it's made stops are negative witnesses of the checked_boundary form under
-// rulings.md:19 (#80cs7rz), each listed in cloud/admission-corpus/negative-witnesses.json:
+// rulings.md:19 (#80cs7rz), each listed in tests/admission/negative-witnesses.json:
 // TestViewWidenedReadIsChecked's roads, TestSourceSlotCertificate's road_destructure_assignment.ts and
 // TestRelationViewsPanicAtTheRead's lowered_twice.ts. Each one's repair, its lie stored as what the view says, agrees
 // with Node natively, sanitized and on JavaScript. A road added without its entry fails here, by the count.
@@ -513,7 +513,7 @@ func TestViewWholeValueReadNotYet(test *testing.T) {
 // admission delta reads it accepted on both sides.
 func TestViewWidenedWitnessRepairsAgreeWithNode(test *testing.T) {
 	test.Parallel()
-	listing, readError := os.ReadFile(filepath.Join(repository, "cloud/admission-corpus/negative-witnesses.json"))
+	listing, readError := os.ReadFile(filepath.Join(repository, "tests/admission/negative-witnesses.json"))
 	if readError != nil {
 		test.Fatal(readError)
 	}

@@ -19,7 +19,7 @@ import (
 
 // Each test builds a tree in a repository of its own (gate_fixture): a module whose ./command/adamic_admission_delta is
 // a stand-in of a few lines that checks the manifest it is handed is the head's and prints a delta's JSON the test
-// chooses, with the exit the real delta gives it, and whose cloud/admission-corpus/manifest.py is a stand-in that
+// chooses, with the exit the real delta gives it, and whose tests/admission/manifest.py is a stand-in that
 // prints a manifest naming the head. A test whose step runs them runs through gate_fixture.EachRunner: replaying what
 // the real go and python3 said, recorded in testdata/tool_runs, and, with `ADAMIC_STEWARD_REAL_TOOLS=1`, running the
 // machine's own, handed gate_fixture's GoVariables, so go builds the stand-in from the module alone and fetches
@@ -34,7 +34,7 @@ const manifestStandIn = "import argparse, json, subprocess, sys\n" +
 	"arguments = parser.parse_args()\n" +
 	"sha = subprocess.run([\"git\", \"-C\", arguments.repository, \"rev-parse\", arguments.sha], check=True,\n" +
 	"                     capture_output=True, text=True).stdout.strip()\n" +
-	"json.dump({\"sha\": sha, \"generator\": \"cloud/admission-corpus/manifest.py\", \"corpora\": []}, sys.stdout)\n" +
+	"json.dump({\"sha\": sha, \"generator\": \"tests/admission/manifest.py\", \"corpora\": []}, sys.stdout)\n" +
 	"print(\"corpora: none\", file=sys.stderr)\n"
 
 // failingManifest is a generator stand-in that fails before it writes a manifest.
