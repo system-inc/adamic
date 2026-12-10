@@ -15,7 +15,7 @@
     "go test ./compiler/lower -run 'TestFunctionValueUnionViewsStayNotYet|TestWhatStageZeroCannotLowerIsRefusedWithWhereAndWhat' -count=1 -timeout 10m > /tmp/function-values-lower-final.log 2>&1",
     "go test ./internal/oracle -run TestCountsAreRecorded -count=1 -timeout 10m -args -update-counts > /tmp/function-values-counts-final.log 2>&1",
     "ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run 'TestNativeAgreesWithNode/internal/oracle/testdata/(function_values_return|library_array_flat_map|method_coverage_string_overloads)' -count=1 -timeout 10m > /tmp/function-values-return-final.log 2>&1",
-    "Guarded replay workers generated with stage3/census/latent/make_overlay.py; go build -buildvcs=false -overlay=SCRATCH/overlay.json -o WORKER ./stage3/census/latent/replay/worker; workers use -project /tmp/function-values-census-input/src/tsc/tsc.ts -where EXACT_EXAMPLE -kind NotYet -reason EXACT_CENSUS_REASON.",
+    "Guarded replay workers generated with measure/typescript/census/latent/make_overlay.py; go build -buildvcs=false -overlay=SCRATCH/overlay.json -o WORKER ./measure/typescript/census/latent/replay/worker; workers use -project /tmp/function-values-census-input/src/tsc/tsc.ts -where EXACT_EXAMPLE -kind NotYet -reason EXACT_CENSUS_REASON.",
     "git diff --check; gofmt on changed Go files; focused tests only, no whole packages or full gate."
   ],
   "replays": [

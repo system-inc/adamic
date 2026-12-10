@@ -11,7 +11,7 @@ are committed, so the day's record lands on main. Any other non-zero exit is Fai
 import json
 import sys
 
-# The meter's exit for a whole record whose relation budget isn't ok (stage3/meter/twice-daily.sh's last step).
+# The meter's exit for a whole record whose relation budget isn't ok (measure/typescript/meter/twice-daily.sh's last step).
 BUDGET_EXIT = 3
 # Every outcome whose run is committed to main; Running and Failed never are.
 SUBMITTABLE = ('Succeeded', 'OverBudget', 'BudgetUnknown')

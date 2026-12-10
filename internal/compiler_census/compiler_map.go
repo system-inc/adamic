@@ -98,9 +98,9 @@ func readDeclarations(content []byte) (declarations, error) {
 }
 
 // Map is the compiler map of the repository at root, as MapPath holds it: the census (Dependencies) united over
-// Platforms, less each declared launcher, with each declared edge added to its package's list, the package's entry
-// made for it if the census has none (stage3/lane, a launcher whose tests read the adapted tree's product). Every
-// directory the declarations name must be a package on one of Platforms, so a renamed package refuses here rather
+// Platforms, less each declared launcher, with each declared edge added to its package's list, the package's entry made
+// for it if the census has none (measure/typescript/lane, a launcher whose tests read the adapted tree's product).
+// Every directory the declarations name must be a package on one of Platforms, so a renamed package refuses here rather
 // than keying nothing.
 func Map(root string) (CompilerMap, error) {
 	content, readError := os.ReadFile(filepath.Join(root, filepath.FromSlash(DeclarationsPath)))

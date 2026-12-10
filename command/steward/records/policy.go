@@ -49,7 +49,7 @@ type RecordShape struct {
 }
 
 // runStamp is a run's directory under runs/, named for the moment it started
-// (stage3/meter/runs/20261007T053859Z.fVzNrN/).
+// (measure/typescript/meter/runs/20261007T053859Z.fVzNrN/).
 var runStamp = regexp.MustCompile(`(^|/)runs/[0-9]{8}T[0-9]{6}Z[^/]*/`)
 
 // RecordShapes are Adamic's dated records, the one list both the records listing and the renames listing read. They are

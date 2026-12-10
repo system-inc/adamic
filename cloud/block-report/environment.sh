@@ -418,7 +418,7 @@ for alsoIndex in "${!alsoCheckouts[@]}"; do
 done
 
 # The gate's TypeScript corpus. setup.sh lays no gate inputs (write-env.sh only keeps a box's own), so the tag
-# stage3/source.json pins is cloned here, as stage3/meter/twice-daily.sh does when none is given, and held to the
+# stage3/source.json pins is cloned here, as measure/typescript/meter/twice-daily.sh does when none is given, and held to the
 # commit the pin records.
 begin typescript
 sourcePin="$checkout/stage3/source.json"

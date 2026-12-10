@@ -79,9 +79,9 @@ func checkCompilerMap(root string) (outcome, error) {
 	return found, nil
 }
 
-// entryLine is the line of the committed map's text that opens the difference's entry, counting from 1, when the
-// map holds one: a package's under "packages", a launcher's under "launchers", since a launcher (stage3/lane) can
-// be a package's key too.
+// entryLine is the line of the committed map's text that opens the difference's entry, counting from 1, when the map
+// holds one: a package's under "packages", a launcher's under "launchers", since a launcher (measure/typescript/lane)
+// can be a package's key too.
 func entryLine(text string, difference compiler_census.Difference) (uint64, bool) {
 	section := `"packages":`
 	switch difference.Kind {

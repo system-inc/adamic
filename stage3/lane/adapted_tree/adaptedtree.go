@@ -1,10 +1,10 @@
-// Package adapted_tree is stage3/lane's adapted tree product: the pinned TypeScript checkout with stage3's adaptations
-// applied, and built. Its build reads none of lane's code, so it lives here, a LeanProductOf build of what it's handed
-// (build), keyed by its own window, its declared Inputs and the recipe of the binary that settles it, this package's
-// own (TestProduct_Stage3AdaptedTree), never lane's: settled from lane's test binary, every edit to a lane file rebuilt
-// it, 220 s on every lane change's tree. The checkout is found from wherever a caller's tests run (repositoryRoot),
-// and the build takes it from what it's handed (repositoryOf), so neither depends on how deep the caller's directory
-// sits.
+// Package adapted_tree is the lane's adapted tree product (measure/typescript/lane): the pinned TypeScript checkout
+// with stage3's adaptations applied, and built. Its build reads none of lane's code, so it lives here, beside the
+// adaptations, a LeanProductOf build of what it's handed (build), keyed by its own window, its declared Inputs and the
+// recipe of the binary that settles it, this package's own (TestProduct_Stage3AdaptedTree), never lane's: settled from
+// lane's test binary, every edit to a lane file rebuilt it, 220 s on every lane change's tree. The checkout is found
+// from wherever a caller's tests run (repositoryRoot), and the build takes it from what it's handed (repositoryOf), so
+// neither depends on how deep the caller's directory sits.
 package adapted_tree
 
 import (
@@ -37,7 +37,7 @@ const pinFlag = "typescript "
 // the key names the commit in a flag, so the key moves with the pin and the read set holds the commit, the adaptation
 // scripts, stage3/api's packages and the tools, never 81,500 walked files. The pack is indexed into a repository of
 // the product's own, which checks the pin out detached, so the tree's `HEAD` is the pinned commit itself, as
-// stage3/lane/check.py's API check reads it, and stage3/apply.py --adapt-checkout adapts it in place.
+// measure/typescript/lane/check.py's API check reads it, and stage3/apply.py --adapt-checkout adapts it in place.
 //
 // The tree is then built: hereby local and hereby tests make TypeScript's own adapted compiler and its test harness
 // into built/ (60 MB, about 27 s on Golem), with stage3/typescript's install, the pinned lockfile's devDependencies,
@@ -224,9 +224,9 @@ func build(handed build_cache.Handed, directory string) error {
 // keepEmptyDirectories writes an empty .keep into each directory under root that holds nothing (#rhj78rk, Node's
 // ruling). The house's lay keeps no empty directory, and git finds a repository only with refs/ beside objects/ and
 // `HEAD`: a laid copy of this tree's .git, whose refs/heads and refs/tags are empty since the pin is checked out
-// detached, would read "not a git repository" to stage3/lane/check.py's API check. git's loose-ref walk skips every
-// name beginning with a dot, as no ref name may begin with one, so a .keep is read as no ref and the tree reads as
-// before.
+// detached, would read "not a git repository" to measure/typescript/lane/check.py's API check. git's loose-ref walk
+// skips every name beginning with a dot, as no ref name may begin with one, so a .keep is read as no ref and the tree
+// reads as before.
 func keepEmptyDirectories(root string) error {
 	empty := []string{}
 	walkError := filepath.WalkDir(root, func(path string, entry os.DirEntry, pathError error) error {

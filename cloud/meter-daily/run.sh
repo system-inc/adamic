@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# cloud/meter-daily/run.sh runs the stage 3 meter once on main's tip, the daily recipe in stage3/meter/README.md,
+# cloud/meter-daily/run.sh runs the stage 3 meter once on main's tip, the daily recipe in measure/typescript/meter/README.md,
 # with no session behind it: meter-daily.service starts it as adamicmeter, a user of its own with network but no
 # keys, no push rights and no sudo (Loom's ruling; loomtest stays sealed behind #keydoor). It never commits or
 # pushes; submit.sh, as ahra, does that from the finished run directory, and only after this exits 0 or 3, the
@@ -184,7 +184,7 @@ say "npm $(npm --version)"
 } > "$toolchain"
 
 begin meter
-say "running stage3/meter/twice-daily.sh (per-ref, first-error, 3 h limit) on $sha"
+say "running measure/typescript/meter/twice-daily.sh (per-ref, first-error, 3 h limit) on $sha"
 # STAGE3_METER_MAIN_REF is the sha checked out above, so the launcher and both measured trees are one commit even
 # when main moves between this fetch and the meter's own. The limit is 3 h, up from 2: on Nov 5 the latent census
 # of tsc's entry slowed past 2 h (#20pb346, tracing.ts's dumpTypes 41 s to 157 s) and the run was killed with no
@@ -194,7 +194,7 @@ meterExit=0
 (
 	cd "$work" || exit 1
 	STAGE3_METER_COMPILER=per-ref STAGE3_METER_LATENT=first-error STAGE3_METER_RUNS=$runs STAGE3_METER_MAIN_REF=$sha \
-		timeout --kill-after=60s 10800 bash stage3/meter/twice-daily.sh
+		timeout --kill-after=60s 10800 bash measure/typescript/meter/twice-daily.sh
 ) >> "$log" 2>&1 || meterExit=$?
 # 3 is a whole record whose relation budget isn't ok; any other non-zero, the timeout's 124 among them, is Failed.
 case $meterExit in

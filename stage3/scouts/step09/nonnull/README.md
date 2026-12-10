@@ -54,7 +54,7 @@ input set. input-sets.json expands those sets into exact case IDs;
 runtime-projects.jsonl gives each case's upstream path, raw-input SHA256, first
 nullish observation and complete site counts. runtime-sites.json includes every
 checked site, including those never reached. Unvisited assertions are not proved
-safe. The unchanged corpus is stage3/drivers/tsc's 300 upstream projects and its
+safe. The unchanged corpus is measure/typescript/drivers/tsc's 300 upstream projects and its
 three-file tiny project, with its existing materialization, options and goldens.
 
 Records this page linked were removed from the tree on Dec 7 and Dec 9 and are kept in git history before those dates.
@@ -132,9 +132,9 @@ export NODE_PATH=/path/to/stock-dependencies/node_modules
 node stage3/scouts/step09/nonnull/tests.cjs > /tmp/nonnull-tests.log 2>&1
 node stage3/scouts/step09/nonnull/census.cjs /tmp/stock > /tmp/nonnull-census.log 2>&1
 node stage3/scouts/step09/nonnull/bundle.cjs /tmp/stock /tmp/bundles > /tmp/nonnull-bundle.log 2>&1
-TSC_JOBS=1 TSC_RESULTS=/tmp/control python3 stage3/drivers/tsc/driver.py -- node /tmp/bundles/control.cjs > /tmp/nonnull-control.log 2>&1
+TSC_JOBS=1 TSC_RESULTS=/tmp/control python3 measure/typescript/drivers/tsc/driver.py -- node /tmp/bundles/control.cjs > /tmp/nonnull-control.log 2>&1
 mkdir -p /tmp/probes
-ADAMIC_NONNULL_LOG=/tmp/probes TSC_JOBS=1 TSC_RESULTS=/tmp/instrumented python3 stage3/drivers/tsc/driver.py -- node /tmp/bundles/instrumented.cjs > /tmp/nonnull-instrumented.log 2>&1
+ADAMIC_NONNULL_LOG=/tmp/probes TSC_JOBS=1 TSC_RESULTS=/tmp/instrumented python3 measure/typescript/drivers/tsc/driver.py -- node /tmp/bundles/instrumented.cjs > /tmp/nonnull-instrumented.log 2>&1
 node stage3/scouts/step09/nonnull/collect.cjs /tmp/control /tmp/instrumented /tmp/probes > /tmp/nonnull-collect.log 2>&1
 node stage3/scouts/step09/nonnull/observe.cjs /tmp/area-adamic /tmp/fixtures > /tmp/nonnull-fixtures.log 2>&1
 node stage3/scouts/step09/nonnull/mutants.cjs /tmp/fixtures /path/to/area-sanitized-runtime-cache > /tmp/nonnull-mutants.log 2>&1

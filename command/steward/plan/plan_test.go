@@ -241,15 +241,15 @@ func TestTheCompilerMapIsReadBothWays(test *testing.T) {
 }
 
 // A difference's line is its entry's under its own section, so a launcher that is a package's key too (as
-// stage3/lane is) is named on its launcher's line, and an entry the map lacks has no line.
+// measure/typescript/lane is) is named on its launcher's line, and an entry the map lacks has no line.
 func TestADifferenceIsNamedOnItsEntrysLine(test *testing.T) {
 	test.Parallel()
 	text := "{\n" +
 		"    \"launchers\": {\n" +
-		"        \"stage3/lane\": {\"runs\": [\"python3\"], \"why\": \"shards\"}\n" +
+		"        \"measure/typescript/lane\": {\"runs\": [\"python3\"], \"why\": \"shards\"}\n" +
 		"    },\n" +
 		"    \"packages\": {\n" +
-		"        \"stage3/lane\": [\"stage3/lane/adapted_tree\"]\n" +
+		"        \"measure/typescript/lane\": [\"stage3/lane/adapted_tree\"]\n" +
 		"    },\n" +
 		"    \"version\": 1\n" +
 		"}\n"
@@ -259,14 +259,20 @@ func TestADifferenceIsNamedOnItsEntrysLine(test *testing.T) {
 		held       bool
 	}{
 		{
-			difference: compiler_census.Difference{Kind: compiler_census.LauncherDiffers, Directory: "stage3/lane"},
-			line:       3,
-			held:       true,
+			difference: compiler_census.Difference{
+				Kind:      compiler_census.LauncherDiffers,
+				Directory: "measure/typescript/lane",
+			},
+			line: 3,
+			held: true,
 		},
 		{
-			difference: compiler_census.Difference{Kind: compiler_census.PackageDiffers, Directory: "stage3/lane"},
-			line:       6,
-			held:       true,
+			difference: compiler_census.Difference{
+				Kind:      compiler_census.PackageDiffers,
+				Directory: "measure/typescript/lane",
+			},
+			line: 6,
+			held: true,
 		},
 		{difference: compiler_census.Difference{Kind: compiler_census.PackageMissing, Directory: "imports"}},
 	} {

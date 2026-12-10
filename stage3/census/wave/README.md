@@ -116,7 +116,7 @@ python3 -E -S -B -m unittest -v
 
 The suite holds `units-compare.py`, the comparator `tables.py` loads and `prepare.py` copies into each probe, with
 its own tests. The parallel Go wrapper `TestWaveCensusPython` runs the suite from
-`go test ./stage3/lane -run TestWaveCensusPython`. The fixtures use recorded tables, a simulated
+`go test ./measure/typescript/lane -run TestWaveCensusPython`. The fixtures use recorded tables, a simulated
 runner and disposable Git repositories. The suite runs each mutant in a
 temporary copy and requires its named test to go red.
 

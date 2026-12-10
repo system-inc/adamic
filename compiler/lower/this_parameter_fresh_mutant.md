@@ -29,7 +29,7 @@ Using the same overlay, replace the body of `literalOwnThis` in `lowering_wideni
 | Getter under ThisType without this     | Lowers               | Lowers             |
 | f1, f2-guarded, f3                     | Refused at 2:57      | Refused at 2:57    |
 
-Exactly six subtests go red, g1, g2 and the read-only getter in each of .a and .ts, which is the hole as it stood on main: g1 and g2 are the evidence fixtures (stage3/meter/evidence/this-parameter-getter), accepted there. The f rows hold, since their refusal comes from the declared-this arm, which the mutant leaves alone.
+Exactly six subtests go red, g1, g2 and the read-only getter in each of .a and .ts, which is the hole as it stood on main: g1 and g2 are the evidence fixtures (measure/typescript/meter/evidence/this-parameter-getter), accepted there. The f rows hold, since their refusal comes from the declared-this arm, which the mutant leaves alone.
 
 ## Outer expression mutant (#rj9wg3b)
 

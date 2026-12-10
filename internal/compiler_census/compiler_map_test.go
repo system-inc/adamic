@@ -13,7 +13,7 @@ import (
 // The committed compiler map is what Map generates from the tree, byte for byte, so a package that starts running the
 // compiler is in the map the commit it does, and a hand edit of the map reds here: stage3/drivers/scanner turned into
 // a program and the hand-kept map never named it, so the queue refused its branch. Mutants: no launcher taken out
-// (stage3/lane and stage3/lane/adapted_tree name the whole compiler); no edges added (internal/split loses
+// (measure/typescript/lane and stage3/lane/adapted_tree name the whole compiler); no edges added (internal/split loses
 // internal/oracle); the host's platform alone (on linux, bench/apple, a package only on darwin, is missed).
 func TestTheCompilerMapIsGenerated(test *testing.T) {
 	test.Parallel()
@@ -51,10 +51,10 @@ func TestTheCompilerMapIsGenerated(test *testing.T) {
 
 // Map on a stand-in repository: the census over every platform, less the declared launchers, with the declared edges
 // added. A package that imports the compiler depends on it; one with an edge depends on the compiler and the edge's
-// directory; a declared launcher is out; a declared launcher with an edge (as stage3/lane is) depends on the edge's
-// directory alone; and a package that is one only on darwin, or only on linux, is in whichever platform hosts the
-// test. Mutants: no launcher taken out (launcher and lane name the compiler); no edges added (edged loses product,
-// lane is missed); the host's platform alone (the other operating system's package is missed).
+// directory; a declared launcher is out; a declared launcher with an edge (as measure/typescript/lane is) depends on
+// the edge's directory alone; and a package that is one only on darwin, or only on linux, is in whichever platform
+// hosts the test. Mutants: no launcher taken out (launcher and lane name the compiler); no edges added (edged loses
+// product, lane is missed); the host's platform alone (the other operating system's package is missed).
 func TestTheMapIsTheCensusOfEveryPlatformLessLaunchersWithEdges(test *testing.T) {
 	test.Parallel()
 	files := map[string]string{
