@@ -26,7 +26,7 @@ const ownFile = "compiler/native_runtime/source_paths/source_paths_test.go"
 // one names is the path as it was then: any path with one of these as a directory, or under one of the prefixes.
 var (
 	recordDirectories = []string{"review", "performance", "evidence"}
-	recordPrefixes    = []string{"stage3/census/latent/data/", "stage3/area-stack/", "verify/catalog/"}
+	recordPrefixes    = []string{"measure/typescript/census/latent/data/", "stage3/area-stack/", "verify/catalog/"}
 )
 
 // oldSourcePaths are the forms a Go file reached the runtime's C by before it moved here from compiler/native/runtime:

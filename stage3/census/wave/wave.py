@@ -81,8 +81,8 @@ def build_dependencies(stream, source):
 
 def build_input(path, packages):
     # Overlay generation has non-Go inputs, and uses the latent helper tools.
-    if path.startswith("stage3/census/latent/") or path in {
-        "go.mod", "go.sum", "go.work", "go.work.sum", "stage3/meter/entry_overlay.py", "stage3/meter/entry.go.txt",
+    if path.startswith("measure/typescript/census/latent/") or path in {
+        "go.mod", "go.sum", "go.work", "go.work.sum", "measure/typescript/meter/entry_overlay.py", "measure/typescript/meter/entry.go.txt",
     }:
         return True
     file = PurePosixPath(path)

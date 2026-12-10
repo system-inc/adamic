@@ -5,11 +5,11 @@ What is left of the hand-run gate road. Every other recipe, the map that owed th
 steps, and the whole runs are Loom's line.
 
 `declarations-identical.sh` is the whole command of a Loom sealed job at a head's own sha: the head's
-stage3/lane/sanctioned-api.json the base's byte for byte, and the lane's public shard finding exactly the sanctioned
-declarations. `steps.sh` is the steps it is made of. Ask it as its `# ask:` line says: a proof job at the head's sha
-whose command is the file's whole text, on a machine with History, at F64 and a 90 minute ceiling. With
-`go run ./command/steward prove`, it is named by `--script cloud/gates/declarations-identical.sh`; prove asks no
-History today, so that ask waits on a way to name it.
+measure/typescript/lane/sanctioned-api.json the base's byte for byte, and the lane's public shard finding exactly the
+sanctioned declarations. `steps.sh` is the steps it is made of. Ask it as its `# ask:` line says: a proof job at the
+head's sha whose command is the file's whole text, on a machine with History, at F64 and a 90 minute ceiling. With
+`go run ./command/steward prove`, it is named by `--script cloud/gates/declarations-identical.sh`; prove asks no History
+today, so that ask waits on a way to name it.
 
-A head that moves the sanction is red there by design, and Adamic reads its declaration diff by hand. Both files go
-once the Queue's door parks a change to stage3/lane/sanctioned-api.json until Adamic accepts it (#9g2zzj0).
+A head that moves the sanction is red there by design, and Adamic reads its declaration diff by hand. Both files go once
+the Queue's door parks a change to measure/typescript/lane/sanctioned-api.json until Adamic accepts it (#9g2zzj0).

@@ -198,7 +198,7 @@ isolated getNodeSystem unit on both sides; this change does not implement them.
 
 Reproduce after setting `ADAMIC_TYPESCRIPT_SOURCE` to the pinned checkout and
 building the complete adapted tree with `stage3/apply.sh`. Build the latent
-binary with `stage3/census/latent/make_overlay.py` and its generated overlay,
+binary with `measure/typescript/census/latent/make_overlay.py` and its generated overlay,
 then run it on adapted `src/compiler/sys.ts` with `LATENT_ASSERT_NO_OUTPUT=1`.
 For full mode also set `LATENT_FULL=1` and `LATENT_ONLY_FILE` to that exact file.
 The measurement returns no backend program and emits no native or JavaScript.

@@ -1,6 +1,6 @@
 # Mutants for cohere's TypeScript path reader (#g7nnryf)
 
-`cloud/cohere-typescript-path.sh` and the scripts that read through it, `stage3/meter/twice-daily.sh` among them (its
+`cloud/cohere-typescript-path.sh` and the scripts that read through it, `measure/typescript/meter/twice-daily.sh` among them (its
 per-ref insteadOf now names `cohere/$(cohere_typescript_path)`), all lean on the helper's one answer. Two mutants show
 its test can fail.
 

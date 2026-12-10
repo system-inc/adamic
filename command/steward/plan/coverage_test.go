@@ -215,14 +215,14 @@ func TestCoverageReadsTheGatesExecutorRulesAsWritten(test *testing.T) {
 		"darwin      internal/apple/*\n" +
 		"inert       *.md\n" +
 		"build       */go.mod\n" +
-		"package:stage3/lane  stage3/*\n" +
+		"package:measure/typescript/lane  stage3/*\n" +
 		"cohere      libraries/cohere\n" +
 		"package:compiler/load    tsconfig.json\n" +
 		"bench-workers  bench/workers/*.mjs\n" +
 		"a-check        *.a\n" +
 		"a-check-exempt stage3/probes/*.a\n" +
 		"\n" +
-		"# allow-launch: stage3/lane testing/child_guard.Capture: starts the command its caller built\n" +
+		"# allow-launch: measure/typescript/lane testing/child_guard.Capture: starts the command its caller built\n" +
 		"reads cloud cloud/fast-gate/generated.json generated\n" +
 		"reads internal/oracle oracle/*.mjs\n"
 	commit := made.commit(map[string]string{"go.mod": goModule, reads_lines.ExecutorsPath: gatePolicy})
@@ -239,7 +239,7 @@ func TestCoverageReadsTheGatesExecutorRulesAsWritten(test *testing.T) {
 		{Executor: "darwin", Glob: "internal/apple/*"},
 		{Executor: "inert", Glob: "*.md"},
 		{Executor: "build", Glob: "*/go.mod"},
-		{Executor: "package:stage3/lane", Glob: "stage3/*"},
+		{Executor: "package:measure/typescript/lane", Glob: "stage3/*"},
 		{Executor: "cohere", Glob: "libraries/cohere"},
 		{Executor: "package:compiler/load", Glob: "tsconfig.json"},
 		{Executor: "bench-workers", Glob: "bench/workers/*.mjs"},

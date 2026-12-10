@@ -39,11 +39,11 @@ func TestCompilerDependenciesCommandPrintsTheDerivedMapNotTheCommittedOne(test *
 	derived := compiler_census.CompilerMap{
 		Version: 1,
 		Packages: map[string][]string{
-			"bench":       {"compiler/lower", "compiler/native"},
-			"stage3/lane": {"stage3/adapted_tree"},
+			"bench":                   {"compiler/lower", "compiler/native"},
+			"measure/typescript/lane": {"stage3/adapted_tree"},
 		},
 		Launchers: map[string]json.RawMessage{
-			"stage3/lane": json.RawMessage(`{"runs": ["python3"], "why": "runs its shards under python3"}`),
+			"measure/typescript/lane": json.RawMessage(`{"runs": ["python3"], "why": "runs its shards under python3"}`),
 		},
 	}
 	want, wantError := derived.Encoded()

@@ -883,7 +883,7 @@ func isNameByte(character byte) bool {
 // wholeSegments says whether oldText, found in text from start to end, stands as whole path segments: nothing of a name
 // before or after it. A slash before it is a longer path's own, such as $root/internal/x, which names it when oldText
 // has two segments or more; a single segment after a slash is another folder's child of the same name
-// (stage3/lane is not a top-level lane).
+// (measure/typescript/lane is not a top-level lane).
 func wholeSegments(text string, start int, end int, oldText string) bool {
 	if start > 0 {
 		previous := text[start-1]

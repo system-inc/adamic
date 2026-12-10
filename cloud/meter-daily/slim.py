@@ -4,7 +4,7 @@
     python3 -I slim.py <run-directory> <out-directory> [--job J-xxxxxxx]
 
 It reads a finished meter run, and never writes to it, and writes into <out-directory>, which must not exist yet,
-what submit.sh commits under stage3/meter/runs/<stamp>/ (#jnx6n47, Kirk's ruling of Nov 24): README.md and report.md,
+what submit.sh commits under measure/typescript/meter/runs/<stamp>/ (#jnx6n47, Kirk's ruling of Nov 24): README.md and report.md,
 main/report.md and area/report.md when the run has them, a slim report.json holding every key a reader of a committed
 record reads, and kept.json, which names every file the run held that the commit leaves out, with its bytes and
 sha256 and the job that kept it (null without --job), so every number quoted has a commit behind it. The raw files

@@ -44,8 +44,8 @@ const (
 	RunPy Tool = "RunPy"
 	// Adamic is the compiler's own command, command/adamic.
 	Adamic Tool = "Adamic"
-	// Meter is the daily meter: cloud/meter-daily/run.sh and the stage3/meter/twice-daily.sh it runs, whose exit it
-	// passes on.
+	// Meter is the daily meter: cloud/meter-daily/run.sh and the measure/typescript/meter/twice-daily.sh it runs, whose
+	// exit it passes on.
 	Meter Tool = "Meter"
 	// MeterSubmit is the daily meter's cloud/meter-daily/submit.sh.
 	MeterSubmit Tool = "MeterSubmit"
@@ -111,16 +111,17 @@ var meanings = map[Tool][]meaning{
 		{exitCode: 5, line: regexp.MustCompile(`^adamic: .*\bplatform missing: `), outcome: NotNow},
 	},
 	Meter: {
-		// The record is whole and its relation budget is red (stage3/meter/twice-daily.sh:151-159): the run did its
-		// job, and the red is what it measured, so Passed, the line kept as the finding the step reports beside it.
+		// The record is whole and its relation budget is red (measure/typescript/meter/twice-daily.sh:151-159): the run
+		// did its job, and the red is what it measured, so Passed, the line kept as the finding the step reports beside
+		// it.
 		{exitCode: 3, line: regexp.MustCompile(`^relation budget red: `), outcome: Passed},
 		{exitCode: 3, line: regexp.MustCompile(meterSaid + `measured \S+ in \S+: OverBudget$`), outcome: Passed},
 		// The record is whole and its relation budget is unknown, missing, or any status a 3 shouldn't carry. Adamic's
 		// rule is that unknown isn't green (cloud/meter-daily/outcome.py:7-9, 36), so it can't be Passed. It is
 		// Refused: the meter judged nothing of the budget, since the report it would judge from wasn't made or can't be
-		// read (stage3/meter/report.py:265-293). Failed would say the budget was over, which nothing measured, and
-		// NotNow would promise the same run may pass later, while checker diagnostics that block the entry block it
-		// again.
+		// read (measure/typescript/meter/report.py:265-293). Failed would say the budget was over, which nothing
+		// measured, and NotNow would promise the same run may pass later, while checker diagnostics that block the
+		// entry block it again.
 		{exitCode: 3, line: regexp.MustCompile(`^relation budget \S+: `), outcome: Refused},
 		{exitCode: 3, line: regexp.MustCompile(meterSaid + `measured \S+ in \S+: BudgetUnknown$`), outcome: Refused},
 		// A Loom hand job held the box for the whole wait, so the day was skipped and nothing measured

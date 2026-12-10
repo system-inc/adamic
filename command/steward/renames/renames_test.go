@@ -338,7 +338,7 @@ func TestOnlyWholePathSegmentsAreHits(test *testing.T) {
 		"see the.internal/childguard":  "",
 		"see internal/child_guard":     "",
 		"lane/x.go":                    "lane",
-		"stage3/lane/x.go":             "",
+		"measure/typescript/lane/x.go": "",
 		"lanes/x.go":                   "",
 		"internal/nest/x.go":           "internal/nest",
 		"internal/nest/inner/x.go":     "",
@@ -409,17 +409,17 @@ func TestDatedRecordsAreSkipped(test *testing.T) {
 	test.Parallel()
 	naming := "go test ./internal/childguard/\n"
 	readers := map[string]string{
-		"notes/run.log":                                     naming,
-		"stage3/evidence/proof.txt":                         naming,
-		"stage3/meter/runs/20261007T053859Z.fVzNrN/out.txt": naming,
-		"review/compiler/notes.md":                          naming,
-		"internal/oracle/testdata/review/case.md":           naming,
-		"stage3/meter/runs/summary.md":                      naming,
-		"notes/borrow-chains/README.md":                     naming,
-		"stage3/area-stack/REPORT.md":                       naming,
-		"stage1/cohere/type_aware/validation-volume/a.txt":  naming,
-		"oracles/testdata/auditcorpus/case.md.txt":          naming,
-		"verify/catalog/logs/00-whole-control.jsonl":        naming,
+		"notes/run.log":             naming,
+		"stage3/evidence/proof.txt": naming,
+		"measure/typescript/meter/runs/20261007T053859Z.fVzNrN/out.txt": naming,
+		"review/compiler/notes.md":                                      naming,
+		"internal/oracle/testdata/review/case.md":                       naming,
+		"measure/typescript/meter/runs/summary.md":                      naming,
+		"notes/borrow-chains/README.md":                                 naming,
+		"stage3/area-stack/REPORT.md":                                   naming,
+		"stage1/cohere/type_aware/validation-volume/a.txt":              naming,
+		"oracles/testdata/auditcorpus/case.md.txt":                      naming,
+		"verify/catalog/logs/00-whole-control.jsonl":                    naming,
 	}
 	listing := listed(test,
 		merged(readers, guardFolder("internal/childguard", "childguard")),
@@ -434,13 +434,17 @@ func TestDatedRecordsAreSkipped(test *testing.T) {
 	for _, hit := range listing.RecordHits {
 		recordFiles = append(recordFiles, hit.File)
 	}
-	if want := []string{"internal/oracle/testdata/review/case.md", "stage3/meter/runs/summary.md"}; !slices.Equal(
+	if want := []string{
+		"internal/oracle/testdata/review/case.md",
+		"measure/typescript/meter/runs/summary.md",
+	}; !slices.Equal(
 		hitFiles,
 		want,
 	) {
 		test.Errorf("hits in %v, want %v", hitFiles, want)
 	}
 	wantRecords := []string{
+		"measure/typescript/meter/runs/20261007T053859Z.fVzNrN/out.txt",
 		"notes/borrow-chains/README.md",
 		"notes/run.log",
 		"oracles/testdata/auditcorpus/case.md.txt",
@@ -448,7 +452,6 @@ func TestDatedRecordsAreSkipped(test *testing.T) {
 		"stage1/cohere/type_aware/validation-volume/a.txt",
 		"stage3/area-stack/REPORT.md",
 		"stage3/evidence/proof.txt",
-		"stage3/meter/runs/20261007T053859Z.fVzNrN/out.txt",
 		"verify/catalog/logs/00-whole-control.jsonl",
 	}
 	if !slices.Equal(recordFiles, wantRecords) {

@@ -1,6 +1,6 @@
 # Daily meter
 
-The stage 3 meter's daily recipe (stage3/meter/README.md) as a systemd timer on a Linux build
+The stage 3 meter's daily recipe (measure/typescript/meter/README.md) as a systemd timer on a Linux build
 box, so it needs no one's session. Never on a Mac: both scripts refuse to run there.
 
 - `run.sh` runs the meter once, as adamicmeter (network, no keys, no push rights, no sudo), on
@@ -35,7 +35,7 @@ box, so it needs no one's session. Never on a Mac: both scripts refuse to run th
   `meter-daily-submit.service` (User=ahra) only on success, which counts 3 (SuccessExitStatus=3). `meter-daily.timer` starts it daily at
   06:17 America/Denver, Persistent=true.
 
-A committed record under `stage3/meter/runs/<stamp>/` holds the run's summary and the rows readers
+A committed record under `measure/typescript/meter/runs/<stamp>/` holds the run's summary and the rows readers
 read, never its raw files (#jnx6n47, Kirk's ruling of Nov 24): a whole run came to about 13 MB a
 day, and every clone pays for what the history holds. `slim.py` writes it: `README.md`,
 `report.md`, `main/report.md` and `area/report.md`, a slim `report.json` keeping only the keys a

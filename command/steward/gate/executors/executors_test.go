@@ -22,7 +22,7 @@ const gateRules = "# executor  glob\n" +
 	"inert       *.exit\n" +
 	"inert       */evidence/*\n" +
 	"inert       documentation/velocity/*\n" +
-	"inert       stage3/meter/runs/*\n" +
+	"inert       measure/typescript/meter/runs/*\n" +
 	"inert       prototypes/*.py\n" +
 	"inert       prototypes/*.c\n" +
 	"inert       cloud/reports/*\n" +
@@ -37,7 +37,7 @@ const gateRules = "# executor  glob\n" +
 	"build       go.work.sum\n" +
 	"build       */go.mod\n" +
 	"build       */go.sum\n" +
-	"package:stage3/lane  stage3/*\n" +
+	"package:measure/typescript/lane  stage3/*\n" +
 	"cohere      cohere\n" +
 	"cohere      libraries/cohere\n" +
 	"cohere      CohereSettings.json\n" +
@@ -84,7 +84,7 @@ func TestExecutorsMatchReadsAGlobAsPythonsFnmatchcase(test *testing.T) {
 		{pattern: "bench/*.a", name: "bench/x.mjs", want: false},
 		{pattern: "*/go.mod", name: "go.mod", want: false},
 		{pattern: "*/go.mod", name: "libraries/cohere/go.mod", want: true},
-		{pattern: "stage3/*", name: "stage3/lane/run.sh", want: true},
+		{pattern: "stage3/*", name: "stage3/adapt/run.sh", want: true},
 		{pattern: "libraries/cohere", name: "libraries/cohere", want: true},
 		{pattern: "libraries/cohere", name: "libraries/cohere/go.mod", want: false},
 		{pattern: "tsconfig.json", name: "tsconfig.json", want: true},
@@ -143,8 +143,8 @@ func TestExecutorsParseReadsTheGatesRulesInFileOrder(test *testing.T) {
 		"examples/apple/x.a":              "darwin",
 		"examples/apple/exempt/fixture.a": "darwin",
 		"examples/other/x.a":              "inert",
-		"stage3/lane/notes.md":            "inert",
-		"stage3/lane/run.sh":              "package:stage3/lane",
+		"stage3/adapt/notes.md":           "inert",
+		"stage3/adapt/run.sh":             "package:measure/typescript/lane",
 		"libraries/cohere/go.mod":         "build",
 		"libraries/cohere":                "cohere",
 		"bench/workers/deep/time.mjs":     "bench-workers",

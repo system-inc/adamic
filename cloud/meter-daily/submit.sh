@@ -8,7 +8,7 @@
 # or BudgetUnknown, a whole record whose relation budget isn't ok (#ny0c3gb), committed with the verdict in its first
 # line so the day lands on main. A failed run commits nothing and its logs stay on the box. A record commits its
 # summary and the rows readers read, never raw files (#jnx6n47, Kirk's ruling of Nov 24): a whole run came to about
-# 13 MB a day, and stage3/meter/runs already held 256 MB that every clone pays for. slim.py, beside this script, reads
+# 13 MB a day, and measure/typescript/meter/runs already held 256 MB that every clone pays for. slim.py, beside this script, reads
 # the run directory, never writing it, and stages README.md, report.md, main/report.md and area/report.md, a slim
 # report.json and kept.json, which names every file it leaves out with its bytes and sha256 and the job that kept it
 # (`ADAMIC_METER_JOB`, when set). The logs, raw streams and full reports stay with the job and on the box. slim.py
@@ -128,10 +128,10 @@ else
 	# A work tree holding only the slim record and the ignore files on its path, as origin/main has them, so git add
 	# keeps exactly what git's rules keep. Written whole first, then moved, so a rerun never adds a half-written record.
 	staging=$state/staging/$stamp
-	target=$staging/stage3/meter/runs/$stamp
+	target=$staging/measure/typescript/meter/runs/$stamp
 	if [ ! -d "$target" ]; then
-		mkdir -p "$staging/stage3/meter/runs"
-		for prefix in "" stage3/ stage3/meter/ stage3/meter/runs/; do
+		mkdir -p "$staging/measure/typescript/meter/runs"
+		for prefix in "" measure/ measure/typescript/ measure/typescript/meter/ measure/typescript/meter/runs/; do
 			if git cat-file -e "$base:${prefix}.gitignore" 2> /dev/null; then
 				git show "$base:${prefix}.gitignore" > "$staging/${prefix}.gitignore"
 			fi
@@ -144,24 +144,24 @@ else
 	fi
 	index=$state/staging/$stamp.index
 	GIT_INDEX_FILE=$index git read-tree "$base"
-	GIT_INDEX_FILE=$index git --work-tree="$staging" add -- "stage3/meter/runs/$stamp"
+	GIT_INDEX_FILE=$index git --work-tree="$staging" add -- "measure/typescript/meter/runs/$stamp"
 	tree=$(GIT_INDEX_FILE=$index git write-tree)
 	# The commit holds this run and nothing else, its report among it.
 	changed=$(git diff --name-only --no-renames "$base" "$tree")
 	[ -n "$changed" ] || { say "the run adds nothing to origin/main"; exit 1; }
-	stray=$(printf '%s\n' "$changed" | grep -v "^stage3/meter/runs/$stamp/" || true)
+	stray=$(printf '%s\n' "$changed" | grep -v "^measure/typescript/meter/runs/$stamp/" || true)
 	[ -z "$stray" ] || { say "the commit would touch paths outside the run: $stray"; exit 1; }
-	printf '%s\n' "$changed" | grep -qx "stage3/meter/runs/$stamp/report.md" || { say "the commit leaves out report.md"; exit 1; }
+	printf '%s\n' "$changed" | grep -qx "measure/typescript/meter/runs/$stamp/report.md" || { say "the commit leaves out report.md"; exit 1; }
 	message=$state/staging/$stamp.message
 	{
-		printf 'stage3/meter: the daily run %s on main %s%s\n\n' "$stamp" "${measured:0:12}" "$budget"
+		printf 'measure/typescript/meter: the daily run %s on main %s%s\n\n' "$stamp" "${measured:0:12}" "$budget"
 		printf 'Measured by meter-daily.service on %s, as adamicmeter, from main %s.\n' "$(hostname)" "$measured"
 		[ -z "$budget" ] || printf 'Relation budget %s: %s\n' "${budget##* }" "$(field detail)"
 		printf '%s\n\nTask: #badrnrf\n' "$(head -n 2 "$run/report.md")"
 	} > "$message"
 	tip=$(git -c user.name="${ADAMIC_METER_AUTHOR_NAME:-meter-daily on $(hostname)}" -c user.email="${ADAMIC_METER_AUTHOR_EMAIL:-ahra@ahra.ai}" \
 		commit-tree "$tree" -p "$base" -F "$message")
-	say "committed $tip on $base: $(printf '%s\n' "$changed" | wc -l | tr -d ' ') files under stage3/meter/runs/$stamp"
+	say "committed $tip on $base: $(printf '%s\n' "$changed" | wc -l | tr -d ' ') files under measure/typescript/meter/runs/$stamp"
 	if "$isDryRun"; then
 		git show --stat --format='%H%n%an <%ae>%n%n%B' "$tip"
 	else
