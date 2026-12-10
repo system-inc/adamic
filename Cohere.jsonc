@@ -82,7 +82,7 @@
         "compiler/lower/testdata/input-spread/*_array.a",
         {
             "pattern": "stage3/lane/sanctioned-api.json",
-            "reason": "Written by stage3/lane/generate-api.py over generate-api.cjs, and test_sanctioned_api_freshness.py regenerates it and compares bytes (Adamic's ruling, Dec 3, #h2c34ad).",
+            "reason": "Written by stage3/lane/generate-api.py over generate-api.cjs, and the lane's sanctioned API freshness test regenerates it and compares bytes (Adamic's ruling, Dec 3, #h2c34ad).",
             "kind": "Generated",
         },
         {
@@ -97,12 +97,12 @@
         },
         {
             "pattern": "stage3/verdict/selection.json",
-            "reason": "Written by stage3/verdict's census.py (select, given this path), and test_regeneration.py's test_upstream_regenerates regenerates it and compares bytes (Adamic's ruling, Dec 3, #h2c34ad).",
+            "reason": "Written by stage3/verdict's census.py (select, given this path), and the verdict's regeneration test, test_upstream_regenerates, regenerates it and compares bytes (Adamic's ruling, Dec 3, #h2c34ad).",
             "kind": "Generated",
         },
         {
             "pattern": "stage3/drivers/tsc/selection.json",
-            "reason": "Written by stage3/drivers/tsc/corpus.py (selection_manifest), and stage3/verdict/test_regeneration.py's test_acceptance_regenerates regenerates it and compares bytes (Adamic's ruling, Dec 3, #h2c34ad).",
+            "reason": "Written by stage3/drivers/tsc/corpus.py (selection_manifest), and the verdict's regeneration test, test_acceptance_regenerates, regenerates it and compares bytes (Adamic's ruling, Dec 3, #h2c34ad).",
             "kind": "Generated",
         },
         {

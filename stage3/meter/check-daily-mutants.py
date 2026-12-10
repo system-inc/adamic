@@ -36,8 +36,8 @@ with tempfile.TemporaryDirectory() as temporary:
         assert script.count(old) == 1
         path = scratch / (name + '.sh')
         path.write_text(script.replace(old, new))
-        caught(name, ['python3', '-m', 'unittest', 'discover', '-s', 'stage3/meter', '-p', 'compiler_test.py', '-k', test],
-               {'METER_SCRIPT_UNDER_TEST': str(path)})
+        caught(name, ['python3', '-m', 'unittest', '-k', test, 'compiler_test'],
+               {'METER_SCRIPT_UNDER_TEST': str(path), 'PYTHONPATH': str(root / 'stage3/meter')})
     report = (root / 'stage3/meter/report.py').read_text()
     assert report.count('if previous:') == 1
     (scratch / 'report.py').write_text(report.replace('if previous:', 'if False:'))
@@ -51,8 +51,9 @@ with tempfile.TemporaryDirectory() as temporary:
     permissive = statecopy[:start] + 'if _, ok := field.Type.(*ast.FuncType); ok { expression = "value." + id.Name; ' + statecopy[end:]
     hook = scratch / 'any-hook.go'
     hook.write_text(permissive)
-    caught('any-hook', ['python3', '-m', 'unittest', 'discover', '-s', 'stage3/meter', '-p', 'generator_test.py'],
-           {'STATECOPY_UNDER_TEST': str(hook)}, witness='populated hook accepted')
+    caught('any-hook', ['python3', '-m', 'unittest', 'generator_test'],
+           {'STATECOPY_UNDER_TEST': str(hook), 'PYTHONPATH': str(root / 'stage3/meter')},
+           witness='populated hook accepted')
     (scratch / 'report.py').write_text(report.replace("def write_readme(run, result, revision='HEAD'):", "def write_readme(run, result, revision='HEAD'):\n    revision = 'HEAD'"))
     caught('ignore-baseline-pin', ['python3', '-c',
            'import sys,unittest;sys.path.insert(0,' + repr(str(scratch)) + ');sys.path.insert(1,' + repr(str(root / 'stage3/meter')) + ');'

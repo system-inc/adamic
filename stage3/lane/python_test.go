@@ -512,6 +512,12 @@ func TestReplayOrderPython(test *testing.T) {
 	runPython(test, "stage3/census/latent/replay", "test_replay_order")
 }
 
+// The meter's shards hold every suite the meter owns in exactly one group, finding them by folder (#kg1rhd6).
+func TestMeterShardsPython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "stage3/meter", "test_shards")
+}
+
 // runPython runs modules' unittest suites from directory, with a stage3 cache of the test's own, and fails with
 // unittest's output when any of them fails.
 func runPython(test *testing.T, directory string, modules ...string) {

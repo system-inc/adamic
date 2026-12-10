@@ -6,6 +6,9 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
+# The shards' meter group has never run this suite, which the Go gate runs, and leaves it out so the meter's case count
+# holds.
+UNSHARDED = "meter_test.go's TestGeneratorPython, and check-daily-mutants.py's any-hook mutant"
 
 
 class HookTests(unittest.TestCase):

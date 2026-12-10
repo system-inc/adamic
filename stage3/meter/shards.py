@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Run independent meter or census test cases with a stable, exhaustive shard map."""
 import argparse
+import ast
 import hashlib
 import importlib
 import json
@@ -10,11 +11,28 @@ import sys
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
+# Each group is the folders whose every *_test.py it runs, found by walking them, so a suite added under one runs by
+# itself and one removed shows as a deleted test file, never as a quiet edit to a list here. A suite something else
+# runs says so in its own source with a top-level `UNSHARDED = '<what runs it>'`, and no group takes it.
 GROUPS = {
-    'meter': ['stage3/meter/report_test.py', 'stage3/meter/entry_test.py',
-              'stage3/meter/compiler_test.py', 'stage3/meter/node_readiness_test.py'],
-    'census': ['stage3/census/latent/replay/replay_test.py'],
+    'meter': ['stage3/meter'],
+    'census': ['stage3/census/latent/replay'],
 }
+
+
+def unsharded(path):
+    """What runs the suite at path instead of the shards, as its own UNSHARDED line says, or None."""
+    for statement in ast.parse(path.read_text(), str(path)).body:
+        if isinstance(statement, ast.Assign) and any(
+                isinstance(target, ast.Name) and target.id == 'UNSHARDED' for target in statement.targets):
+            return ast.literal_eval(statement.value)
+    return None
+
+
+def suites(group):
+    """The group's suites in path order: every *_test.py under its folders but one that's UNSHARDED."""
+    return [path for folder in GROUPS[group] for path in sorted((ROOT / folder).rglob('*_test.py'))
+            if unsharded(path) is None]
 
 
 def cases(suite):
@@ -50,8 +68,7 @@ def main():
                           LATENT_CENSUS_BINARY=products['latent'],
                           ENTRY_CENSUS_BINARY=products['entry'])
     tests = []
-    for relative in GROUPS[args.group]:
-        path = ROOT / relative
+    for path in suites(args.group):
         sys.path.insert(0, str(path.parent))
         module = importlib.import_module(path.stem)
         tests.extend(cases(unittest.defaultTestLoader.loadTestsFromModule(module)))

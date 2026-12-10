@@ -23,9 +23,10 @@ with tempfile.TemporaryDirectory(prefix='meter-measure-once-mutant-') as tempora
     script.write_text(source)
     with log_path.open('w') as log:
         result = subprocess.run(
-            [sys.executable, '-m', 'unittest', 'discover', '-s', 'stage3/meter',
-             '-p', 'compiler_test.py', '-k', 'test_per_ref_builds_and_runs_each_pinned_compiler'],
-            cwd=root, env=dict(os.environ, METER_SCRIPT_UNDER_TEST=str(script)),
+            [sys.executable, '-m', 'unittest', '-k', 'test_per_ref_builds_and_runs_each_pinned_compiler',
+             'compiler_test'],
+            cwd=root, env=dict(os.environ, METER_SCRIPT_UNDER_TEST=str(script),
+                               PYTHONPATH=str(root / 'stage3/meter')),
             stdout=log, stderr=log, timeout=300)
     text = log_path.read_text()
     if result.returncode == 0 or '8 != 4 : main must be measured exactly once' not in text:

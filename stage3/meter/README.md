@@ -269,6 +269,9 @@ python3 stage3/meter/audit-shards.py /tmp/new-probe-audit > /tmp/probe-audit.log
 ```
 
 Repeat meter with indices 0 through 7 and census with indices 0 and 1.
+Each group runs every `*_test.py` under its folders, found by walking them: meter's is stage3/meter and census's is
+stage3/census/latent/replay. A suite something else runs says so with a top-level `UNSHARDED = '<what runs it>'`, and
+no group takes it. test_shards.py holds every such suite to exactly one group or to that line.
 Assignment is SHA-256 of each complete unittest case ID, first eight bytes
 big-endian, modulo the selected shard count.
 The audit checks the complete disjoint union against the case inventory and

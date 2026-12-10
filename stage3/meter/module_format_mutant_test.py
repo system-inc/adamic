@@ -9,6 +9,9 @@ import tempfile
 from unittest.mock import patch
 import report
 
+# The shards' meter group has never run this suite, and leaves it out so the meter's case count holds.
+UNSHARDED = "only the README's unittest discover over stage3/meter, by hand; no gate runs it"
+
 
 class ModuleFormatTests(unittest.TestCase):
     def test_explicit_formats_and_historical_default(self):
