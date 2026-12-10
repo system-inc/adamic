@@ -25,8 +25,9 @@ const (
 )
 
 // checkRenamesDescription says what verify's Renames step checks.
-const checkRenamesDescription = "no tracked text, dated records aside, still names a path or package the change " +
-	"moved from " + steward.VariableBase + "; runs only when " + steward.VariableBase + " is set"
+const checkRenamesDescription = "no tracked text, dated records and the frozen stage3/adapt names aside, still " +
+	"names a path or package the change moved from " + steward.VariableBase + "; runs only when " +
+	steward.VariableBase + " is set"
 
 // checkRecordsDescription says what verify's Records step checks.
 const checkRecordsDescription = "no file the change adds or changes is one ahra's push hook would refuse on a push " +
@@ -45,8 +46,9 @@ func checkPlan(stepContext *steward.Context) error {
 
 // checkRenames is verify's Renames step: a Finding for each line of the candidate's text that still names a path or
 // Go package the change moved, and one Failure naming them all when there is any. A dated record's line is not a
-// finding, since a record keeps naming the paths of its day. A history that can't be read is a refusal: the runner
-// handed it, and nothing was judged.
+// finding, since a record keeps naming the paths of its day, and neither is a stale name the frozen list holds under
+// stage3/adapt, which can't be respelled without rekeying the adapted tree (renames.FrozenFolder); both are counted.
+// A history that can't be read, or a frozen list that can't, is a refusal: nothing was judged.
 func checkRenames(stepContext *steward.Context) error {
 	change, changeError := gate.ReadChange(stepContext)
 	if changeError != nil {
@@ -60,13 +62,14 @@ func checkRenames(stepContext *steward.Context) error {
 	}
 	_, writeError := fmt.Fprintf(
 		stepContext.StandardOutput,
-		"%s: %d moves from %s to %s, %d lines still name one, %d of them in dated records\n",
+		"%s: %d moves from %s to %s, %d lines still name one, %d of them in dated records and %d frozen\n",
 		renamesStep,
 		len(listing.Moves),
 		change.Base,
 		change.Candidate,
-		len(listing.Hits)+len(listing.RecordHits),
+		len(listing.Hits)+len(listing.RecordHits)+len(listing.FrozenHits),
 		len(listing.RecordHits),
+		len(listing.FrozenHits),
 	)
 	if writeError != nil {
 		return writeError
