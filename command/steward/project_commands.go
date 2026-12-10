@@ -209,17 +209,27 @@ func readRevisions(command string, arguments []string, environment steward.Envir
 }
 
 // writeRenames writes the renames listing: a line naming the base, the candidate and the counts, every hit a line,
-// then the hits in dated records, which are not findings, under a line of their own.
+// then the hits in dated records and those the frozen list holds, which are not findings, each under a line of its
+// own.
 func writeRenames(output io.Writer, compared revisions, listing renames.Listing) error {
 	var text strings.Builder
-	fmt.Fprintf(&text, "renames %s..%s: %d moves, %d hits, %d in dated records\n", compared.base, compared.candidate,
-		len(listing.Moves), len(listing.Hits), len(listing.RecordHits))
+	fmt.Fprintf(&text, "renames %s..%s: %d moves, %d hits, %d in dated records, %d frozen\n", compared.base,
+		compared.candidate, len(listing.Moves), len(listing.Hits), len(listing.RecordHits), len(listing.FrozenHits))
 	for _, hit := range listing.Hits {
 		fmt.Fprintln(&text, hit.String())
 	}
 	if len(listing.RecordHits) > 0 {
 		fmt.Fprintln(&text, "in dated records, which keep naming the paths of their day:")
 		for _, hit := range listing.RecordHits {
+			fmt.Fprintln(&text, "  "+hit.String())
+		}
+	}
+	if len(listing.FrozenHits) > 0 {
+		fmt.Fprintln(
+			&text,
+			"frozen under "+renames.FrozenFolder+", which can't be respelled without rekeying the adapted tree:",
+		)
+		for _, hit := range listing.FrozenHits {
 			fmt.Fprintln(&text, "  "+hit.String())
 		}
 	}

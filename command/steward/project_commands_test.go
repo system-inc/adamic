@@ -58,7 +58,7 @@ func TestRenamesCommandPrintsEveryHit(test *testing.T) {
 			ran.standardError,
 		)
 	}
-	want := "renames " + base + ".." + candidate + ": 2 moves, 2 hits, 1 in dated records\n" +
+	want := "renames " + base + ".." + candidate + ": 2 moves, 2 hits, 1 in dated records, 0 frozen\n" +
 		"README.md:1: names tools, now scripts (Folder)\n" +
 		"guide/start.md:2: names tools, now scripts (Folder)\n" +
 		"in dated records, which keep naming the paths of their day:\n" +
@@ -81,7 +81,7 @@ func TestRenamesCommandReadsTheBaseFromStewardBaseAndTheCandidateFromHead(test *
 	if ran.exitCode != 0 {
 		test.Fatalf("renames exited %d, want 0\n%s", ran.exitCode, ran.standardError)
 	}
-	if want := "renames " + base + "..HEAD: 2 moves, 2 hits, 1 in dated records\n"; !strings.HasPrefix(
+	if want := "renames " + base + "..HEAD: 2 moves, 2 hits, 1 in dated records, 0 frozen\n"; !strings.HasPrefix(
 		ran.standardOutput,
 		want,
 	) {

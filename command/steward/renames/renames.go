@@ -20,6 +20,7 @@ import (
 	"go/parser"
 	"go/scanner"
 	"go/token"
+	"maps"
 	"path"
 	"slices"
 	"strconv"
@@ -87,8 +88,12 @@ type Listing struct {
 	// old and new.
 	Hits []Hit
 	// RecordHits are the hits in dated records (records.RecordShapes), which are not findings: a record keeps naming
-	// the paths of its day.
+	// the paths of its day. The frozen list's own file (FrozenListPath) is read as one, since it names what it freezes.
 	RecordHits []Hit
+	// FrozenHits are the hits the frozen list holds (frozen.txt), stale names under stage3/adapt that can't be
+	// respelled without rekeying the adapted tree: listed, and not findings. A hit there the list doesn't hold is
+	// in Hits.
+	FrozenHits []Hit
 }
 
 // spelling is one text that names a move, and what it names now.
@@ -124,8 +129,18 @@ type treeBlob struct {
 }
 
 // List derives the moves between base and candidate, revisions as git reads them, and lists every hit in the
-// candidate's text files.
+// candidate's text files, those the frozen list steward was built with holds apart. A frozen list it can't read is an
+// error, never an empty list.
 func List(git Git, base string, candidate string) (Listing, error) {
+	frozen, frozenError := ReadFrozen(frozenText)
+	if frozenError != nil {
+		return Listing{}, frozenError
+	}
+	return listFrozen(git, base, candidate, frozen)
+}
+
+// listFrozen is List with the frozen names handed in.
+func listFrozen(git Git, base string, candidate string, frozen FrozenNames) (Listing, error) {
 	baseTree, baseError := readTree(git, base)
 	if baseError != nil {
 		return Listing{}, baseError
@@ -149,11 +164,17 @@ func List(git Git, base string, candidate string) (Listing, error) {
 	}
 	spellings := slices.Concat(moveSpellings(moves), importPaths)
 	spellings = append(spellings, anchorSpellings(packages)...)
-	hits, recordHits, hitsError := hitsIn(git, candidateTree, spellings)
+	found, hitsError := hitsIn(git, candidateTree, spellings, frozen)
 	if hitsError != nil {
 		return Listing{}, hitsError
 	}
-	return Listing{Moves: moves, Packages: packages, Hits: hits, RecordHits: recordHits}, nil
+	return Listing{
+		Moves:      moves,
+		Packages:   packages,
+		Hits:       found.hits,
+		RecordHits: found.recordHits,
+		FrozenHits: found.frozenHits,
+	}, nil
 }
 
 // readTree resolves revision to its commit and lists the paths its tree tracks, with its regular files' blobs.
@@ -672,15 +693,16 @@ const binaryPrefix = 8000
 // never held whole.
 const batchBytes = 64 << 20
 
-// hitsIn lists every hit in the candidate's text files, those in dated records apart. Each text file is read once
+// hitsIn lists every hit in the candidate's text files, those in dated records and those frozen names hold apart, a
+// frozen name taken as many times as frozen counts it. Each text file is read once
 // and each of its lines walked once for every old spelling at once (spellingIndex); a line that holds any is then read
 // for spellings that stand as whole path segments, and a _test.go file that holds an anchor's text for its string
 // literals. A text file is one git grep -I reads: a regular file its diff attribute or its first 8000 bytes don't
 // make binary. git grep -F -f itself would take as long as its patterns are many, since it runs each over the text in
 // turn: a move of thousands of files would read the tree thousands of times.
-func hitsIn(git Git, candidateTree tree, spellings []spelling) (hits []Hit, recordHits []Hit, hitsError error) {
+func hitsIn(git Git, candidateTree tree, spellings []spelling, frozen FrozenNames) (foundHits, error) {
 	if len(spellings) == 0 {
-		return nil, nil, nil
+		return foundHits{}, nil
 	}
 	index := newSpellingIndex(spellings)
 	var anchors []spelling
@@ -691,8 +713,10 @@ func hitsIn(git Git, candidateTree tree, spellings []spelling) (hits []Hit, reco
 	}
 	binaryByDiff, attributeError := binaryByAttribute(git, candidateTree.blobs)
 	if attributeError != nil {
-		return nil, nil, attributeError
+		return foundHits{}, attributeError
 	}
+	var listed foundHits
+	unfrozen := maps.Clone(frozen)
 	texts := make([]treeBlob, 0, len(candidateTree.blobs))
 	for _, blob := range candidateTree.blobs {
 		if !binaryByDiff[blob.file] {
@@ -706,6 +730,7 @@ func hitsIn(git Git, candidateTree tree, spellings []spelling) (hits []Hit, reco
 			return
 		}
 		var fileHits []Hit
+		var frozenHits []Hit
 		holdsAnchor := false
 		for number, unread := 1, content; len(unread) > 0; number++ {
 			line, rest, _ := bytes.Cut(unread, []byte("\n"))
@@ -719,21 +744,34 @@ func hitsIn(git Git, candidateTree tree, spellings []spelling) (hits []Hit, reco
 				onLine = append(onLine, spellings[position])
 				holdsAnchor = holdsAnchor || spellings[position].kind == KindTestAnchor
 			}
-			fileHits = append(fileHits, lineHits(blob.file, grepLine{number: number, text: string(line)}, onLine)...)
+			for _, hit := range lineHits(blob.file, grepLine{number: number, text: string(line)}, onLine) {
+				name := FrozenName{File: hit.File, Old: hit.Old, Text: string(line)}
+				if unfrozen[name] > 0 {
+					unfrozen[name]--
+					frozenHits = append(frozenHits, hit)
+				} else {
+					fileHits = append(fileHits, hit)
+				}
+			}
 		}
 		if holdsAnchor && strings.HasSuffix(blob.file, "_test.go") {
 			fileHits = append(fileHits, anchorHits(blob.file, content, anchors)...)
 		}
-		if _, isRecord := records.RecordShapeOf(blob.file); isRecord {
-			recordHits = append(recordHits, fileHits...)
+		if _, isRecord := records.RecordShapeOf(blob.file); isRecord || blob.file == FrozenListPath {
+			listed.recordHits = append(listed.recordHits, slices.Concat(fileHits, frozenHits)...)
 		} else {
-			hits = append(hits, fileHits...)
+			listed.hits = append(listed.hits, fileHits...)
+			listed.frozenHits = append(listed.frozenHits, frozenHits...)
 		}
 	})
 	if readError != nil {
-		return nil, nil, fmt.Errorf("searching %s for old spellings: %w", candidateTree.commit, readError)
+		return foundHits{}, fmt.Errorf("searching %s for old spellings: %w", candidateTree.commit, readError)
 	}
-	return sortedHits(hits), sortedHits(recordHits), nil
+	return foundHits{
+		hits:       sortedHits(listed.hits),
+		recordHits: sortedHits(listed.recordHits),
+		frozenHits: sortedHits(listed.frozenHits),
+	}, nil
 }
 
 // binaryByAttribute answers the files whose diff attribute decides what git grep -I takes them for, whatever their
