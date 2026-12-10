@@ -360,6 +360,75 @@ func TestOnlyWholePathSegmentsAreHits(test *testing.T) {
 	}
 }
 
+// A folder whose files went to several places is no folder move, though every pair that moved out of it agrees on
+// where: internal/oracle went to go/tests/oracle and internal/flow to go/internal/flow, so internal's pairs agree on
+// go/tests, and a text naming internal/ names files that went elsewhere. Each file's own move is listed instead.
+// Mutant: landedWhole answers every agreed folder whole, and internal is listed as moved to go/tests, with the
+// README's line 2 a hit.
+func TestAFolderWhoseFilesWentToSeveralPlacesIsNoFolderMove(test *testing.T) {
+	test.Parallel()
+	readme := fileText("see internal/oracle/notes.md", "the internal/ folder holds the rest")
+	oracle := fileText("package oracle", "", "// Oracle answers.", "var Oracle = 1")
+	flow := fileText("package flow", "", "// Flow flows.", "var Flow = 2")
+	listing := listed(test,
+		map[string]string{
+			"internal/oracle/oracle.go": oracle,
+			"internal/oracle/notes.md":  "oracle notes\n",
+			"internal/flow/flow.go":     flow,
+			"README.md":                 readme,
+		},
+		map[string]string{
+			"go/tests/oracle/oracle.go": oracle,
+			"go/tests/oracle/notes.md":  "oracle notes\n",
+			"go/internal/flow/flow.go":  flow,
+			"README.md":                 readme,
+		},
+	)
+	wantMoves := []Move{
+		{Old: "internal/flow/flow.go", New: "go/internal/flow/flow.go", Pairing: PairingExact},
+		{Old: "internal/oracle/notes.md", New: "go/tests/oracle/notes.md", Pairing: PairingExact},
+		{Old: "internal/oracle/oracle.go", New: "go/tests/oracle/oracle.go", Pairing: PairingExact},
+	}
+	if !slices.Equal(listing.Moves, wantMoves) {
+		test.Errorf("moves =\n%v\nwant\n%v", listing.Moves, wantMoves)
+	}
+	wantHits := []Hit{{
+		File: "README.md",
+		Line: 1,
+		Old:  "internal/oracle/notes.md",
+		New:  "go/tests/oracle/notes.md",
+		Kind: KindPath,
+	}}
+	if !slices.Equal(listing.Hits, wantHits) {
+		test.Errorf("hits =\n%v\nwant\n%v", listing.Hits, wantHits)
+	}
+}
+
+// A one-segment folder's old name is a hit only as a path, with a slash after it; alone it is a word, which prose
+// uses for its own meaning (the bench, internal state). Mutant: bareWord answers false, and the word alone is a hit.
+func TestABareWordIsNoHit(test *testing.T) {
+	test.Parallel()
+	spellings := []spelling{{oldText: "bench", newText: "go/performance", kind: KindFolder}}
+	for text, want := range map[string]string{
+		"see bench/game.go":   "bench",
+		"bench/":              "bench",
+		"the bench is warm":   "",
+		"cd bench":            "",
+		"bench":               "",
+		`{"folder": "bench"}`: "",
+		"benches/x.go":        "",
+	} {
+		hits := lineHits("notes.md", grepLine{number: 1, text: text}, spellings)
+		var got string
+		if len(hits) == 1 {
+			got = hits[0].Old
+		}
+		if len(hits) > 1 || got != want {
+			test.Errorf("%q: hits %v, want one naming %q", text, hits, want)
+		}
+	}
+}
+
 func TestTestAnchorsAreHitsInTestStringLiteralsOnly(test *testing.T) {
 	test.Parallel()
 	mutants := fileText(

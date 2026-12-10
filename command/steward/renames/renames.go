@@ -8,9 +8,12 @@
 //
 // A move is derived from the base and candidate trees as git holds them: a file that left one path and arrived at
 // another, paired by three rules in order of trust (renamedFiles). A folder move is what a pair's paths differ by once
-// their common end is taken off, kept only when the old folder is gone from the candidate and every pair agrees on
-// where it went. A moved Go package's old name is the package clause in its old folder in the base, and its new name
-// the clause in its new folder in the candidate.
+// their common end is taken off, kept only when the old folder is gone from the candidate, every pair agrees on where
+// it went, and every file the base holds under it arrived under that one new folder. A moved Go package's old name is
+// the package clause in its old folder in the base, and its new name the clause in its new folder in the candidate.
+//
+// A hit is an old spelling standing as whole path segments. A one-segment spelling stands as a path only with a slash
+// after it (bench/game.go): alone it is a word (internal, oracle, bench), which prose uses for its own meaning.
 package renames
 
 import (
@@ -153,7 +156,7 @@ func listFrozen(git Git, base string, candidate string, frozen FrozenNames) (Lis
 	if renamedError != nil {
 		return Listing{}, renamedError
 	}
-	moves := derivedMoves(pairs, candidateTree)
+	moves := derivedMoves(pairs, baseTree, candidateTree)
 	packages, packagesError := renamedPackages(git, moves, baseTree, candidateTree)
 	if packagesError != nil {
 		return Listing{}, packagesError
@@ -469,8 +472,11 @@ func moreTrusted(first Pairing, second Pairing) Pairing {
 }
 
 // derivedMoves answers the folder moves the pairs agree on, and each pair its folder's move doesn't already say,
-// each with the most trusted pairing that shows it.
-func derivedMoves(pairs []renamed, candidateTree tree) []Move {
+// each with the most trusted pairing that shows it. A folder whose pairs agree moves only when every file the base
+// holds under it arrived under the one new folder (landedWhole): a folder whose files went to several places, such as
+// internal when internal/oracle went to go/tests/oracle and the rest of internal to go/internal, is no move, since a
+// text naming it names files that went elsewhere, and its files' own moves are listed instead.
+func derivedMoves(pairs []renamed, baseTree tree, candidateTree tree) []Move {
 	folderTargets := map[string]map[string]Pairing{}
 	for _, pair := range pairs {
 		if path.Base(pair.oldPath) != path.Base(pair.newPath) {
@@ -489,16 +495,26 @@ func derivedMoves(pairs []renamed, candidateTree tree) []Move {
 			folderTargets[oldFolder][newFolder] = pair.pairing
 		}
 	}
+	agreed := map[string]string{}
+	for oldFolder, targets := range folderTargets {
+		if len(targets) == 1 {
+			for newFolder := range targets {
+				agreed[oldFolder] = newFolder
+			}
+		}
+	}
+	whole := landedWhole(pairs, baseTree, agreed)
 	folderMoves := map[string]string{}
 	var moves []Move
-	for oldFolder, targets := range folderTargets {
-		if len(targets) != 1 {
+	for oldFolder, newFolder := range agreed {
+		if !whole[oldFolder] {
 			continue
 		}
-		for newFolder, pairing := range targets {
-			folderMoves[oldFolder] = newFolder
-			moves = append(moves, Move{Old: oldFolder, New: newFolder, Folder: true, Pairing: pairing})
-		}
+		folderMoves[oldFolder] = newFolder
+		moves = append(
+			moves,
+			Move{Old: oldFolder, New: newFolder, Folder: true, Pairing: folderTargets[oldFolder][newFolder]},
+		)
 	}
 	for _, pair := range pairs {
 		if movedWithFolder(pair, folderMoves) != pair.newPath {
@@ -509,6 +525,33 @@ func derivedMoves(pairs []renamed, candidateTree tree) []Move {
 		return strings.Compare(first.Old+"\x00"+first.New, second.Old+"\x00"+second.New)
 	})
 	return slices.Compact(moves)
+}
+
+// landedWhole answers which of the agreed folder moves, old folder to new, carried every file the base holds under
+// the old folder to a path under the new one. Every path the base tracks there counts, a submodule's among them, so a
+// folder holding a file no pair carried (deleted, or gone elsewhere) is never whole.
+func landedWhole(pairs []renamed, baseTree tree, agreed map[string]string) map[string]bool {
+	held := map[string]int{}
+	for each := range baseTree.paths {
+		for folder := parentFolder(each); folder != ""; folder = parentFolder(folder) {
+			if _, moving := agreed[folder]; moving {
+				held[folder]++
+			}
+		}
+	}
+	landed := map[string]int{}
+	for _, pair := range pairs {
+		for folder := parentFolder(pair.oldPath); folder != ""; folder = parentFolder(folder) {
+			if newFolder, moving := agreed[folder]; moving && strings.HasPrefix(pair.newPath, newFolder+"/") {
+				landed[folder]++
+			}
+		}
+	}
+	whole := map[string]bool{}
+	for folder := range agreed {
+		whole[folder] = held[folder] > 0 && landed[folder] == held[folder]
+	}
+	return whole
 }
 
 // movedWithFolder answers where the deepest folder move that holds pair.oldPath would put it, "" when none holds it.
@@ -894,6 +937,13 @@ func wholeSegments(text string, start int, end int, oldText string) bool {
 	return end == len(text) || !isNameByte(text[end])
 }
 
+// bareWord says whether oldText, found in text ending at end, is one path segment with no slash after it: a word, as
+// prose uses internal, oracle or bench, and never a hit. A one-segment folder is named as a path with a slash after it
+// (bench/game.go, bench/).
+func bareWord(text string, end int, oldText string) bool {
+	return !strings.Contains(oldText, "/") && (end == len(text) || text[end] != '/')
+}
+
 // insideNew says whether the text from start to end lies inside a spelling of newText, when the new path holds the old
 // one (a folder moved into a child of itself).
 func insideNew(text string, start int, end int, newText string) bool {
@@ -951,8 +1001,8 @@ func lineHits(file string, line grepLine, spellings []spelling) []Hit {
 			}
 			start := offset + index
 			end := start + len(each.oldText)
-			if wholeSegments(line.text, start, end, each.oldText) && !insideNew(line.text, start, end, each.newText) &&
-				!atCommit(line.text, start) {
+			if wholeSegments(line.text, start, end, each.oldText) && !bareWord(line.text, end, each.oldText) &&
+				!insideNew(line.text, start, end, each.newText) && !atCommit(line.text, start) {
 				found = append(found, occurrence{start: start, end: end, spelling: each})
 			}
 			offset = start + 1
