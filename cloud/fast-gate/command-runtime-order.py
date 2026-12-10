@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
 """Regenerate command runtime owner waits from runtimes_test.go's declarations."""
+import argparse
 import json
 import pathlib
 import re
 
+# It takes no argument, and one it's given exits 2 before the order is read or written, so a flag it doesn't
+# know, a --check among them, can't rewrite it and pass (#rqse3a8).
+argparse.ArgumentParser(description=__doc__, allow_abbrev=False).parse_args()
 root = pathlib.Path(__file__).resolve().parents[2]
 source = (root / 'command/adamic/runtimes_test.go').read_text()
 products = dict(re.findall(

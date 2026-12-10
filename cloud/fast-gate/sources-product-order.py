@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
 """Regenerate the readiness-source harness products' rows in the product order."""
+import argparse
 import json
 import re
-import sys
 from pathlib import Path
 
+# Parsed strictly and first: an argument it doesn't know exits 2 before the order is read or written, so a
+# mistyped --check can't rewrite it and pass (#rqse3a8).
+parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+parser.add_argument('--check', action='store_true', help='fail if product-order.json is stale, writing nothing')
+arguments = parser.parse_args()
 root = Path(__file__).resolve().parents[2]
 path = root / 'cloud/fast-gate/product-order.json'
 order = json.loads(path.read_text())
@@ -25,7 +30,7 @@ for name in names:
     # timer and watchFile harnesses do, and a mutant builds its private copy
     # there too, so none reads another product's archive or waits on one.
     order['waits']['compiler/native ' + name] = []
-if '--check' in sys.argv:
+if arguments.check:
     if json.loads(path.read_text()) != order:
         raise SystemExit('readiness-source product order is stale; run cloud/fast-gate/sources-product-order.py')
 else:

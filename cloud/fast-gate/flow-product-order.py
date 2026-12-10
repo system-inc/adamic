@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
 """Regenerate flow corpus product declarations from the family table."""
+import argparse
 import json
 import pathlib
 import re
 
+# It takes no argument, and one it's given exits 2 before the order is read or written, so a flag it doesn't
+# know, a --check among them, can't rewrite it and pass (#rqse3a8).
+argparse.ArgumentParser(description=__doc__, allow_abbrev=False).parse_args()
 root = pathlib.Path(__file__).resolve().parents[2]
 source = (root / 'internal/flow/families_test.go').read_text()
 products = re.findall(r'\{"(TestProduct_FlowCorpusRemainder)", "\w+", (\d+), true\}', source)

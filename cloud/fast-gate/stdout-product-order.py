@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Regenerate the stdout-columns probe product's runtime-owner dependencies."""
+import argparse
 import json
 from pathlib import Path
+# It takes no argument, and one it's given exits 2 before the order is read or written, so a flag it doesn't
+# know, a --check among them, can't rewrite it and pass (#rqse3a8).
+argparse.ArgumentParser(description=__doc__, allow_abbrev=False).parse_args()
 root = Path(__file__).resolve().parents[2]
 path = root / 'cloud/fast-gate/product-order.json'
 order = json.loads(path.read_text())

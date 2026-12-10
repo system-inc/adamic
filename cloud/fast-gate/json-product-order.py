@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
 """Regenerate JSON oracle runtime-owner waits from json_products_test.go."""
+import argparse
 import json
 import pathlib
 import re
 
+# It takes no argument, and one it's given exits 2 before the order is read or written, so a flag it doesn't
+# know, a --check among them, can't rewrite it and pass (#rqse3a8).
+argparse.ArgumentParser(description=__doc__, allow_abbrev=False).parse_args()
 root = pathlib.Path(__file__).resolve().parents[2]
 source = (root / 'internal/oracle/json_products_test.go').read_text()
 variants = re.findall(r'\{"(sanitized|release|counted)", "(\w+)"\}', source)

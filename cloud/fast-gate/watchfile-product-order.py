@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
 """Regenerate watchFile products' waits on the shared runtime archive owners."""
+import argparse
 import json
 import re
-import sys
 from pathlib import Path
 
+# Parsed strictly and first: an argument it doesn't know exits 2 before the order is read or written, so a
+# mistyped --check can't rewrite it and pass (#rqse3a8).
+parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+parser.add_argument('--check', action='store_true', help='fail if product-order.json is stale, writing nothing')
+arguments = parser.parse_args()
 root = Path(__file__).resolve().parents[2]
 path = root / 'cloud/fast-gate/product-order.json'
 order = json.loads(path.read_text())
@@ -40,7 +45,7 @@ for package, filename in [('compiler/native', 'watchfile_test.go'),
                      for i in range(groups)]
         # Mutants build their own private archive inside their product.
         order['waits'][package + ' ' + name] = waits
-if '--check' in sys.argv:
+if arguments.check:
     if json.loads(path.read_text()) != order:
         raise SystemExit('watchFile product order is stale; run cloud/fast-gate/watchfile-product-order.py')
 else:
