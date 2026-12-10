@@ -1,0 +1,592 @@
+# The gate's policy, read at the change's base by go/command/steward, so a change is judged by the policy it was cut
+# from and can't loosen its own (#z5f478m): the executor rules, the modes, the allow and allow-launch lines below,
+# tools.txt and unit-needs.json. A change to one is its own change, read by Adamic Loom's accept seat. Loom's gate
+# tools keep the same lines on loom/planner-reads until steward runs in run.py's place (#p19bne2), so a change to a
+# line here lands there too until then.
+#
+# Every changed path a gate sees maps to an executor, or the gate is red with "no gate covers <path>"
+# (@system_adamic's ruling, Oct 7 20:48). A path in a Go package (its directory, its testdata, or a
+# file it embeds, or the nearest package above it) is that package's tests and needs no line here.
+# Everything else matches the first line below whose glob fits it (fnmatch: * spans directories).
+# Script executors (stage3, cohere, workers, bench-workers, catalog, darwin) also run for paths a package
+# owns, in addition to its tests. Adding an inert line is a ruling.
+#
+# "mode report" records uncovered paths in fast.json without failing; "mode enforce" makes them red.
+mode enforce
+#
+# The reads guard (run.py's readsGuardFindings, #r2a9vd4) is red for a reads line below that matches no tracked path, and
+# for a // Reads: comment naming a path its package's key doesn't hold. A "mode guard-reads" line here turns it on for
+# every change; run.py --reads-census lists its findings over a whole tree either way. Each allow line exempts the one
+# package's line or comment naming the one glob, and says why; an allow without its why is itself red.
+# On since run.py --reads-census read 0 findings at adamic main fb672853 under these tools (J-aefqv4e, Adamic Loom's
+# word on #r2a9vd4).
+mode guard-reads
+# allow: go/command/steward/policy *: generated_test.go:155's comment is wider than the read: checkGenerated reads only what go/command/steward/policy/generated.json names, which go/command/steward/policy's generated line bounds
+# allow: go/compiler/lower go/tests/oracle/testdata/*: placeholder_cache_test.go:184 and view_sites_test.go:161 are wider than the read: their walk keeps the .a and .ts programs, which go/compiler/lower's go/tests/oracle/testdata/*.a and *.ts lines hold
+# allow: go/tests/oracle go/tests/oracle/node/*.mjs: uncaught_exit_mutant_test.go:41 is wider than the read: it reads adamic, node, json_encode and json_decode .mjs, each on a line of its own
+# allow: go/compiler/native/runtime_products go/compiler/native_runtime: runtime_files_test.go:20 reads names alone, walking each runtimeFiles entry for a _test.go, which runtimeproducts' paths line keys by name; the files' bytes come through its Go closure
+# allow: go/compiler/load cohere: the cohere submodule's old path, dead in a tree after its move to libraries/cohere (#6kqwenj) and read in one before it
+# allow: go/compiler/load libraries/cohere: the cohere submodule's new path, dead in a tree before its move from cohere (#6kqwenj) and read in one after it
+# allow: go/compiler/build_cache cohere: the cohere submodule's old path, dead in a tree after its move to libraries/cohere (#6kqwenj) and read in one before it
+# allow: go/compiler/build_cache libraries/cohere: the cohere submodule's new path, dead in a tree before its move from cohere (#6kqwenj) and read in one after it
+# allow: go/internal/dry cohere: the cohere submodule's old path, dead in a tree after its move to libraries/cohere (#6kqwenj) and read in one before it
+# allow: go/internal/dry libraries/cohere: the cohere submodule's new path, dead in a tree before its move from cohere (#6kqwenj) and read in one after it
+# allow: go/internal/regexp cohere: the cohere submodule's old path, dead in a tree after its move to libraries/cohere (#6kqwenj) and read in one before it
+# allow: go/internal/regexp libraries/cohere: the cohere submodule's new path, dead in a tree before its move from cohere (#6kqwenj) and read in one after it
+# allow: go/internal/apple/naming cohere: the cohere submodule's old path, dead in a tree after its move to libraries/cohere (#6kqwenj) and read in one before it
+# allow: go/internal/apple/naming libraries/cohere: the cohere submodule's new path, dead in a tree before its move from cohere (#6kqwenj) and read in one after it
+# allow: go/tests/helpers/corpus_files cohere: the cohere submodule's old path, dead in a tree after its move to libraries/cohere (#6kqwenj) and read in one before it
+# allow: go/tests/helpers/corpus_files libraries/cohere: the cohere submodule's new path, dead in a tree before its move from cohere (#6kqwenj) and read in one after it
+#
+# executor  glob
+# Darwin only: the Apple package and its examples, tested by a darwin leg on a pool Mac (Shackler). A gate
+# passes darwin on the leg's record in go/command/steward/policy/darwin-legs/ whose darwinPaths matches the candidate's,
+# and is red with "needs a darwin leg" without one.
+darwin      go/internal/apple/*
+darwin      examples/apple/*
+# Not executed by anything: prose, evidence and records.
+inert       *.md
+inert       *.log
+inert       *.log.gz
+inert       *.stdout
+inert       *.stderr
+inert       *.exit
+inert       */evidence/*
+inert       documentation/velocity/*
+inert       go/progress/meter/runs/*
+# Standalone design prototypes (runtime's async ownership study, Oct 8): run by hand, referenced by
+# nothing, so no gate executes them. A prototype a gate should trust moves into a Go package. Their .a
+# programs keep the a-check.
+inert       prototypes/*.py
+inert       prototypes/*.c
+inert       go/progress/reports/*
+inert       go/release/*
+inert       go/tests/probe/*
+inert       documentation/*
+inert       notes/*
+inert       go/tests/admission/review/*
+inert       go/tests/admission/witnesses/*
+inert       logs/*
+inert       examples/*
+# The Go layout move (#bbx919d) deletes every path under these old roots, and a deleted path is a changed path outside every
+# Go package. Nothing runs for what was deleted: its files live on at their new places under the rules above. Drop these
+# lines once no branch in line holds a path under one.
+inert       bench/*
+inert       bridge/*
+inert       cloud/*
+inert       command/*
+inert       compiler/*
+inert       internal/*
+inert       measure/*
+inert       oracle/*
+inert       review/*
+inert       stage3/*
+inert       testing/*
+inert       tests/*
+inert       verify/*
+inert       workers/*
+# Built and vetted by every gate.
+build       go.mod
+build       go.sum
+build       go.work
+build       go.work.sum
+build       */go.mod
+build       */go.sum
+# Stage 3's landing lane is go/progress/lane's tests (#4gp2ytz): the adapted tree as a product, the upstream
+# suite as 151 TestShard_ tests, and apply's and the lane's Python suites as TestApplyPython and TestLanePython. A
+# stage3 or go/progress path outside a Go package is theirs, beside the reads lines below, since the measure
+# moved out of stage3 (#kg1rhd6); the phase that ran apply, the lane's tests and the lane's run.sh retired with them.
+package:go/progress/lane  adamic/language/*
+package:go/progress/lane  go/progress/*
+package:go/progress/lane  go/tests/typescript/*
+# The cohere submodule: every stage 1 package that reads it.
+cohere      cohere
+cohere      libraries/cohere
+cohere      CohereSettings.json
+cohere      cohere-mirrors.json
+# Read by path from outside a package's tree: the Node oracle runners the oracle's tests start, and
+# the root tsconfig.json, the compiler options go/compiler/load gives every program.
+package:go/tests/oracle  go/tests/oracle/node/*
+package:go/compiler/load    tsconfig.json
+# The root .gitmodules names every submodule's path and url, and a move of one (cohere to libraries/cohere, #6kqwenj)
+# rewrites it. It sits in no package, and a reads line covers no path, so without a line here the move's fast check is
+# red with "no gate covers .gitmodules". go/compiler/load's pin test opens it by name (go/internal/submodules.Path), and
+# the reads lines above select every other package that reads it.
+package:go/compiler/load    .gitmodules
+# The root .gitignore and .gitattributes, each covered by one package, since coverage is the first matching line
+# (Adamic Loom on #bbx919d); every package that reads either is keyed by its reads line: tree_walk, tracked and
+# corpus_files read .gitignore, the adapted tree and the lane .gitattributes.
+package:go/command/adamic/tree_walk  .gitignore
+package:go/progress/adapted_tree  .gitattributes
+# The admission corpus's lists and manifest (go/tests/admission, moved out of cloud's tree, #kg1rhd6) sit in no
+# package. go/command/adamic_admission_delta reads the three lists by path (main.go's defaults, held_list_test.go,
+# notyet_test.go), and the corpus manifest.py writes is what its --manifest reads, so the delta's package has both.
+package:go/command/adamic_admission_delta  go/tests/admission/*.json
+package:go/command/adamic_admission_delta  go/tests/admission/manifest.py
+# Loom's integrate facts (loom source/IntegrateFacts.ts), read at the base an integration judges against: the copyPaths
+# a runner copies for steward's build, which go/command/steward's tests hold to what `steward copy-paths` generates
+# (#rn5cz2q). It sits in no package, so this line gives it to those tests.
+package:go/command/steward  .loom/workflows/Integrate.jsonc
+# Platforms' Cloudflare Workers (@system_adamic_platforms, Oct 7 20:59): go/tests/workers/compute/verify.mjs,
+# go/tests/workers/replay-all.mjs and go/tests/workers/compute/verify-handler.mjs with a freshly built adamic, plus
+# go/tests/workers/compute/verify-url.mjs when the transport changes. The workerd runs are proofs, not gates.
+workers        go/tests/workers/*
+# Measurement harnesses that need workerd and refuse to time wrong answers: syntax only.
+bench-workers  go/performance/workers/*.mjs
+# The bug catalog (each catalogued bug reintroduced and caught, a mutant test by kind): check.sh in
+# the full gate on every main, a syntax check in the fast gate. Coverage measurement is records.
+catalog        go/command/steward/catalog/bugs/*
+# An .a file promises proven types wherever it sits: every changed .a outside a package (stage3's
+# probes included, beside the lane) is loaded by stage 0's front end, its types must check and its
+# refusal pass find nothing, or it fails exactly as a first-line header says
+# (// a-check: refused <rule> | // a-check: type error <code>). This line covers .a files no other
+# line does; a-check runs for the others too.
+a-check        *.a
+
+# Zero's own root files: cohere's settings, and Claude Code's hooks and settings, which no gate runs.
+cohere      Cohere.jsonc
+inert       .claude/*
+
+# renames-history: go/command/adamic_gate/timings.json: measured data: its keys name what was measured on its day, and the next measurement rewrites it
+# renames-history: go/command/steward/renames/testdata/wave_one.txtar: a recording of zero's wave 1, which the replay reads as it was
+# renames-history: go/command/steward/renames/renames_test.go: the trees its tests plant are their own
+# renames-history: go/command/steward/renames/scale_test.go: the tree it plants is its own, and its comment cites a move of its day
+# renames-history: go/command/steward/gate/place_test.go: the tree it plants is its own
+# renames-history: go/command/steward/renames/renames.go: its comments name example moves of their own
+# renames-history: documentation/verification/*: proofs and their evidence, as they ran
+# renames-history: documentation/regex-cycle-proof.md: a proof, with the commands of its day
+# renames-history: go/command/steward/catalog/bugs/history/*: patches made against the commits of their day
+# renames-history: go/command/steward/catalog/bugs/catalog.json: its runs' records name the tests of their day; its live fields name none
+# renames-history: go/tests/oracle/testdata/function-values-evidence.json: evidence, as it ran
+# renames-history: go/tests/typescript/fixtures/nested-functions/nested-functions-status.json: recorded output of its day
+# renames-history: *mutants.md: mutant write-ups: the commands and output of their runs
+# renames-history: *mutant.md: mutant write-ups: the commands and output of their runs
+# renames-history: *.mutant.txt: a mutant run's recorded output
+# renames-history: documentation/records.md: names paths on other branches of their day
+# renames-history: adamic/language/adapt/44-config-generics/README.md: a scratch checkout of its day
+# renames-history: adamic/language/adapt/95-checker-axolotl-h/README.md: a scratch checkout of its day
+# renames-history: adamic/language/adapt/99-correctness-axolotl-f/README.md: a scratch checkout of its day
+# renames-history: go/command/steward/gate/policy.go: the policy fallback's former folder, read at a base from before the move
+# renames-history: go/tests/admission/manifest.py: the corpus's patterns for a base from before the move
+# renames-history: go/command/adamic_admission_delta/revision_path.go: the layout a revision from before the move holds
+# renames-history: go/command/adamic_admission_delta/revision_path_test.go: the layout a revision from before the move holds
+
+# The adapted tree is a declared launcher whose build goes through go/compiler/build_cache, a house package that launches,
+# so the launcher census reads it only as these three functions, each traced running no compiler (run.py's
+# launcherRefusal, Adamic Loom's rule on #ry3pfc6). Any other function of buildcache it calls is refused.
+# allow-launch: go/progress/adapted_tree go/compiler/build_cache.LeanProductOf: builds the adapted tree in its own process over the handed paths; J-crks9vh traced TestProduct_Stage3AdaptedTree building whole (a 588 s miss), its every exec git, node, python3 or esbuild, none of go, clang or adamic
+# allow-launch: go/progress/adapted_tree go/compiler/build_cache.PinnedGit: runs git alone, rev-list and pack-objects over the pinned TypeScript source, inside the build J-crks9vh traced
+# allow-launch: go/progress/adapted_tree go/compiler/build_cache.Tool: runs git, node and python3 with --version for the key, inside the build J-crks9vh traced
+# The lane, a declared launcher once the lever head lands (adamic keys/lane-closures-off, #9vrgnd1), imports its adapted
+# tree, a house package that launches, for the product alone: every shard reads the tree it holds.
+# allow-launch: go/progress/lane go/progress/adapted_tree.Product: the adapted tree's product, which every shard runs over; J-crks9vh traced TestProduct_Stage3AdaptedTree, whose Product built it whole, its every exec git, node, python3 or esbuild, none of go, clang or adamic
+# allow-launch: go/progress/lane go/tests/helpers/child_guard.Capture: starts the command its caller built and waits on it and its process group, launching nothing of its own; lane hands it python_test.go's literal sh, and J-jpx1mts traced TestPythonWrapperDeadlineWithInheritedStderr's every exec: the test binary, sh and sleep, none of go, clang or adamic
+
+# The reads lines below are written from the // Reads comments beside the code that reads, by
+# go run ./go/internal/reads_lines/cmd/reads_lines -write, and go/internal/reads_lines's TestTheReadsLinesAreGenerated
+# reds any other bytes.
+reads go/command/adamic documentation/*.md
+reads go/command/adamic go/command/steward/policy/product-order.json
+reads go/command/adamic go/compiler/bridge/typescript_go/README.md
+reads go/command/adamic go/compiler/load/testdata/0.1/compile/01_hello.ts
+reads go/command/adamic go/compiler/lower/testdata/predicates/*.a
+reads go/command/adamic go/compiler/native/wasm/exports.mjs
+reads go/command/adamic go/compiler/native/wasm/exports/oracle.mjs
+reads go/command/adamic go/compiler/native/wasm/exports/types.a
+reads go/command/adamic go/setup/*.sh
+reads go/command/adamic go/tests/oracle/node/*.mjs
+reads go/command/adamic go/tests/oracle/testdata/non_null_*.ts
+reads go/command/adamic/tree_walk *.go
+reads go/command/adamic/tree_walk .gitignore
+reads go/command/adamic/tree_walk .gitmodules
+reads go/command/adamic/tree_walk documentation/cli.md
+reads go/command/adamic_admission_delta documentation/rulings.md
+reads go/command/adamic_admission_delta go/compiler/lower/*_test.go
+reads go/command/adamic_admission_delta go/compiler/lower/testdata/*.a
+reads go/command/adamic_admission_delta go/compiler/lower/testdata/*.ts
+reads go/command/adamic_admission_delta go/tests/admission/held-stops.json
+reads go/command/adamic_admission_delta go/tests/oracle/*_test.go
+reads go/command/adamic_admission_delta go/tests/oracle/testdata/*.a
+reads go/command/adamic_admission_delta go/tests/oracle/testdata/*.ts
+reads go/command/adamic_admission_delta go/tests/typescript/fixtures/*.a
+reads go/command/adamic_admission_delta go/tests/typescript/interface_downcasts/*.ts
+reads go/command/adamic_gate/parallel_census *_test.go
+reads go/command/adamic_gate/parallel_census go/compiler/native/normalize_test.go
+reads go/command/adamic_gate/parallel_census go/compiler/native/string_index_test.go
+reads go/command/adamic_gate/parallel_census go/tests/oracle/input_test.go
+reads go/command/adamic_gate/parallel_census go/tests/oracle/oracle_test.go
+reads go/command/adamic_performance/no_reader *.cjs
+reads go/command/adamic_performance/no_reader *.go
+reads go/command/adamic_performance/no_reader *.js
+reads go/command/adamic_performance/no_reader *.mjs
+reads go/command/adamic_performance/no_reader *.py
+reads go/command/adamic_performance/no_reader *.sh
+reads go/command/adamic_performance/no_reader .gitmodules
+reads go/command/adamic_test262 go/compiler/lower/*.go
+reads go/command/adamic_test262 go/compiler/native_runtime/c/*.c
+reads go/command/steward .loom/workflows/Integrate.jsonc
+reads go/command/steward go.mod
+reads go/command/steward go.work
+reads go/command/steward libraries/cohere
+reads go/command/steward/policy go/command/steward/policy/generated.json generated
+reads go/compiler/bridge/typescript_go go/compiler/bridge/typescript_go/archive/boundary.c
+reads go/compiler/bridge/typescript_go go/compiler/lower/lowering_tsgo.go
+reads go/compiler/bridge/typescript_go go/compiler/native_runtime/c/tsgo.c
+reads go/compiler/build_cache *.[ch]
+reads go/compiler/build_cache *.[ch][chpx]*
+reads go/compiler/build_cache *.go
+reads go/compiler/build_cache */go.mod
+reads go/compiler/build_cache go.mod
+reads go/compiler/build_cache go/compiler/build_cache/cmd/traced/testdata/strace-6.8-x86_64.txt
+reads go/compiler/build_cache go/internal/host_configuration/configurations.json paths
+reads go/compiler/build_cache go/tests/oracle/testdata/backend_divergences.json paths
+reads go/compiler/build_cache libraries/cohere
+reads go/compiler/build_cache loom/rules.json paths
+reads go/compiler/build_cache/cmd/product_identity *_test.go
+reads go/compiler/ir go/compiler/**/*.go
+reads go/compiler/ir go/compiler/*/*.go
+reads go/compiler/ir go/compiler/ir/*.go
+reads go/compiler/ir go/compiler/lower/*.go
+reads go/compiler/ir go/compiler/native/*.go
+reads go/compiler/ir go/internal/**/*.go
+reads go/compiler/ir go/internal/*.go
+reads go/compiler/ir go/internal/*/*.go
+reads go/compiler/ir go/internal/flow/*.go
+reads go/compiler/ir go/internal/fresh/*.go
+reads go/compiler/ir go/tests/helpers/**/*.go
+reads go/compiler/load .gitmodules
+reads go/compiler/load libraries/cohere
+reads go/compiler/load/projects dedication/*
+reads go/compiler/load/projects go/compiler/load/projects/node/tsconfig.json
+reads go/compiler/load/projects go/compiler/load/testdata/*
+reads go/compiler/load/projects go/performance/*
+reads go/compiler/load/projects go/tests/oracle/testdata/*
+reads go/compiler/load/projects tsconfig.json
+reads go/compiler/lower *.go
+reads go/compiler/lower adamic/language/source.json
+reads go/compiler/lower go/compiler/ir/*.go
+reads go/compiler/lower go/compiler/load/node_fs_file_system.a
+reads go/compiler/lower go/compiler/lower/lowering_first_link_refusals.go
+reads go/compiler/lower go/compiler/lower/lowering_refusals.go
+reads go/compiler/lower go/compiler/lower/testdata/map-shape.a
+reads go/compiler/lower go/compiler/native/*.go
+reads go/compiler/lower go/compiler/native_runtime/c/*.c
+reads go/compiler/lower go/tests/oracle/node/adamic.mjs
+reads go/compiler/lower go/tests/oracle/node/json_decode.mjs
+reads go/compiler/lower go/tests/oracle/node/json_encode.mjs
+reads go/compiler/lower go/tests/oracle/node/node.mjs
+reads go/compiler/lower go/tests/oracle/refusals/nested_rebinding.a
+reads go/compiler/lower go/tests/oracle/testdata/*.a
+reads go/compiler/lower go/tests/oracle/testdata/*.ts
+reads go/compiler/lower go/tests/oracle/testdata/arguments_length_refused/*
+reads go/compiler/lower go/tests/oracle/testdata/census_boolean_dead_branch.a
+reads go/compiler/lower go/tests/oracle/testdata/class_features_private.a
+reads go/compiler/lower go/tests/oracle/testdata/class_wrong_output_refused/iterators_override_this.a
+reads go/compiler/lower go/tests/oracle/testdata/class_wrong_output_refused/iterators_sym_keys_view.a
+reads go/compiler/lower go/tests/oracle/testdata/generic_instance_key_typeof.a
+reads go/compiler/lower go/tests/oracle/testdata/iterable_views/hand_next.a
+reads go/compiler/lower go/tests/oracle/testdata/module_namespace_reads/direct_initialized.a
+reads go/compiler/lower go/tests/oracle/testdata/namespaces_parser_factory.a
+reads go/compiler/lower go/tests/oracle/testdata/overload_inference_contracts.a
+reads go/compiler/lower go/tests/oracle/testdata/program_region/parse_manifest.json
+reads go/compiler/lower go/tests/oracle/testdata/reland_refused/generic_instance_key_json.a
+reads go/compiler/lower go/tests/oracle/testdata/scanner_nested_overload.a
+reads go/compiler/lower go/tests/oracle/testdata/views_v3/*.ts
+reads go/compiler/lower go/tests/typescript/host/fs_directory.a
+reads go/compiler/lower/cycle_ledger go/tests/typescript/fixtures/cycles/ledger.json
+reads go/compiler/lower/cycle_ledger go/tests/typescript/fixtures/cycles/order.json
+reads go/compiler/lower/cycle_ledger go/tests/typescript/fixtures/cycles/trace.json.gz
+reads go/compiler/lower/first_link_phases go/compiler/lower/*.go
+reads go/compiler/lower/first_link_phases go/progress/firstlink/report.py
+reads go/compiler/native go/command/*.go
+reads go/compiler/native go/compiler/*.c
+reads go/compiler/native go/compiler/*.go
+reads go/compiler/native go/compiler/*.h
+reads go/compiler/native go/compiler/load/testdata/0.1/compile/01_hello.ts
+reads go/compiler/native go/compiler/load/testdata/0.1/compile/02_fizzbuzz.ts
+reads go/compiler/native go/compiler/load/testdata/0.1/compile/03_shapes.ts
+reads go/compiler/native go/compiler/load/testdata/0.1/compile/04_closures.ts
+reads go/compiler/native go/compiler/load/testdata/0.1/compile/05_wordcount.ts
+reads go/compiler/native go/compiler/load/testdata/0.1/compile/06_stack.ts
+reads go/compiler/native go/compiler/load/testdata/0.1/compile/07_modules/geometry.ts
+reads go/compiler/native go/compiler/load/testdata/0.1/compile/07_modules/main.ts
+reads go/compiler/native go/compiler/load/testdata/0.1/compile/08_results.ts
+reads go/compiler/native go/compiler/load/testdata/0.1/compile/09_tree.ts
+reads go/compiler/native go/compiler/load/testdata/0.1/compile/10_unicode.ts
+reads go/compiler/native go/compiler/native_runtime/c/*
+reads go/compiler/native go/compiler/native_runtime/c/*.[ch]
+reads go/compiler/native go/compiler/native_runtime/c/*.c
+reads go/compiler/native go/compiler/native_runtime/c/*.h
+reads go/compiler/native go/internal/*.c
+reads go/compiler/native go/internal/*.go
+reads go/compiler/native go/internal/*.h
+reads go/compiler/native go/internal/regexp/testdata/*
+reads go/compiler/native go/internal/regexp/testdata/matches.json.gz
+reads go/compiler/native go/performance/nbody.ts
+reads go/compiler/native go/performance/regex/cases.json
+reads go/compiler/native go/tests/helpers/*.go
+reads go/compiler/native go/tests/oracle/*.go
+reads go/compiler/native go/tests/oracle/node/adamic.mjs
+reads go/compiler/native go/tests/oracle/node/json_decode.mjs
+reads go/compiler/native go/tests/oracle/node/json_encode.mjs
+reads go/compiler/native go/tests/oracle/node/node.mjs
+reads go/compiler/native go/tests/oracle/node/wasi.mjs
+reads go/compiler/native go/tests/oracle/testdata/*
+reads go/compiler/native go/tests/oracle/testdata/arguments_length_extended.a
+reads go/compiler/native go/tests/oracle/testdata/arguments_length_value_count.a
+reads go/compiler/native go/tests/oracle/testdata/bitwise_sweep.a
+reads go/compiler/native go/tests/oracle/testdata/borrow_chain_*.a
+reads go/compiler/native go/tests/oracle/testdata/borrow_element_throw.a
+reads go/compiler/native go/tests/oracle/testdata/borrow_global_call.a
+reads go/compiler/native go/tests/oracle/testdata/borrow_loop.a
+reads go/compiler/native go/tests/oracle/testdata/borrow_loop_calls.a
+reads go/compiler/native go/tests/oracle/testdata/call_targets_element.a
+reads go/compiler/native go/tests/oracle/testdata/class_inheritance_memory.a
+reads go/compiler/native go/tests/oracle/testdata/closure_convention_regexp_count.a
+reads go/compiler/native go/tests/oracle/testdata/closures_throw.a
+reads go/compiler/native go/tests/oracle/testdata/devirt_borrow_doc_claim.a
+reads go/compiler/native go/tests/oracle/testdata/devirtualize.a
+reads go/compiler/native go/tests/oracle/testdata/functions.a
+reads go/compiler/native go/tests/oracle/testdata/graph_regions*
+reads go/compiler/native go/tests/oracle/testdata/json_stringify_numbers.a
+reads go/compiler/native go/tests/oracle/testdata/library_array_flat.a
+reads go/compiler/native go/tests/oracle/testdata/library_object_keys.a
+reads go/compiler/native go/tests/oracle/testdata/maps_and_text.a
+reads go/compiler/native go/tests/oracle/testdata/normalize.a
+reads go/compiler/native go/tests/oracle/testdata/numbers.a
+reads go/compiler/native go/tests/oracle/testdata/panic.a
+reads go/compiler/native go/tests/oracle/testdata/program_region/parser/main.ts
+reads go/compiler/native go/tests/oracle/testdata/read_files.a
+reads go/compiler/native go/tests/oracle/testdata/reading/*
+reads go/compiler/native go/tests/oracle/testdata/regexp_cycle_collections.a
+reads go/compiler/native go/tests/oracle/testdata/regions.a
+reads go/compiler/native go/tests/oracle/testdata/regions_throw.a
+reads go/compiler/native go/tests/oracle/testdata/reuse_weak_after_reuse.a
+reads go/compiler/native go/tests/oracle/testdata/reuse_weak_during_spread.a
+reads go/compiler/native go/tests/oracle/testdata/review/*
+reads go/compiler/native go/tests/oracle/testdata/stack_forever.a
+reads go/compiler/native go/tests/oracle/testdata/stack_overflow.a
+reads go/compiler/native go/tests/oracle/testdata/stack_tail_call.a
+reads go/compiler/native go/tests/oracle/testdata/strings.a
+reads go/compiler/native go/tests/oracle/testdata/weak_narrowed.a
+reads go/compiler/native go/tests/oracle/testdata/weak_parent.a
+reads go/compiler/native go/tests/oracle/testdata/write_stderr_order.a
+reads go/compiler/native go/tests/oracle/testdata/write_stdout_order.a
+reads go/compiler/native libraries/cohere
+reads go/compiler/native/runtime_products go/command/adamic/*.go
+reads go/compiler/native/runtime_products go/compiler/native_runtime/* paths
+reads go/compiler/native/runtime_products go/tests/oracle/*.go
+reads go/compiler/native_runtime go/compiler/native/*.go
+reads go/compiler/native_runtime/source_paths *.go
+reads go/internal/acheck *.a
+reads go/internal/acheck *.go paths
+reads go/internal/acheck go/tests/oracle/testdata/program_region/parser/*
+reads go/internal/acheck go/tests/oracle/testdata/program_region/scanner/*
+reads go/internal/apple/naming libraries/cohere
+reads go/internal/compiler_census *.go
+reads go/internal/dry *.a
+reads go/internal/dry *.c
+reads go/internal/dry *.go
+reads go/internal/dry *.h
+reads go/internal/dry *.js
+reads go/internal/dry *.mjs
+reads go/internal/dry *.py
+reads go/internal/dry *.sh
+reads go/internal/dry *.ts
+reads go/internal/dry libraries/cohere
+reads go/internal/flow dedication/dedication.a
+reads go/internal/flow go/compiler/**/*.go
+reads go/internal/flow go/compiler/ir/*.go
+reads go/internal/flow go/compiler/load/testdata/0.1/compile/*.ts
+reads go/internal/flow go/compiler/load/testdata/0.1/compile/07_modules/geometry.ts
+reads go/internal/flow go/compiler/load/testdata/0.1/compile/07_modules/main.ts
+reads go/internal/flow go/internal/**/*.go
+reads go/internal/flow go/tests/helpers/**/*.go
+reads go/internal/flow go/tests/oracle/node/adamic.mjs
+reads go/internal/flow go/tests/oracle/node/json_decode.mjs
+reads go/internal/flow go/tests/oracle/node/json_encode.mjs
+reads go/internal/flow go/tests/oracle/node/node.mjs
+reads go/internal/flow go/tests/oracle/testdata/*.a
+reads go/internal/flow go/tests/oracle/testdata/*.ts
+reads go/internal/flow go/tests/oracle/testdata/modules/counter.a
+reads go/internal/flow go/tests/oracle/testdata/modules/format.a
+reads go/internal/flow go/tests/oracle/testdata/modules/main.a
+reads go/internal/flow go/tests/oracle/testdata/node_fs_directory_inputs/*
+reads go/internal/flow go/tests/oracle/testdata/non_null.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_array.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_boolean.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_capture.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_catch.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_checked_initializer.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_checked_let_initializer.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_checked_narrowed.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_checked_null.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_checked_present.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_checked_undefined.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_definite.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_definite_field.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_definite_local.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_field.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_initialized.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_lazy_default.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_lazy_field.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_lazy_initialized.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_lazy_read.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_lazy_static.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_literal_assignment.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_literal_return.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_literal_statement.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_map.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_null.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_refuse_null.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_refuse_undefined.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_static_initialized.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_static_uninitialized.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_uninitialized.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_uninitialized_append.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_uninitialized_capture.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_uninitialized_catch.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_uninitialized_const.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_uninitialized_default.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_uninitialized_exception.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_uninitialized_field.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_uninitialized_interface.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_uninitialized_iteration.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_uninitialized_loop.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_uninitialized_map_entry.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_uninitialized_optional.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_uninitialized_spread.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_union.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_weak.ts
+reads go/internal/flow go/tests/oracle/testdata/non_null_weak_freed.ts
+reads go/internal/flow go/tests/oracle/testdata/reading/*
+reads go/internal/flow go/tests/oracle/testdata/reading_bytes/*
+reads go/internal/flow go/tests/oracle/testdata/walking/*
+reads go/internal/fresh dedication/dedication.a
+reads go/internal/fresh go/compiler/load/testdata/0.1/compile/*.ts
+reads go/internal/fresh go/compiler/load/testdata/0.1/compile/07_modules/geometry.ts
+reads go/internal/fresh go/compiler/load/testdata/0.1/compile/07_modules/main.ts
+reads go/internal/fresh go/internal/flow/testdata/*.a
+reads go/internal/fresh go/tests/oracle/testdata/*.a
+reads go/internal/fresh go/tests/oracle/testdata/*.ts
+reads go/internal/fresh go/tests/oracle/testdata/modules/counter.a
+reads go/internal/fresh go/tests/oracle/testdata/modules/format.a
+reads go/internal/fresh go/tests/oracle/testdata/modules/main.a
+reads go/internal/fuzz go/compiler/native_runtime/c/*.c
+reads go/internal/fuzz go/tests/oracle/node/adamic.mjs
+reads go/internal/fuzz go/tests/oracle/node/json_decode.mjs
+reads go/internal/fuzz go/tests/oracle/node/json_encode.mjs
+reads go/internal/fuzz go/tests/oracle/node/node.mjs
+reads go/internal/reads_lines *.go
+reads go/internal/reads_lines *go.mod paths
+reads go/internal/reads_lines go/command/steward/policy/executors.txt
+reads go/internal/regexp .gitmodules
+reads go/internal/regexp libraries/cohere
+reads go/internal/split go/tests/oracle/testdata/*
+reads go/internal/worker go/tests/oracle/node/adamic.mjs
+reads go/internal/worker go/tests/oracle/node/json_decode.mjs
+reads go/internal/worker go/tests/oracle/node/json_encode.mjs
+reads go/internal/worker go/tests/oracle/node/node.mjs
+reads go/internal/worker go/tests/oracle/testdata/json_*.a
+reads go/performance go/performance/game/lay-toolchains.sh
+reads go/progress/adapted_tree .gitattributes
+reads go/progress/adapted_tree adamic/language/*
+reads go/progress/adapted_tree go/compiler/lower/testdata/host_binding/performance_core_adapted.txt
+reads go/progress/adapted_tree go/compiler/lower/testdata/host_binding/performance_core_timing_facade.txt
+reads go/progress/adapted_tree/census *.go
+reads go/progress/census/latent go/compiler/lower/*.go
+reads go/progress/census/latent go/compiler/lower/lower.go
+reads go/progress/census/latent go/progress/census/latent/import_clean/*.go
+reads go/progress/census/latent go/progress/census/latent/refusal_rewrite/*.go
+reads go/progress/census/latent go/progress/census/latent/replay/main.go.txt
+reads go/progress/census/latent go/progress/census/latent/state_copy/*.go
+reads go/progress/census/latent go/progress/census/latent/statement_rewrite/*.go
+reads go/progress/census/latent go/progress/census/latent/timing/timing.go
+reads go/progress/census/latent/import_clean go/compiler/lower/*.go
+reads go/progress/census/latent/overlay_text go/compiler/lower/*.go
+reads go/progress/census/latent/overlay_text go/progress/*.go.txt
+reads go/progress/census/latent/overlay_text go/progress/census/latent/lower.go.txt
+reads go/progress/census/latent/overlay_text go/progress/census/latent/main.go.txt
+reads go/progress/census/latent/overlay_text go/progress/census/latent/make_overlay.py
+reads go/progress/census/latent/overlay_text go/progress/census/latent/pass_ledger.go.txt
+reads go/progress/census/latent/overlay_text go/progress/census/latent/relation_overflow.go.txt
+reads go/progress/census/latent/overlay_text go/progress/census/latent/scoped_tail.go.txt
+reads go/progress/census/latent/overlay_text go/progress/census/latent/speculative.go.txt
+reads go/progress/census/latent/overlay_text go/progress/census/latent/units.go.txt
+reads go/progress/census/latent/refusal_rewrite go/compiler/lower/*.go
+reads go/progress/census/latent/replay go/progress/census/latent/make_overlay.py
+reads go/progress/census/latent/state_copy go/compiler/ir/*.go
+reads go/progress/census/latent/state_copy go/compiler/lower/*.go
+reads go/progress/census/latent/state_copy go/progress/census/latent/full.go.txt
+reads go/progress/census/latent/state_copy go/progress/census/latent/speculative.go.txt
+reads go/progress/census/latent/statement_rewrite go/compiler/lower/*.go
+reads go/progress/lane .gitattributes
+reads go/progress/lane adamic/language/*
+reads go/progress/lane go/progress/*
+reads go/tests/cohere_settings * paths
+reads go/tests/cohere_settings go/progress/drivers/tsc/corpus.py
+reads go/tests/cohere_settings go/progress/drivers/tsc/selection.json paths
+reads go/tests/cohere_settings go/progress/lane/generate-api.py
+reads go/tests/cohere_settings go/progress/lane/sanctioned-api.json paths
+reads go/tests/cohere_settings go/progress/lane/shard-plan.json paths
+reads go/tests/cohere_settings go/progress/lane/shard_plan.py
+reads go/tests/cohere_settings go/progress/lane/shards.json paths
+reads go/tests/cohere_settings go/progress/verdict/*
+reads go/tests/cohere_settings go/progress/verdict/selection.json paths
+reads go/tests/cohere_settings go/tests/typescript/fixtures/records/input-fixtures/* paths
+reads go/tests/cohere_settings go/tests/typescript/fixtures/records/input-fixtures/*/tsconfig.json
+reads go/tests/cohere_settings go/tests/typescript/fixtures/records/input-fixtures/manifest.json
+reads go/tests/helpers/corpus_files .gitignore
+reads go/tests/helpers/tracked .gitignore
+reads go/tests/oracle dedication/dedication.a
+reads go/tests/oracle documentation/verification/non-null-fixture-migration.json
+reads go/tests/oracle go/command/adamic/testdata/*
+reads go/tests/oracle go/command/adamic/testdata/wasi/request.a
+reads go/tests/oracle go/command/steward/policy/smoke.txt
+reads go/tests/oracle go/compiler/load/testdata/*
+reads go/tests/oracle go/compiler/load/testdata/0.1/compile/01_hello.ts
+reads go/tests/oracle go/compiler/load/testdata/0.1/compile/02_fizzbuzz.ts
+reads go/tests/oracle go/compiler/load/testdata/0.1/compile/03_shapes.ts
+reads go/tests/oracle go/compiler/load/testdata/0.1/compile/04_closures.ts
+reads go/tests/oracle go/compiler/load/testdata/0.1/compile/05_wordcount.ts
+reads go/tests/oracle go/compiler/load/testdata/0.1/compile/06_stack.ts
+reads go/tests/oracle go/compiler/load/testdata/0.1/compile/07_modules/main.ts
+reads go/tests/oracle go/compiler/load/testdata/0.1/compile/08_results.ts
+reads go/tests/oracle go/compiler/load/testdata/0.1/compile/09_tree.ts
+reads go/tests/oracle go/compiler/load/testdata/0.1/compile/10_unicode.ts
+reads go/tests/oracle go/compiler/lower/testdata/*
+reads go/tests/oracle go/compiler/native_runtime/c/*
+reads go/tests/oracle go/compiler/native_runtime/c/regexp_replace.c
+reads go/tests/oracle go/internal/fresh/testdata/regexp_tree.ts
+reads go/tests/oracle go/progress/drivers/scanner/probes/*/main.a
+reads go/tests/oracle go/progress/drivers/scanner/probes/cyclic-initialized-value/*.a
+reads go/tests/oracle go/progress/drivers/scanner/probes/cyclic-initialized-value/main.a
+reads go/tests/oracle go/progress/drivers/scanner/probes/cyclic-premature-value/*.a
+reads go/tests/oracle go/progress/drivers/scanner/probes/cyclic-premature-value/main.a
+reads go/tests/oracle go/progress/drivers/scanner/probes/nested-*.a
+reads go/tests/oracle go/tests/admission/lowering-repros/r05/main.a
+reads go/tests/oracle go/tests/oracle/node/adamic.mjs
+reads go/tests/oracle go/tests/oracle/node/json_decode.mjs
+reads go/tests/oracle go/tests/oracle/node/json_encode.mjs
+reads go/tests/oracle go/tests/oracle/node/node.mjs
+reads go/tests/oracle go/tests/oracle/node/wasi.mjs
+reads go/tests/oracle go/tests/oracle/testdata/uncaught_exit/*.mjs
+reads go/tests/oracle go/tests/oracle/testdata/uncaught_exit/two_timers.mjs
+reads go/tests/oracle go/tests/typescript/fixtures/*
+reads go/tests/oracle go/tests/typescript/fixtures/enums/07_regex_array_map.a
+reads go/tests/oracle go/tests/typescript/fixtures/namespaces/08_parser_jsdoc_nested.a
+reads go/tests/oracle go/tests/typescript/fixtures/nested-functions/09_checker_constituent_recursion.ts
+reads go/tests/oracle go/tests/typescript/fixtures/nested-functions/refused/01_scanner_frame.a
+reads go/tests/oracle go/tests/typescript/fixtures/taste/17_binder_flow.a
+reads go/tests/oracle go/tests/typescript/interface_downcasts/*
+reads go/tests/oracle go/tests/typescript/namespaces/init_sys/cwd-control.a
+reads go/tests/oracle go/tests/typescript/namespaces/init_sys/realpath-control.a
+reads go/tests/oracle go/tests/typescript/namespaces/live_export/live.a
+reads go/tests/oracle go/tests/typescript/namespaces/parser_stops/native-callable-namespace.a
+reads go/tests/oracle go/tests/typescript/namespaces/parser_stops/native-namespace-class.a
+reads go/tests/oracle go/tests/typescript/namespaces/parser_stops/native-namespace-object-receiver.a
+reads go/tests/typescript/fixtures adamic/language/caches.py
+reads go/tests/typescript/fixtures go/tests/oracle/node/adamic.mjs
+reads go/tests/typescript/fixtures go/tests/oracle/node/json_decode.mjs
+reads go/tests/typescript/fixtures go/tests/oracle/node/json_encode.mjs
+reads go/tests/typescript/fixtures go/tests/oracle/node/node.mjs

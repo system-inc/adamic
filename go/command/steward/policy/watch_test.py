@@ -755,7 +755,7 @@ class WatchTests(unittest.TestCase):
         (w.state / 'slots').write_text('')
         # Ranking reads front once per pass, so it is in place before any pass could rank these tips.
         (w.state / 'front').write_text('# ruled to land first\ncloud/land-gate-speed*\n')
-        (w.state / 'skip-globs').write_text('codex/views-* until compiler/area-views-next lands\n')
+        (w.state / 'skip-globs').write_text('codex/views-* until go/compiler/area-views-next lands\n')
         w.put('initial', 'pass')
         w.wait(lambda: 'done canary:' in w.read('output'))
         w.wait(lambda: (w.state / 'step-globs').exists() and 'codex/step-b*' in (w.state / 'step-globs').read_text())
@@ -1540,7 +1540,7 @@ class WatchTests(unittest.TestCase):
         w.put('mutant-census', self.redAtCensus)
         w.put('initial', 'pass')
         w.wait(lambda: 'held tools tools-one' in w.read('output'))
-        self.assertIn("whose first failure doesn't match internal/buildcache TestEveryInputChangesTheKey", w.read('output'))
+        self.assertIn("whose first failure doesn't match go/internal/buildcache TestEveryInputChangesTheKey", w.read('output'))
 
     def test_a_void_mutant_is_gated_again_and_three_voids_hold_the_tools(self):
         w = self.mutantsStaged()
@@ -1701,9 +1701,9 @@ class WatchTests(unittest.TestCase):
         w.wait(lambda: 'done codex/c' in w.read('output'))
         self.assertNotIn('canary/main', w.read('starts'))
 
-    boxListing = ('cloud/fast-gate.sh', 'cloud/fast-gate/run.py', 'cloud/fast-gate/tools.txt', 'cloud/fast-gate/census-extra.json',
-                  'cloud/fast-gate/heavy-units.tsv', 'cloud/fast-gate/run_test.py', 'cloud/fast-gate/watch_test.py',
-                  'internal/skipcensus/census.go', 'go.mod')
+    boxListing = ('cloud/fast-gate.sh', 'go/command/steward/policy/run.py', 'go/command/steward/policy/tools.txt', 'go/command/steward/policy/census-extra.json',
+                  'go/command/steward/policy/heavy-units.tsv', 'go/command/steward/policy/run_test.py', 'go/command/steward/policy/watch_test.py',
+                  'go/internal/skipcensus/census.go', 'go.mod')
 
     def toolsTree(self, w, commit, changed=None):
         """A tools commit's ls-tree -r listing of the box side, every blob the same but the one changed."""
@@ -1716,7 +1716,7 @@ class WatchTests(unittest.TestCase):
         self.addCleanup(w.close)
         for commit in ('tools-zero', 'tools-one'):
             self.toolsTree(w, commit)
-        self.toolsTree(w, 'tools-two', 'cloud/fast-gate/watch_test.py')
+        self.toolsTree(w, 'tools-two', 'go/command/steward/policy/watch_test.py')
         w.wait(lambda: len(w.read('starts').splitlines()) + len(w.read('good-starts').splitlines()) >= 1)
         w.put('head', 'tools-two')
         w.wait(lambda: 'tools tools-two change only the Mac side' in w.read('output'))
@@ -1728,8 +1728,8 @@ class WatchTests(unittest.TestCase):
         for commit in ('tools-zero', 'tools-one'):
             self.toolsTree(w, commit)
         w.wait(lambda: len(w.read('starts').splitlines()) + len(w.read('good-starts').splitlines()) >= 1)
-        for index, path in enumerate(('cloud/fast-gate/run.py', 'cloud/fast-gate/tools.txt', 'cloud/fast-gate/census-extra.json',
-                                      'cloud/fast-gate/heavy-units.tsv')):
+        for index, path in enumerate(('go/command/steward/policy/run.py', 'go/command/steward/policy/tools.txt', 'go/command/steward/policy/census-extra.json',
+                                      'go/command/steward/policy/heavy-units.tsv')):
             with self.subTest(path=path):
                 # The staging line names a commit's first nine characters, so each name differs within them.
                 commit = 'box%d-tools' % index

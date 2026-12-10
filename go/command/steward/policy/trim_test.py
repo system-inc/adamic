@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""cloud/fast-gate/trim-go-cache.sh trims Go's build cache only over 80 percent of its disk (#93eddxh), with df and go
+"""go/command/steward/policy/trim-go-cache.sh trims Go's build cache only over 80 percent of its disk (#93eddxh), with df and go
 stood in for, against a real directory of old and fresh cache entries."""
 import os
 from pathlib import Path

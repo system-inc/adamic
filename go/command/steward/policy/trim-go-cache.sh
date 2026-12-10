@@ -4,7 +4,7 @@
 # dispatch. Go trims only entries unused for five days, and every candidate adds new actions. Run on the box before a
 # gate takes its tree (cloud/fast-gate.sh, cloud/full-gate-main.sh):
 #
-#   bash cloud/fast-gate/trim-go-cache.sh
+#   bash go/command/steward/policy/trim-go-cache.sh
 #
 # Over 80 percent of the cache's filesystem used, it removes the entries unused for 12 hours. That is Go's own trim with
 # a shorter window, by modification time, which Go refreshes on use, so gates building in the box's other slots meanwhile

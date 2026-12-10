@@ -4,7 +4,7 @@
 # node_modules or a leftover from another sha would otherwise be there for a test to read (@system_adamic, Oct 9,
 # after TestDotARename's red on 6b2c73f9 raised the question). A fresh checkout on a Codex instance is the same state.
 #
-#   cloud/fast-gate/clean-tree.sh <tree>
+#   go/command/steward/policy/clean-tree.sh <tree>
 #
 # Prints what it removed, and fails naming anything still there.
 set -euo pipefail

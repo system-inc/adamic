@@ -1,0 +1,61 @@
+# The oracle's smoke list, go/tests/oracle/smoke_test.go's: the fixtures, one per feature family,
+# that oracle's own test units must run, a plain path for TestNativeAgreesWithNode and "Lane fixture"
+# for another lane. TestEverySmokeEntryRunsInAnOracleUnit holds every entry to a fixture its lane's
+# family runs, so a fixture dropped from its lane, or an entry naming a lane oracle doesn't run, is
+# red there. No gate phase runs this list: the fast gate's smoke phase ran TestNativeAgreesWithNode on
+# exactly these, a strict subset of what oracle's units already run, and it retired (#r8ghgkt).
+#
+# Each native entry is its family's smallest fixture (by source) that lowers and runs unchecked, with
+# one exception: normalize_form.a stands in for normalize_coverage_limit.a, which builds a
+# 29.8-million-character string and took 8.2 s alone on the Threadripper. The list also grows from
+# what actually broke (@system_adamic, Oct 7): an unchanged fixture that a whole gate caught red joins
+# in the lane that caught it. It changes only by a reviewed commit.
+go/tests/oracle/testdata/array_from_length.a
+go/tests/oracle/testdata/bitwise.a
+go/tests/oracle/testdata/borrow_chain_reassigned.a
+go/tests/oracle/testdata/call_targets_sort.a
+go/tests/oracle/testdata/casts.a
+go/tests/oracle/testdata/class_oct6_parameters.a
+go/tests/oracle/testdata/classes.a
+go/tests/oracle/testdata/closures_throw_uncaught.a
+go/tests/oracle/testdata/devirtualize_abstract.a
+go/tests/oracle/testdata/enums_names.a
+go/tests/oracle/testdata/exceptions_empty.a
+go/tests/oracle/testdata/finally_leaves.a
+go/tests/oracle/testdata/fresh_calls.a
+go/tests/oracle/testdata/generic_method_return.a
+go/tests/oracle/testdata/inherited_static_field_read.a
+go/tests/oracle/testdata/json_stringify_numbers.a
+go/tests/oracle/testdata/library_object_freeze_write.a
+go/tests/oracle/testdata/lint_runtime_search_calls.a
+go/tests/oracle/testdata/map_zero_keys.a
+go/tests/oracle/testdata/maybe_boolean_panic.a
+go/tests/oracle/testdata/narrowed_writes.a
+go/tests/oracle/testdata/nbody_runtime_fields.a
+go/tests/oracle/testdata/normalize_form.a
+go/tests/oracle/testdata/number_parsing.a
+go/tests/oracle/testdata/optional_numbers.a
+go/tests/oracle/testdata/override_same_representation.a
+go/tests/oracle/testdata/panic.a
+go/tests/oracle/testdata/regexp_replaceall_nonglobal.a
+go/tests/oracle/testdata/regions_constructor_capture.a
+go/tests/oracle/testdata/reuse_global_sibling.a
+go/tests/oracle/testdata/route_targets_accessor.a
+go/tests/oracle/testdata/search_halves.a
+go/tests/oracle/testdata/set_foreach_fnexpr.a
+go/tests/oracle/testdata/spread_calls.a
+go/tests/oracle/testdata/stack_forever.a
+go/tests/oracle/testdata/string_too_long.a
+go/tests/oracle/testdata/throw_in_writes.a
+go/tests/oracle/testdata/timsort.a
+go/tests/oracle/testdata/typeof_string_literal.a
+go/tests/oracle/testdata/undefined_elements.a
+go/tests/oracle/testdata/utf8_view_fails.a
+go/tests/oracle/testdata/weak_narrowed.a
+go/tests/oracle/testdata/writes.a
+go/tests/oracle/testdata/devirtualize_modules/main.a
+go/tests/oracle/testdata/modules/main.a
+# Red in the whole gate of df2de6f1 (r3), Oct 7: an unchanged fixture broken by compiler changes. It was
+# caught in TestWASIInputAgreesWithNode, a lane of a stack that never reached main (go/compiler/native's
+# TestWASIUnitNN run WASI now, in another package); here it runs in go/tests/oracle's input lane.
+TestInputAgreesWithNode go/tests/oracle/testdata/walk.a

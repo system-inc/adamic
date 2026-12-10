@@ -20,7 +20,7 @@ Unbounded runtime readers declare paths ["."] with an inputs.note explaining the
 A phase whose work reads the base tree beside the candidate's (catalog-apply) says so in inputs.readsBase, true.
 coverage's inputs also carry names, the changed paths it judges (coverageReduced), empty without --base (or --sha with --full).
 --darwin-paths-digest --tree <checkout at the tip> --sha <tip> --tools <tools checkout> prints the darwinPaths a darwin
-leg's record at that tip holds (cloud/fast-gate/darwin-legs/README.md), and --darwin-a-paths with the same arguments the
+leg's record at that tip holds (go/command/steward/policy/darwin-legs/README.md), and --darwin-a-paths with the same arguments the
 .a files its aCheck must cover, one a line.
 --reads-census --tree <checkout> --tools <tools checkout> prints every finding of the reads guard over the whole tree
 (readsGuardFindings), one a line, and exits 0 when there are none, 1 when there are, and 2 when it crashed.
@@ -65,7 +65,7 @@ import datetime
 import traceback
 
 module = "github.com/system-inc/adamic"
-# What the whole gate sets: no cached results, and the gate inputs' lanes on (see cloud/setup.sh --gate-inputs).
+# What the whole gate sets: no cached results, and the gate inputs' lanes on (see go/setup/setup.sh --gate-inputs).
 gateEnvironment = {"ADAMIC_GATE_UNCACHED": "1", "ADAMIC_TEST_WASI": "1", "ADAMIC_ORACLE_WASI": "1", "ADAMIC_GATE_COHERE": "1",
                    "GOFLAGS": "-buildvcs=false -trimpath"}
 # Every go command the gate runs builds without the commit stamp or the checkout path (@system_adamic, Oct 9 16:33Z): a
@@ -83,7 +83,7 @@ fullPackageTimeout = "3h"
 slowPackageSeconds = 3600
 # Kirk's hard constraint (Oct 8): no test unit runs longer than this, so every unit can go to any of a hundred
 # 4-CPU Codex instances. Each gate publishes its ledger of units over it (long-tests.tsv), and a unit over it
-# that isn't on the burn-down (cloud/fast-gate/budget-burndown.tsv, main's units over it when the rule came,
+# that isn't on the burn-down (go/command/steward/policy/budget-burndown.tsv, main's units over it when the rule came,
 # shrinking only) is red at 'budget' when it is new, its test absent from the base. An existing unit drifting over
 # on a loaded gate box is named, not red: replayed over Oct 8's last 28 fast gates, red for every unit over would
 # have failed 8, all on box load (TestInspectRequestRefusals took 147 to 265 s in 12-CPU slots). The gate measures
@@ -94,14 +94,14 @@ unitKillSeconds = 90
 # budget is listed beside the verdict, never red (@system_adamic, Oct 9 00:41 MDT, live on Loom's pool first: the boxes'
 # 90 s product kill at load 53 redded every candidate on main's own products).
 productKillSeconds = 600
-oracle = module + "/internal/oracle"
+oracle = module + "/go/tests/oracle"
 # A command run by literal name: exec.Command("x", exec.CommandContext(ctx, "x", exec.LookPath("x").
 toolLiteral = re.compile(r'exec\.(?:Command\(|CommandContext\([A-Za-z_.()]+, |LookPath\()"([^"]+)"')
 toolLiteralSearch = r'exec\.(Command\(|CommandContext\([A-Za-z_.()]+, |LookPath\()"[^"]+"'  # the same, for git grep -E
 # The oracle's lanes: every test that runs each registered fixture as a subtest named by its path.
 # A test found ranging over the fixtures that isn't listed here makes any oracle change whole.
 oracleLanes = {"TestNativeAgreesWithNode": [], "TestWASIAgreesWithNode": [], "TestWASIEmission": [], "TestCountsAreRecorded": ["fixtures"]}
-fixtureEntry = re.compile(r'^\s*\}?\{?"(internal/oracle/testdata/[^"]+)", (true|false), (true|false)\}?\)?,?\s*$')
+fixtureEntry = re.compile(r'^\s*\}?\{?"(go/tests/oracle/testdata/[^"]+)", (true|false), (true|false)\}?\)?,?\s*$')
 
 
 # Variables that narrow what a gate's tests check; any of them set refuses the gate.
@@ -221,7 +221,7 @@ def declaresInputs(phase, provider):
 # corpus, as one list its git grep searches and its declared inputs name (#gw93f6b, Node's ruling): the planner keys the
 # phase on these paths' content (git ls-files -s), so a README change leaves it still and any .go file added, removed or
 # edited moves it. tools.txt is the gate tools', already in the key.
-toolsSourcePathspec = ["*.go", ":!cohere", ":!stage3/upstream"]
+toolsSourcePathspec = ["*.go", ":!cohere", ":!adamic/language/upstream"]
 
 # toolsAttributesPathspec is every .gitattributes in the tree, which git grep reads beside each file it searches (a traced
 # run on Pupa, Oct 29, opened 9 and probed 304): an attribute that makes a .go file binary turns its matches into "Binary
@@ -232,13 +232,13 @@ toolsAttributesPathspec = [":(glob)**/.gitattributes"]
 def undeclaredTools(tree, tools, command, paths=None):
     """The tools phase's rule (Gate.toolsDeclared), one reading for the phase and the submit-time fast check (fastCheck):
     each command tree's Go code runs by literal name (toolLiteral, over toolsSourcePathspec) that tools'
-    cloud/fast-gate/tools.txt doesn't declare, as "<path>:<line> runs <name>, which cloud/fast-gate/tools.txt doesn't
+    go/command/steward/policy/tools.txt doesn't declare, as "<path>:<line> runs <name>, which go/command/steward/policy/tools.txt doesn't
     declare", in git grep's order. command runs the grep, the caller's Gate.command, so the gate's environment and its
     process bookkeeping hold. With paths, only literals in those files count: the fast check's own change, as the memory
     floor and compiler censuses refuse only what a change touched, since a stacked change's base is its unlanded parent and
     the parent's literal is the parent's to answer for (#bwnptrb, Adamic Loom's M6). A grep that fails raises
     RuntimeError, never reads as nothing undeclared."""
-    with open(os.path.join(tools, "cloud/fast-gate/tools.txt")) as handle:
+    with open(os.path.join(tools, "go/command/steward/policy/tools.txt")) as handle:
         declared = {line.split("\t")[0] for line in handle if line.strip() and not line.startswith("#")}
     # Unquoted, so a path with non-ASCII bytes is itself, as the change's paths are read.
     found = command(["git", "-C", tree, "-c", "core.quotePath=false", "grep", "-nE", toolLiteralSearch, "--"] + toolsSourcePathspec,
@@ -252,7 +252,7 @@ def undeclaredTools(tree, tools, command, paths=None):
             continue
         for name in toolLiteral.findall(text):
             if name not in declared:
-                undeclared.append("%s:%s runs %s, which cloud/fast-gate/tools.txt doesn't declare" % (path, number, name))
+                undeclared.append("%s:%s runs %s, which go/command/steward/policy/tools.txt doesn't declare" % (path, number, name))
     return undeclared
 
 
@@ -308,7 +308,7 @@ def productInputSources(tree):
 
 
 def catalogEntries(tree):
-    with open(os.path.join(tree, "verify/catalog/catalog.json")) as handle:
+    with open(os.path.join(tree, "go/command/steward/catalog/bugs/catalog.json")) as handle:
         return json.load(handle)
 
 
@@ -316,7 +316,7 @@ def wasiCommands(names):
     return [["go", "test", "-count=1", "-json", "-timeout", fullPackageTimeout,
              "-p", "1", "-parallel", "1", "-skip", "^TestProduct_", "-run",
              "^%s$" % name if wasiUnit.fullmatch(name) else fixturePattern(["TestWASI"], [name]),
-             "./compiler/native"] for name in names]
+             "./go/compiler/native"] for name in names]
 
 
 def wasiInputs(tree, unit, full, change):
@@ -325,11 +325,11 @@ def wasiInputs(tree, unit, full, change):
         raise ValueError("unknown WASI unit " + unit)
     chosen = [unit] if unit else names
     inputs = goCommandInputs(tree, wasiCommands(chosen)[0])
-    inputs["packages"].append(module + "/command/adamic")  # wasm_test.go builds the stage 0 executable.
+    inputs["packages"].append(module + "/go/command/adamic")  # wasm_test.go builds the stage 0 executable.
     # The fixture may import siblings; the Node oracle reads its runtime and hooks,
     # and read_files.a runs from the oracle testdata directory. Include entire fixture
     # directories, not only their entry points. requests reads the wasm ABI and hosts.
-    inputs["paths"] += ["oracle", "compiler/native/wasm", "internal/oracle/testdata"]
+    inputs["paths"] += ["go/tests/oracle/node", "go/compiler/native/wasm", "go/tests/oracle/testdata"]
     for name in chosen:
         if wasiUnit.fullmatch(name):
             return treeInputs("top-level WASI unit's fixture slice is not yet bounded")
@@ -340,7 +340,7 @@ def wasiInputs(tree, unit, full, change):
 
 def catalogInputs(tree, unit, full, change):
     if not full:
-        return {"packages": [], "paths": ["verify/catalog/check.sh"]}
+        return {"packages": [], "paths": ["go/command/steward/catalog/bugs/check.sh"]}
     entries = [entry for entry in catalogEntries(tree) if not unit or str(entry["number"]) == unit]
     if not entries:
         raise ValueError("unknown catalog entry " + str(unit))
@@ -349,20 +349,20 @@ def catalogInputs(tree, unit, full, change):
         if entry.get("command"):
             inputs["packages"] += goCommandInputs(tree, shlex.split(entry["command"]))["packages"]
         if entry.get("patch"):
-            inputs["paths"].append("verify/catalog/" + entry["patch"])
+            inputs["paths"].append("go/command/steward/catalog/bugs/" + entry["patch"])
         if entry.get("fixture"):
             inputs["paths"].append(entry["fixture"])
-    inputs["paths"].append("verify/catalog")
+    inputs["paths"].append("go/command/steward/catalog/bugs")
     return inputs
 
 
 def executorMap(tools):
-    """The tools checkout's cloud/fast-gate/executors.txt, read once for cover(), coverageReduced() and the reads guard
+    """The tools checkout's go/command/steward/policy/executors.txt, read once for cover(), coverageReduced() and the reads guard
     (readsGuardFindings): its executor rules in file order, its reads lines, whether it enforces, the a-check exemption
     globs (never executors, so never rules), its allow lines as (number, package, glob, why), each part "" when the line
     doesn't give it, and whether the reads guard is on."""
     rules, readers, enforce, allows, guardReads = [], [], True, [], False
-    with open(os.path.join(tools, "cloud/fast-gate/executors.txt")) as handle:
+    with open(os.path.join(tools, "go/command/steward/policy/executors.txt")) as handle:
         for number, line in enumerate(handle, 1):
             fields = line.split()
             if fields[:2] == ["mode", "report"]:
@@ -405,10 +405,10 @@ def firstExecutor(rules, path):
     return next((name for name, glob in rules if fnmatch.fnmatchcase(path, glob)), None)
 
 
-# darwinLegsDirectory holds the recorded darwin legs, each a pool Mac's (Shackler's) go test ./internal/apple/... at one
+# darwinLegsDirectory holds the recorded darwin legs, each a pool Mac's (Shackler's) go test ./go/internal/apple/... at one
 # tip, as <tip>.json. The gate reads it from the tools checkout, never the candidate's tree and never fetched, so a change
 # can't vouch for itself; records enter only through promote (darwin-legs/README.md).
-darwinLegsDirectory = "cloud/fast-gate/darwin-legs"
+darwinLegsDirectory = "go/command/steward/policy/darwin-legs"
 lowercaseHex40 = re.compile(r"[0-9a-f]{40}")
 lowercaseHex64 = re.compile(r"[0-9a-f]{64}")
 # adamic's toolchain.PlatformMissingExitCode, which only the typed PlatformMissing stop exits with: a .a whose program
@@ -443,9 +443,9 @@ darwinModuleFiles = ("go.mod", "go.sum", "go.work", "go.work.sum")
 
 
 def darwinClosureCommand(compilers=()):
-    """The go list of the leg's closure: ./internal/apple/..., then each directory of compilers (darwinCompilers), sorted,
+    """The go list of the leg's closure: ./go/internal/apple/..., then each directory of compilers (darwinCompilers), sorted,
     as a package pattern of its own."""
-    return ["go", "list", "-deps", "-test", "-f", "{{.Dir}}", "./internal/apple/..."] + ["./" + directory for directory in sorted(compilers)]
+    return ["go", "list", "-deps", "-test", "-f", "{{.Dir}}", "./go/internal/apple/..."] + ["./" + directory for directory in sorted(compilers)]
 
 
 def darwinClosureWords(command):
@@ -461,7 +461,7 @@ def darwinClosureListing(tree, command):
 
 # compilerDependenciesPath is the map of the compiler packages each package exercises, which the compiler dependency
 # census reads (Gate.compilerDependencies) and darwinPathsDigest reads for the compilers the leg builds.
-compilerDependenciesPath = "cloud/fast-gate/compiler-dependencies.json"
+compilerDependenciesPath = "go/command/steward/policy/compiler-dependencies.json"
 
 
 def declaredFolderHeld(source, key, field):
@@ -517,9 +517,9 @@ def compilerDeclarations(tools, tree):
 
 
 def darwinCompilers(tools, tree):
-    """The directories compilerDeclarations declares for internal/apple and every package below it, sorted: the compiler
-    the leg's tests build and run at run time (internal/apple/generate's tests build ./command/adamic with buildcache.Adamic,
-    then run adamic c), which go list -deps -test of ./internal/apple/... never names, since command/adamic is a main
+    """The directories compilerDeclarations declares for go/internal/apple and every package below it, sorted: the compiler
+    the leg's tests build and run at run time (go/internal/apple/generate's tests build ./go/command/adamic with buildcache.Adamic,
+    then run adamic c), which go list -deps -test of ./go/internal/apple/... never names, since go/command/adamic is a main
     package nothing imports. A map that can't be read is a DarwinPathsRefusal, never a listing without the compilers."""
     try:
         declarations = compilerDeclarations(tools, tree)[0]
@@ -528,7 +528,7 @@ def darwinCompilers(tools, tree):
                                  "listed: %s" % error)
     compilers = set()
     for package, inputs in declarations["packages"].items():
-        if package != "internal/apple" and not package.startswith("internal/apple/"):
+        if package != "go/internal/apple" and not package.startswith("go/internal/apple/"):
             continue
         if not isinstance(inputs, list) or not all(isinstance(value, str) and value for value in inputs):
             raise DarwinPathsRefusal("the compiler dependency map's %s isn't a list of directories: %r" % (package, inputs))
@@ -538,7 +538,7 @@ def darwinCompilers(tools, tree):
 
 # darwinVetEnvironment is the darwin vet's build (#gmrwkze, Adamic Loom's ruling): the pool Mac's GOOS and GOARCH, cgo
 # off, since the standard library's cgo on darwin needs a darwin C toolchain no Linux box has, and no Go file of the
-# tree carries a cgo constraint or imports C under internal/apple, so the files it compiles are the leg's (J-75vvc8r on
+# tree carries a cgo constraint or imports C under go/internal/apple, so the files it compiles are the leg's (J-75vvc8r on
 # Nov 21: the same answer for add69cbc59 as a Mac's, witness_test.go's undefined native.Options). It reaches the phase's
 # key through the gate tools commit, as every constant of run.py does: the planner's key carries only ADAMIC_ switches
 # in its env (adamic-loom planner/keyfor.go:22-42) and the gate tools commit beside them (planner/phases.go:210-211).
@@ -575,14 +575,14 @@ def darwinOnlyFiles(tree):
 
 
 def darwinVetPatterns(tree, tools):
-    """The packages the darwin vet compiles, as go patterns: the leg's (./internal/apple/... and the compilers its tests
+    """The packages the darwin vet compiles, as go patterns: the leg's (./go/internal/apple/... and the compilers its tests
     build, darwinClosureCommand's), then the directory of every darwin-only file outside them (darwinOnlyFiles), sorted:
-    bench/apple, internal/buildcache, compiler/native, compiler/native_runtime, internal/oracle and stage1/cohere/css on
+    go/performance/apple, go/internal/buildcache, go/compiler/native, go/compiler/native_runtime, go/tests/oracle and stage1/cohere/css on
     Nov 21, each a darwin-only file no unit of the line compiles (Adamic Loom's ruling). Raises DarwinPathsRefusal when
     the compiler map or the search can't be read."""
     leg = darwinClosureCommand(darwinCompilers(tools, tree))[6:]
     extra = sorted({"./" + os.path.dirname(path) for path in darwinOnlyFiles(tree)} - set(leg))
-    return leg + [pattern for pattern in extra if pattern != "./internal/apple" and not pattern.startswith("./internal/apple/")]
+    return leg + [pattern for pattern in extra if pattern != "./go/internal/apple" and not pattern.startswith("./go/internal/apple/")]
 
 
 def darwinVetListing(tree, patterns, environment=None):
@@ -650,11 +650,11 @@ class DarwinPathsRefusal(ValueError):
 
 def darwinPathsDigest(tree, commit, tools):
     """What a darwin leg vouches for, as one sha256 over the sorted lines naming each input of the leg's go test
-    ./internal/apple/... and its git object at commit, so an equal digest means equal inputs (Adamic Loom's ruling):
+    ./go/internal/apple/... and its git object at commit, so an equal digest means equal inputs (Adamic Loom's ruling):
     "dir <path> <object>\\n" for each directory inside tree that go list -deps -test names for the Mac's build
-    (darwinClosureCommand in darwinClosureEnvironment) of ./internal/apple/... and of the compilers the map declares for
-    it (darwinCompilers, since the leg's tests build command/adamic at run time), so the in-module dependency closure of both
-    (compiler/lower, compiler/ir, compiler/native and more) with its tests' imports, each by its tree object, or a
+    (darwinClosureCommand in darwinClosureEnvironment) of ./go/internal/apple/... and of the compilers the map declares for
+    it (darwinCompilers, since the leg's tests build go/command/adamic at run time), so the in-module dependency closure of both
+    (go/compiler/lower, go/compiler/ir, go/compiler/native and more) with its tests' imports, each by its tree object, or a
     gitlink's commit object for a directory at or inside a submodule; "file <path> <blob>\\n" for each darwinModuleFiles present at commit; and
     "<mode> <object> <path>\\n" for each entry whose first rule in tools' executors.txt is darwin. A directory's tree
     object takes its subdirectories too, conservatively: a main that moved a package's testdata, or a package below one
@@ -675,7 +675,7 @@ def darwinPathsDigest(tree, commit, tools):
     if head != sha:
         raise DarwinPathsRefusal("%s is checked out at %s, not at %s, and go list reads the checkout's files, so its darwinPaths "
                                  "would be another commit's" % (tree, head, sha))
-    # With no internal/apple package declared, the listing is ./internal/apple/... alone, as before the map was read.
+    # With no go/internal/apple package declared, the listing is ./go/internal/apple/... alone, as before the map was read.
     command = darwinClosureCommand(darwinCompilers(tools, tree))
     try:
         listing = darwinClosureListing(tree, command)
@@ -693,7 +693,7 @@ def darwinPathsDigest(tree, commit, tools):
         if real == root or real.startswith(root + os.sep):
             directories.add(os.path.relpath(real, root).replace(os.sep, "/"))
     if not directories:
-        # internal/apple's own packages are in the tree, so a listing without one is no listing of the leg.
+        # go/internal/apple's own packages are in the tree, so a listing without one is no listing of the leg.
         raise DarwinPathsRefusal("%s named no directory inside %s: %s" % (darwinClosureWords(command), tree, firstLinesOf(listing.stderr or "")))
     entries = commitEntries(tree, sha)
     gitlinks = {path: objectName for _, kind, objectName, path in entries if kind == "commit"}
@@ -928,7 +928,7 @@ def aCheckMeets(expect, outcome, errors):
 # over the tree. cohereUnjudgedPrefixes are the places it never judges for the change: the submodules and the
 # vendored upstream the gofmt rule already leaves alone, which cohere's own settings ignore the same way.
 cohereJudgedSuffixes = (".go", ".ts", ".tsx", ".mts", ".cts")
-cohereUnjudgedPrefixes = ("cohere/", "libraries/", "stage3/upstream/", "bench/game/")
+cohereUnjudgedPrefixes = ("cohere/", "libraries/", "adamic/language/upstream/", "go/performance/game/")
 
 
 def cohereJudgedPath(path):
@@ -1053,7 +1053,7 @@ def unownedPaths(directories, embedded, changed):
     """The changed paths outside every Go package, which cover() maps to executors. compiler-dependencies.json is never
     among them: touched() runs every package it declares when it changes."""
     return [path for path in changed
-            if path != "cloud/fast-gate/compiler-dependencies.json" and packageOwner(directories, embedded, path) is None]
+            if path != "go/command/steward/policy/compiler-dependencies.json" and packageOwner(directories, embedded, path) is None]
 
 
 # listedGoLists holds each go list a --list-units pass ran, by tree and command (listUnits sets it to a dict, and None
@@ -1121,24 +1121,24 @@ def coverageChanged(tree, change, full):
 # coverageGoStatePathspec is what coverage reads of the tree at any change (#gw93f6b, #gamwqs2, Node's rulings), traced
 # whole on Pupa: at a README edit (Oct 29, adamic cad2afb1c7,
 # Pupa:~/scratch/judge-tools-trace/trace8.txt) and at Go changes (Oct 31, trace-go-coverage-*.txt: Optimizer's
-# compiler/lower and catalog change de5c28cc11, and three more), every tracked file coverage opened was in it or the
+# go/compiler/lower and catalog change de5c28cc11, and three more), every tracked file coverage opened was in it or the
 # phases' setup. go list -deps -test -json ./... (touched() and coverageReduced()) reads go.work and every module it
 # names, cohere's among them, opens each package's .go files and the C-family sources it checks build constraints in, and
 # probes a go.mod in every directory for a nested module; memoryFloors opens every tracked .go file;
-# compilerDependencies opens the stage3/drivers scripts and the tree's compiler-dependencies.json; cover()'s mapChanged
-# reads whether the tree's executors.txt changed. phaseInputs adds cloud/fast-gate (the maps, unit-needs.json among
-# them), npmPackages' stage3/api files, and the root go.mod and go.sum. A change to any of those functions in run.py
+# compilerDependencies opens the go/progress/drivers scripts and the tree's compiler-dependencies.json; cover()'s mapChanged
+# reads whether the tree's executors.txt changed. phaseInputs adds go/command/steward/policy (the maps, unit-needs.json among
+# them), npmPackages' adamic/language/api files, and the root go.mod and go.sum. A change to any of those functions in run.py
 # retraces before it's trusted again.
 coverageGoStatePathspec = ["*.go", ":(glob)**/go.mod", ":(glob)**/go.sum", ":(glob)**/go.work", ":(glob)**/go.work.sum",
                            "*.c", "*.cc", "*.cpp", "*.cxx", "*.h", "*.hh", "*.hpp", "*.hxx", "*.m", "*.s", "*.S", "*.sx",
                            "*.f", "*.F", "*.for", "*.f90", "*.syso", "*.swig", "*.swigcxx", "cohere", "libraries/cohere",
-                           "stage3/drivers", "measure/typescript/drivers"]
+                           "go/progress/drivers", "go/progress/drivers"]
 
 
 # phaseSetupPaths are what every bounded phase reads beside its own inputs (phaseInputs adds them): runPhase's npm setup
 # and this runner and its maps.
-phaseSetupPaths = ["cloud/fast-gate", "cloud/markdown-width/npm-bootstrap.json", "stage3/api/package.json",
-                   "stage3/api/package-lock.json", "go.mod", "go.sum"]
+phaseSetupPaths = ["go/command/steward/policy", "go/setup/markdown_width/npm-bootstrap.json", "adamic/language/api/package.json",
+                   "adamic/language/api/package-lock.json", "go.mod", "go.sum"]
 
 
 def phaseUnreadMode(mode):
@@ -1221,7 +1221,7 @@ def coverageInputs(tree, unit, full, change):
         names = coverageReduced(tree, change["tools"], changed)
         rules = executorMap(change["tools"])[0]
         # The same selection as cover(): a changed path whose first rule is darwin, or the map itself changed.
-        if "cloud/fast-gate/executors.txt" in changed or any(firstExecutor(rules, path) == "darwin" for path in changed):
+        if "go/command/steward/policy/executors.txt" in changed or any(firstExecutor(rules, path) == "darwin" for path in changed):
             darwinGlobs = [glob for name, glob in rules if name == "darwin"]
     return {"packages": [], "paths": coverageGoStatePathspec + darwinGlobs + [":(literal)" + path for path in names], "names": names,
             "note": "coverage reads the tree's Go, module, driver and census state, and the changed paths it judges"}
@@ -1234,7 +1234,7 @@ def coverageInputs(tree, unit, full, change):
 # the guard makes the next one red at the change that causes it. It's on when the gate tools' executors.txt says
 # "mode guard-reads" (executorMap), and --reads-census runs it over a whole tree either way.
 
-# readsComment is a // Reads: comment's whole text as internal/adamiclint/repowalk reads one (repowalk.go:854,
+# readsComment is a // Reads: comment's whole text as go/internal/adamiclint/repowalk reads one (repowalk.go:854,
 # readsLines): the prefix "// Reads:", one space, and one glob holding no space as Go's unicode.IsSpace reads one, which
 # is narrower than Python's \s (it leaves out \x1c to \x1f). Anything else declares nothing.
 readsComment = re.compile("// Reads: ([^\t\n\v\f\r \x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+)")
@@ -1296,7 +1296,7 @@ def trackedMatches(files, pattern):
 def readsTargets(files, tracked, glob):
     """The paths a // Reads: comment names: every tracked path its glob matches (trackedMatches), or for a plain path,
     the path itself, the tracked files under it when it names a directory (a walk of it, as runtimeproducts' names
-    compiler/native_runtime), or the path alone when nothing tracked answers it, which no key can hold. A glob nothing
+    go/compiler/native_runtime), or the path alone when nothing tracked answers it, which no key can hold. A glob nothing
     tracked matches (its files moved, or it reaches inside a gitlink, as cohere/*.ts does) is the glob alone, so it reads
     as a missing path, never as a comment naming nothing."""
     if any(character in glob for character in "*?["):
@@ -1464,7 +1464,7 @@ def readsGuardFindings(tree, tools, changed=None, pathSetChanged=None, record=No
     tracked = set(files)
     _, toolsReaders, _, _, allows, _ = executorMap(tools)
     readers = [("executors.txt", number, package, pattern, mode) for number, package, pattern, mode in toolsReaders]
-    if os.path.realpath(tree) != os.path.realpath(tools) and os.path.exists(os.path.join(tree, "cloud/fast-gate/executors.txt")):
+    if os.path.realpath(tree) != os.path.realpath(tools) and os.path.exists(os.path.join(tree, "go/command/steward/policy/executors.txt")):
         # Each line once: one the tools' map holds is the tools'.
         held = {(package, pattern, mode) for _, _, package, pattern, mode in readers}
         readers += [("the tree's executors.txt", number, package, pattern, mode) for number, package, pattern, mode in executorMap(tree)[1]
@@ -1493,7 +1493,7 @@ def readsGuardFindings(tree, tools, changed=None, pathSetChanged=None, record=No
     for where, number, package, pattern, mode in readers:
         if readsAllowed(allowed, package, pattern):
             continue
-        if not census and not ((where == "the tree's executors.txt" or sameTree) and "cloud/fast-gate/executors.txt" in changedSet) \
+        if not census and not ((where == "the tree's executors.txt" or sameTree) and "go/command/steward/policy/executors.txt" in changedSet) \
                 and not any(fnmatch.fnmatchcase(path, pattern) for path in deleted):
             continue
         if not trackedMatches(files, pattern):
@@ -1516,7 +1516,7 @@ def readsGuardFindings(tree, tools, changed=None, pathSetChanged=None, record=No
                         (" ".join(["reads", package, pattern] + ([mode] if mode else [])), where, number, performanceFile, performanceFile))
         reach = readsGeneratedReach(tree, tracked, pattern) if mode == "generated" else ()
         if reach is None:
-            reds.append("`reads %s %s generated` (%s:%d) names a list loom's planner can't read as cloud/generated_test.go "
+            reds.append("`reads %s %s generated` (%s:%d) names a list loom's planner can't read as go/command/steward/policy/generated_test.go "
                         "decodes it (untracked, or not strict JSON of its shape), so it keys the whole tree, %s among it, which "
                         "every landing rewrites at adamic's root (#hed1mkb): make the list tracked and strict" %
                         (package, pattern, where, number, performanceFile))
@@ -1538,7 +1538,7 @@ def readsGuardFindings(tree, tools, changed=None, pathSetChanged=None, record=No
     # old path is only there.
     generatedLists = {pattern for _, _, _, pattern, mode in readers if mode == "generated"}
     shrinks = [] if census else sorted(
-        {path for path in changedSet | set(pathSetChanged) if path in ("cloud/fast-gate/executors.txt", compilerDependenciesPath, "go.work") or path in generatedLists
+        {path for path in changedSet | set(pathSetChanged) if path in ("go/command/steward/policy/executors.txt", compilerDependenciesPath, "go.work") or path in generatedLists
          or path.rsplit("/", 1)[-1] == "go.mod"} | {path for path in changedSet | set(pathSetChanged) if path.endswith(".go")})
     commentCensus = census or bool(shrinks)
     started = time.monotonic()
@@ -1553,7 +1553,7 @@ def readsGuardFindings(tree, tools, changed=None, pathSetChanged=None, record=No
                 if commentCensus or path in changedSet or any(fnmatch.fnmatchcase(gone, glob) or gone.startswith(glob.rstrip("/") + "/") for gone in deleted):
                     comments.append((path, line, glob))
     # By directory alone, never import path: goPackages files a dependency compiled for another package's test under
-    # that package's path (ForTest), so internal/fresh's directory can map to compiler/ir, and an import path read back
+    # that package's path (ForTest), so go/internal/fresh's directory can map to go/compiler/ir, and an import path read back
     # names the wrong directory and calls the wrong package's files its own.
     packageDirectorySet = set(readsPackageDirectories(tree)) if comments else set()
     closures = {}
@@ -1578,7 +1578,7 @@ def readsGuardFindings(tree, tools, changed=None, pathSetChanged=None, record=No
         if missing:
             reds.append("%s:%d reads %s, which isn't a tracked path: point the comment at where the file lives now, or delete it" % (path, line, missing[0]))
         elif uncovered:
-            reds.append("%s:%d reads %s%s, which %s's key doesn't hold: add `reads %s %s` to the tools line's cloud/fast-gate/executors.txt "
+            reds.append("%s:%d reads %s%s, which %s's key doesn't hold: add `reads %s %s` to the tools line's go/command/steward/policy/executors.txt "
                         "(Keys or Judge adds it there; it isn't the change's to add)" %
                         (path, line, uncovered[0], " and %d more" % (len(uncovered) - 1) if len(uncovered) > 1 else "", package, package, glob))
     if shrinks and record is not None:
@@ -1615,7 +1615,7 @@ def readsCensusMain():
 def catalogPatchTargets(tree):
     """Each bug catalog undo patch's name, in order, and the files it edits (its +++ b/ lines): catalog-apply runs for a
     change to one of them (Gate.catalogEntriesTouched), so no phase-unread file is one (phaseSelectsNone)."""
-    directory = os.path.join(tree, "verify/catalog")
+    directory = os.path.join(tree, "go/command/steward/catalog/bugs")
     if not os.path.isdir(directory):
         return {}
     targets = {}
@@ -1990,7 +1990,7 @@ def goArguments(code, index, count):
 # line: the compiler-reference rule is per file, so a launcher that computed its executable could run the compiler
 # from a path built elsewhere and pass (system_adamic's review of #9qqvs57). Every road a launch can take is read, each
 # call resolved by the name its file imports the package as, never by its text alone (Adamic Loom's rule on #ry3pfc6):
-# os/exec's and compiler/toolchain's launchers, os.StartProcess, and syscall's and x/sys/unix's exec calls each name
+# os/exec's and go/compiler/toolchain's launchers, os.StartProcess, and syscall's and x/sys/unix's exec calls each name
 # their executable as a literal its declaration's runs list, or refuse. What can't be read refuses: a computed
 # executable, a spread where the executable sits, a launcher named without being called, a hand-built exec.Cmd or a
 # command's Path set by hand, a raw system call, cgo, and a dot or blank import of a package that launches. An executable
@@ -2025,7 +2025,7 @@ def goArguments(code, index, count):
 literalName = re.compile(r'"((?:[^"\\\n]|\\.)*)"|`([^`]*)`')
 # houseModule is adamic's module; an import under it is a house package, read from the tree.
 houseModule = "github.com/system-inc/adamic/"
-toolchainImport = houseModule + "compiler/toolchain"
+toolchainImport = houseModule + "go/compiler/toolchain"
 # launchRoads are the functions that launch, by the package they're called through: the leading argument (from 1)
 # naming the executable, or the one executable the function always runs.
 launchRoads = {
@@ -2051,7 +2051,7 @@ def launchAllows(tools):
     """The gate tools' allow-launch lines as {(launcher, package): {function: line number}}, from executors.txt. A line
     that isn't one launcher, one package and one exported function with a why naming the trace job of that function's
     run, or that names one twice, raises ValueError: a gate tools' allow is never read loosely."""
-    allows, name = {}, os.path.join(tools, "cloud/fast-gate/executors.txt")
+    allows, name = {}, os.path.join(tools, "go/command/steward/policy/executors.txt")
     if not os.path.exists(name):
         return allows  # No allow, so every launching house package a launcher imports refuses.
     with open(name) as handle:
@@ -2200,7 +2200,7 @@ class LaunchHouse:
 def launcherRefusal(source, runs, house=None, launcher=None, references=None):
     """Why a declared launcher's Go file, running only runs, can't pass, as "line N: why", or None when it can. house
     (a LaunchHouse) reads the house packages it imports, and with none any house package it imports that isn't
-    compiler/toolchain refuses. references, a dict, gathers {(package, member)} of each allowed house package the file
+    go/compiler/toolchain refuses. references, a dict, gathers {(package, member)} of each allowed house package the file
     names, for the census's dead allows."""
     code, calls = goCode(source), goCode(source, strings=False)
     line = lambda index: "line %d" % (code.count("\n", 0, index) + 1)
@@ -2288,20 +2288,20 @@ def launcherRefusal(source, runs, house=None, launcher=None, references=None):
     return None
 
 
-# A reference to the compiler itself, one kind of the census's evidence; launching a process is the other. command/adamic is
+# A reference to the compiler itself, one kind of the census's evidence; launching a process is the other. go/command/adamic is
 # bounded at its name, so cohere's own harness commands (cmd/adamic_path and its siblings, which markdownblocks' oracles
-# run) are no reference to it, while `./command/adamic`, `command/adamic/...` and `go run ./command/adamic c x.ts` still are
+# run) are no reference to it, while `./go/command/adamic`, `go/command/adamic/...` and `go run ./go/command/adamic c x.ts` still are
 # (Cohere's finding on #1byp10f, Loom's ruling). Two spellings beside it are no reference either, a hyphen
-# (command/adamic_gate, another command) and a possessive (command/adamic's, in prose), and only those two are left out, so
+# (go/command/adamic_gate, another command) and a possessive (go/command/adamic's, in prose), and only those two are left out, so
 # every launch spelling still matches: a quote, a backslash in a Go string holding generated source, a shell's ' and ;,
 # a newline (Adamic Loom's ruling and her must on #r2a9vd4). Comments are still read: a cgo preamble and //go:generate run.
-compilerMarker = re.compile(r"github\.com/system-inc/adamic/internal/(?:load|lower|native|javascript|ir|flow)|command/adamic(?![A-Za-z0-9_-]|'s\b)|oracle/adamic|ADAMIC_(?:BIN|BINARY)|\"adamic\"")
+compilerMarker = re.compile(r"github\.com/system-inc/adamic/go/(?:compiler/(?:load|lower|native|javascript|ir)|internal/flow)|go/command/adamic(?![A-Za-z0-9_-]|'s\b)|go/tests/oracle/node/adamic|ADAMIC_(?:BIN|BINARY)|\"adamic\"")
 launchMarker = re.compile(r'"os/exec"|os\.StartProcess|syscall\.Exec')
 # A launcher's tree lists what its process tree may exec beyond what it launches itself (runs): sh under python3, git's
 # own helpers, a bundler under node. The exec check (Reads', on every traced run of a declared launcher's unit) holds
 # every exec of the process tree to runs and tree together, and nothing else may exec; this census reads runs alone.
 # Each entry is an exact place the runner resolves before the run, as the job field launchRuns carries it (agreed with
-# Reads): an absolute path, or a clean path in the source for a laid install (esbuild under stage3/typescript's
+# Reads): an absolute path, or a clean path in the source for a laid install (esbuild under adamic/language/typescript's
 # node_modules), never a bare name, and cites the trace job it was read from (Adamic Loom's ruling on #ry3pfc6). An interpreter in the tree launders
 # nothing, since every exec it starts is checked in turn, so go, clang and adamic void wherever they appear.
 launcherTreePlace = re.compile(r"[^\s*?\[\]:]*/[^\s*?\[\]:]*")
@@ -2335,14 +2335,14 @@ def launcherTreeRefusal(tree):
 
 # compilerPackages are the compiler's own packages, which compilerMarker names: a packages entry naming one of them is a
 # compiler declaration.
-compilerPackages = ("compiler/load", "compiler/lower", "compiler/native", "compiler/javascript", "compiler/ir", "internal/flow", "command/adamic")
+compilerPackages = ("go/compiler/load", "go/compiler/lower", "go/compiler/native", "go/compiler/javascript", "go/compiler/ir", "go/internal/flow", "go/command/adamic")
 
 # The package whose MemoryLimit reads the unit's cgroup limit, the share a test sizes itself from (the memory floor census).
-testguardImport = "github.com/system-inc/adamic/testing/test_guard"
+testguardImport = "github.com/system-inc/adamic/go/tests/helpers/test_guard"
 
 
 def memoryReader(source):
-    """Whether a Go file calls testing/test_guard's MemoryLimit, by the name it imports the package as: test_guard, its
+    """Whether a Go file calls go/tests/helpers/test_guard's MemoryLimit, by the name it imports the package as: test_guard, its
     alias, or bare under a dot import. A comment or a string naming the call is no read."""
     if "MemoryLimit" not in source:
         return False  # Every call names it, so a file without the word reads nothing, and the census costs no parse.
@@ -2386,7 +2386,7 @@ class ChangeRefusal(ValueError):
     failing every plan of it."""
 
     def hint(self):
-        return ("%s. Declare each in cloud/fast-gate/compiler-dependencies.json in this branch: under packages, its "
+        return ("%s. Declare each in go/command/steward/policy/compiler-dependencies.json in this branch: under packages, its "
                 "package, then the compiler packages it exercises; or, for a package that launches processes and never "
                 "the compiler, under launchers, its package with the executables it runs and why (entries there add to "
                 "the gate tools' map)." % self)
@@ -2397,7 +2397,7 @@ class MemoryFloorRefusal(ChangeRefusal):
 
     def hint(self):
         return ("%s. A package whose tests read their memory limit holds a floor the planner's fit (--fit-memory) never "
-                "shares it under: under units in the gate tools' cloud/fast-gate/unit-needs.json, its package with the "
+                "shares it under: under units in the gate tools' go/command/steward/policy/unit-needs.json, its package with the "
                 "memoryMegabytes its tests need to start." % self)
 
 
@@ -2528,7 +2528,7 @@ class Gate:
         self.watchers = []
         self.planned = (["coverage", "tools", "build", "vet", "tests", "wasi", "catalog", "census"] if arguments.full
                         else ["coverage", "tools", "build", "vet", "tests", "census"])
-        if os.path.isfile(os.path.join(arguments.tree, "compiler/build_cache/cmd/buildcache-publish/main.go")):
+        if os.path.isfile(os.path.join(arguments.tree, "go/compiler/build_cache/cmd/buildcache-publish/main.go")):
             index = self.planned.index("tests") + 1
             self.planned[index:index] = ["audit", "upload"]
         selected = vars(arguments).get("phases")
@@ -2673,7 +2673,7 @@ class Gate:
             threads.append(self.guarded("catalog-apply", self.catalogApply, staling))
         if "catalog" in executors:
             self.planned.append("catalog")
-            threads.append(self.guarded("catalog", self.step, "catalog", ["bash", "-n", "verify/catalog/check.sh"]))
+            threads.append(self.guarded("catalog", self.step, "catalog", ["bash", "-n", "go/command/steward/catalog/bugs/check.sh"]))
         for thread in threads:
             thread.start()
         for thread in threads:
@@ -2788,7 +2788,7 @@ class Gate:
             if self.arguments.full:
                 self.catalogFull()
             else:
-                self.step("catalog", ["bash", "-n", "verify/catalog/check.sh"])
+                self.step("catalog", ["bash", "-n", "go/command/steward/catalog/bugs/check.sh"])
         elif phase == "census":
             if not os.path.isfile(logPath):
                 self.fail("census", "no test.jsonl: supply the pool's merged log with --census")
@@ -2929,7 +2929,7 @@ class Gate:
         deferred = self.deferredList()
         outcomes = topLevelOutcomes(os.path.join(self.arguments.out, "test.jsonl"))
         # A family split into shards is judged over its shards, as the fast gate judges a requested one (familyOutcome,
-        # 7adc5bf9): matched by exact name, five compiler/native families read missing on main 20d538c0's whole log with
+        # 7adc5bf9): matched by exact name, five go/compiler/native families read missing on main 20d538c0's whole log with
         # every shard passing.
         results = {importPath + " " + name: familyOutcome(outcomes, importPath, name)
                    for importPath, names in deferred.items() for name in sorted(names)}
@@ -2937,12 +2937,12 @@ class Gate:
         refused = deferredClassedOut(self.arguments.tools, deferred)
         unrun = ["%s: %s" % (test, outcome) for test, outcome in sorted(results.items()) if outcome not in ("pass", "fail")]
         if refused or unrun:
-            self.fail("census", "cloud/fast-gate/deferred.txt names tests the whole gate doesn't run to a verdict; take each off the list or give the gate its input:\n" +
+            self.fail("census", "go/command/steward/policy/deferred.txt names tests the whole gate doesn't run to a verdict; take each off the list or give the gate its input:\n" +
                       "\n".join(["%s: census class %s, refused" % row for row in refused] + unrun))
 
     @declaresInputs("coverage", coverageInputs)
     def cover(self, unowned, changed=(), pathSetChanged=None, record=True):
-        """Each changed path outside a Go package to its executor (cloud/fast-gate/executors.txt from the
+        """Each changed path outside a Go package to its executor (go/command/steward/policy/executors.txt from the
         tools checkout, since what counts as inert is a ruling, not the candidate's to change). Any path
         with none turns the gate red before anything runs. Reads rules independently add tests for
         matching changed paths, including package-owned paths. Returns executors, or None."""
@@ -2950,7 +2950,7 @@ class Gate:
         executors, covered, unchecked = set(), {}, []
         self.result["reads"] = []
         readerPackages = set()
-        mapChanged = "cloud/fast-gate/executors.txt" in changed
+        mapChanged = "go/command/steward/policy/executors.txt" in changed
         for number, package, pattern, mode in readers:
             if mode == "generated":
                 # The list's bound, read from the candidate's tree; a list the reader can't read is the whole tree.
@@ -2963,10 +2963,10 @@ class Gate:
                 readerPackages.add(module + "/" + package)
                 self.result["reads"].append({"line": number, "package": package, "glob": pattern,
                                              "paths": paths, "map_changed": mapChanged})
-        if "cloud/fast-gate/executors.txt" in changed:
+        if "go/command/steward/policy/executors.txt" in changed:
             # The map itself changed: every executor it names runs, so it can't quietly lose a path.
             executors.update(name for name, _ in rules if name not in ("inert", "build"))
-        # Script executors also run for paths a package owns (bench/workers lives in bench's tree).
+        # Script executors also run for paths a package owns (go/performance/workers lives in bench's tree).
         scripted = ("cohere", "workers", "bench-workers", "catalog", "darwin")
         self.scriptedPaths = {}
         for path in changed:
@@ -3088,12 +3088,12 @@ class Gate:
         commands = []
         if "workers" in executors:
             adamic = os.path.realpath(self.arguments.tree) + "-binaries/adamic"
-            commands += [("workers-build-adamic", ["go", "build", "-o", adamic, "./command/adamic"]),
-                         ("workers-verify", node + ["workers/compute/verify.mjs"]),
-                         ("workers-replay-all", node + ["workers/replay-all.mjs"]),
-                         ("workers-verify-handler", node + ["workers/compute/verify-handler.mjs", adamic])]
-            if set(self.scriptedPaths.get("workers", [])) & {"workers/replay.mjs", "workers/compute/verify-url.mjs"}:
-                commands.append(("workers-verify-url", node + ["workers/compute/verify-url.mjs"]))
+            commands += [("workers-build-adamic", ["go", "build", "-o", adamic, "./go/command/adamic"]),
+                         ("workers-verify", node + ["go/tests/workers/compute/verify.mjs"]),
+                         ("workers-replay-all", node + ["go/tests/workers/replay-all.mjs"]),
+                         ("workers-verify-handler", node + ["go/tests/workers/compute/verify-handler.mjs", adamic])]
+            if set(self.scriptedPaths.get("workers", [])) & {"go/tests/workers/replay.mjs", "go/tests/workers/compute/verify-url.mjs"}:
+                commands.append(("workers-verify-url", node + ["go/tests/workers/compute/verify-url.mjs"]))
         for path in self.scriptedPaths.get("bench-workers", []):
             if os.path.exists(os.path.join(self.arguments.tree, path)):
                 commands.append(("bench-workers-check-" + path.replace("/", "_"), ["node", "--check", path]))
@@ -3122,7 +3122,7 @@ class Gate:
         it in aCheck, by the same rules and header; a leg that recorded nothing for it, or no leg, leaves it red."""
         started = time.monotonic()
         adamic = os.path.realpath(self.arguments.tree) + "-binaries/adamic-acheck"
-        if self.step("a-check-build", ["go", "build", "-o", adamic, "./command/adamic"]) is False:
+        if self.step("a-check-build", ["go", "build", "-o", adamic, "./go/command/adamic"]) is False:
             self.exits["a-check"] = 1
             return
         # faulted: a path red for a reason other than its darwin leg's record missing (#ycqnr4b).
@@ -3233,7 +3233,7 @@ class Gate:
         started = time.monotonic()
         stale, staled = [], []
         for name in patches:
-            patch = os.path.join(self.arguments.tree, "verify/catalog", name)
+            patch = os.path.join(self.arguments.tree, "go/command/steward/catalog/bugs", name)
             onCandidate = self.spawn(["git", "apply", "--check", patch], subprocess.DEVNULL, subprocess.DEVNULL).wait() == 0
             index = os.path.join(self.arguments.out, "catalog-base.index")
             environment = {"GIT_INDEX_FILE": index}
@@ -3247,11 +3247,11 @@ class Gate:
         self.steps["catalog-apply"] = round(time.monotonic() - started, 1)
         self.exits["catalog-apply"] = 1 if staled else 0
         if staled:
-            self.fail("catalog-apply", "this change stops the bug catalog's undo patch from applying: %s. Refresh it in this landing (verify/catalog/check.sh --entry NN <sha> must say applies-and-fails-as-recorded)" % ", ".join(staled))
+            self.fail("catalog-apply", "this change stops the bug catalog's undo patch from applying: %s. Refresh it in this landing (go/command/steward/catalog/bugs/check.sh --entry NN <sha> must say applies-and-fails-as-recorded)" % ", ".join(staled))
 
     @declaresInputs("catalog", catalogInputs)
     def catalogFull(self):
-        if not os.path.exists(os.path.join(self.arguments.tree, "verify/catalog/check.sh")):
+        if not os.path.exists(os.path.join(self.arguments.tree, "go/command/steward/catalog/bugs/check.sh")):
             self.exits["catalog"] = 0
             self.steps["catalog"] = 0.0
             self.result["catalog"] = "not in this tree"
@@ -3263,7 +3263,7 @@ class Gate:
         chosen = self.selectedUnits("catalog", names)
         entries = [entry for entry, name in zip(entries, names) if name in chosen]
         names = chosen
-        commands = [["bash", "verify/catalog/check.sh", "--entry", str(entry["number"]),
+        commands = [["bash", "go/command/steward/catalog/bugs/check.sh", "--entry", str(entry["number"]),
                      "--jobs", "1", self.arguments.sha] for entry in entries]
         def execute(name, command, scratch):
             path = os.path.join(scratch, "catalog.log")
@@ -3372,11 +3372,11 @@ class Gate:
         self.exits[phase] = 0 if rows and all(row["status"] == "passed" for row in rows) else 1
 
     def npmPackages(self):
-        """The pinned npm packages a tree's tests read (stage3/api's @types/node for node:* imports),
+        """The pinned npm packages a tree's tests read (adamic/language/api's @types/node for node:* imports),
         installed with npm ci from its lockfile, once per lockfile: the install lives in a cache keyed
         by the lockfile's hash and hardlinked into the tree, so an unchanged lockfile costs nothing and a
         changed one gets a fresh install."""
-        for directory in ("stage3/api",):
+        for directory in ("adamic/language/api",):
             lockfile = os.path.join(self.arguments.tree, directory, "package-lock.json")
             if not os.path.exists(lockfile):
                 continue
@@ -3457,12 +3457,12 @@ class Gate:
         return threading.Thread(target=body)
 
     def deferredList(self):
-        """Tests the landing gate leaves to the full gate on main (cloud/fast-gate/deferred.txt, by
+        """Tests the landing gate leaves to the full gate on main (go/command/steward/policy/deferred.txt, by
         @system_adamic's ruling): each over 15 s warm and a mutant test, a randomized or differential
         sweep, or a whole external suite. Read from the gated tree first, and from the tools checkout when the tree
         has none."""
         for root in (self.arguments.tree, self.arguments.tools):
-            path = os.path.join(root, "cloud/fast-gate/deferred.txt")
+            path = os.path.join(root, "go/command/steward/policy/deferred.txt")
             if os.path.exists(path):
                 deferred = {}
                 with open(path) as handle:
@@ -3540,7 +3540,7 @@ class Gate:
         # Another package's tests may read this package's testdata by path; test-reads.json names those readers. A tree
         # without it can't say, so its testdata edits keep seeding the whole closure. A _test.go edit is its own
         # package's alone either way: no other package can import a test file.
-        readersDeclared = any(os.path.exists(os.path.join(root, "cloud/fast-gate/test-reads.json"))
+        readersDeclared = any(os.path.exists(os.path.join(root, "go/command/steward/policy/test-reads.json"))
                               for root in (self.arguments.tools, self.arguments.tree))
         for path in changed:
             owner = packageOwner(directories, embedded, path)
@@ -3556,7 +3556,7 @@ class Gate:
         unowned = unownedPaths(directories, embedded, changed)
         # Optional explicit test-input readers; these name tests, not closure seeds.
         for root in dict.fromkeys((self.arguments.tools, self.arguments.tree)):
-            name = os.path.join(root, "cloud/fast-gate/test-reads.json")
+            name = os.path.join(root, "go/command/steward/policy/test-reads.json")
             if not os.path.exists(name):
                 continue
             with open(name) as handle:
@@ -3565,7 +3565,7 @@ class Gate:
                 if any(path == prefix or path.startswith(prefix.rstrip("/") + "/") or prefix == "."
                        for path in changed for prefix in inputs):
                     testsOnly.add(module + "/" + reader)
-        if "cloud/fast-gate/compiler-dependencies.json" in changed:
+        if "go/command/steward/policy/compiler-dependencies.json" in changed:
             packages.update(module + "/" + package for package in dependencies if package in directories)
         changedPackages = packages | testsOnly
         pending = list(packages)
@@ -3582,9 +3582,9 @@ class Gate:
             driver for driver, declaration in getattr(self, "compilerDrivers", {}).items()
             if any(module + "/" + dependency in packages for dependency in declaration["dependencies"])
             or any(path.startswith(driver + "/") for path in changed)
-            or "cloud/fast-gate/compiler-dependencies.json" in changed)
+            or "go/command/steward/policy/compiler-dependencies.json" in changed)
         packages.intersection_update(self.packageDirectories)
-        compilerChanged = any(path.startswith(("compiler/load/", "compiler/lower/", "compiler/native/", "compiler/javascript/", "compiler/ir/", "internal/flow/", "command/adamic/")) for path in changed)
+        compilerChanged = any(path.startswith(("go/compiler/load/", "go/compiler/lower/", "go/compiler/native/", "go/compiler/javascript/", "go/compiler/ir/", "go/internal/flow/", "go/command/adamic/")) for path in changed)
         if compilerChanged:
             # No affected check is dropped to meet the fast gate's budget.
             self.deferred = {}
@@ -3630,7 +3630,7 @@ class Gate:
             raise ValueError("invalid compiler driver declarations")
         for driver, declaration in self.compilerDrivers.items():
             inputs = declaration.get("dependencies") if isinstance(declaration, dict) else None
-            if not driver.startswith(("stage3/drivers/", "measure/typescript/drivers/")) or not isinstance(inputs, list) or not inputs or any(value not in directories for value in inputs):
+            if not driver.startswith(("go/progress/drivers/", "go/progress/drivers/")) or not isinstance(inputs, list) or not inputs or any(value not in directories for value in inputs):
                 raise ValueError("invalid compiler driver dependencies for " + driver)
         missing, touchedFiles = [], set(changed)
         listed = self.git(self.arguments.tree, "ls-files").splitlines()
@@ -3641,7 +3641,7 @@ class Gate:
         allows = launchAllows(self.arguments.tools)
         house, references, launcherFiles = LaunchHouse(self.arguments.tree, goFiles, allows), {}, {}
         for path in listed:
-            if path.startswith(("stage3/drivers/", "measure/typescript/drivers/")) and path.endswith((".py", ".sh", ".cjs", ".mjs")):
+            if path.startswith(("go/progress/drivers/", "go/progress/drivers/")) and path.endswith((".py", ".sh", ".cjs", ".mjs")):
                 with open(os.path.join(self.arguments.tree, path)) as handle:
                     source = handle.read()
                 if re.search(r"subprocess|child_process|\badamic\b|\bcompiler\b|ADAMIC", source) and not any(path.startswith(driver + "/") for driver in self.compilerDrivers):
@@ -3666,7 +3666,7 @@ class Gate:
             if package in packages and any(dependency in compilerPackages for dependency in packages[package]):
                 continue
             if package in launchers:
-                # Every file of a declared launcher is read, marked or not: one launching through compiler/toolchain or
+                # Every file of a declared launcher is read, marked or not: one launching through go/compiler/toolchain or
                 # another house package carries no os/exec import (Keys' finding on #ry3pfc6).
                 launcherFiles.setdefault(package, []).append(path)
                 refusal = launcherRefusal(source, launchers[package]["runs"], house, package, references)
@@ -3713,13 +3713,13 @@ class Gate:
 
     # The memory floor census (the planner's --fit-memory, Node's ruling): it finds the files that call test_guard's
     # MemoryLimit by name. It doesn't chase a call through a func value (f := test_guard.MemoryLimit), MemoryLimit
-    # re-exported from another package, or a cgroup read by hand outside testing/test_guard: each reads its limit unseen.
+    # re-exported from another package, or a cgroup read by hand outside go/tests/helpers/test_guard: each reads its limit unseen.
     def memoryFloors(self, changed=()):
         """A package whose tests size themselves from the unit's memory limit refuses to start under what they need, so
         the planner's fit to a measured peak must never share it under a floor its unit needs declare. A reader with no
         floor fails selection before any tests start, and so does a change that lowers or removes a reader's floor.
         """
-        name = "cloud/fast-gate/unit-needs.json"
+        name = "go/command/steward/policy/unit-needs.json"
         tools = os.path.join(self.arguments.tools, name)
         if not os.path.exists(tools):
             raise ValueError("invalid unit needs: no " + tools)
@@ -3727,7 +3727,7 @@ class Gate:
             floors = unitFloors(handle.read(), tools)
         readers = {}
         for path in self.git(self.arguments.tree, "ls-files").splitlines():
-            if not path.endswith(".go") or path.startswith("testing/test_guard/"):
+            if not path.endswith(".go") or path.startswith("go/tests/helpers/test_guard/"):
                 continue  # test_guard's own MemoryLimit and its tests are the reading, not a reader of it.
             with open(os.path.join(self.arguments.tree, path)) as handle:
                 if memoryReader(handle.read()):
@@ -3761,19 +3761,19 @@ class Gate:
             raise MemoryFloorRefusal("memory floor census: " + "; ".join(refusals))
 
     def selectOracle(self):
-        """What a change to internal/oracle has to run, when it only adds or edits fixtures: each changed
+        """What a change to go/tests/oracle has to run, when it only adds or edits fixtures: each changed
         fixture in every lane, the Test functions of test files it adds (their init registers the
         fixture), and TestCountsAreRecorded whole when counts.md changed. The
         same coverage as the whole package for such a change, since nothing else in the package moved.
         Anything it can't classify (a changed helper, a deleted file, any other file) runs it whole."""
         tree, base, sha = self.arguments.tree, self.arguments.base, self.arguments.sha
         whole = lambda reason: {"whole": True, "reason": reason}
-        statuses = [line.split("\t") for line in self.git(tree, "diff", "--name-status", "%s...%s" % (base, sha), "--", "internal/oracle").splitlines() if line]
+        statuses = [line.split("\t") for line in self.git(tree, "diff", "--name-status", "%s...%s" % (base, sha), "--", "go/tests/oracle").splitlines() if line]
         fixtures, tests = set(), set()
-        directory = os.path.join(tree, "internal/oracle")
+        directory = os.path.join(tree, "go/tests/oracle")
         for status, *paths in statuses:
             path = paths[-1]
-            name = path[len("internal/oracle/"):]
+            name = path[len("go/tests/oracle/"):]
             if status[0] not in "AM":
                 return whole("%s %s" % (status, path))
             if name.startswith("testdata/") and path.endswith(".a"):
@@ -3784,7 +3784,7 @@ class Gate:
                 with open(os.path.join(tree, path)) as handle:
                     source = handle.read()
                 tests.update(re.findall(r"^func (Test\w+)\(t \*testing\.T\)", source, re.M))
-                fixtures.update(re.findall(r'"(internal/oracle/testdata/[^"]+\.a)"', source))
+                fixtures.update(re.findall(r'"(go/tests/oracle/testdata/[^"]+\.a)"', source))
             elif name.endswith("_test.go") and "/" not in name:
                 for line in self.git(tree, "diff", "-U0", "%s...%s" % (base, sha), "--", path).splitlines():
                     if line.startswith(("+++", "---", "@@")) or not line.startswith(("+", "-")):
@@ -3801,7 +3801,7 @@ class Gate:
                 with open(os.path.join(directory, name)) as handle:
                     source = handle.read()
                 sources.append(source)
-                literals = re.findall(r'"(internal/oracle/testdata/[^"]+\.a)"', source)
+                literals = re.findall(r'"(go/tests/oracle/testdata/[^"]+\.a)"', source)
                 registered.update(literals)
                 if "inputFixtures" in source:
                     # Input fixtures have lanes of their own (TestInputAgreesWithNode and kin); a changed
@@ -3823,7 +3823,7 @@ class Gate:
             if not declaration or re.search(r"\b%s\s*(=|\[[^]]*\]\s*=)" % table, source[:declaration.start()] + source[declaration.end():]):
                 return whole("%s ranges over %s, a fixture table the selection can't read whole" % (sorted(lanes)[0], table))
             entries = set(re.findall(r'"([^"]+)"', declaration.group(1)))
-            if any(path in entries or path[len("internal/oracle/"):] in entries or os.path.basename(path)[:-len(".a")] in entries for path in fixtures):
+            if any(path in entries or path[len("go/tests/oracle/"):] in entries or os.path.basename(path)[:-len(".a")] in entries for path in fixtures):
                 tests.update(lanes)
         if fixtures & inputs:
             return whole("an input fixture changed: %s" % ", ".join(sorted(fixtures & inputs)))
@@ -3848,7 +3848,7 @@ class Gate:
     @declaresInputs("tools", lambda tree, unit, full, change: {"packages": [], "paths": toolsSourcePathspec + toolsAttributesPathspec})
     def toolsDeclared(self):
         """Every command the repository's Go code runs by literal name is declared in the tools checkout's
-        cloud/fast-gate/tools.txt, which the box checks before the gate (cloud/fast-gate/tools-check.sh).
+        go/command/steward/policy/tools.txt, which the box checks before the gate (go/command/steward/policy/tools-check.sh).
         A change that reaches for a new tool without declaring it is red here, naming the file and line,
         instead of red on every box that lacks it (library's stock tsc, Oct 8 11:2xZ)."""
         started = time.monotonic()
@@ -3857,7 +3857,7 @@ class Gate:
         self.result["undeclared_tools"] = undeclared
         self.exits["tools"] = 1 if undeclared else 0
         if undeclared:
-            self.fail("tools", "\n".join(undeclared) + "\nDeclare each in cloud/fast-gate/tools.txt (devtools/fast-gate), with a check, and have setup provide it.")
+            self.fail("tools", "\n".join(undeclared) + "\nDeclare each in go/command/steward/policy/tools.txt (devtools/fast-gate), with a check, and have setup provide it.")
 
     @declaresInputs("build", lambda tree, unit, full, change: goCommandInputs(tree, goPhaseCommand("build")))
     def build(self):
@@ -3871,7 +3871,7 @@ class Gate:
     def darwinVet(self, atCensus=False):
         """go vet of the darwin build (darwinVetEnvironment) over the leg's packages and every darwin-only file's
         (darwinVetPatterns), so a darwin-only file that doesn't compile is the change's red where it lands (#gmrwkze:
-        add69cbc59 moved native's API, internal/apple/witness_test.go kept calling it, and main landed green, since no
+        add69cbc59 moved native's API, go/internal/apple/witness_test.go kept calling it, and main landed green, since no
         Linux unit compiles a //go:build darwin file and the darwin phase plans only for the darwin globs). vet's analyzers
         are red here as they are on Linux. Patterns that can't be listed are red, never a vet of nothing. atCensus is the
         census door's fast check (darwinVetRefusal), which vets with fastCheckGoEnvironment laid over the darwin build and
@@ -4147,7 +4147,7 @@ class Gate:
 
     def slotted(self, command, log, importPath, name, tally):
         environment = None
-        if (name == "TestWASI" or wasiUnit.fullmatch(name)) and importPath == module + "/compiler/native" and os.environ.get("WASI_SYSROOT"):
+        if (name == "TestWASI" or wasiUnit.fullmatch(name)) and importPath == module + "/go/compiler/native" and os.environ.get("WASI_SYSROOT"):
             # As the whole gate runs it: the WASI SDK's clang first, so wasm-ld finds the wasm32 builtins.
             environment = {"PATH": os.path.join(os.path.dirname(os.path.dirname(os.environ["WASI_SYSROOT"])), "bin") + os.pathsep + os.environ["PATH"]}
         code = self.stream("tests", command, log, self.packageDirectories[importPath], environment)
@@ -4187,11 +4187,11 @@ class Gate:
     @declaresInputs("audit", lambda tree, unit, full, change: treeInputs("publisher reads externally generated audit/spool records; repository inputs alone do not identify the verdict"))
     def cacheDrain(self, name):
         required = name == "audit"
-        command = ["go", "run", "./compiler/build_cache/cmd/buildcache-publish"]
+        command = ["go", "run", "./go/compiler/build_cache/cmd/buildcache-publish"]
         if required:
             command.append("-audit")
         started = time.monotonic()
-        row = {"package": module + "/compiler/build_cache/cmd/buildcache-publish",
+        row = {"package": module + "/go/compiler/build_cache/cmd/buildcache-publish",
                "test": name, "command": command, "required": required}
         self.result.setdefault("cache_drain_units", []).append(row)
         try:
@@ -4320,7 +4320,7 @@ class Gate:
         self.result["heavy_skips"] = heavy
         # census-extra.json: skips in main the tools tree doesn't have yet, classified, checked against the log only.
         # -git: a pending skip passes only while the branch it awaits is off main (asked of the candidate's origin).
-        process = self.spawn(["go", "run", "./internal/skipcensus/cmd", "-root", tools, "-extra", os.path.join(tools, "cloud/fast-gate/census-extra.json"),
+        process = self.spawn(["go", "run", "./internal/skipcensus/cmd", "-root", tools, "-extra", os.path.join(tools, "go/command/steward/policy/census-extra.json"),
                               "-git", os.path.abspath(self.arguments.tree),
                               censusPath],
                              subprocess.PIPE, subprocess.PIPE, tools, {"GOWORK": "off"})
@@ -4469,7 +4469,7 @@ class Gate:
         record shrinks."""
         burndown = set()
         try:
-            with open(os.path.join(self.arguments.tools, "cloud/fast-gate/budget-burndown.tsv")) as handle:
+            with open(os.path.join(self.arguments.tools, "go/command/steward/policy/budget-burndown.tsv")) as handle:
                 for line in handle:
                     fields = line.rstrip("\n").split("\t")
                     if len(fields) >= 2 and not line.startswith("#"):
@@ -4552,7 +4552,7 @@ class Gate:
         names a file under it: the root and its spool and audits reach only the environment of the commands the gate
         spawns (spawn's buildStoreEnvironment), the out directory is the gate's record and never holds it, and nothing
         in adamic main reads ADAMIC_BUILD_STORE_SPOOL or ADAMIC_BUILD_STORE_AUDITS since buildcache-publish, the drains'
-        reader, left internal/buildcache. A root that won't come out is said in the record, never the gate's red."""
+        reader, left go/internal/buildcache. A root that won't come out is said in the record, never the gate's red."""
         root, self.buildStoreRoot = getattr(self, "buildStoreRoot", None), None
         if root is None:
             return
@@ -4657,7 +4657,7 @@ class Gate:
             # A red whose first failure ran above the box's core count says so itself, so a page reads it as load first.
             loaded = ", under load (%s at first failure)" % loadWords(self.result["box_load"]["first_failure"]) if self.failure.get("under_load") else ""
             # A deferred red names the requested tests it lacked, so a page reads what didn't run (trio 114a6439, Oct 9
-            # 10:50Z: "first failure at deferred" with nothing named, and five compiler/native tests behind it).
+            # 10:50Z: "first failure at deferred" with nothing named, and five go/compiler/native tests behind it).
             unproven = sorted(test.rsplit("/", 1)[-1] + " " + outcome for test, outcome in self.result.get("deferred_run_results", {}).items()
                               if outcome not in ("pass", "fail")) if self.failure["step"] == "deferred" else []
             if unproven:
@@ -4778,7 +4778,7 @@ def generatedReach(tree, listPath):
     """What a test that walks a generated.json's entries reads, as loom's planner keys it (planner/reads.go
     generatedReads; both readers test against testdata/generated-reads.json): the list itself and each path it names,
     as a set of paths, and each under, as a tuple of prefixes every path below it starts with. None when the list can't be
-    read as the reader knows it: missing, not one JSON value of the shape cloud/generated_test.go's checkGenerated
+    read as the reader knows it: missing, not one JSON value of the shape go/command/steward/policy/generated_test.go's checkGenerated
     decodes strictly, an entry naming both a path and an under or neither, a path that isn't clean inside the tree, or an
     under that isn't a clean directory ending in a slash. The caller then reads the whole tree, never less.
     Its keys are read as Go's decoder matches them to a struct's fields, case folded (goFields), so {"Files": ...} is
@@ -4843,9 +4843,9 @@ def generatedReach(tree, listPath):
 
 def deferredClassedOut(tools, deferred):
     """Deferred tests the skip census classes measurement or opt-in-lane (internal/skipcensus/testdata/skips.json
-    and cloud/fast-gate/census-extra.json), as ("<package> <test>", class): no gate gives them their input."""
+    and go/command/steward/policy/census-extra.json), as ("<package> <test>", class): no gate gives them their input."""
     rows = []
-    for name in ("internal/skipcensus/testdata/skips.json", "cloud/fast-gate/census-extra.json"):
+    for name in ("internal/skipcensus/testdata/skips.json", "go/command/steward/policy/census-extra.json"):
         try:
             with open(os.path.join(tools, name)) as handle:
                 rows += json.load(handle)
@@ -4879,7 +4879,7 @@ def heavyUnits(tools):
     Names select an exact test/subtest and its descendants, or the generated shards
     recognized by familyMember. No regex, glob or bare-prefix exemptions.
     """
-    path = os.path.join(tools, "cloud/fast-gate/heavy-units.tsv")
+    path = os.path.join(tools, "go/command/steward/policy/heavy-units.tsv")
     try:
         with open(path) as handle:
             lines = handle.readlines()
@@ -5015,7 +5015,7 @@ def wholeUnits(tree):
     for phase in wholePhases:
         if phase == "wasi":
             units += ["wasi " + name for name in wasiFixtures(tree)]
-        elif phase == "catalog" and os.path.exists(os.path.join(tree, "verify/catalog/check.sh")):
+        elif phase == "catalog" and os.path.exists(os.path.join(tree, "go/command/steward/catalog/bugs/check.sh")):
             units += ["catalog %d" % entry["number"] for entry in catalogEntries(tree)]
         elif phase != "catalog":
             units.append(phase)
@@ -5038,7 +5038,7 @@ def wasiFixtures(tree):
     """Read the compiler-owned fixture inventory; refuse changes we cannot enumerate. Since main 7e403e44 the
     fixtures are top-level units (TestWASIUnit00 and on, each a slice of the inventory): those are the phase's
     units, run by name, and the tests stage skips them (wasiSkip)."""
-    with open(os.path.join(tree, "compiler/native/wasm_test.go")) as handle:
+    with open(os.path.join(tree, "go/compiler/native/wasm_test.go")) as handle:
         source = handle.read()
     if "func TestWASI(t *testing.T) {" not in source:
         units = re.findall(r"^func (TestWASIUnit[0-9]+)\(t \*testing\.T\) \{", source, re.M)

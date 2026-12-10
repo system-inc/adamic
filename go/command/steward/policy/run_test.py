@@ -4,7 +4,7 @@
 Every process the gate starts goes through subprocess.Popen, so these tests replace it with fake
 processes that pass, then make one stage at a time raise what a loaded box raises (too many open
 files) or quietly do nothing, and require a red status, a nonzero exit and the stage named. The
-all-pass case proves the harness can go green at all. Run: python3 -m unittest cloud/fast-gate/run_test.py
+all-pass case proves the harness can go green at all. Run: python3 -m unittest go/command/steward/policy/run_test.py
 """
 
 import glob
@@ -36,7 +36,7 @@ def stage(command):
         return "build"
     if command[:2] == ["go", "vet"]:
         return "vet"
-    if command[:3] == ["go", "run", "./compiler/build_cache/cmd/buildcache-publish"]:
+    if command[:3] == ["go", "run", "./go/compiler/build_cache/cmd/buildcache-publish"]:
         return "audit" if "-audit" in command else "upload"
     if command[:2] == ["go", "run"]:
         return "census"
@@ -46,9 +46,9 @@ def stage(command):
 
 
 def writeUnitNeeds(root, floors=None):
-    """root's cloud/fast-gate/unit-needs.json, giving each package of floors its memoryMegabytes: the memory floor
+    """root's go/command/steward/policy/unit-needs.json, giving each package of floors its memoryMegabytes: the memory floor
     census reads the gate tools' table on every selection, and a tools checkout without one is a bad table."""
-    path = os.path.join(root, "cloud/fast-gate/unit-needs.json")
+    path = os.path.join(root, "go/command/steward/policy/unit-needs.json")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w") as handle:
         json.dump({"version": 1, "units": [{"package": package, "memoryMegabytes": floor, "cpus": 8} for package, floor in (floors or {}).items()]}, handle)
@@ -135,7 +135,7 @@ class FakeProcess:
 class MainRunsLast(unittest.TestCase):
     """Run as a script, unittest.main() runs only the classes defined above it, so a main left mid-file skips every class
     below it in silence: until Nov 15, 2026 eleven classes (WASIUnits through CensusMemoryFloors) never ran under
-    python3 cloud/fast-gate/run_test.py. This class sits above every other test class, so it runs wherever main stands."""
+    python3 go/command/steward/policy/run_test.py. This class sits above every other test class, so it runs wherever main stands."""
 
     def test_no_test_class_is_defined_after_unittest_main(self):
         import ast
@@ -152,16 +152,16 @@ class FailClosed(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.mkdtemp()
         self.tree = os.path.join(self.directory, "tree")
-        os.makedirs(os.path.join(self.tree, "cloud/fast-gate"))
-        with open(os.path.join(self.tree, "cloud/fast-gate/executors.txt"), "w") as handle:
+        os.makedirs(os.path.join(self.tree, "go/command/steward/policy"))
+        with open(os.path.join(self.tree, "go/command/steward/policy/executors.txt"), "w") as handle:
             handle.write("inert *.md\nstage3 stage3/*\n")
-        with open(os.path.join(self.tree, "cloud/fast-gate/tools.txt"), "w") as handle:
+        with open(os.path.join(self.tree, "go/command/steward/policy/tools.txt"), "w") as handle:
             handle.write("# declared tools\ngo\tall\tcommand -v go\n")
         for command in (["init", "-q"], ["add", "."], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "t"]):
             realRun(["git", "-C", self.tree] + command, check=True)
         self.sha = run.git(self.tree, "rev-parse", "HEAD")
-        os.makedirs(os.path.join(self.tree, "compiler/native"), exist_ok=True)
-        with open(os.path.join(self.tree, "compiler/native/wasm_test.go"), "w") as handle:
+        os.makedirs(os.path.join(self.tree, "go/compiler/native"), exist_ok=True)
+        with open(os.path.join(self.tree, "go/compiler/native/wasm_test.go"), "w") as handle:
             handle.write('func TestWASI(t *testing.T) {\n\tfixtures := []string{\n\t\t"a.a",\n\t}\n\tt.Run(fixture, f)\n\tt.Run("requests", f)\n}\n')
 
     def gate(self, full=False, broken=None, silent=None, unowned=(), base=None, failing=None, runToEnd=False, extra=None):
@@ -210,7 +210,7 @@ class FailClosed(unittest.TestCase):
         self.sha = run.git(self.tree, "rev-parse", "HEAD")
         gate, status, result = self.gate()
         self.assertIn("first failure at tools", status)
-        self.assertEqual(result["undeclared_tools"], ["probe.go:6 runs wasmtime, which cloud/fast-gate/tools.txt doesn't declare"])
+        self.assertEqual(result["undeclared_tools"], ["probe.go:6 runs wasmtime, which go/command/steward/policy/tools.txt doesn't declare"])
 
     def test_all_pass_is_green(self):
         for full in (False, True):
@@ -374,9 +374,9 @@ class FailClosed(unittest.TestCase):
                 self.assertTrue(result["finished"])
 
     def test_conditional_fast_phases_dispatch_only_their_selected_work(self):
-        with open(os.path.join(self.tree, "cloud/fast-gate/executors.txt"), "a") as handle:
-            handle.write("workers workers/*\na-check probes/*\n")
-        for phase, path, method in (("workers", "workers/probe.mjs", "workers"),
+        with open(os.path.join(self.tree, "go/command/steward/policy/executors.txt"), "a") as handle:
+            handle.write("workers go/tests/workers/*\na-check probes/*\n")
+        for phase, path, method in (("workers", "go/tests/workers/probe.mjs", "workers"),
                                     ("a-check", "probes/probe.a", "aCheck"),
                                     ("catalog-apply", "probe.md", "catalogApply")):
             calls = []
@@ -396,23 +396,23 @@ class FailClosed(unittest.TestCase):
 
     def test_fast_inventory_uses_the_base_diff_for_conditional_phases(self):
         base = self.sha
-        for path in ("stage3/probe.md", "workers/probe.mjs", "probes/probe.a"):
+        for path in ("stage3/probe.md", "go/tests/workers/probe.mjs", "probes/probe.a"):
             os.makedirs(os.path.dirname(os.path.join(self.tree, path)), exist_ok=True)
             with open(os.path.join(self.tree, path), "w") as handle:
                 handle.write("probe\n")
-        with open(os.path.join(self.tree, "cloud/fast-gate/executors.txt"), "a") as handle:
-            handle.write("workers workers/*\na-check probes/*\ninert cloud/*\n")
+        with open(os.path.join(self.tree, "go/command/steward/policy/executors.txt"), "a") as handle:
+            handle.write("workers go/tests/workers/*\na-check probes/*\ninert cloud/*\n")
         for command in (["add", "."], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "conditional"]):
             realRun(["git", "-C", self.tree] + command, check=True)
         self.sha = run.git(self.tree, "rev-parse", "HEAD")
         with mock.patch.object(run.Gate, "touched", lambda gate, paths: ([], paths)), \
                 mock.patch.object(run.Gate, "npmCli", side_effect=AssertionError("listing installs nothing")):
-            # compiler/native/wasm_test.go is among the fixture's own changes, a Go file the cohere check judges.
+            # go/compiler/native/wasm_test.go is among the fixture's own changes, a Go file the cohere check judges.
             self.assertEqual(run.fastUnits(self.tree, base, self.sha), run.fastBasePhases + ["workers", "a-check", "cohere-check"])
             self.assertEqual(run.fastUnits(self.tree, self.sha, self.sha), run.fastBasePhases)
         gate, status, result = self.gate(base=base, extra={"phase": "coverage"})
         self.assertTrue(status.startswith("green:"), status)
-        self.assertIn("workers/probe.mjs", result["changed_files"])
+        self.assertIn("go/tests/workers/probe.mjs", result["changed_files"])
         self.assertEqual(result["planned_stages"], ["coverage"])
 
     def test_the_cohere_check_is_listed_and_run_for_a_changed_go_file_and_for_nothing_else(self):
@@ -421,9 +421,9 @@ class FailClosed(unittest.TestCase):
             os.makedirs(os.path.dirname(os.path.join(self.tree, path)), exist_ok=True)
             with open(os.path.join(self.tree, path), "w") as handle:
                 handle.write("probe\n")
-        with open(os.path.join(self.tree, "cloud/fast-gate/executors.txt"), "a") as handle:
-            handle.write("inert lib/*\ninert docs/*\ninert cloud/*\n")
-        for command in (["add", "lib", "docs", "cloud"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "go"]):
+        with open(os.path.join(self.tree, "go/command/steward/policy/executors.txt"), "a") as handle:
+            handle.write("inert lib/*\ninert docs/*\ninert go/command/steward/policy/*\n")
+        for command in (["add", "lib", "docs", "go/command/steward/policy"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "go"]):
             realRun(["git", "-C", self.tree] + command, check=True)
         withGo = run.git(self.tree, "rev-parse", "HEAD")
         for command in (["rm", "-q", "lib/probe.go"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "doc only"]):
@@ -824,13 +824,13 @@ class DeferredFamiliesInTheWholeGate(unittest.TestCase):
     def check(self, events):
         directory = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, directory, True)
-        os.makedirs(os.path.join(directory, "cloud/fast-gate"))
-        with open(os.path.join(directory, "cloud/fast-gate/deferred.txt"), "w") as handle:
-            handle.write("# package test seconds kind\ncompiler/native    TestFamily    40.0    differential-sweep\n")
+        os.makedirs(os.path.join(directory, "go/command/steward/policy"))
+        with open(os.path.join(directory, "go/command/steward/policy/deferred.txt"), "w") as handle:
+            handle.write("# package test seconds kind\ngo/compiler/native    TestFamily    40.0    differential-sweep\n")
         realRun(["git", "-C", directory, "init", "-q"], check=True)
         with open(os.path.join(directory, "test.jsonl"), "w") as handle:
             for action, test in events:
-                handle.write(json.dumps({"Action": action, "Package": run.module + "/compiler/native", "Test": test}) + "\n")
+                handle.write(json.dumps({"Action": action, "Package": run.module + "/go/compiler/native", "Test": test}) + "\n")
         failures = []
 
         def refuse(*arguments):
@@ -841,7 +841,7 @@ class DeferredFamiliesInTheWholeGate(unittest.TestCase):
         gate.deferredList = lambda: run.Gate.deferredList(gate)
         with mock.patch.object(run, "deferredClassedOut", lambda tools, deferred: []):
             run.Gate.deferredRanWhole(gate)
-        return gate.result["deferred_whole_results"][run.module + "/compiler/native TestFamily"], failures
+        return gate.result["deferred_whole_results"][run.module + "/go/compiler/native TestFamily"], failures
 
     def test_a_split_family_is_judged_over_its_shards_even_after_the_run_was_cancelled(self):
         self.assertEqual(self.check([("pass", "TestFamilyUnit00"), ("pass", "TestFamilyUnit01")]), ("pass", []))
@@ -856,20 +856,20 @@ class DeferredFamiliesInTheWholeGate(unittest.TestCase):
 
 class DeferredInTheWholeGate(FailClosed):
     def test_a_deferred_test_the_whole_gate_never_runs_is_red_at_census(self):
-        with open(os.path.join(self.tree, "cloud/fast-gate/deferred.txt"), "w") as handle:
-            handle.write("# package test seconds kind\ninternal/gone    TestGone    40.0    mutant\n")
+        with open(os.path.join(self.tree, "go/command/steward/policy/deferred.txt"), "w") as handle:
+            handle.write("# package test seconds kind\ngo/internal/gone    TestGone    40.0    mutant\n")
         for command in (["add", "."], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "deferred"]):
             realRun(["git", "-C", self.tree] + command, check=True)
         self.sha = run.git(self.tree, "rev-parse", "HEAD")
         gate, status, result = self.gate(full=True)
         self.assertIn("first failure at census", status)
-        self.assertIn(run.module + "/internal/gone TestGone: missing", gate.failure["detail"])
-        self.assertEqual(result["deferred_whole_results"], {run.module + "/internal/gone TestGone": "missing"})
+        self.assertIn(run.module + "/go/internal/gone TestGone: missing", gate.failure["detail"])
+        self.assertEqual(result["deferred_whole_results"], {run.module + "/go/internal/gone TestGone": "missing"})
 
     def test_the_tools_deferred_list_holds_no_measurement_or_opt_in_test(self):
-        tools = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(run.__file__))))
+        tools = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(run.__file__))))))
         deferred = {}
-        with open(os.path.join(tools, "cloud/fast-gate/deferred.txt")) as handle:
+        with open(os.path.join(tools, "go/command/steward/policy/deferred.txt")) as handle:
             for line in handle:
                 fields = line.split()
                 if fields and not fields[0].startswith("#"):
@@ -882,7 +882,7 @@ class DeferredInTheWholeGate(FailClosed):
 
 class Coverage(FailClosed):
     def test_reads_add_package_for_matching_changed_paths(self):
-        with open(os.path.join(self.tree, "cloud/fast-gate/executors.txt"), "w") as handle:
+        with open(os.path.join(self.tree, "go/command/steward/policy/executors.txt"), "w") as handle:
             handle.write("reads stage1/cohere/tsprinter **/*.ts\ninert *\n")
         for path, matches, unowned in (("stage3/new.ts", True, True), ("stage3/owned.ts", True, False), ("stage3/new.txt", False, True)):
             with self.subTest(path=path):
@@ -901,7 +901,7 @@ class Coverage(FailClosed):
                 self.assertEqual(result["reads"], [{"line": 1, "package": "stage1/cohere/tsprinter", "glob": "**/*.ts", "paths": [path], "map_changed": False}] if matches else [])
 
     def test_a_paths_reader_fires_only_when_paths_come_or_go(self):
-        with open(os.path.join(self.tree, "cloud/fast-gate/executors.txt"), "w") as handle:
+        with open(os.path.join(self.tree, "go/command/steward/policy/executors.txt"), "w") as handle:
             handle.write("reads stage1/cohere/gitignore * paths\nreads stage1/cohere/gitignore *.gitignore\ninert *\n")
         gate = run.Gate.__new__(run.Gate)
         gate.arguments = mock.Mock(tools=self.tree)
@@ -926,7 +926,8 @@ class Coverage(FailClosed):
                 os.makedirs(os.path.dirname(os.path.join(tree, name)), exist_ok=True)
                 with open(os.path.join(tree, name), "w") as handle:
                     handle.write(text)
-            with open(os.path.join(tree, "cloud/fast-gate/executors.txt"), "w") as handle:
+            os.makedirs(os.path.join(tree, "go/command/steward/policy"), exist_ok=True)
+            with open(os.path.join(tree, "go/command/steward/policy/executors.txt"), "w") as handle:
                 handle.write("reads %s %s generated\ninert *\n" % (fixture["package"], fixture["list"]))
             return tree
 
@@ -961,32 +962,32 @@ class Coverage(FailClosed):
         self.assertEqual(bounded, fixture["reads"])
 
     def test_reads_do_not_cover_an_unowned_path(self):
-        with open(os.path.join(self.tree, "cloud/fast-gate/executors.txt"), "w") as handle:
+        with open(os.path.join(self.tree, "go/command/steward/policy/executors.txt"), "w") as handle:
             handle.write("reads stage1/cohere/tsprinter **/*.ts\n")
         gate, status, result = self.gate(unowned=["stage3/new.ts"])
         self.assertEqual(gate.failure["step"], "coverage")
         self.assertEqual(result["uncovered_files"], ["stage3/new.ts"])
 
     def test_all_matching_reads_fire_and_name_their_paths(self):
-        with open(os.path.join(self.tree, "cloud/fast-gate/executors.txt"), "w") as handle:
-            handle.write("inert *\nreads stage1/cohere/tsprinter **/*.ts\nreads internal/flow stage3/*\n")
+        with open(os.path.join(self.tree, "go/command/steward/policy/executors.txt"), "w") as handle:
+            handle.write("inert *\nreads stage1/cohere/tsprinter **/*.ts\nreads go/internal/flow stage3/*\n")
         gate = run.Gate.__new__(run.Gate)
         gate.arguments = mock.Mock(tools=self.tree)
         gate.result, gate.steps, gate.exits = {}, {}, {}
         paths = ["stage3/new.ts", "stage3/second.ts", "elsewhere/notes.txt"]
         self.assertEqual(gate.cover(paths, paths), {"inert"})
-        self.assertEqual(gate.extraPackages, [run.module + "/internal/flow", run.module + "/stage1/cohere/tsprinter"])
+        self.assertEqual(gate.extraPackages, [run.module + "/go/internal/flow", run.module + "/stage1/cohere/tsprinter"])
         self.assertEqual([row["line"] for row in gate.result["reads"]], [2, 3])
         self.assertEqual([row["paths"] for row in gate.result["reads"]], [paths[:2], paths[:2]])
 
     def test_map_change_runs_every_reader(self):
-        with open(os.path.join(self.tree, "cloud/fast-gate/executors.txt"), "w") as handle:
-            handle.write("reads stage1/cohere/tsprinter **/*.ts\nreads internal/flow dedication/*.a\ninert *\n")
+        with open(os.path.join(self.tree, "go/command/steward/policy/executors.txt"), "w") as handle:
+            handle.write("reads stage1/cohere/tsprinter **/*.ts\nreads go/internal/flow dedication/*.a\ninert *\n")
         arguments = mock.Mock(tools=self.tree)
         gate = run.Gate.__new__(run.Gate)
         gate.arguments, gate.result, gate.steps, gate.exits = arguments, {}, {}, {}
-        gate.cover([], ["cloud/fast-gate/executors.txt"])
-        self.assertEqual(gate.extraPackages, [run.module + "/internal/flow", run.module + "/stage1/cohere/tsprinter"])
+        gate.cover([], ["go/command/steward/policy/executors.txt"])
+        self.assertEqual(gate.extraPackages, [run.module + "/go/internal/flow", run.module + "/stage1/cohere/tsprinter"])
         self.assertEqual(len(gate.result["reads"]), 2)
         self.assertTrue(all(row["map_changed"] for row in gate.result["reads"]))
 
@@ -1006,7 +1007,7 @@ class Coverage(FailClosed):
     def test_a_ruled_corpus_is_exempt_from_a_check_and_named(self):
         # The exemption line comes first, so a path it matches would take it as its executor if the
         # map read it as one; the path must still be covered by stage3.
-        with open(os.path.join(self.tree, "cloud/fast-gate/executors.txt"), "w") as handle:
+        with open(os.path.join(self.tree, "go/command/steward/policy/executors.txt"), "w") as handle:
             handle.write("a-check-exempt stage3/corpus/*\ninert *.md\nstage3 stage3/*\n")
         os.makedirs(os.path.join(self.tree, "stage3/corpus"))
         for path in ("stage3/corpus/upstream.a", "stage3/probe.a"):
@@ -1037,7 +1038,7 @@ class ReadsGuard(unittest.TestCase):
 
     executors = "mode guard-reads\nreads a b/data.txt\nreads a b/names/* paths\n"
     uncovered = ("a/a_test.go:%d reads b/lonely.txt, which a's key doesn't hold: add `reads a %s` to the tools line's "
-                 "cloud/fast-gate/executors.txt (Keys or Judge adds it there; it isn't the change's to add)")
+                 "go/command/steward/policy/executors.txt (Keys or Judge adds it there; it isn't the change's to add)")
 
     def setUp(self):
         self.directory = tempfile.mkdtemp()
@@ -1059,7 +1060,7 @@ class ReadsGuard(unittest.TestCase):
         self.base = self.write({"a/a.go": "package a\n", "a/testdata/own.txt": "own\n", "b/b.go": "package b\n", "b/data.txt": "data\n",
                                 "b/names/one.txt": "one\n", "b/lonely.txt": "lonely\n", "b/old.txt": "old\n", "d/d.go": "package d\n",
                                 run.compilerDependenciesPath: json.dumps({"version": 1, "packages": {"a": ["b"]}}),
-                                "cloud/fast-gate/executors.txt": self.executors})
+                                "go/command/steward/policy/executors.txt": self.executors})
 
     def graph(self, tree):
         return types.SimpleNamespace(returncode=0, stderr="", stdout="".join(
@@ -1096,7 +1097,7 @@ class ReadsGuard(unittest.TestCase):
         return exited.exception.code, printed.getvalue()
 
     def test_a_dead_line_made_by_the_changes_delete_is_red_and_one_dead_at_the_base_isnt(self):
-        self.write({"cloud/fast-gate/executors.txt": self.executors + "reads a b/old.txt\nreads a b/never.txt\n"})
+        self.write({"go/command/steward/policy/executors.txt": self.executors + "reads a b/old.txt\nreads a b/never.txt\n"})
         self.write(removed=["b/old.txt"])
         self.assertEqual(run.readsGuardFindings(self.tree, self.tree, ["b/old.txt"], ["b/old.txt"]),
                          ["`reads a b/old.txt` (executors.txt:4) matches no tracked path: point it at where the file lives now, or delete it"])
@@ -1128,7 +1129,7 @@ class ReadsGuard(unittest.TestCase):
         # name is red, a bare * among them, and an allow line doesn't exempt it. The same * as a paths line passes, as
         # gitignore's does, since names alone move only at the seed; a glob under a directory, as docs/*.jsonc, passes.
         lines = "reads a Performance*\nreads a *\nreads a * paths\nreads a docs/*.jsonc\n# allow: a Performance*: no allow exempts it\n"
-        self.write({"cloud/fast-gate/executors.txt": self.executors + lines, "Performance.jsonc": "{}\n", "docs/x.jsonc": "{}\n"})
+        self.write({"go/command/steward/policy/executors.txt": self.executors + lines, "Performance.jsonc": "{}\n", "docs/x.jsonc": "{}\n"})
         expected = ["`reads a Performance*` (executors.txt:4) matches Performance.jsonc, which every landing rewrites at adamic's root, "
                     "so no unit may read it (#hed1mkb): narrow the glob so it can't match the root's Performance.jsonc",
                     "`reads a *` (executors.txt:5) matches Performance.jsonc, which every landing rewrites at adamic's root, "
@@ -1190,7 +1191,7 @@ class ReadsGuard(unittest.TestCase):
         self.assertNotIn("reads", gate.exits)
 
     def test_an_allow_exempts_exactly_its_package_and_glob_and_a_bare_allow_is_red(self):
-        self.write({"cloud/fast-gate/executors.txt": self.executors +
+        self.write({"go/command/steward/policy/executors.txt": self.executors +
                     "# allow: a b/lonely.txt: a's test reads it through a helper its key holds\n# allow: a b/gone.txt: dead on purpose\n"
                     "reads a b/gone.txt\nreads d b/gone.txt\n# allow: a b/x.txt:\n# allow: a: no glob\n",
                     "a/a_test.go": "package a\n\n// Reads: b/lonely.txt\n// Reads: b/lonely*\n", "d/d_test.go": "package d\n\n// Reads: b/lonely.txt\n"})
@@ -1200,10 +1201,10 @@ class ReadsGuard(unittest.TestCase):
             "`reads d b/gone.txt` (executors.txt:7) matches no tracked path: point it at where the file lives now, or delete it",
             self.uncovered % (4, "b/lonely*"),
             "d/d_test.go:3 reads b/lonely.txt, which d's key doesn't hold: add `reads d b/lonely.txt` to the tools line's "
-            "cloud/fast-gate/executors.txt (Keys or Judge adds it there; it isn't the change's to add)"])
+            "go/command/steward/policy/executors.txt (Keys or Judge adds it there; it isn't the change's to add)"])
 
     def test_off_the_guard_does_nothing_and_plans_nothing(self):
-        self.write({"cloud/fast-gate/executors.txt": self.executors.replace("mode guard-reads\n", ""),
+        self.write({"go/command/steward/policy/executors.txt": self.executors.replace("mode guard-reads\n", ""),
                     "a/a_test.go": "package a\n\n// Reads: b/lonely.txt\n"})
         gate = self.gate(self.base)
         with mock.patch.object(run, "readsGuardFindings", side_effect=AssertionError("the guard is off")):
@@ -1213,10 +1214,10 @@ class ReadsGuard(unittest.TestCase):
 
     def test_the_census_names_every_finding_over_the_tree_and_exits_0_on_none(self):
         # Off in the tools, the census runs all the same: it's what turns the guard on.
-        self.write({"cloud/fast-gate/executors.txt": "reads a b/data.txt\nreads a b/never.txt\n", "a/a_test.go": "package a\n\n// Reads: b/lonely.txt\n"})
+        self.write({"go/command/steward/policy/executors.txt": "reads a b/data.txt\nreads a b/never.txt\n", "a/a_test.go": "package a\n\n// Reads: b/lonely.txt\n"})
         self.assertEqual(self.census(), (1, "`reads a b/never.txt` (executors.txt:2) matches no tracked path: point it at where the file lives now, "
                                             "or delete it\n" + self.uncovered % (3, "b/lonely.txt") + "\n"))
-        self.write({"cloud/fast-gate/executors.txt": "reads a b/data.txt\nreads a b/lonely.txt\n"})
+        self.write({"go/command/steward/policy/executors.txt": "reads a b/data.txt\nreads a b/lonely.txt\n"})
         self.assertEqual(self.census(), (0, ""))
 
     def test_a_wildcard_comment_matching_nothing_is_red_as_a_missing_path(self):
@@ -1251,13 +1252,13 @@ class ReadsGuard(unittest.TestCase):
         # tell what the planner keys.
         lines = ("reads a b/broken.json generated\nreads a b/root.json generated\nreads a b/fine.json generated\n"
                  "reads a b/untracked.json generated\n")
-        self.write({"cloud/fast-gate/executors.txt": self.executors + lines, "Performance.jsonc": "{}\n", "b/broken.json": "{\n",
+        self.write({"go/command/steward/policy/executors.txt": self.executors + lines, "Performance.jsonc": "{}\n", "b/broken.json": "{\n",
                     "b/root.json": json.dumps({"files": [{"path": "Performance.jsonc"}]}),
                     "b/fine.json": json.dumps({"files": [{"path": "b/data.txt"}]}), "a/a_test.go": "package a\n\n// Reads: b/lonely.txt\n"})
         # On disk, readable, naming the comment's file, and never added: the planner reads only a tracked list.
         with open(os.path.join(self.tree, "b/untracked.json"), "w") as handle:
             json.dump({"files": [{"path": "b/lonely.txt"}]}, handle)
-        unreadable = ("`reads a %s generated` (executors.txt:%d) names a list loom's planner can't read as cloud/generated_test.go "
+        unreadable = ("`reads a %s generated` (executors.txt:%d) names a list loom's planner can't read as go/command/steward/policy/generated_test.go "
                       "decodes it (untracked, or not strict JSON of its shape), so it keys the whole tree, Performance.jsonc among it, "
                       "which every landing rewrites at adamic's root (#hed1mkb): make the list tracked and strict")
         self.assertEqual(run.readsGuardFindings(self.tree, self.tree, ["a/a_test.go"], []), [
@@ -1278,7 +1279,7 @@ class ReadsGuard(unittest.TestCase):
                  ("b/[a-].txt", unclosed)]
         lines = "".join("reads a %s\n# allow: a %s: allowed all the same\n" % (glob, glob) for glob, _ in forms)
         comments = "".join("// Reads: %s\n" % glob for glob, _ in forms)
-        self.write({"cloud/fast-gate/executors.txt": self.executors + lines + "reads a b/[dl]ata.txt\n",
+        self.write({"go/command/steward/policy/executors.txt": self.executors + lines + "reads a b/[dl]ata.txt\n",
                     "a/a_test.go": "package a\n\n" + comments + "// Reads: b/[dl]ata.txt\n"})
         for reds in (run.readsGuardFindings(self.tree, self.tree), run.readsGuardFindings(self.tree, self.tree, ["a/a_test.go"], [])):
             for index, (glob, why) in enumerate(forms):
@@ -1293,12 +1294,12 @@ class ReadsGuard(unittest.TestCase):
         # The comment's file is untouched, but the line that covered it is gone: every comment is checked, as the census
         # checks them, and the record says which paths made it and its seconds. A change that can't shrink a key elsewhere
         # checks only its own files' comments.
-        self.write({"cloud/fast-gate/executors.txt": self.executors + "reads a b/lonely.txt\n", "a/a_test.go": "package a\n\n// Reads: b/lonely.txt\n"})
-        self.write({"cloud/fast-gate/executors.txt": self.executors})
+        self.write({"go/command/steward/policy/executors.txt": self.executors + "reads a b/lonely.txt\n", "a/a_test.go": "package a\n\n// Reads: b/lonely.txt\n"})
+        self.write({"go/command/steward/policy/executors.txt": self.executors})
         record = {}
-        self.assertEqual(run.readsGuardFindings(self.tree, self.tree, ["cloud/fast-gate/executors.txt"], [], record),
+        self.assertEqual(run.readsGuardFindings(self.tree, self.tree, ["go/command/steward/policy/executors.txt"], [], record),
                          [self.uncovered % (3, "b/lonely.txt")])
-        self.assertEqual(record["reads_comment_census"]["paths"], ["cloud/fast-gate/executors.txt"])
+        self.assertEqual(record["reads_comment_census"]["paths"], ["go/command/steward/policy/executors.txt"])
         self.assertIsInstance(record["reads_comment_census"]["seconds"], float)
         record = {}
         self.assertEqual(run.readsGuardFindings(self.tree, self.tree, ["b/data.txt"], [], record), [])
@@ -1330,14 +1331,14 @@ class ReadsGuard(unittest.TestCase):
         # tracked path is red in change mode, though it matched no path the change deleted. The same line held by the
         # tools' executors.txt is the tools line's, never the change's, and only the census names it.
         tools = os.path.join(self.directory, "tools")
-        os.makedirs(os.path.join(tools, "cloud/fast-gate"))
-        with open(os.path.join(tools, "cloud/fast-gate/executors.txt"), "w") as handle:
+        os.makedirs(os.path.join(tools, "go/command/steward/policy"))
+        with open(os.path.join(tools, "go/command/steward/policy/executors.txt"), "w") as handle:
             handle.write(self.executors)
-        self.write({"cloud/fast-gate/executors.txt": self.executors + "reads a nothing/here.txt\n"})
-        changed = ["cloud/fast-gate/executors.txt"]
+        self.write({"go/command/steward/policy/executors.txt": self.executors + "reads a nothing/here.txt\n"})
+        changed = ["go/command/steward/policy/executors.txt"]
         dead = "`reads a nothing/here.txt` (%s:4) matches no tracked path: point it at where the file lives now, or delete it"
         self.assertEqual(run.readsGuardFindings(self.tree, tools, changed, []), [dead % "the tree's executors.txt"])
-        with open(os.path.join(tools, "cloud/fast-gate/executors.txt"), "w") as handle:
+        with open(os.path.join(tools, "go/command/steward/policy/executors.txt"), "w") as handle:
             handle.write(self.executors + "reads a nothing/here.txt\n")
         self.assertEqual(run.readsGuardFindings(self.tree, tools, changed, []), [])
         self.assertEqual(run.readsGuardFindings(self.tree, tools), [dead % "executors.txt"])
@@ -1346,9 +1347,9 @@ class ReadsGuard(unittest.TestCase):
         # A gate whose tools are its own tree reads every line as the tools', and a change to the tree's executors.txt
         # answers for each of them: a dead line it adds is red in change mode there too (Adamic Loom's question on
         # #r2a9vd4). Mutant: sameTree dropped from the dead-line rule, green.
-        self.write({"cloud/fast-gate/executors.txt": self.executors + "reads a nothing/here.txt\n"})
+        self.write({"go/command/steward/policy/executors.txt": self.executors + "reads a nothing/here.txt\n"})
         dead = "`reads a nothing/here.txt` (executors.txt:4) matches no tracked path: point it at where the file lives now, or delete it"
-        self.assertEqual(run.readsGuardFindings(self.tree, self.tree, ["cloud/fast-gate/executors.txt"], []), [dead])
+        self.assertEqual(run.readsGuardFindings(self.tree, self.tree, ["go/command/steward/policy/executors.txt"], []), [dead])
 
     def test_a_go_mod_renamed_away_checks_every_comment(self):
         # git mv of a nested go.mod folds its module into its parent's, so a package's files can enter another unit's key
@@ -1404,7 +1405,7 @@ class ReadsGuard(unittest.TestCase):
         self.write({"root_test.go": "package adamic\n\n// Reads: notes.txt\n// Reads: e/notes.txt\n", "notes.txt": "notes\n", "e/notes.txt": "notes\n"})
         self.assertEqual(run.readsGuardFindings(self.tree, self.tree, ["root_test.go"], []), [
             "root_test.go:4 reads e/notes.txt, which .'s key doesn't hold: add `reads . e/notes.txt` to the tools line's "
-            "cloud/fast-gate/executors.txt (Keys or Judge adds it there; it isn't the change's to add)"])
+            "go/command/steward/policy/executors.txt (Keys or Judge adds it there; it isn't the change's to add)"])
 
 
 class ReadsGuardInTheGate(unittest.TestCase):
@@ -1419,7 +1420,7 @@ class ReadsGuardInTheGate(unittest.TestCase):
 
     def change(self, executors):
         """The tools' map as executors on the base, then a change adding a's test with a comment no line covers: the base."""
-        files = {"cloud/fast-gate/executors.txt": executors, "a/a.go": "package a\n", "b/lonely.txt": "lonely\n",
+        files = {"go/command/steward/policy/executors.txt": executors, "a/a.go": "package a\n", "b/lonely.txt": "lonely\n",
                  run.compilerDependenciesPath: json.dumps({"version": 1, "packages": {}})}
         shas = []
         for batch in (files, {"a/a_test.go": "package a\n\n// Reads: b/lonely.txt\n"}):
@@ -1456,12 +1457,12 @@ class ReadsGuardInTheGate(unittest.TestCase):
             gate, status, result = self.gate(base=base)
         self.assertIn("first failure at reads", status)
         self.assertEqual(result["reads_guard"], ["a/a_test.go:3 reads b/lonely.txt, which a's key doesn't hold: add `reads a b/lonely.txt` to the "
-                                                 "tools line's cloud/fast-gate/executors.txt (Keys or Judge adds it there; it isn't the change's to add)"])
+                                                 "tools line's go/command/steward/policy/executors.txt (Keys or Judge adds it there; it isn't the change's to add)"])
         self.assertEqual(result["stages_exit"]["reads"], 1)
 
 
 class DarwinLegs(unittest.TestCase):
-    """The darwin executor passes on a pool Mac's recorded leg, cloud/fast-gate/darwin-legs/<tip>.json in the tools
+    """The darwin executor passes on a pool Mac's recorded leg, go/command/steward/policy/darwin-legs/<tip>.json in the tools
     checkout, whose darwinPaths digests the candidate's leg inputs, and is red without one, naming the pool Mac and the
     digest it looked for (no box builds on Kirk's Mac, so no wording names it). The candidate is the change rebased onto
     main, so the leg's tip is never the gate's sha: a main that moved outside the leg's inputs still matches, one that
@@ -1471,32 +1472,32 @@ class DarwinLegs(unittest.TestCase):
     reding on a passed darwin exit; the darwin phase failing unread; any one green condition dropped; the digest over
     every path; the dir lines dropped, or a directory outside the tree or a sibling of it kept; a gitlink keyed by
     anything but its commit; the checkout check dropped; the declared compilers left out of the listing, read from the
-    tools' map alone, or taken from a package outside internal/apple; a map that can't be read listed without them; a
+    tools' map alone, or taken from a package outside go/internal/apple; a map that can't be read listed without them; a
     failed or empty go list read as a digest, or crashing the gate rather than reding darwin; a record's tools unchecked,
     checked a key short, or against a tools.json that isn't exactly four strings; a-check passing a darwin .a on any matching leg rather than on the
     run of it the leg recorded, or ignoring its header there; a-check reading the leg for a live refusal, an untyped stop
     or a path that isn't darwin's."""
     gate = FailClosed.gate
     edited = "package apple\n\nvar Edited = 1\n"
-    # The leg's closure as the stubbed go list names it for ./internal/apple/..., tree-relative: internal/apple and the
-    # in-module package it imports. internal/unrelated sits in the tree outside it, and outside the darwin globs.
-    closure = ("internal/apple", "compiler/lower")
-    # The listing the setUp map makes: ./internal/apple/..., then the compilers it declares for internal/apple, sorted.
-    declaredCommand = ["go", "list", "-deps", "-test", "-f", "{{.Dir}}", "./internal/apple/...", "./command/adamic", "./compiler/lower"]
+    # The leg's closure as the stubbed go list names it for ./go/internal/apple/..., tree-relative: go/internal/apple and the
+    # in-module package it imports. go/internal/unrelated sits in the tree outside it, and outside the darwin globs.
+    closure = ("go/internal/apple", "go/compiler/lower")
+    # The listing the setUp map makes: ./go/internal/apple/..., then the compilers it declares for go/internal/apple, sorted.
+    declaredCommand = ["go", "list", "-deps", "-test", "-f", "{{.Dir}}", "./go/internal/apple/...", "./go/command/adamic", "./go/compiler/lower"]
     # The pool Mac's tools as the gate tools' darwin-legs/tools.json declares them, the spellings the records carry.
     declaredTools = {"xcode": "Xcode 27.2 (27B52)", "sdk": "macOS 27.2 (26B118)", "go": "go1.27.1 darwin/arm64", "node": "v24.19.0"}
 
     def setUp(self):
         FailClosed.setUp(self)
         self.addCleanup(shutil.rmtree, self.directory)
-        sources = {"cloud/fast-gate/executors.txt": "a-check-exempt examples/apple/exempt/*\ndarwin internal/apple/*\ndarwin examples/apple/*\n"
+        sources = {"go/command/steward/policy/executors.txt": "a-check-exempt examples/apple/exempt/*\ndarwin go/internal/apple/*\ndarwin examples/apple/*\n"
                                                     "inert *.md\nstage3 stage3/*\ninert notes/*\n",
                    "go.mod": "module " + run.module + "\n\ngo 1.24\n", "go.sum": "",
-                   # internal/apple's tests build command/adamic and run it, so the map declares it, with lower, as its compilers.
-                   run.compilerDependenciesPath: self.mapOf({"internal/apple": ["command/adamic", "compiler/lower"]}),
-                   "command/adamic/main.go": "package main\n", "compiler/ir/ir.go": "package ir\n",
-                   "internal/apple/apple.go": "package apple\n", "compiler/lower/lower.go": "package lower\n",
-                   "internal/unrelated/unrelated.go": "package unrelated\n", "examples/apple/app.a": "const x = 1\n",
+                   # go/internal/apple's tests build go/command/adamic and run it, so the map declares it, with lower, as its compilers.
+                   run.compilerDependenciesPath: self.mapOf({"go/internal/apple": ["go/command/adamic", "go/compiler/lower"]}),
+                   "go/command/adamic/main.go": "package main\n", "go/compiler/ir/ir.go": "package ir\n",
+                   "go/internal/apple/apple.go": "package apple\n", "go/compiler/lower/lower.go": "package lower\n",
+                   "go/internal/unrelated/unrelated.go": "package unrelated\n", "examples/apple/app.a": "const x = 1\n",
                    "examples/apple/refused.a": "// a-check: refused no-any\nconst x: any = 1\n", "examples/apple/exempt/vendored.a": "vendored\n",
                    "notes/main.md": "# main\n", "probes/probe.a": "const y = 1\n"}
         for name, source in sources.items():
@@ -1513,15 +1514,15 @@ class DarwinLegs(unittest.TestCase):
 
     def listing(self, tree, command):
         """The stubbed go list of the leg's closure, recording command in self.commands and answering by its patterns:
-        for ./internal/apple/..., self.closure's directories inside tree, one twice as -test's variants repeat a
+        for ./go/internal/apple/..., self.closure's directories inside tree, one twice as -test's variants repeat a
         package's; for each pattern after it, that directory; and three the digest drops, the standard library's, a
         module cache's and a sibling whose name tree's is a prefix of. self.listed, when set, is the answer instead."""
         self.commands.append(list(command))
         if self.listed is not None:
             return self.listed
         named = []
-        if "./internal/apple/..." in command:
-            named = list(self.closure + self.closure[:1]) + [pattern[len("./"):] for pattern in command[command.index("./internal/apple/...") + 1:]]
+        if "./go/internal/apple/..." in command:
+            named = list(self.closure + self.closure[:1]) + [pattern[len("./"):] for pattern in command[command.index("./go/internal/apple/...") + 1:]]
         outside = ["/usr/local/go/src/fmt", os.path.join(self.directory, "gopath/pkg/mod/example.com/x@v1.0.0"), self.tree + "-binaries/x"]
         directories = [os.path.join(tree, directory) for directory in named] + outside
         return subprocess.CompletedProcess(command, 0, "".join(directory + "\n" for directory in directories), "")
@@ -1544,8 +1545,8 @@ class DarwinLegs(unittest.TestCase):
         """A gate tools checkout apart from the tree: the tree's executors.txt, and compiler-dependencies.json as source
         (None for none)."""
         tools = tempfile.mkdtemp(dir=self.directory)
-        os.makedirs(os.path.join(tools, "cloud/fast-gate"))
-        shutil.copyfile(os.path.join(self.tree, "cloud/fast-gate/executors.txt"), os.path.join(tools, "cloud/fast-gate/executors.txt"))
+        os.makedirs(os.path.join(tools, "go/command/steward/policy"))
+        shutil.copyfile(os.path.join(self.tree, "go/command/steward/policy/executors.txt"), os.path.join(tools, "go/command/steward/policy/executors.txt"))
         if source is not None:
             with open(os.path.join(tools, run.compilerDependenciesPath), "w") as handle:
                 handle.write(source)
@@ -1590,16 +1591,16 @@ class DarwinLegs(unittest.TestCase):
     def candidate(self, mainEdit=None):
         """(base, tip): the change's tip, cut from self.main, and the main the candidate is rebased onto, which took
         mainEdit (a path and its source) after the cut. The tree is left at the candidate, self.sha."""
-        tip = self.on(self.main, "internal/apple/apple.go", self.edited, "the change")
+        tip = self.on(self.main, "go/internal/apple/apple.go", self.edited, "the change")
         base = self.main if mainEdit is None else self.on(self.main, mainEdit[0], mainEdit[1], "main moved")
-        self.on(base, "internal/apple/apple.go", self.edited, "the change, rebased")
+        self.on(base, "go/internal/apple/apple.go", self.edited, "the change, rebased")
         return base, tip
 
     def record(self, at, name=None, **fields):
         """A green record of the leg at commit at, at its darwinPaths (computed in a checkout at it), with fields over
         it (None drops one), as darwin-legs/name (<at>.json unless given)."""
         record = {"tip": at, "host": "Shackler", "claim": "C-probe", "log": {"sha256": "a" * 64, "kept": "Shackler:~/legs/probe.log"},
-                  "command": "go test ./internal/apple/...", "tools": dict(reversed(list(self.declaredTools.items()))),
+                  "command": "go test ./go/internal/apple/...", "tools": dict(reversed(list(self.declaredTools.items()))),
                   "counts": {"passed": 12, "failed": 0, "skipped": 1}, "exit": 0, "darwinPaths": self.digestAt(at)}
         record = {key: value for key, value in dict(record, **fields).items() if value is not None}
         os.makedirs(self.legs, exist_ok=True)
@@ -1628,8 +1629,8 @@ class DarwinLegs(unittest.TestCase):
         self.assertTrue(status.startswith("red:"), status)
         self.assertEqual(gate.failure["step"], "darwin")
         self.assertEqual(gate.failure["detail"],
-                         "needs a darwin leg on a pool Mac (Shackler), recorded in cloud/fast-gate/darwin-legs/<tip>.json at darwinPaths %s, "
-                         "for internal/apple/apple.go: %s" % (digest, why))
+                         "needs a darwin leg on a pool Mac (Shackler), recorded in go/command/steward/policy/darwin-legs/<tip>.json at darwinPaths %s, "
+                         "for go/internal/apple/apple.go: %s" % (digest, why))
         self.assertNotIn("Kirk", gate.failure["detail"])
 
     def test_a_recorded_leg_at_the_candidate_s_darwin_paths_passes_the_gate(self):
@@ -1656,8 +1657,8 @@ class DarwinLegs(unittest.TestCase):
                 self.assertEqual(result["darwin_leg"], summary)
 
     def test_main_moving_inside_the_darwin_paths_after_the_leg_is_red_naming_the_pool_mac_and_the_digest(self):
-        # The darwin entry lines, and internal/apple's dir line with them.
-        base, tip = self.candidate(("internal/apple/moved.go", "package apple\n\nvar Moved = 1\n"))
+        # The darwin entry lines, and go/internal/apple's dir line with them.
+        base, tip = self.candidate(("go/internal/apple/moved.go", "package apple\n\nvar Moved = 1\n"))
         self.record(tip)
         digest = run.darwinPathsDigest(self.tree, self.sha, self.tree)
         self.assertNotEqual(digest, self.digestAt(tip))
@@ -1675,7 +1676,7 @@ class DarwinLegs(unittest.TestCase):
         # Every line names a leg input alone: a note, and a package go list doesn't name outside the darwin globs (the
         # dir lines' listed directories only), keep the digest and the record.
         for why, path, source in (("a note", "notes/main.md", "# main, moved\n"),
-                                  ("a package outside the closure", "internal/unrelated/unrelated.go", "package unrelated\n\nvar Moved = 1\n")):
+                                  ("a package outside the closure", "go/internal/unrelated/unrelated.go", "package unrelated\n\nvar Moved = 1\n")):
             with self.subTest(why):
                 self.clearLegs()
                 base, tip = self.candidate((path, source))
@@ -1753,7 +1754,7 @@ class DarwinLegs(unittest.TestCase):
                 gate, status, result = self.gate(base=base, full=full)
                 self.assertNeedsLeg(gate, status, digest, "no darwin leg recorded for darwinPaths " + digest)
                 self.assertEqual(result["stages_exit"]["darwin"], 1)
-                self.assertEqual(result["needs_darwin"], ["internal/apple/apple.go"])
+                self.assertEqual(result["needs_darwin"], ["go/internal/apple/apple.go"])
 
     def test_a_missing_record_exits_four_and_a_failed_one_stays_red(self):
         # #ycqnr4b, Adamic Loom's ruling: a record missing for the candidate is the evidence missing, never the change's
@@ -1846,12 +1847,12 @@ class DarwinLegs(unittest.TestCase):
         code, printed = self.digestMode(tip)
         self.assertIsNone(code)
         self.assertRegex(printed, r"^[0-9a-f]{64}\n$")
-        # The listing named ./internal/apple/... and then internal/apple's declared compilers, so command/adamic is a dir line.
+        # The listing named ./go/internal/apple/... and then go/internal/apple's declared compilers, so go/command/adamic is a dir line.
         self.assertEqual(self.commands[-1], self.declaredCommand)
         digest = printed.strip()
         lines = sorted(["100644 %s %s\n" % (self.objectAt(tip, path), path)
-                        for path in ("internal/apple/apple.go", "examples/apple/app.a", "examples/apple/refused.a", "examples/apple/exempt/vendored.a")]
-                       + ["dir %s %s\n" % (directory, self.objectAt(tip, directory)) for directory in ("internal/apple", "compiler/lower", "command/adamic")]
+                        for path in ("go/internal/apple/apple.go", "examples/apple/app.a", "examples/apple/refused.a", "examples/apple/exempt/vendored.a")]
+                       + ["dir %s %s\n" % (directory, self.objectAt(tip, directory)) for directory in ("go/internal/apple", "go/compiler/lower", "go/command/adamic")]
                        + ["file %s %s\n" % (path, self.objectAt(tip, path)) for path in ("go.mod", "go.sum")])
         self.assertEqual(digest, hashlib.sha256("".join(lines).encode()).hexdigest())
         gate, status, result = self.gate(base=base)
@@ -1871,11 +1872,11 @@ class DarwinLegs(unittest.TestCase):
         self.assertEqual(run.darwinAPaths(self.tree, tip, self.tree), ["examples/apple/app.a", "examples/apple/refused.a"])
 
     def test_main_moving_inside_the_closure_is_red(self):
-        # The dir lines: compiler/lower is no darwin path, so the darwin entry lines alone match, but go list names it,
+        # The dir lines: go/compiler/lower is no darwin path, so the darwin entry lines alone match, but go list names it,
         # and its tree object, subdirectories and all, moves with a source of it or a file below it.
         rules = run.executorMap(self.tree)[0]
-        for why, path, source in (("a source of a listed package", "compiler/lower/lower.go", "package lower\n\nvar Moved = 1\n"),
-                                  ("a file below a listed directory", "compiler/lower/testdata/case.txt", "moved\n")):
+        for why, path, source in (("a source of a listed package", "go/compiler/lower/lower.go", "package lower\n\nvar Moved = 1\n"),
+                                  ("a file below a listed directory", "go/compiler/lower/testdata/case.txt", "moved\n")):
             with self.subTest(why):
                 self.clearLegs()
                 base, tip = self.candidate((path, source))
@@ -1894,7 +1895,7 @@ class DarwinLegs(unittest.TestCase):
         self.assertTrue(status.startswith("red:"), status)
         self.assertEqual(gate.failure["step"], "darwin")
         self.assertEqual(gate.failure["detail"], "no darwin leg can match %s, since its darwinPaths can't be computed, for "
-                                                 "internal/apple/apple.go: %s" % (self.sha, why))
+                                                 "go/internal/apple/apple.go: %s" % (self.sha, why))
 
     def test_go_list_failing_is_red_naming_it_never_green(self):
         # The raise before any line: a listing that fails, names nothing, or names nothing inside the tree is never a
@@ -1903,7 +1904,7 @@ class DarwinLegs(unittest.TestCase):
         self.record(tip)
         self.assertEqual(run.darwinLegFor(self.tree, self.sha, self.tree)[0], tip + ".json")
         # A refusal names the whole command that ran, the declared compilers among its patterns.
-        words = "GOOS=darwin GOARCH=arm64 CGO_ENABLED=1 GOFLAGS=-mod=readonly go list -deps -test -f {{.Dir}} ./internal/apple/... ./command/adamic ./compiler/lower"
+        words = "GOOS=darwin GOARCH=arm64 CGO_ENABLED=1 GOFLAGS=-mod=readonly go list -deps -test -f {{.Dir}} ./go/internal/apple/... ./go/command/adamic ./go/compiler/lower"
         stderr = "go: updates to go.mod needed\n\tgo mod tidy\nthird\nfourth\nfifth\nsixth, past the first lines\n"
         for why, listed, refusal in (
                 ("go list failing", subprocess.CompletedProcess([], 1, "", stderr),
@@ -1955,26 +1956,26 @@ class DarwinLegs(unittest.TestCase):
         # The dir lines' gitlink case: a submodule's directory, and one inside it, which commit's tree holds nothing of,
         # are one line, the gitlink's commit object, and moving the submodule moves the digest.
         realRun(["git", "-C", self.tree, "checkout", "-q", "--detach", self.main], check=True)
-        realRun(["git", "-C", self.tree, "update-index", "--add", "--cacheinfo", "160000,%s,internal/vendored" % self.main], check=True)
+        realRun(["git", "-C", self.tree, "update-index", "--add", "--cacheinfo", "160000,%s,go/internal/vendored" % self.main], check=True)
         linked = self.commit("a submodule")
-        os.makedirs(os.path.join(self.tree, "internal/vendored/inner"), exist_ok=True)
-        self.closure = ("internal/apple", "compiler/lower", "internal/vendored", "internal/vendored/inner")
+        os.makedirs(os.path.join(self.tree, "go/internal/vendored/inner"), exist_ok=True)
+        self.closure = ("go/internal/apple", "go/compiler/lower", "go/internal/vendored", "go/internal/vendored/inner")
         lines = sorted(["100644 %s %s\n" % (self.objectAt(linked, path), path)
-                        for path in ("internal/apple/apple.go", "examples/apple/app.a", "examples/apple/refused.a", "examples/apple/exempt/vendored.a")]
-                       + ["dir %s %s\n" % (directory, self.objectAt(linked, directory)) for directory in ("internal/apple", "compiler/lower", "command/adamic")]
-                       + ["dir internal/vendored %s\n" % self.main]
+                        for path in ("go/internal/apple/apple.go", "examples/apple/app.a", "examples/apple/refused.a", "examples/apple/exempt/vendored.a")]
+                       + ["dir %s %s\n" % (directory, self.objectAt(linked, directory)) for directory in ("go/internal/apple", "go/compiler/lower", "go/command/adamic")]
+                       + ["dir go/internal/vendored %s\n" % self.main]
                        + ["file %s %s\n" % (path, self.objectAt(linked, path)) for path in ("go.mod", "go.sum")])
         self.assertEqual(run.darwinPathsDigest(self.tree, linked, self.tree), hashlib.sha256("".join(lines).encode()).hexdigest())
-        realRun(["git", "-C", self.tree, "update-index", "--cacheinfo", "160000,%s,internal/vendored" % linked], check=True)
+        realRun(["git", "-C", self.tree, "update-index", "--cacheinfo", "160000,%s,go/internal/vendored" % linked], check=True)
         moved = self.commit("the submodule moved")
-        self.assertEqual(self.objectAt(moved, "internal/vendored"), linked)
+        self.assertEqual(self.objectAt(moved, "go/internal/vendored"), linked)
         self.assertNotEqual(run.darwinPathsDigest(self.tree, moved, self.tree), self.digestAt(linked))
 
     def test_main_moving_the_declared_compiler_is_red(self):
-        # The dir lines of the declared compilers: internal/apple's tests build command/adamic and run it, a main package go
-        # list -deps of ./internal/apple/... never names, so only the map's declaration puts it in the listing.
+        # The dir lines of the declared compilers: go/internal/apple's tests build go/command/adamic and run it, a main package go
+        # list -deps of ./go/internal/apple/... never names, so only the map's declaration puts it in the listing.
         rules = run.executorMap(self.tree)[0]
-        base, tip = self.candidate(("command/adamic/main.go", "package main\n\nvar Moved = 1\n"))
+        base, tip = self.candidate(("go/command/adamic/main.go", "package main\n\nvar Moved = 1\n"))
         self.assertEqual(run.darwinEntries(run.commitEntries(self.tree, self.sha), rules), run.darwinEntries(run.commitEntries(self.tree, tip), rules))
         self.record(tip)
         self.assertEqual(self.commands[-1], self.declaredCommand)
@@ -1988,20 +1989,20 @@ class DarwinLegs(unittest.TestCase):
 
     def test_the_listing_names_internal_apple_s_compilers_from_the_map_the_gate_reads(self):
         # The listing's patterns: the tools' map with the tree's laid over it, as the census reads it (compilerDeclarations),
-        # every package that is internal/apple or below it, and no other.
+        # every package that is go/internal/apple or below it, and no other.
         base = run.darwinClosureCommand()
-        self.assertEqual(base, ["go", "list", "-deps", "-test", "-f", "{{.Dir}}", "./internal/apple/..."])
+        self.assertEqual(base, ["go", "list", "-deps", "-test", "-f", "{{.Dir}}", "./go/internal/apple/..."])
         for why, toolsMap, treeMap, command in (
-                ("the tools' declaration alone", self.mapOf({"internal/apple": ["command/adamic", "compiler/lower"]}),
-                 self.mapOf({"bench": ["compiler/ir"]}), self.declaredCommand),
-                ("a declaration the tree adds joins it", self.mapOf({"internal/apple": ["command/adamic", "compiler/lower"]}),
-                 self.mapOf({"internal/apple/generate": ["compiler/ir", "command/adamic"], "internal/applesauce": ["internal/unrelated"]}),
-                 base + ["./command/adamic", "./compiler/ir", "./compiler/lower"]),
-                ("the tree's declaration over the tools'", self.mapOf({"internal/apple": ["command/adamic", "compiler/lower"]}),
-                 self.mapOf({"internal/apple": ["compiler/ir"]}), base + ["./compiler/ir"]),
-                ("the tree's map alone", None, self.mapOf({"internal/apple": ["command/adamic"]}), base + ["./command/adamic"]),
-                # No internal/apple package declared: the listing is ./internal/apple/... alone, the map-less shape.
-                ("no internal/apple package declared", self.mapOf({"bench": ["command/adamic"]}), self.mapOf({"internal/applesauce": ["compiler/ir"]}), base)):
+                ("the tools' declaration alone", self.mapOf({"go/internal/apple": ["go/command/adamic", "go/compiler/lower"]}),
+                 self.mapOf({"bench": ["go/compiler/ir"]}), self.declaredCommand),
+                ("a declaration the tree adds joins it", self.mapOf({"go/internal/apple": ["go/command/adamic", "go/compiler/lower"]}),
+                 self.mapOf({"go/internal/apple/generate": ["go/compiler/ir", "go/command/adamic"], "go/internal/applesauce": ["go/internal/unrelated"]}),
+                 base + ["./go/command/adamic", "./go/compiler/ir", "./go/compiler/lower"]),
+                ("the tree's declaration over the tools'", self.mapOf({"go/internal/apple": ["go/command/adamic", "go/compiler/lower"]}),
+                 self.mapOf({"go/internal/apple": ["go/compiler/ir"]}), base + ["./go/compiler/ir"]),
+                ("the tree's map alone", None, self.mapOf({"go/internal/apple": ["go/command/adamic"]}), base + ["./go/command/adamic"]),
+                # No go/internal/apple package declared: the listing is ./go/internal/apple/... alone, the map-less shape.
+                ("no go/internal/apple package declared", self.mapOf({"bench": ["go/command/adamic"]}), self.mapOf({"go/internal/applesauce": ["go/compiler/ir"]}), base)):
             with self.subTest(why):
                 tools, sha = self.toolsWith(toolsMap), self.mapCommit(treeMap)
                 run.darwinPathsDigest(self.tree, sha, tools)
@@ -2010,15 +2011,15 @@ class DarwinLegs(unittest.TestCase):
     def test_a_compiler_map_that_can_t_be_read_is_refused_and_the_darwin_phase_red(self):
         # The raise before the listing: a map that can't be read never yields a digest computed without the compilers.
         cannot = "the compiler dependency map can't be read, so the compilers the darwin leg builds can't be listed: "
-        good = self.mapOf({"internal/apple": ["command/adamic"]})
+        good = self.mapOf({"go/internal/apple": ["go/command/adamic"]})
         for why, toolsMap, treeMap, refusal in (
                 ("the tree's map isn't JSON", good, "{", cannot),
-                ("the tree's map isn't the tools' version", good, self.mapOf({"internal/apple": ["command/adamic"]}, version=2),
+                ("the tree's map isn't the tools' version", good, self.mapOf({"go/internal/apple": ["go/command/adamic"]}, version=2),
                  cannot + "invalid compiler dependency map: %s in %s" % (run.compilerDependenciesPath, self.tree)),
                 ("a map that isn't version 1", self.mapOf({}, version=2), None, cannot + "invalid compiler dependency map: " + run.compilerDependenciesPath),
                 ("no map in either", None, None, cannot + "invalid compiler dependency map: no " + run.compilerDependenciesPath),
-                ("internal/apple's compilers aren't a list", good, self.mapOf({"internal/apple": "command/adamic"}),
-                 "the compiler dependency map's internal/apple isn't a list of directories: 'command/adamic'")):
+                ("go/internal/apple's compilers aren't a list", good, self.mapOf({"go/internal/apple": "go/command/adamic"}),
+                 "the compiler dependency map's go/internal/apple isn't a list of directories: 'go/command/adamic'")):
             with self.subTest(why):
                 tools, sha = self.toolsWith(toolsMap), self.mapCommit(treeMap)
                 del self.commands[:]
@@ -2171,15 +2172,15 @@ class GateRuns(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tree:
             commit = lambda message: realRun(["git", "-C", tree, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", message], check=True)
             realRun(["git", "init", "-q", tree], check=True)
-            commit("base\n\nGate-runs: compiler/native TestRecordMutants")
+            commit("base\n\nGate-runs: go/compiler/native TestRecordMutants")
             base = run.git(tree, "rev-parse", "HEAD")
-            commit("fix the split build\n\nGate-runs: compiler/native TestSplitTSGoAgrees\nGate-runs: compiler/native TestNotDeferred")
+            commit("fix the split build\n\nGate-runs: go/compiler/native TestSplitTSGoAgrees\nGate-runs: go/compiler/native TestNotDeferred")
             commit("unrelated")
             gate = run.Gate.__new__(run.Gate)
             gate.arguments = types.SimpleNamespace(tree=tree, base=base, sha=run.git(tree, "rev-parse", "HEAD"))
             gate.result = {}
             gate.spawn = lambda command, stdout, stderr=None, directory=None, environment=None: realPopen(command, stdout=stdout, stderr=stderr, cwd=directory, text=True)
-            native = run.module + "/compiler/native"
+            native = run.module + "/go/compiler/native"
             gate.deferred = {native: {"TestSplitTSGoAgrees", "TestRecordMutants", "TestWASI"}}
             gate.runRequested()
             # Only trailers since the base count, and only for deferred tests.
@@ -2201,7 +2202,7 @@ class GateRunsDeferred(unittest.TestCase):
         gate.result, gate.failure, gate.lock, gate.started = {}, None, threading.Lock(), 0.0
         gate.complete, gate.killSessions = False, lambda: None
         gate.spawn = lambda command, stdout, stderr=None, directory=None, environment=None: realPopen(command, stdout=stdout, stderr=stderr, cwd=directory, text=True)
-        native, lint = run.module + "/compiler/native", run.module + "/stage1/cohere/lint"
+        native, lint = run.module + "/go/compiler/native", run.module + "/stage1/cohere/lint"
         gate.deferred = {native: {"TestSplitTSGoAgrees", "TestWASI"}, lint: {"TestShardsAgree"}}
         return gate, native, lint
 
@@ -2250,7 +2251,7 @@ class GateRunsDeferred(unittest.TestCase):
         self.assertEqual(run.familyOutcome({"p TestA": "skip"}, "p", "TestA"), "skip")
 
     def test_every_requested_test_reaching_a_verdict_passes_the_check(self):
-        gate, native, lint = self.gate("compiler/native TestWASI")
+        gate, native, lint = self.gate("go/compiler/native TestWASI")
         gate.runRequested()
         with open(os.path.join(gate.arguments.out, "test.jsonl"), "w") as handle:
             handle.write(json.dumps({"Action": "fail", "Package": native, "Test": "TestWASI"}) + "\n")
@@ -2274,10 +2275,10 @@ class DeletedAFiles(unittest.TestCase):
                 return types.SimpleNamespace(communicate=lambda: ("", ""), returncode=0)
 
             with mock.patch.object(gate, "step", lambda *arguments: True), mock.patch.object(gate, "spawn", spawn):
-                gate.aCheck(["kept.a", "stage3/interface-downcasts/default-boxed-write.a"])
+                gate.aCheck(["kept.a", "go/tests/typescript/interface_downcasts/default-boxed-write.a"])
             self.assertIsNone(gate.failure)
             self.assertEqual(ran, ["kept.a"])
-            self.assertEqual(gate.result["a_check"]["stage3/interface-downcasts/default-boxed-write.a"]["outcome"], "deleted")
+            self.assertEqual(gate.result["a_check"]["go/tests/typescript/interface_downcasts/default-boxed-write.a"]["outcome"], "deleted")
             self.assertEqual(gate.exits["a-check"], 0)
 
 
@@ -2331,20 +2332,20 @@ class CompleteMode(unittest.TestCase):
 
 
 class OracleSelection(unittest.TestCase):
-    """A fixture-only change to internal/oracle runs its fixtures in the lanes, plus every test over a
+    """A fixture-only change to go/tests/oracle runs its fixtures in the lanes, plus every test over a
     table of its own that names a changed fixture; a table filled outside its literal runs it whole."""
 
-    lanes = 'package oracle\n\nvar fixtures = []string{\n\t"internal/oracle/testdata/a.a",\n\t"internal/oracle/testdata/c.a",\n}\n\nfunc TestNativeAgreesWithNode(t *testing.T) {\n\tfor _, fixture := range fixtures {\n\t}\n}\n'
+    lanes = 'package oracle\n\nvar fixtures = []string{\n\t"go/tests/oracle/testdata/a.a",\n\t"go/tests/oracle/testdata/c.a",\n}\n\nfunc TestNativeAgreesWithNode(t *testing.T) {\n\tfor _, fixture := range fixtures {\n\t}\n}\n'
     cast = 'package oracle\n\nvar castFixtures = []string{\n\t"c",\n}\n\nfunc TestCast(t *testing.T) {\n\tfor _, fixture := range castFixtures {\n\t}\n}\n'
 
     def setUp(self):
         self.tree = tempfile.mkdtemp()
-        os.makedirs(os.path.join(self.tree, "internal/oracle/testdata"))
+        os.makedirs(os.path.join(self.tree, "go/tests/oracle/testdata"))
         self.git("init", "-q")
-        self.write("internal/oracle/oracle_test.go", self.lanes)
-        self.write("internal/oracle/cast_test.go", self.cast)
+        self.write("go/tests/oracle/oracle_test.go", self.lanes)
+        self.write("go/tests/oracle/cast_test.go", self.cast)
         for name in ("a", "c"):
-            self.write("internal/oracle/testdata/%s.a" % name, "console.log(1)\n")
+            self.write("go/tests/oracle/testdata/%s.a" % name, "console.log(1)\n")
         self.base = self.commit()
 
     def git(self, *arguments):
@@ -2367,22 +2368,22 @@ class OracleSelection(unittest.TestCase):
         return gate.selectOracle()
 
     def test_a_fixture_no_table_names_skips_that_tables_test(self):
-        self.write("internal/oracle/testdata/a.a", "console.log(2)\n")
+        self.write("go/tests/oracle/testdata/a.a", "console.log(2)\n")
         selection = self.select(self.base)
         self.assertFalse(selection["whole"], selection)
-        self.assertEqual(selection["fixtures"], ["internal/oracle/testdata/a.a"])
+        self.assertEqual(selection["fixtures"], ["go/tests/oracle/testdata/a.a"])
         self.assertNotIn("TestCast", selection["tests"])
 
     def test_a_fixture_a_table_names_runs_that_tables_test(self):
-        self.write("internal/oracle/testdata/c.a", "console.log(2)\n")
+        self.write("go/tests/oracle/testdata/c.a", "console.log(2)\n")
         selection = self.select(self.base)
         self.assertFalse(selection["whole"], selection)
         self.assertIn("TestCast", selection["tests"])
 
     def test_a_table_filled_outside_its_literal_runs_whole(self):
-        self.write("internal/oracle/cast_test.go", "\nfunc init() { castFixtures = append(castFixtures, \"a\") }\n", "a")
+        self.write("go/tests/oracle/cast_test.go", "\nfunc init() { castFixtures = append(castFixtures, \"a\") }\n", "a")
         base = self.commit()
-        self.write("internal/oracle/testdata/a.a", "console.log(2)\n")
+        self.write("go/tests/oracle/testdata/a.a", "console.log(2)\n")
         selection = self.select(base)
         self.assertTrue(selection["whole"], selection)
         self.assertIn("castFixtures", selection["reason"])
@@ -2729,11 +2730,11 @@ class Budget(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.directory)
         self.tree = os.path.join(self.directory, "tree")
         os.makedirs(os.path.join(self.tree, "p/sub"))
-        os.makedirs(os.path.join(self.tree, "cloud/fast-gate"))
+        os.makedirs(os.path.join(self.tree, "go/command/steward/policy"))
         self.write("p/old_test.go", "package p\n\nfunc TestOld(t *testing.T) {}\nfunc TestListed(t *testing.T) {}\n")
         # A same-named test in a subpackage doesn't make p's new test existing.
         self.write("p/sub/sub_test.go", "package sub\n\nfunc TestNew(t *testing.T) {}\n")
-        self.write("cloud/fast-gate/budget-burndown.tsv", "# header\n%s/p\tTestListed\t300.0\t\n%s/p\tTestShrunk\t90.0\t\n" % (run.module, run.module))
+        self.write("go/command/steward/policy/budget-burndown.tsv", "# header\n%s/p\tTestListed\t300.0\t\n%s/p\tTestShrunk\t90.0\t\n" % (run.module, run.module))
         self.base = self.commit("base")
         self.write("p/new_test.go", "package p\n\nfunc TestNew(t *testing.T) {}\n")
         self.head = self.commit("head")
@@ -2761,7 +2762,7 @@ class Budget(unittest.TestCase):
     def test_a_product_over_budget_is_listed_never_red_and_never_burns_down(self):
         # @system_adamic, Oct 9 00:41 MDT: products run to completion; over 60 s is listed beside the verdict.
         self.write("p/product_test.go", "func TestProduct_New(t *testing.T) {}\n")
-        self.write("cloud/fast-gate/budget-burndown.tsv", "%s/p\tTestProduct_New\t61.0\n" % run.module)
+        self.write("go/command/steward/policy/budget-burndown.tsv", "%s/p\tTestProduct_New\t61.0\n" % run.module)
         self.head = self.commit("new product")
         gate = self.budget([("TestProduct_New", 61.0)])
         self.assertIsNone(gate.failure)
@@ -2826,7 +2827,7 @@ class Budget(unittest.TestCase):
 
 class HeavyBudget(Budget):
     def declare(self, test="TestNew", seconds=120):
-        self.write("cloud/fast-gate/heavy-units.tsv", "%s/p\t%s\towner/#task\t%s\twhole main gate\n" % (run.module, test, seconds))
+        self.write("go/command/steward/policy/heavy-units.tsv", "%s/p\t%s\towner/#task\t%s\twhole main gate\n" % (run.module, test, seconds))
 
     def test_declared_90_second_unit_is_heavy(self):
         self.declare()
@@ -2940,8 +2941,8 @@ class HeavyCensus(unittest.TestCase):
 
     def test_gate_census_records_heavy_and_reds_unknown(self):
         tools = os.path.join(self.directory, "tools")
-        os.makedirs(os.path.join(tools, "cloud/fast-gate"))
-        declaration = os.path.join(tools, "cloud/fast-gate/heavy-units.tsv")
+        os.makedirs(os.path.join(tools, "go/command/steward/policy"))
+        declaration = os.path.join(tools, "go/command/steward/policy/heavy-units.tsv")
         for declared in (True, False):
             with open(declaration, "w") as handle:
                 if declared:
@@ -3036,7 +3037,7 @@ class StoppedPublish(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             cloud = os.path.join(root, "cloud")
             os.mkdir(cloud)
-            shutil.copy(os.path.join(os.path.dirname(__file__), "../fast-gate.sh"), cloud)
+            shutil.copy(os.path.join(os.path.dirname(__file__), "../../../../cloud/fast-gate.sh"), cloud)
             with open(os.path.join(cloud, "fast-gate-classify.sh"), "w") as handle:
                 handle.write('gateBase() { echo "main ' + 'a'*40 + '"; }\nclassify() { echo B; }\ngateMerge() { echo "same $1"; }\n')
             bindir = os.path.join(root, "bin")
@@ -3082,9 +3083,9 @@ class ReverseDependencies(unittest.TestCase):
         self.tree = self.scratch.name
         realRun(["git", "init", "-q", self.tree], check=True)
         self.packages = []
-        for name, fields in (("compiler/load", {}), ("middle", {"TestImports": [run.module + "/ordinary"]}),
+        for name, fields in (("go/compiler/load", {}), ("middle", {"TestImports": [run.module + "/ordinary"]}),
                              ("outer", {"XTestImports": [run.module + "/middle"]}),
-                             ("ordinary", {"Imports": [run.module + "/compiler/load"]}), ("realouter", {"Imports": [run.module + "/ordinary"]}), ("unrelated", {}), ("internal/oracle", {}), ("stage1/gaps", {})):
+                             ("ordinary", {"Imports": [run.module + "/go/compiler/load"]}), ("realouter", {"Imports": [run.module + "/ordinary"]}), ("unrelated", {}), ("go/tests/oracle", {}), ("stage1/gaps", {})):
             directory = os.path.join(self.tree, name)
             os.makedirs(directory)
             self.packages.append(dict(Dir=directory, ImportPath=run.module + "/" + name, **fields))
@@ -3095,17 +3096,17 @@ class ReverseDependencies(unittest.TestCase):
         self.gate.selectOracle = mock.Mock(return_value={"whole": False})
         self.gate.command = mock.Mock(return_value=types.SimpleNamespace(returncode=0, stdout="".join(json.dumps(p) for p in self.packages)))
         self.gate.git = lambda tree, *args: run.git(tree, *args)
-        self.declare({"stage1/gaps": ["compiler/load"], "internal/oracle": ["compiler/load"]})
+        self.declare({"stage1/gaps": ["go/compiler/load"], "go/tests/oracle": ["go/compiler/load"]})
         writeUnitNeeds(self.tree)
 
     def declare(self, packages):
-        path = os.path.join(self.tree, "cloud/fast-gate/compiler-dependencies.json")
+        path = os.path.join(self.tree, "go/command/steward/policy/compiler-dependencies.json")
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w") as handle:
             json.dump({"version": 1, "packages": packages}, handle)
 
     def test_real_closure_then_one_test_edge(self):
-        packages, unowned = self.gate.touched(["compiler/load/load.go"])
+        packages, unowned = self.gate.touched(["go/compiler/load/load.go"])
         self.assertIn(run.module + "/ordinary", packages)
         self.assertIn(run.module + "/realouter", packages)
         self.assertIn(run.module + "/middle", packages)
@@ -3120,15 +3121,15 @@ class ReverseDependencies(unittest.TestCase):
         self.packages[2]["XTestImports"] = [self.packages[1]["ImportPath"]]
         self.packages.append(dict(Dir=os.path.join(self.tree, "outer"), Name="main", ImportPath=run.module + "/outer.test", Imports=[run.module + "/outer"]))
         self.gate.command.return_value.stdout = "".join(json.dumps(p) for p in self.packages)
-        packages, _ = self.gate.touched(["compiler/load/load.go"])
+        packages, _ = self.gate.touched(["go/compiler/load/load.go"])
         self.assertIn(run.module + "/middle", packages)
         self.assertNotIn(run.module + "/outer", packages)
         self.assertNotIn(run.module + "/outer.test", packages)
 
     def test_external_test_package_uses_its_real_owner(self):
-        self.packages.append(dict(Dir=os.path.join(self.tree, "outer"), ForTest=run.module + "/outer", ImportPath=run.module + "/outer_test [" + run.module + "/outer.test]", Imports=[run.module + "/compiler/load"]))
+        self.packages.append(dict(Dir=os.path.join(self.tree, "outer"), ForTest=run.module + "/outer", ImportPath=run.module + "/outer_test [" + run.module + "/outer.test]", Imports=[run.module + "/go/compiler/load"]))
         self.gate.command.return_value.stdout = "".join(json.dumps(p) for p in self.packages)
-        packages, unowned = self.gate.touched(["compiler/load/load.go"])
+        packages, unowned = self.gate.touched(["go/compiler/load/load.go"])
         self.assertIn(run.module + "/outer", packages)
         packages, unowned = self.gate.touched(["outer/source.go"])
         self.assertEqual(packages, [run.module + "/outer"])
@@ -3140,8 +3141,8 @@ class ReverseDependencies(unittest.TestCase):
 
     def test_test_inputs_do_not_seed_closure(self):
         # Only once test-reads.json names who reads another package's testdata.
-        os.makedirs(os.path.join(self.tree, "cloud/fast-gate"), exist_ok=True)
-        with open(os.path.join(self.tree, "cloud/fast-gate/test-reads.json"), "w") as handle:
+        os.makedirs(os.path.join(self.tree, "go/command/steward/policy"), exist_ok=True)
+        with open(os.path.join(self.tree, "go/command/steward/policy/test-reads.json"), "w") as handle:
             handle.write("{}")
         self.packages[1]["TestEmbedFiles"] = ["fixtures/input.txt"]
         self.gate.command.return_value.stdout = "".join(json.dumps(p) for p in self.packages)
@@ -3159,8 +3160,8 @@ class ReverseDependencies(unittest.TestCase):
         self.assertEqual(packages, [run.module + "/middle"])
 
     def test_testdata_the_real_package_embeds_seeds_the_closure(self):
-        os.makedirs(os.path.join(self.tree, "cloud/fast-gate"), exist_ok=True)
-        with open(os.path.join(self.tree, "cloud/fast-gate/test-reads.json"), "w") as handle:
+        os.makedirs(os.path.join(self.tree, "go/command/steward/policy"), exist_ok=True)
+        with open(os.path.join(self.tree, "go/command/steward/policy/test-reads.json"), "w") as handle:
             handle.write("{}")
         self.packages[1]["EmbedFiles"] = ["testdata/table.txt"]
         self.gate.command.return_value.stdout = "".join(json.dumps(p) for p in self.packages)
@@ -3169,14 +3170,14 @@ class ReverseDependencies(unittest.TestCase):
         self.assertEqual(packages, wide)
 
     def test_explicit_test_reader(self):
-        path = os.path.join(self.tree, "cloud/fast-gate/test-reads.json")
+        path = os.path.join(self.tree, "go/command/steward/policy/test-reads.json")
         with open(path, "w") as handle:
             json.dump({"outer": ["middle/testdata"]}, handle)
         packages, _ = self.gate.touched(["middle/testdata/input.txt"])
         self.assertEqual(packages, [run.module + "/middle", run.module + "/outer"])
 
     def test_opaque_gap_and_whole_oracle_are_selected(self):
-        packages, _ = self.gate.touched(["compiler/load/load.go"])
+        packages, _ = self.gate.touched(["go/compiler/load/load.go"])
         self.assertIn(run.module + "/stage1/gaps", packages)
         self.assertTrue(self.gate.oracleSelection["whole"])
         self.assertEqual(self.gate.deferred, {})
@@ -3185,10 +3186,10 @@ class ReverseDependencies(unittest.TestCase):
         path = os.path.join(self.tree, "stage1/new/probe_test.go")
         os.makedirs(os.path.dirname(path))
         with open(path, "w") as handle:
-            handle.write('package new\nvar command = "command/adamic"\n')
+            handle.write('package new\nvar command = "go/command/adamic"\n')
         realRun(["git", "-C", self.tree, "add", "."], check=True)
         with self.assertRaisesRegex(ValueError, "census.*stage1/new/probe_test.go"):
-            self.gate.touched(["compiler/load/load.go", "stage1/new/probe_test.go"])
+            self.gate.touched(["go/compiler/load/load.go", "stage1/new/probe_test.go"])
 
     def test_census_rejects_computed_compiler_outside_stage1(self):
         path = os.path.join(self.tree, "cmd/new/probe_test.go")
@@ -3197,25 +3198,25 @@ class ReverseDependencies(unittest.TestCase):
             handle.write('package new\nimport "os/exec"\nfunc TestCompiler(t *testing.T) { exec.Command(binary(), "types", "input.a").Run() }\n')
         realRun(["git", "-C", self.tree, "add", "."], check=True)
         with self.assertRaisesRegex(ValueError, "census.*cmd/new/probe_test.go"):
-            self.gate.touched(["compiler/load/load.go", "cmd/new/probe_test.go"])
+            self.gate.touched(["go/compiler/load/load.go", "cmd/new/probe_test.go"])
 
     def test_census_rejects_removed_declaration(self):
         path = os.path.join(self.tree, "stage1/gaps/probe_test.go")
         with open(path, "w") as handle:
             handle.write('package gaps\nimport "os/exec"\n')
         realRun(["git", "-C", self.tree, "add", "."], check=True)
-        self.declare({"internal/oracle": ["compiler/load"]})
+        self.declare({"go/tests/oracle": ["go/compiler/load"]})
         with self.assertRaisesRegex(ValueError, "census.*stage1/gaps/probe_test.go"):
-            self.gate.touched(["compiler/load/load.go", "stage1/gaps/probe_test.go"])
+            self.gate.touched(["go/compiler/load/load.go", "stage1/gaps/probe_test.go"])
 
     def test_an_undeclared_consumer_on_the_base_is_named_not_red(self):
         path = os.path.join(self.tree, "stage1/old/probe_test.go")
         os.makedirs(os.path.dirname(path))
         with open(path, "w") as handle:
-            handle.write('package old\nvar command = "command/adamic"\n')
+            handle.write('package old\nvar command = "go/command/adamic"\n')
         realRun(["git", "-C", self.tree, "add", "."], check=True)
         try:
-            self.gate.touched(["compiler/load/load.go"])
+            self.gate.touched(["go/compiler/load/load.go"])
         except ValueError as error:
             self.fail("a consumer the change didn't touch turned it red: %s" % error)
         self.assertEqual(self.gate.result["compiler_consumers_undeclared_on_base"], ["stage1/old/probe_test.go"])
@@ -3224,9 +3225,9 @@ class ReverseDependencies(unittest.TestCase):
         toolsDirectory = tempfile.TemporaryDirectory()
         self.addCleanup(toolsDirectory.cleanup)
         tools = toolsDirectory.name
-        os.makedirs(os.path.join(tools, "cloud/fast-gate"))
-        with open(os.path.join(tools, "cloud/fast-gate/compiler-dependencies.json"), "w") as handle:
-            json.dump({"version": 1, "packages": {"internal/oracle": ["compiler/load"]}}, handle)
+        os.makedirs(os.path.join(tools, "go/command/steward/policy"))
+        with open(os.path.join(tools, "go/command/steward/policy/compiler-dependencies.json"), "w") as handle:
+            json.dump({"version": 1, "packages": {"go/tests/oracle": ["go/compiler/load"]}}, handle)
         writeUnitNeeds(tools)
         self.gate.arguments = types.SimpleNamespace(tree=self.tree, tools=tools)
         path = os.path.join(self.tree, "stage1/gaps/probe_test.go")
@@ -3235,79 +3236,79 @@ class ReverseDependencies(unittest.TestCase):
         realRun(["git", "-C", self.tree, "add", "."], check=True)
         # The tree's map declares stage1/gaps (setUp); the tools' map doesn't: merged, the consumer is declared.
         try:
-            packages, _ = self.gate.touched(["compiler/load/load.go", "stage1/gaps/probe_test.go"])
+            packages, _ = self.gate.touched(["go/compiler/load/load.go", "stage1/gaps/probe_test.go"])
         except ValueError as error:
             self.fail("the branch's own declaration wasn't read: %s" % error)
         self.assertIn(run.module + "/stage1/gaps", packages)
 
     def test_stage3_driver_declaration_and_selection(self):
-        path = os.path.join(self.tree, "cloud/fast-gate/compiler-dependencies.json")
+        path = os.path.join(self.tree, "go/command/steward/policy/compiler-dependencies.json")
         with open(path) as handle:
             declarations = json.load(handle)
-        declarations["drivers"] = {"stage3/drivers/parser": {"dependencies": ["middle"]}}
+        declarations["drivers"] = {"go/progress/drivers/parser": {"dependencies": ["middle"]}}
         with open(path, "w") as handle:
             json.dump(declarations, handle)
-        self.gate.touched(["compiler/load/load.go"])
-        self.assertEqual(self.gate.result["selected_compiler_drivers"], ["stage3/drivers/parser"])
+        self.gate.touched(["go/compiler/load/load.go"])
+        self.assertEqual(self.gate.result["selected_compiler_drivers"], ["go/progress/drivers/parser"])
         self.gate.touched(["unrelated/source.go"])
         self.assertEqual(self.gate.result["selected_compiler_drivers"], [])
 
     def test_invalid_driver_map_fails_closed(self):
-        path = os.path.join(self.tree, "cloud/fast-gate/compiler-dependencies.json")
+        path = os.path.join(self.tree, "go/command/steward/policy/compiler-dependencies.json")
         with open(path) as handle:
             declarations = json.load(handle)
-        declarations["drivers"] = {"stage3/drivers/parser": {"dependencies": ["internal/missing"]}}
+        declarations["drivers"] = {"go/progress/drivers/parser": {"dependencies": ["go/internal/missing"]}}
         with open(path, "w") as handle:
             json.dump(declarations, handle)
         with self.assertRaisesRegex(ValueError, "invalid compiler driver dependencies"):
-            self.gate.touched(["compiler/load/load.go"])
+            self.gate.touched(["go/compiler/load/load.go"])
 
     def test_census_rejects_undeclared_script_driver(self):
-        path = os.path.join(self.tree, "stage3/drivers/new/run.py")
+        path = os.path.join(self.tree, "go/progress/drivers/new/run.py")
         os.makedirs(os.path.dirname(path))
         with open(path, "w") as handle:
             handle.write('import subprocess\nsubprocess.run([compiler, "build", "input.a"])\n')
         realRun(["git", "-C", self.tree, "add", "."], check=True)
-        with self.assertRaisesRegex(ValueError, "census.*stage3/drivers/new/run.py"):
-            self.gate.touched(["compiler/load/load.go", "stage3/drivers/new/run.py"])
+        with self.assertRaisesRegex(ValueError, "census.*go/progress/drivers/new/run.py"):
+            self.gate.touched(["go/compiler/load/load.go", "go/progress/drivers/new/run.py"])
 
     def test_measure_driver_declaration_and_selection(self):
-        # The 1.0 measure's drivers move to measure/typescript/drivers (#kg1rhd6), read beside stage3/drivers until the
-        # move lands: a driver declared there is selected as one of stage3/drivers is.
-        path = os.path.join(self.tree, "cloud/fast-gate/compiler-dependencies.json")
+        # The 1.0 measure's drivers move to go/progress/drivers (#kg1rhd6), read beside go/progress/drivers until the
+        # move lands: a driver declared there is selected as one of go/progress/drivers is.
+        path = os.path.join(self.tree, "go/command/steward/policy/compiler-dependencies.json")
         with open(path) as handle:
             declarations = json.load(handle)
-        declarations["drivers"] = {"measure/typescript/drivers/tsc": {"dependencies": ["middle"]}}
+        declarations["drivers"] = {"go/progress/drivers/tsc": {"dependencies": ["middle"]}}
         with open(path, "w") as handle:
             json.dump(declarations, handle)
-        self.gate.touched(["compiler/load/load.go"])
-        self.assertEqual(self.gate.result["selected_compiler_drivers"], ["measure/typescript/drivers/tsc"])
+        self.gate.touched(["go/compiler/load/load.go"])
+        self.assertEqual(self.gate.result["selected_compiler_drivers"], ["go/progress/drivers/tsc"])
         self.gate.touched(["unrelated/source.go"])
         self.assertEqual(self.gate.result["selected_compiler_drivers"], [])
 
     def test_census_rejects_undeclared_measure_script_driver(self):
-        path = os.path.join(self.tree, "measure/typescript/drivers/new/run.py")
+        path = os.path.join(self.tree, "go/progress/drivers/new/run.py")
         os.makedirs(os.path.dirname(path))
         with open(path, "w") as handle:
             handle.write('import subprocess\nsubprocess.run([compiler, "build", "input.a"])\n')
         realRun(["git", "-C", self.tree, "add", "."], check=True)
-        with self.assertRaisesRegex(ValueError, "census.*measure/typescript/drivers/new/run.py"):
-            self.gate.touched(["compiler/load/load.go", "measure/typescript/drivers/new/run.py"])
+        with self.assertRaisesRegex(ValueError, "census.*go/progress/drivers/new/run.py"):
+            self.gate.touched(["go/compiler/load/load.go", "go/progress/drivers/new/run.py"])
 
     def test_invalid_map_fails_closed(self):
-        self.declare({"stage1/gaps": ["internal/missing"]})
+        self.declare({"stage1/gaps": ["go/internal/missing"]})
         with self.assertRaisesRegex(ValueError, "invalid compiler dependencies"):
-            self.gate.touched(["compiler/load/load.go"])
+            self.gate.touched(["go/compiler/load/load.go"])
 
     def test_embedding_and_fixture_ownership_survive(self):
-        os.makedirs(os.path.join(self.tree, "cloud/fast-gate"), exist_ok=True)
-        with open(os.path.join(self.tree, "cloud/fast-gate/test-reads.json"), "w") as handle:
+        os.makedirs(os.path.join(self.tree, "go/command/steward/policy"), exist_ok=True)
+        with open(os.path.join(self.tree, "go/command/steward/policy/test-reads.json"), "w") as handle:
             handle.write("{}")
         self.packages[0]["EmbedFiles"] = ["runtime/header.h"]
-        self.packages.append(dict(self.packages[0], ForTest=run.module + "/compiler/load",
-                                  ImportPath=run.module + "/compiler/load [" + run.module + "/compiler/load.test]"))
+        self.packages.append(dict(self.packages[0], ForTest=run.module + "/go/compiler/load",
+                                  ImportPath=run.module + "/go/compiler/load [" + run.module + "/go/compiler/load.test]"))
         self.gate.command.return_value.stdout = "".join(json.dumps(p) for p in self.packages)
-        packages, unowned = self.gate.touched(["compiler/load/runtime/header.h", "middle/testdata/input.ts", "unknown.txt"])
+        packages, unowned = self.gate.touched(["go/compiler/load/runtime/header.h", "middle/testdata/input.ts", "unknown.txt"])
         self.assertIn(run.module + "/ordinary", packages)
         self.assertNotIn(run.module + "/outer", packages)
         self.assertEqual(unowned, ["unknown.txt"])
@@ -3323,7 +3324,7 @@ class ToolsOnlyDeclarations(unittest.TestCase):
         self.addCleanup(treeDirectory.cleanup)
         for root, content in ((toolsDirectory.name, toolsMap), (treeDirectory.name, treeMap)):
             if content is not None:
-                os.makedirs(os.path.join(root, "cloud/fast-gate"))
+                os.makedirs(os.path.join(root, "go/command/steward/policy"))
                 with open(os.path.join(root, run.compilerDependenciesPath), "w") as handle:
                     json.dump(content, handle)
         for directory in directories:
@@ -3341,35 +3342,35 @@ class ToolsOnlyDeclarations(unittest.TestCase):
         # tools-only package or launcher entry for it names no package and its launcher check would refuse the tree. A
         # driver's directory holds scripts, no Go file, and stays when the directory does.
         tools, tree = self.layers(
-            {"version": 1, "packages": {"stage3/lane": ["compiler/load"]}, "drivers": {"stage3/drivers/parser": ["x"]}, "launchers": {"stage3/lane": self.launcher}},
-            {"version": 1, "packages": {"measure/typescript/lane": ["compiler/load"]}, "launchers": {"measure/typescript/lane": self.launcher}},
-            ["stage3/lane/adapted_tree", "measure/typescript/lane"], folders=["stage3/drivers/parser"])
+            {"version": 1, "packages": {"stage3/lane": ["go/compiler/load"]}, "drivers": {"go/progress/drivers/parser": ["x"]}, "launchers": {"stage3/lane": self.launcher}},
+            {"version": 1, "packages": {"go/progress/lane": ["go/compiler/load"]}, "launchers": {"go/progress/lane": self.launcher}},
+            ["go/progress/adapted_tree", "go/progress/lane"], folders=["go/progress/drivers/parser"])
         declarations, _ = run.compilerDeclarations(tools, tree)
-        self.assertEqual(sorted(declarations["packages"]), ["measure/typescript/lane"])
-        self.assertEqual(sorted(declarations["launchers"]), ["measure/typescript/lane"])
-        self.assertEqual(sorted(declarations["drivers"]), ["stage3/drivers/parser"])
+        self.assertEqual(sorted(declarations["packages"]), ["go/progress/lane"])
+        self.assertEqual(sorted(declarations["launchers"]), ["go/progress/lane"])
+        self.assertEqual(sorted(declarations["drivers"]), ["go/progress/drivers/parser"])
 
     def test_a_tools_only_entry_for_an_absent_package_is_dropped_in_every_field(self):
         tools, tree = self.layers(
-            {"version": 1, "packages": {"stage3/lane/adaptedtree": ["compiler/load"]}, "drivers": {"stage3/lane/adaptedtree": ["x"]}, "launchers": {"stage3/lane/adaptedtree": self.launcher}},
-            {"version": 1, "packages": {"stage3/lane/adapted_tree": ["compiler/load"]}, "launchers": {"stage3/lane/adapted_tree": self.launcher}}, ["stage3/lane/adapted_tree"])
+            {"version": 1, "packages": {"stage3/lane/adaptedtree": ["go/compiler/load"]}, "drivers": {"stage3/lane/adaptedtree": ["x"]}, "launchers": {"stage3/lane/adaptedtree": self.launcher}},
+            {"version": 1, "packages": {"go/progress/adapted_tree": ["go/compiler/load"]}, "launchers": {"go/progress/adapted_tree": self.launcher}}, ["go/progress/adapted_tree"])
         declarations, _ = run.compilerDeclarations(tools, tree)
-        self.assertEqual(sorted(declarations["packages"]), ["stage3/lane/adapted_tree"])
-        self.assertEqual(sorted(declarations["launchers"]), ["stage3/lane/adapted_tree"])
+        self.assertEqual(sorted(declarations["packages"]), ["go/progress/adapted_tree"])
+        self.assertEqual(sorted(declarations["launchers"]), ["go/progress/adapted_tree"])
         self.assertEqual(declarations.get("drivers", {}), {})
 
     def test_a_tools_only_entry_whose_package_is_in_the_tree_is_kept_and_a_candidate_entry_wins(self):
         tools, tree = self.layers(
-            {"version": 1, "packages": {"internal/oracle": ["compiler/load"], "stage1/ahead": ["compiler/lower"]}},
-            {"version": 1, "packages": {"internal/oracle": ["compiler/ir"], "not/a/directory": ["compiler/load"]}}, ["internal/oracle", "stage1/ahead"])
+            {"version": 1, "packages": {"go/tests/oracle": ["go/compiler/load"], "stage1/ahead": ["go/compiler/lower"]}},
+            {"version": 1, "packages": {"go/tests/oracle": ["go/compiler/ir"], "not/a/directory": ["go/compiler/load"]}}, ["go/tests/oracle", "stage1/ahead"])
         declarations, _ = run.compilerDeclarations(tools, tree)
         # The candidate's own entry for a package that isn't a directory is its own to declare, and is kept.
-        self.assertEqual(declarations["packages"], {"internal/oracle": ["compiler/ir"], "stage1/ahead": ["compiler/lower"], "not/a/directory": ["compiler/load"]})
+        self.assertEqual(declarations["packages"], {"go/tests/oracle": ["go/compiler/ir"], "stage1/ahead": ["go/compiler/lower"], "not/a/directory": ["go/compiler/load"]})
 
     def test_a_tools_map_alone_drops_nothing(self):
-        tools, tree = self.layers({"version": 1, "packages": {"gone/package": ["compiler/load"]}}, None, [])
+        tools, tree = self.layers({"version": 1, "packages": {"gone/package": ["go/compiler/load"]}}, None, [])
         declarations, _ = run.compilerDeclarations(tools, tree)
-        self.assertEqual(declarations["packages"], {"gone/package": ["compiler/load"]})
+        self.assertEqual(declarations["packages"], {"gone/package": ["go/compiler/load"]})
 
     def test_a_tools_only_launcher_for_a_package_in_the_tree_is_kept_for_the_census_to_judge(self):
         bad = {"runs": ["adamic"], "why": "it names the compiler, which the launcher check refuses"}
@@ -3394,8 +3395,8 @@ class SelectionModule(unittest.TestCase):
             "e/e_test.go": 'package e\nimport _ "' + run.module + '/b"\n',
             "d/d.go": "package d\n",
             "d/d_test.go": 'package d_test\nimport _ "' + run.module + '/c"\n',
-            "cloud/fast-gate/compiler-dependencies.json": '{"version":1,"packages":{}}',
-            "cloud/fast-gate/unit-needs.json": '{"version":1,"units":[]}',
+            "go/command/steward/policy/compiler-dependencies.json": '{"version":1,"packages":{}}',
+            "go/command/steward/policy/unit-needs.json": '{"version":1,"units":[]}',
         }
         for name, source in sources.items():
             path = os.path.join(self.tree, name)
@@ -3421,7 +3422,7 @@ class SelectionModule(unittest.TestCase):
         self.assertEqual(self.selected("c/c_test.go"), ["c"])
 
     def test_explicit_reader_survives(self):
-        with open(os.path.join(self.tree, "cloud/fast-gate/test-reads.json"), "w") as handle:
+        with open(os.path.join(self.tree, "go/command/steward/policy/test-reads.json"), "w") as handle:
             json.dump({"d": ["c/testdata"]}, handle)
         self.assertEqual(self.selected("c/testdata/input.txt"), ["c", "d"])
 
@@ -3489,11 +3490,11 @@ class ReverseDependencyMutants(unittest.TestCase):
 
 class PhaseUnitTests(unittest.TestCase):
     def test_inventory_and_patterns(self):
-        tree = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
+        tree = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../.."))
         names = run.wasiFixtures(tree)
         self.assertEqual(len(names), 36)
         self.assertEqual(names[-1], "requests")
-        self.assertIn("compiler/native/wasm/io.a", names)
+        self.assertIn("go/compiler/native/wasm/io.a", names)
         for name in names:
             pattern = run.fixturePattern(["TestWASI"], [name])
             self.assertEqual(len(pattern.split("/")), len(name.split("/")) + 1)
@@ -3501,8 +3502,8 @@ class PhaseUnitTests(unittest.TestCase):
 
     def test_inventory_refuses_unknown_registration(self):
         with tempfile.TemporaryDirectory() as tree:
-            os.makedirs(os.path.join(tree, "compiler/native"))
-            with open(os.path.join(tree, "compiler/native/wasm_test.go"), "w") as handle:
+            os.makedirs(os.path.join(tree, "go/compiler/native"))
+            with open(os.path.join(tree, "go/compiler/native/wasm_test.go"), "w") as handle:
                 handle.write('func TestWASI(t *testing.T) {\nfixtures := []string{\n"a",\n\t}\nt.Run(fixture, f)\nt.Run(dynamic, f)\n}')
             with self.assertRaises(ValueError):
                 run.wasiFixtures(tree)
@@ -3517,12 +3518,12 @@ class PhaseUnitTests(unittest.TestCase):
 
     def test_the_pool_lists_the_whole_gate_s_units_from_a_plain_checkout(self):
         with tempfile.TemporaryDirectory() as tree:
-            os.makedirs(os.path.join(tree, "verify/catalog"))
-            open(os.path.join(tree, "verify/catalog/check.sh"), "w").close()
-            with open(os.path.join(tree, "verify/catalog/catalog.json"), "w") as handle:
+            os.makedirs(os.path.join(tree, "go/command/steward/catalog/bugs"))
+            open(os.path.join(tree, "go/command/steward/catalog/bugs/check.sh"), "w").close()
+            with open(os.path.join(tree, "go/command/steward/catalog/bugs/catalog.json"), "w") as handle:
                 json.dump([{"number": 1, "name": "one"}, {"number": 12, "name": "twelve"}], handle)
-            os.makedirs(os.path.join(tree, "compiler/native"))
-            with open(os.path.join(tree, "compiler/native/wasm_test.go"), "w") as handle:
+            os.makedirs(os.path.join(tree, "go/compiler/native"))
+            with open(os.path.join(tree, "go/compiler/native/wasm_test.go"), "w") as handle:
                 handle.write('func TestWASI(t *testing.T) {\n\tfixtures := []string{\n\t\t"a.a",\n\t}\n\tt.Run(fixture, f)\n\tt.Run("requests", f)\n}\n')
             listed = subprocess.run([sys.executable, run.__file__, "--full", "--list-units", "--tree", tree], capture_output=True, text=True, check=True).stdout.split("\n")
             self.assertEqual([line for line in listed if line], ["coverage", "tools", "build", "vet", "wasi a.a", "wasi requests",
@@ -3540,9 +3541,9 @@ class PhaseUnitTests(unittest.TestCase):
 
     def test_one_catalog_entry_runs_alone_by_its_number(self):
         with tempfile.TemporaryDirectory() as tree:
-            os.makedirs(os.path.join(tree, "verify/catalog"))
-            open(os.path.join(tree, "verify/catalog/check.sh"), "w").close()
-            with open(os.path.join(tree, "verify/catalog/catalog.json"), "w") as handle:
+            os.makedirs(os.path.join(tree, "go/command/steward/catalog/bugs"))
+            open(os.path.join(tree, "go/command/steward/catalog/bugs/check.sh"), "w").close()
+            with open(os.path.join(tree, "go/command/steward/catalog/bugs/catalog.json"), "w") as handle:
                 json.dump([{"number": 1, "name": "one"}, {"number": 2, "name": "two"}], handle)
             gate = self.bare_gate(tree, tree)
             gate.arguments.unit = "2"
@@ -3577,9 +3578,9 @@ class PhaseUnitTests(unittest.TestCase):
                  (0, "skipped (reason)", True), (1, "applies-but-failure-not-as-recorded", False),
                  (1, "error", False), (0, "", False), (1, "applies-and-fails-as-recorded", False)]
         with tempfile.TemporaryDirectory() as tree:
-            os.makedirs(os.path.join(tree, "verify/catalog"))
-            open(os.path.join(tree, "verify/catalog/check.sh"), "w").close()
-            with open(os.path.join(tree, "verify/catalog/catalog.json"), "w") as handle:
+            os.makedirs(os.path.join(tree, "go/command/steward/catalog/bugs"))
+            open(os.path.join(tree, "go/command/steward/catalog/bugs/check.sh"), "w").close()
+            with open(os.path.join(tree, "go/command/steward/catalog/bugs/catalog.json"), "w") as handle:
                 json.dump([{"number": i+1, "name": "case"+str(i)} for i in range(len(cases))], handle)
             gate = self.bare_gate(tree, tree)
             def spawn(command, output, environment):
@@ -3598,7 +3599,7 @@ class PhaseUnitTests(unittest.TestCase):
             gate.catalogFull()
             self.assertEqual(gate.exits["catalog"], 1)
             self.assertIn("catalog", gate.failures)
-            with open(os.path.join(tree, "verify/catalog/catalog.json"), "w") as handle:
+            with open(os.path.join(tree, "go/command/steward/catalog/bugs/catalog.json"), "w") as handle:
                 json.dump([{"number": 1,"name":"a"},{"number":1,"name":"b"}],handle)
             with self.assertRaises(ValueError):
                 gate.catalogFull()
@@ -3625,17 +3626,17 @@ class PhaseUnitTests(unittest.TestCase):
             self.assertEqual(set(gate.failures), {"wasi/missing","wasi/broad"})
 
     def test_real_subprocess_planted_failures_are_named(self):
-        tools = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
+        tools = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../.."))
         with tempfile.TemporaryDirectory() as tree:
-            os.makedirs(os.path.join(tree, "verify/catalog"))
-            with open(os.path.join(tree, "verify/catalog/catalog.json"), "w") as handle:
+            os.makedirs(os.path.join(tree, "go/command/steward/catalog/bugs"))
+            with open(os.path.join(tree, "go/command/steward/catalog/bugs/catalog.json"), "w") as handle:
                 json.dump([{"number":1,"name":"good"},{"number":2,"name":"planted"}], handle)
-            with open(os.path.join(tree, "verify/catalog/check.sh"), "w") as handle:
+            with open(os.path.join(tree, "go/command/steward/catalog/bugs/check.sh"), "w") as handle:
                 handle.write('if [ "$2" = 1 ]; then echo "01 good: applies-and-fails-as-recorded"; else echo "02 planted: applies-but-failure-not-as-recorded"; exit 1; fi\n')
-            os.makedirs(os.path.join(tree, "compiler/native"))
+            os.makedirs(os.path.join(tree, "go/compiler/native"))
             with open(os.path.join(tree, "go.mod"), "w") as handle:
                 handle.write("module example.com/phase-probe\n\ngo 1.25\n")
-            with open(os.path.join(tree, "compiler/native/wasm_test.go"), "w") as handle:
+            with open(os.path.join(tree, "go/compiler/native/wasm_test.go"), "w") as handle:
                 handle.write('package native\nimport "testing"\nfunc TestWASI(t *testing.T) {\n\tfixtures := []string{\n\t\t"good", "planted",\n\t}\nfor _, fixture := range fixtures { t.Run(fixture, func(t *testing.T) { if fixture == "planted" { t.Fatal("planted unit failure") } }) }\n}\n')
             for phase in ("catalog", "wasi"):
                 out = tempfile.mkdtemp(dir=tree)
@@ -3663,7 +3664,7 @@ class PhaseUnitTests(unittest.TestCase):
                               (["passed"], ["cancelled"]), json.dumps(result[phase+"_units"], indent=1))
                 if phase == "wasi":
                     self.assertIn("TestWASI/planted", result["failure"]["detail"])
-                    self.assertIn("example.com/phase-probe/compiler/native TestWASI/planted",result["failed_tests"])
+                    self.assertIn("example.com/phase-probe/go/compiler/native TestWASI/planted",result["failed_tests"])
 
     def test_slot_cpu_quota(self):
         with mock.patch.object(run.os, "sched_getaffinity", return_value=set(range(8)), create=True), \
@@ -3736,7 +3737,7 @@ class CacheDrains(unittest.TestCase):
         shutil.rmtree(self.directory)
 
     def publisher(self):
-        directory = os.path.join(self.tree, "compiler/build_cache/cmd/buildcache-publish")
+        directory = os.path.join(self.tree, "go/compiler/build_cache/cmd/buildcache-publish")
         os.makedirs(directory)
         with open(os.path.join(directory, "main.go"), "w") as handle:
             handle.write("package main\nfunc main() {}\n")
@@ -3933,8 +3934,8 @@ class WASIUnits(unittest.TestCase):
     def tree(self, source):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
-        os.makedirs(os.path.join(directory.name, "compiler/native"))
-        with open(os.path.join(directory.name, "compiler/native/wasm_test.go"), "w") as handle:
+        os.makedirs(os.path.join(directory.name, "go/compiler/native"))
+        with open(os.path.join(directory.name, "go/compiler/native/wasm_test.go"), "w") as handle:
             handle.write(source)
         return directory.name
 
@@ -3987,7 +3988,7 @@ class WASIUnits(unittest.TestCase):
 class DarwinVet(unittest.TestCase):
     """The darwin vet (#gmrwkze): go vet of the darwin build on this Linux box, over the leg's packages and every
     darwin-only file's, so a darwin-only file that doesn't compile is red where it lands (add69cbc59 left
-    internal/apple/witness_test.go calling a moved function, and main landed green). These run go for real, in a module
+    go/internal/apple/witness_test.go calling a moved function, and main landed green). These run go for real, in a module
     of their own. Mutants, each red here: the darwin environment left off the vet; the darwin-only files read by name
     alone, or by build line alone, or testdata kept; the extra packages left out of the patterns; the inputs keyed by
     packages, never the darwin listing's directories; the darwin-only files left out of the inputs' names; a listing that
@@ -3999,17 +4000,17 @@ class DarwinVet(unittest.TestCase):
         self.tree = os.path.join(self.directory, "tree")
         self.sources = {
             "go.mod": "module " + run.module + "\n\ngo 1.24\n",
-            run.compilerDependenciesPath: json.dumps({"version": 1, "packages": {"internal/apple": ["command/adamic"]}}),
-            "command/adamic/main.go": "package main\n\nfunc main() {}\n",
-            "internal/apple/apple.go": "package apple\n\n// Resolve is what the darwin-only witness calls.\nfunc Resolve() int { return 1 }\n",
-            "internal/apple/witness_test.go": "//go:build darwin\n\npackage apple\n\nimport \"testing\"\n\nfunc TestWitness(t *testing.T) { _ = Resolve() }\n",
+            run.compilerDependenciesPath: json.dumps({"version": 1, "packages": {"go/internal/apple": ["go/command/adamic"]}}),
+            "go/command/adamic/main.go": "package main\n\nfunc main() {}\n",
+            "go/internal/apple/apple.go": "package apple\n\n// Resolve is what the darwin-only witness calls.\nfunc Resolve() int { return 1 }\n",
+            "go/internal/apple/witness_test.go": "//go:build darwin\n\npackage apple\n\nimport \"testing\"\n\nfunc TestWitness(t *testing.T) { _ = Resolve() }\n",
             # A darwin-only test outside the leg's closure, and a file every platform but darwin builds, in one package.
-            "internal/other/other.go": "package other\n",
-            "internal/other/moves_darwin_test.go": "package other\n\nimport \"testing\"\n\nfunc TestMoves(t *testing.T) {}\n",
-            "internal/other/lock_other.go": "//go:build !darwin\n\npackage other\n",
-            "internal/plain/plain.go": "package plain\n",
+            "go/internal/other/other.go": "package other\n",
+            "go/internal/other/moves_darwin_test.go": "package other\n\nimport \"testing\"\n\nfunc TestMoves(t *testing.T) {}\n",
+            "go/internal/other/lock_other.go": "//go:build !darwin\n\npackage other\n",
+            "go/internal/plain/plain.go": "package plain\n",
             # testdata is never a package, whatever its name says.
-            "internal/plain/testdata/x_darwin.go": "package x\n",
+            "go/internal/plain/testdata/x_darwin.go": "package x\n",
         }
         for name, source in self.sources.items():
             self.write(name, source)
@@ -4041,47 +4042,47 @@ class DarwinVet(unittest.TestCase):
 
     def test_darwin_only_files_are_found_by_name_and_by_build_line_never_in_testdata(self):
         self.assertEqual(run.darwinOnlyFiles(self.tree),
-                         ["internal/apple/witness_test.go", "internal/other/lock_other.go", "internal/other/moves_darwin_test.go"])
+                         ["go/internal/apple/witness_test.go", "go/internal/other/lock_other.go", "go/internal/other/moves_darwin_test.go"])
 
     def test_the_vet_takes_the_leg_its_compilers_and_each_darwin_only_package(self):
-        self.assertEqual(run.darwinVetPatterns(self.tree, self.tree), ["./internal/apple/...", "./command/adamic", "./internal/other"])
+        self.assertEqual(run.darwinVetPatterns(self.tree, self.tree), ["./go/internal/apple/...", "./go/command/adamic", "./go/internal/other"])
 
     def test_a_darwin_only_file_that_doesn_t_compile_is_red_naming_it_where_a_linux_vet_is_green(self):
         gate = self.vet()
         self.assertIsNone(gate.failure)
         self.assertEqual(gate.exits["darwin-vet"], 0)
         # add69cbc59's shape: the darwin-only test calls a name its package no longer holds.
-        self.write("internal/apple/witness_test.go", self.sources["internal/apple/witness_test.go"].replace("Resolve()", "native.ResolveTarget()"))
+        self.write("go/internal/apple/witness_test.go", self.sources["go/internal/apple/witness_test.go"].replace("Resolve()", "native.ResolveTarget()"))
         self.commit("the witness calls a moved function")
-        linux = realRun(["go", "vet", "./internal/apple/..."], cwd=self.tree, capture_output=True, text=True, env=dict(os.environ, GOFLAGS="-mod=mod"))
+        linux = realRun(["go", "vet", "./go/internal/apple/..."], cwd=self.tree, capture_output=True, text=True, env=dict(os.environ, GOFLAGS="-mod=mod"))
         self.assertEqual(linux.returncode, 0, linux.stderr)
         gate = self.vet()
         self.assertEqual(gate.exits["darwin-vet"], 1)
         self.assertEqual(gate.failure[0], "darwin-vet")
-        self.assertIn("internal/apple/witness_test.go:7", gate.failure[1])
+        self.assertIn("go/internal/apple/witness_test.go:7", gate.failure[1])
         self.assertIn("undefined: native", gate.failure[1])
 
     def test_a_darwin_only_test_outside_the_leg_that_doesn_t_compile_is_red(self):
-        self.write("internal/other/moves_darwin_test.go", self.sources["internal/other/moves_darwin_test.go"].replace("{}", "{ missing() }"))
+        self.write("go/internal/other/moves_darwin_test.go", self.sources["go/internal/other/moves_darwin_test.go"].replace("{}", "{ missing() }"))
         self.commit("a darwin-only test outside the leg breaks")
         gate = self.vet()
         self.assertEqual(gate.exits["darwin-vet"], 1)
-        self.assertIn("internal/other/moves_darwin_test.go", gate.failure[1])
+        self.assertIn("go/internal/other/moves_darwin_test.go", gate.failure[1])
 
     def test_the_inputs_cover_each_darwin_only_package_by_path_and_each_darwin_only_file_by_name(self):
         inputs = run.darwinVetInputs(self.tree, "", False, None)
         self.assertEqual(inputs["packages"], [])
         # A change to the darwin-only test outside the leg's closure moves the key, since its directory is a path the
-        # planner hashes by git ls-files -s; internal/plain, outside both, never does.
-        for path in (":(literal)internal/apple", ":(literal)command/adamic", ":(literal)internal/other", ":(literal)go.mod"):
+        # planner hashes by git ls-files -s; go/internal/plain, outside both, never does.
+        for path in (":(literal)go/internal/apple", ":(literal)go/command/adamic", ":(literal)go/internal/other", ":(literal)go.mod"):
             self.assertIn(path, inputs["paths"])
-        self.assertNotIn(":(literal)internal/plain", inputs["paths"])
+        self.assertNotIn(":(literal)go/internal/plain", inputs["paths"])
         self.assertNotIn(".", inputs["paths"])
         self.assertEqual(inputs["names"], run.darwinOnlyFiles(self.tree))
         # A darwin-only file added in a package the vet didn't take moves the key by its name, before its directory does.
-        self.write("internal/fresh/fresh_darwin.go", "package fresh\n")
+        self.write("go/internal/fresh/fresh_darwin.go", "package fresh\n")
         self.commit("a darwin-only file in a new package")
-        self.assertIn("internal/fresh/fresh_darwin.go", run.darwinVetInputs(self.tree, "", False, None)["names"])
+        self.assertIn("go/internal/fresh/fresh_darwin.go", run.darwinVetInputs(self.tree, "", False, None)["names"])
 
     def test_a_listing_that_can_t_be_computed_keys_on_the_whole_tree_and_the_phase_is_red(self):
         os.remove(os.path.join(self.tree, run.compilerDependenciesPath))
@@ -4093,7 +4094,7 @@ class DarwinVet(unittest.TestCase):
 
 
 class PhaseInputs(unittest.TestCase):
-    tree = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
+    tree = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../.."))
 
     def listing(self, full=False, inputs=False):
         command = [sys.executable, run.__file__, "--list-units", "--tree", self.tree]
@@ -4104,14 +4105,14 @@ class PhaseInputs(unittest.TestCase):
         return realRun(command, capture_output=True, text=True, check=True, timeout=90).stdout
 
     def test_plain_listing_is_byte_for_byte_the_base(self):
-        base = realRun(["git", "-C", self.tree, "show", "eef6f75d:cloud/fast-gate/run.py"],
+        base = realRun(["git", "-C", self.tree, "show", "eef6f75d:go/command/steward/policy/run.py"],
                        capture_output=True, text=True, check=True, timeout=10).stdout
         for full in (False, True):
             command = [sys.executable, "-", "--list-units", "--tree", self.tree]
             if full:
                 command.append("--full")
             expected = realRun(command, input=base, capture_output=True, text=True, check=True, timeout=90).stdout
-            # The determinism phase retired to internal/oracle's TestStage0EmitsDeterministically (#86znq4s), and stage 3's
+            # The determinism phase retired to go/tests/oracle's TestStage0EmitsDeterministically (#86znq4s), and stage 3's
             # to stage3/lane's tests (#4gp2ytz), and smoke to oracle's own units (#r8ghgkt): the lines the base lists that
             # this doesn't.
             expected = "".join(line for line in expected.splitlines(keepends=True)
@@ -4139,7 +4140,7 @@ class PhaseInputs(unittest.TestCase):
 
     def test_wasi_inputs_cover_inventory_and_command_working_directories(self):
         # Independently check the compiler's fixture inventory, not the provider's path list.
-        with open(os.path.join(self.tree, "compiler/native/wasm_test.go")) as handle:
+        with open(os.path.join(self.tree, "go/compiler/native/wasm_test.go")) as handle:
             source = handle.read()
         fixture = re.search(r'fixtures := \[\]string\{\s*"([^"]+)"', source)[1]
         self.assertIn(fixture, run.wasiFixtures(self.tree))
@@ -4148,15 +4149,15 @@ class PhaseInputs(unittest.TestCase):
             selectedUnits=lambda phase, names: [fixture],
             phaseUnits=lambda phase, names, planned, execute: commands.extend(planned))
         run.Gate.wasiSplit(gate, io.StringIO())
-        self.assertEqual(commands[0][-1], "./compiler/native")
+        self.assertEqual(commands[0][-1], "./go/compiler/native")
         inputs = run.phaseInputs(self.tree, "wasi " + fixture, True)["inputs"]
-        self.assertIn(run.module + "/compiler/native", inputs["packages"])
-        self.assertIn(run.module + "/command/adamic", inputs["packages"])
-        # go test's working directory is compiler/native, whose test resolves ../..
-        # to the repository for compiler/Node commands. Node reads hooks and fixture siblings.
+        self.assertIn(run.module + "/go/compiler/native", inputs["packages"])
+        self.assertIn(run.module + "/go/command/adamic", inputs["packages"])
+        # go test's working directory is go/compiler/native, whose test resolves ../..
+        # to the repository for go/compiler/Node commands. Node reads hooks and fixture siblings.
         for path in (fixture, os.path.dirname(fixture) + "/sibling.ts",
-                     "oracle/node.mjs", "oracle/adamic.mjs", "compiler/native/wasm/run.mjs",
-                     "compiler/native/wasm/request-abi.c", "internal/oracle/testdata/files/input.txt"):
+                     "go/tests/oracle/node/node.mjs", "go/tests/oracle/node/adamic.mjs", "go/compiler/native/wasm/run.mjs",
+                     "go/compiler/native/wasm/request-abi.c", "go/tests/oracle/testdata/files/input.txt"):
             self.assertTrue(self.covered(inputs, path), (path, inputs))
 
     def test_catalog_inputs_cover_inventory_patch_and_root_working_directory(self):
@@ -4167,8 +4168,8 @@ class PhaseInputs(unittest.TestCase):
         command = shlex.split(entry["command"])
         package = next(arg for arg in command if arg.startswith("./"))
         self.assertIn(run.module + package[1:], inputs["packages"])
-        for path in ("verify/catalog/check.sh", "verify/catalog/check.py", "verify/catalog/catalog.json",
-                     "verify/catalog/" + entry["patch"], entry["fixture"], package[2:] + "/testdata/input.a"):
+        for path in ("go/command/steward/catalog/bugs/check.sh", "go/command/steward/catalog/bugs/check.py", "go/command/steward/catalog/bugs/catalog.json",
+                     "go/command/steward/catalog/bugs/" + entry["patch"], entry["fixture"], package[2:] + "/testdata/input.a"):
             self.assertTrue(self.covered(inputs, path), (path, inputs))
 
     def test_only_catalog_apply_declares_it_reads_the_base(self):
@@ -4236,9 +4237,9 @@ class CoverageNames(unittest.TestCase):
             "README.md": "# probe\n",
             "tools/kept.py": "kept\n",
             "tools/gone.sh": "gone\n",
-            "cloud/fast-gate/compiler-dependencies.json": '{"version":1,"packages":{}}',
-            "cloud/fast-gate/unit-needs.json": '{"version":1,"units":[]}',
-            "cloud/fast-gate/executors.txt": "mode enforce\ninert *.md\ninert cloud/*\nbuild tools/*\n",
+            "go/command/steward/policy/compiler-dependencies.json": '{"version":1,"packages":{}}',
+            "go/command/steward/policy/unit-needs.json": '{"version":1,"units":[]}',
+            "go/command/steward/policy/executors.txt": "mode enforce\ninert *.md\ninert cloud/*\nbuild tools/*\n",
         }
         for name, source in sources.items():
             path = os.path.join(self.tree, name)
@@ -4266,7 +4267,7 @@ class CoverageNames(unittest.TestCase):
     def test_a_readme_alone_reduces_to_nothing(self):
         self.assertEqual(self.reduced(["README.md"]), [])
         # adamic's own map rules a README inert too, its ownership given as cover() gives it.
-        repository = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
+        repository = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../.."))
         self.assertEqual(run.coverageReduced(repository, repository, ["README.md"], ["README.md"]), [])
 
     def test_a_go_file_in_a_package_reduces_to_nothing(self):
@@ -4344,15 +4345,15 @@ class CoverageBounded(unittest.TestCase):
             "README.md": "# probe\n",
             "docs/guide.md": "# guide\n",
             "apple/README.md": "# apple\n",
-            "stage3/drivers/parser/evidence/probe.py": "print(1)\n",
+            "go/progress/drivers/parser/evidence/probe.py": "print(1)\n",
             # Files nothing reads (#cb8bpe7's wall 2): a log the map rules inert, a C source it rules inert, and a file no
             # rule names.
             "notes/counts.log": "6220\n",
             "notes/probe.c": "int probe;\n",
             "tools/unruled.txt": "x\n",
-            "cloud/fast-gate/compiler-dependencies.json": '{"version":1,"packages":{}}',
-            "cloud/fast-gate/unit-needs.json": '{"version":1,"units":[]}',
-            "cloud/fast-gate/executors.txt": "mode enforce\ndarwin apple/*\ninert *.md\ninert */evidence/*\ninert cloud/*\ninert notes/*\n",
+            "go/command/steward/policy/compiler-dependencies.json": '{"version":1,"packages":{}}',
+            "go/command/steward/policy/unit-needs.json": '{"version":1,"units":[]}',
+            "go/command/steward/policy/executors.txt": "mode enforce\ndarwin apple/*\ninert *.md\ninert */evidence/*\ninert cloud/*\ninert notes/*\n",
         }
         for name, source in sources.items():
             self.write(name, source)
@@ -4417,7 +4418,7 @@ class CoverageBounded(unittest.TestCase):
             "the workspace's go.work.sum": lambda: self.write("go.work.sum", "example.com/x v1.0.0 h1:x=\n"),
             "a nested module's source": lambda: self.write("sub/s.go", "package sub\n\nvar S = 1\n"),
             "a C source": lambda: self.write("c/x.c", "int x;\n"),
-            "a driver script": lambda: self.write("stage3/drivers/parser/evidence/probe.py", "print(2)\n"),
+            "a driver script": lambda: self.write("go/progress/drivers/parser/evidence/probe.py", "print(2)\n"),
         }
         for name, edit in states.items():
             with self.subTest(name):
@@ -4461,7 +4462,7 @@ class PhaseUnreadAgrees(unittest.TestCase):
     own files) equal on both: no phase key can move, so a lookup deciding it empty is no false green. For each regular file
     it doesn't name, some phase reads what the edit moved, so the lookup sends it to the compare (one that moved nothing is
     an over-read). The set is derived from the base phases' declared inputs (#gamwqs2), so every file a phase declares
-    reads as read: the Go state, a file in a package's directory (an embedded one among them), cloud/fast-gate, a
+    reads as read: the Go state, a file in a package's directory (an embedded one among them), go/command/steward/policy, a
     .gitattributes; and so is a file whose change selects a phase (an .a, a catalog patch's target) and an inert
     executable, since the set names plain files alone. An inert-ruled oracle fixture or runtime file reads as unread:
     oracle's own test units read them, and no phase has since the smoke phase retired (#r8ghgkt). Mutants, red here: the
@@ -4478,17 +4479,17 @@ class PhaseUnreadAgrees(unittest.TestCase):
         self.write("notes/gen.a", "a\n")
         self.write("notes/.gitattributes", "*.log text\n")
         self.write("notes/target.txt", "t\n")
-        self.write("verify/catalog/01-probe.patch", "--- a/notes/target.txt\n+++ b/notes/target.txt\n@@ -1 +1 @@\n-t\n+u\n")
-        self.write("internal/oracle/testdata/note.txt", "fixture\n")
-        self.write("oracle/note.txt", "runtime\n")
-        with open(os.path.join(self.tree, "cloud/fast-gate/executors.txt"), "a") as handle:
-            handle.write("inert internal/oracle/testdata/*\ninert oracle/*\n")
+        self.write("go/command/steward/catalog/bugs/01-probe.patch", "--- a/notes/target.txt\n+++ b/notes/target.txt\n@@ -1 +1 @@\n-t\n+u\n")
+        self.write("go/tests/oracle/testdata/note.txt", "fixture\n")
+        self.write("go/tests/oracle/node/note.txt", "runtime\n")
+        with open(os.path.join(self.tree, "go/command/steward/policy/executors.txt"), "a") as handle:
+            handle.write("inert go/tests/oracle/testdata/*\ninert go/tests/oracle/node/*\n")
         # An inert executable (Node's must on 426b75d6): the set names plain files alone, as the lookup decides them.
         self.write("notes/tool.log", "x\n")
         os.chmod(os.path.join(self.tree, "notes/tool.log"), 0o755)
         # The darwin leg's package, as adamic always holds it: darwin-vet (#gmrwkze) is a base phase, and a tree with no
         # leg lists no darwin closure, so it keys on the whole tree and nothing reads as unread.
-        self.write("internal/apple/apple.go", "package apple\n")
+        self.write("go/internal/apple/apple.go", "package apple\n")
         self.base = self.commit("phase shapes")
 
     def observed(self, change):
@@ -4524,10 +4525,10 @@ class PhaseUnreadAgrees(unittest.TestCase):
 
     def test_the_set_and_the_listing_agree(self):
         unread = run.phaseUnread(self.tree, self.tree)
-        for shaping in ("go.mod", "a/a.go", "notes/probe.c", "a/doc.md", "cloud/fast-gate/executors.txt", "notes/.gitattributes",
-                        "notes/gen.a", "notes/target.txt", "verify/catalog/01-probe.patch", "cohere", "notes/tool.log"):
+        for shaping in ("go.mod", "a/a.go", "notes/probe.c", "a/doc.md", "go/command/steward/policy/executors.txt", "notes/.gitattributes",
+                        "notes/gen.a", "notes/target.txt", "go/command/steward/catalog/bugs/01-probe.patch", "cohere", "notes/tool.log"):
             self.assertNotIn(shaping, unread)
-        self.assertTrue({"README.md", "docs/guide.md", "notes/counts.log", "internal/oracle/testdata/note.txt", "oracle/note.txt"} <= set(unread), unread)
+        self.assertTrue({"README.md", "docs/guide.md", "notes/counts.log", "go/tests/oracle/testdata/note.txt", "go/tests/oracle/node/note.txt"} <= set(unread), unread)
         tracked = [entry.split("\t", 1)[1] for entry in run.git(self.tree, "ls-files", "-s").splitlines() if entry.split(" ", 1)[0] in ("100644", "100755")]
         overRead = []
         for path in tracked:
@@ -4705,7 +4706,7 @@ class ListUnitsRefusal(unittest.TestCase):
         self.assertEqual(code, run.RefusalExit)
         self.assertEqual(said.count("\n"), 1)
         self.assertTrue(said.startswith("refused: compiler dependency census: undeclared compiler consumers: a/b_test.go. Declare each in "
-                                        "cloud/fast-gate/compiler-dependencies.json"), said)
+                                        "go/command/steward/policy/compiler-dependencies.json"), said)
 
     def test_any_other_error_is_still_a_crash(self):
         with self.assertRaises(ValueError):
@@ -4722,9 +4723,9 @@ class CensusLaunchers(unittest.TestCase):
     computed executable read as no launch (exec.Command(compilerPath()) passes)."""
 
     launcher = 'package launch\n\nimport "os/exec"\n\nfunc run() error {\n\treturn %s.Run()\n}\n'
-    # The same launcher launching through compiler/toolchain alone, as the house's code does: no os/exec import, so a
+    # The same launcher launching through go/compiler/toolchain alone, as the house's code does: no os/exec import, so a
     # file the census read only when marked was never read (Keys' finding on #ry3pfc6).
-    toolchainLauncher = 'package launch\n\nimport "github.com/system-inc/adamic/compiler/toolchain"\n\nfunc run() error {\n\treturn %s.Run()\n}\n'
+    toolchainLauncher = 'package launch\n\nimport "github.com/system-inc/adamic/go/compiler/toolchain"\n\nfunc run() error {\n\treturn %s.Run()\n}\n'
     # Every other road a launch takes, its packages imported as a launcher would.
     roadsLauncher = 'package launch\n\nimport (\n\t"os"\n\t"os/exec"\n\t"syscall"\n\n\t"golang.org/x/sys/unix"\n)\n\nfunc run() error {\n\t%s\n\treturn nil\n}\n'
 
@@ -4734,22 +4735,22 @@ class CensusLaunchers(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             tree, tools = os.path.join(root, "tree"), os.path.join(root, "tools")
             os.makedirs(os.path.join(tree, "tool/launch"))
-            os.makedirs(os.path.join(tools, "cloud/fast-gate"))
+            os.makedirs(os.path.join(tools, "go/command/steward/policy"))
             with open(os.path.join(tree, "tool/launch/launch_test.go"), "w") as handle:
                 handle.write(source)
             for path, text in (files or {}).items():
                 os.makedirs(os.path.dirname(os.path.join(tree, path)), exist_ok=True)
                 with open(os.path.join(tree, path), "w") as handle:
                     handle.write(text)
-            with open(os.path.join(tools, "cloud/fast-gate/compiler-dependencies.json"), "w") as handle:
+            with open(os.path.join(tools, "go/command/steward/policy/compiler-dependencies.json"), "w") as handle:
                 json.dump({"version": 1, "packages": packages or {}, "drivers": {}, "launchers": launchers}, handle)
-            with open(os.path.join(tools, "cloud/fast-gate/executors.txt"), "w") as handle:
+            with open(os.path.join(tools, "go/command/steward/policy/executors.txt"), "w") as handle:
                 handle.write(executors)
             realRun(["git", "init", "-q", tree], check=True)
             realRun(["git", "-C", tree, "add", "."], check=True)
             gate = types.SimpleNamespace(arguments=types.SimpleNamespace(tree=tree, tools=tools), result={},
                                          git=lambda directory, *arguments: realRun(["git", "-C", directory] + list(arguments), capture_output=True, text=True, check=True).stdout.strip())
-            directories = {"tool/launch", "compiler/load"} | {os.path.dirname(path) for path in (files or {})}
+            directories = {"tool/launch", "go/compiler/load"} | {os.path.dirname(path) for path in (files or {})}
             run.Gate.compilerDependencies(gate, directories, ["tool/launch/launch_test.go"] if changed is None else changed)
             return gate.result
 
@@ -4810,23 +4811,23 @@ class CensusLaunchers(unittest.TestCase):
         self.refused(self.launcher.replace('import "os/exec"', 'import (\n\t"os/exec"\n\t_ "syscall"\n)') % 'exec.Command("node")', "imports syscall as _")
 
     # A house package that launches (an os/exec import), one that only imports it, and one that launches nothing.
-    helper = {"internal/helper/helper.go": 'package helper\n\nimport "os/exec"\n\ntype Plain struct{ Name string }\n\ntype Runner struct{}\n\nfunc (r *Runner) Run() {}\n\nconst Limit = 1\n\nvar Hook = Build\n\nfunc Build() error {\n\treturn exec.Command("go", "build").Run()\n}\n\nfunc Exports() {}\n',
-              "internal/helper/helper_test.go": 'package helper\n',
-              "internal/wrapper/wrapper.go": 'package wrapper\n\nimport "github.com/system-inc/adamic/internal/helper"\n\nfunc Wrap() error {\n\treturn helper.Build()\n}\n',
-              "internal/quiet/quiet.go": 'package quiet\n\nimport "os"\n\nfunc Read() {\n\tos.ReadFile("x")\n}\n'}
-    houseLauncher = 'package launch\n\nimport (\n\t"os/exec"\n\n\t%s"github.com/system-inc/adamic/internal/%s"\n)\n\nfunc run() error {\n\t%s\n\treturn exec.Command("node").Run()\n}\n'
+    helper = {"go/internal/helper/helper.go": 'package helper\n\nimport "os/exec"\n\ntype Plain struct{ Name string }\n\ntype Runner struct{}\n\nfunc (r *Runner) Run() {}\n\nconst Limit = 1\n\nvar Hook = Build\n\nfunc Build() error {\n\treturn exec.Command("go", "build").Run()\n}\n\nfunc Exports() {}\n',
+              "go/internal/helper/helper_test.go": 'package helper\n',
+              "go/internal/wrapper/wrapper.go": 'package wrapper\n\nimport "github.com/system-inc/adamic/go/internal/helper"\n\nfunc Wrap() error {\n\treturn helper.Build()\n}\n',
+              "go/internal/quiet/quiet.go": 'package quiet\n\nimport "os"\n\nfunc Read() {\n\tos.ReadFile("x")\n}\n'}
+    houseLauncher = 'package launch\n\nimport (\n\t"os/exec"\n\n\t%s"github.com/system-inc/adamic/go/internal/%s"\n)\n\nfunc run() error {\n\t%s\n\treturn exec.Command("node").Run()\n}\n'
 
-    def allowLine(self, function, launcher="tool/launch", package="internal/helper", why="its runs traced on J-abc1234"):
+    def allowLine(self, function, launcher="tool/launch", package="go/internal/helper", why="its runs traced on J-abc1234"):
         return "# allow-launch: %s %s.%s: %s\n" % (launcher, package, function, why)
 
     def test_a_house_package_that_launches_is_refused_without_its_allow(self):
         # Mutants: the house import read as no launch (the helper passes), and the launch read only directly (the wrapper,
         # which launches through helper, passes).
-        self.refused(self.houseLauncher % ("", "helper", "helper.Build()"), "imports internal/helper, which launches (internal/helper/helper.go imports os/exec)")
-        self.refused(self.houseLauncher % ("", "wrapper", "wrapper.Wrap()"), "imports internal/wrapper, which launches (internal/wrapper/wrapper.go imports internal/helper, where internal/helper/helper.go imports os/exec)")
+        self.refused(self.houseLauncher % ("", "helper", "helper.Build()"), "imports go/internal/helper, which launches (go/internal/helper/helper.go imports os/exec)")
+        self.refused(self.houseLauncher % ("", "wrapper", "wrapper.Wrap()"), "imports go/internal/wrapper, which launches (go/internal/wrapper/wrapper.go imports go/internal/helper, where go/internal/helper/helper.go imports os/exec)")
         # One that launches nothing is no launch, and neither are its test files.
         self.census(self.houseLauncher % ("", "quiet", "quiet.Read()"), self.declared, self.helper)
-        self.refused(self.houseLauncher % ("", "absent", "absent.Read()"), "imports internal/absent, which launches (internal/absent isn't in this tree)")
+        self.refused(self.houseLauncher % ("", "absent", "absent.Read()"), "imports go/internal/absent, which launches (go/internal/absent isn't in this tree)")
 
     def refusedWith(self, source, reason, executors, files=None, changed=None):
         with self.assertRaises(run.ChangeRefusal, msg=source) as raised:
@@ -4847,17 +4848,17 @@ class CensusLaunchers(unittest.TestCase):
         allows = self.allowLine("Build")
         self.census(self.houseLauncher % ("", "helper", "_ = helper.Plain{Name: \"x\"}; _ = helper.Limit; helper.Build()"), self.declared, self.helper, allows)
         self.census(self.houseLauncher % ("built ", "helper", "built.Build()"), self.declared, self.helper, allows)
-        for call, named in (("helper.Exports()", "internal/helper.Exports"), ("_ = helper.Hook", "internal/helper.Hook"),
-                            ("_ = &helper.Runner{}", "internal/helper.Runner"), ("other := helper.Exports; other()", "internal/helper.Exports")):
+        for call, named in (("helper.Exports()", "go/internal/helper.Exports"), ("_ = helper.Hook", "go/internal/helper.Hook"),
+                            ("_ = &helper.Runner{}", "go/internal/helper.Runner"), ("other := helper.Exports; other()", "go/internal/helper.Exports")):
             self.refusedWith(self.houseLauncher % ("", "helper", call), "names %s, and no allow-launch line names it for tool/launch" % named, allows)
-        self.refusedWith(self.houseLauncher % ("bc ", "helper", "bc.Exports()"), "names internal/helper.Exports", allows)
-        self.refusedWith(self.houseLauncher % ("", "helper", "helper.Missing()"), "names helper.Missing, which internal/helper doesn't declare", allows)
-        self.refusedWith(self.houseLauncher % (". ", "helper", "Build()"), "imports github.com/system-inc/adamic/internal/helper as .", allows)
+        self.refusedWith(self.houseLauncher % ("bc ", "helper", "bc.Exports()"), "names go/internal/helper.Exports", allows)
+        self.refusedWith(self.houseLauncher % ("", "helper", "helper.Missing()"), "names helper.Missing, which go/internal/helper doesn't declare", allows)
+        self.refusedWith(self.houseLauncher % (". ", "helper", "Build()"), "imports github.com/system-inc/adamic/go/internal/helper as .", allows)
 
     def test_an_allow_is_one_function_with_its_trace_or_the_tools_are_bad(self):
         # A glob, a package alone, or a why naming no trace job raises, never read loosely. Mutant: the job check dropped.
-        for line in (self.allowLine("*"), "# allow-launch: tool/launch internal/*.Build: J-abc1234\n",
-                     "# allow-launch: tool/launch internal/helper: J-abc1234\n", self.allowLine("Build", why="traced"),
+        for line in (self.allowLine("*"), "# allow-launch: tool/launch go/internal/*.Build: J-abc1234\n",
+                     "# allow-launch: tool/launch go/internal/helper: J-abc1234\n", self.allowLine("Build", why="traced"),
                      self.allowLine("Build") + self.allowLine("Build")):
             with self.assertRaises(ValueError, msg=line) as raised:
                 self.census(self.houseLauncher % ("", "helper", "helper.Build()"), self.declared, self.helper, line)
@@ -4869,12 +4870,12 @@ class CensusLaunchers(unittest.TestCase):
         # answer the census for what lane launches. Mutant: any packages entry exempting its package (the computed launch
         # passes, and so does the undeclared one).
         computed = self.launcher % "exec.Command(compilerPath())"
-        self.census(computed, self.declared, self.helper, packages={"tool/launch": ["compiler/load"]})
+        self.census(computed, self.declared, self.helper, packages={"tool/launch": ["go/compiler/load"]})
         with self.assertRaises(run.ChangeRefusal) as raised:
-            self.census(computed, self.declared, self.helper, packages={"tool/launch": ["internal/quiet"]})
+            self.census(computed, self.declared, self.helper, packages={"tool/launch": ["go/internal/quiet"]})
         self.assertIn("refused at line 6: launches a computed executable, exec.Command(compilerPath())", str(raised.exception))
         with self.assertRaises(run.ChangeRefusal) as raised:
-            self.census(self.launcher % 'exec.Command("node")', {}, self.helper, packages={"tool/launch": ["internal/quiet"]})
+            self.census(self.launcher % 'exec.Command("node")', {}, self.helper, packages={"tool/launch": ["go/internal/quiet"]})
         self.assertIn("undeclared compiler consumers: tool/launch/launch_test.go", str(raised.exception))
 
     def test_a_launchers_tree_is_exact_places_each_citing_its_trace(self):
@@ -4883,7 +4884,7 @@ class CensusLaunchers(unittest.TestCase):
         # the citation unchecked, and the compiler names unread (go passes).
         source = self.launcher % 'exec.Command("node")'
         good = [{"place": "/usr/lib/git-core/git-upload-pack", "trace": "J-5bejz3b"},
-                {"place": "stage3/typescript/node_modules/@esbuild/linux-x64/bin/esbuild", "trace": "J-crks9vh"}]
+                {"place": "adamic/language/typescript/node_modules/@esbuild/linux-x64/bin/esbuild", "trace": "J-crks9vh"}]
         self.census(source, {"tool/launch": dict(self.declared["tool/launch"], tree=good)}, self.helper)
         for tree, reason in ((["sh"], "is {\"place\", \"trace\"}"), ([{"place": "sh", "trace": "J-5bejz3b"}], "is no exact place"),
                              ([{"place": "/usr/bin/*", "trace": "J-5bejz3b"}], "is no exact place"),
@@ -4905,29 +4906,29 @@ class CensusLaunchers(unittest.TestCase):
 
     def test_the_gate_tools_own_allows_read(self):
         # The tools' own lines parse as one launcher, package and function each, so a bad one never reaches a gate.
-        tools = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(run.__file__))))
+        tools = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(run.__file__))))))
         allows = run.launchAllows(tools)
-        self.assertEqual(sorted(allows.get(("stage3/lane/adapted_tree", "compiler/build_cache"), {})), ["LeanProductOf", "PinnedGit", "Tool"])
-        self.assertEqual(sorted(allows.get(("stage3/lane", "stage3/lane/adapted_tree"), {})), ["Product"])
+        self.assertEqual(sorted(allows.get(("go/progress/adapted_tree", "go/compiler/build_cache"), {})), ["LeanProductOf", "PinnedGit", "Tool"])
+        self.assertEqual(sorted(allows.get(("go/progress/lane", "go/progress/adapted_tree"), {})), ["Product"])
 
     def test_a_dead_allow_is_the_changes_when_it_touches_the_launcher(self):
         # An allow naming a package the launcher doesn't import, a function it doesn't call, or a launcher the map doesn't
         # declare is dead: the change's red when it touched the launcher's own files, else named on the base, a map edit
         # included. Mutants: references never gathered (every allow reads dead), and every dead line read the change's.
-        allows = self.allowLine("Build") + self.allowLine("Exports") + self.allowLine("Build", package="internal/quiet") + self.allowLine("Build", launcher="tool/other")
+        allows = self.allowLine("Build") + self.allowLine("Exports") + self.allowLine("Build", package="go/internal/quiet") + self.allowLine("Build", launcher="tool/other")
         source = self.houseLauncher % ("", "helper", "helper.Build()")
-        self.refusedWith(source, "dead allow-launch lines: executors.txt:2, allow-launch tool/launch internal/helper.Exports: no file of tool/launch names it", allows)
-        result = self.census(source, self.declared, self.helper, allows, changed=["internal/quiet/quiet.go", "cloud/fast-gate/compiler-dependencies.json"])
+        self.refusedWith(source, "dead allow-launch lines: executors.txt:2, allow-launch tool/launch go/internal/helper.Exports: no file of tool/launch names it", allows)
+        result = self.census(source, self.declared, self.helper, allows, changed=["go/internal/quiet/quiet.go", "go/command/steward/policy/compiler-dependencies.json"])
         self.assertEqual(result.get("launch_allows_dead_on_base"), [
-            "executors.txt:2, allow-launch tool/launch internal/helper.Exports: no file of tool/launch names it",
-            "executors.txt:3, allow-launch tool/launch internal/quiet.Build: no file of tool/launch names it",
-            "executors.txt:4, allow-launch tool/other internal/helper.Build: tool/other isn't a declared launcher"])
+            "executors.txt:2, allow-launch tool/launch go/internal/helper.Exports: no file of tool/launch names it",
+            "executors.txt:3, allow-launch tool/launch go/internal/quiet.Build: no file of tool/launch names it",
+            "executors.txt:4, allow-launch tool/other go/internal/helper.Build: tool/other isn't a declared launcher"])
 
     def test_an_allow_for_a_package_the_tree_lacks_is_no_dead_line(self):
         # The tools line holds a renamed package's allow lines under both names while a branch renaming it is in flight; the
         # old name's lines name a package the branch's tree doesn't hold, which allows nothing and is nobody's dead line.
         # Mutant: the check for the package's directory dropped (the old name's line is read dead, the change's).
-        allows = self.allowLine("Build") + self.allowLine("Build", package="internal/gone")
+        allows = self.allowLine("Build") + self.allowLine("Build", package="go/internal/gone")
         source = self.houseLauncher % ("", "helper", "helper.Build()")
         result = self.census(source, self.declared, self.helper, allows)
         self.assertNotIn("launch_allows_dead_on_base", result)
@@ -4937,27 +4938,27 @@ class CensusLaunchers(unittest.TestCase):
         self.census(source, self.declared)
 
     def test_cohere_harness_commands_are_no_reference_to_the_compiler(self):
-        # Cohere's finding on #1byp10f: command/adamic matched cohere's cmd/adamic_<name> commands by prefix, so a launcher
+        # Cohere's finding on #1byp10f: go/command/adamic matched cohere's cmd/adamic_<name> commands by prefix, so a launcher
         # running one was refused as running the compiler. The bound keeps every real reference. Mutant: the bare prefix
         # (the harness command refused).
         self.census(self.launcher % 'exec.Command("go", "run", "./cmd/adamic_path", "x")', self.declared)
         self.census(self.launcher % 'exec.Command("go", "build", "github.com/system-inc/cohere/cmd/adamic_helper_oracle")', self.declared)
-        for reference in ('"./command/adamic"', '"github.com/system-inc/adamic/command/adamic/internal"', '"go run ./command/adamic c x.ts"',
-                          'path := "command/adamic"', 'x := `command/adamic`', "// command/adamic\n"):
+        for reference in ('"./go/command/adamic"', '"github.com/system-inc/adamic/go/command/adamic/internal"', '"go run ./go/command/adamic c x.ts"',
+                          'path := "go/command/adamic"', 'x := `go/command/adamic`', "// go/command/adamic\n"):
             self.assertIsNotNone(run.compilerMarker.search(reference), reference)
-        self.refused(self.launcher % 'exec.Command("go", "run", "./command/adamic", "c", "x.ts")', "references the compiler (command/adamic)")
+        self.refused(self.launcher % 'exec.Command("go", "run", "./go/command/adamic", "c", "x.ts")', "references the compiler (go/command/adamic)")
 
     def test_another_command_or_a_possessive_is_no_reference_to_the_compiler(self):
-        # Seats' tables on #8v9f77x and #mgvwehq: parallel.go:5 names command/adamic_gate/parallelcensus and repowalk.go:6
-        # says command/adamic's, and the bound at a word character took both for the compiler. Mutant: the old bound
+        # Seats' tables on #8v9f77x and #mgvwehq: parallel.go:5 names go/command/adamic_gate/parallelcensus and repowalk.go:6
+        # says go/command/adamic's, and the bound at a word character took both for the compiler. Mutant: the old bound
         # (?![A-Za-z0-9_]) back, both refused.
-        for text in ("// command/adamic_gate/parallelcensus reads this\n", "// command/adamic's walk\n", '"command/adamic_gate"'):
+        for text in ("// go/command/adamic_gate/parallelcensus reads this\n", "// go/command/adamic's walk\n", '"go/command/adamic_gate"'):
             self.assertIsNone(run.compilerMarker.search(text), text)
         # Every launch spelling still names it (Adamic Loom's must on #r2a9vd4): a backslash in a Go string holding
         # generated source, a shell's ' and ;, a newline, as the old bound read them. Mutant: the lookahead
         # (?=["`/\s]|$), the backslash, the quote and the semicolon missed.
-        for reference in ("// go run ./command/adamic\n", "command/adamic", '"./command/adamic"', "x := `./command/adamic`",
-                          '"go run ./command/adamic\\nx"', '"./command/adamic\\"', "sh -c 'go run ./command/adamic'", "go run ./command/adamic; echo"):
+        for reference in ("// go run ./go/command/adamic\n", "go/command/adamic", '"./go/command/adamic"', "x := `./go/command/adamic`",
+                          '"go run ./go/command/adamic\\nx"', '"./go/command/adamic\\"', "sh -c 'go run ./go/command/adamic'", "go run ./go/command/adamic; echo"):
             self.assertIsNotNone(run.compilerMarker.search(reference), reference)
 
     def test_a_launcher_that_runs_the_compiler_is_refused(self):
@@ -5026,9 +5027,9 @@ class CensusMemoryFloors(unittest.TestCase):
     comments unstripped; the touched reader named, never refused; the floor-lowering compare skipped; a missing table
     or a floor of 0 read as no floors."""
 
-    reader = ('package json\n\nimport (\n\t"testing"\n\n\t"github.com/system-inc/adamic/testing/test_guard"\n)\n\n'
+    reader = ('package json\n\nimport (\n\t"testing"\n\n\t"github.com/system-inc/adamic/go/tests/helpers/test_guard"\n)\n\n'
               'func TestBudget(t *testing.T) {\n\tif limit, ok := test_guard.MemoryLimit(); ok {\n\t\tt.Log(limit)\n\t}\n}\n')
-    needs = "cloud/fast-gate/unit-needs.json"
+    needs = "go/command/steward/policy/unit-needs.json"
 
     def census(self, files, floors=None, changed=None, edits=None):
         """memoryFloors over a tree of files, the gate tools' table giving floors (none: no table), changed defaulting
@@ -5063,8 +5064,8 @@ class CensusMemoryFloors(unittest.TestCase):
         with self.assertRaises(run.MemoryFloorRefusal) as raised:
             self.census({"stage1/cohere/fresh/budget_test.go": self.reader}, {"stage1/cohere/json": 8192})
         self.assertEqual(str(raised.exception), "memory floor census: stage1/cohere/fresh/budget_test.go reads its memory limit (test_guard.MemoryLimit) "
-                                                "and stage1/cohere/fresh declares no memoryMegabytes in cloud/fast-gate/unit-needs.json")
-        self.assertIn("cloud/fast-gate/unit-needs.json, its package with the memoryMegabytes", raised.exception.hint())
+                                                "and stage1/cohere/fresh declares no memoryMegabytes in go/command/steward/policy/unit-needs.json")
+        self.assertIn("go/command/steward/policy/unit-needs.json, its package with the memoryMegabytes", raised.exception.hint())
         self.assertNotIn("compiler-dependencies.json", raised.exception.hint())
 
     def test_a_reader_with_a_floor_passes(self):
@@ -5074,8 +5075,8 @@ class CensusMemoryFloors(unittest.TestCase):
     def test_an_aliased_import_is_followed(self):
         """A reader that imports test_guard under an alias, in a block or on one line, still refuses."""
         block = self.reader.replace('\t"github.com', '\ttg "github.com').replace("test_guard.MemoryLimit()", "tg.MemoryLimit()")
-        line = block.replace('import (\n\t"testing"\n\n\ttg "github.com/system-inc/adamic/testing/test_guard"\n)',
-                             'import "testing"\nimport tg "github.com/system-inc/adamic/testing/test_guard"')
+        line = block.replace('import (\n\t"testing"\n\n\ttg "github.com/system-inc/adamic/go/tests/helpers/test_guard"\n)',
+                             'import "testing"\nimport tg "github.com/system-inc/adamic/go/tests/helpers/test_guard"')
         self.assertNotEqual(line, block)
         for source in (block, line):
             self.assertIn("stage1/cohere/fresh declares no memoryMegabytes", self.refused({"stage1/cohere/fresh/budget_test.go": source}), source)
@@ -5099,9 +5100,9 @@ class CensusMemoryFloors(unittest.TestCase):
         self.assertEqual(result, {"memory_readers_undeclared_on_base": ["stage1/cohere/fresh/budget_test.go"]})
 
     def test_test_guard_itself_is_exempt(self):
-        """testing/test_guard's own files calling MemoryLimit are the reading, never a reader of it."""
-        files = {"testing/test_guard/memory.go": "package test_guard\n\nfunc MemoryLimit() (int64, bool) { return 0, false }\n\nfunc share() { MemoryLimit() }\n",
-                 "testing/test_guard/memory_test.go": self.reader.replace("package json", "package test_guard_test")}
+        """go/tests/helpers/test_guard's own files calling MemoryLimit are the reading, never a reader of it."""
+        files = {"go/tests/helpers/test_guard/memory.go": "package test_guard\n\nfunc MemoryLimit() (int64, bool) { return 0, false }\n\nfunc share() { MemoryLimit() }\n",
+                 "go/tests/helpers/test_guard/memory_test.go": self.reader.replace("package json", "package test_guard_test")}
         self.assertEqual(self.census(files, {}), {})
 
     def test_a_change_lowering_or_removing_a_readers_floor_refuses(self):
@@ -5112,9 +5113,9 @@ class CensusMemoryFloors(unittest.TestCase):
         base = {"stage1/cohere/json/memory_budget_test.go": self.reader, self.needs: table({"stage1/cohere/json": 8192})}
         floors = {"stage1/cohere/json": 8192}
         self.assertIn("stage1/cohere/json reads its memory limit (test_guard.MemoryLimit) and this change lowers its memoryMegabytes to 4096 in "
-                      "cloud/fast-gate/unit-needs.json (8192 on the base)", self.refused(base, floors, edits={self.needs: table({"stage1/cohere/json": 4096})}))
+                      "go/command/steward/policy/unit-needs.json (8192 on the base)", self.refused(base, floors, edits={self.needs: table({"stage1/cohere/json": 4096})}))
         self.assertIn("stage1/cohere/json reads its memory limit (test_guard.MemoryLimit) and this change removes its memoryMegabytes in "
-                      "cloud/fast-gate/unit-needs.json (8192 on the base)", self.refused(base, floors, edits={self.needs: table({})}))
+                      "go/command/steward/policy/unit-needs.json (8192 on the base)", self.refused(base, floors, edits={self.needs: table({})}))
         self.assertEqual(self.census(base, floors, edits={self.needs: table({"stage1/cohere/json": 16384})}), {})
         self.assertEqual(self.census({"stage1/cohere/json/memory_budget_test.go": self.reader, "stage1/other/other.go": "package other\n"}, floors,
                                      edits={self.needs: table({"stage1/cohere/json": 4096})}), {})
@@ -5152,14 +5153,14 @@ class FastCheck(unittest.TestCase):
             "go.mod": "module " + run.module + "\n\ngo 1.24\n",
             "a/a.go": "package a\n",
             "README.md": "# probe\n",
-            "internal/apple/apple.go": "package apple\n",
+            "go/internal/apple/apple.go": "package apple\n",
             # A declared launcher, so the tools literal it gains passes the compiler census and reaches the tools check.
             "probe/probe.go": "package probe\n",
             run.compilerDependenciesPath: json.dumps({"version": 1, "packages": {}, "launchers": {
                 "probe": {"runs": ["go", "wasmtime", "wasmer"], "why": "the fast check's tools probe, never adamic"}}}),
-            "cloud/fast-gate/unit-needs.json": '{"version":1,"units":[]}',
-            "cloud/fast-gate/executors.txt": "mode enforce\ndarwin internal/apple/*\nbuild go.*\ninert *.md\ninert cloud/*\n",
-            "cloud/fast-gate/tools.txt": "# declared tools\ngo\tall\tcommand -v go\n",
+            "go/command/steward/policy/unit-needs.json": '{"version":1,"units":[]}',
+            "go/command/steward/policy/executors.txt": "mode enforce\ndarwin go/internal/apple/*\nbuild go.*\ninert *.md\ninert cloud/*\n",
+            "go/command/steward/policy/tools.txt": "# declared tools\ngo\tall\tcommand -v go\n",
         }
         for name, source in sources.items():
             self.write(name, source)
@@ -5235,7 +5236,7 @@ class FastCheck(unittest.TestCase):
         self.assertEqual(code, run.RefusalExit, stderr)
         self.assertEqual(stdout, self.units())
         self.assertEqual(stderr, "refused: coverage: no gate covers 1 changed path: stray/unruled.txt\n"
-                                 "tools: probe/probe.go:6 runs wasmtime, which cloud/fast-gate/tools.txt doesn't declare\n")
+                                 "tools: probe/probe.go:6 runs wasmtime, which go/command/steward/policy/tools.txt doesn't declare\n")
         self.assertEqual(verdict["darwinVet"], "unneeded")
 
     def test_a_reads_comment_its_key_doesnt_hold_is_refused_at_reads_once_the_guard_is_on(self):
@@ -5247,21 +5248,21 @@ class FastCheck(unittest.TestCase):
         for guarded in (False, True):
             with self.subTest(guarded=guarded):
                 # The setUp base's executors.txt names no guard; the guarded base adds the line to it.
-                base = self.change({"cloud/fast-gate/executors.txt": "mode guard-reads\nmode enforce\ndarwin internal/apple/*\nbuild go.*\n"
+                base = self.change({"go/command/steward/policy/executors.txt": "mode guard-reads\nmode enforce\ndarwin go/internal/apple/*\nbuild go.*\n"
                                                                     "inert *.md\ninert cloud/*\n"}) if guarded else self.base
                 code, stdout, stderr, verdict = self.checked(self.change(comment, on=base), base=base)
                 self.assertEqual(stdout, self.units())
                 if guarded:
                     self.assertEqual(code, run.RefusalExit, stderr)
                     self.assertEqual(stderr, "refused: reads: a/a_test.go:3 reads README.md, which a's key doesn't hold: add `reads a README.md` "
-                                             "to the tools line's cloud/fast-gate/executors.txt (Keys or Judge adds it there; it isn't the change's to add)\n")
+                                             "to the tools line's go/command/steward/policy/executors.txt (Keys or Judge adds it there; it isn't the change's to add)\n")
                     self.assertIn("reads", verdict["seconds"])
                 else:
                     self.assertEqual((code, stderr), (0, ""))
                     self.assertNotIn("reads", verdict["seconds"])
 
     def test_a_reads_guard_that_cant_list_is_the_checks_cant_run_never_a_refusal(self):
-        base = self.change({"cloud/fast-gate/executors.txt": "mode guard-reads\nmode enforce\nbuild go.*\ninert *.md\ninert cloud/*\n"})
+        base = self.change({"go/command/steward/policy/executors.txt": "mode guard-reads\nmode enforce\nbuild go.*\ninert *.md\ninert cloud/*\n"})
         sha = self.change({"a/a_test.go": "package a\n"}, on=base)
         with mock.patch.object(run, "readsGuardFindings", side_effect=ValueError("go list of the tree's packages failed")):
             code, stdout, stderr, verdict = self.checked(sha, base=base)
@@ -5270,7 +5271,7 @@ class FastCheck(unittest.TestCase):
 
     def test_an_apple_change_with_no_leg_record_is_never_refused_and_asks_for_the_vet(self):
         # No darwin-legs record exists, and none can at submit: the miss is the line's darwinRecordMissing park (#ycqnr4b).
-        sha = self.change({"internal/apple/apple.go": "package apple\n\n// Edited is the change.\nconst Edited = 1\n"})
+        sha = self.change({"go/internal/apple/apple.go": "package apple\n\n// Edited is the change.\nconst Edited = 1\n"})
         with mock.patch.object(run, "darwinLegVerdict", wraps=run.darwinLegVerdict) as verdictRead, \
                 mock.patch.object(run, "darwinPathsDigest", wraps=run.darwinPathsDigest) as digest:
             code, stdout, stderr, verdict = self.checked(sha)
@@ -5291,10 +5292,10 @@ class FastCheck(unittest.TestCase):
                 self.assertEqual(verdict["darwinVet"], "unneeded")
 
     def test_a_root_module_file_or_a_listing_that_can_t_be_computed_needs_the_vet(self):
-        self.assertTrue(run.darwinVetMeets({"paths": [":(literal)internal/apple"], "names": []}, ["go.sum"]))
+        self.assertTrue(run.darwinVetMeets({"paths": [":(literal)go/internal/apple"], "names": []}, ["go.sum"]))
         self.assertTrue(run.darwinVetMeets({"paths": ["."], "names": []}, ["README.md"]))
-        self.assertTrue(run.darwinVetMeets({"paths": [":(literal)internal/apple"], "names": ["x/y_darwin.go"]}, ["x/y_darwin.go"]))
-        self.assertFalse(run.darwinVetMeets({"paths": [":(literal)internal/apple"], "names": []}, ["internal/applesauce/x.go"]))
+        self.assertTrue(run.darwinVetMeets({"paths": [":(literal)go/internal/apple"], "names": ["x/y_darwin.go"]}, ["x/y_darwin.go"]))
+        self.assertFalse(run.darwinVetMeets({"paths": [":(literal)go/internal/apple"], "names": []}, ["go/internal/applesauce/x.go"]))
         code, stdout, stderr, verdict = self.checked(self.change({"go.mod": "module " + run.module + "\n\ngo 1.24\n\n// edited\n"}))
         self.assertEqual((code, stderr), (0, ""))
         self.assertEqual(verdict["darwinVet"], "needed")
@@ -5324,9 +5325,9 @@ class FastCheck(unittest.TestCase):
 
     def test_an_uncovered_path_under_a_map_in_report_mode_passes(self):
         # M4: report mode records uncovered paths without failing, until the rulings are in (executorMap).
-        with open(os.path.join(self.tree, "cloud/fast-gate/executors.txt")) as handle:
+        with open(os.path.join(self.tree, "go/command/steward/policy/executors.txt")) as handle:
             rules = handle.read()
-        self.write("cloud/fast-gate/executors.txt", rules.replace("mode enforce\n", "mode report\n"))
+        self.write("go/command/steward/policy/executors.txt", rules.replace("mode enforce\n", "mode report\n"))
         self.base = self.commit("the map reports")
         code, stdout, stderr, verdict = self.checked(self.change({"stray/unruled.txt": "stray\n"}))
         self.assertEqual((code, stderr), (0, ""))
@@ -5342,7 +5343,7 @@ class FastCheck(unittest.TestCase):
         own = self.change({"probe/child.go": 'package probe\n\nimport "os/exec"\n\nvar b = exec.Command("wasmer")\n'}, on=parent)
         code, stdout, stderr, verdict = self.checked(own, base=parent)
         self.assertEqual(code, run.RefusalExit, stderr)
-        self.assertEqual(stderr, "refused: tools: probe/child.go:5 runs wasmer, which cloud/fast-gate/tools.txt doesn't declare\n")
+        self.assertEqual(stderr, "refused: tools: probe/child.go:5 runs wasmer, which go/command/steward/policy/tools.txt doesn't declare\n")
         # The phase itself still reads the whole tree, as the block's gate does.
         self.assertEqual(len(run.undeclaredTools(self.tree, self.tree, realRun)), 2)
 
@@ -5432,21 +5433,21 @@ class FastCheckDarwinVet(unittest.TestCase):
         self.assertEqual(self.vetted(), (0, ""))
 
     def test_a_darwin_only_file_that_doesn_t_compile_is_refused_with_the_vet_s_last_lines(self):
-        self.write("internal/apple/witness_test.go", self.sources["internal/apple/witness_test.go"].replace("Resolve()", "native.ResolveTarget()"))
+        self.write("go/internal/apple/witness_test.go", self.sources["go/internal/apple/witness_test.go"].replace("Resolve()", "native.ResolveTarget()"))
         self.commit("the witness calls a moved function")
         code, stderr = self.vetted()
         self.assertEqual(code, run.RefusalExit, stderr)
-        self.assertTrue(stderr.startswith("refused: darwin-vet: vet: internal/apple/witness_test.go:7:"), stderr)
+        self.assertTrue(stderr.startswith("refused: darwin-vet: vet: go/internal/apple/witness_test.go:7:"), stderr)
         self.assertIn("undefined: native", stderr)
         self.assertLessEqual(len(stderr.encode()), len("refused: darwin-vet: \n") + 1500)
 
     def test_an_analyzer_s_finding_is_refused(self):
         # -json exits 0 with a finding, so the verdict is read from what the vet printed, never its exit alone.
-        self.write("internal/apple/say.go", 'package apple\n\nimport "fmt"\n\nfunc Say() { fmt.Printf("%d\\n", "s") }\n')
+        self.write("go/internal/apple/say.go", 'package apple\n\nimport "fmt"\n\nfunc Say() { fmt.Printf("%d\\n", "s") }\n')
         self.commit("a printf finding")
         code, stderr = self.vetted()
         self.assertEqual(code, run.RefusalExit, stderr)
-        self.assertEqual(stderr, 'refused: darwin-vet: internal/apple/say.go:5:26: fmt.Printf format %d has arg "s" of wrong type string (printf)\n')
+        self.assertEqual(stderr, 'refused: darwin-vet: go/internal/apple/say.go:5:26: fmt.Printf format %d has arg "s" of wrong type string (printf)\n')
 
     def assertCantRun(self, said):
         code, stderr = self.vetted()
@@ -5466,7 +5467,7 @@ class FastCheckDarwinVet(unittest.TestCase):
         self.write("go.mod", self.sources["go.mod"] + "\nrequire example.com/nope v1.0.0\n")
         self.write("go.sum", "example.com/nope v1.0.0 h1:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=\n"
                              "example.com/nope v1.0.0/go.mod h1:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=\n")
-        self.write("internal/apple/nope.go", 'package apple\n\nimport _ "example.com/nope"\n')
+        self.write("go/internal/apple/nope.go", 'package apple\n\nimport _ "example.com/nope"\n')
         self.commit("a module no cache holds")
         self.assertCantRun("example.com")
 
@@ -5490,7 +5491,7 @@ class FastCheckDarwinVet(unittest.TestCase):
     def test_a_vet_that_can_t_start_can_t_run(self):
         # A tree at another commit than the sha asked.
         parent = run.git(self.tree, "rev-parse", "HEAD")
-        self.write("internal/plain/more.go", "package plain\n")
+        self.write("go/internal/plain/more.go", "package plain\n")
         self.commit("one more")
         code, stderr = self.vetted(parent)
         self.assertEqual(code, run.FastCheckCantRunExit)
@@ -5511,7 +5512,7 @@ class FastCheckDarwinVet(unittest.TestCase):
         with mock.patch.dict(os.environ, {"PATH": standIn + os.pathsep + os.environ["PATH"], "GOPROXY": "direct"}):
             self.assertEqual(self.vetted(), (0, ""))
         with open(said) as handle:
-            self.assertTrue(handle.read().startswith("off vet -json ./internal/apple/... "))
+            self.assertTrue(handle.read().startswith("off vet -json ./go/internal/apple/... "))
 
     @unittest.skipUnless(os.path.isdir("/proc/self"), "reads each process's state from /proc, as killSessions does")
     def test_sigterm_ends_the_vet_s_go_and_its_session_before_it_exits(self):
@@ -5559,17 +5560,17 @@ class FastCheckDarwinVet(unittest.TestCase):
         # Go replays a cached vet's output with the paths of the run that made it: on a box whose build cache is shared,
         # another checkout's (J-wxqxnre on Golem). The file is named by its tail in this tree. Mutant: the tail search
         # dropped, so the other checkout's absolute path is refused.
-        self.write("internal/apple/say.go", 'package apple\n\nfunc Say() {}\n')
-        elsewhere = "/srv/loom-keeper/ahra/lh-other/tmp.x/tree/internal/apple/say.go"
+        self.write("go/internal/apple/say.go", 'package apple\n\nfunc Say() {}\n')
+        elsewhere = "/srv/loom-keeper/ahra/lh-other/tmp.x/tree/go/internal/apple/say.go"
         replayed = '{\n\t"example.com/fixture/internal/apple": {\n\t\t"printf": [\n\t\t\t{\n\t\t\t\t"posn": "%s:5:26",\n' \
                    '\t\t\t\t"message": "fmt.Printf format %%d has arg \\"s\\" of wrong type string"\n\t\t\t}\n\t\t]\n\t}\n}\n' % elsewhere
         diagnostics, errors = run.vetDiagnostics(replayed + "vet: %s:3:1: undefined: x\n" % elsewhere, self.tree)
         self.assertEqual(errors, [])
-        self.assertEqual(diagnostics, ['internal/apple/say.go:5:26: fmt.Printf format %d has arg "s" of wrong type string (printf)',
-                                       "vet: internal/apple/say.go:3:1: undefined: x"])
+        self.assertEqual(diagnostics, ['go/internal/apple/say.go:5:26: fmt.Printf format %d has arg "s" of wrong type string (printf)',
+                                       "vet: go/internal/apple/say.go:3:1: undefined: x"])
         # A file no tail of which is in the tree stays as go said it, and a relative one is kept.
         self.assertEqual(run.treePosition("/nowhere/at/all.go:1:2", self.tree), "/nowhere/at/all.go:1:2")
-        self.assertEqual(run.treePosition("internal/apple/say.go:1:2", self.tree), "internal/apple/say.go:1:2")
+        self.assertEqual(run.treePosition("go/internal/apple/say.go:1:2", self.tree), "go/internal/apple/say.go:1:2")
 
 
 class VetDiagnostics(unittest.TestCase):
@@ -5616,7 +5617,7 @@ class CohereCheck(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tree, True)
         self.tree = os.path.realpath(self.tree)
         self.addCleanup(shutil.rmtree, self.tree + "-binaries", True)
-        for path in ("lib/a.go", "lib/b.go", "web/c.ts", "docs/d.md", "cohere/e.go", "stage3/upstream/f.ts"):
+        for path in ("lib/a.go", "lib/b.go", "web/c.ts", "docs/d.md", "cohere/e.go", "adamic/language/upstream/f.ts"):
             os.makedirs(os.path.dirname(os.path.join(self.tree, path)), exist_ok=True)
             with open(os.path.join(self.tree, path), "w") as handle:
                 handle.write("x\n")
@@ -5630,7 +5631,7 @@ class CohereCheck(unittest.TestCase):
         return json.dumps({"kind": "summary", "label": "."})
 
     def test_only_a_changed_go_or_typescript_file_the_tree_holds_asks_for_the_check(self):
-        changed = ["lib/a.go", "web/c.ts", "docs/d.md", "cohere/e.go", "stage3/upstream/f.ts", "lib/gone.go"]
+        changed = ["lib/a.go", "web/c.ts", "docs/d.md", "cohere/e.go", "adamic/language/upstream/f.ts", "lib/gone.go"]
         self.assertEqual(run.cohereFiles(self.tree, changed), ["lib/a.go", "web/c.ts"])
         self.assertEqual(run.cohereFiles(self.tree, ["docs/d.md"]), [])
 
