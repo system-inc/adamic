@@ -47,7 +47,7 @@ meterHome=${ADAMIC_METER_HOME:-/var/lib/adamic-meter}
 state=${STATE_DIRECTORY:-/var/lib/adamic-meter-submit}
 environment=${ADAMIC_METER_SUBMIT_ENV:-/etc/adamic-meter/submit.env}
 owner=system_adamic_compiler_correctness
-queue=https://loom.system.inc
+queue=https://loom.ahraos.com
 origin=https://github.com/system-inc/adamic.git
 pushOrigin=git@github.com:system-inc/adamic.git
 status=$meterHome/status
@@ -209,7 +209,7 @@ case $code in
 		if [ -n "$change" ]; then
 			say "submitted $branch as $change; follow it: go run ./command/steward follow $change"
 		else
-			say "submitted $branch, but the Queue's answer named no change; find it on Loom's board, https://loom.system.inc/, rather than submitting again"
+			say "submitted $branch, but the Queue's answer named no change; find it on Loom's board, https://loom.ahraos.com/, rather than submitting again"
 		fi
 		;;
 	*)

@@ -76,8 +76,8 @@ func newCache(stderr io.Writer) (*cache, error) {
 	}
 	cache := &cache{
 		dir:       dir,
-		store:     strings.TrimRight(env("ADAMIC_GOCACHE_STORE", "https://artifacts.loom.system.inc"), "/"),
-		writer:    strings.TrimRight(env("ADAMIC_GOCACHE_WRITE", "https://runs.loom.system.inc/public"), "/"),
+		store:     strings.TrimRight(env("ADAMIC_GOCACHE_STORE", "https://artifacts.loom.ahraos.com"), "/"),
+		writer:    strings.TrimRight(env("ADAMIC_GOCACHE_WRITE", "https://runs.loom.ahraos.com/public"), "/"),
 		namespace: "gocache-candidate",
 		stderr:    stderr,
 		// The timeout covers reading the body, and a linked test binary is tens of megabytes: at 3 s a cold

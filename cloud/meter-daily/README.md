@@ -25,7 +25,7 @@ box, so it needs no one's session. Never on a Mac: both scripts refuse to run th
 - `submit.sh`, as ahra, reports the last status, then commits the finished run's slim record alone on a fresh
   branch `meter/daily-<stamp>` cut from origin/main's tip, written by `slim.py` and
   nothing force-added past git's ignore rules, pushes it with the deploy key and posts it to Loom's Queue for
-  system_adamic_compiler_correctness: `POST https://loom.system.inc/changes` with the submit token
+  system_adamic_compiler_correctness: `POST https://loom.ahraos.com/changes` with the submit token
   as a bearer `Authorization` header and the body `{sha, base, owner, paths}`, its base the merge base with
   origin/main, then says to follow the change with `go run ./command/steward follow <change>`. It exits 3, "not
   configured", pushing nothing, until /etc/adamic-meter/submit.env names

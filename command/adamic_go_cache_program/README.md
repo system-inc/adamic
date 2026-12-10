@@ -8,8 +8,8 @@ The helper must be built before enabling it.
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `ADAMIC_GOCACHE`       | `cloud/setup.sh` builds this helper and enables it only when this is `1`, in setup and in each shell that sources its env.sh |
 | `ADAMIC_GOCACHE_DIR`   | User cache directory's `adamic-gocache`                                                                                      |
-| `ADAMIC_GOCACHE_STORE` | `https://artifacts.loom.system.inc`; `off` disables all remote operations                                                    |
-| `ADAMIC_GOCACHE_WRITE` | `https://runs.loom.system.inc/public`                                                                                        |
+| `ADAMIC_GOCACHE_STORE` | `https://artifacts.loom.ahraos.com`; `off` disables all remote operations                                                    |
+| `ADAMIC_GOCACHE_WRITE` | `https://runs.loom.ahraos.com/public`                                                                                        |
 | `ADAMIC_GOCACHE_TOKEN` | Path to a readable bearer token file; absent/unreadable means no remote writes                                               |
 | `ADAMIC_GOCACHE_TRUST` | `main` reads/writes only `gocache`; other values write `gocache-candidate`, read `gocache` then `gocache-candidate`          |
 
