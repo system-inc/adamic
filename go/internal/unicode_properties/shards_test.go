@@ -19,8 +19,8 @@ import (
 )
 
 const (
-	// Eighty lines keep one Node process at runUnicodeBatch's four-minute deadline. A dense shard is almost all
-	// Node's start, so fewer, larger shards do the same scans in a fifth of the processes.
+	// Eighty lines to one Node process. A dense shard is almost all Node's start, so fewer, larger shards do the
+	// same scans in a fifth of the processes.
 	unicodeScanShardLines = 80
 	// A stride line is about half a second of Node's scan on one core, so two-line shards keep a stride range, and
 	// the planted failure that runs one range and its neighbor, well under the twenty-second budget.

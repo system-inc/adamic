@@ -1,7 +1,6 @@
 package native
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -10,13 +9,14 @@ import (
 	goruntime "runtime"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/go/compiler/build_cache"
 	"github.com/system-inc/adamic/go/compiler/build_cache/location"
 	"github.com/system-inc/adamic/go/compiler/compiler_inputs"
 	"github.com/system-inc/adamic/go/compiler/native_runtime"
 	"github.com/system-inc/adamic/go/compiler/toolchain"
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
+	"github.com/system-inc/adamic/go/tests/helpers/test_deadline"
 )
 
 // Only witness tools map their disposable entry directory, through a keyed Go
@@ -155,17 +155,15 @@ func debugLineProduct(test *testing.T, build bool) string {
 				{[]string{"program", "program-again"}, []string{"--debug"}},
 				{[]string{"release", "release-again"}, nil},
 			} {
-				timeoutContext, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 				arguments := append(
 					[]string{"build", entry, "-o", filepath.Join(directory, mode.names[index])},
 					mode.flags...,
 				)
-				command := toolchain.CommandContextIn(timeoutContext, "../../..", compiler, arguments...)
+				command := toolchain.CommandContextIn(test.Context(), "../../..", compiler, arguments...)
 				command.Env = debugCacheEnvironment(test, command.Env)
-				output, combinedOutputError := command.CombinedOutput()
-				cancel()
-				if combinedOutputError != nil {
-					return fmt.Errorf("build %s: %w: %s", mode.names[index], combinedOutputError, output)
+				stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
+				if captureError != nil {
+					return fmt.Errorf("build %s: %w: %s%s", mode.names[index], captureError, stdout, stderr)
 				}
 			}
 		}
@@ -247,9 +245,8 @@ func debugCommandProduct(test *testing.T, build bool) string {
 				return writeError
 			}
 			name := []string{"witness", "witness-again"}[index]
-			timeoutContext, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 			command := exec.CommandContext(
-				timeoutContext,
+				test.Context(),
 				witnessDriver,
 				"-test.run=^TestBuildDebugDriver$",
 				"--",
@@ -261,10 +258,9 @@ func debugCommandProduct(test *testing.T, build bool) string {
 			)
 			command.Dir = build_cache.Absolute("<repository>/go/command/adamic")
 			command.Env = debugCacheEnvironment(test, append(os.Environ(), "ADAMIC_BUILD_DEBUG_DRIVER=1"))
-			output, combinedOutputError := command.CombinedOutput()
-			cancel()
-			if combinedOutputError != nil {
-				return fmt.Errorf("command driver: %w: %s", combinedOutputError, output)
+			stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
+			if captureError != nil {
+				return fmt.Errorf("command driver: %w: %s%s", captureError, stdout, stderr)
 			}
 		}
 		return nil
@@ -302,9 +298,8 @@ func debugSharingProduct(test *testing.T, build bool) string {
 		}()
 		for _, copy := range []string{"one", "two"} {
 			entry := debugPathFixture(test, filepath.Join(root, copy))
-			timeoutContext, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 			command := toolchain.CommandContextIn(
-				timeoutContext,
+				test.Context(),
 				"../../..",
 				compiler,
 				"build",
@@ -320,10 +315,9 @@ func debugSharingProduct(test *testing.T, build bool) string {
 				"ADAMIC_BUILD_LOG="+filepath.Join(directory, "build.log"),
 				"ADAMIC_NATIVE_SPLIT=0",
 			)
-			output, combinedOutputError := command.CombinedOutput()
-			cancel()
-			if combinedOutputError != nil {
-				return fmt.Errorf("runtime sharing build: %w: %s", combinedOutputError, output)
+			stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
+			if captureError != nil {
+				return fmt.Errorf("runtime sharing build: %w: %s%s", captureError, stdout, stderr)
 			}
 		}
 		// Keep the observed archive outcomes and keys, which the consumer checks,

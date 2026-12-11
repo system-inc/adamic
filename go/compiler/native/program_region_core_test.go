@@ -2,7 +2,6 @@ package native_test
 
 import (
 	"bytes"
-	"context"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -12,11 +11,12 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/go/compiler/native"
 	"github.com/system-inc/adamic/go/compiler/native_runtime"
 	"github.com/system-inc/adamic/go/internal/leak_check"
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
+	"github.com/system-inc/adamic/go/tests/helpers/test_deadline"
 )
 
 func programCoreCode(test *testing.T) string {
@@ -27,15 +27,20 @@ func programCoreCode(test *testing.T) string {
 	}
 	return string(data)
 }
-func programCoreRun(environment []string, command string, arguments ...string) leak_check.Run {
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	process := exec.CommandContext(timeoutContext, command, arguments...)
+
+// programCoreRun runs command until it exits, its process group killed when the test ends or test_deadline's teardown
+// comes before go test's alarm. A run the teardown killed fails the test, so a hang never reads as an exit status.
+func programCoreRun(test *testing.T, environment []string, command string, arguments ...string) leak_check.Run {
+	test.Helper()
+	process := exec.CommandContext(test.Context(), command, arguments...)
 	process.Env = append(os.Environ(), environment...)
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
-	process.Stdout, process.Stderr = &stdout, &stderr
-	runError := process.Run()
+	teardownContext := test_deadline.Context(test)
+	runError := child_guard.CaptureTo(teardownContext, process, &stdout, &stderr)
+	if teardownContext.Err() != nil {
+		test.Fatalf("%s killed at the test's teardown: %v", command, runError)
+	}
 	exit := 0
 	if runError != nil {
 		exit = -1
@@ -49,7 +54,10 @@ func programCoreLeaks(test *testing.T, code, binary, mode string, build func(str
 	test.Helper()
 	report, checkError := leak_check.Check(leak_check.Program{C: code, Sanitized: binary,
 		Counted: filepath.Join(test.TempDir(), "counted"), BuildCounted: build,
-		Arguments: func() []string { return []string{mode} }, Execute: programCoreRun})
+		Arguments: func() []string { return []string{mode} },
+		Execute: func(environment []string, command string, arguments ...string) leak_check.Run {
+			return programCoreRun(test, environment, command, arguments...)
+		}})
 	if checkError != nil {
 		test.Fatal(checkError)
 	}
@@ -108,7 +116,7 @@ func TestProgramRegionCoreUnion(test *testing.T) {
 func programRegionCoreUnit(test *testing.T, index int) {
 	test.Helper()
 	code := programCoreCode(test)
-	node := programCoreRun(nil, "node", "--input-type=commonjs", "-e",
+	node := programCoreRun(test, nil, "node", "--input-type=commonjs", "-e",
 		`require('node:vm').runInThisContext(require('node:fs').readFileSync(process.argv[1], 'utf8'))`,
 		"testdata/program_region/oracle.a")
 	if node.ExitCode != 0 || len(node.Stderr) != 0 {
@@ -118,6 +126,7 @@ func programRegionCoreUnit(test *testing.T, index int) {
 	binary := native.ProgramCoreBinary(test, index, "control")
 	for _, mode := range []string{"end", "exit"} {
 		run := programCoreRun(
+			test,
 			[]string{"ASAN_OPTIONS=detect_leaks=0:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1"},
 			binary,
 			mode,
@@ -168,7 +177,7 @@ func programRegionCoreUnit(test *testing.T, index int) {
 			"weak-before-adoption",
 			"weak-cell-before-adoption",
 		} {
-			refused := programCoreRun([]string{"ASAN_OPTIONS=detect_leaks=0"}, binary, mode)
+			refused := programCoreRun(test, []string{"ASAN_OPTIONS=detect_leaks=0"}, binary, mode)
 			message := "Program region members cannot cross into parallel work"
 			if mode == "cached-adoption" {
 				message = "Program adoption must precede canonical caching"
@@ -222,6 +231,7 @@ func programRegionCoreMutant(test *testing.T, name, diagnostic string) {
 	test.Helper()
 	binary := native.ProgramCoreBinary(test, 0, name)
 	run := programCoreRun(
+		test,
 		[]string{"ASAN_OPTIONS=detect_leaks=0:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1"},
 		binary,
 		"end",
@@ -251,8 +261,9 @@ func TestProgramAllocationTailMutant(test *testing.T) {
 func programMembershipFault(test *testing.T, mode string) {
 	test.Helper()
 	binary := native.ProgramCoreBinary(test, 0, "control")
-	source := programCoreRun(nil, "node", "-e", `console.log("membership " + String(12345))`)
+	source := programCoreRun(test, nil, "node", "-e", `console.log("membership " + String(12345))`)
 	run := programCoreRun(
+		test,
 		[]string{"ASAN_OPTIONS=detect_leaks=1:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1"},
 		binary,
 		mode,
@@ -284,7 +295,7 @@ func TestProgramMembershipUnderincludedGraphMutant(test *testing.T) {
 func TestProgramMembershipFallbackRetainMutant(test *testing.T) {
 	test.Parallel()
 	binary := native.ProgramCoreBinary(test, 0, "fallback-retain-dropped")
-	run := programCoreRun([]string{"ASAN_OPTIONS=detect_leaks=0:halt_on_error=1"}, binary, "underinclude-graph")
+	run := programCoreRun(test, []string{"ASAN_OPTIONS=detect_leaks=0:halt_on_error=1"}, binary, "underinclude-graph")
 	if run.ExitCode == 0 || !strings.Contains(string(run.Stderr), "heap-use-after-free") {
 		test.Fatalf("missing owned edge survived: %+v", run)
 	}
@@ -294,6 +305,7 @@ func TestProgramMembershipFallbackRetainMutant(test *testing.T) {
 func programRefusalMutant(test *testing.T, name, mode, message string) {
 	test.Helper()
 	control := programCoreRun(
+		test,
 		[]string{"ASAN_OPTIONS=detect_leaks=0"},
 		native.ProgramCoreBinary(test, 0, "control"),
 		mode,
@@ -301,7 +313,12 @@ func programRefusalMutant(test *testing.T, name, mode, message string) {
 	if control.ExitCode != 70 || !strings.Contains(string(control.Stderr), message) {
 		test.Fatalf("missing control refusal: %+v", control)
 	}
-	mutant := programCoreRun([]string{"ASAN_OPTIONS=detect_leaks=0"}, native.ProgramCoreBinary(test, 0, name), mode)
+	mutant := programCoreRun(
+		test,
+		[]string{"ASAN_OPTIONS=detect_leaks=0"},
+		native.ProgramCoreBinary(test, 0, name),
+		mode,
+	)
 	if mutant.ExitCode != 0 {
 		test.Fatalf("mutant must compile and reach the forbidden adoption/publication: %+v", mutant)
 	}
@@ -336,6 +353,7 @@ func TestProgramCellWeakAdoptionRefusalMutant(test *testing.T) {
 func TestProgramAliasedAdoptionRefusalMutant(test *testing.T) {
 	test.Parallel()
 	control := programCoreRun(
+		test,
 		[]string{"ASAN_OPTIONS=detect_leaks=0"},
 		native.ProgramCoreBinary(test, 0, "control"),
 		"aliased-adoption",
@@ -344,6 +362,7 @@ func TestProgramAliasedAdoptionRefusalMutant(test *testing.T) {
 		test.Fatalf("missing fresh adoption refusal: %+v", control)
 	}
 	mutant := programCoreRun(
+		test,
 		[]string{"ASAN_OPTIONS=detect_leaks=0:halt_on_error=1"},
 		native.ProgramCoreBinary(test, 0, "aliased-adoption-allowed"),
 		"aliased-adoption",

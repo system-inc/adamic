@@ -3,7 +3,6 @@ package unicode_properties
 import (
 	"bufio"
 	"bytes"
-	"context"
 	"fmt"
 	"runtime"
 	"sort"
@@ -11,7 +10,9 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
+
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
+	"github.com/system-inc/adamic/go/tests/helpers/test_deadline"
 )
 
 func TestCanonicalizeExamples(test *testing.T) {
@@ -212,8 +213,7 @@ func TestCanonicalizeLegacyNode(test *testing.T) {
 }
 
 // Top-level ranges are the gate's leaves. Class and dense scans use eighty-line
-// shards, the most one Node process takes under its four-minute deadline, in four
-// ranges. Strides use two-line shards and four shards per range, so a planted
+// shards in four ranges. Strides use two-line shards and four shards per range, so a planted
 // failure's owning range and its neighbor stay small. Every scan still visits
 // every Unicode code point against Node.
 // Not parallel: the range owns a Node wave as wide as the unit's CPUs; concurrent ranges oversubscribe it.
@@ -634,7 +634,7 @@ func runUnicodeCanonicalizeRange(test *testing.T, index int) {
 	for _, shard := range shards[group.start:group.end] {
 		test.Run(shard.name(), func(test *testing.T) {
 			test.Parallel()
-			examined, disagreements, runUnicodeBatchError := runUnicodeBatch(shard.input)
+			examined, disagreements, runUnicodeBatchError := runUnicodeBatch(test, shard.input)
 			if runUnicodeBatchError != nil {
 				test.Fatal(runUnicodeBatchError)
 			}
@@ -862,7 +862,7 @@ console.log(".");
 
 func legacyValuesAgainstNode(test *testing.T) (int, []string) {
 	test.Helper()
-	output := runNode(test, legacyValueScript, "", 2*time.Minute)
+	output := runNode(test, legacyValueScript, "")
 	got := map[uint16]uint16{}
 	for _, line := range strings.Split(strings.TrimSuffix(output, "\n.\n"), "\n") {
 		if line == "" || line == "." {
@@ -966,7 +966,7 @@ console.log("TOTAL " + checked);
 
 func runLegacyBatch(test *testing.T, input string) (int, []string) {
 	test.Helper()
-	output := runNode(test, legacyScanScript, input, 3*time.Minute)
+	output := runNode(test, legacyScanScript, input)
 	return parseBatch(test, output, 65536)
 }
 
@@ -1063,12 +1063,8 @@ for (const line of lines) {
 console.log("TOTAL " + checked);
 `
 
-func runUnicodeBatch(input string) (int, []string, error) {
-	// Preserve the original deadline for 80-line batches. Larger measurement batches
-	// need proportionally more time, bounded by the gate's thirty-minute deadline.
-	batches := max(1, (strings.Count(input, "\n")+79)/80)
-	timeout := min(30*time.Minute, time.Duration(batches)*4*time.Minute)
-	output, runNodeOutputError := runNodeOutput(unicodeScanScript, input, timeout)
+func runUnicodeBatch(test *testing.T, input string) (int, []string, error) {
+	output, runNodeOutputError := runNodeOutput(test, unicodeScanScript, input)
 	if runNodeOutputError != nil {
 		return 0, nil, runNodeOutputError
 	}
@@ -1113,25 +1109,23 @@ func parseBatchOutput(output string, perPattern int) (int, []string, error) {
 	return checked * perPattern, problems, nil
 }
 
-func runNode(test *testing.T, script, input string, timeout time.Duration) string {
+func runNode(test *testing.T, script, input string) string {
 	test.Helper()
-	output, runNodeOutputError := runNodeOutput(script, input, timeout)
+	output, runNodeOutputError := runNodeOutput(test, script, input)
 	if runNodeOutputError != nil {
 		test.Fatal(runNodeOutputError)
 	}
 	return output
 }
 
-func runNodeOutput(script, input string, timeout time.Duration) (string, error) {
-	timeoutContext, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
-	command := nodeEval(timeoutContext, script)
+// runNodeOutput runs script on input until node exits, its process group killed when the test ends or test_deadline's
+// teardown comes before go test's alarm.
+func runNodeOutput(test *testing.T, script, input string) (string, error) {
+	command := nodeEval(test.Context(), script)
 	command.Stdin = strings.NewReader(input)
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
-	command.Stdout = &stdout
-	command.Stderr = &stderr
-	if runError := command.Run(); runError != nil {
+	if runError := child_guard.CaptureTo(test_deadline.Context(test), command, &stdout, &stderr); runError != nil {
 		tail := stdout.String()
 		if len(tail) > 800 {
 			tail = tail[len(tail)-800:]

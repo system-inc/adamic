@@ -27,6 +27,8 @@ import (
 	"github.com/system-inc/adamic/go/compiler/native/runtime_products"
 	"github.com/system-inc/adamic/go/compiler/native_runtime"
 	"github.com/system-inc/adamic/go/compiler/toolchain"
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
+	"github.com/system-inc/adamic/go/tests/helpers/test_deadline"
 )
 
 type agreementTesting interface {
@@ -34,6 +36,15 @@ type agreementTesting interface {
 	TempDir() string
 	Fatal(...any)
 	Fatalf(string, ...any)
+	// Its context and deadline, so runAgreementNode's Node runs under test_deadline.Context.
+	test_deadline.Deadlined
+}
+
+// agreementNativeTesting is what the native leg reads of a test: testing.TB for the products it fetches, and its
+// deadline, so runAgreementNative's binary runs under test_deadline.Context.
+type agreementNativeTesting interface {
+	testing.TB
+	Deadline() (time.Time, bool)
 }
 
 type nodeObservation struct {
@@ -276,7 +287,7 @@ func agreementJobserver(test *testing.T, tokens int) *native_runtime.Jobserver {
 // product holds, agreed with Node too. A planted native answer lives only in that C
 // (agreement_products.Plant), so it proves this leg independently of the JavaScript
 // comparison.
-func agreeSourceNative(test testing.TB, name string) *ir.Program {
+func agreeSourceNative(test agreementNativeTesting, name string) *ir.Program {
 	test.Helper()
 	product := agreementC(test)
 	source, readError := os.ReadFile(filepath.Join(product, name, "main.a"))
@@ -322,19 +333,17 @@ func buildAgreementNative(test testing.TB, product, name string) string {
 	return agreement_products.Product(test, source, archive, os.Getenv("ADAMIC_NATIVE_SPLIT"))
 }
 
-func runAgreementNative(test testing.TB, product, name string) nodeObservation {
+func runAgreementNative(test agreementNativeTesting, product, name string) nodeObservation {
 	test.Helper()
 	binary := filepath.Join(buildAgreementNative(test, product, name), "native")
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	command := exec.CommandContext(timeoutContext, binary)
+	command := exec.CommandContext(test.Context(), binary)
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
-	command.Stdout, command.Stderr = &stdout, &stderr
-	runError := command.Run()
+	teardownContext := test_deadline.Context(test)
+	runError := child_guard.CaptureTo(teardownContext, command, &stdout, &stderr)
 	exit := 0
-	if timeoutContext.Err() != nil {
-		test.Fatalf("Native %s: %v", binary, timeoutContext.Err())
+	if teardownContext.Err() != nil {
+		test.Fatalf("Native %s: killed at the test's teardown: %v", binary, runError)
 	}
 	if runError != nil {
 		failure, ok := runError.(*exec.ExitError)
@@ -456,17 +465,21 @@ func runAgreementNode(agreementTesting agreementTesting, path string) nodeObserv
 	if pathError != nil {
 		agreementTesting.Fatal(pathError)
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	command := exec.CommandContext(timeoutContext, node, "--disable-warning=ExperimentalWarning", runner, path)
+	command := exec.CommandContext(
+		agreementTesting.Context(),
+		node,
+		"--disable-warning=ExperimentalWarning",
+		runner,
+		path,
+	)
 	command.Env = toolchain.Environment()
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
-	command.Stdout, command.Stderr = &stdout, &stderr
-	runError := command.Run()
+	teardownContext := test_deadline.Context(agreementTesting)
+	runError := child_guard.CaptureTo(teardownContext, command, &stdout, &stderr)
 	code := 0
-	if timeoutContext.Err() != nil {
-		agreementTesting.Fatalf("Node %s: %v", path, timeoutContext.Err())
+	if teardownContext.Err() != nil {
+		agreementTesting.Fatalf("Node %s: killed at the test's teardown: %v", path, runError)
 	}
 	if runError != nil {
 		failure, ok := runError.(*exec.ExitError)
