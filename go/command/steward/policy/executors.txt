@@ -107,6 +107,8 @@ package:go/command/adamic_admission_delta  go/tests/admission/manifest.py
 # a runner copies for steward's build, which go/command/steward's tests hold to what `steward copy-paths` generates
 # (#rn5cz2q). It sits in no package, so this line gives it to those tests.
 package:go/command/steward  .loom/workflows/Integrate.jsonc
+# The Queue's rules, moved from loom/, in no package: go/internal/loom_rules' test reads them (#9xnjwp7).
+package:go/internal/loom_rules  .loom/rules.json
 # Platforms' Cloudflare Workers (@system_adamic_platforms, Oct 7 20:59): go/tests/workers/compute/verify.mjs,
 # go/tests/workers/replay-all.mjs and go/tests/workers/compute/verify-handler.mjs with a freshly built adamic, plus
 # go/tests/workers/compute/verify-url.mjs when the transport changes. The workerd runs are proofs, not gates.
