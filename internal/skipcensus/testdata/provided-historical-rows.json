@@ -14,7 +14,7 @@
     "provides": "macOS-only counted-build leak witness; Linux uses LeakSanitizer on the sanitized binary."
   },
   {
-    "file": "internal/oracle/gcc_lane_test.go",
+    "file": "go/tests/oracle/gcc_lane_test.go",
     "test": "TestGCCAgreesWithNode",
     "id": "TestGCCAgreesWithNode:8e1ac89c8ea9525bf996608391643f7c58b47070d50d2866cc1b34260c01c49f",
     "line": 21,
@@ -37,7 +37,7 @@
     ]
   },
   {
-    "file": "internal/oracle/release_flags_test.go",
+    "file": "go/tests/oracle/release_flags_test.go",
     "test": "TestNativeReleaseFlagsAgreeWithNode",
     "id": "TestNativeReleaseFlagsAgreeWithNode:acee7bcd3dc3537b672326f62074666026f5bf75dfbc5007fde603e48d7d3efd",
     "line": 18,
@@ -60,7 +60,7 @@
     ]
   },
   {
-    "file": "internal/oracle/release_flags_test.go",
+    "file": "go/tests/oracle/release_flags_test.go",
     "test": "TestNativeExistingReleaseAgreesWithNode",
     "id": "TestNativeExistingReleaseAgreesWithNode:657fcad842d7dc04a11e8f0a17b161826c0f0fd4c245d76eff93418ab613fe0d",
     "line": 28,
@@ -83,7 +83,7 @@
     ]
   },
   {
-    "file": "internal/oracle/slabs_test.go",
+    "file": "go/tests/oracle/slabs_test.go",
     "test": "TestNativeMallocAgreesWithNode",
     "id": "TestNativeMallocAgreesWithNode:4be973d40ef3554399a7b55adc4838f67420bcdfeaba943cfec966c3f7a02827",
     "line": 30,
