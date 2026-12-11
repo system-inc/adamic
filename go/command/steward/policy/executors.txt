@@ -37,6 +37,31 @@ mode guard-reads
 # allow: go/internal/apple/naming libraries/cohere: the cohere submodule's new path, dead in a tree before its move from cohere (#6kqwenj) and read in one after it
 # allow: go/tests/helpers/corpus_files cohere: the cohere submodule's old path, dead in a tree after its move to libraries/cohere (#6kqwenj) and read in one before it
 # allow: go/tests/helpers/corpus_files libraries/cohere: the cohere submodule's new path, dead in a tree before its move from cohere (#6kqwenj) and read in one after it
+# allow: go/command/adamic_admission_delta Adamic.md: the documentation removal's new read (#jczhw6y), dead in a tree before the removal and read in one after it
+# allow: go/tests/oracle go/tests/oracle/testdata/conditions_ledger78_coverage.json: the documentation removal's new read (#jczhw6y), dead in a tree before the removal and read in one after it
+# allow: go/tests/oracle go/tests/oracle/testdata/conditions_ledger78_sites.json: the documentation removal's new read (#jczhw6y), dead in a tree before the removal and read in one after it
+# allow: go/tests/oracle go/tests/oracle/testdata/non_null_fixture_migration.json: the documentation removal's new read (#jczhw6y), dead in a tree before the removal and read in one after it
+# allow: go/tests/rulings *.a: the documentation removal's new read (#jczhw6y), dead in a tree before the removal and read in one after it
+# allow: go/tests/rulings *.cjs: the documentation removal's new read (#jczhw6y), dead in a tree before the removal and read in one after it
+# allow: go/tests/rulings *.go: the documentation removal's new read (#jczhw6y), dead in a tree before the removal and read in one after it
+# allow: go/tests/rulings *.json: the documentation removal's new read (#jczhw6y), dead in a tree before the removal and read in one after it
+# allow: go/tests/rulings *.md: the documentation removal's new read (#jczhw6y), dead in a tree before the removal and read in one after it
+# allow: go/tests/rulings *.mjs: the documentation removal's new read (#jczhw6y), dead in a tree before the removal and read in one after it
+# allow: go/tests/rulings *.patch: the documentation removal's new read (#jczhw6y), dead in a tree before the removal and read in one after it
+# allow: go/tests/rulings *.pending: the documentation removal's new read (#jczhw6y), dead in a tree before the removal and read in one after it
+# allow: go/tests/rulings *.py: the documentation removal's new read (#jczhw6y), dead in a tree before the removal and read in one after it
+# allow: go/tests/rulings *.sh: the documentation removal's new read (#jczhw6y), dead in a tree before the removal and read in one after it
+# allow: go/tests/rulings *.ts: the documentation removal's new read (#jczhw6y), dead in a tree before the removal and read in one after it
+# allow: go/tests/rulings *.txt: the documentation removal's new read (#jczhw6y), dead in a tree before the removal and read in one after it
+# allow: go/tests/rulings *Cohere.jsonc: the documentation removal's new read (#jczhw6y), dead in a tree before the removal and read in one after it
+# allow: go/tests/rulings Adamic.md: the documentation removal's new read (#jczhw6y), dead in a tree before the removal and read in one after it
+# allow: go/command/adamic documentation/*.md: the documentation removal's old read (#jczhw6y), read in a tree before the removal and dead in one after it
+# allow: go/command/adamic go/compiler/bridge/typescript_go/README.md: the documentation removal's old read (#jczhw6y), read in a tree before the removal and dead in one after it
+# allow: go/command/adamic go/setup/*.sh: the documentation removal's old read (#jczhw6y), read in a tree before the removal and dead in one after it
+# allow: go/command/adamic go/tests/oracle/node/*.mjs: the documentation removal's old read (#jczhw6y), read in a tree before the removal and dead in one after it
+# allow: go/command/adamic/tree_walk documentation/cli.md: the documentation removal's old read (#jczhw6y), read in a tree before the removal and dead in one after it
+# allow: go/command/adamic_admission_delta documentation/rulings.md: the documentation removal's old read (#jczhw6y), read in a tree before the removal and dead in one after it
+# allow: go/tests/oracle documentation/verification/non-null-fixture-migration.json: the documentation removal's old read (#jczhw6y), read in a tree before the removal and dead in one after it
 #
 # executor  glob
 # Darwin only: the Apple package and its examples, tested by a darwin leg on a pool Mac (Shackler). A gate
@@ -205,6 +230,7 @@ reads go/command/adamic/tree_walk *.go
 reads go/command/adamic/tree_walk .gitignore
 reads go/command/adamic/tree_walk .gitmodules
 reads go/command/adamic/tree_walk documentation/cli.md
+reads go/command/adamic_admission_delta Adamic.md
 reads go/command/adamic_admission_delta documentation/rulings.md
 reads go/command/adamic_admission_delta go/compiler/lower/*_test.go
 reads go/command/adamic_admission_delta go/compiler/lower/testdata/*.a
@@ -575,6 +601,9 @@ reads go/tests/oracle go/tests/oracle/node/json_decode.mjs
 reads go/tests/oracle go/tests/oracle/node/json_encode.mjs
 reads go/tests/oracle go/tests/oracle/node/node.mjs
 reads go/tests/oracle go/tests/oracle/node/wasi.mjs
+reads go/tests/oracle go/tests/oracle/testdata/conditions_ledger78_coverage.json
+reads go/tests/oracle go/tests/oracle/testdata/conditions_ledger78_sites.json
+reads go/tests/oracle go/tests/oracle/testdata/non_null_fixture_migration.json
 reads go/tests/oracle go/tests/oracle/testdata/uncaught_exit/*.mjs
 reads go/tests/oracle go/tests/oracle/testdata/uncaught_exit/two_timers.mjs
 reads go/tests/oracle go/tests/typescript/fixtures/*
@@ -590,6 +619,20 @@ reads go/tests/oracle go/tests/typescript/namespaces/live_export/live.a
 reads go/tests/oracle go/tests/typescript/namespaces/parser_stops/native-callable-namespace.a
 reads go/tests/oracle go/tests/typescript/namespaces/parser_stops/native-namespace-class.a
 reads go/tests/oracle go/tests/typescript/namespaces/parser_stops/native-namespace-object-receiver.a
+reads go/tests/rulings *.a
+reads go/tests/rulings *.cjs
+reads go/tests/rulings *.go
+reads go/tests/rulings *.json
+reads go/tests/rulings *.md
+reads go/tests/rulings *.mjs
+reads go/tests/rulings *.patch
+reads go/tests/rulings *.pending
+reads go/tests/rulings *.py
+reads go/tests/rulings *.sh
+reads go/tests/rulings *.ts
+reads go/tests/rulings *.txt
+reads go/tests/rulings *Cohere.jsonc
+reads go/tests/rulings Adamic.md
 reads go/tests/typescript/fixtures adamic/language/caches.py
 reads go/tests/typescript/fixtures go/tests/oracle/node/adamic.mjs
 reads go/tests/typescript/fixtures go/tests/oracle/node/json_decode.mjs
