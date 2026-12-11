@@ -1,9 +1,8 @@
 # Build output
 #
-# `go build ./cmd/adamic` drops the binary at the repository root, and dedication/build.sh leaves its
-# object and binary beside the source. One line per binary, so nothing platform-specific reaches a
-# commit by way of `git add -A`.
-/adamic
+# dedication/build.sh leaves its object and binary beside the source. One line per binary, so nothing
+# platform-specific reaches a commit by way of `git add -A`. No line names a binary at the root: adamic/
+# is the language's folder, so `go build ./go/command/adamic` takes `-o` and can't drop one there.
 dedication/dedication
 dedication/dedication.o
 
@@ -21,7 +20,7 @@ dedication/dedication.o
 .cache/
 
 # Operating systems and editors, as cohere carries them. Finder writes a .DS_Store into any directory
-# it displays; two appeared here, at the root and under internal/, while the repository was only
+# it displays; two appeared here, at the root and under go/internal/, while the repository was only
 # being read.
 .DS_Store
 Thumbs.db

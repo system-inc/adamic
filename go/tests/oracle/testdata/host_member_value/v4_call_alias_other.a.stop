@@ -1,0 +1,1 @@
+go/tests/oracle/testdata/host_member_value/v4_call_alias_other.a:25:13: stage 0 can't lower a call of original through .call with an object of another literal yet

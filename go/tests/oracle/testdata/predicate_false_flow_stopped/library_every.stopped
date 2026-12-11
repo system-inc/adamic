@@ -1,0 +1,1 @@
+go/tests/oracle/testdata/predicate_false_flow_stopped/library_every.ts:21:23: stage 0 can't lower a read of nodes narrowed on the false side of nodes.every(isS) at go/tests/oracle/testdata/predicate_false_flow_stopped/library_every.ts:20:9, a call through a predicate value whose false answer isn't checked yet

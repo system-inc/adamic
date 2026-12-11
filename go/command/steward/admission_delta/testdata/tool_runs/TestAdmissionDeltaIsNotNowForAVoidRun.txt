@@ -1,0 +1,9 @@
+# What the real tools said in one test's runs, recorded by gate_fixture.EachRunner with ADAMIC_STEWARD_REAL_TOOLS=1 and ADAMIC_STEWARD_RECORD=1, and replayed by its RecordedTools subtest: each run a line of JSON, then its standard output and standard error, each as many bytes as the line says, then a newline.
+{"program":"python3","arguments":["go/tests/admission/manifest.py","--sha","e0522d60c4e3a10dee68573976a331b36f8b9e24","--repository","{{test}}/002"],"directory":"{{test}}/002","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":113,"standardErrorBytes":14}
+{"sha": "e0522d60c4e3a10dee68573976a331b36f8b9e24", "generator": "go/tests/admission/manifest.py", "corpora": []}corpora: none
+
+{"program":"go","arguments":["run","./go/command/adamic_admission_delta","--base","d6f8bd088c87d8b61f767a9e75b63f1e2a53082b","--head","e0522d60c4e3a10dee68573976a331b36f8b9e24","--manifest","{{temporary}}/manifest.json","--manifest-generator","go/tests/admission/manifest.py","--manifest-generator-revision","d6f8bd088c87d8b61f767a9e75b63f1e2a53082b","--json"],"directory":"{{test}}/002","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":1,"standardOutputBytes":273,"standardErrorBytes":43}
+{"verdict":"void","void":true,"void_reason":"native toolchain missing: clang not found","admitted":1,"diff_count":1,"crash_fixed_paths":[],"stale_runtime_stops":[],"programs":[{"path":"programs/a.ts","corpus":"diff","class":"newly-accepted","sampled":false,"agree":null}]}
+delta: the corpus classified
+exit status 3
+

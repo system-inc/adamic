@@ -1,0 +1,1 @@
+go/tests/oracle/testdata/dead_zone_stops/c10_class_from_instance_field.ts:2:17: stage 0 can't lower a class used from a function that may run before the class's declaration (its temporal dead zone) yet

@@ -1,8 +1,8 @@
 # Gate shards
 
-Build `go build -o /workspace/adamic-gate ./command/adamic_gate` after `bash cloud/setup.sh`
+Build `go build -o /workspace/adamic-gate ./go/command/adamic_gate` after `bash go/setup/setup.sh`
 and source the environment file setup prints. The mandatory Markdown width oracle also needs
-its three pinned dependencies, which cloud/setup.sh does not install:
+its three pinned dependencies, which go/setup/setup.sh does not install:
 
 ```sh
 npm install --prefix /workspace/adamic-markdown-width --ignore-scripts --no-audit --no-fund emoji-regex@10.6.0 get-east-asian-width@1.6.0 narrow-emojis@0.0.3
@@ -33,11 +33,11 @@ Discovery uses `go list ./...` and `go test -json -list . ./...`, including exam
 seed tests. Packages with no tests are build-only units. Ordinary units are top-level tests;
 the following audited parents have independently selectable, enumerable children:
 
-- `internal/oracle`: `TestInputAgreesWithNode` and `TestFreshWriteProbesStayRefused`. The tests over every
+- `go/tests/oracle`: `TestInputAgreesWithNode` and `TestFreshWriteProbesStayRefused`. The tests over every
   fixture (`TestNativeAgreesWithNode`, `TestWASIAgreesWithNode`, `TestCountsAreRecorded`) and
   `TestReviewProgramsAgreeWithNode`, `TestLoopCountersAgreeWithNode` and `TestLibraryMethodValueMutants` are families of
-  top-level tests instead, `<name>_000` and on, each case owned by the hash of its key (internal/oracle/families_test.go).
-- `compiler/native`: `TestNormalizeMatchesNode` and `TestStringIndexMatchesNode`.
+  top-level tests instead, `<name>_000` and on, each case owned by the hash of its key (go/tests/oracle/families_test.go).
+- `go/compiler/native`: `TestNormalizeMatchesNode` and `TestStringIndexMatchesNode`.
 
 The first two fixture lists come from literal rows in the checked-in test AST, with every
 named input checked on disk. Globbing all oracle testdata would incorrectly include helpers
@@ -47,8 +47,8 @@ The selector escapes regex metacharacters and anchors each slash-separated compo
 Only siblings with an identical literal prefix share one pattern, avoiding the Cartesian
 product that Go creates when alternatives at different slash levels are combined.
 
-`command/adamic_gate/timings.json` contains terminal elapsed seconds keyed by `package::test`.
-Generate it with `adamic-gate timings -out command/adamic_gate/timings.json whole.jsonl` and commit
+`go/command/adamic_gate/timings.json` contains terminal elapsed seconds keyed by `package::test`.
+Generate it with `adamic-gate timings -out go/command/adamic_gate/timings.json whole.jsonl` and commit
 it. Known units are assigned by greedy longest-first packing, ties by name and shard index.
 Unknown names use SHA-256 modulo shard count. Predictions sum known elapsed weights and
 add positive parent elapsed time minus its enumerated child spans once per selected parent
@@ -150,7 +150,7 @@ Go subtests. The other type-aware heavy loops, including `TestSixRuleAgreementAn
 `TestInspectRequestRefusals`, do not call `t.Run`; their loop labels cannot be selected by Go.
 `TestBridge` likewise has no subtests. No existing test files were changed.
 
-`internal/unicode_properties/canonicalize_test.go:205`, `TestCanonicalizeUnicodeNode`, has no
+`go/internal/unicode_properties/canonicalize_test.go:205`, `TestCanonicalizeUnicodeNode`, has no
 subtests and its checked-in span is 742.71 seconds. It alone exceeds the 720-second target.
 More workers cannot divide it. Meeting twelve minutes needs a separately authorized test-harness
 partition or implementation optimization, then fresh isolated measurements and rebalanced weights.
@@ -158,7 +158,7 @@ The fleet launcher and distributed full-gate comparison remain outside this unit
 
 The full reference and sequential shard proof were stopped at the user's revised instruction.
 The stopped reference at `b790232` has 2724 pass, 0 fail, 21 skip and is incomplete. Its compressed
-raw log is `command/adamic_gate/evidence/stopped-b790232.jsonl.gz` (353594 bytes). Two earlier
+raw log is `go/command/adamic_gate/evidence/stopped-b790232.jsonl.gz` (353594 bytes). Two earlier
 interrupted references had 2839/0/30 and 2870/0/30. No full comparison or sequential shard times
 are claimed. The initial calibration had 2923/1/30: its width failure was missing pinned npm
 inputs; the corrected focused width run passed all four test verdicts. The timing file is a
@@ -180,7 +180,7 @@ Source-overlay mutants separately omit plan digest, execution context, shard ind
 selectors, environment, tools, external inputs, compiler flags, external bytes, external permissions,
 raw-log checksum, stderr checksum, package terminal validation and scratch ownership. Each
 fails its intended tool test. These add to the original regex-escaping and duplicate-guard mutants.
-Small CLI and mutant evidence is archived under `command/adamic_gate/evidence/`; complete large logs
+Small CLI and mutant evidence is archived under `go/command/adamic_gate/evidence/`; complete large logs
 remain outside the repository. The evidence manifest identifies each artifact and its totals.
 
 Toolchain setup reported `go ready (0s)`, `clang ready (0s)`, `node ready (0s)`,

@@ -6,7 +6,7 @@ toolchain go1.27.1
 
 // Stage 0 reads the checker's proven types in process, through the shims cohere generates over
 // typescript-go's internals. They live in the cohere submodule: one checker for both, pinned
-// to cohere's TypeScript submodule commit (see compiler/load/pin_test.go), with nothing copied.
+// to cohere's TypeScript submodule commit (see go/compiler/load/pin_test.go), with nothing copied.
 replace (
 	github.com/microsoft/TypeScript/tsc => ./libraries/cohere/libraries/typescript_go/tsc
 	github.com/system-inc/cohere => ./libraries/cohere
@@ -36,7 +36,7 @@ replace (
 
 require (
 	// steward's copy-paths reads Loom's integrate facts file, JSON with comments, through cohere's one reader of
-	// such files (command/steward/copy_paths.go).
+	// such files (go/command/steward/copy_paths.go).
 	github.com/system-inc/cohere/modules/jsonc v0.0.0
 	github.com/system-inc/cohere/modules/static_single_assignment v0.0.0
 	github.com/system-inc/cohere/modules/unicode_properties v0.0.0
@@ -56,7 +56,7 @@ require (
 	github.com/microsoft/TypeScript/tsc/shim/vfs/cachedvfs v0.0.0
 	github.com/microsoft/TypeScript/tsc/shim/vfs/osvfs v0.0.0
 
-	// adamic_lint's rules are go/analysis analyzers run by go vet (command/adamic_lint). The version is the one the
+	// adamic_lint's rules are go/analysis analyzers run by go vet (go/command/adamic_lint). The version is the one the
 	// cohere submodule already requires, so the build graph gains no module.
 	golang.org/x/tools v0.53.0
 )

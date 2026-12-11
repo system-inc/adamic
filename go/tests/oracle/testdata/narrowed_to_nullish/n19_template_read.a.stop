@@ -1,0 +1,1 @@
+go/tests/oracle/testdata/narrowed_to_nullish/n19_template_read.a:6:27: stage 0 can't lower a read narrowed to undefined of a binding a call may write yet

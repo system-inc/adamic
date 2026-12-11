@@ -1,0 +1,13 @@
+# Held weak object read mutants (#facf3me)
+
+A kept weak field whose type is the object keyword holds the record's value by its heap tag.
+This row widens that membership test past the ruling. Its pin in TestWeakReadObjectPrimitiveStops
+goes red when a number stored through the computed key survives the read.
+The row is in the machine form verify's Mutants step runs by its name,
+`go/tests/oracle/records-weak-read-object.mutants.md:<row>`.
+Written by the f32-build lane and checked to apply there, never run there.
+
+| Mutant                                  | Patch                                                                | Red                                | Run                                                                                                                                                                                                                                                                                                 | Edit                                                                                                           |
+| --------------------------------------- | -------------------------------------------------------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| A. The object member accepts primitives | `go/compiler/lower/mutants/weak-read-object-admits-primitives.patch` | `TestWeakReadObjectPrimitiveStops` | `source /opt/adamic-block/environment.sh && source go/setup/sandboxed-job.sh && sandboxed_typescript_source && sandboxed_npm adamic/language/api adamic/language/typescript && sandboxed_products ./go/tests/oracle; go test ./go/tests/oracle/ -count=1 -run '^TestWeakReadObjectPrimitiveStops$'` | The object arm in weakUnionRecordRead always succeeds, so a computed-key number survives the membership check. |
+| B. The object member accepts null       | `go/compiler/lower/mutants/weak-read-object-admits-null.patch`       | `TestWeakReadObjectNullStops`      | `source /opt/adamic-block/environment.sh && source go/setup/sandboxed-job.sh && sandboxed_typescript_source && sandboxed_npm adamic/language/api adamic/language/typescript && sandboxed_products ./go/tests/oracle; go test ./go/tests/oracle/ -count=1 -run '^TestWeakReadObjectNullStops$'`      | The object arm replaces its non-null test with true, so a computed-key null survives the membership check.     |

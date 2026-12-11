@@ -1,0 +1,1 @@
+go/tests/oracle/testdata/host_member_value/r3_apply.ts:17:23: stage 0 can't lower host.read, a method read as a value, passed as an argument yet

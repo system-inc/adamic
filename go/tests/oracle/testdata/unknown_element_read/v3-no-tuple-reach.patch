@@ -1,0 +1,16 @@
+diff --git a/go/compiler/lower/lowering_unknown.go b/go/compiler/lower/lowering_unknown.go
+--- a/go/compiler/lower/lowering_unknown.go
++++ b/go/compiler/lower/lowering_unknown.go
+@@ -295,12 +295,6 @@
+ 			continue
+ 		}
+ 		element := lowering.elementTypeOfArray(member)
+-		if lowering.reaches(element, checker.IsTupleType, map[*checker.Type]bool{}) {
+-			return lowering.notYet(
+-				node,
+-				"a tuple in an element read out of readonly unknown[] (array presence metadata)",
+-			)
+-		}
+ 		if unknownViewError := lowering.unknownView(
+ 			node,
+ 			element,

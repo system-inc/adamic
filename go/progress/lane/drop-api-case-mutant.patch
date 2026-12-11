@@ -1,0 +1,4 @@
+--- a/go/progress/lane/python_test.go
++++ b/go/progress/lane/python_test.go
+@@ -165 +164,0 @@
+-		"test_generate_api.ApiSanctionGeneratorTests.test_api_sanction_line_applied_and_guard_accepts",

@@ -1,0 +1,23 @@
+diff --git a/go/compiler/lower/lowering_spread_copy_reads.go b/go/compiler/lower/lowering_spread_copy_reads.go
+--- a/go/compiler/lower/lowering_spread_copy_reads.go
++++ b/go/compiler/lower/lowering_spread_copy_reads.go
+@@ -3,6 +3,7 @@
+ import (
+ 	"slices"
+ 
++	"github.com/microsoft/TypeScript/tsc/shim/checker"
+ 	"github.com/system-inc/adamic/go/compiler/ir"
+ )
+ 
+@@ -39,9 +40,10 @@
+ 	check := func(node any) bool {
+ 		if literal, ok := node.(ir.ObjectLiteral); ok && literal.Spread != nil && failure == nil {
+ 			for name, class := range lowering.spreadCopyGetters(literal) {
++				union := literal.SpreadSite > 0 && literal.SpreadSite <= len(lowering.spreadSources) && lowering.spreadSources[literal.SpreadSite-1] != nil && lowering.spreadSources[literal.SpreadSite-1].Flags()&checker.TypeFlagsUnion != 0
+ 				if slices.ContainsFunc(
+ 					literal.Fields,
+-					func(field ir.Field) bool { return field.Name == name && field.Uninitialized },
++					func(field ir.Field) bool { return field.Name == name && (field.Uninitialized || union) },
+ 				) {
+ 					failure = &NotYet{Where: lowering.result.Source, What: "writing " +
+ 						name +

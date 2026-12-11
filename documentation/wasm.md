@@ -35,7 +35,7 @@ with native clang `-O2`; the native package gate and full native oracle pass.
 
 ## Running the opt-in test
 
-Run `bash cloud/setup.sh`, then source the environment file it prints. Install
+Run `bash go/setup/setup.sh`, then source the environment file it prints. Install
 [WASI SDK 27](https://github.com/WebAssembly/wasi-sdk/releases/tag/wasi-sdk-27)
 or supply an equivalent clang, linker, compiler builtins and WASI sysroot.
 Node 24 supplies the command runtime and the independent source oracle.
@@ -45,7 +45,7 @@ source /workspace/adamic-tools/env.sh
 export PATH=/workspace/adamic-tools/wasi-sdk-27.0-x86_64-linux/bin:$PATH
 export WASI_SYSROOT=/workspace/adamic-tools/wasi-sdk-27.0-x86_64-linux/share/wasi-sysroot
 ADAMIC_TEST_WASI=1 ADAMIC_WASI_ARTIFACT=/tmp/adamic-request.wasm \
-  go test ./compiler/native -run '^TestWASI$' -count=1 -v -timeout 15m \
+  go test ./go/compiler/native -run '^TestWASI$' -count=1 -v -timeout 15m \
   > /tmp/wasm-test.log 2>&1
 ```
 
@@ -61,7 +61,7 @@ clang --target=wasm32-wasi --sysroot="$WASI_SYSROOT" \
   -O2 -ffp-contract=off -fno-optimize-sibling-calls \
   -Wl,-z,stack-size=131072 -Wl,--stack-first -Wl,--export=__stack_low \
   -I runtime-directory main.c runtime-objects/*.o -lm -o main.wasm
-node --disable-warning=ExperimentalWarning compiler/native/wasm/run.mjs main.wasm
+node --disable-warning=ExperimentalWarning go/compiler/native/wasm/run.mjs main.wasm
 ```
 
 Generated C has the same unused-code warning exemptions as native builds.
@@ -117,7 +117,7 @@ prototype probes, not required application ABI. Input buffers are host-owned;
 responses must be released exactly once. Reacquire memory views after a wasm
 call, since allocation can grow memory.
 
-`compiler/native/wasm/request.a` is the source witness. Its handler builds and
+`go/compiler/native/wasm/request.a` is the source witness. Its handler builds and
 counts a 63-object tree inside a declaration's statement region and returns
 `hello <request>: 63`. The tree dies when that statement ends; the response is
 an ordinary owned heap string and survives the region. No current-region global
@@ -215,8 +215,8 @@ those green runs were discarded and all listed witnesses rerun with full paths.
 Native verification used the native clang PATH, separately from WASI SDK:
 
 ```sh
-go test ./compiler/native/... -count=1 -timeout 15m > /tmp/wasm-native-final.log 2>&1
-go test ./internal/oracle -count=1 -timeout 30m > /tmp/wasm-oracle-full-final.log 2>&1
+go test ./go/compiler/native/... -count=1 -timeout 15m > /tmp/wasm-native-final.log 2>&1
+go test ./go/tests/oracle -count=1 -timeout 30m > /tmp/wasm-oracle-full-final.log 2>&1
 go vet ./... > /tmp/wasm-vet-all.log 2>&1
 gofmt -l cmd internal > /tmp/wasm-format.log
 ```
@@ -249,7 +249,7 @@ them, imports set C; the compiler request reactor imports set R. Both gained
 | C   | `args_get, args_sizes_get, clock_time_get, fd_close, fd_fdstat_get, fd_prestat_dir_name, fd_prestat_get, fd_seek, fd_write, proc_exit` |
 | R   | `clock_time_get, fd_close, fd_fdstat_get, fd_prestat_dir_name, fd_prestat_get, fd_seek, fd_write, proc_exit`                           |
 
-`compiler/native/wasm/shim.mjs` is 44 physical lines including comments and
+`go/compiler/native/wasm/shim.mjs` is 44 physical lines including comments and
 blank lines, has no Node imports, and exports `wasiShim({ stdout, stderr })`.
 Instantiate with `shim.imports`, call `shim.attach(instance)`, then call `_start`
 for a command or `_initialize` once for a reactor before using request exports.
@@ -273,7 +273,7 @@ Do not decode each callback separately if UTF-8 may span iovecs.
 
 No inventoried file-free fixture requires an import that the shim cannot
 satisfy. File fixtures cannot run honestly without file access, so the test
-first checks target refusals against the [shared refusal table](../internal/oracle/wasi_refusals_test.go),
+first checks target refusals against the [shared refusal table](../go/tests/oracle/wasi_refusals_test.go),
 which fails both an unlisted refusal and a listed fixture that becomes runnable.
 The shim counts these as refused, rather than excluded. For fixtures that build, it
 leaves file access out by name (`shimFileFixtures`), without a skip, and asserts
@@ -282,25 +282,25 @@ their imports: a listed fixture that stops importing `path_*`, `fd_read`,
 
 | Fixture                                                                                                                                   | Exact imports or target refusal                                                                                                                                                                                                |
 | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `internal/oracle/testdata/review/agree/cwd.a` (lazy cwd initialization validates the supplied initial directory with `path_filestat_get`) | `args_get, args_sizes_get, clock_time_get, environ_get, environ_sizes_get, fd_close, fd_fdstat_get, fd_prestat_dir_name, fd_prestat_get, fd_seek, fd_write, path_filestat_get, proc_exit`                                      |
-| `stage3/namespace-init-sys/cwd.a`                                                                                                         | `args_get, args_sizes_get, clock_time_get, environ_get, environ_sizes_get, fd_close, fd_fdstat_get, fd_prestat_dir_name, fd_prestat_get, fd_seek, fd_write, path_filestat_get, proc_exit`                                      |
-| `stage3/fixtures/host/14_getCurrentDirectory.a`                                                                                           | `fs.mkdtempSync` target refusal, asserted through `wasiRefusedFixtures`                                                                                                                                                        |
-| `internal/oracle/testdata/program_region/parse.a` (separate benchmark inventory)                                                          | `args_get, args_sizes_get, clock_time_get, environ_get, environ_sizes_get, fd_close, fd_fdstat_get, fd_filestat_get, fd_prestat_dir_name, fd_prestat_get, fd_read, fd_seek, fd_write, path_filestat_get, path_open, proc_exit` |
-| `internal/oracle/testdata/closure_convention_host24.a`                                                                                    | `fs.mkdtempSync` target refusal, asserted through `wasiRefusedFixtures`                                                                                                                                                        |
-| `internal/oracle/testdata/node_fs_rm_options.a`                                                                                           | `fs.mkdtempSync` target refusal, asserted through `wasiRefusedFixtures`                                                                                                                                                        |
-| `internal/oracle/testdata/node_options_const_capture.a`                                                                                   | `args_get, args_sizes_get, clock_time_get, fd_close, fd_fdstat_get, fd_prestat_dir_name, fd_prestat_get, fd_seek, fd_write, path_filestat_get, proc_exit`                                                                      |
-| `internal/oracle/testdata/node_options_widening.a`                                                                                        | `args_get, args_sizes_get, clock_time_get, fd_close, fd_fdstat_get, fd_prestat_dir_name, fd_prestat_get, fd_seek, fd_write, path_filestat_get, proc_exit`                                                                      |
-| `internal/oracle/testdata/prompt_then_read.a`                                                                                             | `args_get, args_sizes_get, clock_time_get, fd_close, fd_fdstat_get, fd_filestat_get, fd_prestat_dir_name, fd_prestat_get, fd_read, fd_seek, fd_write, path_open, proc_exit`                                                    |
-| `internal/oracle/testdata/stdout_edges/read_after_print.a`                                                                                | `args_get, args_sizes_get, clock_time_get, fd_close, fd_fdstat_get, fd_filestat_get, fd_prestat_dir_name, fd_prestat_get, fd_read, fd_seek, fd_write, path_open, proc_exit`                                                    |
-| `internal/oracle/testdata/unknown_narrowing_host.a`                                                                                       | `args_get, args_sizes_get, clock_time_get, fd_close, fd_fdstat_get, fd_prestat_dir_name, fd_prestat_get, fd_read, fd_seek, fd_write, path_create_directory, path_filestat_get, path_open, proc_exit`                           |
-| `internal/oracle/testdata/write_stderr_order.a`                                                                                           | `args_get, args_sizes_get, clock_time_get, fd_close, fd_fdstat_get, fd_filestat_get, fd_prestat_dir_name, fd_prestat_get, fd_seek, fd_write, path_open, proc_exit`                                                             |
-| `internal/oracle/testdata/write_stdout_order.a`                                                                                           | `args_get, args_sizes_get, clock_time_get, fd_close, fd_fdstat_get, fd_filestat_get, fd_prestat_dir_name, fd_prestat_get, fd_seek, fd_write, path_open, proc_exit`                                                             |
-| `internal/oracle/testdata/json_errors/path_code.a` (a coded path validation error, raised before the link is made)                        | `args_get, args_sizes_get, clock_time_get, environ_get, environ_sizes_get, fd_close, fd_fdstat_get, fd_prestat_dir_name, fd_prestat_get, fd_seek, fd_write, path_filestat_get, path_symlink, proc_exit`                        |
-| `internal/oracle/testdata/json_errors/realpath.a` (a missing path's realpath error, by both walks)                                        | `args_get, args_sizes_get, clock_time_get, environ_get, environ_sizes_get, fd_close, fd_fdstat_get, fd_prestat_dir_name, fd_prestat_get, fd_seek, fd_write, path_filestat_get, path_readlink, proc_exit`                       |
-| `internal/oracle/testdata/json_errors/watch.a`                                                                                            | `fs.watch` target refusal, asserted through `wasiRefusedFixtures`                                                                                                                                                              |
+| `go/tests/oracle/testdata/review/agree/cwd.a` (lazy cwd initialization validates the supplied initial directory with `path_filestat_get`) | `args_get, args_sizes_get, clock_time_get, environ_get, environ_sizes_get, fd_close, fd_fdstat_get, fd_prestat_dir_name, fd_prestat_get, fd_seek, fd_write, path_filestat_get, proc_exit`                                      |
+| `go/tests/typescript/namespaces/init_sys/cwd.a`                                                                                           | `args_get, args_sizes_get, clock_time_get, environ_get, environ_sizes_get, fd_close, fd_fdstat_get, fd_prestat_dir_name, fd_prestat_get, fd_seek, fd_write, path_filestat_get, proc_exit`                                      |
+| `go/tests/typescript/fixtures/host/14_getCurrentDirectory.a`                                                                              | `fs.mkdtempSync` target refusal, asserted through `wasiRefusedFixtures`                                                                                                                                                        |
+| `go/tests/oracle/testdata/program_region/parse.a` (separate benchmark inventory)                                                          | `args_get, args_sizes_get, clock_time_get, environ_get, environ_sizes_get, fd_close, fd_fdstat_get, fd_filestat_get, fd_prestat_dir_name, fd_prestat_get, fd_read, fd_seek, fd_write, path_filestat_get, path_open, proc_exit` |
+| `go/tests/oracle/testdata/closure_convention_host24.a`                                                                                    | `fs.mkdtempSync` target refusal, asserted through `wasiRefusedFixtures`                                                                                                                                                        |
+| `go/tests/oracle/testdata/node_fs_rm_options.a`                                                                                           | `fs.mkdtempSync` target refusal, asserted through `wasiRefusedFixtures`                                                                                                                                                        |
+| `go/tests/oracle/testdata/node_options_const_capture.a`                                                                                   | `args_get, args_sizes_get, clock_time_get, fd_close, fd_fdstat_get, fd_prestat_dir_name, fd_prestat_get, fd_seek, fd_write, path_filestat_get, proc_exit`                                                                      |
+| `go/tests/oracle/testdata/node_options_widening.a`                                                                                        | `args_get, args_sizes_get, clock_time_get, fd_close, fd_fdstat_get, fd_prestat_dir_name, fd_prestat_get, fd_seek, fd_write, path_filestat_get, proc_exit`                                                                      |
+| `go/tests/oracle/testdata/prompt_then_read.a`                                                                                             | `args_get, args_sizes_get, clock_time_get, fd_close, fd_fdstat_get, fd_filestat_get, fd_prestat_dir_name, fd_prestat_get, fd_read, fd_seek, fd_write, path_open, proc_exit`                                                    |
+| `go/tests/oracle/testdata/stdout_edges/read_after_print.a`                                                                                | `args_get, args_sizes_get, clock_time_get, fd_close, fd_fdstat_get, fd_filestat_get, fd_prestat_dir_name, fd_prestat_get, fd_read, fd_seek, fd_write, path_open, proc_exit`                                                    |
+| `go/tests/oracle/testdata/unknown_narrowing_host.a`                                                                                       | `args_get, args_sizes_get, clock_time_get, fd_close, fd_fdstat_get, fd_prestat_dir_name, fd_prestat_get, fd_read, fd_seek, fd_write, path_create_directory, path_filestat_get, path_open, proc_exit`                           |
+| `go/tests/oracle/testdata/write_stderr_order.a`                                                                                           | `args_get, args_sizes_get, clock_time_get, fd_close, fd_fdstat_get, fd_filestat_get, fd_prestat_dir_name, fd_prestat_get, fd_seek, fd_write, path_open, proc_exit`                                                             |
+| `go/tests/oracle/testdata/write_stdout_order.a`                                                                                           | `args_get, args_sizes_get, clock_time_get, fd_close, fd_fdstat_get, fd_filestat_get, fd_prestat_dir_name, fd_prestat_get, fd_seek, fd_write, path_open, proc_exit`                                                             |
+| `go/tests/oracle/testdata/json_errors/path_code.a` (a coded path validation error, raised before the link is made)                        | `args_get, args_sizes_get, clock_time_get, environ_get, environ_sizes_get, fd_close, fd_fdstat_get, fd_prestat_dir_name, fd_prestat_get, fd_seek, fd_write, path_filestat_get, path_symlink, proc_exit`                        |
+| `go/tests/oracle/testdata/json_errors/realpath.a` (a missing path's realpath error, by both walks)                                        | `args_get, args_sizes_get, clock_time_get, environ_get, environ_sizes_get, fd_close, fd_fdstat_get, fd_prestat_dir_name, fd_prestat_get, fd_seek, fd_write, path_filestat_get, path_readlink, proc_exit`                       |
+| `go/tests/oracle/testdata/json_errors/watch.a`                                                                                            | `fs.watch` target refusal, asserted through `wasiRefusedFixtures`                                                                                                                                                              |
 
 The differential command test uses the same expected witness as
-`internal/oracle/wasi_test.go`: Node running source for ordinary fixtures, and
+`go/tests/oracle/wasi_test.go`: Node running source for ordinary fixtures, and
 `onJavaScriptBackend` for the 10 fixtures with `checked=true`. The backend
 carries Adamic's inserted checks; source Node continues where those checks panic.
 The test reports both commands run and actual three-way agreements, plus skips.
@@ -335,7 +335,7 @@ Run the command comparison and checked-witness, contract, and request checks wit
 
 ```sh
 source /workspace/adamic-tools/env.sh
-ADAMIC_ORACLE_WASI=1 go test ./internal/oracle -run '^TestWASIShim' \
+ADAMIC_ORACLE_WASI=1 go test ./go/tests/oracle -run '^TestWASIShim' \
   -count=1 -v -timeout 30m > /tmp/wasm-shim-oracle.log 2>&1
 ```
 

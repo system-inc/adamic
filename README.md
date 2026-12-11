@@ -57,7 +57,7 @@ You need Git, Go 1.27 or newer, and clang.
 git clone https://github.com/system-inc/adamic.git
 cd adamic
 git submodule update --init --recursive --depth 1
-go build -o adamic ./command/adamic
+go build -o adamic ./go/command/adamic
 ```
 
 The submodule is cohere, which carries typescript-go, the TypeScript checker Adamic reads every program through. Put the `adamic` binary somewhere on your `PATH`.
@@ -164,6 +164,21 @@ cd dedication && ./build.sh && ./dedication
 ```
 
 `dedication.s` is arm64 assembly for macOS, so it builds on an Apple silicon Mac. Anywhere else `build.sh` says so and stops.
+
+## How the Repository Is Laid Out
+
+The tree holds two worlds. `adamic/` is the language written in Adamic, the future. `go/` is the bootstrap written in Go, which leaves as one folder once Adamic compiles itself.
+
+- `adamic/language/`: the TypeScript compiler's front end, which Adamic owns. Until tsc's source lands here, it holds the adaptations applied to it.
+- `go/compiler/`: stage 0, from loading a program to C and JavaScript.
+- `go/command/`: the command-line programs, `adamic` and `steward` among them. Steward is the gate every change passes.
+- `go/internal/`: the packages the compiler and its commands share.
+- `go/tests/`: the oracle and its fixtures, the admission corpus, the TypeScript inputs and the helpers tests use.
+- `go/progress/`: the measure of the road to 1.0, with the meter, the lane and the census.
+- `go/performance/`: the benchmarks.
+- `go/setup/` and `go/release/`: preparing a machine, and cutting a release.
+- `documentation/`, `examples/` and `dedication/`: the specification, programs to read and the first program.
+- `libraries/`: other repositories Adamic builds on, as submodules, cohere among them.
 
 ## Documentation
 

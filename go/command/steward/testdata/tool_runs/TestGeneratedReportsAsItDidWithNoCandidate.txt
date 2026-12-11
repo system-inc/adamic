@@ -1,0 +1,28 @@
+# What the real tools said in one test's runs, recorded by gate_fixture.EachRunner with ADAMIC_STEWARD_REAL_TOOLS=1 and ADAMIC_STEWARD_RECORD=1, and replayed by its RecordedTools subtest: each run a line of JSON, then its standard output and standard error, each as many bytes as the line says, then a newline.
+{"program":"go","arguments":["test","-trimpath","./go/compiler/native","-run","^TestCaseTablesMatchNodesUnicode$","-count=1","-json"],"directory":"{{test}}/002","variables":null,"exitCode":1,"standardOutputBytes":692,"standardErrorBytes":124}
+{"ImportPath":"./go/compiler/native","Action":"build-output","Output":"# ./go/compiler/native\n"}
+{"ImportPath":"./go/compiler/native","Action":"build-output","Output":"stat {{test}}/002/go/compiler/native: directory not found\n"}
+{"ImportPath":"./go/compiler/native","Action":"build-fail"}
+{"Time":"2026-12-10T17:48:08.125177839Z","Action":"start","Package":"./go/compiler/native"}
+{"Time":"2026-12-10T17:48:08.125296127Z","Action":"output","Package":"./go/compiler/native","Output":"FAIL\t./go/compiler/native [setup failed]\n","OutputType":"frame"}
+{"Time":"2026-12-10T17:48:08.125308956Z","Action":"fail","Package":"./go/compiler/native","Elapsed":0,"FailedBuild":"./go/compiler/native"}
+build cache is required, but could not be located: GOCACHE is not defined and neither $XDG_CACHE_HOME nor $HOME are defined
+
+{"program":"go","arguments":["test","-trimpath","./go/compiler/native","-run","^TestCaseTablesMatchNodesUnicode$","-count=1","-json"],"directory":"{{test}}/002","variables":null,"exitCode":1,"standardOutputBytes":692,"standardErrorBytes":124}
+{"ImportPath":"./go/compiler/native","Action":"build-output","Output":"# ./go/compiler/native\n"}
+{"ImportPath":"./go/compiler/native","Action":"build-output","Output":"stat {{test}}/002/go/compiler/native: directory not found\n"}
+{"ImportPath":"./go/compiler/native","Action":"build-fail"}
+{"Time":"2026-12-10T17:48:08.127653996Z","Action":"start","Package":"./go/compiler/native"}
+{"Time":"2026-12-10T17:48:08.127764302Z","Action":"output","Package":"./go/compiler/native","Output":"FAIL\t./go/compiler/native [setup failed]\n","OutputType":"frame"}
+{"Time":"2026-12-10T17:48:08.127775148Z","Action":"fail","Package":"./go/compiler/native","Elapsed":0,"FailedBuild":"./go/compiler/native"}
+build cache is required, but could not be located: GOCACHE is not defined and neither $XDG_CACHE_HOME nor $HOME are defined
+
+{"program":"go","arguments":["test","-trimpath","./go/internal/unicode_properties","-run","^TestGeneratedTablesVersion$","-count=1","-json"],"directory":"{{test}}/002","variables":null,"exitCode":1,"standardOutputBytes":812,"standardErrorBytes":124}
+{"ImportPath":"./go/internal/unicode_properties","Action":"build-output","Output":"# ./go/internal/unicode_properties\n"}
+{"ImportPath":"./go/internal/unicode_properties","Action":"build-output","Output":"stat {{test}}/002/go/internal/unicode_properties: directory not found\n"}
+{"ImportPath":"./go/internal/unicode_properties","Action":"build-fail"}
+{"Time":"2026-12-10T17:48:08.129925521Z","Action":"start","Package":"./go/internal/unicode_properties"}
+{"Time":"2026-12-10T17:48:08.130032702Z","Action":"output","Package":"./go/internal/unicode_properties","Output":"FAIL\t./go/internal/unicode_properties [setup failed]\n","OutputType":"frame"}
+{"Time":"2026-12-10T17:48:08.130043288Z","Action":"fail","Package":"./go/internal/unicode_properties","Elapsed":0,"FailedBuild":"./go/internal/unicode_properties"}
+build cache is required, but could not be located: GOCACHE is not defined and neither $XDG_CACHE_HOME nor $HOME are defined
+

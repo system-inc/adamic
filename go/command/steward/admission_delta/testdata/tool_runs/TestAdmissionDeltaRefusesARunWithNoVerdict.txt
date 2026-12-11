@@ -1,0 +1,11 @@
+# What the real tools said in one test's runs, recorded by gate_fixture.EachRunner with ADAMIC_STEWARD_REAL_TOOLS=1 and ADAMIC_STEWARD_RECORD=1, and replayed by its RecordedTools subtest: each run a line of JSON, then its standard output and standard error, each as many bytes as the line says, then a newline.
+{"program":"python3","arguments":["go/tests/admission/manifest.py","--sha","f259dc5c8130eb3d27a82c65292c97ce8c06889a","--repository","{{test}}/002"],"directory":"{{test}}/002","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":113,"standardErrorBytes":14}
+{"sha": "f259dc5c8130eb3d27a82c65292c97ce8c06889a", "generator": "go/tests/admission/manifest.py", "corpora": []}corpora: none
+
+{"program":"go","arguments":["run","./go/command/adamic_admission_delta","--base","e7d4ad2789b5befb61c9c6c8b160bcc2b940fc00","--head","f259dc5c8130eb3d27a82c65292c97ce8c06889a","--manifest","{{temporary}}/manifest.json","--manifest-generator","go/tests/admission/manifest.py","--manifest-generator-revision","e7d4ad2789b5befb61c9c6c8b160bcc2b940fc00","--json"],"directory":"{{test}}/002","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":1,"standardOutputBytes":0,"standardErrorBytes":43}
+delta: the corpus classified
+exit status 1
+
+{"program":"python3","arguments":["go/tests/admission/manifest.py","--sha","59273866061ea8debbd1ac8d6f5c63c88bc6ede6","--repository","{{test}}/005"],"directory":"{{test}}/005","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":1,"standardOutputBytes":0,"standardErrorBytes":45}
+manifest: the tree's corpora can't be listed
+

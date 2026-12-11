@@ -1,0 +1,1 @@
+go/tests/oracle/testdata/predicate_false_flow_stopped/escape_field.ts:21:16: stage 0 can't lower a read of n narrowed on the false side of opts.test(n) at go/tests/oracle/testdata/predicate_false_flow_stopped/escape_field.ts:20:9, a call through a predicate value whose false answer isn't checked yet

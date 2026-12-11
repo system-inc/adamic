@@ -1,0 +1,12 @@
+diff --git a/adamic/language/adapt/99-correctness-any-values/runtime-pins.json b/adamic/language/adapt/99-correctness-any-values/runtime-pins.json
+--- a/adamic/language/adapt/99-correctness-any-values/runtime-pins.json
++++ b/adamic/language/adapt/99-correctness-any-values/runtime-pins.json
+@@ -4,7 +4,7 @@
+         "owner": "canJsonReportNoInputFiles",
+         "kind": "FunctionDeclaration",
+         "before": "export function canJsonReportNoInputFiles(raw: any): boolean {\r\n    return !hasProperty(raw, \"files\") && !hasProperty(raw, \"references\");\r\n}",
+-        "after": "export function canJsonReportNoInputFiles(raw: unknown): boolean {\r\n    if (/* family12:config-own-keys */ raw === null || raw === undefined) {\r\n        throw new TypeError(\"Cannot convert undefined or null to object\");\r\n    }\r\n    if (/* family12:config-primitive */ typeof raw !== \"object\" && typeof raw !== \"function\") return true;\r\n    return !hasProperty(raw, \"files\") && !hasProperty(raw, \"references\");\r\n}",
++        "after": "export function canJsonReportNoInputFiles(raw: unknown): boolean {\r\n    if (/* family12:config-own-keys */ raw === null || raw === undefined) {\r\n        throw new TypeError(\"Cannot convert undefined or null to object\");\r\n    }\r\n    if (/* family12:config-primitive */ typeof raw !== \"object\" && typeof raw !== \"function\") return true;\r\n    return (raw as any).files == null && (raw as any).references == null;\r\n}",
+         "why": "Narrow inline while preserving the same own-property lookups and nullish failure."
+     },
+     {

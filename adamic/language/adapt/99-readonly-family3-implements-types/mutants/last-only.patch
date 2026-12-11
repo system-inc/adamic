@@ -1,0 +1,13 @@
+diff --git a/adamic/language/adapt/99-readonly-family3-implements-types/adapt.cjs b/adamic/language/adapt/99-readonly-family3-implements-types/adapt.cjs
+--- a/adamic/language/adapt/99-readonly-family3-implements-types/adapt.cjs
++++ b/adamic/language/adapt/99-readonly-family3-implements-types/adapt.cjs
+@@ -61,7 +61,8 @@ assert(
+ );
+ const writer = branch.elseStatement.statements[0];
+ const before = [name + '.push(implementsType);', 'BaseType[]'];
+-const after = [name + ' = [...' + name + ', implementsType];', 'readonly BaseType[]'];
++// Mutant last-only: the writer keeps the last implements type alone.
++const after = [name + ' = [implementsType];', 'readonly BaseType[]'];
+ const targets = [writer, binding.type];
+ assert(binding.type && targets[0].getStart(source) > targets[1].getStart(source), 'missing or reordered targets');
+ const actual = targets.map((node) => node.getText(source));

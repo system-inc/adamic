@@ -1,0 +1,9 @@
+# What the real tools said in one test's runs, recorded by gate_fixture.EachRunner with ADAMIC_STEWARD_REAL_TOOLS=1 and ADAMIC_STEWARD_RECORD=1, and replayed by its RecordedTools subtest: each run a line of JSON, then its standard output and standard error, each as many bytes as the line says, then a newline.
+{"program":"python3","arguments":["go/tests/admission/manifest.py","--sha","9da0f801e1b8a156e7699dd138d127af76d7a1d1","--repository","{{test}}/002"],"directory":"{{test}}/002","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":113,"standardErrorBytes":14}
+{"sha": "9da0f801e1b8a156e7699dd138d127af76d7a1d1", "generator": "go/tests/admission/manifest.py", "corpora": []}corpora: none
+
+{"program":"go","arguments":["run","./go/command/adamic_admission_delta","--base","5bbb34c83c6443ae7c6baa7cac1c8b6115a86ade","--head","9da0f801e1b8a156e7699dd138d127af76d7a1d1","--manifest","{{temporary}}/manifest.json","--manifest-generator","go/tests/admission/manifest.py","--manifest-generator-revision","5bbb34c83c6443ae7c6baa7cac1c8b6115a86ade","--json"],"directory":"{{test}}/002","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":1,"standardOutputBytes":424,"standardErrorBytes":43}
+{"verdict":"fail","void":false,"admitted":2,"diff_count":2,"crash_fixed_paths":[],"stale_runtime_stops":["programs/g.ts"],"programs":[{"path":"programs/a.ts","corpus":"diff","class":"newly-accepted","sampled":true,"agree":true},{"path":"programs/e.ts","corpus":"diff","class":"newly-accepted","sampled":true,"agree":false},{"path":"programs/f.ts","corpus":"fixtures","class":"compiler-crash","sampled":false,"agree":null}]}
+delta: the corpus classified
+exit status 1
+

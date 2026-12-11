@@ -1,0 +1,12 @@
+diff --git a/go/progress/meter/shards.py b/go/progress/meter/shards.py
+--- a/go/progress/meter/shards.py
++++ b/go/progress/meter/shards.py
+@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[3]
+ # runs says so in its own source with a top-level `UNSHARDED = '<what runs it>'`, and no group takes it.
+ GROUPS = {
+     'meter': ['go/progress/meter'],
+-    'census': ['go/progress/census/latent/replay'],
++    'census': [],
+ }
+ 
+ 

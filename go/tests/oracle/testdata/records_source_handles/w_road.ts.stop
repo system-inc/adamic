@@ -1,0 +1,1 @@
+go/tests/oracle/testdata/records_source_handles/w_road.ts:18:7: stage 0 can't lower a Held seen as W (fixed objects and records have different storage; copy explicitly) yet

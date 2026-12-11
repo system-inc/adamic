@@ -35,12 +35,12 @@ The async bridge awaits inside its panic boundary; the synchronous bridge is unc
 File and argument functions panic with `<name>: not available on Workers`.
 The Workers UTF-8 functions use TextEncoder; the independent Node oracle uses Buffer.
 
-`node internal/worker/run.mjs output/worker.mjs requests.jsonl` prints one JSON
+`node go/internal/worker/run.mjs output/worker.mjs requests.jsonl` prints one JSON
 response per request, with status, headers as ordered pairs, and body. Requests
 provide method, URL, headers as pairs, and an optional body. Tests use the same
 bridge against source stripped by Node and the compiled handler.
 
-Run `go test -count=1 -v ./internal/worker -run '^TestWorkerMutants_'`
+Run `go test -count=1 -v ./go/internal/worker -run '^TestWorkerMutants_'`
 to prove the named checks catch each mutant in a scratch compiler copy. Ordinary
 test runs skip this opt-in test.
 
@@ -52,7 +52,7 @@ are replaced with calls. Without `--wasm`, the four generated files stay identic
 Wasm output additionally contains `handler.wasm`, `abi.json`, `crossing.mjs`,
 `wasm-state.mjs`, `wtf8.mjs`, `crossing-runtime.mjs`, and `wasi.mjs`. Wrangler uses
 its CompiledWasm rule. Building requires Node 24 for crossing generation and the
-WASI SDK (`bash cloud/setup.sh --wasi-sdk`, then source the printed environment).
+WASI SDK (`bash go/setup/setup.sh --wasi-sdk`, then source the printed environment).
 The [Wasm ABI](wasm-abi.md) defines the supported signatures and ownership.
 
 An async handle refuses every `--wasm` selection before output is written. Selecting
@@ -71,7 +71,7 @@ the program's takes it.
 Other thrown errors propagate. Strings preserve UTF-16 code units across the
 boundary, including lone surrogates.
 
-With `WASI_SYSROOT` configured, `go test ./internal/worker -run TestWasm -count=1`
+With `WASI_SYSROOT` configured, `go test ./go/internal/worker -run TestWasm -count=1`
 compares the same generated bridge over Wasm and stripped source, checks refusals,
 and verifies 10,000 requests have flat linear memory and zero live values.
 Select `TestWasmWorkerMutants` to run the four
@@ -83,11 +83,11 @@ Build test products before running behavior units (this invokes Go tests, not a 
 
 ```sh
 export CC=clang CXX=clang++
-go test ./internal/worker -run '^TestProduct_Worker(Compiler|Checks)$' -count=1
-go test ./internal/worker -run '^TestProduct_WorkerWasmTransform$' -count=1
-go test ./internal/worker -run '^TestProduct_WorkerWasm_[0-9]' -count=1
-go test ./internal/worker -run '^TestProduct_Worker(Wasm)?Mutants_' -count=1
-go test ./internal/worker -run '^Test(WorkerMutants_|Wasm)' -count=1
+go test ./go/internal/worker -run '^TestProduct_Worker(Compiler|Checks)$' -count=1
+go test ./go/internal/worker -run '^TestProduct_WorkerWasmTransform$' -count=1
+go test ./go/internal/worker -run '^TestProduct_WorkerWasm_[0-9]' -count=1
+go test ./go/internal/worker -run '^TestProduct_Worker(Wasm)?Mutants_' -count=1
+go test ./go/internal/worker -run '^Test(WorkerMutants_|Wasm)' -count=1
 ```
 
 The slow Worker tests are FNV-64a families of top-level `<name>_000` wrappers.
@@ -113,19 +113,19 @@ a missing product fails with a build-ahead diagnostic rather than rebuilding ins
 a behavior unit's clock. All 10,000 memory requests and mutant failure witnesses remain.
 
 The Node and WASI-shim Worker tests run without opt-in variables. Build
-`TestProduct_` inputs ahead, as ordered in `cloud/fast-gate/product-order.json`.
+`TestProduct_` inputs ahead, as ordered in `go/command/steward/policy/product-order.json`.
 Node 24 runs the generated module and WASI shim. Tests find
 setup.sh's WASI SDK beside the tools directory on PATH (or under ADAMIC_TOOLS);
 an explicit WASI_SYSROOT still wins. Missing required tools fail by name.
 
 The separate workerd lane uses the binary `exec.LookPath("workerd")` resolves on
 PATH, including the install's archive record checked by Loom. It runs against
-whatever `cloud/setup.sh --workerd` pins. Workers maintainers run this lane by hand:
+whatever `go/setup/setup.sh --workerd` pins. Workers maintainers run this lane by hand:
 
 ```sh
 export ADAMIC_WORKER_WORKERD=1
-go test ./internal/worker -run '^TestProduct_Workerd' -count=1
-go test ./internal/worker -run '^TestWorkerd' -count=1
+go test ./go/internal/worker -run '^TestProduct_Workerd' -count=1
+go test ./go/internal/worker -run '^TestWorkerd' -count=1
 ```
 
 The two products compile the compute handler once as JavaScript and once with

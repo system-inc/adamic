@@ -1,0 +1,1 @@
+go/tests/oracle/testdata/host_member_write/s8_earlier_refusal.ts:12:10: Adamic 0.1 refuses ==; use ===, which doesn't coerce
