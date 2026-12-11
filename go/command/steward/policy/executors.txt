@@ -63,6 +63,7 @@ inert       go/progress/reports/*
 inert       go/release/*
 inert       go/tests/probe/*
 inert       documentation/*
+inert       .github/images/*
 inert       notes/*
 inert       go/tests/admission/review/*
 inert       go/tests/admission/witnesses/*

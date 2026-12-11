@@ -1020,6 +1020,16 @@ class Coverage(FailClosed):
         self.assertEqual(list(result["a_check"]), ["stage3/probe.a"])
         self.assertEqual(result["executors"], {"stage3": 2})
 
+    def test_the_readmes_images_are_covered_as_inert_by_the_policy_files_own_line(self):
+        # The README's two images live under .github/images, which no package owns and no executor runs; the policy
+        # file covers them as inert, or run.py's coverage refuses the change that moves them there.
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "executors.txt")) as handle:
+            globs = [line.split(None, 1)[1].strip() for line in handle if line.startswith("inert ")]
+        covered = lambda path: any(fnmatch.fnmatchcase(path, glob) for glob in globs)
+        self.assertIn(".github/images/*", globs)
+        self.assertTrue(covered(".github/images/phi-logo.png"))
+        self.assertFalse(covered(".github/workflows/ci.yml"))
+
     def test_the_review_programs_are_exempt_from_a_check_by_the_policy_files_own_line(self):
         # The reviewers' programs under go/tests/admission/review are evidence a-check exempts (Adamic's ruling,
         # go/internal/acheck's TestTheEvidenceExemptionIsThoseThreeDirectories). The move to the Go layout renamed
