@@ -1591,9 +1591,26 @@ def readsGuardFindings(tree, tools, changed=None, pathSetChanged=None, record=No
 readsCensusCrashExit = 2
 
 
+def readsLinesMissingFromTools(tree, tools):
+    """The reads lines of the tree's own go/command/steward/policy/executors.txt that the tools' copy doesn't hold, each
+    a finding line. A key reads the tools' copy, so a line only the tree holds leaves a change to what it names planned
+    without that package's tests, and nothing else can see it: the reads guard flags dead lines, never absent ones. A line
+    is the same line when its package, glob and kind (paths, generated or none) are all the same; the tools may hold more
+    lines than the tree, since widening only reruns. A tree with no map of its own (a layout before the policy folder)
+    has nothing to compare."""
+    if not os.path.isfile(os.path.join(tree, "go/command/steward/policy/executors.txt")):
+        return []
+    held = {(package, glob, kind) for _, package, glob, kind in executorMap(tools)[1]}
+    return ["`reads %s %s%s` (executors.txt:%d) is in the tree's own map but not the tools line's: a key reads the tools' copy, "
+            "so a change to what it names plans without %s's tests: add the line to the tools line"
+            % (package, glob, " " + kind if kind else "", number, package)
+            for number, package, glob, kind in executorMap(tree)[1] if (package, glob, kind) not in held]
+
+
 def readsCensusMain():
     """run.py --reads-census --tree <checkout> --tools <gate tools>: the reads guard over the whole tree (readsGuardFindings
-    with no change), each finding a line on stdout, exit 0 when there are none and 1 when there are. It runs whether or
+    with no change) and the tree's own reads lines the tools lack (readsLinesMissingFromTools), each finding a line on
+    stdout, exit 0 when there are none and 1 when there are. It runs whether or
     not the tools turn the guard on, since it's what turns it on: Keys runs it at main's tip with the tools line, and
     the guard goes on only when it's clean. A census that crashes (a listing it can't make) exits 2,
     readsCensusCrashExit, its traceback on stderr, nothing on stdout."""
@@ -1603,7 +1620,7 @@ def readsCensusMain():
     lister.add_argument("--tools", required=True)
     arguments = lister.parse_args()
     try:
-        reds = readsGuardFindings(arguments.tree, arguments.tools)
+        reds = readsGuardFindings(arguments.tree, arguments.tools) + readsLinesMissingFromTools(arguments.tree, arguments.tools)
     except BaseException:
         traceback.print_exc()
         sys.exit(readsCensusCrashExit)

@@ -1243,6 +1243,36 @@ class ReadsGuard(unittest.TestCase):
         self.write({"go/command/steward/policy/executors.txt": "reads a b/data.txt\nreads a b/lonely.txt\n"})
         self.assertEqual(self.census(), (0, ""))
 
+    def toolsHolding(self, text):
+        """A tools checkout holding only this executors.txt: its path."""
+        tools = tempfile.mkdtemp(dir=self.directory)
+        os.makedirs(os.path.join(tools, "go/command/steward/policy"))
+        with open(os.path.join(tools, "go/command/steward/policy/executors.txt"), "w") as handle:
+            handle.write(text)
+        return tools
+
+    def test_a_reads_line_the_tree_holds_and_the_tools_lack_is_a_finding_and_a_widening_is_not(self):
+        # A key reads the tools' copy of the map, so a line only the tree holds misses, and the guard sees dead lines, never absent ones.
+        self.write({"go/command/steward/policy/executors.txt": "reads a b/data.txt\nreads a b/lonely.txt\nreads a b/gen.json generated\nreads a b/p.txt paths\n"})
+        tools = self.toolsHolding("reads a b/data.txt\nreads a b/gen.json\nreads a b/p.txt paths\nreads a b/extra.txt\n")
+        missing = "`reads a %s%s` (executors.txt:%d) is in the tree's own map but not the tools line's: a key reads the tools' copy, " \
+                  "so a change to what it names plans without a's tests: add the line to the tools line"
+        # The kind is part of the line: generated is not the plain line, and the extra line the tools hold is no finding.
+        self.assertEqual(run.readsLinesMissingFromTools(self.tree, tools), [missing % ("b/lonely.txt", "", 2), missing % ("b/gen.json", " generated", 3)])
+        self.assertEqual(run.readsLinesMissingFromTools(self.tree, self.tree), [])
+        # The census prints it, and the tree being the tools says nothing.
+        printed = io.StringIO()
+        with mock.patch.object(sys, "argv", ["run.py", "--reads-census", "--tree", self.tree, "--tools", tools]), \
+                contextlib.redirect_stdout(printed), self.assertRaises(SystemExit) as exited:
+            run.main()
+        self.assertEqual(exited.exception.code, 1)
+        self.assertIn(missing % ("b/lonely.txt", "", 2), printed.getvalue().split("\n"))
+
+    def test_a_tree_with_no_map_of_its_own_has_no_reads_lines_to_compare(self):
+        tools = self.toolsHolding("reads a b/data.txt\n")
+        empty = tempfile.mkdtemp(dir=self.directory)
+        self.assertEqual(run.readsLinesMissingFromTools(empty, tools), [])
+
     def test_a_wildcard_comment_matching_nothing_is_red_as_a_missing_path(self):
         # b's own test reads its fixtures by a glob; a change that moves every one away leaves the glob matching nothing,
         # which is a missing path, never a comment naming nothing.
