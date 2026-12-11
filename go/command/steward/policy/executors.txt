@@ -142,6 +142,10 @@ catalog        go/command/steward/catalog/bugs/*
 # (// a-check: refused <rule> | // a-check: type error <code>). This line covers .a files no other
 # line does; a-check runs for the others too.
 a-check        *.a
+# The reviewers' programs are evidence, kept as written to break things, and the admission delta judges them
+# against their recorded rulings: a-check exempts them as go/internal/acheck's evidence exemption does, by
+# Adamic's ruling (TestTheEvidenceExemptionIsThoseThreeDirectories).
+a-check-exempt go/tests/admission/review/*
 
 # Zero's own root files: cohere's settings, and Claude Code's hooks and settings, which no gate runs.
 cohere      Cohere.jsonc

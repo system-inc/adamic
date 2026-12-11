@@ -7,6 +7,7 @@ files) or quietly do nothing, and require a red status, a nonzero exit and the s
 all-pass case proves the harness can go green at all. Run: python3 -m unittest go/command/steward/policy/run_test.py
 """
 
+import fnmatch
 import glob
 import io
 import re
@@ -1018,6 +1019,18 @@ class Coverage(FailClosed):
         self.assertEqual(result["a_check_exempt"], ["stage3/corpus/upstream.a"])
         self.assertEqual(list(result["a_check"]), ["stage3/probe.a"])
         self.assertEqual(result["executors"], {"stage3": 2})
+
+    def test_the_review_programs_are_exempt_from_a_check_by_the_policy_files_own_line(self):
+        # The reviewers' programs under go/tests/admission/review are evidence a-check exempts (Adamic's ruling,
+        # go/internal/acheck's TestTheEvidenceExemptionIsThoseThreeDirectories). The move to the Go layout renamed
+        # them, so a-check judged them for the first time; the exemption is this policy file's line, read by run.py.
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "executors.txt")) as handle:
+            globs = [line.split(None, 1)[1].strip() for line in handle if line.startswith("a-check-exempt ")]
+        self.assertIn("go/tests/admission/review/*", globs)
+        exempt = lambda path: any(fnmatch.fnmatchcase(path, glob) for glob in globs)
+        self.assertTrue(exempt("go/tests/admission/review/oct6/class_oct6_construction.a"))
+        self.assertFalse(exempt("go/tests/admission/probe.a"))
+        self.assertFalse(exempt("go/tests/admission/reviewers/x.a"))
 
 
 class ReadsGuard(unittest.TestCase):
