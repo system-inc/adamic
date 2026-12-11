@@ -220,7 +220,6 @@ reads go/compiler/build_cache go/compiler/build_cache/cmd/traced/testdata/strace
 reads go/compiler/build_cache go/internal/host_configuration/configurations.json paths
 reads go/compiler/build_cache go/tests/oracle/testdata/backend_divergences.json paths
 reads go/compiler/build_cache libraries/cohere
-reads go/compiler/build_cache loom/rules.json paths
 reads go/compiler/build_cache/cmd/product_identity *_test.go
 reads go/compiler/ir go/compiler/**/*.go
 reads go/compiler/ir go/compiler/*/*.go
@@ -458,6 +457,7 @@ reads go/internal/fuzz go/tests/oracle/node/adamic.mjs
 reads go/internal/fuzz go/tests/oracle/node/json_decode.mjs
 reads go/internal/fuzz go/tests/oracle/node/json_encode.mjs
 reads go/internal/fuzz go/tests/oracle/node/node.mjs
+reads go/internal/loom_rules .loom/rules.json
 reads go/internal/reads_lines *.go
 reads go/internal/reads_lines *go.mod paths
 reads go/internal/reads_lines go/command/steward/policy/executors.txt

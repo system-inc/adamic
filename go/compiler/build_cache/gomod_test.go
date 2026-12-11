@@ -251,9 +251,8 @@ func TestTheWorkspaceSumsAreWholeSoGoWritesNoneBesideTheWork(test *testing.T) {
 		test.Fatal(changeModeError)
 	}
 	// go list resolves every workspace package's //go:embed patterns, its tests' too, so a missing embedded file fails
-	// the list while its bytes don't matter. These three lie outside this package's closure.
+	// the list while its bytes don't matter. These two lie outside this package's closure.
 	// Reads paths: go/internal/host_configuration/configurations.json
-	// Reads paths: loom/rules.json
 	// Reads paths: go/tests/oracle/testdata/backend_divergences.json
 	run("list", "-deps", "-test", "-json", "all")
 	after, readError := os.ReadFile(filepath.Join(work, "go.work.sum"))

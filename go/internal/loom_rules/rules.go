@@ -1,20 +1,17 @@
-// Package loom holds the rules Loom's queue runs main's line by. A rule changes only by landing a change to rules.json
-// here: the queue's rule.changed event names the landed commit that changed it and carries the file's value exactly,
-// so the log never says a rule moved without the code that moved it (Loom's contract v1, section 4).
-package loom
+// Package loom_rules reads the rules Loom's queue runs main's line by. A rule changes only by landing a change to
+// .loom/rules.json at the repository's root: the queue's rule.changed event names the landed commit that changed it and
+// carries the file's value exactly, so the log never says a rule moved without the code that moved it (Loom's contract
+// v1, section 4). Go embeds no file above its package, so the file's own test reads it from the root.
+package loom_rules
 
 import (
 	"bytes"
-	_ "embed"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"regexp"
 )
-
-//go:embed rules.json
-var rulesJson []byte
 
 // Rules is rules.json: every rule the file sets, each in the shape the queue's `POST /rules` takes for it.
 type Rules struct {
@@ -178,11 +175,6 @@ var handPattern = regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}$`)
 // imageDigestPattern is an image digest as the queue reads one, 64 lowercase hex (Blobs.ts Sha256Pattern), and the
 // lander's.
 var imageDigestPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
-
-// ReadRules is rules.json as landed with this package.
-func ReadRules() (Rules, error) {
-	return ParseRules(rulesJson)
-}
 
 // ParseRules reads a rules file strictly: a rule the queue doesn't know, a field a rule doesn't take, a missing field,
 // a budget that isn't a whole number of 1 or more, any blocks key, admission bounds or a witness the lander would

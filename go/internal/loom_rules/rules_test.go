@@ -1,16 +1,28 @@
-package loom
+package loom_rules
 
 import (
+	"os"
+	"path/filepath"
 	"reflect"
 	"strconv"
 	"strings"
 	"testing"
 )
 
+// readRules is .loom/rules.json as this tree holds it, read from the repository's root three folders up.
+func readRules() (Rules, error) {
+	// Reads: .loom/rules.json
+	data, readError := os.ReadFile(filepath.Join("..", "..", "..", ".loom", "rules.json"))
+	if readError != nil {
+		return Rules{}, readError
+	}
+	return ParseRules(data)
+}
+
 // The landed rules.json reads cleanly, so the rule.changed that names its commit carries a value the queue takes.
 func TestRulesFileReads(test *testing.T) {
 	test.Parallel()
-	rules, readRulesError := ReadRules()
+	rules, readRulesError := readRules()
 	if readRulesError != nil {
 		test.Fatal(readRulesError)
 	}
@@ -936,7 +948,7 @@ func TestRulesTakeTheBlocksKeysSinceStacked(test *testing.T) {
 // queue's join can be turned on.
 func TestRulesFileNamesTheLiveHoleHands(test *testing.T) {
 	test.Parallel()
-	rules, readRulesError := ReadRules()
+	rules, readRulesError := readRules()
 	if readRulesError != nil {
 		test.Fatal(readRulesError)
 	}
