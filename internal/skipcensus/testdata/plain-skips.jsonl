@@ -1,6 +1,6 @@
-{"Time":"2026-10-07T06:14:40.238072224Z","Action":"output","Package":"github.com/system-inc/adamic/cmd/adamic-test262","Test":"TestCompilerStartupMeasurement","Output":"    performance_test.go:19: measurement only\n"}
-{"Time":"2026-10-07T06:14:40.238087227Z","Action":"output","Package":"github.com/system-inc/adamic/cmd/adamic-test262","Test":"TestCompilerStartupMeasurement","Output":"--- SKIP: TestCompilerStartupMeasurement (0.00s)\n","OutputType":"frame"}
-{"Time":"2026-10-07T06:14:40.238090101Z","Action":"skip","Package":"github.com/system-inc/adamic/cmd/adamic-test262","Test":"TestCompilerStartupMeasurement","Elapsed":0}
+{"Time":"2026-10-07T06:14:40.238072224Z","Action":"output","Package":"github.com/system-inc/adamic/go/command/adamic_test262","Test":"TestCompilerStartupMeasurement","Output":"    performance_test.go:19: measurement only\n"}
+{"Time":"2026-10-07T06:14:40.238087227Z","Action":"output","Package":"github.com/system-inc/adamic/go/command/adamic_test262","Test":"TestCompilerStartupMeasurement","Output":"--- SKIP: TestCompilerStartupMeasurement (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-07T06:14:40.238090101Z","Action":"skip","Package":"github.com/system-inc/adamic/go/command/adamic_test262","Test":"TestCompilerStartupMeasurement","Elapsed":0}
 {"Time":"2026-10-07T06:16:44.97811488Z","Action":"output","Package":"github.com/system-inc/adamic/go/compiler/native","Test":"TestMeasureClangUnits","Output":"    units_measure_test.go:17: set ADAMIC_CLANG_MEASURE to emitted C evidence directory\n"}
 {"Time":"2026-10-07T06:16:44.978118866Z","Action":"output","Package":"github.com/system-inc/adamic/go/compiler/native","Test":"TestMeasureClangUnits","Output":"--- SKIP: TestMeasureClangUnits (0.00s)\n","OutputType":"frame"}
 {"Time":"2026-10-07T06:16:44.978120939Z","Action":"skip","Package":"github.com/system-inc/adamic/go/compiler/native","Test":"TestMeasureClangUnits","Elapsed":0}
