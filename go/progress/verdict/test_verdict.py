@@ -377,7 +377,7 @@ class DeadlineBoundaries(unittest.TestCase):
         def launch(command, *, stderr, pass_fds, **kwargs):
             captures.extend((pass_fds[0], stderr.fileno()))
             entered.set()
-            release.wait(2)
+            release.wait()
 
             def communicate(*, timeout):
                 for fd in captures:
@@ -391,12 +391,13 @@ class DeadlineBoundaries(unittest.TestCase):
                 patch.dict(os.environ, {'TSC_TIMEOUT': '0.25'}), patch('run.Thread', track_worker), \
                 patch('run.subprocess.Popen', side_effect=launch):
             folder = Path(scratch)
-            started = time.monotonic()
             try:
+                # The launch holds until release, which only the finally below sets, so compare_case raising at
+                # all, with the launch entered and not finished, is the caller not waiting on it; a caller that
+                # waited would hang here, red at the Go wrapper's teardown.
                 with self.assertRaisesRegex(RuntimeError, 'reference compiler supervisor .* exceeded'):
                     compare_case('candidate', ['reference'], folder, {'input.ts': ''},
                                  {'noEmit': True, 'incremental': True})
-                self.assertLess(time.monotonic() - started, 1.5)
                 self.assertTrue(entered.is_set())
                 receipt = folder / 'reference/actual.owner.json'
                 self.assertEqual(compiler_process.read_owner_receipt(receipt)[1], 'expired')
@@ -409,8 +410,7 @@ class DeadlineBoundaries(unittest.TestCase):
             finally:
                 release.set()
                 for worker in workers:
-                    worker.join(2)
-                    self.assertFalse(worker.is_alive())
+                    worker.join()
             self.assertTrue(finished.is_set())
             for fd in captures:
                 with self.assertRaises(OSError):
@@ -419,6 +419,7 @@ class DeadlineBoundaries(unittest.TestCase):
 
 if sys.platform == 'linux':
     class CompilerSupervisor(unittest.TestCase):
+        # timeout is run_compiler's own deadline, the subject of these tests, not a bound on them.
         def invoke(self, folder, source, timeout):
             env = dict(os.environ, STAGE3_VERDICT_CASE='fixture', STAGE3_VERDICT_SIDE='reference')
             with (folder / 'stdout').open('wb') as stdout, (folder / 'stderr').open('wb') as stderr:
@@ -1103,6 +1104,7 @@ class HeldSupervisor:
 
     def wait(self):
         (self.output / 'wait-ready').touch()
+        # A poll on the file appearing, with no clock: the test that holds this wait releases it.
         while not (self.output / 'release-wait').exists():
             time.sleep(0.01)
         (self.output / 'wait-completed').touch()

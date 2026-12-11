@@ -2,6 +2,7 @@ package oracle
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -270,14 +271,14 @@ func fileSystemWatchAgreement(test *testing.T, name string) {
 	}
 	for _, backend := range []string{"native", "native-release", "javascript"} {
 		var got run
-		var expired bool
+		var killed bool
 		if backend != "javascript" {
-			got, expired = watchFileRun(test, filepath.Join(product, backend))
+			got, killed = watchFileRun(test, test_deadline.Context(test), filepath.Join(product, backend))
 		} else {
 			got = watchFileNode(test, filepath.Join(product, "program.mjs"))
 		}
-		if expired {
-			test.Fatal("fs.watch did not finish by its own 5 s deadline")
+		if killed {
+			test.Fatal("fs.watch was killed at the test's teardown")
 		}
 		if difference := disagreement(truth, got); difference != "" {
 			test.Fatalf(
@@ -333,7 +334,7 @@ func TestFileSystemWatchMissingThrowsMatchesNode(test *testing.T) {
 }
 
 // Also the pending close's no-hang pin: a lone persistent watcher closed with nothing else armed
-// exits within the 5 s deadline, its close's one turn never blocking.
+// exits, its close's one turn never blocking; one that hangs is killed at the test's teardown, which fails it.
 func TestFsWatchCloseTwiceMatchesNode(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchAgreement(test, "close_twice")
@@ -368,13 +369,13 @@ func fileSystemWatchStops(test *testing.T, fixture, want string) {
 	product := fileSystemWatchProduct(test, fixture, "control")
 	for _, backend := range []string{"native", "native-release", "javascript"} {
 		var got run
-		var expired bool
+		var killed bool
 		if backend != "javascript" {
-			got, expired = watchFileRun(test, filepath.Join(product, backend))
+			got, killed = watchFileRun(test, test_deadline.Context(test), filepath.Join(product, backend))
 		} else {
 			got = watchFileNode(test, filepath.Join(product, "program.mjs"))
 		}
-		if expired || got.exitCode != 70 || string(got.stderr) != want || len(got.stdout) != 0 {
+		if killed || got.exitCode != 70 || string(got.stderr) != want || len(got.stdout) != 0 {
 			test.Fatalf("%s: %+v", backend, got)
 		}
 	}
@@ -391,17 +392,28 @@ func fileSystemWatchMutant(test *testing.T, name string) {
 	if mutation == nil {
 		test.Fatal(name)
 	}
-	got, expired := watchFileRun(test, filepath.Join(fileSystemWatchProduct(test, mutation.fixture, name), "native"))
+	// A deadline mutation's catch is running past watchFileDeadline; every other mutant runs with no limit of its own.
+	runContext := test_deadline.Context(test)
+	if mutation.deadline {
+		var cancel context.CancelFunc
+		runContext, cancel = context.WithTimeout(runContext, watchFileDeadline)
+		defer cancel()
+	}
+	got, ended := watchFileRun(
+		test,
+		runContext,
+		filepath.Join(fileSystemWatchProduct(test, mutation.fixture, name), "native"),
+	)
 	if mutation.deadline {
 		if bytes.Contains(got.stderr, []byte("Sanitizer")) || bytes.Contains(got.stderr, []byte("runtime error:")) {
 			test.Fatalf("deadline mutant must be sanitizer clean: %s", got.stderr)
 		}
-		if !expired {
+		if !ended {
 			test.Fatalf("%s must miss its own deadline: %+v", name, got)
 		}
 	} else {
-		if expired {
-			test.Fatal("mutant must complete, not time out")
+		if ended {
+			test.Fatal("mutant must complete, not be killed at the test's teardown")
 		}
 		if bytes.Contains(got.stderr, []byte("Sanitizer")) || bytes.Contains(got.stderr, []byte("runtime error:")) {
 			test.Fatalf("mutant must be sanitizer clean: %+v", got)

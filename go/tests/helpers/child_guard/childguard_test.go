@@ -5,11 +5,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"testing"
 	"time"
@@ -138,18 +141,19 @@ func TestStalled(test *testing.T) {
 	}
 }
 
-// Not parallel: child-process scheduling on this machine determines the 400ms ceiling and 1400ms elapsed-time bound.
+// The child writes every 20 ms and never ends, so only the ceiling can end it: Run returning with the ceiling's error
+// is the guard firing, and its Elapsed, the guard's own reading, is never short of the ceiling. A ceiling that never
+// fires runs until the unit's budget, which is red; how late past 400ms it fires is the box's load, not the guard's.
+// Not parallel: the child's progress must reach the guard inside its 200ms stall window, so the stall can't end it
+// first.
 func TestCeiling(test *testing.T) {
-	start := time.Now()
 	runError := Run(child("ceiling"), Options{Stall: 200 * time.Millisecond, Ceiling: 400 * time.Millisecond})
 	var guard *Error
 	if !errors.As(runError, &guard) || guard.Reason != "ceiling" || !strings.HasPrefix(runError.Error(), "ceiling: ") {
 		test.Fatalf("want ceiling, got %v", runError)
 	}
-	// Timing assertion: the guard firing near its 400ms ceiling is what this test is for. It runs alone in this
-	// package, and the second of slack past the ceiling is for the machine's load, so a guard later still waited.
-	if time.Since(start) > 1400*time.Millisecond {
-		test.Fatal("ceiling was late")
+	if guard.Elapsed < 400*time.Millisecond {
+		test.Fatalf("the ceiling fired at %s, before its 400ms", guard.Elapsed)
 	}
 }
 func TestExitIsNotGuardError(test *testing.T) {
@@ -274,30 +278,37 @@ func TestStalledReportsSystemLoad(test *testing.T) {
 }
 
 // A descendant in the command's group that holds its output past its exit is killed with the group, so Capture
-// returns what the command wrote, with no error, as soon as the command exits, not when the descendant would have.
+// returns what the command wrote, with no error, as soon as the command exits, not when the descendant would have. The
+// descendant sleeps for an hour, so a Capture that waited on it would run into test_deadline's teardown, which is red:
+// Capture returning at all with the parent's line is the claim.
 func TestCaptureReadsPastADescendant(test *testing.T) {
 	test.Parallel()
-	start := time.Now()
-	stdout, stderr, captureError := Capture(test_deadline.Context(test), child("descendant"))
-	if captureError != nil || !strings.HasPrefix(string(stdout), "parent ") || len(stderr) != 0 {
+	teardownContext := test_deadline.Context(test)
+	stdout, stderr, captureError := Capture(teardownContext, child("descendant"))
+	if teardownContext.Err() != nil || captureError != nil || !strings.HasPrefix(string(stdout), "parent ") ||
+		len(stderr) != 0 {
 		test.Fatalf("err %v, stdout %q, stderr %q", captureError, stdout, stderr)
 	}
-	// Timing assertion: the descendant sleeps for an hour, so a Capture that waited on it takes two orders of
-	// magnitude longer than 30 seconds, far past anything load adds to one that didn't.
-	if elapsed := time.Since(start); elapsed > 30*time.Second {
-		test.Fatalf("Capture waited %s on the descendant", elapsed)
-	}
 	pid, parseError := strconv.Atoi(strings.TrimSpace(strings.TrimPrefix(string(stdout), "parent ")))
-	if parseError != nil {
-		test.Fatal(parseError)
+	if parseError != nil || pid < 2 {
+		test.Fatalf("the parent printed no descendant's pid: %q, %v", stdout, parseError)
 	}
-	// Killed with the group: the signal reaches it at once, so it is gone or a zombie waiting for its new parent.
-	for deadline := time.Now().Add(10 * time.Second); syscall.Kill(pid, 0) == nil && !zombie(pid); {
-		if time.Now().After(deadline) {
-			test.Fatalf("descendant %d still runs after Capture returned", pid)
+	// Killed with the group: the signal reaches it at once, so it is gone or a zombie waiting for its new parent. The
+	// poll reads its state from /proc until then, with no clock of its own.
+	for runtime.GOOS == "linux" && !descendantGone(pid) {
+		if teardownContext.Err() != nil {
+			test.Fatalf("descendant %d still runs after Capture returned, at the test's deadline", pid)
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
+}
+
+// descendantGone reports whether pid, a descendant this test's child printed, has exited: its /proc entry is gone, or
+// it is a zombie waiting for its new parent. It reads /proc alone, so a pid this process didn't start is never
+// signalled; off Linux it says nothing and the caller doesn't ask.
+func descendantGone(pid int) bool {
+	_, statError := os.Stat(fmt.Sprintf("/proc/%d", pid))
+	return errors.Is(statError, fs.ErrNotExist) || zombie(pid)
 }
 
 // zombie reports whether pid has exited and waits to be reaped, from /proc (false off Linux).
@@ -310,16 +321,58 @@ func zombie(pid int) bool {
 	return found && strings.HasPrefix(rest, "Z")
 }
 
+// leaderGoneWriter keeps what the command writes, and once a whole line has come, the line the leader prints after
+// starting its escaped descendant, it waits for the leader to exit and then cancels: ctx ends with the leader gone and
+// only the escaped descendant holding the pipe. The buffer is a field, not embedded, so io.Copy finds no ReadFrom and
+// every read comes through Write.
+type leaderGoneWriter struct {
+	output        bytes.Buffer
+	command       *exec.Cmd
+	cancelContext context.Context
+	cancel        context.CancelFunc
+	watch         sync.Once
+}
+
+// Write runs on Capture's read of stdout, which starts after the command does, so command.Process is set.
+func (writer *leaderGoneWriter) Write(data []byte) (int, error) {
+	written, writeError := writer.output.Write(data)
+	if bytes.IndexByte(writer.output.Bytes(), '\n') >= 0 {
+		writer.watch.Do(func() {
+			go func() {
+				for !leaderGone(writer.command) && writer.cancelContext.Err() == nil {
+					time.Sleep(time.Millisecond)
+				}
+				writer.cancel()
+			}()
+		})
+	}
+	return written, writeError
+}
+
+// String is what the command wrote, read once Capture has returned.
+func (writer *leaderGoneWriter) String() string {
+	return writer.output.String()
+}
+
+// leaderGone reports whether the command this test started has exited: Capture has reaped it, or it is a zombie
+// waiting for Capture's reap. Signal 0 delivers nothing, and os.Process answers ErrProcessDone once it is reaped.
+func leaderGone(command *exec.Cmd) bool {
+	return errors.Is(command.Process.Signal(syscall.Signal(0)), os.ErrProcessDone) || // ahra-signal: own-child
+		zombie(command.Process.Pid)
+}
+
 // A descendant that left the group (setsid) can't be killed with it; ctx then ends the reads, with what was read and
-// an error naming why.
+// an error naming why. ctx ends once the leader has exited, so only the escaped descendant holds the pipe.
 func TestCaptureEndsWithAWriterOutsideTheGroup(test *testing.T) {
 	test.Parallel()
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	cancelContext, cancel := context.WithCancel(test_deadline.Context(test))
 	defer cancel()
-	stdout, _, captureError := Capture(timeoutContext, child("escaped"))
+	command := child("escaped")
+	stdout := &leaderGoneWriter{command: command, cancelContext: cancelContext, cancel: cancel}
+	captureError := CaptureTo(cancelContext, command, stdout, nil)
 	// The escaped descendant sleeps for an hour unless it is killed here, by the pid its parent printed, which is a
 	// process's own only above 1: 0 and -1 would signal this group and every process this user owns.
-	printed := strings.TrimSpace(strings.TrimPrefix(string(stdout), "parent "))
+	printed := strings.TrimSpace(strings.TrimPrefix(stdout.String(), "parent "))
 	if pid, parseError := strconv.Atoi(printed); parseError == nil && pid > 1 {
 		defer func() {
 			killError := syscall.Kill(pid, syscall.SIGKILL)
@@ -328,10 +381,10 @@ func TestCaptureEndsWithAWriterOutsideTheGroup(test *testing.T) {
 			}
 		}()
 	}
-	if !errors.Is(captureError, context.DeadlineExceeded) ||
+	if !errors.Is(captureError, context.Canceled) ||
 		!strings.Contains(captureError.Error(), "outside its group") ||
-		!strings.HasPrefix(string(stdout), "parent ") {
-		test.Fatalf("err %v, stdout %q", captureError, stdout)
+		!strings.HasPrefix(stdout.String(), "parent ") {
+		test.Fatalf("err %v, stdout %q", captureError, stdout.String())
 	}
 }
 

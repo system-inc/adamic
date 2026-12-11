@@ -1,13 +1,15 @@
 package native
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
+	"github.com/system-inc/adamic/go/tests/helpers/test_deadline"
 )
 
 // Each gate-discoverable leaf runs one complete prefix range. The corpus and the decoder are products built ahead and
@@ -25,16 +27,16 @@ func runDecodeAsciiUnit(test *testing.T, target string, index int) {
 	corpusDirectory := decodeAsciiCorpus(test)
 	binary := decodeAsciiDecoder(test, target)
 	test.Logf("product fetch phase %.3fs", time.Since(phase).Seconds())
-	// The unit's clock and deadline start after the fetch, as a product's build is its own unit's.
+	// The unit's logged clock starts after the fetch, as a product's build is its own unit's. The run has no limit of
+	// its own: it ends when it exits, or its process group is killed at the test's teardown, which fails it.
 	defer logUnitElapsed(test)()
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 55*time.Second)
-	defer cancel()
 	run := func(test *testing.T, name string, arguments ...string) []byte {
 		test.Helper()
-		command := programCommand(timeoutContext, repository, name, arguments...)
-		output, combinedOutputError := command.CombinedOutput()
-		if combinedOutputError != nil {
-			test.Fatalf("%s %v: %v\n%s", name, arguments, combinedOutputError, output)
+		command := programCommand(test.Context(), repository, name, arguments...)
+		stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
+		output := append(stdout, stderr...)
+		if captureError != nil {
+			test.Fatalf("%s %v: %v\n%s", name, arguments, captureError, output)
 		}
 		return output
 	}

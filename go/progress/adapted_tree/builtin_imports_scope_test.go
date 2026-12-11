@@ -3,29 +3,29 @@ package adapted_tree
 import (
 	"archive/tar"
 	"bytes"
-	"context"
 	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/go/compiler/toolchain"
+	"github.com/system-inc/adamic/go/tests/helpers/test_deadline"
 )
 
 // The product retains apply.py's incremental refs, before any later adaptation
 // can change sys.ts. This consumer reads those refs and never starts a Go process.
+// git and node run until they exit, each killed at test_deadline's teardown before go test's alarm: neither starts a
+// process that outlives it, so killing the one it started is enough, and this declared launcher needs no child_guard.
 func TestBuiltinImportsScopeFollowsOwnerPins(test *testing.T) {
 	test.Parallel()
 	product := Product(test)
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 50*time.Second)
-	defer cancel()
+	teardownContext := test_deadline.Context(test)
 	root := repositoryRoot(test)
 	scratch := test.TempDir()
 	for _, side := range []string{"before", "after"} {
-		command := toolchain.CommandContextIn(timeoutContext, filepath.Join(product, "tree"), "git",
+		command := toolchain.CommandContextIn(teardownContext, filepath.Join(product, "tree"), "git",
 			"archive", "refs/stage3/93-builtin-imports-"+side, "src")
 		command.Env = append(command.Env, toolchain.GitEnvironment()...)
 		data, outputError := command.Output()
@@ -71,7 +71,7 @@ func TestBuiltinImportsScopeFollowsOwnerPins(test *testing.T) {
 		if mode != "" {
 			arguments = append(arguments, mode)
 		}
-		command := toolchain.CommandContextIn(timeoutContext, "", "node", arguments...)
+		command := toolchain.CommandContextIn(teardownContext, "", "node", arguments...)
 		command.Env = append(command.Env, "NODE_PATH="+filepath.Join(root, "adamic/language/api/node_modules"))
 		output, combinedOutputError := command.CombinedOutput()
 		if want == "" {

@@ -86,6 +86,7 @@ func releaseTailMutant(test *testing.T, fixture string) {
 	if buildFlagsError := native.BuildFlags(native.C(program), binary, options, flags); buildFlagsError != nil {
 		test.Fatal(buildFlagsError)
 	}
+	// The 2 s is the catch window for a mutant that loops: only a mutant runs here, and load only lengthens a loop.
 	timeoutContext, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
 	command := exec.CommandContext(timeoutContext, binary)

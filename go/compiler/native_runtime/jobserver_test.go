@@ -18,7 +18,6 @@ import (
 	"sync/atomic"
 	"syscall"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/go/compiler/toolchain"
 	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
@@ -58,12 +57,16 @@ func jobserverWith(test *testing.T, count int) (*Jobserver, string) {
 }
 
 // With two tokens, never more than two compiles run at once however many ask, and both tokens are used (#cyew6p3).
-// Mutant: the token never taken (eight at once).
+// Each compile holds its token until two run at once, so both tokens are used whatever the box's load, and a jobserver
+// that never lets a second in is red at the test's teardown. Mutant: the token never taken (eight at once).
 func TestCompilesHoldAJobserverTokenEach(test *testing.T) {
 	test.Parallel()
 	jobserver, _ := jobserverWith(test, 2)
 	var running atomic.Int32
 	var most atomic.Int32
+	paired := make(chan struct{})
+	var pair sync.Once
+	teardownContext := test_deadline.Context(test)
 	var group sync.WaitGroup
 	for range 8 {
 		group.Add(1)
@@ -77,7 +80,13 @@ func TestCompilesHoldAJobserverTokenEach(test *testing.T) {
 						break
 					}
 				}
-				time.Sleep(20 * time.Millisecond)
+				if now >= 2 {
+					pair.Do(func() { close(paired) })
+				}
+				select {
+				case <-paired:
+				case <-teardownContext.Done():
+				}
 				running.Add(-1)
 				return nil
 			})

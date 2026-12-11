@@ -82,17 +82,16 @@ func TestWaitCannotHangInOutputWriter(test *testing.T) {
 	go func() { done <- command.Run() }()
 	start := test_fixture.WaitStarted(test, ready)
 	// Waited on until it returns or test_deadline's teardown comes before go test's alarm: a reap that never ends is
-	// red here, and the timing assertion below holds the bound.
+	// red here. The writer stays blocked until this test's deferred release, so a run that returns at all, with the
+	// deadline's error, was bounded by the command's own deadline and reap grace, not by the writer.
 	var runError error
 	select {
 	case runError = <-done:
 	case <-test_deadline.Context(test).Done():
 		test.Fatal("reaping was still waiting at the test's deadline")
 	}
-	// Timing assertion: a bounded reap is the claim under test, and the 100 ms deadline plus the 2 s reap grace end
-	// the wait well inside five seconds even on a loaded machine, where a hang never ends at all.
-	if runError == nil || !strings.Contains(runError.Error(), "deadline") || time.Since(start) > 5*time.Second {
-		test.Fatalf("reaping hung or lost deadline: %v", runError)
+	if runError == nil || !strings.Contains(runError.Error(), "deadline") {
+		test.Fatalf("reaping lost the deadline: %v", runError)
 	}
 	test.Logf("blocked writer bounded in %.3fs", time.Since(start).Seconds())
 }

@@ -583,6 +583,8 @@ func TestASettledPlacementWaitsForAFillOfItsKey(test *testing.T) {
 	go func() {
 		placed <- placeSettled(cache, productKey, journalEntry{NameKey: "name-key", Directory: settled})
 	}()
+	// The window only watches for a placement that didn't wait: a slow box can let a placeSettled without the lock
+	// through after it, a missed mutant, but can never fail one that waits for the lock.
 	select {
 	case directory := <-placed:
 		close(release)

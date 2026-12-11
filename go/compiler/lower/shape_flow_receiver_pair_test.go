@@ -60,6 +60,8 @@ console.log(String(sumWrap(wrap)));
 		_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 		done <- lowerSourceAsError
 	}()
+	// The ticker reads the frame count as lowering runs; the count is the verdict, and load only delays
+	// when it is read.
 	poll := time.NewTicker(10 * time.Millisecond)
 	defer poll.Stop()
 	for lowered := false; !lowered; {

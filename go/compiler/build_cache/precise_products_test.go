@@ -335,6 +335,8 @@ func TestTwoProductsRecordedAtOnceMakeNoRing(test *testing.T) {
 		if arrivals.Add(1) == 2 {
 			close(both)
 		}
+		// Under the lock the other recorder can't arrive, so a correct run waits out the second and goes on. A slow box
+		// can only make a recorder without the lock miss the meeting, a missed mutant, never fail one with it.
 		select {
 		case <-both:
 		case <-time.After(time.Second):

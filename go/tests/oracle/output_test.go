@@ -322,6 +322,8 @@ func TestAPromptComesBeforeTheRead(test *testing.T) {
 			}()
 			prompted, received := false, false
 			var prompt string
+			// The ticks count only time spent asleep with no CPU used: a run starved by load is runnable, which resets
+			// the count, so load can't fake the failure, and a real hang still ends at bounded's deadline.
 			for idle, spent := 0, -1.0; !received && idle < 20; {
 				select {
 				case prompt = <-first:

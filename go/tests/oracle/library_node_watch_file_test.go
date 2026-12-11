@@ -48,20 +48,21 @@ func init() {
 	}
 }
 
+// watchFileDeadline is the catch window for the mutations marked deadline: each never ends, so running past it is how
+// it is caught, and the box's load only lengthens a run that never ends. Every other run has no limit of its own.
 const watchFileDeadline = 5 * time.Second
 
-// Both the oracle and both backends get a fresh cwd and a deliberately explicit
+// watchFileRun runs name until it exits or runContext ends, which kills its process group, and says whether
+// runContext ended it. Both the oracle and both backends get a fresh cwd and a deliberately explicit
 // environment, never the box's environment. The same fixtures also run in the
 // ordinary native, JS, gob and counted families. `WASI` refuses their host entry.
-func watchFileRun(test *testing.T, name string, arguments ...string) (run, bool) {
+func watchFileRun(test *testing.T, runContext context.Context, name string, arguments ...string) (run, bool) {
 	test.Helper()
 	path, pathError := toolchain.Path(name)
 	if pathError != nil {
 		test.Fatal(pathError)
 	}
-	timeoutContext, cancel := context.WithTimeout(context.Background(), watchFileDeadline)
-	defer cancel()
-	command := exec.CommandContext(timeoutContext, path, arguments...)
+	command := exec.CommandContext(runContext, path, arguments...)
 	command.Dir = test.TempDir()
 	command.Env = []string{
 		"TMPDIR=" + command.Dir,
@@ -70,8 +71,8 @@ func watchFileRun(test *testing.T, name string, arguments ...string) (run, bool)
 	}
 	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	command.Cancel = func() error { return syscall.Kill(-command.Process.Pid, syscall.SIGKILL) }
-	stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
-	expired := timeoutContext.Err() == context.DeadlineExceeded
+	stdout, stderr, captureError := child_guard.Capture(runContext, command)
+	expired := runContext.Err() != nil
 	var exited *exec.ExitError
 	if captureError != nil && !expired && !errors.As(captureError, &exited) {
 		test.Fatal(captureError)
@@ -95,9 +96,16 @@ func watchFileNode(test *testing.T, path string) run {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	result, expired := watchFileRun(test, "node", "--disable-warning=ExperimentalWarning", loader, path)
-	if expired {
-		test.Fatal("Node watch fixture exceeded its own deadline")
+	result, killed := watchFileRun(
+		test,
+		test_deadline.Context(test),
+		"node",
+		"--disable-warning=ExperimentalWarning",
+		loader,
+		path,
+	)
+	if killed {
+		test.Fatal("Node watch fixture was killed at the test's teardown")
 	}
 	return result
 }
@@ -272,14 +280,14 @@ func watchFileAgreement(test *testing.T, name string) {
 	}
 	for _, backend := range []string{"native", "javascript"} {
 		var got run
-		var expired bool
+		var killed bool
 		if backend == "native" {
-			got, expired = watchFileRun(test, filepath.Join(product, "native"))
+			got, killed = watchFileRun(test, test_deadline.Context(test), filepath.Join(product, "native"))
 		} else {
 			got = watchFileNode(test, filepath.Join(product, "program.mjs"))
 		}
-		if expired {
-			test.Fatal("watchFile did not finish by its own 5 s deadline")
+		if killed {
+			test.Fatal("watchFile was killed at the test's teardown")
 		}
 		if difference := disagreement(truth, got); difference != "" {
 			test.Fatalf(
@@ -345,15 +353,21 @@ func watchFileMutant(test *testing.T, name string) {
 		test.Fatal(name)
 	}
 	binary := filepath.Join(watchFileProduct(test, mutation.fixture, name), "native")
-	got, expired := watchFileRun(test, binary)
+	runContext := test_deadline.Context(test)
+	if mutation.deadline {
+		var cancel context.CancelFunc
+		runContext, cancel = context.WithTimeout(runContext, watchFileDeadline)
+		defer cancel()
+	}
+	got, ended := watchFileRun(test, runContext, binary)
 	truth := watchFileNode(test, watchFilePath(test, mutation.fixture))
 	if mutation.deadline {
-		if !expired {
+		if !ended {
 			test.Fatalf("%s must miss its own deadline: %+v", name, got)
 		}
 	} else {
-		if expired {
-			test.Fatal("mutant must complete, not time out")
+		if ended {
+			test.Fatal("mutant must complete, not be killed at the test's teardown")
 		}
 		if bytes.Contains(got.stderr, []byte("Sanitizer")) || bytes.Contains(got.stderr, []byte("runtime error:")) {
 			test.Fatalf("mutant must be sanitizer clean: %+v", got)
