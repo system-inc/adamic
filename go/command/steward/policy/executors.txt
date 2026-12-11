@@ -62,6 +62,8 @@ mode guard-reads
 # allow: go/command/adamic/tree_walk documentation/cli.md: the documentation removal's old read (#jczhw6y), read in a tree before the removal and dead in one after it
 # allow: go/command/adamic_admission_delta documentation/rulings.md: the documentation removal's old read (#jczhw6y), read in a tree before the removal and dead in one after it
 # allow: go/tests/oracle documentation/verification/non-null-fixture-migration.json: the documentation removal's old read (#jczhw6y), read in a tree before the removal and dead in one after it
+# allow: go/internal/loom_rules .loom/rules.json: the loom/ move's new read (#9xnjwp7), dead in a tree before the move and read in one after it
+# allow: go/compiler/build_cache loom/rules.json: the loom/ move's old read (#9xnjwp7), read in a tree before the move and dead in one after it
 #
 # executor  glob
 # Darwin only: the Apple package and its examples, tested by a darwin leg on a pool Mac (Shackler). A gate
@@ -153,6 +155,8 @@ package:go/command/adamic_admission_delta  go/tests/admission/manifest.py
 # a runner copies for steward's build, which go/command/steward's tests hold to what `steward copy-paths` generates
 # (#rn5cz2q). It sits in no package, so this line gives it to those tests.
 package:go/command/steward  .loom/workflows/Integrate.jsonc
+# The Queue's rules, moved from loom/, in no package: go/internal/loom_rules' test reads them (#9xnjwp7).
+package:go/internal/loom_rules  .loom/rules.json
 # Platforms' Cloudflare Workers (@system_adamic_platforms, Oct 7 20:59): go/tests/workers/compute/verify.mjs,
 # go/tests/workers/replay-all.mjs and go/tests/workers/compute/verify-handler.mjs with a freshly built adamic, plus
 # go/tests/workers/compute/verify-url.mjs when the transport changes. The workerd runs are proofs, not gates.
@@ -508,6 +512,7 @@ reads go/internal/fuzz go/tests/oracle/node/adamic.mjs
 reads go/internal/fuzz go/tests/oracle/node/json_decode.mjs
 reads go/internal/fuzz go/tests/oracle/node/json_encode.mjs
 reads go/internal/fuzz go/tests/oracle/node/node.mjs
+reads go/internal/loom_rules .loom/rules.json
 reads go/internal/reads_lines *.go
 reads go/internal/reads_lines *go.mod paths
 reads go/internal/reads_lines go/command/steward/policy/executors.txt
