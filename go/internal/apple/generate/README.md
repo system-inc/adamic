@@ -175,7 +175,7 @@ kept the hand-written seeds beside them, held 197 errors: duplicates of the
 seeds, protocol overloads written as properties, and, most of them, subclass
 members meeting inherited ones. go/internal/apple's witnesses (a window with a
 button's action, two URLSession fetches through blocks, a SwiftUI counter)
-pass on these bindings, and `examples/apple/window.a` opens its window.
+pass on these bindings.
 
 Each rule above marked as Swift's, and the unsigned option bits, the protocol
 results, and the redeclared properties, is a wall the real headers showed, held

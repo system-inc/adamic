@@ -19,8 +19,6 @@ window.makeKeyAndOrderFront(undefined);
 Application.shared.run();
 ```
 
-`examples/apple/window.a` opens a window with a label and a button whose closure counts presses: `adamic build examples/apple/window.a -o window && ./window`.
-
 ## Why it fits
 
 Apple's object model is reference counting with no collector, which is Adamic's. An Objective-C object Adamic holds is one strong reference, let go of on Adamic's last release, so the two counts meet at exactly one place and neither runtime has to guess about the other.
@@ -107,8 +105,6 @@ class SupplementRow implements View {
 `apple/swiftui/views` and `apple/swiftui/host` are written in Adamic over the shim's bindings (`apple/swiftui/native`, `apple/swiftui/hosting`). A `View` is anything with a `body()`. What the view functions make is a `Shown`, holding the shim's view, whose body is itself and whose modifiers each make a new `Shown`. Before a view crosses (a stack's children, a host's root), `rendered` asks each body for the next until it reaches a `Shown`, in Adamic, and only that `Shown`'s Objective-C view crosses.
 
 So ownership stays simple. SwiftUI holds only the shim's objects, by Objective-C's count, and never an object of the program's: no class of the program's is reached from native code, and none is kept alive by Swift past a render. A closure a button holds is the one thing of Adamic's SwiftUI keeps. It's a block holding the closure (as everywhere in the bridge), let go of when the shim forgets the button, at the latest as the program finishes. A view that captures its own model through a button's closure is the same cycle as an action's (below, Not yet).
-
-`examples/apple/counter.a` is the app.
 
 ## Delegates
 
