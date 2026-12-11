@@ -1,0 +1,12 @@
+diff --git a/go/compiler/lower/lowering_class_accessors.go b/go/compiler/lower/lowering_class_accessors.go
+--- a/go/compiler/lower/lowering_class_accessors.go
++++ b/go/compiler/lower/lowering_class_accessors.go
+@@ -486,7 +486,7 @@
+ 					// getter is a SpreadWith one, so the write is appended as an own key where the source class's data
+ 					// shape has no slot for it (spreadWritesPassedGetter, #vjvcnnj's write half). Like objectLiteral's
+ 					// spreadWith, it reserves no Empty layout: the primitive makes an undefined source an empty one.
+-					if !expression.SpreadWith && lowering.spreadWritesPassedGetter(expression) {
++					if false && !expression.SpreadWith && lowering.spreadWritesPassedGetter(expression) {
+ 						expression.SpreadWith = true
+ 						expression.Empty = nil
+ 					}

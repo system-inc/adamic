@@ -6,14 +6,14 @@ You're working on Adamic: TypeScript whose types are true, compiled to native co
 
 ## The layout
 
-- `command/adamic`: `adamic types | c | js | build <file>`, `adamic worker <entry>`, `adamic --help` and `adamic --version`; documentation/cli.md is the whole contract.
-- `compiler/load`: typescript-go in process. Adamic's compiler options are set in code, `.a` files are shown to the checker as TypeScript, the 0.1 library is embedded.
-- `compiler/ir`: the typed tree IR.
-- `compiler/lower`: the checker's types to IR. `NotYet` means stage 0 hasn't learned it; `Refused` means 0.1 forbids it, with the fix. `refusals.go` is the up-front refusal pass.
-- `compiler/native`: IR to C11 (`emit.go`) plus the runtime (`runtime/*.c`, embedded), compiled by clang with `-Wall -Wextra -Werror -pedantic`.
-- `compiler/javascript`: the second backend, IR to JavaScript, carrying the same inserted checks as native.
-- `internal/flow`: a control-flow graph built from the IR, with single assignment lifted from cohere's high-level IR, for the analyses reuse in place and arenas need (#5jck546).
-- `internal/oracle`: the differential test. Every fixture runs three ways: its source on Node (the truth), native under ASan and UBSan, and the JavaScript backend on Node. stdout, stderr and the exit code must match byte for byte, and every program that finishes must leak nothing.
+- `go/command/adamic`: `adamic types | c | js | build <file>`, `adamic worker <entry>`, `adamic --help` and `adamic --version`; documentation/cli.md is the whole contract.
+- `go/compiler/load`: typescript-go in process. Adamic's compiler options are set in code, `.a` files are shown to the checker as TypeScript, the 0.1 library is embedded.
+- `go/compiler/ir`: the typed tree IR.
+- `go/compiler/lower`: the checker's types to IR. `NotYet` means stage 0 hasn't learned it; `Refused` means 0.1 forbids it, with the fix. `refusals.go` is the up-front refusal pass.
+- `go/compiler/native`: IR to C11 (`emit.go`) plus the runtime (`runtime/*.c`, embedded), compiled by clang with `-Wall -Wextra -Werror -pedantic`.
+- `go/compiler/javascript`: the second backend, IR to JavaScript, carrying the same inserted checks as native.
+- `go/internal/flow`: a control-flow graph built from the IR, with single assignment lifted from cohere's high-level IR, for the analyses reuse in place and arenas need (#5jck546).
+- `go/tests/oracle`: the differential test. Every fixture runs three ways: its source on Node (the truth), native under ASan and UBSan, and the JavaScript backend on Node. stdout, stderr and the exit code must match byte for byte, and every program that finishes must leak nothing.
 - `libraries/cohere/`: a submodule (cohere, which carries typescript-go). Public over HTTPS, so any machine fetches it without a key: `git submodule update --init --recursive --depth 1`.
 
 ## Compiler file ownership
@@ -22,15 +22,15 @@ Whole functions are kept together; trace extracted files with `git log --follow 
 
 Who holds what. The compiler is one Square, @system_adamic_compiler, and its Circles. A change goes to the Circle that holds its files. A change crossing two Circles names both, and each reads the other's head before it goes up.
 
-- **Lower** (@system_adamic_compiler_lower): `compiler/lower`, `compiler/load` (its checker setup and `prelude.d.ts`), `compiler/ir`. It holds when a program is refused or NotYet, and the types that carry it.
-- **Diagnostics** (@system_adamic_compiler_diagnostics): the words of every refusal, NotYet and panic, and where it points. In `compiler/lower/refused.go`, Lower owns the types and when they fire, and Diagnostics owns the message text and format. One head at a time on that file.
-- **Emit** (@system_adamic_compiler_emit): IR to C, the `emit*.go` files listed below (`emit_slots.go`, element and entry lookups and their presence, included), `units.go` (the shape of units and functions), the view, union, class and library emitters, and `compiler/javascript`.
-- **Optimizer** (@system_adamic_compiler_optimizer): `borrow.go`, `element_borrow.go`, `reuse.go`, `region.go`, `devirtualize.go` and `internal/flow`. `emit_ownership.go` is shared with @system_adamic_runtime.
+- **Lower** (@system_adamic_compiler_lower): `go/compiler/lower`, `go/compiler/load` (its checker setup and `prelude.d.ts`), `go/compiler/ir`. It holds when a program is refused or NotYet, and the types that carry it.
+- **Diagnostics** (@system_adamic_compiler_diagnostics): the words of every refusal, NotYet and panic, and where it points. In `go/compiler/lower/refused.go`, Lower owns the types and when they fire, and Diagnostics owns the message text and format. One head at a time on that file.
+- **Emit** (@system_adamic_compiler_emit): IR to C, the `emit*.go` files listed below (`emit_slots.go`, element and entry lookups and their presence, included), `units.go` (the shape of units and functions), the view, union, class and library emitters, and `go/compiler/javascript`.
+- **Optimizer** (@system_adamic_compiler_optimizer): `borrow.go`, `element_borrow.go`, `reuse.go`, `region.go`, `devirtualize.go` and `go/internal/flow`. `emit_ownership.go` is shared with @system_adamic_runtime.
 - **Performance** (@system_adamic_compiler_performance): the compile clock, which means the build path in `native.go` (clang invocation, caching, linking), `build_runtime.go`, `library.go`, `jobserver.go`, and the timing lines in `units.go`. Emit reviews any change to `units.go`. `library.go` and `build_runtime.go` are runtime archive inputs, so @system_adamic_runtime clears them. In `native.go`, Emit keeps its C text helpers (`cString` and the like).
-- **CLI** (@system_adamic_compiler_cli): `command/adamic`, `target.go`, its flags, exit codes, the shipped toolchain and cross targets, and `command/adamic_admission_delta`.
-- **Correctness** (@system_adamic_compiler_correctness): stage 3, tsc compiled by Adamic, and its adaptations under `stage3/`.
-- The Square keeps `internal/oracle` and anything crossing three or more Circles.
-- Outside the compiler, two packages a compiler head can reach: `internal/split` (the WebAssembly split) is @system_adamic_platforms_web_assembly's, and `internal/worker` (the purity check behind `adamic worker`) is @system_adamic_runtime's. A compiler head that touches either names that reader.
+- **CLI** (@system_adamic_compiler_cli): `go/command/adamic`, `target.go`, its flags, exit codes, the shipped toolchain and cross targets, and `go/command/adamic_admission_delta`.
+- **Correctness** (@system_adamic_compiler_correctness): stage 3, tsc compiled by Adamic, and its adaptations under `adamic/language/`.
+- The Square keeps `go/tests/oracle` and anything crossing three or more Circles.
+- Outside the compiler, two packages a compiler head can reach: `go/internal/split` (the WebAssembly split) is @system_adamic_platforms_web_assembly's, and `go/internal/worker` (the purity check behind `adamic worker`) is @system_adamic_runtime's. A compiler head that touches either names that reader.
 
 - Native emission: `emit.go` owns program assembly and emitter state; `emit_functions.go` signatures, calls and returns; `emit_statements.go` statements and loops; `emit_expressions.go` expression dispatch and operators; `emit_branches.go` short-circuit branches; `emit_ownership.go` retain/release and temporaries; `emit_values.go` C value representations; `emit_locals.go` globals, locals and capture cells; `emit_objects.go` shapes, fields and method thunks; `emit_arrays.go`, `emit_maps.go`, `emit_numbers.go` and `emit_strings.go` own their named areas. Existing `library_*.go`, `regexp.go`, `class_inheritance.go`, `reuse.go` and `region.go` retain their specialized work.
 - Lowering: `lower.go` owns entry orchestration and state; `diagnostics.go` diagnostic types and descriptions; `modules.go` module order and registration; `functions.go` signatures, parameters and bodies; `statements.go` statement dispatch; `locals.go` bindings, captures and constants; `assignments.go` writes and compound updates; `control.go` conditions and loops; `prelude.go` console and panic recognition. Existing expression, class, collection and library files retain their areas.
@@ -47,14 +47,14 @@ Who holds what. The compiler is one Square, @system_adamic_compiler, and its Cir
 
 ## The gate
 
-Loom is the gate, and Adamic's own steward is how a mind works with it: `go run ./command/steward verify` runs the gate's steps, `go run ./command/steward submit` lands a change through Loom's Queue, which runs its units, `go run ./command/steward follow <change>` reads where it stands, and `go run ./command/steward prove` asks a proof of a script at a commit. Submit, follow and prove read the mind's own Loom client token from `LOOM_CLIENT_TOKEN`, the Queue's address from `LOOM_QUEUE_URL`, Jobs' from `LOOM_JOBS_URL` and the mind from `LOOM_MIND`. No Go builds or tests run on Kirk's Mac.
+Loom is the gate, and Adamic's own steward is how a mind works with it: `go run ./go/command/steward verify` runs the gate's steps, `go run ./go/command/steward submit` lands a change through Loom's Queue, which runs its units, `go run ./go/command/steward follow <change>` reads where it stands, and `go run ./go/command/steward prove` asks a proof of a script at a commit. Submit, follow and prove read the mind's own Loom client token from `LOOM_CLIENT_TOKEN`, the Queue's address from `LOOM_QUEUE_URL`, Jobs' from `LOOM_JOBS_URL` and the mind from `LOOM_MIND`. No Go builds or tests run on Kirk's Mac.
 
 By hand, on a Linux box, the whole suite runs products first. A plain `go test ./...` fails: every consumer refuses with "product not built ahead". So:
 
 ```
 gofmt -l command internal
 go vet ./...
-# 1. Every TestProduct_* in waves: a product starts only after the products cloud/fast-gate/product-order.json says it waits for.
+# 1. Every TestProduct_* in waves: a product starts only after the products go/command/steward/policy/product-order.json says it waits for.
 # 2. Then everything else, reading those products:
 ADAMIC_GATE_UNCACHED=1 go test -count=1 -timeout 30m -skip '^TestProduct_' ./... > "$TMPDIR/test.log" 2>&1; echo "exit=$?"
 ```
@@ -66,7 +66,7 @@ runtime library, Node version or test harness invalidates the affected observati
 `ADAMIC_GATE_UNCACHED=1` bypasses all oracle result caches. **Integration always runs uncached before
 main moves.** Ordinary worker gates may use the cache. Keep `-timeout 30m` for the complete gate.
 
-The input tests drop to uid 65534 when run as root, so TMPDIR must be world-traversable (for example /tmp/adamic-gate, mode 1777) and Node must not live under /root. A new counted fixture needs its committed file under internal/oracle/testdata/counts/ (layout and columns in README.md there): `go test ./internal/oracle -run TestCountsAreRecorded -count=1 -args -update-counts`.
+The input tests drop to uid 65534 when run as root, so TMPDIR must be world-traversable (for example /tmp/adamic-gate, mode 1777) and Node must not live under /root. A new counted fixture needs its committed file under go/tests/oracle/testdata/counts/ (layout and columns in README.md there): `go test ./go/tests/oracle -run TestCountsAreRecorded -count=1 -args -update-counts`.
 
 cohere's port to Adamic (its formatters, lint rules, the typescript-go scanner and parser they read, and their Go oracles) lives in cohere's own repository, under `adamic/`, beside the Go it is held to. A lint rule or a port change goes there.
 
@@ -76,10 +76,10 @@ On Linux there's no `leaks` tool: LeakSanitizer (part of ASan there) does that j
 
 ## Adamic's own code passes Adamic's own gate
 
-cohere checks and formats every Adamic program in this repository, `.ts` and `.a` alike. Two projects split them as Load splits programs: a program Load gives Node's declarations checks in the Node project, `compiler/load/projects/node/tsconfig.json`, with the pinned `@types/node` and the Node prelude, and every other in the root's `tsconfig.json`, the standalone project, which excludes the Node project's files by name so each file has one project. The root is a project with files, never a solution file of references alone, because cohere's file mode (`cohere --fix <file>`, which a generator formatting its output runs) builds the nearest `tsconfig.json` whole and stops at one that holds no files. It doesn't reference the Node project either, since a project with files may only reference composite projects that emit. cohere finds the Node project by its name and gives each file to the nearest tsconfig that includes it. Each carries the compiler options stage 0 sets in `compiler/load/load.go` (keep the two identical), the prelude Load roots, and `"sourceExtensions": [".a"]`, which cohere's TypeScript reads and stock tools ignore. `go run ./compiler/load/projects` writes both from Load's own predicate, and its test fails when they differ, so rerun it after adding a program or changing what one imports. The type diagnostics cohere still reports there are each named, with why, in `compiler/load/projects/expected_diagnostics.json`. `Cohere.jsonc` turns on `cohere:typescript` (soundness, style and correctness) and ignores the files that are wrong on purpose, for these reasons:
+cohere checks and formats every Adamic program in this repository, `.ts` and `.a` alike. Two projects split them as Load splits programs: a program Load gives Node's declarations checks in the Node project, `go/compiler/load/projects/node/tsconfig.json`, with the pinned `@types/node` and the Node prelude, and every other in the root's `tsconfig.json`, the standalone project, which excludes the Node project's files by name so each file has one project. The root is a project with files, never a solution file of references alone, because cohere's file mode (`cohere --fix <file>`, which a generator formatting its output runs) builds the nearest `tsconfig.json` whole and stops at one that holds no files. It doesn't reference the Node project either, since a project with files may only reference composite projects that emit. cohere finds the Node project by its name and gives each file to the nearest tsconfig that includes it. Each carries the compiler options stage 0 sets in `go/compiler/load/load.go` (keep the two identical), the prelude Load roots, and `"sourceExtensions": [".a"]`, which cohere's TypeScript reads and stock tools ignore. `go run ./go/compiler/load/projects` writes both from Load's own predicate, and its test fails when they differ, so rerun it after adding a program or changing what one imports. The type diagnostics cohere still reports there are each named, with why, in `go/compiler/load/projects/expected_diagnostics.json`. `Cohere.jsonc` turns on `cohere:typescript` (soundness, style and correctness) and ignores the files that are wrong on purpose, for these reasons:
 
-- `compiler/load/testdata/0.1/refuse/**`: documentation/0.1.md's five refused programs, whose job is to be refused.
-- `review/**`: reviewers' probes, written to break things.
+- `go/compiler/load/testdata/0.1/refuse/**`: documentation/0.1.md's five refused programs, whose job is to be refused.
+- `go/tests/admission/review/**` and `go/tests/admission/witnesses/**`: reviewers' probes, written to break things, kept as the admission corpus's review and witness programs since review/ left on Dec 10.
 
 ## Working here
 

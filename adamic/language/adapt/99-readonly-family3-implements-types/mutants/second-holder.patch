@@ -1,0 +1,21 @@
+diff --git a/adamic/language/adapt/99-readonly-family3-implements-types/adapt.cjs b/adamic/language/adapt/99-readonly-family3-implements-types/adapt.cjs
+--- a/adamic/language/adapt/99-readonly-family3-implements-types/adapt.cjs
++++ b/adamic/language/adapt/99-readonly-family3-implements-types/adapt.cjs
+@@ -60,9 +60,14 @@ assert(
+     'unequal branch drift',
+ );
+ const writer = branch.elseStatement.statements[0];
+-const before = [name + '.push(implementsType);', 'BaseType[]'];
+-const after = [name + ' = [...' + name + ', implementsType];', 'readonly BaseType[]'];
+-const targets = [writer, binding.type];
++const before = [name + '.push(implementsType);', name + ' = [implementsType as ObjectType];', 'BaseType[]'];
++// Mutant second-holder: the array gets a second holder, the class's type, before the writer writes it again.
++const after = [
++    name + ' = [...' + name + ', implementsType];',
++    name + ' = [implementsType as ObjectType]; (type as any).heldImplementsTypes = ' + name + ';',
++    'readonly BaseType[]',
++];
++const targets = [writer, branch.thenStatement.statements[0], binding.type];
+ assert(binding.type && targets[0].getStart(source) > targets[1].getStart(source), 'missing or reordered targets');
+ const actual = targets.map((node) => node.getText(source));
+ if(actual.every((value, index) => value === after[index])) {

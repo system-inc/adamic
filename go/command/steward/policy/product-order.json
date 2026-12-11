@@ -1,0 +1,1043 @@
+{
+    "version": 1,
+    "waits": {
+        "go/tests/oracle TestProduct_RecordUnionSlots": [
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized0",
+            "go/tests/oracle TestProduct_NativeRuntimesRelease0",
+            "go/tests/oracle TestProduct_NativeRuntimesCounted0"
+        ],
+        "go/tests/oracle TestProduct_MovesNativeAsan": ["go/tests/oracle TestProduct_MovesSource"],
+        "go/tests/oracle TestProduct_MovesNativeRelease": ["go/tests/oracle TestProduct_MovesSource"],
+        "go/tests/oracle TestProduct_MovesNativeAsanSlabs": ["go/tests/oracle TestProduct_MovesSource"],
+        "go/tests/oracle TestProduct_MovesNativeTsan": ["go/tests/oracle TestProduct_MovesSource"],
+        "go/tests/oracle TestProduct_MovesNativeMalloc": ["go/tests/oracle TestProduct_MovesSource"],
+        "go/tests/oracle TestProduct_MovesCounted_Control": [
+            "go/tests/oracle TestProduct_MovesSource",
+            "go/tests/oracle TestProduct_NativeRuntimesCounted0",
+            "go/tests/oracle TestProduct_NativeRuntimesCounted1",
+            "go/tests/oracle TestProduct_NativeRuntimesCounted2"
+        ],
+        "go/tests/oracle TestProduct_MovesCounted_SharingMutant": [
+            "go/tests/oracle TestProduct_MovesSource",
+            "go/tests/oracle TestProduct_NativeRuntimesCounted0",
+            "go/tests/oracle TestProduct_NativeRuntimesCounted1",
+            "go/tests/oracle TestProduct_NativeRuntimesCounted2"
+        ],
+        "go/tests/oracle TestProduct_MovesDeterminism": ["go/compiler/native TestProduct_WasiCompiler"],
+        "go/compiler/native TestProduct_WasiServiceModules": ["go/compiler/native TestProduct_WasiCompiler"],
+        "go/compiler/native TestProduct_WasiServiceNative": ["go/compiler/native TestProduct_WasiCompiler"],
+        "go/command/adamic TestProduct_CommandRuntimeSanitized": [
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized0"
+        ],
+        "go/command/adamic TestProduct_CommandRuntimeWasi": ["go/tests/oracle TestProduct_NativeRuntimesWasi0"],
+        "go/command/adamic TestProduct_CommandRuntimeWasiCounted": [
+            "go/tests/oracle TestProduct_NativeRuntimesWasiRequest0"
+        ],
+        "go/command/adamic_admission_delta TestProduct_AdmissionCompilerReady": [
+            "go/command/adamic_admission_delta TestProduct_AdmissionCompiler"
+        ],
+        "go/command/adamic_test262 TestProduct_Adamic": ["go/compiler/native TestProduct_WasiCompiler"],
+        "go/internal/acheck TestProduct_Adamic": ["go/compiler/native TestProduct_WasiCompiler"],
+        "go/internal/apple/generate TestProduct_Adamic": ["go/compiler/native TestProduct_WasiCompiler"],
+        "go/command/adamic_test262 TestProduct_RegExpRunnerNative": [
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized0"
+        ],
+        "go/command/adamic_test262 TestProduct_RegExpRunnerWasi": ["go/tests/oracle TestProduct_NativeRuntimesWasi0"],
+        "go/internal/fuzz TestProduct_Adamic": ["go/compiler/native TestProduct_WasiCompiler"],
+        "go/tests/oracle TestProduct_Adamic": ["go/compiler/native TestProduct_WasiCompiler"],
+        "go/tests/oracle TestProduct_CountMeasurements00": [
+            "go/compiler/native TestProduct_WasiCompiler",
+            "go/tests/oracle TestProduct_ProgramParseOn",
+            "go/tests/oracle TestProduct_ProgramParseOff",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted0",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted1",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted2"
+        ],
+        "go/tests/oracle TestProduct_CountMeasurements01": [
+            "go/compiler/native TestProduct_WasiCompiler",
+            "go/tests/oracle TestProduct_ProgramParseOn",
+            "go/tests/oracle TestProduct_ProgramParseOff",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted0",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted1",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted2"
+        ],
+        "go/tests/oracle TestProduct_CountMeasurements02": [
+            "go/compiler/native TestProduct_WasiCompiler",
+            "go/tests/oracle TestProduct_ProgramParseOn",
+            "go/tests/oracle TestProduct_ProgramParseOff",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted0",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted1",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted2"
+        ],
+        "go/tests/oracle TestProduct_CountMeasurements03": [
+            "go/compiler/native TestProduct_WasiCompiler",
+            "go/tests/oracle TestProduct_ProgramParseOn",
+            "go/tests/oracle TestProduct_ProgramParseOff",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted0",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted1",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted2"
+        ],
+        "go/tests/oracle TestProduct_CountMeasurements04": [
+            "go/compiler/native TestProduct_WasiCompiler",
+            "go/tests/oracle TestProduct_ProgramParseOn",
+            "go/tests/oracle TestProduct_ProgramParseOff",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted0",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted1",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted2"
+        ],
+        "go/tests/oracle TestProduct_CountMeasurements05": [
+            "go/compiler/native TestProduct_WasiCompiler",
+            "go/tests/oracle TestProduct_ProgramParseOn",
+            "go/tests/oracle TestProduct_ProgramParseOff",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted0",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted1",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted2"
+        ],
+        "go/tests/oracle TestProduct_CountMeasurements06": [
+            "go/compiler/native TestProduct_WasiCompiler",
+            "go/tests/oracle TestProduct_ProgramParseOn",
+            "go/tests/oracle TestProduct_ProgramParseOff",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted0",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted1",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted2"
+        ],
+        "go/tests/oracle TestProduct_CountMeasurements07": [
+            "go/compiler/native TestProduct_WasiCompiler",
+            "go/tests/oracle TestProduct_ProgramParseOn",
+            "go/tests/oracle TestProduct_ProgramParseOff",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted0",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted1",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted2"
+        ],
+        "go/tests/oracle TestProduct_CountMeasurements08": [
+            "go/compiler/native TestProduct_WasiCompiler",
+            "go/tests/oracle TestProduct_ProgramParseOn",
+            "go/tests/oracle TestProduct_ProgramParseOff",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted0",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted1",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted2"
+        ],
+        "go/tests/oracle TestProduct_CountMeasurements09": [
+            "go/compiler/native TestProduct_WasiCompiler",
+            "go/tests/oracle TestProduct_ProgramParseOn",
+            "go/tests/oracle TestProduct_ProgramParseOff",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted0",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted1",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted2"
+        ],
+        "go/tests/oracle TestProduct_CountMeasurements10": [
+            "go/compiler/native TestProduct_WasiCompiler",
+            "go/tests/oracle TestProduct_ProgramParseOn",
+            "go/tests/oracle TestProduct_ProgramParseOff",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted0",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted1",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted2"
+        ],
+        "go/tests/oracle TestProduct_CountMeasurements11": [
+            "go/compiler/native TestProduct_WasiCompiler",
+            "go/tests/oracle TestProduct_ProgramParseOn",
+            "go/tests/oracle TestProduct_ProgramParseOff",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted0",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted1",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted2"
+        ],
+        "go/tests/oracle TestProduct_CountMeasurements12": [
+            "go/compiler/native TestProduct_WasiCompiler",
+            "go/tests/oracle TestProduct_ProgramParseOn",
+            "go/tests/oracle TestProduct_ProgramParseOff",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted0",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted1",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted2"
+        ],
+        "go/tests/oracle TestProduct_CountMeasurements13": [
+            "go/compiler/native TestProduct_WasiCompiler",
+            "go/tests/oracle TestProduct_ProgramParseOn",
+            "go/tests/oracle TestProduct_ProgramParseOff",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted0",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted1",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted2"
+        ],
+        "go/tests/oracle TestProduct_CountMeasurements14": [
+            "go/compiler/native TestProduct_WasiCompiler",
+            "go/tests/oracle TestProduct_ProgramParseOn",
+            "go/tests/oracle TestProduct_ProgramParseOff",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted0",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted1",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted2"
+        ],
+        "go/tests/oracle TestProduct_CountMeasurements15": [
+            "go/compiler/native TestProduct_WasiCompiler",
+            "go/tests/oracle TestProduct_ProgramParseOn",
+            "go/tests/oracle TestProduct_ProgramParseOff",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted0",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted1",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted2"
+        ],
+        "go/tests/typescript/fixtures TestProduct_FixtureRuntimesSanitized0": [
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized0"
+        ],
+        "go/tests/typescript/fixtures TestProduct_FixtureRuntimesSanitized1": [
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized1"
+        ],
+        "go/tests/typescript/fixtures TestProduct_FixtureRuntimesSanitized2": [
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized2"
+        ],
+        "go/command/adamic TestProduct_CommandRuntimeShipped": ["go/tests/oracle TestProduct_NativeRuntimesShipped0"],
+        "go/command/adamic TestProduct_CommandRuntimeCounted": ["go/tests/oracle TestProduct_NativeRuntimesCounted0"],
+        "go/compiler/native TestProduct_RegExpWitnessClosureInventory": [
+            "go/compiler/native TestProduct_RegExpBytecodeNativePart0",
+            "go/compiler/native TestProduct_RegExpBytecodeNativePart1"
+        ],
+        "go/compiler/lower TestProduct_LowerAgreementC": ["go/compiler/native TestProduct_WasiCompiler"],
+        "go/compiler/lower TestProduct_LowerAgreementNative": [
+            "go/tests/oracle TestProduct_NativeRuntimesRelease0",
+            "go/compiler/lower TestProduct_LowerAgreementC"
+        ],
+        "go/compiler/lower TestProduct_ProgramRegionCensusIndexed": ["go/tests/oracle TestProduct_ProgramTscSource"],
+        "go/compiler/lower TestProduct_ProgramRegionCensusPairwise": ["go/tests/oracle TestProduct_ProgramTscSource"],
+        "go/tests/oracle TestProduct_ProgramParseOn": [
+            "go/tests/oracle TestProduct_ProgramParseLowerOn",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted0",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted1",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted2"
+        ],
+        "go/tests/oracle TestProduct_ProgramParseSanitizedOn": [
+            "go/tests/oracle TestProduct_ProgramParseLowerOn",
+            "go/tests/oracle TestProduct_ProgramRuntimesSanitized0",
+            "go/tests/oracle TestProduct_ProgramRuntimesSanitized1",
+            "go/tests/oracle TestProduct_ProgramRuntimesSanitized2"
+        ],
+        "go/tests/oracle TestProduct_ProgramHostOn": [
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted0",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted1",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted2"
+        ],
+        "go/tests/oracle TestProduct_ProgramParseOff": [
+            "go/tests/oracle TestProduct_ProgramParseLowerOff",
+            "go/tests/oracle TestProduct_NativeRuntimesCounted0",
+            "go/tests/oracle TestProduct_NativeRuntimesCounted1",
+            "go/tests/oracle TestProduct_NativeRuntimesCounted2"
+        ],
+        "go/tests/oracle TestProduct_ProgramParseSanitizedOff": [
+            "go/tests/oracle TestProduct_ProgramParseLowerOff",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized0",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized1",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized2"
+        ],
+        "go/tests/oracle TestProduct_ProgramHostOff": [
+            "go/tests/oracle TestProduct_NativeRuntimesCounted0",
+            "go/tests/oracle TestProduct_NativeRuntimesCounted1",
+            "go/tests/oracle TestProduct_NativeRuntimesCounted2"
+        ],
+        "go/tests/oracle TestProduct_ProgramMillionMeasuredOn": [
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted0",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted1",
+            "go/tests/oracle TestProduct_ProgramRuntimesCounted2"
+        ],
+        "go/tests/oracle TestProduct_ProgramMillionMeasuredSanitizedOn": [
+            "go/tests/oracle TestProduct_ProgramRuntimesSanitized0",
+            "go/tests/oracle TestProduct_ProgramRuntimesSanitized1",
+            "go/tests/oracle TestProduct_ProgramRuntimesSanitized2"
+        ],
+        "go/tests/oracle TestProduct_ProgramMillionMeasuredOff": [
+            "go/tests/oracle TestProduct_NativeRuntimesCounted0",
+            "go/tests/oracle TestProduct_NativeRuntimesCounted1",
+            "go/tests/oracle TestProduct_NativeRuntimesCounted2"
+        ],
+        "go/tests/oracle TestProduct_ProgramMillionMeasuredSanitizedOff": [
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized0",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized1",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized2"
+        ],
+        "go/tests/oracle TestProduct_JsonOracleRuntimes": [
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized0",
+            "go/tests/oracle TestProduct_NativeRuntimesRelease0",
+            "go/tests/oracle TestProduct_NativeRuntimesCounted0"
+        ],
+        "go/internal/worker/wasm TestProduct_WorkersWasmInputs": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker/wasm TestProduct_GeneratedCrossingInputs": [
+            "go/internal/worker TestProduct_WorkerCompiler",
+            "go/internal/worker/wasm TestProduct_WorkersWasmInputs"
+        ],
+        "go/internal/split TestProduct_SplitOracleFixtures": ["go/tests/oracle TestProduct_OracleCompilingFixtures"],
+        "go/tests/oracle TestProduct_AllocatorSlabSizes": [],
+        "go/tests/oracle TestProduct_AllocatorFreshHandoverCompiler": [],
+        "go/compiler/lower TestProduct_UnionViewStrictFallbackMutant": [],
+        "go/compiler/lower TestProduct_UnionViewStrictRegisteredMutant": [],
+        "go/internal/flow TestProduct_FlowCorpusRemainder_000": [],
+        "go/internal/flow TestProduct_FlowCorpusRemainder_001": [],
+        "go/internal/flow TestProduct_FlowCorpusRemainder_002": [],
+        "go/internal/flow TestProduct_FlowCorpusRemainder_003": [],
+        "go/internal/flow TestProduct_FlowCorpusRemainder_004": [],
+        "go/internal/flow TestProduct_FlowCorpusRemainder_005": [],
+        "go/internal/flow TestProduct_FlowCorpusRemainder_006": [],
+        "go/internal/flow TestProduct_FlowCorpusRemainder_007": [],
+        "go/internal/flow TestProduct_FlowCorpusRemainder_008": [],
+        "go/internal/flow TestProduct_FlowCorpusRemainder_009": [],
+        "go/internal/flow TestProduct_FlowCorpusRemainder_010": [],
+        "go/internal/flow TestProduct_FlowCorpusRemainder_011": [],
+        "go/internal/flow TestProduct_FlowCorpusRemainder_012": [],
+        "go/internal/flow TestProduct_FlowCorpusRemainder_013": [],
+        "go/internal/flow TestProduct_FlowCorpusRemainder_014": [],
+        "go/internal/flow TestProduct_FlowCorpusRemainder_015": [],
+        "go/internal/flow TestProduct_FlowCorpusRemainder_016": [],
+        "go/internal/flow TestProduct_FlowCorpusRemainder_017": [],
+        "go/internal/flow TestProduct_FlowCorpusRemainder_018": [],
+        "go/internal/flow TestProduct_FlowCorpusRemainder_019": [],
+        "go/internal/flow TestProduct_FlowCorpusRemainder_020": [],
+        "go/internal/flow TestProduct_FlowCorpusRemainder_021": [],
+        "go/internal/flow TestProduct_FlowCorpusRemainder_022": [],
+        "go/internal/flow TestProduct_FlowCorpusRemainder_023": [],
+        "go/internal/flow TestProduct_FlowCorpusRemainder_024": [],
+        "go/internal/flow TestProduct_FlowCorpusRemainder_025": [],
+        "go/internal/flow TestProduct_FlowCorpusRemainder_026": [],
+        "go/internal/flow TestProduct_FlowCorpusRemainder_027": [],
+        "go/internal/flow TestProduct_FlowCorpusRemainder_028": [],
+        "go/internal/flow TestProduct_FlowCorpusRemainder_029": [],
+        "go/internal/flow TestProduct_FlowCorpusRemainder_030": [],
+        "go/internal/flow TestProduct_FlowCorpusRemainder_031": [],
+        "go/internal/worker TestProduct_WorkerCompiler": ["go/compiler/native TestProduct_WasiCompiler"],
+        "go/internal/worker TestProduct_WorkerChecks": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerWasmTransform": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerJsonTypes": [],
+        "go/internal/worker TestProduct_WorkerDecodeJsonCorpus": [],
+        "go/internal/worker TestProduct_WorkerEncodeJsonCorpus": [],
+        "go/internal/worker TestProduct_WorkerComputeCorpus": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerComputeSieveMutant": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerdJavaScript": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerdWebAssembly": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerWasm_000": [
+            "go/internal/worker TestProduct_WorkerWasmTransform",
+            "go/internal/worker TestProduct_WorkerCompiler"
+        ],
+        "go/internal/worker TestProduct_WorkerWasm_001": [
+            "go/internal/worker TestProduct_WorkerWasmTransform",
+            "go/internal/worker TestProduct_WorkerCompiler"
+        ],
+        "go/internal/worker TestProduct_WorkerWasm_002": [
+            "go/internal/worker TestProduct_WorkerWasmTransform",
+            "go/internal/worker TestProduct_WorkerCompiler"
+        ],
+        "go/internal/worker TestProduct_WorkerWasm_003": [
+            "go/internal/worker TestProduct_WorkerWasmTransform",
+            "go/internal/worker TestProduct_WorkerCompiler"
+        ],
+        "go/internal/worker TestProduct_WorkerWasm_004": [
+            "go/internal/worker TestProduct_WorkerWasmTransform",
+            "go/internal/worker TestProduct_WorkerCompiler"
+        ],
+        "go/internal/worker TestProduct_WorkerWasm_005": [
+            "go/internal/worker TestProduct_WorkerWasmTransform",
+            "go/internal/worker TestProduct_WorkerCompiler"
+        ],
+        "go/internal/worker TestProduct_WorkerWasm_006": [
+            "go/internal/worker TestProduct_WorkerWasmTransform",
+            "go/internal/worker TestProduct_WorkerCompiler"
+        ],
+        "go/internal/worker TestProduct_WorkerWasm_007": [
+            "go/internal/worker TestProduct_WorkerWasmTransform",
+            "go/internal/worker TestProduct_WorkerCompiler"
+        ],
+        "go/internal/worker TestProduct_WorkerMutants_000": [
+            "go/internal/worker TestProduct_WorkerCompiler",
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerMutants_001": [
+            "go/internal/worker TestProduct_WorkerCompiler",
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerMutants_002": [
+            "go/internal/worker TestProduct_WorkerCompiler",
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerMutants_003": [
+            "go/internal/worker TestProduct_WorkerCompiler",
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerMutants_004": [
+            "go/internal/worker TestProduct_WorkerCompiler",
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerMutants_005": [
+            "go/internal/worker TestProduct_WorkerCompiler",
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerMutants_006": [
+            "go/internal/worker TestProduct_WorkerCompiler",
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerMutants_007": [
+            "go/internal/worker TestProduct_WorkerCompiler",
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerMutants_008": [
+            "go/internal/worker TestProduct_WorkerCompiler",
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerMutants_009": [
+            "go/internal/worker TestProduct_WorkerCompiler",
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerMutants_010": [
+            "go/internal/worker TestProduct_WorkerCompiler",
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerMutants_011": [
+            "go/internal/worker TestProduct_WorkerCompiler",
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerMutants_012": [
+            "go/internal/worker TestProduct_WorkerCompiler",
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerMutants_013": [
+            "go/internal/worker TestProduct_WorkerCompiler",
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerMutants_014": [
+            "go/internal/worker TestProduct_WorkerCompiler",
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerMutants_015": [
+            "go/internal/worker TestProduct_WorkerCompiler",
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerMutants_016": [
+            "go/internal/worker TestProduct_WorkerCompiler",
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerMutants_017": [
+            "go/internal/worker TestProduct_WorkerCompiler",
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerMutants_018": [
+            "go/internal/worker TestProduct_WorkerCompiler",
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerMutants_019": [
+            "go/internal/worker TestProduct_WorkerCompiler",
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerMutants_020": [
+            "go/internal/worker TestProduct_WorkerCompiler",
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerMutants_021": [
+            "go/internal/worker TestProduct_WorkerCompiler",
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerMutants_022": [
+            "go/internal/worker TestProduct_WorkerCompiler",
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerMutants_023": [
+            "go/internal/worker TestProduct_WorkerCompiler",
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerJSON_000": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerJSON_001": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerJSON_002": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerJSON_003": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerJSON_004": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerJSON_005": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerJSON_006": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerJSON_007": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerJSON_008": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerJSON_009": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerJSON_010": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerJSON_011": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerJSON_012": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerJSON_013": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerJSON_014": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerJSON_015": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerJSON_016": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerJSON_017": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerJSON_018": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerJSON_019": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerJSON_020": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerJSON_021": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerJSON_022": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerJSON_023": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerJSON_024": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerJSON_025": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerJSON_026": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerJSON_027": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerJSON_028": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerJSON_029": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerJSON_030": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerJSON_031": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerWasmMutants_000": [
+            "go/internal/worker TestProduct_WorkerCompiler",
+            "go/internal/worker TestProduct_WorkerChecks",
+            "go/internal/worker TestProduct_WorkerWasmTransform"
+        ],
+        "go/internal/worker TestProduct_WorkerWasmMutants_001": [
+            "go/internal/worker TestProduct_WorkerCompiler",
+            "go/internal/worker TestProduct_WorkerChecks",
+            "go/internal/worker TestProduct_WorkerWasmTransform"
+        ],
+        "go/internal/worker TestProduct_WorkerWasmMutants_002": [
+            "go/internal/worker TestProduct_WorkerCompiler",
+            "go/internal/worker TestProduct_WorkerChecks",
+            "go/internal/worker TestProduct_WorkerWasmTransform"
+        ],
+        "go/internal/worker TestProduct_WorkerWasmMutants_003": [
+            "go/internal/worker TestProduct_WorkerCompiler",
+            "go/internal/worker TestProduct_WorkerChecks",
+            "go/internal/worker TestProduct_WorkerWasmTransform"
+        ],
+        "go/internal/worker TestProduct_WorkerWasmMutants_004": [
+            "go/internal/worker TestProduct_WorkerCompiler",
+            "go/internal/worker TestProduct_WorkerChecks",
+            "go/internal/worker TestProduct_WorkerWasmTransform"
+        ],
+        "go/internal/worker TestProduct_WorkerWasmMutants_005": [
+            "go/internal/worker TestProduct_WorkerCompiler",
+            "go/internal/worker TestProduct_WorkerChecks",
+            "go/internal/worker TestProduct_WorkerWasmTransform"
+        ],
+        "go/internal/worker TestProduct_WorkerWasmMutants_006": [
+            "go/internal/worker TestProduct_WorkerCompiler",
+            "go/internal/worker TestProduct_WorkerChecks",
+            "go/internal/worker TestProduct_WorkerWasmTransform"
+        ],
+        "go/internal/worker TestProduct_WorkerWasmMutants_007": [
+            "go/internal/worker TestProduct_WorkerCompiler",
+            "go/internal/worker TestProduct_WorkerChecks",
+            "go/internal/worker TestProduct_WorkerWasmTransform"
+        ],
+        "go/internal/worker TestProduct_WorkerWasmMutants_008": [
+            "go/internal/worker TestProduct_WorkerCompiler",
+            "go/internal/worker TestProduct_WorkerChecks",
+            "go/internal/worker TestProduct_WorkerWasmTransform"
+        ],
+        "go/compiler/lower TestProduct_CycleScanningCensus": ["go/tests/oracle TestProduct_ProgramTscSource"],
+        "go/compiler/lower TestProduct_CycleEqualityObjects512": [],
+        "go/compiler/lower TestProduct_CycleEqualityObjects1024": [],
+        "go/compiler/lower TestProduct_CycleEqualityObjects2048": [],
+        "go/compiler/lower TestProduct_CycleEqualityObjects": [],
+        "go/compiler/lower TestProduct_CycleEqualityObjectsSequential": [],
+        "go/compiler/lower TestProduct_CycleEqualityMovesObjects": [],
+        "go/compiler/lower TestProduct_CycleEqualityProgramRegionParse": [],
+        "go/compiler/lower TestProduct_CycleEqualityParserWitness": [],
+        "go/compiler/lower TestProduct_CycleEqualityLibraryMapSet": [],
+        "go/compiler/lower TestProduct_CycleEqualityLibraryMapSetSetops": [],
+        "go/compiler/native TestProduct_GccRuntimeAdamic": [],
+        "go/compiler/native TestProduct_GccRuntimeArray": [],
+        "go/compiler/native TestProduct_GccRuntimeArrayFrom": [],
+        "go/compiler/native TestProduct_GccRuntimeAsync": [],
+        "go/compiler/native TestProduct_GccRuntimeBitwise": [],
+        "go/compiler/native TestProduct_GccRuntimeCase": [],
+        "go/compiler/native TestProduct_GccRuntimeCensusSmall": [],
+        "go/compiler/native TestProduct_GccRuntimeClassFeatures": [],
+        "go/compiler/native TestProduct_GccRuntimeClassInheritance": [],
+        "go/compiler/native TestProduct_GccRuntimeClassStatic": [],
+        "go/compiler/native TestProduct_GccRuntimeClosure": [],
+        "go/compiler/native TestProduct_GccRuntimeCount": [],
+        "go/compiler/native TestProduct_GccRuntimeDirectory": [],
+        "go/compiler/native TestProduct_GccRuntimeDtoa": [],
+        "go/compiler/native TestProduct_GccRuntimeExceptions": [],
+        "go/compiler/native TestProduct_GccRuntimeFromCodes": [],
+        "go/compiler/native TestProduct_GccRuntimeGraphRegions": [],
+        "go/compiler/native TestProduct_GccRuntimeHeap": [],
+        "go/compiler/native TestProduct_GccRuntimeHostRuntime": [],
+        "go/compiler/native TestProduct_GccRuntimeHypot": [],
+        "go/compiler/native TestProduct_GccRuntimeIeee754": [],
+        "go/compiler/native TestProduct_GccRuntimeInput": [],
+        "go/compiler/native TestProduct_GccRuntimeJsonDecode": [],
+        "go/compiler/native TestProduct_GccRuntimeJsonEncode": [],
+        "go/compiler/native TestProduct_GccRuntimeJsonObjects": [],
+        "go/compiler/native TestProduct_GccRuntimeJsonStringify": [],
+        "go/compiler/native TestProduct_GccRuntimeLibraryArray": [],
+        "go/compiler/native TestProduct_GccRuntimeLibraryIntl": [],
+        "go/compiler/native TestProduct_GccRuntimeLibraryLanguage": [],
+        "go/compiler/native TestProduct_GccRuntimeLibraryMathNumber": [],
+        "go/compiler/native TestProduct_GccRuntimeLibraryObject": [],
+        "go/compiler/native TestProduct_GccRuntimeMap": [],
+        "go/compiler/native TestProduct_GccRuntimeMapSet": [],
+        "go/compiler/native TestProduct_GccRuntimeMath": [],
+        "go/compiler/native TestProduct_GccRuntimeMaybe": [],
+        "go/compiler/native TestProduct_GccRuntimeNodeBuffer": [],
+        "go/compiler/native TestProduct_GccRuntimeNodeCrypto": [],
+        "go/compiler/native TestProduct_GccRuntimeNodeFileSystemFile": [],
+        "go/compiler/native TestProduct_GccRuntimeNodeHost": [],
+        "go/compiler/native TestProduct_GccRuntimeNormalize": [],
+        "go/compiler/native TestProduct_GccRuntimeNumber": [],
+        "go/compiler/native TestProduct_GccRuntimeObject": [],
+        "go/compiler/native TestProduct_GccRuntimeObjectSpread": [],
+        "go/compiler/native TestProduct_GccRuntimeParallel": [],
+        "go/compiler/native TestProduct_GccRuntimeParse": [],
+        "go/compiler/native TestProduct_GccRuntimeProgramRegion": [],
+        "go/compiler/native TestProduct_GccRuntimeRadix": [],
+        "go/compiler/native TestProduct_GccRuntimeRecord": [],
+        "go/compiler/native TestProduct_GccRuntimeRegexp": [],
+        "go/compiler/native TestProduct_GccRuntimeRegexpCompileBytecode": [],
+        "go/compiler/native TestProduct_GccRuntimeRegexpCompileOwnership": [],
+        "go/compiler/native TestProduct_GccRuntimeRegexpCompileParser": [],
+        "go/compiler/native TestProduct_GccRuntimeRegexpCompileProperties": [],
+        "go/compiler/native TestProduct_GccRuntimeRegexpCompileRuntime": [],
+        "go/compiler/native TestProduct_GccRuntimeRegexpCompileSets": [],
+        "go/compiler/native TestProduct_GccRuntimeRegexpCompileV8": [],
+        "go/compiler/native TestProduct_GccRuntimeRegexpRegular": [],
+        "go/compiler/native TestProduct_GccRuntimeRegexpReplace": [],
+        "go/compiler/native TestProduct_GccRuntimeRegion": [],
+        "go/compiler/native TestProduct_GccRuntimeSet": [],
+        "go/compiler/native TestProduct_GccRuntimeShare": [],
+        "go/compiler/native TestProduct_GccRuntimeSlabQuarantine": [],
+        "go/compiler/native TestProduct_GccRuntimeSort": [],
+        "go/compiler/native TestProduct_GccRuntimeSortUndefined": [],
+        "go/compiler/native TestProduct_GccRuntimeSpread": [],
+        "go/compiler/native TestProduct_GccRuntimeStack": [],
+        "go/compiler/native TestProduct_GccRuntimeString": [],
+        "go/compiler/native TestProduct_GccRuntimeStringAppend": [],
+        "go/compiler/native TestProduct_GccRuntimeStringFrom": [],
+        "go/compiler/native TestProduct_GccRuntimeStringIndex": [],
+        "go/compiler/native TestProduct_GccRuntimeStringShare": [],
+        "go/compiler/native TestProduct_GccRuntimeTsgo": [],
+        "go/compiler/native TestProduct_GccRuntimeTypedArray": [],
+        "go/compiler/native TestProduct_GccRuntimeTypedArraySort": [],
+        "go/compiler/native TestProduct_GccRuntimeUnion": [],
+        "go/compiler/native TestProduct_GccRuntimeUtf8": [],
+        "go/compiler/native TestProduct_GccRuntimeViewUnionsMixed": [],
+        "go/compiler/native TestProduct_GccRuntimeViewUnionsUntagged": [],
+        "go/compiler/native TestProduct_GccRuntimeWeak": [],
+        "go/compiler/native TestProduct_GccDiagnosticDtoaMutant": [],
+        "go/compiler/native TestProduct_GccDiagnosticReductionMutant": [],
+        "go/compiler/native TestProduct_GccDiagnosticMapMutant": [],
+        "go/compiler/native TestProduct_GccDiagnosticRecursionMutant": [],
+        "go/compiler/native TestProduct_GccInvariantDtoa": [],
+        "go/compiler/native TestProduct_GccInvariantReduction": [],
+        "go/compiler/native TestProduct_GccInvariantMap": [],
+        "go/compiler/native TestProduct_GccArithmetic": [],
+        "go/compiler/native TestProduct_RuntimeUnfusedRelease": [],
+        "go/compiler/native TestProduct_RuntimeUnfusedSanitized": [],
+        "go/compiler/native TestProduct_RuntimeUnfusedCounted": [],
+        "go/compiler/native TestProduct_DebugReviewRelease_000": [],
+        "go/compiler/native TestProduct_DebugReviewRelease_001": [],
+        "go/compiler/native TestProduct_DebugReviewRelease_002": [],
+        "go/compiler/native TestProduct_DebugReviewRelease_003": [],
+        "go/compiler/native TestProduct_DebugReviewRelease_004": [],
+        "go/compiler/native TestProduct_DebugReviewRelease_005": [],
+        "go/compiler/native TestProduct_DebugReviewRelease_006": [],
+        "go/compiler/native TestProduct_DebugReviewRelease_007": [],
+        "go/compiler/native TestProduct_DebugReviewRelease_008": [],
+        "go/compiler/native TestProduct_DebugReviewRelease_009": [],
+        "go/compiler/native TestProduct_DebugReviewRelease_010": [],
+        "go/compiler/native TestProduct_DebugReviewRelease_011": [],
+        "go/compiler/native TestProduct_DebugReviewRelease_012": [],
+        "go/compiler/native TestProduct_DebugReviewRelease_013": [],
+        "go/compiler/native TestProduct_DebugReviewRelease_014": [],
+        "go/compiler/native TestProduct_DebugReviewRelease_015": [],
+        "go/compiler/native TestProduct_DebugReviewRelease_016": [],
+        "go/compiler/native TestProduct_DebugReviewRelease_017": [],
+        "go/compiler/native TestProduct_DebugReviewRelease_018": [],
+        "go/compiler/native TestProduct_DebugReviewRelease_019": [],
+        "go/compiler/native TestProduct_DebugReviewRelease_020": [],
+        "go/compiler/native TestProduct_DebugReviewRelease_021": [],
+        "go/compiler/native TestProduct_DebugReviewRelease_022": [],
+        "go/compiler/native TestProduct_DebugReviewRelease_023": [],
+        "go/compiler/native TestProduct_DebugReviewDebug_000": [],
+        "go/compiler/native TestProduct_DebugReviewDebug_001": [],
+        "go/compiler/native TestProduct_DebugReviewDebug_002": [],
+        "go/compiler/native TestProduct_DebugReviewDebug_003": [],
+        "go/compiler/native TestProduct_DebugReviewDebug_004": [],
+        "go/compiler/native TestProduct_DebugReviewDebug_005": [],
+        "go/compiler/native TestProduct_DebugReviewDebug_006": [],
+        "go/compiler/native TestProduct_DebugReviewDebug_007": [],
+        "go/compiler/native TestProduct_DebugReviewDebug_008": [],
+        "go/compiler/native TestProduct_DebugReviewDebug_009": [],
+        "go/compiler/native TestProduct_DebugReviewDebug_010": [],
+        "go/compiler/native TestProduct_DebugReviewDebug_011": [],
+        "go/compiler/native TestProduct_DebugReviewDebug_012": [],
+        "go/compiler/native TestProduct_DebugReviewDebug_013": [],
+        "go/compiler/native TestProduct_DebugReviewDebug_014": [],
+        "go/compiler/native TestProduct_DebugReviewDebug_015": [],
+        "go/compiler/native TestProduct_DebugReviewDebug_016": [],
+        "go/compiler/native TestProduct_DebugReviewDebug_017": [],
+        "go/compiler/native TestProduct_DebugReviewDebug_018": [],
+        "go/compiler/native TestProduct_DebugReviewDebug_019": [],
+        "go/compiler/native TestProduct_DebugReviewDebug_020": [],
+        "go/compiler/native TestProduct_DebugReviewDebug_021": [],
+        "go/compiler/native TestProduct_DebugReviewDebug_022": [],
+        "go/compiler/native TestProduct_DebugReviewDebug_023": [],
+        "go/compiler/native TestProduct_DebugReviewSanitized_000": [],
+        "go/compiler/native TestProduct_DebugReviewSanitized_001": [],
+        "go/compiler/native TestProduct_DebugReviewSanitized_002": [],
+        "go/compiler/native TestProduct_DebugReviewSanitized_003": [],
+        "go/compiler/native TestProduct_DebugReviewSanitized_004": [],
+        "go/compiler/native TestProduct_DebugReviewSanitized_005": [],
+        "go/compiler/native TestProduct_DebugReviewSanitized_006": [],
+        "go/compiler/native TestProduct_DebugReviewSanitized_007": [],
+        "go/compiler/native TestProduct_DebugReviewSanitized_008": [],
+        "go/compiler/native TestProduct_DebugReviewSanitized_009": [],
+        "go/compiler/native TestProduct_DebugReviewSanitized_010": [],
+        "go/compiler/native TestProduct_DebugReviewSanitized_011": [],
+        "go/compiler/native TestProduct_DebugReviewSanitized_012": [],
+        "go/compiler/native TestProduct_DebugReviewSanitized_013": [],
+        "go/compiler/native TestProduct_DebugReviewSanitized_014": [],
+        "go/compiler/native TestProduct_DebugReviewSanitized_015": [],
+        "go/compiler/native TestProduct_DebugReviewSanitized_016": [],
+        "go/compiler/native TestProduct_DebugReviewSanitized_017": [],
+        "go/compiler/native TestProduct_DebugReviewSanitized_018": [],
+        "go/compiler/native TestProduct_DebugReviewSanitized_019": [],
+        "go/compiler/native TestProduct_DebugReviewSanitized_020": [],
+        "go/compiler/native TestProduct_DebugReviewSanitized_021": [],
+        "go/compiler/native TestProduct_DebugReviewSanitized_022": [],
+        "go/compiler/native TestProduct_DebugReviewSanitized_023": [],
+        "go/compiler/native TestProduct_DebugLineTable": ["go/compiler/native TestProduct_WasiCompiler"],
+        "go/command/adamic TestProduct_CommandRuntimeDebug": [],
+        "go/compiler/native TestProduct_DebugRuntimeRelease": [],
+        "go/compiler/native TestProduct_DebugRuntimeSanitized": [],
+        "go/compiler/native TestProduct_DebugRuntimeDebug": [],
+        "go/compiler/native TestProduct_DebugRuntimeDebugSanitized": [],
+        "go/compiler/native TestProduct_DebugCommandDriver": ["go/command/adamic TestProduct_CommandRuntimeDebug"],
+        "go/compiler/native TestProduct_DebugRuntimeSharing": ["go/compiler/native TestProduct_WasiCompiler"],
+        "go/tests/oracle TestProduct_StdoutColumnsProbes": [
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized0",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized1",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized2",
+            "go/tests/oracle TestProduct_NativeRuntimesRelease0",
+            "go/tests/oracle TestProduct_NativeRuntimesCounted0"
+        ],
+        "go/compiler/native TestProduct_WatchFileCustomHooks": [],
+        "go/compiler/native TestProduct_WatchFileCustomHooksMutant": [],
+        "go/compiler/native TestProduct_WatchFileProviderSanitized": [],
+        "go/compiler/native TestProduct_WatchFileBatchCheckpointMutant": [],
+        "go/compiler/native TestProduct_WatchFileSharedIntervalMutant": [],
+        "go/tests/oracle TestProduct_WatchFileInitialMissing": [
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized0",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized1",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized2"
+        ],
+        "go/tests/oracle TestProduct_WatchFileAppearance": [
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized0",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized1",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized2"
+        ],
+        "go/tests/oracle TestProduct_WatchFileSameSizeMtime": [
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized0",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized1",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized2"
+        ],
+        "go/tests/oracle TestProduct_WatchFileCancelOne": [
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized0",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized1",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized2"
+        ],
+        "go/tests/oracle TestProduct_WatchFileCancelAll": [
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized0",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized1",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized2"
+        ],
+        "go/tests/oracle TestProduct_WatchFileDuplicateListener": [
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized0",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized1",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized2"
+        ],
+        "go/tests/oracle TestProduct_WatchFileListenerBatch": [
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized0",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized1",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized2"
+        ],
+        "go/tests/oracle TestProduct_WatchFileUnref": [
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized0",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized1",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized2"
+        ],
+        "go/tests/oracle TestProduct_WatchFileThrowingListener": [
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized0",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized1",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized2"
+        ],
+        "go/tests/oracle TestProduct_WatchFileMutantSizeOnly": [],
+        "go/tests/oracle TestProduct_WatchFileMutantInitialMissing": [],
+        "go/tests/oracle TestProduct_WatchFileMutantUnref": [],
+        "go/tests/oracle TestProduct_WatchFileMutantListenerIdentity": [],
+        "go/tests/oracle TestProduct_WatchFileMutantThrowingListener": [],
+        "go/tests/oracle TestProduct_WatchFileTscCloseShape": [
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized0",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized1",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized2"
+        ],
+        "go/compiler/native TestProduct_SourcesSanitized": [],
+        "go/compiler/native TestProduct_SourcesRelease": [],
+        "go/compiler/native TestProduct_SourcesCounted": [],
+        "go/compiler/native TestProduct_SourceMutantPredicate": [],
+        "go/compiler/native TestProduct_SourceMutantLiveness": [],
+        "go/compiler/native TestProduct_SourceMutantReadinessLive": [],
+        "go/compiler/native TestProduct_SourceMutantCheckpoint": [],
+        "go/compiler/native TestProduct_SourceMutantCloseDoneAtOnce": [],
+        "go/compiler/native TestProduct_SourceMutantPendingWaitTimeout": [],
+        "go/compiler/native TestProduct_SourceMutantPendingUntilQuiet": [],
+        "go/compiler/native TestProduct_SourceMutantRefPendsClose": [],
+        "go/compiler/native TestProduct_SourceMutantRefStaleAdmitted": [],
+        "go/compiler/native TestProduct_FsWatchHarnessRelease": [],
+        "go/compiler/native TestProduct_FsWatchHarnessSanitized": [],
+        "go/compiler/native TestProduct_FsWatchHarnessMutantErrorKeepsSource": [],
+        "go/compiler/native TestProduct_FsWatchHarnessMutantAddErrorDropsSyscall": [],
+        "go/compiler/native TestProduct_FsWatchHarnessMutantDrainDropped": [],
+        "go/compiler/native TestProduct_FsWatchSharedHarness": [],
+        "go/compiler/native TestProduct_FsWatchSharedMutantInstances": [],
+        "go/compiler/native TestProduct_FsWatchSharedMutantRemove": [],
+        "go/compiler/native TestProduct_FsWatchSharedMutantIdentity": [],
+        "go/compiler/native TestProduct_FsWatchSharedMutantRefness": [],
+        "go/compiler/native TestProduct_FsWatchSharedMutantPersistentCount": [],
+        "go/tests/oracle TestProduct_FsWatchTscShape": [
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized0",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized1",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized2"
+        ],
+        "go/tests/oracle TestProduct_FsWatchWrite": [
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized0",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized1",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized2"
+        ],
+        "go/tests/oracle TestProduct_FsWatchCreate": [
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized0",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized1",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized2"
+        ],
+        "go/tests/oracle TestProduct_FsWatchUnlink": [
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized0",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized1",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized2"
+        ],
+        "go/tests/oracle TestProduct_FsWatchMkdir": [
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized0",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized1",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized2"
+        ],
+        "go/tests/oracle TestProduct_FsWatchSelfDelete": [
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized0",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized1",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized2"
+        ],
+        "go/tests/oracle TestProduct_FsWatchSelfClose": [
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized0",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized1",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized2"
+        ],
+        "go/tests/oracle TestProduct_FsWatchUnref": [
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized0",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized1",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized2"
+        ],
+        "go/tests/oracle TestProduct_FsWatchMissing": [
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized0",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized1",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized2"
+        ],
+        "go/tests/oracle TestProduct_FsWatchCloseTwice": [
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized0",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized1",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized2"
+        ],
+        "go/tests/oracle TestProduct_FsWatchOnReturns": [
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized0",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized1",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized2"
+        ],
+        "go/tests/oracle TestProduct_FsWatchRecursive": [
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized0",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized1",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized2"
+        ],
+        "go/tests/oracle TestProduct_FsWatchMutantSwapped": [],
+        "go/tests/oracle TestProduct_FsWatchMutantBasename": [],
+        "go/tests/oracle TestProduct_FsWatchMutantCloseKeepsSource": [],
+        "go/tests/oracle TestProduct_FsWatchViewOtherEvent": [
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized0",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized1",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized2"
+        ],
+        "go/tests/oracle TestProduct_FsWatchViewAfterClose": [
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized0",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized1",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized2"
+        ],
+        "go/tests/oracle TestProduct_FsWatchMutantViewNameCheck": [],
+        "go/tests/oracle TestProduct_FsWatchClosePending": [
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized0",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized1",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized2"
+        ],
+        "go/tests/oracle TestProduct_FsWatchUnwatchFilePending": [
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized0",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized1",
+            "go/tests/oracle TestProduct_NativeRuntimesSanitized2"
+        ],
+        "go/tests/oracle TestProduct_FsWatchMutantCloseDoneAtOnce": [],
+        "go/tests/oracle TestProduct_FsWatchMutantPendingWaitBlocks": [],
+        "go/tests/oracle TestProduct_FsWatchMutantUnwatchFileDoneAtOnce": [],
+        "go/compiler/lower TestProduct_ProcessOptionalEverywhereMutant": [],
+        "go/compiler/lower TestProduct_ProcessOptionalNullableMutant": [],
+        "go/tests/oracle TestProduct_HostBindingProcessOracleLower": [],
+        "go/compiler/lower TestProduct_HostAnyPerformanceToJsonMutant": [],
+        "go/compiler/lower TestProduct_StatsOptionalReceiverMarkMutant": [],
+        "go/compiler/lower TestProduct_DirentOptionalReceiverMarkMutant": [],
+        "go/compiler/lower TestProduct_InspectorDoomedAnyRequireMutant": [],
+        "go/compiler/lower TestProduct_InspectorDoomedLetMutant": [],
+        "go/compiler/lower TestProduct_InspectorDoomedReceiverMutant": [],
+        "go/compiler/lower TestProduct_InspectorDoomedReadDropMutant": [],
+        "go/compiler/lower TestProduct_InspectorDoomedFallthroughMutant": [],
+        "go/tests/oracle TestProduct_InspectorDoomedAxiomMutant": [],
+        "go/tests/oracle TestProduct_InspectorDoomedReadDropOracleMutant": [],
+        "go/compiler/lower TestProduct_InspectorDoomedValueHookMutant": [],
+        "go/compiler/lower TestProduct_InspectorLetAnyLetMutant": [],
+        "go/compiler/lower TestProduct_InspectorLetWriteScanMutant": [],
+        "go/compiler/lower TestProduct_InspectorLetFlowGateMutant": [],
+        "go/compiler/lower TestProduct_InspectorLetDeclaredTypeMutant": [],
+        "go/compiler/lower TestProduct_InspectorLetFifthWriteMutant": [],
+        "go/compiler/lower TestProduct_InspectorLetDerivedWriteMutant": [],
+        "go/compiler/lower TestProduct_InspectorDoomedGateMutant": [],
+        "go/compiler/native TestProduct_GccRuntimeDate": [],
+        "go/compiler/lower TestProduct_DateIsoStringMethodMutant": [],
+        "go/compiler/lower TestProduct_NeverRefusalAnyMutant": [],
+        "go/compiler/lower TestProduct_NeverRefusalEvalMutant": [],
+        "go/compiler/lower TestProduct_NeverRefusalFunctionMutant": [],
+        "go/compiler/lower TestProduct_NeverRefusalArrayMutant": [],
+        "go/internal/worker TestProduct_WorkerdAsync": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerAsyncAwaitMutant": ["go/internal/worker TestProduct_WorkerChecks"],
+        "go/internal/worker TestProduct_WorkerAsyncTryMutant": ["go/internal/worker TestProduct_WorkerChecks"],
+        "go/internal/worker TestProduct_WorkerAsyncContractMutant": ["go/internal/worker TestProduct_WorkerChecks"],
+        "go/internal/worker TestProduct_WorkerAsyncWasmMutant": ["go/internal/worker TestProduct_WorkerChecks"],
+        "go/internal/worker TestProduct_WorkerAsyncNeedleMutant": ["go/internal/worker TestProduct_WorkerChecks"],
+        "go/internal/worker TestProduct_WorkerdEnvironment": ["go/internal/worker TestProduct_WorkerCompiler"],
+        "go/internal/worker TestProduct_WorkerEnvironmentValidationMutant": [
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerEnvironmentProjectionMutant": [
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerEnvironmentContractMutant": [
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerEnvironmentPrivacyMutant": [
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerdEnvironmentWasm": [
+            "go/internal/worker TestProduct_WorkerCompiler",
+            "go/internal/worker TestProduct_WorkerWasmTransform"
+        ],
+        "go/internal/worker TestProduct_WorkerEnvironmentWasmNeedleMutant": [
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerEnvironmentShapeMutant": ["go/internal/worker TestProduct_WorkerChecks"],
+        "go/internal/worker TestProduct_WorkerEnvironmentHolderMutant": ["go/internal/worker TestProduct_WorkerChecks"],
+        "go/internal/worker TestProduct_WorkerEnvironmentWriteMutant": ["go/internal/worker TestProduct_WorkerChecks"],
+        "go/internal/worker TestProduct_WorkerEnvironmentLocalDestructureMutant": [
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerEnvironmentParameterDestructureMutant": [
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerEnvironmentOptionalReadMutant": [
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerEnvironmentAsyncContainerMutant": [
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerEnvironmentTemporarySlotsMutant": [
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerEnvironmentParenthesizedMutant": [
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerEnvironmentDiscoveryMutant": [
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerEnvironmentIntersectionMutant": [
+            "go/internal/worker TestProduct_WorkerChecks"
+        ],
+        "go/internal/worker TestProduct_WorkerEnvironmentEmptyMutant": ["go/internal/worker TestProduct_WorkerChecks"],
+        "go/internal/worker TestProduct_WorkerKvSlotMutant": ["go/internal/worker TestProduct_WorkerChecks"],
+        "go/internal/worker TestProduct_WorkerKvFunctionMutant": ["go/internal/worker TestProduct_WorkerChecks"],
+        "go/internal/worker TestProduct_WorkerKvRegistrationMutant": ["go/internal/worker TestProduct_WorkerChecks"],
+        "go/internal/worker TestProduct_WorkerKvFieldMutant": ["go/internal/worker TestProduct_WorkerChecks"],
+        "go/internal/worker TestProduct_WorkerKvIngressMutant": ["go/internal/worker TestProduct_WorkerChecks"],
+        "go/internal/worker TestProduct_WorkerKvPurityMutant": ["go/internal/worker TestProduct_WorkerChecks"],
+        "go/internal/worker TestProduct_WorkerKvSuspendedMutant": ["go/internal/worker TestProduct_WorkerChecks"],
+        "go/internal/worker TestProduct_WorkerKvSuspendedCalleeMutant": ["go/internal/worker TestProduct_WorkerChecks"],
+        "go/internal/worker TestProduct_WorkerPanicCatchMutant": ["go/internal/worker TestProduct_WorkerChecks"],
+        "go/internal/worker TestProduct_WorkerPanicFinallyMutant": ["go/internal/worker TestProduct_WorkerChecks"],
+        "go/internal/worker TestProduct_WorkerPanicUnsetMutant": ["go/internal/worker TestProduct_WorkerChecks"],
+        "go/internal/worker TestProduct_WorkerPanicTrapMutant": ["go/internal/worker TestProduct_WorkerChecks"],
+        "go/compiler/lower TestProduct_KindSetDisjunctionMutant": [],
+        "go/compiler/lower TestProduct_KindSetSwitchMutant": [],
+        "go/compiler/lower TestProduct_KindSetSwitchTailMutant": [],
+        "go/compiler/lower TestProduct_KindSetAliasMutant": [],
+        "go/compiler/lower TestProduct_KindSetGuardMutant": [],
+        "go/compiler/lower TestProduct_KindSetDoubleGuardMutant": [],
+        "go/compiler/lower TestProduct_KindSetIfGuardMutant": [],
+        "go/compiler/lower TestProduct_KindSetFalseSideMutant": [],
+        "go/compiler/lower TestProduct_KindSetFirstKindFitMutant": [],
+        "go/compiler/lower TestProduct_KindSetNotEqualMutant": [],
+        "go/compiler/lower TestProduct_KindSetEnumIdentityMutant": [],
+        "go/compiler/lower TestProduct_KindSetPrimitiveGuardMutant": [],
+        "go/compiler/lower TestProduct_KindSetTrueDefaultMutant": [],
+        "go/compiler/lower TestProduct_KindSetDuplicateCaseMutant": [],
+        "go/compiler/lower TestProduct_KindSetUnionClaimFitMutant": [],
+        "go/compiler/lower TestProduct_CaseDefaultSplitMutant": [],
+        "go/compiler/lower TestProduct_KindHelperDepthMutant": [],
+        "go/compiler/lower TestProduct_KindHelperCycleMutant": [],
+        "go/compiler/lower TestProduct_KindHelperNonHelperMutant": [],
+        "go/compiler/lower TestProduct_KindHelperWrittenParameterMutant": [],
+        "go/compiler/lower TestProduct_KindHelperWrongArgumentMutant": [],
+        "go/compiler/lower TestProduct_KindHelperCallMutant": [],
+        "go/compiler/lower TestProduct_KindHelperScalarMutant": [],
+        "go/compiler/lower TestProduct_KindHelperDefaultMutant": [],
+        "go/compiler/lower TestProduct_KindHelperTailMutant": [],
+        "go/compiler/lower TestProduct_KindHelperReturnBodyMutant": [],
+        "go/compiler/lower TestProduct_KindHelperArrowMutant": [],
+        "go/compiler/lower TestProduct_KindHelperDefaultMaskMutant": [],
+        "go/compiler/lower TestProduct_KindHelperDefaultParameterMutant": [],
+        "go/compiler/lower TestProduct_KindHelperEnumMutant": [],
+        "go/compiler/lower TestProduct_KindHelperOverloadMutant": [],
+        "go/compiler/lower TestProduct_KindHelperLetMutant": [],
+        "go/compiler/lower TestProduct_KindHelperAliasArgumentMutant": [],
+        "go/compiler/lower TestProduct_KindHelperMixedDisjunctionMutant": [],
+        "go/compiler/lower TestProduct_KindHelperDuplicateCaseMutant": [],
+        "go/compiler/lower TestProduct_KindHelperEmptyDefaultTailMutant": [],
+        "go/compiler/lower TestProduct_KindAliasInitializerMutant": [],
+        "go/compiler/lower TestProduct_KindAliasRunsFirstMutant": [],
+        "go/compiler/lower TestProduct_KindAliasRewrittenMutant": [],
+        "go/compiler/lower TestProduct_KindAliasLetMutant": [],
+        "go/compiler/lower TestProduct_NullishStepLocalMutant": [],
+        "go/compiler/lower TestProduct_NullishStepProvesMutant": [],
+        "go/compiler/lower TestProduct_NullishStepFalseSideMutant": [],
+        "go/compiler/lower TestProduct_EnumerationReachWholeGraphMutant": [],
+        "go/compiler/lower TestProduct_EnumerationReachUnionMembersMutant": [],
+        "go/compiler/lower TestProduct_EnumerationReachDeepReachMutant": [],
+        "go/compiler/lower TestProduct_EnumerationReachOneWayMutant": [],
+        "go/compiler/lower TestProduct_EnumerationReachDiscriminatedUnionMutant": [],
+        "go/compiler/lower TestProduct_EnumerationReachGenericLiteralMutant": [],
+        "go/compiler/lower TestProduct_EnumerationReachLiteralTypeParameterMutant": [],
+        "go/compiler/lower TestProduct_EnumerationReachDeclaredOwnerMutant": [],
+        "go/compiler/lower TestProduct_EnumerationReachGenericClassMutant": [],
+        "go/compiler/lower TestProduct_EnumerationReachAnyInstanceMutant": [],
+        "go/compiler/lower TestProduct_EnumerationReachContextualMutant": [],
+        "go/compiler/lower TestProduct_EnumerationReachContextualScopeMutant": [],
+        "go/compiler/lower TestProduct_EnumerationReachViewPassMutant": [],
+        "go/compiler/lower TestProduct_VisitNodesAdjacentMutant": [],
+        "go/compiler/lower TestProduct_VisitNodesStorageMutant": [],
+        "go/compiler/lower TestProduct_VisitNodesFirstStatementMutant": [],
+        "go/compiler/lower TestProduct_VisitNodesDelayedMutatorMutant": [],
+        "go/compiler/lower TestProduct_VisitNodesReadHookMutant": [],
+        "go/compiler/lower TestProduct_VisitNodesVisitHandoutMutant": [],
+        "go/compiler/lower TestProduct_VisitNodesForOfHandoutMutant": [],
+        "go/compiler/lower TestProduct_VisitNodesGenericClauseMutant": [],
+        "go/compiler/lower TestProduct_VisitNodesKeyMissMutant": [],
+        "go/compiler/lower TestProduct_VisitNodesMembershipOnlyMutant": [],
+        "go/compiler/lower TestProduct_VisitNodesNamedMutant": [],
+        "go/compiler/lower TestProduct_VisitNodesEscapeMutant": [],
+        "go/compiler/lower TestProduct_VisitNodesMixedUnkeyedMutant": [],
+        "go/compiler/lower TestProduct_VisitNodesMixedKeyedMutant": [],
+        "go/compiler/lower TestProduct_VisitNodesWholeContractMutant": [],
+        "go/compiler/lower TestProduct_VisitNodesGetterDeclaredMutant": [],
+        "go/compiler/lower TestProduct_VisitNodesGetterNamedMutant": [],
+        "go/compiler/lower TestProduct_VisitNodesNeverMemberMutant": [],
+        "go/compiler/lower TestProduct_VisitNodesFieldlessMatchMutant": [],
+        "go/compiler/lower TestProduct_OverloadValueStopMutant": [],
+        "go/compiler/lower TestProduct_ArrayStoredConstraintMutant": []
+    }
+}

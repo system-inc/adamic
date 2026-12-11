@@ -1,0 +1,12 @@
+diff --git a/go/compiler/lower/lowering_collection_views.go b/go/compiler/lower/lowering_collection_views.go
+--- a/go/compiler/lower/lowering_collection_views.go
++++ b/go/compiler/lower/lowering_collection_views.go
+@@ -579,7 +579,7 @@
+ 			Callback:     call.Arguments[0],
+ 			Key:          view.key,
+ 			Value:        view.value,
+-			Set:          view.set,
++			Set:          false,
+ 			Returns:      site.returns,
+ 			CallbackType: site.callbackType,
+ 		}

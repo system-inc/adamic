@@ -1,3 +1,0 @@
-compiler/lower/testdata/predicates/overload_assertion.a:3:46: predicate overload 1 of lie
-  asserts: checked; string | number -> number
-adamic: predicate checks: proven 0 checked 1 unobservable 0

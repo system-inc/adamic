@@ -1,0 +1,1 @@
+go/tests/oracle/testdata/narrowed_to_nullish/f08_delete_in_callee.a:11:20: stage 0 can't lower a read narrowed to null of a property a call may write yet

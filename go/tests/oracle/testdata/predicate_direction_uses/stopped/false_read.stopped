@@ -1,0 +1,1 @@
+go/tests/oracle/testdata/predicate_direction_uses/stopped/false_read.ts:40:12: stage 0 can't lower a checked predicate result returned from a function the checker infers a type predicate for, isAOrB, whose false side the call at go/tests/oracle/testdata/predicate_direction_uses/stopped/false_read.ts:43:9 reads, which its direction walk doesn't read yet

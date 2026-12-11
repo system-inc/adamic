@@ -1,0 +1,1 @@
+go/tests/oracle/testdata/literal_member_slot/g01_getter_only_written.a:14:5: stage 0 can't lower a property name shared with a descriptor missing the requested getter or setter yet

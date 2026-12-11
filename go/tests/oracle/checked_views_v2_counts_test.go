@@ -1,0 +1,61 @@
+package oracle
+
+import "testing"
+
+func init() {
+	for _, path := range []string{
+		"go/tests/typescript/interface_downcasts/lane4b/fixtures/diagnostic-boolean.ts",
+		"go/tests/typescript/interface_downcasts/lane4b/fixtures/diagnostic-code-wrong.ts",
+		"go/tests/typescript/interface_downcasts/lane4b/fixtures/diagnostic-good.ts",
+		"go/tests/typescript/interface_downcasts/lane4b/fixtures/diagnostic-wrong.ts",
+		"go/tests/typescript/interface_downcasts/lane4b/fixtures/literal-boolean.ts",
+		"go/tests/typescript/interface_downcasts/lane4b/fixtures/literal-good.ts",
+		"go/tests/typescript/interface_downcasts/lane4b/fixtures/literal-negative-wrong.ts",
+		"go/tests/typescript/interface_downcasts/lane4b/fixtures/literal-text-wrong.ts",
+		"go/tests/typescript/interface_downcasts/lane4b/fixtures/node-indicator-false.ts",
+		"go/tests/typescript/interface_downcasts/lane4b/fixtures/node-indicator-flags-wrong.ts",
+		"go/tests/typescript/interface_downcasts/lane4b/fixtures/node-indicator-good.ts",
+		"go/tests/typescript/interface_downcasts/lane4b/fixtures/node-indicator-wrong.ts",
+		"go/tests/typescript/interface_downcasts/lane4b/fixtures/required-missing.ts",
+		"go/tests/typescript/interface_downcasts/untagged/fixtures/binding-name-source-good.ts",
+		"go/tests/typescript/interface_downcasts/untagged/fixtures/binding-name-source-nested.ts",
+		"go/tests/typescript/interface_downcasts/untagged/fixtures/binding-name-source-wrong.ts",
+		"go/tests/typescript/interface_downcasts/untagged/fixtures/callable-union-good-number.ts",
+		"go/tests/typescript/interface_downcasts/untagged/fixtures/callable-union-good-string.ts",
+		"go/tests/typescript/interface_downcasts/untagged/fixtures/callable-union-optional-boundary.ts",
+		"go/tests/typescript/interface_downcasts/untagged/fixtures/class-data-good.ts",
+		"go/tests/typescript/interface_downcasts/untagged/fixtures/class-data-wrong.ts",
+		"go/tests/typescript/interface_downcasts/untagged/fixtures/flow-callback-good.ts",
+		"go/tests/typescript/interface_downcasts/untagged/fixtures/flow-callback-wrong.ts",
+		"go/tests/typescript/interface_downcasts/untagged/fixtures/flow-generic-good.ts",
+		"go/tests/typescript/interface_downcasts/untagged/fixtures/flow-generic-wrong.ts",
+		"go/tests/typescript/interface_downcasts/untagged/fixtures/flow-helper-good.ts",
+		"go/tests/typescript/interface_downcasts/untagged/fixtures/flow-helper-wrong.ts",
+		"go/tests/typescript/interface_downcasts/untagged/fixtures/flow-stored-good.ts",
+		"go/tests/typescript/interface_downcasts/untagged/fixtures/flow-stored-wrong.ts",
+		"go/tests/typescript/interface_downcasts/untagged/fixtures/option-element-source-good.ts",
+		"go/tests/typescript/interface_downcasts/untagged/fixtures/option-element-source-nested.ts",
+		"go/tests/typescript/interface_downcasts/untagged/fixtures/option-element-source-wrong.ts",
+		"go/tests/typescript/interface_downcasts/untagged/fixtures/recursive-absent.ts",
+		"go/tests/typescript/interface_downcasts/untagged/fixtures/recursive-good.ts",
+		"go/tests/typescript/interface_downcasts/untagged/fixtures/recursive-nested.ts",
+		"go/tests/typescript/interface_downcasts/untagged/fixtures/recursive-wrong.ts",
+		"go/tests/typescript/interface_downcasts/untagged/fixtures/structural-source-good.ts",
+		"go/tests/typescript/interface_downcasts/untagged/fixtures/structural-source-nested.ts",
+		"go/tests/typescript/interface_downcasts/untagged/fixtures/structural-source-wrong.ts",
+		"go/tests/typescript/interface_downcasts/v2/callable-producer-wrong.ts",
+		"go/tests/typescript/interface_downcasts/v2/fixed-tuple-good.ts",
+		"go/tests/typescript/interface_downcasts/v2/fixed-tuple-wrong.ts",
+		"go/tests/typescript/interface_downcasts/v2/fs-option-boxing.a",
+		"go/tests/typescript/interface_downcasts/v2/mixed-read-write.ts",
+		"go/tests/typescript/interface_downcasts/v2/null-read-write.ts",
+		"go/tests/typescript/interface_downcasts/v2/representation-read-write.ts",
+		"go/tests/typescript/interface_downcasts/v2/tuple-identity-wrong.ts",
+		"go/tests/typescript/interface_downcasts/v2/undefined-read-write.ts",
+	} {
+		additionalFixtureCounts = append(additionalFixtureCounts, countCase{
+			path,
+			func(test *testing.T) (string, func() string) { return counted(test, path, false, nil, false, false) },
+		})
+	}
+}

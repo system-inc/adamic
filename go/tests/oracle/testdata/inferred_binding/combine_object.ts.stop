@@ -1,0 +1,1 @@
+go/tests/oracle/testdata/inferred_binding/combine_object.ts:13:10: stage 0 can't lower a function returning T | T[] | undefined yet

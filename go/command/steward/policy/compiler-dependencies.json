@@ -1,0 +1,878 @@
+{
+    "version": 1,
+    "packages": {
+        "go/command/adamic": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/command/adamic/tree_walk": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/command/adamic_admission_delta": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/command/adamic_first_link": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/command/adamic_gate": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/command/adamic_gate/parallel_census": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/command/adamic_go_cache_program": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/command/adamic_meter": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/command/adamic_performance": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/command/adamic_performance/no_reader": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/command/adamic_split": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/command/adamic_test262": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/command/steward": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/command/steward/a_check": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/command/steward/admission_delta": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/command/steward/closure": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/command/steward/outcomes": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/command/steward/plan": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/command/steward/renames": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/command/steward/workers": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/compiler/bridge/typescript_go": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/compiler/build_cache": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/compiler/build_cache/cmd/product_identity": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/compiler/build_cache/cmd/traced": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/compiler/build_cache/go_plan": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/compiler/compiler_inputs": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/compiler/compiler_job_server": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/compiler/ir": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/compiler/javascript": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/compiler/load": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/compiler/load/projects": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/compiler/lower": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/compiler/lower/cycle_ledger": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/compiler/native": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/compiler/native/agreement_products": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/compiler/native/runtime_products": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/compiler/native_runtime": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/compiler/native_runtime/compiler_free": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/compiler/toolchain": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/internal/acheck": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/internal/adamic_lint/repo_walk": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/internal/adamic_lint/wait_delay": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/internal/apple": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/internal/apple/generate": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/internal/apple/naming": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/internal/benchmark": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/internal/bounded_run": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/internal/compiler_census": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/internal/conformance": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/internal/flow": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/internal/fresh": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/internal/fuzz": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/internal/host_configuration": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/internal/leak_check": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/internal/lowered": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/internal/program_source": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/internal/regexp": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/internal/split": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic",
+            "go/tests/oracle"
+        ],
+        "go/internal/unicode_properties": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/internal/worker": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/internal/worker/wasm": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/performance": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/performance/apple": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/performance/regex": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/progress/census/latent": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/progress/census/latent/refusal_rewrite": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/progress/census/latent/replay": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/progress/census/latent/state_copy": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/progress/census/latent/statement_rewrite": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/progress/census/scan-all": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic",
+            "go/progress/census/latent/refusal_rewrite"
+        ],
+        "go/progress/census/tool": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/progress/drivers/scanner": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/progress/lane": ["go/progress/adapted_tree"],
+        "go/progress/reports/decode-ascii": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/setup": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/tests/cohere_settings": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/tests/helpers/child_guard": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/tests/helpers/test_guard": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/tests/helpers/tracked": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/tests/oracle": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/tests/oracle/count_products": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/tests/oracle/node": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/tests/typescript/fixtures": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ]
+    },
+    "launchers": {
+        "go/progress/adapted_tree": {
+            "runs": ["git", "node", "python3"],
+            "tree": [
+                {
+                    "place": "adamic/language/typescript/node_modules/@esbuild/linux-x64/bin/esbuild",
+                    "trace": "J-40fy5rk"
+                }
+            ],
+            "why": "builds the adapted TypeScript tree: adamic/language/apply.py adapts the pinned checkout, node runs hereby's tasks in it (esbuild under them), and git packs it; none of it runs the compiler (J-crks9vh, J-40fy5rk). An interpreter in the tree launders nothing: every exec it starts is held to runs and tree in turn"
+        },
+        "go/progress/lane": {
+            "runs": ["git", "gofmt", "node", "python3", "sh"],
+            "tree": [
+                {
+                    "place": "/bin/sh",
+                    "trace": "J-xf8xppa"
+                },
+                {
+                    "place": "/usr/bin/bash",
+                    "trace": "J-xf8xppa"
+                },
+                {
+                    "place": "/usr/bin/dirname",
+                    "trace": "J-xf8xppa"
+                },
+                {
+                    "place": "/usr/bin/env",
+                    "trace": "J-xf8xppa"
+                },
+                {
+                    "place": "/usr/bin/gzip",
+                    "trace": "J-xf8xppa"
+                },
+                {
+                    "place": "/usr/bin/tar",
+                    "trace": "J-xf8xppa"
+                },
+                {
+                    "place": "/usr/lib/git-core/git",
+                    "trace": "J-py800fx"
+                },
+                {
+                    "place": "/usr/bin/sleep",
+                    "trace": "J-cesswx1"
+                }
+            ],
+            "why": "runs the TypeScript test shards over the adapted tree, each a stage3 script under python3, git to read the pinned upstream, and sh to hold a deadline over a child in its python wrapper test (go/progress/lane/python_test.go); its shards' scripts run node, sh, bash, tar, gzip, dirname and env (J-xf8xppa), git runs its own binary again from its exec path, /usr/lib/git-core/git, the same bytes as /usr/bin/git (J-py800fx), its python wrapper test holds a deadline over sh running sleep (go/progress/lane/python_test.go, J-cesswx1), and gofmt formats what one pipes it, reading no source (J-r9dd7rh). None of it runs the compiler, which the tree, go/progress/adapted_tree's product, was built without (J-gab3b8t, J-zqtqxh6). An interpreter in the tree launders nothing: every exec it starts is held to runs and tree in turn"
+        }
+    }
+}

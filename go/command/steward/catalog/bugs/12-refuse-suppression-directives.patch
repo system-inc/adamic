@@ -1,0 +1,25 @@
+diff --git a/go/compiler/lower/lowering_refusals.go b/go/compiler/lower/lowering_refusals.go
+--- a/go/compiler/lower/lowering_refusals.go
++++ b/go/compiler/lower/lowering_refusals.go
+@@ -19,21 +19,6 @@
+ 		// A first-link lowering traps each refusal's unit and walks on (first_link_refusals.go).
+ 		found = lowering.firstLinkRefuse(module)
+ 		return found
+-	}
+-	// Use the parser's directives, which also recognize the block forms honored by the checker.
+-	// Text in a string or a prose comment never enters this list.
+-	if len(module.CommentDirectives) > 0 {
+-		directive := module.CommentDirectives[0]
+-		name := "@ts-ignore"
+-		if directive.Kind == ast.CommentDirectiveKindExpectError {
+-			name = "@ts-expect-error"
+-		}
+-		line, column := scanner.GetLineAndCharacterOfPosition(module, directive.Loc.Pos())
+-		return &Refused{
+-			Where: fmt.Sprintf("%s:%d:%d", lowering.program.FileName(module), line+1, column+1),
+-			What:  name + " suppression directive",
+-			Fix:   "remove it and fix the type error",
+-		}
+ 	}
+ 	// File-level checking pragmas are separate from line-suppression directives. Use every
+ 	// parsed pragma, including one overridden by a later pragma, rather than just CheckJsDirective.

@@ -1,0 +1,1 @@
+go/tests/oracle/testdata/cast_slot_hiding/s15_angle_assertion.ts:12:15: stage 0 can't lower a TypeAssertionExpression yet

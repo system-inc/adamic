@@ -1,0 +1,8 @@
+go/compiler/native/normalize_benchmark_test.go	TestNormalizeLongMeasurements
+go/tests/oracle/cache_test.go	TestGateCacheUncached
+go/tests/oracle/enums_test.go	TestEnumSemanticMutants
+go/tests/oracle/library_map_set_test.go	TestLibraryMapSetMutants
+go/tests/oracle/namespaces_test.go	TestNamespaceSemanticMutants
+go/tests/oracle/parameter_properties_test.go	TestParameterPropertyMutants
+go/tests/oracle/wasi_test.go	TestWasiOracleCatchesMutants
+go/tests/oracle/wasi_test.go	TestWasiRunnerCatchesMutants
