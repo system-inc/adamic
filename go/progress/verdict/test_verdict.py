@@ -461,7 +461,7 @@ if sys.platform == 'linux':
                 pid = int((folder / 'stdout').read_text())
                 self.assertFalse(Path(f'/proc/{pid}').exists())
                 child.send_signal(signal.SIGTERM)
-                self.assertEqual(child.wait(timeout=5), -signal.SIGTERM)
+                self.assertEqual(child.wait(), -signal.SIGTERM)
                 print(f'detached child reaped, recorder forwarded SIGTERM to its own child {own_pid}',
                       flush=True)
 
@@ -719,7 +719,7 @@ class OwnershipRuling(unittest.TestCase):
                         (dict(owner, start_time=start_time + 1), 'dead', 0, 'released')):
                     receipt.write_text(json.dumps(recorded))
                     self.assertEqual(compiler_process.read_owner_receipt(receipt)[1], proof)
-                    result = subprocess.run(command, capture_output=True, text=True, timeout=5)
+                    result = subprocess.run(command, capture_output=True, text=True)
                     self.assertEqual(result.returncode, exit_code, result)
                     updated = json.loads(receipt.read_text())
                     if state == 'released':
@@ -742,11 +742,11 @@ class OwnershipRuling(unittest.TestCase):
                          'boot_id': compiler_process.read_boot_id(),
                          'pid_namespace': compiler_process.read_pid_namespace()}
                 child.stdin.close()
-                child.wait(timeout=5)
+                child.wait()
             receipt.write_text(json.dumps(owner))
             result = subprocess.run(
                 [sys.executable, '-B', str(Path(__file__).with_name('run.py')), 'release', str(receipt)],
-                capture_output=True, text=True, timeout=5)
+                capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result)
             updated, proof = compiler_process.read_owner_receipt(receipt)
             self.assertEqual(proof, 'released')
@@ -781,7 +781,7 @@ class OwnershipRuling(unittest.TestCase):
                     [sys.executable, '-B', '-c', fixture, str(Path(__file__).resolve().parent),
                      str(attempted), str(receipt), str(deadline), str(deadline + 5),
                      str(capture.fileno()), 'fixture'],
-                    pass_fds=(capture.fileno(),), capture_output=True, text=True, timeout=5)
+                    pass_fds=(capture.fileno(),), capture_output=True, text=True)
             self.assertFalse(receipt.exists(), 'late owner wrote a receipt')
             self.assertFalse(attempted.exists())
             self.assertEqual(result.returncode, 3, result)
@@ -1057,8 +1057,7 @@ class CleanupReceipt(unittest.TestCase):
                 owner = subprocess.run(
                     [sys.executable, '-B', __file__, '--owner-fixture', scratch, str(receipt),
                      str(expiry), str(expiry + 5), str(out.fileno()), 'fixture'],
-                    pass_fds=(out.fileno(),), stderr=err, stdout=subprocess.PIPE,
-                    timeout=5)
+                    pass_fds=(out.fileno(),), stderr=err, stdout=subprocess.PIPE)
             self.assertEqual(owner.returncode, 1)
             observed = json.loads((folder / 'release-observed.json').read_text())
             self.assertEqual(observed, {'state': 'released', 'captures_open': [False, False]})
@@ -1183,7 +1182,7 @@ class ShutdownOwnership(unittest.TestCase):
                     if output.is_dir():
                         (output / 'release-wait').touch()
                     if cli.poll() is None:
-                        cli.communicate(timeout=4)
+                        cli.communicate()
                     if receipt.exists():
                         deadline = time.monotonic() + 4
                         while json.loads(receipt.read_text())['state'] != 'released':

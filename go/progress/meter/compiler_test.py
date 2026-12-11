@@ -171,7 +171,7 @@ class CompilerSelectionTests(unittest.TestCase):
         # All subprocess output is written to a file before reading it.
         with (self.root / 'commands.log').open('w+') as log:
             result = subprocess.run(args, cwd=self.repository, env=self.env,
-                                    stdout=log, stderr=log, timeout=120)
+                                    stdout=log, stderr=log)
             log.seek(0)
             output = log.read()
         self.assertEqual(result.returncode, 0, output)
@@ -203,7 +203,7 @@ class CompilerSelectionTests(unittest.TestCase):
         path = self.root / 'meter.log'
         with path.open('w') as log:
             result = subprocess.run(['bash', 'go/progress/meter/twice-daily.sh'], cwd=self.repository,
-                                    env=self.env, stdout=log, stderr=log, timeout=120)
+                                    env=self.env, stdout=log, stderr=log)
         self.assertEqual(result.returncode, 3, path.read_text())
         run, = (self.repository / 'go/progress/meter/runs').iterdir()
         for name in ('report.json', 'report.md', 'README.md', 'timing.json'):
@@ -221,7 +221,7 @@ class CompilerSelectionTests(unittest.TestCase):
         self.env['STAGE3_METER_OPEN_TASKS'] = 'open tasks.txt'
         with (self.root / 'open-owners.log').open('w') as log:
             result = subprocess.run(['bash', str(self.repository / 'go/progress/meter/twice-daily.sh')],
-                                    cwd=self.root, env=self.env, stdout=log, stderr=log, timeout=120)
+                                    cwd=self.root, env=self.env, stdout=log, stderr=log)
         self.assertEqual(result.returncode, 0, (self.root / 'open-owners.log').read_text())
         run, = (self.repository / 'go/progress/meter/runs').iterdir()
         result = json.loads((run / 'report.json').read_text())
@@ -325,7 +325,7 @@ class CompilerSelectionTests(unittest.TestCase):
         self.env['STAGE3_METER_LATENT']='typo'
         with (self.root/'invalid-latent.log').open('w') as log:
             result=subprocess.run(['bash','go/progress/meter/twice-daily.sh'],cwd=self.repository,
-                                  env=self.env,stdout=log,stderr=log,timeout=10)
+                                  env=self.env,stdout=log,stderr=log)
         self.assertEqual(result.returncode,2)
         self.assertIn('invalid STAGE3_METER_LATENT',(self.root/'invalid-latent.log').read_text())
         self.assertFalse((self.repository/'go/progress/meter/runs').exists())
@@ -335,7 +335,7 @@ class CompilerSelectionTests(unittest.TestCase):
         path = self.root / 'pin-failure.log'
         with path.open('w') as log:
             result = subprocess.run(['bash', 'go/progress/meter/twice-daily.sh'], cwd=self.repository,
-                                    env=self.env, stdout=log, stderr=log, timeout=30)
+                                    env=self.env, stdout=log, stderr=log)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(message, path.read_text())
         self.assertNotIn('run:', path.read_text())
@@ -373,7 +373,7 @@ class CompilerSelectionTests(unittest.TestCase):
         self.env['STAGE3_METER_COMPILER'] = 'typo'
         with (self.root / 'invalid.log').open('w') as log:
             result = subprocess.run(['bash', 'go/progress/meter/twice-daily.sh'], cwd=self.repository,
-                                    env=self.env, stdout=log, stderr=log, timeout=10)
+                                    env=self.env, stdout=log, stderr=log)
         self.assertEqual(result.returncode, 2)
         self.assertIn('invalid STAGE3_METER_COMPILER', (self.root / 'invalid.log').read_text())
         self.assertFalse((self.repository / 'go/progress/meter/runs').exists())

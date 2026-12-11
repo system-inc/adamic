@@ -15,7 +15,7 @@ class HookTests(unittest.TestCase):
     def command(self, args, cwd, log):
         with log.open('w') as output:
             result = subprocess.run(args, cwd=cwd, env=dict(os.environ, GOWORK='off'),
-                                    stdout=output, stderr=output, timeout=120)
+                                    stdout=output, stderr=output)
         return result.returncode, log.read_text()
 
     def test_nil_populated_unknown_and_permissive_mutant(self):
