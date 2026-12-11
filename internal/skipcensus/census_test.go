@@ -398,6 +398,14 @@ func TestASkipNamingWhatItAwaitsIsPendingByItsWords(t *testing.T) {
 	if output, err := check(task, off); err != nil || !strings.Contains(output, "pending-task") {
 		t.Fatalf("a review program awaiting a task: %v %s", err, output)
 	}
+	moved := event("github.com/system-inc/adamic/go/tests/oracle", "TestReviewProgramsAgreeWithNode/r2.a", "    review_test.go:34: awaits #cxr5x2v: catchable RangeError\n")
+	if output, err := check(moved, off); err != nil || !strings.Contains(output, "pending-task") {
+		t.Fatalf("a review program awaiting a task, in the moved layout: %v %s", err, output)
+	}
+	nearby := event("github.com/system-inc/adamic/go/tests/oracle_extra", "TestReviewProgramsAgreeWithNode/r3.a", "    review_test.go:34: awaits #cxr5x2v: catchable RangeError\n")
+	if output, err := check(nearby, off); err == nil || !strings.Contains(output, "unknown=1") {
+		t.Fatalf("a package that only starts like the oracle package passed as the review lane: %v %s", err, output)
+	}
 	elsewhere := event("github.com/system-inc/adamic/probe", "TestProbe", "    probe_test.go:9: awaits #cxr5x2v: anything\n")
 	if output, err := check(elsewhere, off); err == nil || !strings.Contains(output, "unknown=1") {
 		t.Fatalf("a task-pending skip outside the review lane passed: %v %s", err, output)

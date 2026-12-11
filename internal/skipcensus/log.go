@@ -31,8 +31,10 @@ var awaitedBranch = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._/-]*$`)
 // task is Done and the program still skips.
 var awaitsInOutput = regexp.MustCompile(`awaits (#[0-9a-z]{6,9}|[A-Za-z0-9][A-Za-z0-9._/-]*): \S`)
 
+// reviewLane is the review lane's own test: TestReviewPrograms in Adamic's oracle package, which is at internal/oracle and,
+// once the tree is in one layout, at go/tests/oracle.
 func reviewLane(pkg, test string) bool {
-	return pkg == "github.com/system-inc/adamic/internal/oracle" && strings.HasPrefix(test, "TestReviewPrograms")
+	return (pkg == "github.com/system-inc/adamic/internal/oracle" || pkg == "github.com/system-inc/adamic/go/tests/oracle") && strings.HasPrefix(test, "TestReviewPrograms")
 }
 
 // checkPending holds a pending row to its reason: it names the branch it awaits, and its skip message says so,
