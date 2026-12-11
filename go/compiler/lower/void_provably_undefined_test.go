@@ -34,6 +34,7 @@ func TestVoidProvablyUndefinedWidens(test *testing.T) {
 // thenable's then and take its rejecting branch. A thenable is now refused first where it's made, since
 // a promise-like value seen as void names no promise (lowering_promise_into_void.go, #8j8ecw0), so its rows take
 // either rule's refusal; the value rows hold the void-widening rule's own pin.
+// Ruling: Adamic.md#concurrency.hidden-promise.
 func TestVoidCouldReturnStaysRefused(test *testing.T) {
 	test.Parallel()
 	lying := `const make: () => void = () => ({ then: (ok: (v: unknown) => void, no: (e: unknown) => void): void => { no("lied"); } });

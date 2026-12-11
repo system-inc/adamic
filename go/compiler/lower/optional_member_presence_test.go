@@ -59,6 +59,7 @@ func optionalPresenceSlotReads(program *ir.Program, name string) int {
 // optional_method_call_test.go's presence test, whose places now hold an alias, which stays refused. The
 // oracle holds what these run to (go/tests/oracle/optional_member_presence_test.go). Mutants are in
 // optional_member_presence.mutants.md.
+// Ruling: Adamic.md#classes.literal-this-freshness.
 func TestOptionalMemberPresenceLowers(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct {

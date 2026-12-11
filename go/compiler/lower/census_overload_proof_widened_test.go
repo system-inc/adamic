@@ -86,8 +86,8 @@ var overloadProofCalls = map[string]string{
 	"concatenate's undefined first array": "main.ts:13:22",
 }
 
-// Each promise here is one neither the call-site check (rulings.md:127, a literal, a tag or a brand) nor
-// the presence check serves, so only the body proof could accept it.
+// Each promise here is one neither the call-site check (Adamic.md#classes.narrow-overload-result, a literal, a tag or a
+// brand) nor the presence check serves, so only the body proof could accept it.
 func TestOverloadProofKeepsRefusing(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source, extension, what string }{
@@ -213,8 +213,8 @@ name(1);
 }
 
 // tsc's writeTokenText (emitter.ts:4949): overload 1 promises void over an implementation answering
-// number. No read of a void value lowers (rulings.md:321), so the promise is served by any result, and
-// a call statement keeps the implementation's representation. Mutant: overloadVoidPromise answering
+// number. No read of a void value lowers (Adamic.md#library.void-unobservable), so the promise is served by any result,
+// and a call statement keeps the implementation's representation. Mutant: overloadVoidPromise answering
 // yes for every promise, and TestOverloadProofKeepsRefusing's programs are accepted.
 const overloadVoidShape = `function write(text: string, out: (s: string) => void): void;
 function write(text: string, out: (s: string) => void, position: number): number;

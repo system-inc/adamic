@@ -13,15 +13,16 @@ import (
 // field went into a writable slot by ??= and a string write faulted natively under ASan (v06), and a
 // value hiding a string b went into an optional numeric b by ??= and panicked natively where Node prints
 // str1 (v07). Each now stops at the operator's right in its rule's words, as v01 always did with =. v07 and
-// v09 (its twin with =) are rulings.md:72's in .ts (#0b9xqhh): the hidden b crosses as a checked view, and
-// the lie stops loudly at the read of opt.b, exit 70 on every backend, where Node prints str1. The controls
-// carry an honest value through each operator and agree with Node on release native, sanitized native and
+// v09 (its twin with =) are Adamic.md#shapes.optional-widening-end-state's in .ts (#0b9xqhh): the hidden b crosses as a
+// checked view, and the lie stops loudly at the read of opt.b, exit 70 on every backend, where Node prints str1. The
+// controls carry an honest value through each operator and agree with Node on release native, sanitized native and
 // the JavaScript backend. A stop's .stop file holds its position on the first line and words its message
 // must carry on the second; a panic's holds "panics" and the words its panic line carries
 // (panicsAtTheRead). Mutants: the logical operators dropped from viewSite
 // (go/compiler/lower/record-storage-roads.mutants.md), and v02 to v06 lower again while v07 lowers with no
 // view and reads b raw; rule 3300 refusing in .ts again (go/compiler/lower/relation_views.mutants.md), and v07
 // and v09 refuse where they want the panic.
+// Ruling: Adamic.md#shapes.optional-widening-end-state.
 func TestLogicalAssignmentViewsArePinned(test *testing.T) {
 	test.Parallel()
 	directory := "go/tests/oracle/testdata/logical_assignment_views"

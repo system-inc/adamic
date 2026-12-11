@@ -19,6 +19,7 @@ import (
 // Bodies of the positive probes come from TypeScript 6.0.3 core.ts:1769
 // and factory/nodeTests.ts:318. These test proof summaries, not admission:
 // open interface summaries still require the checked-view lowering handoff.
+// Ruling: Adamic.md#narrowing.predicate-verifier-limits.
 func TestPredicateBodyProof(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct {
@@ -180,6 +181,7 @@ func TestPredicateBodyProof(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#narrowing.condition-only-assertion.
 func TestConditionAssertionAdmission(test *testing.T) {
 	test.Parallel()
 	lowersAndAgreesWithNode(test, `function fail(message?: string): never { throw new Error(message ?? "failed"); }

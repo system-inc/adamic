@@ -338,7 +338,7 @@ func (lowering *lowering) overloadNodeTestRoadOf(node *ast.Node, resolved *check
 	if lowering.censusRelated(produced, instance) {
 		return overloadNodeTestErased // 2: the instance narrows nothing the implementation's result doesn't hold.
 	}
-	// 3: a .a file never holds a hidden check (rulings.md:127), so there it's Refused.
+	// 3: a .a file never holds a hidden check (Adamic.md#classes.overload-signatures-erased), so there it's Refused.
 	if lowering.checkedAssertionSource(implementation) &&
 		lowering.checkedAssertionSource(overload) &&
 		lowering.overloadResultCheckable(instance, map[*checker.Type]bool{}) {

@@ -90,8 +90,8 @@ func TestOneMemberEnumSlotRefusesANumber(test *testing.T) {
 				continue
 			}
 			// In .a isSecond is refused first, at the predicate: Base's kind holds any number, so Base is
-			// never closed and its tag test proves no layout (rulings.md:142 as amended, #tvw1zkp). The write
-			// alone holds the slot's refusal in .a.
+			// never closed and its tag test proves no layout (Adamic.md#narrowing.proven-predicates as amended,
+			// #tvw1zkp). The write alone holds the slot's refusal in .a.
 			want := oneMemberSlotRefusal
 			if extension == ".a" && probe.name != "write alone" {
 				want = "over Base, whose kind can hold any number"

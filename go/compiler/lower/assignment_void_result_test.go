@@ -8,8 +8,8 @@ import (
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 )
 
-// #dsfzs4y, Adamic's ruling (rulings.md:345 applied): an assignment whose value lands only in a written
-// void result has no reader, so it's judged as a plain assignment. The rows are three of family 34's four
+// #dsfzs4y, Adamic's ruling (Adamic.md#library.void-unobservable applied): an assignment whose value lands only in a
+// written void result has no reader, so it's judged as a plain assignment. The rows are three of family 34's four
 // tsc shapes, builder.ts's forEach accumulation and releaseProgram field and tsbuildPublic.ts's reporter
 // property, with a block body's return and a parenthesized body beside them; program.ts's element write,
 // the fourth, is TestAssignmentIntoWrittenVoidResultElementWriteMovesOn's.
@@ -120,9 +120,9 @@ func TestAssignmentIntoVoidResultKeepsTheWitness(test *testing.T) {
 const assignmentIntoVoidJudged = "an assignment used as a value whose target write type "
 
 // Every road the ruling leaves out keeps #7n03qzg's judgment: a type parameter instantiated at void, which
-// hands the value back; a value that can be a promise or a thenable (rulings.md:380); a callback whose
-// declared return is a union holding void; and a chain, whose inner value the outer target reads first. Each whole
-// program stops, by this rule or an earlier one (a promise is refusePromiseIntoVoid's first), and this rule's own
+// hands the value back; a value that can be a promise or a thenable (Adamic.md#concurrency.hidden-promise); a callback
+// whose declared return is a union holding void; and a chain, whose inner value the outer target reads first. Each
+// whole program stops, by this rule or an earlier one (a promise is refusePromiseIntoVoid's first), and this rule's own
 // judgment of the assignment to held is asked directly, so an earlier rule can't hide a mutant.
 // Mutants: the written-void test dropped (assignmentIntoWrittenVoid true past the slot's one signature)
 // reds the generic row; the promise test dropped reds the promise and thenable rows.

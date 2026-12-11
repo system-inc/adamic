@@ -2,6 +2,7 @@ package lower
 
 import "testing"
 
+// Ruling: Adamic.md#control.fall-through-and-returns.
 func TestSwitchConditionalBreakFallsThrough(test *testing.T) {
 	test.Parallel()
 	lowersAndAgreesWithNode(test, `function stop(): boolean { return false; }

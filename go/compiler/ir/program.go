@@ -24,7 +24,7 @@ type Program struct {
 	PlaceholderViews   SortedMap[string, string]
 	PlaceholderChecks  []PlaceholderCheck
 	// BrandMints lists every erased cast, and every overload's promised result, that adds only phantom brand
-	// members, for the checked report (rulings.md:29, #yth65gz, #z1qkw7d).
+	// members, for the checked report (Adamic.md#casts.brand-mint, #yth65gz, #z1qkw7d).
 	BrandMints []BrandMint
 	// DispatchChecks lists every dispatch lookup ruling 17 admits, each checking x's tag against the key its call
 	// takes, for the checked report (lower's dispatch_lower.go, #d1chbm7).
@@ -49,7 +49,8 @@ type Program struct {
 	AsyncEntry    int // one-based ordinary function for module suspension, zero when synchronous
 
 	// OverloadResultChecks counts the calls to an overload whose result narrows its implementation's
-	// (rulings.md:127): proven by the body, checked at the call, or erased where no read reaches the result.
+	// (Adamic.md#classes.narrow-overload-result): proven by the body, checked at the call, or erased where no read
+	// reaches the result.
 	OverloadResultChecks OverloadResultCheckCounts
 
 	// PlainReceivers are the receiver types, by the id CheckedFieldKey takes, lowering proved never hold a record or an

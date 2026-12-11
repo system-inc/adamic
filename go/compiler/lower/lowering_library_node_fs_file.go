@@ -27,7 +27,7 @@ func (lowering *lowering) nodeFsFile(node *ast.Node) (ir.Expression, bool, error
 			"Date",
 		) {
 			if symbol.Name() != "getTime" && symbol.Name() != "valueOf" && symbol.Name() != "toISOString" {
-				// A locale or local-timezone form is refused by ruling (documentation/rulings.md's host specifics: only
+				// A locale or local-timezone form is refused by ruling (Adamic.md's host specifics: only
 				// UTC and ISO Date forms), so it names what to write instead; any other Date method is unbuilt
 				// (#32e763w).
 				if localeDateForm(symbol.Name()) {

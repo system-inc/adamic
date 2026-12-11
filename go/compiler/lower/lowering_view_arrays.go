@@ -378,9 +378,9 @@ func (lowering *lowering) checkViewArrays() error {
 		}
 	}
 
-	// A relation view's array (rulings.md:72's containers, #0b9xqhh) hands out elements whose hidden fields
-	// only a read through the element's view checks, so a reader of a whole element must stop wherever its
-	// operand may be one (Lower's condition 2). Spread and Object.assign are checkViewCopies' and
+	// A relation view's array (Adamic.md#shapes.optional-widening-end-state's containers, #0b9xqhh) hands out elements
+	// whose hidden fields only a read through the element's view checks, so a reader of a whole element must stop
+	// wherever its operand may be one (Lower's condition 2). Spread and Object.assign are checkViewCopies' and
 	// objectCall's exact-shape refusal, JSON.stringify and encodeJson the whole road below; Object.keys,
 	// values and entries read from no type, so this holds them, failing closed where the reach is unknown.
 	// It's asked only of a program holding such a view, which no program lowered before that slice could.

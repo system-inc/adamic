@@ -185,11 +185,11 @@ const tagged = tag({ kind: 1 }, true);
 `, 1},
 }
 
-// An object brand is phantom only while every observation of its member is refused (rulings.md:31,
-// #3hsrk2t). The old phantomStripped never stripped an object extension for that reason (Language's must on
-// efa2009c): an `in` test would lower where Node answers false. An object extension at the top of a promise is
-// now served in .ts, as a mint or through narrowOverload's checked road, so each observation of its result is
-// shown stopping at rule 450: the `in` test, a dot read of the phantom member, and a destructuring of it. The
+// An object brand is phantom only while every observation of its member is refused
+// (Adamic.md#casts.array-brand-presence, #3hsrk2t). The old phantomStripped never stripped an object extension for that
+// reason (Language's must on efa2009c): an `in` test would lower where Node answers false. An object extension at the
+// top of a promise is now served in .ts, as a mint or through narrowOverload's checked road, so each observation of its
+// result is shown stopping at rule 450: the `in` test, a dot read of the phantom member, and a destructuring of it. The
 // control reads a real member, lowers, agrees with Node, and lists the mints its road makes. Mutant
 // (overload_mint.mutants.md m3): phantomBrandMatching accepting array bases only, and the observation rows
 // lower.
@@ -223,7 +223,7 @@ func TestOverloadMintObjectBrandObservationsStop(test *testing.T) {
 }
 
 // A primitive brand is no overload mint: the bare Path overload lowers in .ts and .a with no report line,
-// as a primitive brand's cast does (rulings.md:30).
+// as a primitive brand's cast does (Adamic.md#casts.phantom-string-brands).
 func TestOverloadMintLeavesAPrimitiveBrand(test *testing.T) {
 	test.Parallel()
 	source := `type Path = string & { readonly __pathBrand: undefined };

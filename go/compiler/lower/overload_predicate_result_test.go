@@ -179,7 +179,8 @@ func TestPredicateOverloadStaysOutOfA(test *testing.T) {
 // Language's three lies on 82c1dc7c (#2qvx0r2), each returning a square typed as a circle on Node: a
 // field holding a predicate reassigned to one that always says yes is an unproven argument; a callback
 // tested beside another condition isn't the claim's yes; and a named predicate whose body lies stops at
-// its own checked claim, loudly, at run time (rulings.md:132, :135).
+// its own checked claim, loudly, at run time (Adamic.md#narrowing.checked-predicate and
+// Adamic.md#narrowing.predicate-verifier-limits).
 func TestPredicateOverloadLanguageLies(test *testing.T) {
 	test.Parallel()
 	const shapes = `const shapes: Shape[] = [{ kind: "square", side: 2 }, { kind: "circle", radius: 3 }];

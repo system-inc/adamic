@@ -127,6 +127,8 @@ func predicateInputFrom(test *testing.T, directory, name string) (string, string
 	return witness, checked
 }
 
+// Ruling: Adamic.md#narrowing.checked-predicate.
+// Ruling: Adamic.md#narrowing.false-direction-forms.
 func TestCheckedPredicateOracle(test *testing.T) {
 	test.Parallel()
 	for _, probe := range checkedPredicateFixtures {
@@ -368,6 +370,7 @@ func checkedPredicateCounted(test *testing.T, key, name string) (string, func() 
 
 // TestCountsAreRecorded's shards hold these rows with every other; this focused verifier
 // measures only the checked predicate rows against their committed records.
+// Ruling: Adamic.md#narrowing.checked-predicate.
 func TestCheckedPredicateCountsAreRecorded(test *testing.T) {
 	test.Parallel()
 	// TestMain owns committed writes during -update-counts.

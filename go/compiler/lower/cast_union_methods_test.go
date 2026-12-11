@@ -12,8 +12,8 @@ import (
 // writable field whose type no member could hold. Each row is judged by its member symbols: methods in every
 // member, a method beside a readonly field, and a method beside a writable function field, which stays a slot
 // and stays refused when the members' types differ. The two admitted rows go past the cast to the read after
-// it, f(a).m(), which stops at the callable-field read through a checked view (rulings.md:27), its own road;
-// the readonly row went past before too, since a union's property is readonly when any member's is. Measured
+// it, f(a).m(), which stops at the callable-field read through a checked view (Adamic.md#casts.view-callable-read), its
+// own road; the readonly row went past before too, since a union's property is readonly when any member's is. Measured
 // (J-p01898d). Mutant: castUnionUnwritten taken out, so the methods row is refused again as "writable field m".
 func TestCastUnionMethodsAreNoSlot(test *testing.T) {
 	test.Parallel()

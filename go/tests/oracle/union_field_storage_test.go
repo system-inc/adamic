@@ -10,6 +10,7 @@ import (
 	"github.com/system-inc/adamic/go/compiler/lower"
 )
 
+// Ruling: Adamic.md#shapes.field-across-representations.
 func TestUnionFieldStorage(test *testing.T) {
 	test.Parallel()
 	const directory = "go/tests/oracle/testdata/union_field_storage"

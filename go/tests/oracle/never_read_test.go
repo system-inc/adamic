@@ -12,6 +12,7 @@ import (
 // A never read trusted as the checker's proof (#p6vawef, never_read.go) lowers as a trap, and a valid run
 // never reaches it: never_read/trusted.ts runs every member of the switch, and the sanitized build, the
 // release build and the JavaScript backend each print what Node does.
+// Ruling: Adamic.md#shapes.never-value-trap.
 func TestNeverReadTrustedAgreesWithNode(test *testing.T) {
 	test.Parallel()
 	neverReadAgreesWithNode(test, "trusted.ts", "0 4\n")
@@ -22,11 +23,13 @@ func TestNeverReadTrustedAgreesWithNode(test *testing.T) {
 // never read past both checks is trapped and never reached (never_read/getter.ts); and an open numeric
 // enum parameter a switch exhausts, run with each member, agrees too, its default held by enum_never.go's
 // trap (never_read/enum_in_range.ts).
+// Ruling: Adamic.md#shapes.never-value-trap.
 func TestNeverReadLiteralGetterAgreesWithNode(test *testing.T) {
 	test.Parallel()
 	neverReadAgreesWithNode(test, "getter.ts", "circle 2 square\n")
 }
 
+// Ruling: Adamic.md#shapes.never-value-trap.
 func TestNeverReadOpenEnumInRangeAgreesWithNode(test *testing.T) {
 	test.Parallel()
 	neverReadAgreesWithNode(test, "enum_in_range.ts", "a b\n")
@@ -81,6 +84,7 @@ func neverReadAgreesWithNode(test *testing.T, name, stdout string) {
 // element: #egmxf20's comments), so the never read's trap is defense in depth with no lowerable lie in
 // front of it. trusted.ts holds it never firing on valid input. A whole open enum switched on directly
 // keeps its own trap, held by enums_open_test.go.
+// Ruling: Adamic.md#shapes.never-value-trap.
 func TestNeverReadLieIsRefusedAtTheSlot(test *testing.T) {
 	test.Parallel()
 	path, absolutePathError := filepath.Abs(filepath.Join(repository, "go/tests/oracle/testdata/never_read/lie.ts"))

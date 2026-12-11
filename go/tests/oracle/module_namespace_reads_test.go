@@ -17,6 +17,7 @@ func init() {
 	}
 }
 
+// Ruling: Adamic.md#namespaces.esm-namespace-imports.
 func TestModuleNamespaceReadinessMutants(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{"early", "direct_early"} {

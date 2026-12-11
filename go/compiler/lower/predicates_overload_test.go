@@ -14,6 +14,7 @@ import (
 
 // Node runs the original sources. Successful generated programs match it byte
 // for byte; checked failures have an independent complete exit-70 contract.
+// Ruling: Adamic.md#narrowing.bodyless-predicate-overload.
 func TestPredicateOverloadRuntime(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct {

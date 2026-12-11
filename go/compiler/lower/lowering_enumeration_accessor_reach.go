@@ -389,8 +389,8 @@ func (lowering *lowering) enumerationLiteralContextualOwners(literal *ast.Node) 
 // Its premise: every step by which a value reaches a slot its type isn't assignable to is a recorded
 // checked view. Assignability isn't transitive under optional properties: a value at C = { a; b: number }
 // reaches E = { a; b?: string } through D = { a }, which relates to neither, and only because the D-to-E
-// step is rulings.md:72's checked view (an optional field absent from a structural source) does
-// viewsReaching see it, add D's types, and find C related to D (Platforms' read of 35128199). A road that
+// step is Adamic.md#shapes.optional-widening-end-state's checked view (an optional field absent from a structural
+// source) does viewsReaching see it, add D's types, and find C related to D (Platforms' read of 35128199). A road that
 // moves a value to an unrelated type without recording a view would admit here, so any new one must record
 // its view, as the kind-alias rule names family 3's premise.
 func (lowering *lowering) checkEnumerationReachViews() error {

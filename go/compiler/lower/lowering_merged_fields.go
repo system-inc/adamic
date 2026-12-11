@@ -111,7 +111,7 @@ type classMemberSlot struct {
 // reserved Absent, which sends the class's construction down emit_objects.go's constructionFields, and a
 // construction object is never adopted into a graph region: that was sound while construction slots held
 // only scalars (lowering_construction.go's reserveFactoryFields), and it stays sound only while a merged slot can't
-// reach another object, since a cycle through it would never be freed (rulings.md's no collector, Language's
+// reach another object, since a cycle through it would never be freed (Adamic.md's no collector, Language's
 // c01 on #86cmqrp). A string is immutable, so it's a leaf; a union may hold an object, so it isn't.
 func mergedLeaf(of ir.Type) bool {
 	switch of {

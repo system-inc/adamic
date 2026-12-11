@@ -7,6 +7,7 @@ import (
 // A readonly field is a slot the cycle finder judges like any other (reviewer R, round 12): its
 // constructor writes it, and when this was already put where the value reaches it, that write closes
 // a cycle. One whose every write is proven, or whose type can't reach back, still compiles.
+// Ruling: Adamic.md#memory.proven-fresh-writes.
 func TestReadonlyFieldsAreJudgedByTheirConstructorsWrites(test *testing.T) {
 	test.Parallel()
 	refused := "class Node {\n\treadonly kids: Node[] = [];\n\treadonly parent: Node | undefined;\n\tconstructor(parent: Node | undefined) {\n\t\tthis.parent = undefined;\n\t\tif (parent !== undefined) {\n\t\t\tparent.kids.push(this);\n\t\t}\n\t\tthis.parent = parent;\n\t}\n}\nconst root = new Node(undefined);\nconst child = new Node(root);\nconsole.log(`${root.kids.length}`);\n"

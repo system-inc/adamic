@@ -132,6 +132,7 @@ func TestIntersectionViewWitnessRepairsAgreeWithNode(test *testing.T) {
 // returning nil at once, or readiness stripping a marked read's view, and every one reads the lie raw;
 // intersectionViewFamily always "intersection" (the contract this change builds dropped) stops each at another
 // place, so the intersection's own contract is what these reach.
+// Ruling: Adamic.md#casts.view-checked-everywhere.
 func TestIntersectionViewWidenedReadIsChecked(test *testing.T) {
 	test.Parallel()
 	const declared = "interface Lit extends Node {\n    readonly kind: 9;\n    readonly text: string;\n}\n"

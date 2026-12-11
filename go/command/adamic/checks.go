@@ -96,7 +96,7 @@ func explainPredicateChecks(output io.Writer, program *ir.Program) error {
 		}
 		fmt.Fprintln(&report)
 	}
-	// A brand mint is erased, so no check holds its claim: each gets its own line (rulings.md:29).
+	// A brand mint is erased, so no check holds its claim: each gets its own line (Adamic.md#casts.brand-mint).
 	if len(program.BrandMints) > 0 {
 		mints := append([]ir.BrandMint(nil), program.BrandMints...)
 		sort.SliceStable(mints, func(left, right int) bool { return mints[left].Where < mints[right].Where })

@@ -209,7 +209,8 @@ func (lowering *lowering) heldNeverParameter(local int) bool {
 }
 
 func (lowering *lowering) checkNeverArguments(call *ast.CallExpression, function int) error {
-	const condition = "a call whose argument for a never parameter isn't a rulings.md:76 never read"
+	const condition = "a call whose argument for a never parameter isn't an Adamic.md#shapes.never-value-trap never " +
+		"read"
 	for position, local := range lowering.result.Functions[function].Parameters {
 		if !lowering.heldNeverParameter(local) {
 			continue

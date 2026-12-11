@@ -102,6 +102,7 @@ const v = { kind: 5, pos: 1, count: "s" }; bump(v); console.log(v.count);`,
 // checkViewWidenedReads off, or readiness stripping a marked read's view anyway, which turns every one red.
 // With ADAMIC_BRANDED_WIDENED_MUTANT=1 a probe's sanitized native must disagree with Node instead, which
 // shows what the check holds back.
+// Ruling: Adamic.md#casts.view-checked-everywhere.
 func TestBrandedSupertypeWidenedReadIsChecked(test *testing.T) {
 	test.Parallel()
 	const lie = `interface HasName { readonly name?: string; }

@@ -59,6 +59,7 @@ func TestConcurrencyAgreesWithNode(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#concurrency.fork-join-and-async.
 func TestConcurrencyRefusals(test *testing.T) {
 	test.Parallel()
 	paths, globError := filepath.Glob(filepath.Join(repository, "go/tests/oracle/testdata/concurrency/refused/*.a"))

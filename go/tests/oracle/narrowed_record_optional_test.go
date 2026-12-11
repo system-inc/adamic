@@ -21,6 +21,7 @@ import (
 // whose fix judges the access inside the parentheses, where this stop finds it. Each agree_ program is a control held
 // to Node on release, sanitized native and JavaScript: a key never narrowed, whose read is a maybe the ?. tests; a
 // plain read after the delete, where Node throws too and both catch it; and a narrowed key still present.
+// Ruling: Adamic.md#narrowing.narrowed-record-optional-operand.
 func TestNarrowedRecordReadUnderOptional(test *testing.T) {
 	test.Parallel()
 	directory := "go/tests/oracle/testdata/narrowed_record_optional"

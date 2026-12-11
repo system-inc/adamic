@@ -33,6 +33,7 @@ func init() {
 // a const holding a capture-free literal (semver.ts:287's shape), a new RegExp(...), and an optional call. Each
 // program's whole diagnostic is pinned in its .refused file. Mutant: captureFreeSplit admitting every RegExp
 // literal without counting its groups lowers every capture program here.
+// Ruling: Adamic.md#casts.split-regexp-cast.
 func TestSplitCastsWithCapturesAreRefused(test *testing.T) {
 	test.Parallel()
 	directory := "go/tests/oracle/testdata/cast_split_refused"
@@ -82,6 +83,7 @@ func TestSplitCastsWithCapturesAreRefused(test *testing.T) {
 // file: \1 with no group, though annex B reads it as an octal escape and Node splits on it, is TS1534 with no flag,
 // with u and with v alike, and a quantified lookbehind, a syntax error in Node too, is TS1507. Should the checker
 // ever pass /a\1/, TestSplitCastCaptureCountReadsAnnexB holds the count castProof would read.
+// Ruling: Adamic.md#casts.split-regexp-cast.
 func TestSplitCastSeparatorsTheCheckerStops(test *testing.T) {
 	test.Parallel()
 	directory := "go/tests/oracle/testdata/cast_split_type_error"
@@ -130,6 +132,7 @@ func TestSplitCastSeparatorsTheCheckerStops(test *testing.T) {
 // so /a\1/ has no group (Indices holds only the whole match); with u or v it is a syntax error, which leaves the
 // cast refused; and a capture inside any lookaround is counted. Mutant: CaptureFacts never reading a lookaround's body
 // fails its five lookaround rows here, and the five lookaround programs of TestSplitCastsWithCapturesAreRefused.
+// Ruling: Adamic.md#casts.split-regexp-cast.
 func TestSplitCastCaptureCountReadsAnnexB(test *testing.T) {
 	test.Parallel()
 	for _, each := range []struct {

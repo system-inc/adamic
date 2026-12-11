@@ -19,6 +19,7 @@ import (
 // result), and the prelude's console.log takes one string, so console.log(fails()) is TS2345.
 // Mutants: either rule's registration removed, and its rows lower
 // again; promiseIntoPromise skipped, and the two widenings are refused.
+// Ruling: Adamic.md#concurrency.hidden-promise.
 func TestPromiseIntoVoidIsRefused(test *testing.T) {
 	test.Parallel()
 	fails := "async function fails(): Promise<void> {\n\tawait Promise.resolve();\n\tthrow new Error('rejected');\n}\n"
@@ -106,6 +107,7 @@ func TestPromiseIntoVoidIsRefused(test *testing.T) {
 // A callback returning a promise handed to setTimeout is :355's floating task in a host's void slot,
 // refused for good (Adamic's ruling on #8j8ecw0). These two rows were TestNodeTimersStayLoud's NotYet for
 // the host, which the refusal now reaches first.
+// Ruling: Adamic.md#concurrency.hidden-promise.
 func TestPromiseIntoVoidRefusesTimerCallbacks(test *testing.T) {
 	test.Parallel()
 	for _, source := range []string{

@@ -1,4 +1,4 @@
-// rulings.md:72's second slice (#0b9xqhh), a generic call's argument: append<Target> fixes T, so held is
+// Adamic.md#shapes.optional-widening-end-state's second slice (#0b9xqhh), a generic call's argument: append<Target> fixes T, so held is
 // Target[] seen as itself and the value's slot at the call, the resolved signature's instantiated parameter,
 // is Target | undefined. A Source crosses there as a view of Target, so the lie's label, a number, stops at its
 // checked read (exit 70) where Node prints 5. Read from append's declaration instead, the slot would be

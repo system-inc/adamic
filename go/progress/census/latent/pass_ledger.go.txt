@@ -87,7 +87,7 @@ var latentPostLoweringSteps = []latent.PassStep{
 	// not run.
 	{Name: "checkOptionalMemberPresence"},
 	{Name: "checkViewCopies"},
-	// checkRelationViewsTaken refuses each relation rule 3300 let cross as a checked view (rulings.md:72,
+	// checkRelationViewsTaken refuses each relation rule 3300 let cross as a checked view (Adamic.md#shapes.optional-widening-end-state,
 	// #0b9xqhh) that no lowering viewed. The first-error driver installs the file's scan entries in
 	// each unit, so checking them here would refuse sites belonging to other units.
 	{Name: "checkRelationViewsTaken"},

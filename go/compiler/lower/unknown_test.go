@@ -6,6 +6,7 @@ import (
 	"testing"
 )
 
+// Ruling: Adamic.md#casts.unsupported-view-sources.
 func TestUnknownReflectionRefusals(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ source, reason string }{

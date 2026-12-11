@@ -561,9 +561,9 @@ func (lowering *lowering) placeholderAllowsUnset(original *ast.Node) bool {
 	}
 	switch parent.Kind {
 	case ast.KindPropertyAccessExpression:
-		// The receiver of a ?. is a presence test (rulings.md:55): the ?. reads undefined where the
-		// placeholder is still unset, as Node does (#0d56xpd). Only ?. exactly: a plain read through the
-		// placeholder is a use as T, checked.
+		// The receiver of a ?. is a presence test (Adamic.md#nullability.placeholder-honest-unset): the ?. reads
+		// undefined where the placeholder is still unset, as Node does (#0d56xpd). Only ?. exactly: a plain read
+		// through the placeholder is a use as T, checked.
 		if lowering.placeholderChainObject(original) {
 			return true
 		}

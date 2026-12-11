@@ -88,6 +88,7 @@ int main(void) {
 
 // Not parallel: uses the `WASI` toolchain. Only closure.c changes conventions;
 // class lookup and method tables retain the generated program's convention.
+// Ruling: Adamic.md#functions.bind-parameter-count.
 func TestWasiCountedBoundMethodConvention(test *testing.T) {
 	if os.Getenv("ADAMIC_TEST_WASI") != "1" {
 		test.Skip("set ADAMIC_TEST_WASI=1")

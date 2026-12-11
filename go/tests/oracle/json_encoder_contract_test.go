@@ -144,6 +144,7 @@ func jsonEncoderContract(test *testing.T, backend int) {
 	}
 }
 
+// Ruling: Adamic.md#library.json-encode-decode.
 func TestJsonEncoderContract_000(test *testing.T) { test.Parallel(); jsonEncoderContract(test, 0) }
 
 func TestJsonEncoderContract_001(test *testing.T) { test.Parallel(); jsonEncoderContract(test, 1) }

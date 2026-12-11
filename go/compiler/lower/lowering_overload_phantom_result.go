@@ -8,8 +8,8 @@ import (
 )
 
 // overloadPhantomResult judges an overload whose promised result differs from the implementation's only by
-// phantom brands (rulings.md:34, with :32's presence refusals), as Adamic ruled on #z1qkw7d. It answers
-// whether the overload is served here, and the refusal that stops it when it's a mint .a doesn't admit.
+// phantom brands (Adamic.md#casts.overload-brand-result, with :32's presence refusals), as Adamic ruled on #z1qkw7d. It
+// answers whether the overload is served here, and the refusal that stops it when it's a mint .a doesn't admit.
 //
 // A promised result that's a phantom extension at the top (phantomExtension: an interface extending one
 // base and adding only phantom members) is an overload mint: the claim a brand mint's cast makes, made at
@@ -24,7 +24,7 @@ import (
 // chain's last base, or a value that doesn't relate to the base.
 //
 // A primitive phantom brand, at the top or on an array's elements, stays the silent erasure it is for a
-// cast (rulings.md:30, overloadPrimitiveBrands).
+// cast (Adamic.md#casts.phantom-string-brands, overloadPrimitiveBrands).
 //
 // Any array brand that differs, on the array or on its elements, needs the returned array fresh
 // (overloadReturnsFreshArray): otherwise one array is held both as string[] and as Path[], and a plain
@@ -64,7 +64,8 @@ func (lowering *lowering) overloadPhantomResult(
 				strings.Join(mint.members, ", ") +
 				" to implementation result " +
 				lowering.checker.TypeToString(produced),
-			Fix: "mint the brand in a .ts file, where the overload is accepted and listed in the checked report (rulings.md:29)",
+			Fix: "mint the brand in a .ts file, where the overload is accepted and listed in the checked report " +
+				"(Adamic.md#casts.brand-mint)",
 		}
 	}
 	lowering.recordOverloadMint(overload, label, promised, mint)
@@ -92,7 +93,7 @@ func (lowering *lowering) overloadMintSource(produced, base *checker.Type) *chec
 }
 
 // phantomBrandOnly is whether from and to differ only by a primitive phantom brand, read both ways, the test
-// censusOverload makes of a whole result before any other (rulings.md:30).
+// censusOverload makes of a whole result before any other (Adamic.md#casts.phantom-string-brands).
 func (lowering *lowering) phantomBrandOnly(from, to *checker.Type) bool {
 	return (lowering.hasPhantom(from) || lowering.hasPhantom(to)) &&
 		lowering.phantomCast(from, to) &&
@@ -102,8 +103,8 @@ func (lowering *lowering) phantomBrandOnly(from, to *checker.Type) bool {
 
 // overloadPrimitiveBrands says whether produced and promised, neither a phantom extension the census mints,
 // differ only by primitive phantom brands, at the top or as the elements of arrays of the same mutability
-// (rulings.md:34 with :32). A primitive brand comes off through phantomBase. The intersection spelling
-// `Path[] & { brand }` is never stripped, since :32's refusals don't see it (Language's must). What's left
+// (Adamic.md#casts.overload-brand-result with :32). A primitive brand comes off through phantomBase. The intersection
+// spelling `Path[] & { brand }` is never stripped, since :32's refusals don't see it (Language's must). What's left
 // on both sides must be the same type, and nothing else may differ.
 func (lowering *lowering) overloadPrimitiveBrands(implementation *ast.Node, produced, promised *checker.Type) bool {
 	from, to := lowering.phantomStripped(produced), lowering.phantomStripped(promised)

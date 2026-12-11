@@ -1,4 +1,4 @@
-// A declaration's destructuring reads the slot at the binding's type. A ruled negative witness (#2msw6t8, rulings.md:17): road_destructure_declaration_repaired.ts writes through raw, with no downcast, and agrees with Node.
+// A declaration's destructuring reads the slot at the binding's type. A ruled negative witness (#2msw6t8, Adamic.md#casts.a-file-checked-downcast): road_destructure_declaration_repaired.ts writes through raw, with no downcast, and agrees with Node.
 interface Base {
     readonly kind: 'box' | 'other';
 }

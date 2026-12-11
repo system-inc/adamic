@@ -39,6 +39,7 @@ func init() { narrowedArmViewSites = &enumTagSwingRecord{} }
 // none, so a read moved across that line is seen even where the program prints the same. Mutants
 // (narrowed_arm_property.mutants.md) hold each part: the property dispatch, the write test, the check itself and the
 // superseded filter restored.
+// Ruling: Adamic.md#narrowing.tag-retest-after-call.
 func TestNarrowedArmPropertyRead(test *testing.T) {
 	test.Parallel()
 	const enumTypes = "enum K { A = 1, B = 2 }\ninterface A { readonly kind: K.A; readonly v: number }\ninterface B { readonly kind: K.B; readonly v: string }\ntype N = A | B;\ninterface M { n: N }\nconst a: A = { kind: K.A, v: 1 };\nconst b: B = { kind: K.B, v: \"x\" };\nfunction reset(m: M): void { m.n = b; }\nfunction keep(m: M): void { m.n = a; }\nfunction use(x: A): string { return String(x.v + 1); }\n"

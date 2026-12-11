@@ -1,5 +1,5 @@
 // A cast from a union of plain objects no literal tag tells apart, to one member or narrower, is a checked view of
-// the target with no test at the cast (#axqgdck, rulings.md:18). Each shape is one of tsc's first stops, held to Node:
+// the target with no test at the cast (#axqgdck, Adamic.md#casts.untagged-interface-view). Each shape is one of tsc's first stops, held to Node:
 // a value of the cast's member reads what it holds, a value of another member reads what it shares, and the value
 // keeps its identity, in a comparison and as a Map key.
 interface PackageJsonInfo {

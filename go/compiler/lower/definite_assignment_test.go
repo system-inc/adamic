@@ -6,6 +6,7 @@ import (
 	"testing"
 )
 
+// Ruling: Adamic.md#nullability.definite-assignment-slot.
 func TestDefiniteAssignmentUsesReadiness(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct {

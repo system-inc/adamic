@@ -206,6 +206,7 @@ func TestFlagEnumMemberAliases(test *testing.T) {
 	)
 }
 
+// Ruling: Adamic.md#enums.name-enumeration.
 func TestEnumNameEnumeration(test *testing.T) {
 	test.Parallel()
 	lowersAndAgreesWithNode(

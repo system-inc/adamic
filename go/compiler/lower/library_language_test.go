@@ -5,6 +5,9 @@ import (
 	"testing"
 )
 
+// Ruling: Adamic.md#functions.function-expressions.
+// Ruling: Adamic.md#control.for-in-fixed-object.
+// Ruling: Adamic.md#library.global-constructor-values.
 func TestLibraryLanguageBoundaries(test *testing.T) {
 	test.Parallel()
 	for _, testCase := range []struct{ name, source, reason string }{

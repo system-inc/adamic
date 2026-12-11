@@ -48,6 +48,7 @@ func TestCheckedViewV2ReadsAfterWrites(test *testing.T) {
 // twin keeps the cast a checked view, and since V3 (#6wfvfhm) its readonly Node[] arm has an element contract, so the
 // twin lowers and is held to Node on every backend. With V3's element contracts undone, the twin stops again at
 // "views-v3: array element kind" and this goes red (go/compiler/lower/view_elements.mutants.md).
+// Ruling: Adamic.md#casts.view-element-read.
 func TestCheckedViewV2ArrayArmBoundary(test *testing.T) {
 	test.Parallel()
 	path, absolutePathError := filepath.Abs("../typescript/interface_downcasts/v2/array-arm.a")

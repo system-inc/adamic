@@ -1,4 +1,4 @@
-// rulings.md:72's second slice (#0b9xqhh), containers: container_lie.ts's twin, whose second element's hidden
+// Adamic.md#shapes.optional-widening-end-state's second slice (#0b9xqhh), containers: container_lie.ts's twin, whose second element's hidden
 // label is a string. Each read of label through Target passes its check and prints what Node prints.
 interface Source {
     readonly kind: number;

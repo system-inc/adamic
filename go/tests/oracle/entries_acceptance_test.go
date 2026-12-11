@@ -26,6 +26,7 @@ type entriesAcceptanceContract struct {
 
 // The acceptance bucket is a separate worker's dependency. Do not merge or
 // rewrite it: run its pinned source and Node observations when supplied.
+// Ruling: Adamic.md#records.entries-and-assign.
 func TestEntriesAcceptance(test *testing.T) {
 	test.Parallel()
 	directory := os.Getenv("ADAMIC_ENTRIES_ACCEPTANCE")

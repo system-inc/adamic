@@ -10,6 +10,7 @@ import (
 	"github.com/system-inc/adamic/go/compiler/load"
 )
 
+// Ruling: Adamic.md#casts.suppression-directives.
 func TestCheckPragmasAreRefused(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{"ts-nocheck", "ts-check"} {

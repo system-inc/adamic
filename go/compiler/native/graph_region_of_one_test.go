@@ -517,8 +517,8 @@ func TestGraphRegionOfOne(test *testing.T) {
 
 // A boundary edge into the Program region stays plain (#5nrs3q2, Language's third condition): a
 // Program member is no graph member, so adoption never counts it, and the Program region is freed
-// once at its end (rulings.md:330). A copy that holds a Program member, held back by that member,
-// is a cycle the Program region's end lets go: clean by the counted build and LeakSanitizer. A copy
+// once at its end (Adamic.md#memory.region-inbound-edges). A copy that holds a Program member, held back by that
+// member, is a cycle the Program region's end lets go: clean by the counted build and LeakSanitizer. A copy
 // still held past that end releases into freed memory, which is why every boundary edge must go
 // first: "late" is the mutant, and ASan reports it.
 const graphRegionProgramHarness = `#define ADAMIC_CANONICAL_CLOSURES 1

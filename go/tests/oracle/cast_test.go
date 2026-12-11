@@ -49,6 +49,7 @@ var checkedCastFixtures = []struct {
 	},
 }
 
+// Ruling: Adamic.md#principles.checked-cast-panics.
 func TestCheckedCastFlushesOutput(test *testing.T) {
 	test.Parallel()
 	program, _ := castFixture(test, "cast_enum_string_fails.ts")
@@ -111,6 +112,8 @@ console.log(String(cast({ kind: Kind.B, n: 'wrong'.repeat(2) }).n + 1));
 	)
 }
 
+// Ruling: Adamic.md#exceptions.panics-never-caught.
+// Ruling: Adamic.md#principles.checked-cast-panics.
 func TestCheckedCastRunsNoCatchOrFinally(test *testing.T) {
 	test.Parallel()
 	for _, fixture := range []string{"cast_enum_numeric_fails.ts", "cast_class_fails.a"} {
@@ -188,6 +191,7 @@ func castFixture(test *testing.T, file string) (*ir.Program, string) {
 
 // Pin the externally decided contract as well as backend agreement: two backends can agree on
 // the same wrong message, catchable failure, or missing stdout flush.
+// Ruling: Adamic.md#casts.union-member-downcast.
 func TestCheckedCastFailureContract(test *testing.T) {
 	test.Parallel()
 	for _, fixture := range checkedCastFixtures {
@@ -220,6 +224,7 @@ func TestCheckedCastFailureContract(test *testing.T) {
 
 // Mutations of native input only are held against the unmodified JavaScript backend for failures
 // and against original source on Node for successful programs. Every mutant must build valid C.
+// Ruling: Adamic.md#principles.inserted-checks-counted.
 func TestCheckedCastMutants(test *testing.T) {
 	test.Parallel()
 	for _, testCase := range []struct{ name, fixture string }{
@@ -338,8 +343,8 @@ func TestCheckedCastMutants(test *testing.T) {
 }
 
 // A represented union cast to an interface that only overlaps it is a checked view with no test at the cast (#b5w3ycg
-// 2d, Adamic's ruling under rulings.md:18): a value that isn't the interface stops at its first read through the view,
-// with the view's own message, on both backends alike, while Node runs on.
+// 2d, Adamic's ruling under Adamic.md#casts.untagged-interface-view): a value that isn't the interface stops at its
+// first read through the view, with the view's own message, on both backends alike, while Node runs on.
 func TestOverlapViewStopsAtTheRead(test *testing.T) {
 	test.Parallel()
 	program, path := castFixture(test, "cast_union_interface_lie.ts")

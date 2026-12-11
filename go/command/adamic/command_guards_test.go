@@ -78,13 +78,13 @@ func TestBuildOutputMisplacedNamesTheOrder(test *testing.T) {
 	}
 }
 
-// Usage asked for is no usage error: --help and -h print it to stdout and exit 0. Mutant: print it to stderr and
-// return 2, as before #a733mfq.
+// Usage asked for is no usage error: --help and -h print it, then the reference, to stdout and exit 0. Mutant: print
+// it to stderr and return 2, as before #a733mfq.
 func TestHelpPrintsUsageToStdout(test *testing.T) {
 	test.Parallel()
 	for _, flag := range []string{"--help", "-h"} {
 		code, output, diagnostic := runGuardCommand(test, []string{flag})
-		if code != 0 || output != usage+"\n" || diagnostic != "" {
+		if code != 0 || output != usage+"\n\n"+reference+"\n" || diagnostic != "" {
 			test.Errorf(
 				"%s: got exit %d, stdout %q, stderr %q; want exit 0 and usage on stdout",
 				flag,

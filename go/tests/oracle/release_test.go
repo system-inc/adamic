@@ -58,6 +58,7 @@ func releaseAgrees(test *testing.T, fixture string, mutant bool) {
 	}
 }
 
+// Ruling: Adamic.md#exceptions.stack-overflow.
 func TestReleaseRecursionGuardMutant(test *testing.T) {
 	test.Parallel()
 	releaseTailMutant(test, "stack_forever.a")

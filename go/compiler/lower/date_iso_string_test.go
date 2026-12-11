@@ -22,6 +22,7 @@ func TestDateIsoStringOtherMethodStopsByName(test *testing.T) {
 
 // A locale or local-timezone Date form is refused by ruling, naming the forms to write instead (#32e763w,
 // Adamic on #bbssdcy, Nov 22: tsc's watch.ts:178 toLocaleTimeString). A UTC form stays NotYet above.
+// Ruling: Adamic.md#modules.host-specifics.
 func TestDateLocaleFormIsRefused(test *testing.T) {
 	test.Parallel()
 	for _, method := range []string{

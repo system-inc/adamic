@@ -189,6 +189,7 @@ func TestTimerDelayWarningsInNodesWords(test *testing.T) {
 // lines and in nothing else (Adamic's ruling on #995spev, under Language's condition). Mutant: the
 // rule as a general "(node:<digits>) ...Warning" pattern, so a misspelled warning word and another
 // warning agree across two process ids.
+// Ruling: Adamic.md#exceptions.clamped-timer-delay.
 func TestTimeoutWarningPidAloneIsNormalized(test *testing.T) {
 	test.Parallel()
 	const tail = "\nTimeout duration was set to 1.\n(Use `node --trace-warnings ...` to show where the warning was created)\n"

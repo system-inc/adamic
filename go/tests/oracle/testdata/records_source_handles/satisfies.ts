@@ -1,5 +1,5 @@
 // #ny0c3gb's satisfies form: `satisfies T` checks the literal against T and leaves it the type it had
-// (rulings.md:14), so T holds nothing, and the record is held as its own widened type, `{}`. Both reads
+// (Adamic.md#casts.upcast-and-satisfies), so T holds nothing, and the record is held as its own widened type, `{}`. Both reads
 // stay checked. Counting T as a holding place (record-source-handles.mutants.md) leaves Options's read
 // unchecked, and this goes red.
 interface Options {

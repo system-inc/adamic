@@ -150,8 +150,8 @@ func (lowering *lowering) brandedRefinement(target *checker.Type) (*checker.Type
 // (a) A field the base and a refining part both declare is checked as the checker's type for the
 // intersection's property, never by one part's membership alone: a base narrower than the part, or a
 // part narrower than the base, is the narrower of the two. (b) A refined field a getter may answer keeps
-// a NotYet of its own (rulings.md:19), since a value checked at the call can answer differently at the
-// read. A getter the program writes is found by its name (accessorName); a declaration file's getter
+// a NotYet of its own (Adamic.md#casts.view-checked-everywhere), since a value checked at the call can answer
+// differently at the read. A getter the program writes is found by its name (accessorName); a declaration file's getter
 // can't reach the call, since no library type carries the base's phantom brand, a required field that
 // makes it assignable. A refined field with no check keeps the whole target at the family's stop, as rule
 // 2 says. The intersection's own view is registered too, since a true-side read is keyed by the
@@ -617,9 +617,9 @@ func (lowering *lowering) brandedArmRead(member *checker.Type, arms []*checker.T
 // registers that arm's view, so every read narrowed to it checks its layout. The membership check is a
 // union of its arms' tests, so a value can pass by a branded arm's, which checks only that it's an object,
 // and still be read as this arm: the view is what stops that lie at its first read, never the tag. The tag
-// must still tell the arm apart by value, as a cast's must (rulings.md:13): from every other arm's tag,
-// and from every other member of its own enum (lowering_tag_values.go, the one rule #fvmqee2's verifier shares),
-// since `enum K { First = 1, Alias = 1 }` makes two types with one value.
+// must still tell the arm apart by value, as a cast's must (Adamic.md#casts.object-union-discriminants): from every
+// other arm's tag, and from every other member of its own enum (lowering_tag_values.go, the one rule #fvmqee2's
+// verifier shares), since `enum K { First = 1, Alias = 1 }` makes two types with one value.
 func (lowering *lowering) brandedTaggedArm(member *checker.Type, arms []*checker.Type) bool {
 	if member.Flags()&checker.TypeFlagsObject == 0 || isClassInstance(member) {
 		return false

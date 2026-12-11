@@ -78,10 +78,10 @@ console.log(typeof it);`, "seen as unknown"},
 	}
 }
 
-// A numeric enum is open (rulings.md:216), so its whole type proves no arm apart, and a union naming
-// every member is that type (tsc flattens it). A member literal, or a union of some members, is closed
-// (rulings.md:220, Language on #wcva20f) and keeps its proof. An optional discriminant can be absent on
-// both sides, which reads undefined, so it keeps the arm. Mutant: holdsOpenNumericEnum answering false
+// A numeric enum is open (Adamic.md#enums.open-numeric-enums), so its whole type proves no arm apart, and a union
+// naming every member is that type (tsc flattens it). A member literal, or a union of some members, is closed
+// (Adamic.md#enums.tag-layout-proof, Language on #wcva20f) and keeps its proof. An optional discriminant can be absent
+// on both sides, which reads undefined, so it keeps the arm. Mutant: holdsOpenNumericEnum answering false
 // turns the open rows red, and the optional undefined dropped turns the optional row red.
 func TestVoidWidenedArmsUnderEnumsAndOptionals(test *testing.T) {
 	test.Parallel()

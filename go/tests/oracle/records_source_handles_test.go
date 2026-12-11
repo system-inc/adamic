@@ -39,11 +39,12 @@ func weakFieldReads(program *ir.Program) int {
 // before their field reads. Each program's .stop is "lowers", "lowers, then stops: " plus the exact
 // panic, or the exact lowering stop with its path relative to the repository. Language's t2 (a record
 // seen as `object`, then as Read) isn't here: it lowers and fails at clang on main too, an object
-// source rulings.md:71 misses, and it's #1q9w1yf's pin.
+// source Adamic.md#shapes.optional-widening misses, and it's #1q9w1yf's pin.
 //
 // The mutants in go/compiler/lower/record-source-handles.mutants.md: dropping the `{}` question turns
 // empty_source red, and relating a type parameter as itself, not unknown, turns
 // generic_holder red. Counting satisfies as a holding place has no program to observe it yet.
+// Ruling: Adamic.md#records.receiver-reads.
 func TestRecordSourceHandles(test *testing.T) {
 	test.Parallel()
 	for name, checkedReads := range map[string]int{

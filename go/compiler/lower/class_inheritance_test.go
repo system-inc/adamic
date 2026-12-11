@@ -13,6 +13,7 @@ import (
 	"github.com/system-inc/adamic/go/compiler/load"
 )
 
+// Ruling: Adamic.md#classes.override-variance.
 func TestInheritanceRefusesUnsoundOverrides(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source, rule, fix string }{
@@ -108,6 +109,7 @@ console.log(base.accept({ name: 'dog', bark: () => 'woof' }).name);`)
 }
 
 // Class identities retain their nominal parent even when a subclass adds no fields.
+// Ruling: Adamic.md#classes.nominal-hierarchies.
 func TestInheritanceHasClassIdentity(test *testing.T) {
 	test.Parallel()
 	lowersAndAgreesWithNode(
@@ -175,6 +177,7 @@ func TestInheritanceRejectsUnsupportedConstructorShapes(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#classes.nominal-classes.
 func TestInheritanceRefusesFalseNominalViews(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source string }{
@@ -220,6 +223,7 @@ func TestInheritanceRefusesFalseNominalViews(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#classes.this-escape-in-constructor.
 func TestInheritanceRefusesThisBeforeSuperReturns(test *testing.T) {
 	test.Parallel()
 	_, lowerSourceError := lowerSource(test, `class A {} class B extends A {
@@ -272,6 +276,7 @@ console.log([a.read().toString(), b.read(), c.read().join(','), d.read().n.toStr
 	}
 }
 
+// Ruling: Adamic.md#classes.generic-hierarchy-monomorphization.
 func TestInheritanceRefusesGrowingGenericClasses(test *testing.T) {
 	test.Parallel()
 	_, lowerSourceError := lowerSource(test, `class Base {}
@@ -311,6 +316,7 @@ const child = new Child<Holder>(); const holder: Holder = { back: child }; child
 	}
 }
 
+// Ruling: Adamic.md#classes.conditional-super-call.
 func TestInheritanceConditionalThisRules(test *testing.T) {
 	test.Parallel()
 	for _, source := range []string{

@@ -50,6 +50,7 @@ func init() {
 // whose escape is a field, a return, an element or a default: the four escape_ programs, c19, c20,
 // c25, c27, c36, c47 and c48; the switch without its read of types misses escape_computed_member;
 // the exemption without its argument condition lets library_every through.
+// Ruling: Adamic.md#narrowing.predicate-as-value.
 func TestPredicateFalseDirectionReadsAreNotYet(test *testing.T) {
 	test.Parallel()
 	directory := "go/tests/oracle/testdata/predicate_false_flow_stopped"

@@ -9,8 +9,8 @@ import (
 	"github.com/system-inc/adamic/go/compiler/ir"
 )
 
-// relationView is a relation rulings.md:72 lets cross as an untagged checked view of its slot's type
-// instead of refusing it (#0b9xqhh): source is the type of the value entering the slot, target the type
+// relationView is a relation Adamic.md#shapes.optional-widening-end-state lets cross as an untagged checked view of its
+// slot's type instead of refusing it (#0b9xqhh): source is the type of the value entering the slot, target the type
 // it's viewed as there (relationViewPair: for a container both are arrays, and where both sides are
 // nullable both are the object arms), refused the node rule 3300 judged and would have refused, hidden what that
 // refusal names, the first absent optional field and the types it was found between, and fields every
@@ -33,7 +33,8 @@ type relationView struct {
 // runs before lowering, the entry is there before any lowering meets the value. It records only where every
 // condition holds, and the rule refuses as before where one doesn't:
 //
-//   - the node is in a .ts file: a .a file refuses until the relation is proven (rulings.md:72);
+//   - the node is in a .ts file: a .a file refuses until the relation is proven
+//     (Adamic.md#shapes.optional-widening-end-state);
 //   - the relation is one value entering one slot (site), and a value judged against a second slot
 //     (refuseInSlot, which runs while lowering) is no longer one: its entry would be viewed as one slot's
 //     type alone;
@@ -104,7 +105,7 @@ func (lowering *lowering) recordRelationView(node *ast.Node, found *optionalWide
 }
 
 // relationViewPair is the pair a value of type source entering a slot of type slot is viewed as, and says
-// whether the relation is one of the shapes rulings.md:72 admits:
+// whether the relation is one of the shapes Adamic.md#shapes.optional-widening-end-state admits:
 //
 //   - one value into one plain object type, the slot's type, or its one object member where the slot adds
 //     undefined or null to it and the source holds neither (the T | undefined widening). A union of

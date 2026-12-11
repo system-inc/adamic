@@ -13,8 +13,8 @@ import (
 )
 
 // A predicate parameter forwarded where the program takes a narrowing predicate (#jqf1drp, on the road
-// rulings.md:140 ruled for #vdt9f1q): tsc's getFirstJSDocTag takes `predicate: (tag: JSDocTag) => tag is T`
-// and hands it to core.ts's find, whose narrowing overload's result believes every true answer while its
+// Adamic.md#narrowing.predicate-as-value ruled for #vdt9f1q): tsc's getFirstJSDocTag takes `predicate: (tag: JSDocTag)
+// => tag is T` and hands it to core.ts's find, whose narrowing overload's result believes every true answer while its
 // implementation holds the callback as a plain boolean one, so nothing there checks the claim. The
 // parameter proves nothing, since whatever its caller passed is behind it, so in .ts it's passed as a
 // checked closure, built at the pass site: it calls the parameter's value and, when it answers true,
@@ -76,8 +76,9 @@ func (lowering *lowering) checkedPredicateParameterSite(contract, parameter *ast
 // library contract's argument proven because the library calls it where nothing checks the answer, and a
 // checked closure is the one argument that checks its own: every true answer it hands filter has passed the
 // parameter's claim at run time. And filter returns an array it makes, never the one it was handed, so its
-// narrower result is no wider array seen narrower (rulings.md:126 governs that, and core.ts's own filter
-// stays refused under it). Library find, every and the rest keep their refusal; each is its own ruling.
+// narrower result is no wider array seen narrower (Adamic.md#classes.delayed-library-methods governs that, and
+// core.ts's own filter stays refused under it). Library find, every and the rest keep their refusal; each is its own
+// ruling.
 func libraryFilterContract(contract *ast.Node) bool {
 	function := contract.Parent
 	if function == nil || function.Kind != ast.KindFunctionType {

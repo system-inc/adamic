@@ -5,7 +5,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
 )
 
-// Adamic's scout ruling 1 applies rulings.md:76 at both ends of a never
+// Adamic's scout ruling 1 applies Adamic.md#shapes.never-value-trap at both ends of a never
 // parameter. A direct caller traps while evaluating the argument, so nothing
 // reaches the Union slot. A read of that slot uses the same never-read trap.
 // The dispatch supports are the contravariant-override refusal at

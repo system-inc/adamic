@@ -57,8 +57,8 @@ func (lowering *lowering) checkedPredicateDirections(
 		return directions
 	}
 	// The false side is checked only where a read observes it (#39wtqdj, Adamic's ruling of Nov 11, which
-	// reads rulings.md:137 as :146 reads a bodyless overload). Read-based flow discovery covers boolean
-	// aliases, captures, and continuation paths after an early return, and keeps a read where the two sides
+	// reads Adamic.md#narrowing.checked-predicate as :146 reads a bodyless overload). Read-based flow discovery covers
+	// boolean aliases, captures, and continuation paths after an early return, and keeps a read where the two sides
 	// merge that the false side still narrows; predicateFalseRead adds every read the false side reaches
 	// before they merge, by the flow graph alone. A false side nothing reads makes no claim the program can
 	// see: its check is dropped, and recordPredicateSite counts the direction unobservable.
@@ -96,7 +96,8 @@ func (lowering *lowering) checkedPredicateFalseType(
 // false side's soundness is the check that follows, never the argument's type: the value's own tag must be
 // in the remainder's set, read through checked views as the true side's is, so a predicate that answers
 // false wrongly, or a value whose tag is outside its declared union however it got there, stops loudly
-// (#w3e1vr8, Lower's, Language's and Adamic's reading, applying rulings.md:128 and :137).
+// (#w3e1vr8, Lower's, Language's and Adamic's reading, applying Adamic.md#classes.narrow-overload-result and
+// Adamic.md#narrowing.checked-predicate).
 func (lowering *lowering) checkedPredicateClosedRemainder(call *ast.CallExpression, index int) *checker.Type {
 	if index < 0 || index >= len(call.Arguments.Nodes) {
 		return nil

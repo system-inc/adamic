@@ -11,9 +11,9 @@ import (
 
 // A named write through a kind-checked cast's union, `(node as PropertyAccessExpression |
 // ElementAccessExpression).flags = 5`, is #b5w3ycg slice 4's head 2. Adamic ruled it on Nov 17 as Rule C
-// through a kind-checked view (rulings.md:73, its four conditions): the tag can't move, since a write to it is
-// refused; a lie stops at the write, since main's checked write checks presence there, exit 70 on both
-// backends; Rule C's record is main's road; and, the fourth, every declared type carrying any of the cast's
+// through a kind-checked view (Adamic.md#classes.kind-checked-union-write, its four conditions): the tag can't move,
+// since a write to it is refused; a lie stops at the write, since main's checked write checks presence there, exit 70
+// on both backends; Rule C's record is main's road; and, the fourth, every declared type carrying any of the cast's
 // kind literals declares the field with one written type, and each such layout holds the slot. Compiler
 // confirmed on Nov 18 that the fourth is static, judged here at compile time over the program's declared
 // types. A run-time stop isn't enough for it: two interfaces sharing a kind and declaring the field with

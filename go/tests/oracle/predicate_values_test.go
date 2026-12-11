@@ -64,6 +64,7 @@ var predicateValueFixtures = []struct {
 	{"optional", "isS", "undefined\n", "", "true", "Node"},
 }
 
+// Ruling: Adamic.md#narrowing.predicate-as-value.
 func TestPredicateValuesCheckTheirClaim(test *testing.T) {
 	test.Parallel()
 	for _, probe := range predicateValueFixtures {
@@ -132,6 +133,7 @@ func TestPredicateValuesCheckTheirClaim(test *testing.T) {
 // unless main already refused it). isKeyword says no to a Keyword, and its value's check never sees a
 // true answer to check, but R-T80 checks the overload's own claim at the call, so the call stops
 // there before node.text is read. Mutant: the call's check removed, neither backend stops there.
+// Ruling: Adamic.md#narrowing.predicate-as-value.
 func TestPredicateValueThroughAssertNotNode(test *testing.T) {
 	test.Parallel()
 	witness, path := predicateValueInput(test, "assert_not_node")
@@ -193,6 +195,7 @@ func TestPredicateValueThroughAssertNotNode(test *testing.T) {
 // Node, and a Keyword sharing Identifier's kind stops at its first field read with the view's own
 // message, on sanitized and released native and the JavaScript backend. The forwarder without its
 // check registers no view, so the lie would read a missing field unchecked.
+// Ruling: Adamic.md#narrowing.predicate-as-value.
 func TestPredicateValuesOverAnOpenTag(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, nodeOut, stderr string }{

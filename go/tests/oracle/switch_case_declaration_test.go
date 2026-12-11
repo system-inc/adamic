@@ -29,6 +29,8 @@ func init() {
 	}
 }
 
+// Ruling: Adamic.md#control.logical-assignment-comma-void.
+// Ruling: Adamic.md#control.switch-case-scope.
 func TestSwitchCaseDeadZoneStop(test *testing.T) {
 	test.Parallel()
 	path, absolutePathError := filepath.Abs(

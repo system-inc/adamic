@@ -12,8 +12,8 @@ import (
 )
 
 // checkHeldStopRow holds one row of a held-stop list to the tree at root: its program is there, the row's hatch is
-// that program's line as the row quotes it, a language hatch's ruling is said once in documentation/rulings.md by the
-// row's opening words, wherever its row now sits, and the test the row names is in its file and the file names the
+// that program's line as the row quotes it, a language hatch's ruling is an id Adamic.md declares once, whose ruling
+// says the row's opening words, and the test the row names is in its file and the file names the
 // program, by its file name, by its directory's path from the test's own, or by that directory's last segment as a path
 // piece or a string, as a test that walks the directory does. readHeldStops reads a row's form; this reads what the
 // form points at, so a row can't name a hatch, a ruling or a test the tree doesn't hold.
@@ -34,12 +34,12 @@ func checkHeldStopRow(root string, stop heldStop) error {
 		if ruling == nil {
 			return fmt.Errorf("%s: its language hatch cites no ruling", stop.Path)
 		}
-		rulings, readError := os.ReadFile(filepath.Join(root, "documentation/rulings.md"))
+		rulings, readError := os.ReadFile(filepath.Join(root, "Adamic.md"))
 		if readError != nil {
 			return fmt.Errorf("%s: its ruling: %w", stop.Path, readError)
 		}
-		if saysOnceError := saysOnce(rulings, ruling[2]); saysOnceError != nil {
-			return fmt.Errorf("%s: its ruling, documentation/rulings.md: %w", stop.Path, saysOnceError)
+		if saysInRulingError := saysInRuling(rulings, ruling[1], ruling[2]); saysInRulingError != nil {
+			return fmt.Errorf("%s: its ruling, Adamic.md#%s: %w", stop.Path, ruling[1], saysInRulingError)
 		}
 	}
 	test := heldStopTest.FindStringSubmatch(stop.Test)
@@ -129,12 +129,32 @@ func quotesLine(source []byte, number, text string) error {
 	return nil
 }
 
-// saysOnce says text says words exactly once. A language hatch cites its ruling by line and by words, and only the
-// words are held: rulings.md grows above every row as rulings land, so a guard on the line would red each change that
-// adds a ruling, and the words still name exactly one row wherever it now sits (Language on #d358hc1).
+// saysOnce says text says words exactly once. A language hatch cites its ruling by its id and by its opening words,
+// and both are held: the id never moves as rulings land, and the words keep the hatch reading as the ruling it names
+// (Language on #d358hc1).
 func saysOnce(text []byte, words string) error {
 	if count := strings.Count(string(text), words); count != 1 {
 		return fmt.Errorf("%q is said %d times, not once", words, count)
+	}
+	return nil
+}
+
+// saysInRuling says Adamic.md declares the id's anchor once and its ruling, the text from the anchor to the next
+// ruling's anchor or the next heading, says the words.
+func saysInRuling(text []byte, id, words string) error {
+	anchor := `<a id="` + id + `"></a>`
+	if saysOnceError := saysOnce(text, anchor); saysOnceError != nil {
+		return saysOnceError
+	}
+	ruling := string(text)[strings.Index(string(text), anchor)+len(anchor):]
+	if end := strings.Index(ruling, `<a id="`); end >= 0 {
+		ruling = ruling[:end]
+	}
+	if end := strings.Index(ruling, "\n#"); end >= 0 {
+		ruling = ruling[:end]
+	}
+	if !strings.Contains(ruling, words) {
+		return fmt.Errorf("its ruling doesn't say %q", words)
 	}
 	return nil
 }
@@ -190,7 +210,7 @@ func heldStopKeyed(file string) bool {
 }
 
 // Every row's program and test file, and so its package's families tables, sit where the unit's key reads, so an edit
-// to any of them moves the key. The list and documentation/rulings.md are read whole, keyed by name. A row elsewhere
+// to any of them moves the key. The list and Adamic.md are read whole, keyed by name. A row elsewhere
 // reds here until the tools line names its place and heldStopReads mirrors it. Mutant: a row's program outside every
 // place, red.
 func TestHeldStopRowsSitWhereTheKeyReads(test *testing.T) {
@@ -200,7 +220,7 @@ func TestHeldStopRowsSitWhereTheKeyReads(test *testing.T) {
 	if readHeldStopsError != nil {
 		test.Fatal(readHeldStopsError)
 	}
-	// Reads: documentation/rulings.md
+	// Reads: Adamic.md
 	for _, stop := range list.Stops {
 		if !heldStopKeyed(stop.Path) {
 			test.Errorf(
@@ -232,8 +252,10 @@ func TestHeldStopRowCheckRefuses(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
 	for name, text := range map[string]string{
-		"corpus/walked/viewed.a":                     "interface View { x: string }\nconst base = {};\nconst viewed = base as View;\n",
-		"documentation/rulings.md":                   "# Rulings\n\n- Array writes only at an existing index.\n- Twice said.\n- Twice said.\n",
+		"corpus/walked/viewed.a": "interface View { x: string }\nconst base = {};\nconst viewed = base as View;\n",
+		"Adamic.md": "# Adamic\n\n- <a id=\"library.array-writes\"></a>Array writes " +
+			"only at an existing index.\n- <a id=\"records.own-keys-only\"></a>Twice said.\n- <a " +
+			"id=\"records.own-keys-only\"></a>Twice said.\n",
 		"go/tests/oracle/a_test.go":                  "package oracle\n\nfunc TestNames(t *testing.T) { run(\"viewed.a\") }\n",
 		"go/tests/oracle/b_test.go":                  "package oracle\n\nfunc TestWalks(t *testing.T) { walk(filepath.Join(\"corpus\", \"walked\")) }\n",
 		"go/tests/oracle/families_test.go":           "package oracle\n\nvar families = []family{\n\t{name: \"TestAgrees\", shards: 2, runner: \"runAgreesShard\", keys: paths},\n\t{\n\t\tname:    \"TestLaidOut\",\n\t\tshards:  2,\n\t\trunner:  \"runLaidOutShard\",\n\t\tkeys:    paths,\n\t\tsolo:    []string{\"walked/viewed.a\"},\n\t},\n\t{\n\t\tname:   \"TestUnrun\",\n\t\tshards: 2,\n\t\tsolo:   []string{\"walked/viewed.a\"},\n\t},\n\t{name: \"TestNext\", shards: 2, runner: \"runLaidOutShard\", keys: paths},\n}\n",
@@ -260,12 +282,8 @@ func TestHeldStopRowCheckRefuses(test *testing.T) {
 		"a family whose runner walks its directory": row(cast, "go/tests/oracle/e_test.go: TestAgrees"),
 		"a family laid out a field to a line":       row(cast, "go/tests/oracle/e_test.go: TestLaidOut"),
 		"a test walking its directory":              row(cast, "go/tests/oracle/b_test.go: TestWalks"),
-		"a language hatch whose ruling has moved": row(
-			`language (documentation/rulings.md:1, "Array writes only at"), line 3: const viewed = base as View;`,
-			"go/tests/oracle/a_test.go: TestNames",
-		),
 		"a language hatch": row(
-			`language (documentation/rulings.md:3, "Array writes only at"), line 3: const viewed = base as View;`,
+			`language (Adamic.md#library.array-writes, "Array writes only at"), line 3: const viewed = base as View;`,
 			"go/tests/oracle/a_test.go: TestNames",
 		),
 	} {
@@ -285,11 +303,21 @@ func TestHeldStopRowCheckRefuses(test *testing.T) {
 			"go/tests/oracle/a_test.go: TestNames",
 		),
 		"a ruling whose words aren't said": row(
-			`language (documentation/rulings.md:3, "Array writes past the end"), line 3: const viewed = base as View;`,
+			`language (Adamic.md#library.array-writes, "Array writes past the end"), line 3: const viewed = base as `+
+				`View;`,
 			"go/tests/oracle/a_test.go: TestNames",
 		),
-		"a ruling whose words are said twice": row(
-			`language (documentation/rulings.md:4, "Twice said"), line 3: const viewed = base as View;`,
+		"a ruling whose words are another ruling's": row(
+			`language (Adamic.md#library.array-writes, "Twice said"), line 3: const viewed = base as View;`,
+			"go/tests/oracle/a_test.go: TestNames",
+		),
+		"a ruling whose id is declared twice": row(
+			`language (Adamic.md#records.own-keys-only, "Twice said"), line 3: const viewed = base as View;`,
+			"go/tests/oracle/a_test.go: TestNames",
+		),
+		"a ruling whose id isn't declared": row(
+			`language (Adamic.md#casts.union-member-downcast, "Array writes only at"), line 3: const viewed = base `+
+				`as View;`,
 			"go/tests/oracle/a_test.go: TestNames",
 		),
 		"a test func the file lacks":         row(cast, "go/tests/oracle/a_test.go: TestWalks"),

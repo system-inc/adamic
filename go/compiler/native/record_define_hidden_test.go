@@ -32,6 +32,7 @@ func recordDefineHiddenSource(test *testing.T) string {
 	return string(source)
 }
 
+// Ruling: Adamic.md#shapes.record-define-property.
 func TestRecordDefineHiddenAgainstNode(test *testing.T) {
 	test.Parallel()
 	graphCompilerWitness(test, recordDefineHiddenSource(test), nil)
@@ -55,6 +56,7 @@ Object.defineProperty(hidden, 'visible', { enumerable: false, writable: false, v
 console.log(` + "`${String(hidden.visible)} ${String(Object.keys(hidden).length)}`" + `);
 `
 
+// Ruling: Adamic.md#shapes.record-define-property.
 func TestRecordDefineHiddenBesideEntriesRecords(test *testing.T) {
 	test.Parallel()
 	graphCompilerWitness(test, recordHiddenBesideEntries, nil)
@@ -251,6 +253,7 @@ func TestRecordDefineHiddenAcrossModulesAgainstNode(test *testing.T) {
 
 // A record write or delete is checked only when its key may be hidden: one known only as it runs, or a literal
 // a define names. A literal no define names emits the bare call, and without a define nothing is checked.
+// Ruling: Adamic.md#shapes.record-define-property.
 func TestRecordWriteChecksFollowHiddenKeys(test *testing.T) {
 	test.Parallel()
 	const writes = `const r: Record<string, number> = {};

@@ -11,7 +11,7 @@ import (
 
 // maximumGenericDepth is how many instantiations of generic functions may be lowered inside one
 // another. Ordinary programs nest a few; a function that calls itself with an ever larger type
-// (polymorphic recursion) would instantiate without end, and 0.1 refuses it (documentation/0.1.md).
+// (polymorphic recursion) would instantiate without end, and 0.1 refuses it (Adamic.md).
 const maximumGenericDepth = 32
 
 // instantiateFunction lowers a generic module function for the type arguments of one call, once per
@@ -341,8 +341,8 @@ func (lowering *lowering) binderInAnonymousProperty(target *checker.Signature, b
 // depth through unions, a reference's type arguments and an anonymous type's call signatures:
 // callback: (element: T, index: number) => U | undefined. A resolved undefined or void absorbs the
 // binder's own member there (U | undefined given void is void), so inference reads nothing back, though the
-// checker's mapper holds the binding (#hm6sc4z, rulings.md row 68). A binder beside a non-nullish member,
-// combine's T | T[] | undefined, isn't one. Each type is walked once.
+// checker's mapper holds the binding (#hm6sc4z, Adamic.md#nullability.nullable-type-parameter). A binder beside a
+// non-nullish member, combine's T | T[] | undefined, isn't one. Each type is walked once.
 func (lowering *lowering) binderBesideNullish(target *checker.Signature, binder *checker.Type) bool {
 	visited := map[*checker.Type]bool{}
 	var holds func(proven *checker.Type) bool

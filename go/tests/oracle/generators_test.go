@@ -33,6 +33,7 @@ import (
 // extra one is a real leak or a real use after free.
 //
 // Each fixture's mutant is recorded beside it, in testdata/generators/mutants.md.
+// Ruling: Adamic.md#concurrency.unbuilt-generator-functions.
 func TestGeneratorsAgreeWithNode(test *testing.T) {
 	test.Parallel()
 	directory := "go/tests/oracle/testdata/generators"

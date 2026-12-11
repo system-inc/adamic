@@ -18,6 +18,7 @@ import (
 // declares (c1). (i1, a function written there, stops on an unrelated not yet first, so it isn't pinned.)
 // Mutant: inNarrowedWriteGap's stop dropped, and every write here lowers; i3 then faults under the
 // sanitizers or prints other than Node's text1, which the failure below shows beside Node's.
+// Ruling: Adamic.md#narrowing.in-added-key-write.
 func TestInNarrowedWritesArePinned(test *testing.T) {
 	test.Parallel()
 	directory := "go/tests/oracle/testdata/in_narrowed_write"

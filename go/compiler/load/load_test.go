@@ -111,6 +111,7 @@ func TestATypeErrorFailsTheLoad(test *testing.T) {
 
 // Each of these compiles under plain strict and must not under Adamic's options, so each one proves
 // its option is really on.
+// Ruling: Adamic.md#nullability.stricter-checker-options.
 func TestAdamicOptionsAreOn(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct {
@@ -222,7 +223,7 @@ func TestLoadRefusesWhatIsNotAdamic(test *testing.T) {
 	}
 }
 
-// Every program in documentation/0.1.md typechecks under stage 0, as each did under tsc 6.0.3. The five
+// Every program in Adamic.md typechecks under stage 0, as each did under tsc 6.0.3. The five
 // refusals load too: they're valid TypeScript, and refusing them is cohere:adamic's job, not the
 // checker's.
 func TestTheProgramsInTheSpecLoad(test *testing.T) {

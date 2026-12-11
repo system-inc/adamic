@@ -20,6 +20,7 @@ import (
 // Mutants: memberLiteralSlotWidened returning no widening lowers the five object-literal forms
 // (plain.ts among them, Language's n09); literalUpdateSlot returning nil lowers compound and
 // increment.
+// Ruling: Adamic.md#enums.tag-layout-proof.
 func TestEnumLiteralSlotsAreRefused(test *testing.T) {
 	test.Parallel()
 	directory := "go/tests/oracle/testdata/enum_literal_slot_refused"

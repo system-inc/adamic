@@ -27,6 +27,7 @@ func init() {
 
 // These mutants must compile and finish without a sanitizer finding. Only independent Node
 // output comparison can kill them; a clang diagnostic is not evidence for enum semantics.
+// Ruling: Adamic.md#enums.constant-enums.
 func TestEnumSemanticMutants(test *testing.T) {
 	test.Parallel()
 	for _, family := range []string{

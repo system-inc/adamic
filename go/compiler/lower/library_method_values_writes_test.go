@@ -16,6 +16,7 @@ import (
 // which sanitized native read as a string and died on a null load under UBSan where Node throws. unshift
 // has no adapter and stays NotYet. Mutant: delayedArrayWritesFit answering nil, under which push, fill,
 // splice and concat lower again, and k10 dies natively under UBSan.
+// Ruling: Adamic.md#classes.delayed-array-writes.
 func TestDelayedArrayWritesMustFitTheElements(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source, want string }{
@@ -78,6 +79,7 @@ console.log(String((array[0] ?? "").length));`, "delayed Array.prototype.unshift
 // the string array's end (heap-buffer-overflow under ASan), and a void function pushed where a function
 // returning unknown is read is void widening. Mutant: refuseInSlot skipped for delayed writes, under which
 // g1 lowers and dies natively.
+// Ruling: Adamic.md#classes.delayed-array-writes.
 func TestDelayedArrayWritesGetTheSlotCheck(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source, want string }{
@@ -129,6 +131,7 @@ console.log(String(fs.length));`, "a void-returning function at the argument sit
 // type as tsc would carry it. Mutants: slotType ignoring the slot a caller set, under which h7 lowers and
 // dies natively; and carriedSlot carrying nothing to a literal's property, under which the literal's view
 // lowers; and keepSlot not called, under which the node host object and the tuple lower.
+// Ruling: Adamic.md#classes.delayed-array-writes.
 func TestDelayedArrayWritesAreJudgedAsTheirDirectTwins(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, declarations, delayed, direct string }{
@@ -250,6 +253,7 @@ func stoppedFor(sourceError error) string {
 // doesn't model and so fails closed on), and a function written in place, whose parameters lib's any
 // typed, stay NotYet. Mutant: carriedSlot letting an unlisted parent kind go, under which the await's
 // operand reaches the registry against nothing and isn't stopped there.
+// Ruling: Adamic.md#classes.delayed-array-writes.
 func TestDelayedArrayWritesTheRegistryAdmits(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source string }{
@@ -316,6 +320,7 @@ console.log(String(handlers.length));`,
 }
 
 // Writes of the receiver's own element type still lower and agree with Node, through call and apply.
+// Ruling: Adamic.md#classes.delayed-array-writes.
 func TestDelayedArrayWritesOfTheElementsLower(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source string }{
@@ -343,6 +348,7 @@ func TestDelayedArrayWritesOfTheElementsLower(test *testing.T) {
 // read from libraryMethodCall's own Array.prototype switch, so a name added there without a class is a
 // failure here and not an unchecked write (Compiler's change on c8f64485). Mutant: a name dropped from
 // delayedArrayReaders, which this reports, and which the switch's default then makes NotYet.
+// Ruling: Adamic.md#classes.delayed-array-writes.
 func TestDelayedArrayMethodsAreClassified(test *testing.T) {
 	test.Parallel()
 	file, parseFileError := parser.ParseFile(token.NewFileSet(), "lowering_library_method_values.go", nil, 0)

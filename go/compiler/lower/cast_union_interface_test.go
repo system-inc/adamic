@@ -10,9 +10,9 @@ import (
 
 // A represented union cast to one interface that only overlaps it (#b5w3ycg 2d, overlapTarget): tsc's
 // DeclarationDiagnosticProducing as NamedDeclaration. Its claim is a shape, so it lowers in .ts to a checked view
-// of the interface with no test at the cast (Adamic's ruling under rulings.md:18): no CheckedCast and no cast
-// message, whatever the members' tags. Language's width roads (a value of the member the interface doesn't name,
-// holding the interface's field anyway) type-check and lower the same way.
+// of the interface with no test at the cast (Adamic's ruling under Adamic.md#casts.untagged-interface-view): no
+// CheckedCast and no cast message, whatever the members' tags. Language's width roads (a value of the member the
+// interface doesn't name, holding the interface's field anyway) type-check and lower the same way.
 func TestUnionToInterfaceCastLowers(test *testing.T) {
 	test.Parallel()
 	members := "enum K { A = 1, B = 2, C = 3, D = 4 } interface Named { readonly name: string } interface A extends Named { readonly kind: K.A } interface B extends Named { readonly kind: K.B; readonly b: number } interface C extends Named { readonly kind: K.C } interface D { readonly kind: K.D; readonly d: number } type U = A | B | C | D; "

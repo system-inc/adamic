@@ -12,6 +12,7 @@ import (
 	"testing"
 )
 
+// Ruling: Adamic.md#casts.untagged-interface-view.
 func TestCheckedViewUntaggedSourceDispatch(test *testing.T) {
 	test.Parallel()
 	path, absolutePathError := filepath.Abs(
@@ -275,6 +276,7 @@ func TestCheckedViewUntaggedRecursive(test *testing.T) {
 // (#q97a1rr); its .ts twin keeps the cast a checked view and stays NotYet at the array. Since V3 (#6wfvfhm) each
 // element type has a contract, and since #qcgeh5t a union of two array types whose arms share their slots has a
 // representation, so the stop is the index read through the view, which V3 doesn't check for a union of arrays.
+// Ruling: Adamic.md#casts.array-membership-in-views.
 func TestCheckedViewUntaggedArrayPending(test *testing.T) {
 	test.Parallel()
 	for _, variant := range []string{"good", "wrong", "nested", "empty", "mixed"} {

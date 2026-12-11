@@ -61,6 +61,7 @@ func typeScriptTwin(test *testing.T, path string) string {
 // all of which the target's tag allows. Each was never a View, and Node prints count NaN. Each
 // program's whole diagnostic is pinned in its .refused file. Mutant: the vacuous test admitted again
 // (interfaceCast checking the tag as it did before #q97a1rr) lowers both.
+// Ruling: Adamic.md#casts.a-file-checked-downcast.
 func TestVacuousDowncastsAreRefused(test *testing.T) {
 	test.Parallel()
 	directory := "go/tests/oracle/testdata/vacuous_downcast_refused"

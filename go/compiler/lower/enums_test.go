@@ -12,6 +12,8 @@ import (
 	"github.com/system-inc/adamic/go/compiler/load"
 )
 
+// Ruling: Adamic.md#enums.typeof-enum-view.
+// Ruling: Adamic.md#enums.exact-enum-objects.
 func TestEnumSlotViews(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source string }{
@@ -128,6 +130,7 @@ func TestEnumSlotViews(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#control.exhaustive-union-switch.
 func TestEnumSwitchExhaustiveness(test *testing.T) {
 	test.Parallel()
 	for _, source := range []string{
@@ -150,6 +153,8 @@ func TestEnumSwitchExhaustiveness(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#enums.refused-member-names.
+// Ruling: Adamic.md#enums.unbuilt-enum-forms.
 func TestEnumLimitsStayLoud(test *testing.T) {
 	test.Parallel()
 	for _, source := range []string{
@@ -185,6 +190,8 @@ func TestEnumLimitsStayLoud(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#enums.constant-enums.
+// Ruling: Adamic.md#enums.const-enum-object.
 func TestConstEnumErasesRuntimeObject(test *testing.T) {
 	test.Parallel()
 	// Behavior cannot observe an unused const-enum runtime allocation.

@@ -7,8 +7,8 @@ import (
 
 // A binder held beside only undefined, null or void, callback: () => T | undefined, is absorbed when the call
 // gives it undefined, so inference reads nothing back; the checker's mapper holds it, and the instance is
-// lowered with it (binderBesideNullish, #hm6sc4z, rulings.md row 68). Each row agrees with Node on the
-// JavaScript backend and natively under the sanitizers: an explicit undefined, a callback returning only
+// lowered with it (binderBesideNullish, #hm6sc4z, Adamic.md#nullability.nullable-type-parameter). Each row agrees with
+// Node on the JavaScript backend and natively under the sanitizers: an explicit undefined, a callback returning only
 // undefined, and tsc's forEach shape with one. Mutant: the gate answering false, and every row stops at main's
 // 'a function returning T | undefined'.
 func TestNullishBinderIsReadFromTheMapper(test *testing.T) {

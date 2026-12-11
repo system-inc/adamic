@@ -162,10 +162,11 @@ func TestUnbrandedOnlyPhantomExtensions(test *testing.T) {
 const sortedValue = brandMintPrelude + "const sorted = [1, 2, 3] as unknown as SortedArray<number>;\n"
 const markedValue = "interface Marked<T> extends Array<T> { __marked: undefined; }\nconst marked = [1, 2] as unknown as Marked<number>;\n"
 
-// Every road rulings.md:31 names that observes a brand member's presence is refused at its node, on the
-// brand, before lowering reads the value as its base (lowering_phantom_array_presence.go). b09's union `in` is
+// Every road Adamic.md#casts.array-brand-presence names that observes a brand member's presence is refused at its node,
+// on the brand, before lowering reads the value as its base (lowering_phantom_array_presence.go). b09's union `in` is
 // refused by this rule, naming the brand, not by inProperty's union refusal. Mutants, each road's clause
 // removed in turn (unbranded.mutants.md): its rows here go red.
+// Ruling: Adamic.md#casts.array-brand-presence.
 func TestUnbrandedPresenceIsRefused(test *testing.T) {
 	test.Parallel()
 	const sortedMember = "an observation of SortedArray<number>'s phantom member  __sortedArrayBrand"
@@ -284,6 +285,7 @@ func TestUnbrandedPresenceIsRefused(test *testing.T) {
 // What observes no brand member is left to lowering as it was: a literal key the brand doesn't add, an
 // array spread, which iterates elements, and a write at a number. Mutants: each road's key rule widened
 // to refuse every key; its control here goes red.
+// Ruling: Adamic.md#casts.array-brand-presence.
 func TestUnbrandedPresenceControls(test *testing.T) {
 	test.Parallel()
 	for _, row := range []struct{ name, source string }{
@@ -303,7 +305,7 @@ func TestUnbrandedPresenceControls(test *testing.T) {
 	}
 }
 
-// A brand still typed void fails closed under the void-container rule (rulings.md, Oct 29), so unbranded
+// A brand still typed void fails closed under the void-container rule (Adamic.md, Oct 29), so unbranded
 // keeps it as it is and it never gains its base's layout: by length alone it stops NotYet at its value, as
 // every branded array did before #gb0fqaa, and a read of its elements is the void-container rule's
 // refusal. Neither lowers whole. Mutant: unbranded's void guard removed; the length row lowers.
@@ -377,9 +379,10 @@ func TestUnbrandedCastSeesTheBrand(test *testing.T) {
 	}
 }
 
-// Roads rulings.md:31 names that rule 450 doesn't refuse, because each already stops at a later rule, held
-// here so the head that lifts one of those stops meets this test first (Language's attack on #gb0fqaa). Each
+// Roads Adamic.md#casts.array-brand-presence names that rule 450 doesn't refuse, because each already stops at a later
+// rule, held here so the head that lifts one of those stops meets this test first (Language's attack on #gb0fqaa). Each
 // row must not lower; its present stop is pinned by its words.
+// Ruling: Adamic.md#casts.array-brand-presence.
 func TestUnbrandedPresenceHeldElsewhere(test *testing.T) {
 	test.Parallel()
 	for _, row := range []struct{ name, source, want string }{

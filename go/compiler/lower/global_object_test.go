@@ -24,6 +24,7 @@ import (
 // spelling of the receiver. Mutant (h), go/tests/oracle/testdata/host_bindings/mutants.md: an initializer
 // admitted, so a widening to object carries the global object past this stop, and the object-view rows
 // stop elsewhere. Mutant (i): no result judged, and the valueOf rows stop elsewhere.
+// Ruling: Adamic.md#modules.host-bindings.
 func TestGlobalObjectAsAValueIsNotYet(test *testing.T) {
 	test.Parallel()
 	const stop = "stage 0 can't lower the global object as a value (only a property read's or member call's receiver is admitted) yet"
@@ -196,6 +197,7 @@ func TestGlobalObjectAsAValueIsNotYet(test *testing.T) {
 // of the object, or of its valueOf(), compared with a literal string, which lowering still reaches as
 // "reading globalThis". A member whose result is a string (toString) isn't a result the global object
 // could be, and keeps its stop too.
+// Ruling: Adamic.md#modules.host-bindings.
 func TestGlobalObjectAsAReceiverIsAdmitted(test *testing.T) {
 	test.Parallel()
 	test.Run("global.gc read and called", func(test *testing.T) {
@@ -270,6 +272,7 @@ func loadedOrLowered(test *testing.T, modules map[string]string) error {
 // row (whose declaration is core.ts's declare const, matched by symbol); its reads stop today on rules
 // unrelated to the row, a method's presence test and a namespace object as a value, pinned at their text
 // so lifting either is seen here. A checker error's first line is pinned; TS7053 adds a second.
+// Ruling: Adamic.md#modules.host-bindings.
 func TestGlobalObjectReceiverReadsOfAHostBinding(test *testing.T) {
 	test.Parallel()
 	const performance = profilerDeclaration +
@@ -324,6 +327,7 @@ func TestGlobalObjectReceiverReadsOfAHostBinding(test *testing.T) {
 // row's TS2322 shows, and lowering stops it as this outside a method. ThisKeyword still isn't among the
 // kinds the global object's rule skips: a this parameter may be typeof globalThis, and install's is, so
 // Reflect.set(this, ...) stops there as the global object as a value.
+// Ruling: Adamic.md#modules.host-bindings.
 func TestGlobalObjectTopLevelThis(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, main, want string }{

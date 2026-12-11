@@ -1,4 +1,4 @@
-// rulings.md:72's second slice (#0b9xqhh), containers: a Source[] goes into a readonly Target[] parameter, so
+// Adamic.md#shapes.optional-widening-end-state's second slice (#0b9xqhh), containers: a Source[] goes into a readonly Target[] parameter, so
 // the element pair is viewed, registered at Target as any viewed pair is, and each element's fields are read
 // through Target, checked, after a for...of hands it out. The absent label reads undefined and a present one
 // its string, as on Node.

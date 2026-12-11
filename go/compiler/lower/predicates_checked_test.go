@@ -22,6 +22,7 @@ import (
 // opts into checked admission; the identical .a lying bodies remain refused. false's
 // empty branches read nothing, so its lying false side is unobservable and it agrees
 // with Node; false_read's else reads the value, so its false side stops (#39wtqdj).
+// Ruling: Adamic.md#narrowing.checked-predicate.
 func TestCheckedPredicateBranches(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, nodeOut, checkedOut, branch string }{
@@ -172,6 +173,7 @@ func TestCheckedPredicatePendingContracts(test *testing.T) {
 
 // Checked .ts copies that must stop as NotYet at the call, each beside the Node output of its
 // stored .a witness.
+// Ruling: Adamic.md#narrowing.false-direction-forms.
 func TestCheckedPredicateUnreadShapesArePending(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, nodeOut, what, where string }{

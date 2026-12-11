@@ -96,9 +96,9 @@ func TestNarrowedUnionMemberCheck(test *testing.T) {
 
 // Ambiguous object tags need a stronger IR predicate before they can be cast safely. An object arm whose index holds
 // unknown declares no required property that rules an array out, and its values admit a function, so neither arm rule
-// (rulings.md:260 and its amendment of Nov 26) puts it in the array brand's domain, and the narrowed read stops. Its
-// twin over `{ [key: string]: number }` was pinned here refused until that amendment admitted it, and now agrees in
-// TestArrayPredicateIndexArmAgrees; a Map arm agrees too (TestArrayPredicateArmsAgree).
+// (Adamic.md#enums.array-is-array-axiom and its amendment of Nov 26) puts it in the array brand's domain, and the
+// narrowed read stops. Its twin over `{ [key: string]: number }` was pinned here refused until that amendment admitted
+// it, and now agrees in TestArrayPredicateIndexArmAgrees; a Map arm agrees too (TestArrayPredicateArmsAgree).
 func TestNarrowedUnionObjectTagRefusal(test *testing.T) {
 	test.Parallel()
 	path, absolutePathError := filepath.Abs(

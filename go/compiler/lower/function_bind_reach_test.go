@@ -23,6 +23,7 @@ import (
 // no function is stored under f and admits the bind; it must not turn this unknown into a known
 // allocation-flow answer. The setter probe also stays unknown: its write must keep the
 // two-parameter function in the conservative bind count.
+// Ruling: Adamic.md#functions.bind-parameter-count.
 func TestBoundValueReach(test *testing.T) {
 	var mutex sync.Mutex
 	heard := []string{}

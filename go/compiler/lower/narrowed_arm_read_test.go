@@ -28,6 +28,7 @@ const narrowedArmRead = "console.log(String(flow.v.length));\n"
 // the read, and .ts reads through a checked view of the declared type, so each stale read here stops on release
 // native, sanitized native and the JavaScript backend (`STOP`), or the view's own not yet stands where it can't hold
 // a mutable array field (map-as-array). A scalar arm, an enum member or a literal key, keeps 3350's not yet in both.
+// Ruling: Adamic.md#narrowing.read-after-writing-call.
 func TestNarrowedArmReadOfACallWrittenLetIsNotYet(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source, where, what, want string }{
@@ -189,6 +190,7 @@ console.log(values[key]);
 	}
 }
 
+// Ruling: Adamic.md#narrowing.read-after-writing-call.
 func TestNarrowedArmReadOfAnUnwrittenLetLowers(test *testing.T) {
 	test.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
@@ -205,6 +207,7 @@ func TestNarrowedArmReadOfAnUnwrittenLetLowers(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#narrowing.read-after-writing-call.
 func TestNarrowedArmReadOfCallWrittenScalarAgrees(test *testing.T) {
 	test.Parallel()
 	lowersAndAgreesWithNode(test, `enum E { A, B }
@@ -215,6 +218,7 @@ console.log(String(value));
 `)
 }
 
+// Ruling: Adamic.md#narrowing.read-after-writing-call.
 func TestNarrowedArmReadWithNoInterveningCallLowers(test *testing.T) {
 	test.Parallel()
 	const source = narrowedArmTagged + `function run(start: N): number {
@@ -235,6 +239,7 @@ console.log(String(run(makeL())));
 
 // The former over-refusal lowers because makeL completes before it writes flow.
 // The writer's call to makeU stays in the uncalled closure.
+// Ruling: Adamic.md#narrowing.read-after-writing-call.
 func TestNarrowedArmReadWithUncalledClosureLowers(test *testing.T) {
 	test.Parallel()
 	const source = narrowedArmString + "const replace = (): void => { flow = makeU(); };\n" + narrowedArmRead
@@ -258,6 +263,7 @@ if (!seen) console.log("no"); else console.log("yes");
 	}
 }
 
+// Ruling: Adamic.md#narrowing.read-after-writing-call.
 func TestNarrowedArmReadThatOnlyStripsUndefinedAgrees(test *testing.T) {
 	test.Parallel()
 	const source = `class Box { n: number = 1; }

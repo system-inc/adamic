@@ -6,6 +6,7 @@ import (
 	"testing"
 )
 
+// Ruling: Adamic.md#narrowing.proven-predicates.
 func TestUnprovenPredicateReturnsAreRefused(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source, reason string }{
@@ -133,6 +134,7 @@ func TestUnprovenPredicateReturnsAreRefused(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#narrowing.proven-predicates.
 func TestPredicateBodiesAreProven(test *testing.T) {
 	test.Parallel()
 	for _, source := range []string{

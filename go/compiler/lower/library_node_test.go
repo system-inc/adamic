@@ -11,6 +11,7 @@ import (
 	"testing"
 )
 
+// Ruling: Adamic.md#modules.node-surface.
 func TestNodeLibraryNamesUnimplementedMembers(test *testing.T) {
 	test.Parallel()
 	for _, one := range []struct{ source, name string }{
@@ -76,6 +77,7 @@ func TestNodeLibraryDistinguishesReceiverOwners(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#casts.union-callable-boundary.
 func TestNodeLibraryQualifiedTypeAssertion(test *testing.T) {
 	test.Parallel()
 	_, lowerSourceError := lowerSource(

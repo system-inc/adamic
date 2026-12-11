@@ -220,6 +220,8 @@ func TestInspectorDoomedMemberValueHasPanic(test *testing.T) {
 		test.Fatalf("lost trap must fail closed: %v", checkInspectorDoomedContractsError)
 	}
 }
+
+// Ruling: Adamic.md#modules.node-without-inspector.
 func TestInspectorDoomedMemberFormsNeverCall(test *testing.T) {
 	test.Parallel()
 	for _, form := range []string{
@@ -258,6 +260,8 @@ func TestInspectorDoomedMemberFormsNeverCall(test *testing.T) {
 		})
 	}
 }
+
+// Ruling: Adamic.md#modules.node-without-inspector.
 func TestInspectorDoomedEnableMeterSites(test *testing.T) {
 	test.Parallel()
 	prefix := "import 'node:process';\nfunction scope():void {\n let activeSession: import('inspector').Session | 'stopping' | undefined;\n let profilePath='';\n"
@@ -357,6 +361,7 @@ func TestInspectorDoomedDormantGenericsHaveNoObligation(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#modules.node-without-inspector.
 func TestInspectorDoomedBuiltNodesMatchCover(test *testing.T) {
 	test.Parallel()
 	lowering, file := inspectorDoomedAnalysis(test, inspectorDoomedPrelude+"session.post('Profiler.enable');")

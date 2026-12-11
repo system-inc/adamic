@@ -37,6 +37,7 @@ func init() {
 	}
 }
 
+// Ruling: Adamic.md#control.truthiness.
 func TestTypeScriptConditionsAgreeWithNode(test *testing.T) {
 	test.Parallel()
 	for _, name := range conditionRepresentations {
@@ -123,8 +124,10 @@ func TestConditionNaNMutant(test *testing.T) {
 
 // Check the independent historical row list as well as the executable reduction manifest.
 func conditionLedgerDifference(source, stdout []byte) error {
-	root := filepath.Join(repository, "documentation/verification/conditions")
-	original, readError := os.ReadFile(filepath.Join(root, "ledger-sites.json"))
+	// Reads: go/tests/oracle/testdata/conditions_ledger78_sites.json
+	// Reads: go/tests/oracle/testdata/conditions_ledger78_coverage.json
+	root := filepath.Join(repository, "go/tests/oracle/testdata")
+	original, readError := os.ReadFile(filepath.Join(root, "conditions_ledger78_sites.json"))
 	if readError != nil {
 		return readError
 	}
@@ -132,7 +135,7 @@ func conditionLedgerDifference(source, stdout []byte) error {
 	if decodeError := json.Unmarshal(original, &sites); decodeError != nil {
 		return decodeError
 	}
-	coverage, readError := os.ReadFile(filepath.Join(root, "ledger-coverage.json"))
+	coverage, readError := os.ReadFile(filepath.Join(root, "conditions_ledger78_coverage.json"))
 	if readError != nil {
 		return readError
 	}

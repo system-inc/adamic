@@ -6,6 +6,7 @@ import (
 	"testing"
 )
 
+// Ruling: Adamic.md#exceptions.uncompilable-regex.
 func TestRegExpV8Refusals(test *testing.T) {
 	test.Parallel()
 	for _, source := range []string{

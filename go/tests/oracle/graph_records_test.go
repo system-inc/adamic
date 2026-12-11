@@ -381,6 +381,7 @@ console.log(` + "`${a.name} ${Object.keys(b.r).join(',')}`" + `);
 `, ""},
 }
 
+// Ruling: Adamic.md#memory.graph-seed-writes.
 func TestGraphRecordOnACycle(test *testing.T) {
 	test.Parallel()
 	for _, graphRecordRoad := range graphRecordRoads {

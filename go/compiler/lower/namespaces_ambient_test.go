@@ -11,6 +11,7 @@ import (
 
 // Test preflight separately from unsupported host member lowering. Neither host
 // namespace has an executable body in the checked module graph.
+// Ruling: Adamic.md#modules.ambient-namespaces.
 func TestNamespaceAmbientHostInitialization(test *testing.T) {
 	test.Parallel()
 	// An executable namespace read before initialization must still be rejected.

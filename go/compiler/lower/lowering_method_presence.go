@@ -89,9 +89,9 @@ func presenceConsumer(node *ast.Node) bool {
 
 // truthinessOnly reports whether node's value, through any parentheses around it, is used only for its
 // truthiness: the test of if, while, do...while, for or ?:, the operand of !, or either operand of an &&
-// whose own value is used only so (road P, #p2n17c4: rulings.md:117 applied to one more position, Compiler
-// on Nov 13). An && tested that way tests its right for truthiness too, so its right is a presence read,
-// and the rule is recursive: if (a && b && h.m) and if (a && (b && h.m)) both qualify. typeof isn't such
+// whose own value is used only so (road P, #p2n17c4: Adamic.md#classes.method-truthiness-read applied to one more
+// position, Compiler on Nov 13). An && tested that way tests its right for truthiness too, so its right is a presence
+// read, and the rule is recursive: if (a && b && h.m) and if (a && (b && h.m)) both qualify. typeof isn't such
 // a position, since it names the && value's type, and neither is the left of an && whose value is used:
 // its falsy left is that value. So const v = flag && h.m, a return, an argument, typeof (flag && h.m) and
 // the right of || all keep the value, and stay refused.

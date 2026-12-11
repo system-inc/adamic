@@ -27,10 +27,11 @@ import (
 // for raw.child.other); the declared part of W dropped, and declared_narrower.ts's read goes unchecked.
 // structuredClone has no pin: the library Adamic checks against doesn't declare it. The six stops,
 // hazard.ts's, the two destructuring roads', road_array_element.ts's, road_closure_later.ts's and
-// road_record_made.ts's, are ruled negative witnesses (#2msw6t8, rulings.md:17) listed in
+// road_record_made.ts's, are ruled negative witnesses (#2msw6t8, Adamic.md#casts.a-file-checked-downcast) listed in
 // go/tests/admission/negative-witnesses.json, and each one's _repaired.ts twin writes through the
 // object itself with no downcast, so its reads stay unchecked and it agrees. Mutant (Loom job J-9pd5fcz):
 // the toString and valueOf name check dropped, and both road_to_primitive rows lower and stop at raw's read.
+// Ruling: Adamic.md#shapes.view-field-write.
 func TestSourceSlotCertificate(test *testing.T) {
 	test.Parallel()
 	const nullableWrite = "stage 0 can't lower writing a checked object field that may hold undefined or null"
@@ -98,7 +99,8 @@ func TestSourceSlotCertificate(test *testing.T) {
 		},
 		// child.other reads the slot's value through the binding's type, which no view checks, and was NotYet as
 		// #80cs7rz's widened read until #zpzm9ta checked it where it's made. Its stop is a ruled negative witness under
-		// rulings.md:19, and its repaired twin writes through raw, with no downcast, and agrees.
+		// Adamic.md#casts.view-checked-everywhere, and its repaired twin writes through raw, with no downcast, and
+		// agrees.
 		{
 			file:    "road_destructure_assignment.ts",
 			outcome: "stops: adamic: panic: field read failed: child.other is not initialized",

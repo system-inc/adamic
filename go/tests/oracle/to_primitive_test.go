@@ -83,6 +83,7 @@ var toPrimitiveAnswers = []struct{ file, stdout string }{
 // JoinLeave moved out of the finally to after the loop, so a throw leaves the array on the stack and
 // arrays_acyclic.a's join after it is ""; and the scalar test dropped, which
 // TestToPrimitiveStopsAlikeOnBothBackends holds: the stop fixtures join.
+// Ruling: Adamic.md#memory.unknown-typed-slot.
 func TestToPrimitiveAnswersAgreeWithNode(test *testing.T) {
 	test.Parallel()
 	for _, probe := range toPrimitiveAnswers {
@@ -152,6 +153,7 @@ var toPrimitiveLooseStops = []struct{ file, at, what string }{
 
 // TestToPrimitiveCyclesStopUntilTheLink holds each of toPrimitiveLooseStops to its stop: a NotYet at its
 // position, in the stop's own words.
+// Ruling: Adamic.md#memory.unknown-typed-slot.
 func TestToPrimitiveCyclesStopUntilTheLink(test *testing.T) {
 	test.Parallel()
 	for _, pin := range toPrimitiveLooseStops {

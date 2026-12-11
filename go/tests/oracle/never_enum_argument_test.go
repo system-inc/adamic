@@ -144,7 +144,8 @@ func TestNeverEnumArgumentTrapsBeforeTheCall(test *testing.T) {
 // enumNeverReadGap), and an argument that is no never read at all (not_a_read).
 func TestNeverEnumArgumentStops(test *testing.T) {
 	test.Parallel()
-	const condition = "a call whose argument for a never parameter isn't a rulings.md:76 never read"
+	const condition = "a call whose argument for a never parameter isn't an Adamic.md#shapes.never-value-trap never " +
+		"read"
 	for name, location := range map[string]string{
 		"write_between": "20:24",
 		"not_a_read":    "9:13",

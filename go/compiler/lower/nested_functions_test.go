@@ -13,6 +13,7 @@ import (
 	"testing"
 )
 
+// Ruling: Adamic.md#functions.nested-declarations.
 func TestNestedFunctionGapsAreLoud(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source, want string }{
@@ -127,6 +128,7 @@ func TestNestedCapturedParametersAreOwned(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#memory.cycle-compatible-callbacks.
 func TestClosedFrameInputRejectsMutation(test *testing.T) {
 	test.Parallel()
 	// Behavior cannot observe the closed-frame ownership proof or its invalidation.
@@ -205,6 +207,7 @@ func TestNestedCallbackCycleIsRefused(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#functions.nested-overload-signatures.
 func TestNestedBodylessDeclarationsAreLoud(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct {

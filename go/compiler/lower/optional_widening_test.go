@@ -11,6 +11,7 @@ import (
 	"github.com/system-inc/adamic/go/compiler/load"
 )
 
+// Ruling: Adamic.md#shapes.optional-widening.
 func TestOptionalWideningRefused(test *testing.T) {
 	test.Parallel()
 	paths, globError := filepath.Glob("testdata/optional_widening/*.a")

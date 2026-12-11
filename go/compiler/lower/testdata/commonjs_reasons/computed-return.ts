@@ -1,5 +1,5 @@
 // sys.ts:1619 returns what a computed require gives as the module of a ModuleImportResult. The require
-// throws before the object is built, so no member typed any reaches the return (host-any.md's
+// throws before the object is built, so no member typed any reaches the return (host_any_audit.md's
 // Modelled row). Node's globals are typed only for a program that imports a node: module.
 import 'node:process';
 type ModuleImportResult<T = {}> =

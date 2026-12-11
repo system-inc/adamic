@@ -6,6 +6,8 @@ import (
 	"testing"
 )
 
+// Ruling: Adamic.md#namespaces.namespace-as-value.
+// Ruling: Adamic.md#namespaces.private-var.
 func TestNamespaceRuledMutants(test *testing.T) {
 	test.Parallel()
 	for _, family := range []string{"live-write", "repeat-initializer", "primitive-tag"} {

@@ -37,6 +37,7 @@ func looseFixture(test *testing.T, name string) string {
 
 // TestLooseSlotStopsUnderProgramRegion holds the stop with a Program region on: its discovery lowering
 // neither gathers H nor judges (looseSlotStop), so the lowering after it is what stops g13 and l03.
+// Ruling: Adamic.md#memory.unknown-typed-slot.
 func TestLooseSlotStopsUnderProgramRegion(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{"g13_self_unknown", "l03_two_hops"} {
@@ -60,6 +61,7 @@ func TestLooseSlotStopsUnderProgramRegion(test *testing.T) {
 // enters the loose slot: k17, a captured unknown whose closure is stored in a declared field, and k18, a
 // cycle entering an unknown field by an initializer and closing at a declared field. They were the
 // declared arm's reason to be, and the entry arm holds both.
+// Ruling: Adamic.md#memory.unknown-typed-slot.
 func TestLooseSlotStopsK17AndK18(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{"k17_captured_unknown", "k18_entry_then_declared"} {

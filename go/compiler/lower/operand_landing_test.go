@@ -6,9 +6,10 @@ import (
 	"testing"
 )
 
-// Adamic's ruling on #r11wppy (applying #7n03qzg, rulings.md:71 and :93): an operand of ||, ?? or ?: is
-// judged where the expression lands (operandLanding). A declared slot judges it against the slot's type, a
-// spread or a for...of judges it as a read, and anything else keeps the operator's implied type.
+// Adamic's ruling on #r11wppy (applying #7n03qzg, Adamic.md#shapes.optional-widening and
+// Adamic.md#classes.mutable-location-invariance): an operand of ||, ?? or ?: is judged where the expression lands
+// (operandLanding). A declared slot judges it against the slot's type, a spread or a for...of judges it as a read, and
+// anything else keeps the operator's implied type.
 
 // operandLandingInvariant is the words refuseWidening refuses a mutable widening in, after the position.
 func operandLandingInvariant(own, seen, write, read string) string {

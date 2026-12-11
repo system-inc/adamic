@@ -3,7 +3,7 @@
 //
 // Genesis's first pattern (#ewgwjk2): a closed union over a fixed table, where a missing case is a
 // compile-time error. The idiom is a switch with no default in a function whose declared result
-// excludes undefined: tsc proves the end unreachable, so nothing reads a never (rulings.md:76).
+// excludes undefined: tsc proves the end unreachable, so nothing reads a never (Adamic.md#shapes.never-value-trap).
 // Removing one codon, its case and its return, fails tsc (TS2366) and so this case.
 type Base = "A" | "C" | "G" | "T";
 // A nucleotide ambiguity code is its own type, never a fifth Base.

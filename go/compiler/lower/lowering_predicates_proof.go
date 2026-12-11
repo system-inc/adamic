@@ -255,8 +255,8 @@ func predicateCombine(left, right predicateTruth, and bool) predicateTruth {
 	return result
 }
 
-// predicateTagDomainRefusal is rulings.md:142 as amended (Adamic, #s8gy89r, Nov 21; #tvw1zkp): in .a a
-// predicate whose body tests the tag proves its target's layout only over a parameter type closed by
+// predicateTagDomainRefusal is Adamic.md#narrowing.proven-predicates as amended (Adamic, #s8gy89r, Nov 21; #tvw1zkp):
+// in .a a predicate whose body tests the tag proves its target's layout only over a parameter type closed by
 // construction. A member of declared whose field can hold any number, a supertype such as Base with
 // kind: K, can carry any kind with its own layout, so a tag test over it proves the tag and never the
 // layout. It proves the layout only where the closed-kind rule closes that member (closedKinds) and every
@@ -294,7 +294,7 @@ func (lowering *lowering) predicateTagDomainRefusal(
 			holds +
 			": " +
 			why +
-			" (rulings.md:142)"
+			" (Adamic.md#narrowing.proven-predicates)"
 		return &Refused{
 			Where: lowering.program.Where(node),
 			What:  "a type predicate whose return is not proven (" + reason + ")",

@@ -173,6 +173,7 @@ function bad(values: readonly string[], makeKey: (value: string) => string | und
 // and the mapper parameter written. Since #4czdn4q bad's body lowers before any call to it, and in some rows
 // another rule stops there first, so each row reads the census's verdict on overload 1 (overloadVerdictOf),
 // and the program still stops.
+// Ruling: Adamic.md#classes.overload-result-certificate.
 func TestOverloadCertificateMapNegativesStayRefused(test *testing.T) {
 	test.Parallel()
 	const observe = "console.log(`expected string, got ${typeof actual}`);\n"
@@ -311,6 +312,7 @@ const actual = bad([0], v => "a", undefined).get("a");
 // there, inferTypes' union arm asking a number to fit a string, so the instance's result isn't read at all.
 // Mutant: the storage condition dropped, and every row stops elsewhere, inside the instance, where no Map
 // of a union lowers.
+// Ruling: Adamic.md#classes.overload-result-certificate.
 func TestOverloadCertificateMapInstanceStorage(test *testing.T) {
 	test.Parallel()
 	show := "function show(entries: Map<string, string>): void {\n    for (const [key, value] of entries) {\n        console.log(`${key}=${value.toUpperCase()}`);\n    }\n}\nconst numbers: number[] = [1, 2, 3];\n"
@@ -353,6 +355,7 @@ func TestOverloadCertificateMapInstanceStorage(test *testing.T) {
 // optional, so both run and both are judged. None is refused at its declaration. Whether the calls lower
 // past it is the call's own question (the implementation's Map<string, string | number> in another
 // representation than an overload's), logged.
+// Ruling: Adamic.md#classes.overload-result-certificate.
 func TestOverloadCertificateMapIdentityDefaultAccepted(test *testing.T) {
 	test.Parallel()
 	source := overloadCertificateIdentity +
@@ -402,6 +405,7 @@ func TestOverloadCertificateMapPrototypeRewriteStaysRefused(test *testing.T) {
 // gate's words, and whether it lowers past the gate is that road's own question, logged; a comma callee
 // or a spread argument is NotYet at the call in the gate's words, naming its form. Mutant: the gate
 // answering true for every call, and the comma and spread rows go red.
+// Ruling: Adamic.md#classes.overload-result-certificate.
 func TestOverloadCertificateMapGate(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct {

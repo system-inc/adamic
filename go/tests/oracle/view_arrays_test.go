@@ -37,6 +37,7 @@ var elementStopWords = map[string]string{
 	"record-slot-undefined-lie": "adamic: panic: element read failed: opts.lib[1] is not a string; expected string, found undefined\n",
 }
 
+// Ruling: Adamic.md#casts.view-element-read.
 func TestViewArrays(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{

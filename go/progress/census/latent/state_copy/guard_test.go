@@ -882,9 +882,9 @@ func TestInspectorDoomedMarkersStaySnapshotOwned(test *testing.T) {
 	}
 }
 
-// A relation view's entry and its taken mark (rulings.md:72, #0b9xqhh) are snapshot-owned maps: a
-// rollback that discards the IR a lowering viewed a value in discards its taken mark with it, so the
-// post-pass refuses the entry unless a surviving lowering views it again. Carrying either into another
+// A relation view's entry and its taken mark (Adamic.md#shapes.optional-widening-end-state, #0b9xqhh) are
+// snapshot-owned maps: a rollback that discards the IR a lowering viewed a value in discards its taken mark with it, so
+// the post-pass refuses the entry unless a surviving lowering views it again. Carrying either into another
 // program's lowering would mark a view taken that its IR never made.
 func TestRelationViewsStaySnapshotOwned(test *testing.T) {
 	test.Parallel()

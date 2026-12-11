@@ -7,9 +7,10 @@ import (
 	"github.com/system-inc/adamic/go/compiler/ir"
 )
 
-// Each brand mint has its own line in the checked report, and a count (rulings.md:29, #yth65gz). An
+// Each brand mint has its own line in the checked report, and a count (Adamic.md#casts.brand-mint, #yth65gz). An
 // overload's mint says the overload whose result makes it (#z1qkw7d). Mutants: the mint lines not printed;
 // the lines and the count go missing. The overload's line printed as a cast's; its line goes missing.
+// Ruling: Adamic.md#casts.brand-mint.
 func TestExplainChecksListsBrandMints(test *testing.T) {
 	test.Parallel()
 	var output strings.Builder

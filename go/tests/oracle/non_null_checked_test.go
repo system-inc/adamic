@@ -19,6 +19,7 @@ func init() {
 	}
 }
 
+// Ruling: Adamic.md#nullability.non-null-in-ts.
 func TestCheckedNonNullTypeScript(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{"narrowed", "present", "undefined", "null", "initializer", "let_initializer"} {
@@ -143,6 +144,7 @@ func TestCheckedNonNullTypeScript(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#nullability.non-null-in-ts.
 func TestCheckedNonNullAdamicRefusal(test *testing.T) {
 	test.Parallel()
 	path, absolutePathError := filepath.Abs(

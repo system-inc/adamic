@@ -25,8 +25,8 @@ func (lowering *lowering) toStringHint(value ir.Expression) ir.Expression {
 }
 
 // toDefaultHint is value as string addition writes it, "" + value: ToPrimitive with addition's default
-// hint, then ToString (#e0cnaa9, rulings.md:200). Only an object's order differs from the string hint's:
-// valueOf before toString. A primitive is itself under either hint.
+// hint, then ToString (#e0cnaa9, Adamic.md#control.ordinary-to-primitive). Only an object's order differs from the
+// string hint's: valueOf before toString. A primitive is itself under either hint.
 func (lowering *lowering) toDefaultHint(value ir.Expression) ir.Expression {
 	return lowering.toPrimitiveCall(value, true)
 }

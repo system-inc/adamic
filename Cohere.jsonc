@@ -232,7 +232,7 @@
         },
         {
             "pattern": "go/tests/oracle/testdata/node_fs_file_date_now.a",
-            "reason": "Syntax shape is the subject: the formatter would add or remove the very token the test is about. Here the subject is `new Date` without an argument list, which documentation/rulings.md admits beside `new Date()` and names this fixture as the test of, and which the formatter prints as `new Date()` (Adamic's ruling, Dec 4, #h2c34ad). go/tests/cohere_settings/cohere_format_exclusions_test.go holds the file to that token.",
+            "reason": "Syntax shape is the subject: the formatter would add or remove the very token the test is about. Here the subject is `new Date` without an argument list, which Adamic.md#library.current-time admits beside `new Date()` and names this fixture as the test of, and which the formatter prints as `new Date()` (Adamic's ruling, Dec 4, #h2c34ad). go/tests/cohere_settings/cohere_format_exclusions_test.go holds the file to that token.",
             "kind": "Input",
             "check": "Types",
         },

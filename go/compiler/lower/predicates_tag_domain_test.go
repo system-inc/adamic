@@ -5,8 +5,8 @@ import (
 	"testing"
 )
 
-// Language's t00 to t03 (#s8gy89r, J-6ng4s5e), the pins of rulings.md:142 as amended (#tvw1zkp). Base's
-// kind is the whole enum K, and isSecond's body tests only the tag.
+// Language's t00 to t03 (#s8gy89r, J-6ng4s5e), the pins of Adamic.md#narrowing.proven-predicates as amended (#tvw1zkp).
+// Base's kind is the whole enum K, and isSecond's body tests only the tag.
 const tagDomainTypes = "enum K { A = 1, B = 2 }\ninterface Base { readonly kind: K }\ninterface First extends Base { readonly kind: K.A; readonly a: string }\ninterface Second extends Base { readonly kind: K.B; readonly b: number }\n"
 
 const tagDomainUse = "if (isSecond(v)) { console.log(String(v.b + 1)); } else { console.log('not'); }\n"
@@ -32,13 +32,14 @@ func TestTagOnlyPredicateOverAnOpenSupertypeIsRefusedInA(test *testing.T) {
 			source := tagDomainTypes + probe.source + tagDomainUse
 			_, lowerSourceAsError := lowerSourceAs(test, source, ".a")
 			if lowerSourceAsError == nil ||
-				!strings.Contains(lowerSourceAsError.Error(), "rulings.md:142") ||
+				!strings.Contains(lowerSourceAsError.Error(), "Adamic.md#narrowing.proven-predicates") ||
 				!strings.Contains(lowerSourceAsError.Error(), "over Base") ||
 				!strings.Contains(
 					lowerSourceAsError.Error(),
 					"take a closed union of the members as the parameter in place of Base",
 				) {
-				test.Fatalf(".a: want the predicate refused under rulings.md:142 over Base, got %v", lowerSourceAsError)
+				test.Fatalf(".a: want the predicate refused under Adamic.md#narrowing.proven-predicates over Base, "+
+					"got %v", lowerSourceAsError)
 			}
 			program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 			if lowerSourceAsError != nil {
@@ -105,9 +106,10 @@ func TestTagOnlyPredicateOverAConstructionClosedSupertype(test *testing.T) {
 			use+
 			"const lie: Expression = { kind: K.B, brand: undefined, enabled: true };\nconsole.log(show(lie));\n", ".a")
 		if lowerSourceAsError == nil ||
-			!strings.Contains(lowerSourceAsError.Error(), "rulings.md:142") ||
+			!strings.Contains(lowerSourceAsError.Error(), "Adamic.md#narrowing.proven-predicates") ||
 			!strings.Contains(lowerSourceAsError.Error(), "over Expression") {
-			test.Fatalf("want the predicate refused under rulings.md:142 over Expression, got %v", lowerSourceAsError)
+			test.Fatalf("want the predicate refused under Adamic.md#narrowing.proven-predicates over Expression, got "+
+				"%v", lowerSourceAsError)
 		}
 	})
 }
@@ -120,9 +122,10 @@ func TestTagOnlyPredicateOverAOneMemberEnumTagIsRefusedInA(test *testing.T) {
 	test.Parallel()
 	const source = "enum One { X = 2 }\nenum Two { Y = 3 }\ninterface Other { readonly kind: One | Two }\ninterface OtherB extends Other { readonly kind: One.X; readonly b: number }\nfunction isB(n: Other): n is OtherB { return n.kind === One.X; }\nconst o: Other = { kind: One.X };\nif (isB(o)) { console.log(String(o.b + 1)); } else { console.log('not'); }\n"
 	if _, lowerSourceAsError := lowerSourceAs(test, source, ".a"); lowerSourceAsError == nil ||
-		!strings.Contains(lowerSourceAsError.Error(), "rulings.md:142") ||
+		!strings.Contains(lowerSourceAsError.Error(), "Adamic.md#narrowing.proven-predicates") ||
 		!strings.Contains(lowerSourceAsError.Error(), "over Other, whose kind can hold any number") {
-		test.Fatalf(".a: want the predicate refused under rulings.md:142 over Other, got %v", lowerSourceAsError)
+		test.Fatalf(".a: want the predicate refused under Adamic.md#narrowing.proven-predicates over Other, got "+
+			"%v", lowerSourceAsError)
 	}
 	program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	if lowerSourceAsError != nil {

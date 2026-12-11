@@ -13,6 +13,7 @@ import (
 // (#kgngvxj). Road 2 (orderedEnumFieldName, tail family 40) keeps it: its member read runs before the unset value,
 // which both backends evaluate. Mutant: the stop no longer scoped to the numeric road (numericKey dropped from its
 // condition) stops road 2's row too, in this stop's words.
+// Ruling: Adamic.md#enums.const-member-computed-key.
 func TestEnumKeyPlaceholderFieldByRoad(test *testing.T) {
 	test.Parallel()
 	const stop = "an uninitialized object field whose computed key reads an enum member"

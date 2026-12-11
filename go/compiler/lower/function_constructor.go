@@ -172,12 +172,13 @@ const functionConstructorUnsealed = "a new of a function constructor through an 
 // no write inside the window stores, empty when the window writes every one. The fields stay as built, each
 // present from the allocation, only where every path writes every field before the object is seen and in the
 // fields' own order: then nothing looks before the writes, and Object.keys reads the layout's order, which is
-// the first-write order every path took. Otherwise every field is reserved Absent (rulings.md:73 and :78), so
-// each becomes an own key as its first write runs, in the order the writes run, as V8's do, and a slot a path
-// skipped stays absent, invisible to keys, in, spread and JSON.stringify, and stops the checked view's read
-// where Node reads undefined. A field some path skips can't keep the present placeholder: a number slot's zero
-// would read where Node reads undefined, and in and Object.keys would see it. Every field goes Absent, not only
-// the skipped one, since a present slot is an own key from the allocation, ahead of a field written before it.
+// the first-write order every path took. Otherwise every field is reserved Absent
+// (Adamic.md#shapes.optional-field-presence and Adamic.md#shapes.factory-unwritten-fields), so each becomes an own key
+// as its first write runs, in the order the writes run, as V8's do, and a slot a path skipped stays absent, invisible
+// to keys, in, spread and JSON.stringify, and stops the checked view's read where Node reads undefined. A field some
+// path skips can't keep the present placeholder: a number slot's zero would read where Node reads undefined, and in and
+// Object.keys would see it. Every field goes Absent, not only the skipped one, since a present slot is an own key from
+// the allocation, ahead of a field written before it.
 func windowLayout(fields []ir.Field, window fresh.Window) ([]ir.Field, string) {
 	settled := window.Settled
 	names := make([]string, 0, len(fields))

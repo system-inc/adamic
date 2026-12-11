@@ -16,9 +16,9 @@ import (
 // `CompilerOptions | BuilderFileEmit`, and handing it a whole BuilderFileEmit was refused as an open enum into
 // a literal slot: openNumericEnumType counted CompilerOptions among the slot's members, so the slot read as
 // literal to freshOrWidened. A member, a strict subset, or a whole enum beside another enum's lone member stays
-// a literal slot, refused in today's words, since rulings.md:247 holds only while every road from a number
-// into an enum-literal tag slot is refused. Mutants (enum_slot_part.mutants.md): the object counted again,
-// under which the 788 shape is refused; and any enum member making the slot open, under which a number goes
+// a literal slot, refused in today's words, since Adamic.md#enums.member-specific-annotation holds only while every
+// road from a number into an enum-literal tag slot is refused. Mutants (enum_slot_part.mutants.md): the object counted
+// again, under which the 788 shape is refused; and any enum member making the slot open, under which a number goes
 // into a member slot and beside another enum's member unrefused.
 
 // The 788 shape, small: Emit is BuilderFileEmit, Options is CompilerOptions, and next hands its whole Emit
@@ -42,7 +42,7 @@ console.log(String(emitOf({ declaration: true })));
 }
 
 // A number into a slot whose enum part is a whole enum lowers, beside an object as it does alone
-// (rulings.md:243). maybe is builder.ts:1878's slot, with undefined beside the two.
+// (Adamic.md#enums.open-numeric-enums). maybe is builder.ts:1878's slot, with undefined beside the two.
 func TestNumberIntoObjectOrWholeEnumSlotLowers(test *testing.T) {
 	test.Parallel()
 	lowersAndAgreesWithNode(test, `enum Emit { None = 0, Js = 1 << 0, Map = 1 << 1, Dts = 1 << 2 }
@@ -67,7 +67,7 @@ console.log(String(emitOf({ declaration: false })));
 `)
 }
 
-// The twin, a number into the whole enum alone, lowers as it always has (rulings.md:243).
+// The twin, a number into the whole enum alone, lowers as it always has (Adamic.md#enums.open-numeric-enums).
 func TestNumberIntoWholeEnumSlotLowers(test *testing.T) {
 	test.Parallel()
 	lowersAndAgreesWithNode(test, `enum Emit { None = 0, Js = 1 << 0, Map = 1 << 1, Dts = 1 << 2 }

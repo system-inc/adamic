@@ -44,8 +44,8 @@ func TestNarrowedNeverReadsAgreeWithNode(test *testing.T) {
 }
 
 // What follows the check in a T made only of undefined is a loud trap, never a zero value (Compiler's should
-// on #rnbvya6, rulings.md:74): return.ts's lowering holds a never_read function that panics, naming the
-// read. With unreachablePlaceholder's zero value back in its place, the programs still agree with Node, so
+// on #rnbvya6, Adamic.md#shapes.never-value-trap): return.ts's lowering holds a never_read function that panics, naming
+// the read. With unreachablePlaceholder's zero value back in its place, the programs still agree with Node, so
 // only this test goes red.
 func TestNarrowedNeverReadIsATrap(test *testing.T) {
 	test.Parallel()

@@ -130,10 +130,10 @@ func (lowering *lowering) predicateRefusal(node *ast.Node) error {
 			return nil // The closure checks its own claim at each return (#1w5bve2).
 		}
 		// A tag that can lie is the reason worth naming, whichever prover met it. In .a the body prover asks
-		// the closed question of the parameter's type (rulings.md:142 as amended, predicateTagDomainRefusal),
-		// so its reason is the finer one there, and it names the fix the ruling owes (#tvw1zkp). A target
-		// with an optional field is refused in .a over any parameter, closed or not, so that reason comes
-		// first: :142's fix, a closed union, would meet it next.
+		// the closed question of the parameter's type (Adamic.md#narrowing.proven-predicates as amended,
+		// predicateTagDomainRefusal), so its reason is the finer one there, and it names the fix the ruling owes
+		// (#tvw1zkp). A target with an optional field is refused in .a over any parameter, closed or not, so that
+		// reason comes first: :142's fix, a closed union, would meet it next.
 		var flow *Refused
 		var body *Refused
 		if errors.As(provePredicateError, &body) && body.lyingTag != "" && (!errors.As(original, &flow) ||
@@ -263,7 +263,7 @@ func (lowering *lowering) predicateParameter(node *ast.Node) *ast.Node {
 	// or does (#1w5bve2): the body holds the callback as a plain type, so it can't narrow through a claim
 	// its type doesn't carry, and the overload's result predicate stays R-T80's checked closure
 	// (checkedFunctionTypeClaim). This proves nothing about a predicate's own body, where the verifier
-	// still refuses a rest parameter (rulings.md:135).
+	// still refuses a rest parameter (Adamic.md#narrowing.predicate-verifier-limits).
 	if signature.Parent != parameter && plainCallbackType(written) {
 		return parameter
 	}
@@ -600,8 +600,8 @@ func (lowering *lowering) predicateArgumentProof(parameter *ast.Symbol, contract
 	}
 	// A predicate parameter proves nothing: whatever its caller passed is behind it. In .ts, where the
 	// program takes a narrowing predicate, it's passed as its checked closure, which lowering builds at
-	// this site (checkedPredicateParameterValue, #jqf1drp under rulings.md:140's #vdt9f1q): it checks
-	// the parameter's own claim on every true answer it hands on, as tsc's getFirstJSDocTag hands its
+	// this site (checkedPredicateParameterValue, #jqf1drp under Adamic.md#narrowing.predicate-as-value's #vdt9f1q): it
+	// checks the parameter's own claim on every true answer it hands on, as tsc's getFirstJSDocTag hands its
 	// predicate to core.ts's find. In .a it stays refused, naming the fix.
 	if parameter := lowering.predicateParameterArgument(argument); parameter != nil {
 		if lowering.checkedPredicateParameterSite(contract, parameter) {

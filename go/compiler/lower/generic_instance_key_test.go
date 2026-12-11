@@ -7,6 +7,7 @@ import (
 	"testing"
 )
 
+// Ruling: Adamic.md#classes.unbounded-polymorphic-recursion.
 func TestGenericFunctionPolymorphicRecursionIsRefused(test *testing.T) {
 	test.Parallel()
 	_, lowerSourceError := lowerSource(test, `

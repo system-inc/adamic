@@ -27,6 +27,8 @@ func TestAsyncGeneratedIdentityCannotBeClaimedBySource(test *testing.T) {
 		graphAccepted(test, source)
 	}
 }
+
+// Ruling: Adamic.md#concurrency.fork-join-and-async.
 func TestAsyncGapsNameTheMissingPiece(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ source, want string }{
@@ -81,6 +83,7 @@ func TestAsyncTypeOfCompoundFunctionValuesLower(test *testing.T) {
 }
 
 // Empty bodies isolate the async-generator ruling from yield and await refusals.
+// Ruling: Adamic.md#concurrency.generator-frames.
 func TestAsyncGeneratorsRemainRefused(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source string }{
@@ -174,6 +177,7 @@ func asyncRepeatedSource(loop, body string) string {
 // Language's u00: it lowers by the catch narrowing (loose_slots.go's looseCaughtRoad), since every throw
 // is a new Error and nothing writes readers into a loose slot, so what's caught can't reach readers. The
 // third is Adamic's twin (#kaz4pk8, 03:12Z), which captures a string read from the caught value instead.
+// Ruling: Adamic.md#memory.unknown-typed-slot.
 func TestAsyncRepeatedBindingsLower(test *testing.T) {
 	test.Parallel()
 	for _, body := range []string{
@@ -209,6 +213,7 @@ var asyncCatchRoads = []struct{ name, wall, source string }{
 
 // TestAsyncCatchRoadsStop holds each of asyncCatchRoads to a stop: its wall today, or the loose-slot stop
 // once that wall lifts.
+// Ruling: Adamic.md#memory.unknown-typed-slot.
 func TestAsyncCatchRoadsStop(test *testing.T) {
 	test.Parallel()
 	for _, road := range asyncCatchRoads {

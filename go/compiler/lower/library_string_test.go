@@ -7,6 +7,7 @@ import (
 
 // The explicit receiver exemption must not admit detached methods, arbitrary object conversion,
 // or a mutable wider view outside the intrinsic that only reads it.
+// Ruling: Adamic.md#library.string-library.
 func TestLibraryStringRefusals(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source, reason string }{

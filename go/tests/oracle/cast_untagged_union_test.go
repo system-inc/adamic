@@ -6,10 +6,10 @@ import (
 )
 
 // A cast from a union of plain objects no literal tag tells apart is a checked view of its target with no test at
-// the cast (#axqgdck, rulings.md:18). A lie stops where it's read or written, with the view's own message, on both
-// backends alike, never at the cast and never reading or writing through, while Node runs on: a field the value
-// lacks read through the view, a field read in a callee compiled for the target after an honest call agrees
-// (Language's y04: the view's checks travel with the value), and a write to a field the value lacks (Language's
+// the cast (#axqgdck, Adamic.md#casts.untagged-interface-view). A lie stops where it's read or written, with the view's
+// own message, on both backends alike, never at the cast and never reading or writing through, while Node runs on: a
+// field the value lacks read through the view, a field read in a callee compiled for the target after an honest call
+// agrees (Language's y04: the view's checks travel with the value), and a write to a field the value lacks (Language's
 // y13). Mutant: untaggedUnionCast returning the value without its view, and the first lie reads the missing slot
 // raw, native no longer stopping in the view's words.
 func TestUntaggedUnionViewStopsAtTheRead(test *testing.T) {

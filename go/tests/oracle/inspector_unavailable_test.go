@@ -10,6 +10,7 @@ import (
 )
 
 // CommonJS measurement, separate from the source oracle's ES-module outcome.
+// Ruling: Adamic.md#modules.node-without-inspector.
 func TestInspectorUnavailableIsNodes(test *testing.T) {
 	test.Parallel()
 	configuration := &host_configuration.Configuration{
@@ -54,6 +55,7 @@ func TestInspectorUnavailableIsNodes(test *testing.T) {
 }
 
 // This pin runs on stock runners; only the independent CommonJS measurement opts in.
+// Ruling: Adamic.md#modules.node-without-inspector.
 func TestInspectorUnavailableBackends(test *testing.T) {
 	test.Parallel()
 	for _, suffix := range []string{"", "_uncaught"} {

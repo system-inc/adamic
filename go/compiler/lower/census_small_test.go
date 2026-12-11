@@ -12,6 +12,7 @@ import (
 // where the implementation builds an Animal, a result no call can check. It was a branded Path: with a true brand,
 // run's Path parameter meets the brand rule at 1:13 first (J-2e48bb1), which the declaration's stop used to hide,
 // and with a phantom one the census serves overload 1, so it lowers (J-a2rsfvq).
+// Ruling: Adamic.md#classes.overload-signatures-erased.
 func TestCensusOverloadRelation(test *testing.T) {
 	test.Parallel()
 	probes := []struct{ name, source, diagnostic, where string }{

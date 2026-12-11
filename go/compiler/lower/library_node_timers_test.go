@@ -105,6 +105,7 @@ func TestNodeTimersStayLoud(test *testing.T) {
 // the setTimeout inside it. clearTimeout's body is its direct call. setTimeout's takes a rest it never
 // reads and the count, so it's on the counted convention, stops on more than three arguments, and
 // otherwise calls setTimeout with the label or, handed none, without.
+// Ruling: Adamic.md#library.system-timer-slot.
 func TestNodeTimerValuesAreOneClosureEach(test *testing.T) {
 	test.Parallel()
 	for name, methods := range map[string]string{
@@ -183,13 +184,14 @@ console.log(String(view === setTimeout) + ' ' + String(clearTimeout === clearTim
 // #995spev, Nov 13), an optional method's undefined aside; any other slot, and none, is NotYet naming
 // what it saw. An optional callback is refused before it, at the relation, by 0.1's rule for a
 // method's parameters. Mutant: nodeTimerView admitting a required label, and that row goes red.
+// Ruling: Adamic.md#library.system-timer-slot.
 func TestNodeTimerValuesNeedTheirView(test *testing.T) {
 	test.Parallel()
 	const setView = "node:timers.setTimeout value needs exactly (callback: (label?: unknown) => void, ms: number, label?: unknown) => unknown, not "
 	const clearView = "node:timers.clearTimeout value needs exactly (timeoutId: unknown) => void, not "
 	const declaredClear = "node:timers.clearTimeout value where the program declares an _onTimeout method or accessor, which Node reads"
 	for source, want := range map[string]string{
-		// System's slot as rulings.md:314 had it before the ruling.
+		// System's slot as Adamic.md#library.system-timer-slot had it before the ruling.
 		"interface Host { setTimeout?<A extends unknown[]>(callback: (...args: NoInfer<A>) => void, ms: number, " +
 			"...args: A): unknown; }\nconst host: Host = { setTimeout };": setView,
 		// The two-parameter slot of head 2's first brief.
@@ -230,6 +232,7 @@ func TestNodeTimerValuesNeedTheirView(test *testing.T) {
 
 // An optional callback in setTimeout's slot is refused by 0.1 before the value's view is judged, since
 // tsc relates a method's parameters both ways.
+// Ruling: Adamic.md#library.system-timer-slot.
 func TestNodeTimerValueOptionalCallbackIsRefused(test *testing.T) {
 	test.Parallel()
 	_, lowerSourceError := lowerSource(
@@ -247,6 +250,7 @@ func TestNodeTimerValueOptionalCallbackIsRefused(test *testing.T) {
 // at compile time, whatever they'd pass: a tuple is held as an object where the value reads its
 // parameters, and a bind can't hand on the count the value stops by. Neither runs, so neither can
 // drop what a fourth argument would hand Node's callback (Language's pins on #995spev, Nov 13).
+// Ruling: Adamic.md#library.system-timer-slot.
 func TestNodeTimerValueViewsNotYet(test *testing.T) {
 	test.Parallel()
 	const ruled = "type Ruled = (callback: (label?: unknown) => void, ms: number, label?: unknown) => unknown;\nconst ruled: Ruled = setTimeout;\n"

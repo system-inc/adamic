@@ -899,8 +899,8 @@ func (lowering *lowering) conditionalBranchInSlot(node *ast.Node) bool {
 
 // operandLanding is where an operand of ||, ?? or ?: lands, read up through parentheses and the nested
 // operators of those three, which pass the landing down (Adamic's ruling on #r11wppy, applying #7n03qzg,
-// rulings.md:71 and :93). The operator's own type holds nothing, has no storage, and no name writes
-// through it, so the operand is judged once, where the value goes:
+// Adamic.md#shapes.optional-widening and Adamic.md#classes.mutable-location-invariance). The operator's own type holds
+// nothing, has no storage, and no name writes through it, so the operand is judged once, where the value goes:
 //   - A declared slot (an annotated binding, parameter default or field, an argument's parameter, a
 //     return or an arrow's body under a declared return type): slot is that slot's type, as if the
 //     operand were written there, so a readonly T[] lowers and a T[] still refuses the mutable widening.
@@ -1081,7 +1081,7 @@ func (lowering *lowering) takenWhole(from, union *checker.Type) bool {
 // openEnumTagDecomposed is whether own, a value's type, reaches slot, one member literal of a numeric enum,
 // only by tsc decomposing a discriminated union: own is that enum's whole open type, or a union of two or
 // more of its member literals, so the member the value is built as promises one literal it may not hold.
-// A numeric enum holds any number (rulings.md, adamic/enum-literal), and narrowing that excludes members by
+// A numeric enum holds any number (Adamic.md, adamic/enum-literal), and narrowing that excludes members by
 // !== leaves the rest open too, so `kind !== Kind.Triangle` is still 7. One literal is the slot's own
 // promise, and a slot that is the whole enum (an enum of one member) takes any number.
 func (lowering *lowering) openEnumTagDecomposed(own, slot *checker.Type) bool {

@@ -17,6 +17,7 @@ class Cat extends Animal { }
 // from her attack on #q6gs98r). tsc relates a method's parameters both ways, so each of these is accepted
 // there and hands a Dog method a Cat. One signature on each side is related by rule G (#7fd51gk) and
 // refused at the narrowed parameter; an overload set stops unjudged.
+// Ruling: Adamic.md#classes.generic-method-relation.
 func TestAGenericMethodSeenThroughANarrowerViewStops(test *testing.T) {
 	test.Parallel()
 	for _, row := range []struct{ name, source, want string }{
@@ -82,6 +83,7 @@ console.log(animals.put(new Cat()));
 
 // A generic method whose type is identical to the view's is the same method, so it's still judged as
 // it was: Language's control g2, and a class seen through the interface it implements.
+// Ruling: Adamic.md#classes.generic-method-relation.
 func TestAGenericMethodSeenAsItsIdenticalTypeLowers(test *testing.T) {
 	test.Parallel()
 	for _, row := range []struct{ name, source string }{
@@ -115,6 +117,7 @@ console.log(h.handle(new Dog()));
 // method, so it stops as a program's does rather than taking the host exemption (Runtime's must on #q6gs98r):
 // without the view's <T>, the wider parameter is refused at widenedParameters. process itself can't be
 // held in a view (a namespace object used as a value stops first), so the pin holds an FSWatcher.
+// Ruling: Adamic.md#classes.generic-method-relation.
 func TestAHostMethodAViewMakesGenericStops(test *testing.T) {
 	test.Parallel()
 	for _, row := range []struct{ name, source string }{

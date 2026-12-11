@@ -31,6 +31,7 @@ import (
 // WidenedReads, so readiness strips each marked read's view, or checkViewWidenedReads returning nil at once; with
 // either applied this test goes red at every lowering road, and ADAMIC_VIEW_WIDENED_MUTANT=1 holds the mutant's
 // programs to Node on sanitized and release native instead, to show the crash the check holds back.
+// Ruling: Adamic.md#casts.view-checked-everywhere.
 func TestViewWidenedReadIsChecked(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ file, node, read, notYet string }{
@@ -177,6 +178,7 @@ func stopsAtFieldRead(test *testing.T, program *ir.Program, stdout, failed strin
 // declares is on no allocation, so it refuses nothing (#c7w6j0y), and the read through it stops at the widened read's
 // own rule: a checked read looks only at data slots, so where a getter may answer the name it stays NotYet in the
 // getter's words (#zpzm9ta).
+// Ruling: Adamic.md#casts.view-checked-everywhere.
 func TestViewWidenedRoadsHeld(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ file, failed string }{
@@ -264,6 +266,7 @@ func TestViewWidenedRoadsHeld(test *testing.T) {
 // no cast reached (#yq6fkp5's over-refusal, fixed on its base). So does an honest array element read beside a view,
 // which #80cs7rz failed closed since the element's reach is unknown: #zpzm9ta checks that read where it's made, and
 // an honest element passes the check.
+// Ruling: Adamic.md#casts.view-checked-everywhere.
 func TestHonestWidenedReadAgrees(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source, node string }{
@@ -451,6 +454,7 @@ console.log(textOf({ text: "fresh" }, "s"));
 // at once, ADAMIC_VIEW_WIDENED_MUTANT=1 holds the mutant's admitted programs to Node natively, as
 // TestViewWidenedReadIsChecked does. The other mutant there, readiness stripping a marked read's view,
 // leaves these NotYet, since no whole-value reader is a marked read.
+// Ruling: Adamic.md#casts.view-checked-everywhere.
 func TestViewWholeValueReadNotYet(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ file, at, through, node string }{
@@ -505,12 +509,13 @@ func TestViewWholeValueReadNotYet(test *testing.T) {
 }
 
 // The lies a widened read checked where it's made stops are negative witnesses of the checked_boundary form under
-// rulings.md:19 (#80cs7rz), each listed in go/tests/admission/negative-witnesses.json:
+// Adamic.md#casts.view-checked-everywhere (#80cs7rz), each listed in go/tests/admission/negative-witnesses.json:
 // TestViewWidenedReadIsChecked's roads, TestSourceSlotCertificate's road_destructure_assignment.ts and
 // TestRelationViewsPanicAtTheRead's lowered_twice.ts. Each one's repair, its lie stored as what the view says, agrees
 // with Node natively, sanitized and on JavaScript. A road added without its entry fails here, by the count.
 // view_widened_generic.ts has none: its read is through T at Lit, so Lit's own view checked it before #zpzm9ta, and the
 // admission delta reads it accepted on both sides.
+// Ruling: Adamic.md#casts.view-checked-everywhere.
 func TestViewWidenedWitnessRepairsAgreeWithNode(test *testing.T) {
 	test.Parallel()
 	listing, readError := os.ReadFile(filepath.Join(repository, "go/tests/admission/negative-witnesses.json"))

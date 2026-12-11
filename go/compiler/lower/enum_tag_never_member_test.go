@@ -70,8 +70,8 @@ func TestEnumTagWalkKeepsMembersThatHoldAValue(test *testing.T) {
 	test.Parallel()
 	source := neverMemberTypes +
 		"interface Q { readonly kind: K; readonly q: string }\nfunction numeric(): number { return 1; }\nconst wide: Q = { kind: numeric(), q: 'wide' };\nfunction isPQ(n: P | Q): n is P { return n.kind === K.P; }\nfunction show(n: (P | Q) & (P | Q | C)): string { return isPQ(n) ? `p ${n.p}` : 'other'; }\nconsole.log(show(p));\n"
-	// .a stops earlier at the predicate under rulings.md:142, so the walk is judged in .ts, where a refinement it
-	// can't prove takes the swing's checked view (enumTagSwingSites).
+	// .a stops earlier at the predicate under Adamic.md#narrowing.proven-predicates, so the walk is judged in .ts,
+	// where a refinement it can't prove takes the swing's checked view (enumTagSwingSites).
 	if _, sites, lowerSourceSwungError := lowerSourceSwung(
 		test,
 		source,

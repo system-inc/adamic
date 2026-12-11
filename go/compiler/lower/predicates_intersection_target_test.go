@@ -152,8 +152,8 @@ func TestCheckedPredicateIntersectionTargetSyntheticSymbolsStop(test *testing.T)
 // Language's storage-side roads (#c7w6j0y, on the design): parts whose members a view may not check. None
 // lowers raw (J-f2jpj73). A phantom brand typed undefined is never stored, and an honest value agrees.
 // Callable, array and record parts are kept out by plainObjectIntersection and keep main's stop. A nested
-// getter stops at the accessor alias, and a method at rulings.md:27's check at the call. A generic part
-// keeps the stop for a claim its body is lowered without knowing. The symbol-keyed part stops before the
+// getter stops at the accessor alias, and a method at Adamic.md#casts.view-callable-read's check at the call. A generic
+// part keeps the stop for a claim its body is lowered without knowing. The symbol-keyed part stops before the
 // rule, at the symbol itself, so it says nothing of the rule until a symbol lowers; it's pinned so that day
 // shows.
 func TestCheckedPredicateIntersectionTargetStorageParts(test *testing.T) {

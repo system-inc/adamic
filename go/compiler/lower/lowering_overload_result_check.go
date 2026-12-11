@@ -9,10 +9,10 @@ import (
 )
 
 // An overload whose declared result is narrower than its implementation's is checked at each call that
-// resolves to it, in .ts, on exactly the narrowing it promises, and refused in .a (rulings.md:127, built
-// for literal, tag and branded narrowing on #z5d0jye). censusOverload accepts the declaration only
-// because every call is checked, so the check follows the promise, not the path: a call resolving to
-// the narrow overload is checked even where the body would have produced the right value. The check is
+// resolves to it, in .ts, on exactly the narrowing it promises, and refused in .a
+// (Adamic.md#classes.narrow-overload-result, built for literal, tag and branded narrowing on #z5d0jye). censusOverload
+// accepts the declaration only because every call is checked, so the check follows the promise, not the path: a call
+// resolving to the narrow overload is checked even where the body would have produced the right value. The check is
 // R-T80's true-side membership (predicateMembership) with the call's result as its argument: a literal
 // is compared, a tag is read, and a tagged or branded member is read through its view from the call on,
 // so a lying tag stops at its first field read wherever the value goes. A result no read reaches is

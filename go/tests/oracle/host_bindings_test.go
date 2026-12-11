@@ -28,6 +28,7 @@ import (
 // Pending row stops as not yet, naming itself, and never prints. Mutants (d) and (p),
 // testdata/host_bindings/mutants.md: process folded Absent goes red here, and so does a CommonJS answer
 // flipped.
+// Ruling: Adamic.md#modules.host-bindings.
 func TestHostBindingsHeldToNode(test *testing.T) {
 	test.Parallel()
 	rows, hostBindingsError := load.HostBindings()
@@ -179,6 +180,7 @@ func TestNodeCommonJsProbeIsAScript(test *testing.T) {
 // under a guard and in typeof (node_like), which Node in its module mode answers false, "no loader" and
 // "undefined". Mutants (a), (c) and (k) are in testdata/host_bindings/mutants.md; (c) goes red here, on
 // shadow, as well as in lower's pin, and (k) on node_like.
+// Ruling: Adamic.md#modules.host-bindings.
 func TestHostBindingsAgreeWithNode(test *testing.T) {
 	test.Parallel()
 	directory := "go/tests/oracle/testdata/host_bindings"
@@ -230,6 +232,7 @@ func TestHostBindingsAgreeWithNode(test *testing.T) {
 // "undefined", would print nothing: the divergence the host-binding fold has to rule out. Adamic stops
 // it as the global object as a value (lower/global_object.go), and Node is held to printing, so the pin
 // shows what the stop prevents.
+// Ruling: Adamic.md#modules.host-bindings.
 func TestHostBindingGlobalObjectRoadIsNotYet(test *testing.T) {
 	test.Parallel()
 	relative := "go/tests/oracle/testdata/host_bindings/global_object/reflect_set/main.ts"

@@ -100,6 +100,7 @@ func TestEnumInitializationNode(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#enums.read-before-initialization.
 func TestEnumInitializationUnknownPinned(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{"unknown-before", "unknown-callback", "unknown-property"} {
@@ -142,6 +143,7 @@ func TestEnumInitializationUnknownPinned(test *testing.T) {
 // 70 with the row's ReferenceError (Adamic's ruling on #kgngvxj), and backend_divergences.json holds the row the
 // fixture runner and the admission delta read. Mutant: numericKeyRead returning nil, so (A) names the field without
 // reading the member, prints initializer and 1 again, red here.
+// Ruling: Adamic.md#enums.const-member-computed-key.
 func TestEnumInitializationComputedKeyStops(test *testing.T) {
 	test.Parallel()
 	path, absolutePathError := filepath.Abs(

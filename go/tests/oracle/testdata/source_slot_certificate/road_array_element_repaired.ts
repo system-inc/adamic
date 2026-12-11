@@ -1,4 +1,4 @@
-// An array element of raw reads the slot at the element's type, the type raw declares. A ruled negative witness (#2msw6t8, rulings.md:17): road_array_element_repaired.ts writes through raw, with no downcast, and agrees with Node.
+// An array element of raw reads the slot at the element's type, the type raw declares. A ruled negative witness (#2msw6t8, Adamic.md#casts.a-file-checked-downcast): road_array_element_repaired.ts writes through raw, with no downcast, and agrees with Node.
 interface Base {
     readonly kind: 'box' | 'other';
 }

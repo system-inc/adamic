@@ -58,7 +58,7 @@ func (lowering *lowering) numericFieldName(literal, property *ast.Node) (string,
 
 // numericKeyRead is the read of the enum member property's computed key names, where numericFieldName named its
 // field by it, lowered so it runs before the field's value as Node evaluates the key: an ordinary enum's member is
-// read through the enum object, and that read is where its enum's readiness is judged (rulings.md's "A known read
+// read through the enum object, and that read is where its enum's readiness is judged (Adamic.md's "A known read
 // before a regular enum's initialization is NotYet" and the computed-key entry after it). The field's name comes
 // from the checker's constant, so without this read a key met before its enum is initialized named a field where
 // Node throws TypeError (#kgngvxj). It's nil for a numeric literal and for a const enum's member, which Node's emit

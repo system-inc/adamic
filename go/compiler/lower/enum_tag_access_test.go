@@ -24,6 +24,7 @@ const hb: H = { n: b };
 // Each local shape lowers and agrees with Node, sanitized natively and on the JavaScript backend,
 // by an exact predicate's call and by the written comparison. Mutant: enumRefusal handing the walk
 // the property's name again, so every row is refused as before #qeanycw.
+// Ruling: Adamic.md#enums.property-access-walk.
 func TestEnumTagAccessLocalShapes(test *testing.T) {
 	test.Parallel()
 	const twoHolders = "console.log(show(ha));\nconsole.log(show(hb));\n"
@@ -99,6 +100,7 @@ func TestEnumTagAccessLocalShapes(test *testing.T) {
 // the step ends (the call inside the step lowers, which runs after the step reads h.n); and the
 // exact predicate's field allowed a getter (the getter of the compared field by predicate lowers).
 // A predicate whose body writes the path (Lower's attack) is never exact, so it never proves.
+// Ruling: Adamic.md#enums.property-access-walk.
 func TestEnumTagAccessRefusals(test *testing.T) {
 	test.Parallel()
 	const reset = "function reset(m: M): void { m.n = b; }\n"

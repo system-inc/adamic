@@ -7,8 +7,8 @@ import (
 	"github.com/system-inc/adamic/go/compiler/javascript"
 )
 
-// enumTagSwingViewTypes is row 258's shape (rulings.md:258) for the swing's condition 2 (#x2cjvy9, Adamic's
-// ruling of Nov 25): a direct tag test of a field, m.n.kind === K.A, over a union of members whose tags are an
+// enumTagSwingViewTypes is row 258's shape (Adamic.md#enums.tag-layout-proof) for the swing's condition 2 (#x2cjvy9,
+// Adamic's ruling of Nov 25): a direct tag test of a field, m.n.kind === K.A, over a union of members whose tags are an
 // open numeric enum's, with a call between the test and the read that the walk can't see past. reset writes b,
 // a B, where the read takes an A, so the refined value is a lie at the read; keep writes a, an A, so its twin is
 // honest. Every cast that would build the lie directly is refused before the swing (J-3y6bcjn), so a call that

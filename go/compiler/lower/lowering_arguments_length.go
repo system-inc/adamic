@@ -154,8 +154,8 @@ func (lowering *lowering) callArgumentsFor(
 			}
 			element, known := lowering.representation(elements[0])
 			if !known || slotless(element) {
-				// Family 23, rulings.md:225 and :342 as amended Nov 24 at 19:29:49Z
-				// on #bbssdcy. l.isArrayType above admits only Array or ReadonlyArray,
+				// Family 23, Adamic.md#functions.call-spreads and Adamic.md#library.union-of-arrays as amended Nov 24
+				// at 19:29:49Z on #bbssdcy. l.isArrayType above admits only Array or ReadonlyArray,
 				// excluding subclasses. Built-in Symbol.iterator writes are refused.
 				// The accepted checker layout keeps phantom brands out of this road.
 				if !known || element != ir.Union || lowering.unbranded(proven) != proven ||

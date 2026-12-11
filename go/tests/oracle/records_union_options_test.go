@@ -70,6 +70,7 @@ func recordDeclaredReadStop(test *testing.T, program *ir.Program, found string) 
 	return strings.Join(failures, "; ")
 }
 
+// Ruling: Adamic.md#records.union-record-slot.
 func TestRecordUnionDeclaredReadStops(test *testing.T) {
 	test.Parallel()
 	for _, lying := range recordUnionLying {
@@ -100,6 +101,7 @@ func TestRecordUnionDeclaredReadStops(test *testing.T) {
 
 // Mutant: the declared read with its checked unbox dropped, so the slot is read at the declared type unchecked. The
 // stop's pin must fail on it.
+// Ruling: Adamic.md#records.union-record-slot.
 func TestRecordUnionDeclaredReadMutant(test *testing.T) {
 	test.Parallel()
 	for _, lying := range recordUnionLying {
@@ -149,6 +151,7 @@ func TestRecordUnionDeclaredReadMutant(test *testing.T) {
 // by its content hash with the stop the backends print, so the admission delta accepts it. Its repair, writing the
 // declared key by name with a string, agrees with Node. Mutant: an entry removed from the list, recorded in
 // testdata/records-union-witness-mutant.json.
+// Ruling: Adamic.md#records.union-record-slot.
 func TestRecordUnionWitnessIsRuled(test *testing.T) {
 	test.Parallel()
 	listed, readError := os.ReadFile(filepath.Join(repository, "go/tests/admission/negative-witnesses.json"))

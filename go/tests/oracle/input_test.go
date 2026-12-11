@@ -137,6 +137,8 @@ func sharedDirectory(test *testing.T) string {
 	return directory
 }
 
+// Ruling: Adamic.md#modules.adamic-input.
+// Ruling: Adamic.md#modules.read-binary-file.
 func TestInputAgreesWithNode(test *testing.T) {
 	test.Parallel()
 	for _, fixture := range inputFixtures {

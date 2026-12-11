@@ -36,6 +36,7 @@ func TestNamedRecordReadTypes(test *testing.T) {
 
 // A slot whose union holds null boxes it, as tsc's CompilerOptions does. A declared read still unboxes through the
 // checked tag, since a write through the index signature can put any value of the union under a declared key.
+// Ruling: Adamic.md#records.union-record-slot.
 func TestNullableRecordSlots(test *testing.T) {
 	test.Parallel()
 	program, lowerSourceError := lowerSource(
@@ -269,6 +270,7 @@ func TestNamedRecordLiesAreRefusedInA(test *testing.T) {
 // same registry first (lowering_records_declared_keys.go). Mutants: slotType ignoring the slot a caller set lowers
 // w8, which then prints `point` natively; recordComputedEntry skipped lowers w8's literal and b10 in .ts;
 // refuseWidening's rules skipped in refuseInSlot's run lowers the invariance and enum pins.
+// Ruling: Adamic.md#records.computed-key-write.
 func TestNamedRecordWritesAreJudgedAsTheirDirectTwins(test *testing.T) {
 	test.Parallel()
 	w8 := `interface Shape { x: number; describe(): string }

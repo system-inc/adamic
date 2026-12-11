@@ -14,6 +14,7 @@ import (
 
 // A closing write either remains refused or selects graph ownership. Acceptance
 // must agree with source Node and return every value, including the closed cycle.
+// Ruling: Adamic.md#memory.proven-fresh-writes.
 func TestFreshWriteProbesStayRefused(test *testing.T) {
 	test.Parallel()
 	probes, globError := filepath.Glob(

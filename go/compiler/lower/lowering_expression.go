@@ -637,8 +637,9 @@ func (lowering *lowering) value(node *ast.Node) (ir.Expression, error) {
 	if enumNeverValueError != nil {
 		return nil, enumNeverValueError
 	}
-	// A relation rule 3300 let cross as a checked view (rulings.md:72) is viewed here, every time node is
-	// lowered, where a cast's structural view sits relative to programAllocation and graphAllocation.
+	// A relation rule 3300 let cross as a checked view (Adamic.md#shapes.optional-widening-end-state) is viewed here,
+	// every time node is lowered, where a cast's structural view sits relative to programAllocation and
+	// graphAllocation.
 	value, relationViewValueError := lowering.relationViewValue(node, value)
 	if relationViewValueError != nil {
 		return nil, relationViewValueError
@@ -1334,8 +1335,8 @@ func (lowering *lowering) concatenated(value ir.Expression) ir.Expression {
 }
 
 // addedUnion is a union operand of string addition, "" + value, written as + writes it: ToPrimitive with
-// addition's default hint, then ToString (#e0cnaa9, rulings.md:200). A union of primitives is itself under
-// any hint, so it's written as String writes it. One that may hold an object goes through the program's
+// addition's default hint, then ToString (#e0cnaa9, Adamic.md#control.ordinary-to-primitive). A union of primitives is
+// itself under any hint, so it's written as String writes it. One that may hold an object goes through the program's
 // ToPrimitive helper with the default hint, which asks an object's valueOf before its toString, by
 // #09dvwny's closed-world dispatch, when the union is an unknown or an object, as String's is, or holds
 // neither null nor undefined and only objects the helper converts (addedObjectsConvert): a union holding a

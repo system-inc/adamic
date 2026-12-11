@@ -163,6 +163,7 @@ func TestMixedUnionContractRecursiveMember(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#casts.phantom-brand-representation.
 func TestMixedUnionContractPhantomBrandUsesPrimitiveBase(test *testing.T) {
 	test.Parallel()
 	lowering, target, release := mixedUnionLowering(
@@ -195,6 +196,7 @@ func TestMixedUnionContractPhantomBrandUsesPrimitiveBase(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#casts.phantom-string-brands.
 func TestMixedUnionContractPhantomVoidIsUndefined(test *testing.T) {
 	test.Parallel()
 	lowering, target, release := mixedUnionLowering(test, `type Target=void&{readonly marker:void};`)

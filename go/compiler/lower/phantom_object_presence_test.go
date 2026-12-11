@@ -9,10 +9,12 @@ import (
 	"testing"
 )
 
-const phantomObjectPresenceFix = "a phantom brand is never present at run time, so test the value's real fields, or test it as its base type (rulings.md:31)"
+const phantomObjectPresenceFix = "a phantom brand is never present at run time, so test the value's real fields, or " +
+	"test it as its base type (Adamic.md#casts.array-brand-presence)"
 
 // Mutant run and restored: accepting array bases only lets q06.ts lower again.
 // q06.a retains the older overload refusal once the presence guard is removed.
+// Ruling: Adamic.md#casts.array-brand-presence.
 func TestPhantomObjectPresenceLanguage(test *testing.T) {
 	test.Parallel()
 	for _, row := range []struct{ name, source, where string }{
@@ -124,6 +126,7 @@ func phantomObjectPresenceWant(test *testing.T, sourceError error, want string) 
 	}
 }
 
+// Ruling: Adamic.md#casts.array-brand-presence.
 func TestPhantomObjectPresenceObservations(test *testing.T) {
 	test.Parallel()
 	for _, row := range []struct{ name, source, where, road string }{
@@ -230,6 +233,7 @@ func TestPhantomObjectPresenceObservations(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#casts.array-brand-presence.
 func TestPhantomObjectPresenceControls(test *testing.T) {
 	test.Parallel()
 	for _, row := range []struct{ name, source string }{
@@ -255,6 +259,7 @@ func TestPhantomObjectPresenceControls(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#casts.array-brand-presence.
 func TestPhantomObjectPresenceEdges(test *testing.T) {
 	test.Parallel()
 	for _, row := range []struct{ name, source, where, brand, member, road string }{
@@ -353,6 +358,7 @@ const r = tag({ kind: 1 }, true);
 
 // Mutant run and restored: dropping the read road lets this binding lower again;
 // native with ASan/UBSan and JavaScript then stop at exit 70 where Node prints undefined.
+// Ruling: Adamic.md#casts.array-brand-presence.
 func TestPhantomObjectReadsAreRefused(test *testing.T) {
 	test.Parallel()
 	for _, row := range []struct{ name, body, where string }{
@@ -376,6 +382,7 @@ func TestPhantomObjectReadsAreRefused(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#casts.array-brand-presence.
 func TestPhantomObjectPrototypeKeys(test *testing.T) {
 	test.Parallel()
 	for _, row := range []struct{ name, body, where string }{
@@ -404,6 +411,7 @@ func TestPhantomObjectPrototypeKeys(test *testing.T) {
 	)
 }
 
+// Ruling: Adamic.md#casts.array-brand-presence.
 func TestPhantomObjectAgreeingReads(test *testing.T) {
 	test.Parallel()
 	for _, row := range []struct{ name, source string }{
@@ -469,6 +477,7 @@ func TestPhantomObjectPresenceHeldElsewhere(test *testing.T) {
 
 // Mutant run and restored: omitting recursion loses the read refusal. At this
 // parent, invariance or the nested-assignment NotYet holds the program before run time.
+// Ruling: Adamic.md#casts.array-brand-presence.
 func TestPhantomObjectNestedAssignmentRead(test *testing.T) {
 	test.Parallel()
 	for _, row := range []struct{ name, source, where string }{

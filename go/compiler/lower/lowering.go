@@ -286,15 +286,15 @@ type lowering struct {
 	// done, checkSourceSlotPending gives back the first held stop whose statement was lowered (#5qx6qv4).
 	sourceSlotPending []sourceSlotPendingStop
 	loweredStatements map[*ast.Node]bool
-	// relationViews are the relations rule 3300 let cross as a checked view (rulings.md:72, #0b9xqhh), by
-	// the node whose lowered value enters the slot, recorded before lowering and never deleted, and
-	// relationViewsTaken the nodes some lowering viewed, which checkRelationViewsTaken holds every entry
-	// to once lowering is done (lowering_relation_views.go).
+	// relationViews are the relations rule 3300 let cross as a checked view
+	// (Adamic.md#shapes.optional-widening-end-state, #0b9xqhh), by the node whose lowered value enters the slot,
+	// recorded before lowering and never deleted, and relationViewsTaken the nodes some lowering viewed, which
+	// checkRelationViewsTaken holds every entry to once lowering is done (lowering_relation_views.go).
 	relationViews      map[*ast.Node]relationView
 	relationViewsTaken map[*ast.Node]bool
-	// relationContainerOrigins are the arrays a relation view views as a readonly array (rulings.md:72's
-	// containers), each where its value enters the view, whose elements checkViewArrays holds every
-	// Object.keys, values and entries operand away from.
+	// relationContainerOrigins are the arrays a relation view views as a readonly array
+	// (Adamic.md#shapes.optional-widening-end-state's containers), each where its value enters the view, whose elements
+	// checkViewArrays holds every Object.keys, values and entries operand away from.
 	relationContainerOrigins []ir.Expression
 	// narrowedReads are, for each local, the types the checker narrowed a read of it to, and
 	// narrowedFields the types it narrowed a field read to: where a predicate's view takes its
@@ -1084,7 +1084,7 @@ func (lowering *lowering) castProofAt(node *ast.Node, beforeRelationViews bool) 
 		return castProof{}, nil
 	}
 	// A value the host audit models as never is never had, so its cast has nothing to check, whatever
-	// the operand's declared any says (host-any.md's Modelled rows).
+	// the operand's declared any says (host_any_audit.md's Modelled rows).
 	if lowering.hostModelledNever(as.Expression) {
 		return castProof{}, nil
 	}
@@ -1310,7 +1310,7 @@ func (lowering *lowering) castRoad(
 		from, fromKnown := lowering.representation(source)
 		to, toKnown := lowering.representation(target)
 		// An intersection of plain objects is one object's view of the checker's merged properties (engine 1's second
-		// shape, Adamic's ruling on #db79g62, amending rulings.md's descriptor row): intersectionViewTarget's premises.
+		// shape, Adamic's ruling on #db79g62, amending Adamic.md's descriptor row): intersectionViewTarget's premises.
 		viewTarget := target.Flags()&checker.TypeFlagsObject != 0
 		if !viewTarget && target.Flags()&checker.TypeFlagsIntersection != 0 {
 			ok, intersectionViewTargetError := lowering.intersectionViewTarget(node, target)
@@ -1341,9 +1341,9 @@ func (lowering *lowering) castRoad(
 			cause, detail = lowering.unionTargetCause(source, lowering.checker.GetNonNullableType(target))
 			// One plain object cast to a union target no literal tag tells apart (`type as ObjectFlagsType` of a
 			// Type, cause U of #eg3krrp) is union target (a)'s view, the source taken as the union's one member
-			// (Compiler's ruling, rulings.md:18). Only where unionTargetCause found no intersection member and no
-			// member widening a field the source writes, and only where the arm's own tests pass; otherwise the
-			// cast keeps the stop it had.
+			// (Compiler's ruling, Adamic.md#casts.untagged-interface-view). Only where unionTargetCause found no
+			// intersection member and no member widening a field the source writes, and only where the arm's own tests
+			// pass; otherwise the cast keeps the stop it had.
 			if cause == castUnionTarget &&
 				lowering.untaggedUnionArm(node, source, target, []*checker.Type{source}, castMembers(target)) {
 				return castProof{untagged: true}, nil
@@ -1497,9 +1497,9 @@ func (lowering *lowering) plainNullish(
 // overlapTarget is a cast from a represented union to one object type that no member is and some member upcasts
 // to by Adamic's relation (`node as NamedDeclaration` of a union whose members are each a declaration or not,
 // #b5w3ycg 2d). Its claim is a shape, not a tag: by width a value of any member type can hold the target's fields,
-// so a tag test would stop a true claim (Language's must on 49e90c66). Adamic ruled it under rulings.md:18, the
-// tag check where the tag decides the claim and the checked view everywhere else, so it's a checked view of the
-// target with no test at the cast (overlapViewCast).
+// so a tag test would stop a true claim (Language's must on 49e90c66). Adamic ruled it under
+// Adamic.md#casts.untagged-interface-view, the tag check where the tag decides the claim and the checked view
+// everywhere else, so it's a checked view of the target with no test at the cast (overlapViewCast).
 func (lowering *lowering) overlapTarget(members, targets []*checker.Type) bool {
 	if len(targets) != 1 || targets[0].Flags()&checker.TypeFlagsObject == 0 || isClassInstance(targets[0]) {
 		return false

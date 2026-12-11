@@ -80,6 +80,7 @@ func withStreams(test *testing.T, stdout *os.File, stderr *os.File, name string,
 // Node writes each line at once, so with stdout and stderr on one file the lines land in the order
 // the program wrote them. Native must flush stdout before every write to stderr to land the same, and
 // before a status is taken or a directory listed, since the file looked at may be stdout itself.
+// Ruling: Adamic.md#library.console-log.
 func TestOneFileHoldsNodesOrder(test *testing.T) {
 	test.Parallel()
 	for _, fixture := range []struct {

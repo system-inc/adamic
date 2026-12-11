@@ -8,7 +8,7 @@
     "swift": "NSWindow",
     "adamic": "Window",
     "module": "apple/appkit/window",
-    "source": "https://developer.apple.com/documentation/appkit/nswindow"
+    "source": "https://developer.apple.com/documentation/appkit/nswindow at be7c1258"
   },
   {
     "declaration": {
@@ -19,7 +19,7 @@
     "swift": "NSView",
     "adamic": "View",
     "module": "apple/appkit/view",
-    "source": "https://developer.apple.com/documentation/appkit/nsview"
+    "source": "https://developer.apple.com/documentation/appkit/nsview at be7c1258"
   },
   {
     "declaration": {
@@ -30,7 +30,7 @@
     "swift": "NSViewController",
     "adamic": "ViewController",
     "module": "apple/appkit/view-controller",
-    "source": "https://developer.apple.com/documentation/appkit/nsviewcontroller"
+    "source": "https://developer.apple.com/documentation/appkit/nsviewcontroller at be7c1258"
   },
   {
     "declaration": {
@@ -41,7 +41,7 @@
     "swift": "NSWindowController",
     "adamic": "WindowController",
     "module": "apple/appkit/window-controller",
-    "source": "https://developer.apple.com/documentation/appkit/nswindowcontroller"
+    "source": "https://developer.apple.com/documentation/appkit/nswindowcontroller at be7c1258"
   },
   {
     "declaration": {
@@ -52,7 +52,7 @@
     "swift": "NSApplication",
     "adamic": "Application",
     "module": "apple/appkit/application",
-    "source": "https://developer.apple.com/documentation/appkit/nsapplication"
+    "source": "https://developer.apple.com/documentation/appkit/nsapplication at be7c1258"
   },
   {
     "declaration": {
@@ -63,7 +63,7 @@
     "swift": "NSButton",
     "adamic": "Button",
     "module": "apple/appkit/button",
-    "source": "https://developer.apple.com/documentation/appkit/nsbutton"
+    "source": "https://developer.apple.com/documentation/appkit/nsbutton at be7c1258"
   },
   {
     "declaration": {
@@ -74,7 +74,7 @@
     "swift": "NSTextField",
     "adamic": "TextField",
     "module": "apple/appkit/text-field",
-    "source": "https://developer.apple.com/documentation/appkit/nstextfield"
+    "source": "https://developer.apple.com/documentation/appkit/nstextfield at be7c1258"
   },
   {
     "declaration": {
@@ -85,7 +85,7 @@
     "swift": "NSTextView",
     "adamic": "TextView",
     "module": "apple/appkit/text-view",
-    "source": "https://developer.apple.com/documentation/appkit/nstextview"
+    "source": "https://developer.apple.com/documentation/appkit/nstextview at be7c1258"
   },
   {
     "declaration": {
@@ -96,7 +96,7 @@
     "swift": "NSScrollView",
     "adamic": "ScrollView",
     "module": "apple/appkit/scroll-view",
-    "source": "https://developer.apple.com/documentation/appkit/nsscrollview"
+    "source": "https://developer.apple.com/documentation/appkit/nsscrollview at be7c1258"
   },
   {
     "declaration": {
@@ -107,7 +107,7 @@
     "swift": "NSClipView",
     "adamic": "ClipView",
     "module": "apple/appkit/clip-view",
-    "source": "https://developer.apple.com/documentation/appkit/nsclipview"
+    "source": "https://developer.apple.com/documentation/appkit/nsclipview at be7c1258"
   },
   {
     "declaration": {
@@ -118,7 +118,7 @@
     "swift": "NSImageView",
     "adamic": "ImageView",
     "module": "apple/appkit/image-view",
-    "source": "https://developer.apple.com/documentation/appkit/nsimageview"
+    "source": "https://developer.apple.com/documentation/appkit/nsimageview at be7c1258"
   },
   {
     "declaration": {
@@ -129,7 +129,7 @@
     "swift": "NSImage",
     "adamic": "Image",
     "module": "apple/appkit/image",
-    "source": "https://developer.apple.com/documentation/appkit/nsimage"
+    "source": "https://developer.apple.com/documentation/appkit/nsimage at be7c1258"
   },
   {
     "declaration": {
@@ -140,7 +140,7 @@
     "swift": "NSColor",
     "adamic": "Color",
     "module": "apple/appkit/color",
-    "source": "https://developer.apple.com/documentation/appkit/nscolor"
+    "source": "https://developer.apple.com/documentation/appkit/nscolor at be7c1258"
   },
   {
     "declaration": {
@@ -151,7 +151,7 @@
     "swift": "NSFont",
     "adamic": "Font",
     "module": "apple/appkit/font",
-    "source": "https://developer.apple.com/documentation/appkit/nsfont"
+    "source": "https://developer.apple.com/documentation/appkit/nsfont at be7c1258"
   },
   {
     "declaration": {
@@ -162,7 +162,7 @@
     "swift": "NSMenu",
     "adamic": "Menu",
     "module": "apple/appkit/menu",
-    "source": "https://developer.apple.com/documentation/appkit/nsmenu"
+    "source": "https://developer.apple.com/documentation/appkit/nsmenu at be7c1258"
   },
   {
     "declaration": {
@@ -173,7 +173,7 @@
     "swift": "NSMenuItem",
     "adamic": "MenuItem",
     "module": "apple/appkit/menu-item",
-    "source": "https://developer.apple.com/documentation/appkit/nsmenuitem"
+    "source": "https://developer.apple.com/documentation/appkit/nsmenuitem at be7c1258"
   },
   {
     "declaration": {
@@ -184,7 +184,7 @@
     "swift": "NSPanel",
     "adamic": "Panel",
     "module": "apple/appkit/panel",
-    "source": "https://developer.apple.com/documentation/appkit/nspanel"
+    "source": "https://developer.apple.com/documentation/appkit/nspanel at be7c1258"
   },
   {
     "declaration": {
@@ -195,7 +195,7 @@
     "swift": "NSOpenPanel",
     "adamic": "OpenPanel",
     "module": "apple/appkit/open-panel",
-    "source": "https://developer.apple.com/documentation/appkit/nsopenpanel"
+    "source": "https://developer.apple.com/documentation/appkit/nsopenpanel at be7c1258"
   },
   {
     "declaration": {
@@ -206,7 +206,7 @@
     "swift": "NSSavePanel",
     "adamic": "SavePanel",
     "module": "apple/appkit/save-panel",
-    "source": "https://developer.apple.com/documentation/appkit/nssavepanel"
+    "source": "https://developer.apple.com/documentation/appkit/nssavepanel at be7c1258"
   },
   {
     "declaration": {
@@ -217,7 +217,7 @@
     "swift": "NSAlert",
     "adamic": "Alert",
     "module": "apple/appkit/alert",
-    "source": "https://developer.apple.com/documentation/appkit/nsalert"
+    "source": "https://developer.apple.com/documentation/appkit/nsalert at be7c1258"
   },
   {
     "declaration": {
@@ -228,7 +228,7 @@
     "swift": "NSScreen",
     "adamic": "Screen",
     "module": "apple/appkit/screen",
-    "source": "https://developer.apple.com/documentation/appkit/nsscreen"
+    "source": "https://developer.apple.com/documentation/appkit/nsscreen at be7c1258"
   },
   {
     "declaration": {
@@ -239,7 +239,7 @@
     "swift": "NSEvent",
     "adamic": "Event",
     "module": "apple/appkit/event",
-    "source": "https://developer.apple.com/documentation/appkit/nsevent"
+    "source": "https://developer.apple.com/documentation/appkit/nsevent at be7c1258"
   },
   {
     "declaration": {
@@ -250,7 +250,7 @@
     "swift": "NSCursor",
     "adamic": "Cursor",
     "module": "apple/appkit/cursor",
-    "source": "https://developer.apple.com/documentation/appkit/nscursor"
+    "source": "https://developer.apple.com/documentation/appkit/nscursor at be7c1258"
   },
   {
     "declaration": {
@@ -261,7 +261,7 @@
     "swift": "NSTableView",
     "adamic": "TableView",
     "module": "apple/appkit/table-view",
-    "source": "https://developer.apple.com/documentation/appkit/nstableview"
+    "source": "https://developer.apple.com/documentation/appkit/nstableview at be7c1258"
   },
   {
     "declaration": {
@@ -272,7 +272,7 @@
     "swift": "NSTableColumn",
     "adamic": "TableColumn",
     "module": "apple/appkit/table-column",
-    "source": "https://developer.apple.com/documentation/appkit/nstablecolumn"
+    "source": "https://developer.apple.com/documentation/appkit/nstablecolumn at be7c1258"
   },
   {
     "declaration": {
@@ -283,7 +283,7 @@
     "swift": "NSTableCellView",
     "adamic": "TableCellView",
     "module": "apple/appkit/table-cell-view",
-    "source": "https://developer.apple.com/documentation/appkit/nstablecellview"
+    "source": "https://developer.apple.com/documentation/appkit/nstablecellview at be7c1258"
   },
   {
     "declaration": {
@@ -294,7 +294,7 @@
     "swift": "NSOutlineView",
     "adamic": "OutlineView",
     "module": "apple/appkit/outline-view",
-    "source": "https://developer.apple.com/documentation/appkit/nsoutlineview"
+    "source": "https://developer.apple.com/documentation/appkit/nsoutlineview at be7c1258"
   },
   {
     "declaration": {
@@ -305,7 +305,7 @@
     "swift": "NSCollectionView",
     "adamic": "CollectionView",
     "module": "apple/appkit/collection-view",
-    "source": "https://developer.apple.com/documentation/appkit/nscollectionview"
+    "source": "https://developer.apple.com/documentation/appkit/nscollectionview at be7c1258"
   },
   {
     "declaration": {
@@ -316,7 +316,7 @@
     "swift": "NSCollectionViewItem",
     "adamic": "CollectionViewItem",
     "module": "apple/appkit/collection-view-item",
-    "source": "https://developer.apple.com/documentation/appkit/nscollectionviewitem"
+    "source": "https://developer.apple.com/documentation/appkit/nscollectionviewitem at be7c1258"
   },
   {
     "declaration": {
@@ -327,7 +327,7 @@
     "swift": "NSStackView",
     "adamic": "StackView",
     "module": "apple/appkit/stack-view",
-    "source": "https://developer.apple.com/documentation/appkit/nsstackview"
+    "source": "https://developer.apple.com/documentation/appkit/nsstackview at be7c1258"
   },
   {
     "declaration": {
@@ -338,7 +338,7 @@
     "swift": "NSSplitView",
     "adamic": "SplitView",
     "module": "apple/appkit/split-view",
-    "source": "https://developer.apple.com/documentation/appkit/nssplitview"
+    "source": "https://developer.apple.com/documentation/appkit/nssplitview at be7c1258"
   },
   {
     "declaration": {
@@ -349,7 +349,7 @@
     "swift": "NSSplitViewController",
     "adamic": "SplitViewController",
     "module": "apple/appkit/split-view-controller",
-    "source": "https://developer.apple.com/documentation/appkit/nssplitviewcontroller"
+    "source": "https://developer.apple.com/documentation/appkit/nssplitviewcontroller at be7c1258"
   },
   {
     "declaration": {
@@ -360,7 +360,7 @@
     "swift": "NSTabView",
     "adamic": "TabView",
     "module": "apple/appkit/tab-view",
-    "source": "https://developer.apple.com/documentation/appkit/nstabview"
+    "source": "https://developer.apple.com/documentation/appkit/nstabview at be7c1258"
   },
   {
     "declaration": {
@@ -371,7 +371,7 @@
     "swift": "NSTabViewItem",
     "adamic": "TabViewItem",
     "module": "apple/appkit/tab-view-item",
-    "source": "https://developer.apple.com/documentation/appkit/nstabviewitem"
+    "source": "https://developer.apple.com/documentation/appkit/nstabviewitem at be7c1258"
   },
   {
     "declaration": {
@@ -382,7 +382,7 @@
     "swift": "NSTabViewController",
     "adamic": "TabViewController",
     "module": "apple/appkit/tab-view-controller",
-    "source": "https://developer.apple.com/documentation/appkit/nstabviewcontroller"
+    "source": "https://developer.apple.com/documentation/appkit/nstabviewcontroller at be7c1258"
   },
   {
     "declaration": {
@@ -393,7 +393,7 @@
     "swift": "NSBox",
     "adamic": "Box",
     "module": "apple/appkit/box",
-    "source": "https://developer.apple.com/documentation/appkit/nsbox"
+    "source": "https://developer.apple.com/documentation/appkit/nsbox at be7c1258"
   },
   {
     "declaration": {
@@ -404,7 +404,7 @@
     "swift": "NSProgressIndicator",
     "adamic": "ProgressIndicator",
     "module": "apple/appkit/progress-indicator",
-    "source": "https://developer.apple.com/documentation/appkit/nsprogressindicator"
+    "source": "https://developer.apple.com/documentation/appkit/nsprogressindicator at be7c1258"
   },
   {
     "declaration": {
@@ -415,7 +415,7 @@
     "swift": "NSSlider",
     "adamic": "Slider",
     "module": "apple/appkit/slider",
-    "source": "https://developer.apple.com/documentation/appkit/nsslider"
+    "source": "https://developer.apple.com/documentation/appkit/nsslider at be7c1258"
   },
   {
     "declaration": {
@@ -426,7 +426,7 @@
     "swift": "NSStepper",
     "adamic": "Stepper",
     "module": "apple/appkit/stepper",
-    "source": "https://developer.apple.com/documentation/appkit/nsstepper"
+    "source": "https://developer.apple.com/documentation/appkit/nsstepper at be7c1258"
   },
   {
     "declaration": {
@@ -437,7 +437,7 @@
     "swift": "NSPopUpButton",
     "adamic": "PopUpButton",
     "module": "apple/appkit/pop-up-button",
-    "source": "https://developer.apple.com/documentation/appkit/nspopupbutton"
+    "source": "https://developer.apple.com/documentation/appkit/nspopupbutton at be7c1258"
   },
   {
     "declaration": {
@@ -448,7 +448,7 @@
     "swift": "NSComboBox",
     "adamic": "ComboBox",
     "module": "apple/appkit/combo-box",
-    "source": "https://developer.apple.com/documentation/appkit/nscombobox"
+    "source": "https://developer.apple.com/documentation/appkit/nscombobox at be7c1258"
   },
   {
     "declaration": {
@@ -459,7 +459,7 @@
     "swift": "NSSegmentedControl",
     "adamic": "SegmentedControl",
     "module": "apple/appkit/segmented-control",
-    "source": "https://developer.apple.com/documentation/appkit/nssegmentedcontrol"
+    "source": "https://developer.apple.com/documentation/appkit/nssegmentedcontrol at be7c1258"
   },
   {
     "declaration": {
@@ -470,7 +470,7 @@
     "swift": "NSSearchField",
     "adamic": "SearchField",
     "module": "apple/appkit/search-field",
-    "source": "https://developer.apple.com/documentation/appkit/nssearchfield"
+    "source": "https://developer.apple.com/documentation/appkit/nssearchfield at be7c1258"
   },
   {
     "declaration": {
@@ -481,7 +481,7 @@
     "swift": "NSToolbar",
     "adamic": "Toolbar",
     "module": "apple/appkit/toolbar",
-    "source": "https://developer.apple.com/documentation/appkit/nstoolbar"
+    "source": "https://developer.apple.com/documentation/appkit/nstoolbar at be7c1258"
   },
   {
     "declaration": {
@@ -492,7 +492,7 @@
     "swift": "NSToolbarItem",
     "adamic": "ToolbarItem",
     "module": "apple/appkit/toolbar-item",
-    "source": "https://developer.apple.com/documentation/appkit/nstoolbaritem"
+    "source": "https://developer.apple.com/documentation/appkit/nstoolbaritem at be7c1258"
   },
   {
     "declaration": {
@@ -503,7 +503,7 @@
     "swift": "NSStatusBar",
     "adamic": "StatusBar",
     "module": "apple/appkit/status-bar",
-    "source": "https://developer.apple.com/documentation/appkit/nsstatusbar"
+    "source": "https://developer.apple.com/documentation/appkit/nsstatusbar at be7c1258"
   },
   {
     "declaration": {
@@ -514,7 +514,7 @@
     "swift": "NSStatusItem",
     "adamic": "StatusItem",
     "module": "apple/appkit/status-item",
-    "source": "https://developer.apple.com/documentation/appkit/nsstatusitem"
+    "source": "https://developer.apple.com/documentation/appkit/nsstatusitem at be7c1258"
   },
   {
     "declaration": {
@@ -525,7 +525,7 @@
     "swift": "NSPasteboard",
     "adamic": "Pasteboard",
     "module": "apple/appkit/pasteboard",
-    "source": "https://developer.apple.com/documentation/appkit/nspasteboard"
+    "source": "https://developer.apple.com/documentation/appkit/nspasteboard at be7c1258"
   },
   {
     "declaration": {
@@ -536,7 +536,7 @@
     "swift": "NSWorkspace",
     "adamic": "Workspace",
     "module": "apple/appkit/workspace",
-    "source": "https://developer.apple.com/documentation/appkit/nsworkspace"
+    "source": "https://developer.apple.com/documentation/appkit/nsworkspace at be7c1258"
   },
   {
     "declaration": {
@@ -547,7 +547,7 @@
     "swift": "NSDocument",
     "adamic": "Document",
     "module": "apple/appkit/document",
-    "source": "https://developer.apple.com/documentation/appkit/nsdocument"
+    "source": "https://developer.apple.com/documentation/appkit/nsdocument at be7c1258"
   },
   {
     "declaration": {
@@ -558,7 +558,7 @@
     "swift": "NSDocumentController",
     "adamic": "DocumentController",
     "module": "apple/appkit/document-controller",
-    "source": "https://developer.apple.com/documentation/appkit/nsdocumentcontroller"
+    "source": "https://developer.apple.com/documentation/appkit/nsdocumentcontroller at be7c1258"
   },
   {
     "declaration": {
@@ -569,7 +569,7 @@
     "swift": "NSResponder",
     "adamic": "Responder",
     "module": "apple/appkit/responder",
-    "source": "https://developer.apple.com/documentation/appkit/nsresponder"
+    "source": "https://developer.apple.com/documentation/appkit/nsresponder at be7c1258"
   },
   {
     "declaration": {
@@ -580,7 +580,7 @@
     "swift": "UIView",
     "adamic": "View",
     "module": "apple/uikit/view",
-    "source": "https://developer.apple.com/documentation/uikit/uiview"
+    "source": "https://developer.apple.com/documentation/uikit/uiview at be7c1258"
   },
   {
     "declaration": {
@@ -591,7 +591,7 @@
     "swift": "UIViewController",
     "adamic": "ViewController",
     "module": "apple/uikit/view-controller",
-    "source": "https://developer.apple.com/documentation/uikit/uiviewcontroller"
+    "source": "https://developer.apple.com/documentation/uikit/uiviewcontroller at be7c1258"
   },
   {
     "declaration": {
@@ -602,7 +602,7 @@
     "swift": "UIWindow",
     "adamic": "Window",
     "module": "apple/uikit/window",
-    "source": "https://developer.apple.com/documentation/uikit/uiwindow"
+    "source": "https://developer.apple.com/documentation/uikit/uiwindow at be7c1258"
   },
   {
     "declaration": {
@@ -613,7 +613,7 @@
     "swift": "UIApplication",
     "adamic": "Application",
     "module": "apple/uikit/application",
-    "source": "https://developer.apple.com/documentation/uikit/uiapplication"
+    "source": "https://developer.apple.com/documentation/uikit/uiapplication at be7c1258"
   },
   {
     "declaration": {
@@ -624,7 +624,7 @@
     "swift": "UIButton",
     "adamic": "Button",
     "module": "apple/uikit/button",
-    "source": "https://developer.apple.com/documentation/uikit/uibutton"
+    "source": "https://developer.apple.com/documentation/uikit/uibutton at be7c1258"
   },
   {
     "declaration": {
@@ -635,7 +635,7 @@
     "swift": "UILabel",
     "adamic": "Label",
     "module": "apple/uikit/label",
-    "source": "https://developer.apple.com/documentation/uikit/uilabel"
+    "source": "https://developer.apple.com/documentation/uikit/uilabel at be7c1258"
   },
   {
     "declaration": {
@@ -646,7 +646,7 @@
     "swift": "UITextField",
     "adamic": "TextField",
     "module": "apple/uikit/text-field",
-    "source": "https://developer.apple.com/documentation/uikit/uitextfield"
+    "source": "https://developer.apple.com/documentation/uikit/uitextfield at be7c1258"
   },
   {
     "declaration": {
@@ -657,7 +657,7 @@
     "swift": "UITextView",
     "adamic": "TextView",
     "module": "apple/uikit/text-view",
-    "source": "https://developer.apple.com/documentation/uikit/uitextview"
+    "source": "https://developer.apple.com/documentation/uikit/uitextview at be7c1258"
   },
   {
     "declaration": {
@@ -668,7 +668,7 @@
     "swift": "UIScrollView",
     "adamic": "ScrollView",
     "module": "apple/uikit/scroll-view",
-    "source": "https://developer.apple.com/documentation/uikit/uiscrollview"
+    "source": "https://developer.apple.com/documentation/uikit/uiscrollview at be7c1258"
   },
   {
     "declaration": {
@@ -679,7 +679,7 @@
     "swift": "UIImageView",
     "adamic": "ImageView",
     "module": "apple/uikit/image-view",
-    "source": "https://developer.apple.com/documentation/uikit/uiimageview"
+    "source": "https://developer.apple.com/documentation/uikit/uiimageview at be7c1258"
   },
   {
     "declaration": {
@@ -690,7 +690,7 @@
     "swift": "UIImage",
     "adamic": "Image",
     "module": "apple/uikit/image",
-    "source": "https://developer.apple.com/documentation/uikit/uiimage"
+    "source": "https://developer.apple.com/documentation/uikit/uiimage at be7c1258"
   },
   {
     "declaration": {
@@ -701,7 +701,7 @@
     "swift": "UIColor",
     "adamic": "Color",
     "module": "apple/uikit/color",
-    "source": "https://developer.apple.com/documentation/uikit/uicolor"
+    "source": "https://developer.apple.com/documentation/uikit/uicolor at be7c1258"
   },
   {
     "declaration": {
@@ -712,7 +712,7 @@
     "swift": "UIFont",
     "adamic": "Font",
     "module": "apple/uikit/font",
-    "source": "https://developer.apple.com/documentation/uikit/uifont"
+    "source": "https://developer.apple.com/documentation/uikit/uifont at be7c1258"
   },
   {
     "declaration": {
@@ -723,7 +723,7 @@
     "swift": "UIScreen",
     "adamic": "Screen",
     "module": "apple/uikit/screen",
-    "source": "https://developer.apple.com/documentation/uikit/uiscreen"
+    "source": "https://developer.apple.com/documentation/uikit/uiscreen at be7c1258"
   },
   {
     "declaration": {
@@ -734,7 +734,7 @@
     "swift": "UIEvent",
     "adamic": "Event",
     "module": "apple/uikit/event",
-    "source": "https://developer.apple.com/documentation/uikit/uievent"
+    "source": "https://developer.apple.com/documentation/uikit/uievent at be7c1258"
   },
   {
     "declaration": {
@@ -745,7 +745,7 @@
     "swift": "UITouch",
     "adamic": "Touch",
     "module": "apple/uikit/touch",
-    "source": "https://developer.apple.com/documentation/uikit/uitouch"
+    "source": "https://developer.apple.com/documentation/uikit/uitouch at be7c1258"
   },
   {
     "declaration": {
@@ -756,7 +756,7 @@
     "swift": "UIGestureRecognizer",
     "adamic": "GestureRecognizer",
     "module": "apple/uikit/gesture-recognizer",
-    "source": "https://developer.apple.com/documentation/uikit/uigesturerecognizer"
+    "source": "https://developer.apple.com/documentation/uikit/uigesturerecognizer at be7c1258"
   },
   {
     "declaration": {
@@ -767,7 +767,7 @@
     "swift": "UITapGestureRecognizer",
     "adamic": "TapGestureRecognizer",
     "module": "apple/uikit/tap-gesture-recognizer",
-    "source": "https://developer.apple.com/documentation/uikit/uitapgesturerecognizer"
+    "source": "https://developer.apple.com/documentation/uikit/uitapgesturerecognizer at be7c1258"
   },
   {
     "declaration": {
@@ -778,7 +778,7 @@
     "swift": "UIPanGestureRecognizer",
     "adamic": "PanGestureRecognizer",
     "module": "apple/uikit/pan-gesture-recognizer",
-    "source": "https://developer.apple.com/documentation/uikit/uipangesturerecognizer"
+    "source": "https://developer.apple.com/documentation/uikit/uipangesturerecognizer at be7c1258"
   },
   {
     "declaration": {
@@ -789,7 +789,7 @@
     "swift": "UIPinchGestureRecognizer",
     "adamic": "PinchGestureRecognizer",
     "module": "apple/uikit/pinch-gesture-recognizer",
-    "source": "https://developer.apple.com/documentation/uikit/uipinchgesturerecognizer"
+    "source": "https://developer.apple.com/documentation/uikit/uipinchgesturerecognizer at be7c1258"
   },
   {
     "declaration": {
@@ -800,7 +800,7 @@
     "swift": "UIRotationGestureRecognizer",
     "adamic": "RotationGestureRecognizer",
     "module": "apple/uikit/rotation-gesture-recognizer",
-    "source": "https://developer.apple.com/documentation/uikit/uirotationgesturerecognizer"
+    "source": "https://developer.apple.com/documentation/uikit/uirotationgesturerecognizer at be7c1258"
   },
   {
     "declaration": {
@@ -811,7 +811,7 @@
     "swift": "UISwipeGestureRecognizer",
     "adamic": "SwipeGestureRecognizer",
     "module": "apple/uikit/swipe-gesture-recognizer",
-    "source": "https://developer.apple.com/documentation/uikit/uiswipegesturerecognizer"
+    "source": "https://developer.apple.com/documentation/uikit/uiswipegesturerecognizer at be7c1258"
   },
   {
     "declaration": {
@@ -822,7 +822,7 @@
     "swift": "UILongPressGestureRecognizer",
     "adamic": "LongPressGestureRecognizer",
     "module": "apple/uikit/long-press-gesture-recognizer",
-    "source": "https://developer.apple.com/documentation/uikit/uilongpressgesturerecognizer"
+    "source": "https://developer.apple.com/documentation/uikit/uilongpressgesturerecognizer at be7c1258"
   },
   {
     "declaration": {
@@ -833,7 +833,7 @@
     "swift": "UITableView",
     "adamic": "TableView",
     "module": "apple/uikit/table-view",
-    "source": "https://developer.apple.com/documentation/uikit/uitableview"
+    "source": "https://developer.apple.com/documentation/uikit/uitableview at be7c1258"
   },
   {
     "declaration": {
@@ -844,7 +844,7 @@
     "swift": "UITableViewCell",
     "adamic": "TableViewCell",
     "module": "apple/uikit/table-view-cell",
-    "source": "https://developer.apple.com/documentation/uikit/uitableviewcell"
+    "source": "https://developer.apple.com/documentation/uikit/uitableviewcell at be7c1258"
   },
   {
     "declaration": {
@@ -855,7 +855,7 @@
     "swift": "UICollectionView",
     "adamic": "CollectionView",
     "module": "apple/uikit/collection-view",
-    "source": "https://developer.apple.com/documentation/uikit/uicollectionview"
+    "source": "https://developer.apple.com/documentation/uikit/uicollectionview at be7c1258"
   },
   {
     "declaration": {
@@ -866,7 +866,7 @@
     "swift": "UICollectionViewCell",
     "adamic": "CollectionViewCell",
     "module": "apple/uikit/collection-view-cell",
-    "source": "https://developer.apple.com/documentation/uikit/uicollectionviewcell"
+    "source": "https://developer.apple.com/documentation/uikit/uicollectionviewcell at be7c1258"
   },
   {
     "declaration": {
@@ -877,7 +877,7 @@
     "swift": "UIStackView",
     "adamic": "StackView",
     "module": "apple/uikit/stack-view",
-    "source": "https://developer.apple.com/documentation/uikit/uistackview"
+    "source": "https://developer.apple.com/documentation/uikit/uistackview at be7c1258"
   },
   {
     "declaration": {
@@ -888,7 +888,7 @@
     "swift": "UINavigationController",
     "adamic": "NavigationController",
     "module": "apple/uikit/navigation-controller",
-    "source": "https://developer.apple.com/documentation/uikit/uinavigationcontroller"
+    "source": "https://developer.apple.com/documentation/uikit/uinavigationcontroller at be7c1258"
   },
   {
     "declaration": {
@@ -899,7 +899,7 @@
     "swift": "UINavigationBar",
     "adamic": "NavigationBar",
     "module": "apple/uikit/navigation-bar",
-    "source": "https://developer.apple.com/documentation/uikit/uinavigationbar"
+    "source": "https://developer.apple.com/documentation/uikit/uinavigationbar at be7c1258"
   },
   {
     "declaration": {
@@ -910,7 +910,7 @@
     "swift": "UINavigationItem",
     "adamic": "NavigationItem",
     "module": "apple/uikit/navigation-item",
-    "source": "https://developer.apple.com/documentation/uikit/uinavigationitem"
+    "source": "https://developer.apple.com/documentation/uikit/uinavigationitem at be7c1258"
   },
   {
     "declaration": {
@@ -921,7 +921,7 @@
     "swift": "UITabBarController",
     "adamic": "TabBarController",
     "module": "apple/uikit/tab-bar-controller",
-    "source": "https://developer.apple.com/documentation/uikit/uitabbarcontroller"
+    "source": "https://developer.apple.com/documentation/uikit/uitabbarcontroller at be7c1258"
   },
   {
     "declaration": {
@@ -932,7 +932,7 @@
     "swift": "UITabBar",
     "adamic": "TabBar",
     "module": "apple/uikit/tab-bar",
-    "source": "https://developer.apple.com/documentation/uikit/uitabbar"
+    "source": "https://developer.apple.com/documentation/uikit/uitabbar at be7c1258"
   },
   {
     "declaration": {
@@ -943,7 +943,7 @@
     "swift": "UITabBarItem",
     "adamic": "TabBarItem",
     "module": "apple/uikit/tab-bar-item",
-    "source": "https://developer.apple.com/documentation/uikit/uitabbaritem"
+    "source": "https://developer.apple.com/documentation/uikit/uitabbaritem at be7c1258"
   },
   {
     "declaration": {
@@ -954,7 +954,7 @@
     "swift": "UIToolbar",
     "adamic": "Toolbar",
     "module": "apple/uikit/toolbar",
-    "source": "https://developer.apple.com/documentation/uikit/uitoolbar"
+    "source": "https://developer.apple.com/documentation/uikit/uitoolbar at be7c1258"
   },
   {
     "declaration": {
@@ -965,7 +965,7 @@
     "swift": "UIBarButtonItem",
     "adamic": "BarButtonItem",
     "module": "apple/uikit/bar-button-item",
-    "source": "https://developer.apple.com/documentation/uikit/uibarbuttonitem"
+    "source": "https://developer.apple.com/documentation/uikit/uibarbuttonitem at be7c1258"
   },
   {
     "declaration": {
@@ -976,7 +976,7 @@
     "swift": "UIAlertController",
     "adamic": "AlertController",
     "module": "apple/uikit/alert-controller",
-    "source": "https://developer.apple.com/documentation/uikit/uialertcontroller"
+    "source": "https://developer.apple.com/documentation/uikit/uialertcontroller at be7c1258"
   },
   {
     "declaration": {
@@ -987,7 +987,7 @@
     "swift": "UIAlertAction",
     "adamic": "AlertAction",
     "module": "apple/uikit/alert-action",
-    "source": "https://developer.apple.com/documentation/uikit/uialertaction"
+    "source": "https://developer.apple.com/documentation/uikit/uialertaction at be7c1258"
   },
   {
     "declaration": {
@@ -998,7 +998,7 @@
     "swift": "UIProgressView",
     "adamic": "ProgressView",
     "module": "apple/uikit/progress-view",
-    "source": "https://developer.apple.com/documentation/uikit/uiprogressview"
+    "source": "https://developer.apple.com/documentation/uikit/uiprogressview at be7c1258"
   },
   {
     "declaration": {
@@ -1009,7 +1009,7 @@
     "swift": "UISlider",
     "adamic": "Slider",
     "module": "apple/uikit/slider",
-    "source": "https://developer.apple.com/documentation/uikit/uislider"
+    "source": "https://developer.apple.com/documentation/uikit/uislider at be7c1258"
   },
   {
     "declaration": {
@@ -1020,7 +1020,7 @@
     "swift": "UIStepper",
     "adamic": "Stepper",
     "module": "apple/uikit/stepper",
-    "source": "https://developer.apple.com/documentation/uikit/uistepper"
+    "source": "https://developer.apple.com/documentation/uikit/uistepper at be7c1258"
   },
   {
     "declaration": {
@@ -1031,7 +1031,7 @@
     "swift": "UISwitch",
     "adamic": "Switch",
     "module": "apple/uikit/switch",
-    "source": "https://developer.apple.com/documentation/uikit/uiswitch"
+    "source": "https://developer.apple.com/documentation/uikit/uiswitch at be7c1258"
   },
   {
     "declaration": {
@@ -1042,7 +1042,7 @@
     "swift": "UIActivityIndicatorView",
     "adamic": "ActivityIndicatorView",
     "module": "apple/uikit/activity-indicator-view",
-    "source": "https://developer.apple.com/documentation/uikit/uiactivityindicatorview"
+    "source": "https://developer.apple.com/documentation/uikit/uiactivityindicatorview at be7c1258"
   },
   {
     "declaration": {
@@ -1053,7 +1053,7 @@
     "swift": "UISearchBar",
     "adamic": "SearchBar",
     "module": "apple/uikit/search-bar",
-    "source": "https://developer.apple.com/documentation/uikit/uisearchbar"
+    "source": "https://developer.apple.com/documentation/uikit/uisearchbar at be7c1258"
   },
   {
     "declaration": {
@@ -1064,7 +1064,7 @@
     "swift": "UISearchController",
     "adamic": "SearchController",
     "module": "apple/uikit/search-controller",
-    "source": "https://developer.apple.com/documentation/uikit/uisearchcontroller"
+    "source": "https://developer.apple.com/documentation/uikit/uisearchcontroller at be7c1258"
   },
   {
     "declaration": {
@@ -1075,7 +1075,7 @@
     "swift": "UIPageControl",
     "adamic": "PageControl",
     "module": "apple/uikit/page-control",
-    "source": "https://developer.apple.com/documentation/uikit/uipagecontrol"
+    "source": "https://developer.apple.com/documentation/uikit/uipagecontrol at be7c1258"
   },
   {
     "declaration": {
@@ -1086,7 +1086,7 @@
     "swift": "UIDatePicker",
     "adamic": "DatePicker",
     "module": "apple/uikit/date-picker",
-    "source": "https://developer.apple.com/documentation/uikit/uidatepicker"
+    "source": "https://developer.apple.com/documentation/uikit/uidatepicker at be7c1258"
   },
   {
     "declaration": {
@@ -1097,7 +1097,7 @@
     "swift": "UIPickerView",
     "adamic": "PickerView",
     "module": "apple/uikit/picker-view",
-    "source": "https://developer.apple.com/documentation/uikit/uipickerview"
+    "source": "https://developer.apple.com/documentation/uikit/uipickerview at be7c1258"
   },
   {
     "declaration": {
@@ -1108,7 +1108,7 @@
     "swift": "UIVisualEffectView",
     "adamic": "VisualEffectView",
     "module": "apple/uikit/visual-effect-view",
-    "source": "https://developer.apple.com/documentation/uikit/uivisualeffectview"
+    "source": "https://developer.apple.com/documentation/uikit/uivisualeffectview at be7c1258"
   },
   {
     "declaration": {
@@ -1119,7 +1119,7 @@
     "swift": "UIBlurEffect",
     "adamic": "BlurEffect",
     "module": "apple/uikit/blur-effect",
-    "source": "https://developer.apple.com/documentation/uikit/uiblureffect"
+    "source": "https://developer.apple.com/documentation/uikit/uiblureffect at be7c1258"
   },
   {
     "declaration": {
@@ -1130,7 +1130,7 @@
     "swift": "UIVibrancyEffect",
     "adamic": "VibrancyEffect",
     "module": "apple/uikit/vibrancy-effect",
-    "source": "https://developer.apple.com/documentation/uikit/uivibrancyeffect"
+    "source": "https://developer.apple.com/documentation/uikit/uivibrancyeffect at be7c1258"
   },
   {
     "declaration": {
@@ -1141,7 +1141,7 @@
     "swift": "UIBezierPath",
     "adamic": "BezierPath",
     "module": "apple/uikit/bezier-path",
-    "source": "https://developer.apple.com/documentation/uikit/uibezierpath"
+    "source": "https://developer.apple.com/documentation/uikit/uibezierpath at be7c1258"
   },
   {
     "declaration": {
@@ -1152,7 +1152,7 @@
     "swift": "URLSession",
     "adamic": "UrlSession",
     "module": "apple/foundation/url-session",
-    "source": "https://developer.apple.com/documentation/foundation/urlsession"
+    "source": "https://developer.apple.com/documentation/foundation/urlsession at be7c1258"
   },
   {
     "declaration": {
@@ -1163,7 +1163,7 @@
     "swift": "URLSessionTask",
     "adamic": "UrlSessionTask",
     "module": "apple/foundation/url-session-task",
-    "source": "https://developer.apple.com/documentation/foundation/urlsessiontask"
+    "source": "https://developer.apple.com/documentation/foundation/urlsessiontask at be7c1258"
   },
   {
     "declaration": {
@@ -1174,7 +1174,7 @@
     "swift": "URLSessionDataTask",
     "adamic": "UrlSessionDataTask",
     "module": "apple/foundation/url-session-data-task",
-    "source": "https://developer.apple.com/documentation/foundation/urlsessiondatatask"
+    "source": "https://developer.apple.com/documentation/foundation/urlsessiondatatask at be7c1258"
   },
   {
     "declaration": {
@@ -1185,7 +1185,7 @@
     "swift": "URLSessionDownloadTask",
     "adamic": "UrlSessionDownloadTask",
     "module": "apple/foundation/url-session-download-task",
-    "source": "https://developer.apple.com/documentation/foundation/urlsessiondownloadtask"
+    "source": "https://developer.apple.com/documentation/foundation/urlsessiondownloadtask at be7c1258"
   },
   {
     "declaration": {
@@ -1196,7 +1196,7 @@
     "swift": "URLSessionUploadTask",
     "adamic": "UrlSessionUploadTask",
     "module": "apple/foundation/url-session-upload-task",
-    "source": "https://developer.apple.com/documentation/foundation/urlsessionuploadtask"
+    "source": "https://developer.apple.com/documentation/foundation/urlsessionuploadtask at be7c1258"
   },
   {
     "declaration": {
@@ -1207,7 +1207,7 @@
     "swift": "URLSessionConfiguration",
     "adamic": "UrlSessionConfiguration",
     "module": "apple/foundation/url-session-configuration",
-    "source": "https://developer.apple.com/documentation/foundation/urlsessionconfiguration"
+    "source": "https://developer.apple.com/documentation/foundation/urlsessionconfiguration at be7c1258"
   },
   {
     "declaration": {
@@ -1218,7 +1218,7 @@
     "swift": "URLResponse",
     "adamic": "UrlResponse",
     "module": "apple/foundation/url-response",
-    "source": "https://developer.apple.com/documentation/foundation/urlresponse"
+    "source": "https://developer.apple.com/documentation/foundation/urlresponse at be7c1258"
   },
   {
     "declaration": {
@@ -1229,7 +1229,7 @@
     "swift": "HTTPURLResponse",
     "adamic": "HttpUrlResponse",
     "module": "apple/foundation/http-url-response",
-    "source": "https://developer.apple.com/documentation/foundation/httpurlresponse"
+    "source": "https://developer.apple.com/documentation/foundation/httpurlresponse at be7c1258"
   },
   {
     "declaration": {
@@ -1240,7 +1240,7 @@
     "swift": "Operation",
     "adamic": "Operation",
     "module": "apple/foundation/operation",
-    "source": "https://developer.apple.com/documentation/foundation/operation"
+    "source": "https://developer.apple.com/documentation/foundation/operation at be7c1258"
   },
   {
     "declaration": {
@@ -1251,7 +1251,7 @@
     "swift": "OperationQueue",
     "adamic": "OperationQueue",
     "module": "apple/foundation/operation-queue",
-    "source": "https://developer.apple.com/documentation/foundation/operationqueue"
+    "source": "https://developer.apple.com/documentation/foundation/operationqueue at be7c1258"
   },
   {
     "declaration": {
@@ -1262,7 +1262,7 @@
     "swift": "BlockOperation",
     "adamic": "BlockOperation",
     "module": "apple/foundation/block-operation",
-    "source": "https://developer.apple.com/documentation/foundation/blockoperation"
+    "source": "https://developer.apple.com/documentation/foundation/blockoperation at be7c1258"
   },
   {
     "declaration": {
@@ -1273,7 +1273,7 @@
     "swift": "FileManager",
     "adamic": "FileManager",
     "module": "apple/foundation/file-manager",
-    "source": "https://developer.apple.com/documentation/foundation/filemanager"
+    "source": "https://developer.apple.com/documentation/foundation/filemanager at be7c1258"
   },
   {
     "declaration": {
@@ -1284,7 +1284,7 @@
     "swift": "FileHandle",
     "adamic": "FileHandle",
     "module": "apple/foundation/file-handle",
-    "source": "https://developer.apple.com/documentation/foundation/filehandle"
+    "source": "https://developer.apple.com/documentation/foundation/filehandle at be7c1258"
   },
   {
     "declaration": {
@@ -1295,7 +1295,7 @@
     "swift": "ProcessInfo",
     "adamic": "ProcessInfo",
     "module": "apple/foundation/process-info",
-    "source": "https://developer.apple.com/documentation/foundation/processinfo"
+    "source": "https://developer.apple.com/documentation/foundation/processinfo at be7c1258"
   },
   {
     "declaration": {
@@ -1306,7 +1306,7 @@
     "swift": "Thread",
     "adamic": "Thread",
     "module": "apple/foundation/thread",
-    "source": "https://developer.apple.com/documentation/foundation/thread"
+    "source": "https://developer.apple.com/documentation/foundation/thread at be7c1258"
   },
   {
     "declaration": {
@@ -1317,7 +1317,7 @@
     "swift": "Timer",
     "adamic": "Timer",
     "module": "apple/foundation/timer",
-    "source": "https://developer.apple.com/documentation/foundation/timer"
+    "source": "https://developer.apple.com/documentation/foundation/timer at be7c1258"
   },
   {
     "declaration": {
@@ -1328,7 +1328,7 @@
     "swift": "RunLoop",
     "adamic": "RunLoop",
     "module": "apple/foundation/run-loop",
-    "source": "https://developer.apple.com/documentation/foundation/runloop"
+    "source": "https://developer.apple.com/documentation/foundation/runloop at be7c1258"
   },
   {
     "declaration": {
@@ -1339,7 +1339,7 @@
     "swift": "Scanner",
     "adamic": "Scanner",
     "module": "apple/foundation/scanner",
-    "source": "https://developer.apple.com/documentation/foundation/scanner"
+    "source": "https://developer.apple.com/documentation/foundation/scanner at be7c1258"
   },
   {
     "declaration": {
@@ -1350,7 +1350,7 @@
     "swift": "Formatter",
     "adamic": "Formatter",
     "module": "apple/foundation/formatter",
-    "source": "https://developer.apple.com/documentation/foundation/formatter"
+    "source": "https://developer.apple.com/documentation/foundation/formatter at be7c1258"
   },
   {
     "declaration": {
@@ -1361,7 +1361,7 @@
     "swift": "NumberFormatter",
     "adamic": "NumberFormatter",
     "module": "apple/foundation/number-formatter",
-    "source": "https://developer.apple.com/documentation/foundation/numberformatter"
+    "source": "https://developer.apple.com/documentation/foundation/numberformatter at be7c1258"
   },
   {
     "declaration": {
@@ -1372,7 +1372,7 @@
     "swift": "DateFormatter",
     "adamic": "DateFormatter",
     "module": "apple/foundation/date-formatter",
-    "source": "https://developer.apple.com/documentation/foundation/dateformatter"
+    "source": "https://developer.apple.com/documentation/foundation/dateformatter at be7c1258"
   },
   {
     "declaration": {
@@ -1383,7 +1383,7 @@
     "swift": "ByteCountFormatter",
     "adamic": "ByteCountFormatter",
     "module": "apple/foundation/byte-count-formatter",
-    "source": "https://developer.apple.com/documentation/foundation/bytecountformatter"
+    "source": "https://developer.apple.com/documentation/foundation/bytecountformatter at be7c1258"
   },
   {
     "declaration": {
@@ -1394,7 +1394,7 @@
     "swift": "DateComponentsFormatter",
     "adamic": "DateComponentsFormatter",
     "module": "apple/foundation/date-components-formatter",
-    "source": "https://developer.apple.com/documentation/foundation/datecomponentsformatter"
+    "source": "https://developer.apple.com/documentation/foundation/datecomponentsformatter at be7c1258"
   },
   {
     "declaration": {
@@ -1405,7 +1405,7 @@
     "swift": "DateIntervalFormatter",
     "adamic": "DateIntervalFormatter",
     "module": "apple/foundation/date-interval-formatter",
-    "source": "https://developer.apple.com/documentation/foundation/dateintervalformatter"
+    "source": "https://developer.apple.com/documentation/foundation/dateintervalformatter at be7c1258"
   },
   {
     "declaration": {
@@ -1416,7 +1416,7 @@
     "swift": "LengthFormatter",
     "adamic": "LengthFormatter",
     "module": "apple/foundation/length-formatter",
-    "source": "https://developer.apple.com/documentation/foundation/lengthformatter"
+    "source": "https://developer.apple.com/documentation/foundation/lengthformatter at be7c1258"
   },
   {
     "declaration": {
@@ -1427,7 +1427,7 @@
     "swift": "MassFormatter",
     "adamic": "MassFormatter",
     "module": "apple/foundation/mass-formatter",
-    "source": "https://developer.apple.com/documentation/foundation/massformatter"
+    "source": "https://developer.apple.com/documentation/foundation/massformatter at be7c1258"
   },
   {
     "declaration": {
@@ -1438,7 +1438,7 @@
     "swift": "EnergyFormatter",
     "adamic": "EnergyFormatter",
     "module": "apple/foundation/energy-formatter",
-    "source": "https://developer.apple.com/documentation/foundation/energyformatter"
+    "source": "https://developer.apple.com/documentation/foundation/energyformatter at be7c1258"
   },
   {
     "declaration": {
@@ -1449,7 +1449,7 @@
     "swift": "MeasurementFormatter",
     "adamic": "MeasurementFormatter",
     "module": "apple/foundation/measurement-formatter",
-    "source": "https://developer.apple.com/documentation/foundation/measurementformatter"
+    "source": "https://developer.apple.com/documentation/foundation/measurementformatter at be7c1258"
   },
   {
     "declaration": {
@@ -1460,7 +1460,7 @@
     "swift": "PersonNameComponentsFormatter",
     "adamic": "PersonNameComponentsFormatter",
     "module": "apple/foundation/person-name-components-formatter",
-    "source": "https://developer.apple.com/documentation/foundation/personnamecomponentsformatter"
+    "source": "https://developer.apple.com/documentation/foundation/personnamecomponentsformatter at be7c1258"
   },
   {
     "declaration": {
@@ -1471,7 +1471,7 @@
     "swift": "Progress",
     "adamic": "Progress",
     "module": "apple/foundation/progress",
-    "source": "https://developer.apple.com/documentation/foundation/progress"
+    "source": "https://developer.apple.com/documentation/foundation/progress at be7c1258"
   },
   {
     "declaration": {
@@ -1482,7 +1482,7 @@
     "swift": "UndoManager",
     "adamic": "UndoManager",
     "module": "apple/foundation/undo-manager",
-    "source": "https://developer.apple.com/documentation/foundation/undomanager"
+    "source": "https://developer.apple.com/documentation/foundation/undomanager at be7c1258"
   },
   {
     "declaration": {
@@ -1493,7 +1493,7 @@
     "swift": "NotificationCenter",
     "adamic": "NotificationCenter",
     "module": "apple/foundation/notification-center",
-    "source": "https://developer.apple.com/documentation/foundation/notificationcenter"
+    "source": "https://developer.apple.com/documentation/foundation/notificationcenter at be7c1258"
   },
   {
     "declaration": {
@@ -1504,7 +1504,7 @@
     "swift": "UserDefaults",
     "adamic": "UserDefaults",
     "module": "apple/foundation/user-defaults",
-    "source": "https://developer.apple.com/documentation/foundation/userdefaults"
+    "source": "https://developer.apple.com/documentation/foundation/userdefaults at be7c1258"
   },
   {
     "declaration": {
@@ -1515,7 +1515,7 @@
     "swift": "Bundle",
     "adamic": "Bundle",
     "module": "apple/foundation/bundle",
-    "source": "https://developer.apple.com/documentation/foundation/bundle"
+    "source": "https://developer.apple.com/documentation/foundation/bundle at be7c1258"
   },
   {
     "declaration": {
@@ -1526,7 +1526,7 @@
     "swift": "NSObject",
     "adamic": "FoundationObject",
     "module": "apple/foundation/foundation-object",
-    "source": "https://developer.apple.com/documentation/objectivec/nsobject-swift.class"
+    "source": "https://developer.apple.com/documentation/objectivec/nsobject-swift.class at be7c1258"
   },
   {
     "declaration": {
@@ -1537,7 +1537,7 @@
     "swift": "NSProxy",
     "adamic": "FoundationProxy",
     "module": "apple/foundation/foundation-proxy",
-    "source": "https://developer.apple.com/documentation/foundation/nsproxy"
+    "source": "https://developer.apple.com/documentation/foundation/nsproxy at be7c1258"
   },
   {
     "declaration": {
@@ -1548,7 +1548,7 @@
     "swift": "NSCache",
     "adamic": "Cache",
     "module": "apple/foundation/cache",
-    "source": "https://developer.apple.com/documentation/foundation/nscache"
+    "source": "https://developer.apple.com/documentation/foundation/nscache at be7c1258"
   },
   {
     "declaration": {
@@ -1559,7 +1559,7 @@
     "swift": "NSMapTable",
     "adamic": "MapTable",
     "module": "apple/foundation/map-table",
-    "source": "https://developer.apple.com/documentation/foundation/nsmaptable"
+    "source": "https://developer.apple.com/documentation/foundation/nsmaptable at be7c1258"
   },
   {
     "declaration": {
@@ -1570,7 +1570,7 @@
     "swift": "NSHashTable",
     "adamic": "HashTable",
     "module": "apple/foundation/hash-table",
-    "source": "https://developer.apple.com/documentation/foundation/nshashtable"
+    "source": "https://developer.apple.com/documentation/foundation/nshashtable at be7c1258"
   },
   {
     "declaration": {
@@ -1581,7 +1581,7 @@
     "swift": "NSLock",
     "adamic": "Lock",
     "module": "apple/foundation/lock",
-    "source": "https://developer.apple.com/documentation/foundation/nslock"
+    "source": "https://developer.apple.com/documentation/foundation/nslock at be7c1258"
   },
   {
     "declaration": {
@@ -1592,7 +1592,7 @@
     "swift": "NSRecursiveLock",
     "adamic": "RecursiveLock",
     "module": "apple/foundation/recursive-lock",
-    "source": "https://developer.apple.com/documentation/foundation/nsrecursivelock"
+    "source": "https://developer.apple.com/documentation/foundation/nsrecursivelock at be7c1258"
   },
   {
     "declaration": {
@@ -1603,7 +1603,7 @@
     "swift": "NSCondition",
     "adamic": "Condition",
     "module": "apple/foundation/condition",
-    "source": "https://developer.apple.com/documentation/foundation/nscondition"
+    "source": "https://developer.apple.com/documentation/foundation/nscondition at be7c1258"
   },
   {
     "declaration": {
@@ -1614,7 +1614,7 @@
     "swift": "NSConditionLock",
     "adamic": "ConditionLock",
     "module": "apple/foundation/condition-lock",
-    "source": "https://developer.apple.com/documentation/foundation/nsconditionlock"
+    "source": "https://developer.apple.com/documentation/foundation/nsconditionlock at be7c1258"
   },
   {
     "declaration": {
@@ -1625,7 +1625,7 @@
     "swift": "NSNull",
     "adamic": "Null",
     "module": "apple/foundation/null",
-    "source": "https://developer.apple.com/documentation/foundation/nsnull"
+    "source": "https://developer.apple.com/documentation/foundation/nsnull at be7c1258"
   },
   {
     "declaration": {
@@ -1636,7 +1636,7 @@
     "swift": "NSPredicate",
     "adamic": "Predicate",
     "module": "apple/foundation/predicate",
-    "source": "https://developer.apple.com/documentation/foundation/nspredicate"
+    "source": "https://developer.apple.com/documentation/foundation/nspredicate at be7c1258"
   },
   {
     "declaration": {
@@ -1647,7 +1647,7 @@
     "swift": "NSCompoundPredicate",
     "adamic": "CompoundPredicate",
     "module": "apple/foundation/compound-predicate",
-    "source": "https://developer.apple.com/documentation/foundation/nscompoundpredicate"
+    "source": "https://developer.apple.com/documentation/foundation/nscompoundpredicate at be7c1258"
   },
   {
     "declaration": {
@@ -1658,7 +1658,7 @@
     "swift": "NSComparisonPredicate",
     "adamic": "ComparisonPredicate",
     "module": "apple/foundation/comparison-predicate",
-    "source": "https://developer.apple.com/documentation/foundation/nscomparisonpredicate"
+    "source": "https://developer.apple.com/documentation/foundation/nscomparisonpredicate at be7c1258"
   },
   {
     "declaration": {
@@ -1669,7 +1669,7 @@
     "swift": "NSExpression",
     "adamic": "Expression",
     "module": "apple/foundation/expression",
-    "source": "https://developer.apple.com/documentation/foundation/nsexpression"
+    "source": "https://developer.apple.com/documentation/foundation/nsexpression at be7c1258"
   },
   {
     "declaration": {
@@ -1680,7 +1680,7 @@
     "swift": "NSRegularExpression",
     "adamic": "RegularExpression",
     "module": "apple/foundation/regular-expression",
-    "source": "https://developer.apple.com/documentation/foundation/nsregularexpression"
+    "source": "https://developer.apple.com/documentation/foundation/nsregularexpression at be7c1258"
   },
   {
     "declaration": {
@@ -1691,7 +1691,7 @@
     "swift": "NSTextCheckingResult",
     "adamic": "TextCheckingResult",
     "module": "apple/foundation/text-checking-result",
-    "source": "https://developer.apple.com/documentation/foundation/nstextcheckingresult"
+    "source": "https://developer.apple.com/documentation/foundation/nstextcheckingresult at be7c1258"
   },
   {
     "declaration": {
@@ -1702,7 +1702,7 @@
     "swift": "NSValue",
     "adamic": "Value",
     "module": "apple/foundation/value",
-    "source": "https://developer.apple.com/documentation/foundation/nsvalue"
+    "source": "https://developer.apple.com/documentation/foundation/nsvalue at be7c1258"
   },
   {
     "declaration": {
@@ -1713,7 +1713,7 @@
     "swift": "NSNumber",
     "adamic": "FoundationNumber",
     "module": "apple/foundation/foundation-number",
-    "source": "https://developer.apple.com/documentation/foundation/nsnumber"
+    "source": "https://developer.apple.com/documentation/foundation/nsnumber at be7c1258"
   },
   {
     "declaration": {
@@ -1724,7 +1724,7 @@
     "swift": "NSError",
     "adamic": "FoundationError",
     "module": "apple/foundation/foundation-error",
-    "source": "https://developer.apple.com/documentation/foundation/nserror"
+    "source": "https://developer.apple.com/documentation/foundation/nserror at be7c1258"
   },
   {
     "declaration": {
@@ -1735,7 +1735,7 @@
     "swift": "NSException",
     "adamic": "Exception",
     "module": "apple/foundation/exception",
-    "source": "https://developer.apple.com/documentation/foundation/nsexception"
+    "source": "https://developer.apple.com/documentation/foundation/nsexception at be7c1258"
   },
   {
     "declaration": {
@@ -1746,7 +1746,7 @@
     "swift": "NSNotification",
     "adamic": "Notification",
     "module": "apple/foundation/notification",
-    "source": "https://developer.apple.com/documentation/foundation/nsnotification"
+    "source": "https://developer.apple.com/documentation/foundation/nsnotification at be7c1258"
   },
   {
     "declaration": {
@@ -1757,7 +1757,7 @@
     "swift": "NSAttributedString",
     "adamic": "AttributedString",
     "module": "apple/foundation/attributed-string",
-    "source": "https://developer.apple.com/documentation/foundation/nsattributedstring"
+    "source": "https://developer.apple.com/documentation/foundation/nsattributedstring at be7c1258"
   },
   {
     "declaration": {
@@ -1768,7 +1768,7 @@
     "swift": "NSMutableAttributedString",
     "adamic": "MutableAttributedString",
     "module": "apple/foundation/mutable-attributed-string",
-    "source": "https://developer.apple.com/documentation/foundation/nsmutableattributedstring"
+    "source": "https://developer.apple.com/documentation/foundation/nsmutableattributedstring at be7c1258"
   },
   {
     "declaration": {
@@ -1779,7 +1779,7 @@
     "swift": "CGPoint",
     "adamic": "Point",
     "module": "apple/coregraphics/point",
-    "source": "https://developer.apple.com/documentation/coregraphics/cgpoint"
+    "source": "https://developer.apple.com/documentation/coregraphics/cgpoint at be7c1258"
   },
   {
     "declaration": {
@@ -1790,7 +1790,7 @@
     "swift": "CGSize",
     "adamic": "Size",
     "module": "apple/coregraphics/size",
-    "source": "https://developer.apple.com/documentation/coregraphics/cgsize"
+    "source": "https://developer.apple.com/documentation/coregraphics/cgsize at be7c1258"
   },
   {
     "declaration": {
@@ -1801,7 +1801,7 @@
     "swift": "CGVector",
     "adamic": "Vector",
     "module": "apple/coregraphics/vector",
-    "source": "https://developer.apple.com/documentation/corefoundation/cgvector"
+    "source": "https://developer.apple.com/documentation/corefoundation/cgvector at be7c1258"
   },
   {
     "declaration": {
@@ -1812,7 +1812,7 @@
     "swift": "CGAffineTransform",
     "adamic": "AffineTransform",
     "module": "apple/coregraphics/affine-transform",
-    "source": "https://developer.apple.com/documentation/coregraphics/cgaffinetransform"
+    "source": "https://developer.apple.com/documentation/coregraphics/cgaffinetransform at be7c1258"
   },
   {
     "declaration": {
@@ -1824,7 +1824,7 @@
     "swift": "CGColor",
     "adamic": "Color",
     "module": "apple/coregraphics/color",
-    "source": "https://developer.apple.com/documentation/coregraphics/cgcolor"
+    "source": "https://developer.apple.com/documentation/coregraphics/cgcolor at be7c1258"
   },
   {
     "declaration": {
@@ -1836,7 +1836,7 @@
     "swift": "CGColorSpace",
     "adamic": "ColorSpace",
     "module": "apple/coregraphics/color-space",
-    "source": "https://developer.apple.com/documentation/coregraphics/cgcolorspace"
+    "source": "https://developer.apple.com/documentation/coregraphics/cgcolorspace at be7c1258"
   },
   {
     "declaration": {
@@ -1848,7 +1848,7 @@
     "swift": "CGContext",
     "adamic": "Context",
     "module": "apple/coregraphics/context",
-    "source": "https://developer.apple.com/documentation/coregraphics/cgcontext"
+    "source": "https://developer.apple.com/documentation/coregraphics/cgcontext at be7c1258"
   },
   {
     "declaration": {
@@ -1860,7 +1860,7 @@
     "swift": "CGImage",
     "adamic": "Image",
     "module": "apple/coregraphics/image",
-    "source": "https://developer.apple.com/documentation/coregraphics/cgimage"
+    "source": "https://developer.apple.com/documentation/coregraphics/cgimage at be7c1258"
   },
   {
     "declaration": {
@@ -1872,7 +1872,7 @@
     "swift": "CGPath",
     "adamic": "Path",
     "module": "apple/coregraphics/path",
-    "source": "https://developer.apple.com/documentation/coregraphics/cgpath"
+    "source": "https://developer.apple.com/documentation/coregraphics/cgpath at be7c1258"
   },
   {
     "declaration": {
@@ -1884,7 +1884,7 @@
     "swift": "CGMutablePath",
     "adamic": "MutablePath",
     "module": "apple/coregraphics/mutable-path",
-    "source": "https://developer.apple.com/documentation/coregraphics/cgmutablepath"
+    "source": "https://developer.apple.com/documentation/coregraphics/cgmutablepath at be7c1258"
   },
   {
     "declaration": {
@@ -1896,7 +1896,7 @@
     "swift": "CGGradient",
     "adamic": "Gradient",
     "module": "apple/coregraphics/gradient",
-    "source": "https://developer.apple.com/documentation/coregraphics/cggradient"
+    "source": "https://developer.apple.com/documentation/coregraphics/cggradient at be7c1258"
   },
   {
     "declaration": {
@@ -1908,7 +1908,7 @@
     "swift": "CGPattern",
     "adamic": "Pattern",
     "module": "apple/coregraphics/pattern",
-    "source": "https://developer.apple.com/documentation/coregraphics/cgpattern"
+    "source": "https://developer.apple.com/documentation/coregraphics/cgpattern at be7c1258"
   },
   {
     "declaration": {
@@ -1919,7 +1919,7 @@
     "swift": "CGRect",
     "adamic": "Rectangle",
     "module": "apple/coregraphics/rectangle",
-    "source": "https://developer.apple.com/documentation/coregraphics/cgrect"
+    "source": "https://developer.apple.com/documentation/coregraphics/cgrect at be7c1258"
   },
   {
     "declaration": {
@@ -1934,7 +1934,7 @@
     "swift": "NSWindow.title",
     "adamic": "title",
     "module": "apple/appkit/window",
-    "source": "https://developer.apple.com/documentation/appkit/nswindow/title"
+    "source": "https://developer.apple.com/documentation/appkit/nswindow/title at be7c1258"
   },
   {
     "declaration": {
@@ -1949,7 +1949,7 @@
     "swift": "NSWindow.frame",
     "adamic": "frame",
     "module": "apple/appkit/window",
-    "source": "https://developer.apple.com/documentation/appkit/nswindow/frame"
+    "source": "https://developer.apple.com/documentation/appkit/nswindow/frame at be7c1258"
   },
   {
     "declaration": {
@@ -1965,7 +1965,7 @@
     "swift": "NSWindow.contentView",
     "adamic": "contentView",
     "module": "apple/appkit/window",
-    "source": "https://developer.apple.com/documentation/appkit/nswindow/contentview"
+    "source": "https://developer.apple.com/documentation/appkit/nswindow/contentview at be7c1258"
   },
   {
     "declaration": {
@@ -1980,7 +1980,7 @@
     "swift": "NSWindow.styleMask",
     "adamic": "styleMask",
     "module": "apple/appkit/window",
-    "source": "https://developer.apple.com/documentation/appkit/nswindow/stylemask-swift.property"
+    "source": "https://developer.apple.com/documentation/appkit/nswindow/stylemask-swift.property at be7c1258"
   },
   {
     "declaration": {
@@ -1996,7 +1996,7 @@
     "swift": "NSWindow.backgroundColor",
     "adamic": "backgroundColor",
     "module": "apple/appkit/window",
-    "source": "https://developer.apple.com/documentation/appkit/nswindow/backgroundcolor"
+    "source": "https://developer.apple.com/documentation/appkit/nswindow/backgroundcolor at be7c1258"
   },
   {
     "declaration": {
@@ -2011,7 +2011,7 @@
     "swift": "NSWindow.alphaValue",
     "adamic": "alphaValue",
     "module": "apple/appkit/window",
-    "source": "https://developer.apple.com/documentation/appkit/nswindow/alphavalue"
+    "source": "https://developer.apple.com/documentation/appkit/nswindow/alphavalue at be7c1258"
   },
   {
     "declaration": {
@@ -2026,7 +2026,7 @@
     "swift": "NSWindow.level",
     "adamic": "level",
     "module": "apple/appkit/window",
-    "source": "https://developer.apple.com/documentation/appkit/nswindow/level-swift.property"
+    "source": "https://developer.apple.com/documentation/appkit/nswindow/level-swift.property at be7c1258"
   },
   {
     "declaration": {
@@ -2041,7 +2041,7 @@
     "swift": "UIView.frame",
     "adamic": "frame",
     "module": "apple/uikit/view",
-    "source": "https://developer.apple.com/documentation/uikit/uiview/frame"
+    "source": "https://developer.apple.com/documentation/uikit/uiview/frame at be7c1258"
   },
   {
     "declaration": {
@@ -2056,7 +2056,7 @@
     "swift": "UIView.bounds",
     "adamic": "bounds",
     "module": "apple/uikit/view",
-    "source": "https://developer.apple.com/documentation/uikit/uiview/bounds"
+    "source": "https://developer.apple.com/documentation/uikit/uiview/bounds at be7c1258"
   },
   {
     "declaration": {
@@ -2071,7 +2071,7 @@
     "swift": "UIView.alpha",
     "adamic": "alpha",
     "module": "apple/uikit/view",
-    "source": "https://developer.apple.com/documentation/uikit/uiview/alpha"
+    "source": "https://developer.apple.com/documentation/uikit/uiview/alpha at be7c1258"
   },
   {
     "declaration": {
@@ -2087,7 +2087,7 @@
     "swift": "UIView.backgroundColor",
     "adamic": "backgroundColor",
     "module": "apple/uikit/view",
-    "source": "https://developer.apple.com/documentation/uikit/uiview/backgroundcolor"
+    "source": "https://developer.apple.com/documentation/uikit/uiview/backgroundcolor at be7c1258"
   },
   {
     "declaration": {
@@ -2102,7 +2102,7 @@
     "swift": "UIView.tag",
     "adamic": "tag",
     "module": "apple/uikit/view",
-    "source": "https://developer.apple.com/documentation/uikit/uiview/tag"
+    "source": "https://developer.apple.com/documentation/uikit/uiview/tag at be7c1258"
   },
   {
     "declaration": {
@@ -2118,7 +2118,7 @@
     "swift": "UIView.isHidden",
     "adamic": "isHidden",
     "module": "apple/uikit/view",
-    "source": "https://developer.apple.com/documentation/uikit/uiview/ishidden"
+    "source": "https://developer.apple.com/documentation/uikit/uiview/ishidden at be7c1258"
   },
   {
     "declaration": {
@@ -2134,7 +2134,7 @@
     "swift": "UIView.isOpaque",
     "adamic": "isOpaque",
     "module": "apple/uikit/view",
-    "source": "https://developer.apple.com/documentation/uikit/uiview/isopaque"
+    "source": "https://developer.apple.com/documentation/uikit/uiview/isopaque at be7c1258"
   },
   {
     "declaration": {
@@ -2149,7 +2149,7 @@
     "swift": "URLSessionTask.taskIdentifier",
     "adamic": "taskIdentifier",
     "module": "apple/foundation/url-session-task",
-    "source": "https://developer.apple.com/documentation/foundation/urlsessiontask/taskidentifier"
+    "source": "https://developer.apple.com/documentation/foundation/urlsessiontask/taskidentifier at be7c1258"
   },
   {
     "declaration": {
@@ -2165,7 +2165,7 @@
     "swift": "URLSessionTask.originalRequest",
     "adamic": "originalRequest",
     "module": "apple/foundation/url-session-task",
-    "source": "https://developer.apple.com/documentation/foundation/urlsessiontask/originalrequest"
+    "source": "https://developer.apple.com/documentation/foundation/urlsessiontask/originalrequest at be7c1258"
   },
   {
     "declaration": {
@@ -2181,7 +2181,7 @@
     "swift": "URLSessionTask.currentRequest",
     "adamic": "currentRequest",
     "module": "apple/foundation/url-session-task",
-    "source": "https://developer.apple.com/documentation/foundation/urlsessiontask/currentrequest"
+    "source": "https://developer.apple.com/documentation/foundation/urlsessiontask/currentrequest at be7c1258"
   },
   {
     "declaration": {
@@ -2197,7 +2197,7 @@
     "swift": "URLSessionTask.response",
     "adamic": "response",
     "module": "apple/foundation/url-session-task",
-    "source": "https://developer.apple.com/documentation/foundation/urlsessiontask/response"
+    "source": "https://developer.apple.com/documentation/foundation/urlsessiontask/response at be7c1258"
   },
   {
     "declaration": {
@@ -2212,7 +2212,7 @@
     "swift": "URLSessionTask.taskDescription",
     "adamic": "taskDescription",
     "module": "apple/foundation/url-session-task",
-    "source": "https://developer.apple.com/documentation/foundation/urlsessiontask/taskdescription"
+    "source": "https://developer.apple.com/documentation/foundation/urlsessiontask/taskdescription at be7c1258"
   },
   {
     "declaration": {
@@ -2227,7 +2227,7 @@
     "swift": "CGRect.origin",
     "adamic": "origin",
     "module": "apple/coregraphics/rectangle",
-    "source": "https://developer.apple.com/documentation/corefoundation/cgrect/origin"
+    "source": "https://developer.apple.com/documentation/corefoundation/cgrect/origin at be7c1258"
   },
   {
     "declaration": {
@@ -2242,7 +2242,7 @@
     "swift": "CGRect.size",
     "adamic": "size",
     "module": "apple/coregraphics/rectangle",
-    "source": "https://developer.apple.com/documentation/corefoundation/cgrect"
+    "source": "https://developer.apple.com/documentation/corefoundation/cgrect at be7c1258"
   },
   {
     "declaration": {
@@ -2257,7 +2257,7 @@
     "swift": "CGPoint.x",
     "adamic": "x",
     "module": "apple/coregraphics/point",
-    "source": "https://developer.apple.com/documentation/corefoundation/cgpoint/x"
+    "source": "https://developer.apple.com/documentation/corefoundation/cgpoint/x at be7c1258"
   },
   {
     "declaration": {
@@ -2272,7 +2272,7 @@
     "swift": "CGPoint.y",
     "adamic": "y",
     "module": "apple/coregraphics/point",
-    "source": "https://developer.apple.com/documentation/corefoundation/cgpoint/y"
+    "source": "https://developer.apple.com/documentation/corefoundation/cgpoint/y at be7c1258"
   },
   {
     "declaration": {
@@ -2287,7 +2287,7 @@
     "swift": "CGSize.width",
     "adamic": "width",
     "module": "apple/coregraphics/size",
-    "source": "https://developer.apple.com/documentation/corefoundation/cgsize/width"
+    "source": "https://developer.apple.com/documentation/corefoundation/cgsize/width at be7c1258"
   },
   {
     "declaration": {
@@ -2302,7 +2302,7 @@
     "swift": "CGSize.height",
     "adamic": "height",
     "module": "apple/coregraphics/size",
-    "source": "https://developer.apple.com/documentation/corefoundation/cgsize/width"
+    "source": "https://developer.apple.com/documentation/corefoundation/cgsize/width at be7c1258"
   },
   {
     "declaration": {
@@ -2326,7 +2326,7 @@
     "swift": "NSWindow.makeKeyAndOrderFront(_:)",
     "adamic": "makeKeyAndOrderFront",
     "module": "apple/appkit/window",
-    "source": "https://developer.apple.com/documentation/appkit/nswindow/makekeyandorderfront%28_%3A%29"
+    "source": "https://developer.apple.com/documentation/appkit/nswindow/makekeyandorderfront at be7c1258%28_%3A%29"
   },
   {
     "declaration": {
@@ -2364,7 +2364,7 @@
     "swift": "NSWindow.setFrame(_:display:animate:)",
     "adamic": "setFrame",
     "module": "apple/appkit/window",
-    "source": "https://developer.apple.com/documentation/appkit/nswindow/setframe%28_%3Adisplay%3Aanimate%3A%29"
+    "source": "https://developer.apple.com/documentation/appkit/nswindow/setframe at be7c1258%28_%3Adisplay%3Aanimate%3A%29"
   },
   {
     "declaration": {
@@ -2388,7 +2388,7 @@
     "swift": "NSWindow.setFrameOrigin(_:)",
     "adamic": "setFrameOrigin",
     "module": "apple/appkit/window",
-    "source": "https://developer.apple.com/documentation/appkit/nswindow/setframeorigin%28_%3A%29"
+    "source": "https://developer.apple.com/documentation/appkit/nswindow/setframeorigin at be7c1258%28_%3A%29"
   },
   {
     "declaration": {
@@ -2412,7 +2412,7 @@
     "swift": "NSWindow.setContentSize(_:)",
     "adamic": "setContentSize",
     "module": "apple/appkit/window",
-    "source": "https://developer.apple.com/documentation/appkit/nswindow/setcontentsize%28_%3A%29"
+    "source": "https://developer.apple.com/documentation/appkit/nswindow/setcontentsize at be7c1258%28_%3A%29"
   },
   {
     "declaration": {
@@ -2436,7 +2436,7 @@
     "swift": "NSWindow.orderFront(_:)",
     "adamic": "orderFront",
     "module": "apple/appkit/window",
-    "source": "https://developer.apple.com/documentation/appkit/nswindow/orderfront%28_%3A%29"
+    "source": "https://developer.apple.com/documentation/appkit/nswindow/orderfront at be7c1258%28_%3A%29"
   },
   {
     "declaration": {
@@ -2460,7 +2460,7 @@
     "swift": "NSWindow.orderOut(_:)",
     "adamic": "orderOut",
     "module": "apple/appkit/window",
-    "source": "https://developer.apple.com/documentation/appkit/nswindow/orderout%28_%3A%29"
+    "source": "https://developer.apple.com/documentation/appkit/nswindow/orderout at be7c1258%28_%3A%29"
   },
   {
     "declaration": {
@@ -2476,7 +2476,7 @@
     "swift": "NSWindow.close()",
     "adamic": "close",
     "module": "apple/appkit/window",
-    "source": "https://developer.apple.com/documentation/appkit/nswindow/close%28%29"
+    "source": "https://developer.apple.com/documentation/appkit/nswindow/close at be7c1258%28%29"
   },
   {
     "declaration": {
@@ -2492,7 +2492,7 @@
     "swift": "NSWindow.center()",
     "adamic": "center",
     "module": "apple/appkit/window",
-    "source": "https://developer.apple.com/documentation/appkit/nswindow/center%28%29"
+    "source": "https://developer.apple.com/documentation/appkit/nswindow/center at be7c1258%28%29"
   },
   {
     "declaration": {
@@ -2518,7 +2518,7 @@
     "swift": "NSView.addSubview(_:)",
     "adamic": "addSubview",
     "module": "apple/appkit/view",
-    "source": "https://developer.apple.com/documentation/appkit/nsview/addsubview%28_%3A%29"
+    "source": "https://developer.apple.com/documentation/appkit/nsview/addsubview at be7c1258%28_%3A%29"
   },
   {
     "declaration": {
@@ -2534,7 +2534,7 @@
     "swift": "NSView.removeFromSuperview()",
     "adamic": "removeFromSuperview",
     "module": "apple/appkit/view",
-    "source": "https://developer.apple.com/documentation/appkit/nsview/removefromsuperview%28%29"
+    "source": "https://developer.apple.com/documentation/appkit/nsview/removefromsuperview at be7c1258%28%29"
   },
   {
     "declaration": {
@@ -2559,7 +2559,7 @@
     "swift": "NSView.setNeedsDisplay(_:)",
     "adamic": "setNeedsDisplay",
     "module": "apple/appkit/view",
-    "source": "https://developer.apple.com/documentation/appkit/nsview/setneedsdisplay%28_%3A%29"
+    "source": "https://developer.apple.com/documentation/appkit/nsview/setneedsdisplay at be7c1258%28_%3A%29"
   },
   {
     "declaration": {
@@ -2575,7 +2575,7 @@
     "swift": "NSView.displayIfNeeded()",
     "adamic": "displayIfNeeded",
     "module": "apple/appkit/view",
-    "source": "https://developer.apple.com/documentation/appkit/nsview/displayifneeded%28%29"
+    "source": "https://developer.apple.com/documentation/appkit/nsview/displayifneeded at be7c1258%28%29"
   },
   {
     "declaration": {
@@ -2591,7 +2591,7 @@
     "swift": "NSView.layoutSubtreeIfNeeded()",
     "adamic": "layoutSubtreeIfNeeded",
     "module": "apple/appkit/view",
-    "source": "https://developer.apple.com/documentation/appkit/nsview/layoutsubtreeifneeded%28%29"
+    "source": "https://developer.apple.com/documentation/appkit/nsview/layoutsubtreeifneeded at be7c1258%28%29"
   },
   {
     "declaration": {
@@ -2617,7 +2617,7 @@
     "swift": "UIView.addSubview(_:)",
     "adamic": "addSubview",
     "module": "apple/uikit/view",
-    "source": "https://developer.apple.com/documentation/uikit/uiview/addsubview%28_%3A%29"
+    "source": "https://developer.apple.com/documentation/uikit/uiview/addsubview at be7c1258%28_%3A%29"
   },
   {
     "declaration": {
@@ -2633,7 +2633,7 @@
     "swift": "UIView.removeFromSuperview()",
     "adamic": "removeFromSuperview",
     "module": "apple/uikit/view",
-    "source": "https://developer.apple.com/documentation/uikit/uiview/removefromsuperview%28%29"
+    "source": "https://developer.apple.com/documentation/uikit/uiview/removefromsuperview at be7c1258%28%29"
   },
   {
     "declaration": {
@@ -2649,7 +2649,7 @@
     "swift": "UIView.setNeedsLayout()",
     "adamic": "setNeedsLayout",
     "module": "apple/uikit/view",
-    "source": "https://developer.apple.com/documentation/uikit/uiview/setneedslayout%28%29"
+    "source": "https://developer.apple.com/documentation/uikit/uiview/setneedslayout at be7c1258%28%29"
   },
   {
     "declaration": {
@@ -2665,7 +2665,7 @@
     "swift": "UIView.layoutIfNeeded()",
     "adamic": "layoutIfNeeded",
     "module": "apple/uikit/view",
-    "source": "https://developer.apple.com/documentation/uikit/uiview/layoutifneeded%28%29"
+    "source": "https://developer.apple.com/documentation/uikit/uiview/layoutifneeded at be7c1258%28%29"
   },
   {
     "declaration": {
@@ -2690,7 +2690,7 @@
     "swift": "UIView.setNeedsDisplay(_:)",
     "adamic": "setNeedsDisplay",
     "module": "apple/uikit/view",
-    "source": "https://developer.apple.com/documentation/uikit/uiview/setneedsdisplay%28_%3A%29"
+    "source": "https://developer.apple.com/documentation/uikit/uiview/setneedsdisplay at be7c1258%28_%3A%29"
   },
   {
     "declaration": {
@@ -2726,7 +2726,7 @@
     "swift": "UIViewController.dismiss(animated:completion:)",
     "adamic": "dismiss",
     "module": "apple/uikit/view-controller",
-    "source": "https://developer.apple.com/documentation/uikit/uiviewcontroller/dismiss%28animated%3Acompletion%3A%29"
+    "source": "https://developer.apple.com/documentation/uikit/uiviewcontroller/dismiss at be7c1258%28animated%3Acompletion%3A%29"
   },
   {
     "declaration": {
@@ -2771,7 +2771,7 @@
     "swift": "UIViewController.present(_:animated:completion:)",
     "adamic": "present",
     "module": "apple/uikit/view-controller",
-    "source": "https://developer.apple.com/documentation/uikit/uiviewcontroller/present%28_%3Aanimated%3Acompletion%3A%29"
+    "source": "https://developer.apple.com/documentation/uikit/uiviewcontroller/present at be7c1258%28_%3Aanimated%3Acompletion%3A%29"
   },
   {
     "declaration": {
@@ -2807,7 +2807,7 @@
     "swift": "UINavigationController.pushViewController(_:animated:)",
     "adamic": "pushViewController",
     "module": "apple/uikit/navigation-controller",
-    "source": "https://developer.apple.com/documentation/uikit/uinavigationcontroller/pushviewcontroller%28_%3Aanimated%3A%29"
+    "source": "https://developer.apple.com/documentation/uikit/uinavigationcontroller/pushviewcontroller at be7c1258%28_%3Aanimated%3A%29"
   },
   {
     "declaration": {
@@ -2832,7 +2832,7 @@
     "swift": "UINavigationController.popViewController(animated:)",
     "adamic": "popViewController",
     "module": "apple/uikit/navigation-controller",
-    "source": "https://developer.apple.com/documentation/uikit/uinavigationcontroller/popviewcontroller%28animated%3A%29"
+    "source": "https://developer.apple.com/documentation/uikit/uinavigationcontroller/popviewcontroller at be7c1258%28animated%3A%29"
   },
   {
     "declaration": {
@@ -2888,7 +2888,7 @@
     "swift": "URLSession.dataTask(with:completionHandler:)",
     "adamic": "dataTask",
     "module": "apple/foundation/url-session",
-    "source": "https://developer.apple.com/documentation/foundation/urlsession/datatask%28with%3Acompletionhandler%3A%29-52wk8"
+    "source": "https://developer.apple.com/documentation/foundation/urlsession/datatask at be7c1258%28with%3Acompletionhandler%3A%29-52wk8"
   },
   {
     "declaration": {
@@ -2904,7 +2904,7 @@
     "swift": "URLSessionTask.resume()",
     "adamic": "resume",
     "module": "apple/foundation/url-session-task",
-    "source": "https://developer.apple.com/documentation/foundation/urlsessiontask/resume%28%29"
+    "source": "https://developer.apple.com/documentation/foundation/urlsessiontask/resume at be7c1258%28%29"
   },
   {
     "declaration": {
@@ -2920,7 +2920,7 @@
     "swift": "URLSessionTask.suspend()",
     "adamic": "suspend",
     "module": "apple/foundation/url-session-task",
-    "source": "https://developer.apple.com/documentation/foundation/urlsessiontask/suspend%28%29"
+    "source": "https://developer.apple.com/documentation/foundation/urlsessiontask/suspend at be7c1258%28%29"
   },
   {
     "declaration": {
@@ -2936,7 +2936,7 @@
     "swift": "URLSessionTask.cancel()",
     "adamic": "cancel",
     "module": "apple/foundation/url-session-task",
-    "source": "https://developer.apple.com/documentation/foundation/urlsessiontask/cancel%28%29"
+    "source": "https://developer.apple.com/documentation/foundation/urlsessiontask/cancel at be7c1258%28%29"
   },
   {
     "declaration": {
@@ -2965,7 +2965,7 @@
     "swift": "OperationQueue.addOperation(_:)",
     "adamic": "addOperation",
     "module": "apple/foundation/operation-queue",
-    "source": "https://developer.apple.com/documentation/foundation/operationqueue/addoperation%28_%3A%29-64o8a"
+    "source": "https://developer.apple.com/documentation/foundation/operationqueue/addoperation at be7c1258%28_%3A%29-64o8a"
   },
   {
     "declaration": {
@@ -2981,7 +2981,7 @@
     "swift": "OperationQueue.cancelAllOperations()",
     "adamic": "cancelAllOperations",
     "module": "apple/foundation/operation-queue",
-    "source": "https://developer.apple.com/documentation/foundation/operationqueue/cancelalloperations%28%29"
+    "source": "https://developer.apple.com/documentation/foundation/operationqueue/cancelalloperations at be7c1258%28%29"
   },
   {
     "declaration": {
@@ -3029,7 +3029,7 @@
     "swift": "NSWindow.StyleMask.borderless",
     "adamic": "'Borderless'",
     "module": "apple/appkit/window",
-    "source": "https://developer.apple.com/documentation/appkit/nswindow/stylemask-swift.struct/borderless"
+    "source": "https://developer.apple.com/documentation/appkit/nswindow/stylemask-swift.struct/borderless at be7c1258"
   },
   {
     "declaration": {
@@ -3077,7 +3077,7 @@
     "swift": "NSWindow.StyleMask.titled",
     "adamic": "'Titled'",
     "module": "apple/appkit/window",
-    "source": "https://developer.apple.com/documentation/appkit/nswindow/stylemask-swift.struct/titled"
+    "source": "https://developer.apple.com/documentation/appkit/nswindow/stylemask-swift.struct/titled at be7c1258"
   },
   {
     "declaration": {
@@ -3125,7 +3125,7 @@
     "swift": "NSWindow.StyleMask.closable",
     "adamic": "'Closable'",
     "module": "apple/appkit/window",
-    "source": "https://developer.apple.com/documentation/appkit/nswindow/stylemask-swift.struct/closable"
+    "source": "https://developer.apple.com/documentation/appkit/nswindow/stylemask-swift.struct/closable at be7c1258"
   },
   {
     "declaration": {
@@ -3173,7 +3173,7 @@
     "swift": "NSWindow.StyleMask.miniaturizable",
     "adamic": "'Miniaturizable'",
     "module": "apple/appkit/window",
-    "source": "https://developer.apple.com/documentation/appkit/nswindow/stylemask-swift.struct/miniaturizable"
+    "source": "https://developer.apple.com/documentation/appkit/nswindow/stylemask-swift.struct/miniaturizable at be7c1258"
   },
   {
     "declaration": {
@@ -3221,7 +3221,7 @@
     "swift": "NSWindow.StyleMask.resizable",
     "adamic": "'Resizable'",
     "module": "apple/appkit/window",
-    "source": "https://developer.apple.com/documentation/appkit/nswindow/stylemask-swift.struct/resizable"
+    "source": "https://developer.apple.com/documentation/appkit/nswindow/stylemask-swift.struct/resizable at be7c1258"
   },
   {
     "declaration": {
@@ -3269,7 +3269,7 @@
     "swift": "NSWindow.StyleMask.utilityWindow",
     "adamic": "'UtilityWindow'",
     "module": "apple/appkit/window",
-    "source": "https://developer.apple.com/documentation/appkit/nswindow/stylemask-swift.struct/utilitywindow"
+    "source": "https://developer.apple.com/documentation/appkit/nswindow/stylemask-swift.struct/utilitywindow at be7c1258"
   },
   {
     "declaration": {
@@ -3317,7 +3317,7 @@
     "swift": "NSWindow.StyleMask.docModalWindow",
     "adamic": "'DocModalWindow'",
     "module": "apple/appkit/window",
-    "source": "https://developer.apple.com/documentation/appkit/nswindow/stylemask-swift.struct/docmodalwindow"
+    "source": "https://developer.apple.com/documentation/appkit/nswindow/stylemask-swift.struct/docmodalwindow at be7c1258"
   },
   {
     "declaration": {
@@ -3365,7 +3365,7 @@
     "swift": "NSWindow.StyleMask.nonactivatingPanel",
     "adamic": "'NonactivatingPanel'",
     "module": "apple/appkit/window",
-    "source": "https://developer.apple.com/documentation/appkit/nswindow/stylemask-swift.struct/nonactivatingpanel"
+    "source": "https://developer.apple.com/documentation/appkit/nswindow/stylemask-swift.struct/nonactivatingpanel at be7c1258"
   },
   {
     "declaration": {
@@ -3413,7 +3413,7 @@
     "swift": "NSWindow.StyleMask.hudWindow",
     "adamic": "'HudWindow'",
     "module": "apple/appkit/window",
-    "source": "https://developer.apple.com/documentation/appkit/nswindow/stylemask-swift.struct/hudwindow"
+    "source": "https://developer.apple.com/documentation/appkit/nswindow/stylemask-swift.struct/hudwindow at be7c1258"
   },
   {
     "declaration": {
@@ -3461,7 +3461,7 @@
     "swift": "NSWindow.StyleMask.fullScreen",
     "adamic": "'FullScreen'",
     "module": "apple/appkit/window",
-    "source": "https://developer.apple.com/documentation/appkit/nswindow/stylemask-swift.struct/fullscreen"
+    "source": "https://developer.apple.com/documentation/appkit/nswindow/stylemask-swift.struct/fullscreen at be7c1258"
   },
   {
     "declaration": {
@@ -3509,7 +3509,7 @@
     "swift": "NSWindow.StyleMask.fullSizeContentView",
     "adamic": "'FullSizeContentView'",
     "module": "apple/appkit/window",
-    "source": "https://developer.apple.com/documentation/appkit/nswindow/stylemask-swift.struct/fullsizecontentview"
+    "source": "https://developer.apple.com/documentation/appkit/nswindow/stylemask-swift.struct/fullsizecontentview at be7c1258"
   },
   {
     "declaration": {
@@ -3545,7 +3545,7 @@
     "swift": "UIView.AutoresizingMask.flexibleLeftMargin",
     "adamic": "'FlexibleLeftMargin'",
     "module": "apple/uikit/view",
-    "source": "https://developer.apple.com/documentation/uikit/uiview/autoresizingmask-swift.struct/flexibleleftmargin"
+    "source": "https://developer.apple.com/documentation/uikit/uiview/autoresizingmask-swift.struct/flexibleleftmargin at be7c1258"
   },
   {
     "declaration": {
@@ -3581,7 +3581,7 @@
     "swift": "UIView.AutoresizingMask.flexibleWidth",
     "adamic": "'FlexibleWidth'",
     "module": "apple/uikit/view",
-    "source": "https://developer.apple.com/documentation/uikit/uiview/autoresizingmask-swift.struct/flexiblewidth"
+    "source": "https://developer.apple.com/documentation/uikit/uiview/autoresizingmask-swift.struct/flexiblewidth at be7c1258"
   },
   {
     "declaration": {
@@ -3617,7 +3617,7 @@
     "swift": "UIView.AutoresizingMask.flexibleRightMargin",
     "adamic": "'FlexibleRightMargin'",
     "module": "apple/uikit/view",
-    "source": "https://developer.apple.com/documentation/uikit/uiview/autoresizingmask-swift.struct/flexiblerightmargin"
+    "source": "https://developer.apple.com/documentation/uikit/uiview/autoresizingmask-swift.struct/flexiblerightmargin at be7c1258"
   },
   {
     "declaration": {
@@ -3653,7 +3653,7 @@
     "swift": "UIView.AutoresizingMask.flexibleTopMargin",
     "adamic": "'FlexibleTopMargin'",
     "module": "apple/uikit/view",
-    "source": "https://developer.apple.com/documentation/uikit/uiview/autoresizingmask-swift.struct/flexibletopmargin"
+    "source": "https://developer.apple.com/documentation/uikit/uiview/autoresizingmask-swift.struct/flexibletopmargin at be7c1258"
   },
   {
     "declaration": {
@@ -3689,7 +3689,7 @@
     "swift": "UIView.AutoresizingMask.flexibleHeight",
     "adamic": "'FlexibleHeight'",
     "module": "apple/uikit/view",
-    "source": "https://developer.apple.com/documentation/uikit/uiview/autoresizingmask-swift.struct/flexibleheight"
+    "source": "https://developer.apple.com/documentation/uikit/uiview/autoresizingmask-swift.struct/flexibleheight at be7c1258"
   },
   {
     "declaration": {
@@ -3725,7 +3725,7 @@
     "swift": "UIView.AutoresizingMask.flexibleBottomMargin",
     "adamic": "'FlexibleBottomMargin'",
     "module": "apple/uikit/view",
-    "source": "https://developer.apple.com/documentation/uikit/uiview/autoresizingmask-swift.struct/flexiblebottommargin"
+    "source": "https://developer.apple.com/documentation/uikit/uiview/autoresizingmask-swift.struct/flexiblebottommargin at be7c1258"
   },
   {
     "declaration": {
@@ -3761,7 +3761,7 @@
     "swift": "UIControl.State.normal",
     "adamic": "'Normal'",
     "module": "apple/uikit/control",
-    "source": "https://developer.apple.com/documentation/uikit/uicontrol/state-swift.struct/normal"
+    "source": "https://developer.apple.com/documentation/uikit/uicontrol/state-swift.struct/normal at be7c1258"
   },
   {
     "declaration": {
@@ -3797,7 +3797,7 @@
     "swift": "UIControl.State.highlighted",
     "adamic": "'Highlighted'",
     "module": "apple/uikit/control",
-    "source": "https://developer.apple.com/documentation/uikit/uicontrol/state-swift.struct/highlighted"
+    "source": "https://developer.apple.com/documentation/uikit/uicontrol/state-swift.struct/highlighted at be7c1258"
   },
   {
     "declaration": {
@@ -3833,7 +3833,7 @@
     "swift": "UIControl.State.disabled",
     "adamic": "'Disabled'",
     "module": "apple/uikit/control",
-    "source": "https://developer.apple.com/documentation/uikit/uicontrol/state-swift.struct/disabled"
+    "source": "https://developer.apple.com/documentation/uikit/uicontrol/state-swift.struct/disabled at be7c1258"
   },
   {
     "declaration": {
@@ -3869,7 +3869,7 @@
     "swift": "UIControl.State.selected",
     "adamic": "'Selected'",
     "module": "apple/uikit/control",
-    "source": "https://developer.apple.com/documentation/uikit/uicontrol/state-swift.struct/selected"
+    "source": "https://developer.apple.com/documentation/uikit/uicontrol/state-swift.struct/selected at be7c1258"
   },
   {
     "declaration": {
@@ -3905,7 +3905,7 @@
     "swift": "UIControl.State.focused",
     "adamic": "'Focused'",
     "module": "apple/uikit/control",
-    "source": "https://developer.apple.com/documentation/uikit/uicontrol/state-swift.struct/focused"
+    "source": "https://developer.apple.com/documentation/uikit/uicontrol/state-swift.struct/focused at be7c1258"
   },
   {
     "declaration": {
@@ -3941,7 +3941,7 @@
     "swift": "UIControl.State.application",
     "adamic": "'Application'",
     "module": "apple/uikit/control",
-    "source": "https://developer.apple.com/documentation/uikit/uicontrol/state-swift.struct/application"
+    "source": "https://developer.apple.com/documentation/uikit/uicontrol/state-swift.struct/application at be7c1258"
   },
   {
     "declaration": {
@@ -3977,7 +3977,7 @@
     "swift": "UIControl.State.reserved",
     "adamic": "'Reserved'",
     "module": "apple/uikit/control",
-    "source": "https://developer.apple.com/documentation/uikit/uicontrol/state-swift.struct/reserved"
+    "source": "https://developer.apple.com/documentation/uikit/uicontrol/state-swift.struct/reserved at be7c1258"
   },
   {
     "declaration": {
@@ -4001,7 +4001,7 @@
     "swift": "CGLineCap.butt",
     "adamic": "'Butt'",
     "module": "apple/coregraphics/line-cap",
-    "source": "https://developer.apple.com/documentation/coregraphics/cglinecap/butt"
+    "source": "https://developer.apple.com/documentation/coregraphics/cglinecap/butt at be7c1258"
   },
   {
     "declaration": {
@@ -4025,7 +4025,7 @@
     "swift": "CGLineCap.round",
     "adamic": "'Round'",
     "module": "apple/coregraphics/line-cap",
-    "source": "https://developer.apple.com/documentation/coregraphics/cglinecap/round"
+    "source": "https://developer.apple.com/documentation/coregraphics/cglinecap/round at be7c1258"
   },
   {
     "declaration": {
@@ -4049,7 +4049,7 @@
     "swift": "CGLineCap.square",
     "adamic": "'Square'",
     "module": "apple/coregraphics/line-cap",
-    "source": "https://developer.apple.com/documentation/coregraphics/cglinecap/square"
+    "source": "https://developer.apple.com/documentation/coregraphics/cglinecap/square at be7c1258"
   },
   {
     "declaration": {
@@ -4073,7 +4073,7 @@
     "swift": "CGLineJoin.miter",
     "adamic": "'Miter'",
     "module": "apple/coregraphics/line-join",
-    "source": "https://developer.apple.com/documentation/coregraphics/cglinejoin/miter"
+    "source": "https://developer.apple.com/documentation/coregraphics/cglinejoin/miter at be7c1258"
   },
   {
     "declaration": {
@@ -4097,7 +4097,7 @@
     "swift": "CGLineJoin.round",
     "adamic": "'Round'",
     "module": "apple/coregraphics/line-join",
-    "source": "https://developer.apple.com/documentation/coregraphics/cglinejoin/round"
+    "source": "https://developer.apple.com/documentation/coregraphics/cglinejoin/round at be7c1258"
   },
   {
     "declaration": {
@@ -4121,7 +4121,7 @@
     "swift": "CGLineJoin.bevel",
     "adamic": "'Bevel'",
     "module": "apple/coregraphics/line-join",
-    "source": "https://developer.apple.com/documentation/coregraphics/cglinejoin/bevel"
+    "source": "https://developer.apple.com/documentation/coregraphics/cglinejoin/bevel at be7c1258"
   },
   {
     "declaration": {
@@ -4132,7 +4132,7 @@
     "swift": "NSWindowDelegate",
     "adamic": "WindowDelegate",
     "module": "apple/appkit/window-delegate",
-    "source": "https://developer.apple.com/documentation/appkit/nswindowdelegate"
+    "source": "https://developer.apple.com/documentation/appkit/nswindowdelegate at be7c1258"
   },
   {
     "declaration": {
@@ -4143,7 +4143,7 @@
     "swift": "NSApplicationDelegate",
     "adamic": "ApplicationDelegate",
     "module": "apple/appkit/application-delegate",
-    "source": "https://developer.apple.com/documentation/appkit/nsapplicationdelegate"
+    "source": "https://developer.apple.com/documentation/appkit/nsapplicationdelegate at be7c1258"
   },
   {
     "declaration": {
@@ -4156,7 +4156,7 @@
     "swift": "NSWindow.StyleMask",
     "adamic": "StyleMask",
     "module": "apple/appkit/window",
-    "source": "https://developer.apple.com/documentation/appkit/nswindow/stylemask-swift.struct"
+    "source": "https://developer.apple.com/documentation/appkit/nswindow/stylemask-swift.struct at be7c1258"
   },
   {
     "declaration": {
@@ -4169,7 +4169,7 @@
     "swift": "NSWindow.BackingStoreType",
     "adamic": "BackingStoreType",
     "module": "apple/appkit/window",
-    "source": "https://developer.apple.com/documentation/appkit/nswindow/backingstoretype"
+    "source": "https://developer.apple.com/documentation/appkit/nswindow/backingstoretype at be7c1258"
   },
   {
     "declaration": {
@@ -4183,7 +4183,7 @@
     "swift": "NSNotFound",
     "adamic": "notFound",
     "module": "apple/foundation/not-found",
-    "source": "https://developer.apple.com/documentation/foundation/nsnotfound-4qp9h"
+    "source": "https://developer.apple.com/documentation/foundation/nsnotfound-4qp9h at be7c1258"
   },
   {
     "declaration": {
@@ -4197,7 +4197,7 @@
     "swift": "CGMainDisplayID()",
     "adamic": "mainDisplayIdentifier",
     "module": "apple/coregraphics/main-display-identifier",
-    "source": "https://developer.apple.com/documentation/coregraphics/cgmaindisplayid()"
+    "source": "https://developer.apple.com/documentation/coregraphics/cgmaindisplayid at be7c1258()"
   },
   {
     "declaration": {
@@ -4239,6 +4239,6 @@
     "swift": "NSWindow.init(contentRect:styleMask:backing:defer:)",
     "adamic": "constructor",
     "module": "apple/appkit/window",
-    "source": "https://developer.apple.com/documentation/appkit/nswindow/init(contentrect:stylemask:backing:defer:)"
+    "source": "https://developer.apple.com/documentation/appkit/nswindow/init at be7c1258(contentrect:stylemask:backing:defer:)"
   }
 ]

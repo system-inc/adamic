@@ -8,6 +8,7 @@ import (
 	"github.com/system-inc/adamic/go/compiler/ir"
 )
 
+// Ruling: Adamic.md#enums.open-numeric-enums.
 func TestNumericEnumsAreOpen(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source string }{
@@ -81,6 +82,7 @@ func TestNumericEnumsAreOpen(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#enums.refused-enum-casts.
 func TestStringEnumsStayClosed(test *testing.T) {
 	test.Parallel()
 	for _, source := range []string{
@@ -97,6 +99,7 @@ func TestStringEnumsStayClosed(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#enums.member-tag-narrowing.
 func TestNumericEnumNeverProof(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct {
@@ -152,6 +155,7 @@ func TestNumericEnumNeverProof(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#enums.member-specific-annotation.
 func TestNumericEnumLiteralPromises(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source string }{

@@ -88,6 +88,7 @@ func TestGettersCensusClosureNumberMethods(test *testing.T) {
 	)
 }
 
+// Ruling: Adamic.md#classes.getters-and-setters.
 func TestGettersCensusLazyObject(test *testing.T) {
 	test.Parallel()
 	observeGettersCensus(

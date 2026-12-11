@@ -14,6 +14,7 @@ import (
 // pool and one of 5,000 is past it.
 // Mutant: go/tests/oracle/node/adamic.mjs's `new Uint8Array(buffer)` made `new Uint8Array(buffer.buffer,
 // buffer.byteOffset, buffer.byteLength)` (read_binary_files.mutants.md, M4).
+// Ruling: Adamic.md#modules.read-binary-file.
 func TestReadBinaryFileIsAnExactArray(test *testing.T) {
 	test.Parallel()
 	directory := test.TempDir()

@@ -12,6 +12,7 @@ import (
 // panicked in R-T80's check), class instance and static methods and an object literal's method (CLI's
 // read of signature()), and an overloaded declaration. Mutant: signature()'s this guard (functions.go) dropped lowers
 // p2 again, and the JavaScript backend prints NaN.
+// Ruling: Adamic.md#functions.this-then-parameter.
 func TestThisParameterIsNotYet(test *testing.T) {
 	test.Parallel()
 	const reason = "a function or method with a this parameter followed by another parameter"

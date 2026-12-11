@@ -40,12 +40,12 @@ func windowWrite(name string) ir.Statement {
 	}
 }
 
-// The predicate over (allocation, field), asked directly of a factory's body (#w8nanzw (B), rulings.md:78 applied):
-// a write on every path, on one path, in a loop that runs zero times and in a short circuit's right side is in
-// the window, on every path or some; a write after the object is stored in a global, handed to a callback (Adamic's
-// first attack), or handed to any call, which the window takes as one it can't see into, is after the window and
-// writes nothing; a call the object isn't handed leaves the window open. Settled holds only where every path
-// writes the same fields in one order.
+// The predicate over (allocation, field), asked directly of a factory's body (#w8nanzw (B),
+// Adamic.md#shapes.factory-unwritten-fields applied): a write on every path, on one path, in a loop that runs zero
+// times and in a short circuit's right side is in the window, on every path or some; a write after the object is stored
+// in a global, handed to a callback (Adamic's first attack), or handed to any call, which the window takes as one it
+// can't see into, is after the window and writes nothing; a call the object isn't handed leaves the window open.
+// Settled holds only where every path writes the same fields in one order.
 // Mutant (a): the window ignoring escape (confined answering true once the object is made) writes checker in the
 // global, callback and direct-call rows.
 func TestConstructionWindowWrites(test *testing.T) {

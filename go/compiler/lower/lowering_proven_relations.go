@@ -60,7 +60,7 @@ func (lowering *lowering) provenRelation(where, expression *ast.Node, target *ch
 	return nil
 }
 
-// Under #msn1j8r (rulings.md:18), a checked view can take over this proof
+// Under #msn1j8r (Adamic.md#casts.untagged-interface-view), a checked view can take over this proof
 // because every read through the view is checked, including hidden optional fields.
 func (lowering *lowering) optionalOnlyRelationFailure(expression *ast.Node, target *checker.Type) bool {
 	source := lowering.checker.GetTypeAtLocation(expression)

@@ -463,7 +463,7 @@ func (lowering *lowering) localRead(node *ast.Node, local int) (ir.Expression, e
 				// does an interface arm Array.isArray's domain admits, whose required property no
 				// array can have (arrayExcludedArm, Adamic's ruling on #s8gy89r). A read narrowed to
 				// a record held as ir.Record excludes its array members by the same brand where the
-				// domain admits the record (arrayExcludedIndexArm, rulings.md:260's amendment on
+				// domain admits the record (arrayExcludedIndexArm, Adamic.md#enums.array-is-array-axiom's amendment on
 				// #gcec0bx), and null by its own test; every other member held as an object or a
 				// record keeps the stop, since typeof says object for a dictionary and a class
 				// instance alike (narrowed_union_record_test.go).

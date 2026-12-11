@@ -302,6 +302,7 @@ var narrowedArmLetRows = []narrowedArmLetRow{
 //
 // Each row whose view .ts asks for records a site at its read (narrowedArmViewSites) and each it doesn't, the class
 // arm, those three arms, the closure and a read with nothing between, records none.
+// Ruling: Adamic.md#narrowing.read-after-writing-call.
 func TestNarrowedArmLetRead(test *testing.T) {
 	test.Parallel()
 	for _, row := range narrowedArmLetRows {
@@ -478,6 +479,7 @@ func narrowedArmLetNative(test *testing.T, program *ir.Program, sanitize bool) (
 // a TypeError at nv9's other.kind.toUpperCase(). The arm read node.kind is the floor's now, so it records a site:
 // in .ts it reads through NodeB's checked view, where a NodeA's kind is held at the same representation, and each
 // program goes on to its never read, which rule 3340 stops as not yet; in .a the arm read is refused.
+// Ruling: Adamic.md#narrowing.read-after-writing-call.
 func TestNarrowedArmLetNeverBetween(test *testing.T) {
 	test.Parallel()
 	const prefix = `enum K { A = 1, B = 2 }

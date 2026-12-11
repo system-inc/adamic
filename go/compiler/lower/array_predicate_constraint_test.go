@@ -12,10 +12,11 @@ import (
 )
 
 // arrayPredicateNodeBase is tsc's Node, NodeArray and VisitResult in small, with a cloneNode-like cast written as an
-// intersection over a type parameter constrained to Node, and tsc's isArray (core.ts:1772). Before rulings.md:260's
-// amendment (Nov 27, @system_adamic on #67fpbxv), Cloned counted as stored as an array whatever T's constraint, so
-// Node's kind, flags and parent were names an array could have, every name Node requires was one, and Node was out of
-// Array.isArray's domain. With it, Cloned counts only while Node may hold an array, and kind keeps it from holding one.
+// intersection over a type parameter constrained to Node, and tsc's isArray (core.ts:1772). Before
+// Adamic.md#enums.array-is-array-axiom's amendment (Nov 27, @system_adamic on #67fpbxv), Cloned counted as stored as an
+// array whatever T's constraint, so Node's kind, flags and parent were names an array could have, every name Node
+// requires was one, and Node was out of Array.isArray's domain. With it, Cloned counts only while Node may hold an
+// array, and kind keeps it from holding one.
 const arrayPredicateNodeBase = `interface TextRange { pos: number; end: number }
 interface Node extends TextRange { readonly kind: number; readonly flags: number; readonly parent: Node | undefined }
 interface SourceFile extends Node { readonly fileName: string }
@@ -68,14 +69,15 @@ var arrayPredicateConstraintRows = []struct{ name, source, where, what string }{
 		arrayPredicateNodeUse, ":10:31", arrayPredicateNarrowedWords},
 }
 
-// Node enters Array.isArray's domain once Cloned is settled by T's constraint (rulings.md:260's amendment, Nov 27,
-// @system_adamic on #67fpbxv): Node requires kind, and no type stored as an array has it, so Cloned, `T & SourceFile`
-// with T extends Node, holds no array and adds no names. VisitResult<Node | undefined> narrowed by tsc's isArray and by
-// Array.isArray lowers and agrees with Node. two-parameters holds the rule for an intersection holding two type
-// parameters: U has no constraint and may hold an array, but T's can't, and a value of Paired is a value of T, so
-// Paired counts only when every parameter's constraint may hold one, and here it doesn't.
+// Node enters Array.isArray's domain once Cloned is settled by T's constraint (Adamic.md#enums.array-is-array-axiom's
+// amendment, Nov 27, @system_adamic on #67fpbxv): Node requires kind, and no type stored as an array has it, so Cloned,
+// `T & SourceFile` with T extends Node, holds no array and adds no names. VisitResult<Node | undefined> narrowed by
+// tsc's isArray and by Array.isArray lowers and agrees with Node. two-parameters holds the rule for an intersection
+// holding two type parameters: U has no constraint and may hold an array, but T's can't, and a value of Paired is a
+// value of T, so Paired counts only when every parameter's constraint may hold one, and here it doesn't.
 // Mutant: the old clause restored, every intersection holding a type parameter counted as stored as an array
 // (TestArrayStoredConstraintMutantIsCaught). Every row goes red at its old stop.
+// Ruling: Adamic.md#enums.array-is-array-axiom.
 func TestArrayPredicateConstraintAdmitsNode(test *testing.T) {
 	test.Parallel()
 	for _, row := range arrayPredicateConstraintRows {
@@ -95,6 +97,7 @@ func TestArrayPredicateConstraintAdmitsNode(test *testing.T) {
 //     object, each of which may hold an array, so Loose counts and its kind, flags and parent with it.
 //
 // Node prints true twice for each, as it does for the rows that lower.
+// Ruling: Adamic.md#enums.array-is-array-axiom.
 func TestArrayPredicateConstraintMayHoldStops(test *testing.T) {
 	test.Parallel()
 	const arrayNode = "interface ArrayNode extends Array<number>, Node {}\n"
@@ -156,12 +159,14 @@ func TestArrayPredicateConstraintMayHoldStops(test *testing.T) {
 // transformFlags, and TextRange's pos and end.
 var tscNodeNames = []string{"end", "flags", "kind", "modifierFlagsCache", "parent", "pos", "transformFlags"}
 
-// The library axiom under rulings.md:260's amendment (Nov 27, @system_adamic on #67fpbxv): the library's types stored
-// as an array, Array and ReadonlyArray and every interface or class the library or the prelude declares that extends
-// one, found by arrayStoredPropertyNames' own library pass (libraryExtensions), are RegExpExecArray, RegExpMatchArray,
-// RegExpIndicesArray and TemplateStringsArray, and none of them has any of Node's seven names. If one did, Node would
-// be a constraint that may hold an array, and tsc's cloneNode casts would keep Node out of the domain again, so a
-// library bump that adds such a type, or such a name, fails here naming it, and the ruling's row is read again.
+// The library axiom under Adamic.md#enums.array-is-array-axiom's amendment (Nov 27, @system_adamic on #67fpbxv): the
+// library's types stored as an array, Array and ReadonlyArray and every interface or class the library or the prelude
+// declares that extends one, found by arrayStoredPropertyNames' own library pass (libraryExtensions), are
+// RegExpExecArray, RegExpMatchArray, RegExpIndicesArray and TemplateStringsArray, and none of them has any of Node's
+// seven names. If one did, Node would be a constraint that may hold an array, and tsc's cloneNode casts would keep Node
+// out of the domain again, so a library bump that adds such a type, or such a name, fails here naming it, and the
+// ruling's row is read again.
+// Ruling: Adamic.md#enums.array-is-array-axiom.
 func TestArrayStoredLibraryTypesDeclareNoNodeName(test *testing.T) {
 	test.Parallel()
 	program, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", "console.log('library');\n")})
@@ -199,7 +204,8 @@ func TestArrayStoredLibraryTypesDeclareNoNodeName(test *testing.T) {
 		"TemplateStringsArray",
 	}; !slices.Equal(extending, want) {
 		test.Errorf(
-			"the library's array-extending types are %v, want %v: read rulings.md:260's library axiom again and update both",
+			"the library's array-extending types are %v, want %v: read Adamic.md#enums.array-is-array-axiom's "+
+				"library axiom again and update both",
 			extending,
 			want,
 		)

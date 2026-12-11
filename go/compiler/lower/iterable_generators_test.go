@@ -42,6 +42,7 @@ const iterableShown = "function shown(value: number | undefined): string { retur
 // functions into one parameter, each yielding a number, whatever each one's TReturn, since the
 // view's one for-of never reads it. The oracle holds what these run to (testdata/generators and
 // testdata/generators_several); this holds that they lower at all.
+// Ruling: Adamic.md#library.void-nested-generator-callee.
 func TestGeneratorIntoAnIterableParameterLowers(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source string }{
@@ -125,6 +126,7 @@ func TestGeneratorIntoAnIterableParameterLowers(test *testing.T) {
 // an Iterable<T> argument turns the stored row into a compiler bug; and
 // (go/tests/oracle/testdata/generators_several/mutants.md, M2) the yields check across functions
 // taken out turns the number and string row's stop into the held-differently one, in other words.
+// Ruling: Adamic.md#library.void-nested-generator-callee.
 func TestGeneratorIntoAnIterableParameterStopsOnEveryOtherRoad(test *testing.T) {
 	test.Parallel()
 	const readTwice = "read 2 times"

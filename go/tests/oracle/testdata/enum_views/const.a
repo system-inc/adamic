@@ -1,6 +1,6 @@
 // A const enum's object is built where the program reaches it as a value, here through the namespace
 // cast, and agrees with Node on every key, typeof and value. ConstKind is reached only by member
-// reads, which inline, so it has no object (rulings.md:218; Adamic's ruling on #52zja36, Nov 6).
+// reads, which inline, so it has no object (Adamic.md#enums.const-enum-object; Adamic's ruling on #52zja36, Nov 6).
 import * as ts from './barrel.a';
 import { ConstKind } from './barrel.a';
 

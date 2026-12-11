@@ -36,6 +36,7 @@ func init() {
 // receivers the checker proves present: a local array, a string and a Map's asserted value. Each
 // runs against Node natively, sanitized with the leak check, on the JavaScript backend and by the
 // counted build.
+// Ruling: Adamic.md#narrowing.narrowed-record-optional-operand.
 func TestOptionalScalarResults(test *testing.T) {
 	test.Parallel()
 	directory := "go/tests/oracle/testdata/optional_scalar_result"

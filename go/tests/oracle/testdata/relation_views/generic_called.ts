@@ -1,4 +1,4 @@
-// rulings.md:72's second slice (#0b9xqhh), a generic call's argument: generic_deferred.ts's relation in a body
+// Adamic.md#shapes.optional-widening-end-state's second slice (#0b9xqhh), a generic call's argument: generic_deferred.ts's relation in a body
 // a call instantiates. admit<number> is lowered, but rule 3300 judges the body as the checker types it, where
 // show's resolved slot at the call is Box<Tag>, admit's own type parameter still in it. So it refuses in its
 // own words rather than view the argument as Box<number> under the type mapper (Lower's hook 2). Its values

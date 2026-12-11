@@ -184,14 +184,20 @@ func TestAsyncReviewUnawaitedRejection(test *testing.T) {
 	test.Parallel()
 	asyncReview(test, "refused/unawaited_rejection.a")
 }
+
+// Ruling: Adamic.md#concurrency.hidden-promise.
 func TestAsyncReviewHiddenAwait(test *testing.T) {
 	test.Parallel()
 	asyncReview(test, "refused/hidden_await.a")
 }
+
+// Ruling: Adamic.md#concurrency.hidden-promise.
 func TestAsyncReviewHiddenResolve(test *testing.T) {
 	test.Parallel()
 	asyncReview(test, "refused/hidden_resolve.a")
 }
+
+// Ruling: Adamic.md#concurrency.hidden-promise.
 func TestAsyncReviewHiddenReturn(test *testing.T) {
 	test.Parallel()
 	asyncReview(test, "refused/hidden_return.a")

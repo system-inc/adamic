@@ -14,7 +14,7 @@ import (
 )
 
 // A lowering refusal names its file as the command was typed, relative to the working directory, as
-// documentation/cli.md promises (#vr4g8tk). A var is refused by lowering ("use const or let"), so `adamic c refused.a`
+// `adamic --help` promises (#vr4g8tk). A var is refused by lowering ("use const or let"), so `adamic c refused.a`
 // run beside the file stops there. Mutant (go/command/adamic/relative-paths.mutants.md, A): compileLibrary shortening
 // "adamic: "+lowerWithOptionsError.Error() again, which never matches the working directory, so the absolute path comes
 // back.

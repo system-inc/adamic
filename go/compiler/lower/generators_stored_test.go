@@ -61,6 +61,7 @@ const storedGeneratorWords = "a generator stored in a local, used other than onc
 // a read in parentheses, a const declared in a block and read in a deeper one, declared and read in
 // one loop body, a nested generator into a nested callee, one written in place, and the parameter
 // forms: `Iterable<T> | undefined`, and IterableIterator<T> stepped by hand (S2c-2b's view).
+// Ruling: Adamic.md#concurrency.stored-generator-call.
 func TestStoredGeneratorsLower(test *testing.T) {
 	test.Parallel()
 	for _, name := range storedGeneratorFixtures {
@@ -155,6 +156,7 @@ func storedGeneratorMoves(program *ir.Program) map[int]int {
 // is beside it, where Node runs it. Mutants (go/tests/oracle/testdata/generators/mutants.md, S2c-4-1):
 // two reads admitted, and the two reads row lowers; the loop containment dropped, and Compiler's two
 // rows lower.
+// Ruling: Adamic.md#concurrency.stored-generator-call.
 func TestStoredGeneratorRoadsAreNotYet(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source string }{
@@ -247,6 +249,7 @@ func TestStoredGeneratorRoadsAreNotYet(test *testing.T) {
 // that is no move, put into the lowered program by hand, which the backstop must see. Mutant
 // (go/tests/oracle/testdata/generators/mutants.md, S2c-4-1): its moves check taken out, and the
 // control passes.
+// Ruling: Adamic.md#concurrency.stored-generator-call.
 func TestStoredGeneratorLocalIsReadOnlyByItsMoves(test *testing.T) {
 	test.Parallel()
 	loaded, loadError := load.Load([]string{"../../tests/oracle/testdata/generators/stored_for_of.a"})

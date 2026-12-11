@@ -35,7 +35,8 @@ func TestHostAnyModelledRequireForms(test *testing.T) {
 	}
 	if rows != 1 || len(forms) != 2 || !forms[literal] || !forms[computed] {
 		test.Fatalf(
-			"host-any.md must name exactly the two Modelled require forms at module.d.ts:707; got %d rows, forms %v",
+			"host_any_audit.md must name exactly the two Modelled require forms at module.d.ts:707; got %d rows, "+
+				"forms %v",
 			rows,
 			forms,
 		)

@@ -5,6 +5,7 @@ import (
 	"testing"
 )
 
+// Ruling: Adamic.md#exceptions.uncaught-error.
 func TestUncaughtEmptyName(test *testing.T) {
 	test.Parallel()
 	checkUncaughtName(test, "uncaught_names.a")

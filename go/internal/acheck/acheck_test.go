@@ -33,7 +33,7 @@ const knownFile = "known.txt"
 // are exempt by directory (@system_adamic's ruling on #7xsbxbk); a live fixture of the same behavior belongs in
 // go/tests/oracle/testdata, which stays checked. TestTheEvidenceExemptionIsThoseThreeDirectories keeps it from
 // spreading.
-var evidenceDirectories = []string{"documentation/verification", "notes", "go/tests/admission/review"}
+var evidenceDirectories = []string{"notes", "go/tests/admission/review"}
 
 // TestProduct_Adamic declares the stage 0 compiler this package's test runs, so its unit is handed it;
 // go/compiler/native's TestProduct_WasiCompiler builds it (build_cache.AdamicOwner), and this one finds it.
@@ -118,26 +118,24 @@ func TestEveryProgramOutsideAPackageKeepsItsPromise(test *testing.T) {
 	}
 }
 
-// The evidence exemption is exactly documentation/verification, notes and review, and a program is exempt only under
-// one of them, never a directory whose name merely starts the same: what @system_adamic ruled, so it can't spread.
-// Mutants that each fail it: a fourth directory exempted; a prefix taken as a directory.
-func TestTheEvidenceExemptionIsThoseThreeDirectories(test *testing.T) {
+// The evidence exemption is exactly notes and review, and a program is exempt only under one of them, never a
+// directory whose name merely starts the same: what @system_adamic ruled, so it can't spread. Mutants that each fail
+// it: a third directory exempted; a prefix taken as a directory.
+func TestTheEvidenceExemptionIsThoseTwoDirectories(test *testing.T) {
 	test.Parallel()
 	if want := []string{
-		"documentation/verification",
 		"notes",
 		"go/tests/admission/review",
 	}; !slices.Equal(evidenceDirectories, want) {
 		test.Fatalf("exempt %q, want %q", evidenceDirectories, want)
 	}
 	for program, exempt := range map[string]bool{
-		"notes/devirtualize/constructor_refused.a":      true,
-		"go/tests/admission/review/oct6/a.a":            true,
-		"documentation/verification/enums-open/probe.a": true,
-		"notes2/a.a":                    false,
-		"documentation/other/a.a":       false,
-		"reviewer/a.a":                  false,
-		"go/progress/drivers/notes/a.a": false,
+		"notes/devirtualize/constructor_refused.a": true,
+		"go/tests/admission/review/oct6/a.a":       true,
+		"notes2/a.a":                               false,
+		"documentation/other/a.a":                  false,
+		"reviewer/a.a":                             false,
+		"go/progress/drivers/notes/a.a":            false,
 	} {
 		if evidence(program) != exempt {
 			test.Errorf("%s exempt %v, want %v", program, evidence(program), exempt)

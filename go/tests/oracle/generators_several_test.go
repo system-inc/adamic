@@ -17,6 +17,7 @@ import (
 // functions in turn, each holding a built string across its yields, broken out of early so the
 // view's block closes a frame still holding it. The mutants are in
 // testdata/generators_several/mutants.md.
+// Ruling: Adamic.md#library.void-nested-generator-callee.
 func TestGeneratorsSeveralAgreeWithNode(test *testing.T) {
 	test.Parallel()
 	directory := "go/tests/oracle/testdata/generators_several"

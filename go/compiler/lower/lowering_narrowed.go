@@ -103,7 +103,7 @@ func (lowering *lowering) defined(node *ast.Node, value ir.Expression) ir.Expres
 		// here: the check always stops, and what follows it is a loud trap held as the narrowed type, never
 		// the missing object the declaration is (#rnbvya6), which C would refuse to return from a string
 		// function. A trap, not a zero value, so a present value some hatch let into such a T stops loudly
-		// (rulings.md:74), as lowering_never_read.go's trusted never read does.
+		// (Adamic.md#shapes.view-field-write), as lowering_never_read.go's trusted never read does.
 		if narrowed, known := lowering.representation(
 			lowering.checker.GetTypeAtLocation(node),
 		); known && narrowed != value.Type() && narrowed != ir.Union {

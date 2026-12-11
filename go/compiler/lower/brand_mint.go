@@ -4,7 +4,7 @@ import "github.com/microsoft/TypeScript/tsc/shim/checker"
 
 // A brand mint is a cast whose target differs from its source only by phantom brand members: tsc's
 // `[] as SortedArray<T>`, an empty array claimed sorted. A phantom member has no run-time content,
-// so the cast is an erased no-op in .ts (rulings.md:29), and each one gets its own line in the
+// so the cast is an erased no-op in .ts (Adamic.md#casts.phantom-string-brands), and each one gets its own line in the
 // checked report, since the claim it makes (sorted, a path, an escaped name) is one no check can
 // hold. It's refused in .a for now (Compiler and Adamic, Nov 5, #yth65gz): .a mints come back to
 // Adamic as their own question.
@@ -16,8 +16,8 @@ import "github.com/microsoft/TypeScript/tsc/shim/checker"
 // as a mutable SortedArray<T> is refused (the base is T[], which the source doesn't relate to), and
 // so is an Animal[] as SortedArray<Dog>. A fresh `[]` relates to any element type, and a mutable T[] relates
 // to a mutable base, because the brand carries no layout. Array brands are phantom only while every
-// observation of a member's presence is refused (rulings.md:31), which lowering_phantom_array_presence.go does,
-// so a minted value is held as its base (unbranded.go).
+// observation of a member's presence is refused (Adamic.md#casts.array-brand-presence), which
+// lowering_phantom_array_presence.go does, so a minted value is held as its base (unbranded.go).
 type brandMint struct {
 	base    *checker.Type
 	members []string

@@ -10,8 +10,8 @@ import (
 )
 
 // A read the checker types never holds a value no member of its declared type can be, so it runs only
-// when a value lied about its type: rulings.md:74 makes it a loud trap, as lowering_enum_never.go already does for
-// a numeric enum (#p6vawef). But the checker also keeps a narrowing across a call that writes the
+// when a value lied about its type: Adamic.md#shapes.never-value-trap makes it a loud trap, as lowering_enum_never.go
+// already does for a numeric enum (#p6vawef). But the checker also keeps a narrowing across a call that writes the
 // narrowed place (#r0vzaaa's family), and a never made that way is false on a valid run:
 //
 //	if (holder.node.kind === K.A) return 'a';   // removes NodeA
@@ -23,8 +23,8 @@ import (
 // the earlier one, so a never read is trusted only when nothing that can write the place runs anywhere
 // between the earliest narrowing it's made of and the read. That one is found by walking the read's
 // flow back until the declared type holds (neverMakingAlong). A trusted read traps, naming itself and
-// the narrowing that made it never. Any other is rulings.md:151's case, a narrowing a call broke, which
-// stops until the read through the stored layout is built (#54vt253): code between that may write the
+// the narrowing that made it never. Any other is Adamic.md#narrowing.read-after-writing-call's case, a narrowing a call
+// broke, which stops until the read through the stored layout is built (#54vt253): code between that may write the
 // place, a walk that meets a loop, a join whose ways in disagree, or a narrowing it can't place. A
 // binding only its own function writes is trusted however its walk ends, since nothing between can
 // write it unseen.

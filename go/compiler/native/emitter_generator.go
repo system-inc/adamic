@@ -182,7 +182,8 @@ func (nativeEmitter *emitter) generatorFunction(index int) string {
 			}
 		}
 		if of.IsReference() {
-			// Every parameter is the frame's own, kept past the call that made it (rulings.md:320).
+			// Every parameter is the frame's own, kept past the call that made it
+			// (Adamic.md#concurrency.generator-frames).
 			value = "adamic_retain(" + value + ")"
 		}
 		fmt.Fprintf(

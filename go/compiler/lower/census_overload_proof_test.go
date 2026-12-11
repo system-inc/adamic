@@ -5,6 +5,7 @@ import (
 	"testing"
 )
 
+// Ruling: Adamic.md#classes.overload-proof-contract.
 func TestCensusOverloadReturnProof(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct {

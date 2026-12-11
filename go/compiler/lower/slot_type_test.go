@@ -69,6 +69,7 @@ var signatureReaders = map[string]string{
 // as a value, and every package variable it reads, so a rule registered later, or a helper any rule
 // reaches, is held too. A name shared by several methods follows all of them, which errs toward
 // reaching more.
+// Ruling: Adamic.md#principles.refusal-registry-check.
 func TestRefusalRulesReadTheirSlotThroughSlotType(test *testing.T) {
 	test.Parallel()
 	entries, readDirectoryError := os.ReadDir(".")
@@ -221,6 +222,7 @@ func TestRefusalRulesReadTheirSlotThroughSlotType(test *testing.T) {
 // refuseNode walks a value as refuse walks a module, by a copy of refuse's visit closure, since refuse
 // keeps its own whole for the latent census to rewrite (go/progress/census/latent/refusal_rewrite). The two
 // closures must print the same, so the copy can never become a second walk with its own rules.
+// Ruling: Adamic.md#principles.refusal-registry-check.
 func TestRefuseNodeWalksAsRefuseDoes(test *testing.T) {
 	test.Parallel()
 	files := token.NewFileSet()

@@ -1,6 +1,6 @@
 // tsc's sys.ts:1619 returns what a computed require gives as the module of a ModuleImportResult,
 // inside a try whose catch returns the error. The require throws before the object is built, so no
-// member typed any reaches the return (host-any.md's Modelled row), and native throws the Error
+// member typed any reaches the return (host_any_audit.md's Modelled row), and native throws the Error
 // naming the path, where stock Node would load the plugin (no-javascript-plugins,
 // backend_divergences.json). The source on Node, an ES module, has no require.
 import 'node:process';

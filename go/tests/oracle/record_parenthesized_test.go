@@ -8,6 +8,7 @@ import (
 
 // A parenthesized record read is judged at the access inside its parentheses, never cast as one
 // itself: recordLiteralRead's walk once turned (r["k"]) into a lowering panic (#grc95d6).
+// Ruling: Adamic.md#narrowing.narrowed-record-optional-operand.
 func TestRecordParenthesizedReads(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{"p2_optional_length", "p4_property"} {

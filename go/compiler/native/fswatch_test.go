@@ -141,6 +141,7 @@ const (
 	fileSystemWatchDrained      = fileSystemWatchDrainPending + "rename a\njob\nrename b\njob\nrename end\ndone\n"
 )
 
+// Ruling: Adamic.md#concurrency.hidden-promise.
 func TestFsWatchDrainsJobsPerEvent(test *testing.T) {
 	test.Parallel()
 	for _, variant := range fileSystemWatchVariants {
@@ -163,6 +164,7 @@ func TestFsWatchDrainsJobsPerEvent(test *testing.T) {
 
 // With one checkpoint for the whole read, the loop's own after the source phase, every listener runs
 // before either job.
+// Ruling: Adamic.md#concurrency.hidden-promise.
 func TestFileSystemWatchMutantDrainDropped(test *testing.T) {
 	test.Parallel()
 	got, expired := fileSystemWatchRun(

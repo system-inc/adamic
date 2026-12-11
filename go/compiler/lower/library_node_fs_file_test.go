@@ -44,6 +44,7 @@ func TestNodeFileSystemFileRefusesOptionEffects(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#library.void-unobservable.
 func TestNodeFileSystemFileRefusesVoidValues(test *testing.T) {
 	test.Parallel()
 	_, lowerSourceError := lowerSource(

@@ -13,12 +13,12 @@ const viewCastEnumPrelude = "enum Kind { Root, Doc, Tag, Param, Prop, Name, Comp
 	"interface Doc extends Node { readonly kind: Kind.Doc; } "
 
 // A view cast's member-literal slots, reached through readonly fields its view has a contract for, are checked
-// at each read, so tsc's checked downcasts lower (#snypn8c c6, Adamic's ruling under rulings.md:18, Lower's
-// seam): a nested parent (binder 3078, emitter 1888), an overlap cast's own kind (binder 3369, moduleSpecifiers
-// 915, parser 10804 and 10805, ts.ts 2191), a nested parent that is a union of members (emitter 1868), and a
-// member two levels down (declarations 1808's name.expression.kind). Each was refused on main by widened's enum
-// arms; viewCastEnumSlots names the slots and widenedPast walks past exactly those. Mutant M1 in
-// view_cast_enum_slots.mutants.md, the slots dropped from the walk, turns each red.
+// at each read, so tsc's checked downcasts lower (#snypn8c c6, Adamic's ruling under
+// Adamic.md#casts.untagged-interface-view, Lower's seam): a nested parent (binder 3078, emitter 1888), an overlap
+// cast's own kind (binder 3369, moduleSpecifiers 915, parser 10804 and 10805, ts.ts 2191), a nested parent that is a
+// union of members (emitter 1868), and a member two levels down (declarations 1808's name.expression.kind). Each was
+// refused on main by widened's enum arms; viewCastEnumSlots names the slots and widenedPast walks past exactly those.
+// Mutant M1 in view_cast_enum_slots.mutants.md, the slots dropped from the walk, turns each red.
 func TestViewCastMemberSlotsLower(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source string }{

@@ -9,10 +9,10 @@ import (
 	"github.com/system-inc/adamic/go/compiler/ir"
 )
 
-// rulings.md:72's first slice (#0b9xqhh): in .ts, a relation whose only failure under the hiding rule is an
-// optional field of the target absent from a structural source crosses as an untagged checked view of the
-// slot's type (go/compiler/lower/lowering_relation_views.go), where rule 3300 refused it before. Each program is held
-// to Node, and its row says what it shows:
+// Adamic.md#shapes.optional-widening-end-state's first slice (#0b9xqhh): in .ts, a relation whose only failure under
+// the hiding rule is an optional field of the target absent from a structural source crosses as an untagged checked
+// view of the slot's type (go/compiler/lower/lowering_relation_views.go), where rule 3300 refused it before. Each
+// program is held to Node, and its row says what it shows:
 //
 //   - agrees: it lowers, and release native, sanitized native and the JavaScript backend print what Node
 //     prints: the four relation sites (argument, initializer, return, assignment), each reading an absent and
@@ -191,6 +191,7 @@ var relationViewRows = map[string]relationViewRow{
 	"element_has_own.ts": {kind: "agrees"},
 }
 
+// Ruling: Adamic.md#shapes.optional-widening-end-state.
 func TestRelationViewsAgreeWithNode(test *testing.T) {
 	test.Parallel()
 	relationViewsOfKind(test, "agrees", func(test *testing.T, path string, _ relationViewRow) {
@@ -198,6 +199,7 @@ func TestRelationViewsAgreeWithNode(test *testing.T) {
 	})
 }
 
+// Ruling: Adamic.md#shapes.optional-widening-end-state.
 func TestRelationViewsPanicAtTheRead(test *testing.T) {
 	test.Parallel()
 	relationViewsOfKind(test, "panics", func(test *testing.T, path string, row relationViewRow) {
@@ -213,11 +215,11 @@ func TestRelationViewsPanicAtTheRead(test *testing.T) {
 	})
 }
 
-// panicsAtTheRead holds a lowered program whose lie fails a checked read (rulings.md:72): Node runs it to
-// the end with exit 0 and prints past stdout, and release native, sanitized native and the JavaScript backend
-// each print stdout, what Node printed before the read, then stop at the read with exit 70 and a panic line
-// holding words. TestLogicalAssignmentViewsArePinned, TestCastSlotHiding and TestConstraintRelationSites hold
-// their moved pins with it too.
+// panicsAtTheRead holds a lowered program whose lie fails a checked read
+// (Adamic.md#shapes.optional-widening-end-state): Node runs it to the end with exit 0 and prints past stdout, and
+// release native, sanitized native and the JavaScript backend each print stdout, what Node printed before the read,
+// then stop at the read with exit 70 and a panic line holding words. TestLogicalAssignmentViewsArePinned,
+// TestCastSlotHiding and TestConstraintRelationSites hold their moved pins with it too.
 func panicsAtTheRead(test *testing.T, absolute string, program *ir.Program, stdout, words string) {
 	test.Helper()
 	truth := onNode(test, absolute)
@@ -252,6 +254,7 @@ func panicsStop(expected string) (string, bool) {
 	return words, first == "panics"
 }
 
+// Ruling: Adamic.md#shapes.optional-widening-end-state.
 func TestRelationViewsStop(test *testing.T) {
 	test.Parallel()
 	relationViewsOfKind(test, "stops", func(test *testing.T, path string, row relationViewRow) {

@@ -661,12 +661,12 @@ func (lowering *lowering) intersectionMembersHoldMaybeBoolean(proven *checker.Ty
 }
 
 // objectAssignCallableSourceRefusal refuses an Object.assign whose source is callable or constructable
-// (Adamic's ruling on #ny0c3gb, #k8aak04, from rulings.md:86 and :293). lib types the result T & U, a claim the
-// call never proves when U carries a call or construct signature: Object.assign copies own properties, never
-// callability, so a record typed as a function would be called where Node throws TypeError. It runs in the
-// refusal walk, ahead of every lowering, so it never rests on an intersection value staying not yet. The call is
-// matched by the lib declaration it resolves to, never by its spelling, so an alias, Object["assign"] and
-// globalThis.Object.assign are judged with Object.assign.
+// (Adamic's ruling on #ny0c3gb, #k8aak04, from Adamic.md#shapes.object-assign and Adamic.md#records.receiver-reads).
+// lib types the result T & U, a claim the call never proves when U carries a call or construct signature: Object.assign
+// copies own properties, never callability, so a record typed as a function would be called where Node throws
+// TypeError. It runs in the refusal walk, ahead of every lowering, so it never rests on an intersection value staying
+// not yet. The call is matched by the lib declaration it resolves to, never by its spelling, so an alias,
+// Object["assign"] and globalThis.Object.assign are judged with Object.assign.
 func (lowering *lowering) objectAssignCallableSourceRefusal(node *ast.Node) error {
 	if node.Kind != ast.KindCallExpression || !lowering.objectAssignCall(node) {
 		return nil

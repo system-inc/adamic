@@ -1,4 +1,4 @@
-// rulings.md:72's second slice (#0b9xqhh), containers: JSON.stringify of an element of a viewed array reads
+// Adamic.md#shapes.optional-widening-end-state's second slice (#0b9xqhh), containers: JSON.stringify of an element of a viewed array reads
 // every field of it through no view, so it stops at compile time (Lower's condition 2): checkViewArrays stops
 // a whole read of what may reach a viewed array.
 interface Source {

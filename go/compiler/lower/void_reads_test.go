@@ -13,6 +13,7 @@ import (
 // .ts with the role it plays (#x2gt39p).
 const voidReadMake = `const make: () => void = () => 42;`
 
+// Ruling: Adamic.md#library.void-unobservable.
 func TestVoidReadsAreRefused(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source, role string }{
@@ -90,6 +91,7 @@ func TestVoidReadsAreRefused(test *testing.T) {
 // initializer and incrementor, a cast or satisfies whose own place discards, #se1zcgr's discards
 // (return f() and a concise arrow body in an exactly void function, an async one included), a void
 // binding nobody reads, and relating a value-returning function to a void function type.
+// Ruling: Adamic.md#library.void-unobservable.
 func TestVoidDiscardsStayLegal(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source string }{

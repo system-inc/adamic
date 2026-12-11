@@ -15,7 +15,7 @@ import (
 	"github.com/system-inc/adamic/go/compiler/toolchain"
 )
 
-// The fixtures that read or write files, which the shim refuses by design (documentation/wasm.md). They are
+// The fixtures that read or write files, which the shim refuses by design (go/compiler/native/wasm/README.md). They are
 // left out by name rather than skipped, and their imports are still asserted, so the list cannot drift:
 // TestWASIAgreesWithNode runs these fixtures under node:wasi.
 var shimFileFixtures = map[string]bool{
@@ -220,7 +220,8 @@ func runWasiShimShard(test *testing.T, shard int) {
 			}
 			if fileAccess != "" {
 				test.Fatalf(
-					"imports %s, file access the shim refuses: add it to shimFileFixtures with its reason in documentation/wasm.md",
+					"imports %s, file access the shim refuses: add it to shimFileFixtures with its reason in "+
+						"go/compiler/native/wasm/README.md",
 					fileAccess,
 				)
 			}

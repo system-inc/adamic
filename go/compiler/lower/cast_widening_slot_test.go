@@ -13,6 +13,7 @@ import (
 // same shape. The checked cast's row is a .ts downcast whose own type goes into a wider writable slot, which
 // stringWideningRefusal let through. Mutant: castSlotWidened finding nothing lowers a1, and the native
 // binary reads past the end under ASan.
+// Ruling: Adamic.md#casts.cast-at-view-site.
 func TestCastWideningSlotIsRefused(test *testing.T) {
 	test.Parallel()
 	const invariant = "Adamic 0.1 refuses a value of type string[] seen as (string | number)[], which can write string | number where string is read; make the wider type readonly (readonly T[], ReadonlyMap, readonly fields), which can't write; or copy the value ([...items], { ...item }) (adamic/invariant-mutable)"
@@ -82,6 +83,7 @@ func TestCastWideningSlotIsRefused(test *testing.T) {
 
 // The judgment refuses only a slot that can write what the value can't hold: an honest as const, a
 // readonly target and a literal made right there under the cast each lower and agree with Node.
+// Ruling: Adamic.md#casts.cast-at-view-site.
 func TestCastIntoItsOwnSlotLowers(test *testing.T) {
 	test.Parallel()
 	for name, source := range map[string]string{

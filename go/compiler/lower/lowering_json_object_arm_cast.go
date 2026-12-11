@@ -8,11 +8,11 @@ import (
 // jsonObjectArmCast is the arm a cast from a JSON recovery value to its record picks, `convertToJson(...) as
 // AdamicJsonRecoveryObject` at tsc's commandLineParser.ts (#p98sznv's json-object-arm), or nil. The test, which
 // Diagnostics and Optimizer agreed on #712zpvj: a value is the record when it's an object, not null, and no array.
-// That's rulings.md:260's false side with its index-only arm amendment (arrayExcludedIndexArm, #gcec0bx), so the
-// target must be exactly one member of the source, an index-only record, and every other member must fail the test
-// by its run-time kind: an array (no tuple), a string, number or boolean, null or undefined. Any other object member
-// fails closed, since the test can't tell two object arms apart. Each key's value is read later through the
-// record's own reads; nothing is checked per key at the cast.
+// That's Adamic.md#enums.array-is-array-axiom's false side with its index-only arm amendment (arrayExcludedIndexArm,
+// #gcec0bx), so the target must be exactly one member of the source, an index-only record, and every other member must
+// fail the test by its run-time kind: an array (no tuple), a string, number or boolean, null or undefined. Any other
+// object member fails closed, since the test can't tell two object arms apart. Each key's value is read later through
+// the record's own reads; nothing is checked per key at the cast.
 func (lowering *lowering) jsonObjectArmCast(source, target *checker.Type) *arrayArm {
 	if source.Flags()&checker.TypeFlagsUnion == 0 {
 		return nil

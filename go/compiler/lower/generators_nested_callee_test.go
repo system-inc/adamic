@@ -46,11 +46,12 @@ const nestedCalleeTotal = "function total(items: Iterable<number>): number { let
 // The inline rows are the shapes the fixtures don't carry: a module generator and one written in
 // place into a nested callee (S3b's row that S3c-1 flips), a plain function*, whose void TReturn the
 // parameter's one for-of never reads, so the void rules let it by one call deeper through the nested
-// callee too (rulings.md's exemption, extended), an IterableIterator<T> parameter, an
+// callee too (Adamic.md's exemption, extended), an IterableIterator<T> parameter, an
 // `Iterable<T> | undefined` one, and since S3c-2 generators of two functions into one parameter, the
 // shape of tsc's elaborateElementwise (go/tests/oracle/testdata/generators_several holds it to Node).
 // Mutant: iterableCallee's nested arm taken out, and every row stops, the plain function* rows
 // refused by the void rules (adamic/no-void).
+// Ruling: Adamic.md#library.void-nested-generator-callee.
 func TestNestedIterableCalleeLowers(test *testing.T) {
 	test.Parallel()
 	for _, name := range nestedCalleeFixtures {
@@ -155,6 +156,7 @@ func nestedCalleeHandings(program *ir.Program) int {
 // answering yes for a closure also passed as a callback, and road 1's first row lowers;
 // checkGeneratorArguments' CallClosure arm taken out, and road 2's row lowers, its second read
 // uncounted.
+// Ruling: Adamic.md#library.void-nested-generator-callee.
 func TestNestedIterableCalleeRoadsAreNotYet(test *testing.T) {
 	test.Parallel()
 	const other = "a generator function whose generator is used other than by a for-of over its call or a call as a statement (#qk8rztp)"

@@ -4,37 +4,73 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 	"testing"
-
-	"github.com/system-inc/adamic/go/command/adamic/tree_walk"
 )
 
-// documentation/cli.md is the command's inventory, so its usage block is the usage the binary prints, and every word
-// the command matches (a command name, a flag, a target) is a word that usage names. A command or flag added without
-// usage, or usage changed without the page, fails here. Mutants: add `case "--quiet":` to build's flag switch, or
-// change a word of usage, or of the page's block.
-func TestDocumentedUsageIsTheCommands(test *testing.T) {
+// usage is the command's inventory, so the words it names and the words the command matches are the same words, both
+// ways: every word the command compares an argument with (a command name, a flag, a target) is one usage names, and
+// every command and flag usage names is a string the command's source holds. A command or flag added without usage,
+// or usage naming one the code dropped, fails here. --help prints usage, then reference (help.go). Mutants: add
+// `case "--quiet":` to build's flag switch, or add `[--quiet]` to usage's build line.
+func TestUsageIsTheCommands(test *testing.T) {
 	test.Parallel()
-	page, readError := os.ReadFile(filepath.Join("..", "..", "..", "documentation", "cli.md"))
-	if readError != nil {
-		test.Fatal(readError)
-	}
-	if !strings.Contains(string(page), "```text\n"+usage+"\n```\n") {
-		test.Errorf("documentation/cli.md's usage block is not the usage go/command/adamic prints:\n%s", usage)
-	}
 	words := strings.FieldsFunc(usage, func(character rune) bool {
-		return character == ' ' || character == '\n' || character == '[' || character == ']'
+		return character == ' ' || character == '\n' || character == '[' || character == ']' || character == '|'
 	})
 	for _, matched := range matchedWords(test) {
 		if !slices.Contains(words, matched) {
 			test.Errorf("go/command/adamic matches %q, which usage doesn't name", matched)
 		}
 	}
+	literals := sourceLiterals(test)
+	named := 0
+	for index, word := range words {
+		command := index > 0 && words[index-1] == "adamic" && !strings.HasPrefix(word, "-")
+		if !command && !strings.HasPrefix(word, "-") {
+			continue
+		}
+		named++
+		if !literals[word] {
+			test.Errorf("usage names %q, which no string in go/command/adamic's source says", word)
+		}
+	}
+	// A census that reads no word passes by checking nothing.
+	if named < 10 {
+		test.Fatalf("usage named only %d commands and flags; the census reads the wrong text: %q", named, words)
+	}
+}
+
+// sourceLiterals are every string literal in the command's non-test source files, unquoted.
+func sourceLiterals(test *testing.T) map[string]bool {
+	test.Helper()
+	sources, globError := filepath.Glob("*.go")
+	if globError != nil {
+		test.Fatal(globError)
+	}
+	literals := map[string]bool{}
+	files := token.NewFileSet()
+	for _, name := range sources {
+		if strings.HasSuffix(name, "_test.go") {
+			continue
+		}
+		file, parseFileError := parser.ParseFile(files, name, nil, 0)
+		if parseFileError != nil {
+			test.Fatal(parseFileError)
+		}
+		ast.Inspect(file, func(node ast.Node) bool {
+			if literal, ok := node.(*ast.BasicLit); ok && literal.Kind == token.STRING {
+				if word, unquoteError := strconv.Unquote(literal.Value); unquoteError == nil {
+					literals[word] = true
+				}
+			}
+			return true
+		})
+	}
+	return literals
 }
 
 // matchedWords are the string literals the command compares an argument with: anything compared with, or switched
@@ -114,7 +150,8 @@ func matchedWords(test *testing.T) []string {
 	for _, word := range []string{"build", "--count"} {
 		if !slices.Contains(matched, word) {
 			test.Fatalf(
-				"the census found no %q among the words the command compares an argument with; it reads the wrong shape: %q",
+				"the census found no %q among the words the command compares an argument with; it reads the wrong "+
+					"shape: %q",
 				word,
 				matched,
 			)
@@ -133,56 +170,4 @@ func isArgument(expression ast.Expr, taken map[string]bool) bool {
 		return taken[expression.Name]
 	}
 	return false
-}
-
-// documentation/cli.md's citations of files other than Go must hold: every `path:line` a line the file has, and every
-// backticked path one the tree has. tree_walk checks the Go ones, whose files can sit anywhere in the tree, so a Go
-// edit that breaks a citation reruns the check wherever the file is (#hbq28nr). Mutants: cite a line past a file's end,
-// or name a path that isn't there.
-func TestDocumentedCitationsResolve(test *testing.T) {
-	test.Parallel()
-	root := filepath.Join("..", "..", "..")
-	page, readError := os.ReadFile(filepath.Join(root, "documentation", "cli.md"))
-	if readError != nil {
-		test.Fatal(readError)
-	}
-	lineCitations := 0
-	// The page cites docs, setup scripts, oracle hosts, go/compiler/bridge/typescript_go/README.md and the runtime's C
-	// sources, each kind declared by its directory, so a new citation of the same kind needs no new line. The C sources
-	// are go/compiler/native_runtime's embedded files, which this package's closure holds.
-	// Reads: documentation/*.md
-	// Reads: go/setup/*.sh
-	// Reads: go/tests/oracle/node/*.mjs
-	// Reads: go/compiler/bridge/typescript_go/README.md
-	for _, match := range tree_walk.Citation.FindAllStringSubmatch(string(page), -1) {
-		path, anchor := match[1], match[2]
-		if strings.HasSuffix(path, ".go") {
-			continue
-		}
-		if anchor == "" {
-			if _, statError := os.Stat(filepath.Join(root, path)); statError != nil {
-				test.Errorf("documentation/cli.md names %s, which isn't in the tree", path)
-			}
-			continue
-		}
-		lineCitations++
-		text, readError := os.ReadFile(filepath.Join(root, path))
-		if readError != nil {
-			test.Errorf("documentation/cli.md cites %s:%s, which isn't in the tree", path, anchor)
-			continue
-		}
-		lines := strings.Count(string(text), "\n")
-		for _, number := range strings.FieldsFunc(
-			anchor,
-			func(character rune) bool { return character == ',' || character == '-' },
-		) {
-			if line, parseError := strconv.Atoi(number); parseError != nil || line < 1 || line > lines {
-				test.Errorf("documentation/cli.md cites %s:%s, past its %d lines", path, anchor, lines)
-			}
-		}
-	}
-	// A page with no line cites would pass every check above, so it fails here instead.
-	if lineCitations == 0 {
-		test.Fatal("found no line citations in documentation/cli.md; the pattern looks at the wrong text")
-	}
 }

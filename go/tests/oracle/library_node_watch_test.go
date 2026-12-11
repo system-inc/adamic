@@ -453,6 +453,7 @@ func TestFileSystemWatchMutantViewSkipsTheNameCheck(test *testing.T) {
 // refused for good (#8j8ecw0). So it's the refusal pin now, Node's order still its witness. The per-event
 // drain it held to Node, and the event-drain-dropped mutant, move to Memory's runtime unit test (#cbj1hpd),
 // since no program that lowers can schedule a microtask from a listener yet.
+// Ruling: Adamic.md#concurrency.hidden-promise.
 func TestFileSystemWatchTwoEventsIsRefused(test *testing.T) {
 	test.Parallel()
 	path := fileSystemWatchPath(test, "two_events")

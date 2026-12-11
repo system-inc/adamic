@@ -6,6 +6,7 @@ import (
 	"testing"
 )
 
+// Ruling: Adamic.md#casts.upcast-and-satisfies.
 func TestProvenRelationsRefuse(test *testing.T) {
 	test.Parallel()
 	animals := `interface Animal { readonly name: string }
@@ -101,6 +102,7 @@ const dogs: Dog[] = [dog];
 }
 
 // Both relations preserve the operand's observable value.
+// Ruling: Adamic.md#casts.upcast-and-satisfies.
 func TestProvenRelationsErase(test *testing.T) {
 	test.Parallel()
 	prefix := `const dog: { readonly name: string; readonly extra: number } = { name: 'rex', extra: 4 }; const value = `

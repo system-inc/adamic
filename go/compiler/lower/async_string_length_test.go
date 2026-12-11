@@ -15,6 +15,7 @@ import (
 // consumes the promise. A template between a pending promise and its await stops the same way, at
 // that template. A callee that throws for
 // another reason, with nothing else between, keeps the general stop.
+// Ruling: Adamic.md#exceptions.invalid-string-length.
 func TestAsyncStringLengthConsumption(test *testing.T) {
 	test.Parallel()
 	const word = "async function word(text: string): Promise<string> {\n\treturn `${text}!`;\n}\n"
@@ -88,6 +89,7 @@ func TestAsyncStringLengthConsumption(test *testing.T) {
 // awaits, a destructuring default's among them once defaults lowered (#smqr4vn); and a computed key
 // and a tagged template stop earlier, at lowering's own NotYet for each, and are pinned there, so
 // lowering one of them shows up here.
+// Ruling: Adamic.md#exceptions.invalid-string-length.
 func TestAsyncStringLengthProbes(test *testing.T) {
 	test.Parallel()
 	const word = "async function word(text: string): Promise<string> {\n\treturn `${text}!`;\n}\n"

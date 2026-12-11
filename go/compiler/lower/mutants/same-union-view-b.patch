@@ -8,4 +8,4 @@ diff --git a/go/compiler/lower/lowering_narrowed_nullish.go b/go/compiler/lower/
 -	refusalRules.register(3350, "narrowedArmReadGap", (*lowering).narrowedArmReadGap)
  }
  
- // narrowedNeverReadGap is narrowedNullishReadGap's twin for never (rulings.md:74 and :151, #v59xyph). A
+ // narrowedNeverReadGap is narrowedNullishReadGap's twin for never (Adamic.md#shapes.never-value-trap and

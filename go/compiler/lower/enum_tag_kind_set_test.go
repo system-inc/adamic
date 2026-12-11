@@ -49,7 +49,7 @@ var kindSetBodies = []struct{ name, body, refused string }{
 	},
 }
 
-// U1 judges calls in .ts; rulings.md:141 leaves .a's independent predicate
+// U1 judges calls in .ts; Adamic.md#narrowing.proven-predicates leaves .a's independent predicate
 // verifier intact. Each admitted shape reads both branches and all three kinds.
 func TestKindSetPredicateShapesAgreeWithNode(test *testing.T) {
 	test.Parallel()
@@ -378,9 +378,10 @@ func TestKindSetClosedSourcesFitEveryKind(test *testing.T) {
 				predicate +
 				"console.log(show(body)); console.log(show(ident)); console.log(show(numbered));\n"
 			if !testCase.fit {
-				// .a stops earlier at the predicate under rulings.md:142, so the fit is judged in .ts: a source that
-				// doesn't fit leaves the refinement to the swing's checked view (enumTagSwingSites), and its
-				// agreement is enumTagSwingRows' "TestKindSetClosedSourcesFitEveryKind/one_does_not_fit".
+				// .a stops earlier at the predicate under Adamic.md#narrowing.proven-predicates, so the fit is judged
+				// in .ts: a source that doesn't fit leaves the refinement to the swing's checked view
+				// (enumTagSwingSites), and its agreement is enumTagSwingRows'
+				// "TestKindSetClosedSourcesFitEveryKind/one_does_not_fit".
 				if _, sites, lowerSourceSwungError := lowerSourceSwung(test, source); len(sites) == 0 {
 					test.Fatalf(
 						"kind-set all-kinds fit: a closed source with only its first kind fitting narrowed with no swing (%v)",
@@ -492,9 +493,10 @@ console.log(show(body)); console.log(show(a));
 				}
 				return
 			}
-			// .a stops earlier at the predicate under rulings.md:142, so the fit is judged in .ts: a source fitting
-			// neither member leaves the refinement to the swing's checked view (enumTagSwingSites), and each row's
-			// agreement is enumTagSwingRows' "TestKindSetUnionClaimFitsEverySource/<row>".
+			// .a stops earlier at the predicate under Adamic.md#narrowing.proven-predicates, so the fit is judged in
+			// .ts: a source fitting neither member leaves the refinement to the swing's checked view
+			// (enumTagSwingSites), and each row's agreement is enumTagSwingRows'
+			// "TestKindSetUnionClaimFitsEverySource/<row>".
 			if _, sites, lowerSourceSwungError := lowerSourceSwung(test, source); len(sites) == 0 {
 				test.Fatalf(
 					"kind-set union claim %s: a source fitting neither claimed member narrowed with no swing (%v)",

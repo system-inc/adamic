@@ -218,9 +218,9 @@ const wide: Expression = { kind: numeric(), pos: 9, _expressionBrand: undefined 
 function textOf(node: Identifier | Expression): string { return isIdentifier(node) ? node.escapedText : String(node.pos); }
 console.log(textOf(id));
 `
-	// .a stops earlier at isIdentifier under rulings.md:142, so it's judged in .ts, where the open refinement takes
-	// the swing's checked view (enumTagSwingSites) before this rule could see it. The program then stops at
-	// isIdentifier's call, R-T80's false side over the open domain, never at the closed remainder's rule.
+	// .a stops earlier at isIdentifier under Adamic.md#narrowing.proven-predicates, so it's judged in .ts, where the
+	// open refinement takes the swing's checked view (enumTagSwingSites) before this rule could see it. The program
+	// then stops at isIdentifier's call, R-T80's false side over the open domain, never at the closed remainder's rule.
 	_, sites, lowerSourceSwungError := lowerSourceSwung(test, source)
 	if len(sites) == 0 ||
 		lowerSourceSwungError == nil ||

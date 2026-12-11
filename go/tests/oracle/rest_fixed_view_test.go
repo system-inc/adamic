@@ -26,6 +26,7 @@ import (
 // and an optional unknown through a number view (r6) still stops at its view. Mutants: the rest judgment dropped from
 // sameKeeping lowers r2 again, and clang refuses its C; restHiddenByView answering false lowers r17 again, into UBSan's
 // mismatched function pointer.
+// Ruling: Adamic.md#functions.hidden-rest-parameter.
 func TestRestThroughFixedView(test *testing.T) {
 	test.Parallel()
 	directory := "go/tests/oracle/testdata/rest_fixed_view"

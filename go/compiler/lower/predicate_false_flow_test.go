@@ -9,6 +9,7 @@ import (
 // A flow node the walk doesn't know stops the read: the false-direction walk fails closed by
 // construction, not by listing every step it refuses (#vdt9f1q). FlowFlagsShared alone names no
 // kind of step. Mutant: the walk's default case passing turns this red.
+// Ruling: Adamic.md#narrowing.predicate-as-value.
 func TestPredicateFalseWalkStopsAtAnUnknownFlowNode(test *testing.T) {
 	test.Parallel()
 	walk := &predicateFalseFlow{steps: map[predicateFalseKey]*predicateFalseStep{}}

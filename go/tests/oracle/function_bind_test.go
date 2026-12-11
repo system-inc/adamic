@@ -38,6 +38,7 @@ func init() {
 }
 
 // Runs the new witness only; the family registration also holds it in every ordinary lane.
+// Ruling: Adamic.md#functions.bind-parameter-count.
 func TestFunctionBind(test *testing.T) {
 	test.Parallel()
 	path, absolutePathError := filepath.Abs(filepath.Join(repository, "go/tests/oracle/testdata/function_bind.a"))
@@ -127,6 +128,7 @@ func TestFunctionBindWasi(test *testing.T) {
 	test.Fatal("bind witness missing from oracle fixtures")
 }
 
+// Ruling: Adamic.md#memory.graph-seed-writes.
 func TestMethodBind(test *testing.T) {
 	test.Parallel()
 	for _, name := range methodBindFixtures {
@@ -287,6 +289,7 @@ func TestMethodBindRecordNonfunction(test *testing.T) {
 // allocation reach, but the name scan reads every initialization and write of f, so all four now
 // lower and agree. known_reach binds only one beside two, another Unary with two parameters; the
 // known allocation reach still takes precedence. Mutants are recorded beside Lower's tests.
+// Ruling: Adamic.md#functions.bind-parameter-count.
 func TestFunctionBindExtraParameters(test *testing.T) {
 	test.Parallel()
 	const seen = "seen at 0\nseen at 1\ncircle\n"

@@ -251,6 +251,7 @@ func TestNodeHostConsumesArgument(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#shapes.host-option-object.
 func TestNodeHostOptionsRefusalBoundaries(test *testing.T) {
 	test.Parallel()
 	hidden, readError := os.ReadFile("testdata/node_options_widening/hidden_force.a")

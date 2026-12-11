@@ -1,5 +1,5 @@
 {
-    "_comment": "Adding an entry is a ruling routed to @system_adamic. Valid, type-correct programs must never be listed. Schema: witnesses maps SHA-256 of exact source bytes to form (empty for literal type lies), ruling_task, ruling, declaration (file:line), declared_type, repair_from, repair_to, type_correct_sha256, exit (70), stderr (exact bytes; {root} expands to the head checkout). Repair replaces every repair_from with repair_to; its hash can never be listed. Supported literal type lies are string = undefined!/null! and number asserted from a callback returning the string literal wrong. The checked_boundary form (form, ruling; #995z2fa, Adamic, Oct 25) is a type lie a checked view's own read or write stops with its located message, adamic: panic: field read failed: ..., whose expected or found type is declared_type, an optional field expecting its declared type plus undefined (#1yr7rdh, Adamic, Oct 28); its repair replaces one place and must agree with Node. An element read through a checked view's array field is the same hatch (#6wfvfhm, Adamic, Nov 6): its stop, adamic: panic: element read failed: <expression> is not a <T>; expected <T>, found <kind>, expects the array's element, so declaration names a line declaring an array of exactly declared_type (readonly T[], T[] or ReadonlyArray<T>, or readonly (T)[] for a union). The same form holds a record's declared property read stopped by its checked unbox (#bq3fvdt, Adamic, Oct 27), whose message names the read and says a computed-key or index-signature write may have stored the value. A read Rule C's source-slot certificate checks after a checked view's write is the same hatch (#2msw6t8, Adamic, Nov 14, rulings.md:17), each program listed by its own entry: its stop, adamic: panic: field read failed: <expression> is not initialized; expected <T>, found missing, expects the field the read's own type declares, so declaration names that line, and its repair writes through the object itself with no downcast. A checked view a relation opens in .ts, where an optional field is absent from a structural source, is a checked boundary too (#0b9xqhh, Adamic, Nov 19, rulings.md:72): its stop is the view's own field read, and its entry's ruling names the relation site that admitted the value, file:line:column. No name lookup; an edit requires Node agreement or a new ruling.",
+    "_comment": "Adding an entry is a ruling routed to @system_adamic. Valid, type-correct programs must never be listed. Schema: witnesses maps SHA-256 of exact source bytes to form (empty for literal type lies), ruling_task, ruling, declaration (file:line), declared_type, repair_from, repair_to, type_correct_sha256, exit (70), stderr (exact bytes; {root} expands to the head checkout). Repair replaces every repair_from with repair_to; its hash can never be listed. Supported literal type lies are string = undefined!/null! and number asserted from a callback returning the string literal wrong. The checked_boundary form (form, ruling; #995z2fa, Adamic, Oct 25) is a type lie a checked view's own read or write stops with its located message, adamic: panic: field read failed: ..., whose expected or found type is declared_type, an optional field expecting its declared type plus undefined (#1yr7rdh, Adamic, Oct 28); its repair replaces one place and must agree with Node. An element read through a checked view's array field is the same hatch (#6wfvfhm, Adamic, Nov 6): its stop, adamic: panic: element read failed: <expression> is not a <T>; expected <T>, found <kind>, expects the array's element, so declaration names a line declaring an array of exactly declared_type (readonly T[], T[] or ReadonlyArray<T>, or readonly (T)[] for a union). The same form holds a record's declared property read stopped by its checked unbox (#bq3fvdt, Adamic, Oct 27), whose message names the read and says a computed-key or index-signature write may have stored the value. A read Rule C's source-slot certificate checks after a checked view's write is the same hatch (#2msw6t8, Adamic, Nov 14, Adamic.md#casts.a-file-checked-downcast), each program listed by its own entry: its stop, adamic: panic: field read failed: <expression> is not initialized; expected <T>, found missing, expects the field the read's own type declares, so declaration names that line, and its repair writes through the object itself with no downcast. A checked view a relation opens in .ts, where an optional field is absent from a structural source, is a checked boundary too (#0b9xqhh, Adamic, Nov 19, Adamic.md#shapes.optional-widening-end-state): its stop is the view's own field read, and its entry's ruling names the relation site that admitted the value, file:line:column. No name lookup; an edit requires Node agreement or a new ruling.",
     "witnesses": {
         "3c96a460e93c4a57835e8246853d250f0fa8c21e5297d641c3d1c8b87efd1a23": {
             "form": "checked_boundary",
@@ -336,7 +336,7 @@
         "300961b57d0187819ae0a50189a87828396687a66ac5133833f63c53232ca6c2": {
             "form": "checked_boundary",
             "ruling_task": "#bbssdcy",
-            "ruling": "Adamic, Nov 23 (documentation/rulings.md:304, under :303; be850795)",
+            "ruling": "Adamic, Nov 23 (Adamic.md#records.array-member, under :303; be850795)",
             "declaration": "go/tests/oracle/testdata/records_options_base/lib_road_optional_chain.ts:10",
             "declared_type": "string",
             "repair_from": "substitute(options, libKey(), wide);",
@@ -396,7 +396,7 @@
         "aeedb3bee6a672983019541d8d13bf82fc3df6fad52f68a898e06b895951d2a0": {
             "form": "checked_boundary",
             "ruling_task": "#bq3fvdt",
-            "ruling": "documentation/rulings.md:303 (Adamic, Oct 27): in .ts a declared read checks its value and stops loudly, exit 70, naming the read and the property and saying a computed-key or index-signature write may have stored it; the stop is a ruled negative witness",
+            "ruling": "Adamic.md#records.declared-keys (Adamic, Oct 27): in .ts a declared read checks its value and stops loudly, exit 70, naming the read and the property and saying a computed-key or index-signature write may have stored it; the stop is a ruled negative witness",
             "declaration": "go/tests/oracle/testdata/record_optional_property/wrong_type.ts:2",
             "declared_type": "string",
             "repair_from": "index[key] = 3;",
@@ -636,7 +636,7 @@
         "82fdfa2c14f1d67bd089d0264660eca667a5df5e49d4545565f6157c655f7246": {
             "form": "checked_boundary",
             "ruling_task": "#2msw6t8",
-            "ruling": "Adamic, Nov 14, rulings.md:17",
+            "ruling": "Adamic, Nov 14, Adamic.md#casts.a-file-checked-downcast",
             "declaration": "go/tests/oracle/testdata/source_slot_certificate/hazard.ts:9",
             "declared_type": "number",
             "repair_from": "const view = held as Box;\nview.child = { ready: false };",
@@ -648,7 +648,7 @@
         "8f451fd3670dc297092335e2f29aba051c030704fc13fea2ddaf57513bc79754": {
             "form": "checked_boundary",
             "ruling_task": "#2msw6t8",
-            "ruling": "Adamic, Nov 14, rulings.md:17",
+            "ruling": "Adamic, Nov 14, Adamic.md#casts.a-file-checked-downcast",
             "declaration": "go/tests/oracle/testdata/source_slot_certificate/road_destructure_declaration.ts:9",
             "declared_type": "number",
             "repair_from": "const view = held as Box;\nview.child = { ready: false };",
@@ -660,7 +660,7 @@
         "7c365d02cd8c8f2745dff777297e76075d57dc2ef1447c96f2e802833f8eabcf": {
             "form": "checked_boundary",
             "ruling_task": "#2msw6t8",
-            "ruling": "Adamic, Nov 14, rulings.md:17",
+            "ruling": "Adamic, Nov 14, Adamic.md#casts.a-file-checked-downcast",
             "declaration": "go/tests/oracle/testdata/source_slot_certificate/road_destructure_parameter.ts:9",
             "declared_type": "number",
             "repair_from": "const view = held as Box;\nview.child = { ready: false };",
@@ -672,7 +672,7 @@
         "c8574cf97797d2922f1676bca927bacceda453176d742627ae694560627b9ce0": {
             "form": "checked_boundary",
             "ruling_task": "#2msw6t8",
-            "ruling": "Adamic, Nov 14, rulings.md:17",
+            "ruling": "Adamic, Nov 14, Adamic.md#casts.a-file-checked-downcast",
             "declaration": "go/tests/oracle/testdata/source_slot_certificate/road_array_element.ts:9",
             "declared_type": "number",
             "repair_from": "const view = held as Box;\nview.child = { ready: true };",
@@ -684,7 +684,7 @@
         "d4997fb78f43355200b7571c84043482bf3bc981be42a3e729654cf0a9a0cc5a": {
             "form": "checked_boundary",
             "ruling_task": "#2msw6t8",
-            "ruling": "Adamic, Nov 14, rulings.md:17",
+            "ruling": "Adamic, Nov 14, Adamic.md#casts.a-file-checked-downcast",
             "declaration": "go/tests/oracle/testdata/source_slot_certificate/road_closure_later.ts:9",
             "declared_type": "number",
             "repair_from": "const view = held as Box;\nview.child = { ready: true };",
@@ -696,7 +696,7 @@
         "3d3862b731ce7f239e01a20b42de70692edc148b24fddf9675e9a50359e92869": {
             "form": "checked_boundary",
             "ruling_task": "#2msw6t8",
-            "ruling": "Adamic, Nov 14, rulings.md:17",
+            "ruling": "Adamic, Nov 14, Adamic.md#casts.a-file-checked-downcast",
             "declaration": "go/tests/oracle/testdata/source_slot_certificate/road_record_made.ts:2",
             "declared_type": "number",
             "repair_from": "const view = made as Base as Box;\nview.child = { ready: true };",
@@ -708,7 +708,7 @@
         "13cee00bb30a285203089a14b096508739f81cfd52e38f72810c8f6dbae130bf": {
             "form": "cast_failed",
             "ruling_task": "#b5w3ycg",
-            "ruling": "Adamic, Nov 16, applying rulings.md:9 and :385",
+            "ruling": "Adamic, Nov 16, applying Adamic.md#casts.union-member-downcast and Adamic.md#principles.inserted-checks-counted",
             "declaration": "go/tests/oracle/testdata/cast_absent_arm_fails.ts:10",
             "column": 18,
             "declared_type": "A",
@@ -721,7 +721,7 @@
         "10f1d3e65fd1035562e194bc06dc84a6b1e26f47cb955404f2959dc123a9ef0a": {
             "form": "cast_failed",
             "ruling_task": "#b5w3ycg",
-            "ruling": "Adamic, Nov 16, applying rulings.md:9 and :385",
+            "ruling": "Adamic, Nov 16, applying Adamic.md#casts.union-member-downcast and Adamic.md#principles.inserted-checks-counted",
             "declaration": "go/tests/oracle/testdata/cast_absent_arm_missing_fails.ts:15",
             "column": 21,
             "declared_type": "A",
@@ -734,7 +734,7 @@
         "bb4312bbb17702084fbf62c1e6d7a04f59f1a61482257c5a7a5aac35cea9bfec": {
             "form": "cast_failed",
             "ruling_task": "#b5w3ycg",
-            "ruling": "Adamic, Nov 16, applying rulings.md:9 and :385",
+            "ruling": "Adamic, Nov 16, applying Adamic.md#casts.union-member-downcast and Adamic.md#principles.inserted-checks-counted",
             "declaration": "go/tests/oracle/testdata/cast_absent_arm_tag_fails.ts:12",
             "column": 18,
             "declared_type": "A | C",
@@ -747,7 +747,7 @@
         "889a15981e86cc4fceea8aeb14ef6ab44b8e8d246dead64d0113dff12e0cf01d": {
             "form": "cast_failed",
             "ruling_task": "#b5w3ycg",
-            "ruling": "Adamic, Nov 22, the casts principle (Q1 to Q3), applying rulings.md:9 and :385; Array.isArray at the cast, #9z2ksv7",
+            "ruling": "Adamic, Nov 22, the casts principle (Q1 to Q3), applying Adamic.md#casts.union-member-downcast and Adamic.md#principles.inserted-checks-counted; Array.isArray at the cast, #9z2ksv7",
             "declaration": "go/tests/oracle/testdata/cast_array_arm_object_fails.ts:8",
             "column": 18,
             "declared_type": "readonly string[]",
@@ -760,7 +760,7 @@
         "2279ec2d1d24849767fa49ac48c8c4ade9850193e735b2a3fa2ad593bb671392": {
             "form": "cast_failed",
             "ruling_task": "#b5w3ycg",
-            "ruling": "Adamic, Nov 22, the casts principle (Q1 to Q3), applying rulings.md:9 and :385; Array.isArray at the cast, #9z2ksv7",
+            "ruling": "Adamic, Nov 22, the casts principle (Q1 to Q3), applying Adamic.md#casts.union-member-downcast and Adamic.md#principles.inserted-checks-counted; Array.isArray at the cast, #9z2ksv7",
             "declaration": "go/tests/oracle/testdata/cast_array_arm_array_fails.ts:8",
             "column": 18,
             "declared_type": "CircularBuildOrder",
@@ -773,7 +773,7 @@
         "0a18aaf82fe6b6a81f98b5b73bc9a9827641ace01b60306d45541ed5ea42022e": {
             "form": "cast_failed",
             "ruling_task": "#b5w3ycg",
-            "ruling": "Adamic, Nov 22, the casts principle (Q1 to Q3), applying rulings.md:9 and :385; Array.isArray at the cast, #9z2ksv7",
+            "ruling": "Adamic, Nov 22, the casts principle (Q1 to Q3), applying Adamic.md#casts.union-member-downcast and Adamic.md#principles.inserted-checks-counted; Array.isArray at the cast, #9z2ksv7",
             "declaration": "go/tests/oracle/testdata/cast_array_arm_undefined_fails.ts:10",
             "column": 19,
             "declared_type": "readonly string[]",
@@ -786,7 +786,7 @@
         "84b069d53098119bf471377034205f45ade8db85ea77a84720235296131d12c8": {
             "form": "checked_boundary",
             "ruling_task": "#b5w3ycg",
-            "ruling": "Adamic, Nov 16, 2d under rulings.md:18: a tagless interface target is a checked view, its lie stopped at the read",
+            "ruling": "Adamic, Nov 16, 2d under Adamic.md#casts.untagged-interface-view: a tagless interface target is a checked view, its lie stopped at the read",
             "declaration": "go/tests/oracle/testdata/cast_union_interface_lie.ts:9",
             "declared_type": "string",
             "repair_from": "{ kind: Kind.Export, expression: 'e' }",
@@ -798,7 +798,7 @@
         "4218aa842cf4b2dd496895da8408d5e513c9c0cdebbe309d5114094f64812040": {
             "form": "checked_boundary",
             "ruling_task": "#b5w3ycg",
-            "ruling": "Adamic, Nov 16, 2d under rulings.md:18: a write through the overlap view into a slot a member hides by width stops at the view's own check",
+            "ruling": "Adamic, Nov 16, 2d under Adamic.md#casts.untagged-interface-view: a write through the overlap view into a slot a member hides by width stops at the view's own check",
             "declaration": "go/tests/oracle/testdata/cast_union_interface_hidden_write.ts:18",
             "declared_type": "number",
             "repair_from": "rename(hidden);",
@@ -810,7 +810,7 @@
         "85aa3668efc46bf8e8d1ab1765f8d5dd20834b0bd22b798484cadc620d7d5785": {
             "form": "checked_boundary",
             "ruling_task": "#b5w3ycg",
-            "ruling": "Adamic, Nov 16, 2d under rulings.md:18: a write through the overlap view into a slot a member hides by width stops at the view's own check",
+            "ruling": "Adamic, Nov 16, 2d under Adamic.md#casts.untagged-interface-view: a write through the overlap view into a slot a member hides by width stops at the view's own check",
             "declaration": "go/tests/oracle/testdata/cast_union_interface_hidden_object.ts:12",
             "declared_type": "number",
             "repair_from": "replace(hidden);",
@@ -1159,7 +1159,7 @@
         "17324592fa71bd57029ed1f5dd30c1bc0c7c5d41413e923eea9e8c9a610f5688": {
             "form": "checked_boundary",
             "ruling_task": "#80cs7rz",
-            "ruling": "Adamic, Oct 31, rulings.md:19: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
+            "ruling": "Adamic, Oct 31, Adamic.md#casts.view-checked-everywhere: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
             "declaration": "go/tests/oracle/testdata/reland_refused/view_widened.ts:7",
             "declared_type": "string",
             "repair_from": "text: 5",
@@ -1171,7 +1171,7 @@
         "44239a16fef1942b48e370b96d3d62b135859d5d956c030f86369e5b091c94ed": {
             "form": "checked_boundary",
             "ruling_task": "#80cs7rz",
-            "ruling": "Adamic, Oct 31, rulings.md:19: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
+            "ruling": "Adamic, Oct 31, Adamic.md#casts.view-checked-everywhere: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
             "declaration": "go/tests/oracle/testdata/reland_refused/view_widened_array.ts:7",
             "declared_type": "string",
             "repair_from": "text: 5",
@@ -1183,7 +1183,7 @@
         "6d5847c56d9a03568add2606a97e77f0f608a192ad20a9c4ca85b921e05a38d2": {
             "form": "checked_boundary",
             "ruling_task": "#80cs7rz",
-            "ruling": "Adamic, Oct 31, rulings.md:19: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
+            "ruling": "Adamic, Oct 31, Adamic.md#casts.view-checked-everywhere: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
             "declaration": "go/tests/oracle/testdata/reland_refused/view_widened_map.ts:7",
             "declared_type": "string",
             "repair_from": "text: 5",
@@ -1195,7 +1195,7 @@
         "846d7fd06806aa8d0fff67d0ce0fb5f9ab07606f3546cf4144c77fe33064e7ed": {
             "form": "checked_boundary",
             "ruling_task": "#80cs7rz",
-            "ruling": "Adamic, Oct 31, rulings.md:19: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
+            "ruling": "Adamic, Oct 31, Adamic.md#casts.view-checked-everywhere: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
             "declaration": "go/tests/oracle/testdata/reland_refused/view_widened_closure.ts:7",
             "declared_type": "string",
             "repair_from": "text: 5",
@@ -1207,7 +1207,7 @@
         "838b53c6e1c4c6ff552b1c3669addb708ebf751499c3e2f1494b801c1975fb44": {
             "form": "checked_boundary",
             "ruling_task": "#80cs7rz",
-            "ruling": "Adamic, Oct 31, rulings.md:19: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
+            "ruling": "Adamic, Oct 31, Adamic.md#casts.view-checked-everywhere: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
             "declaration": "go/tests/oracle/testdata/reland_refused/view_widened_parameter.ts:7",
             "declared_type": "string",
             "repair_from": "text: 5",
@@ -1219,7 +1219,7 @@
         "aa146a9a6448c4c99cf7cd49e7928594180790e7661af2bf38970544f244c358": {
             "form": "checked_boundary",
             "ruling_task": "#80cs7rz",
-            "ruling": "Adamic, Oct 31, rulings.md:19: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
+            "ruling": "Adamic, Oct 31, Adamic.md#casts.view-checked-everywhere: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
             "declaration": "go/tests/oracle/testdata/reland_refused/view_widened_return.ts:7",
             "declared_type": "string",
             "repair_from": "text: 5",
@@ -1231,7 +1231,7 @@
         "250e8c25fe340e9e191ad8a822604d9be0a095d25a3c906b8261b5ecd67b0185": {
             "form": "checked_boundary",
             "ruling_task": "#80cs7rz",
-            "ruling": "Adamic, Oct 31, rulings.md:19: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
+            "ruling": "Adamic, Oct 31, Adamic.md#casts.view-checked-everywhere: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
             "declaration": "go/tests/oracle/testdata/reland_refused/view_widened_field.ts:7",
             "declared_type": "string",
             "repair_from": "text: 5",
@@ -1243,7 +1243,7 @@
         "b60ea994a36d7786aa23899b6d0e5d64b97d98c0ff9f9388b28f53842e2e3dc0": {
             "form": "checked_boundary",
             "ruling_task": "#80cs7rz",
-            "ruling": "Adamic, Oct 31, rulings.md:19: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
+            "ruling": "Adamic, Oct 31, Adamic.md#casts.view-checked-everywhere: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
             "declaration": "go/tests/oracle/testdata/reland_refused/view_widened_destructure.ts:7",
             "declared_type": "string",
             "repair_from": "text: 5",
@@ -1255,7 +1255,7 @@
         "fcabc1e4f0c6e912dd2dcad49d87a46b039faf0bb369932f5769820723ba2da5": {
             "form": "checked_boundary",
             "ruling_task": "#80cs7rz",
-            "ruling": "Adamic, Oct 31, rulings.md:19: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
+            "ruling": "Adamic, Oct 31, Adamic.md#casts.view-checked-everywhere: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
             "declaration": "go/tests/oracle/testdata/reland_refused/view_widened_template.ts:7",
             "declared_type": "string",
             "repair_from": "text: 5",
@@ -1267,7 +1267,7 @@
         "fee349bb4078a8b099878e2e74589c7893b945677cb90776a619b071c36ef290": {
             "form": "checked_boundary",
             "ruling_task": "#80cs7rz",
-            "ruling": "Adamic, Oct 31, rulings.md:19: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
+            "ruling": "Adamic, Oct 31, Adamic.md#casts.view-checked-everywhere: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
             "declaration": "go/tests/oracle/testdata/reland_refused/view_widened_conditional.ts:7",
             "declared_type": "string",
             "repair_from": "text: 5",
@@ -1279,7 +1279,7 @@
         "dc419134f11a440bd1d4df95be9cedd38bfd662680c8be3d020a03db963fe7c2": {
             "form": "checked_boundary",
             "ruling_task": "#80cs7rz",
-            "ruling": "Adamic, Oct 31, rulings.md:19: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
+            "ruling": "Adamic, Oct 31, Adamic.md#casts.view-checked-everywhere: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
             "declaration": "go/tests/oracle/testdata/reland_refused/view_widened_class_field.ts:7",
             "declared_type": "string",
             "repair_from": "text: 5",
@@ -1291,7 +1291,7 @@
         "03ca2c72000a3deee026d0192253a3fd341e5c5bee4cc00ab1d622ec23ba0137": {
             "form": "checked_boundary",
             "ruling_task": "#80cs7rz",
-            "ruling": "Adamic, Oct 31, rulings.md:19: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
+            "ruling": "Adamic, Oct 31, Adamic.md#casts.view-checked-everywhere: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
             "declaration": "go/tests/oracle/testdata/reland_refused/view_widened_satisfies.ts:7",
             "declared_type": "string",
             "repair_from": "text: 5",
@@ -1303,7 +1303,7 @@
         "431dc069dc6c064c2bf4ed031c8ea852fcecdb196d45a6c801ef87fd441a8296": {
             "form": "checked_boundary",
             "ruling_task": "#80cs7rz",
-            "ruling": "Adamic, Oct 31, rulings.md:19: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
+            "ruling": "Adamic, Oct 31, Adamic.md#casts.view-checked-everywhere: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
             "declaration": "go/tests/oracle/testdata/reland_refused/view_widened_optional.ts:7",
             "declared_type": "string",
             "repair_from": "text: 5",
@@ -1315,7 +1315,7 @@
         "ee7cc75b17fbd83a585eb7fa5b631fb430e9df4181c2d1878fe4903751f00f46": {
             "form": "checked_boundary",
             "ruling_task": "#80cs7rz",
-            "ruling": "Adamic, Oct 31, rulings.md:19: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
+            "ruling": "Adamic, Oct 31, Adamic.md#casts.view-checked-everywhere: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
             "declaration": "go/tests/oracle/testdata/reland_refused/view_widened_anonymous.ts:7",
             "declared_type": "string",
             "repair_from": "text: 5",
@@ -1327,7 +1327,7 @@
         "86f8786551e804f3289e8baff6caa99aef7b978203f2d4f848c35c5511c1778d": {
             "form": "checked_boundary",
             "ruling_task": "#80cs7rz",
-            "ruling": "Adamic, Oct 31, rulings.md:19: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
+            "ruling": "Adamic, Oct 31, Adamic.md#casts.view-checked-everywhere: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
             "declaration": "go/tests/oracle/testdata/reland_refused/view_widened_inner.ts:6",
             "declared_type": "string",
             "repair_from": "text: 5",
@@ -1339,7 +1339,7 @@
         "6bd02423e90cf15f66433ce2b3ba8ed4a3ae06a02a031cb6e6a4399fb125463d": {
             "form": "checked_boundary",
             "ruling_task": "#80cs7rz",
-            "ruling": "Adamic, Oct 31, rulings.md:19: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
+            "ruling": "Adamic, Oct 31, Adamic.md#casts.view-checked-everywhere: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
             "declaration": "go/tests/oracle/testdata/reland_refused/view_widened_inner_parameter.ts:6",
             "declared_type": "string",
             "repair_from": "text: 5",
@@ -1351,7 +1351,7 @@
         "ea10efef70de04c2d07d80fb240cc5dc758fa68810a746906e6f92072cf89bb7": {
             "form": "checked_boundary",
             "ruling_task": "#80cs7rz",
-            "ruling": "Adamic, Oct 31, rulings.md:19: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
+            "ruling": "Adamic, Oct 31, Adamic.md#casts.view-checked-everywhere: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
             "declaration": "go/tests/oracle/testdata/reland_refused/view_widened_nested.ts:6",
             "declared_type": "string",
             "repair_from": "label: 5",
@@ -1363,7 +1363,7 @@
         "b59fc201a78fafc08bee62cb283235d1802c66b0c67c9ac533f779dee5bb6ea1": {
             "form": "checked_boundary",
             "ruling_task": "#80cs7rz",
-            "ruling": "Adamic, Oct 31, rulings.md:19: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
+            "ruling": "Adamic, Oct 31, Adamic.md#casts.view-checked-everywhere: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
             "declaration": "go/tests/oracle/testdata/reland_refused/view_widened_predicate.ts:7",
             "declared_type": "string",
             "repair_from": "text: 5",
@@ -1375,7 +1375,7 @@
         "9929ec21c0ed8c9afb451aa928f190977537f7863990d1ca6ab499f3a8b67bce": {
             "form": "checked_boundary",
             "ruling_task": "#80cs7rz",
-            "ruling": "Adamic, Oct 31, rulings.md:19: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
+            "ruling": "Adamic, Oct 31, Adamic.md#casts.view-checked-everywhere: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
             "declaration": "go/tests/oracle/testdata/reland_refused/view_widened_predicate_array.ts:7",
             "declared_type": "string",
             "repair_from": "text: 5",
@@ -1387,7 +1387,7 @@
         "93cf5838880da312f931eb81a3b6e35a4616e47e91ab39586960ae9ec4549a22": {
             "form": "checked_boundary",
             "ruling_task": "#80cs7rz",
-            "ruling": "Adamic, Oct 31, rulings.md:19: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
+            "ruling": "Adamic, Oct 31, Adamic.md#casts.view-checked-everywhere: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
             "declaration": "go/tests/oracle/testdata/reland_refused/view_widened_predicate_parameter.ts:7",
             "declared_type": "string",
             "repair_from": "text: 5",
@@ -1399,7 +1399,7 @@
         "732c8fd6f250e8a3736783c89852ee0ec2e9a4b4194c70a6898cfa7ec7d05e1e": {
             "form": "checked_boundary",
             "ruling_task": "#80cs7rz",
-            "ruling": "Adamic, Oct 31, rulings.md:19: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
+            "ruling": "Adamic, Oct 31, Adamic.md#casts.view-checked-everywhere: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
             "declaration": "go/tests/oracle/testdata/reland_refused/view_widened_predicate_closure.ts:7",
             "declared_type": "string",
             "repair_from": "text: 5",
@@ -1411,7 +1411,7 @@
         "5afe35ce40e236d5abf4529209fafbc9f77349620ef2aa851a1239d503392377": {
             "form": "checked_boundary",
             "ruling_task": "#80cs7rz",
-            "ruling": "Adamic, Oct 31, rulings.md:19: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
+            "ruling": "Adamic, Oct 31, Adamic.md#casts.view-checked-everywhere: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
             "declaration": "go/tests/oracle/testdata/reland_refused/view_widened_predicate_field.ts:7",
             "declared_type": "string",
             "repair_from": "text: 5",
@@ -1423,7 +1423,7 @@
         "642da06da583fb6e2f1df0b3b9dd4cf9fd6022f241db964edd64bfbd2ff39b1a": {
             "form": "checked_boundary",
             "ruling_task": "#80cs7rz",
-            "ruling": "Adamic, Oct 31, rulings.md:19: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
+            "ruling": "Adamic, Oct 31, Adamic.md#casts.view-checked-everywhere: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
             "declaration": "go/tests/oracle/testdata/reland_refused/view_widened_predicate_anonymous.ts:7",
             "declared_type": "string",
             "repair_from": "text: 5",
@@ -1435,7 +1435,7 @@
         "2fac33b2084eeee49c6b30fa5abd57afc17b2a35a20fd4f44e82a1e245dc1f31": {
             "form": "checked_boundary",
             "ruling_task": "#80cs7rz",
-            "ruling": "Adamic, Oct 31, rulings.md:19: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
+            "ruling": "Adamic, Oct 31, Adamic.md#casts.view-checked-everywhere: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
             "declaration": "go/tests/oracle/testdata/reland_refused/view_widened_record_key.ts:7",
             "declared_type": "string",
             "repair_from": "text: 5",
@@ -1447,7 +1447,7 @@
         "b64de266ff0397241ed5f7ac7e190c653b2826561a54ce35d225c55476e43507": {
             "form": "checked_boundary",
             "ruling_task": "#80cs7rz",
-            "ruling": "Adamic, Oct 31, rulings.md:19: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
+            "ruling": "Adamic, Oct 31, Adamic.md#casts.view-checked-everywhere: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
             "declaration": "go/tests/oracle/testdata/source_slot_certificate/road_destructure_assignment.ts:9",
             "declared_type": "number",
             "repair_from": "const view = held as Box;\nview.child = { ready: false };",
@@ -1459,7 +1459,7 @@
         "6b763c3a8b4fc83a9094f20c77cda48c7fabeda5e0beb8ae54cdb8061105fcf5": {
             "form": "checked_boundary",
             "ruling_task": "#80cs7rz",
-            "ruling": "Adamic, Oct 31, rulings.md:19: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
+            "ruling": "Adamic, Oct 31, Adamic.md#casts.view-checked-everywhere: its per-read check, built by #zpzm9ta head 1, under #995z2fa's checked_boundary form",
             "declaration": "go/tests/oracle/testdata/relation_views/lowered_twice.ts:15",
             "declared_type": "string | undefined",
             "repair_from": "label: 5",
@@ -1507,7 +1507,7 @@
         "012ec768b19fe531fb61a12e5430e04c21a5f559bcce026d47ac6ac249d1c4d2": {
             "form": "cast_failed",
             "ruling_task": "#b5w3ycg",
-            "ruling": "Adamic, Nov 23: a cast that only removes undefined is the presence check, in every cast's words (rulings.md:9 and :385)",
+            "ruling": "Adamic, Nov 23: a cast that only removes undefined is the presence check, in every cast's words (Adamic.md#casts.union-member-downcast and Adamic.md#principles.inserted-checks-counted)",
             "declaration": "go/tests/oracle/testdata/cast_drops_nullish/lie.ts:12",
             "column": 29,
             "declared_type": "Expression",
@@ -1520,7 +1520,7 @@
         "bdba8258bad5b07745e72009382d50a1ccd2e7f5e388b112b576095646357dbe": {
             "form": "cast_failed",
             "ruling_task": "#b5w3ycg",
-            "ruling": "rulings.md:9 and :385 (an unprovable cast is an inserted check), and Adamic's Nov 22 casts principle on #b5w3ycg (NotYet where a run-time check decides the claim). The keeps-nullish composition is applied by Compiler's accept on #b5w3ycg, Nov 23.",
+            "ruling": "Adamic.md#casts.union-member-downcast and Adamic.md#principles.inserted-checks-counted (an unprovable cast is an inserted check), and Adamic's Nov 22 casts principle on #b5w3ycg (NotYet where a run-time check decides the claim). The keeps-nullish composition is applied by Compiler's accept on #b5w3ycg, Nov 23.",
             "declaration": "go/tests/oracle/testdata/cast_keeps_nullish/lie.ts:16",
             "column": 23,
             "declared_type": "Literal",
@@ -1533,7 +1533,7 @@
         "92820d30e02a165f38b046700156af94a82cb76eedc3dcfffd76a76c63a118bf": {
             "form": "checked_boundary",
             "ruling_task": "#axqgdck",
-            "ruling": "rulings.md:18: an untagged union's cast to a member is a checked view with no test at the cast, its lie stopped at the read",
+            "ruling": "Adamic.md#casts.untagged-interface-view: an untagged union's cast to a member is a checked view with no test at the cast, its lie stopped at the read",
             "declaration": "go/tests/oracle/testdata/cast_untagged_union_lie.ts:5",
             "declared_type": "string",
             "repair_from": "{ packageDirectory: '/missing', directoryExists: false }",
@@ -1545,7 +1545,7 @@
         "461e25061e5e818ca435df35a41be8c303f964d206f4bc9e63832760caed87ff": {
             "form": "checked_boundary",
             "ruling_task": "#axqgdck",
-            "ruling": "rulings.md:18: an untagged union's view keeps its checks in a callee compiled for its target, the lie stopped at the read there (Language's y04)",
+            "ruling": "Adamic.md#casts.untagged-interface-view: an untagged union's view keeps its checks in a callee compiled for its target, the lie stopped at the read there (Language's y04)",
             "declaration": "go/tests/oracle/testdata/cast_untagged_union_callee_lie.ts:3",
             "declared_type": "string",
             "repair_from": "readChild(make(1) as A)",
@@ -1557,7 +1557,7 @@
         "91a3f6677be09997c2f7abb0b9b98ebb0a579b7e58fe58339da75b7d5c14bb0d": {
             "form": "checked_boundary",
             "ruling_task": "#axqgdck",
-            "ruling": "rulings.md:18: a write through an untagged union's view to a field the value lacks stops at the view's own check (Language's y13)",
+            "ruling": "Adamic.md#casts.untagged-interface-view: a write through an untagged union's view to a field the value lacks stops at the view's own check (Language's y13)",
             "declaration": "go/tests/oracle/testdata/cast_untagged_union_missing_write.ts:2",
             "declared_type": "string",
             "repair_from": "make(1)",
@@ -1569,7 +1569,7 @@
         "af24eb507b203cb864954edcb0a2b1ec531e63f0509b5582ad126973275d9d44": {
             "form": "checked_boundary",
             "ruling_task": "#b5w3ycg",
-            "ruling": "rulings.md:18: an untagged union's cast is a checked view with no test at the cast, its lie stopped at the read; applied to a union target through view()'s union contract (Lower, on #b5w3ycg)",
+            "ruling": "Adamic.md#casts.untagged-interface-view: an untagged union's cast is a checked view with no test at the cast, its lie stopped at the read; applied to a union target through view()'s union contract (Lower, on #b5w3ycg)",
             "declaration": "go/tests/oracle/testdata/cast_untagged_union_target/lie.ts:5",
             "declared_type": "string",
             "repair_from": "f({ c: true })",
@@ -1581,7 +1581,7 @@
         "0085581da8d77c1c19747ccbbc8ccc9e3c96f44ecc2a7f5de8f2e7bf6a538d72": {
             "form": "checked_boundary",
             "ruling_task": "#2msw6t8",
-            "ruling": "Adamic, Nov 14, rulings.md:17; its for-of road on #rm22wzv, Nov 26",
+            "ruling": "Adamic, Nov 14, Adamic.md#casts.a-file-checked-downcast; its for-of road on #rm22wzv, Nov 26",
             "declaration": "go/tests/oracle/testdata/source_slot_certificate/road_destructure_for_of.ts:9",
             "declared_type": "number",
             "repair_from": "const view = held as Box;\nview.child = { ready: false };",
@@ -1593,7 +1593,7 @@
         "0fa8d638936038693e148e3ba643a0fdf60c1546406400dea37ec717e689e43c": {
             "form": "checked_boundary",
             "ruling_task": "#eg3krrp",
-            "ruling": "rulings.md:18: an untagged union's cast is a checked view with no test at the cast, its lie stopped at the read; applied to one object cast to a union target, the source taken as the union's one member (Compiler, cause U on #eg3krrp)",
+            "ruling": "Adamic.md#casts.untagged-interface-view: an untagged union's cast is a checked view with no test at the cast, its lie stopped at the read; applied to one object cast to a union target, the source taken as the union's one member (Compiler, cause U on #eg3krrp)",
             "declaration": "go/tests/oracle/testdata/cast_object_union_target/lie.ts:7",
             "declared_type": "number",
             "repair_from": "const value: Type = { flags: 1 };",
@@ -1617,7 +1617,7 @@
         "be7c6b572b7f0e770fff01e2a9ae8659573a2fa2939b6576f6f354daa76428e8": {
             "form": "checked_boundary",
             "ruling_task": "#db79g62",
-            "ruling": "rulings.md:18 and Adamic's amendment of the descriptor row on #db79g62: a cast to an intersection of plain objects is a checked view of the checker's merged properties, its lie stopped at the read",
+            "ruling": "Adamic.md#casts.untagged-interface-view and Adamic's amendment of the descriptor row on #db79g62: a cast to an intersection of plain objects is a checked view of the checker's merged properties, its lie stopped at the read",
             "declaration": "go/tests/oracle/testdata/cast_intersection_target/lie.ts:8",
             "declared_type": "string",
             "repair_from": "held.a = 5;",
@@ -1629,7 +1629,7 @@
         "b0b4ddfc5837f5a34916985d2b47d14a63c29012f4fb4509ceae9cab3d2bedf1": {
             "form": "checked_boundary",
             "ruling_task": "#db79g62",
-            "ruling": "rulings.md:18 and Adamic's amendment of the descriptor row on #db79g62: a cast to an intersection of plain objects is a checked view of the checker's merged properties, its lie stopped at the read",
+            "ruling": "Adamic.md#casts.untagged-interface-view and Adamic's amendment of the descriptor row on #db79g62: a cast to an intersection of plain objects is a checked view of the checker's merged properties, its lie stopped at the read",
             "declaration": "go/tests/oracle/testdata/cast_intersection_target/lie-required-first.ts:7",
             "declared_type": "number",
             "repair_from": "const value: Opt = { kind: 1 };",
@@ -1641,7 +1641,7 @@
         "77829701ff4924ec21e3508412362844c36a2f36750d524e89555a5de375d89e": {
             "form": "checked_boundary",
             "ruling_task": "#db79g62",
-            "ruling": "rulings.md:18 and Adamic's amendment of the descriptor row on #db79g62: a cast to an intersection of plain objects is a checked view of the checker's merged properties, its lie stopped at the read",
+            "ruling": "Adamic.md#casts.untagged-interface-view and Adamic's amendment of the descriptor row on #db79g62: a cast to an intersection of plain objects is a checked view of the checker's merged properties, its lie stopped at the read",
             "declaration": "go/tests/oracle/testdata/cast_intersection_target/lie-optional-first.ts:7",
             "declared_type": "number",
             "repair_from": "const value: Opt = { kind: 1 };",

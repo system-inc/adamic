@@ -1,4 +1,4 @@
-// An assignment pattern reads the slot at the binding's type. A ruled negative witness (#80cs7rz, rulings.md:19, checked where it's made by #zpzm9ta): road_destructure_assignment_repaired.ts writes through raw, with no downcast, and agrees with Node.
+// An assignment pattern reads the slot at the binding's type. A ruled negative witness (#80cs7rz, Adamic.md#casts.view-checked-everywhere, checked where it's made by #zpzm9ta): road_destructure_assignment_repaired.ts writes through raw, with no downcast, and agrees with Node.
 interface Base {
     readonly kind: 'box' | 'other';
 }

@@ -10,10 +10,10 @@ import (
 )
 
 // A view cast's member-literal slots are checked at each read through the view, by name: present, and holding
-// one of the slot's members, else the located stop (#snypn8c c6, Adamic's ruling under rulings.md:18). Each of
-// tsc's shapes is a program here: a nested parent (binder 3078, emitter 1888), an overlap cast's own kind
-// (binder 3369, moduleSpecifiers 915, parser 10804 and 10805, ts.ts 2191), a union nested parent (emitter
-// 1868), and name.expression.kind two levels down (declarations 1808). Mutants, in
+// one of the slot's members, else the located stop (#snypn8c c6, Adamic's ruling under
+// Adamic.md#casts.untagged-interface-view). Each of tsc's shapes is a program here: a nested parent (binder 3078,
+// emitter 1888), an overlap cast's own kind (binder 3369, moduleSpecifiers 915, parser 10804 and 10805, ts.ts 2191), a
+// union nested parent (emitter 1868), and name.expression.kind two levels down (declarations 1808). Mutants, in
 // go/compiler/lower/view_cast_enum_slots.mutants.md: the slots dropped from the walk refuses every one of these
 // at the cast.
 const viewCastEnumSlotsDirectory = "go/tests/oracle/testdata/view_cast_enum_slots/"

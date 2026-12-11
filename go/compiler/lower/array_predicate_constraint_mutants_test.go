@@ -12,7 +12,8 @@ import (
 
 // arrayStoredConstraintMutantBinary builds the lower test binary with arrayStoredPropertyNames' old clause restored:
 // every intersection holding a type parameter is counted as stored as an array at once, its parameters' constraints
-// never read, as before rulings.md:260's amendment (Nov 27, @system_adamic on #67fpbxv), a product.
+// never read, as before Adamic.md#enums.array-is-array-axiom's amendment (Nov 27, @system_adamic on #67fpbxv), a
+// product.
 func arrayStoredConstraintMutantBinary(test *testing.T) string {
 	test.Helper()
 	return build_cache.GoTestMutated(
@@ -36,6 +37,7 @@ func TestProduct_ArrayStoredConstraintMutant(test *testing.T) {
 // Under the mutant each of TestArrayPredicateConstraintAdmitsNode's rows goes red with its program refused at the stop
 // it met before the amendment, by its position and its words, so the red is Cloned's names keeping Node out of
 // Array.isArray's domain again, and not a stop some other road says.
+// Ruling: Adamic.md#enums.array-is-array-axiom.
 func TestArrayStoredConstraintMutantIsCaught(test *testing.T) {
 	test.Parallel()
 	binary := arrayStoredConstraintMutantBinary(test)

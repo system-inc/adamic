@@ -31,6 +31,8 @@ func TestStackLongEnvironment(test *testing.T) {
 }
 func TestStackLimit1024(test *testing.T) { test.Parallel(); stackProbe(test, 1024, nil, nil, false) }
 func TestStackLimit512(test *testing.T)  { test.Parallel(); stackProbe(test, 512, nil, nil, false) }
+
+// Ruling: Adamic.md#exceptions.stack-overflow.
 func TestStackLimit256(test *testing.T) {
 	test.Parallel()
 	stackProbe(test, 256, longStackArguments(100000, 1), nil, false)

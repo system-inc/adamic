@@ -10,6 +10,7 @@ import (
 )
 
 // This is the task's exact program, imported alone from runtime's draft.
+// Ruling: Adamic.md#shapes.spread-of-library-object.
 func TestRegExpViewSpreadIsRefused(test *testing.T) {
 	test.Parallel()
 	path, absolutePathError := filepath.Abs(

@@ -12,7 +12,7 @@ import (
 )
 
 // A delegate is an object of one of the program's classes handed to Apple where it takes an object
-// (documentation/apple.md, "Delegates"):
+// (go/internal/apple/README.md, "Delegates"):
 //
 //	class Keeper implements WindowDelegate {
 //		windowShouldClose(sender: Window): boolean { ... }

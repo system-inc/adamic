@@ -209,18 +209,18 @@ func (lowering *lowering) requiresPropertyOutside(proven *checker.Type, names ma
 	return false
 }
 
-// arrayExcludedIndexArm is the arm rule's second form, for an index-only record (rulings.md:260's amendment, Nov 26,
-// @system_adamic on #gcec0bx): proven, a plain object type, rules an array out by its index instead of by a property.
-// The premise, in Adamic's words: at an index-only arm, every value assignable to it without a hatch has every property
-// readable as the index's value type. Every array-stored type has callable members (its methods), and condition 2 keeps
-// every callable out of that value type. So no array-stored value reaches the arm except through a hatch, and condition
-// 4's view check covers the hatch. That makes :260's "a kept arm that no array could be" hold by the index instead of
-// by a property. Language's attack on the premise (#gcec0bx) found it stronger: tsc gives an implicit index signature
-// only to an object literal's type, never to Array, ReadonlyArray or a tuple, so every array-stored type fails a string
-// index (TS2322), even `[]` and `readonly never[]`, and its callable members are a second wall. It also found why the
-// index must be a string's: a number-only index arm takes an array tsc-clean (`const asArm: NumberOnly = ["a"]`, her
-// i01), since a number index constrains only numeric keys, and a symbol-only or template-pattern-only arm is no string
-// index either (her i05 and i02). The arm is
+// arrayExcludedIndexArm is the arm rule's second form, for an index-only record (Adamic.md#enums.array-is-array-axiom's
+// amendment, Nov 26, @system_adamic on #gcec0bx): proven, a plain object type, rules an array out by its index instead
+// of by a property. The premise, in Adamic's words: at an index-only arm, every value assignable to it without a hatch
+// has every property readable as the index's value type. Every array-stored type has callable members (its methods),
+// and condition 2 keeps every callable out of that value type. So no array-stored value reaches the arm except through
+// a hatch, and condition 4's view check covers the hatch. That makes :260's "a kept arm that no array could be" hold by
+// the index instead of by a property. Language's attack on the premise (#gcec0bx) found it stronger: tsc gives an
+// implicit index signature only to an object literal's type, never to Array, ReadonlyArray or a tuple, so every
+// array-stored type fails a string index (TS2322), even `[]` and `readonly never[]`, and its callable members are a
+// second wall. It also found why the index must be a string's: a number-only index arm takes an array tsc-clean (`const
+// asArm: NumberOnly = ["a"]`, her i01), since a number index constrains only numeric keys, and a symbol-only or
+// template-pattern-only arm is no string index either (her i05 and i02). The arm is
 // admitted only when all four hold, and any other keeps the stop and its words:
 //  1. proven isn't stored as an array, and has no property, exactly one index signature, and that one a string's: a
 //     number, symbol or template-pattern index alone fails, and so does one beside the string's; and no call or
@@ -391,20 +391,20 @@ func (lowering *lowering) arrayStored(proven *checker.Type, seen map[*checker.Ty
 // key), for arrayExcludedIndexArm.
 //
 // An intersection holding a type parameter, and no member arrayStored calls an array, counts as one stored as an
-// array only when every type parameter it holds has a constraint that may hold an array (rulings.md:260's amendment,
-// Nov 27, @system_adamic on #67fpbxv). The premise: a type parameter's instantiations are bounded by its constraint,
-// so a constraint no array can satisfy admits no array-stored value at that arm, and anything the rule can't read
-// falls to may-hold (constraintMayHoldArray). A value of the intersection is a value of each parameter it holds, so
-// one parameter whose constraint no array satisfies rules an array out, and the intersection counts only when every
-// parameter's constraint may hold one. "May hold" is arrayExcludedArm's own property rule read against these names,
-// which every intersection counted adds to, so the walk settles them as a least fixpoint: each is counted once every
-// parameter's constraint may hold an array given the names found so far, until no more is. tsc's cloneNode casts,
-// `T & SourceFile` and its siblings with T extends Node, count only while Node may hold an array. Node's kind,
-// flags, parent and modifierFlagsCache are on no other array-stored type, so they don't count, and Node is in
-// Array.isArray's domain. It fails closed: an array-stored interface that also declares kind
-// (`interface ArrayNode extends Array<number>, Node {}`) makes Node a constraint that may hold an array, the casts
-// count again, and their names keep Node out (TestArrayPredicateConstraintMayHoldStops). The library is part of
-// that premise: its only array-extending types, RegExpExecArray, RegExpMatchArray, RegExpIndicesArray and
+// array only when every type parameter it holds has a constraint that may hold an array
+// (Adamic.md#enums.array-is-array-axiom's amendment, Nov 27, @system_adamic on #67fpbxv). The premise: a type
+// parameter's instantiations are bounded by its constraint, so a constraint no array can satisfy admits no array-stored
+// value at that arm, and anything the rule can't read falls to may-hold (constraintMayHoldArray). A value of the
+// intersection is a value of each parameter it holds, so one parameter whose constraint no array satisfies rules an
+// array out, and the intersection counts only when every parameter's constraint may hold one. "May hold" is
+// arrayExcludedArm's own property rule read against these names, which every intersection counted adds to, so the walk
+// settles them as a least fixpoint: each is counted once every parameter's constraint may hold an array given the names
+// found so far, until no more is. tsc's cloneNode casts, `T & SourceFile` and its siblings with T extends Node, count
+// only while Node may hold an array. Node's kind, flags, parent and modifierFlagsCache are on no other array-stored
+// type, so they don't count, and Node is in Array.isArray's domain. It fails closed: an array-stored interface that
+// also declares kind (`interface ArrayNode extends Array<number>, Node {}`) makes Node a constraint that may hold an
+// array, the casts count again, and their names keep Node out (TestArrayPredicateConstraintMayHoldStops). The library
+// is part of that premise: its only array-extending types, RegExpExecArray, RegExpMatchArray, RegExpIndicesArray and
 // TemplateStringsArray, declare none of Node's names, and neither do Array and ReadonlyArray, which
 // TestArrayStoredLibraryTypesDeclareNoNodeName holds, so a library bump checks it again.
 func (lowering *lowering) arrayStoredPropertyNames() map[string]bool {

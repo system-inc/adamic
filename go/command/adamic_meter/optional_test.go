@@ -11,6 +11,7 @@ import (
 	"github.com/system-inc/adamic/go/compiler/toolchain"
 )
 
+// Ruling: Adamic.md#adaptations.meter-meaning-preserving.
 func TestAdaptOptionalPropertiesPreservesRuntimeAndDisk(test *testing.T) {
 	test.Parallel()
 	const name = "testdata/optional/main.ts"

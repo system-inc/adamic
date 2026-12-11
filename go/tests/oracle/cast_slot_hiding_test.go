@@ -18,13 +18,14 @@ import (
 // assertion (s15) had no gap and keep their stops. The controls lower and agree with Node on release,
 // sanitized native and the JavaScript backend: x as const, judged as its operand (c1), and a cast to the
 // slot's own type (c2). Each program's whole stop is pinned in its .stop file, or "lowers". In .ts the
-// hiding relation now crosses as a checked view (rulings.md:72, #0b9xqhh): every .ts twin but s10, whose
-// conditional arm stays refused, lowers and stops loudly at its read of name, exit 70 on every backend, where
-// Node prints the hidden number, its .stop file holding "panics" and the panic line's words
+// hiding relation now crosses as a checked view (Adamic.md#shapes.optional-widening-end-state, #0b9xqhh): every .ts
+// twin but s10, whose conditional arm stays refused, lowers and stops loudly at its read of name, exit 70 on every
+// backend, where Node prints the hidden number, its .stop file holding "panics" and the panic line's words
 // (panicsAtTheRead). s15's angle assertion, no longer refused first, stops as the construct stage 0 doesn't
 // lower. Every .a twin keeps the refusal. Mutants: the cast's own slot left unjudged turns s1.a back into the
 // native segfault, and every .a row the fix refuses red; rule 3300 refusing in .ts again
 // (go/compiler/lower/relation_views.mutants.md) turns every moved .ts row red.
+// Ruling: Adamic.md#shapes.optional-widening-end-state.
 func TestCastSlotHiding(test *testing.T) {
 	test.Parallel()
 	directory := "go/tests/oracle/testdata/cast_slot_hiding"

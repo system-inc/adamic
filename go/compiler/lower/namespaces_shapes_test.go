@@ -9,6 +9,7 @@ import (
 )
 
 // External types and bodies are normalized; declaration forms are retained, including blockers.
+// Ruling: Adamic.md#namespaces.qualified-name-subset.
 func TestTscNamespaceDeclarationShapes(test *testing.T) {
 	test.Parallel()
 	// Namespace overloads must follow the module-level implementation policy.

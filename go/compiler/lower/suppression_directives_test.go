@@ -6,6 +6,7 @@ import (
 	"testing"
 )
 
+// Ruling: Adamic.md#casts.suppression-directives.
 func TestSuppressionDirectivesAreRefused(test *testing.T) {
 	test.Parallel()
 	for _, directive := range []string{"@ts-ignore", "@ts-expect-error"} {

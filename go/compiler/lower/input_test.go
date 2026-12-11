@@ -13,6 +13,7 @@ import (
 )
 
 // Keep the rejected programs as .a files so each call can also be tried with the CLI.
+// Ruling: Adamic.md#functions.call-spreads.
 func TestInputSpreadCoverage(test *testing.T) {
 	test.Parallel()
 	paths, globError := filepath.Glob("testdata/input-spread/*.a")

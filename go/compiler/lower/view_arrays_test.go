@@ -406,6 +406,7 @@ func TestViewElementKeyPredicateFilter(test *testing.T) {
 // Lower's condition on the key: every array contract lowering makes is one the pre-pass saw. One it
 // didn't is a read the key may have left raw, and lowerCheckedWithCycleTypes then lowers again with
 // every read checked. Each views_v3 fixture must decide and need no second lowering.
+// Ruling: Adamic.md#casts.view-element-read.
 func TestViewElementKeyAgreesWithLowering(test *testing.T) {
 	test.Parallel()
 	// Reads: go/tests/oracle/testdata/views_v3/*.ts
@@ -486,6 +487,7 @@ console.log(String(names.length));
 // these rows pin those stops: the head that lifts one meets this rule and its read stops. The rule's
 // mutant (the put-back above demanded) has no live road to turn red until then
 // (view_elements.mutants.md).
+// Ruling: Adamic.md#casts.view-element-read.
 func TestViewElementUnrelatedButReachableStops(test *testing.T) {
 	test.Parallel()
 	const prelude = `interface Node { readonly kind: number; }
@@ -539,6 +541,7 @@ const view = base as SyntaxList;
 // yet, so a viewed array copied through one stops, and the stop is recorded where the copy's array is
 // read. Without the record, checkViewArrays reaches these roads only through IR nodes that carry no
 // location, and the stop names the file alone.
+// Ruling: Adamic.md#casts.view-element-read.
 func TestViewCopyRoadsStopAtTheirRead(test *testing.T) {
 	test.Parallel()
 	const prelude = `interface Node { readonly kind: number; }
@@ -650,6 +653,7 @@ console.log('before');
 // pre-pass sees Claimed's Node element. Even when SyntaxList narrows _children to Special[],
 // lowering builds only Claimed's array contract: the miss test uses identity, while the read
 // key relates Special to Node and checks it on the first lowering (#6wfvfhm).
+// Ruling: Adamic.md#casts.view-element-read.
 func TestViewElementKeySeesInferredPredicateWrapper(test *testing.T) {
 	test.Parallel()
 	const source = `interface Node { readonly kind: number; }
@@ -753,6 +757,7 @@ use(raw);
 // SortedArray<number>` as one, and stopped main's mints and replaced main's refusal of the casts that
 // aren't mints (TestBrandMintRecognitionIsExact). The plain array row is the control: a readonly array
 // made writable through an unknown hop still stops here.
+// Ruling: Adamic.md#casts.view-element-read.
 func TestViewWritableCastLeavesBrandMints(test *testing.T) {
 	test.Parallel()
 	_, lowerSourceAsError := lowerSourceAs(

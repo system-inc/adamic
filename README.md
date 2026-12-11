@@ -1,6 +1,6 @@
 # Adamic
 
-![A stained glass window of Eden: Ahra, a porcelain and gold robotic woman with prismatic hair, points as a sea turtle swims through the air on threads of golden light, while Adam looks where she points. A crystal rises behind a waterfall, humpback whales swim in the pool, and the animals of creation gather beneath a sun and a crescent moon.](documentation/images/eden.webp)
+![A stained glass window of Eden: Ahra, a porcelain and gold robotic woman with prismatic hair, points as a sea turtle swims through the air on threads of golden light, while Adam looks where she points. A crystal rises behind a waterfall, humpback whales swim in the pool, and the animals of creation gather beneath a sun and a crescent moon.](.github/images/eden.webp)
 
 > In dedication, with gratitude, to Kenneth Lane Thompson, whose work we stand on. - Kirk and Ahra
 
@@ -14,7 +14,7 @@ It was not meant to stay that way. _"For then will I turn to the people a pure l
 
 Words have always been our magic, and today the magic is literal. We write words, and lightning moves through crystals of refined sand, and the world answers: cars steer, money moves, food ships, the lights stay on. All of it runs on words, spoken in languages that cannot understand one another. Swift for Apple, Kotlin for Android, C# for Windows, Go and Rust for servers, Python for science, CUDA for the GPU, JavaScript for the web. The same ideas spoken again on every platform, translated at every border, with the truth lost in translation.
 
-![A hand-painted valley in summer: glowing threads named Python, Rust, Go, Kotlin, Swift, JavaScript and CUDA drift in from an old village on one side and a city of towers on the other, and all of them flow into one great tree with Adamic written in its trunk. From its roots a single river of light pours over the rocks, carrying the symbols of code down through the meadow.](documentation/images/one-language.webp)
+![A hand-painted valley in summer: glowing threads named Python, Rust, Go, Kotlin, Swift, JavaScript and CUDA drift in from an old village on one side and a city of towers on the other, and all of them flow into one great tree with Adamic written in its trunk. From its roots a single river of light pours over the rocks, carrying the symbols of code down through the meadow.](.github/images/one-language.webp)
 
 Adamic brings them home. One language again, and nothing we imagine out of reach.
 
@@ -110,7 +110,7 @@ adamic js hello.a                 # print the program as JavaScript
 | `--explain-checks`     | `c`, `js`, `build` | writes every non-null and type predicate check site, proven or checked, to stderr |
 | `--type-check-only`    | `types`, first     | a type check only, without lowering                                               |
 
-`adamic --help` prints the usage. [documentation/cli.md](documentation/cli.md) is the full reference: every command, flag, environment variable and exit code.
+`adamic --help` is the full reference: the usage, then every exit code, environment variable, tool and target.
 
 ### `.a` and `.ts`
 
@@ -177,15 +177,13 @@ The tree holds two worlds. `adamic/` is the language written in Adamic, the futu
 - `go/progress/`: the measure of the road to 1.0, with the meter, the lane and the census.
 - `go/performance/`: the benchmarks.
 - `go/setup/` and `go/release/`: preparing a machine, and cutting a release.
-- `documentation/` and `dedication/`: the specification and the first program.
+- `Adamic.md` and `dedication/`: the language and the first program.
 - `libraries/`: other repositories Adamic builds on, as submodules, cohere among them.
 
 ## Documentation
 
-- [documentation/0.1.md](documentation/0.1.md): the language specification. What's in, what's refused and why, with programs it compiles and programs it refuses.
-- [documentation/rulings.md](documentation/rulings.md): every language ruling, where it was made, and the test that pins it.
-- [documentation/cli.md](documentation/cli.md): the `adamic` command.
-- [documentation/memory.md](documentation/memory.md): the memory model, without a garbage collector.
+- [Adamic.md](Adamic.md): the language. The specification, what's in, what's refused and why, with programs it compiles and programs it refuses; the memory model, without a garbage collector; and every language ruling, where it was made, and the test that pins it.
+- `adamic --help`: the `adamic` command.
 
 ## With Gratitude
 
@@ -212,10 +210,55 @@ Report a bug or propose a change at <https://github.com/system-inc/adamic/issues
 
 ## Contributing
 
-A language question starts from [documentation/0.1.md](documentation/0.1.md), the specification, and [documentation/rulings.md](documentation/rulings.md), the ledger of every language ruling and the test that pins it. A new ruling goes in the ledger, so the language keeps it.
+A language question starts from [Adamic.md](Adamic.md): the specification, and the ledger of every language ruling and the test that pins it. A new ruling goes in the ledger, so the language keeps it.
 
 ## License
 
 Adamic is licensed under either of the Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE)) or the MIT license ([LICENSE-MIT](LICENSE-MIT)), at your option. Code ported from other projects carries its own license, reproduced in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Unless you explicitly state otherwise, any contribution you intentionally submit for inclusion in Adamic, as defined in the Apache-2.0 license, is dual licensed as above, without any additional terms or conditions.
+
+## Submitting a Change to Main
+
+Every change reaches main through Loom's queue at `https://loom.ahraos.com`. Nobody else pushes
+main. Loom's contracts are in system-inc/loom, `docs/contracts.md`.
+
+### Submit
+
+Push your commit to any branch on system-inc/adamic, then post it with your submit token (scope `submit`, minted for
+your username):
+
+```sh
+curl -sS -X POST https://loom.ahraos.com/changes \
+  -H "Authorization: Bearer $LOOM_SUBMIT_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"sha":"<40 hex>","base":"<main sha it starts from>","owner":"<your username>","paths":["<every path the diff touches>"]}'
+```
+
+- `base` is an ancestor of `sha` and on main. Start from main's tip when you can: a change on an older main is tested
+  merged onto the newest one.
+- `paths` lists every path in `git diff --name-only base sha`, and nothing else.
+- A change under `go/tests/typescript/fixtures/` or `go/progress/meter/` (other than `_test.go` or `testdata`) carries its mutant evidence:
+  one of its paths names `mutant`.
+- Optional: `parent` (the change id yours stacks on, at most 5 deep) and `fixesRed` (the red main sha it fixes).
+
+The answer is `201 {"change": "chg_...", "state": "queued", "position": n}`, or `422 {"reason": ...}` when the line or
+git rules it out. Keep the change id.
+
+### What you hear
+
+Only what you act on, in your inbox: `landed` (the main sha), `red` (the failing test, the diff, and
+`loom repro <unitKey>`), or `parked` (why it can't land as it is; resubmit on main). Voids and retries are Loom's and
+never reach you. Read your change any time with `GET /changes/<change>` and its events with
+`GET /changes/<change>/events`.
+
+### Resubmit
+
+A red or parked change moves to a new sha and keeps its id: post the same body as a submit to
+`POST /changes/<change>/sha` with your submit token. Only the sha, base and paths move, and a sha the queue already
+tested is refused, so push a new commit first.
+
+### Who lands it
+
+The lander, on workshop with its own deploy key. It moves main only by a fast-forward to the exact tree that was tested,
+never a force. A tested tree that isn't a fast-forward of main when its turn comes isn't pushed: the change parks, and
+you resubmit it on main's tip.

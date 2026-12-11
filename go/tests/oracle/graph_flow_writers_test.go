@@ -20,6 +20,7 @@ import (
 //
 // Mutants, each red on its own row by the counted build: members without its MapNew arm (s1); collect
 // without its ArrayFill arm (s2), its ArraySplice arm (s3), or its ForOf arm (s5).
+// Ruling: Adamic.md#memory.graph-seed-writes.
 func TestGraphFlowWriters(test *testing.T) {
 	test.Parallel()
 	for _, testCase := range []struct{ name, source string }{

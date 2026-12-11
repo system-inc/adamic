@@ -1,4 +1,4 @@
-// argument.ts's twin in .a, which rulings.md:72 still refuses until the relation is proven: the hiding rule's
+// argument.ts's twin in .a, which Adamic.md#shapes.optional-widening-end-state still refuses until the relation is proven: the hiding rule's
 // refusal, word for word as before #0b9xqhh.
 interface Source {
     readonly kind: number;

@@ -88,6 +88,7 @@ console.log(doubled.join(","));
 // as tsc infers U from the mapper's result, so the same ir.Type at each level decides it, never their being
 // one checker type. Mutant: the storage condition dropped, and the string to number row lowers and
 // disagrees natively.
+// Ruling: Adamic.md#classes.overload-result-certificate.
 func TestOverloadCertificateArrayInstanceStorage(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source, want string }{
@@ -309,6 +310,7 @@ console.log(` + "`expected string, got ${typeof actual}`" + `);
 // takes. overloadArrayCertificate never relates the two; censusOverload's parameter census, which runs
 // before it, refuses the overload at its declaration, so the certificate is never asked (the premise its
 // comment names).
+// Ruling: Adamic.md#classes.overload-result-certificate.
 func TestOverloadCertificateArrayMapperParameterLieStaysRefused(test *testing.T) {
 	test.Parallel()
 	source := `function arrayFrom<T, U>(iterator: Iterable<number>, map: (t: string) => string): string[];
@@ -406,6 +408,7 @@ func overloadCertificateProbe(
 // iterable its Iterable<T> slot lowers; the non-direct rows keep an array, since the gate stops them
 // before any argument is lowered. Mutant: overloadCertificateEntry answering true for every call
 // expression, new and tagged template, and the comma, spread and tagged rows go red.
+// Ruling: Adamic.md#classes.overload-result-certificate.
 func TestOverloadCertificateArrayGate(test *testing.T) {
 	test.Parallel()
 	const items = "const items: number[] = [3, 1, 2];\n"
@@ -483,6 +486,7 @@ func TestOverloadCertificateArrayGate(test *testing.T) {
 
 // The decision is the call's, never the declaration's: asked of a node that isn't a call, a bare
 // reference to the set, the gate answers false, whatever stops that reference elsewhere.
+// Ruling: Adamic.md#classes.overload-result-certificate.
 func TestOverloadCertificateArrayEntryRefusesANonCall(test *testing.T) {
 	test.Parallel()
 	lowering, call, overload := overloadCertificateProbe(

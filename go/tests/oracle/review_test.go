@@ -284,6 +284,7 @@ func runReviewAgreeShard(test *testing.T, shard int) {
 	})
 }
 
+// Ruling: Adamic.md#nullability.nullable-type-parameter.
 func TestReviewProgramsRefuse(test *testing.T) {
 	test.Parallel()
 	reviewPrograms(test, "refused", func(test *testing.T, path string) {

@@ -391,7 +391,7 @@ func (nativeEmitter *emitter) spliceArguments(splice ir.ArraySplice) string {
 // constantNumbers is how many constant numbers an array literal holds before they're emitted as
 // static data a loop pushes, not a push a line. clang spends little on data and much on a long run of
 // calls: typescript_printer's emoji width table, 1,472 arrays of numbers, was one 11,409-line statement
-// (documentation/tsc-generated-c.md).
+// (documentation/tsc-generated-c.md at be7c1258).
 const constantNumbers = 64
 
 // constantArray uses a bounded fresh-copy helper for flat numeric literals. The

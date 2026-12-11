@@ -251,10 +251,10 @@ func (lowering *lowering) predicateOverloadCallTests(
 //     `"quit"` still possible keeps the refusal).
 //   - local is a parameter or a local of the implementation, declared once: unknown reach fails closed.
 //
-// The claim is the callback's, checked where it's made (rulings.md:139, :140): predicateArguments makes
-// every value reaching the predicate overload's parameter prove or check its own claim, which is what
-// this return stands on, since the body calls it through the implementation's plain type and checks
-// nothing there.
+// The claim is the callback's, checked where it's made (Adamic.md#narrowing.checked-predicate and
+// Adamic.md#narrowing.predicate-as-value): predicateArguments makes every value reaching the predicate overload's
+// parameter prove or check its own claim, which is what this return stands on, since the body calls it through the
+// implementation's plain type and checks nothing there.
 func (lowering *lowering) predicateOverloadResultTested(
 	implementation, branch, condition *ast.Node,
 	callbacks []predicateOverloadCallback,

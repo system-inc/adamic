@@ -38,6 +38,7 @@ var inheritedReadReceivers = map[string]string{
 	"union":    "const value: number | string = true ? 42 : 'a';",
 }
 
+// Ruling: Adamic.md#library.inherited-object-members.
 func TestInheritedLibraryReadsNeverLoadOwnFieldsObject(test *testing.T) {
 	test.Parallel()
 	sweepInheritedLibraryReads(test, "object")
@@ -254,6 +255,7 @@ func sweepInheritedLibraryReads(test *testing.T, receiver string) {
 	}
 }
 
+// Ruling: Adamic.md#library.live-prototype-link.
 func TestPrototypeMethodsAreRefusedWithReasons(test *testing.T) {
 	test.Parallel()
 	for _, source := range []string{

@@ -87,14 +87,19 @@ func recordRefusalPin(name string) [3]string {
 	panic("unknown record refusal fixture")
 }
 
+// Ruling: Adamic.md#records.prototype-chain-access.
 func TestRecordRefusalPrototypeRead(test *testing.T) {
 	test.Parallel()
 	recordRefusalMutant(test, "prototype_read")
 }
+
+// Ruling: Adamic.md#records.prototype-chain-access.
 func TestRecordRefusalPrototypeIn(test *testing.T) {
 	test.Parallel()
 	recordRefusalMutant(test, "prototype_in")
 }
+
+// Ruling: Adamic.md#records.prototype-chain-access.
 func TestRecordRefusalPrototypeSet(test *testing.T) {
 	test.Parallel()
 	recordRefusalMutant(test, "prototype_set")
@@ -107,10 +112,14 @@ func TestRecordRefusalCompareRight(test *testing.T) {
 	test.Parallel()
 	recordRefusalMutant(test, "compare_properties_right")
 }
+
+// Ruling: Adamic.md#modules.host-specifics.
 func TestRecordRefusalEnvironment(test *testing.T) {
 	test.Parallel()
 	recordRefusalMutant(test, "environment_boundary")
 }
+
+// Ruling: Adamic.md#narrowing.read-after-writing-call.
 func TestRecordRefusalNamedInvalidated(test *testing.T) {
 	test.Parallel()
 	recordRefusalMutant(test, "named_invalidated")

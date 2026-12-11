@@ -350,7 +350,7 @@ file itself is clean. A separate test pins missing attempted dependency units.
 
 ## Nov 13, 2026: method change, tsc measured as the CommonJS bundle it ships as
 
-[rulings.md:221](../../../documentation/rulings.md#L221) binds the CommonJS module values
+[Adamic.md#modules.filename-and-dirname](../../../Adamic.md#modules.filename-and-dirname) binds the CommonJS module values
 only when the build declares that format. The censuses had lowered tsc as an
 ES program, although it ships as the single CommonJS bundle `_tsc.js`. This is
 a measurement-method change, not a compiler improvement. Both readings below

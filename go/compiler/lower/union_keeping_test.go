@@ -979,6 +979,7 @@ see({ kind: 'v', x: owner });
 // called through its own slots. Its Weakly parameter seen as Strong lowered and, natively, the read
 // adapter retained a handle as a target (adamic_retain, measured Nov 16). The reverse keeps the
 // method-bivariance refusal it already had.
+// Ruling: Adamic.md#memory.same-storage-proof.
 func TestUnionKeepingMethodViewPropertySourceStop(test *testing.T) {
 	test.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
@@ -1033,6 +1034,7 @@ if (viewed.kind === 'read') console.log(viewed.read(make()));
 }
 
 // t2 differed from Node in the checked runner and in leak-checking mode (#3h04df3).
+// Ruling: Adamic.md#memory.same-storage-proof.
 func TestUnionKeepingPromiseTypeArgumentsStop(test *testing.T) {
 	test.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
@@ -1067,6 +1069,7 @@ await main();
 // Language's b01 (no union, the ordinary walk) and b04 (a function's return, reached through
 // sameCallablePair and callableKeeping) differed from Node natively on main cf468df0 (#3h04df3).
 // Each stops at its view's line.
+// Ruling: Adamic.md#memory.same-storage-proof.
 func TestKeepingPromiseTypeArgumentsOrdinaryStop(test *testing.T) {
 	test.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
@@ -1112,6 +1115,7 @@ await main();
 	}
 }
 
+// Ruling: Adamic.md#memory.same-storage-proof.
 func TestUnionKeepingPromiseTypeArgumentsAgree(test *testing.T) {
 	test.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
@@ -1143,6 +1147,7 @@ await main();
 // (J-ffqtbns). Each road is now held to the stop that answers first on its own: awaiting the view, its
 // typeof-narrowed then, and a direct view with its then (J-hapgaan). The history the any stop leaned on
 // is its own task (#77ncr00).
+// Ruling: Adamic.md#memory.same-storage-proof.
 func TestUnionKeepingPromiseLikeMemberAnyStop(test *testing.T) {
 	test.Parallel()
 	for _, extension := range []string{".a", ".ts"} {

@@ -38,6 +38,7 @@ func init() {
 // is pinned in its .refused file. Mutants: keptCheckDowncastRefusal admitting every cast lowers the eight
 // member and view casts; withinLiterals calling every tag vacuous gives distinct_tag_cast and later_tag
 // stage 1's refusal where stage 2's is pinned.
+// Ruling: Adamic.md#casts.a-file-checked-downcast.
 func TestKeptCheckDowncastsAreRefused(test *testing.T) {
 	test.Parallel()
 	directory := "go/tests/oracle/testdata/kept_check_downcast_refused"

@@ -6,6 +6,7 @@ import (
 )
 
 // Pin the inserted check independently of either backend. Zero is a present value only after a write.
+// Ruling: Adamic.md#nullability.definite-assignment-slot.
 func TestFieldReadinessRepresentation(test *testing.T) {
 	test.Parallel()
 	for _, assigned := range []bool{false, true} {

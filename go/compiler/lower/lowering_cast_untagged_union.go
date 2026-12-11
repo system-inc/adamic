@@ -7,9 +7,9 @@ import (
 )
 
 // untaggedUnionArm is whether a cast from a union no literal tag tells apart takes the checked view of its
-// target (#axqgdck, rulings.md:18: an untagged downcast makes a checked view with no tag test). Every member
-// and the target are plain objects held as ir.Object: no class instance, callable, array, tuple, dictionary
-// or phantom extension, so nothing reaches the view that a field read can't check. The target is one object,
+// target (#axqgdck, Adamic.md#casts.untagged-interface-view: an untagged downcast makes a checked view with no tag
+// test). Every member and the target are plain objects held as ir.Object: no class instance, callable, array, tuple,
+// dictionary or phantom extension, so nothing reaches the view that a field read can't check. The target is one object,
 // or a union of them (union target (a), #b5w3ycg), each a member or narrower than one (castAssignable to it),
 // so the cast is a downcast; a sideways target keeps its stop. One plain object cast to a union target is the
 // same view, the source taken as the union's one member (castRoad, cause U of #eg3krrp); one object cast to one

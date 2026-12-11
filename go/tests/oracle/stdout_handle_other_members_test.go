@@ -57,9 +57,10 @@ var stdoutHandleOtherMembers = []struct{ file, node, diagnostic string }{
 		"0\n",
 		"3:14: Adamic 0.1 refuses an unproven relation from {} to { writeQueueSize?: number; }: optional field writeQueueSize has no proven compatible presence/type; keep compatible optional fields in both views, or construct an object with explicitly compatible fields (adamic/no-optional-widening); use a proven upcast, narrow a discriminated union by its tag (`if (shape.kind !== 'Circle') panic('why')`), downcast along nominal class ancestry, or move the file to `.ts`, where a member cast is checked (adamic/no-unchecked-cast)",
 	},
-	// In .ts a cast whose only failure is an optional field the source lacks is rule 3300's to judge (rulings.md:74
-	// built for the cast, #zkp356b), and 3300 refuses it here in its own words: {} is a structural source that can
-	// hide fd, and the host handle does hold one, so no relation view is recorded and the cast stays refused.
+	// In .ts a cast whose only failure is an optional field the source lacks is rule 3300's to judge
+	// (Adamic.md#shapes.optional-widening-end-state built for the cast, #zkp356b), and 3300 refuses it here in its own
+	// words: {} is a structural source that can hide fd, and the host handle does hold one, so no relation view is
+	// recorded and the cast stays refused.
 	{
 		"alias_fd_ts.ts",
 		"1\n",

@@ -1,4 +1,4 @@
-// rulings.md:72's second slice (#0b9xqhh), a generic call's argument: keep's T is inferred from the argument
+// Adamic.md#shapes.optional-widening-end-state's second slice (#0b9xqhh), a generic call's argument: keep's T is inferred from the argument
 // alone, so T is Source and the slot at the call is Source | undefined, the argument's own type. Nothing is
 // widened: rule 3300 finds no hidden field, no view is made, and the program agrees with Node.
 interface Source {

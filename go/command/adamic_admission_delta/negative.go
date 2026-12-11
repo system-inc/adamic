@@ -35,10 +35,10 @@ type negativeWitnessList struct {
 }
 
 // castFailedForm is a .ts program that lies about a declared type and stops at the tag test a cast inserts
-// (rulings.md:9, Oct 6), applied by Adamic on #b5w3ycg (Nov 16) as one of rulings.md:385's inserted checks.
-// The stop names no position, so the entry names the cast's line and column, and its one-place repair keeps
-// that cast and agrees with Node, which shows the check doesn't fire on a true claim. In .a these casts are
-// refused, so an entry is .ts alone.
+// (Adamic.md#casts.union-member-downcast, Oct 6), applied by Adamic on #b5w3ycg (Nov 16) as one of
+// Adamic.md#principles.inserted-checks-counted's inserted checks. The stop names no position, so the entry names the
+// cast's line and column, and its one-place repair keeps that cast and agrees with Node, which shows the check doesn't
+// fire on a true claim. In .a these casts are refused, so an entry is .ts alone.
 const castFailedForm = "cast_failed"
 
 func contentHash(source []byte) string {

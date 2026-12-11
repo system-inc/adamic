@@ -1,4 +1,4 @@
-// The hazard: the view writes { ready } into the slot raw reads as { ready, other }, so raw.child.other is a checked read that stops where Node prints undefined. A ruled negative witness (#2msw6t8, rulings.md:17): hazard_repaired.ts writes through raw, with no downcast, and agrees with Node.
+// The hazard: the view writes { ready } into the slot raw reads as { ready, other }, so raw.child.other is a checked read that stops where Node prints undefined. A ruled negative witness (#2msw6t8, Adamic.md#casts.a-file-checked-downcast): hazard_repaired.ts writes through raw, with no downcast, and agrees with Node.
 interface Base {
     readonly kind: 'box' | 'other';
 }

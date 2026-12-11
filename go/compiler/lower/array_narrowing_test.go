@@ -113,6 +113,7 @@ func TestArrayNarrowingCatRefused(test *testing.T) {
 	refusesArrayNarrowing(test, "cat", "array element narrowing across a union layout is not yet sound")
 }
 
+// Ruling: Adamic.md#nullability.find-over-shrinking-array.
 func TestArrayNarrowingFindRefused(test *testing.T) {
 	test.Parallel()
 	refusesArrayNarrowing(test, "find", "find predicate result representation conversion")

@@ -12,7 +12,7 @@ import (
 
 // Binding a type argument, inferred or written, to a constrained type parameter is a relation site
 // (#xywvn06, Adamic's ruling): a generic body is proven once for every type argument its constraint
-// allows (documentation/rulings.md, the generic body), so a type argument that doesn't satisfy the constraint
+// allows (Adamic.md, the generic body), so a type argument that doesn't satisfy the constraint
 // under Adamic's relation can't be bound. read<T extends Options>(options: T) called with a
 // { readonly other: string } that holds overrideImportMode: "lie" reads the string as Options' number,
 // which the hiding rule refuses at a direct call through a parameter typed Options. Each binding
@@ -33,8 +33,9 @@ import (
 //     argument site's, which refuseWidening judges as it does any slot's (add(dogs, new Animal()), T
 //     inferred as Animal, is Dog[] seen as Animal[] there). Inside the body a T is rigid, so a mutable
 //     slot holding T seen as one holding its constraint or wider is refused at its own site, by the
-//     invariance walk (documentation/rulings.md:122 and :92, go/tests/oracle/testdata/generic_body_rigid, mutants
-//     in generic-body-rigid.mutants.md), not by judging the binding.
+//     invariance walk (Adamic.md#classes.generic-body-proof and Adamic.md#classes.mutable-location-invariance,
+//     go/tests/oracle/testdata/generic_body_rigid, mutants in generic-body-rigid.mutants.md), not by judging the
+//     binding.
 //   - Written (read<X>(x), new Box<X>(), extends Box<X>) or defaulted: the type argument is judged against
 //     the constraint, at the type argument written, or at the site.
 //   - A binding that can't be read is not yet, failing closed.

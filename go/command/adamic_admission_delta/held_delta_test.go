@@ -65,8 +65,9 @@ func heldDeltaCommand(test *testing.T, testCase heldDeltaCase) (observation, rep
 		list.Stops = append(list.Stops, heldStop{
 			Path:   "corpus/input.a",
 			Stderr: testCase.rowStderr,
-			Hatch:  "language (documentation/rulings.md:163, \"A narrowed read\"), line 2: console.log('number');",
-			Test:   "go/command/adamic_admission_delta/held_delta_test.go: TestDeltaPassesAHeldStop",
+			Hatch: "language (Adamic.md#narrowing.read-after-writing-call, \"A narrowed read\"), line 2: " +
+				"console.log('number');",
+			Test: "go/command/adamic_admission_delta/held_delta_test.go: TestDeltaPassesAHeldStop",
 		})
 	}
 	data, encodeListError := json.Marshal(list)

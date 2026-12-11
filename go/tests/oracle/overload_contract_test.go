@@ -11,6 +11,7 @@ import (
 
 // Node observes these contracts; Adamic must retain its strict proof obligation.
 // A refused contract cannot reach either backend or a sanitizer run.
+// Ruling: Adamic.md#classes.overload-signatures-erased.
 func TestOverloadContractRulings(test *testing.T) {
 	test.Parallel()
 	for _, testCase := range []struct{ name, output, refusal string }{

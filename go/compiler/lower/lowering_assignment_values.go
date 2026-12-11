@@ -92,13 +92,13 @@ func (lowering *lowering) optionalAssignmentValue(node *ast.Node, target *checke
 }
 
 // assignmentIntoWrittenVoid is whether an assignment's value lands only in a void result, where nothing
-// reads it, so no later write through a handle can break a reader (Adamic on #dsfzs4y, rulings.md:345
-// applied): tsc's `forEach(file => diagnostics = addRange(diagnostics, ...))`. Three conditions, each
-// failing closed to #7n03qzg's judgment. The void is written: target is void, and the arrow's slot is one
-// signature whose declared return is the `void` keyword, so `f<T>(cb: () => T): T` at T = void, which
+// reads it, so no later write through a handle can break a reader (Adamic on #dsfzs4y,
+// Adamic.md#library.void-unobservable applied): tsc's `forEach(file => diagnostics = addRange(diagnostics, ...))`.
+// Three conditions, each failing closed to #7n03qzg's judgment. The void is written: target is void, and the arrow's
+// slot is one signature whose declared return is the `void` keyword, so `f<T>(cb: () => T): T` at T = void, which
 // hands the value back, and a return of `void | undefined`, which can be read, don't count. The value
-// can't hold a promise (rulings.md:380): a right side that can, or an any or unknown one, keeps its stop.
-// And nothing reads the value first: the assignment is the arrow's own expression body or a block body's
+// can't hold a promise (Adamic.md#concurrency.hidden-promise): a right side that can, or an any or unknown one, keeps
+// its stop. And nothing reads the value first: the assignment is the arrow's own expression body or a block body's
 // return, never a chain's inner value, a comma's operand or a pattern.
 func (lowering *lowering) assignmentIntoWrittenVoid(node *ast.Node, target *checker.Type) bool {
 	if target.Flags() != checker.TypeFlagsVoid ||

@@ -9,9 +9,10 @@ import (
 // does (transformers/namedEvaluation.ts:173), is a narrowing the declaration can't judge: T is rigid there, so
 // the promise is a union of deferred conditional types, not a member overloadResultCheckable can read. At a
 // call it is concrete, the members of U whose kind the argument's kind carries. So it is served by
-// rulings.md:128's call-site check, in .ts only, as every narrow overload is (narrowOverloadJudged), where the
-// tag the check reads is sound by rulings.md:247's premise: a kind's value says which member a value is only
-// when no other member could carry that value (#0kkpw2e set 1, Adamic's ruling).
+// Adamic.md#classes.narrow-overload-result's call-site check, in .ts only, as every narrow overload is
+// (narrowOverloadJudged), where the tag the check reads is sound by Adamic.md#enums.member-specific-annotation's
+// premise: a kind's value says which member a value is only when no other member could carry that value (#0kkpw2e set
+// 1, Adamic's ruling).
 
 // overloadKindExtract is whether promised, an overload's declared result, is a distributed Extract<U, Pick<T,
 // "kind">> over produced, the implementation's result, one Extract per member of it as the checker distributes

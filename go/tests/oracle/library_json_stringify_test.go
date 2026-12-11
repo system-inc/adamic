@@ -54,6 +54,7 @@ func TestJsonStringifyRefusals(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#library.json-stringify-result.
 func TestJsonStringifyResultMayBeUndefined(test *testing.T) {
 	test.Parallel()
 	path := filepath.Join(test.TempDir(), "probe.ts")

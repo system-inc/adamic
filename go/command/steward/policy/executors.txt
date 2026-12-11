@@ -51,7 +51,6 @@ inert       *.stdout
 inert       *.stderr
 inert       *.exit
 inert       */evidence/*
-inert       documentation/velocity/*
 inert       go/progress/meter/runs/*
 # Standalone design prototypes (runtime's async ownership study, Oct 8): run by hand, referenced by
 # nothing, so no gate executes them. A prototype a gate should trust moves into a Go package. Their .a
@@ -61,7 +60,6 @@ inert       prototypes/*.c
 inert       go/progress/reports/*
 inert       go/release/*
 inert       go/tests/probe/*
-inert       documentation/*
 inert       .github/images/*
 inert       notes/*
 inert       go/tests/admission/review/*
@@ -126,7 +124,7 @@ catalog        go/command/steward/catalog/bugs/*
 a-check        *.a
 # The reviewers' programs are evidence, kept as written to break things, and the admission delta judges them
 # against their recorded rulings: a-check exempts them as go/internal/acheck's evidence exemption does, by
-# Adamic's ruling (TestTheEvidenceExemptionIsThoseThreeDirectories).
+# Adamic's ruling (TestTheEvidenceExemptionIsThoseTwoDirectories).
 a-check-exempt go/tests/admission/review/*
 
 # Zero's own root files: cohere's settings, and Claude Code's hooks and settings, which no gate runs.
@@ -139,8 +137,6 @@ inert       .claude/*
 # renames-history: go/command/steward/renames/scale_test.go: the tree it plants is its own, and its comment cites a move of its day
 # renames-history: go/command/steward/gate/place_test.go: the tree it plants is its own
 # renames-history: go/command/steward/renames/renames.go: its comments name example moves of their own
-# renames-history: documentation/verification/*: proofs and their evidence, as they ran
-# renames-history: documentation/regex-cycle-proof.md: a proof, with the commands of its day
 # renames-history: go/command/steward/catalog/bugs/history/*: patches made against the commits of their day
 # renames-history: go/command/steward/catalog/bugs/catalog.json: its runs' records name the tests of their day; its live fields name none
 # renames-history: go/tests/oracle/testdata/function-values-evidence.json: evidence, as it ran
@@ -148,7 +144,6 @@ inert       .claude/*
 # renames-history: *mutants.md: mutant write-ups: the commands and output of their runs
 # renames-history: *mutant.md: mutant write-ups: the commands and output of their runs
 # renames-history: *.mutant.txt: a mutant run's recorded output
-# renames-history: documentation/records.md: names paths on other branches of their day
 # renames-history: adamic/language/adapt/44-config-generics/README.md: a scratch checkout of its day
 # renames-history: adamic/language/adapt/95-checker-axolotl-h/README.md: a scratch checkout of its day
 # renames-history: adamic/language/adapt/99-correctness-axolotl-f/README.md: a scratch checkout of its day
@@ -172,22 +167,17 @@ inert       .claude/*
 # The reads lines below are written from the // Reads comments beside the code that reads, by
 # go run ./go/internal/reads_lines/cmd/reads_lines -write, and go/internal/reads_lines's TestTheReadsLinesAreGenerated
 # reds any other bytes.
-reads go/command/adamic documentation/*.md
 reads go/command/adamic go/command/steward/policy/product-order.json
-reads go/command/adamic go/compiler/bridge/typescript_go/README.md
 reads go/command/adamic go/compiler/load/testdata/0.1/compile/01_hello.ts
 reads go/command/adamic go/compiler/lower/testdata/predicates/*.a
 reads go/command/adamic go/compiler/native/wasm/exports.mjs
 reads go/command/adamic go/compiler/native/wasm/exports/oracle.mjs
 reads go/command/adamic go/compiler/native/wasm/exports/types.a
-reads go/command/adamic go/setup/*.sh
-reads go/command/adamic go/tests/oracle/node/*.mjs
 reads go/command/adamic go/tests/oracle/testdata/non_null_*.ts
 reads go/command/adamic/tree_walk *.go
 reads go/command/adamic/tree_walk .gitignore
 reads go/command/adamic/tree_walk .gitmodules
-reads go/command/adamic/tree_walk documentation/cli.md
-reads go/command/adamic_admission_delta documentation/rulings.md
+reads go/command/adamic_admission_delta Adamic.md
 reads go/command/adamic_admission_delta go/compiler/lower/*_test.go
 reads go/command/adamic_admission_delta go/compiler/lower/testdata/*.a
 reads go/command/adamic_admission_delta go/compiler/lower/testdata/*.ts
@@ -528,7 +518,6 @@ reads go/tests/cohere_settings go/tests/typescript/fixtures/records/input-fixtur
 reads go/tests/helpers/corpus_files .gitignore
 reads go/tests/helpers/tracked .gitignore
 reads go/tests/oracle dedication/dedication.a
-reads go/tests/oracle documentation/verification/non-null-fixture-migration.json
 reads go/tests/oracle go/command/adamic/testdata/*
 reads go/tests/oracle go/command/adamic/testdata/wasi/request.a
 reads go/tests/oracle go/command/steward/policy/smoke.txt
@@ -559,6 +548,9 @@ reads go/tests/oracle go/tests/oracle/node/json_decode.mjs
 reads go/tests/oracle go/tests/oracle/node/json_encode.mjs
 reads go/tests/oracle go/tests/oracle/node/node.mjs
 reads go/tests/oracle go/tests/oracle/node/wasi.mjs
+reads go/tests/oracle go/tests/oracle/testdata/conditions_ledger78_coverage.json
+reads go/tests/oracle go/tests/oracle/testdata/conditions_ledger78_sites.json
+reads go/tests/oracle go/tests/oracle/testdata/non_null_fixture_migration.json
 reads go/tests/oracle go/tests/oracle/testdata/uncaught_exit/*.mjs
 reads go/tests/oracle go/tests/oracle/testdata/uncaught_exit/two_timers.mjs
 reads go/tests/oracle go/tests/typescript/fixtures/*
@@ -574,6 +566,20 @@ reads go/tests/oracle go/tests/typescript/namespaces/live_export/live.a
 reads go/tests/oracle go/tests/typescript/namespaces/parser_stops/native-callable-namespace.a
 reads go/tests/oracle go/tests/typescript/namespaces/parser_stops/native-namespace-class.a
 reads go/tests/oracle go/tests/typescript/namespaces/parser_stops/native-namespace-object-receiver.a
+reads go/tests/rulings *.a
+reads go/tests/rulings *.cjs
+reads go/tests/rulings *.go
+reads go/tests/rulings *.json
+reads go/tests/rulings *.md
+reads go/tests/rulings *.mjs
+reads go/tests/rulings *.patch
+reads go/tests/rulings *.pending
+reads go/tests/rulings *.py
+reads go/tests/rulings *.sh
+reads go/tests/rulings *.ts
+reads go/tests/rulings *.txt
+reads go/tests/rulings *Cohere.jsonc
+reads go/tests/rulings Adamic.md
 reads go/tests/typescript/fixtures adamic/language/caches.py
 reads go/tests/typescript/fixtures go/tests/oracle/node/adamic.mjs
 reads go/tests/typescript/fixtures go/tests/oracle/node/json_decode.mjs

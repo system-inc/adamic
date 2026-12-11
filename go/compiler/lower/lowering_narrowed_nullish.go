@@ -61,11 +61,11 @@ func init() {
 	refusalRules.register(3350, "narrowedArmReadGap", (*lowering).narrowedArmReadGap)
 }
 
-// narrowedNeverReadGap is narrowedNullishReadGap's twin for never (rulings.md:74 and :151, #v59xyph). A
-// binding narrowed to never by two checks with a call between them that writes it still holds a value at
-// run time: the checker's flow doesn't see the call's write, so it takes the second check as exhausting
-// what the first left. Lowered at the binding's declared slot and handed on raw, that value reached a
-// consumer typed for something else (Language's nv9 on #p6vawef read a number as a string pointer, and
+// narrowedNeverReadGap is narrowedNullishReadGap's twin for never (Adamic.md#shapes.never-value-trap and
+// Adamic.md#narrowing.read-after-writing-call, #v59xyph). A binding narrowed to never by two checks with a call between
+// them that writes it still holds a value at run time: the checker's flow doesn't see the call's write, so it takes the
+// second check as exhausting what the first left. Lowered at the binding's declared slot and handed on raw, that value
+// reached a consumer typed for something else (Language's nv9 on #p6vawef read a number as a string pointer, and
 // crashed where Node throws). Until #p6vawef's earliest-narrowing build stops such a read where the
 // narrowing went wrong, a read narrowed to never of a binding a function other than its declaring one
 // writes is not yet, judged at the read whatever the value flows into. A binding only its own function

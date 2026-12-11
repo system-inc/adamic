@@ -32,6 +32,7 @@ func init() {
 	}
 }
 
+// Ruling: Adamic.md#classes.parameter-properties.
 func TestParameterPropertyMutants(test *testing.T) {
 	test.Parallel()
 	for _, family := range []string{"missing store", "late store"} {

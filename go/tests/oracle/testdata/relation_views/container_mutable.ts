@@ -1,4 +1,4 @@
-// rulings.md:72's second slice (#0b9xqhh), containers: a Source[] going into a mutable Target[] stays refused in
+// Adamic.md#shapes.optional-widening-end-state's second slice (#0b9xqhh), containers: a Source[] going into a mutable Target[] stays refused in
 // rule 3300's words (Lower's condition 3): a Target written through the wider array lands in storage typed
 // Source[], the invariant-mutable hazard, whatever tsc accepts. nodeFactory.ts:7490's
 // (SourceMapRange | undefined)[] is this shape. Its values are honest, so only the refusal stops it.

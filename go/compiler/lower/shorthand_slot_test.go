@@ -25,6 +25,7 @@ import (
 // empty filter answered as empty, under which a spread into a union it fits only by splitting its
 // discriminant (spread_discriminant_split, Compiler's road on d2a29ebf) lowers. Its shorthand twin is
 // judged against the name's own slot, which reaches W through either member.
+// Ruling: Adamic.md#classes.shorthand-property-relation.
 func TestShorthandIsJudgedAgainstItsPropertysSlot(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source, where, seen, only string }{

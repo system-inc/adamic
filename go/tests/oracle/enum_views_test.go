@@ -39,6 +39,7 @@ func enumViewFixture(test *testing.T, name string) string {
 // seen through a readonly view whose value type holds the table's values. Every other cast of the
 // namespace stops where it stopped on main: K naming two exports, K naming a plain object, and a view
 // narrower than the table's values (a downcast, refused at the cast).
+// Ruling: Adamic.md#enums.const-enum-object.
 func TestEnumViewCastStops(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ file, at, what string }{
@@ -90,6 +91,7 @@ func TestEnumViewCastsTscRefuses(test *testing.T) {
 // does (Lower on #52zja36): a getter that runs code stops at the read, judged by its syntax, and one
 // that may give null held bare stops there once every function is lowered. Mutant: the view's read
 // not setting dynamicKeyedSite lowers stop_getter_null.a.
+// Ruling: Adamic.md#enums.const-enum-object.
 func TestEnumViewKeyedReadGetterStops(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ file, at, what string }{
@@ -120,6 +122,7 @@ func TestEnumViewKeyedReadGetterStops(test *testing.T) {
 // Where Node answers what no representation holds, the keyed read stops loudly at run time on both
 // backends alike, as Reflect.get's does, and never answers wrong: __proto__ (Object.prototype on
 // Node), and an object literal's getter, which Node runs on every read (Language's p02).
+// Ruling: Adamic.md#enums.const-enum-object.
 func TestEnumViewKeyedReadStopsAlike(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ file, stdout, stderr string }{
@@ -167,6 +170,7 @@ func TestEnumViewKeyedReadStopsAlike(test *testing.T) {
 // The head's mutant for the materialized table (Library on #52zja36): drop an enum object's reverse
 // keys, the array-index names that hold its members' names, and the key, typeof and value rows go red
 // against Node on both backends, for an ordinary enum and a const enum the cast reached alike.
+// Ruling: Adamic.md#enums.const-enum-object.
 func TestEnumViewReverseKeysMutant(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ file, enum string }{{"members.a", "Ordered"}, {"const.a", "ConstOrdered"}} {
@@ -219,9 +223,10 @@ func TestEnumViewReverseKeysMutant(test *testing.T) {
 	}
 }
 
-// A const enum the program reaches only by member reads has no object and no binding, as rulings.md:218
-// has it; one the namespace cast reaches is built once. Mutant: build every const enum regardless of
-// reach, and ConstKind's binding appears (TestConstEnumErasesRuntimeObject goes red with it).
+// A const enum the program reaches only by member reads has no object and no binding, as
+// Adamic.md#enums.const-enum-object has it; one the namespace cast reaches is built once. Mutant: build every const
+// enum regardless of reach, and ConstKind's binding appears (TestConstEnumErasesRuntimeObject goes red with it).
+// Ruling: Adamic.md#enums.const-enum-object.
 func TestEnumViewConstBuiltOnlyWhereReached(test *testing.T) {
 	test.Parallel()
 	program, loweredError := lowered(test, enumViewFixture(test, "const.a"))
@@ -247,6 +252,7 @@ func TestEnumViewConstBuiltOnlyWhereReached(test *testing.T) {
 // built, once, and agrees with Node on both backends with no leak. Reach is walked from the entry
 // lowering lowers, so it sees the cast wherever the entry's modules hold it. Mutant: constEnumReached
 // answering false everywhere turns this, and const.a, into the cast's stop, never a wrong read.
+// Ruling: Adamic.md#enums.const-enum-object.
 func TestEnumViewFormatConstAgrees(test *testing.T) {
 	test.Parallel()
 	path := enumViewFixture(test, "format_const.a")
@@ -289,6 +295,7 @@ func TestEnumViewFormatConstAgrees(test *testing.T) {
 // barrel's namespace and a named import, are never built, and the reads inline and agree with Node on
 // both backends. Mutant: building every const enum regardless of reach gives ConstKind and
 // ConstOrdered objects here.
+// Ruling: Adamic.md#enums.const-enum-object.
 func TestEnumViewConstUnbuiltAgrees(test *testing.T) {
 	test.Parallel()
 	path := enumViewFixture(test, "stop_const_unbuilt.a")
@@ -324,6 +331,7 @@ func TestEnumViewConstUnbuiltAgrees(test *testing.T) {
 
 // Lower's question on #52zja36: a const enum read by a literal union key, E[k], never reaches lowering,
 // because tsc refuses it (TS2476), so reach needn't count it as a value read.
+// Ruling: Adamic.md#enums.const-enum-object.
 func TestEnumViewConstKeyUnionTscRefuses(test *testing.T) {
 	test.Parallel()
 	_, loadError := load.Load([]string{enumViewFixture(test, "stop_const_key_union.a")})

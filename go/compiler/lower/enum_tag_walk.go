@@ -194,8 +194,8 @@ type kindCall struct {
 }
 
 // exactKindCall recognizes a condition that calls an exact kind predicate on the reference, under
-// parentheses and `!` (#00rd54t, Adamic's ruling, Nov 3, extending rulings.md:213). The predicate is
-// exact by its body alone: a function declaration, or a const arrow, that the checker's symbol for
+// parentheses and `!` (#00rd54t, Adamic's ruling, Nov 3, extending Adamic.md#enums.exact-kind-predicate). The predicate
+// is exact by its body alone: a function declaration, or a const arrow, that the checker's symbol for
 // the callee resolves to (so a shadowing local never qualifies), with one declaration (so not
 // overloaded), whose declared return is `p is T` on its first parameter p after any `this`, and
 // whose whole body kindPredicateBody recognizes as comparisons on one field and enum. An asserts predicate,
@@ -216,7 +216,8 @@ func (walk *enumTagWalk) exactKindCall(condition *ast.Node) (kindCall, bool) {
 	}
 	unwrap()
 	// `isX(n) === true`, `!== false` and their turns: the call compared with a boolean literal is the
-	// call, kept or turned around. `==` and `!=` never reach here (rulings.md:172 refuses them).
+	// call, kept or turned around. `==` and `!=` never reach here (Adamic.md#control.loose-equality-and-with refuses
+	// them).
 	if node.Kind == ast.KindBinaryExpression {
 		binary := node.AsBinaryExpression()
 		operator := binary.OperatorToken.Kind

@@ -25,7 +25,7 @@ import (
 //     so that x's type goes where Target goes by Adamic's cast relation, castAssignable. An overload that
 //     requires one of them never reaches the pair.
 //
-// The inner `as unknown` is erased only as part of such a pair (rulings.md, brand mints); a lone hop,
+// The inner `as unknown` is erased only as part of such a pair (Adamic.md, brand mints); a lone hop,
 // or a pair anywhere else, keeps its refusal.
 func (lowering *lowering) overloadDefaultPair(node *ast.Node) bool {
 	if !strings.HasSuffix(lowering.program.FileName(ast.GetSourceFileOfNode(node)), ".ts") {

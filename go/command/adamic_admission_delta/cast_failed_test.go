@@ -26,9 +26,10 @@ func castFailedFixture(name string) ([]byte, negativeWitness, negativeWitnessLis
 	source := []byte(castFailedSource)
 	from, to := "kind: 'Square', side: 1", "kind: 'Circle', radius: 1"
 	witness := negativeWitness{
-		Form:              castFailedForm,
-		RulingTask:        "#b5w3ycg",
-		Ruling:            "Adamic, Nov 16, applying rulings.md:9 and :385",
+		Form:       castFailedForm,
+		RulingTask: "#b5w3ycg",
+		Ruling: "Adamic, Nov 16, applying Adamic.md#casts.union-member-downcast and " +
+			"Adamic.md#principles.inserted-checks-counted",
 		Declaration:       "corpus/" + name + ":5",
 		Column:            22,
 		DeclaredType:      "Circle",

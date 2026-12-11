@@ -370,6 +370,7 @@ func mutateReadiness(statements []ir.Statement, mutate func(ir.Node) ir.Node) []
 
 // Native Weak lifetime is already ruled to differ from Node's tracing collector.
 // Pin both observations, including this assertion's expression-specific native diagnostic.
+// Ruling: Adamic.md#memory.weak.
 func TestNonNullWeakFreedNamesExpression(test *testing.T) {
 	test.Parallel()
 	path, absolutePathError := filepath.Abs(

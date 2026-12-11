@@ -28,6 +28,7 @@ func definedHidden(program *ir.Program) []string {
 
 // The admitted define, as tsc's commandLineParser writes it and in any order of its three properties, lowers
 // to a defineHidden whose false throws, and turns on the program's write checks.
+// Ruling: Adamic.md#shapes.record-define-property.
 func TestRecordDefineHiddenLowers(test *testing.T) {
 	test.Parallel()
 	for _, source := range []string{
@@ -88,6 +89,7 @@ func TestRecordDefineHiddenLowers(test *testing.T) {
 // Only a write or delete that may meet a hidden key can throw: one whose key is known only as it runs,
 // or is a literal some define hides. A literal key no define names, and a fixed object's field, never
 // can, and without a define nothing can. Callers test for the throw after exactly those functions.
+// Ruling: Adamic.md#shapes.record-define-property.
 func TestRecordDefineHiddenScopesWrites(test *testing.T) {
 	test.Parallel()
 	const writers = `function put(r:Record<string,number>, k:string):void { r[k]=1; }
@@ -147,6 +149,7 @@ put(r,'x'); drop(r,'x'); named(r); coalesce(r); other(r); move({x:1});
 // fixed object seen as a dictionary. A getter, a spread and a fixed object's view stop however the refusal
 // walk or lowering reaches them first, so those name no reason.
 // Object.getOwnPropertyNames, which would list a hidden key, stays not yet.
+// Ruling: Adamic.md#shapes.record-define-property.
 func TestRecordDefineHiddenRefusals(test *testing.T) {
 	test.Parallel()
 	const record = `const r:Record<string,number>={a:1}; `

@@ -6,6 +6,7 @@ import (
 	"testing"
 )
 
+// Ruling: Adamic.md#casts.shape-conformance-eraser.
 func TestViewObjectContractsAreAvailableToEraser(test *testing.T) {
 	test.Parallel()
 	// .ts, where the cast stays a checked view: in .a a downcast whose checks no proof erases is refused (#m8dvvmf).
@@ -46,6 +47,8 @@ func TestViewObjectContractsAreAvailableToEraser(test *testing.T) {
 // so raw.child.other stops loudly where it would have read past the new object (go/tests/oracle's
 // TestSourceSlotCertificate runs it). A destructuring write keeps the stop. .ts, since .a refuses the
 // downcast first (#m8dvvmf).
+// Ruling: Adamic.md#shapes.optional-widening-end-state.
+// Ruling: Adamic.md#shapes.view-field-write.
 func TestViewObjectWritesNeedSourceCertificate(test *testing.T) {
 	test.Parallel()
 	source := func(assignment string) string {
@@ -89,6 +92,7 @@ func TestViewObjectWritesNeedSourceCertificate(test *testing.T) {
 // narrower than a declaration's, so this program agrees with Node either way (go/tests/oracle's
 // declared_narrower.ts), and this key is the only witness. Mutant: the declared part dropped
 // (sourceSlotDeclared not called), and the read goes unchecked.
+// Ruling: Adamic.md#shapes.view-field-write.
 func TestViewObjectWriteHeldToDeclaredTypes(test *testing.T) {
 	test.Parallel()
 	program, lowerSourceAsError := lowerSourceAs(test, `interface Base { readonly kind: "box" | "other" }

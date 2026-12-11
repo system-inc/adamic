@@ -1,4 +1,4 @@
-// rulings.md:72 (#0b9xqhh): an assignment whose type lacks Target's optional label crosses as a checked view.
+// Adamic.md#shapes.optional-widening-end-state (#0b9xqhh): an assignment whose type lacks Target's optional label crosses as a checked view.
 interface Source {
     readonly kind: number;
 }

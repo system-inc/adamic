@@ -193,7 +193,7 @@ func hostAnyModelled(test *testing.T) map[string]bool {
 // Read column names rather than prose, so even an empty Forms cell fails closed.
 func hostAnyModelledRows(test *testing.T) []map[string]string {
 	test.Helper()
-	data, readError := os.ReadFile("../../../documentation/axioms/host-any.md")
+	data, readError := os.ReadFile("../../../go/compiler/lower/host_any_audit.md")
 	if readError != nil {
 		test.Fatal(readError)
 	}
@@ -225,7 +225,7 @@ func hostAnyModelledRows(test *testing.T) []map[string]string {
 			continue
 		}
 		if len(cells) != len(columns) {
-			test.Fatalf("host-any.md:%d: malformed Modelled table row", index+1)
+			test.Fatalf("host_any_audit.md:%d: malformed Modelled table row", index+1)
 		}
 		row := map[string]string{}
 		for index, column := range columns {
@@ -234,7 +234,7 @@ func hostAnyModelledRows(test *testing.T) []map[string]string {
 		rows = append(rows, row)
 	}
 	if !found {
-		test.Fatal("host-any.md has no Modelled section")
+		test.Fatal("host_any_audit.md has no Modelled section")
 	}
 	return rows
 }

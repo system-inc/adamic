@@ -11,7 +11,7 @@ import (
 )
 
 // An object or array brand is phantom only while every observation of its member's presence is refused
-// (rulings.md:31). Object extensions and branded supertypes need the same guard (#3hsrk2t):
+// (Adamic.md#casts.array-brand-presence). Object extensions and branded supertypes need the same guard (#3hsrk2t):
 // a false presence test can narrow a live object to never, allowing an unchecked layout read.
 // A value of SortedArray<T> is held as its base array (unbranded.go), where the brand
 // member is never present, so `" __sortedArrayBrand" in x` answers false while the checker narrows on
@@ -353,9 +353,11 @@ func (lowering *lowering) phantomPresenceRefused(
 	members []string,
 	road string,
 ) error {
-	fix := "a phantom brand is never present at run time, so test the value's real fields, or test it as its base type (rulings.md:31)"
+	fix := "a phantom brand is never present at run time, so test the value's real fields, or test it as its base " +
+		"type (Adamic.md#casts.array-brand-presence)"
 	if array, _ := lowering.phantomBrandMatching(brand, lowering.phantomArrayBase); array != nil {
-		fix = "a phantom brand is never present at run time, so test or copy the value as its base array (`readonly T[]`), or test the other arm's own field (rulings.md:31)"
+		fix = "a phantom brand is never present at run time, so test or copy the value as its base array (`readonly " +
+			"T[]`), or test the other arm's own field (Adamic.md#casts.array-brand-presence)"
 	}
 	return &Refused{Where: lowering.program.Where(node), What: "an observation of " +
 		lowering.checker.TypeToString(brand) +

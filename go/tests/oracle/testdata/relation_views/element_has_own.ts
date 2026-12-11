@@ -1,4 +1,4 @@
-// rulings.md:72's second slice (#0b9xqhh), Lower's condition 2: an element of a relation-viewed array, the second
+// Adamic.md#shapes.optional-widening-end-state's second slice (#0b9xqhh), Lower's condition 2: an element of a relation-viewed array, the second
 // hiding a number as its label, asked by hasOwnProperty for the label's presence, which reads no value: Node agrees.
 interface Source {
     readonly kind: number;

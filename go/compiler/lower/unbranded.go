@@ -6,4 +6,4 @@ package lower
 // and elementTypeOfArray, which see a phantom extension as its base; nothing in lowering asks the checker
 // directly (TestArrayQuestionsGoThroughUnbranded). The checker's own rules keep seeing the brand: a cast
 // is judged on it (castProof, brandMintOf), and so is every observation of a brand member's presence,
-// which is refused before any of this runs (lowering_phantom_array_presence.go, rulings.md:31).
+// which is refused before any of this runs (lowering_phantom_array_presence.go, Adamic.md#casts.array-brand-presence).

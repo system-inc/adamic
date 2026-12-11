@@ -817,9 +817,9 @@ func (lowering *lowering) checkFunctionConstructorRoads() error {
 }
 
 // layFunctionConstructorWindows lays each built function constructor's instance by its construction window
-// (fresh.ConstructionWindow, #w8nanzw (B), rulings.md:78 applied): the window is F_new's body from the
-// allocation of this to the object's first escape, its return at the latest, and windowLayout reads it. It runs
-// once the program is lowered and its exceptions are known, never while F_new is built: the window's paths are
+// (fresh.ConstructionWindow, #w8nanzw (B), Adamic.md#shapes.factory-unwritten-fields applied): the window is F_new's
+// body from the allocation of this to the object's first escape, its return at the latest, and windowLayout reads it.
+// It runs once the program is lowered and its exceptions are known, never while F_new is built: the window's paths are
 // its flow graph's, whose throw edges exceptions() decides and whose virtual calls name the targets
 // finishClassCalls records, and a graph built before either would leave out a path that skips a write. Every
 // pass after it reads the layout it lays, readiness and the emitters among them, and checkSlotWrites before it

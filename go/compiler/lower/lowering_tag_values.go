@@ -9,14 +9,15 @@ import (
 
 // A tag tells members apart only by the value it holds at run time, never by the type the checker gives
 // it. Two enum members with one value, `enum K { First = 1, Alias = 1 }`, are two literal types to the
-// checker and one value to a test, so a test of K.First is true for a K.Alias. rulings.md:13 refuses a
-// cast over such a union ("duplicate enum values"), and these two rules are that condition, in one place
-// for every reader: the cast (cast_proof.go), a branded claim's tagged arm (brandedTaggedArm, Adamic's
-// ruling on #fx9waqy, Nov 7), and the predicate verifier's discriminant proof (#fvmqee2).
+// checker and one value to a test, so a test of K.First is true for a K.Alias.
+// Adamic.md#casts.object-union-discriminants refuses a cast over such a union ("duplicate enum values"), and these two
+// rules are that condition, in one place for every reader: the cast (cast_proof.go), a branded claim's tagged arm
+// (brandedTaggedArm, Adamic's ruling on #fx9waqy, Nov 7), and the predicate verifier's discriminant proof (#fvmqee2).
 
 // tagLiteralsDistinct is whether a run-time test of one tag literal can never be true of the other: both
 // are the same representation, string, number or boolean, and their values differ. Two representations
-// fail too, since a mixed tag is refused, not compared (rulings.md:13's "mixed tag representations").
+// fail too, since a mixed tag is refused, not compared (Adamic.md#casts.object-union-discriminants's "mixed tag
+// representations").
 func tagLiteralsDistinct(first, second *checker.Type) bool {
 	mask := checker.TypeFlagsStringLiteral | checker.TypeFlagsNumberLiteral | checker.TypeFlagsBooleanLiteral
 	return first.Flags()&mask == second.Flags()&mask &&

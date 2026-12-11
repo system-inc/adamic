@@ -8,6 +8,7 @@ import (
 	"testing"
 )
 
+// Ruling: Adamic.md#enums.read-before-initialization.
 func TestEnumInitializationReach(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{

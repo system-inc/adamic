@@ -38,6 +38,7 @@ func TestArgumentsLengthReadNeighbors(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#functions.arguments-length.
 func TestArgumentsLengthRefusalFixtures(test *testing.T) {
 	test.Parallel()
 	const other = "arguments other than a read of arguments.length; name the parameters, or take a rest parameter; only arguments.length may be read"

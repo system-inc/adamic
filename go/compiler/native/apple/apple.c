@@ -1,5 +1,5 @@
 // apple.c: Objective-C objects held by Adamic, and the conversions a call to Apple's frameworks makes
-// on either side of objc_msgSend (adamic_apple.h, documentation/apple.md).
+// on either side of objc_msgSend (adamic_apple.h, go/internal/apple/README.md).
 
 #include "adamic_apple.h"
 

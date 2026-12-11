@@ -80,7 +80,7 @@ console.log("made");
 	}
 }
 
-// A written any in a cast target never authorizes the view (rulings.md:37), under rule G as on main: a
+// A written any in a cast target never authorizes the view (Adamic.md#casts.explicit-any), under rule G as on main: a
 // table of per-kind generic functions cast to Record<Kind, Visit<any>>, tsc's forEachChildTable's shape
 // (parser.ts:1253), stays NotYet at the cast by refuseAnyRelation (lowering_any_relations.go), though rule G
 // relates <T>(node: any) against <T>(node: NodeA) without refusing (Adamic's ruling on #7fd51gk). The

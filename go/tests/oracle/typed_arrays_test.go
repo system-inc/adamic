@@ -46,6 +46,7 @@ func init() {
 
 // This intentional difference has independent pins for both backends and Node.
 // Removing the check in both backends must still fail, even though they agree.
+// Ruling: Adamic.md#library.typed-array-bounds.
 func TestTypedArrayWriteStopIsPinned(test *testing.T) {
 	test.Parallel()
 	for _, kind := range []string{"stop", "uint16_stop"} {

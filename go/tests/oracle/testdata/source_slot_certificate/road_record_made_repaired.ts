@@ -1,4 +1,4 @@
-// An object made through Record<"child", Child> reads the slot at Child, which line 2 declares. A ruled negative witness (#2msw6t8, rulings.md:17): road_record_made_repaired.ts writes through made, with no downcast, and agrees with Node.
+// An object made through Record<"child", Child> reads the slot at Child, which line 2 declares. A ruled negative witness (#2msw6t8, Adamic.md#casts.a-file-checked-downcast): road_record_made_repaired.ts writes through made, with no downcast, and agrees with Node.
 type Child = { ready: boolean; other: number };
 interface Base {
     readonly kind: 'box' | 'other';

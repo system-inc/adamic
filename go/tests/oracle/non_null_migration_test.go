@@ -14,9 +14,9 @@ import (
 
 func TestMigratedNonNullFixturesRemainCovered(test *testing.T) {
 	test.Parallel()
-	// Reads: documentation/verification/non-null-fixture-migration.json
+	// Reads: go/tests/oracle/testdata/non_null_fixture_migration.json
 	data, readError := os.ReadFile(
-		filepath.Join(repository, "documentation/verification/non-null-fixture-migration.json"),
+		filepath.Join(repository, "go/tests/oracle/testdata/non_null_fixture_migration.json"),
 	)
 	if readError != nil {
 		test.Fatal(readError)
@@ -75,6 +75,7 @@ func TestMigratedNonNullFixturesRemainCovered(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#nullability.placeholder-honest-unset.
 func TestNonNullLiteralUnionInitializers(test *testing.T) {
 	test.Parallel()
 	for _, literal := range []string{"undefined", "null"} {

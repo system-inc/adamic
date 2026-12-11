@@ -18,6 +18,7 @@ import (
 // rows only the argument site can refuse. Each program's whole stop is
 // pinned in its .stop file, or "lowers", and a lowering one is held to Node on release, sanitized native
 // and JavaScript. Mutants: go/compiler/lower/generic-body-rigid.mutants.md.
+// Ruling: Adamic.md#classes.generic-body-proof.
 func TestInferredBindingNestedTypeParameter(test *testing.T) {
 	test.Parallel()
 	directory := "go/tests/oracle/testdata/inferred_binding"

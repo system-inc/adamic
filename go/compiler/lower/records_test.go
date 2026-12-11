@@ -6,6 +6,7 @@ import (
 	"testing"
 )
 
+// Ruling: Adamic.md#records.record-string-type.
 func TestRecordForms(test *testing.T) {
 	test.Parallel()
 	for _, source := range []string{

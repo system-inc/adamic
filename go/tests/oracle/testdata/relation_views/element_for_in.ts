@@ -1,4 +1,4 @@
-// rulings.md:72's second slice (#0b9xqhh), Lower's condition 2: an element of a relation-viewed array, whose
+// Adamic.md#shapes.optional-widening-end-state's second slice (#0b9xqhh), Lower's condition 2: an element of a relation-viewed array, whose
 // hidden label is a number in the second, read whole by for...in. It must stop, never read the element raw.
 interface Source {
     readonly kind: number;

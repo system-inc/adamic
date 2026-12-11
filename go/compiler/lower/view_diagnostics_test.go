@@ -95,13 +95,15 @@ console.log(String(show(s)));
 		{
 			"q06.ts",
 			q06,
-			"q06.ts:7:42: stage 0 can't lower a callable field describe read through a checked view, which needs a check at the call (rulings.md:27) yet",
+			"q06.ts:7:42: stage 0 can't lower a callable field describe read through a checked view, which needs a " +
+				"check at the call (Adamic.md#casts.view-callable-read) yet",
 			false,
 		},
 		{
 			"compute.ts",
 			compute,
-			"compute.ts:7:42: stage 0 can't lower a callable field compute read through a checked view, which needs a check at the call (rulings.md:27) yet",
+			"compute.ts:7:42: stage 0 can't lower a callable field compute read through a checked view, which needs " +
+				"a check at the call (Adamic.md#casts.view-callable-read) yet",
 			false,
 		},
 		{

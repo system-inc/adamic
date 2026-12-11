@@ -13,8 +13,8 @@ import (
 )
 
 // A .ts file's ambient value declaration is a host binding only where this table names it (#00qn5az,
-// documentation/rulings.md's entry "A `.ts` file's ambient value declaration is a host binding"). Each row is
-// an axiom under Language's audit, documentation/axioms/host-bindings.md, which TestHostBindingsAudit holds to
+// Adamic.md's entry "A `.ts` file's ambient value declaration is a host binding"). Each row is
+// an axiom under Language's audit, go/compiler/load/host_bindings_audit.md, which TestHostBindingsAudit holds to
 // these rows both ways. A row says, per target, whether the host gives the name a value, what Node
 // answers for its typeof under the oracle's module mode and as a CommonJS script
 // (go/tests/oracle/host_bindings_test.go holds every column and both answers to Node), and the ruling or

@@ -6,7 +6,7 @@ import (
 	"github.com/system-inc/adamic/go/compiler/ir"
 )
 
-// Under rulings.md row 150 (Nov 29), a false answer can pass the argument on whole
+// Under Adamic.md#narrowing.observed-false-side (Nov 29), a false answer can pass the argument on whole
 // when every incoming member has the fields visible on the remainder and both
 // types hold a bare object reference. A union remainder must have an open
 // member. Its member-only fields require a separate narrowing before a read.

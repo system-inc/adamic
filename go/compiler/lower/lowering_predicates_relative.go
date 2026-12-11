@@ -22,9 +22,9 @@ type relativeRefinedField struct {
 // read at the call when every object member of the source already holds it: declared there by name, never
 // answered by an index signature (Language's condition (b), her p03), required there when the target
 // requires it (her condition (a), p02: under exactOptionalPropertyTypes an optional field's declared type
-// passes assignability alone), and of a type castAssignable to the target's. The premise is rulings.md:19:
-// a value a checked view admitted stays checked at its own read of every field, under every type it's
-// later seen as, so a field skipped here trusts nothing.
+// passes assignability alone), and of a type castAssignable to the target's. The premise is
+// Adamic.md#casts.view-checked-everywhere: a value a checked view admitted stays checked at its own read of every
+// field, under every type it's later seen as, so a field skipped here trusts nothing.
 //
 // Every other field is refined, and checked at the call by its own membership. A required field of a
 // number, a string or a boolean, its literals included, is read through the view's checked read, which
@@ -33,7 +33,7 @@ type relativeRefinedField struct {
 // structure is checked as a view at its read.
 //
 // A string array or true | undefined is tested by the value's own contents at the call, never
-// trusted (rulings.md row 149, ruling 11 widened Nov 29 on #etgb12g).
+// trusted (Adamic.md#narrowing.checked-predicate, ruling 11 widened Nov 29 on #etgb12g).
 //
 // A refined field whose membership the compiler can't express leaves its target where it was, with the
 // words it had: ok is false, and the caller takes checkedPredicateTargetCause's road, by Adamic's road (a)

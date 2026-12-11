@@ -1,4 +1,4 @@
-// rulings.md:72's second slice (#0b9xqhh), nullable on both sides: moduleNameResolver.ts:140's shape,
+// Adamic.md#shapes.optional-widening-end-state's second slice (#0b9xqhh), nullable on both sides: moduleNameResolver.ts:140's shape,
 // r && { path: r.path, extension: r.ext }, of type undefined | { ... }, returned as Resolved | undefined. Each
 // side is one object type held as one nullable pointer, so the object arms are viewed and undefined crosses
 // unchanged. A Holder's Source returned as Target | undefined the same way is nullable_both_lie.ts's honest

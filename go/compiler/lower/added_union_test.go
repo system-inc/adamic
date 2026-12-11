@@ -6,8 +6,8 @@ import (
 )
 
 // A union operand of string addition is written as + writes it: ToPrimitive with addition's default hint,
-// then ToString (#e0cnaa9, rulings.md:200), each arm by #09dvwny's closed-world dispatch. Each row agrees
-// with Node on the JavaScript backend and natively under the sanitizers. The witness is a class with both
+// then ToString (#e0cnaa9, Adamic.md#control.ordinary-to-primitive), each arm by #09dvwny's closed-world dispatch. Each
+// row agrees with Node on the JavaScript backend and natively under the sanitizers. The witness is a class with both
 // methods: + asks valueOf first and prints 5, where the string hint would ask toString and print both.
 // Mutant: the helper's hint read as the string hint, and the witness prints both, and a class with valueOf
 // alone prints [object Object] (J-kd0h6pv).

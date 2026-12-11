@@ -68,7 +68,7 @@ func (lowering *lowering) entriesLiteralOrigin(written *ast.Node, depth int) *as
 	if node.Kind == ast.KindAsExpression && ast.IsConstTypeReference(node.AsAsExpression().Type) {
 		return lowering.entriesLiteralOrigin(node.AsAsExpression().Expression, depth+1)
 	}
-	// satisfies leaves its operand the value it was, of the type it had (rulings.md:14).
+	// satisfies leaves its operand the value it was, of the type it had (Adamic.md#casts.upcast-and-satisfies).
 	if node.Kind == ast.KindSatisfiesExpression {
 		return lowering.entriesLiteralOrigin(node.AsSatisfiesExpression().Expression, depth+1)
 	}
@@ -314,9 +314,10 @@ type recordGuardedRead struct {
 // entriesRecordStorageTypes are the types the program holds its record literals as, each once. Freshness
 // belongs to the literal expression at its own position, never to a stored value, so a literal's fresh type is
 // never one: a fresh `{}` is exact, and its "no" against every receiver that declares a property proved nothing
-// (Adamic's ruling on #ny0c3gb, with rulings.md:66, :68 and :89). A stored literal is seen only through the places
-// that hold it (entriesRecordHandles), and where none holds it as anything more specific than itself, it's held
-// as its own regular widened type, so a literal whose holding place goes unnamed fails closed.
+// (Adamic's ruling on #ny0c3gb, with Adamic.md#shapes.optional-widening, Adamic.md#shapes.optional-widening-end-state
+// and Adamic.md#classes.literal-never-instance). A stored literal is seen only through the places that hold it
+// (entriesRecordHandles), and where none holds it as anything more specific than itself, it's held as its own regular
+// widened type, so a literal whose holding place goes unnamed fails closed.
 //
 // The list holds only each literal's own holding places, never the later hops a value takes (a parameter and a
 // return, an assignment, a binding element, a spread copy). Two guards stand for those hops, and they don't cover
@@ -324,13 +325,14 @@ type recordGuardedRead struct {
 // can be seen as `{}` and then as whatever `{}` is assignable to, so typesMayReach answers "may reach" for every
 // receiver `{}` reaches, whatever hop the `{}` sits at (Language's t1 on #ny0c3gb: Held to `{}` to an all-optional
 // Read). Second, every other hop that drops a field stands on its own relation site: a structural source seen as
-// a type with an optional field it doesn't declare is refused (adamic/no-optional-widening, rulings.md:71), and
-// a read of that field through such a view is checked (rulings.md:72). Language's W road is the second guard's
-// alone: `{ a: string; b: number }` seen as `{ b: number }`, then as `{ b: number; a?: number }`, which `{}`
-// doesn't reach (b is required). rulings.md:71 misses an `object` source until #1q9w1yf lands, so until then the
-// two guards leave that road open between them. Today a record seen as any fixed type, `{}` and W included, stops
-// first at the storage NotYet ("fixed objects and records have different storage"), so neither guard is what a
-// record road meets yet (Codex 01a1c13c measured each of Language's roads there); they stand for when it lowers.
+// a type with an optional field it doesn't declare is refused (adamic/no-optional-widening,
+// Adamic.md#shapes.optional-widening), and a read of that field through such a view is checked
+// (Adamic.md#shapes.optional-widening-end-state). Language's W road is the second guard's alone: `{ a: string; b:
+// number }` seen as `{ b: number }`, then as `{ b: number; a?: number }`, which `{}` doesn't reach (b is required).
+// Adamic.md#shapes.optional-widening misses an `object` source until #1q9w1yf lands, so until then the two guards leave
+// that road open between them. Today a record seen as any fixed type, `{}` and W included, stops first at the storage
+// NotYet ("fixed objects and records have different storage"), so neither guard is what a record road meets yet (Codex
+// 01a1c13c measured each of Language's roads there); they stand for when it lowers.
 func (lowering *lowering) entriesRecordStorageTypes() []*checker.Type {
 	if lowering.entriesRecordTypesKnown {
 		return lowering.entriesRecordTypes
@@ -364,9 +366,9 @@ func (lowering *lowering) entriesRecordStorageTypes() []*checker.Type {
 // instantiation: the target of each `as` it's asserted to (the cast itself is judged by the cast rules), and the
 // slot of the place it's written into, when that place is a declared variable (one with a type annotation), a
 // parameter, a property, an element, an argument or a return. These hold nothing: `satisfies T`, whose operand
-// stays the type it had (rulings.md:14), `as const`, which keeps the literal's own type, a variable with no
-// annotation, which takes the literal's own type, and a slot that's a type parameter or otherwise instantiable,
-// or has such a member (instantiableMember), such as a generic's parameter before inference, since
+// stays the type it had (Adamic.md#casts.upcast-and-satisfies), `as const`, which keeps the literal's own type, a
+// variable with no annotation, which takes the literal's own type, and a slot that's a type parameter or otherwise
+// instantiable, or has such a member (instantiableMember), such as a generic's parameter before inference, since
 // `f<T>(x: T)` holds `{}` as the T inferred for it. Any other place is one this can't name, and holds nothing
 // either. Where no handle names the literal, or one was dropped, its own regular widened type stands beside
 // the rest, mapped as the handles are.
@@ -679,7 +681,8 @@ func (lowering *lowering) recordReachedField(receiverTypeId int, name string) bo
 // the read stays NotYet unless only a test consumes the value: a position
 // named by truthinessOnly, or === or !== against a literal null or the global undefined. The record's
 // value is then used unheld, since the test uses its own tag and contents and a key read runs no code
-// (rulings.md:117, applied on #x71hrrs). Storage and value sites are counted separately by --explain-checks.
+// (Adamic.md#classes.method-truthiness-read, applied on #x71hrrs). Storage and value sites are counted separately by
+// --explain-checks.
 func (lowering *lowering) weakFieldRead(
 	node *ast.Node,
 	object ir.Expression,
@@ -830,8 +833,8 @@ func (lowering *lowering) weakFieldRead(
 
 // weakUnionMembershipTag names the runtime test for member, or returns empty when none proves it.
 // The object keyword's test is exact (Adamic, Nov 30, #facf3me): a value that fails it got under its key
-// by one of rulings.md:303's two roads. One is a computed-key or index-signature write. The other is an
-// index-signature type seen as a type declaring a narrower property, a Record<string, number> holding
+// by one of Adamic.md#records.declared-keys's two roads. One is a computed-key or index-signature write. The other is
+// an index-signature type seen as a type declaring a narrower property, a Record<string, number> holding
 // imports: 5 passed where imports?: object is declared, which tsc accepts with no cast. Today that second
 // road stops at compile time on the storage relation ("fixed objects and records have different
 // storage"), so lifting that relation asks this question again: its stop here is then :303's read check.

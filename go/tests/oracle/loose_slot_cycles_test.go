@@ -101,6 +101,8 @@ func looseSlotSource(test *testing.T, name string) string {
 
 // TestLooseSlotCyclesStop holds each road to its stop, a NotYet. A road that lowers instead is run on the
 // counted build, so the failure says what the cycle leaked (g13's 1 allocation and 0 frees without the stop).
+// Ruling: Adamic.md#memory.unknown-typed-slot.
+// Ruling: Adamic.md#memory.graph-seed-writes.
 func TestLooseSlotCyclesStop(test *testing.T) {
 	test.Parallel()
 	for _, pin := range looseSlotStops {
@@ -140,6 +142,8 @@ func TestLooseSlotCyclesStop(test *testing.T) {
 
 // TestLooseSlotControlsBalance holds each control to Node and to its want, natively, sanitized with the
 // leak check, on the counted build with allocations equal to frees, and on JavaScript (capturedUnionRuns).
+// Ruling: Adamic.md#memory.unknown-typed-slot.
+// Ruling: Adamic.md#memory.graph-seed-writes.
 func TestLooseSlotControlsBalance(test *testing.T) {
 	test.Parallel()
 	for _, pin := range looseSlotControls {

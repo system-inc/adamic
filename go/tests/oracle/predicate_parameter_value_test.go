@@ -15,8 +15,8 @@ import (
 // narrowing overload believes every true answer while its implementation holds the callback as a plain
 // boolean one (#jqf1drp). In .ts the parameter is passed as its checked closure, built at the pass site:
 // it calls the parameter's value and checks the parameter's own claim on each true answer before handing
-// it on (rulings.md:140, #vdt9f1q's road). Each program is the stored .a, which Node runs, and its .ts
-// copy, which lowers; the prelude is find's overloads as core.ts writes them (with stage 3's array[i]!),
+// it on (Adamic.md#narrowing.predicate-as-value, #vdt9f1q's road). Each program is the stored .a, which Node runs, and
+// its .ts copy, which lowers; the prelude is find's overloads as core.ts writes them (with stage 3's array[i]!),
 // a Circle | Square union tagged by kind, getFirst forwarding to find, and isCircle, a direct kind
 // compare. Source mutants (predicate_parameter_value.mutants.md): the parameter passed straight through,
 // with no closure; the parameter count dropped from the closure's stop; the spread dropped from
@@ -58,6 +58,7 @@ func predicateParameterClosures(program *ir.Program) int {
 // its parameter, but lowering never lowers its body, so the admitted guard, which judges only lowered
 // regions, doesn't stop it, and the one closure is getFirst's. As .a, honest is the twin the parameter
 // keeps refused in, with its fix named.
+// Ruling: Adamic.md#narrowing.forwarded-predicate-parameter.
 func TestPredicateParameterPassedAsCheckedClosure(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, nodeOut string }{
@@ -127,6 +128,7 @@ func TestPredicateParameterPassedAsCheckedClosure(test *testing.T) {
 // in the forwarder's words. With the forwarder's check taken out of the IR, the closure's own check stops
 // the lie at getFirst's pass site, exit 70 with nothing printed, on sanitized and released native and the
 // JavaScript backend. That second run is the closure's own stop, which the source mutant reddens.
+// Ruling: Adamic.md#narrowing.forwarded-predicate-parameter.
 func TestPredicateParameterLieStopsAtTheClosure(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{"lie", "escape"} {
@@ -214,6 +216,7 @@ func TestPredicateParameterLieStopsAtTheClosure(test *testing.T) {
 
 // What doesn't reach the closure stops at its own wall, measured: `isCircle.bind(undefined)` at bind's
 // stop for a narrowing signature, and an overload set at its own stop as a value, which main has.
+// Ruling: Adamic.md#narrowing.forwarded-predicate-parameter.
 func TestPredicateParameterOtherRoadsStop(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, what string }{
@@ -278,6 +281,7 @@ func predicateParameterSpreadSite(test *testing.T, path string) string {
 // Node prints "seen at 0", default_index's prints "seen at -1", and optional_decides' isCircleAt and
 // proven_optional's proven isCircleSeen answer none where Node finds the circle, a wrong answer with no
 // lie. Each stops at getFirst's pass site until the closure forwards every argument.
+// Ruling: Adamic.md#narrowing.forwarded-predicate-parameter.
 func TestPredicateParameterClosureStopsOnMoreParameters(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, nodeOut string }{
@@ -314,6 +318,7 @@ func TestPredicateParameterClosureStopsOnMoreParameters(test *testing.T) {
 // find(...args) hands find's narrowing overload a predicate no written argument is, so predicateArguments
 // stops at the spread rather than skip the parameter: spread_static's lying static method and
 // spread_declared's lying declaration would each reach find raw, and Node prints "radius undefined".
+// Ruling: Adamic.md#narrowing.forwarded-predicate-parameter.
 func TestPredicateParameterSpreadStops(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{"spread_static", "spread_declared"} {
@@ -349,6 +354,7 @@ func TestPredicateParameterSpreadStops(test *testing.T) {
 // The parameter count's control: direct_control passes isCircleSeen to find itself, with no closure
 // between, so find's index reaches it as Node hands it, and it agreed with Node at -2 (J-7cm0rvp). Its
 // getFirst is never called, so it's a second uncalled forwarder the admitted guard leaves alone.
+// Ruling: Adamic.md#narrowing.forwarded-predicate-parameter.
 func TestPredicateParameterClosureCountControls(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, nodeOut string }{

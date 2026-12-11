@@ -6,6 +6,7 @@ import (
 	"testing"
 )
 
+// Ruling: Adamic.md#classes.delayed-library-methods.
 func TestLibraryMethodValues(test *testing.T) {
 	test.Parallel()
 	for _, source := range []string{

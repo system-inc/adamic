@@ -1,4 +1,4 @@
-// rulings.md:72's second slice (#0b9xqhh), nullable on both sides, the control: a Source | undefined, held as
+// Adamic.md#shapes.optional-widening-end-state's second slice (#0b9xqhh), nullable on both sides, the control: a Source | undefined, held as
 // one nullable pointer, goes into Target | null | undefined, which a union boxes. The two sides have two
 // representations, so rule 3300 refuses it as before. The ruling's number | undefined against
 // object | undefined is no relation tsc accepts, so it would stop as a type error and never reach the rule;

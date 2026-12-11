@@ -1,5 +1,5 @@
 /*
- * Road P (#p2n17c4, rulings.md:117 applied to the right of an &&): a presence test on the right of an &&
+ * Road P (#p2n17c4, Adamic.md#classes.method-truthiness-read applied to the right of an &&): a presence test on the right of an &&
  * that is tested for truthiness alone, recursively: the test of ?:, an if, a chain of &&, an && nested on
  * either side of another in an if, the operand of !, a while, and a test on both sides of an &&. Each
  * runs over a class's required method, which method presence folds, and an optional member, given

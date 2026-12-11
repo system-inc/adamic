@@ -90,6 +90,7 @@ func TestHostBindingAbsentLowersUnderItsGuard(test *testing.T) {
 // negated guard, a guard bound to a local, a guard in a called function, and the else branch of a test
 // for "undefined". Mutant (go/tests/oracle/testdata/host_bindings/mutants.md, (a)): hostBindingDominated
 // admits a read with no guard, and these lower, or stop elsewhere, instead.
+// Ruling: Adamic.md#modules.host-bindings.
 func TestHostBindingReadsOutsideTheirGuardAreNotYet(test *testing.T) {
 	test.Parallel()
 	const stop = "stage 0 can't lower a read of onProfilerEvent, a host binding absent on every target, outside the then-branch of if, the right of && or the true arm of ?: under a typeof guard that proves it dead, yet"
@@ -172,6 +173,7 @@ func TestHostBindingShadowingLocalIsTheLocal(test *testing.T) {
 // alias of it stops before, as the global object as a value (lowering_global_object.go). Mutants (e), (f) and
 // (g), go/tests/oracle/testdata/host_bindings/mutants.md: the receiver judged by its spelling again, by
 // its type's own symbol alone, and without its operands.
+// Ruling: Adamic.md#modules.host-bindings.
 func TestHostBindingWritesAreRefused(test *testing.T) {
 	test.Parallel()
 	const fix = "a host binding is the host's to define, and nothing in the program may; keep the value in a variable of your own"
@@ -309,6 +311,7 @@ func TestHostBindingUnmatchedDeclarationIsRefused(test *testing.T) {
 // placeholder. The oracle holds the run (TestHostBindingsHeldToNode
 // and TestHostBindingsAgreeWithNode's node_like). Mutant (k), go/tests/oracle/testdata/host_bindings/
 // mutants.md: the row removed, and the declaration is refused again as an ambient value declaration.
+// Ruling: Adamic.md#modules.host-bindings.
 func TestHostBindingRequireIsAbsent(test *testing.T) {
 	test.Parallel()
 	program, lowerModulesError := lowerModules(test, map[string]string{
@@ -337,6 +340,7 @@ func TestHostBindingRequireIsAbsent(test *testing.T) {
 // and (s), go/tests/oracle/testdata/host_bindings/mutants.md: hostBindingStopIn's format test dropped,
 // and the bundle build lowers require as Absent, or its equality test, and require stops for its columns
 // instead of naming both answers.
+// Ruling: Adamic.md#modules.host-bindings.
 func TestHostBindingRowsStopInACommonJsBundle(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, file, source, imports, want string }{

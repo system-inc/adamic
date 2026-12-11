@@ -157,19 +157,21 @@ func TestWhatStageZeroCannotLowerIsRefusedWithWhereAndWhat(test *testing.T) {
 		{
 			"a try around repeat",
 			"function line(count: number): string {\n\ttry {\n\t\treturn '-'.repeat(count);\n\t} catch {\n\t\treturn '';\n\t}\n}\nconsole.log(line(3));\n",
-			"main.a:2:2: stage 0 can't lower a try around repeat, whose failure is a panic natively but a throw a catch can take on Node (documentation/memory.md) yet",
+			"main.a:2:2: stage 0 can't lower a try around repeat, whose failure is a panic natively but a throw a " +
+				"catch can take on Node (Adamic.md) yet",
 		},
 		{
 			"a try around a call that reaches a typed array's set",
 			"function copy(target: Uint8Array, source: Uint8Array): void {\n\ttarget.set(source);\n}\nfunction safe(target: Uint8Array): void {\n\ttry {\n\t\tcopy(target, new Uint8Array(2));\n\t} finally {\n\t\tconsole.log('done');\n\t}\n}\nsafe(new Uint8Array(4));\n",
-			"main.a:5:2: stage 0 can't lower a try around typed array set range validation, whose failure is a panic natively but a throw a catch can take on Node (documentation/memory.md) yet",
+			"main.a:5:2: stage 0 can't lower a try around typed array set range validation, whose failure is a panic " +
+				"natively but a throw a catch can take on Node (Adamic.md) yet",
 		},
 		{
 			"rethrowing a mutable stored Error",
 			"let failure = new Error('stored');\nfunction stop(): void {\n\tthrow failure;\n}\nstop();\n",
 			"main.a:3:8: stage 0 can't lower throwing an Error that isn't made where it's thrown or caught by the catch around it yet",
 		},
-		// Any value may be thrown (documentation/0.1.md, ruled October 19), so a string or a number is NotYet until
+		// Any value may be thrown (Adamic.md, ruled October 19), so a string or a number is NotYet until
 		// the runtime carries one, never refused.
 		{
 			"throwing a string",
@@ -249,6 +251,7 @@ func TestWhatStageZeroCannotLowerIsRefusedWithWhereAndWhat(test *testing.T) {
 }
 
 // What 0.1 refuses for good is said as a refusal with its fix, never as "not yet".
+// Ruling: Adamic.md#memory.no-cycle-collector.
 func TestWhatZeroOneRefusesIsRefusedWithAFix(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct {
@@ -418,6 +421,7 @@ interface Tag {
 // seen through a type that can write what it can't hold, at any depth, through a type parameter's
 // constraint and through an intersection too. tsc accepts every one, and on Node each writes a cat
 // among the dogs.
+// Ruling: Adamic.md#classes.mutable-location-invariance.
 func TestAMutableLocationSeenWiderIsRefused(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct {

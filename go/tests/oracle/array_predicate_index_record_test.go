@@ -5,11 +5,12 @@ import (
 	"testing"
 )
 
-// An index-only record arm is in Array.isArray's domain (rulings.md:260's amendment, Nov 26, @system_adamic on
-// #gcec0bx): AdamicJsonRecoveryObject's one string index holds the JSON union, which admits no callable, so no array
-// reaches the arm without a hatch, and the brand decides `AdamicJsonRecoveryValue[] | AdamicJsonRecoveryObject` both
-// ways. Each program is tsc's readJson test over an object, an array, a string, a number, true, null and undefined, and
-// agrees with Node on the sanitized native build, the release build and the JavaScript backend:
+// An index-only record arm is in Array.isArray's domain (Adamic.md#enums.array-is-array-axiom's amendment, Nov 26,
+// @system_adamic on #gcec0bx): AdamicJsonRecoveryObject's one string index holds the JSON union, which admits no
+// callable, so no array reaches the arm without a hatch, and the brand decides `AdamicJsonRecoveryValue[] |
+// AdamicJsonRecoveryObject` both ways. Each program is tsc's readJson test over an object, an array, a string, a
+// number, true, null and undefined, and agrees with Node on the sanitized native build, the release build and the
+// JavaScript backend:
 //   - json_record: readJson's own spelling, `... && !Array.isArray(value) ? value : {}`, printing each record's key
 //     count and its read of a; `? value` is a read narrowed to the record, checked as an object, not null and not an
 //     array, the array members excluded by the brand since the domain admits the record (locals.go);
@@ -26,6 +27,7 @@ import (
 // the array read as the record. Each row goes red on its array line (a record printing 2 keys, a test printing true).
 //
 // The fixtures sit outside testdata's top level, so the flow and fresh corpora don't take them as their own.
+// Ruling: Adamic.md#enums.array-is-array-axiom.
 func TestArrayPredicateIndexArmAgrees(test *testing.T) {
 	test.Parallel()
 	for _, row := range []struct{ name, output string }{

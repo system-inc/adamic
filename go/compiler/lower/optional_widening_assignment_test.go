@@ -23,6 +23,7 @@ console.log(String(getCustomLevels()?.Low));
 // The reader clears sys.ts's false refusal. The element write then lowers as a finite keyed write
 // (#13p3y0c), whose arm meets the absent optional field {} left out, through a receiver whose reach isn't
 // known, a separate gap, so require both this rule's nil and the exact next whole stop.
+// Ruling: Adamic.md#shapes.optional-widening.
 func TestOptionalAssignmentSysBehindElementWrite(test *testing.T) {
 	test.Parallel()
 	finder, _ := cycleIndexTypes(test, optionalAssignmentSys)
@@ -57,6 +58,7 @@ func TestOptionalAssignmentSysBehindElementWrite(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#shapes.optional-widening.
 func TestOptionalAssignmentFreshHandleLowers(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source string }{
@@ -114,6 +116,7 @@ func TestOptionalAssignmentCopiedValuesLower(test *testing.T) {
 
 // Mutant run and restored: using the evolving let's declared any type makes
 // 09_literal_cache.a stop at its assignment instead of agreeing with Node.
+// Ruling: Adamic.md#shapes.optional-widening.
 func TestOptionalAssignmentEvolvingLiteralCacheLowers(test *testing.T) {
 	test.Parallel()
 	source, readError := os.ReadFile("../../tests/typescript/fixtures/taste/09_literal_cache.a")
@@ -139,6 +142,7 @@ console.log(typeof q.a);
 // Language's join is held by H1, not by the evolving handle's assignment.
 // Mutant run and restored: skipping a union member without the property makes
 // this direct rule assertion return nil and loses the whole program's refusal.
+// Ruling: Adamic.md#shapes.optional-widening.
 func TestOptionalAssignmentEvolvingJoinRefused(test *testing.T) {
 	test.Parallel()
 	finder, _ := cycleIndexTypes(test, optionalAssignmentJoin)
@@ -175,6 +179,7 @@ func TestOptionalAssignmentEvolvingJoinRefused(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#shapes.optional-widening.
 func TestOptionalAssignmentEvolvingClosureRefused(test *testing.T) {
 	test.Parallel()
 	const source = `const flag = Date.now() < 0;
@@ -198,6 +203,7 @@ write(); console.log(typeof q.x);
 
 // An annotation, an initializer, or an assigned any cannot borrow the evolving
 // let's known RHS type. Judge this reader directly behind unrelated any stops.
+// Ruling: Adamic.md#shapes.optional-widening.
 func TestOptionalAssignmentOpaqueHandlesNotYet(test *testing.T) {
 	test.Parallel()
 	for _, source := range []string{
@@ -257,6 +263,7 @@ const optionalAssignmentInvariant = "which can write number | undefined where st
 
 // #7n03qzg: the assignment publishes through its handles, including the setter's
 // write type and every chained target. The guarded reads keep these accepted by tsc.
+// Ruling: Adamic.md#shapes.optional-widening.
 func TestOptionalAssignmentUnsafeHandlesRefused(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source, where string }{
@@ -332,6 +339,7 @@ func TestOptionalAssignmentHiddenFieldAndLogicalControls(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#shapes.optional-widening.
 func TestOptionalAssignmentDestructuringValueNotYet(test *testing.T) {
 	test.Parallel()
 	const source = "let inner: { Low?: string } = {};\nconst p: { a?: { Low?: number } } = ({ a: inner } = { a: {} });\ninner.Low = 's';\nif (p.a?.Low !== undefined) console.log(p.a.Low.toFixed());\n"
@@ -353,6 +361,7 @@ func TestOptionalAssignmentDestructuringValueNotYet(test *testing.T) {
 // but their later optional-field writes independently remain NotYet. Explicit
 // Low: undefined avoids that mask; readonly receiving views avoid an independent
 // mutable-view refusal of the literal's narrower Low: undefined type.
+// Ruling: Adamic.md#shapes.optional-widening.
 func TestOptionalAssignmentUnmaskedHandleWitnesses(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source, where string }{

@@ -153,7 +153,8 @@ func (lowering *lowering) brandMintRefusal(node *ast.Node, target *checker.Type,
 			lowering.checker.TypeToString(target) +
 			" that adds only its phantom member " +
 			strings.Join(mint.members, ", "),
-		Fix: "mint the brand in a .ts file, where the cast is erased and listed in the checked report (rulings.md:29)",
+		Fix: "mint the brand in a .ts file, where the cast is erased and listed in the checked report " +
+			"(Adamic.md#casts.brand-mint)",
 	}
 }
 

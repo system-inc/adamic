@@ -91,6 +91,7 @@ func TestInterfaceCastOracle(test *testing.T) {
 }
 
 // This legal Node construction fails only when a required field is read through the cast.
+// Ruling: Adamic.md#casts.tagged-interface-downcast.
 func TestInterfaceCastChecksMalformedRead(test *testing.T) {
 	test.Parallel()
 	path, absolutePathError := filepath.Abs(

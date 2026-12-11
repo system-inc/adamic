@@ -6,8 +6,8 @@ import (
 )
 
 // In x && y the left operand reaches the result only when it's falsy, and a represented object is true
-// (rulings.md:184, conditions are JavaScript's ToBoolean). So an arm of x's type that can only be an object
-// never reaches the result, and the relation into the result's slot is judged with those arms dropped
+// (Adamic.md#control.truthiness, conditions are JavaScript's ToBoolean). So an arm of x's type that can only be an
+// object never reaches the result, and the relation into the result's slot is judged with those arms dropped
 // (#y1mw6wj, Adamic's ruling on #w6qgtzg). tsc's builder.ts:1601, `oldProgram && oldProgram.getProgramOrUndefined()`,
 // relates only undefined then, which is what the checker's own type for the && says, where judging the
 // whole BuilderProgram | undefined refused a view no value can take.

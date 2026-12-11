@@ -1,4 +1,4 @@
-// rulings.md:72's second slice (#0b9xqhh), containers: an initializer views a Source[] as a readonly Target[],
+// Adamic.md#shapes.optional-widening-end-state's second slice (#0b9xqhh), containers: an initializer views a Source[] as a readonly Target[],
 // and an element read by index reads its absent label through Target, checked: undefined, as on Node. The
 // array's length reads no element.
 interface Source {

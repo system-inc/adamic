@@ -12,9 +12,9 @@ import (
 	"github.com/system-inc/adamic/go/compiler/load"
 )
 
-// Adamic's amendment of rulings.md:131 (#4czdn4q): an overloaded function declaration with an unserved
-// overload is judged per call, never refused whole where it's declared. A direct call the checker resolved
-// to one overload is judged by that overload alone (overloadCallVerdict), so ones(true) lowers beside an
+// Adamic's amendment of Adamic.md#classes.overload-signatures-erased (#4czdn4q): an overloaded function declaration
+// with an unserved overload is judged per call, never refused whole where it's declared. A direct call the checker
+// resolved to one overload is judged by that overload alone (overloadCallVerdict), so ones(true) lowers beside an
 // unserved sibling and ones(false) stops at the call in overload 2's own words. A spread call and a use of
 // the set as a value are judged by the whole set. Method sets stay as they were: o01 and o02 stop at their
 // neighbors, "an overloaded override" and "a function without a body". Overload 2's result is an array,

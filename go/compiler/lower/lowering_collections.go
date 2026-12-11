@@ -763,7 +763,7 @@ func (lowering *lowering) destructuredField(
 	}
 	if property.Flags()&ast.SymbolFlagsMethod != 0 {
 		// Ruling 16 B and Language's provider conditions preserve the detach and
-		// bind premises in rulings.md:122 and :123. A proven slot is already a
+		// bind premises in Adamic.md#classes.method-value and Adamic.md#classes.bind. A proven slot is already a
 		// closure, even when an unrelated compatible allocation owns a method.
 		if lowering.detachableDestructuredMethod(where, field) {
 			return property, nil

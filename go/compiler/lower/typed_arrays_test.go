@@ -28,6 +28,7 @@ console.log((values[values.length] ?? -999).toString());
 	}
 }
 
+// Ruling: Adamic.md#library.typed-arrays.
 func TestTypedArrayGaps(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ source, message string }{

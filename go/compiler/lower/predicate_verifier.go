@@ -14,8 +14,8 @@ type predicateVerifier struct {
 	cells      []string
 	summaries  map[*ast.Node][]predicateTruth
 	// target is the predicate verify is proving, and closedDomain whether its file is .a, where a tag test
-	// proves the target's layout only over a parameter type closed by construction (rulings.md:142 as
-	// amended, #tvw1zkp; predicateTagDomainRefusal).
+	// proves the target's layout only over a parameter type closed by construction
+	// (Adamic.md#classes.type-argument-binding as amended, #tvw1zkp; predicateTagDomainRefusal).
 	target       *checker.Type
 	closedDomain bool
 }
@@ -286,7 +286,8 @@ func (verifier *predicateVerifier) expression(
 					// parameter's union doesn't partition it by member.
 					// In .a a member closed by construction carries only its kind domain K(S), so it's no open
 					// hazard there, and predicateTagDomainRefusal asks the closed question of every member whose
-					// tag is the open enum (rulings.md:142 as amended, #tvw1zkp). .ts keeps the hazard as it was.
+					// tag is the open enum (Adamic.md#narrowing.proven-predicates as amended, #tvw1zkp). .ts keeps the
+					// hazard as it was.
 					declared := verifier.lowering.checker.GetTypeOfSymbol(parameter)
 					hazard := verifier.lowering.enumTagHazardOf(declared, verifier.field)
 					if verifier.closedDomain {

@@ -42,10 +42,10 @@ func (lowering *lowering) censusRelated(from, to *checker.Type) bool {
 // each one's verdict in overloadVerdicts: censusOverload's Refused or NotYet, or nil when it's served. An
 // unserved overload no longer stops its set where it's declared. A direct call is judged by the overload
 // it resolves to, any other entry and any use of the set as a value by the whole set (overloadCallVerdict,
-// overloadSetStop, Adamic's amendment of rulings.md:131 on #4czdn4q). Only a function declaration's set is
-// judged so: a method's overloads can dispatch to another class's implementation, which two neighbors of
-// this rule keep stopped, "an overloaded override" (lowering_class_inheritance.go) and "a function without a body"
-// (lowering_functions.go), so a method set is never judged per call (Language's must on #4czdn4q).
+// overloadSetStop, Adamic's amendment of Adamic.md#classes.overload-signatures-erased on #4czdn4q). Only a function
+// declaration's set is judged so: a method's overloads can dispatch to another class's implementation, which two
+// neighbors of this rule keep stopped, "an overloaded override" (lowering_class_inheritance.go) and "a function without
+// a body" (lowering_functions.go), so a method set is never judged per call (Language's must on #4czdn4q).
 func (lowering *lowering) censusOverloads(implementation *ast.Node) {
 	if implementation.Kind != ast.KindFunctionDeclaration || implementation.Body() == nil {
 		return
@@ -290,7 +290,7 @@ func (lowering *lowering) censusOverload(implementation, overload *ast.Node, ord
 		}
 		if served {
 			// Only phantom brands differ: a primitive brand erased, or an extension at the top minted and listed
-			// (rulings.md:34 with :32, #z5d0jye step 3, #z1qkw7d).
+			// (Adamic.md#casts.overload-brand-result with :32, #z5d0jye step 3, #z1qkw7d).
 			return nil
 		}
 		if lowering.censusNullableOverloadResult(produced, promised) {
@@ -304,15 +304,20 @@ func (lowering *lowering) censusOverload(implementation, overload *ast.Node, ord
 			return nil
 		}
 		if overloadVoidPromise(promised, lowering.concrete(produced)) {
-			return nil // No read of a void value lowers (rulings.md:321), so any result serves it (#z5d0jye step 2).
+			// No read of a void value lowers (Adamic.md#library.void-unobservable), so any result serves it (#z5d0jye
+			// step 2).
+			return nil
 		}
 		if lowering.censusProveOverloadResult(implementation, overload) {
-			// The body proves every reachable return under this overload's parameters (rulings.md:127's
-			// erasure, under :128's proof contract), so no call needs a check (#z5d0jye step 2).
+			// The body proves every reachable return under this overload's parameters
+			// (Adamic.md#classes.narrow-overload-result's erasure, under :128's proof contract), so no call needs a
+			// check (#z5d0jye step 2).
 			return nil
 		}
 		if lowering.narrowOverload(overload) {
-			return nil // In .ts each call resolving to it checks its result (overloadResultCheck, rulings.md:127).
+			// In .ts each call resolving to it checks its result (overloadResultCheck,
+			// Adamic.md#classes.narrow-overload-result).
+			return nil
 		}
 		if lowering.checkedAssertionSource(implementation) &&
 			lowering.checkedAssertionSource(overload) &&
@@ -573,8 +578,8 @@ func (lowering *lowering) censusOverloadResult(call *ast.CallExpression, value i
 					lowering.checker.GetSignatureFromDeclaration(implementation),
 				)),
 			) {
-				// A void promise's value is never read (rulings.md:321), so it keeps the implementation's
-				// representation, the one its release reads it as, as a discarded result does (:146).
+				// A void promise's value is never read (Adamic.md#library.void-unobservable), so it keeps the
+				// implementation's representation, the one its release reads it as, as a discarded result does (:146).
 				return value, nil
 			}
 			if lowering.narrowOverloadCall(call.AsNode()) {

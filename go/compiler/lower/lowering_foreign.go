@@ -13,7 +13,7 @@ import (
 )
 
 // Apple's frameworks are declared in binding files (go/compiler/load/apple), and each declaration
-// carries the Objective-C it calls in an @objc tag in its doc comment (documentation/apple.md):
+// carries the Objective-C it calls in an @objc tag in its doc comment (go/internal/apple/README.md):
 //
 //	@objc init <selector> <arguments>                 a constructor: alloc, then the init
 //	@objc static <selector> <arguments> -> <result>   a message to the class

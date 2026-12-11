@@ -6,6 +6,8 @@ import (
 	"testing"
 )
 
+// Ruling: Adamic.md#shapes.define-property.
+// Ruling: Adamic.md#library.object-statics.
 func TestObjectRefusalsExplainSoundness(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ source, reason string }{

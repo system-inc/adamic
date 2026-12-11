@@ -59,6 +59,7 @@ var genericSlotHidingRows = map[string]genericSlotHidingRow{
 		"/infers_source.ts:21:21: error TS2339: Property 'label' does not exist on type 'Source'"},
 }
 
+// Ruling: Adamic.md#classes.mutable-location-invariance.
 func TestGenericSlotHiding(test *testing.T) {
 	test.Parallel()
 	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, genericSlotHidingDirectory))

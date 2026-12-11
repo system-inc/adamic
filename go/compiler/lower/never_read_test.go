@@ -82,13 +82,14 @@ func neverReadTraps(program *ir.Program) bool {
 }
 
 // A read the checker types never, with something that can write its place between the earliest
-// narrowing the never is made of and the read, is rulings.md:151's case and stops as not yet at the read
-// (lowering_never_read.go). nv1 and nv5 hold the path road's call between the two checks, nv3 its call after the
-// last check. narrowedArmPropertyReadGap (#8nj5pn4) judges the second check's holder.node, narrowed to NodeB
+// narrowing the never is made of and the read, is Adamic.md#narrowing.read-after-writing-call's case and stops as not
+// yet at the read (lowering_never_read.go). nv1 and nv5 hold the path road's call between the two checks, nv3 its call
+// after the last check. narrowedArmPropertyReadGap (#8nj5pn4) judges the second check's holder.node, narrowed to NodeB
 // across flip's write, now that its silent filter is superseded, and the never read still stops as not yet
 // (J-9yvvsj4 at -6). nv2 pins the let's never read in an exhaustive switch. The remaining let rows are the original
 // two-check programs: their earlier arm read, node.kind narrowed to NodeB across flip, now reads through NodeB's
 // checked view (#qjcwp8v, TestNarrowedArmLetNeverBetween), so each reaches its never read, which stops here.
+// Ruling: Adamic.md#shapes.never-value-trap.
 func TestNeverReadAcrossAWriteIsNotYet(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source, read, what string }{
@@ -181,12 +182,13 @@ function corners(shape: Shape): number {
 `
 
 // A never read with nothing that can write its place between the earliest narrowing and the read is the
-// checker's proof, so it lowers, and the read is a loud trap (rulings.md:74): nv4, Language's exhaustive
-// control, a parameter two checks exhaust with nothing between; an exhaustive switch's never handed to a
+// checker's proof, so it lowers, and the read is a loud trap (Adamic.md#shapes.never-value-trap): nv4, Language's
+// exhaustive control, a parameter two checks exhaust with nothing between; an exhaustive switch's never handed to a
 // never-returning call, the domain promise tsc's Debug.assertNever keeps (class (a) in Lower's scout); a
 // const an aliased condition narrows, which the walk can't place but nothing but its declaration writes;
 // and the switch inside a for-of loop, whose walk stops at the loop's own assignment, before its label.
 // never_read.mutants.md's first mutant, the between started at the last narrowing, lowers nv1 this way.
+// Ruling: Adamic.md#shapes.never-value-trap.
 func TestNeverReadWithNothingBetweenTraps(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source string }{
@@ -224,6 +226,7 @@ func TestNeverReadWithNothingBetweenTraps(test *testing.T) {
 // never read, at the condition's read narrowed to undefined (narrowedNullishReadGap), in .ts and .a, so
 // each pins where it stops and that it's a not yet. When #54vt253 reads them through the declared type,
 // these lower and agree with Node (5 and 5).
+// Ruling: Adamic.md#shapes.never-value-trap.
 func TestNeverReadTscShapesStopAtTheCondition(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source, read string }{
@@ -295,15 +298,16 @@ func neverReadOwnCount(update string) string {
 }
 
 // The edges of "only its own function writes" (Adamic on #p6vawef, counted by references with
-// IsAssignmentTarget as rulings.md:338 does, writtenAcrossFunctions): a local its own function narrows
-// to never is trusted only when no other code writes it. An arrow declared in that function that writes
-// it and runs between the checks, a destructuring write in one (an object pattern, a shorthand and an
+// IsAssignmentTarget as Adamic.md#memory.captured-parameter-binding does, writtenAcrossFunctions): a local its own
+// function narrows to never is trusted only when no other code writes it. An arrow declared in that function that
+// writes it and runs between the checks, a destructuring write in one (an object pattern, a shorthand and an
 // array), and ++ or -- in one are each another function's write. The arrow uses an exhaustive switch
 // to pin the never diagnostic. The updates pin it through boxed union storage. The destructuring rows
 // pin the earlier arm read. Each runs in .ts and .a. The control writes the same local by a
 // destructuring in its own function, which the checker's flow sees:
 // between the checks the never vanishes and the read lowers as a read, and before them the never holds
 // and lowers to the trap.
+// Ruling: Adamic.md#shapes.never-value-trap.
 func TestNeverReadOwnFunctionEdges(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source, read, what string }{
@@ -383,6 +387,7 @@ const neverReadTouchedDescribe = "function describe(node: N): string {\n\tif (no
 // TestNeverReadLiteralGetterAgreesWithNode holds it to Node. An open numeric enum parameter a switch
 // exhausts lowers with its default read held by lowering_enum_never.go's trap, not lowering_never_read.go's, and
 // TestNeverReadOpenEnumInRangeAgreesWithNode holds it to Node with each member.
+// Ruling: Adamic.md#shapes.never-value-trap.
 func TestNeverReadOwnFunctionPremises(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source, at string }{

@@ -242,6 +242,7 @@ console.log(two === undefined ? "none" : String(two.kind));
 // since tsc's or stops first at the census's binder check (TestOrOverloadNextStop), and today it stops at
 // the overload-result check (TestOrByPositionNextStop). The lie through a rest that does run is
 // TestOverloadRestCheckedElement's.
+// Ruling: Adamic.md#narrowing.overload-predicate-parameter.
 func TestOrOverloadLieStopsBeforeARun(test *testing.T) {
 	test.Parallel()
 	source := overloadRestNodes +
@@ -463,6 +464,7 @@ console.log(found === undefined ? "none" : found.a);
 // (Language's attack on 4df2fed1). With `this: void` on the overload only, or on the implementation
 // only, `first` still lands in the implementation's plain callback and is trusted. Counted by
 // Parameters() index, the first case ran off the implementation's end and the second met `n`.
+// Ruling: Adamic.md#narrowing.overload-predicate-parameter.
 func TestOverloadRestThisParameter(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source string }{

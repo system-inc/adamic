@@ -820,7 +820,7 @@ func (finder *cycleFinder) viewPairMembers(
 		nestedSource, nestedTarget := finder.lowering.concrete(
 			finder.lowering.checker.GetTypeOfSymbol(held),
 		), finder.lowering.concrete(finder.lowering.checker.GetTypeOfSymbol(field))
-		// A function-typed field is judged by the closures that can flow into it (rulings.md's
+		// A function-typed field is judged by the closures that can flow into it (Adamic.md's
 		// ClosureTargets entry), not by this guard, so a view with a method or callback field doesn't
 		// stop a graph program. Lower's exception: a field the view can write, typed so its source's
 		// field can't hold what the view writes, takes a closure no flow into the source's slot names.

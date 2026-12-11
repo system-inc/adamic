@@ -389,9 +389,9 @@ func (lowering *lowering) unitValues(subjectType *checker.Type) (map[string]bool
 }
 
 // holdsOpenNumericEnum is whether members, a union's flattened members, hold a numeric enum's whole
-// type. A numeric enum is open (rulings.md:216): any number can be stored in it, so it isn't a closed
-// set of values (Compiler's must on #wcva20f). A member literal, or a union of some of the members, is
-// closed, since every road from a number into an enum-literal tag slot is refused (rulings.md:220,
+// type. A numeric enum is open (Adamic.md#enums.open-numeric-enums): any number can be stored in it, so it isn't a
+// closed set of values (Compiler's must on #wcva20f). A member literal, or a union of some of the members, is
+// closed, since every road from a number into an enum-literal tag slot is refused (Adamic.md#enums.tag-layout-proof,
 // #w7w2asn), exactly as far as the open-enum tag walk trusts it (Language, Nov 5). tsc flattens a union
 // naming every member into the enum's own members, so an enum all of whose members are here is the open
 // type, also inside a wider union (Kind | "x"). An enum-literal number of an enum that isn't purely

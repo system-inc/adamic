@@ -30,6 +30,7 @@ func dispatchedViewProgram(text string, shout bool) string {
 // in adamic_retain, where Node prints 5 and loud (#3jj9dzg, CLI's J-qcmzfvd). The dispatched read is weighed as a
 // Property read is, and a getter answers its name, so it stops NotYet in the getter's words: a checked read looks
 // only at data slots (#zpzm9ta). Mutant: checkViewWidenedReads skipping dispatchedReads, and this lowers.
+// Ruling: Adamic.md#casts.view-checked-everywhere.
 func TestDispatchedReadOfAViewedValueStops(test *testing.T) {
 	test.Parallel()
 	_, lowerSourceAsError := lowerSourceAs(test, dispatchedViewProgram("5", true), ".ts")
@@ -63,6 +64,7 @@ func TestUndispatchedTwinOfAViewedValueIsChecked(test *testing.T) {
 
 // The control: with no view in the program, the same getter dispatch lowers and agrees with Node, so the
 // weighing touches only a read a view's value may reach (#3jj9dzg).
+// Ruling: Adamic.md#casts.view-checked-everywhere.
 func TestDispatchedReadWithoutAViewAgrees(test *testing.T) {
 	test.Parallel()
 	source := "interface HasText { readonly text: string; }\n" +

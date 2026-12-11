@@ -15,6 +15,7 @@ import (
 // reason is a word of its stop, so a row that stops for some other reason goes red too. Mutant: the
 // generator arm of expression.go's call taken out; five value-road rows go red, two of them on
 // checkGeneratorRoads' compiler bug, and none of the five compiles.
+// Ruling: Adamic.md#concurrency.unbuilt-generator-functions.
 func TestGeneratorFormsThisSliceDoesntLowerAreNotYet(test *testing.T) {
 	test.Parallel()
 	// TReturn is undefined, not void: a value road of a Generator<T, void> is refused earlier by the
@@ -266,6 +267,7 @@ func TestGeneratorRoadsBackstopFailsOnAStoredGenerator(test *testing.T) {
 // adamic/no-void-read as before. Mutant: generatorStepped's call taken out of refuseVoidContainerRead;
 // both spread rows read Refused (as a spread). Taken out of refuseVoidWidening; the Array.from row
 // reads Refused (seen as any).
+// Ruling: Adamic.md#library.void-generator-spread.
 func TestGeneratorVoidReturnIsNeverReadBySpreadOrArrayFrom(test *testing.T) {
 	test.Parallel()
 	const plain = "function* numbers(limit: number) { for (let index = 0; index < limit; index++) { yield index; } }\n"

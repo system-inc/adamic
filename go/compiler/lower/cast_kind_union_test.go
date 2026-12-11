@@ -443,7 +443,8 @@ console.log('marking');
 mark(method);
 console.log(String(method.count));
 `,
-			"stage 0 can't lower a callable field retag read through a checked view, which needs a check at the call (rulings.md:27) yet",
+			"stage 0 can't lower a callable field retag read through a checked view, which needs a check at the call " +
+				"(Adamic.md#casts.view-callable-read) yet",
 		},
 		{"a getter-backed tag", kindUnionModel +
 			`function target(node: Node): Expression { return (node as PropertyAccessExpression | ElementAccessExpression).expression; }

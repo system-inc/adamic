@@ -88,6 +88,7 @@ func numericEnumNeverPathPinned(test *testing.T, name string) {
 	}
 }
 
+// Ruling: Adamic.md#enums.member-tag-narrowing.
 func TestNumericEnumNeverPinned(test *testing.T) {
 	test.Parallel()
 	path, absolutePathError := filepath.Abs(filepath.Join(repository, "go/tests/oracle/testdata/enums_open_never.a"))

@@ -355,6 +355,7 @@ func TestCallTargetReadersNative(test *testing.T) {
 	checkCallTargetReaders(test, "go/compiler/native")
 }
 
+// Ruling: Adamic.md#functions.bind-parameter-count.
 func TestCallTargetReadersLower(test *testing.T) {
 	test.Parallel()
 	checkCallTargetReaders(test, "go/compiler/lower")

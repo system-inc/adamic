@@ -11,6 +11,7 @@ import (
 // each use that observes it keeps it with no check, and each use that needs the number takes the check whose
 // words name the hatch. Main stopped every row at lowering ("?. to a number, which would be number |
 // undefined"). The programs are the oracle's, which holds each to Node (go/tests/oracle/optional_scalar_test.go).
+// Ruling: Adamic.md#nullability.optional-chain-maybe.
 func TestOptionalScalarReadLowers(test *testing.T) {
 	test.Parallel()
 	const absent = "a ?. read whose receiver the checker calls present was absent, through a non-null or definite-assignment assertion"

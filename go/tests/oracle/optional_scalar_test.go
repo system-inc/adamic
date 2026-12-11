@@ -21,6 +21,7 @@ import (
 // placeholder's words (s2). Mutants (testdata/optional_scalar/mutants.md): the read made plain, the check dropped, the
 // ?. not counted as a presence test, every read through the placeholder counted as one, the bitwise conversion
 // dropped, and a switch over a number pair the checker calls a number refused.
+// Ruling: Adamic.md#nullability.optional-chain-maybe.
 func TestOptionalScalarRead(test *testing.T) {
 	test.Parallel()
 	const absent = "a ?. read whose receiver the checker calls present was absent, through a non-null or definite-assignment assertion: node.parent?.kind"

@@ -8,6 +8,10 @@ import (
 	"github.com/system-inc/adamic/go/compiler/ir"
 )
 
+// Ruling: Adamic.md#casts.primitive-downcast.
+// Ruling: Adamic.md#casts.unchecked-cast-forms.
+// Ruling: Adamic.md#casts.object-union-discriminants.
+// Ruling: Adamic.md#casts.a-file-checked-downcast.
 func TestUncheckableCastsStayRefused(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source string }{
@@ -98,9 +102,9 @@ func TestUncheckableCastsStayRefused(test *testing.T) {
 }
 
 // A .ts cast whose only failure is an optional field the source lacks crosses on a checked view of the target
-// (rulings.md:74 built for the cast site, #zkp356b): rule 3300 records the view, and every read of the absent field
-// is checked there. Both shapes were refusals before: a structural source hiding the field, and a union member that
-// lacks it. In .a each stays refused, as every downcast whose checks no proof erases is.
+// (Adamic.md#shapes.optional-widening-end-state built for the cast site, #zkp356b): rule 3300 records the view, and
+// every read of the absent field is checked there. Both shapes were refusals before: a structural source hiding the
+// field, and a union member that lacks it. In .a each stays refused, as every downcast whose checks no proof erases is.
 func TestOptionalOnlyCastsCrossOnTheirView(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source string }{
@@ -127,6 +131,7 @@ func TestOptionalOnlyCastsCrossOnTheirView(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#casts.flow-proven-cast-erased.
 func TestCheckedCastProofAndElision(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct {

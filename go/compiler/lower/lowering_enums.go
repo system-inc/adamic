@@ -71,13 +71,13 @@ func (lowering *lowering) tagHoldsAnyNumber(proven *checker.Type) bool {
 
 // openEnumSlot is whether a slot of this type takes any number. Its enum part is its numeric members, counted at
 // the slot's own level: an object, a string or a boolean beside them is no part of it, so tsc's
-// `CompilerOptions | BuilderFileEmit` (builder.ts:788) takes any number as the enum alone does (rulings.md:243,
-// Adamic's ruling on #snypn8c, c2). It's open only when that part is every member of one numeric enum, with no
-// other numeric literal beside it, and that enum has more than one member. A one-member enum's member is its
-// enum's whole type to the checker, and tsc lets a number into it, but the slot promises the member's one value,
-// and a tag test over it trusts that promise: `{ kind: n }` typed First, whose kind is One.A, held Two.B's value
-// past isSecond's proof (Language's q02 and q05 on #x2cjvy9, Adamic's ruling). So that slot, a member, a strict
-// subset, and a whole enum beside another enum's lone member are literal slots, and an unproven number into one
+// `CompilerOptions | BuilderFileEmit` (builder.ts:788) takes any number as the enum alone does
+// (Adamic.md#enums.open-numeric-enums, Adamic's ruling on #snypn8c, c2). It's open only when that part is every member
+// of one numeric enum, with no other numeric literal beside it, and that enum has more than one member. A one-member
+// enum's member is its enum's whole type to the checker, and tsc lets a number into it, but the slot promises the
+// member's one value, and a tag test over it trusts that promise: `{ kind: n }` typed First, whose kind is One.A, held
+// Two.B's value past isSecond's proof (Language's q02 and q05 on #x2cjvy9, Adamic's ruling). So that slot, a member, a
+// strict subset, and a whole enum beside another enum's lone member are literal slots, and an unproven number into one
 // is refused as any member literal's is (adamic/enum-literal).
 func (lowering *lowering) openEnumSlot(slot *checker.Type) bool {
 	part := enumPart(flattenedMembers(lowering.checker.GetNonNullableType(slot)))
@@ -341,8 +341,8 @@ func (lowering *lowering) enumObjectBuilt(declaration *ast.Node) (bool, error) {
 // constEnumReached reports whether the program reaches a const enum's object as a value. Node builds
 // every const enum's object, and Lower builds one exactly where it can be observed: the same
 // ObjectLiteral an ordinary enum gets, with member reads still inlined. Nothing reached keeps
-// rulings.md:218, no object and no binding (Adamic's ruling on #52zja36, Nov 6, gated on reach alone,
-// since 0.1's options are fixed in load.go and have no preserveConstEnums).
+// Adamic.md#enums.const-enum-object, no object and no binding (Adamic's ruling on #52zja36, Nov 6, gated on reach
+// alone, since 0.1's options are fixed in load.go and have no preserveConstEnums).
 func (lowering *lowering) constEnumReached(declaration *ast.Node) (bool, error) {
 	// One declared inside a function or a block (#xpjcdpf) is no namespace's export, and tsc refuses
 	// every other value use of it, so nothing reaches it; an object there would be made each time its
@@ -627,8 +627,8 @@ var enumTagSwingSites *enumTagSwingRecord
 
 func (lowering *lowering) enumRefusal(node *ast.Node) error {
 	if declared, observed, hazard, unproven := lowering.enumTagUnproven(node); unproven {
-		// The swing (rulings.md:258 as amended for .ts, Adamic's ruling of Nov 25 on #x2cjvy9): in .ts,
-		// a refinement the walk can't prove is read through each narrowed object member's checked view,
+		// The swing (Adamic.md#enums.tag-layout-proof as amended for .ts, Adamic's ruling of Nov 25 on #x2cjvy9): in
+		// .ts, a refinement the walk can't prove is read through each narrowed object member's checked view,
 		// as an open-enum predicate's true branch is (#k1t2wp9), so a lying layout stops loudly at its
 		// read or write instead of being refused at compile time. .a refuses as before.
 		if file := lowering.program.FileName(ast.GetSourceFileOfNode(node)); !strings.HasSuffix(file, ".a") {

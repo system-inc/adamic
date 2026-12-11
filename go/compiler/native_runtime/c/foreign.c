@@ -1,4 +1,4 @@
-// foreign.c: values another runtime made, held by Adamic (adamic.h, documentation/apple.md).
+// foreign.c: values another runtime made, held by Adamic (adamic.h, go/internal/apple/README.md).
 
 #include "adamic.h"
 

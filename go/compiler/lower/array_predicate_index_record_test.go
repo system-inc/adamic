@@ -11,8 +11,8 @@ import (
 	"github.com/system-inc/adamic/go/compiler/load"
 )
 
-// jsonRecovery is tsc's JSON value and record, as stage3's adaptation 52 publishes them, the arm rulings.md:260's
-// amendment (Nov 26, @system_adamic on #gcec0bx) admits by its index.
+// jsonRecovery is tsc's JSON value and record, as stage3's adaptation 52 publishes them, the arm
+// Adamic.md#enums.array-is-array-axiom's amendment (Nov 26, @system_adamic on #gcec0bx) admits by its index.
 const jsonRecovery = "type AdamicJsonRecoveryValue = string | number | boolean | null | AdamicJsonRecoveryValue[] | AdamicJsonRecoveryObject;\ninterface AdamicJsonRecoveryObject { [key: string]: AdamicJsonRecoveryValue }\n"
 
 // isArrayArgument is where a source's last Array.isArray call takes its argument, by line and column, the place
@@ -41,6 +41,7 @@ func isArrayArgument(source string) string {
 // Mutants (array_predicate_index_record.mutants.md): M1, condition 2 dropped, every index value admitted, turns
 // unknown-value, callable-value and length-value red, each lowering past isArray. M5, the Function test dropped, turns
 // length-value red.
+// Ruling: Adamic.md#enums.array-is-array-axiom.
 func TestArrayPredicateIndexArmRefusals(test *testing.T) {
 	test.Parallel()
 	for _, row := range []struct{ name, source, node string }{
@@ -101,6 +102,7 @@ func TestArrayPredicateIndexArmRefusals(test *testing.T) {
 // Mutants: M1, condition 2 dropped, turns open red on Bag, Loosely, Calls, Unknowns and Lengths; M4, condition 1
 // relaxed to any one index signature, turns open red on Numbered, NumberOnly, Pattern and Sym; M5, the Function test
 // dropped, turns open red on Lengths; M6, condition 3 dropped, turns closed-world-string-index red on all three.
+// Ruling: Adamic.md#enums.array-is-array-axiom.
 func TestArrayPredicateIndexArmValueType(test *testing.T) {
 	test.Parallel()
 	const declarations = jsonRecovery + `interface Bag<V> { [key: string]: V }
@@ -177,6 +179,7 @@ interface Lettered { [key: string]: { a: string } }
 // An index arm whose value is an object no function is assignable to is in the domain, both ways, as Node answers:
 // Lettered's { a: string } passes condition 2, so isArray decides `Lettered | string[]` (Diagnostics' ruling on
 // #gcec0bx). M5 leaves it green; M1 does too, since it only admits more.
+// Ruling: Adamic.md#enums.array-is-array-axiom.
 func TestArrayPredicateIndexArmObjectValueAgrees(test *testing.T) {
 	test.Parallel()
 	lowersAndAgreesWithNode(
@@ -193,6 +196,7 @@ func TestArrayPredicateIndexArmObjectValueAgrees(test *testing.T) {
 // NumberOnly's declaration (1:21, "... numeric, symbol, patterned or callable dictionary storage", measured,
 // J-j9pbsdc), before any isArray. The row asks only that it stops, logging where, so it can't prove condition 1;
 // TestArrayPredicateIndexArmValueType's declaration rows are condition 1's proof, which M4 turns red.
+// Ruling: Adamic.md#enums.array-is-array-axiom.
 func TestArrayPredicateIndexArmKeyRefusals(test *testing.T) {
 	test.Parallel()
 	for _, row := range []struct{ name, source, node string }{
@@ -235,6 +239,7 @@ func TestArrayPredicateIndexArmKeyRefusals(test *testing.T) {
 // #gcec0bx).
 //
 // Mutant (M7): the record narrowing skipping every other object-held or record-held member. Both rows go red.
+// Ruling: Adamic.md#enums.array-is-array-axiom.
 func TestArrayPredicateIndexArmRecordNarrowingStops(test *testing.T) {
 	test.Parallel()
 	for _, row := range []struct{ name, source string }{
@@ -273,6 +278,7 @@ func TestArrayPredicateIndexArmRecordNarrowingStops(test *testing.T) {
 // own words, at its argument. Node prints false for the record it's handed.
 //
 // Mutant (M3): the index arm not recorded in arrayArmSites. The program lowers past isArray and this goes red.
+// Ruling: Adamic.md#enums.array-is-array-axiom.
 func TestArrayPredicateIndexArmViewStops(test *testing.T) {
 	test.Parallel()
 	source := jsonRecovery + `type Named = { readonly name: string };

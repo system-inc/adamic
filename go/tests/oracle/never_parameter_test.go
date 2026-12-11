@@ -14,7 +14,8 @@ func TestNeverParameterRuling(test *testing.T) {
 	test.Parallel()
 	const storage = "a value of type never, never (no value has it)"
 	const abi = "an override with a different native representation for parameter"
-	const condition = "a call whose argument for a never parameter isn't a rulings.md:76 never read"
+	const condition = "a call whose argument for a never parameter isn't an Adamic.md#shapes.never-value-trap never " +
+		"read"
 	const variance = "adamic/contravariant-override"
 	const bivariant = "tsc relates a method's parameters both ways"
 	for _, pin := range []struct {

@@ -220,7 +220,7 @@ func TestNodeWatchInheritedOnMutant(test *testing.T) {
 // overload, whose listener takes ...args: any[] (events.d.ts:878), and never lowers: it stops at the
 // listener, through whichever rule meets it first on the way there, the any relation's argument-site
 // NotYet, the nominal-class refusal or the method relation's parameter refusal. So the any never
-// hands the program a value (host-any.md's Modelled entry). A listener the Error can be picks the
+// hands the program a value (host_any_audit.md's Modelled entry). A listener the Error can be picks the
 // typed overload instead. Mutant: those three stops skipped together lets each of these lower.
 func TestNodeWatchErrorListenerOnTheAnyOverloadIsRefused(test *testing.T) {
 	test.Parallel()

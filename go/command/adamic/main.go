@@ -7,7 +7,7 @@
 //	adamic worker <entry.a> --out <dir>    generate a Cloudflare Worker
 //	adamic build <file.a|file.ts> -o <out>  compile it to a native binary
 //	adamic upgrade [<version>]              install the latest release, or that one, beside this and move the link
-//	adamic --help | -h                      print the usage
+//	adamic --help | -h                      print the usage and the reference: exit codes, environment, tools
 //	adamic --version                        name the commit, the Go and the clang a bug report needs
 //
 // build --count makes a binary that counts its allocations, frees, retains and releases and writes
@@ -95,7 +95,7 @@ func run(commandLine []string) (code int) {
 	}
 	switch {
 	case len(arguments) == 1 && (arguments[0] == "--help" || arguments[0] == "-h"):
-		if _, writeError := fmt.Println(usage); writeError != nil {
+		if _, writeError := fmt.Println(usage + "\n\n" + reference); writeError != nil {
 			return writeFailed("the usage", writeError)
 		}
 		return 0

@@ -308,7 +308,8 @@ func (lowering *lowering) judgeCheckedViewReads(only func(ir.Property) bool) err
 			if ownFamily == "callable" {
 				refused = &NotYet{Where: where, What: "a callable field " +
 					field +
-					" read through a checked view, which needs a check at the call (rulings.md:27)"}
+					" read through a checked view, which needs a check at the call " +
+					"(Adamic.md#casts.view-callable-read)"}
 				return false
 			}
 			// A field whose own contract is a class instance asks the read to check the value's class, which

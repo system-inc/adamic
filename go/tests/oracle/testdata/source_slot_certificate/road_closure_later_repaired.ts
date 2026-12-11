@@ -1,4 +1,4 @@
-// A closure reads raw's slot after the view's write, at the type raw declares. A ruled negative witness (#2msw6t8, rulings.md:17): road_closure_later_repaired.ts writes through raw, with no downcast, and agrees with Node.
+// A closure reads raw's slot after the view's write, at the type raw declares. A ruled negative witness (#2msw6t8, Adamic.md#casts.a-file-checked-downcast): road_closure_later_repaired.ts writes through raw, with no downcast, and agrees with Node.
 interface Base {
     readonly kind: 'box' | 'other';
 }

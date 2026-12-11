@@ -9,8 +9,8 @@ import (
 
 // An object's layout holds a slot for an optional field its factory writes, on any path, inside the
 // construction window: from the allocation until the object first escapes (Adamic's ruling on #w8nanzw,
-// rulings.md:78 applied). The window is this package's escape walk, never a second one: the object
-// escapes where the walk says whoever is outside may hold it, stored in a global or a captured
+// Adamic.md#shapes.factory-unwritten-fields applied). The window is this package's escape walk, never a second one: the
+// object escapes where the walk says whoever is outside may hold it, stored in a global or a captured
 // variable, into anything escaped, thrown, or handed to a call. A function leaving by a return closes
 // the window too, since its caller holds what it made from then on. A write after the window never adds
 // a slot.

@@ -17,8 +17,8 @@ import (
 //  1. A value that reaches S with no hatch was built at a type with a literal kind in K(S), so its kind
 //     names its layout.
 //  2. A value that reaches S through a hatch, a cast or a predicate, is a checked view in .ts, and stays
-//     one through locals, parameters, fields, returns and containers (rulings.md:18), the kind narrowing
-//     included. In .a such a carry is refused unproven.
+//     one through locals, parameters, fields, returns and containers (Adamic.md#casts.untagged-interface-view), the
+//     kind narrowing included. In .a such a carry is refused unproven.
 //
 // With the hazard lifted, every road a lie took stopped at its read with exit 70 on both backends (job
 // J-4hrkxyf). K(S) is read off the program's own files: the prelude, the library and declaration files
@@ -35,9 +35,9 @@ import (
 //     and a decodeJson<T> call builds a T whose kind its text chooses.
 //
 // Two builds are hatches, and add nothing (Adamic's ruling on #8eewz2n, Nov 18): a function constructor's
-// new is born as a checked view, as a cast's value is in .ts (rulings.md:18), so every read through it stays
-// checked, kind included. tsc builds every node this way (utilities.ts's Node, Token and Identifier, each
-// `function Node(this: Mutable<Node>, kind, ...)`, newed by baseNodeFactory.ts through the allocator).
+// new is born as a checked view, as a cast's value is in .ts (Adamic.md#casts.untagged-interface-view), so every read
+// through it stays checked, kind included. tsc builds every node this way (utilities.ts's Node, Token and Identifier,
+// each `function Node(this: Mutable<Node>, kind, ...)`, newed by baseNodeFactory.ts through the allocator).
 //
 //   - A write through the this of a function declaration whose this is a declared parameter, when every use
 //     of that function is a new callee or the operand of a cast to any (closedKindNewOnlyFunctions). Lowering

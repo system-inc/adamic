@@ -22,6 +22,7 @@ func init() {
 	}{"go/tests/oracle/testdata/debugger_fail.a", true, false})
 }
 
+// Ruling: Adamic.md#control.debugger.
 func TestDebuggerNativeEmitsNothing(test *testing.T) {
 	test.Parallel()
 	source, readError := os.ReadFile(filepath.Join(repository, "go/tests/oracle/testdata/debugger_fail.a"))

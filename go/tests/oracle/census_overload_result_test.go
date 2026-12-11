@@ -37,6 +37,7 @@ func TestCensusAppendResultProof(test *testing.T) {
 
 // The original lying program is held to Node's observation; both Adamic
 // backends are independently held to the ruled loud stop, including its text.
+// Ruling: Adamic.md#classes.narrow-overload-result.
 func TestCensusOverloadResultStop(test *testing.T) {
 	test.Parallel()
 	path, absolutePathError := filepath.Abs(filepath.Join(repository, "go/tests/oracle/testdata/census_overload_lie.a"))

@@ -8,6 +8,7 @@ import (
 	"testing"
 )
 
+// Ruling: Adamic.md#modules.node-without-inspector.
 func TestInspectorBareLetInitializationAgrees(test *testing.T) {
 	test.Parallel()
 	path, absolutePathError := filepath.Abs(filepath.Join(repository, "go/tests/oracle/testdata/inspector_bare_let.a"))

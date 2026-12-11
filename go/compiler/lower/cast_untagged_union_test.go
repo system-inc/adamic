@@ -9,11 +9,11 @@ import (
 )
 
 // A cast from a union of plain objects no literal tag tells apart, to one member or narrower (#axqgdck,
-// untaggedUnionArm), lowers in .ts to a checked view of the target with no test at the cast (rulings.md:18):
-// no CheckedCast, and its view marked untagged. A source holding undefined beside two or more such members
-// takes absentArm's presence check first, whose message is the only cast message. tsc's shapes: a member of
-// PackageJsonInfo | MissingPackageJsonInfo, Node out of FileReference | Node, and an Identifier out of
-// Declaration | Expression, whose kind is open on both. A union target (union target (a), #b5w3ycg) is a view of
+// untaggedUnionArm), lowers in .ts to a checked view of the target with no test at the cast
+// (Adamic.md#casts.untagged-interface-view): no CheckedCast, and its view marked untagged. A source holding undefined
+// beside two or more such members takes absentArm's presence check first, whose message is the only cast message. tsc's
+// shapes: a member of PackageJsonInfo | MissingPackageJsonInfo, Node out of FileReference | Node, and an Identifier out
+// of Declaration | Expression, whose kind is open on both. A union target (union target (a), #b5w3ycg) is a view of
 // the union read through the fields every target member declares in one representation: two members of three,
 // and tsc's objectFlags read through ObjectType | UnionType (utilities.ts:8280). Mutants: untaggedUnionArm returning
 // false reds every row; its gate held to one target again reds the two union-target rows alone.
@@ -125,7 +125,7 @@ func TestUntaggedUnionCastLowers(test *testing.T) {
 
 // What the arm leaves to the stops it found, each by its own words since the cast causes (#b5w3ycg): a member
 // that isn't a plain object (a primitive, a class instance, a dictionary), a sub-union target, and a union a tag
-// does tell apart, whose payload refinement stays refused (rulings.md, the object-union member entry). A union
+// does tell apart, whose payload refinement stays refused (Adamic.md, the object-union member entry). A union
 // whose tags collide (duplicate enum aliases, mixed tag representations) stays refused too, pinned by
 // TestUncheckableCastsStayRefused. In .a the arm's cast is refused as every downcast whose checks no proof
 // erases. tsc refuses a sideways cast whose types don't overlap itself (TS2352), so no row holds one. A row
@@ -333,8 +333,8 @@ func TestUntaggedUnionCastTestsItsTag(test *testing.T) {
 	}
 }
 
-// A lie of another kind fails at the cast, with row 9's message (documentation/rulings.md:9): a Block holds the
-// argumentCount the view reads, as a number, so only the tag test tells it isn't a CallExpression, and native
+// A lie of another kind fails at the cast, with row 9's message (Adamic.md#casts.union-member-downcast): a Block holds
+// the argumentCount the view reads, as a number, so only the tag test tells it isn't a CallExpression, and native
 // stops before printing where Node prints 3. Mutant: untaggedUnionCast returning the view with no CheckedCast
 // around it, and native reads the Block's argumentCount through the view and exits 0.
 func TestUntaggedUnionCastFailsAnotherKind(test *testing.T) {

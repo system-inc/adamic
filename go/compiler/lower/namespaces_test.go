@@ -7,6 +7,7 @@ import (
 	"testing"
 )
 
+// Ruling: Adamic.md#namespaces.unbuilt-forms.
 func TestNamespaceLimitsStayLoud(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source, reason string }{
@@ -126,6 +127,7 @@ func TestNamespaceLimitsStayLoud(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#namespaces.function-using-this.
 func TestNamespaceReceiverRefusal(test *testing.T) {
 	test.Parallel()
 	_, lowerSourceError := lowerSource(
@@ -204,6 +206,7 @@ func TestNamespaceReturnedAssignmentLimits(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#namespaces.premature-read.
 func TestNamespaceInitializationReachability(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{"direct", "helper", "cycle"} {
@@ -241,6 +244,7 @@ func TestNamespaceClosedCallGraphEdges(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#library.never-keyed-maps.
 func TestEmptyNeverMapCannotGainWritableInhabitants(test *testing.T) {
 	test.Parallel()
 	_, lowerSourceError := lowerSource(

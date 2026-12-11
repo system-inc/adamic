@@ -13,8 +13,8 @@ import (
 )
 
 // The walk of enum_tag_walk.go takes a direct call to an exact kind predicate as the comparison its
-// body makes (#00rd54t, Adamic's ruling, Nov 3, extending rulings.md:213), judged like that comparison
-// and only where the checker's narrowing at the call is the comparison's own. Each refinement here
+// body makes (#00rd54t, Adamic's ruling, Nov 3, extending Adamic.md#enums.exact-kind-predicate), judged like that
+// comparison and only where the checker's narrowing at the call is the comparison's own. Each refinement here
 // needs the walk: F is a one-member enum, so A's flag is an open enum tag B lacks, and the union N
 // has a hazard; kind tells A and B apart, so a comparison of kind is proven.
 const kindPredicateTypes = `enum K { A = 1, B = 2 }
@@ -30,6 +30,7 @@ const kindPredicateRefusal = "an object refinement using an open numeric enum as
 // natively, on the side each read sits: true, false by `!`, by an early return, by `?:`, and by a
 // comparison with a boolean literal. Mutant: kindPredicateStep refusing every call, so each goes back
 // to the open-enum refusal (TestKindPredicateWalkRefusals' controls hold the refusal's own words).
+// Ruling: Adamic.md#enums.exact-kind-predicate.
 func TestKindPredicateCallIsItsComparison(test *testing.T) {
 	test.Parallel()
 	const isA = "function isA(n: N): n is A { return n.kind === K.A; }\n"
@@ -100,6 +101,7 @@ func TestKindPredicateCallIsItsComparison(test *testing.T) {
 // refuses the call over that tag ("membership over an open tag domain") before the walk's model is
 // asked, so the model is unreached there and fails closed; the pin moves to agreement when it lifts. The
 // check is kept on the false side only where it's read (#39wtqdj), so both functions read n.kind there.
+// Ruling: Adamic.md#enums.exact-kind-predicate.
 func TestKindPredicateMatchesTheWrittenComparison(test *testing.T) {
 	test.Parallel()
 	const unionTag = `enum K { A = 1, B = 2, C = 3 }
@@ -174,6 +176,7 @@ type N = A | B;
 // commit: condition 2's identity check dropped (the lying T and the twin layouts lower), and the
 // hazard check skipped on the predicate path only (the shared value and the wide kind lower). A
 // let arrow and a method are predicate values, so R-T80 refuses them first, as indirect calls.
+// Ruling: Adamic.md#enums.exact-kind-predicate.
 func TestKindPredicateWalkRefusals(test *testing.T) {
 	test.Parallel()
 	const show = "function show(n: N): string { return isA(n) ? `a ${n.a}` : 'b'; }\nconsole.log(show({ kind: K.A, flag: F.X, a: 1 }));\n"
@@ -327,6 +330,7 @@ func TestKindPredicateWalkRefusals(test *testing.T) {
 // declaration, so they count; a call through a namespace import is a property access and doesn't, so
 // its refinement is the walk's to refuse, and in .ts the swing reads it through the checked view at
 // that site instead (enumTagSwingSites).
+// Ruling: Adamic.md#enums.exact-kind-predicate.
 func TestKindPredicateThroughModules(test *testing.T) {
 	test.Parallel()
 	library := kindPredicateTypes +

@@ -9,6 +9,7 @@ import (
 	"github.com/system-inc/adamic/go/compiler/load"
 )
 
+// Ruling: Adamic.md#classes.readonly-not-frozen.
 func TestClassFeaturesPrivateChecker(test *testing.T) {
 	test.Parallel()
 	path := filepath.Join(test.TempDir(), "main.a")
@@ -33,6 +34,7 @@ func TestClassFeaturesPrivateStorage(test *testing.T) {
 	lowersAndAgreesWithNode(test, string(source))
 }
 
+// Ruling: Adamic.md#classes.unsafe-accessor-pairs.
 func TestClassFeaturesAccessorRefusals(test *testing.T) {
 	test.Parallel()
 	for _, source := range []string{
@@ -57,6 +59,7 @@ func TestClassFeaturesStaticDeclarationsExecute(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#classes.static-members.
 func TestClassFeaturesStaticSoundness(test *testing.T) {
 	test.Parallel()
 	for _, source := range []string{
@@ -97,6 +100,7 @@ func TestClassFeaturesAccessorCaptureCycle(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#classes.unsafe-accessor-pairs.
 func TestClassFeaturesNarrowedAccessor(test *testing.T) {
 	test.Parallel()
 	_, lowerSourceError := lowerSource(

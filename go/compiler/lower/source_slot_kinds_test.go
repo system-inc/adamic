@@ -75,6 +75,7 @@ var sourceSlotKindClasses = map[string]struct{ class, why string }{
 // certifySourceSlots does: a named kind is in sourceSlotNamedKinds, a stopped one isn't and names its
 // field by Name, so the walk's fail-closed guard reaches it. No operand hides behind a pointer, which the
 // walk doesn't follow. Mutant: a kind taken out of the table, and this goes red naming it.
+// Ruling: Adamic.md#shapes.view-field-write.
 func TestEveryNamedReadIsClassedForSourceSlots(test *testing.T) {
 	test.Parallel()
 	// Reads: go/compiler/ir/*.go

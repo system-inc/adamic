@@ -12,14 +12,14 @@ import (
 // own index entry keeps `subjectType` as it is. Two more keep it, each failing closed to today's stop:
 //   - A brand over anything but an array (a Map, an object): lowering_phantom_array_presence.go refuses the
 //     presence observations of array brands only, and a brand is phantom only while those are refused
-//     (rulings.md:31).
+//     (Adamic.md#casts.array-brand-presence).
 //   - A brand whose type arguments aren't its base's, as tsc's SortedArray<T> extends Array<T>'s are.
 //     Lowering reads an array's elements off its type arguments in many places (a reference's
 //     GetTypeArguments, behind an ObjectFlagsReference test), and those read the brand's own: a
 //     `NumberBrand extends Array<number>` has none, and a `PairBrand<T> extends Array<[T, T]>` has T
 //     where the base has [T, T]. A brand whose arguments are its base's reads the same there as its base.
 //   - A brand with a member typed void: such a program fails closed under the void-container rule
-//     (rulings.md, Oct 29), so it doesn't gain its base's layout here. The cast is erased all the same.
+//     (Adamic.md, Oct 29), so it doesn't gain its base's layout here. The cast is erased all the same.
 func (lowering *lowering) unbranded(subjectType *checker.Type) *checker.Type {
 	base := subjectType
 	for {

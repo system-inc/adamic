@@ -46,6 +46,8 @@ func TestInspectorDoomedSourceWitnessMatchesNode(test *testing.T) {
 		test.Fatalf("committed Node witness: %s: %#v", why, got)
 	}
 }
+
+// Ruling: Adamic.md#modules.node-without-inspector.
 func TestInspectorDoomedRequiresThrowBeforeTrap(test *testing.T) {
 	test.Parallel()
 	program, loweredError := lowered(test, filepath.Join(repository, inspectorDoomedFixture))
@@ -71,6 +73,8 @@ func TestInspectorDoomedRequiresThrowBeforeTrap(test *testing.T) {
 		}
 	}
 }
+
+// Ruling: Adamic.md#modules.node-without-inspector.
 func TestInspectorDoomedBrokenAxiomStopsLoudly(test *testing.T) {
 	test.Parallel()
 	program, loweredError := lowered(test, filepath.Join(repository, inspectorDoomedFixture))
@@ -97,6 +101,8 @@ func TestInspectorDoomedBrokenAxiomStopsLoudly(test *testing.T) {
 	}
 	test.Log("broken inspector axiom: trap exit=70 stdout=empty")
 }
+
+// Ruling: Adamic.md#modules.node-without-inspector.
 func TestInspectorDoomedReadBehavior(test *testing.T) {
 	test.Parallel()
 	dropped := os.Getenv("ADAMIC_INSPECTOR_READ_DROPPED") == "1"

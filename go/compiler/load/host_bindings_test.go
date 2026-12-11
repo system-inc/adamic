@@ -20,18 +20,19 @@ var hostBindingHeadings = []string{
 	"Ruling",
 }
 
-// The host-binding table is an axiom under Language's audit (#00qn5az): documentation/axioms/host-bindings.md's
+// The host-binding table is an axiom under Language's audit (#00qn5az): go/compiler/load/host_bindings_audit.md's
 // Rows section and host_bindings.json say the same rows, cell for cell, both ways, and every row names
 // the ruling or task that made it. A row is its name in its declaration's file, so core.ts's process and
 // tracing.ts's are two rows of the audit. Mutant (b), go/tests/oracle/testdata/host_bindings/mutants.md:
 // a row's ruling dropped from the JSON goes red here.
+// Ruling: Adamic.md#modules.host-bindings.
 func TestHostBindingsAudit(test *testing.T) {
 	test.Parallel()
 	rows, hostBindingsError := HostBindings()
 	if hostBindingsError != nil {
 		test.Fatal(hostBindingsError)
 	}
-	audited, hostBindingsAuditedError := hostBindingsAudited("../../../documentation/axioms/host-bindings.md")
+	audited, hostBindingsAuditedError := hostBindingsAudited("../../../go/compiler/load/host_bindings_audit.md")
 	if hostBindingsAuditedError != nil {
 		test.Fatal(hostBindingsAuditedError)
 	}

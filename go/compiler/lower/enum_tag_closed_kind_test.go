@@ -166,8 +166,8 @@ func TestClosedKindDomains(test *testing.T) {
 // container and a field too (Language's k01 and k02 on #x2cjvy9, which lowered at 53c2277e and stopped where
 // Node ran on). decodeJson<Expr> builds an Expr whose kind its text holds, and keeps Expr open the same way.
 // Each build reaches Node too, so in .a isBlock itself is refused at the predicate, over Node, under
-// rulings.md:142 as amended (#tvw1zkp), before the walk is asked. Mutant m6 (the permissive instantiation
-// skipped) closes Node and Expr, and the generic rows lower.
+// Adamic.md#narrowing.proven-predicates as amended (#tvw1zkp), before the walk is asked. Mutant m6 (the permissive
+// instantiation skipped) closes Node and Expr, and the generic rows lower.
 func TestClosedKindGenericAndDecodedBuildsStayOpen(test *testing.T) {
 	test.Parallel()
 	const types = "import { decodeJson } from 'adamic';\nenum Kind { Block = 1, Text = 2, Call = 3 }\ninterface Node { readonly kind: Kind }\ninterface Block extends Node { readonly kind: Kind.Block; readonly count: number }\ninterface Expr extends Node { readonly text: string }\nfunction isBlock(node: Node): node is Block { return node.kind === Kind.Block; }\nfunction show(body: Block | Expr): string { return isBlock(body) ? String(body.count) : body.text; }\nconst block: Block = { kind: Kind.Block, count: 2 };\nconsole.log(show(block));\n"
@@ -187,8 +187,9 @@ func TestClosedKindGenericAndDecodedBuildsStayOpen(test *testing.T) {
 			test.Parallel()
 			if _, lowerSourceAsError := lowerSourceAs(test, types+probe.source, ".a"); lowerSourceAsError == nil ||
 				!strings.Contains(lowerSourceAsError.Error(), "over Node") ||
-				!strings.Contains(lowerSourceAsError.Error(), "(rulings.md:142)") {
-				test.Fatalf("want isBlock refused over Node under rulings.md:142, got %v", lowerSourceAsError)
+				!strings.Contains(lowerSourceAsError.Error(), "(Adamic.md#narrowing.proven-predicates)") {
+				test.Fatalf("want isBlock refused over Node under Adamic.md#narrowing.proven-predicates, got "+
+					"%v", lowerSourceAsError)
 			}
 		})
 	}
@@ -201,8 +202,8 @@ func TestClosedKindGenericAndDecodedBuildsStayOpen(test *testing.T) {
 // was built at, anonymous ones included, so Expr stays open and isBlock's narrowing over Block | Expr stays
 // refused, in .a and .ts alike, as Adamic asked on #x2cjvy9 (Nov 19). In .ts the walk refuses it; in .a
 // isBlock itself is refused at the predicate, since the lie is a source of Block's kind in K(Node) that
-// doesn't relate to Block (rulings.md:142 as amended, #tvw1zkp). The control, a real Block and Ident,
-// lowers and agrees in .a; in .ts it stops earlier, at R-T80's membership over an open tag domain.
+// doesn't relate to Block (Adamic.md#narrowing.proven-predicates as amended, #tvw1zkp). The control, a real Block and
+// Ident, lowers and agrees in .a; in .ts it stops earlier, at R-T80's membership over an open tag domain.
 // Mutant m1 (build sites skipped) closes Node and Expr on the declared types alone, and every road lowers.
 func TestClosedKindLiteralKindBuildsStayOpen(test *testing.T) {
 	test.Parallel()
@@ -256,7 +257,8 @@ func TestClosedKindLiteralKindBuildsStayOpen(test *testing.T) {
 		// "TestClosedKindLiteralKindBuildsStayOpen/widened_as.ts".
 		test.Run(probe.name+".a", func(test *testing.T) {
 			test.Parallel()
-			const want = "over Node, whose kind is an open numeric enum: a value of it can carry Kind.Block without Block's layout (rulings.md:142)"
+			const want = "over Node, whose kind is an open numeric enum: a value of it can carry Kind.Block without " +
+				"Block's layout (Adamic.md#narrowing.proven-predicates)"
 			if _, lowerSourceAsError := lowerSourceAs(
 				test,
 				types+probe.source,
@@ -427,8 +429,8 @@ console.log(show(bin));
 
 // The ConciseBody rows in .a, each lowering and agreeing as in .ts. The comparison is the walk's alone. The
 // predicate is proven at its body: Body | Ex is closed by construction, since K(Ex) holds Ident alone and
-// Body's own kind is a literal, so the tag test proves Body's layout there (rulings.md:142 as amended,
-// #tvw1zkp). It was refused before :142 was amended, when the body prover kept R-T80's hazard in .a too.
+// Body's own kind is a literal, so the tag test proves Body's layout there (Adamic.md#narrowing.proven-predicates as
+// amended, #tvw1zkp). It was refused before :142 was amended, when the body prover kept R-T80's hazard in .a too.
 // TestClosedKindLiteralKindBuildsStayOpen holds the open side: a lie built with Body's kind keeps it refused.
 func TestClosedKindDotA(test *testing.T) {
 	test.Parallel()
@@ -447,8 +449,8 @@ func TestClosedKindDotA(test *testing.T) {
 // Half 2 of the premise, for Language to extend: a value built at an open-kind class Raw, which Ex's brand
 // keeps from being assignable to Ex, so K(Ex) stays closed, is carried into Body | Ex by a .ts predicate
 // hatch with kind Body, stored in a field or an array, and read back as Body after isBody. It's a checked
-// view all the way (rulings.md:18), so sanitized native and the JavaScript backend stop at the read with
-// exit 70, where Node prints undefined. Its shape is the hinge probe's either road (bc8433ad). In .a the
+// view all the way (Adamic.md#casts.untagged-interface-view), so sanitized native and the JavaScript backend stop at
+// the read with exit 70, where Node prints undefined. Its shape is the hinge probe's either road (bc8433ad). In .a the
 // hatch itself is refused unproven.
 func TestClosedKindHatchStaysChecked(test *testing.T) {
 	test.Parallel()

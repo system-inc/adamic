@@ -330,8 +330,8 @@ func TestOverloadNarrowAsAValueStops(test *testing.T) {
 		// overload served per call. OverloadValueStop's mutant turns it red, lowered. The stop guards a
 		// road tsc takes, not a hypothetical one: with it dropped, visitorPublic.ts:400's unit lowers
 		// (J-82fbxgn), its call at :402 through a NodesVisitor parameter resolving to the interface's
-		// signature, so rulings.md:139's entry check and visitNodes' certificate conditions are never
-		// asked. It stays until the NodesVisitor value road is built and attacked.
+		// signature, so Adamic.md#classes.overload-result-certificate's entry check and visitNodes' certificate
+		// conditions are never asked. It stays until the NodesVisitor value road is built and attacked.
 		{
 			"module const into a narrower slot",
 			"function f(x: number): 1;\nfunction f(x: number): number;\nfunction f(x: number): number { return x + 2; }\nconst g: (x: number) => 1 = f;\nconst held: 1 = g(0);\nconsole.log(String(held === 1) + \" \" + String(held));\n",
@@ -442,8 +442,9 @@ func TestOverloadNarrowResultStaysRefusedInA(test *testing.T) {
 	}
 }
 
-// A promise the call can't check stays refused at the declaration (rulings.md:126): an array's elements,
-// as tsc's filter promises U[], and an untagged interface subtype, as createBuilderProgram promises one.
+// A promise the call can't check stays refused at the declaration (Adamic.md#classes.overload-signatures-erased): an
+// array's elements, as tsc's filter promises U[], and an untagged interface subtype, as createBuilderProgram promises
+// one.
 func TestOverloadUncheckableResultStaysRefused(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source, what string }{

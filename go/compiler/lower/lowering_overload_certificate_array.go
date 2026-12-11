@@ -510,9 +510,9 @@ func (lowering *lowering) overloadCertificateCall(node *ast.Node) error {
 }
 
 // overloadCallVerdict judges node, a call, a new or a tagged template resolved to overload, by Adamic's
-// amendment of rulings.md:131 (#4czdn4q). A direct call (overloadCertificateEntry) is judged by overload
-// alone, so a call to a served overload lowers whatever its siblings' verdicts, and a call to an unserved
-// one stops here in that overload's own words. Any other entry, a spread, a callee other than the set's
+// amendment of Adamic.md#classes.overload-signatures-erased (#4czdn4q). A direct call (overloadCertificateEntry) is
+// judged by overload alone, so a call to a served overload lowers whatever its siblings' verdicts, and a call to an
+// unserved one stops here in that overload's own words. Any other entry, a spread, a callee other than the set's
 // own name, a new or a tagged template, can't say which overload's premise holds, so it's judged by the
 // whole set (overloadSetVerdict). Either stop is said at node. Only a function declaration's set is judged
 // (censusImplementation), never a method's, whose neighbors stay "an overloaded override" and "a function

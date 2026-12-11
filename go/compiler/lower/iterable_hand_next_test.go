@@ -20,6 +20,7 @@ const handFirst = "function first(numbers: IterableIterator<number>): number { c
 // collection's iterator (#qk8rztp S2c-2a, Adamic's (a) and (b)): checker.ts:21636's loop, a status
 // kept across a later next(), and the `| undefined` form. go/tests/oracle's hand_next.a holds them
 // to Node.
+// Ruling: Adamic.md#library.runtime-iterator-view.
 func TestHandDrivenNextLowers(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source string }{
@@ -50,6 +51,7 @@ func TestHandDrivenNextLowers(test *testing.T) {
 // done arm, is any, which stops at the any rules (Adamic's void pin). Mutants
 // (go/tests/oracle/testdata/iterable_views/mutants.md): the origin check dropped admits the arrow
 // row; the next(x) stop dropped admits its row.
+// Ruling: Adamic.md#library.runtime-iterator-view.
 func TestHandDrivenNextStopsOnEveryOtherRoad(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source, reason string }{

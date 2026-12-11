@@ -10,6 +10,7 @@ import (
 	"github.com/system-inc/adamic/go/compiler/load"
 )
 
+// Ruling: Adamic.md#classes.parameter-property-views.
 func TestParameterPropertiesSoundness(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source, reason string }{
@@ -78,6 +79,7 @@ func TestParameterPropertyCheckerContracts(test *testing.T) {
 	)
 }
 
+// Ruling: Adamic.md#classes.unbuilt-constructor-forms.
 func TestParameterPropertyCallbackReceiver(test *testing.T) {
 	test.Parallel()
 	_, lowerSourceError := lowerSource(

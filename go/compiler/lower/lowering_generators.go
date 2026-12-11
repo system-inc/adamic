@@ -1261,7 +1261,7 @@ func (lowering *lowering) generatorPairTypes(source *ast.Node) (ir.Type, ir.Type
 // no-void-widening) have nothing to refuse in it. It holds only when the yielded type holds no void
 // at any depth (for new Map, neither element of the pair): every value a step hands over is read. A
 // stored generator, a user iterable or an iterator object is no direct call, and stays judged. It
-// is syntactic, since the refusal walk runs before any function is lowered. It applies rulings.md's
+// is syntactic, since the refusal walk runs before any function is lowered. It applies Adamic.md's
 // void-container classifier (judged by expression) to a generator, as Adamic ruled on #qk8rztp, for
 // spread and Array.from (S1c) and for new Map and new Set (S2b-1c). cohere's gate never refused the
 // S1c programs: it has no twin of no-void-read, and its no-void-widening judges function-type
@@ -1303,8 +1303,8 @@ func (lowering *lowering) generatorStepped(node *ast.Node) bool {
 // #qk8rztp): a subclass's set is program code a step can run. And, since S2c-1, the argument for a
 // one-body function's Iterable<T> parameter (iterableArgument, `| undefined` too since S2c-3), whose
 // only use besides its undefined tests is one for-of, which never reads the completion value either
-// (Adamic's ruling on #qk8rztp, rulings.md:294 one call deeper). That use is proven after lowering; a
-// program this lets past the void rules that the proof then refuses stops there, not yet, so the arm
+// (Adamic's ruling on #qk8rztp, Adamic.md#library.void-nested-generator-callee one call deeper). That use is proven
+// after lowering; a program this lets past the void rules that the proof then refuses stops there, not yet, so the arm
 // fails closed. Since S3c-1 the one body may be a nested callee's, only where its call's
 // ClosureTargets is exactly that function and never Unknown (Adamic's ruling 2 on #qk8rztp S3c),
 // which iterableCallTarget proves after lowering, so a callee also passed as a callback, whose

@@ -135,6 +135,7 @@ func TestScannerNestedReferences(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#functions.nested-declaration-identity.
 func TestNestedReferenceIdentityMutant(test *testing.T) {
 	test.Parallel()
 	path, absolutePathError := filepath.Abs(

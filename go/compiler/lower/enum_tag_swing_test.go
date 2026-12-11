@@ -15,7 +15,7 @@ import (
 
 // The swing (#x2cjvy9, Adamic's ruling of Nov 25) moved 134 rows of lower's verbose run, each a .ts
 // program its test held refused as an object refinement using an open numeric enum as a literal tag.
-// Their premise moved to .a, where rulings.md:258 still refuses; this file holds their .ts side. Each
+// Their premise moved to .a, where Adamic.md#enums.tag-layout-proof still refuses; this file holds their .ts side. Each
 // row here is the program its test lowered in .ts, built from the same shared constants and the same
 // concatenation, so it's byte for byte that program. The constants below are the tests' own locals,
 // copied, since a test's local can't be named from here.
@@ -772,7 +772,7 @@ func enumTagSwingClass(code int, stdout, stderr string, node nodeObservation) st
 	return "WRONG"
 }
 
-// Pins the .ts side of rulings.md:258 after the swing (#x2cjvy9, Adamic's ruling of Nov 25): an
+// Pins the .ts side of Adamic.md#enums.tag-layout-proof after the swing (#x2cjvy9, Adamic's ruling of Nov 25): an
 // open-enum refinement the walk can't prove is read through a checked view, so a lie stops at its read
 // and never runs silently wrong. Each row either stays refused or not yet, or lowers, and then sanitized
 // native (ASan and UBSan) and the JavaScript backend each agree with Node or stop at the checked read.

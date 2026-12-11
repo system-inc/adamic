@@ -53,7 +53,7 @@ Wasm output additionally contains `handler.wasm`, `abi.json`, `crossing.mjs`,
 `wasm-state.mjs`, `wtf8.mjs`, `crossing-runtime.mjs`, and `wasi.mjs`. Wrangler uses
 its CompiledWasm rule. Building requires Node 24 for crossing generation and the
 WASI SDK (`bash go/setup/setup.sh --wasi-sdk`, then source the printed environment).
-The [Wasm ABI](wasm-abi.md) defines the supported signatures and ownership.
+The [Wasm ABI](../../compiler/native/wasm/README.md) defines the supported signatures and ownership.
 
 An async handle refuses every `--wasm` selection before output is written. Selecting
 an async function also refuses; async functions remain outside this crossing.

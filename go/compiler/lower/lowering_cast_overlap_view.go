@@ -76,9 +76,9 @@ func (lowering *lowering) viewCastRefusal(node *ast.Node) error {
 }
 
 // viewCastEnumSlots is the member-literal slots a view cast's target names that its view checks at each read
-// (#snypn8c c6, Adamic's ruling under rulings.md:18): present, and holding one of the slot's members, by the
-// field's own contract, strictViewContract's scalar with the slot's literals allowed, which every read through a
-// receiver of the holder's type is checked by. A check at the cast would be a snapshot a later write to the
+// (#snypn8c c6, Adamic's ruling under Adamic.md#casts.untagged-interface-view): present, and holding one of the slot's
+// members, by the field's own contract, strictViewContract's scalar with the slot's literals allowed, which every read
+// through a receiver of the holder's type is checked by. A check at the cast would be a snapshot a later write to the
 // source could falsify, so the read is where it's made. widenedPast walks past exactly these, and judges every
 // other slot as widened always has (Lower's seam: widened gets no mode, and no arm learns about views).
 //

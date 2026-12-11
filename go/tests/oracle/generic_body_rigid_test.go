@@ -11,7 +11,7 @@ import (
 	"github.com/system-inc/adamic/go/compiler/lower"
 )
 
-// Inside a generic body a type parameter stays rigid (documentation/rulings.md, the generic body, and the
+// Inside a generic body a type parameter stays rigid (Adamic.md, the generic body, and the
 // invariant-mutable entry, #p0fy047): a mutable slot holding T seen as one holding T's constraint, or
 // anything wider, is a widening and refused, and a readonly one stays covariant. c01 to c03 are
 // Correctness's: an append of an X into an X[] lowering, a T tsc infers wider than the array's element
@@ -29,6 +29,7 @@ import (
 // stop is pinned in its .stop file as its wall, Refused or NotYet, where it stops, and the rule's tag when the stop
 // names one, never another rule's words; or "lowers", and a lowering one is held to Node on release, sanitized
 // native and JavaScript. go/compiler/lower/generic-body-rigid.mutants.md has the mutants.
+// Ruling: Adamic.md#classes.generic-body-proof.
 func TestGenericBodyKeepsTypeParameterRigid(test *testing.T) {
 	test.Parallel()
 	directory := "go/tests/oracle/testdata/generic_body_rigid"

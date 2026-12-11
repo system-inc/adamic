@@ -17,8 +17,8 @@ interface PathPathComponents<T extends Path = Path> extends Array<T> { __pathCom
 
 // tsc's getPathComponents (path.ts:493) over pathComponents (path.ts:449): the first overload promises
 // PathPathComponents over an implementation returning a fresh string[], so only phantom brands differ,
-// on the array and on each element (rulings.md:34 with :32). Mutant: overloadPhantomResult answering no,
-// and the declaration is refused.
+// on the array and on each element (Adamic.md#casts.overload-brand-result with :32). Mutant: overloadPhantomResult
+// answering no, and the declaration is refused.
 func TestOverloadPhantomResultServesGetPathComponents(test *testing.T) {
 	test.Parallel()
 	source := overloadPhantomPrelude + `function pathComponents(path: string, rootLength: number): string[] {

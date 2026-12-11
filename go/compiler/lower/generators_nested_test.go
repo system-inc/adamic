@@ -19,6 +19,7 @@ import (
 // statement, and a one-read Iterable<T> parameter's argument. Mutants: nestedGeneratorCall's
 // ClosureSelf arm made a MakeClosure, and the sibling row goes red; generatorCallee's nested lookup
 // dropped, and every consumer stops as a value road instead.
+// Ruling: Adamic.md#functions.nested-function-lowering.
 func TestNestedGeneratorsLower(test *testing.T) {
 	test.Parallel()
 	program, lowerSourceError := lowerSource(test, `function consume(items: Iterable<string>): string {
@@ -164,6 +165,7 @@ console.log(host('s'));
 // the collect stop dropped, and the four collect rows lower into a helper with no carrier, whose
 // call can't be emitted; the suspending parent's stop dropped, and the async and generator rows
 // stop on NormalizeAsync's and checkGeneratorBody's words instead.
+// Ruling: Adamic.md#functions.nested-function-lowering.
 func TestNestedGeneratorRoadsAreNotYet(test *testing.T) {
 	test.Parallel()
 	host := func(body string) string { return "function host(): void {\n" + body + "\n}\nhost();\n" }
@@ -310,7 +312,7 @@ func TestNestedGeneratorRoadsAreNotYet(test *testing.T) {
 // generator and iterable view fixture: no captured or environment local holds a Generator, and no
 // parameter a generator is handed into through IterableOf is captured or an environment cell.
 // S2c-4, which makes generators values, has to meet it, or first extend cycle_finder.go's reachLinks
-// with the edge from a generator to its carrier's cells (documentation/generators.md, the frame's rule 4).
+// with the edge from a generator to its carrier's cells (Adamic.md, the frame's rule 4).
 // The controls are a captured Generator local, a captured view parameter and, since S3c-1, a
 // captured view parameter of a nested callee, handed its generator by a CallClosure, each put into a
 // lowered program by hand, each of which the guard must see. Mutant: the guard's CallClosure case

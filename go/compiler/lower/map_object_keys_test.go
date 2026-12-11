@@ -19,8 +19,8 @@ func mapObjectKeysAgree(test *testing.T, source, want string) {
 
 // looseSlotRowStops holds a row main lowered to lower's loose-slot stop: a NotYet at the line and column
 // given (at, as ":15:3"), in the stop's own words, which name #yeep0sx. Such a row lifts with #yeep0sx (the
-// link) and goes red here the day it lands, to be turned back into an agreeing row (rulings.md:338 and :339,
-// Adamic on #kaz4pk8 at 03:12Z).
+// link) and goes red here the day it lands, to be turned back into an agreeing row
+// (Adamic.md#memory.proven-fresh-writes and Adamic.md#memory.unknown-typed-slot, Adamic on #kaz4pk8 at 03:12Z).
 func looseSlotRowStops(test *testing.T, lowerSourceAsError error, at, what string) {
 	test.Helper()
 	var notYet *NotYet
@@ -41,6 +41,7 @@ const mapObjectKeyStop = "the keys of Map<object, number>, written a value of ty
 // identity (keyableType, #ff5eddz). It stops at the loose-slot stop until #yeep0sx: a Map holds its keys,
 // and a key typed object can be the Map itself (m.set(m, 1)), so tokens.set(key, token) can close a cycle
 // the finder can't follow. TestMapClassKeysByIdentity is its twin that still lowers.
+// Ruling: Adamic.md#memory.unknown-typed-slot.
 func TestMapObjectKeysByIdentity(test *testing.T) {
 	test.Parallel()
 	_, lowerSourceAsError := lowerSourceAs(test, `class Point {
@@ -76,6 +77,7 @@ console.log(String(tokens.delete(a)) + " " + String(tokens.delete(a)) + " " + St
 // Map back. Two Points with equal fields are two keys, as SameValueZero says; get, has, set over an existing
 // key, delete, size and iteration in insertion order all agree with Node. Mutant: map.c's same_key
 // answering equal for any two references, and the equal-fields row reds.
+// Ruling: Adamic.md#memory.unknown-typed-slot.
 func TestMapClassKeysByIdentity(test *testing.T) {
 	test.Parallel()
 	mapObjectKeysAgree(test, `class Point {
@@ -114,6 +116,7 @@ console.log(String(tokens.delete(a)) + " " + String(tokens.delete(a)) + " " + St
 // reaches an object key, and each would need this probe when it does. It stops at the loose-slot stop
 // until #yeep0sx, at the reverse's back.set(held[index]!, index): a key typed object can be the Map holding
 // it. TestMapClassKeysAcrossHolders is its twin that still lowers.
+// Ruling: Adamic.md#memory.unknown-typed-slot.
 func TestMapObjectKeysAcrossRepresentations(test *testing.T) {
 	test.Parallel()
 	_, lowerSourceAsError := lowerSourceAs(test, `interface Named {
@@ -143,6 +146,7 @@ console.log(String(back.get({ name: "n" })));
 // Converting an Object or an Array into a Union keeps its pointer, so each lookup finds its entry, and an
 // equal-fielded literal is another key. No key written is typed object, and neither key's type can reach
 // the Map, so it lowers.
+// Ruling: Adamic.md#memory.unknown-typed-slot.
 func TestMapObjectKeysSetThroughOwnTypes(test *testing.T) {
 	test.Parallel()
 	mapObjectKeysAgree(test, `interface Named {
@@ -164,6 +168,7 @@ console.log(keys.get({ name: "n" }) ?? "missing");
 // TestMapObjectKeysAcrossRepresentations' twin, keyed by Named, a class with no loose field: each key is
 // set through its own binding and read back through an array of Named, and the reverse, set through the
 // array and read through its own binding. An equal-fielded Named is another key.
+// Ruling: Adamic.md#memory.unknown-typed-slot.
 func TestMapClassKeysAcrossHolders(test *testing.T) {
 	test.Parallel()
 	mapObjectKeysAgree(test, `class Named {

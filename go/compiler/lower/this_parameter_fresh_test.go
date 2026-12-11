@@ -8,6 +8,7 @@ seen.keep();
 seen.tag = undefined;
 `
 
+// Ruling: Adamic.md#classes.literal-with-this-method.
 func TestLiteralReceiverFreshnessRejectsStoredReceiver(test *testing.T) {
 	test.Parallel()
 	for _, fixture := range []struct {
@@ -25,6 +26,7 @@ func TestLiteralReceiverFreshnessRejectsStoredReceiver(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#classes.literal-with-this-method.
 func TestLiteralReceiverFreshnessRejectsWideReadOnlyUse(test *testing.T) {
 	test.Parallel()
 	const source = `const stash: { tag: string }[] = [];
@@ -41,6 +43,7 @@ console.log(String(stash[0]?.tag));
 	}
 }
 
+// Ruling: Adamic.md#classes.literal-with-this-method.
 func TestLiteralReceiverFreshnessStillLowersControls(test *testing.T) {
 	test.Parallel()
 	for _, fixture := range []struct {
@@ -80,6 +83,7 @@ console.log(String(seen.keep));
 seen.tag = undefined;
 `
 
+// Ruling: Adamic.md#classes.literal-this-freshness.
 func TestLiteralThisTypeFreshnessRejectsStoredReceiver(test *testing.T) {
 	test.Parallel()
 	for _, fixture := range []struct {
@@ -97,6 +101,7 @@ func TestLiteralThisTypeFreshnessRejectsStoredReceiver(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#classes.literal-this-freshness.
 func TestLiteralThisTypeFreshnessRejectsWideReadOnlyUse(test *testing.T) {
 	test.Parallel()
 	const source = `interface Seen { tag: string | undefined; readonly keep: boolean }
@@ -112,6 +117,7 @@ console.log(String(seen.keep));
 	}
 }
 
+// Ruling: Adamic.md#classes.literal-this-freshness.
 func TestLiteralThisTypeFreshnessStillLowersControls(test *testing.T) {
 	test.Parallel()
 	for _, fixture := range []struct {

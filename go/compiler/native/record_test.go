@@ -241,6 +241,7 @@ func TestRecordWorkloadAgainstNode(test *testing.T) {
 
 // The authoritative member list is read from Node rather than copied into this check.
 // Each operation must stop for every missing member, naming exactly the requested key.
+// Ruling: Adamic.md#records.own-keys-only.
 func TestRecordMissingMembersStop(test *testing.T) {
 	test.Parallel()
 	binary := recordBinary(test)
@@ -266,6 +267,7 @@ func TestRecordMissingMembersStop(test *testing.T) {
 
 // A deliberate NotYet ends at a panic, like other runtime panics: leak checking at normal
 // exit does not apply. Check its exact message and exit, and reject sanitizer diagnostics.
+// Ruling: Adamic.md#records.proto-assignment.
 func TestRecordProtoAssignmentStops(test *testing.T) {
 	test.Parallel()
 	stdout, stderr, recordRunError := recordRun(recordBinary(test), "proto-assignment")

@@ -381,7 +381,8 @@ func (lowering *lowering) optionalValue(node *ast.Node, target *checker.Type) *o
 // It gives the relation it judged as a relationSite where that's one value entering one slot, and nil
 // where optionalValue looked inside a value (a conditional's arms, an arrow's body, an assignment
 // used as a value). A cast can cross on a checked view of its own type because the view checks
-// hidden optional fields at the read, as at other relation sites (rulings.md:74, #zkp356b).
+// hidden optional fields at the read, as at other relation sites (Adamic.md#shapes.optional-widening-end-state,
+// #zkp356b).
 func (lowering *lowering) optionalAtSite(node *ast.Node) (*optionalWidening, *relationSite) {
 	if lowering.nodeFsFileReadOnlyArgument(node) {
 		return nil, nil
@@ -489,11 +490,11 @@ func (lowering *lowering) optionalInSlot(node *ast.Node) (*optionalWidening, *ch
 	return lowering.optionalValue(node, target), target
 }
 
-// refuseOptionalWidening is rulings.md:71's hiding rule, and in .ts it's rulings.md:72's road past it
-// (#0b9xqhh): a relation the checker accepts whose only failure here is an optional field of the target
-// absent from a structural source isn't refused. recordRelationView records it, and the value crosses as
-// an untagged checked view of the slot's type, registered as a structural cast's view is
-// (relationViewValue), so every read of a field through that type is checked: absent, or holding the
+// refuseOptionalWidening is Adamic.md#shapes.optional-widening's hiding rule, and in .ts it's
+// Adamic.md#shapes.optional-widening-end-state's road past it (#0b9xqhh): a relation the checker accepts whose only
+// failure here is an optional field of the target absent from a structural source isn't refused. recordRelationView
+// records it, and the value crosses as an untagged checked view of the slot's type, registered as a structural cast's
+// view is (relationViewValue), so every read of a field through that type is checked: absent, or holding the
 // field's type, else a panic. That rests on #80cs7rz's premise: a value admitted by a view stays checked
 // under every type it's later seen as, and any road where the flow loses the view's origin is checked or
 // NotYet program-wide, never read raw (checkViewWidenedReads). A relation no lowering took a view for is

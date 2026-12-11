@@ -20,6 +20,7 @@ func init() {
 
 // in that narrows a union of object types is refused, not left for later: Node runs the source, and
 // the whole diagnostic is pinned, so a lowering that trusts the narrowed member can't slip back in.
+// Ruling: Adamic.md#narrowing.in-operator.
 func TestInUnionNarrowingIsRefused(test *testing.T) {
 	test.Parallel()
 	path := "go/tests/oracle/testdata/presence_refused/in_union_narrowing.a"

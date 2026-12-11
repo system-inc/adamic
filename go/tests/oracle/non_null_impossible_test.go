@@ -18,6 +18,8 @@ func init() {
 	}
 }
 
+// Ruling: Adamic.md#nullability.non-null-on-nullish.
+// Ruling: Adamic.md#nullability.placeholder-storage-bound.
 func TestImpossibleNonNullFixturesAreRefused(test *testing.T) {
 	test.Parallel()
 	paths := []string{}

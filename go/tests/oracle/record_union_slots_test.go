@@ -151,14 +151,19 @@ func checkRecordUnionSlots(test *testing.T, name, expected string) {
 	test.Logf("Node, release, ASan, counted and JavaScript agree: %q", truth.stdout)
 }
 
+// Ruling: Adamic.md#records.union-record-slot.
 func TestRecordUnionSlotsNull(test *testing.T) {
 	test.Parallel()
 	checkRecordUnionSlots(test, "null", "true\nfalse\nobject\n")
 }
+
+// Ruling: Adamic.md#records.union-record-slot.
 func TestRecordUnionSlotsPresence(test *testing.T) {
 	test.Parallel()
 	checkRecordUnionSlots(test, "presence", "a\n\ntrue\nfalse\n{}\n{}\ntrue\nfalse\n")
 }
+
+// Ruling: Adamic.md#records.union-record-slot.
 func TestRecordUnionSlotsNullPointerMutant(test *testing.T) {
 	test.Parallel()
 	recordUnionSlotsProduct(test)

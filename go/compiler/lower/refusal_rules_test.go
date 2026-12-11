@@ -12,6 +12,7 @@ import (
 // refuse's per-node rules run in the order they ran inline in its walk before they registered
 // (#86z5k6j): the rule a node meets first is the reason a program stops there. A new rule adds its
 // line here at its ordinal.
+// Ruling: Adamic.md#concurrency.hidden-promise.
 func TestRefusalRulesRunInOrder(test *testing.T) {
 	test.Parallel()
 	expected := []string{

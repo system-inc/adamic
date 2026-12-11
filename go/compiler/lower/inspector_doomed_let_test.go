@@ -17,6 +17,7 @@ func inspectorLetFixture(test *testing.T) string {
 	return string(data)
 }
 
+// Ruling: Adamic.md#modules.node-without-inspector.
 func TestInspectorDoomedLetTscShape(test *testing.T) {
 	test.Parallel()
 	source := inspectorLetFixture(test)
@@ -90,6 +91,7 @@ func TestInspectorLetNarrowedUse(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#modules.node-without-inspector.
 func TestInspectorLetOptionalStaysRefused(test *testing.T) {
 	test.Parallel()
 	inspectorLetRefused(
@@ -98,6 +100,7 @@ func TestInspectorLetOptionalStaysRefused(test *testing.T) {
 	)
 }
 
+// Ruling: Adamic.md#modules.node-without-inspector.
 func TestInspectorBareLetDeclaredTypeRequired(test *testing.T) {
 	test.Parallel()
 	source := inspectorDoomedPrelude +
@@ -109,6 +112,7 @@ func TestInspectorBareLetDeclaredTypeRequired(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#modules.node-without-inspector.
 func TestInspectorLetLanguageClosure(test *testing.T) {
 	test.Parallel()
 	source := `import 'node:process'; import type {Session} from 'inspector';
@@ -136,6 +140,7 @@ console.log(run());`
 	}
 }
 
+// Ruling: Adamic.md#modules.node-without-inspector.
 func TestInspectorLetHatchesCheckBeforeTrap(test *testing.T) {
 	test.Parallel()
 	for name, hatch := range map[string]string{"nonnull": "activeSession!", "cast": "(activeSession as Session)"} {
@@ -210,6 +215,7 @@ func TestInspectorLetParenthesizedCalleeKeepsReceiverFlow(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#modules.node-without-inspector.
 func TestInspectorLetDerivedWriteStaysRefused(test *testing.T) {
 	test.Parallel()
 	inspectorLetRefused(test, `function run():void {

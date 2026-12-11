@@ -62,6 +62,7 @@ func init() {
 // parameter's union lowers predicate, a comparison with Kind.A, and main's native build stopped at
 // a.value, a string where A promised a number; the flow proof doing so lowers predicate_literal, a
 // comparison with 1 the checker narrows by, which then prints 1 natively.
+// Ruling: Adamic.md#enums.tag-layout-proof.
 func TestEnumTagRefinementsAreRefused(test *testing.T) {
 	test.Parallel()
 	directory := "go/tests/oracle/testdata/enum_tag_refused"

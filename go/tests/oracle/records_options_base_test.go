@@ -142,9 +142,9 @@ func TestOptionsBaseWrittenReadsStop(test *testing.T) {
 
 // The back-cast at tsc's commandLineParser.ts:3098, a value seen as OptionsBase cast back as CompilerOptions, puts back
 // named contracts the view never held. Its only failure is an optional field the source lacks, so the cast is rule
-// 3300's to judge (rulings.md:74 built for the cast, #zkp356b), and 3300 records no relation view for a record
-// source, so it stops at the cast as a NotYet, fail-closed. The day a view is recorded for it, this goes red, and the
-// reads it admits want pins of their own.
+// 3300's to judge (Adamic.md#shapes.optional-widening-end-state built for the cast, #zkp356b), and 3300 records no
+// relation view for a record source, so it stops at the cast as a NotYet, fail-closed. The day a view is recorded for
+// it, this goes red, and the reads it admits want pins of their own.
 func TestOptionsBaseBackCastStops(test *testing.T) {
 	test.Parallel()
 	path := optionsBasePath(test, "back_cast.ts")
@@ -321,6 +321,7 @@ func TestOptionsBaseComputedEntryDictionaryStops(test *testing.T) {
 // slot is #y852c3c's element-checked view origin. An honest string[] written under lib through OptionsBase, and a
 // (string | number)[] holding only strings, read back and agree with Node on both backends, with nothing leaked.
 // Mutant: take the array out of droppedContractChecked, and each stops not yet at the view, :23:12.
+// Ruling: Adamic.md#records.array-member.
 func TestOptionsBaseArrayFieldDropped(test *testing.T) {
 	test.Parallel()
 	for name, printed := range map[string]string{
@@ -367,6 +368,7 @@ func TestOptionsBaseArrayFieldDropped(test *testing.T) {
 // arrives after it (V3's demanded reach), pinned by its words, since V3's road stop names no position. Mutant:
 // register no view origin for the slot read (recordReadSlotView), and lib_number.ts hands out the 1 as Node does, on
 // both backends.
+// Ruling: Adamic.md#records.array-member.
 func TestOptionsBaseArrayFieldLiesStop(test *testing.T) {
 	test.Parallel()
 	for name, stop := range map[string]struct{ node, stdout, stderr, notYet, at string }{
@@ -436,6 +438,7 @@ func TestOptionsBaseArrayFieldLiesStop(test *testing.T) {
 //     callback, checked as it goes.
 //
 // The day one of the compile-time stops lifts, its row goes red here, and the road it opens must reach the origin.
+// Ruling: Adamic.md#records.array-member.
 func TestOptionsBaseArrayMemberRoadsStop(test *testing.T) {
 	test.Parallel()
 	const elementStop = "adamic: panic: element read failed: lib[1] is not a string; expected string, found number\n"

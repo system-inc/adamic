@@ -693,6 +693,7 @@ const kindUnionOwnWhole = `a write of f through a kind-checked cast's union, whe
 // `const expr = node as PropertyAccessExpression | ElementAccessExpression`, beside another cast's proof that holds
 // AsExpression, whose layout holds no flowNode. The others narrow a const or a parameter by its kind, in an if or a
 // switch. Mutant: kindUnionWriteLiterals returns proof.literals at once, and every row is NotYet at the index.
+// Ruling: Adamic.md#classes.kind-checked-union-write.
 func TestKindUnionWriteJudgesTheReceiversOwnUnion(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source string }{
@@ -761,6 +762,7 @@ work(make(0) as A | B | C);
 // one-member road kindUnionWrites leaves to main), and a parameter declared at the union and never tested.
 // Mutant: kindUnionWriteLiterals trusts the receiver's union on any reference (its kindUnionReceiverHolds gate
 // dropped), and k06 turns red, stopping at reach's words instead, as the honest rows lower.
+// Ruling: Adamic.md#classes.kind-checked-union-write.
 func TestKindUnionWriteKeepsTheWholeProofWhereTheUnionCanGoStale(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source string }{

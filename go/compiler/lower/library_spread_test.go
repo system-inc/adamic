@@ -6,6 +6,7 @@ import (
 	"testing"
 )
 
+// Ruling: Adamic.md#shapes.spread-of-library-object.
 func TestLibrarySpreadRegExpUnion(test *testing.T) {
 	test.Parallel()
 	_, lowerSourceError := lowerSource(test, `interface Cursor { readonly lastIndex: number; }

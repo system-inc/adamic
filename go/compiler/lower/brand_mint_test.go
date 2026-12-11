@@ -18,6 +18,7 @@ const emptyArray: never[] = [];
 // brand member. Each mint is admitted at its cast, and its value is held as the brand's base array
 // (unbranded.go, #gb0fqaa), so every row lowers whole. Mutants: brandMintOf returning nil, and every row
 // reads "a cast the runtime can't check"; unbranded returning t, and every row stops NotYet at the value.
+// Ruling: Adamic.md#casts.brand-mint.
 func TestBrandMintsOfTscsSortedArraysAreAdmitted(test *testing.T) {
 	test.Parallel()
 	for _, source := range []string{
@@ -44,6 +45,7 @@ func TestBrandMintsOfTscsSortedArraysAreAdmitted(test *testing.T) {
 // and the mint itself stays refused in .a. Mutants: brandMintOf skipping its every-added-member-is-phantom
 // test, so the real-member row lowers; and the declared-member walk replaced by the base's bare
 // `continue`, so the redeclaration rows (n01, n07, n08) lower.
+// Ruling: Adamic.md#casts.brand-mint.
 func TestBrandMintRecognitionIsExact(test *testing.T) {
 	test.Parallel()
 	const animals = "class Animal { name = 'animal'; }\nclass Dog extends Animal { bark(): string { return 'woof'; } }\n"
@@ -174,6 +176,7 @@ func TestBrandMintRecognitionIsExact(test *testing.T) {
 // mints, and its value is held as the base array (#gb0fqaa), so it lowers whole too. Mutants: the operand
 // not passed as origin; the object row refused. castOptionalFields kept for object literals; the object
 // row refused. unbranded returning t; the array row stops NotYet at its value.
+// Ruling: Adamic.md#casts.brand-mint.
 func TestBrandMintOfALiteralIsExact(test *testing.T) {
 	test.Parallel()
 	object := "interface Shape { a: number; b?: string; }\ninterface ObjBrand extends Shape { \" __brand\": undefined; }\nconst minted = { a: 1 } as unknown as ObjBrand;\nconsole.log(String(minted.a) + ' ' + typeof minted.b);\n"

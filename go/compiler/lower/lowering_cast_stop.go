@@ -13,7 +13,7 @@ import (
 type castCause int
 
 const (
-	// Refused in .ts as in .a, each by a row of documentation/rulings.md's casts and views.
+	// Refused in .ts as in .a, each by a row of Adamic.md's casts and views.
 	castDouble         castCause = iota // an `as unknown as` pair that is no mint and no overload default
 	castAny                             // a cast from or to any
 	castFromUnknown                     // a cast from unknown to an object type
@@ -32,9 +32,10 @@ const (
 	// NotYet when a run-time check could decide the claim and nobody has built it, and Refused only when no
 	// check ever could.
 	// The view is built for object to a dictionary of unknown values (dictionaryView), and NotYet for the rest.
-	castIndexSignature // a target with an index signature: NotYet, the dictionary view (rulings.md:26 narrowed)
-	castTypeParameter  // a type parameter source: NotYet under an object constraint, Refused unconstrained
-	castIntersection   // an intersection target: NotYet, unless a member is refused on its own
+	// a target with an index signature: NotYet, the dictionary view (Adamic.md#casts.unsupported-view-sources narrowed)
+	castIndexSignature
+	castTypeParameter // a type parameter source: NotYet under an object constraint, Refused unconstrained
+	castIntersection  // an intersection target: NotYet, unless a member is refused on its own
 	// NotYet in .ts: the untagged downcast row rules an unprovable cast to an object target a checked view,
 	// and the row beside it rules an unbuilt view contract NotYet, never a refusal. Refused in .a (item 8).
 	castUntaggedUnion // a union source whose members no literal tag tells apart

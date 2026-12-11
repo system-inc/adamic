@@ -6,6 +6,7 @@ import (
 	"testing"
 )
 
+// Ruling: Adamic.md#namespaces.function-namespace-merge.
 func TestCallableNamespaceLimitsStayLoud(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source, reason string }{

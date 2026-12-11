@@ -39,6 +39,7 @@ func TestGraphLiteralMethodAllocation(test *testing.T) {
 	}
 }
 
+// Ruling: Adamic.md#memory.no-cycle-collector.
 func TestGraphSeedsOnlyTypedCycleRefusals(test *testing.T) {
 	test.Parallel()
 	other := errors.New("slot classification failed")
