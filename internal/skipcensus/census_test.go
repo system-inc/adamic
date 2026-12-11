@@ -406,6 +406,10 @@ func TestASkipNamingWhatItAwaitsIsPendingByItsWords(t *testing.T) {
 	if output, err := check(nearby, off); err == nil || !strings.Contains(output, "unknown=1") {
 		t.Fatalf("a package that only starts like the oracle package passed as the review lane: %v %s", err, output)
 	}
+	notTheLane := event("github.com/system-inc/adamic/go/tests/oracle", "TestSomethingElse", "    other_test.go:9: awaits #cxr5x2v: anything\n")
+	if output, err := check(notTheLane, off); err == nil || !strings.Contains(output, "unknown=1") {
+		t.Fatalf("a task-pending skip of another test in the oracle package passed as the review lane: %v %s", err, output)
+	}
 	elsewhere := event("github.com/system-inc/adamic/probe", "TestProbe", "    probe_test.go:9: awaits #cxr5x2v: anything\n")
 	if output, err := check(elsewhere, off); err == nil || !strings.Contains(output, "unknown=1") {
 		t.Fatalf("a task-pending skip outside the review lane passed: %v %s", err, output)
