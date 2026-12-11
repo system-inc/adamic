@@ -19,6 +19,7 @@ import (
 	"github.com/system-inc/adamic/go/compiler/javascript"
 	"github.com/system-inc/adamic/go/compiler/native"
 	"github.com/system-inc/adamic/go/compiler/native_runtime"
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
 )
 
 // The fixtures compare stdout and stderr each on its own, which can't see the order the two were
@@ -226,21 +227,20 @@ func firstDifference(left []byte, right []byte) int {
 // through it, in the order it came.
 func onePipe(test *testing.T, name string, arguments ...string) (int, []byte) {
 	test.Helper()
-	_, command := bounded(test, name, arguments...)
-	var both bytes.Buffer
-	// The same writer for both: os/exec gives them one pipe.
-	command.Stdout = &both
-	command.Stderr = &both
-	// WaitDelay: the order the two streams interleave in is what this compares, and
-	// child_guard.Capture reads each stream from a pipe of its own, so only exec's one shared pipe
-	// keeps it; the delay bounds a pipe still held after the exit until child_guard can capture both
-	// streams on one pipe.
-	command.WaitDelay = 5 * time.Second
+	teardownContext, command := bounded(test, name, arguments...)
 	if runtime.GOOS == "linux" {
 		command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0")
 	}
-	if runError := command.Run(); runError != nil && command.ProcessState == nil {
-		test.Fatal(runError)
+	// One pipe for both streams, so the order they interleave in, which is what this compares, is kept. The run's exit
+	// code is the answer, so only an error that isn't its exit fails here.
+	var both bytes.Buffer
+	var exited *exec.ExitError
+	if captureError := child_guard.CaptureCombined(
+		teardownContext,
+		command,
+		&both,
+	); captureError != nil && !errors.As(captureError, &exited) {
+		test.Fatal(captureError)
 	}
 	rememberRun(test, run{stdout: both.Bytes(), exitCode: command.ProcessState.ExitCode()})
 	return command.ProcessState.ExitCode(), both.Bytes()

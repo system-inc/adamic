@@ -168,8 +168,8 @@ func Run(command *exec.Cmd, options Options) error {
 // that was slow to finish them, or a descendant that held them, is red by chance (#n3gk22h).
 //
 // ctx bounds it: when ctx is done the group is killed, and a writer outside the group (one that left it with setsid)
-// ends the reads with ctx's error. A command bound to ctx should be exec.CommandContext with the same ctx. Its exit
-// status is err's, as cmd.Run reports it.
+// ends the reads with ctx's error. A kill ctx started has finished by the time Capture returns. A command bound to ctx
+// should be exec.CommandContext with the same ctx. Its exit status is err's, as cmd.Run reports it.
 func Capture(callerContext context.Context, command *exec.Cmd) (stdout, stderr []byte, captureError error) {
 	var out bytes.Buffer
 	var diagnostic bytes.Buffer
@@ -182,17 +182,25 @@ func Capture(callerContext context.Context, command *exec.Cmd) (stdout, stderr [
 // Destinations are written concurrently and must not share unsynchronized state.
 // A destination error is reported after draining the remainder to discard.
 func CaptureTo(callerContext context.Context, command *exec.Cmd, stdout, stderr io.Writer) error {
-	return captureTo(callerContext, command, stdout, stderr, killGroup)
+	return captureTo(callerContext, command, []io.Writer{stdout, stderr}, killGroup)
 }
 
-// captureTo is CaptureTo with the group's signal given, so a test can see when each kill lands.
+// CaptureCombined is Capture with stdout and stderr on one pipe, read into output in the order the command wrote them,
+// as exec.Cmd gives both one pipe when they are the same writer. The group is killed at the leader's exit just as
+// Capture's is, so a descendant still holding the pipe can't keep the read open. A nil output discards both.
+func CaptureCombined(callerContext context.Context, command *exec.Cmd, output io.Writer) error {
+	return captureTo(callerContext, command, []io.Writer{output}, killGroup)
+}
+
+// captureTo is CaptureTo with the group's signal given, so a test can see when each kill lands. outputs is stdout and
+// stderr, each read from a pipe of its own, or one writer that both streams share a pipe into.
 //
 // Mutates: command is the caller's to run, so captureTo sets its process group, and gives it the pipes' write ends as
 // Stdout and Stderr while it runs, clearing them before it returns.
 func captureTo(
 	callerContext context.Context,
 	command *exec.Cmd,
-	stdout, stderr io.Writer,
+	outputs []io.Writer,
 	signal func(leader int),
 ) (captureToError error) {
 	if command.Stdout != nil || command.Stderr != nil {
@@ -208,7 +216,7 @@ func captureTo(
 		output      io.Writer
 		copyError   error
 	}
-	pipes := make([]*pipe, 2)
+	pipes := make([]*pipe, len(outputs))
 	// abandon is failure once every pipe made so far is closed, with the closes' own errors when they fail too.
 	abandon := func(failure error) error {
 		var closeErrors []error
@@ -222,20 +230,20 @@ func captureTo(
 		}
 		return failure
 	}
-	for index := range pipes {
+	for index, destination := range outputs {
 		read, write, pipeError := os.Pipe()
 		if pipeError != nil {
 			return abandon(pipeError)
 		}
-		destination := []io.Writer{stdout, stderr}[index]
 		if destination == nil {
 			destination = io.Discard
 		}
 		pipes[index] = &pipe{read: read, write: write, output: destination}
 	}
 	// *os.File writers go to the child as they are, so exec starts no copying of its own and Wait waits only for the
-	// process; this process's write ends close once the child holds its own.
-	command.Stdout, command.Stderr = pipes[0].write, pipes[1].write
+	// process; this process's write ends close once the child holds its own. With one pipe, both streams are its write
+	// end.
+	command.Stdout, command.Stderr = pipes[0].write, pipes[len(pipes)-1].write
 	defer func() { command.Stdout, command.Stderr = nil, nil }()
 	if startError := command.Start(); startError != nil {
 		return abandon(startError)
@@ -260,9 +268,17 @@ func captureTo(
 	finished := make(chan struct{})
 	go func() { reads.Wait(); close(finished) }()
 	group := &processGroup{leader: command.Process.Pid, signal: signal}
-	stop := context.AfterFunc(callerContext, group.kill)
+	killed := make(chan struct{})
+	stop := context.AfterFunc(callerContext, func() {
+		defer close(killed)
+		group.kill()
+	})
 	captureToError = group.reap(command)
-	stop()
+	if !stop() {
+		// ctx ended and its kill has started. One that takes the group's lock after the reap finds the leader reaped
+		// and signals nothing; waiting for it here means none is still running once captureTo returns.
+		<-killed
+	}
 	closeReads := func() {
 		for _, pipe := range pipes {
 			// Ignored: the read ends are only read, and closeReads runs a second time after captureEnd has closed

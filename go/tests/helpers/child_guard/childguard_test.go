@@ -57,6 +57,17 @@ func TestChild(test *testing.T) {
 		write(os.Stdout, "done\n")
 	case "exit":
 		os.Exit(7)
+	case "interleave":
+		// Stdout and stderr in turn, then whether the two are one file, which they are only on one shared pipe.
+		write(os.Stdout, "one\n")
+		write(os.Stderr, "two\n")
+		write(os.Stdout, "three\n")
+		stdoutInfo, stdoutError := os.Stdout.Stat()
+		stderrInfo, stderrError := os.Stderr.Stat()
+		if stdoutError != nil || stderrError != nil {
+			test.Fatalf("child %s reading its streams: %v, %v", mode, stdoutError, stderrError)
+		}
+		write(os.Stdout, fmt.Sprintf("shared %t\n", os.SameFile(stdoutInfo, stderrInfo)))
 	case "descendant", "escaped":
 		// A silent descendant that inherits this process's stdout and stderr and outlives it; "escaped" leaves the
 		// group.
@@ -298,6 +309,41 @@ func TestCaptureReadsPastADescendant(test *testing.T) {
 	for runtime.GOOS == "linux" && !descendantGone(pid) {
 		if teardownContext.Err() != nil {
 			test.Fatalf("descendant %d still runs after Capture returned, at the test's deadline", pid)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+// CaptureCombined gives both streams one pipe, so what the command wrote comes out in the order it wrote it.
+func TestCaptureCombinedKeepsTheStreamsInOrder(test *testing.T) {
+	test.Parallel()
+	var output bytes.Buffer
+	if captureError := CaptureCombined(
+		test_deadline.Context(test),
+		child("interleave"),
+		&output,
+	); captureError != nil || output.String() != "one\ntwo\nthree\nshared true\n" {
+		test.Fatalf("err %v, output %q", captureError, output.String())
+	}
+}
+
+// CaptureCombined kills the group at the leader's exit as Capture does, so a descendant holding the one pipe for an
+// hour can't keep the read open: CaptureCombined returning at all, before test_deadline's teardown, is the claim.
+func TestCaptureCombinedReadsPastADescendant(test *testing.T) {
+	test.Parallel()
+	teardownContext := test_deadline.Context(test)
+	var output bytes.Buffer
+	captureError := CaptureCombined(teardownContext, child("descendant"), &output)
+	if teardownContext.Err() != nil || captureError != nil || !strings.HasPrefix(output.String(), "parent ") {
+		test.Fatalf("err %v, output %q", captureError, output.String())
+	}
+	pid, parseError := strconv.Atoi(strings.TrimSpace(strings.TrimPrefix(output.String(), "parent ")))
+	if parseError != nil || pid < 2 {
+		test.Fatalf("the parent printed no descendant's pid: %q, %v", output.String(), parseError)
+	}
+	for runtime.GOOS == "linux" && !descendantGone(pid) {
+		if teardownContext.Err() != nil {
+			test.Fatalf("descendant %d still runs after CaptureCombined returned, at the test's deadline", pid)
 		}
 		time.Sleep(10 * time.Millisecond)
 	}

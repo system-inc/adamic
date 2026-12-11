@@ -3,6 +3,7 @@ package child_guard
 import (
 	"context"
 	"errors"
+	"io"
 	"os/exec"
 	"strings"
 	"sync"
@@ -47,8 +48,7 @@ func TestCaptureSignalsTheGroupOnlyBeforeTheReap(test *testing.T) {
 	if captureToError := captureTo(
 		test_deadline.Context(test),
 		child("descendant"),
-		&stdout,
-		nil,
+		[]io.Writer{&stdout, nil},
 		watch.signal,
 	); captureToError != nil || !strings.HasPrefix(stdout.String(), "parent ") {
 		test.Fatalf("err %v, stdout %q", captureToError, stdout.String())
@@ -65,7 +65,7 @@ func TestCaptureCancelSignalsTheGroupOnlyBeforeTheReap(test *testing.T) {
 	timeoutContext, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
 	defer cancel()
 	var watch reapWatch
-	captureToError := captureTo(timeoutContext, child("silent"), nil, nil, watch.signal)
+	captureToError := captureTo(timeoutContext, child("silent"), []io.Writer{nil, nil}, watch.signal)
 	var exit *exec.ExitError
 	if !errors.As(captureToError, &exit) {
 		test.Fatalf("a silent leader at ctx's end: err %v, want its kill's exit", captureToError)
@@ -80,10 +80,10 @@ func TestCaptureCancelSignalsTheGroupOnlyBeforeTheReap(test *testing.T) {
 		var watch reapWatch
 		// Ignored: the short child finishing, its kill's exit and ctx ending the reads are each a right end here,
 		// varying with the step; what this loop holds is when the group was signalled, which watch keeps.
-		captureTo(timeoutContext, child("finish"), nil, nil, watch.signal)
+		captureTo(timeoutContext, child("finish"), []io.Writer{nil, nil}, watch.signal)
 		cancel()
-		// A kill started as stop() ran may still be waiting on the lock; it must find the leader reaped and do nothing.
-		time.Sleep(10 * time.Millisecond)
+		// A kill started as stop() ran has finished by the time captureTo returns, so watch holds every signal it
+		// sent; it must have found the leader reaped and done nothing.
 		for _, afterReap := range watch.kills() {
 			if afterReap {
 				test.Fatalf("ctx ending after %dms: signalled the group after the reap: %v", step*10, watch.kills())
