@@ -54,15 +54,12 @@ int main(int argc, char **argv) {
 	}
 	test.Run("spin", func(test *testing.T) {
 		test.Parallel()
-		start := time.Now()
+		// CpuLimited is the claim: the one CPU second limit, not runCommand's two-minute wall backstop, ended the
+		// child, however long a loaded box took to give it that second. A child starved to the backstop is past the
+		// unit's 60 s budget first.
 		result := runProgram(time.Second, nil, binary)
-		if !result.TimedOut || result.Exit != -1 || result.Signal != "" {
-			test.Fatalf("spinning child: %+v, want TimedOut with Exit -1", result)
-		}
-		// Timing assertion: the budget is one CPU second and the bound a minute of wall time, sixty times that and half
-		// the two-minute backstop, so the box must starve the child sixtyfold before a correct run can reach it.
-		if time.Since(start) >= time.Minute {
-			test.Fatal("spinning child reached the wall backstop instead of the CPU limit")
+		if !result.TimedOut || !result.CpuLimited || result.Exit != -1 || result.Signal != "" {
+			test.Fatalf("spinning child: %+v, want the CPU limit to end it: TimedOut and CpuLimited, Exit -1", result)
 		}
 	})
 	// Not parallel: changes `runtime.GOMAXPROCS` and saturates all the unit's CPUs (`GOMAXPROCS`, never the host's

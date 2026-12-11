@@ -7,6 +7,14 @@ type recordedExecution struct {
 	TimedOut       bool
 }
 
+// execution leaves CpuLimited unset: the cache never records a run that timed out, and CpuLimited comes only with
+// TimedOut.
 func (value recordedExecution) execution() execution {
-	return execution{string(value.Stdout), string(value.Stderr), value.Exit, value.Signal, value.TimedOut}
+	return execution{
+		Stdout:   string(value.Stdout),
+		Stderr:   string(value.Stderr),
+		Exit:     value.Exit,
+		Signal:   value.Signal,
+		TimedOut: value.TimedOut,
+	}
 }

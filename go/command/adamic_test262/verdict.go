@@ -28,6 +28,9 @@ type execution struct {
 	Exit     int    `json:"exit"`
 	Signal   string `json:"signal,omitempty"`
 	TimedOut bool   `json:"timedOut,omitempty"`
+	// CpuLimited says the CPU limit ended the run (`SIGXCPU`), not the wall backstop. TimedOut is set with it, and
+	// no verdict reads it: it tells a caller which limit fired.
+	CpuLimited bool `json:"cpuLimited,omitempty"`
 }
 
 // verdictInput is everything decide needs, so a fixture can stand in for a real run.

@@ -46,7 +46,6 @@ func TestExecuteCpuLimit(test *testing.T) {
 	}
 	test.Run("infinite", func(test *testing.T) {
 		test.Parallel()
-		start := time.Now()
 		run := execute(
 			test.TempDir(),
 			[]string{"ADAMIC_FUZZ_CPU_HELPER=spin"},
@@ -54,20 +53,18 @@ func TestExecuteCpuLimit(test *testing.T) {
 			executable,
 			"-test.run=^TestExecuteCpuHelper$",
 		)
-		if !run.TimedOut {
-			test.Fatalf("infinite CPU loop was not timed out: %+v", run)
-		}
-		// Timing assertion: the claim is that the 1 s CPU budget, not execute's 2 minute wall backstop, stopped the
-		// loop, and a child scheduled at all spends one second of CPU long before two minutes pass, however loaded.
-		if elapsed := time.Since(start); elapsed >= 2*time.Minute {
-			test.Fatalf("infinite CPU loop reached the wall backstop: %s", elapsed)
+		// CpuLimited is the claim: the 1 s CPU budget, not execute's 2 minute wall backstop, stopped the loop, however
+		// long a loaded box took to give it that second. A child starved to the backstop is past the unit's 60 s
+		// budget first.
+		if !run.TimedOut || !run.CpuLimited {
+			test.Fatalf("infinite CPU loop was not ended by the CPU limit: %+v", run)
 		}
 	})
 	test.Run("SIGXCPU", func(test *testing.T) {
 		test.Parallel()
 		run := execute(test.TempDir(), nil, time.Second, "/bin/sh", "-c", "kill -XCPU $$")
-		if !run.TimedOut {
-			test.Fatalf("SIGXCPU death was not timed out: %+v", run)
+		if !run.TimedOut || !run.CpuLimited {
+			test.Fatalf("SIGXCPU death was not timed out by the CPU limit: %+v", run)
 		}
 	})
 	test.Run("saturated", func(test *testing.T) {

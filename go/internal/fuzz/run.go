@@ -68,6 +68,9 @@ type Run struct {
 	Stderr   []byte
 	ExitCode int
 	TimedOut bool
+	// CpuLimited says the CPU limit ended the run (`SIGXCPU`, or `SIGKILL` at the hard limit), not the wall backstop.
+	// TimedOut is set with it, and no verdict reads it: it tells a caller which limit fired.
+	CpuLimited bool
 }
 
 // Verdict is what came of trying one program.
@@ -359,6 +362,7 @@ func executeIsolated(
 			if status.Signal() == syscall.SIGXCPU ||
 				(status.Signal() == syscall.SIGKILL && cpu >= seconds*time.Second) {
 				run.TimedOut = true
+				run.CpuLimited = true
 			}
 		}
 	default:

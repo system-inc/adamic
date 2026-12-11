@@ -181,6 +181,7 @@ func runCommandWithLimit(
 		if status.Signaled() {
 			if status.Signal() == syscall.SIGXCPU {
 				result.TimedOut = true
+				result.CpuLimited = true
 				result.Exit = -1
 				return result
 			}
