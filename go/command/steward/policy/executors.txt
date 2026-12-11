@@ -152,6 +152,7 @@ inert       .claude/*
 # renames-history: adamic/language/adapt/44-config-generics/README.md: a scratch checkout of its day
 # renames-history: adamic/language/adapt/95-checker-axolotl-h/README.md: a scratch checkout of its day
 # renames-history: adamic/language/adapt/99-correctness-axolotl-f/README.md: a scratch checkout of its day
+# renames-history: adamic/language/adapt/99-seats-build22-117-loop-named-reads/README.md: quotes a ruling with the sources of its day
 # renames-history: go/command/steward/gate/policy.go: the policy fallback's former folder, read at a base from before the move
 # renames-history: go/tests/admission/manifest.py: the corpus's patterns for a base from before the move
 # renames-history: go/command/adamic_admission_delta/revision_path.go: the layout a revision from before the move holds
