@@ -134,16 +134,25 @@
     ]
   },
   {
-    "file": "compiler/lower/prototype_test.go",
+    "file": "go/compiler/lower/prototype_test.go",
     "test": "nodePrototypeMembers",
-    "id": "TestInheritedLibraryReadsNeverLoadOwnFields,TestNullishPrototypeReadsAreRejectedByChecker:c7462b9a2227a7a13105687b1b5da770404c35e872a8a6f92c8fdc51eb949e59",
-    "line": 162,
-    "condition": "err != nil",
-    "reads": [
-      "exec.LookPath(\"node\")"
-    ],
+    "id": "TestInheritedLibraryReadsNeverLoadOwnFieldsArray,TestInheritedLibraryReadsNeverLoadOwnFieldsBoolean,TestInheritedLibraryReadsNeverLoadOwnFieldsClass,TestInheritedLibraryReadsNeverLoadOwnFieldsError,TestInheritedLibraryReadsNeverLoadOwnFieldsFunction,TestInheritedLibraryReadsNeverLoadOwnFieldsMap,TestInheritedLibraryReadsNeverLoadOwnFieldsNumber,TestInheritedLibraryReadsNeverLoadOwnFieldsObject,TestInheritedLibraryReadsNeverLoadOwnFieldsSet,TestInheritedLibraryReadsNeverLoadOwnFieldsString,TestInheritedLibraryReadsNeverLoadOwnFieldsTuple,TestInheritedLibraryReadsNeverLoadOwnFieldsUnion,TestNullishPrototypeReadsAreRejectedByChecker:2da1b43eeb0a0ce1de31e494d077dc7fb2d1872327c41a96e69db34446a8690c",
+    "line": 350,
+    "condition": "pathError != nil",
+    "reads": [],
     "callers": [
-      "TestInheritedLibraryReadsNeverLoadOwnFields",
+      "TestInheritedLibraryReadsNeverLoadOwnFieldsArray",
+      "TestInheritedLibraryReadsNeverLoadOwnFieldsBoolean",
+      "TestInheritedLibraryReadsNeverLoadOwnFieldsClass",
+      "TestInheritedLibraryReadsNeverLoadOwnFieldsError",
+      "TestInheritedLibraryReadsNeverLoadOwnFieldsFunction",
+      "TestInheritedLibraryReadsNeverLoadOwnFieldsMap",
+      "TestInheritedLibraryReadsNeverLoadOwnFieldsNumber",
+      "TestInheritedLibraryReadsNeverLoadOwnFieldsObject",
+      "TestInheritedLibraryReadsNeverLoadOwnFieldsSet",
+      "TestInheritedLibraryReadsNeverLoadOwnFieldsString",
+      "TestInheritedLibraryReadsNeverLoadOwnFieldsTuple",
+      "TestInheritedLibraryReadsNeverLoadOwnFieldsUnion",
       "TestNullishPrototypeReadsAreRejectedByChecker"
     ],
     "message": "\"Node is needed to enumerate Object.prototype\"",
@@ -151,10 +160,10 @@
     "provides": "cloud/setup.sh provides Node 24 on PATH; test runs Node to enumerate Object.prototype."
   },
   {
-    "file": "compiler/native/contract_test.go",
+    "file": "go/compiler/native/contract_test.go",
     "test": "TestArithmeticIsNeverFused",
     "id": "TestArithmeticIsNeverFused:68a1e560349b814265320601735313cc56fd64f117739324596c52aefd7d984f",
-    "line": 63,
+    "line": 66,
     "condition": "!ok",
     "reads": [
       "os.ReadFile(\"/proc/cpuinfo\")"
@@ -167,10 +176,10 @@
     "provides": "Requires an FMA-capable arm64 or amd64 CPU; amd64 capability is read from /proc/cpuinfo on Linux or sysctl hw.optional.fma on macOS."
   },
   {
-    "file": "compiler/native/normalize_benchmark_test.go",
+    "file": "go/compiler/native/normalize_benchmark_test.go",
     "test": "TestNormalizeLongMeasurements",
     "id": "TestNormalizeLongMeasurements:6dcd1081c12d5b6018fcc9cefc4b64e74675be953be75185fa2be02d217f45de",
-    "line": 19,
+    "line": 79,
     "condition": "destination == \"\"",
     "reads": [
       "os.Getenv(\"ADAMIC_NORMALIZE_BENCH_LOG\")"
@@ -186,10 +195,10 @@
     ]
   },
   {
-    "file": "compiler/native/record_test.go",
+    "file": "go/compiler/native/record_test.go",
     "test": "TestRecordBenchmark",
     "id": "TestRecordBenchmark:06ee23e4bcdbf34555e793a31d7dc4a10bdb21fb5c9a110c068aa7683ad1f84d",
-    "line": 271,
+    "line": 754,
     "condition": "os.Getenv(\"ADAMIC_RECORD_BENCH\") != \"1\"",
     "reads": [
       "os.Getenv(\"ADAMIC_RECORD_BENCH\")",
@@ -206,10 +215,10 @@
     ]
   },
   {
-    "file": "compiler/native/units_measure_test.go",
+    "file": "go/compiler/native/units_measure_test.go",
     "test": "TestMeasureClangUnits",
     "id": "TestMeasureClangUnits:03683169fb662d98215fb4465dea1cc535cddd2f3b736fc257b8ceee2618bd70",
-    "line": 17,
+    "line": 22,
     "condition": "directory == \"\"",
     "reads": [
       "os.Getenv(\"ADAMIC_CLANG_MEASURE\")",
@@ -249,7 +258,7 @@
     ]
   },
   {
-    "file": "compiler/native/wasm_test.go",
+    "file": "go/compiler/native/wasm_test.go",
     "test": "TestWASI",
     "id": "TestWASI:362f333fa4b72ea7c25a5bb02fd791f13e6995ff1db70c6bcd5e8b503ce3da89",
     "line": 20,
@@ -273,7 +282,7 @@
     ]
   },
   {
-    "file": "compiler/native/wasm_test.go",
+    "file": "go/compiler/native/wasm_test.go",
     "test": "TestWASI",
     "id": "TestWASI:e331d554fc45e12edd105c0ed30539b5b8161c822ca013eeb9b559b9a29e4822",
     "line": 24,
@@ -300,7 +309,7 @@
     ]
   },
   {
-    "file": "compiler/native/wasm_test.go",
+    "file": "go/compiler/native/wasm_test.go",
     "test": "TestWASI",
     "id": "TestWASI:c21b865ade4f7ec33e3c43e989d4915bb320441b56260e70d1b404d8e6ee400c",
     "line": 28,
@@ -325,7 +334,7 @@
     ]
   },
   {
-    "file": "compiler/native/wasm_test.go",
+    "file": "go/compiler/native/wasm_test.go",
     "test": "TestWASI",
     "id": "TestWASI:84bb45dda60b9ac4a325def472053ec24083a3eca7b2cf2474e71763541bf80c",
     "line": 41,
@@ -350,7 +359,7 @@
     ]
   },
   {
-    "file": "compiler/native/wasm_test.go",
+    "file": "go/compiler/native/wasm_test.go",
     "test": "TestWASI",
     "id": "TestWASI:f69cd3364c297e515a7579901e72251584219181e3d65f6db4443ff8a7833420",
     "line": 45,
@@ -375,7 +384,7 @@
     ]
   },
   {
-    "file": "internal/oracle/enums_test.go",
+    "file": "go/tests/oracle/enums_test.go",
     "test": "TestEnumCleanupMutant",
     "id": "TestEnumCleanupMutant:1743f5368e290c06ba6735cab080c81df3d75b4eadbff4df11f133275a5beced",
     "line": 119,
@@ -394,7 +403,7 @@
     "provides": "Linux-only LeakSanitizer detect_leaks witness; macOS and other platforms cannot run this Linux sanitizer check."
   },
   {
-    "file": "internal/oracle/regexp_cycle_test.go",
+    "file": "go/tests/oracle/regexp_cycle_test.go",
     "test": "TestRegexCycleFixtureHasItsNativeDependency",
     "id": "TestRegexCycleFixtureHasItsNativeDependency:5ea8f17a1b90a1533213564d9622d40e0b920f656bd88e7a19d25f75821458b3",
     "line": 40,
@@ -408,7 +417,7 @@
     "provides": "Gate tree must include ir.Program.Regexps and the native regex lowering/emission dependency."
   },
   {
-    "file": "internal/oracle/stage3_hook_test.go",
+    "file": "go/tests/oracle/stage3_hook_test.go",
     "test": "TestStage3FixtureHook",
     "id": "TestStage3FixtureHook:071bee04ebc1306585f9ad6a0a4aa5333046920fcb7bc52d74b659e6bbc9199d",
     "line": 15,
@@ -428,7 +437,7 @@
     ]
   },
   {
-    "file": "internal/oracle/wasi_test.go",
+    "file": "go/tests/oracle/wasi_test.go",
     "test": "TestWASIAgreesWithNode",
     "id": "TestWASIAgreesWithNode:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
     "line": 18,
@@ -451,7 +460,7 @@
     ]
   },
   {
-    "file": "internal/oracle/wasi_test.go",
+    "file": "go/tests/oracle/wasi_test.go",
     "test": "TestWASIOracleCatchesMutants",
     "id": "TestWASIOracleCatchesMutants:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
     "line": 63,
@@ -474,7 +483,7 @@
     ]
   },
   {
-    "file": "internal/oracle/wasi_test.go",
+    "file": "go/tests/oracle/wasi_test.go",
     "test": "TestWASIRunnerCatchesMutants",
     "id": "TestWASIRunnerCatchesMutants:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
     "line": 86,
@@ -494,7 +503,7 @@
     ]
   },
   {
-    "file": "internal/oracle/wasi_test.go",
+    "file": "go/tests/oracle/wasi_test.go",
     "test": "TestWASIEmission",
     "id": "TestWASIEmission:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
     "line": 117,
@@ -514,7 +523,7 @@
     ]
   },
   {
-    "file": "internal/oracle/wasi_test.go",
+    "file": "go/tests/oracle/wasi_test.go",
     "test": "TestWASIEmission",
     "id": "TestWASIEmission:01adf590dfb4d6d0d1ab0c887e7724905ac27af2f60ef5b900d00a0f2adc4dc9",
     "line": 132,
@@ -1515,7 +1524,7 @@
     ]
   },
   {
-    "file": "stage3/fixtures/fixtures_test.go",
+    "file": "go/tests/typescript/fixtures/fixtures_test.go",
     "test": "TestFixtures",
     "id": "TestFixtures:3813651682ea3a338f3659a6f61cfb5202b65b0d7a4a8e5ddc65d39358852121",
     "line": 261,
@@ -1534,10 +1543,10 @@
     "provides": "Fixture manifest explicitly names a different runtime.GOOS platform."
   },
   {
-    "file": "stage3/fixtures/runner_guard_test.go",
+    "file": "go/tests/typescript/fixtures/runner_guard_test.go",
     "test": "TestTransformedNodeRunnerGuardHook",
     "id": "TestTransformedNodeRunnerGuardHook:365ddb0b6660a8b806fdffbcf304774accc4879f412d115bfd7d912a4f669ab2",
-    "line": 13,
+    "line": 16,
     "condition": "repository == \"\"",
     "reads": [
       "os.Getenv(\"ADAMIC_RUNNER_GUARD_REPOSITORY\")",

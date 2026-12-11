@@ -253,10 +253,10 @@
     "callers": [
       "TestEntriesAcceptance"
     ],
-    "message": "\"awaits go/compiler/loom-entries: typescript's Object.entries acceptance programs (8d864f9c, e61c738e there, since codex/step12-entries-fixtures was deleted before it landed; #tsdh6nb), go/tests/typescript/fixtures/entries\"",
+    "message": "\"awaits compiler/loom-entries: typescript's Object.entries acceptance programs (8d864f9c, e61c738e there, since codex/step12-entries-fixtures was deleted before it landed; #tsdh6nb), go/tests/typescript/fixtures/entries\"",
     "class": "pending",
-    "provides": "Pending: the entries acceptance bucket, until go/compiler/loom-entries lands its fixtures (#tsdh6nb). codex/step12-entries-fixtures, which it pinned until Oct 17, was deleted before it landed (Tests, #yzwm4rj's red).",
-    "awaits": "go/compiler/loom-entries"
+    "provides": "Pending: the entries acceptance bucket, until compiler/loom-entries lands its fixtures (#tsdh6nb). codex/step12-entries-fixtures, which it pinned until Oct 17, was deleted before it landed (Tests, #yzwm4rj's red).",
+    "awaits": "compiler/loom-entries"
   },
   {
     "file": "go/compiler/bridge/typescript_go/units_test.go",
@@ -2469,10 +2469,10 @@
     "callers": [
       "TestParserProgramRegionLifetime"
     ],
-    "message": "\"awaits go/compiler/program-region-lowering: parser trees in the Program region\"",
+    "message": "\"awaits compiler/program-region-lowering: parser trees in the Program region\"",
     "class": "pending",
-    "provides": "Pending: parser trees in the Program region, until go/compiler/program-region-lowering lands; the test is a stub that skips and checks nothing yet.",
-    "awaits": "go/compiler/program-region-lowering"
+    "provides": "Pending: parser trees in the Program region, until compiler/program-region-lowering lands; the test is a stub that skips and checks nothing yet.",
+    "awaits": "compiler/program-region-lowering"
   },
   {
     "file": "go/command/adamic/exports_test.go",
