@@ -15,7 +15,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/go/compiler/toolchain"
 )
@@ -1006,10 +1005,11 @@ func TestGoDirectExportsKeepOnlyWhatTheNamedPackagesImport(test *testing.T) {
 }
 
 // A tool written a moment ago is asked again while it is busy (`ETXTBSY`: a descriptor open for writing, as a process
-// forked by a parallel test holds one until it execs), never named by the error and its path. Mutant: toolValue
-// running the tool once.
+// forked by a parallel test holds one until it execs), never named by the error and its path. The first attempt finds
+// the tool busy, and the pause after it closes the writer, so the second attempt runs it whatever the load. Mutants:
+// toolValue running the tool once; toolValue pausing without toolBusyPause.
+// Not parallel: it sets toolBusyPause, which every Tool call in the package reads.
 func TestABusyToolIsAskedAgain(test *testing.T) {
-	test.Parallel()
 	if runtime.GOOS != "linux" {
 		test.Skip("exec refuses a file open for writing on Linux; elsewhere a tool is never busy this way")
 	}
@@ -1021,16 +1021,24 @@ func TestABusyToolIsAskedAgain(test *testing.T) {
 	if _, writeStringError := writer.WriteString("#!/bin/sh\necho 'busytool 1.0'\n"); writeStringError != nil {
 		test.Fatal(writeStringError)
 	}
-	closed := make(chan error, 1)
-	go func() {
-		time.Sleep(100 * time.Millisecond)
-		closed <- writer.Close()
-	}()
-	if got := Tool(tool, "--version"); got != "busytool --version: busytool 1.0" {
-		test.Fatalf("a tool busy for a moment reported %q", got)
+	pauses := 0
+	var closeError error
+	defaultPause := toolBusyPause
+	toolBusyPause = func() {
+		pauses++
+		if pauses == 1 {
+			closeError = writer.Close()
+		}
 	}
-	if closeError := <-closed; closeError != nil {
+	test.Cleanup(func() { toolBusyPause = defaultPause })
+	if got := Tool(tool, "--version"); got != "busytool --version: busytool 1.0" {
+		test.Fatalf("a tool busy for a moment reported %q after %d pauses", got, pauses)
+	}
+	if closeError != nil {
 		test.Fatal(closeError)
+	}
+	if pauses == 0 {
+		test.Fatal("a tool open for writing ran without a pause, so it was never busy and never asked again")
 	}
 }
 

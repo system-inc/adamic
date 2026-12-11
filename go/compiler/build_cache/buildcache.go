@@ -1216,6 +1216,10 @@ const (
 	toolBusyWait     = 20 * time.Millisecond
 )
 
+// toolBusyPause is the pause between a busy tool's attempts, toolBusyWait. A test sets it to end the busy spell itself,
+// so its retry waits on that event rather than on a writer's sleep that load can stretch past toolBusyAttempts' second.
+var toolBusyPause = func() { time.Sleep(toolBusyWait) }
+
 // A toolRun is one tool's report, run once however many tests ask for it at the same time.
 type toolRun struct {
 	once  sync.Once
@@ -1254,7 +1258,7 @@ func toolValue(name, label string, arguments, environment []string) string {
 			if runError = run.Run(); !errors.Is(runError, syscall.ETXTBSY) || attempt == toolBusyAttempts {
 				break
 			}
-			time.Sleep(toolBusyWait)
+			toolBusyPause()
 		}
 		report := output.String()
 		if strings.TrimSpace(report) == "" {

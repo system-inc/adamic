@@ -1096,8 +1096,15 @@ func underAny(name string, places []string) bool {
 
 // declaredDrift holds the declared Files against what the build read in the tree.
 func declaredDrift(declared, reads []string) *drift {
+	result, _ := declaredDriftCounted(declared, reads)
+	return result
+}
+
+// declaredDriftCounted is declaredDrift with the lookups its reads made in the entries' maps, so a test holds its cost
+// to the reads and their depth by counting, not by a clock.
+func declaredDriftCounted(declared, reads []string) (*drift, int) {
 	if len(declared) == 0 {
-		return nil
+		return nil, 0
 	}
 	// An entry covers a read that is it, or that is under it (a read under "dir" or "dir/"). Each read climbs its own
 	// directories through these, rather than meeting every entry: home-6's dry run (Oct 11) had typescript_printer's
@@ -1109,14 +1116,19 @@ func declaredDrift(declared, reads []string) *drift {
 	}
 	result := &drift{}
 	read := map[string]bool{}
+	// lookups counts one lookup per read and per directory it climbs; work added outside these loops isn't counted,
+	// and needs a count of its own.
+	lookups := 0
 	for _, name := range reads {
 		var covering []string
+		lookups++
 		covering = append(covering, exactly[name]...)
 		for at := name; ; {
 			parent := path.Dir(at)
 			if parent == at || parent == "." {
 				break
 			}
+			lookups++
 			if parent == "/" {
 				// "dir/" with dir empty: what an empty or "/" entry covers, every absolute read.
 				covering = append(covering, under[""]...)
@@ -1141,7 +1153,7 @@ func declaredDrift(declared, reads []string) *drift {
 		}
 	}
 	result.UndeclaredPaths, result.UnreadPaths = driftSample(result.UndeclaredPaths), driftSample(result.UnreadPaths)
-	return result
+	return result, lookups
 }
 
 // driftSample is the first 20 of paths in order, sorted before it is cut: the reads come from a map, so a sample taken

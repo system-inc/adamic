@@ -651,9 +651,11 @@ func declaredDriftByScan(declared, reads []string) *drift {
 
 // The declared drift says what it said when it met every entry for every read, on the entries and reads that bend the
 // rule (a directory with and without its slash, a name that only starts like an entry, the root, absolute paths), and
-// does it at typescript_printer's size in a moment: 76,958 reads against 75,696 entries settled for over 20 minutes on
-// home-6's dry run (Oct 11). Mutants: an entry with a slash covering itself; an entry covering a name it only starts
-// like.
+// does it at typescript_printer's size in a few lookups a read: 76,958 reads against 75,696 entries settled for over 20
+// minutes on home-6's dry run (Oct 11). Each read looks itself up and then each directory above it, so the lookups are
+// never more than the reads times their deepest path and two; meeting every entry for every read is the entries times
+// the reads. Mutants: an entry with a slash covering itself; an entry covering a name it only starts like; a read
+// meeting every entry.
 func TestTheDeclaredDriftIsTheScansAtAnySize(test *testing.T) {
 	test.Parallel()
 	cases := []struct{ declared, reads []string }{
@@ -688,27 +690,30 @@ func TestTheDeclaredDriftIsTheScansAtAnySize(test *testing.T) {
 		)
 	}
 	cases = append(cases, struct{ declared, reads []string }{declared, reads})
+	// withinLookups holds a drift's lookups to the reads times their deepest path and two.
+	withinLookups := func(reads []string, lookups int) {
+		deepest := 0
+		for _, name := range reads {
+			deepest = max(deepest, strings.Count(name, "/")+1)
+		}
+		if bound := len(reads) * (deepest + 2); lookups > bound {
+			test.Fatalf("%d reads at most %d deep made %d lookups, over %d", len(reads), deepest, lookups, bound)
+		}
+	}
 	for _, each := range cases {
-		if got, want := declaredDrift(
-			each.declared,
-			each.reads,
-		), declaredDriftByScan(each.declared, each.reads); !reflect.DeepEqual(got, want) {
+		got, lookups := declaredDriftCounted(each.declared, each.reads)
+		if want := declaredDriftByScan(each.declared, each.reads); !reflect.DeepEqual(got, want) {
 			test.Fatalf("declared %q, reads %q:\ngot  %+v\nwant %+v", each.declared, each.reads, got, want)
 		}
+		withinLookups(each.reads, lookups)
 	}
 	declared, reads = nil, nil
 	for index := range 76_000 {
 		declared = append(declared, fmt.Sprintf("corpus/%d/%d.ts", index%400, index))
 		reads = append(reads, fmt.Sprintf("corpus/%d/%d.ts", index%400, index+index%2))
 	}
-	started := time.Now()
-	declaredDrift(declared, reads)
-	// Timing assertion: the bound is the claim, and 3 s parts the two shapes on a busy machine: meeting every entry
-	// for every read is 76,000 squared steps, over 20 minutes on home-6, while each read here climbs its own few
-	// directories.
-	if took := time.Since(started); took > 3*time.Second {
-		test.Fatalf("76,000 reads against 76,000 entries took %v", took)
-	}
+	_, lookups := declaredDriftCounted(declared, reads)
+	withinLookups(reads, lookups)
 }
 
 // The drift's sample of undeclared and unread paths is the first 20 of all of them, sorted, however the reads arrive:
