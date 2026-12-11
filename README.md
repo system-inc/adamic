@@ -177,7 +177,7 @@ The tree holds two worlds. `adamic/` is the language written in Adamic, the futu
 - `go/progress/`: the measure of the road to 1.0, with the meter, the lane and the census.
 - `go/performance/`: the benchmarks.
 - `go/setup/` and `go/release/`: preparing a machine, and cutting a release.
-- `documentation/`, `examples/` and `dedication/`: the specification, programs to read and the first program.
+- `documentation/` and `dedication/`: the specification and the first program.
 - `libraries/`: other repositories Adamic builds on, as submodules, cohere among them.
 
 ## Documentation

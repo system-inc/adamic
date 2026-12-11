@@ -39,11 +39,10 @@ mode guard-reads
 # allow: go/tests/helpers/corpus_files libraries/cohere: the cohere submodule's new path, dead in a tree before its move from cohere (#6kqwenj) and read in one after it
 #
 # executor  glob
-# Darwin only: the Apple package and its examples, tested by a darwin leg on a pool Mac (Shackler). A gate
+# Darwin only: the Apple package, tested by a darwin leg on a pool Mac (Shackler). A gate
 # passes darwin on the leg's record in go/command/steward/policy/darwin-legs/ whose darwinPaths matches the candidate's,
 # and is red with "needs a darwin leg" without one.
 darwin      go/internal/apple/*
-darwin      examples/apple/*
 # Not executed by anything: prose, evidence and records.
 inert       *.md
 inert       *.log
@@ -67,7 +66,6 @@ inert       notes/*
 inert       go/tests/admission/review/*
 inert       go/tests/admission/witnesses/*
 inert       logs/*
-inert       examples/*
 # Built and vetted by every gate.
 build       go.mod
 build       go.sum
