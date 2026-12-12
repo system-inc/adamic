@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Host bridge controls and mutants. Each command has file logs and a deadline."""
+"""Host bridge controls and mutants. Each command has file logs and runs until it exits: the Go test's teardown
+bounds them all, and only the wake mutant, which never settles, has a window of its own."""
 import argparse
 import os
 from pathlib import Path
@@ -48,7 +49,9 @@ def main():
     directory = Path(tempfile.mkdtemp(prefix='host-promises-'))
     print('artifacts:', directory, flush=True)
 
-    def run(command, name, env=None, timeout=30):
+    # A run with no timeout waits for its command to exit. Only the wake mutant passes one, and only its run can
+    # read as 'timeout'.
+    def run(command, name, env=None, timeout=None):
         with (directory / (name + '.out')).open('wb') as out, \
              (directory / (name + '.err')).open('wb') as err:
             try:
@@ -130,12 +133,14 @@ def main():
         for name, macro, mode, diagnostic in mutants:
             binary = build(name, macro)
             for attempt in range(3 if label == 'tsan' else 1):
-                result = run([binary, mode], label + '-' + name + '-mutant-' + str(attempt), environment, timeout=3 if diagnostic is None else 30)
+                # The wake mutant never settles; 3 s is its catch window, and load only lengthens it.
+                timeout = 3 if diagnostic is None else None
+                result = run([binary, mode], label + '-' + name + '-mutant-' + str(attempt), environment, timeout=timeout)
                 if diagnostic is None:
                     assert result[0] == 'timeout', (name, result)
                     print('mutant', name, 'caught by bounded timeout (3s)', flush=True)
                 else:
-                    assert result[0] not in [0, 'timeout'] and caught(result[2], diagnostic), (name, result)
+                    assert result[0] != 0 and caught(result[2], diagnostic), (name, result)
                     shape = next(shape for shape in diagnostic if all(part in result[2] for part in shape))
                     print('mutant', name, 'attempt', attempt + 1, 'caught by', b' + '.join(shape).decode(), flush=True)
         if label == 'asan':
@@ -148,7 +153,7 @@ def main():
             ]:
                 binary = build(name, replacement=(old, new))
                 result = run([binary, mode], label + '-' + name + '-mutant', environment)
-                assert result[0] not in [0, 'timeout'] and b'Assertion' in result[2], (name, result)
+                assert result[0] != 0 and b'Assertion' in result[2], (name, result)
                 assert b'ERROR: AddressSanitizer' not in result[2], (name, result)
                 print('mutant', name, 'caught by contract assertion', flush=True)
     print('PASS', flush=True)

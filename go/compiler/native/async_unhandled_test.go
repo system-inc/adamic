@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/go/compiler/native"
 	"github.com/system-inc/adamic/go/compiler/native_runtime"
@@ -85,18 +84,15 @@ func asyncUnhandledBuild(test *testing.T, variant string, options native_runtime
 	return binary
 }
 
+// asyncUnhandledRun runs mode until it exits. A harness that never exits is red at the test's teardown.
 func asyncUnhandledRun(test *testing.T, binary, mode string) leak_check.Run {
 	test.Helper()
-	got, expired := timerRunWithin(
-		5*time.Second,
+	return timerRun(
+		test,
 		[]string{"ASAN_OPTIONS=detect_leaks=1:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1"},
 		binary,
 		mode,
 	)
-	if expired {
-		test.Fatal("rejection harness missed its deadline")
-	}
-	return got
 }
 
 // Stopping cases keep the runtime's exact uncaught exit. Only finishing cases

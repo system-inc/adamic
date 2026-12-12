@@ -50,18 +50,27 @@ var sourceOutputs = map[string]string{
 	"ref-stale":                 "prefix\nclosed\n",
 }
 
-// sourceDeadline is each pin's own limit. A loop that spins or waits on nothing it counts never finishes, so the
-// pin reads the expiry as the failure rather than leaving it to the test binary's timeout.
+// sourceDeadline is TestSourceMutants' limit for the mutants it catches by "deadline". The 3 s is the catch window:
+// a loop that spins or waits on nothing it counts never ends, and load only lengthens it. A pin runs with no limit, so
+// a correct run is waited on until it exits, and a pin whose loop never ends is red at the test's teardown.
 const sourceDeadline = 3 * time.Second
 
 var sourceSanitizers = []string{"ASAN_OPTIONS=detect_leaks=0:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1"}
 
 // sourceFinishes runs mode on binary, a release build, and says how it failed to finish with its whole stdout, or
-// "" when it did. A pin and the mutant it catches read the same answer.
-func sourceFinishes(binary, mode string) string {
-	run, expired := timerRunWithin(sourceDeadline, nil, binary, mode)
-	if expired {
-		return fmt.Sprintf("deadline: unfinished after %s with stdout %q", sourceDeadline, run.Stdout)
+// "" when it did. A pin and the mutant it catches read the same answer; only the limit differs. A limit of 0 is none:
+// the run is waited on until it exits.
+func sourceFinishes(test *testing.T, binary, mode string, limit time.Duration) string {
+	test.Helper()
+	var run leak_check.Run
+	if limit == 0 {
+		run = timerRun(test, nil, binary, mode)
+	} else {
+		var expired bool
+		run, expired = timerRunWithin(test, limit, nil, binary, mode)
+		if expired {
+			return fmt.Sprintf("deadline: unfinished after %s with stdout %q", limit, run.Stdout)
+		}
 	}
 	if run.ExitCode != 0 || len(run.Stderr) != 0 {
 		return fmt.Sprintf("exit: %+v", run)
@@ -75,8 +84,10 @@ func sourceFinishes(binary, mode string) string {
 func sourcePin(test *testing.T, mode string) {
 	test.Helper()
 	if failure := sourceFinishes(
+		test,
 		sourceProduct(test, "release", native_runtime.Options{Release: true}),
 		mode,
+		0,
 	); failure != "" {
 		test.Fatal(failure)
 	}
@@ -117,19 +128,22 @@ func TestReadinessSourceModesFinish(test *testing.T) {
 	for _, mode := range slices.Sorted(maps.Keys(sourceOutputs)) {
 		test.Run(mode, func(test *testing.T) {
 			test.Parallel()
-			run := timerRun(sourceSanitizers, binary, mode)
+			run := timerRun(test, sourceSanitizers, binary, mode)
 			if run.ExitCode != 0 || string(run.Stdout) != sourceOutputs[mode] {
 				test.Fatalf("native: %+v", run)
 			}
 			if report := leak_check.Unbalanced(run); report != "" {
 				test.Fatal(report)
 			}
-			if failure := sourceFinishes(released, mode); failure != "" {
+			if failure := sourceFinishes(test, released, mode, 0); failure != "" {
 				test.Fatalf("release: %s", failure)
 			}
 			report, checkError := leak_check.Check(
 				leak_check.Program{C: code, Sanitized: binary, Counted: filepath.Join(test.TempDir(), "counted"),
-					Arguments: func() []string { return []string{mode} }, Execute: timerRun,
+					Arguments: func() []string { return []string{mode} },
+					Execute: func(environment []string, name string, arguments ...string) leak_check.Run {
+						return timerRun(test, environment, name, arguments...)
+					},
 					BuildCounted: func(_ string, output string) error {
 						return copyTimerProduct(
 							sourceProduct(test, "counted", native_runtime.Options{Count: true}),
@@ -184,13 +198,14 @@ const sourceThrowMessage = "adamic: panic: Error: source dispatch failed\n"
 // A dispatch that leaves adamic_thrown reaches adamic_uncaught, as a timer callback's does.
 func TestSourceThrowIsUncaught(test *testing.T) {
 	test.Parallel()
-	released := timerRun(nil, sourceProduct(test, "release", native_runtime.Options{Release: true}), "throw")
+	released := timerRun(test, nil, sourceProduct(test, "release", native_runtime.Options{Release: true}), "throw")
 	if released.ExitCode != 70 ||
 		string(released.Stdout) != "prefix\n" ||
 		string(released.Stderr) != sourceThrowMessage {
 		test.Fatalf("uncaught dispatch: %+v", released)
 	}
 	checked := timerRun(
+		test,
 		sourceSanitizers,
 		sourceProduct(test, "sanitized", native_runtime.Options{Sanitize: true, Count: true}),
 		"throw",
@@ -207,7 +222,7 @@ const sourceCustomHooksMessage = "adamic: panic: NotYet: readiness sources with 
 
 func TestSourceCustomHooksRefused(test *testing.T) {
 	test.Parallel()
-	run := timerRun(nil, sourceProduct(test, "release", native_runtime.Options{Release: true}), "custom-hooks")
+	run := timerRun(test, nil, sourceProduct(test, "release", native_runtime.Options{Release: true}), "custom-hooks")
 	if run.ExitCode != 70 || string(run.Stderr) != sourceCustomHooksMessage {
 		test.Fatalf("custom hooks must refuse with the exact provider NotYet: %+v", run)
 	}
@@ -216,7 +231,7 @@ func TestSourceCustomHooksRefused(test *testing.T) {
 // A blocking descriptor would stall the loop in its own dispatch, so registration stops loudly.
 func TestSourceBlockingDescriptorRefused(test *testing.T) {
 	test.Parallel()
-	run := timerRun(nil, sourceProduct(test, "release", native_runtime.Options{Release: true}), "blocking")
+	run := timerRun(test, nil, sourceProduct(test, "release", native_runtime.Options{Release: true}), "blocking")
 	if run.ExitCode == 0 ||
 		string(run.Stdout) != "prefix\n" ||
 		!strings.HasPrefix(string(run.Stderr), "adamic: readiness source descriptor must be non-blocking\n") {
@@ -289,9 +304,16 @@ func TestSourceMutants(test *testing.T) {
 	for _, mutant := range sourceMutations {
 		test.Run(mutant.name, func(test *testing.T) {
 			test.Parallel()
+			// Only a mutant caught by "deadline" never ends, so only it runs under the catch window.
+			var limit time.Duration
+			if mutant.caught == "deadline" {
+				limit = sourceDeadline
+			}
 			failure := sourceFinishes(
+				test,
 				sourceProduct(test, "mutant-"+mutant.name, native_runtime.Options{Release: true}),
 				mutant.mode,
+				limit,
 			)
 			if failure == "" {
 				test.Fatalf("%s did not catch the mutant", mutant.pin)

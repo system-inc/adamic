@@ -19,7 +19,6 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"syscall"
 	"testing"
 	"time"
 
@@ -29,6 +28,7 @@ import (
 	"github.com/system-inc/adamic/go/compiler/toolchain"
 	"github.com/system-inc/adamic/go/internal/host_configuration"
 	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
+	"github.com/system-inc/adamic/go/tests/helpers/test_deadline"
 )
 
 var update = flag.Bool("update", false, "update stage0 only after native agrees with recorded and current Node")
@@ -80,16 +80,29 @@ func toolchainSettings(names ...string) []string {
 	return settings
 }
 
-func execute(test testing.TB, directory string, environment []string, name string, arguments ...string) behavior {
+// fixtureTesting is what execute and the hook's helpers read of a test, which *testing.T gives: testing.TB, and the
+// deadline -test.timeout set for the binary, so every child runs under test_deadline.Context.
+type fixtureTesting interface {
+	testing.TB
+	Deadline() (time.Time, bool)
+}
+
+// execute runs name until it exits, its process group killed when the test ends or test_deadline's teardown comes
+// before go test's alarm. A run the teardown killed fails the test, so a hang never reads as an exit status.
+func execute(
+	test fixtureTesting,
+	directory string,
+	environment []string,
+	name string,
+	arguments ...string,
+) behavior {
 	test.Helper()
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
-	defer cancel()
 	// A bare name is the program toolchain.Path finds; one it can't find fails as it starts, with its error.
 	path, unresolved := toolchain.Path(name)
 	if unresolved != nil {
 		path = name
 	}
-	command := exec.CommandContext(timeoutContext, path, arguments...)
+	command := exec.CommandContext(test.Context(), path, arguments...)
 	if unresolved != nil {
 		command.Err = unresolved
 	}
@@ -101,12 +114,11 @@ func execute(test testing.TB, directory string, environment []string, name strin
 	// node fixture run also takes the caller's NODE_OPTIONS. python3 goes through toolchain.Path, and no box's setup
 	// puts it under ADAMIC_TOOLS, so a sandbox fails the python3 hooks, naming it, rather than run PATH's.
 	command.Env = append(append(os.Environ(), toolchainSettings("PATH", "CC", "CXX")...), environment...)
-	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	command.Cancel = func() error { return syscall.Kill(-command.Process.Pid, syscall.SIGKILL) }
-	stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
+	teardownContext := test_deadline.Context(test)
+	stdout, stderr, captureError := child_guard.Capture(teardownContext, command)
 	var exited *exec.ExitError
-	if timeoutContext.Err() != nil {
-		test.Fatalf("%s timed out: %v", name, timeoutContext.Err())
+	if teardownContext.Err() != nil {
+		test.Fatalf("%s ran to the test's teardown: %v\n%s%s", name, captureError, stdout, stderr)
 	}
 	if captureError != nil && !errors.As(captureError, &exited) {
 		test.Fatal(captureError)
@@ -485,9 +497,10 @@ func testFixtureDirectory(test *testing.T, directory string, selectedFiles ...st
 								repository,
 								[]string{"ADAMIC_STAGE3_FIXTURE=" + path, "ADAMIC_STAGE3_RESULT=" + resultPath},
 								hook,
-								"-test.run=^TestStage3FixtureHook$",
-								"-test.count=1",
-								"-test.timeout=85s",
+								append(
+									[]string{"-test.run=^TestStage3FixtureHook$", "-test.count=1"},
+									test_deadline.ChildTimeout(test)...,
+								)...,
 							)
 							if result.Exit != 0 {
 								test.Fatalf(

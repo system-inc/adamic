@@ -2,7 +2,6 @@ package native
 
 import (
 	"bytes"
-	"context"
 	"fmt"
 	"io/fs"
 	"os"
@@ -632,24 +631,23 @@ func parallelTSan(test *testing.T) bool {
 			parallelTSanProbe.reason = writeError.Error()
 			return
 		}
-		timeoutContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		defer cancel()
-		if output, combinedOutputError := exec.CommandContext(
-			timeoutContext,
-			"clang",
-			"-fsanitize=thread",
-			source,
-			"-o",
-			binary,
-		).CombinedOutput(); combinedOutputError != nil {
-			parallelTSanProbe.reason = fmt.Sprintf("clang -fsanitize=thread: %v: %s", combinedOutputError, output)
+		// Each child runs until it exits, its group killed when the test ends or test_deadline's teardown comes before
+		// go test's alarm. The Once runs inside its first caller's call, so that test is alive throughout, and its
+		// deadline is the binary's, so a probe killed at the teardown means the whole binary is at its alarm, where
+		// the skip that follows costs nothing.
+		teardownContext := test_deadline.Context(test)
+		if stdout, stderr, captureError := child_guard.Capture(
+			teardownContext,
+			exec.CommandContext(test.Context(), "clang", "-fsanitize=thread", source, "-o", binary),
+		); captureError != nil {
+			parallelTSanProbe.reason = fmt.Sprintf("clang -fsanitize=thread: %v: %s%s", captureError, stdout, stderr)
 			return
 		}
-		if output, combinedOutputError := exec.CommandContext(
-			timeoutContext,
-			binary,
-		).CombinedOutput(); combinedOutputError != nil {
-			parallelTSanProbe.reason = fmt.Sprintf("TSan probe runtime: %v: %s", combinedOutputError, output)
+		if stdout, stderr, captureError := child_guard.Capture(
+			teardownContext,
+			exec.CommandContext(test.Context(), binary),
+		); captureError != nil {
+			parallelTSanProbe.reason = fmt.Sprintf("TSan probe runtime: %v: %s%s", captureError, stdout, stderr)
 			return
 		}
 		parallelTSanProbe.available = true
