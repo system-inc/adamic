@@ -2,6 +2,7 @@ package main
 
 import (
 	"maps"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -9,6 +10,7 @@ import (
 	"github.com/system-inc/steward-go/source/steward"
 
 	"github.com/system-inc/adamic/go/command/steward/gate/gate_fixture"
+	"github.com/system-inc/adamic/go/command/steward/whole_suite"
 )
 
 // The two commits the flags' table names, whole and lowercase, as the library reads a commit.
@@ -125,10 +127,11 @@ func verifyIntegrate(
 	return repository.VerifyGiven(steps, laid, gate_fixture.Given{Flags: integrateFlags, Arguments: arguments})
 }
 
-// A merge or a proof verify judges is refused, its step's reason opening with testsNotRun after the library's
-// `refused by Tests: `, since no test ran; a fill, and a run of the line's that names no run, skip the Tests step and
-// pass on the steps before it. Mutants: no event held (the merge passes); the step ending NotNow (the merge exits 75).
-func TestAMergeOrAProofThatRanNoTestsIsRefused(test *testing.T) {
+// A merge, a proof or a fill the flags name with no history laid, as a person's own verify runs it, skips the Tests
+// step, which has no history to copy the commit from, and passes on the steps before it, as the line's run does. The
+// step is handed an image that isn't there, so one that went on would end NotNow. Mutant: the history not asked for
+// (the merge exits 75).
+func TestIntegrateFlagsWithoutAHistorySkipTheWholeSuite(test *testing.T) {
 	test.Parallel()
 	repository := gate_fixture.NewRepository(test)
 	base := repository.Commit(map[string]string{"README.md": "base\n"})
@@ -137,27 +140,33 @@ func TestAMergeOrAProofThatRanNoTestsIsRefused(test *testing.T) {
 	// none did.
 	steps := []steward.Step{
 		{Name: "Judged", Phase: report.PhaseCheck, Run: func(*steward.Context) error { return nil }},
-		{Name: testsStep, Phase: report.PhaseTest, Run: checkTests(testsHeldEvents)},
+		{
+			Name:  whole_suite.TestsName,
+			Phase: report.PhaseTest,
+			Run:   whole_suite.Tests(filepath.Join(test.TempDir(), "no-image")),
+		},
 	}
 	for _, row := range []struct {
 		name      string
 		arguments []string
-		exitCode  int
 	}{
-		{"a merge", []string{"--merge", merge, "--task", "rn5cz2q"}, refusedExitCode},
-		{"a proof", []string{"--proof", merge, "--task", "rn5cz2q"}, refusedExitCode},
-		{"a fill", []string{"--fill", "--task", "rn5cz2q"}, 0},
-		{"the line's run", nil, 0},
+		{"a merge", []string{"--merge", merge, "--task", "rn5cz2q"}},
+		{"a proof", []string{"--proof", merge, "--task", "rn5cz2q"}},
+		{"a fill", []string{"--fill", "--task", "rn5cz2q"}},
+		{"the line's run", nil},
 	} {
 		ran := verifyIntegrate(test, repository, steps, map[string]string{steward.VariableBase: base},
 			row.arguments...)
-		if ran.ExitCode != row.exitCode {
-			test.Errorf("%s exited %d, want %d\n%s", row.name, ran.ExitCode, row.exitCode, ran.Said())
-			continue
+		skipped := whole_suite.TestsName + " Skipped"
+		ended := ""
+		for _, step := range ran.StepsEnded {
+			if step.Name == whole_suite.TestsName {
+				ended = step.Ended()
+			}
 		}
-		said := "refused by " + testsStep + ": " + testsNotRunReason + ": "
-		if row.exitCode == refusedExitCode && !strings.Contains(ran.StandardError, said) {
-			test.Errorf("%s was refused without saying %q\n%s", row.name, said, ran.Said())
+		if ran.ExitCode != 0 || !strings.HasPrefix(ended, skipped) {
+			test.Errorf("%s exited %d with %q, want 0 with %s\n%s", row.name, ran.ExitCode, ended, skipped,
+				ran.Said())
 		}
 	}
 }

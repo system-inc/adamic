@@ -1,0 +1,477 @@
+package whole_suite
+
+import (
+	"context"
+	"errors"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/system-inc/steward-go/source/report"
+	"github.com/system-inc/steward-go/source/steward"
+
+	"github.com/system-inc/adamic/go/command/steward/gate/gate_fixture"
+	"github.com/system-inc/adamic/go/compiler/toolchain"
+)
+
+// Each test builds a history of its own (gate_fixture): a repository whose base pins a submodule, libraries/inner,
+// which pins one of its own, nested/deep, so the copy is held to both levels, and whose .git is the history the
+// runner would lay, its submodules' repositories under its modules directory where git keeps them. The image is a
+// block of the test's own whose environment.sh exports one variable, and the tree's go/setup/sandboxed-job.sh is a
+// stand-in whose functions say what they would do, its sandboxed_repositories exiting 3 as the real one does on a gap
+// when the tree holds a file named `GAP`. A test whose step runs the suite runs through gate_fixture.EachRunner:
+// replaying what the real bash and go said, recorded in testdata/tool_runs, and with `ADAMIC_STEWARD_REAL_TOOLS=1`
+// running the machine's own, handed gate_fixture's GoVariables, so go builds the fixture's module from itself and
+// fetches nothing.
+// The step's copy runs the machine's git in both, so a test reads the tree it copied as the step asks for bash
+// (watching). A test whose step should run no tool hands a runner that runs none.
+
+// sandboxedJobStandIn is the fixture's go/setup/sandboxed-job.sh. Its sandboxed_products takes each package as the
+// real one does, `./<path>` from the tree's root, a directory there, and refuses any other.
+const sandboxedJobStandIn = `sandboxed_repositories() {
+	if [ -e GAP ]; then
+		echo "GAP sandboxed: the fixture's tree names a gap" >&2
+		exit 3
+	fi
+	echo "sandboxed-job: submodules at their pins"
+}
+sandboxed_typescript_source() { echo "sandboxed-job: the image's TypeScript source copied"; }
+sandboxed_npm() { echo "sandboxed-job: npm installed offline in $# projects"; }
+sandboxed_products() {
+	local package
+	for package in "$@"; do
+		case "$package" in
+			./*) [ -d "$package" ] || { echo "sandboxed-job: $package is no directory of the tree" >&2; return 1; } ;;
+			*) echo "sandboxed-job: '$package' is no adamic package path" >&2; return 1 ;;
+		esac
+	done
+	echo "sandboxed-job: products settled for $*"
+}
+`
+
+// judgedPath is the file whose bytes say which commit the copied tree is.
+const judgedPath = "judged.txt"
+
+// The fixture's submodules, by their paths from the tree's root.
+const (
+	innerPath = "libraries/inner"
+	deepPath  = "libraries/inner/nested/deep"
+)
+
+// passingTests is the fixture's library's test file at the base: every test passes.
+const passingTests = "package shape\n\nimport \"testing\"\n\n" +
+	"func TestSidesAreFour(test *testing.T) {\n\tif Sides() != 4 {\n\t\ttest.Errorf(\"a square has %d sides\", " +
+	"Sides())\n\t}\n}\n"
+
+// failingTests is a test file with a test that fails, a test holding a subtest that fails beside one that passes, and
+// a test that passes.
+const failingTests = "package shape\n\nimport \"testing\"\n\n" +
+	"func TestSidesAreFour(test *testing.T) {}\n\n" +
+	"func TestSidesAreFive(test *testing.T) {\n\ttest.Errorf(\"a square has %d sides\", Sides())\n}\n\n" +
+	"func TestEachCorner(test *testing.T) {\n" +
+	"\ttest.Run(\"first\", func(test *testing.T) {})\n" +
+	"\ttest.Run(\"second\", func(test *testing.T) { test.Error(\"the second corner is round\") })\n}\n"
+
+// shapeSource is the fixture's library, its one function answering sides, which "four" keeps from building.
+func shapeSource(sides string) string {
+	return "package shape\n\n// Sides is how many sides a square has.\nfunc Sides() int { return " + sides + " }\n"
+}
+
+// baseTree is the fixture's base, but for its submodule.
+func baseTree() map[string]string {
+	return map[string]string{
+		"go.mod":                    "module standin\n\ngo 1.22\n",
+		"go/setup/sandboxed-job.sh": sandboxedJobStandIn,
+		judgedPath:                  "base\n",
+		"library/shape.go":          shapeSource("4"),
+		"library/shape_test.go":     passingTests,
+	}
+}
+
+// suiteFixture is a test's history and image: the repository whose .git is the history, its base, each submodule's
+// pin by its path, and the block holding the image.
+type suiteFixture struct {
+	made  gate_fixture.Repository
+	base  string
+	pins  map[string]string
+	block string
+}
+
+// newSuiteFixture builds the deep repository, the inner one pinning it, and the history whose base pins the inner one,
+// with every submodule's repository under its .git, and the image's block.
+func newSuiteFixture(test *testing.T) suiteFixture {
+	test.Helper()
+	deep := gate_fixture.NewRepository(test)
+	deepPin := deep.Commit(map[string]string{"deep.txt": "deep\n"})
+	inner := gate_fixture.NewRepository(test)
+	inner.Commit(map[string]string{"inner.txt": "inner\n"})
+	inner.Git("-c", "protocol.file.allow=always", "submodule", "add", "--quiet", deep.Root, "nested/deep")
+	innerPin := inner.Commit(nil)
+	made := gate_fixture.NewRepository(test)
+	made.Commit(baseTree())
+	made.Git("-c", "protocol.file.allow=always", "submodule", "add", "--quiet", inner.Root, innerPath)
+	made.Git("-c", "protocol.file.allow=always", "submodule", "update", "--init", "--recursive", "--quiet")
+	base := made.Commit(nil)
+	block := filepath.Join(test.TempDir(), "block")
+	if makeError := os.Mkdir(block, 0o755); makeError != nil {
+		test.Fatal(makeError)
+	}
+	environment := "export WHOLE_SUITE_IMAGE=fixture\n"
+	if writeError := os.WriteFile(filepath.Join(block, environmentScript), []byte(environment),
+		0o644); writeError != nil {
+		test.Fatal(writeError)
+	}
+	return suiteFixture{
+		made:  made,
+		base:  base,
+		pins:  map[string]string{innerPath: innerPin, deepPath: deepPin},
+		block: block,
+	}
+}
+
+// passes is a step after Tests that judges and passes, so a run whose Tests skipped still judged something and ends
+// Passed, as verify's other steps do.
+var passes = steward.Step{Name: "Passes", Phase: report.PhaseCheck, Run: func(*steward.Context) error { return nil }}
+
+// verifySuite runs Tests, its image read from block, then passes, over fixture's history as Loom's integrate road
+// hands it: the event, the base, the candidate when one is given, the history and the steward built from the base.
+// Its tools run through tools.
+func verifySuite(
+	fixture suiteFixture,
+	block string,
+	event report.RunEvent,
+	candidate string,
+	tools *steward.ToolRunner,
+) gate_fixture.Verified {
+	variables := gate_fixture.OnTheRoad(gate_fixture.GoVariables(), fixture.base, candidate)
+	if candidate == "" {
+		delete(variables, steward.VariableCandidate)
+	}
+	variables[steward.VariableEvent] = string(event)
+	variables[steward.VariableHistory] = filepath.Join(fixture.made.Root, ".git")
+	steps := []steward.Step{{Name: TestsName, Phase: report.PhaseTest, Run: Tests(block)}, passes}
+	return fixture.made.VerifyGiven(steps, variables, gate_fixture.Given{Tools: tools})
+}
+
+// seenTree is what a test read of the tree the step copied, as the step asked for bash: the tree's path, its judged
+// file's bytes, and the commit each submodule's own repository is at, empty for one that is no repository.
+type seenTree struct {
+	tree   string
+	judged string
+	heads  map[string]string
+}
+
+// watching is tools with the tree the step copied read as the step asks for bash, before bash runs, and what was
+// read, for the test to ask once the run has ended: the zero seenTree when bash was never asked.
+func watching(test *testing.T, tools *steward.ToolRunner) (*steward.ToolRunner, func() seenTree) {
+	seen := seenTree{}
+	watched := *tools
+	watched.Run = func(cancel context.Context, command steward.ToolCommand) (steward.ToolExit, error) {
+		if filepath.Base(command.Path) == "bash" && len(command.Arguments) == 5 {
+			tree := command.Arguments[3]
+			judged, readError := os.ReadFile(filepath.Join(tree, judgedPath))
+			if readError != nil {
+				test.Errorf("the copied tree holds no %s: %v", judgedPath, readError)
+			}
+			heads := map[string]string{}
+			for _, submodule := range []string{innerPath, deepPath} {
+				heads[submodule] = headOf(test, filepath.Join(tree, filepath.FromSlash(submodule)))
+			}
+			seen = seenTree{tree: tree, judged: string(judged), heads: heads}
+		}
+		return tools.Run(cancel, command)
+	}
+	return &watched, func() seenTree { return seen }
+}
+
+// headOf is the commit the repository of its own at directory is at, empty when directory holds no .git of its own,
+// since git would answer for the repository around it.
+func headOf(test *testing.T, directory string) string {
+	test.Helper()
+	if _, statError := os.Lstat(filepath.Join(directory, ".git")); statError != nil {
+		return ""
+	}
+	output, headError := toolchain.GitCommandIn(directory, "rev-parse", "HEAD").Output()
+	if headError != nil {
+		test.Errorf("git rev-parse HEAD in %s: %v", directory, headError)
+	}
+	return strings.TrimSpace(string(output))
+}
+
+// noTools is a runner that runs nothing and fails the test when a step asks it to.
+func noTools(test *testing.T) *steward.ToolRunner {
+	return &steward.ToolRunner{
+		Find: func(name string) (string, error) {
+			test.Errorf("the step looked for %s, and should run no tool", name)
+			return "", errors.New("no tool runs here")
+		},
+		Run: func(context.Context, steward.ToolCommand) (steward.ToolExit, error) {
+			test.Error("the step ran a tool, and should run none")
+			return steward.ToolExit{Code: -1}, errors.New("no tool runs here")
+		},
+	}
+}
+
+// endedOf is how the Tests step ended in run, "" when it didn't.
+func endedOf(run gate_fixture.Verified) string {
+	for _, ended := range run.StepsEnded {
+		if ended.Name == TestsName {
+			return ended.Ended()
+		}
+	}
+	return ""
+}
+
+// A merge whose tests pass passes, its suite run over the candidate's own tree, every submodule in it a repository of
+// its own at the pin the commit above it holds, both levels down, so sandboxed_repositories keeps each as it is, and
+// each package with tests handed to sandboxed_products as `./<path>` from the tree's root. Mutants: the copy stops at
+// the tree's own submodules (nested/deep holds no repository); the packages named by their whole directories, as go
+// list names them (the products don't settle).
+func TestWholeSuitePassesAMergeWithEachSubmoduleAtItsPin(test *testing.T) {
+	test.Parallel()
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		fixture := newSuiteFixture(test)
+		merge := fixture.made.Commit(map[string]string{judgedPath: "merge\n"})
+		watched, seen := watching(test, tools)
+		run := verifySuite(fixture, fixture.block, report.RunEventLand, merge, watched)
+		if run.ExitCode != 0 || endedOf(run) != TestsName+" Passed" {
+			test.Fatalf("verify exited %d with %q, want 0 and Tests Passed\n%s", run.ExitCode, endedOf(run),
+				run.Said())
+		}
+		if seen().judged != "merge\n" {
+			test.Errorf("the suite ran over a tree whose %s says %q, want the merge's", judgedPath, seen().judged)
+		}
+		for path, pin := range fixture.pins {
+			if seen().heads[path] != pin {
+				test.Errorf("the copied tree's %s is at %q, want a repository of its own at its pin %s", path,
+					seen().heads[path], pin)
+			}
+		}
+		if !strings.Contains(run.Said(), "sandboxed-job: products settled for ./library\n") {
+			test.Errorf("the products weren't settled for ./library alone\n%s", run.Said())
+		}
+		if !strings.Contains(run.Said(), "Tests: 1 passed, 0 failed, 0 skipped, in 1 packages ok and 0 FAIL") {
+			test.Errorf("the run doesn't say the one test passed\n%s", run.Said())
+		}
+	})
+}
+
+// Each test that failed is a Finding naming its package and its test, a subtest by its whole name, with the command
+// that runs it alone, and a test that failed only because its subtest did is no Finding of its own; the step's Failure
+// lists them, and the counts hold every test's end. Mutant: every failed test a Finding (TestEachCorner is one too).
+func TestWholeSuiteNamesEachTestThatFailed(test *testing.T) {
+	test.Parallel()
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		fixture := newSuiteFixture(test)
+		merge := fixture.made.Commit(map[string]string{"library/shape_test.go": failingTests})
+		run := verifySuite(fixture, fixture.block, report.RunEventLand, merge, tools)
+		if run.ExitCode != 1 || endedOf(run) != TestsName+" Failed" {
+			test.Fatalf("verify exited %d with %q, want 1 and Tests Failed\n%s", run.ExitCode, endedOf(run),
+				run.Said())
+		}
+		var named []string
+		for _, finding := range run.Findings {
+			if finding.Rule != TestFailedRule || finding.File != nil {
+				test.Errorf("a finding is %s, want a %s about no file", finding.Place(), TestFailedRule)
+			}
+			named = append(named, finding.Message)
+		}
+		slices.Sort(named)
+		want := []string{
+			"TestEachCorner/second failed in standin/library; run it alone with go test -run " +
+				"'^TestEachCorner$/^second$' standin/library",
+			"TestSidesAreFive failed in standin/library; run it alone with go test -run '^TestSidesAreFive$' " +
+				"standin/library",
+		}
+		if !slices.Equal(named, want) {
+			test.Errorf("the findings say\n%q\nwant\n%q", named, want)
+		}
+		if len(run.Failures) != 1 || !strings.HasPrefix(run.Failures[0].Message, "2 of Adamic's tests failed") {
+			test.Errorf("the step's failures are %v, want the one naming the two tests\n%s", run.Failures,
+				run.Said())
+		}
+		if !strings.Contains(run.Said(), "Tests: 2 passed, 3 failed, 0 skipped, in 0 packages ok and 1 FAIL") {
+			test.Errorf("the run doesn't count two passed and three failed, a test and its subtest each one\n%s",
+				run.Said())
+		}
+	})
+}
+
+// A fill judges main's tip, the base the runner names, and its suite runs over the base's tree, never the commit the
+// checkout is at, which is the runner's lay of steward's build alone. Mutant: the commit read as the checkout's
+// (Context's Candidate, the checkout's own commit with none named), which says later.
+func TestWholeSuiteFillsFromTheBaseNotTheCheckout(test *testing.T) {
+	test.Parallel()
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		fixture := newSuiteFixture(test)
+		fixture.made.Commit(map[string]string{judgedPath: "later\n"})
+		watched, seen := watching(test, tools)
+		run := verifySuite(fixture, fixture.block, report.RunEventFill, "", watched)
+		if run.ExitCode != 0 || endedOf(run) != TestsName+" Passed" {
+			test.Fatalf("verify exited %d with %q, want 0 and Tests Passed\n%s", run.ExitCode, endedOf(run),
+				run.Said())
+		}
+		if seen().judged != "base\n" {
+			test.Errorf("the fill's suite ran over a tree whose %s says %q, want the base's", judgedPath,
+				seen().judged)
+		}
+	})
+}
+
+// A box with no image holds the run NotNow before anything is copied or run, since the suite runs in the image's
+// toolchain and caches and a box that holds it can judge the same run. Mutant: the image not asked for (the step
+// runs bash, which this runner refuses).
+func TestWholeSuiteIsNotNowOnABoxWithoutTheImage(test *testing.T) {
+	test.Parallel()
+	fixture := newSuiteFixture(test)
+	merge := fixture.made.Commit(map[string]string{judgedPath: "merge\n"})
+	missing := filepath.Join(test.TempDir(), "no-image")
+	run := verifySuite(fixture, missing, report.RunEventLand, merge, noTools(test))
+	if run.ExitCode != 75 || !strings.Contains(run.Said(), missing) {
+		test.Errorf("verify exited %d, want 75 naming the image it lacks, %s\n%s", run.ExitCode, missing,
+			run.Said())
+	}
+}
+
+// The step leaves nothing behind: the scratch it made in the machine's temporary directory, read from the tree it
+// handed bash, is gone after the run. Mutant: the scratch left in place, and it is there after.
+func TestWholeSuiteLeavesNothingBehind(test *testing.T) {
+	test.Parallel()
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		fixture := newSuiteFixture(test)
+		merge := fixture.made.Commit(map[string]string{judgedPath: "merge\n"})
+		watched, seen := watching(test, tools)
+		run := verifySuite(fixture, fixture.block, report.RunEventLand, merge, watched)
+		if run.ExitCode != 0 || seen().tree == "" {
+			test.Fatalf("verify exited %d having copied %q, want 0 and a tree copied\n%s", run.ExitCode,
+				seen().tree, run.Said())
+		}
+		scratch := filepath.Dir(seen().tree)
+		if filepath.Dir(scratch) != filepath.Clean(os.TempDir()) ||
+			!strings.HasPrefix(filepath.Base(scratch), scratchPrefix) {
+			test.Fatalf("the tree was copied into %s, want a %s* directory in %s", scratch, scratchPrefix,
+				os.TempDir())
+		}
+		if _, statError := os.Lstat(scratch); !errors.Is(statError, fs.ErrNotExist) {
+			test.Errorf("the scratch %s is still there after the run (%v)", scratch, statError)
+		}
+	})
+}
+
+// A run that judges no integration, an Ask, and a merge with no history laid, as a person's own verify of one is,
+// skip the step and run nothing. Mutants: an Ask judged as a fill (it runs bash); the history not asked for (the
+// merge runs bash).
+func TestWholeSuiteSkipsARunItDoesntJudge(test *testing.T) {
+	test.Parallel()
+	fixture := newSuiteFixture(test)
+	merge := fixture.made.Commit(map[string]string{judgedPath: "merge\n"})
+	for _, row := range []struct {
+		name      string
+		event     report.RunEvent
+		candidate string
+		history   bool
+	}{
+		{"an ask", report.RunEventAsk, "", true},
+		{"a merge with no history", report.RunEventLand, merge, false},
+	} {
+		variables := gate_fixture.OnTheRoad(gate_fixture.GoVariables(), fixture.base, row.candidate)
+		if row.candidate == "" {
+			delete(variables, steward.VariableCandidate)
+		}
+		variables[steward.VariableEvent] = string(row.event)
+		if row.history {
+			variables[steward.VariableHistory] = filepath.Join(fixture.made.Root, ".git")
+		}
+		steps := []steward.Step{{Name: TestsName, Phase: report.PhaseTest, Run: Tests(fixture.block)}, passes}
+		run := fixture.made.VerifyGiven(steps, variables, gate_fixture.Given{Tools: noTools(test)})
+		if run.ExitCode != 0 || !strings.HasPrefix(endedOf(run), TestsName+" Skipped") {
+			test.Errorf("%s exited %d with %q, want 0 and Tests Skipped\n%s", row.name, run.ExitCode,
+				endedOf(run), run.Said())
+		}
+	}
+}
+
+// A tree the box's lay left a gap in, which sandboxed_repositories ends with 3, holds the run NotNow, since the gap is
+// the box's and a box that lays the tree whole can judge it. Mutant: exit 3 read as go test's own (the run fails).
+func TestWholeSuiteHoldsAGapInTheBoxsLay(test *testing.T) {
+	test.Parallel()
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		fixture := newSuiteFixture(test)
+		merge := fixture.made.Commit(map[string]string{"GAP": "the lay left a submodule out\n"})
+		run := verifySuite(fixture, fixture.block, report.RunEventLand, merge, tools)
+		if run.ExitCode != 75 || !strings.Contains(run.Said(), "GAP sandboxed") {
+			test.Errorf("verify exited %d, want 75 saying the gap\n%s", run.ExitCode, run.Said())
+		}
+	})
+}
+
+// A candidate that doesn't build fails the step at its build, in go's own words, and runs no test. Mutant: the
+// build's exit read as go test's own (the failure says go test exited 93).
+func TestWholeSuiteFailsACandidateThatDoesntBuild(test *testing.T) {
+	test.Parallel()
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		fixture := newSuiteFixture(test)
+		merge := fixture.made.Commit(map[string]string{"library/shape.go": shapeSource(`"four"`)})
+		run := verifySuite(fixture, fixture.block, report.RunEventLand, merge, tools)
+		if run.ExitCode != 1 || len(run.Failures) != 1 ||
+			!strings.HasPrefix(run.Failures[0].Message, "it doesn't build at "+merge) {
+			test.Errorf("verify exited %d with failures %v, want 1 and the one saying it doesn't build\n%s",
+				run.ExitCode, run.Failures, run.Said())
+		}
+	})
+}
+
+// go test's events are read a line at a time however they are written: each test's end counted, a subtest and the
+// test holding it each one, a test failed only through its subtest two levels down no failure of its own, and a
+// package that failed in its build, with no test failing, a failure of the package's own holding its build's last
+// lines. Mutants: the parent's mark never read (TestA/b is a failure too); a package's failure always kept (s/held is
+// a failure beside its test).
+func TestWholeSuiteEventsReadEachFailureOnce(test *testing.T) {
+	test.Parallel()
+	stream := strings.Join([]string{
+		`{"Action":"run","Package":"s/held","Test":"TestA"}`,
+		`{"Action":"output","Package":"s/held","Test":"TestA/b/c","Output":"=== RUN   TestA/b/c\n"}`,
+		`{"Action":"output","Package":"s/held","Test":"TestA/b/c","Output":"    held_test.go:9: c failed\n"}`,
+		`{"Action":"fail","Package":"s/held","Test":"TestA/b/c"}`,
+		`{"Action":"fail","Package":"s/held","Test":"TestA/b"}`,
+		`{"Action":"pass","Package":"s/held","Test":"TestA/beside"}`,
+		`{"Action":"fail","Package":"s/held","Test":"TestA"}`,
+		`{"Action":"skip","Package":"s/held","Test":"TestLater"}`,
+		`{"Action":"fail","Package":"s/held"}`,
+		`{"ImportPath":"s/broken [s/broken.test]","Action":"build-output","Output":"broken.go:3:1: syntax error\n"}`,
+		`{"Action":"fail","Package":"s/broken"}`,
+		"not an event at all",
+	}, "\n") + "\n"
+	events := &suiteEvents{}
+	for start := 0; start < len(stream); start += 7 {
+		// Ignored: suiteEvents' Write never fails.
+		_, _ = events.Write([]byte(stream[start:min(start+7, len(stream))]))
+	}
+	events.flush()
+	var places []string
+	for _, failed := range events.failures {
+		places = append(places, failed.place())
+	}
+	if want := []string{"s/held TestA/b/c", "s/broken"}; !slices.Equal(places, want) {
+		test.Fatalf("the failures are %q, want %q", places, want)
+	}
+	if events.passed != 1 || events.failed != 3 || events.skipped != 1 {
+		test.Errorf("counted %d passed, %d failed and %d skipped, want 1, 3 and 1", events.passed, events.failed,
+			events.skipped)
+	}
+	if events.packagesPassed != 0 || events.packagesFailed != 2 {
+		test.Errorf("counted %d packages ok and %d FAIL, want 0 and 2", events.packagesPassed, events.packagesFailed)
+	}
+	if want := []string{"    held_test.go:9: c failed"}; !slices.Equal(events.failures[0].lines, want) {
+		test.Errorf("TestA/b/c kept %q, want %q", events.failures[0].lines, want)
+	}
+	if want := []string{"broken.go:3:1: syntax error"}; !slices.Equal(events.failures[1].lines, want) {
+		test.Errorf("s/broken kept %q, want %q", events.failures[1].lines, want)
+	}
+	if !slices.Equal(events.said, []string{"not an event at all"}) {
+		test.Errorf("the lines that weren't events are %q", events.said)
+	}
+}

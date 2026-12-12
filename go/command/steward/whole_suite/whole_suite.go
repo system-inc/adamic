@@ -1,0 +1,306 @@
+// Package whole_suite is verify's Tests step: on Loom's integrate road it runs Adamic's whole suite over the commit a
+// run judges, in one job on one machine, as the sealed recipe runs it green (#rn5cz2q, the Tests step's design).
+//
+// The tree it tests is its own. The runner lays only the paths steward's build reads, at the base, and the library's
+// work tree has read-only files and exists only with a candidate named, so neither holds what the suite reads. The
+// step copies the judged commit out of the history the runner laid, STEWARD_HISTORY, into a scratch of its own, a
+// repository borrowing the history's objects, and each submodule the same way at its pin from the repositories the
+// runner lays beside it, <history>/modules/<name>, level by level (copyCommit). Every submodule is then a repository
+// at its pin, which sandboxed_repositories keeps as it is, so the tree needs no runner's manifest.
+//
+// The suite runs in one bash, which sources the box's image (/opt/adamic-block/environment.sh) and the tree's own
+// go/setup/sandboxed-job.sh and runs the recipe, its last command `go test -json`, whose events say each test's end
+// (suiteEvents). The commit judged is the candidate on a Land, Loom's merge, and on a Proof, a pull request's test
+// merge, and the base itself on a Fill, main's tip. Any other run, and one with no history, skips it: Loom's line
+// runs Adamic's tests as units of its own.
+package whole_suite
+
+import (
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/system-inc/steward-go/source/report"
+	"github.com/system-inc/steward-go/source/steward"
+)
+
+// TestsName is the step's name.
+const TestsName = "Tests"
+
+// TestsDescription says what the step checks.
+const TestsDescription = "Adamic's whole suite, run over the commit a Land, a Proof or a Fill judges, copied from " +
+	"the runner's history with its submodules at their pins, in the box's image; every other run skips it, since " +
+	"Loom's line runs Adamic's tests as units of its own"
+
+// Block is where a box Loom lays for Adamic holds its image: the toolchain, the module and npm caches and the pinned
+// TypeScript source, with the environment.sh a sealed job sources.
+const Block = "/opt/adamic-block"
+
+// environmentScript is the file under the block a sealed job sources first.
+const environmentScript = "environment.sh"
+
+// scratchPrefix opens the name of the step's scratch in the machine's temporary directory, and treeName and
+// temporaryName are the tree copied into it and the temporary directory the suite's tools write in, beside the tree.
+const (
+	scratchPrefix = "adamic-tests-"
+	treeName      = "tree"
+	temporaryName = "tmp"
+)
+
+// The exits the suite's script ends with for a stage before the tests, each one go test never exits with:
+// gapExit is sandboxed_repositories' own for a tree the runner's lay didn't lay, the box's gap; environmentExit a
+// preamble or install from the image that failed; and listExit, productsExit, buildExit and vetExit the candidate's
+// own stages, a listing of its packages with tests, its products settled, its build and its vet.
+const (
+	gapExit         = 3
+	environmentExit = 90
+	listExit        = 91
+	productsExit    = 92
+	buildExit       = 93
+	vetExit         = 94
+)
+
+// suiteScript is the recipe the step runs in bash, handed the tree and the block as $1 and $2. Every stage before the
+// tests writes on standard error, so standard output holds go test's events alone, the file descriptor 3 it is moved
+// to. Each stage that fails ends the script with its own exit, so the step tells the box's gap from the candidate's
+// red (outcomeOf). The packages with tests are named `./<path>` from the tree's root, as sandboxed_products takes
+// them, since go list names each package's directory whole.
+var suiteScript = fmt.Sprintf(`exec 3>&1 1>&2
+tree=$1 block=$2
+cd -P "$tree" || exit %[1]d
+. "$block/%[2]s" || exit %[1]d
+. go/setup/sandboxed-job.sh || exit %[1]d
+sandboxed_repositories || exit %[1]d
+sandboxed_typescript_source || exit %[1]d
+sandboxed_npm adamic/language/api adamic/language/typescript || exit %[1]d
+listed=$(go list -f '{{if or .TestGoFiles .XTestGoFiles}}{{.Dir}}{{end}}' ./...) || exit %[3]d
+packages=
+for directory in $listed; do
+	case "$directory" in
+		"$PWD"/*) packages="$packages ./${directory#"$PWD"/}" ;;
+		*) echo "go list named $directory, outside the tree $PWD"; exit %[3]d ;;
+	esac
+done
+[ -n "$packages" ] || exit %[3]d
+sandboxed_products $packages || exit %[4]d
+go build ./... || exit %[5]d
+go vet ./... || exit %[6]d
+exec go test -json -timeout 0 $packages >&3 3>&-
+`, environmentExit, environmentScript, listExit, productsExit, buildExit, vetExit)
+
+// suiteLinesSaid is how many of the last lines the suite's stages said before its tests the step says on its own
+// output as it ends, so a person reading a run that passed sees how its tree was set up.
+const suiteLinesSaid = 20
+
+// stageWords say what failed for each of the candidate's own stages, as a Failure's message opens.
+var stageWords = map[int]string{
+	listExit:     "its packages with tests couldn't be listed",
+	productsExit: "its products didn't settle",
+	buildExit:    "it doesn't build",
+	vetExit:      "go vet found a problem in it",
+}
+
+// Tests is the step, its image read from block (Block on a box Loom lays). It skips any run but a Land, a Proof or a
+// Fill, and one with no history to copy the commit from; holds the run NotNow on a box with no image; and otherwise
+// copies the commit into a scratch of its own, runs the suite there and removes the scratch, whatever the suite said.
+func Tests(block string) func(stepContext *steward.Context) error {
+	return func(stepContext *steward.Context) error {
+		commit, history, judgedError := judgedCommit(stepContext)
+		if judgedError != nil {
+			return judgedError
+		}
+		if _, statError := os.Stat(filepath.Join(block, environmentScript)); statError != nil {
+			return steward.NotNow(fmt.Sprintf("this box holds no image at %s (%v), and Adamic's suite runs in the "+
+				"image's toolchain and caches; a box Loom lays for Adamic holds it", block, unwrapped(statError)))
+		}
+		scratch, scratchError := os.MkdirTemp("", scratchPrefix)
+		if scratchError != nil {
+			return steward.NotNow(fmt.Sprintf("this box can't make a scratch directory to copy %s into: %v", commit,
+				scratchError))
+		}
+		defer removeScratch(stepContext, scratch)
+		tree := filepath.Join(scratch, treeName)
+		// Ignored: a log that can't be written loses only what a person reads.
+		fmt.Fprintf(stepContext.StandardOutput, "%s: copying %s and its submodules from the history\n", TestsName,
+			commit)
+		if copyError := copyCommit(history, commit, tree); copyError != nil {
+			return copyError
+		}
+		temporary := filepath.Join(scratch, temporaryName)
+		if makeError := os.Mkdir(temporary, 0o700); makeError != nil {
+			return steward.NotNow(fmt.Sprintf("this box can't make the suite's temporary directory: %v", makeError))
+		}
+		return runSuite(stepContext, commit, tree, block, temporary)
+	}
+}
+
+// judgedCommit is the commit the run's suite runs over, the candidate on a Land or a Proof, and the base on a Fill,
+// which judges main's tip itself, and the history it is copied from as a whole path, one the runner named relative
+// read from the checkout as the library reads it. Any other event, and a run with no history, answers the skip the
+// step returns, and a Land, a Proof or a Fill missing the commit it names is refused.
+func judgedCommit(stepContext *steward.Context) (string, string, error) {
+	commit := ""
+	switch stepContext.Inputs.Event {
+	case report.RunEventLand, report.RunEventProof:
+		if stepContext.Inputs.Candidate == nil {
+			return "", "", steward.Refuse(fmt.Sprintf("a %s judges a candidate, and %s is unset",
+				stepContext.Inputs.Event, steward.VariableCandidate))
+		}
+		commit = *stepContext.Inputs.Candidate
+	case report.RunEventFill:
+		if stepContext.Inputs.Base == nil {
+			return "", "", steward.Refuse(fmt.Sprintf("a Fill judges main's tip, and %s is unset",
+				steward.VariableBase))
+		}
+		commit = *stepContext.Inputs.Base
+	default:
+		return "", "", steward.Skip(fmt.Sprintf("this run is %s, which judges no integration, and the suite runs "+
+			"for a Land, a Proof or a Fill; Loom's line runs Adamic's tests as units of its own",
+			stepContext.Inputs.Event))
+	}
+	if stepContext.Inputs.History == nil {
+		return "", "", steward.Skip(fmt.Sprintf("%s is unset, so there is no history to copy %s from; a plain "+
+			"verify runs no suite, and Loom's integrate road lays the history", steward.VariableHistory, commit))
+	}
+	if filepath.IsAbs(*stepContext.Inputs.History) {
+		return commit, *stepContext.Inputs.History, nil
+	}
+	return commit, filepath.Join(stepContext.WorkingDirectory, *stepContext.Inputs.History), nil
+}
+
+// runSuite runs suiteScript in one bash over tree, with the run's variables but its temporary directories the
+// scratch's own and no runner's scratch named, so everything the suite writes outside the tree is in the scratch too,
+// and reads its outcome (outcomeOf).
+func runSuite(stepContext *steward.Context, commit string, tree string, block string, temporary string) error {
+	events := &suiteEvents{}
+	ran, runError := stepContext.RunTool(steward.Tool{
+		Name:      "bash",
+		Arguments: []string{"-c", suiteScript, "adamic-tests", tree, block},
+		Variables: map[string]string{"TMPDIR": temporary, "GOTMPDIR": temporary},
+		// sandboxed-job.sh puts its caches and its TypeScript copy in the runner's scratch when one is named, which
+		// would outlive the step's; without it they go under `TMPDIR`, inside the step's scratch.
+		Unset:          []string{"LOOM_JOB_SCRATCH"},
+		StandardOutput: events,
+	})
+	events.flush()
+	if runError != nil {
+		if stepContext.Err() != nil {
+			return runError
+		}
+		return steward.NotNow(fmt.Sprintf("bash couldn't run the suite on this box: %v", runError))
+	}
+	if countError := stepContext.CountTests(events.passed, events.failed, events.skipped); countError != nil {
+		return countError
+	}
+	// Ignored: a log that can't be written loses only what a person reads.
+	fmt.Fprintf(stepContext.StandardOutput, "%s: %d passed, %d failed, %d skipped, in %d packages ok and %d FAIL, at "+
+		"%s, the suite exited %d\n", TestsName, events.passed, events.failed, events.skipped, events.packagesPassed,
+		events.packagesFailed, commit, ran.ExitCode)
+	lines := ran.Lines()
+	for _, line := range lines[max(0, len(lines)-suiteLinesSaid):] {
+		// Ignored: as above.
+		fmt.Fprintf(stepContext.StandardOutput, "%s: %s\n", TestsName, line)
+	}
+	return outcomeOf(stepContext, commit, ran, events)
+}
+
+// outcomeOf reads how the suite ended: a pass at exit 0; NotNow for the box's gap and for a signal, as a box out of
+// memory sends; a refusal when the image couldn't install what the tree needs; a Failure for a stage of the
+// candidate's own that failed; and for go test's own failure a Finding for each test that failed, then a Failure
+// naming them all.
+func outcomeOf(
+	stepContext *steward.Context,
+	commit string,
+	ran steward.ToolResult,
+	events *suiteEvents,
+) error {
+	switch ran.ExitCode {
+	case 0:
+		return nil
+	case -1:
+		return steward.NotNow(fmt.Sprintf("a signal stopped the suite before it ended, as a box out of memory does: "+
+			"%s", lastLine(ran.Lines())))
+	case gapExit:
+		return steward.NotNow(fmt.Sprintf("the box's lay of %s left a gap sandboxed_repositories can't prove: %s",
+			commit, lastLine(ran.Lines())))
+	case environmentExit:
+		return steward.Refuse(fmt.Sprintf("the box's image at the block couldn't set up %s's tree, so the suite "+
+			"judged nothing: %s", commit, lastLine(ran.Lines())))
+	}
+	if words, isStage := stageWords[ran.ExitCode]; isStage {
+		return stepContext.Fail(report.Failure{
+			Message: fmt.Sprintf("%s at %s, so no test ran", words, commit),
+			Lines:   ran.Lines(),
+		})
+	}
+	listed := []string{}
+	for _, failed := range events.failures {
+		if findingError := stepContext.Finding(failed.finding()); findingError != nil {
+			return findingError
+		}
+		listed = append(listed, failed.place())
+	}
+	if len(listed) == 0 {
+		return stepContext.Fail(report.Failure{
+			Message: fmt.Sprintf("go test exited %d at %s, and its events name no test or package that failed",
+				ran.ExitCode, commit),
+			Lines: append(ran.Lines(), events.said...),
+		})
+	}
+	return stepContext.Fail(report.Failure{
+		Message: fmt.Sprintf("%d of Adamic's tests failed at %s", len(listed), commit),
+		Lines:   listed,
+	})
+}
+
+// removeScratch removes the step's scratch whole, the tree and everything the suite wrote in it: the very path
+// os.MkdirTemp answered, and only when it is a directory directly in the machine's temporary directory named with
+// scratchPrefix, so a path that isn't the step's own is never removed. A directory the suite left without its write
+// bit is given it back and the removal asked again, since os.RemoveAll can't empty one. One that stays is said on the
+// step's output, since a directory left in the temporary directory changes no verdict.
+func removeScratch(stepContext *steward.Context, scratch string) {
+	if filepath.Dir(scratch) != filepath.Clean(os.TempDir()) ||
+		!strings.HasPrefix(filepath.Base(scratch), scratchPrefix) {
+		// Ignored: a log that can't be written loses only what a person reads.
+		fmt.Fprintf(stepContext.StandardOutput, "%s: the scratch %s stays: it isn't a %s* directory in %s\n",
+			TestsName, scratch, scratchPrefix, os.TempDir())
+		return
+	}
+	if os.RemoveAll(scratch) == nil {
+		return
+	}
+	// Ignored: a directory the walk can't give back is one the removal below names.
+	_ = filepath.WalkDir(scratch, func(path string, entry fs.DirEntry, walkError error) error {
+		if walkError == nil && entry.IsDir() {
+			// Ignored: as above.
+			_ = os.Chmod(path, 0o700)
+		}
+		return nil
+	})
+	if removeError := os.RemoveAll(scratch); removeError != nil {
+		// Ignored: a log that can't be written loses only what a person reads.
+		fmt.Fprintf(stepContext.StandardOutput, "%s: the scratch %s stays: %v\n", TestsName, scratch, removeError)
+	}
+}
+
+// lastLine is the last of a tool's lines that holds anything, "nothing said" when none does.
+func lastLine(lines []string) string {
+	for index := len(lines) - 1; index >= 0; index-- {
+		if line := strings.TrimSpace(lines[index]); line != "" {
+			return line
+		}
+	}
+	return "nothing said"
+}
+
+// unwrapped is an error without the path an os call wraps it in, for a message that names the path itself.
+func unwrapped(failure error) error {
+	var pathError *fs.PathError
+	if errors.As(failure, &pathError) {
+		return pathError.Err
+	}
+	return failure
+}

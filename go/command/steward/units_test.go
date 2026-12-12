@@ -20,6 +20,7 @@ import (
 	"github.com/system-inc/adamic/go/command/steward/gate/gate_fixture"
 	"github.com/system-inc/adamic/go/command/steward/go_checks"
 	"github.com/system-inc/adamic/go/command/steward/mutants"
+	"github.com/system-inc/adamic/go/command/steward/whole_suite"
 	"github.com/system-inc/adamic/go/command/steward/workers"
 	"github.com/system-inc/adamic/go/internal/reads_lines"
 )
@@ -36,7 +37,7 @@ var conditionalSteps = []string{
 	mutants.MutantsName,
 	admission_delta.AdmissionDeltaName,
 	adaptation.AdaptationName,
-	testsStep,
+	whole_suite.TestsName,
 }
 
 // unitsTree is a base that gives each conditional step something to ask about: a go.mod for projectAt, executor rules
@@ -138,12 +139,12 @@ func TestUnitsCommandListsEveryVerifyStepTheChangeAsks(test *testing.T) {
 	base := repository.Commit(unitsTree)
 	candidate := repository.Commit(askingEveryStep)
 	units, inputs, _ := listedUnits(test, repository.Root, map[string]string{}, "--base", base, "--sha", candidate)
-	// Tests refuses a merge or a proof that ran no tests, and the line's runs are neither, so no change lists it.
+	// Tests runs the whole suite on Loom's integrate road alone, never on the line's runs, so no change lists it.
 	want := slices.DeleteFunc(verifyStepNames(test, repository.Root), func(name string) bool {
-		return name == testsStep
+		return name == whole_suite.TestsName
 	})
 	if !slices.Equal(units, want) {
-		test.Fatalf("units listed\n%v\nwant every verify step but %s\n%v", units, testsStep, want)
+		test.Fatalf("units listed\n%v\nwant every verify step but %s\n%v", units, whole_suite.TestsName, want)
 	}
 	declared := map[string]gate.Inputs{
 		go_checks.BuildName:                go_checks.BuildInputs,

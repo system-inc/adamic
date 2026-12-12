@@ -8,11 +8,11 @@
 // and verify as Loom's integrate kind asks for it, each flag naming the run its variables name (integrate_flags.go):
 //
 //	go run ./go/command/steward verify --merge <sha> --task <id>
-//		a Land of Loom's merge, refused testsNotRun
+//		a Land of Loom's merge, its whole suite run when the runner lays `STEWARD_HISTORY`
 //	go run ./go/command/steward verify --proof <sha> --task <id>
-//		a Proof of a test merge, refused testsNotRun
+//		a Proof of a test merge, the same
 //	go run ./go/command/steward verify --fill --task <id>
-//		a Fill of main's tip, `STEWARD_BASE`
+//		a Fill of main's tip, `STEWARD_BASE`, the same
 //
 // and Adamic's own commands beside them, each printing a listing and judging nothing (project_commands.go):
 //
@@ -72,6 +72,7 @@ import (
 	"github.com/system-inc/adamic/go/command/steward/go_checks"
 	"github.com/system-inc/adamic/go/command/steward/mutants"
 	"github.com/system-inc/adamic/go/command/steward/plan"
+	"github.com/system-inc/adamic/go/command/steward/whole_suite"
 	"github.com/system-inc/adamic/go/command/steward/workers"
 )
 
@@ -196,10 +197,10 @@ func projectAt(root string) (steward.Project, error) {
 					Description: adaptation.AdaptationDescription,
 				},
 				{
-					Name:        testsStep,
+					Name:        whole_suite.TestsName,
 					Phase:       report.PhaseTest,
-					Run:         checkTests(testsHeldEvents),
-					Description: checkTestsDescription,
+					Run:         whole_suite.Tests(whole_suite.Block),
+					Description: whole_suite.TestsDescription,
 				},
 			},
 			// The door's DarwinVet asks for no module fetched (run.py's --fast-check-darwin-vet), Darwin reads the

@@ -20,6 +20,7 @@ import (
 	"github.com/system-inc/adamic/go/command/steward/gate"
 	"github.com/system-inc/adamic/go/command/steward/go_checks"
 	"github.com/system-inc/adamic/go/command/steward/mutants"
+	"github.com/system-inc/adamic/go/command/steward/whole_suite"
 	"github.com/system-inc/adamic/go/command/steward/workers"
 )
 
@@ -34,6 +35,18 @@ type stepUnit struct {
 	inputs gate.Inputs
 	// asked says the change gives the step work. Nil for a step that runs for every change.
 	asked func(change gate.Change, changes []gate.ChangedPath) (bool, error)
+}
+
+// testsUnit is the Tests step as the units listing reads it: it reads nothing the line keys, and no change asks it,
+// since it runs Adamic's whole suite on Loom's integrate road alone, and the line's runs, which run the tests as units
+// of their own, are never a Land, a Proof or a Fill.
+var testsUnit = stepUnit{
+	inputs: gate.Inputs{
+		Packages: []string{},
+		Paths:    []string{},
+		Note:     "reads nothing the line keys: it runs the whole suite on Loom's integrate road, never on the line",
+	},
+	asked: func(gate.Change, []gate.ChangedPath) (bool, error) { return false, nil },
 }
 
 // stepUnits are the verify steps that declare their inputs or run only for some changes, by name. A verify step not
@@ -64,7 +77,7 @@ var stepUnits = map[string]stepUnit{
 		asked:  admission_delta.AdmissionDeltaAsked,
 	},
 	adaptation.AdaptationName: {inputs: adaptation.AdaptationInputs, asked: adaptation.AdaptationAsked},
-	testsStep:                 testsUnit,
+	whole_suite.TestsName:     testsUnit,
 }
 
 // undeclaredInputs are what a step that declares no Inputs is keyed on: the whole tree, as run.py's treeInputs keyed
