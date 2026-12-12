@@ -93,7 +93,7 @@ var fixtureHookKeys struct {
 // fixtureHookInputs is the oracle hook's key for repository, discovered once per process: every fixture asks for the
 // product, and discovery runs python, go list, go env and go version (16 callers ran it 16 times). Parallel fixtures
 // wait on the first discovery; a failed one isn't remembered.
-func fixtureHookInputs(test testing.TB, repository string) build_cache.Inputs {
+func fixtureHookInputs(test fixtureTesting, repository string) build_cache.Inputs {
 	test.Helper()
 	fixtureHookKeys.Lock()
 	defer fixtureHookKeys.Unlock()
@@ -108,7 +108,7 @@ func fixtureHookInputs(test testing.TB, repository string) build_cache.Inputs {
 	return inputs
 }
 
-func fixtureHookInputsEnvironment(test testing.TB, repository string, environment []string) build_cache.Inputs {
+func fixtureHookInputsEnvironment(test fixtureTesting, repository string, environment []string) build_cache.Inputs {
 	test.Helper()
 	result := hookPython(test, repository, environment, "-c", fixtureHookInputsScript, repository)
 	if result.Exit != 0 {
@@ -129,14 +129,14 @@ func fixtureHookInputsEnvironment(test testing.TB, repository string, environmen
 // miss on "system /usr/lib/python3/dist-packages"); -I drops `PYTHON*` settings, the user site and the script's
 // directory on sys.path. The hook and its discovery need only the standard library, and build-hook.py puts stage3 on
 // sys.path itself.
-func hookPython(test testing.TB, directory string, environment []string, arguments ...string) behavior {
+func hookPython(test fixtureTesting, directory string, environment []string, arguments ...string) behavior {
 	test.Helper()
 	return execute(test, directory, environment, "python3", append([]string{"-I", "-S", "-B"}, arguments...)...)
 }
 
 // Both the declared product and every fixture use this one recipe. Preparation
 // is allowed on a cache miss, without order dependence or a building sync.Once.
-func fixtureOracleHook(test testing.TB, repository string) string {
+func fixtureOracleHook(test fixtureTesting, repository string) string {
 	test.Helper()
 	directory := build_cache.Product(test, fixtureHookInputs(test, repository), func(directory string) error {
 		// The helper's store names its manifest, build log and lock by an action key that hashes absolute paths (the

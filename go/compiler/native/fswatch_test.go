@@ -33,10 +33,12 @@ func fileSystemWatchHarness(test *testing.T) string {
 }
 
 const (
-	fileSystemWatchErrorLine    = "Error: watch: the inotify descriptor hung up or became invalid\n"
-	fileSystemWatchUncaught     = "adamic: panic: Error: watch: the inotify descriptor hung up or became invalid\n"
-	fileSystemWatchCustomHooks  = "adamic: panic: NotYet: readiness sources with custom host loop hooks\n"
-	fileSystemWatchHarnessLimit = 3 * time.Second
+	fileSystemWatchErrorLine   = "Error: watch: the inotify descriptor hung up or became invalid\n"
+	fileSystemWatchUncaught    = "adamic: panic: Error: watch: the inotify descriptor hung up or became invalid\n"
+	fileSystemWatchCustomHooks = "adamic: panic: NotYet: readiness sources with custom host loop hooks\n"
+	// fileSystemWatchMutantWindow is the limit of the three mutants that never end. The 3 s is the catch window: such
+	// a mutant never ends, and load only lengthens it. Every other run is waited on until it exits.
+	fileSystemWatchMutantWindow = 3 * time.Second
 	// shared.c returns this after verifying `EMFILE` at watch and releasing its values.
 	fileSystemWatchCapFailureStatus     = 17
 	fileSystemWatchRefnessFailureStatus = 18
@@ -55,11 +57,19 @@ var fileSystemWatchVariants = []struct {
 	{"sanitized", native_runtime.Options{Sanitize: true, Count: true}, fileSystemWatchSanitizers},
 }
 
-// fileSystemWatchRun runs mode in a fresh `TMPDIR`, the harness's own deadline its failure.
-func fileSystemWatchRun(test *testing.T, environment []string, binary, mode string) (leak_check.Run, bool) {
+// fileSystemWatchRun runs mode in a fresh `TMPDIR` until it exits. One that never exits is red at the test's teardown.
+func fileSystemWatchRun(test *testing.T, environment []string, binary, mode string) leak_check.Run {
+	test.Helper()
+	return timerRun(test, append([]string{"TMPDIR=" + test.TempDir()}, environment...), binary, mode)
+}
+
+// fileSystemWatchMutantRun is fileSystemWatchRun for a mutant that never ends, killed at fileSystemWatchMutantWindow,
+// and whether it was.
+func fileSystemWatchMutantRun(test *testing.T, environment []string, binary, mode string) (leak_check.Run, bool) {
 	test.Helper()
 	return timerRunWithin(
-		fileSystemWatchHarnessLimit,
+		test,
+		fileSystemWatchMutantWindow,
 		append([]string{"TMPDIR=" + test.TempDir()}, environment...),
 		binary,
 		mode,
@@ -78,8 +88,8 @@ func TestFileSystemWatchRenameMatchesNode(test *testing.T) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	truth, expired := timerRunWithin(
-		fileSystemWatchHarnessLimit,
+	truth := timerRun(
+		test,
 		[]string{"TMPDIR=" + test.TempDir()},
 		node,
 		"--input-type=commonjs",
@@ -87,17 +97,17 @@ func TestFileSystemWatchRenameMatchesNode(test *testing.T) {
 		`require('node:vm').runInThisContext(require('node:fs').readFileSync(process.argv[1],'utf8'))`,
 		script,
 	)
-	if expired || truth.ExitCode != 0 || string(truth.Stdout) != "rename b.txt\nrename c.txt\nrename end\ndone\n" {
+	if truth.ExitCode != 0 || string(truth.Stdout) != "rename b.txt\nrename c.txt\nrename end\ndone\n" {
 		test.Fatalf("Node: %+v", truth)
 	}
 	for _, variant := range fileSystemWatchVariants {
-		got, expired := fileSystemWatchRun(
+		got := fileSystemWatchRun(
 			test,
 			variant.env,
 			fileSystemWatchProduct(test, variant.name, variant.options),
 			"rename",
 		)
-		if expired || got.ExitCode != 0 || string(got.Stdout) != string(truth.Stdout) {
+		if got.ExitCode != 0 || string(got.Stdout) != string(truth.Stdout) {
 			test.Fatalf("%s: %+v", variant.name, got)
 		}
 		if variant.name == "sanitized" {
@@ -113,14 +123,14 @@ func TestFileSystemWatchRenameMatchesNode(test *testing.T) {
 func TestFsWatchErrorClosesTheWatcher(test *testing.T) {
 	test.Parallel()
 	for _, variant := range fileSystemWatchVariants {
-		got, expired := fileSystemWatchRun(
+		got := fileSystemWatchRun(
 			test,
 			variant.env,
 			fileSystemWatchProduct(test, variant.name, variant.options),
 			"error",
 		)
-		if expired || got.ExitCode != 0 || string(got.Stdout) != fileSystemWatchErrorLine+"done\n" {
-			test.Fatalf("%s: expired %t, %+v", variant.name, expired, got)
+		if got.ExitCode != 0 || string(got.Stdout) != fileSystemWatchErrorLine+"done\n" {
+			test.Fatalf("%s: %+v", variant.name, got)
 		}
 		if variant.name == "sanitized" {
 			if report := leak_check.Unbalanced(got); report != "" {
@@ -145,14 +155,14 @@ const (
 func TestFsWatchDrainsJobsPerEvent(test *testing.T) {
 	test.Parallel()
 	for _, variant := range fileSystemWatchVariants {
-		got, expired := fileSystemWatchRun(
+		got := fileSystemWatchRun(
 			test,
 			variant.env,
 			fileSystemWatchProduct(test, variant.name, variant.options),
 			"drain",
 		)
-		if expired || got.ExitCode != 0 || string(got.Stdout) != fileSystemWatchDrained {
-			test.Fatalf("%s: expired %t, %+v", variant.name, expired, got)
+		if got.ExitCode != 0 || string(got.Stdout) != fileSystemWatchDrained {
+			test.Fatalf("%s: %+v", variant.name, got)
 		}
 		if variant.name == "sanitized" {
 			if report := leak_check.Unbalanced(got); report != "" {
@@ -167,16 +177,15 @@ func TestFsWatchDrainsJobsPerEvent(test *testing.T) {
 // Ruling: Adamic.md#concurrency.hidden-promise.
 func TestFileSystemWatchMutantDrainDropped(test *testing.T) {
 	test.Parallel()
-	got, expired := fileSystemWatchRun(
+	got := fileSystemWatchRun(
 		test,
 		nil,
 		fileSystemWatchProduct(test, "mutant-drain-dropped", native_runtime.Options{Release: true}),
 		"drain",
 	)
-	if expired ||
-		got.ExitCode != 0 ||
+	if got.ExitCode != 0 ||
 		string(got.Stdout) != fileSystemWatchDrainPending+"rename a\nrename b\nrename end\njob\njob\ndone\n" {
-		test.Fatalf("the mutant must run both jobs after every listener: expired %t, %+v", expired, got)
+		test.Fatalf("the mutant must run both jobs after every listener: %+v", got)
 	}
 	test.Log("TestFsWatchDrainsJobsPerEvent goes red with the per-event job drain dropped")
 }
@@ -184,21 +193,21 @@ func TestFileSystemWatchMutantDrainDropped(test *testing.T) {
 // An 'error' nobody listens for is thrown, as EventEmitter's emit throws it, and nothing catches it.
 func TestFileSystemWatchErrorWithoutListenerIsUncaught(test *testing.T) {
 	test.Parallel()
-	got, expired := fileSystemWatchRun(
+	got := fileSystemWatchRun(
 		test,
 		nil,
 		fileSystemWatchProduct(test, "release", native_runtime.Options{Release: true}),
 		"error-uncaught",
 	)
-	if expired || got.ExitCode != 70 || len(got.Stdout) != 0 || string(got.Stderr) != fileSystemWatchUncaught {
-		test.Fatalf("uncaught error: expired %t, %+v", expired, got)
+	if got.ExitCode != 70 || len(got.Stdout) != 0 || string(got.Stderr) != fileSystemWatchUncaught {
+		test.Fatalf("uncaught error: %+v", got)
 	}
 }
 
 // Under custom host loop hooks the readiness source's own refusal applies.
 func TestFileSystemWatchCustomHooksRefused(test *testing.T) {
 	test.Parallel()
-	got, _ := fileSystemWatchRun(
+	got := fileSystemWatchRun(
 		test,
 		nil,
 		fileSystemWatchProduct(test, "release", native_runtime.Options{Release: true}),
@@ -210,17 +219,17 @@ func TestFileSystemWatchCustomHooksRefused(test *testing.T) {
 }
 
 // The error path that calls its listeners but leaves the watcher open: the error bit comes back every
-// turn, and the loop spins past the pin's deadline.
+// turn, and the loop spins past its catch window, where the pin, waiting until it exits, is red at its teardown.
 func TestFileSystemWatchMutantErrorKeepsSource(test *testing.T) {
 	test.Parallel()
-	got, expired := fileSystemWatchRun(
+	got, expired := fileSystemWatchMutantRun(
 		test,
 		nil,
 		fileSystemWatchProduct(test, "mutant-error-keeps-source", native_runtime.Options{Release: true}),
 		"error",
 	)
 	if !expired {
-		test.Fatalf("the mutant must spin past the deadline: %+v", got)
+		test.Fatalf("the mutant must spin past its catch window: %+v", got)
 	}
 	if !strings.HasPrefix(string(got.Stdout), fileSystemWatchErrorLine+fileSystemWatchErrorLine) {
 		test.Fatalf("the mutant must call the listener every turn: %q", got.Stdout)
@@ -245,14 +254,14 @@ const fileSystemWatchAddErrorKeys = "keys name message errno syscall code path f
 func TestFsWatchAddErrorCarriesNodeKeys(test *testing.T) {
 	test.Parallel()
 	for _, variant := range fileSystemWatchVariants {
-		got, expired := fileSystemWatchRun(
+		got := fileSystemWatchRun(
 			test,
 			variant.env,
 			fileSystemWatchProduct(test, variant.name, variant.options),
 			"add-error",
 		)
-		if expired || got.ExitCode != 0 || string(got.Stdout) != fileSystemWatchAddErrorKeys {
-			test.Fatalf("%s: expired %t, %+v", variant.name, expired, got)
+		if got.ExitCode != 0 || string(got.Stdout) != fileSystemWatchAddErrorKeys {
+			test.Fatalf("%s: %+v", variant.name, got)
 		}
 		if variant.name == "sanitized" {
 			if report := leak_check.Unbalanced(got); report != "" {
@@ -266,7 +275,7 @@ func TestFsWatchAddErrorCarriesNodeKeys(test *testing.T) {
 // field the checker proved is there and isn't.
 func TestFileSystemWatchMutantAddErrorDropsSyscall(test *testing.T) {
 	test.Parallel()
-	got, expired := fileSystemWatchRun(
+	got := fileSystemWatchRun(
 		test,
 		nil,
 		fileSystemWatchProduct(test, "mutant-add-error-drops-syscall", native_runtime.Options{Release: true}),
@@ -277,8 +286,8 @@ func TestFileSystemWatchMutantAddErrorDropsSyscall(test *testing.T) {
 		"message ENOENT: no such file or directory, watch 'adamic-fswatch-missing'\n" +
 		"errno -2\n"
 	const stderr = "adamic: panic: NotYet: a field missing from this object, where a narrowing kept across a call that rewrote the property said it is there (#8nj5pn4)\n"
-	if expired || got.ExitCode != 70 || string(got.Stdout) != stdout || string(got.Stderr) != stderr {
-		test.Fatalf("the mutant's error must lack syscall: expired %t, %+v", expired, got)
+	if got.ExitCode != 70 || string(got.Stdout) != stdout || string(got.Stderr) != stderr {
+		test.Fatalf("the mutant's error must lack syscall: %+v", got)
 	}
 	test.Log("TestFsWatchAddErrorCarriesNodeKeys goes red with syscall dropped from the add-time error's shape")
 }
@@ -538,28 +547,23 @@ func fileSystemWatchSharedNode(test *testing.T, mode string) leak_check.Run {
 	if mode == "cap" || mode == "cap-failure" {
 		arguments = append([]string{"prlimit", "--nofile=64:64", "--"}, arguments...)
 	}
-	got, expired := timerRunWithin(
-		fileSystemWatchHarnessLimit,
-		[]string{"TMPDIR=" + test.TempDir()},
-		arguments[0],
-		arguments[1:]...,
-	)
-	if expired || got.ExitCode != 0 || len(got.Stderr) != 0 {
-		test.Fatalf("Node %s: expired=%t %+v", mode, expired, got)
+	got := timerRun(test, []string{"TMPDIR=" + test.TempDir()}, arguments[0], arguments[1:]...)
+	if got.ExitCode != 0 || len(got.Stderr) != 0 {
+		test.Fatalf("Node %s: %+v", mode, got)
 	}
 	return got
 }
 func fileSystemWatchSharedAgreement(test *testing.T, mode string) {
 	test.Helper()
 	truth := fileSystemWatchSharedNode(test, mode)
-	got, expired := fileSystemWatchRun(
+	got := fileSystemWatchRun(
 		test,
 		fileSystemWatchSanitizers,
 		fileSystemWatchProduct(test, "shared", native_runtime.Options{Sanitize: true, Count: true}),
 		mode,
 	)
-	if expired || got.ExitCode != truth.ExitCode || string(got.Stdout) != string(truth.Stdout) {
-		test.Fatalf("%s: expired=%t native=%+v Node=%+v", mode, expired, got, truth)
+	if got.ExitCode != truth.ExitCode || string(got.Stdout) != string(truth.Stdout) {
+		test.Fatalf("%s: native=%+v Node=%+v", mode, got, truth)
 	}
 	if report := leak_check.Unbalanced(got); report != "" {
 		test.Fatal(report)
@@ -579,14 +583,14 @@ func TestFsWatchSharedSourceUnrefMatchesNode(test *testing.T) {
 }
 func TestFsWatchFailureListenerReplacesWatcher(test *testing.T) {
 	test.Parallel()
-	got, expired := fileSystemWatchRun(
+	got := fileSystemWatchRun(
 		test,
 		fileSystemWatchSanitizers,
 		fileSystemWatchProduct(test, "shared", native_runtime.Options{Sanitize: true, Count: true}),
 		"failure",
 	)
-	if expired || got.ExitCode != 0 || string(got.Stdout) != "first error\nthird change\n" {
-		test.Fatalf("failure listener: expired=%t %+v", expired, got)
+	if got.ExitCode != 0 || string(got.Stdout) != "first error\nthird change\n" {
+		test.Fatalf("failure listener: %+v", got)
 	}
 	if report := leak_check.Unbalanced(got); report != "" {
 		test.Fatal(report)
@@ -600,14 +604,14 @@ func TestFileSystemWatchMutantPerWatcherDescriptorHitsCap(test *testing.T) {
 	) != "watch failure code=EMFILE message=EMFILE: too many open files, watch '<fixture-path>'\n" {
 		test.Fatalf("Node watch failure: %+v", truth)
 	}
-	got, expired := fileSystemWatchRun(
+	got := fileSystemWatchRun(
 		test,
 		fileSystemWatchSanitizers,
 		fileSystemWatchProduct(test, "shared-mutant-instances", native_runtime.Options{Sanitize: true, Count: true}),
 		"cap",
 	)
-	if expired || got.ExitCode != fileSystemWatchCapFailureStatus || string(got.Stdout) != string(truth.Stdout) {
-		test.Fatalf("per-watcher cap mutant: expired=%t %+v", expired, got)
+	if got.ExitCode != fileSystemWatchCapFailureStatus || string(got.Stdout) != string(truth.Stdout) {
+		test.Fatalf("per-watcher cap mutant: %+v", got)
 	}
 	if string(leak_check.CountsLine.Find(got.Stderr)) != string(got.Stderr) {
 		test.Fatalf("cap fixture must report only its final counts: %q", got.Stderr)
@@ -626,14 +630,14 @@ func TestFileSystemWatchMutantPerWatcherDescriptorHitsCap(test *testing.T) {
 }
 func TestFileSystemWatchMutantRemovesSharedWatchTooSoon(test *testing.T) {
 	test.Parallel()
-	got, expired := fileSystemWatchRun(
+	got, expired := fileSystemWatchMutantRun(
 		test,
 		fileSystemWatchSanitizers,
 		fileSystemWatchProduct(test, "shared-mutant-remove", native_runtime.Options{Sanitize: true, Count: true}),
 		"same",
 	)
 	if !expired {
-		test.Fatalf("shared remove mutant must miss its own deadline: %+v", got)
+		test.Fatalf("shared remove mutant must spin past its catch window: %+v", got)
 	}
 	test.Logf(
 		"TestFsWatchSamePathSurvivesCloseMatchesNode goes red when every close removes the kernel watch: deadline exceeded; stdout=%q",
@@ -642,14 +646,14 @@ func TestFileSystemWatchMutantRemovesSharedWatchTooSoon(test *testing.T) {
 }
 func TestFileSystemWatchMutantFailureUsesFreedRecord(test *testing.T) {
 	test.Parallel()
-	got, expired := fileSystemWatchRun(
+	got := fileSystemWatchRun(
 		test,
 		fileSystemWatchSanitizers,
 		fileSystemWatchProduct(test, "shared-mutant-identity", native_runtime.Options{Sanitize: true, Count: true}),
 		"failure",
 	)
-	if expired || !strings.Contains(string(got.Stderr), "AddressSanitizer: heap-use-after-free") {
-		test.Fatalf("failure identity mutant: expired=%t %+v", expired, got)
+	if !strings.Contains(string(got.Stderr), "AddressSanitizer: heap-use-after-free") {
+		test.Fatalf("failure identity mutant: %+v", got)
 	}
 	test.Log(
 		"TestFsWatchFailureListenerReplacesWatcher goes red without identity re-lookup: AddressSanitizer: heap-use-after-free",
@@ -675,14 +679,14 @@ func TestProduct_FsWatchSharedMutantIdentity(test *testing.T) {
 // This pin observes a refness flip before any logical watcher or source closes.
 func TestFsWatchRefnessFlipKeepsSourceAndNoPendingClose(test *testing.T) {
 	test.Parallel()
-	got, expired := fileSystemWatchRun(
+	got := fileSystemWatchRun(
 		test,
 		fileSystemWatchSanitizers,
 		fileSystemWatchProduct(test, "shared", native_runtime.Options{Sanitize: true, Count: true}),
 		"refness",
 	)
-	if expired || got.ExitCode != 0 || string(got.Stdout) != "refness source unchanged pending=0\n" {
-		test.Fatalf("refness flip: expired=%t %+v", expired, got)
+	if got.ExitCode != 0 || string(got.Stdout) != "refness source unchanged pending=0\n" {
+		test.Fatalf("refness flip: %+v", got)
 	}
 	if report := leak_check.Unbalanced(got); report != "" {
 		test.Fatal(report)
@@ -690,16 +694,15 @@ func TestFsWatchRefnessFlipKeepsSourceAndNoPendingClose(test *testing.T) {
 }
 func TestFileSystemWatchMutantRefnessClosesAndReregisters(test *testing.T) {
 	test.Parallel()
-	got, expired := fileSystemWatchRun(
+	got := fileSystemWatchRun(
 		test,
 		fileSystemWatchSanitizers,
 		fileSystemWatchProduct(test, "shared-mutant-refness", native_runtime.Options{Sanitize: true, Count: true}),
 		"refness",
 	)
-	if expired ||
-		got.ExitCode != fileSystemWatchRefnessFailureStatus ||
+	if got.ExitCode != fileSystemWatchRefnessFailureStatus ||
 		string(got.Stdout) != "refness source changed pending=1\n" {
-		test.Fatalf("refness mutant: expired=%t %+v", expired, got)
+		test.Fatalf("refness mutant: %+v", got)
 	}
 	if string(leak_check.CountsLine.Find(got.Stderr)) != string(got.Stderr) {
 		test.Fatalf("refness mutant must report only final counts: %q", got.Stderr)
@@ -724,7 +727,7 @@ func TestFileSystemWatchMutantPersistentCountKeepsSource(test *testing.T) {
 	if string(truth.Stdout) != "unref exits\n" {
 		test.Fatalf("Node unref: %+v", truth)
 	}
-	got, expired := fileSystemWatchRun(
+	got, expired := fileSystemWatchMutantRun(
 		test,
 		fileSystemWatchSanitizers,
 		fileSystemWatchProduct(
@@ -736,7 +739,7 @@ func TestFileSystemWatchMutantPersistentCountKeepsSource(test *testing.T) {
 	)
 	if !expired || len(got.Stdout) != 0 || len(got.Stderr) != 0 {
 		test.Fatalf(
-			"persistent-count mutant must keep the source referenced past its deadline: expired=%t %+v",
+			"persistent-count mutant must keep the source referenced past its catch window: expired=%t %+v",
 			expired,
 			got,
 		)

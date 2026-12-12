@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
-	"time"
 )
 
 // All tools are fixtures: clang creates an executable script on success, so the
@@ -144,11 +144,22 @@ func TestConfirmationWaitsForOtherPrograms(test *testing.T) {
 		})
 	}()
 	<-first
+	// The rerun's Lock is pending once a TryRLock fails: sync.RWMutex blocks new readers while a writer waits on
+	// readers that hold the lock, and this test runs alone, so no other writer exists. Until then, the rerun closing
+	// exclusive is the overlap. A rerun that takes a read lock never queues a writer, so it closes exclusive while the
+	// other program still holds its own, on every run.
 	enteredEarly := false
-	select {
-	case <-exclusive:
-		enteredEarly = true
-	case <-time.After(50 * time.Millisecond):
+	for {
+		select {
+		case <-exclusive:
+			enteredEarly = true
+		default:
+		}
+		if enteredEarly || !programRuns.TryRLock() {
+			break
+		}
+		programRuns.RUnlock()
+		runtime.Gosched()
 	}
 	close(release)
 	<-otherDone

@@ -76,7 +76,7 @@ func watchProviderProduct(test *testing.T, variant string) string {
 }
 func TestWatchFileCustomHooksRefused(test *testing.T) {
 	test.Parallel()
-	got := timerRun(nil, watchHooksProduct(test, false))
+	got := timerRun(test, nil, watchHooksProduct(test, false))
 	const want = "adamic: panic: NotYet: timers with custom host loop hooks\n"
 	if got.ExitCode != 70 || string(got.Stderr) != want || len(got.Stdout) != 0 {
 		test.Fatalf("watchFile must reach the provider's exact refusal: %+v", got)
@@ -87,7 +87,7 @@ func TestWatchFileCustomHooksRefused(test *testing.T) {
 // pending close, which no custom wait would ever record, aborts loudly instead of hanging the loop.
 func TestWatchFileMutantAdmitsCustomHooks(test *testing.T) {
 	test.Parallel()
-	got := timerRun(nil, watchHooksProduct(test, true))
+	got := timerRun(test, nil, watchHooksProduct(test, true))
 	const want = "adamic: a pending close under custom host loop hooks: nothing would ever poll it\n"
 	if got.ExitCode != -1 || string(got.Stdout) != "admitted\n" || string(got.Stderr) != want {
 		test.Fatalf("mutant must admit watchFile, then abort at the pending close: %+v", got)
