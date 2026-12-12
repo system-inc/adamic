@@ -9,9 +9,16 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/system-inc/cohere/settings_file_reader"
 )
 
-// cohereIgnoreEntry is one object entry of Cohere.jsonc's ignorePatterns. A plain string entry carries no kind, and
+// rootSettingsFile is the root's settings file, which every guard here but the node project's reads. Each guard reads a
+// settings file through settings_file_reader, the reader cohere's own loader reads it through, so a guard sees the
+// settings cohere sees and keeps no second reader of cohere's format (#9hmtr5n).
+const rootSettingsFile = "Cohere.ts"
+
+// cohereIgnoreEntry is one object entry of Cohere.ts's ignorePatterns. A plain string entry carries no kind, and
 // an entry naming the check "Types" keeps its files type-checked while they are never linted or formatted.
 type cohereIgnoreEntry struct {
 	Pattern string `json:"pattern"`
@@ -25,7 +32,7 @@ type cohereIgnoreEntry struct {
 var generatorOfReason = regexp.MustCompile(`^Written by ([A-Za-z0-9_./-]+?)(?:'s)?[ ,]`)
 
 // jsoncComment is a line comment outside a string, and jsoncTrailingComma a comma before a closing bracket, the two
-// things Cohere.jsonc may hold that encoding/json refuses.
+// things a tsconfig.json may hold that encoding/json refuses.
 var (
 	jsoncComment       = regexp.MustCompile(`(?m)^\s*//.*$`)
 	jsoncTrailingComma = regexp.MustCompile(`,(\s*[}\]])`)
@@ -36,12 +43,15 @@ var (
 // generator stops writing its file fails here instead of hiding a hand-made file from cohere. A glob entry (npm's
 // lockfiles) names a tool outside the tree and is left to its own reason.
 func checkCohereGeneratedEntries(root string, settings []byte) []string {
-	cleaned := jsoncTrailingComma.ReplaceAll(jsoncComment.ReplaceAll(settings, nil), []byte("$1"))
+	settingsJson, readError := settings_file_reader.Read(settings, rootSettingsFile)
+	if readError != nil {
+		return []string{fmt.Sprintf("%s doesn't read: %v", rootSettingsFile, readError)}
+	}
 	var document struct {
 		IgnorePatterns []json.RawMessage `json:"ignorePatterns"`
 	}
-	if unmarshalError := json.Unmarshal(cleaned, &document); unmarshalError != nil {
-		return []string{fmt.Sprintf("Cohere.jsonc doesn't parse: %v", unmarshalError)}
+	if unmarshalError := json.Unmarshal(settingsJson, &document); unmarshalError != nil {
+		return []string{fmt.Sprintf("%s doesn't parse: %v", rootSettingsFile, unmarshalError)}
 	}
 	problems := []string{}
 	generated := 0
@@ -114,7 +124,7 @@ func generatorNames(generator, name string) bool {
 
 func TestCohereGeneratedEntriesNameTheirGenerators(test *testing.T) {
 	test.Parallel()
-	// Each Generated entry of Cohere.jsonc names a file that must exist and the generator that writes it, whose
+	// Each Generated entry of Cohere.ts names a file that must exist and the generator that writes it, whose
 	// sources (a file, or a directory's files but its tests) must spell the file's name.
 	// Reads paths: go/progress/lane/sanctioned-api.json
 	// Reads paths: go/progress/lane/shard-plan.json
@@ -129,7 +139,7 @@ func TestCohereGeneratedEntriesNameTheirGenerators(test *testing.T) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	settings, readError := os.ReadFile(filepath.Join(root, "Cohere.jsonc"))
+	settings, readError := os.ReadFile(filepath.Join(root, rootSettingsFile))
 	if readError != nil {
 		test.Fatal(readError)
 	}
@@ -155,16 +165,16 @@ func TestCohereGeneratedEntriesCheckCanFail(test *testing.T) {
 	writeFile("tools/make.py", "open('out/kept.json', 'w')\n")
 	writeFile("out/kept.json", "{}\n")
 	writeFile("out/orphan.json", "{}\n")
-	settings := `{
-    // a comment, as Cohere.jsonc may hold
-    "ignorePatterns": [
-        "review/**",
-        {"pattern": "out/kept.json", "reason": "Written by tools/make.py, which names it.", "kind": "Generated"},
-        {"pattern": "out/orphan.json", "reason": "Written by tools/make.py, which doesn't name it.", "kind": "Generated"},
-        {"pattern": "out/missing.json", "reason": "Written by tools/make.py's missing output.", "kind": "Generated"},
+	settings := cohereTypeScript(`{
+    // a comment, as Cohere.ts may hold
+    ignorePatterns: [
+        'review/**',
+        {pattern: 'out/kept.json', reason: 'Written by tools/make.py, which names it.', kind: 'Generated'},
+        {pattern: 'out/orphan.json', reason: "Written by tools/make.py, which doesn't name it.", kind: 'Generated'},
+        {pattern: 'out/missing.json', reason: "Written by tools/make.py's missing output.", kind: 'Generated'},
     ],
-}`
-	problems := strings.Join(checkCohereGeneratedEntries(root, []byte(settings)), "\n")
+}`)
+	problems := strings.Join(checkCohereGeneratedEntries(root, settings), "\n")
 	for _, want := range []string{
 		"out/orphan.json: tools/make.py doesn't name it",
 		"out/missing.json is excluded as generated but isn't in the tree",
@@ -176,4 +186,11 @@ func TestCohereGeneratedEntriesCheckCanFail(test *testing.T) {
 	if strings.Contains(problems, "out/kept.json") {
 		test.Errorf("a sound entry was reported:\n%s", problems)
 	}
+}
+
+// cohereTypeScript is a planted Cohere.ts whose settings are object, an object literal's text: the one import and the
+// one `export default ... satisfies` cohere's reader takes around it.
+func cohereTypeScript(object string) []byte {
+	return []byte("import type { CohereConfigurationInterface } from '@system-inc/cohere/CohereConfiguration';\n\n" +
+		"export default " + object + " satisfies CohereConfigurationInterface;\n")
 }

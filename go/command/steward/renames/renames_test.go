@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// isolatedEnvironment is the environment a test's git runs with: the PATH that finds git, a home of the test's own,
+// isolatedEnvironment is the environment a test's git runs with: the `PATH` that finds git, a home of the test's own,
 // no global or system configuration and no replace objects, and fixed names and dates, so nothing of the machine's
 // git setup reaches what the test reads.
 func isolatedEnvironment(test *testing.T) []string {

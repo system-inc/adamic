@@ -7,10 +7,10 @@
 //
 // Path resolves a bare name the way a box's env.sh lays its tools out (go/setup/setup.sh, go/setup/write-env.sh): under
 // ADAMIC_TOOLS, first <tools>/bin/<name> (clang, clang++, llvm-symbolizer and node are linked or installed there), then
-// <tools>/go/bin/<name> (go and gofmt, when setup installed Go itself), which is the order env.sh's PATH puts them in.
-// A name not there is looked up on PATH, as before, since a developer's Mac has no tools directory and a box whose
+// <tools>/go/bin/<name> (go and gofmt, when setup installed Go itself), the order env.sh's `PATH` puts them in.
+// A name not there is looked up on `PATH`, as before, since a developer's Mac has no tools directory and a box whose
 // installed go answered setup's check has none under it either. Under ADAMIC_SANDBOX=1 that fallback is gone: a tool
-// is found under ADAMIC_TOOLS or the build fails, naming it, rather than running whatever PATH holds.
+// is found under ADAMIC_TOOLS or the build fails, naming it, rather than running whatever `PATH` holds.
 //
 // # Which environment
 //
@@ -54,14 +54,14 @@
 //     or GitCommandIn, which set Dir and PWD together: with the caller's PWD a C compiler records getcwd's resolved
 //     spelling (/private/tmp on a Mac) as the debug info's directory, which a prefix map of the unresolved one misses
 //     (native's TestSplitBuildsNameNoPlaceOfTheirInputs, from Compiler's conversion).
-//   - PATH, with ADAMIC_TOOLS's bin and go/bin directories put first when they exist, as env.sh puts them: go finds
-//     the C compiler a cgo build runs on PATH, and Path must find the same one, or the key's report of the compiler
-//     would name another than the build ran. PATH is a selector whose selection the key reads (the tool's report).
+//   - `PATH`, with ADAMIC_TOOLS's bin and go/bin directories put first when they exist, as env.sh puts them: go finds
+//     the C compiler a cgo build runs on `PATH`, and Path must find the same one, or the key's report of the compiler
+//     would name another than the build ran. `PATH` is a selector whose selection the key reads (the tool's report).
 //   - TZ: the time zone a tool keeps from its caller. Without it, a Go tool, glibc and node read the machine's zone
 //     file, /etc/localtime, and a traced build keys it, so a product built where the zone is Denver misses on a box set
 //     to Los Angeles (Server, Oct 12: 742 read sets held it). A unit's environment sets TZ=UTC, and carried here it
 //     reaches every tool, which then reads no zone file at all.
-//   - DEVELOPER_DIR: on macOS it selects the Xcode whose clang /usr/bin/clang runs. Like PATH it selects, and the
+//   - DEVELOPER_DIR: on macOS it selects the Xcode whose clang /usr/bin/clang runs. Like `PATH` it selects, and the
 //     compiler's report the key holds is the selected one's: dropping it would build with one clang and key another.
 //   - `GOMAXPROCS`, `GOGC` and `GOMEMLIMIT`: how hard the go command works (its -p and the compiler's -c), never what
 //     it writes. Go builds the same bytes at any parallelism, which is why the key already drops `GOFLAGS`' -p.
@@ -71,8 +71,8 @@
 // and sets these when the caller sets neither:
 //
 //   - CC=clang and CXX=clang++, each with --target=<triple> for the build's `GOOS` and `GOARCH` (Compilers): the
-//     resolver's clang, by its name, which go finds on Environment's PATH (the tools directory first, as Path finds
-//     it). Unset, go's default on Linux is gcc from PATH, and the naughty list's run (#eehjrv6) found cgo running the
+//     resolver's clang, by its name, which go finds on Environment's `PATH` (the tools directory first, as Path finds
+//     it). Unset, go's default on Linux is gcc from `PATH`, and the naughty list's run (#eehjrv6) found cgo running the
 //     machine's gcc, as and ld in 66 units and products: a compiler no key named. By its name, a key reads CC the same
 //     on every machine building for one platform, and build_cache keys the compiler itself by its report, its install
 //     place dropped (Tool). A machine without clang fails a cgo build naming clang, and never falls back to gcc. (Loom,
@@ -90,7 +90,7 @@
 //     apart differs (go/command/adamic_go_cache_program/gocacheprog-identity.sh, measured Oct 9). With it, ar writes
 //     zero, and the bytes stop depending on the clock. Other archivers ignore it.
 //
-// GitEnvironment, for git, passes only PATH (as Environment spells it), `TMPDIR` and DEVELOPER_DIR (/usr/bin/git on a
+// GitEnvironment, for git, passes only `PATH` (as Environment spells it), `TMPDIR` and DEVELOPER_DIR (/usr/bin/git on a
 // Mac is Xcode's), and sets GIT_CONFIG_GLOBAL=/dev/null and GIT_CONFIG_NOSYSTEM=1 (no ~/.gitconfig, no /etc/gitconfig:
 // their core.autocrlf, filters and aliases change what git answers), core.excludesFile and core.attributesFile to
 // /dev/null (both default under the home even with no global configuration), and LC_ALL=C. No `HOME`: git reads nothing
@@ -149,7 +149,7 @@ var goLocations = []string{
 	"GOAUTH",
 }
 
-// carried are the rest of what Environment passes from the caller (the package doc says why for each). PATH is
+// carried are the rest of what Environment passes from the caller (the package doc says why for each). `PATH` is
 // Environment's own.
 var carried = []string{
 	"HOME",
@@ -189,7 +189,7 @@ var gitFixed = []string{"GIT_CONFIG_GLOBAL=" + os.DevNull, "GIT_CONFIG_NOSYSTEM=
 	"GIT_CONFIG_KEY_1=core.attributesFile", "GIT_CONFIG_VALUE_1=" + os.DevNull, "LC_ALL=C"}
 
 // Sandboxed is whether this process runs in a sandbox (ADAMIC_SANDBOX=1), where every tool and location must be
-// declared: nothing falls back to PATH or the home directory.
+// declared: nothing falls back to `PATH` or the home directory.
 func Sandboxed() bool {
 	return os.Getenv("ADAMIC_SANDBOX") == "1"
 }
@@ -211,7 +211,7 @@ func directories() []string {
 
 // Path is the program a build runs for name: name itself when it names a path, else the first of
 // <ADAMIC_TOOLS>/bin/<name> and <ADAMIC_TOOLS>/go/bin/<name> that is executable, else (outside a sandbox) name on
-// PATH. Under ADAMIC_SANDBOX=1 a tool not under ADAMIC_TOOLS is an error.
+// `PATH`. Under ADAMIC_SANDBOX=1 a tool not under ADAMIC_TOOLS is an error.
 func Path(name string) (string, error) {
 	if strings.ContainsRune(name, '/') || strings.ContainsRune(name, filepath.Separator) {
 		return name, nil
@@ -330,8 +330,8 @@ func Environment(extra ...string) []string {
 	return append(environment, extra...)
 }
 
-// GitEnvironment is the environment git runs with: PATH, `TMPDIR` and DEVELOPER_DIR, git's configuration out of reach,
-// then extra.
+// GitEnvironment is the environment git runs with: `PATH`, `TMPDIR` and DEVELOPER_DIR, git's configuration out of
+// reach, then extra.
 func GitEnvironment(extra ...string) []string {
 	environment := []string{"PATH=" + searchPath()}
 	for _, name := range []string{"TMPDIR", "DEVELOPER_DIR"} {
@@ -343,7 +343,7 @@ func GitEnvironment(extra ...string) []string {
 	return append(environment, extra...)
 }
 
-// searchPath is the caller's PATH with the tools directory's places first, each once.
+// searchPath is the caller's `PATH` with the tools directory's places first, each once.
 func searchPath() string {
 	first := directories()
 	path := slices.Clone(first)

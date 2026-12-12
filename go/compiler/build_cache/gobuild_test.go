@@ -254,7 +254,7 @@ func TestGoBuildKeysTheSameTreeTheSameFromAnyMachine(test *testing.T) {
 	}
 	// Another release, as a go that reports go1.99.0 and otherwise is this one (the release keys twice: Tool's go
 	// version and `GOTOOLCHAIN`'s selection, which is go env's `GOVERSION`). The key runs the go toolchain.Path finds,
-	// a tools directory's before PATH's, so the fake stands in a tools directory of the test's own.
+	// a tools directory's before `PATH`'s, so the fake stands in a tools directory of the test's own.
 	real, pathError := toolchain.Path("go")
 	if pathError != nil {
 		test.Fatal(pathError)
@@ -585,7 +585,7 @@ func TestAGoRequestsOverlayIsItsPlansMap(test *testing.T) {
 
 // A process keys a request once, and a planner's index keys it with no go at all (#pc0jvv4): what a tree build records
 // (ADAMIC_BUILD_INPUTS_RECORD) a unit reads (ADAMIC_BUILD_INPUTS), and with neither it keys with go as before.
-// Not parallel: points the build cache and the store at this test, and PATH and ADAMIC_TOOLS, through test.Setenv.
+// Not parallel: points the build cache and the store at this test, and `PATH` and ADAMIC_TOOLS, through test.Setenv.
 func TestARequestIsKeyedOnceAndCanBeKeyedAhead(test *testing.T) {
 	cached(test)
 	forgetInputs()
@@ -612,7 +612,7 @@ func TestARequestIsKeyedOnceAndCanBeKeyedAhead(test *testing.T) {
 	}
 	test.Setenv("ADAMIC_BUILD_INPUTS_RECORD", "")
 	forgetInputs()
-	// No go anywhere toolchain.Path looks: no tools directory, and nothing on PATH.
+	// No go anywhere toolchain.Path looks: no tools directory, and nothing on `PATH`.
 	test.Setenv("ADAMIC_TOOLS", "")
 	test.Setenv("PATH", test.TempDir())
 	if _, goInputsError := GoInputs(

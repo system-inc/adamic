@@ -1,7 +1,8 @@
 package flow
 
 // SuspensionGraph is the narrow view state cutting needs from a flow graph. The shared
-// single assignment adapter supplies this view; cutting never reads SSA implementation files.
+// single assignment adapter supplies this view; cutting never reads the static single assignment
+// implementation's files.
 type SuspensionGraph interface {
 	EntryBlock() BlockId
 	BlockOrder() []BlockId

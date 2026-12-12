@@ -2,7 +2,7 @@ package flow
 
 import ssa "github.com/system-inc/cohere/modules/static_single_assignment"
 
-// cohereGraph adapts only graph maintenance. SSA construction remains local
+// cohereGraph adapts only graph maintenance. Static single assignment construction remains local
 // until #5jxpf6r head 2; unused methods fail explicitly at that boundary.
 type cohereGraph struct{}
 

@@ -78,9 +78,10 @@ func TestAHomesGitConfigurationReachesNeitherTrackedNorAKey(test *testing.T) {
 }
 
 // A bare name in Tool is the program toolchain.Path resolves, the one a build asking toolchain runs: under
-// ADAMIC_TOOLS ahead of PATH, its install prefix still read as <name>, so the report is the one PATH's copy of the same
-// tool gives. In a sandbox, a tool only on PATH is reported by toolchain's error, so a product needing it fails rather
-// than keying PATH's. Mutants: Tool running the name from PATH; installedAs looking the bare name up on PATH.
+// ADAMIC_TOOLS ahead of `PATH`, its install prefix still read as <name>, so the report is the one `PATH`'s copy of the
+// same tool gives. In a sandbox, a tool only on `PATH` is reported by toolchain's error, so a product needing it fails
+// rather than keying `PATH`'s. Mutants: Tool running the name from `PATH`; installedAs looking the bare name up on
+// `PATH`.
 // Not parallel: test.Setenv.
 func TestAToolIsTheProgramToolchainResolves(test *testing.T) {
 	directory, elsewhere := test.TempDir(), test.TempDir()

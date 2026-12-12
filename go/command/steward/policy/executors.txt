@@ -130,7 +130,6 @@ a-check        *.a
 a-check-exempt go/tests/admission/review/*
 
 # Zero's own root files: cohere's settings, and Claude Code's hooks and settings, which no gate runs.
-cohere      Cohere.jsonc
 cohere      Cohere.ts
 inert       .claude/*
 
@@ -581,7 +580,6 @@ reads go/tests/rulings *.py
 reads go/tests/rulings *.sh
 reads go/tests/rulings *.ts
 reads go/tests/rulings *.txt
-reads go/tests/rulings *Cohere.jsonc
 reads go/tests/rulings Adamic.md
 reads go/tests/typescript/fixtures adamic/language/caches.py
 reads go/tests/typescript/fixtures go/tests/oracle/node/adamic.mjs

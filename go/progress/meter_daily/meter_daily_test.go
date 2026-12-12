@@ -89,8 +89,8 @@ func TestMeterDailyNeverStartsBesideAHandJob(test *testing.T) {
 // empty), and the keeper has a child for the first heldReads reads of pgrep -P. It returns what the script said, then
 // its exit and run.sh's step variable as code=<n> step=<step>.
 //
-// pgrep and sleep are shell functions the script defines before it sources hand-jobs.sh, never files on PATH. A
-// function wins over every PATH entry, so the box's own pgrep is never reached, and nothing is written and then run,
+// pgrep and sleep are shell functions the script defines before it sources hand-jobs.sh, never files on `PATH`. A
+// function wins over every `PATH` entry, so the box's own pgrep is never reached, and nothing is written and then run,
 // so there's no exec to fail while another case forks. Fakes written as executables did fail that way: on Nov 16 a
 // change that never touched cloud/, as go/progress/meter_daily was then, went red here (chg_redsxg53), its keeper case
 // reading Eve's real keeper.

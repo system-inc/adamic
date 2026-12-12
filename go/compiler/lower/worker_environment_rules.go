@@ -495,8 +495,8 @@ func (rules *workerEnvironmentRules) envOrigin(node *ast.Node) bool {
 // binding alive in the result, an async frame or a suspended generator, past the
 // request, and the result's type holds no binding for rules 1 to 3 to see. So such a
 // call is consumed in the handler's own frame: it is the operand of await, or the
-// subject of a for-of. The call is judged, never its callee: an async IIFE, a
-// conditional callee and a method all meet the same test. Keeping a Promise or a
+// subject of a for-of. The call is judged, never its callee: an async immediately invoked
+// function expression, a conditional callee and a method all meet the same test. Keeping a Promise or a
 // Generator is a valid program, so anything else waits, never refuses.
 func (rules *workerEnvironmentRules) kvSuspended(node *ast.Node) error {
 	if node.Kind != ast.KindCallExpression && node.Kind != ast.KindNewExpression {

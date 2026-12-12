@@ -11,7 +11,7 @@ import (
 //
 // Nothing of the process's environment reaches a counted run, `TMPDIR` included: a variable set here, an ADAMIC_THREADS
 // a box might carry and the process's own `TMPDIR` are absent from what a Plain, an Input and a ParallelMap run see. A
-// Plain run sees exactly runEnvironment: PATH, and a `TMPDIR` the harness made (makeTemporary) of a fixed spelling
+// Plain run sees exactly runEnvironment: `PATH`, and a `TMPDIR` the harness made (makeTemporary) of a fixed spelling
 // length and /tmp's mode, so a count is a function of its row and never of its host (adamic-loom's must and ruling on
 // #a4frknq). Mutants: execute's, executeInput's or executeParallel's environment left inherited, and the probe shows;
 // runEnvironment's `TMPDIR` taken from the process again, and the Plain run sees the process's.

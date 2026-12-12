@@ -7,7 +7,7 @@ import (
 )
 
 // The merged Buffer unit implements these members. Register them with the shared
-// declaration guard so byte reads can be consumed by sys.ts's actual BOM decoder.
+// declaration guard so byte reads can be consumed by sys.ts's actual byte order mark decoder.
 func init() {
 	RegisterNodeLibraryMembers(
 		"node:buffer.Buffer",

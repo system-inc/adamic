@@ -30,7 +30,7 @@ func (gitError *GitError) Unwrap() error {
 	return gitError.Cause
 }
 
-// CommandGit answers a Git that runs the git on PATH in directory. A nil environment is the process's own; a test
+// CommandGit answers a Git that runs the git on `PATH` in directory. A nil environment is the process's own; a test
 // hands one of its own, so the machine's git configuration never reaches the repository it builds.
 func CommandGit(directory string, environment []string) Git {
 	return func(input []byte, arguments ...string) ([]byte, error) {

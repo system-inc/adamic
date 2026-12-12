@@ -225,7 +225,7 @@ func (facts *traceFacts) classifyPath(name string, kinds int) classed {
 		return classed{"toolset", strings.Split(relative, "/")[0]}
 	}
 	if looked {
-		// A lookup that only asks whether a path exists: a search along PATH (a location, never keyed: what is found
+		// A lookup that only asks whether a path exists: a search along `PATH` (a location, never keyed: what is found
 		// is keyed by its report), a path in a directory above the tree (node's node_modules search, realpath's lstat
 		// of each parent), which every machine answers of its own tree, or a walk down to another known place.
 		if facts.searched[filepath.Dir(rooted)] {
@@ -348,7 +348,7 @@ func (facts *traceFacts) classifyPath(name string, kinds int) classed {
 			return classed{"system", rooted}
 		}
 	}
-	// A path that resolves through a symbolic link is what it resolves to (~/.adamic-tools, the link PATH runs clang
+	// A path that resolves through a symbolic link is what it resolves to (~/.adamic-tools, the link `PATH` runs clang
 	// through, is ~/adamic-tools, the tools directory): its target is classed in its place, as strictly as if it had
 	// been named. A machine file's link is keyed as itself (the system places, above), never resolved.
 	if real := resolved(rooted); real != "" && real != rooted {

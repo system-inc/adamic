@@ -10,7 +10,8 @@
 // adamic c of four programs, interleaved over -rounds. The execute half, after it on the same caches: bench's everyday
 // programs and primes_parallel, each run natively and on Node as bench runs them, through go/internal/benchmark's
 // reaper, interleaved over -execute-rounds, every run's answer held to Node's (measureExecute). Every child gets a
-// temporary directory's caches, so the cold build is cold and nothing touches this machine's, and Node must be on PATH.
+// temporary directory's caches, so the cold build is cold and nothing touches this machine's, and Node must be on
+// `PATH`.
 //
 // The note compares against -previous: a number moved only when its new range doesn't overlap the old one, and a
 // different machine, tool or round count is named, never compared (compareNote). The second form measures nothing: it
@@ -293,7 +294,7 @@ func measureSnapshot(request writeRequest, previous *snapshot) (snapshot, error)
 
 // readTools reads the versions the numbers depend on. clang's is the one native_runtime keys the runtime archive by,
 // read through it, so this command names no C compiler of its own (go/internal/compiler_census); the adamic binary's Go
-// is from its build information; Node's is left out where there is none on PATH.
+// is from its build information; Node's is left out where there is none on `PATH`.
 func readTools(adamic string) (tools, error) {
 	information, readFileError := buildinfo.ReadFile(adamic)
 	if readFileError != nil {

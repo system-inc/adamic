@@ -55,7 +55,7 @@ func nativeResultKey(code, library, command, context string) string {
 var resultEnvironment = []string{
 	// The compiler is a Go process, and `GODEBUG` switches runtime and standard library behavior.
 	"GODEBUG",
-	// clang finds the linker through PATH, and the sanitizers find the symbolizer whose frames are
+	// clang finds the linker through `PATH`, and the sanitizers find the symbolizer whose frames are
 	// part of a crash's stderr through it. Builder's resolver will name these tools instead.
 	"PATH",
 	// clang reads these for the headers, libraries, helper programs and options of a link.
@@ -127,7 +127,7 @@ func childEnvironment(extra ...string) []string {
 }
 
 // runnerTools are the programs the runner runs by name, each resolved once through toolchain.Path (a
-// declared tools directory's before PATH's, and only it in a sandbox), so the context hashes the very
+// declared tools directory's before `PATH`'s, and only it in a sandbox), so the context hashes the very
 // program every observation runs.
 type runnerTools struct{ node, clang string }
 
@@ -160,7 +160,7 @@ func prepareCache(root string, tools runnerTools) (*resultCache, string, string,
 	// Relative paths in the keyed commands (an explicit -root or -work, and the scratch compiler under
 	// it) resolve from the working directory, so where the runner stands in the checkout is part of
 	// what they name. Where the checkout sits on the machine is not part of the context. The commands
-	// still name this machine's places (node's and clang's paths found on PATH, the runtime library
+	// still name this machine's places (node's and clang's paths found on `PATH`, the runtime library
 	// and scratch compiler under the cache and work directories), so today observations are reused on
 	// the machine that made them, from any copy of the tree there.
 	place, checkoutPlaceError := checkoutPlace(root)
