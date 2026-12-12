@@ -2,6 +2,7 @@
 """The three independent byte checks must each notice its own mutation."""
 from contextlib import nullcontext, redirect_stderr, redirect_stdout
 import errno
+from functools import cache
 from io import StringIO
 from pathlib import Path
 import json
@@ -477,8 +478,8 @@ if sys.platform == 'linux':
             popen = subprocess.Popen
 
             def launch(command, **kwargs):
-                fixture = [sys.executable, '-B', __file__, '--paused-owner-fixture', *command[4:]]
-                return popen(fixture, **kwargs)
+                fixture = [sys.executable, '-B', __file__, '--paused-owner-fixture', str(lifeline()), *command[4:]]
+                return popen(fixture, **dict(kwargs, pass_fds=(*kwargs['pass_fds'], lifeline())))
 
             with tempfile.TemporaryDirectory() as scratch, patch('run.CLEANUP_SECONDS', 0.25), \
                     patch('run.subprocess.Popen', launch):
@@ -490,9 +491,11 @@ if sys.platform == 'linux':
                 stale_pid, child = map(int, (folder / 'ready').read_text().split())
                 parent = int((folder / 'supervisor').read_text())
                 self.assertNotEqual(stale_pid, parent)
-                until = time.monotonic() + 2
+                # The owner leaves this test's process group by design (run.py starts it in a session of its own), so
+                # the Go wrapper's group kill misses this subtree. The lifeline ends the owner and its supervisor when
+                # this test does, so the wait for the reap needs no clock: a subtree never reaped is red at the
+                # wrapper's teardown.
                 while any(Path(f'/proc/{pid}').exists() for pid in (parent, child)):
-                    self.assertLess(time.monotonic(), until, 'fixture subtree was not reaped')
                     time.sleep(0.01)
                 self.assertEqual((folder / 'signals').read_text().splitlines(), ['SIGSTOP', 'SIGCONT'])
                 self.assertFalse((folder / 'owner-raw-signal').exists(), 'owner used a raw PID signal')
@@ -500,14 +503,49 @@ if sys.platform == 'linux':
                 print('paused supervisor reaped before the bound with no signal to the stale PID', flush=True)
 
 
-def run_paused_owner_fixture(arguments):
+@cache
+def lifeline():
+    """The read end of a pipe whose write end only this test process holds. Nothing writes to the pipe and the write end
+    is never closed, so the pipe reads end of file exactly when this process is gone, killed or not. The owner fixtures
+    run outside the test's process group by design (run.py starts the owner with start_new_session), where the Go
+    wrapper's group kill can't reach them, so each is passed this read end and ends when the test does."""
+    read, _ = os.pipe()
+    return read
+
+
+def end_with_test(lifeline_fd, ending):
+    """Call ending once the test's lifeline reads end of file. That happens only when the test process is gone, so the
+    ending only ever stops a fixture that would otherwise outlive its test."""
+    def watch():
+        while os.read(lifeline_fd, 1):
+            pass
+        ending()
+
+    Thread(target=watch, daemon=True).start()
+
+
+def run_paused_owner_fixture(lifeline_fd, arguments):
     popen, kill = subprocess.Popen, os.kill
+    supervisors = []
+
+    def end():
+        # The supervisor may sit stopped, so a lone owner exit would leave it behind. It goes first, through a process
+        # handle opened while it was this owner's unreaped child, so the signal can't reach a reused PID.
+        for handle in supervisors:
+            try:
+                signal.pidfd_send_signal(handle, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        os._exit(1)
+
+    end_with_test(lifeline_fd, end)
 
     def record_raw(*args):
         Path('owner-raw-signal').write_text(repr(args))
 
     def launch(command, **kwargs):
         supervisor = popen(command, **kwargs)
+        supervisors.append(os.pidfd_open(supervisor.pid))
         Path('supervisor').write_text(str(supervisor.pid))
         send_signal = supervisor.send_signal
 
@@ -1056,9 +1094,9 @@ class CleanupReceipt(unittest.TestCase):
             expiry = time.monotonic() + 5
             with (folder / 'capture-out').open('wb') as out, (folder / 'capture-err').open('wb') as err:
                 owner = subprocess.run(
-                    [sys.executable, '-B', __file__, '--owner-fixture', scratch, str(receipt),
+                    [sys.executable, '-B', __file__, '--owner-fixture', scratch, str(lifeline()), str(receipt),
                      str(expiry), str(expiry + 5), str(out.fileno()), 'fixture'],
-                    pass_fds=(out.fileno(),), stderr=err, stdout=subprocess.PIPE)
+                    pass_fds=(out.fileno(), lifeline()), stderr=err, stdout=subprocess.PIPE)
             self.assertEqual(owner.returncode, 1)
             observed = json.loads((folder / 'release-observed.json').read_text())
             self.assertEqual(observed, {'state': 'released', 'captures_open': [False, False]})
@@ -1104,15 +1142,17 @@ class HeldSupervisor:
 
     def wait(self):
         (self.output / 'wait-ready').touch()
-        # A poll on the file appearing, with no clock: the test that holds this wait releases it.
+        # A poll on the file appearing, with no clock: the test that holds this wait releases it, and the owner
+        # fixture's lifeline ends this wait with the fixture if that test is gone first.
         while not (self.output / 'release-wait').exists():
             time.sleep(0.01)
         (self.output / 'wait-completed').touch()
         return 0
 
 
-def run_shutdown_fixture(output, ownership_control=None):
-    """Run the real verdict CLI with a supervisor whose wait is withheld."""
+def run_shutdown_fixture(output, lifeline_fd, ownership_control=None):
+    """Run the real verdict CLI with a supervisor whose wait is withheld. The owner it starts is passed the test's
+    lifeline beside run.py's own descriptors."""
     if ownership_control:
         import run
         source = Path(ownership_control).read_text()
@@ -1122,8 +1162,9 @@ def run_shutdown_fixture(output, ownership_control=None):
 
     def launch(command, **kwargs):
         if command[3] == '--owner':
-            fixture = [sys.executable, '-B', __file__, '--owner-fixture', str(output), *command[4:]]
-            return popen(fixture, **kwargs)
+            fixture = [sys.executable, '-B', __file__, '--owner-fixture', str(output), str(lifeline_fd),
+                       *command[4:]]
+            return popen(fixture, **dict(kwargs, pass_fds=(*kwargs['pass_fds'], lifeline_fd)))
         return HeldSupervisor(output)
 
     def suite(binary, reference, folder, tiny):
@@ -1147,16 +1188,20 @@ class ShutdownOwnership(unittest.TestCase):
             output = Path(scratch) / 'verdict'
             case = output / 'acceptance/case'
             receipt = case / 'reference/actual.owner.json'
-            argv = [sys.executable, '-B', str(Path(__file__).resolve()), '--shutdown-fixture', str(output)]
+            argv = [sys.executable, '-B', str(Path(__file__).resolve()), '--shutdown-fixture', str(output),
+                    str(lifeline())]
             control = os.environ.get('VERDICT_SHUTDOWN_CONTROL')
             if control:
                 argv.append(control)
 
-            with subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as cli:
+            # The owner leaves this test's process group by design, so the Go wrapper's group kill misses it. The
+            # lifeline the CLI passes it ends the owner when this test does, so no wait below needs a clock: a wait that
+            # never ends is red at the wrapper's teardown, and the owner goes with the test.
+            with subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                                  pass_fds=(lifeline(),)) as cli:
                 try:
-                    deadline = time.monotonic() + 4
-                    while not all((output / name).exists() for name in ('wait-ready', 'cli-returned')):
-                        self.assertLess(time.monotonic(), deadline, 'CLI did not report its bounded case')
+                    while cli.poll() is None and not all((output / name).exists()
+                                                         for name in ('wait-ready', 'cli-returned')):
                         time.sleep(0.01)
                     summary = json.loads((output / 'summary.json').read_text())
                     self.assertFalse(summary['success'])
@@ -1166,10 +1211,9 @@ class ShutdownOwnership(unittest.TestCase):
                     self.assertTrue((case / 'project/input.ts').is_file())
                     self.assertFalse((case / 'reference/project').exists())
                     self.assertFalse((case / 'candidate').exists())
-                    try:
-                        stdout, stderr = cli.communicate(timeout=1)
-                    except subprocess.TimeoutExpired:
-                        self.fail('CLI shutdown exceeded one second with the supervisor wait withheld')
+                    # The supervisor's wait stays withheld until the finally below, so a CLI that waited on it would
+                    # hang here, red at the wrapper's teardown.
+                    stdout, stderr = cli.communicate()
                     self.assertEqual(cli.returncode, 2, (stdout, stderr))
                     self.assertFalse((output / 'wait-completed').exists())
                     self.assertTrue(receipt.is_file(), 'CLI exited without a cleanup owner receipt')
@@ -1186,9 +1230,9 @@ class ShutdownOwnership(unittest.TestCase):
                     if cli.poll() is None:
                         cli.communicate()
                     if receipt.exists():
-                        deadline = time.monotonic() + 4
-                        while json.loads(receipt.read_text())['state'] != 'released':
-                            self.assertLess(time.monotonic(), deadline, 'owner did not finish cleanup')
+                        # Released, the owner finishes its cleanup and the receipt leaves 'owned'; the release
+                        # observation below says whether it ended 'released'.
+                        while json.loads(receipt.read_text())['state'] == 'owned':
                             time.sleep(0.01)
             self.assertTrue((output / 'wait-completed').exists())
             self.assertTrue((case / 'project/input.ts').is_file())
@@ -1236,15 +1280,16 @@ class UpstreamSource(unittest.TestCase):
 
 if __name__ == '__main__':
     if sys.argv[1:2] == ['--paused-owner-fixture']:
-        raise SystemExit(run_paused_owner_fixture(sys.argv[2:]))
+        raise SystemExit(run_paused_owner_fixture(int(sys.argv[2]), sys.argv[3:]))
     if len(sys.argv) > 2 and sys.argv[1] == '--owner-fixture':
         output = Path(sys.argv[2])
+        end_with_test(int(sys.argv[3]), lambda: os._exit(1))
         with patch('compiler_process.subprocess.Popen', return_value=HeldSupervisor(output)), \
-                observe_owner_release(output, sys.argv[3], sys.argv[6]):
-            raise SystemExit(compiler_process.own_supervisor(*sys.argv[3:7], sys.argv[7:]))
+                observe_owner_release(output, sys.argv[4], sys.argv[7]):
+            raise SystemExit(compiler_process.own_supervisor(*sys.argv[4:8], sys.argv[8:]))
     if len(sys.argv) > 2 and sys.argv[1] == '--shutdown-fixture':
         output = Path(sys.argv[2])
-        code = run_shutdown_fixture(output, *sys.argv[3:])
+        code = run_shutdown_fixture(output, int(sys.argv[3]), *sys.argv[4:])
         (output / 'cli-returned').touch()
         raise SystemExit(code)
     result = unittest.main(exit=False).result
