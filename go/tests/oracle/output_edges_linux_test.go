@@ -44,8 +44,11 @@ func TestOutputEdges(test *testing.T) {
 	}
 }
 
-// Timers are outside Adamic's library. This driver calls the same runtime line writer as emitted
-// C, ten times 150 ms apart. Node's driver uses its own console.log and timer on the same targets.
+// This driver calls the same runtime line writer as emitted C, ten times, and after each line reads
+// a byte from stdin, which the probe sends only once that line has reached the terminal: a writer
+// that holds a line waits until the test's teardown. The read is a raw descriptor read, so the
+// runtime can't flush on input and hide a held line. Node's driver uses its own console.log and
+// readSync on the same targets.
 func TestOutputLinesArriveWhileRunning(test *testing.T) {
 	test.Parallel()
 	directory := test.TempDir()
@@ -53,14 +56,16 @@ func TestOutputLinesArriveWhileRunning(test *testing.T) {
 	source := `
 #define _POSIX_C_SOURCE 200809L
 #include "adamic.h"
-#include <time.h>
+#include <unistd.h>
 int main(int argc, char **argv) {
  adamic_start(argc, argv);
  adamic_string text = ADAMIC_STRING("line");
  for (int index = 0; index < 10; index++) {
   adamic_write_line(adamic_stdout, &text);
-  struct timespec delay = {0, 150000000};
-  nanosleep(&delay, NULL);
+  char acknowledged;
+  if (read(0, &acknowledged, 1) != 1) {
+   return 3;
+  }
  }
  return 0;
 }
@@ -72,7 +77,7 @@ int main(int argc, char **argv) {
 		"node",
 		"--input-type=module",
 		"-e",
-		`for(let i=0;i<10;i++){console.log('line');await new Promise(r=>setTimeout(r,150));}`,
+		`import {readSync} from 'node:fs';for(let i=0;i<10;i++){console.log('line');if(readSync(0,Buffer.alloc(1))!==1)process.exit(3);}`,
 	}, {binary}}
 	data, marshalError := json.Marshal(commands)
 	if marshalError != nil {
