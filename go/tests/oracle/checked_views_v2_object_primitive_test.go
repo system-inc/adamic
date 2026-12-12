@@ -5,7 +5,6 @@ import (
 	"github.com/system-inc/adamic/go/compiler/load"
 	"github.com/system-inc/adamic/go/compiler/lower"
 	"path/filepath"
-	"strings"
 	"testing"
 )
 
@@ -19,24 +18,6 @@ func TestCheckedViewObjectPrimitiveSource(test *testing.T) {
 			"absent\n",
 			"",
 			"field read failed: value.value is not initialized; expected true | Node | undefined, found missing",
-		},
-		{
-			"comment-good",
-			"plain\nnested:7\nabsent\ngenerated\ngenerated:8\n",
-			"plain\nnested:7\nabsent\ngenerated\ngenerated:8\n",
-			"",
-		},
-		{
-			"comment-flags-wrong",
-			"nested:false\n",
-			"",
-			"field read failed: first.flags is not a number; expected number, found boolean",
-		},
-		{
-			"comment-boolean",
-			"wrong\n",
-			"",
-			"field read failed: value.comment matches no member of string | NodeArray<JSDocComment> | undefined; expected string | NodeArray<JSDocComment> | undefined, found boolean",
 		},
 		{"literal-good", "text\n42\ntrue:123\n43\nfalse:456\n", "text\n42\ntrue:123\n43\nfalse:456\n", ""},
 		{
@@ -98,10 +79,6 @@ func TestCheckedViewObjectPrimitiveSource(test *testing.T) {
 	} {
 		test.Run(sample.name, func(test *testing.T) {
 			test.Parallel()
-			if strings.HasPrefix(sample.name, "comment-") {
-				// Array membership needs V3 element-kind metadata and hole-aware reads.
-				test.Skip("awaits compiler/views-v3: array element kind and holes (b065fa576)")
-			}
 			path, absolutePathError := filepath.Abs(
 				filepath.Join(repository, interfaceFixturePath("lane4b/fixtures/"+sample.name)),
 			)

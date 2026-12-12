@@ -299,8 +299,8 @@ func TestCheckedViewUntaggedArrayPending(test *testing.T) {
 					variant == "empty" && unsupported.What == "an array of never") {
 				test.Fatalf("twin: array admission must stay NotYet: %v", loweredError)
 			}
-			// Array membership needs V3 element-kind metadata and hole-aware reads.
-			test.Skip("awaits compiler/views-v3: array element kind and holes (b065fa576)")
+			// The array admission itself waits on element-kind metadata and hole-aware reads (#s6a5nhj); the assertions
+			// above are what this test checks today.
 		})
 	}
 }

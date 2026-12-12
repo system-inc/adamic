@@ -129,8 +129,3 @@ func TestParserConstructionNullPlaceholderDelivered(test *testing.T) {
 		test.Fatal(report)
 	}
 }
-
-func TestParserProgramRegionLifetime(test *testing.T) {
-	test.Parallel()
-	test.Skip("awaits compiler/program-region-lowering: parser trees in the Program region")
-}
