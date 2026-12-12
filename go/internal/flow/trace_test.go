@@ -789,7 +789,7 @@ func frames(test *testing.T, run run) []sequence {
 	return append(done, stack...)
 }
 
-// Hold suspension edges to executed Node paths, independently of SSA construction.
+// Hold suspension edges to executed Node paths, independently of static single assignment construction.
 func TestAsyncTraceRejectsWrongSuspensionEdge(test *testing.T) {
 	test.Parallel()
 	run := traced(test, "../../tests/oracle/testdata/async_three.a", false)

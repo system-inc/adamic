@@ -115,11 +115,11 @@ func TestExecuteCpuLimit(test *testing.T) {
 	})
 }
 
-// execute runs the node toolchain.Path finds, a declared tools directory's before PATH's, as TryFile's oracle run
-// must: a node first on PATH and another under ADAMIC_TOOLS, each printing which it is, and execute runs the tools
+// execute runs the node toolchain.Path finds, a declared tools directory's before `PATH`'s, as TryFile's oracle run
+// must: a node first on `PATH` and another under ADAMIC_TOOLS, each printing which it is, and execute runs the tools
 // directory's, under toolchain's environment, which carries no variable of this process's beyond its list. Mutant:
-// execute's lookup back on exec.LookPath runs PATH's node.
-// Not parallel: sets ADAMIC_TOOLS, PATH and ADAMIC_FUZZ_STRAY through test.Setenv.
+// execute's lookup back on exec.LookPath runs `PATH`'s node.
+// Not parallel: sets ADAMIC_TOOLS, `PATH` and ADAMIC_FUZZ_STRAY through test.Setenv.
 func TestExecuteRunsTheToolchainsNode(test *testing.T) {
 	tools, onPath := test.TempDir(), test.TempDir()
 	for directory, which := range map[string]string{filepath.Join(tools, "bin"): "toolchain", onPath: "path"} {

@@ -154,7 +154,7 @@ func TestSparseCheckoutCannotShrinkCorpus(test *testing.T) {
 	requireFailure(test, directory, pin, "tests/format/css", "*.css", "sparse-checkout", filepath.ToSlash(tracked))
 }
 
-// Not parallel: test.Setenv changes the process-wide PATH environment variable.
+// Not parallel: test.Setenv changes the process-wide `PATH` environment variable.
 func TestDeterministicRootsPatternsAndMissingGit(test *testing.T) {
 	directory, _, _ := fixture(test, "inputs", ".ts")
 	writeFile(test, filepath.Join(directory, "inputs", "z.TS"), "z\n")

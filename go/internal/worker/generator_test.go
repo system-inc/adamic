@@ -61,9 +61,9 @@ func TestGenerateCrossingThroughSymlink(test *testing.T) {
 	}
 }
 
-// Not parallel: changes PATH for a generator process that writes no output.
+// Not parallel: changes `PATH` for a generator process that writes no output.
 func TestGenerateCrossingMissingOutput(test *testing.T) {
-	// Not parallel: PATH selects a generator process that exits successfully without writing.
+	// Not parallel: `PATH` selects a generator process that exits successfully without writing.
 	directory := test.TempDir()
 	node := filepath.Join(directory, "node")
 	write(test, node, "#!/bin/sh\nexit 0\n")

@@ -13,6 +13,8 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"github.com/system-inc/cohere/settings_file_reader"
 )
 
 // compilerFixtureDirectories are the directories the compiler fixtures overrides cover, each named whole: the programs
@@ -26,9 +28,9 @@ var compilerFixtureDirectories = []string{
 }
 
 // compilerFixtureProject is a TypeScript project whose program holds compiler fixtures: the settings file its run
-// reads, which is its own directory's Cohere.jsonc, and the tsconfig that names its files. cohere checks each project
+// reads, which is its own directory's Cohere.ts, and the tsconfig that names its files. cohere checks each project
 // discovered under the root in a run of its own, given that project's directory, so a project reads only its own
-// directory's Cohere.jsonc, resolves its patterns against that directory, and refuses an override pattern that reaches
+// directory's Cohere.ts, resolves its patterns against that directory, and refuses an override pattern that reaches
 // none of its program's files. So every project holding fixtures carries the fence in its own settings file, written
 // relative to its own directory, and every fenced directory must hold a file of every such project's program.
 type compilerFixtureProject struct {
@@ -39,8 +41,8 @@ type compilerFixtureProject struct {
 // compilerFixtureProjects are the projects whose programs hold the compiler fixtures: the root's, and the node
 // project's, which names the fixtures that need Node's types, the ones the root tsconfig.json excludes.
 var compilerFixtureProjects = []compilerFixtureProject{
-	{settings: "Cohere.jsonc", tsconfig: "tsconfig.json"},
-	{settings: "go/compiler/load/projects/node/Cohere.jsonc", tsconfig: "go/compiler/load/projects/node/tsconfig.json"},
+	{settings: rootSettingsFile, tsconfig: "tsconfig.json"},
+	{settings: nodeProjectSettings, tsconfig: "go/compiler/load/projects/node/tsconfig.json"},
 }
 
 // compilerFixturesReason is the sentence Kirk's ruling gives for the override (Dec 3, #h2c34ad), held verbatim, and
@@ -275,7 +277,7 @@ func fenceRuleClass(name string) string {
 	return ""
 }
 
-// cohereOverride is one entry of Cohere.jsonc's overrides, in the shape cohere's settings loader reads (rawOverride).
+// cohereOverride is one entry of Cohere.ts's overrides, in the shape cohere's settings loader reads (rawOverride).
 type cohereOverride struct {
 	Files  []string                   `json:"files"`
 	Rules  map[string]json.RawMessage `json:"rules"`
@@ -290,7 +292,7 @@ type cohereOverride struct {
 // each written as the whole directory relative to the project's settings file, and no file outside them falls under
 // any.
 func checkCompilerFixturesOverride(root string, project compilerFixtureProject, settings []byte) []string {
-	overrides, overridesError := cohereOverrides(settings)
+	overrides, overridesError := cohereOverrides(settings, project.settings)
 	if overridesError != nil {
 		return []string{fmt.Sprintf("%s: %v", project.settings, overridesError)}
 	}
@@ -345,13 +347,16 @@ func checkCompilerFixturesOverride(root string, project compilerFixtureProject, 
 	return problems
 }
 
-// cohereOverrides reads a settings file's overrides, in order.
-func cohereOverrides(settings []byte) ([]cohereOverride, error) {
-	cleaned := jsoncTrailingComma.ReplaceAll(jsoncComment.ReplaceAll(settings, nil), []byte("$1"))
+// cohereOverrides reads the overrides of settings, the contents of the settings file named settingsFile, in order.
+func cohereOverrides(settings []byte, settingsFile string) ([]cohereOverride, error) {
+	settingsJson, readError := settings_file_reader.Read(settings, settingsFile)
+	if readError != nil {
+		return nil, fmt.Errorf("the settings don't read: %w", readError)
+	}
 	var document struct {
 		Overrides []cohereOverride `json:"overrides"`
 	}
-	if unmarshalError := json.Unmarshal(cleaned, &document); unmarshalError != nil {
+	if unmarshalError := json.Unmarshal(settingsJson, &document); unmarshalError != nil {
 		return nil, fmt.Errorf("the settings don't parse: %w", unmarshalError)
 	}
 	return document.Overrides, nil
@@ -728,7 +733,7 @@ func TestCohereCompilerFixturesOverrideCheckCanFail(test *testing.T) {
 		test.Fatal(purposeMarshalError)
 	}
 	settings := `{
-    // a comment, as Cohere.jsonc may hold
+    // a comment, as Cohere.ts may hold
     "overrides": [
         {
             "files": [
@@ -755,13 +760,13 @@ func TestCohereCompilerFixturesOverrideCheckCanFail(test *testing.T) {
         },
     ],
 }`
-	rootProject := compilerFixtureProject{settings: "Cohere.jsonc", tsconfig: "tsconfig.json"}
-	problems := strings.Join(checkCompilerFixturesOverride(root, rootProject, []byte(settings)), "\n")
+	rootProject := compilerFixtureProject{settings: rootSettingsFile, tsconfig: "tsconfig.json"}
+	problems := strings.Join(checkCompilerFixturesOverride(root, rootProject, cohereTypeScript(settings)), "\n")
 	for _, want := range []string{
-		"go/internal/conformance/testdata/** in Cohere.jsonc isn't a directory compilerFixtureDirectories lists",
-		"internal/*/testdata/** in Cohere.jsonc isn't a directory compilerFixtureDirectories lists",
-		"go/internal/conformance/testdata/program.a falls under Cohere.jsonc's compiler fixtures override",
-		"go/compiler/load/testdata is listed but Cohere.jsonc's override doesn't name it",
+		"go/internal/conformance/testdata/** in Cohere.ts isn't a directory compilerFixtureDirectories lists",
+		"internal/*/testdata/** in Cohere.ts isn't a directory compilerFixtureDirectories lists",
+		"go/internal/conformance/testdata/program.a falls under Cohere.ts's compiler fixtures override",
+		"go/compiler/load/testdata is listed but Cohere.ts's override doesn't name it",
 		"no-self-compare isn't a style rule",
 		"adamic/no-unchecked-cast isn't a style rule",
 		"nexus/correctness-no-caller-data-mutation isn't a style rule",
@@ -779,7 +784,8 @@ func TestCohereCompilerFixturesOverrideCheckCanFail(test *testing.T) {
 		}
 	}
 	unreasoned := strings.Replace(settings, compilerFixturesReason, "these files are fixtures.", 1)
-	unreasonedProblems := strings.Join(checkCompilerFixturesOverride(root, rootProject, []byte(unreasoned)), "\n")
+	unreasonedProblems := strings.Join(checkCompilerFixturesOverride(root, rootProject, cohereTypeScript(unreasoned)),
+		"\n")
 	if !strings.Contains(unreasonedProblems, "0 overrides give the compiler fixtures' reason") {
 		test.Errorf("an override without the ruling's reason went unreported:\n%s", unreasonedProblems)
 	}
@@ -815,8 +821,8 @@ func TestCohereCompilerFixturesProjectsCheckCanFail(test *testing.T) {
 		}
 	}
 	projects := []compilerFixtureProject{
-		{settings: "Cohere.jsonc", tsconfig: "tsconfig.json"},
-		{settings: "go/internal/host/Cohere.jsonc", tsconfig: "go/internal/host/tsconfig.json"},
+		{settings: rootSettingsFile, tsconfig: "tsconfig.json"},
+		{settings: "go/internal/host/Cohere.ts", tsconfig: "go/internal/host/tsconfig.json"},
 	}
 	problems := strings.Join(checkFixtureProjects(root, projects), "\n")
 	for _, want := range []string{
@@ -840,10 +846,10 @@ func TestCohereCompilerFixturesProjectsCheckCanFail(test *testing.T) {
 	}
 	nested := `{"overrides": [{"files": ["../../compiler/load/testdata/**", "go/tests/oracle/testdata/**"], ` +
 		`"reason": ` + string(reason) + `, "rules": {"prefer-template": "off"}}]}`
-	nestedProblems := strings.Join(checkCompilerFixturesOverride(root, projects[1], []byte(nested)), "\n")
+	nestedProblems := strings.Join(checkCompilerFixturesOverride(root, projects[1], cohereTypeScript(nested)), "\n")
 	if !strings.Contains(
 		nestedProblems,
-		"go/tests/oracle/testdata/** in go/internal/host/Cohere.jsonc isn't a directory "+
+		"go/tests/oracle/testdata/** in go/internal/host/Cohere.ts isn't a directory "+
 			"compilerFixtureDirectories lists, written as <directory>/** relative to go/internal/host",
 	) {
 		test.Errorf("a nested fence written relative to the root went unreported:\n%s", nestedProblems)
@@ -900,15 +906,15 @@ func TestCohereCompilerFixturesClassBlocksCheckCanFail(test *testing.T) {
          "rules": {"adamic/no-type-predicate": "off", "prefer-const": "off"}},
     ],
 }`
-	rootProject := compilerFixtureProject{settings: "Cohere.jsonc", tsconfig: "tsconfig.json"}
-	problems := strings.Join(checkCompilerFixturesOverride(root, rootProject, []byte(settings)), "\n")
+	rootProject := compilerFixtureProject{settings: rootSettingsFile, tsconfig: "tsconfig.json"}
+	problems := strings.Join(checkCompilerFixturesOverride(root, rootProject, cohereTypeScript(settings)), "\n")
 	for _, want := range []string{
-		"go/internal/conformance/testdata/** in Cohere.jsonc isn't a directory compilerFixtureDirectories lists",
-		"go/internal/conformance/testdata/outside.a falls under Cohere.jsonc's compiler fixtures override",
+		"go/internal/conformance/testdata/** in Cohere.ts isn't a directory compilerFixtureDirectories lists",
+		"go/internal/conformance/testdata/outside.a falls under Cohere.ts's compiler fixtures override",
 		"no-dupe-keys isn't a problem rule by cohere's metadata, which gives it no class",
 		"adamic/no-unchecked-cast isn't a problem rule by cohere's metadata, which classes it adamic",
-		"go/internal/worker/testdata/** in Cohere.jsonc isn't a directory compilerFixtureDirectories lists",
-		"go/internal/worker/testdata/beyond.a falls under Cohere.jsonc's compiler fixtures override",
+		"go/internal/worker/testdata/** in Cohere.ts isn't a directory compilerFixtureDirectories lists",
+		"go/internal/worker/testdata/beyond.a falls under Cohere.ts's compiler fixtures override",
 		"prefer-const isn't an adamic rule by cohere's metadata, which classes it style",
 		"no-unreachable-loop isn't a correctness rule by cohere's metadata, which classes it problem",
 		"the problem block's reason doesn't give Kirk's ruling",

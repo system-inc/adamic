@@ -12,7 +12,7 @@ import (
 	"testing"
 )
 
-// Not parallel: PATH is process-wide; these fake-tool controls run serially.
+// Not parallel: `PATH` is process-wide; these fake-tool controls run serially.
 func TestBuildAppleMissingXcrun(test *testing.T) {
 	test.Setenv("PATH", test.TempDir())
 	buildAppleError := BuildApple(
@@ -26,7 +26,7 @@ func TestBuildAppleMissingXcrun(test *testing.T) {
 	}
 }
 
-// Not parallel: PATH is process-wide; discovery runs but finds no SDK.
+// Not parallel: `PATH` is process-wide; discovery runs but finds no SDK.
 func TestBuildAppleMissingSdk(test *testing.T) {
 	dir := test.TempDir()
 	if writeError := os.WriteFile(
@@ -44,10 +44,10 @@ func TestBuildAppleMissingSdk(test *testing.T) {
 	}
 }
 
-// Not parallel: PATH and the cache directory are process-wide; these controls run serially.
+// Not parallel: `PATH` and the cache directory are process-wide; these controls run serially.
 func TestSwiftCompilerFailureIsNotPlatformMissing(test *testing.T) {
 	for _, phase := range []string{"version", "compile"} {
-		// Not parallel: each phase sets PATH and XDG_CACHE_HOME through test.Setenv.
+		// Not parallel: each phase sets `PATH` and XDG_CACHE_HOME through test.Setenv.
 		test.Run(phase, func(test *testing.T) {
 			dir := test.TempDir()
 			script := "#!/bin/sh\necho swiftc-rejected >&2\nexit 1\n"
@@ -70,7 +70,7 @@ func TestSwiftCompilerFailureIsNotPlatformMissing(test *testing.T) {
 	}
 }
 
-// Not parallel: PATH is process-wide; SDK discovery succeeds, but clang runs and rejects the build.
+// Not parallel: `PATH` is process-wide; SDK discovery succeeds, but clang runs and rejects the build.
 func TestClangFailureIsNotPlatformMissing(test *testing.T) {
 	compiler, lookPathError := exec.LookPath("clang")
 	if lookPathError != nil {
@@ -111,7 +111,7 @@ func TestClangFailureIsNotPlatformMissing(test *testing.T) {
 	}
 }
 
-// Not parallel: PATH is process-wide; this also covers direct shim discovery.
+// Not parallel: `PATH` is process-wide; this also covers direct shim discovery.
 func TestSwiftUiShimMissingXcrun(test *testing.T) {
 	test.Setenv("PATH", test.TempDir())
 	_, swiftUiShimError := swiftUiShim()

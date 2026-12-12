@@ -35,7 +35,7 @@ func (request gameRequest) pcreLibraries() string {
 // -pcre's pkgconfig directory in place of its default search (PKG_CONFIG_LIBDIR, so no host .pc file is
 // ever read), with -pcre as its sysroot, since the .pc files dpkg -x unpacks still say /usr; and cgo's
 // compiler and linker look in its headers and libraries outright too. cgo's own -O2 -g stay, which
-// setting CGO_CFLAGS or CGO_LDFLAGS would otherwise drop. The pkg-config on PATH is the caller's (J-q175xd8
+// setting CGO_CFLAGS or CGO_LDFLAGS would otherwise drop. The pkg-config on `PATH` is the caller's (J-q175xd8
 // found Golem had none). Nothing without -pcre.
 func (request gameRequest) pcreBuild() []string {
 	if request.pcre == "" {

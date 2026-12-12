@@ -22,9 +22,9 @@ func executableAt(test *testing.T, path string) {
 	}
 }
 
-// A tool is found under ADAMIC_TOOLS as env.sh lays it out, bin before go/bin, ahead of one first on PATH; a tool not
-// there is PATH's outside a sandbox, and an error naming where it looked inside one. Mutants: PATH asked first; go/bin
-// before bin; the sandbox falling back to PATH.
+// A tool is found under ADAMIC_TOOLS as env.sh lays it out, bin before go/bin, ahead of one first on `PATH`; a tool not
+// there is `PATH`'s outside a sandbox, and an error naming where it looked inside one. Mutants: `PATH` asked first;
+// go/bin before bin; the sandbox falling back to `PATH`.
 // Not parallel: test.Setenv.
 func TestAToolIsFoundUnderTheToolsDirectoryAndOnlyThereInASandbox(test *testing.T) {
 	tools, elsewhere := test.TempDir(), test.TempDir()
@@ -88,7 +88,7 @@ func values(environment []string) map[string]string {
 }
 
 // Environment passes what the key reads, the locations a build needs and nothing else; it turns go's configuration file
-// off, and the request's own settings win. PATH puts the tools directory first, once. Mutants: the whole environment
+// off, and the request's own settings win. `PATH` puts the tools directory first, once. Mutants: the whole environment
 // passed; `GOENV` left as the caller had it; a setting of GoSettings dropped; the tools directory not put first.
 // Not parallel: test.Setenv.
 func TestAToolsEnvironmentIsWhatTheKeyReadsAndNothingElse(test *testing.T) {
@@ -222,7 +222,7 @@ func TestACommandRunInADirectoryIsToldItStandsThere(test *testing.T) {
 }
 
 // A tool's C and C++ compilers are clang and clang++ by name, each with the build's triple (Compilers), when the caller
-// names neither, never go's default of gcc from PATH (#eehjrv6: 66 units' cgo ran the machine's gcc, as and ld); a
+// names neither, never go's default of gcc from `PATH` (#eehjrv6: 66 units' cgo ran the machine's gcc, as and ld); a
 // caller's own compiler is kept, and a request's wins. go itself, under Environment, reports CC as clang with the
 // triple. Mutant: Environment leaving CC unset (go reports gcc on Linux, and on a Mac the test's own CC=clang still
 // fails the unset check).

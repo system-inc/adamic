@@ -47,7 +47,7 @@ func TestNodeDeclarationsArePinned(test *testing.T) {
 }
 
 // adamic/language/api is provisioned by the gates' own npm, found as a build's tools are, and a box without one is told
-// so by name. Mutant: execute runs plain "npm" from the caller's PATH again (the sandbox's refusal never appears).
+// so by name. Mutant: execute runs plain "npm" from the caller's `PATH` again (the sandbox's refusal never appears).
 //
 // Not parallel: test.Setenv sets the process-wide ADAMIC_SANDBOX and ADAMIC_TOOLS.
 func TestProvisioningFindsNpmAsBuildsFindTools(test *testing.T) {

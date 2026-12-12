@@ -94,7 +94,7 @@ func TestNormalizeLongMeasurements(test *testing.T) {
 			test.Fatal(writeError)
 		}
 	}
-	// The driver runs node by the path toolchain resolves, never by its name on python3's PATH.
+	// The driver runs node by the path toolchain resolves, never by its name on python3's `PATH`.
 	node, pathError := toolchain.Path("node")
 	if pathError != nil {
 		test.Fatal(pathError)

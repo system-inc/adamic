@@ -13,7 +13,7 @@ import (
 // The records input fixtures are stock tsc's inputs, not adamic's programs:
 // go/tests/typescript/fixtures/records/probe-inputs.py copies each case's directory, renames its .a files to .ts and
 // runs TypeScript 6.0.3's tsc on the copy. Each case's tsconfig.json names a main.ts only that copy holds, so to cohere
-// the directories are projects that check nothing, and Cohere.jsonc ignores them as input (#2r34c86). This test holds
+// the directories are projects that check nothing, and Cohere.ts ignores them as input (#2r34c86). This test holds
 // the ignore to its claim: no case's tsconfig names a file its directory holds, which would make it a program whose
 // findings the ignore hides, and the directories are the cases the probe's manifest runs.
 
@@ -26,15 +26,15 @@ const (
 // recordsInputProbe is the script the ignore entry's reason names as the one reader of these inputs.
 const recordsInputProbe = "probe-inputs.py"
 
-// checkRecordsInputFixtures holds the records input fixtures under root to Cohere.jsonc's ignore of them, given as
+// checkRecordsInputFixtures holds the records input fixtures under root to Cohere.ts's ignore of them, given as
 // settings: the entry is there, of kind Input, and its reason names the probe; every directory is a case the manifest
 // names and every case the manifest names is a directory; and each case's tsconfig.json names its program by a files
 // list alone, none of which is in the directory, so no case is a program cohere would compile.
 func checkRecordsInputFixtures(root string, settings []byte) []string {
 	problems := []string{}
-	entries, entriesError := ignoreEntriesOf(settings)
+	entries, entriesError := ignoreEntriesOf(settings, rootSettingsFile)
 	if entriesError != nil {
-		problems = append(problems, fmt.Sprintf("Cohere.jsonc's ignorePatterns don't parse: %v", entriesError))
+		problems = append(problems, fmt.Sprintf("%s's ignorePatterns don't parse: %v", rootSettingsFile, entriesError))
 	}
 	found := false
 	for _, entry := range entries {
@@ -52,8 +52,8 @@ func checkRecordsInputFixtures(root string, settings []byte) []string {
 		}
 	}
 	if !found {
-		problems = append(problems, fmt.Sprintf("Cohere.jsonc has no ignorePatterns entry for %s, so each case's "+
-			"tsconfig.json reads as a project cohere didn't check", recordsInputPattern))
+		problems = append(problems, fmt.Sprintf("%s has no ignorePatterns entry for %s, so each case's "+
+			"tsconfig.json reads as a project cohere didn't check", rootSettingsFile, recordsInputPattern))
 	}
 
 	manifestPath := recordsInputFixtures + "/manifest.json"
@@ -148,7 +148,7 @@ func TestRecordsInputFixturesAreOnlyTheProbesInputs(test *testing.T) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	settings, readError := os.ReadFile(filepath.Join(root, "Cohere.jsonc"))
+	settings, readError := os.ReadFile(filepath.Join(root, rootSettingsFile))
 	if readError != nil {
 		test.Fatal(readError)
 	}
@@ -164,11 +164,11 @@ func TestRecordsInputFixturesAreOnlyTheProbesInputs(test *testing.T) {
 func TestRecordsInputFixturesCheckCanFail(test *testing.T) {
 	test.Parallel()
 	entry := func(reason string) string {
-		return fmt.Sprintf(`{"pattern": %q, "reason": %q, "kind": "Input"},`, recordsInputPattern, reason)
+		return fmt.Sprintf(`{pattern: %q, reason: %q, kind: 'Input'},`, recordsInputPattern, reason)
 	}
 	settings := func(entries ...string) []byte {
-		return []byte("{\n    // a comment, as Cohere.jsonc may hold\n    \"ignorePatterns\": [\n" +
-			"        \"review/**\",\n        " + strings.Join(entries, "\n        ") + "\n    ],\n}\n")
+		return cohereTypeScript("{\n    // a comment, as Cohere.ts may hold\n    ignorePatterns: [\n" +
+			"        'review/**',\n        " + strings.Join(entries, "\n        ") + "\n    ],\n}")
 	}
 	soundSettings := settings(entry("Stock tsc's inputs, which probe-inputs.py renames to .ts and runs."))
 	soundManifest := `[{"name": "01_case"}, {"name": "02_case"}]`
@@ -182,7 +182,7 @@ func TestRecordsInputFixturesCheckCanFail(test *testing.T) {
 	}
 	for _, row := range []struct {
 		name string
-		// files replaces the sound tree's files by path, an empty one removed; rootSettings replaces Cohere.jsonc.
+		// files replaces the sound tree's files by path, an empty one removed; rootSettings replaces Cohere.ts.
 		files        map[string]string
 		rootSettings []byte
 		want         string
@@ -216,7 +216,7 @@ func TestRecordsInputFixturesCheckCanFail(test *testing.T) {
 		{
 			name:         "entry gone",
 			rootSettings: settings(),
-			want:         "Cohere.jsonc has no ignorePatterns entry for " + recordsInputPattern,
+			want:         rootSettingsFile + " has no ignorePatterns entry for " + recordsInputPattern,
 		},
 		{
 			name:         "reason no longer names the probe",

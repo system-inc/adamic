@@ -54,12 +54,12 @@ type fixture struct {
 	Stage0        stage0                            `json:"stage0"`
 }
 
-// toolchainPath is the PATH setting toolchain.Environment gives every tool.
+// toolchainPath is the `PATH` setting toolchain.Environment gives every tool.
 func toolchainPath() string {
 	return toolchainSettings("PATH")[0]
 }
 
-// toolchainSettings are the settings toolchain.Environment gives every tool for names, in its spelling: its PATH, and
+// toolchainSettings are the settings toolchain.Environment gives every tool for names, in its spelling: its `PATH`, and
 // the C compiler go builds cgo with (CC=clang and CXX=clang++ unless the caller names others).
 func toolchainSettings(names ...string) []string {
 	var settings []string
@@ -107,12 +107,12 @@ func execute(
 		command.Err = unresolved
 	}
 	command.Dir = directory
-	// The PATH toolchain gives a tool, the declared tools directory's places first, so what a child runs by name itself
-	// (the hook scripts' go) is toolchain's too, and its CC and CXX, so the hook's cgo builds and the go env its key
-	// reads both name the compiler every other build uses (clang, not Linux's gcc). environment, last, still wins. The
-	// rest of this process's environment passes on purpose: the hooks read their ADAMIC_STAGE3_ settings from it, so a
-	// node fixture run also takes the caller's NODE_OPTIONS. python3 goes through toolchain.Path, and no box's setup
-	// puts it under ADAMIC_TOOLS, so a sandbox fails the python3 hooks, naming it, rather than run PATH's.
+	// The `PATH` toolchain gives a tool, the declared tools directory's places first, so what a child runs by name
+	// itself (the hook scripts' go) is toolchain's too, and its CC and CXX, so the hook's cgo builds and the go env its
+	// key reads both name the compiler every other build uses (clang, not Linux's gcc). environment, last, still wins.
+	// The rest of this process's environment passes on purpose: the hooks read their ADAMIC_STAGE3_ settings from it,
+	// so a node fixture run also takes the caller's NODE_OPTIONS. python3 goes through toolchain.Path, and no box's
+	// setup puts it under ADAMIC_TOOLS, so a sandbox fails the python3 hooks, naming it, rather than run `PATH`'s.
 	command.Env = append(append(os.Environ(), toolchainSettings("PATH", "CC", "CXX")...), environment...)
 	teardownContext := test_deadline.Context(test)
 	stdout, stderr, captureError := child_guard.Capture(teardownContext, command)

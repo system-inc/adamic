@@ -7,8 +7,8 @@ import (
 )
 
 // A write of a global in its temporal dead zone throws once its value has run (#bxmdk73), so the
-// instruction holding the Assign ends its block with a MayThrow edge to the try's handler, and SSA
-// still verifies: the handler sees the state before the instruction's define, as every throw edge
+// instruction holding the Assign ends its block with a MayThrow edge to the try's handler, and the static single
+// assignment form still verifies: the handler sees the state before the instruction's define, as every throw edge
 // does (#2yz9ra9). The value here reads kept, which the try's first statement wrote, so it runs before
 // the store throws. A global that's hoisted has no dead zone, and the same store gets no edge.
 // Mutant: CanThrow's ir.Assign branch dropped, and the dead-zone store gets no edge.

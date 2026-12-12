@@ -41,7 +41,8 @@ func Build(program *ir.Program, function int) *Function {
 	// Falling off the end returns, as a void function and the top level do.
 	builder.terminate(&Return{})
 	Finalize(builder.function)
-	// The pending shared-SSA switch owns general ordering. Extend its terminal adapter here.
+	// The pending switch to the shared static single assignment form owns general ordering. Extend its terminal
+	// adapter here.
 	order := EvaluationOrder(1)
 	for _, block := range builder.function.Blocks {
 		order += EvaluationOrder(len(block.Instructions))

@@ -17,7 +17,8 @@ func sourceExpression(node *ast.Node) string {
 
 // readiness uses the existing CFG, including its exceptional edges. Ordinary
 // assignments make slots ready; placeholder assignments reset their readiness.
-// Captures and globals participate in this bit analysis even though value SSA excludes them.
+// Captures and globals participate in this bit analysis even though the values' static single assignment form
+// excludes them.
 // Mutates: program is the lowered program this pass marks in place: its checked and uninitialized fields, and
 // each statement's reads with whether what they read is ready.
 func readiness(program *ir.Program) {
@@ -97,7 +98,8 @@ func readiness(program *ir.Program) {
 	}
 	for function := -1; function < len(program.Functions); function++ {
 		// The graph's locations still point into the original body, while the local metadata
-		// copy lets its existing builder track cells and globals without changing value SSA.
+		// copy lets its existing builder track cells and globals without changing the values' static single
+		// assignment form.
 		tracked := *program
 		tracked.Locals = slices.Clone(program.Locals)
 		for index := range tracked.Locals {

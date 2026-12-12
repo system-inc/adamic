@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-// Not parallel: PATH is process-wide; no installed Apple tools are used by these controls.
+// Not parallel: `PATH` is process-wide; no installed Apple tools are used by these controls.
 func TestSdkDiscoveryPlatformMissing(test *testing.T) {
 	dir := test.TempDir()
 	test.Setenv("PATH", dir)
@@ -36,7 +36,7 @@ func TestSdkDiscoveryPlatformMissing(test *testing.T) {
 	}
 }
 
-// Not parallel: PATH is process-wide; xcrun starts clang, whose rejection is not a missing SDK.
+// Not parallel: `PATH` is process-wide; xcrun starts clang, whose rejection is not a missing SDK.
 func TestSdkCheckCompilerFailureIsOrdinary(test *testing.T) {
 	dir := test.TempDir()
 	if writeError := os.WriteFile(
@@ -56,7 +56,7 @@ func TestSdkCheckCompilerFailureIsOrdinary(test *testing.T) {
 	}
 }
 
-// Not parallel: PATH is process-wide; discovery succeeds and the generator's clang fails.
+// Not parallel: `PATH` is process-wide; discovery succeeds and the generator's clang fails.
 func TestSdkGeneratorFailureIsOrdinary(test *testing.T) {
 	dir := test.TempDir()
 	headers, absolutePathError := filepath.Abs("testdata/SDK")

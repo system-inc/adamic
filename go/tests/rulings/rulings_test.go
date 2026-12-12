@@ -133,8 +133,6 @@ var cited = []string{
 	".patch",
 	// Reads: *.pending
 	".pending",
-	// Reads: *Cohere.jsonc
-	"Cohere.jsonc",
 }
 
 // files is every tracked file of those kinds, by its path, its submodules' left to their own repositories.

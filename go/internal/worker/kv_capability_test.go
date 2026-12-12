@@ -264,8 +264,8 @@ func TestWorkerKvNeighborStops(test *testing.T) {
 // Language and Lower on #bxaz0p1: a call that hands a binding to a Promise, generator or
 // iterator result is consumed in the handler's own frame, judged by the call and never by its
 // callee. Kept in a module array, voided or stored, it waits by name in the environment check,
-// which this test reads alone: an async IIFE or a conditional callee would otherwise stop later
-// at a neighbor rule, and a mutant that let them past the check would go unseen.
+// which this test reads alone: an async immediately invoked function expression or a conditional callee would
+// otherwise stop later at a neighbor rule, and a mutant that let them past the check would go unseen.
 // held_awaited and held_iterated, its await and for-of, lower (TestWorkerKvBindingReadsLower).
 func TestWorkerKvSuspendedResultsWait(test *testing.T) {
 	test.Parallel()

@@ -1,4 +1,4 @@
-// Verification of single static assignment form: the property, checked rather than asserted.
+// Verification of static single assignment (SSA) form: the property, checked rather than asserted.
 //
 // `Construct` is only useful if what it produces is actually SSA, and "the tests pass" is weak
 // evidence when the tests were written by the same person as the construction. So the defining
@@ -120,7 +120,7 @@ func VerifySsa(function *Function) []SsaViolation {
 		definitionBlock, defined := definedIn[id]
 		if !defined {
 			// Never defined in this function: a global, an import, or a capture. Not a violation;
-			// SSA says nothing about values this function does not define.
+			// Static single assignment says nothing about values this function does not define.
 			return
 		}
 		if definitionBlock == useBlock {

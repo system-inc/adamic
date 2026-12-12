@@ -295,7 +295,7 @@ func TestFixtureOracleProductIgnoresGoCacheLocation(test *testing.T) {
 		cache := filepath.Join(test.TempDir(), name)
 		environment := []string{"GOCACHE=" + cache}
 		if name == "second" {
-			// The same tools by another PATH: go's directory again, before the PATH toolchain gives a tool.
+			// The same tools by another `PATH`: go's directory again, before the `PATH` toolchain gives a tool.
 			environment = append(
 				environment,
 				"PATH="+filepath.Dir(goTool)+string(os.PathListSeparator)+strings.TrimPrefix(toolchainPath(), "PATH="),

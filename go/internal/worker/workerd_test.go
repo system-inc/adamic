@@ -47,7 +47,7 @@ type workerdServer struct {
 }
 
 // startWorkerd owns the server's whole process group until Cleanup has waited.
-// Tests run against whatever go/setup/setup.sh pins, found through the unit's PATH.
+// Tests run against whatever go/setup/setup.sh pins, found through the unit's `PATH`.
 func startWorkerd(test *testing.T, directory, address string) (*workerdServer, error) {
 	test.Helper()
 	return startWorkerdWithPortHook(test, directory, address, nil)
@@ -368,7 +368,7 @@ func workerdCorpusKeys() []string {
 	return keys
 }
 
-// Each corpus unit runs against whatever go/setup/setup.sh pins, resolved on PATH;
+// Each corpus unit runs against whatever go/setup/setup.sh pins, resolved on `PATH`;
 // it never uses a private npm copy or caches a server or replay verdict.
 func runWorkerdCorpusShard(test *testing.T, shard int, wasm bool) {
 	requireWorkerd(test)

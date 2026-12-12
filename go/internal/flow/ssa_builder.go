@@ -124,7 +124,7 @@ type ssaState struct {
 	// declaration. Keying on the identifier would make each store a different variable, and a
 	// lookup would never find a predecessor's definition because the predecessor stored under a
 	// different key. Keying on the declaration is what makes them one variable with several values,
-	// which is the fact SSA exists to express.
+	// which is the fact static single assignment exists to express.
 	defs map[DeclarationId]IdentifierId
 
 	// incompletePhis are phis minted before every predecessor was processed. Their result is already
@@ -151,7 +151,7 @@ type beforeDefine struct {
 
 // incompletePhi is a phi awaiting operands.
 type incompletePhi struct {
-	// original is the pre-SSA identifier being merged, the key a lookup uses.
+	// original is the identifier being merged as it was before renaming, the key a lookup uses.
 	original Place
 	// renamed is the phi's result, already minted and already visible in defs.
 	renamed Place
