@@ -2,7 +2,6 @@ package typescript_go_test
 
 import (
 	"bytes"
-	"context"
 	"fmt"
 	"os"
 	"os/exec"
@@ -10,8 +9,10 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 	"unicode/utf16"
+
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
+	"github.com/system-inc/adamic/go/tests/helpers/test_deadline"
 )
 
 type bridgeCase struct {
@@ -57,15 +58,11 @@ func runBridgeCase(test *testing.T, index int) {
 	if !bridgeCaseActive(index) {
 		test.Skip("piece belongs to another corpus mode or shard")
 	}
-	// The subprocesses get a hang guard, not a budget: a loaded gate box can be far slower than
-	// the reference box, and only a stuck process should fail here.
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
-	defer cancel()
 	repository, absolutePathError := filepath.Abs("../../../..")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	run := &bridgeRun{test: test, repository: repository, scratch: test.TempDir(), timeoutContext: timeoutContext}
+	run := &bridgeRun{test: test, repository: repository, scratch: test.TempDir()}
 	unit := bridgeCases[index]
 	for _, name := range bridgeCaseProducts(unit.piece) {
 		run.product(name)
@@ -77,7 +74,6 @@ func runBridgeCase(test *testing.T, index int) {
 type bridgeRun struct {
 	test                *testing.T
 	repository, scratch string
-	timeoutContext      context.Context
 }
 
 func (run *bridgeRun) product(name string) string {
@@ -90,21 +86,29 @@ func (run *bridgeRun) sample() string {
 func (run *bridgeRun) configuration() string {
 	return filepath.Join(run.repository, "go/compiler/bridge/typescript_go/testdata/tsconfig.json")
 }
+
+// command is binary bound to the test: run, answers and bridgeRegion run it until it exits, its process group killed
+// when the test ends or test_deadline's teardown comes before go test's alarm, and a run the teardown killed fails the
+// test.
 func (run *bridgeRun) command(binary string, arguments ...string) *exec.Cmd {
-	command := exec.CommandContext(run.timeoutContext, binary, arguments...)
+	command := exec.CommandContext(run.test.Context(), binary, arguments...)
 	command.Dir = run.repository
 	return command
 }
+
+// run is command's stdout and stderr on one pipe, in the order it wrote them, and its exit.
 func (run *bridgeRun) run(name string, command *exec.Cmd) ([]byte, error) {
 	run.test.Helper()
-	output, combinedOutputError := command.CombinedOutput()
-	if write := os.WriteFile(filepath.Join(run.scratch, name+".log"), output, 0o644); write != nil {
+	var output bytes.Buffer
+	teardownContext := test_deadline.Context(run.test)
+	captureError := child_guard.CaptureCombined(teardownContext, command, &output)
+	if write := os.WriteFile(filepath.Join(run.scratch, name+".log"), output.Bytes(), 0o644); write != nil {
 		run.test.Fatal(write)
 	}
-	if run.timeoutContext.Err() != nil {
-		run.test.Fatalf("bridge subprocess exceeded five minutes: %v", run.timeoutContext.Err())
+	if teardownContext.Err() != nil {
+		run.test.Fatalf("%s ran to the test's teardown: %v\n%s", name, captureError, output.Bytes())
 	}
-	return output, combinedOutputError
+	return output.Bytes(), captureError
 }
 func (run *bridgeRun) mustRun(name string, command *exec.Cmd) []byte {
 	run.test.Helper()
@@ -166,19 +170,21 @@ func (run *bridgeRun) answers(name, binary string, arguments []string, timing bo
 	if timing {
 		command.Env = append(os.Environ(), "ADAMIC_TSGO_TIMING=1")
 	}
-	var stderr bytes.Buffer
-	command.Stderr = &stderr
-	stdout, outputError := command.Output()
-	if write := os.WriteFile(filepath.Join(run.scratch, name+".log"), stderr.Bytes(), 0o644); write != nil {
+	teardownContext := test_deadline.Context(run.test)
+	stdout, stderr, captureError := child_guard.Capture(teardownContext, command)
+	if write := os.WriteFile(filepath.Join(run.scratch, name+".log"), stderr, 0o644); write != nil {
 		run.test.Fatal(write)
 	}
-	if outputError != nil {
-		run.test.Fatalf("%s: %v\n%s", name, outputError, stderr.String())
+	if teardownContext.Err() != nil {
+		run.test.Fatalf("%s ran to the test's teardown: %v\n%s", name, captureError, stderr)
+	}
+	if captureError != nil {
+		run.test.Fatalf("%s: %v\n%s", name, captureError, stderr)
 	}
 	if timing {
-		run.test.Logf("%s: %s", name, strings.TrimSpace(stderr.String()))
-	} else if stderr.Len() != 0 {
-		run.test.Fatalf("%s sanitizer stderr: %s", name, stderr.String())
+		run.test.Logf("%s: %s", name, strings.TrimSpace(string(stderr)))
+	} else if len(stderr) != 0 {
+		run.test.Fatalf("%s sanitizer stderr: %s", name, stderr)
 	}
 	return stdout
 }
@@ -256,10 +262,10 @@ func bridgeWrongPosition(run *bridgeRun, file string, _ int) {
 func bridgeLinkage(run *bridgeRun, _ string, _ int) {
 	command := run.command(
 		run.product("linkage.test"),
-		"-test.run=^TestTsGoRequiresLink$",
-		"-test.count=1",
-		"-test.v",
-		"-test.timeout=5m",
+		append(
+			[]string{"-test.run=^TestTsGoRequiresLink$", "-test.count=1", "-test.v"},
+			test_deadline.ChildTimeout(run.test)...,
+		)...,
 	)
 	command.Dir = filepath.Join(run.repository, "go/compiler/bridge/typescript_go")
 	output, runError := run.run("linkage-mutant", command)
@@ -290,22 +296,26 @@ func bridgeRegion(run *bridgeRun, _ string, _ int) {
 		run.test.Fatal("short region oracle frame")
 	}
 	expected := fmt.Sprintf("%d\n", len(utf16.Encode([]rune(string(frame[1][:symbolLength+typeLength])))))
-	command := run.command(run.product("healthy-region"), run.configuration(), run.sample())
-	var report bytes.Buffer
-	command.Stderr = &report
-	answer, outputError := command.Output()
-	if outputError != nil || string(answer) != expected || !strings.HasSuffix(report.String(), " regions 1\n") {
+	teardownContext := test_deadline.Context(run.test)
+	answer, report, captureError := child_guard.Capture(
+		teardownContext,
+		run.command(run.product("healthy-region"), run.configuration(), run.sample()),
+	)
+	if teardownContext.Err() != nil {
+		run.test.Fatalf("region probe ran to the test's teardown: %v\n%s", captureError, report)
+	}
+	if captureError != nil || string(answer) != expected || !strings.HasSuffix(string(report), " regions 1\n") {
 		run.test.Fatalf(
 			"region probe did not use one region and agree with Go: %v stdout=%q stderr=%s",
-			outputError,
+			captureError,
 			answer,
-			report.String(),
+			report,
 		)
 	}
 	run.test.Logf(
 		"region probe: Go and native answer %s; %s",
 		strings.TrimSpace(expected),
-		strings.TrimSpace(report.String()),
+		strings.TrimSpace(string(report)),
 	)
 }
 func bridgeRegionOwnership(run *bridgeRun, _ string, _ int) {

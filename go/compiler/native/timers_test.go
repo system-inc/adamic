@@ -17,6 +17,8 @@ import (
 
 	"github.com/system-inc/adamic/go/compiler/native"
 	"github.com/system-inc/adamic/go/internal/leak_check"
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
+	"github.com/system-inc/adamic/go/tests/helpers/test_deadline"
 )
 
 func timerHarness(test *testing.T) string {
@@ -27,24 +29,55 @@ func timerHarness(test *testing.T) string {
 	}
 	return string(source)
 }
-func timerRun(environment []string, name string, arguments ...string) leak_check.Run {
-	run, _ := timerRunWithin(15*time.Second, environment, name, arguments...)
+
+// timerRun runs name until it exits, its process group killed when the test ends or test_deadline's teardown comes
+// before go test's alarm. A run the teardown killed fails the test, so a hang never reads as an exit status.
+func timerRun(test *testing.T, environment []string, name string, arguments ...string) leak_check.Run {
+	test.Helper()
+	teardownContext := test_deadline.Context(test)
+	run, runError := timerCapture(test, teardownContext, environment, name, arguments...)
+	if teardownContext.Err() != nil {
+		test.Fatalf("%s killed at the test's teardown: %v", name, runError)
+	}
 	return run
 }
+
+// timerRunWithin is timerRun for a mutant that never ends, with limit its catch window: the run is killed at the
+// limit, and expired says it was. Load only lengthens a loop that never ends, so the window never fails a correct
+// run, which runs under timerRun with no limit.
 func timerRunWithin(
+	test *testing.T,
 	limit time.Duration,
 	environment []string,
 	name string,
 	arguments ...string,
 ) (leak_check.Run, bool) {
-	timeoutContext, cancel := context.WithTimeout(context.Background(), limit)
+	test.Helper()
+	teardownContext := test_deadline.Context(test)
+	windowContext, cancel := context.WithTimeout(teardownContext, limit)
 	defer cancel()
-	command := exec.CommandContext(timeoutContext, name, arguments...)
+	run, runError := timerCapture(test, windowContext, environment, name, arguments...)
+	if teardownContext.Err() != nil {
+		test.Fatalf("%s killed at the test's teardown before its %s window: %v", name, limit, runError)
+	}
+	return run, windowContext.Err() == context.DeadlineExceeded
+}
+
+// timerCapture runs name in its own process group, killed when captureContext ends, and gives its exit as the run's:
+// 0 for success, the status it exited with, or -1 for a signal.
+func timerCapture(
+	test *testing.T,
+	captureContext context.Context,
+	environment []string,
+	name string,
+	arguments ...string,
+) (leak_check.Run, error) {
+	test.Helper()
+	command := exec.CommandContext(test.Context(), name, arguments...)
 	command.Env = append(os.Environ(), environment...)
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
-	command.Stdout, command.Stderr = &stdout, &stderr
-	runError := command.Run()
+	runError := child_guard.CaptureTo(captureContext, command, &stdout, &stderr)
 	exit := 0
 	if runError != nil {
 		exit = -1
@@ -52,11 +85,7 @@ func timerRunWithin(
 			exit = command.ProcessState.ExitCode()
 		}
 	}
-	return leak_check.Run{
-		Stdout:   stdout.Bytes(),
-		Stderr:   stderr.Bytes(),
-		ExitCode: exit,
-	}, timeoutContext.Err() == context.DeadlineExceeded
+	return leak_check.Run{Stdout: stdout.Bytes(), Stderr: stderr.Bytes(), ExitCode: exit}, runError
 }
 func timerNode(test *testing.T, mode string) []byte {
 	test.Helper()
@@ -87,22 +116,18 @@ func timerNodeRun(test *testing.T, mode string, formatted bool) leak_check.Run {
 	nodeArguments = append(nodeArguments, "--input-type=commonjs", "-e",
 		`require('node:vm').runInThisContext(require('node:fs').readFileSync(process.argv[1], 'utf8'))`,
 		"testdata/timers/oracle.a", mode)
-	return timerRun(nil, "node", nodeArguments...)
+	return timerRun(test, nil, "node", nodeArguments...)
 }
 
-const timerPhaseDeadline = 3 * time.Second
+// timerMutantWindow is TestTimerMutants' limit for its mutants that never end. The 3 s is the catch window: such a
+// mutant never ends, and load only lengthens it. Every correct run is waited on until it exits.
+const timerMutantWindow = 3 * time.Second
 
+// A timer phase that starves the pending host completion never ends, red at the test's teardown; TestTimerMutants'
+// turn-phase-never-yields catches that mutant in its 3 s window.
 func TestTimerTurnPhaseYieldsToHostCompletion(test *testing.T) {
 	test.Parallel()
-	run, expired := timerRunWithin(
-		timerPhaseDeadline,
-		nil,
-		timerProduct(test, "release", native_runtime.Options{Release: true}),
-		"turn-phase",
-	)
-	if expired {
-		test.Fatal("timer phase starved the pending host completion: own 3 s deadline")
-	}
+	run := timerRun(test, nil, timerProduct(test, "release", native_runtime.Options{Release: true}), "turn-phase")
 	if run.ExitCode != 0 || len(run.Stderr) != 0 || !bytes.Equal(run.Stdout, timerNode(test, "turn-phase")) {
 		test.Fatalf("timer phase must yield to Node's pending completion: %+v", run)
 	}
@@ -127,13 +152,14 @@ func TestTimerCallbackThrowMatchesNode(test *testing.T) {
 		test.Fatalf("raw Node must throw: %+v", raw)
 	}
 	oracle := timerThrowOracle(test)
-	released := timerRun(nil, timerProduct(test, "release", native_runtime.Options{Release: true}), "throw")
+	released := timerRun(test, nil, timerProduct(test, "release", native_runtime.Options{Release: true}), "throw")
 	if released.ExitCode != oracle.ExitCode ||
 		!bytes.Equal(released.Stdout, oracle.Stdout) ||
 		!bytes.Equal(released.Stderr, oracle.Stderr) {
 		test.Fatalf("uncaught callback differs from Node's house format: native %+v Node %+v", released, oracle)
 	}
 	checked := timerRun(
+		test,
 		[]string{"ASAN_OPTIONS=detect_leaks=0:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1"},
 		timerProduct(test, "sanitized", native_runtime.Options{Sanitize: true, Count: true}),
 		"throw",
@@ -155,7 +181,7 @@ func timerCustomHooksRefused(run leak_check.Run) bool {
 
 func TestTimerCustomHooksRefused(test *testing.T) {
 	test.Parallel()
-	run := timerRun(nil, timerProduct(test, "release", native_runtime.Options{Release: true}), "custom-hooks")
+	run := timerRun(test, nil, timerProduct(test, "release", native_runtime.Options{Release: true}), "custom-hooks")
 	if !timerCustomHooksRefused(run) || string(run.Stderr) != timerCustomHooksMessage {
 		test.Fatalf("custom hooks must refuse with the exact provider NotYet: %+v", run)
 	}
@@ -183,6 +209,7 @@ func TestTimersAgainstNode(test *testing.T) {
 		test.Run(mode, func(test *testing.T) {
 			test.Parallel()
 			run := timerRun(
+				test,
 				[]string{"ASAN_OPTIONS=detect_leaks=0:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1"},
 				binary,
 				mode,
@@ -193,7 +220,7 @@ func TestTimersAgainstNode(test *testing.T) {
 			if report := leak_check.Unbalanced(run); report != "" {
 				test.Fatal(report)
 			}
-			release := timerRun(nil, released, mode)
+			release := timerRun(test, nil, released, mode)
 			if release.ExitCode != 0 || len(release.Stderr) != 0 || !bytes.Equal(release.Stdout, run.Stdout) {
 				test.Fatalf("release differs: %+v", release)
 			}
@@ -202,7 +229,10 @@ func TestTimersAgainstNode(test *testing.T) {
 			}
 			report, checkError := leak_check.Check(
 				leak_check.Program{C: code, Sanitized: binary, Counted: filepath.Join(test.TempDir(), "counted"),
-					Arguments: func() []string { return []string{mode} }, Execute: timerRun,
+					Arguments: func() []string { return []string{mode} },
+					Execute: func(environment []string, name string, arguments ...string) leak_check.Run {
+						return timerRun(test, environment, name, arguments...)
+					},
 					BuildCounted: func(_ string, output string) error {
 						return copyTimerProduct(
 							timerProduct(test, "counted", native_runtime.Options{Count: true}),
@@ -437,7 +467,8 @@ func TestTimerMutants(test *testing.T) {
 			binary := timerProduct(test, "mutant-"+mutant.name, native_runtime.Options{Sanitize: true, Count: true})
 			if mutant.caught == "deadline" {
 				run, expired := timerRunWithin(
-					timerPhaseDeadline,
+					test,
+					timerMutantWindow,
 					[]string{"ASAN_OPTIONS=detect_leaks=0:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1"},
 					binary,
 					mutant.mode,
@@ -447,34 +478,38 @@ func TestTimerMutants(test *testing.T) {
 					bytes.Contains(run.Stdout, []byte("host\n")) ||
 					len(run.Stderr) != 0 {
 					test.Fatalf(
-						"phase mutant must loop on the interval until its own deadline: expired=%t %+v",
+						"phase mutant must loop on the interval until its catch window ends: expired=%t %+v",
 						expired,
 						run,
 					)
 				}
-				test.Log("caught by TestTimerTurnPhaseYieldsToHostCompletion's own 3 s deadline")
+				test.Log(
+					"caught by its 3 s catch window; TestTimerTurnPhaseYieldsToHostCompletion meets it as a hang, red at the test's teardown",
+				)
 				return
 			}
 			if mutant.caught == "live" {
-				// Killed at the deadline, the probe's buffered stdout past its flushed prefix is lost.
+				// Killed at the window's end, the probe's buffered stdout past its flushed prefix is lost.
 				run, expired := timerRunWithin(
-					timerPhaseDeadline,
+					test,
+					timerMutantWindow,
 					[]string{"ASAN_OPTIONS=detect_leaks=0:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1"},
 					binary,
 					mutant.mode,
 				)
 				if !expired || !bytes.HasPrefix(run.Stdout, []byte("prefix\n")) || len(run.Stderr) != 0 {
 					test.Fatalf(
-						"count mutant must keep the loop alive past its last timer until its own deadline: expired=%t %+v",
+						"count mutant must keep the loop alive past its last timer until its catch window ends: expired=%t %+v",
 						expired,
 						run,
 					)
 				}
-				test.Log("caught by its own 3 s deadline: Node's loop ends once its last referenced timer runs")
+				test.Log("caught by its 3 s catch window: Node's loop ends once its last referenced timer runs")
 				return
 			}
 			if mutant.caught == "throw" {
 				run := timerRun(
+					test,
 					[]string{"ASAN_OPTIONS=detect_leaks=0:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1"},
 					binary,
 					mutant.mode,
@@ -499,7 +534,10 @@ func TestTimerMutants(test *testing.T) {
 								output,
 							)
 						},
-						Arguments: func() []string { return []string{mutant.mode} }, Execute: timerRun},
+						Arguments: func() []string { return []string{mutant.mode} },
+						Execute: func(environment []string, name string, arguments ...string) leak_check.Run {
+							return timerRun(test, environment, name, arguments...)
+						}},
 				)
 				if checkError != nil || (!strings.Contains(report, "LeakSanitizer: detected memory leaks") &&
 					!strings.Contains(report, "heap values leaked:")) {
@@ -509,6 +547,7 @@ func TestTimerMutants(test *testing.T) {
 				return
 			}
 			run := timerRun(
+				test,
 				[]string{"ASAN_OPTIONS=detect_leaks=0:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1"},
 				binary,
 				mutant.mode,
