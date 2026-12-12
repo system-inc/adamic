@@ -4,12 +4,12 @@ import fcntl
 import json
 import os
 import pty
+import select
 import struct
 import subprocess
 import sys
 import tempfile
 import threading
-import time
 import termios
 
 kind = sys.argv[1]
@@ -27,8 +27,18 @@ elif kind == 'backpressure':
     fcntl.fcntl(writer, fcntl.F_SETFL, fcntl.fcntl(writer, fcntl.F_GETFL) | os.O_NONBLOCK)
     destination = os.fdopen(writer, 'wb')
     pieces = []
+    # The pipe holds one page, 4096 bytes. The drain reads nothing until it is full, or until every writer has closed
+    # it, which a writer of a few bytes does without ever filling it: the bytes waiting show in FIONREAD, and the last
+    # writer's close as POLLHUP, which poll reports with no event asked for. The 200,000-byte writers fill the page
+    # with their first write, so their next write meets `EAGAIN` on a nonblocking descriptor, and a writer that
+    # doesn't retry it loses bytes. Only a reader that runs between the writer's first two writes can let one through,
+    # and load can only make that a missed mutant, never a red. A writer of small pieces can stop short of a full
+    # page, which is why each writer here sends its bytes in one write. The wait counts bytes, not time.
+    closed = select.poll()
+    closed.register(reader, 0)
     def drain():
-        time.sleep(0.2)
+        while struct.unpack('i', fcntl.ioctl(reader, termios.FIONREAD, b'\0' * 4))[0] < 4096 and not closed.poll(1):
+            pass
         while True:
             piece = os.read(reader, 4096)
             if not piece:
@@ -44,7 +54,10 @@ else:
 environment = os.environ.copy()
 environment['ASAN_OPTIONS'] = 'detect_leaks=0'
 child = subprocess.Popen(sys.argv[2:], stdout=destination, stderr=subprocess.PIPE, env=environment)
-if kind == 'tty':
+if kind == 'backpressure':
+    # The child and its descendants hold the pipe's only writers from here, so POLLHUP means they have all closed it.
+    destination.close()
+elif kind == 'tty':
     # Read the terminal while the child runs: macOS drops what a terminal holds once its
     # last writer closes, where Linux keeps it readable until EIO.
     destination.close()
@@ -64,7 +77,6 @@ if kind == 'tty':
 # all, when the test ends or before go test's alarm, so a hang is the test's red, never a timeout of ours.
 output, error = child.communicate()
 if kind == 'backpressure':
-    destination.close()
     reading.join()
     output = b''.join(pieces)
 elif kind == 'tty':
