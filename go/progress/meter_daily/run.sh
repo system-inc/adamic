@@ -129,7 +129,7 @@ if [ ! -d "$work/.git" ]; then
 fi
 
 begin fetch
-git -C "$work" fetch origin main:refs/remotes/origin/main >> "$log" 2>&1
+git -C "$work" fetch origin +main:refs/remotes/origin/main >> "$log" 2>&1
 sha=$(git -C "$work" rev-parse --verify 'origin/main^{commit}')
 say "pinned main $sha"
 

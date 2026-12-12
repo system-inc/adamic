@@ -29,7 +29,7 @@ case $latent_mode in
 esac
 # Resolve every source pin before creating any artifacts. The area label is a
 # compatibility alias for main; the retired area branch is never fetched.
-git fetch origin main:refs/remotes/origin/main >&2
+git fetch origin +main:refs/remotes/origin/main >&2
 main_ref=${STAGE3_METER_MAIN_REF:-origin/main}
 main_commit=$(git rev-parse --verify "${main_ref}^{commit}") || { echo "cannot pin main: $main_ref" >&2; exit 1; }
 area_ref=${STAGE3_METER_AREA_REF:-$main_commit}

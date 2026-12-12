@@ -116,7 +116,7 @@ export GIT_DIR=$state/adamic.git
 # Main's tip is all a run's commit needs: its parent, and the trees git add and the diff below read. Depth 1 and
 # no blobs keep the clone a few MB; a blob it lacks (an ignore file) is fetched when it is read.
 [ -d "$GIT_DIR" ] || git clone --quiet --bare --depth 1 --filter=blob:none --single-branch --branch main "$origin" "$GIT_DIR"
-git fetch --quiet origin main:refs/remotes/origin/main
+git fetch --quiet origin +main:refs/remotes/origin/main
 
 branch=meter/daily-$stamp
 if [ -f "$state/pushed/$stamp" ]; then
