@@ -39,6 +39,7 @@ mode guard-reads
 # allow: go/tests/helpers/corpus_files libraries/cohere: the cohere submodule's new path, dead in a tree before its move from cohere (#6kqwenj) and read in one after it
 # allow: go/internal/loom_rules .loom/rules.json: the loom/ move's new read (#9xnjwp7), dead in a tree before the move and read in one after it
 # allow: go/compiler/build_cache loom/rules.json: the loom/ move's old read (#9xnjwp7), read in a tree before the move and dead in one after it
+# allow: go/tests/rulings *Cohere.jsonc: the settings move's old read (#4y5rnxk), read in a tree before cohere's settings became Cohere.ts and dead in one after it
 #
 # executor  glob
 # Darwin only: the Apple package and its examples, tested by a darwin leg on a pool Mac (Shackler). A gate
