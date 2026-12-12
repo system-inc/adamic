@@ -7,6 +7,7 @@ from io import StringIO
 from pathlib import Path
 import json
 import os
+from select import POLLIN, poll
 import signal
 import subprocess
 import sys
@@ -468,39 +469,56 @@ if sys.platform == 'linux':
                       flush=True)
 
         def test_paused_supervisor_cannot_complete_late(self):
-            source = """
-    import os, time
+            # The compiler names itself by pid and start time, then lives until the owner's cleanup kills it or this
+            # test process is gone. Its handle on this process is opened while this test waits on it, so it can't
+            # name a reused pid.
+            source = f"""
+    import os
     from pathlib import Path
+    from select import POLLIN, poll
     os.kill = lambda *args: Path('compiler-raw-signal').write_text(repr(args))
-    Path('ready').write_text(f'987654321 {os.getpid()}')
-    time.sleep(4)
+    start_time = Path('/proc/self/stat').read_text().rsplit(')', 1)[1].split()[19]
+    Path('ready.partial').write_text(f'987654321 {{os.getpid()}} {{start_time}}')
+    Path('ready.partial').replace('ready')
+    watcher = poll()
+    watcher.register(os.pidfd_open({os.getpid()}), POLLIN)
+    watcher.poll()
     """
             popen = subprocess.Popen
+            owners = []
 
             def launch(command, **kwargs):
                 fixture = [sys.executable, '-B', __file__, '--paused-owner-fixture', str(lifeline()), *command[4:]]
-                return popen(fixture, **dict(kwargs, pass_fds=(*kwargs['pass_fds'], lifeline())))
+                owners.append(popen(fixture, **dict(kwargs, pass_fds=(*kwargs['pass_fds'], lifeline()))))
+                return owners[-1]
 
             with tempfile.TemporaryDirectory() as scratch, patch('run.CLEANUP_SECONDS', 0.25), \
                     patch('run.subprocess.Popen', launch):
                 folder = Path(scratch)
-                started = time.monotonic()
+                # The compiler never ends on its own, so invoke raising at all is run_compiler keeping its deadline:
+                # one that waited on the compiler would hang here, red at the wrapper's teardown.
                 with self.assertRaisesRegex(RuntimeError, 'supervisor .* exceeded its deadline'):
                     self.invoke(folder, source, 1)
-                self.assertLess(time.monotonic() - started, 2)
-                stale_pid, child = map(int, (folder / 'ready').read_text().split())
-                parent = int((folder / 'supervisor').read_text())
+                # invoke can raise before the owner has named its supervisor or the compiler is ready, so both are
+                # read once they exist, or once the owner is gone without them.
+                while not all((folder / name).exists() for name in ('ready', 'supervisor')) and \
+                        owners[0].poll() is None:
+                    time.sleep(0.01)
+                stale_pid, child, child_start = map(int, (folder / 'ready').read_text().split())
+                parent, parent_start = map(int, (folder / 'supervisor').read_text().split())
                 self.assertNotEqual(stale_pid, parent)
                 # The owner leaves this test's process group by design (run.py starts it in a session of its own), so
                 # the Go wrapper's group kill misses this subtree. The lifeline ends the owner and its supervisor when
-                # this test does, so the wait for the reap needs no clock: a subtree never reaped is red at the
-                # wrapper's teardown.
-                while any(Path(f'/proc/{pid}').exists() for pid in (parent, child)):
+                # this test does, and the compiler ends with this test process, so the wait for the reap needs no
+                # clock: a subtree never reaped is red at the wrapper's teardown. Identity is pid plus start time, as
+                # the owner receipt's is, so a pid reaped and reused by another process counts as gone.
+                while any(process_unreaped(pid, start_time)
+                          for pid, start_time in ((parent, parent_start), (child, child_start))):
                     time.sleep(0.01)
                 self.assertEqual((folder / 'signals').read_text().splitlines(), ['SIGSTOP', 'SIGCONT'])
                 self.assertFalse((folder / 'owner-raw-signal').exists(), 'owner used a raw PID signal')
                 self.assertFalse((folder / 'compiler-raw-signal').exists(), 'compiler signalled its parent')
-                print('paused supervisor reaped before the bound with no signal to the stale PID', flush=True)
+                print('paused supervisor reaped with its compiler, no signal to the stale PID', flush=True)
 
 
 @cache
@@ -522,6 +540,36 @@ def end_with_test(lifeline_fd, ending):
         ending()
 
     Thread(target=watch, daemon=True).start()
+
+
+def process_unreaped(pid, start_time):
+    """Whether the process named by pid and start time is still in /proc, a zombie counted until it is reaped. A pid
+    that now holds another process has a different start time, so the named one counts as reaped."""
+    try:
+        return compiler_process.process_start_time(pid) == start_time
+    except (FileNotFoundError, ProcessLookupError):
+        return False
+
+
+def process_exited(pid, start_time):
+    """Whether the process named by pid and start time has exited, a zombie counted as exited, since its reaper may be
+    slow to collect it. A pid that now holds another process has a different start time, so the named one counts as
+    exited. The handle is opened before the start time is read, so a live process it reads is the one the handle
+    names."""
+    try:
+        handle = os.pidfd_open(pid)
+    except ProcessLookupError:
+        return True
+    try:
+        if compiler_process.process_start_time(pid) != start_time:
+            return True
+        watcher = poll()
+        watcher.register(handle, POLLIN)
+        return bool(watcher.poll(0))
+    except (FileNotFoundError, ProcessLookupError):
+        return True
+    finally:
+        os.close(handle)
 
 
 def run_paused_owner_fixture(lifeline_fd, arguments):
@@ -546,7 +594,10 @@ def run_paused_owner_fixture(lifeline_fd, arguments):
     def launch(command, **kwargs):
         supervisor = popen(command, **kwargs)
         supervisors.append(os.pidfd_open(supervisor.pid))
-        Path('supervisor').write_text(str(supervisor.pid))
+        # Its start time is read while it is this owner's unreaped child, so its pid can't have been reused yet.
+        Path('supervisor.partial').write_text(
+            f'{supervisor.pid} {compiler_process.process_start_time(supervisor.pid)}')
+        Path('supervisor.partial').replace('supervisor')
         send_signal = supervisor.send_signal
 
         def send(signum):
@@ -556,8 +607,9 @@ def run_paused_owner_fixture(lifeline_fd, arguments):
                 send_signal(signum)
 
         supervisor.send_signal = send
-        until = time.monotonic() + 0.7
-        while not Path('ready').exists() and time.monotonic() < until:
+        # The supervisor is stopped once its compiler is ready, however long the box takes to start it. One that
+        # exits first, its deadline passed before the compiler started, leaves no ready for the test to read.
+        while not Path('ready').exists() and supervisor.poll() is None:
             time.sleep(0.01)
         supervisor.send_signal(signal.SIGSTOP)
         return supervisor
@@ -1231,8 +1283,14 @@ class ShutdownOwnership(unittest.TestCase):
                         cli.communicate()
                     if receipt.exists():
                         # Released, the owner finishes its cleanup and the receipt leaves 'owned'; the release
-                        # observation below says whether it ended 'released'.
-                        while json.loads(receipt.read_text())['state'] == 'owned':
+                        # observation below says whether it ended 'released'. An owner that dies still owning ends
+                        # the wait at once. It writes its receipt before it exits, so the read after its exit is final,
+                        # and covers an owner that released and exited between the two reads.
+                        while (recorded := json.loads(receipt.read_text()))['state'] == 'owned':
+                            if process_exited(recorded['pid'], recorded['start_time']):
+                                self.assertNotEqual(json.loads(receipt.read_text())['state'], 'owned',
+                                                    'the owner died still owning its receipt')
+                                break
                             time.sleep(0.01)
             self.assertTrue((output / 'wait-completed').exists())
             self.assertTrue((case / 'project/input.ts').is_file())
