@@ -1,21 +1,42 @@
 #!/usr/bin/env python3
-"""Bounded pty oracle protocol; no polling of a program's output for correctness.
+"""Pty oracle protocol; no polling of a program's output for correctness.
 The ioctl log observes the loop checkpoint before the host completion is released.
+Each wait is on the child, which dies with this driver, so a hang ends at the test's teardown.
 """
 import argparse
+import ctypes
 import errno
 import fcntl
 import json
 import os
 from pathlib import Path
 import pty
-import select
 import signal
 import struct
 import subprocess
 import tempfile
 import termios
 import time
+
+PR_SET_PDEATHSIG = 1
+
+
+def dies_with_driver():
+    """The child runs in its own session, outside the group the test's teardown
+    kills. `PR_SET_PDEATHSIG` has the kernel kill it when this driver dies, so
+    no child outlives its test. The signal follows the thread that forked it,
+    and this driver forks from its only thread."""
+    libc = ctypes.CDLL(None, use_errno=True)
+    driver = os.getpid()
+    def preexec():
+        if libc.prctl(PR_SET_PDEATHSIG, int(signal.SIGKILL), 0, 0, 0) != 0:
+            error = ctypes.get_errno()
+            raise OSError(error, os.strerror(error))
+        # A driver that died before the prctl took effect sent no signal, so
+        # the orphan ends itself.
+        if os.getppid() != driver:
+            os._exit(1)
+    return preexec
 
 
 def observe(args, directory, native):
@@ -62,14 +83,14 @@ def observe(args, directory, native):
     environment['COLUMNS_READY_FD'] = str(ready_write)
     child = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=slave,
                              stderr=subprocess.PIPE, env=environment,
-                             start_new_session=True, pass_fds=(ready_write,))
+                             start_new_session=True, pass_fds=(ready_write,),
+                             preexec_fn=dies_with_driver())
     os.close(slave)
     os.close(ready_write)
     ready = os.fdopen(ready_read, 'rb')
     observation = ready if failure else child.stderr
     try:
-        if not select.select([observation], [], [], 5)[0]:
-            raise RuntimeError(label + ': no initial width')
+        # The first line, or the EOF of a child that ended without one.
         first = observation.readline()
         expected = b'initial undefined\n' if initial_failure else b'initial 80\n'
         if first != expected:
@@ -90,36 +111,45 @@ def observe(args, directory, native):
         if failure:
             # communicate closes stdin. Keep the host completion pending until
             # SIGWINCH ends the process, rather than racing an EOF in its worker.
-            child.wait(timeout=5)
-            _, rest = child.communicate(timeout=5)
+            child.wait()
+            _, rest = child.communicate()
         else:
             if not synchronous and not no_signal:
                 # Wait only for the checkpoint, not for a fixed quiet delay.
-                # A never-refresh mutant cannot reach it; release its host
-                # request after the bound so the value comparison catches it.
-                deadline = time.monotonic() + 0.5
-                while time.monotonic() < deadline:
+                # Node is the control and always refreshes, so its wait has
+                # no bound. The native never-refresh and skip-unknown mutants
+                # never reach the checkpoint, so 0.5 s is their catch window:
+                # their host request is released and the value comparison
+                # catches them. A correct native released before its refresh
+                # still refreshes first, because the signal's handler sets
+                # the flag before the worker's read can return, and each loop
+                # turn refreshes before it takes completions. Only a native
+                # stalled for the whole window between one turn's refresh and
+                # its completions could miss it.
+                deadline = time.monotonic() + 0.5 if native else None
+                while deadline is None or time.monotonic() < deadline:
                     if count.exists() and count.stat().st_size >= 2:
                         break
                     time.sleep(0.001)
             if args.source:
                 # A fresh FIFO provides the same synchronous boundary to the
                 # .a source on Node, generated JS and the native backend.
-                deadline = time.monotonic() + 2
                 while True:
                     try:
                         writer = os.open(gate, os.O_WRONLY | os.O_NONBLOCK)
                         break
                     except OSError as error:
-                        if error.errno != errno.ENXIO or time.monotonic() >= deadline:
+                        if error.errno != errno.ENXIO:
                             raise
+                        if child.poll() is not None:
+                            raise RuntimeError(label + ': ended before opening its gate') from error
                         time.sleep(0.001)
                 os.write(writer, b'x')
                 os.close(writer)
             else:
                 child.stdin.write(b'x')
                 child.stdin.flush()
-            _, rest = child.communicate(timeout=5)
+            _, rest = child.communicate()
         if master is not None:
             drain_stdout()
         stderr = rest if failure else first + rest
