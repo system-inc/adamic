@@ -37,9 +37,6 @@ mode guard-reads
 # allow: go/internal/apple/naming libraries/cohere: the cohere submodule's new path, dead in a tree before its move from cohere (#6kqwenj) and read in one after it
 # allow: go/tests/helpers/corpus_files cohere: the cohere submodule's old path, dead in a tree after its move to libraries/cohere (#6kqwenj) and read in one before it
 # allow: go/tests/helpers/corpus_files libraries/cohere: the cohere submodule's new path, dead in a tree before its move from cohere (#6kqwenj) and read in one after it
-# allow: go/internal/loom_rules .loom/rules.json: the loom/ move's new read (#9xnjwp7), dead in a tree before the move and read in one after it
-# allow: go/compiler/build_cache loom/rules.json: the loom/ move's old read (#9xnjwp7), read in a tree before the move and dead in one after it
-# allow: go/tests/rulings *Cohere.jsonc: the settings move's old read (#4y5rnxk), read in a tree before cohere's settings became Cohere.ts and dead in one after it
 #
 # executor  glob
 # Darwin only: the Apple package and its examples, tested by a darwin leg on a pool Mac (Shackler). A gate
@@ -154,7 +151,6 @@ a-check        *.a
 a-check-exempt go/tests/admission/review/*
 
 # Zero's own root files: cohere's settings, and Claude Code's hooks and settings, which no gate runs.
-cohere      Cohere.jsonc
 cohere      Cohere.ts
 inert       .claude/*
 
@@ -247,7 +243,6 @@ reads go/compiler/build_cache go/compiler/build_cache/cmd/traced/testdata/strace
 reads go/compiler/build_cache go/internal/host_configuration/configurations.json paths
 reads go/compiler/build_cache go/tests/oracle/testdata/backend_divergences.json paths
 reads go/compiler/build_cache libraries/cohere
-reads go/compiler/build_cache loom/rules.json paths
 reads go/compiler/build_cache/cmd/product_identity *_test.go
 reads go/compiler/ir go/compiler/**/*.go
 reads go/compiler/ir go/compiler/*/*.go
@@ -608,7 +603,6 @@ reads go/tests/rulings *.py
 reads go/tests/rulings *.sh
 reads go/tests/rulings *.ts
 reads go/tests/rulings *.txt
-reads go/tests/rulings *Cohere.jsonc
 reads go/tests/rulings Adamic.md
 reads go/tests/typescript/fixtures adamic/language/caches.py
 reads go/tests/typescript/fixtures go/tests/oracle/node/adamic.mjs
