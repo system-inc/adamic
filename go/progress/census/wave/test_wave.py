@@ -400,7 +400,10 @@ class RunnerTests(unittest.TestCase):
                 self.probes = {}
 
             def whole(self, label, patches):
-                self.both_started.wait(timeout=5)
+                # A serial run never passes this barrier: the first `whole` waits for a partner that never starts,
+                # red at the Go wrapper's teardown (lane's runPythonCommand under test_deadline), which kills this
+                # process and its threads with its group.
+                self.both_started.wait()
                 where = A[1] if label == "base" else B[1]
                 site = (A[0], where, A[2], where, A[3])
                 reading = Reading("first-error", {UNIT: A if label == "base" else None},
