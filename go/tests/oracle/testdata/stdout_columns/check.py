@@ -117,19 +117,22 @@ def observe(args, directory, native):
             if not synchronous and not no_signal:
                 # Wait only for the checkpoint, not for a fixed quiet delay.
                 # Node is the control and always refreshes, so its wait has
-                # no bound. The native never-refresh and skip-unknown mutants
-                # never reach the checkpoint, so 0.5 s is their catch window:
-                # their host request is released and the value comparison
-                # catches them. A correct native released before its refresh
-                # still refreshes first, because the signal's handler sets
-                # the flag before the worker's read can return, and each loop
-                # turn refreshes before it takes completions. Only a native
-                # stalled for the whole window between one turn's refresh and
-                # its completions could miss it.
+                # no bound but the child's exit: a child that ends first is
+                # an error, as at the gate. The native never-refresh and
+                # skip-unknown mutants never reach the checkpoint, so 0.5 s
+                # is their catch window: their host request is released and
+                # the value comparison catches them. A correct native
+                # released before its refresh still refreshes first, because
+                # the signal's handler sets the flag before the worker's read
+                # can return, and each loop turn refreshes before it takes
+                # completions. Only a native stalled for the whole window
+                # between one turn's refresh and its completions could miss it.
                 deadline = time.monotonic() + 0.5 if native else None
                 while deadline is None or time.monotonic() < deadline:
                     if count.exists() and count.stat().st_size >= 2:
                         break
+                    if child.poll() is not None:
+                        raise RuntimeError(label + ': ended before its checkpoint')
                     time.sleep(0.001)
             if args.source:
                 # A fresh FIFO provides the same synchronous boundary to the
