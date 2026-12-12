@@ -2470,9 +2470,8 @@
       "TestParserProgramRegionLifetime"
     ],
     "message": "\"awaits compiler/program-region-lowering: parser trees in the Program region\"",
-    "class": "pending",
-    "provides": "Pending: parser trees in the Program region, until compiler/program-region-lowering lands; the test is a stub that skips and checks nothing yet.",
-    "awaits": "compiler/program-region-lowering"
+    "class": "not-applicable",
+    "provides": "A stub that skips and checks nothing yet: parser trees in the Program region. Its branch, compiler/program-region-lowering, was deleted in the history rewrite of Dec 12 (Adamic's delete list, #0kqst6f), so there is no branch left for a pending row to name; the work is under #m392d5s."
   },
   {
     "file": "go/command/adamic/exports_test.go",
