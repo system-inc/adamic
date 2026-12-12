@@ -154,6 +154,7 @@ a-check-exempt go/tests/admission/review/*
 
 # Zero's own root files: cohere's settings, and Claude Code's hooks and settings, which no gate runs.
 cohere      Cohere.jsonc
+cohere      Cohere.ts
 inert       .claude/*
 
 # renames-history: go/command/adamic_gate/timings.json: measured data: its keys name what was measured on its day, and the next measurement rewrites it
