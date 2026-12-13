@@ -376,10 +376,20 @@ sandboxed_npm() {
 # --products does on a house box (loom's contract/proof/lay.sh): a unit test reads only products built ahead and never
 # builds one, and a sandboxed job's build cache starts empty. Each package (./<path> or github.com/system-inc/adamic/<path>)
 # brings every package go/command/steward/policy/compiler-dependencies.json lists under its path, and each package's product tests
-# are listed with go test -list. go/command/steward/policy/product-order.json's waits put them in waves, and each wave runs a
-# package at a time with -run '^(<test>|...)$' into ADAMIC_BUILD_CACHE_DIR; the first run that fails stops every run after
-# it. One go test over the whole union ran its packages at once, so go/internal/worker's TestProduct_WorkerWasm_005 got there
-# before TestProduct_WorkerWasmTransform had built what it reads.
+# are listed with go test -list. go/command/steward/policy/product-order.json's waits put them in waves, a go test a package
+# with -run '^(<test>|...)$' into ADAMIC_BUILD_CACHE_DIR. One go test over the whole union ran every test at once, so
+# go/internal/worker's TestProduct_WorkerWasm_005 got there before TestProduct_WorkerWasmTransform had built what it
+# reads: a wave starts only once every wave before it has settled, so a test runs only after all it waits on.
+# Within a wave no test waits on another, so a wave's packages run together, up to SANDBOXED_PRODUCTS_AT_ONCE at a
+# time, the packages with the most product tests first, since the wave lasts as long as its slowest. Two packages
+# that build one product at once are safe: go/compiler/build_cache builds each in a directory of its own and places it
+# under its key's lock by rename (filled, placeSettled), so the second finds the first's product whole. Unset, the
+# bound is one package for each 8 cores and each 24 GiB the machine has, at least one: each package's go test already
+# spreads its own tests and builds over every core, so the bound buys overlap of the slow packages' tails, not cores,
+# and the whole union at once peaked near 100 GiB. A 64-core, 220 GiB rented machine runs 8, an 8-core house box one.
+# Each package's output goes to a file of its own in a directory of the job's TMPDIR, kept there, and is said whole on
+# stderr when its run ends. A run that fails lets the wave's runs already going end, starts none after it, and refuses
+# naming every package of the wave that failed.
 # A wait on a test in a package outside the union brings that test and whatever it waits on in turn, though not the rest
 # of its package's product tests (go/tests/oracle has over a hundred, and go/command/adamic's and go/compiler/lower's wait on
 # seven): a package's product tests can wait on its oracles package's, which compiler-dependencies.json doesn't list
@@ -393,6 +403,18 @@ sandboxed_npm() {
 # the job's command does, since products keyed under them might not be the ones the command's tests read.
 sandboxed_products() {
 	[ $# -gt 0 ] || sandboxedJobFail "sandboxed_products names no package" || return 1
+	# MemTotal is in kB, so 24 GiB is 25,165,824 of them; a machine that says neither runs one package at a time.
+	local atOnce="${SANDBOXED_PRODUCTS_AT_ONCE:-}" cores memory
+	if [ -z "$atOnce" ]; then
+		cores=$(getconf _NPROCESSORS_ONLN 2> /dev/null)
+		[[ $cores =~ ^[0-9]+$ ]] || cores=0
+		memory=$(sed -n 's/^MemTotal: *\([0-9]*\) kB$/\1/p' /proc/meminfo 2> /dev/null)
+		[[ $memory =~ ^[0-9]+$ ]] || memory=0
+		atOnce=$((cores / 8 < memory / 25165824 ? cores / 8 : memory / 25165824))
+		[ "$atOnce" -ge 1 ] || atOnce=1
+	fi
+	[[ $atOnce =~ ^[1-9][0-9]{0,3}$ ]] ||
+		sandboxedJobFail "SANDBOXED_PRODUCTS_AT_ONCE is $(printf '%q' "$atOnce"), not a count of packages from 1" || return 1
 	local union
 	union=$(python3 -I - go/command/steward/policy/compiler-dependencies.json "$@" << 'PYTHON'
 import json, os, re, sys
@@ -442,7 +464,8 @@ PYTHON
 			listed="$listed $package"
 		done
 		# The plan is either `list <path>` lines, the packages the waits reach that aren't listed yet, or one
-		# `settle <waves> <tests>` line and a `wave <wave> <path> <expression>` line a package a wave, in order.
+		# `settle <waves> <tests>` line and a `wave <wave> <path> <expression>` line a package a wave, in order, each wave's
+		# packages with the most tests first.
 		plan=$(python3 -I - go/command/steward/policy/product-order.json "$union" "$listed" "${tests[@]}" << 'PYTHON'
 import json, os, re, sys
 order, union, listed, present = sys.argv[1], set(sys.argv[2].split()), set(sys.argv[3].split()), set(sys.argv[4:])
@@ -491,23 +514,72 @@ while left:
     left = [test for test in left if test not in placed]
 print('settle %d %d' % (len(waves), len(chosen)))
 for number, byPackage in enumerate(waves, 1):
-    for package in sorted(byPackage):
+    for package in sorted(byPackage, key=lambda package: (-len(byPackage[package]), package)):
         print('wave %d %s ^(%s)$' % (number, package, '|'.join(sorted(byPackage[package]))))
 PYTHON
 		) || sandboxedJobFail "couldn't put the products in waves" || return 1
 		unlisted=$(sed -n 's/^list //p' <<< "$plan")
 	done
-	local kind first second third waves=0 settled=0
+	local kind first second third waves=0 settled=0 waveOf=() packageOf=() expressionOf=()
 	while read -r kind first second third; do
 		case "$kind" in
 			settle) waves=$first settled=$second ;;
-			wave)
-				echo "sandboxed-job: products: wave $first of $waves: go test -count=1 -timeout 0 -run '$third' ./$second/" >&2
-				go test -count=1 -timeout 0 -run "$third" "./$second/" < /dev/null >&2 ||
-					sandboxedJobFail "the products didn't settle: wave $first of $waves failed in ./$second/, and nothing after it ran" || return 1
-				;;
+			wave) waveOf+=("$first") packageOf+=("$second") expressionOf+=("$third") ;;
 		esac
 	done <<< "$plan"
+	# Each run writes `<index> <exit>` to the fifo as it ends, a line shorter than a pipe's atomic write, so the loop
+	# reads which run ended, in the order they end, from one descriptor it holds open both ways and never sees closed.
+	local work finished
+	work=$(mktemp -d "$TMPDIR/sandboxed-products-XXXXXX") ||
+		sandboxedJobFail "couldn't make the products' directory in $TMPDIR" || return 1
+	mkfifo "$work/ended" && exec {finished}<> "$work/ended" ||
+		sandboxedJobFail "couldn't open a fifo in $work" || return 1
+	echo "sandboxed-job: products: $waves waves, up to $atOnce packages at once" >&2
+	local wave index status next running begun indexes pids=() starts=() failed=() unstarted=0 refusal=""
+	for ((wave = 1; wave <= waves; wave++)); do
+		indexes=() next=0 running=0 begun=$SECONDS
+		for index in "${!waveOf[@]}"; do
+			[ "${waveOf[index]}" != "$wave" ] || indexes+=("$index")
+		done
+		while [ "$running" -gt 0 ] || { [ "$next" -lt ${#indexes[@]} ] && [ ${#failed[@]} -eq 0 ]; }; do
+			if [ "$next" -lt ${#indexes[@]} ] && [ ${#failed[@]} -eq 0 ] && [ "$running" -lt "$atOnce" ]; then
+				index=${indexes[next]} next=$((next + 1)) running=$((running + 1))
+				echo "sandboxed-job: products: wave $wave of $waves: go test -count=1 -timeout 0" \
+					"-run '${expressionOf[index]}' ./${packageOf[index]}/" >&2
+				starts[index]=$SECONDS
+				{
+					go test -count=1 -timeout 0 -run "${expressionOf[index]}" "./${packageOf[index]}/" \
+						< /dev/null > "$work/$index" 2>&1 {finished}>&-
+					echo "$index $?" >&"$finished"
+				} &
+				pids[index]=$!
+				continue
+			fi
+			read -r -u "$finished" index status || {
+				refusal="couldn't read which run of wave $wave of $waves ended"
+				break 2
+			}
+			# Ignored: the exit is the line's, written before the run's shell ends; wait only reaps it
+			wait "${pids[index]}"
+			running=$((running - 1))
+			if [ "$status" = 0 ]; then
+				echo "sandboxed-job: products: ./${packageOf[index]}/ passed in $((SECONDS - starts[index])) s:" >&2
+			else
+				echo "sandboxed-job: products: ./${packageOf[index]}/ failed in $((SECONDS - starts[index])) s:" >&2
+				failed+=("./${packageOf[index]}/")
+			fi
+			cat "$work/$index" >&2
+		done
+		if [ ${#failed[@]} -gt 0 ]; then
+			unstarted=$((${#indexes[@]} - next))
+			refusal="the products didn't settle: wave $wave of $waves failed in ${failed[*]}, and nothing after it ran"
+			[ "$unstarted" -eq 0 ] || refusal="$refusal ($unstarted of its ${#indexes[@]} packages never started)"
+			break
+		fi
+		echo "sandboxed-job: products: wave $wave of $waves settled in $((SECONDS - begun)) s, ${#indexes[@]} packages" >&2
+	done
+	exec {finished}>&-
+	[ -z "$refusal" ] || sandboxedJobFail "$refusal" || return 1
 	# shellcheck disable=SC2086
 	echo "sandboxed-job: products settled for $(echo $listed | wc -w | tr -d ' ') packages in $waves waves, $settled product tests"
 }
