@@ -9,11 +9,16 @@
 #     and with --also, a commits list naming the checkout's commit and then the --also one;
 #   - its --also checks: a distinct --also is taken, and one at a commit already served or on another toolchain refuses;
 #   - its Go graphs: each of an --also checkout's three is downloaded and then loaded with GOPROXY=off from its own
-#     directories, as the checkout's are.
+#     directories, as the checkout's are;
+#   - its gate inputs, with real git over stand-in repositories and a stand-in node: the cycle ledger's TypeScript is a
+#     copy of typescript-source at the ledger test's pin with the generated diagnostics, the source left without them,
+#     and a ledger pin other than source.json's refuses; Prettier's fixtures are fetched at corpus_files' pin, sparse
+#     to the three suites, and a pin the repository doesn't hold refuses; the environment.sh it writes exports both.
 # Each mutant is environment.sh with one edit, and must turn its named check red: restore-deleted (the TMPDIR restore
 # deleted) fails "(a)", one-commit-writes-commits (a manifest with no --also writing commits) fails "(h)", also-dropped
-# (the commits list leaving the --also out) fails "(i)", and also-unproved (offlineLoad skipping each --also step)
-# fails "(n)".
+# (the commits list leaving the --also out) fails "(i)", also-unproved (offlineLoad skipping each --also step) fails
+# "(n)", generated-in-place (the diagnostics generated in typescript-source) fails "(q)", and sparse-dropped (the
+# fixtures checked out whole) fails "(s)".
 # Run it from the repository root on a Linux box, never on a Mac: bash go/progress/block_report/environment-writer-test.sh
 set -euo pipefail
 repository=$(cd "$(dirname "$0")/../../.." && pwd)
@@ -48,7 +53,8 @@ writerBlock() {
 # env.sh does what write-env.sh's does to TMPDIR.
 produce() {
 	local directory=$2
-	mkdir -p "$directory/prefix" "$directory/tools" "$directory/go/bin" "$directory/gomodcache" "$directory/npmcache" "$directory/typescript-source" || return 1
+	mkdir -p "$directory/prefix" "$directory/tools" "$directory/go/bin" "$directory/gomodcache" "$directory/npmcache" \
+		"$directory/typescript-source" "$directory/cycle-ledger-source" "$directory/prettier-fixtures" || return 1
 	writerBlock "$1" > "$directory/block.sh" || { echo "FAIL: $1 has no writer block from '$first' to '$last'"; return 1; }
 	printf '%s\n' 'export TMPDIR=/tmp/adamic-gate' > "$directory/tools/env.sh"
 	printf '#!/bin/sh\n' > "$directory/go/bin/go"
@@ -56,6 +62,7 @@ produce() {
 	env -i PATH="$PATH" commit=0123456789abcdef0123456789abcdef01234567 prefix="$directory/prefix" \
 		environmentScript="$directory/tools/env.sh" goRoot="$directory/go" gomodcache="$directory/gomodcache" \
 		npmcache="$directory/npmcache" typescriptSource="$directory/typescript-source" installed="" npmBin="" \
+		cycleLedgerSource="$directory/cycle-ledger-source" prettierFixtures="$directory/prettier-fixtures" \
 		bash -c 'set -euo pipefail; begin() { :; }; source "$0"' "$directory/block.sh" || { echo "FAIL: the writer block in $1 failed"; return 1; }
 	[ -r "$directory/prefix/environment.sh" ] || { echo "FAIL: the writer block in $1 wrote no environment.sh"; return 1; }
 }
@@ -84,6 +91,9 @@ expect "(b) with no TMPDIR, env.sh's /tmp/adamic-gate stands" /tmp/adamic-gate "
 expect "(f) the shell survives sourcing it twice under set -euo pipefail" survived \
 	"$(observe "$produced" 'source "$0"; echo survived' TMPDIR=/tmp/job-own)"
 expect "(g) no helper variable is left behind" "" "$(observe "$produced" 'compgen -v blockEnvironment || true')"
+expect "(u) it exports the cycle ledger's TypeScript and Prettier's fixtures, the prefix's" \
+	"$real/cycle-ledger-source $real/prettier-fixtures" \
+	"$(observe "$produced" 'printf "%s %s" "$ADAMIC_CYCLE_LEDGER_ROOT" "$ADAMIC_CSS_FIXTURES"')"
 
 # The mutant: a copy of environment.sh with the restore line deleted, its block produced in its own directory. An edit
 # that changes nothing fails loudly, so a mutant that no longer applies can't pass as red.
@@ -347,9 +357,120 @@ mutantFails() {
 oneCommitWritesCommits() { sed 's/^if len(served) > 1:$/if served:/'; }
 alsoDropped() { grep -vF '"${alsoCommits[$alsoIndex]}"'; }
 alsoUnproved() { awk '{ print } $0 == "offlineLoad() {" { print "\tcase \"$stepName\" in also-*) return 0 ;; esac" }'; }
+generatedInPlace() { sed 's#(cd "$staged" \&\& node#(cd "$typescriptSource" \&\& node#'; }
+sparseDropped() { grep -vF 'config core.sparseCheckout true'; }
+
+# gitStandIn: git with no configuration of the machine's, and an identity and clock of its own.
+gitStandIn() {
+	env -i PATH="$PATH" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_AUTHOR_NAME=test \
+		GIT_AUTHOR_EMAIL=test@example.invalid GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid \
+		GIT_AUTHOR_DATE=2000-01-01T00:00:00Z GIT_COMMITTER_DATE=2000-01-01T00:00:00Z git "$@"
+}
+
+# inputsRepository <directory> <file>...: a repository at <directory> holding each file, committed, and its commit.
+inputsRepository() {
+	local directory=$1 file
+	shift
+	mkdir -p "$directory"
+	gitStandIn init -q "$directory"
+	for file in "$@"; do
+		mkdir -p "$directory/$(dirname "$file")"
+		printf '%s\n' "$file" > "$directory/$file"
+	done
+	gitStandIn -C "$directory" add -A
+	gitStandIn -C "$directory" commit -q -m inputs
+	gitStandIn -C "$directory" rev-parse HEAD
+}
+
+# pinnedCheckout <name> <file> <line>: a stand-in checkout under $work/inputs/checkouts holding file with the one line,
+# as the pin's reader reads it, and its path.
+pinnedCheckout() {
+	local directory="$work/inputs/checkouts/$1"
+	mkdir -p "$directory/$(dirname "$2")"
+	printf '%s\n' "$3" > "$directory/$2"
+	printf '%s\n' "$directory"
+}
+
+typescriptStandIn="$work/inputs/typescript-source"
+typescriptPin=$(inputsRepository "$typescriptStandIn" scripts/processDiagnosticMessages.mjs \
+	src/compiler/diagnosticMessages.json src/tsc/tsc.ts)
+ledgerTest=go/compiler/lower/cycle_ledger/ledger_test.go
+ledgerAtPin=$(pinnedCheckout ledger-at-pin "$ledgerTest" \
+	"	if outputError != nil || strings.TrimSpace(string(pin)) != \"$typescriptPin\" {")
+otherPin=0000000000000000000000000000000000000000
+ledgerElsewhere=$(pinnedCheckout ledger-elsewhere "$ledgerTest" \
+	"	if outputError != nil || strings.TrimSpace(string(pin)) != \"$otherPin\" {")
+
+# laidLedger <environment.sh> <directory> <checkout>: what the script's layCycleLedgerSource lays from a copy of the
+# stand-in TypeScript source for the checkout, with a stand-in node that writes the two generated files where it runs:
+# the laid copy's src/compiler, the source's after, and the copy's commit; or the words it refuses with.
+laidLedger() {
+	local script=$1 directory=$2 checkout=$3
+	mkdir -p "$directory/prefix" "$directory/scratch" || return 0
+	definition "$script" layCycleLedgerSource > "$directory/lay.sh" || { echo "FAIL: $script defines no layCycleLedgerSource"; return 0; }
+	cp -a "$typescriptStandIn" "$directory/typescript-source"
+	env -i PATH="$PATH" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 bash -c '
+		set -euo pipefail
+		node() {
+			[ "$1" = scripts/processDiagnosticMessages.mjs ] || return 1
+			: > src/compiler/diagnosticInformationMap.generated.ts
+			: > src/compiler/diagnosticMessages.generated.json
+		}
+		source "$1"
+		log="$2/log" scratch="$2/scratch" checkout=$3 typescriptSource="$2/typescript-source" typescriptCommit=$4
+		cycleLedgerSource="$2/prefix/cycle-ledger-source"
+		layCycleLedgerSource
+		echo "$(ls "$cycleLedgerSource/src/compiler" | tr "\n" " ")| source: $(ls "$typescriptSource/src/compiler" | tr "\n" " ")| $(git -C "$cycleLedgerSource" rev-parse HEAD)"
+	' lay "$directory/lay.sh" "$directory" "$checkout" "$typescriptPin" 2>&1 | tr '\n' ' ' | sed 's/ *$//'
+}
+
+ledgerLaid="diagnosticInformationMap.generated.ts diagnosticMessages.generated.json diagnosticMessages.json | source: diagnosticMessages.json | $typescriptPin"
+ledgerAtThePin() { laidLedger "$1" "$2" "$ledgerAtPin"; }
+expect "(q) the cycle ledger's TypeScript is a copy at the pin with the generated diagnostics, the source left without them" \
+	"$ledgerLaid" "$(ledgerAtThePin "$writer" "$work/ledger-real")"
+expect "(r) a ledger pin other than source.json's refuses" \
+	"block-env: go/compiler/lower/cycle_ledger pins TypeScript at '$otherPin', and adamic/language/source.json at $typescriptPin: the image lays one TypeScript" \
+	"$(laidLedger "$writer" "$work/ledger-elsewhere" "$ledgerElsewhere")"
+
+prettierStandIn="$work/inputs/prettier.git"
+prettierPin=$(inputsRepository "$work/inputs/prettier" tests/format/css/a.css tests/format/scss/a.scss \
+	tests/format/less/a.less tests/format/js/a.js package.json)
+gitStandIn clone -q --bare "$work/inputs/prettier" "$prettierStandIn"
+gitStandIn -C "$prettierStandIn" config uploadpack.allowReachableSHA1InWant true
+corpusFiles=go/tests/helpers/corpus_files/files.go
+prettierAtPin=$(pinnedCheckout prettier-at-pin "$corpusFiles" "const PrettierCommit = \"$prettierPin\"")
+prettierAbsent=$(pinnedCheckout prettier-absent "$corpusFiles" "const PrettierCommit = \"$otherPin\"")
+
+# laidPrettier <environment.sh> <directory> <checkout>: what the script's layPrettierFixtures lays from the stand-in
+# Prettier repository, reached by file:// as a remote is, for the checkout: the laid commit and every file checked out;
+# or the words it refuses with.
+laidPrettier() {
+	local script=$1 directory=$2 checkout=$3
+	mkdir -p "$directory/prefix" "$directory/scratch" || return 0
+	{ definition "$script" layPrettierFixtures && grep -x 'prettierSuites=(.*)' "$script"; } > "$directory/lay.sh" ||
+		{ echo "FAIL: $script defines no layPrettierFixtures or prettierSuites"; return 0; }
+	env -i PATH="$PATH" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 bash -c '
+		set -euo pipefail
+		source "$1"
+		log="$2/log" scratch="$2/scratch" checkout=$3 prettierRepository="file://$4"
+		prettierFixtures="$2/prefix/prettier-fixtures"
+		layPrettierFixtures
+		echo "$(git -C "$prettierFixtures" rev-parse HEAD) | $(cd "$prettierFixtures" && find . -path ./.git -prune -o -type f -print | LC_ALL=C sort | tr "\n" " ")"
+	' lay "$directory/lay.sh" "$directory" "$checkout" "$prettierStandIn" 2>&1 | tr '\n' ' ' | sed 's/ *$//'
+}
+
+prettierLaid="$prettierPin | ./tests/format/css/a.css ./tests/format/less/a.less ./tests/format/scss/a.scss"
+prettierAtThePin() { laidPrettier "$1" "$2" "$prettierAtPin"; }
+expect "(s) Prettier's fixtures are fetched at the pin, sparse to the three suites" "$prettierLaid" \
+	"$(prettierAtThePin "$writer" "$work/prettier-real")"
+expect "(t) a pin the repository doesn't hold refuses" \
+	"block-env: fetching $otherPin from file://$prettierStandIn failed" \
+	"$(laidPrettier "$writer" "$work/prettier-absent" "$prettierAbsent")"
 
 mutantFails one-commit-writes-commits "(h)" same oneCommitForm oneCommitWritesCommits
 mutantFails also-dropped "(i)" "$primaryCommit $alsoCommit" servedCommits alsoDropped
 mutantFails also-unproved "(n)" "also also/libraries/cohere also/libraries/cohere/TypeScript/tools also/libraries/cohere/TypeScript/tsc" alsoLoadedOffline alsoUnproved
+mutantFails generated-in-place "(q)" "$ledgerLaid" ledgerAtThePin generatedInPlace
+mutantFails sparse-dropped "(s)" "$prettierLaid" prettierAtThePin sparseDropped
 
 [ "$failures" = 0 ] && echo "environment-writer: all checks passed" || { echo "environment-writer: $failures failed"; exit 1; }

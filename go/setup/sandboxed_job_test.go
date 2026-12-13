@@ -142,6 +142,84 @@ printf 'cache=%s\ncopy=%s\n' "$ADAMIC_BUILD_CACHE_DIR" "$ADAMIC_TYPESCRIPT_SOURC
 	}
 }
 
+// sandboxed_gate_inputs leaves the image's cycle ledger TypeScript and Prettier fixtures where the image lays them,
+// since go/compiler/toolchain's git reads them in place, and names the ledger's output a file in the job's scratch,
+// since its test writes one and the image is read-only; a named output stays, and with no ledger named it names
+// nothing, so its test skips as before. Mutants: the output left unnamed (red on the output); an output named over the
+// caller's (red on the kept one).
+func TestSandboxedGateInputsNamesTheLedgersOutputInTheJobsScratch(test *testing.T) {
+	test.Parallel()
+	script, absolutePathError := filepath.Abs("sandboxed-job.sh")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	directory := test.TempDir()
+	tree, scratch := filepath.Join(directory, "tree"), filepath.Join(directory, "scratch")
+	ledger := filepath.Join(directory, "image", "cycle-ledger-source")
+	fixtures := filepath.Join(directory, "image", "prettier-fixtures")
+	for _, made := range []string{tree, ledger, fixtures} {
+		if createDirectoryError := os.MkdirAll(made, 0o755); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
+		}
+	}
+	sourced := `. "$SANDBOXED_JOB_SCRIPT" || exit 1
+sandboxed_gate_inputs || exit 1
+printf 'ledger=%s\nfixtures=%s\noutput=%s\n' "${ADAMIC_CYCLE_LEDGER_ROOT-}" "${ADAMIC_CSS_FIXTURES-}" \
+	"${ADAMIC_CYCLE_LEDGER_OUTPUT-}"
+`
+	run := func(variables ...string) map[string]string {
+		test.Helper()
+		command := toolchain.Command("bash", "-c", sourced)
+		if command.Err != nil {
+			test.Fatal(command.Err)
+		}
+		command.Dir = tree
+		environment := command.Env
+		if environment == nil {
+			environment = os.Environ()
+		}
+		kept := make([]string, 0, len(environment))
+		for _, variable := range environment {
+			name, _, _ := strings.Cut(variable, "=")
+			if !strings.HasPrefix(name, "ADAMIC_CYCLE_LEDGER_") && name != "ADAMIC_CSS_FIXTURES" &&
+				name != "LOOM_JOB_SCRATCH" && name != "TMPDIR" {
+				kept = append(kept, variable)
+			}
+		}
+		kept = append(kept, "SANDBOXED_JOB_SCRIPT="+script, "TMPDIR="+filepath.Join(directory, "tmp"),
+			"LOOM_JOB_SCRATCH="+scratch)
+		command.Env = append(kept, variables...)
+		output, combinedOutputError := command.CombinedOutput()
+		if combinedOutputError != nil {
+			test.Fatalf("bash: %v\n%s", combinedOutputError, output)
+		}
+		said := map[string]string{}
+		for _, line := range strings.Split(string(output), "\n") {
+			if key, value, isPair := strings.Cut(line, "="); isPair {
+				said[key] = value
+			}
+		}
+		return said
+	}
+	named := run("ADAMIC_CYCLE_LEDGER_ROOT="+ledger, "ADAMIC_CSS_FIXTURES="+fixtures)
+	for key, want := range map[string]string{
+		"ledger":   ledger,
+		"fixtures": fixtures,
+		"output":   filepath.Join(scratch, "cycle-ledger.json"),
+	} {
+		if named[key] != want {
+			test.Errorf("the %s is %q, want %q", key, named[key], want)
+		}
+	}
+	own := filepath.Join(directory, "own.json")
+	if kept := run("ADAMIC_CYCLE_LEDGER_ROOT="+ledger, "ADAMIC_CYCLE_LEDGER_OUTPUT="+own); kept["output"] != own {
+		test.Errorf("the caller's output became %q, want it kept at %q", kept["output"], own)
+	}
+	if unnamed := run(); unnamed["ledger"] != "" || unnamed["fixtures"] != "" || unnamed["output"] != "" {
+		test.Errorf("with no gate input named, sandboxed_gate_inputs named %v, want nothing", unnamed)
+	}
+}
+
 // sandboxed-job.sh puts Go's work directory (`$WORK`, where every action of a build writes its scratch files) under
 // LOOM_JOB_SCRATCH where the runner names one. go makes it under `GOTMPDIR`, else `TMPDIR`, and a house box's `TMPDIR`
 // is a 16 GB /tmp held in memory, which a port's Go oracle builds filled while the job's scratch on the data disk sat

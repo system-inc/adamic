@@ -188,6 +188,103 @@ func TestAToolsEnvironmentIsWhatTheKeyReadsAndNothingElse(test *testing.T) {
 	}
 }
 
+// git's ownership check is lifted only for the image's own checkouts: a gate input naming a clean absolute path under
+// the image's prefix, to a directory no one may write, named with its links resolved. A writable one, one outside the
+// prefix, one spelled with `..`, a link under the prefix to a tree elsewhere, a file and one missing are left to git's
+// check, and one named twice is named once. Mutants: the write bit unread (the writable checkout is trusted); the
+// prefix unread (the one outside is); the path's spelling unread (the one through `..` is); the link unresolved (the
+// link to the tree elsewhere is).
+func TestGitTrustsOnlyTheImagesReadOnlyCheckouts(test *testing.T) {
+	test.Parallel()
+	prefix := test.TempDir() + string(filepath.Separator)
+	elsewhere := test.TempDir()
+	laid := func(directory string, mode os.FileMode) string {
+		test.Helper()
+		if createDirectoryError := os.MkdirAll(directory, 0o755); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
+		}
+		if changeModeError := os.Chmod(directory, mode); changeModeError != nil {
+			test.Fatal(changeModeError)
+		}
+		return directory
+	}
+	readOnly := laid(filepath.Join(prefix, "typescript-source"), 0o555)
+	writable := laid(filepath.Join(prefix, "cycle-ledger-source"), 0o755)
+	outside := laid(filepath.Join(elsewhere, "prettier-fixtures"), 0o555)
+	linked := filepath.Join(prefix, "linked")
+	if linkError := os.Symlink(outside, linked); linkError != nil {
+		test.Fatal(linkError)
+	}
+	// git names a repository by its path with its links resolved, as a temporary directory under a linked /var has.
+	trusted, resolveError := filepath.EvalSymlinks(readOnly)
+	if resolveError != nil {
+		test.Fatal(resolveError)
+	}
+	file := filepath.Join(prefix, "file")
+	if writeError := os.WriteFile(file, []byte("x\n"), 0o444); writeError != nil {
+		test.Fatal(writeError)
+	}
+	for _, each := range []struct {
+		name   string
+		inputs map[string]string
+		want   []string
+	}{
+		{
+			"a read-only checkout under the prefix",
+			map[string]string{"ADAMIC_TYPESCRIPT_SOURCE": readOnly},
+			[]string{trusted},
+		},
+		{"a writable one", map[string]string{"ADAMIC_CYCLE_LEDGER_ROOT": writable}, nil},
+		{"one outside the prefix", map[string]string{"ADAMIC_CSS_FIXTURES": outside}, nil},
+		{"one spelled through ..", map[string]string{
+			"ADAMIC_CSS_FIXTURES": filepath.Join(prefix, "x") + string(filepath.Separator) + ".." +
+				string(filepath.Separator) + "typescript-source",
+		}, nil},
+		{"a file", map[string]string{"ADAMIC_CSS_FIXTURES": file}, nil},
+		{"one missing", map[string]string{"ADAMIC_CSS_FIXTURES": filepath.Join(prefix, "missing")}, nil},
+		{"a relative one", map[string]string{"ADAMIC_CSS_FIXTURES": "typescript-source"}, nil},
+		{"one named twice", map[string]string{
+			"ADAMIC_TYPESCRIPT_SOURCE": readOnly,
+			"ADAMIC_CYCLE_LEDGER_ROOT": readOnly,
+		}, []string{trusted}},
+		{"a link under the prefix to a tree elsewhere", map[string]string{"ADAMIC_CSS_FIXTURES": linked}, nil},
+		{"another variable", map[string]string{"ADAMIC_JUNK": readOnly}, nil},
+	} {
+		got := imageCheckouts(prefix, func(name string) string { return each.inputs[name] })
+		if !slices.Equal(got, each.want) {
+			test.Errorf("%s: trusted %q, want %q", each.name, got, each.want)
+		}
+	}
+}
+
+// git's configuration numbers its settings, the home's two files first and then a safe.directory for each of the
+// image's checkouts, and with none it is the two alone. Mutant: the count left at the home's two (git reads no
+// safe.directory).
+func TestGitConfigurationNumbersEachSetting(test *testing.T) {
+	test.Parallel()
+	checkout := imagePrefix + "typescript-source"
+	git := values(gitConfiguration([]string{checkout}))
+	for name, want := range map[string]string{
+		"GIT_CONFIG_GLOBAL":   os.DevNull,
+		"GIT_CONFIG_NOSYSTEM": "1",
+		"GIT_CONFIG_COUNT":    "3",
+		"GIT_CONFIG_KEY_0":    "core.excludesFile",
+		"GIT_CONFIG_VALUE_0":  os.DevNull,
+		"GIT_CONFIG_KEY_1":    "core.attributesFile",
+		"GIT_CONFIG_VALUE_1":  os.DevNull,
+		"GIT_CONFIG_KEY_2":    "safe.directory",
+		"GIT_CONFIG_VALUE_2":  checkout,
+		"LC_ALL":              "C",
+	} {
+		if git[name] != want {
+			test.Errorf("git's %s = %q, want %q", name, git[name], want)
+		}
+	}
+	if none := values(gitConfiguration(nil)); none["GIT_CONFIG_COUNT"] != "2" || none["GIT_CONFIG_KEY_2"] != "" {
+		test.Errorf("with no checkout, git's configuration is %v, want the home's two files alone", none)
+	}
+}
+
 // A command run in another directory (CommandIn, GitCommandIn) is told it stands there, as exec.Cmd tells one with no
 // Env of its own: its PWD is the directory, however the caller's PWD reads, and a relative directory is made absolute.
 // Mutant: in setting Dir alone (the tool reads the caller's PWD).

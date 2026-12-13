@@ -95,7 +95,9 @@
 // their core.autocrlf, filters and aliases change what git answers), core.excludesFile and core.attributesFile to
 // /dev/null (both default under the home even with no global configuration), and LC_ALL=C. No `HOME`: git reads nothing
 // there it needs, and without it there is nothing of the home for it to read. A git answer then depends on the
-// repository alone.
+// repository alone. Beside them it names safe.directory for each of the image's own checkouts the caller's gate inputs
+// name (imageCheckouts), so git reads a checkout root laid read-only in the image in place, though a job runs as its
+// own user and git refuses a repository another user owns.
 //
 // Either takes extra settings, appended last so they win, for a caller whose request names its own environment: a
 // product's request keys every one of those itself.
@@ -182,11 +184,17 @@ const gocacheSettings = "ADAMIC_GOCACHE_"
 // fixed are the settings Environment gives every tool, whatever the caller had.
 var fixed = []string{"GOENV=off", "ZERO_AR_DATE=1"}
 
-// gitFixed are the settings GitEnvironment gives git, whatever the caller had: no configuration but the repository's
-// own.
-var gitFixed = []string{"GIT_CONFIG_GLOBAL=" + os.DevNull, "GIT_CONFIG_NOSYSTEM=1",
-	"GIT_CONFIG_COUNT=2", "GIT_CONFIG_KEY_0=core.excludesFile", "GIT_CONFIG_VALUE_0=" + os.DevNull,
-	"GIT_CONFIG_KEY_1=core.attributesFile", "GIT_CONFIG_VALUE_1=" + os.DevNull, "LC_ALL=C"}
+// gitSettings are the settings GitEnvironment gives git's configuration through its environment, whatever the caller
+// had, each a name and its value: the home's ignore and attribute files out of reach.
+var gitSettings = [][2]string{{"core.excludesFile", os.DevNull}, {"core.attributesFile", os.DevNull}}
+
+// imagePrefix is where the image's writer, go/progress/block_report/environment.sh, lays its trees on a box: root's
+// own, and read-only.
+const imagePrefix = "/opt/adamic-block/"
+
+// imageCheckoutVariables name the gate inputs the image lays as checkouts a test's git reads: the TypeScript source,
+// the cycle ledger's TypeScript and Prettier's fixtures.
+var imageCheckoutVariables = []string{"ADAMIC_TYPESCRIPT_SOURCE", "ADAMIC_CYCLE_LEDGER_ROOT", "ADAMIC_CSS_FIXTURES"}
 
 // Sandboxed is whether this process runs in a sandbox (ADAMIC_SANDBOX=1), where every tool and location must be
 // declared: nothing falls back to `PATH` or the home directory.
@@ -339,8 +347,63 @@ func GitEnvironment(extra ...string) []string {
 			environment = append(environment, name+"="+value)
 		}
 	}
-	environment = append(environment, gitFixed...)
+	environment = append(environment, gitConfiguration(imageCheckouts(imagePrefix, os.Getenv))...)
 	return append(environment, extra...)
+}
+
+// gitConfiguration is git's configuration as GitEnvironment gives it: no global or system configuration, gitSettings
+// as numbered keys, then a safe.directory for each of checkouts, and LC_ALL=C.
+func gitConfiguration(checkouts []string) []string {
+	settings := slices.Clone(gitSettings)
+	for _, checkout := range checkouts {
+		settings = append(settings, [2]string{"safe.directory", checkout})
+	}
+	configuration := []string{
+		"GIT_CONFIG_GLOBAL=" + os.DevNull,
+		"GIT_CONFIG_NOSYSTEM=1",
+		fmt.Sprintf("GIT_CONFIG_COUNT=%d", len(settings)),
+	}
+	for index, setting := range settings {
+		configuration = append(
+			configuration,
+			fmt.Sprintf("GIT_CONFIG_KEY_%d=%s", index, setting[0]),
+			fmt.Sprintf("GIT_CONFIG_VALUE_%d=%s", index, setting[1]),
+		)
+	}
+	return append(configuration, "LC_ALL=C")
+}
+
+// imageCheckouts are the exact paths of the image's checkouts that the gate inputs, read through lookup, name and git
+// may read though root owns them: each a clean absolute path under prefix, the image's, to a directory no one may
+// write, as the image's writer leaves every tree it lays. Each is named with its links resolved, since git compares
+// safe.directory with the repository's path as it resolves it (go/command/steward/safe_directory), and the resolved
+// path must lie under the resolved prefix too, so a link under the prefix to a tree elsewhere names nothing. A path
+// anywhere else, one with a write bit, or one that isn't a directory names nothing, since git's ownership check is
+// lifted only for a tree no job could have written.
+func imageCheckouts(prefix string, lookup func(string) string) []string {
+	resolvedPrefix, prefixError := filepath.EvalSymlinks(strings.TrimSuffix(prefix, "/"))
+	if prefixError != nil {
+		return nil
+	}
+	resolvedPrefix += "/"
+	var checkouts []string
+	for _, name := range imageCheckoutVariables {
+		checkout := lookup(name)
+		if checkout == "" || !filepath.IsAbs(checkout) || filepath.Clean(checkout) != checkout ||
+			!strings.HasPrefix(checkout, prefix) {
+			continue
+		}
+		resolved, resolveError := filepath.EvalSymlinks(checkout)
+		if resolveError != nil || !strings.HasPrefix(resolved, resolvedPrefix) || slices.Contains(checkouts, resolved) {
+			continue
+		}
+		information, statError := os.Stat(resolved)
+		if statError != nil || !information.IsDir() || information.Mode().Perm()&0o222 != 0 {
+			continue
+		}
+		checkouts = append(checkouts, resolved)
+	}
+	return checkouts
 }
 
 // searchPath is the caller's `PATH` with the tools directory's places first, each once.
