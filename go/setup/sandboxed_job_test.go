@@ -707,8 +707,8 @@ if sandboxed_products ./app; then echo "settled=ok"; fi
 // in a temporary tree beside a stand-in go whose runs write down their package, whether another run was going as
 // they began, and two lines with a pause between. a, b and c are one wave, c with two tests, and d waits on b. Where
 // the case names packages together, each of their runs waits up to ten seconds for all of them to have begun, so a
-// run left alone says so. A failing package stops the settle with no wave after it begun and is named, every one of them
-// when several fail, and a run that fails starts none after it in its wave. The tree's record orders a wave, the
+// run left alone says so. A failing package stops the settle with no wave after it begun and is named, every one of
+// them when several fail, and a run that fails starts none after it in its wave. The tree's record orders a wave, the
 // cache's overlays it where it was measured later, a package neither names starts first, most tests first as with no
 // record at all, and the settle writes what it measured to the cache and to the file `SANDBOXED_PRODUCTS_TIMES` names.
 //
