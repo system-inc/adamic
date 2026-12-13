@@ -12,7 +12,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"syscall"
 
 	"github.com/system-inc/steward-go/source/report"
 	"github.com/system-inc/steward-go/source/steward"
@@ -68,12 +67,15 @@ const (
 // the value Golem's /etc/sysctl.d/60-loom-tsan.conf sets, read on Golem in J-9f8709w.
 const layoutBitsMost = 28
 
-// The least free room a box's temporary directory holds for the suite's scratch: the tree copied with its
-// submodules, the image's TypeScript source copied, npm's installs, the products and Go's build cache, which a cold
-// run on a rented machine measured in J-w9bhr8z, with room for the go test run beside them. A warm run on Cloud, its
-// caches in the same scratch, ran past a 500,000-inode project quota.
+// The least free room a box's temporary directory holds for the suite's scratch, a floor from the parts of a cold
+// run measured on Home in J-w9bhr8z: the tree copied with its submodules and npm's installs, 124,000 inodes; the
+// image's TypeScript source copied, 84,000; and the products and Go's build cache of 3 of the suite's packages,
+// 37,000 inodes and 27 GB. A box below it surely can't run a cold suite; one above it may still run out, since the
+// whole suite's products weren't measured, until a whole run's figure, which the Tests step says on every run
+// (scratchUse), tightens it. A fresh scratch holds about 500,000 inodes, a project quota a warm run on Cloud, its
+// caches in the same scratch, ran past.
 const (
-	inodesFloor = 400_000
+	inodesFloor = 300_000
 	bytesFloor  = 60 << 30
 )
 
@@ -316,26 +318,27 @@ func kernelDefault(stepContext *steward.Context, probes boxProbes) (int, string,
 // below its floor a gap naming what to free. A filesystem that counts no inodes, as btrfs doesn't, has no inode floor
 // to meet, and one that can't be read is said on the step's output and is no gap, since the suite may still run there.
 func headroomGaps(stepContext *steward.Context, probes boxProbes) []string {
-	var filesystem syscall.Statfs_t
-	if statError := syscall.Statfs(probes.scratch, &filesystem); statError != nil {
-		boxSaid(stepContext, "headroom: %s can't be read: %v", probes.scratch, statError)
+	room, roomError := freeRoomOf(probes.scratch)
+	if roomError != nil {
+		boxSaid(stepContext, "headroom: %s can't be read: %v", probes.scratch, roomError)
 		return nil
 	}
-	// A block's size is an int64 on linux and a uint32 on darwin, and never negative.
-	freeBytes := filesystem.Bavail * uint64(filesystem.Bsize)
 	gaps := []string{}
-	if filesystem.Files == 0 {
+	if !room.counted {
 		boxSaid(stepContext, "headroom: %s's filesystem counts no inodes, so none run out", probes.scratch)
-	} else if filesystem.Ffree < probes.inodesFloor {
-		gaps = append(gaps, fmt.Sprintf("%s holds %d free inodes, fewer than the %d the suite's scratch takes: "+
-			"free them, or raise the box's quota", probes.scratch, filesystem.Ffree, probes.inodesFloor))
+	} else if room.inodes < probes.inodesFloor {
+		gaps = append(gaps, fmt.Sprintf("%s, on %s, holds %d free inodes, fewer than the %d a cold suite's scratch "+
+			"takes at least: free them, or raise the box's quota", probes.scratch, mountOf(probes.scratch),
+			room.inodes, probes.inodesFloor))
 	}
-	if freeBytes < probes.bytesFloor {
-		gaps = append(gaps, fmt.Sprintf("%s holds %s free, less than the %s the suite's scratch takes: free them, "+
-			"or raise the box's quota", probes.scratch, gibibytes(freeBytes), gibibytes(probes.bytesFloor)))
+	if room.bytes < probes.bytesFloor {
+		gaps = append(gaps, fmt.Sprintf("%s, on %s, holds %s free, less than the %s a cold suite's scratch takes at "+
+			"least: free them, or raise the box's quota", probes.scratch, mountOf(probes.scratch),
+			gibibytes(room.bytes), gibibytes(probes.bytesFloor)))
 	}
-	boxSaid(stepContext, "headroom: %s holds %d free inodes and %s free, its floors %d and %s", probes.scratch,
-		filesystem.Ffree, gibibytes(freeBytes), probes.inodesFloor, gibibytes(probes.bytesFloor))
+	boxSaid(stepContext, "headroom: %s, on %s, holds %d free inodes and %s free, its floors %d and %s",
+		probes.scratch, mountOf(probes.scratch), room.inodes, gibibytes(room.bytes), probes.inodesFloor,
+		gibibytes(probes.bytesFloor))
 	return gaps
 }
 

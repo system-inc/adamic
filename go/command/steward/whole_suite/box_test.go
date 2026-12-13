@@ -197,7 +197,8 @@ func TestBoxStepHoldsALayoutThreadSanitizerRefuses(test *testing.T) {
 // setting it, the kernel's built-in default is read from its build configuration; and the kernel's own value, when
 // it reads, comes before both. Each run is on a box with no image, so it runs no tool, and its hold counts the
 // image's gap beside the layout's. Mutants: the highest setting taken (the first row holds 32); a later directory's
-// file read over /etc's (the first row holds 40); the files read before the kernel's own value (the last row holds).
+// file read over /etc's (the first row holds 40); the kernel's default matched by its prefix (the default rows read
+// _MIN's 28, and the one above isn't held); the files read before the kernel's own value (the last row holds).
 func TestBoxStepReadsTheLayoutFromEachSourceInTurn(test *testing.T) {
 	test.Parallel()
 	fixture := newSuiteFixture(test)
@@ -218,10 +219,16 @@ func TestBoxStepReadsTheLayoutFromEachSourceInTurn(test *testing.T) {
 		{"the drop-ins", dropIns, false, "1 gap:", "etc/60-shadow.conf, at most 28"},
 		{"sysctl.conf last", map[string]string{"sysctl.conf": "vm.mmap_rnd_bits=32\n"}, false, "2 gaps:",
 			"sysctl.conf, above the 28"},
-		{"the kernel's default", map[string]string{
-			"osrelease":              "6.8.0-test\n",
-			"boot/config-6.8.0-test": "CONFIG_ARCH_MMAP_RND_BITS_MIN=28\nCONFIG_ARCH_MMAP_RND_BITS=32\n",
+		{"the kernel's default above", map[string]string{
+			"osrelease": "6.8.0-test\n",
+			"boot/config-6.8.0-test": "CONFIG_ARCH_MMAP_RND_BITS_MIN=28\nCONFIG_ARCH_MMAP_RND_BITS=32\n" +
+				"CONFIG_ARCH_MMAP_RND_BITS_MAX=32\n",
 		}, false, "2 gaps:", "boot/config-6.8.0-test's CONFIG_ARCH_MMAP_RND_BITS, the kernel's default, above"},
+		{"the kernel's default within", map[string]string{
+			"osrelease": "6.8.0-test\n",
+			"boot/config-6.8.0-test": "CONFIG_ARCH_MMAP_RND_BITS_MIN=28\nCONFIG_ARCH_MMAP_RND_BITS=28\n" +
+				"CONFIG_ARCH_MMAP_RND_BITS_MAX=32\n",
+		}, false, "1 gap:", "boot/config-6.8.0-test's CONFIG_ARCH_MMAP_RND_BITS, the kernel's default, at most 28"},
 		{"the kernel's own value", map[string]string{"sysctl.conf": "vm.mmap_rnd_bits=32\n"}, true, "1 gap:",
 			"mmap_rnd_bits, at most 28"},
 	} {
@@ -251,7 +258,7 @@ func TestBoxStepHoldsABoxShortOfRoom(test *testing.T) {
 		merge := fixture.made.Commit(map[string]string{judgedPath: "merge\n"})
 		probes := withoutRoom(goodProbes(test))
 		run := verifyBox(fixture, fixture.block, probes, report.RunEventLand, merge, tools)
-		heldNaming(test, run, "2 gaps:", probes.scratch+" holds ", "free inodes, fewer than", "free, less than")
+		heldNaming(test, run, "2 gaps:", probes.scratch+", on ", "free inodes, fewer than", "free, less than")
 	})
 }
 

@@ -127,6 +127,14 @@ func Tests(block string) func(stepContext *steward.Context) error {
 				scratchError))
 		}
 		defer removeScratch(stepContext, TestsName, scratchPrefix, scratch)
+		// What the whole run takes of the scratch's filesystem, said before the scratch is removed, since the defer
+		// runs before removeScratch's.
+		if use, useError := watchScratch(scratch); useError != nil {
+			// Ignored: a log that can't be written loses only what a person reads.
+			fmt.Fprintf(stepContext.StandardOutput, "%s: the scratch's room can't be read: %v\n", TestsName, useError)
+		} else {
+			defer use.say(stepContext, TestsName)
+		}
 		tree := filepath.Join(scratch, treeName)
 		// Ignored: a log that can't be written loses only what a person reads.
 		fmt.Fprintf(stepContext.StandardOutput, "%s: copying %s and its submodules from the history\n", TestsName,

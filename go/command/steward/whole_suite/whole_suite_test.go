@@ -243,9 +243,9 @@ func stepEndedOf(run gate_fixture.Verified, name string) string {
 
 // A merge whose tests pass passes, its suite run over the candidate's own tree, every submodule in it a repository of
 // its own at the pin the commit above it holds, both levels down, so sandboxed_repositories keeps each as it is, and
-// each package with tests handed to sandboxed_products as `./<path>` from the tree's root. Mutants: the copy stops at
-// the tree's own submodules (nested/deep holds no repository); the packages named by their whole directories, as go
-// list names them (the products don't settle).
+// each package with tests handed to sandboxed_products as `./<path>` from the tree's root, and the run says what it
+// took of the scratch's filesystem. Mutants: the copy stops at the tree's own submodules (nested/deep holds no
+// repository); the packages named by their whole directories, as go list names them (the products don't settle).
 func TestWholeSuitePassesAMergeWithEachSubmoduleAtItsPin(test *testing.T) {
 	test.Parallel()
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
@@ -271,6 +271,10 @@ func TestWholeSuitePassesAMergeWithEachSubmoduleAtItsPin(test *testing.T) {
 		}
 		if !strings.Contains(run.Said(), "Tests: 1 passed, 0 failed, 0 skipped, in 1 packages ok and 0 FAIL") {
 			test.Errorf("the run doesn't say the one test passed\n%s", run.Said())
+		}
+		if !strings.Contains(run.Said(), "Tests: scratch used ") || !strings.Contains(run.Said(), " left, the least "+
+			"left while it ran ") {
+			test.Errorf("the run doesn't say what it took of the scratch's filesystem\n%s", run.Said())
 		}
 	})
 }
