@@ -10,7 +10,10 @@
 //
 // The suite runs in one bash, which sources the box's image (/opt/adamic-block/environment.sh) and the tree's own
 // go/setup/sandboxed-job.sh and runs the recipe, its last command `go test -json`, whose events say each test's end
-// (suiteEvents). The commit judged is the candidate on a Land, Loom's merge, and on a Proof, a pull request's test
+// (suiteEvents). It runs with the gate's variables every other step lays over its tools (suiteVariables): the
+// oracle's result caches off and the WebAssembly System Interface (WASI) and wasmtime lanes on, so the merge gate
+// runs the whole suite the line ran, its lanes' tools the image's, which Box holds a box without. The commit judged
+// is the candidate on a Land, Loom's merge, and on a Proof, a pull request's test
 // merge, and the base itself on a Fill, main's tip. Any other run skips it: Loom's line runs Adamic's tests as units
 // of its own. A Land, a Proof or a Fill with no history laid is refused, never skipped: its verdict is one someone acts
 // on, and a skip would let a merge land on a run whose suite never ran.
@@ -29,6 +32,8 @@ import (
 
 	"github.com/system-inc/steward-go/source/report"
 	"github.com/system-inc/steward-go/source/steward"
+
+	"github.com/system-inc/adamic/go/command/steward/gate"
 )
 
 // TestsName is the step's name.
@@ -67,16 +72,35 @@ const (
 	vetExit         = 94
 )
 
+// OracleWasmtimeVariable turns on the oracle's second WebAssembly engine, wasmtime, in the tests that read it, as
+// Loom's runner set it on each unit whose key named wasmtime.
+const OracleWasmtimeVariable = "ADAMIC_ORACLE_WASMTIME"
+
+// lanesSaid are the variables the suite's script says once the image and sandboxed-job.sh are read, as its go test
+// reads them: the gate's lanes and its uncached oracle, the wasmtime oracle, the WebAssembly System Interface
+// (WASI) sysroot the image names, and the go flags.
+var lanesSaid = []string{
+	"ADAMIC_GATE_UNCACHED",
+	"ADAMIC_TEST_WASI",
+	"ADAMIC_ORACLE_WASI",
+	"ADAMIC_GATE_COHERE",
+	OracleWasmtimeVariable,
+	wasiSysrootVariable,
+	"GOFLAGS",
+}
+
 // suiteScript is the recipe the step runs in bash, handed the tree and the block as $1 and $2. Every stage before the
 // tests writes on standard error, so standard output holds go test's events alone, the file descriptor 3 it is moved
 // to. Each stage that fails ends the script with its own exit, so the step tells the box's gap from the candidate's
 // red (outcomeOf). The packages with tests are named `./<path>` from the tree's root, as sandboxed_products takes
-// them, since go list names each package's directory whole.
+// them, since go list names each package's directory whole. Once the image and sandboxed-job.sh are read it says the
+// lanes the tests run with (lanesSaid), so a run shows them as its go test reads them.
 var suiteScript = fmt.Sprintf(`exec 3>&1 1>&2
 tree=$1 block=$2
 cd -P "$tree" || exit %[1]d
 . "$block/%[2]s" || exit %[1]d
 . go/setup/sandboxed-job.sh || exit %[1]d
+echo "suite:%[7]s"
 sandboxed_repositories || exit %[1]d
 sandboxed_typescript_source || exit %[1]d
 sandboxed_npm adamic/language/api adamic/language/typescript || exit %[1]d
@@ -93,7 +117,7 @@ sandboxed_products $packages || exit %[4]d
 go build ./... || exit %[5]d
 go vet ./... || exit %[6]d
 exec go test -json -timeout 0 $packages >&3 3>&-
-`, environmentExit, environmentScript, listExit, productsExit, buildExit, vetExit)
+`, environmentExit, environmentScript, listExit, productsExit, buildExit, vetExit, variablesSaid(lanesSaid))
 
 // suiteLinesSaid is how many of the last lines the suite's stages said before its tests the step says on its own
 // output as it ends, so a person reading a run that passed sees how its tree was set up.
@@ -189,15 +213,15 @@ func judgedCommit(stepContext *steward.Context) (string, string, error) {
 	return commit, filepath.Join(stepContext.WorkingDirectory, *stepContext.Inputs.History), nil
 }
 
-// runSuite runs suiteScript in one bash over tree, with the run's variables but its temporary directories the
-// scratch's own and no runner's scratch named, so everything the suite writes outside the tree is in the scratch too,
-// and reads its outcome (outcomeOf).
+// runSuite runs suiteScript in one bash over tree, with the run's variables and the suite's own laid over them
+// (suiteVariables) and no runner's scratch named, so everything the suite writes outside the tree is in the scratch
+// too, and reads its outcome (outcomeOf).
 func runSuite(stepContext *steward.Context, commit string, tree string, block string, temporary string) error {
 	events := &suiteEvents{}
 	ran, runError := stepContext.RunTool(steward.Tool{
 		Name:      "bash",
 		Arguments: []string{"-c", suiteScript, "adamic-tests", tree, block},
-		Variables: map[string]string{"TMPDIR": temporary, "GOTMPDIR": temporary},
+		Variables: suiteVariables(temporary),
 		// sandboxed-job.sh puts its caches and its TypeScript copy in the runner's scratch when one is named, which
 		// would outlive the step's; without it they go under `TMPDIR`, inside the step's scratch.
 		Unset:          []string{"LOOM_JOB_SCRATCH"},
@@ -223,6 +247,28 @@ func runSuite(stepContext *steward.Context, commit string, tree string, block st
 		fmt.Fprintf(stepContext.StandardOutput, "%s: %s\n", TestsName, line)
 	}
 	return outcomeOf(stepContext, commit, ran, events)
+}
+
+// suiteVariables are what the suite runs with over the run's own variables: the gate's (gate.Variables), as every
+// other step lays them over its tools, so the WASI lanes run and the oracle's result caches answer no test that never
+// ran, with the gate's go flags; the wasmtime oracle on, since Box holds a box without the wasmtime the tree pins; and
+// the temporary directories the scratch's own. The WASI sysroot is the image's own, which its environment.sh names and
+// Box holds a box without.
+func suiteVariables(temporary string) map[string]string {
+	variables := gate.Variables("")
+	variables[OracleWasmtimeVariable] = "1"
+	variables["TMPDIR"] = temporary
+	variables["GOTMPDIR"] = temporary
+	return variables
+}
+
+// variablesSaid is a shell line's words naming each variable of names with its value, ` <name>=${<name>-}` each.
+func variablesSaid(names []string) string {
+	var said strings.Builder
+	for _, name := range names {
+		said.WriteString(" " + name + "=${" + name + "-}")
+	}
+	return said.String()
 }
 
 // outcomeOf reads how the suite ended: a pass at exit 0; NotNow for the box's gap and for a signal, as a box out of

@@ -25,8 +25,9 @@ const BoxName = "Box"
 // BoxDescription says what the step checks.
 const BoxDescription = "the box a Land, a Proof or a Fill runs on holds what Adamic's suite needs, read in seconds " +
 	"before any other step: the image at the block, a memory layout ThreadSanitizer starts under, room for the " +
-	"suite's scratch, and every module the judged commit's build names in the image's offline cache; a box short of " +
-	"any holds the run not now naming each fix, and every other run skips it, as Tests does"
+	"suite's scratch, the WASI SDK, wasmtime and Node the suite's lanes run with at the judged tree's pins, and " +
+	"every module the judged commit's build names in the image's offline cache; a box short of any holds the run " +
+	"not now naming each fix, and every other run skips it, as Tests does"
 
 // A box short of what the suite needs costs a whole Tests run to find, 40 to 60 minutes, and is never the change's
 // fault: Adamic's first pull request through GitHub's merge queue took five rounds, four of them the box's (a module
@@ -153,11 +154,12 @@ func Box(block string) func(stepContext *steward.Context) error {
 	}
 }
 
-// proveBox reads the box through probes: the image at block, ThreadSanitizer's layout, the scratch's free room, and
-// every module the judged commit names in the image's offline cache. Each probe runs to its end, the modules' only
-// with an image to run in, and each gap is a fix in the one NotNow they all end in. A box with no gap judges: a
-// refusal or a red go list is the run's own. A box with a gap judges nothing, since its next box answers the same
-// commit in seconds, and what the modules probe ended with is said on the step's output instead.
+// proveBox reads the box through probes: the image at block, ThreadSanitizer's layout, the scratch's free room, the
+// lanes' tools, and every module the judged commit names in the image's offline cache. Each probe runs to its end,
+// the lanes' and the modules' only with an image to run in, and each gap is a fix in the one NotNow they all end in.
+// A box with no gap judges: a refusal or a red go list is the run's own. A box with a gap judges nothing, since its
+// next box answers the same commit in seconds, and what the modules probe ended with is said on the step's output
+// instead.
 func proveBox(stepContext *steward.Context, block string, probes boxProbes) error {
 	commit, history, judgedError := judgedCommit(stepContext)
 	if judgedError != nil {
@@ -178,6 +180,7 @@ func proveBox(stepContext *steward.Context, block string, probes boxProbes) erro
 	var ended error
 	if imageError != nil {
 		boxSaid(stepContext, "modules: not read, since go list runs in the image this box lacks")
+		boxSaid(stepContext, "lanes: not read, since the lanes' tools are the image's")
 	} else {
 		modules := readModules(stepContext, commit, history, block)
 		gaps = append(gaps, modules.gaps...)
@@ -358,19 +361,18 @@ func headroomGaps(stepContext *steward.Context, probes boxProbes) []string {
 	return gaps
 }
 
-// modulesRead is how the modules probe ended: gaps of the box's, each module its offline cache lacks or a stage of
-// the box's own that couldn't run; red, go list's failure that is the candidate's own; and ended, a refusal or hold
-// the probe's copy answered, returned as it is.
+// modulesRead is how the probes that read the judged tree ended: gaps of the box's, each lane tool it lacks, each
+// module its offline cache lacks or a stage of the box's own that couldn't run; red, go list's failure that is the
+// candidate's own; and ended, a refusal or hold the probes' copy answered, returned as it is.
 type modulesRead struct {
 	gaps  []string
 	red   *report.Failure
 	ended error
 }
 
-// readModules is the modules probe: commit copied from history into a scratch of the step's own (copyCommit), the
-// scratch removed after whatever it said, and modulesScript run over it. A go list that names a module the offline
-// cache lacks is a gap naming each; any other failure of go list is the candidate's, since the Tests step would meet
-// it too.
+// readModules is the probes that read the judged tree: commit copied from history into a scratch of the step's own
+// (copyCommit), the scratch removed after whatever they said, then the lanes probe (readLanes) and the modules probe
+// (listModules) run over it, every gap of both kept.
 func readModules(stepContext *steward.Context, commit string, history string, block string) modulesRead {
 	scratch, scratchError := os.MkdirTemp("", boxScratchPrefix)
 	if scratchError != nil {
@@ -387,6 +389,22 @@ func readModules(stepContext *steward.Context, commit string, history string, bl
 		return modulesRead{gaps: []string{fmt.Sprintf("this box can't make go list's temporary directory: %v",
 			makeError)}}
 	}
+	laneGaps := readLanes(stepContext, tree, block)
+	listed := listModules(stepContext, commit, tree, block, temporary)
+	listed.gaps = append(laneGaps, listed.gaps...)
+	return listed
+}
+
+// listModules is the modules probe: modulesScript run over tree, commit's copy, go list's temporary directory
+// temporary. A go list that names a module the offline cache lacks is a gap naming each; any other failure of go list
+// is the candidate's, since the Tests step would meet it too.
+func listModules(
+	stepContext *steward.Context,
+	commit string,
+	tree string,
+	block string,
+	temporary string,
+) modulesRead {
 	cohere := ""
 	for _, directory := range cohere_check.SourceDirectories {
 		module := filepath.Join(tree, filepath.FromSlash(directory), "go.mod")

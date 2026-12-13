@@ -80,11 +80,15 @@ func shapeSource(sides string) string {
 	return "package shape\n\n// Sides is how many sides a square has.\nfunc Sides() int { return " + sides + " }\n"
 }
 
+// setupPins is the fixture's go/setup/setup.sh: the lane tools' pins, as the tree's own spells them.
+const setupPins = " wasiVersion=27\n wasmtimeVersion=38.0.3\nnodeVersion=v24.19.0\n"
+
 // baseTree is the fixture's base, but for its submodule.
 func baseTree() map[string]string {
 	return map[string]string{
 		"go.mod":                    "module standin\n\ngo 1.22\n",
 		"go/setup/sandboxed-job.sh": sandboxedJobStandIn,
+		setupScript:                 setupPins,
 		judgedPath:                  "base\n",
 		"library/shape.go":          shapeSource("4"),
 		"library/shape_test.go":     passingTests,
@@ -119,16 +123,55 @@ func newSuiteFixture(test *testing.T) suiteFixture {
 	if makeError := os.Mkdir(block, 0o755); makeError != nil {
 		test.Fatal(makeError)
 	}
-	environment := "export WHOLE_SUITE_IMAGE=fixture\n"
-	if writeError := os.WriteFile(filepath.Join(block, environmentScript), []byte(environment),
-		0o644); writeError != nil {
-		test.Fatal(writeError)
-	}
+	layLaneTools(test, block, laneTools{sdk: "27.0", wasmtime: "38.0.3", node: "v24.19.0"})
 	return suiteFixture{
 		made:  made,
 		base:  base,
 		pins:  map[string]string{innerPath: innerPin, deepPath: deepPin},
 		block: block,
+	}
+}
+
+// laneTools are the lane tools a fixture's image holds, each "" for one it lacks: the WASI SDK's release, which lays
+// its sysroot, and the versions wasmtime and node say.
+type laneTools struct {
+	sdk      string
+	wasmtime string
+	node     string
+}
+
+// layLaneTools writes block's environment.sh and the lane tools it names: a WASI SDK whose VERSION file says the
+// release, with its sysroot exported as WASI_SYSROOT, and wasmtime and node stand-ins first on its PATH that say
+// their versions. With no SDK it unsets WASI_SYSROOT, so the box's own never stands in. The paths are the block's own,
+// found from the script's place, so a recorded run names none of them.
+func layLaneTools(test *testing.T, block string, tools laneTools) {
+	test.Helper()
+	environment := "export WHOLE_SUITE_IMAGE=fixture\n" +
+		"block=$(cd \"$(dirname \"${BASH_SOURCE[0]}\")\" && pwd)\n" +
+		"export PATH=\"$block/bin:$PATH\"\n"
+	files := map[string]string{}
+	if tools.sdk != "" {
+		environment += "export " + wasiSysrootVariable + "=\"$block/wasi-sdk/share/wasi-sysroot\"\n"
+		files["wasi-sdk/VERSION"] = tools.sdk + "\nwasi-libc: standin\n"
+		files["wasi-sdk/share/wasi-sysroot/lib/.kept"] = ""
+	} else {
+		environment += "unset " + wasiSysrootVariable + "\n"
+	}
+	if tools.wasmtime != "" {
+		files["bin/wasmtime"] = "#!/bin/sh\necho 'wasmtime " + tools.wasmtime + " (standin)'\n"
+	}
+	if tools.node != "" {
+		files["bin/node"] = "#!/bin/sh\necho '" + tools.node + "'\n"
+	}
+	files[environmentScript] = environment
+	for name, content := range files {
+		path := filepath.Join(block, filepath.FromSlash(name))
+		if makeError := os.MkdirAll(filepath.Dir(path), 0o755); makeError != nil {
+			test.Fatal(makeError)
+		}
+		if writeError := os.WriteFile(path, []byte(content), 0o755); writeError != nil {
+			test.Fatal(writeError)
+		}
 	}
 }
 
@@ -271,6 +314,13 @@ func TestWholeSuitePassesAMergeWithEachSubmoduleAtItsPin(test *testing.T) {
 		}
 		if !strings.Contains(run.Said(), "Tests: 1 passed, 0 failed, 0 skipped, in 1 packages ok and 0 FAIL") {
 			test.Errorf("the run doesn't say the one test passed\n%s", run.Said())
+		}
+		lanes := "Tests: suite: ADAMIC_GATE_UNCACHED=1 ADAMIC_TEST_WASI=1 ADAMIC_ORACLE_WASI=1 " +
+			"ADAMIC_GATE_COHERE=1 " + OracleWasmtimeVariable + "=1 " + wasiSysrootVariable + "="
+		if !strings.Contains(run.Said(), lanes) ||
+			!strings.Contains(run.Said(), "/wasi-sdk/share/wasi-sysroot GOFLAGS=-buildvcs=false -trimpath") {
+			test.Errorf("the suite didn't run with the gate's lanes on, the image's sysroot and the gate's go "+
+				"flags\n%s", run.Said())
 		}
 		if !strings.Contains(run.Said(), "Tests: scratch used ") || !strings.Contains(run.Said(), " left, the least "+
 			"left while it ran ") {

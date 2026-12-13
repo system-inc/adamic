@@ -165,6 +165,8 @@ func TestBoxStepPassesAGoodBox(test *testing.T) {
 			"Box: ThreadSanitizer layout: vm.mmap_rnd_bits is 28, read from ",
 			"Box: headroom: ",
 			"Box: modules: go list loaded every module offline at " + merge,
+			"Box: lanes: WASI SDK \"27.0\" at ",
+			"\"wasmtime 38.0.3 (standin)\", node \"v24.19.0\"",
 			"the tree's packages and their tests, and cohere's build in libraries/cohere",
 		} {
 			if !strings.Contains(run.Said(), said) {
@@ -184,6 +186,27 @@ func TestBoxStepPassesAGoodBox(test *testing.T) {
 	})
 }
 
+// A box whose image lacks the lanes' tools at the tree's pins is held naming each: a WASI SDK of another release,
+// a wasmtime and a node of other versions, and, on a second box, no WASI_SYSROOT at all. Mutants: the pins never
+// read (the first box passes); the lanes probe never run (both pass).
+func TestBoxStepHoldsABoxWithoutTheLanesToolsAtTheirPins(test *testing.T) {
+	test.Parallel()
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		fixture := newSuiteFixture(test)
+		merge := fixture.made.Commit(map[string]string{judgedPath: "merge\n"})
+		older := filepath.Join(test.TempDir(), "older")
+		layLaneTools(test, older, laneTools{sdk: "26.0", wasmtime: "37.0.0", node: "v22.0.0"})
+		run := verifyBox(fixture, older, goodProbes(test), report.RunEventLand, merge, tools)
+		heldNaming(test, run, "3 gaps:", "the image's WASI SDK is \"26.0\", not the 27",
+			"the image's wasmtime says \"wasmtime 37.0.0 (standin)\", not the 38.0.3",
+			"the image's node is v22.0.0, not the v24.19.0")
+		unset := filepath.Join(test.TempDir(), "unset")
+		layLaneTools(test, unset, laneTools{wasmtime: "38.0.3", node: "v24.19.0"})
+		run = verifyBox(fixture, unset, goodProbes(test), report.RunEventLand, merge, tools)
+		heldNaming(test, run, "1 gap:", "sets no "+wasiSysrootVariable)
+	})
+}
+
 // A box with no image is held naming the image it lacks, and its modules aren't read, since go list runs in the
 // image; with ThreadSanitizer's layout and the room short too, the one hold names all four gaps. Mutant: the image's
 // gap answered at once (the hold names one gap).
@@ -195,7 +218,8 @@ func TestBoxStepHoldsABoxWithNoImage(test *testing.T) {
 	image := filepath.Join(missing, environmentScript)
 	run := verifyBox(fixture, missing, goodProbes(test), report.RunEventLand, merge, noTools(test))
 	heldNaming(test, run, "1 gap:", "this box holds no image at "+image,
-		"Box: modules: not read, since go list runs in the image this box lacks")
+		"Box: modules: not read, since go list runs in the image this box lacks",
+		"Box: lanes: not read, since the lanes' tools are the image's")
 	short := withoutRoom(withLayout(test, goodProbes(test), "32"))
 	run = verifyBox(fixture, missing, short, report.RunEventLand, merge, noTools(test))
 	heldNaming(test, run, "4 gaps:", "this box holds no image at "+image, "set vm.mmap_rnd_bits=28",
