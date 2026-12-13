@@ -384,9 +384,11 @@ sandboxed_npm() {
 # time, the packages with the most product tests first, since the wave lasts as long as its slowest. Two packages
 # that build one product at once are safe: go/compiler/build_cache builds each in a directory of its own and places it
 # under its key's lock by rename (filled, placeSettled), so the second finds the first's product whole. Unset, the
-# bound is one package for each 8 cores and each 24 GiB the machine has, at least one: each package's go test already
-# spreads its own tests and builds over every core, so the bound buys overlap of the slow packages' tails, not cores,
-# and the whole union at once peaked near 100 GiB. A 64-core, 220 GiB rented machine runs 8, an 8-core house box one.
+# bound is one package for each 8 cores and each 29 GiB the machine has, at least one: each package's go test already
+# spreads its own tests and builds over every core, so the bound buys overlap of the slow packages' tails, not cores.
+# Eight at once held 168 GiB at their peak, about 21 GiB each (J-6nbpy2v, a 252 GiB rented D64), all of it the tests'
+# own: the scratch and its caches sit on disk there, never tmpfs (J-4eatp6c). 29 GiB a package keeps a quarter of the
+# machine free at that peak. A 252 GiB machine runs 8, a 220 GiB F64 7, an 8-core house box one.
 # Each package's output goes to a file of its own in a directory of the job's TMPDIR, kept there, and is said whole on
 # stderr when its run ends. A run that fails lets the wave's runs already going end, starts none after it, and refuses
 # naming every package of the wave that failed.
@@ -403,14 +405,14 @@ sandboxed_npm() {
 # the job's command does, since products keyed under them might not be the ones the command's tests read.
 sandboxed_products() {
 	[ $# -gt 0 ] || sandboxedJobFail "sandboxed_products names no package" || return 1
-	# MemTotal is in kB, so 24 GiB is 25,165,824 of them; a machine that says neither runs one package at a time.
+	# MemTotal is in kB, so 29 GiB is 30,408,704 of them; a machine that says neither runs one package at a time.
 	local atOnce="${SANDBOXED_PRODUCTS_AT_ONCE:-}" cores memory
 	if [ -z "$atOnce" ]; then
 		cores=$(getconf _NPROCESSORS_ONLN 2> /dev/null)
 		[[ $cores =~ ^[0-9]+$ ]] || cores=0
 		memory=$(sed -n 's/^MemTotal: *\([0-9]*\) kB$/\1/p' /proc/meminfo 2> /dev/null)
 		[[ $memory =~ ^[0-9]+$ ]] || memory=0
-		atOnce=$((cores / 8 < memory / 25165824 ? cores / 8 : memory / 25165824))
+		atOnce=$((cores / 8 < memory / 30408704 ? cores / 8 : memory / 30408704))
 		[ "$atOnce" -ge 1 ] || atOnce=1
 	fi
 	[[ $atOnce =~ ^[1-9][0-9]{0,3}$ ]] ||
