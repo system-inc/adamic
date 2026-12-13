@@ -40,13 +40,15 @@ type sizeBound struct {
 
 // checkSize holds the change to the base's size bound, the Queue door's TooLarge as Loom ruled it: the files the
 // change touches and the lines it adds and deletes, git's numstat over base...candidate with renames off and summed,
-// a binary file counting toward the files and its lines as none. A count past its bound is a red, one for each, unless
-// a commit the change brings (base..candidate, the merge's own among them) holds a line that opens with `large:` and
-// says why, when each is a note naming that why instead.
+// a binary file counting toward the files and its lines as none, so a rename is two files, as the door counted it and
+// as its bound was set. A count past its bound is a red, one for each, unless a commit of the change's own, one
+// base..candidate holds that isn't a merge, holds a line that opens with `large:` and says why, when each is a note
+// naming that why instead.
 //
-// On GitHub's merge queue the statement is read from commit messages, since nothing hands the steward the pull
-// request's description: Loom's integrate job sets only COHERE_PERFORMANCE_BASELINE in a job's environment, and the
-// merge's message holds the pull request's title, as this repository's merges write it.
+// On GitHub's merge queue the statement is the author's, in a commit of the pull request: nothing hands the steward
+// the pull request's description, since Loom's integrate job sets only COHERE_PERFORMANCE_BASELINE in a job's
+// environment, and a merge's message, GitHub's "Merge pull request" and the pull request's title, is never read, so a
+// title that opens with `large:` states nothing.
 //
 // The bound is read at the base, so a change that raises it for itself is still held to the base's. A base that holds
 // no change-size.json bounds nothing, and one whose file isn't a file or doesn't parse is the check not running, since
@@ -143,9 +145,9 @@ func diffSize(git renames.Git, base string, candidate string) (files int64, line
 }
 
 // largeStatementOf is the why of the newest line that opens with largeStatement and says one, among the messages of
-// the commits candidate holds that base doesn't, and whether one says it.
+// the commits candidate holds that base doesn't, merges aside, and whether one says it.
 func largeStatementOf(git renames.Git, base string, candidate string) (string, bool, error) {
-	output, logError := git(nil, "log", "--format=%B%x00", base+".."+candidate, "--")
+	output, logError := git(nil, "log", "--no-merges", "--format=%B%x00", base+".."+candidate, "--")
 	if logError != nil {
 		return "", false, logError
 	}

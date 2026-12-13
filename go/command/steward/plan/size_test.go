@@ -150,3 +150,46 @@ func TestSizeCantRunOnABaseBoundThatDoesntParse(test *testing.T) {
 		}
 	}
 }
+
+// queueMerge is the merge GitHub's merge queue makes of the pull request at head onto base: two parents, its message
+// GitHub's "Merge pull request" line and the pull request's title.
+func queueMerge(made fixture, base string, head string, title string) string {
+	made.test.Helper()
+	made.git("checkout", "--quiet", "--detach", base)
+	made.git("merge", "--quiet", "--no-ff", "--message", "Merge pull request #7 from system-inc/move\n\n"+title, head)
+	return made.git("rev-parse", "HEAD")
+}
+
+// On the queue's road the statement is the pull request's own: a `large:` line in one of its commits, under the merge
+// the queue makes, passes, and one in the pull request's title alone, which the merge's message carries, states
+// nothing. Mutants: merges read too, and the title's large passes; the merge's first parent read alone, and the pull
+// request's own commit goes unread.
+func TestSizeReadsLargeFromThePullRequestsOwnCommitsUnderTheQueuesMerge(test *testing.T) {
+	test.Parallel()
+	made := newFixture(test)
+	base := made.commit(map[string]string{"go.mod": goModule, changeSizePath: changeSizeOf(`, "files": 2`)})
+	moved := map[string]string{"a.txt": linesOf(1), "b.txt": linesOf(1), "c.txt": linesOf(1)}
+	stated := commitSaying(made, "move three files\n\nlarge: one move, each half breaks the build\n", moved)
+	made.git("checkout", "--quiet", "--detach", base)
+	main := made.commit(map[string]string{"main.txt": linesOf(1)})
+	merge := queueMerge(made, main, stated, "move three files")
+	found, checkError := checkSize(made.judged(main, merge))
+	if checkError != nil {
+		test.Fatal(checkError)
+	}
+	if len(found.reds) != 0 || len(found.notes) != 1 || found.notes[0].Rule != "LargeStated" {
+		test.Errorf("the pull request's own large found %v and notes %v, want one LargeStated note", found.reds,
+			found.notes)
+	}
+
+	made.git("checkout", "--quiet", "--detach", base)
+	unstated := commitSaying(made, "move three files\n", moved)
+	titled := queueMerge(made, main, unstated, "large: one move, said in the title alone")
+	found, checkError = checkSize(made.judged(main, titled))
+	if checkError != nil {
+		test.Fatal(checkError)
+	}
+	if got := places(found.reds); !slices.Equal(got, []string{". TooLarge"}) {
+		test.Errorf("a large in the title alone found %v and notes %v, want TooLarge", got, found.notes)
+	}
+}
