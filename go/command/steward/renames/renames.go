@@ -135,19 +135,10 @@ type treeBlob struct {
 // List derives the moves between base and candidate, revisions as git reads them, and lists every hit in the
 // candidate's text files.
 func List(git Git, base string, candidate string) (Listing, error) {
-	baseTree, baseError := readTree(git, base)
-	if baseError != nil {
-		return Listing{}, baseError
+	moves, baseTree, candidateTree, movesError := movesWithTrees(git, base, candidate)
+	if movesError != nil {
+		return Listing{}, movesError
 	}
-	candidateTree, candidateError := readTree(git, candidate)
-	if candidateError != nil {
-		return Listing{}, candidateError
-	}
-	pairs, renamedError := renamedFiles(git, baseTree, candidateTree)
-	if renamedError != nil {
-		return Listing{}, renamedError
-	}
-	moves := derivedMoves(pairs, baseTree, candidateTree)
 	packages, packagesError := renamedPackages(git, moves, baseTree, candidateTree)
 	if packagesError != nil {
 		return Listing{}, packagesError
@@ -163,6 +154,30 @@ func List(git Git, base string, candidate string) (Listing, error) {
 		return Listing{}, hitsError
 	}
 	return Listing{Moves: moves, Packages: packages, Hits: hits, RecordHits: recordHits}, nil
+}
+
+// Moves derives the moves between base and candidate, revisions as git reads them, as List does, without reading the
+// candidate's text for the lines that still name one.
+func Moves(git Git, base string, candidate string) ([]Move, error) {
+	moves, _, _, movesError := movesWithTrees(git, base, candidate)
+	return moves, movesError
+}
+
+// movesWithTrees is the moves between base and candidate, with the two trees they were derived from.
+func movesWithTrees(git Git, base string, candidate string) ([]Move, tree, tree, error) {
+	baseTree, baseError := readTree(git, base)
+	if baseError != nil {
+		return nil, tree{}, tree{}, baseError
+	}
+	candidateTree, candidateError := readTree(git, candidate)
+	if candidateError != nil {
+		return nil, tree{}, tree{}, candidateError
+	}
+	pairs, renamedError := renamedFiles(git, baseTree, candidateTree)
+	if renamedError != nil {
+		return nil, tree{}, tree{}, renamedError
+	}
+	return derivedMoves(pairs, baseTree, candidateTree), baseTree, candidateTree, nil
 }
 
 // readTree resolves revision to its commit and lists the paths its tree tracks, with its regular files' blobs.
