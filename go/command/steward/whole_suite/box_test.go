@@ -18,9 +18,10 @@ import (
 )
 
 // Each test runs Box over the history and image Tests' tests build (newSuiteFixture), its probes handed in, so a test
-// plants each gap: a layout file of its own holding a kernel's mmap_rnd_bits, the test's own directory for the
-// scratch with floors it sets, and a candidate whose go.mod names a module no offline cache holds. A test whose step
-// runs go list runs through gate_fixture.EachRunner, as Tests' do.
+// plants each gap: a layout file of its own holding a kernel's mmap_rnd_bits, floors it sets for the scratch root, and
+// a candidate whose go.mod names a module no offline cache holds. The scratch root is the machine's temporary directory
+// unless a test names a job's scratch of its own, so a recorded run names the scratch as it was recorded. A test whose
+// step runs go list runs through gate_fixture.EachRunner, as Tests' do.
 
 // absentModule is a module, at its version, that no module cache holds.
 const absentModule = "example.invalid/absent@v1.0.0"
@@ -58,7 +59,8 @@ var absentRequired = map[string]string{
 
 // goodProbes are probes of a box with no gap: a linux/amd64 kernel whose own layout is the most ThreadSanitizer
 // starts under, sysctl files and a kernel configuration the test's own and none of them there yet (layFiles lays
-// them), and a scratch with floors any directory meets.
+// them), and no job's scratch named, so the scratch root is the machine's temporary directory, with floors any
+// directory meets.
 func goodProbes(test *testing.T) boxProbes {
 	test.Helper()
 	layouts := test.TempDir()
@@ -73,7 +75,7 @@ func goodProbes(test *testing.T) boxProbes {
 		kernelReleasePath:         filepath.Join(layouts, "osrelease"),
 		kernelConfigDirectory:     filepath.Join(layouts, "boot"),
 		layoutRead:                true,
-		scratch:                   test.TempDir(),
+		lookup:                    noJobScratch,
 		inodesFloor:               1,
 		bytesFloor:                1,
 	}
@@ -309,7 +311,8 @@ func TestBoxStepHoldsABoxShortOfRoom(test *testing.T) {
 		merge := fixture.made.Commit(map[string]string{judgedPath: "merge\n"})
 		probes := withoutRoom(goodProbes(test))
 		run := verifyBox(fixture, fixture.block, probes, report.RunEventLand, merge, tools)
-		heldNaming(test, run, "2 gaps:", probes.scratch+", on ", "free inodes, fewer than", "free, less than")
+		heldNaming(test, run, "2 gaps:", filepath.Clean(os.TempDir())+", on ", "free inodes, fewer than",
+			"free, less than")
 	})
 }
 

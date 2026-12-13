@@ -70,7 +70,7 @@ const (
 // the value Golem's /etc/sysctl.d/60-loom-tsan.conf sets, read on Golem in J-9f8709w.
 const layoutBitsMost = 28
 
-// The least free room a box's temporary directory holds for the suite's scratch, a floor from the parts of a cold
+// The least free room the suite's scratch root (scratchRootOf) holds for its scratch, a floor from the parts of a cold
 // run measured on Home in J-w9bhr8z: the tree copied with its submodules and npm's installs, 124,000 inodes; the
 // image's TypeScript source copied, 84,000; and the products and Go's build cache of 3 of the suite's packages,
 // 37,000 inodes and 27 GB. A box below it surely can't run a cold suite; one above it may still run out, since the
@@ -82,8 +82,8 @@ const (
 	bytesFloor  = 60 << 30
 )
 
-// boxScratchPrefix opens the name of the step's scratch in the machine's temporary directory, which holds the tree
-// the modules probe copies.
+// boxScratchPrefix opens the name of the step's scratch in its scratch root (scratchRootOf), the suite's, which holds
+// the tree the modules probe copies.
 const boxScratchPrefix = "adamic-box-"
 
 // cohereListExit is the modules script's exit for a listing of cohere's build that failed when the tree's didn't.
@@ -129,9 +129,10 @@ type boxProbes struct {
 	kernelReleasePath         string
 	kernelConfigDirectory     string
 	layoutRead                bool
-	// scratch is the directory the suite's scratch goes in, and inodesFloor and bytesFloor the least it must hold
-	// free.
-	scratch     string
+	// lookup reads the variable naming the job's scratch, as os.LookupEnv reads the process's, for the scratch root the
+	// suite's scratch and the step's own go in (scratchRootOf), and inodesFloor and bytesFloor are the least that root
+	// must hold free.
+	lookup      func(name string) (string, bool)
 	inodesFloor uint64
 	bytesFloor  uint64
 }
@@ -147,7 +148,7 @@ func Box(block string) func(stepContext *steward.Context) error {
 			kernelReleasePath:         kernelReleasePath,
 			kernelConfigDirectory:     kernelConfigDirectory,
 			layoutRead:                runtime.GOOS == "linux" && runtime.GOARCH == "amd64",
-			scratch:                   os.TempDir(),
+			lookup:                    os.LookupEnv,
 			inodesFloor:               inodesFloor,
 			bytesFloor:                bytesFloor,
 		})
@@ -175,14 +176,15 @@ func proveBox(stepContext *steward.Context, block string, probes boxProbes) erro
 		boxSaid(stepContext, "image: %s is there", image)
 	}
 	gaps = append(gaps, layoutGaps(stepContext, probes)...)
-	gaps = append(gaps, headroomGaps(stepContext, probes)...)
+	root := scratchRoot(stepContext, BoxName, probes.lookup)
+	gaps = append(gaps, headroomGaps(stepContext, probes, root)...)
 	var red *report.Failure
 	var ended error
 	if imageError != nil {
 		boxSaid(stepContext, "modules: not read, since go list runs in the image this box lacks")
 		boxSaid(stepContext, "lanes: not read, since the lanes' tools are the image's")
 	} else {
-		modules := readModules(stepContext, commit, history, block)
+		modules := readModules(stepContext, commit, history, block, root)
 		gaps = append(gaps, modules.gaps...)
 		red = modules.red
 		ended = modules.ended
@@ -333,31 +335,31 @@ func kernelDefault(stepContext *steward.Context, probes boxProbes) (int, string,
 	return 0, "", false
 }
 
-// headroomGaps is the headroom probe: the free inodes and bytes of the filesystem the suite's scratch goes in, each
-// below its floor a gap naming what to free. A filesystem that counts no inodes, as btrfs doesn't, has no inode floor
-// to meet, and one that can't be read is said on the step's output and is no gap, since the suite may still run there.
-func headroomGaps(stepContext *steward.Context, probes boxProbes) []string {
-	room, roomError := freeRoomOf(probes.scratch)
+// headroomGaps is the headroom probe: the free inodes and bytes of the filesystem root is on, the scratch root the
+// suite's scratch goes in (scratchRootOf), each below its floor a gap naming what to free. A filesystem that counts no
+// inodes, as btrfs doesn't, has no inode floor to meet, and one that can't be read is said on the step's output and is
+// no gap, since the suite may still run there.
+func headroomGaps(stepContext *steward.Context, probes boxProbes, root string) []string {
+	room, roomError := freeRoomOf(root)
 	if roomError != nil {
-		boxSaid(stepContext, "headroom: %s can't be read: %v", probes.scratch, roomError)
+		boxSaid(stepContext, "headroom: %s can't be read: %v", root, roomError)
 		return nil
 	}
 	gaps := []string{}
 	if !room.counted {
-		boxSaid(stepContext, "headroom: %s's filesystem counts no inodes, so none run out", probes.scratch)
+		boxSaid(stepContext, "headroom: %s's filesystem counts no inodes, so none run out", root)
 	} else if room.inodes < probes.inodesFloor {
 		gaps = append(gaps, fmt.Sprintf("%s, on %s, holds %d free inodes, fewer than the %d a cold suite's scratch "+
-			"takes at least: free them, or raise the box's quota", probes.scratch, mountOf(probes.scratch),
-			room.inodes, probes.inodesFloor))
+			"takes at least: free them, or raise the box's quota", root, mountOf(root), room.inodes,
+			probes.inodesFloor))
 	}
 	if room.bytes < probes.bytesFloor {
 		gaps = append(gaps, fmt.Sprintf("%s, on %s, holds %s free, less than the %s a cold suite's scratch takes at "+
-			"least: free them, or raise the box's quota", probes.scratch, mountOf(probes.scratch),
-			gibibytes(room.bytes), gibibytes(probes.bytesFloor)))
+			"least: free them, or raise the box's quota", root, mountOf(root), gibibytes(room.bytes),
+			gibibytes(probes.bytesFloor)))
 	}
-	boxSaid(stepContext, "headroom: %s, on %s, holds %d free inodes and %s free, its floors %d and %s",
-		probes.scratch, mountOf(probes.scratch), room.inodes, gibibytes(room.bytes), probes.inodesFloor,
-		gibibytes(probes.bytesFloor))
+	boxSaid(stepContext, "headroom: %s, on %s, holds %d free inodes and %s free, its floors %d and %s", root,
+		mountOf(root), room.inodes, gibibytes(room.bytes), probes.inodesFloor, gibibytes(probes.bytesFloor))
 	return gaps
 }
 
@@ -370,16 +372,16 @@ type modulesRead struct {
 	ended error
 }
 
-// readModules is the probes that read the judged tree: commit copied from history into a scratch of the step's own
-// (copyCommit), the scratch removed after whatever they said, then the lanes probe (readLanes) and the modules probe
-// (listModules) run over it, every gap of both kept.
-func readModules(stepContext *steward.Context, commit string, history string, block string) modulesRead {
-	scratch, scratchError := os.MkdirTemp("", boxScratchPrefix)
+// readModules is the probes that read the judged tree: commit copied from history (copyCommit) into a scratch of the
+// step's own in root, the scratch root, the scratch removed after whatever they said, then the lanes probe (readLanes)
+// and the modules probe (listModules) run over it, every gap of both kept.
+func readModules(stepContext *steward.Context, commit string, history string, block string, root string) modulesRead {
+	scratch, scratchError := os.MkdirTemp(root, boxScratchPrefix)
 	if scratchError != nil {
 		return modulesRead{gaps: []string{fmt.Sprintf("this box can't make a scratch directory to copy %s into: %v",
 			commit, scratchError)}}
 	}
-	defer removeScratch(stepContext, BoxName, boxScratchPrefix, scratch)
+	defer removeScratch(stepContext, BoxName, root, boxScratchPrefix, scratch)
 	tree := filepath.Join(scratch, treeName)
 	if copyError := copyCommit(history, commit, tree); copyError != nil {
 		return modulesRead{ended: copyError}
@@ -418,7 +420,7 @@ func listModules(
 		Arguments: []string{"-c", modulesScript, "adamic-box", tree, block, cohere},
 		Variables: map[string]string{"TMPDIR": temporary, "GOTMPDIR": temporary},
 		// As the suite runs: sandboxed-job.sh's caches go under `TMPDIR`, inside the step's scratch.
-		Unset: []string{"LOOM_JOB_SCRATCH"},
+		Unset: []string{jobScratchVariable},
 	})
 	if runError != nil {
 		if stepContext.Err() != nil {
