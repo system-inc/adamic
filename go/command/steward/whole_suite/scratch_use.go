@@ -118,7 +118,8 @@ func watchScratch(path string) (*scratchUse, error) {
 			case <-use.stop:
 				return
 			case <-ticker.C:
-				use.sample()
+				// Ignored: a sample that can't be read keeps nothing, and the end's own read says its failure.
+				_, _ = use.sample()
 			}
 		}
 	})
