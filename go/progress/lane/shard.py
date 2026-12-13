@@ -89,7 +89,7 @@ def execute(command, tree, log, env, seconds):
         child = subprocess.Popen(command, cwd=tree, env=env, stdout=stream,
                                  stderr=subprocess.STDOUT, start_new_session=True)
         try:
-            code = child.wait(timeout=max(.01, seconds))
+            code = child.wait(timeout=None if seconds is None else max(.01, seconds))
         except subprocess.TimeoutExpired:
             code = 124
         finally:
@@ -102,12 +102,24 @@ def execute(command, tree, log, env, seconds):
 
 
 def shard_seconds():
-    """A unit's wall limit: SHARD_CONTRACT's 30 s for a unit run on its own, or, when a TestShard_ test runs it, the limit
-    that test sets in STAGE3_SHARD_SECONDS, its own deadline less a margin for teardown, so the child is always killed
-    before the test is. Inside a Go test the time bound is the test's and its unit's, where Planner and the census hold
-    it, and a shard measured at 24.7 s alone on 4 CPUs runs past 30 s with seven others at an 8-CPU share."""
+    """A unit's wall limit, or None when it has none of its own: SHARD_CONTRACT's 30 s for a unit run on its own, with
+    STAGE3_SHARD_SECONDS unset; or, when a TestShard_ test runs it, what that test sets there. On the line the runner
+    bounds each test unit, and the test sets its own deadline less a margin for teardown, so the child is always killed
+    before the test is. On a whole-suite run its go test has no deadline, the run's job bounds it, and the test sets 0:
+    the unit waits on upstream's exit, and the test's own context still kills the process group if it hangs. A shard
+    measured at 24.7 s alone on 4 CPUs runs past 30 s with seven others at an 8-CPU share, so a bound a box hands in
+    would judge the box, never the unit (Adamic Loom's ruling on #vrtg2dq)."""
     supplied = os.environ.get('STAGE3_SHARD_SECONDS')
-    return float(supplied) if supplied else 30.0
+    if not supplied:
+        return 30.0
+    seconds = float(supplied)
+    return None if seconds == 0 else seconds
+
+
+def remaining(limit, started):
+    """What upstream may still run of limit since started, less half a second for the kill, or None, no bound, for a
+    unit with no limit of its own."""
+    return None if limit is None else limit - 0.5 - (time.monotonic() - started)
 
 
 def validate_observation(unit, counts, records, paths, failures, code):
@@ -198,7 +210,7 @@ def run_unit(name, results, plan=None, mutant_case=None, mutant_content=None, mu
             command = ['node', str(LANE.parent / 'oracle/run-prepared.mjs'), str(tree),
                        '--workers=1', '--light=false', '--no-colors',
                        '--runners=unittest', '--tests=' + unit['grep']]
-            code = execute(command, tree, oracle / 'tests.log', env, limit - 0.5 - (time.monotonic() - started))
+            code = execute(command, tree, oracle / 'tests.log', env, remaining(limit, started))
             timed_out(name, code, started, limit)
             events = [json.loads(line) for line in (oracle / 'events.jsonl').read_text().splitlines()]
             records = [dict(row, task=unit['tasks'][0]) for row in events]
@@ -212,7 +224,7 @@ def run_unit(name, results, plan=None, mutant_case=None, mutant_content=None, mu
             tasks = output / 'tasks.json'
             tasks.write_text(json.dumps(unit['tasks']))
             command = ['node', str(LANE.parent / 'oracle/run-tasks.cjs'), str(tree), str(tasks), str(oracle / 'worker'), '1']
-            code = execute(command, tree, oracle / 'tests.log', env, limit - 0.5 - (time.monotonic() - started))
+            code = execute(command, tree, oracle / 'tests.log', env, remaining(limit, started))
             timed_out(name, code, started, limit)
             rows = [json.loads(line) for line in (oracle / 'worker/tasks.jsonl').read_text().splitlines()]
             if Counter((row['task']['runner'], row['task']['file']) for row in rows) != Counter(
@@ -237,7 +249,8 @@ def run_unit(name, results, plan=None, mutant_case=None, mutant_content=None, mu
         if name == 'stage3-lane-byte-comparisons':
             os.environ['TSC_ADAPT_TYPESCRIPT'] = str(api)
             sanctioned = json.loads((LANE / 'sanctioned-api.json').read_text())
-            errors, report['api'] = api_check(output, sanctioned, printer_deadline=started + limit)
+            errors, report['api'] = api_check(output, sanctioned,
+                                             printer_deadline=None if limit is None else started + limit)
         errors += validate_observation(unit, counts, records, paths, failures, code)
         report.update(counts=counts, failed_tests=failures, baseline_diffs=paths,
                       upstream_exit=code, errors=errors, status='fail' if errors else 'pass',

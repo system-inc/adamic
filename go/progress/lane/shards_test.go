@@ -3,6 +3,7 @@ package lane
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -86,6 +87,37 @@ func manifestUnit(path, name string) (unit, error) {
 	return found[0], nil
 }
 
+// lineShardBudget is the most a shard runs, its teardown included, under a go test that has a deadline. The line runs
+// a unit's test binary with a 3-hour -test.timeout (adamic-loom runner/prebuilt.go, testBinaryArguments), judges one
+// that passes past its 60-second run budget timed out (protocol.RunBudgetSeconds), and kills a hang only at 15
+// minutes, as void (protocol.HangCeilingSeconds). So the go test's deadline says nothing of the unit's budget there,
+// and this keeps a slow or hung shard a red naming it inside the budget, as binding as the line has held it (Adamic
+// Loom's condition on #pmrjrnr).
+const lineShardBudget = 55 * time.Second
+
+// shardLimit is when a shard's run ends and the STAGE3_SHARD_SECONDS it runs under, as seconds, its test's children's
+// context being childContext (test_deadline.Context) at now. Under a go test with a deadline, as every line unit and
+// every plain `go test` has, the run ends at that deadline or lineShardBudget from now, whichever is sooner, and the
+// limit is that less a margin for teardown, so shard.py kills upstream and reports a timeout naming the shard before
+// the run's end kills shard.py's process group, and that before go test's alarm ends the binary; a deadline that
+// leaves no time is an error. Under a go test with none, as the Tests step's whole-suite run in one integrate job,
+// which that job bounds, the end is the zero time, the context's own, and the limit is 0, none of the shard's own: no
+// test holds a fixed time bound where no budget asks for one (Adamic Loom's ruling on #vrtg2dq).
+func shardLimit(childContext context.Context, now time.Time) (time.Time, string, error) {
+	deadline, bounded := childContext.Deadline()
+	if !bounded {
+		return time.Time{}, "0", nil
+	}
+	if budgetEnd := now.Add(lineShardBudget); budgetEnd.Before(deadline) {
+		deadline = budgetEnd
+	}
+	limit := deadline.Sub(now) - shardTeardown
+	if limit <= 0 {
+		return time.Time{}, "", errors.New("the test's deadline leaves no time for the shard")
+	}
+	return deadline, strconv.FormatFloat(limit.Seconds(), 'f', 1, 64), nil
+}
+
 // runManifestShard runs the manifest's command for name against the adapted tree product and holds its report to
 // the manifest: shard.py itself checks the unit's inputs hash, its exact test identities, baseline paths, failure
 // titles and upstream exit, and this checks it passed with the counts the manifest expects.
@@ -101,20 +133,16 @@ func runManifestShard(test *testing.T, name string) {
 		test.Fatal(manifestUnitError)
 	}
 	results := test.TempDir()
-	// shard.py's limit is this test's: its deadline, or the children's deadline test_deadline.Context reads from the
-	// go test deadline when sooner, less a margin for teardown. So shard.py kills upstream and reports a timeout naming
-	// the shard before the context kills shard.py's process group, and that before go test's alarm ends the binary.
-	childContext := test_deadline.Context(test)
-	deadline := time.Now().Add(55 * time.Second)
-	if childDeadline, ok := childContext.Deadline(); ok && childDeadline.Before(deadline) {
-		deadline = childDeadline
+	runContext := test_deadline.Context(test)
+	end, limit, limitError := shardLimit(runContext, time.Now())
+	if limitError != nil {
+		test.Fatalf("%s: %v", name, limitError)
 	}
-	limit := time.Until(deadline) - shardTeardown
-	if limit <= 0 {
-		test.Fatalf("%s: the test's deadline leaves no time for the shard", name)
+	if !end.IsZero() {
+		var cancel context.CancelFunc
+		runContext, cancel = context.WithDeadline(runContext, end)
+		defer cancel()
 	}
-	timeoutContext, cancel := context.WithDeadline(childContext, deadline)
-	defer cancel()
 	// Every shard runs under python3, the one program the lane runs its shards with, so a manifest naming another is
 	// refused here, never run unread. -E and -S keep python off the box's `PYTHON*` settings and site directories, as
 	// the adapted tree's build runs it.
@@ -125,10 +153,10 @@ func runManifestShard(test *testing.T, name string) {
 			selected.Command[0],
 		)
 	}
-	command := boundedPython(timeoutContext, root, append([]string{"-E", "-S", "-B"}, selected.Command[1:]...)...)
+	command := boundedPython(runContext, root, append([]string{"-E", "-S", "-B"}, selected.Command[1:]...)...)
 	command.Env = append(command.Env, "STAGE3_ADAPTED_TREE="+tree, "STAGE3_RESULTS="+results,
-		"STAGE3_SHARD_SECONDS="+strconv.FormatFloat(limit.Seconds(), 'f', 1, 64))
-	stdout, stderr, captureError := child_guard.Capture(timeoutContext, command)
+		"STAGE3_SHARD_SECONDS="+limit)
+	stdout, stderr, captureError := child_guard.Capture(runContext, command)
 	if captureError != nil {
 		test.Fatalf("%s: %v\n%s%s", command, captureError, stdout, stderr)
 	}
