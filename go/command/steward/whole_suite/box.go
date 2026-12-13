@@ -15,6 +15,8 @@ import (
 
 	"github.com/system-inc/steward-go/source/report"
 	"github.com/system-inc/steward-go/source/steward"
+
+	"github.com/system-inc/adamic/go/command/steward/cohere_check"
 )
 
 // BoxName is the step's name.
@@ -85,13 +87,27 @@ const boxScratchPrefix = "adamic-box-"
 
 // modulesScript lists every package the judged tree's build and tests read, handed the tree and the block as $1 and
 // $2, opened as suiteScript opens so go reads the modules with the image's variables and the module cache
-// sandboxed-job.sh chooses. go list's own listing goes nowhere: only what it says when it can't load a module is read.
+// sandboxed-job.sh chooses. Then, handed the tree's cohere checkout as $3, it lists the packages cohere's command
+// reads there, as CohereCheck builds it (cgo off, without its unset variables), since a module cohere needs is one
+// the image's cache must hold too (J-b2hnrht: steward-go v0.9.1, which the tree's own listing never names). Both
+// listings run; the tree's failure ends it with listExit and cohere's alone with cohereListExit. go list's own
+// listing goes nowhere: only what it says when it can't load a module is read.
 var modulesScript = fmt.Sprintf(`cd -P "$1" || exit %[1]d
 . "$2/%[2]s" || exit %[1]d
 . go/setup/sandboxed-job.sh || exit %[1]d
 sandboxed_repositories || exit %[1]d
-exec go list -deps -test ./... > /dev/null
-`, environmentExit, environmentScript)
+tree=0 cohere=0
+go list -deps -test ./... > /dev/null || tree=$?
+if [ -n "$3" ]; then
+	(cd "$3" && exec env %[5]s CGO_ENABLED=0 go list -deps %[6]s > /dev/null) || cohere=$?
+fi
+[ "$tree" = 0 ] || exit %[3]d
+[ "$cohere" = 0 ] || exit %[4]d
+`, environmentExit, environmentScript, listExit, cohereListExit,
+	"-u "+strings.Join(cohere_check.UnsetVariables, " -u "), cohere_check.CommandPackage)
+
+// cohereListExit is the modules script's exit for a listing of cohere's build that failed when the tree's didn't.
+const cohereListExit = 95
 
 // moduleMissing is what go says on a line when it couldn't load a module from the offline cache: the lookup it would
 // make is turned off, no module the cache holds provides the package, or the cache's download directory, read-only in
@@ -371,9 +387,17 @@ func readModules(stepContext *steward.Context, commit string, history string, bl
 		return modulesRead{gaps: []string{fmt.Sprintf("this box can't make go list's temporary directory: %v",
 			makeError)}}
 	}
+	cohere := ""
+	for _, directory := range cohere_check.SourceDirectories {
+		module := filepath.Join(tree, filepath.FromSlash(directory), "go.mod")
+		if information, statError := os.Stat(module); statError == nil && information.Mode().IsRegular() {
+			cohere = directory
+			break
+		}
+	}
 	ran, runError := stepContext.RunTool(steward.Tool{
 		Name:      "bash",
-		Arguments: []string{"-c", modulesScript, "adamic-box", tree, block},
+		Arguments: []string{"-c", modulesScript, "adamic-box", tree, block, cohere},
 		Variables: map[string]string{"TMPDIR": temporary, "GOTMPDIR": temporary},
 		// As the suite runs: sandboxed-job.sh's caches go under `TMPDIR`, inside the step's scratch.
 		Unset: []string{"LOOM_JOB_SCRATCH"},
@@ -387,8 +411,13 @@ func readModules(stepContext *steward.Context, commit string, history string, bl
 	lines := ran.Lines()
 	switch ran.ExitCode {
 	case 0:
-		boxSaid(stepContext, "modules: go list -deps -test ./... loaded every module offline at %s in %.0f s",
-			commit, ran.Seconds)
+		listed := "and no cohere checkout holds a go.mod in " + strings.Join(cohere_check.SourceDirectories, " or ") +
+			", so CohereCheck builds none"
+		if cohere != "" {
+			listed = "and cohere's build in " + cohere
+		}
+		boxSaid(stepContext, "modules: go list loaded every module offline at %s in %.0f s: the tree's packages "+
+			"and their tests, %s", commit, ran.Seconds, listed)
 		return modulesRead{}
 	case -1:
 		return modulesRead{gaps: []string{fmt.Sprintf("a signal stopped go list before it ended, as a box out of "+
@@ -402,12 +431,25 @@ func readModules(stepContext *steward.Context, commit string, history string, bl
 	}
 	if missing := missingModules(lines); len(missing) > 0 {
 		return modulesRead{gaps: []string{fmt.Sprintf("the image's offline module cache lacks %s, which %s's "+
-			"build names: lay them in the image's cache, as its next build does", strings.Join(missing, ", "),
-			commit)}}
+			"build or its cohere's names: lay them in the image's cache, as its next build does",
+			strings.Join(missing, ", "), commit)}}
+	}
+	switch ran.ExitCode {
+	case listExit:
+		return modulesRead{red: &report.Failure{
+			Message: fmt.Sprintf("go list -deps -test ./... failed at %s, so its packages can't be loaded, and the "+
+				"suite would meet the same", commit),
+			Lines: lines,
+		}}
+	case cohereListExit:
+		// Refused, as CohereCheck refuses a cohere that won't build: there would be no cohere to judge by.
+		return modulesRead{ended: steward.Refuse(fmt.Sprintf("cohere at %s's pin in %s doesn't load (go list "+
+			"-deps %s failed) for a reason other than a module the cache lacks, so CohereCheck would have no "+
+			"cohere to judge by: %s", commit, cohere, cohere_check.CommandPackage, lastLine(lines)))}
 	}
 	return modulesRead{red: &report.Failure{
-		Message: fmt.Sprintf("go list -deps -test ./... exited %d at %s, so its packages can't be loaded, and the "+
-			"suite would meet the same", ran.ExitCode, commit),
+		Message: fmt.Sprintf("go list's run over %s exited %d, so its packages can't be loaded", commit,
+			ran.ExitCode),
 		Lines: lines,
 	}}
 }

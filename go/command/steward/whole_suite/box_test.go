@@ -3,6 +3,7 @@ package whole_suite
 import (
 	"errors"
 	"io/fs"
+	"maps"
 	"math"
 	"os"
 	"path/filepath"
@@ -23,6 +24,28 @@ import (
 
 // absentModule is a module, at its version, that no module cache holds.
 const absentModule = "example.invalid/absent@v1.0.0"
+
+// cohereStandIn is a cohere checkout at libraries/cohere, a module of its own whose command reads only the standard
+// library, as the modules probe lists cohere's build.
+var cohereStandIn = map[string]string{
+	"libraries/cohere/go.mod":                 "module example.invalid/coherestandin\n\ngo 1.22\n",
+	"libraries/cohere/command/cohere/main.go": "package main\n\nfunc main() {}\n",
+}
+
+// stewardStandIn is a module, at its version, that no module cache holds and the cohere of cohereNeedingStewardGo
+// needs, as cohere's pin needed steward-go v0.9.1 on a box whose image lacked it (J-b2hnrht).
+const stewardStandIn = "example.invalid/stewardstandin@v0.9.1"
+
+// cohereNeedingStewardGo is a cohere checkout whose command imports stewardStandIn, its go.mod and go.sum naming it.
+var cohereNeedingStewardGo = map[string]string{
+	"libraries/cohere/go.mod": "module example.invalid/coherestandin\n\ngo 1.22\n\n" +
+		"require example.invalid/stewardstandin v0.9.1\n",
+	"libraries/cohere/go.sum": "example.invalid/stewardstandin v0.9.1 " +
+		"h1:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=\nexample.invalid/stewardstandin v0.9.1/go.mod " +
+		"h1:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=\n",
+	"libraries/cohere/command/cohere/main.go": "package main\n\nimport _ \"example.invalid/stewardstandin\"\n\n" +
+		"func main() {}\n",
+}
 
 // absentRequired is a candidate requiring absentModule: its go.mod, its go.sum and a package importing it, so go list
 // must load it.
@@ -122,13 +145,15 @@ func heldNaming(test *testing.T, run gate_fixture.Verified, count string, fixes 
 }
 
 // A box that holds the image, a layout ThreadSanitizer starts under, room above both floors and every module the
-// merge names passes, saying each probe, and leaves no scratch behind. Mutant: the layout read as a gap at 28 (the
-// box is held).
+// merge and its cohere's build name passes, saying each probe, and leaves no scratch behind. Mutants: the layout read
+// as a gap at 28 (the box is held); cohere's build never listed (the run doesn't say it).
 func TestBoxStepPassesAGoodBox(test *testing.T) {
 	test.Parallel()
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
 		fixture := newSuiteFixture(test)
-		merge := fixture.made.Commit(map[string]string{judgedPath: "merge\n"})
+		merged := maps.Clone(cohereStandIn)
+		merged[judgedPath] = "merge\n"
+		merge := fixture.made.Commit(merged)
 		watched, seen := watching(test, tools)
 		run := verifyBox(fixture, fixture.block, goodProbes(test), report.RunEventLand, merge, watched)
 		if run.ExitCode != 0 || stepEndedOf(run, BoxName) != BoxName+" Passed" {
@@ -139,7 +164,8 @@ func TestBoxStepPassesAGoodBox(test *testing.T) {
 			"Box: image: " + filepath.Join(fixture.block, environmentScript) + " is there",
 			"Box: ThreadSanitizer layout: vm.mmap_rnd_bits is 28, read from ",
 			"Box: headroom: ",
-			"Box: modules: go list -deps -test ./... loaded every module offline at " + merge,
+			"Box: modules: go list loaded every module offline at " + merge,
+			"the tree's packages and their tests, and cohere's build in libraries/cohere",
 		} {
 			if !strings.Contains(run.Said(), said) {
 				test.Errorf("the run doesn't say %q\n%s", said, run.Said())
@@ -276,6 +302,37 @@ func TestBoxStepHoldsAModuleTheOfflineCacheLacks(test *testing.T) {
 	})
 }
 
+// A merge whose cohere's build needs a module the offline cache lacks holds the run naming it, though the tree's own
+// packages load: CohereCheck builds that cohere, and a box whose image lacks the module refuses it there, as a rented
+// box's lacked steward-go v0.9.1 (J-b2hnrht). Mutant: cohere's build never listed (the run passes).
+func TestBoxStepHoldsAModuleCoheresBuildLacks(test *testing.T) {
+	test.Parallel()
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		fixture := newSuiteFixture(test)
+		merge := fixture.made.Commit(cohereNeedingStewardGo)
+		run := verifyBox(fixture, fixture.block, goodProbes(test), report.RunEventLand, merge, tools)
+		heldNaming(test, run, "1 gap:", "the image's offline module cache lacks "+stewardStandIn)
+	})
+}
+
+// A merge whose cohere go can't load for a reason of its own, a go.mod go can't parse, is refused, as CohereCheck
+// refuses a cohere that won't build, since there would be no cohere to judge by. Mutant: cohere's failure read as the
+// tree's (the run fails).
+func TestBoxStepRefusesACohereGoListCantLoad(test *testing.T) {
+	test.Parallel()
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		fixture := newSuiteFixture(test)
+		unparsed := maps.Clone(cohereStandIn)
+		unparsed["libraries/cohere/go.mod"] = "module example.invalid/coherestandin\n\ngo 1.22\n\nunparsed\n"
+		merge := fixture.made.Commit(unparsed)
+		run := verifyBox(fixture, fixture.block, goodProbes(test), report.RunEventLand, merge, tools)
+		if run.ExitCode != 2 || !strings.Contains(run.Said(), "cohere at "+merge+"'s pin in libraries/cohere "+
+			"doesn't load") {
+			test.Errorf("verify exited %d, want 2 refused naming cohere's load\n%s", run.ExitCode, run.Said())
+		}
+	})
+}
+
 // A box short of everything at once, with the image there, holds the run once naming every gap: the layout, the
 // inodes, the bytes and the module. Mutant: the first gap answered at once (the hold names one).
 func TestBoxStepListsEveryGapAtOnce(test *testing.T) {
@@ -299,7 +356,7 @@ func TestBoxStepFailsACandidateGoListCantLoad(test *testing.T) {
 		merge := fixture.made.Commit(map[string]string{"go.mod": "module standin\n\ngo 1.22\n\nunparsed\n"})
 		run := verifyBox(fixture, fixture.block, goodProbes(test), report.RunEventLand, merge, tools)
 		if run.ExitCode != 1 || len(run.Failures) != 1 ||
-			!strings.HasPrefix(run.Failures[0].Message, "go list -deps -test ./... exited 1 at "+merge) {
+			!strings.HasPrefix(run.Failures[0].Message, "go list -deps -test ./... failed at "+merge) {
 			test.Errorf("verify exited %d with failures %v, want 1 and go list's\n%s", run.ExitCode, run.Failures,
 				run.Said())
 		}

@@ -46,8 +46,11 @@ var judgedSuffixes = []string{".go", ".ts", ".tsx", ".mts", ".cts"}
 // the gofmt rule already leaves alone, which cohere's own settings ignore the same way.
 var unjudgedPrefixes = []string{"cohere/", "libraries/", "adamic/language/upstream/", "go/performance/game/"}
 
-// sourceDirectories are where a tree keeps the cohere it pins, in the order they are tried.
-var sourceDirectories = []string{"libraries/cohere", "cohere"}
+// SourceDirectories are where a tree keeps the cohere it pins, in the order they are tried.
+var SourceDirectories = []string{"libraries/cohere", "cohere"}
+
+// CommandPackage is the package of cohere's command, built in its source directory.
+const CommandPackage = "./command/cohere"
 
 // gitlinkMode is the mode git records a submodule's pin with.
 const gitlinkMode = "160000"
@@ -55,9 +58,9 @@ const gitlinkMode = "160000"
 // goFlagsVariable is the variable the go command reads its default flags from.
 const goFlagsVariable = "GOFLAGS"
 
-// unsetVariables are what cohere is built and run without: a box's `GOFLAGS` (the image's `-mod=vendor`) and a
+// UnsetVariables are what cohere is built and run without: a box's `GOFLAGS` (the image's `-mod=vendor`) and a
 // workspace break cohere's own Go loading, as Codebase's census found.
-var unsetVariables = []string{goFlagsVariable, "GOWORK"}
+var UnsetVariables = []string{goFlagsVariable, "GOWORK"}
 
 // scratchBinary and scratchOutput are the two files the step's scratch directory holds: the cohere it builds, and
 // what that cohere printed.
@@ -130,10 +133,10 @@ func CohereCheck(stepContext *steward.Context) error {
 	binary := filepath.Join(scratch, scratchBinary)
 	built, buildError := stepContext.RunTool(steward.Tool{
 		Name:      "go",
-		Arguments: []string{"build", "-trimpath", "-buildvcs=false", "-o", binary, "./command/cohere"},
+		Arguments: []string{"build", "-trimpath", "-buildvcs=false", "-o", binary, CommandPackage},
 		Directory: source,
 		Variables: toolVariables(map[string]string{"CGO_ENABLED": "0"}),
-		Unset:     unsetVariables,
+		Unset:     UnsetVariables,
 		UnderTest: true,
 	})
 	if buildError != nil {
@@ -158,7 +161,7 @@ func CohereCheck(stepContext *steward.Context) error {
 		Arguments:      []string{"--no-fix", "--json"},
 		StandardOutput: output,
 		Variables:      toolVariables(nil),
-		Unset:          unsetVariables,
+		Unset:          UnsetVariables,
 		UnderTest:      true,
 	})
 	closeError := output.Close()
@@ -259,10 +262,10 @@ func judgedPath(path string) bool {
 }
 
 // cohereSource is the directory, relative to root, the tree the step judges, of the cohere checkout the tree pins:
-// the first of sourceDirectories that holds a go.mod. With none laid, a pin the candidate records is a checkout this
+// the first of SourceDirectories that holds a go.mod. With none laid, a pin the candidate records is a checkout this
 // box didn't lay, NotNow, and a candidate that pins no cohere is a refusal, since there is no cohere to judge by.
 func cohereSource(root string, change gate.Change) (string, error) {
-	for _, directory := range sourceDirectories {
+	for _, directory := range SourceDirectories {
 		module := filepath.Join(root, filepath.FromSlash(directory), "go.mod")
 		if information, statError := os.Stat(module); statError == nil && information.Mode().IsRegular() {
 			return directory, nil
@@ -270,7 +273,7 @@ func cohereSource(root string, change gate.Change) (string, error) {
 	}
 	listed, listError := change.Git()(
 		nil,
-		append([]string{"ls-tree", "-z", "--full-tree", change.Candidate, "--"}, sourceDirectories...)...,
+		append([]string{"ls-tree", "-z", "--full-tree", change.Candidate, "--"}, SourceDirectories...)...,
 	)
 	if listError != nil {
 		return "", steward.Refuse(fmt.Sprintf("the candidate %s's tree can't be read for its cohere pin: %v",
@@ -292,12 +295,12 @@ func cohereSource(root string, change gate.Change) (string, error) {
 	return "", steward.Refuse(fmt.Sprintf(
 		"the checkout holds no cohere with a go.mod in %s, and the candidate pins none there, so there is no cohere "+
 			"to judge by",
-		strings.Join(sourceDirectories, " or "),
+		strings.Join(SourceDirectories, " or "),
 	))
 }
 
 // toolVariables are the variables go and cohere run with: the gate's lane variables, as run.py's spawn sets them for
-// every command, without `GOFLAGS`, which unsetVariables takes out, and own laid over them.
+// every command, without `GOFLAGS`, which UnsetVariables takes out, and own laid over them.
 func toolVariables(own map[string]string) map[string]string {
 	variables := gate.Variables("")
 	delete(variables, goFlagsVariable)

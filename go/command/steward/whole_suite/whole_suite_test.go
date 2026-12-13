@@ -181,7 +181,7 @@ func watching(test *testing.T, tools *steward.ToolRunner) (*steward.ToolRunner, 
 	seen := seenTree{}
 	watched := *tools
 	watched.Run = func(cancel context.Context, command steward.ToolCommand) (steward.ToolExit, error) {
-		if filepath.Base(command.Path) == "bash" && len(command.Arguments) == 5 {
+		if filepath.Base(command.Path) == "bash" && len(command.Arguments) >= 5 {
 			tree := command.Arguments[3]
 			judged, readError := os.ReadFile(filepath.Join(tree, judgedPath))
 			if readError != nil {
