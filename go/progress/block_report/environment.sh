@@ -22,6 +22,10 @@
 #   npmcache/           every tarball each tracked package-lock.json names, the checkout's and each --also checkout's
 #   npm/                npm from its pin in go/setup/markdown_width/npm-bootstrap.json, when the toolchain has none
 #   typescript-source/  adamic/language/source.json's repository at its tag, for ADAMIC_TYPESCRIPT_SOURCE
+#   cycle-ledger-source/
+#                       a copy of typescript-source with upstream's generated diagnostics, for ADAMIC_CYCLE_LEDGER_ROOT
+#   prettier-fixtures/  Prettier at go/tests/helpers/corpus_files' PrettierCommit, sparse to its CSS, SCSS and Less
+#                       format suites, for ADAMIC_CSS_FIXTURES (#xq2ecw6)
 #   logs/               each step's whole output, kept on failure
 #   manifest.json       each piece's path and digest, the commit, and the tools' versions; with --also, commits, every
 #                       commit the prefix serves with its checkout and submodules, the checkout's first
@@ -61,7 +65,8 @@ esac
 
 # What the builder's own shell holds must not reach the lay: each of these is set below, or by setup.sh's env.sh.
 unset GOFLAGS GOWORK GOTOOLCHAIN GOPROXY GOSUMDB GOMODCACHE GOCACHEPROG NPM_CONFIG_CACHE npm_config_cache \
-	npm_config_offline ADAMIC_TOOLS ADAMIC_TYPESCRIPT_SOURCE WASI_SYSROOT
+	npm_config_offline ADAMIC_TOOLS ADAMIC_TYPESCRIPT_SOURCE WASI_SYSROOT ADAMIC_CYCLE_LEDGER_ROOT \
+	ADAMIC_CYCLE_LEDGER_OUTPUT ADAMIC_CSS_FIXTURES
 # setup.sh keeps any Go, Node or clang it finds on PATH, so a builder whose shell already carries a toolchain would lay
 # paths outside the prefix into the job's environment, and the job would find them missing. Only the system's own
 # directories stay (a trial on Home, Nov 12: clang came from ~/.adamic-tools and the prefix's tsc check failed).
@@ -185,8 +190,10 @@ gomodcache="$prefix/gomodcache"
 npmcache="$prefix/npmcache"
 npmHome="$prefix/npm"
 typescriptSource="$prefix/typescript-source"
+cycleLedgerSource="$prefix/cycle-ledger-source"
+prettierFixtures="$prefix/prettier-fixtures"
 # A second run writes into what the first left read-only.
-for laid in "$gomodcache" "$npmcache" "$npmHome" "$typescriptSource"; do
+for laid in "$gomodcache" "$npmcache" "$npmHome" "$typescriptSource" "$cycleLedgerSource" "$prettierFixtures"; do
 	[ ! -e "$laid" ] || chmod -R u+w "$laid"
 done
 
@@ -437,6 +444,85 @@ else
 fi
 step "$typescriptSource $typescriptFrom, $typescriptTag at $typescriptCommit"
 
+# layCycleLedgerSource: go/compiler/lower/cycle_ledger's pristine TypeScript, for ADAMIC_CYCLE_LEDGER_ROOT: a copy of
+# typescript-source with the diagnostics upstream's generate-diagnostics writes (scripts/processDiagnosticMessages.mjs,
+# which needs Node alone, no install), generated in the scratch and moved in whole, never in place. It is a copy of its
+# own, since the generated files would leave typescript-source unclean for every corpus that holds it clean. The ledger
+# test pins its own commit and the image lays one TypeScript, so a ledger pin other than source.json's refuses.
+# cycleLedgerFrom says how it was laid.
+layCycleLedgerSource() {
+	local ledgerPin laidCommit staged file
+	local generated=(src/compiler/diagnosticInformationMap.generated.ts src/compiler/diagnosticMessages.generated.json)
+	ledgerPin=$(sed -n 's/.* != "\([0-9a-f]\{40\}\)" {$/\1/p' "$checkout/go/compiler/lower/cycle_ledger/ledger_test.go")
+	[ "$ledgerPin" = "$typescriptCommit" ] || { echo "block-env: go/compiler/lower/cycle_ledger pins TypeScript at '$ledgerPin', and adamic/language/source.json at $typescriptCommit: the image lays one TypeScript" >&2; exit 1; }
+	if [ -e "$cycleLedgerSource" ]; then
+		laidCommit=$(git -C "$cycleLedgerSource" rev-parse --verify 'HEAD^{commit}' 2> /dev/null || true)
+		[ "$laidCommit" = "$typescriptCommit" ] || { echo "block-env: $cycleLedgerSource is at '$laidCommit', not $typescriptCommit; remove it by hand" >&2; exit 1; }
+		for file in "${generated[@]}"; do
+			[ -f "$cycleLedgerSource/$file" ] || { echo "block-env: $cycleLedgerSource has no $file; remove it by hand" >&2; exit 1; }
+		done
+		cycleLedgerFrom="already laid"
+		return 0
+	fi
+	staged="$scratch/cycle-ledger-source"
+	cp -a "$typescriptSource" "$staged"
+	chmod -R u+w "$staged"
+	(cd "$staged" && node scripts/processDiagnosticMessages.mjs src/compiler/diagnosticMessages.json) >> "$log" 2>&1 ||
+		{ echo "block-env: generating TypeScript's diagnostics failed in $staged" >&2; exit 1; }
+	for file in "${generated[@]}"; do
+		[ -f "$staged/$file" ] || { echo "block-env: generating TypeScript's diagnostics wrote no $file" >&2; exit 1; }
+	done
+	[ -z "$(git -C "$staged" status --porcelain --untracked-files=no)" ] || { echo "block-env: generating TypeScript's diagnostics changed a tracked file of $staged" >&2; exit 1; }
+	mv "$staged" "$cycleLedgerSource"
+	cycleLedgerFrom="copied from typescript-source, its diagnostics generated"
+}
+
+begin cycle-ledger
+layCycleLedgerSource
+step "$cycleLedgerSource $cycleLedgerFrom, $typescriptTag at $typescriptCommit"
+
+# prettierSuites are the Prettier format suites TestProvisionedPrettierFixtures reads, the fixture checkout's sparse
+# paths.
+prettierSuites=(tests/format/css tests/format/scss tests/format/less)
+
+# layPrettierFixtures: Prettier's CSS, SCSS and Less format suites, for ADAMIC_CSS_FIXTURES (#xq2ecw6), held to
+# go/tests/helpers/corpus_files' PrettierCommit: that one commit fetched at depth 1 into a repository of its own in the
+# scratch from prettierRepository, checked out sparse to prettierSuites, and moved in whole. prettierFrom says how it
+# was laid.
+layPrettierFixtures() {
+	local laidCommit staged suite
+	prettierCommit=$(sed -n 's/^const PrettierCommit = "\([0-9a-f]\{40\}\)"$/\1/p' "$checkout/go/tests/helpers/corpus_files/files.go")
+	[ "${#prettierCommit}" = 40 ] || { echo "block-env: go/tests/helpers/corpus_files/files.go names no PrettierCommit" >&2; exit 1; }
+	if [ -e "$prettierFixtures" ]; then
+		laidCommit=$(git -C "$prettierFixtures" rev-parse --verify 'HEAD^{commit}' 2> /dev/null || true)
+		[ "$laidCommit" = "$prettierCommit" ] || { echo "block-env: $prettierFixtures is at '$laidCommit', not $prettierCommit; remove it by hand" >&2; exit 1; }
+		prettierFrom="already laid"
+		return 0
+	fi
+	staged="$scratch/prettier-fixtures"
+	git init -q "$staged" >> "$log" 2>&1
+	git -C "$staged" remote add origin "$prettierRepository"
+	git -C "$staged" fetch -q --depth 1 origin "$prettierCommit" >> "$log" 2>&1 ||
+		{ echo "block-env: fetching $prettierCommit from $prettierRepository failed" >&2; exit 1; }
+	git -C "$staged" config core.sparseCheckout true
+	for suite in "${prettierSuites[@]}"; do
+		printf '/%s/\n' "$suite"
+	done > "$staged/.git/info/sparse-checkout"
+	git -C "$staged" checkout -q --detach "$prettierCommit" >> "$log" 2>&1
+	laidCommit=$(git -C "$staged" rev-parse --verify 'HEAD^{commit}')
+	[ "$laidCommit" = "$prettierCommit" ] || { echo "block-env: $prettierRepository's checkout is at $laidCommit, not $prettierCommit" >&2; exit 1; }
+	for suite in "${prettierSuites[@]}"; do
+		[ -d "$staged/$suite" ] || { echo "block-env: Prettier at $prettierCommit holds no $suite" >&2; exit 1; }
+	done
+	mv "$staged" "$prettierFixtures"
+	prettierFrom="fetched"
+}
+
+begin prettier
+prettierRepository=https://github.com/prettier/prettier.git
+layPrettierFixtures
+step "$prettierFixtures $prettierFrom, $prettierRepository at $prettierCommit, sparse to ${prettierSuites[*]}"
+
 # The environment the job sources, and the manifest. It checks every piece is here before the job runs a thing, and
 # keeps env.sh's GOFLAGS (-buildvcs=false -trimpath, the house's) with -mod=readonly added once.
 begin manifest
@@ -445,7 +531,8 @@ wasiSysroot=${WASI_SYSROOT:-}
 {
 	echo "# Written by go/progress/block_report/environment.sh at $commit. Sourced by the sealed block job: everything it reads"
 	echo "# is under $prefix, and nothing is fetched."
-	for required in "$environmentScript" "$goRoot/bin/go" "$gomodcache" "$npmcache" "$typescriptSource"; do
+	for required in "$environmentScript" "$goRoot/bin/go" "$gomodcache" "$npmcache" "$typescriptSource" "$cycleLedgerSource" \
+		"$prettierFixtures"; do
 		printf '[ -e %q ] || { echo %q >&2; return 1 2> /dev/null || exit 1; }\n' "$required" "block-env: $required is missing from the image"
 	done
 	# env.sh sets TMPDIR to the gate's directory whatever the job was handed, so jobs sharing a /tmp met each other's
@@ -460,6 +547,10 @@ wasiSysroot=${WASI_SYSROOT:-}
 	printf 'export GOPROXY=off GOSUMDB=off GOTOOLCHAIN=local\n'
 	printf 'export NPM_CONFIG_CACHE=%q npm_config_offline=true\n' "$npmcache"
 	printf 'export ADAMIC_TYPESCRIPT_SOURCE=%q\n' "$typescriptSource"
+	# The two gate inputs the line published to each box: the cycle ledger's TypeScript and Prettier's fixtures. Both are
+	# root's, so a job reads copies of its own (sandboxed_gate_inputs), which also names the ledger's output.
+	printf 'export ADAMIC_CYCLE_LEDGER_ROOT=%q\n' "$cycleLedgerSource"
+	printf 'export ADAMIC_CSS_FIXTURES=%q\n' "$prettierFixtures"
 	# run.sh installs exactly these from the cache, offline: each a directory holding a tracked lockfile.
 	printf 'export BLOCK_REPORT_NPM_PROJECTS=%q\n' "$(for lock in $installed; do dirname "$lock"; done | tr '\n' ' ' | sed 's/ $//')"
 } > "$prefix/environment.sh.writing"
@@ -497,6 +588,8 @@ piece gomodcache "$gomodcache" "the Go module cache for the workspace's build an
 piece npmcache "$npmcache" "the npm cache holding every tracked package-lock.json's tarballs" Tree
 [ -z "$npmBin" ] || piece npm "$npmHome" "npm $npmVersion from its pin" Tree
 piece typescript-source "$typescriptSource" "$typescriptRepository at $typescriptTag ($typescriptCommit), for ADAMIC_TYPESCRIPT_SOURCE" Tree
+piece cycle-ledger-source "$cycleLedgerSource" "$typescriptTag ($typescriptCommit) with upstream's generated diagnostics, for ADAMIC_CYCLE_LEDGER_ROOT" Tree
+piece prettier-fixtures "$prettierFixtures" "$prettierRepository at $prettierCommit, sparse to ${prettierSuites[*]}, for ADAMIC_CSS_FIXTURES" Tree
 piece environment.sh "$prefix/environment.sh" "what the sealed job sources" File
 printf '%s' "$submodules" > "$scratch/submodules.tsv"
 # Every commit the prefix serves, a line each, the checkout's first: the commit, its checkout and its submodules' list.
@@ -536,10 +629,10 @@ step "$prefix/manifest.json and $prefix/environment.sh, $(wc -l < "$pieces" | tr
 # Read-only for everyone, the owner too, so the job can't change what the manifest digested. Go's extracted modules
 # are read-only already; its download cache and the rest aren't. tools stays as setup.sh made it.
 begin readonly
-for laid in "$gomodcache" "$npmcache" "$typescriptSource"; do
+for laid in "$gomodcache" "$npmcache" "$typescriptSource" "$cycleLedgerSource" "$prettierFixtures"; do
 	chmod -R a-w "$laid"
 done
 [ -z "$npmBin" ] || chmod -R a-w "$npmHome"
 chmod a-w "$prefix/manifest.json" "$prefix/environment.sh"
 chmod go-w "$prefix"
-step "gomodcache, npmcache, typescript-source${npmBin:+, npm} read-only; source $prefix/environment.sh"
+step "gomodcache, npmcache, typescript-source, cycle-ledger-source, prettier-fixtures${npmBin:+, npm} read-only; source $prefix/environment.sh"

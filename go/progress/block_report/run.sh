@@ -100,6 +100,9 @@ fi
 # name it safe, so the job reads a copy of its own (J-r6ctetr, Nov 12). The preamble's sandboxed_typescript_source makes
 # it, and the products below read it (#3jge4gw).
 sandboxed_typescript_source || { echo "block-report: sandboxed_typescript_source failed, in its words above, so nothing ran"; exit 64; }
+# The cycle ledger's TypeScript and Prettier's fixtures are root's too, and their tests read them with git, so the
+# preamble's sandboxed_gate_inputs makes copies of the job's own the same way.
+sandboxed_gate_inputs || { echo "block-report: sandboxed_gate_inputs failed, in its words above, so nothing ran"; exit 64; }
 
 # node_modules for each npm project the image cached, installed offline from its cache by the preamble's sandboxed_npm, but
 # only where the project's own .gitignore keeps node_modules out of the tree. Any other project's dependencies

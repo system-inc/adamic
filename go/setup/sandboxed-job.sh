@@ -190,6 +190,34 @@ sandboxed_typescript_source() {
 	echo "sandboxed-job: the image's TypeScript source copied to $copy in $((SECONDS - begun)) s, the job's own"
 }
 
+# sandboxed_gate_inputs: the image's other gate inputs, each a checkout git reads, become the job's own copies in the
+# job's scratch, as sandboxed_typescript_source makes the TypeScript source's, and for the same reason: they are root's,
+# so git calls them dubious. ADAMIC_CYCLE_LEDGER_ROOT is the cycle ledger's TypeScript and ADAMIC_CSS_FIXTURES Prettier's
+# fixtures (#xq2ecw6), both laid by go/progress/block_report/environment.sh; each is named again at its copy, and one the
+# environment doesn't name stays unset, so its test skips as before. With the ledger's root named and no
+# ADAMIC_CYCLE_LEDGER_OUTPUT, the ledger's output is a file in the job's scratch, since its test writes it and the image
+# is read-only. sandboxed_products calls it; a command that reads either some other way can too.
+sandboxed_gate_inputs() {
+	local name source copy begun
+	for name in ADAMIC_CYCLE_LEDGER_ROOT ADAMIC_CSS_FIXTURES; do
+		source="${!name:-}"
+		[ -n "$source" ] || continue
+		case "$name" in
+			ADAMIC_CYCLE_LEDGER_ROOT) copy="$sandboxedJobScratch/cycle-ledger-source" ;;
+			ADAMIC_CSS_FIXTURES) copy="$sandboxedJobScratch/prettier-fixtures" ;;
+		esac
+		[ "$source" != "$copy" ] || continue
+		[ ! -e "$copy" ] || sandboxedJobFail "$copy is already there, and isn't $name" || return 1
+		begun=$SECONDS
+		cp -a "$source" "$copy" || sandboxedJobFail "copying $source to $copy failed" || return 1
+		export "$name=$copy"
+		echo "sandboxed-job: the image's $name copied to $copy in $((SECONDS - begun)) s, the job's own"
+	done
+	if [ -n "${ADAMIC_CYCLE_LEDGER_ROOT:-}" ] && [ -z "${ADAMIC_CYCLE_LEDGER_OUTPUT:-}" ]; then
+		export ADAMIC_CYCLE_LEDGER_OUTPUT="$sandboxedJobScratch/cycle-ledger.json"
+	fi
+}
+
 # sandboxed_git: the tree as laid becomes one commit, HEAD, in a .git of the job's own, read back clean. Run from the tree's
 # root. A tree that is already a repository (the runner lays sandboxed trees with a .git since Nov 16) is left as it is,
 # its history never covered over, and sandboxed_git says so and returns 0, so an `&&` chain goes on to the command (Emit's
@@ -420,6 +448,7 @@ print(' '.join(sorted(union)))
 PYTHON
 	) || sandboxedJobFail "couldn't read the products to settle" || return 1
 	sandboxed_typescript_source || return 1
+	sandboxed_gate_inputs || return 1
 	# The union's packages are listed first, then each package a wait reaches outside what's listed, until no wait does.
 	# Every path is held to plain parts, by the reader above or the one below, so the lists split as words here.
 	local unlisted="$union" listed="" package listing line tests=() plan productTest='^TestProduct_[A-Za-z0-9_]*$'

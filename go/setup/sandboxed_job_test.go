@@ -140,6 +140,93 @@ printf 'cache=%s\ncopy=%s\n' "$ADAMIC_BUILD_CACHE_DIR" "$ADAMIC_TYPESCRIPT_SOURC
 	}
 }
 
+// sandboxed_gate_inputs copies the image's cycle ledger TypeScript and Prettier fixtures into the job's scratch and
+// names each at its copy, since the image's are root's and git calls them dubious, and names the ledger's output a file
+// in the scratch, since its test writes one and the image is read-only; with neither named it names nothing, so their
+// tests skip as before. Mutants: the copy skipped with the name kept (red on each copy, which is the image's path); the
+// output left unnamed (red on the output).
+func TestSandboxedGateInputsCopiesEachIntoTheJobsScratch(test *testing.T) {
+	test.Parallel()
+	script, absolutePathError := filepath.Abs("sandboxed-job.sh")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	directory := test.TempDir()
+	tree, scratch := filepath.Join(directory, "tree"), filepath.Join(directory, "scratch")
+	ledger := filepath.Join(directory, "image", "cycle-ledger-source")
+	fixtures := filepath.Join(directory, "image", "prettier-fixtures")
+	for _, made := range []string{tree, ledger, fixtures} {
+		if createDirectoryError := os.MkdirAll(made, 0o755); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
+		}
+	}
+	for _, laid := range []string{ledger, fixtures} {
+		if writeError := os.WriteFile(filepath.Join(laid, "pin"), []byte("x\n"), 0o444); writeError != nil {
+			test.Fatal(writeError)
+		}
+	}
+	sourced := `. "$SANDBOXED_JOB_SCRIPT" || exit 1
+sandboxed_gate_inputs > /dev/null || exit 1
+printf 'ledger=%s\nfixtures=%s\noutput=%s\n' "${ADAMIC_CYCLE_LEDGER_ROOT-}" "${ADAMIC_CSS_FIXTURES-}" \
+	"${ADAMIC_CYCLE_LEDGER_OUTPUT-}"
+`
+	run := func(named bool) map[string]string {
+		test.Helper()
+		command := toolchain.Command("bash", "-c", sourced)
+		if command.Err != nil {
+			test.Fatal(command.Err)
+		}
+		command.Dir = tree
+		environment := command.Env
+		if environment == nil {
+			environment = os.Environ()
+		}
+		kept := make([]string, 0, len(environment))
+		for _, variable := range environment {
+			name, _, _ := strings.Cut(variable, "=")
+			if !strings.HasPrefix(name, "ADAMIC_CYCLE_LEDGER_") && name != "ADAMIC_CSS_FIXTURES" &&
+				name != "LOOM_JOB_SCRATCH" && name != "TMPDIR" {
+				kept = append(kept, variable)
+			}
+		}
+		kept = append(kept, "SANDBOXED_JOB_SCRIPT="+script, "TMPDIR="+filepath.Join(directory, "tmp"))
+		if named {
+			kept = append(kept, "LOOM_JOB_SCRATCH="+scratch, "ADAMIC_CYCLE_LEDGER_ROOT="+ledger,
+				"ADAMIC_CSS_FIXTURES="+fixtures)
+		}
+		command.Env = kept
+		output, combinedOutputError := command.CombinedOutput()
+		if combinedOutputError != nil {
+			test.Fatalf("bash: %v\n%s", combinedOutputError, output)
+		}
+		said := map[string]string{}
+		for _, line := range strings.Split(string(output), "\n") {
+			if key, value, isPair := strings.Cut(line, "="); isPair {
+				said[key] = value
+			}
+		}
+		return said
+	}
+	said := run(true)
+	for key, want := range map[string]string{
+		"ledger":   filepath.Join(scratch, "cycle-ledger-source"),
+		"fixtures": filepath.Join(scratch, "prettier-fixtures"),
+		"output":   filepath.Join(scratch, "cycle-ledger.json"),
+	} {
+		if said[key] != want {
+			test.Errorf("the %s is %q, want %q", key, said[key], want)
+		}
+	}
+	for _, key := range []string{"ledger", "fixtures"} {
+		if _, statError := os.Stat(filepath.Join(said[key], "pin")); statError != nil {
+			test.Errorf("the %s copy %s holds no pin: %v", key, said[key], statError)
+		}
+	}
+	if unnamed := run(false); unnamed["ledger"] != "" || unnamed["fixtures"] != "" || unnamed["output"] != "" {
+		test.Errorf("with no gate input named, sandboxed_gate_inputs named %v, want nothing", unnamed)
+	}
+}
+
 // sandboxed-job.sh puts Go's work directory (`$WORK`, where every action of a build writes its scratch files) under
 // LOOM_JOB_SCRATCH where the runner names one. go makes it under `GOTMPDIR`, else `TMPDIR`, and a house box's `TMPDIR`
 // is a 16 GB /tmp held in memory, which a port's Go oracle builds filled while the job's scratch on the data disk sat
