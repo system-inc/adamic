@@ -14,6 +14,9 @@
 // merge, and the base itself on a Fill, main's tip. Any other run skips it: Loom's line runs Adamic's tests as units
 // of its own. A Land, a Proof or a Fill with no history laid is refused, never skipped: its verdict is one someone acts
 // on, and a skip would let a merge land on a run whose suite never ran.
+//
+// Box (box.go) is verify's first step on the same runs: in seconds, it reads whether the box holds what the suite
+// needs, and holds the run not now naming each fix when it doesn't, so a box's gap never costs a whole Tests run.
 package whole_suite
 
 import (
@@ -123,7 +126,15 @@ func Tests(block string) func(stepContext *steward.Context) error {
 			return steward.NotNow(fmt.Sprintf("this box can't make a scratch directory to copy %s into: %v", commit,
 				scratchError))
 		}
-		defer removeScratch(stepContext, scratch)
+		defer removeScratch(stepContext, TestsName, scratchPrefix, scratch)
+		// What the whole run takes of the scratch's filesystem, said before the scratch is removed, since the defer
+		// runs before removeScratch's.
+		if use, useError := watchScratch(scratch); useError != nil {
+			// Ignored: a log that can't be written loses only what a person reads.
+			fmt.Fprintf(stepContext.StandardOutput, "%s: the scratch's room can't be read: %v\n", TestsName, useError)
+		} else {
+			defer use.say(stepContext, TestsName)
+		}
 		tree := filepath.Join(scratch, treeName)
 		// Ignored: a log that can't be written loses only what a person reads.
 		fmt.Fprintf(stepContext.StandardOutput, "%s: copying %s and its submodules from the history\n", TestsName,
@@ -263,17 +274,16 @@ func outcomeOf(
 	})
 }
 
-// removeScratch removes the step's scratch whole, the tree and everything the suite wrote in it: the very path
-// os.MkdirTemp answered, and only when it is a directory directly in the machine's temporary directory named with
-// scratchPrefix, so a path that isn't the step's own is never removed. A directory the suite left without its write
-// bit is given it back and the removal asked again, since os.RemoveAll can't empty one. One that stays is said on the
-// step's output, since a directory left in the temporary directory changes no verdict.
-func removeScratch(stepContext *steward.Context, scratch string) {
-	if filepath.Dir(scratch) != filepath.Clean(os.TempDir()) ||
-		!strings.HasPrefix(filepath.Base(scratch), scratchPrefix) {
+// removeScratch removes stepName's scratch whole, the tree and everything the suite or go list wrote in it: the very
+// path os.MkdirTemp answered, and only when it is a directory directly in the machine's temporary directory named with
+// prefix, so a path that isn't the step's own is never removed. A directory the suite left without its write bit is
+// given it back and the removal asked again, since os.RemoveAll can't empty one. One that stays is said on the step's
+// output, since a directory left in the temporary directory changes no verdict.
+func removeScratch(stepContext *steward.Context, stepName string, prefix string, scratch string) {
+	if filepath.Dir(scratch) != filepath.Clean(os.TempDir()) || !strings.HasPrefix(filepath.Base(scratch), prefix) {
 		// Ignored: a log that can't be written loses only what a person reads.
 		fmt.Fprintf(stepContext.StandardOutput, "%s: the scratch %s stays: it isn't a %s* directory in %s\n",
-			TestsName, scratch, scratchPrefix, os.TempDir())
+			stepName, scratch, prefix, os.TempDir())
 		return
 	}
 	if os.RemoveAll(scratch) == nil {
@@ -289,7 +299,7 @@ func removeScratch(stepContext *steward.Context, scratch string) {
 	})
 	if removeError := os.RemoveAll(scratch); removeError != nil {
 		// Ignored: a log that can't be written loses only what a person reads.
-		fmt.Fprintf(stepContext.StandardOutput, "%s: the scratch %s stays: %v\n", TestsName, scratch, removeError)
+		fmt.Fprintf(stepContext.StandardOutput, "%s: the scratch %s stays: %v\n", stepName, scratch, removeError)
 	}
 }
 

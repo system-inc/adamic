@@ -100,6 +100,14 @@ func projectAt(root string) (steward.Project, error) {
 		Events: admission_delta.AdmissionDeltaEvents,
 		Verify: &steward.Command{
 			Steps: []steward.Step{
+				// Box reads the box before anything else runs, so a box short of what the suite needs holds the run
+				// in seconds rather than at the end of a Tests run.
+				{
+					Name:        whole_suite.BoxName,
+					Phase:       report.PhasePreflight,
+					Run:         whole_suite.Box(whole_suite.Block),
+					Description: whole_suite.BoxDescription,
+				},
 				{
 					Name:        planStep,
 					Phase:       report.PhasePreflight,

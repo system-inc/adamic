@@ -137,11 +137,23 @@ func newSuiteFixture(test *testing.T) suiteFixture {
 var passes = steward.Step{Name: "Passes", Phase: report.PhaseCheck, Run: func(*steward.Context) error { return nil }}
 
 // verifySuite runs Tests, its image read from block, then passes, over fixture's history as Loom's integrate road
-// hands it: the event, the base, the candidate when one is given, the history and the steward built from the base.
-// Its tools run through tools.
+// hands it (verifyOnTheRoad).
 func verifySuite(
 	fixture suiteFixture,
 	block string,
+	event report.RunEvent,
+	candidate string,
+	tools *steward.ToolRunner,
+) gate_fixture.Verified {
+	return verifyOnTheRoad(fixture, steward.Step{Name: TestsName, Phase: report.PhaseTest, Run: Tests(block)}, event,
+		candidate, tools)
+}
+
+// verifyOnTheRoad runs step, then passes, over fixture's history as Loom's integrate road hands it: the event, the
+// base, the candidate when one is given, the history and the steward built from the base. Its tools run through tools.
+func verifyOnTheRoad(
+	fixture suiteFixture,
+	step steward.Step,
 	event report.RunEvent,
 	candidate string,
 	tools *steward.ToolRunner,
@@ -152,8 +164,7 @@ func verifySuite(
 	}
 	variables[steward.VariableEvent] = string(event)
 	variables[steward.VariableHistory] = filepath.Join(fixture.made.Root, ".git")
-	steps := []steward.Step{{Name: TestsName, Phase: report.PhaseTest, Run: Tests(block)}, passes}
-	return fixture.made.VerifyGiven(steps, variables, gate_fixture.Given{Tools: tools})
+	return fixture.made.VerifyGiven([]steward.Step{step, passes}, variables, gate_fixture.Given{Tools: tools})
 }
 
 // seenTree is what a test read of the tree the step copied, as the step asked for bash: the tree's path, its judged
@@ -170,7 +181,7 @@ func watching(test *testing.T, tools *steward.ToolRunner) (*steward.ToolRunner, 
 	seen := seenTree{}
 	watched := *tools
 	watched.Run = func(cancel context.Context, command steward.ToolCommand) (steward.ToolExit, error) {
-		if filepath.Base(command.Path) == "bash" && len(command.Arguments) == 5 {
+		if filepath.Base(command.Path) == "bash" && len(command.Arguments) >= 5 {
 			tree := command.Arguments[3]
 			judged, readError := os.ReadFile(filepath.Join(tree, judgedPath))
 			if readError != nil {
@@ -217,8 +228,13 @@ func noTools(test *testing.T) *steward.ToolRunner {
 
 // endedOf is how the Tests step ended in run, "" when it didn't.
 func endedOf(run gate_fixture.Verified) string {
+	return stepEndedOf(run, TestsName)
+}
+
+// stepEndedOf is how the step named name ended in run, "" when it didn't.
+func stepEndedOf(run gate_fixture.Verified, name string) string {
 	for _, ended := range run.StepsEnded {
-		if ended.Name == TestsName {
+		if ended.Name == name {
 			return ended.Ended()
 		}
 	}
@@ -227,9 +243,9 @@ func endedOf(run gate_fixture.Verified) string {
 
 // A merge whose tests pass passes, its suite run over the candidate's own tree, every submodule in it a repository of
 // its own at the pin the commit above it holds, both levels down, so sandboxed_repositories keeps each as it is, and
-// each package with tests handed to sandboxed_products as `./<path>` from the tree's root. Mutants: the copy stops at
-// the tree's own submodules (nested/deep holds no repository); the packages named by their whole directories, as go
-// list names them (the products don't settle).
+// each package with tests handed to sandboxed_products as `./<path>` from the tree's root, and the run says what it
+// took of the scratch's filesystem. Mutants: the copy stops at the tree's own submodules (nested/deep holds no
+// repository); the packages named by their whole directories, as go list names them (the products don't settle).
 func TestWholeSuitePassesAMergeWithEachSubmoduleAtItsPin(test *testing.T) {
 	test.Parallel()
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
@@ -255,6 +271,10 @@ func TestWholeSuitePassesAMergeWithEachSubmoduleAtItsPin(test *testing.T) {
 		}
 		if !strings.Contains(run.Said(), "Tests: 1 passed, 0 failed, 0 skipped, in 1 packages ok and 0 FAIL") {
 			test.Errorf("the run doesn't say the one test passed\n%s", run.Said())
+		}
+		if !strings.Contains(run.Said(), "Tests: scratch used ") || !strings.Contains(run.Said(), " left, the least "+
+			"left while it ran ") {
+			test.Errorf("the run doesn't say what it took of the scratch's filesystem\n%s", run.Said())
 		}
 	})
 }
