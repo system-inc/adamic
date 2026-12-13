@@ -243,7 +243,7 @@ class ShardTests(unittest.TestCase):
                     names_digest=shard_plan.names_digest([record]), baseline_diffs=[])
         return unit, record
 
-    def run_observed_unit(self, root, code, grep):
+    def run_observed_unit(self, root, code, grep, limit=30.0):
         unit, record = self.valid_observation()
         unit.update(tasks=[record['task']])
         if grep:
@@ -252,7 +252,7 @@ class ShardTests(unittest.TestCase):
         clock = [100.0]
 
         def execute(command, tree, log, env, seconds):
-            self.assertEqual(seconds, 29.5)
+            self.assertEqual(seconds, None if limit is None else limit - 0.5)
             clock[0] = 131.0
             log.write_text('  1 passing\n  0 failing\n  0 pending\n')
             if code != 124:
@@ -270,7 +270,7 @@ class ShardTests(unittest.TestCase):
                           patch.object(shard, 'make_view'),
                           patch.object(shard, 'baseline_diff', return_value=([], '')),
                           patch.object(shard, 'read_failures', return_value=[]),
-                          patch.object(shard, 'shard_seconds', return_value=30.0),
+                          patch.object(shard, 'shard_seconds', return_value=limit),
                           patch.object(shard.time, 'monotonic', side_effect=lambda: clock[0]),
                           patch.object(shard, 'execute', side_effect=execute)):
                 patches.enter_context(probe)
@@ -295,6 +295,27 @@ class ShardTests(unittest.TestCase):
                 self.assertEqual(result, 1)
                 self.assertEqual(report['status'], 'fail')
                 self.assertEqual(report['errors'], ['one timed out after 31.0 seconds, past its 30 second limit'])
+
+    def test_shard_seconds_reads_unset_a_limit_and_zero(self):
+        # Unset is SHARD_CONTRACT's 30 s for a unit run on its own; a TestShard_ test's limit is its own; and 0, which
+        # a whole-suite run's test sets with no deadline of its own, is no limit, never a limit of nothing. Mutant: 0
+        # read as 0 seconds.
+        for supplied, wanted in ((None, 30.0), ('42.5', 42.5), ('0', None)):
+            with self.subTest(supplied=supplied):
+                variables = {key: value for key, value in os.environ.items() if key != 'STAGE3_SHARD_SECONDS'}
+                if supplied is not None:
+                    variables['STAGE3_SHARD_SECONDS'] = supplied
+                with patch.dict(os.environ, variables, clear=True):
+                    self.assertEqual(shard.shard_seconds(), wanted)
+
+    def test_unit_with_no_limit_waits_on_upstream_unbounded(self):
+        # A unit with no limit of its own hands upstream no timeout, and passes however long it ran.
+        for grep in (False, True):
+            with self.subTest(grep=grep), tempfile.TemporaryDirectory() as scratch:
+                result, report = self.run_observed_unit(Path(scratch), 0, grep, limit=None)
+                self.assertEqual(report['errors'], [])
+                self.assertEqual(result, 0)
+                self.assertEqual(report['seconds'], 31.0)
 
     def test_inventory_detects_swapped_case_with_unchanged_counts(self):
         unit, record = self.valid_observation()

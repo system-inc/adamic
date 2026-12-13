@@ -50,7 +50,8 @@ same describe family. All other unit suites from one source file stay together. 
 `--tests` parser and `runConsoleTests` Mocha grep, preserving setup/cleanup hooks,
 original waits and the 40-second upstream timeout. The test-only entry function
 avoids Hereby's build dependencies. All command work counts toward the existing runtime limit: 30 seconds for a
-standalone command, or the Go test deadline less teardown (normally 50 seconds).
+standalone command, or the Go test deadline less teardown (normally 50 seconds). A Go test with no deadline, as on
+a whole-suite run its job bounds, sets no limit of the shard's own (`STAGE3_SHARD_SECONDS=0`).
 The new plan is measured against a separate 12-second alone bound; it changes
 neither runtime limit. The complete under-12 evidence uses the normal adapted-tree
 product path. Retained legacy shared-artifact samples exceed that bound on this
