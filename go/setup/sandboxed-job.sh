@@ -396,7 +396,7 @@ sandboxed_npm() {
 # keeps under 2 cores busy (J-qhatbye: 320 s real against 539 s of user and system time), while the other 24 packages
 # need the whole box for about 300 to 372 s between them. Two slots overlap the one with the rest, the longest started
 # first, and a third adds nothing. Eight at once slowed each package 2.5 to 4 times, loaded the box until a test's
-# fixed timer failed, and held 168 GiB at the peak against 125 GiB one at a time (J-6nbpy2v and J-m7ax7av on a 252 GiB
+# fixed timer failed, and held 168 GiB at the peak against 131 GiB one at a time (J-6nbpy2v and J-m7ax7av on a 252 GiB
 # rented D64, its scratch on disk, never tmpfs: J-4eatp6c); once that timer was gone, eight at once settled the whole
 # suite cold in 939 s, wave 1 in 528 s (J-q0w4z70), and two at once in 972 s with the longest started late (J-3cp0h09),
 # against 1164 s one at a time. 29 GiB a package keeps a quarter of the machine free at eight's peak.
