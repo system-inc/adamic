@@ -702,15 +702,15 @@ if sandboxed_products ./app; then echo "settled=ok"; fi
 	}
 }
 
-// sandboxed_products runs a wave's packages together, up to SANDBOXED_PRODUCTS_AT_ONCE at a time, the longest by the
-// recorded settle times first, and the next wave only once all of them have passed. The test sources the script in a
-// temporary tree beside a stand-in go whose runs write down their package, whether another run was going as they
-// began, and two lines with a pause between. a, b and c are one wave, c with two tests, and d waits on b. Where the
-// case names packages together, each of their runs waits up to ten seconds for all of them to have begun, so a run
-// left alone says so. A failing package stops the settle with no wave after it begun and is named, every one of them
+// sandboxed_products runs a wave's packages together, up to `SANDBOXED_PRODUCTS_AT_ONCE` at a time, the longest by
+// the recorded settle times first, and the next wave only once all of them have passed. The test sources the script
+// in a temporary tree beside a stand-in go whose runs write down their package, whether another run was going as
+// they began, and two lines with a pause between. a, b and c are one wave, c with two tests, and d waits on b. Where
+// the case names packages together, each of their runs waits up to ten seconds for all of them to have begun, so a
+// run left alone says so. A failing package stops the settle with no wave after it begun and is named, every one of them
 // when several fail, and a run that fails starts none after it in its wave. The tree's record orders a wave, the
 // cache's overlays it where it was measured later, a package neither names starts first, most tests first as with no
-// record at all, and the settle writes what it measured to the cache and to the file SANDBOXED_PRODUCTS_TIMES names.
+// record at all, and the settle writes what it measured to the cache and to the file `SANDBOXED_PRODUCTS_TIMES` names.
 //
 // Mutants: the bound taken out (`[ "$running" -lt "$atOnce" ]` made `true`, red on one at a time: runs overlap); the
 // runs waited for one by one (`} &` made `}`, red on together: each run is left alone); a failure that doesn't stop
@@ -726,7 +726,7 @@ func TestSandboxedProductsRunsAWavesPackagesTogether(test *testing.T) {
 	}
 	for _, testCase := range []struct {
 		name string
-		// atOnce is SANDBOXED_PRODUCTS_AT_ONCE; fails names the packages whose runs exit 1; together, the packages
+		// atOnce is `SANDBOXED_PRODUCTS_AT_ONCE`; fails names the packages whose runs exit 1; together, the packages
 		// whose runs each wait for all of them to have begun.
 		atOnce   string
 		fails    string
@@ -739,7 +739,7 @@ func TestSandboxedProductsRunsAWavesPackagesTogether(test *testing.T) {
 		// named are the packages the refusal names.
 		named []string
 		// treeRecord and cacheRecord are product-times.json in the tree's policy and in the build cache, unwritten when
-		// empty; timesAsked names a file in SANDBOXED_PRODUCTS_TIMES, which must then hold every package run.
+		// empty; timesAsked names a file in `SANDBOXED_PRODUCTS_TIMES`, which must then hold every package run.
 		treeRecord, cacheRecord string
 		timesAsked              bool
 	}{
@@ -886,7 +886,7 @@ func TestSandboxedProductsRunsAWavesPackagesTogether(test *testing.T) {
 					test.Fatal(writeError)
 				}
 			}
-			// The preamble puts the build cache at $TMPDIR/adamic-build when the runner names no scratch.
+			// The preamble puts the build cache at `$TMPDIR/adamic-build` when the runner names no scratch.
 			cache := filepath.Join(directory, "tmp", "adamic-build")
 			for _, record := range [][2]string{
 				{filepath.Join(tree, "go", "command", "steward", "policy", "product-times.json"), testCase.treeRecord},
