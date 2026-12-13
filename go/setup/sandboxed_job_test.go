@@ -140,12 +140,12 @@ printf 'cache=%s\ncopy=%s\n' "$ADAMIC_BUILD_CACHE_DIR" "$ADAMIC_TYPESCRIPT_SOURC
 	}
 }
 
-// sandboxed_gate_inputs copies the image's cycle ledger TypeScript and Prettier fixtures into the job's scratch and
-// names each at its copy, since the image's are root's and git calls them dubious, and names the ledger's output a file
-// in the scratch, since its test writes one and the image is read-only; with neither named it names nothing, so their
-// tests skip as before. Mutants: the copy skipped with the name kept (red on each copy, which is the image's path); the
-// output left unnamed (red on the output).
-func TestSandboxedGateInputsCopiesEachIntoTheJobsScratch(test *testing.T) {
+// sandboxed_gate_inputs leaves the image's cycle ledger TypeScript and Prettier fixtures where the image lays them,
+// since go/compiler/toolchain's git reads them in place, and names the ledger's output a file in the job's scratch,
+// since its test writes one and the image is read-only; a named output stays, and with no ledger named it names
+// nothing, so its test skips as before. Mutants: the output left unnamed (red on the output); an output named over the
+// caller's (red on the kept one).
+func TestSandboxedGateInputsNamesTheLedgersOutputInTheJobsScratch(test *testing.T) {
 	test.Parallel()
 	script, absolutePathError := filepath.Abs("sandboxed-job.sh")
 	if absolutePathError != nil {
@@ -160,17 +160,12 @@ func TestSandboxedGateInputsCopiesEachIntoTheJobsScratch(test *testing.T) {
 			test.Fatal(createDirectoryError)
 		}
 	}
-	for _, laid := range []string{ledger, fixtures} {
-		if writeError := os.WriteFile(filepath.Join(laid, "pin"), []byte("x\n"), 0o444); writeError != nil {
-			test.Fatal(writeError)
-		}
-	}
 	sourced := `. "$SANDBOXED_JOB_SCRIPT" || exit 1
-sandboxed_gate_inputs > /dev/null || exit 1
+sandboxed_gate_inputs || exit 1
 printf 'ledger=%s\nfixtures=%s\noutput=%s\n' "${ADAMIC_CYCLE_LEDGER_ROOT-}" "${ADAMIC_CSS_FIXTURES-}" \
 	"${ADAMIC_CYCLE_LEDGER_OUTPUT-}"
 `
-	run := func(named bool) map[string]string {
+	run := func(variables ...string) map[string]string {
 		test.Helper()
 		command := toolchain.Command("bash", "-c", sourced)
 		if command.Err != nil {
@@ -189,12 +184,9 @@ printf 'ledger=%s\nfixtures=%s\noutput=%s\n' "${ADAMIC_CYCLE_LEDGER_ROOT-}" "${A
 				kept = append(kept, variable)
 			}
 		}
-		kept = append(kept, "SANDBOXED_JOB_SCRIPT="+script, "TMPDIR="+filepath.Join(directory, "tmp"))
-		if named {
-			kept = append(kept, "LOOM_JOB_SCRATCH="+scratch, "ADAMIC_CYCLE_LEDGER_ROOT="+ledger,
-				"ADAMIC_CSS_FIXTURES="+fixtures)
-		}
-		command.Env = kept
+		kept = append(kept, "SANDBOXED_JOB_SCRIPT="+script, "TMPDIR="+filepath.Join(directory, "tmp"),
+			"LOOM_JOB_SCRATCH="+scratch)
+		command.Env = append(kept, variables...)
 		output, combinedOutputError := command.CombinedOutput()
 		if combinedOutputError != nil {
 			test.Fatalf("bash: %v\n%s", combinedOutputError, output)
@@ -207,22 +199,21 @@ printf 'ledger=%s\nfixtures=%s\noutput=%s\n' "${ADAMIC_CYCLE_LEDGER_ROOT-}" "${A
 		}
 		return said
 	}
-	said := run(true)
+	named := run("ADAMIC_CYCLE_LEDGER_ROOT="+ledger, "ADAMIC_CSS_FIXTURES="+fixtures)
 	for key, want := range map[string]string{
-		"ledger":   filepath.Join(scratch, "cycle-ledger-source"),
-		"fixtures": filepath.Join(scratch, "prettier-fixtures"),
+		"ledger":   ledger,
+		"fixtures": fixtures,
 		"output":   filepath.Join(scratch, "cycle-ledger.json"),
 	} {
-		if said[key] != want {
-			test.Errorf("the %s is %q, want %q", key, said[key], want)
+		if named[key] != want {
+			test.Errorf("the %s is %q, want %q", key, named[key], want)
 		}
 	}
-	for _, key := range []string{"ledger", "fixtures"} {
-		if _, statError := os.Stat(filepath.Join(said[key], "pin")); statError != nil {
-			test.Errorf("the %s copy %s holds no pin: %v", key, said[key], statError)
-		}
+	own := filepath.Join(directory, "own.json")
+	if kept := run("ADAMIC_CYCLE_LEDGER_ROOT="+ledger, "ADAMIC_CYCLE_LEDGER_OUTPUT="+own); kept["output"] != own {
+		test.Errorf("the caller's output became %q, want it kept at %q", kept["output"], own)
 	}
-	if unnamed := run(false); unnamed["ledger"] != "" || unnamed["fixtures"] != "" || unnamed["output"] != "" {
+	if unnamed := run(); unnamed["ledger"] != "" || unnamed["fixtures"] != "" || unnamed["output"] != "" {
 		test.Errorf("with no gate input named, sandboxed_gate_inputs named %v, want nothing", unnamed)
 	}
 }

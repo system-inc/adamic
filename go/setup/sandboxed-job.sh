@@ -176,10 +176,11 @@ esac
 
 # sandboxed_typescript_source: the image's TypeScript source becomes the job's own copy, in the job's scratch, and
 # ADAMIC_TYPESCRIPT_SOURCE names it. The image's copy is root's and the job runs as its own user, so git calls it dubious
-# and the corpus can't read its pin (J-hstk35n, J-6nnj4ys: go/compiler/lower's census products). No config can name it
-# safe for that reader: go/compiler/build_cache's PinnedGit runs git with GIT_CONFIG_GLOBAL=/dev/null and no system config,
-# and git ignores safe.directory given by -c or the environment. A copy the job owns is block-report's road
-# (go/progress/block_report/run.sh). sandboxed_products calls it; a command that reads the source some other way can too.
+# and the corpus can't read its pin (J-hstk35n, J-6nnj4ys: go/compiler/lower's census products). go/compiler/toolchain's
+# git names safe.directory for the image's checkouts, but the source has readers that run git with an environment of
+# their own (go/progress/firstlink/run.sh, go/progress/lane's and go/progress/verdict's Python), so a copy the job owns
+# stays the road, as it is block-report's (go/progress/block_report/run.sh). sandboxed_products calls it; a command that
+# reads the source some other way can too.
 sandboxed_typescript_source() {
 	local source="${ADAMIC_TYPESCRIPT_SOURCE:-}" copy="$sandboxedJobScratch/typescript-source" begun=$SECONDS
 	[ -n "$source" ] || sandboxedJobFail "ADAMIC_TYPESCRIPT_SOURCE is unset: source the image's environment.sh first" || return 1
@@ -190,29 +191,14 @@ sandboxed_typescript_source() {
 	echo "sandboxed-job: the image's TypeScript source copied to $copy in $((SECONDS - begun)) s, the job's own"
 }
 
-# sandboxed_gate_inputs: the image's other gate inputs, each a checkout git reads, become the job's own copies in the
-# job's scratch, as sandboxed_typescript_source makes the TypeScript source's, and for the same reason: they are root's,
-# so git calls them dubious. ADAMIC_CYCLE_LEDGER_ROOT is the cycle ledger's TypeScript and ADAMIC_CSS_FIXTURES Prettier's
-# fixtures (#xq2ecw6), both laid by go/progress/block_report/environment.sh; each is named again at its copy, and one the
-# environment doesn't name stays unset, so its test skips as before. With the ledger's root named and no
-# ADAMIC_CYCLE_LEDGER_OUTPUT, the ledger's output is a file in the job's scratch, since its test writes it and the image
-# is read-only. sandboxed_products calls it; a command that reads either some other way can too.
+# sandboxed_gate_inputs: what the image's other gate inputs need of the job, read in place. The cycle ledger's
+# TypeScript (ADAMIC_CYCLE_LEDGER_ROOT) and Prettier's fixtures (ADAMIC_CSS_FIXTURES), both laid by
+# go/progress/block_report/environment.sh, are root's and read-only, and their tests read them with git through
+# go/compiler/toolchain, which names safe.directory for each such checkout of the image, so neither is copied. The ledger's
+# test writes its output, and the image is read-only, so with the ledger's root named and no ADAMIC_CYCLE_LEDGER_OUTPUT the
+# output is a file in the job's scratch. sandboxed_products calls it; a command that runs the ledger's test some other way
+# can too.
 sandboxed_gate_inputs() {
-	local name source copy begun
-	for name in ADAMIC_CYCLE_LEDGER_ROOT ADAMIC_CSS_FIXTURES; do
-		source="${!name:-}"
-		[ -n "$source" ] || continue
-		case "$name" in
-			ADAMIC_CYCLE_LEDGER_ROOT) copy="$sandboxedJobScratch/cycle-ledger-source" ;;
-			ADAMIC_CSS_FIXTURES) copy="$sandboxedJobScratch/prettier-fixtures" ;;
-		esac
-		[ "$source" != "$copy" ] || continue
-		[ ! -e "$copy" ] || sandboxedJobFail "$copy is already there, and isn't $name" || return 1
-		begun=$SECONDS
-		cp -a "$source" "$copy" || sandboxedJobFail "copying $source to $copy failed" || return 1
-		export "$name=$copy"
-		echo "sandboxed-job: the image's $name copied to $copy in $((SECONDS - begun)) s, the job's own"
-	done
 	if [ -n "${ADAMIC_CYCLE_LEDGER_ROOT:-}" ] && [ -z "${ADAMIC_CYCLE_LEDGER_OUTPUT:-}" ]; then
 		export ADAMIC_CYCLE_LEDGER_OUTPUT="$sandboxedJobScratch/cycle-ledger.json"
 	fi

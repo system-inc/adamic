@@ -547,8 +547,8 @@ wasiSysroot=${WASI_SYSROOT:-}
 	printf 'export GOPROXY=off GOSUMDB=off GOTOOLCHAIN=local\n'
 	printf 'export NPM_CONFIG_CACHE=%q npm_config_offline=true\n' "$npmcache"
 	printf 'export ADAMIC_TYPESCRIPT_SOURCE=%q\n' "$typescriptSource"
-	# The two gate inputs the line published to each box: the cycle ledger's TypeScript and Prettier's fixtures. Both are
-	# root's, so a job reads copies of its own (sandboxed_gate_inputs), which also names the ledger's output.
+	# The two gate inputs the line published to each box: the cycle ledger's TypeScript and Prettier's fixtures, read in
+	# place (go/compiler/toolchain names each safe for git). sandboxed_gate_inputs names the ledger's output.
 	printf 'export ADAMIC_CYCLE_LEDGER_ROOT=%q\n' "$cycleLedgerSource"
 	printf 'export ADAMIC_CSS_FIXTURES=%q\n' "$prettierFixtures"
 	# run.sh installs exactly these from the cache, offline: each a directory holding a tracked lockfile.
