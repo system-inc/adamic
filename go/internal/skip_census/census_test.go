@@ -66,7 +66,7 @@ func verdictEvent(action string, importPath string, test string) string {
 // Mutants: required-input read as passing; a skip with no row read as passing.
 func TestSkipCensusClassesASkipByItsRow(test *testing.T) {
 	test.Parallel()
-	rows := []Row{{File: "probe/probe_test.go", ID: "TestProbe:hash", Class: ClassRequiredInput,
+	rows := []Row{{File: "probe/probe_test.go", Id: "TestProbe:hash", Class: ClassRequiredInput,
 		Callers: []string{"TestProbe"}, Provides: "ADAMIC_TYPESCRIPT_SOURCE: the pinned checkout"}}
 	log := verdictEvent("skip", probePackage, "TestProbe/subtest")
 	required := judge(test, log, rows, nil, "linux")
@@ -99,9 +99,9 @@ func TestSkipCensusClassesASkipByItsRow(test *testing.T) {
 func TestSkipCensusHoldsASkipToItsRowsReason(test *testing.T) {
 	test.Parallel()
 	rows := []Row{
-		{File: "probe/probe_test.go", ID: "first", Class: ClassRequiredInput, Callers: []string{"TestProbe"},
+		{File: "probe/probe_test.go", Id: "first", Class: ClassRequiredInput, Callers: []string{"TestProbe"},
 			Message: `"corpus missing"`, Provides: "the corpus"},
-		{File: "probe/probe_test.go", ID: "second", Class: ClassMeasurement, Callers: []string{"TestProbe"},
+		{File: "probe/probe_test.go", Id: "second", Class: ClassMeasurement, Callers: []string{"TestProbe"},
 			Message: `"opt in"`, Provides: "the measurement lane"},
 	}
 	if said := judge(test, skipEvents(probePackage, "TestProbe", "opt in"), rows, nil, "linux"); said.failed ||
@@ -112,7 +112,7 @@ func TestSkipCensusHoldsASkipToItsRowsReason(test *testing.T) {
 		test.Errorf("a skip saying neither row's reason read %v, want unknown", classesOf(said))
 	}
 
-	row := Row{File: "probe/probe_test.go", ID: "manifest", Class: ClassOptInLane, Callers: []string{"TestVolume_003"},
+	row := Row{File: "probe/probe_test.go", Id: "manifest", Class: ClassOptInLane, Callers: []string{"TestVolume_003"},
 		Message: `"ADAMIC_VOLUME_REPOSITORY_MANIFEST is not configured"`, Provides: "the heavy-unit lane"}
 	check := func(row Row, reason string) judged {
 		return judge(test, skipEvents(probePackage, "TestVolume_003", reason), []Row{row}, nil, "linux")
@@ -168,7 +168,7 @@ func TestSkipCensusCountsASkipALaterPassCovers(test *testing.T) {
 // read by any end, and a skipped sibling passes; the platform left unread, and darwin passes.
 func TestSkipCensusHoldsAConditionalRowToItsCondition(test *testing.T) {
 	test.Parallel()
-	rows := []Row{{File: "probe/probe_test.go", ID: "bench", Class: ClassNotApplicable,
+	rows := []Row{{File: "probe/probe_test.go", Id: "bench", Class: ClassNotApplicable,
 		Callers: []string{"TestProbe_002"}, Message: `"set BENCH=1"`, Siblings: []string{"TestProbe_001"},
 		Provides: "round 1 runs the work"}}
 	skip := skipEvents(probePackage, "TestProbe_002", "set BENCH=1")
@@ -194,7 +194,7 @@ func TestSkipCensusHoldsAConditionalRowToItsCondition(test *testing.T) {
 		test.Errorf("a condition on a measurement row read %v, want unknown", said.verdicts)
 	}
 
-	darwin := []Row{{File: "probe/probe_test.go", ID: "darwin", Class: ClassNotApplicable,
+	darwin := []Row{{File: "probe/probe_test.go", Id: "darwin", Class: ClassNotApplicable,
 		Callers: []string{"TestProduct_DarwinLeaks"}, Message: `"Darwin-only product"`, Platforms: []string{"linux"},
 		Provides: "runs on the Mac leg"}}
 	log := skipEvents(probePackage, "TestProduct_DarwinLeaks", "Darwin-only product")
@@ -211,7 +211,7 @@ func TestSkipCensusHoldsAConditionalRowToItsCondition(test *testing.T) {
 // a deeper subtest taken for the row's own.
 func TestSkipCensusClassesASubtestSkipByARuleRow(test *testing.T) {
 	test.Parallel()
-	row := Row{File: "go/command/steward/gate/gate_fixture/tool_runs.go", ID: "EachRunner:RealTools",
+	row := Row{File: "go/command/steward/gate/gate_fixture/tool_runs.go", Id: "EachRunner:RealTools",
 		Callers: []string{"EachRunner"}, Message: `"runs the machine's real tools: run it with %s=1 go test ` +
 			`./go/command/steward/..."`, Class: ClassOptInLane, Provides: "the steward's real-tools lane",
 		Packages: []string{"go/command/steward/...", "go/command/adamic_stock_js"}, Subtest: "RealTools"}
@@ -256,7 +256,7 @@ func TestSkipCensusClassesASubtestSkipByARuleRow(test *testing.T) {
 // only in the review lane. Mutants: a landed branch read as pending; a task-pending skip taken from any test.
 func TestSkipCensusHoldsAPendingSkipToItsBranch(test *testing.T) {
 	test.Parallel()
-	row := Row{File: "probe/probe_test.go", ID: "TestProbe:pending", Class: ClassPending,
+	row := Row{File: "probe/probe_test.go", Id: "TestProbe:pending", Class: ClassPending,
 		Callers: []string{"TestProbe"},
 		Message: `"awaits codex/feature: the bridge returns its error"`, Awaits: "codex/feature",
 		Provides: "waits on codex/feature"}
@@ -305,7 +305,7 @@ func TestSkipCensusHoldsAPendingSkipToItsBranch(test *testing.T) {
 	}
 }
 
-// Load takes a list of rows it can hold, and refuses a row naming a file and ID twice, an unknown class, no
+// Load takes a list of rows it can hold, and refuses a row naming a file and Id twice, an unknown class, no
 // provision, a skip after an opt-in switch that isn't required-input (a refused fixture's aside), a condition on a row
 // that isn't not-applicable, an unknown field and anything after the list. Mutant: Load reads without checking the
 // rows, and each of them loads.
@@ -318,13 +318,13 @@ func TestSkipCensusLoadsOnlyRowsItCanHold(test *testing.T) {
 		}
 		return content
 	}
-	row := Row{File: "probe_test.go", ID: "TestProbe:hash", Class: ClassRequiredInput, Provides: "fixture"}
+	row := Row{File: "probe_test.go", Id: "TestProbe:hash", Class: ClassRequiredInput, Provides: "fixture"}
 	if _, loadError := Load(encoded(row)); loadError != nil {
 		test.Fatalf("a good row didn't load: %v", loadError)
 	}
-	refused := Row{File: "wasi_test.go", ID: "TestWASIEmission:hash", Condition: "!fixture.lowers",
+	refused := Row{File: "wasi_test.go", Id: "TestWASIEmission:hash", Condition: "!fixture.lowers",
 		Class: ClassNotApplicable, Provides: "refused by lowering", OptInOn: []string{"ADAMIC_ORACLE_WASI"}}
-	conditioned := Row{File: "probe_test.go", ID: "c", Class: ClassNotApplicable, Provides: "round 1",
+	conditioned := Row{File: "probe_test.go", Id: "c", Class: ClassNotApplicable, Provides: "round 1",
 		Siblings: []string{"TestProbe_001"}, Platforms: []string{"linux"}}
 	if _, loadError := Load(encoded(refused, conditioned)); loadError != nil {
 		test.Fatalf("a refused fixture in an opt-in lane, or a conditional not-applicable row, didn't load: %v",

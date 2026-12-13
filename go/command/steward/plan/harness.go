@@ -43,7 +43,8 @@ const harnessMessage = "the change changes test harness with no mutant evidence 
 // harness path of a change with no such evidence is a red.
 func checkHarness(judged judged) (outcome, error) {
 	found := outcome{message: harnessMessage}
-	var harness, evidence []string
+	var harness []string
+	var evidence []string
 	for _, each := range changedPaths(judged.changes) {
 		if isHarness(each) {
 			harness = append(harness, each)

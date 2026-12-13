@@ -73,7 +73,7 @@ func unmet(row Row, importPath string, platform string, passed map[string]bool) 
 		return ""
 	}
 	if row.Class != ClassNotApplicable {
-		return fmt.Sprintf("row %s carries a condition but is class %q, not not-applicable", row.ID, row.Class)
+		return fmt.Sprintf("row %s carries a condition but is class %q, not not-applicable", row.Id, row.Class)
 	}
 	if len(row.Platforms) > 0 && !slices.Contains(row.Platforms, platform) {
 		return fmt.Sprintf("not-applicable only on %s, and this run is on %s", strings.Join(row.Platforms, ", "),

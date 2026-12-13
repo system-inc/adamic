@@ -36,13 +36,13 @@ const (
 // awaitedBranch is a branch's name, as a pending row names the branch it awaits.
 var awaitedBranch = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._/-]*$`)
 
-// Row is one skip the census classes, as its rows file holds it. File, Test, ID, Line, Condition, Reads, Callers,
+// Row is one skip the census classes, as its rows file holds it. File, Test, Id, Line, Condition, Reads, Callers,
 // Message and the opt-in switches describe the skip where it stands in its test file; Class and Provides are what the
 // census says of it.
 type Row struct {
 	File      string   `json:"file"`
 	Test      string   `json:"test"`
-	ID        string   `json:"id"`
+	Id        string   `json:"id"`
 	Line      int      `json:"line"`
 	Condition string   `json:"condition"`
 	Reads     []string `json:"reads"`
@@ -57,7 +57,7 @@ type Row struct {
 	// Siblings name the top-level tests, in the skip's own package, that run the work this skip leaves to them. The
 	// row holds only when every sibling has a pass in the same run.
 	Siblings []string `json:"siblings,omitempty"`
-	// Platforms are the GOOS values on which the skip is not-applicable. On a run on any other platform the skip
+	// Platforms are the `GOOS` values on which the skip is not-applicable. On a run on any other platform the skip
 	// reads unknown.
 	Platforms []string `json:"platforms,omitempty"`
 	// Packages and Subtest make a rule row, for a skip in a helper every test of some packages reaches through a
@@ -88,13 +88,13 @@ func Load(content []byte) ([]Row, error) {
 	return rows, nil
 }
 
-// checkRows holds each row to what a declaration must say: a file and ID no other row has, a class the census knows,
+// checkRows holds each row to what a declaration must say: a file and Id no other row has, a class the census knows,
 // a pending row's branch named in its message, a skip after an opt-in switch classed required-input unless it is a
 // refused fixture's, a sibling or platform condition only on a not-applicable row, and a provision or rationale.
 func checkRows(rows []Row) error {
 	seen := map[string]bool{}
 	for _, row := range rows {
-		key := row.File + ":" + row.ID
+		key := row.File + ":" + row.Id
 		if seen[key] {
 			return fmt.Errorf("duplicate declaration %s", key)
 		}

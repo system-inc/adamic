@@ -43,14 +43,14 @@ type Event struct {
 }
 
 // Verdict is what the census says of one skip: the skip's package and test, what it said before it skipped, its
-// class (a row's, or one of the Verdict words), the ID of the row that classes it, what that row provides or why the
+// class (a row's, or one of the Verdict words), the Id of the row that classes it, what that row provides or why the
 // skip reads as it does, and whether it fails the run.
 type Verdict struct {
 	Package string
 	Test    string
 	Output  string
 	Class   string
-	ID      string
+	Id      string
 	Says    string
 	Fails   bool
 }
@@ -107,7 +107,7 @@ func (census *Census) Skips() int {
 	return len(census.skips)
 }
 
-// Verdicts classes every skip the census read by rows, on a run on platform, a GOOS value, asking landed whether
+// Verdicts classes every skip the census read by rows, on a run on platform, a `GOOS` value, asking landed whether
 // a pending skip's branch is on main; with landed nil a pending skip can't be checked and reads unknown. A skip a later
 // pass of its test covers needs no row. Otherwise its rows are those whose file is in the skip's package and whose
 // callers name its top-level test, and each rule row that covers it; of several, those whose message the skip said;
@@ -141,7 +141,7 @@ func (census *Census) verdictOf(each skipped, rows []Row, landed Landed, platfor
 	}
 	for _, row := range rows {
 		if ruleCovers(row, directory, event.Test, each.output) && !slices.ContainsFunc(candidates,
-			func(other Row) bool { return other.File == row.File && other.ID == row.ID }) {
+			func(other Row) bool { return other.File == row.File && other.Id == row.Id }) {
 			candidates = append(candidates, row)
 		}
 	}
@@ -183,7 +183,7 @@ func (census *Census) verdictOf(each skipped, rows []Row, landed Landed, platfor
 		return verdict
 	}
 	row := candidates[0]
-	verdict.ID = row.ID
+	verdict.Id = row.Id
 	if why := unmet(row, event.Package, platform, census.passed); why != "" {
 		verdict.Class = VerdictUnknown
 		verdict.Says = why
@@ -198,7 +198,7 @@ func (census *Census) verdictOf(each skipped, rows []Row, landed Landed, platfor
 			verdict.Fails = true
 			return verdict
 		}
-		return pendingVerdict(verdict, row.Awaits, row.ID, landed)
+		return pendingVerdict(verdict, row.Awaits, row.Id, landed)
 	case ClassRequiredInput:
 		verdict.Fails = true
 	case ClassMeasurement, ClassNotApplicable, ClassOptInLane:
@@ -213,12 +213,12 @@ func (census *Census) verdictOf(each skipped, rows []Row, landed Landed, platfor
 	return verdict
 }
 
-// pendingVerdict is verdict for a skip that awaits branch, as source (a row's ID or its own message) says: pending
+// pendingVerdict is verdict for a skip that awaits branch, as source (a row's Id or its own message) says: pending
 // while the branch is off main, and failing once it is on main with the test still skipping, or when landed can't
 // tell.
 func pendingVerdict(verdict Verdict, branch string, source string, landed Landed) Verdict {
-	if verdict.ID == "" {
-		verdict.ID = source
+	if verdict.Id == "" {
+		verdict.Id = source
 	}
 	on, landedError := landed(branch)
 	switch {
