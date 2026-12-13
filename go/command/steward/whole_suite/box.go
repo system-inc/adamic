@@ -1,7 +1,10 @@
 package whole_suite
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -30,15 +33,35 @@ const BoxDescription = "the box a Land, a Proof or a Fill runs on holds what Ada
 // out of inodes). Box reads each before anything runs, every probe to its end, and answers once: NotNow listing every
 // gap with its fix, so a person or Loom fixes them all at once and the run goes to a box that holds them.
 
-// layoutPath is the kernel's setting of how many bits of randomness each mmap's address takes.
-const layoutPath = "/proc/sys/vm/mmap_rnd_bits"
+// The kernel lets root alone read its mmap_rnd_bits, how many bits of randomness each mmap's address takes, so a
+// job's user is refused it (Golem, J-9f8709w), and the layout probe reads the value from the first of three sources
+// that says it: the kernel's own value, layoutPath; the sysctl files the box boots with, read as systemd-sysctl and
+// `sysctl --system` read them, each file of the drop-in directories by its name, the first directory's taking it, in
+// the order of their names, then layoutSettingsFile last, the last setting winning; and the kernel's built-in default,
+// CONFIG_ARCH_MMAP_RND_BITS in the build configuration under kernelConfigDirectory of the release kernelReleasePath
+// names, which is 32 on Ubuntu's kernels since 23.10 and was Cloud's with no sysctl file.
+const (
+	layoutPath            = "/proc/sys/vm/mmap_rnd_bits"
+	layoutSettingsFile    = "/etc/sysctl.conf"
+	kernelReleasePath     = "/proc/sys/kernel/osrelease"
+	kernelConfigDirectory = "/boot"
+)
 
-// layoutSettings are the sysctl files a box sets mmap_rnd_bits in at boot, read when the kernel's own value can't be:
-// the kernel lets root alone read layoutPath, so a job's user is refused it (Golem, J-9f8709w).
-var layoutSettings = []string{"/etc/sysctl.conf", "/etc/sysctl.d/*.conf"}
+// layoutSettingsDirectories are the drop-in directories of sysctl files, a file in an earlier one taking the place
+// of a file of the same name in a later one.
+var layoutSettingsDirectories = []string{
+	"/etc/sysctl.d",
+	"/run/sysctl.d",
+	"/usr/local/lib/sysctl.d",
+	"/usr/lib/sysctl.d",
+}
 
-// layoutKey is the setting's name as a sysctl file spells it, with dots.
-const layoutKey = "vm.mmap_rnd_bits"
+// layoutKey is the setting's name as a sysctl file spells it, with dots, and kernelLayoutKey the kernel build
+// configuration's name for its default.
+const (
+	layoutKey       = "vm.mmap_rnd_bits"
+	kernelLayoutKey = "CONFIG_ARCH_MMAP_RND_BITS"
+)
 
 // layoutBitsMost is the most mmap_rnd_bits ThreadSanitizer starts under on linux/amd64: above it TSan's shadow
 // memory can't be mapped and every -race test binary refuses to start (TestParallel*Tsan, TestRuntimeStatics*). It is
@@ -69,23 +92,24 @@ exec go list -deps -test ./... > /dev/null
 `, environmentExit, environmentScript)
 
 // moduleMissing is what go says on a line when it couldn't load a module from the offline cache: the lookup it would
-// make is turned off, the cache holds no hash to check it by, no module the cache holds provides the package, or the
-// cache's download directory, read-only in the image, can't take the module go would fetch (as go_checks' unfetched
-// reads it, J-w3pn5w0).
-var moduleMissing = regexp.MustCompile(`module lookup disabled|missing go\.sum entry|cannot find module|` +
-	`/cache/download/`)
+// make is turned off, no module the cache holds provides the package, or the cache's download directory, read-only in
+// the image, can't take the module go would fetch (as go_checks' unfetched reads it, J-w3pn5w0). A missing go.sum
+// entry is no such line: the go.sum is the candidate's, and every box would meet it, so it is red.
+var moduleMissing = regexp.MustCompile(`module lookup disabled|cannot find module|/cache/download/`)
 
 // moduleVersion is one module at one version as go names it on such a line, `<module>@<version>`.
 var moduleVersion = regexp.MustCompile(`[A-Za-z0-9][A-Za-z0-9._~/-]*@v[0-9][A-Za-z0-9._+-]*`)
 
 // boxProbes is what Box reads of the machine beyond the block, each a field so a test plants a gap.
 type boxProbes struct {
-	// layoutPath is the kernel's mmap_rnd_bits and layoutSettings the sysctl files read when it can't be, each a
-	// path or a glob, both read only when layoutRead says the box is linux/amd64, the one platform whose
-	// ThreadSanitizer refuses a layout this way.
-	layoutPath     string
-	layoutSettings []string
-	layoutRead     bool
+	// The layout's three sources (layoutPath and the rest), each a field so a test lays its own, read only when
+	// layoutRead says the box is linux/amd64, the one platform whose ThreadSanitizer refuses a layout this way.
+	layoutPath                string
+	layoutSettingsDirectories []string
+	layoutSettingsFile        string
+	kernelReleasePath         string
+	kernelConfigDirectory     string
+	layoutRead                bool
 	// scratch is the directory the suite's scratch goes in, and inodesFloor and bytesFloor the least it must hold
 	// free.
 	scratch     string
@@ -98,12 +122,15 @@ type boxProbes struct {
 func Box(block string) func(stepContext *steward.Context) error {
 	return func(stepContext *steward.Context) error {
 		return proveBox(stepContext, block, boxProbes{
-			layoutPath:     layoutPath,
-			layoutSettings: layoutSettings,
-			layoutRead:     runtime.GOOS == "linux" && runtime.GOARCH == "amd64",
-			scratch:        os.TempDir(),
-			inodesFloor:    inodesFloor,
-			bytesFloor:     bytesFloor,
+			layoutPath:                layoutPath,
+			layoutSettingsDirectories: layoutSettingsDirectories,
+			layoutSettingsFile:        layoutSettingsFile,
+			kernelReleasePath:         kernelReleasePath,
+			kernelConfigDirectory:     kernelConfigDirectory,
+			layoutRead:                runtime.GOOS == "linux" && runtime.GOARCH == "amd64",
+			scratch:                   os.TempDir(),
+			inodesFloor:               inodesFloor,
+			bytesFloor:                bytesFloor,
 		})
 	}
 }
@@ -159,36 +186,20 @@ func proveBox(stepContext *steward.Context, block string, probes boxProbes) erro
 	return nil
 }
 
-// layoutGaps is ThreadSanitizer's layout probe: on linux/amd64, mmap_rnd_bits above layoutBitsMost is a gap naming
-// the setting that fixes it. The kernel's own value is read when the job may read it, and otherwise the highest the
-// box's sysctl files set (layoutSetting), since those are what the box boots with. A box where neither says anything,
-// or that isn't linux/amd64, is said on the step's output and is no gap: an unknown names no fix.
+// layoutGaps is ThreadSanitizer's layout probe: on linux/amd64, mmap_rnd_bits above layoutBitsMost, read from the
+// first of its three sources that says it (layoutOf), is a gap naming the setting that fixes it. The line it writes
+// names the source, so a reader sees why. A box where none says anything, or that isn't linux/amd64, is said on the
+// step's output and is no gap: an unknown names no fix.
 func layoutGaps(stepContext *steward.Context, probes boxProbes) []string {
 	if !probes.layoutRead {
 		boxSaid(stepContext, "ThreadSanitizer layout: not read on %s/%s, read on linux/amd64 alone", runtime.GOOS,
 			runtime.GOARCH)
 		return nil
 	}
-	bits, source := 0, probes.layoutPath
-	content, readError := os.ReadFile(probes.layoutPath)
-	if readError == nil {
-		parsed, parseError := strconv.Atoi(strings.TrimSpace(string(content)))
-		if parseError != nil {
-			readError = fmt.Errorf("it holds %q, which isn't a number", strings.TrimSpace(string(content)))
-		}
-		bits = parsed
-	}
-	if readError != nil {
-		set, setIn, found := layoutSetting(stepContext, probes.layoutSettings)
-		if !found {
-			boxSaid(stepContext, "ThreadSanitizer layout: not known: %s can't be read (%v), and no sysctl file in "+
-				"%s sets %s", probes.layoutPath, unwrapped(readError), strings.Join(probes.layoutSettings, " or "),
-				layoutKey)
-			return nil
-		}
-		boxSaid(stepContext, "ThreadSanitizer layout: %s can't be read (%v), so it is read from %s",
-			probes.layoutPath, unwrapped(readError), setIn)
-		bits, source = set, setIn
+	bits, source, found := layoutOf(stepContext, probes)
+	if !found {
+		boxSaid(stepContext, "ThreadSanitizer layout: not known, since none of its sources says it")
+		return nil
 	}
 	if bits > layoutBitsMost {
 		return []string{fmt.Sprintf("%s is %d, read from %s, above the %d ThreadSanitizer starts under, so every "+
@@ -200,35 +211,105 @@ func layoutGaps(stepContext *steward.Context, probes boxProbes) []string {
 	return nil
 }
 
-// layoutSetting is the highest mmap_rnd_bits the sysctl files patterns match set, with the file that sets it, and
-// found false when none does. A line is `<key> = <value>`, its key spelled with dots or slashes and opened with a `-`
-// when sysctl is to let its failure go, and `#` or `;` opens a comment. A file that can't be read is said on the
+// layoutOf is mmap_rnd_bits from the first of probes' sources that says it, and the source as the step's words name
+// it: the kernel's own value, then the sysctl files (layoutSetting), then the kernel's built-in default
+// (kernelDefault). Each source that can't be read is said on the step's output.
+func layoutOf(stepContext *steward.Context, probes boxProbes) (int, string, bool) {
+	content, readError := os.ReadFile(probes.layoutPath)
+	if readError == nil {
+		if bits, parseError := strconv.Atoi(strings.TrimSpace(string(content))); parseError == nil {
+			return bits, probes.layoutPath, true
+		}
+		boxSaid(stepContext, "ThreadSanitizer layout: %s holds %q, which isn't a number", probes.layoutPath,
+			strings.TrimSpace(string(content)))
+	} else {
+		boxSaid(stepContext, "ThreadSanitizer layout: %s can't be read: %v", probes.layoutPath, unwrapped(readError))
+	}
+	if bits, file, found := layoutSetting(stepContext, probes); found {
+		return bits, file, true
+	}
+	boxSaid(stepContext, "ThreadSanitizer layout: no sysctl file sets %s", layoutKey)
+	return kernelDefault(stepContext, probes)
+}
+
+// layoutSetting is the mmap_rnd_bits the box's sysctl files set, with the file that sets it, and found false when
+// none does. The files are read in systemd-sysctl's order: each `*.conf` of probes' drop-in directories by its name,
+// the first directory's taking it, in the order of their names, then the settings file last, so the last setting
+// wins. A line is `<key> = <value>`, its key spelled with dots or slashes and opened with a `-` when sysctl is to let
+// its failure go; a comment, opened by `#` or `;`, never spells the key. A file that can't be read is said on the
 // step's output and sets nothing.
-func layoutSetting(stepContext *steward.Context, patterns []string) (int, string, bool) {
-	highest, setIn, found := 0, "", false
-	for _, pattern := range patterns {
-		// Ignored: Glob fails only on a malformed pattern, and these are the step's own.
-		files, _ := filepath.Glob(pattern)
+func layoutSetting(stepContext *steward.Context, probes boxProbes) (int, string, bool) {
+	byName := map[string]string{}
+	for _, directory := range probes.layoutSettingsDirectories {
+		// Ignored: Glob fails only on a malformed pattern, and this one is the step's own.
+		files, _ := filepath.Glob(filepath.Join(directory, "*.conf"))
 		for _, file := range files {
-			content, readError := os.ReadFile(file)
-			if readError != nil {
-				boxSaid(stepContext, "ThreadSanitizer layout: %s can't be read: %v", file, unwrapped(readError))
-				continue
-			}
-			for line := range strings.Lines(string(content)) {
-				key, value, isSetting := strings.Cut(strings.TrimSpace(line), "=")
-				key = strings.ReplaceAll(strings.TrimPrefix(strings.TrimSpace(key), "-"), "/", ".")
-				if !isSetting || key != layoutKey {
-					continue
-				}
-				bits, parseError := strconv.Atoi(strings.TrimSpace(value))
-				if parseError == nil && (!found || bits > highest) {
-					highest, setIn, found = bits, file, true
-				}
+			if _, taken := byName[filepath.Base(file)]; !taken {
+				byName[filepath.Base(file)] = file
 			}
 		}
 	}
-	return highest, setIn, found
+	ordered := []string{}
+	for _, name := range slices.Sorted(maps.Keys(byName)) {
+		ordered = append(ordered, byName[name])
+	}
+	bits, setIn, found := 0, "", false
+	for _, file := range append(ordered, probes.layoutSettingsFile) {
+		content, readError := os.ReadFile(file)
+		if errors.Is(readError, fs.ErrNotExist) && file == probes.layoutSettingsFile {
+			continue
+		}
+		if readError != nil {
+			boxSaid(stepContext, "ThreadSanitizer layout: %s can't be read: %v", file, unwrapped(readError))
+			continue
+		}
+		for line := range strings.Lines(string(content)) {
+			key, value, isSetting := strings.Cut(strings.TrimSpace(line), "=")
+			key = strings.ReplaceAll(strings.TrimPrefix(strings.TrimSpace(key), "-"), "/", ".")
+			if !isSetting || key != layoutKey {
+				continue
+			}
+			if set, parseError := strconv.Atoi(strings.TrimSpace(value)); parseError == nil {
+				bits, setIn, found = set, file, true
+			}
+		}
+	}
+	return bits, setIn, found
+}
+
+// kernelDefault is the kernel's built-in mmap_rnd_bits, CONFIG_ARCH_MMAP_RND_BITS in the build configuration of the
+// release the box runs, `config-<release>` under probes' kernel configuration directory, and the source as the step's
+// words name it, found false when it can't be read.
+func kernelDefault(stepContext *steward.Context, probes boxProbes) (int, string, bool) {
+	release, releaseError := os.ReadFile(probes.kernelReleasePath)
+	if releaseError != nil {
+		boxSaid(stepContext, "ThreadSanitizer layout: %s can't be read: %v", probes.kernelReleasePath,
+			unwrapped(releaseError))
+		return 0, "", false
+	}
+	name := "config-" + strings.TrimSpace(string(release))
+	if !filepath.IsLocal(name) || filepath.Base(name) != name {
+		boxSaid(stepContext, "ThreadSanitizer layout: %s names the release %q, which is no file name",
+			probes.kernelReleasePath, strings.TrimSpace(string(release)))
+		return 0, "", false
+	}
+	configuration := filepath.Join(probes.kernelConfigDirectory, name)
+	content, readError := os.ReadFile(configuration)
+	if readError != nil {
+		boxSaid(stepContext, "ThreadSanitizer layout: %s can't be read: %v", configuration, unwrapped(readError))
+		return 0, "", false
+	}
+	for line := range strings.Lines(string(content)) {
+		value, isDefault := strings.CutPrefix(strings.TrimSpace(line), kernelLayoutKey+"=")
+		if !isDefault {
+			continue
+		}
+		if bits, parseError := strconv.Atoi(value); parseError == nil {
+			return bits, configuration + "'s " + kernelLayoutKey + ", the kernel's default", true
+		}
+	}
+	boxSaid(stepContext, "ThreadSanitizer layout: %s sets no %s", configuration, kernelLayoutKey)
+	return 0, "", false
 }
 
 // headroomGaps is the headroom probe: the free inodes and bytes of the filesystem the suite's scratch goes in, each

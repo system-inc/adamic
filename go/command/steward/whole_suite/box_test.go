@@ -6,6 +6,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -32,8 +33,9 @@ var absentRequired = map[string]string{
 	"library/absent.go": "package shape\n\nimport _ \"example.invalid/absent\"\n",
 }
 
-// goodProbes are probes of a box with no gap: a linux/amd64 layout at the most ThreadSanitizer starts under, sysctl
-// files the test's own and none yet, and a scratch with floors any directory meets.
+// goodProbes are probes of a box with no gap: a linux/amd64 kernel whose own layout is the most ThreadSanitizer
+// starts under, sysctl files and a kernel configuration the test's own and none of them there yet (layFiles lays
+// them), and a scratch with floors any directory meets.
 func goodProbes(test *testing.T) boxProbes {
 	test.Helper()
 	layouts := test.TempDir()
@@ -42,13 +44,32 @@ func goodProbes(test *testing.T) boxProbes {
 		test.Fatal(writeError)
 	}
 	return boxProbes{
-		layoutPath:     layout,
-		layoutSettings: []string{filepath.Join(layouts, "sysctl.conf"), filepath.Join(layouts, "*.conf")},
-		layoutRead:     true,
-		scratch:        test.TempDir(),
-		inodesFloor:    1,
-		bytesFloor:     1,
+		layoutPath:                layout,
+		layoutSettingsDirectories: []string{filepath.Join(layouts, "etc"), filepath.Join(layouts, "usr")},
+		layoutSettingsFile:        filepath.Join(layouts, "sysctl.conf"),
+		kernelReleasePath:         filepath.Join(layouts, "osrelease"),
+		kernelConfigDirectory:     filepath.Join(layouts, "boot"),
+		layoutRead:                true,
+		scratch:                   test.TempDir(),
+		inodesFloor:               1,
+		bytesFloor:                1,
 	}
+}
+
+// layFiles writes files, each by its path from the directory probes' layout sources sit in, and is that directory.
+func layFiles(test *testing.T, probes boxProbes, files map[string]string) string {
+	test.Helper()
+	layouts := filepath.Dir(probes.layoutSettingsFile)
+	for path, text := range files {
+		written := filepath.Join(layouts, filepath.FromSlash(path))
+		if makeError := os.MkdirAll(filepath.Dir(written), 0o755); makeError != nil {
+			test.Fatal(makeError)
+		}
+		if writeError := os.WriteFile(written, []byte(text), 0o644); writeError != nil {
+			test.Fatal(writeError)
+		}
+	}
+	return layouts
 }
 
 // withLayout is probes with its layout file holding bits.
@@ -138,7 +159,7 @@ func TestBoxStepPassesAGoodBox(test *testing.T) {
 }
 
 // A box with no image is held naming the image it lacks, and its modules aren't read, since go list runs in the
-// image; with ThreadSanitizer's layout and the room short too, the one hold names all three gaps. Mutant: the image's
+// image; with ThreadSanitizer's layout and the room short too, the one hold names all four gaps. Mutant: the image's
 // gap answered at once (the hold names one gap).
 func TestBoxStepHoldsABoxWithNoImage(test *testing.T) {
 	test.Parallel()
@@ -170,36 +191,55 @@ func TestBoxStepHoldsALayoutThreadSanitizerRefuses(test *testing.T) {
 	})
 }
 
-// A kernel whose mmap_rnd_bits the job can't read, as no job's user can on a box that keeps it root's alone, is read
-// from the box's sysctl files, the highest any sets: 32 among them holds the run naming the file and the fix, and 28
-// alone holds nothing. Each run is on a box with no image, so it runs no tool, and its hold counts the image's gap
-// beside the layout's. Mutants: the first file's setting taken (the run holding 28 and 32 names one gap); an unread
-// kernel value no gap (the same).
-func TestBoxStepReadsTheLayoutFromSysctlFilesTheKernelHides(test *testing.T) {
+// A kernel whose mmap_rnd_bits the job can't read, as no job's user can where the kernel keeps it root's alone, is
+// read from the sysctl files in systemd-sysctl's order, the last setting winning: a drop-in of /etc's taking the place
+// of one of the same name in a later directory, the files in the order of their names, then sysctl.conf. With no file
+// setting it, the kernel's built-in default is read from its build configuration; and the kernel's own value, when
+// it reads, comes before both. Each run is on a box with no image, so it runs no tool, and its hold counts the
+// image's gap beside the layout's. Mutants: the highest setting taken (the first row holds 32); a later directory's
+// file read over /etc's (the first row holds 40); the files read before the kernel's own value (the last row holds).
+func TestBoxStepReadsTheLayoutFromEachSourceInTurn(test *testing.T) {
 	test.Parallel()
 	fixture := newSuiteFixture(test)
 	merge := fixture.made.Commit(map[string]string{judgedPath: "merge\n"})
 	missing := filepath.Join(test.TempDir(), "no-image")
-	probes := goodProbes(test)
-	probes.layoutPath = filepath.Join(test.TempDir(), "root-only")
-	settings := filepath.Dir(probes.layoutSettings[0])
-	lower := filepath.Join(settings, "10-lower.conf")
-	higher := filepath.Join(settings, "60-higher.conf")
-	for path, text := range map[string]string{
-		lower:  "# vm.mmap_rnd_bits = 40\nvm.mmap_rnd_bits = 28\n",
-		higher: "kernel.randomize_va_space = 2\n-vm/mmap_rnd_bits=32\n",
+	dropIns := map[string]string{
+		"usr/10-first.conf":  "# vm.mmap_rnd_bits = 40\n-vm/mmap_rnd_bits=32\n",
+		"usr/60-shadow.conf": "vm.mmap_rnd_bits = 40\n",
+		"etc/60-shadow.conf": "kernel.randomize_va_space = 2\nvm.mmap_rnd_bits = 28\n",
+	}
+	for _, row := range []struct {
+		name     string
+		files    map[string]string
+		kernel   bool
+		gaps     string
+		readFrom string
+	}{
+		{"the drop-ins", dropIns, false, "1 gap:", "etc/60-shadow.conf, at most 28"},
+		{"sysctl.conf last", map[string]string{"sysctl.conf": "vm.mmap_rnd_bits=32\n"}, false, "2 gaps:",
+			"sysctl.conf, above the 28"},
+		{"the kernel's default", map[string]string{
+			"osrelease":              "6.8.0-test\n",
+			"boot/config-6.8.0-test": "CONFIG_ARCH_MMAP_RND_BITS_MIN=28\nCONFIG_ARCH_MMAP_RND_BITS=32\n",
+		}, false, "2 gaps:", "boot/config-6.8.0-test's CONFIG_ARCH_MMAP_RND_BITS, the kernel's default, above"},
+		{"the kernel's own value", map[string]string{"sysctl.conf": "vm.mmap_rnd_bits=32\n"}, true, "1 gap:",
+			"mmap_rnd_bits, at most 28"},
 	} {
-		if writeError := os.WriteFile(path, []byte(text), 0o644); writeError != nil {
-			test.Fatal(writeError)
+		probes := goodProbes(test)
+		if !row.kernel {
+			probes.layoutPath = filepath.Join(test.TempDir(), "root-only")
+		}
+		layouts := layFiles(test, probes, row.files)
+		run := verifyBox(fixture, missing, probes, report.RunEventLand, merge, noTools(test))
+		heldNaming(test, run, row.gaps, "vm.mmap_rnd_bits is ")
+		if want := "read from " + filepath.Join(layouts, row.readFrom); !row.kernel &&
+			!strings.Contains(run.Said(), want) {
+			test.Errorf("%s: the run doesn't say %q\n%s", row.name, want, run.Said())
+		}
+		if want := "read from " + probes.layoutPath + ", at most 28"; row.kernel && !strings.Contains(run.Said(), want) {
+			test.Errorf("%s: the run doesn't say %q\n%s", row.name, want, run.Said())
 		}
 	}
-	run := verifyBox(fixture, missing, probes, report.RunEventLand, merge, noTools(test))
-	heldNaming(test, run, "2 gaps:", "vm.mmap_rnd_bits is 32, read from "+higher, "set vm.mmap_rnd_bits=28")
-	if removeError := os.Remove(higher); removeError != nil {
-		test.Fatal(removeError)
-	}
-	run = verifyBox(fixture, missing, probes, report.RunEventLand, merge, noTools(test))
-	heldNaming(test, run, "1 gap:", "Box: ThreadSanitizer layout: vm.mmap_rnd_bits is 28, read from "+lower)
 }
 
 // A scratch with fewer free inodes and bytes than the floors holds the run naming both. Mutant: the floors compared
@@ -274,7 +314,7 @@ func TestBoxStepSaysWhatItCantRead(test *testing.T) {
 			probes boxProbes
 			said   string
 		}{
-			{unread, "Box: ThreadSanitizer layout: not known: " + unread.layoutPath + " can't be read"},
+			{unread, "Box: ThreadSanitizer layout: not known, since none of its sources says it"},
 			{elsewhere, "Box: ThreadSanitizer layout: not read on "},
 		} {
 			run := verifyBox(fixture, fixture.block, row.probes, report.RunEventLand, merge, tools)
@@ -312,5 +352,32 @@ func TestBoxStepSkipsARunItDoesntJudgeAndRefusesOneWithNoHistory(test *testing.T
 	if run.ExitCode != 2 || !strings.Contains(run.Said(), "must lay "+steward.VariableHistory+" for a Land") {
 		test.Errorf("a merge with no history exited %d, want 2 naming the history it lacks\n%s", run.ExitCode,
 			run.Said())
+	}
+}
+
+// go's words for a module the offline cache lacks name each module once, at its version, sorted: a lookup turned off,
+// and the read-only cache's download directory go would fetch into. A go.sum missing an entry is the candidate's, and
+// no line of go's that names no module is dropped for its wording. Mutant: a missing go.sum entry read as the box's
+// (it names example.invalid/summed@v1.0.0).
+func TestBoxStepNamesEachModuleTheCacheLacks(test *testing.T) {
+	test.Parallel()
+	lines := []string{
+		"sandboxed-job: go modules: the image's cache (no lay for this commit)",
+		"go: example.invalid/zeta@v1.2.0: module lookup disabled by GOPROXY=off",
+		"library/a.go:3:8: example.invalid/alpha@v0.9.1: module lookup disabled by GOPROXY=off",
+		"go: example.invalid/zeta@v1.2.0: module lookup disabled by GOPROXY=off",
+		"go: example.invalid/ro@v2.0.0+incompatible: mkdir /opt/adamic-block/gomodcache/cache/download/example." +
+			"invalid: read-only file system",
+		"go: example.invalid/summed@v1.0.0: missing go.sum entry for go.mod file",
+		"go: cannot find module providing package example.invalid/bare",
+	}
+	want := []string{
+		"example.invalid/alpha@v0.9.1",
+		"example.invalid/ro@v2.0.0+incompatible",
+		"example.invalid/zeta@v1.2.0",
+		"go: cannot find module providing package example.invalid/bare",
+	}
+	if missing := missingModules(lines); !slices.Equal(missing, want) {
+		test.Errorf("the modules missing are\n%q\nwant\n%q", missing, want)
 	}
 }
