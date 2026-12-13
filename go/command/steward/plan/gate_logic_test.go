@@ -99,8 +99,9 @@ func reviewedChange(test *testing.T, gated func(head string, testBlob string, sc
 
 // A reviewed entry of the base's gated-tests.json excuses the pair it names exactly, its head a commit the change
 // brings, as GitHub's merge queue merges a pull request; an entry short of it by one blob, or naming a commit the
-// change doesn't bring, excuses nothing. Mutants: the head left unread, and the entry naming the base passes; a user's
-// blob left unread, and the entry with the wrong one passes.
+// change doesn't bring, excuses nothing. The list names the test without reading it, so it is no user of its own.
+// Mutants: the head left unread, and the entry naming another commit passes; a user's blob left unread, and the entry
+// with the wrong one passes; the list read as a user, and the exact entry is red.
 func TestGateLogicExcusesThePairABaseEntryNamesExactly(test *testing.T) {
 	test.Parallel()
 	for _, each := range []struct {
