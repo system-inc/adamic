@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -701,18 +702,22 @@ if sandboxed_products ./app; then echo "settled=ok"; fi
 	}
 }
 
-// sandboxed_products runs a wave's packages together, up to SANDBOXED_PRODUCTS_AT_ONCE at a time, the package with the
-// most product tests first, and the next wave only once all of them have passed. The test sources the script in a
+// sandboxed_products runs a wave's packages together, up to SANDBOXED_PRODUCTS_AT_ONCE at a time, the longest by the
+// recorded settle times first, and the next wave only once all of them have passed. The test sources the script in a
 // temporary tree beside a stand-in go whose runs write down their package, whether another run was going as they
 // began, and two lines with a pause between. a, b and c are one wave, c with two tests, and d waits on b. Where the
 // case names packages together, each of their runs waits up to ten seconds for all of them to have begun, so a run
 // left alone says so. A failing package stops the settle with no wave after it begun and is named, every one of them
-// when several fail, and a run that fails starts none after it in its wave.
+// when several fail, and a run that fails starts none after it in its wave. The tree's record orders a wave, the
+// cache's overlays it where it was measured later, a package neither names starts first, most tests first as with no
+// record at all, and the settle writes what it measured to the cache and to the file SANDBOXED_PRODUCTS_TIMES names.
 //
 // Mutants: the bound taken out (`[ "$running" -lt "$atOnce" ]` made `true`, red on one at a time: runs overlap); the
 // runs waited for one by one (`} &` made `}`, red on together: each run is left alone); a failure that doesn't stop
 // the wave (`[ ${#failed[@]} -eq 0 ]` made `true` in the start's test, red on a failure starting no more); the
-// packages in name order (the plan's `key=` taken out, red on one at a time's order).
+// packages in name order (the plan's `key=` taken out, red on one at a time's order and every record's); the cache's
+// record taken whatever its age (`if cacheMeasured > treeMeasured:` made `if True:`, red on the older cache); a
+// recorded package started before one with no record (`(0, ` made `(2, `, red on the unnamed package).
 func TestSandboxedProductsRunsAWavesPackagesTogether(test *testing.T) {
 	test.Parallel()
 	script, absolutePathError := filepath.Abs("sandboxed-job.sh")
@@ -733,19 +738,116 @@ func TestSandboxedProductsRunsAWavesPackagesTogether(test *testing.T) {
 		said    string
 		// named are the packages the refusal names.
 		named []string
+		// treeRecord and cacheRecord are product-times.json in the tree's policy and in the build cache, unwritten when
+		// empty; timesAsked names a file in SANDBOXED_PRODUCTS_TIMES, which must then hold every package run.
+		treeRecord, cacheRecord string
+		timesAsked              bool
 	}{
-		{"one at a time", "1", "", "", []string{"c", "a", "b", "d"}, true, true,
-			"products settled for 4 packages in 2 waves, 5 product tests", nil},
-		{"together", "3", "", "a b c", []string{"a", "b", "c", "d"}, false, true,
-			"products settled for 4 packages in 2 waves, 5 product tests", nil},
-		{"the middle package fails", "3", "a", "a b c", []string{"a", "b", "c"}, false, false,
-			"wave 1 of 2 failed in ./a/, and nothing after it ran", []string{"./a/"}},
-		{"every failing package is named", "3", "b c", "a b c", []string{"a", "b", "c"}, false, false,
-			"and nothing after it ran", []string{"./b/", "./c/"}},
-		{"a failure starts no more of its wave", "1", "c", "", []string{"c"}, true, false,
-			"wave 1 of 2 failed in ./c/, and nothing after it ran (2 of its 3 packages never started)", []string{"./c/"}},
-		{"a bound that isn't a count refuses", "0", "", "", nil, true, false,
-			"SANDBOXED_PRODUCTS_AT_ONCE is 0, not a count of packages from 1", nil},
+		{
+			name:    "one at a time",
+			atOnce:  "1",
+			runs:    []string{"c", "a", "b", "d"},
+			ordered: true,
+			settled: true,
+			said:    "products settled for 4 packages in 2 waves, 5 product tests",
+		},
+		{
+			name:     "together",
+			atOnce:   "3",
+			together: "a b c",
+			runs:     []string{"a", "b", "c", "d"},
+			settled:  true,
+			said:     "products settled for 4 packages in 2 waves, 5 product tests",
+		},
+		{
+			name:     "the middle package fails",
+			atOnce:   "3",
+			fails:    "a",
+			together: "a b c",
+			runs:     []string{"a", "b", "c"},
+			said:     "wave 1 of 2 failed in ./a/, and nothing after it ran",
+			named:    []string{"./a/"},
+		},
+		{
+			name:     "every failing package is named",
+			atOnce:   "3",
+			fails:    "b c",
+			together: "a b c",
+			runs:     []string{"a", "b", "c"},
+			said:     "and nothing after it ran",
+			named:    []string{"./b/", "./c/"},
+		},
+		{
+			name:    "a failure starts no more of its wave",
+			atOnce:  "1",
+			fails:   "c",
+			runs:    []string{"c"},
+			ordered: true,
+			said:    "wave 1 of 2 failed in ./c/, and nothing after it ran (2 of its 3 packages never started)",
+			named:   []string{"./c/"},
+		},
+		{
+			name:    "a bound that isn't a count refuses",
+			atOnce:  "0",
+			ordered: true,
+			said:    "SANDBOXED_PRODUCTS_AT_ONCE is 0, not a count of packages from 1",
+		},
+		{
+			name:       "the tree's record starts the longest first",
+			atOnce:     "1",
+			runs:       []string{"b", "a", "c", "d"},
+			ordered:    true,
+			settled:    true,
+			said:       "products settled",
+			treeRecord: `{"version":1,"measured":"2026-12-01T00:00:00Z","seconds":{"a":30,"b":50,"c":10,"d":5}}`,
+		},
+		{
+			name:        "a cache record measured later overlays the tree's",
+			atOnce:      "1",
+			runs:        []string{"c", "b", "a", "d"},
+			ordered:     true,
+			settled:     true,
+			said:        "products settled",
+			treeRecord:  `{"version":1,"measured":"2026-12-01T00:00:00Z","seconds":{"a":30,"b":50,"c":10,"d":5}}`,
+			cacheRecord: `{"version":1,"measured":"2026-12-02T00:00:00Z","seconds":{"c":99}}`,
+		},
+		{
+			name:        "a cache record measured earlier leaves the tree's",
+			atOnce:      "1",
+			runs:        []string{"b", "a", "c", "d"},
+			ordered:     true,
+			settled:     true,
+			said:        "products settled",
+			treeRecord:  `{"version":1,"measured":"2026-12-01T00:00:00Z","seconds":{"a":30,"b":50,"c":10,"d":5}}`,
+			cacheRecord: `{"version":1,"measured":"2026-11-01T00:00:00Z","seconds":{"c":99}}`,
+		},
+		{
+			name:       "a package no record names starts first",
+			atOnce:     "1",
+			runs:       []string{"c", "b", "a", "d"},
+			ordered:    true,
+			settled:    true,
+			said:       "products settled",
+			treeRecord: `{"version":1,"measured":"2026-12-01T00:00:00Z","seconds":{"a":30,"b":50}}`,
+		},
+		{
+			name:       "a record that doesn't read orders by tests",
+			atOnce:     "1",
+			runs:       []string{"c", "a", "b", "d"},
+			ordered:    true,
+			settled:    true,
+			said:       "products settled",
+			treeRecord: `{"seconds":`,
+		},
+		{
+			name:       "the settle writes its times when asked",
+			atOnce:     "3",
+			together:   "a b c",
+			runs:       []string{"a", "b", "c", "d"},
+			settled:    true,
+			said:       "the settle's times written to ",
+			timesAsked: true,
+		},
 	} {
 		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
@@ -783,6 +885,26 @@ func TestSandboxedProductsRunsAWavesPackagesTogether(test *testing.T) {
 				if writeError := os.WriteFile(file[0], []byte(file[1]), 0o644); writeError != nil {
 					test.Fatal(writeError)
 				}
+			}
+			// The preamble puts the build cache at $TMPDIR/adamic-build when the runner names no scratch.
+			cache := filepath.Join(directory, "tmp", "adamic-build")
+			for _, record := range [][2]string{
+				{filepath.Join(tree, "go", "command", "steward", "policy", "product-times.json"), testCase.treeRecord},
+				{filepath.Join(cache, "product-times.json"), testCase.cacheRecord},
+			} {
+				if record[1] == "" {
+					continue
+				}
+				if createDirectoryError := os.MkdirAll(filepath.Dir(record[0]), 0o755); createDirectoryError != nil {
+					test.Fatal(createDirectoryError)
+				}
+				if writeError := os.WriteFile(record[0], []byte(record[1]+"\n"), 0o644); writeError != nil {
+					test.Fatal(writeError)
+				}
+			}
+			asked := ""
+			if testCase.timesAsked {
+				asked = filepath.Join(directory, "times.json")
 			}
 			// The package is go test's last argument, ./<path>/.
 			stand := `#!/bin/sh
@@ -858,6 +980,7 @@ if sandboxed_products ./d; then echo "settled=ok"; fi
 				"GO_STARTED="+started,
 				"GO_TOGETHER="+testCase.together,
 				"GO_FAILS="+testCase.fails,
+				"SANDBOXED_PRODUCTS_TIMES="+asked,
 			)
 			output, combinedOutputError := command.CombinedOutput()
 			said := string(output)
@@ -912,6 +1035,25 @@ if sandboxed_products ./d; then echo "settled=ok"; fi
 			for _, named := range testCase.named {
 				if !strings.Contains(refusal, named) {
 					test.Errorf("want the refusal to name %s, got %q", named, refusal)
+				}
+			}
+			if testCase.timesAsked {
+				for _, path := range []string{asked, filepath.Join(cache, "product-times.json")} {
+					data, readError := os.ReadFile(path)
+					if readError != nil {
+						test.Fatalf("the settle's times weren't written to %s: %v\n%s", path, readError, said)
+					}
+					var record struct {
+						Measured string         `json:"measured"`
+						Seconds  map[string]int `json:"seconds"`
+					}
+					if decodeError := json.Unmarshal(data, &record); decodeError != nil {
+						test.Fatalf("%s doesn't read: %v\n%s", path, decodeError, data)
+					}
+					recorded := slices.Sorted(maps.Keys(record.Seconds))
+					if record.Measured == "" || !slices.Equal(recorded, []string{"a", "b", "c", "d"}) {
+						test.Errorf("%s holds %s, want a measured time and the packages a, b, c and d", path, data)
+					}
 				}
 			}
 		})

@@ -381,15 +381,21 @@ sandboxed_npm() {
 # go/internal/worker's TestProduct_WorkerWasm_005 got there before TestProduct_WorkerWasmTransform had built what it
 # reads: a wave starts only once every wave before it has settled, so a test runs only after all it waits on.
 # Within a wave no test waits on another, so a wave's packages run together, up to SANDBOXED_PRODUCTS_AT_ONCE at a
-# time, the packages with the most product tests first, since the wave lasts as long as its slowest. Two packages
+# time, the longest first, since the wave lasts as long as its slowest. Longest is by each package's settle seconds in
+# go/command/steward/policy/product-times.json, overlaid package by package with ADAMIC_BUILD_CACHE_DIR's
+# product-times.json where that was measured later; a package neither names goes before every one they do, most
+# product tests first, since it might be the longest. Every settle writes what it measured, a passed run's seconds a
+# package (the longest of its runs), to the cache's record, and to SANDBOXED_PRODUCTS_TIMES where the caller names a
+# file: the tree's record is written that way by a settle one package at a time, never typed. A stale record costs
+# speed, never correctness, since the waves still order every wait, so no check holds it to the tree. Two packages
 # that build one product at once are safe: go/compiler/build_cache builds each in a directory of its own and places it
 # under its key's lock by rename (filled, placeSettled), so the second finds the first's product whole. Unset, the
 # bound is 2, and 1 on a machine with fewer than 16 cores or 58 GiB (one package for each 8 cores and each 29 GiB):
 # each package's go test already spreads its own tests and builds over every core, so more slots share the cores
 # rather than add to them. One at a time, wave 1 took 694 s, 322 s of it go/progress/adapted_tree (J-m7ax7av), which
 # keeps under 2 cores busy (J-qhatbye: 320 s real against 539 s of user and system time), while the other 24 packages
-# need the whole box for about 300 to 372 s between them. Two slots overlap the one with the rest, and a third adds
-# nothing once the longest starts first (#04gskqh). Eight at once slowed each package 2.5 to 4 times, loaded the box
+# need the whole box for about 300 to 372 s between them. Two slots overlap the one with the rest, the longest started
+# first, and a third adds nothing. Eight at once slowed each package 2.5 to 4 times, loaded the box
 # until a test's fixed timer failed, and held 168 GiB at the peak against 125 GiB one at a time (J-6nbpy2v and
 # J-m7ax7av on a 252 GiB rented D64, its scratch on disk, never tmpfs: J-4eatp6c). 29 GiB a package keeps a quarter of
 # the machine free at that peak.
@@ -473,10 +479,12 @@ PYTHON
 		done
 		# The plan is either `list <path>` lines, the packages the waits reach that aren't listed yet, or one
 		# `settle <waves> <tests>` line and a `wave <wave> <path> <expression>` line a package a wave, in order, each wave's
-		# packages with the most tests first.
-		plan=$(python3 -I - go/command/steward/policy/product-order.json "$union" "$listed" "${tests[@]}" << 'PYTHON'
+		# packages in the order they start.
+		plan=$(python3 -I - go/command/steward/policy/product-order.json go/command/steward/policy/product-times.json \
+			"$ADAMIC_BUILD_CACHE_DIR/product-times.json" "$union" "$listed" "${tests[@]}" << 'PYTHON'
 import json, os, re, sys
-order, union, listed, present = sys.argv[1], set(sys.argv[2].split()), set(sys.argv[3].split()), set(sys.argv[4:])
+order, times, cached = sys.argv[1:4]
+union, listed, present = set(sys.argv[4].split()), set(sys.argv[5].split()), set(sys.argv[6:])
 part = '[A-Za-z0-9_][A-Za-z0-9_.-]*'
 shape = re.compile('^%s(/%s)* TestProduct_[A-Za-z0-9_]*$' % (part, part))
 waits = {}
@@ -520,9 +528,30 @@ while left:
     waves.append(byPackage)
     placed.update(wave)
     left = [test for test in left if test not in placed]
+# Each package's settle seconds, the tree's record overlaid with the cache's where the cache's was measured later. A
+# record that doesn't read is no record: it orders a wave, never what runs in it.
+def record(path):
+    try:
+        with open(path) as file:
+            read = json.load(file)
+        measured, seconds = read.get('measured'), read.get('seconds')
+        if isinstance(measured, str) and isinstance(seconds, dict):
+            return measured, {package: value for package, value in seconds.items()
+                              if isinstance(value, int) and not isinstance(value, bool) and value >= 0}
+    except (OSError, ValueError, AttributeError):
+        pass
+    return '', {}
+treeMeasured, seconds = record(times)
+cacheMeasured, cacheSeconds = record(cached)
+if cacheMeasured > treeMeasured:
+    seconds.update(cacheSeconds)
+def starting(package, byPackage):
+    if package in seconds:
+        return (1, -seconds[package], package)
+    return (0, -len(byPackage[package]), package)
 print('settle %d %d' % (len(waves), len(chosen)))
 for number, byPackage in enumerate(waves, 1):
-    for package in sorted(byPackage, key=lambda package: (-len(byPackage[package]), package)):
+    for package in sorted(byPackage, key=lambda package: starting(package, byPackage)):
         print('wave %d %s ^(%s)$' % (number, package, '|'.join(sorted(byPackage[package]))))
 PYTHON
 		) || sandboxedJobFail "couldn't put the products in waves" || return 1
@@ -543,7 +572,7 @@ PYTHON
 	mkfifo "$work/ended" && exec {finished}<> "$work/ended" ||
 		sandboxedJobFail "couldn't open a fifo in $work" || return 1
 	echo "sandboxed-job: products: $waves waves, up to $atOnce packages at once" >&2
-	local wave index status next running begun indexes pids=() starts=() failed=() unstarted=0 refusal=""
+	local wave index status next running begun indexes pids=() starts=() failed=() measured=() unstarted=0 refusal=""
 	for ((wave = 1; wave <= waves; wave++)); do
 		indexes=() next=0 running=0 begun=$SECONDS
 		for index in "${!waveOf[@]}"; do
@@ -572,6 +601,7 @@ PYTHON
 			running=$((running - 1))
 			if [ "$status" = 0 ]; then
 				echo "sandboxed-job: products: ./${packageOf[index]}/ passed in $((SECONDS - starts[index])) s:" >&2
+				measured+=("${packageOf[index]} $((SECONDS - starts[index]))")
 			else
 				echo "sandboxed-job: products: ./${packageOf[index]}/ failed in $((SECONDS - starts[index])) s:" >&2
 				failed+=("./${packageOf[index]}/")
@@ -587,6 +617,39 @@ PYTHON
 		echo "sandboxed-job: products: wave $wave of $waves settled in $((SECONDS - begun)) s, ${#indexes[@]} packages" >&2
 	done
 	exec {finished}>&-
+	# What this settle measured goes to the cache's record and to the file SANDBOXED_PRODUCTS_TIMES names, each written
+	# whole by rename. A record that can't be written is said and passed by: it orders waves, never what settles.
+	python3 -I - "$ADAMIC_BUILD_CACHE_DIR/product-times.json" "${SANDBOXED_PRODUCTS_TIMES:-}" \
+		${measured[@]+"${measured[@]}"} << 'PYTHON' || echo "sandboxed-job: products: no times recorded" >&2
+import datetime, json, os, sys, tempfile
+cached, asked, runs = sys.argv[1], sys.argv[2], sys.argv[3:]
+seconds = {}
+try:
+    with open(cached) as file:
+        read = json.load(file).get('seconds')
+    if isinstance(read, dict):
+        seconds = {package: value for package, value in read.items()
+                   if isinstance(value, int) and not isinstance(value, bool) and value >= 0}
+except (OSError, ValueError, AttributeError):
+    pass
+measured = {}
+for run in runs:
+    package, value = run.rsplit(' ', 1)
+    measured[package] = max(measured.get(package, 0), int(value))
+seconds.update(measured)
+written = json.dumps({
+    'version': 1,
+    'measured': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+    'seconds': dict(sorted(seconds.items())),
+}, indent=4) + '\n'
+for path in [cached] + ([asked] if asked else []):
+    descriptor, temporary = tempfile.mkstemp(dir=os.path.dirname(os.path.abspath(path)), prefix='.product-times-')
+    with os.fdopen(descriptor, 'w') as file:
+        file.write(written)
+    os.replace(temporary, path)
+if asked:
+    print("sandboxed-job: products: the settle's times written to %s" % asked, file=sys.stderr)
+PYTHON
 	[ -z "$refusal" ] || sandboxedJobFail "$refusal" || return 1
 	# shellcheck disable=SC2086
 	echo "sandboxed-job: products settled for $(echo $listed | wc -w | tr -d ' ') packages in $waves waves, $settled product tests"
