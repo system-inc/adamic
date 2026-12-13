@@ -29,6 +29,14 @@
 //   - Launchers: each file of a launcher the candidate declares that launches what it can't vouch for, an import of
 //     a launching house package or a name of it with no allow-launch line in the base's executors.txt, and a dead
 //     allow-launch line (launchers.go).
+//   - Harness: each path of test harness a change with no mutant evidence among its paths touches (harness.go).
+//   - Gate logic: each Python test the change touches that a file other than a test reads, unless only moved or
+//     excused by the base's gated-tests.json (gate_logic.go).
+//   - Size: the change's files and lines past the base's change-size.json, unless a commit of the change says
+//     `large: <why>` (size.go).
+//
+// Harness, gate logic and size are the laws Loom's Queue door held a submitted change to, kept by Adamic Loom's
+// ruling for the road where a change lands through a pull request and GitHub's merge queue.
 package plan
 
 import (
@@ -47,8 +55,9 @@ import (
 const Description = "every pre-test check, each to its end: gofmt of the change's Go files, the compiler map, the " +
 	"reads lines and their globs, the reads rules, coverage of every changed path, each tool the change's Go code " +
 	"runs against the base's tools.txt, each reader of the unit's memory limit against the base's unit-needs.json " +
-	"floors, and each declared launcher against the base's allow-launch lines; runs only when " +
-	steward.VariableBase + " is set"
+	"floors, each declared launcher against the base's allow-launch lines, mutant evidence for a change to test " +
+	"harness, each Python test a file other than a test reads against the base's gated-tests.json, and the " +
+	"change's size against the base's change-size.json; runs only when " + steward.VariableBase + " is set"
 
 // check is one of Plan's checks, with the name its output and its Failure's Where say.
 type check struct {
@@ -66,6 +75,9 @@ var checks = []check{
 	{name: "tools", run: checkTools},
 	{name: "floors", run: checkFloors},
 	{name: "launchers", run: checkLaunchers},
+	{name: "harness", run: checkHarness},
+	{name: "gate logic", run: checkGateLogic},
+	{name: "size", run: checkSize},
 }
 
 // judged is what every check reads: the candidate's checkout at root, the change's git, its commits, and the paths
