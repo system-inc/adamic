@@ -179,7 +179,8 @@ func layLaneTools(test *testing.T, block string, tools laneTools) {
 // Passed, as verify's other steps do.
 var passes = steward.Step{Name: "Passes", Phase: report.PhaseCheck, Run: func(*steward.Context) error { return nil }}
 
-// verifySuite runs Tests, its image read from block, then passes, over fixture's history as Loom's integrate road
+// verifySuite runs Tests, its image read from block and no job's scratch named, so its scratch goes in the machine's
+// temporary directory, where a recorded run names it, then passes, over fixture's history as Loom's integrate road
 // hands it (verifyOnTheRoad).
 func verifySuite(
 	fixture suiteFixture,
@@ -188,8 +189,8 @@ func verifySuite(
 	candidate string,
 	tools *steward.ToolRunner,
 ) gate_fixture.Verified {
-	return verifyOnTheRoad(fixture, steward.Step{Name: TestsName, Phase: report.PhaseTest, Run: Tests(block)}, event,
-		candidate, tools)
+	step := steward.Step{Name: TestsName, Phase: report.PhaseTest, Run: tests(block, noJobScratch)}
+	return verifyOnTheRoad(fixture, step, event, candidate, tools)
 }
 
 // verifyOnTheRoad runs step, then passes, over fixture's history as Loom's integrate road hands it: the event, the
@@ -406,8 +407,9 @@ func TestWholeSuiteIsNotNowOnABoxWithoutTheImage(test *testing.T) {
 	}
 }
 
-// The step leaves nothing behind: the scratch it made in the machine's temporary directory, read from the tree it
-// handed bash, is gone after the run. Mutant: the scratch left in place, and it is there after.
+// The step leaves nothing behind: the scratch it made in the machine's temporary directory, its scratch root with no
+// job's scratch named, read from the tree it handed bash, is gone after the run. Mutant: the scratch left in place,
+// and it is there after.
 func TestWholeSuiteLeavesNothingBehind(test *testing.T) {
 	test.Parallel()
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {

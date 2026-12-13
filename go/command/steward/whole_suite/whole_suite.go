@@ -51,7 +51,7 @@ const Block = "/opt/adamic-block"
 // environmentScript is the file under the block a sealed job sources first.
 const environmentScript = "environment.sh"
 
-// scratchPrefix opens the name of the step's scratch in the machine's temporary directory, and treeName and
+// scratchPrefix opens the name of the step's scratch in its scratch root (scratchRootOf), and treeName and
 // temporaryName are the tree copied into it and the temporary directory the suite's tools write in, beside the tree.
 const (
 	scratchPrefix = "adamic-tests-"
@@ -133,9 +133,14 @@ var stageWords = map[int]string{
 
 // Tests is the step, its image read from block (Block on a box Loom lays). It skips any run but a Land, a Proof or a
 // Fill, and refuses one of those with no history to copy the commit from; holds the run NotNow on a box with no
-// image; and otherwise copies the commit into a scratch of its own, runs the suite there and removes the scratch,
-// whatever the suite said.
+// image; and otherwise copies the commit into a scratch of its own, in the job's scratch where Loom's runner names one
+// (scratchRootOf), runs the suite there and removes the scratch, whatever the suite said.
 func Tests(block string) func(stepContext *steward.Context) error {
+	return tests(block, os.LookupEnv)
+}
+
+// tests is Tests with the variable naming the job's scratch read through lookup, so a test names its own.
+func tests(block string, lookup func(name string) (string, bool)) func(stepContext *steward.Context) error {
 	return func(stepContext *steward.Context) error {
 		commit, history, judgedError := judgedCommit(stepContext)
 		if judgedError != nil {
@@ -145,12 +150,13 @@ func Tests(block string) func(stepContext *steward.Context) error {
 			return steward.NotNow(fmt.Sprintf("this box holds no image at %s (%v), and Adamic's suite runs in the "+
 				"image's toolchain and caches; a box Loom lays for Adamic holds it", block, unwrapped(statError)))
 		}
-		scratch, scratchError := os.MkdirTemp("", scratchPrefix)
+		root := scratchRoot(stepContext, TestsName, lookup)
+		scratch, scratchError := os.MkdirTemp(root, scratchPrefix)
 		if scratchError != nil {
 			return steward.NotNow(fmt.Sprintf("this box can't make a scratch directory to copy %s into: %v", commit,
 				scratchError))
 		}
-		defer removeScratch(stepContext, TestsName, scratchPrefix, scratch)
+		defer removeScratch(stepContext, TestsName, root, scratchPrefix, scratch)
 		// What the whole run takes of the scratch's filesystem, said before the scratch is removed, since the defer
 		// runs before removeScratch's.
 		if use, useError := watchScratch(scratch); useError != nil {
@@ -224,7 +230,7 @@ func runSuite(stepContext *steward.Context, commit string, tree string, block st
 		Variables: suiteVariables(temporary),
 		// sandboxed-job.sh puts its caches and its TypeScript copy in the runner's scratch when one is named, which
 		// would outlive the step's; without it they go under `TMPDIR`, inside the step's scratch.
-		Unset:          []string{"LOOM_JOB_SCRATCH"},
+		Unset:          []string{jobScratchVariable},
 		StandardOutput: events,
 	})
 	events.flush()
@@ -321,15 +327,15 @@ func outcomeOf(
 }
 
 // removeScratch removes stepName's scratch whole, the tree and everything the suite or go list wrote in it: the very
-// path os.MkdirTemp answered, and only when it is a directory directly in the machine's temporary directory named with
-// prefix, so a path that isn't the step's own is never removed. A directory the suite left without its write bit is
-// given it back and the removal asked again, since os.RemoveAll can't empty one. One that stays is said on the step's
-// output, since a directory left in the temporary directory changes no verdict.
-func removeScratch(stepContext *steward.Context, stepName string, prefix string, scratch string) {
-	if filepath.Dir(scratch) != filepath.Clean(os.TempDir()) || !strings.HasPrefix(filepath.Base(scratch), prefix) {
+// path os.MkdirTemp answered, and only when it is a directory directly in root, the scratch root it was made in
+// (scratchRootOf), named with prefix, so a path that isn't the step's own is never removed. A directory the suite left
+// without its write bit is given it back and the removal asked again, since os.RemoveAll can't empty one. One that
+// stays is said on the step's output, since a directory left in the scratch root changes no verdict.
+func removeScratch(stepContext *steward.Context, stepName string, root string, prefix string, scratch string) {
+	if filepath.Dir(scratch) != filepath.Clean(root) || !strings.HasPrefix(filepath.Base(scratch), prefix) {
 		// Ignored: a log that can't be written loses only what a person reads.
 		fmt.Fprintf(stepContext.StandardOutput, "%s: the scratch %s stays: it isn't a %s* directory in %s\n",
-			stepName, scratch, prefix, os.TempDir())
+			stepName, scratch, prefix, root)
 		return
 	}
 	if os.RemoveAll(scratch) == nil {
