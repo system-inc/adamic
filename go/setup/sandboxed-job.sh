@@ -384,11 +384,15 @@ sandboxed_npm() {
 # time, the packages with the most product tests first, since the wave lasts as long as its slowest. Two packages
 # that build one product at once are safe: go/compiler/build_cache builds each in a directory of its own and places it
 # under its key's lock by rename (filled, placeSettled), so the second finds the first's product whole. Unset, the
-# bound is one package for each 8 cores and each 29 GiB the machine has, at least one: each package's go test already
-# spreads its own tests and builds over every core, so the bound buys overlap of the slow packages' tails, not cores.
-# Eight at once held 168 GiB at their peak, about 21 GiB each (J-6nbpy2v, a 252 GiB rented D64), all of it the tests'
-# own: the scratch and its caches sit on disk there, never tmpfs (J-4eatp6c). 29 GiB a package keeps a quarter of the
-# machine free at that peak. A 252 GiB machine runs 8, a 220 GiB F64 7, an 8-core house box one.
+# bound is 2, and 1 on a machine with fewer than 16 cores or 58 GiB (one package for each 8 cores and each 29 GiB):
+# each package's go test already spreads its own tests and builds over every core, so more slots share the cores
+# rather than add to them. One at a time, wave 1 took 694 s, 322 s of it go/progress/adapted_tree (J-m7ax7av), which
+# keeps under 2 cores busy (J-qhatbye: 320 s real against 539 s of user and system time), while the other 24 packages
+# need the whole box for about 300 to 372 s between them. Two slots overlap the one with the rest, and a third adds
+# nothing once the longest starts first (#04gskqh). Eight at once slowed each package 2.5 to 4 times, loaded the box
+# until a test's fixed timer failed, and held 168 GiB at the peak against 125 GiB one at a time (J-6nbpy2v and
+# J-m7ax7av on a 252 GiB rented D64, its scratch on disk, never tmpfs: J-4eatp6c). 29 GiB a package keeps a quarter of
+# the machine free at that peak.
 # Each package's output goes to a file of its own in a directory of the job's TMPDIR, kept there, and is said whole on
 # stderr when its run ends. A run that fails lets the wave's runs already going end, starts none after it, and refuses
 # naming every package of the wave that failed.
@@ -412,7 +416,9 @@ sandboxed_products() {
 		[[ $cores =~ ^[0-9]+$ ]] || cores=0
 		memory=$(sed -n 's/^MemTotal: *\([0-9]*\) kB$/\1/p' /proc/meminfo 2> /dev/null)
 		[[ $memory =~ ^[0-9]+$ ]] || memory=0
-		atOnce=$((cores / 8 < memory / 30408704 ? cores / 8 : memory / 30408704))
+		atOnce=2
+		[ $((cores / 8)) -ge "$atOnce" ] || atOnce=$((cores / 8))
+		[ $((memory / 30408704)) -ge "$atOnce" ] || atOnce=$((memory / 30408704))
 		[ "$atOnce" -ge 1 ] || atOnce=1
 	fi
 	[[ $atOnce =~ ^[1-9][0-9]{0,3}$ ]] ||
