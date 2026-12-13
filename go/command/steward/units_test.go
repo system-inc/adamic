@@ -26,7 +26,7 @@ import (
 )
 
 // conditionalSteps are the verify steps that run only for some changes, each listed only when the change gives it
-// work, and Tests, which no change of the line's gives work.
+// work, and Box and Tests, which no change of the line's gives work.
 var conditionalSteps = []string{
 	cohere_check.CohereCheckName,
 	catalog.CheckScriptName,
@@ -37,6 +37,7 @@ var conditionalSteps = []string{
 	mutants.MutantsName,
 	admission_delta.AdmissionDeltaName,
 	adaptation.AdaptationName,
+	whole_suite.BoxName,
 	whole_suite.TestsName,
 }
 
@@ -139,12 +140,13 @@ func TestUnitsCommandListsEveryVerifyStepTheChangeAsks(test *testing.T) {
 	base := repository.Commit(unitsTree)
 	candidate := repository.Commit(askingEveryStep)
 	units, inputs, _ := listedUnits(test, repository.Root, map[string]string{}, "--base", base, "--sha", candidate)
-	// Tests runs the whole suite on Loom's integrate road alone, never on the line's runs, so no change lists it.
+	// Box and Tests run on Loom's integrate road alone, never on the line's runs, so no change lists them.
 	want := slices.DeleteFunc(verifyStepNames(test, repository.Root), func(name string) bool {
-		return name == whole_suite.TestsName
+		return name == whole_suite.BoxName || name == whole_suite.TestsName
 	})
 	if !slices.Equal(units, want) {
-		test.Fatalf("units listed\n%v\nwant every verify step but %s\n%v", units, whole_suite.TestsName, want)
+		test.Fatalf("units listed\n%v\nwant every verify step but %s and %s\n%v", units, whole_suite.BoxName,
+			whole_suite.TestsName, want)
 	}
 	declared := map[string]gate.Inputs{
 		go_checks.BuildName:                go_checks.BuildInputs,

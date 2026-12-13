@@ -37,14 +37,15 @@ type stepUnit struct {
 	asked func(change gate.Change, changes []gate.ChangedPath) (bool, error)
 }
 
-// testsUnit is the Tests step as the units listing reads it: it reads nothing the line keys, and no change asks it,
-// since it runs Adamic's whole suite on Loom's integrate road alone, and the line's runs, which run the tests as units
-// of their own, are never a Land, a Proof or a Fill.
-var testsUnit = stepUnit{
+// integrateRoadUnit is the Box and Tests steps as the units listing reads them: they read nothing the line keys, and
+// no change asks them, since they run on Loom's integrate road alone, Box reading the box Adamic's whole suite runs
+// on and Tests running it, and the line's runs, which run the tests as units of their own, are never a Land, a Proof
+// or a Fill.
+var integrateRoadUnit = stepUnit{
 	inputs: gate.Inputs{
 		Packages: []string{},
 		Paths:    []string{},
-		Note:     "reads nothing the line keys: it runs the whole suite on Loom's integrate road, never on the line",
+		Note:     "reads nothing the line keys: it runs on Loom's integrate road, never on the line",
 	},
 	asked: func(gate.Change, []gate.ChangedPath) (bool, error) { return false, nil },
 }
@@ -77,7 +78,8 @@ var stepUnits = map[string]stepUnit{
 		asked:  admission_delta.AdmissionDeltaAsked,
 	},
 	adaptation.AdaptationName: {inputs: adaptation.AdaptationInputs, asked: adaptation.AdaptationAsked},
-	whole_suite.TestsName:     testsUnit,
+	whole_suite.BoxName:       integrateRoadUnit,
+	whole_suite.TestsName:     integrateRoadUnit,
 }
 
 // undeclaredInputs are what a step that declares no Inputs is keyed on: the whole tree, as run.py's treeInputs keyed

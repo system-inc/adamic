@@ -15,6 +15,7 @@ import (
 	"github.com/system-inc/steward-go/source/report"
 	"github.com/system-inc/steward-go/source/steward"
 
+	"github.com/system-inc/adamic/go/command/steward/whole_suite"
 	"github.com/system-inc/adamic/go/compiler/toolchain"
 	"github.com/system-inc/adamic/go/internal/reads_lines"
 )
@@ -406,8 +407,9 @@ func TestPreflightStepsRefuseABaseTheHistoryLacks(test *testing.T) {
 	}
 }
 
-// Verify holds Plan, Renames and Records in its Preflight phase, Plan first, so all three run before anything builds.
-func TestVerifyHoldsPlanRenamesAndRecordsInPreflight(test *testing.T) {
+// Verify holds Box, Plan, Renames and Records in its Preflight phase, Box first, so the box is read before anything
+// else runs, and all four run before anything builds.
+func TestVerifyHoldsBoxPlanRenamesAndRecordsInPreflight(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
 	writeTree(test, root, map[string]string{"go.mod": "module example.com/project\n\ngo 1.27\n"})
@@ -421,7 +423,7 @@ func TestVerifyHoldsPlanRenamesAndRecordsInPreflight(test *testing.T) {
 			preflight = append(preflight, step.Name)
 		}
 	}
-	if want := []string{planStep, renamesStep, recordsStep}; !slices.Equal(preflight, want) {
+	if want := []string{whole_suite.BoxName, planStep, renamesStep, recordsStep}; !slices.Equal(preflight, want) {
 		test.Errorf("verify's Preflight steps are %v, want %v", preflight, want)
 	}
 }

@@ -1,0 +1,370 @@
+package whole_suite
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"slices"
+	"strconv"
+	"strings"
+	"syscall"
+
+	"github.com/system-inc/steward-go/source/report"
+	"github.com/system-inc/steward-go/source/steward"
+)
+
+// BoxName is the step's name.
+const BoxName = "Box"
+
+// BoxDescription says what the step checks.
+const BoxDescription = "the box a Land, a Proof or a Fill runs on holds what Adamic's suite needs, read in seconds " +
+	"before any other step: the image at the block, a memory layout ThreadSanitizer starts under, room for the " +
+	"suite's scratch, and every module the judged commit's build names in the image's offline cache; a box short of " +
+	"any holds the run not now naming each fix, and every other run skips it, as Tests does"
+
+// A box short of what the suite needs costs a whole Tests run to find, 40 to 60 minutes, and is never the change's
+// fault: Adamic's first pull request through GitHub's merge queue took five rounds, four of them the box's (a module
+// cache without the steward-go its go.mod named, a kernel whose layout ThreadSanitizer refused, a project quota run
+// out of inodes). Box reads each before anything runs, every probe to its end, and answers once: NotNow listing every
+// gap with its fix, so a person or Loom fixes them all at once and the run goes to a box that holds them.
+
+// layoutPath is the kernel's setting of how many bits of randomness each mmap's address takes.
+const layoutPath = "/proc/sys/vm/mmap_rnd_bits"
+
+// layoutSettings are the sysctl files a box sets mmap_rnd_bits in at boot, read when the kernel's own value can't be:
+// the kernel lets root alone read layoutPath, so a job's user is refused it (Golem, J-9f8709w).
+var layoutSettings = []string{"/etc/sysctl.conf", "/etc/sysctl.d/*.conf"}
+
+// layoutKey is the setting's name as a sysctl file spells it, with dots.
+const layoutKey = "vm.mmap_rnd_bits"
+
+// layoutBitsMost is the most mmap_rnd_bits ThreadSanitizer starts under on linux/amd64: above it TSan's shadow
+// memory can't be mapped and every -race test binary refuses to start (TestParallel*Tsan, TestRuntimeStatics*). It is
+// the value Golem's /etc/sysctl.d/60-loom-tsan.conf sets, read on Golem in J-9f8709w.
+const layoutBitsMost = 28
+
+// The least free room a box's temporary directory holds for the suite's scratch: the tree copied with its
+// submodules, the image's TypeScript source copied, npm's installs, the products and Go's build cache, which a cold
+// run on a rented machine measured in J-w9bhr8z, with room for the go test run beside them. A warm run on Cloud, its
+// caches in the same scratch, ran past a 500,000-inode project quota.
+const (
+	inodesFloor = 400_000
+	bytesFloor  = 60 << 30
+)
+
+// boxScratchPrefix opens the name of the step's scratch in the machine's temporary directory, which holds the tree
+// the modules probe copies.
+const boxScratchPrefix = "adamic-box-"
+
+// modulesScript lists every package the judged tree's build and tests read, handed the tree and the block as $1 and
+// $2, opened as suiteScript opens so go reads the modules with the image's variables and the module cache
+// sandboxed-job.sh chooses. go list's own listing goes nowhere: only what it says when it can't load a module is read.
+var modulesScript = fmt.Sprintf(`cd -P "$1" || exit %[1]d
+. "$2/%[2]s" || exit %[1]d
+. go/setup/sandboxed-job.sh || exit %[1]d
+sandboxed_repositories || exit %[1]d
+exec go list -deps -test ./... > /dev/null
+`, environmentExit, environmentScript)
+
+// moduleMissing is what go says on a line when it couldn't load a module from the offline cache: the lookup it would
+// make is turned off, the cache holds no hash to check it by, no module the cache holds provides the package, or the
+// cache's download directory, read-only in the image, can't take the module go would fetch (as go_checks' unfetched
+// reads it, J-w3pn5w0).
+var moduleMissing = regexp.MustCompile(`module lookup disabled|missing go\.sum entry|cannot find module|` +
+	`/cache/download/`)
+
+// moduleVersion is one module at one version as go names it on such a line, `<module>@<version>`.
+var moduleVersion = regexp.MustCompile(`[A-Za-z0-9][A-Za-z0-9._~/-]*@v[0-9][A-Za-z0-9._+-]*`)
+
+// boxProbes is what Box reads of the machine beyond the block, each a field so a test plants a gap.
+type boxProbes struct {
+	// layoutPath is the kernel's mmap_rnd_bits and layoutSettings the sysctl files read when it can't be, each a
+	// path or a glob, both read only when layoutRead says the box is linux/amd64, the one platform whose
+	// ThreadSanitizer refuses a layout this way.
+	layoutPath     string
+	layoutSettings []string
+	layoutRead     bool
+	// scratch is the directory the suite's scratch goes in, and inodesFloor and bytesFloor the least it must hold
+	// free.
+	scratch     string
+	inodesFloor uint64
+	bytesFloor  uint64
+}
+
+// Box is the step, its image read from block (Block on a box Loom lays). It runs exactly when Tests runs, skipping
+// any other run and refusing one with no history (judgedCommit), and reads the box's four probes (proveBox).
+func Box(block string) func(stepContext *steward.Context) error {
+	return func(stepContext *steward.Context) error {
+		return proveBox(stepContext, block, boxProbes{
+			layoutPath:     layoutPath,
+			layoutSettings: layoutSettings,
+			layoutRead:     runtime.GOOS == "linux" && runtime.GOARCH == "amd64",
+			scratch:        os.TempDir(),
+			inodesFloor:    inodesFloor,
+			bytesFloor:     bytesFloor,
+		})
+	}
+}
+
+// proveBox reads the box through probes: the image at block, ThreadSanitizer's layout, the scratch's free room, and
+// every module the judged commit names in the image's offline cache. Each probe runs to its end, the modules' only
+// with an image to run in, and each gap is a fix in the one NotNow they all end in. A box with no gap judges: a
+// refusal or a red go list is the run's own. A box with a gap judges nothing, since its next box answers the same
+// commit in seconds, and what the modules probe ended with is said on the step's output instead.
+func proveBox(stepContext *steward.Context, block string, probes boxProbes) error {
+	commit, history, judgedError := judgedCommit(stepContext)
+	if judgedError != nil {
+		return judgedError
+	}
+	gaps := []string{}
+	image := filepath.Join(block, environmentScript)
+	_, imageError := os.Stat(image)
+	if imageError != nil {
+		gaps = append(gaps, fmt.Sprintf("this box holds no image at %s (%v): lay the block Loom lays for Adamic, "+
+			"since the suite runs in the image's toolchain and caches", image, unwrapped(imageError)))
+	} else {
+		boxSaid(stepContext, "image: %s is there", image)
+	}
+	gaps = append(gaps, layoutGaps(stepContext, probes)...)
+	gaps = append(gaps, headroomGaps(stepContext, probes)...)
+	var red *report.Failure
+	var ended error
+	if imageError != nil {
+		boxSaid(stepContext, "modules: not read, since go list runs in the image this box lacks")
+	} else {
+		modules := readModules(stepContext, commit, history, block)
+		gaps = append(gaps, modules.gaps...)
+		red = modules.red
+		ended = modules.ended
+	}
+	if len(gaps) > 0 {
+		if red != nil {
+			boxSaid(stepContext, "modules: go list also failed, the candidate's own, for the box without these "+
+				"gaps to judge: %s", red.Message)
+		}
+		if ended != nil {
+			boxSaid(stepContext, "modules: the probe also ended: %v", ended)
+		}
+		return steward.NotNow(fmt.Sprintf("this box lacks what Adamic's suite needs to judge %s, %d %s: %s", commit,
+			len(gaps), countedGaps(len(gaps)), strings.Join(gaps, "; ")))
+	}
+	if ended != nil {
+		return ended
+	}
+	if red != nil {
+		return stepContext.Fail(*red)
+	}
+	return nil
+}
+
+// layoutGaps is ThreadSanitizer's layout probe: on linux/amd64, mmap_rnd_bits above layoutBitsMost is a gap naming
+// the setting that fixes it. The kernel's own value is read when the job may read it, and otherwise the highest the
+// box's sysctl files set (layoutSetting), since those are what the box boots with. A box where neither says anything,
+// or that isn't linux/amd64, is said on the step's output and is no gap: an unknown names no fix.
+func layoutGaps(stepContext *steward.Context, probes boxProbes) []string {
+	if !probes.layoutRead {
+		boxSaid(stepContext, "ThreadSanitizer layout: not read on %s/%s, read on linux/amd64 alone", runtime.GOOS,
+			runtime.GOARCH)
+		return nil
+	}
+	bits, source := 0, probes.layoutPath
+	content, readError := os.ReadFile(probes.layoutPath)
+	if readError == nil {
+		parsed, parseError := strconv.Atoi(strings.TrimSpace(string(content)))
+		if parseError != nil {
+			readError = fmt.Errorf("it holds %q, which isn't a number", strings.TrimSpace(string(content)))
+		}
+		bits = parsed
+	}
+	if readError != nil {
+		set, setIn, found := layoutSetting(stepContext, probes.layoutSettings)
+		if !found {
+			boxSaid(stepContext, "ThreadSanitizer layout: not known: %s can't be read (%v), and no sysctl file in "+
+				"%s sets %s", probes.layoutPath, unwrapped(readError), strings.Join(probes.layoutSettings, " or "),
+				layoutKey)
+			return nil
+		}
+		boxSaid(stepContext, "ThreadSanitizer layout: %s can't be read (%v), so it is read from %s",
+			probes.layoutPath, unwrapped(readError), setIn)
+		bits, source = set, setIn
+	}
+	if bits > layoutBitsMost {
+		return []string{fmt.Sprintf("%s is %d, read from %s, above the %d ThreadSanitizer starts under, so every "+
+			"-race test would refuse to start: set %s=%d, as Golem's /etc/sysctl.d/60-loom-tsan.conf does",
+			layoutKey, bits, source, layoutBitsMost, layoutKey, layoutBitsMost)}
+	}
+	boxSaid(stepContext, "ThreadSanitizer layout: %s is %d, read from %s, at most %d", layoutKey, bits, source,
+		layoutBitsMost)
+	return nil
+}
+
+// layoutSetting is the highest mmap_rnd_bits the sysctl files patterns match set, with the file that sets it, and
+// found false when none does. A line is `<key> = <value>`, its key spelled with dots or slashes and opened with a `-`
+// when sysctl is to let its failure go, and `#` or `;` opens a comment. A file that can't be read is said on the
+// step's output and sets nothing.
+func layoutSetting(stepContext *steward.Context, patterns []string) (int, string, bool) {
+	highest, setIn, found := 0, "", false
+	for _, pattern := range patterns {
+		// Ignored: Glob fails only on a malformed pattern, and these are the step's own.
+		files, _ := filepath.Glob(pattern)
+		for _, file := range files {
+			content, readError := os.ReadFile(file)
+			if readError != nil {
+				boxSaid(stepContext, "ThreadSanitizer layout: %s can't be read: %v", file, unwrapped(readError))
+				continue
+			}
+			for line := range strings.Lines(string(content)) {
+				key, value, isSetting := strings.Cut(strings.TrimSpace(line), "=")
+				key = strings.ReplaceAll(strings.TrimPrefix(strings.TrimSpace(key), "-"), "/", ".")
+				if !isSetting || key != layoutKey {
+					continue
+				}
+				bits, parseError := strconv.Atoi(strings.TrimSpace(value))
+				if parseError == nil && (!found || bits > highest) {
+					highest, setIn, found = bits, file, true
+				}
+			}
+		}
+	}
+	return highest, setIn, found
+}
+
+// headroomGaps is the headroom probe: the free inodes and bytes of the filesystem the suite's scratch goes in, each
+// below its floor a gap naming what to free. A filesystem that counts no inodes, as btrfs doesn't, has no inode floor
+// to meet, and one that can't be read is said on the step's output and is no gap, since the suite may still run there.
+func headroomGaps(stepContext *steward.Context, probes boxProbes) []string {
+	var filesystem syscall.Statfs_t
+	if statError := syscall.Statfs(probes.scratch, &filesystem); statError != nil {
+		boxSaid(stepContext, "headroom: %s can't be read: %v", probes.scratch, statError)
+		return nil
+	}
+	// A block's size is an int64 on linux and a uint32 on darwin, and never negative.
+	freeBytes := filesystem.Bavail * uint64(filesystem.Bsize)
+	gaps := []string{}
+	if filesystem.Files == 0 {
+		boxSaid(stepContext, "headroom: %s's filesystem counts no inodes, so none run out", probes.scratch)
+	} else if filesystem.Ffree < probes.inodesFloor {
+		gaps = append(gaps, fmt.Sprintf("%s holds %d free inodes, fewer than the %d the suite's scratch takes: "+
+			"free them, or raise the box's quota", probes.scratch, filesystem.Ffree, probes.inodesFloor))
+	}
+	if freeBytes < probes.bytesFloor {
+		gaps = append(gaps, fmt.Sprintf("%s holds %s free, less than the %s the suite's scratch takes: free them, "+
+			"or raise the box's quota", probes.scratch, gibibytes(freeBytes), gibibytes(probes.bytesFloor)))
+	}
+	boxSaid(stepContext, "headroom: %s holds %d free inodes and %s free, its floors %d and %s", probes.scratch,
+		filesystem.Ffree, gibibytes(freeBytes), probes.inodesFloor, gibibytes(probes.bytesFloor))
+	return gaps
+}
+
+// modulesRead is how the modules probe ended: gaps of the box's, each module its offline cache lacks or a stage of
+// the box's own that couldn't run; red, go list's failure that is the candidate's own; and ended, a refusal or hold
+// the probe's copy answered, returned as it is.
+type modulesRead struct {
+	gaps  []string
+	red   *report.Failure
+	ended error
+}
+
+// readModules is the modules probe: commit copied from history into a scratch of the step's own (copyCommit), the
+// scratch removed after whatever it said, and modulesScript run over it. A go list that names a module the offline
+// cache lacks is a gap naming each; any other failure of go list is the candidate's, since the Tests step would meet
+// it too.
+func readModules(stepContext *steward.Context, commit string, history string, block string) modulesRead {
+	scratch, scratchError := os.MkdirTemp("", boxScratchPrefix)
+	if scratchError != nil {
+		return modulesRead{gaps: []string{fmt.Sprintf("this box can't make a scratch directory to copy %s into: %v",
+			commit, scratchError)}}
+	}
+	defer removeScratch(stepContext, BoxName, boxScratchPrefix, scratch)
+	tree := filepath.Join(scratch, treeName)
+	if copyError := copyCommit(history, commit, tree); copyError != nil {
+		return modulesRead{ended: copyError}
+	}
+	temporary := filepath.Join(scratch, temporaryName)
+	if makeError := os.Mkdir(temporary, 0o700); makeError != nil {
+		return modulesRead{gaps: []string{fmt.Sprintf("this box can't make go list's temporary directory: %v",
+			makeError)}}
+	}
+	ran, runError := stepContext.RunTool(steward.Tool{
+		Name:      "bash",
+		Arguments: []string{"-c", modulesScript, "adamic-box", tree, block},
+		Variables: map[string]string{"TMPDIR": temporary, "GOTMPDIR": temporary},
+		// As the suite runs: sandboxed-job.sh's caches go under `TMPDIR`, inside the step's scratch.
+		Unset: []string{"LOOM_JOB_SCRATCH"},
+	})
+	if runError != nil {
+		if stepContext.Err() != nil {
+			return modulesRead{ended: runError}
+		}
+		return modulesRead{gaps: []string{fmt.Sprintf("bash couldn't run go list on this box: %v", runError)}}
+	}
+	lines := ran.Lines()
+	switch ran.ExitCode {
+	case 0:
+		boxSaid(stepContext, "modules: go list -deps -test ./... loaded every module offline at %s in %.0f s",
+			commit, ran.Seconds)
+		return modulesRead{}
+	case -1:
+		return modulesRead{gaps: []string{fmt.Sprintf("a signal stopped go list before it ended, as a box out of "+
+			"memory does: %s", lastLine(lines))}}
+	case gapExit:
+		return modulesRead{gaps: []string{fmt.Sprintf("the box's lay of %s left a gap sandboxed_repositories can't "+
+			"prove: %s", commit, lastLine(lines))}}
+	case environmentExit:
+		return modulesRead{ended: steward.Refuse(fmt.Sprintf("the box's image at the block couldn't set up %s's "+
+			"tree, so go list read nothing: %s", commit, lastLine(lines)))}
+	}
+	if missing := missingModules(lines); len(missing) > 0 {
+		return modulesRead{gaps: []string{fmt.Sprintf("the image's offline module cache lacks %s, which %s's "+
+			"build names: lay them in the image's cache, as its next build does", strings.Join(missing, ", "),
+			commit)}}
+	}
+	return modulesRead{red: &report.Failure{
+		Message: fmt.Sprintf("go list -deps -test ./... exited %d at %s, so its packages can't be loaded, and the "+
+			"suite would meet the same", ran.ExitCode, commit),
+		Lines: lines,
+	}}
+}
+
+// missingModules are the modules go's lines say the offline cache lacks (moduleMissing), each `<module>@<version>`
+// once and sorted, and a line that names no version whole, so a missing module is never dropped for its wording.
+func missingModules(lines []string) []string {
+	missing := []string{}
+	for _, line := range lines {
+		if !moduleMissing.MatchString(line) {
+			continue
+		}
+		named := moduleVersion.FindAllString(line, -1)
+		if len(named) == 0 {
+			named = []string{strings.TrimSpace(line)}
+		}
+		for _, module := range named {
+			if !slices.Contains(missing, module) {
+				missing = append(missing, module)
+			}
+		}
+	}
+	slices.Sort(missing)
+	return missing
+}
+
+// boxSaid writes one line of the step's on its output, opened with its name.
+func boxSaid(stepContext *steward.Context, format string, arguments ...any) {
+	// Ignored: a log that can't be written loses only what a person reads.
+	fmt.Fprintf(stepContext.StandardOutput, BoxName+": "+format+"\n", arguments...)
+}
+
+// countedGaps is "gap" or "gaps", as count reads.
+func countedGaps(count int) string {
+	if count == 1 {
+		return "gap"
+	}
+	return "gaps"
+}
+
+// gibibytes is bytes in GiB, to one place.
+func gibibytes(bytes uint64) string {
+	return fmt.Sprintf("%.1f GiB", float64(bytes)/(1<<30))
+}

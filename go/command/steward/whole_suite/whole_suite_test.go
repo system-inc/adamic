@@ -137,11 +137,23 @@ func newSuiteFixture(test *testing.T) suiteFixture {
 var passes = steward.Step{Name: "Passes", Phase: report.PhaseCheck, Run: func(*steward.Context) error { return nil }}
 
 // verifySuite runs Tests, its image read from block, then passes, over fixture's history as Loom's integrate road
-// hands it: the event, the base, the candidate when one is given, the history and the steward built from the base.
-// Its tools run through tools.
+// hands it (verifyOnTheRoad).
 func verifySuite(
 	fixture suiteFixture,
 	block string,
+	event report.RunEvent,
+	candidate string,
+	tools *steward.ToolRunner,
+) gate_fixture.Verified {
+	return verifyOnTheRoad(fixture, steward.Step{Name: TestsName, Phase: report.PhaseTest, Run: Tests(block)}, event,
+		candidate, tools)
+}
+
+// verifyOnTheRoad runs step, then passes, over fixture's history as Loom's integrate road hands it: the event, the
+// base, the candidate when one is given, the history and the steward built from the base. Its tools run through tools.
+func verifyOnTheRoad(
+	fixture suiteFixture,
+	step steward.Step,
 	event report.RunEvent,
 	candidate string,
 	tools *steward.ToolRunner,
@@ -152,8 +164,7 @@ func verifySuite(
 	}
 	variables[steward.VariableEvent] = string(event)
 	variables[steward.VariableHistory] = filepath.Join(fixture.made.Root, ".git")
-	steps := []steward.Step{{Name: TestsName, Phase: report.PhaseTest, Run: Tests(block)}, passes}
-	return fixture.made.VerifyGiven(steps, variables, gate_fixture.Given{Tools: tools})
+	return fixture.made.VerifyGiven([]steward.Step{step, passes}, variables, gate_fixture.Given{Tools: tools})
 }
 
 // seenTree is what a test read of the tree the step copied, as the step asked for bash: the tree's path, its judged
@@ -217,8 +228,13 @@ func noTools(test *testing.T) *steward.ToolRunner {
 
 // endedOf is how the Tests step ended in run, "" when it didn't.
 func endedOf(run gate_fixture.Verified) string {
+	return stepEndedOf(run, TestsName)
+}
+
+// stepEndedOf is how the step named name ended in run, "" when it didn't.
+func stepEndedOf(run gate_fixture.Verified, name string) string {
 	for _, ended := range run.StepsEnded {
-		if ended.Name == TestsName {
+		if ended.Name == name {
 			return ended.Ended()
 		}
 	}
