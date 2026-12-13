@@ -247,6 +247,18 @@
         "opt_in_on": ["ADAMIC_TEST_WASI", "WASI_SYSROOT"]
     },
     {
+        "file": "go/tests/helpers/corpus_files/files_test.go",
+        "test": "TestProvisionedPrettierFixtures",
+        "id": "TestProvisionedPrettierFixtures:380ed1f3e5b747934601804abfc71e99633ca5d98ab5ce293dc428bfcf052012",
+        "line": 177,
+        "condition": "checkout == \"\"",
+        "reads": ["os.Getenv(\"ADAMIC_CSS_FIXTURES\")"],
+        "callers": ["TestProvisionedPrettierFixtures"],
+        "message": "\"set ADAMIC_CSS_FIXTURES to the pinned Prettier fixture checkout (#xq2ecw6)\"",
+        "class": "required-input",
+        "provides": "ADAMIC_CSS_FIXTURES must name the pinned Prettier fixture checkout (#xq2ecw6), its CSS, SCSS and Less format suites at PrettierCommit. Loom published it to each box as a gate input; the image doesn't carry it yet (#d2f3y2t), so until it does this skip is red."
+    },
+    {
         "file": "go/tests/oracle/enums_test.go",
         "test": "TestEnumCleanupMutant",
         "id": "TestEnumCleanupMutant:1743f5368e290c06ba6735cab080c81df3d75b4eadbff4df11f133275a5beced",
