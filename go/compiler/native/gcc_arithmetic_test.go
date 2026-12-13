@@ -1,17 +1,19 @@
 package native
 
 import (
+	"bytes"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/go/compiler/build_cache"
 	"github.com/system-inc/adamic/go/compiler/native_runtime"
-	"github.com/system-inc/adamic/go/internal/bounded_run"
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
+	"github.com/system-inc/adamic/go/tests/helpers/test_deadline"
 )
 
 func gccArithmeticProduct(test *testing.T) string {
@@ -71,12 +73,13 @@ func gccArithmeticProduct(test *testing.T) string {
 				"-o",
 				variant,
 			)
-			command, release := bounded_run.Command(30*time.Second, compiler, arguments...)
+			command := exec.CommandContext(test.Context(), compiler, arguments...)
 			command.Dir = directory
-			output, combinedOutputError := command.CombinedOutput()
-			release()
-			if combinedOutputError != nil {
-				return fmt.Errorf("GCC arithmetic %s: %w %s", variant, combinedOutputError, output)
+			// gcc's output read to its end, with no timer deciding when (child_guard.CaptureCombined, #vrtg2dq).
+			var output bytes.Buffer
+			captureError := child_guard.CaptureCombined(test_deadline.Context(test), command, &output)
+			if captureError != nil {
+				return fmt.Errorf("GCC arithmetic %s: %w %s", variant, captureError, output.Bytes())
 			}
 		}
 		return nil

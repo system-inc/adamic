@@ -1,6 +1,7 @@
 package native
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"os/exec"
@@ -9,11 +10,11 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/go/compiler/build_cache"
 	"github.com/system-inc/adamic/go/compiler/native_runtime"
-	"github.com/system-inc/adamic/go/internal/bounded_run"
+	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
+	"github.com/system-inc/adamic/go/tests/helpers/test_deadline"
 )
 
 // Every translation unit is a separate product and test, including optional
@@ -110,24 +111,25 @@ func gccRuntimeProduct(test *testing.T, name, mutant string) string {
 			"-o",
 			"unit.o",
 		)
-		command, release := bounded_run.Command(45*time.Second, compiler, arguments...)
-		defer release()
+		command := exec.CommandContext(test.Context(), compiler, arguments...)
 		command.Dir = directory
-		output, combinedOutputError := command.CombinedOutput()
+		// gcc's diagnostics read to their end, with no timer deciding when (child_guard.CaptureCombined, #vrtg2dq).
+		var output bytes.Buffer
+		captureError := child_guard.CaptureCombined(test_deadline.Context(test), command, &output)
 		if mutant == "" {
-			if combinedOutputError != nil {
-				return fmt.Errorf("GCC %s: %w\n%s", name, combinedOutputError, output)
+			if captureError != nil {
+				return fmt.Errorf("GCC %s: %w\n%s", name, captureError, output.Bytes())
 			}
 		} else {
 			diagnostic := gccMutantDiagnostic(mutant)
-			if combinedOutputError == nil {
-				return fmt.Errorf("GCC mutant %s survived: it compiled\n%s", mutant, output)
+			if captureError == nil {
+				return fmt.Errorf("GCC mutant %s survived: it compiled\n%s", mutant, output.Bytes())
 			}
-			if !strings.Contains(string(output), diagnostic) {
-				return fmt.Errorf("GCC mutant %s survived: %w\n%s", mutant, combinedOutputError, output)
+			if !strings.Contains(output.String(), diagnostic) {
+				return fmt.Errorf("GCC mutant %s survived: %w\n%s", mutant, captureError, output.Bytes())
 			}
 		}
-		return os.WriteFile(filepath.Join(directory, "diagnostics"), output, 0o600)
+		return os.WriteFile(filepath.Join(directory, "diagnostics"), output.Bytes(), 0o600)
 	})
 }
 
@@ -221,7 +223,9 @@ func TestGccDiagnosticRecursionMutant(test *testing.T) {
 }
 
 // Match the existing portability tests' executable lookup and version query,
-// and require `GNU` GCC: clang under the gcc name is not this audit.
+// and require `GNU` GCC: clang under the gcc name is not this audit. The version is read to its end under the test's
+// own context, never cut off by a timer once gcc exits: on a loaded box its pipe can close well after the exit, and a
+// timer there would read a busy box as gcc missing (child_guard.CaptureCombined, #vrtg2dq).
 func gccAuditCompiler(test *testing.T) string {
 	test.Helper()
 	if goruntime.GOOS != "linux" {
@@ -231,11 +235,14 @@ func gccAuditCompiler(test *testing.T) string {
 	if lookPathError != nil {
 		test.Fatal(lookPathError)
 	}
-	command, release := bounded_run.Command(5*time.Second, compiler, "--version")
-	defer release()
-	version, combinedOutputError := command.CombinedOutput()
-	if combinedOutputError != nil || !strings.Contains(string(version), "Free Software Foundation") {
-		test.Fatalf("GNU GCC required: %v\n%s", combinedOutputError, version)
+	var version bytes.Buffer
+	captureError := child_guard.CaptureCombined(
+		test_deadline.Context(test),
+		exec.CommandContext(test.Context(), compiler, "--version"),
+		&version,
+	)
+	if captureError != nil || !strings.Contains(version.String(), "Free Software Foundation") {
+		test.Fatalf("GNU GCC required: %v\n%s", captureError, version.Bytes())
 	}
 	return compiler
 }
