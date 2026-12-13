@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/system-inc/adamic/go/compiler/build_cache"
@@ -149,12 +150,47 @@ func runWorkerMutant(test *testing.T, mutant workerMutation) {
 	assertMutantCaught(test, report, mutantCheckError, check, mutant.witness)
 }
 
+// test2json is the path of go's test2json, as `go tool -n test2json` names it, resolved once for the package's run.
+// This go builds test2json into its cache the first time a run asks for it, and each mutant check, a parallel subtest,
+// asked for it with `go tool test2json`, so one check's go could exec the file while another's was still writing it,
+// and an exec of a file open for writing fails "text file busy" (J-zdvmf6x: TestWorkerMutants_006/swallow-handler-bug
+// on Home's whole-suite run). Resolved once, every check execs a file no go is writing.
+var test2json = sync.OnceValues(func() (string, error) {
+	command := toolchain.Command("go", "tool", "-n", "test2json")
+	// The runner's cache and settings, as each check's test2json reads them, so the path is the one this run builds.
+	command.Env = append(os.Environ(), command.Env...)
+	output, resolveError := command.Output()
+	if resolveError != nil {
+		return "", resolveError
+	}
+	path := strings.TrimSpace(string(output))
+	if path == "" {
+		return "", errors.New("go tool -n test2json named no path")
+	}
+	return path, nil
+})
+
 func mutantCheck(test *testing.T, mutant *workerMutation, check string) ([]byte, error) {
 	test.Helper()
 	binary := workerTestProduct(test, mutant, false)
+	name := ""
+	if mutant != nil {
+		name = mutant.name
+	}
+	stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test),
+		mutantCheckCommand(test, binary, check, name))
+	return append(stdout, stderr...), captureError
+}
+
+// mutantCheckCommand is the command that runs check in the worker test binary at binary under test2json, the mutant
+// named name planted, or none for an empty name: test2json at the one path resolved for the package's run.
+func mutantCheckCommand(test *testing.T, binary string, check string, name string) *exec.Cmd {
+	test.Helper()
+	path, resolveError := test2json()
+	if resolveError != nil {
+		test.Fatalf("go tool -n test2json: %v", resolveError)
+	}
 	arguments := []string{
-		"tool",
-		"test2json",
 		"-t",
 		"-p",
 		"github.com/system-inc/adamic/go/internal/worker",
@@ -164,22 +200,13 @@ func mutantCheck(test *testing.T, mutant *workerMutation, check string) ([]byte,
 		"-test.parallel=1",
 		"-test.run=^" + strings.ReplaceAll(check, "/", "$/^") + "$",
 	}
-	command := toolchain.CommandContextIn(
-		test.Context(),
-		"",
-		"go",
-		append(arguments, test_deadline.ChildTimeout(test)...)...,
-	)
-	name := ""
-	if mutant != nil {
-		name = mutant.name
-	}
+	command := toolchain.CommandContextIn(test.Context(), "", path,
+		append(arguments, test_deadline.ChildTimeout(test)...)...)
 	// Normalize go's CC/CXX defaults without losing the runner's cache,
 	// precomputed input index or sandbox settings needed by the test process.
 	command.Env = append(os.Environ(), command.Env...)
 	command.Env = append(command.Env, "ADAMIC_WORKER_TEST_MUTATION="+name)
-	stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
-	return append(stdout, stderr...), captureError
+	return command
 }
 
 func assertMutantCaught(test *testing.T, report []byte, mutantCheckError error, check, witness string) {
