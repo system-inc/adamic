@@ -375,21 +375,33 @@ func gitConfiguration(checkouts []string) []string {
 
 // imageCheckouts are the exact paths of the image's checkouts that the gate inputs, read through lookup, name and git
 // may read though root owns them: each a clean absolute path under prefix, the image's, to a directory no one may
-// write, as the image's writer leaves every tree it lays. A path anywhere else, one with a write bit, or one that isn't
-// a directory names nothing, since git's ownership check is lifted only for a tree no job could have written.
+// write, as the image's writer leaves every tree it lays. Each is named with its links resolved, since git compares
+// safe.directory with the repository's path as it resolves it (go/command/steward/safe_directory), and the resolved
+// path must lie under the resolved prefix too, so a link under the prefix to a tree elsewhere names nothing. A path
+// anywhere else, one with a write bit, or one that isn't a directory names nothing, since git's ownership check is
+// lifted only for a tree no job could have written.
 func imageCheckouts(prefix string, lookup func(string) string) []string {
+	resolvedPrefix, prefixError := filepath.EvalSymlinks(strings.TrimSuffix(prefix, "/"))
+	if prefixError != nil {
+		return nil
+	}
+	resolvedPrefix += "/"
 	var checkouts []string
 	for _, name := range imageCheckoutVariables {
 		checkout := lookup(name)
 		if checkout == "" || !filepath.IsAbs(checkout) || filepath.Clean(checkout) != checkout ||
-			!strings.HasPrefix(checkout, prefix) || slices.Contains(checkouts, checkout) {
+			!strings.HasPrefix(checkout, prefix) {
 			continue
 		}
-		information, statError := os.Stat(checkout)
+		resolved, resolveError := filepath.EvalSymlinks(checkout)
+		if resolveError != nil || !strings.HasPrefix(resolved, resolvedPrefix) || slices.Contains(checkouts, resolved) {
+			continue
+		}
+		information, statError := os.Stat(resolved)
 		if statError != nil || !information.IsDir() || information.Mode().Perm()&0o222 != 0 {
 			continue
 		}
-		checkouts = append(checkouts, checkout)
+		checkouts = append(checkouts, resolved)
 	}
 	return checkouts
 }

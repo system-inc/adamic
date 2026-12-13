@@ -189,10 +189,11 @@ func TestAToolsEnvironmentIsWhatTheKeyReadsAndNothingElse(test *testing.T) {
 }
 
 // git's ownership check is lifted only for the image's own checkouts: a gate input naming a clean absolute path under
-// the image's prefix, to a directory no one may write. A writable one, one outside the prefix, one spelled with `..`,
-// a file, one missing and one named twice are left to git's check, and GitEnvironment gives git a safe.directory for
-// none of them. Mutants: the write bit unread (the writable checkout is trusted); the prefix unread (the one outside
-// is); the path's spelling unread (the one through `..` is).
+// the image's prefix, to a directory no one may write, named with its links resolved. A writable one, one outside the
+// prefix, one spelled with `..`, a link under the prefix to a tree elsewhere, a file and one missing are left to git's
+// check, and one named twice is named once. Mutants: the write bit unread (the writable checkout is trusted); the
+// prefix unread (the one outside is); the path's spelling unread (the one through `..` is); the link unresolved (the
+// link to the tree elsewhere is).
 func TestGitTrustsOnlyTheImagesReadOnlyCheckouts(test *testing.T) {
 	test.Parallel()
 	prefix := test.TempDir() + string(filepath.Separator)
@@ -210,6 +211,15 @@ func TestGitTrustsOnlyTheImagesReadOnlyCheckouts(test *testing.T) {
 	readOnly := laid(filepath.Join(prefix, "typescript-source"), 0o555)
 	writable := laid(filepath.Join(prefix, "cycle-ledger-source"), 0o755)
 	outside := laid(filepath.Join(elsewhere, "prettier-fixtures"), 0o555)
+	linked := filepath.Join(prefix, "linked")
+	if linkError := os.Symlink(outside, linked); linkError != nil {
+		test.Fatal(linkError)
+	}
+	// git names a repository by its path with its links resolved, as a temporary directory under a linked /var has.
+	trusted, resolveError := filepath.EvalSymlinks(readOnly)
+	if resolveError != nil {
+		test.Fatal(resolveError)
+	}
 	file := filepath.Join(prefix, "file")
 	if writeError := os.WriteFile(file, []byte("x\n"), 0o444); writeError != nil {
 		test.Fatal(writeError)
@@ -222,7 +232,7 @@ func TestGitTrustsOnlyTheImagesReadOnlyCheckouts(test *testing.T) {
 		{
 			"a read-only checkout under the prefix",
 			map[string]string{"ADAMIC_TYPESCRIPT_SOURCE": readOnly},
-			[]string{readOnly},
+			[]string{trusted},
 		},
 		{"a writable one", map[string]string{"ADAMIC_CYCLE_LEDGER_ROOT": writable}, nil},
 		{"one outside the prefix", map[string]string{"ADAMIC_CSS_FIXTURES": outside}, nil},
@@ -236,7 +246,8 @@ func TestGitTrustsOnlyTheImagesReadOnlyCheckouts(test *testing.T) {
 		{"one named twice", map[string]string{
 			"ADAMIC_TYPESCRIPT_SOURCE": readOnly,
 			"ADAMIC_CYCLE_LEDGER_ROOT": readOnly,
-		}, []string{readOnly}},
+		}, []string{trusted}},
+		{"a link under the prefix to a tree elsewhere", map[string]string{"ADAMIC_CSS_FIXTURES": linked}, nil},
 		{"another variable", map[string]string{"ADAMIC_JUNK": readOnly}, nil},
 	} {
 		got := imageCheckouts(prefix, func(name string) string { return each.inputs[name] })
