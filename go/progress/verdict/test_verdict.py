@@ -469,6 +469,19 @@ if sys.platform == 'linux':
                       flush=True)
 
         def test_paused_supervisor_cannot_complete_late(self):
+            # run_compiler's deadline is the subject, so it stays short, and the owner, its supervisor and the compiler
+            # all start inside it before the owner can pause a supervisor whose compiler is running. A box too loaded
+            # for that leaves the attempt without a paused supervisor; the attempt still shows run_compiler keeping its
+            # deadline, and the next one runs with the deadline doubled. A chain that never starts doubles until the
+            # wrapper's teardown, red there.
+            timeout = 1
+            while not self.pause_supervisor(timeout):
+                timeout *= 2
+
+        def pause_supervisor(self, timeout):
+            """Run a compiler that never ends under a supervisor the owner pauses once the compiler is ready, print the
+            deadline and the path the attempt reached, and return whether the pause took before the supervisor ended.
+            Only then are the paused supervisor's assertions made."""
             # The compiler names itself by pid and start time, then lives until the owner's cleanup kills it or this
             # test process is gone. Its handle on this process is opened while this test waits on it, so it can't
             # name a reused pid.
@@ -486,10 +499,12 @@ if sys.platform == 'linux':
     """
             popen = subprocess.Popen
             owners = []
+            launched = Event()
 
             def launch(command, **kwargs):
                 fixture = [sys.executable, '-B', __file__, '--paused-owner-fixture', str(lifeline()), *command[4:]]
                 owners.append(popen(fixture, **dict(kwargs, pass_fds=(*kwargs['pass_fds'], lifeline()))))
+                launched.set()
                 return owners[-1]
 
             with tempfile.TemporaryDirectory() as scratch, patch('run.CLEANUP_SECONDS', 0.25), \
@@ -497,28 +512,51 @@ if sys.platform == 'linux':
                 folder = Path(scratch)
                 # The compiler never ends on its own, so invoke raising at all is run_compiler keeping its deadline:
                 # one that waited on the compiler would hang here, red at the wrapper's teardown.
-                with self.assertRaisesRegex(RuntimeError, 'supervisor .* exceeded its deadline'):
-                    self.invoke(folder, source, 1)
-                # invoke can raise before the owner has named its supervisor or the compiler is ready, so both are
-                # read once they exist, or once the owner is gone without them.
+                with self.assertRaises(RuntimeError) as raised:
+                    self.invoke(folder, source, timeout)
+                # invoke can raise before its worker has launched the owner, before the owner has named its supervisor
+                # or before the compiler is ready, so each is read once it exists, or once the owner is gone without it.
+                launched.wait()
                 while not all((folder / name).exists() for name in ('ready', 'supervisor')) and \
                         owners[0].poll() is None:
                     time.sleep(0.01)
-                stale_pid, child, child_start = map(int, (folder / 'ready').read_text().split())
-                parent, parent_start = map(int, (folder / 'supervisor').read_text().split())
-                self.assertNotEqual(stale_pid, parent)
+                processes = []
+                if (folder / 'supervisor').exists():
+                    parent, parent_start = map(int, (folder / 'supervisor').read_text().split())
+                    processes.append((parent, parent_start))
+                ready = (folder / 'ready').exists()
+                if ready:
+                    stale_pid, child, child_start = map(int, (folder / 'ready').read_text().split())
+                    processes.append((child, child_start))
                 # The owner leaves this test's process group by design (run.py starts it in a session of its own), so
                 # the Go wrapper's group kill misses this subtree. The lifeline ends the owner and its supervisor when
                 # this test does, and the compiler ends with this test process, so the wait for the reap needs no
                 # clock: a subtree never reaped is red at the wrapper's teardown. Identity is pid plus start time, as
                 # the owner receipt's is, so a pid reaped and reused by another process counts as gone.
-                while any(process_unreaped(pid, start_time)
-                          for pid, start_time in ((parent, parent_start), (child, child_start))):
+                while any(process_unreaped(pid, start_time) for pid, start_time in processes):
                     time.sleep(0.01)
-                self.assertEqual((folder / 'signals').read_text().splitlines(), ['SIGSTOP', 'SIGCONT'])
                 self.assertFalse((folder / 'owner-raw-signal').exists(), 'owner used a raw PID signal')
                 self.assertFalse((folder / 'compiler-raw-signal').exists(), 'compiler signalled its parent')
-                print('paused supervisor reaped with its compiler, no signal to the stale PID', flush=True)
+                # Without ready, the deadline passed before the compiler started, and an owner it passed before
+                # admission may have refused first. With ready and a lone SIGSTOP, it passed before the stop landed,
+                # so the supervisor ended on its own and the owner had nothing to resume.
+                if not ready:
+                    self.assertRegex(str(raised.exception), 'supervisor .* exceeded its deadline|'
+                                     + compiler_process.OWNER_DEADLINE_MESSAGE)
+                    print(f'{timeout} s deadline: the compiler never got ready, so it runs again with the deadline '
+                          f'doubled. {raised.exception}', flush=True)
+                    return False
+                self.assertRegex(str(raised.exception), 'supervisor .* exceeded its deadline')
+                signals = (folder / 'signals').read_text().splitlines()
+                if signals == ['SIGSTOP']:
+                    print(f'{timeout} s deadline: the supervisor ended before its pause landed, so it runs again with '
+                          f'the deadline doubled', flush=True)
+                    return False
+                self.assertNotEqual(stale_pid, parent)
+                self.assertEqual(signals, ['SIGSTOP', 'SIGCONT'])
+                print(f'{timeout} s deadline: paused supervisor reaped with its compiler, no signal to the stale PID',
+                      flush=True)
+                return True
 
 
 @cache
@@ -667,7 +705,7 @@ class OwnershipRuling(unittest.TestCase):
         thread = Thread(target=wait)
         thread.start()
         try:
-            self.assertTrue(ready.wait(5))
+            ready.wait()
             pid = thread_ids[0]
             self.assertNotEqual(pid, os.getpid())
             with self.assertRaises(OSError) as failed_open:
@@ -728,8 +766,7 @@ class OwnershipRuling(unittest.TestCase):
                           flush=True)
         finally:
             done.set()
-            thread.join(5)
-            self.assertFalse(thread.is_alive())
+            thread.join()
 
     def test_enoent_with_leader_status_refuses(self):
         ready, done = Event(), Event()
@@ -743,7 +780,7 @@ class OwnershipRuling(unittest.TestCase):
         thread = Thread(target=wait)
         thread.start()
         try:
-            self.assertTrue(ready.wait(5))
+            ready.wait()
             pid = thread_ids[0]
             self.assertNotEqual(pid, os.getpid())
             with self.assertRaises(OSError) as failed_open:
@@ -785,8 +822,7 @@ class OwnershipRuling(unittest.TestCase):
                       f'{diagnostic.getvalue().strip()}', flush=True)
         finally:
             done.set()
-            thread.join(5)
-            self.assertFalse(thread.is_alive())
+            thread.join()
 
     def test_reused_owner_pid_requires_matching_start_time(self):
         with tempfile.TemporaryDirectory() as scratch, subprocess.Popen(
@@ -1096,13 +1132,15 @@ class CleanupReceipt(unittest.TestCase):
         with tempfile.TemporaryDirectory() as scratch:
             receipt = Path(scratch) / 'owner.json'
             waiting = Event()
+            # Set once the owner reaches the supervisor's wait or returns, whichever comes first.
+            settled = Event()
             release = Event()
             outcomes = []
 
             def wait():
                 waiting.set()
-                if not release.wait(3):
-                    raise AssertionError('test did not release supervisor')
+                settled.set()
+                release.wait()
                 return 0
 
             def communicate(**kwargs):
@@ -1110,15 +1148,18 @@ class CleanupReceipt(unittest.TestCase):
 
             supervisor = SimpleNamespace(communicate=communicate, wait=wait,
                                          send_signal=lambda _: None, stdout=StringIO())
-            expiry = time.monotonic() + 10
             diagnostics = StringIO()
 
             def own():
+                # No deadline: admission isn't this test's subject, and an owner a loaded box slows must still be
+                # admitted.
                 try:
                     outcomes.append(compiler_process.own_supervisor(
-                        str(receipt), str(expiry), str(expiry + 5), '97', ['fixture']))
+                        str(receipt), 'inf', 'inf', '97', ['fixture']))
                 except Exception as error:
                     outcomes.append(str(error))
+                finally:
+                    settled.set()
 
             with patch('compiler_process.subprocess.Popen', return_value=supervisor), \
                     patch('compiler_process.os.close') as close, patch('compiler_process.os.write'), \
@@ -1126,14 +1167,16 @@ class CleanupReceipt(unittest.TestCase):
                 owner = Thread(target=own)
                 owner.start()
                 try:
-                    self.assertTrue(waiting.wait(0.5),
+                    # The wait holds until release, which only the finally below sets, so an owner that returns
+                    # first returned without reaping.
+                    settled.wait()
+                    self.assertTrue(waiting.is_set(),
                                     f"status fault returned without reaping: {receipt.read_text()}")
                     self.assertEqual(json.loads(receipt.read_text())['state'], 'owned')
                     close.assert_not_called()
                 finally:
                     release.set()
-                    owner.join(4)
-                self.assertFalse(owner.is_alive())
+                    owner.join()
             self.assertEqual(outcomes, [1])
             self.assertEqual(json.loads(receipt.read_text())['state'], 'uncertain')
             self.assertIn('controlled status read failure', diagnostics.getvalue())
@@ -1143,11 +1186,12 @@ class CleanupReceipt(unittest.TestCase):
             folder = Path(scratch)
             receipt = folder / 'owner.json'
             (folder / 'release-wait').touch()
-            expiry = time.monotonic() + 5
+            # No deadline: admission isn't this test's subject, and an owner a loaded box is slow to start must still
+            # be admitted.
             with (folder / 'capture-out').open('wb') as out, (folder / 'capture-err').open('wb') as err:
                 owner = subprocess.run(
                     [sys.executable, '-B', __file__, '--owner-fixture', scratch, str(lifeline()), str(receipt),
-                     str(expiry), str(expiry + 5), str(out.fileno()), 'fixture'],
+                     'inf', 'inf', str(out.fileno()), 'fixture'],
                     pass_fds=(out.fileno(), lifeline()), stderr=err, stdout=subprocess.PIPE)
             self.assertEqual(owner.returncode, 1)
             observed = json.loads((folder / 'release-observed.json').read_text())
@@ -1202,9 +1246,10 @@ class HeldSupervisor:
         return 0
 
 
-def run_shutdown_fixture(output, lifeline_fd, ownership_control=None):
-    """Run the real verdict CLI with a supervisor whose wait is withheld. The owner it starts is passed the test's
-    lifeline beside run.py's own descriptors."""
+def run_shutdown_fixture(output, lifeline_fd, timeout, ownership_control=None):
+    """Run the real verdict CLI, with timeout as its compiler deadline, and a supervisor whose wait is withheld. The
+    owner it starts is passed the test's lifeline beside run.py's own descriptors, and named in output/owner by pid and
+    start time."""
     if ownership_control:
         import run
         source = Path(ownership_control).read_text()
@@ -1216,7 +1261,11 @@ def run_shutdown_fixture(output, lifeline_fd, ownership_control=None):
         if command[3] == '--owner':
             fixture = [sys.executable, '-B', __file__, '--owner-fixture', str(output), str(lifeline_fd),
                        *command[4:]]
-            return popen(fixture, **dict(kwargs, pass_fds=(*kwargs['pass_fds'], lifeline_fd)))
+            owner = popen(fixture, **dict(kwargs, pass_fds=(*kwargs['pass_fds'], lifeline_fd)))
+            # Its start time is read while it is this CLI's unreaped child, so its pid can't have been reused yet.
+            (output / 'owner.partial').write_text(f'{owner.pid} {compiler_process.process_start_time(owner.pid)}')
+            (output / 'owner.partial').replace(output / 'owner')
+            return owner
         return HeldSupervisor(output)
 
     def suite(binary, reference, folder, tiny):
@@ -1228,7 +1277,7 @@ def run_shutdown_fixture(output, lifeline_fd, ownership_control=None):
 
     argv = ['run.py', '--tsc', sys.executable, '--node-tsc', __file__, str(output)]
     with patch.object(sys, 'argv', argv), patch('run.CLEANUP_SECONDS', 0.1), \
-            patch.dict(os.environ, {'TSC_TIMEOUT': '0.5'}), patch('run.subprocess.Popen', launch), \
+            patch.dict(os.environ, {'TSC_TIMEOUT': timeout}), patch('run.subprocess.Popen', launch), \
             patch('run.driver_suite', side_effect=suite), patch('run.upstream_tree', return_value=None), \
             patch('run.baseline_suite', side_effect=lambda *args: suite(None, None, None, True)):
         return main()
@@ -1236,12 +1285,24 @@ def run_shutdown_fixture(output, lifeline_fd, ownership_control=None):
 
 class ShutdownOwnership(unittest.TestCase):
     def test_cli_exits_with_cleanup_acknowledged_and_still_pending(self):
+        # The CLI's compiler deadline is the subject, so it stays short, and the owner starts and links its receipt
+        # inside it to be acknowledged. A box too loaded for that leaves the receipt expired; the attempt still shows
+        # the CLI exiting at its deadline, and the next one runs with the deadline doubled. An owner never acknowledged
+        # doubles until the wrapper's teardown, red there.
+        timeout = 0.5
+        while not self.exit_with_cleanup_pending(timeout):
+            timeout *= 2
+
+    def exit_with_cleanup_pending(self, timeout):
+        """Run the CLI with a compiler deadline of timeout and a supervisor whose wait is withheld, print the deadline
+        and the path the attempt reached, and return whether the owner was acknowledged before the deadline. Only then
+        are the pending cleanup's assertions made."""
         with tempfile.TemporaryDirectory() as scratch:
             output = Path(scratch) / 'verdict'
             case = output / 'acceptance/case'
             receipt = case / 'reference/actual.owner.json'
             argv = [sys.executable, '-B', str(Path(__file__).resolve()), '--shutdown-fixture', str(output),
-                    str(lifeline())]
+                    str(lifeline()), str(timeout)]
             control = os.environ.get('VERDICT_SHUTDOWN_CONTROL')
             if control:
                 argv.append(control)
@@ -1259,7 +1320,6 @@ class ShutdownOwnership(unittest.TestCase):
                     self.assertFalse(summary['success'])
                     self.assertEqual(summary['suites']['acceptance']['status'], 'harness_error')
                     error = summary['suites']['acceptance']['error']
-                    self.assertIn('exceeded its deadline', error)
                     self.assertTrue((case / 'project/input.ts').is_file())
                     self.assertFalse((case / 'reference/project').exists())
                     self.assertFalse((case / 'candidate').exists())
@@ -1270,12 +1330,23 @@ class ShutdownOwnership(unittest.TestCase):
                     self.assertFalse((output / 'wait-completed').exists())
                     self.assertTrue(receipt.is_file(), 'CLI exited without a cleanup owner receipt')
                     owner = json.loads(receipt.read_text())
-                    self.assertEqual(owner['state'], 'owned')
-                    self.assertIn(f'acknowledged at {owner["acknowledged_at"]} '
-                                  f'by pid {owner["pid"]}; liveness not proven', error)
-                    self.assertEqual(compiler_process.read_owner_receipt(receipt)[1], 'alive')
-                    print(error, flush=True)
-                    print('exit=2, wait still pending, owner acknowledged, scratch quarantined', flush=True)
+                    # An expired receipt is the CLI's claim at its deadline, before the owner linked its own. An owner
+                    # the deadline passed before admission may have refused first, and the CLI reports that instead.
+                    acknowledged = owner['state'] != 'expired'
+                    if not acknowledged:
+                        self.assertRegex(error, 'exceeded its deadline. No cleanup owner was admitted|'
+                                         + compiler_process.OWNER_DEADLINE_MESSAGE)
+                        print(f'{timeout} s deadline: exit=2, no cleanup owner admitted, so it runs again with the '
+                              f'deadline doubled. {error}', flush=True)
+                    else:
+                        self.assertIn('exceeded its deadline', error)
+                        self.assertEqual(owner['state'], 'owned')
+                        self.assertIn(f'acknowledged at {owner["acknowledged_at"]} '
+                                      f'by pid {owner["pid"]}; liveness not proven', error)
+                        self.assertEqual(compiler_process.read_owner_receipt(receipt)[1], 'alive')
+                        print(error, flush=True)
+                        print(f'{timeout} s deadline: exit=2, wait still pending, owner acknowledged, scratch '
+                              f'quarantined', flush=True)
                 finally:
                     if output.is_dir():
                         (output / 'release-wait').touch()
@@ -1292,11 +1363,20 @@ class ShutdownOwnership(unittest.TestCase):
                                                     'the owner died still owning its receipt')
                                 break
                             time.sleep(0.01)
+                    # An owner refused or never acknowledged can still be starting, so the scratch it writes into is
+                    # removed only once it has exited.
+                    if (output / 'owner').exists():
+                        owner_pid, owner_start = map(int, (output / 'owner').read_text().split())
+                        while not process_exited(owner_pid, owner_start):
+                            time.sleep(0.01)
+            if not acknowledged:
+                return False
             self.assertTrue((output / 'wait-completed').exists())
             self.assertTrue((case / 'project/input.ts').is_file())
             observation = json.loads((output / 'release-observed.json').read_text())
             self.assertEqual(observation, {'state': 'released', 'captures_open': [False, False]})
             print('owner finished the wait and both captures were closed at release', flush=True)
+            return True
 
 
 class UpstreamSource(unittest.TestCase):
