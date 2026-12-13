@@ -62,14 +62,14 @@ func isNameByte(character byte) bool {
 // the name could be any file of it, so it counts: a gate that joins a folder it holds elsewhere to a bare name still
 // names the test.
 func resolvesTo(token string, user string, test string, holders map[string]bool) bool {
-	token = strings.TrimPrefix(token, "./")
-	if strings.Contains(token, "/") {
-		return token == test ||
-			strings.HasSuffix(token, "/"+test) ||
-			path.Join(path.Dir(user), token) == test
+	mention := strings.TrimPrefix(token, "./")
+	if strings.Contains(mention, "/") {
+		return mention == test ||
+			strings.HasSuffix(mention, "/"+test) ||
+			path.Join(path.Dir(user), mention) == test
 	}
 	for folder := path.Dir(user); ; folder = path.Dir(folder) {
-		if candidate := path.Join(folder, token); holders[candidate] {
+		if candidate := path.Join(folder, mention); holders[candidate] {
 			return candidate == test
 		}
 		if folder == "." || folder == "/" {
