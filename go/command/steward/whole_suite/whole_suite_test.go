@@ -140,10 +140,10 @@ type laneTools struct {
 	node     string
 }
 
-// layLaneTools writes block's environment.sh and the lane tools it names: a WASI SDK whose VERSION file says the
-// release, with its sysroot exported as WASI_SYSROOT, and wasmtime and node stand-ins first on its PATH that say
-// their versions. With no SDK it unsets WASI_SYSROOT, so the box's own never stands in. The paths are the block's own,
-// found from the script's place, so a recorded run names none of them.
+// layLaneTools writes block's environment.sh and the lane tools it names: a WASI SDK whose `VERSION` file says the
+// release, with its sysroot exported as `WASI_SYSROOT`, and wasmtime and node stand-ins first on its `PATH` that say
+// their versions. With no SDK it unsets `WASI_SYSROOT`, so the box's own never stands in. The paths are the block's
+// own, found from the script's place, so a recorded run names none of them.
 func layLaneTools(test *testing.T, block string, tools laneTools) {
 	test.Helper()
 	environment := "export WHOLE_SUITE_IMAGE=fixture\n" +

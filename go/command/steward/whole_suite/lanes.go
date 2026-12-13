@@ -17,8 +17,8 @@ const setupScript = "go/setup/setup.sh"
 
 // lanesScript reads, in the image, the tools the suite's lanes run with, handed the tree and the block as $1 and $2: a
 // line for each, `<name>=<what it found>`, empty for a tool it didn't find, then `pin <name>=<value>` for each pin of
-// the tree's setupScript. sysroot is WASI_SYSROOT, sysrootDirectory says it is a directory, sdk is the first line of
-// the SDK's VERSION file two folders above the sysroot, and wasmtime and node are what each says of its version.
+// the tree's setupScript. sysroot is `WASI_SYSROOT`, sysrootDirectory says it is a directory, sdk is the first line of
+// the SDK's `VERSION` file two folders above the sysroot, and wasmtime and node are what each says of its version.
 var lanesScript = fmt.Sprintf(`cd -P "$1" || exit %[1]d
 . "$2/%[2]s" || exit %[1]d
 echo "sysroot=${%[3]s-}"

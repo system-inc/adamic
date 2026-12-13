@@ -187,7 +187,7 @@ func TestBoxStepPassesAGoodBox(test *testing.T) {
 }
 
 // A box whose image lacks the lanes' tools at the tree's pins is held naming each: a WASI SDK of another release,
-// a wasmtime and a node of other versions, and, on a second box, no WASI_SYSROOT at all. Mutants: the pins never
+// a wasmtime and a node of other versions, and, on a second box, no `WASI_SYSROOT` at all. Mutants: the pins never
 // read (the first box passes); the lanes probe never run (both pass).
 func TestBoxStepHoldsABoxWithoutTheLanesToolsAtTheirPins(test *testing.T) {
 	test.Parallel()
