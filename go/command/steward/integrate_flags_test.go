@@ -127,11 +127,12 @@ func verifyIntegrate(
 	return repository.VerifyGiven(steps, laid, gate_fixture.Given{Flags: integrateFlags, Arguments: arguments})
 }
 
-// A merge, a proof or a fill the flags name with no history laid, as a person's own verify runs it, skips the Tests
-// step, which has no history to copy the commit from, and passes on the steps before it, as the line's run does. The
-// step is handed an image that isn't there, so one that went on would end NotNow. Mutant: the history not asked for
-// (the merge exits 75).
-func TestIntegrateFlagsWithoutAHistorySkipTheWholeSuite(test *testing.T) {
+// A merge, a proof or a fill the flags name with no history laid is refused at the Tests step, exit 2, naming the
+// history Loom's integrate road must lay, since the steps before it passing would otherwise land a merge whose suite
+// never ran; the line's run, which names none of them, skips the step and passes. The step is handed an image that
+// isn't there, so one that went on would end NotNow. Mutants: the old skip put back (the merge exits 0); the history
+// not asked for (the merge exits 75).
+func TestIntegrateFlagsWithoutAHistoryAreRefused(test *testing.T) {
 	test.Parallel()
 	repository := gate_fixture.NewRepository(test)
 	base := repository.Commit(map[string]string{"README.md": "base\n"})
@@ -149,24 +150,34 @@ func TestIntegrateFlagsWithoutAHistorySkipTheWholeSuite(test *testing.T) {
 	for _, row := range []struct {
 		name      string
 		arguments []string
+		event     string
 	}{
-		{"a merge", []string{"--merge", merge, "--task", "rn5cz2q"}},
-		{"a proof", []string{"--proof", merge, "--task", "rn5cz2q"}},
-		{"a fill", []string{"--fill", "--task", "rn5cz2q"}},
-		{"the line's run", nil},
+		{"a merge", []string{"--merge", merge, "--task", "rn5cz2q"}, "Land"},
+		{"a proof", []string{"--proof", merge, "--task", "rn5cz2q"}, "Proof"},
+		{"a fill", []string{"--fill", "--task", "rn5cz2q"}, "Fill"},
+		{"the line's run", nil, ""},
 	} {
 		ran := verifyIntegrate(test, repository, steps, map[string]string{steward.VariableBase: base},
 			row.arguments...)
-		skipped := whole_suite.TestsName + " Skipped"
-		ended := ""
-		for _, step := range ran.StepsEnded {
-			if step.Name == whole_suite.TestsName {
-				ended = step.Ended()
+		if row.event == "" {
+			skipped := whole_suite.TestsName + " Skipped"
+			ended := ""
+			for _, step := range ran.StepsEnded {
+				if step.Name == whole_suite.TestsName {
+					ended = step.Ended()
+				}
 			}
+			if ran.ExitCode != 0 || !strings.HasPrefix(ended, skipped) {
+				test.Errorf("%s exited %d with %q, want 0 with %s\n%s", row.name, ran.ExitCode, ended, skipped,
+					ran.Said())
+			}
+			continue
 		}
-		if ran.ExitCode != 0 || !strings.HasPrefix(ended, skipped) {
-			test.Errorf("%s exited %d with %q, want 0 with %s\n%s", row.name, ran.ExitCode, ended, skipped,
-				ran.Said())
+		said := "refused by " + whole_suite.TestsName + ": this " + row.event + " names "
+		if ran.ExitCode != refusedExitCode || !strings.Contains(ran.StandardError, said) ||
+			!strings.Contains(ran.StandardError, "must lay "+steward.VariableHistory+" for a "+row.event) {
+			test.Errorf("%s exited %d, want %d refused by %s naming %s and the history it lacks\n%s", row.name,
+				ran.ExitCode, refusedExitCode, whole_suite.TestsName, row.event, ran.Said())
 		}
 	}
 }

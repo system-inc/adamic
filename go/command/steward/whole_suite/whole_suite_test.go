@@ -361,10 +361,11 @@ func TestWholeSuiteLeavesNothingBehind(test *testing.T) {
 	})
 }
 
-// A run that judges no integration, an Ask, and a merge with no history laid, as a person's own verify of one is,
-// skip the step and run nothing. Mutants: an Ask judged as a fill (it runs bash); the history not asked for (the
-// merge runs bash).
-func TestWholeSuiteSkipsARunItDoesntJudge(test *testing.T) {
+// A run that judges no integration, an Ask or a Push, skips the step and runs nothing, history or none; a Land, a Proof
+// or a Fill with no history laid is refused, exit 2, naming the history the integrate road must lay, and runs nothing,
+// since a skip would let it pass with no test run. Mutants: an Ask judged as a fill (it runs bash); the old skip of a
+// run with no history put back (the merge exits 0); the history not asked for (the merge runs bash).
+func TestWholeSuiteSkipsARunItDoesntJudgeAndRefusesOneWithNoHistory(test *testing.T) {
 	test.Parallel()
 	fixture := newSuiteFixture(test)
 	merge := fixture.made.Commit(map[string]string{judgedPath: "merge\n"})
@@ -373,9 +374,13 @@ func TestWholeSuiteSkipsARunItDoesntJudge(test *testing.T) {
 		event     report.RunEvent
 		candidate string
 		history   bool
+		exitCode  int
 	}{
-		{"an ask", report.RunEventAsk, "", true},
-		{"a merge with no history", report.RunEventLand, merge, false},
+		{"an ask", report.RunEventAsk, "", true, 0},
+		{"a push", report.RunEventPush, "", false, 0},
+		{"a merge with no history", report.RunEventLand, merge, false, 2},
+		{"a proof with no history", report.RunEventProof, merge, false, 2},
+		{"a fill with no history", report.RunEventFill, "", false, 2},
 	} {
 		variables := gate_fixture.OnTheRoad(gate_fixture.GoVariables(), fixture.base, row.candidate)
 		if row.candidate == "" {
@@ -387,9 +392,13 @@ func TestWholeSuiteSkipsARunItDoesntJudge(test *testing.T) {
 		}
 		steps := []steward.Step{{Name: TestsName, Phase: report.PhaseTest, Run: Tests(fixture.block)}, passes}
 		run := fixture.made.VerifyGiven(steps, variables, gate_fixture.Given{Tools: noTools(test)})
-		if run.ExitCode != 0 || !strings.HasPrefix(endedOf(run), TestsName+" Skipped") {
+		if row.exitCode == 0 && (run.ExitCode != 0 || !strings.HasPrefix(endedOf(run), TestsName+" Skipped")) {
 			test.Errorf("%s exited %d with %q, want 0 and Tests Skipped\n%s", row.name, run.ExitCode,
 				endedOf(run), run.Said())
+		}
+		lacks := "must lay " + steward.VariableHistory + " for a " + string(row.event)
+		if row.exitCode == 2 && (run.ExitCode != 2 || !strings.Contains(run.Said(), lacks)) {
+			test.Errorf("%s exited %d, want 2 refused saying it %s\n%s", row.name, run.ExitCode, lacks, run.Said())
 		}
 	}
 }

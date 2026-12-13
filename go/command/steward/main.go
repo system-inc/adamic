@@ -8,7 +8,7 @@
 // and verify as Loom's integrate kind asks for it, each flag naming the run its variables name (integrate_flags.go):
 //
 //	go run ./go/command/steward verify --merge <sha> --task <id>
-//		a Land of Loom's merge, its whole suite run when the runner lays `STEWARD_HISTORY`
+//		a Land of Loom's merge, its whole suite run from the `STEWARD_HISTORY` the runner lays, refused without one
 //	go run ./go/command/steward verify --proof <sha> --task <id>
 //		a Proof of a test merge, the same
 //	go run ./go/command/steward verify --fill --task <id>

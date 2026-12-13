@@ -11,8 +11,9 @@
 // The suite runs in one bash, which sources the box's image (/opt/adamic-block/environment.sh) and the tree's own
 // go/setup/sandboxed-job.sh and runs the recipe, its last command `go test -json`, whose events say each test's end
 // (suiteEvents). The commit judged is the candidate on a Land, Loom's merge, and on a Proof, a pull request's test
-// merge, and the base itself on a Fill, main's tip. Any other run, and one with no history, skips it: Loom's line
-// runs Adamic's tests as units of its own.
+// merge, and the base itself on a Fill, main's tip. Any other run skips it: Loom's line runs Adamic's tests as units
+// of its own. A Land, a Proof or a Fill with no history laid is refused, never skipped: its verdict is one someone acts
+// on, and a skip would let a merge land on a run whose suite never ran.
 package whole_suite
 
 import (
@@ -104,8 +105,9 @@ var stageWords = map[int]string{
 }
 
 // Tests is the step, its image read from block (Block on a box Loom lays). It skips any run but a Land, a Proof or a
-// Fill, and one with no history to copy the commit from; holds the run NotNow on a box with no image; and otherwise
-// copies the commit into a scratch of its own, runs the suite there and removes the scratch, whatever the suite said.
+// Fill, and refuses one of those with no history to copy the commit from; holds the run NotNow on a box with no
+// image; and otherwise copies the commit into a scratch of its own, runs the suite there and removes the scratch,
+// whatever the suite said.
 func Tests(block string) func(stepContext *steward.Context) error {
 	return func(stepContext *steward.Context) error {
 		commit, history, judgedError := judgedCommit(stepContext)
@@ -139,8 +141,8 @@ func Tests(block string) func(stepContext *steward.Context) error {
 
 // judgedCommit is the commit the run's suite runs over, the candidate on a Land or a Proof, and the base on a Fill,
 // which judges main's tip itself, and the history it is copied from as a whole path, one the runner named relative
-// read from the checkout as the library reads it. Any other event, and a run with no history, answers the skip the
-// step returns, and a Land, a Proof or a Fill missing the commit it names is refused.
+// read from the checkout as the library reads it. Any other event answers the skip the step returns, and a Land, a
+// Proof or a Fill missing the commit it names, or the history to copy it from, is refused.
 func judgedCommit(stepContext *steward.Context) (string, string, error) {
 	commit := ""
 	switch stepContext.Inputs.Event {
@@ -162,8 +164,13 @@ func judgedCommit(stepContext *steward.Context) (string, string, error) {
 			stepContext.Inputs.Event))
 	}
 	if stepContext.Inputs.History == nil {
-		return "", "", steward.Skip(fmt.Sprintf("%s is unset, so there is no history to copy %s from; a plain "+
-			"verify runs no suite, and Loom's integrate road lays the history", steward.VariableHistory, commit))
+		// Refused rather than skipped: a skip lets the run pass on its other steps, and a merge would land, or a pull
+		// request read ready, with no test run. Refused rather than NotNow, since a runner that lays no history lays
+		// none the next time either, and Loom puts a NotNow integrate job back in line.
+		return "", "", steward.Refuse(fmt.Sprintf("this %s names %s and %s is unset, so there is no history to copy "+
+			"it from and Adamic's suite can't run; Loom's integrate road must lay %s for a %s",
+			stepContext.Inputs.Event, commit, steward.VariableHistory, steward.VariableHistory,
+			stepContext.Inputs.Event))
 	}
 	if filepath.IsAbs(*stepContext.Inputs.History) {
 		return commit, *stepContext.Inputs.History, nil
