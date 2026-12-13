@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	"github.com/system-inc/steward-go/source/report"
+
+	"github.com/system-inc/adamic/go/command/steward/gate"
 )
 
 // pythonTestPattern is a Python test's name, as push-main named them.
@@ -112,9 +114,11 @@ func blobsOf(entries []treeEntry) map[string]string {
 	return blobs
 }
 
-// isGateReader says a file that names a Python test can make it gate logic: no test, no .md, no .txt and no record.
+// isGateReader says a file that names a Python test can make it gate logic: no test, no .md, no .txt, no record, and
+// not the reviewed list, whose entries name the tests they excuse and run none of them.
 func isGateReader(user string) bool {
-	return !testOnlyPattern.MatchString(user) &&
+	return !slices.Contains(gate.BasePolicyPaths(gatedTestsPath), user) &&
+		!testOnlyPattern.MatchString(user) &&
 		!strings.HasSuffix(user, ".md") &&
 		!strings.HasSuffix(user, ".txt") &&
 		!isRecord(user)
