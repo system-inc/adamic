@@ -100,9 +100,10 @@ const keptBranchPrefix = "kept/"
 const queueOpenerProgram = "Loom's Queue"
 
 // submitDeclaration is Adamic's submit as the library declares one: every submit a squash onto main's tip as the
-// fetch leaves it, origin's main alone fetched, since the Queue lands Adamic and GitHub keeps no merge queue for it,
-// and the landing opened by the Queue's opener in place of a pull request. No rule of subjects is declared, so the
-// preflight says it left them unchecked; a landing's subject is its title.
+// fetch leaves it, origin's main alone fetched, since the Queue lands what a mind submits, and the landing opened by
+// the Queue's opener in place of a pull request. A pull request takes GitHub's merge queue instead, judged by Loom's
+// integrate job. No rule of subjects is declared, so the preflight says it left them unchecked; a landing's subject is
+// its title.
 var submitDeclaration = submit.Declaration{
 	Base:             "main",
 	BranchPrefix:     "change/",
