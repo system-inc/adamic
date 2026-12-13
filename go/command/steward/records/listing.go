@@ -27,6 +27,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/system-inc/adamic/go/command/steward/safe_directory"
 	"github.com/system-inc/adamic/go/compiler/toolchain"
 )
 
@@ -352,9 +353,11 @@ func blobSizes(directory string, versions map[string][]string) (map[string]int64
 }
 
 // git runs git in directory with Adamic's git environment, which reads no configuration but the repository's own,
-// feeding it input, and is its standard output, or an error carrying its standard error.
+// feeding it input, and is its standard output, or an error carrying its standard error. Each run names directory a
+// safe one (safe_directory.Arguments), since the repository may be another account's, as Loom's history for an
+// integrate job is, which steward's preflight lists.
 func git(directory, input string, arguments ...string) (string, error) {
-	command := toolchain.GitCommandIn(directory, arguments...)
+	command := toolchain.GitCommandIn(directory, slices.Concat(safe_directory.Arguments(directory), arguments)...)
 	command.Stdin = strings.NewReader(input)
 	var standardError bytes.Buffer
 	command.Stderr = &standardError

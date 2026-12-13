@@ -5,7 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
+	"slices"
 	"strings"
+
+	"github.com/system-inc/adamic/go/command/steward/safe_directory"
 )
 
 // Git runs git with arguments in one repository, with input on its standard input, and answers its standard output.
@@ -31,10 +34,13 @@ func (gitError *GitError) Unwrap() error {
 }
 
 // CommandGit answers a Git that runs the git on `PATH` in directory. A nil environment is the process's own; a test
-// hands one of its own, so the machine's git configuration never reaches the repository it builds.
+// hands one of its own, so the machine's git configuration never reaches the repository it builds. Every run names
+// directory a safe one (safe_directory.Arguments), since the repository may be another account's, as Loom's history
+// for an integrate job is.
 func CommandGit(directory string, environment []string) Git {
 	return func(input []byte, arguments ...string) ([]byte, error) {
-		command := exec.Command("git", append([]string{"-C", directory}, arguments...)...)
+		command := exec.Command("git", slices.Concat(safe_directory.Arguments(directory),
+			[]string{"-C", directory}, arguments)...)
 		command.Env = environment
 		if input != nil {
 			command.Stdin = bytes.NewReader(input)
