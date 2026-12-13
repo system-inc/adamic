@@ -510,9 +510,12 @@ if sys.platform == 'linux':
             with tempfile.TemporaryDirectory() as scratch, patch('run.CLEANUP_SECONDS', 0.25), \
                     patch('run.subprocess.Popen', launch):
                 folder = Path(scratch)
-                # The compiler never ends on its own, so invoke raising at all is run_compiler keeping its deadline:
-                # one that waited on the compiler would hang here, red at the wrapper's teardown.
-                with self.assertRaises(RuntimeError) as raised:
+                # Every attempt asserts what invoke raised, the deadline message or, unpaused, its timeout, which is
+                # run_compiler keeping its deadline. A caller that waited on its worker past that deadline would still
+                # return here, late, because the supervisor's own deadline ends the compiler, and this test has no
+                # clock to call it late. Such a caller hangs, red at the wrapper's teardown, on the held launch in
+                # DeadlineBoundaries and on the withheld supervisor wait in ShutdownOwnership.
+                with self.assertRaises((RuntimeError, subprocess.TimeoutExpired)) as raised:
                     self.invoke(folder, source, timeout)
                 # invoke can raise before its worker has launched the owner, before the owner has named its supervisor
                 # or before the compiler is ready, so each is read once it exists, or once the owner is gone without it.
@@ -537,21 +540,25 @@ if sys.platform == 'linux':
                     time.sleep(0.01)
                 self.assertFalse((folder / 'owner-raw-signal').exists(), 'owner used a raw PID signal')
                 self.assertFalse((folder / 'compiler-raw-signal').exists(), 'compiler signalled its parent')
-                # Without ready, the deadline passed before the compiler started, and an owner it passed before
-                # admission may have refused first. With ready and a lone SIGSTOP, it passed before the stop landed,
-                # so the supervisor ended on its own and the owner had nothing to resume.
-                if not ready:
-                    self.assertRegex(str(raised.exception), 'supervisor .* exceeded its deadline|'
-                                     + compiler_process.OWNER_DEADLINE_MESSAGE)
-                    print(f'{timeout} s deadline: the compiler never got ready, so it runs again with the deadline '
-                          f'doubled. {raised.exception}', flush=True)
+                # Without ready, the deadline passed before the compiler started; with ready and a lone SIGSTOP, it
+                # passed before the stop landed, so the supervisor ended on its own and the owner had nothing to
+                # resume. Either way no supervisor was paused, and invoke still kept its deadline in one of three ways:
+                # its timeout, when the supervisor ended at that deadline and reported in time; the deadline message;
+                # or the owner's refusal, when the deadline passed before its admission.
+                signals = (folder / 'signals').read_text().splitlines() if ready else []
+                if not ready or signals == ['SIGSTOP']:
+                    if isinstance(raised.exception, subprocess.TimeoutExpired):
+                        self.assertEqual(raised.exception.timeout, timeout)
+                    else:
+                        self.assertRegex(str(raised.exception), 'supervisor .* exceeded its deadline|'
+                                         + compiler_process.OWNER_DEADLINE_MESSAGE)
+                    path = ('the compiler never got ready' if not ready
+                            else 'the supervisor ended before its pause landed')
+                    print(f'{timeout} s deadline: {path}, so it runs again with the deadline doubled. '
+                          f'{type(raised.exception).__name__}: {raised.exception}', flush=True)
                     return False
+                self.assertIsInstance(raised.exception, RuntimeError)
                 self.assertRegex(str(raised.exception), 'supervisor .* exceeded its deadline')
-                signals = (folder / 'signals').read_text().splitlines()
-                if signals == ['SIGSTOP']:
-                    print(f'{timeout} s deadline: the supervisor ended before its pause landed, so it runs again with '
-                          f'the deadline doubled', flush=True)
-                    return False
                 self.assertNotEqual(stale_pid, parent)
                 self.assertEqual(signals, ['SIGSTOP', 'SIGCONT'])
                 print(f'{timeout} s deadline: paused supervisor reaped with its compiler, no signal to the stale PID',
