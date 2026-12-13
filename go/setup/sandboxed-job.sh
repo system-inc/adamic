@@ -429,7 +429,8 @@ sandboxed_products() {
 		[ "$atOnce" -ge 1 ] || atOnce=1
 	fi
 	[[ $atOnce =~ ^[1-9][0-9]{0,3}$ ]] ||
-		sandboxedJobFail "SANDBOXED_PRODUCTS_AT_ONCE is $(printf '%q' "$atOnce"), not a count of packages from 1" || return 1
+		sandboxedJobFail "SANDBOXED_PRODUCTS_AT_ONCE is $(printf '%q' "$atOnce"), not a count of packages from 1" ||
+		return 1
 	local union
 	union=$(python3 -I - go/command/steward/policy/compiler-dependencies.json "$@" << 'PYTHON'
 import json, os, re, sys
@@ -479,8 +480,8 @@ PYTHON
 			listed="$listed $package"
 		done
 		# The plan is either `list <path>` lines, the packages the waits reach that aren't listed yet, or one
-		# `settle <waves> <tests>` line and a `wave <wave> <path> <expression>` line a package a wave, in order, each wave's
-		# packages in the order they start.
+		# `settle <waves> <tests>` line and a `wave <wave> <path> <expression>` line a package a wave, in order,
+		# each wave's packages in the order they start.
 		plan=$(python3 -I - go/command/steward/policy/product-order.json go/command/steward/policy/product-times.json \
 			"$ADAMIC_BUILD_CACHE_DIR/product-times.json" "$union" "$listed" "${tests[@]}" << 'PYTHON'
 import json, os, re, sys
@@ -615,7 +616,8 @@ PYTHON
 			[ "$unstarted" -eq 0 ] || refusal="$refusal ($unstarted of its ${#indexes[@]} packages never started)"
 			break
 		fi
-		echo "sandboxed-job: products: wave $wave of $waves settled in $((SECONDS - begun)) s, ${#indexes[@]} packages" >&2
+		echo "sandboxed-job: products: wave $wave of $waves settled in $((SECONDS - begun)) s," \
+			"${#indexes[@]} packages" >&2
 	done
 	exec {finished}>&-
 	# What this settle measured goes to the cache's record and to the file SANDBOXED_PRODUCTS_TIMES names, each written
