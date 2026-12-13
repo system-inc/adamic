@@ -48,12 +48,14 @@ func TestScratchRootIsTheJobsScratch(test *testing.T) {
 
 // With no job's scratch named, the variable unset or empty, the scratch root is the machine's temporary directory, and
 // so it is for a variable naming a relative path, a path that isn't there or a file, each of those answered with why
-// it wasn't taken, for the step to say. Mutants: a relative path taken (it answers relative/scratch); the directory
-// never asked for (it answers the file).
+// it wasn't taken, for the step to say, the stat's own error wrapped. Mutants: a relative path taken (it answers
+// relative/scratch); the directory never asked for (it answers the file); the stat's error formatted, not wrapped (a
+// missing path isn't fs.ErrNotExist).
 func TestScratchRootFallsBackToTheTemporaryDirectory(test *testing.T) {
 	test.Parallel()
 	temporary := filepath.Clean(os.TempDir())
 	file := filepath.Join(test.TempDir(), "file")
+	missing := filepath.Join(test.TempDir(), "missing")
 	if writeError := os.WriteFile(file, []byte("a file, no directory\n"), 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
@@ -65,7 +67,7 @@ func TestScratchRootFallsBackToTheTemporaryDirectory(test *testing.T) {
 		{"unset", noJobScratch, ""},
 		{"empty", jobScratchAt(""), ""},
 		{"relative", jobScratchAt("relative/scratch"), `is "relative/scratch", a relative path`},
-		{"missing", jobScratchAt(filepath.Join(test.TempDir(), "missing")), "which can't be read: "},
+		{"missing", jobScratchAt(missing), "names a path that can't be read: stat " + missing + ": "},
 		{"a file", jobScratchAt(file), "is " + file + ", which isn't a directory"},
 	} {
 		root, notTaken := scratchRootOf(row.lookup)
@@ -79,6 +81,9 @@ func TestScratchRootFallsBackToTheTemporaryDirectory(test *testing.T) {
 		if row.why != "" && (notTaken == nil || !strings.Contains(notTaken.Error(), row.why)) {
 			test.Errorf("%s: answered %v, want it to say %q", row.name, notTaken, row.why)
 		}
+	}
+	if _, notTaken := scratchRootOf(jobScratchAt(missing)); !errors.Is(notTaken, fs.ErrNotExist) {
+		test.Errorf("a missing path answered %v, which doesn't wrap the stat's %v", notTaken, fs.ErrNotExist)
 	}
 }
 

@@ -30,8 +30,8 @@ func scratchRootOf(lookup func(name string) (string, bool)) (string, error) {
 	root := filepath.Clean(named)
 	information, statError := os.Stat(root)
 	if statError != nil {
-		return temporary, fmt.Errorf("%s is %s, which can't be read: %v", jobScratchVariable, root,
-			unwrapped(statError))
+		// The stat's own error names the path, so the words before it don't.
+		return temporary, fmt.Errorf("%s names a path that can't be read: %w", jobScratchVariable, statError)
 	}
 	if !information.IsDir() {
 		return temporary, fmt.Errorf("%s is %s, which isn't a directory", jobScratchVariable, root)
