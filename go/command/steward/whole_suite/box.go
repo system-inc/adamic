@@ -410,14 +410,26 @@ func readModules(stepContext *steward.Context, commit string, history string, bl
 }
 
 // missingModules are the modules go's lines say the offline cache lacks (moduleMissing), each `<module>@<version>`
-// once and sorted, and a line that names no version whole, so a missing module is never dropped for its wording.
+// once and sorted. A line that names no version names the modules go was fetching when it failed, each said on a
+// `go: downloading <module> <version>` line before it, as go names a package's import whose module the read-only cache
+// can't take (J-ca3038v); and a line that names neither is kept whole, so a missing module is never dropped for its
+// wording.
 func missingModules(lines []string) []string {
+	fetching := []string{}
+	for _, line := range lines {
+		if fields := strings.Fields(line); len(fields) == 4 && fields[0] == "go:" && fields[1] == "downloading" {
+			fetching = append(fetching, fields[2]+"@"+fields[3])
+		}
+	}
 	missing := []string{}
 	for _, line := range lines {
 		if !moduleMissing.MatchString(line) {
 			continue
 		}
 		named := moduleVersion.FindAllString(line, -1)
+		if len(named) == 0 {
+			named = fetching
+		}
 		if len(named) == 0 {
 			named = []string{strings.TrimSpace(line)}
 		}

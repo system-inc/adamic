@@ -356,9 +356,10 @@ func TestBoxStepSkipsARunItDoesntJudgeAndRefusesOneWithNoHistory(test *testing.T
 }
 
 // go's words for a module the offline cache lacks name each module once, at its version, sorted: a lookup turned off,
-// and the read-only cache's download directory go would fetch into. A go.sum missing an entry is the candidate's, and
-// no line of go's that names no module is dropped for its wording. Mutant: a missing go.sum entry read as the box's
-// (it names example.invalid/summed@v1.0.0).
+// and the read-only cache's download directory go would fetch into, whose line names the import alone and the module
+// on the `go: downloading` line before it, as go said in J-ca3038v. A go.sum missing an entry is the candidate's, and
+// no line of go's that names no module is dropped for its wording. Mutants: a missing go.sum entry read as the box's
+// (it names example.invalid/summed@v1.0.0); the downloading lines unread (the read-only line is named whole).
 func TestBoxStepNamesEachModuleTheCacheLacks(test *testing.T) {
 	test.Parallel()
 	lines := []string{
@@ -366,18 +367,21 @@ func TestBoxStepNamesEachModuleTheCacheLacks(test *testing.T) {
 		"go: example.invalid/zeta@v1.2.0: module lookup disabled by GOPROXY=off",
 		"library/a.go:3:8: example.invalid/alpha@v0.9.1: module lookup disabled by GOPROXY=off",
 		"go: example.invalid/zeta@v1.2.0: module lookup disabled by GOPROXY=off",
-		"go: example.invalid/ro@v2.0.0+incompatible: mkdir /opt/adamic-block/gomodcache/cache/download/example." +
-			"invalid: read-only file system",
+		"go: downloading example.invalid/ro v2.0.0+incompatible",
+		"go: can't load test package: library/ro.go:3:8: mkdir /opt/adamic-block/gomodcache/cache/download/" +
+			"example.invalid: read-only file system",
 		"go: example.invalid/summed@v1.0.0: missing go.sum entry for go.mod file",
-		"go: cannot find module providing package example.invalid/bare",
 	}
 	want := []string{
 		"example.invalid/alpha@v0.9.1",
 		"example.invalid/ro@v2.0.0+incompatible",
 		"example.invalid/zeta@v1.2.0",
-		"go: cannot find module providing package example.invalid/bare",
 	}
 	if missing := missingModules(lines); !slices.Equal(missing, want) {
 		test.Errorf("the modules missing are\n%q\nwant\n%q", missing, want)
+	}
+	bare := []string{"go: cannot find module providing package example.invalid/bare"}
+	if missing := missingModules(bare); !slices.Equal(missing, bare) {
+		test.Errorf("the modules missing are %q, want the line whole, %q", missing, bare)
 	}
 }
