@@ -1,0 +1,3121 @@
+[
+    {
+        "file": "go/command/adamic_test262/corpus_test.go",
+        "test": "TestMiniRunner",
+        "id": "TestMiniRunner:7142fe5f686906b6c54dad1e0bba12ea37f11741787771ea271c0b59f3e70ea0",
+        "line": 180,
+        "condition": "_, err := exec.LookPath(\"clang\"); err != nil",
+        "reads": [
+            "exec.LookPath(\"clang\")",
+            "exec.LookPath(\"node\")"
+        ],
+        "callers": [
+            "TestMiniRunner"
+        ],
+        "message": "\"clang not on PATH\"",
+        "class": "required-input",
+        "provides": "go/setup/setup.sh provides sanitizer-capable clang and Node 24 on PATH."
+    },
+    {
+        "file": "go/command/adamic_test262/corpus_test.go",
+        "test": "TestMiniRunner",
+        "id": "TestMiniRunner:0490b0d0afd4813678b6a2caf0d5001fb22f734ed51ce8c0128e646ed47143ed",
+        "line": 183,
+        "condition": "_, err := exec.LookPath(\"node\"); err != nil",
+        "reads": [
+            "exec.LookPath(\"clang\")",
+            "exec.LookPath(\"node\")"
+        ],
+        "callers": [
+            "TestMiniRunner"
+        ],
+        "message": "\"node not on PATH\"",
+        "class": "required-input",
+        "provides": "go/setup/setup.sh provides sanitizer-capable clang and Node 24 on PATH."
+    },
+    {
+        "file": "go/command/adamic/request_test.go",
+        "test": "TestWASIRequest",
+        "id": "TestWASIRequest:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 78,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")"
+        ],
+        "callers": [
+            "TestWASIRequest"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/command/adamic/request_test.go",
+        "test": "TestWASIRequestThrows",
+        "id": "TestWASIRequestThrows:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 153,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")"
+        ],
+        "callers": [
+            "TestWASIRequestThrows"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/compiler/lower/prototype_test.go",
+        "test": "nodePrototypeMembers",
+        "id": "TestInheritedLibraryReadsNeverLoadOwnFieldsArray,TestInheritedLibraryReadsNeverLoadOwnFieldsBoolean,TestInheritedLibraryReadsNeverLoadOwnFieldsClass,TestInheritedLibraryReadsNeverLoadOwnFieldsError,TestInheritedLibraryReadsNeverLoadOwnFieldsFunction,TestInheritedLibraryReadsNeverLoadOwnFieldsMap,TestInheritedLibraryReadsNeverLoadOwnFieldsNumber,TestInheritedLibraryReadsNeverLoadOwnFieldsObject,TestInheritedLibraryReadsNeverLoadOwnFieldsSet,TestInheritedLibraryReadsNeverLoadOwnFieldsString,TestInheritedLibraryReadsNeverLoadOwnFieldsTuple,TestInheritedLibraryReadsNeverLoadOwnFieldsUnion,TestNullishPrototypeReadsAreRejectedByChecker:2da1b43eeb0a0ce1de31e494d077dc7fb2d1872327c41a96e69db34446a8690c",
+        "line": 350,
+        "condition": "pathError != nil",
+        "reads": [],
+        "callers": [
+            "TestInheritedLibraryReadsNeverLoadOwnFieldsArray",
+            "TestInheritedLibraryReadsNeverLoadOwnFieldsBoolean",
+            "TestInheritedLibraryReadsNeverLoadOwnFieldsClass",
+            "TestInheritedLibraryReadsNeverLoadOwnFieldsError",
+            "TestInheritedLibraryReadsNeverLoadOwnFieldsFunction",
+            "TestInheritedLibraryReadsNeverLoadOwnFieldsMap",
+            "TestInheritedLibraryReadsNeverLoadOwnFieldsNumber",
+            "TestInheritedLibraryReadsNeverLoadOwnFieldsObject",
+            "TestInheritedLibraryReadsNeverLoadOwnFieldsSet",
+            "TestInheritedLibraryReadsNeverLoadOwnFieldsString",
+            "TestInheritedLibraryReadsNeverLoadOwnFieldsTuple",
+            "TestInheritedLibraryReadsNeverLoadOwnFieldsUnion",
+            "TestNullishPrototypeReadsAreRejectedByChecker"
+        ],
+        "message": "\"Node is needed to enumerate Object.prototype\"",
+        "class": "required-input",
+        "provides": "go/setup/setup.sh provides Node 24 on PATH; test runs Node to enumerate Object.prototype."
+    },
+    {
+        "file": "go/compiler/native/contract_test.go",
+        "test": "TestArithmeticIsNeverFused",
+        "id": "TestArithmeticIsNeverFused:68a1e560349b814265320601735313cc56fd64f117739324596c52aefd7d984f",
+        "line": 66,
+        "condition": "!ok",
+        "reads": [
+            "os.ReadFile(\"/proc/cpuinfo\")"
+        ],
+        "callers": [
+            "TestArithmeticIsNeverFused"
+        ],
+        "message": "why",
+        "class": "not-applicable",
+        "provides": "Requires an FMA-capable arm64 or amd64 CPU; amd64 capability is read from /proc/cpuinfo on Linux or sysctl hw.optional.fma on macOS."
+    },
+    {
+        "file": "go/compiler/native/normalize_benchmark_test.go",
+        "test": "TestNormalizeLongMeasurements",
+        "id": "TestNormalizeLongMeasurements:6dcd1081c12d5b6018fcc9cefc4b64e74675be953be75185fa2be02d217f45de",
+        "line": 79,
+        "condition": "destination == \"\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_NORMALIZE_BENCH_LOG\")"
+        ],
+        "callers": [
+            "TestNormalizeLongMeasurements"
+        ],
+        "message": "\"set ADAMIC_NORMALIZE_BENCH_LOG to run the long-string measurements\"",
+        "class": "measurement",
+        "provides": "ADAMIC_NORMALIZE_BENCH_LOG names a writable JSONL output for opt-in long-string timing and RSS observations.",
+        "opt_in_off": [
+            "ADAMIC_NORMALIZE_BENCH_LOG"
+        ]
+    },
+    {
+        "file": "go/compiler/native/record_test.go",
+        "test": "TestRecordBenchmark",
+        "id": "TestRecordBenchmark:06ee23e4bcdbf34555e793a31d7dc4a10bdb21fb5c9a110c068aa7683ad1f84d",
+        "line": 754,
+        "condition": "os.Getenv(\"ADAMIC_RECORD_BENCH\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_RECORD_BENCH\")",
+            "os.ReadFile(filepath.Join(recordFixtures, \"harness.c\"))"
+        ],
+        "callers": [
+            "TestRecordBenchmark"
+        ],
+        "message": "\"set ADAMIC_RECORD_BENCH=1 for five-round Node comparisons\"",
+        "class": "measurement",
+        "provides": "Opt-in benchmark: set ADAMIC_RECORD_BENCH=1 for five-round Node timing comparisons; no timing threshold verifies correctness.",
+        "opt_in_off": [
+            "ADAMIC_RECORD_BENCH"
+        ]
+    },
+    {
+        "file": "go/compiler/native/units_measure_test.go",
+        "test": "TestMeasureClangUnits",
+        "id": "TestMeasureClangUnits:03683169fb662d98215fb4465dea1cc535cddd2f3b736fc257b8ceee2618bd70",
+        "line": 22,
+        "condition": "directory == \"\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_CLANG_MEASURE\")",
+            "os.Getenv(\"ADAMIC_CLANG_PROGRAM\")",
+            "os.ReadFile(\"/proc/loadavg\")",
+            "os.ReadFile(\"/sys/fs/cgroup/cpu.max\")",
+            "os.ReadFile(filepath.Join(directory, program+\"-changed.c\"))",
+            "os.ReadFile(filepath.Join(directory, program+\".c\"))"
+        ],
+        "callers": [
+            "TestMeasureClangUnits"
+        ],
+        "message": "\"set ADAMIC_CLANG_MEASURE to emitted C evidence directory\"",
+        "class": "measurement",
+        "provides": "Opt-in timing or profile artifact comparison; does not replace correctness verification.",
+        "opt_in_off": [
+            "ADAMIC_CLANG_MEASURE"
+        ]
+    },
+    {
+        "file": "go/compiler/native/wasm_test.go",
+        "test": "TestWASI",
+        "id": "TestWASI:362f333fa4b72ea7c25a5bb02fd791f13e6995ff1db70c6bcd5e8b503ce3da89",
+        "line": 20,
+        "condition": "os.Getenv(\"ADAMIC_TEST_WASI\") != \"1\"",
+        "reads": [
+            "exec.LookPath(tool)",
+            "os.Getenv(\"ADAMIC_TEST_WASI\")",
+            "os.Getenv(\"ADAMIC_WASI_ARTIFACT\")",
+            "os.Getenv(\"ADAMIC_WASI_RUNTIME\")",
+            "os.Getenv(\"WASI_SYSROOT\")",
+            "os.ReadFile(module)"
+        ],
+        "callers": [
+            "TestWASI"
+        ],
+        "message": "\"WASI integration is opt-in: set ADAMIC_TEST_WASI=1 and WASI_SYSROOT, with WASI clang and Node 24 on PATH\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification.",
+        "opt_in_off": [
+            "ADAMIC_TEST_WASI"
+        ]
+    },
+    {
+        "file": "go/compiler/native/wasm_test.go",
+        "test": "TestWASI",
+        "id": "TestWASI:e331d554fc45e12edd105c0ed30539b5b8161c822ca013eeb9b559b9a29e4822",
+        "line": 24,
+        "condition": "sysroot == \"\"",
+        "reads": [
+            "exec.LookPath(tool)",
+            "os.Getenv(\"ADAMIC_TEST_WASI\")",
+            "os.Getenv(\"ADAMIC_WASI_ARTIFACT\")",
+            "os.Getenv(\"ADAMIC_WASI_RUNTIME\")",
+            "os.Getenv(\"WASI_SYSROOT\")",
+            "os.ReadFile(module)"
+        ],
+        "callers": [
+            "TestWASI"
+        ],
+        "message": "\"WASI toolchain missing: WASI_SYSROOT is not set\"",
+        "class": "required-input",
+        "provides": "When ADAMIC_TEST_WASI=1, WASI_SYSROOT must name the wasi-sdk 27.0 share/wasi-sysroot directory; SDK clang/linker/compiler builtins, Go and Node 24 must be usable on PATH. This prerequisite skip is required-input, including a native clang lacking libclang_rt.builtins.a.",
+        "opt_in_on": [
+            "ADAMIC_TEST_WASI"
+        ],
+        "opt_in_off": [
+            "WASI_SYSROOT"
+        ]
+    },
+    {
+        "file": "go/compiler/native/wasm_test.go",
+        "test": "TestWASI",
+        "id": "TestWASI:c21b865ade4f7ec33e3c43e989d4915bb320441b56260e70d1b404d8e6ee400c",
+        "line": 28,
+        "condition": "_, err := exec.LookPath(tool); err != nil",
+        "reads": [
+            "exec.LookPath(tool)",
+            "os.Getenv(\"ADAMIC_TEST_WASI\")",
+            "os.Getenv(\"ADAMIC_WASI_ARTIFACT\")",
+            "os.Getenv(\"ADAMIC_WASI_RUNTIME\")",
+            "os.Getenv(\"WASI_SYSROOT\")",
+            "os.ReadFile(module)"
+        ],
+        "callers": [
+            "TestWASI"
+        ],
+        "message": "\"WASI toolchain missing: %s: %v\"",
+        "class": "required-input",
+        "provides": "When ADAMIC_TEST_WASI=1, WASI_SYSROOT must name the wasi-sdk 27.0 share/wasi-sysroot directory; SDK clang/linker/compiler builtins, Go and Node 24 must be usable on PATH. This prerequisite skip is required-input, including a native clang lacking libclang_rt.builtins.a.",
+        "opt_in_on": [
+            "ADAMIC_TEST_WASI",
+            "WASI_SYSROOT"
+        ]
+    },
+    {
+        "file": "go/compiler/native/wasm_test.go",
+        "test": "TestWASI",
+        "id": "TestWASI:84bb45dda60b9ac4a325def472053ec24083a3eca7b2cf2474e71763541bf80c",
+        "line": 41,
+        "condition": "output, err := exec.Command(\"clang\", append(append([]string{}, flags...), probe, \"-o\", filepath.Join(directory, \"probe.wasm\"))...).CombinedOutput(); err != nil",
+        "reads": [
+            "exec.LookPath(tool)",
+            "os.Getenv(\"ADAMIC_TEST_WASI\")",
+            "os.Getenv(\"ADAMIC_WASI_ARTIFACT\")",
+            "os.Getenv(\"ADAMIC_WASI_RUNTIME\")",
+            "os.Getenv(\"WASI_SYSROOT\")",
+            "os.ReadFile(module)"
+        ],
+        "callers": [
+            "TestWASI"
+        ],
+        "message": "\"WASI toolchain missing or unusable (sysroot, linker, builtins): %v\\n%s\"",
+        "class": "required-input",
+        "provides": "When ADAMIC_TEST_WASI=1, WASI_SYSROOT must name the wasi-sdk 27.0 share/wasi-sysroot directory; SDK clang/linker/compiler builtins, Go and Node 24 must be usable on PATH. This prerequisite skip is required-input, including a native clang lacking libclang_rt.builtins.a.",
+        "opt_in_on": [
+            "ADAMIC_TEST_WASI",
+            "WASI_SYSROOT"
+        ]
+    },
+    {
+        "file": "go/compiler/native/wasm_test.go",
+        "test": "TestWASI",
+        "id": "TestWASI:f69cd3364c297e515a7579901e72251584219181e3d65f6db4443ff8a7833420",
+        "line": 45,
+        "condition": "output, err := exec.Command(\"node\", \"--disable-warning=ExperimentalWarning\", \"--input-type=module\", \"-e\",\n\t\"import {WASI} from 'node:wasi'; import {registerHooks} from 'node:module'; new WASI({version:'preview1'}); if (!registerHooks || Number(process.versions.node.split('.')[0]) < 24) process.exit(1)\").CombinedOutput(); err != nil",
+        "reads": [
+            "exec.LookPath(tool)",
+            "os.Getenv(\"ADAMIC_TEST_WASI\")",
+            "os.Getenv(\"ADAMIC_WASI_ARTIFACT\")",
+            "os.Getenv(\"ADAMIC_WASI_RUNTIME\")",
+            "os.Getenv(\"WASI_SYSROOT\")",
+            "os.ReadFile(module)"
+        ],
+        "callers": [
+            "TestWASI"
+        ],
+        "message": "\"WASI toolchain missing: Node 24 with node:wasi and source oracle hooks required: %v\\n%s\"",
+        "class": "required-input",
+        "provides": "When ADAMIC_TEST_WASI=1, WASI_SYSROOT must name the wasi-sdk 27.0 share/wasi-sysroot directory; SDK clang/linker/compiler builtins, Go and Node 24 must be usable on PATH. This prerequisite skip is required-input, including a native clang lacking libclang_rt.builtins.a.",
+        "opt_in_on": [
+            "ADAMIC_TEST_WASI",
+            "WASI_SYSROOT"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/enums_test.go",
+        "test": "TestEnumCleanupMutant",
+        "id": "TestEnumCleanupMutant:1743f5368e290c06ba6735cab080c81df3d75b4eadbff4df11f133275a5beced",
+        "line": 119,
+        "condition": "runtime.GOOS != \"linux\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_GATE_UNCACHED\")",
+            "os.ReadFile(absolute)",
+            "os.ReadFile(file)",
+            "os.ReadFile(path)"
+        ],
+        "callers": [
+            "TestEnumCleanupMutant"
+        ],
+        "message": "\"LeakSanitizer detect_leaks is not supported on this platform\"",
+        "class": "not-applicable",
+        "provides": "Linux-only LeakSanitizer detect_leaks witness; macOS and other platforms cannot run this Linux sanitizer check."
+    },
+    {
+        "file": "go/tests/oracle/regexp_cycle_test.go",
+        "test": "TestRegexCycleFixtureHasItsNativeDependency",
+        "id": "TestRegexCycleFixtureHasItsNativeDependency:5ea8f17a1b90a1533213564d9622d40e0b920f656bd88e7a19d25f75821458b3",
+        "line": 40,
+        "condition": "!nativeRegexSlicePresent()",
+        "reads": [],
+        "callers": [
+            "TestRegexCycleFixtureHasItsNativeDependency"
+        ],
+        "message": "\"native regex lowering/emission is on codex/stage1-css; run this fixture on the scratch merge\"",
+        "class": "required-input",
+        "provides": "Gate tree must include ir.Program.Regexps and the native regex lowering/emission dependency."
+    },
+    {
+        "file": "go/tests/oracle/stage3_hook_test.go",
+        "test": "TestStage3FixtureHook",
+        "id": "TestStage3FixtureHook:071bee04ebc1306585f9ad6a0a4aa5333046920fcb7bc52d74b659e6bbc9199d",
+        "line": 15,
+        "condition": "path == \"\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_STAGE3_FIXTURE\")",
+            "os.Getenv(\"ADAMIC_STAGE3_RESULT\")"
+        ],
+        "callers": [
+            "TestStage3FixtureHook"
+        ],
+        "message": "\"called only by the Stage 3 fixture runner\"",
+        "class": "not-applicable",
+        "provides": "Dormant entry point called by the Stage 3 fixture runner, not an independent correctness check. With ADAMIC_STAGE3_FIXTURE empty there is no runner request, so the hook is not applicable to a whole run. go/tests/typescript/fixtures supplies the fixture source and ADAMIC_STAGE3_RESULT writable result path when invoking it; opted-in execution failures still fail.",
+        "opt_in_off": [
+            "ADAMIC_STAGE3_FIXTURE"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_test.go",
+        "test": "TestWASIAgreesWithNode",
+        "id": "TestWASIAgreesWithNode:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 18,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_GATE_UNCACHED\")",
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+            "os.ReadFile(absolute)",
+            "os.ReadFile(file)",
+            "os.ReadFile(path)"
+        ],
+        "callers": [
+            "TestWASIAgreesWithNode"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1 to run the WASI oracle\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_test.go",
+        "test": "TestWASIOracleCatchesMutants",
+        "id": "TestWASIOracleCatchesMutants:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 63,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_GATE_UNCACHED\")",
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+            "os.ReadFile(absolute)",
+            "os.ReadFile(file)",
+            "os.ReadFile(path)"
+        ],
+        "callers": [
+            "TestWASIOracleCatchesMutants"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_test.go",
+        "test": "TestWASIRunnerCatchesMutants",
+        "id": "TestWASIRunnerCatchesMutants:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 86,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+            "os.Getenv(\"WASI_SYSROOT\")"
+        ],
+        "callers": [
+            "TestWASIRunnerCatchesMutants"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_test.go",
+        "test": "TestWASIEmission",
+        "id": "TestWASIEmission:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 117,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+            "os.Getenv(\"WASI_SYSROOT\")"
+        ],
+        "callers": [
+            "TestWASIEmission"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_test.go",
+        "test": "TestWASIEmission",
+        "id": "TestWASIEmission:01adf590dfb4d6d0d1ab0c887e7724905ac27af2f60ef5b900d00a0f2adc4dc9",
+        "line": 132,
+        "condition": "!fixture.lowers",
+        "reads": [
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+            "os.Getenv(\"WASI_SYSROOT\")"
+        ],
+        "callers": [
+            "TestWASIEmission"
+        ],
+        "message": "\"fixture does not lower\"",
+        "class": "not-applicable",
+        "provides": "The fixture is declared refused in the oracle's fixture table (lowers false): lowering refuses it by design, so it has nothing to emit. A refused fixture is not-applicable, never a missing input (@system_adamic's ruling, Oct 7).",
+        "opt_in_on": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/tests/typescript/fixtures/fixtures_test.go",
+        "test": "TestFixtures",
+        "id": "TestFixtures:3813651682ea3a338f3659a6f61cfb5202b65b0d7a4a8e5ddc65d39358852121",
+        "line": 261,
+        "condition": "entry.Platform != \"\" && entry.Platform != runtime.GOOS",
+        "reads": [
+            "os.ReadFile(path)",
+            "os.ReadFile(resultPath)",
+            "os.ReadFile(status)",
+            "os.Stat(status)"
+        ],
+        "callers": [
+            "TestFixtures"
+        ],
+        "message": "\"fixture records platform %s; current platform is %s\"",
+        "class": "not-applicable",
+        "provides": "Fixture manifest explicitly names a different runtime.GOOS platform."
+    },
+    {
+        "file": "go/tests/typescript/fixtures/runner_guard_test.go",
+        "test": "TestTransformedNodeRunnerGuardHook",
+        "id": "TestTransformedNodeRunnerGuardHook:365ddb0b6660a8b806fdffbcf304774accc4879f412d115bfd7d912a4f669ab2",
+        "line": 16,
+        "condition": "repository == \"\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_RUNNER_GUARD_REPOSITORY\")",
+            "os.ReadFile(path)"
+        ],
+        "callers": [
+            "TestTransformedNodeRunnerGuardHook"
+        ],
+        "message": "\"subprocess hook\"",
+        "class": "not-applicable",
+        "provides": "Dormant subprocess entry point, not an independent verification check. TestTransformedNodeRunnerGuard supplies ADAMIC_RUNNER_GUARD_REPOSITORY for each positive and negative runner-shape probe; without a request this hook is not applicable.",
+        "opt_in_off": [
+            "ADAMIC_RUNNER_GUARD_REPOSITORY"
+        ]
+    },
+    {
+        "file": "go/internal/flow/trace_test.go",
+        "test": "traced",
+        "id": "TestEveryMutationIsInItsRange,TestEveryPathNodeTakesIsInTheGraph,TestLivenessHoldsOnEveryPath:0fab93ebdc409e2c882854da7ee4876174932de554e8a4034caf08f918745b89",
+        "line": 142,
+        "condition": "program.Async != nil",
+        "reads": [
+            "os.ReadFile(trace)"
+        ],
+        "callers": [
+            "TestEveryMutationIsInItsRange",
+            "TestEveryPathNodeTakesIsInTheGraph",
+            "TestLivenessHoldsOnEveryPath"
+        ],
+        "message": "\"suspension-state tracing is NotYet; these programs use no synchronous lifetime proofs and have a separate async Node oracle\"",
+        "class": "not-applicable",
+        "provides": "Async programs have no synchronous suspension-state tracing proof; their execution is held against Node by the separate async oracle."
+    },
+    {
+        "file": "go/tests/oracle/wasi_host_test.go",
+        "test": "buildWASI",
+        "id": "TestDynamicRegExpRuntimeRefusals,TestErrorCaptureMutants,TestNodeFSDirectoryUnionSpecialKinds,TestNodeProcessMethodPresence,TestProjectIteratorBackends,TestWASIAgreesWithNode,TestWASIEmptySymlinkAgreesWithNode,TestWASIFileAgreesWithNode,TestWASIHostErrorIdentity,TestWASIHostRuntimeRefusals,TestWASIInputAgreesWithNode,TestWASIOracleCatchesMutants:bfdac89b20052303b8cfd846d26e45416e4b430e42cee6ecafe4cae8a359ab42",
+        "line": 19,
+        "condition": "err := native.Build(source, binary, native.Options{Target: \"wasm32-wasi\"}); err != nil && errors.As(err, &refused)",
+        "reads": [],
+        "callers": [
+            "TestDynamicRegExpRuntimeRefusals",
+            "TestErrorCaptureMutants",
+            "TestNodeFSDirectoryUnionSpecialKinds",
+            "TestNodeProcessMethodPresence",
+            "TestProjectIteratorBackends",
+            "TestWASIEmptySymlinkAgreesWithNode",
+            "TestWASIFileAgreesWithNode",
+            "TestWASIHostErrorIdentity",
+            "TestWASIHostRuntimeRefusals",
+            "TestWASIInputAgreesWithNode",
+            "TestWASIOracleCatchesMutants"
+        ],
+        "message": "\"target refusal: wasm32-wasi refuses\"",
+        "class": "not-applicable",
+        "provides": "A typed native.TargetRefused is an explicit WASI target gap. The literal log prefix distinguishes this site from missing gate inputs and runtime refusals; other build errors fail. TestWASIAgreesWithNode retains required-input enforcement.",
+        "opt_in_on": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_host_test.go",
+        "test": "wasiRuntimeRefusal",
+        "id": "TestDynamicRegExpRuntimeRefusals,TestErrorCaptureMutants,TestNodeProcessMethodPresence,TestProjectIteratorBackends,TestWASIAgreesWithNode,TestWASIEmptySymlinkAgreesWithNode,TestWASIFileAgreesWithNode,TestWASIHostErrorIdentity,TestWASIInputAgreesWithNode,TestWASIOracleCatchesMutants:b7b883eade7a2cb08363868ec59ff9de38c4cb15fe9893138041ff9a8296fb35:file-permissions",
+        "line": 38,
+        "condition": "string(actual.stderr) == \"adamic: panic: wasm32-wasi: \"+reason+\"\\n\" && reason == \"file creation permission bits are not supported\"",
+        "reads": [],
+        "callers": [
+            "TestDynamicRegExpRuntimeRefusals",
+            "TestErrorCaptureMutants",
+            "TestNodeProcessMethodPresence",
+            "TestProjectIteratorBackends",
+            "TestWASIAgreesWithNode",
+            "TestWASIEmptySymlinkAgreesWithNode",
+            "TestWASIFileAgreesWithNode",
+            "TestWASIHostErrorIdentity",
+            "TestWASIInputAgreesWithNode",
+            "TestWASIOracleCatchesMutants"
+        ],
+        "message": "\"target refusal: file creation permission bits are not supported\"",
+        "class": "not-applicable",
+        "provides": "Only this exact owned WASI runtime refusal is a target gap, checked with exit 70 and exact stderr. Other panics, traps and mismatches fail. Reason-specific entries disambiguate the helper from the build refusal and opt-in guards.",
+        "opt_in_on": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_host_test.go",
+        "test": "wasiRuntimeRefusal",
+        "id": "TestDynamicRegExpRuntimeRefusals,TestErrorCaptureMutants,TestNodeProcessMethodPresence,TestProjectIteratorBackends,TestWASIAgreesWithNode,TestWASIEmptySymlinkAgreesWithNode,TestWASIFileAgreesWithNode,TestWASIHostErrorIdentity,TestWASIInputAgreesWithNode,TestWASIOracleCatchesMutants:b7b883eade7a2cb08363868ec59ff9de38c4cb15fe9893138041ff9a8296fb35:directory-permissions",
+        "line": 38,
+        "condition": "string(actual.stderr) == \"adamic: panic: wasm32-wasi: \"+reason+\"\\n\" && reason == \"directory creation permission bits are not supported\"",
+        "reads": [],
+        "callers": [
+            "TestDynamicRegExpRuntimeRefusals",
+            "TestErrorCaptureMutants",
+            "TestNodeProcessMethodPresence",
+            "TestProjectIteratorBackends",
+            "TestWASIAgreesWithNode",
+            "TestWASIEmptySymlinkAgreesWithNode",
+            "TestWASIFileAgreesWithNode",
+            "TestWASIHostErrorIdentity",
+            "TestWASIInputAgreesWithNode",
+            "TestWASIOracleCatchesMutants"
+        ],
+        "message": "\"target refusal: directory creation permission bits are not supported\"",
+        "class": "not-applicable",
+        "provides": "Only this exact owned WASI runtime refusal is a target gap, checked with exit 70 and exact stderr. Other panics, traps and mismatches fail. Reason-specific entries disambiguate the helper from the build refusal and opt-in guards.",
+        "opt_in_on": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_host_test.go",
+        "test": "wasiRuntimeRefusal",
+        "id": "TestDynamicRegExpRuntimeRefusals,TestErrorCaptureMutants,TestNodeProcessMethodPresence,TestProjectIteratorBackends,TestWASIAgreesWithNode,TestWASIEmptySymlinkAgreesWithNode,TestWASIFileAgreesWithNode,TestWASIHostErrorIdentity,TestWASIInputAgreesWithNode,TestWASIOracleCatchesMutants:b7b883eade7a2cb08363868ec59ff9de38c4cb15fe9893138041ff9a8296fb35:timestamp-range",
+        "line": 38,
+        "condition": "string(actual.stderr) == \"adamic: panic: wasm32-wasi: \"+reason+\"\\n\" && reason == \"fs.utimesSync timestamp precision or range is unavailable\"",
+        "reads": [],
+        "callers": [
+            "TestDynamicRegExpRuntimeRefusals",
+            "TestErrorCaptureMutants",
+            "TestNodeProcessMethodPresence",
+            "TestProjectIteratorBackends",
+            "TestWASIAgreesWithNode",
+            "TestWASIEmptySymlinkAgreesWithNode",
+            "TestWASIFileAgreesWithNode",
+            "TestWASIHostErrorIdentity",
+            "TestWASIInputAgreesWithNode",
+            "TestWASIOracleCatchesMutants"
+        ],
+        "message": "\"target refusal: fs.utimesSync timestamp precision or range is unavailable\"",
+        "class": "not-applicable",
+        "provides": "Only this exact owned WASI runtime refusal is a target gap, checked with exit 70 and exact stderr. Other panics, traps and mismatches fail. Reason-specific entries disambiguate the helper from the build refusal and opt-in guards.",
+        "opt_in_on": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_input_test.go",
+        "test": "TestWASIInputAgreesWithNode",
+        "id": "TestWASIInputAgreesWithNode:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 127,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "filepath.WalkDir(directory, func(path string, entry os.DirEntry, err error) error {\n\tif err != nil {\n\n\t\tif entry != nil && entry.IsDir() {\n\t\t\treturn filepath.SkipDir\n\t\t}\n\t\treturn err\n\t}\n\trelative, err := filepath.Rel(directory, path)\n\tif err != nil {\n\t\treturn err\n\t}\n\tinformation, err := entry.Info()\n\tif err != nil {\n\t\treturn err\n\t}\n\tif entry.IsDir() {\n\t\tfound[relative] = fmt.Sprintf(\"directory %v\", information.Mode().Perm())\n\t\treturn nil\n\t}\n\tcontents, err := os.ReadFile(path)\n\tif err != nil {\n\t\treturn err\n\t}\n\tfound[relative] = fmt.Sprintf(\"file %v %q\", information.Mode().Perm(), contents)\n\treturn nil\n})",
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+            "os.ReadFile(path)"
+        ],
+        "callers": [
+            "TestWASIInputAgreesWithNode"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "bash go/setup/setup.sh --wasi-sdk provisions WASI SDK 27.0 and Node v24.19.0; source its env.sh and set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing gate switches or tools must fail verification.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_host_test.go",
+        "test": "TestWASIHostRuntimeRefusals",
+        "id": "TestWASIHostRuntimeRefusals:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 103,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")"
+        ],
+        "callers": [
+            "TestWASIHostRuntimeRefusals"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "bash go/setup/setup.sh --wasi-sdk provisions WASI SDK 27.0 and Node v24.19.0; source its env.sh and set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing gate switches or tools must fail verification.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_host_test.go",
+        "test": "TestWASIFileAgreesWithNode",
+        "id": "TestWASIFileAgreesWithNode:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 130,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {\n\tif err != nil {\n\t\tif entry != nil && entry.IsDir() {\n\t\t\treturn filepath.SkipDir\n\t\t}\n\t\treturn err\n\t}\n\trelative, err := filepath.Rel(root, path)\n\tif err != nil {\n\t\treturn err\n\t}\n\tinfo, err := entry.Info()\n\tif err != nil {\n\t\treturn err\n\t}\n\tif entry.Type()&os.ModeSymlink != 0 {\n\t\ttarget, err := os.Readlink(path)\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n\t\tresult[relative] = \"link \" + target\n\t\treturn nil\n\t}\n\tif entry.IsDir() {\n\t\tresult[relative] = fmt.Sprintf(\"directory %v\", info.Mode().Perm())\n\t\treturn nil\n\t}\n\tdata, err := os.ReadFile(path)\n\tif err != nil {\n\t\treturn err\n\t}\n\tresult[relative] = fmt.Sprintf(\"file %v %q\", info.Mode().Perm(), data)\n\treturn nil\n})",
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+            "os.ReadFile(path)"
+        ],
+        "callers": [
+            "TestWASIFileAgreesWithNode"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "bash go/setup/setup.sh --wasi-sdk provisions WASI SDK 27.0 and Node v24.19.0; source its env.sh and set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing gate switches or tools must fail verification.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_test.go",
+        "test": "TestWASIAgreesWithNode",
+        "id": "TestWASIAgreesWithNode:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9:node-buffer-fs-decode-mkdtemp",
+        "line": 18,
+        "condition": "typed target refusal of fs.mkdtempSync in go/tests/oracle/testdata/node_buffer_fs_decode.a",
+        "reads": [
+            "os.Getenv(\"ADAMIC_GATE_UNCACHED\")",
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+            "os.ReadFile(absolute)",
+            "os.ReadFile(file)",
+            "os.ReadFile(path)"
+        ],
+        "callers": [
+            "TestWASIAgreesWithNode"
+        ],
+        "message": "\"target refusal: wasm32-wasi refuses fs.mkdtempSync\"",
+        "class": "required-input",
+        "provides": "Required WASI fixture: TestWASIAgreesWithNode/internal/oracle/testdata/node_buffer_fs_decode.a. go/setup/setup.sh --wasi-sdk provisions SDK 27.0 and Node; ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1 enable the lane. Its typed fs.mkdtempSync target refusal remains required-input as directed by developer tools; target support is still needed to execute this fixture.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/compiler/bridge/typescript_go/units_test.go",
+        "test": "runBridgeCase",
+        "id": "runBridgeCase:4f83fbf63794201d559dc365550d88bcf924320d9fcab35eed3da74ae1243220:oracle",
+        "line": 58,
+        "condition": "!bridgeCaseActive(index)",
+        "reads": [
+            "os.Getenv(\"ADAMIC_TEST_SHARD\")",
+            "os.Getenv(\"ADAMIC_TSGO_CORPUS\")",
+            "os.Getenv(\"ADAMIC_UNIT_BUDGET\")"
+        ],
+        "callers": [
+            "TestBridgeOracleChecker",
+            "TestBridgeOracleParser",
+            "TestBridgeOracleTypes",
+            "TestBridgeOracleUtilities"
+        ],
+        "message": "\"piece belongs to another corpus mode or shard\"",
+        "class": "not-applicable",
+        "provides": "The Oracle bridge pieces over the checker, parser, types and utilities corpus files run only in the ADAMIC_TSGO_CORPUS mode; the gate runs the sample mode, where TestBridgeOracleSample runs the same check on sample.ts. Not-applicable only while TestBridgeOracleSample passes in the same log; without it they read unknown (@system_adamic, Oct 9).",
+        "siblings": [
+            "TestBridgeOracleSample"
+        ]
+    },
+    {
+        "file": "go/compiler/bridge/typescript_go/units_test.go",
+        "test": "runBridgeCase",
+        "id": "runBridgeCase:4f83fbf63794201d559dc365550d88bcf924320d9fcab35eed3da74ae1243220:timinground1",
+        "line": 58,
+        "condition": "!bridgeCaseActive(index)",
+        "reads": [
+            "os.Getenv(\"ADAMIC_TEST_SHARD\")",
+            "os.Getenv(\"ADAMIC_TSGO_CORPUS\")",
+            "os.Getenv(\"ADAMIC_UNIT_BUDGET\")"
+        ],
+        "callers": [
+            "TestBridgeTimingRound1Checker",
+            "TestBridgeTimingRound1Parser",
+            "TestBridgeTimingRound1Types",
+            "TestBridgeTimingRound1Utilities"
+        ],
+        "message": "\"piece belongs to another corpus mode or shard\"",
+        "class": "not-applicable",
+        "provides": "The TimingRound1 bridge pieces over the checker, parser, types and utilities corpus files run only in the ADAMIC_TSGO_CORPUS mode; the gate runs the sample mode, where TestBridgeTimingRound1Sample runs the same check on sample.ts. Not-applicable only while TestBridgeTimingRound1Sample passes in the same log; without it they read unknown (@system_adamic, Oct 9).",
+        "siblings": [
+            "TestBridgeTimingRound1Sample"
+        ]
+    },
+    {
+        "file": "go/compiler/bridge/typescript_go/units_test.go",
+        "test": "runBridgeCase",
+        "id": "runBridgeCase:4f83fbf63794201d559dc365550d88bcf924320d9fcab35eed3da74ae1243220:timinground2",
+        "line": 58,
+        "condition": "!bridgeCaseActive(index)",
+        "reads": [
+            "os.Getenv(\"ADAMIC_TEST_SHARD\")",
+            "os.Getenv(\"ADAMIC_TSGO_CORPUS\")",
+            "os.Getenv(\"ADAMIC_UNIT_BUDGET\")"
+        ],
+        "callers": [
+            "TestBridgeTimingRound2Checker",
+            "TestBridgeTimingRound2Parser",
+            "TestBridgeTimingRound2Types",
+            "TestBridgeTimingRound2Utilities"
+        ],
+        "message": "\"piece belongs to another corpus mode or shard\"",
+        "class": "not-applicable",
+        "provides": "The TimingRound2 bridge pieces over the checker, parser, types and utilities corpus files run only in the ADAMIC_TSGO_CORPUS mode; the gate runs the sample mode, where TestBridgeTimingRound2Sample runs the same check on sample.ts. Not-applicable only while TestBridgeTimingRound2Sample passes in the same log; without it they read unknown (@system_adamic, Oct 9).",
+        "siblings": [
+            "TestBridgeTimingRound2Sample"
+        ]
+    },
+    {
+        "file": "go/compiler/bridge/typescript_go/units_test.go",
+        "test": "runBridgeCase",
+        "id": "runBridgeCase:4f83fbf63794201d559dc365550d88bcf924320d9fcab35eed3da74ae1243220:timinground3",
+        "line": 58,
+        "condition": "!bridgeCaseActive(index)",
+        "reads": [
+            "os.Getenv(\"ADAMIC_TEST_SHARD\")",
+            "os.Getenv(\"ADAMIC_TSGO_CORPUS\")",
+            "os.Getenv(\"ADAMIC_UNIT_BUDGET\")"
+        ],
+        "callers": [
+            "TestBridgeTimingRound3Checker",
+            "TestBridgeTimingRound3Parser",
+            "TestBridgeTimingRound3Types",
+            "TestBridgeTimingRound3Utilities"
+        ],
+        "message": "\"piece belongs to another corpus mode or shard\"",
+        "class": "not-applicable",
+        "provides": "The TimingRound3 bridge pieces over the checker, parser, types and utilities corpus files run only in the ADAMIC_TSGO_CORPUS mode; the gate runs the sample mode, where TestBridgeTimingRound3Sample runs the same check on sample.ts. Not-applicable only while TestBridgeTimingRound3Sample passes in the same log; without it they read unknown (@system_adamic, Oct 9).",
+        "siblings": [
+            "TestBridgeTimingRound3Sample"
+        ]
+    },
+    {
+        "file": "go/compiler/bridge/typescript_go/units_test.go",
+        "test": "runBridgeCase",
+        "id": "runBridgeCase:4f83fbf63794201d559dc365550d88bcf924320d9fcab35eed3da74ae1243220:wrongposition",
+        "line": 58,
+        "condition": "!bridgeCaseActive(index)",
+        "reads": [
+            "os.Getenv(\"ADAMIC_TEST_SHARD\")",
+            "os.Getenv(\"ADAMIC_TSGO_CORPUS\")",
+            "os.Getenv(\"ADAMIC_UNIT_BUDGET\")"
+        ],
+        "callers": [
+            "TestBridgeWrongPositionChecker",
+            "TestBridgeWrongPositionParser",
+            "TestBridgeWrongPositionTypes",
+            "TestBridgeWrongPositionUtilities"
+        ],
+        "message": "\"piece belongs to another corpus mode or shard\"",
+        "class": "not-applicable",
+        "provides": "The WrongPosition bridge pieces over the checker, parser, types and utilities corpus files run only in the ADAMIC_TSGO_CORPUS mode; the gate runs the sample mode, where TestBridgeWrongPositionSample runs the same check on sample.ts. Not-applicable only while TestBridgeWrongPositionSample passes in the same log; without it they read unknown (@system_adamic, Oct 9).",
+        "siblings": [
+            "TestBridgeWrongPositionSample"
+        ]
+    },
+    {
+        "file": "go/command/adamic/exports_test.go",
+        "test": "TestWASIExports",
+        "id": "TestWASIExports:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 49,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+            "os.ReadFile(table)"
+        ],
+        "callers": [
+            "TestWASIExports"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification. The gate sets ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1 on every test run (go/command/steward/policy/run.py gateEnvironment), so this skip in a gate record is a lost input, never a lane the gate leaves off.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/command/adamic/wasm_release_test.go",
+        "test": "TestWASIReleaseSections",
+        "id": "TestWASIReleaseSections:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 16,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+            "os.ReadFile(output)"
+        ],
+        "callers": [
+            "TestWASIReleaseSections"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification. The gate sets ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1 on every test run (go/command/steward/policy/run.py gateEnvironment), so this skip in a gate record is a lost input, never a lane the gate leaves off.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_input_test.go",
+        "test": "TestWASIInputRunnerCatchesMutants",
+        "id": "TestWASIInputRunnerCatchesMutants:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 214,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")"
+        ],
+        "callers": [
+            "TestWASIInputRunnerCatchesMutants"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification. The gate sets ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1 on every test run (go/command/steward/policy/run.py gateEnvironment), so this skip in a gate record is a lost input, never a lane the gate leaves off.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_input_test.go",
+        "test": "TestWASIWalkBehaviorCatchesMutants",
+        "id": "TestWASIWalkBehaviorCatchesMutants:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 257,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")"
+        ],
+        "callers": [
+            "TestWASIWalkBehaviorCatchesMutants"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification. The gate sets ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1 on every test run (go/command/steward/policy/run.py gateEnvironment), so this skip in a gate record is a lost input, never a lane the gate leaves off.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_shim_test.go",
+        "test": "TestWASIShimAgreesWithNode",
+        "id": "TestWASIShimAgreesWithNode:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 16,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_GATE_UNCACHED\")",
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+            "os.Getenv(\"ADAMIC_SHIM_INVENTORY_ONLY\")",
+            "os.ReadFile(absolute)",
+            "os.ReadFile(file)",
+            "os.ReadFile(path)"
+        ],
+        "callers": [
+            "TestWASIShimAgreesWithNode"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification. The gate sets ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1 on every test run (go/command/steward/policy/run.py gateEnvironment), so this skip in a gate record is a lost input, never a lane the gate leaves off.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_shim_test.go",
+        "test": "TestWASIShimCheckedWitnessControl",
+        "id": "TestWASIShimCheckedWitnessControl:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 83,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_GATE_UNCACHED\")",
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+            "os.ReadFile(absolute)",
+            "os.ReadFile(file)",
+            "os.ReadFile(path)"
+        ],
+        "callers": [
+            "TestWASIShimCheckedWitnessControl"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification. The gate sets ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1 on every test run (go/command/steward/policy/run.py gateEnvironment), so this skip in a gate record is a lost input, never a lane the gate leaves off.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_shim_test.go",
+        "test": "TestWASIShimContractsAndMutants",
+        "id": "TestWASIShimContractsAndMutants:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 122,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+            "os.ReadFile(filepath.Join(repository, \"go/compiler/native/wasm/shim.mjs\"))"
+        ],
+        "callers": [
+            "TestWASIShimContractsAndMutants"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification. The gate sets ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1 on every test run (go/command/steward/policy/run.py gateEnvironment), so this skip in a gate record is a lost input, never a lane the gate leaves off.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_shim_test.go",
+        "test": "TestWASIShimRequest",
+        "id": "TestWASIShimRequest:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 196,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")"
+        ],
+        "callers": [
+            "TestWASIShimRequest"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification. The gate sets ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1 on every test run (go/command/steward/policy/run.py gateEnvironment), so this skip in a gate record is a lost input, never a lane the gate leaves off.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/compiler/native/wasm_service_test.go",
+        "test": "TestWASIService",
+        "id": "TestWASIService:362f333fa4b72ea7c25a5bb02fd791f13e6995ff1db70c6bcd5e8b503ce3da89",
+        "line": 17,
+        "condition": "os.Getenv(\"ADAMIC_TEST_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_TEST_WASI\")",
+            "os.Getenv(\"WASI_SYSROOT\")",
+            "os.ReadFile(responses)",
+            "os.ReadFile(source)"
+        ],
+        "callers": [
+            "TestWASIService"
+        ],
+        "message": "\"set ADAMIC_TEST_WASI=1, source go/setup/setup.sh --wasi-sdk's environment, and use Node 24\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification. The gate sets ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1 on every test run (go/command/steward/policy/run.py gateEnvironment), so this skip in a gate record is a lost input, never a lane the gate leaves off.",
+        "opt_in_off": [
+            "ADAMIC_TEST_WASI"
+        ]
+    },
+    {
+        "file": "go/compiler/native/wasm_test.go",
+        "test": "runWASIUnit",
+        "id": "TestWASIUnit00,TestWASIUnit01,TestWASIUnit02,TestWASIUnit03,TestWASIUnit04,TestWASIUnit05,TestWASIUnit06,TestWASIUnit07,TestWASIUnit08,TestWASIUnit09,TestWASIUnit10,TestWASIUnit11,TestWASIUnit12,TestWASIUnit13,TestWASIUnit14,TestWASIUnit15,TestWASIUnit16,TestWASIUnit17,TestWASIUnit18,TestWASIUnit19,TestWASIUnit20,TestWASIUnit21,TestWASIUnit22,TestWASIUnit23,TestWASIUnit24,TestWASIUnit25,TestWASIUnit26,TestWASIUnit27,TestWASIUnit28,TestWASIUnit29,TestWASIUnit30,TestWASIUnit31,TestWASIUnit32,TestWASIUnit33,TestWASIUnit34,TestWASIUnit35:362f333fa4b72ea7c25a5bb02fd791f13e6995ff1db70c6bcd5e8b503ce3da89",
+        "line": 49,
+        "condition": "os.Getenv(\"ADAMIC_TEST_WASI\") != \"1\"",
+        "reads": [
+            "exec.LookPath(tool)",
+            "os.Getenv(\"ADAMIC_TEST_WASI\")",
+            "os.Getenv(\"ADAMIC_WASI_ARTIFACT\")",
+            "os.Getenv(\"ADAMIC_WASI_RUNTIME\")",
+            "os.Getenv(\"WASI_SYSROOT\")",
+            "os.Getenv(name)",
+            "os.Open(path)",
+            "os.ReadFile(module)",
+            "os.ReadFile(path)"
+        ],
+        "callers": [
+            "TestWASIUnit00",
+            "TestWASIUnit01",
+            "TestWASIUnit02",
+            "TestWASIUnit03",
+            "TestWASIUnit04",
+            "TestWASIUnit05",
+            "TestWASIUnit06",
+            "TestWASIUnit07",
+            "TestWASIUnit08",
+            "TestWASIUnit09",
+            "TestWASIUnit10",
+            "TestWASIUnit11",
+            "TestWASIUnit12",
+            "TestWASIUnit13",
+            "TestWASIUnit14",
+            "TestWASIUnit15",
+            "TestWASIUnit16",
+            "TestWASIUnit17",
+            "TestWASIUnit18",
+            "TestWASIUnit19",
+            "TestWASIUnit20",
+            "TestWASIUnit21",
+            "TestWASIUnit22",
+            "TestWASIUnit23",
+            "TestWASIUnit24",
+            "TestWASIUnit25",
+            "TestWASIUnit26",
+            "TestWASIUnit27",
+            "TestWASIUnit28",
+            "TestWASIUnit29",
+            "TestWASIUnit30",
+            "TestWASIUnit31",
+            "TestWASIUnit32",
+            "TestWASIUnit33",
+            "TestWASIUnit34",
+            "TestWASIUnit35"
+        ],
+        "message": "\"WASI integration is opt-in: set ADAMIC_TEST_WASI=1 and WASI_SYSROOT, with WASI clang and Node 24 on PATH\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification. The gate sets ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1 on every test run (go/command/steward/policy/run.py gateEnvironment), so this skip in a gate record is a lost input, never a lane the gate leaves off.",
+        "opt_in_off": [
+            "ADAMIC_TEST_WASI"
+        ]
+    },
+    {
+        "file": "go/compiler/native/wasm_test.go",
+        "test": "runWASIUnit",
+        "id": "TestWASIUnit00,TestWASIUnit01,TestWASIUnit02,TestWASIUnit03,TestWASIUnit04,TestWASIUnit05,TestWASIUnit06,TestWASIUnit07,TestWASIUnit08,TestWASIUnit09,TestWASIUnit10,TestWASIUnit11,TestWASIUnit12,TestWASIUnit13,TestWASIUnit14,TestWASIUnit15,TestWASIUnit16,TestWASIUnit17,TestWASIUnit18,TestWASIUnit19,TestWASIUnit20,TestWASIUnit21,TestWASIUnit22,TestWASIUnit23,TestWASIUnit24,TestWASIUnit25,TestWASIUnit26,TestWASIUnit27,TestWASIUnit28,TestWASIUnit29,TestWASIUnit30,TestWASIUnit31,TestWASIUnit32,TestWASIUnit33,TestWASIUnit34,TestWASIUnit35:e331d554fc45e12edd105c0ed30539b5b8161c822ca013eeb9b559b9a29e4822",
+        "line": 53,
+        "condition": "sysroot == \"\"",
+        "reads": [
+            "exec.LookPath(tool)",
+            "os.Getenv(\"ADAMIC_TEST_WASI\")",
+            "os.Getenv(\"ADAMIC_WASI_ARTIFACT\")",
+            "os.Getenv(\"ADAMIC_WASI_RUNTIME\")",
+            "os.Getenv(\"WASI_SYSROOT\")",
+            "os.Getenv(name)",
+            "os.Open(path)",
+            "os.ReadFile(module)",
+            "os.ReadFile(path)"
+        ],
+        "callers": [
+            "TestWASIUnit00",
+            "TestWASIUnit01",
+            "TestWASIUnit02",
+            "TestWASIUnit03",
+            "TestWASIUnit04",
+            "TestWASIUnit05",
+            "TestWASIUnit06",
+            "TestWASIUnit07",
+            "TestWASIUnit08",
+            "TestWASIUnit09",
+            "TestWASIUnit10",
+            "TestWASIUnit11",
+            "TestWASIUnit12",
+            "TestWASIUnit13",
+            "TestWASIUnit14",
+            "TestWASIUnit15",
+            "TestWASIUnit16",
+            "TestWASIUnit17",
+            "TestWASIUnit18",
+            "TestWASIUnit19",
+            "TestWASIUnit20",
+            "TestWASIUnit21",
+            "TestWASIUnit22",
+            "TestWASIUnit23",
+            "TestWASIUnit24",
+            "TestWASIUnit25",
+            "TestWASIUnit26",
+            "TestWASIUnit27",
+            "TestWASIUnit28",
+            "TestWASIUnit29",
+            "TestWASIUnit30",
+            "TestWASIUnit31",
+            "TestWASIUnit32",
+            "TestWASIUnit33",
+            "TestWASIUnit34",
+            "TestWASIUnit35"
+        ],
+        "message": "\"WASI toolchain missing: WASI_SYSROOT is not set\"",
+        "class": "required-input",
+        "provides": "When ADAMIC_TEST_WASI=1, WASI_SYSROOT must name the wasi-sdk 27.0 share/wasi-sysroot directory; SDK clang/linker/compiler builtins, Go and Node 24 must be usable on PATH. This prerequisite skip is required-input, including a native clang lacking libclang_rt.builtins.a.",
+        "opt_in_on": [
+            "ADAMIC_TEST_WASI"
+        ],
+        "opt_in_off": [
+            "WASI_SYSROOT"
+        ]
+    },
+    {
+        "file": "go/compiler/native/wasm_test.go",
+        "test": "runWASIUnit",
+        "id": "TestWASIUnit00,TestWASIUnit01,TestWASIUnit02,TestWASIUnit03,TestWASIUnit04,TestWASIUnit05,TestWASIUnit06,TestWASIUnit07,TestWASIUnit08,TestWASIUnit09,TestWASIUnit10,TestWASIUnit11,TestWASIUnit12,TestWASIUnit13,TestWASIUnit14,TestWASIUnit15,TestWASIUnit16,TestWASIUnit17,TestWASIUnit18,TestWASIUnit19,TestWASIUnit20,TestWASIUnit21,TestWASIUnit22,TestWASIUnit23,TestWASIUnit24,TestWASIUnit25,TestWASIUnit26,TestWASIUnit27,TestWASIUnit28,TestWASIUnit29,TestWASIUnit30,TestWASIUnit31,TestWASIUnit32,TestWASIUnit33,TestWASIUnit34,TestWASIUnit35:c21b865ade4f7ec33e3c43e989d4915bb320441b56260e70d1b404d8e6ee400c",
+        "line": 57,
+        "condition": "_, err := exec.LookPath(tool); err != nil",
+        "reads": [
+            "exec.LookPath(tool)",
+            "os.Getenv(\"ADAMIC_TEST_WASI\")",
+            "os.Getenv(\"ADAMIC_WASI_ARTIFACT\")",
+            "os.Getenv(\"ADAMIC_WASI_RUNTIME\")",
+            "os.Getenv(\"WASI_SYSROOT\")",
+            "os.Getenv(name)",
+            "os.Open(path)",
+            "os.ReadFile(module)",
+            "os.ReadFile(path)"
+        ],
+        "callers": [
+            "TestWASIUnit00",
+            "TestWASIUnit01",
+            "TestWASIUnit02",
+            "TestWASIUnit03",
+            "TestWASIUnit04",
+            "TestWASIUnit05",
+            "TestWASIUnit06",
+            "TestWASIUnit07",
+            "TestWASIUnit08",
+            "TestWASIUnit09",
+            "TestWASIUnit10",
+            "TestWASIUnit11",
+            "TestWASIUnit12",
+            "TestWASIUnit13",
+            "TestWASIUnit14",
+            "TestWASIUnit15",
+            "TestWASIUnit16",
+            "TestWASIUnit17",
+            "TestWASIUnit18",
+            "TestWASIUnit19",
+            "TestWASIUnit20",
+            "TestWASIUnit21",
+            "TestWASIUnit22",
+            "TestWASIUnit23",
+            "TestWASIUnit24",
+            "TestWASIUnit25",
+            "TestWASIUnit26",
+            "TestWASIUnit27",
+            "TestWASIUnit28",
+            "TestWASIUnit29",
+            "TestWASIUnit30",
+            "TestWASIUnit31",
+            "TestWASIUnit32",
+            "TestWASIUnit33",
+            "TestWASIUnit34",
+            "TestWASIUnit35"
+        ],
+        "message": "\"WASI toolchain missing: %s: %v\"",
+        "class": "required-input",
+        "provides": "When ADAMIC_TEST_WASI=1, WASI_SYSROOT must name the wasi-sdk 27.0 share/wasi-sysroot directory; SDK clang/linker/compiler builtins, Go and Node 24 must be usable on PATH. This prerequisite skip is required-input, including a native clang lacking libclang_rt.builtins.a.",
+        "opt_in_on": [
+            "ADAMIC_TEST_WASI",
+            "WASI_SYSROOT"
+        ]
+    },
+    {
+        "file": "go/compiler/native/wasm_test.go",
+        "test": "runWASIUnit",
+        "id": "TestWASIUnit00,TestWASIUnit01,TestWASIUnit02,TestWASIUnit03,TestWASIUnit04,TestWASIUnit05,TestWASIUnit06,TestWASIUnit07,TestWASIUnit08,TestWASIUnit09,TestWASIUnit10,TestWASIUnit11,TestWASIUnit12,TestWASIUnit13,TestWASIUnit14,TestWASIUnit15,TestWASIUnit16,TestWASIUnit17,TestWASIUnit18,TestWASIUnit19,TestWASIUnit20,TestWASIUnit21,TestWASIUnit22,TestWASIUnit23,TestWASIUnit24,TestWASIUnit25,TestWASIUnit26,TestWASIUnit27,TestWASIUnit28,TestWASIUnit29,TestWASIUnit30,TestWASIUnit31,TestWASIUnit32,TestWASIUnit33,TestWASIUnit34,TestWASIUnit35:ab517074b39ce9a04d300b62cb0376874d6d269fd76acec08584916b675e7e9f",
+        "line": 77,
+        "condition": "output, err := exec.Command(clang, append(append([]string{}, flags...), probe, \"-o\", filepath.Join(directory, \"probe.wasm\"))...).CombinedOutput(); err != nil",
+        "reads": [
+            "exec.LookPath(tool)",
+            "os.Getenv(\"ADAMIC_TEST_WASI\")",
+            "os.Getenv(\"ADAMIC_WASI_ARTIFACT\")",
+            "os.Getenv(\"ADAMIC_WASI_RUNTIME\")",
+            "os.Getenv(\"WASI_SYSROOT\")",
+            "os.Getenv(name)",
+            "os.Open(path)",
+            "os.ReadFile(module)",
+            "os.ReadFile(path)"
+        ],
+        "callers": [
+            "TestWASIUnit00",
+            "TestWASIUnit01",
+            "TestWASIUnit02",
+            "TestWASIUnit03",
+            "TestWASIUnit04",
+            "TestWASIUnit05",
+            "TestWASIUnit06",
+            "TestWASIUnit07",
+            "TestWASIUnit08",
+            "TestWASIUnit09",
+            "TestWASIUnit10",
+            "TestWASIUnit11",
+            "TestWASIUnit12",
+            "TestWASIUnit13",
+            "TestWASIUnit14",
+            "TestWASIUnit15",
+            "TestWASIUnit16",
+            "TestWASIUnit17",
+            "TestWASIUnit18",
+            "TestWASIUnit19",
+            "TestWASIUnit20",
+            "TestWASIUnit21",
+            "TestWASIUnit22",
+            "TestWASIUnit23",
+            "TestWASIUnit24",
+            "TestWASIUnit25",
+            "TestWASIUnit26",
+            "TestWASIUnit27",
+            "TestWASIUnit28",
+            "TestWASIUnit29",
+            "TestWASIUnit30",
+            "TestWASIUnit31",
+            "TestWASIUnit32",
+            "TestWASIUnit33",
+            "TestWASIUnit34",
+            "TestWASIUnit35"
+        ],
+        "message": "\"WASI toolchain missing or unusable (sysroot, linker, builtins): %v\\n%s\"",
+        "class": "required-input",
+        "provides": "When ADAMIC_TEST_WASI=1, WASI_SYSROOT must name the wasi-sdk 27.0 share/wasi-sysroot directory; SDK clang/linker/compiler builtins, Go and Node 24 must be usable on PATH. This prerequisite skip is required-input, including a native clang lacking libclang_rt.builtins.a.",
+        "opt_in_on": [
+            "ADAMIC_TEST_WASI",
+            "WASI_SYSROOT"
+        ]
+    },
+    {
+        "file": "go/compiler/native/wasm_test.go",
+        "test": "runWASIUnit",
+        "id": "TestWASIUnit00,TestWASIUnit01,TestWASIUnit02,TestWASIUnit03,TestWASIUnit04,TestWASIUnit05,TestWASIUnit06,TestWASIUnit07,TestWASIUnit08,TestWASIUnit09,TestWASIUnit10,TestWASIUnit11,TestWASIUnit12,TestWASIUnit13,TestWASIUnit14,TestWASIUnit15,TestWASIUnit16,TestWASIUnit17,TestWASIUnit18,TestWASIUnit19,TestWASIUnit20,TestWASIUnit21,TestWASIUnit22,TestWASIUnit23,TestWASIUnit24,TestWASIUnit25,TestWASIUnit26,TestWASIUnit27,TestWASIUnit28,TestWASIUnit29,TestWASIUnit30,TestWASIUnit31,TestWASIUnit32,TestWASIUnit33,TestWASIUnit34,TestWASIUnit35:f69cd3364c297e515a7579901e72251584219181e3d65f6db4443ff8a7833420",
+        "line": 81,
+        "condition": "output, err := exec.Command(\"node\", \"--disable-warning=ExperimentalWarning\", \"--input-type=module\", \"-e\",\n\t\"import {WASI} from 'node:wasi'; import {registerHooks} from 'node:module'; new WASI({version:'preview1'}); if (!registerHooks || Number(process.versions.node.split('.')[0]) < 24) process.exit(1)\").CombinedOutput(); err != nil",
+        "reads": [
+            "exec.LookPath(tool)",
+            "os.Getenv(\"ADAMIC_TEST_WASI\")",
+            "os.Getenv(\"ADAMIC_WASI_ARTIFACT\")",
+            "os.Getenv(\"ADAMIC_WASI_RUNTIME\")",
+            "os.Getenv(\"WASI_SYSROOT\")",
+            "os.Getenv(name)",
+            "os.Open(path)",
+            "os.ReadFile(module)",
+            "os.ReadFile(path)"
+        ],
+        "callers": [
+            "TestWASIUnit00",
+            "TestWASIUnit01",
+            "TestWASIUnit02",
+            "TestWASIUnit03",
+            "TestWASIUnit04",
+            "TestWASIUnit05",
+            "TestWASIUnit06",
+            "TestWASIUnit07",
+            "TestWASIUnit08",
+            "TestWASIUnit09",
+            "TestWASIUnit10",
+            "TestWASIUnit11",
+            "TestWASIUnit12",
+            "TestWASIUnit13",
+            "TestWASIUnit14",
+            "TestWASIUnit15",
+            "TestWASIUnit16",
+            "TestWASIUnit17",
+            "TestWASIUnit18",
+            "TestWASIUnit19",
+            "TestWASIUnit20",
+            "TestWASIUnit21",
+            "TestWASIUnit22",
+            "TestWASIUnit23",
+            "TestWASIUnit24",
+            "TestWASIUnit25",
+            "TestWASIUnit26",
+            "TestWASIUnit27",
+            "TestWASIUnit28",
+            "TestWASIUnit29",
+            "TestWASIUnit30",
+            "TestWASIUnit31",
+            "TestWASIUnit32",
+            "TestWASIUnit33",
+            "TestWASIUnit34",
+            "TestWASIUnit35"
+        ],
+        "message": "\"WASI toolchain missing: Node 24 with node:wasi and source oracle hooks required: %v\\n%s\"",
+        "class": "required-input",
+        "provides": "When ADAMIC_TEST_WASI=1, WASI_SYSROOT must name the wasi-sdk 27.0 share/wasi-sysroot directory; SDK clang/linker/compiler builtins, Go and Node 24 must be usable on PATH. This prerequisite skip is required-input, including a native clang lacking libclang_rt.builtins.a.",
+        "opt_in_on": [
+            "ADAMIC_TEST_WASI",
+            "WASI_SYSROOT"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_wasmtime_test.go",
+        "test": "requireWasmtime",
+        "id": "TestWasmtimeAgreesWithNode_000,TestWasmtimeAgreesWithNode_001,TestWasmtimeAgreesWithNode_002,TestWasmtimeAgreesWithNode_003,TestWasmtimeAgreesWithNode_004,TestWasmtimeAgreesWithNode_005,TestWasmtimeAgreesWithNode_006,TestWasmtimeAgreesWithNode_007,TestWasmtimeAgreesWithNode_008,TestWasmtimeAgreesWithNode_009,TestWasmtimeAgreesWithNode_010,TestWasmtimeAgreesWithNode_011,TestWasmtimeAgreesWithNode_012,TestWasmtimeAgreesWithNode_013,TestWasmtimeAgreesWithNode_014,TestWasmtimeAgreesWithNode_015,TestWasmtimeAgreesWithNode_016,TestWasmtimeAgreesWithNode_017,TestWasmtimeAgreesWithNode_018,TestWasmtimeAgreesWithNode_019,TestWasmtimeAgreesWithNode_020,TestWasmtimeAgreesWithNode_021,TestWasmtimeAgreesWithNode_022,TestWasmtimeAgreesWithNode_023,TestWasmtimeAgreesWithNode_024,TestWasmtimeAgreesWithNode_025,TestWasmtimeAgreesWithNode_026,TestWasmtimeAgreesWithNode_027,TestWasmtimeAgreesWithNode_028,TestWasmtimeAgreesWithNode_029,TestWasmtimeAgreesWithNode_030,TestWasmtimeAgreesWithNode_031,TestWasmtimeAgreesWithNode_032,TestWasmtimeAgreesWithNode_033,TestWasmtimeAgreesWithNode_034,TestWasmtimeAgreesWithNode_035,TestWasmtimeAgreesWithNode_036,TestWasmtimeAgreesWithNode_037,TestWasmtimeAgreesWithNode_038,TestWasmtimeAgreesWithNode_039,TestWasmtimeAgreesWithNode_040,TestWasmtimeAgreesWithNode_041,TestWasmtimeAgreesWithNode_042,TestWasmtimeAgreesWithNode_043,TestWasmtimeAgreesWithNode_044,TestWasmtimeAgreesWithNode_045,TestWasmtimeAgreesWithNode_046,TestWasmtimeAgreesWithNode_047,TestWasmtimeAgreesWithNode_048,TestWasmtimeAgreesWithNode_049,TestWasmtimeAgreesWithNode_050,TestWasmtimeAgreesWithNode_051,TestWasmtimeAgreesWithNode_052,TestWasmtimeAgreesWithNode_053,TestWasmtimeAgreesWithNode_054,TestWasmtimeAgreesWithNode_055,TestWasmtimeAgreesWithNode_056,TestWasmtimeAgreesWithNode_057,TestWasmtimeAgreesWithNode_058,TestWasmtimeAgreesWithNode_059,TestWasmtimeAgreesWithNode_060,TestWasmtimeAgreesWithNode_061,TestWasmtimeAgreesWithNode_062,TestWasmtimeAgreesWithNode_063,TestWasmtimeAgreesWithNode_064,TestWasmtimeAgreesWithNode_065,TestWasmtimeAgreesWithNode_066,TestWasmtimeAgreesWithNode_067,TestWasmtimeAgreesWithNode_068,TestWasmtimeAgreesWithNode_069,TestWasmtimeAgreesWithNode_070,TestWasmtimeAgreesWithNode_071,TestWasmtimeAgreesWithNode_072,TestWasmtimeAgreesWithNode_073,TestWasmtimeAgreesWithNode_074,TestWasmtimeAgreesWithNode_075,TestWasmtimeAgreesWithNode_076,TestWasmtimeAgreesWithNode_077,TestWasmtimeAgreesWithNode_078,TestWasmtimeAgreesWithNode_079,TestWasmtimeAgreesWithNode_080,TestWasmtimeAgreesWithNode_081,TestWasmtimeAgreesWithNode_082,TestWasmtimeAgreesWithNode_083,TestWasmtimeAgreesWithNode_084,TestWasmtimeAgreesWithNode_085,TestWasmtimeAgreesWithNode_086,TestWasmtimeAgreesWithNode_087,TestWasmtimeAgreesWithNode_088,TestWasmtimeAgreesWithNode_089,TestWasmtimeAgreesWithNode_090,TestWasmtimeAgreesWithNode_091,TestWasmtimeAgreesWithNode_092,TestWasmtimeAgreesWithNode_093,TestWasmtimeAgreesWithNode_094,TestWasmtimeAgreesWithNode_095,TestWasmtimeAgreesWithNode_096,TestWasmtimeAgreesWithNode_097,TestWasmtimeAgreesWithNode_098,TestWasmtimeAgreesWithNode_099,TestWasmtimeAgreesWithNode_100,TestWasmtimeAgreesWithNode_101,TestWasmtimeAgreesWithNode_102,TestWasmtimeAgreesWithNode_103,TestWasmtimeAgreesWithNode_104,TestWasmtimeAgreesWithNode_105,TestWasmtimeAgreesWithNode_106,TestWasmtimeAgreesWithNode_107,TestWasmtimeAgreesWithNode_108,TestWasmtimeAgreesWithNode_109,TestWasmtimeAgreesWithNode_110,TestWasmtimeAgreesWithNode_111,TestWasmtimeAgreesWithNode_112,TestWasmtimeAgreesWithNode_113,TestWasmtimeAgreesWithNode_114,TestWasmtimeAgreesWithNode_115,TestWasmtimeAgreesWithNode_116,TestWasmtimeAgreesWithNode_117,TestWasmtimeAgreesWithNode_118,TestWasmtimeAgreesWithNode_119,TestWasmtimeAgreesWithNode_120,TestWasmtimeAgreesWithNode_121,TestWasmtimeAgreesWithNode_122,TestWasmtimeAgreesWithNode_123,TestWasmtimeAgreesWithNode_124,TestWasmtimeAgreesWithNode_125,TestWasmtimeAgreesWithNode_126,TestWasmtimeAgreesWithNode_127,TestWasmtimeAgreesWithNode_bitwise_sweep,TestWasmtimeAgreesWithNode_normalize_coverage_limit,TestWasmtimeCheckedWitness,TestWasmtimeInputAgreesWithNode_000,TestWasmtimeInputAgreesWithNode_001,TestWasmtimeInputAgreesWithNode_002,TestWasmtimeInputAgreesWithNode_003,TestWasmtimeInputAgreesWithNode_004,TestWasmtimeInputAgreesWithNode_005,TestWasmtimeInputAgreesWithNode_006,TestWasmtimeInputAgreesWithNode_007,TestWasmtimeOracleCatchesMutants:ea265cf26652bfd1e3af61caaa3cffc58fadceaac6ce504b012cc6c8c6e0d545",
+        "line": 23,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASMTIME\") != \"1\"",
+        "reads": [
+            "exec.LookPath(\"wasmtime\")",
+            "os.Getenv(\"ADAMIC_ORACLE_WASMTIME\")"
+        ],
+        "callers": [
+            "TestWasmtimeAgreesWithNode_000",
+            "TestWasmtimeAgreesWithNode_001",
+            "TestWasmtimeAgreesWithNode_002",
+            "TestWasmtimeAgreesWithNode_003",
+            "TestWasmtimeAgreesWithNode_004",
+            "TestWasmtimeAgreesWithNode_005",
+            "TestWasmtimeAgreesWithNode_006",
+            "TestWasmtimeAgreesWithNode_007",
+            "TestWasmtimeAgreesWithNode_008",
+            "TestWasmtimeAgreesWithNode_009",
+            "TestWasmtimeAgreesWithNode_010",
+            "TestWasmtimeAgreesWithNode_011",
+            "TestWasmtimeAgreesWithNode_012",
+            "TestWasmtimeAgreesWithNode_013",
+            "TestWasmtimeAgreesWithNode_014",
+            "TestWasmtimeAgreesWithNode_015",
+            "TestWasmtimeAgreesWithNode_016",
+            "TestWasmtimeAgreesWithNode_017",
+            "TestWasmtimeAgreesWithNode_018",
+            "TestWasmtimeAgreesWithNode_019",
+            "TestWasmtimeAgreesWithNode_020",
+            "TestWasmtimeAgreesWithNode_021",
+            "TestWasmtimeAgreesWithNode_022",
+            "TestWasmtimeAgreesWithNode_023",
+            "TestWasmtimeAgreesWithNode_024",
+            "TestWasmtimeAgreesWithNode_025",
+            "TestWasmtimeAgreesWithNode_026",
+            "TestWasmtimeAgreesWithNode_027",
+            "TestWasmtimeAgreesWithNode_028",
+            "TestWasmtimeAgreesWithNode_029",
+            "TestWasmtimeAgreesWithNode_030",
+            "TestWasmtimeAgreesWithNode_031",
+            "TestWasmtimeAgreesWithNode_032",
+            "TestWasmtimeAgreesWithNode_033",
+            "TestWasmtimeAgreesWithNode_034",
+            "TestWasmtimeAgreesWithNode_035",
+            "TestWasmtimeAgreesWithNode_036",
+            "TestWasmtimeAgreesWithNode_037",
+            "TestWasmtimeAgreesWithNode_038",
+            "TestWasmtimeAgreesWithNode_039",
+            "TestWasmtimeAgreesWithNode_040",
+            "TestWasmtimeAgreesWithNode_041",
+            "TestWasmtimeAgreesWithNode_042",
+            "TestWasmtimeAgreesWithNode_043",
+            "TestWasmtimeAgreesWithNode_044",
+            "TestWasmtimeAgreesWithNode_045",
+            "TestWasmtimeAgreesWithNode_046",
+            "TestWasmtimeAgreesWithNode_047",
+            "TestWasmtimeAgreesWithNode_048",
+            "TestWasmtimeAgreesWithNode_049",
+            "TestWasmtimeAgreesWithNode_050",
+            "TestWasmtimeAgreesWithNode_051",
+            "TestWasmtimeAgreesWithNode_052",
+            "TestWasmtimeAgreesWithNode_053",
+            "TestWasmtimeAgreesWithNode_054",
+            "TestWasmtimeAgreesWithNode_055",
+            "TestWasmtimeAgreesWithNode_056",
+            "TestWasmtimeAgreesWithNode_057",
+            "TestWasmtimeAgreesWithNode_058",
+            "TestWasmtimeAgreesWithNode_059",
+            "TestWasmtimeAgreesWithNode_060",
+            "TestWasmtimeAgreesWithNode_061",
+            "TestWasmtimeAgreesWithNode_062",
+            "TestWasmtimeAgreesWithNode_063",
+            "TestWasmtimeAgreesWithNode_064",
+            "TestWasmtimeAgreesWithNode_065",
+            "TestWasmtimeAgreesWithNode_066",
+            "TestWasmtimeAgreesWithNode_067",
+            "TestWasmtimeAgreesWithNode_068",
+            "TestWasmtimeAgreesWithNode_069",
+            "TestWasmtimeAgreesWithNode_070",
+            "TestWasmtimeAgreesWithNode_071",
+            "TestWasmtimeAgreesWithNode_072",
+            "TestWasmtimeAgreesWithNode_073",
+            "TestWasmtimeAgreesWithNode_074",
+            "TestWasmtimeAgreesWithNode_075",
+            "TestWasmtimeAgreesWithNode_076",
+            "TestWasmtimeAgreesWithNode_077",
+            "TestWasmtimeAgreesWithNode_078",
+            "TestWasmtimeAgreesWithNode_079",
+            "TestWasmtimeAgreesWithNode_080",
+            "TestWasmtimeAgreesWithNode_081",
+            "TestWasmtimeAgreesWithNode_082",
+            "TestWasmtimeAgreesWithNode_083",
+            "TestWasmtimeAgreesWithNode_084",
+            "TestWasmtimeAgreesWithNode_085",
+            "TestWasmtimeAgreesWithNode_086",
+            "TestWasmtimeAgreesWithNode_087",
+            "TestWasmtimeAgreesWithNode_088",
+            "TestWasmtimeAgreesWithNode_089",
+            "TestWasmtimeAgreesWithNode_090",
+            "TestWasmtimeAgreesWithNode_091",
+            "TestWasmtimeAgreesWithNode_092",
+            "TestWasmtimeAgreesWithNode_093",
+            "TestWasmtimeAgreesWithNode_094",
+            "TestWasmtimeAgreesWithNode_095",
+            "TestWasmtimeAgreesWithNode_096",
+            "TestWasmtimeAgreesWithNode_097",
+            "TestWasmtimeAgreesWithNode_098",
+            "TestWasmtimeAgreesWithNode_099",
+            "TestWasmtimeAgreesWithNode_100",
+            "TestWasmtimeAgreesWithNode_101",
+            "TestWasmtimeAgreesWithNode_102",
+            "TestWasmtimeAgreesWithNode_103",
+            "TestWasmtimeAgreesWithNode_104",
+            "TestWasmtimeAgreesWithNode_105",
+            "TestWasmtimeAgreesWithNode_106",
+            "TestWasmtimeAgreesWithNode_107",
+            "TestWasmtimeAgreesWithNode_108",
+            "TestWasmtimeAgreesWithNode_109",
+            "TestWasmtimeAgreesWithNode_110",
+            "TestWasmtimeAgreesWithNode_111",
+            "TestWasmtimeAgreesWithNode_112",
+            "TestWasmtimeAgreesWithNode_113",
+            "TestWasmtimeAgreesWithNode_114",
+            "TestWasmtimeAgreesWithNode_115",
+            "TestWasmtimeAgreesWithNode_116",
+            "TestWasmtimeAgreesWithNode_117",
+            "TestWasmtimeAgreesWithNode_118",
+            "TestWasmtimeAgreesWithNode_119",
+            "TestWasmtimeAgreesWithNode_120",
+            "TestWasmtimeAgreesWithNode_121",
+            "TestWasmtimeAgreesWithNode_122",
+            "TestWasmtimeAgreesWithNode_123",
+            "TestWasmtimeAgreesWithNode_124",
+            "TestWasmtimeAgreesWithNode_125",
+            "TestWasmtimeAgreesWithNode_126",
+            "TestWasmtimeAgreesWithNode_127",
+            "TestWasmtimeAgreesWithNode_bitwise_sweep",
+            "TestWasmtimeAgreesWithNode_normalize_coverage_limit",
+            "TestWasmtimeCheckedWitness",
+            "TestWasmtimeInputAgreesWithNode_000",
+            "TestWasmtimeInputAgreesWithNode_001",
+            "TestWasmtimeInputAgreesWithNode_002",
+            "TestWasmtimeInputAgreesWithNode_003",
+            "TestWasmtimeInputAgreesWithNode_004",
+            "TestWasmtimeInputAgreesWithNode_005",
+            "TestWasmtimeInputAgreesWithNode_006",
+            "TestWasmtimeInputAgreesWithNode_007",
+            "TestWasmtimeOracleCatchesMutants"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASMTIME=1\"",
+        "class": "required-input",
+        "provides": "The wasmtime second-engine witness (documentation/wasm-limits.md). Loom lays wasmtime 38.0.3 on every box with its archive-sha256 record (go/setup/setup.sh --wasmtime, adamic 1089bf9f), and since release 0.8.690 (Computers' recipe a229936e, recipe 6; Planner's planner/wasi.go wasmtimeMarks) the runner sets ADAMIC_ORACLE_WASMTIME=1 on every unit whose closure names it, go/tests/oracle included. A skip here on a box means the switch or the tool went missing, so it is red; off Loom, set ADAMIC_ORACLE_WASMTIME=1 with the WASI lane's switches.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASMTIME"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_wasmtime_test.go",
+        "test": "runWasmtimeAgreesShard",
+        "id": "TestWasmtimeAgreesWithNode_000,TestWasmtimeAgreesWithNode_001,TestWasmtimeAgreesWithNode_002,TestWasmtimeAgreesWithNode_003,TestWasmtimeAgreesWithNode_004,TestWasmtimeAgreesWithNode_005,TestWasmtimeAgreesWithNode_006,TestWasmtimeAgreesWithNode_007,TestWasmtimeAgreesWithNode_008,TestWasmtimeAgreesWithNode_009,TestWasmtimeAgreesWithNode_010,TestWasmtimeAgreesWithNode_011,TestWasmtimeAgreesWithNode_012,TestWasmtimeAgreesWithNode_013,TestWasmtimeAgreesWithNode_014,TestWasmtimeAgreesWithNode_015,TestWasmtimeAgreesWithNode_016,TestWasmtimeAgreesWithNode_017,TestWasmtimeAgreesWithNode_018,TestWasmtimeAgreesWithNode_019,TestWasmtimeAgreesWithNode_020,TestWasmtimeAgreesWithNode_021,TestWasmtimeAgreesWithNode_022,TestWasmtimeAgreesWithNode_023,TestWasmtimeAgreesWithNode_024,TestWasmtimeAgreesWithNode_025,TestWasmtimeAgreesWithNode_026,TestWasmtimeAgreesWithNode_027,TestWasmtimeAgreesWithNode_028,TestWasmtimeAgreesWithNode_029,TestWasmtimeAgreesWithNode_030,TestWasmtimeAgreesWithNode_031,TestWasmtimeAgreesWithNode_032,TestWasmtimeAgreesWithNode_033,TestWasmtimeAgreesWithNode_034,TestWasmtimeAgreesWithNode_035,TestWasmtimeAgreesWithNode_036,TestWasmtimeAgreesWithNode_037,TestWasmtimeAgreesWithNode_038,TestWasmtimeAgreesWithNode_039,TestWasmtimeAgreesWithNode_040,TestWasmtimeAgreesWithNode_041,TestWasmtimeAgreesWithNode_042,TestWasmtimeAgreesWithNode_043,TestWasmtimeAgreesWithNode_044,TestWasmtimeAgreesWithNode_045,TestWasmtimeAgreesWithNode_046,TestWasmtimeAgreesWithNode_047,TestWasmtimeAgreesWithNode_048,TestWasmtimeAgreesWithNode_049,TestWasmtimeAgreesWithNode_050,TestWasmtimeAgreesWithNode_051,TestWasmtimeAgreesWithNode_052,TestWasmtimeAgreesWithNode_053,TestWasmtimeAgreesWithNode_054,TestWasmtimeAgreesWithNode_055,TestWasmtimeAgreesWithNode_056,TestWasmtimeAgreesWithNode_057,TestWasmtimeAgreesWithNode_058,TestWasmtimeAgreesWithNode_059,TestWasmtimeAgreesWithNode_060,TestWasmtimeAgreesWithNode_061,TestWasmtimeAgreesWithNode_062,TestWasmtimeAgreesWithNode_063,TestWasmtimeAgreesWithNode_064,TestWasmtimeAgreesWithNode_065,TestWasmtimeAgreesWithNode_066,TestWasmtimeAgreesWithNode_067,TestWasmtimeAgreesWithNode_068,TestWasmtimeAgreesWithNode_069,TestWasmtimeAgreesWithNode_070,TestWasmtimeAgreesWithNode_071,TestWasmtimeAgreesWithNode_072,TestWasmtimeAgreesWithNode_073,TestWasmtimeAgreesWithNode_074,TestWasmtimeAgreesWithNode_075,TestWasmtimeAgreesWithNode_076,TestWasmtimeAgreesWithNode_077,TestWasmtimeAgreesWithNode_078,TestWasmtimeAgreesWithNode_079,TestWasmtimeAgreesWithNode_080,TestWasmtimeAgreesWithNode_081,TestWasmtimeAgreesWithNode_082,TestWasmtimeAgreesWithNode_083,TestWasmtimeAgreesWithNode_084,TestWasmtimeAgreesWithNode_085,TestWasmtimeAgreesWithNode_086,TestWasmtimeAgreesWithNode_087,TestWasmtimeAgreesWithNode_088,TestWasmtimeAgreesWithNode_089,TestWasmtimeAgreesWithNode_090,TestWasmtimeAgreesWithNode_091,TestWasmtimeAgreesWithNode_092,TestWasmtimeAgreesWithNode_093,TestWasmtimeAgreesWithNode_094,TestWasmtimeAgreesWithNode_095,TestWasmtimeAgreesWithNode_096,TestWasmtimeAgreesWithNode_097,TestWasmtimeAgreesWithNode_098,TestWasmtimeAgreesWithNode_099,TestWasmtimeAgreesWithNode_100,TestWasmtimeAgreesWithNode_101,TestWasmtimeAgreesWithNode_102,TestWasmtimeAgreesWithNode_103,TestWasmtimeAgreesWithNode_104,TestWasmtimeAgreesWithNode_105,TestWasmtimeAgreesWithNode_106,TestWasmtimeAgreesWithNode_107,TestWasmtimeAgreesWithNode_108,TestWasmtimeAgreesWithNode_109,TestWasmtimeAgreesWithNode_110,TestWasmtimeAgreesWithNode_111,TestWasmtimeAgreesWithNode_112,TestWasmtimeAgreesWithNode_113,TestWasmtimeAgreesWithNode_114,TestWasmtimeAgreesWithNode_115,TestWasmtimeAgreesWithNode_116,TestWasmtimeAgreesWithNode_117,TestWasmtimeAgreesWithNode_118,TestWasmtimeAgreesWithNode_119,TestWasmtimeAgreesWithNode_120,TestWasmtimeAgreesWithNode_121,TestWasmtimeAgreesWithNode_122,TestWasmtimeAgreesWithNode_123,TestWasmtimeAgreesWithNode_124,TestWasmtimeAgreesWithNode_125,TestWasmtimeAgreesWithNode_126,TestWasmtimeAgreesWithNode_127,TestWasmtimeAgreesWithNode_bitwise_sweep,TestWasmtimeAgreesWithNode_normalize_coverage_limit:01adf590dfb4d6d0d1ab0c887e7724905ac27af2f60ef5b900d00a0f2adc4dc9",
+        "line": 172,
+        "condition": "!fixture.lowers",
+        "reads": [
+            "exec.LookPath(\"wasmtime\")",
+            "os.Getenv(\"ADAMIC_GATE_UNCACHED\")",
+            "os.Getenv(\"ADAMIC_ORACLE_WASMTIME\")",
+            "os.Getenv(familyProbeVariable)",
+            "os.ReadFile(absolute)",
+            "os.ReadFile(file)",
+            "os.ReadFile(path)"
+        ],
+        "callers": [
+            "TestWasmtimeAgreesWithNode_000",
+            "TestWasmtimeAgreesWithNode_001",
+            "TestWasmtimeAgreesWithNode_002",
+            "TestWasmtimeAgreesWithNode_003",
+            "TestWasmtimeAgreesWithNode_004",
+            "TestWasmtimeAgreesWithNode_005",
+            "TestWasmtimeAgreesWithNode_006",
+            "TestWasmtimeAgreesWithNode_007",
+            "TestWasmtimeAgreesWithNode_008",
+            "TestWasmtimeAgreesWithNode_009",
+            "TestWasmtimeAgreesWithNode_010",
+            "TestWasmtimeAgreesWithNode_011",
+            "TestWasmtimeAgreesWithNode_012",
+            "TestWasmtimeAgreesWithNode_013",
+            "TestWasmtimeAgreesWithNode_014",
+            "TestWasmtimeAgreesWithNode_015",
+            "TestWasmtimeAgreesWithNode_016",
+            "TestWasmtimeAgreesWithNode_017",
+            "TestWasmtimeAgreesWithNode_018",
+            "TestWasmtimeAgreesWithNode_019",
+            "TestWasmtimeAgreesWithNode_020",
+            "TestWasmtimeAgreesWithNode_021",
+            "TestWasmtimeAgreesWithNode_022",
+            "TestWasmtimeAgreesWithNode_023",
+            "TestWasmtimeAgreesWithNode_024",
+            "TestWasmtimeAgreesWithNode_025",
+            "TestWasmtimeAgreesWithNode_026",
+            "TestWasmtimeAgreesWithNode_027",
+            "TestWasmtimeAgreesWithNode_028",
+            "TestWasmtimeAgreesWithNode_029",
+            "TestWasmtimeAgreesWithNode_030",
+            "TestWasmtimeAgreesWithNode_031",
+            "TestWasmtimeAgreesWithNode_032",
+            "TestWasmtimeAgreesWithNode_033",
+            "TestWasmtimeAgreesWithNode_034",
+            "TestWasmtimeAgreesWithNode_035",
+            "TestWasmtimeAgreesWithNode_036",
+            "TestWasmtimeAgreesWithNode_037",
+            "TestWasmtimeAgreesWithNode_038",
+            "TestWasmtimeAgreesWithNode_039",
+            "TestWasmtimeAgreesWithNode_040",
+            "TestWasmtimeAgreesWithNode_041",
+            "TestWasmtimeAgreesWithNode_042",
+            "TestWasmtimeAgreesWithNode_043",
+            "TestWasmtimeAgreesWithNode_044",
+            "TestWasmtimeAgreesWithNode_045",
+            "TestWasmtimeAgreesWithNode_046",
+            "TestWasmtimeAgreesWithNode_047",
+            "TestWasmtimeAgreesWithNode_048",
+            "TestWasmtimeAgreesWithNode_049",
+            "TestWasmtimeAgreesWithNode_050",
+            "TestWasmtimeAgreesWithNode_051",
+            "TestWasmtimeAgreesWithNode_052",
+            "TestWasmtimeAgreesWithNode_053",
+            "TestWasmtimeAgreesWithNode_054",
+            "TestWasmtimeAgreesWithNode_055",
+            "TestWasmtimeAgreesWithNode_056",
+            "TestWasmtimeAgreesWithNode_057",
+            "TestWasmtimeAgreesWithNode_058",
+            "TestWasmtimeAgreesWithNode_059",
+            "TestWasmtimeAgreesWithNode_060",
+            "TestWasmtimeAgreesWithNode_061",
+            "TestWasmtimeAgreesWithNode_062",
+            "TestWasmtimeAgreesWithNode_063",
+            "TestWasmtimeAgreesWithNode_064",
+            "TestWasmtimeAgreesWithNode_065",
+            "TestWasmtimeAgreesWithNode_066",
+            "TestWasmtimeAgreesWithNode_067",
+            "TestWasmtimeAgreesWithNode_068",
+            "TestWasmtimeAgreesWithNode_069",
+            "TestWasmtimeAgreesWithNode_070",
+            "TestWasmtimeAgreesWithNode_071",
+            "TestWasmtimeAgreesWithNode_072",
+            "TestWasmtimeAgreesWithNode_073",
+            "TestWasmtimeAgreesWithNode_074",
+            "TestWasmtimeAgreesWithNode_075",
+            "TestWasmtimeAgreesWithNode_076",
+            "TestWasmtimeAgreesWithNode_077",
+            "TestWasmtimeAgreesWithNode_078",
+            "TestWasmtimeAgreesWithNode_079",
+            "TestWasmtimeAgreesWithNode_080",
+            "TestWasmtimeAgreesWithNode_081",
+            "TestWasmtimeAgreesWithNode_082",
+            "TestWasmtimeAgreesWithNode_083",
+            "TestWasmtimeAgreesWithNode_084",
+            "TestWasmtimeAgreesWithNode_085",
+            "TestWasmtimeAgreesWithNode_086",
+            "TestWasmtimeAgreesWithNode_087",
+            "TestWasmtimeAgreesWithNode_088",
+            "TestWasmtimeAgreesWithNode_089",
+            "TestWasmtimeAgreesWithNode_090",
+            "TestWasmtimeAgreesWithNode_091",
+            "TestWasmtimeAgreesWithNode_092",
+            "TestWasmtimeAgreesWithNode_093",
+            "TestWasmtimeAgreesWithNode_094",
+            "TestWasmtimeAgreesWithNode_095",
+            "TestWasmtimeAgreesWithNode_096",
+            "TestWasmtimeAgreesWithNode_097",
+            "TestWasmtimeAgreesWithNode_098",
+            "TestWasmtimeAgreesWithNode_099",
+            "TestWasmtimeAgreesWithNode_100",
+            "TestWasmtimeAgreesWithNode_101",
+            "TestWasmtimeAgreesWithNode_102",
+            "TestWasmtimeAgreesWithNode_103",
+            "TestWasmtimeAgreesWithNode_104",
+            "TestWasmtimeAgreesWithNode_105",
+            "TestWasmtimeAgreesWithNode_106",
+            "TestWasmtimeAgreesWithNode_107",
+            "TestWasmtimeAgreesWithNode_108",
+            "TestWasmtimeAgreesWithNode_109",
+            "TestWasmtimeAgreesWithNode_110",
+            "TestWasmtimeAgreesWithNode_111",
+            "TestWasmtimeAgreesWithNode_112",
+            "TestWasmtimeAgreesWithNode_113",
+            "TestWasmtimeAgreesWithNode_114",
+            "TestWasmtimeAgreesWithNode_115",
+            "TestWasmtimeAgreesWithNode_116",
+            "TestWasmtimeAgreesWithNode_117",
+            "TestWasmtimeAgreesWithNode_118",
+            "TestWasmtimeAgreesWithNode_119",
+            "TestWasmtimeAgreesWithNode_120",
+            "TestWasmtimeAgreesWithNode_121",
+            "TestWasmtimeAgreesWithNode_122",
+            "TestWasmtimeAgreesWithNode_123",
+            "TestWasmtimeAgreesWithNode_124",
+            "TestWasmtimeAgreesWithNode_125",
+            "TestWasmtimeAgreesWithNode_126",
+            "TestWasmtimeAgreesWithNode_127",
+            "TestWasmtimeAgreesWithNode_bitwise_sweep",
+            "TestWasmtimeAgreesWithNode_normalize_coverage_limit"
+        ],
+        "message": "\"fixture does not lower\"",
+        "class": "not-applicable",
+        "provides": "The fixture is declared refused in the oracle's fixture table (lowers false): lowering refuses it by design, so it has nothing to emit. A refused fixture is not-applicable, never a missing input (@system_adamic's ruling, Oct 7)."
+    },
+    {
+        "file": "go/tests/oracle/wasi_wasmtime_test.go",
+        "test": "TestWasmtimeWalkLimitCatchesMutants",
+        "id": "TestWasmtimeWalkLimitCatchesMutants:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 355,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")"
+        ],
+        "callers": [
+            "TestWasmtimeWalkLimitCatchesMutants"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. This test reads only Node's walk.a output and the pinned wasmtime limit, so it needs no wasmtime.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/internal/worker/workerd_test.go",
+        "test": "requireWorkerd",
+        "id": "TestProduct_WorkerdAsync,TestProduct_WorkerdEnvironment,TestProduct_WorkerdEnvironmentWasm,TestProduct_WorkerdJavaScript,TestProduct_WorkerdWebAssembly,TestWorkerdAsyncHandler,TestWorkerdCleanupLeavesNoServer,TestWorkerdEnvironmentHandler,TestWorkerdEnvironmentPrivacy,TestWorkerdEnvironmentWasmMissingBinding,TestWorkerdEnvironmentWasmPairing,TestWorkerdJavaScriptCorpus_000,TestWorkerdJavaScriptCorpus_001,TestWorkerdJavaScriptCorpus_002,TestWorkerdJavaScriptCorpus_003,TestWorkerdJavaScriptCorpus_004,TestWorkerdJavaScriptCorpus_005,TestWorkerdJavaScriptCorpus_006,TestWorkerdJavaScriptCorpus_007,TestWorkerdRetriesAnOccupiedPort,TestWorkerdWebAssemblyCorpus_000,TestWorkerdWebAssemblyCorpus_001,TestWorkerdWebAssemblyCorpus_002,TestWorkerdWebAssemblyCorpus_003,TestWorkerdWebAssemblyCorpus_004,TestWorkerdWebAssemblyCorpus_005,TestWorkerdWebAssemblyCorpus_006,TestWorkerdWebAssemblyCorpus_007:98913330a10fef3cf264bac0dcedf94a5f5c3344d3eb037fecd39a3fc141c076",
+        "line": 22,
+        "condition": "os.Getenv(\"ADAMIC_WORKER_WORKERD\") != \"1\"",
+        "reads": [
+            "exec.LookPath(\"workerd\")",
+            "os.Getenv(\"ADAMIC_WORKER_WORKERD\")"
+        ],
+        "callers": [
+            "TestProduct_WorkerdAsync",
+            "TestProduct_WorkerdEnvironment",
+            "TestProduct_WorkerdEnvironmentWasm",
+            "TestProduct_WorkerdJavaScript",
+            "TestProduct_WorkerdWebAssembly",
+            "TestWorkerdAsyncHandler",
+            "TestWorkerdCleanupLeavesNoServer",
+            "TestWorkerdEnvironmentHandler",
+            "TestWorkerdEnvironmentPrivacy",
+            "TestWorkerdEnvironmentWasmMissingBinding",
+            "TestWorkerdEnvironmentWasmPairing",
+            "TestWorkerdJavaScriptCorpus_000",
+            "TestWorkerdJavaScriptCorpus_001",
+            "TestWorkerdJavaScriptCorpus_002",
+            "TestWorkerdJavaScriptCorpus_003",
+            "TestWorkerdJavaScriptCorpus_004",
+            "TestWorkerdJavaScriptCorpus_005",
+            "TestWorkerdJavaScriptCorpus_006",
+            "TestWorkerdJavaScriptCorpus_007",
+            "TestWorkerdRetriesAnOccupiedPort",
+            "TestWorkerdWebAssemblyCorpus_000",
+            "TestWorkerdWebAssemblyCorpus_001",
+            "TestWorkerdWebAssemblyCorpus_002",
+            "TestWorkerdWebAssemblyCorpus_003",
+            "TestWorkerdWebAssemblyCorpus_004",
+            "TestWorkerdWebAssemblyCorpus_005",
+            "TestWorkerdWebAssemblyCorpus_006",
+            "TestWorkerdWebAssemblyCorpus_007"
+        ],
+        "message": "\"set ADAMIC_WORKER_WORKERD=1 to run the workerd corpus; Workers maintainers run this lane by hand with go/setup/setup.sh --workerd\"",
+        "class": "opt-in-lane",
+        "provides": "The workerd lane: bash go/setup/setup.sh --workerd lays workerd 1.20261007.1, pinned by its sha256 (chg_7wv0p3cv), and ADAMIC_WORKER_WORKERD=1 runs the Workers JavaScript and WebAssembly corpus (600 cases each) under a real workerd on loopback. No gate sets it until a recipe does (#p9gbepn condition 4); Workers maintainers run it by hand. With the switch on and no workerd on the path it's t.Fatal, never a skip, so a lane that's off is never read as one that ran. TestWorkerdRefusesNonLoopbackAddresses isn't a caller and runs on every runner.",
+        "opt_in_off": [
+            "ADAMIC_WORKER_WORKERD"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_shim_test.go",
+        "test": "TestWASIShimAgreesWithNode",
+        "id": "TestWASIShimAgreesWithNode:01adf590dfb4d6d0d1ab0c887e7724905ac27af2f60ef5b900d00a0f2adc4dc9",
+        "line": 27,
+        "condition": "!fixture.lowers",
+        "reads": [
+            "os.Getenv(\"ADAMIC_GATE_UNCACHED\")",
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+            "os.Getenv(\"ADAMIC_SHIM_INVENTORY_ONLY\")",
+            "os.ReadFile(absolute)",
+            "os.ReadFile(file)",
+            "os.ReadFile(path)"
+        ],
+        "callers": [
+            "TestWASIShimAgreesWithNode"
+        ],
+        "message": "\"fixture does not lower\"",
+        "class": "not-applicable",
+        "provides": "The fixture is declared refused in the oracle's fixture table (lowers false): lowering refuses it by design, so it has nothing to emit. A refused fixture is not-applicable, never a missing input (@system_adamic's ruling, Oct 7).",
+        "opt_in_on": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/parser_stack_test.go",
+        "test": "TestParserStackGuardCost",
+        "id": "TestParserStackGuardCost:41e207d41edea2257b021bccb77bede24f03cf95e755bb1f4002eb4bd34b044f",
+        "line": 128,
+        "condition": "os.Getenv(\"ADAMIC_MEASURE_STACK_GUARD\") == \"\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_MEASURE_STACK_GUARD\")"
+        ],
+        "callers": [
+            "TestParserStackGuardCost"
+        ],
+        "message": "\"set ADAMIC_MEASURE_STACK_GUARD=1 for the local cost record\"",
+        "class": "measurement",
+        "provides": "Opt-in timing of the parser's stack guard, guarded against unguarded release builds over five go/tests/typescript/parser programs; does not replace correctness verification, which TestParserStackLegal, TestParserStackPathological, TestParserStackTinyLimit and TestParserStackGuardMutant's sanitized stack overflow carry.",
+        "opt_in_off": [
+            "ADAMIC_MEASURE_STACK_GUARD"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/library_node_stdout_istty_test.go",
+        "test": "TestStdoutIsTTYMatchesNodeOnPty",
+        "id": "TestStdoutIsTTYMatchesNodeOnPty:e8c0efce197f7a4affafdad64d64f8e0166cace16d21ec59cf3ef8fcaff8e836",
+        "line": 140,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_STDOUT_PTY\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_ORACLE_STDOUT_PTY\")",
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+            "os.ReadFile(destination.Name())",
+            "os.ReadFile(errorFile)"
+        ],
+        "callers": [
+            "TestStdoutIsTTYMatchesNodeOnPty"
+        ],
+        "message": "\"set ADAMIC_ORACLE_STDOUT_PTY=1 to run the stdout isTTY pty oracle (Platforms runs this lane by hand)\"",
+        "class": "opt-in-lane",
+        "provides": "The stdout isTTY pty oracle: with ADAMIC_ORACLE_STDOUT_PTY=1, TestStdoutIsTTYMatchesNodeOnPty runs the program's stdout on a pseudo-terminal and holds isTTY to Node's (#jk7tph7). Stock setup promises neither script(1) nor a usable /dev/ptmx, so no gate sets it; Platforms runs this lane by hand. The pipe, file and /dev/null cases beside it run on every runner.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_STDOUT_PTY"
+        ]
+    },
+    {
+        "file": "go/internal/host_configuration/configuration_test.go",
+        "test": "TestHostConfigurationReaderUsesDeclaredNode",
+        "id": "TestHostConfigurationReaderUsesDeclaredNode:9c85c927c7e68f925e8780987df1b8e25e54182ff9c0aa4e1ac1c6b454478207",
+        "line": 35,
+        "condition": "input := os.Getenv(\"ADAMIC_HOST_CONFIGURATION_PROBE\"); input != \"\" && why := Skip(1, row.Configuration); why != \"\"",
+        "reads": [
+            "exec.LookPath(\"node\")",
+            "os.Getenv(\"ADAMIC_HOST_CONFIGURATION_PROBE\")",
+            "os.ReadFile(\"testdata/status.json\")",
+            "os.ReadFile(input)"
+        ],
+        "callers": [
+            "TestHostConfigurationReaderUsesDeclaredNode"
+        ],
+        "message": "\"configuration reader row %d: the node step needs node-without-inspector; set ADAMIC_HOST_NODE_WITHOUT_INSPECTOR\"",
+        "class": "opt-in-lane",
+        "provides": "The node-without-inspector host configuration (#cn4yapb): with ADAMIC_HOST_NODE_WITHOUT_INSPECTOR naming a Node v24.19.0 built --without-inspector, which the configuration's probe holds to `v24.19.0 false`, a row declaring that configuration runs the configuration reader proof's Node run under it. Stock setup builds no such Node, so no gate sets it, and only that step skips: the row's native, stage0 and recorded-bytes comparisons run on every runner. An unknown configuration, bad metadata or a failed probe is a t.Fatal in hostconfiguration.Require, never a skip."
+    },
+    {
+        "file": "go/tests/oracle/host_status_test.go",
+        "test": "hostStatusFile",
+        "id": "TestHostConfigurationOracleReaders,TestHostStatusWASI_000,TestHostStatusWASI_001,TestHostStatusWASI_002,TestHostStatusWASI_003,TestHostStatusWASI_004,TestHostStatusWASI_005,TestHostStatusWASI_006,TestHostStatusWASI_007,TestHostStatusWASI_008,TestHostStatusWASI_009,TestHostStatusWASI_010,TestHostStatusWASI_011,TestHostStatusWASI_012,TestHostStatusWASI_013,TestHostStatusWASI_014,TestHostStatusWASI_015,TestHostStatusWASI_016,TestHostStatusWASI_017,TestHostStatusWASI_018,TestHostStatusWASI_019,TestHostStatusWASI_020,TestHostStatusWASI_021,TestHostStatusWASI_022,TestHostStatusWASI_023,TestHostStatusWASI_024,TestHostStatus_000,TestHostStatus_001,TestHostStatus_002,TestHostStatus_003,TestHostStatus_004,TestHostStatus_005,TestHostStatus_006,TestHostStatus_007,TestHostStatus_008,TestHostStatus_009,TestHostStatus_010,TestHostStatus_011,TestHostStatus_012,TestHostStatus_013,TestHostStatus_014,TestHostStatus_015,TestHostStatus_016,TestHostStatus_017,TestHostStatus_018,TestHostStatus_019,TestHostStatus_020,TestHostStatus_021,TestHostStatus_022,TestHostStatus_023,TestHostStatus_024,TestOracleHostStatusMutants:eeb8e4c096bd9a37e020f2cb9d47a5a824422d180b4f7f73dc82f55c007a49d5",
+        "line": 78,
+        "condition": "why := hostconfiguration.Skip(index+1, row.Configuration); why != \"\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+            "os.ReadFile(statusPath)"
+        ],
+        "callers": [
+            "TestHostConfigurationOracleReaders",
+            "TestHostStatusWASI_000",
+            "TestHostStatusWASI_001",
+            "TestHostStatusWASI_002",
+            "TestHostStatusWASI_003",
+            "TestHostStatusWASI_004",
+            "TestHostStatusWASI_005",
+            "TestHostStatusWASI_006",
+            "TestHostStatusWASI_007",
+            "TestHostStatusWASI_008",
+            "TestHostStatusWASI_009",
+            "TestHostStatusWASI_010",
+            "TestHostStatusWASI_011",
+            "TestHostStatusWASI_012",
+            "TestHostStatusWASI_013",
+            "TestHostStatusWASI_014",
+            "TestHostStatusWASI_015",
+            "TestHostStatusWASI_016",
+            "TestHostStatusWASI_017",
+            "TestHostStatusWASI_018",
+            "TestHostStatusWASI_019",
+            "TestHostStatusWASI_020",
+            "TestHostStatusWASI_021",
+            "TestHostStatusWASI_022",
+            "TestHostStatusWASI_023",
+            "TestHostStatusWASI_024",
+            "TestHostStatus_000",
+            "TestHostStatus_001",
+            "TestHostStatus_002",
+            "TestHostStatus_003",
+            "TestHostStatus_004",
+            "TestHostStatus_005",
+            "TestHostStatus_006",
+            "TestHostStatus_007",
+            "TestHostStatus_008",
+            "TestHostStatus_009",
+            "TestHostStatus_010",
+            "TestHostStatus_011",
+            "TestHostStatus_012",
+            "TestHostStatus_013",
+            "TestHostStatus_014",
+            "TestHostStatus_015",
+            "TestHostStatus_016",
+            "TestHostStatus_017",
+            "TestHostStatus_018",
+            "TestHostStatus_019",
+            "TestHostStatus_020",
+            "TestHostStatus_021",
+            "TestHostStatus_022",
+            "TestHostStatus_023",
+            "TestHostStatus_024",
+            "TestOracleHostStatusMutants"
+        ],
+        "message": "\"host status row %d: the node step needs node-without-inspector; set ADAMIC_HOST_NODE_WITHOUT_INSPECTOR\"",
+        "class": "opt-in-lane",
+        "provides": "The node-without-inspector host configuration (#cn4yapb): with ADAMIC_HOST_NODE_WITHOUT_INSPECTOR naming a Node v24.19.0 built --without-inspector, which the configuration's probe holds to `v24.19.0 false`, a row declaring that configuration runs the row's Node step under it. Stock setup builds no such Node, so no gate sets it, and only that step skips: the row's native, stage0 and recorded-bytes comparisons run on every runner. An unknown configuration, bad metadata or a failed probe is a t.Fatal in hostconfiguration.Require, never a skip."
+    },
+    {
+        "file": "go/tests/oracle/host_status_test.go",
+        "test": "hostStatusFile",
+        "id": "TestHostConfigurationOracleReaders,TestHostStatusWASI_000,TestHostStatusWASI_001,TestHostStatusWASI_002,TestHostStatusWASI_003,TestHostStatusWASI_004,TestHostStatusWASI_005,TestHostStatusWASI_006,TestHostStatusWASI_007,TestHostStatusWASI_008,TestHostStatusWASI_009,TestHostStatusWASI_010,TestHostStatusWASI_011,TestHostStatusWASI_012,TestHostStatusWASI_013,TestHostStatusWASI_014,TestHostStatusWASI_015,TestHostStatusWASI_016,TestHostStatusWASI_017,TestHostStatusWASI_018,TestHostStatusWASI_019,TestHostStatusWASI_020,TestHostStatusWASI_021,TestHostStatusWASI_022,TestHostStatusWASI_023,TestHostStatusWASI_024,TestHostStatus_000,TestHostStatus_001,TestHostStatus_002,TestHostStatus_003,TestHostStatus_004,TestHostStatus_005,TestHostStatus_006,TestHostStatus_007,TestHostStatus_008,TestHostStatus_009,TestHostStatus_010,TestHostStatus_011,TestHostStatus_012,TestHostStatus_013,TestHostStatus_014,TestHostStatus_015,TestHostStatus_016,TestHostStatus_017,TestHostStatus_018,TestHostStatus_019,TestHostStatus_020,TestHostStatus_021,TestHostStatus_022,TestHostStatus_023,TestHostStatus_024,TestOracleHostStatusMutants:3d55f12cbd604f52ad214945860d774ca602732a77f240a38d911132ddb0707a",
+        "line": 136,
+        "condition": "!(err != nil) && !wasiOnly && why := hostconfiguration.Skip(index+1, row.Configuration); why != \"\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+            "os.ReadFile(statusPath)"
+        ],
+        "callers": [
+            "TestHostConfigurationOracleReaders",
+            "TestHostStatusWASI_000",
+            "TestHostStatusWASI_001",
+            "TestHostStatusWASI_002",
+            "TestHostStatusWASI_003",
+            "TestHostStatusWASI_004",
+            "TestHostStatusWASI_005",
+            "TestHostStatusWASI_006",
+            "TestHostStatusWASI_007",
+            "TestHostStatusWASI_008",
+            "TestHostStatusWASI_009",
+            "TestHostStatusWASI_010",
+            "TestHostStatusWASI_011",
+            "TestHostStatusWASI_012",
+            "TestHostStatusWASI_013",
+            "TestHostStatusWASI_014",
+            "TestHostStatusWASI_015",
+            "TestHostStatusWASI_016",
+            "TestHostStatusWASI_017",
+            "TestHostStatusWASI_018",
+            "TestHostStatusWASI_019",
+            "TestHostStatusWASI_020",
+            "TestHostStatusWASI_021",
+            "TestHostStatusWASI_022",
+            "TestHostStatusWASI_023",
+            "TestHostStatusWASI_024",
+            "TestHostStatus_000",
+            "TestHostStatus_001",
+            "TestHostStatus_002",
+            "TestHostStatus_003",
+            "TestHostStatus_004",
+            "TestHostStatus_005",
+            "TestHostStatus_006",
+            "TestHostStatus_007",
+            "TestHostStatus_008",
+            "TestHostStatus_009",
+            "TestHostStatus_010",
+            "TestHostStatus_011",
+            "TestHostStatus_012",
+            "TestHostStatus_013",
+            "TestHostStatus_014",
+            "TestHostStatus_015",
+            "TestHostStatus_016",
+            "TestHostStatus_017",
+            "TestHostStatus_018",
+            "TestHostStatus_019",
+            "TestHostStatus_020",
+            "TestHostStatus_021",
+            "TestHostStatus_022",
+            "TestHostStatus_023",
+            "TestHostStatus_024",
+            "TestOracleHostStatusMutants"
+        ],
+        "message": "\"host status row %d: the javascript step needs node-without-inspector; set ADAMIC_HOST_NODE_WITHOUT_INSPECTOR\"",
+        "class": "opt-in-lane",
+        "provides": "The node-without-inspector host configuration (#cn4yapb): with ADAMIC_HOST_NODE_WITHOUT_INSPECTOR naming a Node v24.19.0 built --without-inspector, which the configuration's probe holds to `v24.19.0 false`, a row declaring that configuration runs the row's Node step under it. Stock setup builds no such Node, so no gate sets it, and only that step skips: the row's native, stage0 and recorded-bytes comparisons run on every runner. An unknown configuration, bad metadata or a failed probe is a t.Fatal in hostconfiguration.Require, never a skip."
+    },
+    {
+        "file": "go/tests/oracle/host_status_test.go",
+        "test": "hostStatusFile",
+        "id": "TestHostConfigurationOracleReaders,TestHostStatusWASI_000,TestHostStatusWASI_001,TestHostStatusWASI_002,TestHostStatusWASI_003,TestHostStatusWASI_004,TestHostStatusWASI_005,TestHostStatusWASI_006,TestHostStatusWASI_007,TestHostStatusWASI_008,TestHostStatusWASI_009,TestHostStatusWASI_010,TestHostStatusWASI_011,TestHostStatusWASI_012,TestHostStatusWASI_013,TestHostStatusWASI_014,TestHostStatusWASI_015,TestHostStatusWASI_016,TestHostStatusWASI_017,TestHostStatusWASI_018,TestHostStatusWASI_019,TestHostStatusWASI_020,TestHostStatusWASI_021,TestHostStatusWASI_022,TestHostStatusWASI_023,TestHostStatusWASI_024,TestHostStatus_000,TestHostStatus_001,TestHostStatus_002,TestHostStatus_003,TestHostStatus_004,TestHostStatus_005,TestHostStatus_006,TestHostStatus_007,TestHostStatus_008,TestHostStatus_009,TestHostStatus_010,TestHostStatus_011,TestHostStatus_012,TestHostStatus_013,TestHostStatus_014,TestHostStatus_015,TestHostStatus_016,TestHostStatus_017,TestHostStatus_018,TestHostStatus_019,TestHostStatus_020,TestHostStatus_021,TestHostStatus_022,TestHostStatus_023,TestHostStatus_024,TestOracleHostStatusMutants:ceebdf8a95ac7fc4985d1211b32006614d26ab57795ca94d9d7667c4bb1d0362",
+        "line": 160,
+        "condition": "!(err != nil) && wasiOnly && !(err := native.Build(code, wasm, native.Options{Target: \"wasm32-wasi\"}); err != nil) && why := hostconfiguration.Skip(index+1, row.Configuration); why != \"\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+            "os.ReadFile(statusPath)"
+        ],
+        "callers": [
+            "TestHostConfigurationOracleReaders",
+            "TestHostStatusWASI_000",
+            "TestHostStatusWASI_001",
+            "TestHostStatusWASI_002",
+            "TestHostStatusWASI_003",
+            "TestHostStatusWASI_004",
+            "TestHostStatusWASI_005",
+            "TestHostStatusWASI_006",
+            "TestHostStatusWASI_007",
+            "TestHostStatusWASI_008",
+            "TestHostStatusWASI_009",
+            "TestHostStatusWASI_010",
+            "TestHostStatusWASI_011",
+            "TestHostStatusWASI_012",
+            "TestHostStatusWASI_013",
+            "TestHostStatusWASI_014",
+            "TestHostStatusWASI_015",
+            "TestHostStatusWASI_016",
+            "TestHostStatusWASI_017",
+            "TestHostStatusWASI_018",
+            "TestHostStatusWASI_019",
+            "TestHostStatusWASI_020",
+            "TestHostStatusWASI_021",
+            "TestHostStatusWASI_022",
+            "TestHostStatusWASI_023",
+            "TestHostStatusWASI_024",
+            "TestHostStatus_000",
+            "TestHostStatus_001",
+            "TestHostStatus_002",
+            "TestHostStatus_003",
+            "TestHostStatus_004",
+            "TestHostStatus_005",
+            "TestHostStatus_006",
+            "TestHostStatus_007",
+            "TestHostStatus_008",
+            "TestHostStatus_009",
+            "TestHostStatus_010",
+            "TestHostStatus_011",
+            "TestHostStatus_012",
+            "TestHostStatus_013",
+            "TestHostStatus_014",
+            "TestHostStatus_015",
+            "TestHostStatus_016",
+            "TestHostStatus_017",
+            "TestHostStatus_018",
+            "TestHostStatus_019",
+            "TestHostStatus_020",
+            "TestHostStatus_021",
+            "TestHostStatus_022",
+            "TestHostStatus_023",
+            "TestHostStatus_024",
+            "TestOracleHostStatusMutants"
+        ],
+        "message": "\"host status row %d: the wasi step needs node-without-inspector; set ADAMIC_HOST_NODE_WITHOUT_INSPECTOR\"",
+        "class": "opt-in-lane",
+        "provides": "The node-without-inspector host configuration (#cn4yapb): with ADAMIC_HOST_NODE_WITHOUT_INSPECTOR naming a Node v24.19.0 built --without-inspector, which the configuration's probe holds to `v24.19.0 false`, a row declaring that configuration runs the row's Node step under it. Stock setup builds no such Node, so no gate sets it, and only that step skips: the row's native, stage0 and recorded-bytes comparisons run on every runner. An unknown configuration, bad metadata or a failed probe is a t.Fatal in hostconfiguration.Require, never a skip."
+    },
+    {
+        "file": "go/tests/oracle/node_process_host_fixture_test.go",
+        "test": "nodeProcessHostNewLine",
+        "id": "TestHostConfigurationOracleReaders,TestNodeProcessHostNewLine:69ed88b77d86c9df2b827f50fcb4bd0512060287e3ddda873b324578bc02bca7",
+        "line": 45,
+        "condition": "row.File == \"23_newLine.a\" && why := hostconfiguration.Skip(index+1, row.Configuration); why != \"\"",
+        "reads": [
+            "os.ReadFile(script)",
+            "os.ReadFile(statusPath)"
+        ],
+        "callers": [
+            "TestHostConfigurationOracleReaders",
+            "TestNodeProcessHostNewLine"
+        ],
+        "message": "\"node process host row %d: the node step needs node-without-inspector; set ADAMIC_HOST_NODE_WITHOUT_INSPECTOR\"",
+        "class": "opt-in-lane",
+        "provides": "The node-without-inspector host configuration (#cn4yapb): with ADAMIC_HOST_NODE_WITHOUT_INSPECTOR naming a Node v24.19.0 built --without-inspector, which the configuration's probe holds to `v24.19.0 false`, a row declaring that configuration runs the newLine row's Node step under it. Stock setup builds no such Node, so no gate sets it, and only that step skips: the row's native, stage0 and recorded-bytes comparisons run on every runner. An unknown configuration, bad metadata or a failed probe is a t.Fatal in hostconfiguration.Require, never a skip."
+    },
+    {
+        "file": "go/tests/oracle/node_process_host_fixture_test.go",
+        "test": "nodeProcessHostNewLine",
+        "id": "TestHostConfigurationOracleReaders,TestNodeProcessHostNewLine:beb81c2070d0f3168f0e3a50abd2565fdad513f99c3a9ffbf588a8f200ce3790",
+        "line": 82,
+        "condition": "why := hostconfiguration.Skip(rowNumber, configuration); why != \"\"",
+        "reads": [
+            "os.ReadFile(script)",
+            "os.ReadFile(statusPath)"
+        ],
+        "callers": [
+            "TestHostConfigurationOracleReaders",
+            "TestNodeProcessHostNewLine"
+        ],
+        "message": "\"node process host row %d: the javascript step needs node-without-inspector; set ADAMIC_HOST_NODE_WITHOUT_INSPECTOR\"",
+        "class": "opt-in-lane",
+        "provides": "The node-without-inspector host configuration (#cn4yapb): with ADAMIC_HOST_NODE_WITHOUT_INSPECTOR naming a Node v24.19.0 built --without-inspector, which the configuration's probe holds to `v24.19.0 false`, a row declaring that configuration runs the newLine row's Node step under it. Stock setup builds no such Node, so no gate sets it, and only that step skips: the row's native, stage0 and recorded-bytes comparisons run on every runner. An unknown configuration, bad metadata or a failed probe is a t.Fatal in hostconfiguration.Require, never a skip."
+    },
+    {
+        "file": "go/tests/typescript/fixtures/fixtures_test.go",
+        "test": "testFixtureDirectory",
+        "id": "TestFixturesAssertions,TestFixturesAssignmentProofs,TestFixturesCycles,TestFixturesEntries,TestFixturesEnums,TestFixturesHost,TestFixturesNamespaces,TestFixturesNestedFunctions,TestFixturesObjects,TestFixturesPredicates,TestFixturesReal,TestFixturesRecords,TestFixturesRunner,TestFixturesSelfCompareArrayFill,TestFixturesSelfCompareClosure,TestFixturesSelfCompareSweep,TestFixturesTaste:7a0454b7783d8f63c162bd5cb659c89064a83e16eb90b1c8b3d03ca8356b719a",
+        "line": 387,
+        "condition": "why := hostconfiguration.Skip(index+1, entry.Configuration); why != \"\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_TEST_SHARD\")",
+            "os.ReadFile(binary)",
+            "os.ReadFile(filepath.Join(directory, \"product-name\"))",
+            "os.ReadFile(path)",
+            "os.ReadFile(resultPath)",
+            "os.ReadFile(status)",
+            "os.Stat(status)"
+        ],
+        "callers": [
+            "TestFixturesAssertions",
+            "TestFixturesAssignmentProofs",
+            "TestFixturesCycles",
+            "TestFixturesEntries",
+            "TestFixturesEnums",
+            "TestFixturesHost",
+            "TestFixturesNamespaces",
+            "TestFixturesNestedFunctions",
+            "TestFixturesObjects",
+            "TestFixturesPredicates",
+            "TestFixturesReal",
+            "TestFixturesRecords",
+            "TestFixturesRunner",
+            "TestFixturesSelfCompareArrayFill",
+            "TestFixturesSelfCompareClosure",
+            "TestFixturesSelfCompareSweep",
+            "TestFixturesTaste"
+        ],
+        "message": "\"fixture row %d: the node step needs node-without-inspector; set ADAMIC_HOST_NODE_WITHOUT_INSPECTOR\"",
+        "class": "opt-in-lane",
+        "provides": "The node-without-inspector host configuration (#cn4yapb): with ADAMIC_HOST_NODE_WITHOUT_INSPECTOR naming a Node v24.19.0 built --without-inspector, which the configuration's probe holds to `v24.19.0 false`, a row declaring that configuration runs the fixture's Node re-derivation of its recorded bytes under it. Stock setup builds no such Node, so no gate sets it, and only that step skips: the row's native, stage0 and recorded-bytes comparisons run on every runner. An unknown configuration, bad metadata or a failed probe is a t.Fatal in hostconfiguration.Require, never a skip."
+    },
+    {
+        "file": "go/tests/typescript/fixtures/fixtures_test.go",
+        "test": "testFixtureDirectory",
+        "id": "TestFixturesAssertions,TestFixturesAssignmentProofs,TestFixturesCycles,TestFixturesEntries,TestFixturesEnums,TestFixturesHost,TestFixturesNamespaces,TestFixturesNestedFunctions,TestFixturesObjects,TestFixturesPredicates,TestFixturesReal,TestFixturesRecords,TestFixturesRunner,TestFixturesSelfCompareArrayFill,TestFixturesSelfCompareClosure,TestFixturesSelfCompareSweep,TestFixturesTaste:8f4e1d5fa6c71ba9f6b4dadb6b190e6278577d5d778ddbfb6972ab3ab13bf891",
+        "line": 463,
+        "condition": "actual.Outcome == \"Compiles\" && entry.Stage0.Outcome == \"CheckedStop\" && why := hostconfiguration.Skip(index+1, entry.Configuration); why != \"\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_TEST_SHARD\")",
+            "os.ReadFile(binary)",
+            "os.ReadFile(filepath.Join(directory, \"product-name\"))",
+            "os.ReadFile(path)",
+            "os.ReadFile(resultPath)",
+            "os.ReadFile(status)",
+            "os.Stat(status)"
+        ],
+        "callers": [
+            "TestFixturesAssertions",
+            "TestFixturesAssignmentProofs",
+            "TestFixturesCycles",
+            "TestFixturesEntries",
+            "TestFixturesEnums",
+            "TestFixturesHost",
+            "TestFixturesNamespaces",
+            "TestFixturesNestedFunctions",
+            "TestFixturesObjects",
+            "TestFixturesPredicates",
+            "TestFixturesReal",
+            "TestFixturesRecords",
+            "TestFixturesRunner",
+            "TestFixturesSelfCompareArrayFill",
+            "TestFixturesSelfCompareClosure",
+            "TestFixturesSelfCompareSweep",
+            "TestFixturesTaste"
+        ],
+        "message": "\"fixture row %d: the CheckedStop javascript check needs node-without-inspector; set ADAMIC_HOST_NODE_WITHOUT_INSPECTOR\"",
+        "class": "opt-in-lane",
+        "provides": "The node-without-inspector host configuration (#cn4yapb): with ADAMIC_HOST_NODE_WITHOUT_INSPECTOR naming a Node v24.19.0 built --without-inspector, which the configuration's probe holds to `v24.19.0 false`, a row declaring that configuration runs the fixture's Node re-derivation of its recorded bytes under it. Stock setup builds no such Node, so no gate sets it, and only that step skips: the row's native, stage0 and recorded-bytes comparisons run on every runner. An unknown configuration, bad metadata or a failed probe is a t.Fatal in hostconfiguration.Require, never a skip."
+    },
+    {
+        "file": "go/tests/oracle/inspector_unavailable_test.go",
+        "test": "TestInspectorUnavailableIsNodes",
+        "id": "TestInspectorUnavailableIsNodes:c7aa2998b40731f13142a9c10666ce2e4d11b0581472cd6560aaa63203cf5341",
+        "line": 17,
+        "condition": "why := hostconfiguration.Skip(1, configuration); why != \"\"",
+        "reads": [],
+        "callers": [
+            "TestInspectorUnavailableIsNodes"
+        ],
+        "message": "\"inspector measurement row %d: the CommonJS load needs node-without-inspector; set ADAMIC_HOST_NODE_WITHOUT_INSPECTOR\"",
+        "class": "opt-in-lane",
+        "provides": "The node-without-inspector host configuration (#cn4yapb): with ADAMIC_HOST_NODE_WITHOUT_INSPECTOR naming a Node v24.19.0 built --without-inspector, which the configuration's probe holds to `v24.19.0 false`, the inspector measurement row runs its CommonJS load of inspector, node:inspector and inspector/promises under it and holds each throw to the bytes the backends pin. Stock setup builds no such Node, so no gate sets it, and only this measurement skips: TestInspectorUnavailableBackends' Node, native and JavaScript comparisons run on every runner. An unknown configuration, bad metadata or a failed probe is a t.Fatal in hostconfiguration.Require, never a skip."
+    },
+    {
+        "file": "go/command/adamic_test262/regexp_shards_test.go",
+        "test": "regExpRunnerWASIShard",
+        "id": "TestRegExpRunnerMetadataWASI,TestRegExpRunnerUtilitiesWASI:921f92814260ee2f6589d0622ef62614cf832c199b7956ef8c8e68e17727ba2c",
+        "line": 71,
+        "condition": "wasitest.Require(t, runtimeproducts.OracleWASI): os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+            "os.Getenv(\"WASI_SYSROOT\")"
+        ],
+        "callers": [
+            "TestRegExpRunnerMetadataWASI",
+            "TestRegExpRunnerUtilitiesWASI"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1 and WASI_SYSROOT to run this wasm32-wasi test\"",
+        "class": "opt-in-lane",
+        "provides": "The wasm32 RegExp runner lane (#8me201p): the two tests read the wasm runtime archive TestProduct_RegExpRunnerWASI settles, and that product skips unless ADAMIC_ORACLE_WASI=1 (runtimeproducts' skipUnlessSet), so the tests skip by the same setting through wasitest.Require(t, runtimeproducts.OracleWASI) and never run where their archive wasn't built (J-0bbp97p: keys equal, the product skipped, the reader red). go/progress/block_report/run.sh exports ADAMIC_ORACLE_WASI=1 for products and tests alike, so Loom's block runs both; touched-packages-whole sets no WASI switch and reads them skipped. Opted in without WASI_SYSROOT, wasitest.Require fails the test, never skips it. The scanner reads _test.go files alone and can't see a skip inside wasitest, so this row is written by hand. Their native twins, TestRegExpRunnerMetadata and TestRegExpRunnerUtilities, run on every runner.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/command/adamic/exports_test.go",
+        "test": "TestWasiExports",
+        "id": "TestWasiExports:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 52,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+            "os.ReadFile(table)"
+        ],
+        "callers": [
+            "TestWasiExports"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification. The gate sets ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1 on every test run (go/command/steward/policy/run.py gateEnvironment), so this skip in a gate record is a lost input, never a lane the gate leaves off.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/command/adamic/request_test.go",
+        "test": "TestWasiRequest",
+        "id": "TestWasiRequest:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 131,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")"
+        ],
+        "callers": [
+            "TestWasiRequest"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/command/adamic/request_test.go",
+        "test": "TestWasiRequestThrows",
+        "id": "TestWasiRequestThrows:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 223,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")"
+        ],
+        "callers": [
+            "TestWasiRequestThrows"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/command/adamic/wasm_release_test.go",
+        "test": "TestWasiReleaseSections",
+        "id": "TestWasiReleaseSections:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 16,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+            "os.ReadFile(output)"
+        ],
+        "callers": [
+            "TestWasiReleaseSections"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification. The gate sets ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1 on every test run (go/command/steward/policy/run.py gateEnvironment), so this skip in a gate record is a lost input, never a lane the gate leaves off.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/compiler/native/wasm_service_test.go",
+        "test": "serviceOptedIn",
+        "id": "TestWasiService,TestWasiServiceCounted,TestWasiServiceMutantResponseByte,TestWasiServiceMutantRetainedObject,TestWasiServiceMutantShrunkCount,TestWasiServiceMutantUnicodeEscape,TestWasiServiceNativeAgrees_0,TestWasiServiceNativeAgrees_1,TestWasiServiceNativeAgrees_2,TestWasiServiceNativeAgrees_3,TestWasiServiceNativeAgrees_4,TestWasiServiceNativeAgrees_5,TestWasiServiceNativeAgrees_6,TestWasiServiceNativeAgrees_7:362f333fa4b72ea7c25a5bb02fd791f13e6995ff1db70c6bcd5e8b503ce3da89",
+        "line": 107,
+        "condition": "os.Getenv(\"ADAMIC_TEST_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_TEST_WASI\")",
+            "os.Getenv(\"WASI_SYSROOT\")"
+        ],
+        "callers": [
+            "TestWasiService",
+            "TestWasiServiceCounted",
+            "TestWasiServiceMutantResponseByte",
+            "TestWasiServiceMutantRetainedObject",
+            "TestWasiServiceMutantShrunkCount",
+            "TestWasiServiceMutantUnicodeEscape",
+            "TestWasiServiceNativeAgrees_0",
+            "TestWasiServiceNativeAgrees_1",
+            "TestWasiServiceNativeAgrees_2",
+            "TestWasiServiceNativeAgrees_3",
+            "TestWasiServiceNativeAgrees_4",
+            "TestWasiServiceNativeAgrees_5",
+            "TestWasiServiceNativeAgrees_6",
+            "TestWasiServiceNativeAgrees_7"
+        ],
+        "message": "\"set ADAMIC_TEST_WASI=1, source go/setup/setup.sh --wasi-sdk's environment, and use Node 24\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification. The gate sets ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1 on every test run (go/command/steward/policy/run.py gateEnvironment), so this skip in a gate record is a lost input, never a lane the gate leaves off.",
+        "opt_in_off": [
+            "ADAMIC_TEST_WASI"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/library_node_stdout_istty_test.go",
+        "test": "TestStdoutIsTtyMatchesNodeOnPty",
+        "id": "TestStdoutIsTtyMatchesNodeOnPty:e8c0efce197f7a4affafdad64d64f8e0166cace16d21ec59cf3ef8fcaff8e836",
+        "line": 170,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_STDOUT_PTY\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_NATIVE_SPLIT\")",
+            "os.Getenv(\"ADAMIC_ORACLE_STDOUT_PTY\")",
+            "os.Getenv(\"ADAMIC_PROGRAM_REGION\")",
+            "os.ReadFile(destination.Name())",
+            "os.ReadFile(errorFile)",
+            "os.ReadFile(filepath.Join(repository, path))"
+        ],
+        "callers": [
+            "TestStdoutIsTtyMatchesNodeOnPty"
+        ],
+        "message": "\"set ADAMIC_ORACLE_STDOUT_PTY=1 to run the stdout isTTY pty oracle (Platforms runs this lane by hand)\"",
+        "class": "opt-in-lane",
+        "provides": "The stdout isTTY pty oracle: with ADAMIC_ORACLE_STDOUT_PTY=1, TestStdoutIsTTYMatchesNodeOnPty runs the program's stdout on a pseudo-terminal and holds isTTY to Node's (#jk7tph7). Stock setup promises neither script(1) nor a usable /dev/ptmx, so no gate sets it; Platforms runs this lane by hand. The pipe, file and /dev/null cases beside it run on every runner.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_STDOUT_PTY"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_host_test.go",
+        "test": "wasiHostRuntimeRefusal",
+        "id": "TestWasiHostRuntimeRefusal_000,TestWasiHostRuntimeRefusal_001,TestWasiHostRuntimeRefusal_002,TestWasiHostRuntimeRefusal_003,TestWasiHostRuntimeRefusal_004,TestWasiHostRuntimeRefusal_005,TestWasiHostRuntimeRefusal_006,TestWasiHostRuntimeRefusal_007:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 48,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")"
+        ],
+        "callers": [
+            "TestWasiHostRuntimeRefusal_000",
+            "TestWasiHostRuntimeRefusal_001",
+            "TestWasiHostRuntimeRefusal_002",
+            "TestWasiHostRuntimeRefusal_003",
+            "TestWasiHostRuntimeRefusal_004",
+            "TestWasiHostRuntimeRefusal_005",
+            "TestWasiHostRuntimeRefusal_006",
+            "TestWasiHostRuntimeRefusal_007"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "bash go/setup/setup.sh --wasi-sdk provisions WASI SDK 27.0 and Node v24.19.0; source its env.sh and set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing gate switches or tools must fail verification.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_host_test.go",
+        "test": "wasiFileAgreesWithNode",
+        "id": "TestWasiFileAgreesWithNode_000,TestWasiFileAgreesWithNode_001,TestWasiFileAgreesWithNode_002,TestWasiFileAgreesWithNode_003,TestWasiFileAgreesWithNode_004,TestWasiFileAgreesWithNode_005,TestWasiFileAgreesWithNode_006:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 105,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "filepath.WalkDir(root, func(path string, entry os.DirEntry, pathError error) error {\n\tif pathError != nil {\n\t\tif entry != nil && entry.IsDir() {\n\t\t\treturn filepath.SkipDir\n\t\t}\n\t\treturn pathError\n\t}\n\trelative, relativePathError := filepath.Rel(root, path)\n\tif relativePathError != nil {\n\t\treturn relativePathError\n\t}\n\tinfo, infoError := entry.Info()\n\tif infoError != nil {\n\t\treturn infoError\n\t}\n\tif entry.Type()&os.ModeSymlink != 0 {\n\t\ttarget, readLinkError := os.Readlink(path)\n\t\tif readLinkError != nil {\n\t\t\treturn readLinkError\n\t\t}\n\t\tresult[relative] = \"link \" + target\n\t\treturn nil\n\t}\n\tif entry.IsDir() {\n\t\tresult[relative] = fmt.Sprintf(\"directory %v\", info.Mode().Perm())\n\t\treturn nil\n\t}\n\tdata, readError := os.ReadFile(path)\n\tif readError != nil {\n\t\treturn readError\n\t}\n\tresult[relative] = fmt.Sprintf(\"file %v %q\", info.Mode().Perm(), data)\n\treturn nil\n})",
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+            "os.ReadFile(path)"
+        ],
+        "callers": [
+            "TestWasiFileAgreesWithNode_000",
+            "TestWasiFileAgreesWithNode_001",
+            "TestWasiFileAgreesWithNode_002",
+            "TestWasiFileAgreesWithNode_003",
+            "TestWasiFileAgreesWithNode_004",
+            "TestWasiFileAgreesWithNode_005",
+            "TestWasiFileAgreesWithNode_006"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "bash go/setup/setup.sh --wasi-sdk provisions WASI SDK 27.0 and Node v24.19.0; source its env.sh and set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing gate switches or tools must fail verification.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_input_test.go",
+        "test": "runWasiInputShard",
+        "id": "TestWASIInputAgreesWithNode_000,TestWASIInputAgreesWithNode_001,TestWASIInputAgreesWithNode_002,TestWASIInputAgreesWithNode_003,TestWASIInputAgreesWithNode_004,TestWASIInputAgreesWithNode_005,TestWASIInputAgreesWithNode_006,TestWASIInputAgreesWithNode_007:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 137,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "filepath.WalkDir(directory, func(path string, entry os.DirEntry, pathError error) error {\n\tif pathError != nil {\n\n\t\tif entry != nil && entry.IsDir() {\n\t\t\treturn filepath.SkipDir\n\t\t}\n\t\treturn pathError\n\t}\n\trelative, relativePathError := filepath.Rel(directory, path)\n\tif relativePathError != nil {\n\t\treturn relativePathError\n\t}\n\tinformation, infoError := entry.Info()\n\tif infoError != nil {\n\t\treturn infoError\n\t}\n\tif entry.IsDir() {\n\t\tfound[relative] = fmt.Sprintf(\"directory %v\", information.Mode().Perm())\n\t\treturn nil\n\t}\n\tcontents, readError := os.ReadFile(path)\n\tif readError != nil {\n\t\treturn readError\n\t}\n\tfound[relative] = fmt.Sprintf(\"file %v %q\", information.Mode().Perm(), contents)\n\treturn nil\n})",
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+            "os.Getenv(familyProbeVariable)",
+            "os.ReadFile(path)"
+        ],
+        "callers": [
+            "TestWASIInputAgreesWithNode_000",
+            "TestWASIInputAgreesWithNode_001",
+            "TestWASIInputAgreesWithNode_002",
+            "TestWASIInputAgreesWithNode_003",
+            "TestWASIInputAgreesWithNode_004",
+            "TestWASIInputAgreesWithNode_005",
+            "TestWASIInputAgreesWithNode_006",
+            "TestWASIInputAgreesWithNode_007"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "bash go/setup/setup.sh --wasi-sdk provisions WASI SDK 27.0 and Node v24.19.0; source its env.sh and set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing gate switches or tools must fail verification.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_input_test.go",
+        "test": "TestWasiWalkBehaviorCatchesMutants",
+        "id": "TestWasiWalkBehaviorCatchesMutants:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 265,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+            "os.ReadFile(path)"
+        ],
+        "callers": [
+            "TestWasiWalkBehaviorCatchesMutants"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification. The gate sets ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1 on every test run (go/command/steward/policy/run.py gateEnvironment), so this skip in a gate record is a lost input, never a lane the gate leaves off.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_shim_test.go",
+        "test": "runWasiShimShard",
+        "id": "TestWASIShimAgreesWithNode_000,TestWASIShimAgreesWithNode_001,TestWASIShimAgreesWithNode_002,TestWASIShimAgreesWithNode_003,TestWASIShimAgreesWithNode_004,TestWASIShimAgreesWithNode_005,TestWASIShimAgreesWithNode_006,TestWASIShimAgreesWithNode_007,TestWASIShimAgreesWithNode_008,TestWASIShimAgreesWithNode_009,TestWASIShimAgreesWithNode_010,TestWASIShimAgreesWithNode_011,TestWASIShimAgreesWithNode_012,TestWASIShimAgreesWithNode_013,TestWASIShimAgreesWithNode_014,TestWASIShimAgreesWithNode_015,TestWASIShimAgreesWithNode_016,TestWASIShimAgreesWithNode_017,TestWASIShimAgreesWithNode_018,TestWASIShimAgreesWithNode_019,TestWASIShimAgreesWithNode_020,TestWASIShimAgreesWithNode_021,TestWASIShimAgreesWithNode_022,TestWASIShimAgreesWithNode_023,TestWASIShimAgreesWithNode_024,TestWASIShimAgreesWithNode_025,TestWASIShimAgreesWithNode_026,TestWASIShimAgreesWithNode_027,TestWASIShimAgreesWithNode_028,TestWASIShimAgreesWithNode_029,TestWASIShimAgreesWithNode_030,TestWASIShimAgreesWithNode_031,TestWASIShimAgreesWithNode_032,TestWASIShimAgreesWithNode_033,TestWASIShimAgreesWithNode_034,TestWASIShimAgreesWithNode_035,TestWASIShimAgreesWithNode_036,TestWASIShimAgreesWithNode_037,TestWASIShimAgreesWithNode_038,TestWASIShimAgreesWithNode_039,TestWASIShimAgreesWithNode_040,TestWASIShimAgreesWithNode_041,TestWASIShimAgreesWithNode_042,TestWASIShimAgreesWithNode_043,TestWASIShimAgreesWithNode_044,TestWASIShimAgreesWithNode_045,TestWASIShimAgreesWithNode_046,TestWASIShimAgreesWithNode_047,TestWASIShimAgreesWithNode_048,TestWASIShimAgreesWithNode_049,TestWASIShimAgreesWithNode_050,TestWASIShimAgreesWithNode_051,TestWASIShimAgreesWithNode_052,TestWASIShimAgreesWithNode_053,TestWASIShimAgreesWithNode_054,TestWASIShimAgreesWithNode_055,TestWASIShimAgreesWithNode_056,TestWASIShimAgreesWithNode_057,TestWASIShimAgreesWithNode_058,TestWASIShimAgreesWithNode_059,TestWASIShimAgreesWithNode_060,TestWASIShimAgreesWithNode_061,TestWASIShimAgreesWithNode_062,TestWASIShimAgreesWithNode_063,TestWASIShimAgreesWithNode_064,TestWASIShimAgreesWithNode_065,TestWASIShimAgreesWithNode_066,TestWASIShimAgreesWithNode_067,TestWASIShimAgreesWithNode_068,TestWASIShimAgreesWithNode_069,TestWASIShimAgreesWithNode_070,TestWASIShimAgreesWithNode_071,TestWASIShimAgreesWithNode_072,TestWASIShimAgreesWithNode_073,TestWASIShimAgreesWithNode_074,TestWASIShimAgreesWithNode_075,TestWASIShimAgreesWithNode_076,TestWASIShimAgreesWithNode_077,TestWASIShimAgreesWithNode_078,TestWASIShimAgreesWithNode_079,TestWASIShimAgreesWithNode_080,TestWASIShimAgreesWithNode_081,TestWASIShimAgreesWithNode_082,TestWASIShimAgreesWithNode_083,TestWASIShimAgreesWithNode_084,TestWASIShimAgreesWithNode_085,TestWASIShimAgreesWithNode_086,TestWASIShimAgreesWithNode_087,TestWASIShimAgreesWithNode_088,TestWASIShimAgreesWithNode_089,TestWASIShimAgreesWithNode_090,TestWASIShimAgreesWithNode_091,TestWASIShimAgreesWithNode_092,TestWASIShimAgreesWithNode_093,TestWASIShimAgreesWithNode_094,TestWASIShimAgreesWithNode_095,TestWASIShimAgreesWithNode_096,TestWASIShimAgreesWithNode_097,TestWASIShimAgreesWithNode_098,TestWASIShimAgreesWithNode_099,TestWASIShimAgreesWithNode_100,TestWASIShimAgreesWithNode_101,TestWASIShimAgreesWithNode_102,TestWASIShimAgreesWithNode_103,TestWASIShimAgreesWithNode_104,TestWASIShimAgreesWithNode_105,TestWASIShimAgreesWithNode_106,TestWASIShimAgreesWithNode_107,TestWASIShimAgreesWithNode_108,TestWASIShimAgreesWithNode_109,TestWASIShimAgreesWithNode_110,TestWASIShimAgreesWithNode_111,TestWASIShimAgreesWithNode_112,TestWASIShimAgreesWithNode_113,TestWASIShimAgreesWithNode_114,TestWASIShimAgreesWithNode_115,TestWASIShimAgreesWithNode_116,TestWASIShimAgreesWithNode_117,TestWASIShimAgreesWithNode_118,TestWASIShimAgreesWithNode_119,TestWASIShimAgreesWithNode_120,TestWASIShimAgreesWithNode_121,TestWASIShimAgreesWithNode_122,TestWASIShimAgreesWithNode_123,TestWASIShimAgreesWithNode_124,TestWASIShimAgreesWithNode_125,TestWASIShimAgreesWithNode_126,TestWASIShimAgreesWithNode_127,TestWASIShimAgreesWithNode_bitwise_sweep,TestWASIShimAgreesWithNode_normalize_coverage_limit:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 90,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_GATE_UNCACHED\")",
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+            "os.Getenv(\"ADAMIC_SHIM_INVENTORY_ONLY\")",
+            "os.Getenv(familyProbeVariable)",
+            "os.ReadFile(absolute)",
+            "os.ReadFile(file)",
+            "os.ReadFile(filepath.Join(cache.directory, key+\".json\"))",
+            "os.ReadFile(path)"
+        ],
+        "callers": [
+            "TestWASIShimAgreesWithNode_000",
+            "TestWASIShimAgreesWithNode_001",
+            "TestWASIShimAgreesWithNode_002",
+            "TestWASIShimAgreesWithNode_003",
+            "TestWASIShimAgreesWithNode_004",
+            "TestWASIShimAgreesWithNode_005",
+            "TestWASIShimAgreesWithNode_006",
+            "TestWASIShimAgreesWithNode_007",
+            "TestWASIShimAgreesWithNode_008",
+            "TestWASIShimAgreesWithNode_009",
+            "TestWASIShimAgreesWithNode_010",
+            "TestWASIShimAgreesWithNode_011",
+            "TestWASIShimAgreesWithNode_012",
+            "TestWASIShimAgreesWithNode_013",
+            "TestWASIShimAgreesWithNode_014",
+            "TestWASIShimAgreesWithNode_015",
+            "TestWASIShimAgreesWithNode_016",
+            "TestWASIShimAgreesWithNode_017",
+            "TestWASIShimAgreesWithNode_018",
+            "TestWASIShimAgreesWithNode_019",
+            "TestWASIShimAgreesWithNode_020",
+            "TestWASIShimAgreesWithNode_021",
+            "TestWASIShimAgreesWithNode_022",
+            "TestWASIShimAgreesWithNode_023",
+            "TestWASIShimAgreesWithNode_024",
+            "TestWASIShimAgreesWithNode_025",
+            "TestWASIShimAgreesWithNode_026",
+            "TestWASIShimAgreesWithNode_027",
+            "TestWASIShimAgreesWithNode_028",
+            "TestWASIShimAgreesWithNode_029",
+            "TestWASIShimAgreesWithNode_030",
+            "TestWASIShimAgreesWithNode_031",
+            "TestWASIShimAgreesWithNode_032",
+            "TestWASIShimAgreesWithNode_033",
+            "TestWASIShimAgreesWithNode_034",
+            "TestWASIShimAgreesWithNode_035",
+            "TestWASIShimAgreesWithNode_036",
+            "TestWASIShimAgreesWithNode_037",
+            "TestWASIShimAgreesWithNode_038",
+            "TestWASIShimAgreesWithNode_039",
+            "TestWASIShimAgreesWithNode_040",
+            "TestWASIShimAgreesWithNode_041",
+            "TestWASIShimAgreesWithNode_042",
+            "TestWASIShimAgreesWithNode_043",
+            "TestWASIShimAgreesWithNode_044",
+            "TestWASIShimAgreesWithNode_045",
+            "TestWASIShimAgreesWithNode_046",
+            "TestWASIShimAgreesWithNode_047",
+            "TestWASIShimAgreesWithNode_048",
+            "TestWASIShimAgreesWithNode_049",
+            "TestWASIShimAgreesWithNode_050",
+            "TestWASIShimAgreesWithNode_051",
+            "TestWASIShimAgreesWithNode_052",
+            "TestWASIShimAgreesWithNode_053",
+            "TestWASIShimAgreesWithNode_054",
+            "TestWASIShimAgreesWithNode_055",
+            "TestWASIShimAgreesWithNode_056",
+            "TestWASIShimAgreesWithNode_057",
+            "TestWASIShimAgreesWithNode_058",
+            "TestWASIShimAgreesWithNode_059",
+            "TestWASIShimAgreesWithNode_060",
+            "TestWASIShimAgreesWithNode_061",
+            "TestWASIShimAgreesWithNode_062",
+            "TestWASIShimAgreesWithNode_063",
+            "TestWASIShimAgreesWithNode_064",
+            "TestWASIShimAgreesWithNode_065",
+            "TestWASIShimAgreesWithNode_066",
+            "TestWASIShimAgreesWithNode_067",
+            "TestWASIShimAgreesWithNode_068",
+            "TestWASIShimAgreesWithNode_069",
+            "TestWASIShimAgreesWithNode_070",
+            "TestWASIShimAgreesWithNode_071",
+            "TestWASIShimAgreesWithNode_072",
+            "TestWASIShimAgreesWithNode_073",
+            "TestWASIShimAgreesWithNode_074",
+            "TestWASIShimAgreesWithNode_075",
+            "TestWASIShimAgreesWithNode_076",
+            "TestWASIShimAgreesWithNode_077",
+            "TestWASIShimAgreesWithNode_078",
+            "TestWASIShimAgreesWithNode_079",
+            "TestWASIShimAgreesWithNode_080",
+            "TestWASIShimAgreesWithNode_081",
+            "TestWASIShimAgreesWithNode_082",
+            "TestWASIShimAgreesWithNode_083",
+            "TestWASIShimAgreesWithNode_084",
+            "TestWASIShimAgreesWithNode_085",
+            "TestWASIShimAgreesWithNode_086",
+            "TestWASIShimAgreesWithNode_087",
+            "TestWASIShimAgreesWithNode_088",
+            "TestWASIShimAgreesWithNode_089",
+            "TestWASIShimAgreesWithNode_090",
+            "TestWASIShimAgreesWithNode_091",
+            "TestWASIShimAgreesWithNode_092",
+            "TestWASIShimAgreesWithNode_093",
+            "TestWASIShimAgreesWithNode_094",
+            "TestWASIShimAgreesWithNode_095",
+            "TestWASIShimAgreesWithNode_096",
+            "TestWASIShimAgreesWithNode_097",
+            "TestWASIShimAgreesWithNode_098",
+            "TestWASIShimAgreesWithNode_099",
+            "TestWASIShimAgreesWithNode_100",
+            "TestWASIShimAgreesWithNode_101",
+            "TestWASIShimAgreesWithNode_102",
+            "TestWASIShimAgreesWithNode_103",
+            "TestWASIShimAgreesWithNode_104",
+            "TestWASIShimAgreesWithNode_105",
+            "TestWASIShimAgreesWithNode_106",
+            "TestWASIShimAgreesWithNode_107",
+            "TestWASIShimAgreesWithNode_108",
+            "TestWASIShimAgreesWithNode_109",
+            "TestWASIShimAgreesWithNode_110",
+            "TestWASIShimAgreesWithNode_111",
+            "TestWASIShimAgreesWithNode_112",
+            "TestWASIShimAgreesWithNode_113",
+            "TestWASIShimAgreesWithNode_114",
+            "TestWASIShimAgreesWithNode_115",
+            "TestWASIShimAgreesWithNode_116",
+            "TestWASIShimAgreesWithNode_117",
+            "TestWASIShimAgreesWithNode_118",
+            "TestWASIShimAgreesWithNode_119",
+            "TestWASIShimAgreesWithNode_120",
+            "TestWASIShimAgreesWithNode_121",
+            "TestWASIShimAgreesWithNode_122",
+            "TestWASIShimAgreesWithNode_123",
+            "TestWASIShimAgreesWithNode_124",
+            "TestWASIShimAgreesWithNode_125",
+            "TestWASIShimAgreesWithNode_126",
+            "TestWASIShimAgreesWithNode_127",
+            "TestWASIShimAgreesWithNode_bitwise_sweep",
+            "TestWASIShimAgreesWithNode_normalize_coverage_limit"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification. The gate sets ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1 on every test run (go/command/steward/policy/run.py gateEnvironment), so this skip in a gate record is a lost input, never a lane the gate leaves off.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_shim_test.go",
+        "test": "TestWasiShimCheckedWitnessControl",
+        "id": "TestWasiShimCheckedWitnessControl:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 277,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_GATE_UNCACHED\")",
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+            "os.ReadFile(absolute)",
+            "os.ReadFile(file)",
+            "os.ReadFile(filepath.Join(cache.directory, key+\".json\"))",
+            "os.ReadFile(path)"
+        ],
+        "callers": [
+            "TestWasiShimCheckedWitnessControl"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification. The gate sets ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1 on every test run (go/command/steward/policy/run.py gateEnvironment), so this skip in a gate record is a lost input, never a lane the gate leaves off.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_shim_test.go",
+        "test": "TestWasiShimContractsAndMutants",
+        "id": "TestWasiShimContractsAndMutants:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 329,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+            "os.ReadFile(filepath.Join(repository, \"go/compiler/native/wasm/shim.mjs\"))"
+        ],
+        "callers": [
+            "TestWasiShimContractsAndMutants"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification. The gate sets ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1 on every test run (go/command/steward/policy/run.py gateEnvironment), so this skip in a gate record is a lost input, never a lane the gate leaves off.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_shim_test.go",
+        "test": "TestWasiShimRequest",
+        "id": "TestWasiShimRequest:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 430,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")"
+        ],
+        "callers": [
+            "TestWasiShimRequest"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification. The gate sets ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1 on every test run (go/command/steward/policy/run.py gateEnvironment), so this skip in a gate record is a lost input, never a lane the gate leaves off.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_test.go",
+        "test": "runWasiFixtures",
+        "id": "TestFunctionBindWasi,TestMethodBindWasi,TestWASIAgreesWithNode_000,TestWASIAgreesWithNode_001,TestWASIAgreesWithNode_002,TestWASIAgreesWithNode_003,TestWASIAgreesWithNode_004,TestWASIAgreesWithNode_005,TestWASIAgreesWithNode_006,TestWASIAgreesWithNode_007,TestWASIAgreesWithNode_008,TestWASIAgreesWithNode_009,TestWASIAgreesWithNode_010,TestWASIAgreesWithNode_011,TestWASIAgreesWithNode_012,TestWASIAgreesWithNode_013,TestWASIAgreesWithNode_014,TestWASIAgreesWithNode_015,TestWASIAgreesWithNode_016,TestWASIAgreesWithNode_017,TestWASIAgreesWithNode_018,TestWASIAgreesWithNode_019,TestWASIAgreesWithNode_020,TestWASIAgreesWithNode_021,TestWASIAgreesWithNode_022,TestWASIAgreesWithNode_023,TestWASIAgreesWithNode_024,TestWASIAgreesWithNode_025,TestWASIAgreesWithNode_026,TestWASIAgreesWithNode_027,TestWASIAgreesWithNode_028,TestWASIAgreesWithNode_029,TestWASIAgreesWithNode_030,TestWASIAgreesWithNode_031,TestWASIAgreesWithNode_032,TestWASIAgreesWithNode_033,TestWASIAgreesWithNode_034,TestWASIAgreesWithNode_035,TestWASIAgreesWithNode_036,TestWASIAgreesWithNode_037,TestWASIAgreesWithNode_038,TestWASIAgreesWithNode_039,TestWASIAgreesWithNode_040,TestWASIAgreesWithNode_041,TestWASIAgreesWithNode_042,TestWASIAgreesWithNode_043,TestWASIAgreesWithNode_044,TestWASIAgreesWithNode_045,TestWASIAgreesWithNode_046,TestWASIAgreesWithNode_047,TestWASIAgreesWithNode_048,TestWASIAgreesWithNode_049,TestWASIAgreesWithNode_050,TestWASIAgreesWithNode_051,TestWASIAgreesWithNode_052,TestWASIAgreesWithNode_053,TestWASIAgreesWithNode_054,TestWASIAgreesWithNode_055,TestWASIAgreesWithNode_056,TestWASIAgreesWithNode_057,TestWASIAgreesWithNode_058,TestWASIAgreesWithNode_059,TestWASIAgreesWithNode_060,TestWASIAgreesWithNode_061,TestWASIAgreesWithNode_062,TestWASIAgreesWithNode_063,TestWASIAgreesWithNode_064,TestWASIAgreesWithNode_065,TestWASIAgreesWithNode_066,TestWASIAgreesWithNode_067,TestWASIAgreesWithNode_068,TestWASIAgreesWithNode_069,TestWASIAgreesWithNode_070,TestWASIAgreesWithNode_071,TestWASIAgreesWithNode_072,TestWASIAgreesWithNode_073,TestWASIAgreesWithNode_074,TestWASIAgreesWithNode_075,TestWASIAgreesWithNode_076,TestWASIAgreesWithNode_077,TestWASIAgreesWithNode_078,TestWASIAgreesWithNode_079,TestWASIAgreesWithNode_080,TestWASIAgreesWithNode_081,TestWASIAgreesWithNode_082,TestWASIAgreesWithNode_083,TestWASIAgreesWithNode_084,TestWASIAgreesWithNode_085,TestWASIAgreesWithNode_086,TestWASIAgreesWithNode_087,TestWASIAgreesWithNode_088,TestWASIAgreesWithNode_089,TestWASIAgreesWithNode_090,TestWASIAgreesWithNode_091,TestWASIAgreesWithNode_092,TestWASIAgreesWithNode_093,TestWASIAgreesWithNode_094,TestWASIAgreesWithNode_095,TestWASIAgreesWithNode_096,TestWASIAgreesWithNode_097,TestWASIAgreesWithNode_098,TestWASIAgreesWithNode_099,TestWASIAgreesWithNode_100,TestWASIAgreesWithNode_101,TestWASIAgreesWithNode_102,TestWASIAgreesWithNode_103,TestWASIAgreesWithNode_104,TestWASIAgreesWithNode_105,TestWASIAgreesWithNode_106,TestWASIAgreesWithNode_107,TestWASIAgreesWithNode_108,TestWASIAgreesWithNode_109,TestWASIAgreesWithNode_110,TestWASIAgreesWithNode_111,TestWASIAgreesWithNode_112,TestWASIAgreesWithNode_113,TestWASIAgreesWithNode_114,TestWASIAgreesWithNode_115,TestWASIAgreesWithNode_116,TestWASIAgreesWithNode_117,TestWASIAgreesWithNode_118,TestWASIAgreesWithNode_119,TestWASIAgreesWithNode_120,TestWASIAgreesWithNode_121,TestWASIAgreesWithNode_122,TestWASIAgreesWithNode_123,TestWASIAgreesWithNode_124,TestWASIAgreesWithNode_125,TestWASIAgreesWithNode_126,TestWASIAgreesWithNode_127,TestWASIAgreesWithNode_array,TestWASIAgreesWithNode_async_catch_return,TestWASIAgreesWithNode_async_catches,TestWASIAgreesWithNode_async_closures,TestWASIAgreesWithNode_async_conditions,TestWASIAgreesWithNode_async_control,TestWASIAgreesWithNode_async_counts_captured,TestWASIAgreesWithNode_async_counts_expression_write,TestWASIAgreesWithNode_async_counts_parameter,TestWASIAgreesWithNode_async_counts_payload,TestWASIAgreesWithNode_async_counts_reassigned,TestWASIAgreesWithNode_async_counts_root_error,TestWASIAgreesWithNode_async_counts_stable,TestWASIAgreesWithNode_async_counts_thrown,TestWASIAgreesWithNode_async_coverage_discard,TestWASIAgreesWithNode_async_coverage_parameters,TestWASIAgreesWithNode_async_coverage_reject_eager,TestWASIAgreesWithNode_async_coverage_reject_empty,TestWASIAgreesWithNode_async_coverage_reject_nested,TestWASIAgreesWithNode_async_coverage_typeof,TestWASIAgreesWithNode_async_coverage_unions,TestWASIAgreesWithNode_async_coverage_values,TestWASIAgreesWithNode_async_escaped_capture,TestWASIAgreesWithNode_async_finally_break,TestWASIAgreesWithNode_async_finally_completion,TestWASIAgreesWithNode_async_finally_continue,TestWASIAgreesWithNode_async_finally_return,TestWASIAgreesWithNode_async_finally_snapshot,TestWASIAgreesWithNode_async_finally_throw,TestWASIAgreesWithNode_async_finally_void_return,TestWASIAgreesWithNode_async_for_of_body,TestWASIAgreesWithNode_async_for_of_body_cells,TestWASIAgreesWithNode_async_for_of_break_cells,TestWASIAgreesWithNode_async_for_of_capture,TestWASIAgreesWithNode_async_for_of_cells,TestWASIAgreesWithNode_async_for_of_collections_mutation,TestWASIAgreesWithNode_async_for_of_map,TestWASIAgreesWithNode_async_for_of_mutation,TestWASIAgreesWithNode_async_for_of_return,TestWASIAgreesWithNode_async_for_of_string,TestWASIAgreesWithNode_async_for_of_string_admission,TestWASIAgreesWithNode_async_frame_capture_safe,TestWASIAgreesWithNode_async_fresh_holder,TestWASIAgreesWithNode_async_gap_catch_admission,TestWASIAgreesWithNode_async_gap_finally_admission,TestWASIAgreesWithNode_async_gap_finally_return_admission,TestWASIAgreesWithNode_async_gap_label_admission,TestWASIAgreesWithNode_async_iterable_map_boolean_function,TestWASIAgreesWithNode_async_iterable_map_break_function,TestWASIAgreesWithNode_async_iterable_map_break_module,TestWASIAgreesWithNode_async_iterable_map_clear_function,TestWASIAgreesWithNode_async_iterable_map_clear_module,TestWASIAgreesWithNode_async_iterable_map_entries_function,TestWASIAgreesWithNode_async_iterable_map_entries_module,TestWASIAgreesWithNode_async_iterable_map_keys_function,TestWASIAgreesWithNode_async_iterable_map_keys_module,TestWASIAgreesWithNode_async_iterable_map_readd_function,TestWASIAgreesWithNode_async_iterable_map_readd_module,TestWASIAgreesWithNode_async_iterable_map_rehash_function,TestWASIAgreesWithNode_async_iterable_map_rehash_module,TestWASIAgreesWithNode_async_iterable_map_return_function,TestWASIAgreesWithNode_async_iterable_map_return_module,TestWASIAgreesWithNode_async_iterable_map_values_function,TestWASIAgreesWithNode_async_iterable_map_values_module,TestWASIAgreesWithNode_async_iterable_nested_maps_function,TestWASIAgreesWithNode_async_iterable_nested_maps_module,TestWASIAgreesWithNode_async_iterable_set_boolean_function,TestWASIAgreesWithNode_async_iterable_set_entries_function,TestWASIAgreesWithNode_async_iterable_set_entries_module,TestWASIAgreesWithNode_async_iterable_set_return_function,TestWASIAgreesWithNode_async_iterable_set_return_module,TestWASIAgreesWithNode_async_iterable_set_values_function,TestWASIAgreesWithNode_async_iterable_set_values_module,TestWASIAgreesWithNode_async_iterable_string_ascii_function,TestWASIAgreesWithNode_async_iterable_string_ascii_module,TestWASIAgreesWithNode_async_iterable_string_break_function,TestWASIAgreesWithNode_async_iterable_string_break_module,TestWASIAgreesWithNode_async_iterable_string_emoji_function,TestWASIAgreesWithNode_async_iterable_string_emoji_module,TestWASIAgreesWithNode_async_iterable_string_surrogates_function,TestWASIAgreesWithNode_async_iterable_string_surrogates_module,TestWASIAgreesWithNode_async_iterables_cells_labels,TestWASIAgreesWithNode_async_labels,TestWASIAgreesWithNode_async_labels_block_finally,TestWASIAgreesWithNode_async_labels_finally,TestWASIAgreesWithNode_async_live_values,TestWASIAgreesWithNode_async_loop_body_capture,TestWASIAgreesWithNode_async_loop_cells,TestWASIAgreesWithNode_async_methods,TestWASIAgreesWithNode_async_mutation,TestWASIAgreesWithNode_async_nested,TestWASIAgreesWithNode_async_operand_order,TestWASIAgreesWithNode_async_plain,TestWASIAgreesWithNode_async_promise_expression,TestWASIAgreesWithNode_async_receiver,TestWASIAgreesWithNode_async_refuse_arrow_thenable,TestWASIAgreesWithNode_async_refuse_frame_capture_cycle,TestWASIAgreesWithNode_async_refuse_return_thenable,TestWASIAgreesWithNode_async_refuse_user_iterator_function,TestWASIAgreesWithNode_async_refuse_user_iterator_module,TestWASIAgreesWithNode_async_snapshots,TestWASIAgreesWithNode_async_switch_body,TestWASIAgreesWithNode_async_three,TestWASIAgreesWithNode_async_throw,TestWASIAgreesWithNode_async_top_catch_after_await,TestWASIAgreesWithNode_async_top_catch_binding,TestWASIAgreesWithNode_async_top_loop,TestWASIAgreesWithNode_async_typeof,TestWASIAgreesWithNode_async_void_value,TestWASIAgreesWithNode_bitwise_sweep,TestWASIAgreesWithNode_counters_shapes,TestWASIAgreesWithNode_counters_square_jump,TestWASIAgreesWithNode_flat,TestWASIAgreesWithNode_label_block_break_async,TestWASIAgreesWithNode_label_block_break_sync,TestWASIAgreesWithNode_label_block_continue_async,TestWASIAgreesWithNode_label_block_continue_sync,TestWASIAgreesWithNode_label_block_edges,TestWASIAgreesWithNode_label_block_outer_continue_async,TestWASIAgreesWithNode_label_block_outer_continue_sync,TestWASIAgreesWithNode_label_block_switch_break_async,TestWASIAgreesWithNode_label_block_switch_break_sync,TestWASIAgreesWithNode_little_streams,TestWASIAgreesWithNode_lots_streams,TestWASIAgreesWithNode_normalize_coverage_limit,TestWASIAgreesWithNode_panic_edges,TestWASIAgreesWithNode_read_after_print,TestWASIAgreesWithNode_release_fast_graph,TestWASIAgreesWithNode_release_fast_shared,TestWASIAgreesWithNode_reuse_handover_fresh,TestWASIAgreesWithNode_slab_sizes,TestWASIAgreesWithNode_stderr_only,TestWASIAgreesWithNode_typed_arrays_integer,TestWASIAgreesWithNode_typed_arrays_integer_stop,TestWASIAgreesWithNode_typed_arrays_sort_float64array,TestWASIAgreesWithNode_typed_arrays_sort_int32array,TestWASIAgreesWithNode_typed_arrays_sort_uint16array,TestWASIAgreesWithNode_typed_arrays_sort_uint8array:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 58,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_GATE_UNCACHED\")",
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+            "os.ReadFile(absolute)",
+            "os.ReadFile(file)",
+            "os.ReadFile(filepath.Join(cache.directory, key+\".json\"))",
+            "os.ReadFile(path)",
+            "os.ReadFile(stderr.Name())"
+        ],
+        "callers": [
+            "TestFunctionBindWasi",
+            "TestMethodBindWasi",
+            "TestWASIAgreesWithNode_000",
+            "TestWASIAgreesWithNode_001",
+            "TestWASIAgreesWithNode_002",
+            "TestWASIAgreesWithNode_003",
+            "TestWASIAgreesWithNode_004",
+            "TestWASIAgreesWithNode_005",
+            "TestWASIAgreesWithNode_006",
+            "TestWASIAgreesWithNode_007",
+            "TestWASIAgreesWithNode_008",
+            "TestWASIAgreesWithNode_009",
+            "TestWASIAgreesWithNode_010",
+            "TestWASIAgreesWithNode_011",
+            "TestWASIAgreesWithNode_012",
+            "TestWASIAgreesWithNode_013",
+            "TestWASIAgreesWithNode_014",
+            "TestWASIAgreesWithNode_015",
+            "TestWASIAgreesWithNode_016",
+            "TestWASIAgreesWithNode_017",
+            "TestWASIAgreesWithNode_018",
+            "TestWASIAgreesWithNode_019",
+            "TestWASIAgreesWithNode_020",
+            "TestWASIAgreesWithNode_021",
+            "TestWASIAgreesWithNode_022",
+            "TestWASIAgreesWithNode_023",
+            "TestWASIAgreesWithNode_024",
+            "TestWASIAgreesWithNode_025",
+            "TestWASIAgreesWithNode_026",
+            "TestWASIAgreesWithNode_027",
+            "TestWASIAgreesWithNode_028",
+            "TestWASIAgreesWithNode_029",
+            "TestWASIAgreesWithNode_030",
+            "TestWASIAgreesWithNode_031",
+            "TestWASIAgreesWithNode_032",
+            "TestWASIAgreesWithNode_033",
+            "TestWASIAgreesWithNode_034",
+            "TestWASIAgreesWithNode_035",
+            "TestWASIAgreesWithNode_036",
+            "TestWASIAgreesWithNode_037",
+            "TestWASIAgreesWithNode_038",
+            "TestWASIAgreesWithNode_039",
+            "TestWASIAgreesWithNode_040",
+            "TestWASIAgreesWithNode_041",
+            "TestWASIAgreesWithNode_042",
+            "TestWASIAgreesWithNode_043",
+            "TestWASIAgreesWithNode_044",
+            "TestWASIAgreesWithNode_045",
+            "TestWASIAgreesWithNode_046",
+            "TestWASIAgreesWithNode_047",
+            "TestWASIAgreesWithNode_048",
+            "TestWASIAgreesWithNode_049",
+            "TestWASIAgreesWithNode_050",
+            "TestWASIAgreesWithNode_051",
+            "TestWASIAgreesWithNode_052",
+            "TestWASIAgreesWithNode_053",
+            "TestWASIAgreesWithNode_054",
+            "TestWASIAgreesWithNode_055",
+            "TestWASIAgreesWithNode_056",
+            "TestWASIAgreesWithNode_057",
+            "TestWASIAgreesWithNode_058",
+            "TestWASIAgreesWithNode_059",
+            "TestWASIAgreesWithNode_060",
+            "TestWASIAgreesWithNode_061",
+            "TestWASIAgreesWithNode_062",
+            "TestWASIAgreesWithNode_063",
+            "TestWASIAgreesWithNode_064",
+            "TestWASIAgreesWithNode_065",
+            "TestWASIAgreesWithNode_066",
+            "TestWASIAgreesWithNode_067",
+            "TestWASIAgreesWithNode_068",
+            "TestWASIAgreesWithNode_069",
+            "TestWASIAgreesWithNode_070",
+            "TestWASIAgreesWithNode_071",
+            "TestWASIAgreesWithNode_072",
+            "TestWASIAgreesWithNode_073",
+            "TestWASIAgreesWithNode_074",
+            "TestWASIAgreesWithNode_075",
+            "TestWASIAgreesWithNode_076",
+            "TestWASIAgreesWithNode_077",
+            "TestWASIAgreesWithNode_078",
+            "TestWASIAgreesWithNode_079",
+            "TestWASIAgreesWithNode_080",
+            "TestWASIAgreesWithNode_081",
+            "TestWASIAgreesWithNode_082",
+            "TestWASIAgreesWithNode_083",
+            "TestWASIAgreesWithNode_084",
+            "TestWASIAgreesWithNode_085",
+            "TestWASIAgreesWithNode_086",
+            "TestWASIAgreesWithNode_087",
+            "TestWASIAgreesWithNode_088",
+            "TestWASIAgreesWithNode_089",
+            "TestWASIAgreesWithNode_090",
+            "TestWASIAgreesWithNode_091",
+            "TestWASIAgreesWithNode_092",
+            "TestWASIAgreesWithNode_093",
+            "TestWASIAgreesWithNode_094",
+            "TestWASIAgreesWithNode_095",
+            "TestWASIAgreesWithNode_096",
+            "TestWASIAgreesWithNode_097",
+            "TestWASIAgreesWithNode_098",
+            "TestWASIAgreesWithNode_099",
+            "TestWASIAgreesWithNode_100",
+            "TestWASIAgreesWithNode_101",
+            "TestWASIAgreesWithNode_102",
+            "TestWASIAgreesWithNode_103",
+            "TestWASIAgreesWithNode_104",
+            "TestWASIAgreesWithNode_105",
+            "TestWASIAgreesWithNode_106",
+            "TestWASIAgreesWithNode_107",
+            "TestWASIAgreesWithNode_108",
+            "TestWASIAgreesWithNode_109",
+            "TestWASIAgreesWithNode_110",
+            "TestWASIAgreesWithNode_111",
+            "TestWASIAgreesWithNode_112",
+            "TestWASIAgreesWithNode_113",
+            "TestWASIAgreesWithNode_114",
+            "TestWASIAgreesWithNode_115",
+            "TestWASIAgreesWithNode_116",
+            "TestWASIAgreesWithNode_117",
+            "TestWASIAgreesWithNode_118",
+            "TestWASIAgreesWithNode_119",
+            "TestWASIAgreesWithNode_120",
+            "TestWASIAgreesWithNode_121",
+            "TestWASIAgreesWithNode_122",
+            "TestWASIAgreesWithNode_123",
+            "TestWASIAgreesWithNode_124",
+            "TestWASIAgreesWithNode_125",
+            "TestWASIAgreesWithNode_126",
+            "TestWASIAgreesWithNode_127",
+            "TestWASIAgreesWithNode_array",
+            "TestWASIAgreesWithNode_async_catch_return",
+            "TestWASIAgreesWithNode_async_catches",
+            "TestWASIAgreesWithNode_async_closures",
+            "TestWASIAgreesWithNode_async_conditions",
+            "TestWASIAgreesWithNode_async_control",
+            "TestWASIAgreesWithNode_async_counts_captured",
+            "TestWASIAgreesWithNode_async_counts_expression_write",
+            "TestWASIAgreesWithNode_async_counts_parameter",
+            "TestWASIAgreesWithNode_async_counts_payload",
+            "TestWASIAgreesWithNode_async_counts_reassigned",
+            "TestWASIAgreesWithNode_async_counts_root_error",
+            "TestWASIAgreesWithNode_async_counts_stable",
+            "TestWASIAgreesWithNode_async_counts_thrown",
+            "TestWASIAgreesWithNode_async_coverage_discard",
+            "TestWASIAgreesWithNode_async_coverage_parameters",
+            "TestWASIAgreesWithNode_async_coverage_reject_eager",
+            "TestWASIAgreesWithNode_async_coverage_reject_empty",
+            "TestWASIAgreesWithNode_async_coverage_reject_nested",
+            "TestWASIAgreesWithNode_async_coverage_typeof",
+            "TestWASIAgreesWithNode_async_coverage_unions",
+            "TestWASIAgreesWithNode_async_coverage_values",
+            "TestWASIAgreesWithNode_async_escaped_capture",
+            "TestWASIAgreesWithNode_async_finally_break",
+            "TestWASIAgreesWithNode_async_finally_completion",
+            "TestWASIAgreesWithNode_async_finally_continue",
+            "TestWASIAgreesWithNode_async_finally_return",
+            "TestWASIAgreesWithNode_async_finally_snapshot",
+            "TestWASIAgreesWithNode_async_finally_throw",
+            "TestWASIAgreesWithNode_async_finally_void_return",
+            "TestWASIAgreesWithNode_async_for_of_body",
+            "TestWASIAgreesWithNode_async_for_of_body_cells",
+            "TestWASIAgreesWithNode_async_for_of_break_cells",
+            "TestWASIAgreesWithNode_async_for_of_capture",
+            "TestWASIAgreesWithNode_async_for_of_cells",
+            "TestWASIAgreesWithNode_async_for_of_collections_mutation",
+            "TestWASIAgreesWithNode_async_for_of_map",
+            "TestWASIAgreesWithNode_async_for_of_mutation",
+            "TestWASIAgreesWithNode_async_for_of_return",
+            "TestWASIAgreesWithNode_async_for_of_string",
+            "TestWASIAgreesWithNode_async_for_of_string_admission",
+            "TestWASIAgreesWithNode_async_frame_capture_safe",
+            "TestWASIAgreesWithNode_async_fresh_holder",
+            "TestWASIAgreesWithNode_async_gap_catch_admission",
+            "TestWASIAgreesWithNode_async_gap_finally_admission",
+            "TestWASIAgreesWithNode_async_gap_finally_return_admission",
+            "TestWASIAgreesWithNode_async_gap_label_admission",
+            "TestWASIAgreesWithNode_async_iterable_map_boolean_function",
+            "TestWASIAgreesWithNode_async_iterable_map_break_function",
+            "TestWASIAgreesWithNode_async_iterable_map_break_module",
+            "TestWASIAgreesWithNode_async_iterable_map_clear_function",
+            "TestWASIAgreesWithNode_async_iterable_map_clear_module",
+            "TestWASIAgreesWithNode_async_iterable_map_entries_function",
+            "TestWASIAgreesWithNode_async_iterable_map_entries_module",
+            "TestWASIAgreesWithNode_async_iterable_map_keys_function",
+            "TestWASIAgreesWithNode_async_iterable_map_keys_module",
+            "TestWASIAgreesWithNode_async_iterable_map_readd_function",
+            "TestWASIAgreesWithNode_async_iterable_map_readd_module",
+            "TestWASIAgreesWithNode_async_iterable_map_rehash_function",
+            "TestWASIAgreesWithNode_async_iterable_map_rehash_module",
+            "TestWASIAgreesWithNode_async_iterable_map_return_function",
+            "TestWASIAgreesWithNode_async_iterable_map_return_module",
+            "TestWASIAgreesWithNode_async_iterable_map_values_function",
+            "TestWASIAgreesWithNode_async_iterable_map_values_module",
+            "TestWASIAgreesWithNode_async_iterable_nested_maps_function",
+            "TestWASIAgreesWithNode_async_iterable_nested_maps_module",
+            "TestWASIAgreesWithNode_async_iterable_set_boolean_function",
+            "TestWASIAgreesWithNode_async_iterable_set_entries_function",
+            "TestWASIAgreesWithNode_async_iterable_set_entries_module",
+            "TestWASIAgreesWithNode_async_iterable_set_return_function",
+            "TestWASIAgreesWithNode_async_iterable_set_return_module",
+            "TestWASIAgreesWithNode_async_iterable_set_values_function",
+            "TestWASIAgreesWithNode_async_iterable_set_values_module",
+            "TestWASIAgreesWithNode_async_iterable_string_ascii_function",
+            "TestWASIAgreesWithNode_async_iterable_string_ascii_module",
+            "TestWASIAgreesWithNode_async_iterable_string_break_function",
+            "TestWASIAgreesWithNode_async_iterable_string_break_module",
+            "TestWASIAgreesWithNode_async_iterable_string_emoji_function",
+            "TestWASIAgreesWithNode_async_iterable_string_emoji_module",
+            "TestWASIAgreesWithNode_async_iterable_string_surrogates_function",
+            "TestWASIAgreesWithNode_async_iterable_string_surrogates_module",
+            "TestWASIAgreesWithNode_async_iterables_cells_labels",
+            "TestWASIAgreesWithNode_async_labels",
+            "TestWASIAgreesWithNode_async_labels_block_finally",
+            "TestWASIAgreesWithNode_async_labels_finally",
+            "TestWASIAgreesWithNode_async_live_values",
+            "TestWASIAgreesWithNode_async_loop_body_capture",
+            "TestWASIAgreesWithNode_async_loop_cells",
+            "TestWASIAgreesWithNode_async_methods",
+            "TestWASIAgreesWithNode_async_mutation",
+            "TestWASIAgreesWithNode_async_nested",
+            "TestWASIAgreesWithNode_async_operand_order",
+            "TestWASIAgreesWithNode_async_plain",
+            "TestWASIAgreesWithNode_async_promise_expression",
+            "TestWASIAgreesWithNode_async_receiver",
+            "TestWASIAgreesWithNode_async_refuse_arrow_thenable",
+            "TestWASIAgreesWithNode_async_refuse_frame_capture_cycle",
+            "TestWASIAgreesWithNode_async_refuse_return_thenable",
+            "TestWASIAgreesWithNode_async_refuse_user_iterator_function",
+            "TestWASIAgreesWithNode_async_refuse_user_iterator_module",
+            "TestWASIAgreesWithNode_async_snapshots",
+            "TestWASIAgreesWithNode_async_switch_body",
+            "TestWASIAgreesWithNode_async_three",
+            "TestWASIAgreesWithNode_async_throw",
+            "TestWASIAgreesWithNode_async_top_catch_after_await",
+            "TestWASIAgreesWithNode_async_top_catch_binding",
+            "TestWASIAgreesWithNode_async_top_loop",
+            "TestWASIAgreesWithNode_async_typeof",
+            "TestWASIAgreesWithNode_async_void_value",
+            "TestWASIAgreesWithNode_bitwise_sweep",
+            "TestWASIAgreesWithNode_counters_shapes",
+            "TestWASIAgreesWithNode_counters_square_jump",
+            "TestWASIAgreesWithNode_flat",
+            "TestWASIAgreesWithNode_label_block_break_async",
+            "TestWASIAgreesWithNode_label_block_break_sync",
+            "TestWASIAgreesWithNode_label_block_continue_async",
+            "TestWASIAgreesWithNode_label_block_continue_sync",
+            "TestWASIAgreesWithNode_label_block_edges",
+            "TestWASIAgreesWithNode_label_block_outer_continue_async",
+            "TestWASIAgreesWithNode_label_block_outer_continue_sync",
+            "TestWASIAgreesWithNode_label_block_switch_break_async",
+            "TestWASIAgreesWithNode_label_block_switch_break_sync",
+            "TestWASIAgreesWithNode_little_streams",
+            "TestWASIAgreesWithNode_lots_streams",
+            "TestWASIAgreesWithNode_normalize_coverage_limit",
+            "TestWASIAgreesWithNode_panic_edges",
+            "TestWASIAgreesWithNode_read_after_print",
+            "TestWASIAgreesWithNode_release_fast_graph",
+            "TestWASIAgreesWithNode_release_fast_shared",
+            "TestWASIAgreesWithNode_reuse_handover_fresh",
+            "TestWASIAgreesWithNode_slab_sizes",
+            "TestWASIAgreesWithNode_stderr_only",
+            "TestWASIAgreesWithNode_typed_arrays_integer",
+            "TestWASIAgreesWithNode_typed_arrays_integer_stop",
+            "TestWASIAgreesWithNode_typed_arrays_sort_float64array",
+            "TestWASIAgreesWithNode_typed_arrays_sort_int32array",
+            "TestWASIAgreesWithNode_typed_arrays_sort_uint16array",
+            "TestWASIAgreesWithNode_typed_arrays_sort_uint8array"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1 to run the WASI oracle\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_test.go",
+        "test": "wasiOracleCatchesMutant",
+        "id": "TestWasiOracleCatchesMutants_000,TestWasiOracleCatchesMutants_001:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 161,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+            "os.ReadFile(path)"
+        ],
+        "callers": [
+            "TestWasiOracleCatchesMutants_000",
+            "TestWasiOracleCatchesMutants_001"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/command/adamic/exports_test.go",
+        "test": "TestWasiReactorPerformanceNow",
+        "id": "TestWasiReactorPerformanceNow:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 146,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")"
+        ],
+        "callers": [
+            "TestWasiReactorPerformanceNow"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification. The gate sets ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1 on every test run (go/command/steward/policy/run.py gateEnvironment), so this skip in a gate record is a lost input, never a lane the gate leaves off.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_input_test.go",
+        "test": "TestWasiInputRunnerCatchesMutants",
+        "id": "TestWasiInputRunnerCatchesMutants:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 210,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+            "os.ReadFile(path)"
+        ],
+        "callers": [
+            "TestWasiInputRunnerCatchesMutants"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_shim_test.go",
+        "test": "TestWasiShimWorkingDirectoryImports",
+        "id": "TestWasiShimWorkingDirectoryImports:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 44,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")"
+        ],
+        "callers": [
+            "TestWasiShimWorkingDirectoryImports"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification. The gate sets ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1 on every test run (go/command/steward/policy/run.py gateEnvironment), so this skip in a gate record is a lost input, never a lane the gate leaves off.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_shim_test.go",
+        "test": "TestWasiShimClockReadsTheHost",
+        "id": "TestWasiShimClockReadsTheHost:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 526,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+            "os.Getenv(\"WASI_SYSROOT\")",
+            "os.ReadFile(filepath.Join(repository, \"go/compiler/native/wasm/shim.mjs\"))",
+            "os.ReadFile(filepath.Join(repository, \"oracle\", \"wasi-shim.mjs\"))"
+        ],
+        "callers": [
+            "TestWasiShimClockReadsTheHost"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification. The gate sets ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1 on every test run (go/command/steward/policy/run.py gateEnvironment), so this skip in a gate record is a lost input, never a lane the gate leaves off.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_symlink_test.go",
+        "test": "wasiEmptySymlinkAgreesWithNode",
+        "id": "TestWasiEmptySymlinkAgreesWithNode_000,TestWasiEmptySymlinkAgreesWithNode_001,TestWasiEmptySymlinkAgreesWithNode_002:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 17,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+            "os.ReadFile(path)"
+        ],
+        "callers": [
+            "TestWasiEmptySymlinkAgreesWithNode_000",
+            "TestWasiEmptySymlinkAgreesWithNode_001",
+            "TestWasiEmptySymlinkAgreesWithNode_002"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_test.go",
+        "test": "TestWasiRunnerCatchesMutants",
+        "id": "TestWasiRunnerCatchesMutants:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 201,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+            "os.Getenv(\"WASI_SYSROOT\")"
+        ],
+        "callers": [
+            "TestWasiRunnerCatchesMutants"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. Missing SDK, tools, usable runtime or gate switches must fail verification.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/tests/oracle/wasi_wasmtime_test.go",
+        "test": "TestWasmtimeReactorPerformanceNow",
+        "id": "TestWasmtimeReactorPerformanceNow:60edfd5dfdae8c56ca8b1865e065faf4ec3bed49b1a7c2b1969971912171d0e9",
+        "line": 534,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_WASI\") != \"1\"",
+        "reads": [
+            "exec.LookPath(\"wasmtime\")",
+            "os.Getenv(\"ADAMIC_ORACLE_WASI\")",
+            "os.Getenv(\"ADAMIC_ORACLE_WASMTIME\")"
+        ],
+        "callers": [
+            "TestWasmtimeReactorPerformanceNow"
+        ],
+        "message": "\"set ADAMIC_ORACLE_WASI=1\"",
+        "class": "required-input",
+        "provides": "Required WASI shard: bash go/setup/setup.sh --wasi-sdk provisions wasi-sdk 27.0; source its env.sh for WASI_SYSROOT (SDK/share/wasi-sysroot), WASI clang/linker/builtins on PATH, Go and pinned Node v24.19.0 with node:wasi and registerHooks. Set ADAMIC_TEST_WASI=1 and ADAMIC_ORACLE_WASI=1. This test reads only Node's walk.a output and the pinned wasmtime limit, so it needs no wasmtime.",
+        "opt_in_off": [
+            "ADAMIC_ORACLE_WASI"
+        ]
+    },
+    {
+        "file": "go/compiler/lower/cycle_ledger/ledger_test.go",
+        "test": "TestOriginalCycleLedger",
+        "id": "TestOriginalCycleLedger:da7324176e508bbe06d88e40d3c1a68ace2387bbb1468c4611df3044e9b9c591",
+        "line": 34,
+        "condition": "root == \"\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_CYCLE_LEDGER_OUTPUT\")",
+            "os.Getenv(\"ADAMIC_CYCLE_LEDGER_ROOT\")",
+            "os.Open(filepath.Join(bucket, \"trace.json.gz\"))",
+            "os.ReadFile(filepath.Join(bucket, \"ledger.json\"))",
+            "os.ReadFile(filepath.Join(bucket, \"order.json\"))"
+        ],
+        "callers": [
+            "TestOriginalCycleLedger"
+        ],
+        "message": "\"set ADAMIC_CYCLE_LEDGER_ROOT to pristine TypeScript 6.0.3 with generated diagnostics\"",
+        "class": "required-input",
+        "provides": "ADAMIC_CYCLE_LEDGER_ROOT must name pristine TypeScript v6.0.3 at 050880ce59e30b356b686bd3144efe24f875ebc8, including generated diagnostics needed by src/tsc/tsc.ts. ADAMIC_CYCLE_LEDGER_OUTPUT must name a writable JSON output. The gate must run the binding-initialization ledger verification on that source.",
+        "opt_in_off": [
+            "ADAMIC_CYCLE_LEDGER_ROOT"
+        ]
+    },
+    {
+        "file": "go/command/steward/renames/replay_test.go",
+        "test": "TestReplayOfWaveOne",
+        "id": "TestReplayOfWaveOne:640761b366edf09fdd9de712be847e27a1c3e15c3570a6598fdb7a611e61c718",
+        "line": 124,
+        "condition": "repositoryDirectory == \"\"",
+        "reads": [
+            "os.Getenv(\"PATH\")",
+            "os.Getenv(replayRepositoryVariable)"
+        ],
+        "callers": [
+            "TestReplayOfWaveOne"
+        ],
+        "message": "\"%s names no repository that holds zero's history, so wave 1 isn't replayed\"",
+        "class": "opt-in-lane",
+        "provides": "The steward's folder-rename replay lane: TestReplayOfWaveOne replays zero's folder wave 1 (25 moves, 84 text-pass files, 7 anchors) against the history of cohere/zero-integrate, which main doesn't hold (main has zero as one commit). It runs only when STEWARD_RENAMES_REPLAY_REPOSITORY names a clone holding that history, by hand, as the test's comment says (Codebase, #fb3707e; green on Home, J-d345m4b and J-80rxk27).",
+        "opt_in_off": [
+            "STEWARD_RENAMES_REPLAY_REPOSITORY"
+        ]
+    },
+    {
+        "file": "go/command/steward/gate/gate_fixture/tool_runs.go",
+        "test": "EachRunner",
+        "id": "EachRunner:RealTools",
+        "line": 56,
+        "condition": "os.Getenv(RealToolsVariable) != \"1\"",
+        "reads": [
+            "os.Getenv(RealToolsVariable)"
+        ],
+        "callers": [
+            "EachRunner"
+        ],
+        "message": "\"runs the machine's real tools: run it with %s=1 go test ./go/command/steward/...\"",
+        "class": "opt-in-lane",
+        "provides": "The steward's real-tools lane: each steward test that runs a tool goes through gate_fixture.EachRunner, whose RecordedTools subtest replays what the real go and cohere once said (testdata/tool_runs) and always runs on the line, and whose RealTools subtest runs the machine's own and skips unless ADAMIC_STEWARD_REAL_TOOLS is 1, since the line never builds inside a test. The proof jobs run the lane with the variable set. A rule row: it classes the RealTools skip of any test under go/command/steward, so a port's new tests need no row. go/command/adamic_stock_js goes through the same EachRunner, so its RealTools subtest is under the rule too, by its own directory alone.",
+        "opt_in_off": [
+            "ADAMIC_STEWARD_REAL_TOOLS"
+        ],
+        "packages": [
+            "go/command/steward/...",
+            "go/command/adamic_stock_js"
+        ],
+        "subtest": "RealTools"
+    }
+]

@@ -23,6 +23,7 @@
         "go/internal/compiler_census",
         "go/internal/json_format",
         "go/internal/reads_lines",
+        "go/internal/skip_census",
         "go/tests/helpers/child_guard",
         "go/tests/helpers/lean_census",
         "go/tests/helpers/tracked",
