@@ -243,7 +243,8 @@ func TestBoxStepReadsTheLayoutFromEachSourceInTurn(test *testing.T) {
 			!strings.Contains(run.Said(), want) {
 			test.Errorf("%s: the run doesn't say %q\n%s", row.name, want, run.Said())
 		}
-		if want := "read from " + probes.layoutPath + ", at most 28"; row.kernel && !strings.Contains(run.Said(), want) {
+		if want := "read from " + probes.layoutPath + ", at most 28"; row.kernel &&
+			!strings.Contains(run.Said(), want) {
 			test.Errorf("%s: the run doesn't say %q\n%s", row.name, want, run.Said())
 		}
 	}
