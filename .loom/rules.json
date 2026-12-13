@@ -3,7 +3,7 @@
         "on": true,
         "budget": 6,
         "depth": 6,
-        "builders": ["Adam", "Eve", "Cloud"],
+        "builders": ["Adam", "Eve"],
         "stacked": true,
         "tipFirst": true,
         "liveHoleHands": ["system_adamic", "system_adamic_loom", "system_adamic_loom_landing"]
