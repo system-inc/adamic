@@ -85,6 +85,9 @@ const (
 // the modules probe copies.
 const boxScratchPrefix = "adamic-box-"
 
+// cohereListExit is the modules script's exit for a listing of cohere's build that failed when the tree's didn't.
+const cohereListExit = 95
+
 // modulesScript lists every package the judged tree's build and tests read, handed the tree and the block as $1 and
 // $2, opened as suiteScript opens so go reads the modules with the image's variables and the module cache
 // sandboxed-job.sh chooses. Then, handed the tree's cohere checkout as $3, it lists the packages cohere's command
@@ -105,9 +108,6 @@ fi
 [ "$cohere" = 0 ] || exit %[4]d
 `, environmentExit, environmentScript, listExit, cohereListExit,
 	"-u "+strings.Join(cohere_check.UnsetVariables, " -u "), cohere_check.CommandPackage)
-
-// cohereListExit is the modules script's exit for a listing of cohere's build that failed when the tree's didn't.
-const cohereListExit = 95
 
 // moduleMissing is what go says on a line when it couldn't load a module from the offline cache: the lookup it would
 // make is turned off, no module the cache holds provides the package, or the cache's download directory, read-only in
