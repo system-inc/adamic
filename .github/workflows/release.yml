@@ -640,6 +640,15 @@ jobs:
                   tar -xf release.tar
                   steward="$RUNNER_TEMP/steward"
                   go build -o "$steward" ./go/command/steward
+                  # steward runs npm and keeps only a failure's last 30 lines, so npm's own words are read from a log
+                  # of everything it says: a stand-in first on PATH runs the real npm with each stream left where it
+                  # goes, since steward parses what `npm view` prints, and copies both into npm_log.
+                  npm_log="$RUNNER_TEMP/npm.log"
+                  mkdir -p "$RUNNER_TEMP/npm-logged"
+                  printf '#!/bin/bash\nerrors=$(mktemp)\n"%s" "$@" 2> "$errors" | tee -a "%s"\nstatus=${PIPESTATUS[0]}\ncat "$errors" >&2\ncat "$errors" >> "%s"\nrm -f "$errors"\nexit "$status"\n' \
+                      "$(command -v npm)" "$npm_log" "$npm_log" > "$RUNNER_TEMP/npm-logged/npm"
+                  chmod 755 "$RUNNER_TEMP/npm-logged/npm"
+                  export PATH="$RUNNER_TEMP/npm-logged:$PATH"
                   # Each name is read from the package's own manifest, so what is published and waited for is exactly
                   # what the package job staged.
                   package_name() {
@@ -653,11 +662,12 @@ jobs:
                       local name=$1 attempt status
                       for attempt in 1 2 3; do
                           status=0
-                          "$steward" release --version "$VERSION" --stage npm --publish "$name" 2>&1 | tee "$RUNNER_TEMP/publish.log" || status=${PIPESTATUS[0]}
+                          : > "$npm_log"
+                          "$steward" release --version "$VERSION" --stage npm --publish "$name" || status=$?
                           if [ "$status" -eq 0 ]; then
                               return 0
                           fi
-                          if grep -q ENEEDAUTH "$RUNNER_TEMP/publish.log"; then
+                          if grep -q "^npm error code ENEEDAUTH$" "$npm_log"; then
                               echo "npm holds no trusted publisher for $name matching $trusted_publisher. Check its Settings on npmjs.com, or \`npm trust list $name\`."
                               echo "still to publish at $VERSION: ${still_to_publish[*]}"
                               exit 1

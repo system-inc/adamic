@@ -774,9 +774,8 @@ const (
 // the steward's npm stage for that one package, the second after 45 s and the third after 90 s more.
 const (
 	npmPublishAttempts = "for attempt in 1 2 3; do"
-	npmPublishOnce     = `"$steward" release --version "$VERSION" --stage npm --publish "$name" 2>&1 | ` +
-		`tee "$RUNNER_TEMP/publish.log" || status=${PIPESTATUS[0]}`
-	npmPublishPause = "sleep $((attempt * 45))"
+	npmPublishOnce     = `"$steward" release --version "$VERSION" --stage npm --publish "$name" || status=$?`
+	npmPublishPause    = "sleep $((attempt * 45))"
 )
 
 // sigstoreWritesRetryViolations holds Release's must from cohere's #977: Sigstore's transparency log answers a write
@@ -869,15 +868,19 @@ func sigstoreWritesRetryViolations(lines []workflowLine) []string {
 // package's settings must name, the line naming the package, and the list of every package still to publish.
 const (
 	npmTrustedPublisher = `trusted_publisher="system-inc/adamic, release.yml, environment npm"`
-	npmRefusedByTrust   = `if grep -q ENEEDAUTH "$RUNNER_TEMP/publish.log"; then`
+	npmRefusedByTrust   = `if grep -q "^npm error code ENEEDAUTH$" "$npm_log"; then`
 	npmNoPublisher      = `echo "npm holds no trusted publisher for $name matching $trusted_publisher. `
 	npmStillToPublish   = `echo "still to publish at $VERSION: ${still_to_publish[*]}"`
+	// npmLogged puts the stand-in that copies everything npm says into npm_log first on PATH, since steward keeps
+	// only a failure's last 30 lines and npm's code line may be past them.
+	npmLogged = `export PATH="$RUNNER_TEMP/npm-logged:$PATH"`
 )
 
 // eneedauthNamedViolations holds Release's must from cohere's #na8nfxd: under trusted publishing, npm's ENEEDAUTH
 // means it holds no trusted publisher matching this run for the package, which npm words as a login problem, and a
-// retry can't succeed. So inside a publish's attempts an ENEEDAUTH is read before any retry, says the package and the
-// publisher it must name, lists every package still to publish, and ends the job.
+// retry can't succeed. So inside a publish's attempts an ENEEDAUTH is read, from the log of everything npm said rather
+// than steward's last 30 lines, before any retry, says the package and the publisher it must name, lists every
+// package still to publish, and ends the job.
 func eneedauthNamedViolations(lines []workflowLine) []string {
 	npm, found := jobNamed(lines, "npm")
 	if !found {
@@ -886,9 +889,13 @@ func eneedauthNamedViolations(lines []workflowLine) []string {
 	var violations []string
 	named := 0
 	refusals := 0
+	logged := 0
 	for index := npm.start; index < npm.end; index++ {
 		if lines[index].text == npmTrustedPublisher {
 			named++
+		}
+		if lines[index].text == npmLogged {
+			logged++
 		}
 		if lines[index].text != npmPublishAttempts {
 			continue
@@ -918,6 +925,10 @@ func eneedauthNamedViolations(lines []workflowLine) []string {
 	if named != 1 {
 		violations = append(violations, fmt.Sprintf("the npm job names the trusted publisher %d times, as %s, and "+
 			"once", named, npmTrustedPublisher))
+	}
+	if logged != 1 {
+		violations = append(violations, fmt.Sprintf("the npm job puts its npm logger on PATH %d times, as %s, and "+
+			"once", logged, npmLogged))
 	}
 	if refusals != 1 {
 		violations = append(violations, fmt.Sprintf("a publish's attempts read ENEEDAUTH %d times, as %s, and once",
@@ -1265,6 +1276,18 @@ var releaseWorkflowMutants = []workflowMutant{
 		rule: "EneedauthNamed",
 		from: npmRefusedByTrust,
 		to:   "if false; then",
+	},
+	{
+		name: "an ENEEDAUTH is read from steward's last 30 lines",
+		rule: "EneedauthNamed",
+		from: npmRefusedByTrust,
+		to:   `if grep -q ENEEDAUTH "$RUNNER_TEMP/publish.log"; then`,
+	},
+	{
+		name: "npm's words are never logged",
+		rule: "EneedauthNamed",
+		from: "                  " + npmLogged + "\n",
+		to:   "",
 	},
 	{
 		name: "the refusal names no trusted publisher",
