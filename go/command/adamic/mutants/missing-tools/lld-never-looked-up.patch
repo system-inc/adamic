@@ -1,0 +1,11 @@
+--- a/go/command/adamic/tools.go
++++ b/go/command/adamic/tools.go
+@@ -77,7 +77,7 @@
+ 		}
+ 		return &missingToolError{needs: "an archiver, llvm-ar beside clang or ar", install: installArchiver}
+ 	}
+-	if !native_runtime.ShippedRelease(options) || search.darwin {
++	if true || !native_runtime.ShippedRelease(options) || search.darwin {
+ 		return nil
+ 	}
+ 	// clang finds ld.lld beside itself, then on PATH. Beside it is read through the link too, since a distribution's

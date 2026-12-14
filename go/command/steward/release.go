@@ -1,0 +1,484 @@
+package main
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/system-inc/steward-go/source/release"
+	"github.com/system-inc/steward-go/source/report"
+	"github.com/system-inc/steward-go/source/steward"
+)
+
+// Adamic's release (#ysw65t2, #wje5nss) is go/release/build.sh's three binaries, published once to GitHub and to npm.
+// The workflow builds them with build.sh, the one recipe, and this steward does what comes before and after: the plan
+// (release-plan, project_commands.go), which says the version and whether anything shipped changed, and the release
+// command, whose package stage stages and packs the npm packages from build.sh's output and whose npm stage publishes
+// them. The GitHub release sits between the two stages, made by the workflow, so the order is Release's contract: a
+// draft, its assets read back from their public addresses, latest, and npm only then.
+
+// releaseSeedCommit is the commit the release counter starts after: main's tip when the counter was cut, the merge of
+// pull request #325. main's ruleset admits a commit only through the merge queue, so every first-parent commit after
+// it is one merge, and their count is how many merges have landed since.
+const releaseSeedCommit = "c34bd30b4642d0e64c9934465ddd18935b1d79cc"
+
+// releaseSeedNumber is where the counter starts: Loom's last landed block, 4364. A version took its block's number
+// while Loom landed Adamic's changes (v0.7.4003 is the one released), so a release numbered after the last block is
+// higher than every version a block named.
+const releaseSeedNumber = 4364
+
+// releaseNumber is the number a release of the checkout's HEAD takes: releaseSeedNumber plus the first-parent commits
+// of HEAD after releaseSeedCommit, read from git alone, so a run again at the same commit gets the same number, two
+// merges never share one, and it only goes forward, since main is never rewritten. It refuses a shallow checkout, whose
+// count would be short, and a HEAD whose first-parent history doesn't pass through the seed, whose count would be of
+// another line.
+func releaseNumber(git release.Git) (uint64, error) {
+	shallow, shallowError := releaseGitOutput(git, "rev-parse", "--is-shallow-repository")
+	if shallowError != nil {
+		return 0, shallowError
+	}
+	if strings.TrimSpace(shallow) != "false" {
+		return 0, errors.New(
+			"the checkout is shallow, so it can't count the merges after " + releaseSeedCommit +
+				": check it out with its whole history",
+		)
+	}
+	line, lineError := releaseGitOutput(git, "rev-list", "--first-parent", "HEAD")
+	if lineError != nil {
+		return 0, lineError
+	}
+	if !slices.Contains(strings.Fields(line), releaseSeedCommit) {
+		return 0, errors.New(
+			"HEAD's first-parent history doesn't pass through " + releaseSeedCommit +
+				", the commit the release counter starts after, so its merges can't be counted",
+		)
+	}
+	counted, countError := releaseGitOutput(git, "rev-list", "--first-parent", "--count", releaseSeedCommit+"..HEAD")
+	if countError != nil {
+		return 0, countError
+	}
+	merges, parseError := strconv.ParseUint(strings.TrimSpace(counted), 10, 64)
+	if parseError != nil {
+		return 0, fmt.Errorf("git counted the merges after %s as %q, which isn't a number", releaseSeedCommit, counted)
+	}
+	return releaseSeedNumber + merges, nil
+}
+
+// releaseGitOutput is what git printed for arguments, or an error naming them when it couldn't run or exited other
+// than 0.
+func releaseGitOutput(git release.Git, arguments ...string) (string, error) {
+	answer, gitError := git("", arguments...)
+	if gitError != nil {
+		return "", gitError
+	}
+	if answer.ExitCode != 0 {
+		return "", fmt.Errorf(
+			"git %s exited %d: %s",
+			strings.Join(arguments, " "),
+			answer.ExitCode,
+			strings.Join(answer.Lines, "; "),
+		)
+	}
+	return answer.Output, nil
+}
+
+// releaseSeriesPath holds the series every version starts with, 0.7.
+const releaseSeriesPath = "go/release/series"
+
+// releaseScriptPath is the one recipe that builds a release's binaries, which the workflow runs.
+const releaseScriptPath = "go/release/build.sh"
+
+// releaseTargets are the platforms a release ships, build.sh's three: Adamic builds native code on these and no others
+// (go/compiler/toolchain's triples, darwin/amd64 aside, which no release has proven).
+var releaseTargets = []release.Target{
+	{OperatingSystem: "darwin", Architecture: "arm64"},
+	{OperatingSystem: "linux", Architecture: "amd64"},
+	{OperatingSystem: "linux", Architecture: "arm64"},
+}
+
+// releaseLegalFiles ship in every npm package: the two licenses, either at the user's option, and the notices of what
+// is ported into the runtime every program Adamic builds carries.
+var releaseLegalFiles = []string{"LICENSE-APACHE", "LICENSE-MIT", "THIRD_PARTY_NOTICES.md"}
+
+// releaseDeclarationAt is Adamic's release as the tree at root declares it: the series go/release/series names, numbered
+// by the counter the runner reads (releaseNumber); what ships, the adamic command with build.sh, the series and the
+// cohere submodule it builds through; build.sh's binaries by the names it writes, under dist/binaries, built with
+// go.mod's toolchain; the npm packages, staged under dist/npm; and the GitHub repository the release tags are read from.
+// It is read when a release command runs, so a tree without a series file fails only that command.
+func releaseDeclarationAt(root string) (release.Declaration, error) {
+	series, readError := os.ReadFile(filepath.Join(root, filepath.FromSlash(releaseSeriesPath)))
+	if readError != nil {
+		return release.Declaration{}, fmt.Errorf("%s names the series every version starts with: %w", releaseSeriesPath,
+			readError)
+	}
+	goModule, readError := os.ReadFile(filepath.Join(root, "go.mod"))
+	if readError != nil {
+		return release.Declaration{}, fmt.Errorf("go.mod names the toolchain a release builds with: %w", readError)
+	}
+	toolchains, toolchainsError := toolchainsOf(goModule)
+	if toolchainsError != nil {
+		return release.Declaration{}, toolchainsError
+	}
+	return release.Declaration{
+		Versioning: release.Versioning{Series: strings.TrimSpace(string(series)), Numbered: release.NumberedByRunner},
+		Shipped: []release.Shipped{{
+			Name:     "adamic",
+			Commands: []string{"go/command/adamic"},
+			Paths:    []string{releaseScriptPath, releaseSeriesPath, "libraries/cohere"},
+		}},
+		Build: release.Build{
+			Binary:          "adamic",
+			Command:         "./go/command/adamic",
+			Targets:         releaseTargets,
+			Toolchain:       "go" + toolchains["go"],
+			VersionVariable: "main.releaseVersion",
+			CommitVariable:  "main.releaseCommit",
+			// go/command/adamic's versionLine for a release build.
+			VersionLine: func(version string, commit string) string {
+				return "adamic " + version + " (" + commit + ")"
+			},
+			Output: "dist/binaries",
+		},
+		Npm: &release.Npm{
+			Scope:            "@system-inc",
+			Name:             "adamic",
+			Description:      "The Adamic compiler: TypeScript whose types are proven, compiled native through C and clang, with no garbage collector.",
+			License:          "MIT OR Apache-2.0",
+			Author:           "System, Inc.",
+			Repository:       "git+https://github.com/system-inc/adamic.git",
+			OverrideVariable: "ADAMIC_BINARY",
+			Files:            releaseLegalFiles,
+			Output:           "dist/npm",
+		},
+		Page: &release.Page{Repository: "system-inc/adamic"},
+	}, nil
+}
+
+// The release command's stages, each a job of the workflow's: package stages and packs the npm packages from
+// build.sh's binaries, before the GitHub release, and npm publishes what package staged, after it.
+const (
+	releaseFlagStage    = "stage"
+	releaseStagePackage = "package"
+	releaseStageNpm     = "npm"
+)
+
+// releaseRun is what one release's steps hand each other.
+type releaseRun struct {
+	declaration release.Declaration
+	stage       string
+	version     string
+	commit      string
+	built       release.Built
+	packed      release.Packages
+}
+
+// releaseCommand is `steward release --version <version> [--stage package|npm]`, Adamic's release composed of the
+// library's steps rather than its whole Command, since build.sh builds the binaries and the GitHub release comes
+// between the packages and npm. Version holds the version to the one the counter names at HEAD, besides the library's
+// own checks; Changed refuses a release of nothing; Packages reads build.sh's binaries under dist/binaries, held to
+// their SHA256SUMS, and at the package stage stages and packs the npm packages, or at the npm stage finds the ones
+// package packed and holds them to the same sums; Npm publishes them at the npm stage alone.
+func releaseCommand() *steward.Command {
+	run := &releaseRun{}
+	return &steward.Command{
+		Flags: []steward.Flag{{
+			Name:       releaseFlagStage,
+			TakesValue: true,
+			Help: "package, the default, which stages and packs the npm packages from build.sh's binaries, or " +
+				"npm, which publishes the packages package staged",
+		}},
+		Steps: []steward.Step{
+			{
+				Name:  release.StepVersion,
+				Phase: report.PhasePreflight,
+				Description: "the stage is package or npm, and the version is the one HEAD's merge counter names, " +
+					"higher than every release",
+				Run: func(stepContext *steward.Context) error {
+					*run = releaseRun{}
+					// No stage is the package stage, which publishes nothing, so the flag is never needed to stage a
+					// release and publishing is always asked for by name.
+					stage, given := stepContext.Flag(releaseFlagStage)
+					if !given {
+						stage = releaseStagePackage
+					}
+					if stage != releaseStagePackage && stage != releaseStageNpm {
+						return steward.Refuse(fmt.Sprintf(
+							"release takes --%s %s or --%s %s, and was given %q",
+							releaseFlagStage,
+							releaseStagePackage,
+							releaseFlagStage,
+							releaseStageNpm,
+							stage,
+						))
+					}
+					declaration, declarationError := releaseDeclarationAt(stepContext.WorkingDirectory)
+					if declarationError != nil {
+						return steward.Refuse(declarationError.Error())
+					}
+					version, commit, checkError := release.CheckVersion(stepContext, declaration.Versioning)
+					if checkError != nil {
+						return checkError
+					}
+					number, numberError := releaseNumber(release.GitThrough(stepContext))
+					if numberError != nil {
+						return steward.Refuse(numberError.Error())
+					}
+					if counted := declaration.Versioning.Version(number); counted != version {
+						return steward.Refuse(fmt.Sprintf(
+							"HEAD's merge counter names %s, and the release was handed %s, so it isn't this commit's",
+							counted,
+							version,
+						))
+					}
+					run.declaration, run.stage, run.version, run.commit = declaration, stage, version, commit
+					return nil
+				},
+			},
+			{
+				Name:        release.StepChanged,
+				Phase:       report.PhasePreflight,
+				Description: "something the release ships changed since the last release",
+				Run: func(stepContext *steward.Context) error {
+					return release.CheckChanged(
+						stepContext,
+						run.declaration.Versioning,
+						run.declaration.Shipped,
+						run.version,
+					)
+				},
+			},
+			{
+				Name:  release.StepPackages,
+				Phase: report.PhasePackage,
+				Description: "build.sh's binaries are the ones their SHA256SUMS names; package stages and packs the " +
+					"npm packages, and npm finds the ones package packed",
+				Run: func(stepContext *steward.Context) error {
+					built, builtError := builtByScript(stepContext, run.declaration.Build, run.version, run.commit)
+					if builtError != nil {
+						return builtError
+					}
+					run.built = built
+					npm := *run.declaration.Npm
+					if run.stage == releaseStagePackage {
+						packed, packError := release.PackNpm(stepContext, npm, run.declaration.Build, built)
+						run.packed = packed
+						return packError
+					}
+					packed, stagedError := stagedPackages(stepContext, npm, run.declaration.Build, built)
+					run.packed = packed
+					return stagedError
+				},
+			},
+			{
+				Name:        release.StepNpm,
+				Phase:       report.PhasePublish,
+				Description: "the npm stage publishes every package with provenance, the platforms first",
+				Run: func(stepContext *steward.Context) error {
+					if run.stage != releaseStageNpm {
+						return steward.Skip("this run's stage is " + run.stage + ", which publishes nothing")
+					}
+					return release.PublishNpm(
+						stepContext,
+						run.declaration.Page.Repository,
+						run.declaration.Versioning,
+						run.packed,
+						run.commit,
+					)
+				},
+			},
+		},
+	}
+}
+
+// builtByScript is what build.sh made, as the library's packaging reads a build: each target's binary under the
+// build's output by the name build.sh gives it, adamic-<os>-<arch>, each held to the SHA256SUMS beside them, and the
+// binary this machine can run, when it is one of them, asked for --version, which must name version and commit. A
+// binary missing, a sum that differs, or a version line naming another release fails the step, since what would ship
+// isn't what the release names.
+func builtByScript(
+	stepContext *steward.Context,
+	build release.Build,
+	version string,
+	commit string,
+) (release.Built, error) {
+	directory := filepath.Join(stepContext.WorkingDirectory, filepath.FromSlash(build.Output))
+	built := release.Built{Version: version, Commit: commit, Output: build.Output}
+	var missing []string
+	for _, target := range build.Targets {
+		name := build.BinaryName(target)
+		information, statError := os.Stat(filepath.Join(directory, name))
+		if statError != nil || !information.Mode().IsRegular() || information.Mode().Perm()&0o111 == 0 {
+			missing = append(missing, name+" isn't an executable file in "+build.Output)
+			continue
+		}
+		built.Binaries = append(built.Binaries, release.BuiltBinary{Target: target, Name: name})
+	}
+	if len(missing) > 0 {
+		return release.Built{}, stepContext.Fail(report.Failure{
+			Message: "build.sh's binaries aren't all in " + build.Output + ", so there is no whole release to package",
+			Lines:   report.FailureLines(missing),
+		})
+	}
+	sums, readError := os.ReadFile(filepath.Join(directory, release.SumsFileName))
+	if readError != nil {
+		return release.Built{}, stepContext.Fail(report.Failure{
+			Message: build.Output + "/" + release.SumsFileName + ", which build.sh writes, can't be read: " +
+				readError.Error(),
+		})
+	}
+	differing, checkError := release.CheckSums(directory, sums)
+	if checkError != nil {
+		return release.Built{}, checkError
+	}
+	if len(differing) > 0 {
+		return release.Built{}, stepContext.Fail(report.Failure{
+			Message: "build.sh's binaries aren't the ones its " + release.SumsFileName + " names",
+			Lines:   report.FailureLines(differing),
+		})
+	}
+	host := release.Target{OperatingSystem: runtime.GOOS, Architecture: runtime.GOARCH}
+	if slices.ContainsFunc(build.Targets, func(target release.Target) bool { return target.String() == host.String() }) {
+		if versionError := checkVersionLine(stepContext, build, host, version, commit); versionError != nil {
+			return release.Built{}, versionError
+		}
+	}
+	return built, nil
+}
+
+// checkVersionLine runs the binary built for host with --version and fails the step unless its first line is the one
+// the build names for version and commit, so a binary stamped for another release, or from another commit, never
+// packages under this one.
+func checkVersionLine(
+	stepContext *steward.Context,
+	build release.Build,
+	host release.Target,
+	version string,
+	commit string,
+) error {
+	var answer bytes.Buffer
+	result, runError := stepContext.RunTool(steward.Tool{
+		Name:           "./" + build.Output + "/" + build.BinaryName(host),
+		Arguments:      []string{"--version"},
+		StandardOutput: &answer,
+	})
+	if runError != nil {
+		return runError
+	}
+	first, _, _ := strings.Cut(answer.String(), "\n")
+	want := build.VersionLine(version, commit)
+	if result.Failed() || first != want {
+		return stepContext.Fail(report.Failure{
+			Message: build.BinaryName(host) + " --version says " + strconv.Quote(first) + ", and this release is " +
+				strconv.Quote(want),
+			Lines: result.Lines(),
+		})
+	}
+	// Ignored: the line is for a person reading the log, and the check above already passed.
+	_, _ = io.WriteString(stepContext.StandardOutput, build.BinaryName(host)+" says "+first+"\n")
+	return nil
+}
+
+// stagedPackages are the packages the package stage staged and packed under npm's output, found by the names the
+// library stages them under and the tarball names npm packs them as, and held to build.sh's SHA256SUMS as the package
+// stage held them (release.CheckPackages), so the npm stage publishes exactly what was staged and proven.
+func stagedPackages(
+	stepContext *steward.Context,
+	npm release.Npm,
+	build release.Build,
+	built release.Built,
+) (release.Packages, error) {
+	packages := release.Packages{Version: built.Version}
+	var missing []string
+	locate := func(name string, directory string) release.StagedPackage {
+		staged := release.StagedPackage{
+			Name:      name,
+			Directory: directory,
+			Tarball:   npm.Output + "/" + npmTarballName(name, built.Version),
+		}
+		if _, statError := os.Stat(
+			filepath.Join(stepContext.WorkingDirectory, filepath.FromSlash(staged.Tarball)),
+		); statError != nil {
+			missing = append(missing, staged.Tarball+" isn't there")
+		}
+		return staged
+	}
+	for _, binary := range built.Binaries {
+		name := npm.PackageName(binary.Target)
+		packages.Platforms = append(
+			packages.Platforms,
+			locate(name, npm.Output+"/"+strings.TrimPrefix(name, npm.Scope+"/")),
+		)
+	}
+	packages.Dispatcher = locate(npm.DispatcherName(), npm.Output+"/"+npm.Name)
+	if len(missing) > 0 {
+		return release.Packages{}, stepContext.Fail(report.Failure{
+			Message: "the package stage's tarballs aren't all in " + npm.Output + ", so there is nothing whole to publish",
+			Lines:   report.FailureLines(missing),
+		})
+	}
+	differing, checkError := release.CheckPackages(stepContext.WorkingDirectory, npm, build, built, packages)
+	if checkError != nil {
+		return release.Packages{}, checkError
+	}
+	if len(differing) > 0 {
+		return release.Packages{}, stepContext.Fail(report.Failure{
+			Message: "the staged packages aren't build.sh's binaries, so npm would ship other bytes than the release names",
+			Lines:   report.FailureLines(differing),
+		})
+	}
+	return packages, nil
+}
+
+// npmTarballName is the file npm pack writes for a package: its name with the scope's @ dropped and its slash made a
+// dash, then the version, `system-inc-adamic-linux-x64-0.7.4370.tgz` for a scoped one and `adamic-0.7.4370.tgz` for one
+// with none.
+func npmTarballName(name string, version string) string {
+	return strings.ReplaceAll(strings.TrimPrefix(name, "@"), "/", "-") + "-" + version + ".tgz"
+}
+
+// releasePlanCommand is `steward release-plan`: the version a release of HEAD would publish and whether it should,
+// asked by the workflow before anything builds, since publishing can't be taken back. It prints the library's plan,
+// `version=<version>` and `release=true` or `release=false`, after saying on standard error what it compared, with the
+// number the merge counter names at HEAD (releaseNumber). It exits 0 with an answer, 1 when it can't answer, since a
+// plan that can't answer must never read as nothing to release, and 2 for arguments, which it takes none of.
+const releasePlanCommand = "release-plan"
+
+// runReleasePlan answers release-plan in the checkout at the environment's working directory, through git.
+func runReleasePlan(arguments []string, environment steward.Environment) int {
+	if len(arguments) > 0 {
+		// Ignored: exit 2 already reports the refusal, and standard error is the only place left to say why.
+		fmt.Fprintf(environment.StandardError, "steward %s: refused: it takes no arguments, and was given %s\n",
+			releasePlanCommand, strings.Join(arguments, " "))
+		return refusedExitCode
+	}
+	return releasePlan(environment.WorkingDirectory, release.GitIn(environment.WorkingDirectory),
+		environment.StandardOutput, environment.StandardError)
+}
+
+// releasePlan is release-plan's answer for the tree at root, read through git.
+func releasePlan(root string, git release.Git, output io.Writer, diagnostic io.Writer) int {
+	declaration, declarationError := releaseDeclarationAt(root)
+	if declarationError != nil {
+		// Ignored: exit 1 already reports that there is no answer, and diagnostic is the only place left to say why.
+		fmt.Fprintf(diagnostic, "release-plan can't answer: %v\n", declarationError)
+		return 1
+	}
+	number, numberError := releaseNumber(git)
+	if numberError != nil {
+		// Ignored: exit 1 already reports that there is no answer, and diagnostic is the only place left to say why.
+		fmt.Fprintf(diagnostic, "release-plan can't answer: %v\n", numberError)
+		return 1
+	}
+	// Ignored: the line is for a person reading the log, and the plan below answers either way.
+	fmt.Fprintf(diagnostic, "HEAD is %d merges after %s, so its number is %d\n", number-releaseSeedNumber,
+		releaseSeedCommit, number)
+	return release.PlanCommand([]string{"--number", strconv.FormatUint(number, 10)}, declaration, git, output,
+		diagnostic)
+}

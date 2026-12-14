@@ -148,6 +148,13 @@ func buildWithNativeExports(
 		fmt.Fprintf(os.Stderr, "adamic: %v\n", validateOptionsError)
 		return compilerErrorExit(validateOptionsError)
 	}
+	// Before the program is compiled, so a machine without a tool the build runs hears which and how to install it in
+	// seconds, rather than exec's own words once lowering is done (tools.go).
+	if missingToolError := missingTool(options, machineToolSearch()); missingToolError != nil {
+		// Ignored: exit 1 already reports the refusal, and stderr is the only place left to say why.
+		fmt.Fprintf(os.Stderr, "adamic: %v\n", missingToolError)
+		return 1
+	}
 	var program *ir.Program
 	var code int
 	handler := -1

@@ -109,6 +109,11 @@ package:go/command/adamic_admission_delta  go/tests/admission/manifest.py
 package:go/command/steward  .loom/workflows/Integrate.jsonc
 # The Queue's rules, moved from loom/, in no package: go/internal/loom_rules' test reads them (#9xnjwp7).
 package:go/internal/loom_rules  .loom/rules.json
+# The release workflow and its scripts (#ysw65t2), in no package: go/command/steward's tests read them, holding the
+# workflow to Release's rules (actions pinned by sha, no permissions at the top, inputs through env alone). Landed
+# ahead of the workflow, since this file is read at a change's base.
+package:go/command/steward  .github/workflows/*
+package:go/command/steward  .github/scripts/*
 # Platforms' Cloudflare Workers (@system_adamic_platforms, Oct 7 20:59): go/tests/workers/compute/verify.mjs,
 # go/tests/workers/replay-all.mjs and go/tests/workers/compute/verify-handler.mjs with a freshly built adamic, plus
 # go/tests/workers/compute/verify-url.mjs when the transport changes. The workerd runs are proofs, not gates.

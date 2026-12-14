@@ -1,0 +1,11 @@
+--- a/go/command/adamic/upgrade.go
++++ b/go/command/adamic/upgrade.go
+@@ -177,7 +177,7 @@
+ 	if settings.version == "" {
+ 		return "", errors.New(developmentBuildRefusal)
+ 	}
+-	if installedByNpm(settings.executable) {
++	if settings.executable != "" {
+ 		return "", fmt.Errorf(npmInstallRefusal, settings.executable)
+ 	}
+ 	current, ok := parseReleaseVersion(settings.version)

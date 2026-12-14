@@ -165,6 +165,8 @@ func runProjectCommand(
 		return runFollow(arguments[1:], environment), true
 	case proveCommand:
 		return runProve(arguments[1:], environment), true
+	case releasePlanCommand:
+		return runReleasePlan(arguments[1:], environment), true
 	}
 	return 0, false
 }
