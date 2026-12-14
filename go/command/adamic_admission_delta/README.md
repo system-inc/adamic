@@ -29,6 +29,15 @@ go run ./go/command/adamic_admission_delta --base origin/main --head HEAD \
 
 Records this page linked were removed from the tree on Dec 7 and are kept in git history before that date.
 
+The tool reads git in the repository it runs from. When head is in another
+repository only, as on Loom's integrate road, where the checkout's repository
+holds the base and the history the runner lays holds the candidate,
+`--objects <dir>` names that repository's object directory (several are
+separated as `PATH` is). Every git the run starts then reads objects there too,
+as `GIT_ALTERNATE_OBJECT_DIRECTORIES`, so head resolves, diffs and checks out
+from the invoking repository, which copies none of its objects. Steward's
+AdmissionDelta step passes its history's objects this way (#em5nzq6).
+
 Use `--base-binary /path/to/base-adamic --head-binary /path/to/head-adamic`
 with the corresponding `--base` and `--head` source revisions to skip runtime
 compiler builds. A supplied compiler gets a cached lowering companion

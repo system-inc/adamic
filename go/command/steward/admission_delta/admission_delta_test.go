@@ -589,3 +589,88 @@ func TestAdmissionDeltaReadsAHistoryAnotherAccountOwns(test *testing.T) {
 			run.ExitCode, got, run.Said())
 	}
 }
+
+// machineGit is the environment a stand-in's git runs with: the test's PATH, no configuration file of the machine's,
+// then variables.
+func machineGit(variables ...string) []string {
+	return append([]string{"PATH=" + os.Getenv("PATH"), "GIT_CONFIG_GLOBAL=" + os.DevNull, "GIT_CONFIG_NOSYSTEM=1"},
+		variables...)
+}
+
+// historyObjectsTools is a runner standing in for the step's two tools where the candidate is only in the history.
+// The manifest's stand-in names the candidate. The delta's stand-in runs what the delta runs first on the head, `git
+// rev-parse <head>^{commit}` in the checkout, as the delta's git runs it: with the --objects it is handed as
+// GIT_ALTERNATE_OBJECT_DIRECTORIES, and nothing more when it is handed none. It fails with git's words and exit 1 as
+// the delta does, or answers passingDelta.
+func historyObjectsTools(test *testing.T) *steward.ToolRunner {
+	return &steward.ToolRunner{
+		Find: func(name string) (string, error) {
+			return filepath.Join(string(filepath.Separator), "standin", name), nil
+		},
+		Run: func(_ context.Context, command steward.ToolCommand) (steward.ToolExit, error) {
+			switch filepath.Base(command.Path) {
+			case "python3":
+				// Ignored: the step's writers don't fail a write.
+				fmt.Fprintf(command.StandardOutput, "{\"sha\": %q, \"generator\": %q, \"corpora\": []}",
+					argumentAfter(command.Arguments, "--sha"), manifestScript)
+				return steward.ToolExit{Code: 0}, nil
+			case "go":
+				read := exec.Command("git", "-C", command.Directory, "rev-parse", "--verify",
+					argumentAfter(command.Arguments, "--head")+"^{commit}")
+				read.Env = machineGit()
+				if objects := argumentAfter(command.Arguments, "--objects"); objects != "" {
+					read.Env = machineGit("GIT_ALTERNATE_OBJECT_DIRECTORIES=" + objects)
+				}
+				read.Stderr = command.StandardError
+				if readError := read.Run(); readError != nil {
+					// Ignored: as above.
+					fmt.Fprintf(command.StandardError, "delta: git rev-parse: %v\n", readError)
+					return steward.ToolExit{Code: 1}, nil
+				}
+				// Ignored: as above.
+				fmt.Fprint(command.StandardOutput, passingDelta)
+				return steward.ToolExit{Code: 0}, nil
+			}
+			test.Errorf("the step ran %s, which it doesn't run", command.Path)
+			return steward.ToolExit{Code: -1}, errors.New("no such tool runs here")
+		},
+	}
+}
+
+// On Loom's integrate road the checkout's repository holds the base and the candidate is only in the history the
+// runner lays, so the delta, which reads git in the checkout, found no head (J-90be8m0: unknown revision). The step
+// hands the delta the history's objects directory as --objects, so here, with a checkout that holds the base alone
+// and a bare history that holds both, the delta's stand-in resolves the head and the step passes; the same read with
+// no --objects fails, which holds the checkout to lacking the candidate. Mutant: --objects left off the delta's
+// arguments, and the step refuses with git's words.
+func TestAdmissionDeltaHandsTheDeltaTheHistorysObjects(test *testing.T) {
+	test.Parallel()
+	made := gate_fixture.NewRepository(test)
+	base := made.Commit(fixtureTree(manifestStandIn, deltaStandIn(passingDelta, 0)))
+	made.Git("branch", "base-only", base)
+	candidate := made.Commit(compilerChange)
+	history := filepath.Join(test.TempDir(), "adamic.git")
+	made.Git("clone", "--quiet", "--bare", made.Root, history)
+	checkout := gate_fixture.NewRepository(test)
+	checkout.Git("fetch", "--quiet", made.Root, "base-only")
+	checkout.Git("checkout", "--quiet", "--detach", "FETCH_HEAD")
+	lacking := exec.Command("git", "-C", checkout.Root, "rev-parse", "--verify", candidate+"^{commit}")
+	lacking.Env = machineGit()
+	if output, lackingError := lacking.CombinedOutput(); lackingError == nil {
+		test.Fatalf("the checkout's repository holds %s (%s), so the delta would find it without the history",
+			candidate, output)
+	}
+	variables := gate_fixture.GoVariables()
+	variables[steward.VariableBase] = base
+	variables[steward.VariableCandidate] = candidate
+	variables[steward.VariableHistory] = history
+	run := checkout.VerifyGiven(
+		[]steward.Step{admissionDeltaStep, passes},
+		variables,
+		gate_fixture.Given{Tools: historyObjectsTools(test), Events: AdmissionDeltaEvents},
+	)
+	if got := endedOf(run, AdmissionDeltaName); run.ExitCode != 0 || got != AdmissionDeltaName+" Passed" {
+		test.Fatalf("verify exited %d and the step ended %q, want 0 and it Passed, the head read from the "+
+			"history's objects\n%s", run.ExitCode, got, run.Said())
+	}
+}

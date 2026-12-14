@@ -18,6 +18,7 @@ package gate
 
 import (
 	"path/filepath"
+	"strings"
 
 	"github.com/system-inc/steward-go/source/steward"
 
@@ -37,6 +38,18 @@ type Change struct {
 // variables after it, such as `GIT_INDEX_FILE` for a scratch index.
 func (change Change) Git(variables ...string) renames.Git {
 	return renames.CommandGit(change.Repository, toolchain.GitEnvironment(variables...))
+}
+
+// CommonDirectory is the change's repository's common git directory, whole: the repository itself for a bare history,
+// its .git for a checkout, and the main repository's .git for a worktree of one. Its objects directory holds the
+// change's commits, which a repository that lacks them reads through git's alternates (AddWorktree, and the
+// admission delta's --objects).
+func (change Change) CommonDirectory() (string, error) {
+	common, commonError := change.Git()(nil, "rev-parse", "--path-format=absolute", "--git-common-dir")
+	if commonError != nil {
+		return "", commonError
+	}
+	return strings.TrimSpace(string(common)), nil
 }
 
 // ReadChange reads the change from the runner's inputs: STEWARD_BASE, and the candidate the library's
