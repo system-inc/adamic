@@ -789,13 +789,16 @@ if sandboxed_products ./app; then echo "settled=ok"; fi
 // them when several fail, and a run that fails starts none after it in its wave. The tree's record orders a wave, the
 // cache's overlays it where it was measured later, a package neither names starts first, most tests first as with no
 // record at all, and the settle writes what it measured to the cache and to the file `SANDBOXED_PRODUCTS_TIMES` names.
+// With `ADAMIC_BUILD_OUTPUT_DIR` naming a directory, the cache is only read: its record still orders the wave, and the
+// settle's record goes to the output directory, the cache's left as it was.
 //
 // Mutants: the bound taken out (`[ "$running" -lt "$atOnce" ]` made `true`, red on one at a time: runs overlap); the
 // runs waited for one by one (`} &` made `}`, red on together: each run is left alone); a failure that doesn't stop
 // the wave (`[ ${#failed[@]} -eq 0 ]` made `true` in the start's test, red on a failure starting no more); the
 // packages in name order (the plan's `key=` taken out, red on one at a time's order and every record's); the cache's
 // record taken whatever its age (`if cacheMeasured > treeMeasured:` made `if True:`, red on the older cache); a
-// recorded package started before one with no record (`(0, ` made `(2, `, red on the unnamed package).
+// recorded package started before one with no record (`(0, ` made `(2, `, red on the unnamed package); the record
+// written to the cache with an output directory named (`[kept]` made `[cached]`, red on the output directory).
 func TestSandboxedProductsRunsAWavesPackagesTogether(test *testing.T) {
 	test.Parallel()
 	script, absolutePathError := filepath.Abs("sandboxed-job.sh")
@@ -820,6 +823,9 @@ func TestSandboxedProductsRunsAWavesPackagesTogether(test *testing.T) {
 		// empty; timesAsked names a file in `SANDBOXED_PRODUCTS_TIMES`, which must then hold every package run.
 		treeRecord, cacheRecord string
 		timesAsked              bool
+		// output names a directory in `ADAMIC_BUILD_OUTPUT_DIR`, which must then hold the record of every package run,
+		// the cache's record as it was.
+		output bool
 	}{
 		{
 			name:    "one at a time",
@@ -926,6 +932,17 @@ func TestSandboxedProductsRunsAWavesPackagesTogether(test *testing.T) {
 			said:       "the settle's times written to ",
 			timesAsked: true,
 		},
+		{
+			name:        "an output directory takes the record and the cache's is only read",
+			atOnce:      "1",
+			runs:        []string{"c", "b", "a", "d"},
+			ordered:     true,
+			settled:     true,
+			said:        "products settled",
+			treeRecord:  `{"version":1,"measured":"2026-12-01T00:00:00Z","seconds":{"a":30,"b":50,"c":10,"d":5}}`,
+			cacheRecord: `{"version":1,"measured":"2026-12-02T00:00:00Z","seconds":{"c":99}}`,
+			output:      true,
+		},
 	} {
 		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
@@ -984,6 +1001,13 @@ func TestSandboxedProductsRunsAWavesPackagesTogether(test *testing.T) {
 			if testCase.timesAsked {
 				asked = filepath.Join(directory, "times.json")
 			}
+			output := ""
+			if testCase.output {
+				output = filepath.Join(directory, "output")
+				if createDirectoryError := os.MkdirAll(output, 0o755); createDirectoryError != nil {
+					test.Fatal(createDirectoryError)
+				}
+			}
 			// The package is go test's last argument, ./<path>/.
 			stand := `#!/bin/sh
 for argument; do last=$argument; done
@@ -1036,7 +1060,8 @@ if sandboxed_products ./d; then echo "settled=ok"; fi
 				switch name {
 				case "PATH":
 					path = value
-				case "TMPDIR", "ADAMIC_BUILD_CACHE_DIR", "LOOM_JOB_SCRATCH", "SANDBOXED_PRODUCTS_AT_ONCE":
+				case "TMPDIR", "ADAMIC_BUILD_CACHE_DIR", "ADAMIC_BUILD_OUTPUT_DIR", "LOOM_JOB_SCRATCH",
+					"SANDBOXED_PRODUCTS_AT_ONCE":
 				default:
 					kept = append(kept, variable)
 				}
@@ -1060,6 +1085,9 @@ if sandboxed_products ./d; then echo "settled=ok"; fi
 				"GO_FAILS="+testCase.fails,
 				"SANDBOXED_PRODUCTS_TIMES="+asked,
 			)
+			if output != "" {
+				command.Env = append(command.Env, "ADAMIC_BUILD_OUTPUT_DIR="+output)
+			}
 			output, combinedOutputError := command.CombinedOutput()
 			said := string(output)
 			if combinedOutputError != nil {
@@ -1115,23 +1143,33 @@ if sandboxed_products ./d; then echo "settled=ok"; fi
 					test.Errorf("want the refusal to name %s, got %q", named, refusal)
 				}
 			}
+			written := []string{}
 			if testCase.timesAsked {
-				for _, path := range []string{asked, filepath.Join(cache, "product-times.json")} {
-					data, readError := os.ReadFile(path)
-					if readError != nil {
-						test.Fatalf("the settle's times weren't written to %s: %v\n%s", path, readError, said)
-					}
-					var record struct {
-						Measured string         `json:"measured"`
-						Seconds  map[string]int `json:"seconds"`
-					}
-					if decodeError := json.Unmarshal(data, &record); decodeError != nil {
-						test.Fatalf("%s doesn't read: %v\n%s", path, decodeError, data)
-					}
-					recorded := slices.Sorted(maps.Keys(record.Seconds))
-					if record.Measured == "" || !slices.Equal(recorded, []string{"a", "b", "c", "d"}) {
-						test.Errorf("%s holds %s, want a measured time and the packages a, b, c and d", path, data)
-					}
+				written = append(written, asked, filepath.Join(cache, "product-times.json"))
+			}
+			if testCase.output {
+				written = append(written, filepath.Join(output, "product-times.json"))
+				data, readError := os.ReadFile(filepath.Join(cache, "product-times.json"))
+				if readError != nil || string(data) != testCase.cacheRecord+"\n" {
+					test.Errorf("the cache's record reads %q (%v), want it as it was, %q", data, readError,
+						testCase.cacheRecord+"\n")
+				}
+			}
+			for _, path := range written {
+				data, readError := os.ReadFile(path)
+				if readError != nil {
+					test.Fatalf("the settle's times weren't written to %s: %v\n%s", path, readError, said)
+				}
+				var record struct {
+					Measured string         `json:"measured"`
+					Seconds  map[string]int `json:"seconds"`
+				}
+				if decodeError := json.Unmarshal(data, &record); decodeError != nil {
+					test.Fatalf("%s doesn't read: %v\n%s", path, decodeError, data)
+				}
+				recorded := slices.Sorted(maps.Keys(record.Seconds))
+				if record.Measured == "" || !slices.Equal(recorded, []string{"a", "b", "c", "d"}) {
+					test.Errorf("%s holds %s, want a measured time and the packages a, b, c and d", path, data)
 				}
 			}
 		})

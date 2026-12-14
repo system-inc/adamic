@@ -89,18 +89,21 @@ var lanesSaid = []string{
 	"GOFLAGS",
 }
 
-// suiteScript is the recipe the step runs in bash, handed the tree and the block as $1 and $2. Every stage before the
-// tests writes on standard error, so standard output holds go test's events alone, the file descriptor 3 it is moved
-// to. Each stage that fails ends the script with its own exit, so the step tells the box's gap from the candidate's
-// red (outcomeOf). The packages with tests are named `./<path>` from the tree's root, as sandboxed_products takes
-// them, since go list names each package's directory whole. Once the image and sandboxed-job.sh are read it says the
-// lanes the tests run with (lanesSaid), so a run shows them as its go test reads them.
+// suiteScript is the recipe the step runs in bash, handed the tree and the block as $1 and $2, and the runner's caches
+// as $3 to $6 (runnerCaches' goCacheArguments, then its productCacheArguments). Every stage before the tests writes on
+// standard error, so standard output holds go test's events alone, the file descriptor 3 it is moved to. Each stage
+// that fails ends the script with its own exit, so the step tells the box's gap from the candidate's red (outcomeOf).
+// Once the image and sandboxed-job.sh are read, the runner's caches are laid back over what they set
+// (goCacheScript, productCacheScript), and it says the lanes the tests run with (lanesSaid), so a run shows them as
+// its go test reads them. The packages with tests are named `./<path>` from the tree's root, as sandboxed_products
+// takes them, since go list names each package's directory whole. The tests run with -count=1: a cache lends compiled
+// packages and settled products, never a test's verdict.
 var suiteScript = fmt.Sprintf(`exec 3>&1 1>&2
 tree=$1 block=$2
 cd -P "$tree" || exit %[1]d
 . "$block/%[2]s" || exit %[1]d
 . go/setup/sandboxed-job.sh || exit %[1]d
-echo "suite:%[7]s"
+%[8]s%[9]secho "suite:%[7]s"
 sandboxed_repositories || exit %[1]d
 sandboxed_typescript_source || exit %[1]d
 sandboxed_npm adamic/language/api adamic/language/typescript || exit %[1]d
@@ -116,8 +119,9 @@ done
 sandboxed_products $packages || exit %[4]d
 go build ./... || exit %[5]d
 go vet ./... || exit %[6]d
-exec go test -json -timeout 0 $packages >&3 3>&-
-`, environmentExit, environmentScript, listExit, productsExit, buildExit, vetExit, variablesSaid(lanesSaid))
+exec go test -json -count=1 -timeout 0 $packages >&3 3>&-
+`, environmentExit, environmentScript, listExit, productsExit, buildExit, vetExit, variablesSaid(lanesSaid),
+	goCacheScript(3, "suite"), productCacheScript(5, "suite"))
 
 // suiteLinesSaid is how many of the last lines the suite's stages said before its tests the step says on its own
 // output as it ends, so a person reading a run that passed sees how its tree was set up.
@@ -176,7 +180,8 @@ func tests(block string, lookup func(name string) (string, bool)) func(stepConte
 		if makeError := os.Mkdir(temporary, 0o700); makeError != nil {
 			return steward.NotNow(fmt.Sprintf("this box can't make the suite's temporary directory: %v", makeError))
 		}
-		return runSuite(stepContext, commit, history, tree, block, temporary)
+		caches := stepRunnerCaches(stepContext, TestsName, lookup)
+		return runSuite(stepContext, commit, history, tree, block, temporary, caches)
 	}
 }
 
@@ -221,7 +226,8 @@ func judgedCommit(stepContext *steward.Context) (string, string, error) {
 
 // runSuite runs suiteScript in one bash over tree, with the run's variables and the suite's own laid over them
 // (suiteVariables) and no runner's scratch named, so everything the suite writes outside the tree is in the scratch
-// too, and reads its outcome (outcomeOf), the skip census's rows read from history.
+// too, but for what goes in the runner's caches, and reads its outcome (outcomeOf), the skip census's rows read from
+// history.
 func runSuite(
 	stepContext *steward.Context,
 	commit string,
@@ -229,11 +235,13 @@ func runSuite(
 	tree string,
 	block string,
 	temporary string,
+	caches runnerCaches,
 ) error {
 	events := &suiteEvents{}
+	arguments := append([]string{"-c", suiteScript, "adamic-tests", tree, block}, caches.goCacheArguments()...)
 	ran, runError := stepContext.RunTool(steward.Tool{
 		Name:      "bash",
-		Arguments: []string{"-c", suiteScript, "adamic-tests", tree, block},
+		Arguments: append(arguments, caches.productCacheArguments()...),
 		Variables: suiteVariables(temporary),
 		// sandboxed-job.sh puts its caches and its TypeScript copy in the runner's scratch when one is named, which
 		// would outlive the step's; without it they go under `TMPDIR`, inside the step's scratch.
