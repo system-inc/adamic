@@ -170,7 +170,7 @@ func executeWith(dir string, limit time.Duration, env []string, name string, arg
 		}
 	}
 	if filepath.Base(name) == "npm" {
-		command.Env = toolchain.Environment()
+		command.Env = toolchain.Environment(npmConfiguration(os.Environ())...)
 	}
 	if len(arguments) > 0 && arguments[0] == "admission-lower" {
 		command.Env = append(os.Environ(), "GOMAXPROCS=1")
