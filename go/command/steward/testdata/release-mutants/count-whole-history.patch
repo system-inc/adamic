@@ -1,10 +1,10 @@
 --- a/go/command/steward/release.go
 +++ b/go/command/steward/release.go
-@@ -60,7 +60,7 @@
+@@ -61,7 +61,7 @@
  				", the commit the release counter starts after, so its merges can't be counted",
  		)
  	}
--	counted, countError := releaseGitOutput(git, "rev-list", "--first-parent", "--count", releaseSeedCommit+"..HEAD")
+-	counted, countError := releaseGitOutput(git, "rev-list", "--first-parent", "--count", seed.commit+"..HEAD")
 +	counted, countError := releaseGitOutput(git, "rev-list", "--first-parent", "--count", "HEAD")
  	if countError != nil {
  		return 0, countError

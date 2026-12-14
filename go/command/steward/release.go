@@ -24,29 +24,30 @@ import (
 // them. The GitHub release sits between the two stages, made by the workflow, so the order is Release's contract: a
 // draft, its assets read back from their public addresses, latest, and npm only then.
 
-// releaseSeedCommit is the commit the release counter starts after: main's tip when the counter was cut, the merge of
-// pull request #325. main's ruleset admits a commit only through the merge queue, so every first-parent commit after
-// it is one merge, and their count is how many merges have landed since.
-const releaseSeedCommit = "c34bd30b4642d0e64c9934465ddd18935b1d79cc"
+// releaseSeed is where the release counter starts, as go/release/series names it beside the series: a commit on main's
+// first-parent line, and the number a release of that commit would take. main's ruleset admits a commit only through
+// the merge queue, so every first-parent commit after the seed is one merge, and a release's number is the seed's plus
+// how many have landed since. The seed is the merge of pull request #325, main's tip when the counter was cut, at
+// Loom's last landed block, 4364: a version took its block's number while Loom landed Adamic's changes (v0.7.4003 is
+// the one released), so every number after it is higher than any a block named.
+type releaseSeed struct {
+	commit string
+	number uint64
+}
 
-// releaseSeedNumber is where the counter starts: Loom's last landed block, 4364. A version took its block's number
-// while Loom landed Adamic's changes (v0.7.4003 is the one released), so a release numbered after the last block is
-// higher than every version a block named.
-const releaseSeedNumber = 4364
-
-// releaseNumber is the number a release of the checkout's HEAD takes: releaseSeedNumber plus the first-parent commits
-// of HEAD after releaseSeedCommit, read from git alone, so a run again at the same commit gets the same number, two
+// releaseNumber is the number a release of the checkout's HEAD takes: the seed's number plus the first-parent commits
+// of HEAD after the seed's commit, read from git alone, so a run again at the same commit gets the same number, two
 // merges never share one, and it only goes forward, since main is never rewritten. It refuses a shallow checkout, whose
 // count would be short, and a HEAD whose first-parent history doesn't pass through the seed, whose count would be of
 // another line.
-func releaseNumber(git release.Git) (uint64, error) {
+func releaseNumber(git release.Git, seed releaseSeed) (uint64, error) {
 	shallow, shallowError := releaseGitOutput(git, "rev-parse", "--is-shallow-repository")
 	if shallowError != nil {
 		return 0, shallowError
 	}
 	if strings.TrimSpace(shallow) != "false" {
 		return 0, errors.New(
-			"the checkout is shallow, so it can't count the merges after " + releaseSeedCommit +
+			"the checkout is shallow, so it can't count the merges after " + seed.commit +
 				": check it out with its whole history",
 		)
 	}
@@ -54,21 +55,47 @@ func releaseNumber(git release.Git) (uint64, error) {
 	if lineError != nil {
 		return 0, lineError
 	}
-	if !slices.Contains(strings.Fields(line), releaseSeedCommit) {
+	if !slices.Contains(strings.Fields(line), seed.commit) {
 		return 0, errors.New(
-			"HEAD's first-parent history doesn't pass through " + releaseSeedCommit +
+			"HEAD's first-parent history doesn't pass through " + seed.commit +
 				", the commit the release counter starts after, so its merges can't be counted",
 		)
 	}
-	counted, countError := releaseGitOutput(git, "rev-list", "--first-parent", "--count", releaseSeedCommit+"..HEAD")
+	counted, countError := releaseGitOutput(git, "rev-list", "--first-parent", "--count", seed.commit+"..HEAD")
 	if countError != nil {
 		return 0, countError
 	}
 	merges, parseError := strconv.ParseUint(strings.TrimSpace(counted), 10, 64)
 	if parseError != nil {
-		return 0, fmt.Errorf("git counted the merges after %s as %q, which isn't a number", releaseSeedCommit, counted)
+		return 0, fmt.Errorf("git counted the merges after %s as %q, which isn't a number", seed.commit, counted)
 	}
-	return releaseSeedNumber + merges, nil
+	return seed.number + merges, nil
+}
+
+// readReleaseSeries reads go/release/series: lines starting with # say what it holds, the first other line is the
+// series, and the second the counter's seed, its 40-hex commit and its number.
+func readReleaseSeries(content string) (string, releaseSeed, error) {
+	var lines []string
+	for line := range strings.Lines(content) {
+		if trimmed := strings.TrimSpace(line); trimmed != "" && !strings.HasPrefix(trimmed, "#") {
+			lines = append(lines, trimmed)
+		}
+	}
+	if len(lines) != 2 {
+		return "", releaseSeed{}, fmt.Errorf(
+			"%s holds %d lines that aren't comments, and wants two: the series, then the seed's commit and number",
+			releaseSeriesPath, len(lines))
+	}
+	words := strings.Fields(lines[1])
+	if len(words) != 2 || len(words[0]) != 40 || strings.Trim(words[0], "0123456789abcdef") != "" {
+		return "", releaseSeed{}, fmt.Errorf("%s's seed line is %q, and wants a 40-hex commit and a number",
+			releaseSeriesPath, lines[1])
+	}
+	number, parseError := strconv.ParseUint(words[1], 10, 64)
+	if parseError != nil {
+		return "", releaseSeed{}, fmt.Errorf("%s's seed number %q isn't a number", releaseSeriesPath, words[1])
+	}
+	return lines[0], releaseSeed{commit: words[0], number: number}, nil
 }
 
 // releaseGitOutput is what git printed for arguments, or an error naming them when it couldn't run or exited other
@@ -89,7 +116,7 @@ func releaseGitOutput(git release.Git, arguments ...string) (string, error) {
 	return answer.Output, nil
 }
 
-// releaseSeriesPath holds the series every version starts with, 0.7.
+// releaseSeriesPath holds the series every version starts with, 0.7, and the release counter's seed.
 const releaseSeriesPath = "go/release/series"
 
 // releaseScriptPath is the one recipe that builds a release's binaries, which the workflow runs.
@@ -107,27 +134,32 @@ var releaseTargets = []release.Target{
 // is ported into the runtime every program Adamic builds carries.
 var releaseLegalFiles = []string{"LICENSE-APACHE", "LICENSE-MIT", "THIRD_PARTY_NOTICES.md"}
 
-// releaseDeclarationAt is Adamic's release as the tree at root declares it: the series go/release/series names, numbered
-// by the counter the runner reads (releaseNumber); what ships, the adamic command with build.sh, the series and the
+// releaseDeclarationAt is Adamic's release as the tree at root declares it, with the counter's seed: the series
+// go/release/series names, numbered by the counter the runner reads from the seed beside it (releaseNumber); what ships, the adamic command with build.sh, the series and the
 // cohere submodule it builds through; build.sh's binaries by the names it writes, under dist/binaries, built with
 // go.mod's toolchain; the npm packages, staged under dist/npm; and the GitHub repository the release tags are read from.
 // It is read when a release command runs, so a tree without a series file fails only that command.
-func releaseDeclarationAt(root string) (release.Declaration, error) {
-	series, readError := os.ReadFile(filepath.Join(root, filepath.FromSlash(releaseSeriesPath)))
+func releaseDeclarationAt(root string) (release.Declaration, releaseSeed, error) {
+	content, readError := os.ReadFile(filepath.Join(root, filepath.FromSlash(releaseSeriesPath)))
 	if readError != nil {
-		return release.Declaration{}, fmt.Errorf("%s names the series every version starts with: %w", releaseSeriesPath,
-			readError)
+		return release.Declaration{}, releaseSeed{}, fmt.Errorf(
+			"%s names the series every version starts with and the counter's seed: %w", releaseSeriesPath, readError)
+	}
+	series, seed, seriesError := readReleaseSeries(string(content))
+	if seriesError != nil {
+		return release.Declaration{}, releaseSeed{}, seriesError
 	}
 	goModule, readError := os.ReadFile(filepath.Join(root, "go.mod"))
 	if readError != nil {
-		return release.Declaration{}, fmt.Errorf("go.mod names the toolchain a release builds with: %w", readError)
+		return release.Declaration{}, releaseSeed{}, fmt.Errorf("go.mod names the toolchain a release builds with: %w",
+			readError)
 	}
 	toolchains, toolchainsError := toolchainsOf(goModule)
 	if toolchainsError != nil {
-		return release.Declaration{}, toolchainsError
+		return release.Declaration{}, releaseSeed{}, toolchainsError
 	}
 	return release.Declaration{
-		Versioning: release.Versioning{Series: strings.TrimSpace(string(series)), Numbered: release.NumberedByRunner},
+		Versioning: release.Versioning{Series: series, Numbered: release.NumberedByRunner},
 		Shipped: []release.Shipped{{
 			Name:     "adamic",
 			Commands: []string{"go/command/adamic"},
@@ -146,19 +178,22 @@ func releaseDeclarationAt(root string) (release.Declaration, error) {
 			},
 			Output: "dist/binaries",
 		},
+		// The dispatcher is the unscoped adamic, the name a person installs, and the platform packages
+		// @system-inc/adamic-<os>-<cpu>, as cohere's are.
 		Npm: &release.Npm{
-			Scope:            "@system-inc",
-			Name:             "adamic",
-			Description:      "The Adamic compiler: TypeScript whose types are proven, compiled native through C and clang, with no garbage collector.",
-			License:          "MIT OR Apache-2.0",
-			Author:           "System, Inc.",
-			Repository:       "git+https://github.com/system-inc/adamic.git",
-			OverrideVariable: "ADAMIC_BINARY",
-			Files:            releaseLegalFiles,
-			Output:           "dist/npm",
+			Scope:              "@system-inc",
+			Name:               "adamic",
+			DispatcherUnscoped: true,
+			Description:        "The Adamic compiler: TypeScript whose types are proven, compiled native through C and clang, with no garbage collector.",
+			License:            "MIT OR Apache-2.0",
+			Author:             "System, Inc.",
+			Repository:         "git+https://github.com/system-inc/adamic.git",
+			OverrideVariable:   "ADAMIC_BINARY",
+			Files:              releaseLegalFiles,
+			Output:             "dist/npm",
 		},
 		Page: &release.Page{Repository: "system-inc/adamic"},
-	}, nil
+	}, seed, nil
 }
 
 // The release command's stages, each a job of the workflow's: package stages and packs the npm packages from
@@ -218,7 +253,7 @@ func releaseCommand() *steward.Command {
 							stage,
 						))
 					}
-					declaration, declarationError := releaseDeclarationAt(stepContext.WorkingDirectory)
+					declaration, seed, declarationError := releaseDeclarationAt(stepContext.WorkingDirectory)
 					if declarationError != nil {
 						return steward.Refuse(declarationError.Error())
 					}
@@ -226,7 +261,7 @@ func releaseCommand() *steward.Command {
 					if checkError != nil {
 						return checkError
 					}
-					number, numberError := releaseNumber(release.GitThrough(stepContext))
+					number, numberError := releaseNumber(release.GitThrough(stepContext), seed)
 					if numberError != nil {
 						return steward.Refuse(numberError.Error())
 					}
@@ -464,21 +499,21 @@ func runReleasePlan(arguments []string, environment steward.Environment) int {
 
 // releasePlan is release-plan's answer for the tree at root, read through git.
 func releasePlan(root string, git release.Git, output io.Writer, diagnostic io.Writer) int {
-	declaration, declarationError := releaseDeclarationAt(root)
+	declaration, seed, declarationError := releaseDeclarationAt(root)
 	if declarationError != nil {
 		// Ignored: exit 1 already reports that there is no answer, and diagnostic is the only place left to say why.
 		fmt.Fprintf(diagnostic, "release-plan can't answer: %v\n", declarationError)
 		return 1
 	}
-	number, numberError := releaseNumber(git)
+	number, numberError := releaseNumber(git, seed)
 	if numberError != nil {
 		// Ignored: exit 1 already reports that there is no answer, and diagnostic is the only place left to say why.
 		fmt.Fprintf(diagnostic, "release-plan can't answer: %v\n", numberError)
 		return 1
 	}
 	// Ignored: the line is for a person reading the log, and the plan below answers either way.
-	fmt.Fprintf(diagnostic, "HEAD is %d merges after %s, so its number is %d\n", number-releaseSeedNumber,
-		releaseSeedCommit, number)
+	fmt.Fprintf(diagnostic, "HEAD is %d merges after %s, so its number is %d\n", number-seed.number, seed.commit,
+		number)
 	return release.PlanCommand([]string{"--number", strconv.FormatUint(number, 10)}, declaration, git, output,
 		diagnostic)
 }

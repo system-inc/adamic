@@ -10,17 +10,16 @@ import (
 	"github.com/system-inc/steward-go/source/release"
 )
 
-// The counter starts after c34bd30b46, main's tip when it was cut, at Loom's last block, 4364, and adds one for each
-// first-parent commit after it: at the seed itself the number is 4364, seven merges later 4371. Asked again at the same
-// commit it answers the same, and the next merge's number is one higher, so two merges never share a version.
-// Mutant: the count taken over HEAD's whole first-parent history rather than after the seed (red: the fake git is
-// asked for a count it doesn't answer).
+// releaseTestSeed is the seed the tree's go/release/series names: the merge of #325, at Loom's last block, 4364.
+var releaseTestSeed = releaseSeed{commit: "c34bd30b4642d0e64c9934465ddd18935b1d79cc", number: 4364}
+
+// The counter starts after its seed's commit at its seed's number and adds one for each first-parent commit after it:
+// at the seed itself the number is 4364, seven merges later 4371. Asked again at the same commit it answers the same,
+// and the next merge's number is one higher, so two merges never share a version. Mutant: the count taken over HEAD's
+// whole first-parent history rather than after the seed (red: the fake git is asked for a count it doesn't answer).
 func TestReleaseNumberIsTheSeedPlusTheMergesAfterIt(test *testing.T) {
 	test.Parallel()
-	if releaseSeedCommit != "c34bd30b4642d0e64c9934465ddd18935b1d79cc" || releaseSeedNumber != 4364 {
-		test.Fatalf("the counter starts after %s at %d, want c34bd30b4642d0e64c9934465ddd18935b1d79cc at 4364",
-			releaseSeedCommit, releaseSeedNumber)
-	}
+	numbered := map[uint64]string{}
 	for _, example := range []struct {
 		merges string
 		want   uint64
@@ -30,8 +29,8 @@ func TestReleaseNumberIsTheSeedPlusTheMergesAfterIt(test *testing.T) {
 		{"8\n", 4372},
 	} {
 		git := releaseGit(test, releaseLine{shallow: "false\n", firstParents: releaseFirstParents(), count: example.merges})
-		first, firstError := releaseNumber(git)
-		again, againError := releaseNumber(git)
+		first, firstError := releaseNumber(git, releaseTestSeed)
+		again, againError := releaseNumber(git, releaseTestSeed)
 		if firstError != nil || againError != nil {
 			test.Fatalf("%s merges: %v, %v", strings.TrimSpace(example.merges), firstError, againError)
 		}
@@ -39,6 +38,10 @@ func TestReleaseNumberIsTheSeedPlusTheMergesAfterIt(test *testing.T) {
 			test.Errorf("%s merges after the seed: numbered %d, then %d, want %d both times",
 				strings.TrimSpace(example.merges), first, again, example.want)
 		}
+		if earlier, taken := numbered[first]; taken {
+			test.Errorf("%s merges and %s merges share the number %d", earlier, strings.TrimSpace(example.merges), first)
+		}
+		numbered[first] = strings.TrimSpace(example.merges)
 	}
 }
 
@@ -56,14 +59,14 @@ func TestReleaseNumberRefusesWhatWouldCountWrong(test *testing.T) {
 		{
 			"another line",
 			releaseLine{shallow: "false\n", firstParents: "1111111111111111111111111111111111111111\n", count: "3\n"},
-			"doesn't pass through " + releaseSeedCommit,
+			"doesn't pass through " + releaseTestSeed.commit,
 		},
 		{"no number", releaseLine{shallow: "false\n", firstParents: releaseFirstParents(), count: "three\n"},
 			"isn't a number"},
 		{"git fails", releaseLine{shallow: "false\n", firstParents: releaseFirstParents(), countExit: 128},
 			"exited 128"},
 	} {
-		number, numberError := releaseNumber(releaseGit(test, example.line))
+		number, numberError := releaseNumber(releaseGit(test, example.line), releaseTestSeed)
 		if numberError == nil || !strings.Contains(numberError.Error(), example.says) {
 			test.Errorf("%s: numbered %d with error %v, want an error saying %q", example.name, number, numberError,
 				example.says)
@@ -79,12 +82,18 @@ func TestReleaseDeclarationNamesBuildScriptsBinaries(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
 	writeTree(test, root, map[string]string{
-		releaseSeriesPath: "0.7\n",
+		releaseSeriesPath: "# the series, then the seed\n0.7\n" + releaseTestSeed.commit + " 4364\n",
 		"go.mod":          "module example.com/project\n\ngo 1.27\n\ntoolchain go1.27.1\n",
 	})
-	declaration, declarationError := releaseDeclarationAt(root)
+	declaration, seed, declarationError := releaseDeclarationAt(root)
 	if declarationError != nil {
 		test.Fatal(declarationError)
+	}
+	if seed != releaseTestSeed {
+		test.Errorf("the seed is %+v, want %+v", seed, releaseTestSeed)
+	}
+	if name := declaration.Npm.DispatcherName(); name != "adamic" {
+		test.Errorf("the dispatcher publishes as %q, want the unscoped adamic", name)
 	}
 	if declaration.Versioning.Series != "0.7" || declaration.Versioning.Numbered != release.NumberedByRunner {
 		test.Errorf("versioning is %+v, want the series 0.7 numbered by the runner", declaration.Versioning)
@@ -123,15 +132,15 @@ func TestReleaseDeclarationNeedsTheSeries(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
 	writeTree(test, root, map[string]string{"go.mod": "module example.com/project\n\ngo 1.27\n"})
-	if _, declarationError := releaseDeclarationAt(root); declarationError == nil ||
+	if _, _, declarationError := releaseDeclarationAt(root); declarationError == nil ||
 		!strings.Contains(declarationError.Error(), releaseSeriesPath) {
 		test.Errorf("a tree without %s declared a release, or didn't name the file: %v", releaseSeriesPath,
 			declarationError)
 	}
 }
 
-// The tree's own build.sh builds exactly the release's targets, and its series file names the series the declaration
-// reads, so the binaries the workflow builds are the ones the packages are made from. Mutant: a target added to
+// The tree's own build.sh builds exactly the release's targets, and its series file names the series 0.7 and the seed,
+// the merge of #325 at 4364, so the binaries the workflow builds are the ones the packages are made from. Mutant: a target added to
 // build.sh's loop alone (red: the script builds what the declaration doesn't name).
 func TestBuildScriptBuildsTheReleasesTargets(test *testing.T) {
 	test.Parallel()
@@ -158,12 +167,35 @@ func TestBuildScriptBuildsTheReleasesTargets(test *testing.T) {
 	if !slices.Equal(built, declared) {
 		test.Errorf("%s builds %q, and the release declares %q", releaseScriptPath, built, declared)
 	}
-	series, readError := os.ReadFile(filepath.Join(root, filepath.FromSlash(releaseSeriesPath)))
+	content, readError := os.ReadFile(filepath.Join(root, filepath.FromSlash(releaseSeriesPath)))
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	if strings.TrimSpace(string(series)) != "0.7" {
-		test.Errorf("%s names the series %q, want 0.7", releaseSeriesPath, series)
+	series, seed, seriesError := readReleaseSeries(string(content))
+	if seriesError != nil {
+		test.Fatal(seriesError)
+	}
+	if series != "0.7" || seed != releaseTestSeed {
+		test.Errorf("%s names the series %q and the seed %+v, want 0.7 and %+v", releaseSeriesPath, series, seed,
+			releaseTestSeed)
+	}
+}
+
+// The series file is the series, then the seed's commit and number, with # lines saying what it holds; any other
+// shape is refused naming the file rather than read as some series.
+func TestReadReleaseSeriesRefusesAnotherShape(test *testing.T) {
+	test.Parallel()
+	for content, says := range map[string]string{
+		"0.7\n":                                         "wants two",
+		"0.7\nc34bd30b 4364\n":                          "40-hex commit",
+		"0.7\n" + releaseTestSeed.commit + "\n":         "40-hex commit",
+		"0.7\n" + releaseTestSeed.commit + " many\n":    "isn't a number",
+		"0.7\n" + releaseTestSeed.commit + " 4364\n1\n": "wants two",
+	} {
+		if _, _, seriesError := readReleaseSeries(content); seriesError == nil ||
+			!strings.Contains(seriesError.Error(), says) {
+			test.Errorf("%q read with %v, want an error saying %q", content, seriesError, says)
+		}
 	}
 }
 
@@ -194,7 +226,7 @@ type releaseLine struct {
 // releaseFirstParents is a first-parent line that passes through the seed: two merges after it, and one before.
 func releaseFirstParents() string {
 	return "3333333333333333333333333333333333333333\n2222222222222222222222222222222222222222\n" +
-		releaseSeedCommit + "\n0000000000000000000000000000000000000000\n"
+		releaseTestSeed.commit + "\n0000000000000000000000000000000000000000\n"
 }
 
 // releaseGit is a git that answers releaseNumber's three questions from line, and fails the test on any other, so a
@@ -206,7 +238,7 @@ func releaseGit(test *testing.T, line releaseLine) release.Git {
 			return release.GitResult{Output: line.shallow}, nil
 		case "rev-list --first-parent HEAD":
 			return release.GitResult{Output: line.firstParents}, nil
-		case "rev-list --first-parent --count " + releaseSeedCommit + "..HEAD":
+		case "rev-list --first-parent --count " + releaseTestSeed.commit + "..HEAD":
 			if line.countExit != 0 {
 				return release.GitResult{ExitCode: line.countExit, Lines: []string{"fatal: bad revision"}}, nil
 			}
