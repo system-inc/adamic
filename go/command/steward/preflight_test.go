@@ -408,7 +408,7 @@ func TestPreflightStepsRefuseABaseTheHistoryLacks(test *testing.T) {
 }
 
 // Verify holds Box, Plan, Renames and Records in its Preflight phase, Box first, so the box is read before anything
-// else runs, and all four run before anything builds.
+// builds, and all four run, side by side, before anything builds.
 func TestVerifyHoldsBoxPlanRenamesAndRecordsInPreflight(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
