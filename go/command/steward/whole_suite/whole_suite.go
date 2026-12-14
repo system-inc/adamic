@@ -18,6 +18,10 @@
 // of its own. A Land, a Proof or a Fill with no history laid is refused, never skipped: its verdict is one someone acts
 // on, and a skip would let a merge land on a run whose suite never ran.
 //
+// With the runner's verdicts cache laid, each package with tests is keyed by its unit key, and a Land or a Proof leaves
+// out every package whose key holds a pass main's own fill recorded, while a Fill runs them all and records each pass
+// (verdicts.go). With none laid the suite runs whole.
+//
 // Box (box.go) is verify's first step on the same runs: in seconds, it reads whether the box holds what the suite
 // needs, and holds the run not now naming each fix when it doesn't, so a box's gap never costs a whole Tests run.
 package whole_suite
