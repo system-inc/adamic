@@ -94,11 +94,18 @@ go run ./go/command/adamic_admission_delta --base origin/main --head HEAD \
 ```
 
 Base's and head's builds check out each revision's pinned cohere and its
-TypeScript from the invoking repository's own submodule checkout when it is a
-repository holding the pin, else from the box's mirrors (`<directory>/cohere.git`
-and `TypeScript.git` under `~/scratch/system_loom/modules` and `~/loom-mirrors`,
-the lay kit's own, or `ADAMIC_ADMISSION_MIRRORS`'s colon-separated list), and a
-pin none of them holds is named with every place looked in (#t7b148j). The copied
+TypeScript from the first place that holds the pin: the invoking repository's
+own submodule checkout when it is a repository holding it; the files laid there
+with no repository of their own, as a Loom runner lays them, when they are at
+the pin, linked and never written; the history's repository for it under
+`--modules <dir>`, a history's `<git directory>/modules`, where Loom's integrate
+road keeps each submodule at the candidate's pin, read through git's alternates;
+else the box's mirrors (`<directory>/cohere.git` and `TypeScript.git` under
+`~/scratch/system_loom/modules` and `~/loom-mirrors`, the lay kit's own, or
+`ADAMIC_ADMISSION_MIRRORS`'s colon-separated list). A pin none of them holds is
+the box's gap, so the run is void, and it is named with every place looked in
+(#t7b148j, #em5nzq6). Steward's AdmissionDelta step passes its history's
+modules this way. The copied
 install is made owner-writable before `@types/node` is corrected, since the door
 lays it as read-only hard links; the digest reads only the executable bit.
 
