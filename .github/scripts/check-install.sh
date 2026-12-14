@@ -4,11 +4,11 @@
 #     check-install.sh staged <version> <commit> <platform> <dist>     the package job's tarballs, before anything is public
 #     check-install.sh registry <version> <commit> <platform> ""       both names, as the registry serves them
 #
-# <platform> is npm's, darwin-arm64, linux-x64 or linux-arm64. A release installs by two names, and each is installed
-# into an empty project of its own: @system-inc/adamic, the dispatcher, whose launcher checks the platform's binary
-# before it runs it, and adamic, the shim, whose one dependency is @system-inc/adamic at the same version and whose
-# command requires the scoped launcher. Each project has a go that fails loudly first on PATH, since a user's machine
-# has none and the runner images do. Then, for each:
+# <platform> is npm's, darwin-arm64, darwin-x64, linux-x64 or linux-arm64. A release installs by two names, and each is
+# installed into an empty project of its own: @system-inc/adamic, the dispatcher, whose launcher checks the platform's
+# binary before it runs it, and adamic, the shim, whose one dependency is @system-inc/adamic at the same version and
+# whose command requires the scoped launcher. Each project has a go that fails loudly first on PATH, since a user's
+# machine has none and the runner images do. Then, for each:
 #   - adamic --version through npm's shim and the launcher names the version and commit, and for the adamic install the
 #     shim's own command says the same, and its installed dependency is @system-inc/adamic at exactly the version;
 #   - the installed platform binary's sha256 is its line in SHA256SUMS: the package job's for a staged install, the
@@ -18,6 +18,8 @@
 #     same program as JavaScript importing its runtime from 'adamic', as adamic --help documents;
 #   - for a staged install, the launcher refuses the binary with one byte flipped, and adamic build, with no clang on
 #     PATH, names clang and how to install it.
+# darwin-x64 is gated on its binary's --version, its sums and the launcher's refusal alone, run natively on an Intel
+# Mac: no release has proven adamic build there yet, so its builds are skipped and say so.
 # Each check prints PASS or FAIL, and any FAIL fails the script.
 set -euo pipefail
 
@@ -32,6 +34,7 @@ platform=$4
 dist=$5
 case $platform in
 	darwin-arm64) asset=adamic-darwin-arm64 ;;
+	darwin-x64) asset=adamic-darwin-amd64 ;;
 	linux-x64) asset=adamic-linux-amd64 ;;
 	linux-arm64) asset=adamic-linux-arm64 ;;
 	*)
@@ -193,6 +196,23 @@ check() {
 		pass "$label: a copy with one byte flipped fails the same comparison"
 	fi
 
+	if [ "$mode" = staged ]; then
+		cp "$binary" "$project/original"
+		bash "$scripts/flip-byte.sh" "$binary"
+		status=0
+		"$adamic" --version > "$project/tampered.out" 2> "$project/tampered.err" || status=$?
+		if [ "$status" -ne 0 ] && ! grep -q '^adamic ' "$project/tampered.out"; then
+			pass "$label: the launcher refuses the binary with one byte flipped, exit $status: $(head -n 1 "$project/tampered.err")"
+		else
+			fail "$label: the launcher ran the binary with one byte flipped, exit $status"
+		fi
+		cp "$project/original" "$binary"
+	fi
+
+	if [ "$platform" = darwin-x64 ]; then
+		echo "SKIP $label: adamic build and adamic js, since darwin-x64 is gated on its --version and sums alone"
+		return
+	fi
 	program="$project/program"
 	mkdir -p "$program"
 	cp "$source" "$program/rows.a"
@@ -213,17 +233,6 @@ check() {
 	fi
 
 	if [ "$mode" = staged ]; then
-		cp "$binary" "$project/original"
-		bash "$scripts/flip-byte.sh" "$binary"
-		status=0
-		"$adamic" --version > "$project/tampered.out" 2> "$project/tampered.err" || status=$?
-		if [ "$status" -ne 0 ] && ! grep -q '^adamic ' "$project/tampered.out"; then
-			pass "$label: the launcher refuses the binary with one byte flipped, exit $status: $(head -n 1 "$project/tampered.err")"
-		else
-			fail "$label: the launcher ran the binary with one byte flipped, exit $status"
-		fi
-		cp "$project/original" "$binary"
-
 		# No clang on PATH: only node, which npm's shim runs the launcher with, and the failing go.
 		bare="$project/bare"
 		mkdir -p "$bare"

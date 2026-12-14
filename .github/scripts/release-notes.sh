@@ -76,7 +76,7 @@ cat << NOTES
 
 ## Install
 
-From npm, on macOS arm64, Linux x64 or Linux arm64:
+From npm, on macOS arm64 or x64, Linux x64 or Linux arm64:
 
 \`\`\`sh
 npm install -g @system-inc/adamic@$version
@@ -96,8 +96,12 @@ shasum -a 256 -c --ignore-missing SHA256SUMS
 chmod +x adamic-darwin-arm64
 \`\`\`
 
-Use \`adamic-linux-amd64\` or \`adamic-linux-arm64\` on Linux, and \`sha256sum -c --ignore-missing SHA256SUMS\` where
-\`shasum\` isn't installed.
+Use \`adamic-darwin-amd64\` on an Intel Mac, \`adamic-linux-amd64\` or \`adamic-linux-arm64\` on Linux, and
+\`sha256sum -c --ignore-missing SHA256SUMS\` where \`shasum\` isn't installed.
+
+Each release builds and runs a program with \`adamic build\` on macOS arm64 and both Linux platforms before it
+publishes; the macOS x64 binary is checked by running its \`--version\` on an Intel Mac. Windows follows once Adamic
+builds there.
 
 ## What it needs
 

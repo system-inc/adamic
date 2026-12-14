@@ -1,7 +1,9 @@
-# Releases every merge to main whose shipped files changed, as v<series>.<n>: go/release/build.sh's three binaries and
-# their SHA256SUMS on a GitHub release, and the same bytes on npm as `@system-inc/adamic`, its three
+# Releases every merge to main whose shipped files changed, as v<series>.<n>: go/release/build.sh's four binaries and
+# their SHA256SUMS on a GitHub release, and the same bytes on npm as `@system-inc/adamic`, its four
 # `@system-inc/adamic-<os>-<cpu>` platform packages, and the unscoped `adamic`, a shim that depends on
-# `@system-inc/adamic` at the same version (#ysw65t2, #wje5nss).
+# `@system-inc/adamic` at the same version (#ysw65t2, #wje5nss). macOS arm64 and both Linux machines prove an install
+# builds and runs a program; macOS x64 is gated on its own binary's --version, run on an Intel Mac. Windows follows once
+# go/command/adamic builds for it (#0pynmhm).
 #
 # The version is the series go/release/series names, then a merge counter: the seed's number there plus the
 # first-parent commits on main after the seed's commit, read from git alone by `steward release-plan`, so a run again
@@ -11,7 +13,7 @@
 # The order is the release contract's. build.sh builds the binaries, the one recipe, with no flags here, twice, on two
 # machines, whose SHA256SUMS must agree byte for byte. `steward release --stage package` stages the npm packages from
 # those bytes. The clean machines install the staged packages with no Go and build a program with them. Then the
-# GitHub release is drafted with the four files, read back through the API, published without latest, every file
+# GitHub release is drafted with the five files, read back through the API, published without latest, every file
 # downloaded again from its public address and checked against SHA256SUMS, and only then made latest, and only when
 # the current latest's number is lower. npm comes after that, from the npm environment, which deploys from main alone,
 # through trusted publishing with provenance: the platform packages, then `@system-inc/adamic`, then the shim, each
@@ -157,7 +159,7 @@ jobs:
                   fi
                   echo "npm holds no @system-inc/adamic at or above $VERSION"
 
-    # build.sh's three binaries, built twice: on ubuntu-latest, whose bytes ship, and on ubuntu-24.04-arm, another
+    # build.sh's four binaries, built twice: on ubuntu-latest, whose bytes ship, and on ubuntu-24.04-arm, another
     # machine of another architecture, whose SHA256SUMS the package job holds the first's to byte for byte.
     build:
         needs: plan
@@ -171,7 +173,7 @@ jobs:
                     - runner: ubuntu-24.04-arm
                       builder: second
         runs-on: ${{ matrix.runner }}
-        # The submodules' shallow clone, typescript-go most of it, and three cross-compiles from a cold cache.
+        # The submodules' shallow clone, typescript-go most of it, and four cross-compiles from a cold cache.
         timeout-minutes: 45
         permissions:
             contents: read
@@ -341,6 +343,10 @@ jobs:
                 include:
                     - runner: macos-26
                       platform: darwin-arm64
+                    # An Intel Mac, as cohere's darwin-x64 job runs on, so the x64 binary runs natively rather than
+                    # under translation.
+                    - runner: macos-26-intel
+                      platform: darwin-x64
                     - runner: ubuntu-latest
                       platform: linux-x64
                     - runner: ubuntu-24.04-arm
@@ -384,7 +390,7 @@ jobs:
                   tar -xf release.tar
                   bash .github/scripts/check-install.sh staged "$VERSION" "$GITHUB_SHA" "$PLATFORM" "$PWD/dist"
 
-    # The GitHub release, in the contract's order: a draft holding the four files, read back through the API; published
+    # The GitHub release, in the contract's order: a draft holding the five files, read back through the API; published
     # without latest; each file downloaded from its public address and checked; and latest taken only from a lower
     # number, so a late older run never takes latest back.
     page:
@@ -425,7 +431,7 @@ jobs:
                   fi
                   echo "no release above $VERSION exists"
 
-            - name: Draft the release with its four files
+            - name: Draft the release with its five files
               # A draft makes no tag and is seen only by those who can push, so nothing is public yet. A draft this
               # version already has, from a run that stopped, is kept, and its files are held to this run's below.
               run: |
@@ -441,25 +447,26 @@ jobs:
                       --target "$GITHUB_SHA" \
                       --title "adamic $VERSION" \
                       --notes-file "$RUNNER_TEMP/notes.md" \
+                      dist/binaries/adamic-darwin-amd64 \
                       dist/binaries/adamic-darwin-arm64 \
                       dist/binaries/adamic-linux-amd64 \
                       dist/binaries/adamic-linux-arm64 \
                       dist/binaries/SHA256SUMS
 
-            - name: Read the four files back through the API
+            - name: Read the five files back through the API
               run: |
                   back="$RUNNER_TEMP/back"
                   mkdir -p "$back"
                   gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --dir "$back" --clobber
-                  for file in adamic-darwin-arm64 adamic-linux-amd64 adamic-linux-arm64 SHA256SUMS; do
+                  for file in adamic-darwin-amd64 adamic-darwin-arm64 adamic-linux-amd64 adamic-linux-arm64 SHA256SUMS; do
                       cmp "$back/$file" "dist/binaries/$file"
                   done
-                  if [ "$(ls "$back" | wc -l)" -ne 4 ]; then
-                      echo "the release holds other files than the four:"
+                  if [ "$(ls "$back" | wc -l)" -ne 5 ]; then
+                      echo "the release holds other files than the five:"
                       ls "$back"
                       exit 1
                   fi
-                  echo "the release holds the four files this run built"
+                  echo "the release holds the five files this run built"
 
             - name: Publish it, not yet latest
               # GitHub makes a newly published release latest unless told otherwise, and latest waits for the public
@@ -472,7 +479,7 @@ jobs:
               run: |
                   public="$RUNNER_TEMP/public"
                   mkdir -p "$public"
-                  for file in adamic-darwin-arm64 adamic-linux-amd64 adamic-linux-arm64 SHA256SUMS; do
+                  for file in adamic-darwin-amd64 adamic-darwin-arm64 adamic-linux-amd64 adamic-linux-arm64 SHA256SUMS; do
                       address="https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/$file"
                       for attempt in 1 2 3 4 5 6; do
                           if curl --fail --silent --show-error --location --output "$public/$file" "$address"; then
@@ -627,6 +634,10 @@ jobs:
                 include:
                     - runner: macos-26
                       platform: darwin-arm64
+                    # An Intel Mac, as cohere's darwin-x64 job runs on, so the x64 binary runs natively rather than
+                    # under translation.
+                    - runner: macos-26-intel
+                      platform: darwin-x64
                     - runner: ubuntu-latest
                       platform: linux-x64
                     - runner: ubuntu-24.04-arm

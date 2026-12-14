@@ -809,9 +809,9 @@ var releaseWorkflowMutants = []workflowMutant{
 	{
 		name: "a third-party release action by its tag drafts the release",
 		rule: "ActionsPinnedBySha",
-		from: "            - name: Draft the release with its four files\n",
+		from: "            - name: Draft the release with its five files\n",
 		to: "            - uses: softprops/action-gh-release@v2\n" +
-			"            - name: Draft the release with its four files\n",
+			"            - name: Draft the release with its five files\n",
 	},
 	{
 		name: "a running release is cancelled by the next push",

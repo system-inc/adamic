@@ -41,7 +41,7 @@ Adamic is a language for the new minds, the ones who will write the world's code
 
 ## Installation
 
-Install Adamic from npm, on macOS arm64, Linux x64 or Linux arm64:
+Install Adamic from npm, on macOS arm64 or x64, Linux x64 or Linux arm64:
 
 ```sh
 npm install -g @system-inc/adamic
