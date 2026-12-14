@@ -31,6 +31,10 @@ type suiteEvents struct {
 	// packagesPassed and packagesFailed count each package's own end, go test's `ok` and `FAIL` lines.
 	packagesPassed uint64
 	packagesFailed uint64
+	// passedPackages are the packages that ended with their own pass, each with go test's `ok` line for it, the line
+	// a fill's pass carries (verdict_plan.go), and censusFailing the packages one of whose skips the census failed.
+	passedPackages map[string]string
+	censusFailing  map[string]bool
 	// running are the last lines each test still running said, by package and test, a package's own under no test.
 	running map[testKey][]string
 	// failedBelow are the tests one of whose subtests failed, and failingPackages the packages one of whose tests did.
@@ -80,6 +84,7 @@ func (events *suiteEvents) readLine(line []byte) {
 		events.running = map[testKey][]string{}
 		events.failedBelow = map[testKey]bool{}
 		events.failingPackages = map[string]bool{}
+		events.passedPackages = map[string]string{}
 	}
 	events.census.Read(skip_census.Event{
 		Action:  event.Action,
@@ -99,6 +104,9 @@ func (events *suiteEvents) readLine(line []byte) {
 			strings.TrimRight(event.Output, "\n"))
 	case "pass", "skip":
 		events.count(event.Action, key)
+		if event.Action == "pass" && event.Test == "" {
+			events.passedPackages[event.Package] = passLineOf(events.running[key])
+		}
 		delete(events.running, key)
 	case "fail":
 		events.count(event.Action, key)
@@ -147,6 +155,25 @@ func (events *suiteEvents) fail(key testKey) {
 		return
 	}
 	events.failures = append(events.failures, testFailure{testKey: key, lines: lines})
+}
+
+// failCensus marks a package one of whose skips the skip census failed, so a fill writes it no pass.
+func (events *suiteEvents) failCensus(packagePath string) {
+	if events.censusFailing == nil {
+		events.censusFailing = map[string]bool{}
+	}
+	events.censusFailing[packagePath] = true
+}
+
+// passLineOf is go test's `ok` line for a package, the last of the package's own lines that opens with it, "" when
+// none does.
+func passLineOf(lines []string) string {
+	for index := len(lines) - 1; index >= 0; index-- {
+		if strings.HasPrefix(lines[index], "ok ") {
+			return lines[index]
+		}
+	}
+	return ""
 }
 
 // keptLines is lines with line added in a list of its own, its first let go once there are more than
