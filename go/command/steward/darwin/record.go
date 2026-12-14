@@ -30,7 +30,8 @@ const DarwinDescription = "a change touching a path the base's " + reads_lines.E
 	"passes on a pool Mac's darwin leg recorded at the change's darwinPaths (the digest of every input of the leg's " +
 	"go test " + legPattern + "), read from the records directory --" + recordsFlagName + " names and never from " +
 	"the change's tree; a record there that says its tests failed fails the change, one run with other tools than " +
-	"the base's " + ToolsPath + " is NotNow, and none is the record missing; runs only when " +
+	"the base's " + ToolsPath + " is NotNow, and none is the record missing, NotNow on a Land, a Proof or a Fill " +
+	"and refused on any other run; runs only when " +
 	steward.VariableBase + " is set and the change touches a darwin path or the rules"
 
 // DarwinInputs are what Darwin reads, for a listing to key it on: the darwin build's closure of the leg and its
@@ -77,7 +78,8 @@ const MissingRecordReason = "darwinRecordMissing"
 // A green record passes. Without one, a record at the digest that says its tests failed is the change's red, a Finding
 // naming the record; one whose tools differ from the base's is NotNow, since a leg run on that Mac vouches for it and
 // not the one declared; and anything else, no record at the digest or one out of shape, is the record missing
-// (recordMissing). A change with no darwin path ends Skipped. No records directory, one inside the checkout, a base
+// (recordMissing), NotNow on the integrate road and refused on every other run. A change with no darwin path ends
+// Skipped. No records directory, one inside the checkout, a base
 // with no ToolsPath or one that doesn't parse, a base executors.txt that doesn't parse, and darwinPaths that can't be
 // computed are refusals, since nothing was judged.
 func Darwin(stepContext *steward.Context) error {
@@ -167,15 +169,23 @@ func Darwin(stepContext *steward.Context) error {
 	if why == "" {
 		why = "no darwin leg recorded for darwinPaths " + digest
 	}
-	return recordMissing(needs + ": " + why)
+	return recordMissing(stepContext.Inputs.Event, needs+": "+why)
 }
 
 // recordMissing is how the step ends when no record vouches for the change and none says it failed: the evidence is
-// missing, never the change's red (#ycqnr4b, Adamic Loom's ruling). Steward's outcomes are closed, so it is a refusal,
-// exit 2, void, which passes nothing, its reason opened by MissingRecordReason and naming the digest and the darwin
-// paths it was looked for (the ruling on #1whs9ac: carried in the report as its own reason).
-func recordMissing(why string) error {
-	return steward.Refuse(MissingRecordReason + ": " + why)
+// missing, never the change's red (#ycqnr4b, Adamic Loom's ruling), its reason opened by MissingRecordReason and naming
+// the digest and the darwin paths it was looked for (the ruling on #1whs9ac: carried in the report as its own reason).
+// On the integrate road, a Land, a Proof or a Fill, it is NotNow, exit 75: the road asks a NotNow again, so the merge
+// waits for a pool Mac to record the leg rather than ending void with nothing to re-ask it (#cbdpcte). On every other
+// run, Loom's line among them, it is a refusal, exit 2, void, which passes nothing: the line's judge matches the reason
+// as text and reads the run as darwinRecordMissing, decided and uncharged, never retried as a plain refusal.
+func recordMissing(event report.RunEvent, why string) error {
+	reason := MissingRecordReason + ": " + why
+	switch event {
+	case report.RunEventLand, report.RunEventProof, report.RunEventFill:
+		return steward.NotNow(reason)
+	}
+	return steward.Refuse(reason)
 }
 
 // DarwinAsked says the change gives the Darwin step work, read as the step reads it: the base's executor rules (none

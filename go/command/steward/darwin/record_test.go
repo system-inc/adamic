@@ -72,9 +72,24 @@ func verifyDarwin(
 	tools *steward.ToolRunner,
 	records string,
 ) gate_fixture.Verified {
+	return verifyDarwinOn(made, base, candidate, tools, records, "")
+}
+
+// verifyDarwinOn is verifyDarwin on the run event given as `STEWARD_EVENT`, an Ask when it is "".
+func verifyDarwinOn(
+	made gate_fixture.Repository,
+	base string,
+	candidate string,
+	tools *steward.ToolRunner,
+	records string,
+	event report.RunEvent,
+) gate_fixture.Verified {
 	variables := gate_fixture.GoVariables()
 	variables[steward.VariableBase] = base
 	variables[steward.VariableCandidate] = candidate
+	if event != "" {
+		variables[steward.VariableEvent] = string(event)
+	}
 	given := gate_fixture.Given{Tools: tools, Flags: []steward.Flag{RecordsFlag}}
 	if records != "" {
 		given.Arguments = []string{"--" + RecordsFlag.Name, records}
@@ -189,9 +204,86 @@ func TestDarwinsMissingRecordOpensWithTheTokenLoomMatches(test *testing.T) {
 	if MissingRecordReason != "darwinRecordMissing" {
 		test.Errorf("MissingRecordReason is %q, and Loom's judge matches darwinRecordMissing", MissingRecordReason)
 	}
-	if got := recordMissing("needs a record").Error(); got != "darwinRecordMissing: needs a record" {
+	got := recordMissing(report.RunEventAsk, "needs a record").Error()
+	if got != "darwinRecordMissing: needs a record" {
 		test.Errorf("the record missing says %q, want it opened by \"darwinRecordMissing: \"", got)
 	}
+}
+
+// The record missing waits on the integrate road and is refused on every other run: a Land, a Proof or a Fill ends
+// NotNow, exit 75, which the road asks again once a pool Mac has recorded the leg (#cbdpcte), while an Ask, a Push and
+// a Cut end Refused, exit 2, the void the line's judge reads as darwinRecordMissing. Each opens its reason with the
+// token. Mutants: the event left unread, and the Land is refused; Fill left out of the road, and the Fill is refused.
+func TestDarwinsMissingRecordWaitsOnlyOnTheIntegrateRoad(test *testing.T) {
+	test.Parallel()
+	made, base := recordsBase(test, nil)
+	candidate := made.Commit(appleEdit)
+	missing := steward.Step{
+		Name:  DarwinName,
+		Phase: report.PhaseCheck,
+		Run: func(stepContext *steward.Context) error {
+			return recordMissing(stepContext.Inputs.Event, "needs a record")
+		},
+	}
+	for _, example := range []struct {
+		event report.RunEvent
+		exit  int
+	}{
+		{event: report.RunEventLand, exit: 75},
+		{event: report.RunEventProof, exit: 75},
+		{event: report.RunEventFill, exit: 75},
+		{event: report.RunEventAsk, exit: 2},
+		{event: report.RunEventPush, exit: 2},
+		{event: report.RunEventCut, exit: 2},
+	} {
+		variables := map[string]string{
+			steward.VariableBase:  base,
+			steward.VariableEvent: string(example.event),
+		}
+		// A Cut judges the base alone, and names no candidate.
+		if example.event != report.RunEventCut {
+			variables[steward.VariableCandidate] = candidate
+		}
+		run := made.VerifyGiven([]steward.Step{missing}, variables, gate_fixture.Given{Tools: noTools(test)})
+		if run.ExitCode != example.exit || !strings.Contains(run.StandardError, "darwinRecordMissing: needs a record") {
+			test.Errorf("%s: verify exited %d, want %d saying darwinRecordMissing: needs a record\n%s", example.event,
+				run.ExitCode, example.exit, run.Said())
+		}
+	}
+}
+
+// On a Land and a Proof, a change touching the leg with no record at its darwinPaths, here none at all and then only
+// one at another digest, waits, NotNow, exit 75, naming the digest, the darwin path and the records it was looked for
+// in: never passed, never red and never refused, since the integrate road asks it again once a pool Mac records the
+// leg (#cbdpcte). Mutants: the check removed, `return steward.NotNow(reason)` made `return nil`, and the Proof passes,
+// exit 0, a darwin change let through with no leg; the event left unread, and both are refused, exit 2.
+func TestDarwinWaitsOnTheIntegrateRoadForAMissingRecord(test *testing.T) {
+	test.Parallel()
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		made, base := recordsBase(test, nil)
+		candidate := made.Commit(appleEdit)
+		records := test.TempDir()
+		for index, event := range []report.RunEvent{report.RunEventLand, report.RunEventProof} {
+			if index == 1 {
+				writeRecord(test, records, greenRecord(tipOf("e"), strings.Repeat("e", 64)))
+			}
+			run := verifyDarwinOn(made, base, candidate, tools, records, event)
+			digest := digestOf(test, run)
+			if run.ExitCode != 75 || len(run.Findings) != 0 || len(run.Failures) != 0 {
+				test.Fatalf("%s: verify exited %d with findings or failures, want 75 and none, waiting for the leg\n%s",
+					event, run.ExitCode, run.Said())
+			}
+			for _, words := range []string{
+				"darwinRecordMissing: needs a darwin leg on a pool Mac (Shackler), recorded in " + records,
+				"at darwinPaths " + digest + ", for go/internal/apple/apple.go: no darwin leg recorded for " +
+					"darwinPaths " + digest,
+			} {
+				if !strings.Contains(run.StandardError, words) {
+					test.Errorf("%s: the hold doesn't say %q\n%s", event, words, run.Said())
+				}
+			}
+		}
+	})
 }
 
 // A change touching the leg passes on the green record at its darwinPaths, and on no other: with no record, or only
