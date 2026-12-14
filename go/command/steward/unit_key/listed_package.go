@@ -1,0 +1,98 @@
+package unit_key
+
+import (
+	"path/filepath"
+	"slices"
+	"strings"
+)
+
+// A listedPackage is one entry of `go list -deps -test -json ./...`: a package, or a test variant of one, or the
+// generated main of a package's test binary.
+type listedPackage struct {
+	ImportPath        string
+	Directory         string `json:"Dir"`
+	Standard          bool
+	ForTest           string
+	Name              string
+	GoFiles           []string
+	CgoFiles          []string
+	CFiles            []string
+	CxxFiles          []string `json:"CXXFiles"`
+	HFiles            []string
+	SFiles            []string
+	SysoFiles         []string
+	EmbedFiles        []string
+	IgnoredGoFiles    []string
+	IgnoredOtherFiles []string
+	TestGoFiles       []string
+	XTestGoFiles      []string
+	TestEmbedFiles    []string
+	XTestEmbedFiles   []string
+	Imports           []string
+	Deps              []string
+	Module            *listedModule
+	Error             *listedError
+	DepsErrors        []*listedError
+}
+
+// A listedModule is the module a listed package belongs to: its path, its go.mod (a file in the tree, or in go's module
+// cache) and whether it is one of the tree's own.
+type listedModule struct {
+	Path  string
+	Main  bool
+	GoMod string
+}
+
+// A listedError is a package go couldn't load.
+type listedError struct {
+	Error string `json:"Err"`
+}
+
+// owner is the import path a package or variant's files are named by, its name without go's bracketed suffix.
+func owner(importPath string) string {
+	name, _, _ := strings.Cut(importPath, " ")
+	return name
+}
+
+// ignoredFiles is a listed package's files its build constraints leave out: a file another build compiles, or one an
+// edit to its constraint would compile in. A package's own ignored test files count, which are those of its test
+// variants, P [P.test] and P_test [P.test]; a dependency's, which no test binary but its own compiles, never move a
+// unit's key.
+func ignoredFiles(listed *listedPackage) []string {
+	name := owner(listed.ImportPath)
+	ownTests := listed.ForTest != "" && (name == listed.ForTest || name == listed.ForTest+"_test")
+	files := slices.Clone(listed.IgnoredOtherFiles)
+	for _, file := range listed.IgnoredGoFiles {
+		if ownTests || !strings.HasSuffix(file, "_test.go") {
+			files = append(files, file)
+		}
+	}
+	return files
+}
+
+// files are the files one listed package contributes to a closure, each by its name (its import path and the file's
+// name there) to its absolute path. The generated main of a test binary and a standard package contribute none. A
+// package's test files come in through its test variants, whose GoFiles hold them, and a package listed with its own
+// test fields contributes none of those, since no test binary but its own compiles them.
+func (listed *listedPackage) files() map[string]string {
+	held := map[string]string{}
+	if listed.Standard || listed.Directory == "" || strings.HasSuffix(owner(listed.ImportPath), ".test") {
+		return held
+	}
+	name := owner(listed.ImportPath)
+	for _, group := range [][]string{
+		listed.GoFiles, listed.CgoFiles, listed.CFiles, listed.CxxFiles, listed.HFiles, listed.SFiles, listed.SysoFiles,
+		listed.EmbedFiles, ignoredFiles(listed),
+	} {
+		for _, file := range group {
+			held[name+"/"+filepath.ToSlash(file)] = filepath.Join(listed.Directory, file)
+		}
+	}
+	return held
+}
+
+// contributes says a listed package adds files to a closure: a package with a directory that isn't the standard
+// library's and isn't a test binary's generated main.
+func (listed *listedPackage) contributes() bool {
+	return !listed.Standard && listed.Directory != "" && !strings.HasSuffix(owner(listed.ImportPath), ".test")
+}
