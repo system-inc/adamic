@@ -13,10 +13,11 @@
 // build leaves nothing. ADAMIC_BUILD_CACHE=off builds every time into a fresh directory: the uncached proof mode,
 // which is what lands main. ADAMIC_BUILD_CACHE=read never builds: a runner's mode, whose products and read sets arrive
 // built (ErrorNotBuilt). ADAMIC_BUILD_CACHE=find never builds or writes either: the products settle's look, which finds
-// each product a test keys, wherever this machine would have it, or fails the test (ErrorNotFound). The cache is local to the machine (ADAMIC_BUILD_CACHE_DIR, or the user cache directory's
-// adamic-build), and a miss there fetches from the shared store by the keys its read sets give (store.go). A process
-// whose ADAMIC_BUILD_OUTPUT_DIR names another directory reads the cache and never writes it: everything it makes goes
-// there, at the place it would have in the cache, and every lookup reads there first (location.Output, location.Roots).
+// each product a test keys, wherever this machine would have it, or fails the test (ErrorNotFound). The cache is local
+// to the machine (ADAMIC_BUILD_CACHE_DIR, or the user cache directory's adamic-build), and a miss there fetches from
+// the shared store by the keys its read sets give (store.go). A process whose ADAMIC_BUILD_OUTPUT_DIR names another
+// directory reads the cache and never writes it: everything it makes goes there, at the place it would have in the
+// cache, and every lookup reads there first (location.Output, location.Roots).
 package build_cache
 
 import (
@@ -246,6 +247,14 @@ func leanRecipeTaken(caller string) bool {
 // A miss there is a product no TestProduct_ test builds, or a key this machine computes differently from Workshop, and
 // the error names the product, its key and every input that keyed it, so either reads as what it is.
 var ErrorNotBuilt = errors.New("not built")
+
+// ErrorNotFound is a product missing under ADAMIC_BUILD_CACHE=find (findMode): its test fails without building it, and
+// the products settle then runs that test for real. Its message starts with FindMissingMarker.
+var ErrorNotFound = errors.New("not found")
+
+// FindMissingMarker starts every find mode miss, so the settle can count the misses among the tests that failed. The
+// settle's choice of what to run reads only whether a test passed, never this marker.
+const FindMissingMarker = "build_cache find: "
 
 func product(test testing.TB, inputs Inputs, build func(directory string) error, lean *leanBuild) string {
 	test.Helper()
@@ -497,14 +506,6 @@ func get(inputs Inputs, build func(directory string) error, lean *leanBuild, fin
 	return holding(nameKey, product), record(inputs.Name, key, outcome, started), nil
 }
 
-// ErrorNotFound is a product missing under ADAMIC_BUILD_CACHE=find (findMode): its test fails without building it, and
-// the products settle then runs that test for real. Its message starts with FindMissingMarker.
-var ErrorNotFound = errors.New("not found")
-
-// FindMissingMarker starts every find mode miss, so the settle can count the misses among the tests that failed. The
-// settle's choice of what to run reads only whether a test passed, never this marker.
-const FindMissingMarker = "build_cache find: "
-
 // findOnly is get under ADAMIC_BUILD_CACHE=find: the product is looked up where get looks for it on an untraced
 // machine, by the cache's read sets and then where it would have been built for this machine alone, keyed by its
 // declared Files on this tree, and never built, fetched from the store, audited, pointed to or recorded again. Nothing
@@ -563,7 +564,8 @@ func findOnly(root string, inputs Inputs, nameKey string, started time.Time) (st
 
 // filesMoved is the files now declares that before didn't, and the ones before declared that now doesn't, each sorted.
 func filesMoved(before, now []string) ([]string, []string) {
-	var added, dropped []string
+	var added []string
+	var dropped []string
 	for _, name := range now {
 		if !slices.Contains(before, name) {
 			added = append(added, name)

@@ -27,12 +27,12 @@ import (
 // caller's shell after the settle.
 //
 // Mutants: every listed test taken for found (the reader's `if outcome == 'pass':` made `if True:`, red on the miss);
-// a test that failed without the marker taken for found (`if outcome == 'pass':` made `if outcome == 'pass' or (package,
-// test) not in marked:`, red on the other failure); the closure over waits dropped (its `if needs[test] & settling:`
-// made `if False:`, red on the miss and the other failure: app's later tests never run); find exported in the settle's
-// own shell (`export ADAMIC_BUILD_CACHE=find` before the pass, red on every case that settles: the waves refuse it, and
-// the shell after holds it). The pass's own `ADAMIC_BUILD_CACHE=find go test` runs in a command substitution, a
-// subshell, so even an export there would end with it.
+// a test that failed without the marker taken for found (`if outcome == 'pass':` made
+// `if outcome == 'pass' or (package, test) not in marked:`, red on the other failure); the closure over waits dropped
+// (its `if needs[test] & settling:` made `if False:`, red on the miss and the other failure: app's later tests never
+// run); find exported in the settle's own shell (`export ADAMIC_BUILD_CACHE=find` before the pass, red on every case
+// that settles: the waves refuse it, and the shell after holds it). The pass's own `ADAMIC_BUILD_CACHE=find go test`
+// runs in a command substitution, a subshell, so even an export there would end with it.
 func TestSandboxedProductsSettlesOnlyWhatTheFindPassDidntPass(test *testing.T) {
 	test.Parallel()
 	script, absolutePathError := filepath.Abs("sandboxed-job.sh")
@@ -71,8 +71,12 @@ func TestSandboxedProductsSettlesOnlyWhatTheFindPassDidntPass(test *testing.T) {
 		{
 			name:     "a miss runs, and so does what waits on it",
 			outcomes: map[string]string{"TestProduct_Lib": "missing"},
-			runs:     []string{"lib ^(TestProduct_Lib)$ unset", "app ^(TestProduct_App)$ unset", "app ^(TestProduct_AppLate)$ unset"},
-			settled:  true,
+			runs: []string{
+				"lib ^(TestProduct_Lib)$ unset",
+				"app ^(TestProduct_App)$ unset",
+				"app ^(TestProduct_AppLate)$ unset",
+			},
+			settled: true,
 			said: []string{
 				"3 found, 1 missing, 0 failed otherwise, 0 skipped",
 				"products settled for 2 packages in 3 waves, 3 product tests, 1 found in place",
@@ -121,9 +125,13 @@ func TestSandboxedProductsSettlesOnlyWhatTheFindPassDidntPass(test *testing.T) {
 			passed: true,
 		},
 		{
-			name:    "a caller's cache mode runs no pass",
-			cache:   "off",
-			runs:    []string{"lib ^(TestProduct_Lib|TestProduct_LibToo)$ off", "app ^(TestProduct_App)$ off", "app ^(TestProduct_AppLate)$ off"},
+			name:  "a caller's cache mode runs no pass",
+			cache: "off",
+			runs: []string{
+				"lib ^(TestProduct_Lib|TestProduct_LibToo)$ off",
+				"app ^(TestProduct_App)$ off",
+				"app ^(TestProduct_AppLate)$ off",
+			},
 			settled: true,
 			said: []string{
 				"no find pass under ADAMIC_BUILD_CACHE=off, so every product test settles",
