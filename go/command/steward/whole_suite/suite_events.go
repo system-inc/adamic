@@ -157,6 +157,14 @@ func (events *suiteEvents) fail(key testKey) {
 	events.failures = append(events.failures, testFailure{testKey: key, lines: lines})
 }
 
+// failCensus marks a package one of whose skips the skip census failed, so a fill writes it no pass.
+func (events *suiteEvents) failCensus(packagePath string) {
+	if events.censusFailing == nil {
+		events.censusFailing = map[string]bool{}
+	}
+	events.censusFailing[packagePath] = true
+}
+
 // passLineOf is go test's `ok` line for a package, the last of the package's own lines that opens with it, "" when
 // none does.
 func passLineOf(lines []string) string {

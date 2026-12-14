@@ -28,7 +28,7 @@ const (
 // are read at the base, as the history the runner laid holds it, so a change that classes its own skip is still red;
 // a base that holds no rows classes nothing. A run that skipped nothing reads no rows. A Land or a Proof that names no
 // base, or a base whose rows don't read, is refused, since the census then has nothing to judge by. Each package with
-// a skip the census fails is marked in events' censusFailing, so a fill writes it no pass (writePasses). A package a
+// a skip the census fails is marked in events (failCensus), so a fill writes it no pass (writePasses). A package a
 // Land or a Proof reused never ran, so it said no event and no skip of its own is held here: its skips were held to
 // the census on the fill whose pass it reused.
 func censusSkips(stepContext *steward.Context, commit string, history string, events *suiteEvents) error {
@@ -57,10 +57,7 @@ func censusSkips(stepContext *steward.Context, commit string, history string, ev
 		if !verdict.Fails {
 			continue
 		}
-		if events.censusFailing == nil {
-			events.censusFailing = map[string]bool{}
-		}
-		events.censusFailing[verdict.Package] = true
+		events.failCensus(verdict.Package)
 		if findingError := stepContext.Finding(skipFinding(verdict)); findingError != nil {
 			return findingError
 		}

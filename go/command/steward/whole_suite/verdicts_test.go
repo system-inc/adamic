@@ -3,6 +3,7 @@ package whole_suite
 import (
 	"encoding/json"
 	"errors"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -122,8 +123,9 @@ func TestWholeSuiteMergeReusesThePassMainsFillWrote(test *testing.T) {
 			test.Fatalf("the fill's layer holds %+v, want the one pass of %s at %s with go test's ok line\n%s",
 				passes, libraryPackage, fixture.base, fill.Said())
 		}
-		merge := fixture.made.Commit(map[string]string{judgedPath: "merge\n", "other/other.go": otherPackage[
-			"other/other.go"], "other/other_test.go": otherPackage["other/other_test.go"]})
+		files := maps.Clone(otherPackage)
+		files[judgedPath] = "merge\n"
+		merge := fixture.made.Commit(files)
 		merged := verdictsLaid{shared: filled.layer, layer: emptyDirectory(test)}
 		run := verifyWithVerdicts(fixture, merged, report.RunEventLand, merge, tools)
 		if run.ExitCode != 0 || endedOf(run) != TestsName+" Passed" {
@@ -222,14 +224,12 @@ func TestWholeSuiteMergeReusesAPassThoughTheProgramItsTestRunsChanged(test *test
 // (the pass from off the line is reused); a line that can't be read taken as on it.
 func TestVerdictsReuseOnlyAPassUnderTheKeyFromMainsLine(test *testing.T) {
 	test.Parallel()
-	const (
-		key        = "1111111111111111111111111111111111111111111111111111111111111111"
-		otherKey   = "2222222222222222222222222222222222222222222222222222222222222222"
-		onMain     = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-		offMain    = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
-		passLine   = "ok  \t" + libraryPackage + "\t0.004s"
-		unreadable = "unreadable"
-	)
+	const key = "1111111111111111111111111111111111111111111111111111111111111111"
+	const otherKey = "2222222222222222222222222222222222222222222222222222222222222222"
+	const onMain = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	const offMain = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+	const passLine = "ok  \t" + libraryPackage + "\t0.004s"
+	const unreadable = "unreadable"
 	passOf := func(key string, importPath string, commit string) string {
 		encoded, encodeError := json.Marshal(verdictPass{Key: key, Package: importPath, PassLine: passLine,
 			Commit: commit})
