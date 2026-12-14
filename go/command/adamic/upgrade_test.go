@@ -239,7 +239,7 @@ func TestUpgradeRefusesALatestThatIsNoReleaseTag(test *testing.T) {
 	assertNames(test, directory)
 }
 
-// A dev build has no release to compare, so it refuses in one line naming install.sh, before any request. The test
+// A dev build has no release to compare, so it refuses in one line naming npm install -g adamic, before any request. The test
 // binary is a dev build, so the command says the same through run. Mutants: the dev-build refusal dropped, and the
 // empty version is refused as a version that isn't one, or a request reaches the server; run's upgrade case dropped,
 // and the command prints the usage and exits 2.
@@ -265,8 +265,8 @@ func TestUpgradeRefusesADevelopmentBuild(test *testing.T) {
 		test.Errorf("got exit %d, stdout %q, stderr %q; want exit 1 and stderr %q", code, output, diagnostic, want)
 	}
 	assertNames(test, directory)
-	if !strings.Contains(developmentBuildRefusal, "install.sh") {
-		test.Errorf("the dev-build refusal doesn't name the fix, install.sh: %q", developmentBuildRefusal)
+	if !strings.Contains(developmentBuildRefusal, "npm install -g adamic") {
+		test.Errorf("the dev-build refusal doesn't name the fix, npm install -g adamic: %q", developmentBuildRefusal)
 	}
 	// A release-stamped test binary would compare with the real latest through the command, so only a dev one runs it.
 	if releaseVersion == "" {

@@ -3,14 +3,20 @@
 # written from the version and commit alone, so nothing of the machine that ran the release, no box, path, token or
 # log line, ever reaches the public page.
 #
-#     release-notes.sh <version> <commit>
+#     release-notes.sh <version> <commit> [<last release's tag>]
+#
+# Given the last release's tag, run in a checkout holding the history between it and the commit, the notes list each
+# pull request merged since, by its number and title: the merge commits on the commit's first-parent line, whose
+# subjects GitHub writes as `Merge pull request #<number> from ...` with the pull request's title as the body's first
+# line. Those are public already, on the pull request itself; no other commit's subject is read.
 set -euo pipefail
-if [ "$#" -ne 2 ]; then
-	echo "usage: release-notes.sh <version> <commit>" >&2
+if [ "$#" -ne 2 ] && [ "$#" -ne 3 ]; then
+	echo "usage: release-notes.sh <version> <commit> [<last release's tag>]" >&2
 	exit 2
 fi
 version=$1
 commit=$2
+since=${3:-}
 case $version in
 	'' | *[!0-9.]*)
 		echo "release-notes.sh: $version isn't a version" >&2
@@ -27,10 +33,46 @@ esac
 	echo "release-notes.sh: $commit isn't 40 hex" >&2
 	exit 2
 }
+case $since in
+	'') ;;
+	v[0-9]*.[0-9]*.[0-9]*)
+		case ${since#v} in
+			*[!0-9.]*)
+				echo "release-notes.sh: $since isn't a release's tag" >&2
+				exit 2
+				;;
+		esac
+		;;
+	*)
+		echo "release-notes.sh: $since isn't a release's tag" >&2
+		exit 2
+		;;
+esac
 
 cat << NOTES
 adamic $version, the compiler for Adamic: TypeScript whose types are proven, compiled native through C and clang, with
 no garbage collector. Built from \`$commit\`.
+NOTES
+
+if [ -n "$since" ]; then
+	merged=""
+	for merge in $(git log --first-parent --format=%H "$since..$commit"); do
+		subject=$(git log -1 --format=%s "$merge")
+		case $subject in
+			"Merge pull request #"*" from "*) ;;
+			*) continue ;;
+		esac
+		number=${subject#Merge pull request #}
+		number=${number%% *}
+		title=$(git log -1 --format=%b "$merge" | sed -n '/./{p;q;}')
+		merged="$merged- ${title:-$subject} (#$number)"$'\n'
+	done
+	if [ -n "$merged" ]; then
+		printf '\n## Merged since %s\n\n%s' "$since" "$merged"
+	fi
+fi
+
+cat << NOTES
 
 ## Install
 

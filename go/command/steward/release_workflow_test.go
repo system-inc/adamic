@@ -564,6 +564,50 @@ func latestBehindTheComparisonViolations(lines []workflowLine) []string {
 	return violations
 }
 
+// latestReadFailsLoudlyViolations holds that the page reads the current latest without swallowing a failure: the gh
+// call's error is kept, a 404 alone means no release is latest yet, and any other failure exits the step, so a moment
+// of 5xx from GitHub never reads as no latest and hands latest to this release.
+func latestReadFailsLoudlyViolations(lines []workflowLine) []string {
+	page, found := jobNamed(lines, "page")
+	if !found {
+		return []string{"the workflow has no page job"}
+	}
+	var violations []string
+	reads := 0
+	notFound := false
+	refused := false
+	for index := page.start; index < page.end; index++ {
+		text := lines[index].text
+		if strings.Contains(text, "releases/latest") {
+			reads++
+			if strings.Contains(text, "|| true") || strings.Contains(text, "2> /dev/null") {
+				violations = append(violations, fmt.Sprintf("line %d: the latest is read with its failure "+
+					"swallowed: %q", lines[index].number, text))
+			}
+		}
+		if strings.HasPrefix(text, `elif grep -q "HTTP 404"`) {
+			notFound = true
+		}
+		if strings.Contains(text, "GitHub didn't say which release is latest") {
+			following := index + 1
+			for following < page.end && !lines[following].structural() {
+				following++
+			}
+			refused = following < page.end && lines[following].text == "exit 1"
+		}
+	}
+	if reads != 1 {
+		violations = append(violations, fmt.Sprintf("the page reads the latest release %d times, and once", reads))
+	}
+	if !notFound {
+		violations = append(violations, "the page doesn't read a 404 alone as no latest release")
+	}
+	if !refused {
+		violations = append(violations, "the page doesn't fail when GitHub can't say which release is latest")
+	}
+	return violations
+}
+
 // workflowRule is one rule, by the name its mutants refer to it by.
 type workflowRule struct {
 	name  string
@@ -582,6 +626,7 @@ var releaseWorkflowRules = []workflowRule{
 	{name: "BuildFromItsSubmodules", check: buildFromItsSubmodulesViolations},
 	{name: "ReleaseOrder", check: releaseOrderViolations},
 	{name: "LatestBehindTheComparison", check: latestBehindTheComparisonViolations},
+	{name: "LatestReadFailsLoudly", check: latestReadFailsLoudlyViolations},
 }
 
 // releaseRetryWorkflowRules are release-retry.yml's: it holds a write permission too, so the same safety rules.
@@ -768,6 +813,24 @@ var releaseWorkflowMutants = []workflowMutant{
 		rule: "LatestBehindTheComparison",
 		from: "--draft \\\n",
 		to:   "--draft \\\n                      --latest=true \\\n",
+	},
+	{
+		name: "a failed read of the latest is swallowed",
+		rule: "LatestReadFailsLoudly",
+		from: `--jq '.tag_name' 2> "$RUNNER_TEMP/latest.err"); then`,
+		to:   `--jq '.tag_name' 2> /dev/null || true); then`,
+	},
+	{
+		name: "any failure to read the latest reads as no latest",
+		rule: "LatestReadFailsLoudly",
+		from: `elif grep -q "HTTP 404" "$RUNNER_TEMP/latest.err"; then`,
+		to:   `elif true; then`,
+	},
+	{
+		name: "a failure to read the latest goes on",
+		rule: "LatestReadFailsLoudly",
+		from: "so latest is left as it is\"\n                      exit 1\n",
+		to:   "so latest is left as it is\"\n",
 	},
 }
 

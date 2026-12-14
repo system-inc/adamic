@@ -392,9 +392,13 @@ jobs:
             GH_TOKEN: ${{ github.token }}
             VERSION: ${{ needs.plan.outputs.version }}
         steps:
+            # The scripts, and the history and its tags without their files' contents, from which the notes list the
+            # pull requests merged since the last release.
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   sparse-checkout: .github/scripts
+                  fetch-depth: 0
+                  filter: blob:none
                   persist-credentials: false
 
             - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -421,7 +425,8 @@ jobs:
               # version already has, from a run that stopped, is kept, and its files are held to this run's below.
               run: |
                   tar -xf release.tar
-                  bash .github/scripts/release-notes.sh "$VERSION" "$GITHUB_SHA" > "$RUNNER_TEMP/notes.md"
+                  since=$(git tag --merged "$GITHUB_SHA" --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | grep -vx "v$VERSION" | sort -V | tail -n 1 || true)
+                  bash .github/scripts/release-notes.sh "$VERSION" "$GITHUB_SHA" $since > "$RUNNER_TEMP/notes.md"
                   if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
                       echo "v$VERSION has a release already, which this run finishes"
                       exit 0
@@ -485,8 +490,19 @@ jobs:
                   echo "every public file is its sum, and a flipped byte correctly fails"
 
             - name: Take latest only from a lower number
+              # GitHub answers 404 when no release is latest yet, the one failure that means none. Any other failure
+              # to read it leaves latest as it is and fails the step, so a moment of 5xx never hands latest over.
               run: |
-                  latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name' 2> /dev/null || true)
+                  if latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name' 2> "$RUNNER_TEMP/latest.err"); then
+                      echo "the latest release is $latest"
+                  elif grep -q "HTTP 404" "$RUNNER_TEMP/latest.err"; then
+                      latest=""
+                      echo "no release is latest yet"
+                  else
+                      cat "$RUNNER_TEMP/latest.err"
+                      echo "GitHub didn't say which release is latest, so latest is left as it is"
+                      exit 1
+                  fi
                   latestNumber=${latest##*.}
                   case $latestNumber in
                       '' | *[!0-9]*) latestNumber="" ;;
@@ -549,7 +565,7 @@ jobs:
                   VERSION: ${{ needs.plan.outputs.version }}
                   GH_TOKEN: ${{ github.token }}
               run: |
-                  npm install --global npm@11 > /dev/null
+                  npm install --global npm@11.21.3 > /dev/null
                   if ! node -e 'const [a, b, c] = process.argv[1].split(".").map(Number); process.exit(a > 11 || (a === 11 && (b > 5 || (b === 5 && c >= 1))) ? 0 : 1)' "$(npm --version)"; then
                       echo "npm $(npm --version) can't publish through trusted publishing, which needs 11.5.1 or later"
                       exit 1
