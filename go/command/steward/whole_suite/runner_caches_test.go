@@ -61,7 +61,7 @@ func TestRunnerCachesTakeGoCacheOnlyWithItsProgram(test *testing.T) {
 // directory (the shared view takes the writes).
 func TestRunnerCachesTakeTheProductCacheWhole(test *testing.T) {
 	test.Parallel()
-	sharedVariable, layerVariable := productCacheVariables()
+	sharedVariable, layerVariable := cacheVariables(productCacheName)
 	if sharedVariable != "LOOM_CACHE_PRODUCTS_SHARED" || layerVariable != "LOOM_CACHE_PRODUCTS_LAYER" {
 		test.Fatalf("the product cache's variables are %s and %s", sharedVariable, layerVariable)
 	}

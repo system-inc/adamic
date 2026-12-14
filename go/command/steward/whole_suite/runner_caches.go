@@ -25,13 +25,13 @@ const (
 
 // productCacheName is the name Loom's runner lays adamic's product cache under, go/compiler/build_cache's: a name of
 // lowercase letters and digits alone, so its two variables are `LOOM_CACHE_PRODUCTS_SHARED` and
-// `LOOM_CACHE_PRODUCTS_LAYER` (productCacheVariables).
+// `LOOM_CACHE_PRODUCTS_LAYER` (cacheVariables).
 const productCacheName = "products"
 
-// productCacheVariables are the two variables the runner binds productCacheName by: its shared view's and its
+// cacheVariables are the two variables the runner binds the cache it lays under name by: its shared view's and its
 // layer's, as loom-node's job_body.CacheVariables spells them.
-func productCacheVariables() (string, string) {
-	prefix := "LOOM_CACHE_" + strings.ToUpper(productCacheName)
+func cacheVariables(name string) (string, string) {
+	prefix := "LOOM_CACHE_" + strings.ToUpper(name)
 	return prefix + "_SHARED", prefix + "_LAYER"
 }
 
@@ -47,34 +47,45 @@ type runnerCaches struct {
 
 // runnerCachesOf reads the runner's caches through lookup, as os.LookupEnv reads the process's. Go's is taken whenever
 // `GOCACHEPROG` names a program, with `GOCACHE` as the runner set it beside it, and never with one of the step's own.
-// The product cache is taken only with both its variables absolute paths, and different ones, since a write must
-// never land in the shared view; a product cache that doesn't hold is answered with why, for the step to say, and the
-// suite settles its products from nothing, as with none laid.
+// The product cache is taken as layeredCacheOf takes one; a product cache that doesn't hold is answered with why, for
+// the step to say, and the suite settles its products from nothing, as with none laid.
 func runnerCachesOf(lookup func(name string) (string, bool)) (runnerCaches, error) {
 	caches := runnerCaches{}
 	if program, _ := lookup(goCacheProgramVariable); program != "" {
 		caches.goCacheProgram = program
 		caches.goCache, _ = lookup(goCacheVariable)
 	}
-	sharedVariable, layerVariable := productCacheVariables()
+	shared, layer, layeredError := layeredCacheOf(productCacheName, lookup)
+	if layeredError != nil {
+		return caches, layeredError
+	}
+	caches.productsShared = shared
+	caches.productsLayer = layer
+	return caches, nil
+}
+
+// layeredCacheOf is the shared view and the layer of the cache the runner lays under name, read through lookup, each
+// cleaned, both "" when the runner laid neither. The cache is taken only with both its variables absolute paths, and
+// different ones, since a write must never land in the shared view; one that doesn't hold is answered with why, and
+// neither is taken.
+func layeredCacheOf(name string, lookup func(name string) (string, bool)) (string, string, error) {
+	sharedVariable, layerVariable := cacheVariables(name)
 	shared, _ := lookup(sharedVariable)
 	layer, _ := lookup(layerVariable)
 	switch {
 	case shared == "" && layer == "":
-		return caches, nil
+		return "", "", nil
 	case shared == "" || layer == "":
-		return caches, fmt.Errorf("%s is %q and %s is %q, and the runner lays both or neither", sharedVariable,
+		return "", "", fmt.Errorf("%s is %q and %s is %q, and the runner lays both or neither", sharedVariable,
 			shared, layerVariable, layer)
 	case !filepath.IsAbs(shared) || !filepath.IsAbs(layer):
-		return caches, fmt.Errorf("%s is %q and %s is %q, and each must be an absolute path", sharedVariable, shared,
+		return "", "", fmt.Errorf("%s is %q and %s is %q, and each must be an absolute path", sharedVariable, shared,
 			layerVariable, layer)
 	case filepath.Clean(shared) == filepath.Clean(layer):
-		return caches, fmt.Errorf("%s and %s both name %s, and the layer takes the writes the shared view never "+
+		return "", "", fmt.Errorf("%s and %s both name %s, and the layer takes the writes the shared view never "+
 			"does", sharedVariable, layerVariable, shared)
 	}
-	caches.productsShared = filepath.Clean(shared)
-	caches.productsLayer = filepath.Clean(layer)
-	return caches, nil
+	return filepath.Clean(shared), filepath.Clean(layer), nil
 }
 
 // stepRunnerCaches is runnerCachesOf's caches, with a product cache it didn't take said on stepName's output.

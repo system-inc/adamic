@@ -137,7 +137,7 @@ func layRunnerCaches(test *testing.T) layingCaches {
 
 // variables are the caches as the runner binds them in a job's environment.
 func (caches layingCaches) variables() map[string]string {
-	sharedVariable, layerVariable := productCacheVariables()
+	sharedVariable, layerVariable := cacheVariables(productCacheName)
 	return map[string]string{
 		goCacheVariable:        caches.goLayer,
 		goCacheProgramVariable: caches.goCacheProgram,

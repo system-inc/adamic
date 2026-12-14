@@ -28,6 +28,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/system-inc/steward-go/source/report"
@@ -97,8 +98,34 @@ var lanesSaid = []string{
 // (goCacheScript, productCacheScript), and it says the lanes the tests run with (lanesSaid), so a run shows them as
 // its go test reads them. The packages with tests are named `./<path>` from the tree's root, as sandboxed_products
 // takes them, since go list names each package's directory whole. The tests run with -count=1: a cache lends compiled
-// packages and settled products, never a test's verdict.
-var suiteScript = fmt.Sprintf(`exec 3>&1 1>&2
+// packages and settled products, never a test's verdict; a pass main's fill recorded under a package's unit key is
+// the one verdict reused, and only through reusingSuiteScript.
+var suiteScript = suiteScriptWith("")
+
+// reusingSuiteScript is suiteScript with the packages handed as $7 taken out of its packages with tests once they are
+// listed, each `./<path>` as the list names it, space-separated: each is a package whose pass a fill of main
+// recorded under the key it has here (verdicts.go), so neither its products nor its tests run. A tree whose every
+// package with tests leaves still builds and vets, and its go test isn't run, since go test named no package tests
+// the directory it runs in.
+var reusingSuiteScript = suiteScriptWith(fmt.Sprintf(`reused=" $7 " running=
+for package in $packages; do
+	case "$reused" in
+		*" $package "*) ;;
+		*) running="$running $package" ;;
+	esac
+done
+packages=$running
+if [ -z "$packages" ]; then
+	go build ./... || exit %[1]d
+	go vet ./... || exit %[2]d
+	exit 0
+fi
+`, buildExit, vetExit))
+
+// suiteScriptWith is the suite's recipe with reusing, a stage of its own, run once the packages with tests are
+// listed and before anything is built for them; "" is the recipe with no such stage.
+func suiteScriptWith(reusing string) string {
+	return fmt.Sprintf(`exec 3>&1 1>&2
 tree=$1 block=$2
 cd -P "$tree" || exit %[1]d
 . "$block/%[2]s" || exit %[1]d
@@ -116,12 +143,13 @@ for directory in $listed; do
 	esac
 done
 [ -n "$packages" ] || exit %[3]d
-sandboxed_products $packages || exit %[4]d
+%[10]ssandboxed_products $packages || exit %[4]d
 go build ./... || exit %[5]d
 go vet ./... || exit %[6]d
 exec go test -json -count=1 -timeout 0 $packages >&3 3>&-
 `, environmentExit, environmentScript, listExit, productsExit, buildExit, vetExit, variablesSaid(lanesSaid),
-	goCacheScript(3, "suite"), productCacheScript(5, "suite"))
+		goCacheScript(3, "suite"), productCacheScript(5, "suite"), reusing)
+}
 
 // suiteLinesSaid is how many of the last lines the suite's stages said before its tests the step says on its own
 // output as it ends, so a person reading a run that passed sees how its tree was set up.
@@ -138,7 +166,9 @@ var stageWords = map[int]string{
 // Tests is the step, its image read from block (Block on a box Loom lays). It skips any run but a Land, a Proof or a
 // Fill, and refuses one of those with no history to copy the commit from; holds the run NotNow on a box with no
 // image; and otherwise copies the commit into a scratch of its own, in the job's scratch where Loom's runner names one
-// (scratchRootOf), runs the suite there and removes the scratch, whatever the suite said.
+// (scratchRootOf), runs the suite there and removes the scratch, whatever the suite said. With the runner's verdicts
+// cache laid, a Land or a Proof leaves out each package a pass of main's fill holds under its key, and a Fill runs
+// every package and writes a pass for each that passed whole (verdicts.go).
 func Tests(block string) func(stepContext *steward.Context) error {
 	return tests(block, os.LookupEnv)
 }
@@ -181,7 +211,8 @@ func tests(block string, lookup func(name string) (string, bool)) func(stepConte
 			return steward.NotNow(fmt.Sprintf("this box can't make the suite's temporary directory: %v", makeError))
 		}
 		caches := stepRunnerCaches(stepContext, TestsName, lookup)
-		return runSuite(stepContext, commit, history, tree, block, temporary, caches)
+		plan := planVerdicts(stepContext, commit, history, tree, block, temporary, caches, lookup)
+		return runSuite(stepContext, commit, history, tree, block, temporary, caches, plan)
 	}
 }
 
@@ -227,7 +258,8 @@ func judgedCommit(stepContext *steward.Context) (string, string, error) {
 // runSuite runs suiteScript in one bash over tree, with the run's variables and the suite's own laid over them
 // (suiteVariables) and no runner's scratch named, so everything the suite writes outside the tree is in the scratch
 // too, but for what goes in the runner's caches, and reads its outcome (outcomeOf), the skip census's rows read from
-// history.
+// history. With packages plan reuses, it runs reusingSuiteScript instead, handed them, so they leave the run; with
+// a layer plan writes to, the passes of a suite that passed are written there once it has ended (writePasses).
 func runSuite(
 	stepContext *steward.Context,
 	commit string,
@@ -236,12 +268,20 @@ func runSuite(
 	block string,
 	temporary string,
 	caches runnerCaches,
+	plan verdictPlan,
 ) error {
 	events := &suiteEvents{}
-	arguments := append([]string{"-c", suiteScript, "adamic-tests", tree, block}, caches.goCacheArguments()...)
+	script := suiteScript
+	arguments := []string{}
+	if len(plan.reused) > 0 {
+		script = reusingSuiteScript
+		arguments = append(arguments, plan.reusedDirectories())
+	}
+	arguments = slices.Concat([]string{"-c", script, "adamic-tests", tree, block}, caches.goCacheArguments(),
+		caches.productCacheArguments(), arguments)
 	ran, runError := stepContext.RunTool(steward.Tool{
 		Name:      "bash",
-		Arguments: append(arguments, caches.productCacheArguments()...),
+		Arguments: arguments,
 		Variables: suiteVariables(temporary),
 		// sandboxed-job.sh puts its caches and its TypeScript copy in the runner's scratch when one is named, which
 		// would outlive the step's; without it they go under `TMPDIR`, inside the step's scratch.
@@ -267,7 +307,11 @@ func runSuite(
 		// Ignored: as above.
 		fmt.Fprintf(stepContext.StandardOutput, "%s: %s\n", TestsName, line)
 	}
-	return outcomeOf(stepContext, commit, history, ran, events)
+	outcome := outcomeOf(stepContext, commit, history, ran, events)
+	if outcome == nil && ran.ExitCode == 0 && plan.layer != "" {
+		writePasses(stepContext, plan, events)
+	}
+	return outcome
 }
 
 // suiteVariables are what the suite runs with over the run's own variables: the gate's (gate.Variables), as every
