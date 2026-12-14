@@ -11,7 +11,7 @@ import (
 func floorPackage(importPath string, mainModule bool, imports ...string) *listedPackage {
 	return &listedPackage{
 		ImportPath: importPath,
-		Dir:        "/tree/" + importPath,
+		Directory:  "/tree/" + importPath,
 		Imports:    imports,
 		Module:     &listedModule{Path: "example.test/m", Main: mainModule, GoMod: "/tree/go.mod"},
 	}
@@ -75,7 +75,7 @@ func TestAFloorExecNamesNoSiteWhenNothingImportsOsExec(test *testing.T) {
 		{"a package that reaches os/exec only through what it imports", []*listedPackage{
 			{
 				ImportPath: "example.test/m/indirect",
-				Dir:        "/tree/indirect",
+				Directory:  "/tree/indirect",
 				Imports:    []string{"example.test/m/runner"},
 				Deps:       []string{"example.test/m/runner", "os/exec"},
 				Module:     &listedModule{Path: "example.test/m", Main: true, GoMod: "/tree/go.mod"},
@@ -102,7 +102,7 @@ func TestAFloorExecLeavesOutAStandardPackageThatImportsOsExec(test *testing.T) {
 			return &listedPackage{
 				ImportPath: "net/http/cgi",
 				Standard:   true,
-				Dir:        "/goroot/src/net/http/cgi",
+				Directory:  "/goroot/src/net/http/cgi",
 				Imports:    []string{"os/exec"},
 			}
 		}},
@@ -127,7 +127,7 @@ func TestAFloorExecLeavesOutAPackageOfAnotherModuleThatImportsOsExec(test *testi
 	packages := []*listedPackage{
 		{
 			ImportPath: "example.org/dependency/runner",
-			Dir:        "/cache/example.org/dependency@v1.0.0/runner",
+			Directory:  "/cache/example.org/dependency@v1.0.0/runner",
 			Imports:    []string{"os/exec"},
 			Module: &listedModule{
 				Path:  "example.org/dependency",
@@ -144,7 +144,7 @@ func TestAFloorExecLeavesOutAPackageOfAnotherModuleThatImportsOsExec(test *testi
 func TestAFloorExecLeavesOutAPackageGoListsWithNoModule(test *testing.T) {
 	test.Parallel()
 	packages := []*listedPackage{
-		{ImportPath: "command-line-arguments", Dir: "/tree/scratch", Imports: []string{"os/exec"}},
+		{ImportPath: "command-line-arguments", Directory: "/tree/scratch", Imports: []string{"os/exec"}},
 	}
 	if sites := floorSites(test, FloorExec, packages); len(sites) != 0 {
 		test.Errorf("sites %v, want none for a package with no module", sites)
@@ -155,7 +155,7 @@ func TestAFloorExecNamesTheModulesSitesAmongOthersThatAreNot(test *testing.T) {
 	test.Parallel()
 	packages := []*listedPackage{
 		floorPackage("example.test/m/runner", true, "os/exec"),
-		{ImportPath: "os/exec", Standard: true, Dir: "/goroot/src/os/exec", Imports: []string{"os/exec"}},
+		{ImportPath: "os/exec", Standard: true, Directory: "/goroot/src/os/exec", Imports: []string{"os/exec"}},
 		floorPackage("example.test/m/quiet", true, "fmt"),
 		floorPackage("example.org/dependency/runner", false, "os/exec"),
 	}

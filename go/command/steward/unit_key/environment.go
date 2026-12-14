@@ -33,7 +33,8 @@ func Environment(environment map[string]string, readFile func(path string) ([]by
 		}
 		if !switches[name] {
 			return nil, fmt.Errorf(
-				"the switch %s isn't in the unit key's closed environment set; add it to switches before a unit sets it",
+				"the switch %s isn't in the unit key's closed environment set; "+
+					"add it to switches before a unit sets it",
 				name,
 			)
 		}

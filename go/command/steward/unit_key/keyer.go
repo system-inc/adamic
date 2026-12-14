@@ -44,8 +44,8 @@ type executorsSource struct {
 }
 
 // Open reads the tree at root: its index (OpenTree), the listing go gives of every package a test binary links, and the
-// policy's reads lines and compiler maps. It refuses a tree that isn't its commit, a policy file that doesn't read, and a
-// listing go can't give.
+// policy's reads lines and compiler maps. It refuses a tree that isn't its commit, a policy file that doesn't read, and
+// a listing go can't give.
 func Open(root string, run Runner, policy Policy) (*Keyer, error) {
 	tree, treeError := OpenTree(root, run)
 	if treeError != nil {
@@ -104,8 +104,11 @@ func (keyer *Keyer) Module() string {
 func (keyer *Keyer) Packages() []string {
 	var packages []string
 	for _, listed := range keyer.listing.ordered {
-		inModule := listed.ImportPath == keyer.listing.module || strings.HasPrefix(listed.ImportPath, keyer.listing.module+"/")
-		plain := listed.ForTest == "" && !strings.ContainsAny(listed.ImportPath, " ") && !strings.HasSuffix(listed.ImportPath, ".test")
+		inModule := listed.ImportPath == keyer.listing.module ||
+			strings.HasPrefix(listed.ImportPath, keyer.listing.module+"/")
+		plain := listed.ForTest == "" &&
+			!strings.ContainsAny(listed.ImportPath, " ") &&
+			!strings.HasSuffix(listed.ImportPath, ".test")
 		if inModule && plain && len(listed.TestGoFiles)+len(listed.XTestGoFiles) > 0 {
 			packages = append(packages, listed.ImportPath)
 		}

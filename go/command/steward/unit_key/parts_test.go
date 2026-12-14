@@ -238,7 +238,7 @@ func TestAPairsHashOfNilAndEmptyAreEqual(test *testing.T) {
 	}
 }
 
-func TestAPairsHashIsTheSha256OfThePairsCanonicalJSONInOrder(test *testing.T) {
+func TestAPairsHashIsTheSha256OfThePairsCanonicalJsonInOrder(test *testing.T) {
 	test.Parallel()
 	cases := []struct {
 		name      string

@@ -5,29 +5,22 @@ import (
 	"maps"
 	"path/filepath"
 	"slices"
-	"strings"
 )
 
-// A packageClosure is a package's closure as the key holds it: the hash over each file's name and value, and the files, each
-// name to its absolute path.
+// A packageClosure is a package's closure as the key holds it: the hash over each file's name and value, and the files,
+// each name to its absolute path.
 type packageClosure struct {
 	key      string
 	files    map[string]string
 	packages []*listedPackage
 }
 
-// contributes says a listed package adds files to a closure: a package with a directory that isn't the standard
-// library's and isn't a test binary's generated main.
-func (listed *listedPackage) contributes() bool {
-	return !listed.Standard && listed.Dir != "" && !strings.HasSuffix(owner(listed.ImportPath), ".test")
-}
-
 // closureOf is importPath's closure, read once. It is a hash over the sorted (name, value) of every source file of the
 // packages its test binary links, its test files and the files they embed included, and of the module files the go
 // command builds them under: each module's go.mod and go.sum, and the workspace's go.work and go.work.sum. A source
 // file is named by its package's import path and its name there, a module file by its module path, the workspace's by
-// "go.work". A go.sum and the go.work.sum are named only when the tree tracks them, so one go wrote on a box never keys a
-// unit by the box that ran it. The standard library is left out: the Go version in the tools covers it.
+// "go.work". A go.sum and the go.work.sum are named only when the tree tracks them, so one go wrote on a box never keys
+// a unit by the box that ran it. The standard library is left out: the Go version in the tools covers it.
 func (keyer *Keyer) closureOf(importPath string) (*packageClosure, error) {
 	keyer.mutex.Lock()
 	held, asked := keyer.closures[importPath]
@@ -47,18 +40,22 @@ func (keyer *Keyer) closureOf(importPath string) (*packageClosure, error) {
 		for name, file := range listed.files() {
 			files[name] = file
 		}
-		if moduleError := keyer.addModuleFiles(listed, files); moduleError != nil {
+		module, moduleError := keyer.moduleFilesOf(listed)
+		if moduleError != nil {
 			return nil, moduleError
 		}
+		maps.Copy(files, module)
 	}
 	if len(files) == 0 {
 		return nil, fmt.Errorf("go list found no files for %s", importPath)
 	}
 	if keyer.listing.workspace != "" {
 		files["go.work"] = keyer.listing.workspace
-		if sumError := keyer.addSum("go.work.sum", keyer.listing.workspace+".sum", files); sumError != nil {
+		sum, sumError := keyer.sumFile("go.work.sum", keyer.listing.workspace+".sum")
+		if sumError != nil {
 			return nil, sumError
 		}
+		maps.Copy(files, sum)
 	}
 	names := make([]string, 0, len(files))
 	for name := range files {
@@ -84,29 +81,39 @@ func (keyer *Keyer) closureOf(importPath string) (*packageClosure, error) {
 	return made, nil
 }
 
-// addModuleFiles adds a package's module's go.mod and, beside it, its go.sum when the tree tracks it: a go line or a
-// replace moves the build even when every source file is the same.
-func (keyer *Keyer) addModuleFiles(listed *listedPackage, files map[string]string) error {
+// moduleFilesOf are a package's module's go.mod and, beside it, its go.sum when the tree tracks it: a go line or a
+// replace moves the build even when every source file is the same. Each is named by its module's path.
+func (keyer *Keyer) moduleFilesOf(listed *listedPackage) (map[string]string, error) {
+	held := map[string]string{}
 	if listed.Module == nil || listed.Module.GoMod == "" {
-		return nil
+		return held, nil
 	}
-	files[listed.Module.Path+"/go.mod"] = listed.Module.GoMod
+	held[listed.Module.Path+"/go.mod"] = listed.Module.GoMod
 	if filepath.Base(listed.Module.GoMod) != "go.mod" {
-		return nil
+		return held, nil
 	}
-	return keyer.addSum(listed.Module.Path+"/go.sum", filepath.Join(filepath.Dir(listed.Module.GoMod), "go.sum"), files)
+	sum, sumError := keyer.sumFile(
+		listed.Module.Path+"/go.sum",
+		filepath.Join(filepath.Dir(listed.Module.GoMod), "go.sum"),
+	)
+	if sumError != nil {
+		return nil, sumError
+	}
+	maps.Copy(held, sum)
+	return held, nil
 }
 
-// addSum names a go.sum or the go.work.sum when the tree tracks it.
-func (keyer *Keyer) addSum(name string, file string, files map[string]string) error {
+// sumFile is a go.sum or the go.work.sum by its name when the tree tracks it, and nothing when it doesn't.
+func (keyer *Keyer) sumFile(name string, file string) (map[string]string, error) {
+	held := map[string]string{}
 	tracked, trackedError := keyer.tree.Tracked(file)
 	if trackedError != nil {
-		return fmt.Errorf("closure file %s: %w", name, trackedError)
+		return nil, fmt.Errorf("closure file %s: %w", name, trackedError)
 	}
 	if tracked {
-		files[name] = file
+		held[name] = file
 	}
-	return nil
+	return held, nil
 }
 
 // checkoutFiles are the closure's files that sit in the tree, each by its path from the root, sorted and each once:

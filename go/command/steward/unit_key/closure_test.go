@@ -69,10 +69,15 @@ func closureTestListing(root string, cache string, workspace string) *listing {
 	module := &listedModule{Path: "example.test/m", Main: true, GoMod: filepath.Join(root, "go.mod")}
 	outside := &listedModule{Path: "example.org/dep", GoMod: filepath.Join(cache, "dep", "go.mod")}
 	return newListingTestHeldAt(workspace,
-		&listedPackage{ImportPath: "fmt", Dir: filepath.Join(cache, "goroot", "fmt"), Standard: true, GoFiles: []string{"print.go"}},
+		&listedPackage{
+			ImportPath: "fmt",
+			Directory:  filepath.Join(cache, "goroot", "fmt"),
+			Standard:   true,
+			GoFiles:    []string{"print.go"},
+		},
 		&listedPackage{
 			ImportPath: "example.org/dep",
-			Dir:        filepath.Join(cache, "dep"),
+			Directory:  filepath.Join(cache, "dep"),
 			GoFiles:    []string{"dep.go"},
 			Imports:    []string{"fmt"},
 			Deps:       []string{"fmt"},
@@ -80,7 +85,7 @@ func closureTestListing(root string, cache string, workspace string) *listing {
 		},
 		&listedPackage{
 			ImportPath: closureTestC,
-			Dir:        filepath.Join(root, "c"),
+			Directory:  filepath.Join(root, "c"),
 			GoFiles:    []string{"c.go"},
 			Imports:    []string{"example.org/dep"},
 			Deps:       []string{"example.org/dep", "fmt"},
@@ -88,7 +93,7 @@ func closureTestListing(root string, cache string, workspace string) *listing {
 		},
 		&listedPackage{
 			ImportPath:     closureTestB,
-			Dir:            filepath.Join(root, "b"),
+			Directory:      filepath.Join(root, "b"),
 			GoFiles:        []string{"b.go"},
 			TestGoFiles:    []string{"b_test.go"},
 			IgnoredGoFiles: []string{"b_ignored_test.go"},
@@ -99,7 +104,7 @@ func closureTestListing(root string, cache string, workspace string) *listing {
 		&listedPackage{
 			ImportPath:     closureTestB + " [" + closureTestB + ".test]",
 			ForTest:        closureTestB,
-			Dir:            filepath.Join(root, "b"),
+			Directory:      filepath.Join(root, "b"),
 			GoFiles:        []string{"b.go", "b_test.go"},
 			TestGoFiles:    []string{"b_test.go"},
 			IgnoredGoFiles: []string{"b_ignored_test.go"},
@@ -108,14 +113,14 @@ func closureTestListing(root string, cache string, workspace string) *listing {
 		},
 		&listedPackage{
 			ImportPath: closureTestB + ".test",
-			Dir:        filepath.Join(root, "b"),
+			Directory:  filepath.Join(root, "b"),
 			GoFiles:    []string{"_testmain.go"},
 			Deps:       []string{closureTestB + " [" + closureTestB + ".test]", closureTestC, "example.org/dep", "fmt"},
 			Module:     module,
 		},
 		&listedPackage{
 			ImportPath:        closureTestA,
-			Dir:               filepath.Join(root, "a"),
+			Directory:         filepath.Join(root, "a"),
 			GoFiles:           []string{"a.go"},
 			EmbedFiles:        []string{"data.txt"},
 			IgnoredGoFiles:    []string{"a_ignored.go", "a_ignored_test.go"},
@@ -127,7 +132,7 @@ func closureTestListing(root string, cache string, workspace string) *listing {
 		&listedPackage{
 			ImportPath:        closureTestA + " [" + closureTestA + ".test]",
 			ForTest:           closureTestA,
-			Dir:               filepath.Join(root, "a"),
+			Directory:         filepath.Join(root, "a"),
 			GoFiles:           []string{"a.go", "a_test.go"},
 			EmbedFiles:        []string{"data.txt"},
 			IgnoredGoFiles:    []string{"a_ignored.go", "a_ignored_test.go"},
@@ -138,7 +143,7 @@ func closureTestListing(root string, cache string, workspace string) *listing {
 		},
 		&listedPackage{
 			ImportPath: closureTestA + ".test",
-			Dir:        filepath.Join(root, "a"),
+			Directory:  filepath.Join(root, "a"),
 			GoFiles:    []string{"_testmain.go"},
 			Deps: []string{
 				closureTestA + " [" + closureTestA + ".test]",
@@ -151,7 +156,7 @@ func closureTestListing(root string, cache string, workspace string) *listing {
 		},
 		&listedPackage{
 			ImportPath: closureTestD,
-			Dir:        filepath.Join(root, "d"),
+			Directory:  filepath.Join(root, "d"),
 			GoFiles:    []string{"d.go"},
 			Imports:    []string{"fmt"},
 			Deps:       []string{"fmt"},
@@ -188,7 +193,12 @@ func openClosureTestKeyer(test *testing.T, repository gate_fixture.Repository, c
 
 // closureTestKeys is the closure key of each package of the fixture, read through a Keyer opened on the checkout as it
 // stands.
-func closureTestKeys(test *testing.T, repository gate_fixture.Repository, cache string, workspace bool) map[string]string {
+func closureTestKeys(
+	test *testing.T,
+	repository gate_fixture.Repository,
+	cache string,
+	workspace bool,
+) map[string]string {
 	test.Helper()
 	keyer := openClosureTestKeyer(test, repository, cache, workspace)
 	keys := map[string]string{}
@@ -296,7 +306,13 @@ func TestAClosureKeyMovesOnlyWithTheFilesItHolds(test *testing.T) {
 			for _, importPath := range closureTestPackages {
 				moved := before[importPath] != after[importPath]
 				if want := slices.Contains(scenario.moves, importPath); moved != want {
-					subtest.Errorf("after an edit to %s the key of %s moved is %v, want %v", scenario.file, importPath, moved, want)
+					subtest.Errorf(
+						"after an edit to %s the key of %s moved is %v, want %v",
+						scenario.file,
+						importPath,
+						moved,
+						want,
+					)
 				}
 			}
 		})
@@ -327,7 +343,10 @@ func TestAClosureKeyHoldsEachFilesNameAsWellAsItsValue(test *testing.T) {
 		test.Fatalf("a.go is %q and a2.go %q (%v, %v), want the same value", first, second, firstError, secondError)
 	}
 	if before.key == after.key {
-		test.Errorf("the key is %s with a.go and with a2.go in its place, want it to move with the file's name", before.key)
+		test.Errorf(
+			"the key is %s with a.go and with a2.go in its place, want it to move with the file's name",
+			before.key,
+		)
 	}
 }
 
@@ -346,7 +365,8 @@ func TestAClosureKeyIsTheSameOnEveryCall(test *testing.T) {
 	if first != second {
 		test.Error("the closure of a package asked twice was read twice, want it read once and kept")
 	}
-	// Each keyer reads its closures afresh from the same tree, so the key can't hold the order a map yielded its files in.
+	// Each keyer reads its closures afresh from the same tree, so the key can't hold the order a map yielded its files
+	// in.
 	for range 25 {
 		fresh := &Keyer{tree: keyer.tree, listing: keyer.listing, closures: map[string]*packageClosure{}}
 		held, closureError := fresh.closureOf(closureTestA)
@@ -380,7 +400,13 @@ func TestAClosureHoldsAFileOutsideTheRootByItsBytes(test *testing.T) {
 		for _, importPath := range closureTestPackages {
 			moved := scenario.last[importPath] != scenario.after[importPath]
 			if want := importPath != closureTestD; moved != want {
-				test.Errorf("after an edit to %s the key of %s moved is %v, want %v", scenario.name, importPath, moved, want)
+				test.Errorf(
+					"after an edit to %s the key of %s moved is %v, want %v",
+					scenario.name,
+					importPath,
+					moved,
+					want,
+				)
 			}
 		}
 	}
@@ -392,7 +418,11 @@ func TestAClosureNamesTheModulesGoSumWhenTracked(test *testing.T) {
 	cache := newClosureTestCache(test)
 
 	tracked := newClosureTestRepository(test, map[string]string{"go.sum": "a sum\n"})
-	if names := closureTestNames(test, openClosureTestKeyer(test, tracked, cache, false), closureTestA); !slices.Contains(names, goSum) {
+	if names := closureTestNames(
+		test,
+		openClosureTestKeyer(test, tracked, cache, false),
+		closureTestA,
+	); !slices.Contains(names, goSum) {
 		test.Errorf("with a tracked go.sum the closure names %q, want it to name %s", names, goSum)
 	}
 	before := closureTestKeys(test, tracked, cache, false)
@@ -409,7 +439,11 @@ func TestAClosureNamesTheModulesGoSumWhenTracked(test *testing.T) {
 	untracked := newClosureTestRepository(test, nil)
 	bare := closureTestKeys(test, untracked, cache, false)
 	writeTreeTestFile(test, untracked.Root, "go.sum", "a sum go wrote here\n")
-	if names := closureTestNames(test, openClosureTestKeyer(test, untracked, cache, false), closureTestA); slices.Contains(names, goSum) {
+	if names := closureTestNames(
+		test,
+		openClosureTestKeyer(test, untracked, cache, false),
+		closureTestA,
+	); slices.Contains(names, goSum) {
 		test.Errorf("with an untracked go.sum the closure names %q, want it to leave out %s", names, goSum)
 	}
 	writeTreeTestFile(test, untracked.Root, "go.sum", "a sum go wrote there\n")
@@ -433,7 +467,7 @@ func TestAClosureNamesNoGoSumBesideAModFileThatIsNotGoMod(test *testing.T) {
 	root := keyer.tree.Root()
 	keyer.listing.byName["example.org/sub"] = &listedPackage{
 		ImportPath: "example.org/sub",
-		Dir:        filepath.Join(root, "sub"),
+		Directory:  filepath.Join(root, "sub"),
 		GoFiles:    []string{"s.go"},
 		Module:     &listedModule{Path: "example.org/sub", GoMod: filepath.Join(root, "sub", "m.mod")},
 	}
@@ -497,7 +531,10 @@ func TestAClosureOfAFileTheKeyCannotReadIsAnErrorNamingIt(test *testing.T) {
 	if closureError == nil {
 		test.Fatal("the closure of a package with a file that isn't there was keyed")
 	}
-	if want := "closure file example.test/m/a/missing.go of example.test/m/a"; !strings.Contains(closureError.Error(), want) {
+	if want := "closure file example.test/m/a/missing.go of example.test/m/a"; !strings.Contains(
+		closureError.Error(),
+		want,
+	) {
 		test.Errorf("error %q, want it to say %q", closureError, want)
 	}
 	if _, kept := keyer.closures[closureTestA]; kept {
@@ -511,7 +548,8 @@ func TestAClosureOfAPackageWithNoFilesIsAnError(test *testing.T) {
 	keyer := openClosureTestKeyer(test, repository, newClosureTestCache(test), false)
 	keyer.listing.byName["example.test/m/ghost"] = &listedPackage{ImportPath: "example.test/m/ghost"}
 	_, closureError := keyer.closureOf("example.test/m/ghost")
-	if closureError == nil || !strings.Contains(closureError.Error(), "go list found no files for example.test/m/ghost") {
+	if closureError == nil ||
+		!strings.Contains(closureError.Error(), "go list found no files for example.test/m/ghost") {
 		test.Errorf("error %v, want it to say go list found no files for the package", closureError)
 	}
 }
@@ -524,13 +562,18 @@ func TestAClosureRefusesWhatTheListingCannotName(test *testing.T) {
 		change     func(keyer *Keyer)
 		want       string
 	}{
-		{"a package go didn't list", "example.test/m/nope", func(keyer *Keyer) {}, "doesn't list example.test/m/nope"},
+		{
+			"a package go didn't list",
+			"example.test/m/nope",
+			func(keyer *Keyer) { /* the package is absent from go's listing, so nothing changes */ },
+			"doesn't list example.test/m/nope",
+		},
 		{"a dependency go didn't list", closureTestA, func(keyer *Keyer) {
 			testMain := keyer.listing.byName[closureTestA+".test"]
 			testMain.Deps = append(slices.Clone(testMain.Deps), "example.org/unlisted")
 		}, "example.org/unlisted"},
 		{"a dependency go couldn't load", closureTestA, func(keyer *Keyer) {
-			keyer.listing.byName[closureTestC].Error = &listedError{Err: "c could not load"}
+			keyer.listing.byName[closureTestC].Error = &listedError{Error: "c could not load"}
 		}, "c could not load"},
 	}
 	for _, scenario := range scenarios {
@@ -556,7 +599,7 @@ func TestACheckoutFilesAreTheClosureFilesInsideTheRootSortedEachOnce(test *testi
 	// is a checkout file once.
 	keyer.listing.byName["example.test/m/a_copy"] = &listedPackage{
 		ImportPath: "example.test/m/a_copy",
-		Dir:        filepath.Join(keyer.tree.Root(), "a"),
+		Directory:  filepath.Join(keyer.tree.Root(), "a"),
 		GoFiles:    []string{"a.go"},
 		Module:     keyer.listing.byName[closureTestA].Module,
 	}

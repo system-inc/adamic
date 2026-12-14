@@ -20,8 +20,8 @@ const (
 	FloorNone Floor = "none"
 	// FloorExec keys a unit on the whole tree when its closure holds a package of the tree's own module that imports
 	// os/exec, so the unit may run any program in the tree. It is wider than the line's walker, which reads each site
-	// and keys wide only the ones it can't place, and never narrower: a package that runs a program imports os/exec, and
-	// a test that builds a package does so through it.
+	// and keys wide only the ones it can't place, and never narrower: a package that runs a program imports os/exec,
+	// and a test that builds a package does so through it.
 	FloorExec Floor = "exec"
 )
 

@@ -16,8 +16,8 @@ import (
 // readsModule is the module path of every fixture of this file.
 const readsModule = "example.test/m"
 
-// readsKeyer is a Keyer over the checkout of repository's HEAD, which must be clean: its tree opened through git, and a
-// listing that holds module and packages as the test hands them, with no go run. A package's Dir is given from the
+// readsKeyer is a Keyer over the checkout of repository's `HEAD`, which must be clean: its tree opened through git, and
+// a listing that holds module and packages as the test hands them, with no go run. A package's Dir is given from the
 // root and made absolute here, "." for the root package. It holds no reads lines until readsWithExecutors gives some.
 func readsKeyer(test *testing.T, repository gate_fixture.Repository, packages []*listedPackage) *Keyer {
 	test.Helper()
@@ -33,8 +33,8 @@ func readsKeyer(test *testing.T, repository gate_fixture.Repository, packages []
 	}
 	for _, listed := range packages {
 		placed := *listed
-		if placed.Dir != "" && !filepath.IsAbs(placed.Dir) {
-			placed.Dir = filepath.Join(tree.Root(), filepath.FromSlash(placed.Dir))
+		if placed.Directory != "" && !filepath.IsAbs(placed.Directory) {
+			placed.Directory = filepath.Join(tree.Root(), filepath.FromSlash(placed.Directory))
 		}
 		keyer.listing.ordered = append(keyer.listing.ordered, &placed)
 		keyer.listing.byName[placed.ImportPath] = &placed
@@ -42,9 +42,9 @@ func readsKeyer(test *testing.T, repository gate_fixture.Repository, packages []
 	return keyer
 }
 
-// readsWithExecutors is a Keyer over the same tree and listing as keyer that holds the reads lines of the base's and the
-// candidate's executors.txt. It shares the tree rather than opening one, so keyers made side by side never run git in
-// one repository at once, which could race on its index.
+// readsWithExecutors is a Keyer over the same tree and listing as keyer that holds the reads lines of the base's and
+// the candidate's executors.txt. It shares the tree rather than opening one, so keyers made side by side never run git
+// in one repository at once, which could race on its index.
 func readsWithExecutors(test *testing.T, keyer *Keyer, base string, candidate string) *Keyer {
 	test.Helper()
 	with := &Keyer{
@@ -91,10 +91,26 @@ func TestAReadsLineIsOneOfFourShapes(test *testing.T) {
 		want readsLine
 	}{
 		{"a glob", "reads go/a testdata/*", readsLine{directory: "go/a", path: "testdata/*", kind: readsGlob}},
-		{"a list", "reads go/a lists/reads.txt listed", readsLine{directory: "go/a", path: "lists/reads.txt", kind: readsListed}},
-		{"a glob of names", "reads go/a names/* paths", readsLine{directory: "go/a", path: "names/*", kind: readsPaths}},
-		{"a generated list", "reads go/a gen.json generated", readsLine{directory: "go/a", path: "gen.json", kind: readsGenerated}},
-		{"extra white space", "  reads\tgo/a   data/*  ", readsLine{directory: "go/a", path: "data/*", kind: readsGlob}},
+		{
+			"a list",
+			"reads go/a lists/reads.txt listed",
+			readsLine{directory: "go/a", path: "lists/reads.txt", kind: readsListed},
+		},
+		{
+			"a glob of names",
+			"reads go/a names/* paths",
+			readsLine{directory: "go/a", path: "names/*", kind: readsPaths},
+		},
+		{
+			"a generated list",
+			"reads go/a gen.json generated",
+			readsLine{directory: "go/a", path: "gen.json", kind: readsGenerated},
+		},
+		{
+			"extra white space",
+			"  reads\tgo/a   data/*  ",
+			readsLine{directory: "go/a", path: "data/*", kind: readsGlob},
+		},
 	} {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
@@ -127,7 +143,13 @@ func TestAReadsLineIsNotOneWhenItIsAnotherWordTwoFieldsOrAComment(test *testing.
 			test.Parallel()
 			got, isReads, lineError := readsLineOf("executors.txt", row.text)
 			if lineError != nil || isReads || got != (readsLine{}) {
-				test.Errorf("readsLineOf(%q) = %+v, %v, %v, want no reads line and no error", row.text, got, isReads, lineError)
+				test.Errorf(
+					"readsLineOf(%q) = %+v, %v, %v, want no reads line and no error",
+					row.text,
+					got,
+					isReads,
+					lineError,
+				)
 			}
 		})
 	}
@@ -148,7 +170,13 @@ func TestAReadsLineWithAnUnknownFourthWordOrAFifthIsTheLinesError(test *testing.
 			test.Parallel()
 			got, isReads, lineError := readsLineOf("the base's executors.txt", row.text)
 			if !isReads || lineError == nil {
-				test.Fatalf("readsLineOf(%q) = %+v, isReads %v, error %v, want a reads line and an error", row.text, got, isReads, lineError)
+				test.Fatalf(
+					"readsLineOf(%q) = %+v, isReads %v, error %v, want a reads line and an error",
+					row.text,
+					got,
+					isReads,
+					lineError,
+				)
 			}
 			if got.directory != "go/a" || got.path != "data/*" {
 				test.Errorf("the refused line is %+v, want its directory go/a and its path data/*", got)
@@ -177,7 +205,11 @@ func TestAReadsEntriesGroupEachDirectorysLinesInTheFilesOrder(test *testing.T) {
 		test.Fatal(entriesError)
 	}
 	want := map[string]readsEntry{
-		"go/a": {patterns: []string{"testdata/*", "more/*"}, names: []string{"names/*"}, generated: []string{"generated.json"}},
+		"go/a": {
+			patterns:  []string{"testdata/*", "more/*"},
+			names:     []string{"names/*"},
+			generated: []string{"generated.json"},
+		},
 		"go/b": {lists: []string{"lists/b.txt"}},
 	}
 	if !reflect.DeepEqual(got, want) {
@@ -197,18 +229,20 @@ func TestAReadsEntriesEndADirectorysReadsAtItsFirstBadLineWhileAnotherDirectoryR
 		test.Fatal(entriesError)
 	}
 	refused := got["go/a"]
-	if refused.err == nil {
+	if refused.grammarError == nil {
 		test.Fatalf("go/a's entry %+v holds no error, want the error of its second line", refused)
 	}
-	if !strings.Contains(refused.err.Error(), "two/* bogus") || strings.Contains(refused.err.Error(), "four/*") {
-		test.Errorf("go/a's error is %q, want the first bad line's, not a later one's", refused.err)
+	if !strings.Contains(refused.grammarError.Error(), "two/* bogus") ||
+		strings.Contains(refused.grammarError.Error(), "four/*") {
+		test.Errorf("go/a's error is %q, want the first bad line's, not a later one's", refused.grammarError)
 	}
-	if other := got["go/b"]; other.err != nil || !slices.Equal(other.patterns, []string{"ok/*"}) {
+	if other := got["go/b"]; other.grammarError != nil || !slices.Equal(other.patterns, []string{"ok/*"}) {
 		test.Errorf("go/b's entry is %+v, want its line read on", other)
 	}
 }
 
-// A reads line can be long when a list of paths is spelled on it, and a scanner's default limit would end the file there.
+// A reads line can be long when a list of paths is spelled on it, and a scanner's default limit would end the file
+// there.
 func TestAReadsEntriesReadALineLongerThanAScannersDefaultLimit(test *testing.T) {
 	test.Parallel()
 	glob := strings.Repeat("x", 100*1024)
@@ -263,13 +297,18 @@ func TestAMatchTrackedMatchesAGlobAsTheGateReadsIt(test *testing.T) {
 	} {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
-			readsExpectList(test, fmt.Sprintf("matchTracked(files, %q)", row.glob), matchTracked(files, row.glob), row.want)
+			readsExpectList(
+				test,
+				fmt.Sprintf("matchTracked(files, %q)", row.glob),
+				matchTracked(files, row.glob),
+				row.want,
+			)
 		})
 	}
 }
 
-// A backslash escapes the character after it, so the head a glob spells literally stops at it, and a path that holds the
-// escaped character is still tried.
+// A backslash escapes the character after it, so the head a glob spells literally stops at it, and a path that holds
+// the escaped character is still tried.
 func TestAMatchTrackedStopsTheLiteralHeadAtABackslash(test *testing.T) {
 	test.Parallel()
 	files := []string{"a/*.txt", "a/b.txt"}
@@ -315,17 +354,18 @@ func readsOwnedFiles() map[string]string {
 	}
 }
 
-// readsOwnedPackages are the packages a root package, a and a/b of readsOwnedFiles, each with the files go lists for it.
+// readsOwnedPackages are the packages a root package, a and a/b of readsOwnedFiles, each with the files go lists for
+// it.
 func readsOwnedPackages() []*listedPackage {
 	return []*listedPackage{
-		{ImportPath: readsModule, Dir: ".", GoFiles: []string{"main.go"}, TestGoFiles: []string{"main_test.go"}},
+		{ImportPath: readsModule, Directory: ".", GoFiles: []string{"main.go"}, TestGoFiles: []string{"main_test.go"}},
 		{
 			ImportPath:      readsModule + "/a",
-			Dir:             "a",
+			Directory:       "a",
 			GoFiles:         []string{"a.go"},
 			CgoFiles:        []string{"cgo.go"},
 			CFiles:          []string{"c.c"},
-			CXXFiles:        []string{"cxx.cc"},
+			CxxFiles:        []string{"cxx.cc"},
 			HFiles:          []string{"c.h"},
 			SFiles:          []string{"s.s"},
 			SysoFiles:       []string{"sys.syso"},
@@ -335,7 +375,7 @@ func readsOwnedPackages() []*listedPackage {
 			TestEmbedFiles:  []string{"testdata/embedded.txt"},
 			XTestEmbedFiles: []string{"testdata/xembedded.txt"},
 		},
-		{ImportPath: readsModule + "/a/b", Dir: "a/b", GoFiles: []string{"b.go"}},
+		{ImportPath: readsModule + "/a/b", Directory: "a/b", GoFiles: []string{"b.go"}},
 	}
 }
 
@@ -358,8 +398,8 @@ func TestAnOwnedFileBelongsToItsNearestPackageAndNeverToOneWhoseListingHoldsIt(t
 	if !reflect.DeepEqual(got, readsOwnedWant) {
 		test.Errorf("ownedFiles = %q, want %q", got, readsOwnedWant)
 	}
-	// A file in a directory that is no package, below the root, belongs to no one: the root owns only the files directly
-	// in it, and the module files, which every closure names, are never anyone's.
+	// A file in a directory that is no package, below the root, belongs to no one: the root owns only the files
+	// directly in it, and the module files, which every closure names, are never anyone's.
 	for _, owned := range got {
 		for _, file := range owned {
 			if file == "notes/deep.txt" || moduleFiles[file] {
@@ -377,15 +417,29 @@ func TestAnOwnedFileIsNotMadeByAVariantAGeneratedMainAnotherModuleOrADirectoryOu
 	repository := gate_fixture.NewRepository(test)
 	repository.Commit(readsOwnedFiles())
 	packages := append(readsOwnedPackages(),
-		&listedPackage{ImportPath: "fmt", Dir: "/usr/local/go/src/fmt", Standard: true, GoFiles: []string{"print.go"}},
-		&listedPackage{ImportPath: readsModule + "/a [" + readsModule + "/a.test]", ForTest: readsModule + "/a", Dir: "notpkg", GoFiles: []string{"a.go"}},
-		&listedPackage{ImportPath: readsModule + "/a.test", Dir: "gen", GoFiles: []string{"_testmain.go"}},
-		&listedPackage{ImportPath: readsModule + "/spacey [" + readsModule + "/spacey.test]", Dir: "spacey", GoFiles: []string{"s.go"}},
-		&listedPackage{ImportPath: "example.test/mx", Dir: "mx", GoFiles: []string{"x.go"}},
-		&listedPackage{ImportPath: "other.test/x", Dir: "otherpkg", GoFiles: []string{"x.go"}},
-		&listedPackage{ImportPath: readsModule + "/empty", Dir: ""},
+		&listedPackage{
+			ImportPath: "fmt",
+			Directory:  "/usr/local/go/src/fmt",
+			Standard:   true,
+			GoFiles:    []string{"print.go"},
+		},
+		&listedPackage{
+			ImportPath: readsModule + "/a [" + readsModule + "/a.test]",
+			ForTest:    readsModule + "/a",
+			Directory:  "notpkg",
+			GoFiles:    []string{"a.go"},
+		},
+		&listedPackage{ImportPath: readsModule + "/a.test", Directory: "gen", GoFiles: []string{"_testmain.go"}},
+		&listedPackage{
+			ImportPath: readsModule + "/spacey [" + readsModule + "/spacey.test]",
+			Directory:  "spacey",
+			GoFiles:    []string{"s.go"},
+		},
+		&listedPackage{ImportPath: "example.test/mx", Directory: "mx", GoFiles: []string{"x.go"}},
+		&listedPackage{ImportPath: "other.test/x", Directory: "otherpkg", GoFiles: []string{"x.go"}},
+		&listedPackage{ImportPath: readsModule + "/empty", Directory: ""},
 		// A package of the module whose directory lies outside the checkout, as a replaced module's does.
-		&listedPackage{ImportPath: readsModule + "/elsewhere", Dir: test.TempDir(), GoFiles: []string{"e.go"}},
+		&listedPackage{ImportPath: readsModule + "/elsewhere", Directory: test.TempDir(), GoFiles: []string{"e.go"}},
 	)
 	keyer := readsKeyer(test, repository, packages)
 	got, ownedError := keyer.ownedFiles()
@@ -397,8 +451,8 @@ func TestAnOwnedFileIsNotMadeByAVariantAGeneratedMainAnotherModuleOrADirectoryOu
 	}
 }
 
-// A submodule's files are not the tree's tracked paths, and its gitlink is a path like a file: it belongs to the nearest
-// package above it, which reads it at its commit (readsOf), and to no one when no package lies above it.
+// A submodule's files are not the tree's tracked paths, and its gitlink is a path like a file: it belongs to the
+// nearest package above it, which reads it at its commit (readsOf), and to no one when no package lies above it.
 func TestAGitlinkPathIsOwnedByItsNearestPackageAndAnyAboveNoPackageByNone(test *testing.T) {
 	test.Parallel()
 	repository := gate_fixture.NewRepository(test)
@@ -412,7 +466,7 @@ func TestAGitlinkPathIsOwnedByItsNearestPackageAndAnyAboveNoPackageByNone(test *
 	})
 	readsPinGitlink(test, repository, "a/sub", "1111111111111111111111111111111111111111")
 	keyer := readsKeyer(test, repository, []*listedPackage{
-		{ImportPath: readsModule + "/a", Dir: "a", GoFiles: []string{"a.go"}, TestGoFiles: []string{"a_test.go"}},
+		{ImportPath: readsModule + "/a", Directory: "a", GoFiles: []string{"a.go"}, TestGoFiles: []string{"a_test.go"}},
 	})
 	if commit := keyer.tree.Gitlinks()["a/sub"]; commit != "1111111111111111111111111111111111111111" {
 		test.Fatalf("the tree pins a/sub at %q, want the commit the test pinned", commit)
@@ -449,8 +503,8 @@ func readsDeclaredFiles() map[string]string {
 
 func readsDeclaredPackages() []*listedPackage {
 	return []*listedPackage{
-		{ImportPath: readsModule + "/a", Dir: "a", GoFiles: []string{"a.go"}, TestGoFiles: []string{"a_test.go"}},
-		{ImportPath: readsModule + "/b", Dir: "b", GoFiles: []string{"b.go"}},
+		{ImportPath: readsModule + "/a", Directory: "a", GoFiles: []string{"a.go"}, TestGoFiles: []string{"a_test.go"}},
+		{ImportPath: readsModule + "/b", Directory: "b", GoFiles: []string{"b.go"}},
 	}
 }
 
@@ -470,16 +524,22 @@ func TestADeclaredReadIsWhatTheReadsLinesOfBothExecutorsFilesNameForAPackage(tes
 	}{
 		{name: "no line reads the package's own files", directory: "a", reads: []string{"a/testdata/own.txt"}},
 		{
-			name: "a glob reads its matches, a star spanning directories", base: "reads a shared/*.txt\n", directory: "a",
-			reads: []string{"a/testdata/own.txt", "shared/deep/three.txt", "shared/one.txt"},
+			name:      "a glob reads its matches, a star spanning directories",
+			base:      "reads a shared/*.txt\n",
+			directory: "a",
+			reads:     []string{"a/testdata/own.txt", "shared/deep/three.txt", "shared/one.txt"},
 		},
 		{
-			name: "a listed line reads the list and each tracked path it names", base: "reads a lists/reads.txt listed\n", directory: "a",
-			reads: []string{"a/testdata/own.txt", "lists/reads.txt", "shared/one.txt"},
+			name:      "a listed line reads the list and each tracked path it names",
+			base:      "reads a lists/reads.txt listed\n",
+			directory: "a",
+			reads:     []string{"a/testdata/own.txt", "lists/reads.txt", "shared/one.txt"},
 		},
 		{
-			name: "a generated line reads its list and the files its list bounds", base: "reads a gen/generated.json generated\n", directory: "a",
-			reads: []string{"a/testdata/own.txt", "gen/generated.json", "shared/deep/three.txt"},
+			name:      "a generated line reads its list and the files its list bounds",
+			base:      "reads a gen/generated.json generated\n",
+			directory: "a",
+			reads:     []string{"a/testdata/own.txt", "gen/generated.json", "shared/deep/three.txt"},
 		},
 		{
 			name: "a generated line whose list can't be read as the reader knows it reads the whole tree",
@@ -490,16 +550,26 @@ func TestADeclaredReadIsWhatTheReadsLinesOfBothExecutorsFilesNameForAPackage(tes
 			base: "reads a gen/nothing.json generated\n", directory: "a", whole: true,
 		},
 		{
-			name: "a paths line holds its matches by name and reads none", base: "reads a names/* paths\n", directory: "a",
-			reads: []string{"a/testdata/own.txt"}, names: []string{"names/x1.dat", "names/x2.dat"},
+			name:      "a paths line holds its matches by name and reads none",
+			base:      "reads a names/* paths\n",
+			directory: "a",
+			reads:     []string{"a/testdata/own.txt"},
+			names:     []string{"names/x1.dat", "names/x2.dat"},
 		},
 		{
-			name: "a path another line reads isn't held by name", base: "reads a names/x1.dat\n", candidate: "reads a names/* paths\n", directory: "a",
-			reads: []string{"a/testdata/own.txt", "names/x1.dat"}, names: []string{"names/x2.dat"},
+			name:      "a path another line reads isn't held by name",
+			base:      "reads a names/x1.dat\n",
+			candidate: "reads a names/* paths\n",
+			directory: "a",
+			reads:     []string{"a/testdata/own.txt", "names/x1.dat"},
+			names:     []string{"names/x2.dat"},
 		},
 		{
-			name: "the candidate's lines add to the base's", base: "reads a shared/one.txt\n", candidate: "reads a shared/two.log\n", directory: "a",
-			reads: []string{"a/testdata/own.txt", "shared/one.txt", "shared/two.log"},
+			name:      "the candidate's lines add to the base's",
+			base:      "reads a shared/one.txt\n",
+			candidate: "reads a shared/two.log\n",
+			directory: "a",
+			reads:     []string{"a/testdata/own.txt", "shared/one.txt", "shared/two.log"},
 		},
 		{
 			name: "a line of another package is none of this one's", base: "reads b shared/*\n", directory: "a",
@@ -541,7 +611,13 @@ func TestADeclaredReadIsTheErrorOfALineTheGrammarRefuses(test *testing.T) {
 	}{
 		{"a bad line of the base", "reads a shared/* bogus\n", "", "a", true},
 		{"a bad line of the candidate", "", "reads a shared/* listed extra\n", "a", true},
-		{"a bad line after good ones", "reads a shared/one.txt\nreads a x bogus\nreads a shared/two.log\n", "", "a", true},
+		{
+			"a bad line after good ones",
+			"reads a shared/one.txt\nreads a x bogus\nreads a shared/two.log\n",
+			"",
+			"a",
+			true,
+		},
 		{"a bad line of another package", "reads b shared/* bogus\n", "", "a", false},
 	} {
 		test.Run(row.name, func(test *testing.T) {
@@ -549,7 +625,12 @@ func TestADeclaredReadIsTheErrorOfALineTheGrammarRefuses(test *testing.T) {
 			keyer := readsWithExecutors(test, opened, row.base, row.candidate)
 			_, _, declaredError := keyer.declaredReads(row.directory)
 			if (declaredError != nil) != row.refused {
-				test.Errorf("declaredReads(%q) error is %v, want an error: %v", row.directory, declaredError, row.refused)
+				test.Errorf(
+					"declaredReads(%q) error is %v, want an error: %v",
+					row.directory,
+					declaredError,
+					row.refused,
+				)
 			}
 			_, readsError := keyer.readsOf(row.directory, nil)
 			if (readsError != nil) != row.refused {
@@ -564,7 +645,11 @@ func TestAGeneratedReadIsTheWholeTreeWhenItsListIsNotATrackedFile(test *testing.
 	repository := gate_fixture.NewRepository(test)
 	repository.Commit(map[string]string{"data/one.txt": "one\n", "lists/tracked.json": `{"files":[]}`})
 	// A list on disk the index doesn't hold, which only the working tree has.
-	if writeError := os.WriteFile(filepath.Join(repository.Root, "lists", "untracked.json"), []byte(`{"files":[]}`), 0o644); writeError != nil {
+	if writeError := os.WriteFile(
+		filepath.Join(repository.Root, "lists", "untracked.json"),
+		[]byte(`{"files":[]}`),
+		0o644,
+	); writeError != nil {
 		test.Fatal(writeError)
 	}
 	keyer := readsKeyer(test, repository, nil)
@@ -603,8 +688,8 @@ func TestAGeneratedReadIsTheListItsNamedPathsAndEveryTrackedFileUnderItsUnders(t
 	if whole {
 		test.Fatal("generatedReads of a valid list is the whole tree")
 	}
-	// The path no tree holds isn't read, a sibling directory whose name starts with the under's isn't under it, and a file
-	// under it is read whatever its suffix.
+	// The path no tree holds isn't read, a sibling directory whose name starts with the under's isn't under it, and a
+	// file under it is read whatever its suffix.
 	readsExpectList(test, "the reads of a valid list", reads,
 		[]string{"data/one.txt", "data/sub/a.json", "data/sub/b.txt", "lists/valid.json"})
 	reads, whole = keyer.generatedReads("lists/empty.json", files)
@@ -720,7 +805,12 @@ func TestAReadsOfMovesWithTheContentOfAReadAndNotWithAFileNoLineNames(test *test
 	repository.Commit(readsDeclaredFiles())
 	readsOfNow := func() string {
 		test.Helper()
-		keyer := readsWithExecutors(test, readsKeyer(test, repository, readsDeclaredPackages()), "reads a shared/one.txt\n", "")
+		keyer := readsWithExecutors(
+			test,
+			readsKeyer(test, repository, readsDeclaredPackages()),
+			"reads a shared/one.txt\n",
+			"",
+		)
 		reads, readsError := keyer.readsOf("a", nil)
 		if readsError != nil {
 			test.Fatal(readsError)
@@ -749,7 +839,12 @@ func TestAReadsOfMovesForANamedPathOnlyWhenOneIsAddedOrRemoved(test *testing.T) 
 	repository.Commit(readsDeclaredFiles())
 	readsOfNow := func() string {
 		test.Helper()
-		keyer := readsWithExecutors(test, readsKeyer(test, repository, readsDeclaredPackages()), "reads a names/* paths\n", "")
+		keyer := readsWithExecutors(
+			test,
+			readsKeyer(test, repository, readsDeclaredPackages()),
+			"reads a names/* paths\n",
+			"",
+		)
 		reads, readsError := keyer.readsOf("a", nil)
 		if readsError != nil {
 			test.Fatal(readsError)
@@ -793,7 +888,11 @@ func TestAReadsOfUnionsTheCompilersFilesWithTheDeclaredReads(test *testing.T) {
 		test.Errorf("readsOf(a) is %s with and without a compiler file", alone)
 	}
 	if again := readsOfNow("a/testdata/own.txt", "shared/two.log", "shared/two.log"); again != withCompiler {
-		test.Errorf("readsOf(a) with a compiler file listed twice, or one the package reads already, is %s, want %s", again, withCompiler)
+		test.Errorf(
+			"readsOf(a) with a compiler file listed twice, or one the package reads already, is %s, want %s",
+			again,
+			withCompiler,
+		)
 	}
 	repository.Commit(map[string]string{"shared/two.log": "two moved\n"})
 	if moved := readsOfNow("shared/two.log"); moved == withCompiler {
@@ -815,7 +914,12 @@ func TestAReadsOfReadsAGitlinkAtItsCommitAndNotItsFiles(test *testing.T) {
 	readsOfNow := func() string {
 		test.Helper()
 		keyer := readsWithExecutors(test, readsKeyer(test, repository, []*listedPackage{
-			{ImportPath: readsModule + "/a", Dir: "a", GoFiles: []string{"a.go"}, TestGoFiles: []string{"a_test.go"}},
+			{
+				ImportPath:  readsModule + "/a",
+				Directory:   "a",
+				GoFiles:     []string{"a.go"},
+				TestGoFiles: []string{"a_test.go"},
+			},
 		}), "", "")
 		reads, readsError := keyer.readsOf("a", nil)
 		if readsError != nil {

@@ -7,8 +7,8 @@ import (
 	"testing"
 )
 
-// errUnreadable is what a fake file read answers for a path it holds no file for.
-var errUnreadable = errors.New("no such file in the fake")
+// errorUnreadable is what a fake file read answers for a path it holds no file for.
+var errorUnreadable = errors.New("no such file in the fake")
 
 // filesReader is a readFile for Environment that answers from a table and records each path it was asked for, so no
 // test touches the disk. It is made fresh in each test, so its record is the test's alone.
@@ -21,7 +21,7 @@ func (reader *filesReader) read(path string) ([]byte, error) {
 	reader.asked = append(reader.asked, path)
 	content, held := reader.files[path]
 	if !held {
-		return nil, errUnreadable
+		return nil, errorUnreadable
 	}
 	return []byte(content), nil
 }
@@ -30,7 +30,7 @@ func (reader *filesReader) read(path string) ([]byte, error) {
 func refuseReading(test *testing.T) func(path string) ([]byte, error) {
 	return func(path string) ([]byte, error) {
 		test.Errorf("Environment read %s, which only the changed-paths switch's value names", path)
-		return nil, errUnreadable
+		return nil, errorUnreadable
 	}
 }
 
@@ -169,7 +169,7 @@ func TestAEnvironmentRefusesAnUnreadableChangedFileNamingTheSwitchAndThePath(tes
 			test.Errorf("error %q doesn't name %s", environmentError, named)
 		}
 	}
-	if !errors.Is(environmentError, errUnreadable) {
+	if !errors.Is(environmentError, errorUnreadable) {
 		test.Errorf("error %q doesn't wrap the read's own error", environmentError)
 	}
 }

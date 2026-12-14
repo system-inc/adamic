@@ -70,7 +70,11 @@ func OpenTree(root string, run Runner) (*Tree, error) {
 	}
 	if changed := strings.TrimRight(string(status), "\x00"); changed != "" {
 		first, _, _ := strings.Cut(changed, "\x00")
-		return nil, fmt.Errorf("the tree at %s isn't its commit (git status says %q first), so its index names bytes it doesn't hold", resolved, first)
+		return nil, fmt.Errorf(
+			"the tree at %s isn't its commit (git status says %q first), so its index names bytes it doesn't hold",
+			resolved,
+			first,
+		)
 	}
 	listing, listingError := run(resolved, "git", "ls-files", "-s", "-z")
 	if listingError != nil {

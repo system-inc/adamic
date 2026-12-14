@@ -19,8 +19,8 @@ import (
 // moduleFiles are the files at a tree's root that every closure holds by name, so no root package owns them.
 var moduleFiles = map[string]bool{"go.mod": true, "go.sum": true, "go.work": true, "go.work.sum": true}
 
-// A readsKind is what a reads line's path is: a glob read for its content, a list, a glob of paths read by name alone, or
-// a generated.json whose entries bound the reads.
+// A readsKind is what a reads line's path is: a glob read for its content, a list, a glob of paths read by name alone,
+// or a generated.json whose entries bound the reads.
 type readsKind int
 
 const (
@@ -37,14 +37,14 @@ type readsLine struct {
 	kind      readsKind
 }
 
-// A readsEntry is one package directory's reads lines in one executors.txt, in the file's order, or the error of its first
-// line the grammar refuses, which ends its reads.
+// A readsEntry is one package directory's reads lines in one executors.txt, in the file's order, or the error of its
+// first line the grammar refuses, which ends its reads.
 type readsEntry struct {
-	patterns  []string
-	lists     []string
-	names     []string
-	generated []string
-	err       error
+	patterns     []string
+	lists        []string
+	names        []string
+	generated    []string
+	grammarError error
 }
 
 // readsLineOf is one line of an executors.txt by the reads grammar, false for a line that isn't a reads line:
@@ -89,12 +89,12 @@ func readsEntries(source string, content []byte) (map[string]readsEntry, error) 
 			continue
 		}
 		entry := byDirectory[line.directory]
-		if entry.err != nil {
+		if entry.grammarError != nil {
 			continue
 		}
 		switch {
 		case lineError != nil:
-			entry = readsEntry{err: lineError}
+			entry = readsEntry{grammarError: lineError}
 		case line.kind == readsListed:
 			entry.lists = append(entry.lists, line.path)
 		case line.kind == readsPaths:
@@ -122,9 +122,9 @@ func within(files []string, prefix string) []string {
 	return files[start:end]
 }
 
-// matchTracked is the sorted tracked paths files that an executors.txt glob matches: a * spans directories, as the gate's
-// readers match it (executors.Match). Only a path that starts with what the glob says literally can match it, so only
-// that range of files is tried.
+// matchTracked is the sorted tracked paths files that an executors.txt glob matches: a * spans directories, as the
+// gate's readers match it (executors.Match). Only a path that starts with what the glob says literally can match it, so
+// only that range of files is tried.
 func matchTracked(files []string, glob string) []string {
 	literal := glob
 	if end := strings.IndexAny(glob, "*?[\\"); end >= 0 {
@@ -139,13 +139,14 @@ func matchTracked(files []string, glob string) []string {
 	return matched
 }
 
-// ownedFiles are the tree's tracked files by the package directory each is nearest, each file's name in its package left
-// out when the listing holds it, since a listed file is the closure's and never counted twice. A package's own files are
-// what its tests read beside it by relative path (its testdata, a fixture, a script), and executors.txt says a path in a
-// Go package, below it with no nearer package, is that package's to test. The packages are the main module's as go list
-// ./... lists them, so a directory holding only ignored Go files, or none, is no package and its files are the nearest
-// package's above it. The root package owns only the files directly in it, and none of the module files, which every
-// closure names. A gitlinked submodule's files aren't the tree's tracked paths, so none is anyone's: its commit keys it.
+// ownedFiles are the tree's tracked files by the package directory each is nearest, each file's name in its package
+// left out when the listing holds it, since a listed file is the closure's and never counted twice. A package's own
+// files are what its tests read beside it by relative path (its testdata, a fixture, a script), and executors.txt says
+// a path in a Go package, below it with no nearer package, is that package's to test. The packages are the main
+// module's as go list ./... lists them, so a directory holding only ignored Go files, or none, is no package and its
+// files are the nearest package's above it. The root package owns only the files directly in it, and none of the module
+// files, which every closure names. A gitlinked submodule's files aren't the tree's tracked paths, so none is anyone's:
+// its commit keys it.
 func (keyer *Keyer) ownedFiles() (map[string][]string, error) {
 	keyer.mutex.Lock()
 	held := keyer.owned
@@ -155,12 +156,13 @@ func (keyer *Keyer) ownedFiles() (map[string][]string, error) {
 	}
 	packages := map[string]map[string]bool{}
 	for _, listed := range keyer.listing.ordered {
-		inModule := listed.ImportPath == keyer.listing.module || strings.HasPrefix(listed.ImportPath, keyer.listing.module+"/")
-		if listed.Dir == "" || !inModule || listed.ForTest != "" || strings.ContainsAny(listed.ImportPath, " ") ||
+		inModule := listed.ImportPath == keyer.listing.module ||
+			strings.HasPrefix(listed.ImportPath, keyer.listing.module+"/")
+		if listed.Directory == "" || !inModule || listed.ForTest != "" || strings.ContainsAny(listed.ImportPath, " ") ||
 			strings.HasSuffix(listed.ImportPath, ".test") {
 			continue
 		}
-		relative, inside, relativeError := keyer.tree.Relative(listed.Dir + string(filepath.Separator) + "x")
+		relative, inside, relativeError := keyer.tree.Relative(listed.Directory + string(filepath.Separator) + "x")
 		if relativeError != nil {
 			return nil, fmt.Errorf("package %s's directory: %w", listed.ImportPath, relativeError)
 		}
@@ -169,8 +171,18 @@ func (keyer *Keyer) ownedFiles() (map[string][]string, error) {
 		}
 		names := map[string]bool{}
 		for _, group := range [][]string{
-			listed.GoFiles, listed.CgoFiles, listed.CFiles, listed.CXXFiles, listed.HFiles, listed.SFiles, listed.SysoFiles,
-			listed.EmbedFiles, listed.TestGoFiles, listed.XTestGoFiles, listed.TestEmbedFiles, listed.XTestEmbedFiles,
+			listed.GoFiles,
+			listed.CgoFiles,
+			listed.CFiles,
+			listed.CxxFiles,
+			listed.HFiles,
+			listed.SFiles,
+			listed.SysoFiles,
+			listed.EmbedFiles,
+			listed.TestGoFiles,
+			listed.XTestGoFiles,
+			listed.TestEmbedFiles,
+			listed.XTestEmbedFiles,
 		} {
 			for _, name := range group {
 				names[filepath.ToSlash(name)] = true
@@ -209,16 +221,16 @@ func (keyer *Keyer) ownedFiles() (map[string][]string, error) {
 // declaredReads are the tracked paths a package's tests read outside their closure, and the tracked paths they read by
 // name alone. The reads are the package's own files, every path a reads line of an executors.txt names for it (a glob's
 // matches, a list's own path and each path the list names, a generated list's bound), the base's lines first and then
-// the candidate's: a candidate's lines only add, so a change can declare its own reads and never hide one. The names are
-// the matches of a `paths` line that aren't also read, held by name alone: a test that reads which paths exist and never
-// what they hold, so only an added, deleted or renamed path moves it.
+// the candidate's: a candidate's lines only add, so a change can declare its own reads and never hide one. The names
+// are the matches of a `paths` line that aren't also read, held by name alone: a test that reads which paths exist and
+// never what they hold, so only an added, deleted or renamed path moves it.
 func (keyer *Keyer) declaredReads(directory string) ([]string, []string, error) {
 	files := keyer.tree.Paths()
 	patterns, lists, nameGlobs, generatedLists := []string{}, []string{}, []string{}, []string{}
 	for _, source := range keyer.executors {
 		entry := source.entries[directory]
-		if entry.err != nil {
-			return nil, nil, entry.err
+		if entry.grammarError != nil {
+			return nil, nil, entry.grammarError
 		}
 		patterns = append(patterns, entry.patterns...)
 		lists = append(lists, entry.lists...)
@@ -286,18 +298,18 @@ func (keyer *Keyer) declaredReads(directory string) ([]string, []string, error) 
 // generatedList is a generated.json as the gate's generated test decodes it, strictly, so a field this reader doesn't
 // know reads the whole tree, never a narrower bound.
 type generatedList struct {
-	MaxFiles int `json:"maxFiles"`
-	Files    []struct {
-		Path     string   `json:"path"`
-		Under    string   `json:"under"`
-		Suffix   string   `json:"suffix"`
-		Command  []string `json:"command"`
-		MaxBytes int64    `json:"maxBytes"`
+	MaximumFiles int `json:"maxFiles"`
+	Files        []struct {
+		Path         string   `json:"path"`
+		Under        string   `json:"under"`
+		Suffix       string   `json:"suffix"`
+		Command      []string `json:"command"`
+		MaximumBytes int64    `json:"maxBytes"`
 	} `json:"files"`
 }
 
-// generatedReads are the tracked paths a test that walks a generated.json's entries reads, read from the tree's copy of the
-// list. They are the list itself; each path it names, when tracked, so an absent path enters the key the moment it
+// generatedReads are the tracked paths a test that walks a generated.json's entries reads, read from the tree's copy of
+// the list. They are the list itself; each path it names, when tracked, so an absent path enters the key the moment it
 // appears; and every tracked file under each under, by content, whatever its suffix, so an add, a delete and an under
 // emptied of its suffix files each move the key. This over-keys what the test depends on (names, types and sizes), and
 // never under-keys it. whole is true when the list can't be read as the reader knows it: missing or untracked, not
@@ -319,7 +331,11 @@ func (keyer *Keyer) generatedReads(list string, files []string) (reads []string,
 		return nil, true
 	}
 	clean := func(name string) bool {
-		return name != "" && path.Clean(name) == name && !path.IsAbs(name) && name != ".." && !strings.HasPrefix(name, "../")
+		return name != "" &&
+			path.Clean(name) == name &&
+			!path.IsAbs(name) &&
+			name != ".." &&
+			!strings.HasPrefix(name, "../")
 	}
 	read := map[string]bool{list: true}
 	for _, entry := range declared.Files {
@@ -334,7 +350,9 @@ func (keyer *Keyer) generatedReads(list string, files []string) (reads []string,
 				read[entry.Path] = true
 			}
 		default:
-			if !strings.HasSuffix(entry.Under, "/") || entry.Under == "./" || !clean(strings.TrimSuffix(entry.Under, "/")) {
+			if !strings.HasSuffix(entry.Under, "/") ||
+				entry.Under == "./" ||
+				!clean(strings.TrimSuffix(entry.Under, "/")) {
 				return nil, true
 			}
 			for _, file := range within(files, entry.Under) {
@@ -402,6 +420,9 @@ func (keyer *Keyer) readsOf(directory string, compilerFiles []string) (string, e
 	for _, name := range names {
 		pairs = append(pairs, [2]string{name, nameOnly})
 	}
-	slices.SortStableFunc(pairs, func(first [2]string, second [2]string) int { return strings.Compare(first[0], second[0]) })
+	slices.SortStableFunc(
+		pairs,
+		func(first [2]string, second [2]string) int { return strings.Compare(first[0], second[0]) },
+	)
 	return pairsHash(pairs)
 }

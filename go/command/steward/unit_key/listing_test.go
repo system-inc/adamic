@@ -123,9 +123,17 @@ func TestAnIgnoredTestFileCountsForThePackagesOwnTestVariantsAndNotForADependenc
 	}{
 		{"a package", ignored("p/q", ""), []string{"y.s", "x.go"}},
 		{"the package's test variant", ignored("p/q [p/q.test]", "p/q"), []string{"y.s", "x.go", "x_test.go"}},
-		{"the package's external test variant", ignored("p/q_test [p/q.test]", "p/q"), []string{"y.s", "x.go", "x_test.go"}},
+		{
+			"the package's external test variant",
+			ignored("p/q_test [p/q.test]", "p/q"),
+			[]string{"y.s", "x.go", "x_test.go"},
+		},
 		{"a dependency built for the package's test", ignored("p/r [p/q.test]", "p/q"), []string{"y.s", "x.go"}},
-		{"a dependency whose name begins with the external test's", ignored("p/q_testing [p/q.test]", "p/q"), []string{"y.s", "x.go"}},
+		{
+			"a dependency whose name begins with the external test's",
+			ignored("p/q_testing [p/q.test]", "p/q"),
+			[]string{"y.s", "x.go"},
+		},
 		{"a package with nothing ignored", &listedPackage{ImportPath: "p/q [p/q.test]", ForTest: "p/q"}, nil},
 	}
 	for _, scenario := range scenarios {
@@ -140,12 +148,12 @@ func TestAPackagesFilesAreNamedByItsImportPathAndHeldByTheirPaths(test *testing.
 	every := func(importPath string, forTest string) *listedPackage {
 		return &listedPackage{
 			ImportPath:        importPath,
-			Dir:               "/src/p/q",
+			Directory:         "/src/p/q",
 			ForTest:           forTest,
 			GoFiles:           []string{"g.go"},
 			CgoFiles:          []string{"cgo.go"},
 			CFiles:            []string{"c.c"},
-			CXXFiles:          []string{"cxx.cc"},
+			CxxFiles:          []string{"cxx.cc"},
 			HFiles:            []string{"h.h"},
 			SFiles:            []string{"s.s"},
 			SysoFiles:         []string{"o.syso"},
@@ -180,12 +188,38 @@ func TestAPackagesFilesAreNamedByItsImportPathAndHeldByTheirPaths(test *testing.
 		{
 			"its test variant, named as the package",
 			every("p/q [p/q.test]", "p/q"),
-			held("p/q", "g.go", "cgo.go", "c.c", "cxx.cc", "h.h", "s.s", "o.syso", "static/e.txt", "ig.go", "ig_test.go", "io.c"),
+			held(
+				"p/q",
+				"g.go",
+				"cgo.go",
+				"c.c",
+				"cxx.cc",
+				"h.h",
+				"s.s",
+				"o.syso",
+				"static/e.txt",
+				"ig.go",
+				"ig_test.go",
+				"io.c",
+			),
 		},
 		{
 			"its external test variant, named for itself",
 			every("p/q_test [p/q.test]", "p/q"),
-			held("p/q_test", "g.go", "cgo.go", "c.c", "cxx.cc", "h.h", "s.s", "o.syso", "static/e.txt", "ig.go", "ig_test.go", "io.c"),
+			held(
+				"p/q_test",
+				"g.go",
+				"cgo.go",
+				"c.c",
+				"cxx.cc",
+				"h.h",
+				"s.s",
+				"o.syso",
+				"static/e.txt",
+				"ig.go",
+				"ig_test.go",
+				"io.c",
+			),
 		},
 	}
 	for _, scenario := range scenarios {
@@ -201,9 +235,17 @@ func TestAStandardPackageAPackageWithNoDirectoryAndATestMainContributeNoFiles(te
 		name   string
 		listed *listedPackage
 	}{
-		{"a standard package", &listedPackage{ImportPath: "fmt", Dir: "/usr/local/go/src/fmt", Standard: true, GoFiles: []string{"print.go"}}},
+		{"a standard package", &listedPackage{
+			ImportPath: "fmt",
+			Directory:  "/usr/local/go/src/fmt",
+			Standard:   true,
+			GoFiles:    []string{"print.go"},
+		}},
 		{"a package with no directory", &listedPackage{ImportPath: "p/q", GoFiles: []string{"g.go"}}},
-		{"a generated test main", &listedPackage{ImportPath: "p/q.test", Dir: "/src/p/q", GoFiles: []string{"_testmain.go"}}},
+		{
+			"a generated test main",
+			&listedPackage{ImportPath: "p/q.test", Directory: "/src/p/q", GoFiles: []string{"_testmain.go"}},
+		},
 	}
 	for _, scenario := range scenarios {
 		if got := scenario.listed.files(); len(got) != 0 {
@@ -220,7 +262,11 @@ func TestReadListingReadsThePackagesTheModuleAndTheWorkspace(test *testing.T) {
 		test.Fatal(readError)
 	}
 	if held.module != "example.test/m" || held.workspace != "/work/tree/go.work" {
-		test.Errorf("module %q and workspace %q, want example.test/m and /work/tree/go.work", held.module, held.workspace)
+		test.Errorf(
+			"module %q and workspace %q, want example.test/m and /work/tree/go.work",
+			held.module,
+			held.workspace,
+		)
 	}
 	wantOrder := []string{
 		"example.test/m/a",
@@ -237,11 +283,14 @@ func TestReadListingReadsThePackagesTheModuleAndTheWorkspace(test *testing.T) {
 		}
 	}
 	listed := held.byName["example.test/m/a"]
-	if listed.Dir != "/work/tree/a" || listed.Name != "a" || !slices.Equal(listed.GoFiles, []string{"a.go"}) ||
+	if listed.Directory != "/work/tree/a" || listed.Name != "a" || !slices.Equal(listed.GoFiles, []string{"a.go"}) ||
 		!slices.Equal(listed.Imports, []string{"fmt"}) || !slices.Equal(listed.Deps, []string{"fmt"}) {
 		test.Errorf("package a decoded as %+v", listed)
 	}
-	if listed.Module == nil || listed.Module.Path != "example.test/m" || !listed.Module.Main || listed.Module.GoMod != "/work/tree/go.mod" {
+	if listed.Module == nil ||
+		listed.Module.Path != "example.test/m" ||
+		!listed.Module.Main ||
+		listed.Module.GoMod != "/work/tree/go.mod" {
 		test.Errorf("package a's module decoded as %+v", listed.Module)
 	}
 	testMain := held.byName["example.test/m/a.test"]
@@ -250,11 +299,11 @@ func TestReadListingReadsThePackagesTheModuleAndTheWorkspace(test *testing.T) {
 	}
 	variant := held.byName["example.test/m/a [example.test/m/a.test]"]
 	if variant.ForTest != "example.test/m/a" || !slices.Equal(variant.TestGoFiles, []string{"a_test.go"}) ||
-		variant.Error == nil || variant.Error.Err != "a could not load" {
+		variant.Error == nil || variant.Error.Error != "a could not load" {
 		test.Errorf("the test variant decoded as %+v", variant)
 	}
 	standard := held.byName["fmt"]
-	if !standard.Standard || len(standard.DepsErrors) != 1 || standard.DepsErrors[0].Err != "a deps error" {
+	if !standard.Standard || len(standard.DepsErrors) != 1 || standard.DepsErrors[0].Error != "a deps error" {
 		test.Errorf("fmt decoded as %+v", standard)
 	}
 	if len(canned.directories) != 3 {
@@ -321,10 +370,26 @@ func TestReadListingRefusesWhatGoCannotAnswer(test *testing.T) {
 		setup func(canned *cannedRunner)
 		want  string
 	}{
-		{"the list fails", func(canned *cannedRunner) { canned.failures[listingListCommand] = failure }, "go list -deps -test ./..."},
-		{"the module fails", func(canned *cannedRunner) { canned.failures[listingModuleCommand] = failure }, "go list -m"},
-		{"the workspace fails", func(canned *cannedRunner) { canned.failures[listingWorkspaceCommand] = failure }, "go env GOWORK"},
-		{"the module is named by nothing", func(canned *cannedRunner) { canned.answers[listingModuleCommand] = "\n" }, "named no module"},
+		{
+			"the list fails",
+			func(canned *cannedRunner) { canned.failures[listingListCommand] = failure },
+			"go list -deps -test ./...",
+		},
+		{
+			"the module fails",
+			func(canned *cannedRunner) { canned.failures[listingModuleCommand] = failure },
+			"go list -m",
+		},
+		{
+			"the workspace fails",
+			func(canned *cannedRunner) { canned.failures[listingWorkspaceCommand] = failure },
+			"go env GOWORK",
+		},
+		{
+			"the module is named by nothing",
+			func(canned *cannedRunner) { canned.answers[listingModuleCommand] = "\n" },
+			"named no module",
+		},
 		{"an object is cut short", func(canned *cannedRunner) {
 			canned.answers[listingListCommand] = `{"ImportPath": "a"}` + "\n" + `{"ImportPath": `
 		}, "go list output"},
@@ -354,7 +419,13 @@ func TestListedFieldsAskForEveryFieldTheListingReads(test *testing.T) {
 	var decoded []string
 	listedType := reflect.TypeOf(listedPackage{})
 	for index := range listedType.NumField() {
-		decoded = append(decoded, listedType.Field(index).Name)
+		field := listedType.Field(index)
+		// A field renamed from go's own name says go's name in its json tag.
+		name, _, _ := strings.Cut(field.Tag.Get("json"), ",")
+		if name == "" {
+			name = field.Name
+		}
+		decoded = append(decoded, name)
 	}
 	slices.Sort(asked)
 	slices.Sort(decoded)
@@ -378,7 +449,11 @@ func TestAClosureOfAPackageWithTestsIsItsGeneratedMainsDeps(test *testing.T) {
 	}
 	want := []string{"p.test", "p [p.test]", "q", "r"}
 	if paths := listingTestImportPaths(got); !slices.Equal(paths, want) {
-		test.Errorf("closure %q, want the generated main then its deps, the variant by its bracketed name: %q", paths, want)
+		test.Errorf(
+			"closure %q, want the generated main then its deps, the variant by its bracketed name: %q",
+			paths,
+			want,
+		)
 	}
 }
 
@@ -410,10 +485,14 @@ func TestAClosureRefusesAPackageGoDidNotListOrCouldNotLoad(test *testing.T) {
 	test.Parallel()
 	held := newListingTestHeld(
 		&listedPackage{ImportPath: "missing-dep", Deps: []string{"zzz"}},
-		&listedPackage{ImportPath: "broken", Error: &listedError{Err: "cannot load broken"}},
+		&listedPackage{ImportPath: "broken", Error: &listedError{Error: "cannot load broken"}},
 		&listedPackage{ImportPath: "imports-broken", Deps: []string{"broken"}},
 		&listedPackage{ImportPath: "tested.test", Deps: []string{"tested [tested.test]"}},
-		&listedPackage{ImportPath: "tested [tested.test]", ForTest: "tested", Error: &listedError{Err: "cannot load the variant"}},
+		&listedPackage{
+			ImportPath: "tested [tested.test]",
+			ForTest:    "tested",
+			Error:      &listedError{Error: "cannot load the variant"},
+		},
 	)
 	scenarios := []struct {
 		importPath string

@@ -95,8 +95,8 @@ func linkTreeTestFile(test *testing.T, target string, link string) {
 	}
 }
 
-// resolveTreeTestDirectory is directory with every symbolic link on the way followed, the spelling a tree names its root
-// by (a temporary directory is under a link on some machines).
+// resolveTreeTestDirectory is directory with every symbolic link on the way followed, the spelling a tree names its
+// root by (a temporary directory is under a link on some machines).
 func resolveTreeTestDirectory(test *testing.T, directory string) string {
 	test.Helper()
 	resolved, resolveError := filepath.EvalSymlinks(directory)
@@ -244,7 +244,11 @@ func TestAnOpenTreeRefusesATreeThatIsNotItsCommit(test *testing.T) {
 			scenario.change(subtest, repository)
 			tree, openError := OpenTree(repository.Root, closure.RunCommand)
 			if openError == nil {
-				subtest.Fatalf("OpenTree opened a tree with %s, which its index doesn't describe: %v", scenario.name, tree.Paths())
+				subtest.Fatalf(
+					"OpenTree opened a tree with %s, which its index doesn't describe: %v",
+					scenario.name,
+					tree.Paths(),
+				)
 			}
 			if !strings.Contains(openError.Error(), "isn't its commit") {
 				subtest.Errorf("error %q, want it to say the tree isn't its commit", openError)
@@ -281,7 +285,10 @@ func TestAnOpenTreeRefusesAnUnmergedEntry(test *testing.T) {
 	merge := toolchain.GitCommandIn(repository.Root, "merge", "--no-edit", "side")
 	merge.Env = append(merge.Env, "GIT_AUTHOR_NAME=Test", "GIT_AUTHOR_EMAIL=test@example.invalid",
 		"GIT_COMMITTER_NAME=Test", "GIT_COMMITTER_EMAIL=test@example.invalid")
-	_ = merge.Run()
+	// A merge that conflicts exits non-zero, which is the case under test.
+	if mergeError := merge.Run(); mergeError == nil {
+		test.Fatal("the merge was clean, so the fixture isn't the case under test")
+	}
 	if unmerged := repository.Git("ls-files", "--unmerged"); unmerged == "" {
 		test.Fatal("the merge left no unmerged entry, so the fixture isn't the case under test")
 	}
@@ -337,7 +344,8 @@ func TestAnOpenTreeRefusesAGitThatFails(test *testing.T) {
 			if openError == nil {
 				subtest.Fatalf("OpenTree opened a tree when %q failed", scenario.command)
 			}
-			if !strings.Contains(openError.Error(), scenario.want) || !errors.Is(openError, canned.failures[scenario.command]) {
+			if !strings.Contains(openError.Error(), scenario.want) ||
+				!errors.Is(openError, canned.failures[scenario.command]) {
 				subtest.Errorf("error %q, want it to say %q and wrap git's own", openError, scenario.want)
 			}
 		})
@@ -400,14 +408,23 @@ func TestAValueMovesWhenAFileIsMadeExecutable(test *testing.T) {
 	}
 	repository.Commit(nil)
 	if changed := repository.Git("rev-parse", "HEAD:tool.sh"); changed != blob {
-		test.Fatalf("the mode change moved the blob to %s from %s, so the fixture changed more than the mode", changed, blob)
+		test.Fatalf(
+			"the mode change moved the blob to %s from %s, so the fixture changed more than the mode",
+			changed,
+			blob,
+		)
 	}
 	after, afterError := openTestTree(test, repository).PathValue("tool.sh")
 	if afterError != nil {
 		test.Fatal(afterError)
 	}
 	if before != "git 100644 "+blob || after != "git 100755 "+blob {
-		test.Errorf("values %q before and %q after, want the same blob %s under modes 100644 and 100755", before, after, blob)
+		test.Errorf(
+			"values %q before and %q after, want the same blob %s under modes 100644 and 100755",
+			before,
+			after,
+			blob,
+		)
 	}
 }
 
@@ -557,7 +574,12 @@ func TestARelativeFollowsADirectorysLinksAndSaysWhetherTheFileIsInsideTheRoot(te
 		{"a file in a directory of the root", filepath.Join(root, "real", "f.txt"), "real/f.txt", true},
 		{"a file through a link to a directory inside", filepath.Join(root, "alias", "f.txt"), "real/f.txt", true},
 		{"a file through a link to a directory outside", filepath.Join(root, "outer", "g.txt"), "", false},
-		{"a file through a link from outside into the root", filepath.Join(outside, "inward", "f.txt"), "real/f.txt", true},
+		{
+			"a file through a link from outside into the root",
+			filepath.Join(outside, "inward", "f.txt"),
+			"real/f.txt",
+			true,
+		},
 		{"a file outside the root", filepath.Join(outside, "g.txt"), "", false},
 		{"a link to a file outside, named by itself", filepath.Join(root, "escape"), "escape", true},
 		{"a directory whose name begins with two dots", filepath.Join(root, "..odd", "f.txt"), "..odd/f.txt", true},

@@ -80,7 +80,7 @@ func (parts Parts) canonical() ([]byte, error) {
 	if parts.LaunchRuns == nil {
 		parts.LaunchRuns = []string{}
 	}
-	return canonicalJSON(parts)
+	return canonicalJson(parts)
 }
 
 // Key is sha256(Scheme + "\n" + canonical(parts)), 64 lowercase hex: the key a verdict is recorded under.
@@ -93,8 +93,8 @@ func (parts Parts) Key() (string, error) {
 	return hex.EncodeToString(sum[:]), nil
 }
 
-// canonicalJSON is value as JSON without HTML escaping or a trailing newline.
-func canonicalJSON(value any) ([]byte, error) {
+// canonicalJson is value as JSON without HTML escaping or a trailing newline.
+func canonicalJson[Value Parts | [][2]string](value Value) ([]byte, error) {
 	var buffer bytes.Buffer
 	encoder := json.NewEncoder(&buffer)
 	encoder.SetEscapeHTML(false)
@@ -106,10 +106,11 @@ func canonicalJSON(value any) ([]byte, error) {
 
 // pairsHash is the sha256 of the pairs' canonical JSON, in the order given.
 func pairsHash(pairs [][2]string) (string, error) {
-	if pairs == nil {
-		pairs = [][2]string{}
+	ordered := pairs
+	if ordered == nil {
+		ordered = [][2]string{}
 	}
-	canonical, canonicalError := canonicalJSON(pairs)
+	canonical, canonicalError := canonicalJson(ordered)
 	if canonicalError != nil {
 		return "", canonicalError
 	}
