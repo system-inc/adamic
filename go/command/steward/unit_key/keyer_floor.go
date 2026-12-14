@@ -14,9 +14,9 @@ import (
 type Floor string
 
 const (
-	// FloorNone is the key as Loom's line ran it: no unit is widened. The line's build floor (planner/buildfloor.go,
-	// the walker of every build and exec site of a unit's sources) was a flag the line kept off, so this is the key its
-	// fast landings were made under, with the gap that leaves.
+	// FloorNone widens no unit for importing os/exec, as Loom's line ran it. A unit is still keyed on the whole tree
+	// for a build or exec site its sources hold that the key doesn't (buildSites), which the line's build floor
+	// (planner/buildfloor.go, a flag the line kept off) was written for.
 	FloorNone Floor = "none"
 	// FloorExec keys a unit on the whole tree when its closure holds a package of the tree's own module that imports
 	// os/exec, so the unit may run any program in the tree. It is wider than the line's walker, which reads each site
