@@ -1,0 +1,10 @@
+--- a/go/command/steward/npm_served.go
++++ b/go/command/steward/npm_served.go
+@@ -45,7 +45,6 @@
+ 	accept string
+ }{
+ 	{name: "full document", accept: npmFullDocumentAccept},
+-	{name: "install document", accept: npmInstallDocumentAccept},
+ }
+ 
+ // npmRequestTimeout bounds one read of one document, so a stalled connection is one failed poll rather than a wait that

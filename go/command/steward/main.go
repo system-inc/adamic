@@ -54,10 +54,12 @@
 //
 // and the release workflow's, around go/release/build.sh's binaries (release.go): release-plan, which says the version
 // a release of `HEAD` takes and whether anything shipped changed, and release's two stages, which stage the npm
-// packages from the binaries and publish them:
+// packages and the adamic shim from the binaries and publish them, every one or the one --publish names, and
+// npm-served (npm_served.go), which waits until npm serves packages at a version:
 //
 //	go run ./go/command/steward release-plan
-//	go run ./go/command/steward release --version <version> [--stage package|npm] [--dry-run]
+//	go run ./go/command/steward release --version <version> [--stage package|npm] [--publish <package>] [--dry-run]
+//	go run ./go/command/steward npm-served --version <version> [--bound 10m] [--interval 15s] <package>...
 package main
 
 import (

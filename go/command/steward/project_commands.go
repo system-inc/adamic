@@ -167,6 +167,8 @@ func runProjectCommand(
 		return runProve(arguments[1:], environment), true
 	case releasePlanCommand:
 		return runReleasePlan(arguments[1:], environment), true
+	case npmServedCommand:
+		return runNpmServed(arguments[1:], environment), true
 	}
 	return 0, false
 }

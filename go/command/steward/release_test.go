@@ -1,6 +1,8 @@
 package main
 
 import (
+	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -82,7 +84,7 @@ func TestReleaseNumberRefusesWhatWouldCountWrong(test *testing.T) {
 // The declaration reads the series and the toolchain from the tree, and names build.sh's binaries as build.sh writes
 // them and the npm packages as cohere's are named: adamic-<goos>-<goarch> in dist/binaries, and
 // @system-inc/adamic-<os>-<cpu> in npm's spelling, so Go's amd64 is npm's x64. Mutant: a target dropped from
-// releaseTargets (red: two names where three are wanted).
+// releaseTargets (red: three names where four are wanted).
 func TestReleaseDeclarationNamesBuildScriptsBinaries(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
@@ -97,8 +99,8 @@ func TestReleaseDeclarationNamesBuildScriptsBinaries(test *testing.T) {
 	if seed != releaseTestSeed {
 		test.Errorf("the seed is %+v, want %+v", seed, releaseTestSeed)
 	}
-	if name := declaration.Npm.DispatcherName(); name != "adamic" {
-		test.Errorf("the dispatcher publishes as %q, want the unscoped adamic", name)
+	if name := declaration.Npm.DispatcherName(); name != "@system-inc/adamic" {
+		test.Errorf("the dispatcher publishes as %q, want @system-inc/adamic, with the unscoped adamic its shim", name)
 	}
 	if declaration.Versioning.Series != "0.7" || declaration.Versioning.Numbered != release.NumberedByRunner {
 		test.Errorf("versioning is %+v, want the series 0.7 numbered by the runner", declaration.Versioning)
@@ -112,8 +114,9 @@ func TestReleaseDeclarationNamesBuildScriptsBinaries(test *testing.T) {
 		binaries = append(binaries, declaration.Build.BinaryName(target))
 		packages = append(packages, declaration.Npm.PackageName(target))
 	}
-	wantBinaries := []string{"adamic-darwin-arm64", "adamic-linux-amd64", "adamic-linux-arm64"}
+	wantBinaries := []string{"adamic-darwin-amd64", "adamic-darwin-arm64", "adamic-linux-amd64", "adamic-linux-arm64"}
 	wantPackages := []string{
+		"@system-inc/adamic-darwin-x64",
 		"@system-inc/adamic-darwin-arm64",
 		"@system-inc/adamic-linux-x64",
 		"@system-inc/adamic-linux-arm64",
@@ -217,6 +220,183 @@ func TestNpmTarballNameIsNpmPacks(test *testing.T) {
 		if got := npmTarballName(name, "0.7.4370"); got != want {
 			test.Errorf("%s packs as %q, want %q", name, got, want)
 		}
+	}
+}
+
+// releaseShimTree is a tree holding what the shim reads: the series and go.mod the declaration reads, and the legal
+// files every package carries, each with its own text.
+func releaseShimTree(test *testing.T) (string, release.Npm) {
+	test.Helper()
+	root := test.TempDir()
+	files := map[string]string{
+		releaseSeriesPath: "0.7\n" + releaseTestSeed.commit + " 4364\n",
+		"go.mod":          "module example.com/project\n\ngo 1.27\n\ntoolchain go1.27.1\n",
+	}
+	for _, legal := range releaseLegalFiles {
+		files[legal] = "the text of " + legal + "\n"
+	}
+	writeTree(test, root, files)
+	declaration, _, declarationError := releaseDeclarationAt(root)
+	if declarationError != nil {
+		test.Fatal(declarationError)
+	}
+	return root, *declaration.Npm
+}
+
+// The unscoped adamic is a shim: its one dependency is @system-inc/adamic at exactly the release's version, its adamic
+// command requires the scoped launcher and is executable, and it carries the legal files every package does. Mutant:
+// the dependency taken as a range rather than the version (red: the shim could pair with another release's
+// dispatcher).
+func TestReleaseShimDependsOnTheDispatcherAtItsVersion(test *testing.T) {
+	test.Parallel()
+	root, npm := releaseShimTree(test)
+	files, filesError := releaseShimFiles(root, npm, "0.7.4380")
+	if filesError != nil {
+		test.Fatal(filesError)
+	}
+	byPath := map[string]releaseShimFile{}
+	for _, file := range files {
+		byPath[file.path] = file
+	}
+	var manifest struct {
+		Name                 string            `json:"name"`
+		Version              string            `json:"version"`
+		Bin                  map[string]string `json:"bin"`
+		Files                []string          `json:"files"`
+		Dependencies         map[string]string `json:"dependencies"`
+		OptionalDependencies map[string]string `json:"optionalDependencies"`
+	}
+	if unmarshalError := json.Unmarshal(byPath["package.json"].content, &manifest); unmarshalError != nil {
+		test.Fatal(unmarshalError)
+	}
+	if manifest.Name != "adamic" || manifest.Version != "0.7.4380" {
+		test.Errorf("the shim is %s@%s, want adamic@0.7.4380", manifest.Name, manifest.Version)
+	}
+	if want := map[string]string{"@system-inc/adamic": "0.7.4380"}; !maps.Equal(manifest.Dependencies, want) ||
+		len(manifest.OptionalDependencies) != 0 {
+		test.Errorf("the shim depends on %v and optionally on %v, want %v alone", manifest.Dependencies,
+			manifest.OptionalDependencies, want)
+	}
+	if want := map[string]string{"adamic": "bin/adamic"}; !maps.Equal(manifest.Bin, want) {
+		test.Errorf("the shim's commands are %v, want %v", manifest.Bin, want)
+	}
+	if want := append([]string{"bin/"}, releaseLegalFiles...); !slices.Equal(manifest.Files, want) {
+		test.Errorf("the shim publishes %q, want %q", manifest.Files, want)
+	}
+	command := byPath["bin/adamic"]
+	if !strings.HasPrefix(string(command.content), "#!/usr/bin/env node\n") ||
+		!strings.Contains(string(command.content), "\nrequire('@system-inc/adamic/bin/adamic');\n") ||
+		command.mode != 0o755 {
+		test.Errorf("the shim's command, mode %v, doesn't run node and require the scoped launcher:\n%s",
+			command.mode, command.content)
+	}
+	for _, legal := range releaseLegalFiles {
+		if got := string(byPath[legal].content); got != "the text of "+legal+"\n" {
+			test.Errorf("the shim carries %s as %q, want the tree's", legal, got)
+		}
+	}
+}
+
+// The npm stage publishes the shim the package stage staged only when it is what this release stages: a dependency
+// on another version, a command that isn't executable or a legal file missing is named, and the shim isn't
+// published. Mutant: the staged files' bytes never compared (red: a shim depending on another release passes).
+func TestStagedShimIsHeldToWhatTheReleaseStages(test *testing.T) {
+	test.Parallel()
+	root, npm := releaseShimTree(test)
+	files, filesError := releaseShimFiles(root, npm, "0.7.4380")
+	if filesError != nil {
+		test.Fatal(filesError)
+	}
+	staged := release.StagedPackage{Name: releaseShimName, Directory: npm.Output + "/" + releaseShimDirectory}
+	stage := func() {
+		for _, file := range files {
+			path := filepath.Join(root, filepath.FromSlash(staged.Directory+"/"+file.path))
+			writeTree(test, root, map[string]string{staged.Directory + "/" + file.path: string(file.content)})
+			if modeError := os.Chmod(path, file.mode); modeError != nil {
+				test.Fatal(modeError)
+			}
+		}
+	}
+	stage()
+	if differing := releaseShimDiffers(root, staged, files); len(differing) != 0 {
+		test.Fatalf("the shim as staged differs from itself: %q", differing)
+	}
+	for _, example := range []struct {
+		name   string
+		change func(directory string) error
+		says   string
+	}{
+		{"another dispatcher's version", func(directory string) error {
+			path := filepath.Join(directory, "package.json")
+			content, readError := os.ReadFile(path)
+			if readError != nil {
+				return readError
+			}
+			return os.WriteFile(path, []byte(strings.Replace(string(content), `"@system-inc/adamic": "0.7.4380"`,
+				`"@system-inc/adamic": "0.7.4379"`, 1)), 0o644)
+		}, "package.json isn't what this release stages"},
+		{"a command that isn't executable", func(directory string) error {
+			return os.Chmod(filepath.Join(directory, "bin", "adamic"), 0o644)
+		}, "bin/adamic has the mode"},
+		{"a legal file missing", func(directory string) error {
+			return os.Remove(filepath.Join(directory, "LICENSE-MIT"))
+		}, "LICENSE-MIT isn't there"},
+	} {
+		stage()
+		directory := filepath.Join(root, filepath.FromSlash(staged.Directory))
+		if changeError := example.change(directory); changeError != nil {
+			test.Fatal(changeError)
+		}
+		differing := releaseShimDiffers(root, staged, files)
+		if len(differing) != 1 || !strings.Contains(differing[0], example.says) {
+			test.Errorf("%s: the shim differs by %q, want one line saying %q", example.name, differing, example.says)
+		}
+	}
+}
+
+// The release publishes its platform packages, then @system-inc/adamic, which depends on them, then the adamic shim,
+// which depends on it, and --publish names one of exactly those. Mutant: the shim published before the dispatcher
+// (red: an install of adamic in between resolves a dispatcher npm doesn't hold).
+func TestReleasePublishesTheShimLast(test *testing.T) {
+	test.Parallel()
+	root, npm := releaseShimTree(test)
+	declaration, _, declarationError := releaseDeclarationAt(root)
+	if declarationError != nil {
+		test.Fatal(declarationError)
+	}
+	names := releasePackageNames(declaration)
+	if want := []string{
+		"@system-inc/adamic-darwin-x64",
+		"@system-inc/adamic-darwin-arm64",
+		"@system-inc/adamic-linux-x64",
+		"@system-inc/adamic-linux-arm64",
+		"@system-inc/adamic",
+		"adamic",
+	}; !slices.Equal(names, want) {
+		test.Errorf("the release publishes %q, want %q", names, want)
+	}
+	packed := release.Packages{Version: "0.7.4380", Dispatcher: release.StagedPackage{Name: npm.DispatcherName()}}
+	for _, target := range declaration.Build.Targets {
+		packed.Platforms = append(packed.Platforms, release.StagedPackage{Name: npm.PackageName(target)})
+	}
+	shim := release.StagedPackage{Name: releaseShimName}
+	published := func(name string) []string {
+		var order []string
+		for _, staged := range releasePublishOrder(packed, shim, name) {
+			order = append(order, staged.Name)
+		}
+		return order
+	}
+	if order := published(""); !slices.Equal(order, names) {
+		test.Errorf("with no --publish the order is %q, want %q", order, names)
+	}
+	for _, name := range names {
+		if order := published(name); !slices.Equal(order, []string{name}) {
+			test.Errorf("--publish %s publishes %q, want it alone", name, order)
+		}
+	}
+	if order := published("@system-inc/adamic-plan9-x64"); len(order) != 0 {
+		test.Errorf("--publish of a package the release doesn't have publishes %q", order)
 	}
 }
 

@@ -309,7 +309,7 @@ func TestUpgradeRefusesAnAdamicNpmInstalled(test *testing.T) {
 	if code != 1 || output != "" || diagnostic != want {
 		test.Errorf("got exit %d, stdout %q, stderr %q; want exit 1 and stderr %q", code, output, diagnostic, want)
 	}
-	if !strings.Contains(diagnostic, "npm install -g adamic@latest") {
+	if !strings.Contains(diagnostic, "npm install -g @system-inc/adamic@latest") {
 		test.Errorf("the refusal doesn't name the npm command that upgrades it: %q", diagnostic)
 	}
 	assertNames(test, directory)
