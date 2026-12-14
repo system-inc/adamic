@@ -477,7 +477,8 @@ func compilerInstallation(compiler string) string {
 
 // CachedRuntime is the archive files compile to with flags and compiler, in the native cache directory cache, keyed
 // by everything its compile reads (runtimeKey, the headers among them), built there on a miss under the key's lock
-// (lockRuntime) and published whole by rename. A lock it builds without is said to notes, which no key reads.
+// (lockRuntime) and published whole by rename. A lock it builds without is said to notes, which no key reads. Under
+// the products settle's find pass (location.FindOnly) a miss builds and writes nothing, and is location.FindMissing.
 func CachedRuntime(
 	files []RuntimeFile,
 	flags []string,
@@ -504,6 +505,10 @@ func CachedRuntime(
 	if found, ok := CachedFile(library); ok {
 		BuildLog("cArchive", "runtime.a", filepath.Base(directory), "hit", 0)
 		return found, nil
+	}
+	// The products settle's find pass builds nothing: a miss fails its test, which then settles for real.
+	if location.FindOnly() {
+		return "", location.FindMissing("native runtime archive " + filepath.Base(directory))
 	}
 	if createDirectoryError := os.MkdirAll(cache, 0o755); createDirectoryError != nil {
 		return "", fmt.Errorf("native: runtime cache: %w", createDirectoryError)

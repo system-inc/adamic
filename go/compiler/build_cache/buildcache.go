@@ -12,10 +12,12 @@
 // A product on disk is always complete: it is filled in a private directory and placed whole by rename, so a failed
 // build leaves nothing. ADAMIC_BUILD_CACHE=off builds every time into a fresh directory: the uncached proof mode,
 // which is what lands main. ADAMIC_BUILD_CACHE=read never builds: a runner's mode, whose products and read sets arrive
-// built (ErrorNotBuilt). The cache is local to the machine (ADAMIC_BUILD_CACHE_DIR, or the user cache directory's
-// adamic-build), and a miss there fetches from the shared store by the keys its read sets give (store.go). A process
-// whose ADAMIC_BUILD_OUTPUT_DIR names another directory reads the cache and never writes it: everything it makes goes
-// there, at the place it would have in the cache, and every lookup reads there first (location.Output, location.Roots).
+// built (ErrorNotBuilt). ADAMIC_BUILD_CACHE=find never builds or writes either: the products settle's look, which finds
+// each product a test keys, wherever this machine would have it, or fails the test (ErrorNotFound). The cache is local
+// to the machine (ADAMIC_BUILD_CACHE_DIR, or the user cache directory's adamic-build), and a miss there fetches from
+// the shared store by the keys its read sets give (store.go). A process whose ADAMIC_BUILD_OUTPUT_DIR names another
+// directory reads the cache and never writes it: everything it makes goes there, at the place it would have in the
+// cache, and every lookup reads there first (location.Output, location.Roots).
 package build_cache
 
 import (
@@ -246,13 +248,17 @@ func leanRecipeTaken(caller string) bool {
 // the error names the product, its key and every input that keyed it, so either reads as what it is.
 var ErrorNotBuilt = errors.New("not built")
 
+// ErrorNotFound is a product missing under ADAMIC_BUILD_CACHE=find (location.FindOnly): its test fails without building
+// it, and the products settle then runs that test for real. Its message starts with location.FindMissingMarker.
+var ErrorNotFound = errors.New("not found")
+
 func product(test testing.TB, inputs Inputs, build func(directory string) error, lean *leanBuild) string {
 	test.Helper()
 	directory, line, getError := get(inputs, build, lean, false)
 	if line != "" {
 		test.Log(line)
 	}
-	if errors.Is(getError, ErrorNotBuilt) {
+	if errors.Is(getError, ErrorNotBuilt) || errors.Is(getError, ErrorNotFound) {
 		test.Fatal(getError)
 	}
 	if getError != nil {
@@ -363,6 +369,9 @@ func get(inputs Inputs, build func(directory string) error, lean *leanBuild, fin
 		}
 		journalBuilt(root, inputs, nameKey, id, directory, lean)
 		return holding(nameKey, directory), record(inputs.Name, "uncached", "off", started), nil
+	}
+	if location.FindOnly() {
+		return findOnly(root, inputs, nameKey, started)
 	}
 	// Where this process writes products; every lookup below reads there first, then in the build cache when that is
 	// another directory (location.ReadPlaces).
@@ -491,6 +500,105 @@ func get(inputs Inputs, build func(directory string) error, lean *leanBuild, fin
 		note("local name %s %s: %v", inputs.Name, nameKey[:12], pointLocalError)
 	}
 	return holding(nameKey, product), record(inputs.Name, key, outcome, started), nil
+}
+
+// findOnly is get under ADAMIC_BUILD_CACHE=find: the product is looked up where get looks for it on an untraced
+// machine, by the cache's read sets and then where it would have been built for this machine alone, keyed by its
+// declared Files on this tree, and never built, fetched from the store, audited, pointed to or recorded again. Nothing
+// is made, not even the output directory. A miss is ErrorNotFound, with what moved since the product built under this
+// name key here: one declared other files, the same files hold other content on this tree, a traced product's read
+// sets value otherwise (their own why), or no product was (its name, a flag or a tool moved, or it never built).
+func findOnly(root string, inputs Inputs, nameKey string, started time.Time) (string, string, error) {
+	cache, outputLocationError := outputLocation()
+	if outputLocationError != nil {
+		return "", "", outputLocationError
+	}
+	var looked found
+	var productForError error
+	keying(func() { looked, productForError = productFor(root, cache, nameKey, 0, nil) })
+	if productForError != nil {
+		return "", "", productForError
+	}
+	if looked.directory != "" {
+		return holding(nameKey, looked.directory), findHit(inputs.Name, nameKey, looked.key, started), nil
+	}
+	var key string
+	var keyError error
+	keying(func() { key, keyError = Key(root, inputs) })
+	if keyError != nil {
+		return "", "", keyError
+	}
+	if product, ok := existingPlace(filepath.Join(cache, "local", key)); ok {
+		return holding(nameKey, product), findHit(inputs.Name, nameKey, key, started), nil
+	}
+	moved := "no product here was built under this name key, so its name, a flag or a tool moved, or it never built"
+	prior, pointed := localInputs(cache, nameKey)
+	added, dropped := filesMoved(prior.Files, inputs.Files)
+	switch {
+	case pointed && len(added)+len(dropped) > 0:
+		moved = fmt.Sprintf(
+			"the product built under this name key declared other files (added %s; dropped %s)",
+			namedFiles(added),
+			namedFiles(dropped),
+		)
+	case pointed:
+		moved = "it declares the files the product built under this name key declared, and their content on this tree keys it elsewhere"
+	case looked.why != "" && looked.why != noReadSets:
+		// A traced product's read sets say what moved, as its own lookup does.
+		moved = "its read sets: " + looked.why
+	}
+	return "", record(inputs.Name, key, "missing", started), fmt.Errorf(
+		"%sproduct %s (name key %s, key %s) is %w: %s",
+		location.FindMissingMarker,
+		inputs.Name,
+		nameKey[:12],
+		key[:12],
+		ErrorNotFound,
+		moved,
+	)
+}
+
+// findHit is a find mode hit's line, location.FindHitMarker and the product's name, name key and key, which Product
+// logs; the census line goes to $ADAMIC_BUILD_LOG as every hit's does (record).
+func findHit(name, nameKey, key string, started time.Time) string {
+	record(name, key, "hit", started)
+	return fmt.Sprintf(
+		"%sproduct %s (name key %s, key %s)",
+		location.FindHitMarker,
+		name,
+		nameKey[:12],
+		key[:min(12, len(key))],
+	)
+}
+
+// filesMoved is the files now declares that before didn't, and the ones before declared that now doesn't, each sorted.
+func filesMoved(before, now []string) ([]string, []string) {
+	var added []string
+	var dropped []string
+	for _, name := range now {
+		if !slices.Contains(before, name) {
+			added = append(added, name)
+		}
+	}
+	for _, name := range before {
+		if !slices.Contains(now, name) {
+			dropped = append(dropped, name)
+		}
+	}
+	slices.Sort(added)
+	slices.Sort(dropped)
+	return added, dropped
+}
+
+// namedFiles is up to 8 files, comma separated, with how many more there are, or none.
+func namedFiles(files []string) string {
+	if len(files) == 0 {
+		return "none"
+	}
+	if len(files) > 8 {
+		return fmt.Sprintf("%s, and %d more", strings.Join(files[:8], ", "), len(files)-8)
+	}
+	return strings.Join(files, ", ")
 }
 
 // tracedBuild builds into directory between markers naming the build, and returns its name key and id.

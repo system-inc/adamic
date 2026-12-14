@@ -431,8 +431,26 @@ sandboxed_npm() {
 # rented machine settles them inside it.
 # The kit runs its products under the gate's variables (ADAMIC_GATE_UNCACHED and the rest); this runs without them, as
 # the job's command does, since products keyed under them might not be the ones the command's tests read.
+# Before any wave, a find pass asks every product test whether its products are already in place for this tree: one go
+# test -json over all the packages listed in a round, each test under ADAMIC_BUILD_CACHE=find (go/compiler/build_cache's
+# findOnly), which keys its products as the test always does and finds them or fails, never building or writing
+# anything. The pass is the listing too: the product tests it ran are the package's. Only a test that passed, logged
+# at least one find hit and no miss is skipped, so a miss, a panic, an assertion, a pass that found nothing through
+# build_cache (it built nothing there, or reached its products some other way) or anything else settles for real,
+# and so does every test that waits, however far, on one that settles, since it reads what that one makes. A wait into
+# a test that was found needs nothing run. A warm settle with nothing moved used to run all 740 product tests to find
+# each product already there (232 s, J-7404rmh). The pass is trusted only whole: a package that didn't build, never ended, crashed, failed outside
+# its product tests or left a test unended, or no events at all, and the settle runs every product test as it did
+# before the pass, saying why in one line, with each package listed by go test -list. A caller's ADAMIC_BUILD_CACHE
+# other than unset or empty (off, read) runs no pass, and a caller's find is refused, since it would reach the waves:
+# find is set on the pass's own go test alone, never exported, so no wave and no command after the settle carries it.
+# Each pass's events and its verdicts, a test a line (found, unproved, missing, failed or skipped), stay in the
+# products' directory beside the runs' output.
 sandboxed_products() {
 	[ $# -gt 0 ] || sandboxedJobFail "sandboxed_products names no package" || return 1
+	[ "${ADAMIC_BUILD_CACHE-}" != find ] ||
+		sandboxedJobFail "ADAMIC_BUILD_CACHE=find is the settle's own find pass, never a caller's: the waves would build nothing" ||
+		return 1
 	# MemTotal is in kB, so 29 GiB is 30,408,704 of them; a machine that says neither runs one package at a time.
 	local atOnce="${SANDBOXED_PRODUCTS_AT_ONCE:-}" cores memory
 	if [ -z "$atOnce" ]; then
@@ -476,10 +494,37 @@ PYTHON
 	) || sandboxedJobFail "couldn't read the products to settle" || return 1
 	sandboxed_typescript_source || return 1
 	sandboxed_gate_inputs || return 1
+	local work finished
+	work=$(mktemp -d "$TMPDIR/sandboxed-products-XXXXXX") ||
+		sandboxedJobFail "couldn't make the products' directory in $TMPDIR" || return 1
+	# found holds each product test the find pass passed, `<path> <test>` a line; emptied, every test settles.
+	: > "$work/found" || sandboxedJobFail "couldn't write $work/found" || return 1
+	local finding=yes round=0 findings kind
+	if [ -n "${ADAMIC_BUILD_CACHE:-}" ]; then
+		finding=no
+		echo "sandboxed-job: products: no find pass under ADAMIC_BUILD_CACHE=$ADAMIC_BUILD_CACHE, so every product test settles" >&2
+	fi
 	# The union's packages are listed first, then each package a wait reaches outside what's listed, until no wait does.
 	# Every path is held to plain parts, by the reader above or the one below, so the lists split as words here.
 	local unlisted="$union" listed="" package listing line tests=() plan productTest='^TestProduct_[A-Za-z0-9_]*$'
 	while [ -n "$unlisted" ]; do
+		round=$((round + 1))
+		if [ "$finding" = yes ]; then
+			# shellcheck disable=SC2086
+			if findings=$(sandboxedJobFind "$work/find-$round" $unlisted); then
+				while read -r kind package line; do
+					case "$kind" in
+						listed) tests+=("$package $line") ;;
+						found) printf '%s %s\n' "$package" "$line" >> "$work/found" ;;
+					esac
+				done <<< "$findings"
+				listed="$listed $unlisted"
+				unlisted=""
+			else
+				finding=no
+				: > "$work/found" || sandboxedJobFail "couldn't empty $work/found" || return 1
+			fi
+		fi
 		for package in $unlisted; do
 			listing=$(go test -timeout 0 -list '^TestProduct_' "./$package/" < /dev/null) || {
 				printf '%s\n' "$listing" >&2
@@ -498,13 +543,16 @@ PYTHON
 			listed="$listed $package"
 		done
 		# The plan is either `list <path>` lines, the packages the waits reach that aren't listed yet, or one
-		# `settle <waves> <tests>` line and a `wave <wave> <path> <expression>` line a package a wave, in order,
+		# `settle <waves> <tests> <found>` line and a `wave <wave> <path> <expression>` line a package a wave, in order,
 		# each wave's packages in the order they start.
 		plan=$(python3 -I - go/command/steward/policy/product-order.json go/command/steward/policy/product-times.json \
-			"$ADAMIC_BUILD_CACHE_DIR/product-times.json" "$union" "$listed" "${tests[@]}" << 'PYTHON'
+			"$ADAMIC_BUILD_CACHE_DIR/product-times.json" "$union" "$listed" "$work/found" "${tests[@]}" << 'PYTHON'
 import json, os, re, sys
 order, times, cached = sys.argv[1:4]
-union, listed, present = set(sys.argv[4].split()), set(sys.argv[5].split()), set(sys.argv[6:])
+union, listed, present = set(sys.argv[4].split()), set(sys.argv[5].split()), set(sys.argv[7:])
+# The tests the find pass passed, whose products are in place for this tree; any other settles.
+with open(sys.argv[6]) as file:
+    found = set(line.strip() for line in file if line.strip())
 part = '[A-Za-z0-9_][A-Za-z0-9_.-]*'
 shape = re.compile('^%s(/%s)* TestProduct_[A-Za-z0-9_]*$' % (part, part))
 waits = {}
@@ -536,18 +584,33 @@ if unlisted:
         print('list ' + package)
     sys.exit(0)
 needs = {test: set(wait for wait in waits_of(test) if wait in chosen) for test in chosen}
-placed, left, waves = set(), sorted(chosen), []
-while left:
-    wave = [test for test in left if needs[test] <= placed]
-    if not wave:
-        sys.exit('sandboxed-job: %s waits hold a cycle, %d tests never free to run (%s)' % (order, len(left), ', '.join(left[:6]) + (', ...' if len(left) > 6 else '')))
-    byPackage = {}
-    for test in wave:
-        package, name = test.split(' ', 1)
-        byPackage.setdefault(package, []).append(name)
-    waves.append(byPackage)
-    placed.update(wave)
-    left = [test for test in left if test not in placed]
+def waves_of(tests):
+    placed, left, waves = set(), sorted(tests), []
+    while left:
+        wave = [test for test in left if needs[test] & tests <= placed]
+        if not wave:
+            sys.exit('sandboxed-job: %s waits hold a cycle, %d tests never free to run (%s)' % (order, len(left), ', '.join(left[:6]) + (', ...' if len(left) > 6 else '')))
+        byPackage = {}
+        for test in wave:
+            package, name = test.split(' ', 1)
+            byPackage.setdefault(package, []).append(name)
+        waves.append(byPackage)
+        placed.update(wave)
+        left = [test for test in left if test not in placed]
+    return waves
+# A cycle refuses whatever the find pass passed, so a wait that can never be met is said on every tree.
+waves_of(chosen)
+# Each chosen test the find pass didn't pass settles, then every test that waits on one that settles, however far, since
+# it reads what that one makes. A wait on a test that passed is already met.
+settling = set(test for test in chosen if test not in found)
+grew = True
+while grew:
+    grew = False
+    for test in sorted(chosen - settling):
+        if needs[test] & settling:
+            settling.add(test)
+            grew = True
+waves = waves_of(settling)
 # Each package's settle seconds, the tree's record overlaid with the cache's where the cache's was measured later. A
 # record that doesn't read is no record: it orders a wave, never what runs in it.
 def record(path):
@@ -569,7 +632,7 @@ def starting(package, byPackage):
     if package in seconds:
         return (1, -seconds[package], package)
     return (0, -len(byPackage[package]), package)
-print('settle %d %d' % (len(waves), len(chosen)))
+print('settle %d %d %d' % (len(waves), len(settling), len(chosen) - len(settling)))
 for number, byPackage in enumerate(waves, 1):
     for package in sorted(byPackage, key=lambda package: starting(package, byPackage)):
         print('wave %d %s ^(%s)$' % (number, package, '|'.join(sorted(byPackage[package]))))
@@ -577,18 +640,18 @@ PYTHON
 		) || sandboxedJobFail "couldn't put the products in waves" || return 1
 		unlisted=$(sed -n 's/^list //p' <<< "$plan")
 	done
-	local kind first second third waves=0 settled=0 waveOf=() packageOf=() expressionOf=()
+	local first second third waves=0 settled=0 inPlace=0 waveOf=() packageOf=() expressionOf=()
 	while read -r kind first second third; do
 		case "$kind" in
-			settle) waves=$first settled=$second ;;
+			settle) waves=$first settled=$second inPlace=$third ;;
 			wave) waveOf+=("$first") packageOf+=("$second") expressionOf+=("$third") ;;
 		esac
 	done <<< "$plan"
+	# The waves build: find mode, which builds nothing, is the find pass's own go test's, and never reaches them.
+	[ "${ADAMIC_BUILD_CACHE-}" != find ] ||
+		sandboxedJobFail "the waves would run under ADAMIC_BUILD_CACHE=find, which builds nothing" || return 1
 	# Each run writes `<index> <exit>` to the fifo as it ends, a line shorter than a pipe's atomic write, so the loop
 	# reads which run ended, in the order they end, from one descriptor it holds open both ways and never sees closed.
-	local work finished
-	work=$(mktemp -d "$TMPDIR/sandboxed-products-XXXXXX") ||
-		sandboxedJobFail "couldn't make the products' directory in $TMPDIR" || return 1
 	mkfifo "$work/ended" && exec {finished}<> "$work/ended" ||
 		sandboxedJobFail "couldn't open a fifo in $work" || return 1
 	echo "sandboxed-job: products: $waves waves, up to $atOnce packages at once" >&2
@@ -639,8 +702,10 @@ PYTHON
 	done
 	exec {finished}>&-
 	# What this settle measured goes to the cache's record, the output directory's where ADAMIC_BUILD_OUTPUT_DIR names
-	# one, and to the file SANDBOXED_PRODUCTS_TIMES names, each written whole by rename. A record that can't be written
-	# is said and passed by: it orders waves, never what settles.
+	# one, and to the file SANDBOXED_PRODUCTS_TIMES names, each written whole by rename. The output directory is made
+	# when it isn't there yet: a settle whose find pass found every product builds nothing, so nothing else made it, and
+	# the cache it reads may be a shared view it can't write. A record that can't be written is said and passed by: it
+	# orders waves, never what settles.
 	python3 -I - "$ADAMIC_BUILD_CACHE_DIR/product-times.json" \
 		"${ADAMIC_BUILD_OUTPUT_DIR:-$ADAMIC_BUILD_CACHE_DIR}/product-times.json" "${SANDBOXED_PRODUCTS_TIMES:-}" \
 		${measured[@]+"${measured[@]}"} << 'PYTHON' || echo "sandboxed-job: products: no times recorded" >&2
@@ -666,6 +731,7 @@ written = json.dumps({
     'seconds': dict(sorted(seconds.items())),
 }, indent=4) + '\n'
 for path in [kept] + ([asked] if asked else []):
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     descriptor, temporary = tempfile.mkstemp(dir=os.path.dirname(os.path.abspath(path)), prefix='.product-times-')
     with os.fdopen(descriptor, 'w') as file:
         file.write(written)
@@ -675,5 +741,119 @@ if asked:
 PYTHON
 	[ -z "$refusal" ] || sandboxedJobFail "$refusal" || return 1
 	# shellcheck disable=SC2086
-	echo "sandboxed-job: products settled for $(echo $listed | wc -w | tr -d ' ') packages in $waves waves, $settled product tests"
+	echo "sandboxed-job: products settled for $(echo $listed | wc -w | tr -d ' ') packages in $waves waves, $settled product tests$([ "$inPlace" -eq 0 ] || echo ", $inPlace found in place")"
+}
+
+# sandboxedJobFind <events> <path>...: sandboxed_products' find pass over the packages at <path>..., one go test -json
+# with ADAMIC_BUILD_CACHE=find on its own command line, its events at <events>, its standard error at <events>.stderr
+# and a verdict a product test at <events>.verdicts: found (it passed, said go/compiler/build_cache/location's
+# FindHitMarker at least once and its FindMissingMarker never), unproved (it passed some other way: with no hit it
+# found nothing through build_cache, so its pass proves no product of its in place), missing (it failed saying
+# FindMissingMarker, which every native cache's miss says too), failed (it failed any other way) or skipped. It prints a `listed <path> <test>` line for every product test each package ran and
+# a `found <path> <test>` line for each found, and says the counts on stderr. A pass it can't trust whole prints
+# nothing, says why in one line and returns 1.
+sandboxedJobFind() {
+	local events=$1 begun=$SECONDS package arguments=() answer
+	shift
+	for package; do
+		arguments+=("./$package/")
+	done
+	# Ignored: the pass fails whenever a product is missing, so its exit says nothing; its events say what happened.
+	ADAMIC_BUILD_CACHE=find go test -json -count=1 -timeout 0 -run '^TestProduct_' "${arguments[@]}" \
+		< /dev/null > "$events" 2> "$events.stderr"
+	answer=$(python3 -I - "$events" "$@" << 'PYTHON'
+import json, re, sys
+events, packages = sys.argv[1], sys.argv[2:]
+module = 'github.com/system-inc/adamic/'
+productTest = re.compile(r'^TestProduct_[A-Za-z0-9_]*$')
+marker, hitMarker = 'build_cache find: ', 'build_cache find hit: '
+packageOf = {module + package: package for package in packages}
+ended, crashed, built, marked, hits, read = {}, {}, set(), set(), {}, 0
+ran = {package: {} for package in packages}
+with open(events, errors='replace') as file:
+    for line in file:
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(event, dict):
+            continue
+        read += 1
+        action, test = event.get('Action'), event.get('Test') or ''
+        if action == 'build-fail':
+            built.add(str(event.get('ImportPath')))
+            continue
+        package = packageOf.get(event.get('Package'))
+        if package is None:
+            continue
+        top = test.split('/')[0]
+        if action == 'output':
+            text = event.get('Output') or ''
+            if text.startswith(('panic: ', 'fatal error: ')):
+                crashed.setdefault(package, text.strip())
+            if top and marker in text:
+                marked.add((package, top))
+            if top and hitMarker in text:
+                hits[(package, top)] = hits.get((package, top), 0) + 1
+        elif not test:
+            if action in ('pass', 'fail', 'skip'):
+                ended[package] = action
+                if event.get('FailedBuild'):
+                    built.add(package)
+        elif test == top:
+            if action == 'run':
+                ran[package].setdefault(test, None)
+            elif action in ('pass', 'fail', 'skip'):
+                ran[package][test] = action
+def untrusted(why):
+    print('untrusted ' + why)
+    sys.exit(0)
+if read == 0:
+    untrusted('go test -json gave no events')
+if built:
+    untrusted("%s didn't build" % ', '.join(sorted(built)))
+for package in packages:
+    if package not in ended:
+        untrusted('./%s/ never ended' % package)
+    if package in crashed:
+        untrusted('./%s/ crashed (%s)' % (package, crashed[package]))
+    for test, outcome in sorted(ran[package].items()):
+        if not productTest.match(test):
+            untrusted('./%s/ ran %r, no product test' % (package, test))
+        if outcome is None:
+            untrusted('./%s/ never ended %s' % (package, test))
+    if ended[package] == 'fail' and 'fail' not in ran[package].values():
+        untrusted('./%s/ failed outside its product tests' % package)
+counts = {'found': 0, 'unproved': 0, 'missing': 0, 'failed': 0, 'skipped': 0}
+with open(events + '.verdicts', 'w') as verdicts:
+    for package in packages:
+        for test, outcome in sorted(ran[package].items()):
+            print('listed %s %s' % (package, test))
+            # Found only on a pass that found something and missed nothing: anything else settles for real.
+            if outcome == 'pass' and hits.get((package, test), 0) > 0 and (package, test) not in marked:
+                verdict = 'found'
+                print('found %s %s' % (package, test))
+            elif outcome == 'pass':
+                verdict = 'unproved'
+            elif outcome == 'skip':
+                verdict = 'skipped'
+            elif (package, test) in marked:
+                verdict = 'missing'
+            else:
+                verdict = 'failed'
+            counts[verdict] += 1
+            verdicts.write('%s %s %s\n' % (package, test, verdict))
+print('counted %d found, %d missing, %d failed otherwise, %d skipped, %d passed with no hit' % (
+    counts['found'], counts['missing'], counts['failed'], counts['skipped'], counts['unproved']))
+PYTHON
+	) || answer="untrusted its events couldn't be read"
+	case "$answer" in
+		untrusted\ *)
+			echo "sandboxed-job: products: the find pass over $# packages can't be trusted whole (${answer#untrusted }), so every product test settles, each package listed with go test -list; its events are in $events" >&2
+			return 1
+			;;
+	esac
+	echo "sandboxed-job: products: the find pass over $# packages in $((SECONDS - begun)) s: $(sed -n 's/^counted //p' <<< "$answer"), each named in $events.verdicts" >&2
+	grep -E '^(listed|found) ' <<< "$answer"
+	return 0
 }

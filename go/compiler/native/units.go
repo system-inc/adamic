@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/system-inc/adamic/go/compiler/build_cache/location"
 	"github.com/system-inc/adamic/go/compiler/native_runtime"
 	"github.com/system-inc/adamic/go/compiler/toolchain"
 )
@@ -567,7 +568,8 @@ func compileUnitAs(
 	// Where this process writes, then the build cache: the link the units' directory makes to it names wherever it was
 	// found.
 	if found, ok := native_runtime.CachedFile(object); ok {
-		if !cacheKeying.checked(unit) {
+		// The products settle's find pass compiles nothing, so a hit is never checked cold there.
+		if !cacheKeying.checked(unit) || location.FindOnly() {
 			native_runtime.BuildLog("cCompile", unit.name, key, "hit", keyed)
 			return found, nil
 		}
@@ -616,6 +618,10 @@ func compileUnitAs(
 		// The cache's object is used, so it's a hit, its seconds the key and the check's compile.
 		native_runtime.BuildLog("cCompile", unit.name, key, "hit", keyed+clang)
 		return found, nil
+	}
+	// The products settle's find pass builds nothing: a miss fails its test, which then settles for real.
+	if location.FindOnly() {
+		return "", location.FindMissing("native unit " + unit.name + " under " + key)
 	}
 	contents, clang, compileUnitObjectError := compileUnitObject(
 		unit,

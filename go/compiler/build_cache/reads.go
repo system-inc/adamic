@@ -830,7 +830,10 @@ func productDigest(directory string) (string, error) {
 	productDigests.Store(directory, value)
 	// Kept where this process writes, through a temporary file whose name starts with a dot, as every scratch name in
 	// the cache does, so nothing copying the output directory takes it for a digest. Keeping it is a convenience: a
-	// failure to is no error.
+	// failure to is no error, and find mode, which writes nothing, never keeps one.
+	if location.FindOnly() {
+		return value, nil
+	}
 	kept := places[0]
 	if kept != directory+".digest" {
 		if createDirectoryError := os.MkdirAll(filepath.Dir(kept), 0o755); createDirectoryError != nil {
@@ -1461,6 +1464,9 @@ func productFor(root, cache, nameKey string, depth int, known productMemo) (foun
 	return lookup.result, lookup.lookupError
 }
 
+// noReadSets is a lookup's why for a name key the cache holds no read set for.
+const noReadSets = "no traced build has recorded what it reads"
+
 func lookupProduct(root, cache, nameKey string, depth int, known productMemo) (found, error) {
 	productsLookedUp.Add(1)
 	// A resolved unit's lookups read the map its runner laid, never the read sets (resolved.go).
@@ -1472,7 +1478,7 @@ func lookupProduct(root, cache, nameKey string, depth int, known productMemo) (f
 		return found{}, loadReadsError
 	}
 	if len(file.Sets) == 0 {
-		return found{why: "no traced build has recorded what it reads"}, nil
+		return found{why: noReadSets}, nil
 	}
 	components := componentsFor(cache, nameKey, known)
 	var result found
