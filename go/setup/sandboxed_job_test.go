@@ -1001,10 +1001,10 @@ func TestSandboxedProductsRunsAWavesPackagesTogether(test *testing.T) {
 			if testCase.timesAsked {
 				asked = filepath.Join(directory, "times.json")
 			}
-			output := ""
+			outputDirectory := ""
 			if testCase.output {
-				output = filepath.Join(directory, "output")
-				if createDirectoryError := os.MkdirAll(output, 0o755); createDirectoryError != nil {
+				outputDirectory = filepath.Join(directory, "output")
+				if createDirectoryError := os.MkdirAll(outputDirectory, 0o755); createDirectoryError != nil {
 					test.Fatal(createDirectoryError)
 				}
 			}
@@ -1085,8 +1085,8 @@ if sandboxed_products ./d; then echo "settled=ok"; fi
 				"GO_FAILS="+testCase.fails,
 				"SANDBOXED_PRODUCTS_TIMES="+asked,
 			)
-			if output != "" {
-				command.Env = append(command.Env, "ADAMIC_BUILD_OUTPUT_DIR="+output)
+			if outputDirectory != "" {
+				command.Env = append(command.Env, "ADAMIC_BUILD_OUTPUT_DIR="+outputDirectory)
 			}
 			output, combinedOutputError := command.CombinedOutput()
 			said := string(output)
@@ -1148,7 +1148,7 @@ if sandboxed_products ./d; then echo "settled=ok"; fi
 				written = append(written, asked, filepath.Join(cache, "product-times.json"))
 			}
 			if testCase.output {
-				written = append(written, filepath.Join(output, "product-times.json"))
+				written = append(written, filepath.Join(outputDirectory, "product-times.json"))
 				data, readError := os.ReadFile(filepath.Join(cache, "product-times.json"))
 				if readError != nil || string(data) != testCase.cacheRecord+"\n" {
 					test.Errorf("the cache's record reads %q (%v), want it as it was, %q", data, readError,
