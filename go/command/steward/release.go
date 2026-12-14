@@ -362,8 +362,8 @@ func releaseCommand() *steward.Command {
 				},
 			},
 			{
-				Name:        release.StepNpm,
-				Phase:       report.PhasePublish,
+				Name:  release.StepNpm,
+				Phase: report.PhasePublish,
 				Description: "the npm stage publishes with provenance the package --publish names, or every one, the " +
 					"platforms first and the shim last",
 				Run: func(stepContext *steward.Context) error {
