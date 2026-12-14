@@ -540,20 +540,25 @@ func TestWholeSuiteBuildsThroughTheRunnersCaches(test *testing.T) {
 			test.Fatalf("verify exited %d with %q, want 0 and Tests Passed\n%s", run.ExitCode, endedOf(run),
 				run.Said())
 		}
-		// Each is the start of its line, one path long at most: a line the run says is cut at report.TextBound
-		// characters, which the test's paths pass where its temporary directory is deep, as a merge's suite's is.
+		if !strings.Contains(run.StandardOutput, "Tests: 1 passed, 0 failed, 0 skipped") {
+			test.Errorf("the run doesn't say its one test passed\n%s", run.Said())
+		}
+		// Read whole on the run's standard error, as the suite said them: the step's own output cuts a line at
+		// report.TextBound characters, which these lines pass where the test's temporary directory is deep, as a
+		// merge's suite's is.
 		for _, said := range []string{
-			"Tests: suite: go's cache is the runner's: GOCACHE=" + caches.goLayer + " GOCACHEPROG=python3 -I ",
-			"Tests: suite: products are read from the runner's ADAMIC_BUILD_CACHE_DIR=" + caches.productsShared +
-				" and written to its ADAMIC_BUILD_OUTPUT_DIR=",
-			"Tests: sandboxed-job: a product written to " + caches.productsLayer + ", ",
-			"Tests: 1 passed, 0 failed, 0 skipped",
+			"suite: go's cache is the runner's: GOCACHE=" + caches.goLayer + " GOCACHEPROG=" + caches.goCacheProgram +
+				"\n",
+			"suite: products are read from the runner's ADAMIC_BUILD_CACHE_DIR=" + caches.productsShared +
+				" and written to its ADAMIC_BUILD_OUTPUT_DIR=" + caches.productsLayer + "\n",
+			"sandboxed-job: a product written to " + caches.productsLayer + ", " + caches.productsShared +
+				" only read\n",
 		} {
-			if !strings.Contains(run.Said(), said) {
-				test.Errorf("the run doesn't say %q\n%s", said, run.Said())
+			if !strings.Contains(run.StandardError, said) {
+				test.Errorf("the suite doesn't say %q\n%s", said, run.Said())
 			}
 		}
-		if !regexp.MustCompile(`Tests: cacheprog: [0-9]+ gets and [1-9][0-9]* puts\n`).MatchString(run.Said()) {
+		if !regexp.MustCompile(`(?m)^cacheprog: [0-9]+ gets and [1-9][0-9]* puts$`).MatchString(run.StandardError) {
 			test.Errorf("the runner's cache program took no put of go's\n%s", run.Said())
 		}
 	})
