@@ -24,9 +24,9 @@ const (
 )
 
 // productCacheName is the name Loom's runner lays adamic's product cache under, go/compiler/build_cache's: a name of
-// lowercase letters and digits alone, so its two variables are `LOOM_CACHE_ADAMICBUILD_SHARED` and
-// `LOOM_CACHE_ADAMICBUILD_LAYER` (productCacheVariables).
-const productCacheName = "adamicbuild"
+// lowercase letters and digits alone, so its two variables are `LOOM_CACHE_PRODUCTS_SHARED` and
+// `LOOM_CACHE_PRODUCTS_LAYER` (productCacheVariables).
+const productCacheName = "products"
 
 // productCacheVariables are the two variables the runner binds productCacheName by: its shared view's and its
 // layer's, as loom-node's job_body.CacheVariables spells them.

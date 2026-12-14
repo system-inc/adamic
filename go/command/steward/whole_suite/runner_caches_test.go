@@ -62,7 +62,7 @@ func TestRunnerCachesTakeGoCacheOnlyWithItsProgram(test *testing.T) {
 func TestRunnerCachesTakeTheProductCacheWhole(test *testing.T) {
 	test.Parallel()
 	sharedVariable, layerVariable := productCacheVariables()
-	if sharedVariable != "LOOM_CACHE_ADAMICBUILD_SHARED" || layerVariable != "LOOM_CACHE_ADAMICBUILD_LAYER" {
+	if sharedVariable != "LOOM_CACHE_PRODUCTS_SHARED" || layerVariable != "LOOM_CACHE_PRODUCTS_LAYER" {
 		test.Fatalf("the product cache's variables are %s and %s", sharedVariable, layerVariable)
 	}
 	for _, row := range []struct {
@@ -73,12 +73,12 @@ func TestRunnerCachesTakeTheProductCacheWhole(test *testing.T) {
 		says          string
 	}{
 		{"neither", "", "", false, []string{"", ""}, ""},
-		{"both", "/shared/products/", "/job/caches/adamicbuild", true,
-			[]string{"/shared/products", "/job/caches/adamicbuild"}, ""},
-		{"the layer alone", "", "/job/caches/adamicbuild", true, []string{"", ""}, "lays both or neither"},
-		{"the shared view alone", "/shared/products", "", true, []string{"", ""}, "lays both or neither"},
-		{"a relative layer", "/shared/products", "caches/adamicbuild", true, []string{"", ""}, "absolute path"},
-		{"one directory twice", "/shared/products", "/shared/products/", true, []string{"", ""},
+		{"both", "/run/loom-caches/products/", "/run/loom-scratch/caches/products", true,
+			[]string{"/run/loom-caches/products", "/run/loom-scratch/caches/products"}, ""},
+		{"the layer alone", "", "/run/loom-scratch/caches/products", true, []string{"", ""}, "lays both or neither"},
+		{"the shared view alone", "/run/loom-caches/products", "", true, []string{"", ""}, "lays both or neither"},
+		{"a relative layer", "/run/loom-caches/products", "caches/products", true, []string{"", ""}, "absolute path"},
+		{"one directory twice", "/run/loom-caches/products", "/run/loom-caches/products/", true, []string{"", ""},
 			"the layer takes the writes"},
 	} {
 		variables := map[string]string{}
