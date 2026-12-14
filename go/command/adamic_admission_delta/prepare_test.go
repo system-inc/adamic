@@ -417,3 +417,88 @@ func TestProvisioningVerifiesTheCopy(test *testing.T) {
 		)
 	}
 }
+
+// fakeNpm writes a stand-in npm into a directory of its own and answers a tool lookup that finds it, every other tool
+// found as a build finds it. The stand-in writes its arguments and its whole environment to <directory>/npm-ran, then
+// lays the install template holds into the directory it runs in, or, with no template, fails as an offline npm
+// whose cache lacks a package does.
+func fakeNpm(test *testing.T, template string) (tool func(name string) (string, error), ran string) {
+	test.Helper()
+	directory := test.TempDir()
+	ran = filepath.Join(directory, "npm-ran")
+	script := "#!/bin/sh\necho \"$@\" > '" + ran + "'\n/usr/bin/env >> '" + ran + "'\n"
+	if template == "" {
+		script += "echo 'npm error code ENOTCACHED' >&2\nexit 1\n"
+	} else {
+		script += "exec /bin/cp -R '" + filepath.Join(template, "adamic/language", "api", "node_modules") +
+			"' node_modules\n"
+	}
+	stand := filepath.Join(directory, "npm")
+	if writeError := os.WriteFile(stand, []byte(script), 0o700); writeError != nil {
+		test.Fatal(writeError)
+	}
+	return func(name string) (string, error) {
+		if name == "npm" {
+			return stand, nil
+		}
+		return toolchain.Path(name)
+	}, ran
+}
+
+// On a sealed box, as Loom's integrate road is, no install is laid in the invoking repository, so npm provisions the
+// checkout, and it runs with the box's own npm configuration: the image's cache and offline, never the network
+// (J-7qwt5t3, EAI_AGAIN). An offline install that fails is the box's gap, so the run is void; one that runs online
+// fails as before. Mutants: npm's environment without npmConfiguration (the stand-in reads no cache), and the offline
+// failure unwrapped (the run is not void).
+//
+// Not parallel: test.Setenv sets the process-wide npm configuration.
+func TestProvisioningInstallsWithTheBoxsNpmConfiguration(test *testing.T) {
+	_, tree, _ := pinnedPair(test)
+	cache := test.TempDir()
+	test.Setenv("NPM_CONFIG_CACHE", cache)
+	test.Setenv("npm_config_offline", "true")
+	root := fakeStage3(test)
+	template := fakeStage3(test)
+	layInstall(test, template)
+	installs, ran := fakeNpm(test, template)
+	if provisionCheckoutError := provisionCheckout(root, tree, installs, copyInstall); provisionCheckoutError != nil {
+		test.Fatalf("provisioning by an offline npm that installs: %v", provisionCheckoutError)
+	}
+	said, readError := os.ReadFile(ran)
+	if readError != nil {
+		test.Fatalf("npm never ran: %v", readError)
+	}
+	lines := strings.Split(string(said), "\n")
+	if lines[0] != "ci --ignore-scripts" {
+		test.Fatalf("npm ran with %q, want ci --ignore-scripts", lines[0])
+	}
+	for _, want := range []string{"NPM_CONFIG_CACHE=" + cache, "npm_config_offline=true"} {
+		if !strings.Contains(string(said), "\n"+want+"\n") {
+			test.Fatalf("npm's environment lacks %s:\n%s", want, said)
+		}
+	}
+	if verifyNodeTypesError := verifyNodeTypes(
+		filepath.Join(tree, "adamic/language", "api"),
+	); verifyNodeTypesError != nil {
+		test.Fatalf("the installed checkout: %v", verifyNodeTypesError)
+	}
+
+	_, lacking, _ := pinnedPair(test)
+	fails, _ := fakeNpm(test, "")
+	provisionCheckoutError := provisionCheckout(root, lacking, fails, copyInstall)
+	if !errors.Is(provisionCheckoutError, errorVoid) ||
+		!strings.Contains(provisionCheckoutError.Error(), "ENOTCACHED") ||
+		!strings.Contains(provisionCheckoutError.Error(), "was not used: it is absent") {
+		test.Fatalf(
+			"an offline npm whose cache lacks a package: %v, want a void run naming both roads",
+			provisionCheckoutError,
+		)
+	}
+
+	test.Setenv("npm_config_offline", "false")
+	_, online, _ := pinnedPair(test)
+	provisionCheckoutError = provisionCheckout(root, online, fails, copyInstall)
+	if provisionCheckoutError == nil || errors.Is(provisionCheckoutError, errorVoid) {
+		test.Fatalf("an online npm that fails: %v, want a failure that is not void", provisionCheckoutError)
+	}
+}

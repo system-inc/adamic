@@ -65,7 +65,7 @@ func provisionCheckout(
 	} else {
 		// npm is the gates' own, found as a build's tools are (ADAMIC_TOOLS, then PATH), since a house box's default
 		// `PATH` has none (Pupa, #sa5ptyj); execute runs it under toolchain.Environment, whose `PATH` also finds the
-		// node it needs.
+		// node it needs, with the box's own npm configuration (npmConfiguration).
 		npm, toolError := tool("npm")
 		if toolError != nil {
 			return fmt.Errorf(
@@ -77,6 +77,20 @@ func provisionCheckout(
 		}
 		install := execute(api, 90*time.Second, npm, "ci", "--ignore-scripts")
 		if install.Exit != 0 || install.Error != "" {
+			if npmOffline(os.Environ()) {
+				// A sealed box's npm installs offline from its image's cache, so a failure there says the image lacks
+				// what this checkout's lockfile names, the box's gap: the run is void, and a box whose cache holds it
+				// can judge the change.
+				return fmt.Errorf(
+					"%w: provision adamic/language/api: npm ci offline from this box's npm cache: %s %s; the install "+
+						"laid at %s was not used: %s",
+					errorVoid,
+					install.Error,
+					install.Stderr,
+					laid,
+					unused,
+				)
+			}
 			return fmt.Errorf("provision adamic/language/api: %s %s", install.Error, install.Stderr)
 		}
 	}
@@ -84,6 +98,36 @@ func provisionCheckout(
 		return verifyNodeTypesError
 	}
 	return correctPreparedNodeTypes(api)
+}
+
+// npmConfiguration is every entry of environment that configures npm (npm_config_*, in any case), for the npm that
+// provisions a checkout. A sealed box's image names its npm cache and turns npm offline this way (NPM_CONFIG_CACHE,
+// npm_config_offline=true, go/progress/block_report/environment.sh), and toolchain.Environment passes none of it, so
+// without them npm looked for a cache under the job's empty home and then the network, which a sealed box has none of
+// (J-7qwt5t3: getaddrinfo EAI_AGAIN registry.npmjs.org). npm checks every package against the lockfile's integrity,
+// so where it reads one from never changes what it installs.
+func npmConfiguration(environment []string) []string {
+	var configuration []string
+	for _, entry := range environment {
+		name, _, _ := strings.Cut(entry, "=")
+		if strings.HasPrefix(strings.ToLower(name), "npm_config_") {
+			configuration = append(configuration, entry)
+		}
+	}
+	return configuration
+}
+
+// npmOffline says whether environment turns npm offline, as npm reads npm_config_offline in any case.
+func npmOffline(environment []string) bool {
+	offline := false
+	for _, entry := range npmConfiguration(environment) {
+		name, value, _ := strings.Cut(entry, "=")
+		if strings.EqualFold(name, "npm_config_offline") {
+			// npm reads its environment in order, so of two spellings the later one stands.
+			offline = value == "true"
+		}
+	}
+	return offline
 }
 
 // laidInstall reads api's pin and says why the install laid at <root>/adamic/language/api/node_modules (stage3/ in a
