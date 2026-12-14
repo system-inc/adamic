@@ -8,7 +8,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 
 	"github.com/system-inc/adamic/go/command/steward/renames"
 	"github.com/system-inc/adamic/go/compiler/toolchain"
@@ -31,11 +30,10 @@ type Worktree struct {
 // job, where a worktree of it couldn't be added. The checkout is answered beside an error too, for its caller to
 // remove what was made of it.
 func AddWorktree(change Change, commit string, directory string, links map[string]string) (Worktree, error) {
-	common, commonError := change.Git()(nil, "rev-parse", "--path-format=absolute", "--git-common-dir")
+	source, commonError := change.CommonDirectory()
 	if commonError != nil {
 		return Worktree{}, commonError
 	}
-	source := strings.TrimSpace(string(common))
 	if makeError := os.Mkdir(directory, 0o755); makeError != nil {
 		return Worktree{}, makeError
 	}

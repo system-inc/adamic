@@ -146,6 +146,12 @@ func jsonTypesTool(root, scratch, head, given string) func() (string, error) {
 	}
 }
 
+// alternateObjectDirectories is --objects, each directory whole, joined as git reads GIT_ALTERNATE_OBJECT_DIRECTORIES,
+// or "" when none is named. Every git the run starts reads objects there beside its repository's own, so a head held
+// only by a history laid beside the checkout, as on Loom's integrate road, resolves, diffs and checks out in the
+// checkout's repository, which holds the base alone (#em5nzq6). run sets it once, before any git runs.
+var alternateObjectDirectories string
+
 func execute(dir string, limit time.Duration, name string, arguments ...string) observation {
 	return executeWith(dir, limit, nil, name, arguments...)
 }
@@ -159,6 +165,9 @@ func executeWith(dir string, limit time.Duration, env []string, name string, arg
 	command.Dir = dir
 	if name == "git" {
 		command.Env = toolchain.GitEnvironment("TZ=UTC")
+		if alternateObjectDirectories != "" {
+			command.Env = append(command.Env, "GIT_ALTERNATE_OBJECT_DIRECTORIES="+alternateObjectDirectories)
+		}
 	}
 	if filepath.Base(name) == "npm" {
 		command.Env = toolchain.Environment()
@@ -192,6 +201,7 @@ func executeWith(dir string, limit time.Duration, env []string, name string, arg
 	}
 	return observation
 }
+
 func git(dir string, arguments ...string) (string, error) {
 	observation := execute(dir, 60*time.Second, "git", arguments...)
 	if observation.Exit != 0 || observation.Error != "" {
@@ -328,6 +338,12 @@ func run(arguments []string) error {
 		"",
 		"the tasks still open when the run was asked, one id a line without its #; --agreement requires it, and a pending sidecar naming any other task excuses nothing",
 	)
+	objects := flags.String(
+		"objects",
+		"",
+		"object directories, separated as PATH is, that git reads beside the checkout's repository's own, such as a "+
+			"history's that holds a head the checkout's repository lacks",
+	)
 	manifestPath := flags.String("manifest", "", "pinned JSON corpus manifest")
 	generator := flags.String("manifest-generator", "", "generator path at head")
 	generatorRevision := flags.String("manifest-generator-revision", "", "generator source revision, defaults to head")
@@ -374,6 +390,11 @@ func run(arguments []string) error {
 			return samplingSeedError
 		}
 	}
+	objectDirectories, objectDirectoriesError := wholeObjectDirectories(*objects)
+	if objectDirectoriesError != nil {
+		return objectDirectoriesError
+	}
+	alternateObjectDirectories = objectDirectories
 	root, rootError := git(".", "rev-parse", "--show-toplevel")
 	if rootError != nil {
 		return rootError
@@ -920,6 +941,29 @@ func run(arguments []string) error {
 		return fmt.Errorf("%w: %s", errorVoid, result.VoidReason)
 	}
 	return nil
+}
+
+// wholeObjectDirectories is listed, the object directories --objects names separated as `PATH` is, each made whole,
+// since the run's git runs in several directories and reads a relative one from each, joined again as
+// GIT_ALTERNATE_OBJECT_DIRECTORIES reads them. One that isn't a directory refuses the run, which git would otherwise
+// pass over with a warning and then fail to find the head in.
+func wholeObjectDirectories(listed string) (string, error) {
+	var whole []string
+	for _, directory := range filepath.SplitList(listed) {
+		absolute, absoluteError := filepath.Abs(directory)
+		if absoluteError != nil {
+			return "", absoluteError
+		}
+		information, statError := os.Stat(absolute)
+		if statError != nil {
+			return "", fmt.Errorf("--objects: %w", statError)
+		}
+		if !information.IsDir() {
+			return "", fmt.Errorf("--objects: %s is not a directory", absolute)
+		}
+		whole = append(whole, absolute)
+	}
+	return strings.Join(whole, string(os.PathListSeparator)), nil
 }
 
 // verifyPrograms holds every program of corpora, in their order, to head: a path outside the checkout, a program
