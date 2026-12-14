@@ -373,10 +373,10 @@ func TestVerdictsFillPassesThePackagesThatPassedWhole(test *testing.T) {
 }
 
 // The reuse stage takes the packages handed it out of the suite's list, each by its whole `./<path>`, so a package
-// whose path a reused one's opens stays; and with every package taken out it builds and vets and ends, running no
-// test. The test runs bash over the stage, go a function that says what it was asked. Mutants: a package matched by
-// a prefix (./library/inner leaves with ./library); the stage that ends with every package gone left out (go test
-// runs with no package).
+// inside a reused one, or holding one, stays; and with every package taken out it builds and vets and ends, running no
+// test. The test runs bash over the stage, go a function that says what it was asked. Mutants: a package matched as
+// a prefix of a reused one's path (./library leaves with ./library/inner); the stage that ends with every package
+// gone left out (go test runs with no package).
 func TestReusingSuiteScriptTakesTheReusedPackagesOutOfTheRun(test *testing.T) {
 	test.Parallel()
 	stage := strings.TrimPrefix(reusingSuiteScript, suiteScript[:strings.Index(suiteScript, "sandboxed_products")])
@@ -393,6 +393,7 @@ func TestReusingSuiteScriptTakesTheReusedPackagesOutOfTheRun(test *testing.T) {
 	}{
 		{"none", "", "packages: ./library ./library/inner ./other\n"},
 		{"one", "./library", "packages: ./library/inner ./other\n"},
+		{"one inside another", "./library/inner", "packages: ./library ./other\n"},
 		{"every one", "./other ./library/inner ./library", "go build ./...\ngo vet ./...\n"},
 	} {
 		command := toolchain.Command("bash", "-c", script, "stage", row.reused)
