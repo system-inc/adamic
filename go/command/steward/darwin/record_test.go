@@ -414,9 +414,9 @@ func TestTheDarwinPathsDigestKeepsAMoveOutsideTheLegsClosure(test *testing.T) {
 }
 
 // A change with no darwin path gives the step no work, and it ends Skipped saying why, running nothing; so does a base
-// with no executors.txt. DarwinAsked answers as the step does: a darwin path at either side of the change, or
-// executors.txt itself while the base's rules name darwin, asks for it. Mutants: the base paths left out, and a deleted
-// darwin path asks nothing; executors.txt's own change left out.
+// with no executors.txt. DarwinAsked answers as the step does: a darwin path at either side of the change asks for it,
+// and a change to executors.txt that moves no path in or out of darwin doesn't. Mutant: the base paths left out, and a
+// deleted darwin path asks nothing.
 func TestDarwinSkipsAChangeThatGivesItNoDarwinPath(test *testing.T) {
 	test.Parallel()
 	made, base := recordsBase(test, map[string]string{"examples/apple/old.a": "const old = 1;\n"})
@@ -448,7 +448,7 @@ func TestDarwinSkipsAChangeThatGivesItNoDarwinPath(test *testing.T) {
 	}{
 		{name: "an inert edit", base: base, candidate: inert, want: false},
 		{name: "a darwin path deleted", base: inert, candidate: deleted, want: true},
-		{name: "the rules changed", base: deleted, candidate: ruled, want: true},
+		{name: "the rules changed, keeping darwin's paths", base: deleted, candidate: ruled, want: false},
 	} {
 		change := gate.Change{Base: example.base, Candidate: example.candidate, Repository: made.Root}
 		changes, changesError := gate.ReadChangedPaths(change.Git(), change.Base, change.Candidate)
@@ -458,6 +458,90 @@ func TestDarwinSkipsAChangeThatGivesItNoDarwinPath(test *testing.T) {
 		asked, askedError := DarwinAsked(change, changes)
 		if askedError != nil || asked != example.want {
 			test.Errorf("%s: DarwinAsked = %t, %v, want %t", example.name, asked, askedError, example.want)
+		}
+	}
+}
+
+// A change to executors.txt asks the step only when it changes what the darwin leg reads of it: a path of the
+// candidate's tree that goes to darwin by one side's rules and not the other's, each side routing every path by its
+// first matching rule, or an a-check-exempt line. reads lines and package rules that take no darwin path, and a rule
+// below the darwin line that its paths reach first, ask nothing, and the step skips saying the rules kept darwin's
+// paths; a rule above the darwin line that takes a darwin path from it, a new darwin rule, a changed exemption,
+// candidate rules that don't parse or are deleted, and a change to a darwin path are each asked, and with no records
+// refused before anything is listed. DarwinAsked answers as the step does. Mutants: the two sides' darwin paths read as
+// always equal, and the stealing rule and the new darwin rule skip; the candidate's paths routed by the base's rules,
+// the same; only the darwin lines compared, and the stealing rule skips.
+func TestDarwinIsAskedForTheRulesOnlyWhenTheyMoveADarwinPath(test *testing.T) {
+	test.Parallel()
+	darwinLine := "darwin         go/internal/apple/*\n"
+	for _, example := range []struct {
+		name    string
+		files   map[string]string
+		removed []string
+		asked   bool
+	}{
+		{
+			name: "reads and package lines",
+			files: map[string]string{reads_lines.ExecutorsPath: standinRules +
+				"package:compiler/thing  docs/thing/*\nreads compiler/thing go.mod\n"},
+		},
+		{
+			name: "a rule below the darwin line its paths reach first",
+			files: map[string]string{reads_lines.ExecutorsPath: standinRules +
+				"package:compiler/thing  go/internal/apple/*\n"},
+		},
+		{
+			name: "a rule above the darwin line that takes a darwin path",
+			files: map[string]string{reads_lines.ExecutorsPath: strings.Replace(standinRules, darwinLine,
+				"package:compiler/thing  go/internal/apple/apple.go\n"+darwinLine, 1)},
+			asked: true,
+		},
+		{
+			name: "a new darwin rule over a new path",
+			files: map[string]string{
+				reads_lines.ExecutorsPath: standinRules + "darwin         go/performance/*\n",
+				"go/performance/run.go":   "package performance\n",
+			},
+			asked: true,
+		},
+		{
+			name: "a new exemption",
+			files: map[string]string{reads_lines.ExecutorsPath: strings.Replace(standinRules, "a-check-exempt",
+				"a-check-exempt examples/apple/other/*.a\na-check-exempt", 1)},
+			asked: true,
+		},
+		{
+			name:  "candidate rules that don't parse",
+			files: map[string]string{reads_lines.ExecutorsPath: standinRules + "inert *.log too\n"},
+			asked: true,
+		},
+		{name: "candidate rules deleted", removed: []string{reads_lines.ExecutorsPath}, asked: true},
+		{name: "a darwin path", files: appleEdit, asked: true},
+	} {
+		made, base := recordsBase(test, nil)
+		candidate := made.Commit(example.files, example.removed...)
+		run := verifyDarwin(made, base, candidate, noTools(test), "")
+		if example.asked {
+			says := "no --" + recordsFlagName + " names the darwin records"
+			if run.ExitCode != 2 || !strings.Contains(run.StandardError, says) {
+				test.Errorf("%s: verify exited %d, want 2 saying %q\n%s", example.name, run.ExitCode, says,
+					run.Said())
+			}
+		} else {
+			skipped := DarwinName + " Skipped no darwin path in this change, and its " + reads_lines.ExecutorsPath +
+				" moves no path in or out of darwin and keeps the a-check-exempt lines"
+			if got := endedOf(run, DarwinName); run.ExitCode != 0 || got != skipped {
+				test.Errorf("%s: verify exited %d and the step ended %q, want 0 and %q\n%s", example.name,
+					run.ExitCode, got, skipped, run.Said())
+			}
+		}
+		change := gate.Change{Base: base, Candidate: candidate, Repository: made.Root}
+		changes, changesError := gate.ReadChangedPaths(change.Git(), change.Base, change.Candidate)
+		if changesError != nil {
+			test.Fatal(changesError)
+		}
+		if asked, askedError := DarwinAsked(change, changes); askedError != nil || asked != example.asked {
+			test.Errorf("%s: DarwinAsked = %t, %v, want %t", example.name, asked, askedError, example.asked)
 		}
 	}
 }
