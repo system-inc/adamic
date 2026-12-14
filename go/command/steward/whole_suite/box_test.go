@@ -169,6 +169,8 @@ func TestBoxStepPassesAGoodBox(test *testing.T) {
 			"Box: modules: go list loaded every module offline at " + merge,
 			"Box: lanes: WASI SDK \"27.0\" at ",
 			"\"wasmtime 38.0.3 (standin)\", node \"v24.19.0\"",
+			"Box: gate inputs: ADAMIC_CYCLE_LEDGER_ROOT \"",
+			"/inputs/ADAMIC_CYCLE_LEDGER_ROOT\", ADAMIC_CSS_FIXTURES \"",
 			"the tree's packages and their tests, and cohere's build in libraries/cohere",
 		} {
 			if !strings.Contains(run.Said(), said) {
@@ -197,15 +199,51 @@ func TestBoxStepHoldsABoxWithoutTheLanesToolsAtTheirPins(test *testing.T) {
 		fixture := newSuiteFixture(test)
 		merge := fixture.made.Commit(map[string]string{judgedPath: "merge\n"})
 		older := filepath.Join(test.TempDir(), "older")
-		layLaneTools(test, older, laneTools{sdk: "26.0", wasmtime: "37.0.0", node: "v22.0.0"})
+		layLaneTools(test, older, laneTools{
+			sdk:      "26.0",
+			wasmtime: "37.0.0",
+			node:     "v22.0.0",
+			inputs:   gateInputVariables(),
+		})
 		run := verifyBox(fixture, older, goodProbes(test), report.RunEventLand, merge, tools)
 		heldNaming(test, run, "3 gaps:", "the image's WASI SDK is \"26.0\", not the 27",
 			"the image's wasmtime says \"wasmtime 37.0.0 (standin)\", not the 38.0.3",
 			"the image's node is v22.0.0, not the v24.19.0")
 		unset := filepath.Join(test.TempDir(), "unset")
-		layLaneTools(test, unset, laneTools{wasmtime: "38.0.3", node: "v24.19.0"})
+		layLaneTools(test, unset, laneTools{wasmtime: "38.0.3", node: "v24.19.0", inputs: gateInputVariables()})
 		run = verifyBox(fixture, unset, goodProbes(test), report.RunEventLand, merge, tools)
 		heldNaming(test, run, "1 gap:", "sets no "+wasiSysrootVariable)
+	})
+}
+
+// A box whose image lays neither gate input is held naming both and the tests that would skip, since the skip census
+// would fail their skips as the change's; and one whose image names a gate input that is no directory is held naming
+// it. Mutants: the gate inputs never read (both boxes pass); a named input never held to a directory (the second box
+// passes).
+func TestBoxStepHoldsABoxWithoutTheGateInputs(test *testing.T) {
+	test.Parallel()
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		fixture := newSuiteFixture(test)
+		merge := fixture.made.Commit(map[string]string{judgedPath: "merge\n"})
+		bare := filepath.Join(test.TempDir(), "bare")
+		layLaneTools(test, bare, laneTools{sdk: "27.0", wasmtime: "38.0.3", node: "v24.19.0"})
+		run := verifyBox(fixture, bare, goodProbes(test), report.RunEventLand, merge, tools)
+		heldNaming(test, run, "2 gaps:",
+			"sets no ADAMIC_CYCLE_LEDGER_ROOT, so go/compiler/lower/cycle_ledger's TestOriginalCycleLedger would skip",
+			"sets no ADAMIC_CSS_FIXTURES, so go/tests/helpers/corpus_files' TestProvisionedPrettierFixtures would skip")
+		emptied := filepath.Join(test.TempDir(), "emptied")
+		layLaneTools(test, emptied, laneTools{
+			sdk:      "27.0",
+			wasmtime: "38.0.3",
+			node:     "v24.19.0",
+			inputs:   gateInputVariables(),
+		})
+		if removeError := os.RemoveAll(filepath.Join(emptied, "inputs", "ADAMIC_CSS_FIXTURES")); removeError != nil {
+			test.Fatal(removeError)
+		}
+		run = verifyBox(fixture, emptied, goodProbes(test), report.RunEventLand, merge, tools)
+		heldNaming(test, run, "1 gap:", "the image's ADAMIC_CSS_FIXTURES, ", "/inputs/ADAMIC_CSS_FIXTURES, is no "+
+			"directory, so go/tests/helpers/corpus_files' TestProvisionedPrettierFixtures can't read it")
 	})
 }
 
@@ -221,7 +259,7 @@ func TestBoxStepHoldsABoxWithNoImage(test *testing.T) {
 	run := verifyBox(fixture, missing, goodProbes(test), report.RunEventLand, merge, noTools(test))
 	heldNaming(test, run, "1 gap:", "this box holds no image at "+image,
 		"Box: modules: not read, since go list runs in the image this box lacks",
-		"Box: lanes: not read, since the lanes' tools are the image's")
+		"Box: lanes: not read, since the lanes' tools and the gate inputs are the image's")
 	short := withoutRoom(withLayout(test, goodProbes(test), "32"))
 	run = verifyBox(fixture, missing, short, report.RunEventLand, merge, noTools(test))
 	heldNaming(test, run, "4 gaps:", "this box holds no image at "+image, "set vm.mmap_rnd_bits=28",

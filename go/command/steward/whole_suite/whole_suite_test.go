@@ -123,7 +123,12 @@ func newSuiteFixture(test *testing.T) suiteFixture {
 	if makeError := os.Mkdir(block, 0o755); makeError != nil {
 		test.Fatal(makeError)
 	}
-	layLaneTools(test, block, laneTools{sdk: "27.0", wasmtime: "38.0.3", node: "v24.19.0"})
+	layLaneTools(test, block, laneTools{
+		sdk:      "27.0",
+		wasmtime: "38.0.3",
+		node:     "v24.19.0",
+		inputs:   gateInputVariables(),
+	})
 	return suiteFixture{
 		made:  made,
 		base:  base,
@@ -133,17 +138,19 @@ func newSuiteFixture(test *testing.T) suiteFixture {
 }
 
 // laneTools are the lane tools a fixture's image holds, each "" for one it lacks: the WASI SDK's release, which lays
-// its sysroot, and the versions wasmtime and node say.
+// its sysroot, and the versions wasmtime and node say; and the variables of the gate inputs it lays.
 type laneTools struct {
 	sdk      string
 	wasmtime string
 	node     string
+	inputs   []string
 }
 
 // layLaneTools writes block's environment.sh and the lane tools it names: a WASI SDK whose `VERSION` file says the
 // release, with its sysroot exported as `WASI_SYSROOT`, and wasmtime and node stand-ins first on its `PATH` that say
-// their versions. With no SDK it unsets `WASI_SYSROOT`, so the box's own never stands in. The paths are the block's
-// own, found from the script's place, so a recorded run names none of them.
+// their versions, and each gate input of tools' an empty directory under inputs/ its variable names. With no SDK it
+// unsets `WASI_SYSROOT`, and it unsets each gate input it doesn't lay, so the box's own never stands in. The paths are
+// the block's own, found from the script's place, so a recorded run names none of them.
 func layLaneTools(test *testing.T, block string, tools laneTools) {
 	test.Helper()
 	environment := "export WHOLE_SUITE_IMAGE=fixture\n" +
@@ -162,6 +169,14 @@ func layLaneTools(test *testing.T, block string, tools laneTools) {
 	}
 	if tools.node != "" {
 		files["bin/node"] = "#!/bin/sh\necho '" + tools.node + "'\n"
+	}
+	for _, variable := range gateInputVariables() {
+		if !slices.Contains(tools.inputs, variable) {
+			environment += "unset " + variable + "\n"
+			continue
+		}
+		environment += "export " + variable + "=\"$block/inputs/" + variable + "\"\n"
+		files["inputs/"+variable+"/.kept"] = ""
 	}
 	files[environmentScript] = environment
 	for name, content := range files {
