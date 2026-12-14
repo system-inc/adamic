@@ -1,0 +1,583 @@
+# Releases every merge to main whose shipped files changed, as v<series>.<n>: go/release/build.sh's three binaries and
+# their SHA256SUMS on a GitHub release, and the same bytes on npm as the unscoped `adamic` and its three
+# `@system-inc/adamic-<os>-<cpu>` platform packages (#ysw65t2, #wje5nss).
+#
+# The version is the series go/release/series names, then a merge counter: the seed's number there plus the
+# first-parent commits on main after the seed's commit, read from git alone by `steward release-plan`, so a run again
+# at the same commit releases the same version and two merges never share one. The plan also says whether anything
+# shipped changed since the last release, and a merge that changed nothing ends there, publishing nothing.
+#
+# The order is the release contract's. build.sh builds the binaries, the one recipe, with no flags here, twice, on two
+# machines, whose SHA256SUMS must agree byte for byte. `steward release --stage package` stages the npm packages from
+# those bytes. The clean machines install the staged packages with no Go and build a program with them. Then the
+# GitHub release is drafted with the four files, read back through the API, published without latest, every file
+# downloaded again from its public address and checked against SHA256SUMS, and only then made latest, and only when
+# the current latest's number is lower. npm comes after that, from the npm environment, which deploys from main alone,
+# through trusted publishing with provenance, the platform packages first. Last, the consumer jobs install adamic from
+# the registry on each platform and hold the installed binary to the release's SHA256SUMS.
+#
+# Releases on merge run while the repository variable RELEASE_ON_MERGE is true: Kirk's switch, for stopping releases
+# without touching this file. Off, a push to main ends at the plan, green, saying why, and publishes nothing.
+#
+# A run that fails after the GitHub release is finished by GitHub's "Re-run failed jobs": the jobs that passed keep
+# their artifacts, so npm publishes the packages the package stage staged, with no rebuild, and skips any npm serves
+# already at the version with the same bytes (release-retry.yml does this on its own for a failed npm job).
+#
+# Every value reaches a script through env:, never an expression inside run:, every action is pinned by its commit
+# with its tag beside it, and no job holds a permission it doesn't name. go/command/steward's
+# release_workflow_test.go holds these rules and the order above, each shown refusing a mutant of this file.
+name: release
+
+on:
+    push:
+        branches: [main]
+
+# No job gets a permission it doesn't name. The repository's default token permission is write, and adamic is public,
+# so the default must never reach a job by omission.
+permissions: {}
+
+# One release at a time, never cancelled: a release cancelled between its page and npm leaves a page whose packages
+# never published. A push that arrives while one runs waits as the one pending run, and a newer push replaces it, which
+# loses nothing, since a release names every change since the last one.
+concurrency:
+    group: release
+    cancel-in-progress: false
+
+# bash with -o pipefail, which `shell: bash` gives and the unspecified default doesn't, so a failing command on the left
+# of a pipe fails its step.
+defaults:
+    run:
+        shell: bash
+
+jobs:
+    # What this run releases, decided once: every job below reads the version from here.
+    plan:
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        permissions:
+            contents: read
+        outputs:
+            version: ${{ steps.plan.outputs.version }}
+            release: ${{ steps.plan.outputs.release }}
+            go: ${{ steps.toolchain.outputs.version }}
+        steps:
+            - name: Read the switch
+              id: switch
+              env:
+                  RELEASE_ON_MERGE: ${{ vars.RELEASE_ON_MERGE }}
+              run: |
+                  if [ "$RELEASE_ON_MERGE" != "true" ]; then
+                      echo "releases on merge are off (RELEASE_ON_MERGE is \"$RELEASE_ON_MERGE\", not true), so this push publishes nothing"
+                      echo "on=false" >> "$GITHUB_OUTPUT"
+                      exit 0
+                  fi
+                  echo "on=true" >> "$GITHUB_OUTPUT"
+
+            # The whole history and its tags: the counter counts main's first-parent commits after its seed, and the
+            # plan compares what ships with the last release's tag.
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              if: steps.switch.outputs.on == 'true'
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+
+            # steward builds through go.work, which uses two modules inside the cohere submodule, so the submodules
+            # come at their pins, one commit deep, since nothing reads their history.
+            - name: Check out the submodules at their pins
+              if: steps.switch.outputs.on == 'true'
+              run: git submodule update --init --recursive --depth 1
+
+            - name: Read go.mod's toolchain line
+              # build.sh refuses any go but this one, so every job installs exactly it rather than whatever a
+              # go-version-file resolves.
+              id: toolchain
+              if: steps.switch.outputs.on == 'true'
+              run: |
+                  pinned=$(awk '$1 == "toolchain" { print $2; exit }' go.mod)
+                  case $pinned in
+                      go[0-9]*) ;;
+                      *)
+                          echo "go.mod's toolchain line reads '$pinned', not go<version>"
+                          exit 1
+                          ;;
+                  esac
+                  echo "version=${pinned#go}" >> "$GITHUB_OUTPUT"
+                  echo "go.mod's toolchain is $pinned"
+
+            - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+              if: steps.switch.outputs.on == 'true'
+              with:
+                  go-version: ${{ steps.toolchain.outputs.version }}
+                  cache: false
+
+            - name: Plan the version, and whether anything shipped changed
+              id: plan
+              if: steps.switch.outputs.on == 'true'
+              run: |
+                  go run ./go/command/steward release-plan > "$RUNNER_TEMP/plan"
+                  cat "$RUNNER_TEMP/plan"
+                  version=$(sed -n 's/^version=//p' "$RUNNER_TEMP/plan")
+                  release=$(sed -n 's/^release=//p' "$RUNNER_TEMP/plan")
+                  case $release in
+                      true | false) ;;
+                      *)
+                          echo "release-plan said release=\"$release\", which is neither true nor false"
+                          exit 1
+                          ;;
+                  esac
+                  echo "version=$version" >> "$GITHUB_OUTPUT"
+                  echo "release=$release" >> "$GITHUB_OUTPUT"
+
+            - name: Refuse a number npm holds already
+              # The plan holds the version above every tag. npm can hold a version whose tag was never made, a run that
+              # published and then stopped, so its versions are read too, and the run stops before anything builds.
+              if: steps.plan.outputs.release == 'true'
+              env:
+                  VERSION: ${{ steps.plan.outputs.version }}
+              run: |
+                  number=${VERSION##*.}
+                  if ! published=$(npm view adamic versions --json 2> "$RUNNER_TEMP/npm-view"); then
+                      if grep -q E404 "$RUNNER_TEMP/npm-view"; then
+                          published="[]"
+                      else
+                          cat "$RUNNER_TEMP/npm-view"
+                          echo "npm didn't say which versions of adamic it serves, so whether $VERSION is free can't be said"
+                          exit 1
+                      fi
+                  fi
+                  series=${VERSION%.*}
+                  highest=$(printf '%s\n' "$published" | tr -d '[]", ' | grep -E "^${series//./\\.}\.[0-9]+$" | sed 's/.*\.//' | sort -n | tail -n 1 || true)
+                  if [ -n "$highest" ] && [ "$highest" -ge "$number" ]; then
+                      echo "npm serves adamic $series.$highest already, and $VERSION is no higher"
+                      exit 1
+                  fi
+                  echo "npm holds no adamic at or above $VERSION"
+
+    # build.sh's three binaries, built twice: on ubuntu-latest, whose bytes ship, and on ubuntu-24.04-arm, another
+    # machine of another architecture, whose SHA256SUMS the package job holds the first's to byte for byte.
+    build:
+        needs: plan
+        if: needs.plan.outputs.release == 'true'
+        strategy:
+            fail-fast: true
+            matrix:
+                include:
+                    - runner: ubuntu-latest
+                      builder: first
+                    - runner: ubuntu-24.04-arm
+                      builder: second
+        runs-on: ${{ matrix.runner }}
+        # The submodules' shallow clone, typescript-go most of it, and three cross-compiles from a cold cache.
+        timeout-minutes: 45
+        permissions:
+            contents: read
+        steps:
+            # adamic builds through go.work, which uses two modules inside the cohere submodule, and cohere carries
+            # typescript-go as a submodule of its own, so the checkout is recursive, at the gitlinks' pins.
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 1
+                  submodules: recursive
+                  persist-credentials: false
+
+            - name: Prove the checkout holds every module go.work uses
+              # A checkout without its submodules must fail here, by name, rather than reach a build that resolves
+              # something else.
+              run: |
+                  missing=0
+                  for module in $(awk '/^use \(/ { inside = 1; next } inside && /^\)/ { inside = 0 } inside { print $1 }' go.work); do
+                      if [ ! -f "$module/go.mod" ]; then
+                          echo "go.work uses $module, and the checkout holds no $module/go.mod"
+                          missing=$((missing + 1))
+                      fi
+                  done
+                  if [ "$missing" -ne 0 ]; then
+                      exit 1
+                  fi
+                  git submodule status --recursive
+
+            - name: Read go.mod's toolchain line
+              id: toolchain
+              run: |
+                  pinned=$(awk '$1 == "toolchain" { print $2; exit }' go.mod)
+                  echo "version=${pinned#go}" >> "$GITHUB_OUTPUT"
+
+            - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+              with:
+                  go-version: ${{ steps.toolchain.outputs.version }}
+                  # No cache: a release is built from the commit and the module proxy alone, never from a cache an
+                  # earlier run left.
+                  cache: false
+
+            - name: Build with go/release/build.sh
+              # The one recipe, with no flags of its own here. It refuses any go but go.mod's toolchain.
+              env:
+                  VERSION: ${{ needs.plan.outputs.version }}
+              run: sh go/release/build.sh "$VERSION" "$GITHUB_SHA" dist/binaries
+
+            # A tar keeps the binaries' executable bits, which an artifact directory loses.
+            - name: Pack the binaries
+              run: tar -cf binaries.tar dist/binaries
+
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: binaries-${{ matrix.builder }}
+                  path: binaries.tar
+                  if-no-files-found: error
+                  retention-days: 14
+
+    # The npm packages, staged from the first builder's bytes once the second's agree with them, and every file
+    # attested. Its dist is what every job after it reads, so what the clean machines prove is what publishes.
+    package:
+        needs: [plan, build]
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        # id-token mints the identity Sigstore certifies for the attestations, and attestations stores them on the
+        # repository.
+        permissions:
+            contents: read
+            id-token: write
+            attestations: write
+        steps:
+            # The whole history and its tags, which the release's Version and Changed steps read.
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+
+            - name: Check out the submodules at their pins
+              run: git submodule update --init --recursive --depth 1
+
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  pattern: binaries-*
+
+            - name: Prove the two builders built the same bytes, and that a flipped byte does not pass
+              run: |
+                  mkdir -p "$RUNNER_TEMP/first" "$RUNNER_TEMP/second"
+                  tar -xf binaries-first/binaries.tar -C "$RUNNER_TEMP/first"
+                  tar -xf binaries-second/binaries.tar -C "$RUNNER_TEMP/second"
+                  first="$RUNNER_TEMP/first/dist/binaries/SHA256SUMS"
+                  second="$RUNNER_TEMP/second/dist/binaries/SHA256SUMS"
+                  if ! cmp "$first" "$second"; then
+                      echo "the first builder's sums:"
+                      cat "$first"
+                      echo "the second builder's sums:"
+                      cat "$second"
+                      exit 1
+                  fi
+                  echo "both builders built:"
+                  cat "$first"
+                  (cd "$RUNNER_TEMP/first/dist/binaries" && sha256sum -c SHA256SUMS)
+
+                  tampered="$RUNNER_TEMP/tampered"
+                  cp -R "$RUNNER_TEMP/first/dist/binaries" "$tampered"
+                  bash .github/scripts/flip-byte.sh "$tampered/adamic-linux-amd64"
+                  if (cd "$tampered" && sha256sum -c --status SHA256SUMS); then
+                      echo "sha256sum passed a binary with a flipped byte"
+                      exit 1
+                  fi
+                  echo "a flipped byte correctly fails its sum"
+                  mkdir -p dist
+                  cp -R "$RUNNER_TEMP/first/dist/binaries" dist/binaries
+
+            - name: Read go.mod's toolchain line
+              id: toolchain
+              run: |
+                  pinned=$(awk '$1 == "toolchain" { print $2; exit }' go.mod)
+                  echo "version=${pinned#go}" >> "$GITHUB_OUTPUT"
+
+            - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+              with:
+                  go-version: ${{ steps.toolchain.outputs.version }}
+                  cache: false
+
+            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              with:
+                  node-version: 24
+                  package-manager-cache: false
+
+            - name: Stage and pack the npm packages from build.sh's binaries
+              # The version is held again to the counter at this commit and above every tag, and what ships to have
+              # changed since the last release. Each staged binary is held to SHA256SUMS before it is packed.
+              env:
+                  VERSION: ${{ needs.plan.outputs.version }}
+              run: go run ./go/command/steward release --version "$VERSION" --stage package
+
+            - name: Attest every binary, the checksums and the npm tarballs
+              # A build attestation per file, signed through Sigstore with this run's identity and stored on the
+              # repository, so `gh attestation verify <file> --repo system-inc/adamic` traces it to this run.
+              uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+              with:
+                  subject-path: |
+                      dist/binaries/adamic-*
+                      dist/binaries/SHA256SUMS
+                      dist/npm/*.tgz
+
+            - name: Pack what the jobs after this one read
+              # The binaries, and the packages both staged and packed: the npm job publishes these tarballs, after
+              # holding the staged packages beside them to SHA256SUMS again.
+              run: tar -cf release.tar dist
+
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: release
+                  path: release.tar
+                  if-no-files-found: error
+                  retention-days: 14
+
+    # A clean machine per platform: the staged packages installed with npm into an empty project, with a go that fails
+    # loudly first on PATH, and a program built with the runner's own clang (check-install.sh says each check).
+    clean-machine:
+        needs: [plan, package]
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - runner: macos-26
+                      platform: darwin-arm64
+                    - runner: ubuntu-latest
+                      platform: linux-x64
+                    - runner: ubuntu-24.04-arm
+                      platform: linux-arm64
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 20
+        permissions:
+            contents: read
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  # The scripts and nothing else: what is under test is the install, not the tree.
+                  sparse-checkout: .github/scripts
+                  persist-credentials: false
+
+            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              with:
+                  node-version: 24
+                  package-manager-cache: false
+
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  name: release
+
+            - name: Install the staged packages into an empty project and build a program with them, with no Go
+              env:
+                  VERSION: ${{ needs.plan.outputs.version }}
+                  PLATFORM: ${{ matrix.platform }}
+              run: |
+                  tar -xf release.tar
+                  bash .github/scripts/check-install.sh staged "$VERSION" "$GITHUB_SHA" "$PLATFORM" "$PWD/dist"
+
+    # The GitHub release, in the contract's order: a draft holding the four files, read back through the API; published
+    # without latest; each file downloaded from its public address and checked; and latest taken only from a lower
+    # number, so a late older run never takes latest back.
+    page:
+        needs: [plan, package, clean-machine]
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        permissions:
+            contents: write
+        env:
+            GH_TOKEN: ${{ github.token }}
+            VERSION: ${{ needs.plan.outputs.version }}
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  sparse-checkout: .github/scripts
+                  persist-credentials: false
+
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  name: release
+
+            - name: Refuse a number a release holds already, drafts included
+              # The plan read the tags, and a draft has none, so the releases themselves are read here, with this
+              # job's write token, which sees drafts. This version's own release is a run before this one that
+              # stopped, which this run finishes.
+              run: |
+                  number=${VERSION##*.}
+                  series=${VERSION%.*}
+                  gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name' > "$RUNNER_TEMP/tags"
+                  highest=$(grep -E "^v${series//./\\.}\.[0-9]+$" "$RUNNER_TEMP/tags" | sed 's/.*\.//' | sort -n | tail -n 1 || true)
+                  if [ -n "$highest" ] && [ "$highest" -gt "$number" ]; then
+                      echo "a release of $series.$highest exists already, and $VERSION is lower"
+                      exit 1
+                  fi
+                  echo "no release above $VERSION exists"
+
+            - name: Draft the release with its four files
+              # A draft makes no tag and is seen only by those who can push, so nothing is public yet. A draft this
+              # version already has, from a run that stopped, is kept, and its files are held to this run's below.
+              run: |
+                  tar -xf release.tar
+                  bash .github/scripts/release-notes.sh "$VERSION" "$GITHUB_SHA" > "$RUNNER_TEMP/notes.md"
+                  if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+                      echo "v$VERSION has a release already, which this run finishes"
+                      exit 0
+                  fi
+                  gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" \
+                      --draft \
+                      --target "$GITHUB_SHA" \
+                      --title "adamic $VERSION" \
+                      --notes-file "$RUNNER_TEMP/notes.md" \
+                      dist/binaries/adamic-darwin-arm64 \
+                      dist/binaries/adamic-linux-amd64 \
+                      dist/binaries/adamic-linux-arm64 \
+                      dist/binaries/SHA256SUMS
+
+            - name: Read the four files back through the API
+              run: |
+                  back="$RUNNER_TEMP/back"
+                  mkdir -p "$back"
+                  gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --dir "$back" --clobber
+                  for file in adamic-darwin-arm64 adamic-linux-amd64 adamic-linux-arm64 SHA256SUMS; do
+                      cmp "$back/$file" "dist/binaries/$file"
+                  done
+                  if [ "$(ls "$back" | wc -l)" -ne 4 ]; then
+                      echo "the release holds other files than the four:"
+                      ls "$back"
+                      exit 1
+                  fi
+                  echo "the release holds the four files this run built"
+
+            - name: Publish it, not yet latest
+              # GitHub makes a newly published release latest unless told otherwise, and latest waits for the public
+              # downloads to be checked.
+              run: gh release edit "v$VERSION" --repo "$GITHUB_REPOSITORY" --draft=false --latest=false
+
+            - name: Check each file from its public address
+              # Downloaded as anyone downloads it, with no token, and held to SHA256SUMS, with a flipped byte shown
+              # failing the same check.
+              run: |
+                  public="$RUNNER_TEMP/public"
+                  mkdir -p "$public"
+                  for file in adamic-darwin-arm64 adamic-linux-amd64 adamic-linux-arm64 SHA256SUMS; do
+                      address="https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/$file"
+                      for attempt in 1 2 3 4 5 6; do
+                          if curl --fail --silent --show-error --location --output "$public/$file" "$address"; then
+                              break
+                          fi
+                          if [ "$attempt" -eq 6 ]; then
+                              echo "$address didn't download"
+                              exit 1
+                          fi
+                          sleep 10
+                      done
+                  done
+                  cmp "$public/SHA256SUMS" dist/binaries/SHA256SUMS
+                  (cd "$public" && sha256sum -c SHA256SUMS)
+                  bash .github/scripts/flip-byte.sh "$public/adamic-linux-arm64"
+                  if (cd "$public" && sha256sum -c --status SHA256SUMS); then
+                      echo "sha256sum passed a public file with a flipped byte"
+                      exit 1
+                  fi
+                  echo "every public file is its sum, and a flipped byte correctly fails"
+
+            - name: Take latest only from a lower number
+              run: |
+                  latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name' 2> /dev/null || true)
+                  latestNumber=${latest##*.}
+                  case $latestNumber in
+                      '' | *[!0-9]*) latestNumber="" ;;
+                  esac
+                  number=${VERSION##*.}
+                  if [ -z "$latestNumber" ] || [ "$latestNumber" -lt "$number" ]; then
+                      gh release edit "v$VERSION" --repo "$GITHUB_REPOSITORY" --latest
+                  else
+                      echo "latest stays $latest: its number $latestNumber is not lower than $number"
+                  fi
+
+    # npm, after the GitHub release: the platform packages first and the dispatcher last, each with provenance, from
+    # the npm environment, which deploys from main alone and which each package's trusted publisher names. A package npm
+    # serves already at the version with the same bytes is left as it is, so re-running this job finishes a publish that
+    # stopped partway, from the package job's artifacts, with no rebuild.
+    npm:
+        needs: [plan, page]
+        environment: npm
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        # id-token for trusted publishing and npm's provenance, which sign with this run's identity.
+        permissions:
+            contents: read
+            id-token: write
+        steps:
+            # The whole history and its tags, the page's tag on this commit among them, which the release's Version
+            # step reads.
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+
+            - name: Check out the submodules at their pins
+              run: git submodule update --init --recursive --depth 1
+
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  name: release
+
+            - name: Read go.mod's toolchain line
+              id: toolchain
+              run: |
+                  pinned=$(awk '$1 == "toolchain" { print $2; exit }' go.mod)
+                  echo "version=${pinned#go}" >> "$GITHUB_OUTPUT"
+
+            - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+              with:
+                  go-version: ${{ steps.toolchain.outputs.version }}
+                  cache: false
+
+            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              with:
+                  node-version: 24
+                  package-manager-cache: false
+
+            - name: Publish to npm through trusted publishing
+              # No token is set, so npm authenticates with this run's identity, which needs npm 11.5.1 or later. The
+              # packages are the package job's, as it staged and packed them.
+              env:
+                  VERSION: ${{ needs.plan.outputs.version }}
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  npm install --global npm@11 > /dev/null
+                  if ! node -e 'const [a, b, c] = process.argv[1].split(".").map(Number); process.exit(a > 11 || (a === 11 && (b > 5 || (b === 5 && c >= 1))) ? 0 : 1)' "$(npm --version)"; then
+                      echo "npm $(npm --version) can't publish through trusted publishing, which needs 11.5.1 or later"
+                      exit 1
+                  fi
+                  tar -xf release.tar
+                  go run ./go/command/steward release --version "$VERSION" --stage npm
+
+    # A consumer's install from the registry on each platform, once npm serves it: the installed binary is held to the
+    # GitHub release's SHA256SUMS, so npm and GitHub are shown to carry the same bytes.
+    consumer:
+        needs: [plan, npm]
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - runner: macos-26
+                      platform: darwin-arm64
+                    - runner: ubuntu-latest
+                      platform: linux-x64
+                    - runner: ubuntu-24.04-arm
+                      platform: linux-arm64
+        runs-on: ${{ matrix.runner }}
+        # npm serves a publish minutes after taking it, so the wait is long.
+        timeout-minutes: 45
+        permissions:
+            contents: read
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  sparse-checkout: .github/scripts
+                  persist-credentials: false
+
+            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              with:
+                  node-version: 24
+                  package-manager-cache: false
+
+            - name: Install adamic from the registry and hold its binary to the release's SHA256SUMS
+              env:
+                  VERSION: ${{ needs.plan.outputs.version }}
+                  PLATFORM: ${{ matrix.platform }}
+              run: bash .github/scripts/check-install.sh registry "$VERSION" "$GITHUB_SHA" "$PLATFORM" ""
