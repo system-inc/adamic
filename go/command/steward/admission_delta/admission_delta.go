@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"sort"
@@ -21,6 +22,7 @@ import (
 	"github.com/system-inc/steward-go/source/steward"
 
 	"github.com/system-inc/adamic/go/command/steward/gate"
+	"github.com/system-inc/adamic/go/command/steward/safe_directory"
 )
 
 // AdmissionDeltaName is the AdmissionDelta step's name, as the report, explain and --step say it.
@@ -99,9 +101,12 @@ const lastLinesKept = 12
 // corpus manifest at the candidate (`python3 go/tests/admission/manifest.py --sha <candidate> --repository <its
 // repository>`) into a scratch directory, then runs `go run ./go/command/adamic_admission_delta --base <base> --head
 // <candidate> --manifest <it> --manifest-generator go/tests/admission/manifest.py --manifest-generator-revision
-// <base> --json`, each with the gate's variables. Both run from the checkout's root, which holds the base's tree on a
-// run built from the base, so the judge is the base's code and never the change's, and the delta finds the
-// adamic/language/api install and the submodules the box laid there. The delta's stderr is the step's log.
+// <base> --json`, each with the gate's variables, the manifest with its repository named safe to git too
+// (writeManifest). The delta needs no such name: it reads git in the checkout's root, never the change's repository,
+// and its git runs with an environment of its own (toolchain.GitEnvironment). Both run from the checkout's root, which
+// holds the base's tree on a run built from the base, so the judge is the base's code and never the change's, and the
+// delta finds the adamic/language/api install and the submodules the box laid there. The delta's stderr is the step's
+// log.
 //
 // It reads the delta's JSON from its standard output: a line `AdmissionDelta: admitted N, newly stopped M, verdict V`,
 // a summary event, and an event for each program newly admitted or newly stopped. A verdict of pass with exit 0
@@ -183,13 +188,18 @@ func AdmissionDelta(stepContext *steward.Context) error {
 }
 
 // writeManifest writes the corpus manifest at the candidate to manifestPath, the base's manifest.py reading the
-// candidate's programs from git. A manifest.py that fails is a refusal, since nothing could be judged.
+// candidate's programs from git in the change's repository. On Loom's integrate road that repository is the history
+// the runner lays, root's, and the job runs as an account of its own, so manifest.py's git is told the repository is
+// safe through its environment (safe_directory.Variables), or it refuses the history as of dubious ownership
+// (J-872kc17). A manifest.py that fails is a refusal, since nothing could be judged.
 func writeManifest(stepContext *steward.Context, change gate.Change, manifestPath string) error {
+	variables := gate.Variables("")
+	maps.Copy(variables, safe_directory.Variables(change.Repository))
 	var manifest bytes.Buffer
 	ran, runError := stepContext.RunTool(steward.Tool{
 		Name:           "python3",
 		Arguments:      []string{manifestScript, "--sha", change.Candidate, "--repository", change.Repository},
-		Variables:      gate.Variables(""),
+		Variables:      variables,
 		StandardOutput: &manifest,
 	})
 	if runError != nil {
