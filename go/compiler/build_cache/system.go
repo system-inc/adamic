@@ -550,7 +550,8 @@ func machineValue(path string, packaged bool) string {
 			value = fmt.Sprintf("%x", sha256.Sum256(content))
 		}
 		systemContents.Store(stamp, value)
-		if kept != "" && os.MkdirAll(filepath.Dir(kept), 0o755) == nil {
+		// Find mode writes nothing, so it keeps no value either.
+		if kept != "" && !findMode() && os.MkdirAll(filepath.Dir(kept), 0o755) == nil {
 			if temporary, temporaryFileError := os.CreateTemp(
 				filepath.Dir(kept),
 				".value-",
