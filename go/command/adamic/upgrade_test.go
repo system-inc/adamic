@@ -239,10 +239,10 @@ func TestUpgradeRefusesALatestThatIsNoReleaseTag(test *testing.T) {
 	assertNames(test, directory)
 }
 
-// A dev build has no release to compare, so it refuses in one line naming npm install -g adamic, before any request. The test
-// binary is a dev build, so the command says the same through run. Mutants: the dev-build refusal dropped, and the
-// empty version is refused as a version that isn't one, or a request reaches the server; run's upgrade case dropped,
-// and the command prints the usage and exits 2.
+// A dev build has no release to compare, so it refuses in one line naming npm install -g adamic, before any request.
+// The test binary is a dev build, so the command says the same through run. Mutants: the dev-build refusal dropped,
+// and the empty version is refused as a version that isn't one, or a request reaches the server; run's upgrade case
+// dropped, and the command prints the usage and exits 2.
 func TestUpgradeRefusesADevelopmentBuild(test *testing.T) {
 	test.Parallel()
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
