@@ -44,12 +44,13 @@ fail() {
 	failures=$((failures + 1))
 }
 
-# The C toolchain a user installs before adamic build: the runner's own clang, and on Linux the lld it links with,
-# installed from the distribution when the image lacks it, as the release notes tell a user to.
-if [ "$(uname -s)" = Linux ] && ! command -v ld.lld > /dev/null; then
-	sudo apt-get install -y -qq lld > /dev/null
+# The C toolchain a user installs before adamic build, the machine's own: clang, and on Linux the lld it links with,
+# which clang finds beside itself or on PATH. The script installs nothing, so what it proves is what the machine holds;
+# a runner whose image lacks lld has it installed by the workflow's step before this one.
+echo "clang: $(command -v clang) $(clang --version | head -n 1)"
+if [ "$(uname -s)" = Linux ]; then
+	echo "ld.lld: $(clang -print-prog-name=ld.lld)"
 fi
-clang --version | head -n 1
 
 # A go that fails loudly, first on PATH, so a check that ran go fails naming it rather than passing on a toolchain no
 # user has.
@@ -176,7 +177,7 @@ if [ "$mode" = staged ]; then
 	mkdir -p "$bare"
 	ln -s "$(command -v node)" "$bare/node"
 	status=0
-	(cd "$program" && PATH="$nogo:$bare" ADAMIC_TOOLS="" "$adamic" build rows.a -o bare) 2> "$work/bare.err" || status=$?
+	(cd "$program" && PATH="$nogo:$bare" ADAMIC_TOOLS="" ADAMIC_SANDBOX="" "$adamic" build rows.a -o bare) 2> "$work/bare.err" || status=$?
 	if [ "$status" -eq 1 ] && grep -q "build needs clang" "$work/bare.err"; then
 		pass "with no clang, adamic build exits 1 naming it: $(head -n 1 "$work/bare.err")"
 	else

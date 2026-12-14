@@ -360,6 +360,17 @@ jobs:
               with:
                   name: release
 
+            - name: Install lld where the image lacks it
+              # A Linux build links with lld, which the release notes tell a user to install beside clang, and a
+              # runner image may not carry it. macOS links with its own ld.
+              if: runner.os == 'Linux'
+              run: |
+                  if [ -x "$(clang -print-prog-name=ld.lld)" ] || command -v ld.lld > /dev/null; then
+                      echo "lld is here: $(clang -print-prog-name=ld.lld)"
+                  else
+                      sudo apt-get install -y -qq lld
+                  fi
+
             - name: Install the staged packages into an empty project and build a program with them, with no Go
               env:
                   VERSION: ${{ needs.plan.outputs.version }}
@@ -575,6 +586,17 @@ jobs:
               with:
                   node-version: 24
                   package-manager-cache: false
+
+            - name: Install lld where the image lacks it
+              # A Linux build links with lld, which the release notes tell a user to install beside clang, and a
+              # runner image may not carry it. macOS links with its own ld.
+              if: runner.os == 'Linux'
+              run: |
+                  if [ -x "$(clang -print-prog-name=ld.lld)" ] || command -v ld.lld > /dev/null; then
+                      echo "lld is here: $(clang -print-prog-name=ld.lld)"
+                  else
+                      sudo apt-get install -y -qq lld
+                  fi
 
             - name: Install adamic from the registry and hold its binary to the release's SHA256SUMS
               env:
