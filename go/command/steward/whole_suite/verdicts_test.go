@@ -166,8 +166,11 @@ func TestWholeSuiteFillRunsEveryPackageThoughTheSharedViewHoldsItsPass(test *tes
 			test.Errorf("the second fill exited %d, want 0 with its one test run and no pass reused\n%s",
 				run.ExitCode, run.Said())
 		}
-		if again := passesIn(test, second.layer); !slices.Equal(again, passesIn(test, first.layer)) {
-			test.Errorf("the second fill wrote %+v, want the pass the first wrote", again)
+		// The pass line says how long go test took, which differs from run to run.
+		was := passesIn(test, first.layer)[0]
+		if again := passesIn(test, second.layer); len(again) != 1 || again[0].Key != was.Key ||
+			again[0].Package != was.Package || again[0].Commit != was.Commit {
+			test.Errorf("the second fill wrote %+v, want the pass the first wrote, %+v", again, was)
 		}
 	})
 }
