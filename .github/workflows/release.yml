@@ -1,6 +1,7 @@
 # Releases every merge to main whose shipped files changed, as v<series>.<n>: go/release/build.sh's three binaries and
-# their SHA256SUMS on a GitHub release, and the same bytes on npm as the unscoped `adamic` and its three
-# `@system-inc/adamic-<os>-<cpu>` platform packages (#ysw65t2, #wje5nss).
+# their SHA256SUMS on a GitHub release, and the same bytes on npm as `@system-inc/adamic`, its three
+# `@system-inc/adamic-<os>-<cpu>` platform packages, and the unscoped `adamic`, a shim that depends on
+# `@system-inc/adamic` at the same version (#ysw65t2, #wje5nss).
 #
 # The version is the series go/release/series names, then a merge counter: the seed's number there plus the
 # first-parent commits on main after the seed's commit, read from git alone by `steward release-plan`, so a run again
@@ -13,8 +14,10 @@
 # GitHub release is drafted with the four files, read back through the API, published without latest, every file
 # downloaded again from its public address and checked against SHA256SUMS, and only then made latest, and only when
 # the current latest's number is lower. npm comes after that, from the npm environment, which deploys from main alone,
-# through trusted publishing with provenance, the platform packages first. Last, the consumer jobs install adamic from
-# the registry on each platform and hold the installed binary to the release's SHA256SUMS.
+# through trusted publishing with provenance: the platform packages, then `@system-inc/adamic`, then the shim, each
+# waited for until npm serves it and published again when npm dropped it. Last, the consumer jobs install both
+# `adamic` and `@system-inc/adamic` from the registry on each platform and hold each installed binary to the
+# release's SHA256SUMS.
 #
 # Releases on merge run while the repository variable RELEASE_ON_MERGE is true: Kirk's switch, for stopping releases
 # without touching this file. Off, a push to main ends at the plan, green, saying why, and publishes nothing.
@@ -130,28 +133,29 @@ jobs:
 
             - name: Refuse a number npm holds already
               # The plan holds the version above every tag. npm can hold a version whose tag was never made, a run that
-              # published and then stopped, so its versions are read too, and the run stops before anything builds.
+              # published and then stopped, so the dispatcher's versions are read too, and the run stops before
+              # anything builds.
               if: steps.plan.outputs.release == 'true'
               env:
                   VERSION: ${{ steps.plan.outputs.version }}
               run: |
                   number=${VERSION##*.}
-                  if ! published=$(npm view adamic versions --json 2> "$RUNNER_TEMP/npm-view"); then
+                  if ! published=$(npm view @system-inc/adamic versions --json 2> "$RUNNER_TEMP/npm-view"); then
                       if grep -q E404 "$RUNNER_TEMP/npm-view"; then
                           published="[]"
                       else
                           cat "$RUNNER_TEMP/npm-view"
-                          echo "npm didn't say which versions of adamic it serves, so whether $VERSION is free can't be said"
+                          echo "npm didn't say which versions of @system-inc/adamic it serves, so whether $VERSION is free can't be said"
                           exit 1
                       fi
                   fi
                   series=${VERSION%.*}
                   highest=$(printf '%s\n' "$published" | tr -d '[]", ' | grep -E "^${series//./\\.}\.[0-9]+$" | sed 's/.*\.//' | sort -n | tail -n 1 || true)
                   if [ -n "$highest" ] && [ "$highest" -ge "$number" ]; then
-                      echo "npm serves adamic $series.$highest already, and $VERSION is no higher"
+                      echo "npm serves @system-inc/adamic $series.$highest already, and $VERSION is no higher"
                       exit 1
                   fi
-                  echo "npm holds no adamic at or above $VERSION"
+                  echo "npm holds no @system-inc/adamic at or above $VERSION"
 
     # build.sh's three binaries, built twice: on ubuntu-latest, whose bytes ship, and on ubuntu-24.04-arm, another
     # machine of another architecture, whose SHA256SUMS the package job holds the first's to byte for byte.
@@ -326,8 +330,9 @@ jobs:
                   if-no-files-found: error
                   retention-days: 14
 
-    # A clean machine per platform: the staged packages installed with npm into an empty project, with a go that fails
-    # loudly first on PATH, and a program built with the runner's own clang (check-install.sh says each check).
+    # A clean machine per platform: the staged packages installed with npm into empty projects, by both names, adamic
+    # and @system-inc/adamic, with a go that fails loudly first on PATH, and a program built with the runner's own clang
+    # (check-install.sh says each check).
     clean-machine:
         needs: [plan, package]
         strategy:
@@ -514,15 +519,18 @@ jobs:
                       echo "latest stays $latest: its number $latestNumber is not lower than $number"
                   fi
 
-    # npm, after the GitHub release: the platform packages first and the dispatcher last, each with provenance, from
-    # the npm environment, which deploys from main alone and which each package's trusted publisher names. A package npm
-    # serves already at the version with the same bytes is left as it is, so re-running this job finishes a publish that
-    # stopped partway, from the package job's artifacts, with no rebuild.
+    # npm, after the GitHub release: the platform packages, then @system-inc/adamic, then the adamic shim, each with
+    # provenance, from the npm environment, which deploys from main alone and which each package's trusted publisher
+    # names. A package npm serves already at the version with the same bytes is left as it is, so re-running this job
+    # finishes a publish that stopped partway, from the package job's artifacts, with no rebuild.
     npm:
         needs: [plan, page]
         environment: npm
         runs-on: ubuntu-latest
-        timeout-minutes: 30
+        # Three groups, the platforms, the dispatcher and the shim, each up to three rounds of a 10-minute wait for
+        # npm to serve it, is 90 minutes, and the publishes take a few more, so the ceiling sits above all of them
+        # rather than cutting a round short.
+        timeout-minutes: 105
         # id-token for trusted publishing and npm's provenance, which sign with this run's identity.
         permissions:
             contents: read
@@ -558,9 +566,17 @@ jobs:
                   node-version: 24
                   package-manager-cache: false
 
-            - name: Publish to npm through trusted publishing
+            - name: Publish to npm through trusted publishing, each package until npm serves it
               # No token is set, so npm authenticates with this run's identity, which needs npm 11.5.1 or later. The
-              # packages are the package job's, as it staged and packed them.
+              # packages are the package job's, as it staged and packed them, published one at a time by steward's npm
+              # stage, which reads npm before each and leaves one npm holds already with these bytes. npm has answered a
+              # publish with success and then never stored it (cohere's dispatcher 0.2.1053, #sre66t7), and serves a
+              # publish minutes after taking it, so after each group npm-served waits up to 10 minutes for both of npm's
+              # documents to serve every package in it, a package still unserved is published again unless npm holds
+              # it, and after three rounds the job fails naming each one unserved. The platform packages go first, then
+              # @system-inc/adamic, which depends on them, then the adamic shim, which depends on it, so no install ever
+              # resolves a package before what it depends on is served. A publish that fails fails the job at once,
+              # which release-retry.yml runs again.
               env:
                   VERSION: ${{ needs.plan.outputs.version }}
                   GH_TOKEN: ${{ github.token }}
@@ -571,10 +587,38 @@ jobs:
                       exit 1
                   fi
                   tar -xf release.tar
-                  go run ./go/command/steward release --version "$VERSION" --stage npm
+                  steward="$RUNNER_TEMP/steward"
+                  go build -o "$steward" ./go/command/steward
+                  # Each name is read from the package's own manifest, so what is published and waited for is exactly
+                  # what the package job staged.
+                  package_name() {
+                      node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).name' "$1/package.json"
+                  }
+                  publish_until_served() {
+                      local round name
+                      for round in 1 2 3; do
+                          for name in "$@"; do
+                              "$steward" release --version "$VERSION" --stage npm --publish "$name"
+                          done
+                          if "$steward" npm-served --version "$VERSION" --bound 10m "$@"; then
+                              return 0
+                          fi
+                          echo "npm took $* at $VERSION in round $round and does not serve every one 10 minutes on"
+                      done
+                      echo "npm does not serve every one of $* at $VERSION after three rounds, so the release is not out"
+                      exit 1
+                  }
+                  platforms=()
+                  for package in dist/npm/adamic-*/; do
+                      platforms+=("$(package_name "${package%/}")")
+                  done
+                  publish_until_served "${platforms[@]}"
+                  publish_until_served "$(package_name dist/npm/adamic)"
+                  publish_until_served "$(package_name dist/npm/shim)"
 
-    # A consumer's install from the registry on each platform, once npm serves it: the installed binary is held to the
-    # GitHub release's SHA256SUMS, so npm and GitHub are shown to carry the same bytes.
+    # A consumer's install from the registry on each platform, once npm serves it, by both names, adamic and
+    # @system-inc/adamic, each into a project of its own: each installed binary is held to the GitHub release's
+    # SHA256SUMS, so npm and GitHub are shown to carry the same bytes.
     consumer:
         needs: [plan, npm]
         strategy:
@@ -614,7 +658,7 @@ jobs:
                       sudo apt-get install -y -qq lld
                   fi
 
-            - name: Install adamic from the registry and hold its binary to the release's SHA256SUMS
+            - name: Install adamic and @system-inc/adamic from the registry and hold each binary to the release's SHA256SUMS
               env:
                   VERSION: ${{ needs.plan.outputs.version }}
                   PLATFORM: ${{ matrix.platform }}

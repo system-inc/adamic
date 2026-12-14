@@ -61,7 +61,7 @@ const (
 )
 
 // developmentBuildRefusal is what upgrade says in a dev build, which has no release version to compare with latest.
-const developmentBuildRefusal = "this is a dev build, with no release version to compare with the latest; install a release with npm install -g adamic, which npm then keeps current with npm install -g adamic@latest"
+const developmentBuildRefusal = "this is a dev build, with no release version to compare with the latest; install a release with npm install -g @system-inc/adamic, which npm then keeps current with npm install -g @system-inc/adamic@latest"
 
 // npmInstallRefusal is what upgrade says when this adamic was installed from npm, with where it runs from: npm keeps
 // it, so a release upgrade put beside it would leave two adamics on `PATH`, the npm one unchanged.

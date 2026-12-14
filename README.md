@@ -44,10 +44,10 @@ Adamic is a language for the new minds, the ones who will write the world's code
 Install Adamic from npm, on macOS arm64, Linux x64 or Linux arm64:
 
 ```sh
-npm install -g adamic
+npm install -g @system-inc/adamic
 ```
 
-Every merge to main that changes what Adamic ships is a release, on npm and on [GitHub](https://github.com/system-inc/adamic/releases), with the same bytes on both. npm keeps an adamic it installed, so upgrade it with `npm install -g adamic@latest`. Each GitHub release says how to check a downloaded binary against its `SHA256SUMS`.
+Every merge to main that changes what Adamic ships is a release, on npm and on [GitHub](https://github.com/system-inc/adamic/releases), with the same bytes on both. npm keeps an adamic it installed, so upgrade it with `npm install -g @system-inc/adamic@latest`. The unscoped `adamic` package installs the same release, through `@system-inc/adamic`. Each GitHub release says how to check a downloaded binary against its `SHA256SUMS`.
 
 ### Building From Source
 

@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -608,6 +609,99 @@ func latestReadFailsLoudlyViolations(lines []workflowLine) []string {
 	return violations
 }
 
+// npmRoundsLoop, npmRepublish and npmServedWait are the npm job's rounds: each publishes every package of a group
+// unless npm holds it, then waits up to 10 minutes for npm to serve them all, three times before it gives up.
+const (
+	npmRoundsLoop = "for round in 1 2 3; do"
+	npmRepublish  = `"$steward" release --version "$VERSION" --stage npm --publish "$name"`
+	npmServedWait = `if "$steward" npm-served --version "$VERSION" --bound 10m "$@"; then`
+)
+
+// npmPublishGroups are the npm job's groups in the order they publish: the platform packages, then the dispatcher,
+// which depends on them, then the shim, which depends on the dispatcher.
+var npmPublishGroups = []string{
+	`publish_until_served "${platforms[@]}"`,
+	`publish_until_served "$(package_name dist/npm/adamic)"`,
+	`publish_until_served "$(package_name dist/npm/shim)"`,
+}
+
+// npmJobCeiling is the least the npm job's timeout-minutes may be: three groups, each up to three rounds of a 10-minute
+// wait, so the ceiling never cuts a round short.
+const npmJobCeiling = 3 * 3 * 10
+
+// npmWaitsAndRepublishesViolations holds the npm job to Release's must (cohere's #1061): npm has answered a publish
+// with success and never stored it, so inside the npm job every package is published again in each of three rounds
+// unless npm holds it, each round ends in npm-served's 10-minute wait for npm to serve the group, and a group still
+// unserved after the third fails the job by name; the groups publish platforms, dispatcher, shim, in that order; and
+// the job's ceiling holds every round.
+func npmWaitsAndRepublishesViolations(lines []workflowLine) []string {
+	npm, found := jobNamed(lines, "npm")
+	if !found {
+		return []string{"the workflow has no npm job"}
+	}
+	var violations []string
+	loops := 0
+	var groups []string
+	for index := npm.start; index < npm.end; index++ {
+		text := lines[index].text
+		if strings.HasPrefix(text, "publish_until_served ") {
+			groups = append(groups, text)
+		}
+		if text != npmRoundsLoop {
+			continue
+		}
+		loops++
+		end := index + 1
+		for end < npm.end && !(lines[end].indent == lines[index].indent && lines[end].text == "done") {
+			end++
+		}
+		republish, wait := -1, -1
+		for inside := index + 1; inside < end; inside++ {
+			switch lines[inside].text {
+			case npmRepublish:
+				republish = inside
+			case npmServedWait:
+				wait = inside
+			}
+		}
+		if republish < 0 {
+			violations = append(violations, fmt.Sprintf("line %d: the rounds publish nothing, so a package npm "+
+				"dropped is never published again; each round runs %s", lines[index].number, npmRepublish))
+		}
+		if wait < 0 {
+			violations = append(violations, fmt.Sprintf("line %d: the rounds never wait for npm to serve what they "+
+				"published; each round ends in %s", lines[index].number, npmServedWait))
+		}
+		if republish >= 0 && wait >= 0 && wait < republish {
+			violations = append(violations, fmt.Sprintf("line %d: a round waits before it publishes",
+				lines[wait].number))
+		}
+		after := end + 1
+		for after < npm.end && !lines[after].structural() {
+			after++
+		}
+		if after+1 >= npm.end || !strings.Contains(lines[after].text, "after three rounds") ||
+			lines[after+1].text != "exit 1" {
+			violations = append(violations, fmt.Sprintf("line %d: the job goes on after the third round, where it "+
+				"fails naming what npm doesn't serve", lines[end].number))
+		}
+	}
+	if loops != 1 {
+		violations = append(violations, fmt.Sprintf("the npm job holds %q %d times, and once", npmRoundsLoop, loops))
+	}
+	if !slices.Equal(groups, npmPublishGroups) {
+		violations = append(violations, fmt.Sprintf("the npm job publishes the groups %q, and %q in that order",
+			groups, npmPublishGroups))
+	}
+	ceilings := jobValues(lines, npm, "timeout-minutes")
+	if minutes, parseError := strconv.Atoi(strings.Join(ceilings, "")); len(ceilings) != 1 || parseError != nil ||
+		minutes < npmJobCeiling {
+		violations = append(violations, fmt.Sprintf("line %d: the npm job's timeout-minutes are %v, and at least %d, "+
+			"so every round fits", lines[npm.start].number, ceilings, npmJobCeiling))
+	}
+	return violations
+}
+
 // workflowRule is one rule, by the name its mutants refer to it by.
 type workflowRule struct {
 	name  string
@@ -627,6 +721,7 @@ var releaseWorkflowRules = []workflowRule{
 	{name: "ReleaseOrder", check: releaseOrderViolations},
 	{name: "LatestBehindTheComparison", check: latestBehindTheComparisonViolations},
 	{name: "LatestReadFailsLoudly", check: latestReadFailsLoudlyViolations},
+	{name: "NpmWaitsAndRepublishes", check: npmWaitsAndRepublishesViolations},
 }
 
 // releaseRetryWorkflowRules are release-retry.yml's: it holds a write permission too, so the same safety rules.
@@ -831,6 +926,56 @@ var releaseWorkflowMutants = []workflowMutant{
 		rule: "LatestReadFailsLoudly",
 		from: "so latest is left as it is\"\n                      exit 1\n",
 		to:   "so latest is left as it is\"\n",
+	},
+	{
+		name: "a package npm dropped is never published again",
+		rule: "NpmWaitsAndRepublishes",
+		from: "                      for round in 1 2 3; do\n" +
+			"                          for name in \"$@\"; do\n" +
+			"                              " + npmRepublish + "\n" +
+			"                          done\n",
+		to: "                      for name in \"$@\"; do\n" +
+			"                          " + npmRepublish + "\n" +
+			"                      done\n" +
+			"                      for round in 1 2 3; do\n",
+	},
+	{
+		name: "the rounds never wait for npm to serve",
+		rule: "NpmWaitsAndRepublishes",
+		from: `if "$steward" npm-served --version "$VERSION" --bound 10m "$@"; then`,
+		to:   `if true; then`,
+	},
+	{
+		name: "the wait is an hour, not 10 minutes",
+		rule: "NpmWaitsAndRepublishes",
+		from: `npm-served --version "$VERSION" --bound 10m "$@"`,
+		to:   `npm-served --version "$VERSION" --bound 60m "$@"`,
+	},
+	{
+		name: "two rounds, not three",
+		rule: "NpmWaitsAndRepublishes",
+		from: "for round in 1 2 3; do",
+		to:   "for round in 1 2; do",
+	},
+	{
+		name: "the job goes on after the third round",
+		rule: "NpmWaitsAndRepublishes",
+		from: "after three rounds, so the release is not out\"\n                      exit 1\n",
+		to:   "after three rounds, so the release is not out\"\n",
+	},
+	{
+		name: "the shim publishes before the dispatcher",
+		rule: "NpmWaitsAndRepublishes",
+		from: "                  publish_until_served \"$(package_name dist/npm/adamic)\"\n" +
+			"                  publish_until_served \"$(package_name dist/npm/shim)\"\n",
+		to: "                  publish_until_served \"$(package_name dist/npm/shim)\"\n" +
+			"                  publish_until_served \"$(package_name dist/npm/adamic)\"\n",
+	},
+	{
+		name: "the job's ceiling cuts the rounds short",
+		rule: "NpmWaitsAndRepublishes",
+		from: "        timeout-minutes: 105\n",
+		to:   "        timeout-minutes: 30\n",
 	},
 }
 

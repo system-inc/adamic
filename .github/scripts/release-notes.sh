@@ -79,12 +79,13 @@ cat << NOTES
 From npm, on macOS arm64, Linux x64 or Linux arm64:
 
 \`\`\`sh
-npm install -g adamic@$version
+npm install -g @system-inc/adamic@$version
 adamic --version
 \`\`\`
 
 The first line should read \`adamic $version ($commit)\`. npm keeps an adamic it installed, so upgrade it with
-\`npm install -g adamic@latest\`.
+\`npm install -g @system-inc/adamic@latest\`. The unscoped \`adamic\` package installs the same release, through
+\`@system-inc/adamic\`.
 
 Or download the binary for your platform and \`SHA256SUMS\` below, and check one against the other before you run it:
 
