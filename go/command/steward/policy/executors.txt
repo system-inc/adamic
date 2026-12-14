@@ -211,6 +211,8 @@ reads go/command/adamic_test262 go/compiler/native_runtime/c/*.c
 reads go/command/steward .loom/workflows/Integrate.jsonc
 reads go/command/steward go.mod
 reads go/command/steward go.work
+reads go/command/steward go/release/build.sh
+reads go/command/steward go/release/series
 reads go/command/steward libraries/cohere
 reads go/command/steward/policy go/command/steward/policy/generated.json generated
 reads go/compiler/bridge/typescript_go go/compiler/bridge/typescript_go/archive/boundary.c
