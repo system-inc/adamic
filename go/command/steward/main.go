@@ -99,32 +99,46 @@ func projectAt(root string) (steward.Project, error) {
 		// AdmissionDelta says what a change newly admits and newly stops as events of its own.
 		Events: admission_delta.AdmissionDeltaEvents,
 		Verify: &steward.Command{
+			// A step marked Alongside starts together with the steps of its phase marked so beside it, and the report
+			// still reads them one after another. Only steps that read the tree run so, each writing nothing but a
+			// scratch of its own, and every other step runs alone. A step whose tools run as the thing under test in
+			// the run's work tree, which a group shares, says WritesOnlyItsScratch since those tools only read it: git
+			// rev-parse and git status (gate.JudgedRoot, gate.TreeUnmoved), go vet and go list. git status may refresh
+			// the work tree's own index, under git's lock and with no file of the tree moved, which every git beside it
+			// reads safely. CohereCheck reads the tree too and still runs alone, since the cohere it runs keeps its
+			// cache in the tree it judges, at .cache/cohere.
 			Steps: []steward.Step{
-				// Box reads the box before anything else runs, so a box short of what the suite needs holds the run
-				// in seconds rather than at the end of a Tests run.
+				// Box reads the box before anything else builds, so a box short of what the suite needs holds the run
+				// in seconds rather than at the end of a Tests run. It copies the judged commit into a scratch of its
+				// own and runs no tool in the work tree; Renames and Records read only git's history.
 				{
 					Name:        whole_suite.BoxName,
 					Phase:       report.PhasePreflight,
 					Run:         whole_suite.Box(whole_suite.Block),
 					Description: whole_suite.BoxDescription,
+					Alongside:   true,
 				},
 				{
-					Name:        planStep,
-					Phase:       report.PhasePreflight,
-					Run:         checkPlan,
-					Description: plan.Description,
+					Name:                 planStep,
+					Phase:                report.PhasePreflight,
+					Run:                  checkPlan,
+					Description:          plan.Description,
+					Alongside:            true,
+					WritesOnlyItsScratch: true,
 				},
 				{
 					Name:        renamesStep,
 					Phase:       report.PhasePreflight,
 					Run:         checkRenames,
 					Description: checkRenamesDescription,
+					Alongside:   true,
 				},
 				{
 					Name:        recordsStep,
 					Phase:       report.PhasePreflight,
 					Run:         checkRecords,
 					Description: checkRecordsDescription,
+					Alongside:   true,
 				},
 				{
 					Name:        go_checks.BuildName,
@@ -138,23 +152,31 @@ func projectAt(root string) (steward.Project, error) {
 					Run:         checkGenerated,
 					Description: checkGeneratedDescription,
 				},
+				// Vet, DarwinVet and Darwin start once Generated has ended, so no generator writes the work tree while
+				// they read it, and Vet stays after Build, whose compiles it reads from go's cache.
 				{
-					Name:        go_checks.VetName,
-					Phase:       report.PhaseCheck,
-					Run:         go_checks.Vet,
-					Description: go_checks.VetDescription,
+					Name:                 go_checks.VetName,
+					Phase:                report.PhaseCheck,
+					Run:                  go_checks.Vet,
+					Description:          go_checks.VetDescription,
+					Alongside:            true,
+					WritesOnlyItsScratch: true,
 				},
 				{
-					Name:        darwin.VetName,
-					Phase:       report.PhaseCheck,
-					Run:         darwin.Vet,
-					Description: darwin.VetDescription,
+					Name:                 darwin.VetName,
+					Phase:                report.PhaseCheck,
+					Run:                  darwin.Vet,
+					Description:          darwin.VetDescription,
+					Alongside:            true,
+					WritesOnlyItsScratch: true,
 				},
 				{
-					Name:        darwin.DarwinName,
-					Phase:       report.PhaseCheck,
-					Run:         darwin.Darwin,
-					Description: darwin.DarwinDescription,
+					Name:                 darwin.DarwinName,
+					Phase:                report.PhaseCheck,
+					Run:                  darwin.Darwin,
+					Description:          darwin.DarwinDescription,
+					Alongside:            true,
+					WritesOnlyItsScratch: true,
 				},
 				{
 					Name:        cohere_check.CohereCheckName,
@@ -162,17 +184,20 @@ func projectAt(root string) (steward.Project, error) {
 					Run:         cohere_check.CohereCheck,
 					Description: cohere_check.CohereCheckDescription,
 				},
+				// Catalog and CatalogApply read only git's history, CatalogApply into indexes in a scratch of its own.
 				{
 					Name:        catalog.CheckScriptName,
 					Phase:       report.PhaseTest,
 					Run:         catalog.CheckScript,
 					Description: catalog.CheckScriptDescription,
+					Alongside:   true,
 				},
 				{
 					Name:        catalog.ApplyName,
 					Phase:       report.PhaseTest,
 					Run:         catalog.Apply,
 					Description: catalog.ApplyDescription,
+					Alongside:   true,
 				},
 				{
 					Name:        a_check.ACheckName,

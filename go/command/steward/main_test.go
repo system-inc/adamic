@@ -69,3 +69,50 @@ func TestVerifyHoldsCatalogApplyInTest(test *testing.T) {
 			len(project.Verify.Steps))
 	}
 }
+
+// Verify runs side by side only the steps that read the tree: Box, Plan, Renames and Records; Vet, DarwinVet and
+// Darwin; Catalog and CatalogApply. The library starts each run of consecutive Alongside steps of one phase together,
+// so the table is every step in order, its phase and its flags. Every other step runs alone, and a step of a group
+// whose tools run in the run's work tree says they write only its own scratch.
+func TestVerifyRunsItsReadingChecksAlongside(test *testing.T) {
+	test.Parallel()
+	root := test.TempDir()
+	writeTree(test, root, map[string]string{"go.mod": "module example.com/project\n\ngo 1.27\n"})
+	project, projectError := projectAt(root)
+	if projectError != nil {
+		test.Fatal(projectError)
+	}
+	type declared struct {
+		name                 string
+		phase                report.Phase
+		alongside            bool
+		writesOnlyItsScratch bool
+	}
+	want := []declared{
+		{"Box", report.PhasePreflight, true, false},
+		{"Plan", report.PhasePreflight, true, true},
+		{"Renames", report.PhasePreflight, true, false},
+		{"Records", report.PhasePreflight, true, false},
+		{"Build", report.PhaseBuild, false, false},
+		{"Generated", report.PhaseCheck, false, false},
+		{"Vet", report.PhaseCheck, true, true},
+		{"DarwinVet", report.PhaseCheck, true, true},
+		{"Darwin", report.PhaseCheck, true, true},
+		{"CohereCheck", report.PhaseTest, false, false},
+		{"Catalog", report.PhaseTest, true, false},
+		{"CatalogApply", report.PhaseTest, true, false},
+		{"ACheck", report.PhaseTest, false, false},
+		{"Workers", report.PhaseTest, false, false},
+		{"Mutants", report.PhaseTest, false, false},
+		{"AdmissionDelta", report.PhaseTest, false, false},
+		{"Adaptation", report.PhaseTest, false, false},
+		{"Tests", report.PhaseTest, false, false},
+	}
+	got := make([]declared, 0, len(project.Verify.Steps))
+	for _, step := range project.Verify.Steps {
+		got = append(got, declared{step.Name, step.Phase, step.Alongside, step.WritesOnlyItsScratch})
+	}
+	if !slices.Equal(got, want) {
+		test.Errorf("verify declares its steps as\n%v\nwant\n%v", got, want)
+	}
+}
