@@ -45,7 +45,8 @@ func wholeKeyTestSource(name string, marker string) string {
 // wholeKeyFiles are the files of a module of Go packages that import only the standard library and one another: lib at
 // the bottom, mid importing lib, top importing mid, solo importing nothing, runner importing os/exec, viarunner
 // importing runner, and two packages with no tests, compiler and other, which a compiler map can name. Each package
-// with tests has a test file; mid has a testdata file of its own; shared holds a file some reads line names.
+// with tests has a test file; lib has testdata files, one in a directory of its own, and mid one; shared holds a file
+// some reads line names.
 func wholeKeyFiles() map[string]string {
 	return map[string]string{
 		"go.mod":                      "module " + wholeKeyModule + "\n\ngo 1.21\n",
@@ -53,6 +54,8 @@ func wholeKeyFiles() map[string]string {
 		"shared/data.txt":             "shared data\n",
 		"lib/lib.go":                  wholeKeySource("lib", "original"),
 		"lib/lib_test.go":             wholeKeyTestSource("lib", "original"),
+		"lib/testdata/data.txt":       "lib's own data\n",
+		"lib/testdata/deep/data.txt":  "lib's deeper data\n",
 		"mid/mid.go":                  wholeKeySource("mid", "original", wholeKeyModule+"/lib"),
 		"mid/mid_test.go":             wholeKeyTestSource("mid", "original"),
 		"mid/testdata/data.txt":       "mid's own data\n",
@@ -258,9 +261,29 @@ func TestAUnitKeyMovesForExactlyThePackagesWhoseClosureHoldsAnEditedFile(test *t
 			[]string{"lib"},
 		},
 		{
-			"a file in the package's own testdata",
+			"a file in the testdata of a package another imports",
 			map[string]string{"mid/testdata/data.txt": "mid's own data, edited\n"},
-			[]string{"mid"},
+			[]string{"mid", "top"},
+		},
+		{
+			"a file in the testdata of the package every other imports",
+			map[string]string{"lib/testdata/data.txt": "lib's own data, edited\n"},
+			[]string{"lib", "mid", "top"},
+		},
+		{
+			"a file in a directory below the testdata of the package every other imports",
+			map[string]string{"lib/testdata/deep/data.txt": "lib's deeper data, edited\n"},
+			[]string{"lib", "mid", "top"},
+		},
+		{
+			"a script added beside the package every other imports",
+			map[string]string{"lib/fixture.sh": "echo fixture\n"},
+			[]string{"lib", "mid", "top"},
+		},
+		{
+			"a file added beside a package nothing imports",
+			map[string]string{"solo/notes.txt": "notes\n"},
+			[]string{"solo"},
 		},
 		{"a test file added to a package", map[string]string{
 			"solo/extra_test.go": "package solo\n\nimport \"testing\"\n\nfunc TestExtra(test *testing.T) {}\n",

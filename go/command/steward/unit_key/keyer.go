@@ -180,7 +180,11 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 		}
 		compilerFiles = append(compilerFiles, files...)
 	}
-	reads, readsError := keyer.readsOf(directory, compilerFiles)
+	closureFiles, closureFilesError := keyer.closureDirectoryFiles(held)
+	if closureFilesError != nil {
+		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, closureFilesError)
+	}
+	reads, readsError := keyer.readsOf(directory, compilerFiles, closureFiles)
 	if readsError != nil {
 		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, readsError)
 	}
