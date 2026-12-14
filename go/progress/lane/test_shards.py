@@ -243,7 +243,7 @@ class ShardTests(unittest.TestCase):
                     names_digest=shard_plan.names_digest([record]), baseline_diffs=[])
         return unit, record
 
-    def run_observed_unit(self, root, code, grep, limit=30.0):
+    def run_observed_unit(self, root, code, grep, limit=30.0, ended=None, cpu_seconds=1.0, quiet_seconds=0.0):
         unit, record = self.valid_observation()
         unit.update(tasks=[record['task']])
         if grep:
@@ -251,8 +251,9 @@ class ShardTests(unittest.TestCase):
         plan = dict(artifact='tree', units=[unit])
         clock = [100.0]
 
-        def execute(command, tree, log, env, seconds):
+        def execute(command, tree, log, env, seconds, budget, quiet):
             self.assertEqual(seconds, None if limit is None else limit - 0.5)
+            self.assertEqual((budget, quiet), (shard.CPU_FLOOR_SECONDS, shard.QUIET_SECONDS))
             clock[0] = 131.0
             log.write_text('  1 passing\n  0 failing\n  0 pending\n')
             if code != 124:
@@ -262,7 +263,9 @@ class ShardTests(unittest.TestCase):
                     worker = log.parent / 'worker'; worker.mkdir()
                     (worker / 'tasks.jsonl').write_text(json.dumps(dict(
                         task=record['task'], passes=[record], errors=[], passing=1)) + '\n')
-            return code
+            watch = dict(ended=ended or ('wall' if code == 124 else None), cpu_seconds=cpu_seconds,
+                         longest_quiet_seconds=quiet_seconds)
+            return code, watch
 
         with ExitStack() as patches:
             for probe in (patch.object(shard, 'check_unit_inputs', return_value=('tree', 'inputs')),
@@ -295,6 +298,80 @@ class ShardTests(unittest.TestCase):
                 self.assertEqual(result, 1)
                 self.assertEqual(report['status'], 'fail')
                 self.assertEqual(report['errors'], ['one timed out after 31.0 seconds, past its 30 second limit'])
+
+    def test_killed_by_cpu_budget_or_quiet_fails_naming_unit(self):
+        # A unit with no wall limit, as on a whole-suite run, still ends on the CPU it spends or on a quiet stretch, and
+        # its error names it and the bound. Mutant: either bound's kill read as upstream's own exit.
+        budget, quiet = shard.CPU_FLOOR_SECONDS, shard.QUIET_SECONDS
+        cases = (('cpu', budget + 1, 0.0,
+                  f'one spent {budget + 1:.1f} CPU seconds, past its {budget:g} CPU second budget'),
+                 ('quiet', 2.0, quiet + 1, f'one spent no CPU and wrote no output for {quiet + 1:.1f} seconds, '
+                                           f'past its {quiet:g} second quiet limit'))
+        for grep in (False, True):
+            for ended, cpu_seconds, quiet_seconds, error in cases:
+                with self.subTest(grep=grep, ended=ended), tempfile.TemporaryDirectory() as scratch:
+                    result, report = self.run_observed_unit(Path(scratch), 124, grep, limit=None, ended=ended,
+                                                            cpu_seconds=cpu_seconds, quiet_seconds=quiet_seconds)
+                    self.assertEqual(result, 1)
+                    self.assertEqual(report['errors'], [error])
+                    self.assertEqual(report['watch']['ended'], ended)
+
+    def test_cpu_budget_is_the_measured_seconds_times_the_margin_or_the_floor(self):
+        # Mutant: a fixed budget for every unit, or the floor ignored for a unit measured short or not at all.
+        heavy = shard.CPU_FLOOR_SECONDS / shard.CPU_MARGIN + 10
+        self.assertEqual(shard.cpu_budget(dict(measured_seconds=heavy)), shard.CPU_MARGIN * heavy)
+        self.assertEqual(shard.cpu_budget(dict(measured_seconds=1.0)), shard.CPU_FLOOR_SECONDS)
+        self.assertEqual(shard.cpu_budget(dict()), shard.CPU_FLOOR_SECONDS)
+
+    def test_execute_ends_a_spin_on_its_cpu_and_a_block_on_its_quiet(self):
+        # A spin spends CPU without end and is killed past its CPU budget; a block spends none and is killed past its
+        # quiet limit; neither has a wall limit. Mutants: the CPU never read, or the quiet stretch never measured.
+        spin = [sys.executable, '-I', '-c', 'while True:\n    pass']
+        block = [sys.executable, '-I', '-c', 'import time\ntime.sleep(600)']
+        for command, budget, quiet, ended in ((spin, 0.5, 600.0, 'cpu'), (block, 600.0, 1.0, 'quiet')):
+            with self.subTest(ended=ended), tempfile.TemporaryDirectory() as scratch:
+                code, watch = shard.execute(command, scratch, Path(scratch) / 'log', dict(os.environ), None, budget,
+                                            quiet)
+                self.assertEqual((code, watch['ended']), (124, ended))
+                if ended == 'cpu':
+                    self.assertGreater(watch['cpu_seconds'], budget)
+                else:
+                    self.assertGreater(watch['longest_quiet_seconds'], quiet)
+
+    # A child that counts to BUSY_CHILD_COUNT and prints the CPU seconds it spent, from its own rusage, and a parent
+    # that waits on it, as run-tasks.cjs waits on upstream's worker. The child's work is a count, never a span of wall,
+    # so a loaded box makes it slower but never smaller. J-7vgk3c3's box counted to 100,000,000 in 1.48 CPU seconds
+    # alone, so this count is about 3: past two of execute's one-second reads, long enough for a quiet limit of 1 s to
+    # end a group whose leader alone was read.
+    BUSY_CHILD_COUNT = 200_000_000
+    BUSY_CHILD = ('import resource\nfor _ in range({count}):\n    pass\n'
+                  'usage = resource.getrusage(resource.RUSAGE_SELF)\n'
+                  'print("child cpu", usage.ru_utime + usage.ru_stime, flush=True)')
+
+    def busy_parent(self):
+        child = self.BUSY_CHILD.format(count=self.BUSY_CHILD_COUNT)
+        return [sys.executable, '-I', '-c',
+                f'import subprocess, sys\nsys.exit(subprocess.run([sys.executable, "-I", "-c", {child!r}]).returncode)']
+
+    def test_execute_counts_a_busy_child_for_its_waiting_parent(self):
+        # The leader spends nothing while its child computes: the group's CPU is the child's, so it's never quiet, and
+        # the watch counts the CPU the child says it spent. Mutant: the leader's CPU alone read for the group.
+        with tempfile.TemporaryDirectory() as scratch:
+            log = Path(scratch) / 'log'
+            code, watch = shard.execute(self.busy_parent(), scratch, log, dict(os.environ), None, 600.0, 1.0)
+            said = log.read_text()
+        self.assertEqual((code, watch['ended']), (0, None), said)
+        child = float(said.split('child cpu ', 1)[1].split()[0])
+        self.assertGreaterEqual(watch['cpu_seconds'], 0.9 * child)
+
+    def test_execute_ends_a_waiting_parent_on_its_busy_childs_cpu(self):
+        # The same child's CPU, read while its leader waits, spends a budget smaller than its count costs. Mutant: the
+        # leader's CPU alone read for the group, which never spends it.
+        with tempfile.TemporaryDirectory() as scratch:
+            code, watch = shard.execute(self.busy_parent(), scratch, Path(scratch) / 'log', dict(os.environ), None,
+                                        0.5, 600.0)
+        self.assertEqual((code, watch['ended']), (124, 'cpu'))
+        self.assertGreater(watch['cpu_seconds'], 0.5)
 
     def test_shard_seconds_reads_unset_a_limit_and_zero(self):
         # Unset is SHARD_CONTRACT's 30 s for a unit run on its own; a TestShard_ test's limit is its own; and 0, which
