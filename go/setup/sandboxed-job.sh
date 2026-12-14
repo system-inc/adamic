@@ -434,17 +434,18 @@ sandboxed_npm() {
 # Before any wave, a find pass asks every product test whether its products are already in place for this tree: one go
 # test -json over all the packages listed in a round, each test under ADAMIC_BUILD_CACHE=find (go/compiler/build_cache's
 # findOnly), which keys its products as the test always does and finds them or fails, never building or writing
-# anything. The pass is the listing too: the product tests it ran are the package's. Only a test that passed is skipped,
-# so a miss, a panic, an assertion or anything else that isn't a pass settles for real, and so does every test that
-# waits, however far, on one that settles, since it reads what that one makes. A wait into a test that passed needs
-# nothing run. A warm settle with nothing moved used to run all 740 product tests to find each product already there
-# (232 s, J-7404rmh). The pass is trusted only whole: a package that didn't build, never ended, crashed, failed outside
+# anything. The pass is the listing too: the product tests it ran are the package's. Only a test that passed, logged
+# at least one find hit and no miss is skipped, so a miss, a panic, an assertion, a pass that found nothing through
+# build_cache (it built nothing there, or reached its products some other way) or anything else settles for real,
+# and so does every test that waits, however far, on one that settles, since it reads what that one makes. A wait into
+# a test that was found needs nothing run. A warm settle with nothing moved used to run all 740 product tests to find
+# each product already there (232 s, J-7404rmh). The pass is trusted only whole: a package that didn't build, never ended, crashed, failed outside
 # its product tests or left a test unended, or no events at all, and the settle runs every product test as it did
 # before the pass, saying why in one line, with each package listed by go test -list. A caller's ADAMIC_BUILD_CACHE
 # other than unset or empty (off, read) runs no pass, and a caller's find is refused, since it would reach the waves:
 # find is set on the pass's own go test alone, never exported, so no wave and no command after the settle carries it.
-# Each pass's events and its verdicts, a test a line (found, missing, failed or skipped), stay in the products'
-# directory beside the runs' output.
+# Each pass's events and its verdicts, a test a line (found, unproved, missing, failed or skipped), stay in the
+# products' directory beside the runs' output.
 sandboxed_products() {
 	[ $# -gt 0 ] || sandboxedJobFail "sandboxed_products names no package" || return 1
 	[ "${ADAMIC_BUILD_CACHE-}" != find ] ||
@@ -745,10 +746,12 @@ PYTHON
 
 # sandboxedJobFind <events> <path>...: sandboxed_products' find pass over the packages at <path>..., one go test -json
 # with ADAMIC_BUILD_CACHE=find on its own command line, its events at <events>, its standard error at <events>.stderr
-# and a verdict a product test at <events>.verdicts: found (it passed), missing (it failed saying
-# go/compiler/build_cache's FindMissingMarker), failed (it failed any other way) or skipped. It prints a `listed <path>
-# <test>` line for every product test each package ran and a `found <path> <test>` line for each that passed, and says
-# the counts on stderr. A pass it can't trust whole prints nothing, says why in one line and returns 1.
+# and a verdict a product test at <events>.verdicts: found (it passed, said go/compiler/build_cache's FindHitMarker at
+# least once and its FindMissingMarker never), unproved (it passed some other way: with no hit it found nothing through
+# build_cache, so its pass proves no product of its in place), missing (it failed saying FindMissingMarker), failed (it
+# failed any other way) or skipped. It prints a `listed <path> <test>` line for every product test each package ran and
+# a `found <path> <test>` line for each found, and says the counts on stderr. A pass it can't trust whole prints
+# nothing, says why in one line and returns 1.
 sandboxedJobFind() {
 	local events=$1 begun=$SECONDS package arguments=() answer
 	shift
@@ -763,9 +766,9 @@ import json, re, sys
 events, packages = sys.argv[1], sys.argv[2:]
 module = 'github.com/system-inc/adamic/'
 productTest = re.compile(r'^TestProduct_[A-Za-z0-9_]*$')
-marker = 'build_cache find: '
+marker, hitMarker = 'build_cache find: ', 'build_cache find hit: '
 packageOf = {module + package: package for package in packages}
-ended, crashed, built, marked, read = {}, {}, set(), set(), 0
+ended, crashed, built, marked, hits, read = {}, {}, set(), set(), {}, 0
 ran = {package: {} for package in packages}
 with open(events, errors='replace') as file:
     for line in file:
@@ -790,6 +793,8 @@ with open(events, errors='replace') as file:
                 crashed.setdefault(package, text.strip())
             if top and marker in text:
                 marked.add((package, top))
+            if top and hitMarker in text:
+                hits[(package, top)] = hits.get((package, top), 0) + 1
         elif not test:
             if action in ('pass', 'fail', 'skip'):
                 ended[package] = action
@@ -819,14 +824,17 @@ for package in packages:
             untrusted('./%s/ never ended %s' % (package, test))
     if ended[package] == 'fail' and 'fail' not in ran[package].values():
         untrusted('./%s/ failed outside its product tests' % package)
-counts = {'found': 0, 'missing': 0, 'failed': 0, 'skipped': 0}
+counts = {'found': 0, 'unproved': 0, 'missing': 0, 'failed': 0, 'skipped': 0}
 with open(events + '.verdicts', 'w') as verdicts:
     for package in packages:
         for test, outcome in sorted(ran[package].items()):
             print('listed %s %s' % (package, test))
-            if outcome == 'pass':
+            # Found only on a pass that found something and missed nothing: anything else settles for real.
+            if outcome == 'pass' and hits.get((package, test), 0) > 0 and (package, test) not in marked:
                 verdict = 'found'
                 print('found %s %s' % (package, test))
+            elif outcome == 'pass':
+                verdict = 'unproved'
             elif outcome == 'skip':
                 verdict = 'skipped'
             elif (package, test) in marked:
@@ -835,8 +843,8 @@ with open(events + '.verdicts', 'w') as verdicts:
                 verdict = 'failed'
             counts[verdict] += 1
             verdicts.write('%s %s %s\n' % (package, test, verdict))
-print('counted %d found, %d missing, %d failed otherwise, %d skipped' % (
-    counts['found'], counts['missing'], counts['failed'], counts['skipped']))
+print('counted %d found, %d missing, %d failed otherwise, %d skipped, %d passed with no hit' % (
+    counts['found'], counts['missing'], counts['failed'], counts['skipped'], counts['unproved']))
 PYTHON
 	) || answer="untrusted its events couldn't be read"
 	case "$answer" in

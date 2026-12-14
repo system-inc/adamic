@@ -2,6 +2,7 @@ package build_cache
 
 import (
 	"errors"
+	"fmt"
 	"maps"
 	"os"
 	"path/filepath"
@@ -17,11 +18,13 @@ import (
 // FindMissingMarker and saying what moved: a name key no product was built under, other declared files, the same files
 // holding other content, or a traced product's read sets valuing otherwise. It never builds, and it writes nothing:
 // over a build cache it can't write and an empty output directory, a hit, a miss and a BuiltAhead miss leave both
-// exactly as they were, though outside find mode the settled product's hit records its read set again.
+// exactly as they were, though outside find mode the settled product's hit records its read set again. Product logs
+// each hit as one line starting with FindHitMarker, naming the product and its name key.
 //
 // Mutants: any pointer taken for a hit, whatever its declared files hold here (red on the moved content and the other
 // declared files); the local road's build left in (red on the refused build); the hit's read set recorded again (red
-// on the output directory); the miss's marker dropped (red on every miss).
+// on the output directory); the miss's marker dropped (red on every miss); the hit's line dropped (red on Product's
+// hit).
 // Not parallel: newRig, and the cache's mode and the output directory are variables of the process (test.Setenv).
 func TestFindModeFindsWhatIsThereAndWritesNothing(test *testing.T) {
 	rig := newRig(test)
@@ -76,6 +79,15 @@ func TestFindModeFindsWhatIsThereAndWritesNothing(test *testing.T) {
 	if found, getError := Get(local, refuseBuild); getError != nil || found != built {
 		test.Fatalf("the local product was found at %q (%v), want %s", found, getError, built)
 	}
+	// Product says each hit, so the settle can tell a test that found its products from one that found nothing.
+	logged := &logRecorder{TB: test}
+	if found := Product(logged, local, refuseBuild); found != built {
+		test.Fatalf("Product found the local product at %q, want %s", found, built)
+	}
+	wantHit := FindHitMarker + "product local (name key " + NameKey(rig.root, local)[:12]
+	if len(logged.said) != 1 || !strings.HasPrefix(logged.said[0], wantHit) {
+		test.Errorf("Product's hit logged %q, want one line starting %q", logged.said, wantHit)
+	}
 	missing := func(inputs Inputs, moved string) {
 		test.Helper()
 		_, getError := Get(inputs, refuseBuild)
@@ -85,6 +97,9 @@ func TestFindModeFindsWhatIsThereAndWritesNothing(test *testing.T) {
 		if !strings.HasPrefix(getError.Error(), FindMissingMarker) || !strings.Contains(getError.Error(), moved) {
 			test.Errorf("%s's miss reads %q, want it to start %q and say %q", inputs.Name, getError, FindMissingMarker,
 				moved)
+		}
+		if strings.Contains(getError.Error(), FindHitMarker) {
+			test.Errorf("%s's miss says a hit: %q", inputs.Name, getError)
 		}
 	}
 	missing(Inputs{Name: "never", Files: []string{"source"}}, "no product here was built under this name key")
@@ -113,4 +128,14 @@ func TestFindModeFindsWhatIsThereAndWritesNothing(test *testing.T) {
 	if written := cacheListing(test, output); len(written) != 1 {
 		test.Errorf("find mode wrote into the output directory: %q", slices.Sorted(maps.Keys(written)))
 	}
+}
+
+// logRecorder is a testing.TB that keeps what Log said, and is the test it wraps for everything else.
+type logRecorder struct {
+	testing.TB
+	said []string
+}
+
+func (recorder *logRecorder) Log(arguments ...any) {
+	recorder.said = append(recorder.said, fmt.Sprint(arguments...))
 }

@@ -253,8 +253,14 @@ var ErrorNotBuilt = errors.New("not built")
 var ErrorNotFound = errors.New("not found")
 
 // FindMissingMarker starts every find mode miss, so the settle can count the misses among the tests that failed. The
-// settle's choice of what to run reads only whether a test passed, never this marker.
+// settle skips a test only when it passed, said FindHitMarker at least once and said this never.
 const FindMissingMarker = "build_cache find: "
+
+// FindHitMarker starts the line Product, LeanProduct and LeanProductOf log for each product find mode finds, naming it,
+// its name key and its key. A product test whose pass says none found nothing through build_cache, so its pass proves
+// no product of its in place, and the settle runs it for real. A lookup with no test to log to (Get, LeanGet,
+// BuiltAhead) says nothing, so a test that finds only through them settles too.
+const FindHitMarker = "build_cache find hit: "
 
 func product(test testing.TB, inputs Inputs, build func(directory string) error, lean *leanBuild) string {
 	test.Helper()
@@ -524,7 +530,7 @@ func findOnly(root string, inputs Inputs, nameKey string, started time.Time) (st
 		return "", "", productForError
 	}
 	if looked.directory != "" {
-		return holding(nameKey, looked.directory), record(inputs.Name, looked.key, "hit", started), nil
+		return holding(nameKey, looked.directory), findHit(inputs.Name, nameKey, looked.key, started), nil
 	}
 	var key string
 	var keyError error
@@ -533,7 +539,7 @@ func findOnly(root string, inputs Inputs, nameKey string, started time.Time) (st
 		return "", "", keyError
 	}
 	if product, ok := existingPlace(filepath.Join(cache, "local", key)); ok {
-		return holding(nameKey, product), record(inputs.Name, key, "hit", started), nil
+		return holding(nameKey, product), findHit(inputs.Name, nameKey, key, started), nil
 	}
 	moved := "no product here was built under this name key, so its name, a flag or a tool moved, or it never built"
 	prior, pointed := localInputs(cache, nameKey)
@@ -560,6 +566,13 @@ func findOnly(root string, inputs Inputs, nameKey string, started time.Time) (st
 		ErrorNotFound,
 		moved,
 	)
+}
+
+// findHit is a find mode hit's line, FindHitMarker and the product's name, name key and key, which Product logs; the
+// census line goes to $ADAMIC_BUILD_LOG as every hit's does (record).
+func findHit(name, nameKey, key string, started time.Time) string {
+	record(name, key, "hit", started)
+	return fmt.Sprintf("%sproduct %s (name key %s, key %s)", FindHitMarker, name, nameKey[:12], key[:min(12, len(key))])
 }
 
 // filesMoved is the files now declares that before didn't, and the ones before declared that now doesn't, each sorted.

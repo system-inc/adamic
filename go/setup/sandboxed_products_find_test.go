@@ -15,24 +15,27 @@ import (
 // every product test of the packages under ADAMIC_BUILD_CACHE=find, and a test whose products are all in place passes
 // there and never runs again. A warm settle with nothing moved ran all 740 product tests to find each product already
 // there (232 s, J-7404rmh). The test sources the script in a temporary tree beside a stand-in go that answers the find
-// pass with JSON events from a fixture, each test passing, missing (its output carries build_cache's miss marker) or
-// failing another way, lists from the same fixture, and writes down each wave's run with the ADAMIC_BUILD_CACHE it
-// saw. app is named, compiler-dependencies.json lists lib under it, app's TestProduct_App waits on lib's
-// TestProduct_Lib, and TestProduct_AppLate waits on TestProduct_App.
+// pass with JSON events from a fixture, each test passing with a find hit logged (build_cache's hit marker), passing
+// with none, passing with a miss logged, missing (its output carries build_cache's miss marker) or failing another
+// way, lists from the same fixture, and writes down each wave's run with the ADAMIC_BUILD_CACHE it saw. app is named,
+// compiler-dependencies.json lists lib under it, app's TestProduct_App waits on lib's TestProduct_Lib, and
+// TestProduct_AppLate waits on TestProduct_App.
 //
-// Held: a test the pass passed never runs; a miss runs, and so does any other failure (fail closed); a test that waits,
+// Held: a test the pass passed with a hit and no miss never runs; a miss runs, and so does any other failure, a pass
+// with no hit and a pass that logged a miss (fail closed); a test that waits,
 // however far, on one that runs runs too, while a wait on a passed test needs nothing run; a pass with no events or a
 // build failure settles everything, saying so; a caller's ADAMIC_BUILD_CACHE other than unset runs no pass, and a
 // caller's find is refused before anything runs; and find reaches the pass's own go test alone, never a wave's or the
 // caller's shell after the settle.
 //
-// Mutants: every listed test taken for found (the reader's `if outcome == 'pass':` made `if True:`, red on the miss);
-// a test that failed without the marker taken for found (`if outcome == 'pass':` made
-// `if outcome == 'pass' or (package, test) not in marked:`, red on the other failure); the closure over waits dropped
-// (its `if needs[test] & settling:` made `if False:`, red on the miss and the other failure: app's later tests never
-// run); find exported in the settle's own shell (`export ADAMIC_BUILD_CACHE=find` before the pass, red on every case
-// that settles: the waves refuse it, and the shell after holds it). The pass's own `ADAMIC_BUILD_CACHE=find go test`
-// runs in a command substitution, a subshell, so even an export there would end with it.
+// Mutants: every listed test taken for found (the reader's found test made `if True:`, red on the miss); a test that
+// failed without the marker taken for found (the found test made true for any `outcome == 'fail'` without the marker,
+// red on the other failure); the closure over waits dropped (its `if needs[test] & settling:` made `if False:`, red on
+// the miss and the other failure: app's later tests never run); find exported in the settle's own shell
+// (`export ADAMIC_BUILD_CACHE=find` before the pass, red on every case that settles: the waves refuse it, and the shell
+// after holds it); a pass with no hit taken for found (the found test's `hits.get((package, test), 0) > 0 and ` taken
+// out, red on the pass with no hit). The pass's own `ADAMIC_BUILD_CACHE=find go test` runs in a command substitution, a
+// subshell, so even an export there would end with it.
 func TestSandboxedProductsSettlesOnlyWhatTheFindPassDidntPass(test *testing.T) {
 	test.Parallel()
 	script, absolutePathError := filepath.Abs("sandboxed-job.sh")
@@ -98,6 +101,25 @@ func TestSandboxedProductsSettlesOnlyWhatTheFindPassDidntPass(test *testing.T) {
 			name:     "a wait on a found test needs nothing run",
 			outcomes: map[string]string{"TestProduct_AppLate": "missing"},
 			runs:     []string{"app ^(TestProduct_AppLate)$ unset"},
+			settled:  true,
+			said:     []string{"products settled for 2 packages in 1 waves, 1 product tests, 3 found in place"},
+			passed:   true,
+		},
+		{
+			name:     "a pass with no hit runs",
+			outcomes: map[string]string{"TestProduct_LibToo": "nohit"},
+			runs:     []string{"lib ^(TestProduct_LibToo)$ unset"},
+			settled:  true,
+			said: []string{
+				"3 found, 0 missing, 0 failed otherwise, 0 skipped, 1 passed with no hit",
+				"products settled for 2 packages in 1 waves, 1 product tests, 3 found in place",
+			},
+			passed: true,
+		},
+		{
+			name:     "a pass that logged a miss runs",
+			outcomes: map[string]string{"TestProduct_LibToo": "passmissed"},
+			runs:     []string{"lib ^(TestProduct_LibToo)$ unset"},
 			settled:  true,
 			said:     []string{"products settled for 2 packages in 1 waves, 1 product tests, 3 found in place"},
 			passed:   true,
@@ -231,7 +253,15 @@ if [ "$ADAMIC_BUILD_CACHE" = find ]; then
 				printf '{"Action":"fail","Package":"%s/%s","Test":"%s"}\n' "$module" "$package" "$name"
 				ended=fail
 				;;
-			*) printf '{"Action":"pass","Package":"%s/%s","Test":"%s"}\n' "$module" "$package" "$name" ;;
+			nohit) printf '{"Action":"pass","Package":"%s/%s","Test":"%s"}\n' "$module" "$package" "$name" ;;
+			passmissed)
+				printf '{"Action":"output","Package":"%s/%s","Test":"%s","Output":"    product.go:1: build_cache find: product x is not found\\n"}\n' "$module" "$package" "$name"
+				printf '{"Action":"pass","Package":"%s/%s","Test":"%s"}\n' "$module" "$package" "$name"
+				;;
+			*)
+				printf '{"Action":"output","Package":"%s/%s","Test":"%s","Output":"    product.go:1: build_cache find hit: product x\\n"}\n' "$module" "$package" "$name"
+				printf '{"Action":"pass","Package":"%s/%s","Test":"%s"}\n' "$module" "$package" "$name"
+				;;
 			esac
 		done < "$GO_FIXTURE"
 		printf '{"Action":"%s","Package":"%s/%s"}\n' "$ended" "$module" "$package"
