@@ -340,6 +340,7 @@ func TestUpgradeStillUpgradesAnAdamicAReleaseInstalled(test *testing.T) {
 // them, and nothing that only reads like one.
 func TestInstalledByNpmReadsANodeModulesDirectory(test *testing.T) {
 	test.Parallel()
+	// Not a machine path: each is a path's text, read by installedByNpm alone, and none is opened.
 	for executable, want := range map[string]bool{
 		"/usr/local/lib/node_modules/@system-inc/adamic-linux-x64/bin/adamic":                                 true,
 		"/project/node_modules/.pnpm/@system-inc+adamic-darwin-arm64@0.7.4370/node_modules/@system-inc/a/bin": true,

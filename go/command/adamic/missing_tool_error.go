@@ -80,7 +80,7 @@ func missingTool(options native_runtime.Options, search toolSearch) error {
 	if !native_runtime.ShippedRelease(options) || search.darwin {
 		return nil
 	}
-	// clang finds ld.lld beside itself, then on PATH. Beside it is read through the link too, since a distribution's
+	// clang finds ld.lld beside itself, then on `PATH`. Beside it is read through the link too, since a distribution's
 	// /usr/bin/clang is a link into the directory its own lld sits in.
 	besides := []string{filepath.Join(filepath.Dir(compiler), "ld.lld")}
 	if resolved, resolveError := filepath.EvalSymlinks(compiler); resolveError == nil {

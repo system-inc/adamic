@@ -15,7 +15,7 @@ var releaseTestSeed = releaseSeed{commit: "c34bd30b4642d0e64c9934465ddd18935b1d7
 
 // The counter starts after its seed's commit at its seed's number and adds one for each first-parent commit after it:
 // at the seed itself the number is 4364, seven merges later 4371. Asked again at the same commit it answers the same,
-// and the next merge's number is one higher, so two merges never share a version. Mutant: the count taken over HEAD's
+// and the next merge's number is one higher, so two merges never share a version. Mutant: the count taken over `HEAD`'s
 // whole first-parent history rather than after the seed (red: the fake git is asked for a count it doesn't answer).
 func TestReleaseNumberIsTheSeedPlusTheMergesAfterIt(test *testing.T) {
 	test.Parallel()
@@ -28,7 +28,11 @@ func TestReleaseNumberIsTheSeedPlusTheMergesAfterIt(test *testing.T) {
 		{"7\n", 4371},
 		{"8\n", 4372},
 	} {
-		git := releaseGit(test, releaseLine{shallow: "false\n", firstParents: releaseFirstParents(), count: example.merges})
+		git := releaseGit(test, releaseLine{
+			shallow:      "false\n",
+			firstParents: releaseFirstParents(),
+			count:        example.merges,
+		})
 		first, firstError := releaseNumber(git, releaseTestSeed)
 		again, againError := releaseNumber(git, releaseTestSeed)
 		if firstError != nil || againError != nil {
@@ -39,15 +43,16 @@ func TestReleaseNumberIsTheSeedPlusTheMergesAfterIt(test *testing.T) {
 				strings.TrimSpace(example.merges), first, again, example.want)
 		}
 		if earlier, taken := numbered[first]; taken {
-			test.Errorf("%s merges and %s merges share the number %d", earlier, strings.TrimSpace(example.merges), first)
+			test.Errorf("%s merges and %s merges share the number %d", earlier, strings.TrimSpace(example.merges),
+				first)
 		}
 		numbered[first] = strings.TrimSpace(example.merges)
 	}
 }
 
-// The counter refuses what would count wrong: a shallow checkout, whose count is short; a HEAD whose first-parent line
-// never passes the seed, whose count would be another line's; a count that isn't a number; and a git that exits other
-// than 0. Mutant: the seed's place on the line never checked (red: a line without it is numbered).
+// The counter refuses what would count wrong: a shallow checkout, whose count is short; a `HEAD` whose first-parent
+// line never passes the seed, whose count would be another line's; a count that isn't a number; and a git that exits
+// other than 0. Mutant: the seed's place on the line never checked (red: a line without it is numbered).
 func TestReleaseNumberRefusesWhatWouldCountWrong(test *testing.T) {
 	test.Parallel()
 	for _, example := range []struct {
@@ -101,7 +106,8 @@ func TestReleaseDeclarationNamesBuildScriptsBinaries(test *testing.T) {
 	if declaration.Build.Toolchain != "go1.27.1" {
 		test.Errorf("the build's toolchain is %q, want go.mod's go1.27.1", declaration.Build.Toolchain)
 	}
-	var binaries, packages []string
+	var binaries []string
+	var packages []string
 	for _, target := range declaration.Build.Targets {
 		binaries = append(binaries, declaration.Build.BinaryName(target))
 		packages = append(packages, declaration.Npm.PackageName(target))
@@ -140,8 +146,8 @@ func TestReleaseDeclarationNeedsTheSeries(test *testing.T) {
 }
 
 // The tree's own build.sh builds exactly the release's targets, and its series file names the series 0.7 and the seed,
-// the merge of #325 at 4364, so the binaries the workflow builds are the ones the packages are made from. Mutant: a target added to
-// build.sh's loop alone (red: the script builds what the declaration doesn't name).
+// the merge of #325 at 4364, so the binaries the workflow builds are the ones the packages are made from. Mutant: a
+// target added to build.sh's loop alone (red: the script builds what the declaration doesn't name).
 func TestBuildScriptBuildsTheReleasesTargets(test *testing.T) {
 	test.Parallel()
 	// Reads: go/release/build.sh
@@ -214,7 +220,7 @@ func TestNpmTarballNameIsNpmPacks(test *testing.T) {
 	}
 }
 
-// releaseLine is what a stand-in git answers about a checkout's history: whether it is shallow, HEAD's first-parent
+// releaseLine is what a stand-in git answers about a checkout's history: whether it is shallow, `HEAD`'s first-parent
 // commits, a line each, and how many there are after the seed, or the exit code that count fails with.
 type releaseLine struct {
 	shallow      string

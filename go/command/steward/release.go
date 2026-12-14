@@ -24,6 +24,12 @@ import (
 // them. The GitHub release sits between the two stages, made by the workflow, so the order is Release's contract: a
 // draft, its assets read back from their public addresses, latest, and npm only then.
 
+// releaseSeriesPath holds the series every version starts with, 0.7, and the release counter's seed.
+const releaseSeriesPath = "go/release/series"
+
+// releaseScriptPath is the one recipe that builds a release's binaries, which the workflow runs.
+const releaseScriptPath = "go/release/build.sh"
+
 // releaseSeed is where the release counter starts, as go/release/series names it beside the series: a commit on main's
 // first-parent line, and the number a release of that commit would take. main's ruleset admits a commit only through
 // the merge queue, so every first-parent commit after the seed is one merge, and a release's number is the seed's plus
@@ -35,10 +41,10 @@ type releaseSeed struct {
 	number uint64
 }
 
-// releaseNumber is the number a release of the checkout's HEAD takes: the seed's number plus the first-parent commits
-// of HEAD after the seed's commit, read from git alone, so a run again at the same commit gets the same number, two
+// releaseNumber is the number a release of the checkout's `HEAD` takes: the seed's number plus the first-parent commits
+// of `HEAD` after the seed's commit, read from git alone, so a run again at the same commit gets the same number, two
 // merges never share one, and it only goes forward, since main is never rewritten. It refuses a shallow checkout, whose
-// count would be short, and a HEAD whose first-parent history doesn't pass through the seed, whose count would be of
+// count would be short, and a `HEAD` whose first-parent history doesn't pass through the seed, whose count would be of
 // another line.
 func releaseNumber(git release.Git, seed releaseSeed) (uint64, error) {
 	shallow, shallowError := releaseGitOutput(git, "rev-parse", "--is-shallow-repository")
@@ -116,12 +122,6 @@ func releaseGitOutput(git release.Git, arguments ...string) (string, error) {
 	return answer.Output, nil
 }
 
-// releaseSeriesPath holds the series every version starts with, 0.7, and the release counter's seed.
-const releaseSeriesPath = "go/release/series"
-
-// releaseScriptPath is the one recipe that builds a release's binaries, which the workflow runs.
-const releaseScriptPath = "go/release/build.sh"
-
 // releaseTargets are the platforms a release ships, build.sh's three: Adamic builds native code on these and no others
 // (go/compiler/toolchain's triples, darwin/amd64 aside, which no release has proven).
 var releaseTargets = []release.Target{
@@ -135,9 +135,10 @@ var releaseTargets = []release.Target{
 var releaseLegalFiles = []string{"LICENSE-APACHE", "LICENSE-MIT", "THIRD_PARTY_NOTICES.md"}
 
 // releaseDeclarationAt is Adamic's release as the tree at root declares it, with the counter's seed: the series
-// go/release/series names, numbered by the counter the runner reads from the seed beside it (releaseNumber); what ships, the adamic command with build.sh, the series and the
-// cohere submodule it builds through; build.sh's binaries by the names it writes, under dist/binaries, built with
-// go.mod's toolchain; the npm packages, staged under dist/npm; and the GitHub repository the release tags are read from.
+// go/release/series names, numbered by the counter the runner reads from the seed beside it (releaseNumber); what
+// ships, the adamic command with build.sh, the series and the cohere submodule it builds through; build.sh's binaries
+// by the names it writes, under dist/binaries, built with go.mod's toolchain; the npm packages, staged under dist/npm;
+// and the GitHub repository the release tags are read from.
 // It is read when a release command runs, so a tree without a series file fails only that command.
 func releaseDeclarationAt(root string) (release.Declaration, releaseSeed, error) {
 	content, readError := os.ReadFile(filepath.Join(root, filepath.FromSlash(releaseSeriesPath)))
@@ -184,13 +185,14 @@ func releaseDeclarationAt(root string) (release.Declaration, releaseSeed, error)
 			Scope:              "@system-inc",
 			Name:               "adamic",
 			DispatcherUnscoped: true,
-			Description:        "The Adamic compiler: TypeScript whose types are proven, compiled native through C and clang, with no garbage collector.",
-			License:            "MIT OR Apache-2.0",
-			Author:             "System, Inc.",
-			Repository:         "git+https://github.com/system-inc/adamic.git",
-			OverrideVariable:   "ADAMIC_BINARY",
-			Files:              releaseLegalFiles,
-			Output:             "dist/npm",
+			Description: "The Adamic compiler: TypeScript whose types are proven, compiled native through C and " +
+				"clang, with no garbage collector.",
+			License:          "MIT OR Apache-2.0",
+			Author:           "System, Inc.",
+			Repository:       "git+https://github.com/system-inc/adamic.git",
+			OverrideVariable: "ADAMIC_BINARY",
+			Files:            releaseLegalFiles,
+			Output:           "dist/npm",
 		},
 		Page: &release.Page{Repository: "system-inc/adamic"},
 	}, seed, nil
@@ -216,7 +218,7 @@ type releaseRun struct {
 
 // releaseCommand is `steward release --version <version> [--stage package|npm]`, Adamic's release composed of the
 // library's steps rather than its whole Command, since build.sh builds the binaries and the GitHub release comes
-// between the packages and npm. Version holds the version to the one the counter names at HEAD, besides the library's
+// between the packages and npm. Version holds the version to the one the counter names at `HEAD`, besides the library's
 // own checks; Changed refuses a release of nothing; Packages reads build.sh's binaries under dist/binaries, held to
 // their SHA256SUMS, and at the package stage stages and packs the npm packages, or at the npm stage finds the ones
 // package packed and holds them to the same sums; Npm publishes them at the npm stage alone.
@@ -379,7 +381,8 @@ func builtByScript(
 		})
 	}
 	host := release.Target{OperatingSystem: runtime.GOOS, Architecture: runtime.GOARCH}
-	if slices.ContainsFunc(build.Targets, func(target release.Target) bool { return target.String() == host.String() }) {
+	isHost := func(target release.Target) bool { return target.String() == host.String() }
+	if slices.ContainsFunc(build.Targets, isHost) {
 		if versionError := checkVersionLine(stepContext, build, host, version, commit); versionError != nil {
 			return release.Built{}, versionError
 		}
@@ -454,8 +457,9 @@ func stagedPackages(
 	packages.Dispatcher = locate(npm.DispatcherName(), npm.Output+"/"+npm.Name)
 	if len(missing) > 0 {
 		return release.Packages{}, stepContext.Fail(report.Failure{
-			Message: "the package stage's tarballs aren't all in " + npm.Output + ", so there is nothing whole to publish",
-			Lines:   report.FailureLines(missing),
+			Message: "the package stage's tarballs aren't all in " + npm.Output +
+				", so there is nothing whole to publish",
+			Lines: report.FailureLines(missing),
 		})
 	}
 	differing, checkError := release.CheckPackages(stepContext.WorkingDirectory, npm, build, built, packages)
@@ -464,8 +468,9 @@ func stagedPackages(
 	}
 	if len(differing) > 0 {
 		return release.Packages{}, stepContext.Fail(report.Failure{
-			Message: "the staged packages aren't build.sh's binaries, so npm would ship other bytes than the release names",
-			Lines:   report.FailureLines(differing),
+			Message: "the staged packages aren't build.sh's binaries, so npm would ship other bytes than the release " +
+				"names",
+			Lines: report.FailureLines(differing),
 		})
 	}
 	return packages, nil
@@ -478,10 +483,10 @@ func npmTarballName(name string, version string) string {
 	return strings.ReplaceAll(strings.TrimPrefix(name, "@"), "/", "-") + "-" + version + ".tgz"
 }
 
-// releasePlanCommand is `steward release-plan`: the version a release of HEAD would publish and whether it should,
+// releasePlanCommand is `steward release-plan`: the version a release of `HEAD` would publish and whether it should,
 // asked by the workflow before anything builds, since publishing can't be taken back. It prints the library's plan,
 // `version=<version>` and `release=true` or `release=false`, after saying on standard error what it compared, with the
-// number the merge counter names at HEAD (releaseNumber). It exits 0 with an answer, 1 when it can't answer, since a
+// number the merge counter names at `HEAD` (releaseNumber). It exits 0 with an answer, 1 when it can't answer, since a
 // plan that can't answer must never read as nothing to release, and 2 for arguments, which it takes none of.
 const releasePlanCommand = "release-plan"
 

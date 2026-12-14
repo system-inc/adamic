@@ -1,7 +1,7 @@
 # Missing-tool mutants
 
 A native build asks for every tool it runs before it compiles, and names a missing one with how to install it, exit 1,
-where the lookup's own error said only what failed (tools.go, #ysw65t2): clang, the archiver, and lld on a Linux build
+where the lookup's own error said only what failed (missing_tool_error.go, #ysw65t2): clang, the archiver, and lld on a Linux build
 that links with it.
 
 | Mutant              | Edit                                                                               | Patch                                                               | Red                                           | Run                                                                                                                              |

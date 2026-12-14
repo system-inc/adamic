@@ -13,7 +13,7 @@ import (
 
 // A native build names the first tool it can't find and how to install it, where the lookup's own error named only
 // what failed: clang, with the Command Line Tools on macOS and the clang package on Linux; the archiver; and lld, on a
-// Linux build that links with it alone, found beside clang or on PATH. A machine with every tool, a macOS build, a
+// Linux build that links with it alone, found beside clang or on `PATH`. A machine with every tool, a macOS build, a
 // counted or sanitized build (which links with the system's ld) and a wasm32-wasi build ask for nothing more. In a
 // sandbox the lookup's own error, which names ADAMIC_TOOLS, stands. Mutant: the lld lookup dropped (red: a Linux build
 // without lld is let through to clang).
@@ -79,7 +79,12 @@ func TestABuildNamesTheToolItCantFind(test *testing.T) {
 			},
 			nil,
 		},
-		{"no lld on macOS", shipped, toolSearch{lookup: withCompiler("ar"), executable: nothingBeside, darwin: true}, nil},
+		{
+			"no lld on macOS",
+			shipped,
+			toolSearch{lookup: withCompiler("ar"), executable: nothingBeside, darwin: true},
+			nil,
+		},
 		{
 			"no lld for a counted build",
 			native_runtime.Options{Release: true, Count: true},
@@ -118,10 +123,10 @@ func TestABuildNamesTheToolItCantFind(test *testing.T) {
 	}
 }
 
-// adamic build on a machine whose PATH holds no tool exits 1 before it compiles anything, never reaching the native
-// build. The program compiles with that PATH, the control, so the exit is the tools' and nothing else's. Not
-// parallel: it empties the process's PATH and ADAMIC_TOOLS. Mutant: the check's call dropped from the build command
-// (red: the build reaches the stand-in native build).
+// adamic build on a machine whose `PATH` holds no tool exits 1 before it compiles anything, never reaching the native
+// build. The program compiles with that `PATH`, the control, so the exit is the tools' and nothing else's. Mutant:
+// the check's call dropped from the build command (red: the build reaches the stand-in native build).
+// Not parallel: it empties the process's `PATH`, ADAMIC_TOOLS and ADAMIC_SANDBOX, which every test shares.
 func TestBuildWithNoClangExitsOneBeforeCompiling(test *testing.T) {
 	test.Setenv("PATH", test.TempDir())
 	test.Setenv("ADAMIC_TOOLS", "")
