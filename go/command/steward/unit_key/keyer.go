@@ -1,0 +1,224 @@
+package unit_key
+
+import (
+	"encoding/json"
+	"fmt"
+	"maps"
+	"os"
+	"path"
+	"slices"
+	"strings"
+	"sync"
+
+	"github.com/system-inc/adamic/go/internal/compiler_census"
+	"github.com/system-inc/adamic/go/internal/reads_lines"
+)
+
+// Policy is the gate's policy files, each as the base holds it and as the candidate holds it. A unit's reads and its
+// compilers are the union of the two: a candidate's lines only add, so a change can declare a read of its own and never
+// hide one the base declared. A file that is empty or nil declares nothing.
+type Policy struct {
+	BaseExecutors        []byte
+	CandidateExecutors   []byte
+	BaseCompilerMap      []byte
+	CandidateCompilerMap []byte
+}
+
+// A Keyer keys the units of one judged tree. Open reads what every unit shares once, the index and the whole listing of
+// the tree's packages, and each package's closure is read the first time it is asked and kept. It is safe for
+// concurrent use.
+type Keyer struct {
+	tree      *Tree
+	listing   *listing
+	executors []executorsSource
+	compilers map[string][]string
+
+	mutex    sync.Mutex
+	closures map[string]*packageClosure
+	owned    map[string][]string
+}
+
+// An executorsSource is one executors.txt's reads lines by package directory.
+type executorsSource struct {
+	entries map[string]readsEntry
+}
+
+// Open reads the tree at root: its index (OpenTree), the listing go gives of every package a test binary links, and the
+// policy's reads lines and compiler maps. It refuses a tree that isn't its commit, a policy file that doesn't read, and
+// a listing go can't give.
+func Open(root string, run Runner, policy Policy) (*Keyer, error) {
+	tree, treeError := OpenTree(root, run)
+	if treeError != nil {
+		return nil, treeError
+	}
+	held, listingError := readListing(tree.Root(), run)
+	if listingError != nil {
+		return nil, listingError
+	}
+	keyer := &Keyer{tree: tree, listing: held, compilers: map[string][]string{}, closures: map[string]*packageClosure{}}
+	for _, source := range []struct {
+		name    string
+		content []byte
+	}{
+		{"the base's " + reads_lines.ExecutorsPath, policy.BaseExecutors},
+		{"the candidate's " + reads_lines.ExecutorsPath, policy.CandidateExecutors},
+	} {
+		entries, entriesError := readsEntries(source.name, source.content)
+		if entriesError != nil {
+			return nil, entriesError
+		}
+		keyer.executors = append(keyer.executors, executorsSource{entries: entries})
+	}
+	for _, source := range []struct {
+		name    string
+		content []byte
+	}{
+		{"the base's " + compiler_census.MapPath, policy.BaseCompilerMap},
+		{"the candidate's " + compiler_census.MapPath, policy.CandidateCompilerMap},
+	} {
+		if len(source.content) == 0 {
+			continue
+		}
+		var compilerMap compiler_census.CompilerMap
+		if decodeError := json.Unmarshal(source.content, &compilerMap); decodeError != nil {
+			return nil, fmt.Errorf("%s isn't the compiler map's JSON: %w", source.name, decodeError)
+		}
+		for directory, dependencies := range compilerMap.Packages {
+			keyer.compilers[directory] = append(keyer.compilers[directory], dependencies...)
+		}
+	}
+	return keyer, nil
+}
+
+// Tree is the tree the keyer keys.
+func (keyer *Keyer) Tree() *Tree {
+	return keyer.tree
+}
+
+// Module is the import path of the tree's module.
+func (keyer *Keyer) Module() string {
+	return keyer.listing.module
+}
+
+// Packages are the import paths of the tree's own packages that have tests, sorted: each has a unit.
+func (keyer *Keyer) Packages() []string {
+	var packages []string
+	for _, listed := range keyer.listing.ordered {
+		inModule := listed.ImportPath == keyer.listing.module ||
+			strings.HasPrefix(listed.ImportPath, keyer.listing.module+"/")
+		plain := listed.ForTest == "" &&
+			!strings.ContainsAny(listed.ImportPath, " ") &&
+			!strings.HasSuffix(listed.ImportPath, ".test")
+		if inModule && plain && len(listed.TestGoFiles)+len(listed.XTestGoFiles) > 0 {
+			packages = append(packages, listed.ImportPath)
+		}
+	}
+	slices.Sort(packages)
+	return slices.Compact(packages)
+}
+
+// compilerPackages are the import paths of the compilers a package's tests depend on, the base's and the candidate's
+// declarations together, sorted and each once.
+func (keyer *Keyer) compilerPackages(directory string) []string {
+	var packages []string
+	for _, dependency := range keyer.compilers[directory] {
+		packages = append(packages, keyer.listing.module+"/"+dependency)
+	}
+	slices.Sort(packages)
+	return slices.Compact(packages)
+}
+
+// directoryOf is a package's directory from the root, "." for the root package.
+func (keyer *Keyer) directoryOf(importPath string) (string, error) {
+	switch {
+	case importPath == keyer.listing.module:
+		return ".", nil
+	case strings.HasPrefix(importPath, keyer.listing.module+"/"):
+		return strings.TrimPrefix(importPath, keyer.listing.module+"/"), nil
+	}
+	return "", fmt.Errorf("%s isn't a package of the tree's module %s", importPath, keyer.listing.module)
+}
+
+// A Unit is one package's selected tests and the environment they run in.
+type Unit struct {
+	Package     string
+	Select      Select
+	Environment map[string]string
+}
+
+// Shared is what the units of one judged tree key the same: the floor, the tools, the gate's inputs at the base and
+// what the gate's declaration lets a launcher run.
+type Shared struct {
+	Floor      Floor
+	Tools      map[string]string
+	GateInputs string
+	LaunchRuns []string
+}
+
+// A Result is a unit's parts and its key, and the reasons the floor keyed it on the whole tree, none when it didn't.
+type Result struct {
+	Parts Parts
+	Key   string
+	Wide  []string
+}
+
+// Key is a unit's parts and key in the judged tree.
+func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
+	directory, directoryError := keyer.directoryOf(unit.Package)
+	if directoryError != nil {
+		return Result{}, directoryError
+	}
+	held, closureError := keyer.closureOf(unit.Package)
+	if closureError != nil {
+		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, closureError)
+	}
+	var compilerFiles []string
+	for _, compiler := range keyer.compilerPackages(directory) {
+		files, filesError := keyer.checkoutFiles(compiler)
+		if filesError != nil {
+			return Result{}, fmt.Errorf("unit %s, its compiler %s: %w", unit.Package, compiler, filesError)
+		}
+		compilerFiles = append(compilerFiles, files...)
+	}
+	reads, readsError := keyer.readsOf(directory, compilerFiles)
+	if readsError != nil {
+		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, readsError)
+	}
+	wide, wideError := keyer.wideSites(shared.Floor, held.packages)
+	if wideError != nil {
+		return Result{}, wideError
+	}
+	environment, environmentError := Environment(unit.Environment, os.ReadFile)
+	if environmentError != nil {
+		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, environmentError)
+	}
+	parts := Parts{
+		Kind:        "test",
+		Package:     unit.Package,
+		Select:      unit.Select,
+		Floor:       shared.Floor,
+		Closure:     held.key,
+		Reads:       reads,
+		Tools:       maps.Clone(shared.Tools),
+		Environment: environment,
+		GateInputs:  shared.GateInputs,
+		LaunchRuns:  slices.Clone(shared.LaunchRuns),
+	}
+	if len(wide) > 0 {
+		parts.WholeTree = keyer.tree.Object()
+	}
+	key, keyError := parts.Key()
+	if keyError != nil {
+		return Result{}, keyError
+	}
+	return Result{Parts: parts, Key: key, Wide: wide}, nil
+}
+
+// PackageDirectory is the directory of an import path of the tree's module, for a caller that names units by directory.
+func (keyer *Keyer) PackageDirectory(importPath string) (string, error) {
+	directory, directoryError := keyer.directoryOf(importPath)
+	if directoryError != nil {
+		return "", directoryError
+	}
+	return path.Clean(directory), nil
+}
