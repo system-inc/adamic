@@ -15,11 +15,11 @@ import (
 
 // ADAMIC_BUILD_CACHE=find finds each product where this machine would have it, settled by its read sets or built for
 // this machine alone, and fails a product it doesn't find with ErrorNotFound, its message starting with
-// FindMissingMarker and saying what moved: a name key no product was built under, other declared files, the same files
-// holding other content, or a traced product's read sets valuing otherwise. It never builds, and it writes nothing:
-// over a build cache it can't write and an empty output directory, a hit, a miss and a BuiltAhead miss leave both
-// exactly as they were, though outside find mode the settled product's hit records its read set again. Product logs
-// each hit as one line starting with FindHitMarker, naming the product and its name key.
+// location.FindMissingMarker and saying what moved: a name key no product was built under, other declared files, the
+// same files holding other content, or a traced product's read sets valuing otherwise. It never builds, and it writes
+// nothing: over a build cache it can't write and an empty output directory, a hit, a miss and a BuiltAhead miss leave
+// both exactly as they were, though outside find mode the settled product's hit records its read set again. Product
+// logs each hit as one line starting with location.FindHitMarker, naming the product and its name key.
 //
 // Mutants: any pointer taken for a hit, whatever its declared files hold here (red on the moved content and the other
 // declared files); the local road's build left in (red on the refused build); the hit's read set recorded again (red
@@ -84,7 +84,7 @@ func TestFindModeFindsWhatIsThereAndWritesNothing(test *testing.T) {
 	if found := Product(logged, local, refuseBuild); found != built {
 		test.Fatalf("Product found the local product at %q, want %s", found, built)
 	}
-	wantHit := FindHitMarker + "product local (name key " + NameKey(rig.root, local)[:12]
+	wantHit := location.FindHitMarker + "product local (name key " + NameKey(rig.root, local)[:12]
 	if len(logged.said) != 1 || !strings.HasPrefix(logged.said[0], wantHit) {
 		test.Errorf("Product's hit logged %q, want one line starting %q", logged.said, wantHit)
 	}
@@ -94,11 +94,17 @@ func TestFindModeFindsWhatIsThereAndWritesNothing(test *testing.T) {
 		if !errors.Is(getError, ErrorNotFound) {
 			test.Fatalf("%s: want ErrorNotFound, got %v", inputs.Name, getError)
 		}
-		if !strings.HasPrefix(getError.Error(), FindMissingMarker) || !strings.Contains(getError.Error(), moved) {
-			test.Errorf("%s's miss reads %q, want it to start %q and say %q", inputs.Name, getError, FindMissingMarker,
-				moved)
+		if !strings.HasPrefix(getError.Error(), location.FindMissingMarker) ||
+			!strings.Contains(getError.Error(), moved) {
+			test.Errorf(
+				"%s's miss reads %q, want it to start %q and say %q",
+				inputs.Name,
+				getError,
+				location.FindMissingMarker,
+				moved,
+			)
 		}
-		if strings.Contains(getError.Error(), FindHitMarker) {
+		if strings.Contains(getError.Error(), location.FindHitMarker) {
 			test.Errorf("%s's miss says a hit: %q", inputs.Name, getError)
 		}
 	}

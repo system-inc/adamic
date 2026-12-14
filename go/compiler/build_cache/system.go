@@ -551,7 +551,7 @@ func machineValue(path string, packaged bool) string {
 		}
 		systemContents.Store(stamp, value)
 		// Find mode writes nothing, so it keeps no value either.
-		if kept != "" && !findMode() && os.MkdirAll(filepath.Dir(kept), 0o755) == nil {
+		if kept != "" && !location.FindOnly() && os.MkdirAll(filepath.Dir(kept), 0o755) == nil {
 			if temporary, temporaryFileError := os.CreateTemp(
 				filepath.Dir(kept),
 				".value-",

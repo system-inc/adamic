@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/system-inc/adamic/go/compiler/build_cache/location"
 	"github.com/system-inc/adamic/go/compiler/native_runtime"
 )
 
@@ -79,6 +80,10 @@ func (cache objectCache) compileKeyed(
 		}
 		return cache.hit(keying.key, cached, object, compile, jobserver)
 	}
+	// The products settle's find pass builds nothing: a miss fails its test, which then settles for real.
+	if location.FindOnly() {
+		return location.FindMissing("native main.c object under " + keying.key)
+	}
 	clang, compileMainError := compileMain(compile, jobserver)
 	if compileMainError != nil {
 		return compileMainError
@@ -103,7 +108,8 @@ func (cache objectCache) hit(
 	compile *exec.Cmd,
 	jobserver *native_runtime.Jobserver,
 ) error {
-	if os.Getenv(unitCheckVariable) == "" {
+	// The products settle's find pass compiles nothing, so a hit is never checked cold there.
+	if os.Getenv(unitCheckVariable) == "" || location.FindOnly() {
 		var copying time.Duration
 		if timedError := native_runtime.Timed(
 			&copying,

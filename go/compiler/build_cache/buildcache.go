@@ -248,19 +248,9 @@ func leanRecipeTaken(caller string) bool {
 // the error names the product, its key and every input that keyed it, so either reads as what it is.
 var ErrorNotBuilt = errors.New("not built")
 
-// ErrorNotFound is a product missing under ADAMIC_BUILD_CACHE=find (findMode): its test fails without building it, and
-// the products settle then runs that test for real. Its message starts with FindMissingMarker.
+// ErrorNotFound is a product missing under ADAMIC_BUILD_CACHE=find (location.FindOnly): its test fails without building
+// it, and the products settle then runs that test for real. Its message starts with location.FindMissingMarker.
 var ErrorNotFound = errors.New("not found")
-
-// FindMissingMarker starts every find mode miss, so the settle can count the misses among the tests that failed. The
-// settle skips a test only when it passed, said FindHitMarker at least once and said this never.
-const FindMissingMarker = "build_cache find: "
-
-// FindHitMarker starts the line Product, LeanProduct and LeanProductOf log for each product find mode finds, naming it,
-// its name key and its key. A product test whose pass says none found nothing through build_cache, so its pass proves
-// no product of its in place, and the settle runs it for real. A lookup with no test to log to (Get, LeanGet,
-// BuiltAhead) says nothing, so a test that finds only through them settles too.
-const FindHitMarker = "build_cache find hit: "
 
 func product(test testing.TB, inputs Inputs, build func(directory string) error, lean *leanBuild) string {
 	test.Helper()
@@ -380,7 +370,7 @@ func get(inputs Inputs, build func(directory string) error, lean *leanBuild, fin
 		journalBuilt(root, inputs, nameKey, id, directory, lean)
 		return holding(nameKey, directory), record(inputs.Name, "uncached", "off", started), nil
 	}
-	if findMode() {
+	if location.FindOnly() {
 		return findOnly(root, inputs, nameKey, started)
 	}
 	// Where this process writes products; every lookup below reads there first, then in the build cache when that is
@@ -559,7 +549,7 @@ func findOnly(root string, inputs Inputs, nameKey string, started time.Time) (st
 	}
 	return "", record(inputs.Name, key, "missing", started), fmt.Errorf(
 		"%sproduct %s (name key %s, key %s) is %w: %s",
-		FindMissingMarker,
+		location.FindMissingMarker,
 		inputs.Name,
 		nameKey[:12],
 		key[:12],
@@ -568,11 +558,17 @@ func findOnly(root string, inputs Inputs, nameKey string, started time.Time) (st
 	)
 }
 
-// findHit is a find mode hit's line, FindHitMarker and the product's name, name key and key, which Product logs; the
-// census line goes to $ADAMIC_BUILD_LOG as every hit's does (record).
+// findHit is a find mode hit's line, location.FindHitMarker and the product's name, name key and key, which Product
+// logs; the census line goes to $ADAMIC_BUILD_LOG as every hit's does (record).
 func findHit(name, nameKey, key string, started time.Time) string {
 	record(name, key, "hit", started)
-	return fmt.Sprintf("%sproduct %s (name key %s, key %s)", FindHitMarker, name, nameKey[:12], key[:min(12, len(key))])
+	return fmt.Sprintf(
+		"%sproduct %s (name key %s, key %s)",
+		location.FindHitMarker,
+		name,
+		nameKey[:12],
+		key[:min(12, len(key))],
+	)
 }
 
 // filesMoved is the files now declares that before didn't, and the ones before declared that now doesn't, each sorted.

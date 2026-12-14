@@ -746,10 +746,10 @@ PYTHON
 
 # sandboxedJobFind <events> <path>...: sandboxed_products' find pass over the packages at <path>..., one go test -json
 # with ADAMIC_BUILD_CACHE=find on its own command line, its events at <events>, its standard error at <events>.stderr
-# and a verdict a product test at <events>.verdicts: found (it passed, said go/compiler/build_cache's FindHitMarker at
-# least once and its FindMissingMarker never), unproved (it passed some other way: with no hit it found nothing through
-# build_cache, so its pass proves no product of its in place), missing (it failed saying FindMissingMarker), failed (it
-# failed any other way) or skipped. It prints a `listed <path> <test>` line for every product test each package ran and
+# and a verdict a product test at <events>.verdicts: found (it passed, said go/compiler/build_cache/location's
+# FindHitMarker at least once and its FindMissingMarker never), unproved (it passed some other way: with no hit it
+# found nothing through build_cache, so its pass proves no product of its in place), missing (it failed saying
+# FindMissingMarker, which every native cache's miss says too), failed (it failed any other way) or skipped. It prints a `listed <path> <test>` line for every product test each package ran and
 # a `found <path> <test>` line for each found, and says the counts on stderr. A pass it can't trust whole prints
 # nothing, says why in one line and returns 1.
 sandboxedJobFind() {

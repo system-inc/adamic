@@ -719,13 +719,6 @@ func readMode() bool {
 	return os.Getenv("ADAMIC_BUILD_CACHE") == "read"
 }
 
-// findMode is ADAMIC_BUILD_CACHE=find, the products settle's find pass (go/setup/sandboxed-job.sh): each product test
-// keys its products as it always does and finds them or fails, never building, fetching, auditing or writing anything,
-// so a test that passes is one whose products are all in place for this tree (findOnly).
-func findMode() bool {
-	return os.Getenv("ADAMIC_BUILD_CACHE") == "find"
-}
-
 // heldForLife says whether what this process values of the tree at root, and each product it finds there, holds for
 // its life: in read mode, whose source never changes under it; under a trace, whose tree is the same from the run's
 // start to its end or every build of the run is refused (TreeState before and after, and any write into the tree,
@@ -838,7 +831,7 @@ func productDigest(directory string) (string, error) {
 	// Kept where this process writes, through a temporary file whose name starts with a dot, as every scratch name in
 	// the cache does, so nothing copying the output directory takes it for a digest. Keeping it is a convenience: a
 	// failure to is no error, and find mode, which writes nothing, never keeps one.
-	if findMode() {
+	if location.FindOnly() {
 		return value, nil
 	}
 	kept := places[0]
