@@ -540,13 +540,13 @@ func TestWholeSuiteBuildsThroughTheRunnersCaches(test *testing.T) {
 			test.Fatalf("verify exited %d with %q, want 0 and Tests Passed\n%s", run.ExitCode, endedOf(run),
 				run.Said())
 		}
+		// Each is the start of its line, one path long at most: a line the run says is cut at report.TextBound
+		// characters, which the test's paths pass where its temporary directory is deep, as a merge's suite's is.
 		for _, said := range []string{
-			"Tests: suite: go's cache is the runner's: GOCACHE=" + caches.goLayer + " GOCACHEPROG=" +
-				caches.goCacheProgram + "\n",
+			"Tests: suite: go's cache is the runner's: GOCACHE=" + caches.goLayer + " GOCACHEPROG=python3 -I ",
 			"Tests: suite: products are read from the runner's ADAMIC_BUILD_CACHE_DIR=" + caches.productsShared +
-				" and written to its ADAMIC_BUILD_OUTPUT_DIR=" + caches.productsLayer + "\n",
-			"Tests: sandboxed-job: a product written to " + caches.productsLayer + ", " + caches.productsShared +
-				" only read\n",
+				" and written to its ADAMIC_BUILD_OUTPUT_DIR=",
+			"Tests: sandboxed-job: a product written to " + caches.productsLayer + ", ",
 			"Tests: 1 passed, 0 failed, 0 skipped",
 		} {
 			if !strings.Contains(run.Said(), said) {
