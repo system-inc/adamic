@@ -1,13 +1,14 @@
 // Command unit_keys prints the key of every package with tests in the tree it runs in, one JSON line a package, in
-// package order: {"package", "key", "wide"} for a package it keys, {"package", "refusal"} for one the key refuses (a
-// unit that refuses runs), and a last line {"summary": {...}} counting both. It is how the share of packages whose key
-// a change leaves alone is measured, by printing the keys of a change's base and of its head and comparing them:
+// package order: {"package", "key", "wide"} for a package it keys, {"package", "refusal"} for one the key
+// refuses (a unit that refuses runs), and a last line {"summary": {...}} counting both. It is how the share of
+// packages whose key a change leaves alone is measured, by printing the keys of a change's base and of its head and
+// comparing them:
 //
 //	go run ./go/command/steward/unit_key/cmd/unit_keys -floor exec
 //
-// The tree's own executors.txt and compiler map are the candidate's policy. -base-executors and -base-compiler-map name
-// the base's files when the tree is a head, so its key holds the base's lines and the head's together as a merge's does;
-// without them the tree is its own base.
+// The tree's own executors.txt and compiler map are the candidate's policy. -base-executors and -base-compiler-map
+// name the base's files when the tree is a head, so its key holds the base's lines and the head's together as a
+// merge's does; without them the tree is its own base.
 package main
 
 import (
@@ -67,7 +68,9 @@ func run(floor unit_key.Floor, baseExecutorsPath string, baseCompilerMapPath str
 	if workingDirectoryError != nil {
 		return workingDirectoryError
 	}
-	candidateExecutors, executorsError := readOptional(filepath.Join(root, filepath.FromSlash(reads_lines.ExecutorsPath)))
+	candidateExecutors, executorsError := readOptional(
+		filepath.Join(root, filepath.FromSlash(reads_lines.ExecutorsPath)),
+	)
 	if executorsError != nil {
 		return executorsError
 	}
