@@ -36,7 +36,8 @@ var freshFlags = []string{"-trimpath", "-ldflags=-buildid=", "-buildvcs=false"}
 // freshGoBuild is 'go build' run directly at root with GoBuild's flags and nothing from build_cache, through goCache:
 // an empty Go build cache, or a copy of a template built from one (freshGoCache), so nothing cached anywhere can stand
 // in for the build. It runs toolchain's go under toolchain's environment, as GoBuild's own build does, so the two
-// builds it compares differ only in the cache.
+// builds it compares differ only in the cache. A runner's `GOCACHEPROG` is turned off (freshCache), since go reads
+// through it instead of goCache.
 func freshGoBuild(
 	test *testing.T,
 	root, output, packagePath, goCache string,
@@ -51,7 +52,7 @@ func freshGoBuild(
 		"go",
 		append(append(append(append([]string{"build"}, freshFlags...), arguments...), "-o", path), packagePath)...,
 	)
-	command.Env = append(append(command.Env, environment...), "GOCACHE="+goCache)
+	command.Env = append(append(command.Env, environment...), freshCache(goCache)...)
 	if combined, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
 		test.Fatalf("go build %s: %v\n%s", packagePath, combinedOutputError, combined)
 	}
@@ -60,6 +61,14 @@ func freshGoBuild(
 		test.Fatal(readError)
 	}
 	return content, time.Since(started).Seconds()
+}
+
+// freshCache are the settings that make goCache the only Go build cache a go command reads and writes. go reads every
+// action through `GOCACHEPROG` when it is set, whatever `GOCACHE` says, and a runner's program holds what this
+// process's other builds put there: a header outside the package, which go's action key doesn't hash, then read back
+// as the object compiled before the header changed. Empty, `GOCACHEPROG` is off.
+func freshCache(goCache string) []string {
+	return []string{"GOCACHE=" + goCache, "GOCACHEPROG="}
 }
 
 // identical says whether two builds of one product are the same bytes. On macOS a cgo binary is linked by the system
@@ -266,7 +275,7 @@ func buildFreshTemplate() (string, error) {
 		"go",
 		append(append([]string{"build"}, freshFlags...), "-o", filepath.Join(module, "template"), ".")...,
 	)
-	command.Env = append(command.Env, "GOCACHE="+template, "GOWORK=off", "GOFLAGS=")
+	command.Env = append(append(command.Env, freshCache(template)...), "GOWORK=off", "GOFLAGS=")
 	if combined, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
 		return directory, fmt.Errorf("the template Go build cache: %w\n%s", combinedOutputError, combined)
 	}

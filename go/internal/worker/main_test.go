@@ -1,6 +1,7 @@
 package worker
 
 import (
+	"log"
 	"os"
 	"path/filepath"
 	"strings"
@@ -43,5 +44,16 @@ func jsonTypesEnvironment(test testing.TB, path string) []string {
 	return []string{"ADAMIC_JSON_TYPES=" + jsonTypes(test)}
 }
 
-// TestMain selects the installed SDK; all build inputs remain TestProduct_ units.
-func TestMain(suite *testing.M) { test_tools.ConfigureWasi(); os.Exit(suite.Run()) }
+// TestMain selects the installed SDK; all build inputs remain TestProduct_ units. The test2json the mutant checks run
+// goes with the run.
+func TestMain(suite *testing.M) {
+	test_tools.ConfigureWasi()
+	code := suite.Run()
+	if test2jsonDirectory != "" {
+		// A directory that won't go changes no test's verdict, so it is named rather than failing the run.
+		if removeError := os.RemoveAll(test2jsonDirectory); removeError != nil {
+			log.Printf("worker: the mutant checks' test2json stays behind: %v", removeError)
+		}
+	}
+	os.Exit(code)
+}

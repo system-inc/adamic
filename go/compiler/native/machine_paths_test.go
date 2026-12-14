@@ -22,10 +22,11 @@ const splitProbe = "#include \"adamic.h\"\nstatic int adamic_answer(void);\nstat
 
 // The native caches (the runtime's, the split units', the checker runtime's) live under the build cache, never under
 // `HOME` on their own account: a sandboxed build names its cache and writes nothing in the home directory (#m27xj48). A
-// child builds through each with `HOME` empty and read-only, no XDG_ variable, and the build cache this process uses,
-// so its runtimes are found as they are here; the child must pass and `HOME` must stay empty. The units cache is on in
-// the child (no ADAMIC_GATE_UNCACHED), so a unit is written to or found in it. Mutants: os.UserCacheDir back at any one
-// of runtimeLibrary's, buildUnitsWithLibrary's or splitTSGoRuntime's cache, and that build fails writing under `HOME`.
+// child builds through each with `HOME` empty and read-only, no XDG_ variable, and the build cache and output directory
+// this process uses, so its runtimes are found as they are here; the child must pass and `HOME` must stay empty. The
+// units cache is on in the child (no ADAMIC_GATE_UNCACHED), so a unit is written to or found in it. Mutants:
+// os.UserCacheDir back at any one of runtimeLibrary's, buildUnitsWithLibrary's or splitTSGoRuntime's cache, and that
+// build fails writing under `HOME`.
 func TestNativeCachesWriteNothingUnderHome(test *testing.T) {
 	test.Parallel()
 	const variable = "ADAMIC_TEST_NATIVE_HOME"
@@ -55,6 +56,12 @@ func TestNativeCachesWriteNothingUnderHome(test *testing.T) {
 	if buildCacheError != nil {
 		test.Fatal(buildCacheError)
 	}
+	// Where this process writes too, which a runner can name apart from a build cache it only reads: the child writes
+	// its units there, never into that cache.
+	output, outputError := location.Output()
+	if outputError != nil {
+		test.Fatal(outputError)
+	}
 	home := test.TempDir()
 	if changeModeError := os.Chmod(home, 0o500); changeModeError != nil {
 		test.Fatal(changeModeError)
@@ -70,6 +77,7 @@ func TestNativeCachesWriteNothingUnderHome(test *testing.T) {
 		variable + "=1",
 		"HOME=" + home,
 		"ADAMIC_BUILD_CACHE_DIR=" + cache,
+		location.OutputDirectoryVariable + "=" + output,
 		"PATH=" + os.Getenv("PATH"),
 	}
 	// The child's builds resolve their tools as this process's do: the same tools directory, sandbox and Xcode.

@@ -10,6 +10,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/system-inc/adamic/go/compiler/build_cache/location"
 )
 
 // A product built here that names this machine fails its build, naming the file and the place (#tqrqx60); one that
@@ -227,6 +229,8 @@ func TestAProductReadsTheSameUnderAnotherPath(test *testing.T) {
 			os.Environ(),
 			"ADAMIC_BUILDCACHE_RELOCATION="+mode,
 			"ADAMIC_BUILD_CACHE_DIR="+cache,
+			// The child writes into cache itself, whatever output directory the process running the tests was given.
+			location.OutputDirectoryVariable+"=",
 			"ADAMIC_BUILD_CACHE=",
 			"ADAMIC_BUILD_STORE=off",
 			"ADAMIC_BUILD_LOG="+filepath.Join(cache, "builds.log"),

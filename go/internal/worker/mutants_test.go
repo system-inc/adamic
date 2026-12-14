@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -150,22 +152,28 @@ func runWorkerMutant(test *testing.T, mutant workerMutation) {
 	assertMutantCaught(test, report, mutantCheckError, check, mutant.witness)
 }
 
-// test2json is the path of go's test2json, as `go tool -n test2json` names it, resolved once for the package's run.
-// This go builds test2json into its cache the first time a run asks for it, and each mutant check, a parallel subtest,
-// asked for it with `go tool test2json`, so one check's go could exec the file while another's was still writing it,
-// and an exec of a file open for writing fails "text file busy" (J-zdvmf6x: TestWorkerMutants_006/swallow-handler-bug
-// on Home's whole-suite run). Resolved once, every check execs a file no go is writing.
+// test2jsonDirectory is where test2json is built, once it is, and empty before.
+var test2jsonDirectory string
+
+// test2json is the path of go's test2json, built once for the package's run into test2jsonDirectory, which TestMain
+// removes. Each mutant check, a parallel subtest, execs that one file: asked of `go tool test2json` each time, one
+// check's go could exec the file while another's was still writing it into its cache, and an exec of a file open for
+// writing fails "text file busy" (J-zdvmf6x: TestWorkerMutants_006/swallow-handler-bug on Home's whole-suite run). It
+// is built to a path of the run's own rather than named by `go tool -n test2json`, since go keeps a tool's executable
+// only in its own disk cache: through a runner's `GOCACHEPROG` that names a file in go's work directory, removed as go
+// exits, and every check failed to start (J-7404rmh).
 var test2json = sync.OnceValues(func() (string, error) {
-	command := toolchain.Command("go", "tool", "-n", "test2json")
-	// The runner's cache and settings, as each check's test2json reads them, so the path is the one this run builds.
-	command.Env = append(os.Environ(), command.Env...)
-	output, resolveError := command.Output()
-	if resolveError != nil {
-		return "", resolveError
+	directory, temporaryDirectoryError := os.MkdirTemp("", "worker-test2json-")
+	if temporaryDirectoryError != nil {
+		return "", temporaryDirectoryError
 	}
-	path := strings.TrimSpace(string(output))
-	if path == "" {
-		return "", errors.New("go tool -n test2json named no path")
+	test2jsonDirectory = directory
+	path := filepath.Join(directory, "test2json")
+	command := toolchain.Command("go", "build", "-o", path, "cmd/test2json")
+	// The runner's cache and settings, as every other go this run starts reads them.
+	command.Env = append(os.Environ(), command.Env...)
+	if output, buildError := command.CombinedOutput(); buildError != nil {
+		return "", fmt.Errorf("go build cmd/test2json: %w\n%s", buildError, output)
 	}
 	return path, nil
 })
@@ -183,12 +191,12 @@ func mutantCheck(test *testing.T, mutant *workerMutation, check string) ([]byte,
 }
 
 // mutantCheckCommand is the command that runs check in the worker test binary at binary under test2json, the mutant
-// named name planted, or none for an empty name: test2json at the one path resolved for the package's run.
+// named name planted, or none for an empty name: test2json at the one path built for the package's run.
 func mutantCheckCommand(test *testing.T, binary string, check string, name string) *exec.Cmd {
 	test.Helper()
-	path, resolveError := test2json()
-	if resolveError != nil {
-		test.Fatalf("go tool -n test2json: %v", resolveError)
+	path, buildError := test2json()
+	if buildError != nil {
+		test.Fatalf("test2json: %v", buildError)
 	}
 	arguments := []string{
 		"-t",
