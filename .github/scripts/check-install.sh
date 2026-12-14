@@ -10,8 +10,9 @@
 #   - the installed platform binary's sha256 is its line in SHA256SUMS: the package job's for a staged install, the
 #     GitHub release's public one for the registry's, so npm and GitHub are shown to carry the same bytes, and a copy
 #     with one byte flipped is shown failing the same comparison;
-#   - adamic build compiles a program with the runner's clang, and its output is what Node prints for adamic js's
-#     JavaScript of the same program, both held to a fixed text;
+#   - adamic build compiles a program with the runner's clang, and its output is a fixed text; and Node runs adamic js's
+#     JavaScript of the same program from inside the project, where its 'adamic' import resolves to the installed
+#     package, and prints the same text;
 #   - for a staged install, the launcher refuses the binary with one byte flipped, and adamic build, with no clang on
 #     PATH, names clang and how to install it.
 # Each check prints PASS or FAIL, and any FAIL fails the script.
@@ -133,7 +134,8 @@ fi
 
 # A loop, a string built up a piece at a time, and numbers, one of them fractional, so the native program and its
 # JavaScript are held to the same text, and each to the text written here, so an empty run on both sides can't pass.
-program="$work/program"
+# Inside the project, so `import ... from 'adamic'` in adamic js's output resolves as it would in a user's project.
+program="$project/program"
 mkdir -p "$program"
 cat > "$program/rows.a" << 'PROGRAM'
 function triangle(count: number): number {
@@ -152,12 +154,17 @@ console.log(`triangle of 100 is ${triangle(100)}`);
 console.log(`half of 7 is ${7 / 2}`);
 PROGRAM
 printf 'row 1: 1\nrow 2: 12\nrow 3: 123\nrow 4: 1234\ntriangle of 100 is 5050\nhalf of 7 is 3.5\n' > "$program/expected.txt"
-if (cd "$program" && "$adamic" build rows.a -o rows && ./rows > native.txt && "$adamic" js rows.a > rows.mjs &&
-	node rows.mjs > node.txt && cmp native.txt node.txt && cmp node.txt expected.txt); then
-	pass "adamic build's program prints what Node prints for adamic js, and the text it must"
+if (cd "$program" && "$adamic" build rows.a -o rows && ./rows > native.txt && cmp native.txt expected.txt); then
+	pass "adamic build's program prints the text it must"
 else
-	fail "adamic build's program and adamic js's disagree, or either isn't the text it must be"
-	cat "$program/native.txt" "$program/node.txt" 2> /dev/null || true
+	fail "adamic build's program doesn't print the text it must"
+	cat "$program/native.txt" 2> /dev/null || true
+fi
+if (cd "$program" && "$adamic" js rows.a > rows.mjs && node rows.mjs > node.txt 2> node.err &&
+	cmp node.txt expected.txt); then
+	pass "Node runs adamic js's program from inside the project and prints the same text"
+else
+	fail "Node doesn't run adamic js's program from inside the project: $(grep -m1 -E 'Error|error' "$program/node.err")"
 fi
 
 if [ "$mode" = staged ]; then
