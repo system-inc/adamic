@@ -1,6 +1,6 @@
 --- a/go/progress/lane/shard.py
 +++ b/go/progress/lane/shard.py
-@@ -155,7 +155,7 @@
+@@ -245,7 +245,7 @@
          key = 'stage3-adapted-tree'
      else:
          key, _ = input_key()
