@@ -441,6 +441,9 @@ func buildFromItsSubmodulesViolations(lines []workflowLine) []string {
 	return violations
 }
 
+// npmPublishPattern is a script running npm publish itself.
+var npmPublishPattern = regexp.MustCompile(`(^|[^\w-])npm publish(\s|$)`)
+
 // releaseOrderViolations holds the release contract's order: the page needs the packages and every clean machine,
 // npm needs the page and runs in the npm environment alone, which deploys from main and which trusted publishing names,
 // and the consumer installs need npm.
@@ -483,9 +486,6 @@ func releaseOrderViolations(lines []workflowLine) []string {
 	}
 	return violations
 }
-
-// npmPublishPattern is a script running npm publish itself.
-var npmPublishPattern = regexp.MustCompile(`(^|[^\w-])npm publish(\s|$)`)
 
 // latestFlagPattern is a --latest flag as gh spells it, with or without a value.
 var latestFlagPattern = regexp.MustCompile(`--latest[^\s"';|&)]*`)
