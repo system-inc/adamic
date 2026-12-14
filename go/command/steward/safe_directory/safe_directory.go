@@ -8,17 +8,36 @@ package safe_directory
 
 import "path/filepath"
 
-// Arguments are git's options that name directory a safe repository, `-c safe.directory=<directory>`, the directory
-// whole and its links resolved, since git compares safe.directory with the repository's path as it resolves it; as
-// given where it can't be resolved, which names it as nearly as it can. A repository the run's own account owns is
-// safe without it, so passing it for one changes nothing.
+// Arguments are git's options that name directory a safe repository, `-c safe.directory=<directory>`, directory named
+// as resolved says. A repository the run's own account owns is safe without it, so passing it for one changes nothing.
 func Arguments(directory string) []string {
+	return []string{"-c", "safe.directory=" + resolved(directory)}
+}
+
+// Variables are the environment that names directory a safe repository to every git a child process runs, for a tool
+// steward runs that runs git itself, such as go/tests/admission/manifest.py, where no option of steward's reaches:
+// GIT_CONFIG_COUNT=1, GIT_CONFIG_KEY_0=safe.directory and GIT_CONFIG_VALUE_0=<directory>, directory named as resolved
+// says. Git reads the GIT_CONFIG_COUNT pairs as the command scope, as it reads `-c`, which is protected configuration,
+// so safe.directory named there is honored. They replace any GIT_CONFIG_COUNT pairs of the run's own environment, so
+// a tool handed them reads this one setting from the environment and no other.
+func Variables(directory string) map[string]string {
+	return map[string]string{
+		"GIT_CONFIG_COUNT":   "1",
+		"GIT_CONFIG_KEY_0":   "safe.directory",
+		"GIT_CONFIG_VALUE_0": resolved(directory),
+	}
+}
+
+// resolved is directory as git names a repository it compares with safe.directory: whole and with its links
+// resolved, since git compares safe.directory with the repository's path as it resolves it; as given where it can't
+// be resolved, which names it as nearly as it can.
+func resolved(directory string) string {
 	named := directory
 	if absolute, absoluteError := filepath.Abs(directory); absoluteError == nil {
 		named = absolute
 	}
-	if resolved, resolveError := filepath.EvalSymlinks(named); resolveError == nil {
-		named = resolved
+	if resolvedPath, resolveError := filepath.EvalSymlinks(named); resolveError == nil {
+		named = resolvedPath
 	}
-	return []string{"-c", "safe.directory=" + named}
+	return named
 }

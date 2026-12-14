@@ -1,9 +1,14 @@
 package admission_delta
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
@@ -479,4 +484,108 @@ func TestAdmissionDeltaAsksForAnAddedRefusal(test *testing.T) {
 				"func refuse() error { return refused(\"old\") }\n",
 		}},
 	})
+}
+
+// assumedOtherOwner is git's own seam for its ownership check: set, git treats every repository as another account's,
+// as a job's account meets the history Loom's runner lays root's, so a test box whose account owns every repository it
+// makes can show the refusal.
+const assumedOtherOwner = "GIT_TEST_ASSUME_DIFFERENT_OWNER=1"
+
+// foreignGit is the environment a stand-in's git runs with: variables, then no configuration file of the machine's, and
+// git told every repository is another account's.
+func foreignGit(variables []string) []string {
+	return append(slices.Clone(variables), "GIT_CONFIG_GLOBAL="+os.DevNull, "GIT_CONFIG_NOSYSTEM=1", assumedOtherOwner)
+}
+
+// argumentAfter is the argument that follows flag in arguments, "" when none does.
+func argumentAfter(arguments []string, flag string) string {
+	if index := slices.Index(arguments, flag); index >= 0 && index+1 < len(arguments) {
+		return arguments[index+1]
+	}
+	return ""
+}
+
+// foreignHistoryTools is a runner standing in for the step's two tools on Loom's integrate road, where the history is
+// another account's. The manifest's stand-in runs what go/tests/admission/manifest.py runs first, `git -C <repository>
+// rev-parse <sha>`, with the machine's git under the variables the step hands python3 (foreignGit), and fails with
+// git's words as manifest.py does, or prints a manifest naming what git read. The delta's stand-in answers
+// passingDelta once the manifest it is handed names the head, and says so and exits 1 when it doesn't.
+func foreignHistoryTools(test *testing.T) *steward.ToolRunner {
+	return &steward.ToolRunner{
+		Find: func(name string) (string, error) {
+			return filepath.Join(string(filepath.Separator), "standin", name), nil
+		},
+		Run: func(_ context.Context, command steward.ToolCommand) (steward.ToolExit, error) {
+			switch filepath.Base(command.Path) {
+			case "python3":
+				read := exec.Command("git", "-C", argumentAfter(command.Arguments, "--repository"), "rev-parse",
+					argumentAfter(command.Arguments, "--sha"))
+				read.Env = foreignGit(command.Variables)
+				var sha bytes.Buffer
+				read.Stdout = &sha
+				read.Stderr = command.StandardError
+				if readError := read.Run(); readError != nil {
+					// Ignored: the step's writers don't fail a write.
+					fmt.Fprintf(command.StandardError, "manifest: git rev-parse: %v\n", readError)
+					return steward.ToolExit{Code: 1}, nil
+				}
+				// Ignored: as above.
+				fmt.Fprintf(command.StandardOutput, "{\"sha\": %q, \"generator\": %q, \"corpora\": []}",
+					strings.TrimSpace(sha.String()), manifestScript)
+				return steward.ToolExit{Code: 0}, nil
+			case "go":
+				var manifest struct {
+					Sha string `json:"sha"`
+				}
+				content, readError := os.ReadFile(argumentAfter(command.Arguments, "--manifest"))
+				if readError != nil || json.Unmarshal(content, &manifest) != nil ||
+					manifest.Sha != argumentAfter(command.Arguments, "--head") {
+					// Ignored: as above.
+					fmt.Fprintln(command.StandardError, "delta: the manifest isn't the head's")
+					return steward.ToolExit{Code: 1}, nil
+				}
+				// Ignored: as above.
+				fmt.Fprint(command.StandardOutput, passingDelta)
+				return steward.ToolExit{Code: 0}, nil
+			}
+			test.Errorf("the step ran %s, which it doesn't run", command.Path)
+			return steward.ToolExit{Code: -1}, errors.New("no such tool runs here")
+		},
+	}
+}
+
+// On Loom's integrate road the history is another account's, root's, and manifest.py reads the candidate from it with
+// git, which refuses it as of dubious ownership unless safe.directory names it (J-872kc17). The step names it in
+// manifest.py's environment, so with git told every repository is another account's, the manifest reads the
+// candidate from a bare history beside the checkout and the step passes; the same read without the name is refused,
+// which holds the seam to what it stands for. Mutant: the variables left off writeManifest's run, and the step
+// refuses with git's words.
+func TestAdmissionDeltaReadsAHistoryAnotherAccountOwns(test *testing.T) {
+	test.Parallel()
+	made := gate_fixture.NewRepository(test)
+	base := made.Commit(fixtureTree(manifestStandIn, deltaStandIn(passingDelta, 0)))
+	candidate := made.Commit(compilerChange)
+	history := filepath.Join(test.TempDir(), "adamic.git")
+	made.Git("clone", "--quiet", "--bare", made.Root, history)
+	unnamed := exec.Command("git", "-C", history, "rev-parse", candidate)
+	unnamed.Env = foreignGit([]string{"PATH=" + os.Getenv("PATH")})
+	if output, unnamedError := unnamed.CombinedOutput(); unnamedError == nil ||
+		!strings.Contains(string(output), "dubious ownership") {
+		test.Fatalf("git read %s with no safe.directory and %s (%v: %s), want it refused as of dubious ownership, "+
+			"or the seam doesn't stand for another account's repository", history, assumedOtherOwner, unnamedError,
+			output)
+	}
+	variables := gate_fixture.GoVariables()
+	variables[steward.VariableBase] = base
+	variables[steward.VariableCandidate] = candidate
+	variables[steward.VariableHistory] = history
+	run := made.VerifyGiven(
+		[]steward.Step{admissionDeltaStep, passes},
+		variables,
+		gate_fixture.Given{Tools: foreignHistoryTools(test), Events: AdmissionDeltaEvents},
+	)
+	if got := endedOf(run, AdmissionDeltaName); run.ExitCode != 0 || got != AdmissionDeltaName+" Passed" {
+		test.Fatalf("verify exited %d and the step ended %q, want 0 and it Passed, the history read\n%s",
+			run.ExitCode, got, run.Said())
+	}
 }
