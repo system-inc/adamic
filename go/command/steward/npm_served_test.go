@@ -201,7 +201,8 @@ func TestNpmServedExitsByWhatItFound(test *testing.T) {
 			"an interval above zero"},
 	} {
 		registry := &npmFakeRegistry{test: test, full: served, install: example.install}
-		var standardOutput, standardError bytes.Buffer
+		var standardOutput bytes.Buffer
+		var standardError bytes.Buffer
 		environment := steward.Environment{StandardOutput: &standardOutput, StandardError: &standardError}
 		exitCode := npmServed(example.arguments, environment, registry.poll(0, 0))
 		said := standardOutput.String() + standardError.String()
