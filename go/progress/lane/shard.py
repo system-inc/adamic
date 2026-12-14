@@ -7,6 +7,7 @@ import difflib
 import json
 import os
 from pathlib import Path
+import resource
 import shutil
 import signal
 import subprocess
@@ -84,31 +85,114 @@ def baseline_diff(tree):
     return differences, ''.join(parts)
 
 
-def execute(command, tree, log, env, seconds):
+# A unit's bound is the CPU its process group spends, never the wall: on a loaded box the unit gets less CPU each
+# second, so its wall grows while its CPU holds. J-pyzem2m ran stage3-lane-file-000 alone and beside 2, 4 and 8 busy
+# loops a CPU: wall 7.3, 21.1, 39.1 and 77.3 s, CPU 8.7, 13.0, 13.3 and 13.3 s. A unit may spend CPU_MARGIN times its
+# measured seconds (shard-plan.json), and never less than CPU_FLOOR_SECONDS. J-mpagde3 ran every unit, 64 at once
+# beside 4 busy loops a CPU: none spent more than 2.71 times its measured seconds (stage3-lane-file-080, 9.2 s of 3.4),
+# and 4 leaves half again that. The 49 units the plan holds no time for, the grep-selected case groups and watcher
+# cases, spent at most 9.2 s (stage3-lane-async-function-cases-00); 30, more than three times that, is their whole
+# budget and the least any unit has.
+CPU_MARGIN = 4
+CPU_FLOOR_SECONDS = 30.0
+# A group that spends no CPU and writes no output for QUIET_SECONDS waits on something that will never come, a hang
+# that spends nothing, which a CPU budget alone would never end. The quietest honest units are the symlink watcher
+# cases, which sleep 500 ms on each verify, 1000 ms with CI set (upstream's symlinkWatching.ts): J-mpagde3, reading
+# once a second, saw their longest quiet stretch at 4.0 s alone and 3.1 s loaded. 30 is more than three times the 8 s
+# those waits would make with CI set.
+QUIET_SECONDS = 30.0
+# How often execute reads the group's CPU and the log's size.
+POLL_SECONDS = 1.0
+
+
+def cpu_budget(unit):
+    """The CPU seconds unit may spend: CPU_MARGIN times its measured seconds, at least CPU_FLOOR_SECONDS. Units selected
+    by grep (case groups, watcher cases) hold no measured seconds, and have the floor."""
+    return max(CPU_FLOOR_SECONDS, CPU_MARGIN * unit.get('measured_seconds', 0))
+
+
+def group_cpu_seconds(group):
+    """The CPU seconds the processes in process group `group` have spent, each one's own and its reaped children's,
+    read from Linux's /proc, as the manifest is Linux's. A worker the group's leader forked is in the group, and once
+    its parent reaps it, its time moves into that parent's, so a parent waiting on a busy child is never read as
+    idle."""
+    ticks = 0
+    for entry in os.scandir('/proc'):
+        if not entry.name.isdigit():
+            continue
+        try:
+            text = Path(entry.path, 'stat').read_text()
+        except OSError:
+            # The process ended between the listing and the read.
+            continue
+        # The fields after the command's closing parenthesis, from field 3, state: field 5 is the process group, and 14
+        # to 17 are utime, stime, cutime and cstime, in clock ticks.
+        fields = text.rsplit(')', 1)[1].split()
+        if int(fields[2]) == group:
+            ticks += sum(int(value) for value in fields[11:15])
+    return ticks / os.sysconf('SC_CLK_TCK')
+
+
+def execute(command, tree, log, env, seconds, budget, quiet):
+    """Run command in its own process group, its output to log, until it exits or a bound ends it: seconds of wall (None
+    for no wall limit), budget CPU seconds spent by the group, or quiet seconds with no CPU spent and no output written.
+    Returns upstream's exit, 124 when a bound killed it, and the watch: which bound ended it (None when upstream exited
+    on its own), the CPU seconds the group spent, and its longest quiet stretch."""
+    watch = dict(ended=None, cpu_seconds=0.0, longest_quiet_seconds=0.0)
+    before = resource.getrusage(resource.RUSAGE_CHILDREN)
     with log.open('w') as stream:
+        started = time.monotonic()
         child = subprocess.Popen(command, cwd=tree, env=env, stdout=stream,
                                  stderr=subprocess.STDOUT, start_new_session=True)
         try:
-            code = child.wait(timeout=None if seconds is None else max(.01, seconds))
-        except subprocess.TimeoutExpired:
-            code = 124
+            deadline = None if seconds is None else started + max(.01, seconds)
+            spent, size, active = 0.0, 0, started
+            while True:
+                now = time.monotonic()
+                wait = POLL_SECONDS if deadline is None else min(POLL_SECONDS, max(0, deadline - now))
+                try:
+                    code = child.wait(timeout=wait)
+                    break
+                except subprocess.TimeoutExpired:
+                    pass
+                now = time.monotonic()
+                cpu, written = group_cpu_seconds(child.pid), log.stat().st_size
+                if cpu > spent or written != size:
+                    active = now
+                spent, size = max(spent, cpu), written
+                watch['cpu_seconds'] = spent
+                watch['longest_quiet_seconds'] = max(watch['longest_quiet_seconds'], now - active)
+                if deadline is not None and now >= deadline:
+                    watch['ended'] = 'wall'
+                elif spent > budget:
+                    watch['ended'] = 'cpu'
+                elif now - active > quiet:
+                    watch['ended'] = 'quiet'
+                if watch['ended']:
+                    code = 124
+                    break
         finally:
             try:
                 os.killpg(child.pid, signal.SIGKILL)
             except ProcessLookupError:
                 pass
             child.wait()
-    return code
+    # Once upstream's leader is reaped, its time and that of every child it reaped are this process's children's, a
+    # truer count than the last poll.
+    after = resource.getrusage(resource.RUSAGE_CHILDREN)
+    reaped = after.ru_utime + after.ru_stime - before.ru_utime - before.ru_stime
+    watch['cpu_seconds'] = max(watch['cpu_seconds'], reaped)
+    return code, watch
 
 
 def shard_seconds():
     """A unit's wall limit, or None when it has none of its own: SHARD_CONTRACT's 30 s for a unit run on its own, with
     STAGE3_SHARD_SECONDS unset; or, when a TestShard_ test runs it, what that test sets there. On the line the runner
     bounds each test unit, and the test sets its own deadline less a margin for teardown, so the child is always killed
-    before the test is. On a whole-suite run its go test has no deadline, the run's job bounds it, and the test sets 0:
-    the unit waits on upstream's exit, and the test's own context still kills the process group if it hangs. A shard
-    measured at 24.7 s alone on 4 CPUs runs past 30 s with seven others at an 8-CPU share, so a bound a box hands in
-    would judge the box, never the unit (Adamic Loom's ruling on #vrtg2dq)."""
+    before the test is. On a whole-suite run its go test has no deadline and the test sets 0: the unit has no wall
+    limit, and its CPU budget and quiet limit (execute) end a hang. A shard measured at 24.7 s alone on 4 CPUs runs
+    past 30 s with seven others at an 8-CPU share, so a bound a box hands in would judge the box, never the unit (Adamic
+    Loom's ruling on #vrtg2dq)."""
     supplied = os.environ.get('STAGE3_SHARD_SECONDS')
     if not supplied:
         return 30.0
@@ -139,10 +223,16 @@ def validate_observation(unit, counts, records, paths, failures, code):
     return errors
 
 
-def timed_out(name, code, started, limit):
-    """Upstream killed at the limit is a timeout naming the unit, before anything reads what it left half written."""
-    if code == 124:
+def ended_early(name, watch, started, limit, budget, quiet):
+    """Upstream killed by a bound is an error naming the unit and the bound, before anything reads what it left half
+    written."""
+    if watch['ended'] == 'wall':
         raise ValueError(f'{name} timed out after {time.monotonic() - started:.1f} seconds, past its {limit:g} second limit')
+    if watch['ended'] == 'cpu':
+        raise ValueError(f"{name} spent {watch['cpu_seconds']:.1f} CPU seconds, past its {budget:g} CPU second budget")
+    if watch['ended'] == 'quiet':
+        raise ValueError(f"{name} spent no CPU and wrote no output for {watch['longest_quiet_seconds']:.1f} seconds, "
+                         f'past its {quiet:g} second quiet limit')
 
 
 def check_unit_inputs(unit, plan):
@@ -163,6 +253,7 @@ def run_unit(name, results, plan=None, mutant_case=None, mutant_content=None, mu
     limit = shard_seconds()
     plan = plan or load_plan()
     unit = next(row for row in plan['units'] if row['name'] == name)
+    budget = cpu_budget(unit)
     output = results / name
     output.mkdir(parents=True, exist_ok=False)
     report = dict(name=name, counts={}, errors=[], status='fail')
@@ -210,8 +301,10 @@ def run_unit(name, results, plan=None, mutant_case=None, mutant_content=None, mu
             command = ['node', str(LANE.parent / 'oracle/run-prepared.mjs'), str(tree),
                        '--workers=1', '--light=false', '--no-colors',
                        '--runners=unittest', '--tests=' + unit['grep']]
-            code = execute(command, tree, oracle / 'tests.log', env, remaining(limit, started))
-            timed_out(name, code, started, limit)
+            code, watch = execute(command, tree, oracle / 'tests.log', env, remaining(limit, started), budget,
+                                  QUIET_SECONDS)
+            report['watch'] = watch
+            ended_early(name, watch, started, limit, budget, QUIET_SECONDS)
             events = [json.loads(line) for line in (oracle / 'events.jsonl').read_text().splitlines()]
             records = [dict(row, task=unit['tasks'][0]) for row in events]
             counts = {'pass': sum(row['status'] == 'pass' for row in records),
@@ -224,8 +317,10 @@ def run_unit(name, results, plan=None, mutant_case=None, mutant_content=None, mu
             tasks = output / 'tasks.json'
             tasks.write_text(json.dumps(unit['tasks']))
             command = ['node', str(LANE.parent / 'oracle/run-tasks.cjs'), str(tree), str(tasks), str(oracle / 'worker'), '1']
-            code = execute(command, tree, oracle / 'tests.log', env, remaining(limit, started))
-            timed_out(name, code, started, limit)
+            code, watch = execute(command, tree, oracle / 'tests.log', env, remaining(limit, started), budget,
+                                  QUIET_SECONDS)
+            report['watch'] = watch
+            ended_early(name, watch, started, limit, budget, QUIET_SECONDS)
             rows = [json.loads(line) for line in (oracle / 'worker/tasks.jsonl').read_text().splitlines()]
             if Counter((row['task']['runner'], row['task']['file']) for row in rows) != Counter(
                     (task['runner'], task['file']) for task in unit['tasks']):
@@ -263,7 +358,8 @@ def run_unit(name, results, plan=None, mutant_case=None, mutant_content=None, mu
     report['seconds'] = time.monotonic() - started
     (output / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
     (output / 'verdict.json').write_text(json.dumps(report, indent=2) + '\n')
-    print(json.dumps({key: report[key] for key in ['name', 'status', 'counts', 'seconds', 'errors']}), flush=True)
+    said = ['name', 'status', 'counts', 'seconds', 'errors', 'watch']
+    print(json.dumps({key: report[key] for key in said if key in report}), flush=True)
     return 0 if report['status'] == 'pass' else 1
 
 

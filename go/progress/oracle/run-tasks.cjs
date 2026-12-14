@@ -8,7 +8,11 @@ fs.mkdirSync(output, { recursive: false });
 const started = process.hrtime.bigint();
 const tasks = JSON.parse(fs.readFileSync(tasksFile));
 const config = path.resolve(output, 'worker.json');
-fs.writeFileSync(config, JSON.stringify({ listenForWork: true, runUnitTests: true }));
+// Upstream's worker gives every runnable mocha's 40 s unless the config names a timeout, and fails one that ran past it
+// once it returns, so a compile that finished honestly on a loaded box fails (J-pyzem2m: relationComplexityError's
+// before hook, 6.5 s alone, 71.3 s beside 8 busy loops a CPU). 2^31 - 1 is the most mocha takes, and it clamps that to
+// 0, no timeout; upstream reads a timeout of 0 as none named. The unit's bound is shard.py's, the CPU it spends.
+fs.writeFileSync(config, JSON.stringify({ listenForWork: true, runUnitTests: true, timeout: 2147483647 }));
 function startWorker() {
     const child = fork(path.resolve(tree, 'built/local/run.js'), [`--config=${config}`], {
         cwd: path.resolve(tree),
@@ -16,10 +20,6 @@ function startWorker() {
         stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
     });
     let current;
-    const timer = setTimeout(() => {
-        failed = true;
-        child.kill('SIGKILL');
-    }, 240000);
     child.on('message', (message) => {
         if(['result', 'progress'].includes(message.type)) {
             fs.appendFileSync(path.join(output, 'tasks.jsonl'), JSON.stringify(message.payload) + '\n');
@@ -36,7 +36,6 @@ function startWorker() {
         }
     });
     child.on('exit', (code, signal) => {
-        clearTimeout(timer);
         exited++;
         failed ||= code !== 0;
         if(exited !== Number(workerCount)) return;
