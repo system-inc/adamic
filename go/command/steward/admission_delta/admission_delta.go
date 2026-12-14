@@ -104,8 +104,9 @@ const lastLinesKept = 12
 // <base> --json`, each with the gate's variables, the manifest with its repository named safe to git too
 // (writeManifest). The delta needs no such name: it reads git in the checkout's root, never the change's repository,
 // and its git runs with an environment of its own (toolchain.GitEnvironment). When the runner lays a history
-// (STEWARD_HISTORY), the delta is handed `--objects <its objects directory>` too, since the candidate is there and not
-// in the checkout's repository (historyObjects). Both run from the checkout's root, which
+// (STEWARD_HISTORY), the delta is handed `--objects <its objects directory>` and `--modules <its modules directory>`
+// too, since the candidate is there and not in the checkout's repository, and so is each submodule at a pin the
+// candidate moves (historyDirectory). Both run from the checkout's root, which
 // holds the base's tree on a run built from the base, so the judge is the base's code and never the change's, and the
 // delta finds the adamic/language/api install and the submodules the box laid there. The delta's stderr is the step's
 // log.
@@ -147,11 +148,12 @@ func AdmissionDelta(stepContext *steward.Context) error {
 	arguments := []string{"run", deltaPackage, "--base", change.Base, "--head", change.Candidate, "--manifest",
 		manifestPath, "--manifest-generator", manifestScript, "--manifest-generator-revision", change.Base, "--json"}
 	if stepContext.Inputs.History != nil {
-		objects, objectsError := historyObjects(change)
-		if objectsError != nil {
-			return objectsError
+		common, commonError := historyDirectory(change)
+		if commonError != nil {
+			return commonError
 		}
-		arguments = append(arguments, "--objects", objects)
+		arguments = append(arguments, "--objects", filepath.Join(common, "objects"), "--modules",
+			filepath.Join(common, "modules"))
 	}
 	var standardOutput bytes.Buffer
 	ran, runError := stepContext.RunTool(steward.Tool{
@@ -228,18 +230,21 @@ func writeManifest(stepContext *steward.Context, change gate.Change, manifestPat
 	return nil
 }
 
-// historyObjects is the object directory of the history the runner laid, for the delta's --objects. On Loom's
-// integrate road the candidate is in that history alone, never in the checkout's repository, where the delta reads
-// git, so the delta reads the history's objects beside the checkout's, as git's alternates (J-90be8m0: `rev-parse
-// <candidate>^{commit}`, unknown revision). Git reads an alternate whoever owns it, so the history needs no
+// historyDirectory is the git directory of the history the runner laid, whose objects and modules the delta is
+// handed. On Loom's integrate road the candidate is in that history alone, never in the checkout's repository, where
+// the delta reads git, so the delta reads the history's objects beside the checkout's, as git's alternates
+// (--objects; J-90be8m0: `rev-parse <candidate>^{commit}`, unknown revision). The checkout's submodules are files laid
+// at the base's pins with no repository of their own, and the runner lays each submodule's repository at the
+// candidate's pin under the history's modules/, so a pin the change moves is read from there (--modules; J-bqszs07:
+// cohere in no repository this box holds). Git reads an alternate whoever owns it, so the history needs no
 // safe.directory there. A history whose git directory can't be read is a refusal, since nothing could be judged.
-func historyObjects(change gate.Change) (string, error) {
+func historyDirectory(change gate.Change) (string, error) {
 	common, commonError := change.CommonDirectory()
 	if commonError != nil {
 		return "", steward.Refuse(fmt.Sprintf("the objects of the history %s can't be found: %v", change.Repository,
 			commonError))
 	}
-	return filepath.Join(common, "objects"), nil
+	return common, nil
 }
 
 // recordEvents says the delta's counts on the step's output and records them: the summary event, with the bytes and

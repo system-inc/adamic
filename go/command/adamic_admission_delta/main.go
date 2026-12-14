@@ -344,6 +344,13 @@ func run(arguments []string) error {
 		"object directories, separated as PATH is, that git reads beside the checkout's repository's own, such as a "+
 			"history's that holds a head the checkout's repository lacks",
 	)
+	modules := flags.String(
+		"modules",
+		"",
+		"the directory a history keeps its submodules' repositories in, <its git directory>/modules, each by its "+
+			".gitmodules name, where a revision's pinned submodule is read from when the checkout holds no repository "+
+			"of it and its files aren't laid at that pin",
+	)
 	manifestPath := flags.String("manifest", "", "pinned JSON corpus manifest")
 	generator := flags.String("manifest-generator", "", "generator path at head")
 	generatorRevision := flags.String("manifest-generator-revision", "", "generator source revision, defaults to head")
@@ -395,6 +402,15 @@ func run(arguments []string) error {
 		return objectDirectoriesError
 	}
 	alternateObjectDirectories = objectDirectories
+	// A history laid with no modules/, as one whose commit pins nothing is, is named all the same: each pin looked for
+	// there is then said absent beside every other place looked in.
+	if *modules != "" {
+		wholeModules, absoluteError := filepath.Abs(*modules)
+		if absoluteError != nil {
+			return fmt.Errorf("--modules: %w", absoluteError)
+		}
+		historyModules = wholeModules
+	}
 	root, rootError := git(".", "rev-parse", "--show-toplevel")
 	if rootError != nil {
 		return rootError
