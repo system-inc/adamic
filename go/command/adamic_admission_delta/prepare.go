@@ -75,7 +75,21 @@ func provisionCheckout(
 				unused,
 			)
 		}
-		install := execute(api, 90*time.Second, npm, "ci", "--ignore-scripts")
+		var logs []string
+		if !npmConfigures(os.Environ(), "npm_config_logs_dir") {
+			// npm writes its logs under its cache unless told otherwise, and a sealed box's image cache is read-only
+			// (go/setup/sandboxed-job.sh sets the same for a proof job), so npm is handed a directory of its own.
+			directory, temporaryDirectoryError := os.MkdirTemp("", "admission-delta-npm-logs-")
+			if temporaryDirectoryError != nil {
+				return fmt.Errorf("provision adamic/language/api: no directory for npm's logs: %w",
+					temporaryDirectoryError)
+			}
+			// Ignored: the logs are read only through npm's stderr, which the error below keeps, and a directory left
+			// in the temporary directory changes no verdict.
+			defer os.RemoveAll(directory)
+			logs = []string{"npm_config_logs_dir=" + directory}
+		}
+		install := executeWith(api, 90*time.Second, logs, npm, "ci", "--ignore-scripts")
 		if install.Exit != 0 || install.Error != "" {
 			if npmOffline(os.Environ()) {
 				// A sealed box's npm installs offline from its image's cache, so a failure there says the image lacks
@@ -115,6 +129,17 @@ func npmConfiguration(environment []string) []string {
 		}
 	}
 	return configuration
+}
+
+// npmConfigures says whether environment sets npm's setting name (npm_config_*, read in any case) to a value.
+func npmConfigures(environment []string, name string) bool {
+	for _, entry := range npmConfiguration(environment) {
+		key, value, _ := strings.Cut(entry, "=")
+		if strings.EqualFold(key, name) && value != "" {
+			return true
+		}
+	}
+	return false
 }
 
 // npmOffline says whether environment turns npm offline, as npm reads npm_config_offline in any case.

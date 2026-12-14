@@ -419,14 +419,15 @@ func TestProvisioningVerifiesTheCopy(test *testing.T) {
 }
 
 // fakeNpm writes a stand-in npm into a directory of its own and answers a tool lookup that finds it, every other tool
-// found as a build finds it. The stand-in writes its arguments and its whole environment to <directory>/npm-ran, then
-// lays the install template holds into the directory it runs in, or, with no template, fails as an offline npm
-// whose cache lacks a package does.
+// found as a build finds it. The stand-in writes its arguments and its whole environment to <directory>/npm-ran, and
+// "logs directory made" when npm_config_logs_dir names a directory that exists, then lays the install template holds
+// into the directory it runs in, or, with no template, fails as an offline npm whose cache lacks a package does.
 func fakeNpm(test *testing.T, template string) (tool func(name string) (string, error), ran string) {
 	test.Helper()
 	directory := test.TempDir()
 	ran = filepath.Join(directory, "npm-ran")
-	script := "#!/bin/sh\necho \"$@\" > '" + ran + "'\n/usr/bin/env >> '" + ran + "'\n"
+	script := "#!/bin/sh\necho \"$@\" > '" + ran + "'\n/usr/bin/env >> '" + ran + "'\n" +
+		"if [ -d \"$npm_config_logs_dir\" ]; then echo 'logs directory made' >> '" + ran + "'; fi\n"
 	if template == "" {
 		script += "echo 'npm error code ENOTCACHED' >&2\nexit 1\n"
 	} else {
@@ -447,9 +448,11 @@ func fakeNpm(test *testing.T, template string) (tool func(name string) (string, 
 
 // On a sealed box, as Loom's integrate road is, no install is laid in the invoking repository, so npm provisions the
 // checkout, and it runs with the box's own npm configuration: the image's cache and offline, never the network
-// (J-7qwt5t3, EAI_AGAIN). An offline install that fails is the box's gap, so the run is void; one that runs online
-// fails as before. Mutants: npm's environment without npmConfiguration (the stand-in reads no cache), and the offline
-// failure unwrapped (the run is not void).
+// (J-7qwt5t3, EAI_AGAIN). npm is handed a logs directory of its own, made first, unless the box names one, since it
+// writes its logs under the cache otherwise and the image's is read-only. An offline install that fails is the box's
+// gap, so the run is void; one that runs online fails as before. Mutants: npm's environment without npmConfiguration
+// (the stand-in reads no cache), no logs directory made (the stand-in sees none), and the offline failure unwrapped
+// (the run is not void).
 //
 // Not parallel: test.Setenv sets the process-wide npm configuration.
 func TestProvisioningInstallsWithTheBoxsNpmConfiguration(test *testing.T) {
@@ -457,6 +460,11 @@ func TestProvisioningInstallsWithTheBoxsNpmConfiguration(test *testing.T) {
 	cache := test.TempDir()
 	test.Setenv("NPM_CONFIG_CACHE", cache)
 	test.Setenv("npm_config_offline", "true")
+	// Unset as the integrate road has it, whatever the box running the test names; Setenv restores it after.
+	test.Setenv("npm_config_logs_dir", "")
+	if unsetError := os.Unsetenv("npm_config_logs_dir"); unsetError != nil {
+		test.Fatal(unsetError)
+	}
 	root := fakeStage3(test)
 	template := fakeStage3(test)
 	layInstall(test, template)
@@ -477,14 +485,20 @@ func TestProvisioningInstallsWithTheBoxsNpmConfiguration(test *testing.T) {
 			test.Fatalf("npm's environment lacks %s:\n%s", want, said)
 		}
 	}
+	if !strings.Contains(string(said), "\nnpm_config_logs_dir=/") ||
+		!strings.Contains(string(said), "\nlogs directory made\n") {
+		test.Fatalf("npm was handed no logs directory that exists:\n%s", said)
+	}
 	if verifyNodeTypesError := verifyNodeTypes(
 		filepath.Join(tree, "adamic/language", "api"),
 	); verifyNodeTypesError != nil {
 		test.Fatalf("the installed checkout: %v", verifyNodeTypesError)
 	}
 
+	given := test.TempDir()
+	test.Setenv("npm_config_logs_dir", given)
 	_, lacking, _ := pinnedPair(test)
-	fails, _ := fakeNpm(test, "")
+	fails, failed := fakeNpm(test, "")
 	provisionCheckoutError := provisionCheckout(root, lacking, fails, copyInstall)
 	if !errors.Is(provisionCheckoutError, errorVoid) ||
 		!strings.Contains(provisionCheckoutError.Error(), "ENOTCACHED") ||
@@ -493,6 +507,14 @@ func TestProvisioningInstallsWithTheBoxsNpmConfiguration(test *testing.T) {
 			"an offline npm whose cache lacks a package: %v, want a void run naming both roads",
 			provisionCheckoutError,
 		)
+	}
+	failedSaid, readError := os.ReadFile(failed)
+	if readError != nil {
+		test.Fatalf("npm never ran: %v", readError)
+	}
+	if strings.Count(string(failedSaid), "npm_config_logs_dir=") != 1 ||
+		!strings.Contains(string(failedSaid), "\nnpm_config_logs_dir="+given+"\n") {
+		test.Fatalf("npm's logs directory, the box naming %s:\n%s", given, failedSaid)
 	}
 
 	test.Setenv("npm_config_offline", "false")
