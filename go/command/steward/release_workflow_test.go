@@ -871,16 +871,16 @@ const (
 	npmRefusedByTrust   = `if grep -q "^npm error code ENEEDAUTH$" "$npm_log"; then`
 	npmNoPublisher      = `echo "npm holds no trusted publisher for $name matching $trusted_publisher. `
 	npmStillToPublish   = `echo "still to publish at $VERSION: ${still_to_publish[*]}"`
-	// npmLogged puts the stand-in that copies everything npm says into npm_log first on PATH, since steward keeps
-	// only a failure's last 30 lines and npm's code line may be past them.
+	// npmLogged puts the stand-in that copies everything npm says into npm_log first on `PATH`, so the refusal is read
+	// from npm's own words rather than from however steward reports the failure.
 	npmLogged = `export PATH="$RUNNER_TEMP/npm-logged:$PATH"`
 )
 
 // eneedauthNamedViolations holds Release's must from cohere's #na8nfxd: under trusted publishing, npm's `ENEEDAUTH`
 // means it holds no trusted publisher matching this run for the package, which npm words as a login problem, and a
 // retry can't succeed. So inside a publish's attempts an `ENEEDAUTH` is read, from the log of everything npm said
-// rather than steward's last 30 lines, before any retry, says the package and the publisher it must name, lists every
-// package still to publish, and ends the job.
+// rather than steward's report of the failure, before any retry, says the package and the publisher it must name, lists
+// every package still to publish, and ends the job.
 func eneedauthNamedViolations(lines []workflowLine) []string {
 	npm, found := jobNamed(lines, "npm")
 	if !found {
@@ -937,8 +937,11 @@ func eneedauthNamedViolations(lines []workflowLine) []string {
 	return violations
 }
 
+// stewardReleasePattern is a script running steward's release, through `go run` or a built "$steward".
+var stewardReleasePattern = regexp.MustCompile(`steward"? release --version`)
+
 // cleanCheckoutViolations holds that a job running steward's release downloads its artifacts outside the checkout:
-// the release refuses a tree holding a file HEAD doesn't, so an artifact downloaded into it would stop the release
+// the release refuses a tree holding a file `HEAD` doesn't, so an artifact downloaded into it would stop the release
 // before it stages or publishes anything.
 func cleanCheckoutViolations(lines []workflowLine) []string {
 	var violations []string
@@ -946,7 +949,7 @@ func cleanCheckoutViolations(lines []workflowLine) []string {
 	for _, job := range workflowJobs(lines) {
 		runsRelease := false
 		for _, line := range lines[job.start:job.end] {
-			runsRelease = runsRelease || strings.Contains(line.text, "steward release --version")
+			runsRelease = runsRelease || stewardReleasePattern.MatchString(line.text)
 		}
 		if !runsRelease {
 			continue
@@ -1317,7 +1320,7 @@ var releaseWorkflowMutants = []workflowMutant{
 		to:   "if false; then",
 	},
 	{
-		name: "an ENEEDAUTH is read from steward's last 30 lines",
+		name: "an ENEEDAUTH is read from steward's report",
 		rule: "EneedauthNamed",
 		from: npmRefusedByTrust,
 		to:   `if grep -q ENEEDAUTH "$RUNNER_TEMP/publish.log"; then`,

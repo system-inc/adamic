@@ -645,9 +645,9 @@ jobs:
                   tar -xf "$RUNNER_TEMP/release/release.tar"
                   steward="$RUNNER_TEMP/steward"
                   go build -o "$steward" ./go/command/steward
-                  # steward runs npm and keeps only a failure's last 30 lines, so npm's own words are read from a log
-                  # of everything it says: a stand-in first on PATH runs the real npm with each stream left where it
-                  # goes, since steward parses what `npm view` prints, and copies both into npm_log.
+                  # steward runs npm, so npm's own words are read from a log of everything it says rather than from
+                  # however steward reports the failure: a stand-in first on PATH runs the real npm with each stream
+                  # left where it goes, since steward parses what `npm view` prints, and copies both into npm_log.
                   npm_log="$RUNNER_TEMP/npm.log"
                   mkdir -p "$RUNNER_TEMP/npm-logged"
                   printf '#!/bin/bash\nerrors=$(mktemp)\n"%s" "$@" 2> "$errors" | tee -a "%s"\nstatus=${PIPESTATUS[0]}\ncat "$errors" >&2\ncat "$errors" >> "%s"\nrm -f "$errors"\nexit "$status"\n' \
