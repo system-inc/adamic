@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"slices"
 	"strings"
+
+	"github.com/system-inc/adamic/go/internal/skip_census"
 )
 
 // eventLineBound is the longest line suiteEvents reads: go test -json writes one event to a line, and a test's output
@@ -15,11 +17,11 @@ const eventLineBound = 16 << 20
 const outputLinesKept = 30
 
 // suiteEvents reads what one `go test -json` writes on standard output, a line at a time: how many tests passed,
-// failed and skipped, a subtest and the test holding it each one, and each failure with the last lines it said, in the
-// order go ended them. A test that failed because a subtest did is no failure of its own, since the subtest names it,
-// and a package that failed with no test failing failed outside them. Only a running test's last lines are held, so
-// the whole suite's output never is. RunTool answers only once the go test's output has ended, so the events are read
-// only after every write to them is done, and hold no lock.
+// failed and skipped, a subtest and the test holding it each one, each failure with the last lines it said, in the
+// order go ended them, and every event for the skip census (census.go). A test that failed because a subtest did is no
+// failure of its own, since the subtest names it, and a package that failed with no test failing failed outside them.
+// Only a running test's lines are held, so the whole suite's output never is. RunTool answers only once the go test's
+// output has ended, so the events are read only after every write to them is done, and hold no lock.
 type suiteEvents struct {
 	// pending is the start of a line not yet ended.
 	pending []byte
@@ -37,6 +39,8 @@ type suiteEvents struct {
 	failures        []testFailure
 	// said are the last lines that weren't events, for a failure no event names.
 	said []string
+	// census reads every event, for the skip census to class each skip once the suite has ended.
+	census skip_census.Census
 }
 
 func (events *suiteEvents) Write(text []byte) (int, error) {
@@ -77,6 +81,12 @@ func (events *suiteEvents) readLine(line []byte) {
 		events.failedBelow = map[testKey]bool{}
 		events.failingPackages = map[string]bool{}
 	}
+	events.census.Read(skip_census.Event{
+		Action:  event.Action,
+		Package: event.Package,
+		Test:    event.Test,
+		Output:  event.Output,
+	})
 	key := testKey{packagePath: event.Package, test: event.Test}
 	switch event.Action {
 	case "output":

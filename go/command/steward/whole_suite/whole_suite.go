@@ -176,7 +176,7 @@ func tests(block string, lookup func(name string) (string, bool)) func(stepConte
 		if makeError := os.Mkdir(temporary, 0o700); makeError != nil {
 			return steward.NotNow(fmt.Sprintf("this box can't make the suite's temporary directory: %v", makeError))
 		}
-		return runSuite(stepContext, commit, tree, block, temporary)
+		return runSuite(stepContext, commit, history, tree, block, temporary)
 	}
 }
 
@@ -221,8 +221,15 @@ func judgedCommit(stepContext *steward.Context) (string, string, error) {
 
 // runSuite runs suiteScript in one bash over tree, with the run's variables and the suite's own laid over them
 // (suiteVariables) and no runner's scratch named, so everything the suite writes outside the tree is in the scratch
-// too, and reads its outcome (outcomeOf).
-func runSuite(stepContext *steward.Context, commit string, tree string, block string, temporary string) error {
+// too, and reads its outcome (outcomeOf), the skip census's rows read from history.
+func runSuite(
+	stepContext *steward.Context,
+	commit string,
+	history string,
+	tree string,
+	block string,
+	temporary string,
+) error {
 	events := &suiteEvents{}
 	ran, runError := stepContext.RunTool(steward.Tool{
 		Name:      "bash",
@@ -252,7 +259,7 @@ func runSuite(stepContext *steward.Context, commit string, tree string, block st
 		// Ignored: as above.
 		fmt.Fprintf(stepContext.StandardOutput, "%s: %s\n", TestsName, line)
 	}
-	return outcomeOf(stepContext, commit, ran, events)
+	return outcomeOf(stepContext, commit, history, ran, events)
 }
 
 // suiteVariables are what the suite runs with over the run's own variables: the gate's (gate.Variables), as every
@@ -277,19 +284,19 @@ func variablesSaid(names []string) string {
 	return said.String()
 }
 
-// outcomeOf reads how the suite ended: a pass at exit 0; NotNow for the box's gap and for a signal, as a box out of
-// memory sends; a refusal when the image couldn't install what the tree needs; a Failure for a stage of the
-// candidate's own that failed; and for go test's own failure a Finding for each test that failed, then a Failure
-// naming them all.
+// outcomeOf reads how the suite ended: NotNow for the box's gap and for a signal, as a box out of memory sends; a
+// refusal when the image couldn't install what the tree needs; a Failure for a stage of the candidate's own that
+// failed. Once go test has run, each test it skipped is held to the skip census, its rows read from history
+// (censusSkips); then a pass at exit 0, the census's Failure aside, and for go test's own failure a Finding for each
+// test that failed, then a Failure naming them all.
 func outcomeOf(
 	stepContext *steward.Context,
 	commit string,
+	history string,
 	ran steward.ToolResult,
 	events *suiteEvents,
 ) error {
 	switch ran.ExitCode {
-	case 0:
-		return nil
 	case -1:
 		return steward.NotNow(fmt.Sprintf("a signal stopped the suite before it ended, as a box out of memory does: "+
 			"%s", lastLine(ran.Lines())))
@@ -305,6 +312,13 @@ func outcomeOf(
 			Message: fmt.Sprintf("%s at %s, so no test ran", words, commit),
 			Lines:   ran.Lines(),
 		})
+	}
+	if censusError := censusSkips(stepContext, commit, history, events); censusError != nil {
+		return censusError
+	}
+	if ran.ExitCode == 0 {
+		// A Failure the census recorded ends the step Failed though it returns nil.
+		return nil
 	}
 	listed := []string{}
 	for _, failed := range events.failures {
