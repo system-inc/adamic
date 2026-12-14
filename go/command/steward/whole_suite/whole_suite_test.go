@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -29,9 +31,13 @@ import (
 // The step's copy runs the machine's git in both, so a test reads the tree it copied as the step asks for bash
 // (watching). A test whose step should run no tool hands a runner that runs none.
 
-// sandboxedJobStandIn is the fixture's go/setup/sandboxed-job.sh. Its sandboxed_products takes each package as the
-// real one does, `./<path>` from the tree's root, a directory there, and refuses any other.
-const sandboxedJobStandIn = `sandboxed_repositories() {
+// sandboxedJobStandIn is the fixture's go/setup/sandboxed-job.sh. It names the build cache in the job's `TMPDIR` as
+// the real one does with no runner's scratch named. Its sandboxed_products takes each package as the real one does,
+// `./<path>` from the tree's root, a directory there, and refuses any other; with `ADAMIC_BUILD_OUTPUT_DIR` named it
+// writes a product there and says so, as go/compiler/build_cache writes every product it makes to the output
+// directory and only reads the cache.
+const sandboxedJobStandIn = `export ADAMIC_BUILD_CACHE_DIR="$TMPDIR/adamic-build"
+sandboxed_repositories() {
 	if [ -e GAP ]; then
 		echo "GAP sandboxed: the fixture's tree names a gap" >&2
 		exit 3
@@ -48,9 +54,103 @@ sandboxed_products() {
 			*) echo "sandboxed-job: '$package' is no adamic package path" >&2; return 1 ;;
 		esac
 	done
+	if [ -n "${ADAMIC_BUILD_OUTPUT_DIR-}" ]; then
+		echo settled > "$ADAMIC_BUILD_OUTPUT_DIR/product" || return 1
+		echo "sandboxed-job: a product written to $ADAMIC_BUILD_OUTPUT_DIR, $ADAMIC_BUILD_CACHE_DIR only read"
+	fi
 	echo "sandboxed-job: products settled for $*"
 }
 `
+
+// cacheProgramStandIn is a Go cache program, as the runner's gocacheprog speaks Go's protocol
+// (cmd/go/internal/cacheprog), handed its layer as its one argument: every get a miss, every put's body written to the
+// layer under its OutputID, and what it served said on standard error as it ends, which go hands the suite's.
+const cacheProgramStandIn = `import base64, json, os, sys
+layer = sys.argv[1]
+os.makedirs(layer, exist_ok=True)
+served = {'get': 0, 'put': 0}
+def answer(response):
+    sys.stdout.write(json.dumps(response) + '\n')
+    sys.stdout.flush()
+answer({'ID': 0, 'KnownCommands': ['get', 'put', 'close']})
+while True:
+    line = sys.stdin.readline()
+    if not line:
+        break
+    if not line.strip():
+        continue
+    request = json.loads(line)
+    command = request.get('Command')
+    if command == 'get':
+        served['get'] += 1
+        answer({'ID': request['ID'], 'Miss': True})
+    elif command == 'put':
+        served['put'] += 1
+        body = b''
+        if request.get('BodySize', 0) > 0:
+            encoded = ''
+            while not encoded.strip():
+                encoded = sys.stdin.readline()
+            body = base64.b64decode(json.loads(encoded))
+        path = os.path.join(layer, base64.b64decode(request['OutputID']).hex())
+        with open(path, 'wb') as file:
+            file.write(body)
+        answer({'ID': request['ID'], 'DiskPath': path})
+    elif command == 'close':
+        answer({'ID': request['ID']})
+        break
+    else:
+        answer({'ID': request['ID'], 'Err': 'unknown command'})
+print('cacheprog: %d gets and %d puts' % (served['get'], served['put']), file=sys.stderr)
+`
+
+// layingCaches are the caches a test's runner lays: Go's layer and the program over it (cacheProgramStandIn), and the
+// product cache's shared view and layer, each a directory of the test's own.
+type layingCaches struct {
+	goLayer        string
+	goCacheProgram string
+	productsShared string
+	productsLayer  string
+}
+
+// layRunnerCaches makes a test's runner's caches: the cache program's file, then each directory, in that order, so a
+// recorded run names each as it was recorded.
+func layRunnerCaches(test *testing.T) layingCaches {
+	test.Helper()
+	program := filepath.Join(test.TempDir(), "cacheprog.py")
+	if writeError := os.WriteFile(program, []byte(cacheProgramStandIn), 0o644); writeError != nil {
+		test.Fatal(writeError)
+	}
+	caches := layingCaches{
+		goLayer:        filepath.Join(test.TempDir(), "go-layer"),
+		productsShared: filepath.Join(test.TempDir(), "products-shared"),
+		productsLayer:  filepath.Join(test.TempDir(), "products-layer"),
+	}
+	caches.goCacheProgram = "python3 -I " + program + " " + caches.goLayer
+	for _, directory := range []string{caches.goLayer, caches.productsShared, caches.productsLayer} {
+		if makeError := os.Mkdir(directory, 0o755); makeError != nil {
+			test.Fatal(makeError)
+		}
+	}
+	return caches
+}
+
+// variables are the caches as the runner binds them in a job's environment.
+func (caches layingCaches) variables() map[string]string {
+	sharedVariable, layerVariable := productCacheVariables()
+	return map[string]string{
+		goCacheVariable:        caches.goLayer,
+		goCacheProgramVariable: caches.goCacheProgram,
+		sharedVariable:         caches.productsShared,
+		layerVariable:          caches.productsLayer,
+	}
+}
+
+// lookup reads the caches' variables, as os.LookupEnv reads a job's, with no job's scratch named.
+func (caches layingCaches) lookup(name string) (string, bool) {
+	value, set := caches.variables()[name]
+	return value, set
+}
 
 // judgedPath is the file whose bytes say which commit the copied tree is.
 const judgedPath = "judged.txt"
@@ -149,11 +249,13 @@ type laneTools struct {
 // layLaneTools writes block's environment.sh and the lane tools it names: a WASI SDK whose `VERSION` file says the
 // release, with its sysroot exported as `WASI_SYSROOT`, and wasmtime and node stand-ins first on its `PATH` that say
 // their versions, and each gate input of tools' an empty directory under inputs/ its variable names. With no SDK it
-// unsets `WASI_SYSROOT`, and it unsets each gate input it doesn't lay, so the box's own never stands in. The paths are
-// the block's own, found from the script's place, so a recorded run names none of them.
+// unsets `WASI_SYSROOT`, and it unsets each gate input it doesn't lay, so the box's own never stands in. It unsets
+// `GOCACHEPROG`, as the image's own does through setup's env.sh. The paths are the block's own, found from the
+// script's place, so a recorded run names none of them.
 func layLaneTools(test *testing.T, block string, tools laneTools) {
 	test.Helper()
 	environment := "export WHOLE_SUITE_IMAGE=fixture\n" +
+		"unset " + goCacheProgramVariable + "\n" +
 		"block=$(cd \"$(dirname \"${BASH_SOURCE[0]}\")\" && pwd)\n" +
 		"export PATH=\"$block/bin:$PATH\"\n"
 	files := map[string]string{}
@@ -217,12 +319,25 @@ func verifyOnTheRoad(
 	candidate string,
 	tools *steward.ToolRunner,
 ) gate_fixture.Verified {
+	return verifyOnTheRoadWith(fixture, step, event, candidate, tools, nil)
+}
+
+// verifyOnTheRoadWith is verifyOnTheRoad with own laid over the run's variables, as a runner sets what it lays.
+func verifyOnTheRoadWith(
+	fixture suiteFixture,
+	step steward.Step,
+	event report.RunEvent,
+	candidate string,
+	tools *steward.ToolRunner,
+	own map[string]string,
+) gate_fixture.Verified {
 	variables := gate_fixture.OnTheRoad(gate_fixture.GoVariables(), fixture.base, candidate)
 	if candidate == "" {
 		delete(variables, steward.VariableCandidate)
 	}
 	variables[steward.VariableEvent] = string(event)
 	variables[steward.VariableHistory] = filepath.Join(fixture.made.Root, ".git")
+	maps.Copy(variables, own)
 	return fixture.made.VerifyGiven([]steward.Step{step, passes}, variables, gate_fixture.Given{Tools: tools})
 }
 
@@ -403,6 +518,48 @@ func TestWholeSuiteFillsFromTheBaseNotTheCheckout(test *testing.T) {
 		if seen().judged != "base\n" {
 			test.Errorf("the fill's suite ran over a tree whose %s says %q, want the base's", judgedPath,
 				seen().judged)
+		}
+	})
+}
+
+// With the runner's caches laid, the suite builds through them: go through the runner's cache program, which the
+// image's environment.sh unsets and the script lays back beside `GOCACHE` as the runner set it, and the products read
+// from the shared view and written to the layer, over the build cache sandboxed-job.sh names; the tests still run.
+// Mutants: goCacheScript left out of suiteScript (the program serves nothing, and the run doesn't say go's cache is
+// the runner's); a `GOCACHE` of the step's own handed in place of the runner's (the run says the step's); the product
+// cache's two arguments swapped (the product is written to the shared view).
+func TestWholeSuiteBuildsThroughTheRunnersCaches(test *testing.T) {
+	test.Parallel()
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		fixture := newSuiteFixture(test)
+		merge := fixture.made.Commit(map[string]string{judgedPath: "merge\n"})
+		caches := layRunnerCaches(test)
+		step := steward.Step{Name: TestsName, Phase: report.PhaseTest, Run: tests(fixture.block, caches.lookup)}
+		run := verifyOnTheRoadWith(fixture, step, report.RunEventLand, merge, tools, caches.variables())
+		if run.ExitCode != 0 || endedOf(run) != TestsName+" Passed" {
+			test.Fatalf("verify exited %d with %q, want 0 and Tests Passed\n%s", run.ExitCode, endedOf(run),
+				run.Said())
+		}
+		if !strings.Contains(run.StandardOutput, "Tests: 1 passed, 0 failed, 0 skipped") {
+			test.Errorf("the run doesn't say its one test passed\n%s", run.Said())
+		}
+		// Read whole on the run's standard error, as the suite said them: the step's own output cuts a line at
+		// report.TextBound characters, which these lines pass where the test's temporary directory is deep, as a
+		// merge's suite's is.
+		for _, said := range []string{
+			"suite: go's cache is the runner's: GOCACHE=" + caches.goLayer + " GOCACHEPROG=" + caches.goCacheProgram +
+				"\n",
+			"suite: products are read from the runner's ADAMIC_BUILD_CACHE_DIR=" + caches.productsShared +
+				" and written to its ADAMIC_BUILD_OUTPUT_DIR=" + caches.productsLayer + "\n",
+			"sandboxed-job: a product written to " + caches.productsLayer + ", " + caches.productsShared +
+				" only read\n",
+		} {
+			if !strings.Contains(run.StandardError, said) {
+				test.Errorf("the suite doesn't say %q\n%s", said, run.Said())
+			}
+		}
+		if !regexp.MustCompile(`(?m)^cacheprog: [0-9]+ gets and [1-9][0-9]* puts$`).MatchString(run.StandardError) {
+			test.Errorf("the runner's cache program took no put of go's\n%s", run.Said())
 		}
 	})
 }
