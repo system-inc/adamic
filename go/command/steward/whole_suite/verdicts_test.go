@@ -95,7 +95,7 @@ const passedTests = "Tests: 1 passed, 0 failed, 0 skipped, in 1 packages ok and 
 
 // otherPackage is a package with a test of its own, one no fill has a pass for.
 var otherPackage = map[string]string{
-	"other/other.go":      "package other\n\n// Name is the package's name.\nfunc Name() string { return \"other\" }\n",
+	"other/other.go": "package other\n\n// Name is the package's name.\nfunc Name() string { return \"other\" }\n",
 	"other/other_test.go": "package other\n\nimport \"testing\"\n\nfunc TestNameIsOther(test *testing.T) {\n" +
 		"\tif Name() != \"other\" {\n\t\ttest.Errorf(\"the name is %s\", Name())\n\t}\n}\n",
 }
