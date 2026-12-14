@@ -152,6 +152,9 @@ func runWorkerMutant(test *testing.T, mutant workerMutation) {
 	assertMutantCaught(test, report, mutantCheckError, check, mutant.witness)
 }
 
+// test2jsonDirectory is where test2json is built, once it is, and empty before.
+var test2jsonDirectory string
+
 // test2json is the path of go's test2json, built once for the package's run into test2jsonDirectory, which TestMain
 // removes. Each mutant check, a parallel subtest, execs that one file: asked of `go tool test2json` each time, one
 // check's go could exec the file while another's was still writing it into its cache, and an exec of a file open for
@@ -174,9 +177,6 @@ var test2json = sync.OnceValues(func() (string, error) {
 	}
 	return path, nil
 })
-
-// test2jsonDirectory is where test2json is built, once it is, and empty before.
-var test2jsonDirectory string
 
 func mutantCheck(test *testing.T, mutant *workerMutation, check string) ([]byte, error) {
 	test.Helper()
