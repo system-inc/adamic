@@ -146,6 +146,12 @@ func jsonTypesTool(root, scratch, head, given string) func() (string, error) {
 	}
 }
 
+// alternateObjectDirectories is --objects, each directory whole, joined as git reads GIT_ALTERNATE_OBJECT_DIRECTORIES,
+// or "" when none is named. Every git the run starts reads objects there beside its repository's own, so a head held
+// only by a history laid beside the checkout, as on Loom's integrate road, resolves, diffs and checks out in the
+// checkout's repository, which holds the base alone (#em5nzq6). run sets it once, before any git runs.
+var alternateObjectDirectories string
+
 func execute(dir string, limit time.Duration, name string, arguments ...string) observation {
 	return executeWith(dir, limit, nil, name, arguments...)
 }
@@ -195,12 +201,6 @@ func executeWith(dir string, limit time.Duration, env []string, name string, arg
 	}
 	return observation
 }
-
-// alternateObjectDirectories is --objects, each directory whole, joined as git reads GIT_ALTERNATE_OBJECT_DIRECTORIES,
-// or "" when none is named. Every git the run starts reads objects there beside its repository's own, so a head held
-// only by a history laid beside the checkout, as on Loom's integrate road, resolves, diffs and checks out in the
-// checkout's repository, which holds the base alone (#em5nzq6). run sets it once, before any git runs.
-var alternateObjectDirectories string
 
 func git(dir string, arguments ...string) (string, error) {
 	observation := execute(dir, 60*time.Second, "git", arguments...)
@@ -943,8 +943,8 @@ func run(arguments []string) error {
 	return nil
 }
 
-// wholeObjectDirectories is listed, the object directories --objects names separated as PATH is, each made whole, since
-// the run's git runs in several directories and reads a relative one from each, joined again as
+// wholeObjectDirectories is listed, the object directories --objects names separated as `PATH` is, each made whole,
+// since the run's git runs in several directories and reads a relative one from each, joined again as
 // GIT_ALTERNATE_OBJECT_DIRECTORIES reads them. One that isn't a directory refuses the run, which git would otherwise
 // pass over with a warning and then fail to find the head in.
 func wholeObjectDirectories(listed string) (string, error) {

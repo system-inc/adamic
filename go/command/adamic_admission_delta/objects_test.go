@@ -69,7 +69,8 @@ func TestObjectsFindAHeadOnlyTheHistoryHolds(test *testing.T) {
 		test.Fatalf("with no --objects the run exited %d, want 1 with git's unknown revision for the head\n%s",
 			refused.Exit, refused.Stderr)
 	}
-	observation := invokeCommand(test, dir, append(arguments, "--objects", filepath.Join(history, ".git", "objects"))...)
+	historyObjects := filepath.Join(history, ".git", "objects")
+	observation := invokeCommand(test, dir, append(arguments, "--objects", historyObjects)...)
 	var report report
 	if decodeError := json.Unmarshal([]byte(observation.Stdout), &report); decodeError != nil {
 		test.Fatalf("with --objects the run printed no report (%v), exit %d\n%s", decodeError, observation.Exit,

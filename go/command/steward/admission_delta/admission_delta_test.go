@@ -590,8 +590,8 @@ func TestAdmissionDeltaReadsAHistoryAnotherAccountOwns(test *testing.T) {
 	}
 }
 
-// machineGit is the environment a stand-in's git runs with: the test's PATH, no configuration file of the machine's,
-// then variables.
+// machineGit is the environment a stand-in's git runs with: the test's `PATH`, no configuration file of the
+// machine's, then variables.
 func machineGit(variables ...string) []string {
 	return append([]string{"PATH=" + os.Getenv("PATH"), "GIT_CONFIG_GLOBAL=" + os.DevNull, "GIT_CONFIG_NOSYSTEM=1"},
 		variables...)
