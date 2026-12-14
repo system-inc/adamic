@@ -145,6 +145,12 @@ func cachedJsonTypes(root, scratch, sha string) (string, error) {
 	return filepath.Join(directory, "json-types"), nil
 }
 
+// historyModules is --modules made whole, "" when none is named: the directory a history keeps its submodules'
+// repositories in, <its git directory>/modules, each under its .gitmodules name and a nested one under its parent's
+// own modules/, as Loom's runner lays them beside an integrate's merge (loom-node's job_wrapper/checkout,
+// history_modules.go). run sets it once, before any revision is laid.
+var historyModules string
+
 // layRevision checks sha out as name in scratch, with its pinned cohere and that cohere's TypeScript, and hands back
 // the tree and what removes it, each pin looked for in the history's repositories --modules names and the box's
 // mirrors among the places layRevisionFrom reads.
@@ -247,12 +253,6 @@ func layRevisionFrom(root, scratch, sha, name, modules string, mirrors []string)
 	}
 	return tree, cleanup, nil
 }
-
-// historyModules is --modules made whole, "" when none is named: the directory a history keeps its submodules'
-// repositories in, <its git directory>/modules, each under its .gitmodules name and a nested one under its parent's
-// own modules/, as Loom's runner lays them beside an integrate's merge (loom-node's job_wrapper/checkout,
-// history_modules.go). run sets it once, before any revision is laid.
-var historyModules string
 
 // submoduleMirrors are the directories that hold the box's mirrors, each as <name>.git: ADAMIC_ADMISSION_MIRRORS's
 // colon-separated list when it's set, else the two the lay kit lays from (contract/proof/lay.sh): the mirrors loom's

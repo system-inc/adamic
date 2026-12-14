@@ -113,7 +113,7 @@ func newLaidRoad(test *testing.T) laidRoad {
 		map[string]string{"libraries/cohere": coheresMovedPin})
 	road.bothMoved = committed(test, road.root, map[string]string{"go.mod": "both moved\n"},
 		map[string]string{"libraries/cohere": road.movedCohere})
-	// The base last, so the checkout's HEAD is the base, as the road lays it.
+	// The base last, so the checkout's `HEAD` is the base, as the road lays it.
 	road.base = committed(test, road.root, map[string]string{"go.mod": "base\n"},
 		map[string]string{"libraries/cohere": road.laidCohere})
 	writeFiles(test, filepath.Join(road.root, "libraries", "cohere"), map[string]string{
