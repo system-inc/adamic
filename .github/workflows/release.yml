@@ -254,15 +254,17 @@ jobs:
             - name: Check out the submodules at their pins
               run: git submodule update --init --recursive --depth 1
 
+            # Outside the checkout, since steward's release, below, refuses a tree holding a file HEAD doesn't.
             - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
               with:
                   pattern: binaries-*
+                  path: ${{ runner.temp }}/binaries
 
             - name: Prove the two builders built the same bytes, and that a flipped byte does not pass
               run: |
                   mkdir -p "$RUNNER_TEMP/first" "$RUNNER_TEMP/second"
-                  tar -xf binaries-first/binaries.tar -C "$RUNNER_TEMP/first"
-                  tar -xf binaries-second/binaries.tar -C "$RUNNER_TEMP/second"
+                  tar -xf "$RUNNER_TEMP/binaries/binaries-first/binaries.tar" -C "$RUNNER_TEMP/first"
+                  tar -xf "$RUNNER_TEMP/binaries/binaries-second/binaries.tar" -C "$RUNNER_TEMP/second"
                   first="$RUNNER_TEMP/first/dist/binaries/SHA256SUMS"
                   second="$RUNNER_TEMP/second/dist/binaries/SHA256SUMS"
                   if ! cmp "$first" "$second"; then
@@ -589,9 +591,12 @@ jobs:
             - name: Check out the submodules at their pins
               run: git submodule update --init --recursive --depth 1
 
+            # Outside the checkout: steward's release refuses a tree holding a file HEAD doesn't, and release.tar
+            # isn't one of HEAD's. Its dist/ is unpacked into the checkout, where .gitignore names it.
             - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
               with:
                   name: release
+                  path: ${{ runner.temp }}/release
 
             - name: Read go.mod's toolchain line
               id: toolchain
@@ -637,7 +642,7 @@ jobs:
                       echo "npm $(npm --version) can't publish through trusted publishing, which needs 11.5.1 or later"
                       exit 1
                   fi
-                  tar -xf release.tar
+                  tar -xf "$RUNNER_TEMP/release/release.tar"
                   steward="$RUNNER_TEMP/steward"
                   go build -o "$steward" ./go/command/steward
                   # steward runs npm and keeps only a failure's last 30 lines, so npm's own words are read from a log

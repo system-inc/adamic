@@ -864,7 +864,7 @@ func sigstoreWritesRetryViolations(lines []workflowLine) []string {
 	return violations
 }
 
-// The npm job's words when npm refuses a publish with ENEEDAUTH, cohere's from #na8nfxd: the trusted publisher every
+// The npm job's words when npm refuses a publish with `ENEEDAUTH`, cohere's from #na8nfxd: the trusted publisher every
 // package's settings must name, the line naming the package, and the list of every package still to publish.
 const (
 	npmTrustedPublisher = `trusted_publisher="system-inc/adamic, release.yml, environment npm"`
@@ -876,10 +876,10 @@ const (
 	npmLogged = `export PATH="$RUNNER_TEMP/npm-logged:$PATH"`
 )
 
-// eneedauthNamedViolations holds Release's must from cohere's #na8nfxd: under trusted publishing, npm's ENEEDAUTH
+// eneedauthNamedViolations holds Release's must from cohere's #na8nfxd: under trusted publishing, npm's `ENEEDAUTH`
 // means it holds no trusted publisher matching this run for the package, which npm words as a login problem, and a
-// retry can't succeed. So inside a publish's attempts an ENEEDAUTH is read, from the log of everything npm said rather
-// than steward's last 30 lines, before any retry, says the package and the publisher it must name, lists every
+// retry can't succeed. So inside a publish's attempts an `ENEEDAUTH` is read, from the log of everything npm said
+// rather than steward's last 30 lines, before any retry, says the package and the publisher it must name, lists every
 // package still to publish, and ends the job.
 func eneedauthNamedViolations(lines []workflowLine) []string {
 	npm, found := jobNamed(lines, "npm")
@@ -937,6 +937,44 @@ func eneedauthNamedViolations(lines []workflowLine) []string {
 	return violations
 }
 
+// cleanCheckoutViolations holds that a job running steward's release downloads its artifacts outside the checkout:
+// the release refuses a tree holding a file HEAD doesn't, so an artifact downloaded into it would stop the release
+// before it stages or publishes anything.
+func cleanCheckoutViolations(lines []workflowLine) []string {
+	var violations []string
+	releasing := 0
+	for _, job := range workflowJobs(lines) {
+		runsRelease := false
+		for _, line := range lines[job.start:job.end] {
+			runsRelease = runsRelease || strings.Contains(line.text, "steward release --version")
+		}
+		if !runsRelease {
+			continue
+		}
+		releasing++
+		for _, step := range jobSteps(lines, job) {
+			if !strings.HasPrefix(step.keys["uses"], "actions/download-artifact@") {
+				continue
+			}
+			path := ""
+			for _, line := range lines[step.start:step.end] {
+				if key, value, _, isKey := mappingKey(line); isKey && key == "path" {
+					path = withoutComment(value)
+				}
+			}
+			if !strings.HasPrefix(path, "${{ runner.temp }}/") {
+				violations = append(violations, fmt.Sprintf("line %d: the %s job runs steward's release and downloads "+
+					"an artifact to %q, inside the checkout, where the release refuses a file HEAD doesn't hold",
+					lines[step.start].number, job.name, path))
+			}
+		}
+	}
+	if releasing == 0 {
+		violations = append(violations, "no job runs steward's release, so this rule read nothing")
+	}
+	return violations
+}
+
 // workflowRule is one rule, by the name its mutants refer to it by.
 type workflowRule struct {
 	name  string
@@ -959,6 +997,7 @@ var releaseWorkflowRules = []workflowRule{
 	{name: "NpmWaitsAndRepublishes", check: npmWaitsAndRepublishesViolations},
 	{name: "SigstoreWritesRetry", check: sigstoreWritesRetryViolations},
 	{name: "EneedauthNamed", check: eneedauthNamedViolations},
+	{name: "CleanCheckout", check: cleanCheckoutViolations},
 }
 
 // releaseRetryWorkflowRules are release-retry.yml's: it holds a write permission too, so the same safety rules.
@@ -1288,6 +1327,18 @@ var releaseWorkflowMutants = []workflowMutant{
 		rule: "EneedauthNamed",
 		from: "                  " + npmLogged + "\n",
 		to:   "",
+	},
+	{
+		name: "the npm job downloads the release into its checkout",
+		rule: "CleanCheckout",
+		from: "                  name: release\n                  path: ${{ runner.temp }}/release\n",
+		to:   "                  name: release\n",
+	},
+	{
+		name: "the package job downloads the binaries into its checkout",
+		rule: "CleanCheckout",
+		from: "                  pattern: binaries-*\n                  path: ${{ runner.temp }}/binaries\n",
+		to:   "                  pattern: binaries-*\n",
 	},
 	{
 		name: "the refusal names no trusted publisher",
