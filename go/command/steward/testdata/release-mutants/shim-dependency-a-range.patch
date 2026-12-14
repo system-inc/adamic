@@ -1,0 +1,11 @@
+--- a/go/command/steward/release.go
++++ b/go/command/steward/release.go
+@@ -593,7 +593,7 @@
+ 		"files":       append([]string{"bin/"}, npm.Files...),
+ 		// Pinned exactly, as the dispatcher pins its platform packages: the shim and the dispatcher are one release,
+ 		// and a resolver free to pick another version would pair them across releases.
+-		"dependencies": map[string]string{npm.DispatcherName(): version},
++		"dependencies": map[string]string{npm.DispatcherName(): "^" + version},
+ 	}, "", "  ")
+ 	if marshalError != nil {
+ 		return nil, fmt.Errorf("writing the shim's manifest: %w", marshalError)

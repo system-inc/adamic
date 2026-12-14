@@ -60,7 +60,7 @@ const developmentBuildRefusal = "this is a dev build, with no release version to
 
 // npmInstallRefusal is what upgrade says when this adamic was installed from npm, with where it runs from: npm keeps
 // it, so a release upgrade put beside it would leave two adamics on `PATH`, the npm one unchanged.
-const npmInstallRefusal = "this adamic was installed by npm, at %s, so npm keeps it current: run npm install -g adamic@latest, or npm update adamic in a project"
+const npmInstallRefusal = "this adamic was installed by npm, at %s, so npm keeps it current: run npm install -g @system-inc/adamic@latest, or npm update @system-inc/adamic in a project"
 
 // upgradeSettings is everything upgrade reads from outside itself, so a test hands it a server, a root and a link
 // directory of its own, a version, and a platform, and never touches the machine's install or the network. releases

@@ -1,0 +1,11 @@
+--- a/go/command/steward/release.go
++++ b/go/command/steward/release.go
+@@ -563,7 +563,7 @@
+ 	shim release.StagedPackage,
+ 	name string,
+ ) []release.StagedPackage {
+-	order := append(slices.Clone(packed.Platforms), packed.Dispatcher, shim)
++	order := append(slices.Clone(packed.Platforms), shim, packed.Dispatcher)
+ 	if name == "" {
+ 		return order
+ 	}
