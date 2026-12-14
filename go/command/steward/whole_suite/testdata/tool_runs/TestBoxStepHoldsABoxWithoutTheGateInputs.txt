@@ -1,0 +1,32 @@
+# What the real tools said in one test's runs, recorded by gate_fixture.EachRunner with ADAMIC_STEWARD_REAL_TOOLS=1 and ADAMIC_STEWARD_RECORD=1, and replayed by its RecordedTools subtest: each run a line of JSON, then its standard output and standard error, each as many bytes as the line says, then a newline.
+{"program":"bash","arguments":["-c","cd -P \"$1\" || exit 90\n. \"$2/environment.sh\" || exit 90\necho \"sysroot=${WASI_SYSROOT-}\"\nif [ -n \"${WASI_SYSROOT-}\" ] \u0026\u0026 [ -d \"$WASI_SYSROOT\" ]; then\n\techo \"sysrootDirectory=yes\"\n\techo \"sdk=$(head -n 1 \"$WASI_SYSROOT/../../VERSION\" 2\u003e /dev/null)\"\nfi\necho \"wasmtime=$(wasmtime --version 2\u003e /dev/null | head -n 1)\"\necho \"node=$(node --version 2\u003e /dev/null | head -n 1)\"\nif [ -f go/setup/setup.sh ]; then\n\tsed -n 's/^[[:space:]]*\\(wasiVersion\\|wasmtimeVersion\\|nodeVersion\\)=\\([^[:space:]]*\\).*/pin \\1=\\2/p' go/setup/setup.sh\nfi\nfor input in ADAMIC_CYCLE_LEDGER_ROOT ADAMIC_CSS_FIXTURES; do\n\techo \"input $input=${!input-}\"\n\tif [ -n \"${!input-}\" ] \u0026\u0026 [ -d \"${!input}\" ]; then\n\t\techo \"inputDirectory $input=yes\"\n\tfi\ndone\n","adamic-box-lanes","{{temporary}}/tree","{{test}}/006/bare"],"directory":"{{test}}/004","variables":["GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":263,"standardErrorBytes":0}
+sysroot={{test}}/006/bare/wasi-sdk/share/wasi-sysroot
+sysrootDirectory=yes
+sdk=27.0
+wasmtime=wasmtime 38.0.3 (standin)
+node=v24.19.0
+pin wasiVersion=27
+pin wasmtimeVersion=38.0.3
+pin nodeVersion=v24.19.0
+input ADAMIC_CYCLE_LEDGER_ROOT=
+input ADAMIC_CSS_FIXTURES=
+
+{"program":"bash","arguments":["-c","cd -P \"$1\" || exit 90\n. \"$2/environment.sh\" || exit 90\n. go/setup/sandboxed-job.sh || exit 90\nsandboxed_repositories || exit 90\ntree=0 cohere=0\ngo list -deps -test ./... \u003e /dev/null || tree=$?\nif [ -n \"$3\" ]; then\n\t(cd \"$3\" \u0026\u0026 exec env -u GOFLAGS -u GOWORK CGO_ENABLED=0 go list -deps ./command/cohere \u003e /dev/null) || cohere=$?\nfi\n[ \"$tree\" = 0 ] || exit 91\n[ \"$cohere\" = 0 ] || exit 95\n","adamic-box","{{temporary}}/tree","{{test}}/006/bare",""],"directory":"{{test}}/004","variables":["GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":40,"standardErrorBytes":0}
+sandboxed-job: submodules at their pins
+
+{"program":"bash","arguments":["-c","cd -P \"$1\" || exit 90\n. \"$2/environment.sh\" || exit 90\necho \"sysroot=${WASI_SYSROOT-}\"\nif [ -n \"${WASI_SYSROOT-}\" ] \u0026\u0026 [ -d \"$WASI_SYSROOT\" ]; then\n\techo \"sysrootDirectory=yes\"\n\techo \"sdk=$(head -n 1 \"$WASI_SYSROOT/../../VERSION\" 2\u003e /dev/null)\"\nfi\necho \"wasmtime=$(wasmtime --version 2\u003e /dev/null | head -n 1)\"\necho \"node=$(node --version 2\u003e /dev/null | head -n 1)\"\nif [ -f go/setup/setup.sh ]; then\n\tsed -n 's/^[[:space:]]*\\(wasiVersion\\|wasmtimeVersion\\|nodeVersion\\)=\\([^[:space:]]*\\).*/pin \\1=\\2/p' go/setup/setup.sh\nfi\nfor input in ADAMIC_CYCLE_LEDGER_ROOT ADAMIC_CSS_FIXTURES; do\n\techo \"input $input=${!input-}\"\n\tif [ -n \"${!input-}\" ] \u0026\u0026 [ -d \"${!input}\" ]; then\n\t\techo \"inputDirectory $input=yes\"\n\tfi\ndone\n","adamic-box-lanes","{{temporary}}/tree","{{test}}/010/emptied"],"directory":"{{test}}/004","variables":["GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":409,"standardErrorBytes":0}
+sysroot={{test}}/010/emptied/wasi-sdk/share/wasi-sysroot
+sysrootDirectory=yes
+sdk=27.0
+wasmtime=wasmtime 38.0.3 (standin)
+node=v24.19.0
+pin wasiVersion=27
+pin wasmtimeVersion=38.0.3
+pin nodeVersion=v24.19.0
+input ADAMIC_CYCLE_LEDGER_ROOT={{test}}/010/emptied/inputs/ADAMIC_CYCLE_LEDGER_ROOT
+inputDirectory ADAMIC_CYCLE_LEDGER_ROOT=yes
+input ADAMIC_CSS_FIXTURES={{test}}/010/emptied/inputs/ADAMIC_CSS_FIXTURES
+
+{"program":"bash","arguments":["-c","cd -P \"$1\" || exit 90\n. \"$2/environment.sh\" || exit 90\n. go/setup/sandboxed-job.sh || exit 90\nsandboxed_repositories || exit 90\ntree=0 cohere=0\ngo list -deps -test ./... \u003e /dev/null || tree=$?\nif [ -n \"$3\" ]; then\n\t(cd \"$3\" \u0026\u0026 exec env -u GOFLAGS -u GOWORK CGO_ENABLED=0 go list -deps ./command/cohere \u003e /dev/null) || cohere=$?\nfi\n[ \"$tree\" = 0 ] || exit 91\n[ \"$cohere\" = 0 ] || exit 95\n","adamic-box","{{temporary}}/tree","{{test}}/010/emptied",""],"directory":"{{test}}/004","variables":["GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":40,"standardErrorBytes":0}
+sandboxed-job: submodules at their pins
+

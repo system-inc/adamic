@@ -25,9 +25,10 @@ const BoxName = "Box"
 // BoxDescription says what the step checks.
 const BoxDescription = "the box a Land, a Proof or a Fill runs on holds what Adamic's suite needs, read in seconds " +
 	"before any other step: the image at the block, a memory layout ThreadSanitizer starts under, room for the " +
-	"suite's scratch, the WASI SDK, wasmtime and Node the suite's lanes run with at the judged tree's pins, and " +
-	"every module the judged commit's build names in the image's offline cache; a box short of any holds the run " +
-	"not now naming each fix, and every other run skips it, as Tests does"
+	"suite's scratch, the WASI SDK, wasmtime and Node the suite's lanes run with at the judged tree's pins, the " +
+	"gate inputs the image lays for the suite's tests, and every module the judged commit's build names in the " +
+	"image's offline cache; a box short of any holds the run not now naming each fix, and every other run skips it, " +
+	"as Tests does"
 
 // A box short of what the suite needs costs a whole Tests run to find, 40 to 60 minutes, and is never the change's
 // fault: Adamic's first pull request through GitHub's merge queue took five rounds, four of them the box's (a module
@@ -156,11 +157,11 @@ func Box(block string) func(stepContext *steward.Context) error {
 }
 
 // proveBox reads the box through probes: the image at block, ThreadSanitizer's layout, the scratch's free room, the
-// lanes' tools, and every module the judged commit names in the image's offline cache. Each probe runs to its end,
-// the lanes' and the modules' only with an image to run in, and each gap is a fix in the one NotNow they all end in.
-// A box with no gap judges: a refusal or a red go list is the run's own. A box with a gap judges nothing, since its
-// next box answers the same commit in seconds, and what the modules probe ended with is said on the step's output
-// instead.
+// lanes' tools and the gate inputs, and every module the judged commit names in the image's offline cache. Each probe
+// runs to its end, the lanes' and the modules' only with an image to run in, and each gap is a fix in the one NotNow
+// they all end in. A box with no gap judges: a refusal or a red go list is the run's own. A box with a gap judges
+// nothing, since its next box answers the same commit in seconds, and what the modules probe ended with is said on
+// the step's output instead.
 func proveBox(stepContext *steward.Context, block string, probes boxProbes) error {
 	commit, history, judgedError := judgedCommit(stepContext)
 	if judgedError != nil {
@@ -182,7 +183,7 @@ func proveBox(stepContext *steward.Context, block string, probes boxProbes) erro
 	var ended error
 	if imageError != nil {
 		boxSaid(stepContext, "modules: not read, since go list runs in the image this box lacks")
-		boxSaid(stepContext, "lanes: not read, since the lanes' tools are the image's")
+		boxSaid(stepContext, "lanes: not read, since the lanes' tools and the gate inputs are the image's")
 	} else {
 		modules := readModules(stepContext, commit, history, block, root)
 		gaps = append(gaps, modules.gaps...)

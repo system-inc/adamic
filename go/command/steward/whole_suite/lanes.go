@@ -17,8 +17,9 @@ const setupScript = "go/setup/setup.sh"
 
 // lanesScript reads, in the image, the tools the suite's lanes run with, handed the tree and the block as $1 and $2: a
 // line for each, `<name>=<what it found>`, empty for a tool it didn't find, then `pin <name>=<value>` for each pin of
-// the tree's setupScript. sysroot is `WASI_SYSROOT`, sysrootDirectory says it is a directory, sdk is the first line of
-// the SDK's `VERSION` file two folders above the sysroot, and wasmtime and node are what each says of its version.
+// the tree's setupScript, then the image's gate inputs (gateInputsScript). sysroot is `WASI_SYSROOT`, sysrootDirectory
+// says it is a directory, sdk is the first line of the SDK's `VERSION` file two folders above the sysroot, and wasmtime
+// and node are what each says of its version.
 var lanesScript = fmt.Sprintf(`cd -P "$1" || exit %[1]d
 . "$2/%[2]s" || exit %[1]d
 echo "sysroot=${%[3]s-}"
@@ -31,12 +32,13 @@ echo "node=$(node --version 2> /dev/null | head -n 1)"
 if [ -f %[4]s ]; then
 	sed -n 's/^[[:space:]]*\(wasiVersion\|wasmtimeVersion\|nodeVersion\)=\([^[:space:]]*\).*/pin \1=\2/p' %[4]s
 fi
-`, environmentExit, environmentScript, wasiSysrootVariable, setupScript)
+`, environmentExit, environmentScript, wasiSysrootVariable, setupScript) + gateInputsScript
 
 // readLanes is the lanes probe: the tools the suite's WASI and wasmtime lanes need, read in the image over tree
 // (lanesScript), each missing or not at its pin in the tree's setupScript a gap naming its fix. The WASI SDK is held
 // to its sysroot and its release, wasmtime and Node to their versions; a pin the tree's setup script doesn't say holds
-// nothing to it. What each is is said on the step's output.
+// nothing to it. The same run reads the image's gate inputs, each it lacks a gap too (gateInputGaps). What each is is
+// said on the step's output.
 func readLanes(stepContext *steward.Context, tree string, block string) []string {
 	ran, runError := stepContext.RunTool(steward.Tool{
 		Name:      "bash",
@@ -55,6 +57,9 @@ func readLanes(stepContext *steward.Context, tree string, block string) []string
 	found := map[string]string{}
 	pins := map[string]string{}
 	for _, line := range ran.Lines() {
+		if strings.HasPrefix(line, "input ") || strings.HasPrefix(line, "inputDirectory ") {
+			continue
+		}
 		if pinned, isPin := strings.CutPrefix(line, "pin "); isPin {
 			name, value, _ := strings.Cut(pinned, "=")
 			pins[name] = value
@@ -97,5 +102,5 @@ func readLanes(stepContext *steward.Context, tree string, block string) []string
 	}
 	boxSaid(stepContext, "lanes: WASI SDK %q at %s, %q, node %q, against the tree's pins %v", found["sdk"],
 		found["sysroot"], found["wasmtime"], found["node"], pins)
-	return gaps
+	return append(gaps, gateInputGaps(stepContext, ran.Lines())...)
 }

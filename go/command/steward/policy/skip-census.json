@@ -1,0 +1,298 @@
+[
+    {
+        "file": "go/compiler/build_cache/housevalues_linux_test.go",
+        "test": "TestTheHousesCopyIsReadInsideAUnitsNamespace",
+        "id": "TestTheHousesCopyIsReadInsideAUnitsNamespace:396200a82d94ba695b7afcb9edb8120b017dd66d7bce9faa9f1d2cb1f66a0d67",
+        "line": 29,
+        "condition": "len(copies) == 0",
+        "reads": ["os.Getenv(houseNamespaceChild)", "os.ReadFile(house)"],
+        "callers": ["TestTheHousesCopyIsReadInsideAUnitsNamespace"],
+        "message": "\"no house copy in /var/lib/loom/house on this box\"",
+        "class": "not-applicable",
+        "provides": "The house copy is root's in /var/lib/loom/house on one of Loom's own boxes, and the box the Tests step runs on for a pull request holds none, so the test has no copy to read there; the boxes that hold one run it (ruled not-applicable on the pull request road, #6gfq9b1)."
+    },
+    {
+        "file": "go/compiler/native/normalize_benchmark_test.go",
+        "test": "TestNormalizeLongMeasurements",
+        "id": "TestNormalizeLongMeasurements:6dcd1081c12d5b6018fcc9cefc4b64e74675be953be75185fa2be02d217f45de",
+        "line": 79,
+        "condition": "destination == \"\"",
+        "reads": ["os.Getenv(\"ADAMIC_NORMALIZE_BENCH_LOG\")"],
+        "callers": ["TestNormalizeLongMeasurements"],
+        "message": "\"set ADAMIC_NORMALIZE_BENCH_LOG to run the long-string measurements\"",
+        "class": "measurement",
+        "provides": "ADAMIC_NORMALIZE_BENCH_LOG names a writable JSONL output for opt-in long-string timing and RSS observations.",
+        "opt_in_off": ["ADAMIC_NORMALIZE_BENCH_LOG"]
+    },
+    {
+        "file": "go/compiler/native/record_test.go",
+        "test": "TestRecordBenchmark",
+        "id": "TestRecordBenchmark:06ee23e4bcdbf34555e793a31d7dc4a10bdb21fb5c9a110c068aa7683ad1f84d",
+        "line": 754,
+        "condition": "os.Getenv(\"ADAMIC_RECORD_BENCH\") != \"1\"",
+        "reads": ["os.Getenv(\"ADAMIC_RECORD_BENCH\")", "os.ReadFile(filepath.Join(recordFixtures, \"harness.c\"))"],
+        "callers": ["TestRecordBenchmark"],
+        "message": "\"set ADAMIC_RECORD_BENCH=1 for five-round Node comparisons\"",
+        "class": "measurement",
+        "provides": "Opt-in benchmark: set ADAMIC_RECORD_BENCH=1 for five-round Node timing comparisons; no timing threshold verifies correctness.",
+        "opt_in_off": ["ADAMIC_RECORD_BENCH"]
+    },
+    {
+        "file": "go/compiler/native/units_measure_test.go",
+        "test": "TestMeasureClangUnits",
+        "id": "TestMeasureClangUnits:03683169fb662d98215fb4465dea1cc535cddd2f3b736fc257b8ceee2618bd70",
+        "line": 22,
+        "condition": "directory == \"\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_CLANG_MEASURE\")",
+            "os.Getenv(\"ADAMIC_CLANG_PROGRAM\")",
+            "os.ReadFile(\"/proc/loadavg\")",
+            "os.ReadFile(\"/sys/fs/cgroup/cpu.max\")",
+            "os.ReadFile(filepath.Join(directory, program+\"-changed.c\"))",
+            "os.ReadFile(filepath.Join(directory, program+\".c\"))"
+        ],
+        "callers": ["TestMeasureClangUnits"],
+        "message": "\"set ADAMIC_CLANG_MEASURE to emitted C evidence directory\"",
+        "class": "measurement",
+        "provides": "Opt-in timing or profile artifact comparison; does not replace correctness verification.",
+        "opt_in_off": ["ADAMIC_CLANG_MEASURE"]
+    },
+    {
+        "file": "go/tests/oracle/stage3_hook_test.go",
+        "test": "TestStage3FixtureHook",
+        "id": "TestStage3FixtureHook:071bee04ebc1306585f9ad6a0a4aa5333046920fcb7bc52d74b659e6bbc9199d",
+        "line": 15,
+        "condition": "path == \"\"",
+        "reads": ["os.Getenv(\"ADAMIC_STAGE3_FIXTURE\")", "os.Getenv(\"ADAMIC_STAGE3_RESULT\")"],
+        "callers": ["TestStage3FixtureHook"],
+        "message": "\"called only by the Stage 3 fixture runner\"",
+        "class": "not-applicable",
+        "provides": "Dormant entry point called by the Stage 3 fixture runner, not an independent correctness check. With ADAMIC_STAGE3_FIXTURE empty there is no runner request, so the hook is not applicable to a whole run. go/tests/typescript/fixtures supplies the fixture source and ADAMIC_STAGE3_RESULT writable result path when invoking it; opted-in execution failures still fail.",
+        "opt_in_off": ["ADAMIC_STAGE3_FIXTURE"]
+    },
+    {
+        "file": "go/tests/typescript/fixtures/runner_guard_test.go",
+        "test": "TestTransformedNodeRunnerGuardHook",
+        "id": "TestTransformedNodeRunnerGuardHook:365ddb0b6660a8b806fdffbcf304774accc4879f412d115bfd7d912a4f669ab2",
+        "line": 16,
+        "condition": "repository == \"\"",
+        "reads": ["os.Getenv(\"ADAMIC_RUNNER_GUARD_REPOSITORY\")", "os.ReadFile(path)"],
+        "callers": ["TestTransformedNodeRunnerGuardHook"],
+        "message": "\"subprocess hook\"",
+        "class": "not-applicable",
+        "provides": "Dormant subprocess entry point, not an independent verification check. TestTransformedNodeRunnerGuard supplies ADAMIC_RUNNER_GUARD_REPOSITORY for each positive and negative runner-shape probe; without a request this hook is not applicable.",
+        "opt_in_off": ["ADAMIC_RUNNER_GUARD_REPOSITORY"]
+    },
+    {
+        "file": "go/compiler/bridge/typescript_go/units_test.go",
+        "test": "runBridgeCase",
+        "id": "runBridgeCase:4f83fbf63794201d559dc365550d88bcf924320d9fcab35eed3da74ae1243220:oracle",
+        "line": 58,
+        "condition": "!bridgeCaseActive(index)",
+        "reads": [
+            "os.Getenv(\"ADAMIC_TEST_SHARD\")",
+            "os.Getenv(\"ADAMIC_TSGO_CORPUS\")",
+            "os.Getenv(\"ADAMIC_UNIT_BUDGET\")"
+        ],
+        "callers": [
+            "TestBridgeOracleChecker",
+            "TestBridgeOracleParser",
+            "TestBridgeOracleTypes",
+            "TestBridgeOracleUtilities"
+        ],
+        "message": "\"piece belongs to another corpus mode or shard\"",
+        "class": "not-applicable",
+        "provides": "The Oracle bridge pieces over the checker, parser, types and utilities corpus files run only in the ADAMIC_TSGO_CORPUS mode; the gate runs the sample mode, where TestBridgeOracleSample runs the same check on sample.ts. Not-applicable only while TestBridgeOracleSample passes in the same log; without it they read unknown (@system_adamic, Oct 9).",
+        "siblings": ["TestBridgeOracleSample"]
+    },
+    {
+        "file": "go/compiler/bridge/typescript_go/units_test.go",
+        "test": "runBridgeCase",
+        "id": "runBridgeCase:4f83fbf63794201d559dc365550d88bcf924320d9fcab35eed3da74ae1243220:timinground1",
+        "line": 58,
+        "condition": "!bridgeCaseActive(index)",
+        "reads": [
+            "os.Getenv(\"ADAMIC_TEST_SHARD\")",
+            "os.Getenv(\"ADAMIC_TSGO_CORPUS\")",
+            "os.Getenv(\"ADAMIC_UNIT_BUDGET\")"
+        ],
+        "callers": [
+            "TestBridgeTimingRound1Checker",
+            "TestBridgeTimingRound1Parser",
+            "TestBridgeTimingRound1Types",
+            "TestBridgeTimingRound1Utilities"
+        ],
+        "message": "\"piece belongs to another corpus mode or shard\"",
+        "class": "not-applicable",
+        "provides": "The TimingRound1 bridge pieces over the checker, parser, types and utilities corpus files run only in the ADAMIC_TSGO_CORPUS mode; the gate runs the sample mode, where TestBridgeTimingRound1Sample runs the same check on sample.ts. Not-applicable only while TestBridgeTimingRound1Sample passes in the same log; without it they read unknown (@system_adamic, Oct 9).",
+        "siblings": ["TestBridgeTimingRound1Sample"]
+    },
+    {
+        "file": "go/compiler/bridge/typescript_go/units_test.go",
+        "test": "runBridgeCase",
+        "id": "runBridgeCase:4f83fbf63794201d559dc365550d88bcf924320d9fcab35eed3da74ae1243220:timinground2",
+        "line": 58,
+        "condition": "!bridgeCaseActive(index)",
+        "reads": [
+            "os.Getenv(\"ADAMIC_TEST_SHARD\")",
+            "os.Getenv(\"ADAMIC_TSGO_CORPUS\")",
+            "os.Getenv(\"ADAMIC_UNIT_BUDGET\")"
+        ],
+        "callers": [
+            "TestBridgeTimingRound2Checker",
+            "TestBridgeTimingRound2Parser",
+            "TestBridgeTimingRound2Types",
+            "TestBridgeTimingRound2Utilities"
+        ],
+        "message": "\"piece belongs to another corpus mode or shard\"",
+        "class": "not-applicable",
+        "provides": "The TimingRound2 bridge pieces over the checker, parser, types and utilities corpus files run only in the ADAMIC_TSGO_CORPUS mode; the gate runs the sample mode, where TestBridgeTimingRound2Sample runs the same check on sample.ts. Not-applicable only while TestBridgeTimingRound2Sample passes in the same log; without it they read unknown (@system_adamic, Oct 9).",
+        "siblings": ["TestBridgeTimingRound2Sample"]
+    },
+    {
+        "file": "go/compiler/bridge/typescript_go/units_test.go",
+        "test": "runBridgeCase",
+        "id": "runBridgeCase:4f83fbf63794201d559dc365550d88bcf924320d9fcab35eed3da74ae1243220:timinground3",
+        "line": 58,
+        "condition": "!bridgeCaseActive(index)",
+        "reads": [
+            "os.Getenv(\"ADAMIC_TEST_SHARD\")",
+            "os.Getenv(\"ADAMIC_TSGO_CORPUS\")",
+            "os.Getenv(\"ADAMIC_UNIT_BUDGET\")"
+        ],
+        "callers": [
+            "TestBridgeTimingRound3Checker",
+            "TestBridgeTimingRound3Parser",
+            "TestBridgeTimingRound3Types",
+            "TestBridgeTimingRound3Utilities"
+        ],
+        "message": "\"piece belongs to another corpus mode or shard\"",
+        "class": "not-applicable",
+        "provides": "The TimingRound3 bridge pieces over the checker, parser, types and utilities corpus files run only in the ADAMIC_TSGO_CORPUS mode; the gate runs the sample mode, where TestBridgeTimingRound3Sample runs the same check on sample.ts. Not-applicable only while TestBridgeTimingRound3Sample passes in the same log; without it they read unknown (@system_adamic, Oct 9).",
+        "siblings": ["TestBridgeTimingRound3Sample"]
+    },
+    {
+        "file": "go/compiler/bridge/typescript_go/units_test.go",
+        "test": "runBridgeCase",
+        "id": "runBridgeCase:4f83fbf63794201d559dc365550d88bcf924320d9fcab35eed3da74ae1243220:wrongposition",
+        "line": 58,
+        "condition": "!bridgeCaseActive(index)",
+        "reads": [
+            "os.Getenv(\"ADAMIC_TEST_SHARD\")",
+            "os.Getenv(\"ADAMIC_TSGO_CORPUS\")",
+            "os.Getenv(\"ADAMIC_UNIT_BUDGET\")"
+        ],
+        "callers": [
+            "TestBridgeWrongPositionChecker",
+            "TestBridgeWrongPositionParser",
+            "TestBridgeWrongPositionTypes",
+            "TestBridgeWrongPositionUtilities"
+        ],
+        "message": "\"piece belongs to another corpus mode or shard\"",
+        "class": "not-applicable",
+        "provides": "The WrongPosition bridge pieces over the checker, parser, types and utilities corpus files run only in the ADAMIC_TSGO_CORPUS mode; the gate runs the sample mode, where TestBridgeWrongPositionSample runs the same check on sample.ts. Not-applicable only while TestBridgeWrongPositionSample passes in the same log; without it they read unknown (@system_adamic, Oct 9).",
+        "siblings": ["TestBridgeWrongPositionSample"]
+    },
+    {
+        "file": "go/internal/worker/workerd_test.go",
+        "test": "requireWorkerd",
+        "id": "TestProduct_WorkerdAsync,TestProduct_WorkerdEnvironment,TestProduct_WorkerdEnvironmentWasm,TestProduct_WorkerdJavaScript,TestProduct_WorkerdWebAssembly,TestWorkerdAsyncHandler,TestWorkerdCleanupLeavesNoServer,TestWorkerdEnvironmentHandler,TestWorkerdEnvironmentPrivacy,TestWorkerdEnvironmentWasmMissingBinding,TestWorkerdEnvironmentWasmPairing,TestWorkerdJavaScriptCorpus_000,TestWorkerdJavaScriptCorpus_001,TestWorkerdJavaScriptCorpus_002,TestWorkerdJavaScriptCorpus_003,TestWorkerdJavaScriptCorpus_004,TestWorkerdJavaScriptCorpus_005,TestWorkerdJavaScriptCorpus_006,TestWorkerdJavaScriptCorpus_007,TestWorkerdRetriesAnOccupiedPort,TestWorkerdWebAssemblyCorpus_000,TestWorkerdWebAssemblyCorpus_001,TestWorkerdWebAssemblyCorpus_002,TestWorkerdWebAssemblyCorpus_003,TestWorkerdWebAssemblyCorpus_004,TestWorkerdWebAssemblyCorpus_005,TestWorkerdWebAssemblyCorpus_006,TestWorkerdWebAssemblyCorpus_007:98913330a10fef3cf264bac0dcedf94a5f5c3344d3eb037fecd39a3fc141c076",
+        "line": 22,
+        "condition": "os.Getenv(\"ADAMIC_WORKER_WORKERD\") != \"1\"",
+        "reads": ["exec.LookPath(\"workerd\")", "os.Getenv(\"ADAMIC_WORKER_WORKERD\")"],
+        "callers": [
+            "TestProduct_WorkerdAsync",
+            "TestProduct_WorkerdEnvironment",
+            "TestProduct_WorkerdEnvironmentWasm",
+            "TestProduct_WorkerdJavaScript",
+            "TestProduct_WorkerdWebAssembly",
+            "TestWorkerdAsyncHandler",
+            "TestWorkerdCleanupLeavesNoServer",
+            "TestWorkerdEnvironmentHandler",
+            "TestWorkerdEnvironmentPrivacy",
+            "TestWorkerdEnvironmentWasmMissingBinding",
+            "TestWorkerdEnvironmentWasmPairing",
+            "TestWorkerdJavaScriptCorpus_000",
+            "TestWorkerdJavaScriptCorpus_001",
+            "TestWorkerdJavaScriptCorpus_002",
+            "TestWorkerdJavaScriptCorpus_003",
+            "TestWorkerdJavaScriptCorpus_004",
+            "TestWorkerdJavaScriptCorpus_005",
+            "TestWorkerdJavaScriptCorpus_006",
+            "TestWorkerdJavaScriptCorpus_007",
+            "TestWorkerdRetriesAnOccupiedPort",
+            "TestWorkerdWebAssemblyCorpus_000",
+            "TestWorkerdWebAssemblyCorpus_001",
+            "TestWorkerdWebAssemblyCorpus_002",
+            "TestWorkerdWebAssemblyCorpus_003",
+            "TestWorkerdWebAssemblyCorpus_004",
+            "TestWorkerdWebAssemblyCorpus_005",
+            "TestWorkerdWebAssemblyCorpus_006",
+            "TestWorkerdWebAssemblyCorpus_007"
+        ],
+        "message": "\"set ADAMIC_WORKER_WORKERD=1 to run the workerd corpus; Workers maintainers run this lane by hand with go/setup/setup.sh --workerd\"",
+        "class": "opt-in-lane",
+        "provides": "The workerd lane: bash go/setup/setup.sh --workerd lays workerd 1.20261007.1, pinned by its sha256 (chg_7wv0p3cv), and ADAMIC_WORKER_WORKERD=1 runs the Workers JavaScript and WebAssembly corpus (600 cases each) under a real workerd on loopback. No gate sets it until a recipe does (#p9gbepn condition 4); Workers maintainers run it by hand. With the switch on and no workerd on the path it's t.Fatal, never a skip, so a lane that's off is never read as one that ran. TestWorkerdRefusesNonLoopbackAddresses isn't a caller and runs on every runner.",
+        "opt_in_off": ["ADAMIC_WORKER_WORKERD"]
+    },
+    {
+        "file": "go/tests/oracle/parser_stack_test.go",
+        "test": "TestParserStackGuardCost",
+        "id": "TestParserStackGuardCost:41e207d41edea2257b021bccb77bede24f03cf95e755bb1f4002eb4bd34b044f",
+        "line": 128,
+        "condition": "os.Getenv(\"ADAMIC_MEASURE_STACK_GUARD\") == \"\"",
+        "reads": ["os.Getenv(\"ADAMIC_MEASURE_STACK_GUARD\")"],
+        "callers": ["TestParserStackGuardCost"],
+        "message": "\"set ADAMIC_MEASURE_STACK_GUARD=1 for the local cost record\"",
+        "class": "measurement",
+        "provides": "Opt-in timing of the parser's stack guard, guarded against unguarded release builds over five go/tests/typescript/parser programs; does not replace correctness verification, which TestParserStackLegal, TestParserStackPathological, TestParserStackTinyLimit and TestParserStackGuardMutant's sanitized stack overflow carry.",
+        "opt_in_off": ["ADAMIC_MEASURE_STACK_GUARD"]
+    },
+    {
+        "file": "go/tests/oracle/inspector_unavailable_test.go",
+        "test": "TestInspectorUnavailableIsNodes",
+        "id": "TestInspectorUnavailableIsNodes:c7aa2998b40731f13142a9c10666ce2e4d11b0581472cd6560aaa63203cf5341",
+        "line": 17,
+        "condition": "why := hostconfiguration.Skip(1, configuration); why != \"\"",
+        "reads": [],
+        "callers": ["TestInspectorUnavailableIsNodes"],
+        "message": "\"inspector measurement row %d: the CommonJS load needs node-without-inspector; set ADAMIC_HOST_NODE_WITHOUT_INSPECTOR\"",
+        "class": "opt-in-lane",
+        "provides": "The node-without-inspector host configuration (#cn4yapb): with ADAMIC_HOST_NODE_WITHOUT_INSPECTOR naming a Node v24.19.0 built --without-inspector, which the configuration's probe holds to `v24.19.0 false`, the inspector measurement row runs its CommonJS load of inspector, node:inspector and inspector/promises under it and holds each throw to the bytes the backends pin. Stock setup builds no such Node, so no gate sets it, and only this measurement skips: TestInspectorUnavailableBackends' Node, native and JavaScript comparisons run on every runner. An unknown configuration, bad metadata or a failed probe is a t.Fatal in hostconfiguration.Require, never a skip."
+    },
+    {
+        "file": "go/tests/oracle/library_node_stdout_istty_test.go",
+        "test": "TestStdoutIsTtyMatchesNodeOnPty",
+        "id": "TestStdoutIsTtyMatchesNodeOnPty:e8c0efce197f7a4affafdad64d64f8e0166cace16d21ec59cf3ef8fcaff8e836",
+        "line": 170,
+        "condition": "os.Getenv(\"ADAMIC_ORACLE_STDOUT_PTY\") != \"1\"",
+        "reads": [
+            "os.Getenv(\"ADAMIC_NATIVE_SPLIT\")",
+            "os.Getenv(\"ADAMIC_ORACLE_STDOUT_PTY\")",
+            "os.Getenv(\"ADAMIC_PROGRAM_REGION\")",
+            "os.ReadFile(destination.Name())",
+            "os.ReadFile(errorFile)",
+            "os.ReadFile(filepath.Join(repository, path))"
+        ],
+        "callers": ["TestStdoutIsTtyMatchesNodeOnPty"],
+        "message": "\"set ADAMIC_ORACLE_STDOUT_PTY=1 to run the stdout isTTY pty oracle (Platforms runs this lane by hand)\"",
+        "class": "opt-in-lane",
+        "provides": "The stdout isTTY pty oracle: with ADAMIC_ORACLE_STDOUT_PTY=1, TestStdoutIsTTYMatchesNodeOnPty runs the program's stdout on a pseudo-terminal and holds isTTY to Node's (#jk7tph7). Stock setup promises neither script(1) nor a usable /dev/ptmx, so no gate sets it; Platforms runs this lane by hand. The pipe, file and /dev/null cases beside it run on every runner.",
+        "opt_in_off": ["ADAMIC_ORACLE_STDOUT_PTY"]
+    },
+    {
+        "file": "go/command/steward/gate/gate_fixture/tool_runs.go",
+        "test": "EachRunner",
+        "id": "EachRunner:RealTools",
+        "line": 56,
+        "condition": "os.Getenv(RealToolsVariable) != \"1\"",
+        "reads": ["os.Getenv(RealToolsVariable)"],
+        "callers": ["EachRunner"],
+        "message": "\"runs the machine's real tools: run it with %s=1 go test ./go/command/steward/...\"",
+        "class": "opt-in-lane",
+        "provides": "The steward's real-tools lane: each steward test that runs a tool goes through gate_fixture.EachRunner, whose RecordedTools subtest replays what the real go and cohere once said (testdata/tool_runs) and always runs on the line, and whose RealTools subtest runs the machine's own and skips unless ADAMIC_STEWARD_REAL_TOOLS is 1, since the line never builds inside a test. The proof jobs run the lane with the variable set. A rule row: it classes the RealTools skip of any test under go/command/steward, so a port's new tests need no row. go/command/adamic_stock_js goes through the same EachRunner, so its RealTools subtest is under the rule too, by its own directory alone.",
+        "opt_in_off": ["ADAMIC_STEWARD_REAL_TOOLS"],
+        "packages": ["go/command/steward/...", "go/command/adamic_stock_js"],
+        "subtest": "RealTools"
+    }
+]
