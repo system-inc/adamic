@@ -1,0 +1,407 @@
+package unit_key
+
+import (
+	"bufio"
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"maps"
+	"os"
+	"path"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"github.com/system-inc/adamic/go/command/steward/gate/executors"
+	"github.com/system-inc/adamic/go/internal/reads_lines"
+)
+
+// moduleFiles are the files at a tree's root that every closure holds by name, so no root package owns them.
+var moduleFiles = map[string]bool{"go.mod": true, "go.sum": true, "go.work": true, "go.work.sum": true}
+
+// A readsKind is what a reads line's path is: a glob read for its content, a list, a glob of paths read by name alone, or
+// a generated.json whose entries bound the reads.
+type readsKind int
+
+const (
+	readsGlob readsKind = iota
+	readsListed
+	readsPaths
+	readsGenerated
+)
+
+// A readsLine is one reads line of an executors.txt: the package directory it names, its path, and what the path is.
+type readsLine struct {
+	directory string
+	path      string
+	kind      readsKind
+}
+
+// A readsEntry is one package directory's reads lines in one executors.txt, in the file's order, or the error of its first
+// line the grammar refuses, which ends its reads.
+type readsEntry struct {
+	patterns  []string
+	lists     []string
+	names     []string
+	generated []string
+	err       error
+}
+
+// readsLineOf is one line of an executors.txt by the reads grammar, false for a line that isn't a reads line:
+// `reads <package> <glob>`, `reads <package> <list> listed`, `reads <package> <glob> paths` and `reads <package> <list>
+// generated`. A fourth word that is none of these, or a fifth, is the line's error. It is the reading of Loom's
+// planner/reads.go and run.py's cover(), so a line this reader doesn't know is never keyed as content.
+func readsLineOf(source string, text string) (readsLine, bool, error) {
+	fields := strings.Fields(text)
+	if len(fields) < 3 || fields[0] != "reads" {
+		return readsLine{}, false, nil
+	}
+	line := readsLine{directory: fields[1], path: fields[2]}
+	switch {
+	case len(fields) == 3:
+		line.kind = readsGlob
+	case len(fields) == 4 && fields[3] == "listed":
+		line.kind = readsListed
+	case len(fields) == 4 && fields[3] == "paths":
+		line.kind = readsPaths
+	case len(fields) == 4 && fields[3] == "generated":
+		line.kind = readsGenerated
+	default:
+		return line, true, fmt.Errorf(
+			"%s: a reads line for %s that isn't `reads <package> <glob>` with listed, paths or generated after it: %q",
+			source,
+			fields[1],
+			text,
+		)
+	}
+	return line, true, nil
+}
+
+// readsEntries are every package directory's reads lines of one executors.txt's content. A line the grammar refuses is
+// its directory's error and ends that directory's reads; another directory's lines read on.
+func readsEntries(source string, content []byte) (map[string]readsEntry, error) {
+	byDirectory := map[string]readsEntry{}
+	scanner := bufio.NewScanner(bytes.NewReader(content))
+	scanner.Buffer(make([]byte, 0, 64*1024), 16*1024*1024)
+	for scanner.Scan() {
+		line, isReads, lineError := readsLineOf(source, scanner.Text())
+		if !isReads {
+			continue
+		}
+		entry := byDirectory[line.directory]
+		if entry.err != nil {
+			continue
+		}
+		switch {
+		case lineError != nil:
+			entry = readsEntry{err: lineError}
+		case line.kind == readsListed:
+			entry.lists = append(entry.lists, line.path)
+		case line.kind == readsPaths:
+			entry.names = append(entry.names, line.path)
+		case line.kind == readsGenerated:
+			entry.generated = append(entry.generated, line.path)
+		default:
+			entry.patterns = append(entry.patterns, line.path)
+		}
+		byDirectory[line.directory] = entry
+	}
+	if scanError := scanner.Err(); scanError != nil {
+		return nil, scanError
+	}
+	return byDirectory, nil
+}
+
+// within is the range of sorted files that start with prefix.
+func within(files []string, prefix string) []string {
+	start, _ := slices.BinarySearch(files, prefix)
+	end := start
+	for end < len(files) && strings.HasPrefix(files[end], prefix) {
+		end++
+	}
+	return files[start:end]
+}
+
+// matchTracked is the sorted tracked paths files that an executors.txt glob matches: a * spans directories, as the gate's
+// readers match it (executors.Match). Only a path that starts with what the glob says literally can match it, so only
+// that range of files is tried.
+func matchTracked(files []string, glob string) []string {
+	literal := glob
+	if end := strings.IndexAny(glob, "*?[\\"); end >= 0 {
+		literal = glob[:end]
+	}
+	matched := []string{}
+	for _, file := range within(files, literal) {
+		if executors.Match(glob, file) {
+			matched = append(matched, file)
+		}
+	}
+	return matched
+}
+
+// ownedFiles are the tree's tracked files by the package directory each is nearest, each file's name in its package left
+// out when the listing holds it, since a listed file is the closure's and never counted twice. A package's own files are
+// what its tests read beside it by relative path (its testdata, a fixture, a script), and executors.txt says a path in a
+// Go package, below it with no nearer package, is that package's to test. The packages are the main module's as go list
+// ./... lists them, so a directory holding only ignored Go files, or none, is no package and its files are the nearest
+// package's above it. The root package owns only the files directly in it, and none of the module files, which every
+// closure names. A gitlinked submodule's files aren't the tree's tracked paths, so none is anyone's: its commit keys it.
+func (keyer *Keyer) ownedFiles() (map[string][]string, error) {
+	keyer.mutex.Lock()
+	held := keyer.owned
+	keyer.mutex.Unlock()
+	if held != nil {
+		return held, nil
+	}
+	packages := map[string]map[string]bool{}
+	for _, listed := range keyer.listing.ordered {
+		inModule := listed.ImportPath == keyer.listing.module || strings.HasPrefix(listed.ImportPath, keyer.listing.module+"/")
+		if listed.Dir == "" || !inModule || listed.ForTest != "" || strings.ContainsAny(listed.ImportPath, " ") ||
+			strings.HasSuffix(listed.ImportPath, ".test") {
+			continue
+		}
+		relative, inside, relativeError := keyer.tree.Relative(listed.Dir + string(filepath.Separator) + "x")
+		if relativeError != nil {
+			return nil, fmt.Errorf("package %s's directory: %w", listed.ImportPath, relativeError)
+		}
+		if !inside {
+			continue
+		}
+		names := map[string]bool{}
+		for _, group := range [][]string{
+			listed.GoFiles, listed.CgoFiles, listed.CFiles, listed.CXXFiles, listed.HFiles, listed.SFiles, listed.SysoFiles,
+			listed.EmbedFiles, listed.TestGoFiles, listed.XTestGoFiles, listed.TestEmbedFiles, listed.XTestEmbedFiles,
+		} {
+			for _, name := range group {
+				names[filepath.ToSlash(name)] = true
+			}
+		}
+		packages[path.Dir(relative)] = names
+	}
+	isPackage := func(directory string) (bool, error) {
+		_, listed := packages[directory]
+		return listed, nil
+	}
+	owned := map[string][]string{}
+	for _, file := range keyer.tree.Paths() {
+		directory, found, nearestError := reads_lines.NearestPackage(path.Dir(file), isPackage)
+		if nearestError != nil {
+			return nil, nearestError
+		}
+		if !found {
+			continue
+		}
+		name := file
+		if directory != "." {
+			name = strings.TrimPrefix(file, directory+"/")
+		}
+		if packages[directory][name] || directory == "." && moduleFiles[name] {
+			continue
+		}
+		owned[directory] = append(owned[directory], file)
+	}
+	keyer.mutex.Lock()
+	keyer.owned = owned
+	keyer.mutex.Unlock()
+	return owned, nil
+}
+
+// declaredReads are the tracked paths a package's tests read outside their closure, and the tracked paths they read by
+// name alone. The reads are the package's own files, every path a reads line of an executors.txt names for it (a glob's
+// matches, a list's own path and each path the list names, a generated list's bound), the base's lines first and then
+// the candidate's: a candidate's lines only add, so a change can declare its own reads and never hide one. The names are
+// the matches of a `paths` line that aren't also read, held by name alone: a test that reads which paths exist and never
+// what they hold, so only an added, deleted or renamed path moves it.
+func (keyer *Keyer) declaredReads(directory string) ([]string, []string, error) {
+	files := keyer.tree.Paths()
+	patterns, lists, nameGlobs, generatedLists := []string{}, []string{}, []string{}, []string{}
+	for _, source := range keyer.executors {
+		entry := source.entries[directory]
+		if entry.err != nil {
+			return nil, nil, entry.err
+		}
+		patterns = append(patterns, entry.patterns...)
+		lists = append(lists, entry.lists...)
+		nameGlobs = append(nameGlobs, entry.names...)
+		generatedLists = append(generatedLists, entry.generated...)
+	}
+	read := map[string]bool{}
+	owned, ownedError := keyer.ownedFiles()
+	if ownedError != nil {
+		return nil, nil, ownedError
+	}
+	for _, file := range owned[directory] {
+		read[file] = true
+	}
+	// A generated line's list bounds the reads: the list, each path it names and every file under each under, or the
+	// whole tree when the list can't be read as the reader knows it.
+	for _, list := range generatedLists {
+		bounded, whole := keyer.generatedReads(list, files)
+		if whole {
+			patterns = append(patterns, "*")
+			continue
+		}
+		for _, file := range bounded {
+			read[file] = true
+		}
+	}
+	for _, pattern := range patterns {
+		for _, file := range matchTracked(files, pattern) {
+			read[file] = true
+		}
+	}
+	// A listed line's list and every path it names, each exactly as written.
+	for _, list := range lists {
+		listed, listedError := keyer.listedPaths(list)
+		if listedError != nil {
+			return nil, nil, listedError
+		}
+		for _, file := range append([]string{list}, listed...) {
+			if _, tracked := slices.BinarySearch(files, file); tracked {
+				read[file] = true
+			}
+		}
+	}
+	named := map[string]bool{}
+	for _, glob := range nameGlobs {
+		for _, file := range matchTracked(files, glob) {
+			if !read[file] {
+				named[file] = true
+			}
+		}
+	}
+	reads := make([]string, 0, len(read))
+	for file := range read {
+		reads = append(reads, file)
+	}
+	slices.Sort(reads)
+	names := make([]string, 0, len(named))
+	for file := range named {
+		names = append(names, file)
+	}
+	slices.Sort(names)
+	return reads, names, nil
+}
+
+// generatedList is a generated.json as the gate's generated test decodes it, strictly, so a field this reader doesn't
+// know reads the whole tree, never a narrower bound.
+type generatedList struct {
+	MaxFiles int `json:"maxFiles"`
+	Files    []struct {
+		Path     string   `json:"path"`
+		Under    string   `json:"under"`
+		Suffix   string   `json:"suffix"`
+		Command  []string `json:"command"`
+		MaxBytes int64    `json:"maxBytes"`
+	} `json:"files"`
+}
+
+// generatedReads are the tracked paths a test that walks a generated.json's entries reads, read from the tree's copy of the
+// list. They are the list itself; each path it names, when tracked, so an absent path enters the key the moment it
+// appears; and every tracked file under each under, by content, whatever its suffix, so an add, a delete and an under
+// emptied of its suffix files each move the key. This over-keys what the test depends on (names, types and sizes), and
+// never under-keys it. whole is true when the list can't be read as the reader knows it: missing or untracked, not
+// strict JSON of generatedList's shape, an entry naming both a path and an under or neither, a path that isn't clean
+// inside the tree, or an under that isn't a clean directory ending in a slash. Then the caller keys the whole tree,
+// never narrower on a doubt.
+func (keyer *Keyer) generatedReads(list string, files []string) (reads []string, whole bool) {
+	if _, tracked := slices.BinarySearch(files, list); !tracked {
+		return nil, true
+	}
+	content, readError := os.ReadFile(filepath.Join(keyer.tree.Root(), filepath.FromSlash(list)))
+	if readError != nil {
+		return nil, true
+	}
+	decoder := json.NewDecoder(bytes.NewReader(content))
+	decoder.DisallowUnknownFields()
+	var declared generatedList
+	if decoder.Decode(&declared) != nil || decoder.More() {
+		return nil, true
+	}
+	clean := func(name string) bool {
+		return name != "" && path.Clean(name) == name && !path.IsAbs(name) && name != ".." && !strings.HasPrefix(name, "../")
+	}
+	read := map[string]bool{list: true}
+	for _, entry := range declared.Files {
+		switch {
+		case (entry.Path == "") == (entry.Under == ""):
+			return nil, true
+		case entry.Path != "":
+			if !clean(entry.Path) {
+				return nil, true
+			}
+			if _, tracked := slices.BinarySearch(files, entry.Path); tracked {
+				read[entry.Path] = true
+			}
+		default:
+			if !strings.HasSuffix(entry.Under, "/") || entry.Under == "./" || !clean(strings.TrimSuffix(entry.Under, "/")) {
+				return nil, true
+			}
+			for _, file := range within(files, entry.Under) {
+				read[file] = true
+			}
+		}
+	}
+	reads = make([]string, 0, len(read))
+	for file := range read {
+		reads = append(reads, file)
+	}
+	slices.Sort(reads)
+	return reads, false
+}
+
+// listedPaths are the paths a reads list names in the tree, one a line, a # line a comment. A list the tree doesn't
+// hold names none, so a change that deletes it moves the key by the list alone.
+func (keyer *Keyer) listedPaths(list string) ([]string, error) {
+	content, readError := os.ReadFile(filepath.Join(keyer.tree.Root(), filepath.FromSlash(list)))
+	if os.IsNotExist(readError) {
+		return nil, nil
+	}
+	if readError != nil {
+		return nil, readError
+	}
+	paths := []string{}
+	for _, line := range strings.Split(string(content), "\n") {
+		if line = strings.TrimSpace(line); line != "" && !strings.HasPrefix(line, "#") {
+			paths = append(paths, line)
+		}
+	}
+	return paths, nil
+}
+
+// nameOnly is a named path's value in a unit's reads: the path is held by its name, not its content.
+const nameOnly = "name"
+
+// readsOf is the hash of a package directory's reads: its declared reads and each declared compiler's closure files
+// (compilerFiles), unioned and sorted, each read by its value or, for a submodule, by its pinned commit, and each path
+// a `paths` line names by its name alone, all in path order.
+func (keyer *Keyer) readsOf(directory string, compilerFiles []string) (string, error) {
+	declared, names, declaredError := keyer.declaredReads(directory)
+	if declaredError != nil {
+		return "", declaredError
+	}
+	read := map[string]bool{}
+	for _, file := range declared {
+		read[file] = true
+	}
+	for _, file := range compilerFiles {
+		read[file] = true
+	}
+	pairs := make([][2]string, 0, len(read)+len(names))
+	for _, file := range slices.Sorted(maps.Keys(read)) {
+		if commit, isGitlink := keyer.tree.Gitlinks()[file]; isGitlink {
+			pairs = append(pairs, [2]string{file, "gitlink " + commit})
+			continue
+		}
+		value, valueError := keyer.tree.PathValue(file)
+		if valueError != nil {
+			return "", fmt.Errorf("read %s: %w", file, valueError)
+		}
+		pairs = append(pairs, [2]string{file, value})
+	}
+	for _, name := range names {
+		pairs = append(pairs, [2]string{name, nameOnly})
+	}
+	slices.SortStableFunc(pairs, func(first [2]string, second [2]string) int { return strings.Compare(first[0], second[0]) })
+	return pairsHash(pairs)
+}
