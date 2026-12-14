@@ -96,11 +96,13 @@ const cohereListExit = 95
 // reads there, as CohereCheck builds it (cgo off, without its unset variables), since a module cohere needs is one
 // the image's cache must hold too (J-b2hnrht: steward-go v0.9.1, which the tree's own listing never names). Both
 // listings run; the tree's failure ends it with listExit and cohere's alone with cohereListExit. go list's own
-// listing goes nowhere: only what it says when it can't load a module is read.
+// listing goes nowhere: only what it says when it can't load a module is read. go list writes its module index to Go's
+// cache, so the runner's Go cache, handed as $4 and $5 (runnerCaches' goCacheArguments), is laid back as the suite
+// lays it (goCacheScript): otherwise go would write its own layout into the layer `GOCACHE` names.
 var modulesScript = fmt.Sprintf(`cd -P "$1" || exit %[1]d
 . "$2/%[2]s" || exit %[1]d
 . go/setup/sandboxed-job.sh || exit %[1]d
-sandboxed_repositories || exit %[1]d
+%[7]ssandboxed_repositories || exit %[1]d
 tree=0 cohere=0
 go list -deps -test ./... > /dev/null || tree=$?
 if [ -n "$3" ]; then
@@ -109,7 +111,7 @@ fi
 [ "$tree" = 0 ] || exit %[3]d
 [ "$cohere" = 0 ] || exit %[4]d
 `, environmentExit, environmentScript, listExit, cohereListExit,
-	"-u "+strings.Join(cohere_check.UnsetVariables, " -u "), cohere_check.CommandPackage)
+	"-u "+strings.Join(cohere_check.UnsetVariables, " -u "), cohere_check.CommandPackage, goCacheScript(4, "box"))
 
 // moduleMissing is what go says on a line when it couldn't load a module from the offline cache: the lookup it would
 // make is turned off, no module the cache holds provides the package, or the cache's download directory, read-only in
@@ -185,7 +187,9 @@ func proveBox(stepContext *steward.Context, block string, probes boxProbes) erro
 		boxSaid(stepContext, "modules: not read, since go list runs in the image this box lacks")
 		boxSaid(stepContext, "lanes: not read, since the lanes' tools and the gate inputs are the image's")
 	} else {
-		modules := readModules(stepContext, commit, history, block, root)
+		// Ignored: Box settles no product, so a product cache it can't take is the Tests step's to say.
+		caches, _ := runnerCachesOf(probes.lookup)
+		modules := readModules(stepContext, commit, history, block, root, caches)
 		gaps = append(gaps, modules.gaps...)
 		red = modules.red
 		ended = modules.ended
@@ -375,8 +379,15 @@ type modulesRead struct {
 
 // readModules is the probes that read the judged tree: commit copied from history (copyCommit) into a scratch of the
 // step's own in root, the scratch root, the scratch removed after whatever they said, then the lanes probe (readLanes)
-// and the modules probe (listModules) run over it, every gap of both kept.
-func readModules(stepContext *steward.Context, commit string, history string, block string, root string) modulesRead {
+// and the modules probe (listModules) run over it, go reading the runner's Go cache in caches, every gap of both kept.
+func readModules(
+	stepContext *steward.Context,
+	commit string,
+	history string,
+	block string,
+	root string,
+	caches runnerCaches,
+) modulesRead {
 	scratch, scratchError := os.MkdirTemp(root, boxScratchPrefix)
 	if scratchError != nil {
 		return modulesRead{gaps: []string{fmt.Sprintf("this box can't make a scratch directory to copy %s into: %v",
@@ -393,20 +404,21 @@ func readModules(stepContext *steward.Context, commit string, history string, bl
 			makeError)}}
 	}
 	laneGaps := readLanes(stepContext, tree, block)
-	listed := listModules(stepContext, commit, tree, block, temporary)
+	listed := listModules(stepContext, commit, tree, block, temporary, caches)
 	listed.gaps = append(laneGaps, listed.gaps...)
 	return listed
 }
 
 // listModules is the modules probe: modulesScript run over tree, commit's copy, go list's temporary directory
-// temporary. A go list that names a module the offline cache lacks is a gap naming each; any other failure of go list
-// is the candidate's, since the Tests step would meet it too.
+// temporary, and the runner's Go cache in caches. A go list that names a module the offline cache lacks is a gap
+// naming each; any other failure of go list is the candidate's, since the Tests step would meet it too.
 func listModules(
 	stepContext *steward.Context,
 	commit string,
 	tree string,
 	block string,
 	temporary string,
+	caches runnerCaches,
 ) modulesRead {
 	cohere := ""
 	for _, directory := range cohere_check.SourceDirectories {
@@ -416,9 +428,10 @@ func listModules(
 			break
 		}
 	}
+	arguments := []string{"-c", modulesScript, "adamic-box", tree, block, cohere}
 	ran, runError := stepContext.RunTool(steward.Tool{
 		Name:      "bash",
-		Arguments: []string{"-c", modulesScript, "adamic-box", tree, block, cohere},
+		Arguments: append(arguments, caches.goCacheArguments()...),
 		Variables: map[string]string{"TMPDIR": temporary, "GOTMPDIR": temporary},
 		// As the suite runs: sandboxed-job.sh's caches go under `TMPDIR`, inside the step's scratch.
 		Unset: []string{jobScratchVariable},

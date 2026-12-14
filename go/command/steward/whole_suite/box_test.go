@@ -1,6 +1,7 @@
 package whole_suite
 
 import (
+	"context"
 	"errors"
 	"io/fs"
 	"maps"
@@ -186,6 +187,41 @@ func TestBoxStepPassesAGoodBox(test *testing.T) {
 		}
 		if _, statError := os.Lstat(scratch); !errors.Is(statError, fs.ErrNotExist) {
 			test.Errorf("the scratch %s is still there after the run (%v)", scratch, statError)
+		}
+	})
+}
+
+// With the runner's Go cache laid, Box's go list runs through it, as the suite's go does: the modules run is handed
+// `GOCACHE` and `GOCACHEPROG` as the runner set them, since the image's environment.sh unsets the program and go list
+// writes its module index to Go's cache. Mutant: the modules run handed no cache (it asks for two empty arguments).
+func TestBoxStepListsThroughTheRunnersGoCache(test *testing.T) {
+	test.Parallel()
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		fixture := newSuiteFixture(test)
+		merge := fixture.made.Commit(map[string]string{judgedPath: "merge\n"})
+		caches := layRunnerCaches(test)
+		probes := goodProbes(test)
+		probes.lookup = caches.lookup
+		handed := []string{}
+		watched := *tools
+		watched.Run = func(cancel context.Context, command steward.ToolCommand) (steward.ToolExit, error) {
+			if len(command.Arguments) >= 8 && command.Arguments[2] == "adamic-box" {
+				handed = command.Arguments[6:]
+			}
+			return tools.Run(cancel, command)
+		}
+		step := steward.Step{
+			Name:  BoxName,
+			Phase: report.PhasePreflight,
+			Run:   func(stepContext *steward.Context) error { return proveBox(stepContext, fixture.block, probes) },
+		}
+		run := verifyOnTheRoadWith(fixture, step, report.RunEventLand, merge, &watched, caches.variables())
+		if run.ExitCode != 0 || stepEndedOf(run, BoxName) != BoxName+" Passed" {
+			test.Fatalf("verify exited %d with %q, want 0 and Box Passed\n%s", run.ExitCode,
+				stepEndedOf(run, BoxName), run.Said())
+		}
+		if want := []string{caches.goLayer, caches.goCacheProgram}; !slices.Equal(handed, want) {
+			test.Errorf("the modules run was handed the Go cache %q, want the runner's %q", handed, want)
 		}
 	})
 }

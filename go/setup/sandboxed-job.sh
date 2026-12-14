@@ -400,8 +400,11 @@ sandboxed_npm() {
 # product-times.json where that was measured later; a package neither names goes before every one they do, most
 # product tests first, since it might be the longest. Every settle writes what it measured, a passed run's seconds a
 # package (the longest of its runs), to the cache's record, and to SANDBOXED_PRODUCTS_TIMES where the caller names a
-# file: the tree's record is written that way by a settle one package at a time, never typed. A stale record costs
-# speed, never correctness, since the waves still order every wait, so no check holds it to the tree. Two packages
+# file: the tree's record is written that way by a settle one package at a time, never typed. Where
+# ADAMIC_BUILD_OUTPUT_DIR names a directory, go/compiler/build_cache only reads the cache and writes every product
+# there, and so does the record: the cache's is read, and the record with this settle's times laid over it is written
+# to the output directory's product-times.json, never the cache's. A stale record costs speed, never correctness,
+# since the waves still order every wait, so no check holds it to the tree. Two packages
 # that build one product at once are safe: go/compiler/build_cache builds each in a directory of its own and places it
 # under its key's lock by rename (filled, placeSettled), so the second finds the first's product whole. Unset, the
 # bound is 2, and 1 on a machine with fewer than 16 cores or 58 GiB (one package for each 8 cores and each 29 GiB):
@@ -635,12 +638,14 @@ PYTHON
 			"${#indexes[@]} packages" >&2
 	done
 	exec {finished}>&-
-	# What this settle measured goes to the cache's record and to the file SANDBOXED_PRODUCTS_TIMES names, each written
-	# whole by rename. A record that can't be written is said and passed by: it orders waves, never what settles.
-	python3 -I - "$ADAMIC_BUILD_CACHE_DIR/product-times.json" "${SANDBOXED_PRODUCTS_TIMES:-}" \
+	# What this settle measured goes to the cache's record, the output directory's where ADAMIC_BUILD_OUTPUT_DIR names
+	# one, and to the file SANDBOXED_PRODUCTS_TIMES names, each written whole by rename. A record that can't be written
+	# is said and passed by: it orders waves, never what settles.
+	python3 -I - "$ADAMIC_BUILD_CACHE_DIR/product-times.json" \
+		"${ADAMIC_BUILD_OUTPUT_DIR:-$ADAMIC_BUILD_CACHE_DIR}/product-times.json" "${SANDBOXED_PRODUCTS_TIMES:-}" \
 		${measured[@]+"${measured[@]}"} << 'PYTHON' || echo "sandboxed-job: products: no times recorded" >&2
 import datetime, json, os, sys, tempfile
-cached, asked, runs = sys.argv[1], sys.argv[2], sys.argv[3:]
+cached, kept, asked, runs = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:]
 seconds = {}
 try:
     with open(cached) as file:
@@ -660,7 +665,7 @@ written = json.dumps({
     'measured': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
     'seconds': dict(sorted(seconds.items())),
 }, indent=4) + '\n'
-for path in [cached] + ([asked] if asked else []):
+for path in [kept] + ([asked] if asked else []):
     descriptor, temporary = tempfile.mkstemp(dir=os.path.dirname(os.path.abspath(path)), prefix='.product-times-')
     with os.fdopen(descriptor, 'w') as file:
         file.write(written)
