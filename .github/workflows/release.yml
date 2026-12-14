@@ -310,9 +310,44 @@ jobs:
                   VERSION: ${{ needs.plan.outputs.version }}
               run: go run ./go/command/steward release --version "$VERSION" --stage package
 
+            # A build attestation per file, signed through Sigstore with this run's identity and stored on the
+            # repository, so `gh attestation verify <file> --repo system-inc/adamic` traces it to this run. Each
+            # attestation is a public entry in Sigstore's transparency log, Rekor, which answers a write with a 500 now
+            # and then while it reads fine, and failed writes for an hour on Dec 11 (cohere's #977). So it is three
+            # attempts, the second after 30 s and the third after 90 s more, and only the last fails the job.
+            # Attesting again after a failure is harmless: an attestation is per subject, and a second one for the
+            # same file verifies like the first.
             - name: Attest every binary, the checksums and the npm tarballs
-              # A build attestation per file, signed through Sigstore with this run's identity and stored on the
-              # repository, so `gh attestation verify <file> --repo system-inc/adamic` traces it to this run.
+              id: attest-first
+              continue-on-error: true
+              uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+              with:
+                  subject-path: |
+                      dist/binaries/adamic-*
+                      dist/binaries/SHA256SUMS
+                      dist/npm/*.tgz
+
+            - name: Wait 30 s for Sigstore before attesting again
+              if: steps.attest-first.outcome != 'success'
+              run: sleep 30
+
+            - name: Attest every binary, the checksums and the npm tarballs, a second time
+              id: attest-second
+              if: steps.attest-first.outcome != 'success'
+              continue-on-error: true
+              uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+              with:
+                  subject-path: |
+                      dist/binaries/adamic-*
+                      dist/binaries/SHA256SUMS
+                      dist/npm/*.tgz
+
+            - name: Wait 90 s for Sigstore before attesting a last time
+              if: steps.attest-first.outcome != 'success' && steps.attest-second.outcome != 'success'
+              run: sleep 90
+
+            - name: Attest every binary, the checksums and the npm tarballs, a last time
+              if: steps.attest-first.outcome != 'success' && steps.attest-second.outcome != 'success'
               uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
               with:
                   subject-path: |
@@ -535,9 +570,10 @@ jobs:
         environment: npm
         runs-on: ubuntu-latest
         # Three groups, the platforms, the dispatcher and the shim, each up to three rounds of a 10-minute wait for
-        # npm to serve it, is 90 minutes, and the publishes take a few more, so the ceiling sits above all of them
+        # npm to serve it, is 90 minutes; each of the six packages' publishes in each round may pause 45 s and 90 s
+        # between its attempts, 41 minutes more; and the publishes take a few, so the ceiling sits above all of them
         # rather than cutting a round short.
-        timeout-minutes: 105
+        timeout-minutes: 140
         # id-token for trusted publishing and npm's provenance, which sign with this run's identity.
         permissions:
             contents: read
@@ -582,8 +618,16 @@ jobs:
               # documents to serve every package in it, a package still unserved is published again unless npm holds
               # it, and after three rounds the job fails naming each one unserved. The platform packages go first, then
               # @system-inc/adamic, which depends on them, then the adamic shim, which depends on it, so no install ever
-              # resolves a package before what it depends on is served. A publish that fails fails the job at once,
-              # which release-retry.yml runs again.
+              # resolves a package before what it depends on is served.
+              #
+              # Each publish gets three attempts, 45 s then 90 s apart, since --provenance writes to Sigstore's
+              # transparency log, which answers a write with a 500 now and then (cohere's #977), and every attempt's
+              # npm stage first asks npm whether it holds the version, so a publish npm took while its answer failed is
+              # never sent twice. npm answers a publish that no trusted publisher matches with `ENEEDAUTH` and "You
+              # need to authorize this machine using `npm adduser`", which reads like a login problem: cohere lost a
+              # package's trusted publisher on Dec 14 with nobody touching it, and four runs printed that three times
+              # each. So an `ENEEDAUTH` is said as what it is, the package named, never retried, since a retry can't
+              # succeed, and every package still to publish is listed, in cohere's words (#na8nfxd).
               env:
                   VERSION: ${{ needs.plan.outputs.version }}
                   GH_TOKEN: ${{ github.token }}
@@ -601,13 +645,39 @@ jobs:
                   package_name() {
                       node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).name' "$1/package.json"
                   }
+                  # The trusted publisher every package's settings on npmjs.com must name, said when npm refuses the run.
+                  trusted_publisher="system-inc/adamic, release.yml, environment npm"
+                  # Every package not yet served, in order, so a refusal can name them all.
+                  still_to_publish=()
+                  publish_unless_held() {
+                      local name=$1 attempt status
+                      for attempt in 1 2 3; do
+                          status=0
+                          "$steward" release --version "$VERSION" --stage npm --publish "$name" 2>&1 | tee "$RUNNER_TEMP/publish.log" || status=${PIPESTATUS[0]}
+                          if [ "$status" -eq 0 ]; then
+                              return 0
+                          fi
+                          if grep -q ENEEDAUTH "$RUNNER_TEMP/publish.log"; then
+                              echo "npm holds no trusted publisher for $name matching $trusted_publisher. Check its Settings on npmjs.com, or \`npm trust list $name\`."
+                              echo "still to publish at $VERSION: ${still_to_publish[*]}"
+                              exit 1
+                          fi
+                          if [ "$attempt" -lt 3 ]; then
+                              echo "publishing $name $VERSION failed on attempt $attempt; it is asked again in $((attempt * 45)) s"
+                              sleep $((attempt * 45))
+                          fi
+                      done
+                      echo "publishing $name $VERSION failed three times, so nothing more is published"
+                      exit 1
+                  }
                   publish_until_served() {
                       local round name
                       for round in 1 2 3; do
                           for name in "$@"; do
-                              "$steward" release --version "$VERSION" --stage npm --publish "$name"
+                              publish_unless_held "$name"
                           done
                           if "$steward" npm-served --version "$VERSION" --bound 10m "$@"; then
+                              still_to_publish=("${still_to_publish[@]:$#}")
                               return 0
                           fi
                           echo "npm took $* at $VERSION in round $round and does not serve every one 10 minutes on"
@@ -619,6 +689,7 @@ jobs:
                   for package in dist/npm/adamic-*/; do
                       platforms+=("$(package_name "${package%/}")")
                   done
+                  still_to_publish=("${platforms[@]}" "$(package_name dist/npm/adamic)" "$(package_name dist/npm/shim)")
                   publish_until_served "${platforms[@]}"
                   publish_until_served "$(package_name dist/npm/adamic)"
                   publish_until_served "$(package_name dist/npm/shim)"

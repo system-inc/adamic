@@ -613,7 +613,7 @@ func latestReadFailsLoudlyViolations(lines []workflowLine) []string {
 // unless npm holds it, then waits up to 10 minutes for npm to serve them all, three times before it gives up.
 const (
 	npmRoundsLoop = "for round in 1 2 3; do"
-	npmRepublish  = `"$steward" release --version "$VERSION" --stage npm --publish "$name"`
+	npmRepublish  = `publish_unless_held "$name"`
 	npmServedWait = `if "$steward" npm-served --version "$VERSION" --bound 10m "$@"; then`
 )
 
@@ -626,8 +626,9 @@ var npmPublishGroups = []string{
 }
 
 // npmJobCeiling is the least the npm job's timeout-minutes may be: three groups, each up to three rounds of a 10-minute
-// wait, so the ceiling never cuts a round short.
-const npmJobCeiling = 3 * 3 * 10
+// wait, and in every round each of the six packages' publishes pausing 45 s and 90 s between its attempts, rounded up
+// to the minute, so the ceiling never cuts a round short.
+const npmJobCeiling = 3*3*10 + (6*3*(45+90)+59)/60
 
 // npmWaitsAndRepublishesViolations holds the npm job to Release's must (cohere's #1061): npm has answered a publish
 // with success and never stored it, so inside the npm job every package is published again in each of three rounds
@@ -702,6 +703,229 @@ func npmWaitsAndRepublishesViolations(lines []workflowLine) []string {
 	return violations
 }
 
+// workflowStep is one step of a job: its lines, from its `- ` line to just past its block, and its own keys with their
+// values, each without its comment.
+type workflowStep struct {
+	start int
+	end   int
+	keys  map[string]string
+}
+
+// jobSteps are a job's steps in order, read from its steps: block.
+func jobSteps(lines []workflowLine, job workflowJob) []workflowStep {
+	column := firstStructuralIndent(lines[job.start+1 : job.end])
+	var steps []workflowStep
+	for at := job.start + 1; at < job.end; at++ {
+		key, _, _, isKey := mappingKey(lines[at])
+		if !isKey || lines[at].indent != column || key != "steps" {
+			continue
+		}
+		end := blockEnd(lines, at, column)
+		itemColumn := firstStructuralIndent(lines[at+1 : end])
+		for index := at + 1; index < end; index++ {
+			if lines[index].indent != itemColumn || !strings.HasPrefix(lines[index].text, "- ") {
+				continue
+			}
+			step := workflowStep{start: index, end: blockEnd(lines, index, itemColumn), keys: map[string]string{}}
+			for inside := index; inside < step.end; inside++ {
+				if key, value, keyColumn, isKey := mappingKey(lines[inside]); isKey && keyColumn == itemColumn+2 {
+					step.keys[key] = withoutComment(value)
+				}
+			}
+			steps = append(steps, step)
+		}
+	}
+	return steps
+}
+
+// stepWith is the text of a step's with: block, a line each, so two steps can be compared for what they hand their
+// action.
+func stepWith(lines []workflowLine, step workflowStep) string {
+	text := ""
+	inside := false
+	for _, line := range lines[step.start:step.end] {
+		if key, _, _, isKey := mappingKey(line); isKey && key == "with" {
+			inside = true
+			continue
+		}
+		if inside && line.structural() {
+			text += line.text + "\n"
+		}
+	}
+	return text
+}
+
+// loopBody is the lines inside the loop opened at lines[at], up to the `done` at its own indentation, within end.
+func loopBody(lines []workflowLine, at int, end int) []workflowLine {
+	stop := at + 1
+	for stop < end && !(lines[stop].indent == lines[at].indent && lines[stop].text == "done") {
+		stop++
+	}
+	return lines[at+1 : stop]
+}
+
+// The conditions the second and third attests run under: the first failed, then both did.
+const (
+	attestFirstFailed = "steps.attest-first.outcome != 'success'"
+	attestBothFailed  = "steps.attest-first.outcome != 'success' && steps.attest-second.outcome != 'success'"
+)
+
+// npmPublishAttempts, npmPublishOnce and npmPublishPause are a package's publish attempts in the npm job: three, each
+// the steward's npm stage for that one package, the second after 45 s and the third after 90 s more.
+const (
+	npmPublishAttempts = "for attempt in 1 2 3; do"
+	npmPublishOnce     = `"$steward" release --version "$VERSION" --stage npm --publish "$name" 2>&1 | ` +
+		`tee "$RUNNER_TEMP/publish.log" || status=${PIPESTATUS[0]}`
+	npmPublishPause = "sleep $((attempt * 45))"
+)
+
+// sigstoreWritesRetryViolations holds Release's must from cohere's #977: Sigstore's transparency log answers a write
+// with a 500 now and then, and failed writes for an hour on Dec 11, so the package job attests in three steps, the
+// first two continuing on error, the second after a 30 s wait and only when the first failed, the third after a 90 s
+// wait and only when both failed, failing the job itself, all three attesting the same files; and in the npm job each
+// package's publish, which writes provenance to the same log, has three attempts with a pause before each retry.
+func sigstoreWritesRetryViolations(lines []workflowLine) []string {
+	packageJob, found := jobNamed(lines, "package")
+	if !found {
+		return []string{"the workflow has no package job"}
+	}
+	var violations []string
+	steps := jobSteps(lines, packageJob)
+	var attests []int
+	for index, step := range steps {
+		if strings.HasPrefix(step.keys["uses"], "actions/attest@") {
+			attests = append(attests, index)
+		}
+	}
+	if len(attests) != 3 {
+		violations = append(violations, fmt.Sprintf("the package job attests in %d steps, and in three, so a write "+
+			"Sigstore refuses is tried again", len(attests)))
+	} else {
+		for attempt, want := range []struct {
+			id        string
+			condition string
+			continues string
+			pause     string
+		}{
+			{id: "attest-first", continues: "true"},
+			{id: "attest-second", condition: attestFirstFailed, continues: "true", pause: "sleep 30"},
+			{condition: attestBothFailed, pause: "sleep 90"},
+		} {
+			step := steps[attests[attempt]]
+			if step.keys["id"] != want.id || step.keys["if"] != want.condition ||
+				step.keys["continue-on-error"] != want.continues {
+				violations = append(violations, fmt.Sprintf("line %d: attest %d has the id %q, runs if %q and "+
+					"continues on error %q, and wants %q, %q and %q", lines[step.start].number, attempt+1,
+					step.keys["id"], step.keys["if"], step.keys["continue-on-error"], want.id, want.condition,
+					want.continues))
+			}
+			if want.pause == "" {
+				continue
+			}
+			before := steps[attests[attempt]-1]
+			if before.keys["run"] != want.pause || before.keys["if"] != want.condition {
+				violations = append(violations, fmt.Sprintf("line %d: attest %d isn't after a step that runs %q if "+
+					"%q", lines[step.start].number, attempt+1, want.pause, want.condition))
+			}
+			if stepWith(lines, step) != stepWith(lines, steps[attests[0]]) {
+				violations = append(violations, fmt.Sprintf("line %d: attest %d attests other files than the "+
+					"first", lines[step.start].number, attempt+1))
+			}
+		}
+	}
+	npm, found := jobNamed(lines, "npm")
+	if !found {
+		return append(violations, "the workflow has no npm job")
+	}
+	loops := 0
+	for index := npm.start; index < npm.end; index++ {
+		if lines[index].text != npmPublishAttempts {
+			continue
+		}
+		loops++
+		publishes, pauses := 0, 0
+		for _, line := range loopBody(lines, index, npm.end) {
+			switch line.text {
+			case npmPublishOnce:
+				publishes++
+			case npmPublishPause:
+				pauses++
+			}
+		}
+		if publishes != 1 || pauses != 1 {
+			violations = append(violations, fmt.Sprintf("line %d: a publish's attempts run the publish %d times and "+
+				"pause %d times, and once each, as %s and %s", lines[index].number, publishes, pauses,
+				npmPublishOnce, npmPublishPause))
+		}
+	}
+	if loops != 1 {
+		violations = append(violations, fmt.Sprintf("the npm job holds %q %d times, and once, so each publish has "+
+			"three attempts", npmPublishAttempts, loops))
+	}
+	return violations
+}
+
+// The npm job's words when npm refuses a publish with ENEEDAUTH, cohere's from #na8nfxd: the trusted publisher every
+// package's settings must name, the line naming the package, and the list of every package still to publish.
+const (
+	npmTrustedPublisher = `trusted_publisher="system-inc/adamic, release.yml, environment npm"`
+	npmRefusedByTrust   = `if grep -q ENEEDAUTH "$RUNNER_TEMP/publish.log"; then`
+	npmNoPublisher      = `echo "npm holds no trusted publisher for $name matching $trusted_publisher. `
+	npmStillToPublish   = `echo "still to publish at $VERSION: ${still_to_publish[*]}"`
+)
+
+// eneedauthNamedViolations holds Release's must from cohere's #na8nfxd: under trusted publishing, npm's ENEEDAUTH
+// means it holds no trusted publisher matching this run for the package, which npm words as a login problem, and a
+// retry can't succeed. So inside a publish's attempts an ENEEDAUTH is read before any retry, says the package and the
+// publisher it must name, lists every package still to publish, and ends the job.
+func eneedauthNamedViolations(lines []workflowLine) []string {
+	npm, found := jobNamed(lines, "npm")
+	if !found {
+		return []string{"the workflow has no npm job"}
+	}
+	var violations []string
+	named := 0
+	refusals := 0
+	for index := npm.start; index < npm.end; index++ {
+		if lines[index].text == npmTrustedPublisher {
+			named++
+		}
+		if lines[index].text != npmPublishAttempts {
+			continue
+		}
+		body := loopBody(lines, index, npm.end)
+		for at, line := range body {
+			if line.text != npmRefusedByTrust {
+				continue
+			}
+			refusals++
+			says, lists, ends := false, false, false
+			for _, inside := range body[at+1:] {
+				if inside.indent == line.indent && inside.text == "fi" {
+					break
+				}
+				says = says || strings.HasPrefix(inside.text, npmNoPublisher)
+				lists = lists || inside.text == npmStillToPublish
+				ends = ends || inside.text == "exit 1"
+			}
+			if !says || !lists || !ends {
+				violations = append(violations, fmt.Sprintf("line %d: on ENEEDAUTH the publish names the trusted "+
+					"publisher %v, lists what is still to publish %v and stops %v, and does all three",
+					line.number, says, lists, ends))
+			}
+		}
+	}
+	if named != 1 {
+		violations = append(violations, fmt.Sprintf("the npm job names the trusted publisher %d times, as %s, and "+
+			"once", named, npmTrustedPublisher))
+	}
+	if refusals != 1 {
+		violations = append(violations, fmt.Sprintf("a publish's attempts read ENEEDAUTH %d times, as %s, and once",
+			refusals, npmRefusedByTrust))
+	}
+	return violations
+}
+
 // workflowRule is one rule, by the name its mutants refer to it by.
 type workflowRule struct {
 	name  string
@@ -722,6 +946,8 @@ var releaseWorkflowRules = []workflowRule{
 	{name: "LatestBehindTheComparison", check: latestBehindTheComparisonViolations},
 	{name: "LatestReadFailsLoudly", check: latestReadFailsLoudlyViolations},
 	{name: "NpmWaitsAndRepublishes", check: npmWaitsAndRepublishesViolations},
+	{name: "SigstoreWritesRetry", check: sigstoreWritesRetryViolations},
+	{name: "EneedauthNamed", check: eneedauthNamedViolations},
 }
 
 // releaseRetryWorkflowRules are release-retry.yml's: it holds a write permission too, so the same safety rules.
@@ -801,10 +1027,17 @@ var releaseWorkflowMutants = []workflowMutant{
 		to: "            - uses: actions/setup-go@v7.1.0\n              if: steps.switch.outputs.on == 'true'\n",
 	},
 	{
-		name: "attest is pinned by a short sha",
+		name: "the first attest is pinned by a short sha",
 		rule: "ActionsPinnedBySha",
-		from: "actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2",
-		to:   "actions/attest@1e69f48 # v4.2.2",
+		from: "continue-on-error: true\n" +
+			"              uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2\n" +
+			"              with:\n                  subject-path: |\n                      dist/binaries/adamic-*\n" +
+			"                      dist/binaries/SHA256SUMS\n                      dist/npm/*.tgz\n\n" +
+			"            - name: Wait 30 s",
+		to: "continue-on-error: true\n              uses: actions/attest@1e69f48 # v4.2.2\n" +
+			"              with:\n                  subject-path: |\n                      dist/binaries/adamic-*\n" +
+			"                      dist/binaries/SHA256SUMS\n                      dist/npm/*.tgz\n\n" +
+			"            - name: Wait 30 s",
 	},
 	{
 		name: "a third-party release action by its tag drafts the release",
@@ -974,8 +1207,70 @@ var releaseWorkflowMutants = []workflowMutant{
 	{
 		name: "the job's ceiling cuts the rounds short",
 		rule: "NpmWaitsAndRepublishes",
-		from: "        timeout-minutes: 105\n",
+		from: "        timeout-minutes: 140\n",
 		to:   "        timeout-minutes: 30\n",
+	},
+	{
+		name: "the first attest failing fails the job, so it is never tried again",
+		rule: "SigstoreWritesRetry",
+		from: "              id: attest-first\n              continue-on-error: true\n",
+		to:   "              id: attest-first\n",
+	},
+	{
+		name: "the last attest's failure is ignored",
+		rule: "SigstoreWritesRetry",
+		from: "            - name: Attest every binary, the checksums and the npm tarballs, a last time\n",
+		to: "            - name: Attest every binary, the checksums and the npm tarballs, a last time\n" +
+			"              continue-on-error: true\n",
+	},
+	{
+		name: "the last attest comes a second after the second, not 90",
+		rule: "SigstoreWritesRetry",
+		from: "              run: sleep 90\n",
+		to:   "              run: sleep 1\n",
+	},
+	{
+		name: "the second attest attests only the binaries",
+		rule: "SigstoreWritesRetry",
+		from: "              id: attest-second\n              if: steps.attest-first.outcome != 'success'\n" +
+			"              continue-on-error: true\n" +
+			"              uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2\n" +
+			"              with:\n                  subject-path: |\n                      dist/binaries/adamic-*\n" +
+			"                      dist/binaries/SHA256SUMS\n                      dist/npm/*.tgz\n",
+		to: "              id: attest-second\n              if: steps.attest-first.outcome != 'success'\n" +
+			"              continue-on-error: true\n" +
+			"              uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2\n" +
+			"              with:\n                  subject-path: |\n                      dist/binaries/adamic-*\n",
+	},
+	{
+		name: "each package's publish is tried once",
+		rule: "SigstoreWritesRetry",
+		from: npmPublishAttempts,
+		to:   "for attempt in 1; do",
+	},
+	{
+		name: "a failed publish is asked again at once",
+		rule: "SigstoreWritesRetry",
+		from: npmPublishPause,
+		to:   ":",
+	},
+	{
+		name: "an ENEEDAUTH is retried like any failure",
+		rule: "EneedauthNamed",
+		from: npmStillToPublish + "\n                              exit 1\n",
+		to:   npmStillToPublish + "\n",
+	},
+	{
+		name: "an ENEEDAUTH is never read",
+		rule: "EneedauthNamed",
+		from: npmRefusedByTrust,
+		to:   "if false; then",
+	},
+	{
+		name: "the refusal names no trusted publisher",
+		rule: "EneedauthNamed",
+		from: npmTrustedPublisher,
+		to:   `trusted_publisher="npm"`,
 	},
 }
 
