@@ -183,7 +183,7 @@ func TestAKeyMovesWithEachFieldOfTheParts(test *testing.T) {
 		{"the reads", func(parts *Parts) { parts.Reads = "reads-other" }},
 		{"the whole tree", func(parts *Parts) { parts.WholeTree = "tree-object" }},
 		{"one tool's value", func(parts *Parts) { parts.Tools["go"] = "go1.28" }},
-		{"a tool added", func(parts *Parts) { parts.Tools["clang"] = "19" }},
+		{"a tool added", func(parts *Parts) { parts.Tools["wasmtime"] = "38.0.3" }},
 		{"a tool removed", func(parts *Parts) { delete(parts.Tools, "node") }},
 		{"one switch's value", func(parts *Parts) { parts.Environment["ADAMIC_GATE_SAMPLE"] = "2" }},
 		{"a switch added", func(parts *Parts) { parts.Environment["ADAMIC_GATE_COHERE"] = "1" }},

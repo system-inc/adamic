@@ -422,7 +422,7 @@ func TestAUnitKeyMovesWhenAnySharedFieldMoves(test *testing.T) {
 		{"a tool's value", func(shared *Shared) { shared.Tools = map[string]string{"go": "go1.28.0"} }},
 		{
 			"a tool added",
-			func(shared *Shared) { shared.Tools = map[string]string{"go": "go1.27.1", "clang": "21.1.0"} },
+			func(shared *Shared) { shared.Tools = map[string]string{"go": "go1.27.1", "wasmtime": "38.0.3"} },
 		},
 		{"the gate's inputs", func(shared *Shared) { shared.GateInputs = "gate-inputs-2" }},
 		{"a launch run added", func(shared *Shared) { shared.LaunchRuns = []string{"a", "b"} }},
