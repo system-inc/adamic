@@ -84,7 +84,7 @@ func TestReleaseNumberRefusesWhatWouldCountWrong(test *testing.T) {
 // The declaration reads the series and the toolchain from the tree, and names build.sh's binaries as build.sh writes
 // them and the npm packages as cohere's are named: adamic-<goos>-<goarch> in dist/binaries, and
 // @system-inc/adamic-<os>-<cpu> in npm's spelling, so Go's amd64 is npm's x64. Mutant: a target dropped from
-// releaseTargets (red: two names where three are wanted).
+// releaseTargets (red: three names where four are wanted).
 func TestReleaseDeclarationNamesBuildScriptsBinaries(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
@@ -114,8 +114,9 @@ func TestReleaseDeclarationNamesBuildScriptsBinaries(test *testing.T) {
 		binaries = append(binaries, declaration.Build.BinaryName(target))
 		packages = append(packages, declaration.Npm.PackageName(target))
 	}
-	wantBinaries := []string{"adamic-darwin-arm64", "adamic-linux-amd64", "adamic-linux-arm64"}
+	wantBinaries := []string{"adamic-darwin-amd64", "adamic-darwin-arm64", "adamic-linux-amd64", "adamic-linux-arm64"}
 	wantPackages := []string{
+		"@system-inc/adamic-darwin-x64",
 		"@system-inc/adamic-darwin-arm64",
 		"@system-inc/adamic-linux-x64",
 		"@system-inc/adamic-linux-arm64",
@@ -365,6 +366,7 @@ func TestReleasePublishesTheShimLast(test *testing.T) {
 	}
 	names := releasePackageNames(declaration)
 	if want := []string{
+		"@system-inc/adamic-darwin-x64",
 		"@system-inc/adamic-darwin-arm64",
 		"@system-inc/adamic-linux-x64",
 		"@system-inc/adamic-linux-arm64",

@@ -29,7 +29,12 @@ const releasesAddress = "https://github.com/system-inc/adamic/releases"
 
 // releaseAssets are the binaries a release carries, by the asset name `adamic-<os>-<arch>`. Any other platform has
 // nothing to upgrade to, and is refused by name rather than sent to fetch a file that isn't there.
-var releaseAssets = map[string]bool{"adamic-darwin-arm64": true, "adamic-linux-amd64": true, "adamic-linux-arm64": true}
+var releaseAssets = map[string]bool{
+	"adamic-darwin-amd64": true,
+	"adamic-darwin-arm64": true,
+	"adamic-linux-amd64":  true,
+	"adamic-linux-arm64":  true,
+}
 
 // releaseTag is a release's tag, v<digits>.<digits>.<digits>. The latest release is read from the tag GitHub
 // redirects to, so anything else there (no release yet sends /latest to the releases page) is refused by name.
@@ -190,7 +195,8 @@ func upgradeRelease(settings upgradeSettings) (string, error) {
 	asset := "adamic-" + settings.operatingSystem + "-" + settings.architecture
 	if !releaseAssets[asset] {
 		return "", fmt.Errorf(
-			"there is no release for %s %s; releases carry adamic-darwin-arm64, adamic-linux-amd64 and adamic-linux-arm64",
+			"there is no release for %s %s; releases carry adamic-darwin-amd64, adamic-darwin-arm64, adamic-linux-amd64 "+
+				"and adamic-linux-arm64",
 			settings.operatingSystem,
 			settings.architecture,
 		)

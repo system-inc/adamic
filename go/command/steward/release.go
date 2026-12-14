@@ -18,7 +18,7 @@ import (
 	"github.com/system-inc/steward-go/source/steward"
 )
 
-// Adamic's release (#ysw65t2, #wje5nss) is go/release/build.sh's three binaries, published once to GitHub and to npm.
+// Adamic's release (#ysw65t2, #wje5nss) is go/release/build.sh's four binaries, published once to GitHub and to npm.
 // The workflow builds them with build.sh, the one recipe, and this steward does what comes before and after: the plan
 // (release-plan, project_commands.go), which says the version and whether anything shipped changed, and the release
 // command, whose package stage stages and packs the npm packages from build.sh's output and whose npm stage publishes
@@ -130,9 +130,12 @@ func releaseGitOutput(git release.Git, arguments ...string) (string, error) {
 	return answer.Output, nil
 }
 
-// releaseTargets are the platforms a release ships, build.sh's three: Adamic builds native code on these and no others
-// (go/compiler/toolchain's triples, darwin/amd64 aside, which no release has proven).
+// releaseTargets are the platforms a release ships, build.sh's four. Adamic's native builds are proven on darwin/arm64
+// and both Linux ones (go/compiler/toolchain's triples); darwin/amd64 ships gated on its own binary's --version, run
+// natively on an Intel Mac by the release workflow, and Windows follows once go/command/adamic builds for it
+// (#0pynmhm).
 var releaseTargets = []release.Target{
+	{OperatingSystem: "darwin", Architecture: "amd64"},
 	{OperatingSystem: "darwin", Architecture: "arm64"},
 	{OperatingSystem: "linux", Architecture: "amd64"},
 	{OperatingSystem: "linux", Architecture: "arm64"},

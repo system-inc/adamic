@@ -1,6 +1,7 @@
 #!/bin/sh
-# build.sh <version> <commit> <outdir> builds one Adamic release's binaries: adamic-darwin-arm64, adamic-linux-amd64 and
-# adamic-linux-arm64, and their SHA256SUMS, from the tree it sits in.
+# build.sh <version> <commit> <outdir> builds one Adamic release's binaries: adamic-darwin-amd64, adamic-darwin-arm64,
+# adamic-linux-amd64 and adamic-linux-arm64, and their SHA256SUMS, from the tree it sits in. Windows isn't among them
+# until go/command/adamic builds for it (#0pynmhm).
 #
 # It is the one recipe for a release. GitHub's release workflow and Loom's reproducibility job both run it and spell no
 # flags of their own, so the two builds can't drift, and the workflow drafts a release only when its SHA256SUMS equals
@@ -58,7 +59,7 @@ echo "PASS go is $pinned"
 
 mkdir -p "$outdir"
 outdir=$(cd "$outdir" && pwd)
-for target in darwin/arm64 linux/amd64 linux/arm64; do
+for target in darwin/amd64 darwin/arm64 linux/amd64 linux/arm64; do
 	os=${target%/*} arch=${target#*/}
 	asset=adamic-$os-$arch
 	GOOS=$os GOARCH=$arch go build -trimpath -buildvcs=false \
@@ -67,7 +68,7 @@ for target in darwin/arm64 linux/amd64 linux/arm64; do
 	echo "PASS build $asset"
 done
 
-# The host's own binary, when the host is one of the three, says the version and commit it was stamped with.
+# The host's own binary, when the host is one of the four, says the version and commit it was stamped with.
 host=adamic-$(go env GOHOSTOS)-$(go env GOHOSTARCH)
 if [ -f "$outdir/$host" ]; then
 	first=$("$outdir/$host" --version | head -n 1)
@@ -82,7 +83,8 @@ if command -v sha256sum > /dev/null 2>&1; then
 else
 	digest() { shasum -a 256 "$@"; }
 fi
-(cd "$outdir" && digest adamic-darwin-arm64 adamic-linux-amd64 adamic-linux-arm64) | LC_ALL=C sort -k 2 > "$outdir/SHA256SUMS"
-[ "$(wc -l < "$outdir/SHA256SUMS")" -eq 3 ] || fail "SHA256SUMS holds no line for each of the three"
+(cd "$outdir" && digest adamic-darwin-amd64 adamic-darwin-arm64 adamic-linux-amd64 adamic-linux-arm64) |
+	LC_ALL=C sort -k 2 > "$outdir/SHA256SUMS"
+[ "$(wc -l < "$outdir/SHA256SUMS")" -eq 4 ] || fail "SHA256SUMS holds no line for each of the four"
 echo "PASS SHA256SUMS"
 cat "$outdir/SHA256SUMS"
