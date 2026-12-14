@@ -32,7 +32,7 @@ type suiteEvents struct {
 	packagesPassed uint64
 	packagesFailed uint64
 	// passedPackages are the packages that ended with their own pass, each with go test's `ok` line for it, the line
-	// a fill's pass carries (verdicts.go), and censusFailing the packages one of whose skips the skip census failed.
+	// a fill's pass carries (verdict_plan.go), and censusFailing the packages one of whose skips the census failed.
 	passedPackages map[string]string
 	censusFailing  map[string]bool
 	// running are the last lines each test still running said, by package and test, a package's own under no test.

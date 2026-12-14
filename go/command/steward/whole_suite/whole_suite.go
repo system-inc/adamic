@@ -20,7 +20,7 @@
 //
 // With the runner's verdicts cache laid, each package with tests is keyed by its unit key, and a Land or a Proof leaves
 // out every package whose key holds a pass main's own fill recorded, while a Fill runs them all and records each pass
-// (verdicts.go). With none laid the suite runs whole.
+// (verdict_plan.go). With none laid the suite runs whole.
 //
 // Box (box.go) is verify's first step on the same runs: in seconds, it reads whether the box holds what the suite
 // needs, and holds the run not now naming each fix when it doesn't, so a box's gap never costs a whole Tests run.
@@ -108,7 +108,7 @@ var suiteScript = suiteScriptWith("")
 
 // reusingSuiteScript is suiteScript with the packages handed as $7 taken out of its packages with tests once they are
 // listed, each `./<path>` as the list names it, space-separated: each is a package whose pass a fill of main
-// recorded under the key it has here (verdicts.go), so neither its products nor its tests run. A tree whose every
+// recorded under the key it has here (verdict_plan.go), so neither its products nor its tests run. A tree whose every
 // package with tests leaves still builds and vets, and its go test isn't run, since go test named no package tests
 // the directory it runs in.
 var reusingSuiteScript = suiteScriptWith(fmt.Sprintf(`reused=" $7 " running=
@@ -172,7 +172,7 @@ var stageWords = map[int]string{
 // image; and otherwise copies the commit into a scratch of its own, in the job's scratch where Loom's runner names one
 // (scratchRootOf), runs the suite there and removes the scratch, whatever the suite said. With the runner's verdicts
 // cache laid, a Land or a Proof leaves out each package a pass of main's fill holds under its key, and a Fill runs
-// every package and writes a pass for each that passed whole (verdicts.go).
+// every package and writes a pass for each that passed whole (verdict_plan.go).
 func Tests(block string) func(stepContext *steward.Context) error {
 	return tests(block, os.LookupEnv)
 }
