@@ -701,8 +701,10 @@ PYTHON
 	done
 	exec {finished}>&-
 	# What this settle measured goes to the cache's record, the output directory's where ADAMIC_BUILD_OUTPUT_DIR names
-	# one, and to the file SANDBOXED_PRODUCTS_TIMES names, each written whole by rename. A record that can't be written
-	# is said and passed by: it orders waves, never what settles.
+	# one, and to the file SANDBOXED_PRODUCTS_TIMES names, each written whole by rename. The output directory is made
+	# when it isn't there yet: a settle whose find pass found every product builds nothing, so nothing else made it, and
+	# the cache it reads may be a shared view it can't write. A record that can't be written is said and passed by: it
+	# orders waves, never what settles.
 	python3 -I - "$ADAMIC_BUILD_CACHE_DIR/product-times.json" \
 		"${ADAMIC_BUILD_OUTPUT_DIR:-$ADAMIC_BUILD_CACHE_DIR}/product-times.json" "${SANDBOXED_PRODUCTS_TIMES:-}" \
 		${measured[@]+"${measured[@]}"} << 'PYTHON' || echo "sandboxed-job: products: no times recorded" >&2
@@ -728,6 +730,7 @@ written = json.dumps({
     'seconds': dict(sorted(seconds.items())),
 }, indent=4) + '\n'
 for path in [kept] + ([asked] if asked else []):
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     descriptor, temporary = tempfile.mkstemp(dir=os.path.dirname(os.path.abspath(path)), prefix='.product-times-')
     with os.fdopen(descriptor, 'w') as file:
         file.write(written)

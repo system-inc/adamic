@@ -299,7 +299,8 @@ if sandboxed_products ./app; then echo "settled=ok"; fi
 // packages in name order (the plan's `key=` taken out, red on one at a time's order and every record's); the cache's
 // record taken whatever its age (`if cacheMeasured > treeMeasured:` made `if True:`, red on the older cache); a
 // recorded package started before one with no record (`(0, ` made `(2, `, red on the unnamed package); the record
-// written to the cache with an output directory named (`[kept]` made `[cached]`, red on the output directory).
+// written to the cache with an output directory named (`[kept]` made `[cached]`, red on the output directory); the
+// output directory left unmade (the writer's `os.makedirs` taken out, red on the output directory not made yet).
 func TestSandboxedProductsRunsAWavesPackagesTogether(test *testing.T) {
 	test.Parallel()
 	script, absolutePathError := filepath.Abs("sandboxed-job.sh")
@@ -325,8 +326,10 @@ func TestSandboxedProductsRunsAWavesPackagesTogether(test *testing.T) {
 		treeRecord, cacheRecord string
 		timesAsked              bool
 		// output names a directory in `ADAMIC_BUILD_OUTPUT_DIR`, which must then hold the record of every package run,
-		// the cache's record as it was.
-		output bool
+		// the cache's record as it was; outputUnmade leaves that directory for the settle to make, over a cache it
+		// can't write.
+		output       bool
+		outputUnmade bool
 	}{
 		{
 			name:    "one at a time",
@@ -444,6 +447,18 @@ func TestSandboxedProductsRunsAWavesPackagesTogether(test *testing.T) {
 			cacheRecord: `{"version":1,"measured":"2026-12-02T00:00:00Z","seconds":{"c":99}}`,
 			output:      true,
 		},
+		{
+			name:         "an output directory not made yet takes the record",
+			atOnce:       "1",
+			runs:         []string{"c", "b", "a", "d"},
+			ordered:      true,
+			settled:      true,
+			said:         "products settled",
+			treeRecord:   `{"version":1,"measured":"2026-12-01T00:00:00Z","seconds":{"a":30,"b":50,"c":10,"d":5}}`,
+			cacheRecord:  `{"version":1,"measured":"2026-12-02T00:00:00Z","seconds":{"c":99}}`,
+			output:       true,
+			outputUnmade: true,
+		},
 	} {
 		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
@@ -498,6 +513,17 @@ func TestSandboxedProductsRunsAWavesPackagesTogether(test *testing.T) {
 					test.Fatal(writeError)
 				}
 			}
+			// The cache a settle with an output directory reads may be a shared view it can't write.
+			if testCase.outputUnmade {
+				if changeModeError := os.Chmod(cache, 0o555); changeModeError != nil {
+					test.Fatal(changeModeError)
+				}
+				test.Cleanup(func() {
+					if changeModeError := os.Chmod(cache, 0o755); changeModeError != nil {
+						test.Error(changeModeError)
+					}
+				})
+			}
 			asked := ""
 			if testCase.timesAsked {
 				asked = filepath.Join(directory, "times.json")
@@ -505,6 +531,8 @@ func TestSandboxedProductsRunsAWavesPackagesTogether(test *testing.T) {
 			outputDirectory := ""
 			if testCase.output {
 				outputDirectory = filepath.Join(directory, "output")
+			}
+			if testCase.output && !testCase.outputUnmade {
 				if createDirectoryError := os.MkdirAll(outputDirectory, 0o755); createDirectoryError != nil {
 					test.Fatal(createDirectoryError)
 				}
