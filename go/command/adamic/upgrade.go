@@ -195,8 +195,8 @@ func upgradeRelease(settings upgradeSettings) (string, error) {
 	asset := "adamic-" + settings.operatingSystem + "-" + settings.architecture
 	if !releaseAssets[asset] {
 		return "", fmt.Errorf(
-			"there is no release for %s %s; releases carry adamic-darwin-amd64, adamic-darwin-arm64, adamic-linux-amd64 "+
-				"and adamic-linux-arm64",
+			"there is no release for %s %s; releases carry adamic-darwin-amd64, adamic-darwin-arm64, "+
+				"adamic-linux-amd64 and adamic-linux-arm64",
 			settings.operatingSystem,
 			settings.architecture,
 		)
