@@ -243,7 +243,10 @@ class ShardTests(unittest.TestCase):
                     names_digest=shard_plan.names_digest([record]), baseline_diffs=[])
         return unit, record
 
-    def run_observed_unit(self, root, code, grep, limit=30.0, ended=None, cpu_seconds=1.0, quiet_seconds=0.0):
+    def run_observed_unit(self, root, code, grep, limit=30.0, ended=None, cpu_seconds=1.0, quiet_seconds=0.0,
+                          error=None):
+        """Run unit 'one' with upstream faked: its one case passes, or, given error, a dict of the error and stack
+        upstream reports, fails with it."""
         unit, record = self.valid_observation()
         unit.update(tasks=[record['task']])
         if grep:
@@ -255,14 +258,17 @@ class ShardTests(unittest.TestCase):
             self.assertEqual(seconds, None if limit is None else limit - 0.5)
             self.assertEqual((budget, quiet), (shard.CPU_FLOOR_SECONDS, shard.QUIET_SECONDS))
             clock[0] = 131.0
-            log.write_text('  1 passing\n  0 failing\n  0 pending\n')
+            failed = dict(record, status='fail', **error) if error else None
+            log.write_text('  0 passing\n  1 failing\n  0 pending\n' if failed else
+                           '  1 passing\n  0 failing\n  0 pending\n')
             if code != 124:
                 if grep:
-                    (log.parent / 'events.jsonl').write_text(json.dumps(record) + '\n')
+                    (log.parent / 'events.jsonl').write_text(json.dumps(failed or record) + '\n')
                 else:
                     worker = log.parent / 'worker'; worker.mkdir()
                     (worker / 'tasks.jsonl').write_text(json.dumps(dict(
-                        task=record['task'], passes=[record], errors=[], passing=1)) + '\n')
+                        task=record['task'], passes=[] if failed else [record], errors=[failed] if failed else [],
+                        passing=0 if failed else 1)) + '\n')
             watch = dict(ended=ended or ('wall' if code == 124 else None), cpu_seconds=cpu_seconds,
                          longest_quiet_seconds=quiet_seconds)
             return code, watch
@@ -290,6 +296,35 @@ class ShardTests(unittest.TestCase):
                 self.assertEqual(report['status'], 'pass')
                 self.assertEqual(report['counts'], {'pass': 1, 'fail': 0, 'skip': 0})
                 self.assertEqual(report['seconds'], 31.0)
+
+    def test_failed_case_reports_its_error_text_bounded(self):
+        # A case that fails leaves its title and the top of its error in the report's failure_text, beside the errors
+        # and counts it always had, and an error past FAILURE_TEXT_LINES lines is cut there. Mutant: the text dropped.
+        message = 'Expected watch output to equal the transformed output'
+        stack = '\n'.join(['AssertionError: ' + message] +
+                          [f'    at frame{index} (publicApi.ts:{index}:1)' for index in range(40)])
+        for grep in (False, True):
+            with self.subTest(grep=grep), tempfile.TemporaryDirectory() as scratch:
+                result, report = self.run_observed_unit(Path(scratch), 1, grep,
+                                                        error=dict(error=message, stack=stack))
+                self.assertEqual(result, 1)
+                self.assertEqual(report['counts'], {'pass': 0, 'fail': 1, 'skip': 0})
+                self.assertIn("counts: expected {'pass': 1, 'fail': 0, 'skip': 0}, observed "
+                              "{'pass': 0, 'fail': 1, 'skip': 0}", report['errors'])
+                self.assertEqual([row['title'] for row in report['failure_text']], ['compiler one.ts baseline'])
+                text = report['failure_text'][0]['error'].splitlines()
+                self.assertEqual(text[0], 'AssertionError: ' + message)
+                self.assertEqual(text[1:shard.FAILURE_TEXT_LINES],
+                                 stack.splitlines()[1:shard.FAILURE_TEXT_LINES])
+                self.assertEqual(text[shard.FAILURE_TEXT_LINES:], [f'(cut from 41 lines, {len(stack)} characters)'])
+
+    def test_failure_text_keeps_a_message_its_stack_lacks_and_bounds_characters(self):
+        # A message the stack doesn't hold, as a thrown string's, leads; one long line is cut at
+        # FAILURE_TEXT_CHARACTERS. Mutant: the stack alone kept, or the character bound dropped.
+        self.assertEqual(shard.failure_text(dict(error='the watcher never fired', stack='undefined')),
+                         'the watcher never fired\nundefined')
+        long = shard.failure_text(dict(error='x' * 5000, stack=''))
+        self.assertEqual(long, 'x' * shard.FAILURE_TEXT_CHARACTERS + '\n(cut from 1 line, 5000 characters)')
 
     def test_killed_at_limit_fails_naming_unit(self):
         for grep in (False, True):
