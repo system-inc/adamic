@@ -288,14 +288,15 @@ func TestGitConfigurationNumbersEachSetting(test *testing.T) {
 
 // git's ownership check is lifted for a product only in the runner's read-only shared cache: while
 // ADAMIC_BUILD_OUTPUT_DIR names the job's writable layer, a repository under ADAMIC_BUILD_CACHE_DIR's resolved root,
-// root owned by root and closed to group and other, apart from the layer, with no write bit itself, is named with its
-// links resolved, from its own directory or one inside it, and through a link to the root. A writable product, one
-// outside the root, one with the layer unset, a link under the root to a tree elsewhere, one in the layer, one in a
-// layer under the root, a root another user owns, a root group may write and a directory in no repository are left to
-// git's check. Mutants: the write bit unread (the writable product is named); the root unread (the one outside is);
-// named with the layer unset; the layer unread (the one in a layer under the root is); the root's owner unread (the
-// root another user owns names its product); the root's group and other bits unread (the root group may write names
-// its product).
+// apart from the layer, the root and the repository each owned by root and closed to group and other, is named with
+// its links resolved, from its own directory or one inside it, through a link to the root, and at 0755 as at 0555. A
+// product group may write, a job's own product, one outside the root, one with the layer or the root unset, a link
+// under the root to a tree elsewhere, one in the layer, one in a layer under the root, a root another user owns, a
+// root group may write and a directory in no repository are left to git's check. Mutants: the product's group and
+// other bits unread (the product group may write is named); the product's owner unread (the job's own 0755 product
+// is); the root unread (the one outside is); named with the layer unset; the layer unread (the one in a layer under
+// the root is); the root's owner unread (the root another user owns names its product); the root's group and other
+// bits unread (the root group may write names its product).
 func TestGitTrustsOnlyProductsInTheRunnersReadOnlySharedCache(test *testing.T) {
 	test.Parallel()
 	laid := func(directory string, mode os.FileMode) string {
@@ -334,7 +335,9 @@ func TestGitTrustsOnlyProductsInTheRunnersReadOnlySharedCache(test *testing.T) {
 	cache := laid(filepath.Join(test.TempDir(), "cache"), 0o755)
 	layer := laid(filepath.Join(test.TempDir(), "layer"), 0o755)
 	product := repository(filepath.Join(cache, "product"), 0o555)
-	writable := repository(filepath.Join(cache, "writable"), 0o755)
+	ownersWrite := repository(filepath.Join(cache, "owners-write"), 0o755)
+	groupWrite := repository(filepath.Join(cache, "group-write"), 0o775)
+	jobs := repository(filepath.Join(cache, "jobs"), 0o755)
 	outside := repository(filepath.Join(test.TempDir(), "outside"), 0o555)
 	inLayer := repository(filepath.Join(layer, "product"), 0o555)
 	unrepository := laid(filepath.Join(cache, "unrepository"), 0o555)
@@ -352,12 +355,16 @@ func TestGitTrustsOnlyProductsInTheRunnersReadOnlySharedCache(test *testing.T) {
 	groupWritable := laid(filepath.Join(test.TempDir(), "group-writable"), 0o775)
 	inGroupWritable := repository(filepath.Join(groupWritable, "product"), 0o555)
 	trusted := resolvedOf(product)
-	rootOwned := func(fs.FileInfo) bool { return true }
+	// ownedExcept is root's ownership of every path but those, which a job owns.
+	ownedExcept := func(paths ...string) func(string, fs.FileInfo) bool {
+		return func(path string, _ fs.FileInfo) bool { return !slices.Contains(paths, path) }
+	}
+	rootOwned := ownedExcept(resolvedOf(jobs))
 	for _, each := range []struct {
 		name      string
 		directory string
 		inputs    map[string]string
-		owned     func(fs.FileInfo) bool
+		owned     func(string, fs.FileInfo) bool
 		want      string
 	}{
 		{"a read-only product under the root", product, map[string]string{}, rootOwned, trusted},
@@ -365,7 +372,9 @@ func TestGitTrustsOnlyProductsInTheRunnersReadOnlySharedCache(test *testing.T) {
 		{"the root through a link", filepath.Join(cacheLink, "product", "src"), map[string]string{
 			"ADAMIC_BUILD_CACHE_DIR": cacheLink,
 		}, rootOwned, trusted},
-		{"a writable product", writable, map[string]string{}, rootOwned, ""},
+		{"a product root may write", ownersWrite, map[string]string{}, rootOwned, resolvedOf(ownersWrite)},
+		{"a product group may write", groupWrite, map[string]string{}, rootOwned, ""},
+		{"a job's own product", jobs, map[string]string{}, rootOwned, ""},
 		{"one outside the root", outside, map[string]string{}, rootOwned, ""},
 		{"the layer unset", product, map[string]string{"ADAMIC_BUILD_OUTPUT_DIR": ""}, rootOwned, ""},
 		{"the root unset", product, map[string]string{"ADAMIC_BUILD_CACHE_DIR": ""}, rootOwned, ""},
@@ -375,7 +384,7 @@ func TestGitTrustsOnlyProductsInTheRunnersReadOnlySharedCache(test *testing.T) {
 			"ADAMIC_BUILD_CACHE_DIR":  nested,
 			"ADAMIC_BUILD_OUTPUT_DIR": nestedLayer,
 		}, rootOwned, ""},
-		{"a root another user owns", product, map[string]string{}, func(fs.FileInfo) bool { return false }, ""},
+		{"a root another user owns", product, map[string]string{}, ownedExcept(resolvedOf(cache)), ""},
 		{"a root group may write", inGroupWritable, map[string]string{
 			"ADAMIC_BUILD_CACHE_DIR": groupWritable,
 		}, rootOwned, ""},

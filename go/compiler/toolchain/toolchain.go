@@ -104,8 +104,8 @@
 //
 // GitReadIn is git that only reads a repository's refs and objects, for a product's tree: a product a job finds in the
 // runner's read-only shared cache was laid there by root, so git refuses it as another user's. GitReadIn names
-// safe.directory for that repository alone (sharedProduct: under the shared cache root, which root owns and group and
-// other can't write, apart from the job's writable layer, and with no write bit itself), and empties core.fsmonitor and
+// safe.directory for that repository alone (sharedProduct: under the shared cache root, apart from the job's writable
+// layer, the root and the repository each root's and closed to group and other), and empties core.fsmonitor and
 // core.hooksPath on its command line, so nothing the product's own configuration names runs.
 package toolchain
 
@@ -383,12 +383,13 @@ func readArguments(product string, arguments []string) []string {
 // sharedProduct is the repository git reads in directory, its links resolved as git compares safe.directory with it,
 // when that repository is a product in the runner's read-only shared cache, and "" otherwise. The shared cache is
 // ADAMIC_BUILD_CACHE_DIR, read through lookup, only while ADAMIC_BUILD_OUTPUT_DIR names the job's writable layer over
-// it; its root, resolved, must be a directory owned by root (owned, a test's to plant) that neither group nor other may
-// write. The repository is directory, or the nearest directory above it holding a .git, as git finds it, and must lie
-// under the resolved shared root, apart from the resolved writable layer (neither under the other), and be a directory
-// with no write bit, as imageCheckouts asks of the image's checkouts. Anything else names nothing, so git's ownership
-// check is lifted only for a tree root laid that no job could have written.
-func sharedProduct(directory string, lookup func(string) string, owned func(fs.FileInfo) bool) string {
+// it. The repository is directory, or the nearest directory above it holding a .git, as git finds it, and must lie
+// under the resolved shared root, apart from the resolved writable layer (neither under the other). The root and the
+// repository must each be a directory owned by root (owned, handed the resolved path, a test's to plant) that neither
+// group nor other may write, so a product laid 0555 and one keeping build_cache's 0755 both read, each closed to every
+// job. Anything else names nothing, so git's ownership check is lifted only for a tree root laid that no job could
+// have written.
+func sharedProduct(directory string, lookup func(string) string, owned func(string, fs.FileInfo) bool) string {
 	cache, layer := lookup(sharedCacheVariable), lookup(writableLayerVariable)
 	if cache == "" || layer == "" {
 		return ""
@@ -398,7 +399,7 @@ func sharedProduct(directory string, lookup func(string) string, owned func(fs.F
 		return ""
 	}
 	cacheInformation, cacheStatError := os.Stat(cacheRoot)
-	if cacheStatError != nil || !cacheInformation.IsDir() || !owned(cacheInformation) ||
+	if cacheStatError != nil || !cacheInformation.IsDir() || !owned(cacheRoot, cacheInformation) ||
 		cacheInformation.Mode().Perm()&0o022 != 0 {
 		return ""
 	}
@@ -427,7 +428,8 @@ func sharedProduct(directory string, lookup func(string) string, owned func(fs.F
 		return ""
 	}
 	information, statError := os.Stat(repository)
-	if statError != nil || !information.IsDir() || information.Mode().Perm()&0o222 != 0 {
+	if statError != nil || !information.IsDir() || !owned(repository, information) ||
+		information.Mode().Perm()&0o022 != 0 {
 		return ""
 	}
 	return repository
@@ -448,8 +450,9 @@ func within(root, path string) bool {
 	return strings.HasPrefix(path, root+string(filepath.Separator))
 }
 
-// ownedByRoot says root owns the file information describes, as its system's stat reports the owner.
-func ownedByRoot(information fs.FileInfo) bool {
+// ownedByRoot says root owns the file information describes, as its system's stat reports the owner. Its path is
+// sharedProduct's to name, for a test's planted owner.
+func ownedByRoot(_ string, information fs.FileInfo) bool {
 	system, isStat := information.Sys().(*syscall.Stat_t)
 	return isStat && system.Uid == 0
 }
