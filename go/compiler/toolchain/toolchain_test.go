@@ -490,12 +490,13 @@ func numberedSettings(environment []string) ([][2]string, error) {
 
 // A child process reading a product gets git's trust through its environment as GitReadIn's git gets it on its command
 // line: the home's two files, core.fsmonitor and core.hooksPath emptied, and safe.directory only for the repository
-// sharedProduct names, a read-only product under the shared cache's root, never a job's own product or one outside the
-// root, all in one numbering whose count is its number of keys, indexes 0 to count less one. Appended after an
-// environment holding a stale count and a stale safe.directory of `*`, as a child inherits them, it is what git reads:
-// git's own listing of its command scope is the same settings, and the stale trust is gone. Mutants: safe.directory
-// always named (the job's own product is trusted); core.fsmonitor dropped; the count one short (git reads no
-// safe.directory).
+// sharedProduct names, a read-only product under the shared cache's root, by its resolved path, never a job's own
+// product, one group may write or one outside the root, which get the same configuration with no safe.directory, all
+// in one numbering whose count is its number of keys, indexes 0 to count less one. Appended after an environment
+// holding a stale count and a stale safe.directory of `*`, as a child inherits them, it is what git reads: git's own
+// listing of its command scope is the same settings, and the stale trust is gone. Mutants: safe.directory always named
+// (the job's own product is trusted); the product's owner unread (so is the job's); its group and other bits unread
+// (the one group may write is); core.fsmonitor dropped; the count one short (git reads no safe.directory).
 func TestAChildReadingAProductGetsGitsTrustThroughItsEnvironment(test *testing.T) {
 	test.Parallel()
 	// repository lays a repository at directory, a .git inside it, then sets its mode, restored before the temporary
@@ -517,6 +518,7 @@ func TestAChildReadingAProductGetsGitsTrustThroughItsEnvironment(test *testing.T
 	cache, layer := filepath.Join(test.TempDir(), "cache"), test.TempDir()
 	product := repository(filepath.Join(cache, "product"), 0o555)
 	jobs := repository(filepath.Join(cache, "jobs"), 0o755)
+	groupWrite := repository(filepath.Join(cache, "group-write"), 0o775)
 	outside := repository(filepath.Join(test.TempDir(), "outside"), 0o555)
 	if changeModeError := os.Chmod(cache, 0o755); changeModeError != nil {
 		test.Fatal(changeModeError)
@@ -544,6 +546,7 @@ func TestAChildReadingAProductGetsGitsTrustThroughItsEnvironment(test *testing.T
 			untrusted, [][2]string{{"safe.directory", resolvedOf(product)}},
 		)},
 		{"a job's own product", jobs, untrusted},
+		{"a product group may write", groupWrite, untrusted},
 		{"one outside the root", outside, untrusted},
 	} {
 		environment := gitReadEnvironment(each.directory, lookup, ownedByRootButJobs)
@@ -554,6 +557,9 @@ func TestAChildReadingAProductGetsGitsTrustThroughItsEnvironment(test *testing.T
 		}
 		if !slices.Equal(settings, each.want) {
 			test.Errorf("%s: settings %q, want %q", each.name, settings, each.want)
+		}
+		if slices.Contains(settings, [2]string{"safe.directory", "*"}) {
+			test.Errorf("%s: every repository trusted", each.name)
 		}
 		named := values(environment)
 		for name, want := range map[string]string{
