@@ -190,10 +190,11 @@ const runsTheTool = "package shape\n\nimport (\n\t\"os/exec\"\n\t\"testing\"\n)\
 	"\tif runError != nil {\n\t\ttest.Fatal(runError)\n\t}\n" +
 	"\tif string(said) != \"four\\n\" {\n\t\ttest.Errorf(\"the tool says %q\", said)\n\t}\n}\n"
 
-// The floor none's gap, held: a package whose test runs a program its key doesn't hold reuses its pass when only that
-// program changed, so the merge passes though the test would fail if it ran. The walker (#zd7wz1h) keys the program a
-// test runs, and then this package runs and the merge fails: this test's want flips to "runs" with it.
-func TestWholeSuiteMergeReusesAPassThoughTheProgramItsTestRunsChanged(test *testing.T) {
+// A package whose test runs a program its key doesn't hold runs when only that program changed, since the unit key's
+// build floor reads the test's `go run` of it and keys the unit on the whole tree, so the merge fails on the test's
+// own message rather than reusing a pass from before the program changed. Mutant: the floor left out of the key (the
+// package reuses its pass and the merge passes).
+func TestWholeSuiteMergeRunsAPackageWhoseTestRunsAProgramThatChanged(test *testing.T) {
 	test.Parallel()
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
 		fixture := newSuiteFixture(test)
@@ -210,9 +211,10 @@ func TestWholeSuiteMergeReusesAPassThoughTheProgramItsTestRunsChanged(test *test
 		merged := verdictsLaid{shared: filled.layer, layer: emptyDirectory(test)}
 		run := verifyWithVerdicts(fixture, merged, report.RunEventLand, merge, tools)
 		reuses := "Tests: verdicts: " + libraryPackage + " reuses its pass from main's fill at " + fixture.base
-		if run.ExitCode != 0 || !strings.Contains(run.StandardOutput, reuses) {
-			test.Errorf("the merge exited %d, want 0 with the library's pass reused, the floor none's gap "+
-				"(#zd7wz1h)\n%s", run.ExitCode, run.Said())
+		if run.ExitCode == 0 || strings.Contains(run.StandardOutput, reuses) ||
+			!strings.Contains(run.Said(), "the tool says") {
+			test.Errorf("the merge exited %d, want it to fail with the library's test run and its pass not "+
+				"reused\n%s", run.ExitCode, run.Said())
 		}
 	})
 }
