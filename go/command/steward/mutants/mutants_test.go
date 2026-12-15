@@ -433,8 +433,8 @@ func TestMutantsLinksTheCheckoutsSubmodulesAtTheCandidatesPins(test *testing.T) 
 	}
 	for _, words := range []string{
 		"not now, said Mutants: " + candidate + " pins libraries/inner at " + innerHead,
-		filepath.Join(made.Root, "libraries", "inner") + " (a repository of its own at ",
-		// The history's git directory as git names it, its links read, so only its end is compared.
+		// The run says each place relative to the checkout, as the library writes a path under a root it knows.
+		"looked in libraries/inner (a repository of its own at ",
 		filepath.Join(".git", "modules", "libraries", "inner") + " (absent)",
 	} {
 		if !strings.Contains(run.Said(), words) {
@@ -453,8 +453,7 @@ func TestMutantsLinksTheCheckoutsSubmodulesAtTheCandidatesPins(test *testing.T) 
 		declarationPath: declaration(mutantRow("A", caughtPath, "TestStandinDouble", runDouble)),
 	})
 	run = verifyMutants(bare, bareBase, bareCandidate, noTools(test))
-	if run.ExitCode != 75 || !strings.Contains(run.Said(), filepath.Join(bare.Root, "libraries", "inner")+
-		" (nothing laid)") {
+	if run.ExitCode != 75 || !strings.Contains(run.Said(), "looked in libraries/inner (nothing laid)") {
 		test.Errorf("over a checkout with no submodule, verify exited %d, want 75 saying it holds none\n%s",
 			run.ExitCode, run.Said())
 	}
