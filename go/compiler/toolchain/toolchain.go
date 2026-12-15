@@ -106,8 +106,8 @@
 // runner's read-only shared cache was laid there by root, so git refuses it as another user's. GitReadIn names
 // safe.directory for that repository alone (sharedProduct: under the shared cache root, apart from the job's writable
 // layer, the root and the repository each root's and closed to group and other), and empties core.fsmonitor and
-// core.hooksPath on its command line, so nothing the product's own configuration names runs. GitReadEnvironment gives
-// the same settings through the environment, numbered with GitEnvironment's own, for a child process (a test's node
+// core.hooksPath on its command line, so nothing the product's own configuration names runs. GitReadOn gives the same
+// settings through one child process's environment, numbered with GitEnvironment's own, for a child (a test's node
 // script) whose git reads a product.
 package toolchain
 
@@ -392,23 +392,36 @@ func readSettings(product string) [][2]string {
 	return settings
 }
 
-// GitReadEnvironment is the git configuration a child process needs to read the product at directory with git, as
-// GitReadIn's git reads it, for a test that hands a product to a script that runs git itself: no global or system
-// configuration, gitSettings, a safe.directory for each of the image's checkouts, readSettings for the repository
-// sharedProduct names at directory, all numbered as one list, and LC_ALL=C. Where sharedProduct names nothing it is
-// nil, so the child's git runs as it would have, its ownership check standing. The safe.directory it adds is that
-// repository's resolved path alone, never a pattern. A caller appends it to that one child's environment, built for
-// that call (command.Environ() for one with no Env of its own), and never sets it in its own process, where everything
-// else it starts would inherit it. exec.Cmd keeps the last value of a name set twice, so these win over any
-// GIT_CONFIG_COUNT, key or value the child would inherit, and a numbered entry past the count is one git never reads.
-// Unlike GitReadIn it can't choose the commands the child's git runs, so it names a repository only as sharedProduct
-// does: a tree root laid that no job could have written.
-func GitReadEnvironment(directory string) []string {
-	return gitReadEnvironment(directory, os.Getenv, ownedByRoot)
+// GitReadOn gives command, a child process whose git reads the product at directory (a test's script handed the
+// product), the git configuration GitReadIn's git reads it with, on that command's environment alone: no global or
+// system configuration, gitSettings, a safe.directory for each of the image's checkouts, readSettings for the
+// repository sharedProduct names at directory, all numbered as one list, and LC_ALL=C, appended to command.Environ().
+// exec.Cmd keeps the last value of a name set twice, so these win over any GIT_CONFIG_COUNT, key or value the child
+// would inherit, and a numbered entry past the count is one git never reads. The safe.directory is that repository's
+// resolved path alone, never a pattern. Where sharedProduct names nothing, command is left as it was, so the child's
+// git runs as it would have, its ownership check standing. Nothing is set in this process's own environment, which
+// everything else it starts would inherit. Unlike GitReadIn it can't choose the commands the child's git runs, so it
+// names a repository only as sharedProduct does: a tree root laid that no job could have written.
+//
+// Mutates: command the caller's, made for this one child and not yet started, its Env set here.
+func GitReadOn(command *exec.Cmd, directory string) {
+	gitReadOn(command, directory, os.Getenv, ownedByRoot)
 }
 
-// gitReadEnvironment is GitReadEnvironment with the environment read through lookup and root's ownership through
-// owned, a test's to plant.
+// gitReadOn is GitReadOn with the environment read through lookup and root's ownership through owned, a test's to
+// plant.
+//
+// Mutates: command as GitReadOn does.
+func gitReadOn(command *exec.Cmd, directory string, lookup func(string) string, owned func(string, fs.FileInfo) bool) {
+	environment := gitReadEnvironment(directory, lookup, owned)
+	if environment == nil {
+		return
+	}
+	command.Env = append(command.Environ(), environment...)
+}
+
+// gitReadEnvironment is the git configuration gitReadOn appends for the product at directory, or nil when
+// sharedProduct, reading through lookup and owned, names none.
 func gitReadEnvironment(directory string, lookup func(string) string, owned func(string, fs.FileInfo) bool) []string {
 	product := sharedProduct(directory, lookup, owned)
 	if product == "" {

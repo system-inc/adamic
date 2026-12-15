@@ -494,10 +494,12 @@ func numberedSettings(environment []string) ([][2]string, error) {
 // whose count is its number of keys, indexes 0 to count less one. Appended after an environment holding a stale count
 // and a stale safe.directory of `*`, as a child inherits them, it is what git reads: git's own listing of its command
 // scope is the same settings, and the stale trust is gone. A job's own product, one group may write and one outside
-// the root get nothing at all, so the child's git runs as it would have. Mutants: safe.directory always named (the
-// job's own product is trusted); the product's owner unread (so is the job's); its group and other bits unread (the
-// one group may write is); nothing's nil dropped (the job's own product gets the configuration with no
-// safe.directory); core.fsmonitor dropped; the count one short (git reads no safe.directory).
+// the root get nothing at all, so the child's git runs as it would have. gitReadOn puts the product's configuration on
+// the child's command alone, the test process's own environment unchanged, and with no product leaves the command's
+// environment as it was, unset or set. Mutants: safe.directory always named (the job's own product is trusted); the
+// product's owner unread (so is the job's); its group and other bits unread (the one group may write is); the nil
+// return dropped (the job's own product gets the configuration with no safe.directory); core.fsmonitor dropped; the
+// count one short (git reads no safe.directory); gitReadOn setting the configuration in its own process.
 func TestAChildReadingAProductGetsGitsTrustThroughItsEnvironment(test *testing.T) {
 	test.Parallel()
 	// repository lays a repository at directory, a .git inside it, then sets its mode, restored before the temporary
@@ -610,6 +612,27 @@ func TestAChildReadingAProductGetsGitsTrustThroughItsEnvironment(test *testing.T
 		if !slices.Equal(read, want) {
 			test.Errorf("%s: git read %q, want %q", each.name, read, want)
 		}
+	}
+	own := os.Environ()
+	child := exec.Command("git", "version")
+	gitReadOn(child, product, lookup, ownedByRootButJobs)
+	if got := values(child.Env); got["GIT_CONFIG_COUNT"] != "5" || got["GIT_CONFIG_KEY_4"] != "safe.directory" ||
+		got["GIT_CONFIG_VALUE_4"] != resolvedOf(product) {
+		test.Errorf("the child reading the product has %q, want its safe.directory fifth of five", child.Env)
+	}
+	if after := os.Environ(); !slices.Equal(after, own) {
+		test.Errorf("the child's configuration reached the test process's own environment: %q, was %q", after, own)
+	}
+	unset := exec.Command("git", "version")
+	gitReadOn(unset, jobs, lookup, ownedByRootButJobs)
+	if unset.Env != nil {
+		test.Errorf("a child given a job's own product has %q, want its environment left unset", unset.Env)
+	}
+	set := exec.Command("git", "version")
+	set.Env = []string{"PATH=/bin", "GIT_CONFIG_COUNT=0"}
+	gitReadOn(set, jobs, lookup, ownedByRootButJobs)
+	if !slices.Equal(set.Env, []string{"PATH=/bin", "GIT_CONFIG_COUNT=0"}) {
+		test.Errorf("a child given a job's own product has %q, want its environment as it was", set.Env)
 	}
 }
 
