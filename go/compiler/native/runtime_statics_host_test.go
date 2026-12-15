@@ -52,7 +52,7 @@ func TestRuntimeStaticsHostWorkers(test *testing.T) {
 			}
 			library, root := staticsRaceLibrary(test, variant.file, before, after)
 			binary := staticsRaceFixture(test, root, library, "host")
-			staticsRaceRun(test, binary, variant.file != "")
+			staticsRaceRun(test, binary, variant.file)
 		})
 	}
 }
