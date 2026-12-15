@@ -248,6 +248,26 @@ def check_unit_inputs(unit, plan):
     return key, unit_inputs_hash(unit, plan, key, runtime)
 
 
+# A failed test's error as the report's failure_text carries it, and runManifestShard prints it when the shard fails:
+# its message and the top of its stack, so a red that never recurs still says why it failed, while a baseline diff
+# thousands of lines long never buries the shard's other failures.
+FAILURE_TEXT_LINES = 20
+FAILURE_TEXT_CHARACTERS = 2000
+
+
+def failure_text(record):
+    """record's error, a failed test's as upstream's worker or mocha's fail event gives it, cut to FAILURE_TEXT_LINES
+    lines and FAILURE_TEXT_CHARACTERS characters, its last line saying so when it's cut."""
+    message, stack = record.get('error') or '', record.get('stack') or ''
+    # A stack opens with its error's name and message, so a stack holding the message says both.
+    lines = (stack if message in stack else message + '\n' + stack).strip().splitlines()
+    text = '\n'.join(lines)
+    cut = '\n'.join(lines[:FAILURE_TEXT_LINES])[:FAILURE_TEXT_CHARACTERS]
+    if cut == text:
+        return text
+    return cut + f"\n(cut from {len(lines)} {'line' if len(lines) == 1 else 'lines'}, {len(text)} characters)"
+
+
 def run_unit(name, results, plan=None, mutant_case=None, mutant_content=None, mutant_runner=None):
     started = time.monotonic()
     limit = shard_seconds()
@@ -332,6 +352,8 @@ def run_unit(name, results, plan=None, mutant_case=None, mutant_content=None, mu
         paths, diff = baseline_diff(tree)
         (oracle / 'baseline.diff').write_text(diff)
         failures = [title(row['name']) for row in records if row['status'] == 'fail']
+        report['failure_text'] = [dict(title=title(row['name']), error=failure_text(row))
+                                  for row in records if row['status'] == 'fail']
         # Native IPC does not print a reporter summary. Keep original errors and
         # a conventional summary for the unchanged diagnostic parser.
         if 'grep' not in unit:

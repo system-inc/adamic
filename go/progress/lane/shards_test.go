@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -164,22 +165,45 @@ func runManifestShard(test *testing.T, name string) {
 	if readError != nil {
 		test.Fatal(readError)
 	}
+	if verdictError := shardVerdict(name, data, selected.Expect); verdictError != nil {
+		test.Fatal(verdictError)
+	}
+}
+
+// failureText is one failed test as shard.py's report carries it: its title and the top of its error, cut there.
+type failureText struct {
+	Title string `json:"title"`
+	Error string `json:"error"`
+}
+
+// shardVerdict reads the report.json shard.py wrote for name, data, and is nil when the shard passed with the counts
+// the manifest expects, expect. Otherwise it's an error naming the shard, its status, counts and errors, then each
+// failed test's title and error text, so a red that never recurs still says why it failed.
+func shardVerdict(name string, data []byte, expect counts) error {
 	var report struct {
-		Status string   `json:"status"`
-		Counts counts   `json:"counts"`
-		Errors []string `json:"errors"`
+		Status      string        `json:"status"`
+		Counts      counts        `json:"counts"`
+		Errors      []string      `json:"errors"`
+		FailureText []failureText `json:"failure_text"`
 	}
 	if decodeError := json.Unmarshal(data, &report); decodeError != nil {
-		test.Fatal(decodeError)
+		return decodeError
 	}
-	if report.Status != "pass" || report.Counts != selected.Expect {
-		test.Fatalf(
-			"%s: %s with %+v, where the manifest expects %+v: %v",
-			name,
-			report.Status,
-			report.Counts,
-			selected.Expect,
-			report.Errors,
-		)
+	if report.Status == "pass" && report.Counts == expect {
+		return nil
 	}
+	var verdict strings.Builder
+	fmt.Fprintf(
+		&verdict,
+		"%s: %s with %+v, where the manifest expects %+v: %v",
+		name,
+		report.Status,
+		report.Counts,
+		expect,
+		report.Errors,
+	)
+	for _, failure := range report.FailureText {
+		fmt.Fprintf(&verdict, "\n\n%s:\n    %s", failure.Title, strings.ReplaceAll(failure.Error, "\n", "\n    "))
+	}
+	return errors.New(verdict.String())
 }
