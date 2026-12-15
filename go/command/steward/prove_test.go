@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"maps"
 	"net/http"
+	"net/http/httptest"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -259,16 +260,31 @@ func TestProveSaysZachsRefusalAndNoAnswerApart(test *testing.T) {
 	test.Parallel()
 	refusing := newLoomStandIn(test, http.StatusForbidden, `{"error":"a Line rung isn't this mind's to ask"}`)
 	failing := newLoomStandIn(test, http.StatusBadGateway, `{"error":"down"}`)
-	closed := newLoomStandIn(test, http.StatusAccepted, standInJob)
-	closedAddress := closed.address()
-	closed.server.Close()
+	// silent is a Zach that takes the connection and closes it without a word. It stays open for the test's life
+	// rather than being closed for its address, since a closed address is free for a parallel test's stand-in to
+	// take, which would answer the ask that was meant to get none.
+	silent := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
+		hijacker, isHijacker := writer.(http.Hijacker)
+		if !isHijacker {
+			test.Errorf("the silent stand-in's writer can't hand over its connection")
+			return
+		}
+		connection, _, hijackError := hijacker.Hijack()
+		if hijackError != nil {
+			test.Errorf("the silent stand-in couldn't take its connection: %v", hijackError)
+			return
+		}
+		// Ignored: the close is the whole answer, and one that fails leaves the ask unanswered all the same.
+		_ = connection.Close()
+	}))
+	test.Cleanup(silent.Close)
 	for _, example := range []struct {
 		address string
 		says    string
 	}{
 		{address: refusing.address(), says: "Zach refused the job, HTTP 403: a Line rung isn't this mind's to ask"},
 		{address: failing.address(), says: "Zach gave no answer; look before asking again: HTTP 502"},
-		{address: closedAddress, says: "Zach gave no answer; look before asking again: "},
+		{address: silent.URL, says: "Zach gave no answer; look before asking again: "},
 	} {
 		said, problem := askJobs(context.Background(), example.address+"/jobs", standInToken, standInMind,
 			jobAsk{Kind: "proof"}, false)
