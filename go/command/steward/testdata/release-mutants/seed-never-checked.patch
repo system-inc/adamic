@@ -1,0 +1,11 @@
+--- a/go/command/steward/release.go
++++ b/go/command/steward/release.go
+@@ -55,7 +55,7 @@
+ 	if lineError != nil {
+ 		return 0, lineError
+ 	}
+-	if !slices.Contains(strings.Fields(line), seed.commit) {
++	if false && !slices.Contains(strings.Fields(line), seed.commit) {
+ 		return 0, errors.New(
+ 			"HEAD's first-parent history doesn't pass through " + seed.commit +
+ 				", the commit the release counter starts after, so its merges can't be counted",

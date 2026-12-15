@@ -22,7 +22,8 @@ exit codes, a program adamic built:
   adamic js output stops the same way, exit 70, only where its 'adamic' import resolves to the oracle's module.
 
 environment, adamic build:
-  PATH                          where clang, llvm-ar and ar are found
+  PATH                          where clang, llvm-ar and ar, and on Linux ld.lld, are found; a build names a
+                                missing one and how to install it before it compiles
   ADAMIC_TOOLS                  <ADAMIC_TOOLS>/bin then <ADAMIC_TOOLS>/go/bin are searched before PATH
   ADAMIC_SANDBOX=1              no fallback to PATH, and ADAMIC_BUILD_CACHE_DIR must be set
   GOOS, GOARCH                  the platform a native build is for, this process's own when unset; another
@@ -46,6 +47,8 @@ environment, adamic upgrade:
   ADAMIC_INSTALL_ROOT  the install root, <root>/<version>/adamic (default $HOME/.local/share/adamic)
   ADAMIC_BIN           the directory of the adamic link (default $HOME/.local/bin)
   ADAMIC_RELEASES      the releases address (default https://github.com/system-inc/adamic/releases)
+  an adamic npm installed, one under node_modules, is npm's: upgrade refuses it and names
+                       npm install -g @system-inc/adamic@latest
 
 environment, a program adamic built:
   ADAMIC_THREADS                            worker threads, 1 to 4096; anything else panics (70)

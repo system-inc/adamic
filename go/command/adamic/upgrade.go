@@ -29,7 +29,12 @@ const releasesAddress = "https://github.com/system-inc/adamic/releases"
 
 // releaseAssets are the binaries a release carries, by the asset name `adamic-<os>-<arch>`. Any other platform has
 // nothing to upgrade to, and is refused by name rather than sent to fetch a file that isn't there.
-var releaseAssets = map[string]bool{"adamic-darwin-arm64": true, "adamic-linux-amd64": true, "adamic-linux-arm64": true}
+var releaseAssets = map[string]bool{
+	"adamic-darwin-amd64": true,
+	"adamic-darwin-arm64": true,
+	"adamic-linux-amd64":  true,
+	"adamic-linux-arm64":  true,
+}
 
 // releaseTag is a release's tag, v<digits>.<digits>.<digits>. The latest release is read from the tag GitHub
 // redirects to, so anything else there (no release yet sends /latest to the releases page) is refused by name.
@@ -58,13 +63,18 @@ const (
 // developmentBuildRefusal is what upgrade says in a dev build, which has no release version to compare with latest.
 const developmentBuildRefusal = "this is a dev build, with no release version to compare with the latest; install a release with install.sh, which upgrade can then keep current"
 
+// npmInstallRefusal is what upgrade says when this adamic was installed from npm, with where it runs from: npm keeps
+// it, so a release upgrade put beside it would leave two adamics on `PATH`, the npm one unchanged.
+const npmInstallRefusal = "this adamic was installed by npm, at %s, so npm keeps it current: run npm install -g @system-inc/adamic@latest, or npm update @system-inc/adamic in a project"
+
 // upgradeSettings is everything upgrade reads from outside itself, so a test hands it a server, a root and a link
 // directory of its own, a version, and a platform, and never touches the machine's install or the network. releases
 // is the releases address, whose /latest redirects to the newest tag and whose /download/<tag>/<file> serves its
 // files; root holds a directory a version, `<root>/<version>/adamic`, as install.sh lays them; linkDirectory holds the
 // link `adamic`, which names the version in use; version is this build's releaseVersion, empty in a dev build;
 // operatingSystem and architecture name the asset to fetch, `runtime.GOOS` and `runtime.GOARCH` in the command; and
-// wanted is the exact release `adamic upgrade <version>` asks for, or empty for the latest.
+// wanted is the exact release `adamic upgrade <version>` asks for, or empty for the latest; executable is where this
+// adamic runs from, its links resolved, or empty when that can't be read.
 type upgradeSettings struct {
 	releases        string
 	root            string
@@ -73,6 +83,7 @@ type upgradeSettings struct {
 	operatingSystem string
 	architecture    string
 	wanted          string
+	executable      string
 }
 
 // upgradeCommand is `adamic upgrade [<version>]`, given the version's word, or none for the latest: a word that isn't
@@ -125,6 +136,14 @@ func upgradeSettingsFromEnvironment() upgradeSettings {
 	if settings.releases == "" {
 		settings.releases = releasesAddress
 	}
+	// An executable that can't be read leaves the setting empty, which is an install upgrade keeps, as before npm
+	// installed one: the refusal below is only for an install it can show is npm's.
+	if executable, executableError := os.Executable(); executableError == nil {
+		settings.executable = executable
+		if resolved, resolveError := filepath.EvalSymlinks(executable); resolveError == nil {
+			settings.executable = resolved
+		}
+	}
 	if home, homeDirectoryError := os.UserHomeDir(); homeDirectoryError == nil && home != "" {
 		if settings.root == "" {
 			settings.root = filepath.Join(home, ".local", "share", "adamic")
@@ -163,6 +182,9 @@ func upgradeRelease(settings upgradeSettings) (string, error) {
 	if settings.version == "" {
 		return "", errors.New(developmentBuildRefusal)
 	}
+	if installedByNpm(settings.executable) {
+		return "", fmt.Errorf(npmInstallRefusal, settings.executable)
+	}
 	current, ok := parseReleaseVersion(settings.version)
 	if !ok {
 		return "", fmt.Errorf(
@@ -173,7 +195,8 @@ func upgradeRelease(settings upgradeSettings) (string, error) {
 	asset := "adamic-" + settings.operatingSystem + "-" + settings.architecture
 	if !releaseAssets[asset] {
 		return "", fmt.Errorf(
-			"there is no release for %s %s; releases carry adamic-darwin-arm64, adamic-linux-amd64 and adamic-linux-arm64",
+			"there is no release for %s %s; releases carry adamic-darwin-amd64, adamic-darwin-arm64, "+
+				"adamic-linux-amd64 and adamic-linux-arm64",
 			settings.operatingSystem,
 			settings.architecture,
 		)
@@ -241,6 +264,12 @@ func upgradeRelease(settings upgradeSettings) (string, error) {
 		return "", fmt.Errorf("installed adamic %s at %s, but %w", target, binary, moveLinkError)
 	}
 	return "installed adamic " + target + " at " + binary + "\n" + link + " -> " + binary + "\n", nil
+}
+
+// installedByNpm is whether executable sits in a node_modules directory, where npm, pnpm, yarn and bun all put the
+// platform package's binary that the adamic package's launcher runs, globally or in a project.
+func installedByNpm(executable string) bool {
+	return slices.Contains(strings.Split(filepath.ToSlash(executable), "/"), "node_modules")
 }
 
 // parseReleaseVersion reads <digits>.<digits>.<digits> as its three numbers, compared as numbers, so 0.7.10 is newer

@@ -1,1 +1,4 @@
+# The series every release's version starts with, then the release counter's seed: a release of a commit is numbered
+# the seed's number plus the commit's first-parent commits after the seed's commit (go/command/steward/release.go).
 0.7
+c34bd30b4642d0e64c9934465ddd18935b1d79cc 4364

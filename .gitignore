@@ -19,6 +19,10 @@ dedication/dedication.o
 # Local caches
 .cache/
 
+# A release's binaries and npm packages, which the release workflow stages here (go/command/steward/release.go). The
+# release refuses a tree holding anything HEAD doesn't, so its own output must be ignored.
+/dist/
+
 # Operating systems and editors, as cohere carries them. Finder writes a .DS_Store into any directory
 # it displays; two appeared here, at the root and under go/internal/, while the repository was only
 # being read.

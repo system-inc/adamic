@@ -51,6 +51,15 @@
 //	go run ./go/command/steward follow <change>
 //	go run ./go/command/steward prove --task <id> --title <what it proves> --script <path> [--at <commit>]
 //		[--size H8|F16|F64] [--ceiling <45m>] [--keep <path>] [--dry-run]
+//
+// and the release workflow's, around go/release/build.sh's binaries (release.go): release-plan, which says the version
+// a release of `HEAD` takes and whether anything shipped changed, and release's two stages, which stage the npm
+// packages and the adamic shim from the binaries and publish them, every one or the one --publish names, and
+// npm-served (npm_served.go), which waits until npm serves packages at a version:
+//
+//	go run ./go/command/steward release-plan
+//	go run ./go/command/steward release --version <version> [--stage package|npm] [--publish <package>] [--dry-run]
+//	go run ./go/command/steward npm-served --version <version> [--bound 10m] [--interval 15s] <package>...
 package main
 
 import (
@@ -244,6 +253,8 @@ func projectAt(root string) (steward.Project, error) {
 		Generate: &steward.Command{Steps: []steward.Step{
 			{Name: "Generated", Phase: report.PhaseBuild, Run: generate, Description: generateDescription},
 		}},
+		// The release workflow's two stages around go/release/build.sh (release.go).
+		Release: releaseCommand(),
 	}, nil
 }
 

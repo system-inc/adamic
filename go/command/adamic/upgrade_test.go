@@ -283,6 +283,78 @@ func TestUpgradeRefusesADevelopmentBuild(test *testing.T) {
 	}
 }
 
+// An adamic npm installed runs from a platform package's bin under node_modules, and npm keeps it: upgrade refuses it
+// in one line naming where it runs from and the npm command that upgrades it, before any request, and changes nothing.
+// Mutant: the npm refusal dropped (red: the upgrade asks the server for latest and installs beside the npm one).
+func TestUpgradeRefusesAnAdamicNpmInstalled(test *testing.T) {
+	test.Parallel()
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		test.Errorf("an npm install's upgrade asked for %s", request.URL)
+		http.NotFound(writer, request)
+	}))
+	test.Cleanup(server.Close)
+	directory := test.TempDir()
+	executable := filepath.Join(directory, "lib", "node_modules", "@system-inc", "adamic-linux-x64", "bin", "adamic")
+	settings := upgradeSettings{
+		releases:        server.URL + "/releases",
+		root:            filepath.Join(directory, "share", "adamic"),
+		linkDirectory:   filepath.Join(directory, "bin"),
+		version:         "0.7.1",
+		operatingSystem: upgradeOperatingSystem,
+		architecture:    upgradeArchitecture,
+		executable:      executable,
+	}
+	want := "adamic: upgrade: " + fmt.Sprintf(npmInstallRefusal, executable) + "\n"
+	code, output, diagnostic := runUpgrade(settings)
+	if code != 1 || output != "" || diagnostic != want {
+		test.Errorf("got exit %d, stdout %q, stderr %q; want exit 1 and stderr %q", code, output, diagnostic, want)
+	}
+	if !strings.Contains(diagnostic, "npm install -g @system-inc/adamic@latest") {
+		test.Errorf("the refusal doesn't name the npm command that upgrades it: %q", diagnostic)
+	}
+	assertNames(test, directory)
+}
+
+// An adamic installed from a release, by curl or install.sh, runs from outside any node_modules and still upgrades,
+// so the npm refusal reads where the binary runs from and not that it is a release build. Mutant: the refusal made
+// for every release build (red: this upgrade is refused).
+func TestUpgradeStillUpgradesAnAdamicAReleaseInstalled(test *testing.T) {
+	test.Parallel()
+	release := releaseScript("0.7.2", "")
+	releases := serveReleases(test, "v0.7.2", map[string][]byte{
+		"/releases/download/v0.7.2/" + upgradeAsset: release,
+		"/releases/download/v0.7.2/SHA256SUMS":      releaseSums(upgradeAsset, release),
+	})
+	settings, previous := installedRelease(test, releases)
+	settings.executable = previous
+	installed := filepath.Join(settings.root, "0.7.2", "adamic")
+	code, output, diagnostic := runUpgrade(settings)
+	link := filepath.Join(settings.linkDirectory, "adamic")
+	want := "installed adamic 0.7.2 at " + installed + "\n" + link + " -> " + installed + "\n"
+	if code != 0 || output != want || diagnostic != "" {
+		test.Errorf("got exit %d, stdout %q, stderr %q; want exit 0 and stdout %q", code, output, diagnostic, want)
+	}
+}
+
+// installedByNpm reads a node_modules directory anywhere on the path, as npm, pnpm's store and bun's global lay
+// them, and nothing that only reads like one.
+func TestInstalledByNpmReadsANodeModulesDirectory(test *testing.T) {
+	test.Parallel()
+	// Not a machine path: each is a path's text, read by installedByNpm alone, and none is opened.
+	for executable, want := range map[string]bool{
+		"/usr/local/lib/node_modules/@system-inc/adamic-linux-x64/bin/adamic":                                 true,
+		"/project/node_modules/.pnpm/@system-inc+adamic-darwin-arm64@0.7.4370/node_modules/@system-inc/a/bin": true,
+		"/home/user/.bun/install/global/node_modules/@system-inc/adamic-linux-arm64/bin/adamic":               true,
+		"/home/user/.local/share/adamic/0.7.4370/adamic":                                                      false,
+		"/home/user/node_modules_backup/adamic":                                                               false,
+		"":                                                                                                    false,
+	} {
+		if got := installedByNpm(executable); got != want {
+			test.Errorf("installedByNpm(%q) = %v, want %v", executable, got, want)
+		}
+	}
+}
+
 // A platform no release carries an asset for is refused by name, before any request. Mutant: the asset check dropped,
 // and the upgrade asks the server for latest.
 func TestUpgradeRefusesAPlatformWithNoRelease(test *testing.T) {
