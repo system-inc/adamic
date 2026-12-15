@@ -490,13 +490,14 @@ func numberedSettings(environment []string) ([][2]string, error) {
 
 // A child process reading a product gets git's trust through its environment as GitReadIn's git gets it on its command
 // line: the home's two files, core.fsmonitor and core.hooksPath emptied, and safe.directory only for the repository
-// sharedProduct names, a read-only product under the shared cache's root, by its resolved path, never a job's own
-// product, one group may write or one outside the root, which get the same configuration with no safe.directory, all
-// in one numbering whose count is its number of keys, indexes 0 to count less one. Appended after an environment
-// holding a stale count and a stale safe.directory of `*`, as a child inherits them, it is what git reads: git's own
-// listing of its command scope is the same settings, and the stale trust is gone. Mutants: safe.directory always named
-// (the job's own product is trusted); the product's owner unread (so is the job's); its group and other bits unread
-// (the one group may write is); core.fsmonitor dropped; the count one short (git reads no safe.directory).
+// sharedProduct names, a read-only product under the shared cache's root, by its resolved path, all in one numbering
+// whose count is its number of keys, indexes 0 to count less one. Appended after an environment holding a stale count
+// and a stale safe.directory of `*`, as a child inherits them, it is what git reads: git's own listing of its command
+// scope is the same settings, and the stale trust is gone. A job's own product, one group may write and one outside
+// the root get nothing at all, so the child's git runs as it would have. Mutants: safe.directory always named (the
+// job's own product is trusted); the product's owner unread (so is the job's); its group and other bits unread (the
+// one group may write is); nothing's nil dropped (the job's own product gets the configuration with no
+// safe.directory); core.fsmonitor dropped; the count one short (git reads no safe.directory).
 func TestAChildReadingAProductGetsGitsTrustThroughItsEnvironment(test *testing.T) {
 	test.Parallel()
 	// repository lays a repository at directory, a .git inside it, then sets its mode, restored before the temporary
@@ -536,18 +537,29 @@ func TestAChildReadingAProductGetsGitsTrustThroughItsEnvironment(test *testing.T
 	ownedByRootButJobs := func(path string, _ fs.FileInfo) bool { return path != resolvedOf(jobs) }
 	home := [][2]string{{"core.excludesFile", os.DevNull}, {"core.attributesFile", os.DevNull}}
 	emptied := [][2]string{{"core.fsmonitor", ""}, {"core.hooksPath", ""}}
-	untrusted := slices.Concat(home, emptied)
+	for _, each := range []struct {
+		name      string
+		directory string
+	}{
+		{"a job's own product", jobs},
+		{"a product group may write", groupWrite},
+		{"one outside the root", outside},
+	} {
+		if environment := gitReadEnvironment(each.directory, lookup, ownedByRootButJobs); environment != nil {
+			test.Errorf("%s: %q, want nothing", each.name, environment)
+		}
+	}
 	for _, each := range []struct {
 		name      string
 		directory string
 		want      [][2]string
 	}{
 		{"a read-only product under the root", product, slices.Concat(
-			untrusted, [][2]string{{"safe.directory", resolvedOf(product)}},
+			home, emptied, [][2]string{{"safe.directory", resolvedOf(product)}},
 		)},
-		{"a job's own product", jobs, untrusted},
-		{"a product group may write", groupWrite, untrusted},
-		{"one outside the root", outside, untrusted},
+		{"a directory inside it", filepath.Join(product, ".git"), slices.Concat(
+			home, emptied, [][2]string{{"safe.directory", resolvedOf(product)}},
+		)},
 	} {
 		environment := gitReadEnvironment(each.directory, lookup, ownedByRootButJobs)
 		settings, numberingError := numberedSettings(environment)

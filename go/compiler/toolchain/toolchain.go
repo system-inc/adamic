@@ -395,14 +395,14 @@ func readSettings(product string) [][2]string {
 // GitReadEnvironment is the git configuration a child process needs to read the product at directory with git, as
 // GitReadIn's git reads it, for a test that hands a product to a script that runs git itself: no global or system
 // configuration, gitSettings, a safe.directory for each of the image's checkouts, readSettings for the repository
-// sharedProduct names at directory, all numbered as one list, and LC_ALL=C. Where sharedProduct names nothing it is the
-// same configuration with no safe.directory but the image's checkouts, so git's ownership check stands. The
-// safe.directory it adds is that repository's resolved path alone, never a pattern. A caller appends it to that one
-// child's environment, built for that call (command.Environ() for one with no Env of its own), and never sets it in its
-// own process, where everything else it starts would inherit it. exec.Cmd keeps the last value of a name set twice, so
-// these win over any GIT_CONFIG_COUNT, key or value the child would inherit, and a numbered entry past the count is one
-// git never reads. Unlike GitReadIn it can't choose the commands the child's git runs, so it names a repository only as
-// sharedProduct does: a tree root laid that no job could have written.
+// sharedProduct names at directory, all numbered as one list, and LC_ALL=C. Where sharedProduct names nothing it is
+// nil, so the child's git runs as it would have, its ownership check standing. The safe.directory it adds is that
+// repository's resolved path alone, never a pattern. A caller appends it to that one child's environment, built for
+// that call (command.Environ() for one with no Env of its own), and never sets it in its own process, where everything
+// else it starts would inherit it. exec.Cmd keeps the last value of a name set twice, so these win over any
+// GIT_CONFIG_COUNT, key or value the child would inherit, and a numbered entry past the count is one git never reads.
+// Unlike GitReadIn it can't choose the commands the child's git runs, so it names a repository only as sharedProduct
+// does: a tree root laid that no job could have written.
 func GitReadEnvironment(directory string) []string {
 	return gitReadEnvironment(directory, os.Getenv, ownedByRoot)
 }
@@ -411,6 +411,9 @@ func GitReadEnvironment(directory string) []string {
 // owned, a test's to plant.
 func gitReadEnvironment(directory string, lookup func(string) string, owned func(string, fs.FileInfo) bool) []string {
 	product := sharedProduct(directory, lookup, owned)
+	if product == "" {
+		return nil
+	}
 	return gitConfiguration(imageCheckouts(imagePrefix, lookup), readSettings(product)...)
 }
 
