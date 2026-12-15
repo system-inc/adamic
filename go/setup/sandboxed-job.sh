@@ -432,6 +432,9 @@ sandboxed_npm() {
 # rented D64, its scratch on disk, never tmpfs: J-4eatp6c); once that timer was gone, eight at once settled the whole
 # suite cold in 939 s, wave 1 in 528 s (J-q0w4z70), and two at once in 972 s with the longest started late (J-3cp0h09),
 # against 1164 s one at a time. 29 GiB a package keeps a quarter of the machine free at eight's peak.
+# Every package a wave starts after its first runs under `nice -n 10`, so the first, its longest, keeps the cores it
+# asks for: go/progress/adapted_tree, 317 s alone on a rented D64, took 702 to 715 s in wave 1 on Cloud while the other
+# slot's go test runs filled every core (J-evn17cg, J-reb16vr).
 # Each package's output goes to a file of its own in a directory of the job's TMPDIR, kept there, and is said whole on
 # stderr when its run ends. A run that fails lets the wave's runs already going end, starts none after it, and refuses
 # naming every package of the wave that failed.
@@ -670,7 +673,8 @@ PYTHON
 	mkfifo "$work/ended" && exec {finished}<> "$work/ended" ||
 		sandboxedJobFail "couldn't open a fifo in $work" || return 1
 	echo "sandboxed-job: products: $waves waves, up to $atOnce packages at once" >&2
-	local wave index status next running begun indexes pids=() starts=() failed=() measured=() unstarted=0 refusal=""
+	local wave index status next running begun indexes yielding
+	local pids=() starts=() failed=() measured=() unstarted=0 refusal=""
 	for ((wave = 1; wave <= waves; wave++)); do
 		indexes=() next=0 running=0 begun=$SECONDS
 		for index in "${!waveOf[@]}"; do
@@ -678,13 +682,17 @@ PYTHON
 		done
 		while [ "$running" -gt 0 ] || { [ "$next" -lt ${#indexes[@]} ] && [ ${#failed[@]} -eq 0 ]; }; do
 			if [ "$next" -lt ${#indexes[@]} ] && [ ${#failed[@]} -eq 0 ] && [ "$running" -lt "$atOnce" ]; then
+				# The wave's first-started package, its longest, keeps the caller's priority; each after it yields the
+				# cores to it.
+				yielding=()
+				[ "$next" -eq 0 ] || yielding=(nice -n 10)
 				index=${indexes[next]} next=$((next + 1)) running=$((running + 1))
-				echo "sandboxed-job: products: wave $wave of $waves: go test -count=1 -timeout 0" \
-					"-run '${expressionOf[index]}' ./${packageOf[index]}/" >&2
+				echo "sandboxed-job: products: wave $wave of $waves:${yielding[*]+ ${yielding[*]}} go test -count=1" \
+					"-timeout 0 -run '${expressionOf[index]}' ./${packageOf[index]}/" >&2
 				starts[index]=$SECONDS
 				{
-					go test -count=1 -timeout 0 -run "${expressionOf[index]}" "./${packageOf[index]}/" \
-						< /dev/null > "$work/$index" 2>&1 {finished}>&-
+					${yielding[@]+"${yielding[@]}"} go test -count=1 -timeout 0 -run "${expressionOf[index]}" \
+						"./${packageOf[index]}/" < /dev/null > "$work/$index" 2>&1 {finished}>&-
 					echo "$index $?" >&"$finished"
 				} &
 				pids[index]=$!

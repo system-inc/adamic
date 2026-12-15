@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -512,7 +513,9 @@ if sandboxed_products ./app; then echo "settled=ok"; fi
 // cache's overlays it where it was measured later, a package neither names starts first, most tests first as with no
 // record at all, and the settle writes what it measured to the cache and to the file `SANDBOXED_PRODUCTS_TIMES` names.
 // With `ADAMIC_BUILD_OUTPUT_DIR` naming a directory, the cache is only read: its record still orders the wave, and the
-// settle's record goes to the output directory, the cache's left as it was.
+// settle's record goes to the output directory, the cache's left as it was. The package a wave starts first, its
+// longest, runs at the settle's own priority and every one after it lower, so the longest keeps its cores: each run
+// writes down its niceness, and the settle's shell its own.
 //
 // Mutants: the bound taken out (`[ "$running" -lt "$atOnce" ]` made `true`, red on one at a time: runs overlap); the
 // runs waited for one by one (`} &` made `}`, red on together: each run is left alone); a failure that doesn't stop
@@ -521,7 +524,10 @@ if sandboxed_products ./app; then echo "settled=ok"; fi
 // record taken whatever its age (`if cacheMeasured > treeMeasured:` made `if True:`, red on the older cache); a
 // recorded package started before one with no record (`(0, ` made `(2, `, red on the unnamed package); the record
 // written to the cache with an output directory named (`[kept]` made `[cached]`, red on the output directory); the
-// output directory left unmade (the writer's `os.makedirs` taken out, red on the output directory not made yet).
+// output directory left unmade (the writer's `os.makedirs` taken out, red on the output directory not made yet); nice
+// taken off (`yielding=(nice -n 10)` made `yielding=()`, red on every case naming firsts: a later package runs at the
+// settle's priority); nice put on the first too (`[ "$next" -eq 0 ] || ` taken out, red on the same cases: the
+// first runs lowered).
 func TestSandboxedProductsRunsAWavesPackagesTogether(test *testing.T) {
 	test.Parallel()
 	script, absolutePathError := filepath.Abs("sandboxed-job.sh")
@@ -551,6 +557,9 @@ func TestSandboxedProductsRunsAWavesPackagesTogether(test *testing.T) {
 		// can't write.
 		output       bool
 		outputUnmade bool
+		// firsts are the packages each wave starts first, which run at the settle's own priority while every other
+		// package runs lower; unchecked when empty.
+		firsts []string
 	}{
 		{
 			name:    "one at a time",
@@ -559,6 +568,7 @@ func TestSandboxedProductsRunsAWavesPackagesTogether(test *testing.T) {
 			ordered: true,
 			settled: true,
 			said:    "products settled for 4 packages in 2 waves, 5 product tests",
+			firsts:  []string{"c", "d"},
 		},
 		{
 			name:     "together",
@@ -567,6 +577,7 @@ func TestSandboxedProductsRunsAWavesPackagesTogether(test *testing.T) {
 			runs:     []string{"a", "b", "c", "d"},
 			settled:  true,
 			said:     "products settled for 4 packages in 2 waves, 5 product tests",
+			firsts:   []string{"c", "d"},
 		},
 		{
 			name:     "the middle package fails",
@@ -609,6 +620,7 @@ func TestSandboxedProductsRunsAWavesPackagesTogether(test *testing.T) {
 			settled:    true,
 			said:       "products settled",
 			treeRecord: `{"version":1,"measured":"2026-12-01T00:00:00Z","seconds":{"a":30,"b":50,"c":10,"d":5}}`,
+			firsts:     []string{"b", "d"},
 		},
 		{
 			name:        "a cache record measured later overlays the tree's",
@@ -767,6 +779,7 @@ func TestSandboxedProductsRunsAWavesPackagesTogether(test *testing.T) {
 package=${last#./}
 package=${package%/}
 echo "$package" >> "$GO_RUNS"
+echo "$package $(ps -o nice= -p $$)" >> "$GO_NICENESS"
 [ -z "$(ls "$GO_RUNNING")" ] || echo "$package" >> "$GO_OVERLAPS"
 : > "$GO_RUNNING/$package"
 : > "$GO_STARTED/$package"
@@ -790,6 +803,7 @@ case " $GO_FAILS " in *" $package "*) exit 1 ;; esac
 			// The TypeScript copy is the image's road, not this test's: it stands in as done.
 			command := toolchain.Command("bash", "-c", `. "$SANDBOXED_JOB_SCRIPT" || exit 1
 sandboxed_typescript_source() { :; }
+ps -o nice= -p $$ > "$GO_SETTLE_NICENESS" || exit 1
 if sandboxed_products ./d; then echo "settled=ok"; fi
 `)
 			if command.Err != nil {
@@ -801,7 +815,7 @@ if sandboxed_products ./d; then echo "settled=ok"; fi
 				environment = os.Environ()
 			}
 			path := os.Getenv("PATH")
-			kept := make([]string, 0, len(environment)+12)
+			kept := make([]string, 0, len(environment)+14)
 			for _, variable := range environment {
 				name, value, _ := strings.Cut(variable, "=")
 				switch name {
@@ -816,6 +830,8 @@ if sandboxed_products ./d; then echo "settled=ok"; fi
 			runs := filepath.Join(directory, "runs")
 			overlaps := filepath.Join(directory, "overlaps")
 			alone := filepath.Join(directory, "alone")
+			niceness := filepath.Join(directory, "niceness")
+			settleNiceness := filepath.Join(directory, "settle-niceness")
 			command.Env = append(
 				kept,
 				"PATH="+bin+":"+path,
@@ -826,6 +842,8 @@ if sandboxed_products ./d; then echo "settled=ok"; fi
 				"GO_RUNS="+runs,
 				"GO_OVERLAPS="+overlaps,
 				"GO_ALONE="+alone,
+				"GO_NICENESS="+niceness,
+				"GO_SETTLE_NICENESS="+settleNiceness,
 				"GO_RUNNING="+running,
 				"GO_STARTED="+started,
 				"GO_TOGETHER="+testCase.together,
@@ -868,6 +886,36 @@ if sandboxed_products ./d; then echo "settled=ok"; fi
 			if testCase.atOnce == "1" {
 				if overlapped := linesOf(overlaps); len(overlapped) > 0 {
 					test.Errorf("with one package at once, %q began while another ran\n%s", overlapped, said)
+				}
+			}
+			if len(testCase.firsts) > 0 {
+				settle := linesOf(settleNiceness)
+				if len(settle) != 1 {
+					test.Fatalf("the settle's shell wrote its niceness as %q\n%s", settle, said)
+				}
+				settleLevel, settleLevelError := strconv.Atoi(strings.TrimSpace(settle[0]))
+				if settleLevelError != nil {
+					test.Fatal(settleLevelError)
+				}
+				for _, line := range linesOf(niceness) {
+					fields := strings.Fields(line)
+					if len(fields) != 2 {
+						test.Fatalf("a run wrote its niceness as %q\n%s", line, said)
+					}
+					level, levelError := strconv.Atoi(fields[1])
+					if levelError != nil {
+						test.Fatal(levelError)
+					}
+					if slices.Contains(testCase.firsts, fields[0]) && level != settleLevel {
+						test.Errorf("%s started its wave, so it runs at the settle's niceness %d, got %d\n%s",
+							fields[0], settleLevel, level, said)
+					}
+					if !slices.Contains(testCase.firsts, fields[0]) && level <= settleLevel {
+						test.Errorf(
+							"%s started after its wave's first, so it runs above the settle's niceness %d, got %d\n%s",
+							fields[0], settleLevel, level, said,
+						)
+					}
 				}
 			}
 			if left := linesOf(alone); len(left) > 0 {
