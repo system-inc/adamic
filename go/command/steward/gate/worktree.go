@@ -38,40 +38,57 @@ func AddWorktree(change Change, commit string, directory string, links map[strin
 		return Worktree{}, makeError
 	}
 	worktree := Worktree{Directory: directory}
+	if borrowError := borrowObjects(source, directory); borrowError != nil {
+		return worktree, borrowError
+	}
+	git := renames.CommandGit(directory, toolchain.GitEnvironment())
+	if _, checkoutError := git(nil, "checkout", "--quiet", "--detach", commit); checkoutError != nil {
+		return worktree, checkoutError
+	}
+	for _, linked := range slices.Sorted(maps.Keys(links)) {
+		if linkError := worktree.link(filepath.Join(directory, filepath.FromSlash(linked)),
+			links[linked]); linkError != nil {
+			return worktree, linkError
+		}
+	}
+	return worktree, nil
+}
+
+// borrowObjects makes directory, which is there and empty, a repository of its own with no template, so it holds no
+// hook, whose objects are borrowed from the git directory source's through git's alternates, with source's shallow
+// list: source is only read, and git reads an alternate whoever owns it, so a history laid root's needs no
+// safe.directory.
+func borrowObjects(source string, directory string) error {
 	git := renames.CommandGit(directory, toolchain.GitEnvironment())
 	if _, initError := git(nil, "init", "--quiet", "--template="); initError != nil {
-		return worktree, initError
+		return initError
 	}
 	objectsInfoDirectory := filepath.Join(directory, ".git", "objects", "info")
 	alternates := []byte(filepath.Join(source, "objects") + "\n")
 	if writeError := errors.Join(os.MkdirAll(objectsInfoDirectory, 0o755),
 		os.WriteFile(filepath.Join(objectsInfoDirectory, "alternates"), alternates, 0o644)); writeError != nil {
-		return worktree, writeError
+		return writeError
 	}
 	switch shallow, readError := os.ReadFile(filepath.Join(source, "shallow")); {
 	case readError == nil:
-		if writeError := os.WriteFile(filepath.Join(directory, ".git", "shallow"), shallow, 0o644); writeError != nil {
-			return worktree, writeError
-		}
+		return os.WriteFile(filepath.Join(directory, ".git", "shallow"), shallow, 0o644)
 	case !errors.Is(readError, fs.ErrNotExist):
-		return worktree, fmt.Errorf("the shallow list of %s can't be read: %w", source, readError)
+		return fmt.Errorf("the shallow list of %s can't be read: %w", source, readError)
 	}
-	if _, checkoutError := git(nil, "checkout", "--quiet", "--detach", commit); checkoutError != nil {
-		return worktree, checkoutError
+	return nil
+}
+
+// link makes place, a path in the checkout, a link to target, and keeps it for Remove to take away by its name. A
+// submodule's place is an empty directory, or nothing when git left it out; an untracked install's is nothing.
+func (worktree *Worktree) link(place string, target string) error {
+	if removeError := os.Remove(place); removeError != nil && !errors.Is(removeError, fs.ErrNotExist) {
+		return removeError
 	}
-	for _, linked := range slices.Sorted(maps.Keys(links)) {
-		place := filepath.Join(directory, filepath.FromSlash(linked))
-		// A submodule's place is an empty directory, or nothing when git left it out; an untracked install's is
-		// nothing.
-		if removeError := os.Remove(place); removeError != nil && !errors.Is(removeError, fs.ErrNotExist) {
-			return worktree, removeError
-		}
-		if linkError := os.Symlink(links[linked], place); linkError != nil {
-			return worktree, linkError
-		}
-		worktree.links = append(worktree.links, place)
+	if linkError := os.Symlink(target, place); linkError != nil {
+		return linkError
 	}
-	return worktree, nil
+	worktree.links = append(worktree.links, place)
+	return nil
 }
 
 // Remove takes the checkout away: each link by its name, so nothing reaches through it into what it points at, then

@@ -674,3 +674,67 @@ func TestAdmissionDeltaHandsTheDeltaTheHistorysObjects(test *testing.T) {
 			"history's objects\n%s", run.ExitCode, got, run.Said())
 	}
 }
+
+// historyModulesTools is a runner standing in for the step's two tools where the candidate's submodules are only in
+// the history's modules. The manifest's stand-in names the candidate. The delta's stand-in reads the cohere repository
+// the runner lays under the --modules it is handed, its objects directory, where the delta reads a pin the change
+// moves, and fails with exit 1 as the delta does when it finds none there, or answers passingDelta.
+func historyModulesTools(test *testing.T) *steward.ToolRunner {
+	return &steward.ToolRunner{
+		Find: func(name string) (string, error) {
+			return filepath.Join(string(filepath.Separator), "standin", name), nil
+		},
+		Run: func(_ context.Context, command steward.ToolCommand) (steward.ToolExit, error) {
+			switch filepath.Base(command.Path) {
+			case "python3":
+				// Ignored: the step's writers don't fail a write.
+				fmt.Fprintf(command.StandardOutput, "{\"sha\": %q, \"generator\": %q, \"corpora\": []}",
+					argumentAfter(command.Arguments, "--sha"), manifestScript)
+				return steward.ToolExit{Code: 0}, nil
+			case "go":
+				modules := argumentAfter(command.Arguments, "--modules")
+				if information, statError := os.Stat(filepath.Join(modules, "cohere", "objects")); modules == "" ||
+					statError != nil || !information.IsDir() {
+					// Ignored: as above.
+					fmt.Fprintf(command.StandardError, "delta: cohere is in no repository this box holds (--modules "+
+						"%q: %v)\n", modules, statError)
+					return steward.ToolExit{Code: 1}, nil
+				}
+				// Ignored: as above.
+				fmt.Fprint(command.StandardOutput, passingDelta)
+				return steward.ToolExit{Code: 0}, nil
+			}
+			test.Errorf("the step ran %s, which it doesn't run", command.Path)
+			return steward.ToolExit{Code: -1}, errors.New("no such tool runs here")
+		},
+	}
+}
+
+// On Loom's integrate road the checkout's submodules are files laid at the base's pins with no repository of their
+// own, and the runner lays each submodule's repository at the candidate's pin under the history's modules/, so the
+// delta found a pin nowhere the box held one (J-bqszs07: cohere in no repository this box holds). The step hands the
+// delta the history's modules directory as --modules, so here, with a bare history holding modules/cohere, the delta's
+// stand-in finds cohere's repository there and the step passes. Mutant: --modules left off the delta's arguments, and
+// the step refuses with the delta's words.
+func TestAdmissionDeltaHandsTheDeltaTheHistorysModules(test *testing.T) {
+	test.Parallel()
+	made := gate_fixture.NewRepository(test)
+	base := made.Commit(fixtureTree(manifestStandIn, deltaStandIn(passingDelta, 0)))
+	candidate := made.Commit(compilerChange)
+	history := filepath.Join(test.TempDir(), "adamic.git")
+	made.Git("clone", "--quiet", "--bare", made.Root, history)
+	made.Git("clone", "--quiet", "--bare", made.Root, filepath.Join(history, "modules", "cohere"))
+	variables := gate_fixture.GoVariables()
+	variables[steward.VariableBase] = base
+	variables[steward.VariableCandidate] = candidate
+	variables[steward.VariableHistory] = history
+	run := made.VerifyGiven(
+		[]steward.Step{admissionDeltaStep, passes},
+		variables,
+		gate_fixture.Given{Tools: historyModulesTools(test), Events: AdmissionDeltaEvents},
+	)
+	if got := endedOf(run, AdmissionDeltaName); run.ExitCode != 0 || got != AdmissionDeltaName+" Passed" {
+		test.Fatalf("verify exited %d and the step ended %q, want 0 and it Passed, cohere read from the history's "+
+			"modules\n%s", run.ExitCode, got, run.Said())
+	}
+}

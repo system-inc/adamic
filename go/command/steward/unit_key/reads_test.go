@@ -632,7 +632,7 @@ func TestADeclaredReadIsTheErrorOfALineTheGrammarRefuses(test *testing.T) {
 					row.refused,
 				)
 			}
-			_, readsError := keyer.readsOf(row.directory, nil)
+			_, readsError := keyer.readsOf(row.directory, nil, nil)
 			if (readsError != nil) != row.refused {
 				test.Errorf("readsOf(%q) error is %v, want an error: %v", row.directory, readsError, row.refused)
 			}
@@ -779,7 +779,7 @@ func TestAReadsOfHoldsEachReadByItsPathAndIndexValueAndEachNameByNameAlone(test 
 	repository.Commit(readsDeclaredFiles())
 	keyer := readsWithExecutors(test, readsKeyer(test, repository, readsDeclaredPackages()),
 		"reads a shared/one.txt\nreads a names/* paths\n", "")
-	got, readsError := keyer.readsOf("a", nil)
+	got, readsError := keyer.readsOf("a", nil, nil)
 	if readsError != nil {
 		test.Fatal(readsError)
 	}
@@ -811,7 +811,7 @@ func TestAReadsOfMovesWithTheContentOfAReadAndNotWithAFileNoLineNames(test *test
 			"reads a shared/one.txt\n",
 			"",
 		)
-		reads, readsError := keyer.readsOf("a", nil)
+		reads, readsError := keyer.readsOf("a", nil, nil)
 		if readsError != nil {
 			test.Fatal(readsError)
 		}
@@ -845,7 +845,7 @@ func TestAReadsOfMovesForANamedPathOnlyWhenOneIsAddedOrRemoved(test *testing.T) 
 			"reads a names/* paths\n",
 			"",
 		)
-		reads, readsError := keyer.readsOf("a", nil)
+		reads, readsError := keyer.readsOf("a", nil, nil)
 		if readsError != nil {
 			test.Fatal(readsError)
 		}
@@ -876,7 +876,7 @@ func TestAReadsOfUnionsTheCompilersFilesWithTheDeclaredReads(test *testing.T) {
 	readsOfNow := func(compilerFiles ...string) string {
 		test.Helper()
 		keyer := readsWithExecutors(test, readsKeyer(test, repository, readsDeclaredPackages()), "", "")
-		reads, readsError := keyer.readsOf("a", compilerFiles)
+		reads, readsError := keyer.readsOf("a", compilerFiles, nil)
 		if readsError != nil {
 			test.Fatal(readsError)
 		}
@@ -921,7 +921,7 @@ func TestAReadsOfReadsAGitlinkAtItsCommitAndNotItsFiles(test *testing.T) {
 				TestGoFiles: []string{"a_test.go"},
 			},
 		}), "", "")
-		reads, readsError := keyer.readsOf("a", nil)
+		reads, readsError := keyer.readsOf("a", nil, nil)
 		if readsError != nil {
 			test.Fatal(readsError)
 		}
