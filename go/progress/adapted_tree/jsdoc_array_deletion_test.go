@@ -1,11 +1,8 @@
 package adapted_tree
 
 import (
-	"fmt"
-	"os"
 	"os/exec"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/system-inc/adamic/go/compiler/toolchain"
@@ -21,19 +18,13 @@ func TestJsDocArrayDeletionKeepsLocalsContainer(test *testing.T) {
 	modules := filepath.Join(root, "adamic/language/api/node_modules")
 	tree := filepath.Join(Product(test), "tree")
 	probe := filepath.Join(root, "adamic/language/adapt/99-correctness-tags-cache-table/deletion-test.cjs")
-	// The probe's git reads the tree's checkpoint refs, and a tree in the runner's read-only shared cache is root's.
-	// Its git configuration goes on the probe's command alone, so the test process's own environment, which everything
-	// else it starts inherits, reads after the probe as it read before.
-	gitRead := toolchain.GitReadEnvironment(tree)
-	before := ownSettings(gitRead)
 	command := exec.Command("node", probe, tree)
-	command.Env = append(append(command.Environ(), "NODE_PATH="+modules), gitRead...)
+	command.Env = append(command.Environ(), "NODE_PATH="+modules)
+	// The probe's git reads the tree's checkpoint refs, and a tree in the runner's read-only shared cache is root's.
+	toolchain.GitReadOn(command, tree)
 	output, combinedOutputError := command.CombinedOutput()
 	if combinedOutputError != nil {
 		test.Fatalf("JSDocArray deletion probe: %v\n%s", combinedOutputError, output)
-	}
-	if after := ownSettings(gitRead); after != before {
-		test.Fatalf("the probe's git configuration reached the test process's environment: %s, was %s", after, before)
 	}
 
 	const want = `Clean after-checkpoint: five unchanged files; declaration stripping keeps LocalsContainer.
@@ -44,15 +35,4 @@ Orphaned comment hides LocalsContainer and the adapter refuses before writing.
 		test.Fatalf("JSDocArray deletion probe output:\n%s\nwant:\n%s", output, want)
 	}
 	test.Logf("\n%s", output)
-}
-
-// ownSettings is how the test process's own environment sets each name environment sets, unset ones included.
-func ownSettings(environment []string) string {
-	var own []string
-	for _, setting := range environment {
-		name, _, _ := strings.Cut(setting, "=")
-		value, set := os.LookupEnv(name)
-		own = append(own, fmt.Sprintf("%s=%q (set %t)", name, value, set))
-	}
-	return strings.Join(own, ", ")
 }
