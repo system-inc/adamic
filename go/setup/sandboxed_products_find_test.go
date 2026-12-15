@@ -287,19 +287,12 @@ func TestSandboxedProductsSettlesOnlyWhatTheFindPassDidntPass(test *testing.T) {
 					test.Fatal(createDirectoryError)
 				}
 			}
-			// Every call writes down the ADAMIC_BUILD_CACHE it saw; the find pass answers in go test -json's events,
-			// a test's output carrying build_cache's miss marker when it misses, and each wave writes down its run.
+			// Every call writes down the ADAMIC_BUILD_CACHE it saw; a listing is standInListing's, from the fixture's
+			// first two fields; the find pass answers in go test -json's events, a test's output carrying
+			// build_cache's miss marker when it misses, and each wave writes down its run.
 			stand := `#!/bin/sh
 echo "${ADAMIC_BUILD_CACHE:-unset} $*" >> "$GO_CALLS"
-for argument; do last=$argument; done
-case " $* " in
-*" -list "*)
-	package=${last#./}
-	package=${package%/}
-	sed -n "s|^$package \([^ ]*\) .*|\1|p" "$GO_FIXTURE"
-	exit 0
-	;;
-esac
+` + standInListing + `for argument; do last=$argument; done
 if [ "$ADAMIC_BUILD_CACHE" = find ]; then
 	module=github.com/system-inc/adamic
 	case "$GO_FIND" in
@@ -389,6 +382,7 @@ echo "after=${ADAMIC_BUILD_CACHE-unset}"
 				"SANDBOXED_JOB_SCRIPT="+script,
 				"SANDBOXED_PRODUCTS_AT_ONCE=1",
 				"GO_FIXTURE="+filepath.Join(directory, "fixture"),
+				"GO_LISTING="+filepath.Join(directory, "fixture"),
 				"GO_FIND="+testCase.find,
 				"GO_RUNS="+runs,
 				"GO_CALLS="+calls,
@@ -438,11 +432,12 @@ echo "after=${ADAMIC_BUILD_CACHE-unset}"
 					said,
 				)
 			}
-			// Only the find pass's own go test carries find, and only when the pass runs.
+			// Only the find pass's own go test carries find, and only when the pass runs; the listing is a go test
+			// -json too, and never carries it.
 			passes := 0
 			for _, call := range linesOf(calls) {
 				carriesFind := strings.HasPrefix(call, "find ")
-				isPass := strings.Contains(call, " -json ")
+				isPass := strings.Contains(call, " -json ") && !strings.Contains(call, " -list ")
 				if carriesFind != isPass {
 					test.Errorf("a go call %s find: %q", map[bool]string{true: "carries", false: "lacks"}[carriesFind],
 						call)

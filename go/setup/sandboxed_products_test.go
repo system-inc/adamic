@@ -6,11 +6,53 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/system-inc/adamic/go/compiler/toolchain"
 )
+
+// standInListing is the stand-in go's answer to sandboxed_products' one listing call, `go test -json -list` over every
+// package of a round: for each ./<path>/ argument, go test -json's events naming the module's <path>, one output line a
+// test `$GO_LISTING` names under <path> (its first two fields, `<path> <test>`) and go's own ok line, and a pass. A
+// package `$GO_BROKEN` names fails to build as go 1.24 and later say it, its build output and build-fail under its
+// ImportPath, then a fail naming FailedBuild, and go exits 1; one `$GO_SILENT` names says nothing at all. Each listing
+// call's arguments go to `$GO_LISTS` when it names a file.
+const standInListing = `case " $* " in
+*" -list "*)
+	[ -z "$GO_LISTS" ] || echo "$*" >> "$GO_LISTS"
+	module=github.com/system-inc/adamic
+	status=0
+	for argument; do
+		case "$argument" in ./*) ;; *) continue ;; esac
+		package=${argument#./}
+		package=${package%/}
+		case " $GO_SILENT " in *" $package "*) continue ;; esac
+		case " $GO_BROKEN " in
+		*" $package "*)
+			binary="$module/$package [$module/$package.test]"
+			printf '{"ImportPath":"%s","Action":"build-output","Output":"# %s\\n"}\n' "$binary" "$binary"
+			printf '{"ImportPath":"%s","Action":"build-output","Output":"%s/broken.go:1:1: undefined: missing\\n"}\n' "$binary" "$package"
+			printf '{"ImportPath":"%s","Action":"build-fail"}\n' "$binary"
+			printf '{"Action":"start","Package":"%s/%s"}\n' "$module" "$package"
+			printf '{"Action":"output","Package":"%s/%s","Output":"FAIL\\t%s/%s [build failed]\\n"}\n' "$module" "$package" "$module" "$package"
+			printf '{"Action":"fail","Package":"%s/%s","FailedBuild":"%s"}\n' "$module" "$package" "$binary"
+			status=1
+			continue
+			;;
+		esac
+		printf '{"Action":"start","Package":"%s/%s"}\n' "$module" "$package"
+		awk -v package="$package" '$1 == package { print $2 }' "$GO_LISTING" | while read -r name; do
+			printf '{"Action":"output","Package":"%s/%s","Output":"%s\\n"}\n' "$module" "$package" "$name"
+		done
+		printf '{"Action":"output","Package":"%s/%s","Output":"ok  \\t%s/%s\\t0.01s\\n"}\n' "$module" "$package" "$module" "$package"
+		printf '{"Action":"pass","Package":"%s/%s"}\n' "$module" "$package"
+	done
+	exit $status
+	;;
+esac
+`
 
 // sandboxed_products gives its go test no clock but the job's own ceiling: go's default 10 minutes killed
 // go/tests/oracle's products before they settled on Lunatic's 8 cores (Library's J-1xphvcc, routed by Runtime on
@@ -44,8 +86,11 @@ func TestSandboxedProductsGivesGoNoClockButTheJobs(test *testing.T) {
 	); writeError != nil {
 		test.Fatal(writeError)
 	}
-	said := filepath.Join(directory, "go-arguments")
-	stand := "#!/bin/sh\ncase \" $* \" in *\" -list \"*) echo TestProduct_Oracle; exit 0 ;; esac\nprintf '%s\\n' \"$@\" > \"$GO_ARGUMENTS\"\n"
+	said, listing := filepath.Join(directory, "go-arguments"), filepath.Join(directory, "listing")
+	if writeError := os.WriteFile(listing, []byte("go/tests/oracle TestProduct_Oracle\n"), 0o644); writeError != nil {
+		test.Fatal(writeError)
+	}
+	stand := "#!/bin/sh\n" + standInListing + "printf '%s\\n' \"$@\" > \"$GO_ARGUMENTS\"\n"
 	if writeError := os.WriteFile(filepath.Join(bin, "go"), []byte(stand), 0o755); writeError != nil {
 		test.Fatal(writeError)
 	}
@@ -76,7 +121,7 @@ sandboxed_products ./go/tests/oracle
 		}
 	}
 	command.Env = append(kept, "PATH="+bin+":"+path, "TMPDIR="+filepath.Join(directory, "tmp"), "GO_ARGUMENTS="+said,
-		"SANDBOXED_JOB_SCRIPT="+script)
+		"GO_LISTING="+listing, "SANDBOXED_JOB_SCRIPT="+script)
 	if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
 		test.Fatalf("sandboxed_products: %v\n%s", combinedOutputError, output)
 	}
@@ -97,6 +142,188 @@ sandboxed_products ./go/tests/oracle
 		"sandboxed_products' go test named no -timeout 0, so go's own 10 minutes would end a slow settle: %q",
 		arguments,
 	)
+}
+
+// sandboxed_products lists every package of a round in one go test -json -list, so go builds their test binaries side
+// by side: one go test -list a package, each building its binary in turn, took about 175 s over 117 packages cold
+// (#4vy86dv). Each listed name is its package's by the event's Package. The test sources the script in a temporary
+// tree beside a stand-in go that lists with standInListing and writes down each run. app is named,
+// compiler-dependencies.json lists empty and lib under it, and empty lists no product test, so it brings nothing. A
+// package that didn't build refuses naming it and saying go's own output for it, a product test name that isn't Go's
+// identifier characters refuses naming its package, and so does a package go said nothing of; none of them settles
+// anything.
+//
+// Mutants: every name taken for the round's first package (the listing's
+// `package = packageOf.get(event.get('Package'))` made `package = packages[0] if event.get('Package') in packageOf
+// else None`, red on two packages: lib's tests run under app); a package's failure unread (its
+// `if package in broken or ended.get(package) not in ('pass', 'skip'):` made `if False:`, red on the build failure:
+// go's exit still refuses, but names no package and says none of go's output), and go's exit unread too
+// (`if status != 0 and not refusals:` made `if False:` as well, red on the build failure: app settles alone); the
+// name's pattern unchecked (`if not productTest.fullmatch(name):` made `if False:`, red on the malformed name).
+func TestSandboxedProductsListsEveryPackageInOneGoTest(test *testing.T) {
+	test.Parallel()
+	script, absolutePathError := filepath.Abs("sandboxed-job.sh")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	for _, testCase := range []struct {
+		name string
+		// extra is a line more in the listing; broken and silent are the stand-in's GO_BROKEN and GO_SILENT.
+		extra, broken, silent string
+		runs                  []string
+		settled               bool
+		said                  []string
+	}{
+		{
+			name:    "two packages in one call",
+			runs:    []string{"lib ^(TestProduct_Lib|TestProduct_LibToo)$", "app ^(TestProduct_App)$"},
+			settled: true,
+			said:    []string{"products settled for 3 packages in 1 waves, 3 product tests\n"},
+		},
+		{
+			name:   "a package that didn't build refuses naming it",
+			broken: "lib",
+			said: []string{
+				"lib/broken.go:1:1: undefined: missing\n",
+				"sandboxed-job: ./lib/ didn't build in go test -list '^TestProduct_', so its product tests can't be " +
+					"listed\n",
+			},
+		},
+		{
+			name:  "a malformed product test name refuses naming its package",
+			extra: "lib TestProduct_Bad-Name",
+			said:  []string{"sandboxed-job: ./lib/ lists a product test named 'TestProduct_Bad-Name'\n"},
+		},
+		{
+			name:   "a package go said nothing of refuses naming it",
+			silent: "lib",
+			said:   []string{"sandboxed-job: ./lib/ never ended in go test -list '^TestProduct_'"},
+		},
+	} {
+		test.Run(testCase.name, func(test *testing.T) {
+			test.Parallel()
+			directory := test.TempDir()
+			tree, bin := filepath.Join(directory, "tree"), filepath.Join(directory, "bin")
+			for _, made := range []string{
+				filepath.Join(tree, "go", "command", "steward", "policy"),
+				filepath.Join(tree, "app"),
+				filepath.Join(tree, "empty"),
+				filepath.Join(tree, "lib"),
+				bin,
+			} {
+				if createDirectoryError := os.MkdirAll(made, 0o755); createDirectoryError != nil {
+					test.Fatal(createDirectoryError)
+				}
+			}
+			listing := "app TestProduct_App\nlib TestProduct_Lib\nlib TestProduct_LibToo\n"
+			if testCase.extra != "" {
+				listing += testCase.extra + "\n"
+			}
+			for _, file := range [][2]string{
+				{
+					filepath.Join(tree, "go", "command", "steward", "policy", "compiler-dependencies.json"),
+					`{"packages":{"app":["empty","lib"]}}` + "\n",
+				},
+				{filepath.Join(directory, "listing"), listing},
+			} {
+				if writeError := os.WriteFile(file[0], []byte(file[1]), 0o644); writeError != nil {
+					test.Fatal(writeError)
+				}
+			}
+			// A run's package is go test's last argument, ./<path>/. The cache holds no product, so the settle runs no
+			// find pass.
+			stand := `#!/bin/sh
+[ "$ADAMIC_BUILD_CACHE" != find ] || exit 1
+` + standInListing + `for argument; do last=$argument; done
+package=${last#./}
+package=${package%/}
+while [ $# -gt 0 ]; do
+	[ "$1" != -run ] || expression=$2
+	shift
+done
+echo "$package $expression" >> "$GO_RUNS"
+`
+			if writeError := os.WriteFile(filepath.Join(bin, "go"), []byte(stand), 0o755); writeError != nil {
+				test.Fatal(writeError)
+			}
+			// The TypeScript copy is the image's road, not this test's: it stands in as done.
+			command := toolchain.Command("bash", "-c", `. "$SANDBOXED_JOB_SCRIPT" || exit 1
+sandboxed_typescript_source() { :; }
+if sandboxed_products ./app; then echo "settled=ok"; fi
+`)
+			if command.Err != nil {
+				test.Fatal(command.Err)
+			}
+			command.Dir = tree
+			environment := command.Env
+			if environment == nil {
+				environment = os.Environ()
+			}
+			path := os.Getenv("PATH")
+			kept := make([]string, 0, len(environment)+9)
+			for _, variable := range environment {
+				name, value, _ := strings.Cut(variable, "=")
+				switch name {
+				case "PATH":
+					path = value
+				case "TMPDIR", "ADAMIC_BUILD_CACHE_DIR", "ADAMIC_BUILD_OUTPUT_DIR", "LOOM_JOB_SCRATCH",
+					"SANDBOXED_PRODUCTS_AT_ONCE", "ADAMIC_BUILD_CACHE":
+				default:
+					kept = append(kept, variable)
+				}
+			}
+			runs, lists := filepath.Join(directory, "runs"), filepath.Join(directory, "lists")
+			command.Env = append(
+				kept,
+				"PATH="+bin+":"+path,
+				"TMPDIR="+filepath.Join(directory, "tmp"),
+				"SANDBOXED_JOB_SCRIPT="+script,
+				"SANDBOXED_PRODUCTS_AT_ONCE=1",
+				"GO_LISTING="+filepath.Join(directory, "listing"),
+				"GO_LISTS="+lists,
+				"GO_BROKEN="+testCase.broken,
+				"GO_SILENT="+testCase.silent,
+				"GO_RUNS="+runs,
+			)
+			output, combinedOutputError := command.CombinedOutput()
+			said := string(output)
+			if combinedOutputError != nil {
+				test.Fatalf("bash: %v\n%s", combinedOutputError, said)
+			}
+			if settled := strings.Contains(said, "settled=ok"); settled != testCase.settled {
+				test.Fatalf("want sandboxed_products to return 0 %v, got:\n%s", testCase.settled, said)
+			}
+			for _, want := range testCase.said {
+				if !strings.Contains(said, want) {
+					test.Errorf("want %q said, got:\n%s", want, said)
+				}
+			}
+			linesOf := func(file string) []string {
+				data, readError := os.ReadFile(file)
+				if readError != nil && !os.IsNotExist(readError) {
+					test.Fatal(readError)
+				}
+				if text := strings.TrimSpace(string(data)); text != "" {
+					return strings.Split(text, "\n")
+				}
+				return nil
+			}
+			if ran := linesOf(runs); !slices.Equal(ran, testCase.runs) {
+				test.Errorf(
+					"want the runs\n  %s\ngot\n  %s\n%s",
+					strings.Join(testCase.runs, "\n  "),
+					strings.Join(ran, "\n  "),
+					said,
+				)
+			}
+			// One listing call for the whole round, every package of it named.
+			listed := linesOf(lists)
+			if len(listed) != 1 || !strings.Contains(listed[0], " -json ") ||
+				!strings.HasSuffix(listed[0], " ./app/ ./empty/ ./lib/") {
+				test.Errorf("want one go test -json -list naming ./app/ ./empty/ ./lib/, got %q\n%s", listed, said)
+			}
+		})
+	}
 }
 
 // sandboxed_products settles product tests wave by wave in the order go/command/steward/policy/product-order.json
@@ -191,21 +418,15 @@ func TestSandboxedProductsSettlesInWaves(test *testing.T) {
 					test.Fatal(writeError)
 				}
 			}
-			// The package is go test's last argument, ./<path>/. A listing ends with go's own ok line, as go's
-			// does. The cache holds no product, so the settle runs no find pass, and one that ran would get no events,
-			// so every product test settles either way, as this test's waves read.
+			// A run's package is go test's last argument, ./<path>/; a listing is standInListing's, ending each
+			// package with go's own ok line, as go's does. The cache holds no product, so the settle runs no find
+			// pass, and one that ran would get no events, so every product test settles either way, as this test's
+			// waves read.
 			stand := `#!/bin/sh
 [ "$ADAMIC_BUILD_CACHE" != find ] || exit 1
-for argument; do last=$argument; done
+` + standInListing + `for argument; do last=$argument; done
 package=${last#./}
 package=${package%/}
-case " $* " in
-*" -list "*)
-	sed -n "s|^$package ||p" "$GO_LISTING"
-	printf 'ok  \texample.invalid/%s\t0.01s\n' "$package"
-	exit 0
-	;;
-esac
 while [ $# -gt 0 ]; do
 	[ "$1" != -run ] || expression=$2
 	shift
@@ -292,7 +513,9 @@ if sandboxed_products ./app; then echo "settled=ok"; fi
 // cache's overlays it where it was measured later, a package neither names starts first, most tests first as with no
 // record at all, and the settle writes what it measured to the cache and to the file `SANDBOXED_PRODUCTS_TIMES` names.
 // With `ADAMIC_BUILD_OUTPUT_DIR` naming a directory, the cache is only read: its record still orders the wave, and the
-// settle's record goes to the output directory, the cache's left as it was.
+// settle's record goes to the output directory, the cache's left as it was. The package a wave starts first, its
+// longest, runs at the settle's own priority and every one after it lower, so the longest keeps its cores: each run
+// writes down its niceness, and the settle's shell its own.
 //
 // Mutants: the bound taken out (`[ "$running" -lt "$atOnce" ]` made `true`, red on one at a time: runs overlap); the
 // runs waited for one by one (`} &` made `}`, red on together: each run is left alone); a failure that doesn't stop
@@ -301,7 +524,10 @@ if sandboxed_products ./app; then echo "settled=ok"; fi
 // record taken whatever its age (`if cacheMeasured > treeMeasured:` made `if True:`, red on the older cache); a
 // recorded package started before one with no record (`(0, ` made `(2, `, red on the unnamed package); the record
 // written to the cache with an output directory named (`[kept]` made `[cached]`, red on the output directory); the
-// output directory left unmade (the writer's `os.makedirs` taken out, red on the output directory not made yet).
+// output directory left unmade (the writer's `os.makedirs` taken out, red on the output directory not made yet); nice
+// taken off (`yielding=(nice -n 10)` made `yielding=()`, red on every case naming firsts: a later package runs at the
+// settle's priority); nice put on the first too (`[ "$next" -eq 0 ] || ` taken out, red on the same cases: the
+// first runs lowered).
 func TestSandboxedProductsRunsAWavesPackagesTogether(test *testing.T) {
 	test.Parallel()
 	script, absolutePathError := filepath.Abs("sandboxed-job.sh")
@@ -331,6 +557,9 @@ func TestSandboxedProductsRunsAWavesPackagesTogether(test *testing.T) {
 		// can't write.
 		output       bool
 		outputUnmade bool
+		// firsts are the packages each wave starts first, which run at the settle's own priority while every other
+		// package runs lower; unchecked when empty.
+		firsts []string
 	}{
 		{
 			name:    "one at a time",
@@ -339,6 +568,7 @@ func TestSandboxedProductsRunsAWavesPackagesTogether(test *testing.T) {
 			ordered: true,
 			settled: true,
 			said:    "products settled for 4 packages in 2 waves, 5 product tests",
+			firsts:  []string{"c", "d"},
 		},
 		{
 			name:     "together",
@@ -347,6 +577,7 @@ func TestSandboxedProductsRunsAWavesPackagesTogether(test *testing.T) {
 			runs:     []string{"a", "b", "c", "d"},
 			settled:  true,
 			said:     "products settled for 4 packages in 2 waves, 5 product tests",
+			firsts:   []string{"c", "d"},
 		},
 		{
 			name:     "the middle package fails",
@@ -389,6 +620,7 @@ func TestSandboxedProductsRunsAWavesPackagesTogether(test *testing.T) {
 			settled:    true,
 			said:       "products settled",
 			treeRecord: `{"version":1,"measured":"2026-12-01T00:00:00Z","seconds":{"a":30,"b":50,"c":10,"d":5}}`,
+			firsts:     []string{"b", "d"},
 		},
 		{
 			name:        "a cache record measured later overlays the tree's",
@@ -538,21 +770,16 @@ func TestSandboxedProductsRunsAWavesPackagesTogether(test *testing.T) {
 					test.Fatal(createDirectoryError)
 				}
 			}
-			// The package is go test's last argument, ./<path>/. Neither the cache nor the output directory holds a
-			// product, so the settle runs no find pass, and one that ran would get no events, so every product test
-			// settles either way, as this test's waves read.
+			// A run's package is go test's last argument, ./<path>/; a listing is standInListing's. Neither the cache
+			// nor the output directory holds a product, so the settle runs no find pass, and one that ran would get
+			// no events, so every product test settles either way, as this test's waves read.
 			stand := `#!/bin/sh
 [ "$ADAMIC_BUILD_CACHE" != find ] || exit 1
-for argument; do last=$argument; done
+` + standInListing + `for argument; do last=$argument; done
 package=${last#./}
 package=${package%/}
-case " $* " in
-*" -list "*)
-	sed -n "s|^$package ||p" "$GO_LISTING"
-	exit 0
-	;;
-esac
 echo "$package" >> "$GO_RUNS"
+echo "$package $(ps -o nice= -p $$)" >> "$GO_NICENESS"
 [ -z "$(ls "$GO_RUNNING")" ] || echo "$package" >> "$GO_OVERLAPS"
 : > "$GO_RUNNING/$package"
 : > "$GO_STARTED/$package"
@@ -576,6 +803,7 @@ case " $GO_FAILS " in *" $package "*) exit 1 ;; esac
 			// The TypeScript copy is the image's road, not this test's: it stands in as done.
 			command := toolchain.Command("bash", "-c", `. "$SANDBOXED_JOB_SCRIPT" || exit 1
 sandboxed_typescript_source() { :; }
+ps -o nice= -p $$ > "$GO_SETTLE_NICENESS" || exit 1
 if sandboxed_products ./d; then echo "settled=ok"; fi
 `)
 			if command.Err != nil {
@@ -587,7 +815,7 @@ if sandboxed_products ./d; then echo "settled=ok"; fi
 				environment = os.Environ()
 			}
 			path := os.Getenv("PATH")
-			kept := make([]string, 0, len(environment)+12)
+			kept := make([]string, 0, len(environment)+14)
 			for _, variable := range environment {
 				name, value, _ := strings.Cut(variable, "=")
 				switch name {
@@ -602,6 +830,8 @@ if sandboxed_products ./d; then echo "settled=ok"; fi
 			runs := filepath.Join(directory, "runs")
 			overlaps := filepath.Join(directory, "overlaps")
 			alone := filepath.Join(directory, "alone")
+			niceness := filepath.Join(directory, "niceness")
+			settleNiceness := filepath.Join(directory, "settle-niceness")
 			command.Env = append(
 				kept,
 				"PATH="+bin+":"+path,
@@ -612,6 +842,8 @@ if sandboxed_products ./d; then echo "settled=ok"; fi
 				"GO_RUNS="+runs,
 				"GO_OVERLAPS="+overlaps,
 				"GO_ALONE="+alone,
+				"GO_NICENESS="+niceness,
+				"GO_SETTLE_NICENESS="+settleNiceness,
 				"GO_RUNNING="+running,
 				"GO_STARTED="+started,
 				"GO_TOGETHER="+testCase.together,
@@ -654,6 +886,36 @@ if sandboxed_products ./d; then echo "settled=ok"; fi
 			if testCase.atOnce == "1" {
 				if overlapped := linesOf(overlaps); len(overlapped) > 0 {
 					test.Errorf("with one package at once, %q began while another ran\n%s", overlapped, said)
+				}
+			}
+			if len(testCase.firsts) > 0 {
+				settle := linesOf(settleNiceness)
+				if len(settle) != 1 {
+					test.Fatalf("the settle's shell wrote its niceness as %q\n%s", settle, said)
+				}
+				settleLevel, settleLevelError := strconv.Atoi(strings.TrimSpace(settle[0]))
+				if settleLevelError != nil {
+					test.Fatal(settleLevelError)
+				}
+				for _, line := range linesOf(niceness) {
+					fields := strings.Fields(line)
+					if len(fields) != 2 {
+						test.Fatalf("a run wrote its niceness as %q\n%s", line, said)
+					}
+					level, levelError := strconv.Atoi(fields[1])
+					if levelError != nil {
+						test.Fatal(levelError)
+					}
+					if slices.Contains(testCase.firsts, fields[0]) && level != settleLevel {
+						test.Errorf("%s started its wave, so it runs at the settle's niceness %d, got %d\n%s",
+							fields[0], settleLevel, level, said)
+					}
+					if !slices.Contains(testCase.firsts, fields[0]) && level <= settleLevel {
+						test.Errorf(
+							"%s started after its wave's first, so it runs above the settle's niceness %d, got %d\n%s",
+							fields[0], settleLevel, level, said,
+						)
+					}
 				}
 			}
 			if left := linesOf(alone); len(left) > 0 {
