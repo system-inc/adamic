@@ -154,11 +154,11 @@ sandboxed_products ./go/tests/oracle
 //
 // Mutants: every name taken for the round's first package (the listing's
 // `package = packageOf.get(event.get('Package'))` made `package = packages[0] if event.get('Package') in packageOf
-// else None`, red on two packages: lib's tests run under app); a package's failure unread (its `if package in broken or ended.get(package) not in ('pass', 'skip'):`
-// made `if False:`, red on the build failure: go's exit still refuses, but names no package and says none of go's
-// output), and go's exit unread too (`if status != 0 and not refusals:` made `if False:` as well, red on the build
-// failure: app settles alone); the name's pattern unchecked (`if not productTest.fullmatch(name):` made `if False:`,
-// red on the malformed name).
+// else None`, red on two packages: lib's tests run under app); a package's failure unread (its
+// `if package in broken or ended.get(package) not in ('pass', 'skip'):` made `if False:`, red on the build failure:
+// go's exit still refuses, but names no package and says none of go's output), and go's exit unread too
+// (`if status != 0 and not refusals:` made `if False:` as well, red on the build failure: app settles alone); the
+// name's pattern unchecked (`if not productTest.fullmatch(name):` made `if False:`, red on the malformed name).
 func TestSandboxedProductsListsEveryPackageInOneGoTest(test *testing.T) {
 	test.Parallel()
 	script, absolutePathError := filepath.Abs("sandboxed-job.sh")
