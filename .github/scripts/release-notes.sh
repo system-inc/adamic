@@ -85,7 +85,8 @@ adamic --version
 
 The first line should read \`adamic $version ($commit)\`. npm keeps an adamic it installed, so upgrade it with
 \`npm install -g @system-inc/adamic@latest\`. The unscoped \`adamic\` package installs the same release, through
-\`@system-inc/adamic\`.
+\`@system-inc/adamic\`. If \`adamic --version\` still names an older release, another adamic comes first on your
+\`PATH\`: \`which -a adamic\` lists every one, in the order your shell tries them.
 
 Or download the binary for your platform and \`SHA256SUMS\` below, and check one against the other before you run it:
 
