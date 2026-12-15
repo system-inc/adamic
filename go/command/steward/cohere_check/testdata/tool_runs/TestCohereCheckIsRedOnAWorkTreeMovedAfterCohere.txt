@@ -1,5 +1,5 @@
 # What the real tools said in one test's runs, recorded by gate_fixture.EachRunner with ADAMIC_STEWARD_REAL_TOOLS=1 and ADAMIC_STEWARD_RECORD=1, and replayed by its RecordedTools subtest: each run a line of JSON, then its standard output and standard error, each as many bytes as the line says, then a newline.
-{"program":"git","arguments":["read-tree","dc446e9b6ba828715f683d26f207c1614f4b3aa7"],"directory":"{{test}}/005/steward-run-{{run}}/under-test","variables":["GOFLAGS=-mod=nonsense","GOPROXY=off","GOTOOLCHAIN=local","GOWORK={{test}}/003/missing.work"],"exitCode":0,"standardOutputBytes":0,"standardErrorBytes":0}
+{"program":"git","arguments":["read-tree","b97d2170e6b8073fedf6a97913f5b557e46af735"],"directory":"{{test}}/005/steward-run-{{run}}/under-test","variables":["GOFLAGS=-mod=nonsense","GOPROXY=off","GOTOOLCHAIN=local","GOWORK={{test}}/003/missing.work"],"exitCode":0,"standardOutputBytes":0,"standardErrorBytes":0}
 
 {"program":"git","arguments":["rev-parse","--show-toplevel"],"directory":"{{test}}/005/steward-run-{{run}}/under-test","variables":["GOFLAGS=-mod=nonsense","GOPROXY=off","GOTOOLCHAIN=local"],"exitCode":0,"standardOutputBytes":44,"standardErrorBytes":0}
 {{test}}/005/steward-run-{{run}}/under-test
