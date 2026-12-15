@@ -25,8 +25,10 @@ import (
 // with no hit and a pass that logged a miss (fail closed); a test that waits,
 // however far, on one that runs runs too, while a wait on a passed test needs nothing run; a pass with no events or a
 // build failure settles everything, saying so; a caller's ADAMIC_BUILD_CACHE other than unset runs no pass, and a
-// caller's find is refused before anything runs; and find reaches the pass's own go test alone, never a wave's or the
-// caller's shell after the settle.
+// caller's find is refused before anything runs; find reaches the pass's own go test alone, never a wave's or the
+// caller's shell after the settle; and a cold settle, where neither the cache nor the output directory holds a key's
+// entry at its top or in its local directory, runs no pass and settles everything, saying so, while a product in either
+// place, at either depth, runs it. Each case but the cold ones lays one product in the cache's local directory.
 //
 // Mutants: every listed test taken for found (the reader's found test made `if True:`, red on the miss); a test that
 // failed without the marker taken for found (the found test made true for any `outcome == 'fail'` without the marker,
@@ -34,8 +36,13 @@ import (
 // the miss and the other failure: app's later tests never run); find exported in the settle's own shell
 // (`export ADAMIC_BUILD_CACHE=find` before the pass, red on every case that settles: the waves refuse it, and the shell
 // after holds it); a pass with no hit taken for found (the found test's `hits.get((package, test), 0) > 0 and ` taken
-// out, red on the pass with no hit). The pass's own `ADAMIC_BUILD_CACHE=find go test` runs in a command substitution, a
-// subshell, so even an export there would end with it.
+// out, red on the pass with no hit); every settle taken for cold (sandboxed_products'
+// `elif ! sandboxedJobHoldsProducts` made `elif true`, red on every case the pass runs in); no settle taken for cold
+// (made `elif false`, red on each cold case); the cache's top unread (sandboxedJobHoldsProducts'
+// `"$root" "$root/local"` made `"$root/local"`, red on the product at the cache's top); the output directory unread
+// (its `${ADAMIC_BUILD_OUTPUT_DIR:+...}` taken out, red on the product in the output directory alone). The pass's own
+// `ADAMIC_BUILD_CACHE=find go test` runs in a command substitution, a subshell, so even an export there would end with
+// it.
 func TestSandboxedProductsSettlesOnlyWhatTheFindPassDidntPass(test *testing.T) {
 	test.Parallel()
 	script, absolutePathError := filepath.Abs("sandboxed-job.sh")
@@ -47,6 +54,10 @@ func TestSandboxedProductsSettlesOnlyWhatTheFindPassDidntPass(test *testing.T) {
 		"app ^(TestProduct_App)$ unset",
 		"app ^(TestProduct_AppLate)$ unset",
 	}
+	// The settle's build cache is the preamble's own, adamic-build in the job's TMPDIR, which the test puts at tmp in
+	// its directory; a product's place is named by its key.
+	cache, key := filepath.Join("tmp", "adamic-build"), strings.Repeat("ab", 32)
+	coldSaid := "no find pass, since no place the settle reads holds a product"
 	for _, testCase := range []struct {
 		name string
 		// outcomes are each test's answer to the find pass by name, pass when unnamed; find is the pass's whole
@@ -60,6 +71,11 @@ func TestSandboxedProductsSettlesOnlyWhatTheFindPassDidntPass(test *testing.T) {
 		said     []string
 		// passed is whether the find pass ran.
 		passed bool
+		// laid are the entries made before the settle, each a path under the test's directory, a file when it ends in
+		// .json or .reads and a directory otherwise; nil lays one product in the cache's local directory. output is
+		// ADAMIC_BUILD_OUTPUT_DIR under the test's directory, unset when empty.
+		laid   []string
+		output string
 	}{
 		{
 			name:    "everything found runs nothing",
@@ -161,6 +177,48 @@ func TestSandboxedProductsSettlesOnlyWhatTheFindPassDidntPass(test *testing.T) {
 			},
 		},
 		{
+			name:    "a cold cache runs no pass and settles everything",
+			laid:    []string{},
+			runs:    allFour,
+			settled: true,
+			said:    []string{coldSaid, "products settled for 2 packages in 3 waves, 4 product tests\n"},
+		},
+		{
+			name: "a cache holding no key's entry is cold",
+			laid: []string{
+				filepath.Join(cache, "local", key+".json"),
+				filepath.Join(cache, key+".reads"),
+				filepath.Join(cache, "local", "pending"),
+				filepath.Join(cache, "local", key[:63]),
+			},
+			runs:    allFour,
+			settled: true,
+			said:    []string{coldSaid, "products settled for 2 packages in 3 waves, 4 product tests\n"},
+		},
+		{
+			name:    "an output directory that isn't there, over an empty cache, is cold",
+			laid:    []string{},
+			output:  "output",
+			runs:    allFour,
+			settled: true,
+			said:    []string{coldSaid, "products settled for 2 packages in 3 waves, 4 product tests\n"},
+		},
+		{
+			name:    "a product at the cache's top runs the pass",
+			laid:    []string{filepath.Join(cache, key)},
+			settled: true,
+			said:    []string{"products settled for 2 packages in 0 waves, 0 product tests, 4 found in place"},
+			passed:  true,
+		},
+		{
+			name:    "a product in the output directory alone runs the pass",
+			laid:    []string{filepath.Join("output", "local", key)},
+			output:  "output",
+			settled: true,
+			said:    []string{"products settled for 2 packages in 0 waves, 0 product tests, 4 found in place"},
+			passed:  true,
+		},
+		{
 			name:  "a caller's find is refused",
 			cache: "find",
 			said:  []string{"ADAMIC_BUILD_CACHE=find is the settle's own find pass, never a caller's"},
@@ -210,6 +268,23 @@ func TestSandboxedProductsSettlesOnlyWhatTheFindPassDidntPass(test *testing.T) {
 			} {
 				if writeError := os.WriteFile(file[0], []byte(file[1]), 0o644); writeError != nil {
 					test.Fatal(writeError)
+				}
+			}
+			laid := testCase.laid
+			if laid == nil {
+				laid = []string{filepath.Join(cache, "local", key)}
+			}
+			for _, entry := range laid {
+				place := filepath.Join(directory, entry)
+				if createDirectoryError := os.MkdirAll(filepath.Dir(place), 0o755); createDirectoryError != nil {
+					test.Fatal(createDirectoryError)
+				}
+				if strings.HasSuffix(entry, ".json") || strings.HasSuffix(entry, ".reads") {
+					if writeError := os.WriteFile(place, []byte("{}\n"), 0o644); writeError != nil {
+						test.Fatal(writeError)
+					}
+				} else if createDirectoryError := os.MkdirAll(place, 0o755); createDirectoryError != nil {
+					test.Fatal(createDirectoryError)
 				}
 			}
 			// Every call writes down the ADAMIC_BUILD_CACHE it saw; the find pass answers in go test -json's events,
@@ -320,6 +395,9 @@ echo "after=${ADAMIC_BUILD_CACHE-unset}"
 			)
 			if testCase.cache != "" {
 				command.Env = append(command.Env, "ADAMIC_BUILD_CACHE="+testCase.cache)
+			}
+			if testCase.output != "" {
+				command.Env = append(command.Env, "ADAMIC_BUILD_OUTPUT_DIR="+filepath.Join(directory, testCase.output))
 			}
 			output, combinedOutputError := command.CombinedOutput()
 			said := string(output)

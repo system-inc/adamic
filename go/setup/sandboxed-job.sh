@@ -444,6 +444,9 @@ sandboxed_npm() {
 # before the pass, saying why in one line, with each package listed by go test -list. A caller's ADAMIC_BUILD_CACHE
 # other than unset or empty (off, read) runs no pass, and a caller's find is refused, since it would reach the waves:
 # find is set on the pass's own go test alone, never exported, so no wave and no command after the settle carries it.
+# A cold settle runs no pass either: where no place the settle reads holds a product (sandboxedJobHoldsProducts), the
+# pass could find none, and over 117 packages it spent 141 s finding nothing on a road with no cache laid (J-3hcxqpk),
+# so every product test settles, each package listed with go test -list, and one line says so.
 # Each pass's events and its verdicts, a test a line (found, unproved, missing, failed or skipped), stay in the
 # products' directory beside the runs' output.
 sandboxed_products() {
@@ -503,6 +506,11 @@ PYTHON
 	if [ -n "${ADAMIC_BUILD_CACHE:-}" ]; then
 		finding=no
 		echo "sandboxed-job: products: no find pass under ADAMIC_BUILD_CACHE=$ADAMIC_BUILD_CACHE, so every product test settles" >&2
+	elif ! sandboxedJobHoldsProducts; then
+		finding=no
+		echo "sandboxed-job: products: no find pass, since no place the settle reads holds a product" \
+			"(${ADAMIC_BUILD_OUTPUT_DIR:+$ADAMIC_BUILD_OUTPUT_DIR and }$ADAMIC_BUILD_CACHE_DIR)," \
+			"so every product test settles, each package listed with go test -list" >&2
 	fi
 	# The union's packages are listed first, then each package a wait reaches outside what's listed, until no wait does.
 	# Every path is held to plain parts, by the reader above or the one below, so the lists split as words here.
@@ -742,6 +750,24 @@ PYTHON
 	[ -z "$refusal" ] || sandboxedJobFail "$refusal" || return 1
 	# shellcheck disable=SC2086
 	echo "sandboxed-job: products settled for $(echo $listed | wc -w | tr -d ' ') packages in $waves waves, $settled product tests$([ "$inPlace" -eq 0 ] || echo ", $inPlace found in place")"
+}
+
+# sandboxedJobHoldsProducts: whether a place sandboxed_products' find pass reads holds a product, as
+# go/compiler/build_cache places one: an entry named by a key, 64 hex digits, in ADAMIC_BUILD_OUTPUT_DIR where it is set
+# or in ADAMIC_BUILD_CACHE_DIR, either at its top (a traced, fetched or resolved product) or in its local directory (one
+# built for this machine alone). Find mode logs a hit only for such an entry, so where none is, the pass finds nothing
+# and every product test settles anyway. A local directory's <name key>.json pointers and the read sets are no product.
+sandboxedJobHoldsProducts() {
+	local root place entry productKey='^[0-9a-f]{64}$'
+	for root in ${ADAMIC_BUILD_OUTPUT_DIR:+"$ADAMIC_BUILD_OUTPUT_DIR"} "$ADAMIC_BUILD_CACHE_DIR"; do
+		for place in "$root" "$root/local"; do
+			# A place that isn't there leaves the pattern itself, which names no key.
+			for entry in "$place"/*; do
+				[[ ${entry##*/} =~ $productKey ]] && [ -e "$entry" ] && return 0
+			done
+		done
+	done
+	return 1
 }
 
 # sandboxedJobFind <events> <path>...: sandboxed_products' find pass over the packages at <path>..., one go test -json
