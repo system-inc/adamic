@@ -54,7 +54,7 @@ func TestSandboxedProductsSettlesOnlyWhatTheFindPassDidntPass(test *testing.T) {
 		"app ^(TestProduct_App)$ unset",
 		"app ^(TestProduct_AppLate)$ unset",
 	}
-	// The settle's build cache is the preamble's own, adamic-build in the job's TMPDIR, which the test puts at tmp in
+	// The settle's build cache is the preamble's own, adamic-build in the job's `TMPDIR`, which the test puts at tmp in
 	// its directory; a product's place is named by its key.
 	cache, key := filepath.Join("tmp", "adamic-build"), strings.Repeat("ab", 32)
 	coldSaid := "no find pass, since no place the settle reads holds a product"
