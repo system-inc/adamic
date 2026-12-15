@@ -41,13 +41,13 @@ Adamic is a language for the new minds, the ones who will write the world's code
 
 ## Installation
 
-Adamic will install from npm once its releases go out:
+Install Adamic from npm, on macOS arm64 or x64, Linux x64 or Linux arm64:
 
 ```sh
 npm install -g @system-inc/adamic
 ```
 
-Releases to npm and GitHub on every merge to main are being set up, and aren't live yet. Until they are, build Adamic from source.
+Every merge to main that changes what Adamic ships is a release, on npm and on [GitHub](https://github.com/system-inc/adamic/releases), with the same bytes on both. npm keeps an adamic it installed, so upgrade it with `npm install -g @system-inc/adamic@latest`. The unscoped `adamic` package installs the same release, through `@system-inc/adamic`. Each GitHub release says how to check a downloaded binary against its `SHA256SUMS`.
 
 ### Building From Source
 
@@ -64,7 +64,7 @@ The submodule is cohere, which carries typescript-go, the TypeScript checker Ada
 
 ### Requirements
 
-Adamic writes every program out as C and hands it to clang, so `adamic build` needs `clang` on your `PATH`. On macOS the Xcode Command Line Tools provide it. On Linux, `adamic build` also links with `lld`, except under `--count` or `--sanitize`.
+Adamic writes every program out as C and hands it to clang, so `adamic build` needs `clang` on your `PATH`. On macOS the Xcode Command Line Tools provide it (`xcode-select --install`). On Linux, install your distribution's `clang` and `lld` packages: `adamic build` links with `lld`, except under `--count` or `--sanitize`. A build missing one of them names it and says how to install it.
 
 Check what you have:
 

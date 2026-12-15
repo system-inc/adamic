@@ -208,6 +208,8 @@ reads go/command/adamic_performance/no_reader *.sh
 reads go/command/adamic_performance/no_reader .gitmodules
 reads go/command/adamic_test262 go/compiler/lower/*.go
 reads go/command/adamic_test262 go/compiler/native_runtime/c/*.c
+reads go/command/steward .github/workflows/release-retry.yml
+reads go/command/steward .github/workflows/release.yml
 reads go/command/steward .loom/workflows/Integrate.jsonc
 reads go/command/steward go.mod
 reads go/command/steward go.work
