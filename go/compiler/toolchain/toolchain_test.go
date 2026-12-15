@@ -314,7 +314,8 @@ func TestGitTrustsOnlyProductsInTheRunnersReadOnlySharedCache(test *testing.T) {
 	repository := func(directory string, mode os.FileMode) string {
 		test.Helper()
 		for _, inside := range []string{".git", "src"} {
-			if createDirectoryError := os.MkdirAll(filepath.Join(directory, inside), 0o755); createDirectoryError != nil {
+			createDirectoryError := os.MkdirAll(filepath.Join(directory, inside), 0o755)
+			if createDirectoryError != nil {
 				test.Fatal(createDirectoryError)
 			}
 		}
@@ -414,7 +415,8 @@ func TestGitReadingAProductReadsOnlyRefsAndObjects(test *testing.T) {
 	}{
 		{"", []string{"-c", "core.fsmonitor=", "-c", "core.hooksPath=", "rev-parse", "HEAD"}},
 		{"/cache/product", []string{
-			"-c", "core.fsmonitor=", "-c", "core.hooksPath=", "-c", "safe.directory=/cache/product", "rev-parse", "HEAD",
+			"-c", "core.fsmonitor=", "-c", "core.hooksPath=", "-c", "safe.directory=/cache/product",
+			"rev-parse", "HEAD",
 		}},
 	} {
 		if got := readArguments(each.product, []string{"rev-parse", "HEAD"}); !slices.Equal(got, each.want) {

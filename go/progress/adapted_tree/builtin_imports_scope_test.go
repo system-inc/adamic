@@ -30,7 +30,15 @@ func TestBuiltinImportsScopeFollowsOwnerPins(test *testing.T) {
 		// git reads each snapshot's src as objects (toolchain.GitReadIn), never through git archive, which would pass
 		// every file through the filter drivers the product's own configuration names.
 		reference := "refs/stage3/93-builtin-imports-" + side
-		listed, listError := toolchain.GitReadIn(teardownContext, tree, "ls-tree", "-r", "-z", reference, "src").Output()
+		listed, listError := toolchain.GitReadIn(
+			teardownContext,
+			tree,
+			"ls-tree",
+			"-r",
+			"-z",
+			reference,
+			"src",
+		).Output()
 		if listError != nil {
 			test.Fatal(listError)
 		}
