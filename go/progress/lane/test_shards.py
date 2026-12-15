@@ -313,7 +313,7 @@ class ShardTests(unittest.TestCase):
                               "{'pass': 0, 'fail': 1, 'skip': 0}", report['errors'])
                 self.assertEqual([row['title'] for row in report['failure_text']], ['compiler one.ts baseline'])
                 text = report['failure_text'][0]['error'].splitlines()
-                self.assertEqual(text[0], 'AssertionError: ' + message)
+                self.assertEqual(text[:1], ['AssertionError: ' + message])
                 self.assertEqual(text[1:shard.FAILURE_TEXT_LINES],
                                  stack.splitlines()[1:shard.FAILURE_TEXT_LINES])
                 self.assertEqual(text[shard.FAILURE_TEXT_LINES:], [f'(cut from 41 lines, {len(stack)} characters)'])

@@ -8,4 +8,4 @@
 +    return key, 'cc6ef6522fd63209b4d826a8c7139554b07e40b429a52b0a7d80a7b2160951b4'
  
  
- def run_unit(name, results, plan=None, mutant_case=None, mutant_content=None, mutant_runner=None):
+ # A failed test's error as the report's failure_text carries it, and runManifestShard prints it when the shard fails:
