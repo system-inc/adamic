@@ -161,9 +161,10 @@ func projectAt(root string) (steward.Project, error) {
 					Run:         checkGenerated,
 					Description: checkGeneratedDescription,
 				},
-				// Vet, DarwinVet, Darwin and CohereCheck start once Generated has ended, so no generator writes the work
-				// tree while they read it, and Vet stays after Build, whose compiles it reads from go's cache. CohereCheck
-				// is a static check of the tree as they are, so it sits in their phase and runs beside them.
+				// Vet, DarwinVet, Darwin and CohereCheck start once Generated has ended, so no generator writes the
+				// work tree while they read it, and Vet stays after Build, whose compiles it reads from go's cache.
+				// CohereCheck is a static check of the tree as they are, so it sits in their phase and runs beside
+				// them.
 				{
 					Name:                 go_checks.VetName,
 					Phase:                report.PhaseCheck,

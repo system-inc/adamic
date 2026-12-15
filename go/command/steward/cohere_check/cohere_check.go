@@ -136,7 +136,7 @@ func CohereCheck(stepContext *steward.Context) error {
 		return steward.Refuse(fmt.Sprintf("no scratch directory for the cohere it builds: %v", scratchError))
 	}
 	defer removeScratch(stepContext, made)
-	// cohere refuses a relative cache folder, and a temporary directory named by a relative TMPDIR is one.
+	// cohere refuses a relative cache folder, and a temporary directory named by a relative `TMPDIR` is one.
 	scratch, absoluteError := filepath.Abs(made)
 	if absoluteError != nil {
 		return steward.Refuse(fmt.Sprintf("the scratch directory %s can't be named from the root: %v", made,
