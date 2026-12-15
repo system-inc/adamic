@@ -173,9 +173,11 @@ func jobserverRun(
 		location.OutputDirectoryVariable+"=",
 	)
 	stdout, stderr, captureError := child_guard.Capture(childContext, command)
-	if captureError != nil ||
-		!strings.Contains(string(stdout), "--- PASS: TestTheJobserverNeverReachesTheEmittedCOrClangChild") {
-		return "", "", fmt.Errorf("the child didn't pass: %v\n%s%s", captureError, stdout, stderr)
+	if captureError != nil {
+		return "", "", fmt.Errorf("the child didn't run whole: %w\n%s%s", captureError, stdout, stderr)
+	}
+	if !strings.Contains(string(stdout), "--- PASS: TestTheJobserverNeverReachesTheEmittedCOrClangChild") {
+		return "", "", fmt.Errorf("the child didn't pass:\n%s%s", stdout, stderr)
 	}
 	written, readError := os.ReadFile(filepath.Join(out, "report"))
 	if readError != nil {
