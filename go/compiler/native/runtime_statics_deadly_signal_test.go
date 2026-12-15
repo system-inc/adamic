@@ -33,10 +33,20 @@ func TestStaticsMutantDeadlySignalPlacesTheFault(test *testing.T) {
 		{"relative location", "SUMMARY: ThreadSanitizer: SEGV weak.c:64:21 in find", "weak.c", true},
 		{"bus error in the mutated file", "SUMMARY: ThreadSanitizer: BUS /tmp/weak.c:9:1 in find", "weak.c", true},
 		{"fault in another runtime file", weakFault, "heap.c", false},
-		{"a file whose name ends in the mutated one", "SUMMARY: ThreadSanitizer: SEGV /tmp/heap_weak.c:12:3 in main", "weak.c", false},
+		{
+			"a file whose name ends in the mutated one",
+			"SUMMARY: ThreadSanitizer: SEGV /tmp/heap_weak.c:12:3 in main",
+			"weak.c",
+			false,
+		},
 		{"unsymbolized fault", "SUMMARY: ThreadSanitizer: SEGV (heap_weak+0xe1d2a)", "weak.c", false},
 		{"the fixture's own abort", "SUMMARY: ThreadSanitizer: ABRT /tmp/weak.c:64:21 in find", "weak.c", false},
-		{"no summary", "==4242==ERROR: ThreadSanitizer: SEGV on unknown address 0x38\n    #0 find /tmp/weak.c:64:21", "weak.c", false},
+		{
+			"no summary",
+			"==4242==ERROR: ThreadSanitizer: SEGV on unknown address 0x38\n    #0 find /tmp/weak.c:64:21",
+			"weak.c",
+			false,
+		},
 	} {
 		if got := staticsMutantDeadlySignal(check.output, check.mutated); got != check.caught {
 			test.Errorf("%s: staticsMutantDeadlySignal = %t, want %t", check.name, got, check.caught)
@@ -57,7 +67,9 @@ func TestStaticsMutantDeadlySignalForcedFault(test *testing.T) {
 		test,
 		"weak.c",
 		"static uintptr_t *find(const void *target) {\n\tif (table_capacity == 0) {",
-		"static uintptr_t *find(const void *target) {\n\tif (*(volatile const size_t *)0x38 == 0) {\n\t\treturn NULL;\n\t}\n\tif (table_capacity == 0) {",
+		"static uintptr_t *find(const void *target) {\n"+
+			"\tif (*(volatile const size_t *)0x38 == 0) {\n\t\treturn NULL;\n\t}\n"+
+			"\tif (table_capacity == 0) {",
 	)
 	binary := staticsRaceFixture(test, root, library, "heap_weak")
 	command := exec.CommandContext(test.Context(), binary)
