@@ -216,6 +216,13 @@ export default {
             },
         },
         {
+            files: ['../../testdata/**', '../../../../tests/oracle/testdata/**'],
+            reason: "Compiler fixtures the node project owns, the same two directories: a disable comment in a fixture names a rule the blocks above already turn off here, so cohere reads it as unused, and removing it would move the line numbers and bytes the oracle and load tests pin, regenerating line-pinned sidecars for no change in what anything tests (Adamic's ruling, Dec 15, #190qn17). Off here is unused-disable alone, the linter's check for a disable comment that silences nothing, and Adamic's own code keeps it on; a fixture edited for its own reason drops its stale comment in that edit. go/tests/cohere_settings/cohere_fixtures_test.go holds this block to these two directories and to unused-disable alone.",
+            rules: {
+                'unused-disable': 'off',
+            },
+        },
+        {
             files: ['../../../../performance/holdout/**/*.a'],
             reason: "go/performance/holdout is Adamic's fixed measurement set: three Benchmarks Game programs written once in Adamic and timed against their Node runs, held byte for byte so a measurement compares like with like across commits. A style or correctness rewrite would change what is measured, so their lint is Adamic's own rules alone, through rulesFrom, while the type check and format still run (Adamic's ruling, Dec 3, #h2c34ad; cohere #xm60qr6).",
             rulesFrom: ['cohere:adamic'],

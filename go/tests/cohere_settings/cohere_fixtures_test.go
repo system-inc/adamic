@@ -80,6 +80,15 @@ const (
 	nodeNamespaceReason = "how a program names a Node module is a construct the lowering meets"
 )
 
+// unusedDisableCheck is the linter's own check for a disable comment that silences nothing, keyed in rules as a rule
+// is. A disable comment in a compiler fixture names a rule the blocks above already turn off there, so the check reads
+// it as unused, and removing it would move the lines the tests pin. It's off on the fixtures alone, in a block of its
+// own whose reason says unusedDisableReason (Adamic's ruling, Dec 15, #190qn17), and stays on for every other file.
+const (
+	unusedDisableCheck  = "unused-disable"
+	unusedDisableReason = "a disable comment in a fixture names a rule the blocks above already turn off here"
+)
+
 // portedRuleTypes are the ported rules the fence may turn off, each with the meta.type its upstream gives it, read from
 // the versions cohere ports (internal/typescript_language/option_schema/schemas.json's generatedFrom at cohere
 // aba50ec7a and at 67490293): eslint 10.8.1's lib/rules for a core rule, @typescript-eslint/eslint-plugin 8.71.0's
@@ -288,14 +297,16 @@ type cohereOverride struct {
 // ruling's reason, and every rule it names is off and is a style rule by cohere's metadata. Two more give
 // programIsTheTestReason, and every rule each names is off and of its class, problem or correctness. One more gives
 // adamicVerdictReason, and every rule it names is off and an adamic/* rule. One more gives nodeNamespaceReason and
-// turns off nodeNamespaceRule alone. Each one's files are exactly compilerFixtureDirectories,
-// each written as the whole directory relative to the project's settings file, and no file outside them falls under
-// any.
+// turns off nodeNamespaceRule alone, and one more gives unusedDisableReason and turns off unusedDisableCheck alone.
+// Each one's files are exactly compilerFixtureDirectories, each written as the whole directory relative to the
+// project's settings file, and no file outside them falls under any. No other block, and not the settings' own rules,
+// turns unusedDisableCheck off, so every file outside the fixtures keeps it.
 func checkCompilerFixturesOverride(root string, project compilerFixtureProject, settings []byte) []string {
-	overrides, overridesError := cohereOverrides(settings, project.settings)
-	if overridesError != nil {
-		return []string{fmt.Sprintf("%s: %v", project.settings, overridesError)}
+	read, readError := readCohereSettings(settings, project.settings)
+	if readError != nil {
+		return []string{fmt.Sprintf("%s: %v", project.settings, readError)}
 	}
+	overrides := read.Overrides
 	problems := []string{}
 	style, missing := overrideGiving(overrides, compilerFixturesReason, "the compiler fixtures' reason")
 	if missing != "" {
@@ -330,36 +341,57 @@ func checkCompilerFixturesOverride(root string, project compilerFixtureProject, 
 		problems = append(problems, fixtureFilesProblems(root, project, classed.Files)...)
 		problems = append(problems, fixtureRulesProblems(classed.Rules, block.class)...)
 	}
-	purpose, missing := overrideGiving(overrides, nodeNamespaceReason, "the Node namespace reason")
-	if missing != "" {
-		return append(problems, missing)
-	}
-	problems = append(problems, fixtureFilesProblems(root, project, purpose.Files)...)
-	for name, setting := range purpose.Rules {
-		if name != nodeNamespaceRule || !bytes.Equal(bytes.TrimSpace(setting), []byte(`"off"`)) {
-			problems = append(problems, fmt.Sprintf("the Node namespace override sets %s to %s, where it turns off "+
-				"%s alone", name, setting, nodeNamespaceRule))
+	for _, block := range []struct{ reason, described, rule string }{
+		{nodeNamespaceReason, "the Node namespace", nodeNamespaceRule},
+		{unusedDisableReason, "the unused-disable", unusedDisableCheck},
+	} {
+		purpose, purposeMissing := overrideGiving(overrides, block.reason, block.described+" reason")
+		if purposeMissing != "" {
+			problems = append(problems, purposeMissing)
+			continue
+		}
+		problems = append(problems, fixtureFilesProblems(root, project, purpose.Files)...)
+		for name, setting := range purpose.Rules {
+			if name != block.rule || !bytes.Equal(bytes.TrimSpace(setting), []byte(`"off"`)) {
+				problems = append(problems, fmt.Sprintf("%s override sets %s to %s, where it turns off %s alone",
+					block.described, name, setting, block.rule))
+			}
+		}
+		if _, named := purpose.Rules[block.rule]; !named {
+			problems = append(problems, fmt.Sprintf("%s override doesn't name %s", block.described, block.rule))
 		}
 	}
-	if _, named := purpose.Rules[nodeNamespaceRule]; !named {
-		problems = append(problems, fmt.Sprintf("the Node namespace override doesn't name %s", nodeNamespaceRule))
+	if _, named := read.Rules[unusedDisableCheck]; named {
+		problems = append(problems, fmt.Sprintf("%s's own rules set %s, which stays on outside the compiler "+
+			"fixtures' block", project.settings, unusedDisableCheck))
+	}
+	for _, override := range overrides {
+		if _, named := override.Rules[unusedDisableCheck]; named && !strings.Contains(override.Reason,
+			unusedDisableReason) {
+			problems = append(problems, fmt.Sprintf("an override of %s over %s sets %s, which stays on outside the "+
+				"compiler fixtures' block", project.settings, strings.Join(override.Files, ", "), unusedDisableCheck))
+		}
 	}
 	return problems
 }
 
-// cohereOverrides reads the overrides of settings, the contents of the settings file named settingsFile, in order.
-func cohereOverrides(settings []byte, settingsFile string) ([]cohereOverride, error) {
+// cohereSettings is what the fence reads of a settings file: its own rules and its overrides, in order.
+type cohereSettings struct {
+	Rules     map[string]json.RawMessage `json:"rules"`
+	Overrides []cohereOverride           `json:"overrides"`
+}
+
+// readCohereSettings reads settings, the contents of the settings file named settingsFile.
+func readCohereSettings(settings []byte, settingsFile string) (cohereSettings, error) {
 	settingsJson, readError := settings_file_reader.Read(settings, settingsFile)
 	if readError != nil {
-		return nil, fmt.Errorf("the settings don't read: %w", readError)
+		return cohereSettings{}, fmt.Errorf("the settings don't read: %w", readError)
 	}
-	var document struct {
-		Overrides []cohereOverride `json:"overrides"`
-	}
+	var document cohereSettings
 	if unmarshalError := json.Unmarshal(settingsJson, &document); unmarshalError != nil {
-		return nil, fmt.Errorf("the settings don't parse: %w", unmarshalError)
+		return cohereSettings{}, fmt.Errorf("the settings don't parse: %w", unmarshalError)
 	}
-	return document.Overrides, nil
+	return document, nil
 }
 
 // overrideGiving returns the one override whose reason contains reason, or a problem naming how many do when that
@@ -706,8 +738,10 @@ func TestCohereCompilerFixturesOverrideIsFenced(test *testing.T) {
 
 // TestCohereCompilerFixturesOverrideCheckCanFail plants each way the fence breaks, a directory the list doesn't
 // name, a wide glob reaching a file outside the list, a listed directory the override drops, a rule set to warn,
-// rules that aren't style in the style block, and a second rule in the Node namespace block, and requires each to be
-// reported, while the sound entries beside them aren't.
+// rules that aren't style in the style block, a second rule in the Node namespace block, an unused-disable block
+// widened past the fixtures with a second rule in it, unused-disable turned off by another block and by the settings'
+// own rules, and the unused-disable block dropped, and requires each to be reported, while the sound entries beside
+// them aren't.
 func TestCohereCompilerFixturesOverrideCheckCanFail(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
@@ -724,6 +758,7 @@ func TestCohereCompilerFixturesOverrideCheckCanFail(test *testing.T) {
 		writeFile(directory + "/program.a")
 	}
 	writeFile("go/internal/conformance/testdata/program.a")
+	writeFile("go/internal/own/code.a")
 	reason, marshalError := json.Marshal(compilerFixturesReason + " " + compilerFixturesChoice + ".")
 	if marshalError != nil {
 		test.Fatal(marshalError)
@@ -732,8 +767,13 @@ func TestCohereCompilerFixturesOverrideCheckCanFail(test *testing.T) {
 	if purposeMarshalError != nil {
 		test.Fatal(purposeMarshalError)
 	}
+	unusedReason, unusedMarshalError := json.Marshal(unusedDisableReason + ".")
+	if unusedMarshalError != nil {
+		test.Fatal(unusedMarshalError)
+	}
 	settings := `{
     // a comment, as Cohere.ts may hold
+    "rules": {"` + unusedDisableCheck + `": "warn"},
     "overrides": [
         {
             "files": [
@@ -758,6 +798,16 @@ func TestCohereCompilerFixturesOverrideCheckCanFail(test *testing.T) {
             "reason": ` + string(purposeReason) + `,
             "rules": {"` + nodeNamespaceRule + `": "off", "no-debugger": "off"},
         },
+        {
+            "files": ["go/compiler/load/testdata/**", "go/tests/oracle/testdata/**", "go/internal/own/**"],
+            "reason": ` + string(unusedReason) + `,
+            "rules": {"` + unusedDisableCheck + `": "off", "no-useless-call": "off"},
+        },
+        {
+            "files": ["go/internal/conformance/**"],
+            "reason": "conformance fixtures, which no ruling fences",
+            "rules": {"` + unusedDisableCheck + `": "off"},
+        },
     ],
 }`
 	rootProject := compilerFixtureProject{settings: rootSettingsFile, tsconfig: "tsconfig.json"}
@@ -773,6 +823,11 @@ func TestCohereCompilerFixturesOverrideCheckCanFail(test *testing.T) {
 		"@typescript-eslint/dot-notation is set to \"warn\"",
 		nodeNamespaceRule + " isn't a style rule",
 		"the Node namespace override sets no-debugger to \"off\"",
+		"go/internal/own/** in Cohere.ts isn't a directory compilerFixtureDirectories lists",
+		"go/internal/own/code.a falls under Cohere.ts's compiler fixtures override",
+		"the unused-disable override sets no-useless-call to \"off\", where it turns off unused-disable alone",
+		"an override of Cohere.ts over go/internal/conformance/** sets unused-disable",
+		"Cohere.ts's own rules set unused-disable",
 	} {
 		if !strings.Contains(problems, want) {
 			test.Errorf("a broken fence went unreported: want %q in:\n%s", want, problems)
@@ -788,6 +843,11 @@ func TestCohereCompilerFixturesOverrideCheckCanFail(test *testing.T) {
 		"\n")
 	if !strings.Contains(unreasonedProblems, "0 overrides give the compiler fixtures' reason") {
 		test.Errorf("an override without the ruling's reason went unreported:\n%s", unreasonedProblems)
+	}
+	dropped := strings.Replace(settings, unusedDisableReason, "unused comments in fixtures.", 1)
+	droppedProblems := strings.Join(checkCompilerFixturesOverride(root, rootProject, cohereTypeScript(dropped)), "\n")
+	if !strings.Contains(droppedProblems, "0 overrides give the unused-disable reason") {
+		test.Errorf("a fence without its unused-disable block went unreported:\n%s", droppedProblems)
 	}
 }
 

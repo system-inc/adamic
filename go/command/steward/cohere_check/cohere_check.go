@@ -62,18 +62,24 @@ const goFlagsVariable = "GOFLAGS"
 // workspace break cohere's own Go loading, as Codebase's census found.
 var UnsetVariables = []string{goFlagsVariable, "GOWORK"}
 
-// scratchBinary and scratchOutput are the two files the step's scratch directory holds: the cohere it builds, and
-// what that cohere printed.
+// scratchBinary, scratchOutput and scratchCache are what the step's scratch directory holds: the cohere it builds, what
+// that cohere printed, and the folder cohere keeps its caches in (CacheDirectoryFlag).
 const (
 	scratchBinary = "cohere"
 	scratchOutput = "cohere.jsonl"
+	scratchCache  = "cache"
 )
+
+// CacheDirectoryFlag names the absolute folder cohere keeps every cache of its run in, in place of
+// `<root>/.cache/cohere` in the tree it judges, so the step writes nothing but its own scratch and runs beside the
+// steps that read the same tree.
+const CacheDirectoryFlag = "--cache-directory"
 
 // CohereCheck is verify's CohereCheck step, run.py's cohere-check: it builds cohere from the tree's own checkout of
 // its pin (`go build ./command/cohere`, cgo off, `GOFLAGS` and `GOWORK` unset), runs it over the whole tree as
-// Codebase's census does (`cohere --no-fix --json`, no path arguments), and fails the change with a finding at each
-// file and line cohere names in a file the change touches. A change that touches no Go or TypeScript file cohere
-// judges ends Skipped, since it gave the step no work.
+// Codebase's census does (`cohere --no-fix --json`, no path arguments) with its caches kept in the step's scratch
+// (CacheDirectoryFlag), and fails the change with a finding at each file and line cohere names in a file the change
+// touches. A change that touches no Go or TypeScript file cohere judges ends Skipped, since it gave the step no work.
 //
 // A summary's gaps are read for the roots the change touches: a root holding a changed file whose types or lint phase
 // never ran (phasesNotRun naming either, or a phase not reached, as when types bailed) judged none of its files, so it
@@ -125,11 +131,17 @@ func CohereCheck(stepContext *steward.Context) error {
 	if sourceError != nil {
 		return sourceError
 	}
-	scratch, scratchError := os.MkdirTemp("", "steward-cohere-check-")
+	made, scratchError := os.MkdirTemp("", "steward-cohere-check-")
 	if scratchError != nil {
 		return steward.Refuse(fmt.Sprintf("no scratch directory for the cohere it builds: %v", scratchError))
 	}
-	defer removeScratch(stepContext, scratch)
+	defer removeScratch(stepContext, made)
+	// cohere refuses a relative cache folder, and a temporary directory named by a relative `TMPDIR` is one.
+	scratch, absoluteError := filepath.Abs(made)
+	if absoluteError != nil {
+		return steward.Refuse(fmt.Sprintf("the scratch directory %s can't be named from the root: %v", made,
+			absoluteError))
+	}
 	binary := filepath.Join(scratch, scratchBinary)
 	built, buildError := stepContext.RunTool(steward.Tool{
 		Name:      "go",
@@ -158,7 +170,7 @@ func CohereCheck(stepContext *steward.Context) error {
 	}
 	ran, runError := stepContext.RunTool(steward.Tool{
 		Name:           binary,
-		Arguments:      []string{"--no-fix", "--json"},
+		Arguments:      []string{"--no-fix", "--json", CacheDirectoryFlag, filepath.Join(scratch, scratchCache)},
 		StandardOutput: output,
 		Variables:      toolVariables(nil),
 		Unset:          UnsetVariables,
@@ -184,8 +196,9 @@ func CohereCheck(stepContext *steward.Context) error {
 	// Ignored: a log that can't be written loses only what a person reads, since the report holds every finding.
 	fmt.Fprintf(stepContext.StandardOutput, "%s: %d changed files cohere judges; cohere wrote %d records (%d "+
 		"summaries, %d unreadable lines) and %d findings over the tree, %d in files this change touches; %d roots "+
-		"holding them left unjudged\n", CohereCheckName, len(judged), counted.records, counted.summaries,
-		counted.unreadable, counted.findingsInTree, len(counted.findings), len(unjudged))
+		"holding them left unjudged; it kept its caches in %s\n", CohereCheckName, len(judged), counted.records,
+		counted.summaries, counted.unreadable, counted.findingsInTree, len(counted.findings), len(unjudged),
+		filepath.Join(scratch, scratchCache))
 	if counted.summaries == 0 {
 		reason := fmt.Sprintf(
 			"cohere wrote no summary record (%d records, %d unreadable lines, exit %d), so it judged nothing, and "+
@@ -337,9 +350,16 @@ func rootsOf(workingDirectory string) []string {
 	return roots
 }
 
-// removeScratch removes the step's scratch directory and the files it holds, each by its name. One it can't remove is
-// said on the step's output, since a file left behind in the temporary directory changes no verdict.
+// removeScratch removes the step's scratch directory: the files it holds, each by its name, and cohere's cache folder
+// whole, since cohere names the files it keeps there. One it can't remove is said on the step's output, since a file
+// left behind in the temporary directory changes no verdict.
 func removeScratch(stepContext *steward.Context, scratch string) {
+	cache := filepath.Join(scratch, scratchCache)
+	if removeError := os.RemoveAll(cache); removeError != nil {
+		// Ignored: a log that can't be written loses only what a person reads.
+		fmt.Fprintf(stepContext.StandardOutput, "%s: the scratch cache %s stays: %v\n", CohereCheckName, cache,
+			removeError)
+	}
 	for _, name := range []string{scratchBinary, scratchOutput} {
 		file := filepath.Join(scratch, name)
 		if removeError := os.Remove(file); removeError != nil && !errors.Is(removeError, fs.ErrNotExist) {
