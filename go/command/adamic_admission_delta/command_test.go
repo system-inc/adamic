@@ -595,7 +595,10 @@ func TestPinnedSubmoduleComesFromTheBoxsMirror(test *testing.T) {
 	sha := bareMirror(test, mirrors, "cohere")
 	laid := test.TempDir() // a laid submodule: plain files, no .git
 	target := filepath.Join(test.TempDir(), "cohere")
-	cleanup, checkoutPinnedFromError := checkoutPinnedFrom("cohere", sha, laid, target, []string{mirrors})
+	laidOut, checkoutPinnedFromError := checkoutPinnedFrom("cohere", sha, target, pinPlaces{
+		own:     laid,
+		mirrors: []string{mirrors},
+	})
 	if checkoutPinnedFromError != nil {
 		test.Fatalf("checking cohere out from the mirror: %v", checkoutPinnedFromError)
 	}
@@ -606,7 +609,7 @@ func TestPinnedSubmoduleComesFromTheBoxsMirror(test *testing.T) {
 	if _, statError := os.Stat(filepath.Join(mirrors, "cohere.git", "worktrees")); !os.IsNotExist(statError) {
 		test.Fatalf("the mirror was written to (it has worktrees/): %v", statError)
 	}
-	cleanup()
+	laidOut.undo()
 	if _, statError := os.Stat(target); !os.IsNotExist(statError) {
 		test.Fatalf("the checkout outlived its cleanup: %v", statError)
 	}
@@ -614,9 +617,8 @@ func TestPinnedSubmoduleComesFromTheBoxsMirror(test *testing.T) {
 	_, checkoutPinnedFromError = checkoutPinnedFrom(
 		"cohere",
 		sha,
-		laid,
 		filepath.Join(test.TempDir(), "cohere"),
-		[]string{empty},
+		pinPlaces{own: laid, mirrors: []string{empty}},
 	)
 	if checkoutPinnedFromError == nil ||
 		!strings.Contains(checkoutPinnedFromError.Error(), "cohere at "+sha+" is in no repository this box holds") ||
@@ -656,20 +658,22 @@ func TestPinnedSubmoduleSkipsAMirrorThatCannotCheckItOut(test *testing.T) {
 	}
 	laid := test.TempDir()
 	target := filepath.Join(test.TempDir(), "cohere")
-	cleanup, checkoutPinnedFromError := checkoutPinnedFrom("cohere", sha, laid, target, []string{broken, whole})
+	laidOut, checkoutPinnedFromError := checkoutPinnedFrom("cohere", sha, target, pinPlaces{
+		own:     laid,
+		mirrors: []string{broken, whole},
+	})
 	if checkoutPinnedFromError != nil {
 		test.Fatalf("checking cohere out past the mirror that can't: %v", checkoutPinnedFromError)
 	}
-	defer cleanup()
+	defer laidOut.undo()
 	if head, gitError := git(target, "rev-parse", "HEAD"); gitError != nil || head != sha {
 		test.Fatalf("the checkout is at %q (%v), want the pin %s", head, gitError, sha)
 	}
 	_, checkoutPinnedFromError = checkoutPinnedFrom(
 		"cohere",
 		sha,
-		laid,
 		filepath.Join(test.TempDir(), "cohere"),
-		[]string{broken},
+		pinPlaces{own: laid, mirrors: []string{broken}},
 	)
 	if checkoutPinnedFromError == nil ||
 		!strings.Contains(

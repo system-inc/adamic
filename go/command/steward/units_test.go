@@ -226,9 +226,9 @@ func TestUnitsCommandListsACheckForAProgramOutsideEveryPackage(test *testing.T) 
 	}
 }
 
-// A change touching a path the base's rules give to darwin, at either side, or executors.txt itself while those rules
-// name darwin, lists Darwin, and a change to no darwin path doesn't. Mutant: Darwin listed for every change, and the
-// README's edit lists it.
+// A change touching a path the base's rules give to darwin, at either side, or executors.txt itself when its rules
+// take a path from darwin, lists Darwin, and a change to no darwin path, executors.txt's among them when its rules keep
+// darwin's paths, doesn't. Mutant: Darwin listed for every change, and the README's edit lists it.
 func TestUnitsCommandListsDarwinForADarwinPath(test *testing.T) {
 	test.Parallel()
 	for _, example := range []struct {
@@ -248,8 +248,12 @@ func TestUnitsCommandListsDarwinForADarwinPath(test *testing.T) {
 			removed: []string{"go/internal/apple/old.go"},
 			want:    true,
 		},
-		{name: "the rules changed", files: map[string]string{
+		{name: "the rules changed, keeping darwin's paths", files: map[string]string{
 			reads_lines.ExecutorsPath: unitsTree[reads_lines.ExecutorsPath] + "inert           *.md\n",
+		}},
+		{name: "the rules changed, taking a darwin path", files: map[string]string{
+			reads_lines.ExecutorsPath: "inert           go/internal/apple/old.go\n" +
+				unitsTree[reads_lines.ExecutorsPath],
 		}, want: true},
 		{name: "no darwin path", files: map[string]string{"README.md": "standin, read\n"}},
 	} {

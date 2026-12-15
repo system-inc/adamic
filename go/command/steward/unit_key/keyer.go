@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/system-inc/adamic/go/command/steward/unit_key/build_floor"
 	"github.com/system-inc/adamic/go/internal/compiler_census"
 	"github.com/system-inc/adamic/go/internal/reads_lines"
 )
@@ -32,6 +33,7 @@ type Keyer struct {
 	listing   *listing
 	executors []executorsSource
 	compilers map[string][]string
+	floor     *build_floor.Floor
 
 	mutex    sync.Mutex
 	closures map[string]*packageClosure
@@ -55,7 +57,20 @@ func Open(root string, run Runner, policy Policy) (*Keyer, error) {
 	if listingError != nil {
 		return nil, listingError
 	}
-	keyer := &Keyer{tree: tree, listing: held, compilers: map[string][]string{}, closures: map[string]*packageClosure{}}
+	baseline, baselineError := build_floor.DefaultBaseline()
+	if baselineError != nil {
+		return nil, fmt.Errorf("the build floor's baseline: %w", baselineError)
+	}
+	keyer := &Keyer{
+		tree:      tree,
+		listing:   held,
+		compilers: map[string][]string{},
+		closures:  map[string]*packageClosure{},
+		floor: build_floor.New(
+			build_floor.Checkout{Root: tree.Root(), Tracked: tree.Paths(), Value: tree.PathValue},
+			baseline,
+		),
+	}
 	for _, source := range []struct {
 		name    string
 		content []byte
@@ -156,10 +171,14 @@ type Shared struct {
 }
 
 // A Result is a unit's parts and its key, and the reasons the floor keyed it on the whole tree, none when it didn't.
+// Shadowed are the build sites the unit's tests have that the baseline holds: read and said, and keying nothing.
+// BuildSites is the floor's whole verdict on the unit's build and exec sites.
 type Result struct {
-	Parts Parts
-	Key   string
-	Wide  []string
+	Parts      Parts
+	Key        string
+	Wide       []string
+	Shadowed   []string
+	BuildSites build_floor.Verdict
 }
 
 // Key is a unit's parts and key in the judged tree.
@@ -180,7 +199,15 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 		}
 		compilerFiles = append(compilerFiles, files...)
 	}
-	reads, readsError := keyer.readsOf(directory, compilerFiles)
+	closureFiles, closureFilesError := keyer.closureDirectoryFiles(held)
+	if closureFilesError != nil {
+		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, closureFilesError)
+	}
+	readFiles, readNames, readSetError := keyer.readSet(directory, compilerFiles, closureFiles)
+	if readSetError != nil {
+		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, readSetError)
+	}
+	reads, readsError := keyer.readsHash(readFiles, readNames)
 	if readsError != nil {
 		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, readsError)
 	}
@@ -188,6 +215,11 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 	if wideError != nil {
 		return Result{}, wideError
 	}
+	buildSites, buildSitesError := keyer.buildSites(unit, directory, readFiles)
+	if buildSitesError != nil {
+		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, buildSitesError)
+	}
+	wide = append(wide, buildSites.wide...)
 	environment, environmentError := Environment(unit.Environment, os.ReadFile)
 	if environmentError != nil {
 		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, environmentError)
@@ -211,7 +243,13 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 	if keyError != nil {
 		return Result{}, keyError
 	}
-	return Result{Parts: parts, Key: key, Wide: wide}, nil
+	return Result{
+		Parts:      parts,
+		Key:        key,
+		Wide:       wide,
+		Shadowed:   buildSites.shadowed,
+		BuildSites: buildSites.verdict,
+	}, nil
 }
 
 // PackageDirectory is the directory of an import path of the tree's module, for a caller that names units by directory.

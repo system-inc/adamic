@@ -218,6 +218,36 @@ func (keyer *Keyer) ownedFiles() (map[string][]string, error) {
 	return owned, nil
 }
 
+// closureDirectoryFiles are the files that sit beside the packages of a closure, each package's own files as
+// ownedFiles gives them: its testdata, a fixture, a script, whatever its code reads at run time by a path it builds.
+// go list names a dependency's compiled and embedded files and none of these, so a unit that imports a package holds
+// them only here. A package outside the tree, or the standard library, has no files in the tree and adds none. The
+// result is each file once, in no order.
+func (keyer *Keyer) closureDirectoryFiles(held *packageClosure) ([]string, error) {
+	owned, ownedError := keyer.ownedFiles()
+	if ownedError != nil {
+		return nil, ownedError
+	}
+	seen := map[string]bool{}
+	files := []string{}
+	for _, listed := range held.packages {
+		if !listed.contributes() {
+			continue
+		}
+		relative, inside, relativeError := keyer.tree.Relative(listed.Directory + string(filepath.Separator) + "x")
+		if relativeError != nil {
+			return nil, fmt.Errorf("package %s's directory: %w", listed.ImportPath, relativeError)
+		}
+		directory := path.Dir(relative)
+		if !inside || seen[directory] {
+			continue
+		}
+		seen[directory] = true
+		files = append(files, owned[directory]...)
+	}
+	return files, nil
+}
+
 // declaredReads are the tracked paths a package's tests read outside their closure, and the tracked paths they read by
 // name alone. The reads are the package's own files, every path a reads line of an executors.txt names for it (a glob's
 // matches, a list's own path and each path the list names, a generated list's bound), the base's lines first and then
@@ -390,13 +420,17 @@ func (keyer *Keyer) listedPaths(list string) ([]string, error) {
 // nameOnly is a named path's value in a unit's reads: the path is held by its name, not its content.
 const nameOnly = "name"
 
-// readsOf is the hash of a package directory's reads: its declared reads and each declared compiler's closure files
-// (compilerFiles), unioned and sorted, each read by its value or, for a submodule, by its pinned commit, and each path
-// a `paths` line names by its name alone, all in path order.
-func (keyer *Keyer) readsOf(directory string, compilerFiles []string) (string, error) {
+// readSet is the paths a package directory's key reads: the files it reads by content, sorted, and the paths it holds
+// by name alone, sorted. They are its declared reads, each declared compiler's closure files (compilerFiles) and the
+// files beside each package of its own closure (closureFiles), each file once.
+func (keyer *Keyer) readSet(
+	directory string,
+	compilerFiles []string,
+	closureFiles []string,
+) ([]string, []string, error) {
 	declared, names, declaredError := keyer.declaredReads(directory)
 	if declaredError != nil {
-		return "", declaredError
+		return nil, nil, declaredError
 	}
 	read := map[string]bool{}
 	for _, file := range declared {
@@ -405,8 +439,26 @@ func (keyer *Keyer) readsOf(directory string, compilerFiles []string) (string, e
 	for _, file := range compilerFiles {
 		read[file] = true
 	}
-	pairs := make([][2]string, 0, len(read)+len(names))
-	for _, file := range slices.Sorted(maps.Keys(read)) {
+	for _, file := range closureFiles {
+		read[file] = true
+	}
+	return slices.Sorted(maps.Keys(read)), names, nil
+}
+
+// readsOf is the hash of a package directory's reads (readSet), as readsHash makes it.
+func (keyer *Keyer) readsOf(directory string, compilerFiles []string, closureFiles []string) (string, error) {
+	files, names, readSetError := keyer.readSet(directory, compilerFiles, closureFiles)
+	if readSetError != nil {
+		return "", readSetError
+	}
+	return keyer.readsHash(files, names)
+}
+
+// readsHash is the hash of a read set's files and names, each file read by its value or, for a submodule, by its pinned
+// commit, and each name by its name alone, all in path order.
+func (keyer *Keyer) readsHash(files []string, names []string) (string, error) {
+	pairs := make([][2]string, 0, len(files)+len(names))
+	for _, file := range files {
 		if commit, isGitlink := keyer.tree.Gitlinks()[file]; isGitlink {
 			pairs = append(pairs, [2]string{file, "gitlink " + commit})
 			continue
