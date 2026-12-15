@@ -211,8 +211,9 @@ func TestWholeSuiteMergeRunsAPackageWhoseTestRunsAProgramThatChanged(test *testi
 		merged := verdictsLaid{shared: filled.layer, layer: emptyDirectory(test)}
 		run := verifyWithVerdicts(fixture, merged, report.RunEventLand, merge, tools)
 		reuses := "Tests: verdicts: " + libraryPackage + " reuses its pass from main's fill at " + fixture.base
+		none := "Tests: verdicts: 0 of the 1 packages keyed reuse a pass from main's fill; every other package runs"
 		if run.ExitCode == 0 || strings.Contains(run.StandardOutput, reuses) ||
-			!strings.Contains(run.Said(), "the tool says") {
+			!strings.Contains(run.StandardOutput, none) || !strings.Contains(run.StandardOutput, "Tests Failed") {
 			test.Errorf("the merge exited %d, want it to fail with the library's test run and its pass not "+
 				"reused\n%s", run.ExitCode, run.Said())
 		}
