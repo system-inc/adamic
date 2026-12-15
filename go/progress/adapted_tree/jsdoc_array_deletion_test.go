@@ -4,6 +4,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"testing"
+
+	"github.com/system-inc/adamic/go/compiler/toolchain"
 )
 
 // The JSDocArray deletion must preserve LocalsContainer when TypeScript strips
@@ -17,7 +19,8 @@ func TestJsDocArrayDeletionKeepsLocalsContainer(test *testing.T) {
 	tree := filepath.Join(Product(test), "tree")
 	probe := filepath.Join(root, "adamic/language/adapt/99-correctness-tags-cache-table/deletion-test.cjs")
 	command := exec.Command("node", probe, tree)
-	command.Env = append(command.Environ(), "NODE_PATH="+modules)
+	// The probe's git reads the tree's checkpoint refs, and a tree in the runner's read-only shared cache is root's.
+	command.Env = append(append(command.Environ(), "NODE_PATH="+modules), toolchain.GitReadEnvironment(tree)...)
 	output, combinedOutputError := command.CombinedOutput()
 	if combinedOutputError != nil {
 		test.Fatalf("JSDocArray deletion probe: %v\n%s", combinedOutputError, output)
