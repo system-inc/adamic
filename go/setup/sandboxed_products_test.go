@@ -192,7 +192,8 @@ func TestSandboxedProductsSettlesInWaves(test *testing.T) {
 				}
 			}
 			// The package is go test's last argument, ./<path>/. A listing ends with go's own ok line, as go's
-			// does. The find pass gives no events, so every product test settles, as this test's waves read.
+			// does. The cache holds no product, so the settle runs no find pass, and one that ran would get no events,
+			// so every product test settles either way, as this test's waves read.
 			stand := `#!/bin/sh
 [ "$ADAMIC_BUILD_CACHE" != find ] || exit 1
 for argument; do last=$argument; done
@@ -537,8 +538,9 @@ func TestSandboxedProductsRunsAWavesPackagesTogether(test *testing.T) {
 					test.Fatal(createDirectoryError)
 				}
 			}
-			// The package is go test's last argument, ./<path>/. The find pass gives no events, so every product test
-			// settles, as this test's waves read.
+			// The package is go test's last argument, ./<path>/. Neither the cache nor the output directory holds a
+			// product, so the settle runs no find pass, and one that ran would get no events, so every product test
+			// settles either way, as this test's waves read.
 			stand := `#!/bin/sh
 [ "$ADAMIC_BUILD_CACHE" != find ] || exit 1
 for argument; do last=$argument; done
