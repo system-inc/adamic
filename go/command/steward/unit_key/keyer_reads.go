@@ -420,14 +420,17 @@ func (keyer *Keyer) listedPaths(list string) ([]string, error) {
 // nameOnly is a named path's value in a unit's reads: the path is held by its name, not its content.
 const nameOnly = "name"
 
-// readsOf is the hash of a package directory's reads: its declared reads, each declared compiler's closure files
-// (compilerFiles) and the files beside each package of its own closure (closureFiles), unioned and sorted, each read by
-// its value or, for a submodule, by its pinned commit, and each path a `paths` line names by its name alone, all in
-// path order.
-func (keyer *Keyer) readsOf(directory string, compilerFiles []string, closureFiles []string) (string, error) {
+// readSet is the paths a package directory's key reads: the files it reads by content, sorted, and the paths it holds
+// by name alone, sorted. They are its declared reads, each declared compiler's closure files (compilerFiles) and the
+// files beside each package of its own closure (closureFiles), each file once.
+func (keyer *Keyer) readSet(
+	directory string,
+	compilerFiles []string,
+	closureFiles []string,
+) ([]string, []string, error) {
 	declared, names, declaredError := keyer.declaredReads(directory)
 	if declaredError != nil {
-		return "", declaredError
+		return nil, nil, declaredError
 	}
 	read := map[string]bool{}
 	for _, file := range declared {
@@ -439,8 +442,23 @@ func (keyer *Keyer) readsOf(directory string, compilerFiles []string, closureFil
 	for _, file := range closureFiles {
 		read[file] = true
 	}
-	pairs := make([][2]string, 0, len(read)+len(names))
-	for _, file := range slices.Sorted(maps.Keys(read)) {
+	return slices.Sorted(maps.Keys(read)), names, nil
+}
+
+// readsOf is the hash of a package directory's reads (readSet), as readsHash makes it.
+func (keyer *Keyer) readsOf(directory string, compilerFiles []string, closureFiles []string) (string, error) {
+	files, names, readSetError := keyer.readSet(directory, compilerFiles, closureFiles)
+	if readSetError != nil {
+		return "", readSetError
+	}
+	return keyer.readsHash(files, names)
+}
+
+// readsHash is the hash of a read set's files and names, each file read by its value or, for a submodule, by its pinned
+// commit, and each name by its name alone, all in path order.
+func (keyer *Keyer) readsHash(files []string, names []string) (string, error) {
+	pairs := make([][2]string, 0, len(files)+len(names))
+	for _, file := range files {
 		if commit, isGitlink := keyer.tree.Gitlinks()[file]; isGitlink {
 			pairs = append(pairs, [2]string{file, "gitlink " + commit})
 			continue
