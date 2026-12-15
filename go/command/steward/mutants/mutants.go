@@ -58,15 +58,16 @@ const lastLinesKept = 8
 // proves nothing.
 //
 // Each row in machine form gets a checkout of its own, a worktree of the candidate in a scratch directory, with each
-// submodule linked to the checkout's when the checkout holds it at the pin the candidate names. There the row's patch
-// is applied with git apply, and its Run command runs in bash, with the gate's variables. The mutant holds when the
-// run exits other than 0 and says its test's own failure: Go's `--- FAIL: <test> (` or unittest's
+// submodule at the pin the candidate names: linked to the checkout's own, its repository or the files laid with none,
+// when that is at the pin, and otherwise checked out from the history's modules (gate.Worktree.LaySubmodules). There
+// the row's patch is applied with git apply, and its Run command runs in bash, with the gate's variables. The mutant
+// holds when the run exits other than 0 and says its test's own failure: Go's `--- FAIL: <test> (` or unittest's
 // `FAIL: <test> (`. A patch that doesn't apply, a run that passes, and a run that fails some other way are each a red
 // at the row's line. The checkout is removed before the next row, so no row sees another's patch.
 //
-// A change that adds or edits no declaration ends Skipped. A checkout that doesn't hold the candidate's submodules at
-// their pins, a bash this box can't run, and a run a signal stopped are NotNow, since a box that has them can judge
-// it. A change that can't be read, or a scratch that can't be made, is a refusal.
+// A change that adds or edits no declaration ends Skipped. A submodule pin no place this box holds, a bash this box
+// can't run, and a run a signal stopped are NotNow, since a box that has them can judge it. A change that can't be
+// read, or a scratch that can't be made, is a refusal.
 func Mutants(stepContext *steward.Context) error {
 	change, changeError := gate.ReadChange(stepContext)
 	if changeError != nil {
@@ -223,23 +224,16 @@ func runRows(stepContext *steward.Context, change gate.Change, rows []row) ([]re
 	if len(rows) == 0 {
 		return nil, nil
 	}
-	gitlinks, gitlinksError := gate.GitlinksAt(change.Git(), change.Candidate)
-	if gitlinksError != nil {
-		return nil, steward.Refuse(fmt.Sprintf("the submodules %s pins can't be read: %v", change.Candidate,
-			gitlinksError))
-	}
-	// Each row's checkout is made from git at the candidate, and links the submodules of the tree the step judges
-	// (gate.JudgedRoot): the checkout's on the line's runs, and the candidate's work tree on a run built from the base
-	// with a candidate named, read while it holds the candidate's commit alone (gate.TreeUnmoved).
+	// Each row's checkout is made from git at the candidate, and lays its submodules from the tree the step judges
+	// (gate.JudgedRoot) or the history's modules (Worktree.LaySubmodules): the checkout's tree on the line's runs, and
+	// the candidate's work tree on a run built from the base with a candidate named, read while it holds the
+	// candidate's commit alone (gate.TreeUnmoved).
 	root, rootError := gate.JudgedRoot(stepContext)
 	if rootError != nil {
 		return nil, rootError
 	}
 	if movedError := gate.TreeUnmoved(stepContext); movedError != nil {
 		return nil, movedError
-	}
-	if holdsError := gate.CheckoutHolds(root, gitlinks); holdsError != nil {
-		return nil, holdsError
 	}
 	scratch, scratchError := os.MkdirTemp("", "steward-mutants-")
 	if scratchError != nil {
@@ -248,7 +242,7 @@ func runRows(stepContext *steward.Context, change gate.Change, rows []row) ([]re
 	defer removeScratch(stepContext, scratch)
 	var reds []report.Finding
 	for _, each := range rows {
-		red, rowError := runRow(stepContext, change, root, filepath.Join(scratch, treeName), gitlinks, each)
+		red, rowError := runRow(stepContext, change, root, filepath.Join(scratch, treeName), each)
 		if rowError != nil {
 			return reds, rowError
 		}
@@ -259,22 +253,26 @@ func runRows(stepContext *steward.Context, change gate.Change, rows []row) ([]re
 	return reds, nil
 }
 
-// runRow runs one row in a checkout of its own at directory, its submodules linked from the tree at root, removed
-// again before it answers, and answers its red, nil when the mutant holds. A row whose run left the tree at root
-// moved, through the links into its submodules, fails the step (gate.TreeUnmoved).
+// runRow runs one row in a checkout of its own at directory, its submodules laid from the tree at root or the
+// history's modules (gate.Worktree.LaySubmodules), removed again before it answers, and answers its red, nil when the
+// mutant holds. A submodule pin no place holds ends the step NotNow before the row runs. A row whose run left the tree
+// at root moved, through the links into its submodules, fails the step (gate.TreeUnmoved).
 func runRow(
 	stepContext *steward.Context,
 	change gate.Change,
 	root string,
 	directory string,
-	gitlinks map[string]string,
 	each row,
 ) (*report.Finding, error) {
-	tree, addError := gate.AddWorktree(change, change.Candidate, directory, gate.SubmoduleLinks(root, gitlinks))
-	defer removeTree(stepContext, tree)
+	tree, addError := gate.AddWorktree(change, change.Candidate, directory, nil)
+	// A closure, so the removal reads the links LaySubmodules adds after this line.
+	defer func() { removeTree(stepContext, tree) }()
 	if addError != nil {
 		return nil, steward.Refuse(fmt.Sprintf("no checkout of %s for %s: %v", change.Candidate, each.name(),
 			addError))
+	}
+	if layError := tree.LaySubmodules(change, root); layError != nil {
+		return nil, layError
 	}
 	red := report.Finding{File: new(each.file), Line: new(each.line)}
 	_, applyError := renames.CommandGit(tree.Directory, toolchain.GitEnvironment())(nil, "apply", each.patch)

@@ -377,8 +377,9 @@ func TestMutantsSkipsAChangeThatGivesItNoWork(test *testing.T) {
 
 // A mutant's checkout links each submodule to the checkout's, and removing it takes the link and the worktree away
 // and leaves the checkout's submodule whole. A checkout holding a submodule at another commit than the candidate
-// pins, or holding none, ends the run NotNow, exit 75, before any mutant runs. Mutants: the link left out, and the
-// checkout's submodule isn't read through the tree; the pin unchecked, and the step runs a tool.
+// pins, or holding none, with no history's modules to check the pin out from, ends the run NotNow, exit 75, before any
+// mutant runs, naming each place it looked. Mutants: the link left out, and the checkout's submodule isn't read through
+// the tree; the pin unchecked, and the step runs a tool.
 func TestMutantsLinksTheCheckoutsSubmodulesAtTheCandidatesPins(test *testing.T) {
 	test.Parallel()
 	inner := gate_fixture.NewRepository(test)
@@ -395,13 +396,13 @@ func TestMutantsLinksTheCheckoutsSubmodulesAtTheCandidatesPins(test *testing.T) 
 		test.Fatalf("the candidate's submodules read %v (%v), want libraries/inner at %s", gitlinks, gitlinksError,
 			innerHead)
 	}
-	if holdsError := gate.CheckoutHolds(made.Root, gitlinks); holdsError != nil {
-		test.Fatalf("the checkout holding libraries/inner at its pin reads %v, want it held", holdsError)
-	}
 	directory := filepath.Join(test.TempDir(), treeName)
-	tree, addError := gate.AddWorktree(change, change.Candidate, directory, gate.SubmoduleLinks(made.Root, gitlinks))
+	tree, addError := gate.AddWorktree(change, change.Candidate, directory, nil)
 	if addError != nil {
 		test.Fatal(addError)
+	}
+	if layError := tree.LaySubmodules(change, made.Root); layError != nil {
+		test.Fatalf("the checkout holding libraries/inner at its pin wasn't linked: %v", layError)
 	}
 	if read, readError := os.ReadFile(filepath.Join(directory, "libraries", "inner", "inner.txt")); readError != nil ||
 		string(read) != "inside\n" {
@@ -431,8 +432,10 @@ func TestMutantsLinksTheCheckoutsSubmodulesAtTheCandidatesPins(test *testing.T) 
 			"\n%s", run.ExitCode, got, run.Said())
 	}
 	for _, words := range []string{
-		"not now, said Mutants: the checkout holds libraries/inner at",
-		"the candidate pins it at " + innerHead,
+		"not now, said Mutants: " + candidate + " pins libraries/inner at " + innerHead,
+		// The run says each place relative to the checkout, as the library writes a path under a root it knows.
+		"looked in libraries/inner (a repository of its own at ",
+		filepath.Join(".git", "modules", "libraries", "inner") + " (absent)",
 	} {
 		if !strings.Contains(run.Said(), words) {
 			test.Errorf("the run doesn't say %q\n%s", words, run.Said())
@@ -450,7 +453,7 @@ func TestMutantsLinksTheCheckoutsSubmodulesAtTheCandidatesPins(test *testing.T) 
 		declarationPath: declaration(mutantRow("A", caughtPath, "TestStandinDouble", runDouble)),
 	})
 	run = verifyMutants(bare, bareBase, bareCandidate, noTools(test))
-	if run.ExitCode != 75 || !strings.Contains(run.Said(), "the checkout holds no repository at libraries/inner") {
+	if run.ExitCode != 75 || !strings.Contains(run.Said(), "looked in libraries/inner (nothing laid)") {
 		test.Errorf("over a checkout with no submodule, verify exited %d, want 75 saying it holds none\n%s",
 			run.ExitCode, run.Said())
 	}
