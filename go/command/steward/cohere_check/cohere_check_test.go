@@ -24,13 +24,16 @@ import (
 const fakeCohereModule = "module example.invalid/fakecohere\n\ngo 1.22\n"
 
 // fakeCohereProgram is the fake's command/cohere/main.go: it refuses to run with `GOFLAGS` or `GOWORK` set, as the
-// real one's Go loading breaks under the image's `-mod=vendor`, and otherwise prints its records.
+// real one's Go loading breaks under the image's `-mod=vendor`, and otherwise keeps a cache as the real one does, in
+// `--cache-directory`'s absolute folder or, given none, at .cache/cohere in the tree it runs in, and prints its
+// records.
 const fakeCohereProgram = `package main
 
 import (
 	_ "embed"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 )
 
@@ -47,6 +50,24 @@ func main() {
 	root, rootError := os.Getwd()
 	if rootError != nil {
 		fmt.Fprintln(os.Stderr, rootError)
+		os.Exit(3)
+	}
+	cache := filepath.Join(root, ".cache", "cohere")
+	for index, argument := range os.Args {
+		if argument == "--cache-directory" && index+1 < len(os.Args) {
+			cache = os.Args[index+1]
+		}
+	}
+	if !filepath.IsAbs(cache) {
+		fmt.Fprintf(os.Stderr, "fake cohere: --cache-directory is %q, a relative path\n", cache)
+		os.Exit(2)
+	}
+	if makeError := os.MkdirAll(filepath.Join(cache, "table"), 0o755); makeError != nil {
+		fmt.Fprintln(os.Stderr, makeError)
+		os.Exit(3)
+	}
+	if writeError := os.WriteFile(filepath.Join(cache, "table", "entry"), []byte("kept\n"), 0o644); writeError != nil {
+		fmt.Fprintln(os.Stderr, writeError)
 		os.Exit(3)
 	}
 	fmt.Print(strings.ReplaceAll(records, "ROOT", root))
@@ -92,12 +113,15 @@ const gapSummaries = `{"kind":"ignorePatterns","ignorePatterns":[]}` + "\n" +
 // something and ends Passed, as verify's other steps do.
 var passes = steward.Step{Name: "Passes", Phase: report.PhaseCheck, Run: func(*steward.Context) error { return nil }}
 
-// cohereCheckStep is CohereCheck as verify holds it.
+// cohereCheckStep is CohereCheck as verify holds it: in the Check phase, beside the steps that read the tree, its
+// tools writing only its own scratch.
 var cohereCheckStep = steward.Step{
-	Name:        CohereCheckName,
-	Phase:       report.PhaseTest,
-	Run:         CohereCheck,
-	Description: CohereCheckDescription,
+	Name:                 CohereCheckName,
+	Phase:                report.PhaseCheck,
+	Run:                  CohereCheck,
+	Description:          CohereCheckDescription,
+	Alongside:            true,
+	WritesOnlyItsScratch: true,
 }
 
 // verifyCohereCheck runs CohereCheck, then passes, over the change from base to candidate in made's checkout, its
@@ -454,6 +478,42 @@ func TestOnlyARootTheChangeTouchesWhoseLintNeverRanIsRed(test *testing.T) {
 				!strings.Contains(run.Findings[0].Message, example.wantSaid)) {
 				test.Errorf("%s: the findings don't say %q\n%s", example.name, example.wantSaid, run.Said())
 			}
+		}
+	})
+}
+
+// readsBeside is a step that reads the tree beside CohereCheck, as Vet does in verify, so the two run as one group.
+var readsBeside = steward.Step{
+	Name:      "ReadsBeside",
+	Phase:     report.PhaseCheck,
+	Run:       func(*steward.Context) error { return nil },
+	Alongside: true,
+}
+
+// CohereCheck runs beside a step that reads the same tree and leaves that tree as it found it: cohere keeps its caches
+// in the step's scratch (CacheDirectoryFlag), which the step removes, so nothing lands in the tree, ignored files
+// included. The recorded run holds the folder cohere is handed, under the step's scratch beside the cohere it built;
+// the real run's fake keeps a cache wherever it is told, at .cache/cohere in the tree when told nowhere. Mutant: the
+// flag dropped, and the recorded run asks for another run than the one recorded while the real one leaves .cache in
+// the tree.
+func TestCohereCheckRunsBesideAReaderAndLeavesTheTreeAsItFoundIt(test *testing.T) {
+	test.Parallel()
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		made, base, candidate := changeTouchingThing(test, elsewhere+"\n"+gapSummaries)
+		variables := gate_fixture.GoVariables("GOFLAGS=-mod=nonsense", "GOWORK="+filepath.Join(test.TempDir(),
+			"missing.work"))
+		variables[steward.VariableBase] = base
+		variables[steward.VariableCandidate] = candidate
+		run := made.VerifyGiven([]steward.Step{cohereCheckStep, readsBeside, passes}, variables,
+			gate_fixture.Given{Tools: tools})
+		if run.ExitCode != 0 || len(run.Findings) != 0 || len(run.Failures) != 0 {
+			test.Fatalf("verify exited %d with findings or failures, want 0 and none\n%s", run.ExitCode, run.Said())
+		}
+		if got := endedOf(run, CohereCheckName); got != CohereCheckName+" Passed" {
+			test.Errorf("the step ended %q, want it Passed\n%s", got, run.Said())
+		}
+		if status := made.Git("status", "--porcelain", "--ignored", "--untracked-files=all"); status != "" {
+			test.Errorf("the tree holds what it didn't before CohereCheck ran:\n%s\n%s", status, run.Said())
 		}
 	})
 }
