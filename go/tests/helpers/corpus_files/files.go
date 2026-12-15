@@ -17,7 +17,7 @@ import (
 	"github.com/system-inc/adamic/go/tests/helpers/tracked"
 )
 
-const CohereCommit = "bb55df2802d5b740bc405c86dd2f09717871a2b7"
+const CohereCommit = "64f353d9bcd840abbba0a07ac26dd4d1c77d1d58"
 const TypeScriptCommit = "050880ce59e30b356b686bd3144efe24f875ebc8"
 const TypeScriptGoCommit = "4c947079567871c49398ee901979f411e59f1ab6"
 const PrettierCommit = "cb4b33fba24a8428d00e54be85fc886288a374ea"
