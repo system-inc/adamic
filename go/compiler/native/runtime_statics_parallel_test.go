@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	goruntime "runtime"
 	"strings"
 	"syscall"
@@ -46,7 +47,7 @@ func runRuntimeStaticsParallel(test *testing.T, unit int) {
 		test.Run(fixture, func(test *testing.T) {
 			test.Parallel()
 			binary := staticsRaceFixture(test, root, library, fixture)
-			staticsRaceRun(test, binary, false)
+			staticsRaceRun(test, binary, "")
 		})
 	}
 }
@@ -145,22 +146,22 @@ func runRuntimeStaticsProtectionMutant(test *testing.T, unit int) {
 			}
 			if mutant.name == "shape_types_registry" {
 				for _, unsafe := range []bool{false, true} {
-					name, changed := "guarded", mutant.old
+					name, changed, mutated := "guarded", mutant.old, ""
 					if unsafe {
-						name, changed = "mutant", mutant.changed
+						name, changed, mutated = "mutant", mutant.changed, mutant.file
 					}
 					test.Run(name, func(test *testing.T) {
 						test.Parallel()
 						library, root := staticsRaceLibrary(test, mutant.file, mutant.old, changed)
 						binary := staticsRaceFixture(test, root, library, "shape_types_contended")
-						staticsRaceRun(test, binary, unsafe)
+						staticsRaceRun(test, binary, mutated)
 					})
 				}
 				return
 			}
 			library, root := staticsRaceLibrary(test, mutant.file, mutant.old, mutant.changed)
 			binary := staticsRaceFixture(test, root, library, mutant.fixture)
-			staticsRaceRun(test, binary, true)
+			staticsRaceRun(test, binary, mutant.file)
 		})
 	}
 }
@@ -606,10 +607,31 @@ func staticsRaceFixture(test *testing.T, root, library, fixture string) string {
 	return binary
 }
 
-func staticsRaceRun(test *testing.T, binary string, mutant bool) {
+// staticsMutantDeadlySignal reads whether ThreadSanitizer stopped a mutant's run on a deadly signal
+// raised inside the mutated runtime file. Taking out a lock lets the racing threads corrupt what it
+// guarded, so a thread can fault on that corruption before ThreadSanitizer reports the race (weak.c's
+// table, a null entry read in find). That fault is the plant caught. A fault anywhere else, a fault
+// with no ThreadSanitizer summary, or one whose location went unsymbolized is not.
+func staticsMutantDeadlySignal(output, mutated string) bool {
+	location := regexp.MustCompile(`(^|[\s/])` + regexp.QuoteMeta(mutated) + `:\d+`)
+	for _, line := range strings.Split(output, "\n") {
+		for _, kind := range []string{"SEGV", "BUS", "FPE", "ILL"} {
+			summary, found := strings.CutPrefix(line, "SUMMARY: ThreadSanitizer: "+kind+" ")
+			if found && location.MatchString(summary) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// staticsRaceRun runs a statics fixture three times. With mutated empty, each run must be clean.
+// With mutated naming the runtime file a mutant changed, each run must be caught: a data race
+// reported, or a deadly signal inside that file (staticsMutantDeadlySignal).
+func staticsRaceRun(test *testing.T, binary, mutated string) {
 	test.Helper()
-	// Repeat both positive and negative observations. A crash, timeout or compiler
-	// error is never accepted as evidence of catching a race mutant.
+	// Repeat both positive and negative observations. A timeout or compiler error is never accepted
+	// as evidence of catching a race mutant, and neither is a crash outside the mutated file.
 	for attempt := 0; attempt < 3; attempt++ {
 		command := exec.CommandContext(test.Context(), binary)
 		var env []string
@@ -634,8 +656,8 @@ func staticsRaceRun(test *testing.T, binary string, mutant bool) {
 		// A run the teardown killed is a hang, and never reads as a caught race or a clean run.
 		timedOut := teardownContext.Err() != nil
 		race := strings.Contains(output, "WARNING: ThreadSanitizer: data race")
-		if mutant {
-			if captureError == nil || timedOut || !race {
+		if mutated != "" {
+			if captureError == nil || timedOut || !(race || staticsMutantDeadlySignal(output, mutated)) {
 				test.Fatalf("race mutant was not caught (attempt %d): %v\n%s", attempt+1, captureError, output)
 			}
 			for _, line := range strings.Split(output, "\n") {
