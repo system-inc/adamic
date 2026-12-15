@@ -19,9 +19,10 @@ const outputLinesKept = 30
 // suiteEvents reads what one `go test -json` writes on standard output, a line at a time: how many tests passed,
 // failed and skipped, a subtest and the test holding it each one, each failure with the last lines it said, in the
 // order go ended them, and every event for the skip census (census.go). A test that failed because a subtest did is no
-// failure of its own, since the subtest names it, and a package that failed with no test failing failed outside them.
-// Only a running test's lines are held, so the whole suite's output never is. RunTool answers only once the go test's
-// output has ended, so the events are read only after every write to them is done, and hold no lock.
+// failure of its own, since the subtest names it, and a package that failed with no test failing failed outside them,
+// with the last lines it said under any of its tests. Only a running test's and a running package's lines are held,
+// so the whole suite's output never is. RunTool answers only once the go test's output has ended, so the events are
+// read only after every write to them is done, and hold no lock.
 type suiteEvents struct {
 	// pending is the start of a line not yet ended.
 	pending []byte
@@ -37,6 +38,11 @@ type suiteEvents struct {
 	censusFailing  map[string]bool
 	// running are the last lines each test still running said, by package and test, a package's own under no test.
 	running map[testKey][]string
+	// packageLines are the last lines each package still running said, its build's, its own and every one of its
+	// tests', in the order go wrote them: what a package that fails outside any test said last. A test binary's
+	// crash, a panic outside a test's goroutine, an exit, a signal, is said under the test go last named, which then
+	// never ends, so the package's own lines hold only go test's `FAIL` line.
+	packageLines map[string][]string
 	// failedBelow are the tests one of whose subtests failed, and failingPackages the packages one of whose tests did.
 	failedBelow     map[testKey]bool
 	failingPackages map[string]bool
@@ -85,6 +91,7 @@ func (events *suiteEvents) readLine(line []byte) {
 		events.failedBelow = map[testKey]bool{}
 		events.failingPackages = map[string]bool{}
 		events.passedPackages = map[string]string{}
+		events.packageLines = map[string][]string{}
 	}
 	events.census.Read(skip_census.Event{
 		Action:  event.Action,
@@ -95,19 +102,25 @@ func (events *suiteEvents) readLine(line []byte) {
 	key := testKey{packagePath: event.Package, test: event.Test}
 	switch event.Action {
 	case "output":
-		events.running[key] = keptLines(events.running[key], strings.TrimRight(event.Output, "\n"))
+		output := strings.TrimRight(event.Output, "\n")
+		events.running[key] = keptLines(events.running[key], output)
+		events.packageLines[event.Package] = keptLines(events.packageLines[event.Package], output)
 	case "build-output":
 		// A build's output names the package it builds as `<import path> [<import path>.test]`, and go's fail for
 		// that package follows it.
 		built, _, _ := strings.Cut(event.ImportPath, " ")
-		events.running[testKey{packagePath: built}] = keptLines(events.running[testKey{packagePath: built}],
-			strings.TrimRight(event.Output, "\n"))
+		output := strings.TrimRight(event.Output, "\n")
+		events.running[testKey{packagePath: built}] = keptLines(events.running[testKey{packagePath: built}], output)
+		events.packageLines[built] = keptLines(events.packageLines[built], output)
 	case "pass", "skip":
 		events.count(event.Action, key)
 		if event.Action == "pass" && event.Test == "" {
 			events.passedPackages[event.Package] = passLineOf(events.running[key])
 		}
 		delete(events.running, key)
+		if event.Test == "" {
+			delete(events.packageLines, event.Package)
+		}
 	case "fail":
 		events.count(event.Action, key)
 		events.fail(key)
@@ -136,13 +149,16 @@ func (events *suiteEvents) count(action string, key testKey) {
 }
 
 // fail records a test's or a package's fail: a failure of its own when nothing below it failed, and its parent, or
-// its package, marked as holding one that did.
+// its package, marked as holding one that did. A package's failure holds the last lines it said under any test
+// (packageLines), since what it failed of may be said under a test that never ended.
 func (events *suiteEvents) fail(key testKey) {
 	lines := events.running[key]
 	delete(events.running, key)
 	if key.test == "" {
+		packageLines := events.packageLines[key.packagePath]
+		delete(events.packageLines, key.packagePath)
 		if !events.failingPackages[key.packagePath] {
-			events.failures = append(events.failures, testFailure{testKey: key, lines: lines})
+			events.failures = append(events.failures, testFailure{testKey: key, lines: packageLines})
 		}
 		return
 	}

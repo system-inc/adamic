@@ -501,6 +501,70 @@ func TestWholeSuiteNamesEachTestThatFailed(test *testing.T) {
 	})
 }
 
+// failingOutsideTests are packages that each fail outside any test, by their files: one whose TestMain panics before
+// any test runs, one whose test file declares a function with no body, which go vet passes and the test's build
+// refuses, and one whose test starts a goroutine that panics while the test waits, so go says the panic under that
+// test, which never ends. Each says words of its own, the ones its finding must carry.
+var failingOutsideTests = map[string]string{
+	"starts/starts.go": "package starts\n",
+	"starts/starts_test.go": "package starts\n\nimport \"testing\"\n\n" +
+		"func TestMain(m *testing.M) { panic(\"the fixture's TestMain panics before any test\") }\n\n" +
+		"func TestStarts(test *testing.T) {}\n",
+	"unbuilt/unbuilt.go": "package unbuilt\n",
+	"unbuilt/unbuilt_test.go": "package unbuilt\n\nimport \"testing\"\n\nfunc bodiless() int\n\n" +
+		"func TestBodiless(test *testing.T) { _ = bodiless() }\n",
+	"crashes/crashes.go": "package crashes\n",
+	"crashes/crashes_test.go": "package crashes\n\nimport \"testing\"\n\n" +
+		"func TestCrashes(test *testing.T) {\n\ttest.Log(\"the test waits on a goroutine\")\n" +
+		"\twaits := make(chan struct{})\n" +
+		"\tgo func() { panic(\"a goroutine outside the fixture's test panics\") }()\n\t<-waits\n}\n",
+}
+
+// A package that fails outside any test is a Finding carrying its own words, what it said last under any test: a
+// TestMain's panic, a test file's build error, and a panic go says under the test it interrupted, which never ends.
+// Mutant: a package's failure holding only the lines said under no test (the crash's finding carries only go test's
+// `FAIL` line).
+func TestWholeSuiteFindingsSayWhyAPackageFailedOutsideAnyTest(test *testing.T) {
+	test.Parallel()
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		fixture := newSuiteFixture(test)
+		merge := fixture.made.Commit(failingOutsideTests)
+		run := verifySuite(fixture, fixture.block, report.RunEventLand, merge, tools)
+		if run.ExitCode != 1 || endedOf(run) != TestsName+" Failed" {
+			test.Fatalf("verify exited %d with %q, want 1 and Tests Failed\n%s", run.ExitCode, endedOf(run),
+				run.Said())
+		}
+		said := map[string]string{}
+		for _, finding := range run.Findings {
+			if finding.Rule != PackageFailedRule || finding.File != nil {
+				test.Errorf("a finding is %s, want a %s about no file: %s", finding.Place(), PackageFailedRule,
+					finding.Message)
+				continue
+			}
+			failed, _, _ := strings.Cut(finding.Message, " ")
+			said[failed] = strings.Join(finding.Lines, "\n")
+		}
+		for packagePath, words := range map[string]string{
+			"standin/starts":  "panic: the fixture's TestMain panics before any test",
+			"standin/unbuilt": "missing function body",
+			"standin/crashes": "panic: a goroutine outside the fixture's test panics",
+		} {
+			lines, found := said[packagePath]
+			if !found {
+				test.Errorf("no finding names %s\n%s", packagePath, run.Said())
+				continue
+			}
+			if !strings.Contains(lines, words) {
+				test.Errorf("%s's finding carries\n%s\nwithout %q", packagePath, lines, words)
+			}
+		}
+		if len(said) != 3 {
+			test.Errorf("the findings name %d packages, want the 3 that failed outside any test\n%s", len(said),
+				run.Said())
+		}
+	})
+}
+
 // A fill judges main's tip, the base the runner names, and its suite runs over the base's tree, never the commit the
 // checkout is at, which is the runner's lay of steward's build alone. Mutant: the commit read as the checkout's
 // (Context's Candidate, the checkout's own commit with none named), which says later.
@@ -726,5 +790,37 @@ func TestWholeSuiteEventsReadEachFailureOnce(test *testing.T) {
 	}
 	if !slices.Equal(events.said, []string{"not an event at all"}) {
 		test.Errorf("the lines that weren't events are %q", events.said)
+	}
+}
+
+// A package that fails outside any test keeps the last lines it said under any of its tests, its own and its build's,
+// in the order go wrote them, since a crash is said under the test go last named, and that test never ends; a package
+// that ends holds none. Mutant: a package's failure holding only the lines said under no test (s/crashed keeps only
+// its `FAIL` line).
+func TestWholeSuiteEventsKeepWhatAPackageSaidUnderATestThatNeverEnded(test *testing.T) {
+	test.Parallel()
+	stream := strings.Join([]string{
+		`{"Action":"run","Package":"s/crashed","Test":"TestWaits"}`,
+		`{"Action":"output","Package":"s/crashed","Test":"TestWaits","Output":"=== RUN   TestWaits\n"}`,
+		`{"Action":"output","Package":"s/crashed","Test":"TestWaits","Output":"    crashed_test.go:5: waiting\n"}`,
+		`{"Action":"output","Package":"s/passed","Output":"ok  \ts/passed\t0.1s\n"}`,
+		`{"Action":"pass","Package":"s/passed"}`,
+		`{"Action":"output","Package":"s/crashed","Test":"TestWaits","Output":"panic: a goroutine panics\n"}`,
+		`{"Action":"output","Package":"s/crashed","Output":"FAIL\ts/crashed\t255.5s\n"}`,
+		`{"Action":"fail","Package":"s/crashed"}`,
+	}, "\n") + "\n"
+	events := &suiteEvents{}
+	// Ignored: suiteEvents' Write never fails.
+	_, _ = events.Write([]byte(stream))
+	events.flush()
+	if len(events.failures) != 1 || events.failures[0].place() != "s/crashed" {
+		test.Fatalf("the failures are %v, want s/crashed's alone", events.failures)
+	}
+	want := []string{"    crashed_test.go:5: waiting", "panic: a goroutine panics", "FAIL\ts/crashed\t255.5s"}
+	if !slices.Equal(events.failures[0].lines, want) {
+		test.Errorf("s/crashed kept %q, want %q", events.failures[0].lines, want)
+	}
+	if len(events.packageLines) != 0 {
+		test.Errorf("the packages that ended still hold lines: %q", events.packageLines)
 	}
 }
