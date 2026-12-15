@@ -173,8 +173,8 @@ func (worktree *Worktree) laySubmodulesOf(laid laidRepository) error {
 
 // checkoutFromStore makes target, a submodule's place in the checkout, a repository of its own checked out at pin,
 // detached, whose objects are borrowed from the git directory store's (borrowObjects), and says whether it did. When
-// it didn't, target is left as git leaves a submodule it didn't lay, an empty directory, and the answer says how store
-// was looked in, for a refusal to name: absent, lacking the pin, or holding it and failing to check it out.
+// it didn't, what was made of target is removed, and the answer says how store was looked in, for a refusal to name:
+// absent, lacking the pin, or holding it and failing to check it out.
 func checkoutFromStore(store string, pin string, target string) (bool, string) {
 	if _, statError := os.Stat(store); statError != nil {
 		return false, store + " (absent)"
@@ -183,7 +183,6 @@ func checkoutFromStore(store string, pin string, target string) (bool, string) {
 		// Ignored: target is the checkout's own place for the submodule, which the checkout's removal takes with it,
 		// and the step ends on the refusal that names how store was looked in.
 		os.RemoveAll(target)
-		os.Mkdir(target, 0o755)
 		return false, store + " (" + looked + ")"
 	}
 	if removeError := os.Remove(target); removeError != nil && !errors.Is(removeError, fs.ErrNotExist) {

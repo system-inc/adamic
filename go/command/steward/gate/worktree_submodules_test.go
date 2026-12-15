@@ -109,7 +109,8 @@ func TestLaySubmodulesLinksTheFilesLaidAtThePin(test *testing.T) {
 		test.Errorf("the worktree's libraries/inner links to %q (%v), want the checkout's laid files", target,
 			readError)
 	}
-	if read, readError := os.ReadFile(filepath.Join(place, "inner.txt")); readError != nil || string(read) != "first\n" {
+	if read, readError := os.ReadFile(filepath.Join(place, "inner.txt")); readError != nil ||
+		string(read) != "first\n" {
 		test.Errorf("the worktree's libraries/inner/inner.txt reads %q (%v), want the laid file", read, readError)
 	}
 	if removeError := worktree.Remove(); removeError != nil {
