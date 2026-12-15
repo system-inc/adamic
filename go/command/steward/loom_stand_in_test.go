@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// loomStandIn is a server on this machine's loopback standing for a Loom service, the Queue or Zach's Jobs, in a test
+// loomStandIn is a server on this machine's loopback standing for a Loom service, the Queue or Jobs, in a test
 // of submit, follow or prove: it answers each request as the test says, and keeps each request and its body, so a test
 // reads what was sent. It starts with the test and is closed when the test ends.
 type loomStandIn struct {

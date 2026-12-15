@@ -256,7 +256,7 @@ func layRevisionFrom(root, scratch, sha, name, modules string, mirrors []string)
 
 // submoduleMirrors are the directories that hold the box's mirrors, each as <name>.git: ADAMIC_ADMISSION_MIRRORS's
 // colon-separated list when it's set, else the two the lay kit lays from (contract/proof/lay.sh): the mirrors loom's
-// proof kits clone from, and Zach's feed, where a job's commit is pushed.
+// proof kits clone from, and Loom's feed, where a job's commit is pushed.
 func submoduleMirrors() []string {
 	if listed, set := os.LookupEnv("ADAMIC_ADMISSION_MIRRORS"); set {
 		return filepath.SplitList(listed)

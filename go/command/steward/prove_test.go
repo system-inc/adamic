@@ -19,7 +19,7 @@ import (
 // standInMind is the mind the stand-in token is bound to, as `LOOM_MIND` names it.
 const standInMind = "system_adamic_codebase"
 
-// standInJob is the stand-in Zach's answer to an ask it queued, as Jobs answers one.
+// standInJob is the stand-in's answer to an ask it queued, as Jobs answers one.
 const standInJob = `{"id":"J-abc1234","state":"Queued","place":{"position":3,"ahead":2}}`
 
 // standInTitle is what the tests' proof job proves.
@@ -49,12 +49,12 @@ func proveVariables(jobsAddress string) map[string]string {
 	})
 }
 
-// Prove asks Zach for a proof job at the commit, its script behind steward's fixed sealed opening, once the commit is
-// pushed, never forced, to its own branch on origin: the body exactly the keys Zach takes and no owner or machine, the
+// Prove asks Loom for a proof job at the commit, its script behind steward's fixed sealed opening, once the commit is
+// pushed, never forced, to its own branch on origin: the body exactly the keys Loom takes and no owner or machine, the
 // token in the Authorization header alone, `X-Loom-Mind` naming the mind, and the job's id and place said as its last
 // line. bash parses the script first, and no process prove starts holds any Loom variable. Mutants: the scrub dropped;
 // an owner, then a machine, written into the body; the mind's header dropped; the push skipped.
-func TestProveAsksZachForAProofJobAtTheCommitPushedToABranchOfItsOwn(test *testing.T) {
+func TestProveAsksLoomForAProofJobAtTheCommitPushedToABranchOfItsOwn(test *testing.T) {
 	test.Parallel()
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
 		made, commit := proofBranch(test, nil)
@@ -72,13 +72,13 @@ func TestProveAsksZachForAProofJobAtTheCommitPushedToABranchOfItsOwn(test *testi
 		}
 		requests, bodies := jobs.received()
 		if len(requests) != 1 {
-			test.Fatalf("Zach was sent %d requests, want 1", len(requests))
+			test.Fatalf("Loom was sent %d requests, want 1", len(requests))
 		}
 		request := requests[0]
 		if request.Method != http.MethodPost || request.URL.Path != "/jobs" || request.URL.RawQuery != "" ||
 			request.Header.Get("Authorization") != "Bearer "+standInToken ||
 			request.Header.Get("X-Loom-Mind") != standInMind {
-			test.Errorf("Zach was sent %s %s with the mind %q, want POST /jobs, the token as its bearer and %s",
+			test.Errorf("Loom was sent %s %s with the mind %q, want POST /jobs, the token as its bearer and %s",
 				request.Method, request.URL, request.Header.Get("X-Loom-Mind"), standInMind)
 		}
 		var body map[string]json.RawMessage
@@ -131,7 +131,7 @@ func TestProveAsksZachForAProofJobAtTheCommitPushedToABranchOfItsOwn(test *testi
 	})
 }
 
-// A dry run pushes nothing and asks Zach with `?dry=1`, which queues nothing, saying the row Zach would queue.
+// A dry run pushes nothing and asks Loom with `?dry=1`, which queues nothing, saying the row Loom would queue.
 // Mutant: the dry run's query dropped, so it queues.
 func TestProvesDryRunPushesNothingAndQueuesNothing(test *testing.T) {
 	test.Parallel()
@@ -148,7 +148,7 @@ func TestProvesDryRunPushesNothingAndQueuesNothing(test *testing.T) {
 				standardError.String())
 		}
 		if requests, _ := jobs.received(); len(requests) != 1 || requests[0].URL.RawQuery != "dry=1" {
-			test.Errorf("a dry run sent Zach %d requests, want one asking dry=1", len(requests))
+			test.Errorf("a dry run sent Loom %d requests, want one asking dry=1", len(requests))
 		}
 		for _, child := range children() {
 			if len(child.Arguments) > 0 && child.Arguments[0] == "push" {
@@ -187,7 +187,7 @@ func TestProveRefusesACommitThePushHookRefusesAndAScriptItDoesntTrack(test *test
 			}
 		}
 		if requests, _ := jobs.received(); len(requests) != 0 {
-			test.Errorf("a refused prove asked Zach %d times", len(requests))
+			test.Errorf("a refused prove asked Loom %d times", len(requests))
 		}
 		for _, child := range children() {
 			if len(child.Arguments) > 0 && child.Arguments[0] == "push" {
@@ -250,17 +250,17 @@ func TestProveIsRefusedInTheLineAndForWhatItCantAsk(test *testing.T) {
 		}
 	}
 	if requests, _ := jobs.received(); len(requests) != 0 {
-		test.Errorf("a refused prove asked Zach %d times", len(requests))
+		test.Errorf("a refused prove asked Loom %d times", len(requests))
 	}
 }
 
-// Zach's refusal is said in its words, and a 5xx or no answer at all as one to look before asking again, since an
+// Loom's refusal is said in its words, and a 5xx or no answer at all as one to look before asking again, since an
 // ask has no key a second could be told from the first by.
-func TestProveSaysZachsRefusalAndNoAnswerApart(test *testing.T) {
+func TestProveSaysLoomsRefusalAndNoAnswerApart(test *testing.T) {
 	test.Parallel()
 	refusing := newLoomStandIn(test, http.StatusForbidden, `{"error":"a Line rung isn't this mind's to ask"}`)
 	failing := newLoomStandIn(test, http.StatusBadGateway, `{"error":"down"}`)
-	// silent is a Zach that takes the connection and closes it without a word. It stays open for the test's life
+	// silent stands for Jobs taking the connection and closing it without a word. It stays open for the test's life
 	// rather than being closed for its address, since a closed address is free for a parallel test's stand-in to
 	// take, which would answer the ask that was meant to get none.
 	silent := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
@@ -282,9 +282,9 @@ func TestProveSaysZachsRefusalAndNoAnswerApart(test *testing.T) {
 		address string
 		says    string
 	}{
-		{address: refusing.address(), says: "Zach refused the job, HTTP 403: a Line rung isn't this mind's to ask"},
-		{address: failing.address(), says: "Zach gave no answer; look before asking again: HTTP 502"},
-		{address: silent.URL, says: "Zach gave no answer; look before asking again: "},
+		{address: refusing.address(), says: "Loom refused the job, HTTP 403: a Line rung isn't this mind's to ask"},
+		{address: failing.address(), says: "Loom gave no answer; look before asking again: HTTP 502"},
+		{address: silent.URL, says: "Loom gave no answer; look before asking again: "},
 	} {
 		said, problem := askJobs(context.Background(), example.address+"/jobs", standInToken, standInMind,
 			jobAsk{Kind: "proof"}, false)

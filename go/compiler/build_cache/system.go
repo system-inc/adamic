@@ -128,11 +128,11 @@ var loaderArchitecture = runtime.GOARCH
 // in the loader's directories, or run different Windows GPU drivers, value it the same (#6eexfyv, measured Oct 12:
 // Cloud's cache maps about 120 more libraries, `QEMU`'s, and Server's maps libnvidia-ngx). An entry for another
 // architecture is one this loader never takes: an arm64 Mac guest's ldconfig flags its own aarch64 libraries 0xa03,
-// and an amd64 build there sees none of them (#q4z4cmj, Oct 17: every one of Marin's and Zach's guests' 456 and 439
-// entries). It reads glibc's format, a header "glibc-ld.so.cache1.1" (48 bytes) and 24-byte entries whose string
-// offsets are from the file's start; a cache in another format, one that doesn't read, or one for an architecture
-// loaderFlags doesn't know, is false, and systemValue then calls it unreadable, with its reason and its content's hash,
-// never a value a cache that reads could have.
+// and an amd64 build there sees none of them (#q4z4cmj, Oct 17: every one of the 456 and 439 entries in Marin's
+// guests and the Loom server's). It reads glibc's format, a header "glibc-ld.so.cache1.1" (48 bytes) and 24-byte
+// entries whose string offsets are from the file's start; a cache in another format, one that doesn't read, or one
+// for an architecture loaderFlags doesn't know, is false, and systemValue then calls it unreadable, with its reason
+// and its content's hash, never a value a cache that reads could have.
 func ldCacheValue(content []byte) (string, bool) {
 	return ldCacheValueAs(content, loaderArchitecture)
 }
