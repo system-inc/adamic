@@ -19,7 +19,7 @@ import (
 	"github.com/system-inc/adamic/go/command/steward/records"
 )
 
-// proveCommand asks Loom's Jobs on Zach for a proof job at a commit, as a mind proves a change without ahra (Adamic
+// proveCommand asks Loom's Jobs for a proof job at a commit, as a mind proves a change without ahra (Adamic
 // Loom's ruling on #kedzkx5): the job runs a script the commit tracks, behind steward's fixed sealed opening
 // (proveOpening), so every line it runs is in the commit. The commit goes to GitHub first, pushed, never forced, to a
 // branch of its own, proof/<task>-<its first 12 digits>, since the node road fetches a job's commit from GitHub alone;
@@ -56,19 +56,19 @@ var (
 	mindPattern      = regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}$`)
 )
 
-// The bounds of a job's title, as Zach takes one (ahra's LoomJobTitle).
+// The bounds of a job's title, as Loom takes one (ahra's LoomJobTitle).
 const (
 	jobTitleFewestCharacters = 3
 	jobTitleMostCharacters   = 120
 )
 
-// zachUnanswered is what prove says when Zach gives no answer: an ask has no key Zach could tell a second from the
+// loomUnanswered is what prove says when Loom gives no answer: an ask has no key Loom could tell a second from the
 // first by, so the job may be queued all the same.
-const zachUnanswered = "Zach gave no answer; look before asking again"
+const loomUnanswered = "Loom gave no answer; look before asking again"
 
-// runProve is the prove command. It answers 0 once Zach queued the job, or took a dry run's ask; refusedExitCode for
+// runProve is the prove command. It answers 0 once Loom queued the job, or took a dry run's ask; refusedExitCode for
 // a command line, a place or a commit it won't ask from, before anything is pushed or asked; and 1 when a push fails,
-// or Zach refuses the job or gives no answer.
+// or Loom refuses the job or gives no answer.
 func runProve(arguments []string, environment steward.Environment) int {
 	say := func(code int, problem string) int {
 		refused := ""
@@ -313,9 +313,9 @@ func originBranch(git func(input string, arguments ...string) (string, error), b
 	return "", nil
 }
 
-// askJobs posts ask to Jobs at endpoint as mind, with the token as the bearer, and answers the line said of Zach's
-// answer, the job's id and place once queued or a dry run's row, or else what went wrong: Zach's refusal in its
-// words, or, for a 5xx or no answer at all, zachUnanswered, since the job may be queued all the same.
+// askJobs posts ask to Jobs at endpoint as mind, with the token as the bearer, and answers the line said of Loom's
+// answer, the job's id and place once queued or a dry run's row, or else what went wrong: Loom's refusal in its
+// words, or, for a 5xx or no answer at all, loomUnanswered, since the job may be queued all the same.
 func askJobs(
 	cancel context.Context,
 	endpoint string,
@@ -339,18 +339,18 @@ func askJobs(
 	status, _, read, askError := askLoom(cancel, http.MethodPost, address, token, mind, body)
 	switch {
 	case askError != nil:
-		return "", zachUnanswered + ": " + askError.Error()
+		return "", loomUnanswered + ": " + askError.Error()
 	case status >= http.StatusInternalServerError:
-		return "", fmt.Sprintf("%s: HTTP %d", zachUnanswered, status)
+		return "", fmt.Sprintf("%s: HTTP %d", loomUnanswered, status)
 	case isDryRun && status == http.StatusOK:
-		return "a dry run, so nothing is queued: Zach would queue " + strings.Join(strings.Fields(string(read)), " "),
+		return "a dry run, so nothing is queued: Loom would queue " + strings.Join(strings.Fields(string(read)), " "),
 			""
 	case status != http.StatusAccepted:
-		return "", fmt.Sprintf("Zach refused the job, HTTP %d: %s", status, queueSaid(read))
+		return "", fmt.Sprintf("Loom refused the job, HTTP %d: %s", status, queueSaid(read))
 	}
 	var answer jobAnswer
 	if decodeError := json.Unmarshal(read, &answer); decodeError != nil || answer.Identifier == "" {
-		return "", "Zach took the job, HTTP 202, and its answer names none: look before asking again"
+		return "", "Loom took the job, HTTP 202, and its answer names none: look before asking again"
 	}
 	if answer.Place == nil {
 		return answer.Identifier + " " + strings.ToLower(answer.State), ""

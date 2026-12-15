@@ -36,7 +36,7 @@ const (
 	queueAddressVariable = "LOOM_QUEUE_URL"
 )
 
-// The two further variables prove reads beside the token (prove.go): the address of Loom's Jobs on Zach, and the mind
+// The two further variables prove reads beside the token (prove.go): the address of Loom's Jobs, and the mind
 // the token is bound to, which Jobs reads from the ask's `X-Loom-Mind` header. Neither reaches any process steward
 // starts either.
 const (

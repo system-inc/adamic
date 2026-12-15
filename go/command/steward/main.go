@@ -43,7 +43,7 @@
 //		the darwin vet, offline
 //
 // and a mind's own commands with Loom: submit, which lands its branch as one commit on main's tip (submit.go);
-// follow, which reads where a change stands and its newest run (follow.go); and prove, which asks Zach for a proof
+// follow, which reads where a change stands and its newest run (follow.go); and prove, which asks Loom for a proof
 // job running a script at a commit (prove.go):
 //
 //	go run ./go/command/steward submit --task <id> --title <title> [--branch <name>] [--parent <change>]
