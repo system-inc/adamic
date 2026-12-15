@@ -101,16 +101,27 @@
 //
 // Either takes extra settings, appended last so they win, for a caller whose request names its own environment: a
 // product's request keys every one of those itself.
+//
+// GitReadIn is git that only reads a repository's refs and objects, for a product's tree: a product a job finds in the
+// runner's read-only shared cache was laid there by root, so git refuses it as another user's. GitReadIn names
+// safe.directory for that repository alone (sharedProduct: under the shared cache root, apart from the job's writable
+// layer, the root and the repository each root's and closed to group and other), and empties core.fsmonitor and
+// core.hooksPath on its command line, so nothing the product's own configuration names runs. GitReadOn gives the same
+// settings through one child process's environment, numbered with GitEnvironment's own, for a child (a test's node
+// script) whose git reads a product.
 package toolchain
 
 import (
 	"context"
 	"fmt"
+	"io/fs"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 )
 
 // GoSettings are the go env variables a product's key reads (build_cache's goSettings, each as goSetting keys it), and
@@ -195,6 +206,26 @@ const imagePrefix = "/opt/adamic-block/"
 // imageCheckoutVariables name the gate inputs the image lays as checkouts a test's git reads: the TypeScript source,
 // the cycle ledger's TypeScript and Prettier's fixtures.
 var imageCheckoutVariables = []string{"ADAMIC_TYPESCRIPT_SOURCE", "ADAMIC_CYCLE_LEDGER_ROOT", "ADAMIC_CSS_FIXTURES"}
+
+// sharedCacheVariable is the runner's read-only shared view of products, and writableLayerVariable the job's own layer
+// over it, which every product the job makes is written to (go/compiler/build_cache/location's BuildCache and
+// OutputDirectoryVariable): the first is that shared view only while the second names a directory.
+const (
+	sharedCacheVariable   = "ADAMIC_BUILD_CACHE_DIR"
+	writableLayerVariable = "ADAMIC_BUILD_OUTPUT_DIR"
+)
+
+// readingCommands are the git commands GitReadIn runs, each reading only refs and objects, with the options of each it
+// refuses: those that pass an object through a program the repository's configuration names (a textconv or filter
+// driver). archive isn't one: it passes every file through the filters the tree's attributes name.
+var readingCommands = map[string][]string{
+	"cat-file":     {"--textconv", "--filters"},
+	"for-each-ref": nil,
+	"ls-tree":      nil,
+	"rev-list":     nil,
+	"rev-parse":    nil,
+	"show-ref":     nil,
+}
 
 // Sandboxed is whether this process runs in a sandbox (ADAMIC_SANDBOX=1), where every tool and location must be
 // declared: nothing falls back to `PATH` or the home directory.
@@ -297,6 +328,185 @@ func GitCommandIn(directory string, arguments ...string) *exec.Cmd {
 	return in(directory, GitCommand(arguments...))
 }
 
+// GitReadIn is git run in directory, cancelled by callerContext as CommandContextIn's is, to read a repository's refs
+// and objects and nothing else (reading), with GitEnvironment and readArguments' settings. It names safe.directory for
+// the repository only when that is a product in the runner's read-only shared cache (sharedProduct), so a product root
+// laid there reads in place; anywhere else git's ownership check stands as it does for GitCommandIn. A command reading
+// refuses fails as it starts, naming why, and names nothing.
+func GitReadIn(callerContext context.Context, directory string, arguments ...string) *exec.Cmd {
+	refusal := reading(arguments)
+	product := ""
+	if refusal == nil {
+		product = sharedProduct(directory, os.Getenv, ownedByRoot)
+	}
+	command := CommandContextIn(callerContext, "", "git", readArguments(product, arguments)...)
+	if command.Err == nil {
+		command.Env = GitEnvironment()
+		command.Err = refusal
+	}
+	return in(directory, command)
+}
+
+// reading says why arguments are no git command GitReadIn runs, or nil when they are: they must start with one of
+// readingCommands and hold none of its refused options.
+func reading(arguments []string) error {
+	if len(arguments) == 0 {
+		return fmt.Errorf("git read: no command, want one of %v", slices.Sorted(maps.Keys(readingCommands)))
+	}
+	refused, reads := readingCommands[arguments[0]]
+	if !reads {
+		return fmt.Errorf(
+			"git read: %s reads more than refs and objects, want one of %v",
+			arguments[0],
+			slices.Sorted(maps.Keys(readingCommands)),
+		)
+	}
+	for _, argument := range arguments[1:] {
+		for _, option := range refused {
+			if strings.HasPrefix(argument, option) {
+				return fmt.Errorf("git read: %s %s can run a program the repository names", arguments[0], argument)
+			}
+		}
+	}
+	return nil
+}
+
+// readArguments are git's arguments for GitReadIn's: readSettings for product on the command line, where they win over
+// the repository's own configuration, then arguments.
+func readArguments(product string, arguments []string) []string {
+	var read []string
+	for _, setting := range readSettings(product) {
+		read = append(read, "-c", setting[0]+"="+setting[1])
+	}
+	return append(read, arguments...)
+}
+
+// readSettings are the settings git reads a product with, each a name and its value: core.fsmonitor and
+// core.hooksPath emptied, so git runs no monitor or hook the repository names, then safe.directory naming product when
+// it isn't empty.
+func readSettings(product string) [][2]string {
+	settings := [][2]string{{"core.fsmonitor", ""}, {"core.hooksPath", ""}}
+	if product != "" {
+		settings = append(settings, [2]string{"safe.directory", product})
+	}
+	return settings
+}
+
+// GitReadOn gives command, a child process whose git reads the product at directory (a test's script handed the
+// product), the git configuration GitReadIn's git reads it with, on that command's environment alone: no global or
+// system configuration, gitSettings, a safe.directory for each of the image's checkouts, readSettings for the
+// repository sharedProduct names at directory, all numbered as one list, and LC_ALL=C, appended to command.Environ().
+// exec.Cmd keeps the last value of a name set twice, so these win over any GIT_CONFIG_COUNT, key or value the child
+// would inherit, and a numbered entry past the count is one git never reads. The safe.directory is that repository's
+// resolved path alone, never a pattern. Where sharedProduct names nothing, command is left as it was, so the child's
+// git runs as it would have, its ownership check standing. Nothing is set in this process's own environment, which
+// everything else it starts would inherit. Unlike GitReadIn it can't choose the commands the child's git runs, so it
+// names a repository only as sharedProduct does: a tree root laid that no job could have written.
+//
+// Mutates: command the caller's, made for this one child and not yet started, its Env set here.
+func GitReadOn(command *exec.Cmd, directory string) {
+	gitReadOn(command, directory, os.Getenv, ownedByRoot)
+}
+
+// gitReadOn is GitReadOn with the environment read through lookup and root's ownership through owned, a test's to
+// plant.
+//
+// Mutates: command as GitReadOn does.
+func gitReadOn(command *exec.Cmd, directory string, lookup func(string) string, owned func(string, fs.FileInfo) bool) {
+	environment := gitReadEnvironment(directory, lookup, owned)
+	if environment == nil {
+		return
+	}
+	command.Env = append(command.Environ(), environment...)
+}
+
+// gitReadEnvironment is the git configuration gitReadOn appends for the product at directory, or nil when
+// sharedProduct, reading through lookup and owned, names none.
+func gitReadEnvironment(directory string, lookup func(string) string, owned func(string, fs.FileInfo) bool) []string {
+	product := sharedProduct(directory, lookup, owned)
+	if product == "" {
+		return nil
+	}
+	return gitConfiguration(imageCheckouts(imagePrefix, lookup), readSettings(product)...)
+}
+
+// sharedProduct is the repository git reads in directory, its links resolved as git compares safe.directory with it,
+// when that repository is a product in the runner's read-only shared cache, and "" otherwise. The shared cache is
+// ADAMIC_BUILD_CACHE_DIR, read through lookup, only while ADAMIC_BUILD_OUTPUT_DIR names the job's writable layer over
+// it. The repository is directory, or the nearest directory above it holding a .git, as git finds it, and must lie
+// under the resolved shared root, apart from the resolved writable layer (neither under the other). The root and the
+// repository must each be a directory owned by root (owned, handed the resolved path, a test's to plant) that neither
+// group nor other may write, so a product laid 0555 and one keeping build_cache's 0755 both read, each closed to every
+// job. Anything else names nothing, so git's ownership check is lifted only for a tree root laid that no job could
+// have written.
+func sharedProduct(directory string, lookup func(string) string, owned func(string, fs.FileInfo) bool) string {
+	cache, layer := lookup(sharedCacheVariable), lookup(writableLayerVariable)
+	if cache == "" || layer == "" {
+		return ""
+	}
+	cacheRoot, cacheError := resolved(cache)
+	if cacheError != nil {
+		return ""
+	}
+	cacheInformation, cacheStatError := os.Stat(cacheRoot)
+	if cacheStatError != nil || !cacheInformation.IsDir() || !owned(cacheRoot, cacheInformation) ||
+		cacheInformation.Mode().Perm()&0o022 != 0 {
+		return ""
+	}
+	layerRoot, layerError := resolved(layer)
+	if layerError != nil {
+		return ""
+	}
+	repository, repositoryError := resolved(directory)
+	if repositoryError != nil {
+		return ""
+	}
+	for {
+		if !within(cacheRoot, repository) {
+			return ""
+		}
+		if _, gitError := os.Lstat(filepath.Join(repository, ".git")); gitError == nil {
+			break
+		}
+		parent := filepath.Dir(repository)
+		if parent == repository {
+			return ""
+		}
+		repository = parent
+	}
+	if repository == layerRoot || within(layerRoot, repository) || within(repository, layerRoot) {
+		return ""
+	}
+	information, statError := os.Stat(repository)
+	if statError != nil || !information.IsDir() || !owned(repository, information) ||
+		information.Mode().Perm()&0o022 != 0 {
+		return ""
+	}
+	return repository
+}
+
+// resolved is path made absolute with its links resolved.
+func resolved(path string) (string, error) {
+	absolute, absolutePathError := filepath.Abs(path)
+	if absolutePathError != nil {
+		return "", absolutePathError
+	}
+	return filepath.EvalSymlinks(absolute)
+}
+
+// within says path lies under root, both clean absolute paths, and isn't root itself. Nothing lies within the
+// filesystem's root, whose clean spelling already ends in a separator, so a shared cache at / names nothing.
+func within(root, path string) bool {
+	return strings.HasPrefix(path, root+string(filepath.Separator))
+}
+
+// ownedByRoot says root owns the file information describes, as its system's stat reports the owner. Its path is
+// sharedProduct's to name, for a test's planted owner.
+func ownedByRoot(_ string, information fs.FileInfo) bool {
+	system, isStat := information.Sys().(*syscall.Stat_t)
+	return isStat && system.Uid == 0
+}
+
 // in sets command's Dir to directory and its PWD to directory's absolute path, unless it failed to resolve.
 //
 // Mutates: command the command its caller has just made and holds alone, set here to run in directory.
@@ -352,12 +562,13 @@ func GitEnvironment(extra ...string) []string {
 }
 
 // gitConfiguration is git's configuration as GitEnvironment gives it: no global or system configuration, gitSettings
-// as numbered keys, then a safe.directory for each of checkouts, and LC_ALL=C.
-func gitConfiguration(checkouts []string) []string {
+// as numbered keys, then a safe.directory for each of checkouts, then extra, each a name and its value, and LC_ALL=C.
+func gitConfiguration(checkouts []string, extra ...[2]string) []string {
 	settings := slices.Clone(gitSettings)
 	for _, checkout := range checkouts {
 		settings = append(settings, [2]string{"safe.directory", checkout})
 	}
+	settings = append(settings, extra...)
 	configuration := []string{
 		"GIT_CONFIG_GLOBAL=" + os.DevNull,
 		"GIT_CONFIG_NOSYSTEM=1",

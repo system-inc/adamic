@@ -2,6 +2,7 @@ package toolchain
 
 import (
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -282,6 +283,356 @@ func TestGitConfigurationNumbersEachSetting(test *testing.T) {
 	}
 	if none := values(gitConfiguration(nil)); none["GIT_CONFIG_COUNT"] != "2" || none["GIT_CONFIG_KEY_2"] != "" {
 		test.Errorf("with no checkout, git's configuration is %v, want the home's two files alone", none)
+	}
+}
+
+// git's ownership check is lifted for a product only in the runner's read-only shared cache: while
+// ADAMIC_BUILD_OUTPUT_DIR names the job's writable layer, a repository under ADAMIC_BUILD_CACHE_DIR's resolved root,
+// apart from the layer, the root and the repository each owned by root and closed to group and other, is named with
+// its links resolved, from its own directory or one inside it, through a link to the root, and at 0755 as at 0555. A
+// product group may write, a job's own product, one outside the root, one with the layer or the root unset, a link
+// under the root to a tree elsewhere, one in the layer, one in a layer under the root, a root another user owns, a
+// root group may write and a directory in no repository are left to git's check. Mutants: the product's group and
+// other bits unread (the product group may write is named); the product's owner unread (the job's own 0755 product
+// is); the root unread (the one outside is); named with the layer unset; the layer unread (the one in a layer under
+// the root is); the root's owner unread (the root another user owns names its product); the root's group and other
+// bits unread (the root group may write names its product).
+func TestGitTrustsOnlyProductsInTheRunnersReadOnlySharedCache(test *testing.T) {
+	test.Parallel()
+	laid := func(directory string, mode os.FileMode) string {
+		test.Helper()
+		if createDirectoryError := os.MkdirAll(directory, 0o755); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
+		}
+		if changeModeError := os.Chmod(directory, mode); changeModeError != nil {
+			test.Fatal(changeModeError)
+		}
+		return directory
+	}
+	// repository lays a repository at directory, a .git and a src inside it, then sets its mode, restored before the
+	// temporary directory's removal, which a directory with no write bit would refuse.
+	repository := func(directory string, mode os.FileMode) string {
+		test.Helper()
+		for _, inside := range []string{".git", "src"} {
+			createDirectoryError := os.MkdirAll(filepath.Join(directory, inside), 0o755)
+			if createDirectoryError != nil {
+				test.Fatal(createDirectoryError)
+			}
+		}
+		test.Cleanup(func() {
+			// Ignored: a mode that won't restore fails the temporary directory's removal, which says so itself.
+			os.Chmod(directory, 0o755)
+		})
+		return laid(directory, mode)
+	}
+	resolvedOf := func(path string) string {
+		test.Helper()
+		resolvedPath, resolveError := filepath.EvalSymlinks(path)
+		if resolveError != nil {
+			test.Fatal(resolveError)
+		}
+		return resolvedPath
+	}
+	cache := laid(filepath.Join(test.TempDir(), "cache"), 0o755)
+	layer := laid(filepath.Join(test.TempDir(), "layer"), 0o755)
+	product := repository(filepath.Join(cache, "product"), 0o555)
+	ownersWrite := repository(filepath.Join(cache, "owners-write"), 0o755)
+	groupWrite := repository(filepath.Join(cache, "group-write"), 0o775)
+	jobs := repository(filepath.Join(cache, "jobs"), 0o755)
+	outside := repository(filepath.Join(test.TempDir(), "outside"), 0o555)
+	inLayer := repository(filepath.Join(layer, "product"), 0o555)
+	unrepository := laid(filepath.Join(cache, "unrepository"), 0o555)
+	linked := filepath.Join(cache, "linked")
+	if linkError := os.Symlink(outside, linked); linkError != nil {
+		test.Fatal(linkError)
+	}
+	cacheLink := filepath.Join(test.TempDir(), "cache-link")
+	if linkError := os.Symlink(cache, cacheLink); linkError != nil {
+		test.Fatal(linkError)
+	}
+	nested := laid(filepath.Join(test.TempDir(), "nested"), 0o755)
+	nestedLayer := laid(filepath.Join(nested, "layer"), 0o755)
+	inNestedLayer := repository(filepath.Join(nestedLayer, "product"), 0o555)
+	groupWritable := laid(filepath.Join(test.TempDir(), "group-writable"), 0o775)
+	inGroupWritable := repository(filepath.Join(groupWritable, "product"), 0o555)
+	trusted := resolvedOf(product)
+	// ownedExcept is root's ownership of every path but those, which a job owns.
+	ownedExcept := func(paths ...string) func(string, fs.FileInfo) bool {
+		return func(path string, _ fs.FileInfo) bool { return !slices.Contains(paths, path) }
+	}
+	rootOwned := ownedExcept(resolvedOf(jobs))
+	for _, each := range []struct {
+		name      string
+		directory string
+		inputs    map[string]string
+		owned     func(string, fs.FileInfo) bool
+		want      string
+	}{
+		{"a read-only product under the root", product, map[string]string{}, rootOwned, trusted},
+		{"a directory inside it", filepath.Join(product, "src"), map[string]string{}, rootOwned, trusted},
+		{"the root through a link", filepath.Join(cacheLink, "product", "src"), map[string]string{
+			"ADAMIC_BUILD_CACHE_DIR": cacheLink,
+		}, rootOwned, trusted},
+		{"a product root may write", ownersWrite, map[string]string{}, rootOwned, resolvedOf(ownersWrite)},
+		{"a product group may write", groupWrite, map[string]string{}, rootOwned, ""},
+		{"a job's own product", jobs, map[string]string{}, rootOwned, ""},
+		{"one outside the root", outside, map[string]string{}, rootOwned, ""},
+		{"the layer unset", product, map[string]string{"ADAMIC_BUILD_OUTPUT_DIR": ""}, rootOwned, ""},
+		{"the root unset", product, map[string]string{"ADAMIC_BUILD_CACHE_DIR": ""}, rootOwned, ""},
+		{"a link under the root to a tree elsewhere", linked, map[string]string{}, rootOwned, ""},
+		{"one in the layer", inLayer, map[string]string{}, rootOwned, ""},
+		{"one in a layer under the root", inNestedLayer, map[string]string{
+			"ADAMIC_BUILD_CACHE_DIR":  nested,
+			"ADAMIC_BUILD_OUTPUT_DIR": nestedLayer,
+		}, rootOwned, ""},
+		{"a root another user owns", product, map[string]string{}, ownedExcept(resolvedOf(cache)), ""},
+		{"a root group may write", inGroupWritable, map[string]string{
+			"ADAMIC_BUILD_CACHE_DIR": groupWritable,
+		}, rootOwned, ""},
+		{"a directory in no repository", unrepository, map[string]string{}, rootOwned, ""},
+	} {
+		inputs := map[string]string{"ADAMIC_BUILD_CACHE_DIR": cache, "ADAMIC_BUILD_OUTPUT_DIR": layer}
+		for name, value := range each.inputs {
+			inputs[name] = value
+		}
+		lookup := func(name string) string { return inputs[name] }
+		if got := sharedProduct(each.directory, lookup, each.owned); got != each.want {
+			test.Errorf("%s: trusted %q, want %q", each.name, got, each.want)
+		}
+	}
+}
+
+// git reading a product runs only a command that reads refs and objects, with core.fsmonitor and core.hooksPath
+// emptied on its command line and safe.directory only for the product sharedProduct names; any other command, or a
+// reading command's option that runs a program the repository names, fails as it starts, naming nothing. Run in a
+// repository of the test's own, the arguments read it. Mutants: core.fsmonitor left as the repository has it; reading
+// unread (checkout runs).
+func TestGitReadingAProductReadsOnlyRefsAndObjects(test *testing.T) {
+	test.Parallel()
+	for _, each := range []struct {
+		product string
+		want    []string
+	}{
+		{"", []string{"-c", "core.fsmonitor=", "-c", "core.hooksPath=", "rev-parse", "HEAD"}},
+		{"/cache/product", []string{
+			"-c", "core.fsmonitor=", "-c", "core.hooksPath=", "-c", "safe.directory=/cache/product",
+			"rev-parse", "HEAD",
+		}},
+	} {
+		if got := readArguments(each.product, []string{"rev-parse", "HEAD"}); !slices.Equal(got, each.want) {
+			test.Errorf("reading %q: arguments %q, want %q", each.product, got, each.want)
+		}
+	}
+	for _, refused := range [][]string{
+		nil,
+		{"checkout", "--detach"},
+		{"archive", "HEAD"},
+		{"-c", "core.fsmonitor=/bin/sh", "rev-parse"},
+		{"cat-file", "--textconv", "HEAD:file"},
+		{"cat-file", "--filters", "HEAD:file"},
+	} {
+		if command := GitReadIn(test.Context(), test.TempDir(), refused...); command.Err == nil {
+			test.Errorf("git %q ran as a read", refused)
+		}
+	}
+	directory := test.TempDir()
+	if output, initError := GitCommandIn(directory, "init", "--quiet").CombinedOutput(); initError != nil {
+		test.Fatalf("git init: %v\n%s", initError, output)
+	}
+	command := GitReadIn(test.Context(), directory, "rev-parse", "--is-inside-work-tree")
+	if output, outputError := command.Output(); outputError != nil || strings.TrimSpace(string(output)) != "true" {
+		test.Errorf("git %q read %q (%v), want true", command.Args, output, outputError)
+	}
+	if command.Dir != directory || !slices.Contains(command.Env, "PWD="+directory) ||
+		!slices.Contains(command.Env, "GIT_CONFIG_NOSYSTEM=1") {
+		test.Errorf("git read ran in %q with %v, want GitEnvironment in %q", command.Dir, command.Env, directory)
+	}
+}
+
+// numberedSettings are the settings an environment gives git through GIT_CONFIG_COUNT, each a name and its value, or
+// an error when the numbering isn't whole: a count, then a key and a value for each index below it, each set once, and
+// no key past it.
+func numberedSettings(environment []string) ([][2]string, error) {
+	count, keys := -1, 0
+	found := map[string]string{}
+	for _, setting := range environment {
+		name, value, _ := strings.Cut(setting, "=")
+		if name == "GIT_CONFIG_COUNT" {
+			if _, scanError := fmt.Sscanf(value, "%d", &count); scanError != nil {
+				return nil, fmt.Errorf("GIT_CONFIG_COUNT=%s: %w", value, scanError)
+			}
+		}
+		if !strings.HasPrefix(name, "GIT_CONFIG_KEY_") && !strings.HasPrefix(name, "GIT_CONFIG_VALUE_") {
+			continue
+		}
+		if strings.HasPrefix(name, "GIT_CONFIG_KEY_") {
+			keys++
+		}
+		if _, set := found[name]; set {
+			return nil, fmt.Errorf("%s set twice", name)
+		}
+		found[name] = value
+	}
+	if count != keys {
+		return nil, fmt.Errorf("GIT_CONFIG_COUNT=%d over %d keys", count, keys)
+	}
+	var settings [][2]string
+	for index := range count {
+		key, hasKey := found[fmt.Sprintf("GIT_CONFIG_KEY_%d", index)]
+		value, hasValue := found[fmt.Sprintf("GIT_CONFIG_VALUE_%d", index)]
+		if !hasKey || !hasValue {
+			return nil, fmt.Errorf("index %d of %d has no key or no value", index, count)
+		}
+		settings = append(settings, [2]string{key, value})
+	}
+	return settings, nil
+}
+
+// A child process reading a product gets git's trust through its environment as GitReadIn's git gets it on its command
+// line: the home's two files, core.fsmonitor and core.hooksPath emptied, and safe.directory only for the repository
+// sharedProduct names, a read-only product under the shared cache's root, by its resolved path, all in one numbering
+// whose count is its number of keys, indexes 0 to count less one. Appended after an environment holding a stale count
+// and a stale safe.directory of `*`, as a child inherits them, it is what git reads: git's own listing of its command
+// scope is the same settings, and the stale trust is gone. A job's own product, one group may write and one outside
+// the root get nothing at all, so the child's git runs as it would have. gitReadOn puts the product's configuration on
+// the child's command alone, the test process's own environment unchanged, and with no product leaves the command's
+// environment as it was, unset or set. Mutants: safe.directory always named (the job's own product is trusted); the
+// product's owner unread (so is the job's); its group and other bits unread (the one group may write is); the nil
+// return dropped (the job's own product gets the configuration with no safe.directory); core.fsmonitor dropped; the
+// count one short (git reads no safe.directory); gitReadOn setting the configuration in its own process.
+func TestAChildReadingAProductGetsGitsTrustThroughItsEnvironment(test *testing.T) {
+	test.Parallel()
+	// repository lays a repository at directory, a .git inside it, then sets its mode, restored before the temporary
+	// directory's removal, which a directory with no write bit would refuse.
+	repository := func(directory string, mode os.FileMode) string {
+		test.Helper()
+		if createDirectoryError := os.MkdirAll(filepath.Join(directory, ".git"), 0o755); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
+		}
+		test.Cleanup(func() {
+			// Ignored: a mode that won't restore fails the temporary directory's removal, which says so itself.
+			os.Chmod(directory, 0o755)
+		})
+		if changeModeError := os.Chmod(directory, mode); changeModeError != nil {
+			test.Fatal(changeModeError)
+		}
+		return directory
+	}
+	cache, layer := filepath.Join(test.TempDir(), "cache"), test.TempDir()
+	product := repository(filepath.Join(cache, "product"), 0o555)
+	jobs := repository(filepath.Join(cache, "jobs"), 0o755)
+	groupWrite := repository(filepath.Join(cache, "group-write"), 0o775)
+	outside := repository(filepath.Join(test.TempDir(), "outside"), 0o555)
+	if changeModeError := os.Chmod(cache, 0o755); changeModeError != nil {
+		test.Fatal(changeModeError)
+	}
+	resolvedOf := func(path string) string {
+		test.Helper()
+		resolvedPath, resolveError := filepath.EvalSymlinks(path)
+		if resolveError != nil {
+			test.Fatal(resolveError)
+		}
+		return resolvedPath
+	}
+	inputs := map[string]string{"ADAMIC_BUILD_CACHE_DIR": cache, "ADAMIC_BUILD_OUTPUT_DIR": layer}
+	lookup := func(name string) string { return inputs[name] }
+	ownedByRootButJobs := func(path string, _ fs.FileInfo) bool { return path != resolvedOf(jobs) }
+	home := [][2]string{{"core.excludesFile", os.DevNull}, {"core.attributesFile", os.DevNull}}
+	emptied := [][2]string{{"core.fsmonitor", ""}, {"core.hooksPath", ""}}
+	for _, each := range []struct {
+		name      string
+		directory string
+	}{
+		{"a job's own product", jobs},
+		{"a product group may write", groupWrite},
+		{"one outside the root", outside},
+	} {
+		if environment := gitReadEnvironment(each.directory, lookup, ownedByRootButJobs); environment != nil {
+			test.Errorf("%s: %q, want nothing", each.name, environment)
+		}
+	}
+	for _, each := range []struct {
+		name      string
+		directory string
+		want      [][2]string
+	}{
+		{"a read-only product under the root", product, slices.Concat(
+			home, emptied, [][2]string{{"safe.directory", resolvedOf(product)}},
+		)},
+		{"a directory inside it", filepath.Join(product, ".git"), slices.Concat(
+			home, emptied, [][2]string{{"safe.directory", resolvedOf(product)}},
+		)},
+	} {
+		environment := gitReadEnvironment(each.directory, lookup, ownedByRootButJobs)
+		settings, numberingError := numberedSettings(environment)
+		if numberingError != nil {
+			test.Errorf("%s: %v in %q", each.name, numberingError, environment)
+			continue
+		}
+		if !slices.Equal(settings, each.want) {
+			test.Errorf("%s: settings %q, want %q", each.name, settings, each.want)
+		}
+		if slices.Contains(settings, [2]string{"safe.directory", "*"}) {
+			test.Errorf("%s: every repository trusted", each.name)
+		}
+		named := values(environment)
+		for name, want := range map[string]string{
+			"GIT_CONFIG_GLOBAL":   os.DevNull,
+			"GIT_CONFIG_NOSYSTEM": "1",
+			"LC_ALL":              "C",
+		} {
+			if named[name] != want {
+				test.Errorf("%s: %s = %q, want %q", each.name, name, named[name], want)
+			}
+		}
+		// A stale count past this numbering's, and a stale key just past it trusting every repository.
+		inherited := []string{
+			"GIT_CONFIG_COUNT=9",
+			fmt.Sprintf("GIT_CONFIG_KEY_%d=safe.directory", len(each.want)),
+			fmt.Sprintf("GIT_CONFIG_VALUE_%d=*", len(each.want)),
+		}
+		command := GitCommandIn(test.TempDir(), "config", "--list", "--show-scope")
+		command.Env = append(append(command.Env, inherited...), environment...)
+		output, outputError := command.Output()
+		if outputError != nil {
+			test.Errorf("%s: git %q: %v", each.name, command.Args, outputError)
+			continue
+		}
+		var read []string
+		for line := range strings.Lines(string(output)) {
+			if setting, isCommand := strings.CutPrefix(strings.TrimSuffix(line, "\n"), "command\t"); isCommand {
+				read = append(read, setting)
+			}
+		}
+		var want []string
+		for _, setting := range each.want {
+			// git lists a key's section and name in lower case.
+			want = append(want, strings.ToLower(setting[0])+"="+setting[1])
+		}
+		if !slices.Equal(read, want) {
+			test.Errorf("%s: git read %q, want %q", each.name, read, want)
+		}
+	}
+	own := os.Environ()
+	child := exec.Command("git", "version")
+	gitReadOn(child, product, lookup, ownedByRootButJobs)
+	if got := values(child.Env); got["GIT_CONFIG_COUNT"] != "5" || got["GIT_CONFIG_KEY_4"] != "safe.directory" ||
+		got["GIT_CONFIG_VALUE_4"] != resolvedOf(product) {
+		test.Errorf("the child reading the product has %q, want its safe.directory fifth of five", child.Env)
+	}
+	if after := os.Environ(); !slices.Equal(after, own) {
+		test.Errorf("the child's configuration reached the test process's own environment: %q, was %q", after, own)
+	}
+	unset := exec.Command("git", "version")
+	gitReadOn(unset, jobs, lookup, ownedByRootButJobs)
+	if unset.Env != nil {
+		test.Errorf("a child given a job's own product has %q, want its environment left unset", unset.Env)
+	}
+	set := exec.Command("git", "version")
+	set.Env = []string{"PATH=/bin", "GIT_CONFIG_COUNT=0"}
+	gitReadOn(set, jobs, lookup, ownedByRootButJobs)
+	if !slices.Equal(set.Env, []string{"PATH=/bin", "GIT_CONFIG_COUNT=0"}) {
+		test.Errorf("a child given a job's own product has %q, want its environment as it was", set.Env)
 	}
 }
 

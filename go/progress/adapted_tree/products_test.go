@@ -13,8 +13,9 @@ import (
 // The adapted tree is settled by this package's own test binary, so its key holds this package's recipe, never lane's,
 // which every lane test file's edit would move. It holds no empty directory, which the house's lay would drop
 // (#rhj78rk), and git reads its .keep files as no ref: refs/heads and refs/tags list none, as the pin is checked out
-// detached, and no ref of apply.py's own refs/stage3 names one. Mutant: keepEmptyDirectories never called, red
-// (.git/refs/heads is empty).
+// detached, and no ref of apply.py's own refs/stage3 names one. git reads the tree through toolchain.GitReadIn, which
+// names safe.directory for it when the product lies in the runner's read-only shared cache, laid there by root.
+// Mutant: keepEmptyDirectories never called, red (.git/refs/heads is empty).
 func TestProduct_Stage3AdaptedTree(test *testing.T) {
 	test.Parallel()
 	// Product keys adamic/language/source.json, apply.py, caches.py, the adaptations and the adamic/language/api and
@@ -38,7 +39,8 @@ func TestProduct_Stage3AdaptedTree(test *testing.T) {
 	if walkError != nil {
 		test.Fatal(walkError)
 	}
-	if refs, outputError := toolchain.GitCommandIn(
+	if refs, outputError := toolchain.GitReadIn(
+		test.Context(),
 		tree,
 		"for-each-ref",
 		"refs/heads",
@@ -50,14 +52,15 @@ func TestProduct_Stage3AdaptedTree(test *testing.T) {
 			outputError,
 		)
 	}
-	if refs, outputError := toolchain.GitCommandIn(
+	if refs, outputError := toolchain.GitReadIn(
+		test.Context(),
 		tree,
 		"for-each-ref",
 		"--format=%(refname)",
 	).Output(); outputError != nil || bytes.Contains(refs, []byte(".keep")) {
 		test.Fatalf("the adapted tree's refs read %q (%v), want none naming a .keep", refs, outputError)
 	}
-	head, outputError := toolchain.GitCommandIn(tree, "rev-parse", "HEAD").Output()
+	head, outputError := toolchain.GitReadIn(test.Context(), tree, "rev-parse", "HEAD").Output()
 	if outputError != nil {
 		test.Fatal(outputError)
 	}
