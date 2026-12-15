@@ -527,9 +527,10 @@ PYTHON
 			"(${ADAMIC_BUILD_OUTPUT_DIR:+$ADAMIC_BUILD_OUTPUT_DIR and }$ADAMIC_BUILD_CACHE_DIR)," \
 			"so every product test settles, each package listed with go test -list" >&2
 	fi
-	# The union's packages are listed first, then each package a wait reaches outside what's listed, until no wait does.
-	# Every path is held to plain parts, by the reader above or the one below, so the lists split as words here.
-	local unlisted="$union" listed="" package listing line tests=() plan productTest='^TestProduct_[A-Za-z0-9_]*$'
+	# The union's packages are listed first, then each package a wait reaches outside what's listed, until no wait does,
+	# one go test -list a round (sandboxedJobList). Every path is held to plain parts, by the reader above or the one
+	# below, so the lists split as words here.
+	local unlisted="$union" listed="" package listing line tests=() plan
 	while [ -n "$unlisted" ]; do
 		round=$((round + 1))
 		if [ "$finding" = yes ]; then
@@ -548,23 +549,14 @@ PYTHON
 				: > "$work/found" || sandboxedJobFail "couldn't empty $work/found" || return 1
 			fi
 		fi
-		for package in $unlisted; do
-			listing=$(go test -timeout 0 -list '^TestProduct_' "./$package/" < /dev/null) || {
-				printf '%s\n' "$listing" >&2
-				sandboxedJobFail "go test -list '^TestProduct_' ./$package/ failed"
-				return 1
-			}
-			# go's own lines (ok, no test files) are left: only a product test's name is taken.
-			while IFS= read -r line; do
-				case "$line" in
-					TestProduct_*)
-						[[ $line =~ $productTest ]] || sandboxedJobFail "./$package/ lists a product test named $(printf '%q' "$line")" || return 1
-						tests+=("$package $line")
-						;;
-				esac
+		if [ -n "$unlisted" ]; then
+			# shellcheck disable=SC2086
+			listing=$(sandboxedJobList "$work/list-$round" $unlisted) || return 1
+			while read -r package line; do
+				[ -z "$package" ] || tests+=("$package $line")
 			done <<< "$listing"
-			listed="$listed $package"
-		done
+			listed="$listed $unlisted"
+		fi
 		# The plan is either `list <path>` lines, the packages the waits reach that aren't listed yet, or one
 		# `settle <waves> <tests> <found>` line and a `wave <wave> <path> <expression>` line a package a wave, in order,
 		# each wave's packages in the order they start.
@@ -783,6 +775,100 @@ sandboxedJobHoldsProducts() {
 		done
 	done
 	return 1
+}
+
+# sandboxedJobList <events> <path>...: every product test of the packages at <path>..., listed by one go test -json
+# -list, so go builds their test binaries side by side: one go test -list a package, each building its binary in turn,
+# took about 175 s over 117 packages cold (#4vy86dv). Its events go to <events> and its standard error to
+# <events>.stderr. Each name is its package's by the event's Package, the module's import path read back to <path>, and
+# prints as a `<path> <test>` line; go's own lines (ok, no test files) are left, so a package with no product test
+# prints nothing. A name that starts TestProduct_ but isn't Go's identifier characters refuses naming its package, and
+# so does a package that didn't build, failed or never ended, with go's own output for it on stderr, so no package's
+# tests are ever left out unsaid. A go test that failed with no package to blame refuses too, with its standard error.
+sandboxedJobList() {
+	local events=$1 package arguments=() status
+	shift
+	for package; do
+		arguments+=("./$package/")
+	done
+	go test -json -timeout 0 -list '^TestProduct_' "${arguments[@]}" < /dev/null > "$events" 2> "$events.stderr"
+	status=$?
+	# The refusal stays on the opening's line: the heredoc's lines begin on the next.
+	python3 -I - "$events" "$status" "$@" << 'PYTHON' || sandboxedJobFail "the product tests of $# packages weren't listed; go's events are in $events"
+import json, re, sys
+events, status, packages = sys.argv[1], int(sys.argv[2]), sys.argv[3:]
+module = 'github.com/system-inc/adamic/'
+productTest = re.compile(r'^TestProduct_[A-Za-z0-9_]*$')
+packageOf = {module + package: package for package in packages}
+def placed(importPath):
+    # A build's ImportPath is `<package>`, `<package> [<package>.test]` or `<package>_test [<package>.test]`.
+    first, _, bracket = str(importPath or '').partition(' [')
+    for candidate in (first, first.removesuffix('_test'), bracket.removesuffix(']').removesuffix('.test')):
+        if candidate in packageOf:
+            return packageOf[candidate]
+    return None
+said = {package: [] for package in packages}
+names = {package: [] for package in packages}
+ended, broken, unplaced = {}, set(), []
+with open(events, errors='replace') as file:
+    for line in file:
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(event, dict):
+            continue
+        action = event.get('Action')
+        if action in ('build-output', 'build-fail'):
+            package = placed(event.get('ImportPath'))
+            if package is None:
+                if action == 'build-fail':
+                    unplaced.append(str(event.get('ImportPath')))
+            elif action == 'build-fail':
+                broken.add(package)
+            else:
+                said[package].append(event.get('Output') or '')
+            continue
+        package = packageOf.get(event.get('Package'))
+        if package is None:
+            continue
+        if action == 'output':
+            text = event.get('Output') or ''
+            said[package].append(text)
+            name = text[:-1] if text.endswith('\n') else text
+            if name.startswith('TestProduct_'):
+                names[package].append(name)
+        elif action in ('pass', 'fail', 'skip') and not event.get('Test'):
+            ended[package] = action
+            if event.get('FailedBuild'):
+                broken.add(package)
+refusals, blamed = [], []
+for path in unplaced:
+    refusals.append("%s didn't build" % path)
+for package in packages:
+    for name in names[package]:
+        if not productTest.fullmatch(name):
+            refusals.append('./%s/ lists a product test named %r' % (package, name))
+    if package in broken or ended.get(package) not in ('pass', 'skip'):
+        why = "didn't build" if package in broken else 'failed' if package in ended else 'never ended'
+        refusals.append("./%s/ %s in go test -list '^TestProduct_', so its product tests can't be listed" % (
+            package, why))
+        blamed.append(package)
+if status != 0 and not refusals:
+    refusals.append("go test -list '^TestProduct_' over %d packages exited %d, and no package says why" % (
+        len(packages), status))
+if refusals:
+    for package in blamed:
+        sys.stderr.write(''.join(said[package]))
+    with open(events + '.stderr', errors='replace') as file:
+        sys.stderr.write(file.read())
+    for refusal in refusals:
+        print('sandboxed-job: ' + refusal, file=sys.stderr)
+    sys.exit(1)
+for package in packages:
+    for name in names[package]:
+        print('%s %s' % (package, name))
+PYTHON
 }
 
 # sandboxedJobFind <events> <path>...: sandboxed_products' find pass over the packages at <path>..., one go test -json
