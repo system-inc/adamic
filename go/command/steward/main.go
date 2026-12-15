@@ -112,10 +112,10 @@ func projectAt(root string) (steward.Project, error) {
 			// still reads them one after another. Only steps that read the tree run so, each writing nothing but a
 			// scratch of its own, and every other step runs alone. A step whose tools run as the thing under test in
 			// the run's work tree, which a group shares, says WritesOnlyItsScratch since those tools only read it: git
-			// rev-parse and git status (gate.JudgedRoot, gate.TreeUnmoved), go vet and go list. git status may refresh
-			// the work tree's own index, under git's lock and with no file of the tree moved, which every git beside it
-			// reads safely. CohereCheck reads the tree too and still runs alone, since the cohere it runs keeps its
-			// cache in the tree it judges, at .cache/cohere.
+			// rev-parse and git status (gate.JudgedRoot, gate.TreeUnmoved), go vet, go list, and cohere --no-fix, whose
+			// caches CohereCheck keeps in its scratch (cohere_check.CacheDirectoryFlag). git status may refresh the
+			// work tree's own index, under git's lock and with no file of the tree moved, which every git beside it
+			// reads safely.
 			Steps: []steward.Step{
 				// Box reads the box before anything else builds, so a box short of what the suite needs holds the run
 				// in seconds rather than at the end of a Tests run. It copies the judged commit into a scratch of its
@@ -161,8 +161,9 @@ func projectAt(root string) (steward.Project, error) {
 					Run:         checkGenerated,
 					Description: checkGeneratedDescription,
 				},
-				// Vet, DarwinVet and Darwin start once Generated has ended, so no generator writes the work tree while
-				// they read it, and Vet stays after Build, whose compiles it reads from go's cache.
+				// Vet, DarwinVet, Darwin and CohereCheck start once Generated has ended, so no generator writes the work
+				// tree while they read it, and Vet stays after Build, whose compiles it reads from go's cache. CohereCheck
+				// is a static check of the tree as they are, so it sits in their phase and runs beside them.
 				{
 					Name:                 go_checks.VetName,
 					Phase:                report.PhaseCheck,
@@ -188,10 +189,12 @@ func projectAt(root string) (steward.Project, error) {
 					WritesOnlyItsScratch: true,
 				},
 				{
-					Name:        cohere_check.CohereCheckName,
-					Phase:       report.PhaseTest,
-					Run:         cohere_check.CohereCheck,
-					Description: cohere_check.CohereCheckDescription,
+					Name:                 cohere_check.CohereCheckName,
+					Phase:                report.PhaseCheck,
+					Run:                  cohere_check.CohereCheck,
+					Description:          cohere_check.CohereCheckDescription,
+					Alongside:            true,
+					WritesOnlyItsScratch: true,
 				},
 				// Catalog and CatalogApply read only git's history, CatalogApply into indexes in a scratch of its own.
 				{

@@ -70,10 +70,10 @@ func TestVerifyHoldsCatalogApplyInTest(test *testing.T) {
 	}
 }
 
-// Verify runs side by side only the steps that read the tree: Box, Plan, Renames and Records; Vet, DarwinVet and
-// Darwin; Catalog and CatalogApply. The library starts each run of consecutive Alongside steps of one phase together,
-// so the table is every step in order, its phase and its flags. Every other step runs alone, and a step of a group
-// whose tools run in the run's work tree says they write only its own scratch.
+// Verify runs side by side only the steps that read the tree: Box, Plan, Renames and Records; Vet, DarwinVet, Darwin
+// and CohereCheck; Catalog and CatalogApply. The library starts each run of consecutive Alongside steps of one phase
+// together, so the table is every step in order, its phase and its flags. Every other step runs alone, and a step of a
+// group whose tools run in the run's work tree says they write only its own scratch.
 func TestVerifyRunsItsReadingChecksAlongside(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
@@ -98,7 +98,7 @@ func TestVerifyRunsItsReadingChecksAlongside(test *testing.T) {
 		{"Vet", report.PhaseCheck, true, true},
 		{"DarwinVet", report.PhaseCheck, true, true},
 		{"Darwin", report.PhaseCheck, true, true},
-		{"CohereCheck", report.PhaseTest, false, false},
+		{"CohereCheck", report.PhaseCheck, true, true},
 		{"Catalog", report.PhaseTest, true, false},
 		{"CatalogApply", report.PhaseTest, true, false},
 		{"ACheck", report.PhaseTest, false, false},
