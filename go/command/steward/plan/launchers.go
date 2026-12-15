@@ -39,7 +39,7 @@ var launchArguments = map[string]map[string]int{
 
 // launchFixed are the functions that launch one executable whatever they're handed, by their import path.
 var launchFixed = map[string]map[string]string{
-	toolchainImport: {"GitCommand": "git", "GitCommandIn": "git"},
+	toolchainImport: {"GitCommand": "git", "GitCommandIn": "git", "GitReadIn": "git"},
 }
 
 // rawSystemCalls are the calls whose launch, if any, can't be read from their arguments, by their import path.

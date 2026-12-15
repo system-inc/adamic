@@ -2,6 +2,7 @@ package toolchain
 
 import (
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -282,6 +283,158 @@ func TestGitConfigurationNumbersEachSetting(test *testing.T) {
 	}
 	if none := values(gitConfiguration(nil)); none["GIT_CONFIG_COUNT"] != "2" || none["GIT_CONFIG_KEY_2"] != "" {
 		test.Errorf("with no checkout, git's configuration is %v, want the home's two files alone", none)
+	}
+}
+
+// git's ownership check is lifted for a product only in the runner's read-only shared cache: while
+// ADAMIC_BUILD_OUTPUT_DIR names the job's writable layer, a repository under ADAMIC_BUILD_CACHE_DIR's resolved root,
+// root owned by root and closed to group and other, apart from the layer, with no write bit itself, is named with its
+// links resolved, from its own directory or one inside it, and through a link to the root. A writable product, one
+// outside the root, one with the layer unset, a link under the root to a tree elsewhere, one in the layer, one in a
+// layer under the root, a root another user owns, a root group may write and a directory in no repository are left to
+// git's check. Mutants: the write bit unread (the writable product is named); the root unread (the one outside is);
+// named with the layer unset; the layer unread (the one in a layer under the root is); the root's owner unread (the
+// root another user owns names its product); the root's group and other bits unread (the root group may write names
+// its product).
+func TestGitTrustsOnlyProductsInTheRunnersReadOnlySharedCache(test *testing.T) {
+	test.Parallel()
+	laid := func(directory string, mode os.FileMode) string {
+		test.Helper()
+		if createDirectoryError := os.MkdirAll(directory, 0o755); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
+		}
+		if changeModeError := os.Chmod(directory, mode); changeModeError != nil {
+			test.Fatal(changeModeError)
+		}
+		return directory
+	}
+	// repository lays a repository at directory, a .git and a src inside it, then sets its mode, restored before the
+	// temporary directory's removal, which a directory with no write bit would refuse.
+	repository := func(directory string, mode os.FileMode) string {
+		test.Helper()
+		for _, inside := range []string{".git", "src"} {
+			if createDirectoryError := os.MkdirAll(filepath.Join(directory, inside), 0o755); createDirectoryError != nil {
+				test.Fatal(createDirectoryError)
+			}
+		}
+		test.Cleanup(func() {
+			// Ignored: a mode that won't restore fails the temporary directory's removal, which says so itself.
+			os.Chmod(directory, 0o755)
+		})
+		return laid(directory, mode)
+	}
+	resolvedOf := func(path string) string {
+		test.Helper()
+		resolvedPath, resolveError := filepath.EvalSymlinks(path)
+		if resolveError != nil {
+			test.Fatal(resolveError)
+		}
+		return resolvedPath
+	}
+	cache := laid(filepath.Join(test.TempDir(), "cache"), 0o755)
+	layer := laid(filepath.Join(test.TempDir(), "layer"), 0o755)
+	product := repository(filepath.Join(cache, "product"), 0o555)
+	writable := repository(filepath.Join(cache, "writable"), 0o755)
+	outside := repository(filepath.Join(test.TempDir(), "outside"), 0o555)
+	inLayer := repository(filepath.Join(layer, "product"), 0o555)
+	unrepository := laid(filepath.Join(cache, "unrepository"), 0o555)
+	linked := filepath.Join(cache, "linked")
+	if linkError := os.Symlink(outside, linked); linkError != nil {
+		test.Fatal(linkError)
+	}
+	cacheLink := filepath.Join(test.TempDir(), "cache-link")
+	if linkError := os.Symlink(cache, cacheLink); linkError != nil {
+		test.Fatal(linkError)
+	}
+	nested := laid(filepath.Join(test.TempDir(), "nested"), 0o755)
+	nestedLayer := laid(filepath.Join(nested, "layer"), 0o755)
+	inNestedLayer := repository(filepath.Join(nestedLayer, "product"), 0o555)
+	groupWritable := laid(filepath.Join(test.TempDir(), "group-writable"), 0o775)
+	inGroupWritable := repository(filepath.Join(groupWritable, "product"), 0o555)
+	trusted := resolvedOf(product)
+	rootOwned := func(fs.FileInfo) bool { return true }
+	for _, each := range []struct {
+		name      string
+		directory string
+		inputs    map[string]string
+		owned     func(fs.FileInfo) bool
+		want      string
+	}{
+		{"a read-only product under the root", product, map[string]string{}, rootOwned, trusted},
+		{"a directory inside it", filepath.Join(product, "src"), map[string]string{}, rootOwned, trusted},
+		{"the root through a link", filepath.Join(cacheLink, "product", "src"), map[string]string{
+			"ADAMIC_BUILD_CACHE_DIR": cacheLink,
+		}, rootOwned, trusted},
+		{"a writable product", writable, map[string]string{}, rootOwned, ""},
+		{"one outside the root", outside, map[string]string{}, rootOwned, ""},
+		{"the layer unset", product, map[string]string{"ADAMIC_BUILD_OUTPUT_DIR": ""}, rootOwned, ""},
+		{"the root unset", product, map[string]string{"ADAMIC_BUILD_CACHE_DIR": ""}, rootOwned, ""},
+		{"a link under the root to a tree elsewhere", linked, map[string]string{}, rootOwned, ""},
+		{"one in the layer", inLayer, map[string]string{}, rootOwned, ""},
+		{"one in a layer under the root", inNestedLayer, map[string]string{
+			"ADAMIC_BUILD_CACHE_DIR":  nested,
+			"ADAMIC_BUILD_OUTPUT_DIR": nestedLayer,
+		}, rootOwned, ""},
+		{"a root another user owns", product, map[string]string{}, func(fs.FileInfo) bool { return false }, ""},
+		{"a root group may write", inGroupWritable, map[string]string{
+			"ADAMIC_BUILD_CACHE_DIR": groupWritable,
+		}, rootOwned, ""},
+		{"a directory in no repository", unrepository, map[string]string{}, rootOwned, ""},
+	} {
+		inputs := map[string]string{"ADAMIC_BUILD_CACHE_DIR": cache, "ADAMIC_BUILD_OUTPUT_DIR": layer}
+		for name, value := range each.inputs {
+			inputs[name] = value
+		}
+		lookup := func(name string) string { return inputs[name] }
+		if got := sharedProduct(each.directory, lookup, each.owned); got != each.want {
+			test.Errorf("%s: trusted %q, want %q", each.name, got, each.want)
+		}
+	}
+}
+
+// git reading a product runs only a command that reads refs and objects, with core.fsmonitor and core.hooksPath
+// emptied on its command line and safe.directory only for the product sharedProduct names; any other command, or a
+// reading command's option that runs a program the repository names, fails as it starts, naming nothing. Run in a
+// repository of the test's own, the arguments read it. Mutants: core.fsmonitor left as the repository has it; reading
+// unread (checkout runs).
+func TestGitReadingAProductReadsOnlyRefsAndObjects(test *testing.T) {
+	test.Parallel()
+	for _, each := range []struct {
+		product string
+		want    []string
+	}{
+		{"", []string{"-c", "core.fsmonitor=", "-c", "core.hooksPath=", "rev-parse", "HEAD"}},
+		{"/cache/product", []string{
+			"-c", "core.fsmonitor=", "-c", "core.hooksPath=", "-c", "safe.directory=/cache/product", "rev-parse", "HEAD",
+		}},
+	} {
+		if got := readArguments(each.product, []string{"rev-parse", "HEAD"}); !slices.Equal(got, each.want) {
+			test.Errorf("reading %q: arguments %q, want %q", each.product, got, each.want)
+		}
+	}
+	for _, refused := range [][]string{
+		nil,
+		{"checkout", "--detach"},
+		{"archive", "HEAD"},
+		{"-c", "core.fsmonitor=/bin/sh", "rev-parse"},
+		{"cat-file", "--textconv", "HEAD:file"},
+		{"cat-file", "--filters", "HEAD:file"},
+	} {
+		if command := GitReadIn(test.Context(), test.TempDir(), refused...); command.Err == nil {
+			test.Errorf("git %q ran as a read", refused)
+		}
+	}
+	directory := test.TempDir()
+	if output, initError := GitCommandIn(directory, "init", "--quiet").CombinedOutput(); initError != nil {
+		test.Fatalf("git init: %v\n%s", initError, output)
+	}
+	command := GitReadIn(test.Context(), directory, "rev-parse", "--is-inside-work-tree")
+	if output, outputError := command.Output(); outputError != nil || strings.TrimSpace(string(output)) != "true" {
+		test.Errorf("git %q read %q (%v), want true", command.Args, output, outputError)
+	}
+	if command.Dir != directory || !slices.Contains(command.Env, "PWD="+directory) ||
+		!slices.Contains(command.Env, "GIT_CONFIG_NOSYSTEM=1") {
+		test.Errorf("git read ran in %q with %v, want GitEnvironment in %q", command.Dir, command.Env, directory)
 	}
 }
 

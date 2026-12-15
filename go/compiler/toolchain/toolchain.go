@@ -101,16 +101,25 @@
 //
 // Either takes extra settings, appended last so they win, for a caller whose request names its own environment: a
 // product's request keys every one of those itself.
+//
+// GitReadIn is git that only reads a repository's refs and objects, for a product's tree: a product a job finds in the
+// runner's read-only shared cache was laid there by root, so git refuses it as another user's. GitReadIn names
+// safe.directory for that repository alone (sharedProduct: under the shared cache root, which root owns and group and
+// other can't write, apart from the job's writable layer, and with no write bit itself), and empties core.fsmonitor and
+// core.hooksPath on its command line, so nothing the product's own configuration names runs.
 package toolchain
 
 import (
 	"context"
 	"fmt"
+	"io/fs"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 )
 
 // GoSettings are the go env variables a product's key reads (build_cache's goSettings, each as goSetting keys it), and
@@ -195,6 +204,26 @@ const imagePrefix = "/opt/adamic-block/"
 // imageCheckoutVariables name the gate inputs the image lays as checkouts a test's git reads: the TypeScript source,
 // the cycle ledger's TypeScript and Prettier's fixtures.
 var imageCheckoutVariables = []string{"ADAMIC_TYPESCRIPT_SOURCE", "ADAMIC_CYCLE_LEDGER_ROOT", "ADAMIC_CSS_FIXTURES"}
+
+// sharedCacheVariable is the runner's read-only shared view of products, and writableLayerVariable the job's own layer
+// over it, which every product the job makes is written to (go/compiler/build_cache/location's BuildCache and
+// OutputDirectoryVariable): the first is that shared view only while the second names a directory.
+const (
+	sharedCacheVariable   = "ADAMIC_BUILD_CACHE_DIR"
+	writableLayerVariable = "ADAMIC_BUILD_OUTPUT_DIR"
+)
+
+// readingCommands are the git commands GitReadIn runs, each reading only refs and objects, with the options of each it
+// refuses: those that pass an object through a program the repository's configuration names (a textconv or filter
+// driver). archive isn't one: it passes every file through the filters the tree's attributes name.
+var readingCommands = map[string][]string{
+	"cat-file":     {"--textconv", "--filters"},
+	"for-each-ref": nil,
+	"ls-tree":      nil,
+	"rev-list":     nil,
+	"rev-parse":    nil,
+	"show-ref":     nil,
+}
 
 // Sandboxed is whether this process runs in a sandbox (ADAMIC_SANDBOX=1), where every tool and location must be
 // declared: nothing falls back to `PATH` or the home directory.
@@ -295,6 +324,134 @@ func CommandIn(directory, name string, arguments ...string) *exec.Cmd {
 // GitCommandIn is GitCommand run in directory, as CommandIn runs one.
 func GitCommandIn(directory string, arguments ...string) *exec.Cmd {
 	return in(directory, GitCommand(arguments...))
+}
+
+// GitReadIn is git run in directory, cancelled by callerContext as CommandContextIn's is, to read a repository's refs
+// and objects and nothing else (reading), with GitEnvironment and readArguments' settings. It names safe.directory for
+// the repository only when that is a product in the runner's read-only shared cache (sharedProduct), so a product root
+// laid there reads in place; anywhere else git's ownership check stands as it does for GitCommandIn. A command reading
+// refuses fails as it starts, naming why, and names nothing.
+func GitReadIn(callerContext context.Context, directory string, arguments ...string) *exec.Cmd {
+	refusal := reading(arguments)
+	product := ""
+	if refusal == nil {
+		product = sharedProduct(directory, os.Getenv, ownedByRoot)
+	}
+	command := CommandContextIn(callerContext, "", "git", readArguments(product, arguments)...)
+	if command.Err == nil {
+		command.Env = GitEnvironment()
+		command.Err = refusal
+	}
+	return in(directory, command)
+}
+
+// reading says why arguments are no git command GitReadIn runs, or nil when they are: they must start with one of
+// readingCommands and hold none of its refused options.
+func reading(arguments []string) error {
+	if len(arguments) == 0 {
+		return fmt.Errorf("git read: no command, want one of %v", slices.Sorted(maps.Keys(readingCommands)))
+	}
+	refused, reads := readingCommands[arguments[0]]
+	if !reads {
+		return fmt.Errorf(
+			"git read: %s reads more than refs and objects, want one of %v",
+			arguments[0],
+			slices.Sorted(maps.Keys(readingCommands)),
+		)
+	}
+	for _, argument := range arguments[1:] {
+		for _, option := range refused {
+			if strings.HasPrefix(argument, option) {
+				return fmt.Errorf("git read: %s %s can run a program the repository names", arguments[0], argument)
+			}
+		}
+	}
+	return nil
+}
+
+// readArguments are git's arguments for GitReadIn's: core.fsmonitor and core.hooksPath emptied on the command line,
+// where they win over the repository's own configuration, so git runs no monitor or hook it names, then safe.directory
+// naming product when it isn't empty, then arguments.
+func readArguments(product string, arguments []string) []string {
+	read := []string{"-c", "core.fsmonitor=", "-c", "core.hooksPath="}
+	if product != "" {
+		read = append(read, "-c", "safe.directory="+product)
+	}
+	return append(read, arguments...)
+}
+
+// sharedProduct is the repository git reads in directory, its links resolved as git compares safe.directory with it,
+// when that repository is a product in the runner's read-only shared cache, and "" otherwise. The shared cache is
+// ADAMIC_BUILD_CACHE_DIR, read through lookup, only while ADAMIC_BUILD_OUTPUT_DIR names the job's writable layer over
+// it; its root, resolved, must be a directory owned by root (owned, a test's to plant) that neither group nor other may
+// write. The repository is directory, or the nearest directory above it holding a .git, as git finds it, and must lie
+// under the resolved shared root, apart from the resolved writable layer (neither under the other), and be a directory
+// with no write bit, as imageCheckouts asks of the image's checkouts. Anything else names nothing, so git's ownership
+// check is lifted only for a tree root laid that no job could have written.
+func sharedProduct(directory string, lookup func(string) string, owned func(fs.FileInfo) bool) string {
+	cache, layer := lookup(sharedCacheVariable), lookup(writableLayerVariable)
+	if cache == "" || layer == "" {
+		return ""
+	}
+	cacheRoot, cacheError := resolved(cache)
+	if cacheError != nil {
+		return ""
+	}
+	cacheInformation, cacheStatError := os.Stat(cacheRoot)
+	if cacheStatError != nil || !cacheInformation.IsDir() || !owned(cacheInformation) ||
+		cacheInformation.Mode().Perm()&0o022 != 0 {
+		return ""
+	}
+	layerRoot, layerError := resolved(layer)
+	if layerError != nil {
+		return ""
+	}
+	repository, repositoryError := resolved(directory)
+	if repositoryError != nil {
+		return ""
+	}
+	for {
+		if !within(cacheRoot, repository) {
+			return ""
+		}
+		if _, gitError := os.Lstat(filepath.Join(repository, ".git")); gitError == nil {
+			break
+		}
+		parent := filepath.Dir(repository)
+		if parent == repository {
+			return ""
+		}
+		repository = parent
+	}
+	if repository == layerRoot || within(layerRoot, repository) || within(repository, layerRoot) {
+		return ""
+	}
+	information, statError := os.Stat(repository)
+	if statError != nil || !information.IsDir() || information.Mode().Perm()&0o222 != 0 {
+		return ""
+	}
+	return repository
+}
+
+// resolved is path made absolute with its links resolved.
+func resolved(path string) (string, error) {
+	absolute, absolutePathError := filepath.Abs(path)
+	if absolutePathError != nil {
+		return "", absolutePathError
+	}
+	return filepath.EvalSymlinks(absolute)
+}
+
+// within says path lies under root, both clean absolute paths, and isn't root itself. Nothing lies within the
+// filesystem's root, whose clean spelling already ends in a separator, so a shared cache at / names nothing.
+func within(root, path string) bool {
+	return strings.HasPrefix(path, root+string(filepath.Separator))
+}
+
+// ownedByRoot says root owns the file information describes, as its system's stat reports the owner.
+func ownedByRoot(information fs.FileInfo) bool {
+	system, isStat := information.Sys().(*syscall.Stat_t)
+	return isStat && system.Uid == 0
 }
 
 // in sets command's Dir to directory and its PWD to directory's absolute path, unless it failed to resolve.
