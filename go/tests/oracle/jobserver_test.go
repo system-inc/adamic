@@ -1,6 +1,7 @@
 package oracle
 
 import (
+	"context"
 	"crypto/sha256"
 	"fmt"
 	"os"
@@ -33,33 +34,45 @@ const jobserverFixtures = 4
 // so compiler_job_server's init opens it. The emitted C, every binary, and every clang command line (clang reached
 // through a wrapper that records each one, with each run's directories named alike) are the same in all three. The runs
 // go at once, compared after all three end, since one after another they took about 31 s of a unit's 30 (#s3dce49,
-// Correctness's measure). The runtime archives the programs link come from runtime_products' supplier, so the archive's
-// build runs under the handed jobserver and every other compile under the process's. Mutants: a flag added to a
-// compile when a jobserver is open; the token count reaching an argument.
+// Correctness's measure). They go as goroutines inside the test, which holds its one slot of go test's -parallel
+// throughout: as parallel subtests each waited for a slot behind every oracle test still waiting, and their group
+// waited again to take its own back, 290 of the test's 331 s beside four other packages (#k39bv3t, J-gh6hptf). The
+// runtime archives the programs link come from runtime_products' supplier, so the archive's build runs under the
+// handed jobserver and every other compile under the process's. Mutants: a flag added to a compile when a jobserver is
+// open; the token count reaching an argument.
 func TestTheJobserverNeverReachesTheEmittedCOrClang(test *testing.T) {
 	test.Parallel()
 	clang, pathError := toolchain.Path("clang")
 	if pathError != nil {
 		test.Skip("no clang: ", pathError)
 	}
-	var mutex sync.Mutex
+	jobservers := []struct {
+		name   string
+		tokens int
+	}{{"none", 0}, {"1 token", 1}, {"8 tokens", 8}}
+	// Each run fills its own entry, so the goroutines share nothing until the wait below.
+	results := make([]jobserverResult, len(jobservers))
+	childContext := test_deadline.Context(test)
+	var group sync.WaitGroup
+	for index, jobserver := range jobservers {
+		group.Go(func() {
+			results[index].report, results[index].commands, results[index].runError = jobserverRun(
+				test,
+				childContext,
+				clang,
+				jobserver.tokens,
+			)
+		})
+	}
+	group.Wait()
 	runs := map[string][2]string{}
-	// Not parallel: a group, which returns only once its three parallel runs have ended and filled runs, so the
-	// comparison below reads them all.
-	test.Run("runs", func(test *testing.T) {
-		for _, jobserver := range []struct {
-			name   string
-			tokens int
-		}{{"none", 0}, {"1 token", 1}, {"8 tokens", 8}} {
-			test.Run(jobserver.name, func(test *testing.T) {
-				test.Parallel()
-				report, commands := jobserverRun(test, clang, jobserver.tokens)
-				mutex.Lock()
-				defer mutex.Unlock()
-				runs[jobserver.name] = [2]string{report, commands}
-			})
+	for index, jobserver := range jobservers {
+		if results[index].runError != nil {
+			test.Errorf("the run under a jobserver of %s: %v", jobserver.name, results[index].runError)
+			continue
 		}
-	})
+		runs[jobserver.name] = [2]string{results[index].report, results[index].commands}
+	}
 	if test.Failed() {
 		return
 	}
@@ -90,23 +103,39 @@ func TestTheJobserverNeverReachesTheEmittedCOrClang(test *testing.T) {
 	}
 }
 
-// jobserverRun builds the child's fixtures in a process of its own under a jobserver of tokens (none at 0), and returns
-// its report and every clang command line it ran, its directories spelled alike. Its tools directory is its own, a
-// clang wrapper writing to its own log, so runs at once never share a wrapper; the directory is spelled alike too.
-func jobserverRun(test *testing.T, clang string, tokens int) (report, commands string) {
-	test.Helper()
+// A jobserverResult is one run's report and clang command lines (jobserverRun), or why the run failed.
+type jobserverResult struct {
+	report   string
+	commands string
+	runError error
+}
+
+// jobserverRun builds the child's fixtures in a process of its own under a jobserver of tokens (none at 0), stopped
+// when childContext ends, and returns its report and every clang command line it ran, its directories spelled alike,
+// or why it couldn't. Its tools directory is its own, a clang wrapper writing to its own log, so runs at once never
+// share a wrapper; the directory is spelled alike too. It runs on a goroutine of its own, so it reports through its
+// error and never stops the test.
+func jobserverRun(
+	test *testing.T,
+	childContext context.Context,
+	clang string,
+	tokens int,
+) (report, commands string, runError error) {
 	tools := filepath.Join(test.TempDir(), "tools")
 	if createDirectoryError := os.MkdirAll(filepath.Join(tools, "bin"), 0o755); createDirectoryError != nil {
-		test.Fatal(createDirectoryError)
+		return "", "", createDirectoryError
 	}
 	if archiver := filepath.Join(filepath.Dir(clang), "llvm-ar"); fileRunnable(archiver) {
 		if symlinkError := os.Symlink(archiver, filepath.Join(tools, "bin", "llvm-ar")); symlinkError != nil {
-			test.Fatal(symlinkError)
+			return "", "", symlinkError
 		}
 	}
 	fifo := ""
 	if tokens > 0 {
-		fifo = tokenFifo(test, tokens)
+		var tokenFifoError error
+		if fifo, tokenFifoError = tokenFifo(test, tokens); tokenFifoError != nil {
+			return "", "", tokenFifoError
+		}
 	}
 	out, cache, log := test.TempDir(), test.TempDir(), filepath.Join(test.TempDir(), "clang")
 	// The log's directory is written into the wrapper, since clang runs under toolchain.Environment, which passes no
@@ -116,10 +145,10 @@ func jobserverRun(test *testing.T, clang string, tokens int) (report, commands s
 		"\"$argument\"; done; printf 'end\\n'; } > " +
 		strconv.Quote(log) + "/$$\nexec " + strconv.Quote(clang) + " \"$@\"\n"
 	if createDirectoryError := os.MkdirAll(log, 0o755); createDirectoryError != nil {
-		test.Fatal(createDirectoryError)
+		return "", "", createDirectoryError
 	}
 	if writeError := os.WriteFile(filepath.Join(tools, "bin", "clang"), []byte(wrapper), 0o755); writeError != nil {
-		test.Fatal(writeError)
+		return "", "", writeError
 	}
 	command := exec.CommandContext(
 		test.Context(),
@@ -143,22 +172,22 @@ func jobserverRun(test *testing.T, clang string, tokens int) (report, commands s
 		"ADAMIC_BUILD_CACHE=",
 		location.OutputDirectoryVariable+"=",
 	)
-	stdout, stderr, captureError := child_guard.Capture(test_deadline.Context(test), command)
+	stdout, stderr, captureError := child_guard.Capture(childContext, command)
 	if captureError != nil ||
 		!strings.Contains(string(stdout), "--- PASS: TestTheJobserverNeverReachesTheEmittedCOrClangChild") {
-		test.Fatalf("the run under a jobserver of %d tokens: %v\n%s%s", tokens, captureError, stdout, stderr)
+		return "", "", fmt.Errorf("the child didn't pass: %v\n%s%s", captureError, stdout, stderr)
 	}
 	written, readError := os.ReadFile(filepath.Join(out, "report"))
 	if readError != nil {
-		test.Fatal(readError)
+		return "", "", readError
 	}
 	recorded, readCommandsError := readCommands(log)
 	if readCommandsError != nil {
-		test.Fatal(readCommandsError)
+		return "", "", readCommandsError
 	}
 	return string(
 		written,
-	), alikeCommands(recorded, []runDirectory{{out, "<out>"}, {cache, "<cache>"}, {tools, "<tools>"}})
+	), alikeCommands(recorded, []runDirectory{{out, "<out>"}, {cache, "<cache>"}, {tools, "<tools>"}}), nil
 }
 
 // TestTheJobserverNeverReachesTheEmittedCOrClangChild lowers, emits and builds the first jobserverFixtures fixtures
@@ -213,16 +242,15 @@ func TestTheJobserverNeverReachesTheEmittedCOrClangChild(test *testing.T) {
 }
 
 // tokenFifo makes a jobserver FIFO holding count tokens, held open for the test so its tokens stay, and returns its
-// path.
-func tokenFifo(test *testing.T, count int) string {
-	test.Helper()
+// path, or why it couldn't. It reports through its error, since jobserverRun calls it off the test's goroutine.
+func tokenFifo(test *testing.T, count int) (string, error) {
 	path := filepath.Join(test.TempDir(), "jobserver")
 	if mkfifoError := syscall.Mkfifo(path, 0o600); mkfifoError != nil {
-		test.Fatal(mkfifoError)
+		return "", mkfifoError
 	}
 	filler, openError := os.OpenFile(path, os.O_RDWR, 0)
 	if openError != nil {
-		test.Fatal(openError)
+		return "", openError
 	}
 	test.Cleanup(func() {
 		if closeError := filler.Close(); closeError != nil {
@@ -230,9 +258,9 @@ func tokenFifo(test *testing.T, count int) string {
 		}
 	})
 	if _, writeError := filler.Write([]byte(strings.Repeat("+", count))); writeError != nil {
-		test.Fatal(writeError)
+		return "", writeError
 	}
-	return path
+	return path, nil
 }
 
 // fileRunnable says whether path is a file anyone may run.

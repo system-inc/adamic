@@ -171,20 +171,21 @@ func TestRuntimeProductKeyHoldsEveryPart(test *testing.T) {
 // from the release build's keys apart from the plain release archive and from every other, and a set's key is its
 // features' flags, so these move every set's. Each request runs clang over the runtime to list the headers its compile
 // reads, so the requests are asked at once and their keys compared once all are in, where one after another they were
-// most of 39.9 s (#8k8yzn0). A wasm variant's request needs WASI_SYSROOT: without it the variant is left out and the
-// log says so, and opted in to what it requires without it the test fails (#p3rd3vn). Mutant: a part dropped from
-// runtimeInputs.
+// most of 39.9 s (#8k8yzn0). They're asked on goroutines inside the test, which holds its one slot of go test's
+// -parallel throughout: as parallel subtests each waited for a slot behind every oracle test still waiting, and their
+// group waited again to take its own back, 333 s of the test's 333 beside four other packages, where the requests
+// themselves took under a second (#k39bv3t, J-gh6hptf). A wasm variant's request needs WASI_SYSROOT: without it the
+// variant is left out and the log says so, and opted in to what it requires without it the test fails (#p3rd3vn).
+// Mutant: a part dropped from runtimeInputs.
 func TestRuntimeProductKeyHoldsEveryFeatureAndOption(test *testing.T) {
 	test.Parallel()
 	root, absolutePathError := filepath.Abs(repository)
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	asks := map[string]func(test *testing.T) native_runtime.RuntimeRequest{
-		"the plain release archive": func(
-			test *testing.T,
-		) native_runtime.RuntimeRequest {
-			return plain(test, native_runtime.Options{})
+	asks := map[string]func() (native_runtime.RuntimeRequest, error){
+		"the plain release archive": func() (native_runtime.RuntimeRequest, error) {
+			return plain(native_runtime.Options{})
 		},
 	}
 	for _, feature := range []string{
@@ -195,8 +196,8 @@ func TestRuntimeProductKeyHoldsEveryFeatureAndOption(test *testing.T) {
 		"ADAMIC_NODE_HOST",
 		"ADAMIC_CLOSURE_DISCARDS",
 	} {
-		asks["the feature "+feature] = func(test *testing.T) native_runtime.RuntimeRequest {
-			return plain(test, native_runtime.Options{}, feature)
+		asks["the feature "+feature] = func() (native_runtime.RuntimeRequest, error) {
+			return plain(native_runtime.Options{}, feature)
 		}
 	}
 	for _, option := range runtime_products.Variants {
@@ -210,43 +211,45 @@ func TestRuntimeProductKeyHoldsEveryFeatureAndOption(test *testing.T) {
 		}
 		asks["the "+
 			option.Name+
-			" options"] = func(test *testing.T) native_runtime.RuntimeRequest { return plain(test, option.Options) }
+			" options"] = func() (native_runtime.RuntimeRequest, error) { return plain(option.Options) }
 	}
-	var mutex sync.Mutex
-	keys := map[string]string{}
-	// Not parallel: a group, which returns only once its parallel requests have ended, so the comparison below reads
-	// them all.
-	test.Run("requests", func(test *testing.T) {
-		for name, ask := range asks {
-			test.Run(name, func(test *testing.T) {
-				test.Parallel()
-				key := build_cache.NameKey(root, runtime_products.Inputs(ask(test)))
-				mutex.Lock()
-				defer mutex.Unlock()
-				keys[name] = key
-			})
+	names := slices.Sorted(maps.Keys(asks))
+	// Each request fills its own entry, so the goroutines share nothing until the wait below.
+	keyed := make([]string, len(names))
+	failures := make([]error, len(names))
+	var group sync.WaitGroup
+	for index, name := range names {
+		group.Go(func() {
+			request, askError := asks[name]()
+			if askError != nil {
+				failures[index] = askError
+				return
+			}
+			keyed[index] = build_cache.NameKey(root, runtime_products.Inputs(request))
+		})
+	}
+	group.Wait()
+	for index, name := range names {
+		if failures[index] != nil {
+			test.Errorf("%s: %v", name, failures[index])
 		}
-	})
+	}
 	if test.Failed() {
 		return
 	}
-	names := slices.Sorted(maps.Keys(keys))
 	for index, name := range names {
-		for _, other := range names[index+1:] {
-			if keys[name] == keys[other] {
-				test.Errorf("%s and %s share a product key", name, other)
+		for other := index + 1; other < len(names); other++ {
+			if keyed[index] == keyed[other] {
+				test.Errorf("%s and %s share a product key", name, names[other])
 			}
 		}
 	}
 }
 
-func plain(test *testing.T, options native_runtime.Options, features ...string) native_runtime.RuntimeRequest {
-	test.Helper()
-	request, runtimeRequestForError := native_runtime.RuntimeRequestFor(options, features...)
-	if runtimeRequestForError != nil {
-		test.Fatal(runtimeRequestForError)
-	}
-	return request
+// plain is the request for an archive with options and features (native_runtime.RuntimeRequestFor), or why it couldn't
+// be made. It reports through its error, since the product key test asks it off the test's goroutine.
+func plain(options native_runtime.Options, features ...string) (native_runtime.RuntimeRequest, error) {
+	return native_runtime.RuntimeRequestFor(options, features...)
 }
 
 // One archive's product key is one key however the machine reached its compiler: a runner's $ADAMIC_TOOLS/bin/clang
@@ -262,7 +265,10 @@ func TestARuntimeProductKeyIsTheSameThroughEitherLink(test *testing.T) {
 			test.Fatal(absolutePathError)
 		}
 		for _, features := range [][]string{nil, {"ADAMIC_CLOSURE_CONVENTION", "ADAMIC_REGEXP_REPLACE_CALLBACK"}} {
-			request := plain(test, native_runtime.Options{Sanitize: true}, features...)
+			request, plainError := plain(native_runtime.Options{Sanitize: true}, features...)
+			if plainError != nil {
+				test.Fatal(plainError)
+			}
 			if _, printError := fmt.Printf(
 				"compiler %s\nkey %v %s\n",
 				request.Compiler,
