@@ -449,6 +449,152 @@ func TestGitReadingAProductReadsOnlyRefsAndObjects(test *testing.T) {
 	}
 }
 
+// numberedSettings are the settings an environment gives git through GIT_CONFIG_COUNT, each a name and its value, or
+// an error when the numbering isn't whole: a count, then a key and a value for each index below it, each set once, and
+// no key past it.
+func numberedSettings(environment []string) ([][2]string, error) {
+	count, keys := -1, 0
+	found := map[string]string{}
+	for _, setting := range environment {
+		name, value, _ := strings.Cut(setting, "=")
+		if name == "GIT_CONFIG_COUNT" {
+			if _, scanError := fmt.Sscanf(value, "%d", &count); scanError != nil {
+				return nil, fmt.Errorf("GIT_CONFIG_COUNT=%s: %w", value, scanError)
+			}
+		}
+		if !strings.HasPrefix(name, "GIT_CONFIG_KEY_") && !strings.HasPrefix(name, "GIT_CONFIG_VALUE_") {
+			continue
+		}
+		if strings.HasPrefix(name, "GIT_CONFIG_KEY_") {
+			keys++
+		}
+		if _, set := found[name]; set {
+			return nil, fmt.Errorf("%s set twice", name)
+		}
+		found[name] = value
+	}
+	if count != keys {
+		return nil, fmt.Errorf("GIT_CONFIG_COUNT=%d over %d keys", count, keys)
+	}
+	var settings [][2]string
+	for index := range count {
+		key, hasKey := found[fmt.Sprintf("GIT_CONFIG_KEY_%d", index)]
+		value, hasValue := found[fmt.Sprintf("GIT_CONFIG_VALUE_%d", index)]
+		if !hasKey || !hasValue {
+			return nil, fmt.Errorf("index %d of %d has no key or no value", index, count)
+		}
+		settings = append(settings, [2]string{key, value})
+	}
+	return settings, nil
+}
+
+// A child process reading a product gets git's trust through its environment as GitReadIn's git gets it on its command
+// line: the home's two files, core.fsmonitor and core.hooksPath emptied, and safe.directory only for the repository
+// sharedProduct names, a read-only product under the shared cache's root, never a job's own product or one outside the
+// root, all in one numbering whose count is its number of keys, indexes 0 to count less one. Appended after an
+// environment holding a stale count and a stale safe.directory of `*`, as a child inherits them, it is what git reads:
+// git's own listing of its command scope is the same settings, and the stale trust is gone. Mutants: safe.directory
+// always named (the job's own product is trusted); core.fsmonitor dropped; the count one short (git reads no
+// safe.directory).
+func TestAChildReadingAProductGetsGitsTrustThroughItsEnvironment(test *testing.T) {
+	test.Parallel()
+	// repository lays a repository at directory, a .git inside it, then sets its mode, restored before the temporary
+	// directory's removal, which a directory with no write bit would refuse.
+	repository := func(directory string, mode os.FileMode) string {
+		test.Helper()
+		if createDirectoryError := os.MkdirAll(filepath.Join(directory, ".git"), 0o755); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
+		}
+		test.Cleanup(func() {
+			// Ignored: a mode that won't restore fails the temporary directory's removal, which says so itself.
+			os.Chmod(directory, 0o755)
+		})
+		if changeModeError := os.Chmod(directory, mode); changeModeError != nil {
+			test.Fatal(changeModeError)
+		}
+		return directory
+	}
+	cache, layer := filepath.Join(test.TempDir(), "cache"), test.TempDir()
+	product := repository(filepath.Join(cache, "product"), 0o555)
+	jobs := repository(filepath.Join(cache, "jobs"), 0o755)
+	outside := repository(filepath.Join(test.TempDir(), "outside"), 0o555)
+	if changeModeError := os.Chmod(cache, 0o755); changeModeError != nil {
+		test.Fatal(changeModeError)
+	}
+	resolvedOf := func(path string) string {
+		test.Helper()
+		resolvedPath, resolveError := filepath.EvalSymlinks(path)
+		if resolveError != nil {
+			test.Fatal(resolveError)
+		}
+		return resolvedPath
+	}
+	inputs := map[string]string{"ADAMIC_BUILD_CACHE_DIR": cache, "ADAMIC_BUILD_OUTPUT_DIR": layer}
+	lookup := func(name string) string { return inputs[name] }
+	ownedByRootButJobs := func(path string, _ fs.FileInfo) bool { return path != resolvedOf(jobs) }
+	home := [][2]string{{"core.excludesFile", os.DevNull}, {"core.attributesFile", os.DevNull}}
+	emptied := [][2]string{{"core.fsmonitor", ""}, {"core.hooksPath", ""}}
+	untrusted := slices.Concat(home, emptied)
+	for _, each := range []struct {
+		name      string
+		directory string
+		want      [][2]string
+	}{
+		{"a read-only product under the root", product, slices.Concat(
+			untrusted, [][2]string{{"safe.directory", resolvedOf(product)}},
+		)},
+		{"a job's own product", jobs, untrusted},
+		{"one outside the root", outside, untrusted},
+	} {
+		environment := gitReadEnvironment(each.directory, lookup, ownedByRootButJobs)
+		settings, numberingError := numberedSettings(environment)
+		if numberingError != nil {
+			test.Errorf("%s: %v in %q", each.name, numberingError, environment)
+			continue
+		}
+		if !slices.Equal(settings, each.want) {
+			test.Errorf("%s: settings %q, want %q", each.name, settings, each.want)
+		}
+		named := values(environment)
+		for name, want := range map[string]string{
+			"GIT_CONFIG_GLOBAL":   os.DevNull,
+			"GIT_CONFIG_NOSYSTEM": "1",
+			"LC_ALL":              "C",
+		} {
+			if named[name] != want {
+				test.Errorf("%s: %s = %q, want %q", each.name, name, named[name], want)
+			}
+		}
+		// A stale count past this numbering's, and a stale key just past it trusting every repository.
+		inherited := []string{
+			"GIT_CONFIG_COUNT=9",
+			fmt.Sprintf("GIT_CONFIG_KEY_%d=safe.directory", len(each.want)),
+			fmt.Sprintf("GIT_CONFIG_VALUE_%d=*", len(each.want)),
+		}
+		command := GitCommandIn(test.TempDir(), "config", "--list", "--show-scope")
+		command.Env = append(append(command.Env, inherited...), environment...)
+		output, outputError := command.Output()
+		if outputError != nil {
+			test.Errorf("%s: git %q: %v", each.name, command.Args, outputError)
+			continue
+		}
+		var read []string
+		for line := range strings.Lines(string(output)) {
+			if setting, isCommand := strings.CutPrefix(strings.TrimSuffix(line, "\n"), "command\t"); isCommand {
+				read = append(read, setting)
+			}
+		}
+		var want []string
+		for _, setting := range each.want {
+			// git lists a key's section and name in lower case.
+			want = append(want, strings.ToLower(setting[0])+"="+setting[1])
+		}
+		if !slices.Equal(read, want) {
+			test.Errorf("%s: git read %q, want %q", each.name, read, want)
+		}
+	}
+}
+
 // A command run in another directory (CommandIn, GitCommandIn) is told it stands there, as exec.Cmd tells one with no
 // Env of its own: its PWD is the directory, however the caller's PWD reads, and a relative directory is made absolute.
 // Mutant: in setting Dir alone (the tool reads the caller's PWD).

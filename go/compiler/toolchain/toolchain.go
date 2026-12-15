@@ -106,7 +106,9 @@
 // runner's read-only shared cache was laid there by root, so git refuses it as another user's. GitReadIn names
 // safe.directory for that repository alone (sharedProduct: under the shared cache root, apart from the job's writable
 // layer, the root and the repository each root's and closed to group and other), and empties core.fsmonitor and
-// core.hooksPath on its command line, so nothing the product's own configuration names runs.
+// core.hooksPath on its command line, so nothing the product's own configuration names runs. GitReadEnvironment gives
+// the same settings through the environment, numbered with GitEnvironment's own, for a child process (a test's node
+// script) whose git reads a product.
 package toolchain
 
 import (
@@ -369,15 +371,44 @@ func reading(arguments []string) error {
 	return nil
 }
 
-// readArguments are git's arguments for GitReadIn's: core.fsmonitor and core.hooksPath emptied on the command line,
-// where they win over the repository's own configuration, so git runs no monitor or hook it names, then safe.directory
-// naming product when it isn't empty, then arguments.
+// readArguments are git's arguments for GitReadIn's: readSettings for product on the command line, where they win over
+// the repository's own configuration, then arguments.
 func readArguments(product string, arguments []string) []string {
-	read := []string{"-c", "core.fsmonitor=", "-c", "core.hooksPath="}
-	if product != "" {
-		read = append(read, "-c", "safe.directory="+product)
+	var read []string
+	for _, setting := range readSettings(product) {
+		read = append(read, "-c", setting[0]+"="+setting[1])
 	}
 	return append(read, arguments...)
+}
+
+// readSettings are the settings git reads a product with, each a name and its value: core.fsmonitor and
+// core.hooksPath emptied, so git runs no monitor or hook the repository names, then safe.directory naming product when
+// it isn't empty.
+func readSettings(product string) [][2]string {
+	settings := [][2]string{{"core.fsmonitor", ""}, {"core.hooksPath", ""}}
+	if product != "" {
+		settings = append(settings, [2]string{"safe.directory", product})
+	}
+	return settings
+}
+
+// GitReadEnvironment is the git configuration a child process needs to read the product at directory with git, as
+// GitReadIn's git reads it, for a test that hands a product to a script that runs git itself: no global or system
+// configuration, gitSettings, a safe.directory for each of the image's checkouts, readSettings for the repository
+// sharedProduct names at directory, all numbered as one list, and LC_ALL=C. A caller appends it to the child's
+// environment (command.Environ() for one with no Env of its own). exec.Cmd keeps the last value of a name set twice, so
+// these win over any GIT_CONFIG_COUNT, key or value the child would inherit, and a numbered entry past the count is one
+// git never reads. Unlike GitReadIn it can't choose the commands the child's git runs, so it names a repository only as
+// sharedProduct does: a tree root laid that no job could have written.
+func GitReadEnvironment(directory string) []string {
+	return gitReadEnvironment(directory, os.Getenv, ownedByRoot)
+}
+
+// gitReadEnvironment is GitReadEnvironment with the environment read through lookup and root's ownership through
+// owned, a test's to plant.
+func gitReadEnvironment(directory string, lookup func(string) string, owned func(string, fs.FileInfo) bool) []string {
+	product := sharedProduct(directory, lookup, owned)
+	return gitConfiguration(imageCheckouts(imagePrefix, lookup), readSettings(product)...)
 }
 
 // sharedProduct is the repository git reads in directory, its links resolved as git compares safe.directory with it,
@@ -512,12 +543,13 @@ func GitEnvironment(extra ...string) []string {
 }
 
 // gitConfiguration is git's configuration as GitEnvironment gives it: no global or system configuration, gitSettings
-// as numbered keys, then a safe.directory for each of checkouts, and LC_ALL=C.
-func gitConfiguration(checkouts []string) []string {
+// as numbered keys, then a safe.directory for each of checkouts, then extra, each a name and its value, and LC_ALL=C.
+func gitConfiguration(checkouts []string, extra ...[2]string) []string {
 	settings := slices.Clone(gitSettings)
 	for _, checkout := range checkouts {
 		settings = append(settings, [2]string{"safe.directory", checkout})
 	}
+	settings = append(settings, extra...)
 	configuration := []string{
 		"GIT_CONFIG_GLOBAL=" + os.DevNull,
 		"GIT_CONFIG_NOSYSTEM=1",
