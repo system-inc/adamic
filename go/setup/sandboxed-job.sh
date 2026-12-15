@@ -104,6 +104,13 @@ export GIT_COMMITTER_NAME="${GIT_COMMITTER_NAME:-sandboxed-job}" GIT_COMMITTER_E
 . "$(dirname -- "${BASH_SOURCE[0]}")/cohere-typescript-path.sh" ||
 	sandboxedJobFail "couldn't source cohere-typescript-path.sh from beside ${BASH_SOURCE[0]}" || return 1
 
+# The runner's module store, the node's laid Go module cache, or the image's. With Loom's module road on (#n971r38), the
+# runner fetches every module the commit's go.sum files name through the server's proxy, holds each file to those sums,
+# and hands the whole set to the job read-only as LOOM_JOB_GOMODCACHE (loom-node job_wrapper/unit_linux.go); a module
+# it can't fetch is the runner's refusal before the job starts, so the store is never half laid. When it names a
+# directory it is GOMODCACHE, ahead of the lay and the image, and isn't checked again here. A name that isn't a
+# directory falls through to the lay and the image unchanged.
+#
 # The node's laid Go module cache, or the image's. The lay file is the proxy's contract with Loom (#nodecache): one JSON
 # object, written atomically and only once the commit's modules are all laid, naming the repository, the commit, the
 # cache (one exact path, never a path the file chooses, so a lay can't point a job at another directory) and every
@@ -114,7 +121,10 @@ export GIT_COMMITTER_NAME="${GIT_COMMITTER_NAME:-sandboxed-job}" GIT_COMMITTER_E
 # SANDBOXED_JOB_LAID_GOMODCACHE are the test's stand-ins.
 sandboxedJobLays="${SANDBOXED_JOB_LAYS:-/var/cache/loom-node-cache/go/lays}"
 sandboxedJobLaidGoModuleCache="${SANDBOXED_JOB_LAID_GOMODCACHE:-/var/cache/loom-node-cache/go/mod}"
-sandboxedJobGoModules=$(python3 -I - "$sandboxedJobLays" "$sandboxedJobLaidGoModuleCache" "${LOOM_JOB_REPOSITORY:-}" "${LOOM_JOB_COMMIT:-}" 2> /dev/null << 'PYTHON'
+if [ -n "${LOOM_JOB_GOMODCACHE:-}" ] && [ -d "$LOOM_JOB_GOMODCACHE" ]; then
+	sandboxedJobGoModules=runner
+else
+	sandboxedJobGoModules=$(python3 -I - "$sandboxedJobLays" "$sandboxedJobLaidGoModuleCache" "${LOOM_JOB_REPOSITORY:-}" "${LOOM_JOB_COMMIT:-}" 2> /dev/null << 'PYTHON'
 import hashlib, json, os, sys
 lays, laid, repository, commit = sys.argv[1:5]
 def image(why):
@@ -165,8 +175,13 @@ try:
 except Exception as error:
     image("the lay couldn't be checked: %s" % error)
 PYTHON
-) || sandboxedJobGoModules="image the lay couldn't be checked: python3 failed"
+	) || sandboxedJobGoModules="image the lay couldn't be checked: python3 failed"
+fi
 case "$sandboxedJobGoModules" in
+	runner)
+		export GOMODCACHE="$LOOM_JOB_GOMODCACHE"
+		echo "sandboxed-job: go modules: the runner's store ($LOOM_JOB_GOMODCACHE)" >&2
+		;;
 	"laid "*)
 		export GOMODCACHE="$sandboxedJobLaidGoModuleCache"
 		echo "sandboxed-job: go modules: the node's laid cache for ${LOOM_JOB_COMMIT:0:12} (${sandboxedJobGoModules#laid } modules)" >&2

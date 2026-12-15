@@ -1263,8 +1263,8 @@ printf 'gomodcache=%s\ngoproxy=%s\ngosumdb=%s\ngoflags=%s\n' "$GOMODCACHE" "$GOP
 				name, _, _ := strings.Cut(variable, "=")
 				switch name {
 				case "TMPDIR", "ADAMIC_BUILD_CACHE_DIR", "LOOM_JOB_SCRATCH", "LOOM_JOB_REPOSITORY", "LOOM_JOB_COMMIT",
-					"SANDBOXED_JOB_LAYS", "SANDBOXED_JOB_LAID_GOMODCACHE", "GOMODCACHE", "GOPROXY", "GOSUMDB",
-					"GOFLAGS":
+					"LOOM_JOB_GOMODCACHE", "SANDBOXED_JOB_LAYS", "SANDBOXED_JOB_LAID_GOMODCACHE", "GOMODCACHE",
+					"GOPROXY", "GOSUMDB", "GOFLAGS":
 				default:
 					kept = append(kept, variable)
 				}
@@ -1320,6 +1320,132 @@ printf 'gomodcache=%s\ngoproxy=%s\ngosumdb=%s\ngoflags=%s\n' "$GOMODCACHE" "$GOP
 }
 
 // layOf is a lay file as loom-node's cache proxy writes one.
+// sandboxed-job.sh takes the runner's module store first (#n971r38): when `LOOM_JOB_GOMODCACHE` names a directory, it
+// is `GOMODCACHE`, ahead of a whole lay for this commit and ahead of the image's cache, and the preamble says so. A
+// name that isn't a directory, a file or a missing path, keeps exactly today's choice: the node's laid cache when the
+// lay is whole, else the image's. Each case sources the script in a temporary tree with one go.sum, beside a lays
+// directory, a laid cache, an image cache and the store, with the job's own `LOOM_JOB_GOMODCACHE` taken out of the
+// environment.
+//
+// Mutants: the store's branch taken out (`[ -d "$LOOM_JOB_GOMODCACHE" ]` made `false`, red on both store cases);
+// the directory check taken out (`[ -d "$LOOM_JOB_GOMODCACHE" ]` made `true`, red on the file and missing cases); the
+// store set but not exported as `GOMODCACHE` (its export line taken out, red on both store cases).
+func TestSandboxedJobTakesTheRunnersModuleStoreFirst(test *testing.T) {
+	test.Parallel()
+	script, absolutePathError := filepath.Abs("sandboxed-job.sh")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	const commit = "0123456789abcdef0123456789abcdef01234567"
+	const goSum = "example.invalid/a v1.0.0 h1:a=\n"
+	for _, testCase := range []struct {
+		name string
+		// store is what LOOM_JOB_GOMODCACHE names: "directory", "file" or "missing"
+		store string
+		lay   bool
+		// want is the cache `GOMODCACHE` must name: "store", "laid" or "image"
+		want string
+		said string
+	}{
+		{"the store over a whole lay", "directory", true, "store", "sandboxed-job: go modules: the runner's store ("},
+		{"the store with no lay", "directory", false, "store", "sandboxed-job: go modules: the runner's store ("},
+		{"a store that names a file, over a whole lay", "file", true, "laid",
+			"sandboxed-job: go modules: the node's laid cache for " + commit[:12]},
+		{"a store that names no path, with no lay", "missing", false, "image",
+			"sandboxed-job: go modules: the image's cache (no lay for this commit)"},
+	} {
+		test.Run(testCase.name, func(test *testing.T) {
+			test.Parallel()
+			directory := test.TempDir()
+			tree, lays, laid := filepath.Join(directory, "tree"), filepath.Join(directory, "lays"),
+				filepath.Join(directory, "mod")
+			image, store := filepath.Join(directory, "image-mod"), filepath.Join(directory, "store")
+			for _, made := range []string{tree, laid, image} {
+				if createDirectoryError := os.MkdirAll(made, 0o755); createDirectoryError != nil {
+					test.Fatal(createDirectoryError)
+				}
+			}
+			if createDirectoryError := os.Mkdir(lays, 0o711); createDirectoryError != nil {
+				test.Fatal(createDirectoryError)
+			}
+			switch testCase.store {
+			case "directory":
+				if createDirectoryError := os.Mkdir(store, 0o555); createDirectoryError != nil {
+					test.Fatal(createDirectoryError)
+				}
+			case "file":
+				if writeError := os.WriteFile(store, []byte("not a directory\n"), 0o444); writeError != nil {
+					test.Fatal(writeError)
+				}
+			}
+			if writeError := os.WriteFile(filepath.Join(tree, "go.sum"), []byte(goSum), 0o644); writeError != nil {
+				test.Fatal(writeError)
+			}
+			if testCase.lay {
+				digest := sha256.Sum256([]byte(goSum))
+				nameDigest := sha256.Sum256([]byte("adamic\n" + commit))
+				lay := layOf(test, "adamic", commit, laid,
+					[]map[string]string{{"path": "go.sum", "sha256": hex.EncodeToString(digest[:])}})
+				if writeError := os.WriteFile(
+					filepath.Join(lays, hex.EncodeToString(nameDigest[:])+".json"),
+					lay,
+					0o444,
+				); writeError != nil {
+					test.Fatal(writeError)
+				}
+			}
+			command := toolchain.Command("bash", "-c", `. "$SANDBOXED_JOB_SCRIPT" || { echo "sourced=failed"; exit 0; }
+echo "sourced=ok"
+printf 'gomodcache=%s\n' "$GOMODCACHE"
+`)
+			if command.Err != nil {
+				test.Fatal(command.Err)
+			}
+			command.Dir = tree
+			environment := command.Env
+			if environment == nil {
+				environment = os.Environ()
+			}
+			kept := make([]string, 0, len(environment)+10)
+			for _, variable := range environment {
+				name, _, _ := strings.Cut(variable, "=")
+				switch name {
+				case "TMPDIR", "ADAMIC_BUILD_CACHE_DIR", "LOOM_JOB_SCRATCH", "LOOM_JOB_REPOSITORY", "LOOM_JOB_COMMIT",
+					"LOOM_JOB_GOMODCACHE", "SANDBOXED_JOB_LAYS", "SANDBOXED_JOB_LAID_GOMODCACHE", "GOMODCACHE",
+					"GOPROXY", "GOSUMDB", "GOFLAGS":
+				default:
+					kept = append(kept, variable)
+				}
+			}
+			command.Env = append(
+				kept,
+				"SANDBOXED_JOB_SCRIPT="+script,
+				"TMPDIR="+filepath.Join(directory, "tmp"),
+				"LOOM_JOB_REPOSITORY=adamic",
+				"LOOM_JOB_COMMIT="+commit,
+				"LOOM_JOB_GOMODCACHE="+store,
+				"SANDBOXED_JOB_LAYS="+lays,
+				"SANDBOXED_JOB_LAID_GOMODCACHE="+laid,
+				"GOMODCACHE="+image,
+				"GOPROXY=off",
+				"GOSUMDB=off",
+			)
+			output, combinedOutputError := command.CombinedOutput()
+			said := string(output)
+			if combinedOutputError != nil || !strings.Contains(said, "sourced=ok") {
+				test.Fatalf("want the source to pass, got %v:\n%s", combinedOutputError, said)
+			}
+			want := map[string]string{"store": store, "laid": laid, "image": image}[testCase.want]
+			if !strings.Contains(said, "gomodcache="+want+"\n") {
+				test.Errorf("GOMODCACHE isn't the %s's %s, got:\n%s", testCase.want, want, said)
+			}
+			if !strings.Contains(said, testCase.said) {
+				test.Errorf("want %q said, got:\n%s", testCase.said, said)
+			}
+		})
+	}
+}
+
 func layOf(test *testing.T, repository, commit, gomodcache string, goSums []map[string]string) []byte {
 	test.Helper()
 	data, encodeError := json.Marshal(
