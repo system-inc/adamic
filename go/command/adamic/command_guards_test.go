@@ -141,7 +141,7 @@ func TestVersionWithoutClangStillExitsZero(test *testing.T) {
 	}
 }
 
-// versionEnvironment is the test's environment with path as its PATH and an empty ADAMIC_TOOLS, so --version finds
+// versionEnvironment is the test's environment with path as its `PATH` and an empty ADAMIC_TOOLS, so --version finds
 // no clang and no adamic but those path names.
 func versionEnvironment(test *testing.T, path string) []string {
 	test.Helper()
@@ -155,7 +155,7 @@ func versionEnvironment(test *testing.T, path string) []string {
 	return environment
 }
 
-// versionWithoutOthers is what --version prints under versionEnvironment when no other adamic is on the PATH: the
+// versionWithoutOthers is what --version prints under versionEnvironment when no other adamic is on the `PATH`: the
 // version line, the Go and the clang it can't find.
 func versionWithoutOthers() string {
 	information, ok := debug.ReadBuildInfo()
@@ -188,9 +188,9 @@ func linkToRunning(test *testing.T) func(string) error {
 	return func(path string) error { return os.Symlink(running, path) }
 }
 
-// --version names each other adamic on the PATH, once and in PATH order, marking the ones a shell finds before the one
-// running, and never names the one running, even through a link (#yy228xp). Mutants: the running one not excluded;
-// each resolved file not named once, so the link to the first is named again; the mark on every line.
+// --version names each other adamic on the `PATH`, once and in `PATH` order, marking the ones a shell finds before the
+// one running, and never names the one running, even through a link (#yy228xp). Mutants: the running one not
+// excluded; each resolved file not named once, so the link to the first is named again; the mark on every line.
 func TestVersionNamesEveryOtherAdamicOnThePath(test *testing.T) {
 	test.Parallel()
 	first := adamicDirectory(test, executableAdamic)
@@ -237,7 +237,7 @@ func TestVersionNamesNoAdamicThatCannotRun(test *testing.T) {
 	}
 }
 
-// With no adamic on the PATH, --version prints the three lines it always has, and nothing after them.
+// With no adamic on the `PATH`, --version prints the three lines it always has, and nothing after them.
 func TestVersionWithNoOtherAdamicIsUnchanged(test *testing.T) {
 	test.Parallel()
 	code, output, diagnostic := runGuardCommandIn(test, versionEnvironment(test, test.TempDir()), []string{"--version"})

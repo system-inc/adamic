@@ -233,7 +233,7 @@ var releaseCommit string
 // writeVersion names what a bug report needs, a line each: the version and commit adamic was built from, the Go that
 // built it, and the clang a native build would run, resolved by toolchain.Path as go/compiler/native's runtimeInputs
 // resolves it. A clang that can't be found or run is its own line, never a failure, since a report is most wanted where
-// the toolchain is broken. After them comes a line for each other adamic on the PATH (otherAdamics), so a report from
+// the toolchain is broken. After them comes a line for each other adamic on the `PATH` (otherAdamics), so a report from
 // a machine where an older adamic shadows the one installed says so. The lines are written in one write, whose error
 // it returns.
 func writeVersion(output io.Writer) error {
@@ -300,12 +300,12 @@ func clangVersion() string {
 	return fmt.Sprintf("clang %s: %s", compiler, strings.TrimSpace(first))
 }
 
-// otherAdamics is a line for each adamic on path, a PATH list, that isn't the one running, in path's order: `also on
-// PATH: <path>`, ending in ` (before this one)` when a shell would find it before this one. An adamic is an executable
-// regular file named adamic in one of path's directories, and the one running is any whose resolved path is
-// os.Executable's; each resolved file is named once, at its first place. Empty entries and anything that can't be
+// otherAdamics is a line for each adamic on path, a `PATH` list, that isn't the one running, in path's order:
+// `also on PATH: <path>`, ending in ` (before this one)` when a shell would find it before this one. An adamic is an
+// executable regular file named adamic in one of path's directories, and the one running is any whose resolved path
+// is os.Executable's; each resolved file is named once, at its first place. Empty entries and anything that can't be
 // read are skipped, and a running binary that can't be found is one line saying why, never a failure: --version is
-// most wanted where an install went wrong. Two adamics on one PATH are why an upgrade can seem to do nothing, since
+// most wanted where an install went wrong. Two adamics on one `PATH` are why an upgrade can seem to do nothing, since
 // the shell keeps running the first (#yy228xp).
 func otherAdamics(path string) []string {
 	running, executableError := os.Executable()
