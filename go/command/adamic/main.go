@@ -8,7 +8,7 @@
 //	adamic build <file.a|file.ts> -o <out>  compile it to a native binary
 //	adamic upgrade [<version>]              install the latest release, or that one, beside this and move the link
 //	adamic --help | -h                      print the usage and the reference: exit codes, environment, tools
-//	adamic --version                        name the commit, the Go and the clang a bug report needs
+//	adamic --version                        name the commit, Go, clang and other adamics a bug report needs
 //
 // build --count makes a binary that counts its allocations, frees, retains and releases and writes
 // them to stderr as it exits, for measuring what the memory model costs.
@@ -233,7 +233,9 @@ var releaseCommit string
 // writeVersion names what a bug report needs, a line each: the version and commit adamic was built from, the Go that
 // built it, and the clang a native build would run, resolved by toolchain.Path as go/compiler/native's runtimeInputs
 // resolves it. A clang that can't be found or run is its own line, never a failure, since a report is most wanted where
-// the toolchain is broken. The lines are written in one write, whose error it returns.
+// the toolchain is broken. After them comes a line for each other adamic on the `PATH` (otherAdamics), so a report from
+// a machine where an older adamic shadows the one installed says so. The lines are written in one write, whose error
+// it returns.
 func writeVersion(output io.Writer) error {
 	information, ok := debug.ReadBuildInfo()
 	commit := releaseCommit
@@ -244,6 +246,9 @@ func writeVersion(output io.Writer) error {
 	fmt.Fprintln(&lines, versionLine(releaseVersion, commit))
 	fmt.Fprintf(&lines, "go %s\n", runtime.Version())
 	fmt.Fprintln(&lines, clangVersion())
+	for _, other := range otherAdamics(os.Getenv("PATH")) {
+		fmt.Fprintln(&lines, other)
+	}
 	_, writeError := io.WriteString(output, lines.String())
 	return writeError
 }
@@ -293,6 +298,103 @@ func clangVersion() string {
 	}
 	first, _, _ := strings.Cut(string(report), "\n")
 	return fmt.Sprintf("clang %s: %s", compiler, strings.TrimSpace(first))
+}
+
+// nodePackage is the directory before path's first node_modules directory, and the name of the innermost package
+// path lies in, with its scope when it has one; found is false when path lies in no node_modules directory.
+func nodePackage(path string) (root string, name string, found bool) {
+	marker := string(filepath.Separator) + "node_modules" + string(filepath.Separator)
+	first := strings.Index(path, marker)
+	if first < 0 {
+		return "", "", false
+	}
+	segments := strings.Split(path[strings.LastIndex(path, marker)+len(marker):], string(filepath.Separator))
+	name = segments[0]
+	if strings.HasPrefix(name, "@") && len(segments) > 1 {
+		name += "/" + segments[1]
+	}
+	return path[:first], name, true
+}
+
+// npmLauncher is whether candidate, an adamic on the `PATH` resolved, is the launcher of the npm install running is the
+// native binary of, both resolved. npm links `adamic` on the `PATH` to a node script in the adamic or
+// @system-inc/adamic package, which runs the binary its platform package (@system-inc/adamic-linux-x64 and its
+// siblings) holds, nested under the adamic package or hoisted beside it. The two are one install when they share the
+// directory before their first node_modules directory, and the launcher names nothing of itself to the binary it runs.
+func npmLauncher(candidate string, running string) bool {
+	candidateRoot, candidatePackage, candidateFound := nodePackage(candidate)
+	runningRoot, runningPackage, runningFound := nodePackage(running)
+	return candidateFound && runningFound &&
+		candidateRoot == runningRoot &&
+		(candidatePackage == "adamic" || candidatePackage == "@system-inc/adamic") &&
+		strings.HasPrefix(runningPackage, "@system-inc/adamic-")
+}
+
+// adamicOnPath is an adamic otherAdamics found on the `PATH` that isn't the running binary, at the path the `PATH`
+// names it by, and whether it is the npm launcher that runs this one (npmLauncher).
+type adamicOnPath struct {
+	path     string
+	launcher bool
+}
+
+// otherAdamics is a line for each adamic on path, a `PATH` list, that isn't the one running, in path's order:
+// `also on PATH: <path>`, ending in ` (before this one)` when a shell would find it before this one, or
+// `npm launcher on PATH: <path> (runs this one)` for the launcher of the npm install this one came from. An adamic is
+// an executable regular file named adamic in one of path's directories, and this one's place on the `PATH` is the
+// first whose resolved path is os.Executable's, or is its npm launcher; each resolved file is named once, at its first
+// place. Empty entries and anything that can't be read are skipped, and a running binary that can't be found is one
+// line saying why, never a failure: --version is most wanted where an install went wrong. Two adamics on one `PATH`
+// are why an upgrade can seem to do nothing, since the shell keeps running the first (#yy228xp).
+func otherAdamics(path string) []string {
+	running, executableError := os.Executable()
+	if executableError == nil {
+		running, executableError = filepath.EvalSymlinks(running)
+	}
+	if executableError != nil {
+		return []string{fmt.Sprintf("also on PATH: not looked for (%v)", executableError)}
+	}
+	var found []adamicOnPath
+	named := map[string]bool{}
+	// before is how many of found come before this one's place on the `PATH`, or -1 while it has none.
+	before := -1
+	for _, directory := range filepath.SplitList(path) {
+		if directory == "" {
+			continue
+		}
+		candidate := filepath.Join(directory, "adamic")
+		information, statError := os.Stat(candidate)
+		if statError != nil || !information.Mode().IsRegular() || information.Mode().Perm()&0o111 == 0 {
+			continue
+		}
+		resolved, resolveError := filepath.EvalSymlinks(candidate)
+		if resolveError != nil || named[resolved] {
+			continue
+		}
+		if resolved == running {
+			if before < 0 {
+				before = len(found)
+			}
+			continue
+		}
+		named[resolved] = true
+		launcher := npmLauncher(resolved, running)
+		if launcher && before < 0 {
+			before = len(found)
+		}
+		found = append(found, adamicOnPath{path: candidate, launcher: launcher})
+	}
+	lines := make([]string, 0, len(found))
+	for index, adamic := range found {
+		switch {
+		case adamic.launcher:
+			lines = append(lines, "npm launcher on PATH: "+adamic.path+" (runs this one)")
+		case index < before:
+			lines = append(lines, "also on PATH: "+adamic.path+" (before this one)")
+		default:
+			lines = append(lines, "also on PATH: "+adamic.path)
+		}
+	}
+	return lines
 }
 
 // types checks the files as one program and prints every declaration's proven type. With lowered, the default, it

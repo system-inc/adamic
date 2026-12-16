@@ -127,19 +127,215 @@ func TestVersionNamesCommitGoAndClang(test *testing.T) {
 // when toolchain.Path fails.
 func TestVersionWithoutClangStillExitsZero(test *testing.T) {
 	test.Parallel()
-	environment := []string{"PATH=" + test.TempDir(), "ADAMIC_TOOLS=" + test.TempDir()}
+	code, output, diagnostic := runGuardCommandIn(test, versionEnvironment(test, test.TempDir()), []string{"--version"})
+	lines := strings.Split(output, "\n")
+	want := `clang: not found (exec: "clang": executable file not found in $PATH)`
+	if code != 0 || len(lines) != 4 || lines[2] != want || diagnostic != "" {
+		test.Fatalf(
+			"--version without clang: got exit %d, stdout %q, stderr %q; want exit 0 and a third line %q",
+			code,
+			output,
+			diagnostic,
+			want,
+		)
+	}
+}
+
+// versionEnvironment is the test's environment with path as its `PATH` and an empty ADAMIC_TOOLS, so --version finds
+// no clang and no adamic but those path names.
+func versionEnvironment(test *testing.T, path string) []string {
+	test.Helper()
+	environment := []string{"PATH=" + path, "ADAMIC_TOOLS=" + test.TempDir()}
 	for _, variable := range os.Environ() {
 		name, _, _ := strings.Cut(variable, "=")
 		if name != "PATH" && name != "ADAMIC_TOOLS" && name != "ADAMIC_SANDBOX" {
 			environment = append(environment, variable)
 		}
 	}
-	code, output, diagnostic := runGuardCommandIn(test, environment, []string{"--version"})
-	lines := strings.Split(output, "\n")
-	want := `clang: not found (exec: "clang": executable file not found in $PATH)`
-	if code != 0 || len(lines) != 4 || lines[2] != want || diagnostic != "" {
+	return environment
+}
+
+// versionWithoutOthers is what --version prints under versionEnvironment when no other adamic is on the `PATH`: the
+// version line, the Go and the clang it can't find.
+func versionWithoutOthers() string {
+	information, ok := debug.ReadBuildInfo()
+	return versionLine(releaseVersion, revision(information, ok)) + "\ngo " + runtime.Version() + "\n" +
+		`clang: not found (exec: "clang": executable file not found in $PATH)` + "\n"
+}
+
+// adamicDirectory is a new directory holding an adamic made by create, which is handed the adamic's path.
+func adamicDirectory(test *testing.T, create func(string) error) string {
+	test.Helper()
+	directory := test.TempDir()
+	if createError := create(filepath.Join(directory, "adamic")); createError != nil {
+		test.Fatal(createError)
+	}
+	return directory
+}
+
+// executableAdamic writes an adamic that is an executable regular file. --version never runs it.
+func executableAdamic(path string) error {
+	return os.WriteFile(path, []byte("#!/bin/sh\necho other adamic\n"), 0o755)
+}
+
+// linkToRunning makes a link at path to the binary the guard commands run, which is the adamic --version runs as.
+func linkToRunning(test *testing.T) func(string) error {
+	test.Helper()
+	running, executableError := os.Executable()
+	if executableError != nil {
+		test.Fatal(executableError)
+	}
+	return func(path string) error { return os.Symlink(running, path) }
+}
+
+// --version names each other adamic on the `PATH`, once and in `PATH` order, marking the ones a shell finds before the
+// one running, and never names the one running, even through a link (#yy228xp). Mutants: the running one not
+// excluded; each resolved file not named once, so the link to the first is named again; the mark on every line.
+func TestVersionNamesEveryOtherAdamicOnThePath(test *testing.T) {
+	test.Parallel()
+	first := adamicDirectory(test, executableAdamic)
+	running := adamicDirectory(test, linkToRunning(test))
+	last := adamicDirectory(test, executableAdamic)
+	linkToFirst := adamicDirectory(test, func(path string) error {
+		return os.Symlink(filepath.Join(first, "adamic"), path)
+	})
+	path := strings.Join([]string{first, "", running, last, linkToFirst}, string(os.PathListSeparator))
+	code, output, diagnostic := runGuardCommandIn(test, versionEnvironment(test, path), []string{"--version"})
+	want := versionWithoutOthers() +
+		"also on PATH: " + filepath.Join(first, "adamic") + " (before this one)\n" +
+		"also on PATH: " + filepath.Join(last, "adamic") + "\n"
+	if code != 0 || output != want || diagnostic != "" {
 		test.Fatalf(
-			"--version without clang: got exit %d, stdout %q, stderr %q; want exit 0 and a third line %q",
+			"--version with other adamics: got exit %d, stdout %q, stderr %q; want exit 0 and stdout %q",
+			code,
+			output,
+			diagnostic,
+			want,
+		)
+	}
+}
+
+// A file named adamic that isn't executable, and a directory named adamic, aren't adamics, so --version names neither
+// and prints what it prints with no other adamic. Mutant: the executable check dropped.
+func TestVersionNamesNoAdamicThatCannotRun(test *testing.T) {
+	test.Parallel()
+	unexecutable := adamicDirectory(test, func(path string) error {
+		return os.WriteFile(path, []byte("#!/bin/sh\n"), 0o644)
+	})
+	directory := adamicDirectory(test, func(path string) error { return os.Mkdir(path, 0o755) })
+	running := adamicDirectory(test, linkToRunning(test))
+	path := strings.Join([]string{unexecutable, directory, running}, string(os.PathListSeparator))
+	code, output, diagnostic := runGuardCommandIn(test, versionEnvironment(test, path), []string{"--version"})
+	if want := versionWithoutOthers(); code != 0 || output != want || diagnostic != "" {
+		test.Fatalf(
+			"--version with no adamic that can run: got exit %d, stdout %q, stderr %q; want exit 0 and stdout %q",
+			code,
+			output,
+			diagnostic,
+			want,
+		)
+	}
+}
+
+// copyRunning copies the binary the guard commands run to path, executable, making the directories it lies in. A link
+// would not do: os.Executable names the file a link resolves to.
+func copyRunning(test *testing.T, path string) {
+	test.Helper()
+	running, executableError := os.Executable()
+	if executableError != nil {
+		test.Fatal(executableError)
+	}
+	contents, readError := os.ReadFile(running)
+	if readError != nil {
+		test.Fatal(readError)
+	}
+	if makeError := os.MkdirAll(filepath.Dir(path), 0o755); makeError != nil {
+		test.Fatal(makeError)
+	}
+	if writeError := os.WriteFile(path, contents, 0o755); writeError != nil {
+		test.Fatal(writeError)
+	}
+}
+
+// npmInstall lays out an npm install under a new prefix as npm does: the native binary, a copy of the running one, in
+// the platform package at platform, a launcher script in the package at launcher, and <prefix>/bin/adamic linking to
+// the launcher. Both paths are under <prefix>/lib/node_modules. It returns the prefix and the copied binary.
+func npmInstall(test *testing.T, platform string, launcher string) (string, string) {
+	test.Helper()
+	prefix := test.TempDir()
+	modules := filepath.Join(prefix, "lib", "node_modules")
+	binary := filepath.Join(modules, platform, "bin", "adamic")
+	copyRunning(test, binary)
+	script := filepath.Join(modules, launcher, "launcher.cjs")
+	if makeError := os.MkdirAll(filepath.Dir(script), 0o755); makeError != nil {
+		test.Fatal(makeError)
+	}
+	if writeError := os.WriteFile(script, []byte("#!/usr/bin/env node\n"), 0o755); writeError != nil {
+		test.Fatal(writeError)
+	}
+	if makeError := os.Mkdir(filepath.Join(prefix, "bin"), 0o755); makeError != nil {
+		test.Fatal(makeError)
+	}
+	if linkError := os.Symlink(script, filepath.Join(prefix, "bin", "adamic")); linkError != nil {
+		test.Fatal(linkError)
+	}
+	return prefix, binary
+}
+
+// Run the way npm installs it, through the launcher npm links onto the `PATH`, --version names that launcher as the
+// one that runs it, not as another adamic, and takes its place on the `PATH` as this one's, in both of npm's layouts:
+// the platform package nested under the adamic package, and hoisted beside @system-inc/adamic. An adamic before it is
+// marked, and another npm prefix's launcher after it is another adamic. Mutants: the launcher rule dropped; the
+// installs' roots not compared, so the other prefix's launcher is named as this one's.
+func TestVersionNamesTheNpmLauncherThatRunsIt(test *testing.T) {
+	test.Parallel()
+	for _, layout := range []struct {
+		name, platform, launcher string
+	}{
+		{"nested", "adamic/node_modules/@system-inc/adamic-linux-x64", "adamic"},
+		{"hoisted", "@system-inc/adamic-linux-x64", "@system-inc/adamic"},
+	} {
+		test.Run(layout.name, func(test *testing.T) {
+			test.Parallel()
+			first := adamicDirectory(test, executableAdamic)
+			prefix, binary := npmInstall(test, layout.platform, layout.launcher)
+			otherPrefix, _ := npmInstall(test, layout.platform, layout.launcher)
+			path := strings.Join(
+				[]string{first, filepath.Join(prefix, "bin"), filepath.Join(otherPrefix, "bin")},
+				string(os.PathListSeparator),
+			)
+			code, output, diagnostic := runGuardBinaryIn(
+				test,
+				binary,
+				versionEnvironment(test, path),
+				[]string{"--version"},
+			)
+			want := versionWithoutOthers() +
+				"also on PATH: " + filepath.Join(first, "adamic") + " (before this one)\n" +
+				"npm launcher on PATH: " + filepath.Join(prefix, "bin", "adamic") + " (runs this one)\n" +
+				"also on PATH: " + filepath.Join(otherPrefix, "bin", "adamic") + "\n"
+			test.Logf("--version run from the %s npm layout:\n%s", layout.name, output)
+			if code != 0 || output != want || diagnostic != "" {
+				test.Fatalf(
+					"--version from npm's %s layout: got exit %d, stdout %q, stderr %q; want exit 0 and stdout %q",
+					layout.name,
+					code,
+					output,
+					diagnostic,
+					want,
+				)
+			}
+		})
+	}
+}
+
+// With no adamic on the `PATH`, --version prints the three lines it always has, and nothing after them.
+func TestVersionWithNoOtherAdamicIsUnchanged(test *testing.T) {
+	test.Parallel()
+	code, output, diagnostic := runGuardCommandIn(test, versionEnvironment(test, test.TempDir()), []string{"--version"})
+	if want := versionWithoutOthers(); code != 0 || output != want || diagnostic != "" {
+		test.Fatalf(
+			"--version with no other adamic: got exit %d, stdout %q, stderr %q; want exit 0 and stdout %q",
 			code,
 			output,
 			diagnostic,
@@ -273,10 +469,16 @@ func runGuardCommand(test *testing.T, arguments []string) (int, string, string) 
 // runGuardCommandIn is runGuardCommand under an environment of the test's own.
 func runGuardCommandIn(test *testing.T, environment []string, arguments []string) (int, string, string) {
 	test.Helper()
+	return runGuardBinaryIn(test, os.Args[0], environment, arguments)
+}
+
+// runGuardBinaryIn is runGuardCommandIn running binary, a copy of the test binary, in place of the test binary itself.
+func runGuardBinaryIn(test *testing.T, binary string, environment []string, arguments []string) (int, string, string) {
+	test.Helper()
 	// Reuse the CLI test driver, which exits with run's status in an isolated process.
 	command := exec.CommandContext(
 		test.Context(),
-		os.Args[0],
+		binary,
 		append([]string{"-test.run=^TestExplainChecksDriver$", "--"}, arguments...)...,
 	)
 	command.Env = append(environment, "ADAMIC_EXPLAIN_TEST_DRIVER=1")
