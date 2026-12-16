@@ -47,7 +47,7 @@ Install Adamic from npm, on macOS arm64 or x64, Linux x64 or Linux arm64:
 npm install -g @system-inc/adamic
 ```
 
-Every merge to main that changes what Adamic ships is a release, on npm and on [GitHub](https://github.com/system-inc/adamic/releases), with the same bytes on both. npm keeps an adamic it installed, so upgrade it with `npm install -g @system-inc/adamic@latest`. The unscoped `adamic` package installs the same release, through `@system-inc/adamic`. Each GitHub release says how to check a downloaded binary against its `SHA256SUMS`.
+Every merge to main that changes what Adamic ships is a release, on npm and on [GitHub](https://github.com/system-inc/adamic/releases), with the same bytes on both. npm keeps an adamic it installed, so upgrade it with `npm install -g @system-inc/adamic@latest`. The unscoped `adamic` package installs the same release, through `@system-inc/adamic`. If `adamic --version` still names an older release, another adamic comes first on your `PATH`: `which -a adamic` lists every one, in the order your shell tries them. Each GitHub release says how to check a downloaded binary against its `SHA256SUMS`.
 
 ### Building From Source
 
