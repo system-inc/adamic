@@ -127,19 +127,123 @@ func TestVersionNamesCommitGoAndClang(test *testing.T) {
 // when toolchain.Path fails.
 func TestVersionWithoutClangStillExitsZero(test *testing.T) {
 	test.Parallel()
-	environment := []string{"PATH=" + test.TempDir(), "ADAMIC_TOOLS=" + test.TempDir()}
+	code, output, diagnostic := runGuardCommandIn(test, versionEnvironment(test, test.TempDir()), []string{"--version"})
+	lines := strings.Split(output, "\n")
+	want := `clang: not found (exec: "clang": executable file not found in $PATH)`
+	if code != 0 || len(lines) != 4 || lines[2] != want || diagnostic != "" {
+		test.Fatalf(
+			"--version without clang: got exit %d, stdout %q, stderr %q; want exit 0 and a third line %q",
+			code,
+			output,
+			diagnostic,
+			want,
+		)
+	}
+}
+
+// versionEnvironment is the test's environment with path as its PATH and an empty ADAMIC_TOOLS, so --version finds
+// no clang and no adamic but those path names.
+func versionEnvironment(test *testing.T, path string) []string {
+	test.Helper()
+	environment := []string{"PATH=" + path, "ADAMIC_TOOLS=" + test.TempDir()}
 	for _, variable := range os.Environ() {
 		name, _, _ := strings.Cut(variable, "=")
 		if name != "PATH" && name != "ADAMIC_TOOLS" && name != "ADAMIC_SANDBOX" {
 			environment = append(environment, variable)
 		}
 	}
-	code, output, diagnostic := runGuardCommandIn(test, environment, []string{"--version"})
-	lines := strings.Split(output, "\n")
-	want := `clang: not found (exec: "clang": executable file not found in $PATH)`
-	if code != 0 || len(lines) != 4 || lines[2] != want || diagnostic != "" {
+	return environment
+}
+
+// versionWithoutOthers is what --version prints under versionEnvironment when no other adamic is on the PATH: the
+// version line, the Go and the clang it can't find.
+func versionWithoutOthers() string {
+	information, ok := debug.ReadBuildInfo()
+	return versionLine(releaseVersion, revision(information, ok)) + "\ngo " + runtime.Version() + "\n" +
+		`clang: not found (exec: "clang": executable file not found in $PATH)` + "\n"
+}
+
+// adamicDirectory is a new directory holding an adamic made by create, which is handed the adamic's path.
+func adamicDirectory(test *testing.T, create func(string) error) string {
+	test.Helper()
+	directory := test.TempDir()
+	if createError := create(filepath.Join(directory, "adamic")); createError != nil {
+		test.Fatal(createError)
+	}
+	return directory
+}
+
+// executableAdamic writes an adamic that is an executable regular file. --version never runs it.
+func executableAdamic(path string) error {
+	return os.WriteFile(path, []byte("#!/bin/sh\necho other adamic\n"), 0o755)
+}
+
+// linkToRunning makes a link at path to the binary the guard commands run, which is the adamic --version runs as.
+func linkToRunning(test *testing.T) func(string) error {
+	test.Helper()
+	running, executableError := os.Executable()
+	if executableError != nil {
+		test.Fatal(executableError)
+	}
+	return func(path string) error { return os.Symlink(running, path) }
+}
+
+// --version names each other adamic on the PATH, once and in PATH order, marking the ones a shell finds before the one
+// running, and never names the one running, even through a link (#yy228xp). Mutants: the running one not excluded;
+// each resolved file not named once, so the link to the first is named again; the mark on every line.
+func TestVersionNamesEveryOtherAdamicOnThePath(test *testing.T) {
+	test.Parallel()
+	first := adamicDirectory(test, executableAdamic)
+	running := adamicDirectory(test, linkToRunning(test))
+	last := adamicDirectory(test, executableAdamic)
+	linkToFirst := adamicDirectory(test, func(path string) error {
+		return os.Symlink(filepath.Join(first, "adamic"), path)
+	})
+	path := strings.Join([]string{first, "", running, last, linkToFirst}, string(os.PathListSeparator))
+	code, output, diagnostic := runGuardCommandIn(test, versionEnvironment(test, path), []string{"--version"})
+	want := versionWithoutOthers() +
+		"also on PATH: " + filepath.Join(first, "adamic") + " (before this one)\n" +
+		"also on PATH: " + filepath.Join(last, "adamic") + "\n"
+	if code != 0 || output != want || diagnostic != "" {
 		test.Fatalf(
-			"--version without clang: got exit %d, stdout %q, stderr %q; want exit 0 and a third line %q",
+			"--version with other adamics: got exit %d, stdout %q, stderr %q; want exit 0 and stdout %q",
+			code,
+			output,
+			diagnostic,
+			want,
+		)
+	}
+}
+
+// A file named adamic that isn't executable, and a directory named adamic, aren't adamics, so --version names neither
+// and prints what it prints with no other adamic. Mutant: the executable check dropped.
+func TestVersionNamesNoAdamicThatCannotRun(test *testing.T) {
+	test.Parallel()
+	unexecutable := adamicDirectory(test, func(path string) error {
+		return os.WriteFile(path, []byte("#!/bin/sh\n"), 0o644)
+	})
+	directory := adamicDirectory(test, func(path string) error { return os.Mkdir(path, 0o755) })
+	running := adamicDirectory(test, linkToRunning(test))
+	path := strings.Join([]string{unexecutable, directory, running}, string(os.PathListSeparator))
+	code, output, diagnostic := runGuardCommandIn(test, versionEnvironment(test, path), []string{"--version"})
+	if want := versionWithoutOthers(); code != 0 || output != want || diagnostic != "" {
+		test.Fatalf(
+			"--version with no adamic that can run: got exit %d, stdout %q, stderr %q; want exit 0 and stdout %q",
+			code,
+			output,
+			diagnostic,
+			want,
+		)
+	}
+}
+
+// With no adamic on the PATH, --version prints the three lines it always has, and nothing after them.
+func TestVersionWithNoOtherAdamicIsUnchanged(test *testing.T) {
+	test.Parallel()
+	code, output, diagnostic := runGuardCommandIn(test, versionEnvironment(test, test.TempDir()), []string{"--version"})
+	if want := versionWithoutOthers(); code != 0 || output != want || diagnostic != "" {
+		test.Fatalf(
+			"--version with no other adamic: got exit %d, stdout %q, stderr %q; want exit 0 and stdout %q",
 			code,
 			output,
 			diagnostic,
