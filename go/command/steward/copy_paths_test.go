@@ -302,7 +302,7 @@ func TestTheFactsFilesCopyPathsReadAsLoomReadsThem(test *testing.T) {
 
 // The tree's own facts file copies every path steward's build reads, as copy-paths generates the list over the tree:
 // Loom copies the list the base's file holds, so a change that makes steward import a package outside it can't build
-// steward on its own integration. go's listing of the tree is replayed from its recording (J-tyyp95q), so the
+// steward on its own integration. go's listing of the tree is replayed from its recording (J-gczcmge), so the
 // line starts no go; the module files are read from the tree itself, so a replace or a workspace module added since
 // is caught here, while a package newly imported is caught once the listing is recorded again, and by the real go
 // with `ADAMIC_STEWARD_REAL_TOOLS=1`. A path the file holds that nothing generates now is logged, to be trimmed on
