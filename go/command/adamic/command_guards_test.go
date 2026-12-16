@@ -237,6 +237,98 @@ func TestVersionNamesNoAdamicThatCannotRun(test *testing.T) {
 	}
 }
 
+// copyRunning copies the binary the guard commands run to path, executable, making the directories it lies in. A link
+// would not do: os.Executable names the file a link resolves to.
+func copyRunning(test *testing.T, path string) {
+	test.Helper()
+	running, executableError := os.Executable()
+	if executableError != nil {
+		test.Fatal(executableError)
+	}
+	contents, readError := os.ReadFile(running)
+	if readError != nil {
+		test.Fatal(readError)
+	}
+	if makeError := os.MkdirAll(filepath.Dir(path), 0o755); makeError != nil {
+		test.Fatal(makeError)
+	}
+	if writeError := os.WriteFile(path, contents, 0o755); writeError != nil {
+		test.Fatal(writeError)
+	}
+}
+
+// npmInstall lays out an npm install under a new prefix as npm does: the native binary, a copy of the running one, in
+// the platform package at platform, a launcher script in the package at launcher, and <prefix>/bin/adamic linking to
+// the launcher. Both paths are under <prefix>/lib/node_modules. It returns the prefix and the copied binary.
+func npmInstall(test *testing.T, platform string, launcher string) (string, string) {
+	test.Helper()
+	prefix := test.TempDir()
+	modules := filepath.Join(prefix, "lib", "node_modules")
+	binary := filepath.Join(modules, platform, "bin", "adamic")
+	copyRunning(test, binary)
+	script := filepath.Join(modules, launcher, "launcher.cjs")
+	if makeError := os.MkdirAll(filepath.Dir(script), 0o755); makeError != nil {
+		test.Fatal(makeError)
+	}
+	if writeError := os.WriteFile(script, []byte("#!/usr/bin/env node\n"), 0o755); writeError != nil {
+		test.Fatal(writeError)
+	}
+	if makeError := os.Mkdir(filepath.Join(prefix, "bin"), 0o755); makeError != nil {
+		test.Fatal(makeError)
+	}
+	if linkError := os.Symlink(script, filepath.Join(prefix, "bin", "adamic")); linkError != nil {
+		test.Fatal(linkError)
+	}
+	return prefix, binary
+}
+
+// Run the way npm installs it, through the launcher npm links onto the `PATH`, --version names that launcher as the
+// one that runs it, not as another adamic, and takes its place on the `PATH` as this one's, in both of npm's layouts:
+// the platform package nested under the adamic package, and hoisted beside @system-inc/adamic. An adamic before it is
+// marked, and another npm prefix's launcher after it is another adamic. Mutants: the launcher rule dropped; the
+// installs' roots not compared, so the other prefix's launcher is named as this one's.
+func TestVersionNamesTheNpmLauncherThatRunsIt(test *testing.T) {
+	test.Parallel()
+	for _, layout := range []struct {
+		name, platform, launcher string
+	}{
+		{"nested", "adamic/node_modules/@system-inc/adamic-linux-x64", "adamic"},
+		{"hoisted", "@system-inc/adamic-linux-x64", "@system-inc/adamic"},
+	} {
+		test.Run(layout.name, func(test *testing.T) {
+			test.Parallel()
+			first := adamicDirectory(test, executableAdamic)
+			prefix, binary := npmInstall(test, layout.platform, layout.launcher)
+			otherPrefix, _ := npmInstall(test, layout.platform, layout.launcher)
+			path := strings.Join(
+				[]string{first, filepath.Join(prefix, "bin"), filepath.Join(otherPrefix, "bin")},
+				string(os.PathListSeparator),
+			)
+			code, output, diagnostic := runGuardBinaryIn(
+				test,
+				binary,
+				versionEnvironment(test, path),
+				[]string{"--version"},
+			)
+			want := versionWithoutOthers() +
+				"also on PATH: " + filepath.Join(first, "adamic") + " (before this one)\n" +
+				"npm launcher on PATH: " + filepath.Join(prefix, "bin", "adamic") + " (runs this one)\n" +
+				"also on PATH: " + filepath.Join(otherPrefix, "bin", "adamic") + "\n"
+			test.Logf("--version run from the %s npm layout:\n%s", layout.name, output)
+			if code != 0 || output != want || diagnostic != "" {
+				test.Fatalf(
+					"--version from npm's %s layout: got exit %d, stdout %q, stderr %q; want exit 0 and stdout %q",
+					layout.name,
+					code,
+					output,
+					diagnostic,
+					want,
+				)
+			}
+		})
+	}
+}
+
 // With no adamic on the `PATH`, --version prints the three lines it always has, and nothing after them.
 func TestVersionWithNoOtherAdamicIsUnchanged(test *testing.T) {
 	test.Parallel()
@@ -377,10 +469,16 @@ func runGuardCommand(test *testing.T, arguments []string) (int, string, string) 
 // runGuardCommandIn is runGuardCommand under an environment of the test's own.
 func runGuardCommandIn(test *testing.T, environment []string, arguments []string) (int, string, string) {
 	test.Helper()
+	return runGuardBinaryIn(test, os.Args[0], environment, arguments)
+}
+
+// runGuardBinaryIn is runGuardCommandIn running binary, a copy of the test binary, in place of the test binary itself.
+func runGuardBinaryIn(test *testing.T, binary string, environment []string, arguments []string) (int, string, string) {
+	test.Helper()
 	// Reuse the CLI test driver, which exits with run's status in an isolated process.
 	command := exec.CommandContext(
 		test.Context(),
-		os.Args[0],
+		binary,
 		append([]string{"-test.run=^TestExplainChecksDriver$", "--"}, arguments...)...,
 	)
 	command.Env = append(environment, "ADAMIC_EXPLAIN_TEST_DRIVER=1")

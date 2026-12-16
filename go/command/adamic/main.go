@@ -300,13 +300,51 @@ func clangVersion() string {
 	return fmt.Sprintf("clang %s: %s", compiler, strings.TrimSpace(first))
 }
 
+// nodePackage is the directory before path's first node_modules directory, and the name of the innermost package
+// path lies in, with its scope when it has one; found is false when path lies in no node_modules directory.
+func nodePackage(path string) (root string, name string, found bool) {
+	marker := string(filepath.Separator) + "node_modules" + string(filepath.Separator)
+	first := strings.Index(path, marker)
+	if first < 0 {
+		return "", "", false
+	}
+	segments := strings.Split(path[strings.LastIndex(path, marker)+len(marker):], string(filepath.Separator))
+	name = segments[0]
+	if strings.HasPrefix(name, "@") && len(segments) > 1 {
+		name += "/" + segments[1]
+	}
+	return path[:first], name, true
+}
+
+// npmLauncher is whether candidate, an adamic on the `PATH` resolved, is the launcher of the npm install running is the
+// native binary of, both resolved. npm links `adamic` on the `PATH` to a node script in the adamic or
+// @system-inc/adamic package, which runs the binary its platform package (@system-inc/adamic-linux-x64 and its
+// siblings) holds, nested under the adamic package or hoisted beside it. The two are one install when they share the
+// directory before their first node_modules directory, and the launcher names nothing of itself to the binary it runs.
+func npmLauncher(candidate string, running string) bool {
+	candidateRoot, candidatePackage, candidateFound := nodePackage(candidate)
+	runningRoot, runningPackage, runningFound := nodePackage(running)
+	return candidateFound && runningFound &&
+		candidateRoot == runningRoot &&
+		(candidatePackage == "adamic" || candidatePackage == "@system-inc/adamic") &&
+		strings.HasPrefix(runningPackage, "@system-inc/adamic-")
+}
+
+// adamicOnPath is an adamic otherAdamics found on the `PATH` that isn't the running binary, at the path the `PATH`
+// names it by, and whether it is the npm launcher that runs this one (npmLauncher).
+type adamicOnPath struct {
+	path     string
+	launcher bool
+}
+
 // otherAdamics is a line for each adamic on path, a `PATH` list, that isn't the one running, in path's order:
-// `also on PATH: <path>`, ending in ` (before this one)` when a shell would find it before this one. An adamic is an
-// executable regular file named adamic in one of path's directories, and the one running is any whose resolved path
-// is os.Executable's; each resolved file is named once, at its first place. Empty entries and anything that can't be
-// read are skipped, and a running binary that can't be found is one line saying why, never a failure: --version is
-// most wanted where an install went wrong. Two adamics on one `PATH` are why an upgrade can seem to do nothing, since
-// the shell keeps running the first (#yy228xp).
+// `also on PATH: <path>`, ending in ` (before this one)` when a shell would find it before this one, or
+// `npm launcher on PATH: <path> (runs this one)` for the launcher of the npm install this one came from. An adamic is
+// an executable regular file named adamic in one of path's directories, and this one's place on the `PATH` is the
+// first whose resolved path is os.Executable's, or is its npm launcher; each resolved file is named once, at its first
+// place. Empty entries and anything that can't be read are skipped, and a running binary that can't be found is one
+// line saying why, never a failure: --version is most wanted where an install went wrong. Two adamics on one `PATH`
+// are why an upgrade can seem to do nothing, since the shell keeps running the first (#yy228xp).
 func otherAdamics(path string) []string {
 	running, executableError := os.Executable()
 	if executableError == nil {
@@ -315,10 +353,10 @@ func otherAdamics(path string) []string {
 	if executableError != nil {
 		return []string{fmt.Sprintf("also on PATH: not looked for (%v)", executableError)}
 	}
-	var others []string
+	var found []adamicOnPath
 	named := map[string]bool{}
-	before := 0
-	foundRunning := false
+	// before is how many of found come before this one's place on the `PATH`, or -1 while it has none.
+	before := -1
 	for _, directory := range filepath.SplitList(path) {
 		if directory == "" {
 			continue
@@ -333,20 +371,27 @@ func otherAdamics(path string) []string {
 			continue
 		}
 		if resolved == running {
-			if !foundRunning {
-				foundRunning, before = true, len(others)
+			if before < 0 {
+				before = len(found)
 			}
 			continue
 		}
 		named[resolved] = true
-		others = append(others, candidate)
+		launcher := npmLauncher(resolved, running)
+		if launcher && before < 0 {
+			before = len(found)
+		}
+		found = append(found, adamicOnPath{path: candidate, launcher: launcher})
 	}
-	lines := make([]string, 0, len(others))
-	for index, other := range others {
-		if foundRunning && index < before {
-			lines = append(lines, "also on PATH: "+other+" (before this one)")
-		} else {
-			lines = append(lines, "also on PATH: "+other)
+	lines := make([]string, 0, len(found))
+	for index, adamic := range found {
+		switch {
+		case adamic.launcher:
+			lines = append(lines, "npm launcher on PATH: "+adamic.path+" (runs this one)")
+		case index < before:
+			lines = append(lines, "also on PATH: "+adamic.path+" (before this one)")
+		default:
+			lines = append(lines, "also on PATH: "+adamic.path)
 		}
 	}
 	return lines
