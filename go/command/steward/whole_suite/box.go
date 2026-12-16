@@ -71,16 +71,16 @@ const (
 // the value Golem's /etc/sysctl.d/60-loom-tsan.conf sets, read on Golem in J-9f8709w.
 const layoutBitsMost = 28
 
-// The least free room the suite's scratch root (scratchRootOf) holds for its scratch, a floor from the parts of a cold
-// run measured on Home in J-w9bhr8z: the tree copied with its submodules and npm's installs, 124,000 inodes; the
-// image's TypeScript source copied, 84,000; and the products and Go's build cache of 3 of the suite's packages,
-// 37,000 inodes and 27 GB. A box below it surely can't run a cold suite; one above it may still run out, since the
-// whole suite's products weren't measured, until a whole run's figure, which the Tests step says on every run
-// (scratchUse), tightens it. A fresh scratch holds about 500,000 inodes, a project quota a warm run on Cloud, its
-// caches in the same scratch, ran past.
+// The least free room the suite's scratch root (scratchRootOf) holds for its scratch: a whole cold run's peak, as the
+// Tests step says it on every run (scratchUse), plus about a quarter. The inode peak is near 470,000 (#316's merge on
+// Cloud, J-bm2k1cf, lanes on, every product built), and the bytes peak 52.8 GiB (#347's, J-x27at00, its products
+// layer in the same scratch: 997,544 inodes and 364.7 GiB free at the start, 618,600 and 311.9 GiB the least left). A
+// warm run uses far less (#346's, J-xt4bbgv: 219,177 inodes and 3.3 GiB), but a box can't know before it runs how many
+// products it will find, so the floor holds for a cold one. A job's scratch on Cloud holds 1,000,000 inodes
+// (#pbv8dkj).
 const (
-	inodesFloor = 300_000
-	bytesFloor  = 60 << 30
+	inodesFloor = 600_000
+	bytesFloor  = 75 << 30
 )
 
 // boxScratchPrefix opens the name of the step's scratch in its scratch root (scratchRootOf), the suite's, which holds
