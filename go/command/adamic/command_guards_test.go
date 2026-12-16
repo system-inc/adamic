@@ -97,21 +97,29 @@ func TestHelpPrintsUsageToStdout(test *testing.T) {
 }
 
 // --version names the commit, the Go and the clang, a line each, on stdout with exit 0. The clang line is read here
-// apart from the command's own: the path toolchain.Path finds and the first line of its --version. Mutant: drop
-// writeVersion's clang line.
+// apart from the command's own: the clang toolchain.Path finds here is linked into a `PATH` of the test's own, which
+// holds no adamic, so an adamic installed where the test runs adds no line, and the line names that link and the first
+// line of its --version. Mutant: drop writeVersion's clang line.
 func TestVersionNamesCommitGoAndClang(test *testing.T) {
 	test.Parallel()
 	information, ok := debug.ReadBuildInfo()
-	clang := ""
-	if compiler, pathError := toolchain.Path("clang"); pathError != nil {
-		clang = "clang: not found (" + pathError.Error() + ")"
-	} else if report, outputError := toolchain.Command(compiler, "--version").Output(); outputError != nil {
-		clang = "clang: not found (" + outputError.Error() + ")"
-	} else {
-		clang = "clang " + compiler + ": " + strings.TrimSpace(strings.SplitN(string(report), "\n", 2)[0])
+	path := test.TempDir()
+	compilerLine := `clang: not found (exec: "clang": executable file not found in $PATH)`
+	if compiler, pathError := toolchain.Path("clang"); pathError == nil {
+		link := filepath.Join(path, "clang")
+		if linkError := os.Symlink(compiler, link); linkError != nil {
+			test.Fatal(linkError)
+		}
+		if report, outputError := toolchain.Command(link, "--version").Output(); outputError != nil {
+			compilerLine = "clang: not found (" + outputError.Error() + ")"
+		} else {
+			compilerLine = "clang " + link + ": " + strings.TrimSpace(strings.SplitN(string(report), "\n", 2)[0])
+		}
 	}
-	want := versionLine(releaseVersion, revision(information, ok)) + "\ngo " + runtime.Version() + "\n" + clang + "\n"
-	code, output, diagnostic := runGuardCommand(test, []string{"--version"})
+	want := versionLine(releaseVersion, revision(information, ok)) + "\ngo " + runtime.Version() + "\n" +
+		compilerLine + "\n"
+	code, output, diagnostic := runGuardCommandIn(test, versionEnvironment(test, path), []string{"--version"})
+	test.Logf("--version under a PATH holding only clang:\n%s", output)
 	if code != 0 || output != want || diagnostic != "" {
 		test.Fatalf(
 			"--version: got exit %d, stdout %q, stderr %q; want exit 0 and stdout %q",
