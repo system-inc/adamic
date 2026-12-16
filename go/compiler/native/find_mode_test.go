@@ -73,8 +73,8 @@ func TestAFindModeUnitMissCompilesNothingAndWritesNothing(test *testing.T) {
 // Not parallel: each build names its log with test.Setenv (objectCacheBuild), and the cache's mode, the build cache and
 // the output directory are variables of the process.
 func TestAFindModeObjectMissCompilesNothingAndWritesNothing(test *testing.T) {
-	// A build cache of its own, writable: with the output directory cleared, the runtime library is built into the build
-	// cache, and a runner's may be read-only.
+	// A build cache of its own, writable: with the output directory cleared, the runtime library is built into the
+	// build cache, and a runner's may be read-only.
 	test.Setenv("ADAMIC_BUILD_CACHE_DIR", test.TempDir())
 	test.Setenv(location.OutputDirectoryVariable, "")
 	test.Setenv("ADAMIC_BUILD_CACHE", "")
