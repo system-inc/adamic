@@ -21,8 +21,11 @@ import (
 //
 // Mutant: the find mode guard in compileUnitAs taken out (red: the miss compiles, publishes an entry and returns no
 // error).
-// Not parallel: the cache's mode and output directory are variables of the process (test.Setenv).
+// Not parallel: the cache's mode, the build cache and the output directory are variables of the process (test.Setenv).
 func TestAFindModeUnitMissCompilesNothingAndWritesNothing(test *testing.T) {
+	// A build cache of its own, writable, since with the output directory cleared every write goes to the build cache,
+	// and a runner's may be read-only.
+	test.Setenv("ADAMIC_BUILD_CACHE_DIR", test.TempDir())
 	test.Setenv(location.OutputDirectoryVariable, "")
 	test.Setenv("ADAMIC_BUILD_CACHE", "")
 	compiler := unitKeyCompiler(test)
@@ -67,9 +70,12 @@ func TestAFindModeUnitMissCompilesNothingAndWritesNothing(test *testing.T) {
 // naming main.c's object, so the build fails as a miss and the settle runs its test for real.
 //
 // Mutant: the find mode guard in compileKeyed taken out (red: the miss compiles, stores an entry and links).
-// Not parallel: each build names its log with test.Setenv (objectCacheBuild), and the cache's mode is a variable of
-// the process.
+// Not parallel: each build names its log with test.Setenv (objectCacheBuild), and the cache's mode, the build cache and
+// the output directory are variables of the process.
 func TestAFindModeObjectMissCompilesNothingAndWritesNothing(test *testing.T) {
+	// A build cache of its own, writable: with the output directory cleared, the runtime library is built into the
+	// build cache, and a runner's may be read-only.
+	test.Setenv("ADAMIC_BUILD_CACHE_DIR", test.TempDir())
 	test.Setenv(location.OutputDirectoryVariable, "")
 	test.Setenv("ADAMIC_BUILD_CACHE", "")
 	library, runtimeLibraryForSourceError := native_runtime.RuntimeLibraryForSource(
