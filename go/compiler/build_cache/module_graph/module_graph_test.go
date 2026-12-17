@@ -620,7 +620,7 @@ func TestValuePassesWhatTheGraphsGoModsSelect(test *testing.T) {
 	if valueError != nil {
 		test.Fatal(valueError)
 	}
-	// A replace the tree states for another version than the selected one doesn't apply, so the module unreplaced passes.
+	// A replace the tree states for a version the build doesn't select doesn't apply, so the module unreplaced passes.
 	otherVersion := editedTree(
 		test,
 		moduleGraphEdit{"go.mod", "", "\nreplace golang.org/x/sys v0.49.0 => example.com/sysfork v0.49.0\n"},
