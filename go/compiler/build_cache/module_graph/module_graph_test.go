@@ -97,10 +97,13 @@ func editedTree(test *testing.T, edits ...moduleGraphEdit) map[string]string {
 }
 
 // moduleGraphValues is each non-main closure module's value, and the graph's under "graph", for moduleGraphTree with
-// edits made, valued by Value with each module selected names selected at that version.
-func moduleGraphValues(test *testing.T, selected map[string]string, edits ...moduleGraphEdit) map[string]string {
+// edits made, valued by Value with the build's closure, closureModules when nil.
+func moduleGraphValues(test *testing.T, closure []Module, edits ...moduleGraphEdit) map[string]string {
 	test.Helper()
-	entries, valueError := Value(treeReader(editedTree(test, edits...)), true, "", closureSelecting(selected))
+	if closure == nil {
+		closure = closureModules
+	}
+	entries, valueError := Value(treeReader(editedTree(test, edits...)), true, "", closure)
 	if valueError != nil {
 		test.Fatal(valueError)
 	}
@@ -302,32 +305,32 @@ func TestAClosureModulesLineMovesItsEntryAlone(test *testing.T) {
 		name  string
 		edit  moduleGraphEdit
 		moved string
-		// selected is the version the build selects of moved after the edit, when the edit raises it.
-		selected string
+		// closure is the build's closure after the edit, when the edit changes what go selects or replaces.
+		closure []Module
 	}{
 		{
 			"the root's require bumped",
 			moduleGraphEdit{"go.mod", "golang.org/x/tools v0.53.0", "golang.org/x/tools v0.54.0"},
 			"golang.org/x/tools",
-			"v0.54.0",
+			closureSelecting(map[string]string{"golang.org/x/tools": "v0.54.0"}),
 		},
 		{
 			"the replacement's require bumped",
 			moduleGraphEdit{"libraries/cohere/go.mod", "golang.org/x/tools v0.53.0", "golang.org/x/tools v0.55.0"},
 			"golang.org/x/tools",
-			"v0.55.0",
+			closureSelecting(map[string]string{"golang.org/x/tools": "v0.55.0"}),
 		},
 		{
 			"the nested member's require, its only one, bumped",
 			moduleGraphEdit{"libraries/cohere/modules/ssa/go.mod", "x/sys v0.50.0", "x/sys v0.51.0"},
 			"golang.org/x/sys",
-			"v0.51.0",
+			closureSelecting(map[string]string{"golang.org/x/sys": "v0.51.0"}),
 		},
 		{
 			"an h1 line in the root's go.sum",
 			moduleGraphEdit{"go.sum", "golang.org/x/tools v0.53.0 h1:tools=", "golang.org/x/tools v0.53.0 h1:other="},
 			"golang.org/x/tools",
-			"",
+			nil,
 		},
 		{
 			"a /go.mod h1 line in the replacement's go.sum",
@@ -337,7 +340,7 @@ func TestAClosureModulesLineMovesItsEntryAlone(test *testing.T) {
 				"golang.org/x/tools v0.53.0/go.mod h1:other=",
 			},
 			"golang.org/x/tools",
-			"",
+			nil,
 		},
 		{
 			"an h1 line in the nested member's go.sum",
@@ -347,25 +350,25 @@ func TestAClosureModulesLineMovesItsEntryAlone(test *testing.T) {
 				"golang.org/x/sys v0.50.0 h1:other=",
 			},
 			"golang.org/x/sys",
-			"",
+			nil,
 		},
 		{
 			"an h1 line in go.work.sum",
 			moduleGraphEdit{"go.work.sum", "x/sys v0.50.0 h1:sysworksum=", "x/sys v0.50.0 h1:other="},
 			"golang.org/x/sys",
-			"",
+			nil,
 		},
 		{
 			"a replacement's new version",
 			moduleGraphEdit{"go.mod", "example.com/fork v1.2.0", "example.com/fork v1.3.0"},
 			"example.com/far",
-			"",
+			replacing("example.com/far", &Module{Path: "example.com/fork", Version: "v1.3.0"}),
 		},
 		{
 			"a replacement's new path's sum",
 			moduleGraphEdit{"go.sum", "example.com/fork v1.2.0 h1:fork=", "example.com/fork v1.2.0 h1:other="},
 			"example.com/far",
-			"",
+			nil,
 		},
 		{
 			"a directory replacement given an old version",
@@ -375,28 +378,24 @@ func TestAClosureModulesLineMovesItsEntryAlone(test *testing.T) {
 				"replace example.com/cohere v0.0.0 => ./libraries/cohere",
 			},
 			"example.com/cohere",
-			"",
+			nil,
 		},
 		{
 			"an exclude added",
 			moduleGraphEdit{"go.mod", "", "\nexclude golang.org/x/tools v0.52.0\n"},
 			"golang.org/x/tools",
-			"",
+			nil,
 		},
 		{
 			"an exclude added in the nested member",
 			moduleGraphEdit{"libraries/cohere/modules/ssa/go.mod", "", "\nexclude golang.org/x/sys v0.49.0\n"},
 			"golang.org/x/sys",
-			"",
+			nil,
 		},
 	} {
 		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
-			selected := map[string]string{}
-			if testCase.selected != "" {
-				selected[testCase.moved] = testCase.selected
-			}
-			differ := movedEntries(before, moduleGraphValues(test, selected, testCase.edit))
+			differ := movedEntries(before, moduleGraphValues(test, testCase.closure, testCase.edit))
 			if want := []string{testCase.moved}; !slices.Equal(differ, want) {
 				test.Fatalf("the edit moved %q, want %q alone", differ, want)
 			}
