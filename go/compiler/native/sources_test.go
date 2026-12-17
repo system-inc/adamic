@@ -343,7 +343,8 @@ func sourceProduct(test *testing.T, variant string, options native_runtime.Optio
 		value, set := os.LookupEnv(variable)
 		flags = append(flags, fmt.Sprintf("env:%s:set=%t:value=%s", variable, set, value))
 	}
-	inputs := build_cache.Inputs{Name: "native-sources-" + variant, Files: compiler_inputs.Lowering(), Flags: flags,
+	inputs := build_cache.Inputs{Name: "native-sources-" + variant, Files: compiler_inputs.Lowering(),
+		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()), Flags: flags,
 		Toolchain: []string{
 			goruntime.Version(),
 			goruntime.GOOS + "/" + goruntime.GOARCH,

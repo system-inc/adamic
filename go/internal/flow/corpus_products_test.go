@@ -21,6 +21,7 @@ func flowCorpusRemainderProduct(test *testing.T, path string, build bool) string
 	inputs := build_cache.Inputs{
 		Name:      "flow corpus lowering " + filepath.ToSlash(path),
 		Files:     files,
+		Modules:   build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
 		Toolchain: []string{runtime.Version()},
 	}
 	if !build {

@@ -224,7 +224,9 @@ reads go/compiler/build_cache *.[ch]
 reads go/compiler/build_cache *.[ch][chpx]*
 reads go/compiler/build_cache *.go
 reads go/compiler/build_cache */go.mod
+reads go/compiler/build_cache */go.sum
 reads go/compiler/build_cache go.mod
+reads go/compiler/build_cache go.work.sum
 reads go/compiler/build_cache go/compiler/build_cache/cmd/traced/testdata/strace-6.8-x86_64.txt
 reads go/compiler/build_cache go/internal/host_configuration/configurations.json paths
 reads go/compiler/build_cache go/tests/oracle/testdata/backend_divergences.json paths

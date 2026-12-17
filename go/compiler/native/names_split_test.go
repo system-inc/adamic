@@ -30,6 +30,7 @@ func stableSplitProduct(test *testing.T, name string) string {
 			"go/tests/oracle/node/node.mjs",
 			path,
 		),
+		Modules:   build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
 		Flags:     native_runtime.Flags(native_runtime.Options{Split: true, Sanitize: true, Count: true, Jobs: 2}),
 		Toolchain: []string{build_cache.CompilerReport("clang")},
 	}

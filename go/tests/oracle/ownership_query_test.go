@@ -79,8 +79,9 @@ func ownershipProduct(test *testing.T, tsan bool) string {
 	test.Helper()
 	options := native_runtime.Options{Sanitize: !tsan, ThreadSanitize: tsan}
 	inputs := build_cache.Inputs{
-		Name:  fmt.Sprintf("ownership-query-native-%t", tsan),
-		Files: append(compiler_inputs.Lowering(), "go/tests/oracle/ownership_query_test.go"),
+		Name:    fmt.Sprintf("ownership-query-native-%t", tsan),
+		Files:   append(compiler_inputs.Lowering(), "go/tests/oracle/ownership_query_test.go"),
+		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
 	}
 	inputs.Files = append(inputs.Files, ownershipProvenPaths...)
 	request, runtimeRequestForError := native_runtime.RuntimeRequestFor(options, "ADAMIC_CANONICAL_CLOSURES")

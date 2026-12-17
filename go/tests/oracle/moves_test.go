@@ -217,6 +217,7 @@ func moveSourceInputs() build_cache.Inputs {
 	return build_cache.Inputs{
 		Name:      "moves-source",
 		Files:     append(compiler_inputs.Lowering(), moveObjectsPath),
+		Modules:   build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
 		Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH},
 	}
 }

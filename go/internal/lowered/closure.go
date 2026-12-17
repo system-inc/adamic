@@ -13,6 +13,8 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/system-inc/adamic/go/compiler/build_cache"
+	"github.com/system-inc/adamic/go/compiler/build_cache/module_graph"
 	"github.com/system-inc/adamic/go/compiler/toolchain"
 )
 
@@ -41,20 +43,24 @@ type closurePackage struct {
 	}
 }
 
-// closureModule is the module go list reports a package in; Directory keeps go list's Dir as its json tag.
+// closureModule is the module go list reports a package in, as module_graph names it, with its go.mod; Directory keeps
+// go list's Dir as its json tag.
 type closureModule struct {
-	Path, Version, GoMod string
-	Directory            string `json:"Dir"`
+	module_graph.Module
+	GoMod     string
+	Directory string `json:"Dir"`
 }
 
 // A closure is a set of packages and the inputs that key them: the files in the repository, by their path from its
-// root, and each file outside it (go's module cache) as an external= flag, by module, version and its path in the
-// module, never by where this machine keeps the cache (estree's loom_family_products_test.go keys its closure the same
-// way).
+// root, each file outside it (go's module cache) as an external= flag, by module, version and its path in the module,
+// never by where this machine keeps the cache (estree's loom_family_products_test.go keys its closure the same way),
+// and the modules they reach, by their entries (build_cache.ListedModules), or, when those can't stand for what go
+// builds with, nil and each module's go.mod and go.sum among the files and flags.
 type closure struct {
 	packages []closurePackage
 	files    []string
 	external []string
+	modules  *build_cache.ModuleInputs
 }
 
 // stage1 is stage 1's closure, computed once a process: go list's answer is the tree's, which a test doesn't change.
@@ -120,11 +126,25 @@ func listed(root string, extra []string, deps bool, patterns ...string) ([]closu
 	}
 }
 
-// closureOf keys packages: every file their builds read, each module file pinning one, its go.sum, and go.work, which
-// picks the modules.
+// closureOf keys packages: every file their builds read, the modules they reach, and go.work, which picks the
+// modules.
 func closureOf(root string, packages []closurePackage) (closure, error) {
 	keyed := closure{packages: packages}
-	files := map[string]bool{"go.mod": true, "go.work": true}
+	var reached []module_graph.Module
+	for _, item := range packages {
+		if item.Module != nil {
+			reached = append(reached, item.Module.Module)
+		}
+	}
+	modules, listedModulesError := build_cache.ListedModules(productName, root, reached)
+	if listedModulesError != nil {
+		return closure{}, listedModulesError
+	}
+	keyed.modules = modules
+	files := map[string]bool{"go.work": true}
+	if modules == nil {
+		files["go.mod"] = true
+	}
 	external := map[string]bool{}
 	add := func(path string, module *closureModule) error {
 		relative, relativePathError := filepath.Rel(root, path)
@@ -167,7 +187,7 @@ func closureOf(root string, packages []closurePackage) (closure, error) {
 				}
 			}
 		}
-		if item.Module == nil || item.Module.GoMod == "" {
+		if item.Module == nil || item.Module.GoMod == "" || modules != nil {
 			continue
 		}
 		if addError := add(item.Module.GoMod, item.Module); addError != nil {

@@ -156,6 +156,7 @@ func inputsOf(test testing.TB, read sources, options Options, under environment)
 	inputs := build_cache.Inputs{
 		Name:      productName,
 		Files:     slices.Clone(lowering.files),
+		Modules:   lowering.modules,
 		Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH},
 	}
 	// Every field of both option sets by name, so a field added to either is keyed without a line here.

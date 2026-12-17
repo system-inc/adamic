@@ -195,7 +195,8 @@ func watchProviderInputs(variant string, options native_runtime.Options) build_c
 			"go/compiler/native/watchfile_test.go",
 			"go/compiler/native/testdata/watchfile/hooks.c",
 		),
-		Flags: flags,
+		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
+		Flags:   flags,
 		Toolchain: []string{
 			goruntime.Version(),
 			goruntime.GOOS + "/" + goruntime.GOARCH,
@@ -208,15 +209,16 @@ func watchProviderInputs(variant string, options native_runtime.Options) build_c
 func TestWatchFileProductKeyIncludesBuildEnvironment(test *testing.T) {
 	root := test.TempDir()
 	test.Setenv("CPATH", "/first/include")
+	// Keyed on an empty tree, which holds no go.work for the build's modules to be valued in: only the flags differ.
 	first := watchProviderInputs("control", native_runtime.Options{Release: true})
-	first.Files = nil
+	first.Files, first.Modules = nil, nil
 	before, keyError := build_cache.Key(root, first)
 	if keyError != nil {
 		test.Fatal(keyError)
 	}
 	test.Setenv("CPATH", "/second/include")
 	second := watchProviderInputs("control", native_runtime.Options{Release: true})
-	second.Files = nil
+	second.Files, second.Modules = nil, nil
 	after, keyError := build_cache.Key(root, second)
 	if keyError != nil {
 		test.Fatal(keyError)
@@ -239,7 +241,8 @@ func TestWatchFileProductKeyIncludesItsHarness(test *testing.T) {
 	if !found {
 		test.Fatal("a harness edit must invalidate its compiled probe")
 	}
-	inputs.Files = []string{harness}
+	// Keyed on a tree that holds the harness alone, with no go.work for the build's modules to be valued in.
+	inputs.Files, inputs.Modules = []string{harness}, nil
 	root := test.TempDir()
 	path := filepath.Join(root, harness)
 	if createDirectoryError := os.MkdirAll(filepath.Dir(path), 0o700); createDirectoryError != nil {

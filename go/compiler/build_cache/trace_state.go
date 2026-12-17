@@ -16,6 +16,8 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+
+	"github.com/system-inc/adamic/go/compiler/build_cache/module_graph"
 )
 
 // traceState follows a trace: which thread belongs to which process, each process's parent and working directory,
@@ -656,7 +658,7 @@ func (state *traceState) settle(entries []journalEntry) Settlement {
 				window = BuildWindowed
 			}
 		}
-		set, reason := state.measured(entry, reads, lastReads, products, productEnds)
+		set, reason := state.measured(entry, reads, lastReads, products, productEnds, window == BuildWindowed)
 		if reason == "" {
 			reason = refusedHandedRead(entry, set, facts.home)
 		}
@@ -766,17 +768,51 @@ func (state *traceState) settle(entries []journalEntry) Settlement {
 	return settlement
 }
 
-// measured is a build's reads as a read set, or the reason it can't be one.
+// measured is a build's reads as a read set, or the reason it can't be one. windowed is a lean build's own window
+// (BuildWindowed): one whose key holds its modules (entry.Modules) holds their entries, as its declared files are its
+// reads (leanReads), and a go request's there, whose plan runs go alone, is narrowed to them (#xywf356, plan 2(c)): a
+// read of one of its module graph's go.mod and go.sum files stands as the module entries, and each source read in go's
+// module cache is refused unless it is a module of its closure at its keyed version. Any other window, and one whose
+// key holds go.mod and go.sum whole, keeps each read as content.
 func (state *traceState) measured(
 	entry journalEntry,
 	reads, lastReads map[string]int,
 	products map[string]string,
 	productEnds map[string]int,
+	windowed bool,
 ) (readSet, string) {
 	facts := state.facts
 	refused := map[string][]string{}
 	entries := map[readEntry]bool{}
 	modules, sums := false, false
+	// graphFiles are the narrowed window's module graph files a read of stands as its module entries.
+	graphFiles := map[string]bool{}
+	declared := windowed && entry.Modules != nil
+	// A go request's is build_cache's own lean build (goProduct): every other lean build has a caller of its own.
+	narrowed := declared && entry.Modules.Closure != nil && entry.LeanCaller == ""
+	if declared {
+		valued, moduleEntriesError := moduleEntries(facts.root, *entry.Modules)
+		if moduleEntriesError != nil {
+			return readSet{}, "its modules can't be valued: " + moduleEntriesError.Error()
+		}
+		for _, module := range moduleReadEntries(valued) {
+			entries[module] = true
+		}
+	}
+	if narrowed {
+		files, filesError := module_graph.Files(treeFiles(facts.root), entry.Modules.Work, entry.Modules.Module)
+		if filesError != nil {
+			return readSet{}, "its modules can't be valued: " + filesError.Error()
+		}
+		for _, file := range files {
+			// go.work stays content, as the key's declared Files hold it.
+			if path.Base(file) != "go.work" {
+				graphFiles[file] = true
+			}
+		}
+		// The entries hold each module's checksum lines, which vouch for its reads in go's module cache.
+		sums = true
+	}
 	var treeReads []string
 	for name, kinds := range reads {
 		if kinds == readWrite && !underAny(name, facts.roots) {
@@ -790,8 +826,18 @@ func (state *traceState) measured(
 					found.kind,
 					refusal,
 				)] = append(refused[strings.TrimPrefix(found.kind, refusal)], found.detail)
+			case found.kind == "module" && narrowed:
+				outside := moduleOutsideClosure(facts.goModules, found.detail, entry.Modules.Closure)
+				if outside != "" {
+					refused["a module outside its build's closure"] = append(
+						refused["a module outside its build's closure"],
+						outside,
+					)
+				}
 			case found.kind == "module":
 				modules = true
+			case found.kind == "content" && graphFiles[found.detail]:
+				// One of the graph's go.mod and go.sum files, which the module entries above stand for.
 			case found.kind == "product":
 				if found.detail == entry.Directory {
 					continue
@@ -939,6 +985,7 @@ func (state *traceState) testReads(
 		last,
 		products,
 		productEnds,
+		false,
 	)
 	if reason == "" {
 		// Every product the run used is named by its key: one it found, as the run read it, and one it built, for the
