@@ -200,11 +200,18 @@ func goModuleKeying(
 type workspaceSaid struct {
 	Go, Toolchain string
 	Godebug       []struct{ Key, Value string }
-	Use           []struct{ DiskPath, ModulePath string }
-	Replace       []struct {
-		Old, New struct{ Path, Version string }
-	}
+	Use           []workspaceUse
+	Replace       []workspaceReplace
 }
+
+// workspaceUse is one use directive of a go.work, as go work edit -json gives it.
+type workspaceUse struct{ DiskPath, ModulePath string }
+
+// workspaceReplace is one replace directive of a go.work, as go work edit -json gives it.
+type workspaceReplace struct{ Old, New workspaceVersion }
+
+// workspaceVersion is one side of a go.work's replace directive: a module path and its version, or a directory alone.
+type workspaceVersion struct{ Path, Version string }
 
 // sameWorkspace says whether the go.work files at left and right say the same, as go reads each (saidWorkspace): every
 // directive, its go, toolchain and godebug lines, the modules it uses and its replacements, a use's directory and a
@@ -248,15 +255,15 @@ func saidWorkspace(path string) (workspaceSaid, error) {
 			said.Replace[index].New.Path = directory(said.Replace[index].New.Path)
 		}
 	}
-	slices.SortFunc(said.Use, func(left, right struct{ DiskPath, ModulePath string }) int {
+	slices.SortFunc(said.Use, func(left, right workspaceUse) int {
 		return strings.Compare(left.DiskPath+"\x00"+left.ModulePath, right.DiskPath+"\x00"+right.ModulePath)
 	})
-	slices.SortFunc(said.Replace, func(left, right struct {
-		Old, New struct{ Path, Version string }
-	}) int { return strings.Compare(
-		left.Old.Path+"\x00"+left.Old.Version+"\x00"+left.New.Path+"\x00"+left.New.Version,
-		right.Old.Path+"\x00"+right.Old.Version+"\x00"+right.New.Path+"\x00"+right.New.Version,
-	) })
+	slices.SortFunc(said.Replace, func(left, right workspaceReplace) int {
+		return strings.Compare(
+			left.Old.Path+"\x00"+left.Old.Version+"\x00"+left.New.Path+"\x00"+left.New.Version,
+			right.Old.Path+"\x00"+right.Old.Version+"\x00"+right.New.Path+"\x00"+right.New.Version,
+		)
+	})
 	return said, nil
 }
 
