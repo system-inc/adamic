@@ -100,10 +100,11 @@ func editedTree(test *testing.T, edits ...moduleGraphEdit) map[string]string {
 // edits made, valued by Value with the build's closure, closureModules when nil.
 func moduleGraphValues(test *testing.T, closure []Module, edits ...moduleGraphEdit) map[string]string {
 	test.Helper()
-	if closure == nil {
-		closure = closureModules
+	built := closure
+	if built == nil {
+		built = closureModules
 	}
-	entries, valueError := Value(treeReader(editedTree(test, edits...)), true, "", closure)
+	entries, valueError := Value(treeReader(editedTree(test, edits...)), true, "", built)
 	if valueError != nil {
 		test.Fatal(valueError)
 	}
