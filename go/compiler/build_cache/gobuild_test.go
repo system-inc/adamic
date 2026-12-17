@@ -16,6 +16,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/system-inc/adamic/go/compiler/build_cache/module_graph"
 	"github.com/system-inc/adamic/go/compiler/toolchain"
 )
 
@@ -25,8 +26,8 @@ func forgetInputs() {
 	computedInputs.Range(func(identity, _ any) bool { computedInputs.Delete(identity); return true })
 }
 
-// GoBuild's key names every file the build compiles in this repository, the module files and a cgo header reached
-// through -I, and the product runs.
+// GoBuild's key names every file the build compiles in this repository, the modules the build reaches and a cgo
+// header reached through -I, and the product runs.
 // Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test
 // through test.Setenv.
 func TestGoBuildKeysWhatTheBuildCompilesAndRuns(test *testing.T) {
@@ -38,7 +39,6 @@ func TestGoBuildKeysWhatTheBuildCompilesAndRuns(test *testing.T) {
 	for _, want := range []string{
 		"go/compiler/build_cache/testdata/withc/main.go",
 		"go/compiler/build_cache/testdata/include",
-		"go.mod",
 	} {
 		if !slices.Contains(inputs.Files, want) {
 			test.Fatalf("%s isn't in the key's files: %v", want, inputs.Files)
@@ -47,13 +47,19 @@ func TestGoBuildKeysWhatTheBuildCompilesAndRuns(test *testing.T) {
 	if slices.Contains(inputs.Files, "go/compiler/build_cache/testdata/hello/main.go") {
 		test.Fatalf("a package the build doesn't compile is in its key: %v", inputs.Files)
 	}
-	// A module the main module replaces with a directory of the tree is keyed by its go.mod, though the build compiles
-	// none of it (#c2chyab). Mutant: keyInputs without the replacements. Holds where the cohere submodule is checked
-	// out.
+	// The modules the build reaches key it by their entries, never go.mod and go.sum whole (#xywf356), and the graph
+	// they're valued in holds a module the main module replaces with a directory of the tree, though the build compiles
+	// none of it (#c2chyab). Mutant: the graph read without the replacements. Holds where the cohere submodule is
+	// checked out.
+	if inputs.Modules == nil || slices.Contains(inputs.Files, "go.mod") || slices.Contains(inputs.Files, "go.sum") {
+		test.Fatalf("the key holds go.mod and go.sum whole, not its modules: %v, %+v", inputs.Files, inputs.Modules)
+	}
 	if root, repositoryRootError := repositoryRoot(); repositoryRootError == nil &&
-		len(existing(filepath.Join(root, "libraries/cohere/libraries/typescript_shim/ast"), "go.mod")) == 1 &&
-		!slices.Contains(inputs.Files, "libraries/cohere/libraries/typescript_shim/ast/go.mod") {
-		test.Fatalf("a locally replaced module's go.mod isn't in the key's files: %v", inputs.Files)
+		len(existing(filepath.Join(root, "libraries/cohere/libraries/typescript_shim/ast"), "go.mod")) == 1 {
+		graph, filesError := module_graph.Files(treeFiles(root), inputs.Modules.Work, inputs.Modules.Module)
+		if filesError != nil || !slices.Contains(graph, "libraries/cohere/libraries/typescript_shim/ast/go.mod") {
+			test.Fatalf("a locally replaced module's go.mod isn't in the key's module graph: %q, %v", graph, filesError)
+		}
 	}
 	if !slices.ContainsFunc(inputs.Flags, func(flag string) bool { return strings.HasPrefix(flag, "CGO_CFLAGS=") }) ||
 		!slices.ContainsFunc(

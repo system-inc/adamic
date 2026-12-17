@@ -15,6 +15,7 @@ import (
 	"strings"
 
 	"github.com/system-inc/adamic/go/compiler/build_cache/go_plan"
+	"github.com/system-inc/adamic/go/compiler/build_cache/module_graph"
 	"github.com/system-inc/adamic/go/compiler/toolchain"
 )
 
@@ -284,12 +285,20 @@ func (request goRequest) keyInputs(root string, overlay overlayKey) (Inputs, err
 		}
 		return nil
 	}
+	// Each module the listing names, once, in its order, main ones included, and the tree's directories holding a
+	// listed package's go.mod: the build's modules, keyed by their entries or, as a fallback, by these go.mod and
+	// go.sum files whole (goModuleKeying).
+	var closure []module_graph.Module
+	var moduleDirectories []string
 	decoder := json.NewDecoder(strings.NewReader(string(listing)))
 	for {
 		var listed struct {
-			Directory                                                        string `json:"Dir"`
-			Standard, DepOnly                                                bool
-			Module                                                           *struct{ GoMod string }
+			Directory         string `json:"Dir"`
+			Standard, DepOnly bool
+			Module            *struct {
+				module_graph.Module
+				GoMod string
+			}
 			GoFiles, CgoFiles, CFiles, HFiles, SFiles, SysoFiles, EmbedFiles []string
 			IgnoredGoFiles, IgnoredOtherFiles                                []string
 			// go list spells these keys with their initialisms in capitals.
@@ -369,27 +378,20 @@ func (request goRequest) keyInputs(root string, overlay overlayKey) (Inputs, err
 				}
 			}
 		}
-		if listed.Module != nil && inside(root, respell(listed.Module.GoMod)) {
-			module := filepath.Dir(respell(listed.Module.GoMod))
-			if addError := add(module, existing(module, "go.mod", "go.sum")); addError != nil {
-				return Inputs{}, addError
+		if listed.Module != nil {
+			if !slices.ContainsFunc(
+				closure,
+				func(each module_graph.Module) bool { return each.Path == listed.Module.Path },
+			) {
+				closure = append(closure, listed.Module.Module)
+			}
+			if inside(root, respell(listed.Module.GoMod)) {
+				moduleDirectories = append(moduleDirectories, filepath.Dir(respell(listed.Module.GoMod)))
 			}
 		}
 	}
 	for _, place := range []string{root, directory} {
 		if addError := add(place, existing(place, "go.work")); addError != nil {
-			return Inputs{}, addError
-		}
-	}
-	// A module the build's module or the workspace replaces with a directory of the tree selects versions through its
-	// go.mod whether or not the build compiles a package of it (the libraries/cohere/libraries/typescript_shim modules,
-	// #c2chyab).
-	replaced, localReplacementsError := localReplacements(root, root, directory)
-	if localReplacementsError != nil {
-		return Inputs{}, localReplacementsError
-	}
-	for _, module := range replaced {
-		if addError := add(module, existing(module, "go.mod", "go.sum")); addError != nil {
 			return Inputs{}, addError
 		}
 	}
@@ -403,6 +405,26 @@ func (request goRequest) keyInputs(root string, overlay overlayKey) (Inputs, err
 	)
 	if goSettingsError != nil {
 		return Inputs{}, goSettingsError
+	}
+	name := "go build " + request.packagePath + " " + request.output
+	if request.verb != "build" || request.module != "" {
+		name = "go " + request.verb + " " + request.module + " " + request.packagePath + " " + request.output
+	}
+	modules, whole := goModuleKeying(root, request.module, request.arguments, values, closure)
+	if modules == nil {
+		sayKeyedWhole(name, whole)
+		// A module the build's module or the workspace replaces with a directory of the tree selects versions through
+		// its go.mod whether or not the build compiles a package of it (the libraries/cohere/libraries/typescript_shim
+		// modules, #c2chyab).
+		replaced, localReplacementsError := localReplacements(root, root, directory)
+		if localReplacementsError != nil {
+			return Inputs{}, localReplacementsError
+		}
+		for _, module := range append(moduleDirectories, replaced...) {
+			if addError := add(module, existing(module, "go.mod", "go.sum")); addError != nil {
+				return Inputs{}, addError
+			}
+		}
 	}
 	for _, target := range overlay.files {
 		files[target] = true
@@ -420,14 +442,10 @@ func (request goRequest) keyInputs(root string, overlay overlayKey) (Inputs, err
 	if _, mutatedError := request.mutated(root); mutatedError != nil {
 		return Inputs{}, mutatedError
 	}
-	name := "go build " + request.packagePath + " " + request.output
-	if request.verb != "build" || request.module != "" {
-		name = "go " + request.verb + " " + request.module + " " + request.packagePath + " " + request.output
-	}
 	inputs := Inputs{Name: name, Flags: append(
 		append([]string{"arguments " + strings.Join(overlay.arguments, " ")}, overlay.flags...),
 		request.mutationKeys()...,
-	), Toolchain: []string{Tool("go", "version")}}
+	), Toolchain: []string{Tool("go", "version")}, Modules: modules}
 	for _, packagePath := range slices.Sorted(maps.Keys(outside)) {
 		includes := slices.Sorted(slices.Values(outside[packagePath]))
 		encoded, encodeError := json.Marshal(outsideHeaderPackage{Package: packagePath, Includes: includes})

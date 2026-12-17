@@ -98,6 +98,21 @@ func Value(read Reader, work bool, module string, closure []Module) (Entries, er
 	return entries, nil
 }
 
+// Files are the files the module graph of the tree read reads, as Value names the graph, by path relative to the
+// root, sorted: go.work for a workspace, each go.mod and each sum file, whether or not each is there.
+func Files(read Reader, work bool, module string) ([]string, error) {
+	graph, readGraphError := readGraph(read, work, module)
+	if readGraphError != nil {
+		return nil, readGraphError
+	}
+	var files []string
+	for _, file := range slices.Concat(graph.files, graph.sums) {
+		files = append(files, file.path)
+	}
+	slices.Sort(files)
+	return files, nil
+}
+
 // refusedMainModules is why a workspace's build can't be valued by its tree's go.work, nil when it can: a module the
 // build takes as a main module that no member of go.work declares, or a member's module it takes as a dependency.
 // Loom's `GOWORK` names a go.work outside the tree, so the workspace go builds in is shown to be the tree's by its main
@@ -191,6 +206,10 @@ func (graph moduleGraph) refusedReplacements(closure []Module) error {
 		// statedBy is each stated replacement's directive, by its file and line, for a refusal to name.
 		var statedBy []string
 		for _, workspace := range []bool{true, false} {
+			// A directive naming the selected version wins over one naming every version, as go applies them: versioned
+			// holds those, by replacement and by directive.
+			var versioned []string
+			var versionedBy []string
 			for _, file := range graph.files {
 				if !slices.Contains(graph.applied, file.path) || (file.path == "go.work") != workspace {
 					continue
@@ -207,9 +226,16 @@ func (graph moduleGraph) refusedReplacements(closure []Module) error {
 					if len(directive.arguments) == arrow+3 {
 						replacement.Version = directive.arguments[arrow+2].text
 					}
-					stated = append(stated, replacement.Path+" "+replacement.Version)
-					statedBy = append(statedBy, fmt.Sprintf("%s line %d: %s", file.path, directive.line, directive))
+					by := fmt.Sprintf("%s line %d: %s", file.path, directive.line, directive)
+					if arrow == 2 {
+						versioned, versionedBy = append(versioned, replacement.Path+" "+replacement.Version), append(versionedBy, by)
+						continue
+					}
+					stated, statedBy = append(stated, replacement.Path+" "+replacement.Version), append(statedBy, by)
 				}
+			}
+			if len(versioned) > 0 {
+				stated, statedBy = versioned, versionedBy
 			}
 			if len(stated) > 0 {
 				break

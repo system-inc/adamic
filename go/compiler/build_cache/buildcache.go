@@ -743,6 +743,17 @@ func keyAt(version, root string, inputs Inputs) (string, error) {
 			return "", hashPathError
 		}
 	}
+	// The modules the build reaches, each by its entry on this tree, in place of go.mod and go.sum whole (#xywf356).
+	if inputs.Modules != nil {
+		entries, moduleEntriesError := moduleEntries(root, *inputs.Modules)
+		if moduleEntriesError != nil {
+			return "", moduleEntriesError
+		}
+		field(entries.Graph.Name, entries.Graph.Value)
+		for _, entry := range entries.Modules {
+			field(entry.Name, entry.Value)
+		}
+	}
 	for _, flag := range inputs.Flags {
 		field("flag", portable(root, flag))
 	}
@@ -1465,6 +1476,23 @@ func describe(root string, inputs Inputs) string {
 	}
 	for _, tool := range inputs.Toolchain {
 		lines = append(lines, "tool "+portable(root, tool))
+	}
+	if inputs.Modules != nil {
+		graph := "modules of module " + inputs.Modules.Module
+		if inputs.Modules.Work {
+			graph = "modules of work"
+		}
+		lines = append(lines, graph)
+		for _, each := range inputs.Modules.Closure {
+			line := "module " + each.Path + " " + each.Version
+			if each.Main {
+				line += " main"
+			}
+			if each.Replace != nil {
+				line += " => " + strings.TrimSpace(each.Replace.Path+" "+each.Replace.Version)
+			}
+			lines = append(lines, line)
+		}
 	}
 	return strings.Join(lines, "\n") + "\n"
 }
