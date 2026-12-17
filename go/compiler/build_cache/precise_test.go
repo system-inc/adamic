@@ -931,6 +931,14 @@ func TestTheRecipeIsTheBinarysLinkedPackages(test *testing.T) {
 			test.Errorf("the recipe lacks %+v", want)
 		}
 	}
+	// The graph's entry holds the root go.mod's module and go lines, which its content entry held, so either moved
+	// still moves the recipe's key.
+	if graph := treeValue(root, moduleGraphEntryKind, "work"); !strings.Contains(
+		graph,
+		"\ngo.mod\n\tmodule github.com/system-inc/adamic\n\tgo ",
+	) {
+		test.Errorf("the recipe's module graph entry doesn't hold the root go.mod's lines: %q", graph)
+	}
 	if testFile := (readEntry{
 		Kind: "content",
 		Path: "go/compiler/toolchain/toolchain_test.go",

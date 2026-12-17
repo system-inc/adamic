@@ -372,11 +372,13 @@ func TestARecipeKeysItsModulesByTheirEntries(test *testing.T) {
 
 // A lean go request's own window is narrowed to its modules (#xywf356, plan 5.5): its reads of the module graph's
 // go.mod and go.sum stand as the module entries, and a source read in go's module cache is kept only when it is a
-// closure module's at its keyed version, an upper-case letter spelled as the cache spells it; one outside the closure,
-// or at another version, is refused. A window that isn't a lean build's own keeps every read as content, and a go.mod
-// that isn't the graph's (testdata's) stays content in a narrowed one. A caller's lean build that declares its modules
-// holds their entries and keeps its reads. Mutants: the narrowing dropped; the closure check dropped; the narrowing
-// applied to every window; a testdata go.mod narrowed; a caller's lean build narrowed.
+// closure module's at its keyed version, an upper-case letter spelled as the cache spells it, and so is a zip or a
+// ziphash in cache/download, a module's content too; one outside the closure, or at another version, is refused, and
+// so is any other read under cache/ but a go.mod, an info file or a version list, which graph loading reads. A window
+// that isn't a lean build's own keeps every read as content, and a go.mod that isn't the graph's (testdata's) stays
+// content in a narrowed one. A caller's lean build that declares its modules holds their entries and keeps its reads.
+// Mutants: the narrowing dropped; the closure check dropped; the narrowing applied to every window; a testdata go.mod
+// narrowed; a caller's lean build narrowed; every read under cache/ passed again.
 func TestALeanGoWindowIsNarrowedToItsModules(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
@@ -428,6 +430,10 @@ func TestALeanGoWindowIsNarrowedToItsModules(test *testing.T) {
 		cached("example.com/dep@v1.0.0/dep.go"),
 		cached("example.com/!upper@v1.0.0/upper.go"),
 		cached("cache/download/example.com/other/@v/v1.2.0.mod"),
+		cached("cache/download/example.com/other/@v/v1.2.0.info"),
+		cached("cache/download/example.com/other/@v/list"),
+		cached("cache/download/example.com/dep/@v/v1.0.0.zip"),
+		cached("cache/download/example.com/!upper/@v/v1.0.0.ziphash"),
 	}
 	narrowed, why := measure(entry, true, window...)
 	if why != "" {
@@ -450,6 +456,11 @@ func TestALeanGoWindowIsNarrowedToItsModules(test *testing.T) {
 	for _, outside := range []string{
 		cached("example.com/other@v1.2.0/other.go"),
 		cached("example.com/dep@v1.1.0/dep.go"),
+		cached("cache/download/example.com/other/@v/v1.2.0.zip"),
+		cached("cache/download/example.com/dep/@v/v1.1.0.zip"),
+		cached("cache/download/example.com/dep/@v/v1.1.0.ziphash"),
+		cached("cache/download/example.com/dep/@v/v1.0.0.partial"),
+		cached("cache/lock"),
 	} {
 		if _, why := measure(entry, true, append(slices.Clone(window), outside)...); !strings.Contains(
 			why,

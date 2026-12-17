@@ -165,20 +165,44 @@ func moduleTreeValue(root, kind, name string) string {
 	return value
 }
 
-// moduleOutsideClosure is a read in go's module cache (under goModules), when it is a source file of a module that
-// isn't closure's at its keyed version, "" when it is one or no module's source at all: a directory above a module,
-// and graph loading in cache/ (a go.mod, an info file), which reads what each module's entry's checksum lines pin.
-// goModules spells a module's path as the module cache does, an upper-case letter as ! and its lower case.
+// moduleOutsideClosure is a read in go's module cache (under goModules), when it is a module's content that isn't
+// closure's at its keyed version, "" when it is closure's, or no module's content at all. A module's content is its
+// source under <path>@<version>/ and its zip and ziphash under cache/download/<path>/@v/; its go.mod, info and the
+// version list there are graph loading, which reads what each module's entry's checksum lines pin, and pass, as does
+// a directory on the way to either. Every other read under cache/ is refused, since what it holds isn't known to
+// be no module's content. goModules spells a module's path as the module cache does, an upper-case letter as ! and its
+// lower case.
 func moduleOutsideClosure(goModules, read string, closure []module_graph.Module) string {
 	relative := strings.TrimPrefix(read, strings.TrimSuffix(goModules, "/")+"/")
-	if relative == read || strings.HasPrefix(relative, "cache/") {
+	if relative == read {
 		return ""
 	}
-	escaped, rest, versioned := strings.Cut(relative, "@")
-	if !versioned {
-		return ""
+	var escaped, version string
+	switch {
+	case strings.HasPrefix(relative, "cache/download/"):
+		modulePath, file, versioned := strings.Cut(strings.TrimPrefix(relative, "cache/download/"), "/@v/")
+		switch {
+		case !versioned:
+			return ""
+		case file == "list" || strings.HasSuffix(file, ".mod") || strings.HasSuffix(file, ".info"):
+			return ""
+		case strings.HasSuffix(file, ".zip"):
+			escaped, version = modulePath, strings.TrimSuffix(file, ".zip")
+		case strings.HasSuffix(file, ".ziphash"):
+			escaped, version = modulePath, strings.TrimSuffix(file, ".ziphash")
+		default:
+			return read
+		}
+	case strings.HasPrefix(relative, "cache/"):
+		return read
+	default:
+		before, rest, versioned := strings.Cut(relative, "@")
+		if !versioned {
+			return ""
+		}
+		escaped = before
+		version, _, _ = strings.Cut(rest, "/")
 	}
-	version, _, _ := strings.Cut(rest, "/")
 	var modulePath strings.Builder
 	for index := 0; index < len(escaped); index++ {
 		if escaped[index] == '!' && index+1 < len(escaped) {

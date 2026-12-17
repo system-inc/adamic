@@ -500,9 +500,16 @@ func TestGoTestKeysAModulesTestBinary(test *testing.T) {
 			test.Fatalf("%s isn't in the key's files: %v", want, inputs.Files)
 		}
 	}
-	// Its modules are the module's own, by their entries (#xywf356): the graph of the module, under `GOWORK=off`.
+	// Its modules are the module's own, by their entries (#xywf356): the graph of the module, under `GOWORK=off`,
+	// whose entry the key hashes holds the module's go.mod, its module and go lines, so either moved moves the key, as
+	// the go.mod among its files did.
 	if inputs.Modules == nil || inputs.Modules.Work || inputs.Modules.Module != module {
 		test.Fatalf("the test binary's modules are %+v, not the module's own graph", inputs.Modules)
+	}
+	entries, moduleEntriesError := moduleEntries(root, *inputs.Modules)
+	if want := module + "/go.mod\n\tmodule example.com/buildcache/module\n\tgo 1.21"; moduleEntriesError != nil ||
+		!strings.Contains(entries.Graph.Value, want) {
+		test.Fatalf("the module graph's entry %q (%v) doesn't hold %q", entries.Graph.Value, moduleEntriesError, want)
 	}
 	if slices.Contains(inputs.Files, module+"/greet/adamic_side_test.go") {
 		test.Fatalf("the harness's virtual path, which isn't on disk, is keyed as a file: %v", inputs.Files)
