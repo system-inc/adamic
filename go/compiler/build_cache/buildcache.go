@@ -624,6 +624,7 @@ func journalBuilt(root string, inputs Inputs, nameKey, id, directory string, lea
 		Declared:  inputs.Files,
 		Root:      root,
 		Lean:      lean != nil,
+		Modules:   inputs.Modules,
 	}
 	if lean != nil {
 		entry.LeanCaller = lean.caller

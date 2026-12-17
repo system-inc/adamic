@@ -370,6 +370,104 @@ func TestARecipeKeysItsModulesByTheirEntries(test *testing.T) {
 	}
 }
 
+// A lean go request's own window is narrowed to its modules (#xywf356, plan 5.5): its reads of the module graph's
+// go.mod and go.sum stand as the module entries, and a source read in go's module cache is kept only when it is a
+// closure module's at its keyed version, an upper-case letter spelled as the cache spells it; one outside the closure,
+// or at another version, is refused. A window that isn't a lean build's own keeps every read as content, and a go.mod
+// that isn't the graph's (testdata's) stays content in a narrowed one. Mutants: the narrowing dropped; the closure
+// check dropped; the narrowing applied to every window; a testdata go.mod narrowed.
+func TestALeanGoWindowIsNarrowedToItsModules(test *testing.T) {
+	test.Parallel()
+	root := test.TempDir()
+	cache := test.TempDir()
+	for name, content := range map[string]string{
+		"go.mod": "module example.com/main\n\ngo 1.22\n\n" +
+			"require (\n\texample.com/dep v1.0.0\n\texample.com/Upper v1.0.0\n)\n",
+		"go.sum":              "example.com/dep v1.0.0 h1:dep=\nexample.com/Upper v1.0.0 h1:upper=\n",
+		"main.go":             "package main\n",
+		"testdata/mod/go.mod": "module example.com/testdata\n\ngo 1.22\n",
+	} {
+		write(test, root, name, content)
+	}
+	entry := journalEntry{Name: "app", NameKey: strings.Repeat("a", 64), Modules: &ModuleInputs{
+		Module: ".",
+		Closure: []module_graph.Module{
+			{Path: "example.com/main", Main: true},
+			{Path: "example.com/dep", Version: "v1.0.0"},
+			{Path: "example.com/Upper", Version: "v1.0.0"},
+		},
+	}}
+	measure := func(windowed bool, read ...string) (readSet, string) {
+		test.Helper()
+		state := newTraceState(&traceFacts{
+			root:        root,
+			roots:       []string{root},
+			goModules:   cache,
+			ran:         map[string]bool{},
+			opened:      map[string]bool{},
+			executables: map[string]bool{},
+			searched:    map[string]bool{},
+		})
+		reads, last := map[string]int{}, map[string]int{}
+		for _, name := range read {
+			reads[name] = readContent
+		}
+		return state.measured(entry, reads, last, map[string]string{}, map[string]int{}, windowed)
+	}
+	inTree := func(name string) string { return filepath.Join(root, name) }
+	cached := func(name string) string { return filepath.Join(cache, name) }
+	has := func(set readSet, kind, path string) bool {
+		return slices.Contains(set.Entries, readEntry{Kind: kind, Path: path})
+	}
+	window := []string{
+		inTree("go.mod"),
+		inTree("go.sum"),
+		inTree("main.go"),
+		inTree("testdata/mod/go.mod"),
+		cached("example.com/dep@v1.0.0/dep.go"),
+		cached("example.com/!upper@v1.0.0/upper.go"),
+		cached("cache/download/example.com/other/@v/v1.2.0.mod"),
+	}
+	narrowed, why := measure(true, window...)
+	if why != "" {
+		test.Fatalf("the lean window is refused: %s", why)
+	}
+	for _, want := range []readEntry{
+		{Kind: moduleGraphEntryKind, Path: "module ."},
+		{Kind: moduleEntryKind, Path: "module . example.com/dep"},
+		{Kind: moduleEntryKind, Path: "module . example.com/Upper"},
+		{Kind: "content", Path: "main.go"},
+		{Kind: "content", Path: "testdata/mod/go.mod"},
+	} {
+		if !has(narrowed, want.Kind, want.Path) {
+			test.Errorf("the lean window lacks %s %s: %+v", want.Kind, want.Path, narrowed.Entries)
+		}
+	}
+	if has(narrowed, "content", "go.mod") || has(narrowed, "content", "go.sum") {
+		test.Errorf("the lean window keeps the graph's go.mod or go.sum as content: %+v", narrowed.Entries)
+	}
+	for _, outside := range []string{
+		cached("example.com/other@v1.2.0/other.go"),
+		cached("example.com/dep@v1.1.0/dep.go"),
+	} {
+		if _, why := measure(true, append(slices.Clone(window), outside)...); !strings.Contains(
+			why,
+			"a module outside its build's closure: "+outside,
+		) {
+			test.Errorf("a source read of %s, outside the closure, isn't refused: %q", outside, why)
+		}
+	}
+	whole, why := measure(false, inTree("go.mod"), inTree("go.sum"), inTree("main.go"))
+	if why != "" {
+		test.Fatalf("the window that isn't lean is refused: %s", why)
+	}
+	if !has(whole, "content", "go.mod") ||
+		!has(whole, "content", "go.sum") ||
+		has(whole, moduleGraphEntryKind, "module .") {
+		test.Errorf("the window that isn't lean is narrowed: %+v", whole.Entries)
+	}
+}
+
 // Every module the workspace's packages and their tests reach is selected at the highest version the tree's go.mod
 // files require, replaced as the tree states, with the workspace's members its main modules (#xywf356, plan 3.1): a
 // key valued on a later tree can't ask go what it selects, so a tree whose go.mod files stop pinning a selection (a

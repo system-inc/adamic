@@ -114,6 +114,9 @@ type journalEntry struct {
 	// empty for every other build.
 	Handed    []string `json:"handed,omitempty"`
 	Temporary string   `json:"temporary,omitempty"`
+	// Modules are a go request's modules, when its key holds them by their entries (Inputs.Modules): its lean window
+	// is narrowed to them (measured).
+	Modules *ModuleInputs `json:"modules,omitempty"`
 }
 
 var journalProcess sync.Once

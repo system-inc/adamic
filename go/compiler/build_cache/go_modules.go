@@ -158,3 +158,39 @@ func moduleTreeValue(root, kind, name string) string {
 	}
 	return value
 }
+
+// moduleOutsideClosure is a read in go's module cache (under goModules), when it is a source file of a module that
+// isn't closure's at its keyed version, "" when it is one or no module's source at all: a directory above a module,
+// and graph loading in cache/ (a go.mod, an info file), which reads what each module's entry's checksum lines pin.
+// goModules spells a module's path as the module cache does, an upper-case letter as ! and its lower case.
+func moduleOutsideClosure(goModules, read string, closure []module_graph.Module) string {
+	relative := strings.TrimPrefix(read, strings.TrimSuffix(goModules, "/")+"/")
+	if relative == read || strings.HasPrefix(relative, "cache/") {
+		return ""
+	}
+	escaped, rest, versioned := strings.Cut(relative, "@")
+	if !versioned {
+		return ""
+	}
+	version, _, _ := strings.Cut(rest, "/")
+	var modulePath strings.Builder
+	for index := 0; index < len(escaped); index++ {
+		if escaped[index] == '!' && index+1 < len(escaped) {
+			index++
+			modulePath.WriteString(strings.ToUpper(escaped[index : index+1]))
+			continue
+		}
+		modulePath.WriteByte(escaped[index])
+	}
+	for _, each := range closure {
+		switch {
+		case each.Replace != nil && each.Replace.Version != "":
+			if each.Replace.Path == modulePath.String() && each.Replace.Version == version {
+				return ""
+			}
+		case each.Replace == nil && each.Path == modulePath.String() && each.Version == version:
+			return ""
+		}
+	}
+	return read
+}
