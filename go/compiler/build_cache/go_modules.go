@@ -103,12 +103,10 @@ func respelled(root, path string) string {
 var keyedWhole sync.Map
 
 // sayKeyedWhole says, once a process for each request and reason, that a request's modules are keyed by go.mod and
-// go.sum whole, and why: on standard error, which a test's output carries, and in $ADAMIC_BUILD_LOG.
+// go.sum whole, and why, in $ADAMIC_BUILD_LOG beside its census lines.
 func sayKeyedWhole(name, reason string) {
 	if _, said := keyedWhole.LoadOrStore(name+"\x00"+reason, true); said {
 		return
 	}
-	// Ignored: the line is for a reader of the output, and the key it explains is the same whatever the write did.
-	fmt.Fprintf(os.Stderr, "build_cache: %s keys go.mod and go.sum whole: %s\n", name, reason)
-	note("modules %s keyed whole: %s", name, reason)
+	note("build %s keys go.mod and go.sum whole: %s", strings.ReplaceAll(name, " ", "_"), reason)
 }

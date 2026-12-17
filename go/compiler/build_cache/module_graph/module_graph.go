@@ -226,12 +226,13 @@ func (graph moduleGraph) refusedReplacements(closure []Module) error {
 					if len(directive.arguments) == arrow+3 {
 						replacement.Version = directive.arguments[arrow+2].text
 					}
+					spelled := replacement.Path + " " + replacement.Version
 					by := fmt.Sprintf("%s line %d: %s", file.path, directive.line, directive)
 					if arrow == 2 {
-						versioned, versionedBy = append(versioned, replacement.Path+" "+replacement.Version), append(versionedBy, by)
+						versioned, versionedBy = append(versioned, spelled), append(versionedBy, by)
 						continue
 					}
-					stated, statedBy = append(stated, replacement.Path+" "+replacement.Version), append(statedBy, by)
+					stated, statedBy = append(stated, spelled), append(statedBy, by)
 				}
 			}
 			if len(versioned) > 0 {

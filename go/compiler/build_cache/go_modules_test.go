@@ -172,7 +172,10 @@ func TestStageZerosKeyMovesWithTheModulesItReachesAlone(test *testing.T) {
 	}
 	raised.Modules = &raisedModules
 	requirementTree := copied(func(planted string) {
-		for _, name := range []string{"libraries/cohere/go.mod", "libraries/cohere/libraries/typescript_go/tsc/go.mod"} {
+		for _, name := range []string{
+			"libraries/cohere/go.mod",
+			"libraries/cohere/libraries/typescript_go/tsc/go.mod",
+		} {
 			replaced(planted, name, system+"v0.50.0", system+"v0.51.0")
 		}
 	})
