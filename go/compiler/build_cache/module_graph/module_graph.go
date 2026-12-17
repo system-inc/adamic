@@ -49,6 +49,8 @@ type moduleGraph struct {
 	sums []moduleFile
 	// members are the module paths the workspace's members, or the `GOWORK=off` module, declare.
 	members []string
+	// applied are the files whose replace directives go applies, by path: go.work's, and the members' go.mod files.
+	applied []string
 }
 
 // A moduleFile is one file of a module graph, by its path relative to the tree: a go.mod or go.work by its directives,
@@ -64,14 +66,17 @@ type moduleFile struct {
 // valued on the tree read reads, by paths relative to its root: the root go.work's graph when work, else the graph of
 // the module at module, a directory relative to the root (`GOWORK=off`). Each non-main module gets an entry. It
 // refuses, with no entries, a graph it can't read whole inside the tree, a workspace whose main modules aren't
-// go.work's members (refusedMainModules), and a selection the graph's files don't pin (refusedSelection): its caller
-// keys go.mod and go.sum whole instead.
+// go.work's members (refusedMainModules), a replacement the tree doesn't state (refusedReplacements), and a selection
+// the graph's files don't pin (refusedSelection): its caller keys go.mod and go.sum whole instead.
 func Value(read Reader, work bool, module string, closure []Module) (Entries, error) {
 	graph, readGraphError := readGraph(read, work, module)
 	if readGraphError != nil {
 		return Entries{}, readGraphError
 	}
 	if refusal := graph.refusedMainModules(closure); work && refusal != nil {
+		return Entries{}, refusal
+	}
+	if refusal := graph.refusedReplacements(closure); refusal != nil {
 		return Entries{}, refusal
 	}
 	if refusal := graph.refusedSelection(closure); refusal != nil {
@@ -125,15 +130,30 @@ func (graph moduleGraph) refusedSelection(closure []Module) error {
 		if each.Main || each.Replace != nil && each.Replace.Version == "" {
 			continue
 		}
-		highest := ""
+		var required []string
 		for _, file := range graph.files {
 			for _, directive := range file.directives {
-				if directive.verb.text == "require" &&
-					directive.names(each.Path) &&
-					len(directive.arguments) > 1 &&
-					(highest == "" || compareVersions(directive.arguments[1].text, highest) > 0) {
-					highest = directive.arguments[1].text
+				if directive.verb.text == "require" && directive.names(each.Path) && len(directive.arguments) > 1 {
+					required = append(required, directive.arguments[1].text)
 				}
+			}
+		}
+		// A version that isn't one orders equal to every other that isn't, so it would read as pinned.
+		for _, version := range append([]string{each.Version}, required...) {
+			if _, valid := versionParts(version); !valid {
+				return fmt.Errorf(
+					"%s is selected at %q and required at %q, and %q isn't a module version: run go mod tidy or go work sync",
+					each.Path,
+					each.Version,
+					required,
+					version,
+				)
+			}
+		}
+		highest := ""
+		for _, version := range required {
+			if highest == "" || compareVersions(version, highest) > 0 {
+				highest = version
 			}
 		}
 		switch {
@@ -155,6 +175,56 @@ func (graph moduleGraph) refusedSelection(closure []Module) error {
 	return nil
 }
 
+// refusedReplacements is why a closure module's replacement isn't the tree's, nil when every one is: a module the build
+// replaces needs a replace directive go applies (go.work's, else a member's go.mod's: go.work's override the members')
+// for its path, at its selected version or every version, naming the same new path and version, a directory as the
+// tree spells it. Loom's `GOWORK` names a go.work outside the tree, which could replace a module the tree doesn't, so
+// go would build other bytes and no entry would move. A replace in a go.mod go doesn't apply (a replacement's) never
+// stands for one.
+func (graph moduleGraph) refusedReplacements(closure []Module) error {
+	for _, each := range closure {
+		if each.Main || each.Replace == nil {
+			continue
+		}
+		var stated []string
+		for _, workspace := range []bool{true, false} {
+			for _, file := range graph.files {
+				if !slices.Contains(graph.applied, file.path) || (file.path == "go.work") != workspace {
+					continue
+				}
+				for _, directive := range file.directives {
+					if directive.verb.text != "replace" || !directive.names(each.Path) {
+						continue
+					}
+					arrow, arrowError := directive.arrow()
+					if arrowError != nil || arrow == 2 && directive.arguments[1].text != each.Version {
+						continue
+					}
+					replacement := Module{Path: directive.arguments[arrow+1].text}
+					if len(directive.arguments) == arrow+3 {
+						replacement.Version = directive.arguments[arrow+2].text
+					}
+					stated = append(stated, replacement.Path+" "+replacement.Version)
+				}
+			}
+			if len(stated) > 0 {
+				break
+			}
+		}
+		if !slices.Contains(stated, each.Replace.Path+" "+each.Replace.Version) {
+			return fmt.Errorf(
+				"%s %s is replaced by %s %s, and the replace directives the tree's go.work and members apply to it state %q: the build's workspace isn't the tree's",
+				each.Path,
+				each.Version,
+				each.Replace.Path,
+				each.Replace.Version,
+				stated,
+			)
+		}
+	}
+	return nil
+}
+
 // readGraph reads the module graph of the tree read reads, as Value names it.
 func readGraph(read Reader, work bool, module string) (moduleGraph, error) {
 	graph := moduleGraph{name: "module " + path.Clean(module)}
@@ -169,6 +239,7 @@ func readGraph(read Reader, work bool, module string) (moduleGraph, error) {
 			return moduleGraph{}, errors.New("the tree has no go.work")
 		}
 		graph.files = append(graph.files, workspace)
+		graph.applied = append(graph.applied, workspace.path)
 		members = nil
 		for _, directive := range workspace.directives {
 			if directive.verb.text != "use" {
@@ -218,6 +289,7 @@ func readGraph(read Reader, work bool, module string) (moduleGraph, error) {
 				return moduleGraph{}, fmt.Errorf("the module graph's member %s has no go.mod the tree holds", directory)
 			}
 			graph.members = append(graph.members, declaredModule(goMod))
+			graph.applied = append(graph.applied, goMod.path)
 		}
 		graph.files = append(graph.files, goMod)
 		sumNames = append(sumNames, path.Join(directory, "go.sum"))
