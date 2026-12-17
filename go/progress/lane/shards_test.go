@@ -186,7 +186,7 @@ func shardOutcome(
 	}
 	if readError == nil && json.Valid(data) {
 		if verdictError := shardVerdict(name, data, expect); verdictError != nil {
-			return fmt.Errorf("%w\n%v%s", captureError, verdictError, stderr)
+			return fmt.Errorf("%w\n%w%s", captureError, verdictError, stderr)
 		}
 	}
 	return fmt.Errorf("%w\n%s%s", captureError, stdout, stderr)

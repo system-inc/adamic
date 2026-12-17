@@ -75,8 +75,9 @@ func TestShardOutcomeSaysEachErrorOnALineOfItsOwn(test *testing.T) {
 	test.Parallel()
 	expect := counts{Pass: 307}
 	title := "unittests:: tsbuildWatch:: watchMode:: publicAPI:: Public API with custom transformers"
-	longError := "failure titles: expected [], observed ['" + title + "'] " + strings.Repeat("abcdefghij", 90)
-	stackLine := "AssertionError: " + strings.Repeat("0123456789", 70)
+	longError := "failure titles: expected [], observed ['" + title + "'] "
+	longError += strings.Repeat("abcdefghij", 90)[:900-len(longError)]
+	stackLine := "AssertionError: " + strings.Repeat("0123456789", 70)[:700-len("AssertionError: ")]
 	planted := map[string]any{
 		"name":   "stage3-lane-file-099",
 		"status": "fail",
@@ -113,7 +114,8 @@ func TestShardOutcomeSaysEachErrorOnALineOfItsOwn(test *testing.T) {
 			width = len("    shards_generated_test.go:554: ") + utf8.RuneCountInString(line)
 		}
 		if width > 400 {
-			test.Errorf("line %d of the failure is %d characters, past the 400 a steward report keeps: %q", index, width, line)
+			test.Errorf("line %d of the failure is %d characters, past the 400 a steward report keeps: %q",
+				index, width, line)
 		}
 	}
 	for _, kept := range []string{
