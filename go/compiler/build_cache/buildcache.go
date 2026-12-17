@@ -43,6 +43,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/go/compiler/build_cache/location"
+	"github.com/system-inc/adamic/go/compiler/build_cache/module_graph"
 	"github.com/system-inc/adamic/go/compiler/toolchain"
 )
 
@@ -746,15 +747,11 @@ func keyAt(version, root string, inputs Inputs) (string, error) {
 			return "", hashPathError
 		}
 	}
-	// The modules the build reaches, each by its entry on this tree, in place of go.mod and go.sum whole (#xywf356).
+	// The modules the build reaches, each by its entry on this tree, in place of go.mod and go.sum whole (#xywf356), or
+	// where the entries can't stand for what go builds with, the graph's files whole, as a go request falls back.
 	if inputs.Modules != nil {
-		entries, moduleEntriesError := moduleEntries(root, *inputs.Modules)
-		if moduleEntriesError != nil {
-			return "", moduleEntriesError
-		}
-		field(entries.Graph.Name, entries.Graph.Value)
-		for _, entry := range entries.Modules {
-			field(entry.Name, entry.Value)
+		if hashModulesError := hashModules(hash, root, inputs, field); hashModulesError != nil {
+			return "", hashModulesError
 		}
 	}
 	for _, flag := range inputs.Flags {
@@ -764,6 +761,40 @@ func keyAt(version, root string, inputs Inputs) (string, error) {
 		field("tool", portable(root, tool))
 	}
 	return hex.EncodeToString(hash.Sum(nil)), nil
+}
+
+// hashModules is keyAt's part for inputs' modules: each module's entry and the graph's, or, where those can't be valued
+// (a file of the graph git doesn't track, a selection go can't say), every file of the graph whole, as go reads it,
+// said once in the build log as a go request's fallback is (sayKeyedWhole). A graph that can't be read at all, no
+// go.work or a member outside the tree, is an error, as a declared file that isn't there is.
+func hashModules(hash io.Writer, root string, inputs Inputs, field func(kind, value string)) error {
+	entries, moduleEntriesError := moduleEntries(root, *inputs.Modules)
+	if moduleEntriesError == nil {
+		field(entries.Graph.Name, entries.Graph.Value)
+		for _, entry := range entries.Modules {
+			field(entry.Name, entry.Value)
+		}
+		return nil
+	}
+	files, filesError := module_graph.Files(diskFiles(root), inputs.Modules.Work, inputs.Modules.Module)
+	if filesError != nil {
+		return errors.Join(moduleEntriesError, filesError)
+	}
+	sayKeyedWhole(inputs.Name, moduleEntriesError.Error())
+	for _, name := range files {
+		_, statError := os.Lstat(filepath.Join(root, filepath.FromSlash(name)))
+		switch {
+		case errors.Is(statError, fs.ErrNotExist):
+			field("module graph file absent", name)
+		case statError != nil:
+			return statError
+		default:
+			if hashPathError := hashPath(hash, root, name, field); hashPathError != nil {
+				return hashPathError
+			}
+		}
+	}
+	return nil
 }
 
 // portable is a name, a flag or a tool report as every machine holding the same tree spells it, so a product Workshop

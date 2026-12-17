@@ -2,7 +2,8 @@
 // modules its build reaches rather than go.mod and go.sum whole, which a bump of a module no product uses moves for
 // every product (#xywf356). It reads every file through a Reader its caller hands in and runs no go, since a Loom
 // runner's go is a stand-in, so build_cache values a checkout or an unpacked source and steward's unit keys value git's
-// index with the same code.
+// index with the same code; what go selects, which the files alone can't say, its caller asks go and hands in too (a
+// Selection).
 package module_graph
 
 import (
@@ -36,6 +37,26 @@ type Module struct {
 	Replace *Module
 }
 
+// A Selection is what go selects of each module of a graph, by its path, as go list -m -json all reports it under the
+// tree's own workspace: the version, and what replaces it. A module's value holds its selection beside what the tree's
+// files say of it, since go raises a selection through a go.mod outside the tree (a member's bump of a module whose own
+// go.mod requires a newer one) and no line of the tree moves (#xywf356). A module go selects no version of is none.
+type Selection map[string]Module
+
+// selectionLine is what selection holds of the module at modulePath, as its value names it.
+func selectionLine(selection Selection, modulePath string) string {
+	selected, found := selection[modulePath]
+	switch {
+	case !found:
+		return "selected none"
+	case selected.Replace != nil:
+		return strings.TrimSpace(
+			"selected " + selected.Version + " => " + selected.Replace.Path + " " + selected.Replace.Version,
+		)
+	}
+	return "selected " + selected.Version
+}
+
 // A moduleGraph is what a build's module graph reads from the tree, each file parsed once. Its go.mod files are the
 // workspace's members, or the build's module when `GOWORK=off`, and every directory their replace lines, and
 // go.work's, name (ReplacedDirectories); its sum files are each of those directories' go.sum, and go.work.sum for a
@@ -64,11 +85,12 @@ type moduleFile struct {
 
 // Value is the module entries of a build whose go list -deps closure names the modules closure, main ones included,
 // valued on the tree read reads, by paths relative to its root: the root go.work's graph when work, else the graph of
-// the module at module, a directory relative to the root (`GOWORK=off`). Each non-main module gets an entry. It
-// refuses, with no entries, a graph it can't read whole inside the tree, a workspace whose main modules aren't
-// go.work's members (refusedMainModules), a replacement the tree doesn't state (refusedReplacements), and a selection
-// the graph's files don't pin (refusedSelection): its caller keys go.mod and go.sum whole instead.
-func Value(read Reader, work bool, module string, closure []Module) (Entries, error) {
+// the module at module, a directory relative to the root (`GOWORK=off`), with selection what go selects there. Each
+// non-main module gets an entry. It refuses, with no entries, a graph it can't read whole inside the tree, a workspace
+// whose main modules aren't go.work's members (refusedMainModules), a replacement the tree doesn't state
+// (refusedReplacements), and a selection the graph's files don't pin (refusedSelection): its caller keys go.mod and
+// go.sum whole instead.
+func Value(read Reader, work bool, module string, closure []Module, selection Selection) (Entries, error) {
 	graph, readGraphError := readGraph(read, work, module)
 	if readGraphError != nil {
 		return Entries{}, readGraphError
@@ -92,7 +114,10 @@ func Value(read Reader, work bool, module string, closure []Module) (Entries, er
 	for _, modulePath := range slices.Compact(slices.Sorted(slices.Values(paths))) {
 		entries.Modules = append(
 			entries.Modules,
-			Entry{Name: "go module " + graph.name + " " + modulePath, Value: graph.moduleValue(modulePath)},
+			Entry{
+				Name:  "go module " + graph.name + " " + modulePath,
+				Value: graph.selectedValue(modulePath, selection),
+			},
 		)
 	}
 	return entries, nil
@@ -100,9 +125,10 @@ func Value(read Reader, work bool, module string, closure []Module) (Entries, er
 
 // Declared is the entries Value gives the modules at modulePaths, main ones left out by their caller, for a build that
 // declares the modules it reaches rather than listing them with go: none of Value's refusals but a graph it can't read
-// whole in the tree, which ask what go selects and replaces. TestEveryModuleTheWorkspaceSelectsIsOneItsGoModsRequire
-// holds the tree's own selection to the guard.
-func Declared(read Reader, work bool, module string, modulePaths []string) (Entries, error) {
+// whole in the tree, which ask what the build selects and replaces, and each entry holds selection's version as Value's
+// does, so a selection that moves moves it. TestEveryModuleTheWorkspaceSelectsIsOneItsGoModsRequire holds the tree's
+// own selection to the guard.
+func Declared(read Reader, work bool, module string, modulePaths []string, selection Selection) (Entries, error) {
 	graph, readGraphError := readGraph(read, work, module)
 	if readGraphError != nil {
 		return Entries{}, readGraphError
@@ -111,7 +137,10 @@ func Declared(read Reader, work bool, module string, modulePaths []string) (Entr
 	for _, modulePath := range slices.Compact(slices.Sorted(slices.Values(modulePaths))) {
 		entries.Modules = append(
 			entries.Modules,
-			Entry{Name: "go module " + graph.name + " " + modulePath, Value: graph.moduleValue(modulePath)},
+			Entry{
+				Name:  "go module " + graph.name + " " + modulePath,
+				Value: graph.selectedValue(modulePath, selection),
+			},
 		)
 	}
 	return entries, nil
@@ -127,14 +156,14 @@ func GraphValue(read Reader, work bool, module string) (string, error) {
 	return graph.graphValue(), nil
 }
 
-// ModuleValue is the value of the entry Value gives the module at modulePath, on the tree read reads, with none of
-// Value's refusals: what a key holding the entry values it by on another tree.
-func ModuleValue(read Reader, work bool, module, modulePath string) (string, error) {
+// ModuleValue is the value of the entry Value gives the module at modulePath, on the tree read reads with selection
+// what go selects there, with none of Value's refusals: what a key holding the entry values it by on another tree.
+func ModuleValue(read Reader, work bool, module, modulePath string, selection Selection) (string, error) {
 	graph, readGraphError := readGraph(read, work, module)
 	if readGraphError != nil {
 		return "", readGraphError
 	}
-	return graph.moduleValue(modulePath), nil
+	return graph.selectedValue(modulePath, selection), nil
 }
 
 // Files are the files the module graph of the tree read reads, as Value names the graph, by path relative to the
@@ -455,6 +484,12 @@ func (graph moduleGraph) moduleValue(modulePath string) string {
 		}
 	}
 	return strings.Join(lines, "\n")
+}
+
+// selectedValue is the value of a module's entry: its lines in the graph's files (moduleValue), then what selection
+// says go selects of it.
+func (graph moduleGraph) selectedValue(modulePath string, selection Selection) string {
+	return strings.TrimPrefix(graph.moduleValue(modulePath)+"\n"+selectionLine(selection, modulePath), "\n")
 }
 
 // graphValue is the value of the graph itself: its name, each of its go.mod files, and go.work, by path, and each

@@ -2,6 +2,8 @@ package build_cache
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -12,6 +14,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"unicode"
 
 	"github.com/system-inc/adamic/go/compiler/build_cache/module_graph"
 	"github.com/system-inc/adamic/go/compiler/toolchain"
@@ -20,14 +23,35 @@ import (
 // Stage 0's key holds the modules its build reaches and no other (#xywf356, plan 5.3): keyed on a copy of what the
 // key reads, it is the tree's own key; with steward-go, which stage 0 doesn't reach, planted at another version in the
 // root go.mod and go.sum, it stays; with golang.org/x/sys's checksum planted otherwise in a go.sum, or its requirement
-// raised where go would select the raise, it moves. Mutant: keyInputs keying go.mod and go.sum whole again, red on the
+// raised where go would select the raise, it moves. Each planted version's go.mod is laid in a module cache over this
+// machine's, so go can say what it selects offline. Mutant: keyInputs keying go.mod and go.sum whole again, red on the
 // steward-go plant.
+// Not parallel: points `GOMODCACHE` at the laid module cache.
 // Reads: */go.mod
 // Reads: */go.sum
 // Reads: go.work.sum
 func TestStageZerosKeyMovesWithTheModulesItReachesAlone(test *testing.T) {
-	test.Parallel()
 	root := repositoryRootForTest(test)
+	steward := "github.com/system-inc/steward-go "
+	system := "golang.org/x/sys "
+	// Each planted version's go.mod is the one its version now has, so the tree's checksum of it holds for the plant.
+	goModCacheOutput, goModCacheError := toolchain.Command("go", "env", "GOMODCACHE").Output()
+	if goModCacheError != nil {
+		test.Fatal(goModCacheError)
+	}
+	goModCache := strings.TrimSpace(string(goModCacheOutput))
+	download := filepath.Join(goModCache, "cache", "download")
+	stewardGoMod, stewardReadError := os.ReadFile(
+		filepath.Join(download, "github.com", "system-inc", "steward-go", "@v", "v0.15.0.mod"),
+	)
+	systemGoMod, systemReadError := os.ReadFile(filepath.Join(download, "golang.org", "x", "sys", "@v", "v0.50.0.mod"))
+	if stewardReadError != nil || systemReadError != nil {
+		test.Fatalf("the module cache's go.mod files: %v, %v", stewardReadError, systemReadError)
+	}
+	laidModuleCache(test, goModCache, map[string]string{
+		steward[:len(steward)-1] + "@v0.16.0": string(stewardGoMod),
+		system[:len(system)-1] + "@v0.51.0":   string(systemGoMod),
+	})
 	inputs, inputsError := goRequest{
 		verb:        "build",
 		output:      "adamic",
@@ -142,11 +166,10 @@ func TestStageZerosKeyMovesWithTheModulesItReachesAlone(test *testing.T) {
 	if again := key(test, copied(nil), inputs); again != onTree {
 		test.Fatalf("stage 0 keys %s on a copy of what its key reads, %s on the tree", again, onTree)
 	}
-	steward := "github.com/system-inc/steward-go "
 	unreached := key(test, copied(func(planted string) {
 		replaced(planted, "go.mod", steward+"v0.15.0", steward+"v0.16.0")
 		replaced(planted, "go.sum", steward+"v0.15.0 h1:", steward+"v0.16.0 h1:planted")
-		replaced(planted, "go.sum", steward+"v0.15.0/go.mod h1:", steward+"v0.16.0/go.mod h1:planted")
+		replaced(planted, "go.sum", steward+"v0.15.0/go.mod h1:", steward+"v0.16.0/go.mod h1:")
 	}), inputs)
 	if unreached != onTree {
 		test.Errorf(
@@ -155,7 +178,6 @@ func TestStageZerosKeyMovesWithTheModulesItReachesAlone(test *testing.T) {
 			unreached,
 		)
 	}
-	system := "golang.org/x/sys "
 	checksumTree := copied(func(planted string) {
 		replaced(planted, "libraries/cohere/go.sum", system+"v0.50.0 h1:", system+"v0.50.0 h1:planted")
 	})
@@ -182,6 +204,21 @@ func TestStageZerosKeyMovesWithTheModulesItReachesAlone(test *testing.T) {
 		} {
 			replaced(planted, name, system+"v0.50.0", system+"v0.51.0")
 		}
+		// go checks the raised go.mod against a checksum the workspace holds: its go.mod is v0.50.0's, so is the sum.
+		sums, readError := os.ReadFile(filepath.Join(planted, "libraries", "cohere", "go.sum"))
+		if readError != nil {
+			test.Fatal(readError)
+		}
+		_, after, found := strings.Cut(string(sums), system+"v0.50.0/go.mod ")
+		checksum, _, _ := strings.Cut(after, "\n")
+		if !found || checksum == "" {
+			test.Fatalf("libraries/cohere/go.sum holds no checksum of x/sys v0.50.0's go.mod")
+		}
+		workSums, readError := os.ReadFile(filepath.Join(planted, "go.work.sum"))
+		if readError != nil && !errors.Is(readError, fs.ErrNotExist) {
+			test.Fatal(readError)
+		}
+		write(test, planted, "go.work.sum", string(workSums)+system+"v0.51.0/go.mod "+checksum+"\n")
 	})
 	if requirement := key(test, requirementTree, raised); requirement == onTree {
 		test.Errorf(
@@ -194,13 +231,19 @@ func TestStageZerosKeyMovesWithTheModulesItReachesAlone(test *testing.T) {
 
 // A go request's modules fall back to go.mod and go.sum whole wherever the tree's files can't stand for what go builds
 // with (#xywf356, plan 5.7): -modfile, as an argument or in `GOFLAGS`; -mod=mod; -mod=vendor, spelled with = or apart;
-// a vendor/modules.txt; a `GOWORK` naming a go.work of the tree other than its root's; and each refusal of
-// module_graph.Value, here a module selected at a version no go.mod requires. Mutants: each fallback dropped.
+// a vendor/modules.txt; a `GOWORK` naming a go.work of the tree other than its root's, or one outside the tree that
+// doesn't say what the root's says (not there, or replacing a module the tree doesn't), while a copy outside the tree
+// that says the same is the tree's workspace; and each refusal of module_graph.Value, here a module selected at a
+// version no go.mod requires. Mutants: each fallback dropped; every go.work outside the tree taken as the tree's, red
+// on the replacing one.
+// Not parallel: points `GOMODCACHE` at a module cache holding the dependency's go.mod, so go says what it selects.
 func TestAGoRequestsModulesFallBackWholeWhereTheTreeCantStandForThem(test *testing.T) {
-	test.Parallel()
+	sums := laidModuleCache(test, "", map[string]string{
+		"example.com/dependency@v1.0.0": "module example.com/dependency\n\ngo 1.27\n",
+	})
 	tree := map[string]string{
 		"go.mod":                      "module example.com/main\n\ngo 1.27\n\nrequire example.com/dependency v1.0.0\n",
-		"go.sum":                      "example.com/dependency v1.0.0 h1:dependency=\n",
+		"go.sum":                      "example.com/dependency v1.0.0 h1:dependency=\n" + sums,
 		"go.work":                     "go 1.27\n\nuse .\n",
 		"inner/go.work":               "go 1.27\n\nuse ..\n",
 		"vendored/go.mod":             "module example.com/vendored\n\ngo 1.27\n",
@@ -217,6 +260,25 @@ func TestAGoRequestsModulesFallBackWholeWhereTheTreeCantStandForThem(test *testi
 	workspace := map[string]string{"GOWORK": filepath.Join(root, "go.work")}
 	if modules, whole := goModuleKeying(root, "", nil, workspace, closure); modules == nil || !modules.Work {
 		test.Fatalf("the plain workspace keys its modules whole: %s", whole)
+	}
+	// A go.work outside the tree saying what the root's does, its member by its absolute path as a runner's copy names
+	// it, is the tree's workspace; one that also replaces a module isn't.
+	copied, replacing := filepath.Join(test.TempDir(), "go.work"), filepath.Join(test.TempDir(), "go.work")
+	write(test, filepath.Dir(copied), "go.work", "go 1.27\n\nuse "+root+"\n")
+	write(
+		test,
+		filepath.Dir(replacing),
+		"go.work",
+		"go 1.27\n\nuse "+root+"\n\nreplace example.com/dependency => example.com/fork v1.0.0\n",
+	)
+	if modules, whole := goModuleKeying(
+		root,
+		"",
+		nil,
+		map[string]string{"GOWORK": copied},
+		closure,
+	); modules == nil || !modules.Work {
+		test.Fatalf("a copy of the root go.work outside the tree keys its modules whole: %s", whole)
 	}
 	if modules, whole := goModuleKeying(
 		root,
@@ -255,6 +317,16 @@ func TestAGoRequestsModulesFallBackWholeWhereTheTreeCantStandForThem(test *testi
 			name:   "a GOWORK naming another go.work of the tree",
 			values: map[string]string{"GOWORK": filepath.Join(root, "inner", "go.work")},
 			want:   "isn't the tree's root go.work",
+		},
+		{
+			name:   "a GOWORK naming a go.work outside the tree that isn't there",
+			values: map[string]string{"GOWORK": filepath.Join(test.TempDir(), "go.work")},
+			want:   "outside the tree, which doesn't say what the tree's root go.work says",
+		},
+		{
+			name:   "a GOWORK naming a go.work outside the tree that replaces a module the tree doesn't",
+			values: map[string]string{"GOWORK": replacing},
+			want:   "outside the tree, which doesn't say what the tree's root go.work says",
 		},
 		{
 			name: "a module no go.mod requires",
@@ -420,14 +492,18 @@ func TestARecipeKeysItsModulesByTheirEntries(test *testing.T) {
 // content in a narrowed one. A caller's lean build that declares its modules holds their entries and keeps its reads.
 // Mutants: the narrowing dropped; the closure check dropped; the narrowing applied to every window; a testdata go.mod
 // narrowed; a caller's lean build narrowed; every read under cache/ passed again.
+// Not parallel: points `GOMODCACHE` at a module cache holding the modules' go.mod files, so go says what it selects.
 func TestALeanGoWindowIsNarrowedToItsModules(test *testing.T) {
-	test.Parallel()
+	sums := laidModuleCache(test, "", map[string]string{
+		"example.com/dep@v1.0.0":   "module example.com/dep\n\ngo 1.22\n",
+		"example.com/Upper@v1.0.0": "module example.com/Upper\n\ngo 1.22\n",
+	})
 	root := test.TempDir()
 	cache := test.TempDir()
 	for name, content := range map[string]string{
 		"go.mod": "module example.com/main\n\ngo 1.22\n\n" +
 			"require (\n\texample.com/dep v1.0.0\n\texample.com/Upper v1.0.0\n)\n",
-		"go.sum":              "example.com/dep v1.0.0 h1:dep=\nexample.com/Upper v1.0.0 h1:upper=\n",
+		"go.sum":              "example.com/dep v1.0.0 h1:dep=\nexample.com/Upper v1.0.0 h1:upper=\n" + sums,
 		"main.go":             "package main\n",
 		"testdata/mod/go.mod": "module example.com/testdata\n\ngo 1.22\n",
 	} {
@@ -541,9 +617,10 @@ func TestALeanGoWindowIsNarrowedToItsModules(test *testing.T) {
 
 // Every module the workspace's packages and their tests reach is selected at the highest version the tree's go.mod
 // files require, replaced as the tree states, with the workspace's members its main modules (#xywf356, plan 3.1): a
-// key valued on a later tree can't ask go what it selects, so a tree whose go.mod files stop pinning a selection (a
-// module raised by a go.mod outside the tree) is held here, by go itself, over everything the workspace builds. Its
-// unit keys the go.mod and sum files whole, so it runs again at every edit of one.
+// key's module entries hold what go selects (goSelection), so a selection raised by a go.mod outside the tree misses
+// rather than hits, and a tree whose go.mod files stop pinning one would fall back to whole keys everywhere, which this
+// holds against, by go itself, over everything the workspace builds. Its unit keys the go.mod and sum files whole, so
+// it runs again at every edit of one.
 // Reads: */go.mod
 // Reads: */go.sum
 // Reads: go.work.sum
@@ -578,9 +655,219 @@ func TestEveryModuleTheWorkspaceSelectsIsOneItsGoModsRequire(test *testing.T) {
 			closure = append(closure, *listed.Module)
 		}
 	}
-	entries, valueError := module_graph.Value(treeFiles(root), true, "", closure)
+	entries, valueError := moduleEntries(root, ModuleInputs{Work: true, Closure: closure})
 	if valueError != nil {
 		test.Fatalf("the workspace's %d modules: %v", len(closure), valueError)
 	}
 	test.Logf("%d modules, %d of them keyed by their entries", len(closure), len(entries.Modules))
+}
+
+// laidModuleCache lays a module cache as go downloads one, holding each module's go.mod and info by path@version,
+// points `GOMODCACHE` at it for the test, and returns the go.sum lines for each go.mod, sorted: what go list -m all
+// reads offline. over is a module cache it lies over, each of whose files it holds through a link, or "" for none.
+func laidModuleCache(test *testing.T, over string, goMods map[string]string) string {
+	test.Helper()
+	laid := test.TempDir()
+	link := func(relative string) {
+		test.Helper()
+		if over == "" {
+			return
+		}
+		entries, readDirectoryError := os.ReadDir(filepath.Join(over, relative))
+		if errors.Is(readDirectoryError, fs.ErrNotExist) {
+			return
+		}
+		if readDirectoryError != nil {
+			test.Fatal(readDirectoryError)
+		}
+		for _, entry := range entries {
+			if symlinkError := os.Symlink(
+				filepath.Join(over, relative, entry.Name()),
+				filepath.Join(laid, relative, entry.Name()),
+			); symlinkError != nil {
+				test.Fatal(symlinkError)
+			}
+		}
+	}
+	link(".")
+	// opened makes the directory at relative one of the laid cache's own, each directory above it too, holding links to
+	// what over's holds, in place of the link to over's.
+	var opened func(relative string)
+	opened = func(relative string) {
+		test.Helper()
+		full := filepath.Join(laid, relative)
+		if info, statError := os.Lstat(full); statError == nil && info.IsDir() {
+			return
+		}
+		opened(filepath.Dir(relative))
+		if info, statError := os.Lstat(full); statError == nil && info.Mode()&fs.ModeSymlink != 0 {
+			if removeError := os.Remove(full); removeError != nil {
+				test.Fatal(removeError)
+			}
+		}
+		if createDirectoryError := os.Mkdir(full, 0o755); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
+		}
+		link(relative)
+	}
+	var sums []string
+	for moduleVersion, content := range goMods {
+		modulePath, version, found := strings.Cut(moduleVersion, "@")
+		if !found {
+			test.Fatalf("%s names no version", moduleVersion)
+		}
+		directory := filepath.Join("cache", "download", filepath.FromSlash(escapedModulePath(modulePath)), "@v")
+		opened(directory)
+		write(test, filepath.Join(laid, directory), version+".mod", content)
+		write(test, filepath.Join(laid, directory), version+".info", fmt.Sprintf("{\"Version\":%q}\n", version))
+		sums = append(sums, modulePath+" "+version+"/go.mod "+goModSum(content))
+	}
+	test.Setenv("GOMODCACHE", laid)
+	slices.Sort(sums)
+	return strings.Join(sums, "\n") + "\n"
+}
+
+// goModSum is go.sum's checksum of a go.mod holding content, as go computes it: dirhash's h1 over the one file
+// "go.mod".
+func goModSum(content string) string {
+	summary := sha256.Sum256(fmt.Appendf(nil, "%x  go.mod\n", sha256.Sum256([]byte(content))))
+	return "h1:" + base64.StdEncoding.EncodeToString(summary[:])
+}
+
+// escapedModulePath is a module path as the module cache spells it: each upper-case letter as ! and its lower case.
+func escapedModulePath(modulePath string) string {
+	var escaped strings.Builder
+	for _, character := range modulePath {
+		if unicode.IsUpper(character) {
+			escaped.WriteString("!" + string(unicode.ToLower(character)))
+			continue
+		}
+		escaped.WriteRune(character)
+	}
+	return escaped.String()
+}
+
+// A module's entry holds what go selects of it, so a lookup misses where go selects another version and every line of
+// the tree that names the module stays (#xywf356): a workspace's member bumps Z, which the build doesn't reach, to a
+// version whose own go.mod, in the module cache and not the tree, requires a newer X, which it does. X's entry, valued
+// on that tree, isn't the one recorded, and a bump of Z that leaves X's selection hits. A directory replacement pinned
+// to X's old version, which the record-time selection guard skips, misses the same way once go selects a version it
+// doesn't replace. Mutant: the selection left out of a module's value, red on the raise and on the replacement.
+// Not parallel: points `GOMODCACHE` at a module cache of its own.
+func TestALookupMissesWhereAModuleOutsideTheTreeRaisesItsSelection(test *testing.T) {
+	goMod := func(modulePath, requires string) string { return "module " + modulePath + "\n\ngo 1.21\n" + requires }
+	sums := laidModuleCache(test, "", map[string]string{
+		"example.com/x@v1.0.0": goMod("example.com/x", ""),
+		"example.com/x@v1.1.0": goMod("example.com/x", ""),
+		"example.com/z@v1.0.0": goMod("example.com/z", ""),
+		"example.com/z@v1.1.0": goMod("example.com/z", "\nrequire example.com/x v1.1.0\n"),
+		"example.com/z@v1.2.0": goMod("example.com/z", "\nrequire example.com/x v1.0.0\n"),
+	})
+	test.Setenv("GOFLAGS", "")
+	// tree is a workspace whose one member requires X at v1.0.0 and Z at z, with replace after its requires.
+	tree := func(z, replace string) string {
+		test.Helper()
+		root := test.TempDir()
+		write(test, root, "go.work", "go 1.21\n\nuse .\n")
+		write(test, root, "go.mod", goMod(
+			"example.com/app",
+			"\nrequire (\n\texample.com/x v1.0.0\n\texample.com/z "+z+"\n)\n"+replace,
+		))
+		write(test, root, "go.sum", sums)
+		write(test, root, "x/go.mod", goMod("example.com/x", ""))
+		return root
+	}
+	const entry = "work example.com/x"
+	for _, testCase := range []struct {
+		name, replace string
+		// replaced is whether a directory replaces X at the version the tree selects.
+		replaced bool
+	}{
+		{name: "a module's own version"},
+		{
+			name:     "a directory replacement pinned to the old version",
+			replace:  "\nreplace example.com/x v1.0.0 => ./x\n",
+			replaced: true,
+		},
+	} {
+		x := module_graph.Module{Path: "example.com/x", Version: "v1.0.0"}
+		if testCase.replaced {
+			x.Replace = &module_graph.Module{Path: "./x"}
+		}
+		recorded, moduleEntriesError := moduleEntries(tree("v1.0.0", testCase.replace), ModuleInputs{
+			Work:    true,
+			Closure: []module_graph.Module{{Path: "example.com/app", Main: true}, x},
+		})
+		if moduleEntriesError != nil || len(recorded.Modules) != 1 {
+			test.Fatalf("%s: X's entry on the tree: %+v, %v", testCase.name, recorded, moduleEntriesError)
+		}
+		raised := tree("v1.1.0", testCase.replace)
+		selection, goSelectionError := goSelection(raised, true, "")
+		if goSelectionError != nil || selection["example.com/x"].Version != "v1.1.0" ||
+			selection["example.com/x"].Replace != nil {
+			test.Fatalf(
+				"%s: go selects %+v of X with Z raised, not v1.1.0 unreplaced (%v)",
+				testCase.name,
+				selection["example.com/x"],
+				goSelectionError,
+			)
+		}
+		if looked := moduleTreeValue(raised, moduleEntryKind, entry); looked == recorded.Modules[0].Value {
+			test.Errorf("%s: Z raising X left X's entry at %q, so the lookup hits", testCase.name, looked)
+		}
+		if looked := moduleTreeValue(
+			tree("v1.2.0", testCase.replace),
+			moduleEntryKind,
+			entry,
+		); looked != recorded.Modules[0].Value {
+			test.Errorf(
+				"%s: Z bumped without raising X moved X's entry from %q to %q",
+				testCase.name,
+				recorded.Modules[0].Value,
+				looked,
+			)
+		}
+	}
+}
+
+// A key over a graph holding a file git doesn't track keys the graph's files whole, since go reads the file and the
+// source a runner unpacks doesn't hold it: Key over a checkout whose go.sum is untracked moves when the go.sum does,
+// and the build log says why, once. Mutant: treeFiles reading an untracked file as absent, red on the go.sum's edit.
+// Not parallel: sets `ADAMIC_BUILD_LOG`.
+func TestAKeyOverAnUntrackedGraphFileKeysTheGraphWhole(test *testing.T) {
+	root := test.TempDir()
+	write(test, root, "go.work", "go 1.21\n\nuse .\n")
+	write(test, root, "go.mod", "module example.com/app\n\ngo 1.21\n")
+	gitIn(test, root, "init", "-q")
+	gitIn(test, root, "add", "go.work", "go.mod")
+	gitIn(test, root, "commit", "-q", "-m", "graph")
+	forgetTracked()
+	test.Cleanup(forgetTracked)
+	log := filepath.Join(test.TempDir(), "build.log")
+	test.Setenv("ADAMIC_BUILD_LOG", log)
+	const name = "untracked graph probe"
+	// keyedWhole says a reason once a process, so this test's name leaves it as it found it.
+	test.Cleanup(func() {
+		keyedWhole.Range(func(said, _ any) bool {
+			if text, isText := said.(string); isText && strings.HasPrefix(text, name+"\x00") {
+				keyedWhole.Delete(said)
+			}
+			return true
+		})
+	})
+	inputs := Inputs{Name: name, Modules: DeclaredModules(nil)}
+	byEntries := key(test, root, inputs)
+	write(test, root, "go.sum", "example.com/none v1.0.0/go.mod h1:none=\n")
+	first := key(test, root, inputs)
+	write(test, root, "go.sum", "example.com/none v1.0.0/go.mod h1:other=\n")
+	second := key(test, root, inputs)
+	if first == second || first == byEntries {
+		test.Fatalf("the untracked go.sum's edit left the key at %s (by entries %s)", second, byEntries)
+	}
+	content, readError := os.ReadFile(log)
+	want := "build untracked_graph_probe keys go.mod and go.sum whole: " +
+		"go.sum is in the tree and git doesn't track it, and go reads it\n"
+	if readError != nil || string(content) != want {
+		test.Fatalf("the build log reads %q (%v), want %q", content, readError, want)
+	}
 }

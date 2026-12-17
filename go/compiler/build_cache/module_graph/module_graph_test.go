@@ -67,6 +67,16 @@ func closureSelecting(selected map[string]string) []Module {
 	return closure
 }
 
+// selectionOf is the selection go reports for a build whose closure is closure: each module at its version, replaced as
+// the closure replaces it.
+func selectionOf(closure []Module) Selection {
+	selection := Selection{}
+	for _, each := range closure {
+		selection[each.Path] = each
+	}
+	return selection
+}
+
 // A moduleGraphEdit replaces before, once, with after in one file of moduleGraphTree, or appends after when before is
 // empty.
 type moduleGraphEdit struct{ file, before, after string }
@@ -104,7 +114,7 @@ func moduleGraphValues(test *testing.T, closure []Module, edits ...moduleGraphEd
 	if built == nil {
 		built = closureModules
 	}
-	entries, valueError := Value(treeReader(editedTree(test, edits...)), true, "", built)
+	entries, valueError := Value(treeReader(editedTree(test, edits...)), true, "", built, selectionOf(built))
 	if valueError != nil {
 		test.Fatal(valueError)
 	}
@@ -209,14 +219,19 @@ func TestTheModuleGraphIsTheMembersAndTheDirectoriesTheirReplacesName(test *test
 			if graphValueError != nil || graphValue != graph.graphValue() {
 				test.Errorf("GraphValue is %q (%v), want %q", graphValue, graphValueError, graph.graphValue())
 			}
+			// A module's entry is its lines, then what go selects of it.
+			selection := selectionOf(closureModules)
+			systemEntry := strings.TrimPrefix(testCase.systemValue+"\nselected v0.50.0", "\n")
+			toolsEntry := strings.TrimPrefix(testCase.toolsValue+"\nselected v0.53.0", "\n")
 			systemValue, moduleValueError := ModuleValue(
 				treeReader(moduleGraphTree),
 				testCase.work,
 				testCase.module,
 				"golang.org/x/sys",
+				selection,
 			)
-			if moduleValueError != nil || systemValue != testCase.systemValue {
-				test.Errorf("ModuleValue is %q (%v), want %q", systemValue, moduleValueError, testCase.systemValue)
+			if moduleValueError != nil || systemValue != systemEntry {
+				test.Errorf("ModuleValue is %q (%v), want %q", systemValue, moduleValueError, systemEntry)
 			}
 			files, filesError := Files(treeReader(moduleGraphTree), testCase.work, testCase.module)
 			if want := slices.Sorted(slices.Values(slices.Concat(testCase.files, testCase.sums))); filesError != nil ||
@@ -247,7 +262,7 @@ func TestTheModuleGraphIsTheMembersAndTheDirectoriesTheirReplacesName(test *test
 				closure = append(closure, Module{Path: "golang.org/x/sys", Version: "v0.50.0"})
 				want.Modules = append(
 					want.Modules,
-					Entry{Name: "go module " + testCase.name + " golang.org/x/sys", Value: testCase.systemValue},
+					Entry{Name: "go module " + testCase.name + " golang.org/x/sys", Value: systemEntry},
 				)
 			}
 			if testCase.toolsValue != "" {
@@ -255,10 +270,16 @@ func TestTheModuleGraphIsTheMembersAndTheDirectoriesTheirReplacesName(test *test
 				closure = append([]Module{tools}, append(closure, tools)...)
 				want.Modules = append(
 					want.Modules,
-					Entry{Name: "go module " + testCase.name + " golang.org/x/tools", Value: testCase.toolsValue},
+					Entry{Name: "go module " + testCase.name + " golang.org/x/tools", Value: toolsEntry},
 				)
 			}
-			entries, valueError := Value(treeReader(moduleGraphTree), testCase.work, testCase.module, closure)
+			entries, valueError := Value(
+				treeReader(moduleGraphTree),
+				testCase.work,
+				testCase.module,
+				closure,
+				selection,
+			)
 			if valueError != nil {
 				test.Fatal(valueError)
 			}
@@ -275,6 +296,7 @@ func TestTheModuleGraphIsTheMembersAndTheDirectoriesTheirReplacesName(test *test
 				testCase.work,
 				testCase.module,
 				append(declaredPaths, declaredPaths...),
+				selection,
 			)
 			if declaredError != nil ||
 				declared.Graph != entries.Graph ||
@@ -634,7 +656,7 @@ func TestValueRefusesAGraphItCantValueWhole(test *testing.T) {
 			if closure == nil {
 				closure = closureModules
 			}
-			entries, valueError := Value(treeReader(files), true, "", closure)
+			entries, valueError := Value(treeReader(files), true, "", closure, selectionOf(closure))
 			if valueError == nil || !strings.Contains(valueError.Error(), testCase.want) {
 				test.Fatalf("Value says %v, want an error holding %q", valueError, testCase.want)
 			}
@@ -658,7 +680,7 @@ func TestValuePassesWhatTheGraphsGoModsSelect(test *testing.T) {
 			closure[index].Version = "v9.9.9"
 		}
 	}
-	entries, valueError := Value(treeReader(files), true, "", closure)
+	entries, valueError := Value(treeReader(files), true, "", closure, selectionOf(closure))
 	if valueError != nil {
 		test.Fatal(valueError)
 	}
@@ -667,7 +689,7 @@ func TestValuePassesWhatTheGraphsGoModsSelect(test *testing.T) {
 		test,
 		moduleGraphEdit{"go.mod", "", "\nreplace golang.org/x/sys v0.49.0 => example.com/sysfork v0.49.0\n"},
 	)
-	_, otherVersionError := Value(treeReader(otherVersion), true, "", closureModules)
+	_, otherVersionError := Value(treeReader(otherVersion), true, "", closureModules, selectionOf(closureModules))
 	if otherVersionError != nil {
 		test.Fatalf("a replace of a version the build doesn't select: %v", otherVersionError)
 	}
@@ -676,12 +698,8 @@ func TestValuePassesWhatTheGraphsGoModsSelect(test *testing.T) {
 		test,
 		moduleGraphEdit{"go.mod", "", "\nreplace example.com/far v1.0.0 => example.com/fork v1.5.0\n"},
 	)
-	_, versionedError := Value(
-		treeReader(versioned),
-		true,
-		"",
-		replacing("example.com/far", &Module{Path: "example.com/fork", Version: "v1.5.0"}),
-	)
+	versionedClosure := replacing("example.com/far", &Module{Path: "example.com/fork", Version: "v1.5.0"})
+	_, versionedError := Value(treeReader(versioned), true, "", versionedClosure, selectionOf(versionedClosure))
 	if versionedError != nil {
 		test.Fatalf("a versioned replacement beside a wildcard one: %v", versionedError)
 	}
@@ -690,11 +708,13 @@ func TestValuePassesWhatTheGraphsGoModsSelect(test *testing.T) {
 		test,
 		moduleGraphEdit{"go.mod", "", "\nreplace golang.org/x/sys => example.com/sysfork v0.50.0\n"},
 	)
+	statedClosure := replacing("golang.org/x/sys", &Module{Path: "example.com/sysfork", Version: "v0.50.0"})
 	if _, statedError := Value(
 		treeReader(stated),
 		true,
 		"",
-		replacing("golang.org/x/sys", &Module{Path: "example.com/sysfork", Version: "v0.50.0"}),
+		statedClosure,
+		selectionOf(statedClosure),
 	); statedError != nil {
 		test.Fatalf("a replacement the root go.mod states: %v", statedError)
 	}
@@ -704,6 +724,63 @@ func TestValuePassesWhatTheGraphsGoModsSelect(test *testing.T) {
 			len(entries.Modules),
 			entries,
 		)
+	}
+}
+
+// A module's entry holds what go selects of it, so a selection that moves while every line of the tree stays (a module
+// outside the tree raising it) moves that module's entry alone, in Value's, Declared's and ModuleValue's values alike:
+// a version raised, a replacement go applies, and a module go no longer selects. Mutant: the selection left out of the
+// value.
+func TestASelectionThatMovesMovesItsModulesEntry(test *testing.T) {
+	test.Parallel()
+	read := treeReader(moduleGraphTree)
+	declared := func(selection Selection) map[string]string {
+		test.Helper()
+		modulePaths := []string{"golang.org/x/sys", "golang.org/x/tools"}
+		entries, declaredError := Declared(read, true, "", modulePaths, selection)
+		if declaredError != nil {
+			test.Fatal(declaredError)
+		}
+		values := map[string]string{"graph": entries.Graph.Value}
+		for _, entry := range entries.Modules {
+			moduleValue, moduleValueError := ModuleValue(
+				read,
+				true,
+				"",
+				strings.TrimPrefix(entry.Name, "go module work "),
+				selection,
+			)
+			if moduleValueError != nil || moduleValue != entry.Value {
+				test.Fatalf("ModuleValue is %q (%v), Declared's entry %q", moduleValue, moduleValueError, entry.Value)
+			}
+			values[strings.TrimPrefix(entry.Name, "go module work ")] = entry.Value
+		}
+		return values
+	}
+	before := declared(selectionOf(closureModules))
+	for _, testCase := range []struct {
+		name      string
+		selection Selection
+	}{
+		{"raised", selectionOf(closureSelecting(map[string]string{"golang.org/x/sys": "v0.51.0"}))},
+		{
+			"replaced",
+			selectionOf(replacing("golang.org/x/sys", &Module{Path: "example.com/sysfork", Version: "v0.50.0"})),
+		},
+		{
+			"no longer selected",
+			selectionOf(slices.DeleteFunc(
+				slices.Clone(closureModules),
+				func(each Module) bool { return each.Path == "golang.org/x/sys" },
+			)),
+		},
+	} {
+		if differ := movedEntries(before, declared(testCase.selection)); !slices.Equal(
+			differ,
+			[]string{"golang.org/x/sys"},
+		) {
+			test.Errorf("x/sys's selection %s moved %q, want x/sys's entry alone", testCase.name, differ)
+		}
 	}
 }
 

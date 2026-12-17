@@ -1,8 +1,12 @@
 package build_cache
 
 import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -14,29 +18,117 @@ import (
 	"github.com/system-inc/adamic/go/compiler/toolchain"
 )
 
-// treeFiles reads the files of the tree at root for module_graph, by paths relative to it: a file git doesn't track (in
-// a checkout; an unpacked source tracks everything) reads as not there, as treeValue reads one.
+// treeFiles reads the files of the tree at root for module_graph, by paths relative to it. A file there that git
+// doesn't track (in a checkout; an unpacked source tracks everything) is an error: go reads it, and the source a runner
+// unpacks doesn't hold it, so no entry can stand for it and the modules are keyed by their files whole instead.
 func treeFiles(root string) module_graph.Reader {
 	return func(name string) ([]byte, bool, error) {
 		path := filepath.Join(root, filepath.FromSlash(name))
 		content, readError := os.ReadFile(path)
-		if errors.Is(readError, fs.ErrNotExist) {
+		switch {
+		case errors.Is(readError, fs.ErrNotExist):
 			return nil, false, nil
-		}
-		if readError != nil {
+		case readError != nil:
 			return nil, false, readError
+		case !Tracked(root, path, false):
+			return nil, false, fmt.Errorf("%s is in the tree and git doesn't track it, and go reads it", name)
 		}
-		return content, Tracked(root, path, false), nil
+		return content, true, nil
 	}
 }
 
-// moduleEntries are modules' entries valued on the tree at root: a listed closure's by module_graph.Value, declared
-// modules' by module_graph.Declared.
-func moduleEntries(root string, modules ModuleInputs) (module_graph.Entries, error) {
-	if modules.Closure == nil {
-		return module_graph.Declared(treeFiles(root), modules.Work, modules.Module, modules.Declared)
+// diskFiles reads the files of the tree at root for module_graph as go does, tracked or not: what a key falling back
+// to the graph's files whole names (keyAt).
+func diskFiles(root string) module_graph.Reader {
+	return func(name string) ([]byte, bool, error) {
+		content, readError := os.ReadFile(filepath.Join(root, filepath.FromSlash(name)))
+		if errors.Is(readError, fs.ErrNotExist) {
+			return nil, false, nil
+		}
+		return content, readError == nil, readError
 	}
-	return module_graph.Value(treeFiles(root), modules.Work, modules.Module, modules.Closure)
+}
+
+// moduleEntries are modules' entries valued on the tree at root, each holding what go selects there (goSelection): a
+// listed closure's by module_graph.Value, declared modules' by module_graph.Declared.
+func moduleEntries(root string, modules ModuleInputs) (module_graph.Entries, error) {
+	selection, goSelectionError := goSelection(root, modules.Work, modules.Module)
+	if goSelectionError != nil {
+		return module_graph.Entries{}, goSelectionError
+	}
+	if modules.Closure == nil {
+		return module_graph.Declared(treeFiles(root), modules.Work, modules.Module, modules.Declared, selection)
+	}
+	return module_graph.Value(treeFiles(root), modules.Work, modules.Module, modules.Closure, selection)
+}
+
+// goSelections holds each tree's selection (goSelection), by a hash of the tree's root, its graph, `GOFLAGS`,
+// `GOMODCACHE` and every byte of the graph's files, so go is asked once a process for each tree, and again when a file
+// of its graph moves.
+var goSelections sync.Map
+
+// A heldSelection is one tree's selection, asked of go once.
+type heldSelection struct {
+	once      sync.Once
+	selection module_graph.Selection
+	listError error
+}
+
+// goSelection is what go selects in the module graph of the tree at root, as module_graph names the graph (work, or
+// the module at module), asked of go once a process for each tree (goSelections): go list -m -json all under the
+// tree's own workspace (its root go.work, or `GOWORK=off`), offline, never changing go.mod, with `GOFLAGS` as the
+// build has them. A module's entry holds it, since go raises a selection through a go.mod outside the tree, which no
+// file of the tree moves for (#xywf356). An error is a graph go can't answer for, whose entries are unreadable.
+func goSelection(root string, work bool, module string) (module_graph.Selection, error) {
+	read := treeFiles(root)
+	files, filesError := module_graph.Files(read, work, module)
+	if filesError != nil {
+		return nil, filesError
+	}
+	hash := sha256.New()
+	fmt.Fprintf(hash, "%s\x00%t\x00%s\x00%s\x00%s\n", root, work, module, os.Getenv("GOFLAGS"), os.Getenv("GOMODCACHE"))
+	for _, name := range files {
+		content, there, readError := read(name)
+		if readError != nil {
+			return nil, readError
+		}
+		fmt.Fprintf(hash, "%s %t %d\n%s\n", name, there, len(content), content)
+	}
+	value, _ := goSelections.LoadOrStore(string(hash.Sum(nil)), &heldSelection{})
+	held, isHeld := value.(*heldSelection)
+	if !isHeld {
+		// Invariant: goSelection is the only writer of goSelections, and it stores a *heldSelection.
+		panic(fmt.Sprintf("a held selection is a %T", value))
+	}
+	held.once.Do(func() { held.selection, held.listError = listedSelection(root, work, module) })
+	return held.selection, held.listError
+}
+
+// listedSelection runs go list -m -json all for goSelection.
+func listedSelection(root string, work bool, module string) (module_graph.Selection, error) {
+	directory, workspace := filepath.Join(root, filepath.FromSlash(module)), "off"
+	if work {
+		directory, workspace = root, filepath.Join(root, "go.work")
+	}
+	command := toolchain.CommandIn(directory, "go", "list", "-mod=readonly", "-m", "-json", "all")
+	command.Env = append(command.Env, "GOWORK="+workspace, "GOPROXY=off")
+	var stderr bytes.Buffer
+	command.Stderr = &stderr
+	output, outputError := command.Output()
+	if outputError != nil {
+		return nil, fmt.Errorf("go list -m all, which says what go selects: %w\n%s", outputError, stderr.Bytes())
+	}
+	selection := module_graph.Selection{}
+	decoder := json.NewDecoder(bytes.NewReader(output))
+	for {
+		var each module_graph.Module
+		if decodeError := decoder.Decode(&each); errors.Is(decodeError, io.EOF) {
+			return selection, nil
+		} else if decodeError != nil {
+			return nil, fmt.Errorf("go list -m all: %w", decodeError)
+		}
+		selection[each.Path] = each
+	}
 }
 
 // goModuleKeying is how a go request's key holds the modules its build reaches (#xywf356): by their entries, the
@@ -47,10 +139,13 @@ func moduleEntries(root string, modules ModuleInputs) (module_graph.Entries, err
 //   - -modfile, which builds with a go.mod the graph doesn't hold (plan 3.10);
 //   - -mod=mod, under which go may change the requirements it builds with, and any vendor mode, -mod=vendor or a
 //     vendor/modules.txt where go looks for one, which builds from the vendored copies (plan 3.9, 3.10);
-//   - a `GOWORK` naming a go.work of the tree other than its root's, which the graph doesn't read;
+//   - a `GOWORK` naming a go.work of the tree other than its root's, which the graph doesn't read, or one outside the
+//     tree that doesn't say what the root's says (go work edit -json, as goWorkspace keys it): a runner's copy of
+//     the root go.work, naming the same modules by their absolute paths, does, and is valued as the tree's;
 //   - anything module_graph.Value refuses: a graph it can't read whole in the tree, main modules that aren't the
-//     tree's go.work's members (plan 3.7, as a `GOWORK` outside the tree can make them), a replacement the tree doesn't
-//     state, or a selection its go.mod files don't pin (plan 3.1).
+//     tree's go.work's members (plan 3.7), a replacement the tree doesn't state, or a selection its go.mod files don't
+//     pin (plan 3.1);
+//   - a graph whose selection go can't say (goSelection), or holding a file git doesn't track (treeFiles).
 func goModuleKeying(
 	root, module string,
 	arguments []string,
@@ -83,6 +178,11 @@ func goModuleKeying(
 	case inside(root, respelled(root, workspace)) &&
 		filepath.Clean(respelled(root, workspace)) != filepath.Join(root, "go.work"):
 		return nil, fmt.Sprintf("GOWORK names %s, which isn't the tree's root go.work", workspace)
+	case !inside(root, respelled(root, workspace)) && !sameWorkspace(workspace, filepath.Join(root, "go.work")):
+		return nil, fmt.Sprintf(
+			"GOWORK names %s, outside the tree, which doesn't say what the tree's root go.work says",
+			workspace,
+		)
 	default:
 		modules.Work, modules.Module, vendored = true, "", filepath.Join(root, "vendor")
 	}
@@ -93,6 +193,14 @@ func goModuleKeying(
 		return nil, valueError.Error()
 	}
 	return &modules, ""
+}
+
+// sameWorkspace says whether the go.work files at left and right say the same, as go reads each and goWorkspace keys
+// it: the same go and toolchain lines, godebugs, modules used, by where they are, and replacements. One go can't read
+// says nothing.
+func sameWorkspace(left, right string) bool {
+	said := goWorkspace(left)
+	return !strings.HasPrefix(said, "GOWORK unreadable") && said == goWorkspace(right)
 }
 
 // respelled is path under root's own spelling when it names a place under root resolved through a link (macOS's /var
@@ -135,8 +243,9 @@ func moduleReadEntries(entries module_graph.Entries) []readEntry {
 }
 
 // moduleTreeValue is a module entry's value on the tree at root, kind moduleEntryKind or moduleGraphEntryKind, named
-// as moduleReadEntries names it. A graph that can't be read there, or a name that names none, is a value that differs
-// from every one recorded, so the set misses rather than errs.
+// as moduleReadEntries names it, a module's holding what go selects of it there (goSelection). A graph that can't be
+// read there, one whose selection go can't say, or a name that names none, is a value that differs from every one
+// recorded, so the set misses rather than errs.
 func moduleTreeValue(root, kind, name string) string {
 	fields := strings.Fields(name)
 	work, module := false, ""
@@ -155,7 +264,11 @@ func moduleTreeValue(root, kind, name string) string {
 	case kind == moduleGraphEntryKind && len(rest) == 0:
 		value, valueError = module_graph.GraphValue(treeFiles(root), work, module)
 	case kind == moduleEntryKind && len(rest) == 1:
-		value, valueError = module_graph.ModuleValue(treeFiles(root), work, module, rest[0])
+		selection, goSelectionError := goSelection(root, work, module)
+		if goSelectionError != nil {
+			return "unreadable: " + goSelectionError.Error()
+		}
+		value, valueError = module_graph.ModuleValue(treeFiles(root), work, module, rest[0], selection)
 	default:
 		return "unreadable: " + kind + " " + name + " names no module graph entry"
 	}
