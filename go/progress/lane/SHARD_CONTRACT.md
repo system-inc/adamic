@@ -54,7 +54,11 @@ standalone command, or the Go test deadline less teardown (normally 50 seconds).
 a whole-suite run, sets no wall limit of the shard's own (`STAGE3_SHARD_SECONDS=0`). On every run a unit's process
 group is also bounded by the CPU it spends, four times its measured seconds and at least 30, and is killed after 30
 seconds with no CPU spent and no output written; shard.py names the unit and the bound. Whole-file tasks run with
-upstream's per-test timeout off, so a compile that finishes on a loaded box is judged by its result, not its wall.
+upstream's per-test timeout off, so a compile that finishes on a loaded box is judged by its result, not its wall. A
+unit test declared outside any describe keeps mocha's 2000 ms even so, since upstream's worker adds it to a fresh suite
+before that suite takes the configured timeout; `test-budgets.json` names each such test that ran past it on a loaded
+box, with a budget of its own, a bound with its cause and proof, which `../oracle/test-budgets.cjs` gives it on the
+stock tree and the adapted one alike.
 The new plan is measured against a separate 12-second alone bound; it changes
 neither runtime limit. The complete under-12 evidence uses the normal adapted-tree
 product path. Retained legacy shared-artifact samples exceed that bound on this
