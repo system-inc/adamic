@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -140,8 +141,8 @@ func listedSelection(root string, work bool, module string) (module_graph.Select
 //   - -mod=mod, under which go may change the requirements it builds with, and any vendor mode, -mod=vendor or a
 //     vendor/modules.txt where go looks for one, which builds from the vendored copies (plan 3.9, 3.10);
 //   - a `GOWORK` naming a go.work of the tree other than its root's, which the graph doesn't read, or one outside the
-//     tree that doesn't say what the root's says (go work edit -json, as goWorkspace keys it): a runner's copy of
-//     the root go.work, naming the same modules by their absolute paths, does, and is valued as the tree's;
+//     tree that doesn't say what the root's says, directive by directive (sameWorkspace): a runner's copy of the root
+//     go.work, naming the same modules by their absolute paths, does, and is valued as the tree's;
 //   - anything module_graph.Value refuses: a graph it can't read whole in the tree, main modules that aren't the
 //     tree's go.work's members (plan 3.7), a replacement the tree doesn't state, or a selection its go.mod files don't
 //     pin (plan 3.1);
@@ -195,12 +196,68 @@ func goModuleKeying(
 	return &modules, ""
 }
 
-// sameWorkspace says whether the go.work files at left and right say the same, as go reads each and goWorkspace keys
-// it: the same go and toolchain lines, godebugs, modules used, by where they are, and replacements. One go can't read
-// says nothing.
+// workspaceSaid is what a go.work says as go work edit -json gives it: every directive a go.work holds.
+type workspaceSaid struct {
+	Go, Toolchain string
+	Godebug       []struct{ Key, Value string }
+	Use           []struct{ DiskPath, ModulePath string }
+	Replace       []struct {
+		Old, New struct{ Path, Version string }
+	}
+}
+
+// sameWorkspace says whether the go.work files at left and right say the same, as go reads each (saidWorkspace): every
+// directive, its go, toolchain and godebug lines, the modules it uses and its replacements, a use's directory and a
+// directory replacement's compared as the directories they resolve to. One go can't read, or that says something
+// workspaceSaid doesn't hold, says nothing the same.
 func sameWorkspace(left, right string) bool {
-	said := goWorkspace(left)
-	return !strings.HasPrefix(said, "GOWORK unreadable") && said == goWorkspace(right)
+	leftSaid, leftError := saidWorkspace(left)
+	rightSaid, rightError := saidWorkspace(right)
+	return leftError == nil && rightError == nil && reflect.DeepEqual(leftSaid, rightSaid)
+}
+
+// saidWorkspace is what the go.work at path says, as go work edit -json gives it, refusing a field workspaceSaid
+// doesn't hold, with each use's directory and each directory replacement's as the directory it resolves to, links
+// followed, and the uses and replacements sorted, since their order says nothing.
+func saidWorkspace(path string) (workspaceSaid, error) {
+	output, outputError := toolchain.Command("go", "work", "edit", "-json", path).Output()
+	if outputError != nil {
+		return workspaceSaid{}, outputError
+	}
+	decoder := json.NewDecoder(bytes.NewReader(output))
+	decoder.DisallowUnknownFields()
+	var said workspaceSaid
+	if decodeError := decoder.Decode(&said); decodeError != nil {
+		return workspaceSaid{}, decodeError
+	}
+	directory := func(name string) string {
+		absolute := name
+		if !filepath.IsAbs(absolute) {
+			absolute = filepath.Join(filepath.Dir(path), name)
+		}
+		if real := resolved(absolute); real != "" {
+			return real
+		}
+		return filepath.Clean(absolute)
+	}
+	for index := range said.Use {
+		said.Use[index].DiskPath = directory(said.Use[index].DiskPath)
+	}
+	for index := range said.Replace {
+		if said.Replace[index].New.Version == "" {
+			said.Replace[index].New.Path = directory(said.Replace[index].New.Path)
+		}
+	}
+	slices.SortFunc(said.Use, func(left, right struct{ DiskPath, ModulePath string }) int {
+		return strings.Compare(left.DiskPath+"\x00"+left.ModulePath, right.DiskPath+"\x00"+right.ModulePath)
+	})
+	slices.SortFunc(said.Replace, func(left, right struct{ Old, New struct{ Path, Version string } }) int {
+		return strings.Compare(
+			left.Old.Path+"\x00"+left.Old.Version+"\x00"+left.New.Path+"\x00"+left.New.Version,
+			right.Old.Path+"\x00"+right.Old.Version+"\x00"+right.New.Path+"\x00"+right.New.Version,
+		)
+	})
+	return said, nil
 }
 
 // respelled is path under root's own spelling when it names a place under root resolved through a link (macOS's /var

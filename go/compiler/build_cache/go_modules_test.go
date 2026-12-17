@@ -232,10 +232,11 @@ func TestStageZerosKeyMovesWithTheModulesItReachesAlone(test *testing.T) {
 // A go request's modules fall back to go.mod and go.sum whole wherever the tree's files can't stand for what go builds
 // with (#xywf356, plan 5.7): -modfile, as an argument or in `GOFLAGS`; -mod=mod; -mod=vendor, spelled with = or apart;
 // a vendor/modules.txt; a `GOWORK` naming a go.work of the tree other than its root's, or one outside the tree that
-// doesn't say what the root's says (not there, or replacing a module the tree doesn't), while a copy outside the tree
-// that says the same is the tree's workspace; and each refusal of module_graph.Value, here a module selected at a
-// version no go.mod requires. Mutants: each fallback dropped; every go.work outside the tree taken as the tree's, red
-// on the replacing one.
+// doesn't say what the root's says (not there, or differing by a replace line or a go line alone), while a copy
+// outside the tree that says the same is the tree's workspace; and each refusal of module_graph.Value, here a module
+// selected at a version no go.mod requires. Mutants: each fallback dropped; every go.work outside the tree taken as the
+// tree's, red on the replacing one; the use lines alone compared, red on the replacing one; every go.work outside the
+// tree falling back, red on the copy.
 // Not parallel: points `GOMODCACHE` at a module cache holding the dependency's go.mod, so go says what it selects.
 func TestAGoRequestsModulesFallBackWholeWhereTheTreeCantStandForThem(test *testing.T) {
 	sums := laidModuleCache(test, "", map[string]string{
@@ -262,9 +263,11 @@ func TestAGoRequestsModulesFallBackWholeWhereTheTreeCantStandForThem(test *testi
 		test.Fatalf("the plain workspace keys its modules whole: %s", whole)
 	}
 	// A go.work outside the tree saying what the root's does, its member by its absolute path as a runner's copy names
-	// it, is the tree's workspace; one that also replaces a module isn't.
+	// it, is the tree's workspace; one that differs by a replace line alone, or by its go line alone, isn't.
 	copied, replacing := filepath.Join(test.TempDir(), "go.work"), filepath.Join(test.TempDir(), "go.work")
+	older := filepath.Join(test.TempDir(), "go.work")
 	write(test, filepath.Dir(copied), "go.work", "go 1.27\n\nuse "+root+"\n")
+	write(test, filepath.Dir(older), "go.work", "go 1.26\n\nuse "+root+"\n")
 	write(
 		test,
 		filepath.Dir(replacing),
@@ -326,6 +329,11 @@ func TestAGoRequestsModulesFallBackWholeWhereTheTreeCantStandForThem(test *testi
 		{
 			name:   "a GOWORK naming a go.work outside the tree that replaces a module the tree doesn't",
 			values: map[string]string{"GOWORK": replacing},
+			want:   "outside the tree, which doesn't say what the tree's root go.work says",
+		},
+		{
+			name:   "a GOWORK naming a go.work outside the tree with another go line",
+			values: map[string]string{"GOWORK": older},
 			want:   "outside the tree, which doesn't say what the tree's root go.work says",
 		},
 		{
@@ -691,15 +699,18 @@ func laidModuleCache(test *testing.T, over string, goMods map[string]string) str
 	}
 	link(".")
 	// opened makes the directory at relative one of the laid cache's own, each directory above it too, holding links to
-	// what over's holds, in place of the link to over's.
+	// what over's holds, in place of the link to over's. own holds those made, since a directory reached through a link
+	// to over's is over's, whatever its last name says.
+	own := map[string]bool{".": true}
 	var opened func(relative string)
 	opened = func(relative string) {
 		test.Helper()
-		full := filepath.Join(laid, relative)
-		if info, statError := os.Lstat(full); statError == nil && info.IsDir() {
+		if own[relative] {
 			return
 		}
+		own[relative] = true
 		opened(filepath.Dir(relative))
+		full := filepath.Join(laid, relative)
 		if info, statError := os.Lstat(full); statError == nil && info.Mode()&fs.ModeSymlink != 0 {
 			if removeError := os.Remove(full); removeError != nil {
 				test.Fatal(removeError)

@@ -434,14 +434,7 @@ func goWorkspace(path string) string {
 	if outputError != nil {
 		return "GOWORK unreadable: " + outputError.Error()
 	}
-	var workspace struct {
-		Go, Toolchain string
-		Godebug       []struct{ Key, Value string }
-		Use           []struct{ DiskPath, ModulePath string }
-		Replace       []struct {
-			Old, New struct{ Path, Version string }
-		}
-	}
+	var workspace workspaceSaid
 	if decodeError := json.Unmarshal(output, &workspace); decodeError != nil {
 		return "GOWORK unreadable: " + decodeError.Error()
 	}
