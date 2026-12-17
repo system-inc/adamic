@@ -439,10 +439,11 @@ func TestAGoToolchainOrGodebugLineMovesTheGraphEntry(test *testing.T) {
 // go.work for a workspace, a go.mod that doesn't lex, a member with no go.mod, a module selected at a version other
 // than the highest the graph's go.mod files require (above it, below it, or required by none of them: plan 3.1), a
 // selected or required version that isn't one, a replacement no directive go applies states (a module's or a
-// directory's, one stated only by a replacement's go.mod, one stated for another version, one go.work's overrides),
-// and a workspace whose main modules aren't go.work's members (plan 3.7). Mutants: the out-of-tree check dropped, red
-// on the first three, whose outside files the reader holds; the selection guard skipped; the version parse check
-// dropped; the replacement check dropped; the main-module check skipped.
+// directory's, one stated only by a replacement's go.mod, one stated for another version, one go.work's overrides), a
+// replace the tree states that the build didn't use, and a workspace whose main modules aren't go.work's members (plan
+// 3.7). Mutants: the out-of-tree check dropped, red on the first three, whose outside files the reader holds; the
+// selection guard skipped; the version parse check dropped; the replacement check dropped; the unused replace check
+// dropped; the main-module check skipped.
 func TestValueRefusesAGraphItCantValueWhole(test *testing.T) {
 	test.Parallel()
 	outsider := "module example.com/outsider\n\ngo 1.27\n"
@@ -544,6 +545,13 @@ func TestValueRefusesAGraphItCantValueWhole(test *testing.T) {
 			want:  "example.com/far v1.0.0 is replaced by example.com/fork v1.2.0, and the replace directives the tree's go.work and members apply to it state [\"example.com/fork v1.4.0\"]",
 		},
 		{
+			name: "a replace the tree states that the build didn't use",
+			edits: []moduleGraphEdit{
+				{"go.mod", "", "\nreplace golang.org/x/sys => example.com/sysfork v0.50.0\n"},
+			},
+			want: "golang.org/x/sys v0.50.0 isn't replaced in the build, and the tree replaces it (go.mod line 22: replace golang.org/x/sys => example.com/sysfork v0.50.0)",
+		},
+		{
 			name:    "a selected version that isn't one",
 			closure: closureSelecting(map[string]string{"golang.org/x/tools": "latest"}),
 			want:    "golang.org/x/tools is selected at \"latest\" and required at [\"v0.53.0\" \"v0.53.0\"], and \"latest\" isn't a module version",
@@ -597,8 +605,8 @@ func TestValueRefusesAGraphItCantValueWhole(test *testing.T) {
 
 // The selection guard passes a module selected at the highest version the graph's go.mod files require, however many
 // lower ones others require (x/sys at v0.33.0 by a replacement and v0.50.0 by the nested member, as adamic's shims and
-// cohere require it), a module a directory replaces, whatever version go names it at, and a replacement the root
-// go.mod states.
+// cohere require it), a module a directory replaces, whatever version go names it at, a replacement the root go.mod
+// states, and a module unreplaced whose other version the tree replaces.
 func TestValuePassesWhatTheGraphsGoModsSelect(test *testing.T) {
 	test.Parallel()
 	files := editedTree(test, moduleGraphEdit{"libraries/cohere/go.mod", "", "\nrequire golang.org/x/sys v0.33.0\n"})
@@ -611,6 +619,15 @@ func TestValuePassesWhatTheGraphsGoModsSelect(test *testing.T) {
 	entries, valueError := Value(treeReader(files), true, "", closure)
 	if valueError != nil {
 		test.Fatal(valueError)
+	}
+	// A replace the tree states for another version than the selected one doesn't apply, so the module unreplaced passes.
+	otherVersion := editedTree(
+		test,
+		moduleGraphEdit{"go.mod", "", "\nreplace golang.org/x/sys v0.49.0 => example.com/sysfork v0.49.0\n"},
+	)
+	_, otherVersionError := Value(treeReader(otherVersion), true, "", closureModules)
+	if otherVersionError != nil {
+		test.Fatalf("a replace of a version the build doesn't select: %v", otherVersionError)
 	}
 	// A replacement a member's go.mod states passes: the one go.work outside the tree could add, once the tree says it.
 	stated := editedTree(

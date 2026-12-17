@@ -180,13 +180,16 @@ func (graph moduleGraph) refusedSelection(closure []Module) error {
 // for its path, at its selected version or every version, naming the same new path and version, a directory as the
 // tree spells it. Loom's `GOWORK` names a go.work outside the tree, which could replace a module the tree doesn't, so
 // go would build other bytes and no entry would move. A replace in a go.mod go doesn't apply (a replacement's) never
-// stands for one.
+// stands for one. The converse is refused too: a module the build doesn't replace that such a directive replaces at
+// its selected version, since go didn't use what the tree states.
 func (graph moduleGraph) refusedReplacements(closure []Module) error {
 	for _, each := range closure {
-		if each.Main || each.Replace == nil {
+		if each.Main {
 			continue
 		}
 		var stated []string
+		// statedBy is each stated replacement's directive, by its file and line, for a refusal to name.
+		var statedBy []string
 		for _, workspace := range []bool{true, false} {
 			for _, file := range graph.files {
 				if !slices.Contains(graph.applied, file.path) || (file.path == "go.work") != workspace {
@@ -205,13 +208,22 @@ func (graph moduleGraph) refusedReplacements(closure []Module) error {
 						replacement.Version = directive.arguments[arrow+2].text
 					}
 					stated = append(stated, replacement.Path+" "+replacement.Version)
+					statedBy = append(statedBy, fmt.Sprintf("%s line %d: %s", file.path, directive.line, directive))
 				}
 			}
 			if len(stated) > 0 {
 				break
 			}
 		}
-		if !slices.Contains(stated, each.Replace.Path+" "+each.Replace.Version) {
+		switch {
+		case each.Replace == nil && len(stated) > 0:
+			return fmt.Errorf(
+				"%s %s isn't replaced in the build, and the tree replaces it (%s): the build's workspace isn't the tree's",
+				each.Path,
+				each.Version,
+				strings.Join(statedBy, "; "),
+			)
+		case each.Replace != nil && !slices.Contains(stated, each.Replace.Path+" "+each.Replace.Version):
 			return fmt.Errorf(
 				"%s %s is replaced by %s %s, and the replace directives the tree's go.work and members apply to it state %q: the build's workspace isn't the tree's",
 				each.Path,
