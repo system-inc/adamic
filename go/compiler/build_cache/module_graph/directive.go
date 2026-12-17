@@ -1,4 +1,4 @@
-package build_cache
+package module_graph
 
 import (
 	"fmt"
@@ -10,13 +10,45 @@ import (
 // alone: every other directive belongs to the graph's.
 var moduleVerbs = map[string]bool{"require": true, "exclude": true, "replace": true}
 
-// A goModDirective is one directive of a go.mod or go.work: its verb, the arguments after it, and the line it sits on,
-// by number and as written, for an error to name.
+// A goModDirective is one directive of a go.mod or go.work: its verb, the arguments after it, and the line it sits
+// on, by number and as written, for an error to name.
 type goModDirective struct {
 	verb      goModToken
 	arguments []goModToken
 	line      int
 	text      string
+}
+
+// goModDirectives are a go.mod's or go.work's directives in file order, read as FileReplacements' comment says: a
+// line's tokens, comments dropped, or each line of a verb's ( block, which carries the verb that opened it. A one-line
+// block with nothing in it, replace (), is no directive.
+func goModDirectives(content []byte) ([]goModDirective, error) {
+	var found []goModDirective
+	// block is the verb of the ( block the line is in, its text alone: a block opened by a quoted verb reads as the
+	// unquoted one, as FileReplacements always read it.
+	var block *goModToken
+	for number, line := range strings.Split(string(content), "\n") {
+		lineTokens, goModTokensError := goModTokens(line)
+		if goModTokensError != nil {
+			return nil, fmt.Errorf("line %d: %w", number+1, goModTokensError)
+		}
+		switch {
+		case len(lineTokens) == 0:
+		case block != nil && lineTokens[0].is(")"):
+			block = nil
+		case block != nil:
+			found = append(found, goModDirective{verb: *block, arguments: lineTokens, line: number + 1, text: line})
+		case len(lineTokens) == 3 && lineTokens[1].is("(") && lineTokens[2].is(")"):
+		case len(lineTokens) == 2 && lineTokens[1].is("("):
+			block = &goModToken{text: lineTokens[0].text}
+		default:
+			found = append(
+				found,
+				goModDirective{verb: lineTokens[0], arguments: lineTokens[1:], line: number + 1, text: line},
+			)
+		}
+	}
+	return found, nil
 }
 
 // arrow is where a replace directive's => sits among its arguments, after the old path and its version, if any, and

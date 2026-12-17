@@ -21,6 +21,7 @@ import (
 	"unicode"
 
 	"github.com/system-inc/adamic/go/compiler/build_cache/location"
+	"github.com/system-inc/adamic/go/compiler/build_cache/module_graph"
 	"github.com/system-inc/adamic/go/compiler/toolchain"
 )
 
@@ -1468,168 +1469,22 @@ func cgoIncludesWithin(directory string, flagLists ...[]string) bool {
 }
 
 // localReplacements are the directories each place's go.mod and go.work replace modules with, absolute, read from the
-// files alone, never the module graph, the network or a go command. A place without one names none.
+// files alone, never the module graph, the network or a go command (module_graph.ReplacedDirectories). A place without
+// one names none.
 func localReplacements(root string, places ...string) ([]string, error) {
-	var directories []string
-	add := func(place string, replaced []string) {
-		for _, path := range replaced {
-			if directory := filepath.Join(place, path); !slices.Contains(directories, directory) {
-				directories = append(directories, directory)
-			}
-		}
-	}
-	for _, place := range places {
-		if len(existing(place, "go.mod")) > 0 {
-			content, readError := os.ReadFile(filepath.Join(place, "go.mod"))
-			if readError != nil {
-				return nil, readError
-			}
-			replaced, goModReplacementsError := goModReplacements(content)
-			if goModReplacementsError != nil {
-				return nil, fmt.Errorf("%s: %w", filepath.Join(place, "go.mod"), goModReplacementsError)
-			}
-			add(place, replaced)
-		}
-		if len(existing(place, "go.work")) > 0 {
-			// go.work's replace lines are go.mod's grammar, read by the same parser, so finding them runs no go
-			// (TestGoWorkReplacementsAreGos holds it to go work edit -json).
-			content, readError := os.ReadFile(filepath.Join(place, "go.work"))
-			if readError != nil {
-				return nil, readError
-			}
-			replaced, goModReplacementsError := goModReplacements(content)
-			if goModReplacementsError != nil {
-				return nil, fmt.Errorf("%s: %w", filepath.Join(place, "go.work"), goModReplacementsError)
-			}
-			add(place, replaced)
-		}
-	}
-	return directories, nil
+	return module_graph.ReplacedDirectories(existingFile, places...)
 }
 
-// goModReplacements is go.mod's local replacements as go reads them: each replace directive's new path, in file order,
-// for every replacement that names no version (a directory, as go requires of one). It reads the file as
-// golang.org/x/mod/modfile lexes it (Go's own cmd/go vendors it): tokens split at spaces, a // comment to the line's
-// end outside a string, a string quoted with " (escapes) or ` (raw) on one line, ( ) [ ] { } and , each a token, and
-// => a token like any other word; a directive is one line, or a verb's ( block of lines up to its ). Of two directives
-// replacing one module (its path and version), the later stands where it is and the earlier goes, as go mod edit's
-// clean-up keeps them (modfile's removeDups): lap 4's go.mod replaces shim/parser twice. It runs no go command: a Loom
-// runner's stand-in go refuses go mod edit, and every unit keying a GoBuild product asked it (lap 4, 27 packages
-// broken at fetch).
-func goModReplacements(content []byte) ([]string, error) {
-	type replacement struct{ old, path string }
-	var replacements []replacement
-	directives, goModDirectivesError := goModDirectives(content)
-	if goModDirectivesError != nil {
-		return nil, goModDirectivesError
+// existingFile reads the file at name for module_graph as existing finds it: there when it stats, whatever git tracks.
+func existingFile(name string) ([]byte, bool, error) {
+	if len(existing(filepath.Dir(name), filepath.Base(name))) == 0 {
+		return nil, false, nil
 	}
-	for _, directive := range directives {
-		if directive.verb.text != "replace" || directive.verb.quoted {
-			continue
-		}
-		arrow, arrowError := directive.arrow()
-		if arrowError != nil {
-			return nil, arrowError
-		}
-		var old []string
-		for _, token := range directive.arguments[:arrow] {
-			old = append(old, token.text)
-		}
-		path := ""
-		if len(directive.arguments) == arrow+2 {
-			path = directive.arguments[arrow+1].text
-		}
-		replacements = append(replacements, replacement{strings.Join(old, " "), path})
+	content, readError := os.ReadFile(name)
+	if readError != nil {
+		return nil, false, readError
 	}
-	var local []string
-	for index, each := range replacements {
-		later := slices.ContainsFunc(
-			replacements[index+1:],
-			func(other replacement) bool { return other.old == each.old },
-		)
-		if each.path != "" && !later {
-			local = append(local, each.path)
-		}
-	}
-	return local, nil
-}
-
-// goModDirectives are a go.mod's or go.work's directives in file order, as goModReplacements' comment says the file is
-// read: a line's tokens, comments dropped, or each line of a verb's ( block, which carries the verb that opened it. A
-// one-line block with nothing in it, replace (), is no directive.
-func goModDirectives(content []byte) ([]goModDirective, error) {
-	var directives []goModDirective
-	// block is the verb of the ( block the line is in, its text alone: a block opened by a quoted verb reads as the
-	// unquoted one, as goModReplacements always read it.
-	var block *goModToken
-	for number, line := range strings.Split(string(content), "\n") {
-		tokens, goModTokensError := goModTokens(line)
-		if goModTokensError != nil {
-			return nil, fmt.Errorf("line %d: %w", number+1, goModTokensError)
-		}
-		switch {
-		case len(tokens) == 0:
-		case block != nil && tokens[0].is(")"):
-			block = nil
-		case block != nil:
-			directives = append(
-				directives,
-				goModDirective{verb: *block, arguments: tokens, line: number + 1, text: line},
-			)
-		case len(tokens) == 3 && tokens[1].is("(") && tokens[2].is(")"):
-		case len(tokens) == 2 && tokens[1].is("("):
-			block = &goModToken{text: tokens[0].text}
-		default:
-			directives = append(
-				directives,
-				goModDirective{verb: tokens[0], arguments: tokens[1:], line: number + 1, text: line},
-			)
-		}
-	}
-	return directives, nil
-}
-
-// goModTokens is one go.mod line's tokens.
-func goModTokens(line string) ([]goModToken, error) {
-	var tokens []goModToken
-	for index := 0; index < len(line); {
-		switch character := line[index]; {
-		case character == ' ' || character == '\t' || character == '\r':
-			index++
-		case strings.HasPrefix(line[index:], "//"):
-			return tokens, nil
-		case strings.ContainsRune("()[]{},", rune(character)):
-			tokens = append(tokens, goModToken{text: string(character), punctuation: true})
-			index++
-		case character == '"' || character == '`':
-			end := index + 1
-			for end < len(line) && line[end] != character {
-				if character == '"' && line[end] == '\\' {
-					end++
-				}
-				end++
-			}
-			if end >= len(line) {
-				return nil, fmt.Errorf("a string that doesn't end on its line")
-			}
-			unquoted, unquoteError := strconv.Unquote(line[index : end+1])
-			if unquoteError != nil {
-				return nil, unquoteError
-			}
-			tokens = append(tokens, goModToken{text: unquoted, quoted: true})
-			index = end + 1
-		default:
-			end := index
-			for end < len(line) &&
-				!strings.ContainsRune(" \t\r()[]{},", rune(line[end])) &&
-				!strings.HasPrefix(line[end:], "//") {
-				end++
-			}
-			tokens = append(tokens, goModToken{text: line[index:end]})
-			index = end
-		}
-	}
-	return tokens, nil
+	return content, true, nil
 }
 
 // withRecipe adds the recipe to a build's entries, in the order every machine reads them: by path, then kind.

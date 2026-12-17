@@ -1,4 +1,4 @@
-package build_cache
+package module_graph
 
 import (
 	"maps"
@@ -41,7 +41,16 @@ var closureModules = []string{"example.com/cohere", "example.com/far", "golang.o
 // empty.
 type moduleGraphEdit struct{ file, before, after string }
 
-// moduleGraphValues is each closure module's value, and the graph's under "graph", for moduleGraphTree with edits made.
+// treeReader reads files, by path from the tree's root, as a tree holding exactly them: any other path isn't there.
+func treeReader(files map[string]string) Reader {
+	return func(name string) ([]byte, bool, error) {
+		content, there := files[name]
+		return []byte(content), there, nil
+	}
+}
+
+// moduleGraphValues is each closure module's value, and the graph's under "graph", for moduleGraphTree with edits made,
+// valued by Value.
 func moduleGraphValues(test *testing.T, edits ...moduleGraphEdit) map[string]string {
 	test.Helper()
 	files := maps.Clone(moduleGraphTree)
@@ -55,17 +64,13 @@ func moduleGraphValues(test *testing.T, edits ...moduleGraphEdit) map[string]str
 		}
 		files[edit.file] = strings.Replace(files[edit.file], edit.before, edit.after, 1)
 	}
-	root := test.TempDir()
-	for name, content := range files {
-		write(test, root, name, content)
+	entries, valueError := Value(treeReader(files), true, "", closureModules)
+	if valueError != nil {
+		test.Fatal(valueError)
 	}
-	graph, readModuleGraphError := readModuleGraph(root, true, "")
-	if readModuleGraphError != nil {
-		test.Fatal(readModuleGraphError)
-	}
-	values := map[string]string{"graph": graph.graphValue()}
-	for _, module := range closureModules {
-		values[module] = graph.moduleValue(module)
+	values := map[string]string{"graph": entries.Graph.Value}
+	for _, entry := range entries.Modules {
+		values[strings.TrimPrefix(entry.Name, "go module work ")] = entry.Value
 	}
 	return values
 }
@@ -85,13 +90,10 @@ func movedEntries(before, after map[string]string) []string {
 // The graph of a workspace is its go.work, each member's go.mod and each directory a replace line names, nested or not,
 // with each of their go.sum and go.work.sum; with `GOWORK=off` it is the module's go.mod and the directories its own
 // replace lines name, and no go.work.sum. A module's value is its lines with their files, and its sums at the versions
-// those lines name, in files' path order. Mutant: the root go.mod read alone, red on the files and on x/sys's value.
+// those lines name, in files' path order, and Value names each entry by its graph. Mutant: the root go.mod read alone,
+// red on the files and on x/sys's value.
 func TestTheModuleGraphIsTheMembersAndTheDirectoriesTheirReplacesName(test *testing.T) {
 	test.Parallel()
-	root := test.TempDir()
-	for name, content := range moduleGraphTree {
-		write(test, root, name, content)
-	}
 	paths := func(files []moduleFile) []string {
 		var named []string
 		for _, file := range files {
@@ -152,9 +154,9 @@ func TestTheModuleGraphIsTheMembersAndTheDirectoriesTheirReplacesName(test *test
 	} {
 		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
-			graph, readModuleGraphError := readModuleGraph(root, testCase.work, testCase.module)
-			if readModuleGraphError != nil {
-				test.Fatal(readModuleGraphError)
+			graph, readGraphError := readGraph(treeReader(moduleGraphTree), testCase.work, testCase.module)
+			if readGraphError != nil {
+				test.Fatal(readGraphError)
 			}
 			if graph.name != testCase.name {
 				test.Errorf("the graph is named %q, want %q", graph.name, testCase.name)
@@ -170,6 +172,26 @@ func TestTheModuleGraphIsTheMembersAndTheDirectoriesTheirReplacesName(test *test
 			}
 			if got := graph.moduleValue("golang.org/x/tools"); got != testCase.toolsValue {
 				test.Errorf("golang.org/x/tools values\n%s\nwant\n%s", got, testCase.toolsValue)
+			}
+			// Value names each entry by its graph, the modules sorted and each once, however the closure lists them.
+			entries, valueError := Value(
+				treeReader(moduleGraphTree),
+				testCase.work,
+				testCase.module,
+				[]string{"golang.org/x/tools", "golang.org/x/sys", "golang.org/x/tools"},
+			)
+			if valueError != nil {
+				test.Fatal(valueError)
+			}
+			want := Entries{
+				Graph: Entry{Name: "go module graph " + testCase.name, Value: graph.graphValue()},
+				Modules: []Entry{
+					{Name: "go module " + testCase.name + " golang.org/x/sys", Value: testCase.systemValue},
+					{Name: "go module " + testCase.name + " golang.org/x/tools", Value: testCase.toolsValue},
+				},
+			}
+			if entries.Graph != want.Graph || !slices.Equal(entries.Modules, want.Modules) {
+				test.Errorf("Value is\n%+v\nwant\n%+v", entries, want)
 			}
 		})
 	}

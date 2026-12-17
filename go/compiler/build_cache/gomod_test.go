@@ -11,16 +11,18 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/system-inc/adamic/go/compiler/build_cache/module_graph"
 	"github.com/system-inc/adamic/go/compiler/toolchain"
 )
 
 // goModHead is the module and go lines every case's go.mod opens with, so go accepts the file.
 const goModHead = "module example.com/main\n\ngo 1.25\n"
 
-// The local replacements goModReplacements reads from a go.mod are go's own: for every shape of replace directive go
-// accepts, the New paths go mod edit -json reports with no version, in its order. Loom's runners refuse go mod edit,
-// so the parser answers in its place, and go itself is the oracle, run on each file. Two shapes go refuses are left
-// out because no go.mod holds them: a backquoted path (go reads only "-quoted strings) and a leading byte-order mark.
+// The local replacements module_graph.FileReplacements reads from a go.mod are go's own: for every shape of replace
+// directive go accepts, the New paths go mod edit -json reports with no version, in its order. Loom's runners refuse
+// go mod edit, so the parser answers in its place, and go itself is the oracle, run on each file. Two shapes go refuses
+// are left out because no go.mod holds them: a backquoted path (go reads only "-quoted strings) and a leading
+// byte-order mark.
 // Mutants, each failing a named case: a versioned replacement counted ("versioned replacements left out"); a block's
 // entries ignored ("a block of several"); a comment line read as a directive ("comments everywhere"); a quoted path's
 // quotes stripped without unquoting its escapes ("quoted escapes"); a line split at its first "=>" ("an old path
@@ -105,21 +107,21 @@ func TestGoModReplacementsAreGosForEveryShapeOfReplace(test *testing.T) {
 			// Reads: go.mod
 			write(test, directory, "go.mod", testCase.content)
 			want := goEditReplacements(test, "mod", filepath.Join(directory, "go.mod"))
-			got, goModReplacementsError := goModReplacements([]byte(testCase.content))
-			if goModReplacementsError != nil {
-				test.Fatalf("goModReplacements: %v\n%s", goModReplacementsError, testCase.content)
+			got, fileReplacementsError := module_graph.FileReplacements([]byte(testCase.content))
+			if fileReplacementsError != nil {
+				test.Fatalf("FileReplacements: %v\n%s", fileReplacementsError, testCase.content)
 			}
 			if !slices.Equal(got, want) {
-				test.Fatalf("goModReplacements says %q, go says %q, of\n%s", got, want, testCase.content)
+				test.Fatalf("FileReplacements says %q, go says %q, of\n%s", got, want, testCase.content)
 			}
 		})
 	}
 }
 
-// go.work's local replacements are read by goModReplacements too, as localReplacements reads them, and are go's own:
-// go work edit -json is the oracle, as go mod edit -json is the go.mod's above, for go.work's shapes of replace. Its
-// parser is go.mod's, so the shapes are fewer: one line, a block, a versioned one left out, a quoted path, comments,
-// and a module replaced twice, where go keeps the later. Mutant: every replacement of a module kept, red on "the same
+// go.work's local replacements are read by module_graph.FileReplacements too, as localReplacements reads them, and are
+// go's own: go work edit -json is the oracle, as go mod edit -json is the go.mod's above, for go.work's shapes of
+// replace. Its parser is go.mod's, so the shapes are fewer: one line, a block, a versioned one left out, a quoted path,
+// comments, and a module replaced twice, where go keeps the later. Mutant: every replacement of a module kept, red on "the same
 // module replaced twice".
 func TestGoWorkReplacementsAreGos(test *testing.T) {
 	test.Parallel()
@@ -141,12 +143,12 @@ func TestGoWorkReplacementsAreGos(test *testing.T) {
 			directory := test.TempDir()
 			write(test, directory, "go.work", testCase.content)
 			want := goEditReplacements(test, "work", filepath.Join(directory, "go.work"))
-			got, goModReplacementsError := goModReplacements([]byte(testCase.content))
-			if goModReplacementsError != nil {
-				test.Fatalf("goModReplacements: %v\n%s", goModReplacementsError, testCase.content)
+			got, fileReplacementsError := module_graph.FileReplacements([]byte(testCase.content))
+			if fileReplacementsError != nil {
+				test.Fatalf("FileReplacements: %v\n%s", fileReplacementsError, testCase.content)
 			}
 			if !slices.Equal(got, want) {
-				test.Fatalf("goModReplacements says %q, go says %q, of\n%s", got, want, testCase.content)
+				test.Fatalf("FileReplacements says %q, go says %q, of\n%s", got, want, testCase.content)
 			}
 		})
 	}
@@ -197,12 +199,12 @@ func TestGoModReplacementsAreGosForEveryTrackedGoMod(test *testing.T) {
 				test.Fatal(readError)
 			}
 			want := goEditReplacements(test, "mod", name)
-			got, goModReplacementsError := goModReplacements(content)
-			if goModReplacementsError != nil {
-				test.Fatalf("goModReplacements: %v", goModReplacementsError)
+			got, fileReplacementsError := module_graph.FileReplacements(content)
+			if fileReplacementsError != nil {
+				test.Fatalf("FileReplacements: %v", fileReplacementsError)
 			}
 			if !slices.Equal(got, want) {
-				test.Fatalf("goModReplacements says %q, go says %q", got, want)
+				test.Fatalf("FileReplacements says %q, go says %q", got, want)
 			}
 		})
 	}
