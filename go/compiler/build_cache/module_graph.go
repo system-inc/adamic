@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 )
 
@@ -34,10 +33,6 @@ type moduleFile struct {
 	directives []goModDirective
 	lines      []string
 }
-
-// moduleVerbs are the directives that name a module by its path first, each of which belongs to that module's value
-// alone: every other directive belongs to the graph's.
-var moduleVerbs = map[string]bool{"require": true, "exclude": true, "replace": true}
 
 // readModuleGraph reads the module graph of the tree at root: the root go.work's when work, else that of the module
 // at module, a directory relative to root.
@@ -207,51 +202,4 @@ func (graph moduleGraph) graphValue() string {
 		}
 	}
 	return strings.Join(lines, "\n")
-}
-
-// names says whether the directive is a require, exclude or replace of exactly the module at path.
-func (directive goModDirective) names(path string) bool {
-	return moduleVerbs[directive.verb.text] && len(directive.arguments) > 0 && directive.arguments[0].text == path
-}
-
-// pins are the modules at versions a require, exclude or replace directive names, each its path and version joined by
-// a space: a replacement's old side when it names a version, and its new side when that is a module.
-func (directive goModDirective) pins() []string {
-	arguments := directive.arguments
-	if directive.verb.text != "replace" {
-		if len(arguments) < 2 {
-			return nil
-		}
-		return []string{arguments[0].text + " " + arguments[1].text}
-	}
-	arrow, arrowError := directive.arrow()
-	if arrowError != nil {
-		return nil
-	}
-	var pins []string
-	if arrow == 2 {
-		pins = append(pins, arguments[0].text+" "+arguments[1].text)
-	}
-	if len(arguments) == arrow+3 {
-		pins = append(pins, arguments[arrow+1].text+" "+arguments[arrow+2].text)
-	}
-	return pins
-}
-
-// String is the directive as one line, comments dropped and a block's verb carried in: each token as written, a
-// quoted one quoted again, so a quoted ( stays a path.
-func (directive goModDirective) String() string {
-	words := []string{directive.verb.spelled()}
-	for _, token := range directive.arguments {
-		words = append(words, token.spelled())
-	}
-	return strings.Join(words, " ")
-}
-
-// spelled is the token as a directive's line spells it: quoted when it was a string.
-func (token goModToken) spelled() string {
-	if token.quoted {
-		return strconv.Quote(token.text)
-	}
-	return token.text
 }
