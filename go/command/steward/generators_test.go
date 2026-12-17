@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -294,6 +295,124 @@ func TestAGeneratorsCheckPassesOnlyWhenItsTestRanAndPassed(test *testing.T) {
 		if run.ExitCode != 1 || len(run.Failures) != 1 || run.Failures[0].Message != want {
 			test.Errorf("over tables its test fails, verify exited %d with failures %v, want 1 and one saying %q\n%s",
 				run.ExitCode, run.Failures, want, run.Said())
+		}
+	})
+}
+
+// standinCompilerInputs is a module shaped where the compiler inputs generator reads it: a package at
+// go/compiler/compiler_inputs whose generate program writes its table in place, from -root, and whose
+// TestLoweringIsWhatTheCompilerLinks fails when the table isn't what the program writes. table is what its Generate
+// writes, and the tree's table holds held.
+func standinCompilerInputs(table string, held string) map[string]string {
+	return map[string]string{
+		"go.mod": "module standin\n\ngo 1.22\n",
+		"go/compiler/compiler_inputs/inputs.go": "package compiler_inputs\n" +
+			"\n" +
+			"//go:generate go run ./generate -root ../../..\n" +
+			"\n" +
+			"// Generate is the table the generator writes.\n" +
+			"func Generate() []byte { return []byte(" + strconv.Quote(table) + ") }\n",
+		"go/compiler/compiler_inputs/compilerinputs_table.go": held,
+		"go/compiler/compiler_inputs/inputs_test.go": "package compiler_inputs\n" +
+			"\n" +
+			"import (\n" +
+			"\t\"bytes\"\n" +
+			"\t\"os\"\n" +
+			"\t\"testing\"\n" +
+			")\n" +
+			"\n" +
+			"func TestLoweringIsWhatTheCompilerLinks(test *testing.T) {\n" +
+			"\tcommitted, readError := os.ReadFile(\"compilerinputs_table.go\")\n" +
+			"\tif readError != nil || !bytes.Equal(committed, Generate()) {\n" +
+			"\t\ttest.Fatal(\"compiler input table is stale\")\n" +
+			"\t}\n" +
+			"}\n",
+		"go/compiler/compiler_inputs/generate/main.go": "package main\n" +
+			"\n" +
+			"import (\n" +
+			"\t\"flag\"\n" +
+			"\t\"os\"\n" +
+			"\t\"path/filepath\"\n" +
+			"\n" +
+			"\t\"standin/go/compiler/compiler_inputs\"\n" +
+			")\n" +
+			"\n" +
+			"func main() {\n" +
+			"\troot := flag.String(\"root\", \".\", \"repository root\")\n" +
+			"\tflag.Parse()\n" +
+			"\tpath := filepath.Join(*root, \"go/compiler/compiler_inputs/compilerinputs_table.go\")\n" +
+			"\tif writeError := os.WriteFile(path, compiler_inputs.Generate(), 0o644); writeError != nil {\n" +
+			"\t\tos.Exit(1)\n" +
+			"\t}\n" +
+			"}\n",
+	}
+}
+
+// compilerInputsStep is a Generated step over the compiler inputs generator alone, as generatorsAt declares it.
+func compilerInputsStep(test *testing.T) steward.Step {
+	test.Helper()
+	generators, generatorsError := generatorsAt(test.TempDir())
+	if generatorsError != nil {
+		test.Fatal(generatorsError)
+	}
+	index := slices.IndexFunc(generators, func(generator steward.Generator) bool {
+		return generator.Name == compilerInputsGenerator
+	})
+	if index < 0 {
+		test.Fatalf("generatorsAt declares no generator named %s", compilerInputsGenerator)
+	}
+	return steward.Step{
+		Name:  "Generated",
+		Phase: report.PhaseCheck,
+		Run: func(stepContext *steward.Context) error {
+			return steward.CheckGenerators(stepContext, generators[index:index+1])
+		},
+	}
+}
+
+// The compiler inputs generator is judged by the tree's own generator, never one compiled into steward, which is
+// built from the base (J-arvmnn0: the base's compiler_inputs.Generate judged a candidate's table by the base's rules):
+// over a tree whose table is what its generate program writes, verify passes; with the program changed to write
+// another table and the table left as it was, the Generated step fails naming the generator; with the table written
+// again as the changed program writes it, it passes. Mutant: the generator a Write calling the compiler_inputs.Generate
+// steward links, red on the first tree, which holds no compiler for it to list.
+func TestTheCompilerInputsAreJudgedByTheTreesOwnGenerator(test *testing.T) {
+	test.Parallel()
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		given := gate_fixture.Given{Tools: tools}
+		made := gate_fixture.NewRepository(test)
+		const before = "package compiler_inputs\n\nvar table = \"before\"\n"
+		const after = "package compiler_inputs\n\nvar table = \"after\"\n"
+		for _, example := range []struct {
+			name        string
+			table, held string
+			exit        int
+			failureSays string
+		}{
+			{name: "the table its generator writes", table: before, held: before, exit: 0},
+			{
+				name:  "the generator changed and the table left as it was",
+				table: after,
+				held:  before,
+				exit:  1,
+				failureSays: "the check of the generator compiler inputs exited 1, so the tree isn't what it makes; " +
+					"run generate to write its files again",
+			},
+			{name: "the table written again by the changed generator", table: after, held: after, exit: 0},
+		} {
+			made.Commit(standinCompilerInputs(example.table, example.held))
+			run := made.VerifyGiven([]steward.Step{compilerInputsStep(test)}, gate_fixture.GoVariables(), given)
+			if run.ExitCode != example.exit {
+				test.Errorf("%s: verify exited %d, want %d\n%s", example.name, run.ExitCode, example.exit, run.Said())
+			}
+			saidOnce := len(run.Failures) == 1 && run.Failures[0].Message == example.failureSays
+			switch {
+			case example.failureSays == "" && len(run.Failures) != 0:
+				test.Errorf("%s: the failures are %v, want none\n%s", example.name, run.Failures, run.Said())
+			case example.failureSays != "" && !saidOnce:
+				test.Errorf("%s: the failures are %v, want one saying %q\n%s", example.name, run.Failures,
+					example.failureSays, run.Said())
+			}
 		}
 	})
 }
