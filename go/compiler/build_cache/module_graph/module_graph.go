@@ -27,6 +27,15 @@ type Entries struct {
 	Modules []Entry
 }
 
+// A Module is one module of a build's closure as go list -deps -json names it: its path, the version the build
+// selects, whether it is a main module, and what replaces it, a directory when the replacement names no version.
+type Module struct {
+	Path    string
+	Version string
+	Main    bool
+	Replace *Module
+}
+
 // A moduleGraph is what a build's module graph reads from the tree, each file parsed once. Its go.mod files are the
 // workspace's members, or the build's module when `GOWORK=off`, and every directory their replace lines, and
 // go.work's, name (ReplacedDirectories); its sum files are each of those directories' go.sum, and go.work.sum for a
@@ -38,6 +47,8 @@ type moduleGraph struct {
 	files []moduleFile
 	// sums are the graph's sum files, sorted by path.
 	sums []moduleFile
+	// members are the module paths the workspace's members, or the `GOWORK=off` module, declare.
+	members []string
 }
 
 // A moduleFile is one file of a module graph, by its path relative to the tree: a go.mod or go.work by its directives,
@@ -49,22 +60,99 @@ type moduleFile struct {
 	lines      []string
 }
 
-// Value is the module entries of a build whose go list -deps closure names the non-main modules closure, by path,
-// directory replacements included, valued on the tree read reads, by paths relative to its root: the root go.work's
-// graph when work, else the graph of the module at module, a directory relative to the root (`GOWORK=off`).
-func Value(read Reader, work bool, module string, closure []string) (Entries, error) {
+// Value is the module entries of a build whose go list -deps closure names the modules closure, main ones included,
+// valued on the tree read reads, by paths relative to its root: the root go.work's graph when work, else the graph of
+// the module at module, a directory relative to the root (`GOWORK=off`). Each non-main module gets an entry. It
+// refuses, with no entries, a graph it can't read whole inside the tree, a workspace whose main modules aren't
+// go.work's members (refusedMainModules), and a selection the graph's files don't pin (refusedSelection): its caller
+// keys go.mod and go.sum whole instead.
+func Value(read Reader, work bool, module string, closure []Module) (Entries, error) {
 	graph, readGraphError := readGraph(read, work, module)
 	if readGraphError != nil {
 		return Entries{}, readGraphError
 	}
+	if refusal := graph.refusedMainModules(closure); work && refusal != nil {
+		return Entries{}, refusal
+	}
+	if refusal := graph.refusedSelection(closure); refusal != nil {
+		return Entries{}, refusal
+	}
 	entries := Entries{Graph: Entry{Name: "go module graph " + graph.name, Value: graph.graphValue()}}
-	for _, modulePath := range slices.Compact(slices.Sorted(slices.Values(closure))) {
+	var paths []string
+	for _, each := range closure {
+		if !each.Main {
+			paths = append(paths, each.Path)
+		}
+	}
+	for _, modulePath := range slices.Compact(slices.Sorted(slices.Values(paths))) {
 		entries.Modules = append(
 			entries.Modules,
 			Entry{Name: "go module " + graph.name + " " + modulePath, Value: graph.moduleValue(modulePath)},
 		)
 	}
 	return entries, nil
+}
+
+// refusedMainModules is why a workspace's build can't be valued by its tree's go.work, nil when it can: a module the
+// build takes as a main module that no member of go.work declares, or a member's module it takes as a dependency.
+// Loom's `GOWORK` names a go.work outside the tree, so the workspace go builds in is shown to be the tree's by its main
+// modules, as far as the closure reaches them.
+func (graph moduleGraph) refusedMainModules(closure []Module) error {
+	for _, each := range closure {
+		switch member := slices.Contains(graph.members, each.Path); {
+		case each.Main && !member:
+			return fmt.Errorf(
+				"%s is a main module of the build, and no member of the tree's go.work declares it: the build's workspace isn't the tree's",
+				each.Path,
+			)
+		case !each.Main && member:
+			return fmt.Errorf(
+				"%s is declared by a member of the tree's go.work, and the build takes it as a dependency: the build's workspace isn't the tree's",
+				each.Path,
+			)
+		}
+	}
+	return nil
+}
+
+// refusedSelection is why the graph's files don't pin which version the build selects of a module, nil when they do
+// (#xywf356, plan 3.1): go selects the highest version any go.mod of the module graph requires, those of modules
+// outside the tree included, which no entry holds, so each non-main module's selected version must be the highest the
+// graph's go.mod files require for its path. Then equal entries select the same versions. A module a directory
+// replaces has no version to compare, and is skipped.
+func (graph moduleGraph) refusedSelection(closure []Module) error {
+	for _, each := range closure {
+		if each.Main || each.Replace != nil && each.Replace.Version == "" {
+			continue
+		}
+		highest := ""
+		for _, file := range graph.files {
+			for _, directive := range file.directives {
+				if directive.verb.text == "require" &&
+					directive.names(each.Path) &&
+					len(directive.arguments) > 1 &&
+					(highest == "" || compareVersions(directive.arguments[1].text, highest) > 0) {
+					highest = directive.arguments[1].text
+				}
+			}
+		}
+		switch {
+		case highest == "":
+			return fmt.Errorf(
+				"%s is selected at %s, and no go.mod of the module graph requires it, so a go.mod outside the tree selects it: run go mod tidy or go work sync",
+				each.Path,
+				each.Version,
+			)
+		case compareVersions(each.Version, highest) != 0:
+			return fmt.Errorf(
+				"%s is selected at %s, and the highest version the module graph's go.mod files require is %s: run go mod tidy or go work sync",
+				each.Path,
+				each.Version,
+				highest,
+			)
+		}
+	}
+	return nil
 }
 
 // readGraph reads the module graph of the tree read reads, as Value names it.
@@ -110,20 +198,25 @@ func readGraph(read Reader, work bool, module string) (moduleGraph, error) {
 	if replacedDirectoriesError != nil {
 		return moduleGraph{}, replacedDirectoriesError
 	}
-	var directories []string
-	for _, directory := range append(members, replaced...) {
+	var directories, sumNames []string
+	// The members come first, so each is read as one, whatever replaces it too.
+	for index, directory := range append(members, replaced...) {
 		if path.IsAbs(directory) || directory == ".." || strings.HasPrefix(directory, "../") {
 			return moduleGraph{}, fmt.Errorf("the module graph reads %s, outside the tree", directory)
 		}
-		if !slices.Contains(directories, directory) {
-			directories = append(directories, directory)
+		if slices.Contains(directories, directory) {
+			continue
 		}
-	}
-	sumNames := []string{}
-	for _, directory := range directories {
+		directories = append(directories, directory)
 		goMod, readError := readModuleFile(read, path.Join(directory, "go.mod"))
 		if readError != nil {
 			return moduleGraph{}, readError
+		}
+		if index < len(members) {
+			if goMod.absent {
+				return moduleGraph{}, fmt.Errorf("the module graph's member %s has no go.mod the tree holds", directory)
+			}
+			graph.members = append(graph.members, declaredModule(goMod))
 		}
 		graph.files = append(graph.files, goMod)
 		sumNames = append(sumNames, path.Join(directory, "go.sum"))
@@ -142,6 +235,16 @@ func readGraph(read Reader, work bool, module string) (moduleGraph, error) {
 	slices.SortFunc(graph.files, byPath)
 	slices.SortFunc(graph.sums, byPath)
 	return graph, nil
+}
+
+// declaredModule is the module path a go.mod's module directive declares, "" when it declares none.
+func declaredModule(file moduleFile) string {
+	for _, directive := range file.directives {
+		if directive.verb.text == "module" && len(directive.arguments) > 0 {
+			return directive.arguments[0].text
+		}
+	}
+	return ""
 }
 
 // readModuleFile is the go.mod or go.work at name by its directives.

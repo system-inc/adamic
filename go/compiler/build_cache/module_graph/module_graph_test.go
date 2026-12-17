@@ -34,8 +34,27 @@ var moduleGraphTree = map[string]string{
 		"golang.org/x/sys v0.50.0/go.mod h1:sysmod=\n",
 }
 
-// closureModules are the non-main modules moduleGraphTree's builds reach.
-var closureModules = []string{"example.com/cohere", "example.com/far", "golang.org/x/sys", "golang.org/x/tools"}
+// closureModules are the modules moduleGraphTree's builds reach, as go list -deps -json names them: the two main
+// modules, and four non-main ones, each selected at the highest version the graph requires, or replaced by a directory.
+var closureModules = []Module{
+	{Path: "example.com/main", Main: true},
+	{Path: "example.com/cohere/modules/ssa", Main: true},
+	{Path: "example.com/cohere", Version: "v0.0.0", Replace: &Module{Path: "./libraries/cohere"}},
+	{Path: "example.com/far", Version: "v1.0.0", Replace: &Module{Path: "example.com/fork", Version: "v1.2.0"}},
+	{Path: "golang.org/x/sys", Version: "v0.50.0"},
+	{Path: "golang.org/x/tools", Version: "v0.53.0"},
+}
+
+// closureSelecting is closureModules with each module selected names at the version it names instead.
+func closureSelecting(selected map[string]string) []Module {
+	closure := slices.Clone(closureModules)
+	for index, each := range closure {
+		if version, ok := selected[each.Path]; ok {
+			closure[index].Version = version
+		}
+	}
+	return closure
+}
 
 // A moduleGraphEdit replaces before, once, with after in one file of moduleGraphTree, or appends after when before is
 // empty.
@@ -49,9 +68,8 @@ func treeReader(files map[string]string) Reader {
 	}
 }
 
-// moduleGraphValues is each closure module's value, and the graph's under "graph", for moduleGraphTree with edits made,
-// valued by Value.
-func moduleGraphValues(test *testing.T, edits ...moduleGraphEdit) map[string]string {
+// editedTree is moduleGraphTree with edits made.
+func editedTree(test *testing.T, edits ...moduleGraphEdit) map[string]string {
 	test.Helper()
 	files := maps.Clone(moduleGraphTree)
 	for _, edit := range edits {
@@ -64,7 +82,14 @@ func moduleGraphValues(test *testing.T, edits ...moduleGraphEdit) map[string]str
 		}
 		files[edit.file] = strings.Replace(files[edit.file], edit.before, edit.after, 1)
 	}
-	entries, valueError := Value(treeReader(files), true, "", closureModules)
+	return files
+}
+
+// moduleGraphValues is each non-main closure module's value, and the graph's under "graph", for moduleGraphTree with
+// edits made, valued by Value with each module selected names selected at that version.
+func moduleGraphValues(test *testing.T, selected map[string]string, edits ...moduleGraphEdit) map[string]string {
+	test.Helper()
+	entries, valueError := Value(treeReader(editedTree(test, edits...)), true, "", closureSelecting(selected))
 	if valueError != nil {
 		test.Fatal(valueError)
 	}
@@ -104,12 +129,13 @@ func TestTheModuleGraphIsTheMembersAndTheDirectoriesTheirReplacesName(test *test
 	for _, testCase := range []struct {
 		work                    bool
 		module, name            string
-		files, sums             []string
+		files, sums, members    []string
 		systemValue, toolsValue string
 	}{
 		{
-			work: true,
-			name: "work",
+			work:    true,
+			name:    "work",
+			members: []string{"example.com/main", "example.com/cohere/modules/ssa"},
 			files: []string{
 				"go.mod",
 				"go.work",
@@ -133,9 +159,10 @@ func TestTheModuleGraphIsTheMembersAndTheDirectoriesTheirReplacesName(test *test
 				"libraries/cohere/go.sum: golang.org/x/tools v0.53.0/go.mod h1:toolsmod=",
 		},
 		{
-			name:  "module .",
-			files: []string{"go.mod", "libraries/cohere/go.mod"},
-			sums:  []string{"go.sum", "libraries/cohere/go.sum"},
+			name:    "module .",
+			members: []string{"example.com/main"},
+			files:   []string{"go.mod", "libraries/cohere/go.mod"},
+			sums:    []string{"go.sum", "libraries/cohere/go.sum"},
 			toolsValue: "go.mod: require golang.org/x/tools v0.53.0\n" +
 				"libraries/cohere/go.mod: require golang.org/x/tools v0.53.0\n" +
 				"go.sum: golang.org/x/tools v0.53.0 h1:tools=\n" +
@@ -143,10 +170,11 @@ func TestTheModuleGraphIsTheMembersAndTheDirectoriesTheirReplacesName(test *test
 				"libraries/cohere/go.sum: golang.org/x/tools v0.53.0/go.mod h1:toolsmod=",
 		},
 		{
-			module: "libraries/cohere/modules/ssa",
-			name:   "module libraries/cohere/modules/ssa",
-			files:  []string{"libraries/cohere/modules/ssa/go.mod"},
-			sums:   []string{"libraries/cohere/modules/ssa/go.sum"},
+			module:  "libraries/cohere/modules/ssa",
+			name:    "module libraries/cohere/modules/ssa",
+			members: []string{"example.com/cohere/modules/ssa"},
+			files:   []string{"libraries/cohere/modules/ssa/go.mod"},
+			sums:    []string{"libraries/cohere/modules/ssa/go.sum"},
 			systemValue: "libraries/cohere/modules/ssa/go.mod: require golang.org/x/sys v0.50.0\n" +
 				"libraries/cohere/modules/ssa/go.sum: golang.org/x/sys v0.50.0 h1:sys=\n" +
 				"libraries/cohere/modules/ssa/go.sum: golang.org/x/sys v0.50.0/go.mod h1:sysmod=",
@@ -161,6 +189,9 @@ func TestTheModuleGraphIsTheMembersAndTheDirectoriesTheirReplacesName(test *test
 			if graph.name != testCase.name {
 				test.Errorf("the graph is named %q, want %q", graph.name, testCase.name)
 			}
+			if !slices.Equal(graph.members, testCase.members) {
+				test.Errorf("the graph's members are %q, want %q", graph.members, testCase.members)
+			}
 			if got := paths(graph.files); !slices.Equal(got, testCase.files) {
 				test.Errorf("the graph's files are %q, want %q", got, testCase.files)
 			}
@@ -173,22 +204,29 @@ func TestTheModuleGraphIsTheMembersAndTheDirectoriesTheirReplacesName(test *test
 			if got := graph.moduleValue("golang.org/x/tools"); got != testCase.toolsValue {
 				test.Errorf("golang.org/x/tools values\n%s\nwant\n%s", got, testCase.toolsValue)
 			}
-			// Value names each entry by its graph, the modules sorted and each once, however the closure lists them.
-			entries, valueError := Value(
-				treeReader(moduleGraphTree),
-				testCase.work,
-				testCase.module,
-				[]string{"golang.org/x/tools", "golang.org/x/sys", "golang.org/x/tools"},
-			)
+			// Value names each non-main module's entry by its graph, the modules sorted and each once, however the
+			// closure lists them; a graph that doesn't require a module would refuse it, so each graph's closure is
+			// what it requires.
+			closure := []Module{{Path: "example.com/main", Main: true}}
+			want := Entries{Graph: Entry{Name: "go module graph " + testCase.name, Value: graph.graphValue()}}
+			if testCase.systemValue != "" {
+				closure = append(closure, Module{Path: "golang.org/x/sys", Version: "v0.50.0"})
+				want.Modules = append(
+					want.Modules,
+					Entry{Name: "go module " + testCase.name + " golang.org/x/sys", Value: testCase.systemValue},
+				)
+			}
+			if testCase.toolsValue != "" {
+				tools := Module{Path: "golang.org/x/tools", Version: "v0.53.0"}
+				closure = append([]Module{tools}, append(closure, tools)...)
+				want.Modules = append(
+					want.Modules,
+					Entry{Name: "go module " + testCase.name + " golang.org/x/tools", Value: testCase.toolsValue},
+				)
+			}
+			entries, valueError := Value(treeReader(moduleGraphTree), testCase.work, testCase.module, closure)
 			if valueError != nil {
 				test.Fatal(valueError)
-			}
-			want := Entries{
-				Graph: Entry{Name: "go module graph " + testCase.name, Value: graph.graphValue()},
-				Modules: []Entry{
-					{Name: "go module " + testCase.name + " golang.org/x/sys", Value: testCase.systemValue},
-					{Name: "go module " + testCase.name + " golang.org/x/tools", Value: testCase.toolsValue},
-				},
 			}
 			if entries.Graph != want.Graph || !slices.Equal(entries.Modules, want.Modules) {
 				test.Errorf("Value is\n%+v\nwant\n%+v", entries, want)
@@ -203,7 +241,7 @@ func TestTheModuleGraphIsTheMembersAndTheDirectoriesTheirReplacesName(test *test
 // keyed whole); module paths matched by prefix.
 func TestAModuleOutsideTheClosureMovesNoEntry(test *testing.T) {
 	test.Parallel()
-	before := moduleGraphValues(test)
+	before := moduleGraphValues(test, nil)
 	for _, testCase := range []struct {
 		name  string
 		edits []moduleGraphEdit
@@ -235,7 +273,7 @@ func TestAModuleOutsideTheClosureMovesNoEntry(test *testing.T) {
 	} {
 		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
-			if differ := movedEntries(before, moduleGraphValues(test, testCase.edits...)); len(differ) > 0 {
+			if differ := movedEntries(before, moduleGraphValues(test, nil, testCase.edits...)); len(differ) > 0 {
 				test.Fatalf("the edit moved %q, which it doesn't reach", differ)
 			}
 		})
@@ -248,31 +286,37 @@ func TestAModuleOutsideTheClosureMovesNoEntry(test *testing.T) {
 // dropped; the root go.mod read alone, red on the nested member's and the replacement's lines.
 func TestAClosureModulesLineMovesItsEntryAlone(test *testing.T) {
 	test.Parallel()
-	before := moduleGraphValues(test)
+	before := moduleGraphValues(test, nil)
 	for _, testCase := range []struct {
 		name  string
 		edit  moduleGraphEdit
 		moved string
+		// selected is the version the build selects of moved after the edit, when the edit raises it.
+		selected string
 	}{
 		{
 			"the root's require bumped",
 			moduleGraphEdit{"go.mod", "golang.org/x/tools v0.53.0", "golang.org/x/tools v0.54.0"},
 			"golang.org/x/tools",
+			"v0.54.0",
 		},
 		{
 			"the replacement's require bumped",
 			moduleGraphEdit{"libraries/cohere/go.mod", "golang.org/x/tools v0.53.0", "golang.org/x/tools v0.55.0"},
 			"golang.org/x/tools",
+			"v0.55.0",
 		},
 		{
 			"the nested member's require, its only one, bumped",
 			moduleGraphEdit{"libraries/cohere/modules/ssa/go.mod", "x/sys v0.50.0", "x/sys v0.51.0"},
 			"golang.org/x/sys",
+			"v0.51.0",
 		},
 		{
 			"an h1 line in the root's go.sum",
 			moduleGraphEdit{"go.sum", "golang.org/x/tools v0.53.0 h1:tools=", "golang.org/x/tools v0.53.0 h1:other="},
 			"golang.org/x/tools",
+			"",
 		},
 		{
 			"a /go.mod h1 line in the replacement's go.sum",
@@ -282,6 +326,7 @@ func TestAClosureModulesLineMovesItsEntryAlone(test *testing.T) {
 				"golang.org/x/tools v0.53.0/go.mod h1:other=",
 			},
 			"golang.org/x/tools",
+			"",
 		},
 		{
 			"an h1 line in the nested member's go.sum",
@@ -291,21 +336,25 @@ func TestAClosureModulesLineMovesItsEntryAlone(test *testing.T) {
 				"golang.org/x/sys v0.50.0 h1:other=",
 			},
 			"golang.org/x/sys",
+			"",
 		},
 		{
 			"an h1 line in go.work.sum",
 			moduleGraphEdit{"go.work.sum", "x/sys v0.50.0 h1:sysworksum=", "x/sys v0.50.0 h1:other="},
 			"golang.org/x/sys",
+			"",
 		},
 		{
 			"a replacement's new version",
 			moduleGraphEdit{"go.mod", "example.com/fork v1.2.0", "example.com/fork v1.3.0"},
 			"example.com/far",
+			"",
 		},
 		{
 			"a replacement's new path's sum",
 			moduleGraphEdit{"go.sum", "example.com/fork v1.2.0 h1:fork=", "example.com/fork v1.2.0 h1:other="},
 			"example.com/far",
+			"",
 		},
 		{
 			"a directory replacement given an old version",
@@ -315,21 +364,28 @@ func TestAClosureModulesLineMovesItsEntryAlone(test *testing.T) {
 				"replace example.com/cohere v0.0.0 => ./libraries/cohere",
 			},
 			"example.com/cohere",
+			"",
 		},
 		{
 			"an exclude added",
 			moduleGraphEdit{"go.mod", "", "\nexclude golang.org/x/tools v0.52.0\n"},
 			"golang.org/x/tools",
+			"",
 		},
 		{
 			"an exclude added in the nested member",
 			moduleGraphEdit{"libraries/cohere/modules/ssa/go.mod", "", "\nexclude golang.org/x/sys v0.49.0\n"},
 			"golang.org/x/sys",
+			"",
 		},
 	} {
 		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
-			differ := movedEntries(before, moduleGraphValues(test, testCase.edit))
+			selected := map[string]string{}
+			if testCase.selected != "" {
+				selected[testCase.moved] = testCase.selected
+			}
+			differ := movedEntries(before, moduleGraphValues(test, selected, testCase.edit))
 			if want := []string{testCase.moved}; !slices.Equal(differ, want) {
 				test.Fatalf("the edit moved %q, want %q alone", differ, want)
 			}
@@ -341,7 +397,7 @@ func TestAClosureModulesLineMovesItsEntryAlone(test *testing.T) {
 // entry dropped; the root go.mod read alone, red on the nested member's and the replacement's go lines.
 func TestAGoToolchainOrGodebugLineMovesTheGraphEntry(test *testing.T) {
 	test.Parallel()
-	before := moduleGraphValues(test)
+	before := moduleGraphValues(test, nil)
 	for _, testCase := range []struct {
 		name string
 		edit moduleGraphEdit
@@ -360,10 +416,173 @@ func TestAGoToolchainOrGodebugLineMovesTheGraphEntry(test *testing.T) {
 	} {
 		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
-			differ := movedEntries(before, moduleGraphValues(test, testCase.edit))
+			differ := movedEntries(before, moduleGraphValues(test, nil, testCase.edit))
 			if want := []string{"graph"}; !slices.Equal(differ, want) {
 				test.Fatalf("the edit moved %q, want the graph's entry alone", differ)
 			}
 		})
+	}
+}
+
+// Value refuses, with no entries, a graph it can't value whole from the tree: a member or replacement outside it, no
+// go.work for a workspace, a go.mod that doesn't lex, a member with no go.mod, a module selected at a version other
+// than the highest the graph's go.mod files require (above it, below it, or required by none of them: plan 3.1), and
+// a workspace whose main modules aren't go.work's members (plan 3.7). Mutants: the out-of-tree check dropped, red on
+// the first three, whose outside files the reader holds; the selection guard skipped; the main-module check skipped.
+func TestValueRefusesAGraphItCantValueWhole(test *testing.T) {
+	test.Parallel()
+	outsider := "module example.com/outsider\n\ngo 1.27\n"
+	for _, testCase := range []struct {
+		name    string
+		edits   []moduleGraphEdit
+		removed []string
+		closure []Module
+		want    string
+	}{
+		{
+			name: "a use naming an absolute path",
+			edits: []moduleGraphEdit{
+				{"go.work", "\t./libraries/cohere/modules/ssa\n", "\t./libraries/cohere/modules/ssa\n\t/outside/member\n"},
+				{"/outside/member/go.mod", "", outsider},
+			},
+			want: "the module graph reads /outside/member, outside the tree",
+		},
+		{
+			name: "a use naming a directory above the tree",
+			edits: []moduleGraphEdit{
+				{"go.work", "\t./libraries/cohere/modules/ssa\n", "\t./libraries/cohere/modules/ssa\n\t../outside\n"},
+				{"../outside/go.mod", "", outsider},
+			},
+			want: "the module graph reads ../outside, outside the tree",
+		},
+		{
+			name: "a replace naming a directory above the tree",
+			edits: []moduleGraphEdit{
+				{"go.mod", "", "\nreplace example.com/outsider => ../outside\n"},
+				{"../outside/go.mod", "", outsider},
+			},
+			want: "the module graph reads ../outside, outside the tree",
+		},
+		{name: "no go.work", removed: []string{"go.work"}, want: "the tree has no go.work"},
+		{
+			name:  "a go.mod that doesn't lex",
+			edits: []moduleGraphEdit{{"libraries/cohere/go.mod", "", "\nrequire \"example.com/unended v1.0.0\n"}},
+			want:  "libraries/cohere/go.mod: line 7: a string that doesn't end on its line",
+		},
+		{
+			name:    "a member with no go.mod",
+			removed: []string{"libraries/cohere/modules/ssa/go.mod"},
+			want:    "the module graph's member libraries/cohere/modules/ssa has no go.mod the tree holds",
+		},
+		{
+			name:    "a module selected above every require",
+			closure: closureSelecting(map[string]string{"golang.org/x/tools": "v0.60.0"}),
+			want:    "golang.org/x/tools is selected at v0.60.0, and the highest version the module graph's go.mod files require is v0.53.0",
+		},
+		{
+			name:    "a module selected below the highest require",
+			closure: closureSelecting(map[string]string{"golang.org/x/sys": "v0.49.0"}),
+			want:    "golang.org/x/sys is selected at v0.49.0, and the highest version the module graph's go.mod files require is v0.50.0",
+		},
+		{
+			name:    "a module no go.mod of the graph requires",
+			closure: append(slices.Clone(closureModules), Module{Path: "example.com/stray", Version: "v1.0.0"}),
+			want:    "example.com/stray is selected at v1.0.0, and no go.mod of the module graph requires it",
+		},
+		{
+			name:    "a main module no member declares",
+			closure: append(slices.Clone(closureModules), Module{Path: "example.com/elsewhere", Main: true}),
+			want:    "example.com/elsewhere is a main module of the build, and no member of the tree's go.work declares it",
+		},
+		{
+			name: "a member's module taken as a dependency",
+			closure: append(
+				slices.DeleteFunc(
+					slices.Clone(closureModules),
+					func(each Module) bool { return each.Path == "example.com/cohere/modules/ssa" },
+				),
+				Module{
+					Path:    "example.com/cohere/modules/ssa",
+					Version: "v0.0.0",
+					Replace: &Module{Path: "./libraries/cohere/modules/ssa"},
+				},
+			),
+			want: "example.com/cohere/modules/ssa is declared by a member of the tree's go.work, and the build takes it as a dependency",
+		},
+	} {
+		test.Run(testCase.name, func(test *testing.T) {
+			test.Parallel()
+			files := editedTree(test, testCase.edits...)
+			for _, name := range testCase.removed {
+				delete(files, name)
+			}
+			closure := testCase.closure
+			if closure == nil {
+				closure = closureModules
+			}
+			entries, valueError := Value(treeReader(files), true, "", closure)
+			if valueError == nil || !strings.Contains(valueError.Error(), testCase.want) {
+				test.Fatalf("Value says %v, want an error holding %q", valueError, testCase.want)
+			}
+			if entries.Graph != (Entry{}) || entries.Modules != nil {
+				test.Fatalf("Value refused with entries: %+v", entries)
+			}
+		})
+	}
+}
+
+// The selection guard passes a module selected at the highest version the graph's go.mod files require, however many
+// lower ones others require (x/sys at v0.33.0 by a replacement and v0.50.0 by the nested member, as adamic's shims and
+// cohere require it), and a module a directory replaces, whatever version go names it at.
+func TestValuePassesWhatTheGraphsGoModsSelect(test *testing.T) {
+	test.Parallel()
+	files := editedTree(test, moduleGraphEdit{"libraries/cohere/go.mod", "", "\nrequire golang.org/x/sys v0.33.0\n"})
+	closure := slices.Clone(closureModules)
+	for index := range closure {
+		if closure[index].Path == "example.com/cohere" {
+			closure[index].Version = "v9.9.9"
+		}
+	}
+	entries, valueError := Value(treeReader(files), true, "", closure)
+	if valueError != nil {
+		test.Fatal(valueError)
+	}
+	if len(entries.Modules) != 4 {
+		test.Fatalf("Value gives %d module entries, want the closure's 4 non-main ones: %+v", len(entries.Modules), entries)
+	}
+}
+
+// Versions order as golang.org/x/mod/semver orders them: by number, a prerelease and a pseudo-version below their
+// release, build metadata ignored, shorthands filled with zeros, and anything that isn't a version below every one.
+func TestVersionsOrderAsSemanticVersions(test *testing.T) {
+	test.Parallel()
+	for _, testCase := range []struct {
+		left, right string
+		want        int
+	}{
+		{"v0.50.0", "v0.50.0", 0},
+		{"v0.33.0", "v0.50.0", -1},
+		{"v0.9.0", "v0.10.0", -1},
+		{"v1.10.0", "v1.9.9", 1},
+		{"v2.0.0", "v10.0.0", -1},
+		{"v1.0.0-rc.1", "v1.0.0", -1},
+		{"v1.0.0-alpha", "v1.0.0-alpha.1", -1},
+		{"v1.0.0-alpha.2", "v1.0.0-alpha.10", -1},
+		{"v1.0.0-1", "v1.0.0-alpha", -1},
+		{"v0.0.0-20260822123354-58e940e0d230", "v0.0.0-20230207041349-798e818bf904", 1},
+		{"v0.0.0-20260822123354-58e940e0d230", "v0.0.1", -1},
+		{"v2.1.3+incompatible", "v2.1.3", 0},
+		{"v1", "v1.0.0", 0},
+		{"v1.2", "v1.2.0", 0},
+		{"v1.02.0", "v0.0.1", -1},
+		{"1.0.0", "v0.0.1", -1},
+		{"garbage", "also garbage", 0},
+	} {
+		if got := compareVersions(testCase.left, testCase.right); got != testCase.want {
+			test.Errorf("compareVersions(%q, %q) = %d, want %d", testCase.left, testCase.right, got, testCase.want)
+		}
+		if got := compareVersions(testCase.right, testCase.left); got != -testCase.want {
+			test.Errorf("compareVersions(%q, %q) = %d, want %d", testCase.right, testCase.left, got, -testCase.want)
+		}
 	}
 }
