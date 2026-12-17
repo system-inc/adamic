@@ -177,7 +177,8 @@ func moduleOutsideClosure(goModules, read string, closure []module_graph.Module)
 	if relative == read {
 		return ""
 	}
-	var escaped, version string
+	var escaped string
+	var version string
 	switch {
 	case strings.HasPrefix(relative, "cache/download/"):
 		modulePath, file, versioned := strings.Cut(strings.TrimPrefix(relative, "cache/download/"), "/@v/")
