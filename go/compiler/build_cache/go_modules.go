@@ -251,12 +251,12 @@ func saidWorkspace(path string) (workspaceSaid, error) {
 	slices.SortFunc(said.Use, func(left, right struct{ DiskPath, ModulePath string }) int {
 		return strings.Compare(left.DiskPath+"\x00"+left.ModulePath, right.DiskPath+"\x00"+right.ModulePath)
 	})
-	slices.SortFunc(said.Replace, func(left, right struct{ Old, New struct{ Path, Version string } }) int {
-		return strings.Compare(
-			left.Old.Path+"\x00"+left.Old.Version+"\x00"+left.New.Path+"\x00"+left.New.Version,
-			right.Old.Path+"\x00"+right.Old.Version+"\x00"+right.New.Path+"\x00"+right.New.Version,
-		)
-	})
+	slices.SortFunc(said.Replace, func(left, right struct {
+		Old, New struct{ Path, Version string }
+	}) int { return strings.Compare(
+		left.Old.Path+"\x00"+left.Old.Version+"\x00"+left.New.Path+"\x00"+left.New.Version,
+		right.Old.Path+"\x00"+right.Old.Version+"\x00"+right.New.Path+"\x00"+right.New.Version,
+	) })
 	return said, nil
 }
 
