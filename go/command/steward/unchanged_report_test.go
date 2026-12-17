@@ -70,12 +70,13 @@ func TestRecordsReportsAsItDidWithNoCandidate(test *testing.T) {
 }
 
 // Generated as the line runs it, over a tree holding a //go:generate line no generator runs, says what it said before
-// the steps ran their tools as the thing under test: its report is held to the one it wrote then (#rn5cz2q). Its three
-// in-place generators' checks are go tests, which the line never runs, so they replay what go said; the compiler
-// inputs generator's go list is a read-only query, run as the step runs it. The fixture's tree holds none of the
-// packages the generators judge, and the line hands a step's tools no `HOME`, so each generator fails as it did when
-// the golden was written at 1ed5a228 (no build cache, no package directory): the golden pins every word the step said
-// then, its generators' failures with its findings, so a change to where its tools run that moves any of them is red.
+// the steps ran their tools as the thing under test: its report is held to the one it wrote then (#rn5cz2q). Its four
+// generators' checks are go tests, the tree's own, which the line never runs, so they replay what go said. The
+// fixture's tree holds none of the packages the generators judge, and the line hands a step's tools no `HOME`, so each
+// generator fails with no build cache: the golden pins every word the step said, its generators' failures with its
+// findings, so a change to where its tools run that moves any of them is red. The golden was written again when the
+// compiler inputs generator's check became its package's test, run as the other three's are, in place of the
+// compiler_inputs.Generate steward linked.
 func TestGeneratedReportsAsItDidWithNoCandidate(test *testing.T) {
 	test.Parallel()
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
