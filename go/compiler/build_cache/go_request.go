@@ -313,6 +313,18 @@ func (request goRequest) keyInputs(root string, overlay overlayKey) (Inputs, err
 			return Inputs{}, decodeError
 		}
 		listed.Directory = respell(listed.Directory)
+		// A package outside the tree is in a module of the closure too, which its entry keys.
+		if listed.Module != nil {
+			if !slices.ContainsFunc(
+				closure,
+				func(each module_graph.Module) bool { return each.Path == listed.Module.Path },
+			) {
+				closure = append(closure, listed.Module.Module)
+			}
+			if inside(root, respell(listed.Module.GoMod)) {
+				moduleDirectories = append(moduleDirectories, filepath.Dir(respell(listed.Module.GoMod)))
+			}
+		}
 		if listed.Standard || !inside(root, listed.Directory) {
 			continue
 		}
@@ -376,17 +388,6 @@ func (request goRequest) keyInputs(root string, overlay overlayKey) (Inputs, err
 						}
 					}
 				}
-			}
-		}
-		if listed.Module != nil {
-			if !slices.ContainsFunc(
-				closure,
-				func(each module_graph.Module) bool { return each.Path == listed.Module.Path },
-			) {
-				closure = append(closure, listed.Module.Module)
-			}
-			if inside(root, respell(listed.Module.GoMod)) {
-				moduleDirectories = append(moduleDirectories, filepath.Dir(respell(listed.Module.GoMod)))
 			}
 		}
 	}
