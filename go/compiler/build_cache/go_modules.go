@@ -133,7 +133,8 @@ func moduleReadEntries(entries module_graph.Entries) []readEntry {
 // from every one recorded, so the set misses rather than errs.
 func moduleTreeValue(root, kind, name string) string {
 	fields := strings.Fields(name)
-	work, module, rest := false, "", []string{}
+	work, module := false, ""
+	var rest []string
 	switch {
 	case len(fields) > 0 && fields[0] == "work":
 		work, rest = true, fields[1:]

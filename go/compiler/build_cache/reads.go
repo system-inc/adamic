@@ -82,8 +82,8 @@ type readSet struct {
 // release), system (a machine file, by the dpkg package that installed it unchanged or by itself), filesystem (case:
 // whether the file system is case-sensitive, which osvfs asks as it starts), settings (the build settings of the
 // binary that ran the build), module (a Go module the build reaches, by its graph and path) or module graph (the
-// graph's go.mod files, by what they say beyond their modules: moduleTreeValue). Value is what it was when recorded, shortened, so a miss can name what changed; the key
-// hashes the full value.
+// graph's go.mod files, by what they say beyond their modules: moduleTreeValue). Value is what it was when recorded,
+// shortened, so a miss can name what changed; the key hashes the full value.
 type readEntry struct {
 	Kind  string `json:"kind"`
 	Path  string `json:"path"`

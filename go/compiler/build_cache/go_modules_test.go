@@ -383,9 +383,12 @@ func TestARecipeKeysItsModulesByTheirEntries(test *testing.T) {
 func TestEveryModuleTheWorkspaceSelectsIsOneItsGoModsRequire(test *testing.T) {
 	test.Parallel()
 	root := repositoryRootForTest(test)
-	output, outputError := toolchain.CommandIn(root, "go", "list", "-deps", "-test", "-json", "all").Output()
+	// all holds every main module's package and test and what they import; -test would add the tests of every
+	// dependency outside the tree too, which no build of the tree compiles (github.com/zeebo/xxh3's
+	// github.com/zeebo/assert, which no go.mod of the tree requires).
+	output, outputError := toolchain.CommandIn(root, "go", "list", "-deps", "-json", "all").Output()
 	if outputError != nil {
-		test.Fatalf("go list -deps -test all: %v", outputError)
+		test.Fatalf("go list -deps all: %v", outputError)
 	}
 	var closure []module_graph.Module
 	decoder := json.NewDecoder(bytes.NewReader(output))
