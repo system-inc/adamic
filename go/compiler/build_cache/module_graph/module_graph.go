@@ -98,6 +98,26 @@ func Value(read Reader, work bool, module string, closure []Module) (Entries, er
 	return entries, nil
 }
 
+// GraphValue is the value of the graph entry Value gives, on the tree read reads, with none of Value's refusals: what a
+// key holding the entry values it by on another tree.
+func GraphValue(read Reader, work bool, module string) (string, error) {
+	graph, readGraphError := readGraph(read, work, module)
+	if readGraphError != nil {
+		return "", readGraphError
+	}
+	return graph.graphValue(), nil
+}
+
+// ModuleValue is the value of the entry Value gives the module at modulePath, on the tree read reads, with none of
+// Value's refusals: what a key holding the entry values it by on another tree.
+func ModuleValue(read Reader, work bool, module, modulePath string) (string, error) {
+	graph, readGraphError := readGraph(read, work, module)
+	if readGraphError != nil {
+		return "", readGraphError
+	}
+	return graph.moduleValue(modulePath), nil
+}
+
 // Files are the files the module graph of the tree read reads, as Value names the graph, by path relative to the
 // root, sorted: go.work for a workspace, each go.mod and each sum file, whether or not each is there.
 func Files(read Reader, work bool, module string) ([]string, error) {

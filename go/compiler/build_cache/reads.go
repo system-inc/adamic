@@ -80,8 +80,9 @@ type readSet struct {
 // the home directory, ~-relative), absolute (any other path only looked for, by whether and as what it exists), product
 // (a name key), tool (a path under the tools directory, exec'd), toolset (a tools directory read but not run), go (the
 // release), system (a machine file, by the dpkg package that installed it unchanged or by itself), filesystem (case:
-// whether the file system is case-sensitive, which osvfs asks as it starts) or settings (the build settings of the
-// binary that ran the build). Value is what it was when recorded, shortened, so a miss can name what changed; the key
+// whether the file system is case-sensitive, which osvfs asks as it starts), settings (the build settings of the
+// binary that ran the build), module (a Go module the build reaches, by its graph and path) or module graph (the
+// graph's go.mod files, by what they say beyond their modules: moduleTreeValue). Value is what it was when recorded, shortened, so a miss can name what changed; the key
 // hashes the full value.
 type readEntry struct {
 	Kind  string `json:"kind"`
@@ -642,6 +643,9 @@ func treeEntryValue(root, cache string, entry readEntry) (string, error) {
 			return "", fmt.Errorf("a node install %q isn't inside the tree", entry.Path)
 		}
 		return treeValue(root, nodeInstallKind, entry.Path), nil
+	case moduleEntryKind, moduleGraphEntryKind:
+		// A Go module's or its graph's entry, by what the tree's go.mod, go.work and sum files say of it (#xywf356).
+		return treeValue(root, entry.Kind, entry.Path), nil
 	case "above":
 		return existence(filepath.Join(root, filepath.FromSlash(entry.Path))), nil
 	case "above cache":
@@ -879,8 +883,11 @@ func treeValue(root, kind, name string) string {
 
 func readTreeValue(root, kind, name string) string {
 	treeValuesRead.Add(1)
-	if kind == nodeInstallKind {
+	switch kind {
+	case nodeInstallKind:
 		return nodeInstallValue(filepath.Join(root, filepath.FromSlash(name), "node_modules"))
+	case moduleEntryKind, moduleGraphEntryKind:
+		return moduleTreeValue(root, kind, name)
 	}
 	path := filepath.Join(root, filepath.FromSlash(name))
 	info, statError := os.Stat(path)

@@ -110,3 +110,50 @@ func sayKeyedWhole(name, reason string) {
 	}
 	note("build %s keys go.mod and go.sum whole: %s", strings.ReplaceAll(name, " ", "_"), reason)
 }
+
+// moduleEntryKind and moduleGraphEntryKind are a read set's module entries (#xywf356): a module's, by its graph and
+// its path ("work golang.org/x/sys"), and its graph's, by the graph ("work", or "module <dir>"), each valued on the
+// tree at hand as module_graph values it (moduleTreeValue).
+const (
+	moduleEntryKind      = "module"
+	moduleGraphEntryKind = "module graph"
+)
+
+// moduleReadEntries are module_graph's entries as a read set's: the graph's, then each module's.
+func moduleReadEntries(entries module_graph.Entries) []readEntry {
+	found := []readEntry{{Kind: moduleGraphEntryKind, Path: strings.TrimPrefix(entries.Graph.Name, "go module graph ")}}
+	for _, entry := range entries.Modules {
+		found = append(found, readEntry{Kind: moduleEntryKind, Path: strings.TrimPrefix(entry.Name, "go module ")})
+	}
+	return found
+}
+
+// moduleTreeValue is a module entry's value on the tree at root, kind moduleEntryKind or moduleGraphEntryKind, named
+// as moduleReadEntries names it. A graph that can't be read there, or a name that names none, is a value that differs
+// from every one recorded, so the set misses rather than errs.
+func moduleTreeValue(root, kind, name string) string {
+	fields := strings.Fields(name)
+	work, module, rest := false, "", []string{}
+	switch {
+	case len(fields) > 0 && fields[0] == "work":
+		work, rest = true, fields[1:]
+	case len(fields) > 1 && fields[0] == "module":
+		module, rest = fields[1], fields[2:]
+	default:
+		return "unreadable: " + kind + " " + name + " names no module graph"
+	}
+	var value string
+	var valueError error
+	switch {
+	case kind == moduleGraphEntryKind && len(rest) == 0:
+		value, valueError = module_graph.GraphValue(treeFiles(root), work, module)
+	case kind == moduleEntryKind && len(rest) == 1:
+		value, valueError = module_graph.ModuleValue(treeFiles(root), work, module, rest[0])
+	default:
+		return "unreadable: " + kind + " " + name + " names no module graph entry"
+	}
+	if valueError != nil {
+		return "unreadable: " + valueError.Error()
+	}
+	return value
+}

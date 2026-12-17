@@ -1286,6 +1286,18 @@ func recipeListed(root string, process journalEntry, listings []recipeListing) r
 		}
 		entries[readEntry{Kind: kind, Path: filepath.ToSlash(relative)}] = true
 	}
+	// The modules the listed packages reach, once each in their order, and the tree's directories holding one's
+	// go.mod: keyed by their entries, or, as a fallback, by those go.mod and go.sum files whole (goModuleKeying).
+	var closure []module_graph.Module
+	var moduleDirectories []string
+	found := func(module module_graph.Module, goMod string) {
+		if !slices.ContainsFunc(closure, func(each module_graph.Module) bool { return each.Path == module.Path }) {
+			closure = append(closure, module)
+		}
+		if inside(root, goMod) && !slices.Contains(moduleDirectories, filepath.Dir(goMod)) {
+			moduleDirectories = append(moduleDirectories, filepath.Dir(goMod))
+		}
+	}
 	for _, listing := range listings {
 		packagePath, test := listing.listedPackage, listing.test
 		arguments := []string{"list", "-json"}
@@ -1301,20 +1313,37 @@ func recipeListed(root string, process journalEntry, listings []recipeListing) r
 		if outputError != nil {
 			return recipe{reason: fmt.Sprintf("go list of its binary's package %s: %v", packagePath, outputError)}
 		}
-		if reason := recipeEntries(root, packagePath, test, listing.whole, output, add); reason != "" {
+		if reason := recipeEntries(root, packagePath, test, listing.whole, output, add, found); reason != "" {
 			return recipe{reason: reason}
 		}
 	}
-	// A module the main module replaces with a directory of the tree selects versions through its go.mod, whether or
-	// not the binary links a package of it (the libraries/cohere/libraries/typescript_shim modules, #c2chyab): only the
-	// main module's and the workspace's replace directives apply, so those name every such go.mod.
-	replaced, localReplacementsError := localReplacements(root, root)
-	if localReplacementsError != nil {
-		return recipe{reason: localReplacementsError.Error()}
+	// The modules, as the binary's go list reads them under its settings: by their entries (#xywf356), else whole.
+	_, values, goSettingsError := goSettings(root, toolchain.Environment(environment...), []string{"GOWORK", "GOFLAGS"})
+	if goSettingsError != nil {
+		return recipe{reason: "the binary's modules: " + goSettingsError.Error()}
 	}
-	for _, directory := range replaced {
-		for _, name := range existing(directory, "go.mod", "go.sum") {
-			add("content", filepath.Join(directory, name))
+	modules, whole := goModuleKeying(root, ".", tags, values, closure)
+	if modules != nil {
+		valued, moduleEntriesError := moduleEntries(root, *modules)
+		if moduleEntriesError != nil {
+			return recipe{reason: "the binary's modules: " + moduleEntriesError.Error()}
+		}
+		for _, entry := range moduleReadEntries(valued) {
+			entries[entry] = true
+		}
+	} else {
+		sayKeyedWhole("recipe "+recipeName(process), whole)
+		// A module the main module replaces with a directory of the tree selects versions through its go.mod, whether
+		// or not the binary links a package of it (the libraries/cohere/libraries/typescript_shim modules, #c2chyab):
+		// only the main module's and the workspace's replace directives apply, so those name every such go.mod.
+		replaced, localReplacementsError := localReplacements(root, root)
+		if localReplacementsError != nil {
+			return recipe{reason: localReplacementsError.Error()}
+		}
+		for _, directory := range append(moduleDirectories, replaced...) {
+			for _, name := range existing(directory, "go.mod", "go.sum") {
+				add("content", filepath.Join(directory, name))
+			}
 		}
 	}
 	for _, name := range existing(root, "go.work") {
@@ -1335,14 +1364,23 @@ func recipeListed(root string, process journalEntry, listings []recipeListing) r
 // recipeEntries adds to a recipe, through add, what output, go list's JSON of pkg (a test binary's when test), names of
 // the tree: each package's directory, its files, and its module's go.mod and go.sum, build_cache's every non-test file
 // when whole. It's the reason the listing can't be read, or "".
-func recipeEntries(root, packagePath string, test, whole bool, output []byte, add func(kind, name string)) string {
+func recipeEntries(
+	root, packagePath string,
+	test, whole bool,
+	output []byte,
+	add func(kind, name string),
+	found func(module module_graph.Module, goMod string),
+) string {
 	decoder := json.NewDecoder(strings.NewReader(string(output)))
 	for {
 		var listed struct {
-			ImportPath                                                       string
-			Directory                                                        string `json:"Dir"`
-			Standard                                                         bool
-			Module                                                           *struct{ GoMod string }
+			ImportPath string
+			Directory  string `json:"Dir"`
+			Standard   bool
+			Module     *struct {
+				module_graph.Module
+				GoMod string
+			}
 			GoFiles, CgoFiles, CFiles, HFiles, SFiles, SysoFiles, EmbedFiles []string
 			IgnoredGoFiles, TestGoFiles, XTestGoFiles, EmbedPatterns         []string
 			// go list spells these keys with their initialisms in capitals.
@@ -1355,6 +1393,9 @@ func recipeEntries(root, packagePath string, test, whole bool, output []byte, ad
 			break
 		} else if decodeError != nil {
 			return "go list: " + decodeError.Error()
+		}
+		if listed.Module != nil {
+			found(listed.Module.Module, listed.Module.GoMod)
 		}
 		if listed.Standard || !inside(root, listed.Directory) {
 			continue
@@ -1420,11 +1461,6 @@ func recipeEntries(root, packagePath string, test, whole bool, output []byte, ad
 					name = filepath.Join(listed.Directory, name)
 				}
 				add("content", name)
-			}
-		}
-		if listed.Module != nil && inside(root, listed.Module.GoMod) {
-			for _, name := range existing(filepath.Dir(listed.Module.GoMod), "go.mod", "go.sum") {
-				add("content", filepath.Join(filepath.Dir(listed.Module.GoMod), name))
 			}
 		}
 	}

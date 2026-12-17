@@ -1,8 +1,11 @@
 package build_cache
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -11,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/go/compiler/build_cache/module_graph"
+	"github.com/system-inc/adamic/go/compiler/toolchain"
 )
 
 // Stage 0's key holds the modules its build reaches and no other (#xywf356, plan 5.3): keyed on a copy of what the
@@ -310,4 +314,101 @@ func TestARequestThatFallsBackKeysGoModAndGoSumWhole(test *testing.T) {
 			modfile.Modules,
 		)
 	}
+}
+
+// A recipe keys the modules its binary's packages reach by their entries, never their go.mod and go.sum (#xywf356,
+// plan 5.4): a module's binary linking a package of a module it replaces with a directory has no content entry for
+// either go.mod or go.sum, and one module entry for the replaced module beside its graph's, each valued on the tree.
+// Mutant: the module go.mod files added back as content.
+// Not parallel: go list runs in the module, and test.Setenv takes the trace and read modes away.
+func TestARecipeKeysItsModulesByTheirEntries(test *testing.T) {
+	root, resolveSymlinksError := filepath.EvalSymlinks(test.TempDir())
+	if resolveSymlinksError != nil {
+		test.Fatal(resolveSymlinksError)
+	}
+	for name, content := range map[string]string{
+		"go.mod": "module example.com/recipe\n\ngo 1.22\n\nrequire example.com/lib v0.0.0\n\n" +
+			"replace example.com/lib => ./lib\n",
+		"go.sum":        "",
+		"lib/go.mod":    "module example.com/lib\n\ngo 1.22\n",
+		"lib/lib.go":    "package lib\n\nfunc L() int { return 1 }\n",
+		"cmd/b/main.go": "package main\n\nimport \"example.com/lib\"\n\nfunc main() { _ = lib.L() }\n",
+	} {
+		write(test, root, name, content)
+	}
+	gitIn(test, root, "init", "-q")
+	gitIn(test, root, "add", ".")
+	gitIn(test, root, "commit", "-q", "-m", "module")
+	forgetTracked()
+	test.Setenv("GOWORK", "off")
+	test.Setenv("ADAMIC_BUILD_TRACE", "")
+	test.Setenv("ADAMIC_BUILD_CACHE", "")
+	binary := recipeOf(root, journalEntry{Package: "example.com/recipe/cmd/b"})
+	if binary.reason != "" {
+		test.Fatal(binary.reason)
+	}
+	var modules []readEntry
+	for _, entry := range binary.entries {
+		switch {
+		case entry.Kind == moduleEntryKind || entry.Kind == moduleGraphEntryKind:
+			modules = append(modules, entry)
+			value, treeEntryValueError := treeEntryValue(root, "", entry)
+			if treeEntryValueError != nil || value == "" || strings.HasPrefix(value, "unreadable") {
+				test.Errorf("%s %s values %q, %v on the tree", entry.Kind, entry.Path, value, treeEntryValueError)
+			}
+		case filepath.Base(entry.Path) == "go.mod" || filepath.Base(entry.Path) == "go.sum":
+			test.Errorf("the recipe keys %s %s, not the modules' entries", entry.Kind, entry.Path)
+		}
+	}
+	want := []readEntry{
+		{Kind: moduleEntryKind, Path: "module . example.com/lib"},
+		{Kind: moduleGraphEntryKind, Path: "module ."},
+	}
+	slices.SortFunc(modules, func(left, right readEntry) int { return strings.Compare(left.Kind, right.Kind) })
+	if !slices.Equal(modules, want) {
+		test.Fatalf("the recipe's module entries are %+v, want %+v", modules, want)
+	}
+}
+
+// Every module the workspace's packages and their tests reach is selected at the highest version the tree's go.mod
+// files require, replaced as the tree states, with the workspace's members its main modules (#xywf356, plan 3.1): a
+// key valued on a later tree can't ask go what it selects, so a tree whose go.mod files stop pinning a selection (a
+// module raised by a go.mod outside the tree) is held here, by go itself, over everything the workspace builds. Its
+// unit keys the go.mod and sum files whole, so it runs again at every edit of one.
+// Reads: */go.mod
+// Reads: */go.sum
+// Reads: go.work.sum
+// Reads paths: go/internal/host_configuration/configurations.json
+// Reads paths: go/tests/oracle/testdata/backend_divergences.json
+func TestEveryModuleTheWorkspaceSelectsIsOneItsGoModsRequire(test *testing.T) {
+	test.Parallel()
+	root := repositoryRootForTest(test)
+	output, outputError := toolchain.CommandIn(root, "go", "list", "-deps", "-test", "-json", "all").Output()
+	if outputError != nil {
+		test.Fatalf("go list -deps -test all: %v", outputError)
+	}
+	var closure []module_graph.Module
+	decoder := json.NewDecoder(bytes.NewReader(output))
+	for {
+		var listed struct{ Module *module_graph.Module }
+		if decodeError := decoder.Decode(&listed); decodeError == io.EOF {
+			break
+		} else if decodeError != nil {
+			test.Fatal(decodeError)
+		}
+		if listed.Module == nil {
+			continue
+		}
+		if !slices.ContainsFunc(
+			closure,
+			func(each module_graph.Module) bool { return each.Path == listed.Module.Path },
+		) {
+			closure = append(closure, *listed.Module)
+		}
+	}
+	entries, valueError := module_graph.Value(treeFiles(root), true, "", closure)
+	if valueError != nil {
+		test.Fatalf("the workspace's %d modules: %v", len(closure), valueError)
+	}
+	test.Logf("%d modules, %d of them keyed by their entries", len(closure), len(entries.Modules))
 }

@@ -204,6 +204,20 @@ func TestTheModuleGraphIsTheMembersAndTheDirectoriesTheirReplacesName(test *test
 			if graph.name != testCase.name {
 				test.Errorf("the graph is named %q, want %q", graph.name, testCase.name)
 			}
+			// GraphValue and ModuleValue give the values Value's entries hold.
+			graphValue, graphValueError := GraphValue(treeReader(moduleGraphTree), testCase.work, testCase.module)
+			if graphValueError != nil || graphValue != graph.graphValue() {
+				test.Errorf("GraphValue is %q (%v), want %q", graphValue, graphValueError, graph.graphValue())
+			}
+			systemValue, moduleValueError := ModuleValue(
+				treeReader(moduleGraphTree),
+				testCase.work,
+				testCase.module,
+				"golang.org/x/sys",
+			)
+			if moduleValueError != nil || systemValue != testCase.systemValue {
+				test.Errorf("ModuleValue is %q (%v), want %q", systemValue, moduleValueError, testCase.systemValue)
+			}
 			files, filesError := Files(treeReader(moduleGraphTree), testCase.work, testCase.module)
 			if want := slices.Sorted(slices.Values(slices.Concat(testCase.files, testCase.sums))); filesError != nil ||
 				!slices.Equal(files, want) {
