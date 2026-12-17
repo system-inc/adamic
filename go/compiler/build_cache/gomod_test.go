@@ -104,7 +104,43 @@ func TestGoModReplacementsAreGosForEveryShapeOfReplace(test *testing.T) {
 			directory := test.TempDir()
 			// Reads: go.mod
 			write(test, directory, "go.mod", testCase.content)
-			want := goModEditReplacements(test, filepath.Join(directory, "go.mod"))
+			want := goEditReplacements(test, "mod", filepath.Join(directory, "go.mod"))
+			got, goModReplacementsError := goModReplacements([]byte(testCase.content))
+			if goModReplacementsError != nil {
+				test.Fatalf("goModReplacements: %v\n%s", goModReplacementsError, testCase.content)
+			}
+			if !slices.Equal(got, want) {
+				test.Fatalf("goModReplacements says %q, go says %q, of\n%s", got, want, testCase.content)
+			}
+		})
+	}
+}
+
+// go.work's local replacements are read by goModReplacements too, as localReplacements reads them, and are go's own:
+// go work edit -json is the oracle, as go mod edit -json is the go.mod's above, for go.work's shapes of replace. Its
+// parser is go.mod's, so the shapes are fewer: one line, a block, a versioned one left out, a quoted path, comments,
+// and a module replaced twice, where go keeps the later. Mutant: every replacement of a module kept, red on "the same
+// module replaced twice".
+func TestGoWorkReplacementsAreGos(test *testing.T) {
+	test.Parallel()
+	const goWorkHead = "go 1.25\n\nuse .\n"
+	for _, testCase := range []struct{ name, content string }{
+		{"no replace at all", goWorkHead},
+		{"one line", goWorkHead + "\nreplace example.com/a => ../a\n"},
+		{"a block of several", goWorkHead + "\nreplace (\n\texample.com/a => ../a\n\texample.com/b => ./b\n)\n"},
+		{"versioned replacements left out", goWorkHead +
+			"\nreplace example.com/a => example.com/fork v1.2.3\nreplace example.com/b v1.0.0 => ./b\n"},
+		{"a quoted path with a space", goWorkHead + "\nreplace \"example.com/a\" => \"../a b\"\n"},
+		{"comments everywhere", goWorkHead +
+			"\n// replace example.com/decoy => ../decoy\nreplace ( // a block\n\texample.com/a => ../a // trailing\n)\n"},
+		{"the same module replaced twice", goWorkHead +
+			"\nreplace example.com/m => ../m1\nreplace example.com/b => ../b\nreplace example.com/m => ../m2\n"},
+	} {
+		test.Run(testCase.name, func(test *testing.T) {
+			test.Parallel()
+			directory := test.TempDir()
+			write(test, directory, "go.work", testCase.content)
+			want := goEditReplacements(test, "work", filepath.Join(directory, "go.work"))
 			got, goModReplacementsError := goModReplacements([]byte(testCase.content))
 			if goModReplacementsError != nil {
 				test.Fatalf("goModReplacements: %v\n%s", goModReplacementsError, testCase.content)
@@ -160,7 +196,7 @@ func TestGoModReplacementsAreGosForEveryTrackedGoMod(test *testing.T) {
 			if readError != nil {
 				test.Fatal(readError)
 			}
-			want := goModEditReplacements(test, name)
+			want := goEditReplacements(test, "mod", name)
 			got, goModReplacementsError := goModReplacements(content)
 			if goModReplacementsError != nil {
 				test.Fatalf("goModReplacements: %v", goModReplacementsError)
@@ -173,8 +209,6 @@ func TestGoModReplacementsAreGosForEveryTrackedGoMod(test *testing.T) {
 	test.Logf("%d go.mod files", len(found))
 }
 
-// goModEditReplacements is go's answer for the go.mod at name: each replacement's New path that names no version, in
-// the order go mod edit -json lists them. A file go refuses fails the test, since no go.mod holds it.
 // The tree's go.work.sum holds every checksum the workspace needs, so go never writes one beside the go.work: a
 // product's key runs go list in the tree's root workspace (goRequest.keyInputs), and a unit's source is shared by every
 // later unit of its tree on the box, so a sum go wrote there was one unit's write reaching the next (#2t2zgkf). It's
@@ -268,15 +302,18 @@ func TestTheWorkspaceSumsAreWholeSoGoWritesNoneBesideTheWork(test *testing.T) {
 	}
 }
 
-func goModEditReplacements(test *testing.T, name string) []string {
+// goEditReplacements is go's answer for the go.mod or go.work at name, as go <file> edit -json reads it (file is mod or
+// work): each replacement's New path that names no version, in the order go lists them. A file go refuses fails the
+// test, since no tree holds it.
+func goEditReplacements(test *testing.T, file, name string) []string {
 	test.Helper()
-	output, outputError := toolchain.CommandIn(filepath.Dir(name), "go", "mod", "edit", "-json", name).Output()
+	output, outputError := toolchain.CommandIn(filepath.Dir(name), "go", file, "edit", "-json", name).Output()
 	if outputError != nil {
 		var exit *exec.ExitError
 		if errors.As(outputError, &exit) {
-			test.Fatalf("go mod edit -json refuses the go.mod: %v\n%s", outputError, exit.Stderr)
+			test.Fatalf("go %s edit -json refuses the file: %v\n%s", file, outputError, exit.Stderr)
 		}
-		test.Fatalf("go mod edit -json: %v", outputError)
+		test.Fatalf("go %s edit -json: %v", file, outputError)
 	}
 	var file struct {
 		Replace []struct {
@@ -284,7 +321,7 @@ func goModEditReplacements(test *testing.T, name string) []string {
 		}
 	}
 	if decodeError := json.Unmarshal(output, &file); decodeError != nil {
-		test.Fatalf("go mod edit -json: %v\n%s", decodeError, output)
+		test.Fatalf("go %s edit -json: %v\n%s", file, decodeError, output)
 	}
 	var paths []string
 	for _, replacement := range file.Replace {
