@@ -121,8 +121,8 @@ func TestGoModReplacementsAreGosForEveryShapeOfReplace(test *testing.T) {
 // go.work's local replacements are read by module_graph.FileReplacements too, as localReplacements reads them, and are
 // go's own: go work edit -json is the oracle, as go mod edit -json is the go.mod's above, for go.work's shapes of
 // replace. Its parser is go.mod's, so the shapes are fewer: one line, a block, a versioned one left out, a quoted path,
-// comments, and a module replaced twice, where go keeps the later. Mutant: every replacement of a module kept, red on "the same
-// module replaced twice".
+// comments, and a module replaced twice, where go keeps the later. Mutant: every replacement of a module kept, red on
+// "the same module replaced twice".
 func TestGoWorkReplacementsAreGos(test *testing.T) {
 	test.Parallel()
 	const goWorkHead = "go 1.25\n\nuse .\n"
