@@ -70,8 +70,8 @@ func moduleGraphValues(test *testing.T, edits ...moduleGraphEdit) map[string]str
 	return values
 }
 
-// moved is the entries, by module path or "graph", whose values differ between before and after, sorted.
-func moved(before, after map[string]string) []string {
+// movedEntries is the entries, by module path or "graph", whose values differ between before and after, sorted.
+func movedEntries(before, after map[string]string) []string {
 	var differ []string
 	for name, value := range before {
 		if after[name] != value {
@@ -213,7 +213,7 @@ func TestAModuleOutsideTheClosureMovesNoEntry(test *testing.T) {
 	} {
 		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
-			if differ := moved(before, moduleGraphValues(test, testCase.edits...)); len(differ) > 0 {
+			if differ := movedEntries(before, moduleGraphValues(test, testCase.edits...)); len(differ) > 0 {
 				test.Fatalf("the edit moved %q, which it doesn't reach", differ)
 			}
 		})
@@ -307,7 +307,7 @@ func TestAClosureModulesLineMovesItsEntryAlone(test *testing.T) {
 	} {
 		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
-			differ := moved(before, moduleGraphValues(test, testCase.edit))
+			differ := movedEntries(before, moduleGraphValues(test, testCase.edit))
 			if want := []string{testCase.moved}; !slices.Equal(differ, want) {
 				test.Fatalf("the edit moved %q, want %q alone", differ, want)
 			}
@@ -338,7 +338,7 @@ func TestAGoToolchainOrGodebugLineMovesTheGraphEntry(test *testing.T) {
 	} {
 		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
-			differ := moved(before, moduleGraphValues(test, testCase.edit))
+			differ := movedEntries(before, moduleGraphValues(test, testCase.edit))
 			if want := []string{"graph"}; !slices.Equal(differ, want) {
 				test.Fatalf("the edit moved %q, want the graph's entry alone", differ)
 			}

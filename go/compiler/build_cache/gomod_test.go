@@ -302,18 +302,18 @@ func TestTheWorkspaceSumsAreWholeSoGoWritesNoneBesideTheWork(test *testing.T) {
 	}
 }
 
-// goEditReplacements is go's answer for the go.mod or go.work at name, as go <file> edit -json reads it (file is mod or
+// goEditReplacements is go's answer for the go.mod or go.work at name, as go <kind> edit -json reads it (kind is mod or
 // work): each replacement's New path that names no version, in the order go lists them. A file go refuses fails the
 // test, since no tree holds it.
-func goEditReplacements(test *testing.T, file, name string) []string {
+func goEditReplacements(test *testing.T, kind, name string) []string {
 	test.Helper()
-	output, outputError := toolchain.CommandIn(filepath.Dir(name), "go", file, "edit", "-json", name).Output()
+	output, outputError := toolchain.CommandIn(filepath.Dir(name), "go", kind, "edit", "-json", name).Output()
 	if outputError != nil {
 		var exit *exec.ExitError
 		if errors.As(outputError, &exit) {
-			test.Fatalf("go %s edit -json refuses the file: %v\n%s", file, outputError, exit.Stderr)
+			test.Fatalf("go %s edit -json refuses the file: %v\n%s", kind, outputError, exit.Stderr)
 		}
-		test.Fatalf("go %s edit -json: %v", file, outputError)
+		test.Fatalf("go %s edit -json: %v", kind, outputError)
 	}
 	var file struct {
 		Replace []struct {
@@ -321,7 +321,7 @@ func goEditReplacements(test *testing.T, file, name string) []string {
 		}
 	}
 	if decodeError := json.Unmarshal(output, &file); decodeError != nil {
-		test.Fatalf("go %s edit -json: %v\n%s", file, decodeError, output)
+		test.Fatalf("go %s edit -json: %v\n%s", kind, decodeError, output)
 	}
 	var paths []string
 	for _, replacement := range file.Replace {
