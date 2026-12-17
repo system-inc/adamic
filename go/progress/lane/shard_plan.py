@@ -33,7 +33,8 @@ RUNTIME = ['run.py', '../oracle/run.py', '../oracle/profile-tasks.cjs', 'artifac
            'prepare_shards.py', 'check.py', 'checkout.py',
            'normalize-api.cjs', 'expected.json',
            'sanctioned-api.json', '../oracle/run-prepared.mjs', '../oracle/run-tasks.cjs', '../oracle/observe-tests.cjs',
-           '../oracle/observe-errors.cjs', '../oracle/failure_details.py']
+           '../oracle/observe-errors.cjs', '../oracle/failure_details.py', 'test-budgets.json',
+           '../oracle/test-budgets.cjs']
 # What the lane runs from stage3, which stays with the adaptations, named from the checkout.
 STAGE_RUNTIME = ['adamic/language/adapt/99-method-parameter-adaptations/signatures.cjs']
 

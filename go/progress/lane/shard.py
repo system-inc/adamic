@@ -313,8 +313,11 @@ def run_unit(name, results, plan=None, mutant_case=None, mutant_content=None, mu
         oracle.mkdir()
         observations = oracle / 'mocha-errors'
         observations.mkdir()
-        env = dict(os.environ, NODE_DISABLE_COMPILE_CACHE='1', STAGE3_ERROR_DIR=str(observations))
-        env['NODE_OPTIONS'] = env.get('NODE_OPTIONS', '') + ' --require=' + str(LANE.parent / 'oracle/observe-errors.cjs')
+        env = dict(os.environ, NODE_DISABLE_COMPILE_CACHE='1', STAGE3_ERROR_DIR=str(observations),
+                   STAGE3_TEST_BUDGETS=str(LANE / 'test-budgets.json'))
+        # test-budgets.cjs gives each test test-budgets.json names its own timeout, the same on every tree.
+        env['NODE_OPTIONS'] = (env.get('NODE_OPTIONS', '') + ' --require=' + str(LANE.parent / 'oracle/observe-errors.cjs')
+                               + ' --require=' + str(LANE.parent / 'oracle/test-budgets.cjs'))
         if 'grep' in unit:
             env['STAGE3_TEST_EVENTS'] = str(oracle / 'events.jsonl')
             env['NODE_OPTIONS'] += ' --require=' + str(LANE.parent / 'oracle/observe-tests.cjs')

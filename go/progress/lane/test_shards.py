@@ -255,6 +255,7 @@ class ShardTests(unittest.TestCase):
         clock = [100.0]
 
         def execute(command, tree, log, env, seconds, budget, quiet):
+            self.environment = env
             self.assertEqual(seconds, None if limit is None else limit - 0.5)
             self.assertEqual((budget, quiet), (shard.CPU_FLOOR_SECONDS, shard.QUIET_SECONDS))
             clock[0] = 131.0
@@ -296,6 +297,67 @@ class ShardTests(unittest.TestCase):
                 self.assertEqual(report['status'], 'pass')
                 self.assertEqual(report['counts'], {'pass': 1, 'fail': 0, 'skip': 0})
                 self.assertEqual(report['seconds'], 31.0)
+
+    def test_every_unit_runs_with_the_lanes_test_budgets(self):
+        # Every unit's mocha, a file shard's or a grep-selected case's, requires test-budgets.cjs with the lane's
+        # test-budgets.json beside observe-errors.cjs, so a test it names keeps its budget on whichever tree the unit
+        # runs. Mutant: the require dropped from shard.py.
+        for grep in (False, True):
+            with self.subTest(grep=grep), tempfile.TemporaryDirectory() as scratch:
+                result, report = self.run_observed_unit(Path(scratch), 0, grep)
+                self.assertEqual(result, 0, report['errors'])
+                self.assertEqual(self.environment['STAGE3_TEST_BUDGETS'], str(shard_plan.LANE / 'test-budgets.json'))
+                self.assertIn(' --require=' + str(shard_plan.LANE.parent / 'oracle/test-budgets.cjs'),
+                              self.environment['NODE_OPTIONS'])
+
+    def test_test_budgets_bound_the_one_top_level_watch_test(self):
+        # test-budgets.json names one test, the top-level publicAPI watch test that upstream's worker leaves at mocha's
+        # 2000 ms, with a budget that bounds it, more than 2000 ms and less than a minute, and its cause and proof.
+        budgets = json.loads((shard_plan.LANE / 'test-budgets.json').read_text())['budgets']
+        self.assertEqual([budget['title'] for budget in budgets],
+                         ['unittests:: tsbuildWatch:: watchMode:: publicAPI:: Public API with custom transformers'])
+        for budget in budgets:
+            self.assertGreater(budget['timeout_ms'], 2000)
+            self.assertLess(budget['timeout_ms'], 60000)
+            self.assertIn('2000', budget['cause'])
+            self.assertTrue(budget['proof'])
+
+    def test_budget_hook_gives_only_a_named_test_its_timeout(self):
+        # test-budgets.cjs sets the timeout of a test its file names, by full title, before the test runs, and leaves
+        # every other test's, and a hook's of the same title, as upstream gave them, its run's arguments and result
+        # passed through. Mutant: the timeout never set, or set on every runnable.
+        script = r"""
+const assert = require('node:assert');
+const Module = require('node:module');
+const calls = [];
+function Runnable(type, title) { this.type = type; this.title = title; this.ms = 2000; }
+Runnable.prototype.run = function(...args) { calls.push([this.ms, ...args]); return 456; };
+Runnable.prototype.titlePath = function() { return ['', this.title]; };
+Runnable.prototype.timeout = function(ms) { if(ms === undefined) return this.ms; this.ms = ms; return this; };
+const load = Module._load;
+Module._load = function(name, ...args) {
+    return name === 'mocha' ? {Runnable} : Reflect.apply(load, this, [name, ...args]);
+};
+process.argv[1] = 'run.js';
+process.env.STAGE3_TEST_BUDGETS = process.argv[3];
+require(process.argv[2]);
+const callback = () => {};
+const named = new Runnable('test', 'the budgeted test');
+assert.equal(named.run(callback, 'tail'), 456);
+assert.deepEqual(calls.at(-1), [7000, callback, 'tail']);
+for (const other of [new Runnable('test', 'another test'), new Runnable('hook', 'the budgeted test')]) {
+    assert.equal(other.run(callback), 456);
+    assert.deepEqual(calls.at(-1), [2000, callback]);
+}
+"""
+        with tempfile.TemporaryDirectory() as scratch:
+            budgets = Path(scratch) / 'test-budgets.json'
+            budgets.write_text(json.dumps(dict(budgets=[dict(title='the budgeted test', timeout_ms=7000)])))
+            # node -e starts argv at index 1; seed its entry point in the script itself.
+            command = ['node', '-e', script, 'run.js', str(shard_plan.LANE.parent / 'oracle/test-budgets.cjs'),
+                       str(budgets)]
+            result = subprocess.run(command, capture_output=True, text=True, cwd=scratch)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_failed_case_reports_its_error_text_bounded(self):
         # A case that fails leaves its title and the top of its error in the report's failure_text, beside the errors
