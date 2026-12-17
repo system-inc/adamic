@@ -442,10 +442,10 @@ func TestValueRefusesAGraphItCantValueWhole(test *testing.T) {
 		{
 			name: "a use naming an absolute path",
 			edits: []moduleGraphEdit{
-				{"go.work", "\t./libraries/cohere/modules/ssa\n", "\t./libraries/cohere/modules/ssa\n\t/outside/member\n"},
-				{"/outside/member/go.mod", "", outsider},
+				{"go.work", "\t./libraries/cohere/modules/ssa\n", "\t./libraries/cohere/modules/ssa\n\t/outside\n"},
+				{"/outside/go.mod", "", outsider},
 			},
-			want: "the module graph reads /outside/member, outside the tree",
+			want: "the module graph reads /outside, outside the tree",
 		},
 		{
 			name: "a use naming a directory above the tree",
@@ -548,7 +548,11 @@ func TestValuePassesWhatTheGraphsGoModsSelect(test *testing.T) {
 		test.Fatal(valueError)
 	}
 	if len(entries.Modules) != 4 {
-		test.Fatalf("Value gives %d module entries, want the closure's 4 non-main ones: %+v", len(entries.Modules), entries)
+		test.Fatalf(
+			"Value gives %d module entries, want the closure's 4 non-main ones: %+v",
+			len(entries.Modules),
+			entries,
+		)
 	}
 }
 

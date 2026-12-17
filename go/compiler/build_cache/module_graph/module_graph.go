@@ -198,7 +198,8 @@ func readGraph(read Reader, work bool, module string) (moduleGraph, error) {
 	if replacedDirectoriesError != nil {
 		return moduleGraph{}, replacedDirectoriesError
 	}
-	var directories, sumNames []string
+	var directories []string
+	var sumNames []string
 	// The members come first, so each is read as one, whatever replaces it too.
 	for index, directory := range append(members, replaced...) {
 		if path.IsAbs(directory) || directory == ".." || strings.HasPrefix(directory, "../") {
