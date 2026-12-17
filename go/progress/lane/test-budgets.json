@@ -1,0 +1,15 @@
+{
+  "about": "Upstream tests the lane gives a mocha timeout of their own, by full title, through go/progress/oracle/test-budgets.cjs, which shard.py requires into every unit's mocha, stock tree or adapted. Each is a bound, never a removal: a test past its budget still fails as a timeout. Never an edit to TypeScript's test source or its adapted copy.",
+  "budgets": [
+    {
+      "title": "unittests:: tsbuildWatch:: watchMode:: publicAPI:: Public API with custom transformers",
+      "timeout_ms": 10000,
+      "cause": "A test declared at the top level of src/testRunner/unittests/tsbuildWatch/publicApi.ts, outside any describe. Upstream's worker (src/testRunner/parallel/worker.ts, runUnitTest) adds such a test to a fresh Suite, which hands it mocha's default 2000 ms, before that suite takes the config's timeout from its parent, so the test keeps 2000 ms. The test is synchronous and passes in well under a second alone, and on a saturated box it ran past 2000 ms and failed with mocha's `Timeout of 2000ms exceeded`, on stock TypeScript 6.0.3 as on the adapted tree.",
+      "proof": [
+        "J-d1v2rf6 and J-dcpzd7t: whole-suite runs red on stage3-lane-file-099 with this title alone failing, 306 of 307 passing",
+        "J-7qcpsw3: shard 099 run 50 times a tree, 64 shards at once on 56 CPUs, then again beside 2 busy loops a CPU: 0 of 100 failures a tree",
+        "J-74ba5wb: shard 099 run 200 times a tree, 100 to 112 shards at once beside 3 to 4 busy loops a CPU: stock failed it 2 of 200 and adapted 2 of 200, every failure `Timeout of 2000ms exceeded`"
+      ]
+    }
+  ]
+}
