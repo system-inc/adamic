@@ -2,6 +2,7 @@ package build_cache
 
 import (
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -113,6 +114,26 @@ func TestStageZerosKeyMovesWithTheModulesItReachesAlone(test *testing.T) {
 			test.Fatal(writeError)
 		}
 	}
+	// moved names the module entries whose values differ between the tree and planted, for a failure to say.
+	moved := func(planted string, modules ModuleInputs) string {
+		test.Helper()
+		before, beforeError := moduleEntries(root, *inputs.Modules)
+		after, afterError := moduleEntries(planted, modules)
+		if beforeError != nil || afterError != nil {
+			return fmt.Sprintf("the entries: %v, %v", beforeError, afterError)
+		}
+		differ := []string{}
+		for index, entry := range append([]module_graph.Entry{before.Graph}, before.Modules...) {
+			other := after.Graph
+			if index > 0 && index <= len(after.Modules) {
+				other = after.Modules[index-1]
+			}
+			if entry != other {
+				differ = append(differ, entry.Name)
+			}
+		}
+		return fmt.Sprintf("%d module entries, %q of them moved", len(before.Modules)+1, differ)
+	}
 	onTree := key(test, root, inputs)
 	if again := key(test, copied(nil), inputs); again != onTree {
 		test.Fatalf("stage 0 keys %s on a copy of what its key reads, %s on the tree", again, onTree)
@@ -131,11 +152,15 @@ func TestStageZerosKeyMovesWithTheModulesItReachesAlone(test *testing.T) {
 		)
 	}
 	system := "golang.org/x/sys "
-	checksum := key(test, copied(func(planted string) {
+	checksumTree := copied(func(planted string) {
 		replaced(planted, "libraries/cohere/go.sum", system+"v0.50.0 h1:", system+"v0.50.0 h1:planted")
-	}), inputs)
-	if checksum == onTree {
-		test.Errorf("golang.org/x/sys's checksum planted otherwise left stage 0's key at %s", onTree)
+	})
+	if checksum := key(test, checksumTree, inputs); checksum == onTree {
+		test.Errorf(
+			"golang.org/x/sys's checksum planted otherwise left stage 0's key at %s: %s",
+			onTree,
+			moved(checksumTree, *inputs.Modules),
+		)
 	}
 	raised := inputs
 	raisedModules := *inputs.Modules
@@ -146,13 +171,17 @@ func TestStageZerosKeyMovesWithTheModulesItReachesAlone(test *testing.T) {
 		}
 	}
 	raised.Modules = &raisedModules
-	requirement := key(test, copied(func(planted string) {
+	requirementTree := copied(func(planted string) {
 		for _, name := range []string{"libraries/cohere/go.mod", "libraries/cohere/libraries/typescript_go/tsc/go.mod"} {
 			replaced(planted, name, system+"v0.50.0", system+"v0.51.0")
 		}
-	}), raised)
-	if requirement == onTree {
-		test.Errorf("golang.org/x/sys's requirement raised left stage 0's key at %s", onTree)
+	})
+	if requirement := key(test, requirementTree, raised); requirement == onTree {
+		test.Errorf(
+			"golang.org/x/sys's requirement raised left stage 0's key at %s: %s",
+			onTree,
+			moved(requirementTree, raisedModules),
+		)
 	}
 }
 
