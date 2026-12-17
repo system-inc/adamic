@@ -196,7 +196,7 @@ func bridgeDependencies(test testing.TB, repository string) bridgeSources {
 			reached = append(reached, *dependency.Module)
 		}
 	}
-	modules, _, listedModulesError := build_cache.ListedModules(repository, reached)
+	modules, listedModulesError := build_cache.ListedModules("bridge-test sources", repository, reached)
 	if listedModulesError != nil {
 		test.Fatalf("product dependencies' modules: %v", listedModulesError)
 	}

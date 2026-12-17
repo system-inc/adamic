@@ -229,16 +229,17 @@ func moduleOutsideClosure(goModules, read string, closure []module_graph.Module)
 // ListedModules are the modules a product's own go list names (closure, each package's Module, repeats and main ones
 // included), for a product that lists its build's packages itself rather than through a go request
 // (go/internal/lowered's closure, the bridge's sources): keyed as keyInputs keys a go request's (goModuleKeying), for a
-// go list run at root under environment added to toolchain's. Nil, with the reason, is the fallback: the product keys
-// the go.mod and go.sum of each module its listing names whole, as before (#xywf356).
-func ListedModules(root string, closure []module_graph.Module, environment ...string) (*ModuleInputs, string, error) {
+// go list run at root under environment added to toolchain's. Nil is the fallback: the product keys the go.mod and
+// go.sum of each module its listing names whole, as before (#xywf356), and the build log says so once for name, the
+// product or products the listing keys, with the reason, as it does for a go request.
+func ListedModules(name, root string, closure []module_graph.Module, environment ...string) (*ModuleInputs, error) {
 	_, values, goSettingsError := goSettings(
 		root,
 		toolchain.Environment(environment...),
 		[]string{"GOWORK", "GOFLAGS"},
 	)
 	if goSettingsError != nil {
-		return nil, "", goSettingsError
+		return nil, goSettingsError
 	}
 	var listed []module_graph.Module
 	for _, each := range closure {
@@ -247,5 +248,8 @@ func ListedModules(root string, closure []module_graph.Module, environment ...st
 		}
 	}
 	modules, whole := goModuleKeying(root, ".", nil, values, listed)
-	return modules, whole, nil
+	if modules == nil {
+		sayKeyedWhole(name, whole)
+	}
+	return modules, nil
 }

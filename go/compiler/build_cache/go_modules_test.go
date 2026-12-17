@@ -316,6 +316,47 @@ func TestARequestThatFallsBackKeysGoModAndGoSumWhole(test *testing.T) {
 	}
 }
 
+// A product's own listing that falls back says so in the build log, once, by the product's name and with the reason,
+// as a go request's does, and one that keys its modules by their entries says nothing: ListedModules under -mod=mod is
+// nil and noted, and under the module's own settings isn't. Mutant: ListedModules' note dropped.
+// Not parallel: points repositoryRoot at a module of its own (inRepository) and sets `GOWORK`, `GOFLAGS` and
+// `ADAMIC_BUILD_LOG`.
+func TestAListingThatFallsBackSaysSoInTheBuildLog(test *testing.T) {
+	root := goModule(test, map[string]string{
+		"go.mod":      "module github.com/system-inc/adamic\n\ngo 1.21\n",
+		"go.sum":      "",
+		"app/main.go": "package main\n\nfunc main() {}\n",
+	})
+	log := filepath.Join(test.TempDir(), "build.log")
+	test.Setenv("ADAMIC_BUILD_LOG", log)
+	const fallback = "-mod=mod lets go change the requirements it builds with"
+	// keyedWhole says a reason once a process, so this test's name leaves it as it found it.
+	test.Cleanup(func() { keyedWhole.Delete("listed fallback probe\x00" + fallback) })
+	closure := []module_graph.Module{{Path: "github.com/system-inc/adamic", Main: true}}
+	for range 2 {
+		modules, listedModulesError := ListedModules("listed fallback probe", root, closure, "GOFLAGS=-mod=mod")
+		if listedModulesError != nil || modules != nil {
+			test.Fatalf(
+				"a -mod=mod listing keys modules %+v, %v, not go.mod and go.sum whole",
+				modules,
+				listedModulesError,
+			)
+		}
+	}
+	modules, listedModulesError := ListedModules("listed entries probe", root, closure)
+	if listedModulesError != nil || modules == nil {
+		test.Fatalf("a plain listing keys modules %+v, %v, not by their entries", modules, listedModulesError)
+	}
+	content, readError := os.ReadFile(log)
+	if readError != nil && !errors.Is(readError, fs.ErrNotExist) {
+		test.Fatal(readError)
+	}
+	want := "build listed_fallback_probe keys go.mod and go.sum whole: " + fallback + "\n"
+	if string(content) != want {
+		test.Fatalf("the build log reads %q, want %q", content, want)
+	}
+}
+
 // A recipe keys the modules its binary's packages reach by their entries, never their go.mod and go.sum (#xywf356,
 // plan 5.4): a module's binary linking a package of a module it replaces with a directory has no content entry for
 // either go.mod or go.sum, and one module entry for the replaced module beside its graph's, each valued on the tree.

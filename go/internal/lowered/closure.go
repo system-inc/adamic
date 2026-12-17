@@ -136,7 +136,7 @@ func closureOf(root string, packages []closurePackage) (closure, error) {
 			reached = append(reached, item.Module.Module)
 		}
 	}
-	modules, _, listedModulesError := build_cache.ListedModules(root, reached)
+	modules, listedModulesError := build_cache.ListedModules(productName, root, reached)
 	if listedModulesError != nil {
 		return closure{}, listedModulesError
 	}
