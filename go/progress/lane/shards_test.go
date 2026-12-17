@@ -158,16 +158,38 @@ func runManifestShard(test *testing.T, name string) {
 	command.Env = append(command.Env, "STAGE3_ADAPTED_TREE="+tree, "STAGE3_RESULTS="+results,
 		"STAGE3_SHARD_SECONDS="+limit)
 	stdout, stderr, captureError := child_guard.Capture(runContext, command)
-	if captureError != nil {
-		test.Fatalf("%s: %v\n%s%s", command, captureError, stdout, stderr)
-	}
 	data, readError := os.ReadFile(filepath.Join(results, name, "report.json"))
-	if readError != nil {
-		test.Fatal(readError)
+	outcomeError := shardOutcome(name, selected.Expect, captureError, stdout, stderr, data, readError)
+	if outcomeError != nil {
+		test.Fatalf("%s: %v", command, outcomeError)
 	}
-	if verdictError := shardVerdict(name, data, selected.Expect); verdictError != nil {
-		test.Fatal(verdictError)
+}
+
+// shardOutcome is nil when shard.py's run of name ended well and its report, data, holds the counts the manifest
+// expects, expect. shard.py exits 1 whenever its unit fails, so a run that ended in an error and left a report that
+// reads is said through the report's verdict (shardVerdict), a line for each error and each line of a failed test's
+// error text. Its stdout is no verdict: one JSON line holding the report's status, counts and errors but no failed
+// test's error text, which a steward report cuts at 400 characters, inside the errors (J-dcpzd7t). A run that left no
+// report, or one that doesn't read, says its stdout and stderr as they are.
+func shardOutcome(
+	name string,
+	expect counts,
+	captureError error,
+	stdout, stderr, data []byte,
+	readError error,
+) error {
+	if captureError == nil {
+		if readError != nil {
+			return readError
+		}
+		return shardVerdict(name, data, expect)
 	}
+	if readError == nil && json.Valid(data) {
+		if verdictError := shardVerdict(name, data, expect); verdictError != nil {
+			return fmt.Errorf("%w\n%w%s", captureError, verdictError, stderr)
+		}
+	}
+	return fmt.Errorf("%w\n%s%s", captureError, stdout, stderr)
 }
 
 // failureText is one failed test as shard.py's report carries it: its title and the top of its error, cut there.
@@ -176,9 +198,17 @@ type failureText struct {
 	Error string `json:"error"`
 }
 
+// verdictLineWidth is the most characters shardVerdict puts on a line, its indent left out. A steward report holds
+// each line of a failure to 400 characters, cutting the rest, and go test opens a failure's first line with its file
+// and line (`    shards_generated_test.go:554: `, 34 characters) and indents the others by 8, so a line of 320 and
+// the verdict's own indent of 4 always fit whole.
+const verdictLineWidth = 320
+
 // shardVerdict reads the report.json shard.py wrote for name, data, and is nil when the shard passed with the counts
-// the manifest expects, expect. Otherwise it's an error naming the shard, its status, counts and errors, then each
-// failed test's title and error text, so a red that never recurs still says why it failed.
+// the manifest expects, expect. Otherwise it's an error naming the shard, its status and counts, then each error on a
+// line of its own, then each failed test's title and its error text a line at a time, so a red that never recurs still
+// says why it failed. A line longer than verdictLineWidth goes on over the lines after it (foldedLines), so a steward
+// report, which cuts a line at 400 characters, keeps every word.
 func shardVerdict(name string, data []byte, expect counts) error {
 	var report struct {
 		Status      string        `json:"status"`
@@ -195,15 +225,37 @@ func shardVerdict(name string, data []byte, expect counts) error {
 	var verdict strings.Builder
 	fmt.Fprintf(
 		&verdict,
-		"%s: %s with %+v, where the manifest expects %+v: %v",
+		"%s: %s with %+v, where the manifest expects %+v",
 		name,
 		report.Status,
 		report.Counts,
 		expect,
-		report.Errors,
 	)
+	for _, reported := range report.Errors {
+		fmt.Fprintf(&verdict, "\n    %s", foldedLines(reported, "    "))
+	}
 	for _, failure := range report.FailureText {
-		fmt.Fprintf(&verdict, "\n\n%s:\n    %s", failure.Title, strings.ReplaceAll(failure.Error, "\n", "\n    "))
+		fmt.Fprintf(
+			&verdict,
+			"\n\n%s:\n    %s",
+			foldedLines(failure.Title, ""),
+			foldedLines(failure.Error, "    "),
+		)
 	}
 	return errors.New(verdict.String())
+}
+
+// foldedLines is text with each of its lines longer than verdictLineWidth characters folded onto the lines after it,
+// and every line after the first opened with indent.
+func foldedLines(text string, indent string) string {
+	var folded []string
+	for _, line := range strings.Split(text, "\n") {
+		characters := []rune(line)
+		for len(characters) > verdictLineWidth {
+			folded = append(folded, string(characters[:verdictLineWidth]))
+			characters = characters[verdictLineWidth:]
+		}
+		folded = append(folded, string(characters))
+	}
+	return strings.Join(folded, "\n"+indent)
 }
