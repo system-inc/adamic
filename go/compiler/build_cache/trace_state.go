@@ -819,7 +819,8 @@ func (state *traceState) measured(
 					refusal,
 				)] = append(refused[strings.TrimPrefix(found.kind, refusal)], found.detail)
 			case found.kind == "module" && narrowed:
-				if outside := moduleOutsideClosure(facts.goModules, found.detail, entry.Modules.Closure); outside != "" {
+				outside := moduleOutsideClosure(facts.goModules, found.detail, entry.Modules.Closure)
+				if outside != "" {
 					refused["a module outside its build's closure"] = append(
 						refused["a module outside its build's closure"],
 						outside,
