@@ -494,12 +494,15 @@ func TestGoTestKeysAModulesTestBinary(test *testing.T) {
 	for _, want := range []string{
 		module + "/greet/greet.go",
 		module + "/greet/greet_test.go",
-		module + "/go.mod",
 		"go/compiler/build_cache/testdata/module-side/side_test.go.txt",
 	} {
 		if !slices.Contains(inputs.Files, want) {
 			test.Fatalf("%s isn't in the key's files: %v", want, inputs.Files)
 		}
+	}
+	// Its modules are the module's own, by their entries (#xywf356): the graph of the module, under `GOWORK=off`.
+	if inputs.Modules == nil || inputs.Modules.Work || inputs.Modules.Module != module {
+		test.Fatalf("the test binary's modules are %+v, not the module's own graph", inputs.Modules)
 	}
 	if slices.Contains(inputs.Files, module+"/greet/adamic_side_test.go") {
 		test.Fatalf("the harness's virtual path, which isn't on disk, is keyed as a file: %v", inputs.Files)

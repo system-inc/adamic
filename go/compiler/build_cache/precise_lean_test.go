@@ -983,7 +983,7 @@ func TestALeanRecipeIsTheCodeThatMakesTheBuild(test *testing.T) {
 		"content go/compiler/toolchain/",
 		"content go/compiler/native/runtime_products/runtimeproducts.go",
 		"package listing go/compiler/native/runtime_products",
-		"content go.mod",
+		"module graph work",
 		"content go/compiler/native_runtime/library.go",
 		"content go/compiler/compiler_job_server/",
 	} {

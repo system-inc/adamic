@@ -910,8 +910,9 @@ func TestAnUntracedMachineBuildsOnlyForItself(test *testing.T) {
 }
 
 // The recipe is the binary's linked packages: this test binary's own package by its files, test files included, and
-// listing, a dependency by the files compiled into the binary and never its test files (#c2chyab), its module's
-// go.mod and go.sum; a binary that names no package can't be keyed. Mutant: every package's test files taken.
+// listing, a dependency by the files compiled into the binary and never its test files (#c2chyab), the modules it
+// reaches by their entries (#xywf356); a binary that names no package can't be keyed. Mutant: every package's test
+// files taken.
 // Not parallel: go list runs in the repository.
 func TestTheRecipeIsTheBinarysLinkedPackages(test *testing.T) {
 	root := repositoryRootForTest(test)
@@ -923,7 +924,7 @@ func TestTheRecipeIsTheBinarysLinkedPackages(test *testing.T) {
 		{Kind: "content", Path: "go/compiler/build_cache/reads.go"},
 		{Kind: "content", Path: "go/compiler/build_cache/precise_test.go"},
 		{Kind: "listing", Path: "go/compiler/build_cache"},
-		{Kind: "content", Path: "go.mod"},
+		{Kind: moduleGraphEntryKind, Path: "work"},
 		{Kind: "content", Path: "go/compiler/toolchain/toolchain.go"},
 	} {
 		if !slices.Contains(found.entries, want) {
