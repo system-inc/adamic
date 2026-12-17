@@ -50,7 +50,8 @@ func allocatorSlabProduct(test *testing.T) string {
 			"go/tests/oracle/allocator_witnesses_test.go",
 			"go/tests/oracle/testdata/slab_sizes.a",
 		),
-		Flags: append(request.Portable, code, "ADAMIC_SLABS=1"),
+		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
+		Flags:   append(request.Portable, code, "ADAMIC_SLABS=1"),
 		Toolchain: []string{
 			build_cache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
 			build_cache.Tool(request.Archiver, "--version"),

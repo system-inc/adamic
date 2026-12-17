@@ -265,6 +265,22 @@ func TestTheModuleGraphIsTheMembersAndTheDirectoriesTheirReplacesName(test *test
 			if entries.Graph != want.Graph || !slices.Equal(entries.Modules, want.Modules) {
 				test.Errorf("Value is\n%+v\nwant\n%+v", entries, want)
 			}
+			// Declared gives what Value does for the same modules, with no closure to check.
+			var declaredPaths []string
+			for _, entry := range entries.Modules {
+				declaredPaths = append(declaredPaths, strings.TrimPrefix(entry.Name, "go module "+testCase.name+" "))
+			}
+			declared, declaredError := Declared(
+				treeReader(moduleGraphTree),
+				testCase.work,
+				testCase.module,
+				append(declaredPaths, declaredPaths...),
+			)
+			if declaredError != nil ||
+				declared.Graph != entries.Graph ||
+				!slices.Equal(declared.Modules, entries.Modules) {
+				test.Errorf("Declared is\n%+v (%v)\nwant\n%+v", declared, declaredError, entries)
+			}
 		})
 	}
 }

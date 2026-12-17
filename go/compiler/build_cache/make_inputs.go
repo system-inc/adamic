@@ -1,6 +1,10 @@
 package build_cache
 
-import "github.com/system-inc/adamic/go/compiler/build_cache/module_graph"
+import (
+	"slices"
+
+	"github.com/system-inc/adamic/go/compiler/build_cache/module_graph"
+)
 
 // Inputs are everything that can change a product. Name is one per build function. Files are repository-relative
 // files and directories, valued by content (a file by its git blob id and exec bit, a directory by every name and file
@@ -15,11 +19,21 @@ type Inputs struct {
 	Modules   *ModuleInputs
 }
 
-// ModuleInputs are the modules a go request's build reaches, as module_graph.Value takes them: the graph, the tree's
-// root go.work when Work, else the module at Module, a directory relative to the root (`GOWORK=off`), and Closure, the
-// modules its go list -deps names, main ones included.
+// ModuleInputs are the modules a build reaches: the graph, the tree's root go.work when Work, else the module at
+// Module, a directory relative to the root (`GOWORK=off`), and either Closure, the modules a go request's go list -deps
+// names, main ones included, valued by module_graph.Value with its refusals, or Declared, the paths of the non-main
+// modules a build declares it reaches (DeclaredModules), valued by module_graph.Declared.
 type ModuleInputs struct {
-	Work    bool
-	Module  string
-	Closure []module_graph.Module
+	Work     bool
+	Module   string
+	Closure  []module_graph.Module
+	Declared []string
+}
+
+// DeclaredModules are the modules at modulePaths, non-main ones of the tree's workspace, as a product's Inputs declare
+// what its build reaches: compiler_inputs' module lists beside its file sets, for a product that runs a compiler its
+// test binary already links. A key holds each by its entry on the tree at hand, in place of go.mod and go.sum whole
+// (#xywf356).
+func DeclaredModules(modulePaths []string) *ModuleInputs {
+	return &ModuleInputs{Work: true, Declared: slices.Clone(modulePaths)}
 }

@@ -174,20 +174,21 @@ func TestEveryInputChangesTheKey(test *testing.T) {
 // No product is keyed as an earlier version's was: Workshop's store held v1 trees' products under the very keys
 // landable-6 asked for (relocating), and stamped v2 trees' under the keys landable-9b asked for (unstamped), each with
 // other bytes (Oct 11), and v3 native products, which named their build directory, under the keys landable-11 asked for
-// (placeless). v4 keyed a declared file by its sha256, v5 by its git blob id (git's, #r47fdtt): the same bytes, under
-// keys of their own. A change to what a product holds for the same inputs, or to how its inputs are valued, is a new
-// keyVersion, and this test names each one, so moving it is a decision. Mutants: keyVersion back to v1, v2, v3 or v4.
+// (placeless). v4 keyed a declared file by its sha256, v5 by its git blob id (git's, #r47fdtt), v6 a declared Go key's
+// modules by their entries (modular, #xywf356): the same bytes, under keys of their own. A change to what a product
+// holds for the same inputs, or to how its inputs are valued, is a new keyVersion, and this test names each one, so
+// moving it is a decision. Mutants: keyVersion back to v1, v2, v3, v4 or v5.
 func TestAKeyNamesHowProductsAreHeld(test *testing.T) {
 	test.Parallel()
 	root := repository(test)
-	if keyVersion != "v5" {
+	if keyVersion != "v6" {
 		test.Fatalf(
 			"keyVersion is %q: name the new version here, and why its products' bytes differ, in keyVersion's comment",
 			keyVersion,
 		)
 	}
 	now := key(test, root, base)
-	for _, earlier := range []string{"v1", "v2", "v3", "v4"} {
+	for _, earlier := range []string{"v1", "v2", "v3", "v4", "v5"} {
 		old, keyAtError := keyAt(earlier, root, base)
 		if keyAtError != nil {
 			test.Fatal(keyAtError)

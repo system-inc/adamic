@@ -2,8 +2,10 @@ package compiler_inputs
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -21,8 +23,8 @@ import (
 var compiler = []string{"./go/compiler/load", "./go/compiler/lower", "./go/compiler/native", "./go/compiler/javascript"}
 
 // Lowering is what the compiler links, no more: every in-repository package go list says the compiler's packages
-// depend on, and each module file pinning one (with its go.sum, and go.work, which picks the modules), is under an
-// entry; every entry is needed, so dropping any leaves a gap; and none holds
+// depend on, and go.work, which picks the modules, is under an entry; every entry is needed, so dropping any leaves a
+// gap; and none holds
 // libraries/cohere/libraries/typescript_go/tsc/testdata, the submodule's 48,000 baselines, so tsc whole can't come
 // back. The committed table must equal the generator's output, so a hand edit (an entry dropped, added or reordered)
 // reds here first. Mutants: a link-only cohere import (the table is stale until regenerated, and then every consumer's
@@ -44,9 +46,12 @@ func TestLoweringIsWhatTheCompilerLinks(test *testing.T) {
 	if !bytes.Equal(committed, table) {
 		test.Fatal("compiler input table is stale; run go run ./go/compiler/compiler_inputs/generate")
 	}
-	linked, deriveError := Derive(root, compiler)
+	linked, modules, deriveError := Derive(root, compiler)
 	if deriveError != nil {
 		test.Fatal(deriveError)
+	}
+	if !slices.Equal(LoweringModules(), modules) {
+		test.Fatalf("LoweringModules is %q, and the compiler reaches %q", LoweringModules(), modules)
 	}
 	needed := map[string]bool{}
 	for _, input := range linked {
@@ -73,6 +78,41 @@ func TestLoweringIsWhatTheCompilerLinks(test *testing.T) {
 		len(needed),
 		len(declared),
 	)
+}
+
+// No generated set or projection names a go.mod or a go.sum (#xywf356, plan 5.6): a key holds the modules a set
+// reaches by their entries, from the module list beside it, which names every non-main module the compiler reaches
+// and no main one. Mutant: Derive keeping each module's go.mod and go.sum, red here on the regenerated table and in
+// TestLoweringIsWhatTheCompilerLinks on the committed one.
+func TestNoGeneratedSetNamesAGoModOrAGoSum(test *testing.T) {
+	test.Parallel()
+	sets := map[string][]string{
+		"lowering":       Lowering(),
+		"markdownblocks": Markdownblocks(),
+		"admission":      Admission(),
+	}
+	for index, set := range generatedInputs {
+		sets[fmt.Sprintf("generated set %d", index)] = set.inputs
+		if len(set.modules) == 0 {
+			test.Errorf("generated set %d names no module", index)
+		}
+	}
+	for name, paths := range sets {
+		for _, path := range paths {
+			if base := filepath.Base(path); base == "go.mod" || base == "go.sum" {
+				test.Errorf("%s names %s, which its modules' entries stand for", name, path)
+			}
+		}
+	}
+	for name, modules := range map[string][]string{
+		"lowering":       LoweringModules(),
+		"markdownblocks": MarkdownblocksModules(),
+		"admission":      AdmissionModules(),
+	} {
+		if !slices.Contains(modules, "golang.org/x/sys") || slices.Contains(modules, "github.com/system-inc/adamic") {
+			test.Errorf("%s's modules %q don't name golang.org/x/sys, or name the main module", name, modules)
+		}
+	}
 }
 
 // A caller's appends to Lowering never reach the list another caller gets.

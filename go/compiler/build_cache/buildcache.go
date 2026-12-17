@@ -723,8 +723,10 @@ func lockTarget(target string) (func(), error) {
 // file is valued as a read set values it, by its git blob id and exec bit, a clean tracked file by the id git's index
 // holds without reading it (#r47fdtt: a full hit of css_strings' Setup spent 15 to 19 s hashing declared trees, all of
 // cohere 5.7 s, in every process that keyed it). A product's bytes are v4's, but every declared key moves, so each
-// misses once, under a version that says why.
-const keyVersion = "v5"
+// misses once, under a version that says why. v6 is modular: every declared Go key moves to its modules, each by its
+// entry in the tree's go.mod and sum files (Inputs.Modules, #xywf356), in place of go.mod and go.sum whole, so a bump
+// of a module a product doesn't reach no longer moves it; its bytes are v5's, and each misses once.
+const keyVersion = "v6"
 
 // Key is the product's address: a hash of every input, each length-prefixed so no two inputs run together.
 func Key(root string, inputs Inputs) (string, error) {

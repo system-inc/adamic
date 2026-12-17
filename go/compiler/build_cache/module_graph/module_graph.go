@@ -98,6 +98,25 @@ func Value(read Reader, work bool, module string, closure []Module) (Entries, er
 	return entries, nil
 }
 
+// Declared is the entries Value gives the modules at modulePaths, main ones left out by their caller, for a build that
+// declares the modules it reaches rather than listing them with go: none of Value's refusals but a graph it can't read
+// whole in the tree, which ask what go selects and replaces. TestEveryModuleTheWorkspaceSelectsIsOneItsGoModsRequire
+// holds the tree's own selection to the guard.
+func Declared(read Reader, work bool, module string, modulePaths []string) (Entries, error) {
+	graph, readGraphError := readGraph(read, work, module)
+	if readGraphError != nil {
+		return Entries{}, readGraphError
+	}
+	entries := Entries{Graph: Entry{Name: "go module graph " + graph.name, Value: graph.graphValue()}}
+	for _, modulePath := range slices.Compact(slices.Sorted(slices.Values(modulePaths))) {
+		entries.Modules = append(
+			entries.Modules,
+			Entry{Name: "go module " + graph.name + " " + modulePath, Value: graph.moduleValue(modulePath)},
+		)
+	}
+	return entries, nil
+}
+
 // GraphValue is the value of the graph entry Value gives, on the tree read reads, with none of Value's refusals: what a
 // key holding the entry values it by on another tree.
 func GraphValue(read Reader, work bool, module string) (string, error) {

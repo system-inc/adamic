@@ -172,7 +172,11 @@ func TestHostAxiomsAreBuildCacheInputs(test *testing.T) {
 func TestHostAxiomsAreLoweringProductInputs(test *testing.T) {
 	test.Parallel()
 	directory := test.TempDir()
-	inputs := build_cache.Inputs{Name: "host-axioms-lowering", Files: compiler_inputs.Lowering()}
+	inputs := build_cache.Inputs{
+		Name:    "host-axioms-lowering",
+		Files:   compiler_inputs.Lowering(),
+		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
+	}
 	for _, name := range inputs.Files {
 		full := filepath.Join(directory, filepath.FromSlash(name))
 		if filepath.Ext(name) == "" {

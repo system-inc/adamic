@@ -195,7 +195,8 @@ func watchProviderInputs(variant string, options native_runtime.Options) build_c
 			"go/compiler/native/watchfile_test.go",
 			"go/compiler/native/testdata/watchfile/hooks.c",
 		),
-		Flags: flags,
+		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
+		Flags:   flags,
 		Toolchain: []string{
 			goruntime.Version(),
 			goruntime.GOOS + "/" + goruntime.GOARCH,

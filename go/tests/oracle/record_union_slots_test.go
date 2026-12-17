@@ -32,7 +32,11 @@ func init() {
 // Runtime archives retain their existing oracle owners in product-order.json.
 func recordUnionSlotsProduct(test *testing.T) string {
 	test.Helper()
-	inputs := build_cache.Inputs{Name: "record-union-slots", Files: compiler_inputs.Lowering()}
+	inputs := build_cache.Inputs{
+		Name:    "record-union-slots",
+		Files:   compiler_inputs.Lowering(),
+		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
+	}
 	variants := []struct {
 		name    string
 		options native_runtime.Options

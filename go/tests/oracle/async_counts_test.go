@@ -142,9 +142,10 @@ func asyncCountProgramProduct(test *testing.T, name string, original bool) strin
 		test.Fatal(runtimeRequestForError)
 	}
 	inputs := build_cache.Inputs{
-		Name:  fmt.Sprintf("async-count-%t-%s", original, name),
-		Files: append(compiler_inputs.Lowering(), key, "go/tests/oracle/async_counts_test.go"),
-		Flags: request.Portable,
+		Name:    fmt.Sprintf("async-count-%t-%s", original, name),
+		Files:   append(compiler_inputs.Lowering(), key, "go/tests/oracle/async_counts_test.go"),
+		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
+		Flags:   request.Portable,
 		Toolchain: []string{
 			build_cache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
 			build_cache.Tool(request.Archiver, "--version"),

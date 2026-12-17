@@ -6,10 +6,12 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 
 	"github.com/system-inc/adamic/go/compiler/build_cache/module_graph"
+	"github.com/system-inc/adamic/go/compiler/toolchain"
 )
 
 // treeFiles reads the files of the tree at root for module_graph, by paths relative to it: a file git doesn't track (in
@@ -28,8 +30,12 @@ func treeFiles(root string) module_graph.Reader {
 	}
 }
 
-// moduleEntries are modules' entries valued on the tree at root (module_graph.Value).
+// moduleEntries are modules' entries valued on the tree at root: a listed closure's by module_graph.Value, declared
+// modules' by module_graph.Declared.
 func moduleEntries(root string, modules ModuleInputs) (module_graph.Entries, error) {
+	if modules.Closure == nil {
+		return module_graph.Declared(treeFiles(root), modules.Work, modules.Module, modules.Declared)
+	}
 	return module_graph.Value(treeFiles(root), modules.Work, modules.Module, modules.Closure)
 }
 
@@ -193,4 +199,28 @@ func moduleOutsideClosure(goModules, read string, closure []module_graph.Module)
 		}
 	}
 	return read
+}
+
+// ListedModules are the modules a product's own go list names (closure, each package's Module, repeats and main ones
+// included), for a product that lists its build's packages itself rather than through a go request
+// (go/internal/lowered's closure, the bridge's sources): keyed as keyInputs keys a go request's (goModuleKeying), for a
+// go list run at root under environment added to toolchain's. Nil, with the reason, is the fallback: the product keys
+// the go.mod and go.sum of each module its listing names whole, as before (#xywf356).
+func ListedModules(root string, closure []module_graph.Module, environment ...string) (*ModuleInputs, string, error) {
+	_, values, goSettingsError := goSettings(
+		root,
+		toolchain.Environment(environment...),
+		[]string{"GOWORK", "GOFLAGS"},
+	)
+	if goSettingsError != nil {
+		return nil, "", goSettingsError
+	}
+	var listed []module_graph.Module
+	for _, each := range closure {
+		if !slices.ContainsFunc(listed, func(held module_graph.Module) bool { return held.Path == each.Path }) {
+			listed = append(listed, each)
+		}
+	}
+	modules, whole := goModuleKeying(root, ".", nil, values, listed)
+	return modules, whole, nil
 }

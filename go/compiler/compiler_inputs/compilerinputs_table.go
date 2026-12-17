@@ -480,3 +480,6 @@ var admission = []string{
 	"libraries/cohere/modules/static_single_assignment",
 	"libraries/cohere/modules/unicode_properties",
 }
+var loweringModules = []string{}
+var markdownblocksModules = []string{}
+var admissionModules = []string{}

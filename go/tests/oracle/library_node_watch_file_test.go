@@ -187,7 +187,8 @@ func watchFileProduct(test *testing.T, fixture, variant string) string {
 		"go/tests/oracle/library_node_watch_file_test.go",
 		"go/tests/oracle/testdata/host_watch_file/"+fixture+".a",
 	),
-		Flags: flags,
+		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
+		Flags:   flags,
 		Toolchain: []string{
 			runtime.Version(),
 			runtime.GOOS + "/" + runtime.GOARCH,

@@ -769,10 +769,11 @@ func (state *traceState) settle(entries []journalEntry) Settlement {
 }
 
 // measured is a build's reads as a read set, or the reason it can't be one. windowed is a lean build's own window
-// (BuildWindowed): a go request's there whose key holds its modules (entry.Modules) is narrowed to them (#xywf356,
-// plan 2(c)), a read of one of its module graph's go.mod and go.sum files standing as the module entries, and each
-// source read in go's module cache refused unless it is a module of its closure at its keyed version. Any other
-// window, and one whose key holds go.mod and go.sum whole, keeps each read as content.
+// (BuildWindowed): one whose key holds its modules (entry.Modules) holds their entries, as its declared files are its
+// reads (leanReads), and a go request's there, whose plan runs go alone, is narrowed to them (#xywf356, plan 2(c)): a
+// read of one of its module graph's go.mod and go.sum files stands as the module entries, and each source read in go's
+// module cache is refused unless it is a module of its closure at its keyed version. Any other window, and one whose
+// key holds go.mod and go.sum whole, keeps each read as content.
 func (state *traceState) measured(
 	entry journalEntry,
 	reads, lastReads map[string]int,
@@ -786,21 +787,28 @@ func (state *traceState) measured(
 	modules, sums := false, false
 	// graphFiles are the narrowed window's module graph files a read of stands as its module entries.
 	graphFiles := map[string]bool{}
-	narrowed := windowed && entry.Modules != nil
+	declared := windowed && entry.Modules != nil
+	// A go request's is build_cache's own lean build (goProduct): every other lean build has a caller of its own.
+	narrowed := declared && entry.Modules.Closure != nil && entry.LeanCaller == ""
+	if declared {
+		valued, moduleEntriesError := moduleEntries(facts.root, *entry.Modules)
+		if moduleEntriesError != nil {
+			return readSet{}, "its modules can't be valued: " + moduleEntriesError.Error()
+		}
+		for _, module := range moduleReadEntries(valued) {
+			entries[module] = true
+		}
+	}
 	if narrowed {
 		files, filesError := module_graph.Files(treeFiles(facts.root), entry.Modules.Work, entry.Modules.Module)
-		valued, moduleEntriesError := moduleEntries(facts.root, *entry.Modules)
-		if why := errors.Join(filesError, moduleEntriesError); why != nil {
-			return readSet{}, "its modules can't be valued: " + why.Error()
+		if filesError != nil {
+			return readSet{}, "its modules can't be valued: " + filesError.Error()
 		}
 		for _, file := range files {
 			// go.work stays content, as the key's declared Files hold it.
 			if path.Base(file) != "go.work" {
 				graphFiles[file] = true
 			}
-		}
-		for _, module := range moduleReadEntries(valued) {
-			entries[module] = true
 		}
 		// The entries hold each module's checksum lines, which vouch for its reads in go's module cache.
 		sums = true

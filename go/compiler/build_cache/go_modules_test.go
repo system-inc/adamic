@@ -374,8 +374,9 @@ func TestARecipeKeysItsModulesByTheirEntries(test *testing.T) {
 // go.mod and go.sum stand as the module entries, and a source read in go's module cache is kept only when it is a
 // closure module's at its keyed version, an upper-case letter spelled as the cache spells it; one outside the closure,
 // or at another version, is refused. A window that isn't a lean build's own keeps every read as content, and a go.mod
-// that isn't the graph's (testdata's) stays content in a narrowed one. Mutants: the narrowing dropped; the closure
-// check dropped; the narrowing applied to every window; a testdata go.mod narrowed.
+// that isn't the graph's (testdata's) stays content in a narrowed one. A caller's lean build that declares its modules
+// holds their entries and keeps its reads. Mutants: the narrowing dropped; the closure check dropped; the narrowing
+// applied to every window; a testdata go.mod narrowed; a caller's lean build narrowed.
 func TestALeanGoWindowIsNarrowedToItsModules(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
@@ -397,7 +398,7 @@ func TestALeanGoWindowIsNarrowedToItsModules(test *testing.T) {
 			{Path: "example.com/Upper", Version: "v1.0.0"},
 		},
 	}}
-	measure := func(windowed bool, read ...string) (readSet, string) {
+	measure := func(entry journalEntry, windowed bool, read ...string) (readSet, string) {
 		test.Helper()
 		state := newTraceState(&traceFacts{
 			root:        root,
@@ -428,7 +429,7 @@ func TestALeanGoWindowIsNarrowedToItsModules(test *testing.T) {
 		cached("example.com/!upper@v1.0.0/upper.go"),
 		cached("cache/download/example.com/other/@v/v1.2.0.mod"),
 	}
-	narrowed, why := measure(true, window...)
+	narrowed, why := measure(entry, true, window...)
 	if why != "" {
 		test.Fatalf("the lean window is refused: %s", why)
 	}
@@ -450,14 +451,14 @@ func TestALeanGoWindowIsNarrowedToItsModules(test *testing.T) {
 		cached("example.com/other@v1.2.0/other.go"),
 		cached("example.com/dep@v1.1.0/dep.go"),
 	} {
-		if _, why := measure(true, append(slices.Clone(window), outside)...); !strings.Contains(
+		if _, why := measure(entry, true, append(slices.Clone(window), outside)...); !strings.Contains(
 			why,
 			"a module outside its build's closure: "+outside,
 		) {
 			test.Errorf("a source read of %s, outside the closure, isn't refused: %q", outside, why)
 		}
 	}
-	whole, why := measure(false, inTree("go.mod"), inTree("go.sum"), inTree("main.go"))
+	whole, why := measure(entry, false, inTree("go.mod"), inTree("go.sum"), inTree("main.go"))
 	if why != "" {
 		test.Fatalf("the window that isn't lean is refused: %s", why)
 	}
@@ -465,6 +466,24 @@ func TestALeanGoWindowIsNarrowedToItsModules(test *testing.T) {
 		!has(whole, "content", "go.sum") ||
 		has(whole, moduleGraphEntryKind, "module .") {
 		test.Errorf("the window that isn't lean is narrowed: %+v", whole.Entries)
+	}
+	// A caller's own lean build declaring its modules holds their entries beside what it read, and is narrowed to
+	// nothing: only a go request's plan runs go alone, so another process's read of go.mod stays its content.
+	caller := journalEntry{
+		Name:       "lowered",
+		NameKey:    strings.Repeat("b", 64),
+		LeanCaller: "example.com/caller",
+		Modules:    &ModuleInputs{Module: ".", Declared: []string{"example.com/dep"}},
+	}
+	declared, why := measure(caller, true, inTree("go.mod"), inTree("main.go"))
+	if why != "" {
+		test.Fatalf("the caller's lean window is refused: %s", why)
+	}
+	if !has(declared, "content", "go.mod") || !has(declared, moduleEntryKind, "module . example.com/dep") {
+		test.Errorf(
+			"the caller's lean window doesn't hold its read go.mod and its declared module: %+v",
+			declared.Entries,
+		)
 	}
 }
 

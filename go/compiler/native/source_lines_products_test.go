@@ -54,6 +54,7 @@ func debugProductInputs(name string, options native_runtime.Options) build_cache
 	return build_cache.Inputs{
 		Name:      name,
 		Files:     append(compiler_inputs.Lowering(), "go/command/adamic"),
+		Modules:   build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
 		Flags:     flags,
 		Toolchain: []string{goruntime.Version(), build_cache.CompilerReport("clang")},
 	}

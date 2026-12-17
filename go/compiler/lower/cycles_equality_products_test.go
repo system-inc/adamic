@@ -57,6 +57,7 @@ func cycleEqualityProduct(test *testing.T, path string) string {
 	directory := build_cache.Product(test, build_cache.Inputs{
 		Name:      "cycle-equality-" + name,
 		Files:     append(compiler_inputs.Lowering(), cycleEqualityProgramFiles(path)...),
+		Modules:   build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
 		Toolchain: []string{runtime.Version()},
 	}, func(directory string) error {
 		cycleCompareProgramModes(test, path, modes...)
