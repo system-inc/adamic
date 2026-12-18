@@ -729,6 +729,15 @@ func laidModuleCache(test *testing.T, over string, goMods map[string]string) str
 		}
 		directory := filepath.Join("cache", "download", filepath.FromSlash(escapedModulePath(modulePath)), "@v")
 		opened(directory)
+		// A version over already holds is a link in the opened directory to over's file, read-only in go's cache and
+		// the image's (Cloud's /opt/adamic-block/gomodcache holds steward-go v0.16.0): the link goes, so the planted
+		// file is the laid cache's own and writing it never reaches over.
+		for _, name := range []string{version + ".mod", version + ".info"} {
+			if removeError := os.Remove(filepath.Join(laid, directory, name)); removeError != nil &&
+				!errors.Is(removeError, fs.ErrNotExist) {
+				test.Fatal(removeError)
+			}
+		}
 		write(test, filepath.Join(laid, directory), version+".mod", content)
 		write(test, filepath.Join(laid, directory), version+".info", fmt.Sprintf("{\"Version\":%q}\n", version))
 		sums = append(sums, modulePath+" "+version+"/go.mod "+goModSum(content))
