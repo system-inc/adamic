@@ -6,6 +6,7 @@ import gzip
 import io
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -309,6 +310,38 @@ class ShardTests(unittest.TestCase):
                 self.assertEqual(self.environment['STAGE3_TEST_BUDGETS'], str(shard_plan.LANE / 'test-budgets.json'))
                 self.assertIn(' --require=' + str(shard_plan.LANE.parent / 'oracle/test-budgets.cjs'),
                               self.environment['NODE_OPTIONS'])
+
+    def test_unsharded_lane_runs_with_the_lanes_test_budgets(self):
+        # The oracle's run.py, the unsharded lane, requires test-budgets.cjs with the lane's test-budgets.json into
+        # upstream's tests as shard.py does into every unit, so a test it names keeps its budget there too. npm is a
+        # stand-in that passes one test and keeps the environment its tests phase was given. Mutant: the require
+        # dropped from the oracle's run.py.
+        npm = ('import json, os, sys\nif sys.argv[1] == "test":\n'
+               '    keys = ("STAGE3_TEST_BUDGETS", "NODE_OPTIONS")\n'
+               '    with open(os.environ["STAGE3_NPM_ENVIRONMENT"], "w") as stream:\n'
+               '        json.dump({key: os.environ.get(key) for key in keys}, stream)\n'
+               '    print("  1 passing")\n')
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            tools = root / 'tools'; tools.mkdir()
+            (tools / 'npm.py').write_text(npm)
+            # A shell stand-in that runs this python, whose path may be past a shebang's length.
+            (tools / 'npm').write_text(f'#!/bin/sh\nexec {shlex.quote(sys.executable)} -I '
+                                       f'{shlex.quote(str(tools / "npm.py"))} "$@"\n')
+            (tools / 'npm').chmod(0o755)
+            tree = root / 'tree'
+            for directory in ('tests/baselines/local', 'tests/baselines/reference'):
+                (tree / directory).mkdir(parents=True)
+            environment = dict(os.environ, PATH=str(tools) + os.pathsep + os.environ.get('PATH', ''),
+                               STAGE3_NPM_ENVIRONMENT=str(root / 'environment.json'))
+            command = [sys.executable, '-B', str(shard_plan.LANE.parent / 'oracle/run.py'), str(tree),
+                       str(root / 'output')]
+            result = subprocess.run(command, capture_output=True, text=True, cwd=scratch, env=environment)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            given = json.loads((root / 'environment.json').read_text())
+        self.assertEqual(given['STAGE3_TEST_BUDGETS'], str(shard_plan.LANE / 'test-budgets.json'))
+        self.assertIn(' --require=' + json.dumps(str(shard_plan.LANE.parent / 'oracle/test-budgets.cjs')),
+                      given['NODE_OPTIONS'])
 
     def test_test_budgets_bound_the_one_top_level_watch_test(self):
         # test-budgets.json names one test, the top-level publicAPI watch test that upstream's worker leaves at mocha's

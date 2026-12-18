@@ -1,5 +1,5 @@
 {
-    "about": "Upstream tests the lane gives a mocha timeout of their own, by full title, through go/progress/oracle/test-budgets.cjs, which shard.py requires into every unit's mocha, stock tree or adapted. Each is a bound, never a removal: a test past its budget still fails as a timeout. Never an edit to TypeScript's test source or its adapted copy.",
+    "about": "Upstream tests the lane gives a mocha timeout of their own, by full title, through go/progress/oracle/test-budgets.cjs, which shard.py requires into every unit's mocha and the oracle's run.py into the unsharded lane's, stock tree or adapted. Each is a bound, never a removal: a test past its budget still fails as a timeout. Never an edit to TypeScript's test source or its adapted copy.",
     "budgets": [
         {
             "title": "unittests:: tsbuildWatch:: watchMode:: publicAPI:: Public API with custom transformers",
