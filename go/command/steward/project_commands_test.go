@@ -45,13 +45,12 @@ func runCommandWith(
 		Now:              time.Now,
 		Tools:            runner,
 	})
+	named := func(command steward.ProjectCommand) bool { return command.Name == arguments[0] }
 	return ranCommand{
-		exitCode: exitCode,
-		isProjectCommand: len(arguments) > 0 && slices.ContainsFunc(commands, func(command steward.ProjectCommand) bool {
-			return command.Name == arguments[0]
-		}),
-		standardOutput: standardOutput.String(),
-		standardError:  standardError.String(),
+		exitCode:         exitCode,
+		isProjectCommand: len(arguments) > 0 && slices.ContainsFunc(commands, named),
+		standardOutput:   standardOutput.String(),
+		standardError:    standardError.String(),
 	}
 }
 

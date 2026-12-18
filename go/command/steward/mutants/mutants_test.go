@@ -124,6 +124,9 @@ func fixtureTree() map[string]string {
 	}
 }
 
+// historyLacks is what the library says of a submodule pin the history doesn't hold, which it refuses to copy.
+const historyLacks = "which the history doesn't hold, and a copy never fetches it"
+
 // passes is a step after Mutants that judges and passes, so a run whose Mutants skipped still judged something and
 // ends Passed, as verify's other steps do.
 var passes = steward.Step{Name: "Passes", Phase: report.PhaseCheck, Run: func(*steward.Context) error { return nil }}
@@ -548,6 +551,3 @@ func TestMutantsRunsTheDeclarationsBesideAChangedAdapter(test *testing.T) {
 		test.Errorf("the findings are %v, want %v\n%s", got, want, run.Said())
 	}
 }
-
-// historyLacks is what the library says of a submodule pin the history doesn't hold, which it refuses to copy.
-const historyLacks = "which the history doesn't hold, and a copy never fetches it"

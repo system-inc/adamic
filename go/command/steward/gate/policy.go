@@ -61,7 +61,7 @@ func ReadPolicyAt[Policy any](
 	parsed, parseError := parse(file.Content)
 	if parseError != nil {
 		return policy, false, fmt.Errorf(
-			"%s's %s doesn't parse, so the gate has no policy to judge it by: %v",
+			"%s's %s doesn't parse, so the gate has no policy to judge it by: %w",
 			commit,
 			policyPath,
 			parseError,

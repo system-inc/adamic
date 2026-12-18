@@ -79,8 +79,8 @@ func main() {
 // Unicodes.
 func run(output string) error {
 	if unicodeVersion != unicode_data.Version {
-		return fmt.Errorf("cohere's unicodeproperties is Unicode %s and go/internal/unicode_data holds %s; vendor %s's "+
-			"files there first", unicodeVersion, unicode_data.Version, unicodeVersion)
+		return fmt.Errorf("cohere's unicodeproperties is Unicode %s and go/internal/unicode_data holds %s; vendor "+
+			"%s's files there first", unicodeVersion, unicode_data.Version, unicodeVersion)
 	}
 	files := map[string][]byte{}
 	for _, name := range read {

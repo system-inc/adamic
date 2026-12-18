@@ -250,8 +250,8 @@ func runRows(stepContext *steward.Context, change gate.Change, rows []row) ([]re
 
 // runRow runs one row in a checkout of its own at directory, its submodules laid from the tree at root or the
 // history's modules (gate.Worktree.LaySubmodules), removed again before it answers, and answers its red, nil when the
-// mutant holds. A submodule pin no place holds ends the step NotNow before the row runs. A row reads the tree at root only
-// through the links into its submodules, which the copy holds read-only.
+// mutant holds. A submodule pin no place holds ends the step NotNow before the row runs. A row reads the tree at root
+// only through the links into its submodules, which the copy holds read-only.
 func runRow(
 	stepContext *steward.Context,
 	change gate.Change,

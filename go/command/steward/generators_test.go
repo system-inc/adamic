@@ -17,6 +17,9 @@ import (
 	"github.com/system-inc/adamic/go/command/steward/gate/gate_fixture"
 )
 
+// passes is a step that judges and passes, so a run whose own steps would otherwise judge nothing ends Passed.
+var passes = steward.Step{Name: "Passes", Phase: report.PhaseCheck, Run: func(*steward.Context) error { return nil }}
+
 // writeTree writes each file under root, its path relative to root with forward slashes.
 func writeTree(test *testing.T, root string, files map[string]string) {
 	test.Helper()
@@ -288,6 +291,3 @@ func TestTheCompilerInputsAreJudgedByTheTreesOwnGenerator(test *testing.T) {
 		}
 	})
 }
-
-// passes is a step that judges and passes, so a run whose own steps would otherwise judge nothing ends Passed.
-var passes = steward.Step{Name: "Passes", Phase: report.PhaseCheck, Run: func(*steward.Context) error { return nil }}

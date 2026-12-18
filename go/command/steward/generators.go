@@ -116,8 +116,7 @@ func singleFile(
 		if scratchError != nil {
 			return steward.Generated{}, fmt.Errorf("no scratch directory for %s: %w", path, scratchError)
 		}
-		// The scratch directory is this call's own, made above, so removing it removes nothing else.
-		defer os.RemoveAll(scratch)
+		defer removeGeneratedScratch(stepContext, scratch)
 		output := filepath.Join(scratch, filepath.Base(path))
 		if runError := runDirective(stepContext, directive, output); runError != nil {
 			return steward.Generated{}, runError
@@ -139,8 +138,7 @@ func unicodeTables(stepContext *steward.Context) (steward.Generated, error) {
 	if scratchError != nil {
 		return steward.Generated{}, fmt.Errorf("no scratch directory for the unicode tables: %w", scratchError)
 	}
-	// The scratch directory is this call's own, made above, so removing it removes nothing else.
-	defer os.RemoveAll(scratch)
+	defer removeGeneratedScratch(stepContext, scratch)
 	output := filepath.Join(scratch, "tables.go")
 	if runError := runDirective(stepContext, unicodeTablesDirective, output); runError != nil {
 		return steward.Generated{}, runError
@@ -171,6 +169,16 @@ func unicodeTables(stepContext *steward.Context) (steward.Generated, error) {
 		}
 	}
 	return made, nil
+}
+
+// removeGeneratedScratch removes a generator's scratch directory, which the call that made it owns, so removing it
+// removes nothing else. One that stays is said on the step's output, since a directory left in the temporary directory
+// changes no file the generator answers.
+func removeGeneratedScratch(stepContext *steward.Context, scratch string) {
+	if removeError := os.RemoveAll(scratch); removeError != nil {
+		// Ignored: a log that can't be written loses only what a person reads.
+		fmt.Fprintf(stepContext.StandardOutput, "the generator's scratch %s stays: %v\n", scratch, removeError)
+	}
 }
 
 // runDirective runs directive's program in its package's directory of the judged tree (gate.InJudgedTree), as go

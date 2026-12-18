@@ -2,7 +2,7 @@
 // version, so a generator runs with no network: go/compiler/native's case and normalize tables and
 // go/internal/unicode_properties' tables. Each file is byte for byte the Unicode Consortium's published file for
 // Version, from https://www.unicode.org/Public/<Version>/ucd/ and .../emoji/, under the Unicode License v3, whose text
-// is ucd/UNICODE-LICENSE.txt beside them. Only the files a generator reads are held.
+// is `ucd/UNICODE-LICENSE.txt` beside them. Only the files a generator reads are held.
 //
 // A file over a megabyte, which a push to a public repository refuses, is held in parts of under a megabyte, split at
 // line ends and named <name>.<n>.txt from 1, so File puts it back together; every pin is the sha256 of the published
