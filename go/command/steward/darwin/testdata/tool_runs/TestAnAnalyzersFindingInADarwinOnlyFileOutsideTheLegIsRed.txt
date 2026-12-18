@@ -29,7 +29,6 @@
 
 {"program":"go","arguments":["vet","-trimpath","-json","./go/internal/apple/...","./compiler/thing","./go/performance/apple"],"directory":"{{test}}/002","variables":["CGO_ENABLED=0","GOARCH=arm64","GOFLAGS=-buildvcs=false -trimpath","GOOS=darwin","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":504,"standardErrorBytes":0}
 {}
-{}
 {
 	"example.com/standin/go/performance/apple": {
 		"assign": [
@@ -54,4 +53,5 @@
 		]
 	}
 }
+{}
 

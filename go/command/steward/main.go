@@ -1,55 +1,38 @@
 // Command steward is Adamic's own steward, built on the steward library: the standard commands a runner and a person
-// run against this tree, each a list of steps the library orders, times and reports. Run it from the repository's root:
+// run against this tree, each a list of steps the library orders, times and reports. go.mod's `tool` line names this
+// package, so everyone, a person or Loom's integrate door, runs it from the repository's root:
 //
-//	go run ./go/command/steward verify
-//	go run ./go/command/steward generate
-//	go run ./go/command/steward explain
+//	go tool steward verify
+//	go tool steward generate
+//	go tool steward explain
 //
-// and verify as Loom's integrate kind asks for it, each flag naming the run its variables name (integrate_flags.go):
+// A runner says why verify runs and what it judges in the library's variables alone, `STEWARD_RUN_REASON`,
+// `STEWARD_CHANGE_COMMIT`, `STEWARD_BASE_COMMIT`, `STEWARD_GIT_REPOSITORY` and the rest, never in flags of verify's.
 //
-//	go run ./go/command/steward verify --merge <sha> --task <id>
-//		a Land of Loom's merge, its whole suite run from the `STEWARD_HISTORY` the runner lays, refused without one
-//	go run ./go/command/steward verify --proof <sha> --task <id>
-//		a Proof of a test merge, the same
-//	go run ./go/command/steward verify --fill --task <id>
-//		a Fill of main's tip, `STEWARD_BASE`, the same
+// and Adamic's own commands beside them, declared in the project (project_commands.go), each printing a listing and
+// judging nothing:
 //
-// and Adamic's own commands beside them, each printing a listing and judging nothing (project_commands.go):
-//
-//	go run ./go/command/steward closure
+//	go tool steward closure
 //		every pin a machine must hold, as JSON
-//	go run ./go/command/steward renames [--base <sha>] [--candidate <sha>]
+//	go tool steward renames [--base <sha>] [--candidate <sha>]
 //		every line still naming a moved path
-//	go run ./go/command/steward records [--base <sha>] [--candidate <sha>]
+//	go tool steward records [--base <sha>] [--candidate <sha>]
 //		every file a public push could read as data
-//	go run ./go/command/steward units [--base <sha>] [--sha <sha>]
-//		the steps the change runs, with their inputs
-//	go run ./go/command/steward darwin-paths [--base <sha>] [--sha <sha>]
+//	go tool steward darwin-paths [--base <sha>] [--sha <sha>]
 //		the darwinPaths a darwin leg's record names
-//	go run ./go/command/steward darwin-a-paths [--base <sha>] [--sha <sha>]
+//	go tool steward darwin-a-paths [--base <sha>] [--sha <sha>]
 //		the .a files a darwin record's aCheck covers
-//	go run ./go/command/steward compiler-dependencies
-//		the compiler map every unit's key reads
-//	go run ./go/command/steward unread
-//		every file no step reads when it alone moves
-//	go run ./go/command/steward copy-paths
+//	go tool steward copy-paths
 //		every path an integrate job's runner copies
-//
-// and the census door's, which judge a submitted change and exit as run.py's door flags did (fast_check_commands.go):
-//
-//	go run ./go/command/steward fast-check --verdict <path> [--base <sha>] [--sha <sha>]
-//		Plan's checks, with a verdict
-//	go run ./go/command/steward fast-check-darwin-vet [--sha <sha>]
-//		the darwin vet, offline
 //
 // and a mind's own commands with Loom: submit, which lands its branch as one commit on main's tip (submit.go);
 // follow, which reads where a change stands and its newest run (follow.go); and prove, which asks Loom for a proof
 // job running a script at a commit (prove.go):
 //
-//	go run ./go/command/steward submit --task <id> --title <title> [--branch <name>] [--parent <change>]
+//	go tool steward submit --task <id> --title <title> [--branch <name>] [--parent <change>]
 //		[--supersedes <change>] [--large <why it is one change>] [--dry-run]
-//	go run ./go/command/steward follow <change>
-//	go run ./go/command/steward prove --task <id> --title <what it proves> --script <path> [--at <commit>]
+//	go tool steward follow <change>
+//	go tool steward prove --task <id> --title <what it proves> --script <path> [--at <commit>]
 //		[--size H8|F16|F64] [--ceiling <45m>] [--keep <path>] [--dry-run]
 //
 // and the release workflow's, around go/release/build.sh's binaries (release.go): release-plan, which says the version
@@ -57,9 +40,9 @@
 // packages and the adamic shim from the binaries and publish them, every one or the one --publish names, and
 // npm-served (npm_served.go), which waits until npm serves packages at a version:
 //
-//	go run ./go/command/steward release-plan
-//	go run ./go/command/steward release --version <version> [--stage package|npm] [--publish <package>] [--dry-run]
-//	go run ./go/command/steward npm-served --version <version> [--bound 10m] [--interval 15s] <package>...
+//	go tool steward release-plan
+//	go tool steward release --version <version> [--stage package|npm] [--publish <package>] [--dry-run]
+//	go tool steward npm-served --version <version> [--bound 10m] [--interval 15s] --packages <package>,...
 package main
 
 import (
@@ -110,12 +93,10 @@ func projectAt(root string) (steward.Project, error) {
 		Verify: &steward.Command{
 			// A step marked Alongside starts together with the steps of its phase marked so beside it, and the report
 			// still reads them one after another. Only steps that read the tree run so, each writing nothing but a
-			// scratch of its own, and every other step runs alone. A step whose tools run as the thing under test in
-			// the run's work tree, which a group shares, says WritesOnlyItsScratch since those tools only read it: git
-			// rev-parse and git status (gate.JudgedRoot, gate.TreeUnmoved), go vet, go list, and cohere --no-fix, whose
-			// caches CohereCheck keeps in its scratch (cohere_check.CacheDirectoryFlag). git status may refresh the
-			// work tree's own index, under git's lock and with no file of the tree moved, which every git beside it
-			// reads safely.
+			// scratch of its own, and every other step runs alone. The tools a group runs as the thing under test in
+			// the change's tree it shares (gate.InJudgedTree) only read it, since the library's copy is read-only: go
+			// vet, go list, and cohere --no-fix, whose caches CohereCheck keeps in its scratch
+			// (cohere_check.CacheDirectoryFlag).
 			Steps: []steward.Step{
 				// Box reads the box before anything else builds, so a box short of what the suite needs holds the run
 				// in seconds rather than at the end of a Tests run. It copies the judged commit into a scratch of its
@@ -128,12 +109,11 @@ func projectAt(root string) (steward.Project, error) {
 					Alongside:   true,
 				},
 				{
-					Name:                 planStep,
-					Phase:                report.PhasePreflight,
-					Run:                  checkPlan,
-					Description:          plan.Description,
-					Alongside:            true,
-					WritesOnlyItsScratch: true,
+					Name:        planStep,
+					Phase:       report.PhasePreflight,
+					Run:         checkPlan,
+					Description: plan.Description,
+					Alongside:   true,
 				},
 				{
 					Name:        renamesStep,
@@ -155,47 +135,45 @@ func projectAt(root string) (steward.Project, error) {
 					Run:         go_checks.Build,
 					Description: go_checks.BuildDescription,
 				},
+				// The library's own Generated step judges every generator first in the Check phase; GoGenerate holds
+				// the tree's //go:generate lines to them.
 				{
-					Name:        "Generated",
+					Name:        goGenerateName,
 					Phase:       report.PhaseCheck,
-					Run:         checkGenerated,
-					Description: checkGeneratedDescription,
+					Run:         checkGoGenerate,
+					Description: goGenerateDescription,
 				},
-				// Vet, DarwinVet, Darwin and CohereCheck start once Generated has ended, so no generator writes the
+				// Vet, DarwinVet, Darwin and CohereCheck start once GoGenerate has ended, so no generator writes the
 				// work tree while they read it, and Vet stays after Build, whose compiles it reads from go's cache.
 				// CohereCheck is a static check of the tree as they are, so it sits in their phase and runs beside
 				// them.
 				{
-					Name:                 go_checks.VetName,
-					Phase:                report.PhaseCheck,
-					Run:                  go_checks.Vet,
-					Description:          go_checks.VetDescription,
-					Alongside:            true,
-					WritesOnlyItsScratch: true,
+					Name:        go_checks.VetName,
+					Phase:       report.PhaseCheck,
+					Run:         go_checks.Vet,
+					Description: go_checks.VetDescription,
+					Alongside:   true,
 				},
 				{
-					Name:                 darwin.VetName,
-					Phase:                report.PhaseCheck,
-					Run:                  darwin.Vet,
-					Description:          darwin.VetDescription,
-					Alongside:            true,
-					WritesOnlyItsScratch: true,
+					Name:        darwin.VetName,
+					Phase:       report.PhaseCheck,
+					Run:         darwin.Vet,
+					Description: darwin.VetDescription,
+					Alongside:   true,
 				},
 				{
-					Name:                 darwin.DarwinName,
-					Phase:                report.PhaseCheck,
-					Run:                  darwin.Darwin,
-					Description:          darwin.DarwinDescription,
-					Alongside:            true,
-					WritesOnlyItsScratch: true,
+					Name:        darwin.DarwinName,
+					Phase:       report.PhaseCheck,
+					Run:         darwin.Darwin,
+					Description: darwin.DarwinDescription,
+					Alongside:   true,
 				},
 				{
-					Name:                 cohere_check.CohereCheckName,
-					Phase:                report.PhaseCheck,
-					Run:                  cohere_check.CohereCheck,
-					Description:          cohere_check.CohereCheckDescription,
-					Alongside:            true,
-					WritesOnlyItsScratch: true,
+					Name:        cohere_check.CohereCheckName,
+					Phase:       report.PhaseCheck,
+					Run:         cohere_check.CohereCheck,
+					Description: cohere_check.CohereCheckDescription,
+					Alongside:   true,
 				},
 				// Catalog and CatalogApply read only git's history, CatalogApply into indexes in a scratch of its own.
 				{
@@ -249,14 +227,13 @@ func projectAt(root string) (steward.Project, error) {
 					Description: whole_suite.TestsDescription,
 				},
 			},
-			// The door's DarwinVet asks for no module fetched (run.py's --fast-check-darwin-vet), Darwin reads the
-			// records the runner lays outside the tree, and Loom's integrate kind names the run it asks for
-			// (integrate_flags.go).
-			Flags: append([]steward.Flag{darwin.OfflineFlag, darwin.RecordsFlag}, integrateFlags...),
+			// The door's DarwinVet asks for no module fetched (run.py's --fast-check-darwin-vet), and Darwin reads the
+			// records the runner lays outside the tree.
+			Flags: []steward.Flag{darwin.OfflineFlag, darwin.RecordsFlag},
 		},
-		Generate: &steward.Command{Steps: []steward.Step{
-			{Name: "Generated", Phase: report.PhaseBuild, Run: generate, Description: generateDescription},
-		}},
+		// generate writes what each answers; verify's Generated step, the library's, judges each (generators.go).
+		Generators: generators,
+		Commands:   projectCommands(realProjectCommandTools),
 		// The release workflow's two stages around go/release/build.sh (release.go).
 		Release: releaseCommand(),
 	}, nil
@@ -291,18 +268,6 @@ func toolchainsOf(goModule []byte) (map[string]string, error) {
 
 func main() {
 	environment := steward.FromProcess()
-	exitCode, isProjectCommand := runProjectCommand(os.Args[1:], environment, realProjectCommandTools)
-	if isProjectCommand {
-		os.Exit(exitCode)
-	}
-	variables, integrateError := integrateVariables(os.Args[1:], environment.Variables)
-	if integrateError != nil {
-		// Said as Run says an argument it doesn't take, before Begin, with the contract's exit code for Refused.
-		// Ignored: exit 2 already reports the refusal, and standard error is the only place left to say why.
-		fmt.Fprintf(environment.StandardError, "steward: refused: %v\n", integrateError)
-		os.Exit(refusedExitCode)
-	}
-	environment.Variables = variables
 	project, projectError := projectAt(environment.WorkingDirectory)
 	if projectError != nil {
 		// Without a project there is no command to begin, so the refusal is said as Run says one before Begin, with

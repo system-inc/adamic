@@ -57,7 +57,7 @@ const Description = "every pre-test check, each to its end: gofmt of the change'
 	"runs against the base's tools.txt, each reader of the unit's memory limit against the base's unit-needs.json " +
 	"floors, each declared launcher against the base's allow-launch lines, mutant evidence for a change to test " +
 	"harness, each Python test a file other than a test reads against the base's gated-tests.json, and the " +
-	"change's size against the base's change-size.json; runs only when " + steward.VariableBase + " is set"
+	"change's size against the base's change-size.json; runs only when " + steward.VariableBaseCommit + " is set"
 
 // check is one of Plan's checks, with the name its output and its Failure's Where say.
 type check struct {
@@ -96,15 +96,10 @@ type judged struct {
 // whatever the others found, since Plan judged the change only in part. A change whose paths git can't read is
 // refused, since nothing was judged.
 func Run(stepContext *steward.Context, change gate.Change) error {
-	// Plan reads the tree it judges, gate.JudgedRoot's, while it holds the candidate's commit alone (gate.TreeUnmoved):
-	// the checkout on the line's runs, and the candidate's work tree on a run built from the base with a candidate
-	// named, which a tool of an earlier step may have written in.
+	// Plan reads the tree it judges, the change's read-only copy (gate.JudgedRoot), and runs no tool in it.
 	root, rootError := gate.JudgedRoot(stepContext)
 	if rootError != nil {
 		return rootError
-	}
-	if movedError := gate.TreeUnmoved(stepContext); movedError != nil {
-		return movedError
 	}
 	read, readError := readJudged(root, change)
 	if readError != nil {

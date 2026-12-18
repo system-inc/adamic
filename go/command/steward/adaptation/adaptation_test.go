@@ -165,9 +165,9 @@ func verifyBare(
 	tools *steward.ToolRunner,
 ) gate_fixture.Verified {
 	variables := gate_fixture.GoVariables()
-	variables[steward.VariableCandidate] = candidate
+	variables[steward.VariableChangeCommit] = candidate
 	if base != "" {
-		variables[steward.VariableBase] = base
+		variables[steward.VariableBaseCommit] = base
 	}
 	return made.VerifyGiven([]steward.Step{adaptationStep, passes}, variables, gate_fixture.Given{Tools: tools})
 }
@@ -363,7 +363,7 @@ func TestAdaptationSkipsAChangeThatTouchesNoAdapter(test *testing.T) {
 		want string
 	}{
 		{name: "no adapter", base: base, want: "no adapter under adamic/language/adapt/ in this change"},
-		{name: "no base", base: "", want: steward.VariableBase + " is unset, so there is no change to read"},
+		{name: "no base", base: "", want: steward.VariableBaseCommit + " is unset, so there is no change to read"},
 	} {
 		run := verifyAdaptation(test, made, example.base, candidate, noTools(test))
 		if run.ExitCode != 0 {
@@ -411,55 +411,78 @@ func TestAdaptationFailsATypeOnlyAdapterWhoseJavaScriptDiffers(test *testing.T) 
 	})
 }
 
-// The stock JavaScript tool that judges is the base's, built from a worktree of the base: a change that edits the
-// tool to call every adapter identical is still red where the base's tool finds its type-only adapter different.
-// Mutant: the tool built from the checkout, the candidate's, and the run passes.
-func TestAdaptationJudgesWithTheBasesStockJsToolNeverTheCandidates(test *testing.T) {
+// The stock JavaScript tool that judges is the change's own, built from a worktree of the candidate, since the
+// change's own steward judges it: a change whose tool finds its type-only adapter different is red, though the base's
+// tool would call it identical. Mutant: the tool built from a worktree of the base, and the run passes.
+func TestAdaptationJudgesWithTheChangesOwnStockJsTool(test *testing.T) {
 	test.Parallel()
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
 		made := gate_fixture.NewRepository(test)
 		tree := fixtureTree()
-		tree["go/command/adamic_stock_js/main.go"] = stockJsStandIn(map[string][]string{"10-typed": {
-			"src/compiler/checker.ts: lines 12-12:\n    kept.push(next);\n  became lines 12-12:\n    " +
-				"kept = [...kept, next];",
-		}})
+		tree["go/command/adamic_stock_js/main.go"] = stockJsStandIn(nil)
 		base := made.Commit(tree)
 		candidate := made.Commit(map[string]string{
 			typedAdapter + "/adapt.cjs": "module.exports = { edits: ['types.ts', 'blind.ts'] };\n",
 			typedAdapter +
 				"/LEDGER.md": "- **Type-only narrowing:** types.ts and blind.ts read their nodes.\n",
-			"go/command/adamic_stock_js/main.go": stockJsStandIn(nil),
+			"go/command/adamic_stock_js/main.go": stockJsStandIn(map[string][]string{"10-typed": {
+				"src/compiler/checker.ts: lines 12-12:\n    kept.push(next);\n  became lines 12-12:\n    " +
+					"kept = [...kept, next];",
+			}}),
 		})
 		reds := redsOf(test, verifyAdaptation(test, made, base, candidate, tools), []string{
 			typedAdapter + " TypeOnlyAdapterChangesJavaScript",
 		})
 		if !strings.Contains(reds[0].Message, "src/compiler/checker.ts: lines 12-12") {
-			test.Errorf("the red says %q, want the place the base's tool found", reds[0].Message)
+			test.Errorf("the red says %q, want the place the change's tool found", reds[0].Message)
 		}
 	})
 }
 
-// A base that holds no stock JavaScript tool can't judge a type-only adapter's JavaScript, even when the candidate
-// adds the tool, so the run ends NotNow, saying why, and runs no tool. Mutant: the base's tree left unread, and the
-// step asks for python3.
-func TestAdaptationIsNotNowWhenTheBaseHoldsNoStockJsTool(test *testing.T) {
+// A candidate that holds no stock JavaScript tool can't judge a type-only adapter's JavaScript. When its base held the
+// tool, the change deleted what the step judges by, so the run is refused, exit 2, naming the deletion
+// (gate.RefuseDeletedPolicy); when neither held it, the run ends NotNow, exit 75, saying why. Neither runs a tool, and
+// neither is green. Mutants: the base's tree read for the tool, and the step asks for python3; the deletion's refusal
+// taken out, and the deleting change is held NotNow.
+func TestAdaptationJudgesNothingWhenTheChangeHoldsNoStockJsTool(test *testing.T) {
 	test.Parallel()
-	made := gate_fixture.NewRepository(test)
-	tree := fixtureTree()
-	delete(tree, "go/command/adamic_stock_js/main.go")
-	base := made.Commit(tree)
-	candidate := made.Commit(map[string]string{
-		typedAdapter + "/adapt.cjs":          "module.exports = { edits: ['types.ts', 'early.ts'] };\n",
-		typedAdapter + "/LEDGER.md":          "- **Type-only narrowing:** types.ts and early.ts read their nodes.\n",
-		"go/command/adamic_stock_js/main.go": stockJsStandIn(nil),
-	})
-	run := verifyAdaptation(test, made, base, candidate, noTools(test))
-	if got := endedOf(run, AdaptationName); run.ExitCode != 75 || got != AdaptationName+" Skipped" {
-		test.Fatalf("verify exited %d and the step ended %q, want 75 and Skipped\n%s", run.ExitCode, got, run.Said())
-	}
-	if want := "holds no go/command/adamic_stock_js, and the type-only adapters' JavaScript is judged by the base's " +
-		"tool, never the candidate's"; !strings.Contains(run.StandardError, want) {
-		test.Errorf("the run doesn't say %q\n%s", want, run.Said())
+	for _, example := range []struct {
+		name     string
+		baseHeld bool
+		exitCode int
+		says     string
+	}{
+		{name: "deleted", baseHeld: true, exitCode: 2, says: "the change deletes go/command/adamic_stock_js"},
+		{
+			name:     "never held",
+			exitCode: 75,
+			says: "holds no go/command/adamic_stock_js, and the type-only adapters' JavaScript is judged by " +
+				"that tool",
+		},
+	} {
+		made := gate_fixture.NewRepository(test)
+		tree := fixtureTree()
+		if !example.baseHeld {
+			delete(tree, "go/command/adamic_stock_js/main.go")
+		}
+		base := made.Commit(tree)
+		var removed []string
+		if example.baseHeld {
+			removed = append(removed, "go/command/adamic_stock_js/main.go")
+		}
+		candidate := made.Commit(map[string]string{
+			typedAdapter + "/adapt.cjs": "module.exports = { edits: ['types.ts', 'early.ts'] };\n",
+			typedAdapter + "/LEDGER.md": "- **Type-only narrowing:** types.ts and early.ts read their nodes.\n",
+		}, removed...)
+		run := verifyAdaptation(test, made, base, candidate, noTools(test))
+		if got := endedOf(run, AdaptationName); run.ExitCode != example.exitCode ||
+			got != AdaptationName+" Skipped" {
+			test.Errorf("%s: verify exited %d and the step ended %q, want %d and Skipped\n%s", example.name,
+				run.ExitCode, got, example.exitCode, run.Said())
+		}
+		if !strings.Contains(run.StandardError, example.says) {
+			test.Errorf("%s: the run doesn't say %q\n%s", example.name, example.says, run.Said())
+		}
 	}
 }
 

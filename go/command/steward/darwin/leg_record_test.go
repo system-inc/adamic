@@ -119,7 +119,7 @@ func TestADarwinRecordIsGreenOnlyWhenEveryFieldIsInShape(test *testing.T) {
 			edit: func(record map[string]json.RawMessage) {
 				record["tools"] = retooled(test, "xcode", "Xcode 28.0 (28A10)")
 			},
-			says: `tools.xcode is "Xcode 28.0 (28A10)", the base's ` + ToolsPath +
+			says: `tools.xcode is "Xcode 28.0 (28A10)", the change's ` + ToolsPath +
 				` declares "Xcode 27.2 (27B52)"`,
 			toolsDiffer: true,
 		},
@@ -134,7 +134,7 @@ func TestADarwinRecordIsGreenOnlyWhenEveryFieldIsInShape(test *testing.T) {
 			edit: func(record map[string]json.RawMessage) {
 				record["tools"] = retooled(test, "simulator", "17")
 			},
-			says:        `tools.simulator is "17", which the base's ` + ToolsPath + ` doesn't declare`,
+			says:        `tools.simulator is "17", which the change's ` + ToolsPath + ` doesn't declare`,
 			toolsDiffer: true,
 		},
 		{
@@ -202,7 +202,7 @@ func TestTheDarwinRecordsAreReadAtTheDigestAlone(test *testing.T) {
 	}
 }
 
-// The base's ToolsPath declares exactly the four tools, each a string that says something, or it doesn't parse.
+// The change's ToolsPath declares exactly the four tools, each a string that says something, or it doesn't parse.
 func TestTheDarwinToolsDeclarationIsExactlyTheFourTools(test *testing.T) {
 	test.Parallel()
 	if tools, parseError := parseTools([]byte(standinTools)); parseError != nil || len(tools) != 4 ||

@@ -11,6 +11,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -34,6 +35,21 @@ func TestStageZerosKeyMovesWithTheModulesItReachesAlone(test *testing.T) {
 	root := repositoryRootForTest(test)
 	steward := "github.com/system-inc/steward-go "
 	system := "golang.org/x/sys "
+	// stewardVersion is the steward-go the root go.mod requires, so the plant follows the pin as it moves.
+	rootGoMod, rootReadError := os.ReadFile(filepath.Join(root, "go.mod"))
+	if rootReadError != nil {
+		test.Fatal(rootReadError)
+	}
+	stewardRequirement := regexp.MustCompile(`(?m)^\s*github\.com/system-inc/steward-go (v\S+)$`)
+	required := stewardRequirement.FindStringSubmatch(string(rootGoMod))
+	if required == nil {
+		test.Fatal("the root go.mod requires no steward-go on a line of its own")
+	}
+	stewardVersion := required[1]
+	if stewardVersion == "v0.16.0" {
+		test.Fatal("the root go.mod requires steward-go v0.16.0, the version this test plants, " +
+			"so the plant moves nothing")
+	}
 	// Each planted version's go.mod is the one its version now has, so the tree's checksum of it holds for the plant.
 	goModCacheOutput, goModCacheError := toolchain.Command("go", "env", "GOMODCACHE").Output()
 	if goModCacheError != nil {
@@ -42,7 +58,7 @@ func TestStageZerosKeyMovesWithTheModulesItReachesAlone(test *testing.T) {
 	goModCache := strings.TrimSpace(string(goModCacheOutput))
 	download := filepath.Join(goModCache, "cache", "download")
 	stewardGoMod, stewardReadError := os.ReadFile(
-		filepath.Join(download, "github.com", "system-inc", "steward-go", "@v", "v0.15.0.mod"),
+		filepath.Join(download, "github.com", "system-inc", "steward-go", "@v", stewardVersion+".mod"),
 	)
 	systemGoMod, systemReadError := os.ReadFile(filepath.Join(download, "golang.org", "x", "sys", "@v", "v0.50.0.mod"))
 	if stewardReadError != nil || systemReadError != nil {
@@ -167,9 +183,9 @@ func TestStageZerosKeyMovesWithTheModulesItReachesAlone(test *testing.T) {
 		test.Fatalf("stage 0 keys %s on a copy of what its key reads, %s on the tree", again, onTree)
 	}
 	unreached := key(test, copied(func(planted string) {
-		replaced(planted, "go.mod", steward+"v0.15.0", steward+"v0.16.0")
-		replaced(planted, "go.sum", steward+"v0.15.0 h1:", steward+"v0.16.0 h1:planted")
-		replaced(planted, "go.sum", steward+"v0.15.0/go.mod h1:", steward+"v0.16.0/go.mod h1:")
+		replaced(planted, "go.mod", steward+stewardVersion, steward+"v0.16.0")
+		replaced(planted, "go.sum", steward+stewardVersion+" h1:", steward+"v0.16.0 h1:planted")
+		replaced(planted, "go.sum", steward+stewardVersion+"/go.mod h1:", steward+"v0.16.0/go.mod h1:")
 	}), inputs)
 	if unreached != onTree {
 		test.Errorf(
