@@ -51,9 +51,9 @@ import (
 //
 // The key holds what the package's tests compile and read as unit_key keys them; what runs them is the rest of the
 // key: the image, by the digest of its manifest, and the step's own recipe, its script, its variables and the base's
-// skip census, since a reused package's skips were held to the rows of its fill. A test that runs a program its key
-// doesn't hold reuses a pass when only that program changed: that is the floor none's gap, the walker of #zd7wz1h's to
-// close.
+// skip census, since a reused package's skips were held to the census rows of the run that recorded its pass. A test
+// that runs a program its key doesn't hold reuses a pass when only that program changed: that is the floor none's gap,
+// the walker of #zd7wz1h's to close.
 
 // verdictCacheName is the name Loom's runner lays the verdicts cache under, so its two variables are
 // `LOOM_CACHE_VERDICTS_SHARED` and `LOOM_CACHE_VERDICTS_LAYER` (cacheVariables).
