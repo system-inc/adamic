@@ -27,17 +27,26 @@ import (
 	"github.com/system-inc/adamic/go/internal/reads_lines"
 )
 
-// Loom's runner may lay a third cache beside Go's and the products', verdicts: the passes main's own fill recorded, a
-// file a package, each named by the package's unit key (go/command/steward/unit_key) under the floor none, laid as
-// the products are (layeredCacheOf): a shared view main's fill alone promotes into, read-only, and the job's layer.
+// Loom's runner may lay a third cache beside Go's and the products', verdicts: the passes recorded by main's fills and
+// by the Lands that landed, a file a package, each named by the package's unit key (go/command/steward/unit_key) under
+// the floor none, laid as the products are (layeredCacheOf): a shared view, read-only, and the job's layer. The runner
+// promotes a Fill's layer into the shared view, and a Land's only once GitHub records its group merged as exactly the
+// commit the Land judged; it never promotes a Proof's.
 //
-// A Fill runs every package, whatever the shared view holds, since a fill that reused a pass would carry a wrong one
-// past the next fill, and writes a pass into the layer for each package that passed whole. A Land or a Proof reads the
-// shared view alone and writes nothing: a package whose key here has a pass there, from a fill whose commit is on
-// main's first-parent line from the run's base, leaves the run, and the step says each one with the fill it came
-// from. Any doubt runs the package: a pass that doesn't read, a key that can't be made, a commit off the line. A run
-// whose `STEWARD_REPLAY` is None reads nothing kept, so it reuses no pass and runs every package, and says so. With no
-// verdicts cache laid the step runs exactly as it did without one, the same script with the same arguments.
+// Who writes: a Fill runs every package, whatever the shared view holds, since a fill that reused a pass would carry a
+// wrong one past the next fill, and writes a pass into the layer for each package that passed whole, naming the base
+// it judged. A Land writes a pass for each package it ran that passed whole, naming the candidate it judged, which
+// becomes main's merge commit if it lands, and only when its whole run passed: one package red, or a skip the census
+// fails, and it writes none, since a Land that didn't pass doesn't land. A package a Land reused ran nowhere here, so
+// it writes no pass of it; its pass is the one already recorded. A Proof writes nothing. A pass names its commit whole.
+//
+// Who reads: a Land or a Proof reads the shared view, and a package whose key here has a pass there, from a commit on
+// main's first-parent line from the run's base, leaves the run, and the step says each one with the commit it came
+// from. Any doubt runs the package: a pass that doesn't read, a key that can't be made, a commit off the line. A Fill
+// reads nothing. A run whose `STEWARD_REPLAY` is None reads nothing kept, so it reuses no pass and runs every package,
+// and says so; its writes are still its event's, as steward's Inputs say of None, so a Land under None writes the
+// passes of what it ran fresh. With no verdicts cache laid the step runs exactly as it did without one, the same
+// script with the same arguments.
 //
 // The key holds what the package's tests compile and read as unit_key keys them; what runs them is the rest of the
 // key: the image, by the digest of its manifest, and the step's own recipe, its script, its variables and the base's
@@ -66,8 +75,8 @@ const imageTool = "image"
 // fullCommit is a commit named whole, 40 lowercase hex digits, as the runner names one.
 var fullCommit = regexp.MustCompile(`^[0-9a-f]{40}$`)
 
-// verdictPass is one pass a fill recorded, the JSON of `<key>.pass`: the key it was recorded under, the package's
-// import path, go test's `ok` line for it, and the commit main's fill judged.
+// verdictPass is one pass a Fill or a Land recorded, the JSON of `<key>.pass`: the key it was recorded under, the
+// package's import path, go test's `ok` line for it, and the commit the run judged.
 type verdictPass struct {
 	Key      string `json:"key"`
 	Package  string `json:"package"`
@@ -90,8 +99,9 @@ type reusedPackage struct {
 }
 
 // verdictPlan is what the verdicts cache asks of the run: the keys of the judged tree's packages by import path, the
-// packages a Land or a Proof reuses, and on a Fill the layer its passes are written to with the commit they name. Its
-// zero value is a run with no verdicts cache, which runs every package and writes nothing.
+// packages a Land or a Proof reuses, and on a Fill or a Land the layer its passes are written to with the commit they
+// name, the one the run judged. Its zero value is a run with no verdicts cache, which runs every package and writes
+// nothing.
 type verdictPlan struct {
 	keys   map[string]keyedPackage
 	reused []reusedPackage
@@ -110,11 +120,12 @@ func (plan verdictPlan) reusedDirectories() string {
 
 // planVerdicts reads the runner's verdicts cache through lookup and answers what it asks of the run over tree, the
 // copy of commit. With none laid it answers the zero plan and says nothing, so the run is the one it was without it.
-// With one laid, a Land or a Proof whose replay is None (steward.ReplayNone, `STEWARD_REPLAY`) reuses nothing and
-// says so, keying nothing, since it reads nothing kept; otherwise every package with tests is keyed (keyTree); then a
-// Fill writes to the layer and reuses nothing, and a Land or a Proof reuses each pass the shared view holds that it
-// can trust (reusableOf). Each doubt is said on the step's output and answers less reuse, never a refusal: a run with
-// no reuse is the run without a cache.
+// With one laid, a Proof whose replay is None (steward.ReplayNone, `STEWARD_REPLAY`) reuses nothing and says so,
+// keying nothing, since it reads nothing kept and writes nothing; otherwise every package with tests is keyed
+// (keyTree). A Fill or a Land writes to the layer, naming commit, when commit is named whole; a Fill, and a Land whose
+// replay is None, reuses nothing; and any other Land or Proof reuses each pass the shared view holds that it can trust
+// (reusableOf). Each doubt is said on the step's output and answers less reuse or no pass written, never a refusal: a
+// run with no reuse is the run without a cache.
 func planVerdicts(
 	stepContext *steward.Context,
 	commit string,
@@ -134,10 +145,13 @@ func planVerdicts(
 	if shared == "" {
 		return verdictPlan{}
 	}
-	if stepContext.Inputs.Event != report.RunEventFill && stepContext.Inputs.Replay == steward.ReplayNone {
-		verdictsSaid(stepContext, "%s is None, so this run reads nothing kept: no pass from main's fill is "+
+	replayNone := stepContext.Inputs.Event != report.RunEventFill && stepContext.Inputs.Replay == steward.ReplayNone
+	if replayNone {
+		verdictsSaid(stepContext, "%s is None, so this run reads nothing kept: no pass recorded on main is "+
 			"reused, and every package runs", steward.VariableReplay)
-		return verdictPlan{}
+		if stepContext.Inputs.Event == report.RunEventProof {
+			return verdictPlan{}
+		}
 	}
 	keys, unkeyed, keyError := keyTree(stepContext, history, tree, block, temporary, caches)
 	if keyError != nil {
@@ -148,10 +162,26 @@ func planVerdicts(
 	for _, refusal := range unkeyed {
 		verdictsSaid(stepContext, "%s", refusal)
 	}
-	if stepContext.Inputs.Event == report.RunEventFill {
+	plan := verdictPlan{keys: keys}
+	switch {
+	case stepContext.Inputs.Event == report.RunEventProof:
+		// A Proof writes nothing: the commit it judges is a pull request's test merge, which never becomes main's.
+	case !fullCommit.MatchString(commit):
+		verdictsSaid(stepContext, "no pass is written, since the commit this %s judges, %q, isn't named whole",
+			stepContext.Inputs.Event, commit)
+	case stepContext.Inputs.Event == report.RunEventFill:
 		verdictsSaid(stepContext, "a fill runs every package and reuses no pass; %d packages are keyed, each that "+
 			"passes whole to be written to the layer %s", len(keys), layer)
-		return verdictPlan{keys: keys, layer: layer, commit: commit}
+		plan.layer = layer
+		plan.commit = commit
+	default:
+		verdictsSaid(stepContext, "each package this Land runs that passes whole is written to the layer %s, "+
+			"naming %s, if the whole run passes, and none if it doesn't", layer, commit)
+		plan.layer = layer
+		plan.commit = commit
+	}
+	if stepContext.Inputs.Event == report.RunEventFill || replayNone {
+		return plan
 	}
 	onLine := func(string) (bool, error) {
 		return false, errors.New("the run names no base")
@@ -164,12 +194,13 @@ func planVerdicts(
 		verdictsSaid(stepContext, "%s", line)
 	}
 	for _, each := range reused {
-		verdictsSaid(stepContext, "%s reuses its pass from main's fill at %s, and leaves the run: %s",
+		verdictsSaid(stepContext, "%s reuses its pass recorded at %s, and leaves the run: %s",
 			each.importPath, each.pass.Commit, each.pass.PassLine)
 	}
-	verdictsSaid(stepContext, "%d of the %d packages keyed reuse a pass from main's fill; every other package runs",
+	verdictsSaid(stepContext, "%d of the %d packages keyed reuse a pass recorded on main; every other package runs",
 		len(reused), len(keys))
-	return verdictPlan{keys: keys, reused: reused}
+	plan.reused = reused
+	return plan
 }
 
 // keyTree keys every package with tests of tree under the floor none: its index read by unit_key.OpenTree, which
@@ -401,9 +432,16 @@ func readPass(shared string, key string) (verdictPass, bool, error) {
 	return pass, true, nil
 }
 
-// writePasses writes each pass of a fill's run (passesOf) into plan's layer. Each pass that can't be written is said
-// on the step's output and changes no verdict, since a package with no pass runs on the next merge.
+// writePasses writes each pass of a Fill's or a Land's run (passesOf) into plan's layer. A Land writes all or nothing:
+// one that didn't pass whole (passedWhole) writes no pass at all, since it doesn't land, and the runner promotes a
+// Land's layer only for the merge it judged. A Fill writes the pass of each package that passed whole though others
+// didn't, since main's tip is what it is whatever its fill found. Each pass that can't be written is said on the
+// step's output and changes no verdict, since a package with no pass runs on the next merge.
 func writePasses(stepContext *steward.Context, plan verdictPlan, events *suiteEvents) {
+	if stepContext.Inputs.Event == report.RunEventLand && !passedWhole(events) {
+		verdictsSaid(stepContext, "this Land didn't pass whole, so no pass is written to the layer %s", plan.layer)
+		return
+	}
 	written := 0
 	for _, pass := range passesOf(plan, events) {
 		if writeError := writePass(plan.layer, pass); writeError != nil {
@@ -412,12 +450,20 @@ func writePasses(stepContext *steward.Context, plan verdictPlan, events *suiteEv
 		}
 		written++
 	}
-	verdictsSaid(stepContext, "%d passes written to the layer %s for main's fill at %s, of %d packages keyed",
-		written, plan.layer, plan.commit, len(plan.keys))
+	verdictsSaid(stepContext, "%d passes written to the layer %s for the %s at %s, of %d packages keyed",
+		written, plan.layer, stepContext.Inputs.Event, plan.commit, len(plan.keys))
 }
 
-// passesOf are the passes of a fill's run, sorted by package: one for each keyed package that passed whole, its own
-// pass with go test's `ok` line, no test of it failed and no skip of it the census failed, naming plan's commit.
+// passedWhole is whether the suite's run passed whole: no test failed, no package ended `FAIL`, and the census failed
+// no skip, the last of which ends the step Failed with go test's exit 0.
+func passedWhole(events *suiteEvents) bool {
+	return events.failed == 0 && events.packagesFailed == 0 && len(events.failingPackages) == 0 &&
+		len(events.censusFailing) == 0
+}
+
+// passesOf are the passes of a Fill's or a Land's run, sorted by package: one for each keyed package that passed
+// whole, its own pass with go test's `ok` line, no test of it failed and no skip of it the census failed, naming
+// plan's commit. A package a Land reused never ran, so it ended with no pass here and gets none.
 func passesOf(plan verdictPlan, events *suiteEvents) []verdictPass {
 	passes := []verdictPass{}
 	for _, importPath := range slices.Sorted(maps.Keys(plan.keys)) {
