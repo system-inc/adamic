@@ -80,9 +80,13 @@ try:
                 report['timeout_ms'] = args.timeout
             observations = out / 'mocha-errors'
             observations.mkdir()
-            env = dict(os.environ, STAGE3_ERROR_DIR=str(observations))
+            env = dict(os.environ, STAGE3_ERROR_DIR=str(observations),
+                       STAGE3_TEST_BUDGETS=str(Path(__file__).resolve().parent.parent / 'lane/test-budgets.json'))
             observer = Path(__file__).with_name('observe-errors.cjs').resolve()
-            env['NODE_OPTIONS'] = env.get('NODE_OPTIONS', '') + ' --require=' + json.dumps(str(observer))
+            # test-budgets.cjs gives each test test-budgets.json names its own timeout, as shard.py does for every unit.
+            budgets = Path(__file__).with_name('test-budgets.cjs').resolve()
+            env['NODE_OPTIONS'] = (env.get('NODE_OPTIONS', '') + ' --require=' + json.dumps(str(observer))
+                                   + ' --require=' + json.dumps(str(budgets)))
             code = phase('tests', command, args.limit_seconds, env)
             log = (out / 'tests.log').read_text(errors='replace')
             report['counts'] = {name: int((re.findall(r'^\s*(\d+) ' + name + r'\b', log, re.MULTILINE) or ['0'])[-1]) for name in ['passing', 'failing', 'pending']}
