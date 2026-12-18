@@ -84,7 +84,7 @@ func parseForbidden(content []byte) (forbiddenPolicy, error) {
 	return policy, decodeError
 }
 
-// forbiddenStep fails each path the change touches that the base's policy forbids, and passes with no policy.
+// forbiddenStep fails each path the change touches that the change's policy forbids, and passes with no policy.
 var forbiddenStep = forbiddenStepAt(policyPath)
 
 // forbiddenStepAt is forbiddenStep reading the policy at the path given.
@@ -118,72 +118,78 @@ func forbidden(stepContext *steward.Context, policyPath string) error {
 	return nil
 }
 
-// A policy is read at the base and never at the candidate: a base policy that doesn't parse ends the run Refused,
-// exit 2, even when the candidate fixes it, since the policy a change is judged by is the gate's to fix and never the
-// change's; a base policy that parses judges the change, whatever the candidate writes over it; a base that holds no
-// policy leaves the step to say what none means; and a policy recorded as a directory is refused as no file. Mutant:
-// ReadPolicy reads the candidate, and the broken base reads as the candidate's fixed policy, exit 1.
-func TestABasePolicyThatDoesntParseIsRefusedNotFailed(test *testing.T) {
+// A policy is read as the change records it, since the change's own steward judges it: a change whose policy doesn't
+// parse, or records the policy as a directory, fails, exit 1, its own red to fix; a policy that parses judges the
+// change, whatever the base held; and a change that holds no policy leaves the step to say what none means. Mutant:
+// ReadPolicy reads the base, and the base's forbidding policy fails a change that forbids nothing, exit 1 where 0 is
+// wanted.
+func TestAPolicyIsReadAsTheChangeRecordsIt(test *testing.T) {
 	test.Parallel()
 	for _, example := range []struct {
-		name          string
-		basePolicy    map[string]string
-		wantExitCode  int
-		wantRefusedBy string
+		name            string
+		candidatePolicy map[string]string
+		wantExitCode    int
+		wantFailedBy    string
 	}{
 		{
-			name:          "the base's policy doesn't parse",
-			basePolicy:    map[string]string{policyPath: "{\"forbidden\": [\"secret.txt\"\n"},
-			wantExitCode:  2,
-			wantRefusedBy: "doesn't parse",
+			name:            "the change's policy doesn't parse",
+			candidatePolicy: map[string]string{policyPath: "{\"forbidden\": [\"secret.txt\"\n"},
+			wantExitCode:    1,
+			wantFailedBy:    "doesn't parse",
 		},
 		{
-			name:          "the base's policy names a field the gate doesn't know",
-			basePolicy:    map[string]string{policyPath: "{\"forbiden\": [\"secret.txt\"]}\n"},
-			wantExitCode:  2,
-			wantRefusedBy: "doesn't parse",
+			name:            "the change's policy names a field the gate doesn't know",
+			candidatePolicy: map[string]string{policyPath: "{\"forbiden\": [\"secret.txt\"]}\n"},
+			wantExitCode:    1,
+			wantFailedBy:    "doesn't parse",
 		},
 		{
-			name:          "the base records the policy as a directory",
-			basePolicy:    map[string]string{policyPath + "/inside.json": "{}\n"},
-			wantExitCode:  2,
-			wantRefusedBy: "as a Directory, not a file",
+			name:            "the change records the policy as a directory",
+			candidatePolicy: map[string]string{policyPath + "/inside.json": "{}\n"},
+			wantExitCode:    1,
+			wantFailedBy:    "as a Directory, not a file",
 		},
 		{
-			name:         "the base's policy forbids what the change touches",
-			basePolicy:   map[string]string{policyPath: "{\"forbidden\": [\"secret.txt\"]}\n"},
-			wantExitCode: 1,
+			name:            "the change's policy forbids what the change touches",
+			candidatePolicy: map[string]string{policyPath: "{\"forbidden\": [\"secret.txt\"]}\n"},
+			wantExitCode:    1,
+			wantFailedBy:    "touches secret.txt",
 		},
 		{
-			name:         "the base holds no policy",
-			basePolicy:   map[string]string{"unrelated.txt": "unrelated\n"},
-			wantExitCode: 0,
+			name:            "the change's policy forbids nothing it touches",
+			candidatePolicy: map[string]string{policyPath: "{\"forbidden\": []}\n"},
+			wantExitCode:    0,
+		},
+		{
+			name:            "the change holds no policy",
+			candidatePolicy: map[string]string{"unrelated.txt": "unrelated\n"},
+			wantExitCode:    0,
 		},
 	} {
 		made := gate_fixture.NewRepository(test)
-		base := made.Commit(example.basePolicy)
-		// The candidate writes a policy that parses and forbids nothing, and touches what the base's forbids, so only
-		// the base's policy can refuse or fail it.
+		// The base forbids what the change touches, so a run that read the base would fail every example.
+		base := made.Commit(map[string]string{policyPath: "{\"forbidden\": [\"secret.txt\"]}\n"})
 		candidateFiles := map[string]string{"secret.txt": "secret\n"}
-		var removed []string
-		if _, isFile := example.basePolicy[policyPath]; isFile {
-			candidateFiles[policyPath] = "{\"forbidden\": []}\n"
+		for name, content := range example.candidatePolicy {
+			candidateFiles[name] = content
 		}
-		if _, isDirectory := example.basePolicy[policyPath+"/inside.json"]; isDirectory {
-			removed = append(removed, policyPath+"/inside.json")
+		// A commit between them takes the base's policy file away first, so the change can write what it records
+		// there, a directory among them, as a change of several commits does.
+		if _, isFile := example.candidatePolicy[policyPath]; !isFile {
+			made.Commit(nil, policyPath)
 		}
-		candidate := made.Commit(candidateFiles, removed...)
+		candidate := made.Commit(candidateFiles)
 		run := made.Verify([]steward.Step{forbiddenStep}, map[string]string{
-			steward.VariableBase:      base,
-			steward.VariableCandidate: candidate,
+			steward.VariableBaseCommit:   base,
+			steward.VariableChangeCommit: candidate,
 		})
 		if run.ExitCode != example.wantExitCode {
 			test.Errorf("%s: verify exited %d, want %d\n%s", example.name, run.ExitCode, example.wantExitCode,
 				run.Said())
 			continue
 		}
-		if example.wantRefusedBy != "" && !strings.Contains(run.StandardError, example.wantRefusedBy) {
-			test.Errorf("%s: the refusal doesn't say %q\n%s", example.name, example.wantRefusedBy, run.Said())
+		if example.wantFailedBy != "" && !strings.Contains(run.Said(), example.wantFailedBy) {
+			test.Errorf("%s: the failure doesn't say %q\n%s", example.name, example.wantFailedBy, run.Said())
 		}
 	}
 }

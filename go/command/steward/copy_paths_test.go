@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"os"
 	"path/filepath"
 	"slices"
@@ -107,29 +106,22 @@ func TestCopyPathsCommandListsEveryPlatformsPackagesAndEveryModulesFiles(test *t
 			files[name] = content
 		}
 		root := treeOf(test, files)
-		var standardOutput bytes.Buffer
-		var standardError bytes.Buffer
-		exitCode, isProjectCommand := runProjectCommand([]string{copyPathsCommand}, steward.Environment{
-			StandardOutput:   &standardOutput,
-			StandardError:    &standardError,
-			Variables:        gate_fixture.GoVariables("GOWORK="),
-			WorkingDirectory: root,
-			Tools:            *tools,
-		}, realProjectCommandTools)
-		if !isProjectCommand || exitCode != 0 {
-			test.Fatalf("copy-paths: project command %t, exit %d, want true and 0\n%s", isProjectCommand, exitCode,
-				standardError.String())
+		ran := runCommandWith(root, gate_fixture.GoVariables("GOWORK="), realProjectCommandTools, *tools,
+			copyPathsCommand)
+		if !ran.isProjectCommand || ran.exitCode != 0 {
+			test.Fatalf("copy-paths: project command %t, exit %d, want true and 0\n%s", ran.isProjectCommand,
+				ran.exitCode, ran.standardError)
 		}
 		want := "[\n    \"" + strings.Join(copyPathsFixtureWant, "\",\n    \"") + "\"\n]\n"
-		if standardOutput.String() != want {
-			test.Errorf("copy-paths printed\n%s\nwant\n%s", standardOutput.String(), want)
+		if ran.standardOutput != want {
+			test.Errorf("copy-paths printed\n%s\nwant\n%s", ran.standardOutput, want)
 		}
 		wantSaid := "steward copy-paths: " + integrateFactsPath + " leaves out modules/worker/go.sum, which " +
 			"steward's build reads: add it in a change of its own, ahead of the change that needs it\n" +
 			"steward copy-paths: " + integrateFactsPath + " holds retired, which nothing generates now: trim it " +
 			"once no open change needs it\n"
-		if standardError.String() != wantSaid {
-			test.Errorf("copy-paths said\n%s\nwant\n%s", standardError.String(), wantSaid)
+		if ran.standardError != wantSaid {
+			test.Errorf("copy-paths said\n%s\nwant\n%s", ran.standardError, wantSaid)
 		}
 	})
 }

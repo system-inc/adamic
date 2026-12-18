@@ -66,8 +66,8 @@ var applyStep = steward.Step{Name: ApplyName, Phase: report.PhaseTest, Run: Appl
 // verifyApply runs CatalogApply, then passes, over the change from base to candidate.
 func verifyApply(made gate_fixture.Repository, base string, candidate string) gate_fixture.Verified {
 	return made.Verify([]steward.Step{applyStep, passes}, map[string]string{
-		steward.VariableBase:      base,
-		steward.VariableCandidate: candidate,
+		steward.VariableBaseCommit:   base,
+		steward.VariableChangeCommit: candidate,
 	})
 }
 
@@ -169,13 +169,14 @@ func TestAChangeTouchingNoPatchTargetIsSkipped(test *testing.T) {
 	}{
 		{
 			name:      "no target touched",
-			variables: map[string]string{steward.VariableBase: base, steward.VariableCandidate: candidate},
+			variables: map[string]string{steward.VariableBaseCommit: base, steward.VariableChangeCommit: candidate},
 			want:      ApplyName + " Skipped no catalog patch target in this change",
 		},
 		{
 			name:      "no base",
-			variables: map[string]string{steward.VariableCandidate: candidate},
-			want:      ApplyName + " Skipped " + steward.VariableBase + " is unset, so there is no change to read",
+			variables: map[string]string{steward.VariableChangeCommit: candidate},
+			want: ApplyName + " Skipped " + steward.VariableBaseCommit +
+				" is unset, so there is no change to read",
 		},
 	} {
 		run := made.Verify([]steward.Step{applyStep, passes}, example.variables)

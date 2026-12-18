@@ -31,13 +31,14 @@ import (
 // file a package, each named by the package's unit key (go/command/steward/unit_key) under the floor none, laid as
 // the products are (layeredCacheOf): a shared view main's fill alone promotes into, read-only, and the job's layer.
 //
-// A Fill runs every package, whatever the shared view holds, since a fill that reused a pass would carry a wrong one
-// past the next fill, and writes a pass into the layer for each package that passed whole. A Land or a Proof reads the
-// shared view alone and writes nothing: a package whose key here has a pass there, from a fill whose commit is on
-// main's first-parent line from the run's base, leaves the run, and the step says each one with the fill it came
-// from. Any doubt runs the package: a pass that doesn't read, a key that can't be made, a commit off the line. A run
-// whose `STEWARD_REPLAY` is None reads nothing kept, so it reuses no pass and runs every package, and says so. With no
-// verdicts cache laid the step runs exactly as it did without one, the same script with the same arguments.
+// A Warm or a ReleaseCandidate runs every package, whatever the shared view holds, since a fill that reused a pass
+// would carry a wrong one past the next fill, and writes a pass into the layer for each package that passed whole. An
+// Integrate or a Preview reads the shared view alone and writes nothing: a package whose key here has a pass there,
+// from a fill whose commit is on main's first-parent line from the run's base, leaves the run, and the step says each
+// one with the fill it came from. Any doubt runs the package: a pass that doesn't read, a key that can't be made, a
+// commit off the line. A run whose `STEWARD_REPLAY` is None reads nothing kept, so it reuses no pass and runs every
+// package, and says so. With no verdicts cache laid the step runs exactly as it did without one, the same script with
+// the same arguments.
 //
 // The key holds what the package's tests compile and read as unit_key keys them; what runs them is the rest of the
 // key: the image, by the digest of its manifest, and the step's own recipe, its script, its variables and the base's
@@ -82,7 +83,7 @@ type keyedPackage struct {
 	directory string
 }
 
-// reusedPackage is a package a Land or a Proof leaves out of its run, with the pass it reuses.
+// reusedPackage is a package an Integrate or a Preview leaves out of its run, with the pass it reuses.
 type reusedPackage struct {
 	importPath string
 	directory  string
@@ -90,8 +91,8 @@ type reusedPackage struct {
 }
 
 // verdictPlan is what the verdicts cache asks of the run: the keys of the judged tree's packages by import path, the
-// packages a Land or a Proof reuses, and on a Fill the layer its passes are written to with the commit they name. Its
-// zero value is a run with no verdicts cache, which runs every package and writes nothing.
+// packages an Integrate or a Preview reuses, and on a Warm the layer its passes are written to with the commit they
+// name. Its zero value is a run with no verdicts cache, which runs every package and writes nothing.
 type verdictPlan struct {
 	keys   map[string]keyedPackage
 	reused []reusedPackage
@@ -110,11 +111,11 @@ func (plan verdictPlan) reusedDirectories() string {
 
 // planVerdicts reads the runner's verdicts cache through lookup and answers what it asks of the run over tree, the
 // copy of commit. With none laid it answers the zero plan and says nothing, so the run is the one it was without it.
-// With one laid, a Land or a Proof whose replay is None (steward.ReplayNone, `STEWARD_REPLAY`) reuses nothing and
-// says so, keying nothing, since it reads nothing kept; otherwise every package with tests is keyed (keyTree); then a
-// Fill writes to the layer and reuses nothing, and a Land or a Proof reuses each pass the shared view holds that it
-// can trust (reusableOf). Each doubt is said on the step's output and answers less reuse, never a refusal: a run with
-// no reuse is the run without a cache.
+// With one laid, an Integrate or a Preview whose replay is None (steward.ReplayNone, `STEWARD_REPLAY`) reuses nothing
+// and says so, keying nothing, since it reads nothing kept; otherwise every package with tests is keyed (keyTree);
+// then a Warm or a ReleaseCandidate writes to the layer and reuses nothing, and an Integrate or a Preview reuses each
+// pass the shared view holds that it can trust (reusableOf). Each doubt is said on the step's output and answers less
+// reuse, never a refusal: a run with no reuse is the run without a cache.
 func planVerdicts(
 	stepContext *steward.Context,
 	commit string,
@@ -134,12 +135,14 @@ func planVerdicts(
 	if shared == "" {
 		return verdictPlan{}
 	}
-	if stepContext.Inputs.Event != report.RunEventFill && stepContext.Inputs.Replay == steward.ReplayNone {
+	runReason := stepContext.RunReason()
+	warms := runReason == report.RunReasonWarm || runReason == report.RunReasonReleaseCandidate
+	if !warms && stepContext.Replay() == steward.ReplayNone {
 		verdictsSaid(stepContext, "%s is None, so this run reads nothing kept: no pass from main's fill is "+
 			"reused, and every package runs", steward.VariableReplay)
 		return verdictPlan{}
 	}
-	keys, unkeyed, keyError := keyTree(stepContext, history, tree, block, temporary, caches)
+	keys, unkeyed, keyError := keyTree(stepContext, commit, history, tree, block, temporary, caches)
 	if keyError != nil {
 		verdictsSaid(stepContext, "every package runs and no pass is written, since the packages' keys can't be "+
 			"made: %v", keyError)
@@ -148,7 +151,7 @@ func planVerdicts(
 	for _, refusal := range unkeyed {
 		verdictsSaid(stepContext, "%s", refusal)
 	}
-	if stepContext.Inputs.Event == report.RunEventFill {
+	if warms {
 		verdictsSaid(stepContext, "a fill runs every package and reuses no pass; %d packages are keyed, each that "+
 			"passes whole to be written to the layer %s", len(keys), layer)
 		return verdictPlan{keys: keys, layer: layer, commit: commit}
@@ -156,8 +159,8 @@ func planVerdicts(
 	onLine := func(string) (bool, error) {
 		return false, errors.New("the run names no base")
 	}
-	if stepContext.Inputs.Base != nil {
-		onLine = firstParentLine(history, *stepContext.Inputs.Base)
+	if stepContext.BaseCommit() != nil {
+		onLine = firstParentLine(history, *stepContext.BaseCommit())
 	}
 	reused, said := reusableOf(keys, shared, onLine)
 	for _, line := range said {
@@ -175,20 +178,22 @@ func planVerdicts(
 // keyTree keys every package with tests of tree under the floor none: its index read by unit_key.OpenTree, which
 // takes the step's copy since the copy is a repository of its own whose index is its commit, and go's listing of it
 // read in the image the suite runs in (goInImage). The policy is the base's executors.txt and compiler map with the
-// tree's own; the tools are the image, by its manifest's digest; the gate inputs are the step's recipe (gateInputsOf).
-// A package the key refuses is answered with why, unkeyed, and runs; an error is one no package can be keyed past.
+// tree's own, the union of both sides' reads (policyOf); the tools are the image, by its manifest's digest; the gate
+// inputs are the step's recipe, commit's own (gateInputsOf). A package the key refuses is answered with why, unkeyed,
+// and runs; an error is one no package can be keyed past.
 func keyTree(
 	stepContext *steward.Context,
+	commit string,
 	history string,
 	tree string,
 	block string,
 	temporary string,
 	caches runnerCaches,
 ) (map[string]keyedPackage, []string, error) {
-	if stepContext.Inputs.Base == nil {
-		return nil, nil, fmt.Errorf("%s is unset, so the base's policy can't be read", steward.VariableBase)
+	if stepContext.BaseCommit() == nil {
+		return nil, nil, fmt.Errorf("%s is unset, so the base's policy can't be read", steward.VariableBaseCommit)
 	}
-	change := gate.Change{Base: *stepContext.Inputs.Base, Repository: history}
+	change := gate.Change{Base: *stepContext.BaseCommit(), Candidate: commit, Repository: history}
 	image, imageError := imageOf(block)
 	if imageError != nil {
 		return nil, nil, imageError
@@ -243,8 +248,9 @@ func imageOf(block string) (string, error) {
 	return "sha256 " + hex.EncodeToString(sum[:]), nil
 }
 
-// policyOf is the policy a key holds: the base's executors.txt and compiler map, read from the history as the gate
-// reads its policy, and the tree's own, read from the copy. A file either doesn't hold declares nothing.
+// policyOf is the policy a key holds: the base's executors.txt and compiler map, read from the history only to widen
+// the key (gate.ReadPolicyAt), and the tree's own, read from the copy, so a change adds reads to its key and never
+// hides one the base declared. A file either doesn't hold declares nothing.
 func policyOf(change gate.Change, tree string) (unit_key.Policy, error) {
 	policy := unit_key.Policy{}
 	for _, file := range []struct {
@@ -255,7 +261,7 @@ func policyOf(change gate.Change, tree string) (unit_key.Policy, error) {
 		{reads_lines.ExecutorsPath, &policy.BaseExecutors, &policy.CandidateExecutors},
 		{compiler_census.MapPath, &policy.BaseCompilerMap, &policy.CandidateCompilerMap},
 	} {
-		content, _, baseError := gate.ReadPolicy(change, file.path, contentOf)
+		content, _, baseError := gate.ReadPolicyAt(change, change.Base, file.path, contentOf)
 		if baseError != nil {
 			return policy, baseError
 		}
@@ -269,14 +275,14 @@ func policyOf(change gate.Change, tree string) (unit_key.Policy, error) {
 	return policy, nil
 }
 
-// contentOf is a policy file's content as it is, for gate.ReadPolicy.
+// contentOf is a policy file's content as it is, for gate.ReadPolicyAt.
 func contentOf(content []byte) ([]byte, error) {
 	return content, nil
 }
 
 // gateInputsOf is the step's recipe as a key's gate inputs hold it, the sha256 of its canonical JSON: verdictScheme,
 // the suite's script, the variables it runs with but its temporary directories, which name the run's scratch, and the
-// skip census's rows at the base, null where the base holds none.
+// skip census's rows the judged commit holds, by which its skips are held (censusSkips), null where it holds none.
 func gateInputsOf(change gate.Change) (string, error) {
 	census, held, censusError := gate.ReadPolicy(change, SkipCensusPath, contentOf)
 	if censusError != nil {

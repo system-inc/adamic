@@ -11,7 +11,7 @@ type Verified struct {
 	ExitCode       int
 	StandardOutput string
 	StandardError  string
-	// Report is the report's bytes as the run wrote them, for HoldsReport.
+	// Report is the report's bytes as the run wrote them.
 	Report     []byte
 	Findings   []Reported
 	Failures   []Reported

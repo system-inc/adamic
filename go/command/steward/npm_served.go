@@ -21,7 +21,10 @@ import (
 // internal/release/npm_registry: both of a package's documents must hold the version, read the way an install reads
 // them.
 //
-//	go run ./go/command/steward npm-served --version <version> [--bound 10m] [--interval 15s] <package>...
+//	go tool steward npm-served --version <version> [--bound 10m] [--interval 15s] --packages <package>,...
+//
+// The library takes no list of positionals, so the packages come joined by commas in --packages, and
+// runNpmServedPackages hands them to this reader as its arguments after the flags.
 //
 // It exits 0 once every package is served, 1 when the bound passes with one unserved, naming each and why, and 2 for
 // arguments it can't read, so a mistyped call never reads as a registry that lags.

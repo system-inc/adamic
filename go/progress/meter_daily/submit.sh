@@ -207,7 +207,7 @@ case $code in
 		change=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1])).get("change", ""))' "$response" 2> /dev/null || true)
 		printf 'change=%s\nbranch=%s\ntip=%s\nhttp=%s\n' "$change" "$branch" "$tip" "$code" > "$state/submitted/$stamp"
 		if [ -n "$change" ]; then
-			say "submitted $branch as $change; follow it: go run ./go/command/steward follow $change"
+			say "submitted $branch as $change; follow it: go tool steward follow $change"
 		else
 			say "submitted $branch, but the Queue's answer named no change; find it on Loom's board, https://loom.ahraos.com/, rather than submitting again"
 		fi

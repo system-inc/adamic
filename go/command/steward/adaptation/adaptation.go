@@ -25,19 +25,18 @@ const AdaptationName = "Adaptation"
 const AdaptationDescription = "each adamic/language/adapt adapter the change adds or edits changes its LEDGER.md in " +
 	"the same change, holds a *.mutants.md of its plants (which the Mutants step runs) and, unless its ledger says " +
 	"it is type-only, a test.cjs of its output, and pins its input by the nodes it edits, never by a digest of a " +
-	"whole file; a type-only one leaves tsc's emitted JavaScript meaning what stock's does (the base's " +
-	"go/command/adamic_stock_js over the adapted tree); runs only when " + steward.VariableBase + " is set and the " +
-	"change touches an adapter's directory"
+	"whole file; a type-only one leaves tsc's emitted JavaScript meaning what stock's does (the change's " +
+	"go/command/adamic_stock_js over the adapted tree); runs only when " + steward.VariableBaseCommit +
+	" is set and the change touches an adapter's directory"
 
 // AdaptationInputs are what Adaptation reads, for a listing to key it on: stage 3's tree at the candidate, whose
-// adapters it reads from git and applies whole for a type-only one, and the base's tree, whose
-// go/command/adamic_stock_js judges the adapted tree.
+// adapters it reads from git and applies whole for a type-only one, whose go/command/adamic_stock_js
+// judges the adapted tree.
 var AdaptationInputs = gate.Inputs{
-	Packages:  []string{},
-	Paths:     []string{"adamic/language/*"},
-	ReadsBase: true,
+	Packages: []string{},
+	Paths:    []string{"adamic/language/*"},
 	Note: "reads, from git, the files of each adapter directory the change touches, and for a type-only adapter " +
-		"applies every adapter of adamic/language/adapt to the pinned TypeScript and runs the base's stock " +
+		"applies every adapter of adamic/language/adapt to the pinned TypeScript and runs the change's stock " +
 		"JavaScript tool over it",
 }
 
@@ -152,7 +151,7 @@ func Adaptation(stepContext *steward.Context) error {
 		Message: fmt.Sprintf("%d reds in the adapters this change touches: each owes what its finding names, in "+
 			"this change", len(reds)),
 		Lines: lines,
-		Rerun: new(fmt.Sprintf("%s=%s go run ./go/command/steward verify --step %s", steward.VariableBase, change.Base,
+		Rerun: new(fmt.Sprintf("%s=%s go tool steward verify --step %s", steward.VariableBaseCommit, change.Base,
 			AdaptationName)),
 	})
 }

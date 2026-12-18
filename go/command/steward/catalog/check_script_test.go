@@ -43,8 +43,8 @@ func scriptBase(test *testing.T) (gate_fixture.Repository, string) {
 // verifyScript runs the Catalog step, then passes, over the change from base to candidate.
 func verifyScript(made gate_fixture.Repository, base string, candidate string) gate_fixture.Verified {
 	return made.Verify([]steward.Step{checkScriptStep, passes}, map[string]string{
-		steward.VariableBase:      base,
-		steward.VariableCandidate: candidate,
+		steward.VariableBaseCommit:   base,
+		steward.VariableChangeCommit: candidate,
 	})
 }
 

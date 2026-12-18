@@ -33,7 +33,7 @@ var darwinCommandTools = projectCommandTools{darwinGoList: func(root string) dar
 }}
 
 // darwin-paths prints the candidate's darwinPaths, the one the Darwin step matches a record by, read by the base's
-// rules: --base, or `STEWARD_BASE`, and the checkout's `HEAD` when no --sha is given.
+// rules: --base, or `STEWARD_BASE_COMMIT`, and the checkout's `HEAD` when no --sha is given.
 func TestDarwinPathsCommandPrintsTheCandidatesDigest(test *testing.T) {
 	test.Parallel()
 	repository := gate_fixture.NewRepository(test)
@@ -52,7 +52,7 @@ func TestDarwinPathsCommandPrintsTheCandidatesDigest(test *testing.T) {
 		arguments []string
 	}{
 		{variables: map[string]string{}, arguments: []string{"--base", base}},
-		{variables: map[string]string{"STEWARD_BASE": base}, arguments: []string{"--sha", candidate}},
+		{variables: map[string]string{"STEWARD_BASE_COMMIT": base}, arguments: []string{"--sha", candidate}},
 	} {
 		ran := runCommand(repository.Root, example.variables, darwinCommandTools,
 			append([]string{darwinPathsCommand}, example.arguments...)...)
@@ -90,8 +90,8 @@ func TestDarwinCommandsRefuseWhatTheyCantRead(test *testing.T) {
 		arguments []string
 		says      string
 	}{
-		{arguments: []string{darwinPathsCommand}, says: "no --base was given and STEWARD_BASE is unset"},
-		{arguments: []string{darwinAPathsCommand, "--base", base, "HEAD"}, says: "and was also given HEAD"},
+		{arguments: []string{darwinPathsCommand}, says: "no --base was given and STEWARD_BASE_COMMIT is unset"},
+		{arguments: []string{darwinAPathsCommand, "--base", base, "HEAD"}, says: "the argument \"HEAD\""},
 		{
 			arguments: []string{darwinPathsCommand, "--base", base, "--sha", candidate},
 			says:      "no darwinPaths: " + repository.Root + " is checked out at",

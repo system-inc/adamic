@@ -1,4 +1,5 @@
-// Command generate refreshes the compiler input table.
+// Command generate refreshes the compiler input table: it writes compilerinputs_table.go in place from -root, or the
+// file -output names, so the steward's generator reads what it makes without writing the tree it judges.
 package main
 
 import (
@@ -12,12 +13,16 @@ import (
 
 func main() {
 	root := flag.String("root", ".", "repository root")
+	output := flag.String("output", "", "where to write the table, the package's compilerinputs_table.go when empty")
 	flag.Parse()
 	table, generateError := compiler_inputs.Generate(*root)
 	if generateError != nil {
 		fail(generateError)
 	}
-	path := filepath.Join(*root, "go/compiler/compiler_inputs/compilerinputs_table.go")
+	path := *output
+	if path == "" {
+		path = filepath.Join(*root, "go/compiler/compiler_inputs/compilerinputs_table.go")
+	}
 	if writeError := os.WriteFile(path, table, 0o644); writeError != nil {
 		fail(writeError)
 	}

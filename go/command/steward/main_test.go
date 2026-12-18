@@ -72,8 +72,7 @@ func TestVerifyHoldsCatalogApplyInTest(test *testing.T) {
 
 // Verify runs side by side only the steps that read the tree: Box, Plan, Renames and Records; Vet, DarwinVet, Darwin
 // and CohereCheck; Catalog and CatalogApply. The library starts each run of consecutive Alongside steps of one phase
-// together, so the table is every step in order, its phase and its flags. Every other step runs alone, and a step of a
-// group whose tools run in the run's work tree says they write only its own scratch.
+// together, so the table is every step in order, its phase and whether it runs alongside. Every other step runs alone.
 func TestVerifyRunsItsReadingChecksAlongside(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
@@ -83,34 +82,33 @@ func TestVerifyRunsItsReadingChecksAlongside(test *testing.T) {
 		test.Fatal(projectError)
 	}
 	type declared struct {
-		name                 string
-		phase                report.Phase
-		alongside            bool
-		writesOnlyItsScratch bool
+		name      string
+		phase     report.Phase
+		alongside bool
 	}
 	want := []declared{
-		{"Box", report.PhasePreflight, true, false},
-		{"Plan", report.PhasePreflight, true, true},
-		{"Renames", report.PhasePreflight, true, false},
-		{"Records", report.PhasePreflight, true, false},
-		{"Build", report.PhaseBuild, false, false},
-		{"Generated", report.PhaseCheck, false, false},
-		{"Vet", report.PhaseCheck, true, true},
-		{"DarwinVet", report.PhaseCheck, true, true},
-		{"Darwin", report.PhaseCheck, true, true},
-		{"CohereCheck", report.PhaseCheck, true, true},
-		{"Catalog", report.PhaseTest, true, false},
-		{"CatalogApply", report.PhaseTest, true, false},
-		{"ACheck", report.PhaseTest, false, false},
-		{"Workers", report.PhaseTest, false, false},
-		{"Mutants", report.PhaseTest, false, false},
-		{"AdmissionDelta", report.PhaseTest, false, false},
-		{"Adaptation", report.PhaseTest, false, false},
-		{"Tests", report.PhaseTest, false, false},
+		{"Box", report.PhasePreflight, true},
+		{"Plan", report.PhasePreflight, true},
+		{"Renames", report.PhasePreflight, true},
+		{"Records", report.PhasePreflight, true},
+		{"Build", report.PhaseBuild, false},
+		{"GoGenerate", report.PhaseCheck, false},
+		{"Vet", report.PhaseCheck, true},
+		{"DarwinVet", report.PhaseCheck, true},
+		{"Darwin", report.PhaseCheck, true},
+		{"CohereCheck", report.PhaseCheck, true},
+		{"Catalog", report.PhaseTest, true},
+		{"CatalogApply", report.PhaseTest, true},
+		{"ACheck", report.PhaseTest, false},
+		{"Workers", report.PhaseTest, false},
+		{"Mutants", report.PhaseTest, false},
+		{"AdmissionDelta", report.PhaseTest, false},
+		{"Adaptation", report.PhaseTest, false},
+		{"Tests", report.PhaseTest, false},
 	}
 	got := make([]declared, 0, len(project.Verify.Steps))
 	for _, step := range project.Verify.Steps {
-		got = append(got, declared{step.Name, step.Phase, step.Alongside, step.WritesOnlyItsScratch})
+		got = append(got, declared{step.Name, step.Phase, step.Alongside})
 	}
 	if !slices.Equal(got, want) {
 		test.Errorf("verify declares its steps as\n%v\nwant\n%v", got, want)

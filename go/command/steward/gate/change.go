@@ -3,8 +3,7 @@
 //
 //   - the change a step judges, read from the runner's inputs (ReadChange), and its paths with their status and rename
 //     pairs (ReadChangedPaths), each blob read through one git (ReadBlobs);
-//   - a policy file read as the base records it, never from the checkout, and refused when it doesn't parse
-//     (ReadPolicy), since a broken policy is the gate's to fix and never the change's;
+//   - a policy file read as the change records it, through git, a broken one the change's own red (ReadPolicy);
 //   - the variables run.py sets for every command it runs, with its go flags merged in and never doubled
 //     (Environment, Variables, GoFlags);
 //   - a place go printed, read as a file of the tree by any spelling go gives it (Place, Roots);
@@ -12,14 +11,15 @@
 //
 // A step built on it ends through steward's outcomes as run.py's exits read: a red, its exit 3, is Failed, with one
 // Finding for each reason; a change it can't read, or an error of its own, is Refused, its exit 2, and never Failed,
-// since nothing was judged. The steward that runs a step is built from the base, so nothing here reads the candidate
-// as code: the candidate is data, read from git.
+// since nothing was judged. The steward that runs a step is built from the change it judges, and the tree it judges
+// is the library's read-only copy of that change (JudgedRoot).
 package gate
 
 import (
 	"path/filepath"
 	"strings"
 
+	"github.com/system-inc/steward-go/source/report"
 	"github.com/system-inc/steward-go/source/steward"
 
 	"github.com/system-inc/adamic/go/command/steward/renames"
@@ -27,7 +27,6 @@ import (
 )
 
 // Change is the change a step judges: the base and candidate commits, and the repository that holds their history.
-// The candidate's checkout is the step's working directory.
 type Change struct {
 	Base       string
 	Candidate  string
@@ -52,28 +51,35 @@ func (change Change) CommonDirectory() (string, error) {
 	return strings.TrimSpace(string(common)), nil
 }
 
-// ReadChange reads the change from the runner's inputs: STEWARD_BASE, and the candidate the library's
-// Context.Candidate names, STEWARD_CANDIDATE or the checkout's `HEAD` when that is unset, in STEWARD_HISTORY's
-// repository, or the checkout's when that is unset. With no STEWARD_BASE there is no change to read, and the answer is
-// a skip saying so, for the step to return: it judged nothing, and the command goes on. A candidate that can't be
-// named is a refusal.
+// ReadChange reads the change from the runner's inputs: STEWARD_BASE_COMMIT, and the candidate the library's
+// Context.ChangeCommit names, STEWARD_CHANGE_COMMIT or the checkout's `HEAD` when that is unset, in
+// STEWARD_GIT_REPOSITORY's repository, or the checkout's when that is unset. A Warm or a ReleaseCandidate run judges
+// the base itself, named alone (libraries/nexus/source/steward/contract/Commands.md, Inputs), so its candidate is the
+// base and the change is empty, whatever the checkout's `HEAD` is: Loom's fill lays a tree with no `.git` to read one
+// from. With no STEWARD_BASE_COMMIT there is no change to read, and the answer is a skip saying so, for the step to
+// return: it judged nothing, and the command goes on. A candidate that can't be named is a refusal.
 func ReadChange(stepContext *steward.Context) (Change, error) {
-	if stepContext.Inputs.Base == nil {
-		return Change{}, steward.Skip(steward.VariableBase + " is unset, so there is no change to read")
+	if stepContext.BaseCommit() == nil {
+		return Change{}, steward.Skip(steward.VariableBaseCommit + " is unset, so there is no change to read")
 	}
-	change := Change{Base: *stepContext.Inputs.Base, Repository: stepContext.WorkingDirectory}
-	if stepContext.Inputs.History != nil {
-		change.Repository = *stepContext.Inputs.History
-		// A relative STEWARD_HISTORY is read from the project's root, as the library reads it.
+	change := Change{Base: *stepContext.BaseCommit(), Repository: stepContext.WorkingDirectory}
+	if stepContext.GitRepository() != nil {
+		change.Repository = *stepContext.GitRepository()
+		// A relative STEWARD_GIT_REPOSITORY is read from the project's root, as the library reads it.
 		if !filepath.IsAbs(change.Repository) {
 			change.Repository = filepath.Join(stepContext.WorkingDirectory, change.Repository)
 		}
 	}
-	candidate, named := stepContext.Candidate()
+	switch stepContext.RunReason() {
+	case report.RunReasonWarm, report.RunReasonReleaseCandidate:
+		change.Candidate = change.Base
+		return change, nil
+	}
+	candidate, named := stepContext.ChangeCommit()
 	if !named {
 		return Change{}, steward.Refuse(
-			steward.VariableCandidate + " is unset and the checkout's HEAD can't be read, so there is no candidate " +
-				"to judge",
+			steward.VariableChangeCommit + " is unset and the checkout's HEAD can't be read, so there is no " +
+				"candidate to judge",
 		)
 	}
 	change.Candidate = candidate

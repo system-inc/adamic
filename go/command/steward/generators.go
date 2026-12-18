@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -15,17 +16,20 @@ import (
 	"github.com/system-inc/adamic/go/command/steward/gate"
 )
 
-// Each generator's name, as its Failure and each of its Findings say it.
+// Each generator's name, the word a person types after `steward generate`, as its Failure and each of its Findings say
+// it.
 const (
-	compilerInputsGenerator  = "compiler inputs"
-	caseTablesGenerator      = "case tables"
-	normalizeTablesGenerator = "normalize tables"
-	unicodeTablesGenerator   = "unicode tables"
+	compilerInputsGenerator  = "compiler-inputs"
+	caseTablesGenerator      = "case-tables"
+	normalizeTablesGenerator = "normalize-tables"
+	unicodeTablesGenerator   = "unicode-tables"
 )
 
 // The files and directories the generators write, relative to the root with forward slashes.
 const (
 	compilerInputsTable    = "go/compiler/compiler_inputs/compilerinputs_table.go"
+	caseTablesHeader       = "go/compiler/native_runtime/c/case_tables.h"
+	normalizeTablesHeader  = "go/compiler/native_runtime/c/normalize_tables.h"
 	unicodeTablesDirectory = "go/internal/unicode_properties"
 )
 
@@ -36,7 +40,7 @@ type goGenerateDirective struct {
 	command   string
 }
 
-// The directives the in-place generators run, each in its package's directory as go generate runs it.
+// The directives the generators run, each in its package's directory as go generate runs it.
 var (
 	compilerInputsDirective = goGenerateDirective{
 		directory: "go/compiler/compiler_inputs",
@@ -57,7 +61,7 @@ var (
 )
 
 // goGenerateDirectives are every `//go:generate` line the tree holds, each with the generator that writes what it
-// writes, so generate leaves nothing a directive makes stale. The Generated step holds this list to the tree both
+// writes, so generate leaves nothing a directive makes stale. The GoGenerate step holds this list to the tree both
 // ways: a directive no generator runs fails it, and so does a generator whose directive the tree no longer holds.
 var goGenerateDirectives = map[goGenerateDirective]string{
 	compilerInputsDirective:  compilerInputsGenerator,
@@ -66,139 +70,155 @@ var goGenerateDirectives = map[goGenerateDirective]string{
 	unicodeTablesDirective:   unicodeTablesGenerator,
 }
 
-// packageTest is one test of one package, the Check of an in-place generator: it writes nothing, and fails when the
-// files the generator writes aren't what they should be.
-type packageTest struct {
-	directory string
-	test      string
+// outputFlag is the flag each generator program takes naming the file it writes, in place of the one it writes when
+// go generate runs it.
+const outputFlag = "-output"
+
+// generators are Adamic's generators, each a `//go:generate` program of the tree. The library runs each on generate,
+// writing what it answers, and on verify's Generated step, comparing what it answers with the tree byte for byte. A
+// generator answers its files by running its own directive's program in the tree the step judges, the change's
+// (gate.InJudgedTree), with outputFlag naming its standard output, or a scratch directory for the unicode
+// tables' several files, so the program writes nothing in the tree and reads every source as the change holds it,
+// submodules included. Each program is the change's own, run with go run in the tree under test, never a generator
+// compiled into the steward (#xywf356's rule: J-arvmnn0, a generator the steward linked judged a change to how compiler
+// inputs are derived by the old rules). Every input of every program is the tree's own, the Unicode files
+// go/internal/unicode_data's, so nothing is fetched.
+var generators = []steward.Generator{
+	{
+		Name:        compilerInputsGenerator,
+		Description: "the compiler input table, " + compilerInputsTable + ", from the compiler's sources",
+		Generate:    singleFile(compilerInputsDirective, compilerInputsTable),
+	},
+	{
+		Name:        caseTablesGenerator,
+		Description: "the case mapping tables, " + caseTablesHeader + ", from go/internal/unicode_data",
+		Generate:    singleFile(caseTablesDirective, caseTablesHeader),
+	},
+	{
+		Name:        normalizeTablesGenerator,
+		Description: "the normalization tables, " + normalizeTablesHeader + ", from go/internal/unicode_data",
+		Generate:    singleFile(normalizeTablesDirective, normalizeTablesHeader),
+	},
+	{
+		Name: unicodeTablesGenerator,
+		Description: "the v flag's properties of strings and the case folding tables, " + unicodeTablesDirectory +
+			"/*tables*.go, from go/internal/unicode_data",
+		Generate: unicodeTables,
+	},
 }
 
-// compilerInputsTest fails when compilerinputs_table.go differs by any byte from what the tree's own
-// compiler_inputs.Generate writes, as go run ./generate writes it, which is when the generator has to run again.
-var compilerInputsTest = packageTest{
-	directory: "go/compiler/compiler_inputs",
-	test:      "TestLoweringIsWhatTheCompilerLinks",
-}
+// standardOutputFile is the file a program writes to write its standard output, which outputFlag names for a
+// generator whose program writes one file, so the step reads the file as the program's output, and a recorded run
+// replays it.
+const standardOutputFile = "/dev/stdout"
 
-// caseTablesTest fails when case_tables.h or normalize_tables.h names another Unicode version than the Node the
-// oracle runs, which is when either generator has to run again.
-var caseTablesTest = packageTest{directory: "go/compiler/native", test: "TestCaseTablesMatchNodesUnicode"}
-
-// unicodeTablesTest fails when any of the generated tables doesn't open with generate_tables' header for cohere's
-// Unicode version.
-var unicodeTablesTest = packageTest{directory: unicodeTablesDirectory, test: "TestGeneratedTablesVersion"}
-
-// generatorsAt are Adamic's generators, for the tree at root: generate writes each, and verify's Generated step
-// judges each without writing. Each is a `//go:generate` program, which can write only in place, so each runs in its
-// package's directory, its owned files are read back and the tree is put back, and verify judges each by its package's
-// test instead. The library could judge one by its bytes, run in a scratch tree copied from the candidate when it
-// declares no Check, but that copies the candidate's whole tree for each, and a scratch tree holds no submodule, which
-// the compiler inputs' go list reads, so each declares its package's test. Each program and each test is the tree's
-// own, run as a Tool under test: steward is built from the base, and a generator compiled into it would judge the
-// candidate by the base's rules, as the base's compiler_inputs.Generate judged a candidate whose table holds what its
-// own generator writes (J-arvmnn0).
-func generatorsAt(root string) ([]steward.Generator, error) {
-	unicodeTables, unicodeTablesError := unicodeTablesAt(root)
-	if unicodeTablesError != nil {
-		return nil, unicodeTablesError
-	}
-	return []steward.Generator{
-		// Its Check compares compilerinputs_table.go to what the tree's compiler_inputs.Generate writes, byte for byte.
-		goGenerated(
-			compilerInputsGenerator,
-			compilerInputsDirective,
-			[]string{compilerInputsTable},
-			compilerInputsTest,
-		),
-		// Its Check reads the Unicode version case_tables.h names, not its bytes, so a hand edit passes verify.
-		goGenerated(
-			caseTablesGenerator,
-			caseTablesDirective,
-			[]string{"go/compiler/native_runtime/c/case_tables.h"},
-			caseTablesTest,
-		),
-		// Its Check reads the Unicode version normalize_tables.h names, not its bytes, so a hand edit passes verify.
-		goGenerated(
-			normalizeTablesGenerator,
-			normalizeTablesDirective,
-			[]string{"go/compiler/native_runtime/c/normalize_tables.h"},
-			caseTablesTest,
-		),
-		// Its Check reads each table's header line, not the tables, so a hand edit below the header passes verify.
-		goGenerated(unicodeTablesGenerator, unicodeTablesDirective, unicodeTables, unicodeTablesTest),
-	}, nil
-}
-
-// goGenerated is the generator that runs one `//go:generate` directive in place, in its package's directory as go
-// generate runs it, judged in verify by check. A go test whose -run matches nothing exits 0, so a test renamed,
-// misspelled or left out by a build constraint would pass a check that judged nothing: the check runs through the
-// generator's RunTool, which reads its -json events and fails the generator unless check.test ran and passed.
-func goGenerated(name string, directive goGenerateDirective, owns []string, check packageTest) steward.Generator {
-	words := strings.Fields(directive.command)
-	checkTool := steward.Tool{
-		Name:      "go",
-		Arguments: []string{"test", "./" + check.directory, "-run", "^" + check.test + "$", "-count=1", "-json"},
-	}
-	return steward.Generator{
-		Name:    name,
-		Owns:    owns,
-		InPlace: &steward.Tool{Name: words[0], Arguments: words[1:], Directory: directive.directory},
-		Check:   &checkTool,
-		Rerun:   "(cd " + directive.directory + " && " + directive.command + ")",
-		// The library runs both InPlace and Check through RunTool, and only the check is a go test.
-		RunTool: func(stepContext *steward.Context, tool steward.Tool) (steward.ToolResult, error) {
-			if tool.Name != checkTool.Name || !slices.Equal(tool.Arguments, checkTool.Arguments) {
-				return stepContext.RunTool(tool)
-			}
-			return runPackageTest(stepContext, tool, check)
-		},
-	}
-}
-
-// runPackageTest runs check's go test -json and reads its events. The result's Output is what go said on standard
-// error, then what the test said, as go test prints it without -json, so a Failure's lines read as a person's own run
-// would. A go test that exited 0 without check.test passing is a GeneratorFailure saying why: it ran no such test, it
-// skipped, which judges nothing, or it ended otherwise.
-func runPackageTest(
-	stepContext *steward.Context,
-	tool steward.Tool,
-	check packageTest,
-) (steward.ToolResult, error) {
-	events := &testEvents{ended: map[string]string{}}
-	tool.StandardOutput = events
-	result, runError := stepContext.RunTool(tool)
-	events.flush()
-	if said := strings.Join(events.said, "\n"); said != "" {
-		result.Output = append(append(result.Output, said...), '\n')
-	}
-	if runError != nil || result.Failed() {
-		return result, runError
-	}
-	var problem string
-	switch ended := events.ended[check.test]; ended {
-	case "pass":
-		return result, nil
-	case "skip":
-		problem = fmt.Sprintf("%s skipped in ./%s, and a test that skips judges nothing", check.test, check.directory)
-	case "":
-		problem = fmt.Sprintf(
-			"go test ran no test named %s in ./%s, and exited 0 having judged nothing; a test renamed, misspelled or "+
-				"left out by a build constraint isn't run",
-			check.test,
-			check.directory,
-		)
-		if events.unread {
-			problem = fmt.Sprintf(
-				"a line go test said passed %d bytes, so whether %s ran in ./%s couldn't be read",
-				testEventLineBound,
-				check.test,
-				check.directory,
-			)
+// singleFile is the Generate of a generator whose program writes one file, path: it runs directive's program in the
+// judged tree with outputFlag naming its standard output (standardOutputFile), and answers what the program wrote
+// there as path's content. A program that wrote nothing is a GeneratorFailure, since a generated file is never empty.
+func singleFile(
+	directive goGenerateDirective,
+	path string,
+) func(stepContext *steward.Context) (steward.Generated, error) {
+	return func(stepContext *steward.Context) (steward.Generated, error) {
+		var written bytes.Buffer
+		if runError := runDirective(stepContext, directive, standardOutputFile, &written); runError != nil {
+			return steward.Generated{}, runError
 		}
-	default:
-		problem = fmt.Sprintf("%s ended %s in ./%s, and go test still exited 0", check.test, ended, check.directory)
+		if written.Len() == 0 {
+			return steward.Generated{}, &steward.GeneratorFailure{
+				Message: fmt.Sprintf("%s wrote no %s", directive.command, path),
+			}
+		}
+		return steward.Generated{Files: map[string][]byte{path: written.Bytes()}}, nil
 	}
-	return result, &steward.GeneratorFailure{Message: problem, Lines: result.Lines()}
+}
+
+// unicodeTables is the unicode tables' Generate: generate_tables writes tables.go where outputFlag names it and every
+// sibling table beside it, so each file it writes in a scratch directory of its own is answered under
+// unicodeTablesDirectory, and each table the judged tree holds that it no longer writes is answered retired
+// (unicodeTablesAt), so a table split into one file fewer leaves no stale file behind.
+func unicodeTables(stepContext *steward.Context) (steward.Generated, error) {
+	scratch, scratchError := os.MkdirTemp("", "steward-generated-")
+	if scratchError != nil {
+		return steward.Generated{}, fmt.Errorf("no scratch directory for the unicode tables: %w", scratchError)
+	}
+	defer removeGeneratedScratch(stepContext, scratch)
+	output := filepath.Join(scratch, "tables.go")
+	if runError := runDirective(stepContext, unicodeTablesDirective, output, nil); runError != nil {
+		return steward.Generated{}, runError
+	}
+	entries, listError := os.ReadDir(scratch)
+	if listError != nil {
+		return steward.Generated{}, fmt.Errorf("the unicode tables written can't be listed: %w", listError)
+	}
+	made := steward.Generated{Files: map[string][]byte{}}
+	for _, entry := range entries {
+		content, readError := os.ReadFile(filepath.Join(scratch, entry.Name()))
+		if readError != nil {
+			return steward.Generated{}, readError
+		}
+		made.Files[unicodeTablesDirectory+"/"+entry.Name()] = content
+	}
+	root, rootError := gate.JudgedRoot(stepContext)
+	if rootError != nil {
+		return steward.Generated{}, rootError
+	}
+	held, heldError := unicodeTablesAt(root)
+	if heldError != nil {
+		return steward.Generated{}, heldError
+	}
+	for _, table := range held {
+		if _, written := made.Files[table]; !written {
+			made.Retired = append(made.Retired, table)
+		}
+	}
+	return made, nil
+}
+
+// removeGeneratedScratch removes a generator's scratch directory, which the call that made it owns, so removing it
+// removes nothing else. One that stays is said on the step's output, since a directory left in the temporary directory
+// changes no file the generator answers.
+func removeGeneratedScratch(stepContext *steward.Context, scratch string) {
+	if removeError := os.RemoveAll(scratch); removeError != nil {
+		// Ignored: a log that can't be written loses only what a person reads.
+		fmt.Fprintf(stepContext.StandardOutput, "the generator's scratch %s stays: %v\n", scratch, removeError)
+	}
+}
+
+// runDirective runs directive's program in its package's directory of the judged tree (gate.InJudgedTree), as go
+// generate runs it there, with outputFlag naming output, a path outside the tree, and the gate's variables, its
+// standard output to standardOutput when that isn't nil. A program that couldn't run, or exited other than 0, fails
+// the generator with its own last words (steward.GeneratorFailure).
+func runDirective(
+	stepContext *steward.Context,
+	directive goGenerateDirective,
+	output string,
+	standardOutput io.Writer,
+) error {
+	words := append(strings.Fields(directive.command), outputFlag, output)
+	return gate.InJudgedTree(stepContext, func(string) error {
+		ran, runError := stepContext.RunTool(steward.Tool{
+			Name:           words[0],
+			Arguments:      words[1:],
+			Directory:      directive.directory,
+			Variables:      gate.Variables(""),
+			UnderTest:      true,
+			StandardOutput: standardOutput,
+		})
+		if runError != nil {
+			if stepContext.Err() != nil {
+				return runError
+			}
+			return fmt.Errorf("%s couldn't run in %s: %w", directive.command, directive.directory, runError)
+		}
+		if ran.Failed() {
+			return &steward.GeneratorFailure{
+				Message: fmt.Sprintf("%s exited %d in %s", directive.command, ran.ExitCode, directive.directory),
+				Lines:   ran.Lines(),
+			}
+		}
+		return nil
+	})
 }
 
 // unicodeTablesAt are the files generate_tables writes, relative to root: tables.go, canonicalize_tables.go and every
@@ -358,43 +378,20 @@ func counted(count int, one string, many string) string {
 	return fmt.Sprintf("%d %s", count, many)
 }
 
-// checkGeneratedDescription says what verify's Generated step checks.
-const checkGeneratedDescription = "every generated file is what its generator makes, and every //go:generate line has a generator"
+// goGenerateName is the GoGenerate step's name. The library holds verify's Generated step, which judges every
+// generator, so the tree's directives are held to the generators by a step of Adamic's own.
+const goGenerateName = "GoGenerate"
 
-// checkGenerated is verify's Generated step: it judges every generator without writing into the tree, and holds the
-// tree's `//go:generate` lines to the generators.
-func checkGenerated(stepContext *steward.Context) error {
-	// The generators and directives are read of the tree the step judges (gate.JudgedRoot), while it holds the
-	// candidate's commit alone (gate.TreeUnmoved); the library judges each generator in the tree under test itself.
+// goGenerateDescription says what verify's GoGenerate step checks.
+const goGenerateDescription = "every //go:generate line of the tree has a generator in " +
+	"go/command/steward/generators.go, and every generator's line is still in the tree"
+
+// checkGoGenerate is verify's GoGenerate step: it holds the judged tree's `//go:generate` lines to the generators
+// (checkDirectivesDeclared), reading the change's tree (gate.JudgedRoot).
+func checkGoGenerate(stepContext *steward.Context) error {
 	root, rootError := gate.JudgedRoot(stepContext)
 	if rootError != nil {
 		return rootError
 	}
-	if movedError := gate.TreeUnmoved(stepContext); movedError != nil {
-		return movedError
-	}
-	generators, generatorsError := generatorsAt(root)
-	if generatorsError != nil {
-		return generatorsError
-	}
-	if directivesError := checkDirectivesDeclared(stepContext, root); directivesError != nil {
-		return directivesError
-	}
-	return steward.CheckGenerators(stepContext, generators)
-}
-
-// generateDescription says what generate's Generated step does.
-const generateDescription = "writes every generated file again, and fails naming each one whose bytes changed"
-
-// generate is generate's Generated step: every generator writes its files into the tree, each file whose bytes
-// changed is a Finding, and a `//go:generate` line no generator runs fails the step as it does verify's.
-func generate(stepContext *steward.Context) error {
-	generators, generatorsError := generatorsAt(stepContext.WorkingDirectory)
-	if generatorsError != nil {
-		return generatorsError
-	}
-	if directivesError := checkDirectivesDeclared(stepContext, stepContext.WorkingDirectory); directivesError != nil {
-		return directivesError
-	}
-	return steward.RunGenerators(stepContext, generators)
+	return checkDirectivesDeclared(stepContext, root)
 }

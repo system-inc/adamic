@@ -107,8 +107,8 @@ var (
 // withChange is a copy of variables with the runner's base and candidate set to the change from base to candidate.
 func withChange(variables map[string]string, base string, candidate string) map[string]string {
 	changed := maps.Clone(variables)
-	changed[steward.VariableBase] = base
-	changed[steward.VariableCandidate] = candidate
+	changed[steward.VariableBaseCommit] = base
+	changed[steward.VariableChangeCommit] = candidate
 	return changed
 }
 
@@ -207,9 +207,9 @@ func TestATestFileThatDoesntCompilePassesBuildAndFailsVet(test *testing.T) {
 }
 
 // The gate's go flags replace the run's own, as run.py's gateEnvironment replaces the box's: a run whose `GOFLAGS`
-// asks for the tag broken would compile a file that doesn't, and both steps pass. With no `STEWARD_BASE` they still
-// judge the checkout, and pass, rather than skip. Mutant: the plan carries no variables, and the run's -tags=broken
-// fails Build at the broken file.
+// asks for the tag broken would compile a file that doesn't, and both steps pass. With no `STEWARD_BASE_COMMIT` they
+// still judge the checkout, and pass, rather than skip. Mutant: the plan carries no variables, and the run's
+// -tags=broken fails Build at the broken file.
 func TestTheGatesGoFlagsReplaceTheRunsOwn(test *testing.T) {
 	test.Parallel()
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
