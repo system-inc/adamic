@@ -107,8 +107,6 @@ package:go/command/adamic_admission_delta  go/tests/admission/manifest.py
 # a runner copies for steward's build, which go/command/steward's tests hold to what `steward copy-paths` generates
 # (#rn5cz2q). It sits in no package, so this line gives it to those tests.
 package:go/command/steward  .loom/workflows/Integrate.jsonc
-# The Queue's rules, moved from loom/, in no package: go/internal/loom_rules' test reads them (#9xnjwp7).
-package:go/internal/loom_rules  .loom/rules.json
 # The release workflow and its scripts (#ysw65t2), in no package: go/command/steward's tests read them, holding the
 # workflow to Release's rules (actions pinned by sha, no permissions at the top, inputs through env alone). Landed
 # ahead of the workflow, since this file is read at a change's base.
@@ -466,7 +464,6 @@ reads go/internal/fuzz go/tests/oracle/node/adamic.mjs
 reads go/internal/fuzz go/tests/oracle/node/json_decode.mjs
 reads go/internal/fuzz go/tests/oracle/node/json_encode.mjs
 reads go/internal/fuzz go/tests/oracle/node/node.mjs
-reads go/internal/loom_rules .loom/rules.json
 reads go/internal/reads_lines *.go
 reads go/internal/reads_lines *go.mod paths
 reads go/internal/reads_lines go/command/steward/policy/executors.txt
