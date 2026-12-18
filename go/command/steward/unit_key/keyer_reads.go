@@ -453,12 +453,12 @@ func (keyer *Keyer) readSet(
 	return slices.Sorted(maps.Keys(read)), names, nil
 }
 
-// readSetWithCompilers is readSet with what each declared compiler adds to a unit's reads beyond the source files of its
-// closure: the compiler's own declared reads, a package's reads lines being what its code reads at run time, and the
-// files beside each package of its closure (closureDirectoryFiles). A unit that builds or runs a compiler reads what the
-// compiler reads, so a change to a compiler's reads line, its testdata or a fixture beside a package it links moves the
-// units that declare it. withoutModuleFiles is closureDirectoryFiles', said once for the unit's closure and each
-// compiler's. A name a compiler holds by name alone that the unit reads by content stays content.
+// readSetWithCompilers is readSet with what each declared compiler adds to a unit's reads beyond the source files of
+// its closure: the compiler's own declared reads, a package's reads lines being what its code reads at run time, and
+// the files beside each package of its closure (closureDirectoryFiles). A unit that builds or runs a compiler reads
+// what the compiler reads, so a change to a compiler's reads line, its testdata or a fixture beside a package it links
+// moves the units that declare it. withoutModuleFiles is closureDirectoryFiles', said once for the unit's closure and
+// each compiler's. A name a compiler holds by name alone that the unit reads by content stays content.
 func (keyer *Keyer) readSetWithCompilers(
 	directory string,
 	compilerFiles []string,

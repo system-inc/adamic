@@ -156,7 +156,7 @@ func TestAUnitKeyHoldsAFileByContentOnceWhenItsCompilerNamesItAndItReadsItsOwn(t
 	alone := keyOf(solosRead)
 	named := keyOf(solosRead + "reads mid shared/*.txt paths\n")
 	if named != alone {
-		test.Errorf("solo keys as %s when its compiler names a file solo reads by content, want %s as without", named, alone)
+		test.Errorf("solo keys as %s when its compiler names a file it reads by content, want %s", named, alone)
 	}
 }
 
@@ -189,7 +189,7 @@ func TestAUnitKeyMovesForAPackageWhoseCompilerHoldsAFileBesideAPackageItLinksWhe
 	policy := Policy{BaseCompilerMap: []byte(midIsSolosCompiler)}
 	before := wholeKeyResults(test, wholeKeyOpen(test, repository, policy), wholeKeyShared())
 	if before["solo"].ModulesWhole == "" {
-		test.Fatal("solo's modules are keyed by entries beside a tracked vendor/modules.txt, want the module files whole")
+		test.Fatal("solo's modules are keyed by entries beside a tracked vendor/modules.txt, want the files whole")
 	}
 	repository.Commit(map[string]string{"lib/testdata/data.txt": "lib's data, edited\n"})
 	after := wholeKeyResults(test, wholeKeyOpen(test, repository, policy), wholeKeyShared())
