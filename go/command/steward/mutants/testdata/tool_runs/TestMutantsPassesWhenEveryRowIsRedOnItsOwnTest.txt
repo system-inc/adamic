@@ -10,6 +10,6 @@ FAIL
 --- FAIL: TestStandinDouble (0.00s)
     double_test.go:7: Double(3) is 9, want 6
 FAIL
-FAIL	standin/double	0.002s
+FAIL	standin/double	0.003s
 FAIL
 

@@ -1,0 +1,13 @@
+# Deleted policy mutants
+
+A step that judges a change by a policy file the change holds would skip when the change holds none, since no rule
+routes its paths. A change that deletes a policy file its base held is refused instead, exit 2, naming the deletion
+(gate.RefuseDeletedPolicy): the deletion is a git fact read from the base's tree, never the base's policy, and without
+the refusal a change that deleted executors.txt would skip every step its rules route and land unjudged. Each mutant
+takes the refusal out of one step and turns the change's refusal back into a skip, or a judgement with no rules.
+
+| Mutant                       | Edit                                                                                          | Patch                                                                                   | Red                                                       | Run                                                                                                                                                  |
+| ---------------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| darwin-rules-deleted-skips   | Darwin skips a change that deletes the base's executors.txt as one no rule routes.            | `go/command/steward/testdata/deleted-policy-mutants/darwin-rules-deleted-skips.patch`   | `TestDarwinIsAskedForTheRulesOnlyWhenTheyMoveADarwinPath` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestDarwinIsAskedForTheRulesOnlyWhenTheyMoveADarwinPath$' ./go/command/steward/darwin/` |
+| workers-rules-deleted-skips  | Workers skips a change that deletes the base's executors.txt as one no rule gives to workers. | `go/command/steward/testdata/deleted-policy-mutants/workers-rules-deleted-skips.patch`  | `TestWorkersRefusesAChangeThatDeletesItsRules`            | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestWorkersRefusesAChangeThatDeletesItsRules$' ./go/command/steward/workers/`           |
+| a-check-rules-deleted-judged | ACheck judges a change that deletes the base's executors.txt as one with no exemptions.       | `go/command/steward/testdata/deleted-policy-mutants/a-check-rules-deleted-judged.patch` | `TestACheckRefusesAChangeThatDeletesItsRules`             | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestACheckRefusesAChangeThatDeletesItsRules$' ./go/command/steward/a_check/`            |

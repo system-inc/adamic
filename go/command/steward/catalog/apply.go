@@ -22,7 +22,7 @@ const ApplyName = "CatalogApply"
 
 // ApplyDescription says what verify's CatalogApply step checks.
 const ApplyDescription = "each bug catalog undo patch whose target the change touches still applies at the " +
-	"candidate when it applied at the base; runs only when " + steward.VariableBase + " is set and the change " +
+	"candidate when it applied at the base; runs only when " + steward.VariableBaseCommit + " is set and the change " +
 	"touches a patch's target"
 
 // ApplyInputs are what CatalogApply reads, for a listing to key it on: the undo patches
@@ -157,7 +157,7 @@ func Apply(stepContext *steward.Context) error {
 			verbFor(staled, "applies", "apply") + " with this change, which stops its entry from putting its bug " +
 			"back; refresh each in this landing",
 		Lines: lines,
-		Rerun: new(fmt.Sprintf("%s=%s go run ./go/command/steward verify --step %s", steward.VariableBase, change.Base,
+		Rerun: new(fmt.Sprintf("%s=%s go tool steward verify --step %s", steward.VariableBaseCommit, change.Base,
 			ApplyName)),
 	})
 }

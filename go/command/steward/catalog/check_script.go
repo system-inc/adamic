@@ -24,7 +24,7 @@ const CheckScriptName = "Catalog"
 
 // CheckScriptDescription says what verify's Catalog step checks.
 const CheckScriptDescription = "the bug catalog's " + checkScriptPath + " parses as bash (bash -n); runs only when " +
-	steward.VariableBase + " is set and the change touches a path under " + patchesDirectory
+	steward.VariableBaseCommit + " is set and the change touches a path under " + patchesDirectory
 
 // CheckScriptInputs are what the Catalog step reads, for a listing to key it on: the checker alone, at the candidate,
 // as run.py's catalogInputs declared it for the fast gate. Which changes run it is the change's paths' to say, and

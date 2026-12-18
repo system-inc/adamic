@@ -17,4 +17,7 @@ type Given struct {
 	// Events are the events the project declares, as Adamic's own steward declares its, so a step that records one
 	// is held to its declaration. Nil declares none.
 	Events []report.DeclaredEvent
+	// Generators are the project's generators, which verify's Generated step, the library's own, judges first in the
+	// Check phase. Nil declares none, and verify holds no Generated step.
+	Generators []steward.Generator
 }

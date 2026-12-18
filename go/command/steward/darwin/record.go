@@ -26,14 +26,14 @@ const DarwinName = "Darwin"
 const recordsFlagName = "darwin-records"
 
 // DarwinDescription says what verify's Darwin step checks.
-const DarwinDescription = "a change touching a path the base's " + reads_lines.ExecutorsPath + " gives to darwin " +
+const DarwinDescription = "a change touching a path its own " + reads_lines.ExecutorsPath + " gives to darwin " +
 	"passes on a pool Mac's darwin leg recorded at the change's darwinPaths (the digest of every input of the leg's " +
 	"go test " + legPattern + "), read from the records directory --" + recordsFlagName + " names and never from " +
 	"the change's tree; a record there that says its tests failed fails the change, one run with other tools than " +
-	"the base's " + ToolsPath + " is NotNow, and none is the record missing, NotNow on a Land, a Proof or a Fill " +
-	"and refused on any other run; runs only when " +
-	steward.VariableBase + " is set and the change touches a darwin path, or touches the rules in a way that moves a " +
-	"path in or out of darwin or changes their a-check-exempt lines"
+	"the change's " + ToolsPath + " is NotNow, and none is the record missing, NotNow on an Integrate, a Preview " +
+	"or a Warm and refused on any other run; runs only when " +
+	steward.VariableBaseCommit + " is set and the change touches a darwin path, or touches the rules in a way that " +
+	"moves a path in or out of darwin or changes their a-check-exempt lines"
 
 // DarwinInputs are what Darwin reads, for a listing to key it on: the darwin build's closure of the leg and its
 // compilers, with the root's module files and every darwin path, digested; the base's executor rules and its
@@ -72,18 +72,19 @@ const legFindingRule = "DarwinLeg"
 const MissingRecordReason = "darwinRecordMissing"
 
 // Darwin is verify's Darwin step, run.py's darwin phase. Each path the change touches, at its base path and its
-// candidate path, goes to the first executor rule of the base's executors.txt whose glob fits it, as run.py's cover
-// sends it; when one goes to darwin, or the change's executors.txt changes what the leg reads of it (askedFor), the
-// step computes the candidate's darwinPaths in the checkout (pathsDigest) and reads the records in the directory
-// RecordsFlag names for one at that digest (readVerdict), each held to the tools the base's ToolsPath declares.
+// candidate path, goes to the first executor rule of the change's executors.txt whose glob fits it, as run.py's
+// cover sends it; when one goes to darwin, or the change's executors.txt changes what the leg reads of it (askedFor),
+// the step computes the candidate's darwinPaths in the change's tree (pathsDigest) and reads the records in the
+// directory RecordsFlag names for one at that digest (readVerdict), each held to the tools the change's ToolsPath
+// declares.
 //
 // A green record passes. Without one, a record at the digest that says its tests failed is the change's red, a Finding
-// naming the record; one whose tools differ from the base's is NotNow, since a leg run on that Mac vouches for it and
+// naming the record; one whose tools differ from the change's is NotNow, since a leg run on that Mac vouches for it and
 // not the one declared; and anything else, no record at the digest or one out of shape, is the record missing
 // (recordMissing), NotNow on the integrate road and refused on every other run. A change with no darwin path ends
 // Skipped, saying so apart when it touches executors.txt and its rules keep darwin's paths. No records directory, one
-// inside the checkout, a base with no ToolsPath or one that doesn't parse, a base executors.txt that doesn't parse, and
-// darwinPaths that can't be computed are refusals, since nothing was judged.
+// inside the checkout, a change with no ToolsPath, and darwinPaths that can't be computed are refusals, since nothing
+// was judged; a ToolsPath or an executors.txt the change holds that doesn't parse is the change's red.
 func Darwin(stepContext *steward.Context) error {
 	change, changeError := gate.ReadChange(stepContext)
 	if changeError != nil {
@@ -94,7 +95,10 @@ func Darwin(stepContext *steward.Context) error {
 		return policyError
 	}
 	if !found {
-		return steward.Skip("the base holds no " + reads_lines.ExecutorsPath + ", so no rule gives a path to darwin")
+		if deletedError := gate.RefuseDeletedPolicy(change, reads_lines.ExecutorsPath); deletedError != nil {
+			return deletedError
+		}
+		return steward.Skip("the change holds no " + reads_lines.ExecutorsPath + ", so no rule gives a path to darwin")
 	}
 	changes, changesError := gate.ReadChangedPaths(change.Git(), change.Base, change.Candidate)
 	if changesError != nil {
@@ -119,22 +123,21 @@ func Darwin(stepContext *steward.Context) error {
 		return toolsError
 	}
 	if !declaredFound {
-		return steward.Refuse(fmt.Sprintf("the base %s holds no %s, so no record can be held to the pool Mac's "+
-			"tools and none can be judged; declare them at the base", change.Base, ToolsPath))
+		if deletedError := gate.RefuseDeletedPolicy(change, ToolsPath); deletedError != nil {
+			return deletedError
+		}
+		return steward.Refuse(fmt.Sprintf("the change %s holds no %s, so no record can be held to the pool Mac's "+
+			"tools and none can be judged; declare them", change.Candidate, ToolsPath))
 	}
-	// The darwinPaths are the judged tree's (gate.JudgedRoot), read while it holds the candidate's commit alone: before
-	// the step reads it, and again once go list, which reads its files, has said its directories.
-	root, rootError := gate.JudgedRoot(stepContext)
-	if rootError != nil {
-		return rootError
-	}
-	if movedError := gate.TreeUnmoved(stepContext); movedError != nil {
-		return movedError
-	}
-	list, movedOf := stepGoList(stepContext)
-	digest, digestError := pathsDigest(root, change.Candidate, policy, list)
-	if moved := movedOf(); moved != nil {
-		return moved
+	// The darwinPaths are the change's tree's, which holds the candidate's commit by construction, go list run inside
+	// it (gate.InJudgedTree).
+	var digest string
+	var digestError error
+	if treeError := gate.InJudgedTree(stepContext, func(root string) error {
+		digest, digestError = pathsDigest(root, change.Git(), change.Candidate, policy, stepGoList(stepContext))
+		return nil
+	}); treeError != nil {
+		return treeError
 	}
 	if digestError != nil {
 		if stepContext.Err() != nil {
@@ -158,7 +161,7 @@ func Darwin(stepContext *steward.Context) error {
 		fmt.Fprintf(stepContext.StandardOutput, "%s: passes on %s\n", DarwinName, recordSummary(verdict))
 		return nil
 	case verdict.failed != "":
-		rerun := fmt.Sprintf("%s=%s go run ./go/command/steward verify --step %s --%s %s", steward.VariableBase,
+		rerun := fmt.Sprintf("%s=%s go tool steward verify --step %s --%s %s", steward.VariableBaseCommit,
 			change.Base, DarwinName, recordsFlagName, directory)
 		message := "the pool Mac's darwin leg at this change's darwinPaths " + digest + " says its tests failed: " +
 			verdict.failed + "; fix them where the leg's log names them, since go test " + legPattern +
@@ -169,73 +172,72 @@ func Darwin(stepContext *steward.Context) error {
 		}
 		return stepContext.Fail(report.Failure{Message: message, Rerun: new(rerun)})
 	case verdict.toolsDiffer != "":
-		return steward.NotNow(needs + " with the tools the base declares: " + verdict.toolsDiffer)
+		return steward.NotNow(needs + " with the tools the change declares: " + verdict.toolsDiffer)
 	}
 	why := verdict.why
 	if why == "" {
 		why = "no darwin leg recorded for darwinPaths " + digest
 	}
-	return recordMissing(stepContext.Inputs.Event, needs+": "+why)
+	return recordMissing(stepContext.RunReason(), needs+": "+why)
 }
 
 // recordMissing is how the step ends when no record vouches for the change and none says it failed: the evidence is
 // missing, never the change's red (#ycqnr4b, Adamic Loom's ruling), its reason opened by MissingRecordReason and naming
 // the digest and the darwin paths it was looked for (the ruling on #1whs9ac: carried in the report as its own reason).
-// On the integrate road, a Land, a Proof or a Fill, it is NotNow, exit 75: the road asks a NotNow again, so the merge
-// waits for a pool Mac to record the leg rather than ending void with nothing to re-ask it (#cbdpcte). On every other
-// run, Loom's line among them, it is a refusal, exit 2, void, which passes nothing: the line's judge matches the reason
-// as text and reads the run as darwinRecordMissing, decided and uncharged, never retried as a plain refusal.
-func recordMissing(event report.RunEvent, why string) error {
+// On the integrate road, an Integrate, a Preview or a Warm, it is NotNow, exit 75: the road asks a NotNow again, so
+// the merge waits for a pool Mac to record the leg rather than ending void with nothing to re-ask it (#cbdpcte). On
+// every other run it is a refusal, exit 2, void, which passes nothing, the reason naming the record missing.
+func recordMissing(runReason report.RunReason, why string) error {
 	reason := MissingRecordReason + ": " + why
-	switch event {
-	case report.RunEventLand, report.RunEventProof, report.RunEventFill:
+	switch runReason {
+	case report.RunReasonIntegrate, report.RunReasonPreview, report.RunReasonWarm:
 		return steward.NotNow(reason)
 	}
 	return steward.Refuse(reason)
 }
 
-// DarwinAsked says the change gives the Darwin step work, read as the step reads it: the base's executor rules (none
-// when the base holds no executors.txt) and askedFor over the change's paths. The step ends Skipped when it doesn't,
-// and the units listing leaves the step out. A base executors.txt that doesn't parse, or a history that can't be read,
-// is the refusal gate.ReadPolicy answers, as it is for the step.
+// DarwinAsked says the change gives the Darwin step work, read as the step reads it: the change's executor rules
+// (none when it holds no executors.txt) and askedFor over the change's paths. The step ends Skipped when it doesn't.
+// An executors.txt that doesn't parse, or a history that can't be read, is the error gate.ReadPolicy answers, as it
+// is for the step.
 func DarwinAsked(change gate.Change, changes []gate.ChangedPath) (bool, error) {
 	policy, found, policyError := gate.ReadPolicy(change, reads_lines.ExecutorsPath, executors.Parse)
 	if policyError != nil {
 		return false, policyError
 	}
 	if !found {
-		return false, nil
+		return false, gate.RefuseDeletedPolicy(change, reads_lines.ExecutorsPath)
 	}
 	named, _ := askedFor(change, policy, changes)
 	return len(named) > 0, nil
 }
 
-// askedFor is askedPaths over the change, with executors.txt among them when the change touches it, the base's rules
-// name darwin and the candidate's don't keep darwin's paths (rulesKeepDarwin); and rulesKept, which says the change
-// touches it and they do, so a skip can say why the rules asked nothing. The candidate's rules are read only when the
-// change touches them.
+// askedFor is askedPaths over the change, routed by policy, the candidate's rules, with executors.txt among them when
+// the change touches it and the candidate's rules don't keep the darwin leg as the base's did (rulesKeepDarwin); and
+// rulesKept, which says the change touches it and they do, so a skip can say why the rules asked nothing.
 func askedFor(
 	change gate.Change,
 	policy executors.Policy,
 	changes []gate.ChangedPath,
 ) (named []string, rulesKept bool) {
-	touchesRules := policy.Names(darwinExecutor) && slices.ContainsFunc(changes, func(changed gate.ChangedPath) bool {
+	touchesRules := slices.ContainsFunc(changes, func(changed gate.ChangedPath) bool {
 		return changed.BasePath == reads_lines.ExecutorsPath || changed.CandidatePath == reads_lines.ExecutorsPath
 	})
-	rulesKept = touchesRules && rulesKeepDarwin(change, policy, changes)
+	rulesKept = touchesRules && rulesKeepDarwin(change, changes)
 	return askedPaths(policy, changes, touchesRules && !rulesKept), rulesKept
 }
 
-// rulesKeepDarwin says the candidate's executors.txt, read from git at the candidate and never from the checkout,
-// leaves the darwin leg as the base's does: each path of the candidate's tree, its blobs and its gitlinks, goes to
-// darwin by the candidate's first matching rule exactly when it does by the base's, and the a-check-exempt lines are
-// the same, in the same order. Those are all the leg reads of executors.txt: pathsDigest digests the paths whose first
-// rule is darwin, and ReadAPaths, the .a files the leg's record carries adamic c's result for, leaves out what an
-// exemption names. Rules are first match, so the paths are routed whole by each side, never compared line by line: a
-// rule above the darwin line can take a darwin path from it. Rules that can't be read or parsed, an executors.txt the
-// candidate deletes, moves or holds as no file, and a tree that can't be listed are unknown, and unknown never keeps:
-// the step is asked, as it is for any change to the rules.
-func rulesKeepDarwin(change gate.Change, base executors.Policy, changes []gate.ChangedPath) bool {
+// rulesKeepDarwin says the candidate's executors.txt leaves the darwin leg as the base's did, each read from git and
+// never from a tree: each path of the candidate's tree, its blobs and its gitlinks, goes to darwin by the candidate's
+// first matching rule exactly when it does by the base's, and the a-check-exempt lines are the same, in the same
+// order. The base's rules are read only to compare, so a change that moves a path out of darwin by its rules alone is
+// still asked for its leg. Those are all the leg reads of executors.txt: pathsDigest digests the paths whose first rule
+// is darwin, and ReadAPaths, the .a files the leg's record carries adamic c's result for, leaves out what an exemption
+// names. Rules are first match, so the paths are routed whole by each side, never compared line by line: a rule above
+// the darwin line can take a darwin path from it. Rules that can't be read or parsed on either side, an executors.txt
+// the candidate deletes, moves or holds as no file, and a tree that can't be listed are unknown, and unknown never
+// keeps: the step is asked, as it is for any change to the rules.
+func rulesKeepDarwin(change gate.Change, changes []gate.ChangedPath) bool {
 	index := slices.IndexFunc(changes, func(changed gate.ChangedPath) bool {
 		return changed.CandidatePath == reads_lines.ExecutorsPath
 	})
@@ -253,7 +255,23 @@ func rulesKeepDarwin(change gate.Change, base executors.Policy, changes []gate.C
 		return false
 	}
 	candidate, parseError := executors.Parse(content)
-	if parseError != nil || !slices.Equal(base.Exemptions, candidate.Exemptions) {
+	if parseError != nil {
+		return false
+	}
+	// A base that holds no executors.txt routes nothing to darwin, so the zero rules stand for it.
+	var base executors.Policy
+	if changes[index].BasePath == reads_lines.ExecutorsPath {
+		baseContent, baseError := change.Git()(nil, "show", change.Base+":"+reads_lines.ExecutorsPath)
+		if baseError != nil {
+			return false
+		}
+		parsed, baseParseError := executors.Parse(baseContent)
+		if baseParseError != nil {
+			return false
+		}
+		base = parsed
+	}
+	if !slices.Equal(base.Exemptions, candidate.Exemptions) {
 		return false
 	}
 	entries, entriesError := commitEntries(change.Git(), change.Candidate)
@@ -266,9 +284,9 @@ func rulesKeepDarwin(change gate.Change, base executors.Policy, changes []gate.C
 	})
 }
 
-// askedPaths are the paths the change touches, at the base and at the candidate, whose first rule is darwin, sorted;
-// and executors.txt itself when the change touches it, the base's rules name darwin and rulesMoved says the change's
-// rules move a path in or out of darwin (rulesKeepDarwin), so the rules can't quietly lose a darwin path, while a
+// askedPaths are the paths the change touches, at the base and at the candidate, whose first rule in policy is darwin,
+// sorted; and executors.txt itself when the change touches it and rulesMoved says the change's rules move a path in
+// or out of darwin or change its exemptions (rulesKeepDarwin), so the rules can't quietly lose a darwin path, while a
 // change to rules no darwin path follows asks nothing of a pool Mac.
 func askedPaths(policy executors.Policy, changes []gate.ChangedPath, rulesMoved bool) []string {
 	touched := map[string]bool{}
@@ -278,7 +296,7 @@ func askedPaths(policy executors.Policy, changes []gate.ChangedPath, rulesMoved 
 				continue
 			}
 			if policy.FirstExecutor(touchedPath) == darwinExecutor ||
-				(touchedPath == reads_lines.ExecutorsPath && policy.Names(darwinExecutor) && rulesMoved) {
+				(touchedPath == reads_lines.ExecutorsPath && rulesMoved) {
 				touched[touchedPath] = true
 			}
 		}
@@ -351,11 +369,8 @@ func recordSummary(verdict legVerdict) string {
 }
 
 // stepGoList is GoList through the step's RunTool, so a recorded run replays it and the report times it. go reads the
-// candidate's files as the thing under test, and what it said is answered only of a tree it left as the candidate's
-// commit: a moved tree fails the step, treeMoved, and is answered as an error, which movedOf then answers too, for
-// the step to end with in place of the error pathsDigest wraps it in.
-func stepGoList(stepContext *steward.Context) (list GoList, movedOf func() error) {
-	var moved error
+// change's files as the thing under test.
+func stepGoList(stepContext *steward.Context) GoList {
 	return func(arguments []string, variables map[string]string) (string, int, string, error) {
 		var standardOutput bytes.Buffer
 		ran, runError := stepContext.RunTool(steward.Tool{
@@ -368,10 +383,6 @@ func stepGoList(stepContext *steward.Context) (list GoList, movedOf func() error
 		if runError != nil {
 			return "", -1, "", runError
 		}
-		if movedError := gate.TreeUnmoved(stepContext); movedError != nil {
-			moved = movedError
-			return "", -1, "", movedError
-		}
 		return standardOutput.String(), ran.ExitCode, string(ran.Output), nil
-	}, func() error { return moved }
+	}
 }

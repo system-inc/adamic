@@ -25,29 +25,31 @@ const (
 
 // censusSkips holds each test the suite skipped to the skip census, so a skipped test never reads green: a Finding
 // for each skip the census fails, then a Failure naming them all, and its summary said on the step's output. The rows
-// are read at the base, as the history the runner laid holds it, so a change that classes its own skip is still red;
-// a base that holds no rows classes nothing. A run that skipped nothing reads no rows. A Land or a Proof that names no
-// base, or a base whose rows don't read, is refused, since the census then has nothing to judge by. Each package with
+// are read as commit, the commit the suite ran, records them in the history the runner laid, since the change's own
+// steward judges it; a change that classes its own skip is held by the review of the census, a guarded path on Loom's
+// integrate road. A commit that holds no rows classes nothing. A run that skipped nothing reads no rows. A run that
+// names no base is refused, as is a census whose rows the history can't give, and rows that don't read are the
+// change's red. Each package with
 // a skip the census fails is marked in events (failCensus), so a fill writes it no pass (writePasses). A package a
-// Land or a Proof reused never ran, so it said no event and no skip of its own is held here: its skips were held to
-// the census on the fill whose pass it reused.
+// Integrate or a Preview reused never ran, so it said no event and no skip of its own is held here: its skips were held
+// to the census on the fill whose pass it reused.
 func censusSkips(stepContext *steward.Context, commit string, history string, events *suiteEvents) error {
 	if events.census.Skips() == 0 {
 		return nil
 	}
-	if stepContext.Inputs.Base == nil {
-		return steward.Refuse(fmt.Sprintf("the suite skipped %d tests and %s is unset, so there is no base "+
-			"to read the skip census's %s at", events.census.Skips(), steward.VariableBase, SkipCensusPath))
+	if stepContext.BaseCommit() == nil {
+		return steward.Refuse(fmt.Sprintf("the suite skipped %d tests and %s is unset, so there is no change "+
+			"to read the skip census's %s of", events.census.Skips(), steward.VariableBaseCommit, SkipCensusPath))
 	}
-	change := gate.Change{Base: *stepContext.Inputs.Base, Repository: history}
+	change := gate.Change{Base: *stepContext.BaseCommit(), Candidate: commit, Repository: history}
 	rows, held, rowsError := gate.ReadPolicy(change, SkipCensusPath, skip_census.Load)
 	if rowsError != nil {
 		return rowsError
 	}
 	verdicts := events.census.Verdicts(rows, nil, runtime.GOOS)
-	rowsSaid := "the base's " + SkipCensusPath
+	rowsSaid := "the change's " + SkipCensusPath
 	if !held {
-		rowsSaid = "no rows, since the base holds no " + SkipCensusPath
+		rowsSaid = "no rows, since the change holds no " + SkipCensusPath
 	}
 	// Ignored: a log that can't be written loses only what a person reads.
 	fmt.Fprintf(stepContext.StandardOutput, "%s: the skip census, by %s: %s\n", TestsName, rowsSaid,

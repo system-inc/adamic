@@ -119,7 +119,7 @@ jobs:
               id: plan
               if: steps.switch.outputs.on == 'true'
               run: |
-                  go run ./go/command/steward release-plan > "$RUNNER_TEMP/plan"
+                  go tool steward release-plan > "$RUNNER_TEMP/plan"
                   cat "$RUNNER_TEMP/plan"
                   version=$(sed -n 's/^version=//p' "$RUNNER_TEMP/plan")
                   release=$(sed -n 's/^release=//p' "$RUNNER_TEMP/plan")
@@ -310,7 +310,7 @@ jobs:
               # changed since the last release. Each staged binary is held to SHA256SUMS before it is packed.
               env:
                   VERSION: ${{ needs.plan.outputs.version }}
-              run: go run ./go/command/steward release --version "$VERSION" --stage package
+              run: go tool steward release --version "$VERSION" --stage package
 
             # A build attestation per file, signed through Sigstore with this run's identity and stored on the
             # repository, so `gh attestation verify <file> --repo system-inc/adamic` traces it to this run. Each
@@ -691,7 +691,7 @@ jobs:
                           for name in "$@"; do
                               publish_unless_held "$name"
                           done
-                          if "$steward" npm-served --version "$VERSION" --bound 10m "$@"; then
+                          if "$steward" npm-served --version "$VERSION" --bound 10m --packages "$(IFS=,; printf '%s' "$*")"; then
                               still_to_publish=("${still_to_publish[@]:$#}")
                               return 0
                           fi

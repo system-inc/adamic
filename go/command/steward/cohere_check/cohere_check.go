@@ -25,8 +25,8 @@ const CohereCheckName = "CohereCheck"
 
 // CohereCheckDescription says what verify's CohereCheck step checks.
 const CohereCheckDescription = "cohere, built from the cohere the tree pins, finds nothing in a file the change " +
-	"touches; runs only when " + steward.VariableBase + " is set and the change touches a Go or TypeScript file " +
-	"cohere judges"
+	"touches; runs only when " + steward.VariableBaseCommit + " is set and the change touches a Go or TypeScript " +
+	"file cohere judges"
 
 // CohereCheckInputs are what CohereCheck reads, for a listing to key it on: every tracked Go and TypeScript file,
 // cohere's settings files beside them, and the cohere checkout the tree pins, so it is keyed on the whole tree, as
@@ -117,16 +117,20 @@ func CohereCheck(stepContext *steward.Context) error {
 	if len(judged) == 0 {
 		return steward.Skip("no Go or TypeScript file cohere judges in this change")
 	}
-	// cohere is built from the judged tree's pin and run over that tree (gate.JudgedRoot), the checkout on the line's
-	// runs and the candidate's work tree on a run built from the base with a candidate named, each read while the tree
-	// holds the candidate's commit alone (gate.TreeUnmoved).
-	root, rootError := gate.JudgedRoot(stepContext)
-	if rootError != nil {
-		return rootError
-	}
-	if movedError := gate.TreeUnmoved(stepContext); movedError != nil {
-		return movedError
-	}
+	return gate.InJudgedTree(stepContext, func(root string) error {
+		return judgeTree(stepContext, change, root, touched, judged)
+	})
+}
+
+// judgeTree is CohereCheck's work in the change's tree at root (gate.InJudgedTree): cohere is built from that tree's
+// pin and run over it, every tool it runs meanwhile running there.
+func judgeTree(
+	stepContext *steward.Context,
+	change gate.Change,
+	root string,
+	touched map[string]bool,
+	judged []string,
+) error {
 	source, sourceError := cohereSource(root, change)
 	if sourceError != nil {
 		return sourceError
@@ -183,11 +187,6 @@ func CohereCheck(stepContext *steward.Context) error {
 	if closeError != nil {
 		return steward.Refuse(fmt.Sprintf("cohere's records couldn't be kept: %v", closeError))
 	}
-	// cohere's records name the tree's files by their place on the disk, so they are read only of a tree it left as
-	// the candidate's commit.
-	if movedError := gate.TreeUnmoved(stepContext); movedError != nil {
-		return movedError
-	}
 	counted, readError := readRecords(outputPath, rootsOf(root), touched)
 	if readError != nil {
 		return steward.Refuse(fmt.Sprintf("cohere's records couldn't be read back: %v", readError))
@@ -236,7 +235,7 @@ func CohereCheck(stepContext *steward.Context) error {
 	return stepContext.Fail(report.Failure{
 		Message: strings.Join(said, ", and ") + "; fix each in this landing, since main holds at cohere zero",
 		Lines:   lines,
-		Rerun: new(fmt.Sprintf("%s=%s go run ./go/command/steward verify --step %s", steward.VariableBase, change.Base,
+		Rerun: new(fmt.Sprintf("%s=%s go tool steward verify --step %s", steward.VariableBaseCommit, change.Base,
 			CohereCheckName)),
 	})
 }
