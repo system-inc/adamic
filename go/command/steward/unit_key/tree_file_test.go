@@ -94,3 +94,28 @@ func TestATreesFileOfAGitlinksPathIsAnError(test *testing.T) {
 		test.Errorf("error %q, want it to name the path", fileError)
 	}
 }
+
+// A file inside a submodule, below a gitlink's path, is read: the gitlink's commit pins it, a workspace's members and
+// the modules it replaces sit in submodules, and an index holds none of their files. One next to it that is under no
+// gitlink and not tracked is still an error. Mutant: File refuses every file the index doesn't hold, so a workspace
+// with a member in a submodule is never valued by entries.
+func TestATreesFileBelowAGitlinksPathIsReadAndOneBesideItIsNot(test *testing.T) {
+	test.Parallel()
+	index := treeTestIndexLine("100644", treeTestBlob, "0", "a.txt") +
+		treeTestIndexLine("160000", treeTestCommit, "0", "sub")
+	canned := newTreeTestCannedRunner(index)
+	tree, openError := OpenTree(test.TempDir(), canned.run)
+	if openError != nil {
+		test.Fatal(openError)
+	}
+	writeTreeTestFile(test, tree.Root(), "sub/go.mod", "module example.test/sub\n")
+	writeTreeTestFile(test, tree.Root(), "subling/go.mod", "module example.test/subling\n")
+	if content, found, fileError := tree.File("sub/go.mod"); fileError != nil ||
+		!found ||
+		string(content) != "module example.test/sub\n" {
+		test.Errorf("File of a file below a gitlink is (%q, %v, %v), want its bytes", content, found, fileError)
+	}
+	if content, found, fileError := tree.File("subling/go.mod"); fileError == nil {
+		test.Errorf("File of an untracked file beside a gitlink is (%q, %v, nil), want an error", content, found)
+	}
+}

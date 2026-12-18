@@ -233,10 +233,12 @@ func (tree *Tree) PathValue(relative string) (string, error) {
 	return tree.Value(filepath.Join(tree.root, filepath.FromSlash(relative)))
 }
 
-// File is the bytes of the tracked file at relative, a path from the root, for module_graph, which reads every file
-// through a reader: false when the tree holds no such file. A file the tree holds that the index doesn't track is an
-// error, since go reads it and the commit doesn't hold it, so no entry made from the index can stand for it. A path the
-// index holds as a gitlink is no file and an error too.
+// File is the bytes of the file at relative, a path from the root, for module_graph, which reads every file through a
+// reader: false when the tree holds no such file. A file the tree tracks is read from the checkout, which equals its
+// commit. A file inside a submodule, a path below a gitlink, is read too: the gitlink's commit pins it, as it pins
+// every file there, and a workspace's members and the modules it replaces sit in submodules. Any other file the tree
+// holds that the index doesn't track is an error, since go reads it and the commit doesn't hold it, so no entry can
+// stand for it, and the path of a gitlink itself is no file and an error too.
 func (tree *Tree) File(relative string) ([]byte, bool, error) {
 	content, readError := os.ReadFile(filepath.Join(tree.root, filepath.FromSlash(relative)))
 	if errors.Is(readError, fs.ErrNotExist) {
@@ -245,8 +247,15 @@ func (tree *Tree) File(relative string) ([]byte, bool, error) {
 	if readError != nil {
 		return nil, false, readError
 	}
-	if entry, tracked := tree.entries[relative]; !tracked || entry.mode == gitlinkMode {
-		return nil, false, fmt.Errorf("%s is in the tree and git doesn't track it as a file, and go reads it", relative)
+	if entry, tracked := tree.entries[relative]; tracked && entry.mode != gitlinkMode {
+		return content, true, nil
 	}
-	return content, true, nil
+	if _, tracked := tree.entries[relative]; !tracked {
+		for gitlink := range tree.gitlinks {
+			if strings.HasPrefix(relative, gitlink+"/") {
+				return content, true, nil
+			}
+		}
+	}
+	return nil, false, fmt.Errorf("%s is in the tree and git doesn't track it as a file, and go reads it", relative)
 }
