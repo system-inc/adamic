@@ -489,13 +489,20 @@ func (judgment *unitJudge) script(value build_sites.Value, working build_sites.V
 	return ""
 }
 
+// unreadName says whether an exec's program is one the floor can't name: no constant, no constant tail, and neither a
+// built product nor the test binary itself. Its name could be go, so unknown keys whole; a program the floor does name
+// (git, clang, node) can't run go through its arguments, and a shell or an interpreter is read for the code it runs.
+func unreadName(program build_sites.Value) bool {
+	return !program.Known && !program.Tail && !program.Built && !program.Self
+}
+
 // runsGo is why a site's go command or build may build with modules the unit's key doesn't hold by its entries, or "":
 // every build the floor can't place or whose package imports a module outside the closure, every go command (why is
 // its judgment, "" for a covered one), a go command whose verb isn't one that builds the packages it names (go mod
 // verify, go list all, go env), since nothing says which modules those build with: the words after such a verb are
-// arguments, never targets to check, and a script or an interpreter's code the floor reads running go. A program the
-// floor can't place at all stays in the baseline's residue, as it is for the key's whole-tree widening: it isn't found
-// running go.
+// arguments, never targets to check, a script or an interpreter's code the floor reads running go, and a program whose
+// name the floor can't read, which could be go. A program the floor names that isn't go stays in the baseline's residue
+// whatever its arguments, as it is for the key's whole-tree widening: its arguments can't make it run go.
 func (judgment *unitJudge) runsGo(site build_sites.Site, why string) string {
 	switch site.Kind {
 	case "Owner":
@@ -512,6 +519,8 @@ func (judgment *unitJudge) runsGo(site build_sites.Site, why string) string {
 			return "it runs go " + goVerb(site.Arguments) + ", which builds with modules the floor can't name"
 		case !site.Go && strings.Contains(why, "runs go"):
 			return "it runs a program that runs go: " + why
+		case !site.Go && unreadName(site.Program):
+			return "it runs a program whose name the floor can't read, which could be go: " + valueText(site.Program)
 		}
 	default:
 		return "a site of a kind the floor doesn't know: " + site.Kind

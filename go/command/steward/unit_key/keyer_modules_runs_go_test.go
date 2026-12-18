@@ -15,7 +15,7 @@ const modulesTestE = "example.test/m/e"
 func modulesTestRunsGoFiles(source string) map[string]string {
 	return map[string]string{
 		"e/e.go": "package e\n",
-		"e/e_test.go": "package e\n\nimport (\n\t\"os/exec\"\n\t\"testing\"\n)\n\n" +
+		"e/e_test.go": "package e\n\nimport (\n\t\"os\"\n\t\"os/exec\"\n\t\"testing\"\n)\n\n" +
 			"func TestRuns(test *testing.T) {\n" + source + "}\n",
 		"e/testdata/prog/main.go":  "package main\n\nimport _ \"example.org/unused\"\n\nfunc main() {}\n",
 		"e/testdata/prog/other.go": "package main\n",
@@ -108,6 +108,12 @@ func TestAUnitWhoseTestRunsGoKeysItsModulesWholeAndAModuleBumpMovesIt(test *test
 			"it runs a program that runs go",
 			true,
 		},
+		{
+			"a program whose name the floor can't read",
+			"\texec.Command(os.Getenv(\"PROGRAM\")).Run()\n",
+			"it runs a program whose name the floor can't read, which could be go",
+			true,
+		},
 	} {
 		test.Run(row.name, func(subtest *testing.T) {
 			subtest.Parallel()
@@ -132,19 +138,28 @@ func TestAUnitWhoseTestRunsGoKeysItsModulesWholeAndAModuleBumpMovesIt(test *test
 }
 
 // A unit whose tests run no go keeps its entries beside the unit that does: the same bump leaves the key of a unit that
-// runs only git alone. Mutant: every unit keyed whole.
+// runs only git alone, whether its arguments are constants or not, since a program the floor names can't run go
+// through its arguments. Mutants: every unit keyed whole; every program with unread arguments taken for go.
 func TestAUnitWhoseTestRunsOnlyAnotherProgramKeepsItsEntries(test *testing.T) {
 	test.Parallel()
-	setup := newModulesTestRunsGoSetup(test, "\texec.Command(\"git\", \"status\").Run()\n")
-	before := modulesTestRunsGoKey(test, setup)
-	if before.ModulesWhole != "" {
-		test.Errorf("e runs git alone and its modules are keyed whole for %q", before.ModulesWhole)
-	}
-	bumped := modulesTestBase
-	bumped.unused = "v1.1.0"
-	after := modulesTestRunsGoKey(test, modulesTestBump(setup, bumped))
-	if before.Key != after.Key {
-		test.Error("a bump of a module no closure reaches moved the key of a unit that runs git alone")
+	for _, row := range []struct{ name, source string }{
+		{"git with constant arguments", "\texec.Command(\"git\", \"status\").Run()\n"},
+		{"git with arguments the floor can't read", "\texec.Command(\"git\", os.Getenv(\"ARGUMENTS\")).Run()\n"},
+	} {
+		test.Run(row.name, func(subtest *testing.T) {
+			subtest.Parallel()
+			setup := newModulesTestRunsGoSetup(subtest, row.source)
+			before := modulesTestRunsGoKey(subtest, setup)
+			if before.ModulesWhole != "" {
+				subtest.Errorf("e runs git alone and its modules are keyed whole for %q", before.ModulesWhole)
+			}
+			bumped := modulesTestBase
+			bumped.unused = "v1.1.0"
+			after := modulesTestRunsGoKey(subtest, modulesTestBump(setup, bumped))
+			if before.Key != after.Key {
+				subtest.Error("a bump of a module no closure reaches moved the key of a unit that runs git alone")
+			}
+		})
 	}
 }
 
