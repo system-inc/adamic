@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -76,11 +77,12 @@ const outputFlag = "-output"
 // generators are Adamic's generators, each a `//go:generate` program of the tree. The library runs each on generate,
 // writing what it answers, and on verify's Generated step, comparing what it answers with the tree byte for byte. A
 // generator answers its files by running its own directive's program in the tree the step judges, the change's
-// (gate.InJudgedTree), with outputFlag naming a scratch file of its own, so the program writes nothing in the tree and
-// reads every source as the change holds it, submodules included. Each program is the change's own, run with go run in
-// the tree under test, never a generator compiled into the steward (#xywf356's rule: J-arvmnn0, a generator the
-// steward linked judged a change to how compiler inputs are derived by the old rules). Every input of every program is
-// the tree's own, the Unicode files go/internal/unicode_data's, so nothing is fetched.
+// (gate.InJudgedTree), with outputFlag naming its standard output, or a scratch directory for the unicode
+// tables' several files, so the program writes nothing in the tree and reads every source as the change holds it,
+// submodules included. Each program is the change's own, run with go run in the tree under test, never a generator
+// compiled into the steward (#xywf356's rule: J-arvmnn0, a generator the steward linked judged a change to how compiler
+// inputs are derived by the old rules). Every input of every program is the tree's own, the Unicode files
+// go/internal/unicode_data's, so nothing is fetched.
 var generators = []steward.Generator{
 	{
 		Name:        compilerInputsGenerator,
@@ -105,27 +107,29 @@ var generators = []steward.Generator{
 	},
 }
 
+// standardOutputFile is the file a program writes to write its standard output, which outputFlag names for a
+// generator whose program writes one file, so the step reads the file as the program's output, and a recorded run
+// replays it.
+const standardOutputFile = "/dev/stdout"
+
 // singleFile is the Generate of a generator whose program writes one file, path: it runs directive's program in the
-// judged tree with outputFlag naming a scratch file, and answers what the program wrote there as path's content.
+// judged tree with outputFlag naming its standard output (standardOutputFile), and answers what the program wrote
+// there as path's content. A program that wrote nothing is a GeneratorFailure, since a generated file is never empty.
 func singleFile(
 	directive goGenerateDirective,
 	path string,
 ) func(stepContext *steward.Context) (steward.Generated, error) {
 	return func(stepContext *steward.Context) (steward.Generated, error) {
-		scratch, scratchError := os.MkdirTemp("", "steward-generated-")
-		if scratchError != nil {
-			return steward.Generated{}, fmt.Errorf("no scratch directory for %s: %w", path, scratchError)
-		}
-		defer removeGeneratedScratch(stepContext, scratch)
-		output := filepath.Join(scratch, filepath.Base(path))
-		if runError := runDirective(stepContext, directive, output); runError != nil {
+		var written bytes.Buffer
+		if runError := runDirective(stepContext, directive, standardOutputFile, &written); runError != nil {
 			return steward.Generated{}, runError
 		}
-		content, readError := os.ReadFile(output)
-		if readError != nil {
-			return steward.Generated{}, fmt.Errorf("%s wrote no %s: %w", directive.command, path, readError)
+		if written.Len() == 0 {
+			return steward.Generated{}, &steward.GeneratorFailure{
+				Message: fmt.Sprintf("%s wrote no %s", directive.command, path),
+			}
 		}
-		return steward.Generated{Files: map[string][]byte{path: content}}, nil
+		return steward.Generated{Files: map[string][]byte{path: written.Bytes()}}, nil
 	}
 }
 
@@ -140,7 +144,7 @@ func unicodeTables(stepContext *steward.Context) (steward.Generated, error) {
 	}
 	defer removeGeneratedScratch(stepContext, scratch)
 	output := filepath.Join(scratch, "tables.go")
-	if runError := runDirective(stepContext, unicodeTablesDirective, output); runError != nil {
+	if runError := runDirective(stepContext, unicodeTablesDirective, output, nil); runError != nil {
 		return steward.Generated{}, runError
 	}
 	entries, listError := os.ReadDir(scratch)
@@ -182,17 +186,24 @@ func removeGeneratedScratch(stepContext *steward.Context, scratch string) {
 }
 
 // runDirective runs directive's program in its package's directory of the judged tree (gate.InJudgedTree), as go
-// generate runs it there, with outputFlag naming output, a path outside the tree, and the gate's variables. A program
-// that couldn't run, or exited other than 0, fails the generator with its own last words (steward.GeneratorFailure).
-func runDirective(stepContext *steward.Context, directive goGenerateDirective, output string) error {
+// generate runs it there, with outputFlag naming output, a path outside the tree, and the gate's variables, its
+// standard output to standardOutput when that isn't nil. A program that couldn't run, or exited other than 0, fails
+// the generator with its own last words (steward.GeneratorFailure).
+func runDirective(
+	stepContext *steward.Context,
+	directive goGenerateDirective,
+	output string,
+	standardOutput io.Writer,
+) error {
 	words := append(strings.Fields(directive.command), outputFlag, output)
 	return gate.InJudgedTree(stepContext, func(string) error {
 		ran, runError := stepContext.RunTool(steward.Tool{
-			Name:      words[0],
-			Arguments: words[1:],
-			Directory: directive.directory,
-			Variables: gate.Variables(""),
-			UnderTest: true,
+			Name:           words[0],
+			Arguments:      words[1:],
+			Directory:      directive.directory,
+			Variables:      gate.Variables(""),
+			UnderTest:      true,
+			StandardOutput: standardOutput,
 		})
 		if runError != nil {
 			if stepContext.Err() != nil {

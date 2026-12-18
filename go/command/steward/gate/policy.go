@@ -91,7 +91,7 @@ func RefuseDeletedPolicy(change Change, policyPath string) error {
 	if !held {
 		return nil
 	}
-	return steward.Refuse(fmt.Sprintf("the change deletes %s, which its base %s holds, so nothing it judges by is left "+
-		"and the step judges nothing; a change edits the policy it is judged by and never deletes it", policyPath,
+	return steward.Refuse(fmt.Sprintf("the change deletes %s, which its base %s holds, so nothing it judges by is "+
+		"left and the step judges nothing; a change edits the policy it is judged by and never deletes it", policyPath,
 		change.Base))
 }
