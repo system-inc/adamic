@@ -35,7 +35,8 @@ import (
 // past the next fill, and writes a pass into the layer for each package that passed whole. A Land or a Proof reads the
 // shared view alone and writes nothing: a package whose key here has a pass there, from a fill whose commit is on
 // main's first-parent line from the run's base, leaves the run, and the step says each one with the fill it came
-// from. Any doubt runs the package: a pass that doesn't read, a key that can't be made, a commit off the line. With no
+// from. Any doubt runs the package: a pass that doesn't read, a key that can't be made, a commit off the line. A run
+// whose `STEWARD_REPLAY` is None reads nothing kept, so it reuses no pass and runs every package, and says so. With no
 // verdicts cache laid the step runs exactly as it did without one, the same script with the same arguments.
 //
 // The key holds what the package's tests compile and read as unit_key keys them; what runs them is the rest of the
@@ -109,9 +110,11 @@ func (plan verdictPlan) reusedDirectories() string {
 
 // planVerdicts reads the runner's verdicts cache through lookup and answers what it asks of the run over tree, the
 // copy of commit. With none laid it answers the zero plan and says nothing, so the run is the one it was without it.
-// With one laid, every package with tests is keyed (keyTree); then a Fill writes to the layer and reuses nothing, and
-// a Land or a Proof reuses each pass the shared view holds that it can trust (reusableOf). Each doubt is said on the
-// step's output and answers less reuse, never a refusal: a run with no reuse is the run without a cache.
+// With one laid, a Land or a Proof whose replay is None (steward.ReplayNone, `STEWARD_REPLAY`) reuses nothing and
+// says so, keying nothing, since it reads nothing kept; otherwise every package with tests is keyed (keyTree); then a
+// Fill writes to the layer and reuses nothing, and a Land or a Proof reuses each pass the shared view holds that it
+// can trust (reusableOf). Each doubt is said on the step's output and answers less reuse, never a refusal: a run with
+// no reuse is the run without a cache.
 func planVerdicts(
 	stepContext *steward.Context,
 	commit string,
@@ -129,6 +132,11 @@ func planVerdicts(
 		return verdictPlan{}
 	}
 	if shared == "" {
+		return verdictPlan{}
+	}
+	if stepContext.Inputs.Event != report.RunEventFill && stepContext.Inputs.Replay == steward.ReplayNone {
+		verdictsSaid(stepContext, "%s is None, so this run reads nothing kept: no pass from main's fill is "+
+			"reused, and every package runs", steward.VariableReplay)
 		return verdictPlan{}
 	}
 	keys, unkeyed, keyError := keyTree(stepContext, history, tree, block, temporary, caches)

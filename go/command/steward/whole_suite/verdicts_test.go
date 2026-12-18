@@ -147,6 +147,47 @@ func TestWholeSuiteMergeReusesThePassMainsFillWrote(test *testing.T) {
 	})
 }
 
+// A merge whose `STEWARD_REPLAY` is None reads nothing kept: though the shared view holds the pass main's fill wrote
+// for its package, under its key and from main's line, it reuses none, runs every package, and says why in one line;
+// the same merge with the replay a runner gives by default reuses the pass. Mutant: the replay check dropped (the None
+// merge reuses the pass, and its package leaves the run).
+func TestWholeSuiteMergeWhoseReplayIsNoneReusesNoPass(test *testing.T) {
+	test.Parallel()
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		fixture := newSuiteFixture(test)
+		layManifest(test, fixture.block)
+		filled := verdictsLaid{shared: emptyDirectory(test), layer: emptyDirectory(test)}
+		if fill := verifyWithVerdicts(fixture, filled, report.RunEventFill, "", tools); fill.ExitCode != 0 ||
+			len(passesIn(test, filled.layer)) != 1 {
+			test.Fatalf("the fill exited %d and wrote %d passes, want 0 and one\n%s", fill.ExitCode,
+				len(passesIn(test, filled.layer)), fill.Said())
+		}
+		files := maps.Clone(otherPackage)
+		files[judgedPath] = "merge\n"
+		merge := fixture.made.Commit(files)
+		laid := verdictsLaid{shared: filled.layer, layer: emptyDirectory(test)}
+		step := steward.Step{Name: TestsName, Phase: report.PhaseTest, Run: tests(fixture.block, laid.lookup)}
+		none := verifyOnTheRoadWith(fixture, step, report.RunEventLand, merge, tools,
+			map[string]string{steward.VariableReplay: string(steward.ReplayNone)})
+		saysNone := "Tests: verdicts: STEWARD_REPLAY is None, so this run reads nothing kept: no pass from main's " +
+			"fill is reused, and every package runs"
+		bothRan := "Tests: 2 passed, 0 failed, 0 skipped, in 2 packages ok and 0 FAIL"
+		if none.ExitCode != 0 || !strings.Contains(none.StandardOutput, saysNone) ||
+			strings.Contains(none.StandardOutput, " reuses its pass ") ||
+			!strings.Contains(none.StandardOutput, bothRan) {
+			test.Errorf("the merge with replay None exited %d, want 0 with %q, no pass reused, and %q\n%s",
+				none.ExitCode, bothRan, saysNone, none.Said())
+		}
+		kept := verifyWithVerdicts(fixture, laid, report.RunEventLand, merge, tools)
+		reuses := "Tests: verdicts: " + libraryPackage + " reuses its pass from main's fill at " + fixture.base
+		if kept.ExitCode != 0 || !strings.Contains(kept.StandardOutput, reuses) ||
+			strings.Contains(kept.StandardOutput, "STEWARD_REPLAY is None") {
+			test.Errorf("the merge with the default replay exited %d, want 0 and %q\n%s", kept.ExitCode, reuses,
+				kept.Said())
+		}
+	})
+}
+
 // A fill runs every package though the shared view holds a pass under its key, since a fill that reused one would
 // carry it past the next fill, and writes the pass again from its own run. Mutant: a fill that reuses as a merge does
 // (its test doesn't run, and its layer holds nothing).
