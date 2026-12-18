@@ -471,10 +471,12 @@ reads go/internal/reads_lines *go.mod paths
 reads go/internal/reads_lines go/command/steward/policy/executors.txt
 reads go/internal/regexp .gitmodules
 reads go/internal/regexp libraries/cohere
+reads go/internal/split go/tests/oracle/node/json_types.go
 reads go/internal/split go/tests/oracle/testdata/*
 reads go/internal/worker go/tests/oracle/node/adamic.mjs
 reads go/internal/worker go/tests/oracle/node/json_decode.mjs
 reads go/internal/worker go/tests/oracle/node/json_encode.mjs
+reads go/internal/worker go/tests/oracle/node/json_types.go
 reads go/internal/worker go/tests/oracle/node/node.mjs
 reads go/internal/worker go/tests/oracle/testdata/json_*.a
 reads go/performance go/performance/game/lay-toolchains.sh
@@ -556,6 +558,7 @@ reads go/tests/oracle go/tests/admission/lowering-repros/r05/main.a
 reads go/tests/oracle go/tests/oracle/node/adamic.mjs
 reads go/tests/oracle go/tests/oracle/node/json_decode.mjs
 reads go/tests/oracle go/tests/oracle/node/json_encode.mjs
+reads go/tests/oracle go/tests/oracle/node/json_types.go
 reads go/tests/oracle go/tests/oracle/node/node.mjs
 reads go/tests/oracle go/tests/oracle/node/wasi.mjs
 reads go/tests/oracle go/tests/oracle/testdata/conditions_ledger78_coverage.json

@@ -12,6 +12,7 @@ import (
 // Each package declares the same input-keyed tool product; no TestMain build.
 func jsonTypes(test testing.TB) string {
 	test.Helper()
+	// Reads: go/tests/oracle/node/json_types.go
 	return build_cache.GoBuild(test, "json-types", "./go/tests/oracle/node/json_types.go", nil)
 }
 func TestProduct_JsonTypes(test *testing.T) { test.Parallel(); jsonTypes(test) }

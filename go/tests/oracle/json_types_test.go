@@ -13,6 +13,7 @@ import (
 // keyed by nothing, so Loom's builder and its runners named it differently and no tree with it could publish.
 func jsonTypes(test testing.TB) string {
 	test.Helper()
+	// Reads: go/tests/oracle/node/json_types.go
 	return build_cache.GoBuild(test, "json-types", "./go/tests/oracle/node/json_types.go", nil)
 }
 
