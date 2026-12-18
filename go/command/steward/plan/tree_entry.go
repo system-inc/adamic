@@ -5,7 +5,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/system-inc/adamic/go/command/steward/gate"
 	"github.com/system-inc/adamic/go/command/steward/renames"
 )
 
@@ -43,14 +42,7 @@ func treeAt(git renames.Git, commit string) ([]treeEntry, error) {
 	return entries, nil
 }
 
-// policyEntry is the index among a tree's entries of the policy file at policyPath, tried at each of
-// gate.BasePolicyPaths in turn, so a base from before the layout move is read where it holds the policy; -1 when the
-// tree holds it at none.
+// policyEntry is the index among a tree's entries of the policy file at policyPath; -1 when the tree doesn't hold it.
 func policyEntry(entries []treeEntry, policyPath string) int {
-	for _, each := range gate.BasePolicyPaths(policyPath) {
-		if index := slices.IndexFunc(entries, func(entry treeEntry) bool { return entry.path == each }); index >= 0 {
-			return index
-		}
-	}
-	return -1
+	return slices.IndexFunc(entries, func(entry treeEntry) bool { return entry.path == policyPath })
 }

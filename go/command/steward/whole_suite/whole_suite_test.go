@@ -302,7 +302,7 @@ var passes = steward.Step{Name: "Passes", Phase: report.PhaseCheck, Run: func(*s
 func verifySuite(
 	fixture suiteFixture,
 	block string,
-	event report.RunEvent,
+	event report.RunReason,
 	candidate string,
 	tools *steward.ToolRunner,
 ) gate_fixture.Verified {
@@ -311,11 +311,11 @@ func verifySuite(
 }
 
 // verifyOnTheRoad runs step, then passes, over fixture's history as Loom's integrate road hands it: the event, the
-// base, the candidate when one is given, the history and the steward built from the base. Its tools run through tools.
+// base, the candidate when one is given, and the history. Its tools run through tools.
 func verifyOnTheRoad(
 	fixture suiteFixture,
 	step steward.Step,
-	event report.RunEvent,
+	event report.RunReason,
 	candidate string,
 	tools *steward.ToolRunner,
 ) gate_fixture.Verified {
@@ -326,17 +326,17 @@ func verifyOnTheRoad(
 func verifyOnTheRoadWith(
 	fixture suiteFixture,
 	step steward.Step,
-	event report.RunEvent,
+	event report.RunReason,
 	candidate string,
 	tools *steward.ToolRunner,
 	own map[string]string,
 ) gate_fixture.Verified {
-	variables := gate_fixture.OnTheRoad(gate_fixture.GoVariables(), fixture.base, candidate)
+	variables := gate_fixture.Integrating(gate_fixture.GoVariables(), fixture.base, candidate)
 	if candidate == "" {
-		delete(variables, steward.VariableCandidate)
+		delete(variables, steward.VariableChangeCommit)
 	}
-	variables[steward.VariableEvent] = string(event)
-	variables[steward.VariableHistory] = filepath.Join(fixture.made.Root, ".git")
+	variables[steward.VariableRunReason] = string(event)
+	variables[steward.VariableGitRepository] = filepath.Join(fixture.made.Root, ".git")
 	maps.Copy(variables, own)
 	return fixture.made.VerifyGiven([]steward.Step{step, passes}, variables, gate_fixture.Given{Tools: tools})
 }
@@ -426,7 +426,7 @@ func TestWholeSuitePassesAMergeWithEachSubmoduleAtItsPin(test *testing.T) {
 		fixture := newSuiteFixture(test)
 		merge := fixture.made.Commit(map[string]string{judgedPath: "merge\n"})
 		watched, seen := watching(test, tools)
-		run := verifySuite(fixture, fixture.block, report.RunEventLand, merge, watched)
+		run := verifySuite(fixture, fixture.block, report.RunReasonIntegrate, merge, watched)
 		if run.ExitCode != 0 || endedOf(run) != TestsName+" Passed" {
 			test.Fatalf("verify exited %d with %q, want 0 and Tests Passed\n%s", run.ExitCode, endedOf(run),
 				run.Said())
@@ -468,7 +468,7 @@ func TestWholeSuiteNamesEachTestThatFailed(test *testing.T) {
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
 		fixture := newSuiteFixture(test)
 		merge := fixture.made.Commit(map[string]string{"library/shape_test.go": failingTests})
-		run := verifySuite(fixture, fixture.block, report.RunEventLand, merge, tools)
+		run := verifySuite(fixture, fixture.block, report.RunReasonIntegrate, merge, tools)
 		if run.ExitCode != 1 || endedOf(run) != TestsName+" Failed" {
 			test.Fatalf("verify exited %d with %q, want 1 and Tests Failed\n%s", run.ExitCode, endedOf(run),
 				run.Said())
@@ -529,7 +529,7 @@ func TestWholeSuiteFindingsSayWhyAPackageFailedOutsideAnyTest(test *testing.T) {
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
 		fixture := newSuiteFixture(test)
 		merge := fixture.made.Commit(failingOutsideTests)
-		run := verifySuite(fixture, fixture.block, report.RunEventLand, merge, tools)
+		run := verifySuite(fixture, fixture.block, report.RunReasonIntegrate, merge, tools)
 		if run.ExitCode != 1 || endedOf(run) != TestsName+" Failed" {
 			test.Fatalf("verify exited %d with %q, want 1 and Tests Failed\n%s", run.ExitCode, endedOf(run),
 				run.Said())
@@ -574,7 +574,7 @@ func TestWholeSuiteFillsFromTheBaseNotTheCheckout(test *testing.T) {
 		fixture := newSuiteFixture(test)
 		fixture.made.Commit(map[string]string{judgedPath: "later\n"})
 		watched, seen := watching(test, tools)
-		run := verifySuite(fixture, fixture.block, report.RunEventFill, "", watched)
+		run := verifySuite(fixture, fixture.block, report.RunReasonWarm, "", watched)
 		if run.ExitCode != 0 || endedOf(run) != TestsName+" Passed" {
 			test.Fatalf("verify exited %d with %q, want 0 and Tests Passed\n%s", run.ExitCode, endedOf(run),
 				run.Said())
@@ -599,7 +599,7 @@ func TestWholeSuiteBuildsThroughTheRunnersCaches(test *testing.T) {
 		merge := fixture.made.Commit(map[string]string{judgedPath: "merge\n"})
 		caches := layRunnerCaches(test)
 		step := steward.Step{Name: TestsName, Phase: report.PhaseTest, Run: tests(fixture.block, caches.lookup)}
-		run := verifyOnTheRoadWith(fixture, step, report.RunEventLand, merge, tools, caches.variables())
+		run := verifyOnTheRoadWith(fixture, step, report.RunReasonIntegrate, merge, tools, caches.variables())
 		if run.ExitCode != 0 || endedOf(run) != TestsName+" Passed" {
 			test.Fatalf("verify exited %d with %q, want 0 and Tests Passed\n%s", run.ExitCode, endedOf(run),
 				run.Said())
@@ -636,7 +636,7 @@ func TestWholeSuiteIsNotNowOnABoxWithoutTheImage(test *testing.T) {
 	fixture := newSuiteFixture(test)
 	merge := fixture.made.Commit(map[string]string{judgedPath: "merge\n"})
 	missing := filepath.Join(test.TempDir(), "no-image")
-	run := verifySuite(fixture, missing, report.RunEventLand, merge, noTools(test))
+	run := verifySuite(fixture, missing, report.RunReasonIntegrate, merge, noTools(test))
 	if run.ExitCode != 75 || !strings.Contains(run.Said(), missing) {
 		test.Errorf("verify exited %d, want 75 naming the image it lacks, %s\n%s", run.ExitCode, missing,
 			run.Said())
@@ -652,7 +652,7 @@ func TestWholeSuiteLeavesNothingBehind(test *testing.T) {
 		fixture := newSuiteFixture(test)
 		merge := fixture.made.Commit(map[string]string{judgedPath: "merge\n"})
 		watched, seen := watching(test, tools)
-		run := verifySuite(fixture, fixture.block, report.RunEventLand, merge, watched)
+		run := verifySuite(fixture, fixture.block, report.RunReasonIntegrate, merge, watched)
 		if run.ExitCode != 0 || seen().tree == "" {
 			test.Fatalf("verify exited %d having copied %q, want 0 and a tree copied\n%s", run.ExitCode,
 				seen().tree, run.Said())
@@ -669,34 +669,35 @@ func TestWholeSuiteLeavesNothingBehind(test *testing.T) {
 	})
 }
 
-// A run that judges no integration, an Ask or a Push, skips the step and runs nothing, history or none; a Land, a Proof
-// or a Fill with no history laid is refused, exit 2, naming the history the integrate road must lay, and runs nothing,
-// since a skip would let it pass with no test run. Mutants: an Ask judged as a fill (it runs bash); the old skip of a
-// run with no history put back (the merge exits 0); the history not asked for (the merge runs bash).
+// A run that judges no integration, a Local or an Integrated, skips the step and runs nothing, history or none; an
+// Integrate, a Preview or a Warm with no history laid is refused, exit 2, naming the history the integrate road must
+// lay, and runs nothing, since a skip would let it pass with no test run. Mutants: a Local judged as a warm (it runs
+// bash); the old skip of a run with no history put back (the merge exits 0); the history not asked for (the merge runs
+// bash).
 func TestWholeSuiteSkipsARunItDoesntJudgeAndRefusesOneWithNoHistory(test *testing.T) {
 	test.Parallel()
 	fixture := newSuiteFixture(test)
 	merge := fixture.made.Commit(map[string]string{judgedPath: "merge\n"})
 	for _, row := range []struct {
 		name      string
-		event     report.RunEvent
+		event     report.RunReason
 		candidate string
 		history   bool
 		exitCode  int
 	}{
-		{"an ask", report.RunEventAsk, "", true, 0},
-		{"a push", report.RunEventPush, "", false, 0},
-		{"a merge with no history", report.RunEventLand, merge, false, 2},
-		{"a proof with no history", report.RunEventProof, merge, false, 2},
-		{"a fill with no history", report.RunEventFill, "", false, 2},
+		{"an ask", report.RunReasonLocal, "", true, 0},
+		{"a push", report.RunReasonIntegrated, "", false, 0},
+		{"a merge with no history", report.RunReasonIntegrate, merge, false, 2},
+		{"a proof with no history", report.RunReasonPreview, merge, false, 2},
+		{"a fill with no history", report.RunReasonWarm, "", false, 2},
 	} {
-		variables := gate_fixture.OnTheRoad(gate_fixture.GoVariables(), fixture.base, row.candidate)
+		variables := gate_fixture.Integrating(gate_fixture.GoVariables(), fixture.base, row.candidate)
 		if row.candidate == "" {
-			delete(variables, steward.VariableCandidate)
+			delete(variables, steward.VariableChangeCommit)
 		}
-		variables[steward.VariableEvent] = string(row.event)
+		variables[steward.VariableRunReason] = string(row.event)
 		if row.history {
-			variables[steward.VariableHistory] = filepath.Join(fixture.made.Root, ".git")
+			variables[steward.VariableGitRepository] = filepath.Join(fixture.made.Root, ".git")
 		}
 		steps := []steward.Step{{Name: TestsName, Phase: report.PhaseTest, Run: Tests(fixture.block)}, passes}
 		run := fixture.made.VerifyGiven(steps, variables, gate_fixture.Given{Tools: noTools(test)})
@@ -704,7 +705,7 @@ func TestWholeSuiteSkipsARunItDoesntJudgeAndRefusesOneWithNoHistory(test *testin
 			test.Errorf("%s exited %d with %q, want 0 and Tests Skipped\n%s", row.name, run.ExitCode,
 				endedOf(run), run.Said())
 		}
-		lacks := "must lay " + steward.VariableHistory + " for a " + string(row.event)
+		lacks := "must lay " + steward.VariableGitRepository + " for it"
 		if row.exitCode == 2 && (run.ExitCode != 2 || !strings.Contains(run.Said(), lacks)) {
 			test.Errorf("%s exited %d, want 2 refused saying it %s\n%s", row.name, run.ExitCode, lacks, run.Said())
 		}
@@ -718,7 +719,7 @@ func TestWholeSuiteHoldsAGapInTheBoxsLay(test *testing.T) {
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
 		fixture := newSuiteFixture(test)
 		merge := fixture.made.Commit(map[string]string{"GAP": "the lay left a submodule out\n"})
-		run := verifySuite(fixture, fixture.block, report.RunEventLand, merge, tools)
+		run := verifySuite(fixture, fixture.block, report.RunReasonIntegrate, merge, tools)
 		if run.ExitCode != 75 || !strings.Contains(run.Said(), "GAP sandboxed") {
 			test.Errorf("verify exited %d, want 75 saying the gap\n%s", run.ExitCode, run.Said())
 		}
@@ -732,7 +733,7 @@ func TestWholeSuiteFailsACandidateThatDoesntBuild(test *testing.T) {
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
 		fixture := newSuiteFixture(test)
 		merge := fixture.made.Commit(map[string]string{"library/shape.go": shapeSource(`"four"`)})
-		run := verifySuite(fixture, fixture.block, report.RunEventLand, merge, tools)
+		run := verifySuite(fixture, fixture.block, report.RunReasonIntegrate, merge, tools)
 		if run.ExitCode != 1 || len(run.Failures) != 1 ||
 			!strings.HasPrefix(run.Failures[0].Message, "it doesn't build at "+merge) {
 			test.Errorf("verify exited %d with failures %v, want 1 and the one saying it doesn't build\n%s",

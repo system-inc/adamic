@@ -41,7 +41,7 @@ require (
 	github.com/system-inc/cohere/modules/static_single_assignment v0.0.0
 	github.com/system-inc/cohere/modules/unicode_properties v0.0.0
 	github.com/system-inc/cohere v0.0.0
-	github.com/system-inc/steward-go v0.15.0
+	github.com/system-inc/steward-go v0.17.1
 	github.com/microsoft/TypeScript/tsc/shim/ast v0.0.0
 	github.com/microsoft/TypeScript/tsc/shim/bundled v0.0.0
 	github.com/microsoft/TypeScript/tsc/shim/checker v0.0.0
@@ -60,3 +60,7 @@ require (
 	// cohere submodule already requires, so the build graph gains no module.
 	golang.org/x/tools v0.53.0
 )
+
+// The steward is adamic's own, launched from the root as `go tool steward <command>` by a person and by Loom's
+// integrate door alike (go/command/steward).
+tool github.com/system-inc/adamic/go/command/steward

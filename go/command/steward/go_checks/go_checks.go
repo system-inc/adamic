@@ -9,9 +9,9 @@
 // run's own, so the tree is built as every other go command of the gate builds it. Each declares, for a listing to key
 // it on, the very packages it hands go (treeInputs), so its key is the closure it compiles. A failure that names places
 // in the tree is the change's red, a Finding at each; one that names none failed before it judged the change (a module
-// this machine's cache lacks, a go that can't read the module) and is refused, never red. Neither reads the change:
-// they judge the checkout the runner laid, so they run without `STEWARD_BASE` as well, as a person runs them before
-// sending.
+// this machine's cache lacks, a go that can't read the module) and is refused, never red. Neither reads the change's
+// paths: they judge the whole tree, the change's (gate.JudgedRoot), so they run without `STEWARD_BASE_COMMIT` as well,
+// as a person runs them before sending.
 package go_checks
 
 import (
@@ -48,23 +48,29 @@ func treeInputs() gate.Inputs {
 var positioned = regexp.MustCompile(`^(?:vet: )?(\S+\.go:\d+:\d+): (.+)$`)
 
 // unfetched is what go says at an import's place when it couldn't have the module that provides it: words that start
-// `<module>@<version>: `, such as `example.invalid/missing@v1.0.0: module lookup disabled by GOPROXY=off`, or that
-// name the module cache's download directory, as go says on a box whose module cache is read-only before it looks
-// the module up (`mkdir <cache>/cache/download/example.invalid: read-only file system`, J-w3pn5w0). Either is the
-// machine's module cache or its network, never a place the change wrote.
-var unfetched = regexp.MustCompile(`^[^\s:@]+@v[^\s:]+: |/cache/download/`)
+// `<module>@<version>: `, such as `example.invalid/missing@v1.0.0: module lookup disabled by GOPROXY=off`; that name
+// the module cache's download directory, as go says on a box whose module cache is read-only before it looks the
+// module up (`mkdir <cache>/cache/download/example.invalid: read-only file system`, J-w3pn5w0); or that say the lookup
+// was turned off with no module named, as go says at the import on a box whose cache it can write (J-dramezj). Each is
+// the machine's module cache or its network, never a place the change wrote.
+var unfetched = regexp.MustCompile(`^[^\s:@]+@v[^\s:]+: |/cache/download/|^module lookup disabled by GOPROXY=`)
 
 // runGo is stepName's work: `go <arguments>` over treePackages from the root, with the gate's variables over the run's
 // own, ended as the step ends. A go that exits 0 passes. A go that failed naming places in the tree's Go files is a
 // red: a Finding at each, its rule the step's name, and a Failure with go's last lines. A go that failed naming no such
 // place (placesIn) is refused, since it failed before it judged the change, as on a module this machine's cache lacks
-// or a go.mod this go can't read; so is a go that couldn't be run, since it judged nothing. A go that left the work
-// tree moved fails, treeMoved, before what it said is judged (gate.TreeUnmoved).
+// or a go.mod this go can't read; so is a go that couldn't be run, since it judged nothing.
 func runGo(stepContext *steward.Context, stepName string, arguments ...string) error {
+	// go compiles the change's code, so it runs as the thing under test in the change's tree (gate.InJudgedTree).
+	return gate.InJudgedTree(stepContext, func(root string) error {
+		return judgeGo(stepContext, root, stepName, arguments...)
+	})
+}
+
+// judgeGo is runGo's work in the tree at root, which every tool the step runs meanwhile runs in.
+func judgeGo(stepContext *steward.Context, root string, stepName string, arguments ...string) error {
 	command := append(append([]string{}, arguments...), treePackages...)
 	words := "go " + strings.Join(command, " ")
-	// go compiles the candidate's code, so it runs as the thing under test: in the run's work tree on a run built from
-	// the base with a candidate named (gate.JudgedRoot), and in the checkout on the line's runs.
 	ran, runError := stepContext.RunTool(steward.Tool{
 		Name:      "go",
 		Arguments: command,
@@ -77,14 +83,10 @@ func runGo(stepContext *steward.Context, stepName string, arguments ...string) e
 		}
 		return steward.Refuse(fmt.Sprintf("%s couldn't run %s, so nothing was judged: %v", stepName, words, runError))
 	}
-	// What go said is judged only of a tree it left as the candidate's commit.
-	if movedError := gate.TreeUnmoved(stepContext); movedError != nil {
-		return movedError
-	}
 	if !ran.Failed() {
 		return nil
 	}
-	findings := placesIn(string(ran.Output), gate.Roots(stepContext.WorkingDirectory))
+	findings := placesIn(string(ran.Output), gate.Roots(root))
 	if len(findings) == 0 {
 		return steward.Refuse(fmt.Sprintf("%s exited %d naming no place in the tree, so it failed before it judged "+
 			"the change, as on a module this machine's cache lacks: %s", words, ran.ExitCode, lastLines(ran.Lines())))
@@ -99,7 +101,7 @@ func runGo(stepContext *steward.Context, stepName string, arguments ...string) e
 		Message: fmt.Sprintf("%s failed at %d %s in the tree; fix each where it is named", words, len(findings),
 			countedNoun(len(findings), "place", "places")),
 		Lines: ran.Lines(),
-		Rerun: new("go run ./go/command/steward verify --step " + stepName),
+		Rerun: new("go tool steward verify --step " + stepName),
 	})
 }
 

@@ -7,44 +7,35 @@
 // DerivedNormalizationProps.txt, which already includes CompositionExclusions.txt). Hangul syllables
 // decompose and compose by arithmetic, so they're in normalize.c, not here.
 //
-// As with go/compiler/native/generate_case_tables, the files come from ICU's release tag for the ICU inside the Node
-// the oracle runs, each hashed against a pin.
+// As with go/compiler/native/generate_case_tables, the files are go/internal/unicode_data's, each held to its pinned
+// sha256 there, and nothing is fetched.
 //
 // Run from go/compiler/native, as go generate does there, since the output path is relative to it:
 //
-//	go run ./generate_normalize_tables             fetches the files
-//	go run ./generate_normalize_tables -data DIR   reads them from DIR instead
+//	go run ./generate_normalize_tables
 package main
 
 import (
 	"bufio"
 	"bytes"
-	"crypto/sha256"
-	"encoding/hex"
-	"errors"
 	"flag"
 	"fmt"
-	"io"
 	"log"
-	"net/http"
 	"os"
 	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/system-inc/adamic/go/internal/unicode_data"
 )
 
-const unicodeVersion = "17.0.0"
+const unicodeVersion = unicode_data.Version
 
-const source = "https://raw.githubusercontent.com/unicode-org/icu/release-78.2/icu4c/source/data/unidata/"
-
-var pinned = map[string]string{
-	"UnicodeData.txt":               "2e1efc1dcb59c575eedf5ccae60f95229f706ee6d031835247d843c11d96470c",
-	"DerivedNormalizationProps.txt": "18f6857f9542dd942bc5b62e1547d156912e3fe9e9342d6bd2b544d5ece13c42",
-}
+// read are the files the tables are made from, in the order normalize_tables.h names their pins.
+var read = []string{"UnicodeData.txt", "DerivedNormalizationProps.txt"}
 
 func main() {
-	data := flag.String("data", "", "a directory holding the files, instead of fetching them")
 	output := flag.String(
 		"output",
 		filepath.Join("../native_runtime/c", "normalize_tables.h"),
@@ -53,14 +44,10 @@ func main() {
 	flag.Parse()
 
 	files := map[string][]byte{}
-	for name, sum := range pinned {
-		contents, readError := read(*data, name)
+	for _, name := range read {
+		contents, readError := unicode_data.File(name)
 		if readError != nil {
 			log.Fatal(readError)
-		}
-		hash := sha256.Sum256(contents)
-		if got := hex.EncodeToString(hash[:]); got != sum {
-			log.Fatalf("%s: SHA-256 %s, want %s", name, got, sum)
 		}
 		files[name] = contents
 	}
@@ -103,8 +90,8 @@ func main() {
 		&out,
 		"// go/compiler/native. Don't edit it; run go generate there. Only normalize.c includes it.\n//\n",
 	)
-	for _, name := range []string{"UnicodeData.txt", "DerivedNormalizationProps.txt"} {
-		fmt.Fprintf(&out, "// %s SHA-256 %s\n", name, pinned[name])
+	for _, name := range read {
+		fmt.Fprintf(&out, "// %s SHA-256 %s\n", name, unicode_data.Pinned[name])
 	}
 	fmt.Fprintf(&out, "\n#define NORMALIZE_UNICODE_VERSION \"%s\"\n", unicodeVersion)
 	writeClasses(&out, classes)
@@ -121,25 +108,6 @@ func main() {
 	if writeError := os.WriteFile(*output, out.Bytes(), 0o644); writeError != nil {
 		log.Fatal(writeError)
 	}
-}
-
-func read(directory string, name string) ([]byte, error) {
-	if directory != "" {
-		return os.ReadFile(filepath.Join(directory, name))
-	}
-	response, getError := http.Get(source + name)
-	if getError != nil {
-		return nil, getError
-	}
-	body, readError := io.ReadAll(response.Body)
-	closeError := response.Body.Close()
-	if response.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%s: %s", name, response.Status)
-	}
-	if bodyError := errors.Join(readError, closeError); bodyError != nil {
-		return nil, bodyError
-	}
-	return body, nil
 }
 
 func point(field string) rune {

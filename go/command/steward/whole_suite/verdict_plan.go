@@ -28,25 +28,26 @@ import (
 )
 
 // Loom's runner may lay a third cache beside Go's and the products', verdicts: the passes recorded by main's fills and
-// by the Lands that landed, a file a package, each named by the package's unit key (go/command/steward/unit_key) under
-// the floor none, laid as the products are (layeredCacheOf): a shared view, read-only, and the job's layer. The runner
-// promotes a Fill's layer into the shared view, and a Land's only once GitHub records its group merged as exactly the
-// commit the Land judged; it never promotes a Proof's.
+// by the Integrates that landed, a file a package, each named by the package's unit key (go/command/steward/unit_key)
+// under the floor none, laid as the products are (layeredCacheOf): a shared view, read-only, and the job's layer. The
+// runner promotes the layer of main's fill, a Warm or a ReleaseCandidate, into the shared view, and an Integrate's only
+// once GitHub records its group merged as exactly the commit the Integrate judged; it never promotes a Preview's.
 //
-// Who writes: a Fill runs every package, whatever the shared view holds, since a fill that reused a pass would carry a
-// wrong one past the next fill, and writes a pass into the layer for each package that passed whole, naming the base
-// it judged. A Land writes a pass for each package it ran that passed whole, naming the candidate it judged, which
-// becomes main's merge commit if it lands, and only when its whole run passed: one package red, or a skip the census
-// fails, and it writes none, since a Land that didn't pass doesn't land. A package a Land reused ran nowhere here, so
-// it writes no pass of it; its pass is the one already recorded. A Proof writes nothing. A pass names its commit whole.
+// Who writes: a Warm or a ReleaseCandidate runs every package, whatever the shared view holds, since a fill that reused
+// a pass would carry a wrong one past the next fill, and writes a pass into the layer for each package that passed
+// whole, naming the base it judged. An Integrate writes a pass for each package it ran that passed whole, naming the
+// change it judged, which becomes main's merge commit if it lands, and only when its whole run passed: one package
+// red, or a skip the census fails, and it writes none, since an Integrate that didn't pass doesn't land. A package an
+// Integrate reused ran nowhere here, so it writes no pass of it; its pass is the one already recorded. A Preview writes
+// nothing. A pass names its commit whole.
 //
-// Who reads: a Land or a Proof reads the shared view, and a package whose key here has a pass there, from a commit on
-// main's first-parent line from the run's base, leaves the run, and the step says each one with the commit it came
-// from. Any doubt runs the package: a pass that doesn't read, a key that can't be made, a commit off the line. A Fill
-// reads nothing. A run whose `STEWARD_REPLAY` is None reads nothing kept, so it reuses no pass and runs every package,
-// and says so; its writes are still its event's, as steward's Inputs say of None, so a Land under None writes the
-// passes of what it ran fresh. With no verdicts cache laid the step runs exactly as it did without one, the same
-// script with the same arguments.
+// Who reads: an Integrate or a Preview reads the shared view, and a package whose key here has a pass there, from a
+// commit on main's first-parent line from the run's base, leaves the run, and the step says each one with the commit it
+// came from. Any doubt runs the package: a pass that doesn't read, a key that can't be made, a commit off the line. A
+// Warm or a ReleaseCandidate reads nothing. A run whose `STEWARD_REPLAY` is None reads nothing kept, so it reuses no
+// pass and runs every package, and says so; its writes are still its run reason's, as steward's ReplayNone says, so an
+// Integrate under None writes the passes of what it ran fresh. With no verdicts cache laid the step runs exactly as it
+// did without one, the same script with the same arguments.
 //
 // The key holds what the package's tests compile and read as unit_key keys them; what runs them is the rest of the
 // key: the image, by the digest of its manifest, and the step's own recipe, its script, its variables and the base's
@@ -75,7 +76,7 @@ const imageTool = "image"
 // fullCommit is a commit named whole, 40 lowercase hex digits, as the runner names one.
 var fullCommit = regexp.MustCompile(`^[0-9a-f]{40}$`)
 
-// verdictPass is one pass a Fill or a Land recorded, the JSON of `<key>.pass`: the key it was recorded under, the
+// verdictPass is one pass a fill or an Integrate recorded, the JSON of `<key>.pass`: the key it was recorded under, the
 // package's import path, go test's `ok` line for it, and the commit the run judged.
 type verdictPass struct {
 	Key      string `json:"key"`
@@ -91,7 +92,7 @@ type keyedPackage struct {
 	directory string
 }
 
-// reusedPackage is a package a Land or a Proof leaves out of its run, with the pass it reuses.
+// reusedPackage is a package an Integrate or a Preview leaves out of its run, with the pass it reuses.
 type reusedPackage struct {
 	importPath string
 	directory  string
@@ -99,9 +100,9 @@ type reusedPackage struct {
 }
 
 // verdictPlan is what the verdicts cache asks of the run: the keys of the judged tree's packages by import path, the
-// packages a Land or a Proof reuses, and on a Fill or a Land the layer its passes are written to with the commit they
-// name, the one the run judged. Its zero value is a run with no verdicts cache, which runs every package and writes
-// nothing.
+// packages an Integrate or a Preview reuses, and on a Warm, a ReleaseCandidate or an Integrate the layer its passes are
+// written to with the commit they name, the one the run judged. Its zero value is a run with no verdicts cache, which
+// runs every package and writes nothing.
 type verdictPlan struct {
 	keys   map[string]keyedPackage
 	reused []reusedPackage
@@ -120,12 +121,12 @@ func (plan verdictPlan) reusedDirectories() string {
 
 // planVerdicts reads the runner's verdicts cache through lookup and answers what it asks of the run over tree, the
 // copy of commit. With none laid it answers the zero plan and says nothing, so the run is the one it was without it.
-// With one laid, a Proof whose replay is None (steward.ReplayNone, `STEWARD_REPLAY`) reuses nothing and says so,
+// With one laid, a Preview whose replay is None (steward.ReplayNone, `STEWARD_REPLAY`) reuses nothing and says so,
 // keying nothing, since it reads nothing kept and writes nothing; otherwise every package with tests is keyed
-// (keyTree). A Fill or a Land writes to the layer, naming commit, when commit is named whole; a Fill, and a Land whose
-// replay is None, reuses nothing; and any other Land or Proof reuses each pass the shared view holds that it can trust
-// (reusableOf). Each doubt is said on the step's output and answers less reuse or no pass written, never a refusal: a
-// run with no reuse is the run without a cache.
+// (keyTree). A Warm, a ReleaseCandidate or an Integrate writes to the layer, naming commit, when commit is named whole;
+// a Warm or a ReleaseCandidate, and an Integrate whose replay is None, reuses nothing; and any other Integrate or
+// Preview reuses each pass the shared view holds that it can trust (reusableOf). Each doubt is said on the step's
+// output and answers less reuse or no pass written, never a refusal: a run with no reuse is the run without a cache.
 func planVerdicts(
 	stepContext *steward.Context,
 	commit string,
@@ -145,15 +146,17 @@ func planVerdicts(
 	if shared == "" {
 		return verdictPlan{}
 	}
-	replayNone := stepContext.Inputs.Event != report.RunEventFill && stepContext.Inputs.Replay == steward.ReplayNone
+	runReason := stepContext.RunReason()
+	warms := runReason == report.RunReasonWarm || runReason == report.RunReasonReleaseCandidate
+	replayNone := !warms && stepContext.Replay() == steward.ReplayNone
 	if replayNone {
 		verdictsSaid(stepContext, "%s is None, so this run reads nothing kept: no pass recorded on main is "+
 			"reused, and every package runs", steward.VariableReplay)
-		if stepContext.Inputs.Event == report.RunEventProof {
+		if runReason == report.RunReasonPreview {
 			return verdictPlan{}
 		}
 	}
-	keys, unkeyed, keyError := keyTree(stepContext, history, tree, block, temporary, caches)
+	keys, unkeyed, keyError := keyTree(stepContext, commit, history, tree, block, temporary, caches)
 	if keyError != nil {
 		verdictsSaid(stepContext, "every package runs and no pass is written, since the packages' keys can't be "+
 			"made: %v", keyError)
@@ -164,30 +167,30 @@ func planVerdicts(
 	}
 	plan := verdictPlan{keys: keys}
 	switch {
-	case stepContext.Inputs.Event == report.RunEventProof:
-		// A Proof writes nothing: the commit it judges is a pull request's test merge, which never becomes main's.
+	case runReason == report.RunReasonPreview:
+		// A Preview writes nothing: the commit it judges is a pull request's test merge, which never becomes main's.
 	case !fullCommit.MatchString(commit):
 		verdictsSaid(stepContext, "no pass is written, since the commit this %s judges, %q, isn't named whole",
-			stepContext.Inputs.Event, commit)
-	case stepContext.Inputs.Event == report.RunEventFill:
+			runReason, commit)
+	case warms:
 		verdictsSaid(stepContext, "a fill runs every package and reuses no pass; %d packages are keyed, each that "+
 			"passes whole to be written to the layer %s", len(keys), layer)
 		plan.layer = layer
 		plan.commit = commit
 	default:
-		verdictsSaid(stepContext, "each package this Land runs that passes whole is written to the layer %s, "+
+		verdictsSaid(stepContext, "each package this Integrate runs that passes whole is written to the layer %s, "+
 			"naming %s, if the whole run passes, and none if it doesn't", layer, commit)
 		plan.layer = layer
 		plan.commit = commit
 	}
-	if stepContext.Inputs.Event == report.RunEventFill || replayNone {
+	if warms || replayNone {
 		return plan
 	}
 	onLine := func(string) (bool, error) {
 		return false, errors.New("the run names no base")
 	}
-	if stepContext.Inputs.Base != nil {
-		onLine = firstParentLine(history, *stepContext.Inputs.Base)
+	if stepContext.BaseCommit() != nil {
+		onLine = firstParentLine(history, *stepContext.BaseCommit())
 	}
 	reused, said := reusableOf(keys, shared, onLine)
 	for _, line := range said {
@@ -206,20 +209,22 @@ func planVerdicts(
 // keyTree keys every package with tests of tree under the floor none: its index read by unit_key.OpenTree, which
 // takes the step's copy since the copy is a repository of its own whose index is its commit, and go's listing of it
 // read in the image the suite runs in (goInImage). The policy is the base's executors.txt and compiler map with the
-// tree's own; the tools are the image, by its manifest's digest; the gate inputs are the step's recipe (gateInputsOf).
-// A package the key refuses is answered with why, unkeyed, and runs; an error is one no package can be keyed past.
+// tree's own, the union of both sides' reads (policyOf); the tools are the image, by its manifest's digest; the gate
+// inputs are the step's recipe, commit's own (gateInputsOf). A package the key refuses is answered with why, unkeyed,
+// and runs; an error is one no package can be keyed past.
 func keyTree(
 	stepContext *steward.Context,
+	commit string,
 	history string,
 	tree string,
 	block string,
 	temporary string,
 	caches runnerCaches,
 ) (map[string]keyedPackage, []string, error) {
-	if stepContext.Inputs.Base == nil {
-		return nil, nil, fmt.Errorf("%s is unset, so the base's policy can't be read", steward.VariableBase)
+	if stepContext.BaseCommit() == nil {
+		return nil, nil, fmt.Errorf("%s is unset, so the base's policy can't be read", steward.VariableBaseCommit)
 	}
-	change := gate.Change{Base: *stepContext.Inputs.Base, Repository: history}
+	change := gate.Change{Base: *stepContext.BaseCommit(), Candidate: commit, Repository: history}
 	image, imageError := imageOf(block)
 	if imageError != nil {
 		return nil, nil, imageError
@@ -274,8 +279,9 @@ func imageOf(block string) (string, error) {
 	return "sha256 " + hex.EncodeToString(sum[:]), nil
 }
 
-// policyOf is the policy a key holds: the base's executors.txt and compiler map, read from the history as the gate
-// reads its policy, and the tree's own, read from the copy. A file either doesn't hold declares nothing.
+// policyOf is the policy a key holds: the base's executors.txt and compiler map, read from the history only to widen
+// the key (gate.ReadPolicyAt), and the tree's own, read from the copy, so a change adds reads to its key and never
+// hides one the base declared. A file either doesn't hold declares nothing.
 func policyOf(change gate.Change, tree string) (unit_key.Policy, error) {
 	policy := unit_key.Policy{}
 	for _, file := range []struct {
@@ -286,7 +292,7 @@ func policyOf(change gate.Change, tree string) (unit_key.Policy, error) {
 		{reads_lines.ExecutorsPath, &policy.BaseExecutors, &policy.CandidateExecutors},
 		{compiler_census.MapPath, &policy.BaseCompilerMap, &policy.CandidateCompilerMap},
 	} {
-		content, _, baseError := gate.ReadPolicy(change, file.path, contentOf)
+		content, _, baseError := gate.ReadPolicyAt(change, change.Base, file.path, contentOf)
 		if baseError != nil {
 			return policy, baseError
 		}
@@ -300,14 +306,14 @@ func policyOf(change gate.Change, tree string) (unit_key.Policy, error) {
 	return policy, nil
 }
 
-// contentOf is a policy file's content as it is, for gate.ReadPolicy.
+// contentOf is a policy file's content as it is, for gate.ReadPolicyAt.
 func contentOf(content []byte) ([]byte, error) {
 	return content, nil
 }
 
 // gateInputsOf is the step's recipe as a key's gate inputs hold it, the sha256 of its canonical JSON: verdictScheme,
 // the suite's script, the variables it runs with but its temporary directories, which name the run's scratch, and the
-// skip census's rows at the base, null where the base holds none.
+// skip census's rows the judged commit holds, by which its skips are held (censusSkips), null where it holds none.
 func gateInputsOf(change gate.Change) (string, error) {
 	census, held, censusError := gate.ReadPolicy(change, SkipCensusPath, contentOf)
 	if censusError != nil {
@@ -432,14 +438,15 @@ func readPass(shared string, key string) (verdictPass, bool, error) {
 	return pass, true, nil
 }
 
-// writePasses writes each pass of a Fill's or a Land's run (passesOf) into plan's layer. A Land writes all or nothing:
-// one that didn't pass whole (passedWhole) writes no pass at all, since it doesn't land, and the runner promotes a
-// Land's layer only for the merge it judged. A Fill writes the pass of each package that passed whole though others
-// didn't, since main's tip is what it is whatever its fill found. Each pass that can't be written is said on the
-// step's output and changes no verdict, since a package with no pass runs on the next merge.
+// writePasses writes each pass of a fill's or an Integrate's run (passesOf) into plan's layer. An Integrate writes all
+// or nothing: one that didn't pass whole (passedWhole) writes no pass at all, since it doesn't land, and the runner
+// promotes an Integrate's layer only for the merge it judged. A Warm or a ReleaseCandidate writes the pass of each
+// package that passed whole though others didn't, since main's tip is what it is whatever its fill found. Each pass
+// that can't be written is said on the step's output and changes no verdict, since a package with no pass runs on the
+// next merge.
 func writePasses(stepContext *steward.Context, plan verdictPlan, events *suiteEvents) {
-	if stepContext.Inputs.Event == report.RunEventLand && !passedWhole(events) {
-		verdictsSaid(stepContext, "this Land didn't pass whole, so no pass is written to the layer %s", plan.layer)
+	if stepContext.RunReason() == report.RunReasonIntegrate && !passedWhole(events) {
+		verdictsSaid(stepContext, "this Integrate didn't pass whole, so no pass is written to the layer %s", plan.layer)
 		return
 	}
 	written := 0
@@ -451,7 +458,7 @@ func writePasses(stepContext *steward.Context, plan verdictPlan, events *suiteEv
 		written++
 	}
 	verdictsSaid(stepContext, "%d passes written to the layer %s for the %s at %s, of %d packages keyed",
-		written, plan.layer, stepContext.Inputs.Event, plan.commit, len(plan.keys))
+		written, plan.layer, stepContext.RunReason(), plan.commit, len(plan.keys))
 }
 
 // passedWhole is whether the suite's run passed whole: no test failed, no package ended `FAIL`, and the census failed
@@ -461,9 +468,9 @@ func passedWhole(events *suiteEvents) bool {
 		len(events.censusFailing) == 0
 }
 
-// passesOf are the passes of a Fill's or a Land's run, sorted by package: one for each keyed package that passed
+// passesOf are the passes of a fill's or an Integrate's run, sorted by package: one for each keyed package that passed
 // whole, its own pass with go test's `ok` line, no test of it failed and no skip of it the census failed, naming
-// plan's commit. A package a Land reused never ran, so it ended with no pass here and gets none.
+// plan's commit. A package an Integrate reused never ran, so it ended with no pass here and gets none.
 func passesOf(plan verdictPlan, events *suiteEvents) []verdictPass {
 	passes := []verdictPass{}
 	for _, importPath := range slices.Sorted(maps.Keys(plan.keys)) {

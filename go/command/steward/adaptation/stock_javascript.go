@@ -18,9 +18,10 @@ import (
 
 // The stock JavaScript rule's pieces: the candidate's adamic/language/apply.py, run from a worktree of the candidate so
 // what it writes beside itself reaches no tree another step reads, with the checkout's adamic/language/api install
-// linked in where it holds one; and the base's go/command/adamic_stock_js, built from a worktree of the base and run in
-// the checkout, so a change that edits the tool is judged by the tool it changes, never by its own. The base must hold
-// the tool's directory for the rule to judge.
+// linked in where it holds one; and the candidate's go/command/adamic_stock_js, built from that worktree and run in the
+// change's tree. The steward that judges a change is built from it, so the tool is the change's own too: a change that
+// edits the tool is held by the review of its guarded paths on Loom's integrate road. The candidate must hold the
+// tool's directory for the rule to judge.
 const (
 	applyScript      = "adamic/language/apply.py"
 	apiInstall       = "adamic/language/api/node_modules"
@@ -28,15 +29,14 @@ const (
 	stockJsPackage   = "./" + stockJsDirectory
 )
 
-// What the rule's scratch holds: the candidate's worktree, the base's, the adapted tree apply.py writes, and the
-// base's tool, built. The scratch is made in the machine's temporary directory under scratchPrefix, and removed whole
-// by that name alone.
+// What the rule's scratch holds: the candidate's worktree, the adapted tree apply.py writes, and the candidate's tool,
+// built. The scratch is made in the machine's temporary directory under scratchPrefix, and removed whole by that name
+// alone.
 const (
-	worktreeName     = "candidate"
-	baseWorktreeName = "base"
-	adaptedTreeName  = "adapted"
-	stockJsBinary    = "adamic_stock_js"
-	scratchPrefix    = "steward-stock-js-"
+	worktreeName    = "candidate"
+	adaptedTreeName = "adapted"
+	stockJsBinary   = "adamic_stock_js"
+	scratchPrefix   = "steward-stock-js-"
 )
 
 // lastLinesKept is how many of a tool's last lines a hold says, and errorLineKept how many characters of the one line
@@ -49,13 +49,12 @@ const (
 // checkStockJs is the stock JavaScript rule over the type-only adapters the change adds or edits, by their
 // directories: each leaves tsc's emitted JavaScript meaning what stock's does, since that is what type-only says. It
 // writes the candidate's adapted tree (`python3 adamic/language/apply.py <tree>`, which restores it from the product
-// store or builds it), builds the base's tool (`go build -C <base> -o <tool> ./go/command/adamic_stock_js`) and runs it
-// in the checkout (`<tool> --json --tree <tree> <adapter>...`), each with the gate's variables. Every place the tool
-// finds an adapter's JavaScript different is a red on the adapter. The tool is the base's because a change may edit it,
-// and one that taught it to call everything identical would otherwise pass itself.
+// store or builds it), builds the candidate's tool (`go build -C <worktree> -o <tool> ./go/command/adamic_stock_js`)
+// and runs it in the change's tree (`<tool> --json --tree <tree> <adapter>...`, gate.InJudgedTree), each with the
+// gate's variables. Every place the tool finds an adapter's JavaScript different is a red on the adapter.
 //
 // A box without the checkout's adamic/language/api install, or whose tree apply.py can't make, with no product store to
-// restore it from and no TypeScript source to build it with, answers why as its second answer, and so does a base
+// restore it from and no TypeScript source to build it with, answers why as its second answer, and so does a candidate
 // that holds no tool or whose tool doesn't build here, and a tool that judged nothing here; none of these is ever a
 // red. An error is the step's refusal, or its run's end. Everything the rule writes is in one scratch directory,
 // removed as it ends (removeStockScratch).
@@ -71,29 +70,38 @@ func checkStockJs(
 			"(sandboxed_npm adamic/language/api) can judge it", apiInstall), nil
 	}
 	git := change.Git()
-	held, heldError := git(nil, "ls-tree", "--name-only", change.Base, "--", stockJsDirectory)
+	held, heldError := git(nil, "ls-tree", "--name-only", change.Candidate, "--", stockJsDirectory)
 	if heldError != nil {
-		return nil, "", steward.Refuse(fmt.Sprintf("the base %s can't be read for %s: %v", change.Base,
+		return nil, "", steward.Refuse(fmt.Sprintf("the candidate %s can't be read for %s: %v", change.Candidate,
 			stockJsDirectory, heldError))
 	}
 	if strings.TrimSpace(string(held)) == "" {
-		return nil, fmt.Sprintf("the base %s holds no %s, and the type-only adapters' JavaScript is judged by the "+
-			"base's tool, never the candidate's, so it wasn't judged; it is once the tool is on the base", change.Base,
-			stockJsDirectory), nil
+		if deletedError := gate.RefuseDeletedPolicy(change, stockJsDirectory); deletedError != nil {
+			return nil, "", deletedError
+		}
+		return nil, fmt.Sprintf("the candidate %s holds no %s, and the type-only adapters' JavaScript is judged by "+
+			"that tool, so it wasn't judged", change.Candidate, stockJsDirectory), nil
 	}
-	gitlinks, gitlinksError := gate.GitlinksAt(git, change.Base)
+	gitlinks, gitlinksError := gate.GitlinksAt(git, change.Candidate)
 	if gitlinksError != nil {
-		return nil, "", steward.Refuse(fmt.Sprintf("the submodules the base %s pins can't be read: %v", change.Base,
-			gitlinksError))
+		return nil, "", steward.Refuse(fmt.Sprintf("the submodules the candidate %s pins can't be read: %v",
+			change.Candidate, gitlinksError))
 	}
+	// The worktree links the submodules of the change's tree, at the candidate's pins: go reads them only for the
+	// go.mod files the module's replace lines name, since the tool's packages import nothing from a submodule.
+	root, rootError := gate.JudgedRoot(stepContext)
+	if rootError != nil {
+		return nil, "", rootError
+	}
+	links := gate.SubmoduleLinks(root, gitlinks)
+	links[apiInstall] = install
 	scratch, scratchError := os.MkdirTemp("", scratchPrefix)
 	if scratchError != nil {
 		return nil, fmt.Sprintf("this box can't make a scratch directory for the adapted tree: %v", scratchError), nil
 	}
 	defer removeStockScratch(stepContext, scratch)
 	tree := filepath.Join(scratch, adaptedTreeName)
-	worktree, addError := gate.AddWorktree(change, change.Candidate, filepath.Join(scratch, worktreeName),
-		map[string]string{apiInstall: install})
+	worktree, addError := gate.AddWorktree(change, change.Candidate, filepath.Join(scratch, worktreeName), links)
 	defer removeWorktree(stepContext, worktree)
 	if addError != nil {
 		return nil, "", steward.Refuse(fmt.Sprintf("no worktree of %s to apply its adapters in: %v",
@@ -119,50 +127,49 @@ func checkStockJs(
 			"adamic/language/api's install and the pinned TypeScript source to build it, can judge it", applyScript,
 			applied.ExitCode, errorLine(applied.Lines())), nil
 	}
-	// The base's worktree links the checkout's submodules, at the candidate's pins: go reads them only for the go.mod
-	// files the module's replace lines name, since the tool's packages import nothing from a submodule.
-	base, baseError := gate.AddWorktree(change, change.Base, filepath.Join(scratch, baseWorktreeName),
-		gate.SubmoduleLinks(stepContext.WorkingDirectory, gitlinks))
-	defer removeWorktree(stepContext, base)
-	if baseError != nil {
-		return nil, "", steward.Refuse(fmt.Sprintf("no worktree of the base %s to build its %s in: %v", change.Base,
-			stockJsPackage, baseError))
-	}
 	tool := filepath.Join(scratch, stockJsBinary)
 	built, buildError := stepContext.RunTool(steward.Tool{
 		Name:      "go",
-		Arguments: []string{"build", "-C", base.Directory, "-o", tool, stockJsPackage},
+		Arguments: []string{"build", "-C", worktree.Directory, "-o", tool, stockJsPackage},
 		Variables: gate.Variables(""),
 	})
 	if buildError != nil {
 		if stepContext.Err() != nil {
 			return nil, "", buildError
 		}
-		return nil, fmt.Sprintf("go couldn't run on this box to build the base's %s: %v", stockJsPackage,
+		return nil, fmt.Sprintf("go couldn't run on this box to build the candidate's %s: %v", stockJsPackage,
 			buildError), nil
 	}
 	if built.Failed() {
-		return nil, fmt.Sprintf("the base's %s didn't build on this box (go build exited %d: %s), so the type-only "+
+		return nil, fmt.Sprintf("the candidate's %s didn't build on this box (go build exited %d: %s), so the "+
+			"type-only "+
 			"adapters' JavaScript wasn't judged", stockJsPackage, built.ExitCode, errorLine(built.Lines())), nil
 	}
 	var printed bytes.Buffer
-	judged, judgeError := stepContext.RunTool(steward.Tool{
-		Name:           tool,
-		Arguments:      append([]string{"--json", "--tree", tree}, names(adapters)...),
-		Variables:      gate.Variables(""),
-		StandardOutput: &printed,
-	})
+	var judged steward.ToolResult
+	var judgeError error
+	if treeError := gate.InJudgedTree(stepContext, func(string) error {
+		judged, judgeError = stepContext.RunTool(steward.Tool{
+			Name:           tool,
+			Arguments:      append([]string{"--json", "--tree", tree}, names(adapters)...),
+			Variables:      gate.Variables(""),
+			StandardOutput: &printed,
+		})
+		return nil
+	}); treeError != nil {
+		return nil, "", treeError
+	}
 	if judgeError != nil {
 		if stepContext.Err() != nil {
 			return nil, "", judgeError
 		}
-		return nil, fmt.Sprintf("the base's %s couldn't run on this box: %v", stockJsPackage, judgeError), nil
+		return nil, fmt.Sprintf("the candidate's %s couldn't run on this box: %v", stockJsPackage, judgeError), nil
 	}
 	var reds []report.Finding
 	var stock stockReport
 	if (judged.ExitCode != 0 && judged.ExitCode != 1) || json.Unmarshal(printed.Bytes(), &stock) != nil {
 		return nil, fmt.Sprintf(
-			"the base's %s judged nothing on this box (exit %d: %s); a box with Node and "+
+			"the candidate's %s judged nothing on this box (exit %d: %s); a box with Node and "+
 				"adamic/language/api's install can judge it",
 			stockJsPackage,
 			judged.ExitCode,
@@ -176,7 +183,8 @@ func checkStockJs(
 	for _, adapter := range adapters {
 		different, isJudged := judgedNames[path.Base(adapter)]
 		if !isJudged {
-			return nil, "", steward.Refuse(fmt.Sprintf("the base's %s printed no verdict on %s, which it was asked "+
+			return nil, "", steward.Refuse(fmt.Sprintf("the candidate's %s printed no verdict on %s, which it was "+
+				"asked "+
 				"to judge", stockJsPackage, path.Base(adapter)))
 		}
 		for _, place := range different {
