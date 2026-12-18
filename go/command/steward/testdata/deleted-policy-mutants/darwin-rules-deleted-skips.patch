@@ -1,6 +1,6 @@
 --- a/go/command/steward/darwin/record.go
 +++ b/go/command/steward/darwin/record.go
-@@ -95,9 +95,6 @@
+@@ -96,9 +96,6 @@
  		return policyError
  	}
  	if !found {

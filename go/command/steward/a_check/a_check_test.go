@@ -13,7 +13,6 @@ import (
 	"github.com/system-inc/steward-go/source/report"
 	"github.com/system-inc/steward-go/source/steward"
 
-	"github.com/system-inc/adamic/go/command/steward/gate"
 	"github.com/system-inc/adamic/go/command/steward/gate/executors"
 	"github.com/system-inc/adamic/go/command/steward/gate/gate_fixture"
 	"github.com/system-inc/adamic/go/internal/reads_lines"
@@ -440,53 +439,6 @@ func TestACheckSkipsAChangeThatGivesItNoWork(test *testing.T) {
 	}
 }
 
-// ACheckAsked, which the units listing asks, answers yes exactly when the step runs rather than skips, so a listing
-// never leaves out a change the step would judge or plans one it would skip: a program outside every package, one a
-// package owns, one the base exempts, one the change deletes, and no program. Mutant: ACheckAsked answers yes for
-// notes alone, and the exempt and deleted programs are listed while the step skips them.
-func TestACheckAskedAnswersAsTheStepSkips(test *testing.T) {
-	test.Parallel()
-	// Every tool exits 0, so a step that doesn't skip passes, and nothing runs.
-	passing := &steward.ToolRunner{
-		Find: func(name string) (string, error) { return filepath.Join("/replayed", filepath.Base(name)), nil },
-		Run: func(context.Context, steward.ToolCommand) (steward.ToolExit, error) {
-			return steward.ToolExit{Code: 0}, nil
-		},
-	}
-	for _, example := range []struct {
-		name    string
-		files   map[string]string
-		removed []string
-		want    bool
-	}{
-		{name: "a program outside every package", files: map[string]string{"programs/new.a": cleanProgram},
-			want: true},
-		{name: "a program a package owns", files: map[string]string{"pkg/deep/owned.a": cleanProgram}},
-		{name: "a program the base exempts", files: map[string]string{"evidence/old/x.a": mistypedProgram}},
-		{name: "a deleted program", files: map[string]string{}, removed: []string{"programs/gone.a"}},
-		{name: "no program", files: map[string]string{"programs/README.md": "again\n"}},
-	} {
-		made := gate_fixture.NewRepository(test)
-		base := made.Commit(fixtureTree(fixtureRules))
-		candidate := made.Commit(example.files, example.removed...)
-		change := gate.Change{Base: base, Candidate: candidate, Repository: made.Root}
-		changes, changesError := gate.ReadChangedPaths(change.Git(), base, candidate)
-		if changesError != nil {
-			test.Fatal(changesError)
-		}
-		asked, askedError := ACheckAsked(change, changes)
-		if askedError != nil {
-			test.Fatalf("%s: ACheckAsked: %v", example.name, askedError)
-		}
-		run := verifyACheck(made, base, candidate, passing)
-		ran := !strings.HasPrefix(endedOf(run, ACheckName), ACheckName+" Skipped")
-		if asked != example.want || ran != example.want {
-			test.Errorf("%s: ACheckAsked answered %t and the step ran %t, want both %t\n%s", example.name, asked, ran,
-				example.want, run.Said())
-		}
-	}
-}
-
 // An executors.txt the change holds that doesn't parse, in any of the shapes executors.Parse refuses, is the change's
 // own red, exit 1, saying Parse's own words, since the change can fix it, even when the base's parsed. Mutant: an
 // exemption line with no glob skipped, and the change is judged.
@@ -592,7 +544,7 @@ func TestACheckReadsEachOutcomeAsRunPyDoes(test *testing.T) {
 
 // A change that deletes the executors.txt its base holds is refused, exit 2, naming the deletion, and runs no tool,
 // never judged as one with no exemptions: the step reads its exemptions from that file (gate.RefuseDeletedPolicy).
-// ACheckAsked answers the same refusal. Mutant: the refusal taken out of askedWork, and the change is checked, exit 1.
+// Mutant: the refusal taken out of askedWork, and the change is checked, exit 1.
 func TestACheckRefusesAChangeThatDeletesItsRules(test *testing.T) {
 	test.Parallel()
 	made := gate_fixture.NewRepository(test)
@@ -602,13 +554,5 @@ func TestACheckRefusesAChangeThatDeletesItsRules(test *testing.T) {
 	says := "the change deletes " + reads_lines.ExecutorsPath
 	if run.ExitCode != 2 || !strings.Contains(run.StandardError, says) {
 		test.Errorf("verify exited %d, want 2 saying %q\n%s", run.ExitCode, says, run.Said())
-	}
-	change := gate.Change{Base: base, Candidate: candidate, Repository: made.Root}
-	changes, changesError := gate.ReadChangedPaths(change.Git(), change.Base, change.Candidate)
-	if changesError != nil {
-		test.Fatal(changesError)
-	}
-	if _, askedError := ACheckAsked(change, changes); askedError == nil || !strings.Contains(askedError.Error(), says) {
-		test.Errorf("ACheckAsked answered %v, want a refusal saying %q", askedError, says)
 	}
 }

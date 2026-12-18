@@ -14,9 +14,10 @@ const ExemptionWord = "a-check-exempt"
 
 // HistoryPrefix starts a history line of executors.txt, `# renames-history: <glob>: <why>`: a glob of files that name
 // the paths of their day on purpose (a recording of a past tree, measured data, a planted fixture), whose hits verify's
-// Renames step counts and never fails on, and why. The step reads it at the base, so a change can't excuse its own
-// stale names. It is a comment to every other reader of the file (run.py's executorMap, Loom's planner), as an
-// allow-launch line is, so none of them reads it as a rule.
+// Renames step counts and never fails on, and why. The step reads it as the change records it, and a change that
+// excuses its own stale names is held by the review of its guarded paths on Loom's integrate road. It is a comment to
+// every other reader of the file (run.py's executorMap, Loom's planner), as an allow-launch line is, so none of them
+// reads it as a rule.
 const HistoryPrefix = "# renames-history:"
 
 // modes are the words a `mode` line of executors.txt may say: enforce and report are coverage's, and guard-reads turns
@@ -37,10 +38,10 @@ type Policy struct {
 // is ExemptionWord. A history line (HistoryPrefix) is read for its glob; other comments, allow and allow-launch lines
 // among them, are read by the checks they are theirs.
 //
-// A file that says nothing sure doesn't parse, since the gate then has no policy to judge by and a change can't fix
-// its base's: a rule or exemption line that isn't its word and one glob, which run.py's executorMap crashes on or
-// reads only in part; a glob path.Match can't read, which would match nothing; a `mode` line that isn't one known
-// mode; and `mode enforce` beside `mode report`.
+// A file that says nothing sure doesn't parse, since the gate then has no policy to judge by, and a change that holds
+// one is its own red, for the change to fix: a rule or exemption line that isn't its word and one glob, which run.py's
+// executorMap crashes on or reads only in part; a glob path.Match can't read, which would match nothing; a `mode` line
+// that isn't one known mode; and `mode enforce` beside `mode report`.
 func Parse(content []byte) (Policy, error) {
 	policy := Policy{Modes: map[string]bool{}}
 	number := 0

@@ -60,17 +60,16 @@ func runDarwinAPaths(arguments []string, environment steward.Environment) error 
 	return writeError
 }
 
-// readDarwinChange reads the change a darwin command names: --base, `STEWARD_BASE_COMMIT` when not given, whose
-// executors.txt says which paths are darwin's, as the Darwin step reads the base's; and --sha, `STEWARD_CHANGE_COMMIT`
-// when not given and the checkout's `HEAD` when neither is, the record's tip. Each is resolved to its full commit name
-// in the checkout's repository. With no base there are no rules to digest by, and the command is refused rather than
-// guess one.
+// readDarwinChange reads the change a darwin command names: --base, `STEWARD_BASE_COMMIT` when not given, the change's
+// base; and --sha, `STEWARD_CHANGE_COMMIT` when not given and the checkout's `HEAD` when neither is, the record's tip,
+// whose executors.txt says which paths are darwin's, as the Darwin step reads the change's. Each is resolved to its
+// full commit name in the checkout's repository. With no base there is no change to name, and the command is refused
+// rather than guess one.
 func readDarwinChange(command string, arguments []string, environment steward.Environment) (gate.Change, error) {
 	usage := command + " takes [--base <revision>] [--sha <revision>]"
 	flags := flag.NewFlagSet(command, flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
-	base := flags.String("base", "", "the base whose executor rules name the darwin paths, "+steward.VariableBaseCommit+
-		" when not given")
+	base := flags.String("base", "", "the change's base, "+steward.VariableBaseCommit+" when not given")
 	candidate := flags.String(
 		"sha",
 		"",
@@ -87,7 +86,7 @@ func readDarwinChange(command string, arguments []string, environment steward.En
 	}
 	if *base == "" {
 		return gate.Change{}, errors.New("no --base was given and " + steward.VariableBaseCommit +
-			" is unset, so no executor rules name the darwin paths")
+			" is unset, so no change is named")
 	}
 	if *candidate == "" {
 		*candidate = environment.Variables[steward.VariableChangeCommit]

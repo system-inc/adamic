@@ -30,7 +30,7 @@ const ACheckName = "ACheck"
 const ACheckDescription = "each .a program the change adds or edits outside every Go package keeps its first " +
 	"line's promise through stage 0's front end (adamic c, built from the tree): it checks clean, or it is refused " +
 	"or a type error exactly as a `// a-check:` first line says; runs only when " + steward.VariableBaseCommit +
-	" is set and the change touches such a program that no `a-check-exempt` glob of the base's " +
+	" is set and the change touches such a program that no `a-check-exempt` glob of its own " +
 	reads_lines.ExecutorsPath + " names"
 
 // ACheckInputs are what ACheck reads, for a listing to key it on: the whole tree, as run.py's a-check phase was keyed,
@@ -41,7 +41,7 @@ var ACheckInputs = gate.Inputs{
 	Paths:     []string{"."},
 	ReadsBase: true,
 	Note: "adamic is built from ./go/command/adamic's closure, and a program's imports are read wherever they lead; " +
-		"the base's " + reads_lines.ExecutorsPath + " gives the exemptions",
+		"the change's " + reads_lines.ExecutorsPath + " gives the exemptions",
 }
 
 // adamicPackage is the command the step builds to check each program with.

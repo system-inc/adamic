@@ -12,8 +12,9 @@ import (
 	"github.com/system-inc/adamic/go/internal/reads_lines"
 )
 
-// darwinCommandTree is a base the darwin commands read: rules giving go/internal/apple and examples/apple to darwin
-// with an exemption among them, a compiler map naming no compiler for the leg, and the leg's package.
+// darwinCommandTree is a base whose tree each candidate keeps, read by the darwin commands at the candidate: rules
+// giving go/internal/apple and examples/apple to darwin with an exemption among them, a compiler map naming no
+// compiler for the leg, and the leg's package.
 var darwinCommandTree = map[string]string{
 	"go.mod":                "module example.invalid/standin\n\ngo 1.27\n",
 	compiler_census.MapPath: `{"version": 1, "packages": {}, "launchers": {}}` + "\n",
@@ -32,8 +33,8 @@ var darwinCommandTools = projectCommandTools{darwinGoList: func(root string) dar
 	}
 }}
 
-// darwin-paths prints the candidate's darwinPaths, the one the Darwin step matches a record by, read by the base's
-// rules: --base, or `STEWARD_BASE_COMMIT`, and the checkout's `HEAD` when no --sha is given.
+// darwin-paths prints the candidate's darwinPaths, the one the Darwin step matches a record by, read by the
+// candidate's rules: the change from --base, or `STEWARD_BASE_COMMIT`, to the checkout's `HEAD` when no --sha is given.
 func TestDarwinPathsCommandPrintsTheCandidatesDigest(test *testing.T) {
 	test.Parallel()
 	repository := gate_fixture.NewRepository(test)
@@ -63,7 +64,7 @@ func TestDarwinPathsCommandPrintsTheCandidatesDigest(test *testing.T) {
 	}
 }
 
-// darwin-a-paths prints each darwin program of the candidate the base's rules don't exempt, one a line, reading git
+// darwin-a-paths prints each darwin program of the candidate its own rules don't exempt, one a line, reading git
 // alone.
 func TestDarwinAPathsCommandPrintsEachDarwinProgram(test *testing.T) {
 	test.Parallel()

@@ -30,22 +30,10 @@ type selection struct {
 	candidate commitTree
 }
 
-// ACheckAsked says the change gives the ACheck step work, read as the step reads it (askedWork): a .a program the
-// candidate holds that the change adds or edits outside every package, which the change's exemptions don't name. The
-// step ends Skipped when it doesn't, and the units listing leaves the step out. An executors.txt that doesn't
-// parse, or a history that can't be read, is the error askedWork answers, as it is for the step.
-func ACheckAsked(change gate.Change, changes []gate.ChangedPath) (bool, error) {
-	selected, selectError := askedWork(change, changes)
-	if selectError != nil {
-		return false, selectError
-	}
-	return selected.asked(), nil
-}
-
-// askedWork is what the change asks of the step, read the same way for the step and for ACheckAsked: the change's
-// exemptions, none when it holds no executors.txt, and selectPrograms over the change's paths. Its errors are
-// gate.ReadPolicy's: an executors.txt that doesn't parse (executors.Parse), the change's red, or a history that can't
-// be read, a refusal.
+// askedWork is what the change asks of the step: the change's exemptions, none when neither it nor its base holds an
+// executors.txt, and selectPrograms over the change's paths. Its errors are gate.ReadPolicy's, an executors.txt that
+// doesn't parse (executors.Parse), the change's red, or a history that can't be read, a refusal; and
+// gate.RefuseDeletedPolicy's, a refusal of a change that deletes the executors.txt its base holds.
 func askedWork(change gate.Change, changes []gate.ChangedPath) (selection, error) {
 	policy, found, policyError := gate.ReadPolicy(change, reads_lines.ExecutorsPath, executors.Parse)
 	if policyError != nil {

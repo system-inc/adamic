@@ -1,19 +1,18 @@
 --- a/go/command/steward/a_check/selection.go
 +++ b/go/command/steward/a_check/selection.go
-@@ -47,15 +47,10 @@
- // gate.ReadPolicy's: an executors.txt that doesn't parse (executors.Parse), the change's red, or a history that can't
- // be read, a refusal.
+@@ -35,14 +35,9 @@
+ // doesn't parse (executors.Parse), the change's red, or a history that can't be read, a refusal; and
+ // gate.RefuseDeletedPolicy's, a refusal of a change that deletes the executors.txt its base holds.
  func askedWork(change gate.Change, changes []gate.ChangedPath) (selection, error) {
 -	policy, found, policyError := gate.ReadPolicy(change, reads_lines.ExecutorsPath, executors.Parse)
 +	policy, _, policyError := gate.ReadPolicy(change, reads_lines.ExecutorsPath, executors.Parse)
  	if policyError != nil {
  		return selection{}, policyError
- 	}
+-	}
 -	if !found {
 -		if deletedError := gate.RefuseDeletedPolicy(change, reads_lines.ExecutorsPath); deletedError != nil {
 -			return selection{}, deletedError
 -		}
--	}
+ 	}
  	selected, selectError := selectPrograms(change, policy, changes)
  	if selectError != nil {
- 		return selection{}, steward.Refuse(

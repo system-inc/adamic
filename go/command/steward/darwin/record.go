@@ -36,17 +36,18 @@ const DarwinDescription = "a change touching a path its own " + reads_lines.Exec
 	"moves a path in or out of darwin or changes their a-check-exempt lines"
 
 // DarwinInputs are what Darwin reads, for a listing to key it on: the darwin build's closure of the leg and its
-// compilers, with the root's module files and every darwin path, digested; the base's executor rules and its
-// ToolsPath; and the records directory, which lies outside the tree. A listing under the linux build never sees the
-// darwin build's closure, so the step is keyed on the whole tree, and the records Loom lays must be in its key beside
-// it, or a change parked for its record would replay its miss once the record lands.
+// compilers, with the root's module files and every darwin path, digested; the change's executor rules and its
+// ToolsPath, with the base's rules beside them when the change touches them; and the records directory, which lies
+// outside the tree. A listing under the linux build never sees the darwin build's closure, so the step is keyed on the
+// whole tree, and the records Loom lays must be in its key beside it, or a change parked for its record would replay
+// its miss once the record lands.
 var DarwinInputs = gate.Inputs{
 	Packages:  []string{},
 	Paths:     []string{"."},
 	ReadsBase: true,
 	Note: "reads the darwin build's closure of " + legPattern + " and the compilers its tests build, the " +
-		"module files and every darwin path at the candidate, digested; the base's " + reads_lines.ExecutorsPath +
-		" and " + ToolsPath + ", and the candidate's " + reads_lines.ExecutorsPath + " from git when the change " +
+		"module files and every darwin path at the candidate, digested; the change's " + reads_lines.ExecutorsPath +
+		" and " + ToolsPath + ", and the base's " + reads_lines.ExecutorsPath + " from git when the change " +
 		"touches it; and the darwin records in the directory --" + recordsFlagName + " names, which " +
 		"lie outside the tree and belong in the key beside it; keyed on the whole tree, since a linux listing " +
 		"never sees the darwin build",
@@ -194,22 +195,6 @@ func recordMissing(runReason report.RunReason, why string) error {
 		return steward.NotNow(reason)
 	}
 	return steward.Refuse(reason)
-}
-
-// DarwinAsked says the change gives the Darwin step work, read as the step reads it: the change's executor rules
-// (none when it holds no executors.txt) and askedFor over the change's paths. The step ends Skipped when it doesn't.
-// An executors.txt that doesn't parse, or a history that can't be read, is the error gate.ReadPolicy answers, as it
-// is for the step.
-func DarwinAsked(change gate.Change, changes []gate.ChangedPath) (bool, error) {
-	policy, found, policyError := gate.ReadPolicy(change, reads_lines.ExecutorsPath, executors.Parse)
-	if policyError != nil {
-		return false, policyError
-	}
-	if !found {
-		return false, gate.RefuseDeletedPolicy(change, reads_lines.ExecutorsPath)
-	}
-	named, _ := askedFor(change, policy, changes)
-	return len(named) > 0, nil
 }
 
 // askedFor is askedPaths over the change, routed by policy, the candidate's rules, with executors.txt among them when

@@ -34,21 +34,6 @@ type selection struct {
 	syntaxChecked []string
 }
 
-// WorkersAsked says the change gives the Workers step work, read as the step reads it: the change's executor rules
-// (none when the change holds no executors.txt) and selectWork over the change's paths. The step ends Skipped when it
-// doesn't, and the units listing leaves the step out. An executors.txt that doesn't parse, or a history that can't
-// be read, is the refusal gate.ReadPolicy answers, as it is for the step.
-func WorkersAsked(change gate.Change, changes []gate.ChangedPath) (bool, error) {
-	policy, found, policyError := gate.ReadPolicy(change, reads_lines.ExecutorsPath, executors.Parse)
-	if policyError != nil {
-		return false, policyError
-	}
-	if !found {
-		return false, gate.RefuseDeletedPolicy(change, reads_lines.ExecutorsPath)
-	}
-	return !selectWork(policy, changes).empty(), nil
-}
-
 // selectWork reads what the change asks of the step: each path it touches, at the base and at the candidate, sorted
 // to its first rule.
 func selectWork(policy executors.Policy, changes []gate.ChangedPath) selection {
