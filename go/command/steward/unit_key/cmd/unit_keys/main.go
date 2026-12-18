@@ -1,6 +1,6 @@
 // Command unit_keys prints the key of every package with tests in the tree it runs in, one JSON line a package, in
-// package order: {"package", "key", "wide"} for a package it keys, {"package", "refusal"} for one the key
-// refuses (a unit that refuses runs), and a last line {"summary": {...}} counting both. It is how the share of
+// package order: {"package", "key", "wide", "modulesWhole"} for a package it keys, {"package", "refusal"} for one the
+// key refuses (a unit that refuses runs), and a last line {"summary": {...}} counting both. It is how the share of
 // packages whose key a change leaves alone is measured, by printing the keys of a change's base and of its head and
 // comparing them:
 //
@@ -37,6 +37,8 @@ type packageLine struct {
 	Key     string   `json:"key,omitempty"`
 	Wide    []string `json:"wide,omitempty"`
 	Refusal string   `json:"refusal,omitempty"`
+	// ModulesWhole is why the unit's Go modules are keyed by their module files whole, not by entries.
+	ModulesWhole string `json:"modulesWhole,omitempty"`
 }
 
 // summaryLine is the output's last line.
@@ -47,6 +49,8 @@ type summaryLine struct {
 		Keyed    int    `json:"keyed"`
 		Wide     int    `json:"wide"`
 		Refused  int    `json:"refused"`
+		// ModulesWhole counts the units keyed by their module files whole.
+		ModulesWhole int `json:"modulesWhole"`
 	} `json:"summary"`
 }
 
@@ -117,6 +121,10 @@ func run(floor unit_key.Floor, baseExecutorsPath string, baseCompilerMapPath str
 		default:
 			line.Key = result.Key
 			line.Wide = result.Wide
+			line.ModulesWhole = result.ModulesWhole
+			if result.ModulesWhole != "" {
+				summary.Summary.ModulesWhole++
+			}
 			summary.Summary.Keyed++
 			if len(result.Wide) > 0 {
 				summary.Summary.Wide++
