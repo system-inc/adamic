@@ -5585,6 +5585,12 @@
             "function": "loweringClosure",
             "callHash": "a16fa6a8cc6a22e6e701f6d9e82621b94b906d6b1a029954ae872fab4a9d416f",
             "why": "the call to closureOf at closure.go:91 is a module listing the lowering's product key makes of its own closure (go env, then go list -m, in build_cache.ListedModules); it builds nothing, reads only the module graph's files and go's settings, and runs in the tree's root; the key holds everything it reads, because wave 4 keys lowered's modules by their files whole for any go its tests run (RunsGo, #364), and every tracked file beside each closure package is in the key (closureDirectoryFiles)"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/bridge/typescript_go",
+            "function": "bridgeDependencies",
+            "callHash": "200fdf6301eda8850f3faa7c24cf5d8d7745baf13f0d90ea42e93e21f210fdb7",
+            "why": "build_cache.ListedModules at products_test.go:199 is a module listing of the packages the bridge's product test builds (go env, then go list -m, over the modules of the go list -deps -test above it); it builds nothing and reads only the module graph's files and go's settings, in the tree's root; every package the listing names is in the key, typescript_go's closure and archive, oracle and go/command/adamic as declared compilers; wave 4 keys typescript_go's modules whole under RunsGo (#364); and closureDirectoryFiles holds the files beside each closure package"
         }
     ]
 }

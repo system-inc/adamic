@@ -1,6 +1,10 @@
 {
     "version": 1,
     "edges": {
+        "go/compiler/bridge/typescript_go": {
+            "dependencies": ["go/compiler/bridge/typescript_go/archive", "go/compiler/bridge/typescript_go/oracle"],
+            "why": "products_test.go's bridgeDependencies lists the modules of go list -deps -test over typescript_go, its archive and oracle commands and go/command/adamic (build_cache.ListedModules), and the bridge's products build archive and oracle, which no import of typescript_go's names, so a change to either must move typescript_go's key (#74gr20a)"
+        },
         "go/internal/split": {
             "dependencies": ["go/tests/oracle"],
             "why": "go/internal/split's oracle_fixtures_test.go reads the fixture registry go/tests/oracle's TestProduct_OracleCompilingFixtures writes, keyed by oracle's whole test closure (build_cache.GoTestInputs), which no import of split's names, so an oracle test edit that moves the registry must rerun split (#vah7g5n)"
