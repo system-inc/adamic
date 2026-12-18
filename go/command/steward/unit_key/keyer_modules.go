@@ -1,0 +1,198 @@
+package unit_key
+
+import (
+	"encoding/json"
+	"fmt"
+	"maps"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"github.com/system-inc/adamic/go/compiler/build_cache/module_graph"
+)
+
+// moduleKeyOf is the part of a key that holds the Go modules the build of packages reaches (#xywf356): the packages of
+// a unit's closure and of each compiler's the unit declares. It is by entries, one for each module the packages come
+// from and one for the graph, valued from the tracked go.mod, go.sum and go.work.sum files and what go selects, so a
+// bump of a module none of them reaches moves no key; and by the module files whole, with the reason, wherever entries
+// can't stand for what go builds with: moduleEntries says when. Both are as sound as the files whole were, since the
+// fallback is the key every unit had before entries.
+func (keyer *Keyer) moduleKeyOf(packages []*listedPackage) (moduleKeying, error) {
+	var closure []module_graph.Module
+	var listed []listedModule
+	seen := map[string]bool{}
+	for _, each := range packages {
+		if each.Module == nil || seen[each.Module.Path] {
+			continue
+		}
+		seen[each.Module.Path] = true
+		listed = append(listed, *each.Module)
+		closure = append(closure, module_graph.Module{
+			Path:    each.Module.Path,
+			Version: each.Module.Version,
+			Main:    each.Module.Main,
+			Replace: each.Module.Replace,
+		})
+	}
+	slices.SortFunc(listed, func(left, right listedModule) int { return strings.Compare(left.Path, right.Path) })
+	signature, signatureError := json.Marshal(listed)
+	if signatureError != nil {
+		return moduleKeying{}, signatureError
+	}
+	keyer.mutex.Lock()
+	held, asked := keyer.moduleKeys[string(signature)]
+	keyer.mutex.Unlock()
+	if asked {
+		return held, nil
+	}
+	made, madeError := keyer.keyModules(packages, closure)
+	if madeError != nil {
+		return moduleKeying{}, madeError
+	}
+	keyer.mutex.Lock()
+	keyer.moduleKeys[string(signature)] = made
+	keyer.mutex.Unlock()
+	return made, nil
+}
+
+// keyModules is moduleKeyOf's key for the modules closure, which the packages come from.
+func (keyer *Keyer) keyModules(packages []*listedPackage, closure []module_graph.Module) (moduleKeying, error) {
+	entries, whole := keyer.moduleEntries(closure)
+	if whole == "" {
+		pairs := [][2]string{{entries.Graph.Name, entries.Graph.Value}}
+		for _, entry := range entries.Modules {
+			pairs = append(pairs, [2]string{entry.Name, entry.Value})
+		}
+		hash, hashError := pairsHash(pairs)
+		return moduleKeying{hash: hash, way: modulesByEntries}, hashError
+	}
+	files, filesError := keyer.moduleFilesWhole(packages)
+	if filesError != nil {
+		return moduleKeying{}, filesError
+	}
+	names := slices.Sorted(maps.Keys(files))
+	pairs := make([][2]string, 0, len(names))
+	for _, name := range names {
+		value, valueError := keyer.tree.Value(files[name])
+		if valueError != nil {
+			return moduleKeying{}, fmt.Errorf("module file %s: %w", name, valueError)
+		}
+		pairs = append(pairs, [2]string{name, value})
+	}
+	hash, hashError := pairsHash(pairs)
+	return moduleKeying{hash: hash, way: modulesByFiles, whole: whole}, hashError
+}
+
+// moduleEntries are the entries of the modules closure on the tree, or why they can't stand for what go builds with:
+// the graph go builds in isn't the tree's (graphOf), go can't say what it selects (selected), or module_graph.Value
+// refuses the closure, a graph it can't read whole in the tracked files, main modules that aren't go.work's members, a
+// replacement the tree doesn't state, or a selection the graph's files don't pin.
+func (keyer *Keyer) moduleEntries(closure []module_graph.Module) (module_graph.Entries, string) {
+	work, refusal := keyer.graphOf()
+	if refusal != "" {
+		return module_graph.Entries{}, refusal
+	}
+	selection, selectedError := keyer.selected()
+	if selectedError != nil {
+		return module_graph.Entries{}, selectedError.Error()
+	}
+	module := "."
+	if work {
+		module = ""
+	}
+	entries, valueError := module_graph.Value(keyer.tree.File, work, module, closure, selection)
+	if valueError != nil {
+		return module_graph.Entries{}, valueError.Error()
+	}
+	return entries, ""
+}
+
+// graphOf says which module graph the tree's builds run in, once: the root go.work's when go says that is the
+// workspace, else the root module's alone (`GOWORK=off`), or why no entry can stand for it: -modfile, -mod=mod or a
+// vendor mode (module_graph.RefusedFlags, and a tracked vendor/modules.txt), or a workspace that isn't the tree's root
+// go.work, which the graph doesn't read: one outside the tree, which a runner's copy of the root go.work is, counts as
+// the tree's when go reads it as the same workspace (module_graph.SameWorkspace).
+func (keyer *Keyer) graphOf() (bool, string) {
+	keyer.graphOnce.Do(func() { keyer.graphWork, keyer.graphRefusal = keyer.readGraph() })
+	return keyer.graphWork, keyer.graphRefusal
+}
+
+// readGraph is graphOf's answer, asked of go and the index.
+func (keyer *Keyer) readGraph() (bool, string) {
+	flags, flagsError := keyer.run(keyer.tree.Root(), "go", "env", "GOFLAGS")
+	if flagsError != nil {
+		return false, fmt.Sprintf("go env GOFLAGS: %v", flagsError)
+	}
+	if refusal := module_graph.RefusedFlags(strings.Fields(string(flags))); refusal != "" {
+		return false, refusal
+	}
+	for _, tracked := range keyer.tree.Paths() {
+		if tracked == "vendor/modules.txt" || strings.HasSuffix(tracked, "/vendor/modules.txt") {
+			return false, tracked + " builds from vendored copies"
+		}
+	}
+	workspace := keyer.listing.workspace
+	if workspace == "" {
+		return false, ""
+	}
+	relative, inside, relativeError := keyer.tree.Relative(workspace)
+	switch {
+	case relativeError != nil:
+		return false, fmt.Sprintf("GOWORK names %s: %v", workspace, relativeError)
+	case inside && relative != "go.work":
+		return false, fmt.Sprintf("GOWORK names %s, which isn't the tree's root go.work", workspace)
+	case !inside && !module_graph.SameWorkspace(keyer.workEdit, workspace, filepath.Join(keyer.tree.Root(), "go.work")):
+		return false, fmt.Sprintf(
+			"GOWORK names %s, outside the tree, which doesn't say what the tree's root go.work says",
+			workspace,
+		)
+	}
+	return true, ""
+}
+
+// workEdit is go work edit -json at path, for module_graph's reading of a go.work.
+func (keyer *Keyer) workEdit(path string) ([]byte, error) {
+	return keyer.run(keyer.tree.Root(), "go", "work", "edit", "-json", path)
+}
+
+// selected is what go selects in the tree's module graph, asked once: go list -m -json all under the workspace the
+// listing ran in, offline, never changing a go.mod. A module's entry holds it, since go raises a selection through a
+// go.mod outside the tree, which no line of the tree moves for. An error is a graph go can't answer for, whose entries
+// can't be made.
+func (keyer *Keyer) selected() (module_graph.Selection, error) {
+	keyer.selectionOnce.Do(func() {
+		output, runError := keyer.run(keyer.tree.Root(), "go", "list", "-mod=readonly", "-m", "-json", "all")
+		if runError != nil {
+			keyer.selectionError = fmt.Errorf("go list -m all, which says what go selects: %w", runError)
+			return
+		}
+		keyer.selection, keyer.selectionError = module_graph.ReadSelection(output)
+	})
+	return keyer.selection, keyer.selectionError
+}
+
+// moduleFilesWhole are the module files whole that a key held before entries: each contributing package's module's
+// go.mod and, beside it, its go.sum when the tree tracks it, and, in a workspace, go.work and its go.work.sum, each by
+// its name to its absolute path.
+func (keyer *Keyer) moduleFilesWhole(packages []*listedPackage) (map[string]string, error) {
+	files := map[string]string{}
+	for _, listed := range packages {
+		if !listed.contributes() {
+			continue
+		}
+		module, moduleError := keyer.moduleFilesOf(listed)
+		if moduleError != nil {
+			return nil, moduleError
+		}
+		maps.Copy(files, module)
+	}
+	if keyer.listing.workspace != "" {
+		files["go.work"] = keyer.listing.workspace
+		sum, sumError := keyer.sumFile("go.work.sum", keyer.listing.workspace+".sum")
+		if sumError != nil {
+			return nil, sumError
+		}
+		maps.Copy(files, sum)
+	}
+	return files, nil
+}
