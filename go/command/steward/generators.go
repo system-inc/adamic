@@ -13,7 +13,6 @@ import (
 	"github.com/system-inc/steward-go/source/steward"
 
 	"github.com/system-inc/adamic/go/command/steward/gate"
-	"github.com/system-inc/adamic/go/compiler/compiler_inputs"
 )
 
 // Each generator's name, as its Failure and each of its Findings say it.
@@ -39,6 +38,10 @@ type goGenerateDirective struct {
 
 // The directives the in-place generators run, each in its package's directory as go generate runs it.
 var (
+	compilerInputsDirective = goGenerateDirective{
+		directory: "go/compiler/compiler_inputs",
+		command:   "go run ./generate -root ../../..",
+	}
 	caseTablesDirective = goGenerateDirective{
 		directory: "go/compiler/native",
 		command:   "go run ./generate_case_tables",
@@ -55,21 +58,26 @@ var (
 
 // goGenerateDirectives are every `//go:generate` line the tree holds, each with the generator that writes what it
 // writes, so generate leaves nothing a directive makes stale. The Generated step holds this list to the tree both
-// ways: a directive no generator runs fails it, and so does a generator whose directive the tree no longer holds. The
-// compiler inputs directive runs a command that only writes compiler_inputs.Generate's bytes, so its generator calls
-// that function itself and runs no tool.
+// ways: a directive no generator runs fails it, and so does a generator whose directive the tree no longer holds.
 var goGenerateDirectives = map[goGenerateDirective]string{
-	{directory: "go/compiler/compiler_inputs", command: "go run ./generate -root ../../.."}: compilerInputsGenerator,
+	compilerInputsDirective:  compilerInputsGenerator,
 	caseTablesDirective:      caseTablesGenerator,
 	normalizeTablesDirective: normalizeTablesGenerator,
 	unicodeTablesDirective:   unicodeTablesGenerator,
 }
 
 // packageTest is one test of one package, the Check of an in-place generator: it writes nothing, and fails when the
-// files the generator writes are for another Unicode version than they should be. None reads their bytes whole.
+// files the generator writes aren't what they should be.
 type packageTest struct {
 	directory string
 	test      string
+}
+
+// compilerInputsTest fails when compilerinputs_table.go differs by any byte from what the tree's own
+// compiler_inputs.Generate writes, as go run ./generate writes it, which is when the generator has to run again.
+var compilerInputsTest = packageTest{
+	directory: "go/compiler/compiler_inputs",
+	test:      "TestLoweringIsWhatTheCompilerLinks",
 }
 
 // caseTablesTest fails when case_tables.h or normalize_tables.h names another Unicode version than the Node the
@@ -81,23 +89,27 @@ var caseTablesTest = packageTest{directory: "go/compiler/native", test: "TestCas
 var unicodeTablesTest = packageTest{directory: unicodeTablesDirectory, test: "TestGeneratedTablesVersion"}
 
 // generatorsAt are Adamic's generators, for the tree at root: generate writes each, and verify's Generated step
-// judges each without writing. The generators that call Adamic's own Go write into the scratch directory they are
-// handed. The `//go:generate` programs can write only in place, so each runs in its package's directory, its owned
-// files are read back and the tree is put back, and verify judges each by its package's test instead. The library
-// could judge one by its bytes, run in a scratch tree copied from the candidate when it declares no Check, but that
-// copies the candidate's whole tree for each, so each declares its package's cheap test.
+// judges each without writing. Each is a `//go:generate` program, which can write only in place, so each runs in its
+// package's directory, its owned files are read back and the tree is put back, and verify judges each by its package's
+// test instead. The library could judge one by its bytes, run in a scratch tree copied from the candidate when it
+// declares no Check, but that copies the candidate's whole tree for each, and a scratch tree holds no submodule, which
+// the compiler inputs' go list reads, so each declares its package's test. Each program and each test is the tree's
+// own, run as a Tool under test: steward is built from the base, and a generator compiled into it would judge the
+// candidate by the base's rules, as the base's compiler_inputs.Generate judged a candidate whose table holds what its
+// own generator writes (J-arvmnn0).
 func generatorsAt(root string) ([]steward.Generator, error) {
 	unicodeTables, unicodeTablesError := unicodeTablesAt(root)
 	if unicodeTablesError != nil {
 		return nil, unicodeTablesError
 	}
 	return []steward.Generator{
-		{
-			Name:  compilerInputsGenerator,
-			Owns:  []string{compilerInputsTable},
-			Write: writeCompilerInputs,
-			Rerun: "go run ./go/compiler/compiler_inputs/generate",
-		},
+		// Its Check compares compilerinputs_table.go to what the tree's compiler_inputs.Generate writes, byte for byte.
+		goGenerated(
+			compilerInputsGenerator,
+			compilerInputsDirective,
+			[]string{compilerInputsTable},
+			compilerInputsTest,
+		),
 		// Its Check reads the Unicode version case_tables.h names, not its bytes, so a hand edit passes verify.
 		goGenerated(
 			caseTablesGenerator,
@@ -208,37 +220,6 @@ func unicodeTablesAt(root string) ([]string, error) {
 	}
 	slices.Sort(owned)
 	return slices.Compact(owned), nil
-}
-
-// writeCompilerInputs writes the compiler input table compiler_inputs.Generate derives from the tree, the bytes
-// `go run ./go/compiler/compiler_inputs/generate` writes in place.
-func writeCompilerInputs(stepContext *steward.Context, output string) error {
-	// Derived from the tree the step judges, read while it holds the candidate's commit alone: a generator's check run
-	// before it is a tool under test that may have written there.
-	root, rootError := gate.JudgedRoot(stepContext)
-	if rootError != nil {
-		return rootError
-	}
-	if movedError := gate.TreeUnmoved(stepContext); movedError != nil {
-		return movedError
-	}
-	table, generateError := compiler_inputs.Generate(root)
-	if generateError != nil {
-		return fmt.Errorf("deriving the compiler inputs: %w", generateError)
-	}
-	return writeGeneratedFile(output, compilerInputsTable, table)
-}
-
-// writeGeneratedFile writes one generated file under output, path relative to it with forward slashes.
-func writeGeneratedFile(output string, path string, content []byte) error {
-	full := filepath.Join(output, filepath.FromSlash(path))
-	if makeDirectoryError := os.MkdirAll(filepath.Dir(full), 0o755); makeDirectoryError != nil {
-		return fmt.Errorf("making the directory for %s: %w", path, makeDirectoryError)
-	}
-	if writeError := os.WriteFile(full, content, 0o644); writeError != nil {
-		return fmt.Errorf("writing %s: %w", path, writeError)
-	}
-	return nil
 }
 
 // foundDirective is a `//go:generate` line found in the tree, with the file and line it is on.
