@@ -19,8 +19,9 @@
 // on, and a skip would let a merge land on a run whose suite never ran.
 //
 // With the runner's verdicts cache laid, each package with tests is keyed by its unit key, and a Land or a Proof leaves
-// out every package whose key holds a pass main's own fill recorded, while a Fill runs them all and records each pass
-// (verdict_plan.go). With none laid the suite runs whole.
+// out every package whose key holds a pass recorded on main, while a Fill runs them all and records each pass, and a
+// Land that passes whole records the pass of each package it ran (verdict_plan.go). With none laid the suite runs
+// whole.
 //
 // Box (box.go) is verify's first step on the same runs: in seconds, it reads whether the box holds what the suite
 // needs, and holds the run not now naming each fix when it doesn't, so a box's gap never costs a whole Tests run.
@@ -102,15 +103,15 @@ var lanesSaid = []string{
 // (goCacheScript, productCacheScript), and it says the lanes the tests run with (lanesSaid), so a run shows them as
 // its go test reads them. The packages with tests are named `./<path>` from the tree's root, as sandboxed_products
 // takes them, since go list names each package's directory whole. The tests run with -count=1: a cache lends compiled
-// packages and settled products, never a test's verdict; a pass main's fill recorded under a package's unit key is
-// the one verdict reused, and only through reusingSuiteScript.
+// packages and settled products, never a test's verdict; a pass recorded on main under a package's unit key is the
+// one verdict reused, and only through reusingSuiteScript.
 var suiteScript = suiteScriptWith("")
 
 // reusingSuiteScript is suiteScript with the packages handed as $7 taken out of its packages with tests once they are
-// listed, each `./<path>` as the list names it, space-separated: each is a package whose pass a fill of main
-// recorded under the key it has here (verdict_plan.go), so neither its products nor its tests run. A tree whose every
-// package with tests leaves still builds and vets, and its go test isn't run, since go test named no package tests
-// the directory it runs in.
+// listed, each `./<path>` as the list names it, space-separated: each is a package whose pass a fill of main or a
+// landed Land recorded under the key it has here (verdict_plan.go), so neither its products nor its tests run. A tree
+// whose every package with tests leaves still builds and vets, and its go test isn't run, since go test named no
+// package tests the directory it runs in.
 var reusingSuiteScript = suiteScriptWith(fmt.Sprintf(`reused=" $7 " running=
 for package in $packages; do
 	case "$reused" in
@@ -171,8 +172,9 @@ var stageWords = map[int]string{
 // Fill, and refuses one of those with no history to copy the commit from; holds the run NotNow on a box with no
 // image; and otherwise copies the commit into a scratch of its own, in the job's scratch where Loom's runner names one
 // (scratchRootOf), runs the suite there and removes the scratch, whatever the suite said. With the runner's verdicts
-// cache laid, a Land or a Proof leaves out each package a pass of main's fill holds under its key, and a Fill runs
-// every package and writes a pass for each that passed whole (verdict_plan.go).
+// cache laid, a Land or a Proof leaves out each package a pass recorded on main holds under its key, a Fill runs every
+// package and writes a pass for each that passed whole, and a Land that passed whole writes one for each package it
+// ran (verdict_plan.go).
 func Tests(block string) func(stepContext *steward.Context) error {
 	return tests(block, os.LookupEnv)
 }
@@ -263,7 +265,8 @@ func judgedCommit(stepContext *steward.Context) (string, string, error) {
 // (suiteVariables) and no runner's scratch named, so everything the suite writes outside the tree is in the scratch
 // too, but for what goes in the runner's caches, and reads its outcome (outcomeOf), the skip census's rows read from
 // history. With packages plan reuses, it runs reusingSuiteScript instead, handed them, so they leave the run; with
-// a layer plan writes to, the passes of a suite that passed are written there once it has ended (writePasses).
+// a layer plan writes to, the passes of a suite that exited 0 are written there once it has ended, a Land's only when
+// it passed whole (writePasses).
 func runSuite(
 	stepContext *steward.Context,
 	commit string,
