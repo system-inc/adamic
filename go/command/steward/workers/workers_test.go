@@ -464,3 +464,31 @@ func TestWorkersRefusesAChangeThatDeletesItsRules(test *testing.T) {
 		test.Errorf("verify exited %d, want 2 saying %q\n%s", run.ExitCode, says, run.Said())
 	}
 }
+
+// A change that moves the executors.txt its base holds away from its path, its rules whole at another, is refused as
+// one that deletes it, exit 2, naming the deletion, and runs no tool: the step reads its rules at that one path, so
+// git's rename leaves nothing there to judge by. Mutant: the refusal taken out of Workers, and the change ends
+// Skipped, exit 0.
+func TestWorkersRefusesAChangeThatMovesItsRulesAway(test *testing.T) {
+	test.Parallel()
+	made := gate_fixture.NewRepository(test)
+	base := made.Commit(fixtureTree(fixtureRules))
+	moved := gate.PolicyFolder + "executors-moved.txt"
+	candidate := made.Commit(map[string]string{moved: fixtureRules, verifyScript: failingScript},
+		reads_lines.ExecutorsPath)
+	changes, changesError := gate.ReadChangedPaths(gate.Change{Repository: made.Root}.Git(), base, candidate)
+	if changesError != nil {
+		test.Fatal(changesError)
+	}
+	if !slices.ContainsFunc(changes, func(changed gate.ChangedPath) bool {
+		return changed.Status == gate.StatusRenamed && changed.BasePath == reads_lines.ExecutorsPath &&
+			changed.CandidatePath == moved
+	}) {
+		test.Fatalf("git reads no rename of %s to %s: %v", reads_lines.ExecutorsPath, moved, changes)
+	}
+	run := verifyWorkers(made, base, candidate, noTools(test))
+	says := "the change deletes " + reads_lines.ExecutorsPath
+	if run.ExitCode != 2 || !strings.Contains(run.StandardError, says) {
+		test.Errorf("verify exited %d, want 2 saying %q\n%s", run.ExitCode, says, run.Said())
+	}
+}

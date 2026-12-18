@@ -1,0 +1,12 @@
+--- a/go/command/steward/darwin/record.go
++++ b/go/command/steward/darwin/record.go
+@@ -124,9 +124,6 @@
+ 		return toolsError
+ 	}
+ 	if !declaredFound {
+-		if deletedError := gate.RefuseDeletedPolicy(change, ToolsPath); deletedError != nil {
+-			return deletedError
+-		}
+ 		return steward.Refuse(fmt.Sprintf("the change %s holds no %s, so no record can be held to the pool Mac's "+
+ 			"tools and none can be judged; declare them", change.Candidate, ToolsPath))
+ 	}

@@ -564,8 +564,9 @@ func TestDarwinRefusesRecordsItCantTrust(test *testing.T) {
 
 // The pool Mac's tools are the change's to declare, since its own steward judges it: a change that deletes the base's
 // ToolsPath is refused, exit 2, naming the deletion, and one whose ToolsPath doesn't parse is its own red, exit 1,
-// each before anything is listed, even when the base declared them well. Mutant: the tools read at the base, and the
-// run lists the closure.
+// each before anything is listed, even when the base declared them well. Mutants: the tools read at the base, and the
+// run lists the closure; the deletion's refusal taken out, and the deleting change is refused for holding no tools,
+// its deletion unsaid.
 func TestDarwinHoldsTheChangeToTheMacsToolsItDeclares(test *testing.T) {
 	test.Parallel()
 	for _, example := range []struct {
