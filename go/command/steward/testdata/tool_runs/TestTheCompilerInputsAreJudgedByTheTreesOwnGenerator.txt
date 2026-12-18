@@ -1,7 +1,16 @@
 # What the real tools said in one test's runs, recorded by gate_fixture.EachRunner with ADAMIC_STEWARD_REAL_TOOLS=1 and ADAMIC_STEWARD_RECORD=1, and replayed by its RecordedTools subtest: each run a line of JSON, then its standard output and standard error, each as many bytes as the line says, then a newline.
-{"program":"go","arguments":["run","-trimpath","./generate","-root","../../..","-output","{{temporary}}/compilerinputs_table.go"],"directory":"{{test}}/002/go/compiler/compiler_inputs","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":0,"standardErrorBytes":0}
+{"program":"go","arguments":["run","-trimpath","./generate","-root","../../..","-output","/dev/stdout"],"directory":"{{test}}/002/go/compiler/compiler_inputs","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":46,"standardErrorBytes":0}
+package compiler_inputs
 
-{"program":"go","arguments":["run","-trimpath","./generate","-root","../../..","-output","{{temporary}}/compilerinputs_table.go"],"directory":"{{test}}/002/go/compiler/compiler_inputs","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":0,"standardErrorBytes":0}
+var table = "before"
 
-{"program":"go","arguments":["run","-trimpath","./generate","-root","../../..","-output","{{temporary}}/compilerinputs_table.go"],"directory":"{{test}}/002/go/compiler/compiler_inputs","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":0,"standardErrorBytes":0}
+{"program":"go","arguments":["run","-trimpath","./generate","-root","../../..","-output","/dev/stdout"],"directory":"{{test}}/002/go/compiler/compiler_inputs","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":45,"standardErrorBytes":0}
+package compiler_inputs
+
+var table = "after"
+
+{"program":"go","arguments":["run","-trimpath","./generate","-root","../../..","-output","/dev/stdout"],"directory":"{{test}}/002/go/compiler/compiler_inputs","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":45,"standardErrorBytes":0}
+package compiler_inputs
+
+var table = "after"
 
