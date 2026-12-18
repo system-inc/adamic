@@ -443,7 +443,8 @@ func ownershipObjectsAgreementProduct(test *testing.T) string {
 		compiler_inputs.Lowering(),
 		"go/compiler/lower/ownership_query_test.go",
 		"go/tests/oracle/testdata/moves/accepted/objects.a",
-	), Toolchain: []string{runtime.Version()}}
+	),
+		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()), Toolchain: []string{runtime.Version()}}
 	return build_cache.Product(test, inputs, func(directory string) error {
 		ownershipAgreement(test, "../../tests/oracle/testdata/moves/accepted/objects.a")
 		return os.WriteFile(

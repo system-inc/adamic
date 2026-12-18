@@ -21,6 +21,7 @@ import (
 	"unicode"
 
 	"github.com/system-inc/adamic/go/compiler/build_cache/location"
+	"github.com/system-inc/adamic/go/compiler/build_cache/module_graph"
 	"github.com/system-inc/adamic/go/compiler/toolchain"
 )
 
@@ -1285,6 +1286,18 @@ func recipeListed(root string, process journalEntry, listings []recipeListing) r
 		}
 		entries[readEntry{Kind: kind, Path: filepath.ToSlash(relative)}] = true
 	}
+	// The modules the listed packages reach, once each in their order, and the tree's directories holding one's
+	// go.mod: keyed by their entries, or, as a fallback, by those go.mod and go.sum files whole (goModuleKeying).
+	var closure []module_graph.Module
+	var moduleDirectories []string
+	found := func(module module_graph.Module, goMod string) {
+		if !slices.ContainsFunc(closure, func(each module_graph.Module) bool { return each.Path == module.Path }) {
+			closure = append(closure, module)
+		}
+		if inside(root, goMod) && !slices.Contains(moduleDirectories, filepath.Dir(goMod)) {
+			moduleDirectories = append(moduleDirectories, filepath.Dir(goMod))
+		}
+	}
 	for _, listing := range listings {
 		packagePath, test := listing.listedPackage, listing.test
 		arguments := []string{"list", "-json"}
@@ -1300,20 +1313,37 @@ func recipeListed(root string, process journalEntry, listings []recipeListing) r
 		if outputError != nil {
 			return recipe{reason: fmt.Sprintf("go list of its binary's package %s: %v", packagePath, outputError)}
 		}
-		if reason := recipeEntries(root, packagePath, test, listing.whole, output, add); reason != "" {
+		if reason := recipeEntries(root, packagePath, test, listing.whole, output, add, found); reason != "" {
 			return recipe{reason: reason}
 		}
 	}
-	// A module the main module replaces with a directory of the tree selects versions through its go.mod, whether or
-	// not the binary links a package of it (the libraries/cohere/libraries/typescript_shim modules, #c2chyab): only the
-	// main module's and the workspace's replace directives apply, so those name every such go.mod.
-	replaced, localReplacementsError := localReplacements(root, root)
-	if localReplacementsError != nil {
-		return recipe{reason: localReplacementsError.Error()}
+	// The modules, as the binary's go list reads them under its settings: by their entries (#xywf356), else whole.
+	_, values, goSettingsError := goSettings(root, toolchain.Environment(environment...), []string{"GOWORK", "GOFLAGS"})
+	if goSettingsError != nil {
+		return recipe{reason: "the binary's modules: " + goSettingsError.Error()}
 	}
-	for _, directory := range replaced {
-		for _, name := range existing(directory, "go.mod", "go.sum") {
-			add("content", filepath.Join(directory, name))
+	modules, whole := goModuleKeying(root, ".", tags, values, closure)
+	if modules != nil {
+		valued, moduleEntriesError := moduleEntries(root, *modules)
+		if moduleEntriesError != nil {
+			return recipe{reason: "the binary's modules: " + moduleEntriesError.Error()}
+		}
+		for _, entry := range moduleReadEntries(valued) {
+			entries[entry] = true
+		}
+	} else {
+		sayKeyedWhole("recipe "+recipeName(process), whole)
+		// A module the main module replaces with a directory of the tree selects versions through its go.mod, whether
+		// or not the binary links a package of it (the libraries/cohere/libraries/typescript_shim modules, #c2chyab):
+		// only the main module's and the workspace's replace directives apply, so those name every such go.mod.
+		replaced, localReplacementsError := localReplacements(root, root)
+		if localReplacementsError != nil {
+			return recipe{reason: localReplacementsError.Error()}
+		}
+		for _, directory := range append(moduleDirectories, replaced...) {
+			for _, name := range existing(directory, "go.mod", "go.sum") {
+				add("content", filepath.Join(directory, name))
+			}
 		}
 	}
 	for _, name := range existing(root, "go.work") {
@@ -1334,14 +1364,23 @@ func recipeListed(root string, process journalEntry, listings []recipeListing) r
 // recipeEntries adds to a recipe, through add, what output, go list's JSON of pkg (a test binary's when test), names of
 // the tree: each package's directory, its files, and its module's go.mod and go.sum, build_cache's every non-test file
 // when whole. It's the reason the listing can't be read, or "".
-func recipeEntries(root, packagePath string, test, whole bool, output []byte, add func(kind, name string)) string {
+func recipeEntries(
+	root, packagePath string,
+	test, whole bool,
+	output []byte,
+	add func(kind, name string),
+	found func(module module_graph.Module, goMod string),
+) string {
 	decoder := json.NewDecoder(strings.NewReader(string(output)))
 	for {
 		var listed struct {
-			ImportPath                                                       string
-			Directory                                                        string `json:"Dir"`
-			Standard                                                         bool
-			Module                                                           *struct{ GoMod string }
+			ImportPath string
+			Directory  string `json:"Dir"`
+			Standard   bool
+			Module     *struct {
+				module_graph.Module
+				GoMod string
+			}
 			GoFiles, CgoFiles, CFiles, HFiles, SFiles, SysoFiles, EmbedFiles []string
 			IgnoredGoFiles, TestGoFiles, XTestGoFiles, EmbedPatterns         []string
 			// go list spells these keys with their initialisms in capitals.
@@ -1354,6 +1393,9 @@ func recipeEntries(root, packagePath string, test, whole bool, output []byte, ad
 			break
 		} else if decodeError != nil {
 			return "go list: " + decodeError.Error()
+		}
+		if listed.Module != nil {
+			found(listed.Module.Module, listed.Module.GoMod)
 		}
 		if listed.Standard || !inside(root, listed.Directory) {
 			continue
@@ -1421,11 +1463,6 @@ func recipeEntries(root, packagePath string, test, whole bool, output []byte, ad
 				add("content", name)
 			}
 		}
-		if listed.Module != nil && inside(root, listed.Module.GoMod) {
-			for _, name := range existing(filepath.Dir(listed.Module.GoMod), "go.mod", "go.sum") {
-				add("content", filepath.Join(filepath.Dir(listed.Module.GoMod), name))
-			}
-		}
 	}
 	return ""
 }
@@ -1468,171 +1505,22 @@ func cgoIncludesWithin(directory string, flagLists ...[]string) bool {
 }
 
 // localReplacements are the directories each place's go.mod and go.work replace modules with, absolute, read from the
-// files alone, never the module graph or the network. A place without one names none.
+// files alone, never the module graph, the network or a go command (module_graph.ReplacedDirectories). A place without
+// one names none.
 func localReplacements(root string, places ...string) ([]string, error) {
-	var directories []string
-	add := func(place string, replaced []string) {
-		for _, path := range replaced {
-			if directory := filepath.Join(place, path); !slices.Contains(directories, directory) {
-				directories = append(directories, directory)
-			}
-		}
-	}
-	for _, place := range places {
-		if len(existing(place, "go.mod")) > 0 {
-			content, readError := os.ReadFile(filepath.Join(place, "go.mod"))
-			if readError != nil {
-				return nil, readError
-			}
-			replaced, goModReplacementsError := goModReplacements(content)
-			if goModReplacementsError != nil {
-				return nil, fmt.Errorf("%s: %w", filepath.Join(place, "go.mod"), goModReplacementsError)
-			}
-			add(place, replaced)
-		}
-		if len(existing(place, "go.work")) > 0 {
-			// Named, so neither `GOWORK` nor `GOFLAGS` can point the edit elsewhere; a runner's go answers it (Loom's
-			// stand-in allows go work edit -json, as goWorkspace asks it).
-			output, outputError := toolchain.CommandIn(
-				root,
-				"go",
-				"work",
-				"edit",
-				"-json",
-				filepath.Join(place, "go.work"),
-			).Output()
-			if outputError != nil {
-				return nil, fmt.Errorf("go work edit: %w", outputError)
-			}
-			var file struct {
-				Replace []struct {
-					New struct{ Path, Version string }
-				}
-			}
-			if decodeError := json.Unmarshal(output, &file); decodeError != nil {
-				return nil, fmt.Errorf("go work edit: %w", decodeError)
-			}
-			var replaced []string
-			for _, replacement := range file.Replace {
-				if replacement.New.Version == "" {
-					replaced = append(replaced, replacement.New.Path)
-				}
-			}
-			add(place, replaced)
-		}
-	}
-	return directories, nil
+	return module_graph.ReplacedDirectories(existingFile, places...)
 }
 
-// goModReplacements is go.mod's local replacements as go reads them: each replace directive's new path, in file order,
-// for every replacement that names no version (a directory, as go requires of one). It reads the file as
-// golang.org/x/mod/modfile lexes it (Go's own cmd/go vendors it): tokens split at spaces, a // comment to the line's
-// end outside a string, a string quoted with " (escapes) or ` (raw) on one line, ( ) [ ] { } and , each a token, and
-// => a token like any other word; a directive is one line, or a verb's ( block of lines up to its ). Of two directives
-// replacing one module (its path and version), the later stands where it is and the earlier goes, as go mod edit's
-// clean-up keeps them (modfile's removeDups): lap 4's go.mod replaces shim/parser twice. It runs no go command: a Loom
-// runner's stand-in go refuses go mod edit, and every unit keying a GoBuild product asked it (lap 4, 27 packages
-// broken at fetch).
-func goModReplacements(content []byte) ([]string, error) {
-	type replacement struct{ old, path string }
-	var replacements []replacement
-	block := ""
-	for number, line := range strings.Split(string(content), "\n") {
-		tokens, goModTokensError := goModTokens(line)
-		if goModTokensError != nil {
-			return nil, fmt.Errorf("line %d: %w", number+1, goModTokensError)
-		}
-		var arguments []goModToken
-		switch {
-		case len(tokens) == 0:
-			continue
-		case block != "" && tokens[0].is(")"):
-			block = ""
-			continue
-		case block != "":
-			if block != "replace" {
-				continue
-			}
-			arguments = tokens
-		case len(tokens) == 3 && tokens[1].is("(") && tokens[2].is(")"):
-			// An empty block on one line: replace ().
-			continue
-		case len(tokens) == 2 && tokens[1].is("("):
-			block = tokens[0].text
-			continue
-		case tokens[0].text == "replace" && !tokens[0].quoted:
-			arguments = tokens[1:]
-		default:
-			continue
-		}
-		arrow := slices.IndexFunc(arguments, func(token goModToken) bool { return token.text == "=>" && !token.quoted })
-		if arrow < 1 || arrow > 2 || len(arguments) < arrow+2 || len(arguments) > arrow+3 {
-			return nil, fmt.Errorf("line %d: a replace go doesn't read: %s", number+1, strings.TrimSpace(line))
-		}
-		var old []string
-		for _, token := range arguments[:arrow] {
-			old = append(old, token.text)
-		}
-		path := ""
-		if len(arguments) == arrow+2 {
-			path = arguments[arrow+1].text
-		}
-		replacements = append(replacements, replacement{strings.Join(old, " "), path})
+// existingFile reads the file at name for module_graph as existing finds it: there when it stats, whatever git tracks.
+func existingFile(name string) ([]byte, bool, error) {
+	if len(existing(filepath.Dir(name), filepath.Base(name))) == 0 {
+		return nil, false, nil
 	}
-	var local []string
-	for index, each := range replacements {
-		later := slices.ContainsFunc(
-			replacements[index+1:],
-			func(other replacement) bool { return other.old == each.old },
-		)
-		if each.path != "" && !later {
-			local = append(local, each.path)
-		}
+	content, readError := os.ReadFile(name)
+	if readError != nil {
+		return nil, false, readError
 	}
-	return local, nil
-}
-
-// goModTokens is one go.mod line's tokens.
-func goModTokens(line string) ([]goModToken, error) {
-	var tokens []goModToken
-	for index := 0; index < len(line); {
-		switch character := line[index]; {
-		case character == ' ' || character == '\t' || character == '\r':
-			index++
-		case strings.HasPrefix(line[index:], "//"):
-			return tokens, nil
-		case strings.ContainsRune("()[]{},", rune(character)):
-			tokens = append(tokens, goModToken{text: string(character), punctuation: true})
-			index++
-		case character == '"' || character == '`':
-			end := index + 1
-			for end < len(line) && line[end] != character {
-				if character == '"' && line[end] == '\\' {
-					end++
-				}
-				end++
-			}
-			if end >= len(line) {
-				return nil, fmt.Errorf("a string that doesn't end on its line")
-			}
-			unquoted, unquoteError := strconv.Unquote(line[index : end+1])
-			if unquoteError != nil {
-				return nil, unquoteError
-			}
-			tokens = append(tokens, goModToken{text: unquoted, quoted: true})
-			index = end + 1
-		default:
-			end := index
-			for end < len(line) &&
-				!strings.ContainsRune(" \t\r()[]{},", rune(line[end])) &&
-				!strings.HasPrefix(line[end:], "//") {
-				end++
-			}
-			tokens = append(tokens, goModToken{text: line[index:end]})
-			index = end
-		}
-	}
-	return tokens, nil
+	return content, true, nil
 }
 
 // withRecipe adds the recipe to a build's entries, in the order every machine reads them: by path, then kind.

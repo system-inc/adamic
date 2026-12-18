@@ -43,6 +43,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/go/compiler/build_cache/location"
+	"github.com/system-inc/adamic/go/compiler/build_cache/module_graph"
 	"github.com/system-inc/adamic/go/compiler/toolchain"
 )
 
@@ -624,6 +625,7 @@ func journalBuilt(root string, inputs Inputs, nameKey, id, directory string, lea
 		Declared:  inputs.Files,
 		Root:      root,
 		Lean:      lean != nil,
+		Modules:   inputs.Modules,
 	}
 	if lean != nil {
 		entry.LeanCaller = lean.caller
@@ -722,8 +724,10 @@ func lockTarget(target string) (func(), error) {
 // file is valued as a read set values it, by its git blob id and exec bit, a clean tracked file by the id git's index
 // holds without reading it (#r47fdtt: a full hit of css_strings' Setup spent 15 to 19 s hashing declared trees, all of
 // cohere 5.7 s, in every process that keyed it). A product's bytes are v4's, but every declared key moves, so each
-// misses once, under a version that says why.
-const keyVersion = "v5"
+// misses once, under a version that says why. v6 is modular: every declared Go key moves to its modules, each by its
+// entry in the tree's go.mod and sum files (Inputs.Modules, #xywf356), in place of go.mod and go.sum whole, so a bump
+// of a module a product doesn't reach no longer moves it; its bytes are v5's, and each misses once.
+const keyVersion = "v6"
 
 // Key is the product's address: a hash of every input, each length-prefixed so no two inputs run together.
 func Key(root string, inputs Inputs) (string, error) {
@@ -743,6 +747,13 @@ func keyAt(version, root string, inputs Inputs) (string, error) {
 			return "", hashPathError
 		}
 	}
+	// The modules the build reaches, each by its entry on this tree, in place of go.mod and go.sum whole (#xywf356), or
+	// where the entries can't stand for what go builds with, the graph's files whole, as a go request falls back.
+	if inputs.Modules != nil {
+		if hashModulesError := hashModules(hash, root, inputs, field); hashModulesError != nil {
+			return "", hashModulesError
+		}
+	}
 	for _, flag := range inputs.Flags {
 		field("flag", portable(root, flag))
 	}
@@ -750,6 +761,40 @@ func keyAt(version, root string, inputs Inputs) (string, error) {
 		field("tool", portable(root, tool))
 	}
 	return hex.EncodeToString(hash.Sum(nil)), nil
+}
+
+// hashModules is keyAt's part for inputs' modules: each module's entry and the graph's, or, where those can't be valued
+// (a file of the graph git doesn't track, a selection go can't say), every file of the graph whole, as go reads it,
+// said once in the build log as a go request's fallback is (sayKeyedWhole). A graph that can't be read at all, no
+// go.work or a member outside the tree, is an error, as a declared file that isn't there is.
+func hashModules(hash io.Writer, root string, inputs Inputs, field func(kind, value string)) error {
+	entries, moduleEntriesError := moduleEntries(root, *inputs.Modules)
+	if moduleEntriesError == nil {
+		field(entries.Graph.Name, entries.Graph.Value)
+		for _, entry := range entries.Modules {
+			field(entry.Name, entry.Value)
+		}
+		return nil
+	}
+	files, filesError := module_graph.Files(diskFiles(root), inputs.Modules.Work, inputs.Modules.Module)
+	if filesError != nil {
+		return errors.Join(moduleEntriesError, filesError)
+	}
+	sayKeyedWhole(inputs.Name, moduleEntriesError.Error())
+	for _, name := range files {
+		_, statError := os.Lstat(filepath.Join(root, filepath.FromSlash(name)))
+		switch {
+		case errors.Is(statError, fs.ErrNotExist):
+			field("module graph file absent", name)
+		case statError != nil:
+			return statError
+		default:
+			if hashPathError := hashPath(hash, root, name, field); hashPathError != nil {
+				return hashPathError
+			}
+		}
+	}
+	return nil
 }
 
 // portable is a name, a flag or a tool report as every machine holding the same tree spells it, so a product Workshop
@@ -1465,6 +1510,23 @@ func describe(root string, inputs Inputs) string {
 	}
 	for _, tool := range inputs.Toolchain {
 		lines = append(lines, "tool "+portable(root, tool))
+	}
+	if inputs.Modules != nil {
+		graph := "modules of module " + inputs.Modules.Module
+		if inputs.Modules.Work {
+			graph = "modules of work"
+		}
+		lines = append(lines, graph)
+		for _, each := range inputs.Modules.Closure {
+			line := "module " + each.Path + " " + each.Version
+			if each.Main {
+				line += " main"
+			}
+			if each.Replace != nil {
+				line += " => " + strings.TrimSpace(each.Replace.Path+" "+each.Replace.Version)
+			}
+			lines = append(lines, line)
+		}
 	}
 	return strings.Join(lines, "\n") + "\n"
 }

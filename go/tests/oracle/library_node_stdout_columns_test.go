@@ -93,6 +93,7 @@ func stdoutColumnsProducts(test *testing.T) string {
 			"go/tests/oracle/library_node_stdout_columns_test.go",
 			"go/tests/oracle/testdata/stdout_columns",
 		),
+		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
 		Flags: []string{
 			"ADAMIC_PROGRAM_REGION=" + os.Getenv("ADAMIC_PROGRAM_REGION"),
 			"ADAMIC_NATIVE_SPLIT=" + os.Getenv("ADAMIC_NATIVE_SPLIT"),

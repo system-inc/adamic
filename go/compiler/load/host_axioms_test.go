@@ -147,7 +147,9 @@ func TestHostAxiomsAreBuildCacheInputs(test *testing.T) {
 	if createDirectoryError := os.MkdirAll(filepath.Dir(name), 0o700); createDirectoryError != nil {
 		test.Fatal(createDirectoryError)
 	}
+	// The key over a tree that holds the table alone: no go.work, so no module graph to value the build's modules in.
 	inputs.Files = []string{table}
+	inputs.Modules = nil
 	key := func(data []byte) string {
 		test.Helper()
 		if writeError := os.WriteFile(name, data, 0o600); writeError != nil {
@@ -172,7 +174,11 @@ func TestHostAxiomsAreBuildCacheInputs(test *testing.T) {
 func TestHostAxiomsAreLoweringProductInputs(test *testing.T) {
 	test.Parallel()
 	directory := test.TempDir()
-	inputs := build_cache.Inputs{Name: "host-axioms-lowering", Files: compiler_inputs.Lowering()}
+	inputs := build_cache.Inputs{
+		Name:    "host-axioms-lowering",
+		Files:   compiler_inputs.Lowering(),
+		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
+	}
 	for _, name := range inputs.Files {
 		full := filepath.Join(directory, filepath.FromSlash(name))
 		if filepath.Ext(name) == "" {

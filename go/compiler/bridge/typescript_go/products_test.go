@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/go/compiler/build_cache"
+	"github.com/system-inc/adamic/go/compiler/build_cache/module_graph"
 	"github.com/system-inc/adamic/go/compiler/native_runtime"
 	"github.com/system-inc/adamic/go/compiler/toolchain"
 )
@@ -67,6 +68,7 @@ func bridgeProductInputs(test testing.TB, repository, name string) build_cache.I
 	}, Toolchain: []string{runtime.Version(), build_cache.Tool("go", "version"), build_cache.CompilerReport("clang")}}
 	inputs.Files = append(inputs.Files, sources.files...)
 	inputs.Flags = append(inputs.Flags, sources.external...)
+	inputs.Modules = sources.modules
 
 	// Go reports effective values, including settings loaded from `GOENV`. Runtime
 	// cache locations and logging switches do not change the compiled product.
@@ -142,8 +144,13 @@ func bridgeProductInputs(test testing.TB, repository, name string) build_cache.I
 }
 
 // bridgeSources is the part of every bridge product's key that doesn't depend on its name: the repository's files
-// the products compile, sorted, and each module-cache source as a named content fingerprint.
-type bridgeSources struct{ files, external []string }
+// the products compile, sorted, each module-cache source as a named content fingerprint, and the modules the products
+// reach, by their entries (build_cache.ListedModules), or, when those can't stand for what go builds with, nil and
+// each module's go.mod and go.sum among the files and fingerprints.
+type bridgeSources struct {
+	files, external []string
+	modules         *build_cache.ModuleInputs
+}
 
 var bridgeDiscovered struct {
 	sync.Mutex
@@ -176,10 +183,26 @@ func bridgeDependencies(test testing.TB, repository string) bridgeSources {
 	if outputError != nil {
 		test.Fatalf("product dependencies: %v", outputError)
 	}
+	var reached []module_graph.Module
+	listing := json.NewDecoder(bytes.NewReader(data))
+	for {
+		var dependency struct{ Module *module_graph.Module }
+		if decodeError := listing.Decode(&dependency); decodeError == io.EOF {
+			break
+		} else if decodeError != nil {
+			test.Fatal(decodeError)
+		}
+		if dependency.Module != nil {
+			reached = append(reached, *dependency.Module)
+		}
+	}
+	modules, listedModulesError := build_cache.ListedModules("bridge-test sources", repository, reached)
+	if listedModulesError != nil {
+		test.Fatalf("product dependencies' modules: %v", listedModulesError)
+	}
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	external := map[string]string{}
 	files := map[string]bool{
-		"go.mod":  true,
 		"go.work": true,
 		"go/compiler/bridge/typescript_go/products_test.go":   true,
 		"go/compiler/bridge/typescript_go/testdata/api.c":     true,
@@ -254,7 +277,7 @@ func bridgeDependencies(test testing.TB, repository string) bridgeSources {
 				}
 			}
 		}
-		if dependency.Module != nil {
+		if dependency.Module != nil && modules == nil {
 			add(dependency.Module.GoMod)
 			sum := filepath.Join(filepath.Dir(dependency.Module.GoMod), "go.sum")
 			if _, statError := os.Stat(sum); statError == nil {
@@ -262,12 +285,15 @@ func bridgeDependencies(test testing.TB, repository string) bridgeSources {
 			}
 		}
 	}
-	for _, optional := range []string{"go.sum", "go.work.sum"} {
-		if _, statError := os.Stat(filepath.Join(repository, optional)); statError == nil {
-			files[optional] = true
+	if modules == nil {
+		files["go.mod"] = true
+		for _, optional := range []string{"go.sum", "go.work.sum"} {
+			if _, statError := os.Stat(filepath.Join(repository, optional)); statError == nil {
+				files[optional] = true
+			}
 		}
 	}
-	var sources bridgeSources
+	sources := bridgeSources{modules: modules}
 	for file := range files {
 		sources.files = append(sources.files, file)
 	}

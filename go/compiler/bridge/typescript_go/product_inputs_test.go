@@ -22,6 +22,9 @@ func checkBridgeProductInput(test *testing.T, name string) {
 	for index, flag := range inputs.Flags {
 		inputs.Flags[index] = strings.ReplaceAll(flag, repository, root)
 	}
+	// The stand-in's go.work is a placeholder, no workspace whose graph could value the modules the bridge reaches,
+	// so its key holds the recipe's Files, Flags and Toolchain alone.
+	inputs.Modules = nil
 	for _, file := range inputs.Files {
 		path := filepath.Join(root, file)
 		if createDirectoryError := os.MkdirAll(filepath.Dir(path), 0o700); createDirectoryError != nil {

@@ -339,7 +339,8 @@ func fileSystemWatchProduct(test *testing.T, variant string, options native_runt
 			"go/compiler/native/testdata/fswatch/shared.c",
 			"go/compiler/native/testdata/fswatch/shared-node.cjs",
 		),
-		Flags: flags,
+		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
+		Flags:   flags,
 		Toolchain: []string{
 			goruntime.Version(),
 			goruntime.GOOS + "/" + goruntime.GOARCH,

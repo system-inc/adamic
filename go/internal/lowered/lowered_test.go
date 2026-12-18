@@ -20,6 +20,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/shim/bundled"
 	"github.com/system-inc/adamic/go/compiler/build_cache"
 	"github.com/system-inc/adamic/go/compiler/build_cache/location"
+	"github.com/system-inc/adamic/go/compiler/build_cache/module_graph"
 	"github.com/system-inc/adamic/go/compiler/load"
 	"github.com/system-inc/adamic/go/compiler/lower"
 	"github.com/system-inc/adamic/go/compiler/native"
@@ -222,8 +223,18 @@ func TestTheKeyLeavesOutNativeAndJavaScript(test *testing.T) {
 			}
 		}
 	}
+	// The modules the closure reaches key it by their entries in the workspace's graph, never go.mod and go.sum whole
+	// (#xywf356), and the checker's shim, which the loader compiles, is one of them.
+	if inputs.Modules == nil || !inputs.Modules.Work ||
+		slices.Contains(inputs.Files, "go.mod") || slices.Contains(inputs.Files, "go.sum") {
+		test.Fatalf("the key holds go.mod and go.sum whole, not its modules: %+v", inputs.Modules)
+	}
+	if !slices.ContainsFunc(inputs.Modules.Closure, func(module module_graph.Module) bool {
+		return !module.Main && module.Path == "github.com/microsoft/TypeScript/tsc/shim/checker"
+	}) {
+		test.Errorf("the key's modules don't hold the checker's shim: %+v", inputs.Modules.Closure)
+	}
 	for _, want := range []string{
-		"go.mod",
 		"go.work",
 		"go/compiler/load/load.go",
 		"go/compiler/lower/lower.go",
