@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -109,7 +110,8 @@ func (keyer *Keyer) moduleEntries(closure []module_graph.Module) (module_graph.E
 // graphOf says which module graph the tree's builds run in, once: the root go.work's when go says that is the
 // workspace, else the root module's alone (`GOWORK=off`), or why no entry can stand for it: -modfile, -mod=mod or a
 // vendor mode (module_graph.RefusedFlags, and a tracked vendor/modules.txt), or a workspace that isn't the tree's root
-// go.work, which the graph doesn't read.
+// go.work, which the graph doesn't read: one outside the tree, which a runner's copy of the root go.work is, counts as the
+// tree's when go reads it as the same workspace (module_graph.SameWorkspace).
 func (keyer *Keyer) graphOf() (bool, string) {
 	keyer.graphOnce.Do(func() { keyer.graphWork, keyer.graphRefusal = keyer.readGraph() })
 	return keyer.graphWork, keyer.graphRefusal
@@ -137,10 +139,20 @@ func (keyer *Keyer) readGraph() (bool, string) {
 	switch {
 	case relativeError != nil:
 		return false, fmt.Sprintf("GOWORK names %s: %v", workspace, relativeError)
-	case !inside || relative != "go.work":
+	case inside && relative != "go.work":
 		return false, fmt.Sprintf("GOWORK names %s, which isn't the tree's root go.work", workspace)
+	case !inside && !module_graph.SameWorkspace(keyer.workEdit, workspace, filepath.Join(keyer.tree.Root(), "go.work")):
+		return false, fmt.Sprintf(
+			"GOWORK names %s, outside the tree, which doesn't say what the tree's root go.work says",
+			workspace,
+		)
 	}
 	return true, ""
+}
+
+// workEdit is go work edit -json at path, for module_graph's reading of a go.work.
+func (keyer *Keyer) workEdit(path string) ([]byte, error) {
+	return keyer.run(keyer.tree.Root(), "go", "work", "edit", "-json", path)
 }
 
 // selected is what go selects in the tree's module graph, asked once: go list -m -json all under the workspace the
