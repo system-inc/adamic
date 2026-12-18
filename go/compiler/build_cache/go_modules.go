@@ -3,14 +3,11 @@ package build_cache
 import (
 	"bytes"
 	"crypto/sha256"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
-	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -119,17 +116,7 @@ func listedSelection(root string, work bool, module string) (module_graph.Select
 	if outputError != nil {
 		return nil, fmt.Errorf("go list -m all, which says what go selects: %w\n%s", outputError, stderr.Bytes())
 	}
-	selection := module_graph.Selection{}
-	decoder := json.NewDecoder(bytes.NewReader(output))
-	for {
-		var each module_graph.Module
-		if decodeError := decoder.Decode(&each); errors.Is(decodeError, io.EOF) {
-			return selection, nil
-		} else if decodeError != nil {
-			return nil, fmt.Errorf("go list -m all: %w", decodeError)
-		}
-		selection[each.Path] = each
-	}
+	return module_graph.ReadSelection(output)
 }
 
 // goModuleKeying is how a go request's key holds the modules its build reaches (#xywf356): by their entries, the
@@ -141,8 +128,8 @@ func listedSelection(root string, work bool, module string) (module_graph.Select
 //   - -mod=mod, under which go may change the requirements it builds with, and any vendor mode, -mod=vendor or a
 //     vendor/modules.txt where go looks for one, which builds from the vendored copies (plan 3.9, 3.10);
 //   - a `GOWORK` naming a go.work of the tree other than its root's, which the graph doesn't read, or one outside the
-//     tree that doesn't say what the root's says, directive by directive (sameWorkspace): a runner's copy of the root
-//     go.work, naming the same modules by their absolute paths, does, and is valued as the tree's;
+//     tree that doesn't say what the root's says, directive by directive (module_graph.SameWorkspace): a runner's copy
+//     of the root go.work, naming the same modules by their absolute paths, does, and is valued as the tree's;
 //   - anything module_graph.Value refuses: a graph it can't read whole in the tree, main modules that aren't the
 //     tree's go.work's members (plan 3.7), a replacement the tree doesn't state, or a selection its go.mod files don't
 //     pin (plan 3.1);
@@ -154,23 +141,8 @@ func goModuleKeying(
 	closure []module_graph.Module,
 ) (*ModuleInputs, string) {
 	flags := append(strings.Fields(values["GOFLAGS"]), arguments...)
-	for index, flag := range flags {
-		mode := ""
-		switch {
-		case flag == "-modfile" || strings.HasPrefix(flag, "-modfile=") ||
-			flag == "--modfile" || strings.HasPrefix(flag, "--modfile="):
-			return nil, "-modfile builds with a go.mod the module graph doesn't hold"
-		case strings.HasPrefix(flag, "-mod="), strings.HasPrefix(flag, "--mod="):
-			_, mode, _ = strings.Cut(flag, "=")
-		case (flag == "-mod" || flag == "--mod") && index+1 < len(flags):
-			mode = flags[index+1]
-		}
-		switch mode {
-		case "mod":
-			return nil, "-mod=mod lets go change the requirements it builds with"
-		case "vendor":
-			return nil, "-mod=vendor builds from vendored copies"
-		}
+	if refusal := module_graph.RefusedFlags(flags); refusal != "" {
+		return nil, refusal
 	}
 	modules := ModuleInputs{Module: filepath.ToSlash(filepath.Clean(module)), Closure: closure}
 	vendored := filepath.Join(root, filepath.FromSlash(modules.Module), "vendor")
@@ -179,7 +151,8 @@ func goModuleKeying(
 	case inside(root, respelled(root, workspace)) &&
 		filepath.Clean(respelled(root, workspace)) != filepath.Join(root, "go.work"):
 		return nil, fmt.Sprintf("GOWORK names %s, which isn't the tree's root go.work", workspace)
-	case !inside(root, respelled(root, workspace)) && !sameWorkspace(workspace, filepath.Join(root, "go.work")):
+	case !inside(root, respelled(root, workspace)) &&
+		!module_graph.SameWorkspace(goWorkEdit, workspace, filepath.Join(root, "go.work")):
 		return nil, fmt.Sprintf(
 			"GOWORK names %s, outside the tree, which doesn't say what the tree's root go.work says",
 			workspace,
@@ -196,75 +169,9 @@ func goModuleKeying(
 	return &modules, ""
 }
 
-// workspaceSaid is what a go.work says as go work edit -json gives it: every directive a go.work holds.
-type workspaceSaid struct {
-	Go, Toolchain string
-	Godebug       []struct{ Key, Value string }
-	Use           []workspaceUse
-	Replace       []workspaceReplace
-}
-
-// workspaceUse is one use directive of a go.work, as go work edit -json gives it.
-type workspaceUse struct{ DiskPath, ModulePath string }
-
-// workspaceReplace is one replace directive of a go.work, as go work edit -json gives it.
-type workspaceReplace struct{ Old, New workspaceVersion }
-
-// workspaceVersion is one side of a go.work's replace directive: a module path and its version, or a directory alone.
-type workspaceVersion struct{ Path, Version string }
-
-// sameWorkspace says whether the go.work files at left and right say the same, as go reads each (saidWorkspace): every
-// directive, its go, toolchain and godebug lines, the modules it uses and its replacements, a use's directory and a
-// directory replacement's compared as the directories they resolve to. One go can't read, or that says something
-// workspaceSaid doesn't hold, says nothing the same.
-func sameWorkspace(left, right string) bool {
-	leftSaid, leftError := saidWorkspace(left)
-	rightSaid, rightError := saidWorkspace(right)
-	return leftError == nil && rightError == nil && reflect.DeepEqual(leftSaid, rightSaid)
-}
-
-// saidWorkspace is what the go.work at path says, as go work edit -json gives it, refusing a field workspaceSaid
-// doesn't hold, with each use's directory and each directory replacement's as the directory it resolves to, links
-// followed, and the uses and replacements sorted, since their order says nothing.
-func saidWorkspace(path string) (workspaceSaid, error) {
-	output, outputError := toolchain.Command("go", "work", "edit", "-json", path).Output()
-	if outputError != nil {
-		return workspaceSaid{}, outputError
-	}
-	decoder := json.NewDecoder(bytes.NewReader(output))
-	decoder.DisallowUnknownFields()
-	var said workspaceSaid
-	if decodeError := decoder.Decode(&said); decodeError != nil {
-		return workspaceSaid{}, decodeError
-	}
-	directory := func(name string) string {
-		absolute := name
-		if !filepath.IsAbs(absolute) {
-			absolute = filepath.Join(filepath.Dir(path), name)
-		}
-		if real := resolved(absolute); real != "" {
-			return real
-		}
-		return filepath.Clean(absolute)
-	}
-	for index := range said.Use {
-		said.Use[index].DiskPath = directory(said.Use[index].DiskPath)
-	}
-	for index := range said.Replace {
-		if said.Replace[index].New.Version == "" {
-			said.Replace[index].New.Path = directory(said.Replace[index].New.Path)
-		}
-	}
-	slices.SortFunc(said.Use, func(left, right workspaceUse) int {
-		return strings.Compare(left.DiskPath+"\x00"+left.ModulePath, right.DiskPath+"\x00"+right.ModulePath)
-	})
-	slices.SortFunc(said.Replace, func(left, right workspaceReplace) int {
-		return strings.Compare(
-			left.Old.Path+"\x00"+left.Old.Version+"\x00"+left.New.Path+"\x00"+left.New.Version,
-			right.Old.Path+"\x00"+right.Old.Version+"\x00"+right.New.Path+"\x00"+right.New.Version,
-		)
-	})
-	return said, nil
+// goWorkEdit is go work edit -json at path, as module_graph reads a go.work.
+func goWorkEdit(path string) ([]byte, error) {
+	return toolchain.Command("go", "work", "edit", "-json", path).Output()
 }
 
 // respelled is path under root's own spelling when it names a place under root resolved through a link (macOS's /var

@@ -222,12 +222,16 @@ func (keyer *Keyer) ownedFiles() (map[string][]string, error) {
 // ownedFiles gives them: its testdata, a fixture, a script, whatever its code reads at run time by a path it builds.
 // go list names a dependency's compiled and embedded files and none of these, so a unit that imports a package holds
 // them only here. A package outside the tree, or the standard library, has no files in the tree and adds none. The
-// result is each file once, in no order.
-func (keyer *Keyer) closureDirectoryFiles(held *packageClosure) ([]string, error) {
+// result is each file once, in no order. The module graph's own files among them (graphFiles) are left out when
+// withoutModuleFiles, which a key holding its modules by their entries says: the entries hold what those files say of
+// the modules the build reaches, and one a nested module's package sits beside would otherwise key its module whole. A
+// go.mod or go.sum that is no part of the graph, a fixture's at any depth, stays in the key.
+func (keyer *Keyer) closureDirectoryFiles(held *packageClosure, withoutModuleFiles bool) ([]string, error) {
 	owned, ownedError := keyer.ownedFiles()
 	if ownedError != nil {
 		return nil, ownedError
 	}
+	graph := keyer.graphFiles()
 	seen := map[string]bool{}
 	files := []string{}
 	for _, listed := range held.packages {
@@ -243,7 +247,11 @@ func (keyer *Keyer) closureDirectoryFiles(held *packageClosure) ([]string, error
 			continue
 		}
 		seen[directory] = true
-		files = append(files, owned[directory]...)
+		for _, file := range owned[directory] {
+			if !withoutModuleFiles || !moduleFiles[path.Base(file)] || !graph[file] {
+				files = append(files, file)
+			}
+		}
 	}
 	return files, nil
 }

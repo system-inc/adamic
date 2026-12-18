@@ -33,6 +33,10 @@ type unitJudge struct {
 	covered map[string]string
 	// scripts are the checkout's files the verdict read for a run of go, each named in the verdict's Read.
 	scripts map[string]bool
+	// outside are the imports of a module outside the checkout that a package judged beside the closure makes: a build
+	// of a package its key reads by a declared read, not by its closure, builds with that module, which the unit's
+	// closure may not reach.
+	outside []string
 }
 
 // judge is why a site keys the unit wide, or "" when the unit's key holds what it builds and runs.
@@ -255,6 +259,9 @@ func (judgment *unitJudge) importsCovered(files []string, what string) string {
 				return why
 			}
 			if directory == "" {
+				if first, _, _ := strings.Cut(imported, "/"); strings.Contains(first, ".") {
+					judgment.outside = append(judgment.outside, imported)
+				}
 				continue
 			}
 			if why := judgment.coveredPackage(directory, false); why != "" {
@@ -478,6 +485,45 @@ func (judgment *unitJudge) script(value build_sites.Value, working build_sites.V
 		if goInvocation.Match(content) {
 			return fmt.Sprintf("it runs the script %s, which runs go", candidate)
 		}
+	}
+	return ""
+}
+
+// unreadName says whether an exec's program is one the floor can't name: no constant, no constant tail, and neither a
+// built product nor the test binary itself. Its name could be go, so unknown keys whole; a program the floor does name
+// (git, clang, node) can't run go through its arguments, and a shell or an interpreter is read for the code it runs.
+func unreadName(program build_sites.Value) bool {
+	return !program.Known && !program.Tail && !program.Built && !program.Self
+}
+
+// runsGo is why a site's go command or build may build with modules the unit's key doesn't hold by its entries, or "":
+// every build the floor can't place or whose package imports a module outside the closure, every go command (why is
+// its judgment, "" for a covered one), a go command whose verb isn't one that builds the packages it names (go mod
+// verify, go list all, go env), since nothing says which modules those build with: the words after such a verb are
+// arguments, never targets to check, a script or an interpreter's code the floor reads running go, and a program whose
+// name the floor can't read, which could be go. A program the floor names that isn't go stays in the baseline's residue
+// whatever its arguments, as it is for the key's whole-tree widening: its arguments can't make it run go.
+func (judgment *unitJudge) runsGo(site build_sites.Site, why string) string {
+	switch site.Kind {
+	case "Owner":
+		return ""
+	case "Build", "Exports":
+		if why != "" {
+			return "it builds " + why
+		}
+	case "Exec":
+		switch {
+		case site.Go && why != "":
+			return "it runs go: " + why
+		case site.Go && !goBuilds[goVerb(site.Arguments)]:
+			return "it runs go " + goVerb(site.Arguments) + ", which builds with modules the floor can't name"
+		case !site.Go && strings.Contains(why, "runs go"):
+			return "it runs a program that runs go: " + why
+		case !site.Go && unreadName(site.Program):
+			return "it runs a program whose name the floor can't read, which could be go: " + valueText(site.Program)
+		}
+	default:
+		return "a site of a kind the floor doesn't know: " + site.Kind
 	}
 	return ""
 }

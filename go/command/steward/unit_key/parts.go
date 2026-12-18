@@ -5,9 +5,11 @@
 // as the line ran it and valued differently. A unit's key holds:
 //
 //   - the package, and which of its tests the unit runs;
-//   - its closure: every source file the test binary compiles, the files its tests embed, the files its build
-//     constraints leave out, and the go.mod, go.sum, go.work and go.work.sum files go builds them under, each valued
-//     by the git index entry of the file (its mode and blob id), or a hash of its bytes where the index holds none;
+//   - its closure: every source file the test binary compiles, the files its tests embed and the files its build
+//     constraints leave out, each valued by the git index entry of the file (its mode and blob id), or a hash of its
+//     bytes where the index holds none, and the Go modules the packages come from, those of the unit's closure and of
+//     each compiler's, by an entry for each valued from the go.mod, go.sum and go.work.sum lines that name it and the
+//     version go selects of it, or, where those can't stand for what go builds with, by the module files whole;
 //   - its reads: the files its tests read outside that closure, which are the package's own files, each file a reads
 //     line of executors.txt names for it, and the closure files of each compiler the compiler map declares for it,
 //     each valued the same way, and each submodule it reads at its commit;
@@ -31,7 +33,7 @@ import (
 
 // Scheme is the key's version, hashed in front of every key: a change to what a key holds is a new scheme, so no key
 // of the old shape matches a key of the new.
-const Scheme = "adamic-unit-v1"
+const Scheme = "adamic-unit-v2"
 
 // Select is which of the package's tests a unit runs. Both are empty when the unit runs the whole package.
 type Select struct {
@@ -47,7 +49,8 @@ type Parts struct {
 	Package string `json:"package"`
 	Select  Select `json:"select"`
 	Floor   Floor  `json:"floor"`
-	// Closure is the hash of the package's closure files, each by name and value (closureOf).
+	// Closure is the hash of the package's closure files, each by name and value (closureOf), with the hash of its
+	// modules (moduleKeyOf).
 	Closure string `json:"closure"`
 	// Reads is the hash of the package's reads, each by path and value (readsOf).
 	Reads string `json:"reads"`

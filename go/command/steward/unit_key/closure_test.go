@@ -1,6 +1,7 @@
 package unit_key
 
 import (
+	"fmt"
 	"maps"
 	"path/filepath"
 	"slices"
@@ -185,10 +186,18 @@ func openClosureTestKeyer(test *testing.T, repository gate_fixture.Repository, c
 		workspaceFile = filepath.Join(tree.Root(), "go.work")
 	}
 	return &Keyer{
-		tree:     tree,
-		listing:  closureTestListing(tree.Root(), cache, workspaceFile),
-		closures: map[string]*packageClosure{},
+		tree:       tree,
+		listing:    closureTestListing(tree.Root(), cache, workspaceFile),
+		run:        closureTestRunner,
+		closures:   map[string]*packageClosure{},
+		moduleKeys: map[string]moduleKeying{},
 	}
+}
+
+// closureTestRunner is the runner of a Keyer a test builds where it keys no modules: it answers no command, so a test
+// that reaches go through it fails naming the command.
+func closureTestRunner(directory string, name string, arguments ...string) ([]byte, error) {
+	return nil, fmt.Errorf("the closure test's runner holds no answer for %q", name+" "+strings.Join(arguments, " "))
 }
 
 // closureTestKeys is the closure key of each package of the fixture, read through a Keyer opened on the checkout as it
@@ -212,6 +221,64 @@ func closureTestKeys(
 	return keys
 }
 
+// closureTestModuleFiles are the module files whole of importPath's closure, each name to its absolute path.
+func closureTestModuleFiles(test *testing.T, keyer *Keyer, importPath string) map[string]string {
+	test.Helper()
+	held, closureError := keyer.closureOf(importPath)
+	if closureError != nil {
+		test.Fatal(closureError)
+	}
+	files, filesError := keyer.moduleFilesWhole(held.packages)
+	if filesError != nil {
+		test.Fatal(filesError)
+	}
+	return files
+}
+
+// closureTestModuleFileNames are the names of the module files whole of a's closure on the checkout as it stands,
+// sorted.
+func closureTestModuleFileNames(
+	test *testing.T,
+	repository gate_fixture.Repository,
+	cache string,
+	workspace bool,
+) []string {
+	test.Helper()
+	keyer := openClosureTestKeyer(test, repository, cache, workspace)
+	return slices.Sorted(maps.Keys(closureTestModuleFiles(test, keyer, closureTestA)))
+}
+
+// closureTestModuleKeys is the hash of the module files whole of each package of the fixture, over each file's name
+// and value as the whole-files way of the modules part holds them, read through a Keyer opened on the checkout as it
+// stands.
+func closureTestModuleKeys(
+	test *testing.T,
+	repository gate_fixture.Repository,
+	cache string,
+	workspace bool,
+) map[string]string {
+	test.Helper()
+	keyer := openClosureTestKeyer(test, repository, cache, workspace)
+	keys := map[string]string{}
+	for _, importPath := range closureTestPackages {
+		files := closureTestModuleFiles(test, keyer, importPath)
+		pairs := [][2]string{}
+		for _, name := range slices.Sorted(maps.Keys(files)) {
+			value, valueError := keyer.tree.Value(files[name])
+			if valueError != nil {
+				test.Fatal(valueError)
+			}
+			pairs = append(pairs, [2]string{name, value})
+		}
+		hash, hashError := pairsHash(pairs)
+		if hashError != nil {
+			test.Fatal(hashError)
+		}
+		keys[importPath] = hash
+	}
+	return keys
+}
+
 // closureTestNames are the names of the files in importPath's closure, sorted.
 func closureTestNames(test *testing.T, keyer *Keyer, importPath string) []string {
 	test.Helper()
@@ -227,15 +294,14 @@ func TestAClosureNamesEveryFileTheTestBinaryCompiles(test *testing.T) {
 	repository := newClosureTestRepository(test, nil)
 	keyer := openClosureTestKeyer(test, repository, newClosureTestCache(test), false)
 	// a's closure holds its own test file (through its test variant), its ignored files test and other, its embedded
-	// file, b's and c's source files and the outside module's, and no test file of b. Nothing of fmt is in it, and the
-	// go.sum files and the go.work files aren't named because the tree tracks none.
+	// file, b's and c's source files and the outside module's, and no test file of b. Nothing of fmt is in it, and no
+	// go.mod, go.sum or go.work file: the modules are held by the modules part of the key, not by the closure.
 	scenarios := []struct {
 		importPath string
 		want       []string
 	}{
 		{closureTestA, []string{
 			"example.org/dep/dep.go",
-			"example.org/dep/go.mod",
 			"example.test/m/a/a.go",
 			"example.test/m/a/a_ignored.go",
 			"example.test/m/a/a_ignored_test.go",
@@ -244,26 +310,20 @@ func TestAClosureNamesEveryFileTheTestBinaryCompiles(test *testing.T) {
 			"example.test/m/a/ignored.s",
 			"example.test/m/b/b.go",
 			"example.test/m/c/c.go",
-			"example.test/m/go.mod",
 		}},
 		{closureTestB, []string{
 			"example.org/dep/dep.go",
-			"example.org/dep/go.mod",
 			"example.test/m/b/b.go",
 			"example.test/m/b/b_ignored_test.go",
 			"example.test/m/b/b_test.go",
 			"example.test/m/c/c.go",
-			"example.test/m/go.mod",
 		}},
 		{closureTestC, []string{
 			"example.org/dep/dep.go",
-			"example.org/dep/go.mod",
 			"example.test/m/c/c.go",
-			"example.test/m/go.mod",
 		}},
 		{closureTestD, []string{
 			"example.test/m/d/d.go",
-			"example.test/m/go.mod",
 		}},
 	}
 	for _, scenario := range scenarios {
@@ -274,6 +334,8 @@ func TestAClosureNamesEveryFileTheTestBinaryCompiles(test *testing.T) {
 	}
 }
 
+// The module files are no part of a closure: an edit to a go.mod or a go.sum moves no closure key, since the modules
+// part of a key holds them.
 func TestAClosureKeyMovesOnlyWithTheFilesItHolds(test *testing.T) {
 	test.Parallel()
 	scenarios := []struct {
@@ -293,7 +355,8 @@ func TestAClosureKeyMovesOnlyWithTheFilesItHolds(test *testing.T) {
 		{"a source file of a dependency's dependency", "c/c.go", []string{closureTestA, closureTestB, closureTestC}},
 		{"a source file of a package nothing imports", "d/d.go", []string{closureTestD}},
 		{"a file no package lists", "notes.txt", nil},
-		{"the module's go.mod", "go.mod", closureTestPackages},
+		{"the module's go.mod, which the modules part holds", "go.mod", nil},
+		{"the module's go.sum, which the modules part holds", "go.sum", nil},
 	}
 	for _, scenario := range scenarios {
 		test.Run(scenario.name, func(subtest *testing.T) {
@@ -368,7 +431,13 @@ func TestAClosureKeyIsTheSameOnEveryCall(test *testing.T) {
 	// Each keyer reads its closures afresh from the same tree, so the key can't hold the order a map yielded its files
 	// in.
 	for range 25 {
-		fresh := &Keyer{tree: keyer.tree, listing: keyer.listing, closures: map[string]*packageClosure{}}
+		fresh := &Keyer{
+			tree:       keyer.tree,
+			listing:    keyer.listing,
+			run:        closureTestRunner,
+			closures:   map[string]*packageClosure{},
+			moduleKeys: map[string]moduleKeying{},
+		}
 		held, closureError := fresh.closureOf(closureTestA)
 		if closureError != nil {
 			test.Fatal(closureError)
@@ -379,32 +448,53 @@ func TestAClosureKeyIsTheSameOnEveryCall(test *testing.T) {
 	}
 }
 
+// A file outside the root is held by its bytes: a source file of a module in go's cache moves the closure key of each
+// package that reaches it. That module's go.mod is held by the modules part, so an edit to it moves the module files'
+// hash of each such package and no closure key.
 func TestAClosureHoldsAFileOutsideTheRootByItsBytes(test *testing.T) {
 	test.Parallel()
 	repository := newClosureTestRepository(test, nil)
 	cache := newClosureTestCache(test)
 	before := closureTestKeys(test, repository, cache, false)
+	beforeModules := closureTestModuleKeys(test, repository, cache, false)
 	writeTreeTestFile(test, cache, "dep/dep.go", "package dep\n// edited\n")
 	afterSource := closureTestKeys(test, repository, cache, false)
+	afterSourceModules := closureTestModuleKeys(test, repository, cache, false)
 	writeTreeTestFile(test, cache, "dep/go.mod", "module example.org/dep\n// edited\n")
 	afterModule := closureTestKeys(test, repository, cache, false)
+	afterModuleModules := closureTestModuleKeys(test, repository, cache, false)
 	scenarios := []struct {
-		name  string
-		after map[string]string
-		last  map[string]string
+		name              string
+		after             map[string]string
+		last              map[string]string
+		afterModules      map[string]string
+		lastModules       map[string]string
+		closureMoves      bool
+		moduleFilesMoving bool
 	}{
-		{"a source file of the outside module", afterSource, before},
-		{"the outside module's go.mod", afterModule, afterSource},
+		{"a source file of the outside module", afterSource, before, afterSourceModules, beforeModules, true, false},
+		{"the outside module's go.mod", afterModule, afterSource, afterModuleModules, afterSourceModules, false, true},
 	}
 	for _, scenario := range scenarios {
 		for _, importPath := range closureTestPackages {
+			reaches := importPath != closureTestD
 			moved := scenario.last[importPath] != scenario.after[importPath]
-			if want := importPath != closureTestD; moved != want {
+			if want := scenario.closureMoves && reaches; moved != want {
 				test.Errorf(
-					"after an edit to %s the key of %s moved is %v, want %v",
+					"after an edit to %s the closure key of %s moved is %v, want %v",
 					scenario.name,
 					importPath,
 					moved,
+					want,
+				)
+			}
+			movedModules := scenario.lastModules[importPath] != scenario.afterModules[importPath]
+			if want := scenario.moduleFilesMoving && reaches; movedModules != want {
+				test.Errorf(
+					"after an edit to %s the module files' hash of %s moved is %v, want %v",
+					scenario.name,
+					importPath,
+					movedModules,
 					want,
 				)
 			}
@@ -412,51 +502,51 @@ func TestAClosureHoldsAFileOutsideTheRootByItsBytes(test *testing.T) {
 	}
 }
 
-func TestAClosureNamesTheModulesGoSumWhenTracked(test *testing.T) {
+// The module files whole name a module's go.sum when the tree tracks it and never when it doesn't, and the closure key
+// holds none of them.
+func TestTheModuleFilesWholeNameTheModulesGoSumWhenTracked(test *testing.T) {
 	test.Parallel()
 	const goSum = "example.test/m/go.sum"
 	cache := newClosureTestCache(test)
 
 	tracked := newClosureTestRepository(test, map[string]string{"go.sum": "a sum\n"})
-	if names := closureTestNames(
-		test,
-		openClosureTestKeyer(test, tracked, cache, false),
-		closureTestA,
-	); !slices.Contains(names, goSum) {
-		test.Errorf("with a tracked go.sum the closure names %q, want it to name %s", names, goSum)
+	if names := closureTestModuleFileNames(test, tracked, cache, false); !slices.Contains(names, goSum) {
+		test.Errorf("with a tracked go.sum the module files whole are %q, want them to name %s", names, goSum)
 	}
-	before := closureTestKeys(test, tracked, cache, false)
+	before := closureTestModuleKeys(test, tracked, cache, false)
+	beforeClosures := closureTestKeys(test, tracked, cache, false)
 	tracked.Commit(map[string]string{"go.sum": "another sum\n"})
-	after := closureTestKeys(test, tracked, cache, false)
+	after := closureTestModuleKeys(test, tracked, cache, false)
+	afterClosures := closureTestKeys(test, tracked, cache, false)
 	for _, importPath := range closureTestPackages {
 		if before[importPath] == after[importPath] {
-			test.Errorf("an edit to the tracked go.sum left the key of %s at %s", importPath, before[importPath])
+			test.Errorf("an edit to the tracked go.sum left the module files' hash of %s the same", importPath)
+		}
+		if beforeClosures[importPath] != afterClosures[importPath] {
+			test.Errorf("an edit to the tracked go.sum moved the closure key of %s, which holds no go.sum", importPath)
 		}
 	}
 
 	// A go.sum on disk the tree doesn't track is one go wrote on this box, which no key holds: not by name and not by
-	// what it holds, and the key is the one of a tree with no go.sum at all.
+	// what it holds, and the hash is the one of a tree with no go.sum at all.
 	untracked := newClosureTestRepository(test, nil)
-	bare := closureTestKeys(test, untracked, cache, false)
+	bare := closureTestModuleKeys(test, untracked, cache, false)
 	writeTreeTestFile(test, untracked.Root, "go.sum", "a sum go wrote here\n")
-	if names := closureTestNames(
-		test,
-		openClosureTestKeyer(test, untracked, cache, false),
-		closureTestA,
-	); slices.Contains(names, goSum) {
-		test.Errorf("with an untracked go.sum the closure names %q, want it to leave out %s", names, goSum)
+	if names := closureTestModuleFileNames(test, untracked, cache, false); slices.Contains(names, goSum) {
+		test.Errorf("with an untracked go.sum the module files whole are %q, want them to leave out %s", names, goSum)
 	}
 	writeTreeTestFile(test, untracked.Root, "go.sum", "a sum go wrote there\n")
-	for importPath, key := range closureTestKeys(test, untracked, cache, false) {
+	for importPath, key := range closureTestModuleKeys(test, untracked, cache, false) {
 		if key != bare[importPath] {
-			test.Errorf("an untracked go.sum moved the key of %s from %s to %s", importPath, bare[importPath], key)
+			test.Errorf("an untracked go.sum moved the module files' hash of %s from the bare tree's", importPath)
 		}
 	}
 }
 
 // A module go names by a file that isn't a go.mod (a module with none, whose go.mod is a stand-in go wrote) has no
-// go.sum beside it that go reads, so none is named even when the tree tracks a file by that name there.
-func TestAClosureNamesNoGoSumBesideAModFileThatIsNotGoMod(test *testing.T) {
+// go.sum beside it that go reads, so none is named among the module files whole even when the tree tracks a file by
+// that name there. The package's source file is in the closure and the module's file is not.
+func TestTheModuleFilesWholeNameNoGoSumBesideAModFileThatIsNotGoMod(test *testing.T) {
 	test.Parallel()
 	repository := newClosureTestRepository(test, map[string]string{
 		"sub/s.go":   "package sub\n",
@@ -473,35 +563,46 @@ func TestAClosureNamesNoGoSumBesideAModFileThatIsNotGoMod(test *testing.T) {
 	}
 	testMain := keyer.listing.byName[closureTestA+".test"]
 	testMain.Deps = append(slices.Clone(testMain.Deps), "example.org/sub")
-	names := closureTestNames(test, keyer, closureTestA)
-	for _, want := range []string{"example.org/sub/go.mod", "example.org/sub/s.go"} {
-		if !slices.Contains(names, want) {
-			test.Errorf("the closure names %q, want it to name %s", names, want)
-		}
+	names := slices.Sorted(maps.Keys(closureTestModuleFiles(test, keyer, closureTestA)))
+	if !slices.Contains(names, "example.org/sub/go.mod") {
+		test.Errorf("the module files whole are %q, want them to name example.org/sub/go.mod", names)
 	}
 	if slices.Contains(names, "example.org/sub/go.sum") {
-		test.Errorf("the closure names %q, want no go.sum beside a module file that isn't go.mod", names)
+		test.Errorf("the module files whole are %q, want no go.sum beside a module file that isn't go.mod", names)
+	}
+	if closureNames := closureTestNames(test, keyer, closureTestA); !slices.Contains(
+		closureNames,
+		"example.org/sub/s.go",
+	) || slices.Contains(closureNames, "example.org/sub/go.mod") {
+		test.Errorf("the closure names %q, want it to name example.org/sub/s.go and no module file", closureNames)
 	}
 }
 
-func TestAClosureNamesTheWorkspacesFilesWhenTracked(test *testing.T) {
+// The workspace's go.work and its go.work.sum are named among the module files whole when go names a workspace, the
+// sum only when the tree tracks it, and the closure key holds neither.
+func TestTheModuleFilesWholeNameTheWorkspacesFilesWhenTracked(test *testing.T) {
 	test.Parallel()
 	cache := newClosureTestCache(test)
 
 	both := newClosureTestRepository(test, map[string]string{"go.work": "go 1.27\n", "go.work.sum": "a work sum\n"})
-	names := closureTestNames(test, openClosureTestKeyer(test, both, cache, true), closureTestA)
+	names := closureTestModuleFileNames(test, both, cache, true)
 	for _, want := range []string{"go.work", "go.work.sum"} {
 		if !slices.Contains(names, want) {
-			test.Errorf("with a workspace the closure names %q, want it to name %s", names, want)
+			test.Errorf("with a workspace the module files whole are %q, want them to name %s", names, want)
 		}
 	}
 	for _, edited := range []string{"go.work", "go.work.sum"} {
-		before := closureTestKeys(test, both, cache, true)
+		before := closureTestModuleKeys(test, both, cache, true)
+		beforeClosures := closureTestKeys(test, both, cache, true)
 		both.Commit(map[string]string{edited: "edited\n"})
-		after := closureTestKeys(test, both, cache, true)
+		after := closureTestModuleKeys(test, both, cache, true)
+		afterClosures := closureTestKeys(test, both, cache, true)
 		for _, importPath := range closureTestPackages {
 			if before[importPath] == after[importPath] {
-				test.Errorf("an edit to %s left the key of %s at %s", edited, importPath, before[importPath])
+				test.Errorf("an edit to %s left the module files' hash of %s the same", edited, importPath)
+			}
+			if beforeClosures[importPath] != afterClosures[importPath] {
+				test.Errorf("an edit to %s moved the closure key of %s, which holds no module file", edited, importPath)
 			}
 		}
 	}
@@ -509,15 +610,15 @@ func TestAClosureNamesTheWorkspacesFilesWhenTracked(test *testing.T) {
 	// A go.work.sum on disk the tree doesn't track is not named, as a go.sum isn't.
 	only := newClosureTestRepository(test, map[string]string{"go.work": "go 1.27\n"})
 	writeTreeTestFile(test, only.Root, "go.work.sum", "a work sum go wrote here\n")
-	names = closureTestNames(test, openClosureTestKeyer(test, only, cache, true), closureTestA)
+	names = closureTestModuleFileNames(test, only, cache, true)
 	if !slices.Contains(names, "go.work") || slices.Contains(names, "go.work.sum") {
-		test.Errorf("with an untracked go.work.sum the closure names %q, want go.work and no go.work.sum", names)
+		test.Errorf("with an untracked go.work.sum the module files are %q, want go.work and no go.work.sum", names)
 	}
 
 	// Go names no workspace, so a go.work the tree tracks is not one the build runs under.
-	names = closureTestNames(test, openClosureTestKeyer(test, both, cache, false), closureTestA)
+	names = closureTestModuleFileNames(test, both, cache, false)
 	if slices.Contains(names, "go.work") || slices.Contains(names, "go.work.sum") {
-		test.Errorf("with no workspace the closure names %q, want no workspace file", names)
+		test.Errorf("with no workspace the module files whole are %q, want no workspace file", names)
 	}
 }
 
@@ -609,7 +710,7 @@ func TestACheckoutFilesAreTheClosureFilesInsideTheRootSortedEachOnce(test *testi
 	if filesError != nil {
 		test.Fatal(filesError)
 	}
-	// The outside module's two files and fmt's are in the closure and not in the checkout.
+	// The outside module's file and fmt's are in the closure and not in the checkout.
 	want := []string{
 		"a/a.go",
 		"a/a_ignored.go",
@@ -619,7 +720,6 @@ func TestACheckoutFilesAreTheClosureFilesInsideTheRootSortedEachOnce(test *testi
 		"a/ignored.s",
 		"b/b.go",
 		"c/c.go",
-		"go.mod",
 	}
 	if !slices.Equal(got, want) {
 		test.Errorf("checkout files %q, want %q", got, want)

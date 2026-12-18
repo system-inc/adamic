@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/go/compiler/build_cache/go_plan"
+	"github.com/system-inc/adamic/go/compiler/build_cache/module_graph"
 	"github.com/system-inc/adamic/go/compiler/toolchain"
 )
 
@@ -430,11 +431,11 @@ func goWorkspace(path string) string {
 	if path == "" || path == "off" {
 		return "GOWORK=off"
 	}
-	output, outputError := toolchain.Command("go", "work", "edit", "-json", path).Output()
+	output, outputError := goWorkEdit(path)
 	if outputError != nil {
 		return "GOWORK unreadable: " + outputError.Error()
 	}
-	var workspace workspaceSaid
+	var workspace module_graph.WorkspaceSaid
 	if decodeError := json.Unmarshal(output, &workspace); decodeError != nil {
 		return "GOWORK unreadable: " + decodeError.Error()
 	}

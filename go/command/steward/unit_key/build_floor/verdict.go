@@ -22,4 +22,10 @@ type Verdict struct {
 	Shadowed []Site        `json:"shadowed"`
 	Flags    []FlagReading `json:"flags"`
 	Read     []string      `json:"read"`
+	// RunsGo are the sites where the unit's tests build or run go at run time with modules its key's entries may not
+	// hold: a go command the floor can't place or that names no package, a build of a package the key doesn't hold, a
+	// build whose package imports a module outside the checkout that the unit's closure may not reach. Every one of
+	// them, wide, shadowed or covered, says so; a caller that keys the unit's modules by entries holds them whole for
+	// a unit that has one.
+	RunsGo []Site `json:"runsGo"`
 }

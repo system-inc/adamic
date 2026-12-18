@@ -16,11 +16,10 @@ type packageClosure struct {
 }
 
 // closureOf is importPath's closure, read once. It is a hash over the sorted (name, value) of every source file of the
-// packages its test binary links, its test files and the files they embed included, and of the module files the go
-// command builds them under: each module's go.mod and go.sum, and the workspace's go.work and go.work.sum. A source
-// file is named by its package's import path and its name there, a module file by its module path, the workspace's by
-// "go.work". A go.sum and the go.work.sum are named only when the tree tracks them, so one go wrote on a box never keys
-// a unit by the box that ran it. The standard library is left out: the Go version in the tools covers it.
+// packages its test binary links, its test files and the files they embed included. A source file is named by its
+// package's import path and its name there. The standard library is left out: the Go version in the tools covers it.
+// The modules those packages come from are no part of it: moduleKeyOf holds them, by their entries or, where those
+// can't stand for what go builds with, by the module files whole.
 func (keyer *Keyer) closureOf(importPath string) (*packageClosure, error) {
 	keyer.mutex.Lock()
 	held, asked := keyer.closures[importPath]
@@ -40,22 +39,9 @@ func (keyer *Keyer) closureOf(importPath string) (*packageClosure, error) {
 		for name, file := range listed.files() {
 			files[name] = file
 		}
-		module, moduleError := keyer.moduleFilesOf(listed)
-		if moduleError != nil {
-			return nil, moduleError
-		}
-		maps.Copy(files, module)
 	}
 	if len(files) == 0 {
 		return nil, fmt.Errorf("go list found no files for %s", importPath)
-	}
-	if keyer.listing.workspace != "" {
-		files["go.work"] = keyer.listing.workspace
-		sum, sumError := keyer.sumFile("go.work.sum", keyer.listing.workspace+".sum")
-		if sumError != nil {
-			return nil, sumError
-		}
-		maps.Copy(files, sum)
 	}
 	names := make([]string, 0, len(files))
 	for name := range files {
