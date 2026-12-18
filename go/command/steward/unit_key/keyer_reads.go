@@ -453,6 +453,59 @@ func (keyer *Keyer) readSet(
 	return slices.Sorted(maps.Keys(read)), names, nil
 }
 
+// readSetWithCompilers is readSet with what each declared compiler adds to a unit's reads beyond the source files of its
+// closure: the compiler's own declared reads, a package's reads lines being what its code reads at run time, and the
+// files beside each package of its closure (closureDirectoryFiles). A unit that builds or runs a compiler reads what the
+// compiler reads, so a change to a compiler's reads line, its testdata or a fixture beside a package it links moves the
+// units that declare it. withoutModuleFiles is closureDirectoryFiles', said once for the unit's closure and each
+// compiler's. A name a compiler holds by name alone that the unit reads by content stays content.
+func (keyer *Keyer) readSetWithCompilers(
+	directory string,
+	compilerFiles []string,
+	closureFiles []string,
+	compilerClosures map[string]*packageClosure,
+	withoutModuleFiles bool,
+) ([]string, []string, error) {
+	reads := slices.Clone(compilerFiles)
+	var compilerNames []string
+	for _, compiler := range slices.Sorted(maps.Keys(compilerClosures)) {
+		compilerDirectory, directoryError := keyer.directoryOf(compiler)
+		if directoryError != nil {
+			return nil, nil, fmt.Errorf("its compiler %s: %w", compiler, directoryError)
+		}
+		declared, names, declaredError := keyer.declaredReads(compilerDirectory)
+		if declaredError != nil {
+			return nil, nil, fmt.Errorf("its compiler %s: %w", compiler, declaredError)
+		}
+		beside, besideError := keyer.closureDirectoryFiles(compilerClosures[compiler], withoutModuleFiles)
+		if besideError != nil {
+			return nil, nil, fmt.Errorf("its compiler %s: %w", compiler, besideError)
+		}
+		reads = append(reads, declared...)
+		reads = append(reads, beside...)
+		compilerNames = append(compilerNames, names...)
+	}
+	files, names, readSetError := keyer.readSet(directory, reads, closureFiles)
+	if readSetError != nil {
+		return nil, nil, readSetError
+	}
+	held := map[string]bool{}
+	for _, file := range files {
+		held[file] = true
+	}
+	for _, name := range names {
+		held[name] = true
+	}
+	for _, name := range compilerNames {
+		if !held[name] {
+			held[name] = true
+			names = append(names, name)
+		}
+	}
+	slices.Sort(names)
+	return files, names, nil
+}
+
 // readsOf is the hash of a package directory's reads (readSet), as readsHash makes it.
 func (keyer *Keyer) readsOf(directory string, compilerFiles []string, closureFiles []string) (string, error) {
 	files, names, readSetError := keyer.readSet(directory, compilerFiles, closureFiles)
