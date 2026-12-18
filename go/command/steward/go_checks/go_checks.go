@@ -48,11 +48,12 @@ func treeInputs() gate.Inputs {
 var positioned = regexp.MustCompile(`^(?:vet: )?(\S+\.go:\d+:\d+): (.+)$`)
 
 // unfetched is what go says at an import's place when it couldn't have the module that provides it: words that start
-// `<module>@<version>: `, such as `example.invalid/missing@v1.0.0: module lookup disabled by GOPROXY=off`, or that
-// name the module cache's download directory, as go says on a box whose module cache is read-only before it looks
-// the module up (`mkdir <cache>/cache/download/example.invalid: read-only file system`, J-w3pn5w0). Either is the
-// machine's module cache or its network, never a place the change wrote.
-var unfetched = regexp.MustCompile(`^[^\s:@]+@v[^\s:]+: |/cache/download/`)
+// `<module>@<version>: `, such as `example.invalid/missing@v1.0.0: module lookup disabled by GOPROXY=off`; that name
+// the module cache's download directory, as go says on a box whose module cache is read-only before it looks the
+// module up (`mkdir <cache>/cache/download/example.invalid: read-only file system`, J-w3pn5w0); or that say the lookup
+// was turned off with no module named, as go says at the import on a box whose cache it can write (J-dramezj). Each is
+// the machine's module cache or its network, never a place the change wrote.
+var unfetched = regexp.MustCompile(`^[^\s:@]+@v[^\s:]+: |/cache/download/|^module lookup disabled by GOPROXY=`)
 
 // runGo is stepName's work: `go <arguments>` over treePackages from the root, with the gate's variables over the run's
 // own, ended as the step ends. A go that exits 0 passes. A go that failed naming places in the tree's Go files is a

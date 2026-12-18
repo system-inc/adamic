@@ -439,24 +439,50 @@ func TestAdaptationJudgesWithTheChangesOwnStockJsTool(test *testing.T) {
 	})
 }
 
-// A candidate that holds no stock JavaScript tool can't judge a type-only adapter's JavaScript, even when the base
-// holds one, so the run ends NotNow, saying why, and runs no tool. Mutant: the base's tree read for the tool, and the
-// step asks for python3.
-func TestAdaptationIsNotNowWhenTheChangeHoldsNoStockJsTool(test *testing.T) {
+// A candidate that holds no stock JavaScript tool can't judge a type-only adapter's JavaScript. When its base held the
+// tool, the change deleted what the step judges by, so the run is refused, exit 2, naming the deletion
+// (gate.RefuseDeletedPolicy); when neither held it, the run ends NotNow, exit 75, saying why. Neither runs a tool, and
+// neither is green. Mutants: the base's tree read for the tool, and the step asks for python3; the deletion's refusal
+// taken out, and the deleting change is held NotNow.
+func TestAdaptationJudgesNothingWhenTheChangeHoldsNoStockJsTool(test *testing.T) {
 	test.Parallel()
-	made := gate_fixture.NewRepository(test)
-	base := made.Commit(fixtureTree())
-	candidate := made.Commit(map[string]string{
-		typedAdapter + "/adapt.cjs": "module.exports = { edits: ['types.ts', 'early.ts'] };\n",
-		typedAdapter + "/LEDGER.md": "- **Type-only narrowing:** types.ts and early.ts read their nodes.\n",
-	}, "go/command/adamic_stock_js/main.go")
-	run := verifyAdaptation(test, made, base, candidate, noTools(test))
-	if got := endedOf(run, AdaptationName); run.ExitCode != 75 || got != AdaptationName+" Skipped" {
-		test.Fatalf("verify exited %d and the step ended %q, want 75 and Skipped\n%s", run.ExitCode, got, run.Said())
-	}
-	want := "holds no go/command/adamic_stock_js, and the type-only adapters' JavaScript is judged by that tool"
-	if !strings.Contains(run.StandardError, want) {
-		test.Errorf("the run doesn't say %q\n%s", want, run.Said())
+	for _, example := range []struct {
+		name     string
+		baseHeld bool
+		exitCode int
+		says     string
+	}{
+		{name: "deleted", baseHeld: true, exitCode: 2, says: "the change deletes go/command/adamic_stock_js"},
+		{
+			name:     "never held",
+			exitCode: 75,
+			says: "holds no go/command/adamic_stock_js, and the type-only adapters' JavaScript is judged by " +
+				"that tool",
+		},
+	} {
+		made := gate_fixture.NewRepository(test)
+		tree := fixtureTree()
+		if !example.baseHeld {
+			delete(tree, "go/command/adamic_stock_js/main.go")
+		}
+		base := made.Commit(tree)
+		var removed []string
+		if example.baseHeld {
+			removed = append(removed, "go/command/adamic_stock_js/main.go")
+		}
+		candidate := made.Commit(map[string]string{
+			typedAdapter + "/adapt.cjs": "module.exports = { edits: ['types.ts', 'early.ts'] };\n",
+			typedAdapter + "/LEDGER.md": "- **Type-only narrowing:** types.ts and early.ts read their nodes.\n",
+		}, removed...)
+		run := verifyAdaptation(test, made, base, candidate, noTools(test))
+		if got := endedOf(run, AdaptationName); run.ExitCode != example.exitCode ||
+			got != AdaptationName+" Skipped" {
+			test.Errorf("%s: verify exited %d and the step ended %q, want %d and Skipped\n%s", example.name,
+				run.ExitCode, got, example.exitCode, run.Said())
+		}
+		if !strings.Contains(run.StandardError, example.says) {
+			test.Errorf("%s: the run doesn't say %q\n%s", example.name, example.says, run.Said())
+		}
 	}
 }
 

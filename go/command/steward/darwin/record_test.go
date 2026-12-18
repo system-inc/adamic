@@ -348,18 +348,19 @@ func TestDarwinFailsWhenTheRecordAtItsDarwinPathsSaysItsTestsFailed(test *testin
 	})
 }
 
-// A record at the change's darwinPaths run with another Xcode than the base declares vouches for that Mac, not the
-// one declared, so the run is NotNow, exit 75, and the change's own ToolsPath, rewritten to match the record, changes
-// nothing, since the Mac's tools are the base's to declare. Mutants: the tools read at the candidate, and the record
-// passes; the tools left unchecked, and the record passes.
+// A record at the change's darwinPaths run with another Xcode than the change declares vouches for that Mac, not the
+// one declared, so the run is NotNow, exit 75, though the base declared that very Xcode: the Mac's tools are the
+// change's to declare, and a change that re-tools the Mac is held by the review of darwin-legs/tools.json, a guarded
+// path on Loom's integrate road. Mutants: the tools read at the base, and the record passes; the tools left
+// unchecked, and the record passes.
 func TestDarwinIsNotNowForARecordRunOnAnotherXcode(test *testing.T) {
 	test.Parallel()
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
-		made, base := recordsBase(test, nil)
-		candidateTools := strings.Replace(standinTools, "Xcode 27.2 (27B52)", "Xcode 28.0 (28A10)", 1)
+		baseTools := strings.Replace(standinTools, "Xcode 27.2 (27B52)", "Xcode 28.0 (28A10)", 1)
+		made, base := recordsBase(test, map[string]string{ToolsPath: baseTools})
 		candidate := made.Commit(map[string]string{
 			"go/internal/apple/apple.go": appleEdit["go/internal/apple/apple.go"],
-			ToolsPath:                    candidateTools,
+			ToolsPath:                    standinTools,
 		})
 		records := test.TempDir()
 		digest := digestOf(test, verifyDarwin(made, base, candidate, tools, records))
@@ -370,7 +371,7 @@ func TestDarwinIsNotNowForARecordRunOnAnotherXcode(test *testing.T) {
 		if run.ExitCode != 75 || len(run.Findings) != 0 || len(run.Failures) != 0 {
 			test.Fatalf("verify exited %d with findings or failures, want 75 and none\n%s", run.ExitCode, run.Said())
 		}
-		words := `tools.xcode is "Xcode 28.0 (28A10)", the base's ` + ToolsPath + ` declares "Xcode 27.2 (27B52)"`
+		words := `tools.xcode is "Xcode 28.0 (28A10)", the change's ` + ToolsPath + ` declares "Xcode 27.2 (27B52)"`
 		if !strings.Contains(run.StandardError, words) {
 			test.Errorf("the hold doesn't say %q\n%s", words, run.Said())
 		}

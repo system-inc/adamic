@@ -179,11 +179,12 @@ func recordRefusal(
 		text, isText := textOf(value)
 		switch {
 		case !isDeclared:
-			return "tools." + key + " is " + said(value) + ", which the base's " + ToolsPath + " doesn't declare", true
+			return "tools." + key + " is " + said(value) + ", which the change's " + ToolsPath + " doesn't declare",
+				true
 		case !has:
-			return "tools." + key + " is missing, the base's " + ToolsPath + " declares " + quoted(want), true
+			return "tools." + key + " is missing, the change's " + ToolsPath + " declares " + quoted(want), true
 		case !isText || text != want:
-			return "tools." + key + " is " + said(value) + ", the base's " + ToolsPath + " declares " + quoted(want),
+			return "tools." + key + " is " + said(value) + ", the change's " + ToolsPath + " declares " + quoted(want),
 				true
 		}
 	}
