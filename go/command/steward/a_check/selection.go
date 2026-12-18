@@ -16,13 +16,13 @@ import (
 // programSuffix ends the path of every Adamic program.
 const programSuffix = ".a"
 
-// selection is what the change asks of the ACheck step, read from its paths, the base's exemptions and each side's
+// selection is what the change asks of the ACheck step, read from its paths, the change's exemptions and each side's
 // packages, as run.py's cover sorts the changed .a files for its a-check phase.
 type selection struct {
 	// programs are the .a files the candidate holds that the change adds or edits outside every package, none exempt,
 	// sorted by path, each with its first line's promise.
 	programs []program
-	// notes are the Findings that judge nothing: a program exempt by the base's exemptions, one the candidate records
+	// notes are the Findings that judge nothing: a program exempt by the change's exemptions, one the candidate records
 	// as no file, and one the change deleted.
 	notes []report.Finding
 	// candidate is the candidate's tree, read when the change holds a .a, for the imports of a program adamic stops for
@@ -31,9 +31,9 @@ type selection struct {
 }
 
 // ACheckAsked says the change gives the ACheck step work, read as the step reads it (askedWork): a .a program the
-// candidate holds that the change adds or edits outside every package, which the base's exemptions don't name. The
-// step ends Skipped when it doesn't, and the units listing leaves the step out. A base executors.txt that doesn't
-// parse, or a history that can't be read, is the refusal askedWork answers, as it is for the step.
+// candidate holds that the change adds or edits outside every package, which the change's exemptions don't name. The
+// step ends Skipped when it doesn't, and the units listing leaves the step out. An executors.txt that doesn't
+// parse, or a history that can't be read, is the error askedWork answers, as it is for the step.
 func ACheckAsked(change gate.Change, changes []gate.ChangedPath) (bool, error) {
 	selected, selectError := askedWork(change, changes)
 	if selectError != nil {
@@ -42,10 +42,10 @@ func ACheckAsked(change gate.Change, changes []gate.ChangedPath) (bool, error) {
 	return selected.asked(), nil
 }
 
-// askedWork is what the change asks of the step, read the same way for the step and for ACheckAsked: the base's
-// exemptions, none when the base holds no executors.txt, and selectPrograms over the change's paths. Its errors are
-// refusals: a base executors.txt that doesn't parse (executors.Parse), as gate.ReadPolicy answers it, or a history that
-// can't be read.
+// askedWork is what the change asks of the step, read the same way for the step and for ACheckAsked: the change's
+// exemptions, none when it holds no executors.txt, and selectPrograms over the change's paths. Its errors are
+// gate.ReadPolicy's: an executors.txt that doesn't parse (executors.Parse), the change's red, or a history that can't
+// be read, a refusal.
 func askedWork(change gate.Change, changes []gate.ChangedPath) (selection, error) {
 	policy, _, policyError := gate.ReadPolicy(change, reads_lines.ExecutorsPath, executors.Parse)
 	if policyError != nil {
@@ -99,8 +99,8 @@ func selectPrograms(change gate.Change, policy executors.Policy, changes []gate.
 				selected.notes = append(selected.notes, report.Finding{
 					File: new(changed.CandidatePath),
 					Rule: "ExemptProgram",
-					Message: fmt.Sprintf("not checked: the base's %s exempts it as a .a that isn't an Adamic program "+
-						"(`%s %s`)", reads_lines.ExecutorsPath, executors.ExemptionWord, glob),
+					Message: fmt.Sprintf("not checked: the change's %s exempts it as a .a that isn't an Adamic "+
+						"program (`%s %s`)", reads_lines.ExecutorsPath, executors.ExemptionWord, glob),
 				})
 				continue
 			}

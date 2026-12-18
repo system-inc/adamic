@@ -154,9 +154,9 @@ func verifyACheck(
 ) gate_fixture.Verified {
 	variables := gate_fixture.GoVariables()
 	if base != "" {
-		variables[steward.VariableBase] = base
+		variables[steward.VariableBaseCommit] = base
 	}
-	variables[steward.VariableCandidate] = candidate
+	variables[steward.VariableChangeCommit] = candidate
 	return made.VerifyGiven([]steward.Step{aCheckStep, passes}, variables, gate_fixture.Given{Tools: tools})
 }
 
@@ -301,10 +301,11 @@ func TestACheckFailsAnUnheadedProgramWithATypeError(test *testing.T) {
 	})
 }
 
-// The exemptions are read at the base, never the candidate: a change that exempts its own broken program is still
-// checked by the base's exemptions and red. Mutant: the exemptions read at the candidate, and the step skips the
-// program and the run passes.
-func TestACheckJudgesByTheBasesExemptionsNotItsOwn(test *testing.T) {
+// The exemptions are read as the change records them, since the change's own steward judges it: a change that exempts
+// its own program is judged by that exemption, the program said as a note and left unchecked, and the step skips.
+// What keeps a change from exempting a broken program quietly is the review of executors.txt, a guarded path on Loom's
+// integrate road, never this step. Mutant: the exemptions read at the base, and the program is checked and red.
+func TestACheckJudgesByTheChangesOwnExemptions(test *testing.T) {
 	test.Parallel()
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
 		made := gate_fixture.NewRepository(test)
@@ -314,10 +315,10 @@ func TestACheckJudgesByTheBasesExemptionsNotItsOwn(test *testing.T) {
 			"programs/mistyped.a":     mistypedProgram,
 		})
 		run := verifyACheck(made, base, candidate, tools)
-		if run.ExitCode != 1 {
-			test.Fatalf("verify exited %d, want 1\n%s", run.ExitCode, run.Said())
+		if run.ExitCode != 0 {
+			test.Fatalf("verify exited %d, want 0\n%s", run.ExitCode, run.Said())
 		}
-		want := []string{"programs/mistyped.a:1 ACheckPromise"}
+		want := []string{"programs/mistyped.a ExemptProgram"}
 		if got := gate_fixture.Places(run.Findings); !slices.Equal(got, want) {
 			test.Errorf("the findings are %v, want %v\n%s", got, want, run.Said())
 		}
@@ -405,7 +406,7 @@ func TestACheckSkipsAChangeThatGivesItNoWork(test *testing.T) {
 		wantNotes []string
 	}{
 		{name: "no base", rules: fixtureRules, noBase: true, files: map[string]string{"programs/x.a": cleanProgram},
-			wantSkip: steward.VariableBase + " is unset, so there is no change to read"},
+			wantSkip: steward.VariableBaseCommit + " is unset, so there is no change to read"},
 		{name: "no program", rules: fixtureRules, files: map[string]string{"programs/README.md": "again\n"},
 			wantSkip: skipped},
 		{name: "programs a package owns", rules: fixtureRules, files: map[string]string{
@@ -486,10 +487,10 @@ func TestACheckAskedAnswersAsTheStepSkips(test *testing.T) {
 	}
 }
 
-// A base executors.txt that doesn't parse, in any of the shapes executors.Parse refuses, is the gate's to fix, never
-// the change's, so the run is Refused, exit 2, saying Parse's own words, even when the candidate fixes it. Mutant: an
+// An executors.txt the change holds that doesn't parse, in any of the shapes executors.Parse refuses, is the change's
+// own red, exit 1, saying Parse's own words, since the change can fix it, even when the base's parsed. Mutant: an
 // exemption line with no glob skipped, and the change is judged.
-func TestACheckRefusesABaseExecutorsFileThatDoesntParse(test *testing.T) {
+func TestACheckFailsAnExecutorsFileThatDoesntParse(test *testing.T) {
 	test.Parallel()
 	made := gate_fixture.NewRepository(test)
 	for _, shape := range slices.Sorted(maps.Keys(gate_fixture.UnparsedExecutors)) {
@@ -498,15 +499,15 @@ func TestACheckRefusesABaseExecutorsFileThatDoesntParse(test *testing.T) {
 		if parseError == nil {
 			test.Fatalf("%s: executors.Parse read %q", shape, unparsed)
 		}
-		base := made.Commit(fixtureTree(unparsed))
+		base := made.Commit(fixtureTree(fixtureRules))
 		candidate := made.Commit(map[string]string{
-			reads_lines.ExecutorsPath: fixtureRules,
+			reads_lines.ExecutorsPath: unparsed,
 			"programs/mistyped.a":     mistypedProgram,
 		})
 		run := verifyACheck(made, base, candidate, noTools(test))
-		if run.ExitCode != 2 || !strings.Contains(run.StandardError, "doesn't parse") ||
-			!strings.Contains(run.StandardError, parseError.Error()) {
-			test.Errorf("%s: verify exited %d, want 2 saying %q\n%s", shape, run.ExitCode, parseError, run.Said())
+		if run.ExitCode != 1 || !strings.Contains(run.Said(), "doesn't parse") ||
+			!strings.Contains(run.Said(), parseError.Error()) {
+			test.Errorf("%s: verify exited %d, want 1 saying %q\n%s", shape, run.ExitCode, parseError, run.Said())
 		}
 	}
 }

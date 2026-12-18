@@ -20,11 +20,11 @@ const (
 // transportPaths are the workers' transport, whose change asks for verify-url.mjs beside the suite.
 var transportPaths = []string{"go/tests/workers/replay.mjs", verifyUrlScript}
 
-// selection is what the change asks of the Workers step, read from its paths and the base's executor rules, as
+// selection is what the change asks of the Workers step, read from its paths and the change's executor rules, as
 // run.py's cover sorts the changed paths for its workers phase.
 type selection struct {
 	// suite asks for adamic built and the workers' scripts run: a path the change touches whose first rule is
-	// workers, or executors.txt itself while its rules at the base name workers, since a change to the rules runs every
+	// workers, or executors.txt itself while its rules name workers, since a change to the rules runs every
 	// executor they name, so the rules can't quietly lose a path.
 	suite bool
 	// verifyUrl asks for verify-url.mjs after the suite: a workers path the change touches is the transport.
@@ -34,9 +34,9 @@ type selection struct {
 	syntaxChecked []string
 }
 
-// WorkersAsked says the change gives the Workers step work, read as the step reads it: the base's executor rules
-// (none when the base holds no executors.txt) and selectWork over the change's paths. The step ends Skipped when it
-// doesn't, and the units listing leaves the step out. A base executors.txt that doesn't parse, or a history that can't
+// WorkersAsked says the change gives the Workers step work, read as the step reads it: the change's executor rules
+// (none when the change holds no executors.txt) and selectWork over the change's paths. The step ends Skipped when it
+// doesn't, and the units listing leaves the step out. An executors.txt that doesn't parse, or a history that can't
 // be read, is the refusal gate.ReadPolicy answers, as it is for the step.
 func WorkersAsked(change gate.Change, changes []gate.ChangedPath) (bool, error) {
 	policy, found, policyError := gate.ReadPolicy(change, reads_lines.ExecutorsPath, executors.Parse)

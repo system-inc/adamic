@@ -82,13 +82,13 @@ func verifyDarwinOn(
 	candidate string,
 	tools *steward.ToolRunner,
 	records string,
-	event report.RunEvent,
+	event report.RunReason,
 ) gate_fixture.Verified {
 	variables := gate_fixture.GoVariables()
-	variables[steward.VariableBase] = base
-	variables[steward.VariableCandidate] = candidate
+	variables[steward.VariableBaseCommit] = base
+	variables[steward.VariableChangeCommit] = candidate
 	if event != "" {
-		variables[steward.VariableEvent] = string(event)
+		variables[steward.VariableRunReason] = string(event)
 	}
 	given := gate_fixture.Given{Tools: tools, Flags: []steward.Flag{RecordsFlag}}
 	if records != "" {
@@ -204,16 +204,16 @@ func TestDarwinsMissingRecordOpensWithTheTokenLoomMatches(test *testing.T) {
 	if MissingRecordReason != "darwinRecordMissing" {
 		test.Errorf("MissingRecordReason is %q, and Loom's judge matches darwinRecordMissing", MissingRecordReason)
 	}
-	got := recordMissing(report.RunEventAsk, "needs a record").Error()
+	got := recordMissing(report.RunReasonLocal, "needs a record").Error()
 	if got != "darwinRecordMissing: needs a record" {
 		test.Errorf("the record missing says %q, want it opened by \"darwinRecordMissing: \"", got)
 	}
 }
 
-// The record missing waits on the integrate road and is refused on every other run: a Land, a Proof or a Fill ends
-// NotNow, exit 75, which the road asks again once a pool Mac has recorded the leg (#cbdpcte), while an Ask, a Push and
-// a Cut end Refused, exit 2, the void the line's judge reads as darwinRecordMissing. Each opens its reason with the
-// token. Mutants: the event left unread, and the Land is refused; Fill left out of the road, and the Fill is refused.
+// The record missing waits on the integrate road and is refused on every other run: an Integrate, a Preview or a Warm
+// ends NotNow, exit 75, which the road asks again once a pool Mac has recorded the leg (#cbdpcte), while a Local, an
+// Integrated and a ReleaseCandidate end Refused, exit 2. Each opens its reason with the token. Mutants: the run reason
+// left unread, and the Integrate is refused; Warm left out of the road, and the Warm is refused.
 func TestDarwinsMissingRecordWaitsOnlyOnTheIntegrateRoad(test *testing.T) {
 	test.Parallel()
 	made, base := recordsBase(test, nil)
@@ -222,27 +222,27 @@ func TestDarwinsMissingRecordWaitsOnlyOnTheIntegrateRoad(test *testing.T) {
 		Name:  DarwinName,
 		Phase: report.PhaseCheck,
 		Run: func(stepContext *steward.Context) error {
-			return recordMissing(stepContext.Inputs.Event, "needs a record")
+			return recordMissing(stepContext.RunReason(), "needs a record")
 		},
 	}
 	for _, example := range []struct {
-		event report.RunEvent
+		event report.RunReason
 		exit  int
 	}{
-		{event: report.RunEventLand, exit: 75},
-		{event: report.RunEventProof, exit: 75},
-		{event: report.RunEventFill, exit: 75},
-		{event: report.RunEventAsk, exit: 2},
-		{event: report.RunEventPush, exit: 2},
-		{event: report.RunEventCut, exit: 2},
+		{event: report.RunReasonIntegrate, exit: 75},
+		{event: report.RunReasonPreview, exit: 75},
+		{event: report.RunReasonWarm, exit: 75},
+		{event: report.RunReasonLocal, exit: 2},
+		{event: report.RunReasonIntegrated, exit: 2},
+		{event: report.RunReasonReleaseCandidate, exit: 2},
 	} {
 		variables := map[string]string{
-			steward.VariableBase:  base,
-			steward.VariableEvent: string(example.event),
+			steward.VariableBaseCommit: base,
+			steward.VariableRunReason:  string(example.event),
 		}
-		// A Cut judges the base alone, and names no candidate.
-		if example.event != report.RunEventCut {
-			variables[steward.VariableCandidate] = candidate
+		// A ReleaseCandidate judges the base alone, and names no change commit.
+		if example.event != report.RunReasonReleaseCandidate {
+			variables[steward.VariableChangeCommit] = candidate
 		}
 		run := made.VerifyGiven([]steward.Step{missing}, variables, gate_fixture.Given{Tools: noTools(test)})
 		if run.ExitCode != example.exit || !strings.Contains(run.StandardError, "darwinRecordMissing: needs a record") {
@@ -252,18 +252,18 @@ func TestDarwinsMissingRecordWaitsOnlyOnTheIntegrateRoad(test *testing.T) {
 	}
 }
 
-// On a Land and a Proof, a change touching the leg with no record at its darwinPaths, here none at all and then only
-// one at another digest, waits, NotNow, exit 75, naming the digest, the darwin path and the records it was looked for
-// in: never passed, never red and never refused, since the integrate road asks it again once a pool Mac records the
-// leg (#cbdpcte). Mutants: the check removed, `return steward.NotNow(reason)` made `return nil`, and the Proof passes,
-// exit 0, a darwin change let through with no leg; the event left unread, and both are refused, exit 2.
+// On an Integrate and a Preview, a change touching the leg with no record at its darwinPaths, here none at all and then
+// only one at another digest, waits, NotNow, exit 75, naming the digest, the darwin path and the records it was looked
+// for in: never passed, never red and never refused, since the integrate road asks it again once a pool Mac records the
+// leg (#cbdpcte). Mutants: the check removed, `return steward.NotNow(reason)` made `return nil`, and the Preview
+// passes, exit 0, a darwin change let through with no leg; the run reason left unread, and both are refused, exit 2.
 func TestDarwinWaitsOnTheIntegrateRoadForAMissingRecord(test *testing.T) {
 	test.Parallel()
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
 		made, base := recordsBase(test, nil)
 		candidate := made.Commit(appleEdit)
 		records := test.TempDir()
-		for index, event := range []report.RunEvent{report.RunEventLand, report.RunEventProof} {
+		for index, event := range []report.RunReason{report.RunReasonIntegrate, report.RunReasonPreview} {
 			if index == 1 {
 				writeRecord(test, records, greenRecord(tipOf("e"), strings.Repeat("e", 64)))
 			}
@@ -435,7 +435,7 @@ func TestDarwinSkipsAChangeThatGivesItNoDarwinPath(test *testing.T) {
 	ruleBase := ruleless.Commit(map[string]string{"go.mod": standinModule, ToolsPath: standinTools})
 	ruleCandidate := ruleless.Commit(appleEdit)
 	run = verifyDarwin(ruleless, ruleBase, ruleCandidate, noTools(test), records)
-	want := DarwinName + " Skipped the base holds no " + reads_lines.ExecutorsPath +
+	want := DarwinName + " Skipped the change holds no " + reads_lines.ExecutorsPath +
 		", so no rule gives a path to darwin"
 	if got := endedOf(run, DarwinName); run.ExitCode != 0 || got != want {
 		test.Errorf("verify exited %d and the step ended %q, want 0 and %q\n%s", run.ExitCode, got, want, run.Said())
@@ -466,11 +466,12 @@ func TestDarwinSkipsAChangeThatGivesItNoDarwinPath(test *testing.T) {
 // candidate's tree that goes to darwin by one side's rules and not the other's, each side routing every path by its
 // first matching rule, or an a-check-exempt line. reads lines and package rules that take no darwin path, and a rule
 // below the darwin line that its paths reach first, ask nothing, and the step skips saying the rules kept darwin's
-// paths; a rule above the darwin line that takes a darwin path from it, a new darwin rule, a changed exemption,
-// candidate rules that don't parse or are deleted, and a change to a darwin path are each asked, and with no records
-// refused before anything is listed. DarwinAsked answers as the step does. Mutants: the two sides' darwin paths read as
-// always equal, and the stealing rule and the new darwin rule skip; the candidate's paths routed by the base's rules,
-// the same; only the darwin lines compared, and the stealing rule skips.
+// paths; a rule above the darwin line that takes a darwin path from it, a new darwin rule, a changed exemption
+// and a change to a darwin path are each asked, and with no records refused before anything is listed; the change's
+// own rules route its paths, so rules it deletes route nothing, and rules that don't parse are its red. DarwinAsked
+// answers as the step does. Mutants: the two sides' darwin paths read as always equal, and the stealing rule and the
+// new darwin rule skip; the candidate's paths routed by the base's rules, the same; only the darwin lines compared, and
+// the stealing rule skips.
 func TestDarwinIsAskedForTheRulesOnlyWhenTheyMoveADarwinPath(test *testing.T) {
 	test.Parallel()
 	darwinLine := "darwin         go/internal/apple/*\n"
@@ -510,12 +511,6 @@ func TestDarwinIsAskedForTheRulesOnlyWhenTheyMoveADarwinPath(test *testing.T) {
 				"a-check-exempt examples/apple/other/*.a\na-check-exempt", 1)},
 			asked: true,
 		},
-		{
-			name:  "candidate rules that don't parse",
-			files: map[string]string{reads_lines.ExecutorsPath: standinRules + "inert *.log too\n"},
-			asked: true,
-		},
-		{name: "candidate rules deleted", removed: []string{reads_lines.ExecutorsPath}, asked: true},
 		{name: "a darwin path", files: appleEdit, asked: true},
 	} {
 		made, base := recordsBase(test, nil)
@@ -579,43 +574,43 @@ func TestDarwinRefusesRecordsItCantTrust(test *testing.T) {
 	}
 }
 
-// The pool Mac's tools are the base's to declare, so a base with no ToolsPath, or one that doesn't parse, refuses the
-// run, exit 2, before anything is listed, even when the candidate declares them well. Mutant: the tools read at the
-// candidate, and the run lists the closure.
-func TestDarwinRefusesABaseThatDoesntDeclareTheMacsTools(test *testing.T) {
+// The pool Mac's tools are the change's to declare, since its own steward judges it: a change with no ToolsPath refuses
+// the run, exit 2, and one whose ToolsPath doesn't parse is its own red, exit 1, each before anything is listed, even
+// when the base declared them well. Mutant: the tools read at the base, and the run lists the closure.
+func TestDarwinHoldsTheChangeToTheMacsToolsItDeclares(test *testing.T) {
 	test.Parallel()
 	for _, example := range []struct {
 		name  string
 		tools *string
+		exit  int
 		says  string
 	}{
-		{name: "none", says: "holds no " + ToolsPath},
-		{name: "a key short", tools: new(`{"xcode": "x", "sdk": "s", "go": "g"}`), says: "doesn't parse"},
-		{name: "not JSON", tools: new("{\n"), says: "doesn't parse"},
+		{name: "none", exit: 2, says: "holds no " + ToolsPath},
+		{name: "a key short", tools: new(`{"xcode": "x", "sdk": "s", "go": "g"}`), exit: 1, says: "doesn't parse"},
+		{name: "not JSON", tools: new("{\n"), exit: 1, says: "doesn't parse"},
 	} {
-		tree := map[string]string{reads_lines.ExecutorsPath: standinRules}
-		if example.tools != nil {
-			tree[ToolsPath] = *example.tools
-		}
-		made := darwinTree(test, tree)
+		made := darwinTree(test, map[string]string{reads_lines.ExecutorsPath: standinRules, ToolsPath: standinTools})
 		base := made.Git("rev-parse", "HEAD")
-		candidate := made.Commit(map[string]string{
-			"go/internal/apple/apple.go": appleEdit["go/internal/apple/apple.go"],
-			ToolsPath:                    standinTools,
-		})
+		files := map[string]string{"go/internal/apple/apple.go": appleEdit["go/internal/apple/apple.go"]}
+		var removed []string
+		if example.tools != nil {
+			files[ToolsPath] = *example.tools
+		} else {
+			removed = append(removed, ToolsPath)
+		}
+		candidate := made.Commit(files, removed...)
 		run := verifyDarwin(made, base, candidate, noTools(test), test.TempDir())
-		if run.ExitCode != 2 || !strings.Contains(run.StandardError, example.says) {
-			test.Errorf("%s: verify exited %d, want 2 saying %q\n%s", example.name, run.ExitCode, example.says,
-				run.Said())
+		if run.ExitCode != example.exit || !strings.Contains(run.Said(), example.says) {
+			test.Errorf("%s: verify exited %d, want %d saying %q\n%s", example.name, run.ExitCode, example.exit,
+				example.says, run.Said())
 		}
 	}
 }
 
-// A base executors.txt that doesn't parse, in any of the shapes executors.Parse refuses, is the gate's to fix, never
-// the change's, so the run is Refused, exit 2, saying Parse's own words, before anything is listed, even when the
-// candidate fixes it. Mutant: a rule line with a word past its glob read by its first two words, and the run lists
-// the closure.
-func TestDarwinRefusesABaseExecutorsFileThatDoesntParse(test *testing.T) {
+// An executors.txt the change holds that doesn't parse, in any of the shapes executors.Parse refuses, is the change's
+// own red, exit 1, saying Parse's own words, before anything is listed, since the change can fix it. Mutant: a rule
+// line with a word past its glob read by its first two words, and the run lists the closure.
+func TestDarwinFailsAnExecutorsFileThatDoesntParse(test *testing.T) {
 	test.Parallel()
 	for _, shape := range slices.Sorted(maps.Keys(gate_fixture.UnparsedExecutors)) {
 		unparsed := standinRules + gate_fixture.UnparsedExecutors[shape]
@@ -623,28 +618,15 @@ func TestDarwinRefusesABaseExecutorsFileThatDoesntParse(test *testing.T) {
 		if parseError == nil {
 			test.Fatalf("%s: executors.Parse read %q", shape, unparsed)
 		}
-		made, base := recordsBase(test, map[string]string{reads_lines.ExecutorsPath: unparsed})
+		made, base := recordsBase(test, nil)
 		candidate := made.Commit(map[string]string{
 			"go/internal/apple/apple.go": appleEdit["go/internal/apple/apple.go"],
-			reads_lines.ExecutorsPath:    standinRules,
+			reads_lines.ExecutorsPath:    unparsed,
 		})
 		run := verifyDarwin(made, base, candidate, noTools(test), test.TempDir())
-		if run.ExitCode != 2 || !strings.Contains(run.StandardError, "doesn't parse") ||
-			!strings.Contains(run.StandardError, parseError.Error()) {
-			test.Errorf("%s: verify exited %d, want 2 saying %q\n%s", shape, run.ExitCode, parseError, run.Said())
+		if run.ExitCode != 1 || !strings.Contains(run.Said(), "doesn't parse") ||
+			!strings.Contains(run.Said(), parseError.Error()) {
+			test.Errorf("%s: verify exited %d, want 1 saying %q\n%s", shape, run.ExitCode, parseError, run.Said())
 		}
-	}
-}
-
-// darwinPaths read in a checkout at another commit than the candidate would be that commit's, so the run is refused,
-// exit 2, before go lists anything. Mutant: the checkout's commit left unchecked, and the run lists the closure.
-func TestDarwinRefusesACheckoutAtAnotherCommitThanTheCandidate(test *testing.T) {
-	test.Parallel()
-	made, base := recordsBase(test, nil)
-	candidate := made.Commit(appleEdit)
-	made.Commit(map[string]string{"README.md": "words\n"})
-	run := verifyDarwin(made, base, candidate, noTools(test), test.TempDir())
-	if run.ExitCode != 2 || !strings.Contains(run.StandardError, "go list reads the checkout's files") {
-		test.Errorf("verify exited %d, want 2 saying the checkout is at another commit\n%s", run.ExitCode, run.Said())
 	}
 }

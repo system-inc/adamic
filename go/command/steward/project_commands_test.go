@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"errors"
 	"io"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/system-inc/steward-go/source/steward"
 )
@@ -18,21 +20,38 @@ type ranCommand struct {
 	standardError    string
 }
 
-// runCommand runs the arguments as main does before steward.Run, in root, with the runner's variables given.
+// runCommand runs the arguments through steward.Run as main does, the project holding Adamic's own commands over
+// tools, in root, with the runner's variables given, and the process's tools when given hands none.
 func runCommand(root string, variables map[string]string, tools projectCommandTools, arguments ...string) ranCommand {
+	return runCommandWith(root, variables, tools, steward.ToolRunner{}, arguments...)
+}
+
+// runCommandWith is runCommand with runner the tools a command's programs run through.
+func runCommandWith(
+	root string,
+	variables map[string]string,
+	tools projectCommandTools,
+	runner steward.ToolRunner,
+	arguments ...string,
+) ranCommand {
 	var standardOutput bytes.Buffer
 	var standardError bytes.Buffer
-	exitCode, isProjectCommand := runProjectCommand(arguments, steward.Environment{
+	commands := projectCommands(tools)
+	exitCode := steward.Run(steward.Project{Name: "adamic", Commands: commands}, arguments, steward.Environment{
 		StandardOutput:   &standardOutput,
 		StandardError:    &standardError,
 		Variables:        variables,
 		WorkingDirectory: root,
-	}, tools)
+		Now:              time.Now,
+		Tools:            runner,
+	})
 	return ranCommand{
-		exitCode:         exitCode,
-		isProjectCommand: isProjectCommand,
-		standardOutput:   standardOutput.String(),
-		standardError:    standardError.String(),
+		exitCode: exitCode,
+		isProjectCommand: len(arguments) > 0 && slices.ContainsFunc(commands, func(command steward.ProjectCommand) bool {
+			return command.Name == arguments[0]
+		}),
+		standardOutput: standardOutput.String(),
+		standardError:  standardError.String(),
 	}
 }
 
@@ -68,13 +87,13 @@ func TestRenamesCommandPrintsEveryHit(test *testing.T) {
 	}
 }
 
-// With no --base, renames compares against STEWARD_BASE, and with no --candidate it reads the checkout's `HEAD`.
+// With no --base, renames compares against STEWARD_BASE_COMMIT, and with no --candidate it reads the checkout's `HEAD`.
 func TestRenamesCommandReadsTheBaseFromStewardBaseAndTheCandidateFromHead(test *testing.T) {
 	test.Parallel()
 	repository, base, _ := movedChange(test)
 	ran := runCommand(
 		repository.directory,
-		map[string]string{steward.VariableBase: base},
+		map[string]string{steward.VariableBaseCommit: base},
 		realProjectCommandTools,
 		"renames",
 	)
@@ -130,13 +149,16 @@ func TestListingCommandsRefuseWhatTheyCantRead(test *testing.T) {
 		arguments []string
 		says      string
 	}{
-		{arguments: []string{"renames"}, says: "no --base was given and STEWARD_BASE is unset"},
-		{arguments: []string{"records", "--candidate", "HEAD"}, says: "no --base was given and STEWARD_BASE is unset"},
+		{arguments: []string{"renames"}, says: "no --base was given and STEWARD_BASE_COMMIT is unset"},
+		{
+			arguments: []string{"records", "--candidate", "HEAD"},
+			says:      "no --base was given and STEWARD_BASE_COMMIT is unset",
+		},
 		{
 			arguments: []string{"renames", "--base", base, "--everything"},
-			says:      "flag provided but not defined: -everything",
+			says:      "everything",
 		},
-		{arguments: []string{"records", "--base", base, "HEAD"}, says: "and was also given HEAD"},
+		{arguments: []string{"records", "--base", base, "HEAD"}, says: "HEAD"},
 		{
 			arguments: []string{"renames", "--base", strings.Repeat("0", 40)},
 			says:      "resolving 0000000000000000000000000000000000000000",

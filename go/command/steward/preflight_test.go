@@ -191,7 +191,7 @@ func TestRenamesStepFindsEveryLineAndFailsOnce(test *testing.T) {
 		test,
 		repository.directory,
 		steward.Step{Name: renamesStep, Phase: report.PhasePreflight, Run: checkRenames},
-		map[string]string{steward.VariableBase: base, steward.VariableCandidate: candidate},
+		map[string]string{steward.VariableBaseCommit: base, steward.VariableChangeCommit: candidate},
 	)
 	if run.exitCode != 1 {
 		test.Errorf("verify exited %d, want 1\n%s\n%s", run.exitCode, run.standardOutput, run.standardError)
@@ -230,7 +230,7 @@ func TestRenamesStepPassesWhenNothingNamesAMove(test *testing.T) {
 		test,
 		repository.directory,
 		steward.Step{Name: renamesStep, Phase: report.PhasePreflight, Run: checkRenames},
-		map[string]string{steward.VariableBase: base, steward.VariableCandidate: fixed},
+		map[string]string{steward.VariableBaseCommit: base, steward.VariableChangeCommit: fixed},
 	)
 	if run.exitCode != 0 || len(run.findings) != 0 || len(run.failures) != 0 {
 		test.Errorf("verify exited %d with findings %v and failures %v, want 0 and none\n%s\n%s",
@@ -238,12 +238,12 @@ func TestRenamesStepPassesWhenNothingNamesAMove(test *testing.T) {
 	}
 }
 
-// A line in a file the base's executors.txt keeps as history (`# renames-history: <glob>: <why>`) is counted and no
-// finding,
-// since it names the paths of its day on purpose; every other line still fails. The candidate that writes its own
-// history line excuses nothing, since the policy is read at the base. Mutants: historyApart reads the candidate's
-// policy, and the second run passes; it keeps every hit, and recordings/old.txt is a finding in the first.
-func TestRenamesStepCountsTheBasesHistoryAndFailsOnTheRest(test *testing.T) {
+// A line in a file the change's executors.txt keeps as history (`# renames-history: <glob>: <why>`) is counted and no
+// finding, since it names the paths of its day on purpose; every other line still fails. The policy is the change's
+// own, so a history line the candidate writes counts as one the base kept, and one the candidate takes away counts
+// for nothing. Mutants: historyApart reads the base's policy, and the second run finds recordings/old.txt and the
+// third doesn't; it keeps every hit, and recordings/old.txt is a finding in the first.
+func TestRenamesStepCountsTheChangesHistoryAndFailsOnTheRest(test *testing.T) {
 	test.Parallel()
 	step := steward.Step{Name: renamesStep, Phase: report.PhasePreflight, Run: checkRenames}
 	for _, example := range []struct {
@@ -253,14 +253,20 @@ func TestRenamesStepCountsTheBasesHistoryAndFailsOnTheRest(test *testing.T) {
 		want        []string
 	}{
 		{
-			name:        "the base keeps it",
+			name:        "the base keeps it and the change keeps it",
 			baseHistory: "# renames-history: recordings/*: runs of their day\n",
+			history:     "# renames-history: recordings/*: runs of their day\n",
 			want:        []string{"README.md:1"},
 		},
 		{
 			name:    "the candidate writes it",
 			history: "# renames-history: recordings/*: runs of their day\n",
-			want:    []string{"README.md:1", "recordings/old.txt:1"},
+			want:    []string{"README.md:1"},
+		},
+		{
+			name:        "the candidate takes it away",
+			baseHistory: "# renames-history: recordings/*: runs of their day\n",
+			want:        []string{"README.md:1", "recordings/old.txt:1"},
 		},
 	} {
 		repository := newChangeRepository(test)
@@ -272,18 +278,18 @@ func TestRenamesStepCountsTheBasesHistoryAndFailsOnTheRest(test *testing.T) {
 		})
 		candidate := repository.commit(map[string]string{
 			"scripts/run.sh":          "echo run\n",
-			reads_lines.ExecutorsPath: "inert *.md\n" + example.baseHistory + example.history,
+			reads_lines.ExecutorsPath: "inert *.md\n" + example.history,
 		}, "tools/run.sh")
 		run := verifyStep(test, repository.directory, step, map[string]string{
-			steward.VariableBase:      base,
-			steward.VariableCandidate: candidate,
+			steward.VariableBaseCommit:   base,
+			steward.VariableChangeCommit: candidate,
 		})
 		if places := findingPlaces(run.findings); run.exitCode != 1 || !slices.Equal(places, example.want) {
 			test.Errorf("%s: verify exited %d with findings at %v, want 1 and %v\n%s\n%s", example.name, run.exitCode,
 				places, example.want, run.standardOutput, run.standardError)
 		}
-		counted := strings.Contains(run.standardOutput, "1 of them in files the base's")
-		if counted != (example.baseHistory != "") {
+		counted := strings.Contains(run.standardOutput, "1 of them in files the change's")
+		if counted != (example.history != "") {
 			test.Errorf("%s: the step's output counts the history as %t\n%s", example.name, counted, run.standardOutput)
 		}
 	}
@@ -294,12 +300,12 @@ func TestRenamesStepCountsTheBasesHistoryAndFailsOnTheRest(test *testing.T) {
 func TestRecordsStepFailsNamingEachFileTheHookWouldRefuse(test *testing.T) {
 	test.Parallel()
 	repository, base, _ := movedChange(test)
-	// The candidate is read from `HEAD`, the checkout's, when STEWARD_CANDIDATE is unset.
+	// The candidate is read from `HEAD`, the checkout's, when STEWARD_CHANGE_COMMIT is unset.
 	run := verifyStep(
 		test,
 		repository.directory,
 		steward.Step{Name: recordsStep, Phase: report.PhasePreflight, Run: checkRecords},
-		map[string]string{steward.VariableBase: base},
+		map[string]string{steward.VariableBaseCommit: base},
 	)
 	if run.exitCode != 1 {
 		test.Errorf("verify exited %d, want 1\n%s\n%s", run.exitCode, run.standardOutput, run.standardError)
@@ -336,7 +342,7 @@ func TestRecordsStepPassesWhenTheHookWouldRefuseNothing(test *testing.T) {
 		test,
 		repository.directory,
 		steward.Step{Name: recordsStep, Phase: report.PhasePreflight, Run: checkRecords},
-		map[string]string{steward.VariableBase: base, steward.VariableCandidate: cleared},
+		map[string]string{steward.VariableBaseCommit: base, steward.VariableChangeCommit: cleared},
 	)
 	if run.exitCode != 0 || len(run.findings) != 0 || len(run.failures) != 0 {
 		test.Errorf("verify exited %d with findings %v and failures %v, want 0 and none\n%s\n%s",
@@ -344,8 +350,8 @@ func TestRecordsStepPassesWhenTheHookWouldRefuseNothing(test *testing.T) {
 	}
 }
 
-// With no STEWARD_BASE there is no change to read, and each step ends Skipped saying so, judging nothing, while the
-// command goes on to a step that judges.
+// With no STEWARD_BASE_COMMIT there is no change to read, and each step ends Skipped saying so, judging nothing, while
+// the command goes on to a step that judges.
 func TestPreflightStepsSkipWithoutABase(test *testing.T) {
 	test.Parallel()
 	repository, _, _ := movedChange(test)
@@ -369,7 +375,7 @@ func TestPreflightStepsSkipWithoutABase(test *testing.T) {
 			outcomes = append(outcomes, outcome)
 		}
 		want := []string{
-			step.Name + " Skipped STEWARD_BASE is unset, so there is no change to read",
+			step.Name + " Skipped STEWARD_BASE_COMMIT is unset, so there is no change to read",
 			"Judges Passed",
 		}
 		if !slices.Equal(outcomes, want) {
@@ -393,7 +399,7 @@ func TestPreflightStepsRefuseABaseTheHistoryLacks(test *testing.T) {
 			test,
 			repository.directory,
 			step,
-			map[string]string{steward.VariableBase: missing, steward.VariableCandidate: candidate},
+			map[string]string{steward.VariableBaseCommit: missing, steward.VariableChangeCommit: candidate},
 		)
 		if run.exitCode != 2 {
 			test.Errorf(

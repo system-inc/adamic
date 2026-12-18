@@ -12,59 +12,44 @@
 // Run from go/internal/unicode_properties, as go generate does there, since the
 // output paths are relative to it:
 //
-//	go run ./generate_tables              downloads the files into a scratch directory
-//	go run ./generate_tables -data DIR    reads them from DIR instead
+//	go run ./generate_tables
 //
-// The scratch directory is not the repository: only the generated Go files are
-// written, and each input is pinned by SHA-256 so a different file cannot be
-// silent.
+// The files are go/internal/unicode_data's, each pinned by SHA-256 there so a different file cannot be silent, and
+// nothing is fetched. Only the generated Go files are written.
 package main
 
 import (
 	"bufio"
 	"bytes"
-	"crypto/sha256"
-	"encoding/hex"
-	"errors"
 	"flag"
 	"fmt"
 	"go/format"
-	"io"
 	"log"
-	"net/http"
 	"os"
 	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
-	"time"
 
 	cohere "github.com/system-inc/cohere/modules/unicode_properties"
+
+	"github.com/system-inc/adamic/go/internal/unicode_data"
 )
 
 // unicodeVersion is cohere's, so these tables and the code-point ones Lookup
-// reads from cohere are one Unicode. A cohere on a new version makes this run
-// fetch that version's files, which the pins below then refuse until they are
-// updated.
+// reads from cohere are one Unicode. A cohere on a new version refuses this run
+// until go/internal/unicode_data holds that version's files.
 const unicodeVersion = cohere.Version
 
-// pinned is each Unicode Character Database file's SHA-256. UnicodeData.txt's hash is the same pin
-// go/compiler/native's case tables use, so the two generators cannot drift apart
-// onto different copies of Unicode 17.
-var pinned = map[string]string{
-	"UnicodeData.txt":         "2e1efc1dcb59c575eedf5ccae60f95229f706ee6d031835247d843c11d96470c",
-	"CaseFolding.txt":         "ff8d8fefbf123574205085d6714c36149eb946d717a0c585c27f0f4ef58c4183",
-	"SpecialCasing.txt":       "efc25faf19de21b92c1194c111c932e03d2a5eaf18194e33f1156e96de4c9588",
-	"emoji-sequences.txt":     "12cc8267dc33cbd11ed32bcf6fc5dc2ad9c7a77bae1bdfba2f41b1b9b3ead8dd",
-	"emoji-zwj-sequences.txt": "5b25441daed2322b068c5e70cda522946a4f0274df864445a1965a92e5fc5cad",
-}
-
-var sourceUrl = map[string]string{
-	"UnicodeData.txt":         "https://www.unicode.org/Public/" + unicodeVersion + "/ucd/UnicodeData.txt",
-	"CaseFolding.txt":         "https://www.unicode.org/Public/" + unicodeVersion + "/ucd/CaseFolding.txt",
-	"SpecialCasing.txt":       "https://www.unicode.org/Public/" + unicodeVersion + "/ucd/SpecialCasing.txt",
-	"emoji-sequences.txt":     "https://www.unicode.org/Public/" + unicodeVersion + "/emoji/emoji-sequences.txt",
-	"emoji-zwj-sequences.txt": "https://www.unicode.org/Public/" + unicodeVersion + "/emoji/emoji-zwj-sequences.txt",
+// read are the Unicode Character Database files the tables are made from, each held to its pin in
+// go/internal/unicode_data, the same pins go/compiler/native's case tables read, so the two generators cannot drift
+// apart onto different copies of Unicode 17.
+var read = []string{
+	"UnicodeData.txt",
+	"CaseFolding.txt",
+	"SpecialCasing.txt",
+	"emoji-sequences.txt",
+	"emoji-zwj-sequences.txt",
 }
 
 // stringProperties are ECMA-262's table of binary Unicode properties of strings,
@@ -82,44 +67,26 @@ var stringPropertyNames = []string{
 }
 
 func main() {
-	data := flag.String("data", "", "a directory holding the UCD files, instead of downloading them")
 	output := flag.String("output", "tables.go", "where to write the tables")
 	flag.Parse()
-	if runError := run(*data, *output); runError != nil {
+	if runError := run(*output); runError != nil {
 		log.Fatal(runError)
 	}
 }
 
-// run writes the tables to output from the files in data, or from a scratch directory it downloads them into and
-// removes when it returns, with an error or without one.
-func run(data string, output string) (runError error) {
-	directory := data
-	if directory == "" {
-		scratch, temporaryDirectoryError := os.MkdirTemp("", "adamic-ucd-")
-		if temporaryDirectoryError != nil {
-			return temporaryDirectoryError
-		}
-		defer func() {
-			runError = errors.Join(runError, os.RemoveAll(scratch))
-		}()
-		directory = scratch
-		log.Printf("downloading Unicode %s into %s", unicodeVersion, directory)
-		for name, url := range sourceUrl {
-			if downloadError := download(url, filepath.Join(directory, name)); downloadError != nil {
-				return downloadError
-			}
-		}
+// run writes the tables to output from go/internal/unicode_data's files, each held to its pin there. cohere's Unicode
+// version must be the one those files are, or the code-point properties Lookup reads and these tables would be two
+// Unicodes.
+func run(output string) error {
+	if unicodeVersion != unicode_data.Version {
+		return fmt.Errorf("cohere's unicodeproperties is Unicode %s and go/internal/unicode_data holds %s; vendor %s's "+
+			"files there first", unicodeVersion, unicode_data.Version, unicodeVersion)
 	}
-
 	files := map[string][]byte{}
-	for name, sum := range pinned {
-		contents, readError := os.ReadFile(filepath.Join(directory, name))
+	for _, name := range read {
+		contents, readError := unicode_data.File(name)
 		if readError != nil {
 			return readError
-		}
-		hash := sha256.Sum256(contents)
-		if got := hex.EncodeToString(hash[:]); got != sum {
-			return fmt.Errorf("%s: SHA-256 %s, want %s", name, got, sum)
 		}
 		files[name] = contents
 	}
@@ -141,28 +108,6 @@ func run(data string, output string) (runError error) {
 		files["UnicodeData.txt"],
 	)
 	return nil
-}
-
-func download(url string, path string) error {
-	client := &http.Client{Timeout: 120 * time.Second}
-	request, newRequestError := http.NewRequest(http.MethodGet, url, nil)
-	if newRequestError != nil {
-		return newRequestError
-	}
-	request.Header.Set("User-Agent", "adamic-unicodeproperties-generate")
-	response, requestError := client.Do(request)
-	if requestError != nil {
-		return requestError
-	}
-	contents, readError := io.ReadAll(response.Body)
-	closeError := response.Body.Close()
-	if response.StatusCode != http.StatusOK {
-		return fmt.Errorf("%s: %s", url, response.Status)
-	}
-	if bodyError := errors.Join(readError, closeError); bodyError != nil {
-		return bodyError
-	}
-	return os.WriteFile(path, contents, 0o644)
 }
 
 func point(field string) uint32 {
@@ -330,13 +275,10 @@ func writeTables(path string, sequences map[string][]string) error {
 	fmt.Fprintf(&header, "// The v flag's properties of strings. The code-point properties are cohere's\n")
 	fmt.Fprintf(&header, "// unicodeproperties, which Lookup reads.\n")
 	fmt.Fprintf(&header, "//\n")
-	names := make([]string, 0, len(pinned))
-	for name := range pinned {
-		names = append(names, name)
-	}
+	names := append([]string{}, read...)
 	sort.Strings(names)
 	for _, name := range names {
-		fmt.Fprintf(&header, "// %s SHA-256 %s\n", name, pinned[name])
+		fmt.Fprintf(&header, "// %s SHA-256 %s\n", name, unicode_data.Pinned[name])
 	}
 
 	directory := filepath.Dir(path)
@@ -493,7 +435,7 @@ func writeCanonicalize(path string, caseFolding, specialCasing, unicodeData []by
 	fmt.Fprintf(&header, "// canonical value, which is what a character class under i has to close over.\n")
 	fmt.Fprintf(&header, "//\n")
 	for _, name := range []string{"CaseFolding.txt", "SpecialCasing.txt", "UnicodeData.txt"} {
-		fmt.Fprintf(&header, "// %s SHA-256 %s\n", name, pinned[name])
+		fmt.Fprintf(&header, "// %s SHA-256 %s\n", name, unicode_data.Pinned[name])
 	}
 	fmt.Fprintf(&header, "//\n")
 	if len(keptAscii) == 0 {

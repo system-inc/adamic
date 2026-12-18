@@ -27,8 +27,8 @@ const MutantsName = "Mutants"
 // MutantsDescription says what verify's Mutants step checks.
 const MutantsDescription = "each mutant a *.mutants.md the change adds or edits declares is in machine form " +
 	"(its Patch, Red and Run cells) and, its patch applied to a scratch checkout of the candidate, turns its Red " +
-	"test red when its Run command runs; runs only when " + steward.VariableBase + " is set and the change adds or " +
-	"edits a *.mutants.md"
+	"test red when its Run command runs; runs only when " + steward.VariableBaseCommit + " is set and the change " +
+	"adds or edits a *.mutants.md"
 
 // MutantsInputs are what Mutants reads, for a listing to key it on: the whole tree, since a mutant's run reads
 // whatever its test reads, in a checkout of the candidate with the mutant's patch applied.
@@ -98,7 +98,7 @@ func Mutants(stepContext *steward.Context) error {
 		return steward.Refuse(fmt.Sprintf("the change's *%s can't be read at %s: %v", declarationSuffix,
 			change.Candidate, readError))
 	}
-	rerun := fmt.Sprintf("%s=%s go run ./go/command/steward verify --step %s", steward.VariableBase, change.Base,
+	rerun := fmt.Sprintf("%s=%s go tool steward verify --step %s", steward.VariableBaseCommit, change.Base,
 		MutantsName)
 	var reds []report.Finding
 	var runnable []row
@@ -224,16 +224,11 @@ func runRows(stepContext *steward.Context, change gate.Change, rows []row) ([]re
 	if len(rows) == 0 {
 		return nil, nil
 	}
-	// Each row's checkout is made from git at the candidate, and lays its submodules from the tree the step judges
-	// (gate.JudgedRoot) or the history's modules (Worktree.LaySubmodules): the checkout's tree on the line's runs, and
-	// the candidate's work tree on a run built from the base with a candidate named, read while it holds the
-	// candidate's commit alone (gate.TreeUnmoved).
+	// Each row's checkout is made from git at the candidate, and lays its submodules from the tree the step judges, the
+	// change's read-only copy (gate.JudgedRoot), or the history's modules (Worktree.LaySubmodules).
 	root, rootError := gate.JudgedRoot(stepContext)
 	if rootError != nil {
 		return nil, rootError
-	}
-	if movedError := gate.TreeUnmoved(stepContext); movedError != nil {
-		return nil, movedError
 	}
 	scratch, scratchError := os.MkdirTemp("", "steward-mutants-")
 	if scratchError != nil {
@@ -255,8 +250,8 @@ func runRows(stepContext *steward.Context, change gate.Change, rows []row) ([]re
 
 // runRow runs one row in a checkout of its own at directory, its submodules laid from the tree at root or the
 // history's modules (gate.Worktree.LaySubmodules), removed again before it answers, and answers its red, nil when the
-// mutant holds. A submodule pin no place holds ends the step NotNow before the row runs. A row whose run left the tree
-// at root moved, through the links into its submodules, fails the step (gate.TreeUnmoved).
+// mutant holds. A submodule pin no place holds ends the step NotNow before the row runs. A row reads the tree at root only
+// through the links into its submodules, which the copy holds read-only.
 func runRow(
 	stepContext *steward.Context,
 	change gate.Change,
@@ -302,9 +297,6 @@ func runRow(
 	if ran.ExitCode == -1 {
 		return nil, steward.NotNow(fmt.Sprintf("a signal stopped %s's run before it judged, as a box out of memory "+
 			"does: %s; a box with more room can judge it", each.name(), lastLines(ran.Lines())))
-	}
-	if movedError := gate.TreeUnmoved(stepContext); movedError != nil {
-		return nil, movedError
 	}
 	switch {
 	case ran.ExitCode == 0:

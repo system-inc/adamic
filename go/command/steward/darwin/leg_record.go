@@ -18,10 +18,11 @@ import (
 // and which is never a record.
 const toolsName = "tools.json"
 
-// ToolsPath is the base's declaration of the pool Mac's tools, beside the records run.py read and never one of them: a
+// ToolsPath is the tree's declaration of the pool Mac's tools, beside the records run.py read and never one of them: a
 // leg's verdict depends on the Mac's Xcode build, SDK, go and Node as much as on the tree, and the gate can't read the
-// Mac's row in Loom, so the base declares them (Adamic Loom's ruling). It is policy, read at the base, so a change
-// can't re-tool the Mac it is matched by.
+// Mac's row in Loom, so the tree declares them (Adamic Loom's ruling). It is policy, read as the change records it,
+// and a change that re-tools the Mac it is matched by is held by the review of its guarded paths on Loom's integrate
+// road.
 const ToolsPath = "go/command/steward/policy/darwin-legs/" + toolsName
 
 // toolsKeys are the tools a record names and ToolsPath declares, exactly these.

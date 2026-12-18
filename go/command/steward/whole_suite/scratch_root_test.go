@@ -114,7 +114,7 @@ func TestRemoveScratchRemovesOnlyItsOwnInTheRoot(test *testing.T) {
 		}
 		return nil
 	}}
-	run := verifyOnTheRoad(fixture, step, report.RunEventLand, merge, noTools(test))
+	run := verifyOnTheRoad(fixture, step, report.RunReasonIntegrate, merge, noTools(test))
 	if run.ExitCode != 0 {
 		test.Fatalf("verify exited %d, want 0\n%s", run.ExitCode, run.Said())
 	}
@@ -157,9 +157,9 @@ func TestWholeSuiteMakesItsScratchInTheJobsScratch(test *testing.T) {
 			return steward.ToolExit{Code: 0}, nil
 		},
 	}
-	variables := gate_fixture.OnTheRoad(gate_fixture.GoVariables(), fixture.base, merge)
-	variables[steward.VariableEvent] = string(report.RunEventLand)
-	variables[steward.VariableHistory] = filepath.Join(fixture.made.Root, ".git")
+	variables := gate_fixture.Integrating(gate_fixture.GoVariables(), fixture.base, merge)
+	variables[steward.VariableRunReason] = string(report.RunReasonIntegrate)
+	variables[steward.VariableGitRepository] = filepath.Join(fixture.made.Root, ".git")
 	variables[jobScratchVariable] = jobScratch
 	step := steward.Step{Name: TestsName, Phase: report.PhaseTest,
 		Run: tests(fixture.block, jobScratchAt(jobScratch))}
@@ -219,7 +219,7 @@ func TestBoxStepReadsTheHeadroomOfTheScratchRoot(test *testing.T) {
 	} {
 		probes := goodProbes(test)
 		probes.lookup = jobScratchAt(row.named)
-		run := verifyBox(fixture, missing, probes, report.RunEventLand, merge, noTools(test))
+		run := verifyBox(fixture, missing, probes, report.RunReasonIntegrate, merge, noTools(test))
 		heldNaming(test, run, "1 gap:", append([]string{"Box: headroom: " + row.root + ", on "}, row.said...)...)
 	}
 }

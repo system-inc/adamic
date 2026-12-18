@@ -113,15 +113,13 @@ const gapSummaries = `{"kind":"ignorePatterns","ignorePatterns":[]}` + "\n" +
 // something and ends Passed, as verify's other steps do.
 var passes = steward.Step{Name: "Passes", Phase: report.PhaseCheck, Run: func(*steward.Context) error { return nil }}
 
-// cohereCheckStep is CohereCheck as verify holds it: in the Check phase, beside the steps that read the tree, its
-// tools writing only its own scratch.
+// cohereCheckStep is CohereCheck as verify holds it: in the Check phase, beside the steps that read the tree.
 var cohereCheckStep = steward.Step{
-	Name:                 CohereCheckName,
-	Phase:                report.PhaseCheck,
-	Run:                  CohereCheck,
-	Description:          CohereCheckDescription,
-	Alongside:            true,
-	WritesOnlyItsScratch: true,
+	Name:        CohereCheckName,
+	Phase:       report.PhaseCheck,
+	Run:         CohereCheck,
+	Description: CohereCheckDescription,
+	Alongside:   true,
 }
 
 // verifyCohereCheck runs CohereCheck, then passes, over the change from base to candidate in made's checkout, its
@@ -139,9 +137,9 @@ func verifyCohereCheck(
 	variables := gate_fixture.GoVariables("GOFLAGS=-mod=nonsense", "GOWORK="+filepath.Join(test.TempDir(),
 		"missing.work"))
 	if base != "" {
-		variables[steward.VariableBase] = base
+		variables[steward.VariableBaseCommit] = base
 	}
-	variables[steward.VariableCandidate] = candidate
+	variables[steward.VariableChangeCommit] = candidate
 	return made.VerifyGiven([]steward.Step{cohereCheckStep, passes}, variables, gate_fixture.Given{Tools: tools})
 }
 
@@ -259,9 +257,9 @@ func TestACohereThatDoesntBuildIsRefused(test *testing.T) {
 	})
 }
 
-// With no cohere checkout laid, a pin the candidate records is the box's gap, NotNow, since a box that lays the
-// tree's submodules can judge it; a candidate that pins no cohere at all is Refused. Neither is ever green.
-func TestACohereThePinNamesButTheBoxDidntLayIsNotNow(test *testing.T) {
+// A cohere pin the history doesn't hold can't be copied into the change's tree, so the run is refused, exit 2, naming
+// the pin; a candidate that pins no cohere at all is refused too. Neither is ever green.
+func TestACoherePinTheHistoryLacksIsRefused(test *testing.T) {
 	test.Parallel()
 	for _, example := range []struct {
 		name         string
@@ -269,7 +267,12 @@ func TestACohereThePinNamesButTheBoxDidntLayIsNotNow(test *testing.T) {
 		wantExitCode int
 		wantSaid     string
 	}{
-		{name: "a pin not laid", pinned: true, wantExitCode: 75, wantSaid: "this checkout hasn't laid it"},
+		{
+			name:         "a pin the history lacks",
+			pinned:       true,
+			wantExitCode: 2,
+			wantSaid:     "which the history doesn't hold, and a copy never fetches it",
+		},
 		{name: "no pin", pinned: false, wantExitCode: 2, wantSaid: "the candidate pins none there"},
 	} {
 		made := gate_fixture.NewRepository(test)
@@ -283,7 +286,7 @@ func TestACohereThePinNamesButTheBoxDidntLayIsNotNow(test *testing.T) {
 			candidate = made.Git("rev-parse", "HEAD")
 		}
 		run := verifyCohereCheck(test, made, base, candidate, &steward.ToolRunner{})
-		if run.ExitCode != example.wantExitCode || !strings.Contains(run.StandardError, example.wantSaid) {
+		if run.ExitCode != example.wantExitCode || !strings.Contains(run.Said(), example.wantSaid) {
 			test.Errorf("%s: verify exited %d, want %d saying %q\n%s", example.name, run.ExitCode,
 				example.wantExitCode, example.wantSaid, run.Said())
 		}
@@ -310,7 +313,8 @@ func TestAChangeTouchingNoFileCohereJudgesIsSkipped(test *testing.T) {
 		{name: "no file cohere judges", base: base,
 			want: CohereCheckName + " Skipped no Go or TypeScript file cohere judges in this change"},
 		{name: "no base", base: "",
-			want: CohereCheckName + " Skipped " + steward.VariableBase + " is unset, so there is no change to read"},
+			want: CohereCheckName + " Skipped " + steward.VariableBaseCommit +
+				" is unset, so there is no change to read"},
 	} {
 		run := verifyCohereCheck(test, made, example.base, candidate, &steward.ToolRunner{})
 		if run.ExitCode != 0 || len(run.Findings) != 0 || len(run.Failures) != 0 {
@@ -502,8 +506,8 @@ func TestCohereCheckRunsBesideAReaderAndLeavesTheTreeAsItFoundIt(test *testing.T
 		made, base, candidate := changeTouchingThing(test, elsewhere+"\n"+gapSummaries)
 		variables := gate_fixture.GoVariables("GOFLAGS=-mod=nonsense", "GOWORK="+filepath.Join(test.TempDir(),
 			"missing.work"))
-		variables[steward.VariableBase] = base
-		variables[steward.VariableCandidate] = candidate
+		variables[steward.VariableBaseCommit] = base
+		variables[steward.VariableChangeCommit] = candidate
 		run := made.VerifyGiven([]steward.Step{cohereCheckStep, readsBeside, passes}, variables,
 			gate_fixture.Given{Tools: tools})
 		if run.ExitCode != 0 || len(run.Findings) != 0 || len(run.Failures) != 0 {
