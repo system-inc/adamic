@@ -58,7 +58,7 @@ upstream's per-test timeout off, so a compile that finishes on a loaded box is j
 unit test declared outside any describe keeps mocha's 2000 ms even so, since upstream's worker adds it to a fresh suite
 before that suite takes the configured timeout; `test-budgets.json` names each such test that ran past it on a loaded
 box, with a budget of its own, a bound with its cause and proof, which `../oracle/test-budgets.cjs` gives it on the
-stock tree and the adapted one alike.
+stock tree and the adapted one alike, in every shard and in the unsharded lane that `../oracle/run.py` runs.
 The new plan is measured against a separate 12-second alone bound; it changes
 neither runtime limit. The complete under-12 evidence uses the normal adapted-tree
 product path. Retained legacy shared-artifact samples exceed that bound on this
