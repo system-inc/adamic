@@ -90,9 +90,10 @@ func (made Repository) VerifyGiven(steps []steward.Step, variables map[string]st
 	// The project's name is a stand-in, since a package that spells Adamic's own name reads to the compiler census as
 	// one that runs the compiler, and its tests would rerun on every compiler change.
 	project := steward.Project{
-		Name:   "standin",
-		Verify: &steward.Command{Steps: steps, Flags: given.Flags},
-		Events: given.Events,
+		Name:       "standin",
+		Verify:     &steward.Command{Steps: steps, Flags: given.Flags},
+		Events:     given.Events,
+		Generators: given.Generators,
 	}
 	// The report goes to a file of its own, since on a log it is framed and can't be read as it is.
 	reportPath := filepath.Join(made.test.TempDir(), "report.jsonl")

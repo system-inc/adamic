@@ -60,20 +60,21 @@ func runDarwinAPaths(arguments []string, environment steward.Environment) error 
 	return writeError
 }
 
-// readDarwinChange reads the change a darwin command names: --base, `STEWARD_BASE` when not given, whose executors.txt
-// says which paths are darwin's, as the Darwin step reads the base's; and --sha, `STEWARD_CANDIDATE` when not given and
-// the checkout's `HEAD` when neither is, the record's tip. Each is resolved to its full commit name in the checkout's
-// repository. With no base there are no rules to digest by, and the command is refused rather than guess one.
+// readDarwinChange reads the change a darwin command names: --base, `STEWARD_BASE_COMMIT` when not given, whose
+// executors.txt says which paths are darwin's, as the Darwin step reads the base's; and --sha, `STEWARD_CHANGE_COMMIT`
+// when not given and the checkout's `HEAD` when neither is, the record's tip. Each is resolved to its full commit name
+// in the checkout's repository. With no base there are no rules to digest by, and the command is refused rather than
+// guess one.
 func readDarwinChange(command string, arguments []string, environment steward.Environment) (gate.Change, error) {
 	usage := command + " takes [--base <revision>] [--sha <revision>]"
 	flags := flag.NewFlagSet(command, flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
-	base := flags.String("base", "", "the base whose executor rules name the darwin paths, "+steward.VariableBase+
+	base := flags.String("base", "", "the base whose executor rules name the darwin paths, "+steward.VariableBaseCommit+
 		" when not given")
 	candidate := flags.String(
 		"sha",
 		"",
-		"the record's tip, "+steward.VariableCandidate+" when not given and the checkout's HEAD when neither is",
+		"the record's tip, "+steward.VariableChangeCommit+" when not given and the checkout's HEAD when neither is",
 	)
 	if parseError := flags.Parse(arguments); parseError != nil {
 		return gate.Change{}, fmt.Errorf("%w; %s", parseError, usage)
@@ -82,14 +83,14 @@ func readDarwinChange(command string, arguments []string, environment steward.En
 		return gate.Change{}, fmt.Errorf("%s, and was also given %s", usage, strings.Join(flags.Args(), " "))
 	}
 	if *base == "" {
-		*base = environment.Variables[steward.VariableBase]
+		*base = environment.Variables[steward.VariableBaseCommit]
 	}
 	if *base == "" {
-		return gate.Change{}, errors.New("no --base was given and " + steward.VariableBase +
+		return gate.Change{}, errors.New("no --base was given and " + steward.VariableBaseCommit +
 			" is unset, so no executor rules name the darwin paths")
 	}
 	if *candidate == "" {
-		*candidate = environment.Variables[steward.VariableCandidate]
+		*candidate = environment.Variables[steward.VariableChangeCommit]
 	}
 	if *candidate == "" {
 		*candidate = "HEAD"
@@ -128,4 +129,16 @@ func machineGoList(root string) darwin.GoList {
 		}
 		return standardOutput.String(), 0, standardError.String(), nil
 	}
+}
+
+// resolveCommit is the full name of the commit revision names in the change's repository.
+func resolveCommit(change gate.Change, revision string) (string, error) {
+	if strings.HasPrefix(revision, "-") {
+		return "", fmt.Errorf("%q is no revision: it would read as an option", revision)
+	}
+	output, resolveError := change.Git()(nil, "rev-parse", "--verify", revision+"^{commit}")
+	if resolveError != nil {
+		return "", fmt.Errorf("%s names no commit: %w", revision, resolveError)
+	}
+	return strings.TrimSpace(string(output)), nil
 }

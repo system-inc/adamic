@@ -69,7 +69,7 @@ func TestTheVetPatternsAreTheLegItsCompilersAndEachDarwinOnlyPackage(test *testi
 		"cohere/kept/kept_darwin.go":                       "package kept\n",
 		"go/tests/oracle/testdata/fixture_darwin.go":       "package fixture\n",
 	})
-	got, patternsError := vetPatterns(made.Root, gate.Change{Repository: made.Root}.Git())
+	got, patternsError := vetPatterns(made.Root, gate.Change{Repository: made.Root}.Git(), "HEAD")
 	if patternsError != nil {
 		test.Fatal(patternsError)
 	}

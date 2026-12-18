@@ -6,60 +6,44 @@
 // context: Final_Sigma, for which Σ lowercases to ς. Final_Sigma needs the Cased and Case_Ignorable
 // properties, which are in DerivedCoreProperties.txt, so that file is read too.
 //
-// The files come from ICU's release tag for the ICU inside the Node the oracle runs (Node 24.14.1
-// carries ICU 78.2, which is Unicode 17.0), and each must hash to the SHA-256 pinned below, so the
-// tables can't change without this file changing. unicode.org serves the same bytes; ICU's tag is
-// used because it can't move.
+// The files are go/internal/unicode_data's, the Unicode Consortium's published files for the version of the ICU
+// inside the Node the oracle runs (Node 24.14.1 carries ICU 78.2, which is Unicode 17.0), each held to its pinned
+// sha256 there, so the tables can't change without that package changing, and nothing is fetched.
 //
 // Run from go/compiler/native, as go generate does there, since the output path is relative to it:
 //
-//	go run ./generate_case_tables             fetches the files
-//	go run ./generate_case_tables -data DIR   reads them from DIR instead
+//	go run ./generate_case_tables
 package main
 
 import (
 	"bufio"
 	"bytes"
-	"crypto/sha256"
-	"encoding/hex"
-	"errors"
 	"flag"
 	"fmt"
-	"io"
 	"log"
-	"net/http"
 	"os"
 	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/system-inc/adamic/go/internal/unicode_data"
 )
 
-const unicodeVersion = "17.0.0"
+const unicodeVersion = unicode_data.Version
 
-const source = "https://raw.githubusercontent.com/unicode-org/icu/release-78.2/icu4c/source/data/unidata/"
-
-// pinned is each file's SHA-256.
-var pinned = map[string]string{
-	"UnicodeData.txt":           "2e1efc1dcb59c575eedf5ccae60f95229f706ee6d031835247d843c11d96470c",
-	"SpecialCasing.txt":         "efc25faf19de21b92c1194c111c932e03d2a5eaf18194e33f1156e96de4c9588",
-	"DerivedCoreProperties.txt": "1740a9d1b84b42c78f84b01d4248c0c91272f22e88cbb4ed21869921812455a7",
-}
+// read are the files the tables are made from, in the order case_tables.h names their pins.
+var read = []string{"UnicodeData.txt", "SpecialCasing.txt", "DerivedCoreProperties.txt"}
 
 func main() {
-	data := flag.String("data", "", "a directory holding the files, instead of fetching them")
 	output := flag.String("output", filepath.Join("../native_runtime/c", "case_tables.h"), "where to write the tables")
 	flag.Parse()
 
 	files := map[string][]byte{}
-	for name, sum := range pinned {
-		contents, readError := read(*data, name)
+	for _, name := range read {
+		contents, readError := unicode_data.File(name)
 		if readError != nil {
 			log.Fatal(readError)
-		}
-		hash := sha256.Sum256(contents)
-		if got := hex.EncodeToString(hash[:]); got != sum {
-			log.Fatalf("%s: SHA-256 %s, want %s", name, got, sum)
 		}
 		files[name] = contents
 	}
@@ -79,9 +63,8 @@ func main() {
 		unicodeVersion,
 	)
 	fmt.Fprintf(&out, "// it; run go generate in go/compiler/native. Only case.c includes it.\n//\n")
-	names := []string{"UnicodeData.txt", "SpecialCasing.txt", "DerivedCoreProperties.txt"}
-	for _, name := range names {
-		fmt.Fprintf(&out, "// %s SHA-256 %s\n", name, pinned[name])
+	for _, name := range read {
+		fmt.Fprintf(&out, "// %s SHA-256 %s\n", name, unicode_data.Pinned[name])
 	}
 	fmt.Fprintf(&out, "\n#define CASE_UNICODE_VERSION \"%s\"\n", unicodeVersion)
 	writeRanges(&out, "case_upper", runs(upper))
@@ -93,25 +76,6 @@ func main() {
 	if writeError := os.WriteFile(*output, out.Bytes(), 0o644); writeError != nil {
 		log.Fatal(writeError)
 	}
-}
-
-func read(directory string, name string) ([]byte, error) {
-	if directory != "" {
-		return os.ReadFile(filepath.Join(directory, name))
-	}
-	response, getError := http.Get(source + name)
-	if getError != nil {
-		return nil, getError
-	}
-	body, readError := io.ReadAll(response.Body)
-	closeError := response.Body.Close()
-	if response.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%s: %s", name, response.Status)
-	}
-	if bodyError := errors.Join(readError, closeError); bodyError != nil {
-		return nil, bodyError
-	}
-	return body, nil
 }
 
 func point(field string) rune {

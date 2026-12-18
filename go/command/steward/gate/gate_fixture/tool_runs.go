@@ -35,9 +35,9 @@ const (
 	temporaryToken = "{{temporary}}"
 )
 
-// runScratch is the scratch a run built from the base makes for its copied trees under its temporary directory, its
-// name ending in the random digits os.MkdirTemp gives it, and runToken stands for it in a recorded run, so a run of
-// the candidate's work tree replays whatever digits the replay's run drew.
+// runScratch is the scratch the library copies the change's tree into under the run's temporary directory, its name
+// ending in the random digits os.MkdirTemp gives it, and runToken stands for it in a recorded run, so a run in the
+// change's tree replays whatever digits the replay's run drew.
 var runScratch = regexp.MustCompile(`steward-run-[0-9]+`)
 
 // runToken is a run's scratch as a recorded run writes it.

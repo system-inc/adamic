@@ -1,26 +1,26 @@
 // Package whole_suite is verify's Tests step: on Loom's integrate road it runs Adamic's whole suite over the commit a
 // run judges, in one job on one machine, as the sealed recipe runs it green (#rn5cz2q, the Tests step's design).
 //
-// The tree it tests is its own. The runner lays only the paths steward's build reads, at the base, and the library's
-// work tree has read-only files and exists only with a candidate named, so neither holds what the suite reads. The
-// step copies the judged commit out of the history the runner laid, STEWARD_HISTORY, into a scratch of its own, a
-// repository borrowing the history's objects, and each submodule the same way at its pin from the repositories the
-// runner lays beside it, <history>/modules/<name>, level by level (copyCommit). Every submodule is then a repository
-// at its pin, which sandboxed_repositories keeps as it is, so the tree needs no runner's manifest.
+// The tree it tests is its own. The runner lays only the paths steward's build reads, and the library's copy of the
+// change has read-only files and holds no `.git`, so neither holds what the suite reads and writes. The step copies the
+// judged commit out of the history the runner laid, STEWARD_GIT_REPOSITORY, into a scratch of its own, a repository
+// borrowing the history's objects, and each submodule the same way at its pin from the repositories the runner lays
+// beside it, <history>/modules/<name>, level by level (copyCommit). Every submodule is then a repository at its pin,
+// which sandboxed_repositories keeps as it is, so the tree needs no runner's manifest.
 //
 // The suite runs in one bash, which sources the box's image (/opt/adamic-block/environment.sh) and the tree's own
 // go/setup/sandboxed-job.sh and runs the recipe, its last command `go test -json`, whose events say each test's end
 // (suiteEvents). It runs with the gate's variables every other step lays over its tools (suiteVariables): the
 // oracle's result caches off and the WebAssembly System Interface (WASI) and wasmtime lanes on, so the merge gate
-// runs the whole suite the line ran, its lanes' tools the image's, which Box holds a box without. The commit judged
-// is the candidate on a Land, Loom's merge, and on a Proof, a pull request's test
-// merge, and the base itself on a Fill, main's tip. Any other run skips it: Loom's line runs Adamic's tests as units
-// of its own. A Land, a Proof or a Fill with no history laid is refused, never skipped: its verdict is one someone acts
-// on, and a skip would let a merge land on a run whose suite never ran.
+// runs the whole suite, its lanes' tools the image's, which Box holds a box without. The commit judged is the change
+// on an Integrate, Loom's merge, and on a Preview, a pull request's test merge, and the base itself on a Warm or a
+// ReleaseCandidate, main's tip. Any other run skips it. An Integrate, a Preview, a Warm or a ReleaseCandidate with no
+// history laid is refused, never skipped: its verdict is one someone acts on, and a skip would let a merge land on a
+// run whose suite never ran.
 //
-// With the runner's verdicts cache laid, each package with tests is keyed by its unit key, and a Land or a Proof leaves
-// out every package whose key holds a pass main's own fill recorded, while a Fill runs them all and records each pass
-// (verdict_plan.go). With none laid the suite runs whole.
+// With the runner's verdicts cache laid, each package with tests is keyed by its unit key, and an Integrate or a
+// Preview leaves out every package whose key holds a pass main's own fill recorded, while a Warm or a ReleaseCandidate
+// runs them all and records each pass (verdict_plan.go). With none laid the suite runs whole.
 //
 // Box (box.go) is verify's first step on the same runs: in seconds, it reads whether the box holds what the suite
 // needs, and holds the run not now naming each fix when it doesn't, so a box's gap never costs a whole Tests run.
@@ -45,9 +45,9 @@ import (
 const TestsName = "Tests"
 
 // TestsDescription says what the step checks.
-const TestsDescription = "Adamic's whole suite, run over the commit a Land, a Proof or a Fill judges, copied from " +
-	"the runner's history with its submodules at their pins, in the box's image; every other run skips it, since " +
-	"Loom's line runs Adamic's tests as units of its own"
+const TestsDescription = "Adamic's whole suite, run over the commit an Integrate, a Preview, a Warm or a " +
+	"ReleaseCandidate judges, copied from the runner's history with its submodules at their pins, in the box's " +
+	"image; every other run skips it"
 
 // Block is where a box Loom lays for Adamic holds its image: the toolchain, the module and npm caches and the pinned
 // TypeScript source, with the environment.sh a sealed job sources.
@@ -167,12 +167,13 @@ var stageWords = map[int]string{
 	vetExit:      "go vet found a problem in it",
 }
 
-// Tests is the step, its image read from block (Block on a box Loom lays). It skips any run but a Land, a Proof or a
-// Fill, and refuses one of those with no history to copy the commit from; holds the run NotNow on a box with no
-// image; and otherwise copies the commit into a scratch of its own, in the job's scratch where Loom's runner names one
-// (scratchRootOf), runs the suite there and removes the scratch, whatever the suite said. With the runner's verdicts
-// cache laid, a Land or a Proof leaves out each package a pass of main's fill holds under its key, and a Fill runs
-// every package and writes a pass for each that passed whole (verdict_plan.go).
+// Tests is the step, its image read from block (Block on a box Loom lays). It skips any run but an Integrate, a
+// Preview, a Warm or a ReleaseCandidate, and refuses one of those with no history to copy the commit from; holds the
+// run NotNow on a box with no image; and otherwise copies the commit into a scratch of its own, in the job's scratch
+// where Loom's runner names one (scratchRootOf), runs the suite there and removes the scratch, whatever the suite said.
+// With the runner's verdicts cache laid, an Integrate or a Preview leaves out each package a pass of main's fill holds
+// under its key, and a Warm or a ReleaseCandidate runs every package and writes a pass for each that passed whole
+// (verdict_plan.go).
 func Tests(block string) func(stepContext *steward.Context) error {
 	return tests(block, os.LookupEnv)
 }
@@ -220,43 +221,46 @@ func tests(block string, lookup func(name string) (string, bool)) func(stepConte
 	}
 }
 
-// judgedCommit is the commit the run's suite runs over, the candidate on a Land or a Proof, and the base on a Fill,
-// which judges main's tip itself, and the history it is copied from as a whole path, one the runner named relative
-// read from the checkout as the library reads it. Any other event answers the skip the step returns, and a Land, a
-// Proof or a Fill missing the commit it names, or the history to copy it from, is refused.
+// judgedCommit is the commit the run's suite runs over, the change commit on an Integrate or a Preview, and the base
+// on a Warm or a ReleaseCandidate, which judge the base itself, main's tip; and the history it is copied from as a
+// whole path, one the runner named relative read from the checkout as the library reads it. Any other run reason
+// answers the skip the step returns, and an Integrate, a Preview, a Warm or a ReleaseCandidate missing the commit it
+// names, or the history to copy it from, is refused.
 func judgedCommit(stepContext *steward.Context) (string, string, error) {
 	commit := ""
-	switch stepContext.Inputs.Event {
-	case report.RunEventLand, report.RunEventProof:
-		if stepContext.Inputs.Candidate == nil {
-			return "", "", steward.Refuse(fmt.Sprintf("a %s judges a candidate, and %s is unset",
-				stepContext.Inputs.Event, steward.VariableCandidate))
+	runReason := stepContext.RunReason()
+	switch runReason {
+	case report.RunReasonIntegrate, report.RunReasonPreview:
+		change, named := stepContext.ChangeCommit()
+		if !named {
+			return "", "", steward.Refuse(fmt.Sprintf("this %s judges a change, and %s is unset and the checkout's "+
+				"HEAD can't be read", runReason, steward.VariableChangeCommit))
 		}
-		commit = *stepContext.Inputs.Candidate
-	case report.RunEventFill:
-		if stepContext.Inputs.Base == nil {
-			return "", "", steward.Refuse(fmt.Sprintf("a Fill judges main's tip, and %s is unset",
-				steward.VariableBase))
+		commit = change
+	case report.RunReasonWarm, report.RunReasonReleaseCandidate:
+		base := stepContext.BaseCommit()
+		if base == nil {
+			return "", "", steward.Refuse(fmt.Sprintf("this %s judges main's tip, and %s is unset", runReason,
+				steward.VariableBaseCommit))
 		}
-		commit = *stepContext.Inputs.Base
+		commit = *base
 	default:
 		return "", "", steward.Skip(fmt.Sprintf("this run is %s, which judges no integration, and the suite runs "+
-			"for a Land, a Proof or a Fill; Loom's line runs Adamic's tests as units of its own",
-			stepContext.Inputs.Event))
+			"for an Integrate, a Preview, a Warm or a ReleaseCandidate", runReason))
 	}
-	if stepContext.Inputs.History == nil {
+	history := stepContext.GitRepository()
+	if history == nil {
 		// Refused rather than skipped: a skip lets the run pass on its other steps, and a merge would land, or a pull
 		// request read ready, with no test run. Refused rather than NotNow, since a runner that lays no history lays
 		// none the next time either, and Loom puts a NotNow integrate job back in line.
 		return "", "", steward.Refuse(fmt.Sprintf("this %s names %s and %s is unset, so there is no history to copy "+
-			"it from and Adamic's suite can't run; Loom's integrate road must lay %s for a %s",
-			stepContext.Inputs.Event, commit, steward.VariableHistory, steward.VariableHistory,
-			stepContext.Inputs.Event))
+			"it from and Adamic's suite can't run; Loom's integrate road must lay %s for it", runReason, commit,
+			steward.VariableGitRepository, steward.VariableGitRepository))
 	}
-	if filepath.IsAbs(*stepContext.Inputs.History) {
-		return commit, *stepContext.Inputs.History, nil
+	if filepath.IsAbs(*history) {
+		return commit, *history, nil
 	}
-	return commit, filepath.Join(stepContext.WorkingDirectory, *stepContext.Inputs.History), nil
+	return commit, filepath.Join(stepContext.WorkingDirectory, *history), nil
 }
 
 // runSuite runs suiteScript in one bash over tree, with the run's variables and the suite's own laid over them
@@ -299,7 +303,9 @@ func runSuite(
 		}
 		return steward.NotNow(fmt.Sprintf("bash couldn't run the suite on this box: %v", runError))
 	}
-	if countError := stepContext.CountTests(events.passed, events.failed, events.skipped); countError != nil {
+	// No test is counted replayed: a package reused from main's fill leaves the run whole, and its tests, which the
+	// fill's pass line doesn't count, are counted nowhere.
+	if countError := stepContext.CountTests(events.passed, events.failed, events.skipped, 0); countError != nil {
 		return countError
 	}
 	// Ignored: a log that can't be written loses only what a person reads.

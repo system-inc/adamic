@@ -59,7 +59,7 @@ func layManifest(test *testing.T, block string) {
 func verifyWithVerdicts(
 	fixture suiteFixture,
 	laid verdictsLaid,
-	event report.RunEvent,
+	event report.RunReason,
 	candidate string,
 	tools *steward.ToolRunner,
 ) gate_fixture.Verified {
@@ -111,7 +111,7 @@ func TestWholeSuiteMergeReusesThePassMainsFillWrote(test *testing.T) {
 		fixture := newSuiteFixture(test)
 		layManifest(test, fixture.block)
 		filled := verdictsLaid{shared: emptyDirectory(test), layer: emptyDirectory(test)}
-		fill := verifyWithVerdicts(fixture, filled, report.RunEventFill, "", tools)
+		fill := verifyWithVerdicts(fixture, filled, report.RunReasonWarm, "", tools)
 		if fill.ExitCode != 0 || endedOf(fill) != TestsName+" Passed" ||
 			!strings.Contains(fill.StandardOutput, passedTests) {
 			test.Fatalf("the fill exited %d with %q, want 0, Tests Passed and its test run\n%s", fill.ExitCode,
@@ -127,7 +127,7 @@ func TestWholeSuiteMergeReusesThePassMainsFillWrote(test *testing.T) {
 		files[judgedPath] = "merge\n"
 		merge := fixture.made.Commit(files)
 		merged := verdictsLaid{shared: filled.layer, layer: emptyDirectory(test)}
-		run := verifyWithVerdicts(fixture, merged, report.RunEventLand, merge, tools)
+		run := verifyWithVerdicts(fixture, merged, report.RunReasonIntegrate, merge, tools)
 		if run.ExitCode != 0 || endedOf(run) != TestsName+" Passed" {
 			test.Fatalf("the merge exited %d with %q, want 0 and Tests Passed\n%s", run.ExitCode, endedOf(run),
 				run.Said())
@@ -157,7 +157,7 @@ func TestWholeSuiteMergeWhoseReplayIsNoneReusesNoPass(test *testing.T) {
 		fixture := newSuiteFixture(test)
 		layManifest(test, fixture.block)
 		filled := verdictsLaid{shared: emptyDirectory(test), layer: emptyDirectory(test)}
-		if fill := verifyWithVerdicts(fixture, filled, report.RunEventFill, "", tools); fill.ExitCode != 0 ||
+		if fill := verifyWithVerdicts(fixture, filled, report.RunReasonWarm, "", tools); fill.ExitCode != 0 ||
 			len(passesIn(test, filled.layer)) != 1 {
 			test.Fatalf("the fill exited %d and wrote %d passes, want 0 and one\n%s", fill.ExitCode,
 				len(passesIn(test, filled.layer)), fill.Said())
@@ -167,7 +167,7 @@ func TestWholeSuiteMergeWhoseReplayIsNoneReusesNoPass(test *testing.T) {
 		merge := fixture.made.Commit(files)
 		laid := verdictsLaid{shared: filled.layer, layer: emptyDirectory(test)}
 		step := steward.Step{Name: TestsName, Phase: report.PhaseTest, Run: tests(fixture.block, laid.lookup)}
-		none := verifyOnTheRoadWith(fixture, step, report.RunEventLand, merge, tools,
+		none := verifyOnTheRoadWith(fixture, step, report.RunReasonIntegrate, merge, tools,
 			map[string]string{steward.VariableReplay: string(steward.ReplayNone)})
 		saysNone := "Tests: verdicts: STEWARD_REPLAY is None, so this run reads nothing kept: no pass from main's " +
 			"fill is reused, and every package runs"
@@ -178,7 +178,7 @@ func TestWholeSuiteMergeWhoseReplayIsNoneReusesNoPass(test *testing.T) {
 			test.Errorf("the merge with replay None exited %d, want 0 with %q, no pass reused, and %q\n%s",
 				none.ExitCode, bothRan, saysNone, none.Said())
 		}
-		kept := verifyWithVerdicts(fixture, laid, report.RunEventLand, merge, tools)
+		kept := verifyWithVerdicts(fixture, laid, report.RunReasonIntegrate, merge, tools)
 		reuses := "Tests: verdicts: " + libraryPackage + " reuses its pass from main's fill at " + fixture.base
 		if kept.ExitCode != 0 || !strings.Contains(kept.StandardOutput, reuses) ||
 			strings.Contains(kept.StandardOutput, "STEWARD_REPLAY is None") {
@@ -197,13 +197,13 @@ func TestWholeSuiteFillRunsEveryPackageThoughTheSharedViewHoldsItsPass(test *tes
 		fixture := newSuiteFixture(test)
 		layManifest(test, fixture.block)
 		first := verdictsLaid{shared: emptyDirectory(test), layer: emptyDirectory(test)}
-		if run := verifyWithVerdicts(fixture, first, report.RunEventFill, "", tools); run.ExitCode != 0 ||
+		if run := verifyWithVerdicts(fixture, first, report.RunReasonWarm, "", tools); run.ExitCode != 0 ||
 			len(passesIn(test, first.layer)) != 1 {
 			test.Fatalf("the first fill exited %d and wrote %d passes, want 0 and one\n%s", run.ExitCode,
 				len(passesIn(test, first.layer)), run.Said())
 		}
 		second := verdictsLaid{shared: first.layer, layer: emptyDirectory(test)}
-		run := verifyWithVerdicts(fixture, second, report.RunEventFill, "", tools)
+		run := verifyWithVerdicts(fixture, second, report.RunReasonWarm, "", tools)
 		if run.ExitCode != 0 || !strings.Contains(run.StandardOutput, passedTests) ||
 			strings.Contains(run.StandardOutput, " reuses its pass ") {
 			test.Errorf("the second fill exited %d, want 0 with its one test run and no pass reused\n%s",
@@ -243,14 +243,14 @@ func TestWholeSuiteMergeRunsAPackageWhoseTestRunsAProgramThatChanged(test *testi
 		fixture.base = fixture.made.Commit(map[string]string{"tool/main.go": toolSays("four"),
 			"library/runs_test.go": runsTheTool})
 		filled := verdictsLaid{shared: emptyDirectory(test), layer: emptyDirectory(test)}
-		if fill := verifyWithVerdicts(fixture, filled, report.RunEventFill, "", tools); fill.ExitCode != 0 ||
+		if fill := verifyWithVerdicts(fixture, filled, report.RunReasonWarm, "", tools); fill.ExitCode != 0 ||
 			len(passesIn(test, filled.layer)) != 1 {
 			test.Fatalf("the fill exited %d and wrote %d passes, want 0 and the library's\n%s", fill.ExitCode,
 				len(passesIn(test, filled.layer)), fill.Said())
 		}
 		merge := fixture.made.Commit(map[string]string{"tool/main.go": toolSays("five")})
 		merged := verdictsLaid{shared: filled.layer, layer: emptyDirectory(test)}
-		run := verifyWithVerdicts(fixture, merged, report.RunEventLand, merge, tools)
+		run := verifyWithVerdicts(fixture, merged, report.RunReasonIntegrate, merge, tools)
 		reuses := "Tests: verdicts: " + libraryPackage + " reuses its pass from main's fill at " + fixture.base
 		none := "Tests: verdicts: 0 of the 1 packages keyed reuse a pass from main's fill; every other package runs"
 		if run.ExitCode == 0 || strings.Contains(run.StandardOutput, reuses) ||

@@ -142,9 +142,9 @@ func verifyAdmissionDelta(
 ) gate_fixture.Verified {
 	variables := gate_fixture.GoVariables()
 	if base != "" {
-		variables[steward.VariableBase] = base
+		variables[steward.VariableBaseCommit] = base
 	}
-	variables[steward.VariableCandidate] = candidate
+	variables[steward.VariableChangeCommit] = candidate
 	return made.VerifyGiven(
 		[]steward.Step{admissionDeltaStep, passes},
 		variables,
@@ -370,7 +370,7 @@ func TestAdmissionDeltaSkipsAChangeThatAsksNoDelta(test *testing.T) {
 	}{
 		{name: "no compiler change", base: base,
 			want: "no production Go file of the compiler and no added refusal in this change"},
-		{name: "no base", base: "", want: steward.VariableBase + " is unset, so there is no change to read"},
+		{name: "no base", base: "", want: steward.VariableBaseCommit + " is unset, so there is no change to read"},
 	} {
 		run := verifyAdmissionDelta(made, example.base, candidate, noTools(test))
 		if run.ExitCode != 0 {
@@ -576,9 +576,9 @@ func TestAdmissionDeltaReadsAHistoryAnotherAccountOwns(test *testing.T) {
 			output)
 	}
 	variables := gate_fixture.GoVariables()
-	variables[steward.VariableBase] = base
-	variables[steward.VariableCandidate] = candidate
-	variables[steward.VariableHistory] = history
+	variables[steward.VariableBaseCommit] = base
+	variables[steward.VariableChangeCommit] = candidate
+	variables[steward.VariableGitRepository] = history
 	run := made.VerifyGiven(
 		[]steward.Step{admissionDeltaStep, passes},
 		variables,
@@ -661,9 +661,9 @@ func TestAdmissionDeltaHandsTheDeltaTheHistorysObjects(test *testing.T) {
 			candidate, output)
 	}
 	variables := gate_fixture.GoVariables()
-	variables[steward.VariableBase] = base
-	variables[steward.VariableCandidate] = candidate
-	variables[steward.VariableHistory] = history
+	variables[steward.VariableBaseCommit] = base
+	variables[steward.VariableChangeCommit] = candidate
+	variables[steward.VariableGitRepository] = history
 	run := checkout.VerifyGiven(
 		[]steward.Step{admissionDeltaStep, passes},
 		variables,
@@ -725,9 +725,9 @@ func TestAdmissionDeltaHandsTheDeltaTheHistorysModules(test *testing.T) {
 	made.Git("clone", "--quiet", "--bare", made.Root, history)
 	made.Git("clone", "--quiet", "--bare", made.Root, filepath.Join(history, "modules", "cohere"))
 	variables := gate_fixture.GoVariables()
-	variables[steward.VariableBase] = base
-	variables[steward.VariableCandidate] = candidate
-	variables[steward.VariableHistory] = history
+	variables[steward.VariableBaseCommit] = base
+	variables[steward.VariableChangeCommit] = candidate
+	variables[steward.VariableGitRepository] = history
 	run := made.VerifyGiven(
 		[]steward.Step{admissionDeltaStep, passes},
 		variables,

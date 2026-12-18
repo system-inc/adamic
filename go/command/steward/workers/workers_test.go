@@ -103,9 +103,9 @@ func verifyWorkers(
 ) gate_fixture.Verified {
 	variables := gate_fixture.GoVariables()
 	if base != "" {
-		variables[steward.VariableBase] = base
+		variables[steward.VariableBaseCommit] = base
 	}
-	variables[steward.VariableCandidate] = candidate
+	variables[steward.VariableChangeCommit] = candidate
 	return made.VerifyGiven([]steward.Step{workersStep, passes}, variables, gate_fixture.Given{Tools: tools})
 }
 
@@ -247,31 +247,30 @@ func TestWorkersFailsAHarnessThatDoesntParseAtItsLine(test *testing.T) {
 	})
 }
 
-// The rules are read at the base, never the candidate: a change that rules its own broken harness inert, ahead of the
-// harnesses' rule, is still checked by the base's rules and red. Mutant: the rules read at the candidate, and the step
-// skips the change and the run passes.
-func TestWorkersJudgesAChangeByTheBasesRulesNotItsOwn(test *testing.T) {
+// The rules are the change's own, since the change's own steward judges it: a change that rules a harness inert, ahead
+// of the harnesses' rule, gives the step nothing for it, and the step skips. What keeps a change from ruling its own
+// broken harness away quietly is the review of executors.txt, a guarded path on Loom's integrate road. Mutant: the
+// rules read at the base, and the step checks the torn harness and the run fails.
+func TestWorkersJudgesAChangeByItsOwnRules(test *testing.T) {
 	test.Parallel()
-	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
-		made := gate_fixture.NewRepository(test)
-		base := made.Commit(fixtureTree(harnessRules))
-		candidate := made.Commit(map[string]string{
-			reads_lines.ExecutorsPath:         "inert          go/performance/*\n" + harnessRules,
-			"go/performance/workers/torn.mjs": tornScript,
-		})
-		run := verifyWorkers(made, base, candidate, tools)
-		if run.ExitCode != 1 {
-			test.Fatalf("verify exited %d, want 1\n%s", run.ExitCode, run.Said())
-		}
-		want := []string{"go/performance/workers/torn.mjs:3 BenchWorkersSyntax"}
-		if got := gate_fixture.Places(run.Findings); !slices.Equal(got, want) {
-			test.Errorf("the findings are %v, want %v\n%s", got, want, run.Said())
-		}
+	made := gate_fixture.NewRepository(test)
+	base := made.Commit(fixtureTree(harnessRules))
+	candidate := made.Commit(map[string]string{
+		reads_lines.ExecutorsPath:         "inert          go/performance/*\n" + harnessRules,
+		"go/performance/workers/torn.mjs": tornScript,
 	})
+	run := verifyWorkers(made, base, candidate, noTools(test))
+	if run.ExitCode != 0 || len(run.Findings) != 0 {
+		test.Fatalf("verify exited %d with findings %v, want 0 and none\n%s", run.ExitCode,
+			gate_fixture.Places(run.Findings), run.Said())
+	}
+	if got := endedOf(run, WorkersName); !strings.HasPrefix(got, WorkersName+" Skipped") {
+		test.Errorf("the step ended %q, want it Skipped", got)
+	}
 }
 
 // A change that gives the step no work ends it Skipped saying so, and the command goes on: one whose every path an
-// earlier rule takes, one with no base, and one over a base that holds no executors.txt, whose rules give nothing to
+// earlier rule takes, one with no base, and one whose change holds no executors.txt, whose rules give nothing to
 // workers. Mutant: every path read as a workers path, and the step asks for a tool.
 func TestWorkersSkipsAChangeThatGivesItNoWork(test *testing.T) {
 	test.Parallel()
@@ -297,9 +296,9 @@ func TestWorkersSkipsAChangeThatGivesItNoWork(test *testing.T) {
 		{name: "inert paths alone", made: made, base: base, candidate: inert,
 			want: "no workers or bench-workers path in this change"},
 		{name: "no base", made: made, base: "", candidate: inert,
-			want: steward.VariableBase + " is unset, so there is no change to read"},
-		{name: "a base with no rules", made: ruleless, base: ruleBase, candidate: ruleCandidate,
-			want: "the base holds no " + reads_lines.ExecutorsPath + ", so no rule gives a path to workers"},
+			want: steward.VariableBaseCommit + " is unset, so there is no change to read"},
+		{name: "a change with no rules", made: ruleless, base: ruleBase, candidate: ruleCandidate,
+			want: "the change holds no " + reads_lines.ExecutorsPath + ", so no rule gives a path to workers"},
 	} {
 		run := verifyWorkers(example.made, example.base, example.candidate, noTools(test))
 		if run.ExitCode != 0 || len(run.Findings) != 0 || len(run.Failures) != 0 {
@@ -312,10 +311,10 @@ func TestWorkersSkipsAChangeThatGivesItNoWork(test *testing.T) {
 	}
 }
 
-// A base executors.txt that doesn't parse, in any of the shapes executors.Parse refuses, is the gate's to fix, never
-// the change's, so the run is Refused, exit 2, saying Parse's own words, even when the candidate fixes it. Mutant: a
-// rule line with no glob skipped, and the change is judged by the rest.
-func TestWorkersRefusesABaseExecutorsFileThatDoesntParse(test *testing.T) {
+// An executors.txt the change holds that doesn't parse, in any of the shapes executors.Parse refuses, is the change's
+// own red, exit 1, saying Parse's own words, since the change can fix it. Mutant: a rule line with no glob skipped,
+// and the change is judged by the rest.
+func TestWorkersFailsAnExecutorsFileThatDoesntParse(test *testing.T) {
 	test.Parallel()
 	made := gate_fixture.NewRepository(test)
 	for _, shape := range slices.Sorted(maps.Keys(gate_fixture.UnparsedExecutors)) {
@@ -324,15 +323,15 @@ func TestWorkersRefusesABaseExecutorsFileThatDoesntParse(test *testing.T) {
 		if parseError == nil {
 			test.Fatalf("%s: executors.Parse read %q", shape, unparsed)
 		}
-		base := made.Commit(fixtureTree(unparsed))
+		base := made.Commit(fixtureTree(fixtureRules))
 		candidate := made.Commit(map[string]string{
-			reads_lines.ExecutorsPath: fixtureRules,
+			reads_lines.ExecutorsPath: unparsed,
 			verifyScript:              failingScript,
 		})
 		run := verifyWorkers(made, base, candidate, noTools(test))
-		if run.ExitCode != 2 || !strings.Contains(run.StandardError, "doesn't parse") ||
-			!strings.Contains(run.StandardError, parseError.Error()) {
-			test.Errorf("%s: verify exited %d, want 2 saying %q\n%s", shape, run.ExitCode, parseError, run.Said())
+		if run.ExitCode != 1 || !strings.Contains(run.Said(), "doesn't parse") ||
+			!strings.Contains(run.Said(), parseError.Error()) {
+			test.Errorf("%s: verify exited %d, want 1 saying %q\n%s", shape, run.ExitCode, parseError, run.Said())
 		}
 	}
 }
@@ -448,5 +447,30 @@ func TestWorkersReadsExecutorRulesAsRunPyDoes(test *testing.T) {
 		if got := policy.FirstExecutor(changedPath); got != wantExecutor {
 			test.Errorf("FirstExecutor(%q) = %q, want %q", changedPath, got, wantExecutor)
 		}
+	}
+}
+
+// A change that deletes the executors.txt its base holds is refused, exit 2, naming the deletion, and runs no tool,
+// never skipped as a change no rule gives to workers: deleting the rules would otherwise land a broken harness
+// unjudged (gate.RefuseDeletedPolicy). WorkersAsked answers the same refusal. Mutant: the refusal taken out of
+// Workers, and the change ends Skipped, exit 0.
+func TestWorkersRefusesAChangeThatDeletesItsRules(test *testing.T) {
+	test.Parallel()
+	made := gate_fixture.NewRepository(test)
+	base := made.Commit(fixtureTree(fixtureRules))
+	candidate := made.Commit(map[string]string{verifyScript: failingScript}, reads_lines.ExecutorsPath)
+	run := verifyWorkers(made, base, candidate, noTools(test))
+	says := "the change deletes " + reads_lines.ExecutorsPath
+	if run.ExitCode != 2 || !strings.Contains(run.StandardError, says) {
+		test.Errorf("verify exited %d, want 2 saying %q\n%s", run.ExitCode, says, run.Said())
+	}
+	change := gate.Change{Base: base, Candidate: candidate, Repository: made.Root}
+	changes, changesError := gate.ReadChangedPaths(change.Git(), change.Base, change.Candidate)
+	if changesError != nil {
+		test.Fatal(changesError)
+	}
+	_, askedError := WorkersAsked(change, changes)
+	if askedError == nil || !strings.Contains(askedError.Error(), says) {
+		test.Errorf("WorkersAsked answered %v, want a refusal saying %q", askedError, says)
 	}
 }

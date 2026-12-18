@@ -9,7 +9,8 @@ const VetName = "Vet"
 
 // VetDescription says what verify's Vet step checks.
 const VetDescription = "every package of the tree and its tests pass go vet (go vet ./... with the gate's go " +
-	"flags), each problem a finding at its file and line; runs on every change, and without " + steward.VariableBase
+	"flags), each problem a finding at its file and line; runs on every change, and without " +
+	steward.VariableBaseCommit
 
 // VetInputs are what Vet reads, for a listing to key it on: the closure of every package it vets (treeInputs), with
 // each package's tests and what they import, since go vet compiles them.

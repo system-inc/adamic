@@ -32,7 +32,7 @@ const AdmissionDeltaName = "AdmissionDelta"
 const AdmissionDeltaDescription = "the admission delta between the base's compiler and the candidate's over every " +
 	"corpus program (go/command/adamic_admission_delta, its corpus from go/tests/admission/manifest.py): its " +
 	"verdict is pass, so every newly admitted program agrees with Node on both backends and no compiler crashes, " +
-	"with what it admits and newly stops counted and named; runs only when " + steward.VariableBase + " is set " +
+	"with what it admits and newly stops counted and named; runs only when " + steward.VariableBaseCommit + " is set " +
 	"and the change touches a production Go file of the compiler or adds a refusal"
 
 // AdmissionDeltaInputs are what AdmissionDelta reads, for a listing to key it on: the whole tree and the base's, since
@@ -102,14 +102,14 @@ const lastLinesKept = 12
 // repository>`) into a scratch directory, then runs `go run ./go/command/adamic_admission_delta --base <base> --head
 // <candidate> --manifest <it> --manifest-generator go/tests/admission/manifest.py --manifest-generator-revision
 // <base> --json`, each with the gate's variables, the manifest with its repository named safe to git too
-// (writeManifest). The delta needs no such name: it reads git in the checkout's root, never the change's repository,
-// and its git runs with an environment of its own (toolchain.GitEnvironment). When the runner lays a history
-// (STEWARD_HISTORY), the delta is handed `--objects <its objects directory>` and `--modules <its modules directory>`
-// too, since the candidate is there and not in the checkout's repository, and so is each submodule at a pin the
-// candidate moves (historyDirectory). Both run from the checkout's root, which
-// holds the base's tree on a run built from the base, so the judge is the base's code and never the change's, and the
-// delta finds the adamic/language/api install and the submodules the box laid there. The delta's stderr is the step's
-// log.
+// (writeManifest). The delta needs no such name: it reads git in the tree it runs in, never the change's
+// repository, and its git runs with an environment of its own (toolchain.GitEnvironment). When the runner lays a
+// history (STEWARD_GIT_REPOSITORY), the delta is handed `--objects <its objects directory>` and `--modules <its modules
+// directory>` too, since the candidate is there and not in the checkout's repository, and so is each submodule at a pin
+// the candidate moves (historyDirectory). Both run in a checkout of the candidate made for the step
+// (inCandidateCheckout), so the judge is the change's own code, as every step's is under a steward built from the
+// change it judges. The delta's stderr is the
+// step's log.
 //
 // It reads the delta's JSON from its standard output: a line `AdmissionDelta: admitted N, newly stopped M, verdict V`,
 // a summary event, and an event for each program newly admitted or newly stopped. A verdict of pass with exit 0
@@ -136,6 +136,55 @@ func AdmissionDelta(stepContext *steward.Context) error {
 	if !asked {
 		return steward.Skip("no production Go file of the compiler and no added refusal in this change")
 	}
+	// The manifest and the delta are the change's code, and the delta reads git where it runs, which the library's copy
+	// of the change doesn't hold, so both run in a checkout of the candidate made for the step (inCandidateCheckout).
+	return inCandidateCheckout(stepContext, change, func() error { return runDelta(stepContext, change) })
+}
+
+// apiInstall is the install of adamic/language/api the box lays in the checkout, which the delta's oracle runs with.
+const apiInstall = "adamic/language/api/node_modules"
+
+// inCandidateCheckout runs work with every tool the step runs meanwhile running in a git checkout of the candidate made
+// for it in the machine's temporary directory (gate.AddWorktree), whose objects are the change's repository's, so the
+// base is there too: its submodules linked from the change's tree (gate.JudgedRoot), and adamic/language/api's install
+// linked from the runner's checkout where it holds one. The checkout is removed as work ends, whatever it answered.
+func inCandidateCheckout(stepContext *steward.Context, change gate.Change, work func() error) error {
+	root, rootError := gate.JudgedRoot(stepContext)
+	if rootError != nil {
+		return rootError
+	}
+	gitlinks, gitlinksError := gate.GitlinksAt(change.Git(), change.Candidate)
+	if gitlinksError != nil {
+		return steward.Refuse(fmt.Sprintf("the submodules the candidate %s pins can't be read: %v", change.Candidate,
+			gitlinksError))
+	}
+	links := gate.SubmoduleLinks(root, gitlinks)
+	install := filepath.Join(stepContext.WorkingDirectory, filepath.FromSlash(apiInstall))
+	if information, statError := os.Stat(install); statError == nil && information.IsDir() {
+		links[apiInstall] = install
+	}
+	parent, parentError := os.MkdirTemp("", "steward-admission-delta-checkout-")
+	if parentError != nil {
+		return steward.Refuse(fmt.Sprintf("no scratch directory for a checkout of the candidate: %v", parentError))
+	}
+	worktree, addError := gate.AddWorktree(change, change.Candidate, filepath.Join(parent, "candidate"), links)
+	defer func() {
+		if removeError := errors.Join(worktree.Remove(), os.Remove(parent)); removeError != nil {
+			// Ignored: a log that can't be written loses only what a person reads.
+			fmt.Fprintf(stepContext.StandardOutput, "%s: the checkout of the candidate stays: %v\n",
+				AdmissionDeltaName, removeError)
+		}
+	}()
+	if addError != nil {
+		return steward.Refuse(fmt.Sprintf("no checkout of %s to run the admission delta in: %v", change.Candidate,
+			addError))
+	}
+	return stepContext.InTree("a checkout of the change", worktree.Directory, work)
+}
+
+// runDelta is AdmissionDelta's work, every tool it runs running in a checkout of the candidate: the manifest written
+// into a scratch directory, then the delta, its verdict read back.
+func runDelta(stepContext *steward.Context, change gate.Change) error {
 	scratch, scratchError := os.MkdirTemp("", "steward-admission-delta-")
 	if scratchError != nil {
 		return steward.Refuse(fmt.Sprintf("no scratch directory for the corpus manifest: %v", scratchError))
@@ -147,7 +196,7 @@ func AdmissionDelta(stepContext *steward.Context) error {
 	}
 	arguments := []string{"run", deltaPackage, "--base", change.Base, "--head", change.Candidate, "--manifest",
 		manifestPath, "--manifest-generator", manifestScript, "--manifest-generator-revision", change.Base, "--json"}
-	if stepContext.Inputs.History != nil {
+	if stepContext.GitRepository() != nil {
 		common, commonError := historyDirectory(change)
 		if commonError != nil {
 			return commonError
@@ -198,7 +247,7 @@ func AdmissionDelta(stepContext *steward.Context) error {
 		"than every corpus program whole", delta.Verdict, ran.ExitCode))
 }
 
-// writeManifest writes the corpus manifest at the candidate to manifestPath, the base's manifest.py reading the
+// writeManifest writes the corpus manifest at the candidate to manifestPath, the change's manifest.py reading the
 // candidate's programs from git in the change's repository. On Loom's integrate road that repository is the history
 // the runner lays, root's, and the job runs as an account of its own, so manifest.py's git is told the repository is
 // safe through its environment (safe_directory.Variables), or it refuses the history as of dubious ownership
@@ -347,7 +396,7 @@ func fail(
 		Message: fmt.Sprintf("the admission delta against %s failed, exit %d: %d programs it charges the change "+
 			"with; fix each before this lands", change.Base, ran.ExitCode, len(reds)),
 		Lines: lines,
-		Rerun: new(fmt.Sprintf("%s=%s go run ./go/command/steward verify --step %s", steward.VariableBase, change.Base,
+		Rerun: new(fmt.Sprintf("%s=%s go tool steward verify --step %s", steward.VariableBaseCommit, change.Base,
 			AdmissionDeltaName)),
 	})
 }
