@@ -28,6 +28,22 @@ const darwinConstraint = `^//go:build (.*[^A-Za-z0-9_])?darwin([^A-Za-z0-9_].*)?
 // names them: neither is the tree's own code, and cohere is a submodule no pattern of the tree's reaches.
 var sourcePathspec = []string{"*.go", ":!cohere", ":!adamic/language/upstream"}
 
+// sourceExcluded are the directories sourcePathspec leaves out, slash-separated from the root.
+var sourceExcluded = []string{"cohere", "adamic/language/upstream"}
+
+// inSource is whether a path from the root is one sourcePathspec names: a Go file outside sourceExcluded.
+func inSource(name string) bool {
+	if !strings.HasSuffix(name, ".go") {
+		return false
+	}
+	for _, excluded := range sourceExcluded {
+		if name == excluded || strings.HasPrefix(name, excluded+"/") {
+			return false
+		}
+	}
+	return true
+}
+
 // legCompilers is every directory the compiler map at root (compiler_census.MapPath) names for legDirectory and the
 // packages below it, sorted: the compiler the leg's tests build and run at run time (go/internal/apple/generate's tests
 // build the compiler's command, then run it), which no import of the leg names. The map is read from the checkout,
@@ -80,31 +96,33 @@ func legPatterns(root string) ([]string, error) {
 	return patterns, nil
 }
 
-// darwinOnlyFiles is every tracked Go file of the checkout git answers for, outside cohere, the upstream corpus and
-// every testdata directory, whose name (darwinOnlyName) or build line (darwinConstraint) makes the darwin build read it
-// differently from a linux one, sorted: what no linux unit of the line compiles for darwin. Both are read from the
-// checkout, as go vet then reads it.
-func darwinOnlyFiles(git renames.Git) ([]string, error) {
-	listed, listError := git(nil, append([]string{"ls-files", "-z", "--"}, sourcePathspec...)...)
+// darwinOnlyFiles is every Go file commit tracks in the repository git answers for, outside cohere, the upstream corpus
+// and every testdata directory, whose name (darwinOnlyName) or build line (darwinConstraint) makes the darwin build
+// read it differently from a linux one, sorted: what no linux build compiles for darwin. Both are read from the
+// commit's own objects, since the tree go vet reads is that commit's copy, which holds no `.git` to ask.
+func darwinOnlyFiles(git renames.Git, commit string) ([]string, error) {
+	// ls-tree reads no pathspec magic, so its listing is held to sourcePathspec here (inSource).
+	listed, listError := git(nil, "ls-tree", "-r", "-z", "--name-only", "--full-tree", commit)
 	if listError != nil {
 		return nil, listError
 	}
 	files := map[string]bool{}
 	for name := range strings.SplitSeq(string(listed), "\x00") {
-		if darwinOnlyName.MatchString(name) {
+		if inSource(name) && darwinOnlyName.MatchString(name) {
 			files[name] = true
 		}
 	}
-	found, grepError := git(nil, append([]string{"grep", "-l", "-z", "-E", "-e", darwinConstraint, "--"},
+	found, grepError := git(nil, append([]string{"grep", "-l", "-z", "-E", "-e", darwinConstraint, commit, "--"},
 		sourcePathspec...)...)
 	// git grep exits 1, saying nothing, when no file matches.
 	var gitError *renames.GitError
 	if grepError != nil && (!errors.As(grepError, &gitError) || gitError.ExitCode != 1) {
 		return nil, grepError
 	}
+	// git grep names each file it finds in a commit as `<commit>:<path>`.
 	for name := range strings.SplitSeq(string(found), "\x00") {
 		if name != "" {
-			files[name] = true
+			files[strings.TrimPrefix(name, commit+":")] = true
 		}
 	}
 	darwinOnly := []string{}
@@ -119,13 +137,13 @@ func darwinOnlyFiles(git renames.Git) ([]string, error) {
 
 // vetPatterns is the packages the darwin vet compiles, as go patterns, as run.py's darwinVetPatterns names them: the
 // leg's (legPatterns), then the directory of every darwin-only file outside them (darwinOnlyFiles), sorted. A
-// darwin-only file inside legDirectory is the leg's already. root is the checkout, and git answers for it.
-func vetPatterns(root string, git renames.Git) ([]string, error) {
+// darwin-only file inside legDirectory is the leg's already. root is the tree of commit, which git's repository holds.
+func vetPatterns(root string, git renames.Git, commit string) ([]string, error) {
 	patterns, legError := legPatterns(root)
 	if legError != nil {
 		return nil, legError
 	}
-	files, filesError := darwinOnlyFiles(git)
+	files, filesError := darwinOnlyFiles(git, commit)
 	if filesError != nil {
 		return nil, fmt.Errorf("the darwin-only files can't be listed: %w", filesError)
 	}

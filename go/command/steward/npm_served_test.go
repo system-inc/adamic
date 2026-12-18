@@ -215,3 +215,41 @@ func TestNpmServedExitsByWhatItFound(test *testing.T) {
 		}
 	}
 }
+
+// The release workflow launches npm-served as `npm-served --version <version> --bound 10m --packages <a>,<b>`, and the
+// library parses it by the command's declared flags (npmServedFlags), so the wait reads every package the comma list
+// names, the scoped dispatcher among them: run through steward.Run with the project's own declaration, the call the
+// workflow makes waits on both packages and ends once both are served. Mutant: --packages handed on unsplit, and the
+// wait reads one package named "@system-inc/adamic,adamic", which the registry doesn't serve.
+func TestNpmServedTakesTheWorkflowsPackagesFlag(test *testing.T) {
+	test.Parallel()
+	served := map[string][]npmFakeDocument{
+		"@system-inc/adamic": {npmHolds("0.7.4380")},
+		"adamic":             {npmHolds("0.7.4380")},
+	}
+	registry := &npmFakeRegistry{test: test, full: served, install: served}
+	commands := projectCommands(realProjectCommandTools)
+	for index := range commands {
+		if commands[index].Name == npmServedCommand {
+			commands[index].Run = exiting(npmServedFlags, nil, npmServedPackages(
+				func(arguments []string, environment steward.Environment) int {
+					return npmServed(arguments, environment, registry.poll(0, 0))
+				},
+			))
+		}
+	}
+	var standardOutput bytes.Buffer
+	var standardError bytes.Buffer
+	arguments := []string{npmServedCommand, "--version", "0.7.4380", "--bound", "10m", "--packages",
+		"@system-inc/adamic,adamic"}
+	exitCode := steward.Run(steward.Project{Name: "adamic", Commands: commands}, arguments, steward.Environment{
+		StandardOutput: &standardOutput,
+		StandardError:  &standardError,
+		Now:            time.Now,
+	})
+	said := standardOutput.String() + standardError.String()
+	if exitCode != 0 || !strings.Contains(said, "serves all 2 packages at 0.7.4380") {
+		test.Errorf("npm-served as the workflow launches it exited %d saying %q, want 0 and both packages served",
+			exitCode, said)
+	}
+}

@@ -14,9 +14,9 @@ import (
 	"github.com/system-inc/adamic/go/internal/reads_lines"
 )
 
-// Verify's Preflight steps of Adamic's own, which read the change between STEWARD_BASE and the candidate from git
-// alone (gate.ReadChange), before anything builds. Each runs only when the runner hands a base: without one there is
-// no change to read, and the step ends Skipped saying so, since it judged nothing, and the command goes on. Each
+// Verify's Preflight steps of Adamic's own, which read the change between STEWARD_BASE_COMMIT and the candidate from
+// git alone (gate.ReadChange), before anything builds. Each runs only when the runner hands a base: without one there
+// is no change to read, and the step ends Skipped saying so, since it judged nothing, and the command goes on. Each
 // records every finding before it returns, so one run lists them all.
 
 // The steps' names, as the report and explain say them.
@@ -28,15 +28,15 @@ const (
 
 // checkRenamesDescription says what verify's Renames step checks.
 const checkRenamesDescription = "no tracked text, dated records aside, still names a path or package the change " +
-	"moved from " + steward.VariableBase + "; runs only when " + steward.VariableBase + " is set"
+	"moved from " + steward.VariableBaseCommit + "; runs only when " + steward.VariableBaseCommit + " is set"
 
 // checkRecordsDescription says what verify's Records step checks.
 const checkRecordsDescription = "no file the change adds or changes is one ahra's push hook would refuse on a push " +
-	"to the public repository; runs only when " + steward.VariableBase + " is set"
+	"to the public repository; runs only when " + steward.VariableBaseCommit + " is set"
 
-// checkPlan is verify's Plan step: every pre-test check over the change between STEWARD_BASE and the candidate, each
-// run to its end and every finding listed (go/command/steward/plan). A history it can't read is a refusal, as it is for
-// Renames.
+// checkPlan is verify's Plan step: every pre-test check over the change between STEWARD_BASE_COMMIT and the candidate,
+// each run to its end and every finding listed (go/command/steward/plan). A history it can't read is a refusal, as it
+// is for Renames.
 func checkPlan(stepContext *steward.Context) error {
 	change, changeError := gate.ReadChange(stepContext)
 	if changeError != nil {
@@ -81,7 +81,8 @@ func checkRenames(stepContext *steward.Context) error {
 	if historyHits > 0 {
 		if _, historyWriteError := fmt.Fprintf(
 			stepContext.StandardOutput,
-			"%s: %d of them in files the base's %s keeps as history (%s lines), which name the paths of their day\n",
+			"%s: %d of them in files the change's %s keeps as history (%s lines), which name the paths of their "+
+				"day\n",
 			renamesStep,
 			historyHits,
 			reads_lines.ExecutorsPath,
@@ -113,16 +114,16 @@ func checkRenames(stepContext *steward.Context) error {
 		) + " a path or package the change moved; spell each by its new name",
 		Lines: lines,
 		Rerun: new(
-			fmt.Sprintf("go run ./go/command/steward renames --base %s --candidate %s", change.Base, change.Candidate),
+			fmt.Sprintf("go tool steward renames --base %s --candidate %s", change.Base, change.Candidate),
 		),
 	})
 }
 
-// historyApart answers hits without those in files the base's executors.txt keeps as history, `# renames-history:
+// historyApart answers hits without those in files the change's executors.txt keeps as history, `# renames-history:
 // <glob>: <why>` lines (executors.HistoryPrefix), and how many it left out: a recording of a past tree, measured
-// data or a planted fixture names the paths of its day on purpose. The policy is read at the base, so a change can't
-// excuse its own stale names; a base with no executors.txt keeps none. A policy that can't be read is the refusal
-// ReadPolicy says.
+// data or a planted fixture names the paths of its day on purpose. The policy is the change's own, its edits held by
+// the review of its guarded paths on Loom's integrate road; a change with no executors.txt keeps none. A policy that
+// can't be read is the error ReadPolicy answers.
 func historyApart(change gate.Change, hits []renames.Hit) (kept []renames.Hit, apart int, historyError error) {
 	policy, found, readError := gate.ReadPolicy(change, reads_lines.ExecutorsPath, executors.Parse)
 	if readError != nil || !found {
@@ -188,7 +189,7 @@ func checkRecords(stepContext *steward.Context) error {
 			"data, exports, logs and notes go only to a private repository",
 		Lines: lines,
 		Rerun: new(
-			fmt.Sprintf("go run ./go/command/steward records --base %s --candidate %s", change.Base, change.Candidate),
+			fmt.Sprintf("go tool steward records --base %s --candidate %s", change.Base, change.Candidate),
 		),
 	})
 }

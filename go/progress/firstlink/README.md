@@ -9,7 +9,7 @@ Correctness asks for this run on main's door, `go/command/adamic_first_link` sin
 With `LOOM_CLIENT_TOKEN`, `LOOM_JOBS_URL` and `LOOM_MIND` set:
 
 ```sh
-go run ./go/command/steward prove --task nm7z8fv --title "first link over tsc in trap mode: row 1" --script go/progress/firstlink/run.sh --size F64 --ceiling 120m --at <sha>
+go tool steward prove --task nm7z8fv --title "first link over tsc in trap mode: row 1" --script go/progress/firstlink/run.sh --size F64 --ceiling 120m --at <sha>
 ```
 
 The runner prepares the pinned tree and builds the door in a fresh directory beneath `LOOM_JOB_SCRATCH`, falling back to `TMPDIR`. It invokes exactly:

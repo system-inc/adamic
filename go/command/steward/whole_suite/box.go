@@ -23,7 +23,8 @@ import (
 const BoxName = "Box"
 
 // BoxDescription says what the step checks.
-const BoxDescription = "the box a Land, a Proof or a Fill runs on holds what Adamic's suite needs, read in seconds " +
+const BoxDescription = "the box an Integrate, a Preview, a Warm or a ReleaseCandidate runs on holds what Adamic's " +
+	"suite needs, read in seconds " +
 	"before any other step: the image at the block, a memory layout ThreadSanitizer starts under, room for the " +
 	"suite's scratch, the WASI SDK, wasmtime and Node the suite's lanes run with at the judged tree's pins, the " +
 	"gate inputs the image lays for the suite's tests, and every module the judged commit's build names in the " +

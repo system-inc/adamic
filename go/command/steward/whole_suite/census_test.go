@@ -66,18 +66,17 @@ func TestWholeSuiteEventsHandTheCensusEachSkip(test *testing.T) {
 	}
 }
 
-// A merge whose suite skips a test no row of the base's skip census classes fails, naming the skip with what it said,
-// though every test that ran passed and the merge classes its own skip: the rows are read at the base. Mutants: the
-// census left out of an exit 0 (the step passes); the rows read at the candidate (the merge's own row classes it).
-func TestWholeSuiteFailsASkipNoRowOfTheBasesCensusClasses(test *testing.T) {
+// A merge whose suite skips a test no row of its own skip census classes fails, naming the skip with what it said,
+// though every test that ran passed and the base's census classed it: the rows are the change's, since its own
+// steward judges it. Mutants: the census left out of an exit 0 (the step passes); the rows read at the base (the
+// base's row classes it).
+func TestWholeSuiteFailsASkipNoRowOfTheChangesCensusClasses(test *testing.T) {
 	test.Parallel()
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
 		fixture := newSuiteFixture(test)
-		merge := fixture.made.Commit(map[string]string{
-			"library/skipping_test.go": skippingTests,
-			SkipCensusPath:             skippingRow,
-		})
-		run := verifySuite(fixture, fixture.block, report.RunEventLand, merge, tools)
+		fixture.base = fixture.made.Commit(map[string]string{SkipCensusPath: skippingRow})
+		merge := fixture.made.Commit(map[string]string{"library/skipping_test.go": skippingTests}, SkipCensusPath)
+		run := verifySuite(fixture, fixture.block, report.RunReasonIntegrate, merge, tools)
 		if run.ExitCode != 1 || endedOf(run) != TestsName+" Failed" {
 			test.Fatalf("verify exited %d with %q, want 1 and Tests Failed\n%s", run.ExitCode, endedOf(run),
 				run.Said())
@@ -91,26 +90,29 @@ func TestWholeSuiteFailsASkipNoRowOfTheBasesCensusClasses(test *testing.T) {
 				SkipUnclassedRule, run.Said())
 		}
 		if len(run.Failures) != 1 || !strings.HasPrefix(run.Failures[0].Message, "1 of the tests Adamic's suite "+
-			"skipped") || !strings.Contains(run.Failures[0].Message, "the base holds no "+SkipCensusPath) {
-			test.Errorf("the failures are %+v, want the census's naming the base\n%s", run.Failures, run.Said())
+			"skipped") || !strings.Contains(run.Failures[0].Message, "the change holds no "+SkipCensusPath) {
+			test.Errorf("the failures are %+v, want the census's naming the change\n%s", run.Failures, run.Said())
 		}
 	})
 }
 
-// A merge whose suite skips a test a row of the base's skip census classes passes, the census's summary said. Mutant:
-// the rows left unread, and the skip is unknown.
-func TestWholeSuitePassesASkipARowOfTheBasesCensusClasses(test *testing.T) {
+// A merge whose suite skips a test a row of its own skip census classes passes, the census's summary said, though the
+// base held no row: a change that classes its own skip is held by the review of the census, a guarded path on Loom's
+// integrate road. Mutant: the rows read at the base, and the skip is unknown.
+func TestWholeSuitePassesASkipARowOfTheChangesCensusClasses(test *testing.T) {
 	test.Parallel()
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
 		fixture := newSuiteFixture(test)
-		fixture.base = fixture.made.Commit(map[string]string{SkipCensusPath: skippingRow})
-		merge := fixture.made.Commit(map[string]string{"library/skipping_test.go": skippingTests})
-		run := verifySuite(fixture, fixture.block, report.RunEventLand, merge, tools)
+		merge := fixture.made.Commit(map[string]string{
+			"library/skipping_test.go": skippingTests,
+			SkipCensusPath:             skippingRow,
+		})
+		run := verifySuite(fixture, fixture.block, report.RunReasonIntegrate, merge, tools)
 		if run.ExitCode != 0 || endedOf(run) != TestsName+" Passed" || len(run.Findings) != 0 {
 			test.Fatalf("verify exited %d with %q, want 0 and Tests Passed\n%s", run.ExitCode, endedOf(run),
 				run.Said())
 		}
-		if !strings.Contains(run.Said(), "Tests: the skip census, by the base's "+SkipCensusPath+": skips=1 "+
+		if !strings.Contains(run.Said(), "Tests: the skip census, by the change's "+SkipCensusPath+": skips=1 "+
 			"required-input=0 unknown=0 pending=0 covered=0") {
 			test.Errorf("the run doesn't say the census classed its one skip\n%s", run.Said())
 		}

@@ -120,7 +120,7 @@ func verifyBox(
 	fixture suiteFixture,
 	block string,
 	probes boxProbes,
-	event report.RunEvent,
+	event report.RunReason,
 	candidate string,
 	tools *steward.ToolRunner,
 ) gate_fixture.Verified {
@@ -158,7 +158,7 @@ func TestBoxStepPassesAGoodBox(test *testing.T) {
 		merged[judgedPath] = "merge\n"
 		merge := fixture.made.Commit(merged)
 		watched, seen := watching(test, tools)
-		run := verifyBox(fixture, fixture.block, goodProbes(test), report.RunEventLand, merge, watched)
+		run := verifyBox(fixture, fixture.block, goodProbes(test), report.RunReasonIntegrate, merge, watched)
 		if run.ExitCode != 0 || stepEndedOf(run, BoxName) != BoxName+" Passed" {
 			test.Fatalf("verify exited %d with %q, want 0 and Box Passed\n%s", run.ExitCode,
 				stepEndedOf(run, BoxName), run.Said())
@@ -215,7 +215,7 @@ func TestBoxStepListsThroughTheRunnersGoCache(test *testing.T) {
 			Phase: report.PhasePreflight,
 			Run:   func(stepContext *steward.Context) error { return proveBox(stepContext, fixture.block, probes) },
 		}
-		run := verifyOnTheRoadWith(fixture, step, report.RunEventLand, merge, &watched, caches.variables())
+		run := verifyOnTheRoadWith(fixture, step, report.RunReasonIntegrate, merge, &watched, caches.variables())
 		if run.ExitCode != 0 || stepEndedOf(run, BoxName) != BoxName+" Passed" {
 			test.Fatalf("verify exited %d with %q, want 0 and Box Passed\n%s", run.ExitCode,
 				stepEndedOf(run, BoxName), run.Said())
@@ -241,13 +241,13 @@ func TestBoxStepHoldsABoxWithoutTheLanesToolsAtTheirPins(test *testing.T) {
 			node:     "v22.0.0",
 			inputs:   gateInputVariables(),
 		})
-		run := verifyBox(fixture, older, goodProbes(test), report.RunEventLand, merge, tools)
+		run := verifyBox(fixture, older, goodProbes(test), report.RunReasonIntegrate, merge, tools)
 		heldNaming(test, run, "3 gaps:", "the image's WASI SDK is \"26.0\", not the 27",
 			"the image's wasmtime says \"wasmtime 37.0.0 (standin)\", not the 38.0.3",
 			"the image's node is v22.0.0, not the v24.19.0")
 		unset := filepath.Join(test.TempDir(), "unset")
 		layLaneTools(test, unset, laneTools{wasmtime: "38.0.3", node: "v24.19.0", inputs: gateInputVariables()})
-		run = verifyBox(fixture, unset, goodProbes(test), report.RunEventLand, merge, tools)
+		run = verifyBox(fixture, unset, goodProbes(test), report.RunReasonIntegrate, merge, tools)
 		heldNaming(test, run, "1 gap:", "sets no "+wasiSysrootVariable)
 	})
 }
@@ -263,7 +263,7 @@ func TestBoxStepHoldsABoxWithoutTheGateInputs(test *testing.T) {
 		merge := fixture.made.Commit(map[string]string{judgedPath: "merge\n"})
 		bare := filepath.Join(test.TempDir(), "bare")
 		layLaneTools(test, bare, laneTools{sdk: "27.0", wasmtime: "38.0.3", node: "v24.19.0"})
-		run := verifyBox(fixture, bare, goodProbes(test), report.RunEventLand, merge, tools)
+		run := verifyBox(fixture, bare, goodProbes(test), report.RunReasonIntegrate, merge, tools)
 		heldNaming(test, run, "2 gaps:",
 			"sets no ADAMIC_CYCLE_LEDGER_ROOT, so go/compiler/lower/cycle_ledger's TestOriginalCycleLedger would skip",
 			"sets no ADAMIC_CSS_FIXTURES, so go/tests/helpers/corpus_files' TestProvisionedPrettierFixtures would skip")
@@ -277,7 +277,7 @@ func TestBoxStepHoldsABoxWithoutTheGateInputs(test *testing.T) {
 		if removeError := os.RemoveAll(filepath.Join(emptied, "inputs", "ADAMIC_CSS_FIXTURES")); removeError != nil {
 			test.Fatal(removeError)
 		}
-		run = verifyBox(fixture, emptied, goodProbes(test), report.RunEventLand, merge, tools)
+		run = verifyBox(fixture, emptied, goodProbes(test), report.RunReasonIntegrate, merge, tools)
 		heldNaming(test, run, "1 gap:", "the image's ADAMIC_CSS_FIXTURES, ", "/inputs/ADAMIC_CSS_FIXTURES, is no "+
 			"directory, so go/tests/helpers/corpus_files' TestProvisionedPrettierFixtures can't read it")
 	})
@@ -292,12 +292,12 @@ func TestBoxStepHoldsABoxWithNoImage(test *testing.T) {
 	merge := fixture.made.Commit(map[string]string{judgedPath: "merge\n"})
 	missing := filepath.Join(test.TempDir(), "no-image")
 	image := filepath.Join(missing, environmentScript)
-	run := verifyBox(fixture, missing, goodProbes(test), report.RunEventLand, merge, noTools(test))
+	run := verifyBox(fixture, missing, goodProbes(test), report.RunReasonIntegrate, merge, noTools(test))
 	heldNaming(test, run, "1 gap:", "this box holds no image at "+image,
 		"Box: modules: not read, since go list runs in the image this box lacks",
 		"Box: lanes: not read, since the lanes' tools and the gate inputs are the image's")
 	short := withoutRoom(withLayout(test, goodProbes(test), "32"))
-	run = verifyBox(fixture, missing, short, report.RunEventLand, merge, noTools(test))
+	run = verifyBox(fixture, missing, short, report.RunReasonIntegrate, merge, noTools(test))
 	heldNaming(test, run, "4 gaps:", "this box holds no image at "+image, "set vm.mmap_rnd_bits=28",
 		"free inodes, fewer than", "free, less than")
 }
@@ -310,7 +310,7 @@ func TestBoxStepHoldsALayoutThreadSanitizerRefuses(test *testing.T) {
 		fixture := newSuiteFixture(test)
 		merge := fixture.made.Commit(map[string]string{judgedPath: "merge\n"})
 		probes := withLayout(test, goodProbes(test), "32")
-		run := verifyBox(fixture, fixture.block, probes, report.RunEventLand, merge, tools)
+		run := verifyBox(fixture, fixture.block, probes, report.RunReasonIntegrate, merge, tools)
 		heldNaming(test, run, "1 gap:", "vm.mmap_rnd_bits is 32, read from "+probes.layoutPath+", above the 28 "+
 			"ThreadSanitizer starts under",
 			"set vm.mmap_rnd_bits=28, as Golem's /etc/sysctl.d/60-loom-tsan.conf does")
@@ -363,7 +363,7 @@ func TestBoxStepReadsTheLayoutFromEachSourceInTurn(test *testing.T) {
 			probes.layoutPath = filepath.Join(test.TempDir(), "root-only")
 		}
 		layouts := layFiles(test, probes, row.files)
-		run := verifyBox(fixture, missing, probes, report.RunEventLand, merge, noTools(test))
+		run := verifyBox(fixture, missing, probes, report.RunReasonIntegrate, merge, noTools(test))
 		heldNaming(test, run, row.gaps, "vm.mmap_rnd_bits is ")
 		if want := "read from " + filepath.Join(layouts, row.readFrom); !row.kernel &&
 			!strings.Contains(run.Said(), want) {
@@ -384,7 +384,7 @@ func TestBoxStepHoldsABoxShortOfRoom(test *testing.T) {
 		fixture := newSuiteFixture(test)
 		merge := fixture.made.Commit(map[string]string{judgedPath: "merge\n"})
 		probes := withoutRoom(goodProbes(test))
-		run := verifyBox(fixture, fixture.block, probes, report.RunEventLand, merge, tools)
+		run := verifyBox(fixture, fixture.block, probes, report.RunReasonIntegrate, merge, tools)
 		heldNaming(test, run, "2 gaps:", filepath.Clean(os.TempDir())+", on ", "free inodes, fewer than",
 			"free, less than")
 	})
@@ -398,7 +398,7 @@ func TestBoxStepHoldsAModuleTheOfflineCacheLacks(test *testing.T) {
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
 		fixture := newSuiteFixture(test)
 		merge := fixture.made.Commit(absentRequired)
-		run := verifyBox(fixture, fixture.block, goodProbes(test), report.RunEventLand, merge, tools)
+		run := verifyBox(fixture, fixture.block, goodProbes(test), report.RunReasonIntegrate, merge, tools)
 		heldNaming(test, run, "1 gap:", "the image's offline module cache lacks "+absentModule)
 	})
 }
@@ -411,7 +411,7 @@ func TestBoxStepHoldsAModuleCoheresBuildLacks(test *testing.T) {
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
 		fixture := newSuiteFixture(test)
 		merge := fixture.made.Commit(cohereNeedingStewardGo)
-		run := verifyBox(fixture, fixture.block, goodProbes(test), report.RunEventLand, merge, tools)
+		run := verifyBox(fixture, fixture.block, goodProbes(test), report.RunReasonIntegrate, merge, tools)
 		heldNaming(test, run, "1 gap:", "the image's offline module cache lacks "+stewardStandIn)
 	})
 }
@@ -426,7 +426,7 @@ func TestBoxStepRefusesACohereGoListCantLoad(test *testing.T) {
 		unparsed := maps.Clone(cohereStandIn)
 		unparsed["libraries/cohere/go.mod"] = "module example.invalid/coherestandin\n\ngo 1.22\n\nunparsed\n"
 		merge := fixture.made.Commit(unparsed)
-		run := verifyBox(fixture, fixture.block, goodProbes(test), report.RunEventLand, merge, tools)
+		run := verifyBox(fixture, fixture.block, goodProbes(test), report.RunReasonIntegrate, merge, tools)
 		if run.ExitCode != 2 || !strings.Contains(run.Said(), "cohere at "+merge+"'s pin in libraries/cohere "+
 			"doesn't load") {
 			test.Errorf("verify exited %d, want 2 refused naming cohere's load\n%s", run.ExitCode, run.Said())
@@ -442,7 +442,7 @@ func TestBoxStepListsEveryGapAtOnce(test *testing.T) {
 		fixture := newSuiteFixture(test)
 		merge := fixture.made.Commit(absentRequired)
 		probes := withoutRoom(withLayout(test, goodProbes(test), "32"))
-		run := verifyBox(fixture, fixture.block, probes, report.RunEventLand, merge, tools)
+		run := verifyBox(fixture, fixture.block, probes, report.RunReasonIntegrate, merge, tools)
 		heldNaming(test, run, "4 gaps:", "set vm.mmap_rnd_bits=28", "free inodes, fewer than", "free, less than",
 			"the image's offline module cache lacks "+absentModule)
 	})
@@ -455,7 +455,7 @@ func TestBoxStepFailsACandidateGoListCantLoad(test *testing.T) {
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
 		fixture := newSuiteFixture(test)
 		merge := fixture.made.Commit(map[string]string{"go.mod": "module standin\n\ngo 1.22\n\nunparsed\n"})
-		run := verifyBox(fixture, fixture.block, goodProbes(test), report.RunEventLand, merge, tools)
+		run := verifyBox(fixture, fixture.block, goodProbes(test), report.RunReasonIntegrate, merge, tools)
 		if run.ExitCode != 1 || len(run.Failures) != 1 ||
 			!strings.HasPrefix(run.Failures[0].Message, "go list -deps -test ./... failed at "+merge) {
 			test.Errorf("verify exited %d with failures %v, want 1 and go list's\n%s", run.ExitCode, run.Failures,
@@ -483,7 +483,7 @@ func TestBoxStepSaysWhatItCantRead(test *testing.T) {
 			{unread, "Box: ThreadSanitizer layout: not known, since none of its sources says it"},
 			{elsewhere, "Box: ThreadSanitizer layout: not read on "},
 		} {
-			run := verifyBox(fixture, fixture.block, row.probes, report.RunEventLand, merge, tools)
+			run := verifyBox(fixture, fixture.block, row.probes, report.RunReasonIntegrate, merge, tools)
 			if run.ExitCode != 0 || !strings.Contains(run.Said(), row.said) {
 				test.Errorf("verify exited %d, want 0 saying %q\n%s", run.ExitCode, row.said, run.Said())
 			}
@@ -491,8 +491,8 @@ func TestBoxStepSaysWhatItCantRead(test *testing.T) {
 	})
 }
 
-// Box runs exactly when Tests runs: an Ask skips it and runs nothing, and a Land with no history is refused, exit 2,
-// since judgedCommit answers both. Mutant: the box read before the run's event (the ask runs bash).
+// Box runs exactly when Tests runs: a Local skips it and runs nothing, and an Integrate with no history is refused,
+// exit 2, since judgedCommit answers both. Mutant: the box read before the run reason (the Local runs bash).
 func TestBoxStepSkipsARunItDoesntJudgeAndRefusesOneWithNoHistory(test *testing.T) {
 	test.Parallel()
 	fixture := newSuiteFixture(test)
@@ -503,19 +503,19 @@ func TestBoxStepSkipsARunItDoesntJudgeAndRefusesOneWithNoHistory(test *testing.T
 		Phase: report.PhasePreflight,
 		Run:   func(stepContext *steward.Context) error { return proveBox(stepContext, fixture.block, probes) },
 	}
-	asked := gate_fixture.OnTheRoad(gate_fixture.GoVariables(), fixture.base, "")
-	delete(asked, steward.VariableCandidate)
-	asked[steward.VariableEvent] = string(report.RunEventAsk)
-	asked[steward.VariableHistory] = filepath.Join(fixture.made.Root, ".git")
+	asked := gate_fixture.Integrating(gate_fixture.GoVariables(), fixture.base, "")
+	delete(asked, steward.VariableChangeCommit)
+	asked[steward.VariableRunReason] = string(report.RunReasonLocal)
+	asked[steward.VariableGitRepository] = filepath.Join(fixture.made.Root, ".git")
 	run := fixture.made.VerifyGiven([]steward.Step{step, passes}, asked, gate_fixture.Given{Tools: noTools(test)})
 	if run.ExitCode != 0 || !strings.HasPrefix(stepEndedOf(run, BoxName), BoxName+" Skipped") {
 		test.Errorf("an ask exited %d with %q, want 0 and Box Skipped\n%s", run.ExitCode, stepEndedOf(run, BoxName),
 			run.Said())
 	}
-	landed := gate_fixture.OnTheRoad(gate_fixture.GoVariables(), fixture.base, merge)
-	landed[steward.VariableEvent] = string(report.RunEventLand)
+	landed := gate_fixture.Integrating(gate_fixture.GoVariables(), fixture.base, merge)
+	landed[steward.VariableRunReason] = string(report.RunReasonIntegrate)
 	run = fixture.made.VerifyGiven([]steward.Step{step, passes}, landed, gate_fixture.Given{Tools: noTools(test)})
-	if run.ExitCode != 2 || !strings.Contains(run.Said(), "must lay "+steward.VariableHistory+" for a Land") {
+	if run.ExitCode != 2 || !strings.Contains(run.Said(), "must lay "+steward.VariableGitRepository+" for it") {
 		test.Errorf("a merge with no history exited %d, want 2 naming the history it lacks\n%s", run.ExitCode,
 			run.Said())
 	}

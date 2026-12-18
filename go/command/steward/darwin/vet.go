@@ -2,6 +2,7 @@ package darwin
 
 import (
 	"fmt"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -75,18 +76,42 @@ func Vet(stepContext *steward.Context) error {
 // the machine's to fix. The door's flavor differs only in fetching no module (`GOPROXY=off`). Packages that can't be
 // listed, or a go that can't be run, refuse either flavor too.
 //
-// The tree vetted is the one the step judges, gate.JudgedRoot's, since go vet reads its files: the checkout as it
-// stands on the line's runs, and the candidate's work tree on a run built from the base with a candidate named, read
-// only while it holds the candidate's commit alone (gate.TreeUnmoved).
+// The tree vetted is the one the step judges, since go vet reads its files: the change's copy, go run inside it
+// (gate.InJudgedTree), its darwin-only files listed from the change's commit in its repository (changeOfTree).
 func vet(stepContext *steward.Context, offline bool) error {
-	root, rootError := gate.JudgedRoot(stepContext)
-	if rootError != nil {
-		return rootError
+	change, changeError := changeOfTree(stepContext)
+	if changeError != nil {
+		return changeError
 	}
-	if movedError := gate.TreeUnmoved(stepContext); movedError != nil {
-		return movedError
+	return gate.InJudgedTree(stepContext, func(root string) error {
+		return vetTree(stepContext, change, root, offline)
+	})
+}
+
+// changeOfTree is the commit the step's tree holds and the repository that holds it, read as the library reads them
+// with no base needed: STEWARD_CHANGE_COMMIT, or the checkout's `HEAD`, in STEWARD_GIT_REPOSITORY's repository, or the
+// checkout's. Change.Base is left empty. A commit that can't be named is a refusal.
+func changeOfTree(stepContext *steward.Context) (gate.Change, error) {
+	change := gate.Change{Repository: stepContext.WorkingDirectory}
+	if repository := stepContext.GitRepository(); repository != nil {
+		change.Repository = *repository
+		// A relative STEWARD_GIT_REPOSITORY is read from the project's root, as the library reads it.
+		if !filepath.IsAbs(change.Repository) {
+			change.Repository = filepath.Join(stepContext.WorkingDirectory, change.Repository)
+		}
 	}
-	patterns, patternsError := vetPatterns(root, gate.Change{Repository: root}.Git())
+	commit, named := stepContext.ChangeCommit()
+	if !named {
+		return gate.Change{}, steward.Refuse(steward.VariableChangeCommit + " is unset and the checkout's HEAD " +
+			"can't be read, so there is no tree to vet")
+	}
+	change.Candidate = commit
+	return change, nil
+}
+
+// vetTree is vet's work in the tree at root, every tool it runs meanwhile running there.
+func vetTree(stepContext *steward.Context, change gate.Change, root string, offline bool) error {
+	patterns, patternsError := vetPatterns(root, change.Git(), change.Candidate)
 	if patternsError != nil {
 		return steward.Refuse(fmt.Sprintf("the darwin vet's packages can't be listed, so nothing was vetted: %v",
 			patternsError))
@@ -108,9 +133,6 @@ func vet(stepContext *steward.Context, offline bool) error {
 		}
 		return steward.Refuse(fmt.Sprintf("go vet of the darwin build (%s) didn't run: %v", words, runError))
 	}
-	if movedError := gate.TreeUnmoved(stepContext); movedError != nil {
-		return movedError
-	}
 	// RunTool has already said what go said on the step's standard error, the root taken out of it.
 	output := string(ran.Output)
 	// Ignored: a log that can't be written loses only what a person reads, since the report holds every finding.
@@ -118,7 +140,7 @@ func vet(stepContext *steward.Context, offline bool) error {
 		words, ran.ExitCode, strings.Join(patterns, " "))
 	diagnostics, unjudged := readVet(output, ran.ExitCode, words)
 	if len(diagnostics) > 0 {
-		rerun := "go run ./go/command/steward verify --step " + VetName
+		rerun := "go tool steward verify --step " + VetName
 		if offline {
 			rerun += " --" + offlineFlagName
 		}

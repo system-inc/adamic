@@ -20,7 +20,7 @@ F64 and a 120 minute ceiling, whose command is:
 source /opt/adamic-block/environment.sh && { [ -e .git ] || { echo "GAP lay: the wave census reads its pinned base's history, which this box didn't lay, and a sealed tree's sandboxed_git commits it as one root with no base, so nothing of the wave ran; its ask needs --needs History"; exit 3; }; } && bash probe/wave.sh entry
 ```
 
-With `go run ./go/command/steward prove`, which runs a script the commit tracks, that is a tracked script holding the
+With `go tool steward prove`, which runs a script the commit tracks, that is a tracked script holding the
 command, named by `--script`; prove asks no History today, so that ask waits on a way to name it.
 
 Ask for `directory` in a separate job for the compiler-directory pass, the same command with `directory` for `entry`.

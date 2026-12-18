@@ -152,15 +152,15 @@ func TestTheDarwinPathsDigestIsRefusedWhenItCantNameTheInputs(test *testing.T) {
 	ruleless := gate.Change{Base: bareBase, Candidate: bare.Commit(appleEdit), Repository: bare.Root}
 	if _, rulesError := ReadPathsDigest(ruleless, bare.Root, failing); rulesError == nil ||
 		!strings.Contains(rulesError.Error(), "holds no "+reads_lines.ExecutorsPath) {
-		test.Errorf("a base with no rules gave %v, want an error saying it holds none", rulesError)
+		test.Errorf("a change with no rules gave %v, want an error saying it holds none", rulesError)
 	}
 }
 
-// The .a files a record's aCheck must cover are each darwin blob of the candidate ending .a that the base exempts
-// nowhere, sorted: an .a outside the darwin rules, or under the base's exemption, is none, and an exemption the
-// candidate adds for itself counts for nothing. Mutants: the exemption read at the candidate; the darwin rule unread,
+// The .a files a record's aCheck must cover are each darwin blob of the candidate ending .a that the candidate's own
+// executors.txt exempts nowhere, sorted: an .a outside the darwin rules, or under an exemption, the base's or one the
+// candidate adds, is none. Mutants: the exemption read at the base, and window.a is listed; the darwin rule unread,
 // and every .a is listed.
-func TestTheDarwinAPathsAreEachDarwinProgramTheBaseDoesntExempt(test *testing.T) {
+func TestTheDarwinAPathsAreEachDarwinProgramTheChangeDoesntExempt(test *testing.T) {
 	test.Parallel()
 	made, base := recordsBase(test, nil)
 	candidate := made.Commit(map[string]string{
@@ -172,7 +172,7 @@ func TestTheDarwinAPathsAreEachDarwinProgramTheBaseDoesntExempt(test *testing.T)
 		"stage3/probe.a":                        "const probe = 1;\n",
 	})
 	got, pathsError := ReadAPaths(gate.Change{Base: base, Candidate: candidate, Repository: made.Root})
-	want := []string{"examples/apple/window.a", "go/internal/apple/testdata/program.a"}
+	want := []string{"go/internal/apple/testdata/program.a"}
 	if pathsError != nil || !slices.Equal(got, want) {
 		test.Errorf("ReadAPaths = %q, %v, want %q", got, pathsError, want)
 	}

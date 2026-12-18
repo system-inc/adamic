@@ -11,7 +11,7 @@ const BuildName = "Build"
 
 // BuildDescription says what verify's Build step checks.
 const BuildDescription = "every package of the tree compiles (go build ./... with the gate's go flags), each " +
-	"compile error a finding at its file and line; runs on every change, and without " + steward.VariableBase
+	"compile error a finding at its file and line; runs on every change, and without " + steward.VariableBaseCommit
 
 // BuildInputs are what Build reads, for a listing to key it on: the closure of every package it builds (treeInputs),
 // with no test, since go build compiles none.

@@ -124,6 +124,9 @@ func fixtureTree() map[string]string {
 	}
 }
 
+// historyLacks is what the library says of a submodule pin the history doesn't hold, which it refuses to copy.
+const historyLacks = "which the history doesn't hold, and a copy never fetches it"
+
 // passes is a step after Mutants that judges and passes, so a run whose Mutants skipped still judged something and
 // ends Passed, as verify's other steps do.
 var passes = steward.Step{Name: "Passes", Phase: report.PhaseCheck, Run: func(*steward.Context) error { return nil }}
@@ -147,9 +150,9 @@ func verifyMutants(
 ) gate_fixture.Verified {
 	variables := gate_fixture.GoVariables()
 	if base != "" {
-		variables[steward.VariableBase] = base
+		variables[steward.VariableBaseCommit] = base
 	}
-	variables[steward.VariableCandidate] = candidate
+	variables[steward.VariableChangeCommit] = candidate
 	return made.VerifyGiven([]steward.Step{mutantsStep, passes}, variables, gate_fixture.Given{Tools: tools})
 }
 
@@ -351,7 +354,7 @@ func TestMutantsSkipsAChangeThatGivesItNoWork(test *testing.T) {
 		{name: "the declaration deleted", base: edited, candidate: deleted,
 			want: "no *.mutants.md added or edited in this change, nor beside an adapter it changes"},
 		{name: "no base", base: "", candidate: edited,
-			want: steward.VariableBase + " is unset, so there is no change to read"},
+			want: steward.VariableBaseCommit + " is unset, so there is no change to read"},
 	} {
 		run := verifyMutants(made, example.base, example.candidate, noTools(test))
 		if run.ExitCode != 0 {
@@ -376,10 +379,11 @@ func TestMutantsSkipsAChangeThatGivesItNoWork(test *testing.T) {
 }
 
 // A mutant's checkout links each submodule to the checkout's, and removing it takes the link and the worktree away
-// and leaves the checkout's submodule whole. A checkout holding a submodule at another commit than the candidate
-// pins, or holding none, with no history's modules to check the pin out from, ends the run NotNow, exit 75, before any
-// mutant runs, naming each place it looked. Mutants: the link left out, and the checkout's submodule isn't read through
-// the tree; the pin unchecked, and the step runs a tool.
+// and leaves the checkout's submodule whole. A change whose submodule pin the history doesn't hold can't be copied
+// into the tree the step judges, so the run is refused, exit 2, naming the submodule, before any mutant runs, whatever
+// the checkout holds: the change's tree is the library's copy of the change, never the checkout. Mutants: the link
+// left out, and the checkout's submodule isn't read through the tree; the step judged in the checkout, and it runs a
+// tool.
 func TestMutantsLinksTheCheckoutsSubmodulesAtTheCandidatesPins(test *testing.T) {
 	test.Parallel()
 	inner := gate_fixture.NewRepository(test)
@@ -427,19 +431,11 @@ func TestMutantsLinksTheCheckoutsSubmodulesAtTheCandidatesPins(test *testing.T) 
 	}
 	made.Git("-C", "libraries/inner", "commit", "--quiet", "--allow-empty", "--message", "moved")
 	run := verifyMutants(made, base, candidate, noTools(test))
-	if got := endedOf(run, MutantsName); run.ExitCode != 75 || got != MutantsName+" Skipped" {
-		test.Errorf("over a submodule at another commit, verify exited %d and the step ended %q, want 75 and Skipped"+
-			"\n%s", run.ExitCode, got, run.Said())
-	}
-	for _, words := range []string{
-		"not now, said Mutants: " + candidate + " pins libraries/inner at " + innerHead,
-		// The run says each place relative to the checkout, as the library writes a path under a root it knows.
-		"looked in libraries/inner (a repository of its own at ",
-		filepath.Join(".git", "modules", "libraries", "inner") + " (absent)",
-	} {
-		if !strings.Contains(run.Said(), words) {
-			test.Errorf("the run doesn't say %q\n%s", words, run.Said())
-		}
+	if got := endedOf(run, MutantsName); run.ExitCode != 2 || got != MutantsName+" Skipped" ||
+		!strings.Contains(run.Said(), "libraries/inner pins the commit "+innerHead) ||
+		!strings.Contains(run.Said(), historyLacks) {
+		test.Errorf("over a submodule pin the history lacks, verify exited %d and the step ended %q, want 2, "+
+			"Skipped and the pin named\n%s", run.ExitCode, got, run.Said())
 	}
 	bare := gate_fixture.NewRepository(test)
 	bareBase := bare.Commit(fixtureTree())
@@ -453,8 +449,8 @@ func TestMutantsLinksTheCheckoutsSubmodulesAtTheCandidatesPins(test *testing.T) 
 		declarationPath: declaration(mutantRow("A", caughtPath, "TestStandinDouble", runDouble)),
 	})
 	run = verifyMutants(bare, bareBase, bareCandidate, noTools(test))
-	if run.ExitCode != 75 || !strings.Contains(run.Said(), "looked in libraries/inner (nothing laid)") {
-		test.Errorf("over a checkout with no submodule, verify exited %d, want 75 saying it holds none\n%s",
+	if run.ExitCode != 2 || !strings.Contains(run.Said(), historyLacks) {
+		test.Errorf("over a checkout with no submodule, verify exited %d, want 2 naming the pin the history lacks\n%s",
 			run.ExitCode, run.Said())
 	}
 }

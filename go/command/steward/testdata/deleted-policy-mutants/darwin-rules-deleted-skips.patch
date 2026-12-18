@@ -1,0 +1,12 @@
+--- a/go/command/steward/darwin/record.go
++++ b/go/command/steward/darwin/record.go
+@@ -95,9 +95,6 @@
+ 		return policyError
+ 	}
+ 	if !found {
+-		if deletedError := gate.RefuseDeletedPolicy(change, reads_lines.ExecutorsPath); deletedError != nil {
+-			return deletedError
+-		}
+ 		return steward.Skip("the change holds no " + reads_lines.ExecutorsPath + ", so no rule gives a path to darwin")
+ 	}
+ 	changes, changesError := gate.ReadChangedPaths(change.Git(), change.Base, change.Candidate)

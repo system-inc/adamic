@@ -614,7 +614,8 @@ func latestReadFailsLoudlyViolations(lines []workflowLine) []string {
 const (
 	npmRoundsLoop = "for round in 1 2 3; do"
 	npmRepublish  = `publish_unless_held "$name"`
-	npmServedWait = `if "$steward" npm-served --version "$VERSION" --bound 10m "$@"; then`
+	npmServedWait = `if "$steward" npm-served --version "$VERSION" --bound 10m ` +
+		`--packages "$(IFS=,; printf '%s' "$*")"; then`
 )
 
 // npmPublishGroups are the npm job's groups in the order they publish: the platform packages, then the dispatcher,
@@ -1228,14 +1229,14 @@ var releaseWorkflowMutants = []workflowMutant{
 	{
 		name: "the rounds never wait for npm to serve",
 		rule: "NpmWaitsAndRepublishes",
-		from: `if "$steward" npm-served --version "$VERSION" --bound 10m "$@"; then`,
+		from: `if "$steward" npm-served --version "$VERSION" --bound 10m --packages "$(IFS=,; printf '%s' "$*")"; then`,
 		to:   `if true; then`,
 	},
 	{
 		name: "the wait is an hour, not 10 minutes",
 		rule: "NpmWaitsAndRepublishes",
-		from: `npm-served --version "$VERSION" --bound 10m "$@"`,
-		to:   `npm-served --version "$VERSION" --bound 60m "$@"`,
+		from: `npm-served --version "$VERSION" --bound 10m --packages "$(IFS=,; printf '%s' "$*")"`,
+		to:   `npm-served --version "$VERSION" --bound 60m --packages "$(IFS=,; printf '%s' "$*")"`,
 	},
 	{
 		name: "two rounds, not three",
