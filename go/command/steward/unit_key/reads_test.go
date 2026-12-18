@@ -26,10 +26,12 @@ func readsKeyer(test *testing.T, repository gate_fixture.Repository, packages []
 		test.Fatal(treeError)
 	}
 	keyer := &Keyer{
-		tree:      tree,
-		listing:   &listing{module: readsModule, byName: map[string]*listedPackage{}},
-		compilers: map[string][]string{},
-		closures:  map[string]*packageClosure{},
+		tree:       tree,
+		listing:    &listing{module: readsModule, byName: map[string]*listedPackage{}},
+		run:        closureTestRunner,
+		compilers:  map[string][]string{},
+		closures:   map[string]*packageClosure{},
+		moduleKeys: map[string]moduleKeying{},
 	}
 	for _, listed := range packages {
 		placed := *listed
@@ -48,10 +50,12 @@ func readsKeyer(test *testing.T, repository gate_fixture.Repository, packages []
 func readsWithExecutors(test *testing.T, keyer *Keyer, base string, candidate string) *Keyer {
 	test.Helper()
 	with := &Keyer{
-		tree:      keyer.tree,
-		listing:   keyer.listing,
-		compilers: map[string][]string{},
-		closures:  map[string]*packageClosure{},
+		tree:       keyer.tree,
+		listing:    keyer.listing,
+		run:        closureTestRunner,
+		compilers:  map[string][]string{},
+		closures:   map[string]*packageClosure{},
+		moduleKeys: map[string]moduleKeying{},
 	}
 	for _, content := range []string{base, candidate} {
 		entries, entriesError := readsEntries("an executors.txt of the test", []byte(content))

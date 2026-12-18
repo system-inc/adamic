@@ -686,7 +686,7 @@ func TestAUnitKeyRefusesAPackageOutsideTheModuleAndOneGoDoesNotList(test *testin
 
 func TestAPackagesAreTheTreesOwnWithTestsSortedAndEachOnce(test *testing.T) {
 	test.Parallel()
-	keyer := &Keyer{listing: &listing{module: "example.test/m", ordered: []*listedPackage{
+	ordered := []*listedPackage{
 		{ImportPath: "example.test/m/z", XTestGoFiles: []string{"z_test.go"}},
 		{ImportPath: "example.test/m", TestGoFiles: []string{"m_test.go"}},
 		{ImportPath: "example.test/m/a", TestGoFiles: []string{"a_test.go"}},
@@ -697,7 +697,12 @@ func TestAPackagesAreTheTreesOwnWithTestsSortedAndEachOnce(test *testing.T) {
 		{ImportPath: "example.test/m/notests", GoFiles: []string{"notests.go"}},
 		{ImportPath: "example.test/mx", TestGoFiles: []string{"x_test.go"}},
 		{ImportPath: "fmt", Standard: true, TestGoFiles: []string{"fmt_test.go"}},
-	}}}
+	}
+	keyer := &Keyer{
+		run:        closureTestRunner,
+		moduleKeys: map[string]moduleKeying{},
+		listing:    &listing{module: "example.test/m", ordered: ordered},
+	}
 	readsExpectList(
 		test,
 		"Packages()",
@@ -708,7 +713,11 @@ func TestAPackagesAreTheTreesOwnWithTestsSortedAndEachOnce(test *testing.T) {
 
 func TestAPackageDirectoryIsTheImportPathBelowTheModuleAndNoOtherPathHasOne(test *testing.T) {
 	test.Parallel()
-	keyer := &Keyer{listing: &listing{module: "example.test/m"}}
+	keyer := &Keyer{
+		run:        closureTestRunner,
+		moduleKeys: map[string]moduleKeying{},
+		listing:    &listing{module: "example.test/m"},
+	}
 	for _, row := range []struct {
 		importPath string
 		want       string
@@ -732,8 +741,10 @@ func TestAPackageDirectoryIsTheImportPathBelowTheModuleAndNoOtherPathHasOne(test
 func TestACompilerPackagesAreTheModulesPathsOfTheDeclaredDirectoriesSortedAndEachOnce(test *testing.T) {
 	test.Parallel()
 	keyer := &Keyer{
-		listing:   &listing{module: "example.test/m"},
-		compilers: map[string][]string{"a": {"y", "x", "y"}, "b": {"z"}},
+		run:        closureTestRunner,
+		moduleKeys: map[string]moduleKeying{},
+		listing:    &listing{module: "example.test/m"},
+		compilers:  map[string][]string{"a": {"y", "x", "y"}, "b": {"z"}},
 	}
 	readsExpectList(
 		test,

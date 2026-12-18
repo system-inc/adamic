@@ -20,7 +20,8 @@ func floorPackage(importPath string, mainModule bool, imports ...string) *listed
 // floorSites is what wideSites says of packages under floor, failing the test on an error.
 func floorSites(test *testing.T, floor Floor, packages []*listedPackage) []string {
 	test.Helper()
-	sites, sitesError := (&Keyer{}).wideSites(floor, packages)
+	keyer := &Keyer{run: closureTestRunner, moduleKeys: map[string]moduleKeying{}}
+	sites, sitesError := keyer.wideSites(floor, packages)
 	if sitesError != nil {
 		test.Fatal(sitesError)
 	}
@@ -190,7 +191,8 @@ func TestAFloorOutsideTheClosedSetIsAnErrorNamingIt(test *testing.T) {
 	for _, floor := range []Floor{"everything", "Exec", "NONE", ""} {
 		test.Run(string(floor), func(test *testing.T) {
 			test.Parallel()
-			sites, sitesError := (&Keyer{}).wideSites(floor, packages)
+			keyer := &Keyer{run: closureTestRunner, moduleKeys: map[string]moduleKeying{}}
+			sites, sitesError := keyer.wideSites(floor, packages)
 			if sitesError == nil {
 				test.Fatalf("floor %q gave sites %v, want an error", floor, sites)
 			}
