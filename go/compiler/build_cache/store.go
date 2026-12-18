@@ -44,7 +44,7 @@ import (
 // products answer refs/build and blobs/. The read sets the tree builder once published as refs/reads went with the
 // publishing (Oct 14: Workshop's tree builder was stood down, so nothing wrote them, yet every lookup the cache's own
 // read sets missed asked the store for 18 of them, 96.7% of the bucket's billed reads, every one a 404).
-const defaultStore = "https://artifacts.loom.system.inc"
+const defaultStore = "https://artifacts.loom.ahraos.com"
 
 // A fetched product is rebuilt and compared file by file at this rate (ADAMIC_BUILD_AUDIT overrides it): a store
 // that served a wrong product fails the test as poisoned (the ruling on #x2651cf: audit every gate's hits).
