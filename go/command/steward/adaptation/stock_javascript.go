@@ -76,6 +76,9 @@ func checkStockJs(
 			stockJsDirectory, heldError))
 	}
 	if strings.TrimSpace(string(held)) == "" {
+		if deletedError := gate.RefuseDeletedPolicy(change, stockJsDirectory); deletedError != nil {
+			return nil, "", deletedError
+		}
 		return nil, fmt.Sprintf("the candidate %s holds no %s, and the type-only adapters' JavaScript is judged by "+
 			"that tool, so it wasn't judged", change.Candidate, stockJsDirectory), nil
 	}

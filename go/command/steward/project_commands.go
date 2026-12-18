@@ -170,7 +170,7 @@ func projectCommands(tools projectCommandTools) []steward.ProjectCommand {
 			Name:        npmServedCommand,
 			Description: "wait until npm serves packages at a version",
 			Flags:       npmServedFlags,
-			Run:         exiting(npmServedFlags, nil, runNpmServedPackages),
+			Run:         exiting(npmServedFlags, nil, npmServedPackages(runNpmServed)),
 		},
 	}
 }
@@ -260,19 +260,24 @@ func runRecords(arguments []string, environment steward.Environment) error {
 	return listing.Write(environment.StandardOutput, records.Classes)
 }
 
-// runNpmServedPackages is npm-served as the release workflow launches it: --packages names the packages joined by
-// commas, the library taking no list of positionals, and npm-served reads them as its arguments after its flags.
-func runNpmServedPackages(arguments []string, environment steward.Environment) int {
-	read := []string{}
-	var packages []string
-	for _, argument := range arguments {
-		if listed, isPackages := strings.CutPrefix(argument, "--packages="); isPackages {
-			packages = strings.Split(listed, ",")
-			continue
+// npmServedPackages is npm-served as the release workflow launches it, through run: --packages names the packages
+// joined by commas, the library taking no list of positionals, and npm-served reads them as its arguments after its
+// flags.
+func npmServedPackages(
+	run func(arguments []string, environment steward.Environment) int,
+) func(arguments []string, environment steward.Environment) int {
+	return func(arguments []string, environment steward.Environment) int {
+		read := []string{}
+		var packages []string
+		for _, argument := range arguments {
+			if listed, isPackages := strings.CutPrefix(argument, "--packages="); isPackages {
+				packages = strings.Split(listed, ",")
+				continue
+			}
+			read = append(read, argument)
 		}
-		read = append(read, argument)
+		return run(append(read, packages...), environment)
 	}
-	return runNpmServed(append(read, packages...), environment)
 }
 
 // revisions are the base and candidate a listing command compares, each any revision git resolves to a commit.

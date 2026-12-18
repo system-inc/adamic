@@ -98,6 +98,9 @@ func Workers(stepContext *steward.Context) error {
 		return policyError
 	}
 	if !found {
+		if deletedError := gate.RefuseDeletedPolicy(change, reads_lines.ExecutorsPath); deletedError != nil {
+			return deletedError
+		}
 		return steward.Skip("the change holds no " + reads_lines.ExecutorsPath + ", so no rule gives a path to workers")
 	}
 	changes, changesError := gate.ReadChangedPaths(change.Git(), change.Base, change.Candidate)

@@ -589,3 +589,26 @@ func TestACheckReadsEachOutcomeAsRunPyDoes(test *testing.T) {
 		}
 	}
 }
+
+// A change that deletes the executors.txt its base holds is refused, exit 2, naming the deletion, and runs no tool,
+// never judged as one with no exemptions: the step reads its exemptions from that file (gate.RefuseDeletedPolicy).
+// ACheckAsked answers the same refusal. Mutant: the refusal taken out of askedWork, and the change is checked, exit 1.
+func TestACheckRefusesAChangeThatDeletesItsRules(test *testing.T) {
+	test.Parallel()
+	made := gate_fixture.NewRepository(test)
+	base := made.Commit(fixtureTree(fixtureRules))
+	candidate := made.Commit(map[string]string{"programs/mistyped.a": mistypedProgram}, reads_lines.ExecutorsPath)
+	run := verifyACheck(made, base, candidate, noTools(test))
+	says := "the change deletes " + reads_lines.ExecutorsPath
+	if run.ExitCode != 2 || !strings.Contains(run.StandardError, says) {
+		test.Errorf("verify exited %d, want 2 saying %q\n%s", run.ExitCode, says, run.Said())
+	}
+	change := gate.Change{Base: base, Candidate: candidate, Repository: made.Root}
+	changes, changesError := gate.ReadChangedPaths(change.Git(), change.Base, change.Candidate)
+	if changesError != nil {
+		test.Fatal(changesError)
+	}
+	if _, askedError := ACheckAsked(change, changes); askedError == nil || !strings.Contains(askedError.Error(), says) {
+		test.Errorf("ACheckAsked answered %v, want a refusal saying %q", askedError, says)
+	}
+}

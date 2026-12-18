@@ -468,7 +468,9 @@ func TestDarwinSkipsAChangeThatGivesItNoDarwinPath(test *testing.T) {
 // below the darwin line that its paths reach first, ask nothing, and the step skips saying the rules kept darwin's
 // paths; a rule above the darwin line that takes a darwin path from it, a new darwin rule, a changed exemption
 // and a change to a darwin path are each asked, and with no records refused before anything is listed; the change's
-// own rules route its paths, so rules it deletes route nothing, and rules that don't parse are its red. DarwinAsked
+// own rules route its paths, and rules that don't parse are its red. A change that deletes the base's rules is
+// refused, exit 2, naming the deletion, never skipped as one no rule routes (gate.RefuseDeletedPolicy). Mutant: the
+// refusal taken out of Darwin, and the deleting change ends Skipped, exit 0. DarwinAsked
 // answers as the step does. Mutants: the two sides' darwin paths read as always equal, and the stealing rule and the
 // new darwin rule skip; the candidate's paths routed by the base's rules, the same; only the darwin lines compared, and
 // the stealing rule skips.
@@ -480,6 +482,7 @@ func TestDarwinIsAskedForTheRulesOnlyWhenTheyMoveADarwinPath(test *testing.T) {
 		files   map[string]string
 		removed []string
 		asked   bool
+		refused string
 	}{
 		{
 			name: "reads and package lines",
@@ -511,11 +514,33 @@ func TestDarwinIsAskedForTheRulesOnlyWhenTheyMoveADarwinPath(test *testing.T) {
 				"a-check-exempt examples/apple/other/*.a\na-check-exempt", 1)},
 			asked: true,
 		},
+		{
+			name:    "candidate rules deleted",
+			removed: []string{reads_lines.ExecutorsPath},
+			refused: "the change deletes " + reads_lines.ExecutorsPath,
+		},
 		{name: "a darwin path", files: appleEdit, asked: true},
 	} {
 		made, base := recordsBase(test, nil)
 		candidate := made.Commit(example.files, example.removed...)
 		run := verifyDarwin(made, base, candidate, noTools(test), "")
+		change := gate.Change{Base: base, Candidate: candidate, Repository: made.Root}
+		changes, changesError := gate.ReadChangedPaths(change.Git(), change.Base, change.Candidate)
+		if changesError != nil {
+			test.Fatal(changesError)
+		}
+		if example.refused != "" {
+			if run.ExitCode != 2 || !strings.Contains(run.StandardError, example.refused) {
+				test.Errorf("%s: verify exited %d, want 2 saying %q\n%s", example.name, run.ExitCode,
+					example.refused, run.Said())
+			}
+			if _, askedError := DarwinAsked(change, changes); askedError == nil ||
+				!strings.Contains(askedError.Error(), example.refused) {
+				test.Errorf("%s: DarwinAsked answered %v, want a refusal saying %q", example.name, askedError,
+					example.refused)
+			}
+			continue
+		}
 		if example.asked {
 			says := "no --" + recordsFlagName + " names the darwin records"
 			if run.ExitCode != 2 || !strings.Contains(run.StandardError, says) {
@@ -529,11 +554,6 @@ func TestDarwinIsAskedForTheRulesOnlyWhenTheyMoveADarwinPath(test *testing.T) {
 				test.Errorf("%s: verify exited %d and the step ended %q, want 0 and %q\n%s", example.name,
 					run.ExitCode, got, skipped, run.Said())
 			}
-		}
-		change := gate.Change{Base: base, Candidate: candidate, Repository: made.Root}
-		changes, changesError := gate.ReadChangedPaths(change.Git(), change.Base, change.Candidate)
-		if changesError != nil {
-			test.Fatal(changesError)
 		}
 		if asked, askedError := DarwinAsked(change, changes); askedError != nil || asked != example.asked {
 			test.Errorf("%s: DarwinAsked = %t, %v, want %t", example.name, asked, askedError, example.asked)
@@ -574,9 +594,10 @@ func TestDarwinRefusesRecordsItCantTrust(test *testing.T) {
 	}
 }
 
-// The pool Mac's tools are the change's to declare, since its own steward judges it: a change with no ToolsPath refuses
-// the run, exit 2, and one whose ToolsPath doesn't parse is its own red, exit 1, each before anything is listed, even
-// when the base declared them well. Mutant: the tools read at the base, and the run lists the closure.
+// The pool Mac's tools are the change's to declare, since its own steward judges it: a change that deletes the base's
+// ToolsPath is refused, exit 2, naming the deletion, and one whose ToolsPath doesn't parse is its own red, exit 1,
+// each before anything is listed, even when the base declared them well. Mutant: the tools read at the base, and the
+// run lists the closure.
 func TestDarwinHoldsTheChangeToTheMacsToolsItDeclares(test *testing.T) {
 	test.Parallel()
 	for _, example := range []struct {
@@ -585,7 +606,7 @@ func TestDarwinHoldsTheChangeToTheMacsToolsItDeclares(test *testing.T) {
 		exit  int
 		says  string
 	}{
-		{name: "none", exit: 2, says: "holds no " + ToolsPath},
+		{name: "deleted", exit: 2, says: "the change deletes " + ToolsPath},
 		{name: "a key short", tools: new(`{"xcode": "x", "sdk": "s", "go": "g"}`), exit: 1, says: "doesn't parse"},
 		{name: "not JSON", tools: new("{\n"), exit: 1, says: "doesn't parse"},
 	} {

@@ -69,3 +69,29 @@ func ReadPolicyAt[Policy any](
 	}
 	return parsed, true, nil
 }
+
+// RefuseDeletedPolicy is how a step ends that would skip for want of the policy at policyPath, a file or a directory
+// the change doesn't hold: refused, exit 2, when the change's base holds it, since the change deleted what the step
+// judges it by, and nil when the base holds nothing there either, for the step to skip as it would. The deletion is a
+// git fact read from the base's tree, never the base's policy, so the step still judges the change by its own. Without
+// it a change that deleted executors.txt would skip every step its rules route, and land unjudged.
+func RefuseDeletedPolicy(change Change, policyPath string) error {
+	history, openError := steward.OpenHistory(change.Repository)
+	if openError != nil {
+		return steward.Refuse(
+			fmt.Sprintf("the history can't be opened to read whether the base held %s: %v", policyPath, openError),
+		)
+	}
+	_, held, fileError := history.File(change.Base, policyPath)
+	if fileError != nil {
+		return steward.Refuse(
+			fmt.Sprintf("the base %s's %s can't be read from the history: %v", change.Base, policyPath, fileError),
+		)
+	}
+	if !held {
+		return nil
+	}
+	return steward.Refuse(fmt.Sprintf("the change deletes %s, which its base %s holds, so nothing it judges by is left "+
+		"and the step judges nothing; a change edits the policy it is judged by and never deletes it", policyPath,
+		change.Base))
+}

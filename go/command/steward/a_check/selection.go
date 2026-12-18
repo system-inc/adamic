@@ -47,9 +47,14 @@ func ACheckAsked(change gate.Change, changes []gate.ChangedPath) (bool, error) {
 // gate.ReadPolicy's: an executors.txt that doesn't parse (executors.Parse), the change's red, or a history that can't
 // be read, a refusal.
 func askedWork(change gate.Change, changes []gate.ChangedPath) (selection, error) {
-	policy, _, policyError := gate.ReadPolicy(change, reads_lines.ExecutorsPath, executors.Parse)
+	policy, found, policyError := gate.ReadPolicy(change, reads_lines.ExecutorsPath, executors.Parse)
 	if policyError != nil {
 		return selection{}, policyError
+	}
+	if !found {
+		if deletedError := gate.RefuseDeletedPolicy(change, reads_lines.ExecutorsPath); deletedError != nil {
+			return selection{}, deletedError
+		}
 	}
 	selected, selectError := selectPrograms(change, policy, changes)
 	if selectError != nil {

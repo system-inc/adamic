@@ -449,3 +449,28 @@ func TestWorkersReadsExecutorRulesAsRunPyDoes(test *testing.T) {
 		}
 	}
 }
+
+// A change that deletes the executors.txt its base holds is refused, exit 2, naming the deletion, and runs no tool,
+// never skipped as a change no rule gives to workers: deleting the rules would otherwise land a broken harness
+// unjudged (gate.RefuseDeletedPolicy). WorkersAsked answers the same refusal. Mutant: the refusal taken out of
+// Workers, and the change ends Skipped, exit 0.
+func TestWorkersRefusesAChangeThatDeletesItsRules(test *testing.T) {
+	test.Parallel()
+	made := gate_fixture.NewRepository(test)
+	base := made.Commit(fixtureTree(fixtureRules))
+	candidate := made.Commit(map[string]string{verifyScript: failingScript}, reads_lines.ExecutorsPath)
+	run := verifyWorkers(made, base, candidate, noTools(test))
+	says := "the change deletes " + reads_lines.ExecutorsPath
+	if run.ExitCode != 2 || !strings.Contains(run.StandardError, says) {
+		test.Errorf("verify exited %d, want 2 saying %q\n%s", run.ExitCode, says, run.Said())
+	}
+	change := gate.Change{Base: base, Candidate: candidate, Repository: made.Root}
+	changes, changesError := gate.ReadChangedPaths(change.Git(), change.Base, change.Candidate)
+	if changesError != nil {
+		test.Fatal(changesError)
+	}
+	_, askedError := WorkersAsked(change, changes)
+	if askedError == nil || !strings.Contains(askedError.Error(), says) {
+		test.Errorf("WorkersAsked answered %v, want a refusal saying %q", askedError, says)
+	}
+}

@@ -95,6 +95,9 @@ func Darwin(stepContext *steward.Context) error {
 		return policyError
 	}
 	if !found {
+		if deletedError := gate.RefuseDeletedPolicy(change, reads_lines.ExecutorsPath); deletedError != nil {
+			return deletedError
+		}
 		return steward.Skip("the change holds no " + reads_lines.ExecutorsPath + ", so no rule gives a path to darwin")
 	}
 	changes, changesError := gate.ReadChangedPaths(change.Git(), change.Base, change.Candidate)
@@ -120,6 +123,9 @@ func Darwin(stepContext *steward.Context) error {
 		return toolsError
 	}
 	if !declaredFound {
+		if deletedError := gate.RefuseDeletedPolicy(change, ToolsPath); deletedError != nil {
+			return deletedError
+		}
 		return steward.Refuse(fmt.Sprintf("the change %s holds no %s, so no record can be held to the pool Mac's "+
 			"tools and none can be judged; declare them", change.Candidate, ToolsPath))
 	}
@@ -200,7 +206,7 @@ func DarwinAsked(change gate.Change, changes []gate.ChangedPath) (bool, error) {
 		return false, policyError
 	}
 	if !found {
-		return false, nil
+		return false, gate.RefuseDeletedPolicy(change, reads_lines.ExecutorsPath)
 	}
 	named, _ := askedFor(change, policy, changes)
 	return len(named) > 0, nil

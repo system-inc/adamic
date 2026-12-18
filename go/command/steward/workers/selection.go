@@ -43,7 +43,10 @@ func WorkersAsked(change gate.Change, changes []gate.ChangedPath) (bool, error) 
 	if policyError != nil {
 		return false, policyError
 	}
-	return found && !selectWork(policy, changes).empty(), nil
+	if !found {
+		return false, gate.RefuseDeletedPolicy(change, reads_lines.ExecutorsPath)
+	}
+	return !selectWork(policy, changes).empty(), nil
 }
 
 // selectWork reads what the change asks of the step: each path it touches, at the base and at the candidate, sorted
