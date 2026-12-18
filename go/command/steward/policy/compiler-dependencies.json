@@ -249,7 +249,9 @@
             "go/compiler/javascript",
             "go/compiler/ir",
             "go/internal/flow",
-            "go/command/adamic"
+            "go/command/adamic",
+            "go/compiler/bridge/typescript_go/archive",
+            "go/compiler/bridge/typescript_go/oracle"
         ],
         "go/compiler/build_cache": [
             "go/compiler/load",
