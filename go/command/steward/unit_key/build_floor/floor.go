@@ -59,11 +59,12 @@ func New(checkout Checkout, baseline Baseline) *Floor {
 func (floor *Floor) Judge(unit Unit) Verdict {
 	verdict, judgeError := floor.judge(unit)
 	if judgeError != nil {
-		return Verdict{Wide: []Site{{
+		unread := Site{
 			Package: unit.Package,
 			Call:    "the floor",
 			Why:     "couldn't read the unit's sources: " + judgeError.Error(),
-		}}}
+		}
+		return Verdict{Wide: []Site{unread}, RunsGo: []Site{unread}}
 	}
 	return verdict
 }
@@ -106,7 +107,7 @@ func (floor *Floor) judge(unit Unit) (Verdict, error) {
 	if walkError != nil {
 		return Verdict{}, walkError
 	}
-	verdict := Verdict{Wide: []Site{}, Shadowed: []Site{}, Flags: []FlagReading{}}
+	verdict := Verdict{Wide: []Site{}, Shadowed: []Site{}, Flags: []FlagReading{}, RunsGo: []Site{}}
 	for _, directory := range slices.Sorted(maps.Keys(readings)) {
 		reading := readings[directory]
 		for _, site := range reading.Sites {
@@ -131,6 +132,11 @@ func (floor *Floor) judge(unit Unit) (Verdict, error) {
 				}
 			}
 			why := judgment.judge(site)
+			if runs := judgment.runsGo(site, why); runs != "" {
+				runsSite := where
+				runsSite.Why = runs
+				verdict.RunsGo = append(verdict.RunsGo, runsSite)
+			}
 			if why == "" {
 				continue
 			}
@@ -149,6 +155,13 @@ func (floor *Floor) judge(unit Unit) (Verdict, error) {
 				verdict.Wide = append(verdict.Wide, where)
 			}
 		}
+	}
+	for _, imported := range slices.Compact(slices.Sorted(slices.Values(judgment.outside))) {
+		verdict.RunsGo = append(verdict.RunsGo, Site{
+			Package: unit.Package,
+			Call:    "a build",
+			Why:     "it builds a package its key reads by a declared read, which imports " + imported,
+		})
 	}
 	verdict.Read = slices.Sorted(maps.Keys(judgment.scripts))
 	return verdict, nil

@@ -15,7 +15,8 @@ type Reader func(name string) (content []byte, there bool, readError error)
 
 // ReplacedDirectories are the directories each place's go.mod and go.work replace modules with, each joined to its
 // place, read through read alone, never the module graph, the network or a go command. A place without either file
-// names none. A replacement's path joins its place as path.Join joins them, an absolute one included.
+// names none. A replacement's path joins its place as path.Join joins them, except an absolute one, which stays the
+// absolute path it is, so the graph refuses it as outside the tree and never reads the same words inside it.
 func ReplacedDirectories(read Reader, places ...string) ([]string, error) {
 	var found []string
 	for _, place := range places {
@@ -35,7 +36,11 @@ func ReplacedDirectories(read Reader, places ...string) ([]string, error) {
 				return nil, fmt.Errorf("%s: %w", file, fileReplacementsError)
 			}
 			for _, each := range replaced {
-				if directory := path.Join(place, each); !slices.Contains(found, directory) {
+				directory := path.Join(place, each)
+				if path.IsAbs(each) {
+					directory = path.Clean(each)
+				}
+				if !slices.Contains(found, directory) {
 					found = append(found, directory)
 				}
 			}

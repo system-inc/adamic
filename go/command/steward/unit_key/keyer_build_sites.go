@@ -11,7 +11,10 @@ import (
 type buildSiteReading struct {
 	wide     []string
 	shadowed []string
-	verdict  build_floor.Verdict
+	// runsGo says where the unit's tests build or run go at run time, with the number of such sites, empty when they
+	// don't: the unit's modules are keyed whole for it.
+	runsGo  string
+	verdict build_floor.Verdict
 }
 
 // buildSites reads the build and exec sites of the files a unit's test binary compiles, and judges each against what
@@ -44,6 +47,12 @@ func (keyer *Keyer) buildSites(unit Unit, directory string, readFiles []string) 
 	}
 	for _, site := range verdict.Shadowed {
 		reading.shadowed = append(reading.shadowed, fmt.Sprintf("a build site the baseline holds: %s", site))
+	}
+	if len(verdict.RunsGo) > 0 {
+		reading.runsGo = verdict.RunsGo[0].String()
+		if len(verdict.RunsGo) > 1 {
+			reading.runsGo += fmt.Sprintf(" (and %d more)", len(verdict.RunsGo)-1)
+		}
 	}
 	return reading, nil
 }

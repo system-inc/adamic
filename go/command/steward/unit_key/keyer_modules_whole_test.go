@@ -38,6 +38,16 @@ func TestAUnitIsKeyedByTheModuleFilesWholeWhenTheTreeTracksAVendorDirectory(test
 	modulesTestExpectWholeUntilGoModMoves(test, setup, "vendor/modules.txt")
 }
 
+// A vendor/modules.txt on disk that the tree doesn't track still makes go build from vendored copies, so the units are
+// keyed by the module files whole and the reason names the file, as build_cache reads the disk. Mutant: graphOf looks
+// for a tracked vendor/modules.txt alone.
+func TestAUnitIsKeyedByTheModuleFilesWholeWhenAnUntrackedVendorFileIsOnDisk(test *testing.T) {
+	test.Parallel()
+	setup := newModulesTestSetup(test, nil)
+	writeTreeTestFile(test, setup.repository.Root, "vendor/modules.txt", "# example.org/dep v1.0.0\n")
+	modulesTestExpectWhole(test, modulesTestKeys(test, setup), "vendor/modules.txt")
+}
+
 // A listing whose workspace is a go.work inside the tree other than the root's is one the graph doesn't read, so the
 // units are keyed by the module files whole and the reason says the workspace isn't the root go.work. Mutant: graphOf
 // takes any workspace inside the tree for the root's.

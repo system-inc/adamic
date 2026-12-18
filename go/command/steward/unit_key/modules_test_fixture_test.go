@@ -54,6 +54,8 @@ type modulesTestOptions struct {
 	listed    modulesTestVersions
 	workspace string
 	compilers map[string][]string
+	// extend adds packages to the fixture's listing, given the checkout's root.
+	extend func(held *listing, root string)
 }
 
 // newModulesTestOptions are the options of a tree whose workspace is its root go.work and that declares no compiler.
@@ -244,9 +246,13 @@ func openModulesTestKeyer(test *testing.T, setup modulesTestSetup) *Keyer {
 	if workspace != "" && !filepath.IsAbs(workspace) {
 		workspace = filepath.Join(tree.Root(), filepath.FromSlash(workspace))
 	}
+	held := modulesTestListing(tree.Root(), setup.cache, workspace, setup.options.listed)
+	if setup.options.extend != nil {
+		setup.options.extend(held, tree.Root())
+	}
 	return &Keyer{
 		tree:      tree,
-		listing:   modulesTestListing(tree.Root(), setup.cache, workspace, setup.options.listed),
+		listing:   held,
 		compilers: setup.options.compilers,
 		floor: build_floor.New(
 			build_floor.Checkout{Root: tree.Root(), Tracked: tree.Paths(), Value: tree.PathValue},

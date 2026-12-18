@@ -46,7 +46,9 @@ type Keyer struct {
 	// The module graph the tree's builds run in (graphOf) and what go selects in it (selected), each asked once.
 	graphOnce      sync.Once
 	graphWork      bool
-	graphRefusal   string
+	graphRefusal   *moduleRefusal
+	graphFilesOnce sync.Once
+	graphFilesSet  map[string]bool
 	selectionOnce  sync.Once
 	selection      module_graph.Selection
 	selectionError error
@@ -223,21 +225,37 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 		}
 		reached = append(reached, compilerClosure.packages...)
 	}
-	modules, modulesError := keyer.moduleKeyOf(reached)
-	if modulesError != nil {
-		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, modulesError)
-	}
-	closure, closureHashError := pairsHash([][2]string{{"sources", held.key}, {"modules " + modules.way, modules.hash}})
-	if closureHashError != nil {
-		return Result{}, closureHashError
-	}
-	closureFiles, closureFilesError := keyer.closureDirectoryFiles(held, modules.way == modulesByEntries)
+	// The floor reads the unit's sites against the files its key reads by entries; a unit whose tests run go keys its
+	// modules whole, and then reads the module files beside its closure's packages too.
+	closureFiles, closureFilesError := keyer.closureDirectoryFiles(held, true)
 	if closureFilesError != nil {
 		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, closureFilesError)
 	}
 	readFiles, readNames, readSetError := keyer.readSet(directory, compilerFiles, closureFiles)
 	if readSetError != nil {
 		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, readSetError)
+	}
+	buildSites, buildSitesError := keyer.buildSites(unit, directory, readFiles)
+	if buildSitesError != nil {
+		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, buildSitesError)
+	}
+	modules, modulesError := keyer.moduleKeyOfRunning(reached, buildSites.runsGo)
+	if modulesError != nil {
+		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, modulesError)
+	}
+	if modules.way != modulesByEntries {
+		closureFiles, closureFilesError = keyer.closureDirectoryFiles(held, false)
+		if closureFilesError != nil {
+			return Result{}, fmt.Errorf("unit %s: %w", unit.Package, closureFilesError)
+		}
+		readFiles, readNames, readSetError = keyer.readSet(directory, compilerFiles, closureFiles)
+		if readSetError != nil {
+			return Result{}, fmt.Errorf("unit %s: %w", unit.Package, readSetError)
+		}
+	}
+	closure, closureHashError := pairsHash([][2]string{{"sources", held.key}, {"modules " + modules.way, modules.hash}})
+	if closureHashError != nil {
+		return Result{}, closureHashError
 	}
 	reads, readsError := keyer.readsHash(readFiles, readNames)
 	if readsError != nil {
@@ -246,10 +264,6 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 	wide, wideError := keyer.wideSites(shared.Floor, held.packages)
 	if wideError != nil {
 		return Result{}, wideError
-	}
-	buildSites, buildSitesError := keyer.buildSites(unit, directory, readFiles)
-	if buildSitesError != nil {
-		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, buildSitesError)
 	}
 	wide = append(wide, buildSites.wide...)
 	environment, environmentError := Environment(unit.Environment, os.ReadFile)

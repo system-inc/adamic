@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -18,6 +19,16 @@ import (
 // can't stand for what go builds with: moduleEntries says when. Both are as sound as the files whole were, since the
 // fallback is the key every unit had before entries.
 func (keyer *Keyer) moduleKeyOf(packages []*listedPackage) (moduleKeying, error) {
+	return keyer.moduleKeyOfRunning(packages, "")
+}
+
+// moduleKeyOfRunning is moduleKeyOf for a unit whose tests may build or run go at run time (runsGo says where, empty
+// when they don't). A go command a test runs builds with modules the unit's closure doesn't reach, which entries hold
+// none of, so such a unit's modules are keyed by the module files whole, with that as the reason.
+func (keyer *Keyer) moduleKeyOfRunning(packages []*listedPackage, runsGo string) (moduleKeying, error) {
+	if runsGo != "" {
+		return keyer.keyModulesWhole(packages, "its tests run go at run time: "+runsGo)
+	}
 	var closure []module_graph.Module
 	var listed []listedModule
 	seen := map[string]bool{}
@@ -57,8 +68,8 @@ func (keyer *Keyer) moduleKeyOf(packages []*listedPackage) (moduleKeying, error)
 
 // keyModules is moduleKeyOf's key for the modules closure, which the packages come from.
 func (keyer *Keyer) keyModules(packages []*listedPackage, closure []module_graph.Module) (moduleKeying, error) {
-	entries, whole := keyer.moduleEntries(closure)
-	if whole == "" {
+	entries, refusal := keyer.moduleEntries(closure)
+	if refusal == nil {
 		pairs := [][2]string{{entries.Graph.Name, entries.Graph.Value}}
 		for _, entry := range entries.Modules {
 			pairs = append(pairs, [2]string{entry.Name, entry.Value})
@@ -66,6 +77,11 @@ func (keyer *Keyer) keyModules(packages []*listedPackage, closure []module_graph
 		hash, hashError := pairsHash(pairs)
 		return moduleKeying{hash: hash, way: modulesByEntries}, hashError
 	}
+	return keyer.keyModulesWhole(packages, refusal.reason)
+}
+
+// keyModulesWhole is the key of the modules of packages by the module files whole, for the reason.
+func (keyer *Keyer) keyModulesWhole(packages []*listedPackage, whole string) (moduleKeying, error) {
 	files, filesError := keyer.moduleFilesWhole(packages)
 	if filesError != nil {
 		return moduleKeying{}, filesError
@@ -83,18 +99,32 @@ func (keyer *Keyer) keyModules(packages []*listedPackage, closure []module_graph
 	return moduleKeying{hash: hash, way: modulesByFiles, whole: whole}, hashError
 }
 
+// A moduleRefusal is why entries can't stand for what go builds with. Its presence is the answer, never its words: a
+// refusal that said nothing would still be one.
+type moduleRefusal struct {
+	reason string
+}
+
+// refusedBecause is a refusal that always says something, whatever its cause said.
+func refusedBecause(reason string) *moduleRefusal {
+	if reason == "" {
+		return &moduleRefusal{reason: "entries can't stand for the modules go builds with"}
+	}
+	return &moduleRefusal{reason: reason}
+}
+
 // moduleEntries are the entries of the modules closure on the tree, or why they can't stand for what go builds with:
 // the graph go builds in isn't the tree's (graphOf), go can't say what it selects (selected), or module_graph.Value
 // refuses the closure, a graph it can't read whole in the tracked files, main modules that aren't go.work's members, a
-// replacement the tree doesn't state, or a selection the graph's files don't pin.
-func (keyer *Keyer) moduleEntries(closure []module_graph.Module) (module_graph.Entries, string) {
+// replacement the tree doesn't state or an absolute one, or a selection the graph's files don't pin.
+func (keyer *Keyer) moduleEntries(closure []module_graph.Module) (module_graph.Entries, *moduleRefusal) {
 	work, refusal := keyer.graphOf()
-	if refusal != "" {
+	if refusal != nil {
 		return module_graph.Entries{}, refusal
 	}
 	selection, selectedError := keyer.selected()
 	if selectedError != nil {
-		return module_graph.Entries{}, selectedError.Error()
+		return module_graph.Entries{}, refusedBecause(selectedError.Error())
 	}
 	module := "."
 	if work {
@@ -102,9 +132,9 @@ func (keyer *Keyer) moduleEntries(closure []module_graph.Module) (module_graph.E
 	}
 	entries, valueError := module_graph.Value(keyer.tree.File, work, module, closure, selection)
 	if valueError != nil {
-		return module_graph.Entries{}, valueError.Error()
+		return module_graph.Entries{}, refusedBecause(valueError.Error())
 	}
-	return entries, ""
+	return entries, nil
 }
 
 // graphOf says which module graph the tree's builds run in, once: the root go.work's when go says that is the
@@ -112,42 +142,46 @@ func (keyer *Keyer) moduleEntries(closure []module_graph.Module) (module_graph.E
 // vendor mode (module_graph.RefusedFlags, and a tracked vendor/modules.txt), or a workspace that isn't the tree's root
 // go.work, which the graph doesn't read: one outside the tree, which a runner's copy of the root go.work is, counts as
 // the tree's when go reads it as the same workspace (module_graph.SameWorkspace).
-func (keyer *Keyer) graphOf() (bool, string) {
+func (keyer *Keyer) graphOf() (bool, *moduleRefusal) {
 	keyer.graphOnce.Do(func() { keyer.graphWork, keyer.graphRefusal = keyer.readGraph() })
 	return keyer.graphWork, keyer.graphRefusal
 }
 
-// readGraph is graphOf's answer, asked of go and the index.
-func (keyer *Keyer) readGraph() (bool, string) {
+// readGraph is graphOf's answer, asked of go, the index and the disk.
+func (keyer *Keyer) readGraph() (bool, *moduleRefusal) {
 	flags, flagsError := keyer.run(keyer.tree.Root(), "go", "env", "GOFLAGS")
 	if flagsError != nil {
-		return false, fmt.Sprintf("go env GOFLAGS: %v", flagsError)
+		return false, refusedBecause(fmt.Sprintf("go env GOFLAGS: %v", flagsError))
 	}
 	if refusal := module_graph.RefusedFlags(strings.Fields(string(flags))); refusal != "" {
-		return false, refusal
+		return false, refusedBecause(refusal)
 	}
 	for _, tracked := range keyer.tree.Paths() {
 		if tracked == "vendor/modules.txt" || strings.HasSuffix(tracked, "/vendor/modules.txt") {
-			return false, tracked + " builds from vendored copies"
+			return false, refusedBecause(tracked + " builds from vendored copies")
 		}
+	}
+	// go builds from vendor/ when the file is on disk, tracked or not, as build_cache reads it.
+	if _, statError := os.Stat(filepath.Join(keyer.tree.Root(), "vendor", "modules.txt")); statError == nil {
+		return false, refusedBecause("vendor/modules.txt builds from vendored copies")
 	}
 	workspace := keyer.listing.workspace
 	if workspace == "" {
-		return false, ""
+		return false, nil
 	}
 	relative, inside, relativeError := keyer.tree.Relative(workspace)
 	switch {
 	case relativeError != nil:
-		return false, fmt.Sprintf("GOWORK names %s: %v", workspace, relativeError)
+		return false, refusedBecause(fmt.Sprintf("GOWORK names %s: %v", workspace, relativeError))
 	case inside && relative != "go.work":
-		return false, fmt.Sprintf("GOWORK names %s, which isn't the tree's root go.work", workspace)
+		return false, refusedBecause(fmt.Sprintf("GOWORK names %s, which isn't the tree's root go.work", workspace))
 	case !inside && !module_graph.SameWorkspace(keyer.workEdit, workspace, filepath.Join(keyer.tree.Root(), "go.work")):
-		return false, fmt.Sprintf(
+		return false, refusedBecause(fmt.Sprintf(
 			"GOWORK names %s, outside the tree, which doesn't say what the tree's root go.work says",
 			workspace,
-		)
+		))
 	}
-	return true, ""
+	return true, nil
 }
 
 // workEdit is go work edit -json at path, for module_graph's reading of a go.work.
@@ -195,4 +229,30 @@ func (keyer *Keyer) moduleFilesWhole(packages []*listedPackage) (map[string]stri
 		maps.Copy(files, sum)
 	}
 	return files, nil
+}
+
+// graphFiles are the tracked files the module graph's entries read, by their path from the tree's root: each listed
+// module's go.mod and the go.sum beside it, and the workspace's go.work and its go.work.sum. A go.mod or go.sum beside
+// a package that no listed module owns, a fixture's, is no part of the graph.
+func (keyer *Keyer) graphFiles() map[string]bool {
+	keyer.graphFilesOnce.Do(func() {
+		keyer.graphFilesSet = map[string]bool{}
+		add := func(absolute string) {
+			if relative, inside, relativeError := keyer.tree.Relative(absolute); relativeError == nil && inside {
+				keyer.graphFilesSet[relative] = true
+			}
+		}
+		for _, listed := range keyer.listing.ordered {
+			if listed.Module == nil || listed.Module.GoMod == "" {
+				continue
+			}
+			add(listed.Module.GoMod)
+			add(filepath.Join(filepath.Dir(listed.Module.GoMod), "go.sum"))
+		}
+		if keyer.listing.workspace != "" {
+			add(keyer.listing.workspace)
+			add(keyer.listing.workspace + ".sum")
+		}
+	})
+	return keyer.graphFilesSet
 }

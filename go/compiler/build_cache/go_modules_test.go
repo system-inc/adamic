@@ -234,9 +234,10 @@ func TestStageZerosKeyMovesWithTheModulesItReachesAlone(test *testing.T) {
 // a vendor/modules.txt; a `GOWORK` naming a go.work of the tree other than its root's, or one outside the tree that
 // doesn't say what the root's says (not there, or differing by a replace line or a go line alone), while a copy
 // outside the tree that says the same is the tree's workspace; and each refusal of module_graph.Value, here a module
-// selected at a version no go.mod requires. Mutants: each fallback dropped; every go.work outside the tree taken as the
-// tree's, red on the replacing one; the use lines alone compared, red on the replacing one; every go.work outside the
-// tree falling back, red on the copy.
+// selected at a version no go.mod requires, and a go.mod that replaces a module with an absolute directory, which the
+// graph never reads inside the tree. Mutants: each fallback dropped; an absolute replacement joined to its place; every
+// go.work outside the tree taken as the tree's, red on the replacing one; the use lines alone compared, red on the
+// replacing one; every go.work outside the tree falling back, red on the copy.
 // Not parallel: points `GOMODCACHE` at a module cache holding the dependency's go.mod, so go says what it selects.
 func TestAGoRequestsModulesFallBackWholeWhereTheTreeCantStandForThem(test *testing.T) {
 	sums := laidModuleCache(test, "", map[string]string{
@@ -249,6 +250,8 @@ func TestAGoRequestsModulesFallBackWholeWhereTheTreeCantStandForThem(test *testi
 		"inner/go.work":               "go 1.27\n\nuse ..\n",
 		"vendored/go.mod":             "module example.com/vendored\n\ngo 1.27\n",
 		"vendored/vendor/modules.txt": "",
+		"absolute/go.mod": "module example.com/absolute\n\ngo 1.27\n\nrequire example.com/dependency v1.0.0\n\n" +
+			"replace example.com/dependency => /srv/dependency\n",
 	}
 	root := test.TempDir()
 	for name, content := range tree {
@@ -315,6 +318,13 @@ func TestAGoRequestsModulesFallBackWholeWhereTheTreeCantStandForThem(test *testi
 			values:  map[string]string{"GOWORK": "off"},
 			closure: []module_graph.Module{{Path: "example.com/vendored", Main: true}},
 			want:    "vendor/modules.txt",
+		},
+		{
+			name:    "a go.mod replacing a module with an absolute directory",
+			module:  "absolute",
+			values:  map[string]string{"GOWORK": "off"},
+			closure: []module_graph.Module{{Path: "example.com/absolute", Main: true}},
+			want:    "/srv/dependency, outside the tree",
 		},
 		{
 			name:   "a GOWORK naming another go.work of the tree",
