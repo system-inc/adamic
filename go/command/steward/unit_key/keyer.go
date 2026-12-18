@@ -11,6 +11,7 @@ import (
 	"sync"
 
 	"github.com/system-inc/adamic/go/command/steward/unit_key/build_floor"
+	"github.com/system-inc/adamic/go/compiler/build_cache/module_graph"
 	"github.com/system-inc/adamic/go/internal/compiler_census"
 	"github.com/system-inc/adamic/go/internal/reads_lines"
 )
@@ -35,9 +36,20 @@ type Keyer struct {
 	compilers map[string][]string
 	floor     *build_floor.Floor
 
-	mutex    sync.Mutex
-	closures map[string]*packageClosure
-	owned    map[string][]string
+	run Runner
+
+	mutex      sync.Mutex
+	closures   map[string]*packageClosure
+	owned      map[string][]string
+	moduleKeys map[string]moduleKeying
+
+	// The module graph the tree's builds run in (graphOf) and what go selects in it (selected), each asked once.
+	graphOnce      sync.Once
+	graphWork      bool
+	graphRefusal   string
+	selectionOnce  sync.Once
+	selection      module_graph.Selection
+	selectionError error
 }
 
 // An executorsSource is one executors.txt's reads lines by package directory.
@@ -62,10 +74,12 @@ func Open(root string, run Runner, policy Policy) (*Keyer, error) {
 		return nil, fmt.Errorf("the build floor's baseline: %w", baselineError)
 	}
 	keyer := &Keyer{
-		tree:      tree,
-		listing:   held,
-		compilers: map[string][]string{},
-		closures:  map[string]*packageClosure{},
+		tree:       tree,
+		listing:    held,
+		run:        run,
+		compilers:  map[string][]string{},
+		closures:   map[string]*packageClosure{},
+		moduleKeys: map[string]moduleKeying{},
 		floor: build_floor.New(
 			build_floor.Checkout{Root: tree.Root(), Tracked: tree.Paths(), Value: tree.PathValue},
 			baseline,
@@ -172,13 +186,15 @@ type Shared struct {
 
 // A Result is a unit's parts and its key, and the reasons the floor keyed it on the whole tree, none when it didn't.
 // Shadowed are the build sites the unit's tests have that the baseline holds: read and said, and keying nothing.
-// BuildSites is the floor's whole verdict on the unit's build and exec sites.
+// BuildSites is the floor's whole verdict on the unit's build and exec sites. ModulesWhole is why the unit's Go modules
+// are keyed by their module files whole, not by the entries of the modules its build reaches, empty when by entries.
 type Result struct {
-	Parts      Parts
-	Key        string
-	Wide       []string
-	Shadowed   []string
-	BuildSites build_floor.Verdict
+	Parts        Parts
+	Key          string
+	Wide         []string
+	Shadowed     []string
+	BuildSites   build_floor.Verdict
+	ModulesWhole string
 }
 
 // Key is a unit's parts and key in the judged tree.
@@ -191,6 +207,9 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 	if closureError != nil {
 		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, closureError)
 	}
+	// The packages the unit's builds reach: its own closure and each compiler's, whose modules the key holds beside its
+	// files.
+	reached := slices.Clone(held.packages)
 	var compilerFiles []string
 	for _, compiler := range keyer.compilerPackages(directory) {
 		files, filesError := keyer.checkoutFiles(compiler)
@@ -198,8 +217,21 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 			return Result{}, fmt.Errorf("unit %s, its compiler %s: %w", unit.Package, compiler, filesError)
 		}
 		compilerFiles = append(compilerFiles, files...)
+		compilerClosure, compilerClosureError := keyer.closureOf(compiler)
+		if compilerClosureError != nil {
+			return Result{}, fmt.Errorf("unit %s, its compiler %s: %w", unit.Package, compiler, compilerClosureError)
+		}
+		reached = append(reached, compilerClosure.packages...)
 	}
-	closureFiles, closureFilesError := keyer.closureDirectoryFiles(held)
+	modules, modulesError := keyer.moduleKeyOf(reached)
+	if modulesError != nil {
+		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, modulesError)
+	}
+	closure, closureHashError := pairsHash([][2]string{{"sources", held.key}, {"modules " + modules.way, modules.hash}})
+	if closureHashError != nil {
+		return Result{}, closureHashError
+	}
+	closureFiles, closureFilesError := keyer.closureDirectoryFiles(held, modules.way == modulesByEntries)
 	if closureFilesError != nil {
 		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, closureFilesError)
 	}
@@ -229,7 +261,7 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 		Package:     unit.Package,
 		Select:      unit.Select,
 		Floor:       shared.Floor,
-		Closure:     held.key,
+		Closure:     closure,
 		Reads:       reads,
 		Tools:       maps.Clone(shared.Tools),
 		Environment: environment,
@@ -244,11 +276,12 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 		return Result{}, keyError
 	}
 	return Result{
-		Parts:      parts,
-		Key:        key,
-		Wide:       wide,
-		Shadowed:   buildSites.shadowed,
-		BuildSites: buildSites.verdict,
+		Parts:        parts,
+		Key:          key,
+		Wide:         wide,
+		Shadowed:     buildSites.shadowed,
+		BuildSites:   buildSites.verdict,
+		ModulesWhole: modules.whole,
 	}, nil
 }
 

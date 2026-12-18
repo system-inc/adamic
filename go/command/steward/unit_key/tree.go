@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -230,4 +231,22 @@ func contentValue(file string) (string, error) {
 // PathValue is a tracked or untracked path's value by its path from the root.
 func (tree *Tree) PathValue(relative string) (string, error) {
 	return tree.Value(filepath.Join(tree.root, filepath.FromSlash(relative)))
+}
+
+// File is the bytes of the tracked file at relative, a path from the root, for module_graph, which reads every file
+// through a reader: false when the tree holds no such file. A file the tree holds that the index doesn't track is an
+// error, since go reads it and the commit doesn't hold it, so no entry made from the index can stand for it. A path the
+// index holds as a gitlink is no file and an error too.
+func (tree *Tree) File(relative string) ([]byte, bool, error) {
+	content, readError := os.ReadFile(filepath.Join(tree.root, filepath.FromSlash(relative)))
+	if errors.Is(readError, fs.ErrNotExist) {
+		return nil, false, nil
+	}
+	if readError != nil {
+		return nil, false, readError
+	}
+	if entry, tracked := tree.entries[relative]; !tracked || entry.mode == gitlinkMode {
+		return nil, false, fmt.Errorf("%s is in the tree and git doesn't track it as a file, and go reads it", relative)
+	}
+	return content, true, nil
 }

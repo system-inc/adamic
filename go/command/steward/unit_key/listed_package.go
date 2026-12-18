@@ -4,6 +4,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/system-inc/adamic/go/compiler/build_cache/module_graph"
 )
 
 // A listedPackage is one entry of `go list -deps -test -json ./...`: a package, or a test variant of one, or the
@@ -35,12 +37,14 @@ type listedPackage struct {
 	DepsErrors        []*listedError
 }
 
-// A listedModule is the module a listed package belongs to: its path, its go.mod (a file in the tree, or in go's module
-// cache) and whether it is one of the tree's own.
+// A listedModule is the module a listed package belongs to: its path, the version the build selects of it, what
+// replaces it, its go.mod (a file in the tree, or in go's module cache) and whether it is one of the tree's own.
 type listedModule struct {
-	Path  string
-	Main  bool
-	GoMod string
+	Path    string
+	Version string
+	Main    bool
+	GoMod   string
+	Replace *module_graph.Module
 }
 
 // A listedError is a package go couldn't load.

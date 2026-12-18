@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -119,17 +118,7 @@ func listedSelection(root string, work bool, module string) (module_graph.Select
 	if outputError != nil {
 		return nil, fmt.Errorf("go list -m all, which says what go selects: %w\n%s", outputError, stderr.Bytes())
 	}
-	selection := module_graph.Selection{}
-	decoder := json.NewDecoder(bytes.NewReader(output))
-	for {
-		var each module_graph.Module
-		if decodeError := decoder.Decode(&each); errors.Is(decodeError, io.EOF) {
-			return selection, nil
-		} else if decodeError != nil {
-			return nil, fmt.Errorf("go list -m all: %w", decodeError)
-		}
-		selection[each.Path] = each
-	}
+	return module_graph.ReadSelection(output)
 }
 
 // goModuleKeying is how a go request's key holds the modules its build reaches (#xywf356): by their entries, the
@@ -154,23 +143,8 @@ func goModuleKeying(
 	closure []module_graph.Module,
 ) (*ModuleInputs, string) {
 	flags := append(strings.Fields(values["GOFLAGS"]), arguments...)
-	for index, flag := range flags {
-		mode := ""
-		switch {
-		case flag == "-modfile" || strings.HasPrefix(flag, "-modfile=") ||
-			flag == "--modfile" || strings.HasPrefix(flag, "--modfile="):
-			return nil, "-modfile builds with a go.mod the module graph doesn't hold"
-		case strings.HasPrefix(flag, "-mod="), strings.HasPrefix(flag, "--mod="):
-			_, mode, _ = strings.Cut(flag, "=")
-		case (flag == "-mod" || flag == "--mod") && index+1 < len(flags):
-			mode = flags[index+1]
-		}
-		switch mode {
-		case "mod":
-			return nil, "-mod=mod lets go change the requirements it builds with"
-		case "vendor":
-			return nil, "-mod=vendor builds from vendored copies"
-		}
+	if refusal := module_graph.RefusedFlags(flags); refusal != "" {
+		return nil, refusal
 	}
 	modules := ModuleInputs{Module: filepath.ToSlash(filepath.Clean(module)), Closure: closure}
 	vendored := filepath.Join(root, filepath.FromSlash(modules.Module), "vendor")
