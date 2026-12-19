@@ -235,7 +235,7 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 	if readSetError != nil {
 		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, readSetError)
 	}
-	buildSites, buildSitesError := keyer.buildSites(unit, directory, readFiles)
+	buildSites, buildSitesError := keyer.buildSites(unit, directory, readFiles, reached)
 	if buildSitesError != nil {
 		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, buildSitesError)
 	}
