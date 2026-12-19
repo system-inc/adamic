@@ -213,6 +213,7 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 	// files.
 	reached := slices.Clone(held.packages)
 	var compilerFiles []string
+	compilerClosures := map[string]*packageClosure{}
 	for _, compiler := range keyer.compilerPackages(directory) {
 		files, filesError := keyer.checkoutFiles(compiler)
 		if filesError != nil {
@@ -223,6 +224,7 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 		if compilerClosureError != nil {
 			return Result{}, fmt.Errorf("unit %s, its compiler %s: %w", unit.Package, compiler, compilerClosureError)
 		}
+		compilerClosures[compiler] = compilerClosure
 		reached = append(reached, compilerClosure.packages...)
 	}
 	// The floor reads the unit's sites against the files its key reads by entries; a unit whose tests run go keys its
@@ -231,7 +233,13 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 	if closureFilesError != nil {
 		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, closureFilesError)
 	}
-	readFiles, readNames, readSetError := keyer.readSet(directory, compilerFiles, closureFiles)
+	readFiles, readNames, readSetError := keyer.readSetWithCompilers(
+		directory,
+		compilerFiles,
+		closureFiles,
+		compilerClosures,
+		true,
+	)
 	if readSetError != nil {
 		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, readSetError)
 	}
@@ -248,7 +256,13 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 		if closureFilesError != nil {
 			return Result{}, fmt.Errorf("unit %s: %w", unit.Package, closureFilesError)
 		}
-		readFiles, readNames, readSetError = keyer.readSet(directory, compilerFiles, closureFiles)
+		readFiles, readNames, readSetError = keyer.readSetWithCompilers(
+			directory,
+			compilerFiles,
+			closureFiles,
+			compilerClosures,
+			false,
+		)
 		if readSetError != nil {
 			return Result{}, fmt.Errorf("unit %s: %w", unit.Package, readSetError)
 		}
