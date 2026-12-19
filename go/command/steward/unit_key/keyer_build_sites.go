@@ -2,6 +2,8 @@ package unit_key
 
 import (
 	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/system-inc/adamic/go/command/steward/unit_key/build_floor"
 )
@@ -20,8 +22,14 @@ type buildSiteReading struct {
 // buildSites reads the build and exec sites of the files a unit's test binary compiles, and judges each against what
 // the unit's key reads (readFiles): a test that builds or runs a package its key doesn't hold passes stale after that
 // package moves, so the unit is keyed on the whole tree for it. A site the floor can't read is wide too, unless the
-// baseline holds it. The directory is the unit's package directory.
-func (keyer *Keyer) buildSites(unit Unit, directory string, readFiles []string) (buildSiteReading, error) {
+// baseline holds it. The directory is the unit's package directory, and reached the packages of its closure and its
+// declared compilers' closures, which a ruled site's listed packages are checked against.
+func (keyer *Keyer) buildSites(
+	unit Unit,
+	directory string,
+	readFiles []string,
+	reached []*listedPackage,
+) (buildSiteReading, error) {
 	closureFiles, closureError := keyer.checkoutFiles(unit.Package)
 	if closureError != nil {
 		return buildSiteReading{}, closureError
@@ -32,6 +40,14 @@ func (keyer *Keyer) buildSites(unit Unit, directory string, readFiles []string) 
 			gitlinks = append(gitlinks, file)
 		}
 	}
+	// A test variant is named by its package's path and the variant it builds for ("p [p.test]"), and holds the
+	// package's files as the plain path does.
+	reachedPaths := []string{}
+	for _, listed := range reached {
+		importPath, _, _ := strings.Cut(listed.ImportPath, " ")
+		reachedPaths = append(reachedPaths, importPath)
+	}
+	slices.Sort(reachedPaths)
 	verdict := keyer.floor.Judge(build_floor.Unit{
 		Package:   unit.Package,
 		Directory: directory,
@@ -40,6 +56,7 @@ func (keyer *Keyer) buildSites(unit Unit, directory string, readFiles []string) 
 		Reads:     readFiles,
 		Gitlinks:  gitlinks,
 		Compilers: keyer.compilerPackages(directory),
+		Packages:  slices.Compact(reachedPaths),
 	})
 	reading := buildSiteReading{verdict: verdict}
 	for _, site := range verdict.Wide {

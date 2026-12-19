@@ -32,6 +32,9 @@ import (
 //     owner is the unit or a declared compiler: its test sits in the owner's own _test.go.
 //  4. A script the test runs from the tree is read: one that runs go keys wide, and a path naming no tracked file is a
 //     tool, judged as one.
+//  5. A site the baseline rules by hand is shadowed whatever the walker read, while every package its row says the
+//     site's listing reads is in the unit's closure or a declared compiler's. A row that names a package neither holds,
+//     or names none, keys the unit wide and says which.
 //
 // A Floor is safe for concurrent use. It keeps what it read of a package directory, by the directory and its files'
 // values, so the units of a checkout read each directory once.
@@ -87,6 +90,10 @@ func (floor *Floor) judge(unit Unit) (Verdict, error) {
 		read:                map[string]bool{},
 		covered:             map[string]string{},
 		scripts:             map[string]bool{},
+		packages:            map[string]bool{},
+	}
+	for _, importPath := range unit.Packages {
+		judgment.packages[importPath] = true
 	}
 	goFilesByDirectory := map[string][]string{}
 	for _, file := range unit.Closure {
@@ -141,11 +148,18 @@ func (floor *Floor) judge(unit Unit) (Verdict, error) {
 				continue
 			}
 			where.Why = why
-			ruling := floor.baseline.Ruling(reading.ImportPath, site)
+			ruling, ruled := floor.baseline.ruling(reading.ImportPath, site)
+			refused := ""
+			if ruled {
+				refused = judgment.refusedRuling(ruling)
+			}
 			switch {
-			case ruling != "":
-				where.Why += "; ruled by hand: " + ruling
+			case ruled && refused == "":
+				where.Why += "; ruled by hand: " + ruling.Why
 				verdict.Shadowed = append(verdict.Shadowed, where)
+			case ruled:
+				where.Why += "; ruled by hand, but the ruling is refused: " + refused
+				verdict.Wide = append(verdict.Wide, where)
 			case siteReadWhole(site):
 				verdict.Wide = append(verdict.Wide, where)
 			case floor.baseline.Shadows(reading.ImportPath, site):

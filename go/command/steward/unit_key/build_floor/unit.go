@@ -26,4 +26,7 @@ type Unit struct {
 	Gitlinks []string
 	// Compilers are the import paths of the compilers its key declares.
 	Compilers []string
+	// Packages are the import paths of the packages its closure and its declared compilers' closures hold, a test
+	// variant by its package's own path: what a ruled site's listed packages are checked against.
+	Packages []string
 }

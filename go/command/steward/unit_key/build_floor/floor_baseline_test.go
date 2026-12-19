@@ -83,7 +83,8 @@ func TestARuledRowShadowsEvenASiteReadWholeAndSaysWhy(test *testing.T) {
 	assertFloorWide(test, unruled, source, want)
 	name := floorSiteName(unruled.Wide[0])
 
-	ruled := floorBaseline(test, floorBaselineFile(test, nil, []ruledSite{{siteName: name, Why: "no test reaches it"}}))
+	row := ruledSite{siteName: name, Why: "no test reaches it", ListedPackages: &[]string{}}
+	ruled := floorBaseline(test, floorBaselineFile(test, nil, []ruledSite{row}))
 	verdict := New(checkout, ruled).Judge(unit)
 	assertFloorWide(test, verdict, source)
 	assertFloorLists(test, verdict, 1, nil, nil)
@@ -93,7 +94,7 @@ func TestARuledRowShadowsEvenASiteReadWholeAndSaysWhy(test *testing.T) {
 	}
 
 	other := siteName{Package: name.Package, Function: name.Function, CallHash: strings.Repeat("0", 64)}
-	otherRow := ruledSite{siteName: other, Why: "no test reaches it"}
+	otherRow := ruledSite{siteName: other, Why: "no test reaches it", ListedPackages: &[]string{}}
 	unheld := floorBaseline(test, floorBaselineFile(test, nil, []ruledSite{otherRow}))
 	notRuled := New(checkout, unheld).Judge(unit)
 	assertFloorWide(test, notRuled, source, want)
@@ -135,11 +136,63 @@ func TestARuledRowShortItsWhyOrItsFunctionRulesNothing(test *testing.T) {
 			unruled := New(checkout, floorBaseline(test, `{}`)).Judge(unit)
 			assertFloorWide(test, unruled, row.source, row.wide)
 			ruled := floorBaseline(test, floorBaselineFile(test, nil, []ruledSite{
-				{siteName: floorSiteName(unruled.Wide[0]), Why: row.why},
+				{siteName: floorSiteName(unruled.Wide[0]), Why: row.why, ListedPackages: &[]string{}},
 			}))
 			verdict := New(checkout, ruled).Judge(unit)
 			assertFloorWide(test, verdict, row.source, row.wide)
 			assertFloorLists(test, verdict, 0, nil, nil)
+		})
+	}
+}
+
+// A ruled row shadows its site only while every package it says the site's listing reads is held: the unit's own, a
+// package of its closure, or a package of a declared compiler's closure. A row naming a package neither holds keys the
+// unit wide and names the package, and so does a row that names no list at all, since its why's claim can't be checked.
+func TestARuledRowShadowsOnlyWhileTheUnitHoldsWhatItsListingReads(test *testing.T) {
+	test.Parallel()
+	source := floorTestSource(`exec.Command("go", "test", "-c", "../b").Run() // LBuild`)
+	checkout := floorCheckout(test, floorFiles(source, map[string]string{"b/b.go": "package b\n"}))
+	unit := floorUnit(nil)
+	unit.Packages = []string{floorPackage, floorModule + "/closure", floorModule + "/compiler/reached"}
+	siteWhy := "it builds b, a package's tests its key doesn't hold (b/b.go isn't read)"
+	name := floorSiteName(New(checkout, floorBaseline(test, `{}`)).Judge(unit).Wide[0])
+	for _, row := range []struct {
+		name     string
+		listed   *[]string
+		wideWhys []string
+	}{
+		{name: "an empty list", listed: &[]string{}},
+		{name: "every package held", listed: &[]string{floorPackage, floorModule + "/compiler/reached"}},
+		{
+			name:     "a package neither holds",
+			listed:   &[]string{floorModule + "/closure", floorModule + "/archive"},
+			wideWhys: []string{"ruled by hand, but", "its listing reads " + floorModule + "/archive, which neither"},
+		},
+		{
+			name:     "no list",
+			wideWhys: []string{"ruled by hand, but", "doesn't name the packages its listing reads"},
+		},
+	} {
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			ruled := floorBaseline(test, floorBaselineFile(test, nil, []ruledSite{
+				{siteName: name, Why: "the listing reads only what the key holds", ListedPackages: row.listed},
+			}))
+			verdict := New(checkout, ruled).Judge(unit)
+			if len(row.wideWhys) == 0 {
+				assertFloorWide(test, verdict, source)
+				assertFloorLists(test, verdict, 1, nil, nil)
+				return
+			}
+			assertFloorWide(test, verdict, source, floorWideWant{
+				marker:   "LBuild",
+				call:     "exec.Command",
+				whyParts: append([]string{siteWhy}, row.wideWhys...),
+			})
+			assertFloorLists(test, verdict, 0, nil, nil)
+			if strings.Contains(verdict.Wide[0].Why, floorModule+"/closure") {
+				test.Errorf("the wide site's why %q names a package the unit holds", verdict.Wide[0].Why)
+			}
 		})
 	}
 }
