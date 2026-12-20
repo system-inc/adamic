@@ -95,6 +95,30 @@ func (listed *listedPackage) files() map[string]string {
 	return held
 }
 
+// compiledFiles are the Go files of a listed package that a build compiles, each as go lists it, from the package's
+// directory: its GoFiles and CgoFiles, where a test variant holds its package's test files, and the Go files its build
+// constraints leave out (ignoredFiles), which another build compiles. A Go file the package only embeds is none of
+// them: it is bytes in the binary, never run there.
+func (listed *listedPackage) compiledFiles() []string {
+	var compiled []string
+	for _, group := range [][]string{listed.GoFiles, listed.CgoFiles, ignoredFiles(listed)} {
+		for _, file := range group {
+			if strings.HasSuffix(file, ".go") {
+				compiled = append(compiled, file)
+			}
+		}
+	}
+	return compiled
+}
+
+// closureFile is the one name a file of a listed package goes by whichever package lists it: its absolute path, as
+// files() values it. A name by package and file can give one file two names: an external test file is p's when p
+// embeds it and p_test's when the test variant p_test [p.test] compiles it. So whether a file is compiled is asked by
+// its path.
+func closureFile(listed *listedPackage, file string) string {
+	return filepath.Join(listed.Directory, file)
+}
+
 // contributes says a listed package adds files to a closure: a package with a directory that isn't the standard
 // library's and isn't a test binary's generated main.
 func (listed *listedPackage) contributes() bool {
