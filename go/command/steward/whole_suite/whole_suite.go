@@ -20,7 +20,8 @@
 //
 // With the runner's verdicts cache laid, each package with tests is keyed by its unit key, and an Integrate or a
 // Preview leaves out every package whose key holds a pass recorded on main, while a Warm or a ReleaseCandidate runs
-// them all and records each pass, and an Integrate that passes whole records the pass of each package it ran
+// them all and records each pass, an Integrate that passes whole records the pass of each package it ran, and a cold
+// Integrate, one whose replay is None, says a key too narrow for each package that failed under a key holding a pass
 // (verdict_plan.go). With none laid the suite runs whole.
 //
 // Box (box.go) is verify's first step on the same runs: in seconds, it reads whether the box holds what the suite
@@ -269,7 +270,9 @@ func judgedCommit(stepContext *steward.Context) (string, string, error) {
 // too, but for what goes in the runner's caches, and reads its outcome (outcomeOf), the skip census's rows read from
 // history. With packages plan reuses, it runs reusingSuiteScript instead, handed them, so they leave the run; with
 // a layer plan writes to, the passes of a suite that exited 0 are written there once it has ended, an Integrate's only
-// when it passed whole (writePasses).
+// when it passed whole (writePasses); and with a shared view plan compares with, each package that failed is compared
+// with it (sayNarrowKeys). The step's counts are said once, by TestsEnded, and its own line says what they don't: the
+// packages, the commit and the suite's exit.
 func runSuite(
 	stepContext *steward.Context,
 	commit string,
@@ -315,15 +318,14 @@ func runSuite(
 		return countError
 	}
 	// Ignored: a log that can't be written loses only what a person reads.
-	fmt.Fprintf(stepContext.StandardOutput, "%s: %d passed, %d failed, %d skipped, in %d packages ok and %d FAIL, at "+
-		"%s, the suite exited %d\n", TestsName, events.passed, events.failed, events.skipped, events.packagesPassed,
-		events.packagesFailed, commit, ran.ExitCode)
+	fmt.Fprintf(stepContext.StandardOutput, "%s: %d packages ok and %d FAIL, at %s, the suite exited %d\n", TestsName,
+		events.packagesPassed, events.packagesFailed, commit, ran.ExitCode)
 	lines := ran.Lines()
 	for _, line := range lines[max(0, len(lines)-suiteLinesSaid):] {
 		// Ignored: as above.
 		fmt.Fprintf(stepContext.StandardOutput, "%s: %s\n", TestsName, line)
 	}
-	outcome := outcomeOf(stepContext, commit, history, ran, events)
+	outcome := outcomeOf(stepContext, commit, history, ran, events, plan)
 	if outcome == nil && ran.ExitCode == 0 && plan.layer != "" {
 		writePasses(stepContext, plan, events)
 	}
@@ -356,13 +358,16 @@ func variablesSaid(names []string) string {
 // refusal when the image couldn't install what the tree needs; a Failure for a stage of the candidate's own that
 // failed. Once go test has run, each test it skipped is held to the skip census, its rows read from history
 // (censusSkips); then a pass at exit 0, the census's Failure aside, and for go test's own failure a Finding for each
-// test that failed, then a Failure naming them all.
+// test that failed, then a Failure naming them all. A go test that failed under a plan comparing with a shared view, a
+// cold Integrate's, is compared with it first (sayNarrowKeys), so a key too narrow is said beside the tests that
+// failed.
 func outcomeOf(
 	stepContext *steward.Context,
 	commit string,
 	history string,
 	ran steward.ToolResult,
 	events *suiteEvents,
+	plan verdictPlan,
 ) error {
 	switch ran.ExitCode {
 	case -1:
@@ -387,6 +392,11 @@ func outcomeOf(
 	if ran.ExitCode == 0 {
 		// A Failure the census recorded ends the step Failed though it returns nil.
 		return nil
+	}
+	if plan.compared != "" {
+		if compareError := sayNarrowKeys(stepContext, plan, events); compareError != nil {
+			return compareError
+		}
 	}
 	listed := []string{}
 	for _, failed := range events.failures {
