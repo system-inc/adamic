@@ -22,11 +22,6 @@
             "callHash": "0c4db251735f987ad17d8280133bccdd939f299988e335dd6da8aa87468add87"
         },
         {
-            "package": "github.com/system-inc/adamic/go/command/adamic",
-            "function": "runGuardCommandIn",
-            "callHash": "c4816e3e48b7ea545c9a5f745d37def961c5da4b3365856b7a4c6fef886fbe6a"
-        },
-        {
             "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
             "function": "backendDivergenceCommand",
             "callHash": "e70e45343eb325c60468c021f459cac35913d5dfdae89e3cc92fbb788cdd26bb"
@@ -5701,6 +5696,20 @@
             "function": "TestReusingSuiteScriptTakesTheReusedPackagesOutOfTheRun",
             "callHash": "1d313d95e79b3eeba94b2317bf1ae7b210fdebe765233b7d191034eadf8afbad",
             "why": "toolchain.Command(\"bash\", \"-c\", script, \"stage\", row.reused) in TestReusingSuiteScriptTakesTheReusedPackagesOutOfTheRun runs the box's bash, by the absolute path toolchain.Command resolves outside the tree, over a script made of this package's own constants: the reuse stage cut from reusingSuiteScript and suiteScript, both in whole_suite.go in the unit's closure, between a literal set of the arguments, go shadowed by a shell function that echoes, a literal packages list and an echo; row.reused is one of the test's literal package lists. The test runs it with a PATH naming an empty test.TempDir() and fails on anything said on standard error, so it can run only bash's builtins and the script's own functions: any external program, a real go among them, fails to start and fails the test, so nothing outside the shell runs. Its directory is unset, so bash runs in the package directory and reads no file there. The script's text holds go build, so the floor's script reader would key the site as running go; that is why a ruling clears it and reading it would not.",
+            "listedPackages": []
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic",
+            "function": "runGuardCommandIn",
+            "callHash": "ffa91347a357a171118d143bd4cfd1b4dd3ae9d9dbceae523aaf713a8199f16a",
+            "why": "runGuardBinaryIn(test, os.Args[0], environment, arguments) in runGuardCommandIn runs the test binary itself, os.Args[0], under -test.run=^TestExplainChecksDriver$, which calls the package's own run with the arguments after --, so the child runs only the unit's own code, and any build or exec that code makes is a site of the unit's closure the floor judges on its own. Its arguments are every caller's, and runGuardBinaryIn refuses, before it runs anything, any argument naming a path outside the package's testdata and the temporary directory: one holding a slash, naming a file that exists, or a flag's value after = must resolve, links followed, under go/command/adamic/testdata, or under the temporary directory where every test.TempDir() lies and outside the module's tree, and a path through .. is refused whole. So the only files of the tree a guard command is handed are go/command/adamic's own testdata fixtures, which its key holds, and the claim holds for every caller by test: TestAGuardCommandTakesNoPathOutsideTestdataAndTemporaryDirectories, in command_guards_test.go, takes the fixtures, test.TempDir() paths made or not and words, and refuses the package's main.go, another package's file, a path through .., a flag's value naming one and a temporary link to a file of the tree.",
+            "listedPackages": []
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic",
+            "function": "TestVersionNamesTheNpmLauncherThatRunsIt",
+            "callHash": "02ddd2824cfa9b48bcee9ccbf7aaf15adaa0070dee1fa00720c83304c46eec3d",
+            "why": "runGuardBinaryIn(test, binary, versionEnvironment(test, path), []string{\"--version\"}) in TestVersionNamesTheNpmLauncherThatRunsIt runs binary, the byte copy of the running test binary that copyRunning writes under npmInstall's test.TempDir() prefix, so the program is the unit's own test binary under another path; its arguments are runGuardBinaryIn's literal -test.run=^TestExplainChecksDriver$ and -- and the literal --version; versionEnvironment gives it a PATH of test.TempDir()s and an empty test.TempDir() as ADAMIC_TOOLS, so --version finds no clang to run and reads only the build's own information and the adamic files on that PATH, all temporary; nothing it reads is a file of the tree.",
             "listedPackages": []
         }
     ]
