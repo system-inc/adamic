@@ -17,8 +17,11 @@ type Unit struct {
 	Directory string
 	// Module is the import path of the checkout's root module.
 	Module string
-	// Closure is the files its test binary compiles, the ones that sit in the checkout.
+	// Closure is the files its test binary compiles, the ones that sit in the checkout, and the files they embed.
 	Closure []string
+	// Embedded are the Go files of Closure no package of the closure compiles and one embeds: bytes in the binary,
+	// never run there. The key reads them, and the walker doesn't read their sites.
+	Embedded []string
 	// Reads is every other file its key reads by content: its declared reads, its declared compilers' closures, and the
 	// files beside the packages of its closure.
 	Reads []string

@@ -98,3 +98,96 @@ func TestAUnitWhoseKeyHoldsWhatItsTestBuildsIsNotKeyedOnTheWholeTree(test *testi
 		[]string{"a"},
 	)
 }
+
+// embeddedSource is emb's one source file: it embeds every Go file beside it, its test file among them, as
+// go/internal/apple/generate's sdk.go embeds `*.go`, and with build it also builds other's tests.
+func embeddedSource(build bool) string {
+	source := "package emb\n\nimport (\n\t\"embed\"\n"
+	if build {
+		source += "\t\"os/exec\"\n"
+	}
+	source += ")\n\n//go:embed *.go\nvar Sources embed.FS\n"
+	if build {
+		source += "\nfunc Build() error {\n\treturn exec.Command(\"go\", \"test\", \"-c\", \"../other\").Run()\n}\n"
+	}
+	return source
+}
+
+// embeddedFiles are the files of a module where emb embeds its own Go files and its test builds other's tests, user
+// imports emb, and other has no test.
+func embeddedFiles() map[string]string {
+	return map[string]string{
+		"go.mod":            "module " + wholeKeyModule + "\n\ngo 1.21\n",
+		"emb/emb.go":        embeddedSource(false),
+		"emb/emb_test.go":   buildSitesTestSource("emb", "../other"),
+		"user/user.go":      wholeKeySource("user", "original", wholeKeyModule+"/emb"),
+		"user/user_test.go": wholeKeyTestSource("user", "original"),
+		"other/other.go":    wholeKeySource("other", "original"),
+	}
+}
+
+// A package that embeds its own Go files puts its test file in every importer's closure as bytes. The importer's key
+// holds the file, so an edit to it moves the key, and the floor doesn't walk it, since no binary but the package's own
+// compiles it; the package's own unit, whose binary does, is wide for the test's build. A Go file the package both
+// compiles and embeds is walked. Mutants: the embedded files dropped from the key, and the edit to emb_test.go leaves
+// user's key; the walk skipping every embedded file, and user misses emb.go's build; the test variants' files left
+// out of the compiled ones, and emb's own unit isn't wide.
+func TestAnEmbeddedTestFileIsKeyedAndNotWalkedAndACompiledEmbeddedFileIsWalked(test *testing.T) {
+	test.Parallel()
+	repository := gate_fixture.NewRepository(test)
+	repository.Commit(embeddedFiles())
+	before := wholeKeyResults(test, wholeKeyOpen(test, repository, Policy{}), wholeKeyShared())
+	user, own := before["user"], before["emb"]
+	if len(user.Wide) != 0 || len(user.BuildSites.Shadowed) != 0 {
+		test.Errorf(
+			"user holds emb_test.go only as bytes emb embeds, and its sites are wide %q and shadowed %v",
+			user.Wide,
+			user.BuildSites.Shadowed,
+		)
+	}
+	if len(own.Wide) != 1 || !strings.Contains(own.Wide[0], "emb/emb_test.go") {
+		test.Errorf(
+			"emb's own binary compiles emb_test.go, which builds other's tests, and emb is wide for %q",
+			own.Wide,
+		)
+	}
+	repository.Commit(map[string]string{"emb/emb_test.go": buildSitesTestSource("emb", "../other") + "\n// edited\n"})
+	edited := wholeKeyResults(test, wholeKeyOpen(test, repository, Policy{}), wholeKeyShared())
+	readsExpectList(
+		test,
+		"the packages whose key moved for an edit to emb_test.go",
+		wholeKeyMoved(before, edited),
+		[]string{"emb", "user"},
+	)
+	repository.Commit(map[string]string{"emb/emb.go": embeddedSource(true)})
+	built := wholeKeyResults(test, wholeKeyOpen(test, repository, Policy{}), wholeKeyShared())["user"]
+	if len(built.Wide) != 1 || !strings.Contains(built.Wide[0], "emb/emb.go") {
+		test.Errorf("user's binary compiles emb.go, which builds other's tests, and user is wide for %q", built.Wide)
+	}
+}
+
+// A package may embed a file of a subdirectory that is a package of its own: outer embeds inner/*.go, and inner,
+// which user imports beside outer, compiles inner.go, whose Build builds other's tests. The file is embedded by one
+// package and compiled by another, so user's floor walks it and user is wide for its build. Mutant: whether a file is
+// compiled asked by its name by package, so inner.go is outer/inner/inner.go where outer embeds it and inner/inner.go
+// where inner compiles it, and user isn't wide.
+func TestAGoFileOnePackageEmbedsAndAnotherCompilesIsWalked(test *testing.T) {
+	test.Parallel()
+	repository := gate_fixture.NewRepository(test)
+	imports := []string{wholeKeyModule + "/outer", wholeKeyModule + "/outer/inner"}
+	outerSource := "package outer\n\nimport \"embed\"\n\n//go:embed inner/*.go\nvar Sources embed.FS\n"
+	innerSource := "package inner\n\nimport \"os/exec\"\n\nfunc Build() error {\n" +
+		"\treturn exec.Command(\"go\", \"test\", \"-c\", \"../../other\").Run()\n}\n"
+	repository.Commit(map[string]string{
+		"go.mod":               "module " + wholeKeyModule + "\n\ngo 1.21\n",
+		"outer/outer.go":       outerSource,
+		"outer/inner/inner.go": innerSource,
+		"user/user.go":         wholeKeySource("user", "original", imports...),
+		"user/user_test.go":    wholeKeyTestSource("user", "original"),
+		"other/other.go":       wholeKeySource("other", "original"),
+	})
+	user := wholeKeyResults(test, wholeKeyOpen(test, repository, Policy{}), wholeKeyShared())["user"]
+	if len(user.Wide) != 1 || !strings.Contains(user.Wide[0], "outer/inner/inner.go") {
+		test.Errorf("user's binary compiles inner.go, which builds other's tests, and user is wide for %q", user.Wide)
+	}
+}
