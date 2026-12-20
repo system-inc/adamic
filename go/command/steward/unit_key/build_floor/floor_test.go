@@ -329,3 +329,67 @@ func TestAnEmbeddedGoFileIsReadAndNotWalked(test *testing.T) {
 	assertFloorWide(test, verdict, source)
 	assertFloorLists(test, verdict, 0, nil, nil)
 }
+
+// A named tool is covered by name, but an argument the source states whole that names a tracked path the key doesn't
+// hold keys the unit wide: a test that hands clang a header directory outside its key passes stale when a header
+// moves. It counts alone, joined to -I, after `=`, and as a file; the same argument naming files the key reads, or
+// naming no tracked path, keeps the tool covered. Mutants: the rule dropped, and the wide rows stay covered; the -I
+// prefix not cut, and the joined row stays covered.
+func TestANamedToolsArgumentNamingATrackedPathOutsideTheKeyKeysWide(test *testing.T) {
+	test.Parallel()
+	for _, row := range []struct {
+		name  string
+		call  string
+		reads []string
+		why   string
+	}{
+		{
+			"a directory after -I",
+			`exec.Command("clang", "-I", "../b", "x.c").Run() // LTool`,
+			nil,
+			`clang's argument "../b" names b, a tracked path its key doesn't hold (b/b.h isn't read)`,
+		},
+		{
+			"a directory joined to -I",
+			`exec.Command("clang", "-I../b", "x.c").Run() // LTool`,
+			nil,
+			`clang's argument "-I../b" names b, a tracked path its key doesn't hold (b/b.h isn't read)`,
+		},
+		{
+			"a directory after =",
+			`exec.Command("clang", "--include-directory=../b", "x.c").Run() // LTool`,
+			nil,
+			`names b, a tracked path its key doesn't hold (b/b.h isn't read)`,
+		},
+		{
+			"a file",
+			`exec.Command("clang", "-fsyntax-only", "../b/b.h").Run() // LTool`,
+			nil,
+			`clang's argument "../b/b.h" names b/b.h, a tracked path its key doesn't hold (b/b.h isn't read)`,
+		},
+		{
+			"a directory the key reads",
+			`exec.Command("clang", "-I", "../b", "x.c").Run() // LTool`,
+			[]string{"b/b.h"},
+			"",
+		},
+		{"no tracked path", `exec.Command("clang", "-I", "include", "-O2", "x.c").Run() // LTool`, nil, ""},
+	} {
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			source := floorTestSource(row.call)
+			files := floorFiles(source, map[string]string{"b/b.h": "#define B 1\n"})
+			verdict := floorJudge(test, files, floorUnit(nil, row.reads...))
+			if row.why == "" {
+				assertFloorWide(test, verdict, source)
+			} else {
+				assertFloorWide(test, verdict, source, floorWideWant{
+					marker:   "LTool",
+					call:     "exec.Command",
+					whyParts: []string{row.why},
+				})
+			}
+			assertFloorLists(test, verdict, 0, nil, nil)
+		})
+	}
+}
