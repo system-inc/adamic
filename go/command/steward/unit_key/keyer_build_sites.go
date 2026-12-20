@@ -8,6 +8,9 @@ import (
 	"github.com/system-inc/adamic/go/command/steward/unit_key/build_floor"
 )
 
+// scaffoldUnitHook is #na6sav9's scaffold, never landed: the tool measure's look at each unit the floor judges.
+var scaffoldUnitHook func(floor *build_floor.Floor, unit build_floor.Unit)
+
 // A buildSiteReading is what a unit's own build and exec sites say of its key: the reasons they key it on the whole
 // tree, and the sites the floor's baseline holds, which key nothing.
 type buildSiteReading struct {
@@ -65,7 +68,7 @@ func (keyer *Keyer) buildSites(
 		reachedPaths = append(reachedPaths, importPath)
 	}
 	slices.Sort(reachedPaths)
-	verdict := keyer.floor.Judge(build_floor.Unit{
+	floorUnit := build_floor.Unit{
 		Package:   unit.Package,
 		Directory: directory,
 		Module:    keyer.listing.module,
@@ -75,7 +78,11 @@ func (keyer *Keyer) buildSites(
 		Gitlinks:  gitlinks,
 		Compilers: keyer.compilerPackages(directory),
 		Packages:  slices.Compact(reachedPaths),
-	})
+	}
+	if scaffoldUnitHook != nil {
+		scaffoldUnitHook(keyer.floor, floorUnit)
+	}
+	verdict := keyer.floor.Judge(floorUnit)
 	reading := buildSiteReading{verdict: verdict}
 	for _, site := range verdict.Wide {
 		reading.wide = append(reading.wide, fmt.Sprintf("a build site: %s", site))
