@@ -307,7 +307,11 @@ func runSuite(
 	}
 	// No test is counted replayed: a package reused from a pass recorded on main leaves the run whole, and its tests,
 	// which the pass line doesn't count, are counted nowhere.
-	if countError := stepContext.CountTests(events.passed, events.failed, events.skipped, 0); countError != nil {
+	if countError := stepContext.TestsEnded(steward.TestsEnded{
+		Passed:  events.passed,
+		Failed:  events.failed,
+		Skipped: events.skipped,
+	}); countError != nil {
 		return countError
 	}
 	// Ignored: a log that can't be written loses only what a person reads.

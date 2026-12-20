@@ -56,10 +56,11 @@ func TestAStepJudgesTheChangesTreeNeverTheCheckout(test *testing.T) {
 	}
 }
 
-// The change's copy holds no `.git`, and its tracked files are still the change's own, from the library's listing of
-// the copy: a file the change adds is listed, one it removes isn't, a submodule the copy's .gitmodules names is its
-// one gitlink entry with none of its files, and the checkout, standing at the base, is never what answers. Mutant:
-// JudgedRoot lists nothing, and tracked.Files refuses the copy as having no .git and no manifest, exit 2.
+// The change's copy holds no `.git`, and its tracked files are still the change's own, from the library's entries for
+// the copy: exactly what git ls-tree -r lists for the change, each file with its mode and blob, a file the change
+// adds and none it removes, and the submodule as one gitlink naming its pin with none of its files. The checkout,
+// standing at the base, is never what answers. Mutants: JudgedRoot lists nothing, and tracked.Files refuses the copy
+// as having no .git and no manifest, exit 2; a gitlink spelled as a file's mode, and the listing isn't git's, exit 1.
 func TestTheChangesTrackedFilesAreTheLibrarysListing(test *testing.T) {
 	test.Parallel()
 	inner := gate_fixture.NewRepository(test)
@@ -68,6 +69,12 @@ func TestTheChangesTrackedFilesAreTheLibrarysListing(test *testing.T) {
 	base := made.Commit(map[string]string{"notes.txt": "notes\n", "old.txt": "old\n"})
 	made.Git("-c", "protocol.file.allow=always", "submodule", "add", "--quiet", inner.Root, "lib")
 	candidate := made.Commit(map[string]string{"change.txt": "the change\n"}, "old.txt")
+	var want []string
+	for line := range strings.Lines(made.Git("ls-tree", "-r", "--full-tree", candidate)) {
+		header, name, _ := strings.Cut(strings.TrimSuffix(line, "\n"), "\t")
+		fields := strings.Fields(header)
+		want = append(want, fields[0]+" "+fields[2]+" "+name)
+	}
 	made.Git("checkout", "--quiet", base)
 	lists := steward.Step{Name: "Lists", Phase: report.PhaseCheck, Run: func(stepContext *steward.Context) error {
 		root, rootError := JudgedRoot(stepContext)
@@ -83,14 +90,9 @@ func TestTheChangesTrackedFilesAreTheLibrarysListing(test *testing.T) {
 		}
 		var listed []string
 		for _, entry := range entries {
-			if entry.Submodule() {
-				listed = append(listed, entry.Path+" (gitlink)")
-				continue
-			}
-			listed = append(listed, entry.Path)
+			listed = append(listed, entry.Mode+" "+entry.Object+" "+entry.Path)
 		}
-		want := []string{".gitmodules", "change.txt", "lib (gitlink)", "notes.txt"}
-		if !slices.Equal(listed, want) {
+		if !slices.Equal(listed, want) || len(want) != 4 {
 			return stepContext.Fail(report.Failure{
 				Message: fmt.Sprintf("the copy's tracked files are %q, want %q", listed, want),
 			})
