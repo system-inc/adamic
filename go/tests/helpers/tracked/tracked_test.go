@@ -588,3 +588,85 @@ func TestManifestIsReadAsKeying(test *testing.T) {
 		test.Fatalf("the manifest was read through asKeying %d times", calls)
 	}
 }
+
+// A tree with no .git and no manifest, listed by its paths as the steward lists its copy of a change (git ls-files
+// --recurse-submodules, a submodule's files under its path), answers the paths git answers in the checkout, each
+// submodule .gitmodules names folded to exactly one gitlink entry where git lists it. What paths can't answer is
+// refused by name: the commit, whether a file changed, and the submodule's own files. Listing it again with the same
+// paths keeps the record, and with others is refused. Mutant: Listed folds nothing, and cohere's three files stand
+// where its one gitlink should.
+func TestAListingOfPathsAnswersWhatGitAnswers(test *testing.T) {
+	test.Parallel()
+	checkout := checkout(test)
+	source := unpack(test, checkout, false)
+	test.Cleanup(func() { manifests.Delete(source) })
+	paths := strings.Split(
+		strings.TrimSuffix(runGit(test, checkout, "ls-files", "--recurse-submodules", "-z"), "\x00"),
+		"\x00",
+	)
+	if listedError := Listed(source, paths, []string{"cohere"}); listedError != nil {
+		test.Fatal(listedError)
+	}
+	gitFiles, filesError := Files(checkout)
+	if filesError != nil {
+		test.Fatal(filesError)
+	}
+	files, filesError := Files(source)
+	if filesError != nil || len(files) != len(gitFiles) {
+		test.Fatalf("files %v (%v), git says %v", files, filesError, gitFiles)
+	}
+	for index, entry := range files {
+		if entry.Path != gitFiles[index].Path || entry.Submodule() != gitFiles[index].Submodule() {
+			test.Fatalf("entry %d is %+v, git says %+v", index, entry, gitFiles[index])
+		}
+	}
+	under := 0
+	for _, entry := range files {
+		if entry.Path == "cohere" || strings.HasPrefix(entry.Path, "cohere/") {
+			under++
+		}
+	}
+	if under != 1 {
+		test.Fatalf("cohere answers %d entries, not its one gitlink: %v", under, files)
+	}
+	if _, headError := Head(source); headError == nil || !strings.Contains(headError.Error(), "no commit") {
+		test.Fatalf("a listing's commit: %v", headError)
+	}
+	if _, _, changedError := Changed(source, files); changedError == nil ||
+		!strings.Contains(changedError.Error(), "no object id") {
+		test.Fatalf("whether a listed file changed: %v", changedError)
+	}
+	for _, inside := range []string{"cohere", "cohere/TypeScript"} {
+		if _, filesError := Files(filepath.Join(source, inside)); filesError == nil ||
+			!strings.Contains(filesError.Error(), "the submodule cohere") {
+			test.Fatalf("%s's own files: %v", inside, filesError)
+		}
+	}
+	if _, filesError := Files(filepath.Join(source, "a")); filesError == nil ||
+		!strings.Contains(filesError.Error(), "inside a tree listed") {
+		test.Fatalf("a directory inside the listed tree: %v", filesError)
+	}
+	if listedError := Listed(source, paths, []string{"cohere"}); listedError != nil {
+		test.Fatalf("listing again with the same paths: %v", listedError)
+	}
+	if listedError := Listed(source, paths[1:], []string{"cohere"}); listedError == nil {
+		test.Fatal("listing again with other paths was taken")
+	}
+}
+
+// A submodule path the listing can't fold is refused, and nothing is kept, so the tree still has no record: one the
+// listing names as a file, one inside another, and one that isn't a clean path inside the tree.
+func TestAListingRefusesASubmoduleItCantFold(test *testing.T) {
+	test.Parallel()
+	paths := []string{"a.md", "lib/inner/x.go", "lib/y.go"}
+	for _, gitlinks := range [][]string{{"a.md"}, {"lib", "lib/inner"}, {"../lib"}, {"lib/"}, {""}} {
+		source := test.TempDir()
+		test.Cleanup(func() { manifests.Delete(source) })
+		if listedError := Listed(source, paths, gitlinks); listedError == nil {
+			test.Fatalf("%q: the listing was taken", gitlinks)
+		}
+		if _, filesError := Files(source); filesError == nil {
+			test.Fatalf("%q: a refused listing still answered the tree's files", gitlinks)
+		}
+	}
+}

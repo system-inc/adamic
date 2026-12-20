@@ -2,7 +2,8 @@
 // has no .git. Loom's runners run prebuilt tests in a source unpacked from chunks of the tree's tracked files, and
 // a chunk carries no .git (#cyasrr4). build-tree writes git's own answers for the tree and each submodule into that
 // source, under ManifestDirectory at the tree's root, and this package reads them there. A directory that holds
-// .git is asked through git, exactly as before: the manifest is read only where git can't answer.
+// .git is asked through git, exactly as before: the manifest is read only where git can't answer. The steward's
+// read-only copy of a change, which holds neither, is given the steward's own listing of its paths (Listed).
 //
 // The manifest is one directory per repository, at the repository's path under ManifestDirectory (the tree's own at
 // its top, cohere's at libraries/cohere, cohere's TypeScript at libraries/cohere/libraries/typescript_go), holding
@@ -73,6 +74,9 @@ func Head(directory string) (string, error) {
 	found, manifestOfError := manifestOf(directory)
 	if manifestOfError != nil {
 		return "", manifestOfError
+	}
+	if found.listed {
+		return "", fmt.Errorf("%s is listed by its paths alone (Listed), and no commit is bound to them", directory)
 	}
 	return found.head, nil
 }
@@ -407,7 +411,8 @@ func Under(entries []Entry, root string) []Entry {
 
 // Changed reads each file entry (gitlinks are skipped) in directory and names those missing, and those that aren't
 // what the record holds: another kind (a file for a link, a directory for a file), another executable bit, or content
-// that doesn't hash to the entry's object. It is what git diff against `HEAD` answers, for a source with no .git.
+// that doesn't hash to the entry's object. It is what git diff against `HEAD` answers, for a source with no .git. An
+// entry with no object id, a listed tree's (Listed), is refused, since nothing says what it should hash to.
 func Changed(directory string, entries []Entry) (missing, changed []string, changedError error) {
 	type verdict struct {
 		missing, changed bool
@@ -447,6 +452,14 @@ func Changed(directory string, entries []Entry) (missing, changed []string, chan
 }
 
 func differs(directory string, entry Entry) (missing, changed bool, differsError error) {
+	if entry.Object == "" {
+		return false, false, fmt.Errorf(
+			"%s's entry %s carries no object id (a tree listed by its paths alone, Listed), so whether it changed "+
+				"can't be answered",
+			directory,
+			entry.Path,
+		)
+	}
 	name := filepath.Join(directory, filepath.FromSlash(entry.Path))
 	info, statError := os.Lstat(name)
 	if errors.Is(statError, os.ErrNotExist) {
@@ -543,16 +556,114 @@ func Write(checkout, tree string) error {
 	return write(checkout, "")
 }
 
-// A manifest is one repository's record: the directory it describes, its commit and its entries.
+// A manifest is one repository's record: the directory it describes, its commit and its entries. A listed one holds
+// paths alone (Listed): no commit, and entries with no object id.
 type manifest struct {
 	directory string
 	head      string
 	entries   []Entry
+	listed    bool
 }
 
-// manifests holds each directory's manifest once read, for the life of the process: a source's files are fixed while
-// its tests run. A failed read is not kept, so a manifest written later is read then.
+// manifests holds each directory's manifest once read or listed (Listed), for the life of the process: a source's
+// files are fixed while its tests run. A failed read is not kept, so a manifest written later is read then.
 var manifests sync.Map
+
+// Listed gives directory, a tree with no .git and no manifest, the entries a listing of its paths names, each file and
+// link's path in git ls-files --recurse-submodules order, as the steward's read-only copy of a change is listed
+// (steward.Context.ChangeFiles, go/command/steward/gate's JudgedRoot). Every path under one of gitlinks, the submodule
+// paths the tree's own .gitmodules names, folds into one gitlink entry where git lists it, so a submodule answers as
+// one entry and its own files stay its repository's, as Files answers a checkout. Files, PathsUnder and Unrecorded
+// then answer directory from the listing, for the life of the process, and nothing is written in directory.
+//
+// A listing holds paths alone, so what it can't answer is refused by name rather than guessed: an entry carries no
+// mode and no object id (only a gitlink's mode, 160000), so Changed refuses its entries; Head refuses, since no commit
+// is bound to the paths; and a directory under directory, a submodule's above all, is refused, since the listing is
+// directory's repository's alone. A gitlink a path of the listing names as a file, one inside another, or one that
+// isn't a clean path inside the tree is refused, and so is directory listed again with other entries, since a tree's
+// files are fixed while it is judged.
+func Listed(directory string, paths []string, gitlinks []string) error {
+	absolute, absolutePathError := filepath.Abs(directory)
+	if absolutePathError != nil {
+		return absolutePathError
+	}
+	for _, gitlink := range gitlinks {
+		if gitlink == "" || gitlink == "." || path.Clean(gitlink) != gitlink || path.IsAbs(gitlink) ||
+			gitlink == ".." || strings.HasPrefix(gitlink, "../") {
+			return fmt.Errorf("%s: the submodule path %q isn't a clean path inside the tree", absolute, gitlink)
+		}
+		for _, other := range gitlinks {
+			if strings.HasPrefix(gitlink, other+"/") {
+				return fmt.Errorf("%s: the submodule %s lies inside the submodule %s", absolute, gitlink, other)
+			}
+		}
+		if slices.Contains(paths, gitlink) {
+			return fmt.Errorf("%s: the listing names %s as a file, and it is a submodule", absolute, gitlink)
+		}
+	}
+	found := &manifest{directory: absolute, listed: true}
+	folded := map[string]bool{}
+	for _, name := range paths {
+		gitlink, inside := "", false
+		for _, each := range gitlinks {
+			if strings.HasPrefix(name, each+"/") {
+				gitlink, inside = each, true
+				break
+			}
+		}
+		switch {
+		case !inside:
+			found.entries = append(found.entries, Entry{Path: name})
+		case !folded[gitlink]:
+			folded[gitlink] = true
+			found.entries = append(found.entries, Entry{Mode: "160000", Path: gitlink})
+		}
+	}
+	loaded, _ := manifests.LoadOrStore(absolute, found)
+	held, isManifest := loaded.(*manifest)
+	if !isManifest {
+		// Invariant: manifestOf and Listed are the writers of manifests, and they store only a *manifest.
+		panic(fmt.Sprintf("tracked: manifests holds a %T for %s", loaded, absolute))
+	}
+	if !held.listed || !slices.Equal(held.entries, found.entries) {
+		return fmt.Errorf("%s holds a record of other entries already, and can't be listed again", absolute)
+	}
+	return nil
+}
+
+// listedAbove is the refusal for directory when a tree above it is Listed: the listing is that tree's repository's
+// alone, so a directory inside it, a submodule's or another, has no record of its own. It is nil when no tree above
+// directory is listed.
+func listedAbove(directory string) error {
+	for above := filepath.Dir(directory); ; above = filepath.Dir(above) {
+		if loaded, ok := manifests.Load(above); ok {
+			if held, isManifest := loaded.(*manifest); isManifest && held.listed {
+				relative, relativePathError := filepath.Rel(above, directory)
+				if relativePathError != nil {
+					return relativePathError
+				}
+				relative = filepath.ToSlash(relative)
+				for _, entry := range held.entries {
+					if entry.Submodule() && (relative == entry.Path || strings.HasPrefix(relative, entry.Path+"/")) {
+						return fmt.Errorf(
+							"%s lies in the submodule %s of a tree listed by its paths, which hold no record of a "+
+								"submodule's own repository",
+							directory,
+							entry.Path,
+						)
+					}
+				}
+				return fmt.Errorf(
+					"%s lies inside a tree listed by its paths, which hold a record of that tree's repository alone",
+					directory,
+				)
+			}
+		}
+		if filepath.Dir(above) == above {
+			return nil
+		}
+	}
+}
 
 // manifestOf finds the tree root at or above directory that holds ManifestDirectory and reads directory's record
 // there, refusing one whose commit disagrees with the gitlink its parent repository records for it. A directory with
@@ -565,10 +676,13 @@ func manifestOf(directory string) (*manifest, error) {
 	if loaded, ok := manifests.Load(absolute); ok {
 		cached, isManifest := loaded.(*manifest)
 		if !isManifest {
-			// Invariant: manifestOf is the one writer of manifests, and it stores only a *manifest.
+			// Invariant: manifestOf and Listed are the writers of manifests, and they store only a *manifest.
 			panic(fmt.Sprintf("tracked: manifests holds a %T for %s", loaded, absolute))
 		}
 		return cached, nil
+	}
+	if aboveError := listedAbove(absolute); aboveError != nil {
+		return nil, aboveError
 	}
 	found, readManifestError := readManifest(absolute)
 	if readManifestError != nil {

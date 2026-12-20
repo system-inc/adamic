@@ -1,8 +1,10 @@
 package gate
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -10,6 +12,7 @@ import (
 	"github.com/system-inc/steward-go/source/steward"
 
 	"github.com/system-inc/adamic/go/command/steward/gate/gate_fixture"
+	"github.com/system-inc/adamic/go/tests/helpers/tracked"
 )
 
 // With a change commit named, the tree a step judges is the change's, never the checkout, which a runner lays with
@@ -50,5 +53,52 @@ func TestAStepJudgesTheChangesTreeNeverTheCheckout(test *testing.T) {
 	local := made.Verify([]steward.Step{reads}, nil)
 	if local.ExitCode != 0 {
 		test.Errorf("on the checkout itself, verify exited %d, want 0\n%s", local.ExitCode, local.Said())
+	}
+}
+
+// The change's copy holds no `.git`, and its tracked files are still the change's own, from the library's listing of
+// the copy: a file the change adds is listed, one it removes isn't, a submodule the copy's .gitmodules names is its
+// one gitlink entry with none of its files, and the checkout, standing at the base, is never what answers. Mutant:
+// JudgedRoot lists nothing, and tracked.Files refuses the copy as having no .git and no manifest, exit 2.
+func TestTheChangesTrackedFilesAreTheLibrarysListing(test *testing.T) {
+	test.Parallel()
+	inner := gate_fixture.NewRepository(test)
+	inner.Commit(map[string]string{"inner.txt": "inner\n", "deeper/more.txt": "more\n"})
+	made := gate_fixture.NewRepository(test)
+	base := made.Commit(map[string]string{"notes.txt": "notes\n", "old.txt": "old\n"})
+	made.Git("-c", "protocol.file.allow=always", "submodule", "add", "--quiet", inner.Root, "lib")
+	candidate := made.Commit(map[string]string{"change.txt": "the change\n"}, "old.txt")
+	made.Git("checkout", "--quiet", base)
+	lists := steward.Step{Name: "Lists", Phase: report.PhaseCheck, Run: func(stepContext *steward.Context) error {
+		root, rootError := JudgedRoot(stepContext)
+		if rootError != nil {
+			return rootError
+		}
+		if tracked.Git(root) {
+			return stepContext.Fail(report.Failure{Message: "the change's copy holds a .git"})
+		}
+		entries, filesError := tracked.Files(root)
+		if filesError != nil {
+			return filesError
+		}
+		var listed []string
+		for _, entry := range entries {
+			if entry.Submodule() {
+				listed = append(listed, entry.Path+" (gitlink)")
+				continue
+			}
+			listed = append(listed, entry.Path)
+		}
+		want := []string{".gitmodules", "change.txt", "lib (gitlink)", "notes.txt"}
+		if !slices.Equal(listed, want) {
+			return stepContext.Fail(report.Failure{
+				Message: fmt.Sprintf("the copy's tracked files are %q, want %q", listed, want),
+			})
+		}
+		return nil
+	}}
+	run := made.Verify([]steward.Step{lists}, gate_fixture.Integrating(nil, base, candidate))
+	if run.ExitCode != 0 {
+		test.Errorf("verify exited %d, want 0\n%s", run.ExitCode, run.Said())
 	}
 }

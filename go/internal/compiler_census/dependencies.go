@@ -109,7 +109,8 @@ func Dependencies(root string, platform Platform) (map[string][]string, error) {
 
 // dependenciesAmong is Dependencies with each file's owner found among packages, one platform's package directories.
 func dependenciesAmong(root string, packages map[string]bool) (map[string][]string, error) {
-	// tracked answers from git where root has .git, and from the tree's manifest on a runner, whose source has none.
+	// tracked answers from git where root has .git, from the tree's manifest on a runner, whose source has none, and
+	// from the steward's own listing of its read-only copy of a change (gate.JudgedRoot).
 	entries, filesError := tracked.Files(root)
 	if filesError != nil {
 		return nil, fmt.Errorf("tracked files: %w", filesError)
