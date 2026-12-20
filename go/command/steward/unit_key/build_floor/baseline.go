@@ -47,11 +47,11 @@ type Baseline struct {
 // compilerTools are the named tools whose arguments are what they read: its sources and its include directories.
 var compilerTools = map[string]bool{"clang": true, "clang++": true, "gcc": true, "g++": true, "cc": true, "c++": true}
 
-// compilerSite says a site runs a C compiler the floor names, with every role the walker needs read: such a site whose
-// arguments the floor can't read is the baseline's compiler class, held in its compilerSites and nowhere else.
+// compilerSite says a site runs a C compiler the floor names, by its program alone: whatever the floor can't read of
+// it, the walker's own unread roles or the arguments toolArguments can't place, such a site is the baseline's compiler
+// class, held in its compilerSites and nowhere else, so the compiler count is every compiler run the floor can't see.
 func compilerSite(site build_sites.Site) bool {
-	return site.Kind == "Exec" && !site.Go && site.Unknown == "" && site.Program.Known &&
-		compilerTools[path.Base(site.Program.Text)]
+	return site.Kind == "Exec" && !site.Go && site.Program.Known && compilerTools[path.Base(site.Program.Text)]
 }
 
 // ParseBaseline is the baseline a baseline file holds, and the error that says why a file holds none.
