@@ -28,6 +28,11 @@
         },
         {
             "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "bareClone",
+            "callHash": "8a59e2b31f7877186f397214bf1675f98d2979436f5a2fda549ea59f1c4ef09b"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
             "function": "bareMirror",
             "callHash": "558a015d82f34f263efc8d674a77d7bbe9d01520e4ba6418d3028313ab79e54b"
         },
@@ -63,6 +68,16 @@
         },
         {
             "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "checkoutFromObjects",
+            "callHash": "0a27b386cf00cfedec94fe7c0e2ac9ad3a3fcfa13ce765754f753b06a5bf5311"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "checkoutFromObjects",
+            "callHash": "0f80694776ac2feae77f2e8bd3f9420b85f4cd05211f7a9d3f86c7e30f346abf"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
             "function": "checkoutPinnedFrom",
             "callHash": "0f80694776ac2feae77f2e8bd3f9420b85f4cd05211f7a9d3f86c7e30f346abf"
         },
@@ -74,7 +89,7 @@
         {
             "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
             "function": "checkoutPinnedFrom",
-            "callHash": "6d49df31d78679ee0584da7240ad118d5381962f0141116e74f38e07e65ecdcc"
+            "callHash": "6dd44e6b645b67cdbcec586f88eba87da4947b34fe4a55be05ab64e20eebf4bc"
         },
         {
             "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
@@ -84,12 +99,12 @@
         {
             "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
             "function": "checkoutPinnedFrom",
-            "callHash": "a6eb1a5b2057a118bbdc663bff301f2e49335c92a2e84224f12a8e1d61e9f9ff"
+            "callHash": "a4e9c2b111a5818f124e0a75fbf5bb60e15f6d38e9bec0b38177083669469f89"
         },
         {
             "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
             "function": "checkoutPinnedFrom",
-            "callHash": "b16d04522c513df9dcf5ec565e42883f068c19791e93fc637216b8f4a744af7f"
+            "callHash": "a88f98da490d452430ae472dca52fb78895e1b6defbb4268ddf44035baa45806"
         },
         {
             "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
@@ -98,17 +113,17 @@
         },
         {
             "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
-            "function": "layRevision",
+            "function": "layRevisionFrom",
             "callHash": "562f52c27814d4bbe095a27659e3bcedeef1590b17dd7074136a8d9e41b75d26"
         },
         {
             "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
-            "function": "layRevision",
+            "function": "layRevisionFrom",
             "callHash": "a3283a01f1166cee7a520c759a1b90445655b7e29bfe3a0b221e33d472c713c2"
         },
         {
             "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
-            "function": "layRevision",
+            "function": "layRevisionFrom",
             "callHash": "a5044e2b93584c12f45f06e49a78c1551112726cce0d5900407ae58e0646f5c3"
         },
         {
@@ -174,7 +189,7 @@
         {
             "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
             "function": "provisionCheckout",
-            "callHash": "ed133122a6b57c47805f6d9c64ebdef4f6f16d82ec848136f32c0e480a96c612"
+            "callHash": "3ab65a2987b3bc64453e7bfe4a4a453f473a0e6ea4de127747ecc4036ec75c33"
         },
         {
             "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
