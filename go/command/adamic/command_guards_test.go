@@ -8,6 +8,7 @@ import (
 	"runtime/debug"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
 
 	"github.com/system-inc/adamic/go/compiler/toolchain"
@@ -260,9 +261,19 @@ func copyRunning(test *testing.T, path string) {
 	if makeError := os.MkdirAll(filepath.Dir(path), 0o755); makeError != nil {
 		test.Fatal(makeError)
 	}
-	if writeError := os.WriteFile(path, contents, 0o755); writeError != nil {
+	if writeError := writeExecutable(path, contents); writeError != nil {
 		test.Fatal(writeError)
 	}
+}
+
+// writeExecutable writes contents to path, executable, holding syscall.ForkLock for reading from the open to the
+// close. os/exec forks holding it for writing, so no other test's child can be forked while the file is open. A child
+// forked then would inherit the open file until it execs, and Linux refuses to exec a file open for writing, so the
+// test running the copy would fail with `ETXTBSY` (text file busy, golang/go#22315).
+func writeExecutable(path string, contents []byte) error {
+	syscall.ForkLock.RLock()
+	defer syscall.ForkLock.RUnlock()
+	return os.WriteFile(path, contents, 0o755)
 }
 
 // npmInstall lays out an npm install under a new prefix as npm does: the native binary, a copy of the running one, in
