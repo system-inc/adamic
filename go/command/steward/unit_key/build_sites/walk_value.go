@@ -13,6 +13,10 @@ type walkValue struct {
 	// flag is the name of the flag an element `"-name=" + value` sets when value isn't constant, and flagValue value.
 	flag      string
 	flagValue Value
+	// tool is, for a local bound once to toolchain.Path's result for a constant name with no slash, that name: Path
+	// resolves such a name from the tools' directories or `$PATH`, never from the tree, so as a program it's the tool
+	// by that name. Only a program reads it; as anything else the value is the function result it is.
+	tool string
 }
 
 // A walkList is a slice of strings as the walker reads it: a site's arguments, or a build's.
