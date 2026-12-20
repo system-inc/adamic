@@ -90,9 +90,6 @@ func passesIn(test *testing.T, directory string) []verdictPass {
 	return passes
 }
 
-// passedTests is how the step says its run of one package's one test that passed.
-const passedTests = "Tests: 1 passed, 0 failed, 0 skipped, in 1 packages ok and 0 FAIL"
-
 // otherImportPath is otherPackage's import path, as go names it.
 const otherImportPath = "standin/other"
 
@@ -118,7 +115,7 @@ func TestWholeSuiteMergeReusesThePassMainsFillWrote(test *testing.T) {
 		filled := verdictsLaid{shared: emptyDirectory(test), layer: emptyDirectory(test)}
 		fill := verifyWithVerdicts(fixture, filled, report.RunReasonWarm, "", tools)
 		if fill.ExitCode != 0 || endedOf(fill) != TestsName+" Passed" ||
-			!strings.Contains(fill.StandardOutput, passedTests) {
+			!countsSaid(fill.StandardOutput, 1, 0, 0, 1, 0) {
 			test.Fatalf("the fill exited %d with %q, want 0, Tests Passed and its test run\n%s", fill.ExitCode,
 				endedOf(fill), fill.Said())
 		}
@@ -143,7 +140,7 @@ func TestWholeSuiteMergeReusesThePassMainsFillWrote(test *testing.T) {
 			test.Errorf("the merge doesn't say %q\n%s", reuses, run.Said())
 		}
 		if !strings.Contains(run.Said(), "sandboxed-job: products settled for ./other\n") ||
-			!strings.Contains(run.StandardOutput, passedTests) {
+			!countsSaid(run.StandardOutput, 1, 0, 0, 1, 0) {
 			test.Errorf("the merge didn't run ./other alone, its products and its one test\n%s", run.Said())
 		}
 		written := passesIn(test, merged.layer)
@@ -181,10 +178,10 @@ func TestWholeSuiteMergeWhoseReplayIsNoneReusesNoPass(test *testing.T) {
 			map[string]string{steward.VariableReplay: string(steward.ReplayNone)})
 		saysNone := "Tests: verdicts: STEWARD_REPLAY is None, so this run reads nothing kept: no pass recorded on " +
 			"main is reused, and every package runs"
-		bothRan := "Tests: 2 passed, 0 failed, 0 skipped, in 2 packages ok and 0 FAIL"
+		bothRan := "2 passed, 0 failed, 0 skipped, in 2 packages ok and 0 FAIL"
 		if none.ExitCode != 0 || !strings.Contains(none.StandardOutput, saysNone) ||
 			strings.Contains(none.StandardOutput, " reuses its pass ") ||
-			!strings.Contains(none.StandardOutput, bothRan) {
+			!countsSaid(none.StandardOutput, 2, 0, 0, 2, 0) {
 			test.Errorf("the merge with replay None exited %d, want 0 with %q, no pass reused, and %q\n%s",
 				none.ExitCode, bothRan, saysNone, none.Said())
 		}
@@ -211,6 +208,215 @@ func TestWholeSuiteMergeWhoseReplayIsNoneReusesNoPass(test *testing.T) {
 	})
 }
 
+// readsTheImage is a test of the library's that holds a variable the image's environment.sh exports, which the image's
+// manifest doesn't name, so a key holds the manifest and not what this test reads: an image changed under the same
+// manifest fails the test under the same key, a key too narrow.
+const readsTheImage = "package shape\n\nimport (\n\t\"os\"\n\t\"testing\"\n)\n\n" +
+	"func TestImageIsTheFixture(test *testing.T) {\n" +
+	"\tif image := os.Getenv(\"WHOLE_SUITE_IMAGE\"); image != \"fixture\" {\n" +
+	"\t\ttest.Errorf(\"the image is %q\", image)\n\t}\n}\n"
+
+// failingOtherPackage is otherPackage with a test that fails wherever it runs.
+var failingOtherPackage = map[string]string{
+	"other/other.go": otherPackage["other/other.go"],
+	"other/other_test.go": "package other\n\nimport \"testing\"\n\nfunc TestOtherFails(test *testing.T) {\n" +
+		"\ttest.Error(\"the other package fails\")\n}\n",
+}
+
+// findingsOf are run's findings under rule.
+func findingsOf(run gate_fixture.Verified, rule string) []gate_fixture.Reported {
+	found := []gate_fixture.Reported{}
+	for _, finding := range run.Findings {
+		if finding.Rule == rule {
+			found = append(found, finding)
+		}
+	}
+	return found
+}
+
+// A cold Integrate, a merge whose `STEWARD_REPLAY` is None, compares each package that failed with the shared view: the
+// library, whose image changed under the same manifest, fails under the key main's fill recorded its pass under, and
+// is a KeyTooNarrow Finding naming the package, the key and the fill's commit, beside its failed test; the other
+// package fails with no pass recorded and is none. A warm merge of the same tree, whose library pass is from off main's
+// line so the library runs and fails, compares nothing and says no key too narrow. Mutants: the comparison dropped (the
+// cold merge has no KeyTooNarrow); the comparison made only when the replay isn't None (the cold merge has none, and
+// the warm merge has one).
+func TestWholeSuiteColdIntegrateSaysAKeyTooNarrowForAPackageThatFailsUnderItsPass(test *testing.T) {
+	test.Parallel()
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		fixture := newSuiteFixture(test)
+		layManifest(test, fixture.block)
+		fixture.base = fixture.made.Commit(map[string]string{"library/image_test.go": readsTheImage})
+		filled := verdictsLaid{shared: emptyDirectory(test), layer: emptyDirectory(test)}
+		fill := verifyWithVerdicts(fixture, filled, report.RunReasonWarm, "", tools)
+		if fill.ExitCode != 0 || len(passesIn(test, filled.layer)) != 1 {
+			test.Fatalf("the fill exited %d and wrote %d passes, want 0 and the library's\n%s", fill.ExitCode,
+				len(passesIn(test, filled.layer)), fill.Said())
+		}
+		recorded := passesIn(test, filled.layer)[0]
+		environment := filepath.Join(fixture.block, environmentScript)
+		laidEnvironment, readError := os.ReadFile(environment)
+		if readError != nil {
+			test.Fatal(readError)
+		}
+		if writeError := os.WriteFile(environment, append(laidEnvironment, "export WHOLE_SUITE_IMAGE=changed\n"...),
+			0o755); writeError != nil {
+			test.Fatal(writeError)
+		}
+		files := maps.Clone(failingOtherPackage)
+		files[judgedPath] = "merge\n"
+		merge := fixture.made.Commit(files)
+		coldLaid := verdictsLaid{shared: filled.layer, layer: emptyDirectory(test)}
+		step := steward.Step{Name: TestsName, Phase: report.PhaseTest, Run: tests(fixture.block, coldLaid.lookup)}
+		cold := verifyOnTheRoadWith(fixture, step, report.RunReasonIntegrate, merge, tools,
+			map[string]string{steward.VariableReplay: string(steward.ReplayNone)})
+		if cold.ExitCode != 1 || endedOf(cold) != TestsName+" Failed" || len(findingsOf(cold, TestFailedRule)) != 2 {
+			test.Fatalf("the cold merge exited %d with %q, want 1, Tests Failed and both packages' tests failed\n%s",
+				cold.ExitCode, endedOf(cold), cold.Said())
+		}
+		narrow := findingsOf(cold, KeyTooNarrowRule)
+		says := libraryPackage + " failed fresh under the key " + recorded.Key + ", which holds its pass recorded at " +
+			fixture.base
+		if len(narrow) != 1 || !strings.HasPrefix(narrow[0].Message, says) || narrow[0].File != nil {
+			test.Errorf("the cold merge's KeyTooNarrow findings are %+v, want the one saying %q\n%s", narrow, says,
+				cold.Said())
+		}
+		counted := "Tests: verdicts: 1 of the 2 keyed packages that failed hold a pass under their key in the " +
+			"shared view"
+		if !strings.Contains(cold.StandardOutput, counted) {
+			test.Errorf("the cold merge doesn't say %q\n%s", counted, cold.Said())
+		}
+		offMain := recorded
+		offMain.Commit = strings.Repeat("c", 40)
+		if writeError := writePass(filled.layer, offMain); writeError != nil {
+			test.Fatal(writeError)
+		}
+		warmLaid := verdictsLaid{shared: filled.layer, layer: emptyDirectory(test)}
+		warm := verifyWithVerdicts(fixture, warmLaid, report.RunReasonIntegrate, merge, tools)
+		if warm.ExitCode != 1 || len(findingsOf(warm, TestFailedRule)) != 2 ||
+			!strings.Contains(warm.StandardOutput, "isn't on main's first-parent line") {
+			test.Fatalf("the warm merge exited %d, want 1 with the library run, its pass from off main's line, and "+
+				"both packages' tests failed\n%s", warm.ExitCode, warm.Said())
+		}
+		if narrow := findingsOf(warm, KeyTooNarrowRule); len(narrow) != 0 ||
+			strings.Contains(warm.StandardOutput, "keyed packages that failed") {
+			test.Errorf("the warm merge compared its failed packages and found %+v, want nothing compared\n%s",
+				narrow, warm.Said())
+		}
+	})
+}
+
+// A cold Integrate's comparison is a KeyTooNarrow Finding for each keyed package that failed fresh, in a test or
+// outside any, where the shared view holds a pass under its key that reads whole and names that key and that package,
+// naming the package, the key and the pass's commit. A package that passed, one the census alone failed, one that
+// failed with no pass under its key, and one that isn't keyed are no Finding; a pass that doesn't read, or names
+// another key or another package, is a line said and no Finding. Mutants: passing packages compared too (s/passed is a
+// Finding); the package's failure outside any test left out (s/crashed is none); the key the pass names left unread
+// (s/misnamed is a Finding).
+func TestVerdictsColdIntegrateTellsAKeyTooNarrowOnlyForAFailedPackageUnderItsPass(test *testing.T) {
+	test.Parallel()
+	const commit = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	keyOf := func(digit string) string { return strings.Repeat(digit, 64) }
+	stream := strings.Join([]string{
+		`{"Action":"fail","Package":"s/narrow","Test":"TestA"}`,
+		`{"Action":"fail","Package":"s/narrow"}`,
+		`{"Action":"output","Package":"s/crashed","Test":"TestWaits","Output":"panic: a goroutine panics\n"}`,
+		`{"Action":"fail","Package":"s/crashed"}`,
+		`{"Action":"pass","Package":"s/passed","Test":"TestB"}`,
+		`{"Action":"output","Package":"s/passed","Output":"ok  \ts/passed\t0.010s\n"}`,
+		`{"Action":"pass","Package":"s/passed"}`,
+		`{"Action":"skip","Package":"s/census","Test":"TestC"}`,
+		`{"Action":"output","Package":"s/census","Output":"ok  \ts/census\t0.010s\n"}`,
+		`{"Action":"pass","Package":"s/census"}`,
+		`{"Action":"fail","Package":"s/fresh","Test":"TestD"}`,
+		`{"Action":"fail","Package":"s/fresh"}`,
+		`{"Action":"fail","Package":"s/elsewhere","Test":"TestE"}`,
+		`{"Action":"fail","Package":"s/elsewhere"}`,
+		`{"Action":"fail","Package":"s/misnamed","Test":"TestF"}`,
+		`{"Action":"fail","Package":"s/misnamed"}`,
+		`{"Action":"fail","Package":"s/another","Test":"TestG"}`,
+		`{"Action":"fail","Package":"s/another"}`,
+		`{"Action":"fail","Package":"s/malformed","Test":"TestH"}`,
+		`{"Action":"fail","Package":"s/malformed"}`,
+		`{"Action":"fail","Package":"s/unkeyed","Test":"TestI"}`,
+		`{"Action":"fail","Package":"s/unkeyed"}`,
+	}, "\n") + "\n"
+	events := &suiteEvents{}
+	// Ignored: suiteEvents' Write never fails.
+	_, _ = events.Write([]byte(stream))
+	events.flush()
+	events.failCensus("s/census")
+	keys := map[string]keyedPackage{}
+	for importPath, digit := range map[string]string{"s/narrow": "1", "s/crashed": "2", "s/passed": "3",
+		"s/census": "4", "s/fresh": "5", "s/elsewhere": "6", "s/misnamed": "7", "s/another": "8", "s/malformed": "9"} {
+		keys[importPath] = keyedPackage{key: keyOf(digit), directory: "./" + importPath}
+	}
+	shared := filepath.Join(test.TempDir(), "shared")
+	if makeError := os.Mkdir(shared, 0o755); makeError != nil {
+		test.Fatal(makeError)
+	}
+	for _, pass := range []verdictPass{
+		{Key: keyOf("1"), Package: "s/narrow"},
+		{Key: keyOf("2"), Package: "s/crashed"},
+		{Key: keyOf("3"), Package: "s/passed"},
+		{Key: keyOf("4"), Package: "s/census"},
+		{Key: keyOf("a"), Package: "s/elsewhere"},
+		{Key: keyOf("b"), Package: "s/unkeyed"},
+	} {
+		pass.PassLine = "ok  \t" + pass.Package + "\t0.010s"
+		pass.Commit = commit
+		if writeError := writePass(shared, pass); writeError != nil {
+			test.Fatal(writeError)
+		}
+	}
+	for key, content := range map[string]string{
+		keyOf("7"): `{"key":"` + keyOf("c") + `","package":"s/misnamed","passLine":"ok  \ts/misnamed\t0.010s",` +
+			`"commit":"` + commit + `"}`,
+		keyOf("8"): `{"key":"` + keyOf("8") + `","package":"s/narrow","passLine":"ok  \ts/narrow\t0.010s",` +
+			`"commit":"` + commit + `"}`,
+		keyOf("9"): "ok",
+	} {
+		if writeError := os.WriteFile(filepath.Join(shared, key+passSuffix), []byte(content+"\n"),
+			0o644); writeError != nil {
+			test.Fatal(writeError)
+		}
+	}
+	findings, said, failed := narrowKeysOf(verdictPlan{keys: keys, compared: shared}, events)
+	told := []string{}
+	for _, finding := range findings {
+		if finding.Rule != KeyTooNarrowRule || finding.File != nil || !slices.Equal(finding.Lines,
+			[]string{"ok  \t" + strings.Fields(finding.Message)[0] + "\t0.010s"}) {
+			test.Errorf("a finding is %+v, want a %s about no file holding its pass's line", finding,
+				KeyTooNarrowRule)
+		}
+		told = append(told, finding.Message)
+	}
+	want := []string{
+		"s/crashed failed fresh under the key " + keyOf("2") + ", which holds its pass recorded at " + commit +
+			": the key holds too little of what its tests read, or one of its tests is a flake",
+		"s/narrow failed fresh under the key " + keyOf("1") + ", which holds its pass recorded at " + commit +
+			": the key holds too little of what its tests read, or one of its tests is a flake",
+	}
+	if !slices.Equal(told, want) {
+		test.Errorf("the findings say\n%q\nwant\n%q", told, want)
+	}
+	wantSaid := []string{"s/another failed, and the pass under its key " + keyOf("8") + " in the shared view says " +
+		"the key " + keyOf("8") + " and the package s/narrow", "s/malformed failed, and the pass under its key " +
+		keyOf("9") + " in the shared view can't be read", "s/misnamed failed, and the pass under its key " +
+		keyOf("7") + " in the shared view says the key " + keyOf("c")}
+	if len(said) != len(wantSaid) {
+		test.Fatalf("said %q, want one line opening with each of %q", said, wantSaid)
+	}
+	for index, line := range said {
+		if !strings.HasPrefix(line, wantSaid[index]) {
+			test.Errorf("said %q, want it to open with %q", line, wantSaid[index])
+		}
+	}
+	if failed != 7 {
+		test.Errorf("counted %d keyed packages failed, want the 7 that failed and are keyed", failed)
+	}
+}
+
 // A merge that didn't pass whole writes no pass at all, though a package it ran passed whole: here every test that ran
 // passed and go test exited 0, and the census failed the library's skip, which ends the step Failed. A fill of the
 // same tree would write the other package's pass; an Integrate that didn't pass doesn't land, so it writes none.
@@ -225,8 +431,8 @@ func TestWholeSuiteMergeThatDidntPassWholeWritesNoPass(test *testing.T) {
 		merge := fixture.made.Commit(files)
 		laid := verdictsLaid{shared: emptyDirectory(test), layer: emptyDirectory(test)}
 		run := verifyWithVerdicts(fixture, laid, report.RunReasonIntegrate, merge, tools)
-		ranWhole := "Tests: 2 passed, 0 failed, 1 skipped, in 2 packages ok and 0 FAIL"
-		if run.ExitCode != 1 || endedOf(run) != TestsName+" Failed" || !strings.Contains(run.StandardOutput, ranWhole) {
+		ranWhole := "2 passed, 0 failed, 1 skipped, in 2 packages ok and 0 FAIL"
+		if run.ExitCode != 1 || endedOf(run) != TestsName+" Failed" || !countsSaid(run.StandardOutput, 2, 0, 1, 2, 0) {
 			test.Fatalf("the merge exited %d with %q, want 1, Tests Failed by the census, and %q\n%s", run.ExitCode,
 				endedOf(run), ranWhole, run.Said())
 		}
@@ -251,8 +457,8 @@ func TestWholeSuiteProofWritesNoPass(test *testing.T) {
 		proof := fixture.made.Commit(files)
 		laid := verdictsLaid{shared: emptyDirectory(test), layer: emptyDirectory(test)}
 		run := verifyWithVerdicts(fixture, laid, report.RunReasonPreview, proof, tools)
-		bothRan := "Tests: 2 passed, 0 failed, 0 skipped, in 2 packages ok and 0 FAIL"
-		if run.ExitCode != 0 || endedOf(run) != TestsName+" Passed" || !strings.Contains(run.StandardOutput, bothRan) {
+		bothRan := "2 passed, 0 failed, 0 skipped, in 2 packages ok and 0 FAIL"
+		if run.ExitCode != 0 || endedOf(run) != TestsName+" Passed" || !countsSaid(run.StandardOutput, 2, 0, 0, 2, 0) {
 			test.Fatalf("the proof exited %d with %q, want 0, Tests Passed and %q\n%s", run.ExitCode, endedOf(run),
 				bothRan, run.Said())
 		}
@@ -278,7 +484,7 @@ func TestWholeSuiteFillRunsEveryPackageThoughTheSharedViewHoldsItsPass(test *tes
 		}
 		second := verdictsLaid{shared: first.layer, layer: emptyDirectory(test)}
 		run := verifyWithVerdicts(fixture, second, report.RunReasonWarm, "", tools)
-		if run.ExitCode != 0 || !strings.Contains(run.StandardOutput, passedTests) ||
+		if run.ExitCode != 0 || !countsSaid(run.StandardOutput, 1, 0, 0, 1, 0) ||
 			strings.Contains(run.StandardOutput, " reuses its pass ") {
 			test.Errorf("the second fill exited %d, want 0 with its one test run and no pass reused\n%s",
 				run.ExitCode, run.Said())
