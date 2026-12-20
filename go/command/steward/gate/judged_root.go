@@ -10,12 +10,12 @@ import (
 )
 
 // A step judges the change's tree, which the library copies once a run from git's own objects into the run's scratch,
-// submodules at their gitlinks, every file read-only (steward.Context.ChangeTree). The checkout a runner lays holds
-// only what the steward's own build reads (copy_paths.go), so a step never reads the checkout as the change: it reads
-// the tree at JudgedRoot, and runs the tools that read that tree inside it (InJudgedTree). The copy holds no `.git`, so
-// anything a step asks of git it asks the change's repository (Change.Git), save the copy's tracked files, which the
-// library lists (listTracked), and a tool can't move what a later step judges, since nothing in the copy is writable.
-// With no STEWARD_CHANGE_COMMIT the tree judged is the checkout itself, as a person runs verify in their own.
+// submodules at their gitlinks, every file read-only (steward.Context.ChangeTree). The checkout a runner lays is where
+// the steward builds and its tools write, so a step never reads the checkout as the change: it reads the tree at
+// JudgedRoot, and runs the tools that read that tree inside it (InJudgedTree). The copy holds no `.git`, so anything a
+// step asks of git it asks the change's repository (Change.Git), save the copy's tracked files, which the library lists
+// (listTracked), and a tool can't move what a later step judges, since nothing in the copy is writable. With no
+// STEWARD_CHANGE_COMMIT the tree judged is the checkout itself, as a person runs verify in their own.
 
 // judgedTreeRole names the change's tree in the words a refusal of InJudgedTree says.
 const judgedTreeRole = "the change's tree"
