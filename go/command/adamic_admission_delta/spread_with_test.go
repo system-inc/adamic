@@ -52,6 +52,7 @@ func TestRuntimeNotYetSpreadWithSourceForm(test *testing.T) {
 func TestRuntimeNotYetSpreadWithSourceRows(test *testing.T) {
 	test.Parallel()
 	root := filepath.Join("..", "..", "..")
+	// Reads: go/tests/admission/runtime-notyet-stops.json
 	list, readRuntimeNotYetStopsError := readRuntimeNotYetStops(
 		filepath.Join(root, "go/tests/admission/runtime-notyet-stops.json"),
 	)
