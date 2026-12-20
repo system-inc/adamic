@@ -22,8 +22,10 @@ type buildSiteReading struct {
 // buildSites reads the build and exec sites of the files a unit's test binary compiles, and judges each against what
 // the unit's key reads (readFiles): a test that builds or runs a package its key doesn't hold passes stale after that
 // package moves, so the unit is keyed on the whole tree for it. A site the floor can't read is wide too, unless the
-// baseline holds it. The directory is the unit's package directory, and reached the packages of its closure and its
-// declared compilers' closures, which a ruled site's listed packages are checked against.
+// baseline holds it. A Go file the closure holds only because a package embeds it (packageClosure's embedded) is bytes
+// in the binary, never run there, so the floor counts it among the files the key reads and doesn't walk it. The
+// directory is the unit's package directory, and reached the packages of its closure and its declared compilers'
+// closures, which a ruled site's listed packages are checked against.
 func (keyer *Keyer) buildSites(
 	unit Unit,
 	directory string,
@@ -34,6 +36,21 @@ func (keyer *Keyer) buildSites(
 	if closureError != nil {
 		return buildSiteReading{}, closureError
 	}
+	held, heldError := keyer.closureOf(unit.Package)
+	if heldError != nil {
+		return buildSiteReading{}, heldError
+	}
+	embedded := []string{}
+	for _, name := range held.embedded {
+		relative, within, relativeError := keyer.tree.Relative(held.files[name])
+		if relativeError != nil {
+			return buildSiteReading{}, relativeError
+		}
+		if within {
+			embedded = append(embedded, relative)
+		}
+	}
+	slices.Sort(embedded)
 	gitlinks := []string{}
 	for _, file := range readFiles {
 		if _, isGitlink := keyer.tree.Gitlinks()[file]; isGitlink {
@@ -53,6 +70,7 @@ func (keyer *Keyer) buildSites(
 		Directory: directory,
 		Module:    keyer.listing.module,
 		Closure:   closureFiles,
+		Embedded:  embedded,
 		Reads:     readFiles,
 		Gitlinks:  gitlinks,
 		Compilers: keyer.compilerPackages(directory),

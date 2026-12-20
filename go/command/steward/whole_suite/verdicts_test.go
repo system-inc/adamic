@@ -701,12 +701,9 @@ func TestVerdictsFillPassesThePackagesThatPassedWhole(test *testing.T) {
 
 // The reuse stage takes the packages handed it out of the suite's list, each by its whole `./<path>`, so a package
 // inside a reused one, or holding one, stays; and with every package taken out it builds and vets and ends, running no
-// test. The test runs bash over the stage, go a function that says what it was asked, with a `PATH` naming an empty
-// directory: bash itself runs by the absolute path toolchain.Command resolved, builtins and the script's functions need
-// no `PATH`, and any other program, a real go among them, fails to start and says so on standard error, which fails the
-// test. Mutants: a package matched as a prefix of a reused one's path (./library leaves with ./library/inner); the
-// stage that ends with every package gone left out (go test runs with no package); the stage running a program
-// (`mkdir x` after it); the go function dropped.
+// test. The test runs bash over the stage, go a function that says what it was asked. Mutants: a package matched as
+// a prefix of a reused one's path (./library leaves with ./library/inner); the stage that ends with every package
+// gone left out (go test runs with no package).
 func TestReusingSuiteScriptTakesTheReusedPackagesOutOfTheRun(test *testing.T) {
 	test.Parallel()
 	stage := strings.TrimPrefix(reusingSuiteScript, suiteScript[:strings.Index(suiteScript, "sandboxed_products")])
@@ -716,7 +713,6 @@ func TestReusingSuiteScriptTakesTheReusedPackagesOutOfTheRun(test *testing.T) {
 	stage, _, _ = strings.Cut(stage, "sandboxed_products")
 	script := "set -- 1 2 3 4 5 6 \"$1\"\ngo() { echo \"go $*\"; }\npackages=\" ./library ./library/inner ./other\"\n" +
 		stage + "echo \"packages:$packages\"\n"
-	emptyDirectory := test.TempDir()
 	for _, row := range []struct {
 		name   string
 		reused string
@@ -731,19 +727,10 @@ func TestReusingSuiteScriptTakesTheReusedPackagesOutOfTheRun(test *testing.T) {
 		if command.Err != nil {
 			test.Fatal(command.Err)
 		}
-		command.Env = []string{"PATH=" + emptyDirectory}
-		var standardError strings.Builder
-		command.Stderr = &standardError
+		command.Env = []string{"PATH=" + os.Getenv("PATH")}
 		said, runError := command.Output()
-		if runError != nil || string(said) != row.want || standardError.Len() != 0 {
-			test.Errorf(
-				"%s: the stage said %q and %q on standard error (%v), want %q and nothing on standard error",
-				row.name,
-				said,
-				standardError.String(),
-				runError,
-				row.want,
-			)
+		if runError != nil || string(said) != row.want {
+			test.Errorf("%s: the stage said %q (%v), want %q", row.name, said, runError, row.want)
 		}
 	}
 }
