@@ -5604,6 +5604,20 @@
                 "github.com/system-inc/adamic/go/compiler/bridge/typescript_go/oracle",
                 "github.com/system-inc/adamic/go/command/adamic"
             ]
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native_runtime",
+            "function": "TestAFindModeRuntimeMissBuildsAndWritesNothing",
+            "callHash": "67faa28de7219eaba69b888257d8d18f23a976db91497b343a4fdb3a0b198335",
+            "why": "CachedRuntime(held, Flags(Options{}), ...) at find_mode_test.go:33 and :40 compiles held, one C source written as a literal at :32, in a temporary directory; Flags(Options{}) is, for options naming no target, a fixed list of constant flags with --target= the host triple (toolchain's table, from GOOS and GOARCH) and -pthread; the one path it can read, --sysroot=$WASI_SYSROOT, is only for the wasm32-wasi target, which Options{} doesn't name (options.go:127-138); so clang's arguments name no path of the tree beside the temporary build directory and the compiler's own installation, its program is the clang toolchain.Path resolves outside the tree, and the flag code is native_runtime's own, in its closure; options naming wasi would change the call's text, so the hash would move and this row would name nothing",
+            "listedPackages": []
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native_runtime",
+            "function": "TestAFindModeRuntimeMissBuildsAndWritesNothing",
+            "callHash": "e001ee225ad33ad1d206675a447be0b7f1354b8d8982811454c8d43487ccfc0c",
+            "why": "CachedRuntime(missing, Flags(Options{}), ...) at find_mode_test.go:45 compiles missing, one C source written as a literal at :44, in a temporary directory; Flags(Options{}) is, for options naming no target, a fixed list of constant flags with --target= the host triple (toolchain's table, from GOOS and GOARCH) and -pthread; the one path it can read, --sysroot=$WASI_SYSROOT, is only for the wasm32-wasi target, which Options{} doesn't name (options.go:127-138); so clang's arguments name no path of the tree beside the temporary build directory and the compiler's own installation, its program is the clang toolchain.Path resolves outside the tree, and the flag code is native_runtime's own, in its closure; options naming wasi would change the call's text, so the hash would move and this row would name nothing",
+            "listedPackages": []
         }
     ]
 }
