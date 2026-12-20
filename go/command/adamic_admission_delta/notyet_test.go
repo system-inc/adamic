@@ -39,6 +39,7 @@ func writeRuntimeNotYetList(test *testing.T, path string, list runtimeNotYetStop
 // The list as landed reads: each entry a ruled form, with its ruling and lifting tasks.
 func TestRuntimeNotYetListReads(test *testing.T) {
 	test.Parallel()
+	// Reads: go/tests/admission/runtime-notyet-stops.json
 	list, readRuntimeNotYetStopsError := readRuntimeNotYetStops(
 		filepath.Join("..", "..", "tests", "admission", "runtime-notyet-stops.json"),
 	)
