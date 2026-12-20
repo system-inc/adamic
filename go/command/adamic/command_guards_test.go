@@ -1,6 +1,9 @@
 package main
 
 import (
+	"errors"
+	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -494,6 +497,9 @@ func runGuardCommandIn(test *testing.T, environment []string, arguments []string
 // runGuardBinaryIn is runGuardCommandIn running binary, a copy of the test binary, in place of the test binary itself.
 func runGuardBinaryIn(test *testing.T, binary string, environment []string, arguments []string) (int, string, string) {
 	test.Helper()
+	if refusal := guardArgumentRefusal(arguments); refusal != nil {
+		test.Fatal(refusal)
+	}
 	// Reuse the CLI test driver, which exits with run's status in an isolated process.
 	command := exec.CommandContext(
 		test.Context(),
@@ -511,6 +517,166 @@ func runGuardBinaryIn(test *testing.T, binary string, environment []string, argu
 		}
 	}
 	return code, string(output), programStderr(test, string(diagnostic))
+}
+
+// guardArgumentRefusal is why a guard command can't be run with arguments, nil when it can. An argument that names a
+// path, one holding a slash or naming a file that exists, must lie under the package's testdata, or under a temporary
+// directory and outside the module's tree, so a guard command reads no file of the tree but the package's own
+// fixtures. The temporary directories are os.TempDir() and, when it is set, `GOTMPDIR`, where testing makes every
+// test.TempDir(). The value of a flag written `-name=value` is read as an argument; a path through `..` is refused
+// whole, since `..` after a link names another directory than the one it reads as. A relative path resolves against
+// the test's working directory, which is the child's own since runGuardBinaryIn sets no `command.Dir`; a wrapper that
+// sets one must resolve against it here too.
+func guardArgumentRefusal(arguments []string) error {
+	workingDirectory, workingDirectoryError := os.Getwd()
+	if workingDirectoryError != nil {
+		return workingDirectoryError
+	}
+	testdata, testdataError := resolvedThroughLinks(filepath.Join(workingDirectory, "testdata"))
+	if testdataError != nil {
+		return testdataError
+	}
+	var temporaries []string
+	for _, temporary := range []string{os.TempDir(), os.Getenv("GOTMPDIR")} {
+		if temporary == "" {
+			continue
+		}
+		resolved, resolveError := resolvedThroughLinks(temporary)
+		if resolveError != nil {
+			return resolveError
+		}
+		temporaries = append(temporaries, resolved)
+	}
+	tree, treeError := moduleRoot(workingDirectory)
+	if treeError != nil {
+		return treeError
+	}
+	for _, argument := range arguments {
+		value := argument
+		if strings.HasPrefix(argument, "-") {
+			_, flagValue, hasValue := strings.Cut(argument, "=")
+			if !hasValue {
+				continue
+			}
+			value = flagValue
+		}
+		if value == "" {
+			continue
+		}
+		_, statError := os.Lstat(value)
+		if !strings.ContainsRune(value, '/') && !strings.ContainsRune(value, filepath.Separator) && statError != nil {
+			continue
+		}
+		if slices.Contains(strings.Split(filepath.ToSlash(value), "/"), "..") {
+			return fmt.Errorf("the guard command's argument %q names a path through a `..` element", argument)
+		}
+		if !filepath.IsAbs(value) {
+			value = filepath.Join(workingDirectory, value)
+		}
+		resolved, resolveError := resolvedThroughLinks(value)
+		if resolveError != nil {
+			return fmt.Errorf("the guard command's argument %q: %w", argument, resolveError)
+		}
+		temporary := slices.ContainsFunc(temporaries, func(directory string) bool {
+			return pathWithin(resolved, directory)
+		})
+		if !pathWithin(resolved, testdata) && (!temporary || pathWithin(resolved, tree)) {
+			return fmt.Errorf(
+				"the guard command's argument %q names %s, outside the package's testdata and the temporary directories %q",
+				argument,
+				resolved,
+				temporaries,
+			)
+		}
+	}
+	return nil
+}
+
+// resolvedThroughLinks is the absolute path with the links of its longest existing ancestor resolved, so a path not
+// made yet, an output, resolves as the directory it would be made in.
+func resolvedThroughLinks(absolute string) (string, error) {
+	existing, missing := absolute, ""
+	for {
+		resolved, resolveError := filepath.EvalSymlinks(existing)
+		if resolveError == nil {
+			return filepath.Join(resolved, missing), nil
+		}
+		parent := filepath.Dir(existing)
+		if !errors.Is(resolveError, fs.ErrNotExist) || parent == existing {
+			return "", resolveError
+		}
+		missing = filepath.Join(filepath.Base(existing), missing)
+		existing = parent
+	}
+}
+
+// moduleRoot is the directory, links resolved, of the go.mod nearest above directory: the tree a guard command must
+// read no file of.
+func moduleRoot(directory string) (string, error) {
+	for current := directory; ; current = filepath.Dir(current) {
+		if _, statError := os.Stat(filepath.Join(current, "go.mod")); statError == nil {
+			return resolvedThroughLinks(current)
+		}
+		if filepath.Dir(current) == current {
+			return "", fmt.Errorf("no go.mod above %s", directory)
+		}
+	}
+}
+
+// pathWithin says whether path is directory or lies below it.
+func pathWithin(path string, directory string) bool {
+	relative, relativeError := filepath.Rel(directory, path)
+	return relativeError == nil && relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator))
+}
+
+// A guard command takes the package's testdata fixtures, test.TempDir() paths, made or not yet, and words, and refuses
+// any other path: a file of the package outside testdata, another package's file, a path through .., a flag's value
+// naming one, and a link in a temporary directory to a file of the tree. The build floor's row for runGuardCommandIn
+// says its arguments name no file of the tree but these, and this holds it for every caller. Mutants: the check
+// dropped, and every refused row passes; testdata widened to the package's directory, and its own main.go passes.
+func TestAGuardCommandTakesNoPathOutsideTestdataAndTemporaryDirectories(test *testing.T) {
+	test.Parallel()
+	temporary := test.TempDir()
+	otherPackage, absoluteError := filepath.Abs(filepath.Join("..", "adamic_gate", "main.go"))
+	if absoluteError != nil {
+		test.Fatal(absoluteError)
+	}
+	ownFile, ownError := filepath.Abs("main.go")
+	if ownError != nil {
+		test.Fatal(ownError)
+	}
+	link := filepath.Join(temporary, "link.a")
+	if linkError := os.Symlink(ownFile, link); linkError != nil {
+		test.Fatal(linkError)
+	}
+	for _, arguments := range [][]string{
+		nil,
+		{"--help"},
+		{"upgrade", "0.7.1", "extra"},
+		{"build", "missing.a", "--sanitize", "-o", "out"},
+		{"types", "testdata/build_target.a", "testdata/types/second.a"},
+		{"types", "testdata/types/abstract_field.a", "testdata/types/declare_field.a"},
+		{"build", "--target", "wasm32-wasi", "testdata/build_target.a", "-o", filepath.Join(temporary, "out.wasm")},
+		{"build", "testdata/build_target.a", "-o", filepath.Join(temporary, "not", "made", "yet")},
+		{"c", commonJsProgram(test), "--module-format", "commonjs-bundle"},
+	} {
+		if refusal := guardArgumentRefusal(arguments); refusal != nil {
+			test.Errorf("%q: refused (%v), want it taken", arguments, refusal)
+		}
+	}
+	for _, arguments := range [][]string{
+		{"types", "main.go"},
+		{"types", otherPackage},
+		{"types", "../../../README.md"},
+		{"types", "testdata/../main.go"},
+		{"build", "testdata/build_target.a", "-o", "../out"},
+		{"build", "testdata/build_target.a", "--output=" + otherPackage},
+		{"types", link},
+	} {
+		if refusal := guardArgumentRefusal(arguments); refusal == nil {
+			test.Errorf("%q: taken, want it refused for a path outside testdata and the temporary directory", arguments)
+		}
+	}
 }
 
 // The two lines Go's coverage runtime writes when a covered process can't finish writing its meta file or its counter
