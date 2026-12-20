@@ -3,6 +3,7 @@ package whole_suite
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io/fs"
 	"maps"
 	"os"
@@ -400,6 +401,14 @@ func noTools(test *testing.T) *steward.ToolRunner {
 	}
 }
 
+// countsSaid is whether said holds the step's counts of its run once each: TestsEnded's tests by how each ended, none
+// replayed, and the step's own line of the packages ok and `FAIL`.
+func countsSaid(said string, passed int, failed int, skipped int, packagesOk int, packagesFailed int) bool {
+	tests := fmt.Sprintf("Tests: %d passed, %d failed, %d skipped, 0 replayed in ", passed, failed, skipped)
+	packages := fmt.Sprintf("Tests: %d packages ok and %d FAIL, at ", packagesOk, packagesFailed)
+	return strings.Count(said, tests) == 1 && strings.Count(said, packages) == 1
+}
+
 // endedOf is how the Tests step ended in run, "" when it didn't.
 func endedOf(run gate_fixture.Verified) string {
 	return stepEndedOf(run, TestsName)
@@ -443,7 +452,7 @@ func TestWholeSuitePassesAMergeWithEachSubmoduleAtItsPin(test *testing.T) {
 		if !strings.Contains(run.Said(), "sandboxed-job: products settled for ./library\n") {
 			test.Errorf("the products weren't settled for ./library alone\n%s", run.Said())
 		}
-		if !strings.Contains(run.Said(), "Tests: 1 passed, 0 failed, 0 skipped, in 1 packages ok and 0 FAIL") {
+		if !countsSaid(run.Said(), 1, 0, 0, 1, 0) {
 			test.Errorf("the run doesn't say the one test passed\n%s", run.Said())
 		}
 		lanes := "Tests: suite: ADAMIC_GATE_UNCACHED=1 ADAMIC_TEST_WASI=1 ADAMIC_ORACLE_WASI=1 " +
@@ -494,7 +503,7 @@ func TestWholeSuiteNamesEachTestThatFailed(test *testing.T) {
 			test.Errorf("the step's failures are %v, want the one naming the two tests\n%s", run.Failures,
 				run.Said())
 		}
-		if !strings.Contains(run.Said(), "Tests: 2 passed, 3 failed, 0 skipped, in 0 packages ok and 1 FAIL") {
+		if !countsSaid(run.Said(), 2, 3, 0, 0, 1) {
 			test.Errorf("the run doesn't count two passed and three failed, a test and its subtest each one\n%s",
 				run.Said())
 		}
