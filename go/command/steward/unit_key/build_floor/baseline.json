@@ -22,11 +22,6 @@
             "callHash": "0c4db251735f987ad17d8280133bccdd939f299988e335dd6da8aa87468add87"
         },
         {
-            "package": "github.com/system-inc/adamic/go/command/adamic",
-            "function": "runGuardCommandIn",
-            "callHash": "c4816e3e48b7ea545c9a5f745d37def961c5da4b3365856b7a4c6fef886fbe6a"
-        },
-        {
             "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
             "function": "backendDivergenceCommand",
             "callHash": "e70e45343eb325c60468c021f459cac35913d5dfdae89e3cc92fbb788cdd26bb"
