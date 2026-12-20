@@ -374,6 +374,12 @@ func TestANamedToolsArgumentNamingATrackedPathOutsideTheKeyKeysWide(test *testin
 			"",
 		},
 		{"no tracked path", `exec.Command("clang", "-I", "include", "-O2", "x.c").Run() // LTool`, nil, ""},
+		{
+			"git's own name for a revision",
+			`exec.Command("git", "rev-parse", "@", "@{upstream}").Run() // LTool`,
+			nil,
+			"",
+		},
 	} {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
