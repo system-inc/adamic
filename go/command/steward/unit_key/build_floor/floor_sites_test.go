@@ -158,6 +158,67 @@ func TestAnInterpreterIsJudgedByTheCodeOrScriptItRuns(test *testing.T) {
 	}
 }
 
+// A program a local holds once from toolchain.Path of a bare name is judged as the tool by that name, by the rules
+// any named program is: go is still a go command judged by what it builds, an interpreter is still read for the script
+// it runs, and any other name is a tool. A name with a slash could be a file of the tree, so it stays unread.
+func TestAProgramToolchainPathResolvesIsJudgedAsTheToolItNames(test *testing.T) {
+	test.Parallel()
+	for _, row := range []struct {
+		name       string
+		statements []string
+		files      map[string]string
+		wide       []string
+		read       []string
+	}{
+		{
+			name: "go building a package its key doesn't hold",
+			statements: []string{
+				`goTool, _ := toolchain.Path("go")`,
+				`exec.Command(goTool, "test", "-c", "../b").Run() // LRun`,
+			},
+			files: map[string]string{"b/b.go": "package b\n"},
+			wide:  []string{"it builds b, a package's tests its key doesn't hold (b/b.go isn't read)"},
+		},
+		{
+			name: "an interpreter on a script that runs go",
+			statements: []string{
+				`shell, _ := toolchain.Path("sh")`,
+				`exec.Command(shell, "check.sh").Run() // LRun`,
+			},
+			files: map[string]string{"a/check.sh": "go test ./b\n"},
+			wide:  []string{"it runs the script a/check.sh, which runs go"},
+			read:  []string{"a/check.sh"},
+		},
+		{
+			name: "a tool",
+			statements: []string{
+				`compiler, _ := toolchain.Path("clang")`,
+				`exec.Command(compiler, "-c", "a.c").Run() // LRun`,
+			},
+		},
+		{
+			name: "a name with a slash",
+			statements: []string{
+				`compiler, _ := toolchain.Path("./bin/clang")`,
+				`exec.Command(compiler, "-c", "a.c").Run() // LRun`,
+			},
+			wide: []string{"unread: the program is a function result", "baseline doesn't hold"},
+		},
+	} {
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			source := floorSource([]string{"github.com/system-inc/adamic/go/compiler/toolchain"}, row.statements...)
+			verdict := floorJudge(test, floorFiles(source, row.files), floorUnit(nil))
+			wants := []floorWideWant{}
+			if row.wide != nil {
+				wants = append(wants, floorWideWant{marker: "LRun", call: "exec.Command", whyParts: row.wide})
+			}
+			assertFloorWide(test, verdict, source, wants...)
+			assertFloorLists(test, verdict, 0, nil, row.read)
+		})
+	}
+}
+
 // A program whose path is a computed base joined with a constant tail runs a file of the tree when a tracked file ends
 // in that tail, and the file is read for go; when none does, the path is a tool of the box's own and keys nothing.
 func TestAScriptNamedByAComputedPathIsFoundByItsTail(test *testing.T) {

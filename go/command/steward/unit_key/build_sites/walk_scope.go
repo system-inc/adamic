@@ -484,7 +484,7 @@ func (scope *walkScope) identifier(name string, place *ast.FuncLit, depth int) w
 	if local, declared := scope.locals[name]; declared {
 		return scope.localValue(local, place, depth, func(assignment walkAssignment) walkValue {
 			if assignment.result >= 0 {
-				return scope.callResult(assignment.value, assignment.result, assignment.place, depth+1)
+				return scope.boundResult(assignment.value, assignment.result, assignment.place, depth+1)
 			}
 			return scope.value(assignment.value, assignment.place, depth+1)
 		})
@@ -613,6 +613,29 @@ func (scope *walkScope) callResult(expression ast.Expr, result int, place *ast.F
 		return walkValue{Value: Value{Built: true}, parameter: -1}
 	}
 	return unreadValue("a function result")
+}
+
+// boundResult is the result-th result of a call a local is bound to once (localValue holds it to one assignment,
+// never a parameter's): callResult's reading, or the tool toolchain.Path names when the call is Path of a constant name
+// with no slash. Path returns a name holding a slash as itself, which could be a file of the tree, so only a bare name
+// is a tool.
+func (scope *walkScope) boundResult(expression ast.Expr, result int, place *ast.FuncLit, depth int) walkValue {
+	read := scope.callResult(expression, result, place, depth)
+	call, isCall := expression.(*ast.CallExpr)
+	if !isCall || result != 0 || len(call.Args) != 1 || call.Ellipsis.IsValid() {
+		return read
+	}
+	importPath, name, own, resolved := scope.callee(call.Fun)
+	if !resolved || own || importPath != ToolchainImport || name != "Path" {
+		return read
+	}
+	argument := scope.value(call.Args[0], place, depth+1)
+	if !argument.Known || argument.partial || argument.opaque != "" || argument.Text == "" ||
+		strings.Contains(argument.Text, "/") {
+		return read
+	}
+	read.tool = argument.Text
+	return read
 }
 
 // builtCall says whether a resolved call returns a built path: a buildcache sink, Product or Get, or a function whose
@@ -991,6 +1014,11 @@ func (scope *walkScope) fillSite(
 				site.Owner = value.siteValue()
 				unknown = append(unknown, roleUnknown("the owner", value))
 			case role == "Program":
+				if value.tool != "" {
+					// The tool toolchain.Path resolves, read as its name: an exec of it runs what exec.Command of
+					// the name would, so go is still go and an interpreter still an interpreter.
+					value = knownValue(value.tool)
+				}
 				site.Program = value.siteValue()
 				unknown = append(unknown, programUnknown(value))
 			case role == "Directory":
