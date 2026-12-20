@@ -305,3 +305,27 @@ func TestAClosureFileThatIsNoGoFileIsNotWalked(test *testing.T) {
 	assertFloorWide(test, verdict, source)
 	assertFloorLists(test, verdict, 0, nil, nil)
 }
+
+// A Go file the closure holds only because a package embeds it is bytes in the unit's binary, never run there: the
+// key reads it and the walker doesn't read its sites. The same file outside Embedded is walked, and its build of c's
+// tests, which the key doesn't hold, keys the unit wide.
+func TestAnEmbeddedGoFileIsReadAndNotWalked(test *testing.T) {
+	test.Parallel()
+	source := floorTestSource()
+	embedded := "package b\n\nimport \"os/exec\"\n\n" +
+		"func build() {\n\texec.Command(\"go\", \"test\", \"-c\", \"../c\").Run()\n}\n"
+	files := floorFiles(source, map[string]string{
+		"b/b.go":      "package b\n",
+		"b/b_test.go": embedded,
+		"c/c.go":      "package c\n",
+	})
+	unit := floorUnit([]string{"b/b.go", "b/b_test.go"})
+	walked := floorJudge(test, files, unit)
+	if len(walked.Wide) != 1 || walked.Wide[0].File != "b/b_test.go" {
+		test.Fatalf("with b/b_test.go walked the wide sites are %v, want its build of c's tests", walked.Wide)
+	}
+	unit.Embedded = []string{"b/b_test.go"}
+	verdict := floorJudge(test, files, unit)
+	assertFloorWide(test, verdict, source)
+	assertFloorLists(test, verdict, 0, nil, nil)
+}

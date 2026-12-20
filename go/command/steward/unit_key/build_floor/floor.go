@@ -17,8 +17,9 @@ import (
 // run time keys on its whole tree: a unit's key holds the files its test binary compiles, its declared reads and its
 // declared compilers' closures, and a test that runs `go test -c` on a package none of those hold passes stale when
 // that package's files move. The walker (build_sites) reads each package directory of the unit's closure and finds
-// every build and exec site in it, resolved as far as the source says. The floor judges each site against the unit's
-// key:
+// every build and exec site in the Go files it compiles, resolved as far as the source says; a Go file the closure
+// only embeds is bytes in the binary, never run there, and is read as a file of the key, not walked. The floor judges
+// each site against the unit's key:
 //
 //  1. A site the walker reads whole, every role it needs, whose build the key doesn't hold keys the unit wide.
 //  2. Every other site that keys nothing it can name (a build or go run it can't read, a script that runs go, an
@@ -99,7 +100,7 @@ func (floor *Floor) judge(unit Unit) (Verdict, error) {
 	for _, file := range unit.Closure {
 		judgment.read[file] = true
 		judgment.closureDirectories[path.Dir(file)] = true
-		if strings.HasSuffix(file, ".go") {
+		if strings.HasSuffix(file, ".go") && !slices.Contains(unit.Embedded, file) {
 			goFilesByDirectory[path.Dir(file)] = append(goFilesByDirectory[path.Dir(file)], file)
 		}
 	}
