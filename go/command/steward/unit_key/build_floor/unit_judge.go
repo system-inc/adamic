@@ -29,6 +29,8 @@ type unitJudge struct {
 	read map[string]bool
 	// gitlinks are the submodules its reads hold whole, at their commits.
 	gitlinks []string
+	// packages are the import paths its closure and its declared compilers' closures hold.
+	packages map[string]bool
 	// covered memoizes coveredPackage, by directory and test.
 	covered map[string]string
 	// scripts are the checkout's files the verdict read for a run of go, each named in the verdict's Read.
@@ -75,6 +77,29 @@ func (judgment *unitJudge) judge(site build_sites.Site) string {
 		return judgment.exec(site)
 	}
 	return "a site of a kind the floor doesn't know: " + site.Kind
+}
+
+// refusedRuling is why a ruled row can't shadow its site in this unit, or "" when it can. A row's why says the unit's
+// key holds every package its site's listing reads, and that stays true only while each is in the unit's closure or a
+// declared compiler's: a package that leaves both leaves the key, and a pass reused after its files move is stale. So
+// a row naming such a package, or naming none at all, stops shadowing, and the unit keys wide.
+func (judgment *unitJudge) refusedRuling(row ruledSite) string {
+	if row.ListedPackages == nil {
+		return "the row doesn't name the packages its listing reads (listedPackages)"
+	}
+	unheld := []string{}
+	for _, listed := range *row.ListedPackages {
+		if !judgment.packages[listed] {
+			unheld = append(unheld, listed)
+		}
+	}
+	if len(unheld) == 0 {
+		return ""
+	}
+	return fmt.Sprintf(
+		"its listing reads %s, which neither the unit's closure nor a declared compiler's holds",
+		strings.Join(unheld, ", "),
+	)
 }
 
 // programFlags judges a build's flags that change what runs or where it builds (-toolexec, -C, -exec) like the program

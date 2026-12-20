@@ -27,9 +27,9 @@ func TestABaselineFileThatDoesntParseHoldsNothing(test *testing.T) {
 		if parseError == nil {
 			test.Errorf("%q parsed, want an error", content)
 		}
-		if baseline.Count() != 0 || baseline.Shadows("p", site) || baseline.Ruling("p", site) != "" {
-			test.Errorf("%q: the baseline holds %d sites, shadows %v, rules %q, want none", content, baseline.Count(),
-				baseline.Shadows("p", site), baseline.Ruling("p", site))
+		if _, ruled := baseline.ruling("p", site); baseline.Count() != 0 || baseline.Shadows("p", site) || ruled {
+			test.Errorf("%q: the baseline holds %d sites, shadows %v, rules %v, want none", content, baseline.Count(),
+				baseline.Shadows("p", site), ruled)
 		}
 	}
 }
@@ -46,15 +46,15 @@ func TestABaselinesCountIsTheSitesItShadows(test *testing.T) {
 		test.Errorf("the baseline's count is %d, want 2", baseline.Count())
 	}
 	site := build_sites.Site{Function: ruled.Function, CallHash: ruled.CallHash}
-	if baseline.Shadows("p", site) || baseline.Ruling("p", site) != "x" {
+	if row, _ := baseline.ruling("p", site); baseline.Shadows("p", site) || row.Why != "x" {
 		test.Errorf("the ruled site is shadowed %v and ruled %q, want not shadowed and ruled \"x\"",
-			baseline.Shadows("p", site), baseline.Ruling("p", site))
+			baseline.Shadows("p", site), row.Why)
 	}
 }
 
 // The baseline in the tree parses, its count is the number of site rows its file holds (a site named twice is counted
 // once, so the count falls short of the rows), and every site and ruled row it holds names a package and a whole call
-// hash, a ruled row also its why.
+// hash, a ruled row also its why and the packages its listing reads, each by a whole import path.
 func TestTheDefaultBaselineHoldsEverySiteOfItsFileWhole(test *testing.T) {
 	test.Parallel()
 	var file struct {
@@ -85,9 +85,19 @@ func TestTheDefaultBaselineHoldsEverySiteOfItsFileWhole(test *testing.T) {
 		test.Errorf("the baseline rules %d sites, its file holds %d rows: one is named twice, or short a field or "+
 			"its why", len(baseline.ruled), len(file.Ruled))
 	}
-	for held, why := range baseline.ruled {
-		if held.Package == "" || held.Function == "" || len(held.CallHash) != 64 || strings.TrimSpace(why) == "" {
-			test.Errorf("a ruled baseline site short a field: %+v, why %q", held, why)
+	for held, row := range baseline.ruled {
+		if held.Package == "" || held.Function == "" || len(held.CallHash) != 64 || strings.TrimSpace(row.Why) == "" {
+			test.Errorf("a ruled baseline site short a field: %+v, why %q", held, row.Why)
+		}
+		if row.ListedPackages == nil {
+			test.Errorf("the ruled baseline site %+v doesn't name the packages its listing reads", held)
+			continue
+		}
+		for _, listed := range *row.ListedPackages {
+			if !strings.HasPrefix(listed, "github.com/system-inc/adamic/") || strings.ContainsAny(listed, " [") ||
+				strings.HasSuffix(listed, ".test") {
+				test.Errorf("the ruled baseline site %+v names %q, not a whole import path of the tree", held, listed)
+			}
 		}
 	}
 }

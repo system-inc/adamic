@@ -1,6 +1,18 @@
 {
     "version": 1,
     "edges": {
+        "go/command/adamic_test262": {
+            "dependencies": ["go/tests/oracle"],
+            "why": "regexp_products_test.go:39's TestProduct_RegExpRunnerNative finds the sanitized native runtime go/tests/oracle's TestProduct_NativeRuntimesSanitized0 builds (runtime_products.Find), and its wasi twin the one TestProduct_NativeRuntimesWasi0 builds, which no import of adamic_test262's names, so a change that moves those products must move adamic_test262's key (#ptpmraz)"
+        },
+        "go/compiler/bridge/typescript_go": {
+            "dependencies": ["go/compiler/bridge/typescript_go/archive", "go/compiler/bridge/typescript_go/oracle"],
+            "why": "products_test.go's bridgeDependencies lists the modules of go list -deps -test over typescript_go, its archive and oracle commands and go/command/adamic (build_cache.ListedModules), and the bridge's products build archive and oracle, which no import of typescript_go's names, so a change to either must move typescript_go's key (#74gr20a)"
+        },
+        "go/compiler/lower": {
+            "dependencies": ["go/tests/oracle"],
+            "why": "program_region_census_test.go:415's programRegionSource reads the pinned tsc corpus go/tests/oracle's TestProduct_ProgramTscSource builds (build_cache.BuiltElsewhere), which no import of lower's names, so a change that moves that product must move lower's key (#ptpmraz)"
+        },
         "go/internal/split": {
             "dependencies": ["go/tests/oracle"],
             "why": "go/internal/split's oracle_fixtures_test.go reads the fixture registry go/tests/oracle's TestProduct_OracleCompilingFixtures writes, keyed by oracle's whole test closure (build_cache.GoTestInputs), which no import of split's names, so an oracle test edit that moves the registry must rerun split (#vah7g5n)"
@@ -12,6 +24,10 @@
         "go/progress/lane": {
             "dependencies": ["go/progress/adapted_tree"],
             "why": "lane's shard tests run against the adapted TypeScript tree, go/progress/adapted_tree's product (adapted_tree.Product), so a change that moves that product must move lane's key; lane is a declared launcher that never runs the compiler, so this is its whole entry (#qwfw9pv)"
+        },
+        "go/tests/typescript/fixtures": {
+            "dependencies": ["go/tests/oracle"],
+            "why": "products_test.go:227's TestProduct_FixtureRuntimesSanitized0 and its siblings find the native runtimes go/tests/oracle's TestProduct_NativeRuntimes tests build (runtime_products.Find), which no import of fixtures' names, so a change that moves those products must move fixtures' key (#ptpmraz)"
         }
     },
     "launchers": {
