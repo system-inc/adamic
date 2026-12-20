@@ -103,10 +103,6 @@ package:go/progress/adapted_tree  .gitattributes
 # notyet_test.go), and the corpus manifest.py writes is what its --manifest reads, so the delta's package has both.
 package:go/command/adamic_admission_delta  go/tests/admission/*.json
 package:go/command/adamic_admission_delta  go/tests/admission/manifest.py
-# Loom's integrate facts (loom source/IntegrateFacts.ts), read at the base an integration judges against: the copyPaths
-# a runner copies for steward's build, which go/command/steward's tests hold to what `steward copy-paths` generates
-# (#rn5cz2q). It sits in no package, so this line gives it to those tests.
-package:go/command/steward  .loom/workflows/Integrate.jsonc
 # The release workflow and its scripts (#ysw65t2), in no package: go/command/steward's tests read them, holding the
 # workflow to Release's rules (actions pinned by sha, no permissions at the top, inputs through env alone). Landed
 # ahead of the workflow, since this file is read at a change's base.
@@ -208,7 +204,6 @@ reads go/command/adamic_test262 go/compiler/lower/*.go
 reads go/command/adamic_test262 go/compiler/native_runtime/c/*.c
 reads go/command/steward .github/workflows/release-retry.yml
 reads go/command/steward .github/workflows/release.yml
-reads go/command/steward .loom/workflows/Integrate.jsonc
 reads go/command/steward go.mod
 reads go/command/steward go.work
 reads go/command/steward go/release/build.sh

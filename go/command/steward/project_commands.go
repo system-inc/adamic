@@ -139,11 +139,6 @@ func projectCommands(tools projectCommandTools) []steward.ProjectCommand {
 			Run:         refusing(darwinAPathsCommand, []steward.Flag{baseFlag, shaFlag}, nil, runDarwinAPaths),
 		},
 		{
-			Name:        copyPathsCommand,
-			Description: "every path an integrate job's runner copies",
-			Run:         refusing(copyPathsCommand, nil, nil, runCopyPaths),
-		},
-		{
 			Name:        submitCommand,
 			Description: "land the branch as one commit on main's tip through Loom's Queue",
 			Flags:       submitFlags,
