@@ -22,8 +22,6 @@
 //		the darwinPaths a darwin leg's record names
 //	go tool steward darwin-a-paths [--base <sha>] [--sha <sha>]
 //		the .a files a darwin record's aCheck covers
-//	go tool steward copy-paths
-//		every path an integrate job's runner copies
 //
 // and a mind's own commands with Loom: submit, which lands its branch as one commit on main's tip (submit.go);
 // follow, which reads where a change stands and its newest run (follow.go); and prove, which asks Loom for a proof
