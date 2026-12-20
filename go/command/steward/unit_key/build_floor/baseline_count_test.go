@@ -11,7 +11,7 @@ import (
 // them here in the same commit, so the residue of sites the floor can't read never grows or shrinks without a reviewer
 // reading the number move: a new site is wide at once, and adding it to the baseline is the choice this pins.
 const (
-	baselineSiteCount  = 1112
+	baselineSiteCount  = 1115
 	baselineRuledCount = 20
 )
 
