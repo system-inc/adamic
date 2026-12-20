@@ -137,14 +137,24 @@ func TestAUnitWhoseTestRunsGoKeysItsModulesWholeAndAModuleBumpMovesIt(test *test
 	}
 }
 
-// A unit whose tests run no go keeps its entries beside the unit that does: the same bump leaves the key of a unit that
-// runs only git alone, whether its arguments are constants or not, since a program the floor names can't run go
-// through its arguments. Mutants: every unit keyed whole; every program with unread arguments taken for go.
+// A unit whose tests run no go keeps its entries beside the unit that does: its modules are never keyed whole for a
+// program the floor names, whether its arguments are constants or not, since such a program can't run go through its
+// arguments, and the same bump leaves the key of a unit that runs git with constant arguments alone. git with an
+// argument the floor can't read is the baseline's residue, so its unit keys on the whole tree until the baseline holds
+// it, and says so. Mutants: every unit keyed whole; every program with unread arguments taken for go.
 func TestAUnitWhoseTestRunsOnlyAnotherProgramKeepsItsEntries(test *testing.T) {
 	test.Parallel()
-	for _, row := range []struct{ name, source string }{
-		{"git with constant arguments", "\texec.Command(\"git\", \"status\").Run()\n"},
-		{"git with arguments the floor can't read", "\texec.Command(\"git\", os.Getenv(\"ARGUMENTS\")).Run()\n"},
+	for _, row := range []struct {
+		name   string
+		source string
+		wide   string
+	}{
+		{"git with constant arguments", "\texec.Command(\"git\", \"status\").Run()\n", ""},
+		{
+			"git with arguments the floor can't read",
+			"\texec.Command(\"git\", os.Getenv(\"ARGUMENTS\")).Run()\n",
+			"git's argument unread (a function result) can't be read",
+		},
 	} {
 		test.Run(row.name, func(subtest *testing.T) {
 			subtest.Parallel()
@@ -152,6 +162,12 @@ func TestAUnitWhoseTestRunsOnlyAnotherProgramKeepsItsEntries(test *testing.T) {
 			before := modulesTestRunsGoKey(subtest, setup)
 			if before.ModulesWhole != "" {
 				subtest.Errorf("e runs git alone and its modules are keyed whole for %q", before.ModulesWhole)
+			}
+			if row.wide != "" {
+				if len(before.Wide) != 1 || !strings.Contains(before.Wide[0], row.wide) {
+					subtest.Errorf("e's reasons for the whole tree are %q, want one saying %q", before.Wide, row.wide)
+				}
+				return
 			}
 			bumped := modulesTestBase
 			bumped.unused = "v1.1.0"
