@@ -5618,6 +5618,34 @@
             "callHash": "e001ee225ad33ad1d206675a447be0b7f1354b8d8982811454c8d43487ccfc0c",
             "why": "CachedRuntime(missing, Flags(Options{}), ...) at find_mode_test.go:45 compiles missing, one C source written as a literal at :44, in a temporary directory; Flags(Options{}) is, for options naming no target, a fixed list of constant flags with --target= the host triple (toolchain's table, from GOOS and GOARCH) and -pthread; the one path it can read, --sysroot=$WASI_SYSROOT, is only for the wasm32-wasi target, which Options{} doesn't name (options.go:127-138); so clang's arguments name no path of the tree beside the temporary build directory and the compiler's own installation, its program is the clang toolchain.Path resolves outside the tree, and the flag code is native_runtime's own, in its closure; options naming wasi would change the call's text, so the hash would move and this row would name nothing. If the literal at :44 were changed to read a tree file, that edit is to the unit's own test file, which its key holds, so the key moves; a later change to the file it would read is a test reading a file it doesn't declare, which the reads lines and the census hold for every test, not something this row adds.",
             "listedPackages": []
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "TestAFindModeUnitMissCompilesNothingAndWritesNothing",
+            "callHash": "0869255415c3c83523d9d17eb615b1ed75617330f127b42926debf9b95b4e5f5",
+            "why": "testUnitKeying at find_mode_test.go:33 passes unitFirst, the constant \"#include \\\"units.h\\\"\\n\" (units.go:369); common, units.h written as the literal \"#define VALUE 1\\n\" (find_mode_test.go:32); unitKeyFlags, the constant []string{\"-O2\"} (unitkey_test.go:27); compiler, unitKeyCompiler's toolchain.Path(\"clang\") (unitkey_test.go:30-37), the clang the tools hold outside the tree; and unitKeyEnvironment(), toolchain.Environment() less the names the key reads or refuses (unitkey_test.go:41-53), which names no path of the tree; its clang runs in temporary directories on those literals, so nothing it compiles or reads is a file of the tree",
+            "listedPackages": ["github.com/system-inc/adamic/go/compiler/native_runtime"]
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "TestAFindModeUnitMissCompilesNothingAndWritesNothing",
+            "callHash": "07efd5d4a086f768255e9f627940bc7ae11d3de1b6103a8bd10ab3989e968898",
+            "why": "compileUnitKey at find_mode_test.go:35 and :40, one call text, passes unitKeyProbe(\"1\"), probe.c made of unitFirst and the literal \"int adamic_probe(void) { return 1; }\" (unitkey_test.go:112-114); common, units.h written as the literal \"#define VALUE 1\\n\" (find_mode_test.go:32); unitKeyFlags, the constant []string{\"-O2\"} (unitkey_test.go:27); compiler, unitKeyCompiler's toolchain.Path(\"clang\") (unitkey_test.go:30-37), the clang the tools hold outside the tree; the keying :33 made of those; and directory, a test.TempDir() (:34), under which the unit compiles and its cache sits; nothing it compiles or reads is a file of the tree",
+            "listedPackages": ["github.com/system-inc/adamic/go/compiler/native_runtime"]
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "TestAFindModeUnitMissCompilesNothingAndWritesNothing",
+            "callHash": "6186a9fd930b274ee193737c4aadb40227ca44d2b01ef2c3d65a6adabe98a568",
+            "why": "compileUnit at find_mode_test.go:44 passes unitKeyProbe(\"2\"), probe.c made of unitFirst and the literal \"int adamic_probe(void) { return 2; }\" (unitkey_test.go:112-114); common, units.h written as the literal \"#define VALUE 1\\n\" (find_mode_test.go:32); unitKeyFlags, the constant []string{\"-O2\"} (unitkey_test.go:27); compiler, unitKeyCompiler's toolchain.Path(\"clang\") (unitkey_test.go:30-37), the clang the tools hold outside the tree; the keying :33 made; cache, directory/cache, and directory, a test.TempDir() (:34); no jobserver, unsanitized, notes to io.Discard; nothing it compiles or reads is a file of the tree",
+            "listedPackages": ["github.com/system-inc/adamic/go/compiler/native_runtime"]
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "TestAFindModeObjectMissCompilesNothingAndWritesNothing",
+            "callHash": "1e5f72e0befe4dad788d94c327973b1ed612b01c84688354165a10dc7c986d16",
+            "why": "linkOne at find_mode_test.go:126 passes missed, a directory under a test.TempDir() (:122); the tool name \"clang\", which toolchain resolves outside the tree; objectKeySource, a constant (object_key_test.go:23), with a literal line after it; missed+\".program\"; native_runtime.Options{} and native_runtime.Flags(native_runtime.Options{}), constant flags with --target= the host triple and -pthread; library, the archive RuntimeLibraryForSource(\"\", objectKeySource, Options{}) built at :81 from the embedded runtime C, go/compiler/native_runtime/c/*.c and *.h (//go:embed at native_runtime.go:16-17), which native's key holds through native_runtime, its declared compiler and an import; a jobserver; and a compile through newObjectKeying and the object cache under the test's own root (:89); nothing else it compiles or reads is a file of the tree",
+            "listedPackages": ["github.com/system-inc/adamic/go/compiler/native_runtime"]
         }
     ]
 }
