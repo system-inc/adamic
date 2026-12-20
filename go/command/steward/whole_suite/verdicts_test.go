@@ -651,8 +651,9 @@ func TestVerdictsFirstParentLineHoldsMainsCommitsAlone(test *testing.T) {
 
 // A fill's passes are the keyed packages that passed whole: the package's own pass with go test's ok line, no test of
 // it failed and no skip of it the census failed, each naming the fill's commit; and each written to the layer reads
-// back as the pass under its key. Mutants: a package with a failed test given a pass (its subtest's fail left
-// unread); a package the census failed given one.
+// back as the pass under its key, the layer made by the write, since a Linux runner makes no layer but go's. Mutants:
+// a package with a failed test given a pass (its subtest's fail left unread); a package the census failed given one;
+// the layer left unmade (the write finds no directory).
 func TestVerdictsFillPassesThePackagesThatPassedWhole(test *testing.T) {
 	test.Parallel()
 	stream := strings.Join([]string{
@@ -682,7 +683,7 @@ func TestVerdictsFillPassesThePackagesThatPassedWhole(test *testing.T) {
 			"s/failed":  {key: strings.Repeat("2", 64), directory: "./s/failed"},
 			"s/skipped": {key: strings.Repeat("3", 64), directory: "./s/skipped"},
 		},
-		layer:  test.TempDir(),
+		layer:  filepath.Join(test.TempDir(), "caches", "verdicts"),
 		commit: commit,
 	}
 	passes := passesOf(plan, events)

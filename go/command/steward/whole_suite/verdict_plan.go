@@ -568,11 +568,15 @@ func passesOf(plan verdictPlan, events *suiteEvents) []verdictPass {
 }
 
 // writePass writes pass into layer as `<key>.pass`, written whole beside it under a name starting with a dot and
-// renamed into place, so a reader of the layer never meets half a pass.
+// renamed into place, so a reader of the layer never meets half a pass. It makes layer first where it isn't there,
+// the job's own at 0700, since a Linux runner makes only go's layer and leaves every other cache to make its own.
 func writePass(layer string, pass verdictPass) error {
 	encoded, encodeError := json.Marshal(pass)
 	if encodeError != nil {
 		return encodeError
+	}
+	if makeError := os.MkdirAll(layer, 0o700); makeError != nil {
+		return makeError
 	}
 	file, createError := os.CreateTemp(layer, "."+pass.Key+passSuffix+"-")
 	if createError != nil {
