@@ -5,13 +5,17 @@ import (
 	"maps"
 	"path/filepath"
 	"slices"
+	"strings"
 )
 
 // A packageClosure is a package's closure as the key holds it: the hash over each file's name and value, and the files,
-// each name to its absolute path.
+// each name to its absolute path. Embedded are the names of its Go files that no package of the closure compiles and
+// one embeds: the key holds them, as bytes the binary carries, and the build floor doesn't walk them, since they never
+// run there.
 type packageClosure struct {
 	key      string
 	files    map[string]string
+	embedded []string
 	packages []*listedPackage
 }
 
@@ -32,6 +36,8 @@ func (keyer *Keyer) closureOf(importPath string) (*packageClosure, error) {
 		return nil, listError
 	}
 	files := map[string]string{}
+	compiled := map[string]bool{}
+	embeddedGo := map[string]bool{}
 	for _, listed := range packages {
 		if !listed.contributes() {
 			continue
@@ -39,7 +45,22 @@ func (keyer *Keyer) closureOf(importPath string) (*packageClosure, error) {
 		for name, file := range listed.files() {
 			files[name] = file
 		}
+		for _, name := range listed.compiledFiles() {
+			compiled[name] = true
+		}
+		for _, file := range listed.EmbedFiles {
+			if strings.HasSuffix(file, ".go") {
+				embeddedGo[owner(listed.ImportPath)+"/"+filepath.ToSlash(file)] = true
+			}
+		}
 	}
+	embedded := []string{}
+	for name := range embeddedGo {
+		if !compiled[name] {
+			embedded = append(embedded, name)
+		}
+	}
+	slices.Sort(embedded)
 	if len(files) == 0 {
 		return nil, fmt.Errorf("go list found no files for %s", importPath)
 	}
@@ -60,7 +81,7 @@ func (keyer *Keyer) closureOf(importPath string) (*packageClosure, error) {
 	if hashError != nil {
 		return nil, hashError
 	}
-	made := &packageClosure{key: key, files: files, packages: packages}
+	made := &packageClosure{key: key, files: files, embedded: embedded, packages: packages}
 	keyer.mutex.Lock()
 	keyer.closures[importPath] = made
 	keyer.mutex.Unlock()
