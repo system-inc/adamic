@@ -5695,6 +5695,13 @@
             "callHash": "ffbf5ac18fc2ee9ea8e146eb8a12539f3af94ef4a8f80799b5be3473cb0d040b",
             "why": "closure.RunCommand in goInImage.run runs git alone: it is the branch for every name but go, which goes on to the image's go through bash, and git is the one other program unit_key asks its Runner for; that git is OpenTree's three literal read-only commands in unit_key's tree.go, status --porcelain=v1 -z --untracked-files=no, ls-files -s -z and rev-parse --verify HEAD^{tree}, run in the tree it keys, so it reads that tree's index and HEAD, which the key already holds, and no argument names a tree path; go/command/steward's tests never reach it, since they only list the Tests step and hand verify steps of their own, and whole_suite's reach it only on a fixture tree in a temporary directory. closure.RunCommand runs whatever name it is given, so this holds only while unit_key's names other than go stay git: if unit_key ever asks its Runner for another program, this call's text does not move and the row would shadow a program nobody read. TestAUnitKeyAsksItsRunnerForGoAndGitAlone, in unit_key's runner_names_test.go, holds it: it fails when a full Open and Key of its fixture asks the Runner for any name but go and git.",
             "listedPackages": []
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/steward/whole_suite",
+            "function": "TestReusingSuiteScriptTakesTheReusedPackagesOutOfTheRun",
+            "callHash": "1d313d95e79b3eeba94b2317bf1ae7b210fdebe765233b7d191034eadf8afbad",
+            "why": "toolchain.Command(\"bash\", \"-c\", script, \"stage\", row.reused) in TestReusingSuiteScriptTakesTheReusedPackagesOutOfTheRun runs the box's bash, by the absolute path toolchain.Command resolves outside the tree, over a script made of this package's own constants: the reuse stage cut from reusingSuiteScript and suiteScript, both in whole_suite.go in the unit's closure, between a literal set of the arguments, go shadowed by a shell function that echoes, a literal packages list and an echo; row.reused is one of the test's literal package lists. The test runs it with a PATH naming an empty test.TempDir() and fails on anything said on standard error, so it can run only bash's builtins and the script's own functions: any external program, a real go among them, fails to start and fails the test, so nothing outside the shell runs. Its directory is unset, so bash runs in the package directory and reads no file there. The script's text holds go build, so the floor's script reader would key the site as running go; that is why a ruling clears it and reading it would not.",
+            "listedPackages": []
         }
     ]
 }
