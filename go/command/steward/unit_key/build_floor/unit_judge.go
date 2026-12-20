@@ -430,7 +430,8 @@ func (judgment *unitJudge) goTarget(bases []string, text string, test bool) stri
 }
 
 // program is why running program with arguments keys the unit wide, or "": a built product or the test binary itself is
-// the build's own, a script from the tree is read for go, and any other named program is a tool.
+// the build's own, a script from the tree is read for go, and any other named program is a tool, whose readable
+// arguments are judged for the tracked paths they name (toolArguments).
 func (judgment *unitJudge) program(
 	program build_sites.Value,
 	arguments []build_sites.Value,
@@ -450,7 +451,7 @@ func (judgment *unitJudge) program(
 		return judgment.script(program, working)
 	}
 	if !interpreters[name] && !interpreters[path.Base(name)] {
-		return ""
+		return judgment.toolArguments(name, arguments, working)
 	}
 	for position, argument := range arguments {
 		if argument.Known && codeFlags[argument.Text] {
@@ -469,6 +470,116 @@ func (judgment *unitJudge) program(
 			return fmt.Sprintf("it runs %s on %s", name, valueText(argument))
 		}
 		return judgment.script(argument, working)
+	}
+	return ""
+}
+
+// toolPathPrefixes are the flag prefixes a path follows inside one argument of a tool, longest first.
+var toolPathPrefixes = []string{"-isystem", "-iquote", "-include", "-I", "-L", "-o"}
+
+// toolArguments is why a named tool's arguments key the unit wide, or "": an argument the source states whole that
+// names a tracked file or directory, by itself, after `=` or after a path flag such as -I, must name only files the key
+// reads. It resolves against the exec's directory, or the unit's own when the source names none, which is where its
+// test runs; an argument under a directory the floor can't read, or one it can't read itself, is left as before.
+func (judgment *unitJudge) toolArguments(
+	name string,
+	arguments []build_sites.Value,
+	working build_sites.Value,
+) string {
+	bases := []string{judgment.directory}
+	if !working.Known || working.Text != "" {
+		known, unreadDirectory := judgment.execDirectory(working)
+		if unreadDirectory != "" {
+			return ""
+		}
+		bases = known
+	}
+	for _, argument := range arguments {
+		if !argument.Known {
+			continue
+		}
+		candidates := []string{argument.Text}
+		if strings.HasPrefix(argument.Text, "-") {
+			candidates = nil
+			if _, value, found := strings.Cut(argument.Text, "="); found {
+				candidates = append(candidates, value)
+			}
+			for _, prefix := range toolPathPrefixes {
+				if rest, found := strings.CutPrefix(argument.Text, prefix); found && rest != "" {
+					candidates = append(candidates, rest)
+					break
+				}
+			}
+		}
+		for _, candidate := range candidates {
+			for _, base := range bases {
+				named, inCheckout := judgment.checkoutPath(base, candidate)
+				if !inCheckout {
+					continue
+				}
+				if unread := judgment.unreadTracked(named); unread != "" {
+					return fmt.Sprintf(
+						"%s's argument %q names %s, a tracked path its key doesn't hold (%s isn't read)",
+						name,
+						argument.Text,
+						named,
+						unread,
+					)
+				}
+			}
+		}
+	}
+	return ""
+}
+
+// checkoutPath is candidate as a path from the checkout's root, resolved against base when relative, and whether it
+// lies in the checkout.
+func (judgment *unitJudge) checkoutPath(base string, candidate string) (string, bool) {
+	if candidate == "" {
+		return "", false
+	}
+	resolved := path.Clean(path.Join(base, candidate))
+	if path.IsAbs(candidate) {
+		root := filepath.ToSlash(filepath.Clean(judgment.floor.checkout.Root))
+		inside, found := strings.CutPrefix(path.Clean(candidate), root+"/")
+		if !found {
+			return "", false
+		}
+		resolved = inside
+	}
+	if resolved == ".." || strings.HasPrefix(resolved, "../") {
+		return "", false
+	}
+	return resolved, true
+}
+
+// unreadTracked is a tracked file at or below named that the key doesn't read, or "" when it reads every one, or named
+// is no tracked path. A submodule the key reads whole holds what lies beneath it.
+func (judgment *unitJudge) unreadTracked(named string) string {
+	for _, gitlink := range judgment.gitlinks {
+		if named == gitlink || strings.HasPrefix(named, gitlink+"/") {
+			return ""
+		}
+	}
+	tracked := judgment.floor.checkout.Tracked
+	if _, found := slices.BinarySearch(tracked, named); found {
+		if !judgment.reads(named) {
+			return named
+		}
+		return ""
+	}
+	prefix := named + "/"
+	if named == "." {
+		prefix = ""
+	}
+	start, _ := slices.BinarySearch(tracked, prefix)
+	for _, file := range tracked[start:] {
+		if !strings.HasPrefix(file, prefix) {
+			break
+		}
+		if !judgment.reads(file) {
+			return file
+		}
 	}
 	return ""
 }
