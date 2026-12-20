@@ -47,7 +47,7 @@ Who holds what. The compiler is one Square, @system_adamic_compiler, and its Cir
 
 ## The gate
 
-Loom is the gate, and Adamic's own steward is how a mind works with it: `go run ./go/command/steward verify` runs the gate's steps, `go run ./go/command/steward submit` lands a change through Loom's Queue, which runs its units, `go run ./go/command/steward follow <change>` reads where it stands, and `go run ./go/command/steward prove` asks a proof of a script at a commit. Submit, follow and prove read the mind's own Loom client token from `LOOM_CLIENT_TOKEN`, the Queue's address from `LOOM_QUEUE_URL`, Jobs' from `LOOM_JOBS_URL` and the mind from `LOOM_MIND`. No Go builds or tests run on Kirk's Mac.
+Loom is the gate, and Adamic's own steward is how a mind works with it: `go tool steward verify` runs the gate's steps, `go tool steward submit` lands a change through Loom's Queue, which runs its units, `go tool steward follow <change>` reads where it stands, and `go tool steward prove` asks a proof of a script at a commit. Submit, follow and prove read the mind's own Loom client token from `LOOM_CLIENT_TOKEN`, the Queue's address from `LOOM_QUEUE_URL`, Jobs' from `LOOM_JOBS_URL` and the mind from `LOOM_MIND`. No Go builds or tests run on Kirk's Mac.
 
 By hand, on a Linux box, the whole suite runs products first. A plain `go test ./...` fails: every consumer refuses with "product not built ahead". So:
 

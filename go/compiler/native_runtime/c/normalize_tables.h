@@ -2,7 +2,7 @@
 // go/compiler/native. Don't edit it; run go generate there. Only normalize.c includes it.
 //
 // UnicodeData.txt SHA-256 2e1efc1dcb59c575eedf5ccae60f95229f706ee6d031835247d843c11d96470c
-// DerivedNormalizationProps.txt SHA-256 18f6857f9542dd942bc5b62e1547d156912e3fe9e9342d6bd2b544d5ece13c42
+// DerivedNormalizationProps.txt SHA-256 71fd6a206a2c0cdd41feb6b7f656aa31091db45e9cedc926985d718397f9e488
 
 #define NORMALIZE_UNICODE_VERSION "17.0.0"
 

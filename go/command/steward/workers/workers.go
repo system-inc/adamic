@@ -1,6 +1,6 @@
 // Package workers is verify's Workers step, run.py's workers phase: Platforms' Cloudflare Workers judged by their own
 // scripts on Node, with an adamic built from the candidate, and the workerd-only measurement harnesses under
-// go/performance/workers checked for syntax, whenever the change touches a path the base's executor rules give to
+// go/performance/workers checked for syntax, whenever the change touches a path the change's executor rules give to
 // either.
 package workers
 
@@ -30,12 +30,12 @@ const WorkersDescription = "the Cloudflare Workers' scripts pass on Node with an
 	"(go/tests/workers/compute/verify.mjs, go/tests/workers/replay-all.mjs, " +
 	"go/tests/workers/compute/verify-handler.mjs, and verify-url.mjs when the transport changes), and each changed " +
 	"go/performance/workers script parses (node --check); runs only when " +
-	steward.VariableBase + " is set and the change touches a path the base's " + reads_lines.ExecutorsPath +
+	steward.VariableBaseCommit + " is set and the change touches a path its own " + reads_lines.ExecutorsPath +
 	" gives to workers or bench-workers"
 
 // WorkersInputs are what Workers reads, for a listing to key it on: the whole tree, as run.py's workers phase was
 // keyed, since the scripts read what they will at run time and adamic is built from ./go/command/adamic's closure.
-// Which changes run it is the base's executor rules' to say, and never part of its verdict.
+// Which changes run it is the change's executor rules' to say, and never part of its verdict.
 var WorkersInputs = gate.Inputs{
 	Packages: []string{},
 	Paths:    []string{"."},
@@ -72,21 +72,22 @@ var nodePlace = regexp.MustCompile(`^(.+):(\d+)$`)
 var nodeError = regexp.MustCompile(`^[A-Za-z]*Error: .+$`)
 
 // Workers is verify's Workers step, run.py's workers phase. Each path the change touches, at its base path and its
-// candidate path, goes to the first executor rule of the base's executors.txt whose glob fits it, as run.py's cover
-// sends it; the rules are policy, read at the base, so a change can't rule its own paths away. For a workers path it
+// candidate path, goes to the first executor rule of the change's executors.txt whose glob fits it, as run.py's cover
+// sends it; the rules are policy, read as the change records them, and a change to them is held by the review of
+// its guarded paths on Loom's integrate road. For a workers path it
 // builds adamic into a scratch directory (`go build -o <scratch>/adamic ./go/command/adamic`, with the gate's
 // variables) and runs, from the root, `node go/tests/workers/compute/verify.mjs`, `node
 // go/tests/workers/replay-all.mjs` and `node go/tests/workers/compute/verify-handler.mjs <adamic>`, and `node
 // go/tests/workers/compute/verify-url.mjs` when the change touches the transport (go/tests/workers/replay.mjs or
-// verify-url.mjs itself); a change to executors.txt runs the suite too when the base's rules name workers. For each
+// verify-url.mjs itself); a change to executors.txt runs the suite too when the change's rules name workers. For each
 // bench-workers path the candidate holds it runs `node --check <path>`. Everything runs in that order and stops at the
 // first red, as run.py's did.
 //
 // A script that exits other than 0 is the change's red, a Finding on the script with node's last words; a bench
 // script that doesn't parse is red at the line node names. A change that gives the step no work ends Skipped. A Node
 // this box can't run, or a script a signal stopped, is NotNow, since a box with Node 24 (tools.txt's node) can judge
-// it, and never a red. A base executors.txt that doesn't parse, a change that can't be read, or an adamic whose build
-// fails naming no place in the tree, is a refusal.
+// it, and never a red. An executors.txt that doesn't parse is the change's red; a change that can't be read, or an
+// adamic whose build fails naming no place in the tree, is a refusal.
 func Workers(stepContext *steward.Context) error {
 	change, changeError := gate.ReadChange(stepContext)
 	if changeError != nil {
@@ -97,7 +98,10 @@ func Workers(stepContext *steward.Context) error {
 		return policyError
 	}
 	if !found {
-		return steward.Skip("the base holds no " + reads_lines.ExecutorsPath + ", so no rule gives a path to workers")
+		if deletedError := gate.RefuseDeletedPolicy(change, reads_lines.ExecutorsPath); deletedError != nil {
+			return deletedError
+		}
+		return steward.Skip("the change holds no " + reads_lines.ExecutorsPath + ", so no rule gives a path to workers")
 	}
 	changes, changesError := gate.ReadChangedPaths(change.Git(), change.Base, change.Candidate)
 	if changesError != nil {
@@ -109,8 +113,18 @@ func Workers(stepContext *steward.Context) error {
 	if work.empty() {
 		return steward.Skip("no workers or bench-workers path in this change")
 	}
-	rerun := fmt.Sprintf("%s=%s go run ./go/command/steward verify --step %s", steward.VariableBase, change.Base,
+	rerun := fmt.Sprintf("%s=%s go tool steward verify --step %s", steward.VariableBaseCommit, change.Base,
 		WorkersName)
+	// adamic and the scripts are the change's code, built and run as the thing under test in the change's tree
+	// (gate.InJudgedTree).
+	return gate.InJudgedTree(stepContext, func(root string) error {
+		return runWork(stepContext, work, root, rerun)
+	})
+}
+
+// runWork is Workers' work in the change's tree at root, every tool it runs meanwhile running there, in order, ending
+// at the first red.
+func runWork(stepContext *steward.Context, work selection, root string, rerun string) error {
 	if work.suite {
 		scratch, scratchError := os.MkdirTemp("", "steward-workers-")
 		if scratchError != nil {
@@ -118,7 +132,7 @@ func Workers(stepContext *steward.Context) error {
 		}
 		defer removeScratch(stepContext, scratch)
 		adamic := filepath.Join(scratch, scratchBinary)
-		if buildError := buildAdamic(stepContext, adamic, rerun); buildError != nil {
+		if buildError := buildAdamic(stepContext, adamic, root, rerun); buildError != nil {
 			return buildError
 		}
 		scripts := [][]string{{verifyScript}, {replayAllScript}, {verifyHandlerScript, adamic}}
@@ -139,11 +153,10 @@ func Workers(stepContext *steward.Context) error {
 	return nil
 }
 
-// buildAdamic builds ./go/command/adamic to binary with the gate's variables, as the thing under test. A build that
-// fails naming places in the tree's Go files is a red, a Finding at each, and so is one that left the work tree moved
-// (gate.TreeUnmoved); one that names none failed before it judged the change, as on a module this box's cache lacks,
-// and is refused.
-func buildAdamic(stepContext *steward.Context, binary string, rerun string) error {
+// buildAdamic builds ./go/command/adamic to binary with the gate's variables, as the thing under test in the tree at
+// root. A build that fails naming places in the tree's Go files is a red, a Finding at each; one that names none failed
+// before it judged the change, as on a module this box's cache lacks, and is refused.
+func buildAdamic(stepContext *steward.Context, binary string, root string, rerun string) error {
 	built, buildError := stepContext.RunTool(steward.Tool{
 		Name:      "go",
 		Arguments: []string{"build", "-o", binary, adamicPackage},
@@ -157,14 +170,11 @@ func buildAdamic(stepContext *steward.Context, binary string, rerun string) erro
 		return steward.Refuse(fmt.Sprintf("go build %s couldn't be run, so nothing was judged: %v", adamicPackage,
 			buildError))
 	}
-	if movedError := gate.TreeUnmoved(stepContext); movedError != nil {
-		return movedError
-	}
 	said(stepContext, "go build "+adamicPackage, built.ExitCode)
 	if !built.Failed() {
 		return nil
 	}
-	findings := buildFindings(string(built.Output), gate.Roots(stepContext.WorkingDirectory))
+	findings := buildFindings(string(built.Output), gate.Roots(root))
 	if len(findings) == 0 {
 		return steward.Refuse(fmt.Sprintf("go build %s exited %d naming no place in the tree, so it failed before "+
 			"it judged the change, as on a module this box's cache lacks: %s", adamicPackage, built.ExitCode,
@@ -216,8 +226,7 @@ func checkSyntax(stepContext *steward.Context, script string, rerun string) erro
 
 // runNode runs node with arguments from the root, with the gate's variables, as the thing under test, and says how it
 // exited. A node this box can't run, or one a signal stopped, judged nothing here and another box may judge it, so
-// either is NotNow; a step whose deadline passed answers the deadline's own error, so the run reads a timeout; and a
-// node that left the work tree moved fails the step, treeMoved (gate.TreeUnmoved).
+// either is NotNow; and a step whose deadline passed answers the deadline's own error, so the run reads a timeout.
 func runNode(stepContext *steward.Context, words string, arguments []string) (steward.ToolResult, error) {
 	ran, runError := stepContext.RunTool(steward.Tool{
 		Name:      "node",
@@ -231,9 +240,6 @@ func runNode(stepContext *steward.Context, words string, arguments []string) (st
 		}
 		return ran, steward.NotNow(fmt.Sprintf("%s couldn't be run on this box, so nothing was judged: %v; a box "+
 			"with Node 24, as go/command/steward/policy/tools.txt's node line has it, can judge it", words, runError))
-	}
-	if movedError := gate.TreeUnmoved(stepContext); movedError != nil {
-		return ran, movedError
 	}
 	said(stepContext, words, ran.ExitCode)
 	if ran.ExitCode == -1 {

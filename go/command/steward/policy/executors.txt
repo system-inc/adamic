@@ -1,7 +1,8 @@
-# The gate's policy, read at the change's base by go/command/steward, so a change is judged by the policy it was cut
-# from and can't loosen its own (#z5f478m): the executor rules, the modes, the allow and allow-launch lines below,
-# tools.txt and unit-needs.json. A change to one is its own change, and Loom's integrate road holds it until Adamic's
-# accept stands at its exact commit, since this folder is a guarded path of Adamic's seat (#vm2kj56).
+# The gate's policy: the executor rules, the modes, the allow and allow-launch lines below, tools.txt and
+# unit-needs.json. go/command/steward's steps read it from the change, except Plan, whose coverage, launcher and reads
+# rules read this file's rules, modes and allow lines at the base until they move to the change too. A change to one
+# is its own change, and Loom's integrate road holds it until Adamic's accept stands at its exact commit, since this
+# folder is a guarded path of Adamic's seat (#vm2kj56).
 #
 # Every changed path a gate sees maps to an executor, or the gate is red with "no gate covers <path>"
 # (@system_adamic's ruling, Oct 7 20:48). A path in a Go package (its directory, its testdata, or a

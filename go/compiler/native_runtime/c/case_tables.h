@@ -3,7 +3,7 @@
 //
 // UnicodeData.txt SHA-256 2e1efc1dcb59c575eedf5ccae60f95229f706ee6d031835247d843c11d96470c
 // SpecialCasing.txt SHA-256 efc25faf19de21b92c1194c111c932e03d2a5eaf18194e33f1156e96de4c9588
-// DerivedCoreProperties.txt SHA-256 1740a9d1b84b42c78f84b01d4248c0c91272f22e88cbb4ed21869921812455a7
+// DerivedCoreProperties.txt SHA-256 24c7fed1195c482faaefd5c1e7eb821c5ee1fb6de07ecdbaa64b56a99da22c08
 
 #define CASE_UNICODE_VERSION "17.0.0"
 

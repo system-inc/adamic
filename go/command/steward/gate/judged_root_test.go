@@ -1,56 +1,104 @@
 package gate
 
 import (
+	"fmt"
+	"os"
+	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/system-inc/steward-go/source/report"
 	"github.com/system-inc/steward-go/source/steward"
 
 	"github.com/system-inc/adamic/go/command/steward/gate/gate_fixture"
+	"github.com/system-inc/adamic/go/tests/helpers/tracked"
 )
 
-// A tool that moves the same path in a fill of main and in a merge of a change onto main records the same TreeMoved
-// finding in both, its rule, file and words byte for byte, with nothing of the run in it: no commit, no work tree, no
-// event. Loom's judge charges a TreeMoved to the change only when main's fill, run the same way, didn't move the same
-// path (Adamic Loom's condition on #rn5cz2q), and it can match the two only by that finding. The tool is the machine's
-// git, which only reads the test's own repository and writes the run's work tree. Mutant: the finding's words name
-// the commit judged (the fill's and the merge's differ).
-func TestATreeMovedFindingIsTheSameOnAFillOfMainAndAMergeOntoIt(test *testing.T) {
+// With a change commit named, the tree a step judges is the change's, never the checkout, which a runner lays with
+// only what the steward's build reads: a file the change adds is in the judged tree and read by a tool run inside it,
+// while the checkout still stands at the base. With none named, the judged tree is the checkout. Mutant: JudgedRoot
+// answers the working directory, and the change's file is read nowhere, exit 1.
+func TestAStepJudgesTheChangesTreeNeverTheCheckout(test *testing.T) {
 	test.Parallel()
 	made := gate_fixture.NewRepository(test)
 	base := made.Commit(map[string]string{"notes.txt": "notes\n"})
-	merge := made.Commit(map[string]string{"change.txt": "change\n"})
+	candidate := made.Commit(map[string]string{"change.txt": "the change\n"})
 	made.Git("checkout", "--quiet", base)
-	steps := []steward.Step{
-		// A step that judges and passes, since the library refuses a merge in which none did.
-		{Name: "Judged", Phase: report.PhaseCheck, Run: func(*steward.Context) error { return nil }},
-		{Name: "Mover", Phase: report.PhaseCheck, Run: func(stepContext *steward.Context) error {
-			if _, rootError := JudgedRoot(stepContext); rootError != nil {
-				return rootError
+	reads := steward.Step{Name: "Reads", Phase: report.PhaseCheck, Run: func(stepContext *steward.Context) error {
+		return InJudgedTree(stepContext, func(root string) error {
+			content, readError := os.ReadFile(filepath.Join(root, "change.txt"))
+			if readError != nil {
+				return readError
 			}
-			return TreeUnmoved(stepContext)
-		}},
+			var printed strings.Builder
+			if _, runError := stepContext.RunTool(steward.Tool{
+				Name:           "cat",
+				Arguments:      []string{"change.txt"},
+				StandardOutput: &printed,
+			}); runError != nil {
+				return runError
+			}
+			if printed.String() != string(content) || string(content) != "the change\n" {
+				return stepContext.Fail(report.Failure{Message: "read " + string(content) + " and " + printed.String()})
+			}
+			return nil
+		})
+	}}
+	run := made.Verify([]steward.Step{reads}, gate_fixture.Integrating(nil, base, candidate))
+	if run.ExitCode != 0 {
+		test.Errorf("with the change named, verify exited %d, want 0\n%s", run.ExitCode, run.Said())
 	}
-	movedBy := func(event report.RunEvent, candidate string) []gate_fixture.Reported {
-		test.Helper()
-		moving := gate_fixture.MovingTree(steward.FromProcess().Tools, gate_fixture.Ran("git", "rev-parse"),
-			"notes.txt")
-		variables := gate_fixture.OnTheRoad(gate_fixture.GitVariables(), base, candidate)
-		variables[steward.VariableEvent] = string(event)
-		run := made.VerifyGiven(steps, variables, gate_fixture.Given{Tools: &moving})
-		if run.ExitCode != 1 || len(run.Findings) != 1 || run.Findings[0].Place() != "notes.txt TreeMoved" {
-			test.Fatalf("a %s exited %d with findings %v, want 1 and one TreeMoved at notes.txt\n%s", event,
-				run.ExitCode, gate_fixture.Places(run.Findings), run.Said())
+	made.Git("checkout", "--quiet", candidate)
+	local := made.Verify([]steward.Step{reads}, nil)
+	if local.ExitCode != 0 {
+		test.Errorf("on the checkout itself, verify exited %d, want 0\n%s", local.ExitCode, local.Said())
+	}
+}
+
+// The change's copy holds no `.git`, and its tracked files are still the change's own, from the library's listing of
+// the copy: a file the change adds is listed, one it removes isn't, a submodule the copy's .gitmodules names is its
+// one gitlink entry with none of its files, and the checkout, standing at the base, is never what answers. Mutant:
+// JudgedRoot lists nothing, and tracked.Files refuses the copy as having no .git and no manifest, exit 2.
+func TestTheChangesTrackedFilesAreTheLibrarysListing(test *testing.T) {
+	test.Parallel()
+	inner := gate_fixture.NewRepository(test)
+	inner.Commit(map[string]string{"inner.txt": "inner\n", "deeper/more.txt": "more\n"})
+	made := gate_fixture.NewRepository(test)
+	base := made.Commit(map[string]string{"notes.txt": "notes\n", "old.txt": "old\n"})
+	made.Git("-c", "protocol.file.allow=always", "submodule", "add", "--quiet", inner.Root, "lib")
+	candidate := made.Commit(map[string]string{"change.txt": "the change\n"}, "old.txt")
+	made.Git("checkout", "--quiet", base)
+	lists := steward.Step{Name: "Lists", Phase: report.PhaseCheck, Run: func(stepContext *steward.Context) error {
+		root, rootError := JudgedRoot(stepContext)
+		if rootError != nil {
+			return rootError
 		}
-		return run.Findings
-	}
-	fill := movedBy(report.RunEventFill, base)
-	land := movedBy(report.RunEventLand, merge)
-	if !slices.EqualFunc(fill, land, func(left gate_fixture.Reported, right gate_fixture.Reported) bool {
-		return left.Place() == right.Place() && left.Message == right.Message
-	}) {
-		test.Errorf("the fill found %v (%q) and the merge %v (%q), want the same TreeMoved finding",
-			gate_fixture.Places(fill), fill[0].Message, gate_fixture.Places(land), land[0].Message)
+		if tracked.Git(root) {
+			return stepContext.Fail(report.Failure{Message: "the change's copy holds a .git"})
+		}
+		entries, filesError := tracked.Files(root)
+		if filesError != nil {
+			return filesError
+		}
+		var listed []string
+		for _, entry := range entries {
+			if entry.Submodule() {
+				listed = append(listed, entry.Path+" (gitlink)")
+				continue
+			}
+			listed = append(listed, entry.Path)
+		}
+		want := []string{".gitmodules", "change.txt", "lib (gitlink)", "notes.txt"}
+		if !slices.Equal(listed, want) {
+			return stepContext.Fail(report.Failure{
+				Message: fmt.Sprintf("the copy's tracked files are %q, want %q", listed, want),
+			})
+		}
+		return nil
+	}}
+	run := made.Verify([]steward.Step{lists}, gate_fixture.Integrating(nil, base, candidate))
+	if run.ExitCode != 0 {
+		test.Errorf("verify exited %d, want 0\n%s", run.ExitCode, run.Said())
 	}
 }

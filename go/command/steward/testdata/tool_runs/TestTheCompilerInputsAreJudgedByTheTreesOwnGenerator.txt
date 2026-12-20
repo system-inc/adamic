@@ -1,32 +1,16 @@
 # What the real tools said in one test's runs, recorded by gate_fixture.EachRunner with ADAMIC_STEWARD_REAL_TOOLS=1 and ADAMIC_STEWARD_RECORD=1, and replayed by its RecordedTools subtest: each run a line of JSON, then its standard output and standard error, each as many bytes as the line says, then a newline.
-{"program":"go","arguments":["test","-trimpath","./go/compiler/compiler_inputs","-run","^TestLoweringIsWhatTheCompilerLinks$","-count=1","-json"],"directory":"{{test}}/002","variables":["GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":1368,"standardErrorBytes":0}
-{"Time":"2026-12-17T02:27:18.515339185-07:00","Action":"start","Package":"standin/go/compiler/compiler_inputs"}
-{"Time":"2026-12-17T02:27:18.518254929-07:00","Action":"run","Package":"standin/go/compiler/compiler_inputs","Test":"TestLoweringIsWhatTheCompilerLinks"}
-{"Time":"2026-12-17T02:27:18.518337533-07:00","Action":"output","Package":"standin/go/compiler/compiler_inputs","Test":"TestLoweringIsWhatTheCompilerLinks","Output":"=== RUN   TestLoweringIsWhatTheCompilerLinks\n","OutputType":"frame"}
-{"Time":"2026-12-17T02:27:18.518359434-07:00","Action":"output","Package":"standin/go/compiler/compiler_inputs","Test":"TestLoweringIsWhatTheCompilerLinks","Output":"--- PASS: TestLoweringIsWhatTheCompilerLinks (0.00s)\n","OutputType":"frame"}
-{"Time":"2026-12-17T02:27:18.518365035-07:00","Action":"pass","Package":"standin/go/compiler/compiler_inputs","Test":"TestLoweringIsWhatTheCompilerLinks","Elapsed":0}
-{"Time":"2026-12-17T02:27:18.518370935-07:00","Action":"output","Package":"standin/go/compiler/compiler_inputs","Output":"PASS\n","OutputType":"frame"}
-{"Time":"2026-12-17T02:27:18.519064469-07:00","Action":"output","Package":"standin/go/compiler/compiler_inputs","Output":"ok  \tstandin/go/compiler/compiler_inputs\t0.003s\n"}
-{"Time":"2026-12-17T02:27:18.519099271-07:00","Action":"pass","Package":"standin/go/compiler/compiler_inputs","Elapsed":0.004}
+{"program":"go","arguments":["run","-trimpath","./generate","-root","../../..","-output","/dev/stdout"],"directory":"{{test}}/002/go/compiler/compiler_inputs","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":46,"standardErrorBytes":0}
+package compiler_inputs
 
-{"program":"go","arguments":["test","-trimpath","./go/compiler/compiler_inputs","-run","^TestLoweringIsWhatTheCompilerLinks$","-count=1","-json"],"directory":"{{test}}/002","variables":["GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":1,"standardOutputBytes":1633,"standardErrorBytes":0}
-{"Time":"2026-12-17T02:27:18.763823914-07:00","Action":"start","Package":"standin/go/compiler/compiler_inputs"}
-{"Time":"2026-12-17T02:27:18.766439144-07:00","Action":"run","Package":"standin/go/compiler/compiler_inputs","Test":"TestLoweringIsWhatTheCompilerLinks"}
-{"Time":"2026-12-17T02:27:18.766510747-07:00","Action":"output","Package":"standin/go/compiler/compiler_inputs","Test":"TestLoweringIsWhatTheCompilerLinks","Output":"=== RUN   TestLoweringIsWhatTheCompilerLinks\n","OutputType":"frame"}
-{"Time":"2026-12-17T02:27:18.766538149-07:00","Action":"output","Package":"standin/go/compiler/compiler_inputs","Test":"TestLoweringIsWhatTheCompilerLinks","Output":"    inputs_test.go:12: compiler input table is stale\n","OutputType":"error"}
-{"Time":"2026-12-17T02:27:18.766545449-07:00","Action":"output","Package":"standin/go/compiler/compiler_inputs","Test":"TestLoweringIsWhatTheCompilerLinks","Output":"--- FAIL: TestLoweringIsWhatTheCompilerLinks (0.00s)\n","OutputType":"frame"}
-{"Time":"2026-12-17T02:27:18.766548549-07:00","Action":"fail","Package":"standin/go/compiler/compiler_inputs","Test":"TestLoweringIsWhatTheCompilerLinks","Elapsed":0}
-{"Time":"2026-12-17T02:27:18.766554349-07:00","Action":"output","Package":"standin/go/compiler/compiler_inputs","Output":"FAIL\n","OutputType":"frame"}
-{"Time":"2026-12-17T02:27:18.767290286-07:00","Action":"output","Package":"standin/go/compiler/compiler_inputs","Output":"FAIL\tstandin/go/compiler/compiler_inputs\t0.003s\n","OutputType":"frame"}
-{"Time":"2026-12-17T02:27:18.767342388-07:00","Action":"fail","Package":"standin/go/compiler/compiler_inputs","Elapsed":0.004}
+var table = "before"
 
-{"program":"go","arguments":["test","-trimpath","./go/compiler/compiler_inputs","-run","^TestLoweringIsWhatTheCompilerLinks$","-count=1","-json"],"directory":"{{test}}/002","variables":["GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":1368,"standardErrorBytes":0}
-{"Time":"2026-12-17T02:27:18.996370552-07:00","Action":"start","Package":"standin/go/compiler/compiler_inputs"}
-{"Time":"2026-12-17T02:27:18.999358401-07:00","Action":"run","Package":"standin/go/compiler/compiler_inputs","Test":"TestLoweringIsWhatTheCompilerLinks"}
-{"Time":"2026-12-17T02:27:18.999418104-07:00","Action":"output","Package":"standin/go/compiler/compiler_inputs","Test":"TestLoweringIsWhatTheCompilerLinks","Output":"=== RUN   TestLoweringIsWhatTheCompilerLinks\n","OutputType":"frame"}
-{"Time":"2026-12-17T02:27:18.999441905-07:00","Action":"output","Package":"standin/go/compiler/compiler_inputs","Test":"TestLoweringIsWhatTheCompilerLinks","Output":"--- PASS: TestLoweringIsWhatTheCompilerLinks (0.00s)\n","OutputType":"frame"}
-{"Time":"2026-12-17T02:27:18.999445805-07:00","Action":"pass","Package":"standin/go/compiler/compiler_inputs","Test":"TestLoweringIsWhatTheCompilerLinks","Elapsed":0}
-{"Time":"2026-12-17T02:27:18.999451705-07:00","Action":"output","Package":"standin/go/compiler/compiler_inputs","Output":"PASS\n","OutputType":"frame"}
-{"Time":"2026-12-17T02:27:19.000233044-07:00","Action":"output","Package":"standin/go/compiler/compiler_inputs","Output":"ok  \tstandin/go/compiler/compiler_inputs\t0.003s\n"}
-{"Time":"2026-12-17T02:27:19.000267646-07:00","Action":"pass","Package":"standin/go/compiler/compiler_inputs","Elapsed":0.004}
+{"program":"go","arguments":["run","-trimpath","./generate","-root","../../..","-output","/dev/stdout"],"directory":"{{test}}/002/go/compiler/compiler_inputs","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":45,"standardErrorBytes":0}
+package compiler_inputs
+
+var table = "after"
+
+{"program":"go","arguments":["run","-trimpath","./generate","-root","../../..","-output","/dev/stdout"],"directory":"{{test}}/002/go/compiler/compiler_inputs","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":45,"standardErrorBytes":0}
+package compiler_inputs
+
+var table = "after"
 

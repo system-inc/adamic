@@ -29,13 +29,13 @@ const ACheckName = "ACheck"
 // ACheckDescription says what verify's ACheck step checks.
 const ACheckDescription = "each .a program the change adds or edits outside every Go package keeps its first " +
 	"line's promise through stage 0's front end (adamic c, built from the tree): it checks clean, or it is refused " +
-	"or a type error exactly as a `// a-check:` first line says; runs only when " + steward.VariableBase +
+	"or a type error exactly as a `// a-check:` first line says; runs only when " + steward.VariableBaseCommit +
 	" is set and the change touches such a program that no `a-check-exempt` glob of the base's " +
 	reads_lines.ExecutorsPath + " names"
 
 // ACheckInputs are what ACheck reads, for a listing to key it on: the whole tree, as run.py's a-check phase was keyed,
 // since adamic is built from ./go/command/adamic's closure and a program may import files outside its directory. The
-// exemptions, and a deleted program's package, are read at the base.
+// exemptions are the change's, and a deleted program's package is read at the base.
 var ACheckInputs = gate.Inputs{
 	Packages:  []string{},
 	Paths:     []string{"."},
@@ -57,8 +57,9 @@ var goPosition = regexp.MustCompile(`^(\S+\.go:\d+:\d+): (.+)$`)
 // ACheck is verify's ACheck step, run.py's a-check phase. Each path the change adds or edits that ends .a and that no
 // Go package owns at the candidate (the package of its directory, or the nearest above it short of the root, as
 // run.py's packageOwner and Plan's coverage find it) is a program to check, unless an `a-check-exempt <glob>` line of
-// the base's executors.txt names it, which is said as a note. The exemptions are policy, read at the base, so a change
-// can't exempt its own program. A .a the change deletes is a note, since nothing is left to check.
+// the change's executors.txt names it, which is said as a note. The exemptions are policy, read as the change records
+// them, since its own steward judges it; a change that edits them is held by the review of its guarded paths on Loom's
+// integrate road. A .a the change deletes is a note, since nothing is left to check.
 //
 // For the programs left it builds adamic into a scratch directory (`go build -o <scratch>/adamic ./go/command/adamic`,
 // with the gate's variables) and runs `adamic c <program>` from the root on each, in path order, reading what it says
@@ -71,8 +72,8 @@ var goPosition = regexp.MustCompile(`^(\S+\.go:\d+:\d+): (.+)$`)
 // A program adamic stops at load because this box has no darwin platform (the typed platform stop, exit
 // platform.MissingExitCode, read through outcomes) whose imports reach apple/ (go/internal/apple_imports: neither key
 // alone grants it) is darwin's, judged by judgeDarwinPrograms on a pool Mac's darwin leg record. A change that gives
-// the step no work ends Skipped. A base executors.txt that doesn't parse, a change that can't be read, an
-// adamic whose build fails naming no place in the tree, or one that won't start, is a refusal.
+// the step no work ends Skipped. An executors.txt that doesn't parse is the change's red; a change that can't be read,
+// an adamic whose build fails naming no place in the tree, or one that won't start, is a refusal.
 func ACheck(stepContext *steward.Context) error {
 	change, changeError := gate.ReadChange(stepContext)
 	if changeError != nil {
@@ -96,21 +97,31 @@ func ACheck(stepContext *steward.Context) error {
 	if !selected.asked() {
 		return steward.Skip("no .a program outside a Go package for adamic c to check in this change")
 	}
-	rerun := fmt.Sprintf("%s=%s go run ./go/command/steward verify --step %s", steward.VariableBase, change.Base,
+	rerun := fmt.Sprintf("%s=%s go tool steward verify --step %s", steward.VariableBaseCommit, change.Base,
 		ACheckName)
+	// adamic is the change's code, built and run as the thing under test in the change's tree (gate.InJudgedTree).
+	return gate.InJudgedTree(stepContext, func(root string) error {
+		return checkPrograms(stepContext, change, selected, root, rerun)
+	})
+}
+
+// checkPrograms is ACheck's work in the change's tree at root, every tool it runs meanwhile running there: adamic
+// built into a scratch directory, then `adamic c` on each selected program, each promise held.
+func checkPrograms(
+	stepContext *steward.Context,
+	change gate.Change,
+	selected selection,
+	root string,
+	rerun string,
+) error {
 	scratch, scratchError := os.MkdirTemp("", "steward-a-check-")
 	if scratchError != nil {
 		return steward.Refuse(fmt.Sprintf("no scratch directory for the adamic it builds: %v", scratchError))
 	}
 	defer removeScratch(stepContext, scratch)
 	adamic := filepath.Join(scratch, scratchBinary)
-	if buildError := buildAdamic(stepContext, adamic, rerun); buildError != nil {
+	if buildError := buildAdamic(stepContext, adamic, root, rerun); buildError != nil {
 		return buildError
-	}
-	// adamic is the candidate's code, built and run as the thing under test, and what each run says is judged only of
-	// a tree it left as the candidate's commit (gate.TreeUnmoved).
-	if movedError := gate.TreeUnmoved(stepContext); movedError != nil {
-		return movedError
 	}
 	graph := apple_imports.New(selected.candidate.holdsFile, selected.candidate.readFile)
 	var reds []report.Finding
@@ -119,9 +130,6 @@ func ACheck(stepContext *steward.Context) error {
 		ran, runError := checkProgram(stepContext, adamic, checked.path)
 		if runError != nil {
 			return runError
-		}
-		if movedError := gate.TreeUnmoved(stepContext); movedError != nil {
-			return movedError
 		}
 		said := string(ran.Output)
 		if reading, _ := outcomes.Read(outcomes.Adamic, ran.ExitCode, said); reading == outcomes.NotNow {
@@ -179,10 +187,10 @@ func judgeDarwinPrograms(stepContext *steward.Context, programs []report.Finding
 		strings.Join(names, ", ")))
 }
 
-// buildAdamic builds ./go/command/adamic to binary with the gate's variables. A build that fails naming places in the
-// tree's Go files is a red, a Finding at each, since the change broke the compiler it is checked with; one that names
-// none failed before it judged the change, as on a module this box's cache lacks, and is refused.
-func buildAdamic(stepContext *steward.Context, binary string, rerun string) error {
+// buildAdamic builds ./go/command/adamic to binary with the gate's variables, in the tree at root. A build that fails
+// naming places in the tree's Go files is a red, a Finding at each, since the change broke the compiler it is checked
+// with; one that names none failed before it judged the change, as on a module this box's cache lacks, and is refused.
+func buildAdamic(stepContext *steward.Context, binary string, root string, rerun string) error {
 	built, buildError := stepContext.RunTool(steward.Tool{
 		Name:      "go",
 		Arguments: []string{"build", "-o", binary, adamicPackage},
@@ -200,7 +208,7 @@ func buildAdamic(stepContext *steward.Context, binary string, rerun string) erro
 	if !built.Failed() {
 		return nil
 	}
-	findings := buildFindings(string(built.Output), gate.Roots(stepContext.WorkingDirectory))
+	findings := buildFindings(string(built.Output), gate.Roots(root))
 	if len(findings) == 0 {
 		return steward.Refuse(fmt.Sprintf("go build %s exited %d naming no place in the tree, so it failed before "+
 			"it judged the change, as on a module this box's cache lacks: %s", adamicPackage, built.ExitCode,
