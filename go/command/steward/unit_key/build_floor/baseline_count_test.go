@@ -12,7 +12,7 @@ import (
 // reading the number move: a new site is wide at once, and adding it to the baseline is the choice this pins.
 const (
 	baselineSiteCount  = 1113
-	baselineRuledCount = 4
+	baselineRuledCount = 16
 )
 
 func TestTheBaselineCountIsPinned(test *testing.T) {
