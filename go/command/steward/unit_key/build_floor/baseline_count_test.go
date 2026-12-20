@@ -7,22 +7,33 @@ import (
 	"testing"
 )
 
-// baselineSiteCount and baselineRuledCount are how many sites baseline.json holds. A change to the baseline changes
-// them here in the same commit, so the residue of sites the floor can't read never grows or shrinks without a reviewer
-// reading the number move: a new site is wide at once, and adding it to the baseline is the choice this pins.
+// baselineSiteCount, baselineCompilerSiteCount and baselineRuledCount are how many sites baseline.json holds in each
+// list. A change to the baseline changes them here in the same commit, so the residue of sites the floor can't read
+// never grows or shrinks without a reviewer reading the number move: a new site is wide at once, and adding it to the
+// baseline is the choice this pins. The compiler count stands alone: it is how many C compiler runs have arguments the
+// floor can't see, which is what they read.
 const (
-	baselineSiteCount  = 1115
-	baselineRuledCount = 20
+	baselineSiteCount         = 1210
+	baselineCompilerSiteCount = 32
+	baselineRuledCount        = 20
 )
 
 func TestTheBaselineCountIsPinned(test *testing.T) {
 	test.Parallel()
 	var file struct {
-		Sites []siteName  `json:"sites"`
-		Ruled []ruledSite `json:"ruled"`
+		Sites         []siteName  `json:"sites"`
+		CompilerSites []siteName  `json:"compilerSites"`
+		Ruled         []ruledSite `json:"ruled"`
 	}
 	if decodeError := json.Unmarshal(baselineFile, &file); decodeError != nil {
 		test.Fatal(decodeError)
+	}
+	if len(file.CompilerSites) != baselineCompilerSiteCount {
+		test.Errorf(
+			"baseline.json holds %d compiler sites and the test pins %d: a compiler site moves only with the pin",
+			len(file.CompilerSites),
+			baselineCompilerSiteCount,
+		)
 	}
 	if len(file.Sites) != baselineSiteCount {
 		test.Errorf(
@@ -45,7 +56,14 @@ func TestTheBaselineCountIsPinned(test *testing.T) {
 			len(file.Sites),
 		)
 	}
-	for _, site := range file.Sites {
+	if baseline.CompilerCount() != len(file.CompilerSites) {
+		test.Errorf(
+			"the baseline shadows %d compiler sites, its file names %d: a compiler site is named twice",
+			baseline.CompilerCount(),
+			len(file.CompilerSites),
+		)
+	}
+	for _, site := range slices.Concat(file.Sites, file.CompilerSites) {
 		// A call at package level, in a variable's initializer, sits in no function: its name is empty.
 		if site.Package == "" || len(site.CallHash) != 64 {
 			test.Errorf("a baseline site short its package or its call hash: %+v", site)
@@ -56,13 +74,13 @@ func TestTheBaselineCountIsPinned(test *testing.T) {
 			test.Errorf("a ruled site short its why or its call hash: %+v", site)
 		}
 	}
-	ordered := slices.IsSortedFunc(file.Sites, func(first siteName, second siteName) int {
+	byName := func(first siteName, second siteName) int {
 		return strings.Compare(
 			first.Package+"\x00"+first.Function+"\x00"+first.CallHash,
 			second.Package+"\x00"+second.Function+"\x00"+second.CallHash,
 		)
-	})
-	if !ordered {
+	}
+	if !slices.IsSortedFunc(file.Sites, byName) || !slices.IsSortedFunc(file.CompilerSites, byName) {
 		test.Error("baseline.json's sites aren't in order by package, function and call hash, so a diff can't be read")
 	}
 }

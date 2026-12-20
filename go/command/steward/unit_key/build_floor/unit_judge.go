@@ -480,7 +480,10 @@ var toolPathPrefixes = []string{"-isystem", "-iquote", "-include", "-I", "-L", "
 // toolArguments is why a named tool's arguments key the unit wide, or "": an argument the source states whole that
 // names a tracked file or directory, by itself, after `=` or after a path flag such as -I, must name only files the key
 // reads. It resolves against the exec's directory, or the unit's own when the source names none, which is where its
-// test runs; an argument under a directory the floor can't read, or one it can't read itself, is left as before.
+// test runs. A tool whose directory the floor can't place, or with an argument it can't read (no constant, or a
+// constant tail under a base it can't read), could be handed any path of the tree, so it is unread: the baseline's
+// residue, counted, never covered, a compiler's in its own class (compilerSite). A built product or the test binary
+// itself as an argument names no tracked path.
 func (judgment *unitJudge) toolArguments(
 	name string,
 	arguments []build_sites.Value,
@@ -490,12 +493,20 @@ func (judgment *unitJudge) toolArguments(
 	if !working.Known || working.Text != "" {
 		known, unreadDirectory := judgment.execDirectory(working)
 		if unreadDirectory != "" {
-			return ""
+			return fmt.Sprintf("%s runs in %s, which the floor can't place", name, valueText(working))
 		}
 		bases = known
 	}
+	unread := ""
 	for _, argument := range arguments {
 		if !argument.Known {
+			if unread == "" && !argument.Built && !argument.Self {
+				unread = fmt.Sprintf("%s's argument %s can't be read", name, valueText(argument))
+				if argument.Tail {
+					unread = fmt.Sprintf("%s's argument %s sits under a base the floor can't read", name,
+						valueText(argument))
+				}
+			}
 			continue
 		}
 		candidates := []string{argument.Text}
@@ -517,19 +528,19 @@ func (judgment *unitJudge) toolArguments(
 				if !inCheckout {
 					continue
 				}
-				if unread := judgment.unreadTracked(named); unread != "" {
+				if outside := judgment.unreadTracked(named); outside != "" {
 					return fmt.Sprintf(
 						"%s's argument %q names %s, a tracked path its key doesn't hold (%s isn't read)",
 						name,
 						argument.Text,
 						named,
-						unread,
+						outside,
 					)
 				}
 			}
 		}
 	}
-	return ""
+	return unread
 }
 
 // checkoutPath is candidate as a path from the checkout's root, resolved against base when relative, and whether it
