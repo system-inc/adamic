@@ -1,5 +1,5 @@
 {
-    "_comment": "The sites the build floor can't read, by package, function and call hash, found by the walker over every unit of adamic main c34bd30b. A site not named here keys its unit on the whole tree at once, so a new one is wide from the day it lands, and the baseline only shrinks as walker work reads a class whole. A change that adds a site raises the count TestTheBaselineCountIsPinned pins and says why in its commit. ruled holds sites read by hand, each with the reading that shows its build isn't the unit's run's and the packages its listing reads (listedPackages, empty for a listing no test runs), which the floor checks are in the unit's closure or a declared compiler's: they shadow even a site the walker reads whole, and a row naming a package neither holds keys its unit wide.",
+    "_comment": "The sites the build floor can't read, by package, function and call hash, found by the walker over every unit of adamic main c34bd30b. A site not named here keys its unit on the whole tree at once, so a new one is wide from the day it lands, and the baseline only shrinks as walker work reads a class whole. A change that adds a site raises the count TestTheBaselineCountIsPinned pins and says why in its commit. compilerSites holds, apart from sites, the C compiler runs (clang, gcc) whose arguments the floor can't read, so the count of what a compiler reads that the floor can't see is pinned alone (baselineCompilerSiteCount), and a compiler site keys wide when it sits in sites instead. ruled holds sites read by hand, each with the reading that shows its build isn't the unit's run's and the packages its listing reads (listedPackages, empty for a listing no test runs), which the floor checks are in the unit's closure or a declared compiler's: they shadow even a site the walker reads whole, and a row naming a package neither holds keys its unit wide.",
     "sites": [
         {
             "package": "github.com/system-inc/adamic/go/command/adamic",
@@ -20,6 +20,151 @@
             "package": "github.com/system-inc/adamic/go/command/adamic",
             "function": "installRelease",
             "callHash": "0c4db251735f987ad17d8280133bccdd939f299988e335dd6da8aa87468add87"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "TestAdmittedProgramsAreNamed",
+            "callHash": "0d93e52d3bf6c2d99864dfb4f9d033d41dd34c82d89ddee45206f3396009ce38"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "TestDiffCoverage",
+            "callHash": "0704d081ab9064e2df05f1e8c1ddf22cfc41b20f87fa87eb71ffab6ac866e342"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "TestDiffCoverage",
+            "callHash": "450d39a19488698ae2e66f800e301cc34b1e884657a8362285a2e7cdadea32a7"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "TestDiffCoverage",
+            "callHash": "680c860c0f46d7371229b2aaca0d84b402c1803be63fb77b04b179519fe5952d"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "TestDiffCoverage",
+            "callHash": "73da52cee6fc9f419a4c21ff6c467c7fccb298ec2de1d042a9ac441d29607c1a"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "TestDiffCoverage",
+            "callHash": "94d0562b630af406e461cd09038c1d921765f7343dae3d77e86a45b2bd2fe57b"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "TestDiffCoverage",
+            "callHash": "bbb1ece0d35377e8de02029fe1054284d15b7d876fd3f134900a4a06ce2c75ab"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "TestDiffCoverageTakesListedTsPrograms",
+            "callHash": "4263b535821b4bdf7fb788f56cab1ace01439e63c3ab61b491a76d2a0b37d68b"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "TestDiffCoverageTakesListedTsPrograms",
+            "callHash": "94d0562b630af406e461cd09038c1d921765f7343dae3d77e86a45b2bd2fe57b"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "TestDiffCoverageTakesListedTsPrograms",
+            "callHash": "9eac1fda1c01d0ffc622a2565c76f3a7b6a77302e17509ddc565161eebf8057a"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "TestObjectsFindAHeadOnlyTheHistoryHolds",
+            "callHash": "470b0b02a628485f88eed9f7b195dd7d70a531ca23339d3c8da38f561337f7da"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "TestObjectsFindAHeadOnlyTheHistoryHolds",
+            "callHash": "575d46b60d2cdf02c381f611f9cdaf9d386226953a6af1ee74cacfef9419df72"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "TestObjectsFindAHeadOnlyTheHistoryHolds",
+            "callHash": "bbb7caedf53715788c376f47be1a9290928977551798556ef778ea777c96b908"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "TestObjectsFindAHeadOnlyTheHistoryHolds",
+            "callHash": "d3cdb6162bf29cc03dda07d4b31d688564217a69893970ba89f637251ab13ca1"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "TestObjectsFindAHeadOnlyTheHistoryHolds",
+            "callHash": "eb38a1e732c17172b8e91488f0ff9e88513f982d342c052d4639120e9de469a0"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "TestPinnedSubmoduleComesFromTheBoxsMirror",
+            "callHash": "6bddcbffa6ecd3faf1884ee246463837dec530c4188d74b5d20bce8c7817f817"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "TestPinnedSubmoduleComesFromTheHistorysModules",
+            "callHash": "6cd2f6f345dfc883d5bb513d5efd78081fcdce471cee56060829d9c6168697d8"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "TestPinnedSubmoduleSkipsAMirrorThatCannotCheckItOut",
+            "callHash": "6978e1001d99fdacb46aded4213171f66f73e5c1442c89fbdfca70cdce3894ac"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "TestPinnedSubmoduleSkipsAMirrorThatCannotCheckItOut",
+            "callHash": "6bddcbffa6ecd3faf1884ee246463837dec530c4188d74b5d20bce8c7817f817"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "TestPinnedSubmoduleSkipsAMirrorThatCannotCheckItOut",
+            "callHash": "a61bf3c2c8b5bc357fa204cb29e68b8d81c920ec3ff154c82fb6e54f0f63c030"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "TestRevisionBlobPathReadsEitherSideOfTheLayoutMove",
+            "callHash": "0bb8d66f3071505b16573e683478941b020b9af5ac9b62d2ad917c8499d142e5"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "TestRevisionBlobPathReadsEitherSideOfTheLayoutMove",
+            "callHash": "6c92fc208450bb90faa7298cf30776b1533f90e497705d70936371db5f51b7bf"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "TestUnrecognisedCompilerErrorStaysRed",
+            "callHash": "9eac1fda1c01d0ffc622a2565c76f3a7b6a77302e17509ddc565161eebf8057a"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "agreementFixtureWith",
+            "callHash": "8432449c6bced72738644935d8317d539d2ef16304637f5ca69eb67906cb30b7"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "agreementFixtureWith",
+            "callHash": "94d0562b630af406e461cd09038c1d921765f7343dae3d77e86a45b2bd2fe57b"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "agreementFixtureWith",
+            "callHash": "baac27778065c53796e81d2617b740ef5386cf461138df249044f39b794ba79a"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "agreementFixtureWith",
+            "callHash": "eed823ee8ad938f8b85660238750f791b6dd092a5595e5bb3c482fce1dcaef46"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "backendDivergenceCommand",
+            "callHash": "7794abc8227df799e21c7b2b4d6241171c679d2cf97fd635310872dabb419d0a"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "backendDivergenceCommand",
+            "callHash": "94d0562b630af406e461cd09038c1d921765f7343dae3d77e86a45b2bd2fe57b"
         },
         {
             "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
@@ -49,7 +194,22 @@
         {
             "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
             "function": "castFailedCommand",
+            "callHash": "69ea04ff56774e6e06dcffde611ecadb4b513fb2a5884a6b0fe15fd11e23a1c5"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "castFailedCommand",
+            "callHash": "94d0562b630af406e461cd09038c1d921765f7343dae3d77e86a45b2bd2fe57b"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "castFailedCommand",
             "callHash": "cec48d145b28c7e6e923d13439c9886c94822869d84b7dae45024498a04e076d"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "castFailedCommand",
+            "callHash": "daa05b872526292a07fabff6f509398d4b8e841105ea95ced4436e46b1c553a4"
         },
         {
             "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
@@ -64,7 +224,22 @@
         {
             "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
             "function": "checkedBoundaryCommandWith",
+            "callHash": "69ea04ff56774e6e06dcffde611ecadb4b513fb2a5884a6b0fe15fd11e23a1c5"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "checkedBoundaryCommandWith",
+            "callHash": "94d0562b630af406e461cd09038c1d921765f7343dae3d77e86a45b2bd2fe57b"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "checkedBoundaryCommandWith",
             "callHash": "cec48d145b28c7e6e923d13439c9886c94822869d84b7dae45024498a04e076d"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "checkedBoundaryCommandWith",
+            "callHash": "da3d8436a0e472e8bceb351f4393460f0a1fd0b9c8ee1ca1b5edd7883f522585"
         },
         {
             "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
@@ -75,6 +250,11 @@
             "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
             "function": "checkoutFromObjects",
             "callHash": "0f80694776ac2feae77f2e8bd3f9420b85f4cd05211f7a9d3f86c7e30f346abf"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "checkoutFromObjects",
+            "callHash": "91c2f7157941e214ff9d59ae3e50901407cb9f3f07c8d477053714496e9f3de0"
         },
         {
             "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
@@ -113,8 +293,93 @@
         },
         {
             "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "commandFixture",
+            "callHash": "0d93e52d3bf6c2d99864dfb4f9d033d41dd34c82d89ddee45206f3396009ce38"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "commandFixture",
+            "callHash": "94d0562b630af406e461cd09038c1d921765f7343dae3d77e86a45b2bd2fe57b"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "commandFixture",
+            "callHash": "9eac1fda1c01d0ffc622a2565c76f3a7b6a77302e17509ddc565161eebf8057a"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "committed",
+            "callHash": "5d2b970c3c4e443a30e3475754e6133d687c00a71a218073afbe0a5df206041d"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "committed",
+            "callHash": "642df764420146c3a92a171e34235d1bffda7263df32062b319fc697dc57d93c"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "committed",
+            "callHash": "8684dfd3f4ad648f157fe0858d27c031ca171ae3b7f54391df021f3c1823b774"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "committed",
+            "callHash": "94d0562b630af406e461cd09038c1d921765f7343dae3d77e86a45b2bd2fe57b"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "committed",
+            "callHash": "9eac1fda1c01d0ffc622a2565c76f3a7b6a77302e17509ddc565161eebf8057a"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "compilerFixture",
+            "callHash": "63aeba281869e8f0f9173863a44be6ea2b7ccd36620acfdf14a39cce0d27be42"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "compilerFixture",
+            "callHash": "af9d61d5fc331e0458428154c76f5476992b5602f2c8fa2aa9727fab9079cb83"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "compilerFixture",
+            "callHash": "e208baa78f1688beeb4e96e631b7887dfdf8e469e9ee3371f46d242e97a5d4b7"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "compilerFixture",
+            "callHash": "f433aff0ce2ece87903906e77d75eec5e00ba24bb30ae34c0b65a34c0e75c84e"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "heldDeltaCommand",
+            "callHash": "724a74af86fa2d990513bfd7596c7e695e2b09468bdd8aa1de1bd4d7ad7d478e"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "heldDeltaCommand",
+            "callHash": "94d0562b630af406e461cd09038c1d921765f7343dae3d77e86a45b2bd2fe57b"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "heldDeltaCommand",
+            "callHash": "d37bebba6363ff6f004241741d031f5d60319c1a6d8d71970e05b008359199b1"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "layRevisionFrom",
+            "callHash": "0d1146356c246926cc975c1a59d54df20ae953eefa8dd4c40dfd53f9cf22773e"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
             "function": "layRevisionFrom",
             "callHash": "562f52c27814d4bbe095a27659e3bcedeef1590b17dd7074136a8d9e41b75d26"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "layRevisionFrom",
+            "callHash": "83455fd7f96073a3703278d23652cd6f04d5b1600a62fe98baa78881481ff2fe"
         },
         {
             "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
@@ -128,8 +393,43 @@
         },
         {
             "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "layRevisionFrom",
+            "callHash": "ebedbec758f899cce076bce4a04014ae0f1b2f8c8180fdecf616c52e636465a0"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "negativeCommand",
+            "callHash": "48197ef6e8c2d172f40f72aac5d39d236a5319358868309d2ddcd2dc76282097"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "negativeCommand",
+            "callHash": "6f44c14c6e77a087932f12e251e530ec3f35e66709df623f9734352385bf994b"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "negativeCommand",
+            "callHash": "94d0562b630af406e461cd09038c1d921765f7343dae3d77e86a45b2bd2fe57b"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
             "function": "packagesDigest",
             "callHash": "aa38a694b3496099f0f061d49cd447998761ff179da4e0ae2141b582fbf14631"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "platformCommit",
+            "callHash": "5163ada7b5d49d4134fb4f193e4dd3214c2cca72836819951c43ce26e3d731ce"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "platformCommit",
+            "callHash": "94d0562b630af406e461cd09038c1d921765f7343dae3d77e86a45b2bd2fe57b"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "platformCommit",
+            "callHash": "bee389c4f28e0af408481a90c76dd6a015b03fa53033e764aa71728602fd0540"
         },
         {
             "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
@@ -204,7 +504,32 @@
         {
             "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
             "function": "run",
+            "callHash": "05aa8fbb300e43e39b7b10715f871e44fe73900cdec3dd7f8bc37bc8042bf860"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "run",
             "callHash": "37207d8a980777d2b8a6587f88745b1ec813740bc692ac9554044a547a9d33d2"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "run",
+            "callHash": "6b9f4779d6c197a70d9167983000327517736dfcc8c15fa000162f1b0da32331"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "run",
+            "callHash": "6d70162ea04d7a9a81a8e4140d34b19bdec91e112839c00fefb5117dbdbf948d"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "run",
+            "callHash": "7f1ee462b622e0a11ef1a82933a3d8b72f483dd8fafb28699c2ec4c5986457c2"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "run",
+            "callHash": "8efe1497c363608ac7ea39ddc9f5471bb73c4ce69b74d55d70756fe0bd901318"
         },
         {
             "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
@@ -218,8 +543,58 @@
         },
         {
             "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "run",
+            "callHash": "d46d075e4aa1062c385f26b4f607674e6972e900ac2f00b54964651a35aeb2b1"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "run",
+            "callHash": "d5af50c358183820e87c86dc5f2b007ddc2dffadd613f68455d70f7e9dab8233"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "run",
+            "callHash": "fe02aa768c4dad90c3e88629ae3df114c88946f25a65dd2ca6860deb4bd565cc"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "runAgreement",
+            "callHash": "3bb0b5099aab012689886560603f7d605a1c0d950109c7a94c1653988a17a094"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "runAgreement",
+            "callHash": "996dd9681a3c65e7e3ef43a13a46985d680540b7e849f0a6f8e25516436bf31c"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "runAgreement",
+            "callHash": "b284cf8b4e824016bcd18ed817a45fb75cafee08dbd4eedad2ede2eb6db76247"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
             "function": "runAgreement",
             "callHash": "c90ae8f063ed8e704aa1156f6b05a2baf107dcd69f5288b58f7ce6c875fc5026"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "runAgreement",
+            "callHash": "fad73820e95b9f6621f7c6d1a382045238c16a8991fed91ef571c6612e051ae9"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "runtimeNotYetCommand",
+            "callHash": "94d0562b630af406e461cd09038c1d921765f7343dae3d77e86a45b2bd2fe57b"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "runtimeNotYetCommand",
+            "callHash": "c2b596375392c8d9cf0d7924af83b2abb1074d273253a2da8f07acdc72f8d19c"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+            "function": "runtimeNotYetCommand",
+            "callHash": "d59f7e3a208aa0b0dd9f6d8acfc7a6c750ae42f7b5f0433783438d3225f46b9a"
         },
         {
             "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
@@ -247,6 +622,11 @@
             "callHash": "5eb6ec6413ccd1311aadf19b78dd4d542d516938dfbc102197ebdee1dd2d0df6"
         },
         {
+            "package": "github.com/system-inc/adamic/go/command/adamic_gate",
+            "function": "sourceIdentity",
+            "callHash": "1173623aef044225a57297a9cbafdf701be9558d1133c18ff6f34d41f7af53f5"
+        },
+        {
             "package": "github.com/system-inc/adamic/go/command/adamic_go_cache_program",
             "function": "TestGoBuildEndToEnd",
             "callHash": "445911f7823f76ebe8c0a3088e08fcbf7527bf53a659b207c12e4946223cb4a0"
@@ -265,6 +645,11 @@
             "package": "github.com/system-inc/adamic/go/command/adamic_performance",
             "function": "readTools",
             "callHash": "19f9d12a9425419a82e5192455dcd7b7f2f656dc29b1f128e14c8a9a30fdd85d"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_test262",
+            "function": "TestChildrenSeeOnlyWhatTheKeyNames",
+            "callHash": "e421231ea9bc651246870896cc426176de4041e3cb26002e4b2eb451b17abfb7"
         },
         {
             "package": "github.com/system-inc/adamic/go/command/adamic_test262",
@@ -342,6 +727,26 @@
             "callHash": "03cf02823d4d90c2eb3f333c5b823e72beae3270d793969865ca1f51cc09d90d"
         },
         {
+            "package": "github.com/system-inc/adamic/go/command/steward/admission_delta",
+            "function": "TestAdmissionDeltaHandsTheDeltaTheHistorysObjects",
+            "callHash": "2704d5d7f3e9de48d08a5702531af6f7c064e251509ecb29a0463c56019b68fc"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/steward/admission_delta",
+            "function": "TestAdmissionDeltaReadsAHistoryAnotherAccountOwns",
+            "callHash": "cbf81d42b8481a48d5f0000c171e9592e5fb1ddc0c8a29077dd1977890293309"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/steward/admission_delta",
+            "function": "foreignHistoryTools",
+            "callHash": "cd55786e618b5e2f14967ea17f528ec73096daf58566f9e9208fee3a5b187ba4"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/steward/admission_delta",
+            "function": "historyObjectsTools",
+            "callHash": "bf0153b97166e886439c1536a6373009d91b5cf5bb14f032f4876b76b72c9832"
+        },
+        {
             "package": "github.com/system-inc/adamic/go/command/steward/closure",
             "function": "RunCommand",
             "callHash": "e008d668254fdcb0b5785bd2d425126a1974fe1590da7201b10044fcf287f3fa"
@@ -382,9 +787,29 @@
             "callHash": "6305e15ea4cff3c18fedfe2a3edd8d4d8eddfdb8ae9c604ecbe50e31ca7b8d69"
         },
         {
+            "package": "github.com/system-inc/adamic/go/command/steward/records",
+            "function": "git",
+            "callHash": "9e712555ebaf4f920d5c17ce38e3c1eb9ed7a4fc911fee692bdfaf01d72c98fb"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/steward/renames",
+            "function": "CommandGit",
+            "callHash": "5ab83decd3c615a15235f9f0419914359847dacaa3d80e97d0e2a113b733497f"
+        },
+        {
             "package": "github.com/system-inc/adamic/go/command/steward/renames",
             "function": "TestCommandGitReadsARepositoryAnotherAccountOwns",
             "callHash": "61bdd064e7fe8da4a55607dcb805e1e2a636acb25c1e5c916642bcd21158debb"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/steward/renames",
+            "function": "TestCommandGitReadsARepositoryAnotherAccountOwns",
+            "callHash": "7fed9c58055452c9fc1081774cb669693a4e6e8e3cf061d924cf2895c96620ed"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/steward/safe_directory",
+            "function": "TestVariablesNameARepositoryAnotherAccountOwnsSafe",
+            "callHash": "7fed9c58055452c9fc1081774cb669693a4e6e8e3cf061d924cf2895c96620ed"
         },
         {
             "package": "github.com/system-inc/adamic/go/command/steward/safe_directory",
@@ -392,9 +817,19 @@
             "callHash": "b6be9ec67c2ae0a01f10e24e97d63431c12b7bda44f3aaba15f7c682d93f8343"
         },
         {
+            "package": "github.com/system-inc/adamic/go/command/steward/unit_key",
+            "function": "TestAnOpenTreeRefusesAnUnmergedEntry",
+            "callHash": "3c5f39ab49fd7a3309cdf7ee40416d7b53ceedb83c1c6ced426a3dbd32df31ac"
+        },
+        {
             "package": "github.com/system-inc/adamic/go/command/steward/whole_suite",
             "function": "TestRunnerCacheScriptsLayTheCachesBackOverTheImage",
             "callHash": "58f0bc591991788aedc8093c6b97db19f9c4cbc27f0b5e5ec5ce5ef4c93f5ea9"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/steward/whole_suite",
+            "function": "headOf",
+            "callHash": "9869947fe6961d90e104eaa85abf17184165d5150f1fba88a9231aaf58f578fc"
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/bridge/typescript_go",
@@ -765,6 +1200,11 @@
             "package": "github.com/system-inc/adamic/go/compiler/lower",
             "function": "runAgreementNode",
             "callHash": "0057633d2307ebb9d43a4b738f75373aa5dffeb495d7109f7f0be65cfddfe210"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/lower/cycle_ledger",
+            "function": "TestOriginalCycleLedger",
+            "callHash": "fdec39a460cdf2c11c9160657356f625251c6384ae4bcba650504e44918eea4c"
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
@@ -1393,6 +1833,11 @@
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "TestRegExpRuntimeCompilerNotLinked",
+            "callHash": "989f69e6652348d62ac560facc11cb7b486748f47b374b27d2a7ff98e0b66427"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
             "function": "TestRegExpRuntimeV8CheckStack",
             "callHash": "9898efef3c4bb9186a67097fe9a09393d17e2bf663bedf12b2e5a35f5a16de2f"
         },
@@ -1635,11 +2080,6 @@
             "package": "github.com/system-inc/adamic/go/compiler/native",
             "function": "TestUnitCacheFlagsHoldSanitizer",
             "callHash": "0b0176a77f78072512dce535b8c8774d1295d10316a97bbe7178341f2465e5d6"
-        },
-        {
-            "package": "github.com/system-inc/adamic/go/compiler/native",
-            "function": "TestUnitCacheFlagsHoldSanitizer",
-            "callHash": "ace3baa204eef32d3eca9b0a5a60f0a74ae3bde4b9d995d488da43f1a8a18e64"
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
@@ -1974,11 +2414,6 @@
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
             "function": "TestUnitSystemHeaderProvenance",
-            "callHash": "9278f4587ee894db7887afe26a3b81e00b79bc4f786296940bc1551cff7b05fe"
-        },
-        {
-            "package": "github.com/system-inc/adamic/go/compiler/native",
-            "function": "TestUnitSystemHeaderProvenance",
             "callHash": "d55d8d285fa35f475c0ddb68a1ec6b3d32ef21027f4c4ae604b8e375f9395bc8"
         },
         {
@@ -2185,11 +2620,6 @@
             "package": "github.com/system-inc/adamic/go/compiler/native",
             "function": "compileUnitAs",
             "callHash": "791e16c7918034ac616c33d2b84ad13f534f4f4542d9d9d31851947d5576b864"
-        },
-        {
-            "package": "github.com/system-inc/adamic/go/compiler/native",
-            "function": "compiledThenLinkedCheckerIsTheOneCall",
-            "callHash": "b2e586e142724399c6f2cc0dd58309e873feba90701e7f24bb4042bd55c1a810"
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
@@ -2429,11 +2859,6 @@
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
             "function": "mapHashProbe",
-            "callHash": "ace3baa204eef32d3eca9b0a5a60f0a74ae3bde4b9d995d488da43f1a8a18e64"
-        },
-        {
-            "package": "github.com/system-inc/adamic/go/compiler/native",
-            "function": "mapHashProbe",
             "callHash": "b0aa620cfcd92c56561a2f715bb03ac974192a0c66085759a4d4079570695707"
         },
         {
@@ -2613,6 +3038,11 @@
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "prototypeLeaks",
+            "callHash": "19e674f935b723d21f40762974a1fc24e6b76ff70e920327dcfc1ed237a64a36"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
             "function": "prototypeNode",
             "callHash": "028375c66792ee1edeb8d407ae91e3712fc2d4c74efeec08f5991be5475ad3ba"
         },
@@ -2670,6 +3100,11 @@
             "package": "github.com/system-inc/adamic/go/compiler/native",
             "function": "regexpWitnessClosureInventory",
             "callHash": "54ff601f2516504a28c3580f2d34d7285c5fa6073c9900bb6318f7e11edaf49c"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "regexpWitnessClosureInventory",
+            "callHash": "62f3e69ad10f7b04b4b4d6e74770afa34c40567b6dae4e62212b143e88ce130d"
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
@@ -2929,11 +3364,6 @@
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
             "function": "splitTsGoRuntime",
-            "callHash": "6fc4c523da69d5c6f4187309431ca3d09fe2b314e90f9fe443616d2bfabadae3"
-        },
-        {
-            "package": "github.com/system-inc/adamic/go/compiler/native",
-            "function": "splitTsGoRuntime",
             "callHash": "b675d54748395323f713ee2ab144a4878c11e4ae82d60f4b07691cc5bb869d9b"
         },
         {
@@ -2963,6 +3393,11 @@
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "staticsRaceLibrary",
+            "callHash": "ccdf2f2fd0b3b7c7e4c715f08235b939f712be195e1e7dc138bf33395760490a"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
             "function": "streamLines",
             "callHash": "8ada4bfdeadbdef2f15d79c531e605bb6ab11f6a31f4335ca61dd0eeecf3ff4b"
         },
@@ -2973,13 +3408,13 @@
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
-            "function": "timerNodeRun",
-            "callHash": "64b82a771405c0c724c84ea362de40e0dd6916453d4db4c177416a510d10030d"
+            "function": "swiftUiShim",
+            "callHash": "1419a1590c2a01b2932a05b0ab375888848391499b4e8568c067622390b2de23"
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
-            "function": "tsgoCacheWitness",
-            "callHash": "24aa62f6197059783e76feccda9a8b317db0c7acc1674fd65519ca470615cec8"
+            "function": "timerNodeRun",
+            "callHash": "64b82a771405c0c724c84ea362de40e0dd6916453d4db4c177416a510d10030d"
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
@@ -3110,11 +3545,6 @@
             "package": "github.com/system-inc/adamic/go/compiler/native_runtime",
             "function": "TestASplitHeaderScanListsWhatOneRunLists",
             "callHash": "8a6061017393ef4d525e9cf7b385365d9bcc84d69636fd555eef408a3ed0ab22"
-        },
-        {
-            "package": "github.com/system-inc/adamic/go/compiler/native_runtime",
-            "function": "TestAnObjectNamesNotWhereTheCompilerIsInstalled",
-            "callHash": "2085baa8dfb9aa4f6ca8d7dee5aa026692103db7bf6ae80e036f4130bce9afbc"
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/native_runtime",
@@ -3285,6 +3715,11 @@
             "package": "github.com/system-inc/adamic/go/internal/compiler_census",
             "function": "TestTheMapIsTheCensusOfEveryPlatformLessLaunchersWithEdges",
             "callHash": "2f22e99700f11ad2f9363cac060ab6c579094d85ed2023c65f0bd034e26a03ba"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/internal/compiler_census",
+            "function": "standIn",
+            "callHash": "ff738da87c3988e034ff5a84cf6f6601e2ca6ddfc26e8d65ba8556d5466cc164"
         },
         {
             "package": "github.com/system-inc/adamic/go/internal/conformance",
@@ -3838,6 +4273,11 @@
         },
         {
             "package": "github.com/system-inc/adamic/go/tests/helpers/corpus_files",
+            "function": "TestAdversarialHeadNotBoundToFiles",
+            "callHash": "226a177ce110556c252c38d7a1185c295f30cfb7f1ca3599e23c29e00ec59634"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/tests/helpers/corpus_files",
             "function": "committingGit",
             "callHash": "e569baf16aeffc29398859fdae530e346d6b2facb8e85796fe438c6c17af0957"
         },
@@ -3860,6 +4300,11 @@
             "package": "github.com/system-inc/adamic/go/tests/helpers/tracked",
             "function": "ignoredPaths",
             "callHash": "108b24f4ee8ed95554c568c8f91d22ff550b9d4018339a1c3cf273d529c9c752"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/tests/helpers/tracked",
+            "function": "ignoredPaths",
+            "callHash": "7efac92c3d13af0ad0f5ea2013c419eefb10315f290bf8722d1d43bbfc303505"
         },
         {
             "package": "github.com/system-inc/adamic/go/tests/helpers/tracked",
@@ -4408,6 +4853,11 @@
         },
         {
             "package": "github.com/system-inc/adamic/go/tests/oracle",
+            "function": "TestParallelOracleCatchesResultOrder",
+            "callHash": "8a210127b2a04a465f17707bc73311673cbfb11395f447c7117e46ea98a61a78"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/tests/oracle",
             "function": "TestParameterPropertyMutants",
             "callHash": "f0ccc25eab21805a19d7b8bc45f16f5a372d97ff25c11543076f5252cc678eab"
         },
@@ -4773,6 +5223,11 @@
         },
         {
             "package": "github.com/system-inc/adamic/go/tests/oracle",
+            "function": "asleep",
+            "callHash": "d783af8c4f6d590819ecea46171ea386c004218535767c84c82790b1ee81ae16"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/tests/oracle",
             "function": "assignmentProofTypecheck",
             "callHash": "a714eece3e8b3d55a534b4708a29a59a8c62c34a6740874be2e1a8bf3c5d7b2b"
         },
@@ -4853,6 +5308,11 @@
         },
         {
             "package": "github.com/system-inc/adamic/go/tests/oracle",
+            "function": "checkParallelCodeUnit",
+            "callHash": "04d25a7cd0cc9f46887481cb8e938b3cfc3991fede39e675bfa9131f6a3ccc5d"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/tests/oracle",
             "function": "checkProgramRegionMode",
             "callHash": "45f2b58c60ac6c240be7fff99b165e2b660055d8da46d608691a3a59c128c975"
         },
@@ -4895,6 +5355,11 @@
             "package": "github.com/system-inc/adamic/go/tests/oracle",
             "function": "counterPathMutation",
             "callHash": "c63f8ba295fc161b50b4c8bf790abcc8e59ed3d949b5ef4f8671d4410c76c238"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/tests/oracle",
+            "function": "cpuSeconds",
+            "callHash": "5330137a2035f47eb1e59621c5b1aa02149b1abb665d5b8b2e41f8771caa3806"
         },
         {
             "package": "github.com/system-inc/adamic/go/tests/oracle",
@@ -5060,6 +5525,11 @@
             "package": "github.com/system-inc/adamic/go/tests/oracle",
             "function": "moveDeterminism",
             "callHash": "95c6e848177f3b0558a4bee030eb92505fdf2b397e5361ccc7fbf7c9ed610402"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/tests/oracle",
+            "function": "moveNativeVariant",
+            "callHash": "04d25a7cd0cc9f46887481cb8e938b3cfc3991fede39e675bfa9131f6a3ccc5d"
         },
         {
             "package": "github.com/system-inc/adamic/go/tests/oracle",
@@ -5494,6 +5964,11 @@
         {
             "package": "github.com/system-inc/adamic/go/tests/oracle/count_products",
             "function": "TestACountedRunSeesOnlyRunEnvironment",
+            "callHash": "631c204039978e3accc2394d81d772523f4975a7aa95461411e84850808ed89b"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/tests/oracle/count_products",
+            "function": "TestACountedRunSeesOnlyRunEnvironment",
             "callHash": "ff32e5f1a49e993d96fd98bcada07c17e7e07644b4d61b104861b731cb401875"
         },
         {
@@ -5575,6 +6050,168 @@
             "package": "github.com/system-inc/adamic/go/tests/typescript/fixtures",
             "function": "testFixtureDirectory",
             "callHash": "e7ca6b31c7d5a15a83a9475806a7489425d40e12c4d27ebc22294161fca781cd"
+        }
+    ],
+    "compilerSites": [
+        {
+            "package": "github.com/system-inc/adamic/go/command/adamic_test262",
+            "function": "TestProgramCpuDeadline",
+            "callHash": "c507bbb8fa68ef6b1a73422e8fabde24528e3cc46c3c173879dd6a78061c13d8"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "BuildApple",
+            "callHash": "e7e1db6fb2896160d8e18136a7484dc795e4fc9cb5a890da6c04737005aa605a"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "TestArithmeticIsNeverFused",
+            "callHash": "4679a852c7f05e4673b9388c1f6ccc0ff18f4f2763f2985d31f7dd9b56935039"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "TestConstantPortabilityClang",
+            "callHash": "af844f7d0cc3c3ee2d4dd15b321d10e33274bd3e7a23aa2e10d9e6bd8539e0c7"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "TestConstantPortabilityGcc",
+            "callHash": "907fcd69d6db7496888af5440f40c5ce4011266a6c7101c47960e6185c7039a8"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "TestHostPlatformNames",
+            "callHash": "e5656ec19c353260c755b02555801ec2c3854a212ee2535fc806f5686df191a4"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "TestMeasureClangUnits",
+            "callHash": "8c2d0c81bf49ff04957eb45554d7194f4765da178012dc04f6c123bb9a839ec8"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "TestOwnershipInlining",
+            "callHash": "20ae0f6bcfb77a4622ffed2ec896488e2848d21619d3e6472d366c4716dc1a9b"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "TestQuarantineIsPerThreadUnderTSan",
+            "callHash": "705812fae9fa82403f428bb882bdf022fb4eea45cf7c5b4307350b1af352995b"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "TestRegExpRuntimePropertiesWasi",
+            "callHash": "b21aa0e38341ba0e3027101557d716b37911b269b175ee2a24318ca322af7111"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "TestRegExpRuntimePropertyIdentity",
+            "callHash": "b21aa0e38341ba0e3027101557d716b37911b269b175ee2a24318ca322af7111"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "TestReleaseArithmeticIsNeverFused",
+            "callHash": "6a92edfb183c5478740279ea5f980203bc8bace26a1ba16036e784bef2995070"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "TestReleaseFixtureKeepsArithmeticUnfused",
+            "callHash": "6a92edfb183c5478740279ea5f980203bc8bace26a1ba16036e784bef2995070"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "TestReleaseSharedValueAndUnsafeMutant",
+            "callHash": "705812fae9fa82403f428bb882bdf022fb4eea45cf7c5b4307350b1af352995b"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "TestUnitCacheFlagsHoldSanitizer",
+            "callHash": "ace3baa204eef32d3eca9b0a5a60f0a74ae3bde4b9d995d488da43f1a8a18e64"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "TestUnitSystemHeaderProvenance",
+            "callHash": "9278f4587ee894db7887afe26a3b81e00b79bc4f786296940bc1551cff7b05fe"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "checkLongCNames",
+            "callHash": "db8c67442bffd70c76d6ae3b669de24b733d408c065c1fb8cf6defe6ff7238bf"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "compiledThenLinkedCheckerIsTheOneCall",
+            "callHash": "b2e586e142724399c6f2cc0dd58309e873feba90701e7f24bb4042bd55c1a810"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "constantPortabilityMutant",
+            "callHash": "2442ab3229cb5817b9cee346c1ba6094ae7e3b553d340d420aeede0a8a628cc0"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "hostBuild",
+            "callHash": "b21aa0e38341ba0e3027101557d716b37911b269b175ee2a24318ca322af7111"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "mapHashProbe",
+            "callHash": "ace3baa204eef32d3eca9b0a5a60f0a74ae3bde4b9d995d488da43f1a8a18e64"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "parallelCheckMutant",
+            "callHash": "0125004d83f9f3dee25047e86e26bf5fb6901e45f4fc6939b08d97d332c30cd9"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "parallelTSan",
+            "callHash": "f37b03eff5fb5d09a31c9914307f130772f93ffdef57414be4bc010b84165cfc"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "scalingSnapshot",
+            "callHash": "b21aa0e38341ba0e3027101557d716b37911b269b175ee2a24318ca322af7111"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "splitTsGoRuntime",
+            "callHash": "6fc4c523da69d5c6f4187309431ca3d09fe2b314e90f9fe443616d2bfabadae3"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "staticsRaceFixture",
+            "callHash": "20d9530b11e468e6a1b3acf73454be747f08d91478696832cf4e9573b7667f34"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "staticsRaceLibrary",
+            "callHash": "20d9530b11e468e6a1b3acf73454be747f08d91478696832cf4e9573b7667f34"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "timerBuildBare",
+            "callHash": "b21aa0e38341ba0e3027101557d716b37911b269b175ee2a24318ca322af7111"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "tsgoCacheWitness",
+            "callHash": "24aa62f6197059783e76feccda9a8b317db0c7acc1674fd65519ca470615cec8"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native_runtime",
+            "function": "TestAnObjectNamesNotWhereTheCompilerIsInstalled",
+            "callHash": "2085baa8dfb9aa4f6ca8d7dee5aa026692103db7bf6ae80e036f4130bce9afbc"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native_runtime",
+            "function": "runLibrary",
+            "callHash": "4679a852c7f05e4673b9388c1f6ccc0ff18f4f2763f2985d31f7dd9b56935039"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/internal/fuzz",
+            "function": "Checkout.tryFile",
+            "callHash": "4679a852c7f05e4673b9388c1f6ccc0ff18f4f2763f2985d31f7dd9b56935039"
         }
     ],
     "ruled": [

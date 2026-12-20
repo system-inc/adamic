@@ -1,6 +1,7 @@
 package build_floor
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 )
@@ -195,4 +196,84 @@ func TestARuledRowShadowsOnlyWhileTheUnitHoldsWhatItsListingReads(test *testing.
 			}
 		})
 	}
+}
+
+// A named tool whose arguments the floor can't read is unread, never covered by its name: an argument with no constant,
+// a constant tail under a base the floor can't read, a response file whose words it never reads, or a directory it
+// can't place could hand the tool any path of the tree. Each keys wide until the baseline holds it, in its class: a C
+// compiler's site in compilerSites, every other in sites, and a site held in the other class's list keys wide. Mutants:
+// the unread arguments covered as before, and every row stays covered; a response file read as a word, and its row
+// stays covered; the class ignored, so a site in the other list is shadowed.
+func TestANamedToolWithArgumentsTheFloorCantReadIsResidueInItsClass(test *testing.T) {
+	test.Parallel()
+	for _, row := range []struct {
+		name       string
+		statements []string
+		why        string
+		compiler   bool
+	}{
+		{
+			"an argument with no constant",
+			[]string{`exec.Command("git", "-C", os.Getenv("REPOSITORY"), "status").Run() // LTool`},
+			`git's argument unread (a function result) can't be read`,
+			false,
+		},
+		{
+			"a constant tail under a base the floor can't read",
+			[]string{`exec.Command("clang", "-c", filepath.Join(os.Getenv("SOURCES"), "x.c")).Run() // LTool`},
+			`clang's argument …/x.c sits under a base the floor can't read`,
+			true,
+		},
+		{
+			"a response file",
+			[]string{`exec.Command("clang", "@flags.txt", "x.c").Run() // LTool`},
+			`clang's argument "@flags.txt" names a response file whose words the floor can't read`,
+			true,
+		},
+		{
+			"a directory the floor can't place",
+			[]string{
+				`command := exec.Command("gcc", "-c", "x.c") // LTool`,
+				`command.Dir = os.Getenv("SOURCES")`,
+				`command.Run()`,
+			},
+			`gcc runs in unread`,
+			true,
+		},
+	} {
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			source := floorTestSource(row.statements...)
+			checkout := floorCheckout(test, floorFiles(source, nil))
+			unit := floorUnit(nil)
+			want := floorWideWant{
+				marker:   "LTool",
+				call:     "exec.Command",
+				whyParts: []string{row.why, "a site the floor can't read that its baseline doesn't hold"},
+			}
+			unheld := New(checkout, floorBaseline(test, `{}`)).Judge(unit)
+			assertFloorWide(test, unheld, source, want)
+			name := floorSiteName(unheld.Wide[0])
+			own, other := "sites", "compilerSites"
+			if row.compiler {
+				own, other = other, own
+			}
+			inClass := New(checkout, floorBaseline(test, floorClassFile(test, own, name))).Judge(unit)
+			assertFloorWide(test, inClass, source)
+			assertFloorLists(test, inClass, 1, nil, nil)
+			inOther := New(checkout, floorBaseline(test, floorClassFile(test, other, name))).Judge(unit)
+			assertFloorWide(test, inOther, source, want)
+			assertFloorLists(test, inOther, 0, nil, nil)
+		})
+	}
+}
+
+// floorClassFile is the content of a baseline file holding one site in the list named list: sites or compilerSites.
+func floorClassFile(test *testing.T, list string, name siteName) string {
+	test.Helper()
+	content, marshalError := json.Marshal(map[string][]siteName{list: {name}})
+	if marshalError != nil {
+		test.Fatal(marshalError)
+	}
+	return string(content)
 }
