@@ -545,6 +545,7 @@ func TestNegativeCheckedBoundaryArrayDeclaration(test *testing.T) {
 // holds yields the same expected and found types under the pattern as it read before #6wfvfhm.
 func TestNegativeWitnessListFieldStopsUnchanged(test *testing.T) {
 	test.Parallel()
+	// Reads: go/tests/admission/negative-witnesses.json
 	list, readNegativeWitnessesError := readNegativeWitnesses(
 		filepath.Join("..", "..", "tests", "admission", "negative-witnesses.json"),
 	)

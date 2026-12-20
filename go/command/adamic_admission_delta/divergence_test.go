@@ -12,6 +12,7 @@ import (
 // landedBackendDivergences is the oracle's own list, the file the command reads by default, as landed.
 func landedBackendDivergences(test *testing.T) []byte {
 	test.Helper()
+	// Reads: go/tests/oracle/testdata/backend_divergences.json
 	data, readError := os.ReadFile(filepath.Join("..", "..", "tests", "oracle", "testdata", "backend_divergences.json"))
 	if readError != nil {
 		test.Fatal(readError)
@@ -331,6 +332,7 @@ func TestBackendDivergenceExactRun(test *testing.T) {
 // The list as landed reads: every row names its fixture once, a ruling naming its task, and its reason.
 func TestBackendDivergenceListReads(test *testing.T) {
 	test.Parallel()
+	// Reads: go/tests/oracle/testdata/backend_divergences.json
 	list, readRuledBackendDivergencesError := readRuledBackendDivergences(
 		filepath.Join("..", "..", "tests", "oracle", "testdata", "backend_divergences.json"),
 	)

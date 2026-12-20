@@ -129,6 +129,8 @@ func fakeStage3(test *testing.T) string {
 	if createDirectoryError := os.MkdirAll(api, 0o755); createDirectoryError != nil {
 		test.Fatal(createDirectoryError)
 	}
+	// Reads: adamic/language/apply.py
+	// Reads: adamic/language/caches.py
 	for _, name := range []string{"apply.py", "caches.py"} {
 		data, readError := os.ReadFile(filepath.Join("..", "..", "..", "adamic/language", name))
 		if readError != nil {
