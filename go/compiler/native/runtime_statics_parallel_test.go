@@ -153,15 +153,15 @@ func runRuntimeStaticsProtectionMutant(test *testing.T, unit int) {
 					test.Run(name, func(test *testing.T) {
 						test.Parallel()
 						library, root := staticsRaceLibrary(test, mutant.file, mutant.old, changed)
-						binary := staticsRaceFixture(test, root, library, "shape_types_contended")
-						staticsRaceRun(test, binary, mutated)
+						contendedBinary := staticsRaceFixture(test, root, library, "shape_types_contended")
+						staticsRaceRun(test, contendedBinary, mutated)
 					})
 				}
 				return
 			}
 			library, root := staticsRaceLibrary(test, mutant.file, mutant.old, mutant.changed)
-			binary := staticsRaceFixture(test, root, library, mutant.fixture)
-			staticsRaceRun(test, binary, mutant.file)
+			fixtureBinary := staticsRaceFixture(test, root, library, mutant.fixture)
+			staticsRaceRun(test, fixtureBinary, mutant.file)
 		})
 	}
 }
