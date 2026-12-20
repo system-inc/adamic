@@ -3,7 +3,7 @@
 // a chunk carries no .git (#cyasrr4). build-tree writes git's own answers for the tree and each submodule into that
 // source, under ManifestDirectory at the tree's root, and this package reads them there. A directory that holds
 // .git is asked through git, exactly as before: the manifest is read only where git can't answer. The steward's
-// read-only copy of a change, which holds neither, is given the steward's own listing of its paths (Listed).
+// read-only copy of a change, which holds neither, is given the steward's own listing of its entries (Listed).
 //
 // The manifest is one directory per repository, at the repository's path under ManifestDirectory (the tree's own at
 // its top, cohere's at libraries/cohere, cohere's TypeScript at libraries/cohere/libraries/typescript_go), holding
@@ -76,7 +76,10 @@ func Head(directory string) (string, error) {
 		return "", manifestOfError
 	}
 	if found.listed {
-		return "", fmt.Errorf("%s is listed by its paths alone (Listed), and no commit is bound to them", directory)
+		return "", fmt.Errorf(
+			"%s is listed by its entries alone (Listed), and no commit object is bound to them",
+			directory,
+		)
 	}
 	return found.head, nil
 }
@@ -411,8 +414,7 @@ func Under(entries []Entry, root string) []Entry {
 
 // Changed reads each file entry (gitlinks are skipped) in directory and names those missing, and those that aren't
 // what the record holds: another kind (a file for a link, a directory for a file), another executable bit, or content
-// that doesn't hash to the entry's object. It is what git diff against `HEAD` answers, for a source with no .git. An
-// entry with no object id, a listed tree's (Listed), is refused, since nothing says what it should hash to.
+// that doesn't hash to the entry's object. It is what git diff against `HEAD` answers, for a source with no .git.
 func Changed(directory string, entries []Entry) (missing, changed []string, changedError error) {
 	type verdict struct {
 		missing, changed bool
@@ -452,14 +454,6 @@ func Changed(directory string, entries []Entry) (missing, changed []string, chan
 }
 
 func differs(directory string, entry Entry) (missing, changed bool, differsError error) {
-	if entry.Object == "" {
-		return false, false, fmt.Errorf(
-			"%s's entry %s carries no object id (a tree listed by its paths alone, Listed), so whether it changed "+
-				"can't be answered",
-			directory,
-			entry.Path,
-		)
-	}
 	name := filepath.Join(directory, filepath.FromSlash(entry.Path))
 	info, statError := os.Lstat(name)
 	if errors.Is(statError, os.ErrNotExist) {
@@ -557,7 +551,7 @@ func Write(checkout, tree string) error {
 }
 
 // A manifest is one repository's record: the directory it describes, its commit and its entries. A listed one holds
-// paths alone (Listed): no commit, and entries with no object id.
+// entries alone (Listed), and no commit.
 type manifest struct {
 	directory string
 	head      string
@@ -569,56 +563,39 @@ type manifest struct {
 // files are fixed while its tests run. A failed read is not kept, so a manifest written later is read then.
 var manifests sync.Map
 
-// Listed gives directory, a tree with no .git and no manifest, the entries a listing of its paths names, each file and
-// link's path in git ls-files --recurse-submodules order, as the steward's read-only copy of a change is listed
-// (steward.Context.ChangeFiles, go/command/steward/gate's JudgedRoot). Every path under one of gitlinks, the submodule
-// paths the tree's own .gitmodules names, folds into one gitlink entry where git lists it, so a submodule answers as
-// one entry and its own files stay its repository's, as Files answers a checkout. Files, PathsUnder and Unrecorded
-// then answer directory from the listing, for the life of the process, and nothing is written in directory.
+// Listed gives directory, a tree with no .git and no manifest, the entries the steward lists for it, as git ls-tree -r
+// lists the commit it was copied from: each file and link with its mode and blob, and each submodule as one gitlink
+// naming the commit it pins, in git's order (steward.Context.ChangeEntries, go/command/steward/gate's JudgedRoot).
+// Files, PathsUnder, Unrecorded and Changed then answer directory from them, for the life of the process, exactly as
+// from a manifest, and nothing is written in directory.
 //
-// A listing holds paths alone, so what it can't answer is refused by name rather than guessed: an entry carries no
-// mode and no object id (only a gitlink's mode, 160000), so Changed refuses its entries; Head refuses, since no commit
-// is bound to the paths; and a directory under directory, a submodule's above all, is refused, since the listing is
-// directory's repository's alone. A gitlink a path of the listing names as a file, one inside another, or one that
-// isn't a clean path inside the tree is refused, and so is directory listed again with other entries, since a tree's
-// files are fixed while it is judged.
-func Listed(directory string, paths []string, gitlinks []string) error {
+// What the entries can't answer is refused by name rather than guessed: Head, since no commit object is bound to
+// them, and a directory under directory, a submodule's above all, since the entries are directory's repository's
+// alone. An entry that isn't one git ls-tree -r lists (a mode outside git's four, an object that isn't an id, a path
+// that isn't clean and inside the tree, a path listed twice) is refused, and so is directory listed again with other
+// entries, since a tree's files are fixed while it is judged.
+func Listed(directory string, entries []Entry) error {
 	absolute, absolutePathError := filepath.Abs(directory)
 	if absolutePathError != nil {
 		return absolutePathError
 	}
-	for _, gitlink := range gitlinks {
-		if gitlink == "" || gitlink == "." || path.Clean(gitlink) != gitlink || path.IsAbs(gitlink) ||
-			gitlink == ".." || strings.HasPrefix(gitlink, "../") {
-			return fmt.Errorf("%s: the submodule path %q isn't a clean path inside the tree", absolute, gitlink)
-		}
-		for _, other := range gitlinks {
-			if strings.HasPrefix(gitlink, other+"/") {
-				return fmt.Errorf("%s: the submodule %s lies inside the submodule %s", absolute, gitlink, other)
-			}
-		}
-		if slices.Contains(paths, gitlink) {
-			return fmt.Errorf("%s: the listing names %s as a file, and it is a submodule", absolute, gitlink)
-		}
-	}
-	found := &manifest{directory: absolute, listed: true}
-	folded := map[string]bool{}
-	for _, name := range paths {
-		gitlink, inside := "", false
-		for _, each := range gitlinks {
-			if strings.HasPrefix(name, each+"/") {
-				gitlink, inside = each, true
-				break
-			}
-		}
+	seen := map[string]bool{}
+	for _, entry := range entries {
 		switch {
-		case !inside:
-			found.entries = append(found.entries, Entry{Path: name})
-		case !folded[gitlink]:
-			folded[gitlink] = true
-			found.entries = append(found.entries, Entry{Mode: "160000", Path: gitlink})
+		case !knownMode(entry.Mode):
+			return fmt.Errorf("%s: the entry %s has the mode %q, which git ls-tree -r never lists", absolute,
+				entry.Path, entry.Mode)
+		case !objectId(entry.Object):
+			return fmt.Errorf("%s: the entry %s names %q, which isn't an object id", absolute, entry.Path, entry.Object)
+		case entry.Path == "" || entry.Path == "." || path.Clean(entry.Path) != entry.Path || path.IsAbs(entry.Path) ||
+			entry.Path == ".." || strings.HasPrefix(entry.Path, "../"):
+			return fmt.Errorf("%s: the entry %q isn't a clean path inside the tree", absolute, entry.Path)
+		case seen[entry.Path]:
+			return fmt.Errorf("%s: the entry %s is listed twice", absolute, entry.Path)
 		}
+		seen[entry.Path] = true
 	}
+	found := &manifest{directory: absolute, entries: slices.Clone(entries), listed: true}
 	loaded, _ := manifests.LoadOrStore(absolute, found)
 	held, isManifest := loaded.(*manifest)
 	if !isManifest {
@@ -646,7 +623,7 @@ func listedAbove(directory string) error {
 				for _, entry := range held.entries {
 					if entry.Submodule() && (relative == entry.Path || strings.HasPrefix(relative, entry.Path+"/")) {
 						return fmt.Errorf(
-							"%s lies in the submodule %s of a tree listed by its paths, which hold no record of a "+
+							"%s lies in the submodule %s of a tree listed by its entries, which hold no record of a "+
 								"submodule's own repository",
 							directory,
 							entry.Path,
@@ -654,7 +631,7 @@ func listedAbove(directory string) error {
 					}
 				}
 				return fmt.Errorf(
-					"%s lies inside a tree listed by its paths, which hold a record of that tree's repository alone",
+					"%s lies inside a tree listed by its entries, which hold a record of that tree's repository alone",
 					directory,
 				)
 			}

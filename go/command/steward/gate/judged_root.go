@@ -2,13 +2,10 @@ package gate
 
 import (
 	"fmt"
-	"os"
 	"path/filepath"
-	"slices"
 
 	"github.com/system-inc/steward-go/source/steward"
 
-	"github.com/system-inc/adamic/go/internal/submodules"
 	"github.com/system-inc/adamic/go/tests/helpers/tracked"
 )
 
@@ -23,9 +20,17 @@ import (
 // judgedTreeRole names the change's tree in the words a refusal of InJudgedTree says.
 const judgedTreeRole = "the change's tree"
 
+// gitModes are git's own spellings of the modes the library names an entry of a tree's listing by.
+var gitModes = map[steward.Mode]string{
+	steward.ModeRegular:    "100644",
+	steward.ModeExecutable: "100755",
+	steward.ModeSymlink:    "120000",
+	steward.ModeGitlink:    "160000",
+}
+
 // JudgedRoot is the directory of the tree the step judges: the change's read-only copy, or the checkout when no
 // change commit is named. A copy that can't be made is the refusal or hold the library answers, which ends the step
-// that way whatever it returns. On the copy, tracked answers the library's listing of it (listTracked).
+// that way whatever it returns. On the copy, tracked answers the library's entries for it (listTracked).
 func JudgedRoot(stepContext *steward.Context) (string, error) {
 	tree, treeError := stepContext.ChangeTree()
 	if treeError != nil {
@@ -44,34 +49,32 @@ func JudgedRoot(stepContext *steward.Context) (string, error) {
 	return root, nil
 }
 
-// listTracked gives the change's copy at root its tracked files from the library's own listing of the copy
-// (steward.Context.ChangeFiles), the one source of what the judged tree tracks, so a step's tracked.Files on the copy
-// answers the change's own paths. The listing names a submodule's files under its path and no gitlink, so each
-// submodule the copy's own .gitmodules names folds to the one gitlink entry git lists for it (tracked.Listed). The
-// copy holds no `.git` and is never written, and neither the checkout nor the history is asked: the checkout isn't the
-// change's tree, and the library has already read the history. A listing that can't be read is the refusal or hold
-// the library answers, and one that can't be folded refuses the step, since what it judges by the tracked files would
-// be judged on nothing.
+// listTracked gives the change's copy at root its tracked files from the library's own entries for the copy
+// (steward.Context.ChangeEntries), the one source of what the judged tree tracks: each file and link with its mode and
+// blob, and each submodule as one gitlink naming its pin, as git ls-tree -r lists the change. A step's tracked.Files on
+// the copy then answers exactly what git answers for a checkout of the change (tracked.Listed). The copy holds no
+// `.git` and is never written, and neither the checkout nor the history is asked: the checkout isn't the change's
+// tree, and the library has already read the history. Entries that can't be read are the refusal or hold the library
+// answers, and ones tracked can't take refuse the step, since what it judges by the tracked files would be judged on
+// nothing.
 func listTracked(stepContext *steward.Context, root string) error {
-	files, filesError := stepContext.ChangeFiles()
-	if filesError != nil {
-		return filesError
+	listed, entriesError := stepContext.ChangeEntries()
+	if entriesError != nil {
+		return entriesError
 	}
-	var gitlinks []string
-	if slices.Contains(files, submodules.FileName) {
-		content, readError := os.ReadFile(filepath.Join(root, submodules.FileName))
-		if readError != nil {
-			return steward.Refuse(fmt.Sprintf("the change's %s can't be read: %v", submodules.FileName, readError))
+	entries := make([]tracked.Entry, 0, len(listed))
+	for _, entry := range listed {
+		mode, known := gitModes[entry.Mode]
+		if !known {
+			return steward.Refuse(fmt.Sprintf(
+				"the change's entry %s has the mode %s, which a tree's listing never holds",
+				entry.Path,
+				entry.Mode,
+			))
 		}
-		declared, parseError := submodules.Parse(content)
-		if parseError != nil {
-			return steward.Refuse(fmt.Sprintf("the change's %s doesn't parse: %v", submodules.FileName, parseError))
-		}
-		for _, submodule := range declared {
-			gitlinks = append(gitlinks, submodule.Path)
-		}
+		entries = append(entries, tracked.Entry{Mode: mode, Object: entry.Object, Path: entry.Path})
 	}
-	if listedError := tracked.Listed(root, files, gitlinks); listedError != nil {
+	if listedError := tracked.Listed(root, entries); listedError != nil {
 		return steward.Refuse(fmt.Sprintf("the change's tracked files can't be listed: %v", listedError))
 	}
 	return nil
