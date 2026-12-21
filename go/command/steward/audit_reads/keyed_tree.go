@@ -66,6 +66,7 @@ func OpenKeys(root, commit string) (Keys, error) {
 	}{
 		{reads_lines.ExecutorsPath, &policy.BaseExecutors, &policy.CandidateExecutors},
 		{compiler_census.MapPath, &policy.BaseCompilerMap, &policy.CandidateCompilerMap},
+		{unit_key.ProductOrderPath, &policy.BaseProductOrder, &policy.CandidateProductOrder},
 	} {
 		content, readError := os.ReadFile(filepath.Join(root, filepath.FromSlash(file.path)))
 		if readError != nil && !os.IsNotExist(readError) {

@@ -11,8 +11,9 @@
 //     each compiler's, by an entry for each valued from the go.mod, go.sum and go.work.sum lines that name it and the
 //     version go selects of it, or, where those can't stand for what go builds with, by the module files whole;
 //   - its reads: the files its tests read outside that closure, which are the package's own files, each file a reads
-//     line of executors.txt names for it, and the closure files of each compiler the compiler map declares for it,
-//     each valued the same way, and each submodule it reads at its commit;
+//     line of executors.txt names for it, and the closure files of each compiler the compiler map declares for it and
+//     of each package whose product tests its settle waits on by the product order, each valued the same way, and each
+//     submodule it reads at its commit;
 //   - the tools, the closed set of switches the gate sets, the gate's own inputs and what a launcher may run, which the
 //     caller names and the key holds as given;
 //   - the floor: see Floor.
@@ -33,7 +34,7 @@ import (
 
 // Scheme is the key's version, hashed in front of every key: a change to what a key holds is a new scheme, so no key
 // of the old shape matches a key of the new.
-const Scheme = "adamic-unit-v3"
+const Scheme = "adamic-unit-v4"
 
 // Select is which of the package's tests a unit runs. Both are empty when the unit runs the whole package.
 type Select struct {
