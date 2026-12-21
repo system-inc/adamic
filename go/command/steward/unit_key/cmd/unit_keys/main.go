@@ -6,9 +6,9 @@
 //
 //	go run ./go/command/steward/unit_key/cmd/unit_keys -floor exec
 //
-// The tree's own executors.txt and compiler map are the candidate's policy. -base-executors and -base-compiler-map
-// name the base's files when the tree is a head, so its key holds the base's lines and the head's together as a
-// merge's does; without them the tree is its own base.
+// The tree's own executors.txt, compiler map and product order are the candidate's policy. -base-executors,
+// -base-compiler-map and -base-product-order name the base's files when the tree is a head, so its key holds the
+// base's lines and the head's together as a merge's does; without them the tree is its own base.
 package main
 
 import (
@@ -62,8 +62,9 @@ func main() {
 	floor := flag.String("floor", string(unit_key.FloorExec), "the floor the keys are made under: none or exec")
 	baseExecutors := flag.String("base-executors", "", "the base's executors.txt, when the tree is a head")
 	baseCompilerMap := flag.String("base-compiler-map", "", "the base's compiler map, when the tree is a head")
+	baseProductOrder := flag.String("base-product-order", "", "the base's product order, when the tree is a head")
 	flag.Parse()
-	if runError := run(unit_key.Floor(*floor), *baseExecutors, *baseCompilerMap); runError != nil {
+	if runError := run(unit_key.Floor(*floor), *baseExecutors, *baseCompilerMap, *baseProductOrder); runError != nil {
 		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
 		fmt.Fprintln(os.Stderr, "unit_keys:", runError)
 		os.Exit(1)
@@ -71,7 +72,12 @@ func main() {
 }
 
 // run keys every package with tests in the working directory's tree and prints the lines.
-func run(floor unit_key.Floor, baseExecutorsPath string, baseCompilerMapPath string) error {
+func run(
+	floor unit_key.Floor,
+	baseExecutorsPath string,
+	baseCompilerMapPath string,
+	baseProductOrderPath string,
+) error {
 	root, workingDirectoryError := os.Getwd()
 	if workingDirectoryError != nil {
 		return workingDirectoryError
@@ -86,11 +92,19 @@ func run(floor unit_key.Floor, baseExecutorsPath string, baseCompilerMapPath str
 	if mapError != nil {
 		return mapError
 	}
+	candidateProductOrder, orderError := readOptional(
+		filepath.Join(root, filepath.FromSlash(unit_key.ProductOrderPath)),
+	)
+	if orderError != nil {
+		return orderError
+	}
 	policy := unit_key.Policy{
-		BaseExecutors:        candidateExecutors,
-		CandidateExecutors:   candidateExecutors,
-		BaseCompilerMap:      candidateCompilerMap,
-		CandidateCompilerMap: candidateCompilerMap,
+		BaseExecutors:         candidateExecutors,
+		CandidateExecutors:    candidateExecutors,
+		BaseCompilerMap:       candidateCompilerMap,
+		CandidateCompilerMap:  candidateCompilerMap,
+		BaseProductOrder:      candidateProductOrder,
+		CandidateProductOrder: candidateProductOrder,
 	}
 	if baseExecutorsPath != "" {
 		if policy.BaseExecutors, executorsError = readOptional(baseExecutorsPath); executorsError != nil {
@@ -100,6 +114,11 @@ func run(floor unit_key.Floor, baseExecutorsPath string, baseCompilerMapPath str
 	if baseCompilerMapPath != "" {
 		if policy.BaseCompilerMap, mapError = readOptional(baseCompilerMapPath); mapError != nil {
 			return mapError
+		}
+	}
+	if baseProductOrderPath != "" {
+		if policy.BaseProductOrder, orderError = readOptional(baseProductOrderPath); orderError != nil {
+			return orderError
 		}
 	}
 	keyer, openError := unit_key.Open(root, closure.RunCommand, policy)
