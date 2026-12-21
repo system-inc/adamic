@@ -94,6 +94,9 @@ func OpenKeys(root, commit string) (Keys, error) {
 	return keyed, nil
 }
 
+// gitlinkMode is the mode git gives a submodule's gitlink, a commit in place of a file.
+const gitlinkMode = "160000"
+
 // submoduleFilesOf are the files the submodules at gitlinks track at their commits, each by its path from the tree's
 // root at root, a nested submodule's among them: a key holds a submodule's files by path (its closure holds cohere's
 // sources), so a read of one is held to a unit's key as a file of the tree's is. Each submodule's own index is read,
@@ -152,9 +155,6 @@ func listSubmodule(root, gitlink string, files map[string]bool) error {
 	}
 	return nil
 }
-
-// gitlinkMode is the mode git gives a submodule's gitlink, a commit in place of a file.
-const gitlinkMode = "160000"
 
 // Units are the tree's packages with tests by their directories.
 func (keyed *keyedTree) Units() map[string]string {
