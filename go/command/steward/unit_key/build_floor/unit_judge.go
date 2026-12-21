@@ -75,8 +75,26 @@ func (judgment *unitJudge) judge(site build_sites.Site) string {
 		return fmt.Sprintf("it reads a product %s builds, which its key doesn't hold", owner[0])
 	case "Exec":
 		return judgment.exec(site)
+	case "Inputs":
+		return judgment.inputs(site)
 	}
 	return "a site of a kind the floor doesn't know: " + site.Kind
+}
+
+// inputs is why a product's Inputs.Files keys the unit wide, or "": every path it gives, a file or a directory from
+// the checkout's root, has each tracked file at or below it in the key. The product is built from those files, and a
+// unit that reads the product reads them through it, so one its key doesn't hold moves the product and not the key.
+func (judgment *unitJudge) inputs(site build_sites.Site) string {
+	for _, target := range site.Targets {
+		named, inside := judgment.checkoutPath(".", strings.TrimSuffix(target.Text, "/"))
+		if !inside {
+			return fmt.Sprintf("it gives a product the input %q, which isn't a path of the checkout", target.Text)
+		}
+		if unread := judgment.unreadTracked(named); unread != "" {
+			return fmt.Sprintf("it gives a product the input %s, which its key doesn't read", unread)
+		}
+	}
+	return ""
 }
 
 // refusedRuling is why a ruled row can't shadow its site in this unit, or "" when it can. A row's why says the unit's
@@ -665,7 +683,7 @@ func unreadName(program build_sites.Value) bool {
 // whatever its arguments, as it is for the key's whole-tree widening: its arguments can't make it run go.
 func (judgment *unitJudge) runsGo(site build_sites.Site, why string) string {
 	switch site.Kind {
-	case "Owner":
+	case "Owner", "Inputs":
 		return ""
 	case "Build", "Exports":
 		if why != "" {

@@ -239,6 +239,8 @@ func normalizeHarnessBinary(test *testing.T) (binary, oracle string) {
 	options := native_runtime.Options{Sanitize: true}
 	// Build reads ADAMIC_NATIVE_SPLIT, and the harness's own #defines choose the runtime's features, so
 	// the source's bytes key it beside the flags.
+	// Reads: go/compiler/native/*
+	// Reads: go/compiler/native_runtime/*
 	directory := build_cache.Product(test, build_cache.Inputs{
 		Name:  "normalization-probe",
 		Files: []string{"go/compiler/native", "go/compiler/native_runtime"},

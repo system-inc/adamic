@@ -13,7 +13,7 @@ import (
 // baseline is the choice this pins. The compiler count stands alone: it is how many C compiler runs have arguments the
 // floor can't see, which is what they read.
 const (
-	baselineSiteCount         = 1170
+	baselineSiteCount         = 1208
 	baselineCompilerSiteCount = 76
 	baselineRuledCount        = 20
 )

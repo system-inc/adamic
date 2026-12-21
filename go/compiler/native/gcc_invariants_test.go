@@ -81,6 +81,7 @@ func gccInvariantProduct(test *testing.T, kind string) string {
 	if headersReadError != nil {
 		test.Fatal(headersReadError)
 	}
+	// Reads: go.mod
 	inputs := build_cache.Inputs{Name: "gcc-invariant-" + kind, Files: []string{
 		"go.mod",
 		"go/compiler/bridge/typescript_go/tsgo.h",

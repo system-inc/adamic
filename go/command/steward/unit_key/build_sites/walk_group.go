@@ -94,6 +94,11 @@ func (group *walkGroup) walk() error {
 				}
 				sites = append(sites, site)
 			}
+			for _, record := range scope.inputs {
+				if site, found := scope.inputsSite(record); found {
+					sites = append(sites, site)
+				}
+			}
 		}
 		if reflect.DeepEqual(wrappers, group.wrappers) {
 			group.sites = sites
