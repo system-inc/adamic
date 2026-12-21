@@ -3,9 +3,11 @@ package whole_suite
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -705,9 +707,11 @@ func TestVerdictsFillPassesThePackagesThatPassedWhole(test *testing.T) {
 // test. The test runs bash over the stage, go a function that says what it was asked, with a `PATH` naming an empty
 // directory: bash itself runs by the absolute path toolchain.Command resolved, builtins and the script's functions need
 // no `PATH`, and any other program, a real go among them, fails to start and says so on standard error, which fails the
-// test. Mutants: a package matched as a prefix of a reused one's path (./library leaves with ./library/inner); the
-// stage that ends with every package gone left out (go test runs with no package); the stage running a program
-// (`mkdir x` after it); the go function dropped.
+// test. A program named by its path from the root would start all the same, and a builtin can read a file, so the
+// stage's text is read first (stageReach) and one that names either fails the test. Mutants: a package matched as a
+// prefix of a reused one's path (./library leaves with ./library/inner); the stage that ends with every package gone
+// left out (go test runs with no package); the stage running a program (`mkdir x` after it); the go function dropped;
+// the stage running `/bin/mkdir x`; the stage holding a `source` line.
 func TestReusingSuiteScriptTakesTheReusedPackagesOutOfTheRun(test *testing.T) {
 	test.Parallel()
 	stage := strings.TrimPrefix(reusingSuiteScript, suiteScript[:strings.Index(suiteScript, "sandboxed_products")])
@@ -715,6 +719,9 @@ func TestReusingSuiteScriptTakesTheReusedPackagesOutOfTheRun(test *testing.T) {
 		test.Fatalf("the reusing script doesn't open as the suite's does\n%s", reusingSuiteScript)
 	}
 	stage, _, _ = strings.Cut(stage, "sandboxed_products")
+	if reach := stageReach(stage); reach != "" {
+		test.Fatalf("the reuse stage %s, which the empty PATH doesn't stop:\n%s", reach, stage)
+	}
 	script := "set -- 1 2 3 4 5 6 \"$1\"\ngo() { echo \"go $*\"; }\npackages=\" ./library ./library/inner ./other\"\n" +
 		stage + "echo \"packages:$packages\"\n"
 	emptyDirectory := test.TempDir()
@@ -745,6 +752,72 @@ func TestReusingSuiteScriptTakesTheReusedPackagesOutOfTheRun(test *testing.T) {
 				runError,
 				row.want,
 			)
+		}
+	}
+}
+
+// stageRootPath is a path from the root as a shell word begins one: at the start of the text or a line, or after a
+// blank, `=`, `:`, a quote, `(`, `;`, `|` or `&`.
+var stageRootPath = regexp.MustCompile(`(^|[\s=:'"(;|&])/`)
+
+// stageReadingWords are the builtins that read a file, or run text as code: source and `.` read a script, read,
+// mapfile and readarray read lines, eval runs words, enable -f loads a shared object, history -r reads a history file.
+var stageReadingWords = []string{"source", ".", "read", "mapfile", "readarray", "eval", "enable", "history"}
+
+// stageReach is what a stage's text could reach past an empty `PATH`, or "": a path from the root, which starts a
+// program wherever `PATH` points; a `<` anywhere, a redirection or a here-document reading a file or text; or a word
+// naming a builtin of stageReadingWords. It reads the text as written, word by word, so it can't see what a variable
+// holds or what an expansion builds at run time: the stage's words are its own constants, and the test hands it only
+// fixed arguments and a `PATH` naming an empty directory.
+func stageReach(text string) string {
+	if location := stageRootPath.FindStringIndex(text); location != nil {
+		line := text[strings.LastIndex(text[:location[1]], "\n")+1:]
+		line, _, _ = strings.Cut(line, "\n")
+		return fmt.Sprintf("names a path from the root (%q)", strings.TrimSpace(line))
+	}
+	if strings.Contains(text, "<") {
+		return "holds a <, which reads a file or text"
+	}
+	for _, word := range strings.FieldsFunc(text, func(character rune) bool {
+		return strings.ContainsRune(" \t\n;|&(){}`\"'", character)
+	}) {
+		if slices.Contains(stageReadingWords, word) {
+			return fmt.Sprintf("holds %s, a builtin that reads a file or runs text", word)
+		}
+	}
+	return ""
+}
+
+// The stage's scan refuses a path from the root wherever a word begins one, a `<`, and a builtin that reads, and passes
+// words that only look alike. Mutants: the root path's leading characters narrowed to a blank, and x=/bin/mkdir
+// passes; the word list without `.`, and `. ./lib.sh` passes.
+func TestTheStageScanRefusesARootPathAReadAndAReadingBuiltin(test *testing.T) {
+	test.Parallel()
+	for _, text := range []string{
+		"/bin/mkdir x\n",
+		"go build ./... && /bin/mkdir x\n",
+		"x=/bin/mkdir\n$x d\n",
+		"PATH=/bin mkdir x\n",
+		"\"/bin/mkdir\" x\n",
+		"source ./lib.sh\n",
+		". ./lib.sh\n",
+		"while read line; do :; done\n",
+		"packages=$(echo x) < input\n",
+		"cat <<EOF\nx\nEOF\n",
+		"eval \"$1\"\n",
+	} {
+		if stageReach(text) == "" {
+			test.Errorf("the scan passed %q, which reaches past an empty PATH", text)
+		}
+	}
+	for _, text := range []string{
+		"go build ./... || exit 3\n",
+		"for package in $packages; do\n\tcase \"$reused\" in\n\t\t*\" $package \"*) ;;\n\tesac\ndone\n",
+		"if [ -z \"$packages\" ]; then\n\texit 0\nfi\n",
+		"echo \"packages:$packages\" # a reader's note\n",
+	} {
+		if reach := stageReach(text); reach != "" {
+			test.Errorf("the scan refused %q: it %s", text, reach)
 		}
 	}
 }
