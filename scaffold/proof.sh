@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# Proof of steward audit-reads (#dx89306): `bash scaffold/proof.sh <mode>`, mode tests, cache, mutants, generators,
+# live or cohere. A scaffold kit, never landed.
+set -u
+failed=0
+step() {
+  local name="$1"; shift
+  if "$@" > "$TMPDIR/step-$name.log" 2>&1; then
+    echo "PASS $name"
+  else
+    echo "FAIL $name"; tail -n 60 "$TMPDIR/step-$name.log"; failed=1
+  fi
+}
+touched_go="go/command/steward/audit_reads go/command/steward/audit_reads_command.go go/command/steward/audit_reads_command_test.go go/command/steward/main.go go/command/steward/project_commands.go go/command/steward/unit_key/keyer.go go/command/steward/unit_key/holding_test.go go/compiler/build_cache/settle.go go/compiler/build_cache/strace.go go/compiler/build_cache/strace_test.go go/compiler/build_cache/trace_state.go go/compiler/build_cache/trace_call.go go/compiler/build_cache/trace_reader.go go/compiler/build_cache/trace_reader_test.go"
+mode="${1:-tests}"
+case "$mode" in
+tests)
+  unformatted="$(gofmt -l $touched_go)"
+  if [ -n "$unformatted" ]; then echo "FAIL gofmt: $unformatted"; gofmt -d $touched_go | head -80; failed=1; else echo "PASS gofmt"; fi
+  step vet go vet ./go/command/steward/... ./go/compiler/build_cache/...
+  step audit-reads go test -count=1 -v ./go/command/steward/audit_reads/
+  grep -E "^(=== RUN|--- (PASS|FAIL)|PASS|FAIL|ok)" "$TMPDIR/step-audit-reads.log" | grep -v "=== RUN" | head -40
+  step steward go test -count=1 ./go/command/steward/
+  step steward-audit-command go test -count=1 -v -run 'AuditReads' ./go/command/steward/
+  grep -E "^--- (PASS|FAIL)" "$TMPDIR/step-steward-audit-command.log"
+  step unit-key go test -count=1 ./go/command/steward/unit_key/
+  step unit-key-holding go test -count=1 -v -run 'TestAUnitKeyHoldsItsClosureItsReadsAndItsModuleFilesAndNoOtherPath' ./go/command/steward/unit_key/
+  grep -E "^--- (PASS|FAIL)" "$TMPDIR/step-unit-key-holding.log"
+  ;;
+cache)
+  step build-cache-reader go test -count=1 -v -run 'TestATraceReader|TestTheStraceParsers|Settle' ./go/compiler/build_cache/
+  grep -E "^--- (PASS|FAIL)" "$TMPDIR/step-build-cache-reader.log" | head -60
+  step build-cache go test -count=1 ./go/compiler/build_cache/
+  ;;
+mutants)
+  test_name=TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut
+  for patch in go/command/steward/audit_reads/testdata/mutants/*.patch; do
+    name="$(basename "$patch" .patch)"
+    if ! git apply "$patch"; then echo "FAIL mutant $name: its patch doesn't apply"; failed=1; continue; fi
+    if go test -count=1 -run "^$test_name\$" ./go/command/steward/audit_reads/ > "$TMPDIR/mutant-$name.log" 2>&1; then
+      echo "FAIL mutant $name survived"; failed=1
+    elif grep -q -- "--- FAIL: $test_name (" "$TMPDIR/mutant-$name.log"; then
+      echo "PASS mutant $name red:"; grep -E "report_test.go:[0-9]+:" "$TMPDIR/mutant-$name.log" | head -6
+    else
+      echo "FAIL mutant $name failed some other way"; tail -n 30 "$TMPDIR/mutant-$name.log"; failed=1
+    fi
+    git apply -R "$patch" || { echo "FAIL mutant $name: its patch doesn't come back out"; failed=1; }
+  done
+  step after-mutants go test -count=1 ./go/command/steward/audit_reads/
+  ;;
+generators)
+  sandboxed_git > "$TMPDIR/git.log" 2>&1 || { echo "FAIL sandboxed_git"; tail "$TMPDIR/git.log"; exit 1; }
+  step generators-run bash -c 'go run ./go/internal/compiler_census/cmd/dependencies -write && go run ./go/internal/reads_lines/cmd/reads_lines -write'
+  if git diff --exit-code --stat -- . ':!scaffold' > "$TMPDIR/generators.diff" 2>&1; then
+    echo "PASS generators-unchanged"
+  else
+    echo "FAIL generators-unchanged"; cat "$TMPDIR/generators.diff"; git diff -- . ':!scaffold' | head -120; failed=1
+  fi
+  ;;
+live)
+  sandboxed_git > "$TMPDIR/git.log" 2>&1 || { echo "FAIL sandboxed_git"; tail "$TMPDIR/git.log"; exit 1; }
+  root="$(pwd -P)"
+  unit="$root/go/compiler/build_cache/module_graph"
+  cat > "$TMPDIR/live-trace.txt" <<TRACE
+100 clone(child_stack=NULL, flags=CLONE_VM|CLONE_VFORK|SIGCHLD) = 201
+201 chdir("$unit") = 0
+201 execve("/tmp/go-build1/b001/module_graph.test", 0x0, 0x0) = 0 <executed "/tmp/go-build1/b001/module_graph.test">
+201 openat(AT_FDCWD<$unit>, "module_graph.go", O_RDONLY|O_CLOEXEC) = 3<$unit/module_graph.go>
+201 openat(AT_FDCWD<$unit>, "$root/go.mod", O_RDONLY|O_CLOEXEC) = 3<$root/go.mod>
+201 openat(AT_FDCWD<$unit>, "$root/go/compiler/build_cache/settle.go", O_RDONLY|O_CLOEXEC) = 3<$root/go/compiler/build_cache/settle.go>
+201 openat(AT_FDCWD<$unit>, "$root/README.md", O_RDONLY|O_CLOEXEC) = 3<$root/README.md>
+201 openat(AT_FDCWD<$unit>, "/proc/self/maps", O_RDONLY|O_CLOEXEC) = 3</proc/self/maps>
+201 +++ exited with 0 +++
+TRACE
+  go run ./go/command/steward audit-reads "$TMPDIR/live-trace.txt" > "$TMPDIR/live.out" 2> "$TMPDIR/live.err"
+  code=$?
+  echo "live audit-reads exit=$code"; cat "$TMPDIR/live.out"; tail -n 20 "$TMPDIR/live.err"
+  unit_path=github.com/system-inc/adamic/go/compiler/build_cache/module_graph
+  printf '%s\tREADME.md\t201 module_graph.test\n%s\tgo/compiler/build_cache/settle.go\t201 module_graph.test\n' \
+    "$unit_path" "$unit_path" > "$TMPDIR/live.want"
+  if [ "$code" = 1 ] && head -n 2 "$TMPDIR/live.out" | cmp -s - "$TMPDIR/live.want" && [ "$(wc -l < "$TMPDIR/live.out")" -eq 3 ]; then
+    echo "PASS live: the two reads outside module_graph's key are named, its own file and go.mod held"
+  else
+    echo "FAIL live"; failed=1
+  fi
+  ;;
+cohere)
+  (cd libraries/cohere && env -u GOFLAGS -u GOWORK CGO_ENABLED=0 go build -trimpath -buildvcs=false -o "$TMPDIR/cohere" ./command/cohere) || { echo "FAIL cohere build"; exit 1; }
+  env -u GOFLAGS -u GOWORK "$TMPDIR/cohere" --no-fix --json --cache-directory "$TMPDIR/cohere-cache" > "$TMPDIR/cohere.json" 2> "$TMPDIR/cohere.err"
+  echo "cohere exit=$?"
+  tail -c 3000 "$TMPDIR/cohere.err"
+  python3 -I - "$TMPDIR/cohere.json" <<'PY'
+import json, sys
+kinds = {}
+findings = []
+for line in open(sys.argv[1]):
+    line = line.strip()
+    if not line:
+        continue
+    record = json.loads(line)
+    kinds[record.get("kind")] = kinds.get(record.get("kind"), 0) + 1
+    if record.get("kind") == "finding":
+        findings.append(record)
+    if record.get("kind") == "summary":
+        print("summary:", json.dumps(record)[:1500])
+print("kinds:", kinds)
+print("findings:", len(findings))
+for finding in findings[:40]:
+    print(finding.get("path"), finding.get("line"), finding.get("rule"), (finding.get("message") or "")[:200])
+sys.exit(1 if findings else 0)
+PY
+  step cohere-zero test $? -eq 0
+  ;;
+*)
+  echo "no mode $mode"; exit 2
+  ;;
+esac
+[ "$failed" = 0 ] && echo KIT PASS || { echo KIT FAIL; exit 1; }
