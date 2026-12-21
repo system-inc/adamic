@@ -47,13 +47,21 @@ func auditFillKeys() audit_reads.GivenKeys {
 	}
 }
 
-// auditCommandTools are the project's tools with audit-reads keying the tree as keys, keyed or refused, and recording
-// the root and commit it was asked for.
-func auditCommandTools(keys audit_reads.Keys, keysError error, asked *[2]string) projectCommandTools {
-	return projectCommandTools{auditKeys: func(root string, commit string) (audit_reads.Keys, error) {
-		*asked = [2]string{root, commit}
+// auditCommandTools are the project's tools with audit-reads keying the tree as keys, or refused with keysError, and
+// what they were last asked to key, the root and the commit.
+func auditCommandTools(keys audit_reads.Keys, keysError error) (projectCommandTools, func() [2]string) {
+	var asked [2]string
+	tools := projectCommandTools{auditKeys: func(root string, commit string) (audit_reads.Keys, error) {
+		asked = [2]string{root, commit}
 		return keys, keysError
 	}}
+	return tools, func() [2]string { return asked }
+}
+
+// auditCommandToolsOnly are auditCommandTools, for a call that never reads what they were asked.
+func auditCommandToolsOnly(keys audit_reads.Keys, keysError error) projectCommandTools {
+	tools, _ := auditCommandTools(keys, keysError)
+	return tools
 }
 
 // audit-reads prints each finding as unit, file and process, then the count line, and exits 1; keys that hold every
@@ -65,9 +73,8 @@ func TestAuditReadsPrintsEachFindingAndExitsOneAndZeroWhenTheKeysHoldEveryRead(t
 	if absoluteError != nil {
 		test.Fatal(absoluteError)
 	}
-	var asked [2]string
-	ran := runCommand(root, map[string]string{}, auditCommandTools(auditFillKeys(), nil, &asked), "audit-reads",
-		trace, "--commit", "c0ffee")
+	tools, asked := auditCommandTools(auditFillKeys(), nil)
+	ran := runCommand(root, map[string]string{}, tools, "audit-reads", trace, "--commit", "c0ffee")
 	want := auditFillModule + "/lib\tshared/gap.txt\t201 lib.test\n" +
 		"audit-reads: reads outside a key 1, units with one 1, tracked reads held 4, test runs 2; apart: " +
 		"untracked 1, submodule 1, module cache 1, go 1, temporary 2, kernel 1, system 1, other 0; doubts 0\n"
@@ -75,12 +82,13 @@ func TestAuditReadsPrintsEachFindingAndExitsOneAndZeroWhenTheKeysHoldEveryRead(t
 		test.Errorf("audit-reads exited %d and printed\n%s\nwant 1 and\n%s\n%s", ran.exitCode, ran.standardOutput, want,
 			ran.standardError)
 	}
-	if asked != [2]string{root, "c0ffee"} {
-		test.Errorf("audit-reads keyed %q, want the root and the commit it was given", asked)
+	if asked() != [2]string{root, "c0ffee"} {
+		test.Errorf("audit-reads keyed %q, want the root and the commit it was given", asked())
 	}
 	keys := auditFillKeys()
 	keys.Holdings[auditFillModule+"/lib"].Content["shared/gap.txt"] = true
-	ran = runCommand(root, map[string]string{}, auditCommandTools(keys, nil, &asked), "audit-reads", trace)
+	tools, _ = auditCommandTools(keys, nil)
+	ran = runCommand(root, map[string]string{}, tools, "audit-reads", trace)
 	want = "audit-reads: reads outside a key 0, units with one 0, tracked reads held 5, test runs 2; apart: " +
 		"untracked 1, submodule 1, module cache 1, go 1, temporary 2, kernel 1, system 1, other 0; doubts 0\n"
 	if ran.exitCode != 0 || ran.standardOutput != want || ran.standardError != "" {
@@ -107,7 +115,6 @@ func TestAuditReadsIsRefusedForWhatItCantRead(test *testing.T) {
 	}, "\n")), 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
-	var asked [2]string
 	for _, row := range []struct {
 		name      string
 		tools     projectCommandTools
@@ -116,21 +123,21 @@ func TestAuditReadsIsRefusedForWhatItCantRead(test *testing.T) {
 	}{
 		{
 			"a trace that isn't there",
-			auditCommandTools(auditFillKeys(), nil, &asked),
+			auditCommandToolsOnly(auditFillKeys(), nil),
 			[]string{filepath.Join(root, "absent.txt")},
 			"refused: the trace can't be read",
 		},
 		{
 			"a tree it can't key",
-			auditCommandTools(nil, errors.New("go list failed"), &asked),
+			auditCommandToolsOnly(nil, errors.New("go list failed")),
 			[]string{trace},
 			"refused: the tree can't be keyed: go list failed",
 		},
 		// The library may refuse a call with no trace before audit-reads reads it, in its own words.
-		{"no trace", auditCommandTools(auditFillKeys(), nil, &asked), nil, ""},
+		{"no trace", auditCommandToolsOnly(auditFillKeys(), nil), nil, ""},
 		{
 			"a doubt and no finding",
-			auditCommandTools(auditFillKeys(), nil, &asked),
+			auditCommandToolsOnly(auditFillKeys(), nil),
 			[]string{doubtful},
 			"refused: 1 doubts stand",
 		},

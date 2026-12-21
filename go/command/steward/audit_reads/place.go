@@ -99,7 +99,7 @@ func underAny(name string, places []string) bool {
 	})
 }
 
-// moduleCache says a path's segments run through go's module cache, <GOPATH>/pkg/mod, wherever GOMODCACHE sits: a
+// moduleCache says a path's segments run through go's module cache, `<GOPATH>/pkg/mod`, wherever `GOMODCACHE` sits: a
 // toolchain go downloads lives there too, as a module.
 func moduleCache(segments []string) bool {
 	for index := 0; index+1 < len(segments); index++ {

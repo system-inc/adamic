@@ -59,16 +59,11 @@ func fillKeys() GivenKeys {
 // readFixture is the trace at file, read.
 func readFixture(test *testing.T, file string) Trace {
 	test.Helper()
-	opened, openError := os.Open(filepath.FromSlash(file))
-	if openError != nil {
-		test.Fatal(openError)
+	content, readError := os.ReadFile(filepath.FromSlash(file))
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	defer opened.Close()
-	trace, traceError := ReadTrace(opened)
-	if traceError != nil {
-		test.Fatal(traceError)
-	}
-	return trace
+	return readText(test, string(content))
 }
 
 // readText is trace, the text of a trace, read.

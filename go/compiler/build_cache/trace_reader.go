@@ -43,9 +43,8 @@ func NewTraceReader() *TraceReader {
 	return &TraceReader{unfinished: map[int]string{}}
 }
 
-// Line is what text, the trace's next line, is.
-//
-// Mutates: reader holds the start of a call text leaves unfinished, and lets go of the one text resumes.
+// Line is what text, the trace's next line, is. The reader holds the start of a call text leaves unfinished, and lets
+// go of the one text resumes.
 func (reader *TraceReader) Line(text string) TraceLine {
 	number, rest, ok := splitTraceLine(text)
 	if !ok {

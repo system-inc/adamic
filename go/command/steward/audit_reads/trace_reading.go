@@ -40,20 +40,6 @@ type TestRun struct {
 	Reads     map[string]Reader
 }
 
-// A Reader is the process that read a path: its pid and the program it was running, by its base name.
-type Reader struct {
-	Pid     int
-	Program string
-}
-
-// String is the reader as a finding names it: its pid and its program.
-func (reader Reader) String() string {
-	if reader.Program == "" {
-		return fmt.Sprintf("%d", reader.Pid)
-	}
-	return fmt.Sprintf("%d %s", reader.Pid, reader.Program)
-}
-
 // An UnplacedRead is a path read by a thread the trace never placed under a parent, so no unit can be told to have
 // read it.
 type UnplacedRead struct {
