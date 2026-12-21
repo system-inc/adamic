@@ -355,4 +355,3 @@ func TestAnAuditReadsAPathAsTheTracerSpellsIt(test *testing.T) {
 		test.Errorf("the doubts are %q, want line 6's path that doesn't read", report.Doubts)
 	}
 }
-

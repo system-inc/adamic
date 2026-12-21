@@ -204,4 +204,3 @@ func TestAuditReadsIsRefusedForATraceThatLostAnything(test *testing.T) {
 		test.Errorf("audit-reads with no lost file exited %d, want 0\n%s", ran.exitCode, ran.standardError)
 	}
 }
-
