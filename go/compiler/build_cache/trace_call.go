@@ -34,15 +34,25 @@ const (
 	TraceLookup
 	// TraceWrite only writes the path: makes, truncates, renames or removes it.
 	TraceWrite
-	// TraceContent reads what the path holds, or runs it.
+	// TraceListing reads which names a directory holds: a getdents of it, or an open of it to list (O_DIRECTORY).
+	TraceListing
+	// TraceContent reads what the path holds, or runs it. A readlink reads a link's content, the path it holds.
 	TraceContent
 )
 
 // Access is how the call reached the path it names, readKind's read of it: a content read or an exec first, then a
-// write, then a lookup. A call that failed reaches nothing.
+// write, then a listing, then a lookup. A readlink is a content read, since it reads the text a link holds, which is
+// its blob (Adamic Loom's ruling on #dx89306), where Settle keys it as a lookup of the link (throughLink values it by
+// where it points). A call that failed reaches nothing.
 func (call TraceCall) Access() TraceAccess {
 	if call.Value == "-1" {
 		return TraceNoAccess
+	}
+	switch call.Name {
+	case "getdents", "getdents64":
+		return TraceListing
+	case "readlink", "readlinkat":
+		return TraceContent
 	}
 	_, rest, _ := target(call.Name, call.Arguments, "")
 	kind := readKind(call.Name, rest, false)
@@ -51,8 +61,37 @@ func (call TraceCall) Access() TraceAccess {
 		return TraceContent
 	case kind&readWrite != 0:
 		return TraceWrite
+	case strings.Contains(rest, "O_DIRECTORY"):
+		return TraceListing
 	}
 	return TraceLookup
+}
+
+// Listed is the directory a getdents lists, from its descriptor's decoded path read exactly (exactPaths), and whether
+// the call is one; its error is a path that doesn't read.
+func (call TraceCall) Listed() (string, bool, error) {
+	if call.Name != "getdents" && call.Name != "getdents64" {
+		return "", false, nil
+	}
+	decoded, ok := descriptorPath(call.Arguments)
+	if !ok {
+		return "", false, nil
+	}
+	listed, decodeError := exactPaths.descriptor(decoded)
+	return listed, decodeError == nil, decodeError
+}
+
+// Resolved is the absolute path a call's returned descriptor decodes to (`= 3</path>`), read exactly: where an open
+// landed with every link on the way followed. It is "" for a call that returned none, and for a file since deleted.
+func (call TraceCall) Resolved() (string, error) {
+	if call.Opened == "" || strings.HasSuffix(call.Opened, " (deleted)") {
+		return "", nil
+	}
+	resolved, decodeError := exactPaths.descriptor(call.Opened)
+	if decodeError != nil || !strings.HasPrefix(resolved, "/") {
+		return "", decodeError
+	}
+	return resolved, nil
 }
 
 // Forked is the child a fork call made, and whether it is a thread of the caller's process (CLONE_THREAD) rather than a

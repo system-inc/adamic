@@ -9,10 +9,14 @@
 201 clone(child_stack=0x7f, flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID) = 202
 202 openat(AT_FDCWD</work/adamic/lib>, "testdata/held.txt", O_RDONLY|O_CLOEXEC) = 3</work/adamic/lib/testdata/held.txt>
 201 openat(AT_FDCWD</work/adamic/lib>, "testdata", O_RDONLY|O_DIRECTORY|O_CLOEXEC) = 4</work/adamic/lib/testdata>
+201 getdents64(4</work/adamic/lib/testdata>, 0x7ff0 /* 3 entries */, 32768) = 80
 201 newfstatat(AT_FDCWD</work/adamic/lib>, "/work/adamic/shared/declared.txt", 0x7ffd, 0) = 0
 201 openat(AT_FDCWD</work/adamic/lib>, "/work/adamic/shared/gap.txt", O_RDONLY|O_CLOEXEC) = 3</work/adamic/shared/gap.txt>
 201 openat(AT_FDCWD</work/adamic/lib>, "/work/adamic/shared/named.txt", O_RDONLY|O_CLOEXEC) = 3</work/adamic/shared/named.txt>
 201 newfstatat(AT_FDCWD</work/adamic/lib>, "/work/adamic/shared/looked.txt", 0x7ffd, 0) = 0
+201 openat(AT_FDCWD</work/adamic/lib>, "/work/adamic/shared/link.txt", O_RDONLY|O_CLOEXEC) = 3</work/adamic/shared/target.txt>
+201 readlink("/work/adamic/shared/other-link.txt", "target.txt", 4096) = 10
+201 openat(AT_FDCWD</work/adamic/lib>, "/work/adamic/shared", O_RDONLY|O_DIRECTORY|O_CLOEXEC) = 5</work/adamic/shared>
 201 openat(AT_FDCWD</work/adamic/lib>, "/work/adamic/go.mod", O_RDONLY|O_CLOEXEC) = 3</work/adamic/go.mod>
 201 openat(AT_FDCWD</work/adamic/lib>, "/work/adamic/libraries/sub/other.txt", O_RDONLY|O_CLOEXEC) = 3</work/adamic/libraries/sub/other.txt>
 201 openat(AT_FDCWD</work/adamic/lib>, "/work/adamic/.git/HEAD", O_RDONLY|O_CLOEXEC) = 3</work/adamic/.git/HEAD>

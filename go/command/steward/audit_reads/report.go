@@ -10,23 +10,22 @@ import (
 	"strings"
 )
 
-// A Report is an audit's answer: every finding, sorted by unit and file; every lookup outside a key, the under-keys
-// census, sorted the same; how many test binary runs it read and how many of their reads of the tree their units' keys
-// held; how many reads it counted apart, by place; and its doubts, each a way the trace may hide a finding, said rather
-// than guessed.
+// A Report is an audit's answer: every finding, sorted by unit and file; how many test binary runs it read and how many
+// of their reads of the tree their units' keys held; how many reads it counted apart, by place; and its doubts, each a
+// way the trace may hide a finding or a unit it never saw run, said rather than guessed.
 type Report struct {
-	Findings  []Finding
-	UnderKeys []Finding
-	Runs      int
-	Held      int
-	Apart     map[Place]int
-	Doubts    []string
+	Findings []Finding
+	Runs     int
+	Held     int
+	Apart    map[Place]int
+	Doubts   []string
 }
 
-// A Finding is a tracked file a unit's test process read, by its content, that the unit's declared parts don't hold,
-// with the process that read it and why the key doesn't hold it. A file a submodule tracks is held as the tree's are,
-// by its path, or by the submodule's gitlink, which a reads line can name whole. In the census (Report.UnderKeys) it is
-// a path the run looked up that no part of the key holds, nor holds by name.
+// A Finding is a path of the tree a unit's test process reached that the unit's key doesn't hold as it was reached,
+// with the process that reached it and why: a tracked file read by content that its declared parts don't hold, a
+// tracked file looked up that no part of the key holds by content or by name, or a directory listed that its reads part
+// holds as no set. A file a submodule tracks is held as the tree's are, by its path, or by the submodule's gitlink,
+// which a reads line can name whole.
 type Finding struct {
 	Unit    string
 	File    string
@@ -40,12 +39,15 @@ const mostUnplacedSaid = 20
 // Audit holds trace's reads to keys, by adamic-loom's read check (planner/readcheck.go, #v5qe2nm) and its rulings. Each
 // run's unit is the package whose directory it ran in, under the tree's root as the trace spells it (rootOf). A content
 // read of a tracked file is held to what the unit's declared parts hold (Held.heldContent) and is otherwise a finding,
-// even where the key holds it beyond them or by name alone, so the check fails closed. A lookup is the census's, held
-// by any part of the key or a name it holds. A file a submodule tracks is held to the key as the tree's are, and only a
-// path no key could name, one a submodule doesn't track, is counted apart. A tracked file a run wrote is a doubt
-// (build_cache's refusal of a run that wrote into the tree), and what the run read there after it wrote it is its own
-// output. A unit the key refuses has no key to hold a read to, so its runs are a doubt and their reads unread. An error
-// is a trace no unit of the tree can be read from: one with no test binary's run, or whose runs name no one root.
+// even where the key holds it beyond them or by name alone, so the check fails closed. A lookup of a tracked file is a
+// finding unless some part of the key holds it by content or by name, and a listing of a tree directory unless its
+// reads part holds the directory as a set (Adamic Loom's M4 and M5 on #dx89306). Each unit the trace holds no run of is
+// a doubt, so a trace clears only the units it saw run (M1). A file a submodule tracks is held to the key as the tree's
+// are, and only a path no key could name, one a submodule doesn't track, is counted apart. A tracked file a run wrote
+// is a doubt (build_cache's refusal of a run that wrote into the tree), and what the run read there after it wrote it
+// is its own output. A unit the key refuses has no key to hold a read to, so its runs are a doubt and their reads
+// unread. An error is a trace no unit of the tree can be read from: one with no test binary's run, or whose runs name
+// no one root.
 func Audit(trace Trace, keys Keys) (Report, error) {
 	// A loss is said first: whatever else the trace says, it clears no unit (Adamic Loom's term 1).
 	report := Report{Apart: map[Place]int{}, Doubts: append(slices.Clone(trace.Losses), trace.Doubts...)}
@@ -55,7 +57,7 @@ func Audit(trace Trace, keys Keys) (Report, error) {
 		return Report{}, rootError
 	}
 	found := map[[2]string]Finding{}
-	looked := map[[2]string]Finding{}
+	ran := map[string]bool{}
 	heldOf := map[string]Held{}
 	refused := map[string]bool{}
 	for _, run := range trace.Runs {
@@ -87,6 +89,7 @@ func Audit(trace Trace, keys Keys) (Report, error) {
 			continue
 		}
 		report.Runs++
+		ran[unit] = true
 		for _, name := range slices.Sorted(maps.Keys(run.Accesses)) {
 			access := run.Accesses[name]
 			at := placeOf(name, root, keys)
@@ -94,7 +97,7 @@ func Audit(trace Trace, keys Keys) (Report, error) {
 				report.Apart[at.place]++
 				continue
 			}
-			if access.Write.Pid != 0 {
+			if access.Write.Pid != 0 && !at.directory {
 				report.Doubts = append(report.Doubts, fmt.Sprintf(
 					"process %s of %s wrote %s, a tracked file, so what its run read there isn't the tree keyed",
 					access.Write,
@@ -105,33 +108,34 @@ func Audit(trace Trace, keys Keys) (Report, error) {
 					continue
 				}
 			}
+			way, reader, isHeld := judged(held, at, access)
 			switch {
-			case access.Content.Pid != 0 && held.heldContent(at.relative, at.gitlink) != "":
+			case way == "":
+			case isHeld:
 				report.Held++
-			case access.Content.Pid != 0:
+			default:
 				if _, named := found[[2]string{unit, at.relative}]; !named {
 					found[[2]string{unit, at.relative}] = Finding{
 						Unit:    unit,
 						File:    at.relative,
-						Process: access.Content,
-						Why:     held.whyFinding(at.relative),
+						Process: reader,
+						Why:     held.whyFinding(at.relative, way),
 					}
-				}
-			case access.Lookup.Pid == 0:
-			case held.heldLookup(at.relative, at.gitlink):
-				report.Held++
-			default:
-				looked[[2]string{unit, at.relative}] = Finding{
-					Unit:    unit,
-					File:    at.relative,
-					Process: access.Lookup,
-					Why:     "looked up, and no part of the key holds it",
 				}
 			}
 		}
 	}
+	// A unit the trace holds no run of read nothing the audit saw, so nothing clears it: a cached result, a build that
+	// failed or an exec line lost all look like a unit that ran clean (Adamic Loom's M1 on #dx89306).
+	for _, unit := range slices.Sorted(maps.Values(units)) {
+		if !ran[unit] && !refused[unit] {
+			report.Doubts = append(report.Doubts, fmt.Sprintf(
+				"%s has no test binary's run in the trace, so the trace clears nothing of it",
+				unit,
+			))
+		}
+	}
 	report.Findings = sortedFindings(found)
-	report.UnderKeys = sortedFindings(looked)
 	report.Doubts = append(report.Doubts, unplacedDoubts(trace.Unplaced, root, keys)...)
 	for _, line := range trace.Unread {
 		report.Doubts = append(report.Doubts, fmt.Sprintf(
@@ -142,6 +146,28 @@ func Audit(trace Trace, keys Keys) (Report, error) {
 		))
 	}
 	return report, nil
+}
+
+// judged is how a run reached a path of the tree, the first process that did, and whether the unit's key holds it so:
+// a content read held by the declared parts, a listing of a directory held as a set, a lookup held by any part or by
+// name. A content read of a directory, which Go's os.Open of one makes to list it, is held as a listing. The way is ""
+// for a path the run only wrote.
+func judged(held Held, at placed, access Access) (string, Reader, bool) {
+	switch {
+	case at.directory && access.Content.Pid != 0:
+		return wayListing, access.Content, held.heldListing(at.relative)
+	case access.Content.Pid != 0:
+		return wayContent, access.Content, held.heldContent(at.relative, at.gitlink) != ""
+	case access.Listing.Pid != 0 && at.directory:
+		return wayListing, access.Listing, held.heldListing(at.relative)
+	case access.Lookup.Pid != 0 || access.Listing.Pid != 0:
+		reader := access.Lookup
+		if reader.Pid == 0 {
+			reader = access.Listing
+		}
+		return wayLookup, reader, held.heldLookup(at.relative, at.gitlink, at.directory)
+	}
+	return "", Reader{}, false
 }
 
 // sortedFindings are findings by unit and file, sorted.

@@ -2,6 +2,7 @@ package audit_reads
 
 import (
 	"fmt"
+	"strings"
 )
 
 // GivenKeys are Keys given whole rather than read from a tree: its units by directory, its tracked files, its
@@ -23,6 +24,16 @@ func (given GivenKeys) Units() map[string]string {
 // Tracked says relative is a tracked file given.
 func (given GivenKeys) Tracked(relative string) bool {
 	return given.TrackedFiles[relative]
+}
+
+// Directory says a tracked file given lies beneath relative.
+func (given GivenKeys) Directory(relative string) bool {
+	for file := range given.TrackedFiles {
+		if relative == "." || strings.HasPrefix(file, relative+"/") {
+			return true
+		}
+	}
+	return false
 }
 
 // Gitlink is the submodule given that relative lies in.

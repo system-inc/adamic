@@ -1,15 +1,11 @@
 --- a/go/command/steward/audit_reads/place.go
 +++ b/go/command/steward/audit_reads/place.go
-@@ -78,10 +78,10 @@
+@@ -80,6 +80,8 @@
  		switch {
  		case build_cache.IsGit(relative):
  			return placed{place: PlaceGit, relative: relative}
--		case keys.Tracked(relative):
--			return placed{place: PlaceTree, relative: relative, gitlink: gitlink}
- 		case inSubmodule:
- 			return placed{place: PlaceSubmodule, relative: relative, gitlink: gitlink}
-+		case keys.Tracked(relative):
-+			return placed{place: PlaceTree, relative: relative, gitlink: gitlink}
- 		}
- 		return placed{place: PlaceUntracked, relative: relative}
- 	}
++		case inSubmodule && !keys.Directory(relative):
++			return placed{place: PlaceSubmodule, relative: relative, gitlink: gitlink}
+ 		case keys.Tracked(relative):
+ 			return placed{place: PlaceTree, relative: relative, gitlink: gitlink}
+ 		case keys.Directory(relative):

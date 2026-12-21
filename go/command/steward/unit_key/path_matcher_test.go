@@ -46,3 +46,52 @@ func TestAUnitKeysMatchersHoldWhatEachPartValuesAndNothingElse(test *testing.T) 
 		test.Errorf("mid's key holds the whole tree (%s), and no floor keys it so", result.Beyond.Anything)
 	}
 }
+
+// A unit's key says which directories its reads part holds as sets, every entry valued, from the calls that value its
+// reads: its own package's directory and the directories beneath it no nearer package owns, each closure package's
+// directory, and every directory a reads line's glob matches every name under. Mutants: the closure's package
+// directories left out of the sets (lib/testdata goes unheld), and a glob held whatever follows its stars (shared/x*
+// would hold shared).
+func TestAUnitKeysSetsHoldTheDirectoriesItsReadsPartValuesWhole(test *testing.T) {
+	test.Parallel()
+	keyer := wholeKeyOpen(test, wholeKeyRepository(test), Policy{
+		CandidateExecutors: []byte("reads mid shared/*\nreads mid README* paths\n"),
+	})
+	result, keyError := keyer.Key(wholeKeyShared(), Unit{Package: wholeKeyModule + "/mid"})
+	if keyError != nil {
+		test.Fatal(keyError)
+	}
+	for _, row := range []struct {
+		directory string
+		held      bool
+	}{
+		{"mid", true},
+		{"mid/testdata", true},
+		{"lib", true},
+		{"lib/testdata/deep", true},
+		{"shared", true},
+		{".", false},
+		{"solo", false},
+		{"top", false},
+	} {
+		if held, rule := result.Sets.Holds(row.directory); held != row.held {
+			test.Errorf("Sets.Holds(%q) is %t (%s), want %t", row.directory, held, rule, row.held)
+		}
+	}
+	for _, row := range []struct {
+		glob      string
+		directory string
+		held      bool
+	}{
+		{"shared/*", "shared", true},
+		{"shared/*", "shared/deep", true},
+		{"*", ".", true},
+		{"shared/x*", "shared", false},
+		{"shared/*.txt", "shared", false},
+		{"shared/data.txt", "shared", false},
+	} {
+		if held := globHoldsEveryName(row.glob, row.directory); held != row.held {
+			test.Errorf("globHoldsEveryName(%q, %q) is %t, want %t", row.glob, row.directory, held, row.held)
+		}
+	}
+}

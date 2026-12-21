@@ -15,10 +15,11 @@ import (
 type Place string
 
 const (
-	// PlaceTree is a file the tree tracks, or one of its submodules does, which a unit's key must hold.
+	// PlaceTree is a file the tree tracks, or one of its submodules does, or a directory holding one, which a unit's
+	// key must hold.
 	PlaceTree Place = "tree"
-	// PlaceUntracked is a path in the tree that it doesn't track as a file: a directory, a build's output, a file a
-	// test made.
+	// PlaceUntracked is a path in the tree that it doesn't track as a file, nor holds one beneath: a build's output, a
+	// file or a directory a test made.
 	PlaceUntracked Place = "untracked"
 	// PlaceSubmodule is a path inside one of the tree's submodules that the submodule doesn't track as a file at its
 	// commit: a directory, or what a build or a test left there, which no key can name.
@@ -62,12 +63,13 @@ var kernelPlaces = []string{"/proc", "/sys", "/dev", "/run"}
 // systemPlaces are the machine's own files.
 var systemPlaces = []string{"/usr", "/lib", "/lib32", "/lib64", "/bin", "/sbin", "/etc", "/opt", "/var"}
 
-// A placed path is where a path lies: its place, its path from the tree's root when it is in the tree, and the gitlink
-// of the submodule it lies in, when it lies in one.
+// A placed path is where a path lies: its place, its path from the tree's root when it is in the tree, the gitlink of
+// the submodule it lies in, when it lies in one, and whether it is a directory of the tree, one holding a tracked file.
 type placed struct {
-	place    Place
-	relative string
-	gitlink  string
+	place     Place
+	relative  string
+	gitlink   string
+	directory bool
 }
 
 // placeOf is where name, an absolute path, lies, root being the tree's root in the trace. A path in the tree is classed
@@ -80,6 +82,8 @@ func placeOf(name, root string, keys Keys) placed {
 			return placed{place: PlaceGit, relative: relative}
 		case keys.Tracked(relative):
 			return placed{place: PlaceTree, relative: relative, gitlink: gitlink}
+		case keys.Directory(relative):
+			return placed{place: PlaceTree, relative: relative, gitlink: gitlink, directory: true}
 		case inSubmodule:
 			return placed{place: PlaceSubmodule, relative: relative, gitlink: gitlink}
 		}

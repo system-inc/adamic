@@ -9,6 +9,9 @@ type Keys interface {
 	// Tracked says relative, a path from the tree's root, is a tracked file: the tree's, or one a submodule tracks at
 	// the commit its gitlink pins. A gitlink itself is none.
 	Tracked(relative string) bool
+	// Directory says relative is a directory of the tree, one holding a tracked file beneath it, the tree's or a
+	// submodule's ("." for the root).
+	Directory(relative string) bool
 	// Gitlink is the path of the submodule relative lies in, the gitlink whose commit pins it, and whether it lies in
 	// one.
 	Gitlink(relative string) (string, bool)

@@ -1,6 +1,8 @@
 package build_cache
 
 import (
+	"maps"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -23,12 +25,32 @@ const (
 )
 
 // A TraceLine is one line of a trace as its reader takes it: what it is, the thread that wrote it, a thread's exit
-// status (-1 when a signal ended it) and a completed call.
+// status (-1 when a signal ended it), a completed call, and, for an exec that succeeded, the file the kernel ran as
+// Loom's BPF tracer writes it after the result (Executed, ebpftrace.ExecutedText), every link the spelled name went
+// through resolved, "" when the line says none.
 type TraceLine struct {
-	Kind   TraceLineKind
-	Pid    int
-	Status int
-	Call   TraceCall
+	Kind     TraceLineKind
+	Pid      int
+	Status   int
+	Call     TraceCall
+	Executed string
+}
+
+// executedPrefix opens the text a successful exec's line ends in after its result (adamic-loom's ebpftrace
+// executedPrefix): ` <executed "<path>">`, the path quoted with every escape in three octal digits.
+const executedPrefix = ` <executed "`
+
+// executedPath is the path ExecutedText put at the end of rest, and whether it has one (ebpftrace.ExecutedPath).
+func executedPath(rest string) (string, bool) {
+	start := strings.LastIndex(rest, executedPrefix)
+	if start < 0 || !strings.HasSuffix(rest, `">`) {
+		return "", false
+	}
+	path, unquoteError := strconv.Unquote(rest[start+len(executedPrefix)-1 : len(rest)-1])
+	if unquoteError != nil {
+		return "", false
+	}
+	return path, true
 }
 
 // A TraceReader reads a trace in strace's format line by line, in order: strace's own (cmd/traced) and Loom's BPF
@@ -83,5 +105,15 @@ func (reader *TraceReader) Line(text string) TraceLine {
 	if !ok {
 		return TraceLine{Kind: TraceUnread, Pid: pid}
 	}
-	return TraceLine{Kind: TraceCalled, Pid: pid, Call: call}
+	line := TraceLine{Kind: TraceCalled, Pid: pid, Call: call}
+	if call.Name == "execve" || call.Name == "execveat" {
+		line.Executed, _ = executedPath(rest)
+	}
+	return line
+}
+
+// Unfinished are the threads whose call the reader still holds unfinished, sorted: at a trace's end, each is a call
+// the trace never finished, so a trace cut short.
+func (reader *TraceReader) Unfinished() []int {
+	return slices.Sorted(maps.Keys(reader.unfinished))
 }

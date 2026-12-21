@@ -2,7 +2,9 @@ package audit_reads
 
 import (
 	"fmt"
+	"maps"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -30,6 +32,7 @@ type keyedTree struct {
 	units          map[string]string
 	gitlinks       []string
 	submoduleFiles map[string]bool
+	directories    map[string]bool
 }
 
 // OpenKeys keys the checkout at root with its own policy, its executors.txt and compiler map as both base and
@@ -91,6 +94,16 @@ func OpenKeys(root, commit string) (Keys, error) {
 		return nil, submoduleError
 	}
 	keyed.submoduleFiles = submoduleFiles
+	keyed.directories = map[string]bool{".": true}
+	for _, files := range [][]string{keyer.Tree().Paths(), slices.Collect(maps.Keys(submoduleFiles))} {
+		for _, file := range files {
+			directory := path.Dir(file)
+			for directory != "." && !keyed.directories[directory] {
+				keyed.directories[directory] = true
+				directory = path.Dir(directory)
+			}
+		}
+	}
 	return keyed, nil
 }
 
@@ -168,6 +181,11 @@ func (keyed *keyedTree) Tracked(relative string) bool {
 	return tracked && !gitlink || keyed.submoduleFiles[relative]
 }
 
+// Directory says relative holds a tracked file beneath it, the tree's or a submodule's.
+func (keyed *keyedTree) Directory(relative string) bool {
+	return keyed.directories[relative]
+}
+
 // Gitlink is the submodule relative lies in, by the tree's gitlinks.
 func (keyed *keyedTree) Gitlink(relative string) (string, bool) {
 	return gitlinkOf(keyed.gitlinks, relative)
@@ -179,7 +197,7 @@ func (keyed *keyedTree) Held(importPath string) (Held, error) {
 	if keyError != nil {
 		return Held{}, keyError
 	}
-	held := Held{Declared: result.Declared, Beyond: result.Beyond, Names: map[string]bool{}}
+	held := Held{Declared: result.Declared, Beyond: result.Beyond, Names: map[string]bool{}, Sets: result.Sets}
 	for _, name := range result.ReadNames {
 		held.Names[name] = true
 	}

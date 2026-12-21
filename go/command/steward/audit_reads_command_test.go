@@ -18,7 +18,8 @@ const auditFillTrace = "audit_reads/testdata/fill.txt"
 const auditFillModule = "example.test/m"
 
 // auditFillKeys are the recorded fill's tree and keys, given: lib's key declares every tracked file its tests read but
-// shared/gap.txt, and holds the two it only looks up by name; tool's declares its own file and the submodule it reads.
+// shared/gap.txt, holds the two it only looks up by name, and holds its own directory and shared as sets; tool's
+// declares its own file and the submodule it reads.
 func auditFillKeys() audit_reads.GivenKeys {
 	tracked := map[string]bool{}
 	for _, file := range []string{
@@ -30,6 +31,9 @@ func auditFillKeys() audit_reads.GivenKeys {
 		"shared/child.txt",
 		"shared/named.txt",
 		"shared/looked.txt",
+		"shared/link.txt",
+		"shared/target.txt",
+		"shared/other-link.txt",
 		"tool/tool.go",
 		"libraries/sub/other.txt",
 		"libraries/sub/data.txt",
@@ -53,10 +57,18 @@ func auditFillKeys() audit_reads.GivenKeys {
 					"lib/testdata/held.txt",
 					"shared/child.txt",
 					"shared/named.txt",
+					"shared/link.txt",
+					"shared/target.txt",
+					"shared/other-link.txt",
 					"go.mod",
 					"libraries/sub",
 				),
 				Names: map[string]bool{"shared/declared.txt": true, "shared/looked.txt": true},
+				Sets: unit_key.SetMatcher{
+					Owners:   map[string]bool{"lib": true},
+					Globs:    []string{"shared/*"},
+					Packages: map[string]bool{"lib": true, "tool": true},
+				},
 			},
 			auditFillModule + "/tool": {Declared: declared("tool/tool.go", "libraries/sub")},
 		},
@@ -91,10 +103,10 @@ func TestAuditReadsPrintsEachFindingAndExitsOneAndZeroWhenTheKeysHoldEveryRead(t
 	}
 	tools, asked := auditCommandTools(auditFillKeys(), nil)
 	ran := runCommand(root, map[string]string{}, tools, "audit-reads", trace, "--commit", "c0ffee")
-	apart := "apart: untracked 2, submodule 1, git 1, module cache 1, go 1, temporary 2, kernel 1, system 1, other 0"
+	apart := "apart: untracked 1, submodule 1, git 1, module cache 1, go 1, temporary 2, kernel 1, system 2, other 0"
 	want := auditFillModule + "/lib\tshared/gap.txt\t201 lib.test\tno part of the key holds it\n" +
-		"audit-reads: reads outside a key 1, units with one 1, lookups outside a key 0, tree reads held 9, " +
-		"test runs 2; " + apart + "; doubts 0\n"
+		"audit-reads: reads outside a key 1, units with one 1, tree reads held 14, test runs 2; " + apart +
+		"; doubts 0\n"
 	if !ran.isProjectCommand || ran.exitCode != 1 || ran.standardOutput != want {
 		test.Errorf("audit-reads exited %d and printed\n%s\nwant 1 and\n%s\n%s", ran.exitCode, ran.standardOutput, want,
 			ran.standardError)
@@ -106,8 +118,8 @@ func TestAuditReadsPrintsEachFindingAndExitsOneAndZeroWhenTheKeysHoldEveryRead(t
 	keys.Holdings[auditFillModule+"/lib"].Declared.Files["shared/gap.txt"] = "reads"
 	tools, _ = auditCommandTools(keys, nil)
 	ran = runCommand(root, map[string]string{}, tools, "audit-reads", trace)
-	want = "audit-reads: reads outside a key 0, units with one 0, lookups outside a key 0, tree reads held 10, " +
-		"test runs 2; " + apart + "; doubts 0\n"
+	want = "audit-reads: reads outside a key 0, units with one 0, tree reads held 15, test runs 2; " + apart +
+		"; doubts 0\n"
 	if ran.exitCode != 0 || ran.standardOutput != want || ran.standardError != "" {
 		test.Errorf("audit-reads exited %d and printed\n%s%s\nwant 0 and\n%s", ran.exitCode, ran.standardOutput,
 			ran.standardError, want)
@@ -156,7 +168,7 @@ func TestAuditReadsIsRefusedForWhatItCantRead(test *testing.T) {
 			"a doubt and no finding",
 			auditCommandToolsOnly(auditFillKeys(), nil),
 			[]string{doubtful},
-			"refused: 1 doubts stand",
+			"doubts stand",
 		},
 	} {
 		ran := runCommand(root, map[string]string{}, row.tools, append([]string{"audit-reads"}, row.arguments...)...)

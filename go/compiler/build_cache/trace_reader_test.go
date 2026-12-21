@@ -47,7 +47,10 @@ func TestATraceReaderTakesEachLineAndItsCallsSayWhatTheyName(test *testing.T) {
 	}{
 		{`1 stat("c", 0x7f) = 0`, "/d", "/d/c", TraceLookup},
 		{`1 stat("c", 0x7f) = 0`, "", "", TraceLookup},
-		{`1 openat(AT_FDCWD, "/o", O_RDONLY|O_DIRECTORY) = 3`, "/d", "/o", TraceLookup},
+		{`1 openat(AT_FDCWD, "/o", O_RDONLY|O_DIRECTORY) = 3`, "/d", "/o", TraceListing},
+		{`1 readlink("/l", "t", 4096) = 1`, "/d", "/l", TraceContent},
+		{`1 readlinkat(AT_FDCWD, "/l", "t", 4096) = 1`, "/d", "/l", TraceContent},
+		{`1 newfstatat(AT_FDCWD, "/s", 0x7f, 0) = 0`, "/d", "/s", TraceLookup},
 		{`1 openat(AT_FDCWD, "/w", O_WRONLY|O_CREAT|O_TRUNC, 0666) = 3`, "/d", "/w", TraceWrite},
 		{`1 openat(AT_FDCWD, "/r", O_RDWR) = 3`, "/d", "/r", TraceContent},
 		{`1 openat(AT_FDCWD, "/m", O_RDONLY) = -1 ENOENT (No such file or directory)`, "/d", "/m", TraceNoAccess},
@@ -126,5 +129,39 @@ func TestATraceCallReadsItsPathsExactlyAsTheTracerSpellsThem(test *testing.T) {
 	}
 	if name, _, _ := target("openat", `AT_FDCWD, "/t/odd\1name", O_RDONLY`, "/d"); name != `/t/odd\1name` {
 		test.Errorf("Settle's target reads %q, want the escape kept as its text, as it always has", name)
+	}
+}
+
+// A call says where it landed and what it listed, each path read exactly: an open's returned descriptor decodes to
+// the file it reached through every link, none for a file since deleted; a getdents lists its descriptor's directory;
+// and a successful exec's line says the file the kernel ran. Mutants: the decoded descriptor left unread (an open
+// through a link names no target), and the executed file left unread.
+func TestATraceCallSaysWhereItLandedAndWhatItListed(test *testing.T) {
+	test.Parallel()
+	reader := NewTraceReader()
+	for _, row := range []struct {
+		text     string
+		resolved string
+	}{
+		{`1 openat(AT_FDCWD, "/t/link", O_RDONLY) = 3</t/target>`, "/t/target"},
+		{`1 openat(AT_FDCWD, "/t/gone", O_RDONLY) = 3</t/gone (deleted)>`, ""},
+		{`1 openat(AT_FDCWD, "/t/plain", O_RDONLY) = 3`, ""},
+	} {
+		if resolved, resolvedError := reader.Line(row.text).Call.Resolved(); resolved != row.resolved ||
+			resolvedError != nil {
+			test.Errorf("%q landed on %q (%v), want %q", row.text, resolved, resolvedError, row.resolved)
+		}
+	}
+	getdents := reader.Line(`1 getdents64(4</t/d\303\251>, 0x7f /* 2 entries */, 32768) = 48`).Call
+	listed, isListing, listedError := getdents.Listed()
+	if listed != "/t/d\u00e9" || !isListing || listedError != nil || getdents.Access() != TraceListing {
+		test.Errorf("the getdents lists %q, %t (%v), want %q", listed, isListing, listedError, "/t/d\u00e9")
+	}
+	executed := reader.Line(`1 execve("/bin/sh", 0x0, 0x0) = 0 <executed "/usr/bin/dash">`)
+	if executed.Executed != "/usr/bin/dash" {
+		test.Errorf("the exec ran %q, want /usr/bin/dash", executed.Executed)
+	}
+	if plain := reader.Line(`1 execve("/bin/sh", 0x0, 0x0) = 0`); plain.Executed != "" {
+		test.Errorf("an exec whose line names no file ran %q, want none", plain.Executed)
 	}
 }

@@ -43,6 +43,9 @@ type Keyer struct {
 	owned      map[string][]string
 	moduleKeys map[string]moduleKeying
 
+	// packageDirectories are the tree's own package directories ownedFiles reads its files' nearest packages against.
+	packageDirectories map[string]bool
+
 	// The module graph the tree's builds run in (graphOf) and what go selects in it (selected), each asked once.
 	graphOnce      sync.Once
 	graphWork      bool
@@ -196,7 +199,8 @@ type Shared struct {
 // modules part and, keyed on the whole tree, every path: a read held there alone is still outside what the unit
 // declares, so a trace's check fails closed (Adamic Loom's ruling 1 on #v5qe2nm, a read held only through another key).
 // ReadNames are the paths its reads part holds by name alone, sorted: a lookup of one is held, and a content read never
-// is, since an edit to it moves nothing.
+// is, since an edit to it moves nothing. Sets are the directories its reads part holds as sets, whose every entry it
+// values (SetMatcher), which a listing of a directory is held to.
 type Result struct {
 	Parts        Parts
 	Key          string
@@ -207,6 +211,7 @@ type Result struct {
 	Declared     PathMatcher
 	Beyond       PathMatcher
 	ReadNames    []string
+	Sets         SetMatcher
 }
 
 // Key is a unit's parts and key in the judged tree.
@@ -239,11 +244,11 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 	}
 	// The floor reads the unit's sites against the files its key reads by entries; a unit whose tests run go keys its
 	// modules whole, and then reads the module files beside its closure's packages too.
-	closureFiles, closureFilesError := keyer.closureDirectoryFiles(held, true)
+	closureFiles, closureOwners, closureFilesError := keyer.closureDirectoryPart(held, true)
 	if closureFilesError != nil {
 		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, closureFilesError)
 	}
-	readFiles, readNames, readSetError := keyer.readSetWithCompilers(
+	readFiles, readNames, readSets, readSetError := keyer.readSetWithCompilers(
 		directory,
 		compilerFiles,
 		closureFiles,
@@ -266,7 +271,7 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 		if closureFilesError != nil {
 			return Result{}, fmt.Errorf("unit %s: %w", unit.Package, closureFilesError)
 		}
-		readFiles, readNames, readSetError = keyer.readSetWithCompilers(
+		readFiles, readNames, readSets, readSetError = keyer.readSetWithCompilers(
 			directory,
 			compilerFiles,
 			closureFiles,
@@ -309,6 +314,7 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 	declared := PathMatcher{}
 	declared.Add(held.matcher)
 	declared.Add(readsMatcher)
+	sets := keyer.setsOf(readSets, closureOwners, readFiles)
 	beyond := PathMatcher{}
 	if modules.matcher != nil {
 		beyond.Add(*modules.matcher)
@@ -331,7 +337,29 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 		Declared:     declared,
 		Beyond:       beyond,
 		ReadNames:    names,
+		Sets:         sets,
 	}, nil
+}
+
+// setsOf is what a unit's reads part holds as sets: its read set's (readSetWithCompilers), the package directories
+// beside its own closure, whose own files its reads hold, and each submodule its reads hold at its commit, read against
+// the tree's packages and gitlinks.
+func (keyer *Keyer) setsOf(readSets SetMatcher, closureOwners []string, readFiles []string) SetMatcher {
+	sets := SetMatcher{Owners: map[string]bool{}}
+	sets.Add(readSets)
+	for _, owner := range closureOwners {
+		sets.Owners[owner] = true
+	}
+	for _, file := range readFiles {
+		if _, gitlink := keyer.tree.Gitlinks()[file]; gitlink {
+			sets.Gitlinks = appendNew(sets.Gitlinks, []string{file})
+		}
+	}
+	keyer.mutex.Lock()
+	sets.Packages = keyer.packageDirectories
+	keyer.mutex.Unlock()
+	sets.Submodules = slices.Sorted(maps.Keys(keyer.tree.Gitlinks()))
+	return sets
 }
 
 // PackageDirectory is the directory of an import path of the tree's module, for a caller that names units by directory.

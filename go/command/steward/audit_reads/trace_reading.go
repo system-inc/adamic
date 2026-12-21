@@ -8,6 +8,7 @@ package audit_reads
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"io"
 	"maps"
@@ -44,17 +45,18 @@ type TestRun struct {
 }
 
 // An Access is how a run reached one path, each way by the first process that did it, a zero Reader for a way it never
-// did: read its content (or ran it), looked it up, wrote it. WroteFirst is a write before any content read, so what
-// the run then read there is its own output, never the tree's.
+// did: read its content (or ran it), listed it, looked it up, wrote it. WroteFirst is a write before any content read,
+// so what the run then read there is its own output, never the tree's.
 type Access struct {
 	Content    Reader
+	Listing    Reader
 	Lookup     Reader
 	Write      Reader
 	WroteFirst bool
 }
 
-// An UnplacedRead is a path whose content a thread the trace never placed under a parent read, so no unit can be told
-// to have read it.
+// An UnplacedRead is a path a thread the trace never placed under a parent reached, by any access, so no unit can be
+// told to have reached it.
 type UnplacedRead struct {
 	Pid  int
 	Path string
@@ -93,6 +95,11 @@ type traceReading struct {
 	run       map[int]int
 	waiting   map[int][]numberedLine
 	trace     Trace
+	// root is the trace's first thread, the command the tracer ran, and rootEnded whether the trace showed it end;
+	// unfinished are the threads whose call the reader holds unfinished and that haven't ended since.
+	root       int
+	rootEnded  bool
+	unfinished map[int]int
 }
 
 // ReadTrace reads a trace in strace's format, Loom's BPF tracer's (ebpftrace) or strace's own, whole. Its first thread
@@ -102,12 +109,13 @@ type traceReading struct {
 // its process's working directory as the trace shows it. An error is a trace that can't be read at all.
 func ReadTrace(trace io.Reader) (Trace, error) {
 	reading := &traceReading{
-		lines:     build_cache.NewTraceReader(),
-		process:   map[int]int{},
-		directory: map[int]string{},
-		program:   map[int]string{},
-		run:       map[int]int{},
-		waiting:   map[int][]numberedLine{},
+		lines:      build_cache.NewTraceReader(),
+		process:    map[int]int{},
+		directory:  map[int]string{},
+		program:    map[int]string{},
+		run:        map[int]int{},
+		waiting:    map[int][]numberedLine{},
+		unfinished: map[int]int{},
 	}
 	scanner := bufio.NewScanner(trace)
 	scanner.Buffer(make([]byte, 1<<20), 1<<26)
@@ -119,6 +127,7 @@ func ReadTrace(trace io.Reader) (Trace, error) {
 	if scanError := scanner.Err(); scanError != nil {
 		return Trace{}, fmt.Errorf("the trace's line %d: %w", number+1, scanError)
 	}
+	reading.cutShort()
 	for _, pid := range slices.Sorted(maps.Keys(reading.waiting)) {
 		for _, waiting := range reading.waiting[pid] {
 			name, pathError := waiting.line.Call.Path("")
@@ -126,12 +135,31 @@ func ReadTrace(trace io.Reader) (Trace, error) {
 				reading.unreadPath(waiting, pathError)
 				continue
 			}
-			if name != "" && waiting.line.Call.Access() == build_cache.TraceContent {
+			if name != "" && waiting.line.Call.Access() != build_cache.TraceNoAccess {
 				reading.trace.Unplaced = append(reading.trace.Unplaced, UnplacedRead{Pid: pid, Path: name})
 			}
 		}
 	}
 	return reading.trace, nil
+}
+
+// cutShort says how the trace ends short of its command's end, each a doubt: its first thread, the command the tracer
+// ran, never shown ending, and each call a thread left unfinished that neither finished nor ended with its thread. A
+// trace cut at any line reads so, since a command's own end is always its last word.
+func (reading *traceReading) cutShort() {
+	if reading.started && !reading.rootEnded {
+		reading.trace.Doubts = append(reading.trace.Doubts, fmt.Sprintf(
+			"the trace never shows thread %d, the command the tracer ran, ending, so it was cut short",
+			reading.root,
+		))
+	}
+	for _, pid := range slices.Sorted(maps.Keys(reading.unfinished)) {
+		reading.trace.Doubts = append(reading.trace.Doubts, fmt.Sprintf(
+			"line %d holds a call of thread %d that the trace never finished, so it was cut short",
+			reading.unfinished[pid],
+			pid,
+		))
+	}
 }
 
 // unreadPath says a path the line names doesn't read as the tracer spells paths, so what it reached can't be told.
@@ -152,13 +180,22 @@ func (reading *traceReading) line(number int, text string) {
 	line := reading.lines.Line(text)
 	switch line.Kind {
 	case build_cache.TraceUnread:
+		// An unread line that names an exec may hide a test binary's run, whichever thread wrote it.
 		process, placed := reading.process[line.Pid]
-		if _, underRun := reading.run[process]; line.Pid == 0 || !placed || underRun {
+		_, underRun := reading.run[process]
+		if line.Pid == 0 || !placed || underRun || strings.Contains(text, "exec") {
 			reading.trace.Unread = append(reading.trace.Unread, UnreadLine{Number: number, Pid: line.Pid, Text: text})
 		}
+	case build_cache.TraceHeld:
+		reading.unfinished[line.Pid] = number
 	case build_cache.TraceEnded:
+		delete(reading.unfinished, line.Pid)
+		if reading.started && line.Pid == reading.root {
+			reading.rootEnded = true
+		}
 		reading.ended(line.Pid)
 	case build_cache.TraceCalled:
+		delete(reading.unfinished, line.Pid)
 		reading.call(numberedLine{number: number, line: line})
 	}
 }
@@ -191,6 +228,7 @@ func (reading *traceReading) call(numbered numberedLine) {
 	}
 	if !reading.started {
 		reading.started = true
+		reading.root = line.Pid
 		reading.process[line.Pid] = line.Pid
 	}
 	process, placed := reading.process[line.Pid]
@@ -219,11 +257,16 @@ func (reading *traceReading) call(numbered numberedLine) {
 	}
 	executes := line.Call.Name == "execve" || line.Call.Name == "execveat"
 	name, pathError := line.Call.Path(reading.directory[process])
-	if pathError != nil {
+	listed, isListing, listedError := line.Call.Listed()
+	resolved, resolvedError := line.Call.Resolved()
+	if pathError = errors.Join(pathError, listedError, resolvedError); pathError != nil {
 		if underRun || executes {
 			reading.unreadPath(numbered, pathError)
 		}
 		return
+	}
+	if isListing {
+		name = listed
 	}
 	access := line.Call.Access()
 	if name == "" || access == build_cache.TraceNoAccess {
@@ -231,22 +274,36 @@ func (reading *traceReading) call(numbered numberedLine) {
 	}
 	if executes {
 		reading.executed(process, name)
+		resolved = line.Executed
+		_, underRun = reading.run[process]
 	}
-	index, underRun := reading.run[process]
 	if !underRun {
 		return
 	}
+	// A read is held to the path as the kernel reached it as well as the path as spelled: a read through a link reads
+	// its target, which the key must hold beside the link (Adamic Loom's M2 on #dx89306).
 	reader := Reader{Pid: process, Program: path.Base(reading.program[process])}
-	reached := reading.trace.Runs[index].Accesses[name]
-	switch {
-	case access == build_cache.TraceContent && reached.Content.Pid == 0:
-		reached.Content = reader
-	case access == build_cache.TraceWrite && reached.Write.Pid == 0:
-		reached.Write, reached.WroteFirst = reader, reached.Content.Pid == 0
-	case access == build_cache.TraceLookup && reached.Lookup.Pid == 0:
-		reached.Lookup = reader
+	reading.reached(process, name, access, reader)
+	if resolved != "" && resolved != name {
+		reading.reached(process, resolved, access, reader)
 	}
-	reading.trace.Runs[index].Accesses[name] = reached
+}
+
+// reached notes that reader, of process's run, reached name by access.
+func (reading *traceReading) reached(process int, name string, access build_cache.TraceAccess, reader Reader) {
+	index := reading.run[process]
+	held := reading.trace.Runs[index].Accesses[name]
+	switch {
+	case access == build_cache.TraceContent && held.Content.Pid == 0:
+		held.Content = reader
+	case access == build_cache.TraceListing && held.Listing.Pid == 0:
+		held.Listing = reader
+	case access == build_cache.TraceWrite && held.Write.Pid == 0:
+		held.Write, held.WroteFirst = reader, held.Content.Pid == 0
+	case access == build_cache.TraceLookup && held.Lookup.Pid == 0:
+		held.Lookup = reader
+	}
+	reading.trace.Runs[index].Accesses[name] = held
 }
 
 // forked places child, a thread of process or a process of its own that process started, and takes the calls it made

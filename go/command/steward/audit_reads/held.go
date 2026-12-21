@@ -1,15 +1,26 @@
 package audit_reads
 
 import (
+	"strings"
+
 	"github.com/system-inc/adamic/go/command/steward/unit_key"
 )
 
-// Held is what a unit's key holds of the tree, as unit_key's Result says it (Declared, Beyond, ReadNames): what its
-// declared parts hold by content, what the rest of it holds, and the paths it holds by name alone.
+// The ways a run reaches a path that a finding names: by its content, listing it, or looking it up.
+const (
+	wayContent = "content"
+	wayListing = "listing"
+	wayLookup  = "lookup"
+)
+
+// Held is what a unit's key holds of the tree, as unit_key's Result says it (Declared, Beyond, ReadNames, Sets): what
+// its declared parts hold by content, what the rest of it holds, the paths it holds by name alone, and the directories
+// its reads part holds as sets.
 type Held struct {
 	Declared unit_key.PathMatcher
 	Beyond   unit_key.PathMatcher
 	Names    map[string]bool
+	Sets     unit_key.SetMatcher
 }
 
 // heldContent is why a content read of relative is no finding, "" when it is one: a declared part holds it, or, for a
@@ -27,9 +38,11 @@ func (held Held) heldContent(relative, gitlink string) string {
 	return ""
 }
 
-// heldLookup says the key holds relative for a lookup, which asks only whether and as what it is there: any part holds
-// it by content, the whole tree among them, or by the gitlink of the submodule it lies in, or the key holds it by name.
-func (held Held) heldLookup(relative, gitlink string) bool {
+// heldLookup says the key holds a lookup of relative, a tracked file, which asks whether and as what it is there: the
+// key holds it by content, any part of it, or by name, or holds the submodule it lies in (Adamic Loom's ruling M4 on
+// #dx89306). A lookup of a tree directory is held when the key holds the directory as a set or a file beneath it, so
+// the directory is there while the key holds what it holds.
+func (held Held) heldLookup(relative, gitlink string, directory bool) bool {
 	for _, path := range []string{relative, gitlink} {
 		if path == "" {
 			continue
@@ -40,12 +53,38 @@ func (held Held) heldLookup(relative, gitlink string) bool {
 			return true
 		}
 	}
+	if !directory {
+		return false
+	}
+	if listed, _ := held.Sets.Holds(relative); listed {
+		return true
+	}
+	for _, matcher := range []unit_key.PathMatcher{held.Declared, held.Beyond} {
+		for file := range matcher.Files {
+			if strings.HasPrefix(file, relative+"/") || relative == "." {
+				return true
+			}
+		}
+	}
 	return false
 }
 
-// whyFinding is what a finding says of how the key holds relative, a content read it doesn't declare: beyond its
-// declared parts, by name alone, or not at all.
-func (held Held) whyFinding(relative string) string {
+// heldListing says the key holds a listing of relative, a tree directory: its reads part holds it as a set, every entry
+// valued, so a file added to it or taken out of it moves the key (Adamic Loom's ruling M5 on #dx89306).
+func (held Held) heldListing(relative string) bool {
+	listed, _ := held.Sets.Holds(relative)
+	return listed
+}
+
+// whyFinding is what a finding says of how the key holds relative, reached by the way it was: beyond its declared
+// parts, by name alone, or not at all for a content read; by no part of the key for a lookup; by no set for a listing.
+func (held Held) whyFinding(relative string, way string) string {
+	switch way {
+	case wayLookup:
+		return "looked up, and no part of the key holds it by content or by name"
+	case wayListing:
+		return "listed, and its reads part holds it as no set, so an entry added to it moves nothing"
+	}
 	if reads, rule := held.Beyond.Reads(relative); reads {
 		return "held only beyond the unit's declared parts: " + rule
 	}

@@ -1,0 +1,11 @@
+--- a/go/command/steward/audit_reads/report.go
++++ b/go/command/steward/audit_reads/report.go
+@@ -128,7 +128,7 @@
+ 	// A unit the trace holds no run of read nothing the audit saw, so nothing clears it: a cached result, a build that
+ 	// failed or an exec line lost all look like a unit that ran clean (Adamic Loom's M1 on #dx89306).
+ 	for _, unit := range slices.Sorted(maps.Values(units)) {
+-		if !ran[unit] && !refused[unit] {
++		if !ran[unit] && !refused[unit] && unit == "" {
+ 			report.Doubts = append(report.Doubts, fmt.Sprintf(
+ 				"%s has no test binary's run in the trace, so the trace clears nothing of it",
+ 				unit,

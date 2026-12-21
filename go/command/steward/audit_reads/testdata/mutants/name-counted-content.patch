@@ -1,6 +1,6 @@
 --- a/go/command/steward/audit_reads/held.go
 +++ b/go/command/steward/audit_reads/held.go
-@@ -24,6 +24,9 @@
+@@ -35,6 +35,9 @@
  			return rule
  		}
  	}
