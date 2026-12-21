@@ -1,6 +1,6 @@
---- a/go/compiler/build_cache/buildcache.go
-+++ b/go/compiler/build_cache/buildcache.go
-@@ -1176,7 +1176,6 @@
+--- a/go/compiler/build_cache/tracked_files.go
++++ b/go/compiler/build_cache/tracked_files.go
+@@ -74,7 +74,6 @@
  				"-C",
  				files.checkout,
  				"diff-files",

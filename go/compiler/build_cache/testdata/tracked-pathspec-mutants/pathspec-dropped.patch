@@ -1,6 +1,6 @@
---- a/go/compiler/build_cache/buildcache.go
-+++ b/go/compiler/build_cache/buildcache.go
-@@ -1180,7 +1180,7 @@
+--- a/go/compiler/build_cache/tracked_files.go
++++ b/go/compiler/build_cache/tracked_files.go
+@@ -78,7 +78,7 @@
  				"--name-only",
  				"-z",
  				"--",
