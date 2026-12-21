@@ -253,12 +253,29 @@ func TestAUnitKeyMovesForExactlyThePackagesWhoseClosureHoldsAnEditedFile(test *t
 		{
 			"a test file of a package another imports",
 			map[string]string{"mid/mid_test.go": wholeKeyTestSource("mid", "edited")},
-			[]string{"mid"},
+			[]string{"mid", "top"},
 		},
 		{
 			"a test file of the package at the bottom",
 			map[string]string{"lib/lib_test.go": wholeKeyTestSource("lib", "edited")},
-			[]string{"lib"},
+			[]string{"lib", "mid", "top"},
+		},
+		{
+			"a test file of a package another imports, its package clause made an external test package's",
+			map[string]string{
+				"mid/mid_test.go": strings.Replace(
+					wholeKeyTestSource("mid", "original"),
+					"package mid",
+					"package mid_test",
+					1,
+				),
+			},
+			[]string{"mid", "top"},
+		},
+		{
+			"a test file of a package nothing imports",
+			map[string]string{"solo/solo_test.go": wholeKeyTestSource("solo", "edited")},
+			[]string{"solo"},
 		},
 		{
 			"a file in the testdata of a package another imports",

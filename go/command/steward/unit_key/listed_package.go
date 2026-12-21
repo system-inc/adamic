@@ -95,6 +95,31 @@ func (listed *listedPackage) files() map[string]string {
 	return held
 }
 
+// testFiles are the _test.go files of a listed package's own directory, each by its name as files() gives them to its
+// absolute path: its TestGoFiles and XTestGoFiles and the test files its build constraints leave out. A package's own
+// test binary compiles them, and no other test binary does, but the go command reads every .go file of a directory it
+// loads, for its package clause, its build constraints and its imports, so a consumer's build can fail on a test file
+// of a dependency. The key holds them by bytes for that, though no consumer compiles or runs them.
+func (listed *listedPackage) testFiles() map[string]string {
+	held := map[string]string{}
+	if listed.Standard || listed.Directory == "" || strings.HasSuffix(owner(listed.ImportPath), ".test") {
+		return held
+	}
+	name := owner(listed.ImportPath)
+	ignoredTests := []string{}
+	for _, file := range listed.IgnoredGoFiles {
+		if strings.HasSuffix(file, "_test.go") {
+			ignoredTests = append(ignoredTests, file)
+		}
+	}
+	for _, group := range [][]string{listed.TestGoFiles, listed.XTestGoFiles, ignoredTests} {
+		for _, file := range group {
+			held[name+"/"+filepath.ToSlash(file)] = filepath.Join(listed.Directory, file)
+		}
+	}
+	return held
+}
+
 // compiledFiles are the Go files of a listed package that a build compiles, each as go lists it, from the package's
 // directory: its GoFiles and CgoFiles, where a test variant holds its package's test files, and the Go files its build
 // constraints leave out (ignoredFiles), which another build compiles. A Go file the package only embeds is none of

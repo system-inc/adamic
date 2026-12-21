@@ -187,3 +187,62 @@ func TestAnExternalTestFileItsPackageEmbedsIsWalkedInItsOwnUnit(test *testing.T)
 		)
 	}
 }
+
+// A dependency's own test file sits in every importer's closure as bytes the go command reads, so an edit to it moves
+// the importer's key, and the floor doesn't walk it: no binary but the dependency's own compiles it, and the
+// dependency's own unit, whose binary does, is wide for its build. Mutant: the held test files walked, and user is wide
+// for a build only dep's own tests make.
+func TestADependencysTestFileIsKeyedAndNotWalkedInItsImporter(test *testing.T) {
+	test.Parallel()
+	repository := gate_fixture.NewRepository(test)
+	repository.Commit(map[string]string{
+		"go.mod":            "module " + wholeKeyModule + "\n\ngo 1.21\n",
+		"dep/dep.go":        wholeKeySource("dep", "original"),
+		"dep/dep_test.go":   buildSitesTestSource("dep", "../other"),
+		"user/user.go":      wholeKeySource("user", "original", wholeKeyModule+"/dep"),
+		"user/user_test.go": wholeKeyTestSource("user", "original"),
+		"other/other.go":    wholeKeySource("other", "original"),
+	})
+	before := wholeKeyResults(test, wholeKeyOpen(test, repository, Policy{}), wholeKeyShared())
+	if user := before["user"]; len(user.Wide) != 0 || len(user.BuildSites.Shadowed) != 0 {
+		test.Errorf("user holds dep_test.go only as bytes, and its sites are wide %q and shadowed %v", user.Wide,
+			user.BuildSites.Shadowed)
+	}
+	if own := before["dep"]; len(own.Wide) != 1 || !strings.Contains(own.Wide[0], "dep/dep_test.go") {
+		test.Errorf("dep's own binary compiles dep_test.go, which builds other's tests, and dep is wide for %q",
+			own.Wide)
+	}
+	repository.Commit(map[string]string{"dep/dep_test.go": buildSitesTestSource("dep", "../other") + "\n// edited\n"})
+	edited := wholeKeyResults(test, wholeKeyOpen(test, repository, Policy{}), wholeKeyShared())
+	readsExpectList(
+		test,
+		"the packages whose key moved for an edit to dep_test.go",
+		wholeKeyMoved(before, edited),
+		[]string{"dep", "user"},
+	)
+}
+
+// A dependency's external test file, the package dep_test beside it, is held by bytes in every importer's closure too:
+// the go command reads its package clause as it reads the others'. Mutant: the external test files left out of the held
+// ones, and an edit to dep_x_test.go leaves user's key.
+func TestADependencysExternalTestFileMovesItsImportersKey(test *testing.T) {
+	test.Parallel()
+	repository := gate_fixture.NewRepository(test)
+	external := "package dep_test\n\nimport \"testing\"\n\nfunc TestExternal(test *testing.T) {}\n"
+	repository.Commit(map[string]string{
+		"go.mod":            "module " + wholeKeyModule + "\n\ngo 1.21\n",
+		"dep/dep.go":        wholeKeySource("dep", "original"),
+		"dep/dep_x_test.go": external,
+		"user/user.go":      wholeKeySource("user", "original", wholeKeyModule+"/dep"),
+		"user/user_test.go": wholeKeyTestSource("user", "original"),
+	})
+	before := wholeKeyResults(test, wholeKeyOpen(test, repository, Policy{}), wholeKeyShared())
+	repository.Commit(map[string]string{"dep/dep_x_test.go": external + "\n// edited\n"})
+	edited := wholeKeyResults(test, wholeKeyOpen(test, repository, Policy{}), wholeKeyShared())
+	readsExpectList(
+		test,
+		"the packages whose key moved for an edit to dep_x_test.go",
+		wholeKeyMoved(before, edited),
+		[]string{"dep", "user"},
+	)
+}

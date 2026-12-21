@@ -294,7 +294,8 @@ func TestAClosureNamesEveryFileTheTestBinaryCompiles(test *testing.T) {
 	repository := newClosureTestRepository(test, nil)
 	keyer := openClosureTestKeyer(test, repository, newClosureTestCache(test), false)
 	// a's closure holds its own test file (through its test variant), its ignored files test and other, its embedded
-	// file, b's and c's source files and the outside module's, and no test file of b. Nothing of fmt is in it, and no
+	// file, b's and c's source files and the outside module's, and the test files of b's directory, which the go
+	// command reads though a's test binary compiles none of them. Nothing of fmt is in it, and no
 	// go.mod, go.sum or go.work file: the modules are held by the modules part of the key, not by the closure.
 	scenarios := []struct {
 		importPath string
@@ -309,6 +310,8 @@ func TestAClosureNamesEveryFileTheTestBinaryCompiles(test *testing.T) {
 			"example.test/m/a/data.txt",
 			"example.test/m/a/ignored.s",
 			"example.test/m/b/b.go",
+			"example.test/m/b/b_ignored_test.go",
+			"example.test/m/b/b_test.go",
 			"example.test/m/c/c.go",
 		}},
 		{closureTestB, []string{
@@ -350,8 +353,12 @@ func TestAClosureKeyMovesOnlyWithTheFilesItHolds(test *testing.T) {
 		{"a test file its build constraints leave out", "a/a_ignored_test.go", []string{closureTestA}},
 		{"a file that isn't Go its build constraints leave out", "a/ignored.s", []string{closureTestA}},
 		{"a source file of a dependency", "b/b.go", []string{closureTestA, closureTestB}},
-		{"a test file of a dependency", "b/b_test.go", []string{closureTestB}},
-		{"a test file a dependency's constraints leave out", "b/b_ignored_test.go", []string{closureTestB}},
+		{"a test file of a dependency", "b/b_test.go", []string{closureTestA, closureTestB}},
+		{
+			"a test file a dependency's constraints leave out",
+			"b/b_ignored_test.go",
+			[]string{closureTestA, closureTestB},
+		},
 		{"a source file of a dependency's dependency", "c/c.go", []string{closureTestA, closureTestB, closureTestC}},
 		{"a source file of a package nothing imports", "d/d.go", []string{closureTestD}},
 		{"a file no package lists", "notes.txt", nil},
@@ -719,6 +726,8 @@ func TestACheckoutFilesAreTheClosureFilesInsideTheRootSortedEachOnce(test *testi
 		"a/data.txt",
 		"a/ignored.s",
 		"b/b.go",
+		"b/b_ignored_test.go",
+		"b/b_test.go",
 		"c/c.go",
 	}
 	if !slices.Equal(got, want) {
