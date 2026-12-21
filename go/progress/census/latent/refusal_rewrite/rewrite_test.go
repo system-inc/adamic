@@ -233,6 +233,7 @@ func probeToolchain(test *testing.T) []string {
 // without go. Rewrite runs in this process, so its source and this file key it.
 func behaviorProbe(test *testing.T) string {
 	test.Helper()
+	// Reads: go.mod
 	inputs := build_cache.Inputs{
 		Name: "refusalrewrite behavior probe",
 		Files: []string{

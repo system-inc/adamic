@@ -98,11 +98,13 @@ type verdictPass struct {
 	Commit   string `json:"commit"`
 }
 
-// keyedPackage is one package with tests the judged tree keys: its unit key and its directory as the suite's script
-// names it, `./<path>` from the tree's root.
+// keyedPackage is one package with tests the judged tree keys: its unit key, its directory as the suite's script
+// names it, `./<path>` from the tree's root, and what holds it from reuse (unit_key's Result.Held), none when nothing
+// does.
 type keyedPackage struct {
 	key       string
 	directory string
+	held      []string
 }
 
 // reusedPackage is a package an Integrate or a Preview leaves out of its run, with the pass it reuses.
@@ -283,7 +285,7 @@ func keyTree(
 				importPath, directoryError))
 			continue
 		}
-		keys[importPath] = keyedPackage{key: result.Key, directory: "./" + directory}
+		keys[importPath] = keyedPackage{key: result.Key, directory: "./" + directory, held: result.Held}
 	}
 	return keys, unkeyed, nil
 }
@@ -389,8 +391,9 @@ func firstParentLine(history string, base string) func(commit string) (bool, err
 
 // reusableOf are the packages of keys whose pass shared holds and can be trusted, sorted by import path, with a line
 // said for each pass that is there and can't be: one that doesn't read (readPass), one recorded under another key or
-// for another package, and one whose commit onLine doesn't place on main's first-parent line from the base. A package
-// with no pass under its key says nothing, and runs.
+// for another package, one of a package a product input the floor can't read holds from reuse (keyedPackage's held),
+// and one whose commit onLine doesn't place on main's first-parent line from the base. A package with no pass under
+// its key says nothing, and runs.
 func reusableOf(
 	keys map[string]keyedPackage,
 	shared string,
@@ -411,6 +414,12 @@ func reusableOf(
 		case pass.Key != keyed.key || pass.Package != importPath:
 			said = append(said, fmt.Sprintf("%s runs: the pass under its key %s says the key %s and the package %s",
 				importPath, keyed.key, pass.Key, pass.Package))
+			continue
+		case len(keyed.held) > 0:
+			said = append(said, fmt.Sprintf("%s runs: at %d sites its tests give a product inputs the floor can't "+
+				"read, so its key may not hold what the product is built from, and it reuses no pass until a whole "+
+				"traced run of it reads nothing outside its key; the first is %s", importPath, len(keyed.held),
+				keyed.held[0]))
 			continue
 		}
 		on, lineError := onLine(pass.Commit)

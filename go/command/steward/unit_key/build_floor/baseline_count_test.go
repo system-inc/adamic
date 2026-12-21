@@ -7,26 +7,36 @@ import (
 	"testing"
 )
 
-// baselineSiteCount, baselineCompilerSiteCount and baselineRuledCount are how many sites baseline.json holds in each
-// list. A change to the baseline changes them here in the same commit, so the residue of sites the floor can't read
-// never grows or shrinks without a reviewer reading the number move: a new site is wide at once, and adding it to the
-// baseline is the choice this pins. The compiler count stands alone: it is how many C compiler runs have arguments the
-// floor can't see, which is what they read.
+// baselineSiteCount, baselineCompilerSiteCount, baselineProductInputSiteCount and baselineRuledCount are how many
+// sites baseline.json holds in each list. A change to the baseline changes them here in the same commit, so the
+// residue of sites the floor can't read never grows or shrinks without a reviewer reading the number move: a new site
+// is wide at once, and adding it to the baseline is the choice this pins. The compiler count stands alone: it is how
+// many C compiler runs have arguments the floor can't see, which is what they read. So does the product input count:
+// how many places give a product inputs the floor can't read, none of whose units reuses until a trace reads clean.
 const (
-	baselineSiteCount         = 1170
-	baselineCompilerSiteCount = 76
-	baselineRuledCount        = 20
+	baselineSiteCount             = 1170
+	baselineCompilerSiteCount     = 76
+	baselineProductInputSiteCount = 38
+	baselineRuledCount            = 20
 )
 
 func TestTheBaselineCountIsPinned(test *testing.T) {
 	test.Parallel()
 	var file struct {
-		Sites         []siteName  `json:"sites"`
-		CompilerSites []siteName  `json:"compilerSites"`
-		Ruled         []ruledSite `json:"ruled"`
+		Sites             []siteName  `json:"sites"`
+		CompilerSites     []siteName  `json:"compilerSites"`
+		ProductInputSites []siteName  `json:"productInputSites"`
+		Ruled             []ruledSite `json:"ruled"`
 	}
 	if decodeError := json.Unmarshal(baselineFile, &file); decodeError != nil {
 		test.Fatal(decodeError)
+	}
+	if len(file.ProductInputSites) != baselineProductInputSiteCount {
+		test.Errorf(
+			"baseline.json holds %d product input sites and the test pins %d: one moves only with the pin",
+			len(file.ProductInputSites),
+			baselineProductInputSiteCount,
+		)
 	}
 	if len(file.CompilerSites) != baselineCompilerSiteCount {
 		test.Errorf(
@@ -63,7 +73,14 @@ func TestTheBaselineCountIsPinned(test *testing.T) {
 			len(file.CompilerSites),
 		)
 	}
-	for _, site := range slices.Concat(file.Sites, file.CompilerSites) {
+	if baseline.ProductInputCount() != len(file.ProductInputSites) {
+		test.Errorf(
+			"the baseline shadows %d product input sites, its file names %d: a product input site is named twice",
+			baseline.ProductInputCount(),
+			len(file.ProductInputSites),
+		)
+	}
+	for _, site := range slices.Concat(file.Sites, file.CompilerSites, file.ProductInputSites) {
 		// A call at package level, in a variable's initializer, sits in no function: its name is empty.
 		if site.Package == "" || len(site.CallHash) != 64 {
 			test.Errorf("a baseline site short its package or its call hash: %+v", site)
@@ -80,7 +97,8 @@ func TestTheBaselineCountIsPinned(test *testing.T) {
 			second.Package+"\x00"+second.Function+"\x00"+second.CallHash,
 		)
 	}
-	if !slices.IsSortedFunc(file.Sites, byName) || !slices.IsSortedFunc(file.CompilerSites, byName) {
+	if !slices.IsSortedFunc(file.Sites, byName) || !slices.IsSortedFunc(file.CompilerSites, byName) ||
+		!slices.IsSortedFunc(file.ProductInputSites, byName) {
 		test.Error("baseline.json's sites aren't in order by package, function and call hash, so a diff can't be read")
 	}
 }

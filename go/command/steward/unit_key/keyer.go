@@ -188,6 +188,9 @@ type Shared struct {
 
 // A Result is a unit's parts and its key, and the reasons the floor keyed it on the whole tree, none when it didn't.
 // Shadowed are the build sites the unit's tests have that the baseline holds: read and said, and keying nothing.
+// Held are its product input sites the floor can't read that the baseline holds (build_floor's productInputSites): they
+// key nothing, and while any is present the unit reuses no verdict, since an input the floor can't read may be a
+// read its key doesn't hold, until a whole traced run of it reads nothing outside its key.
 // BuildSites is the floor's whole verdict on the unit's build and exec sites. ModulesWhole is why the unit's Go modules
 // are keyed by their module files whole, not by the entries of the modules its build reaches, empty when by entries.
 // What the key holds of the tree is read from the parts that hold it, each part's matcher made by the call that values
@@ -203,6 +206,7 @@ type Result struct {
 	Key          string
 	Wide         []string
 	Shadowed     []string
+	Held         []string
 	BuildSites   build_floor.Verdict
 	ModulesWhole string
 	Declared     PathMatcher
@@ -329,6 +333,7 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 		Key:          key,
 		Wide:         wide,
 		Shadowed:     buildSites.shadowed,
+		Held:         buildSites.held,
 		BuildSites:   buildSites.verdict,
 		ModulesWhole: modules.whole,
 		Declared:     declared,

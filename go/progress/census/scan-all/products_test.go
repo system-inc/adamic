@@ -25,6 +25,7 @@ func scanAllProduct(test *testing.T, instrumented bool) string {
 	if goInputsError != nil {
 		test.Fatal(goInputsError)
 	}
+	// Reads: go/progress/census/latent/declared.py
 	inputs.Files = append(inputs.Files,
 		"go/progress/census/scan-all/products_test.go",
 		"go/progress/census/scan-all/make_overlay.py",

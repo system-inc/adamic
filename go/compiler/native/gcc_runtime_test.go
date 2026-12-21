@@ -51,6 +51,7 @@ func gccRuntimeProduct(test *testing.T, name, mutant string) string {
 	if headersReadError != nil {
 		test.Fatal(headersReadError)
 	}
+	// Reads: go.mod
 	inputs := build_cache.Inputs{
 		Name: "gcc-runtime-" + name + mutant,
 		Files: []string{

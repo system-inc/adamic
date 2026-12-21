@@ -35,6 +35,18 @@ type walkScope struct {
 	escapes map[string][]token.Pos
 	// runs are where each name's command first runs (commandRuns).
 	runs map[string]token.Pos
+	// inputs are the places the function gives a product's Inputs.Files paths (inputsSite).
+	inputs []walkInputs
+}
+
+// A walkInputs is a place code gives a product's build_cache.Inputs its Files: an `<inputs>.Files = ...` assignment in
+// a file that imports build_cache, or the Files of a build_cache.Inputs composite literal. field is the assignment's
+// `<inputs>.Files`, nil for a literal, and place the innermost function literal it sits in.
+type walkInputs struct {
+	written ast.Node
+	value   ast.Expr
+	field   *ast.SelectorExpr
+	place   *ast.FuncLit
 }
 
 // A walkCall is a call in a scope, with the innermost function literal it sits in and the node it sits directly in.
@@ -177,8 +189,15 @@ func (scope *walkScope) collect(root ast.Node) {
 			}
 			scope.escaped(typed.Results...)
 		case *ast.CompositeLit:
+			inputsLiteral := scope.inputsType(typed.Type)
 			for _, element := range typed.Elts {
 				if keyed, ok := element.(*ast.KeyValueExpr); ok {
+					if key, isName := keyed.Key.(*ast.Ident); inputsLiteral && isName && key.Name == "Files" {
+						scope.inputs = append(
+							scope.inputs,
+							walkInputs{written: typed, value: keyed.Value, place: place},
+						)
+					}
 					element = keyed.Value
 				}
 				scope.escaped(element)
@@ -190,6 +209,16 @@ func (scope *walkScope) collect(root ast.Node) {
 		case *ast.AssignStmt:
 			scope.assignment(typed, place)
 			scope.escaped(typed.Rhs...)
+			if typed.Tok == token.ASSIGN && len(typed.Lhs) == len(typed.Rhs) && scope.importsBuildCache() {
+				for index, expression := range typed.Lhs {
+					if field, isField := expression.(*ast.SelectorExpr); isField && field.Sel.Name == "Files" {
+						scope.inputs = append(
+							scope.inputs,
+							walkInputs{written: typed, value: typed.Rhs[index], field: field, place: place},
+						)
+					}
+				}
+			}
 			for index, expression := range typed.Lhs {
 				selector, ok := expression.(*ast.SelectorExpr)
 				if !ok || selector.Sel.Name != "Dir" {
@@ -1070,4 +1099,93 @@ func (scope *walkScope) fillSite(
 	}
 	site.Unknown = joinUnknown(site.Unknown, unknown...)
 	return site, parameters
+}
+
+// importsBuildCache says the scope's file imports build_cache, whose Inputs a `.Files` assignment there gives paths.
+// The walker reads types by syntax alone, so any value's Files assigned in such a file is read as a product's: one
+// that isn't names paths the key is then held to, which keys more, never less.
+func (scope *walkScope) importsBuildCache() bool {
+	for _, importPath := range scope.file.imports {
+		if importPath == BuildCacheImport {
+			return true
+		}
+	}
+	return false
+}
+
+// inputsType says a composite literal's type is build_cache.Inputs, written through the file's import of it.
+func (scope *walkScope) inputsType(expression ast.Expr) bool {
+	selector, isSelector := expression.(*ast.SelectorExpr)
+	if !isSelector || selector.Sel.Name != "Inputs" {
+		return false
+	}
+	name, isName := selector.X.(*ast.Ident)
+	return isName && scope.file.imports[name.Name] == BuildCacheImport
+}
+
+// inputsSite is the site of a place code gives a product's Inputs.Files paths: each path a target, every one of which
+// must be a constant the walker reads, or the site says why it can't read it (a path built from a parameter, a function
+// result, a list it can't follow), which fails closed. An assignment that adds nothing to the list it already holds
+// (`inputs.Files = slices.Clone(inputs.Files)`) is no site.
+func (scope *walkScope) inputsSite(record walkInputs) (Site, bool) {
+	list, adds := scope.inputsList(record)
+	if !adds {
+		return Site{}, false
+	}
+	site := Site{
+		File:     scope.file.name,
+		Line:     scope.group.fileSet.Position(record.written.Pos()).Line,
+		Function: scope.function,
+		Call:     "build_cache.Inputs.Files",
+		Kind:     "Inputs",
+		CallHash: callTextHash(writtenText(scope.group.fileSet, scope.file.source, record.written)),
+	}
+	unknown := listUnknown("the product's files", list, false)
+	if list.parameter >= 0 {
+		unknown = append(unknown, "the product's files are a parameter")
+	}
+	for _, value := range list.values {
+		site.Targets = append(site.Targets, value.siteValue())
+		if problem := roleUnknown("a product input", value); problem != "" {
+			unknown = append(unknown, problem)
+		}
+	}
+	site.Unknown = joinUnknown("", unknown...)
+	return site, true
+}
+
+// inputsList is the paths a place gives a product's Files, and whether it gives any it didn't hold before: an
+// assignment of append to the same field reads only what it appends, and one of the field itself, or of slices.Clone of
+// it, adds nothing.
+func (scope *walkScope) inputsList(record walkInputs) (walkList, bool) {
+	if record.field != nil && sameField(record.value, record.field) {
+		return walkList{parameter: -1}, false
+	}
+	if call, isCall := record.value.(*ast.CallExpr); isCall && record.field != nil && len(call.Args) > 0 &&
+		sameField(call.Args[0], record.field) {
+		if function, isName := call.Fun.(*ast.Ident); isName && function.Name == "append" {
+			if _, local := scope.locals["append"]; !local {
+				appended := *call
+				appended.Args = append([]ast.Expr{&ast.Ident{Name: "nil"}}, call.Args[1:]...)
+				list := scope.appended(&appended, record.place, 0)
+				return list, len(list.values) > 0 || list.why != "" || list.partial || list.opaque != ""
+			}
+		}
+		importPath, name, own, resolved := scope.callee(call.Fun)
+		if resolved && !own && importPath == "slices" && name == "Clone" && len(call.Args) == 1 {
+			return walkList{parameter: -1}, false
+		}
+	}
+	return scope.list(record.value, record.place, 0), true
+}
+
+// sameField says expression is field: a selector of the same name on the same variable.
+func sameField(expression ast.Expr, field *ast.SelectorExpr) bool {
+	selector, isSelector := expression.(*ast.SelectorExpr)
+	if !isSelector || selector.Sel.Name != field.Sel.Name {
+		return false
+	}
+	first, firstName := selector.X.(*ast.Ident)
+	second, secondName := field.X.(*ast.Ident)
+	return firstName && secondName && first.Name == second.Name
 }

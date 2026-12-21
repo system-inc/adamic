@@ -99,6 +99,8 @@ func TestWorkerdEnvironmentWasmPairing(test *testing.T) {
 	test.Parallel()
 	requireWorkerd(test)
 	product := workerdEnvironmentWasmProduct(test, false)
+	// Reads: go/tests/workers/environment-wasm/*
+	// Reads: go/tests/workers/replay.mjs
 	root, absolutePathError := filepath.Abs("../../..")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)

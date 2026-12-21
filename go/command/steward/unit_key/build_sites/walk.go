@@ -227,7 +227,12 @@ type walkVariableAssignment struct {
 
 // callText is a call's own source text, from its first byte to its last, in the file's source: what its hash is of.
 func callText(fileSet *token.FileSet, source []byte, call *ast.CallExpr) []byte {
-	start, end := fileSet.Position(call.Pos()).Offset, fileSet.Position(call.End()).Offset
+	return writtenText(fileSet, source, call)
+}
+
+// writtenText is what a syntax tree spans in the file's source, from its first byte to its last.
+func writtenText(fileSet *token.FileSet, source []byte, written ast.Node) []byte {
+	start, end := fileSet.Position(written.Pos()).Offset, fileSet.Position(written.End()).Offset
 	return source[start:end]
 }
 

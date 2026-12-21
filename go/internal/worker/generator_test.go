@@ -11,6 +11,7 @@ import (
 
 func TestGeneratorsThroughSymlink(test *testing.T) {
 	test.Parallel()
+	// Reads: go/internal/worker/wasm/*.mjs
 	for _, script := range []string{"generate-crossing.mjs", "generate.mjs"} {
 		test.Run(script, func(test *testing.T) {
 			test.Parallel()

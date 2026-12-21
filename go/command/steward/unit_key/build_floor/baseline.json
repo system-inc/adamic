@@ -1,5 +1,5 @@
 {
-    "_comment": "The sites the build floor can't read, by package, function and call hash, found by the walker over every unit of adamic main c34bd30b. A site not named here keys its unit on the whole tree at once, so a new one is wide from the day it lands, and the baseline only shrinks as walker work reads a class whole. A change that adds a site raises the count TestTheBaselineCountIsPinned pins and says why in its commit. compilerSites holds, apart from sites, every C compiler run (clang, gcc, by its program alone) the floor can't read, so the count of what a compiler reads that the floor can't see is pinned alone (baselineCompilerSiteCount), and a compiler site keys wide when it sits in sites instead. ruled holds sites read by hand, each with the reading that shows its build isn't the unit's run's and the packages its listing reads (listedPackages, empty for a listing no test runs), which the floor checks are in the unit's closure or a declared compiler's: they shadow even a site the walker reads whole, and a row naming a package neither holds keys its unit wide.",
+    "_comment": "The sites the build floor can't read, by package, function and call hash, found by the walker over every unit of adamic main c34bd30b. A site not named here keys its unit on the whole tree at once, so a new one is wide from the day it lands, and the baseline only shrinks as walker work reads a class whole. A change that adds a site raises the count TestTheBaselineCountIsPinned pins and says why in its commit. compilerSites holds, apart from sites, every C compiler run (clang, gcc, by its program alone) the floor can't read, so the count of what a compiler reads that the floor can't see is pinned alone (baselineCompilerSiteCount), and a compiler site keys wide when it sits in sites instead. ruled holds sites read by hand, each with the reading that shows its build isn't the unit's run's and the packages its listing reads (listedPackages, empty for a listing no test runs), which the floor checks are in the unit's closure or a declared compiler's: they shadow even a site the walker reads whole, and a row naming a package neither holds keys its unit wide. productInputSites holds, apart from both, every place a test gives a product's Inputs.Files a path the floor can't read (a value built from a parameter, a function result, a list it can't follow), pinned alone (baselineProductInputSiteCount) and only shrinking: a product is built from its inputs, so one the floor can't read may be a file the unit reads that its key doesn't hold, and no unit with a site here reuses a verdict until a whole traced run of it reads nothing outside its key. A product input site keys wide from sites, and any other site keys wide from productInputSites.",
     "sites": [
         {
             "package": "github.com/system-inc/adamic/go/command/adamic",
@@ -6232,6 +6232,198 @@
             "package": "github.com/system-inc/adamic/go/internal/fuzz",
             "function": "Checkout.tryFile",
             "callHash": "4679a852c7f05e4673b9388c1f6ccc0ff18f4f2763f2985d31f7dd9b56935039"
+        }
+    ],
+    "productInputSites": [
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/bridge/typescript_go",
+            "function": "bridgeProductInputs",
+            "callHash": "5b96be644ea0e61bbbbb829af92ce69ddfa259978961f5c922b77dfb6ea10e80"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/compiler_inputs",
+            "function": "TestCheckKeyTellsTheCompilerFromTscWhole",
+            "callHash": "9cd45952365fdc287d3f005159441bcc4737f876ea88f3ef3117ab5428ae2e4c"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/load",
+            "function": "TestHostAxiomsAreLoweringProductInputs",
+            "callHash": "b2d259bd9c761f58ea973df7e16b282b954d8f47bdd3a19dfe20bf4443a09f5f"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/lower",
+            "function": "TestCycleEqualityProgramInputsTrackSiblingChanges",
+            "callHash": "f0c5265b1f8027d79ffd16e02962525e8399af58770a39cdb393e6b550b33e36"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/lower",
+            "function": "cycleEqualityProduct",
+            "callHash": "91f179e0c2501baf2aaf282e02c207afbfb34f6e41c48dce05642a4941996164"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/lower",
+            "function": "ownershipObjectsAgreementProduct",
+            "callHash": "f79b27da7dea0d02dc2acdd6ab054937e2165853c0ab9202c17e9ebfe4fbee01"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "debugProductInputs",
+            "callHash": "09c853aa3084df9ff68a9e0aabf226944f57b2fa4b9ae2de0dfde3e580a390fe"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "decodeAsciiDecoder",
+            "callHash": "642a2340222f3145cc2d393408eb56746a73274854bef47ddedb0174f0bd4bf7"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "fileSystemWatchProduct",
+            "callHash": "40f1274c6db0bad22d2f18494f29765fce45d126b6c324512d78dca735e5bd74"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "regexWitnessRuntime",
+            "callHash": "870114455adbf5c8f40cc1433275eddf4e737c4a43e93e2ad5b7ca3bb9e49082"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "serviceCompiledInputs",
+            "callHash": "c42884bfc33e4113768224088dc317def3c75a279edc43060b642709afbe1bc8"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "shapeProbeProduct",
+            "callHash": "828fea40d666669dd406189e20f4be119f7efae19c2898c443434135dedf304f"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "sourceProduct",
+            "callHash": "151687b3910db37494cb1aeefc0a3708c3fffe35f5056cd74d653686019c3729"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "stableSplitProduct",
+            "callHash": "3abc964cb18e3f9665257a0a091aebf88c4c934cb1264c2571fca7035491ccb7"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "timerProduct",
+            "callHash": "489c75b483750a3070c0498c925c4cdebfabe72328000ec5f7b867c602828a3a"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native",
+            "function": "watchProviderInputs",
+            "callHash": "af9019ed6be146f9b768c48f4949d551036da19becb8c88fac05606fcefb8e53"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native/agreement_products",
+            "function": "Product",
+            "callHash": "73913d1a01f151023a7dd87638bac532b62e5f5c873bcf910a4972062c1d17b4"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native/agreement_products",
+            "function": "cInputs",
+            "callHash": "7ba3db501c9f1c62ac22b3b5133d121c99dc43ee3d9d3c19822cee12ac2b136a"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/compiler/native/runtime_products",
+            "function": "Inputs",
+            "callHash": "492d112b631caf84a7a0559c4ad32eadf11da26cc2b04866e3d50af3823fa751"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/internal/flow",
+            "function": "flowCorpusRemainderProduct",
+            "callHash": "99c92f5001ebf6b8c821ac21f61109bf867c981b852b80984306317cc200cca4"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/internal/lowered",
+            "function": "inputsOf",
+            "callHash": "a54245ea13fbb38c6b54c3d5fa0a34e76acc082a3c910b5e6ef47ab2fdbdeb79"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/internal/worker",
+            "function": "workerJsonCorpusProduct",
+            "callHash": "9adddc04bd61b0e52e4807954e8f949cb563224ca8f992eb6962283424cdf9a8"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/internal/worker",
+            "function": "workerJsonProduct",
+            "callHash": "3fd6d5eb9c7e71e965762be7216de8912f00301cef4ba6c43aba87bf760a1d1c"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/internal/worker",
+            "function": "workerJsonProduct",
+            "callHash": "6605025b3c7750918df36ee64e1f4adea874d9276564c60153e1c078324e3163"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/internal/worker",
+            "function": "workerJsonProduct",
+            "callHash": "b3ed243b64156756936a49c9fd5978b368cea789ae4a9d10bc4ec527a4d7554b"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/internal/worker",
+            "function": "workerWasmInputs",
+            "callHash": "da210c8d4f67b3c72b368df31dfe64767262a990bafd0938e79c832b81720c64"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/internal/worker/wasm",
+            "function": "integrationInputs",
+            "callHash": "cb8b1e501ee103c410e8e49dd7d1ee6fedc1e1f614a49364ea08fd4e7c161966"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/progress/census/latent",
+            "function": "latentCensusOverlayBinary",
+            "callHash": "7b654431c7233213414c71ca0ef6a013065755aa340fa7a5c6363c0b62a13c58"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/tests/oracle",
+            "function": "allocatorSlabProduct",
+            "callHash": "97429c257039c36fab582434d8c865872cd6847deba674eed6fa2d8a04e21d4a"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/tests/oracle",
+            "function": "asyncCountProgramProduct",
+            "callHash": "6e9559ccd4235b74ebdc3b0362879d1e57b59a1a5aeaea3874c0aa361d7d24d8"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/tests/oracle",
+            "function": "fileSystemWatchProduct",
+            "callHash": "8012f310c916fb2f983f98d6511ecfa099ec38da2771fc6275039aef0674bd4d"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/tests/oracle",
+            "function": "moveSourceInputs",
+            "callHash": "9b6d3e2212386fae244f43c7e0820adb7c650d623fce3971eec86712329ce8d5"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/tests/oracle",
+            "function": "ownershipProduct",
+            "callHash": "0a8defcf964de2b56a5b659d1033d4388154b20399d3696fb020909b1e4bc3ac"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/tests/oracle",
+            "function": "ownershipProduct",
+            "callHash": "53535401566e3eebdf5507495d6df42bd48e258427c284520c3df4bfdaf219e5"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/tests/oracle",
+            "function": "recordUnionSlotsProduct",
+            "callHash": "5eed4cb75a1f0e3a31cf4cc8301baf00e530ac1748219c954846501dc452b87a"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/tests/oracle",
+            "function": "stdoutColumnsProducts",
+            "callHash": "d33150eb319b0c1f0a12dafe26ec700a3c704aac80b0639f7f904848edab9d58"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/tests/oracle",
+            "function": "watchFileProduct",
+            "callHash": "dca8e87129ae93f85c34f98b28a7be9c781089ea379a8d1e2c0733489b40cd41"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/tests/oracle/count_products",
+            "function": "keying.inputs",
+            "callHash": "b1dea2cfebe53ad0ffe5cf790e8965b417a0adbbff223257d7a0f87a7a1339c5"
         }
     ],
     "ruled": [

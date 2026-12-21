@@ -47,6 +47,7 @@ func workerdComputeProduct(test *testing.T, wasm, build bool) string {
 		return filepath.Join(findWorkerProduct(test, inputs), "worker")
 	}
 	compiler := workerCompilerProduct(test, nil, false)
+	// Reads: go/tests/workers/compute/*
 	root, absolutePathError := filepath.Abs("../../..")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)

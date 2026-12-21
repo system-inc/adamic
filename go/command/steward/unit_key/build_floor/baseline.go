@@ -35,13 +35,15 @@ type ruledSite struct {
 
 // A Baseline is the sites the floor can't read and keys nothing for, by package, function and call hash, and the sites
 // ruled by hand. Its compiler sites are a class of their own (compilerSite): a C compiler's arguments are what it
-// reads, so how many of them the floor can't see is counted apart (CompilerCount) from the rest (Count). Each class
-// only shrinks: a change that adds a site raises its count and says why. A baseline that doesn't parse holds none, so
-// every site it would have shadowed keys wide, never one shadowed by a file no one can read.
+// reads, so how many of them the floor can't see is counted apart (CompilerCount) from the rest (Count). Its product
+// input sites are another (productInputSite), counted apart (ProductInputCount) and held, never shadowed (Holds). Each
+// class only shrinks: a change that adds a site raises its count and says why. A baseline that doesn't parse holds
+// none, so every site it would have shadowed or held keys wide, never one shadowed by a file no one can read.
 type Baseline struct {
-	shadowed         map[siteName]bool
-	compilerShadowed map[siteName]bool
-	ruled            map[siteName]ruledSite
+	shadowed             map[siteName]bool
+	compilerShadowed     map[siteName]bool
+	productInputShadowed map[siteName]bool
+	ruled                map[siteName]ruledSite
 }
 
 // compilerTools are the named tools whose arguments are what they read: its sources and its include directories.
@@ -54,17 +56,30 @@ func compilerSite(site build_sites.Site) bool {
 	return site.Kind == "Exec" && !site.Go && site.Program.Known && compilerTools[path.Base(site.Program.Text)]
 }
 
+// productInputSite says a site gives a product's Inputs.Files paths (build_sites' "Inputs" kind). One the floor can't
+// read is the baseline's product input class, held in its productInputSites and nowhere else: a product is built from
+// its inputs, so a path the floor can't read may be a file the unit reads that its key doesn't hold, the very read
+// the key exists to hold. Only a trace can show it isn't, so no unit with a site in this class reuses a verdict until
+// a whole traced run of it reads nothing outside its key: the floor puts such a site in its verdict's Held, and a
+// unit with any is never reused (unit_key's Result.Held, whole_suite's reusableOf). A site leaves the class when the
+// walker reads it or a trace of every unit that has it reads clean.
+func productInputSite(site build_sites.Site) bool {
+	return site.Kind == "Inputs"
+}
+
 // ParseBaseline is the baseline a baseline file holds, and the error that says why a file holds none.
 func ParseBaseline(content []byte) (Baseline, error) {
 	var file struct {
-		Sites         []siteName  `json:"sites"`
-		CompilerSites []siteName  `json:"compilerSites"`
-		Ruled         []ruledSite `json:"ruled"`
+		Sites             []siteName  `json:"sites"`
+		CompilerSites     []siteName  `json:"compilerSites"`
+		ProductInputSites []siteName  `json:"productInputSites"`
+		Ruled             []ruledSite `json:"ruled"`
 	}
 	held := Baseline{
-		shadowed:         map[siteName]bool{},
-		compilerShadowed: map[siteName]bool{},
-		ruled:            map[siteName]ruledSite{},
+		shadowed:             map[siteName]bool{},
+		compilerShadowed:     map[siteName]bool{},
+		productInputShadowed: map[siteName]bool{},
+		ruled:                map[siteName]ruledSite{},
 	}
 	if decodeError := json.Unmarshal(content, &file); decodeError != nil {
 		return held, decodeError
@@ -74,6 +89,9 @@ func ParseBaseline(content []byte) (Baseline, error) {
 	}
 	for _, site := range file.CompilerSites {
 		held.compilerShadowed[site] = true
+	}
+	for _, site := range file.ProductInputSites {
+		held.productInputShadowed[site] = true
 	}
 	// A row short a field or its why rules nothing, so its site keys wide. A row short its listed packages is held,
 	// and the floor refuses it by name when it judges the site.
@@ -93,13 +111,24 @@ func DefaultBaseline() (Baseline, error) {
 }
 
 // Shadows says whether the baseline holds a site of the package at importPath, in the site's class: a compiler site in
-// compilerSites, every other site in sites.
+// compilerSites, every other site in sites. A product input site is never shadowed, whatever list names it: one the
+// baseline holds is held (Holds), and one it doesn't keys wide.
 func (baseline Baseline) Shadows(importPath string, site build_sites.Site) bool {
 	name := siteName{Package: importPath, Function: site.Function, CallHash: site.CallHash}
 	if compilerSite(site) {
 		return baseline.compilerShadowed[name]
 	}
+	if productInputSite(site) {
+		return false
+	}
 	return baseline.shadowed[name]
+}
+
+// Holds says whether the baseline holds a product input site of the package at importPath in productInputSites: such
+// a site keys nothing, and holds its unit from reusing a verdict (productInputSite).
+func (baseline Baseline) Holds(importPath string, site build_sites.Site) bool {
+	name := siteName{Package: importPath, Function: site.Function, CallHash: site.CallHash}
+	return productInputSite(site) && baseline.productInputShadowed[name]
 }
 
 // ruling is the row that rules a site, and whether one does.
@@ -108,9 +137,15 @@ func (baseline Baseline) ruling(importPath string, site build_sites.Site) (ruled
 	return row, found
 }
 
-// Count is the number of sites the baseline shadows outside its compiler class.
+// Count is the number of sites the baseline shadows outside its compiler and product input classes.
 func (baseline Baseline) Count() int {
 	return len(baseline.shadowed)
+}
+
+// ProductInputCount is the number of product input sites the baseline shadows: the paths given a product's
+// Inputs.Files that the floor can't read, each a unit's read no key may hold.
+func (baseline Baseline) ProductInputCount() int {
+	return len(baseline.productInputShadowed)
 }
 
 // CompilerCount is the number of compiler sites the baseline shadows: the C compiler runs whose arguments the floor

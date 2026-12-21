@@ -282,6 +282,7 @@ reads go/compiler/lower/cycle_ledger go/tests/typescript/fixtures/cycles/order.j
 reads go/compiler/lower/cycle_ledger go/tests/typescript/fixtures/cycles/trace.json.gz
 reads go/compiler/lower/first_link_phases go/compiler/lower/*.go
 reads go/compiler/lower/first_link_phases go/progress/firstlink/report.py
+reads go/compiler/native go.mod
 reads go/compiler/native go/command/*.go
 reads go/compiler/native go/compiler/*.c
 reads go/compiler/native go/compiler/*.go
@@ -297,6 +298,8 @@ reads go/compiler/native go/compiler/load/testdata/0.1/compile/07_modules/main.t
 reads go/compiler/native go/compiler/load/testdata/0.1/compile/08_results.ts
 reads go/compiler/native go/compiler/load/testdata/0.1/compile/09_tree.ts
 reads go/compiler/native go/compiler/load/testdata/0.1/compile/10_unicode.ts
+reads go/compiler/native go/compiler/native/*
+reads go/compiler/native go/compiler/native_runtime/*
 reads go/compiler/native go/compiler/native_runtime/c/*
 reads go/compiler/native go/compiler/native_runtime/c/*.[ch]
 reads go/compiler/native go/compiler/native_runtime/c/*.c
@@ -469,12 +472,18 @@ reads go/internal/regexp .gitmodules
 reads go/internal/regexp libraries/cohere
 reads go/internal/split go/tests/oracle/node/json_types.go
 reads go/internal/split go/tests/oracle/testdata/*
+reads go/internal/worker go/internal/worker/wasm/*.mjs
 reads go/internal/worker go/tests/oracle/node/adamic.mjs
 reads go/internal/worker go/tests/oracle/node/json_decode.mjs
 reads go/internal/worker go/tests/oracle/node/json_encode.mjs
 reads go/internal/worker go/tests/oracle/node/json_types.go
 reads go/internal/worker go/tests/oracle/node/node.mjs
 reads go/internal/worker go/tests/oracle/testdata/json_*.a
+reads go/internal/worker go/tests/workers/async/*
+reads go/internal/worker go/tests/workers/compute/*
+reads go/internal/worker go/tests/workers/environment-wasm/*
+reads go/internal/worker go/tests/workers/environment/*
+reads go/internal/worker go/tests/workers/replay.mjs
 reads go/performance go/performance/game/lay-toolchains.sh
 reads go/progress/adapted_tree .gitattributes
 reads go/progress/adapted_tree adamic/language/*
@@ -500,6 +509,7 @@ reads go/progress/census/latent/overlay_text go/progress/census/latent/relation_
 reads go/progress/census/latent/overlay_text go/progress/census/latent/scoped_tail.go.txt
 reads go/progress/census/latent/overlay_text go/progress/census/latent/speculative.go.txt
 reads go/progress/census/latent/overlay_text go/progress/census/latent/units.go.txt
+reads go/progress/census/latent/refusal_rewrite go.mod
 reads go/progress/census/latent/refusal_rewrite go/compiler/lower/*.go
 reads go/progress/census/latent/replay go/progress/census/latent/make_overlay.py
 reads go/progress/census/latent/state_copy go/compiler/ir/*.go
@@ -507,6 +517,7 @@ reads go/progress/census/latent/state_copy go/compiler/lower/*.go
 reads go/progress/census/latent/state_copy go/progress/census/latent/full.go.txt
 reads go/progress/census/latent/state_copy go/progress/census/latent/speculative.go.txt
 reads go/progress/census/latent/statement_rewrite go/compiler/lower/*.go
+reads go/progress/census/scan-all go/progress/census/latent/declared.py
 reads go/progress/lane .gitattributes
 reads go/progress/lane adamic/language/*
 reads go/progress/lane go/progress/*
@@ -525,6 +536,7 @@ reads go/tests/cohere_settings go/tests/typescript/fixtures/records/input-fixtur
 reads go/tests/cohere_settings go/tests/typescript/fixtures/records/input-fixtures/manifest.json
 reads go/tests/helpers/corpus_files .gitignore
 reads go/tests/helpers/tracked .gitignore
+reads go/tests/oracle adamic/language/api/package-lock.json
 reads go/tests/oracle dedication/dedication.a
 reads go/tests/oracle go/command/adamic/testdata/*
 reads go/tests/oracle go/command/adamic/testdata/wasi/request.a
@@ -540,7 +552,10 @@ reads go/tests/oracle go/compiler/load/testdata/0.1/compile/07_modules/main.ts
 reads go/tests/oracle go/compiler/load/testdata/0.1/compile/08_results.ts
 reads go/tests/oracle go/compiler/load/testdata/0.1/compile/09_tree.ts
 reads go/tests/oracle go/compiler/load/testdata/0.1/compile/10_unicode.ts
+reads go/tests/oracle go/compiler/lower/*
 reads go/tests/oracle go/compiler/lower/testdata/*
+reads go/tests/oracle go/compiler/native/*
+reads go/tests/oracle go/compiler/native_runtime/*
 reads go/tests/oracle go/compiler/native_runtime/c/*
 reads go/tests/oracle go/compiler/native_runtime/c/regexp_replace.c
 reads go/tests/oracle go/internal/fresh/testdata/regexp_tree.ts
