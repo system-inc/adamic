@@ -1,6 +1,6 @@
 --- a/go/command/steward/audit_reads/place.go
 +++ b/go/command/steward/audit_reads/place.go
-@@ -87,7 +87,7 @@
+@@ -88,7 +88,7 @@
  	segments := strings.Split(strings.TrimPrefix(name, "/"), "/")
  	switch {
  	case moduleCache(segments):

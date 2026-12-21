@@ -15,11 +15,11 @@ import (
 // runs lib's test binary (201, with a thread 202 and a child 203 that runs a shell) and tool's (301). Besides go's own
 // reads of the tree, which are no test's, lib's run reads its testdata, held; looks up a file its key holds by name,
 // held; reads shared/gap.txt, which no part of its key holds, a file its key holds by name alone, go.mod, which only
-// its modules part holds, and a file of the submodule libraries/sub, which it doesn't declare; looks up
+// its modules part holds, and a file the submodule libraries/sub tracks, which it doesn't declare; looks up
 // shared/looked.txt, which its key doesn't hold; and, in its child after a chdir, reads shared/child.txt. It reads
 // git's `HEAD`, go's module cache, /proc, its own binary in /tmp and the shell, writes an untracked file and misses
 // another. tool's run reads its own file, a Go source of the toolchain and a file of the submodule it declares, and
-// looks one up there.
+// looks up a path the submodule doesn't track.
 const fillTrace = "testdata/fill.txt"
 
 // fillModule is the module of the tree the fill ran.
@@ -52,6 +52,8 @@ func fillKeys() GivenKeys {
 		"shared/looked.txt",
 		"tool/tool.go",
 		"tool/tool_test.go",
+		"libraries/sub/other.txt",
+		"libraries/sub/data.txt",
 	} {
 		tracked[file] = true
 	}
@@ -115,19 +117,20 @@ func findingLines(findings []Finding) []string {
 
 // The fill's audit holds each content read to what lib's declared parts hold, so it names every file lib's tests read
 // that they don't declare: one no part holds, one its child read after a chdir, one held by name alone, one held only
-// by the modules part, and a submodule's file, named by its gitlink; each with the process that read it and why. Its
+// by the modules part, and a file a submodule tracks, by its path; each with the process that read it and why. Its
 // lookups are the census's: a name the key holds is held, and a file it doesn't is an under-key. go's own reads of the
-// tree are no test's, and every read of anything else is counted apart, by place. Mutants: the key comparison dropped
-// (the gap goes unnamed), children not followed (the child's read is lost), the module cache classed as a tree file
-// (it is named), a read held beyond the declared parts counted held (go.mod goes unnamed), and a content read of a name
-// counted held (shared/named.txt goes unnamed).
+// tree are no test's, and every read of anything else is counted apart, by place, a path the submodule doesn't track
+// among them. Mutants: the key comparison dropped (the gap goes unnamed), children not followed (the child's read is
+// lost), the module cache classed as a tree file (it is named), a read held beyond the declared parts counted held
+// (go.mod goes unnamed), a content read of a name counted held (shared/named.txt goes unnamed), and a file a submodule
+// tracks classed apart (libraries/sub/other.txt goes unnamed).
 func TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut(test *testing.T) {
 	test.Parallel()
 	report := audited(test, readFixture(test, fillTrace), fillKeys())
 	lib := fillModule + "/lib\t"
 	want := []string{
 		lib + "go.mod\t201 lib.test\theld only beyond the unit's declared parts: its modules part reads go.mod",
-		lib + "libraries/sub\t201 lib.test\tno part of the key holds it",
+		lib + "libraries/sub/other.txt\t201 lib.test\tno part of the key holds it",
 		lib + "shared/child.txt\t203 sh\tno part of the key holds it",
 		lib + "shared/gap.txt\t201 lib.test\tno part of the key holds it",
 		lib + "shared/named.txt\t201 lib.test\theld by name alone, so an edit to it moves nothing",
@@ -281,3 +284,75 @@ func TestAnAuditRefusesATraceWhoseRunsNameNoOneRoot(test *testing.T) {
 		})
 	}
 }
+
+// lossRun is a trace of lib's test binary reading only what lib's key declares, which audits clean on its own.
+var lossRun = []string{
+	`100 clone(child_stack=NULL, flags=CLONE_VM|CLONE_VFORK|SIGCHLD) = 201`,
+	`201 chdir("/work/adamic/lib") = 0`,
+	`201 execve("/tmp/b001/lib.test", 0x0, 0x0) = 0`,
+	`201 openat(AT_FDCWD, "/work/adamic/lib/testdata/held.txt", O_RDONLY) = 3`,
+}
+
+// A trace that lost anything clears no unit (Adamic Loom's term 1): the tracer's loss line it ends a lost trace with,
+// a call of thread 0, and each reason of its lost file are doubts, said first, with the lost file's count of reasons,
+// though every read the trace holds is held. Without them the same trace audits clean. Mutant: the losses left out of
+// the report's doubts.
+func TestAnAuditDoubtsEveryLossTheTracerSays(test *testing.T) {
+	test.Parallel()
+	clean := audited(test, readText(test, strings.Join(lossRun, "\n")), fillKeys())
+	if len(clean.Findings)+len(clean.Doubts) != 0 || clean.Held != 1 {
+		test.Fatalf("the run alone audits %q and doubts %q holding %d, want it clean", findingLines(clean.Findings),
+			clean.Doubts, clean.Held)
+	}
+	lossLine := `0 openat(AT_FDCWD, "/", O_RDONLY) = 3`
+	lostTrace := readText(test, strings.Join(append(slices.Clone(lossRun), lossLine), "\n"))
+	reasons, lostError := ReadLost(strings.NewReader(
+		"the ring buffer had no room for 12 records\n\n3 descriptors would not walk to a path in the kernel\n",
+	))
+	if lostError != nil {
+		test.Fatal(lostError)
+	}
+	lostTrace.Losses = append(lostTrace.Losses, reasons...)
+	report := audited(test, lostTrace, fillKeys())
+	want := []string{
+		"line 5 is the tracer's loss line, a call of thread 0, so the trace lost records",
+		"the tracer's lost file holds 2 reasons it lost records, so the trace clears no unit",
+		"the tracer lost: the ring buffer had no room for 12 records",
+		"the tracer lost: 3 descriptors would not walk to a path in the kernel",
+	}
+	if len(report.Doubts) != len(want) || len(report.Findings) != 0 {
+		test.Fatalf("a lost trace audits %q and doubts %q, want the %d losses alone", findingLines(report.Findings),
+			report.Doubts, len(want))
+	}
+	for index, doubt := range report.Doubts {
+		if !strings.HasPrefix(doubt, want[index]) {
+			test.Errorf("doubt %d is %q, want it to start %q", index, doubt, want[index])
+		}
+	}
+	if none, noneError := ReadLost(strings.NewReader("\n")); len(none) != 0 || noneError != nil {
+		test.Errorf("a lost file holding no reason reads %q (%v), want nothing lost", none, noneError)
+	}
+}
+
+// A path is read exactly as Loom's BPF tracer spells it (ebpftrace.Unquote): a control byte it writes as one octal
+// digit, \1, names the tracked file whose name holds it, so a read of it the key leaves out is named, never classed
+// untracked as a path that names no file. A path holding an escape no tracer writes, under a test's run, is a doubt
+// naming its line. Mutant: paths read as Settle reads them (strconv's three digits), so the escaped file goes unnamed.
+func TestAnAuditReadsAPathAsTheTracerSpellsIt(test *testing.T) {
+	test.Parallel()
+	keys := fillKeys()
+	keys.TrackedFiles["shared/odd\x01name.txt"] = true
+	report := audited(test, readText(test, strings.Join(append(slices.Clone(lossRun),
+		`201 openat(AT_FDCWD, "/work/adamic/shared/odd\1name.txt", O_RDONLY) = 3`,
+		`201 openat(AT_FDCWD, "/work/adamic/shared/odd\9name.txt", O_RDONLY) = 3`,
+	), "\n")), keys)
+	want := []string{fillModule + "/lib\tshared/odd\x01name.txt\t201 lib.test\tno part of the key holds it"}
+	if got := findingLines(report.Findings); !slices.Equal(got, want) {
+		test.Errorf("the findings are %q, want %q", got, want)
+	}
+	if len(report.Doubts) != 1 ||
+		!strings.HasPrefix(report.Doubts[0], "line 6, of thread 201, names a path that doesn't read as the tracer") {
+		test.Errorf("the doubts are %q, want line 6's path that doesn't read", report.Doubts)
+	}
+}
+

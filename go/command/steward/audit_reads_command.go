@@ -1,9 +1,11 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"strings"
 
@@ -15,12 +17,14 @@ import (
 // auditReadsCommand holds a traced fill's real reads to the unit keys of the tree it ran (#bq4y1pd): it reads the
 // trace, Loom's BPF tracer's in strace's format, keys the checkout, which is the commit the fill ran, and prints each
 // tracked file a unit's test process read that its key doesn't hold, then a count line. It exits 1 with a finding, 0
-// with none and no doubt, and refusedExitCode on a trace or a tree it can't read, or a trace whose doubts (a thread it
-// never placed, a line it can't read) leave it unable to say the keys hold every read.
+// with none and no doubt, and refusedExitCode on a trace or a tree it can't read, or a trace whose doubts (a loss the
+// tracer said, a thread it never placed, a line or a path it can't read) leave it unable to say the keys hold every
+// read. --lost names the tracer's lost file beside the trace (ReadLost): any reason in it is a loss, and a trace that
+// lost anything clears no unit.
 const auditReadsCommand = "audit-reads"
 
 // auditReadsUsage is the command line audit-reads takes.
-const auditReadsUsage = "audit-reads <trace> [--commit <sha>]"
+const auditReadsUsage = "audit-reads <trace> [--commit <sha>] [--lost <file>]"
 
 // auditReadsFindingExitCode is audit-reads' exit with a finding: the keys leave out a read.
 const auditReadsFindingExitCode = 1
@@ -30,11 +34,18 @@ var (
 		Name: "trace",
 		Help: "the traced fill's trace, in strace's format",
 	}
-	auditReadsFlags = []steward.Flag{{
-		Name:       "commit",
-		TakesValue: true,
-		Help:       "the commit the fill ran, which the checkout must be at; the checkout's HEAD when not given",
-	}}
+	auditReadsFlags = []steward.Flag{
+		{
+			Name:       "commit",
+			TakesValue: true,
+			Help:       "the commit the fill ran, which the checkout must be at; the checkout's HEAD when not given",
+		},
+		{
+			Name:       "lost",
+			TakesValue: true,
+			Help:       "the tracer's lost file beside the trace, one reason a line; none there is nothing lost",
+		},
+	}
 )
 
 // runAuditReads is the audit-reads command: the trace read (audit_reads.ReadTrace), the checkout keyed through tools,
@@ -48,6 +59,7 @@ func runAuditReads(arguments []string, environment steward.Environment, tools pr
 	flags := flag.NewFlagSet(auditReadsCommand, flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	commit := flags.String("commit", "", "the commit the fill ran")
+	lost := flags.String("lost", "", "the tracer's lost file")
 	if parseError := flags.Parse(arguments); parseError != nil {
 		return refuse(fmt.Sprintf("%v; it takes %s", parseError, auditReadsUsage))
 	}
@@ -63,6 +75,14 @@ func runAuditReads(arguments []string, environment steward.Environment, tools pr
 	file.Close()
 	if traceError != nil {
 		return refuse("the trace can't be read: " + traceError.Error())
+	}
+	if *lost != "" {
+		losses, lostError := readLostFile(*lost)
+		if lostError != nil {
+			return refuse("the tracer's lost file can't be read, so what the trace lost can't be said: " +
+				lostError.Error())
+		}
+		trace.Losses = append(trace.Losses, losses...)
 	}
 	keys, keysError := tools.auditKeys(environment.WorkingDirectory, *commit)
 	if keysError != nil {
@@ -96,6 +116,22 @@ func runAuditReads(arguments []string, environment steward.Environment, tools pr
 		))
 	}
 	return 0
+}
+
+// readLostFile is the losses of the lost file at path (audit_reads.ReadLost), none when no file is there, since the
+// tracer writes none for a trace that lost nothing.
+func readLostFile(path string) ([]string, error) {
+	file, openError := os.Open(path)
+	if errors.Is(openError, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if openError != nil {
+		return nil, openError
+	}
+	losses, lostError := audit_reads.ReadLost(file)
+	// Ignored: the file was only read, and ReadLost already said whether it read it whole.
+	file.Close()
+	return losses, lostError
 }
 
 // writeAuditReads writes each finding as `unit<TAB>file<TAB>process<TAB>why`, in the report's order, then the count

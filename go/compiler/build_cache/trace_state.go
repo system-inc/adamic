@@ -156,8 +156,8 @@ func (state *traceState) handle(call traceCall) {
 	kind := 0
 	switch {
 	case call.Name == "fchdir":
-		if moved, ok := call.Moved(state.directory[process]); ok {
-			state.directory[process] = moved
+		if decoded, ok := descriptorPath(call.Arguments); ok && call.Value == "0" {
+			state.directory[process] = unescape(decoded)
 		}
 		return
 	case call.Name == "getdents64" || call.Name == "getdents":

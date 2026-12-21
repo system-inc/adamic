@@ -31,6 +31,8 @@ func auditFillKeys() audit_reads.GivenKeys {
 		"shared/named.txt",
 		"shared/looked.txt",
 		"tool/tool.go",
+		"libraries/sub/other.txt",
+		"libraries/sub/data.txt",
 	} {
 		tracked[file] = true
 	}
@@ -164,3 +166,42 @@ func TestAuditReadsIsRefusedForWhatItCantRead(test *testing.T) {
 		}
 	}
 }
+
+// A lost file beside the trace with any reason in it is a loss: audit-reads says each and the count on standard error
+// and is refused, exit 2, though the keys hold every read. A lost file that isn't there is nothing lost, as the tracer
+// writes none for a trace that lost nothing.
+func TestAuditReadsIsRefusedForATraceThatLostAnything(test *testing.T) {
+	test.Parallel()
+	root := test.TempDir()
+	trace, absoluteError := filepath.Abs(auditFillTrace)
+	if absoluteError != nil {
+		test.Fatal(absoluteError)
+	}
+	keys := auditFillKeys()
+	keys.Holdings[auditFillModule+"/lib"].Declared.Files["shared/gap.txt"] = "reads"
+	lost := filepath.Join(root, "trace.lost")
+	reason := []byte("the ring buffer had no room for 12 records\n")
+	if writeError := os.WriteFile(lost, reason, 0o644); writeError != nil {
+		test.Fatal(writeError)
+	}
+	ran := runCommand(root, map[string]string{}, auditCommandToolsOnly(keys, nil), "audit-reads", trace, "--lost",
+		lost)
+	for _, said := range []string{
+		"doubt: the tracer's lost file holds 1 reasons it lost records",
+		"doubt: the tracer lost: the ring buffer had no room for 12 records",
+		"refused: 2 doubts stand",
+	} {
+		if !strings.Contains(ran.standardError, said) {
+			test.Errorf("audit-reads said\n%s\nwant it to say %q", ran.standardError, said)
+		}
+	}
+	if ran.exitCode != 2 {
+		test.Errorf("audit-reads of a lost trace exited %d, want 2", ran.exitCode)
+	}
+	ran = runCommand(root, map[string]string{}, auditCommandToolsOnly(keys, nil), "audit-reads", trace, "--lost",
+		filepath.Join(root, "absent.lost"))
+	if ran.exitCode != 0 {
+		test.Errorf("audit-reads with no lost file exited %d, want 0\n%s", ran.exitCode, ran.standardError)
+	}
+}
+

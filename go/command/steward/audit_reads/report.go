@@ -24,9 +24,9 @@ type Report struct {
 }
 
 // A Finding is a tracked file a unit's test process read, by its content, that the unit's declared parts don't hold,
-// with the process that read it and why the key doesn't hold it. A read inside a submodule is the submodule's
-// gitlink's, the submodule at its commit being what a reads line can declare. In the census (Report.UnderKeys) it is a
-// path the run looked up that no part of the key holds, nor holds by name.
+// with the process that read it and why the key doesn't hold it. A file a submodule tracks is held as the tree's are,
+// by its path, or by the submodule's gitlink, which a reads line can name whole. In the census (Report.UnderKeys) it is
+// a path the run looked up that no part of the key holds, nor holds by name.
 type Finding struct {
 	Unit    string
 	File    string
@@ -41,13 +41,14 @@ const mostUnplacedSaid = 20
 // run's unit is the package whose directory it ran in, under the tree's root as the trace spells it (rootOf). A content
 // read of a tracked file is held to what the unit's declared parts hold (Held.heldContent) and is otherwise a finding,
 // even where the key holds it beyond them or by name alone, so the check fails closed. A lookup is the census's, held
-// by any part of the key or a name it holds; one inside a submodule is the submodule's own to answer. A tracked file a
-// run wrote is a doubt (build_cache's refusal of a run that wrote into the tree), and what the run read there after it
-// wrote it is its own output. A unit the key refuses has no key to hold a read to, so its runs are a doubt and their
-// reads unread. An error is a trace no unit of the tree can be read from: one with no test binary's run, or whose runs
-// name no one root.
+// by any part of the key or a name it holds. A file a submodule tracks is held to the key as the tree's are, and only a
+// path no key could name, one a submodule doesn't track, is counted apart. A tracked file a run wrote is a doubt
+// (build_cache's refusal of a run that wrote into the tree), and what the run read there after it wrote it is its own
+// output. A unit the key refuses has no key to hold a read to, so its runs are a doubt and their reads unread. An error
+// is a trace no unit of the tree can be read from: one with no test binary's run, or whose runs name no one root.
 func Audit(trace Trace, keys Keys) (Report, error) {
-	report := Report{Apart: map[Place]int{}, Doubts: slices.Clone(trace.Doubts)}
+	// A loss is said first: whatever else the trace says, it clears no unit (Adamic Loom's term 1).
+	report := Report{Apart: map[Place]int{}, Doubts: append(slices.Clone(trace.Losses), trace.Doubts...)}
 	units := keys.Units()
 	root, rootError := rootOf(trace.Runs, units)
 	if rootError != nil {
@@ -89,11 +90,11 @@ func Audit(trace Trace, keys Keys) (Report, error) {
 		for _, name := range slices.Sorted(maps.Keys(run.Accesses)) {
 			access := run.Accesses[name]
 			at := placeOf(name, root, keys)
-			if at.place != PlaceTree && at.place != PlaceSubmodule {
+			if at.place != PlaceTree {
 				report.Apart[at.place]++
 				continue
 			}
-			if access.Write.Pid != 0 && at.place == PlaceTree {
+			if access.Write.Pid != 0 {
 				report.Doubts = append(report.Doubts, fmt.Sprintf(
 					"process %s of %s wrote %s, a tracked file, so what its run read there isn't the tree keyed",
 					access.Write,
@@ -108,22 +109,16 @@ func Audit(trace Trace, keys Keys) (Report, error) {
 			case access.Content.Pid != 0 && held.heldContent(at.relative, at.gitlink) != "":
 				report.Held++
 			case access.Content.Pid != 0:
-				file := at.relative
-				if at.gitlink != "" {
-					file = at.gitlink
-				}
-				if _, named := found[[2]string{unit, file}]; !named {
-					found[[2]string{unit, file}] = Finding{
+				if _, named := found[[2]string{unit, at.relative}]; !named {
+					found[[2]string{unit, at.relative}] = Finding{
 						Unit:    unit,
-						File:    file,
+						File:    at.relative,
 						Process: access.Content,
-						Why:     held.whyFinding(file),
+						Why:     held.whyFinding(at.relative),
 					}
 				}
 			case access.Lookup.Pid == 0:
-			case at.place == PlaceSubmodule:
-				report.Apart[PlaceSubmodule]++
-			case held.heldLookup(at.relative):
+			case held.heldLookup(at.relative, at.gitlink):
 				report.Held++
 			default:
 				looked[[2]string{unit, at.relative}] = Finding{
@@ -162,7 +157,7 @@ func unplacedDoubts(unplaced []UnplacedRead, root string, keys Keys) []string {
 	doubts := []string{}
 	for _, read := range unplaced {
 		at := placeOf(read.Path, root, keys)
-		if at.place != PlaceTree && at.place != PlaceSubmodule {
+		if at.place != PlaceTree {
 			continue
 		}
 		if len(doubts) == mostUnplacedSaid {

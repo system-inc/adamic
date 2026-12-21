@@ -1,6 +1,6 @@
 --- a/go/command/steward/audit_reads/trace_reading.go
 +++ b/go/command/steward/audit_reads/trace_reading.go
-@@ -201,9 +201,6 @@
+@@ -259,9 +259,6 @@
  		reading.directory[child] = reading.directory[process]
  		reading.program[child] = reading.program[process]
  		delete(reading.run, child)

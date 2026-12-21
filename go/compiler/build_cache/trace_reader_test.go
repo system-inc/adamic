@@ -27,8 +27,9 @@ func TestATraceReaderTakesEachLineAndItsCallsSayWhatTheyName(test *testing.T) {
 		}
 	}
 	resumed := reader.Line(`12 <... openat resumed>) = 3</a/b>`)
-	if resumed.Kind != TraceCalled ||
-		resumed.Call.Path("/elsewhere") != "/a/b" ||
+	if resumedPath, pathError := resumed.Call.Path("/elsewhere"); resumed.Kind != TraceCalled ||
+		resumedPath != "/a/b" ||
+		pathError != nil ||
 		resumed.Call.Access() != TraceContent {
 		test.Errorf("the resumed openat is %+v, want a read of /a/b", resumed)
 	}
@@ -53,9 +54,11 @@ func TestATraceReaderTakesEachLineAndItsCallsSayWhatTheyName(test *testing.T) {
 		{`1 execve("/bin/sh", 0x0, 0x0) = 0 <executed "/usr/bin/dash">`, "/d", "/bin/sh", TraceContent},
 	} {
 		line := reader.Line(row.text)
-		if line.Call.Path(row.directory) != row.path || line.Call.Access() != row.access {
-			test.Errorf("%q in %q names %q and is access %d, want %q and %d", row.text, row.directory,
-				line.Call.Path(row.directory), line.Call.Access(), row.path, row.access)
+		if path, pathError := line.Call.Path(row.directory); path != row.path ||
+			pathError != nil ||
+			line.Call.Access() != row.access {
+			test.Errorf("%q in %q names %q (%v) and is access %d, want %q and %d", row.text, row.directory, path,
+				pathError, line.Call.Access(), row.path, row.access)
 		}
 	}
 	for _, row := range []struct {
@@ -86,9 +89,42 @@ func TestATraceReaderTakesEachLineAndItsCallsSayWhatTheyName(test *testing.T) {
 		{`1 fchdir(3</e\303\251>) = 0`, "/e\u00e9", true},
 		{`1 stat("/x", 0x7f) = 0`, "", false},
 	} {
-		moved, ok := reader.Line(row.text).Call.Moved("/d")
-		if moved != row.moved || ok != row.ok {
+		moved, ok, movedError := reader.Line(row.text).Call.Moved("/d")
+		if moved != row.moved || ok != row.ok || movedError != nil {
 			test.Errorf("%q moved to %q, %t; want %q, %t", row.text, moved, ok, row.moved, row.ok)
 		}
+	}
+}
+
+// A call's paths are read exactly as Loom's BPF tracer spells them (ebpftrace.Unquote): an octal escape of one to three
+// digits, as it writes the fewest, is its byte, where strconv takes exactly three; and an escape no tracer writes, a
+// byte it never writes bare, or a backslash ending a path is the path's error, never its text. Settle's own reading
+// keeps such a path's text as it always has. Mutant: Path read with Settle's unescape (the one-digit escape stays
+// text).
+func TestATraceCallReadsItsPathsExactlyAsTheTracerSpellsThem(test *testing.T) {
+	test.Parallel()
+	reader := NewTraceReader()
+	for _, row := range []struct {
+		text string
+		path string
+		fail bool
+	}{
+		{`1 openat(AT_FDCWD, "/t/odd\1name", O_RDONLY) = 3`, "/t/odd\x01name", false},
+		{`1 openat(AT_FDCWD, "/t/w\303\251.txt", O_RDONLY) = 3`, "/t/w\u00e9.txt", false},
+		{`1 openat(AT_FDCWD, "/t/\0011", O_RDONLY) = 3`, "/t/\x011", false},
+		{`1 openat(AT_FDCWD, "/t/tab\there", O_RDONLY) = 3`, "/t/tab\there", false},
+		{`1 openat(AT_FDCWD</t/\x41>, "b", O_RDONLY) = 3`, "/t/A/b", false},
+		{`1 openat(AT_FDCWD, "/t/\9", O_RDONLY) = 3`, "", true},
+		{`1 openat(AT_FDCWD, "/t/\400", O_RDONLY) = 3`, "", true},
+		{"1 openat(AT_FDCWD, \"/t/\xff\", O_RDONLY) = 3", "", true},
+		{`1 openat(AT_FDCWD</t/a<b>, "c", O_RDONLY) = 3`, "", true},
+	} {
+		path, pathError := reader.Line(row.text).Call.Path("/d")
+		if path != row.path || (pathError != nil) != row.fail {
+			test.Errorf("%q names %q (%v), want %q, an error %t", row.text, path, pathError, row.path, row.fail)
+		}
+	}
+	if name, _, _ := target("openat", `AT_FDCWD, "/t/odd\1name", O_RDONLY`, "/d"); name != `/t/odd\1name` {
+		test.Errorf("Settle's target reads %q, want the escape kept as its text, as it always has", name)
 	}
 }

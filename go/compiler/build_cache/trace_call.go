@@ -15,10 +15,12 @@ type TraceCall struct {
 
 // Path is the absolute path the call names (target): a relative one is taken from the directory its descriptor
 // argument decodes to, or else from directory, the calling process's working directory. It is "" for a call that names
-// no path, and for a relative one when neither says where it starts.
-func (call TraceCall) Path(directory string) string {
-	name, _, _ := target(call.Name, call.Arguments, directory)
-	return name
+// no path, and for a relative one when neither says where it starts. Its paths are read exactly as Loom's BPF tracer
+// spells them (unquoteExact), never as Settle reads them, so a path holding an escape that doesn't read is its error,
+// never a path that names no file.
+func (call TraceCall) Path(directory string) (string, error) {
+	name, _, _, decodeError := decodedTarget(call.Name, call.Arguments, directory, exactPaths)
+	return name, decodeError
 }
 
 // A TraceAccess is how a call that succeeded reached the path it names, as readKind tells it.
@@ -67,21 +69,23 @@ func (call TraceCall) Forked() (child int, thread bool, forked bool) {
 }
 
 // Moved is the working directory a chdir or an fchdir that succeeded moved its process to, a relative chdir taken from
-// directory, the one it moved from. It is false for any other call, and for one that moved nowhere the trace says.
-func (call TraceCall) Moved(directory string) (string, bool) {
+// directory, the one it moved from, each path read exactly (Path). It is false for any other call, and for one that
+// moved nowhere the trace says; its error is a path that doesn't read.
+func (call TraceCall) Moved(directory string) (string, bool, error) {
 	switch call.Name {
 	case "fchdir":
 		decoded, ok := descriptorPath(call.Arguments)
 		if !ok || call.Value != "0" {
-			return "", false
+			return "", false, nil
 		}
-		return unescape(decoded), true
+		moved, decodeError := exactPaths.descriptor(decoded)
+		return moved, decodeError == nil, decodeError
 	case "chdir":
 		if call.Value == "-1" {
-			return "", false
+			return "", false, nil
 		}
-		name := call.Path(directory)
-		return name, name != ""
+		name, pathError := call.Path(directory)
+		return name, name != "", pathError
 	}
-	return "", false
+	return "", false, nil
 }

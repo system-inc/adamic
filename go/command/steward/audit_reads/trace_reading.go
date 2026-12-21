@@ -25,8 +25,11 @@ type Trace struct {
 	Unplaced []UnplacedRead
 	Unread   []UnreadLine
 	// Doubts are what the trace leaves unsaid about a run, each said in words: a test binary run where the trace never
-	// showed the directory it ran in.
+	// showed the directory it ran in, a path that doesn't read as the tracer spells paths.
 	Doubts []string
+	// Losses are what the tracer lost, each said in words: its loss line in the trace (lossPid), and the reasons of its
+	// lost file (ReadLost). A trace that lost anything clears no unit (Adamic Loom's term 1).
+	Losses []string
 }
 
 // A TestRun is one test binary's process, the one that exec'd a <package>.test: its pid, the program as the exec named
@@ -68,6 +71,17 @@ type UnreadLine struct {
 // testBinarySuffix ends the name of every test binary go test builds, <package>.test.
 const testBinarySuffix = ".test"
 
+// lossPid is the thread Loom's BPF tracer names in the line it ends a lost trace with (adamic-loom's
+// ebpftrace.UnplacedLine, `0 openat(AT_FDCWD, "/", O_RDONLY) = 3`): no process has the id 0, so Settle refuses the
+// trace as one holding a call it never placed, and the audit reads the line as the loss it marks.
+const lossPid = 0
+
+// A numberedLine is a trace's line as its reader took it, with its number from 1.
+type numberedLine struct {
+	number int
+	line   build_cache.TraceLine
+}
+
 // traceReading is a trace part read: which thread belongs to which process, each process's parent, working directory
 // and program, the run each process under a test binary belongs to, and the calls of threads not yet placed.
 type traceReading struct {
@@ -77,7 +91,7 @@ type traceReading struct {
 	directory map[int]string
 	program   map[int]string
 	run       map[int]int
-	waiting   map[int][]build_cache.TraceLine
+	waiting   map[int][]numberedLine
 	trace     Trace
 }
 
@@ -93,7 +107,7 @@ func ReadTrace(trace io.Reader) (Trace, error) {
 		directory: map[int]string{},
 		program:   map[int]string{},
 		run:       map[int]int{},
-		waiting:   map[int][]build_cache.TraceLine{},
+		waiting:   map[int][]numberedLine{},
 	}
 	scanner := bufio.NewScanner(trace)
 	scanner.Buffer(make([]byte, 1<<20), 1<<26)
@@ -106,13 +120,28 @@ func ReadTrace(trace io.Reader) (Trace, error) {
 		return Trace{}, fmt.Errorf("the trace's line %d: %w", number+1, scanError)
 	}
 	for _, pid := range slices.Sorted(maps.Keys(reading.waiting)) {
-		for _, line := range reading.waiting[pid] {
-			if name := line.Call.Path(""); name != "" && line.Call.Access() == build_cache.TraceContent {
+		for _, waiting := range reading.waiting[pid] {
+			name, pathError := waiting.line.Call.Path("")
+			if pathError != nil {
+				reading.unreadPath(waiting, pathError)
+				continue
+			}
+			if name != "" && waiting.line.Call.Access() == build_cache.TraceContent {
 				reading.trace.Unplaced = append(reading.trace.Unplaced, UnplacedRead{Pid: pid, Path: name})
 			}
 		}
 	}
 	return reading.trace, nil
+}
+
+// unreadPath says a path the line names doesn't read as the tracer spells paths, so what it reached can't be told.
+func (reading *traceReading) unreadPath(waiting numberedLine, pathError error) {
+	reading.trace.Doubts = append(reading.trace.Doubts, fmt.Sprintf(
+		"line %d, of thread %d, names a path that doesn't read as the tracer spells one, and may hide a read: %v",
+		waiting.number,
+		waiting.line.Pid,
+		pathError,
+	))
 }
 
 // line takes the trace's line number, text.
@@ -130,7 +159,7 @@ func (reading *traceReading) line(number int, text string) {
 	case build_cache.TraceEnded:
 		reading.ended(line.Pid)
 	case build_cache.TraceCalled:
-		reading.call(line)
+		reading.call(numberedLine{number: number, line: line})
 	}
 }
 
@@ -147,31 +176,60 @@ func (reading *traceReading) ended(pid int) {
 	delete(reading.run, pid)
 }
 
-// call takes a completed call: one of a thread the trace hasn't placed waits for the fork that places it.
-func (reading *traceReading) call(line build_cache.TraceLine) {
+// call takes a completed call: one of a thread the trace hasn't placed waits for the fork that places it, and the
+// tracer's loss line is a loss.
+func (reading *traceReading) call(numbered numberedLine) {
+	line := numbered.line
+	if line.Pid == lossPid {
+		reading.trace.Losses = append(reading.trace.Losses, fmt.Sprintf(
+			"line %d is the tracer's loss line, a call of thread %d, so the trace lost records, as many as its lost "+
+				"file says, and clears no unit",
+			numbered.number,
+			lossPid,
+		))
+		return
+	}
 	if !reading.started {
 		reading.started = true
 		reading.process[line.Pid] = line.Pid
 	}
 	process, placed := reading.process[line.Pid]
 	if !placed {
-		reading.waiting[line.Pid] = append(reading.waiting[line.Pid], line)
+		reading.waiting[line.Pid] = append(reading.waiting[line.Pid], numbered)
 		return
 	}
+	_, underRun := reading.run[process]
 	if child, thread, forked := line.Call.Forked(); forked {
 		reading.forked(process, child, thread)
 		return
 	}
-	if moved, ok := line.Call.Moved(reading.directory[process]); ok {
+	moved, isMove, movedError := line.Call.Moved(reading.directory[process])
+	if movedError != nil {
+		// A directory that doesn't read is no directory the trace shows: a relative path after it can't be placed, and
+		// a test binary exec'd in it is said to have run in none.
+		reading.directory[process] = ""
+		if underRun {
+			reading.unreadPath(numbered, movedError)
+		}
+		return
+	}
+	if isMove {
 		reading.directory[process] = moved
 		return
 	}
-	name := line.Call.Path(reading.directory[process])
+	executes := line.Call.Name == "execve" || line.Call.Name == "execveat"
+	name, pathError := line.Call.Path(reading.directory[process])
+	if pathError != nil {
+		if underRun || executes {
+			reading.unreadPath(numbered, pathError)
+		}
+		return
+	}
 	access := line.Call.Access()
 	if name == "" || access == build_cache.TraceNoAccess {
 		return
 	}
-	if line.Call.Name == "execve" || line.Call.Name == "execveat" {
+	if executes {
 		reading.executed(process, name)
 	}
 	index, underRun := reading.run[process]

@@ -6,7 +6,8 @@ type Keys interface {
 	// Units are the tree's units, each package with tests, by its directory from the root ("." for the root's own) to
 	// its import path.
 	Units() map[string]string
-	// Tracked says the tree tracks relative, a path from its root, as a file: a submodule's gitlink is none.
+	// Tracked says relative, a path from the tree's root, is a tracked file: the tree's, or one a submodule tracks at
+	// the commit its gitlink pins. A gitlink itself is none.
 	Tracked(relative string) bool
 	// Gitlink is the path of the submodule relative lies in, the gitlink whose commit pins it, and whether it lies in
 	// one.

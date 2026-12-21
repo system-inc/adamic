@@ -1,6 +1,6 @@
 --- a/go/command/steward/audit_reads/report.go
 +++ b/go/command/steward/audit_reads/report.go
-@@ -105,7 +105,7 @@
+@@ -106,7 +106,7 @@
  				}
  			}
  			switch {
@@ -8,4 +8,4 @@
 +			case access.Content.Pid != 0:
  				report.Held++
  			case access.Content.Pid != 0:
- 				file := at.relative
+ 				if _, named := found[[2]string{unit, at.relative}]; !named {

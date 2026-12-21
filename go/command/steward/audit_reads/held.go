@@ -28,11 +28,19 @@ func (held Held) heldContent(relative, gitlink string) string {
 }
 
 // heldLookup says the key holds relative for a lookup, which asks only whether and as what it is there: any part holds
-// it by content, the whole tree among them, or the key holds it by name.
-func (held Held) heldLookup(relative string) bool {
-	declared, _ := held.Declared.Reads(relative)
-	beyond, _ := held.Beyond.Reads(relative)
-	return declared || beyond || held.Names[relative]
+// it by content, the whole tree among them, or by the gitlink of the submodule it lies in, or the key holds it by name.
+func (held Held) heldLookup(relative, gitlink string) bool {
+	for _, path := range []string{relative, gitlink} {
+		if path == "" {
+			continue
+		}
+		declared, _ := held.Declared.Reads(path)
+		beyond, _ := held.Beyond.Reads(path)
+		if declared || beyond || held.Names[path] {
+			return true
+		}
+	}
+	return false
 }
 
 // whyFinding is what a finding says of how the key holds relative, a content read it doesn't declare: beyond its

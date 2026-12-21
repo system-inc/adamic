@@ -7,20 +7,21 @@ import (
 	"github.com/system-inc/adamic/go/compiler/build_cache"
 )
 
-// A Place is where a read path lies, as the audit classes it. Only a tracked file of the tree, and a path inside one of
-// its submodules, which the submodule's gitlink pins, is held to a unit's key; every other place is counted apart and
-// never reported, since no key of the tree's names it: what the go command and the system read for a build, what a test
-// makes for itself, and git's own files.
+// A Place is where a read path lies, as the audit classes it. Only a tracked file is held to a unit's key, the tree's
+// or one a submodule tracks at the commit its gitlink pins, since a key holds a submodule's files by path as it holds
+// the tree's; every other place is counted apart and never reported, since no key of the tree's names it: what the go
+// command and the system read for a build, what a test makes for itself, a file a submodule doesn't track, and git's
+// own files.
 type Place string
 
 const (
-	// PlaceTree is a file the tree tracks, which a unit's key must hold.
+	// PlaceTree is a file the tree tracks, or one of its submodules does, which a unit's key must hold.
 	PlaceTree Place = "tree"
 	// PlaceUntracked is a path in the tree that it doesn't track as a file: a directory, a build's output, a file a
 	// test made.
 	PlaceUntracked Place = "untracked"
-	// PlaceSubmodule is a path inside one of the tree's submodules, which its gitlink's commit pins: a content read
-	// there is held to the key, and a lookup is the submodule's own to answer.
+	// PlaceSubmodule is a path inside one of the tree's submodules that the submodule doesn't track as a file at its
+	// commit: a directory, or what a build or a test left there, which no key can name.
 	PlaceSubmodule Place = "submodule"
 	// PlaceGit is git's own, a .git in the tree (build_cache.IsGit), which no key can name.
 	PlaceGit Place = "git"
@@ -73,13 +74,13 @@ type placed struct {
 // first, by root alone, so no rule for the places outside it can take a tree file away from its unit's key.
 func placeOf(name, root string, keys Keys) placed {
 	if relative, inside := within(name, root); inside {
+		gitlink, inSubmodule := keys.Gitlink(relative)
 		switch {
 		case build_cache.IsGit(relative):
 			return placed{place: PlaceGit, relative: relative}
 		case keys.Tracked(relative):
-			return placed{place: PlaceTree, relative: relative}
-		}
-		if gitlink, inSubmodule := keys.Gitlink(relative); inSubmodule {
+			return placed{place: PlaceTree, relative: relative, gitlink: gitlink}
+		case inSubmodule:
 			return placed{place: PlaceSubmodule, relative: relative, gitlink: gitlink}
 		}
 		return placed{place: PlaceUntracked, relative: relative}

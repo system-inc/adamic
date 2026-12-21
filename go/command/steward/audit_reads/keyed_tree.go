@@ -23,12 +23,13 @@ var auditShared = unit_key.Shared{
 }
 
 // A keyedTree is Keys from unit_key's keyer of the checkout a trace is audited against: its units and tracked files as
-// its index holds them, and what each unit's key holds (unit_key.Result's Declared, Beyond and ReadNames), each unit
-// keyed the first time it is asked.
+// its index holds them, the files each submodule tracks at its commit, and what each unit's key holds
+// (unit_key.Result's Declared, Beyond and ReadNames), each unit keyed the first time it is asked.
 type keyedTree struct {
-	keyer    *unit_key.Keyer
-	units    map[string]string
-	gitlinks []string
+	keyer          *unit_key.Keyer
+	units          map[string]string
+	gitlinks       []string
+	submoduleFiles map[string]bool
 }
 
 // OpenKeys keys the checkout at root with its own policy, its executors.txt and compiler map as both base and
@@ -85,7 +86,33 @@ func OpenKeys(root, commit string) (Keys, error) {
 		keyed.gitlinks = append(keyed.gitlinks, gitlink)
 	}
 	slices.Sort(keyed.gitlinks)
+	submoduleFiles, submoduleError := submoduleFilesOf(root, keyed.gitlinks)
+	if submoduleError != nil {
+		return nil, submoduleError
+	}
+	keyed.submoduleFiles = submoduleFiles
 	return keyed, nil
+}
+
+// submoduleFilesOf are the files the submodules at gitlinks track, each by its path from the tree's root at root, every
+// submodule nested in one among them: a key holds a submodule's files by path (its closure holds cohere's sources), so
+// a read of one is held to a unit's key as a file of the tree's is. A listing git can't give refuses the audit, never
+// reads a submodule's files as untracked, where no read of one could be a finding.
+func submoduleFilesOf(root string, gitlinks []string) (map[string]bool, error) {
+	files := map[string]bool{}
+	if len(gitlinks) == 0 {
+		return files, nil
+	}
+	listing, listingError := closure.RunCommand(root, "git", "ls-files", "-z", "--recurse-submodules")
+	if listingError != nil {
+		return nil, fmt.Errorf("the files the tree's submodules track: %w", listingError)
+	}
+	for _, file := range strings.Split(string(listing), "\x00") {
+		if _, inSubmodule := gitlinkOf(gitlinks, file); inSubmodule && file != "" {
+			files[file] = true
+		}
+	}
+	return files, nil
 }
 
 // Units are the tree's packages with tests by their directories.
@@ -93,11 +120,11 @@ func (keyed *keyedTree) Units() map[string]string {
 	return keyed.units
 }
 
-// Tracked says the index holds relative, and as a file, not a gitlink.
+// Tracked says the index holds relative as a file, not a gitlink, or a submodule tracks it at its commit.
 func (keyed *keyedTree) Tracked(relative string) bool {
 	_, tracked := slices.BinarySearch(keyed.keyer.Tree().Paths(), relative)
 	_, gitlink := keyed.keyer.Tree().Gitlinks()[relative]
-	return tracked && !gitlink
+	return tracked && !gitlink || keyed.submoduleFiles[relative]
 }
 
 // Gitlink is the submodule relative lies in, by the tree's gitlinks.

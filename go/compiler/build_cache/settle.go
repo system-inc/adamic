@@ -666,49 +666,74 @@ func merge(into, reads map[string]*pathReads) {
 }
 
 // target is the absolute path a call names (kernelPath), the rest of its arguments, and the links its `..` stepped back
-// out of, or "".
+// out of, or "". Its paths are read as Settle reads them (unescape), which keeps the text of an escape it can't read.
 func target(call, arguments, directory string) (string, string, []string) {
+	// Ignored: unescape never fails, so neither does a target read with it.
+	landed, rest, crossed, _ := decodedTarget(call, arguments, directory, settlePaths)
+	return landed, rest, crossed
+}
+
+// A pathDecoding reads the paths a trace spells: quoted, a path argument between double quotes, and descriptor, a path
+// a descriptor decodes to between < and >.
+type pathDecoding struct {
+	quoted, descriptor func(text string) (string, error)
+}
+
+// settlePaths reads a path as Settle always has (unescape), keeping an escape strconv can't read as its text.
+var settlePaths = pathDecoding{
+	quoted:     func(text string) (string, error) { return unescape(text), nil },
+	descriptor: func(text string) (string, error) { return unescape(text), nil },
+}
+
+// decodedTarget is target with its paths read by decoding, and the error of a path decoding can't read.
+func decodedTarget(call, arguments, directory string, decoding pathDecoding) (string, string, []string, error) {
 	base := directory
 	// named is arguments from the path argument on, past a directory argument when the call takes one.
 	named := arguments
 	if atCalls[call] {
 		decoded, length, ok := directoryArgument(arguments)
 		if !ok {
-			return "", arguments, nil
+			return "", arguments, nil, nil
 		}
 		if decoded != "" {
-			base = unescape(decoded)
+			var decodeError error
+			if base, decodeError = decoding.descriptor(decoded); decodeError != nil {
+				return "", arguments, nil, decodeError
+			}
 		}
 		named = arguments[length:]
 	} else if descriptorPathCalls[call] {
 		_, length, ok := directoryArgument(arguments)
 		if !ok {
-			return "", arguments, nil
+			return "", arguments, nil, nil
 		}
 		named = arguments[length:]
 	} else if !plainCalls[call] && call != "symlink" && call != "symlinkat" {
-		return "", arguments, nil
+		return "", arguments, nil, nil
 	}
 	quotedName, length, ok := quotedArgument(named)
 	if !ok {
-		return "", named, nil
+		return "", named, nil, nil
 	}
-	name := unescape(quotedName)
+	name, decodeError := decoding.quoted(quotedName)
 	rest := named[length:]
+	if decodeError != nil {
+		return "", rest, nil, decodeError
+	}
 	if name == "" && strings.Contains(rest, "AT_EMPTY_PATH") {
 		if base == "" {
-			return "", rest, nil
+			return "", rest, nil, nil
 		}
-		return filepath.Clean(base), rest, nil
+		return filepath.Clean(base), rest, nil, nil
 	}
 	if !filepath.IsAbs(name) {
 		if base == "" {
-			return "", rest, nil
+			return "", rest, nil, nil
 		}
 		name = base + string(filepath.Separator) + name
 	}
 	landed, crossed := kernelPath(name)
-	return landed, rest, crossed
+	return landed, rest, crossed, nil
 }
 
 // kernelPath is name, an absolute path a call named, with its `.` and `..` taken as the kernel takes them: a `..` is
