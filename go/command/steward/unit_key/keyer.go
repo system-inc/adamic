@@ -310,7 +310,9 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 	declared.Add(held.matcher)
 	declared.Add(readsMatcher)
 	beyond := PathMatcher{}
-	beyond.Add(modules.matcher)
+	if modules.matcher != nil {
+		beyond.Add(*modules.matcher)
+	}
 	if len(wide) > 0 {
 		parts.WholeTree = keyer.tree.Object()
 		beyond.Add(PathMatcher{Anything: "it keys on its whole tree: " + strings.Join(wide, "; ")})

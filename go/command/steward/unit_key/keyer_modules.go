@@ -75,8 +75,8 @@ func (keyer *Keyer) keyModules(packages []*listedPackage, closure []module_graph
 			pairs = append(pairs, [2]string{entry.Name, entry.Value})
 		}
 		hash, hashError := pairsHash(pairs)
-		graph := slices.Sorted(maps.Keys(keyer.graphFiles()))
-		return moduleKeying{hash: hash, way: modulesByEntries, matcher: partMatcher("modules", graph)}, hashError
+		matcher := partMatcher("modules", slices.Sorted(maps.Keys(keyer.graphFiles())))
+		return moduleKeying{hash: hash, way: modulesByEntries, matcher: &matcher}, hashError
 	}
 	return keyer.keyModulesWhole(packages, refusal.reason)
 }
@@ -105,7 +105,7 @@ func (keyer *Keyer) keyModulesWhole(packages []*listedPackage, whole string) (mo
 		}
 	}
 	hash, hashError := pairsHash(pairs)
-	return moduleKeying{hash: hash, way: modulesByFiles, whole: whole, matcher: matcher}, hashError
+	return moduleKeying{hash: hash, way: modulesByFiles, whole: whole, matcher: &matcher}, hashError
 }
 
 // A moduleRefusal is why entries can't stand for what go builds with. Its presence is the answer, never its words: a
