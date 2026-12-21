@@ -1,0 +1,11 @@
+--- a/go/command/steward/audit_reads/held.go
++++ b/go/command/steward/audit_reads/held.go
+@@ -58,7 +58,7 @@
+ 	if !directory {
+ 		return false
+ 	}
+-	if listed, _ := held.Sets.Holds(relative); listed {
++	if listed, _ := held.Sets.Holds(relative); listed || directory {
+ 		return true
+ 	}
+ 	for _, matcher := range []unit_key.PathMatcher{held.Declared, held.Beyond} {

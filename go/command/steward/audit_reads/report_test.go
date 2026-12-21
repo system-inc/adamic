@@ -27,9 +27,6 @@ const fillTrace = "testdata/fill.txt"
 // fillModule is the module of the tree the fill ran.
 const fillModule = "example.test/m"
 
-// fillPackages are the tree's package directories, lib's and tool's.
-var fillPackages = map[string]bool{"lib": true, "tool": true}
-
 // matched holds each of files by part.
 func matched(part string, files ...string) unit_key.PathMatcher {
 	matcher := unit_key.PathMatcher{Files: map[string]string{}}
@@ -41,8 +38,7 @@ func matched(part string, files ...string) unit_key.PathMatcher {
 
 // fillKeys are the tree the fill ran and its units' keys, given by hand: lib's closure holds its own Go files, its
 // reads its testdata file and shared/link.txt, its modules go.mod, a reads glob its testdata whole, and it holds two
-// files of shared by name and owns its own directory; tool's holds its own files and, by a reads line, the submodule
-// libraries/sub.
+// files of shared by name; tool's holds its own files and, by a reads line, the submodule libraries/sub.
 func fillKeys() GivenKeys {
 	tracked := map[string]bool{}
 	for _, file := range []string{
@@ -70,23 +66,13 @@ func fillKeys() GivenKeys {
 		Declared: matched("closure", "lib/lib.go", "lib/lib_test.go"),
 		Beyond:   matched("modules", "go.mod"),
 		Names:    map[string]bool{"shared/declared.txt": true, "shared/named.txt": true},
-		Sets: unit_key.SetMatcher{
-			Owners:     map[string]bool{"lib": true},
-			Globs:      []string{"lib/testdata/*"},
-			Packages:   fillPackages,
-			Submodules: []string{"libraries/sub"},
-		},
+		Sets:     unit_key.SetMatcher{Globs: []string{"lib/testdata/*"}},
 	}
 	lib.Declared.Add(matched("reads", "lib/testdata/held.txt", "shared/link.txt"))
 	tool := Held{
 		Declared: matched("closure", "tool/tool.go", "tool/tool_test.go"),
 		Beyond:   matched("modules", "go.mod"),
-		Sets: unit_key.SetMatcher{
-			Owners:     map[string]bool{"tool": true},
-			Gitlinks:   []string{"libraries/sub"},
-			Packages:   fillPackages,
-			Submodules: []string{"libraries/sub"},
-		},
+		Sets:     unit_key.SetMatcher{Gitlinks: []string{"libraries/sub"}},
 	}
 	tool.Declared.Add(matched("reads", "libraries/sub"))
 	return GivenKeys{
@@ -434,17 +420,14 @@ func TestAnAuditReadsAPathAsTheTracerSpellsIt(test *testing.T) {
 	}
 }
 
-// A listing of a directory the key owns, its own package's directory, is held by no set (Adamic Loom's delta read on
-// #dx89306, seq 313872): a package directory beneath it owns its own files, so a package added there gives the listing
-// an entry and the owner's key doesn't move. lib lists its directory, which holds the package lib/inner, and it's a
-// finding. Mutant: an owned directory's listing held, so lib's goes unnamed.
-func TestAnAuditHoldsNoListingOfADirectoryTheKeyOwns(test *testing.T) {
+// A listing of a package's own directory is held by no set (Adamic Loom's delta read on #dx89306, seq 313872), though
+// the key holds files beneath it: a package directory beneath it owns its own files, so a package added there gives
+// the listing an entry and the key doesn't move. lib lists its directory, which holds the package lib/inner, and it's a
+// finding. Mutant: a listing held by a file the key holds beneath it, so lib's goes unnamed.
+func TestAnAuditHoldsNoListingOfAPackagesOwnDirectory(test *testing.T) {
 	test.Parallel()
 	keys := fillKeys()
 	keys.TrackedFiles["lib/inner/inner.go"] = true
-	lib := keys.Holdings[fillModule+"/lib"]
-	lib.Sets.Packages = map[string]bool{"lib": true, "lib/inner": true, "tool": true}
-	keys.Holdings[fillModule+"/lib"] = lib
 	report := audited(test, readLines(test, cleanRun(
 		`201 openat(AT_FDCWD, "/work/adamic/lib", O_RDONLY|O_DIRECTORY|O_CLOEXEC) = 5</work/adamic/lib>`,
 	)), keys)
@@ -452,5 +435,26 @@ func TestAnAuditHoldsNoListingOfADirectoryTheKeyOwns(test *testing.T) {
 		"entry added to it moves nothing"}
 	if got := findingLines(report.Findings); !slices.Equal(got, want) || len(report.Doubts) != 0 {
 		test.Errorf("the findings are %q and the doubts %q, want %q and none", got, report.Doubts, want)
+	}
+}
+
+// A lookup of a directory whose only content is a package of its own is held by nothing (Adamic Loom's delta read on
+// #dx89306, seq 313907): taking the package out takes the directory out, and lib's key, which holds no file of it,
+// doesn't move. lib looks up lib/inner, whose only file is lib/inner/inner.go, and it's a finding; a lookup of its
+// testdata, which its key holds a file beneath, is held. Mutant: every lookup of a tree directory held, so lib/inner
+// goes unnamed.
+func TestAnAuditHoldsNoLookupOfADirectoryWhoseOnlyContentIsANestedPackage(test *testing.T) {
+	test.Parallel()
+	keys := fillKeys()
+	keys.TrackedFiles["lib/inner/inner.go"] = true
+	report := audited(test, readLines(test, cleanRun(
+		`201 newfstatat(AT_FDCWD, "/work/adamic/lib/inner", 0x7ffd, 0) = 0`,
+		`201 newfstatat(AT_FDCWD, "/work/adamic/lib/testdata", 0x7ffd, 0) = 0`,
+	)), keys)
+	want := []string{fillModule + "/lib\tlib/inner\t201 lib.test\tlooked up, and no part of the key holds it by " +
+		"content or by name"}
+	if got := findingLines(report.Findings); !slices.Equal(got, want) || len(report.Doubts) != 0 || report.Held != 2 {
+		test.Errorf("the findings are %q, the doubts %q and %d held, want %q, none and 2", got, report.Doubts,
+			report.Held, want)
 	}
 }

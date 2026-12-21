@@ -64,11 +64,7 @@ func auditFillKeys() audit_reads.GivenKeys {
 					"libraries/sub",
 				),
 				Names: map[string]bool{"shared/declared.txt": true, "shared/looked.txt": true},
-				Sets: unit_key.SetMatcher{
-					Owners:   map[string]bool{"lib": true},
-					Globs:    []string{"lib/testdata/*", "shared/*"},
-					Packages: map[string]bool{"lib": true, "tool": true},
-				},
+				Sets:  unit_key.SetMatcher{Globs: []string{"lib/testdata/*", "shared/*"}},
 			},
 			auditFillModule + "/tool": {Declared: declared("tool/tool.go", "libraries/sub")},
 		},

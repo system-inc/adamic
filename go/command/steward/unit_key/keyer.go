@@ -43,9 +43,6 @@ type Keyer struct {
 	owned      map[string][]string
 	moduleKeys map[string]moduleKeying
 
-	// packageDirectories are the tree's own package directories ownedFiles reads its files' nearest packages against.
-	packageDirectories map[string]bool
-
 	// The module graph the tree's builds run in (graphOf) and what go selects in it (selected), each asked once.
 	graphOnce      sync.Once
 	graphWork      bool
@@ -244,7 +241,7 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 	}
 	// The floor reads the unit's sites against the files its key reads by entries; a unit whose tests run go keys its
 	// modules whole, and then reads the module files beside its closure's packages too.
-	closureFiles, closureOwners, closureFilesError := keyer.closureDirectoryPart(held, true)
+	closureFiles, closureFilesError := keyer.closureDirectoryFiles(held, true)
 	if closureFilesError != nil {
 		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, closureFilesError)
 	}
@@ -314,7 +311,7 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 	declared := PathMatcher{}
 	declared.Add(held.matcher)
 	declared.Add(readsMatcher)
-	sets := keyer.setsOf(readSets, closureOwners, readFiles)
+	sets := keyer.setsOf(readSets, readFiles)
 	beyond := PathMatcher{}
 	if modules.matcher != nil {
 		beyond.Add(*modules.matcher)
@@ -341,24 +338,16 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 	}, nil
 }
 
-// setsOf is what a unit's reads part holds as sets: its read set's (readSetWithCompilers), the package directories
-// beside its own closure, whose own files its reads hold, and each submodule its reads hold at its commit, read against
-// the tree's packages and gitlinks.
-func (keyer *Keyer) setsOf(readSets SetMatcher, closureOwners []string, readFiles []string) SetMatcher {
-	sets := SetMatcher{Owners: map[string]bool{}}
+// setsOf is what a unit's reads part holds as sets: its read set's (readSetWithCompilers) and each submodule its reads
+// hold at its commit.
+func (keyer *Keyer) setsOf(readSets SetMatcher, readFiles []string) SetMatcher {
+	sets := SetMatcher{}
 	sets.Add(readSets)
-	for _, owner := range closureOwners {
-		sets.Owners[owner] = true
-	}
 	for _, file := range readFiles {
 		if _, gitlink := keyer.tree.Gitlinks()[file]; gitlink {
 			sets.Gitlinks = appendNew(sets.Gitlinks, []string{file})
 		}
 	}
-	keyer.mutex.Lock()
-	sets.Packages = keyer.packageDirectories
-	keyer.mutex.Unlock()
-	sets.Submodules = slices.Sorted(maps.Keys(keyer.tree.Gitlinks()))
 	return sets
 }
 

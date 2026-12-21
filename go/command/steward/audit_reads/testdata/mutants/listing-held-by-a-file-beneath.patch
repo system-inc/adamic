@@ -1,12 +1,11 @@
 --- a/go/command/steward/audit_reads/held.go
 +++ b/go/command/steward/audit_reads/held.go
-@@ -79,7 +79,8 @@
- // files, so the listing gains an entry and the owner's key doesn't move (her delta read, seq 313872).
+@@ -78,7 +78,7 @@
+ // move (her delta read, seq 313872).
  func (held Held) heldListing(relative string) bool {
  	listed, _ := held.Sets.Holds(relative)
 -	return listed
-+	owned, _ := held.Sets.Owns(relative)
-+	return listed || owned
++	return listed || held.heldLookup(relative, "", true)
  }
  
  // whyFinding is what a finding says of how the key holds relative, reached by the way it was: beyond its declared

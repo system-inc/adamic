@@ -1,7 +1,7 @@
 --- a/go/command/steward/audit_reads/held.go
 +++ b/go/command/steward/audit_reads/held.go
-@@ -79,7 +79,7 @@
- // files, so the listing gains an entry and the owner's key doesn't move (her delta read, seq 313872).
+@@ -78,7 +78,7 @@
+ // move (her delta read, seq 313872).
  func (held Held) heldListing(relative string) bool {
  	listed, _ := held.Sets.Holds(relative)
 -	return listed

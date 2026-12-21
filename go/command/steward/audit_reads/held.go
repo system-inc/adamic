@@ -40,9 +40,10 @@ func (held Held) heldContent(relative, gitlink string) string {
 
 // heldLookup says the key holds a lookup of relative, a tracked file, which asks whether and as what it is there: the
 // key holds it by content, any part of it, or by name, or holds the submodule it lies in (Adamic Loom's ruling M4 on
-// #dx89306). A lookup of a tree directory is held when the key holds the directory as a set, owns it (it lies in a
-// package whose own files the reads part holds), or holds a file beneath it, so the directory is there while the key
-// holds what it holds.
+// #dx89306). A lookup of a tree directory is held when the key holds the directory as a set or holds a file beneath
+// it, so the directory is there while the key holds what it holds. A directory whose only content is a package of its
+// own is held by neither, since taking that package out takes the directory out and moves no key that doesn't hold a
+// file of it (her delta read, seq 313907).
 func (held Held) heldLookup(relative, gitlink string, directory bool) bool {
 	for _, path := range []string{relative, gitlink} {
 		if path == "" {
@@ -60,9 +61,6 @@ func (held Held) heldLookup(relative, gitlink string, directory bool) bool {
 	if listed, _ := held.Sets.Holds(relative); listed {
 		return true
 	}
-	if owned, _ := held.Sets.Owns(relative); owned {
-		return true
-	}
 	for _, matcher := range []unit_key.PathMatcher{held.Declared, held.Beyond} {
 		for file := range matcher.Files {
 			if strings.HasPrefix(file, relative+"/") || relative == "." {
@@ -75,8 +73,9 @@ func (held Held) heldLookup(relative, gitlink string, directory bool) bool {
 
 // heldListing says the key holds a listing of relative, a tree directory: its reads part holds it as a set by a glob,
 // an under or a submodule, every entry valued, so a file added to it or taken out of it moves the key (Adamic Loom's
-// ruling M5 on #dx89306). A directory the key owns holds no listing: a package directory added beneath it owns its own
-// files, so the listing gains an entry and the owner's key doesn't move (her delta read, seq 313872).
+// ruling M5 on #dx89306). Neither a file the key holds beneath it nor a package whose own files it holds holds a
+// listing: a package directory added beneath it owns its own files, so the listing gains an entry and the key doesn't
+// move (her delta read, seq 313872).
 func (held Held) heldListing(relative string) bool {
 	listed, _ := held.Sets.Holds(relative)
 	return listed

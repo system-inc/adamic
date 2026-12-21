@@ -194,10 +194,6 @@ func (keyer *Keyer) ownedFiles() (map[string][]string, error) {
 		_, listed := packages[directory]
 		return listed, nil
 	}
-	packageDirectories := map[string]bool{}
-	for directory := range packages {
-		packageDirectories[directory] = true
-	}
 	owned := map[string][]string{}
 	for _, file := range keyer.tree.Paths() {
 		directory, found, nearestError := reads_lines.NearestPackage(path.Dir(file), isPackage)
@@ -218,7 +214,6 @@ func (keyer *Keyer) ownedFiles() (map[string][]string, error) {
 	}
 	keyer.mutex.Lock()
 	keyer.owned = owned
-	keyer.packageDirectories = packageDirectories
 	keyer.mutex.Unlock()
 	return owned, nil
 }
@@ -232,16 +227,9 @@ func (keyer *Keyer) ownedFiles() (map[string][]string, error) {
 // the modules the build reaches, and one a nested module's package sits beside would otherwise key its module whole. A
 // go.mod or go.sum that is no part of the graph, a fixture's at any depth, stays in the key.
 func (keyer *Keyer) closureDirectoryFiles(held *packageClosure, withoutModuleFiles bool) ([]string, error) {
-	files, _, filesError := keyer.closureDirectoryPart(held, withoutModuleFiles)
-	return files, filesError
-}
-
-// closureDirectoryPart is closureDirectoryFiles with the package directories whose own files it holds, by their paths
-// from the tree's root: what the reads part holds of the closure as sets (SetMatcher.Owners).
-func (keyer *Keyer) closureDirectoryPart(held *packageClosure, withoutModuleFiles bool) ([]string, []string, error) {
 	owned, ownedError := keyer.ownedFiles()
 	if ownedError != nil {
-		return nil, nil, ownedError
+		return nil, ownedError
 	}
 	graph := keyer.graphFiles()
 	seen := map[string]bool{}
@@ -252,7 +240,7 @@ func (keyer *Keyer) closureDirectoryPart(held *packageClosure, withoutModuleFile
 		}
 		relative, inside, relativeError := keyer.tree.Relative(listed.Directory + string(filepath.Separator) + "x")
 		if relativeError != nil {
-			return nil, nil, fmt.Errorf("package %s's directory: %w", listed.ImportPath, relativeError)
+			return nil, fmt.Errorf("package %s's directory: %w", listed.ImportPath, relativeError)
 		}
 		directory := path.Dir(relative)
 		if !inside || seen[directory] {
@@ -265,7 +253,7 @@ func (keyer *Keyer) closureDirectoryPart(held *packageClosure, withoutModuleFile
 			}
 		}
 	}
-	return files, slices.Sorted(maps.Keys(seen)), nil
+	return files, nil
 }
 
 // declaredReads are the tracked paths a package's tests read outside their closure, and the tracked paths they read by
@@ -279,8 +267,8 @@ func (keyer *Keyer) declaredReads(directory string) ([]string, []string, error) 
 	return reads, names, declaredError
 }
 
-// declaredPart is declaredReads with what it holds as sets (SetMatcher): the package's own directory, its reads lines'
-// globs, content and paths alike, and the directories its generated lists hold every file under.
+// declaredPart is declaredReads with what it holds as sets (SetMatcher): its reads lines' globs, content and paths
+// alike, and the directories its generated lists hold every file under.
 func (keyer *Keyer) declaredPart(directory string) ([]string, []string, SetMatcher, error) {
 	files := keyer.tree.Paths()
 	patterns, lists, nameGlobs, generatedLists := []string{}, []string{}, []string{}, []string{}
@@ -302,7 +290,7 @@ func (keyer *Keyer) declaredPart(directory string) ([]string, []string, SetMatch
 	for _, file := range owned[directory] {
 		read[file] = true
 	}
-	sets := SetMatcher{Owners: map[string]bool{directory: true}}
+	sets := SetMatcher{}
 	// A generated line's list bounds the reads: the list, each path it names and every file under each under, or the
 	// whole tree when the list can't be read as the reader knows it.
 	for _, list := range generatedLists {
@@ -490,7 +478,7 @@ func (keyer *Keyer) readSet(
 // what the compiler reads, so a change to a compiler's reads line, its testdata or a fixture beside a package it links
 // moves the units that declare it. withoutModuleFiles is closureDirectoryFiles', said once for the unit's closure and
 // each compiler's. A name a compiler holds by name alone that the unit reads by content stays content. Its sets are
-// the unit's declared reads' and each compiler's, and the package directories beside each compiler's closure.
+// the unit's declared reads' and each compiler's.
 func (keyer *Keyer) readSetWithCompilers(
 	directory string,
 	compilerFiles []string,
@@ -500,7 +488,7 @@ func (keyer *Keyer) readSetWithCompilers(
 ) ([]string, []string, SetMatcher, error) {
 	reads := slices.Clone(compilerFiles)
 	var compilerNames []string
-	compilerSets := SetMatcher{Owners: map[string]bool{}}
+	compilerSets := SetMatcher{}
 	for _, compiler := range slices.Sorted(maps.Keys(compilerClosures)) {
 		compilerDirectory, directoryError := keyer.directoryOf(compiler)
 		if directoryError != nil {
@@ -510,7 +498,7 @@ func (keyer *Keyer) readSetWithCompilers(
 		if declaredError != nil {
 			return nil, nil, SetMatcher{}, fmt.Errorf("its compiler %s: %w", compiler, declaredError)
 		}
-		beside, besideOwners, besideError := keyer.closureDirectoryPart(compilerClosures[compiler], withoutModuleFiles)
+		beside, besideError := keyer.closureDirectoryFiles(compilerClosures[compiler], withoutModuleFiles)
 		if besideError != nil {
 			return nil, nil, SetMatcher{}, fmt.Errorf("its compiler %s: %w", compiler, besideError)
 		}
@@ -518,9 +506,6 @@ func (keyer *Keyer) readSetWithCompilers(
 		reads = append(reads, beside...)
 		compilerNames = append(compilerNames, names...)
 		compilerSets.Add(declaredSets)
-		for _, owner := range besideOwners {
-			compilerSets.Owners[owner] = true
-		}
 	}
 	files, names, sets, readSetError := keyer.readSet(directory, reads, closureFiles)
 	if readSetError != nil {
