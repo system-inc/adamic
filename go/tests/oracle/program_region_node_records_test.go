@@ -14,7 +14,6 @@ import (
 
 func programNodeApi(test *testing.T) string {
 	test.Helper()
-	// Reads: adamic/language/api/package-lock.json
 	return build_cache.Product(test, build_cache.Inputs{
 		Name: "program-tsc-node-api",
 		Files: []string{

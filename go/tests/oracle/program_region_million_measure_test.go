@@ -15,9 +15,6 @@ import (
 
 func programMillionMeasured(test *testing.T, enabled, sanitized bool) string {
 	test.Helper()
-	// Reads: go/compiler/lower/*
-	// Reads: go/compiler/native/*
-	// Reads: go/compiler/native_runtime/*
 	return build_cache.Product(test, build_cache.Inputs{
 		Name: fmt.Sprint("program-million-measured-", enabled, "-", sanitized),
 		Files: []string{
