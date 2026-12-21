@@ -20,14 +20,18 @@ func TestAProductInputTheKeyDoesntReadKeysTheUnitWide(test *testing.T) {
 		{name: "a file of the unit's own closure", files: `"a/a.go"`},
 		{name: "a file the key doesn't read", files: `"c/three.txt"`, why: "the input c/three.txt"},
 		{name: "a directory the key reads whole", files: `"b/"`, reads: []string{"b/one.txt", "b/two.txt"}},
-		{name: "a directory with a file the key doesn't read", files: `"b/"`, reads: []string{"b/one.txt"},
-			why: "the input b/two.txt"},
+		{
+			name:  "a directory with a file the key doesn't read",
+			files: `"b/"`,
+			reads: []string{"b/one.txt"},
+			why:   "the input b/two.txt",
+		},
 		{name: "a path no file sits at", files: `"d/nothing.txt"`},
 	} {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
 			source := floorTestSource(
-				`inputs := build_cache.Inputs{Name: "x", Files: []string{` + row.files + `}} // LInputs`,
+				`inputs := build_cache.Inputs{Name: "x", Files: []string{`+row.files+`}} // LInputs`,
 				`build_cache.Product(test, inputs, nil)`,
 			)
 			verdict := floorJudge(test, floorFiles(source, more), floorUnit(nil, row.reads...))
