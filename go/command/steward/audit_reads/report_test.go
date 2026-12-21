@@ -454,4 +454,3 @@ func TestAnAuditHoldsNoListingOfADirectoryTheKeyOwns(test *testing.T) {
 		test.Errorf("the findings are %q and the doubts %q, want %q and none", got, report.Doubts, want)
 	}
 }
-
