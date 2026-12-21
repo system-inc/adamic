@@ -665,14 +665,6 @@ func merge(into, reads map[string]*pathReads) {
 	}
 }
 
-// target is the absolute path a call names (kernelPath), the rest of its arguments, and the links its `..` stepped back
-// out of, or "". Its paths are read as Settle reads them (unescape), which keeps the text of an escape it can't read.
-func target(call, arguments, directory string) (string, string, []string) {
-	// Ignored: unescape never fails, so neither does a target read with it.
-	landed, rest, crossed, _ := decodedTarget(call, arguments, directory, settlePaths)
-	return landed, rest, crossed
-}
-
 // A pathDecoding reads the paths a trace spells: quoted, a path argument between double quotes, and descriptor, a path
 // a descriptor decodes to between < and >.
 type pathDecoding struct {
@@ -683,6 +675,14 @@ type pathDecoding struct {
 var settlePaths = pathDecoding{
 	quoted:     func(text string) (string, error) { return unescape(text), nil },
 	descriptor: func(text string) (string, error) { return unescape(text), nil },
+}
+
+// target is the absolute path a call names (kernelPath), the rest of its arguments, and the links its `..` stepped back
+// out of, or "". Its paths are read as Settle reads them (unescape), which keeps the text of an escape it can't read.
+func target(call, arguments, directory string) (string, string, []string) {
+	// Ignored: unescape never fails, so neither does a target read with it.
+	landed, rest, crossed, _ := decodedTarget(call, arguments, directory, settlePaths)
+	return landed, rest, crossed
 }
 
 // decodedTarget is target with its paths read by decoding, and the error of a path decoding can't read.

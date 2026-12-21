@@ -94,26 +94,67 @@ func OpenKeys(root, commit string) (Keys, error) {
 	return keyed, nil
 }
 
-// submoduleFilesOf are the files the submodules at gitlinks track, each by its path from the tree's root at root, every
-// submodule nested in one among them: a key holds a submodule's files by path (its closure holds cohere's sources), so
-// a read of one is held to a unit's key as a file of the tree's is. A listing git can't give refuses the audit, never
-// reads a submodule's files as untracked, where no read of one could be a finding.
+// submoduleFilesOf are the files the submodules at gitlinks track at their commits, each by its path from the tree's
+// root at root, a nested submodule's among them: a key holds a submodule's files by path (its closure holds cohere's
+// sources), so a read of one is held to a unit's key as a file of the tree's is. Each submodule's own index is read,
+// never the tree's git with --recurse-submodules, which passes over a submodule its config doesn't name active, as a
+// sealed job's laid tree is. A submodule that isn't a repository of its own here, or whose index doesn't read, refuses
+// the audit, never reads its files as untracked, where no read of one could be a finding.
 func submoduleFilesOf(root string, gitlinks []string) (map[string]bool, error) {
 	files := map[string]bool{}
-	if len(gitlinks) == 0 {
-		return files, nil
-	}
-	listing, listingError := closure.RunCommand(root, "git", "ls-files", "-z", "--recurse-submodules")
-	if listingError != nil {
-		return nil, fmt.Errorf("the files the tree's submodules track: %w", listingError)
-	}
-	for _, file := range strings.Split(string(listing), "\x00") {
-		if _, inSubmodule := gitlinkOf(gitlinks, file); inSubmodule && file != "" {
-			files[file] = true
+	for _, gitlink := range gitlinks {
+		if listError := listSubmodule(root, gitlink, files); listError != nil {
+			return nil, listError
 		}
 	}
 	return files, nil
 }
+
+// listSubmodule adds to files each file the submodule at gitlink, a path from the tree's root at root, tracks, and
+// those of every submodule it nests.
+//
+// Mutates: files gains the submodule's tracked files.
+func listSubmodule(root, gitlink string, files map[string]bool) error {
+	directory := filepath.Join(root, filepath.FromSlash(gitlink))
+	top, topError := closure.RunCommand(directory, "git", "rev-parse", "--show-toplevel")
+	if topError != nil {
+		return fmt.Errorf("the submodule %s isn't a repository here, so the files it tracks can't be told: %w",
+			gitlink, topError)
+	}
+	resolved, resolveError := filepath.EvalSymlinks(directory)
+	if resolveError != nil {
+		return resolveError
+	}
+	topResolved, topResolveError := filepath.EvalSymlinks(strings.TrimSpace(string(top)))
+	if topResolveError != nil || topResolved != resolved {
+		return fmt.Errorf("the submodule %s isn't checked out as a repository of its own (git's top is %s), so the "+
+			"files it tracks can't be told", gitlink, strings.TrimSpace(string(top)))
+	}
+	listing, listingError := closure.RunCommand(directory, "git", "ls-files", "-s", "-z")
+	if listingError != nil {
+		return fmt.Errorf("the files the submodule %s tracks: %w", gitlink, listingError)
+	}
+	for _, entry := range strings.Split(string(listing), "\x00") {
+		if entry == "" {
+			continue
+		}
+		mode, file, isEntry := strings.Cut(entry, "\t")
+		if !isEntry {
+			return fmt.Errorf("git ls-files -s in the submodule %s printed %q, no index entry", gitlink, entry)
+		}
+		if strings.HasPrefix(mode, gitlinkMode+" ") {
+			if nestedError := listSubmodule(root, gitlink+"/"+file, files); nestedError != nil {
+				return nestedError
+			}
+			continue
+		}
+		files[gitlink+"/"+file] = true
+	}
+	return nil
+}
+
+// gitlinkMode is the mode git gives a submodule's gitlink, a commit in place of a file.
+const gitlinkMode = "160000"
 
 // Units are the tree's packages with tests by their directories.
 func (keyed *keyedTree) Units() map[string]string {
