@@ -1,0 +1,11 @@
+--- a/go/compiler/build_cache/buildcache.go
++++ b/go/compiler/build_cache/buildcache.go
+@@ -1180,7 +1180,7 @@
+ 				"--name-only",
+ 				"-z",
+ 				"--",
+-			}, batch...)...).Output()
++			}, batch[:0]...)...).Output()
+ 		})
+ 		if gitError != nil {
+ 			for _, relative := range batch {
