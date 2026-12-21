@@ -80,6 +80,8 @@ func TestWorkerdAsyncHandler(test *testing.T) {
 	test.Parallel()
 	requireWorkerd(test)
 	product := workerdAsyncProduct(test, false)
+	// Reads: go/tests/workers/async/*
+	// Reads: go/tests/workers/replay.mjs
 	root, absolutePathError := filepath.Abs("../../..")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)

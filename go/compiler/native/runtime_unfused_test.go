@@ -28,6 +28,7 @@ func runtimeUnfusedProduct(test *testing.T, profile string) string {
 	if headersReadError != nil {
 		test.Fatal(headersReadError)
 	}
+	// Reads: go.mod
 	inputs := build_cache.Inputs{
 		Name: "runtime-unfused-" + profile,
 		Files: []string{

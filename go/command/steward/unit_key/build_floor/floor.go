@@ -31,9 +31,12 @@ import (
 //     a declared compiler's closure, a package under a submodule the unit reads whole, or a package or file every file
 //     of which the key reads, its imports covered the same way. A product BuiltElsewhere names is covered only when its
 //     owner is the unit or a declared compiler: its test sits in the owner's own _test.go.
-//  4. A script the test runs from the tree is read: one that runs go keys wide, and a path naming no tracked file is a
+//  4. A product's Inputs.Files is covered when every path a test gives it, each a constant, has each tracked file at or
+//     below it in the key: the product is built from them, so the unit reads them through it. A path the walker
+//     can't read as a constant is residue, as in 2.
+//  5. A script the test runs from the tree is read: one that runs go keys wide, and a path naming no tracked file is a
 //     tool, judged as one.
-//  5. A site the baseline rules by hand is shadowed whatever the walker read, while every package its row says the
+//  6. A site the baseline rules by hand is shadowed whatever the walker read, while every package its row says the
 //     site's listing reads is in the unit's closure or a declared compiler's. A row that names a package neither holds,
 //     or names none, keys the unit wide and says which.
 //
@@ -183,8 +186,9 @@ func (floor *Floor) judge(unit Unit) (Verdict, error) {
 }
 
 // siteReadWhole says whether the walker read every role of a site the floor judges: a build's module and targets, an
-// owner, a go command's directory and targets. Only such a site is read whole, and widens on its own. An exec of
-// anything but go is never read whole, since what it runs is the program's own.
+// owner, a go command's directory and targets, each path a product's Inputs.Files is given. Only such a site is read
+// whole, and widens on its own. An exec of anything but go is never read whole, since what it runs is the program's
+// own.
 func siteReadWhole(site build_sites.Site) bool {
 	if site.Unknown != "" {
 		return false
@@ -200,6 +204,7 @@ func siteReadWhole(site build_sites.Site) bool {
 		if !site.Go || !site.Directory.Known {
 			return false
 		}
+	case "Inputs":
 	default:
 		return false
 	}

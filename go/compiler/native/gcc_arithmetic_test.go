@@ -34,6 +34,7 @@ func gccArithmeticProduct(test *testing.T) string {
 	if headersReadError != nil {
 		test.Fatal(headersReadError)
 	}
+	// Reads: go.mod
 	inputs := build_cache.Inputs{
 		Name: "gcc-arithmetic",
 		Files: []string{

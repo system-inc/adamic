@@ -39,14 +39,15 @@ type Site struct {
 	// wrapper.
 	Call string
 	// Kind is "Build" (a buildcache build or inputs sink), "Exports" (GoExports, GoDirectExports), "Owner"
-	// (BuiltElsewhere), "Exec".
+	// (BuiltElsewhere), "Exec", "Inputs" (the paths code gives a product's Inputs.Files, each a target).
 	Kind string
 	// Test says the build compiles its targets' test files: GoTest, GoTestMutated, GoTestInputs, GoExports,
 	// GoDirectExports; an exec of go test, go vet, or go list with -test.
 	Test bool
 	// Module is the module directory argument ("" Known is the repository root).
 	Module Value
-	// Targets are the packages or .go files built (a GoBuildIn pkg with spaces splits into several).
+	// Targets are the packages or .go files built (a GoBuildIn pkg with spaces splits into several); an Inputs site's
+	// are the paths it gives the product's Files, repository-relative.
 	Targets []Value
 	// Owner is BuiltElsewhere's owner argument ("internal/oracle TestProduct_OracleCompilingFixtures").
 	Owner Value

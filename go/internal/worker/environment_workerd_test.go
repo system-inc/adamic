@@ -85,6 +85,8 @@ func TestWorkerdEnvironmentHandler(test *testing.T) {
 	test.Parallel()
 	requireWorkerd(test)
 	product := workerdEnvironmentProduct(test, false)
+	// Reads: go/tests/workers/environment/*
+	// Reads: go/tests/workers/replay.mjs
 	root, absolutePathError := filepath.Abs("../../..")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
