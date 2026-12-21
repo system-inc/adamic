@@ -33,7 +33,8 @@ import (
 //     owner is the unit or a declared compiler: its test sits in the owner's own _test.go.
 //  4. A product's Inputs.Files is covered when every path a test gives it, each a constant, has each tracked file at or
 //     below it in the key: the product is built from them, so the unit reads them through it. A path the walker
-//     can't read as a constant is residue, as in 2.
+//     can't read as a constant is residue of its own class, shadowed only from the baseline's productInputSites, and
+//     no unit with such a site reuses until a whole traced run of it reads nothing outside its key.
 //  5. A script the test runs from the tree is read: one that runs go keys wide, and a path naming no tracked file is a
 //     tool, judged as one.
 //  6. A site the baseline rules by hand is shadowed whatever the walker read, while every package its row says the

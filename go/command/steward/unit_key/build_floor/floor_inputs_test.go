@@ -50,9 +50,12 @@ func TestAProductInputTheKeyDoesntReadKeysTheUnitWide(test *testing.T) {
 }
 
 // A product input the walker can't read as a constant fails closed: it keys the unit wide until the baseline holds the
-// site as residue, and then it is shadowed, never covered. Mutant: an unread input judged covered, and the site keys
-// nothing without the baseline.
-func TestAProductInputTheWalkerCantReadIsResidue(test *testing.T) {
+// site in its own class, productInputSites, and then it is shadowed, never covered. The class stands alone both ways:
+// the same row in sites keys wide, and a site of another kind in productInputSites keys wide. Mutants: an unread
+// input judged covered, and the site keys nothing without the baseline; the class ignored, and the row in sites
+// shadows; the class never read, and the row in productInputSites keys wide; the class shadowing any kind, and the
+// unread git run in productInputSites is shadowed.
+func TestAProductInputTheWalkerCantReadIsResidueInItsOwnClass(test *testing.T) {
 	test.Parallel()
 	source := floorTestSource(
 		`inputs := build_cache.Inputs{Name: "x"}`,
@@ -61,14 +64,35 @@ func TestAProductInputTheWalkerCantReadIsResidue(test *testing.T) {
 	)
 	checkout := floorCheckout(test, floorFiles(source, map[string]string{"b/one.txt": "one\n"}))
 	unit := floorUnit(nil, "b/one.txt")
-	empty := New(checkout, floorBaseline(test, `{}`)).Judge(unit)
-	assertFloorWide(test, empty, source, floorWideWant{
+	want := floorWideWant{
 		marker:   "LInputs",
 		call:     "build_cache.Inputs.Files",
 		whyParts: []string{"unread: a product input is a function result", "baseline doesn't hold"},
-	})
-	holding := floorBaseline(test, floorBaselineFile(test, []siteName{floorSiteName(empty.Wide[0])}, nil))
-	shadowed := New(checkout, holding).Judge(unit)
-	assertFloorWide(test, shadowed, source)
-	assertFloorLists(test, shadowed, 1, nil, nil)
+	}
+	empty := New(checkout, floorBaseline(test, `{}`)).Judge(unit)
+	assertFloorWide(test, empty, source, want)
+	name := floorSiteName(empty.Wide[0])
+	inClass := New(checkout, floorBaseline(test, floorClassFile(test, "productInputSites", name))).Judge(unit)
+	assertFloorWide(test, inClass, source)
+	assertFloorLists(test, inClass, 1, nil, nil)
+	inSites := New(checkout, floorBaseline(test, floorClassFile(test, "sites", name))).Judge(unit)
+	assertFloorWide(test, inSites, source, want)
+	assertFloorLists(test, inSites, 0, nil, nil)
+
+	general := floorTestSource(`exec.Command("git", "-C", os.Getenv("REPOSITORY"), "status").Run() // LTool`)
+	generalCheckout := floorCheckout(test, floorFiles(general, nil))
+	generalWant := floorWideWant{
+		marker:   "LTool",
+		call:     "exec.Command",
+		whyParts: []string{"git's argument unread", "baseline doesn't hold"},
+	}
+	generalEmpty := New(generalCheckout, floorBaseline(test, `{}`)).Judge(floorUnit(nil))
+	assertFloorWide(test, generalEmpty, general, generalWant)
+	generalName := floorSiteName(generalEmpty.Wide[0])
+	generalInClass := New(
+		generalCheckout,
+		floorBaseline(test, floorClassFile(test, "productInputSites", generalName)),
+	).Judge(floorUnit(nil))
+	assertFloorWide(test, generalInClass, general, generalWant)
+	assertFloorLists(test, generalInClass, 0, nil, nil)
 }
