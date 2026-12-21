@@ -46,14 +46,15 @@ func (sets *SetMatcher) Add(other SetMatcher) {
 	sets.Submodules = appendNew(sets.Submodules, other.Submodules)
 }
 
-// appendNew is held with each of more it doesn't hold yet, in order.
+// appendNew is held with each of more it doesn't hold yet, in order, in a slice of its own.
 func appendNew(held []string, more []string) []string {
+	joined := slices.Clone(held)
 	for _, each := range more {
-		if !slices.Contains(held, each) {
-			held = append(held, each)
+		if !slices.Contains(joined, each) {
+			joined = append(joined, each)
 		}
 	}
-	return held
+	return joined
 }
 
 // Holds says whether the reads part holds directory, a path from the tree's root ("." for the root), as a set, and
