@@ -3513,6 +3513,11 @@
         },
         {
             "package": "github.com/system-inc/adamic/go/internal/compiler_census",
+            "function": "TestTheMapAddsThePackagesASettleWaitsOn",
+            "callHash": "2f22e99700f11ad2f9363cac060ab6c579094d85ed2023c65f0bd034e26a03ba"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/internal/compiler_census",
             "function": "TestTheMapIsTheCensusOfEveryPlatformLessLaunchersWithEdges",
             "callHash": "2f22e99700f11ad2f9363cac060ab6c579094d85ed2023c65f0bd034e26a03ba"
         },

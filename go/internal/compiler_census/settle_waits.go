@@ -19,7 +19,9 @@ const ProductOrderPath = "go/command/steward/policy/product-order.json"
 
 // waitShape is a wait's spelling, `<package directory> TestProduct_<name>`, as the settle holds every wait to before
 // it runs one.
-var waitShape = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_.-]*(/[A-Za-z0-9_][A-Za-z0-9_.-]*)* TestProduct_[A-Za-z0-9_]*$`)
+var waitShape = regexp.MustCompile(
+	`^[A-Za-z0-9_][A-Za-z0-9_.-]*(/[A-Za-z0-9_][A-Za-z0-9_.-]*)* TestProduct_[A-Za-z0-9_]*$`,
+)
 
 // SettleWaits are the product order's waits by the product test that waits, each spelled as waitShape says. A tree
 // without the file has none. A wait spelled otherwise refuses, as the settle refuses it, so a misspelled wait never
