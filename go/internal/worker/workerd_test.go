@@ -381,6 +381,8 @@ func runWorkerdCorpusShard(test *testing.T, shard int, wasm bool) {
 	if startWorkerdError != nil {
 		test.Fatal(startWorkerdError)
 	}
+	// Reads: go/tests/workers/compute/*
+	// Reads: go/tests/workers/replay.mjs
 	root, absolutePathError := filepath.Abs("../../..")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)

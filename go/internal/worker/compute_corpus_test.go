@@ -17,6 +17,7 @@ import (
 // observations afresh, without workerd or any environment opt-in.
 func computeCorpusProduct(test *testing.T, mutant, build bool) string {
 	test.Helper()
+	// Reads: go/tests/workers/compute/*
 	inputs, goBuildInInputsError := build_cache.GoBuildInInputs("", "adamic", "./go/command/adamic", nil, nil)
 	if goBuildInInputsError != nil {
 		test.Fatal(goBuildInInputsError)
