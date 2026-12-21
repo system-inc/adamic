@@ -1,6 +1,6 @@
---- a/go/compiler/build_cache/buildcache.go
-+++ b/go/compiler/build_cache/buildcache.go
-@@ -1189,7 +1189,7 @@
+--- a/go/compiler/build_cache/tracked_files.go
++++ b/go/compiler/build_cache/tracked_files.go
+@@ -87,7 +87,7 @@
  			continue
  		}
  		for _, name := range strings.Split(string(dirty), "\x00") {
