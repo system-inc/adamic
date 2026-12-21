@@ -300,9 +300,9 @@ func imageOf(block string) (string, error) {
 	return "sha256 " + hex.EncodeToString(sum[:]), nil
 }
 
-// policyOf is the policy a key holds: the base's executors.txt and compiler map, read from the history only to widen
-// the key (gate.ReadPolicyAt), and the tree's own, read from the copy, so a change adds reads to its key and never
-// hides one the base declared. A file either doesn't hold declares nothing.
+// policyOf is the policy a key holds: the base's executors.txt, compiler map and product order, read from the history
+// only to widen the key (gate.ReadPolicyAt), and the tree's own, read from the copy, so a change adds reads to its key
+// and never hides one the base declared. A file either doesn't hold declares nothing.
 func policyOf(change gate.Change, tree string) (unit_key.Policy, error) {
 	policy := unit_key.Policy{}
 	for _, file := range []struct {
@@ -312,6 +312,7 @@ func policyOf(change gate.Change, tree string) (unit_key.Policy, error) {
 	}{
 		{reads_lines.ExecutorsPath, &policy.BaseExecutors, &policy.CandidateExecutors},
 		{compiler_census.MapPath, &policy.BaseCompilerMap, &policy.CandidateCompilerMap},
+		{unit_key.ProductOrderPath, &policy.BaseProductOrder, &policy.CandidateProductOrder},
 	} {
 		content, _, baseError := gate.ReadPolicyAt(change, change.Base, file.path, contentOf)
 		if baseError != nil {
