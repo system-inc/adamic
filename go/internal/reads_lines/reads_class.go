@@ -5,7 +5,6 @@ import (
 	"go/parser"
 	"go/token"
 	"os"
-	"path"
 	"path/filepath"
 	"strings"
 	"unicode"
@@ -141,11 +140,11 @@ func (graph *referenceGraph) add(name string, file *ast.File) {
 		switch declaration := declaration.(type) {
 		case *ast.FuncDecl:
 			group.start = spanStart(declaration.Doc, declaration.Pos())
-			node := &declarationNode{start: group.start, end: declaration.End(), references: map[string]bool{}}
-			identifiersIn(node.references, declaration.Type)
+			spelled := []ast.Node{declaration.Type}
 			if declaration.Body != nil {
-				identifiersIn(node.references, declaration.Body)
+				spelled = append(spelled, declaration.Body)
 			}
+			node := &declarationNode{start: group.start, end: declaration.End(), references: identifiersIn(spelled...)}
 			if declaration.Recv != nil {
 				if receiver := receiverTypeName(declaration.Recv); receiver != "" {
 					graph.byName[methodsKey(receiver)] = append(graph.byName[methodsKey(receiver)], node)
@@ -174,24 +173,26 @@ func (graph *referenceGraph) addSpec(declaration *ast.GenDecl, spec ast.Spec) []
 	if declaration.Lparen == token.NoPos {
 		start = spanStart(declaration.Doc, declaration.Pos())
 	}
-	node := &declarationNode{references: map[string]bool{}}
+	node := &declarationNode{}
 	switch spec := spec.(type) {
 	case *ast.TypeSpec:
 		start = spanStart(spec.Doc, start)
 		end = spanEnd(spec.Comment, end)
+		spelled := []ast.Node{spec.Type}
 		if spec.TypeParams != nil {
-			identifiersIn(node.references, spec.TypeParams)
+			spelled = append(spelled, spec.TypeParams)
 		}
-		identifiersIn(node.references, spec.Type)
+		node.references = identifiersIn(spelled...)
 		node.references[methodsKey(spec.Name.Name)] = true
 		graph.byName[spec.Name.Name] = append(graph.byName[spec.Name.Name], node)
 	case *ast.ValueSpec:
 		start = spanStart(spec.Doc, start)
 		end = spanEnd(spec.Comment, end)
-		identifiersIn(node.references, spec.Type)
+		values := make([]ast.Node, 0, len(spec.Values))
 		for _, value := range spec.Values {
-			identifiersIn(node.references, value)
+			values = append(values, value)
 		}
+		node.references = identifiersIn(append(values, spec.Type)...)
 		for _, named := range spec.Names {
 			graph.byName[named.Name] = append(graph.byName[named.Name], node)
 		}
@@ -199,12 +200,9 @@ func (graph *referenceGraph) addSpec(declaration *ast.GenDecl, spec ast.Spec) []
 			initializer := &declarationNode{
 				start:       spec.Values[0].Pos(),
 				end:         spec.Values[len(spec.Values)-1].End(),
-				references:  map[string]bool{},
+				references:  identifiersIn(values...),
 				root:        productRoot,
 				initializer: true,
-			}
-			for _, value := range spec.Values {
-				identifiersIn(initializer.references, value)
 			}
 			node.start, node.end = start, end
 			return []*declarationNode{node, initializer}
@@ -270,17 +268,22 @@ func receiverTypeName(receiver *ast.FieldList) string {
 	}
 }
 
-// identifiersIn adds every identifier written in node to references, a selector's name among them.
-func identifiersIn(references map[string]bool, node ast.Node) {
-	if node == nil {
-		return
-	}
-	ast.Inspect(node, func(each ast.Node) bool {
-		if identifier, isIdentifier := each.(*ast.Ident); isIdentifier {
-			references[identifier.Name] = true
+// identifiersIn is every identifier written in nodes, a selector's name among them. A nil node, a ValueSpec's
+// missing type, spells none.
+func identifiersIn(nodes ...ast.Node) map[string]bool {
+	references := map[string]bool{}
+	for _, node := range nodes {
+		if node == nil {
+			continue
 		}
-		return true
-	})
+		ast.Inspect(node, func(each ast.Node) bool {
+			if identifier, isIdentifier := each.(*ast.Ident); isIdentifier {
+				references[identifier.Name] = true
+			}
+			return true
+		})
+	}
+	return references
 }
 
 // spanStart is where a declaration's span starts: at its doc comment when it has one, else at start.
@@ -374,43 +377,4 @@ func (graph *referenceGraph) classOfNodes(nodes []*declarationNode) Class {
 		}
 	}
 	return class
-}
-
-// classifier classes the comments of one tree: each directory's graph is read the first time a comment of its asks.
-type classifier struct {
-	root    string
-	goFiles map[string][]string
-	graphs  map[string]*referenceGraph
-}
-
-// newClassifier is a classifier of the tree at root whose Go files, repository-relative and outside testdata, are
-// names.
-func newClassifier(root string, names []string) *classifier {
-	held := &classifier{root: root, goFiles: map[string][]string{}, graphs: map[string]*referenceGraph{}}
-	for _, name := range names {
-		held.goFiles[path.Dir(name)] = append(held.goFiles[path.Dir(name)], name)
-	}
-	return held
-}
-
-// classOf is comment's class: NonTest outside a _test.go file, Unknown for a test file whose directory isn't the
-// package its line is written for (a directory the gate builds none of, whose comments are its parent's), and else
-// what its directory's graph says of the declaration it sits in.
-func (held *classifier) classOf(comment Comment) (Class, error) {
-	if !strings.HasSuffix(comment.File, "_test.go") {
-		return NonTest, nil
-	}
-	directory := path.Dir(comment.File)
-	if comment.Package != directory {
-		return Unknown, nil
-	}
-	graph, built := held.graphs[directory]
-	if !built {
-		var graphError error
-		if graph, graphError = newReferenceGraph(held.root, held.goFiles[directory]); graphError != nil {
-			return "", graphError
-		}
-		held.graphs[directory] = graph
-	}
-	return graph.classAt(comment.File, comment.offset), nil
 }

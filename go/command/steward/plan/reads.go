@@ -126,11 +126,7 @@ func readsDrift(committed []byte, generated []byte) []report.Finding {
 			File:    new(reads_lines.ExecutorsPath),
 			Line:    new(line.number),
 			Rule:    "ReadsLineUndeclared",
-			Message: fmt.Sprintf(
-				"holds `%s`, which the // Reads comments don't make; run %s",
-				line.text,
-				readsLinesWrite,
-			),
+			Message: fmt.Sprintf("holds `%s`, which no // Reads comment makes; run %s", line.text, readsLinesWrite),
 		})
 	}
 	for _, line := range generatedLines {
@@ -140,7 +136,7 @@ func readsDrift(committed []byte, generated []byte) []report.Finding {
 		reds = append(reds, report.Finding{
 			File:    new(reads_lines.ExecutorsPath),
 			Rule:    "ReadsLineMissing",
-			Message: fmt.Sprintf("lacks `%s`, which the // Reads comments make; run %s", line.text, readsLinesWrite),
+			Message: fmt.Sprintf("lacks `%s`, which a // Reads comment makes; run %s", line.text, readsLinesWrite),
 		})
 	}
 	if len(reds) == 0 {
