@@ -141,10 +141,18 @@ func Open(root string, run Runner, policy Policy) (*Keyer, error) {
 			keyer.waits[test] = append(keyer.waits[test], waited...)
 		}
 	}
+	// The listing holds every package a test binary links, the standard library's and other modules' too, which are no
+	// directory of the tree, and each package's test variants, which are its directory again: those are left out by
+	// name, and a package of the tree whose directory can't be named refuses, so no wait into it is dropped unsaid.
 	for _, listed := range held.ordered {
-		if directory, directoryError := keyer.directoryOf(listed.ImportPath); directoryError == nil {
-			keyer.directories[directory] = true
+		if !keyer.treePackage(listed) {
+			continue
 		}
+		directory, directoryError := keyer.directoryOf(listed.ImportPath)
+		if directoryError != nil {
+			return nil, fmt.Errorf("a package a product order's wait can name: %w", directoryError)
+		}
+		keyer.directories[directory] = true
 	}
 	return keyer, nil
 }
@@ -163,17 +171,23 @@ func (keyer *Keyer) Module() string {
 func (keyer *Keyer) Packages() []string {
 	var packages []string
 	for _, listed := range keyer.listing.ordered {
-		inModule := listed.ImportPath == keyer.listing.module ||
-			strings.HasPrefix(listed.ImportPath, keyer.listing.module+"/")
-		plain := listed.ForTest == "" &&
-			!strings.ContainsAny(listed.ImportPath, " ") &&
-			!strings.HasSuffix(listed.ImportPath, ".test")
-		if inModule && plain && len(listed.TestGoFiles)+len(listed.XTestGoFiles) > 0 {
+		if keyer.treePackage(listed) && len(listed.TestGoFiles)+len(listed.XTestGoFiles) > 0 {
 			packages = append(packages, listed.ImportPath)
 		}
 	}
 	slices.Sort(packages)
 	return slices.Compact(packages)
+}
+
+// treePackage says a listed entry is a package of the tree's own module as itself: not a test variant of one, nor the
+// generated main of a test binary.
+func (keyer *Keyer) treePackage(listed *listedPackage) bool {
+	inModule := listed.ImportPath == keyer.listing.module ||
+		strings.HasPrefix(listed.ImportPath, keyer.listing.module+"/")
+	plain := listed.ForTest == "" &&
+		!strings.ContainsAny(listed.ImportPath, " ") &&
+		!strings.HasSuffix(listed.ImportPath, ".test")
+	return inModule && plain
 }
 
 // compilerPackages are the import paths of the compilers a package's tests depend on, the base's and the candidate's

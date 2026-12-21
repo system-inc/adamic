@@ -1,6 +1,8 @@
 package unit_key
 
 import (
+	"maps"
+	"slices"
 	"testing"
 
 	"github.com/system-inc/adamic/go/command/steward/closure"
@@ -90,4 +92,18 @@ func TestAnOpenRefusesAProductOrderItCantRead(test *testing.T) {
 			test.Errorf("Open(%+v) opened %v, want an error for a product order it can't read", policy, keyer)
 		}
 	}
+}
+
+// The directories a wait can bring in are the tree's own packages, each once, with or without tests: never a package
+// of the standard library or another module, nor a test variant. Mutants: the listing's other packages kept, and Open
+// refuses on the standard library's; the test variants kept, and "lib [example.test/m/lib.test]" is one.
+func TestTheDirectoriesAWaitCanNameAreTheTreesPackages(test *testing.T) {
+	test.Parallel()
+	keyer := wholeKeyOpen(test, wholeKeyRepository(test), Policy{})
+	readsExpectList(
+		test,
+		"the directories a wait can name",
+		slices.Sorted(maps.Keys(keyer.directories)),
+		[]string{"compiler", "lib", "mid", "other", "runner", "solo", "top", "viarunner"},
+	)
 }
