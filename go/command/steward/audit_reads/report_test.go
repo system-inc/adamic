@@ -17,7 +17,7 @@ import (
 // held; reads shared/gap.txt, which no part of its key holds, a file its key holds by name alone, go.mod, which only
 // its modules part holds, and a file of the submodule libraries/sub, which it doesn't declare; looks up
 // shared/looked.txt, which its key doesn't hold; and, in its child after a chdir, reads shared/child.txt. It reads
-// git's HEAD, go's module cache, /proc, its own binary in /tmp and the shell, writes an untracked file and misses
+// git's `HEAD`, go's module cache, /proc, its own binary in /tmp and the shell, writes an untracked file and misses
 // another. tool's run reads its own file, a Go source of the toolchain and a file of the submodule it declares, and
 // looks one up there.
 const fillTrace = "testdata/fill.txt"
