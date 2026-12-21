@@ -100,7 +100,7 @@ func (floor *Floor) judge(unit Unit) (Verdict, error) {
 	for _, file := range unit.Closure {
 		judgment.read[file] = true
 		judgment.closureDirectories[path.Dir(file)] = true
-		if strings.HasSuffix(file, ".go") && !slices.Contains(unit.Embedded, file) {
+		if strings.HasSuffix(file, ".go") && !slices.Contains(unit.Unrun, file) {
 			goFilesByDirectory[path.Dir(file)] = append(goFilesByDirectory[path.Dir(file)], file)
 		}
 	}

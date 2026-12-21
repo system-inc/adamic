@@ -307,7 +307,7 @@ func TestAClosureFileThatIsNoGoFileIsNotWalked(test *testing.T) {
 }
 
 // A Go file the closure holds only because a package embeds it is bytes in the unit's binary, never run there: the
-// key reads it and the walker doesn't read its sites. The same file outside Embedded is walked, and its build of c's
+// key reads it and the walker doesn't read its sites. The same file outside Unrun is walked, and its build of c's
 // tests, which the key doesn't hold, keys the unit wide.
 func TestAnEmbeddedGoFileIsReadAndNotWalked(test *testing.T) {
 	test.Parallel()
@@ -324,7 +324,7 @@ func TestAnEmbeddedGoFileIsReadAndNotWalked(test *testing.T) {
 	if len(walked.Wide) != 1 || walked.Wide[0].File != "b/b_test.go" {
 		test.Fatalf("with b/b_test.go walked the wide sites are %v, want its build of c's tests", walked.Wide)
 	}
-	unit.Embedded = []string{"b/b_test.go"}
+	unit.Unrun = []string{"b/b_test.go"}
 	verdict := floorJudge(test, files, unit)
 	assertFloorWide(test, verdict, source)
 	assertFloorLists(test, verdict, 0, nil, nil)
