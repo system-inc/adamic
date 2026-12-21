@@ -1,0 +1,15 @@
+diff --git a/go/command/steward/policy/executors.txt b/go/command/steward/policy/executors.txt
+index f189dbb309..53c6974b70 100644
+--- a/go/command/steward/policy/executors.txt
++++ b/go/command/steward/policy/executors.txt
+@@ -1,8 +1,7 @@
+ # The gate's policy, read at the change's base by go/command/steward, so a change is judged by the policy it was cut
+ # from and can't loosen its own (#z5f478m): the executor rules, the modes, the allow and allow-launch lines below,
+-# tools.txt and unit-needs.json. A change to one is its own change, read by Adamic Loom's accept seat. Loom's gate
+-# tools keep the same lines on loom/planner-reads until steward runs in run.py's place (#p19bne2), so a change to a
+-# line here lands there too until then.
++# tools.txt and unit-needs.json. A change to one is its own change, and Loom's integrate road holds it until Adamic's
++# accept stands at its exact commit, since this folder is a guarded path of Adamic's seat (#vm2kj56).
+ #
+ # Every changed path a gate sees maps to an executor, or the gate is red with "no gate covers <path>"
+ # (@system_adamic's ruling, Oct 7 20:48). A path in a Go package (its directory, its testdata, or a

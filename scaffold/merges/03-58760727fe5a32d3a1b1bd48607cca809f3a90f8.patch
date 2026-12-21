@@ -1,0 +1,80 @@
+diff --git a/go/command/adamic_admission_delta/json_errors_test.go b/go/command/adamic_admission_delta/json_errors_test.go
+index be517db92e..76b48e2aa1 100644
+--- a/go/command/adamic_admission_delta/json_errors_test.go
++++ b/go/command/adamic_admission_delta/json_errors_test.go
+@@ -12,6 +12,7 @@ import (
+ func TestRuntimeNotYetJsonErrorRows(test *testing.T) {
+ 	test.Parallel()
+ 	root := filepath.Join("..", "..", "..")
++	// Reads: go/tests/admission/runtime-notyet-stops.json
+ 	list, readRuntimeNotYetStopsError := readRuntimeNotYetStops(
+ 		filepath.Join(root, "go/tests/admission/runtime-notyet-stops.json"),
+ 	)
+diff --git a/go/command/adamic_admission_delta/negative_test.go b/go/command/adamic_admission_delta/negative_test.go
+index f459ff7012..b347d1aebb 100644
+--- a/go/command/adamic_admission_delta/negative_test.go
++++ b/go/command/adamic_admission_delta/negative_test.go
+@@ -545,6 +545,7 @@ func TestNegativeCheckedBoundaryArrayDeclaration(test *testing.T) {
+ // holds yields the same expected and found types under the pattern as it read before #6wfvfhm.
+ func TestNegativeWitnessListFieldStopsUnchanged(test *testing.T) {
+ 	test.Parallel()
++	// Reads: go/tests/admission/negative-witnesses.json
+ 	list, readNegativeWitnessesError := readNegativeWitnesses(
+ 		filepath.Join("..", "..", "tests", "admission", "negative-witnesses.json"),
+ 	)
+diff --git a/go/command/adamic_admission_delta/notyet_test.go b/go/command/adamic_admission_delta/notyet_test.go
+index 2478bcffd6..b862a44914 100644
+--- a/go/command/adamic_admission_delta/notyet_test.go
++++ b/go/command/adamic_admission_delta/notyet_test.go
+@@ -39,6 +39,7 @@ func writeRuntimeNotYetList(test *testing.T, path string, list runtimeNotYetStop
+ // The list as landed reads: each entry a ruled form, with its ruling and lifting tasks.
+ func TestRuntimeNotYetListReads(test *testing.T) {
+ 	test.Parallel()
++	// Reads: go/tests/admission/runtime-notyet-stops.json
+ 	list, readRuntimeNotYetStopsError := readRuntimeNotYetStops(
+ 		filepath.Join("..", "..", "tests", "admission", "runtime-notyet-stops.json"),
+ 	)
+diff --git a/go/command/adamic_admission_delta/prepare_test.go b/go/command/adamic_admission_delta/prepare_test.go
+index 06d3696760..1c60d05a79 100644
+--- a/go/command/adamic_admission_delta/prepare_test.go
++++ b/go/command/adamic_admission_delta/prepare_test.go
+@@ -129,6 +129,8 @@ func fakeStage3(test *testing.T) string {
+ 	if createDirectoryError := os.MkdirAll(api, 0o755); createDirectoryError != nil {
+ 		test.Fatal(createDirectoryError)
+ 	}
++	// Reads: adamic/language/apply.py
++	// Reads: adamic/language/caches.py
+ 	for _, name := range []string{"apply.py", "caches.py"} {
+ 		data, readError := os.ReadFile(filepath.Join("..", "..", "..", "adamic/language", name))
+ 		if readError != nil {
+diff --git a/go/command/adamic_admission_delta/spread_with_test.go b/go/command/adamic_admission_delta/spread_with_test.go
+index 1232489488..f475debe46 100644
+--- a/go/command/adamic_admission_delta/spread_with_test.go
++++ b/go/command/adamic_admission_delta/spread_with_test.go
+@@ -52,6 +52,7 @@ func TestRuntimeNotYetSpreadWithSourceForm(test *testing.T) {
+ func TestRuntimeNotYetSpreadWithSourceRows(test *testing.T) {
+ 	test.Parallel()
+ 	root := filepath.Join("..", "..", "..")
++	// Reads: go/tests/admission/runtime-notyet-stops.json
+ 	list, readRuntimeNotYetStopsError := readRuntimeNotYetStops(
+ 		filepath.Join(root, "go/tests/admission/runtime-notyet-stops.json"),
+ 	)
+diff --git a/go/command/steward/policy/executors.txt b/go/command/steward/policy/executors.txt
+index 3fea891627..f44a3ac9a5 100644
+--- a/go/command/steward/policy/executors.txt
++++ b/go/command/steward/policy/executors.txt
+@@ -179,10 +179,14 @@ reads go/command/adamic/tree_walk *.go
+ reads go/command/adamic/tree_walk .gitignore
+ reads go/command/adamic/tree_walk .gitmodules
+ reads go/command/adamic_admission_delta Adamic.md
++reads go/command/adamic_admission_delta adamic/language/apply.py
++reads go/command/adamic_admission_delta adamic/language/caches.py
+ reads go/command/adamic_admission_delta go/compiler/lower/*_test.go
+ reads go/command/adamic_admission_delta go/compiler/lower/testdata/*.a
+ reads go/command/adamic_admission_delta go/compiler/lower/testdata/*.ts
+ reads go/command/adamic_admission_delta go/tests/admission/held-stops.json
++reads go/command/adamic_admission_delta go/tests/admission/negative-witnesses.json
++reads go/command/adamic_admission_delta go/tests/admission/runtime-notyet-stops.json
+ reads go/command/adamic_admission_delta go/tests/oracle/*_test.go
+ reads go/command/adamic_admission_delta go/tests/oracle/testdata/*.a
+ reads go/command/adamic_admission_delta go/tests/oracle/testdata/*.ts

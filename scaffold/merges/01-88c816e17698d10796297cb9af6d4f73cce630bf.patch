@@ -1,0 +1,127 @@
+diff --git a/go/command/steward/unit_key/build_floor/baseline.json b/go/command/steward/unit_key/build_floor/baseline.json
+index 864073cb5a..3c0f27e4af 100644
+--- a/go/command/steward/unit_key/build_floor/baseline.json
++++ b/go/command/steward/unit_key/build_floor/baseline.json
+@@ -6347,7 +6347,7 @@
+             "package": "github.com/system-inc/adamic/go/command/steward/whole_suite",
+             "function": "TestReusingSuiteScriptTakesTheReusedPackagesOutOfTheRun",
+             "callHash": "1d313d95e79b3eeba94b2317bf1ae7b210fdebe765233b7d191034eadf8afbad",
+-            "why": "toolchain.Command(\"bash\", \"-c\", script, \"stage\", row.reused) in TestReusingSuiteScriptTakesTheReusedPackagesOutOfTheRun runs the box's bash, by the absolute path toolchain.Command resolves outside the tree, over a script made of this package's own constants: the reuse stage cut from reusingSuiteScript and suiteScript, both in whole_suite.go in the unit's closure, between a literal set of the arguments, go shadowed by a shell function that echoes, a literal packages list and an echo; row.reused is one of the test's literal package lists. The test runs it with a PATH naming an empty test.TempDir() and fails on anything said on standard error, so it can run only bash's builtins and the script's own functions: any external program, a real go among them, fails to start and fails the test, so nothing outside the shell runs. Its directory is unset, so bash runs in the package directory and reads no file there. The script's text holds go build, so the floor's script reader would key the site as running go; that is why a ruling clears it and reading it would not.",
++            "why": "toolchain.Command(\"bash\", \"-c\", script, \"stage\", row.reused) in TestReusingSuiteScriptTakesTheReusedPackagesOutOfTheRun runs the box's bash, by the absolute path toolchain.Command resolves outside the tree, over a script made of this package's own constants: the reuse stage cut from reusingSuiteScript and suiteScript, both in whole_suite.go in the unit's closure, between a literal set of the arguments, go shadowed by a shell function that echoes, a literal packages list and an echo; row.reused is one of the test's literal package lists. The test runs it with a PATH naming an empty test.TempDir() and fails on anything said on standard error, so it can run only bash's builtins and the script's own functions: any external program, a real go among them, fails to start and fails the test, so nothing outside the shell runs. Before it runs the stage, the test reads its text (stageReach) and fails on a path from the root, which would start a program whatever PATH names, on a <, and on source, ., read, mapfile, readarray, eval, enable or history, the builtins that read a file or run text; it reads the text as written, so a name a variable holds at run time it can't see, and the stage's words are its own constants. Its directory is unset, so bash runs in the package directory and reads no file there. The script's text holds go build, so the floor's script reader would key the site as running go; that is why a ruling clears it and reading it would not.",
+             "listedPackages": []
+         },
+         {
+diff --git a/go/command/steward/whole_suite/verdicts_test.go b/go/command/steward/whole_suite/verdicts_test.go
+index 849ba7f1cd..2af679fe61 100644
+--- a/go/command/steward/whole_suite/verdicts_test.go
++++ b/go/command/steward/whole_suite/verdicts_test.go
+@@ -3,9 +3,11 @@ package whole_suite
+ import (
+ 	"encoding/json"
+ 	"errors"
++	"fmt"
+ 	"maps"
+ 	"os"
+ 	"path/filepath"
++	"regexp"
+ 	"slices"
+ 	"strings"
+ 	"testing"
+@@ -705,9 +707,11 @@ func TestVerdictsFillPassesThePackagesThatPassedWhole(test *testing.T) {
+ // test. The test runs bash over the stage, go a function that says what it was asked, with a `PATH` naming an empty
+ // directory: bash itself runs by the absolute path toolchain.Command resolved, builtins and the script's functions need
+ // no `PATH`, and any other program, a real go among them, fails to start and says so on standard error, which fails the
+-// test. Mutants: a package matched as a prefix of a reused one's path (./library leaves with ./library/inner); the
+-// stage that ends with every package gone left out (go test runs with no package); the stage running a program
+-// (`mkdir x` after it); the go function dropped.
++// test. A program named by its path from the root would start all the same, and a builtin can read a file, so the
++// stage's text is read first (stageReach) and one that names either fails the test. Mutants: a package matched as a
++// prefix of a reused one's path (./library leaves with ./library/inner); the stage that ends with every package gone
++// left out (go test runs with no package); the stage running a program (`mkdir x` after it); the go function dropped;
++// the stage running `/bin/mkdir x`; the stage holding a `source` line.
+ func TestReusingSuiteScriptTakesTheReusedPackagesOutOfTheRun(test *testing.T) {
+ 	test.Parallel()
+ 	stage := strings.TrimPrefix(reusingSuiteScript, suiteScript[:strings.Index(suiteScript, "sandboxed_products")])
+@@ -715,6 +719,9 @@ func TestReusingSuiteScriptTakesTheReusedPackagesOutOfTheRun(test *testing.T) {
+ 		test.Fatalf("the reusing script doesn't open as the suite's does\n%s", reusingSuiteScript)
+ 	}
+ 	stage, _, _ = strings.Cut(stage, "sandboxed_products")
++	if reach := stageReach(stage); reach != "" {
++		test.Fatalf("the reuse stage %s, which the empty PATH doesn't stop:\n%s", reach, stage)
++	}
+ 	script := "set -- 1 2 3 4 5 6 \"$1\"\ngo() { echo \"go $*\"; }\npackages=\" ./library ./library/inner ./other\"\n" +
+ 		stage + "echo \"packages:$packages\"\n"
+ 	emptyDirectory := test.TempDir()
+@@ -749,6 +756,72 @@ func TestReusingSuiteScriptTakesTheReusedPackagesOutOfTheRun(test *testing.T) {
+ 	}
+ }
+ 
++// stageRootPath is a path from the root as a shell word begins one: at the start of the text or a line, or after a
++// blank, `=`, `:`, a quote, `(`, `;`, `|` or `&`.
++var stageRootPath = regexp.MustCompile(`(^|[\s=:'"(;|&])/`)
++
++// stageReadingWords are the builtins that read a file, or run text as code: source and `.` read a script, read,
++// mapfile and readarray read lines, eval runs words, enable -f loads a shared object, history -r reads a history file.
++var stageReadingWords = []string{"source", ".", "read", "mapfile", "readarray", "eval", "enable", "history"}
++
++// stageReach is what a stage's text could reach past an empty `PATH`, or "": a path from the root, which starts a
++// program wherever `PATH` points; a `<` anywhere, a redirection or a here-document reading a file or text; or a word
++// naming a builtin of stageReadingWords. It reads the text as written, word by word, so it can't see what a variable
++// holds or what an expansion builds at run time: the stage's words are its own constants, and the test hands it only
++// fixed arguments and a `PATH` naming an empty directory.
++func stageReach(text string) string {
++	if location := stageRootPath.FindStringIndex(text); location != nil {
++		line := text[strings.LastIndex(text[:location[1]], "\n")+1:]
++		line, _, _ = strings.Cut(line, "\n")
++		return fmt.Sprintf("names a path from the root (%q)", strings.TrimSpace(line))
++	}
++	if strings.Contains(text, "<") {
++		return "holds a <, which reads a file or text"
++	}
++	for _, word := range strings.FieldsFunc(text, func(character rune) bool {
++		return strings.ContainsRune(" \t\n;|&(){}`\"'", character)
++	}) {
++		if slices.Contains(stageReadingWords, word) {
++			return fmt.Sprintf("holds %s, a builtin that reads a file or runs text", word)
++		}
++	}
++	return ""
++}
++
++// The stage's scan refuses a path from the root wherever a word begins one, a `<`, and a builtin that reads, and passes
++// words that only look alike. Mutants: the root path's leading characters narrowed to a blank, and x=/bin/mkdir
++// passes; the word list without `.`, and `. ./lib.sh` passes.
++func TestTheStageScanRefusesARootPathAReadAndAReadingBuiltin(test *testing.T) {
++	test.Parallel()
++	for _, text := range []string{
++		"/bin/mkdir x\n",
++		"go build ./... && /bin/mkdir x\n",
++		"x=/bin/mkdir\n$x d\n",
++		"PATH=/bin mkdir x\n",
++		"\"/bin/mkdir\" x\n",
++		"source ./lib.sh\n",
++		". ./lib.sh\n",
++		"while read line; do :; done\n",
++		"packages=$(echo x) < input\n",
++		"cat <<EOF\nx\nEOF\n",
++		"eval \"$1\"\n",
++	} {
++		if stageReach(text) == "" {
++			test.Errorf("the scan passed %q, which reaches past an empty PATH", text)
++		}
++	}
++	for _, text := range []string{
++		"go build ./... || exit 3\n",
++		"for package in $packages; do\n\tcase \"$reused\" in\n\t\t*\" $package \"*) ;;\n\tesac\ndone\n",
++		"if [ -z \"$packages\" ]; then\n\texit 0\nfi\n",
++		"echo \"packages:$packages\" # a reader's note\n",
++	} {
++		if reach := stageReach(text); reach != "" {
++			test.Errorf("the scan refused %q: it %s", text, reach)
++		}
++	}
++}
++
+ // The verdicts cache is laid as the products are, under its own name, and taken as they are: both its variables or
+ // neither. Mutant: the cache read under the products' variables.
+ func TestVerdictsCacheIsTakenAsTheProductCacheIs(test *testing.T) {

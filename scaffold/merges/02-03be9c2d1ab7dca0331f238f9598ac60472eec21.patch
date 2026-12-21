@@ -1,0 +1,47 @@
+diff --git a/go/command/steward/whole_suite/verdict_plan.go b/go/command/steward/whole_suite/verdict_plan.go
+index b6395e041d..57e76fd4cc 100644
+--- a/go/command/steward/whole_suite/verdict_plan.go
++++ b/go/command/steward/whole_suite/verdict_plan.go
+@@ -568,12 +568,16 @@ func passesOf(plan verdictPlan, events *suiteEvents) []verdictPass {
+ }
+ 
+ // writePass writes pass into layer as `<key>.pass`, written whole beside it under a name starting with a dot and
+-// renamed into place, so a reader of the layer never meets half a pass.
++// renamed into place, so a reader of the layer never meets half a pass. It makes layer first where it isn't there,
++// the job's own at 0700, since a Linux runner makes only go's layer and leaves every other cache to make its own.
+ func writePass(layer string, pass verdictPass) error {
+ 	encoded, encodeError := json.Marshal(pass)
+ 	if encodeError != nil {
+ 		return encodeError
+ 	}
++	if makeError := os.MkdirAll(layer, 0o700); makeError != nil {
++		return makeError
++	}
+ 	file, createError := os.CreateTemp(layer, "."+pass.Key+passSuffix+"-")
+ 	if createError != nil {
+ 		return createError
+diff --git a/go/command/steward/whole_suite/verdicts_test.go b/go/command/steward/whole_suite/verdicts_test.go
+index 8a0c331be8..849ba7f1cd 100644
+--- a/go/command/steward/whole_suite/verdicts_test.go
++++ b/go/command/steward/whole_suite/verdicts_test.go
+@@ -651,8 +651,9 @@ func TestVerdictsFirstParentLineHoldsMainsCommitsAlone(test *testing.T) {
+ 
+ // A fill's passes are the keyed packages that passed whole: the package's own pass with go test's ok line, no test of
+ // it failed and no skip of it the census failed, each naming the fill's commit; and each written to the layer reads
+-// back as the pass under its key. Mutants: a package with a failed test given a pass (its subtest's fail left
+-// unread); a package the census failed given one.
++// back as the pass under its key, the layer made by the write, since a Linux runner makes no layer but go's. Mutants:
++// a package with a failed test given a pass (its subtest's fail left unread); a package the census failed given one;
++// the layer left unmade (the write finds no directory).
+ func TestVerdictsFillPassesThePackagesThatPassedWhole(test *testing.T) {
+ 	test.Parallel()
+ 	stream := strings.Join([]string{
+@@ -682,7 +683,7 @@ func TestVerdictsFillPassesThePackagesThatPassedWhole(test *testing.T) {
+ 			"s/failed":  {key: strings.Repeat("2", 64), directory: "./s/failed"},
+ 			"s/skipped": {key: strings.Repeat("3", 64), directory: "./s/skipped"},
+ 		},
+-		layer:  test.TempDir(),
++		layer:  filepath.Join(test.TempDir(), "caches", "verdicts"),
+ 		commit: commit,
+ 	}
+ 	passes := passesOf(plan, events)

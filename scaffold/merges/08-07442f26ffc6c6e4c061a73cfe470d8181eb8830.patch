@@ -1,0 +1,243 @@
+diff --git a/go/command/adamic/command_guards_test.go b/go/command/adamic/command_guards_test.go
+index ad98376dc7..f35070cd60 100644
+--- a/go/command/adamic/command_guards_test.go
++++ b/go/command/adamic/command_guards_test.go
+@@ -1,6 +1,9 @@
+ package main
+ 
+ import (
++	"errors"
++	"fmt"
++	"io/fs"
+ 	"os"
+ 	"os/exec"
+ 	"path/filepath"
+@@ -494,6 +497,9 @@ func runGuardCommandIn(test *testing.T, environment []string, arguments []string
+ // runGuardBinaryIn is runGuardCommandIn running binary, a copy of the test binary, in place of the test binary itself.
+ func runGuardBinaryIn(test *testing.T, binary string, environment []string, arguments []string) (int, string, string) {
+ 	test.Helper()
++	if refusal := guardArgumentRefusal(arguments); refusal != nil {
++		test.Fatal(refusal)
++	}
+ 	// Reuse the CLI test driver, which exits with run's status in an isolated process.
+ 	command := exec.CommandContext(
+ 		test.Context(),
+@@ -513,6 +519,166 @@ func runGuardBinaryIn(test *testing.T, binary string, environment []string, argu
+ 	return code, string(output), programStderr(test, string(diagnostic))
+ }
+ 
++// guardArgumentRefusal is why a guard command can't be run with arguments, nil when it can. An argument that names a
++// path, one holding a slash or naming a file that exists, must lie under the package's testdata, or under a temporary
++// directory and outside the module's tree, so a guard command reads no file of the tree but the package's own
++// fixtures. The temporary directories are os.TempDir() and, when it is set, `GOTMPDIR`, where testing makes every
++// test.TempDir(). The value of a flag written `-name=value` is read as an argument; a path through `..` is refused
++// whole, since `..` after a link names another directory than the one it reads as. A relative path resolves against
++// the test's working directory, which is the child's own since runGuardBinaryIn sets no `command.Dir`; a wrapper that
++// sets one must resolve against it here too.
++func guardArgumentRefusal(arguments []string) error {
++	workingDirectory, workingDirectoryError := os.Getwd()
++	if workingDirectoryError != nil {
++		return workingDirectoryError
++	}
++	testdata, testdataError := resolvedThroughLinks(filepath.Join(workingDirectory, "testdata"))
++	if testdataError != nil {
++		return testdataError
++	}
++	var temporaries []string
++	for _, temporary := range []string{os.TempDir(), os.Getenv("GOTMPDIR")} {
++		if temporary == "" {
++			continue
++		}
++		resolved, resolveError := resolvedThroughLinks(temporary)
++		if resolveError != nil {
++			return resolveError
++		}
++		temporaries = append(temporaries, resolved)
++	}
++	tree, treeError := moduleRoot(workingDirectory)
++	if treeError != nil {
++		return treeError
++	}
++	for _, argument := range arguments {
++		value := argument
++		if strings.HasPrefix(argument, "-") {
++			_, flagValue, hasValue := strings.Cut(argument, "=")
++			if !hasValue {
++				continue
++			}
++			value = flagValue
++		}
++		if value == "" {
++			continue
++		}
++		_, statError := os.Lstat(value)
++		if !strings.ContainsRune(value, '/') && !strings.ContainsRune(value, filepath.Separator) && statError != nil {
++			continue
++		}
++		if slices.Contains(strings.Split(filepath.ToSlash(value), "/"), "..") {
++			return fmt.Errorf("the guard command's argument %q names a path through a `..` element", argument)
++		}
++		if !filepath.IsAbs(value) {
++			value = filepath.Join(workingDirectory, value)
++		}
++		resolved, resolveError := resolvedThroughLinks(value)
++		if resolveError != nil {
++			return fmt.Errorf("the guard command's argument %q: %w", argument, resolveError)
++		}
++		temporary := slices.ContainsFunc(temporaries, func(directory string) bool {
++			return pathWithin(resolved, directory)
++		})
++		if !pathWithin(resolved, testdata) && (!temporary || pathWithin(resolved, tree)) {
++			return fmt.Errorf(
++				"the guard command's argument %q names %s, outside the package's testdata and the temporary directories %q",
++				argument,
++				resolved,
++				temporaries,
++			)
++		}
++	}
++	return nil
++}
++
++// resolvedThroughLinks is the absolute path with the links of its longest existing ancestor resolved, so a path not
++// made yet, an output, resolves as the directory it would be made in.
++func resolvedThroughLinks(absolute string) (string, error) {
++	existing, missing := absolute, ""
++	for {
++		resolved, resolveError := filepath.EvalSymlinks(existing)
++		if resolveError == nil {
++			return filepath.Join(resolved, missing), nil
++		}
++		parent := filepath.Dir(existing)
++		if !errors.Is(resolveError, fs.ErrNotExist) || parent == existing {
++			return "", resolveError
++		}
++		missing = filepath.Join(filepath.Base(existing), missing)
++		existing = parent
++	}
++}
++
++// moduleRoot is the directory, links resolved, of the go.mod nearest above directory: the tree a guard command must
++// read no file of.
++func moduleRoot(directory string) (string, error) {
++	for current := directory; ; current = filepath.Dir(current) {
++		if _, statError := os.Stat(filepath.Join(current, "go.mod")); statError == nil {
++			return resolvedThroughLinks(current)
++		}
++		if filepath.Dir(current) == current {
++			return "", fmt.Errorf("no go.mod above %s", directory)
++		}
++	}
++}
++
++// pathWithin says whether path is directory or lies below it.
++func pathWithin(path string, directory string) bool {
++	relative, relativeError := filepath.Rel(directory, path)
++	return relativeError == nil && relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator))
++}
++
++// A guard command takes the package's testdata fixtures, test.TempDir() paths, made or not yet, and words, and refuses
++// any other path: a file of the package outside testdata, another package's file, a path through .., a flag's value
++// naming one, and a link in a temporary directory to a file of the tree. The build floor's row for runGuardCommandIn
++// says its arguments name no file of the tree but these, and this holds it for every caller. Mutants: the check
++// dropped, and every refused row passes; testdata widened to the package's directory, and its own main.go passes.
++func TestAGuardCommandTakesNoPathOutsideTestdataAndTemporaryDirectories(test *testing.T) {
++	test.Parallel()
++	temporary := test.TempDir()
++	otherPackage, absoluteError := filepath.Abs(filepath.Join("..", "adamic_gate", "main.go"))
++	if absoluteError != nil {
++		test.Fatal(absoluteError)
++	}
++	ownFile, ownError := filepath.Abs("main.go")
++	if ownError != nil {
++		test.Fatal(ownError)
++	}
++	link := filepath.Join(temporary, "link.a")
++	if linkError := os.Symlink(ownFile, link); linkError != nil {
++		test.Fatal(linkError)
++	}
++	for _, arguments := range [][]string{
++		nil,
++		{"--help"},
++		{"upgrade", "0.7.1", "extra"},
++		{"build", "missing.a", "--sanitize", "-o", "out"},
++		{"types", "testdata/build_target.a", "testdata/types/second.a"},
++		{"types", "testdata/types/abstract_field.a", "testdata/types/declare_field.a"},
++		{"build", "--target", "wasm32-wasi", "testdata/build_target.a", "-o", filepath.Join(temporary, "out.wasm")},
++		{"build", "testdata/build_target.a", "-o", filepath.Join(temporary, "not", "made", "yet")},
++		{"c", commonJsProgram(test), "--module-format", "commonjs-bundle"},
++	} {
++		if refusal := guardArgumentRefusal(arguments); refusal != nil {
++			test.Errorf("%q: refused (%v), want it taken", arguments, refusal)
++		}
++	}
++	for _, arguments := range [][]string{
++		{"types", "main.go"},
++		{"types", otherPackage},
++		{"types", "../../../README.md"},
++		{"types", "testdata/../main.go"},
++		{"build", "testdata/build_target.a", "-o", "../out"},
++		{"build", "testdata/build_target.a", "--output=" + otherPackage},
++		{"types", link},
++	} {
++		if refusal := guardArgumentRefusal(arguments); refusal == nil {
++			test.Errorf("%q: taken, want it refused for a path outside testdata and the temporary directory", arguments)
++		}
++	}
++}
++
+ // The two lines Go's coverage runtime writes when a covered process can't finish writing its meta file or its counter
+ // file, each ending a line the program did not write.
+ const (
+diff --git a/go/command/steward/unit_key/build_floor/baseline.json b/go/command/steward/unit_key/build_floor/baseline.json
+index 4b40d66d9b..db6150dc68 100644
+--- a/go/command/steward/unit_key/build_floor/baseline.json
++++ b/go/command/steward/unit_key/build_floor/baseline.json
+@@ -21,11 +21,6 @@
+             "function": "installRelease",
+             "callHash": "0c4db251735f987ad17d8280133bccdd939f299988e335dd6da8aa87468add87"
+         },
+-        {
+-            "package": "github.com/system-inc/adamic/go/command/adamic",
+-            "function": "runGuardCommandIn",
+-            "callHash": "c4816e3e48b7ea545c9a5f745d37def961c5da4b3365856b7a4c6fef886fbe6a"
+-        },
+         {
+             "package": "github.com/system-inc/adamic/go/command/adamic_admission_delta",
+             "function": "backendDivergenceCommand",
+@@ -5702,6 +5697,20 @@
+             "callHash": "1d313d95e79b3eeba94b2317bf1ae7b210fdebe765233b7d191034eadf8afbad",
+             "why": "toolchain.Command(\"bash\", \"-c\", script, \"stage\", row.reused) in TestReusingSuiteScriptTakesTheReusedPackagesOutOfTheRun runs the box's bash, by the absolute path toolchain.Command resolves outside the tree, over a script made of this package's own constants: the reuse stage cut from reusingSuiteScript and suiteScript, both in whole_suite.go in the unit's closure, between a literal set of the arguments, go shadowed by a shell function that echoes, a literal packages list and an echo; row.reused is one of the test's literal package lists. The test runs it with a PATH naming an empty test.TempDir() and fails on anything said on standard error, so it can run only bash's builtins and the script's own functions: any external program, a real go among them, fails to start and fails the test, so nothing outside the shell runs. Its directory is unset, so bash runs in the package directory and reads no file there. The script's text holds go build, so the floor's script reader would key the site as running go; that is why a ruling clears it and reading it would not.",
+             "listedPackages": []
++        },
++        {
++            "package": "github.com/system-inc/adamic/go/command/adamic",
++            "function": "runGuardCommandIn",
++            "callHash": "ffa91347a357a171118d143bd4cfd1b4dd3ae9d9dbceae523aaf713a8199f16a",
++            "why": "runGuardBinaryIn(test, os.Args[0], environment, arguments) in runGuardCommandIn runs the test binary itself, os.Args[0], under -test.run=^TestExplainChecksDriver$, which calls the package's own run with the arguments after --, so the child runs only the unit's own code, and any build or exec that code makes is a site of the unit's closure the floor judges on its own. Its arguments are every caller's, and runGuardBinaryIn refuses, before it runs anything, any argument naming a path outside the package's testdata and the temporary directories: one holding a slash, naming a file that exists, or a flag's value after = must resolve, links followed, under go/command/adamic/testdata, or under os.TempDir() or GOTMPDIR, where testing makes every test.TempDir(), and outside the module's tree, and a path through .. is refused whole. So the only files of the tree a guard command is handed are go/command/adamic's own testdata fixtures, which its key holds, and the claim holds for every caller by test: TestAGuardCommandTakesNoPathOutsideTestdataAndTemporaryDirectories, in command_guards_test.go, takes the fixtures, test.TempDir() paths made or not and words, and refuses the package's main.go, another package's file, a path through .., a flag's value naming one and a temporary link to a file of the tree.",
++            "listedPackages": []
++        },
++        {
++            "package": "github.com/system-inc/adamic/go/command/adamic",
++            "function": "TestVersionNamesTheNpmLauncherThatRunsIt",
++            "callHash": "02ddd2824cfa9b48bcee9ccbf7aaf15adaa0070dee1fa00720c83304c46eec3d",
++            "why": "runGuardBinaryIn(test, binary, versionEnvironment(test, path), []string{\"--version\"}) in TestVersionNamesTheNpmLauncherThatRunsIt runs binary, the byte copy of the running test binary that copyRunning writes under npmInstall's test.TempDir() prefix, so the program is the unit's own test binary under another path; its arguments are runGuardBinaryIn's literal -test.run=^TestExplainChecksDriver$ and -- and the literal --version; versionEnvironment gives it a PATH of test.TempDir()s and an empty test.TempDir() as ADAMIC_TOOLS, so --version finds no clang to run and reads only the build's own information and the adamic files on that PATH, all temporary; nothing it reads is a file of the tree.",
++            "listedPackages": []
+         }
+     ]
+ }
+diff --git a/go/command/steward/unit_key/build_floor/baseline_count_test.go b/go/command/steward/unit_key/build_floor/baseline_count_test.go
+index aca7fe6a7c..c2c75d08f1 100644
+--- a/go/command/steward/unit_key/build_floor/baseline_count_test.go
++++ b/go/command/steward/unit_key/build_floor/baseline_count_test.go
+@@ -11,8 +11,8 @@ import (
+ // them here in the same commit, so the residue of sites the floor can't read never grows or shrinks without a reviewer
+ // reading the number move: a new site is wide at once, and adding it to the baseline is the choice this pins.
+ const (
+-	baselineSiteCount  = 1113
+-	baselineRuledCount = 18
++	baselineSiteCount  = 1112
++	baselineRuledCount = 20
+ )
+ 
+ func TestTheBaselineCountIsPinned(test *testing.T) {

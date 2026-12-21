@@ -1,0 +1,322 @@
+diff --git a/go/command/steward/unit_key/keyer.go b/go/command/steward/unit_key/keyer.go
+index b211db0f02..60375c1f03 100644
+--- a/go/command/steward/unit_key/keyer.go
++++ b/go/command/steward/unit_key/keyer.go
+@@ -213,6 +213,7 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
+ 	// files.
+ 	reached := slices.Clone(held.packages)
+ 	var compilerFiles []string
++	compilerClosures := map[string]*packageClosure{}
+ 	for _, compiler := range keyer.compilerPackages(directory) {
+ 		files, filesError := keyer.checkoutFiles(compiler)
+ 		if filesError != nil {
+@@ -223,6 +224,7 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
+ 		if compilerClosureError != nil {
+ 			return Result{}, fmt.Errorf("unit %s, its compiler %s: %w", unit.Package, compiler, compilerClosureError)
+ 		}
++		compilerClosures[compiler] = compilerClosure
+ 		reached = append(reached, compilerClosure.packages...)
+ 	}
+ 	// The floor reads the unit's sites against the files its key reads by entries; a unit whose tests run go keys its
+@@ -231,7 +233,13 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
+ 	if closureFilesError != nil {
+ 		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, closureFilesError)
+ 	}
+-	readFiles, readNames, readSetError := keyer.readSet(directory, compilerFiles, closureFiles)
++	readFiles, readNames, readSetError := keyer.readSetWithCompilers(
++		directory,
++		compilerFiles,
++		closureFiles,
++		compilerClosures,
++		true,
++	)
+ 	if readSetError != nil {
+ 		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, readSetError)
+ 	}
+@@ -248,7 +256,13 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
+ 		if closureFilesError != nil {
+ 			return Result{}, fmt.Errorf("unit %s: %w", unit.Package, closureFilesError)
+ 		}
+-		readFiles, readNames, readSetError = keyer.readSet(directory, compilerFiles, closureFiles)
++		readFiles, readNames, readSetError = keyer.readSetWithCompilers(
++			directory,
++			compilerFiles,
++			closureFiles,
++			compilerClosures,
++			false,
++		)
+ 		if readSetError != nil {
+ 			return Result{}, fmt.Errorf("unit %s: %w", unit.Package, readSetError)
+ 		}
+diff --git a/go/command/steward/unit_key/keyer_compiler_reads_test.go b/go/command/steward/unit_key/keyer_compiler_reads_test.go
+new file mode 100644
+index 0000000000..6f59d1e1ce
+--- /dev/null
++++ b/go/command/steward/unit_key/keyer_compiler_reads_test.go
+@@ -0,0 +1,202 @@
++package unit_key
++
++import (
++	"testing"
++
++	"github.com/system-inc/adamic/go/command/steward/gate/gate_fixture"
++)
++
++// midIsSolosCompiler declares the fixture's mid, which links lib, as the compiler of solo, a package that imports
++// nothing: whatever solo's key holds of mid and lib it holds because mid is declared.
++const midIsSolosCompiler = `{"version":1,"packages":{"solo":["mid"]}}`
++
++func TestAUnitKeyMovesForAPackageWhoseCompilerHoldsAFileBesideAPackageItLinks(test *testing.T) {
++	test.Parallel()
++	for _, row := range []struct {
++		name   string
++		policy Policy
++		change map[string]string
++		want   []string
++	}{
++		{
++			"a testdata file beside a package the compiler links",
++			Policy{BaseCompilerMap: []byte(midIsSolosCompiler)},
++			map[string]string{"lib/testdata/data.txt": "lib's data, edited\n"},
++			[]string{"lib", "mid", "solo", "top"},
++		},
++		{
++			"a testdata file in a directory below one the compiler links",
++			Policy{BaseCompilerMap: []byte(midIsSolosCompiler)},
++			map[string]string{"lib/testdata/deep/data.txt": "lib's deeper data, edited\n"},
++			[]string{"lib", "mid", "solo", "top"},
++		},
++		{
++			"a testdata file beside the compiler's own package",
++			Policy{BaseCompilerMap: []byte(midIsSolosCompiler)},
++			map[string]string{"mid/testdata/data.txt": "mid's data, edited\n"},
++			[]string{"mid", "solo", "top"},
++		},
++		{
++			"a file added beside a package the compiler links",
++			Policy{CandidateCompilerMap: []byte(midIsSolosCompiler)},
++			map[string]string{"lib/fixture.sh": "echo fixture\n"},
++			[]string{"lib", "mid", "solo", "top"},
++		},
++		{
++			"the same edit when no map declares the compiler",
++			Policy{},
++			map[string]string{"lib/testdata/data.txt": "lib's data, edited\n"},
++			[]string{"lib", "mid", "top"},
++		},
++		{
++			"a file beside no package the compiler links",
++			Policy{BaseCompilerMap: []byte(midIsSolosCompiler)},
++			map[string]string{"solo/notes.txt": "notes\n", "README.md": "readme, edited\n"},
++			[]string{"solo"},
++		},
++		{
++			"a package nothing the compiler links imports",
++			Policy{BaseCompilerMap: []byte(midIsSolosCompiler)},
++			map[string]string{"other/other.go": wholeKeySource("other", "edited")},
++			[]string{},
++		},
++	} {
++		test.Run(row.name, func(test *testing.T) {
++			test.Parallel()
++			moved := wholeKeyMovedBy(test, row.policy, wholeKeyShared(), row.change)
++			readsExpectList(test, "the packages whose key moved", moved, row.want)
++		})
++	}
++}
++
++func TestAUnitKeyMovesForAPackageWhoseCompilerHasAReadsLine(test *testing.T) {
++	test.Parallel()
++	for _, row := range []struct {
++		name   string
++		policy Policy
++		change map[string]string
++		want   []string
++	}{
++		{
++			"a file the compiler's reads line names, edited",
++			Policy{
++				BaseCompilerMap:    []byte(midIsSolosCompiler),
++				CandidateExecutors: []byte("reads mid shared/data.txt\n"),
++			},
++			map[string]string{"shared/data.txt": "shared data, edited\n"},
++			[]string{"mid", "solo"},
++		},
++		{
++			"a file the compiler's reads line names in the base's file, edited",
++			Policy{
++				BaseCompilerMap: []byte(midIsSolosCompiler),
++				BaseExecutors:   []byte("reads mid shared/data.txt\n"),
++			},
++			map[string]string{"shared/data.txt": "shared data, edited\n"},
++			[]string{"mid", "solo"},
++		},
++		{
++			"the same edit when no reads line names the file",
++			Policy{BaseCompilerMap: []byte(midIsSolosCompiler)},
++			map[string]string{"shared/data.txt": "shared data, edited\n"},
++			[]string{},
++		},
++		{
++			"the same edit when the line is a package's that isn't the compiler",
++			Policy{
++				BaseCompilerMap: []byte(midIsSolosCompiler),
++				BaseExecutors:   []byte("reads lib shared/data.txt\n"),
++			},
++			map[string]string{"shared/data.txt": "shared data, edited\n"},
++			[]string{"lib"},
++		},
++		{
++			"a path the compiler's paths line names, added",
++			Policy{
++				BaseCompilerMap: []byte(midIsSolosCompiler),
++				BaseExecutors:   []byte("reads mid shared/*.txt paths\n"),
++			},
++			map[string]string{"shared/more.txt": "more\n"},
++			[]string{"mid", "solo"},
++		},
++		{
++			"a path the compiler's paths line names, edited",
++			Policy{
++				BaseCompilerMap: []byte(midIsSolosCompiler),
++				BaseExecutors:   []byte("reads mid shared/*.txt paths\n"),
++			},
++			map[string]string{"shared/data.txt": "shared data, edited\n"},
++			[]string{},
++		},
++	} {
++		test.Run(row.name, func(test *testing.T) {
++			test.Parallel()
++			moved := wholeKeyMovedBy(test, row.policy, wholeKeyShared(), row.change)
++			readsExpectList(test, "the packages whose key moved", moved, row.want)
++		})
++	}
++}
++
++func TestAUnitKeyHoldsAFileByContentOnceWhenItsCompilerNamesItAndItReadsItsOwn(test *testing.T) {
++	test.Parallel()
++	repository := wholeKeyRepository(test)
++	unit := Unit{Package: wholeKeyModule + "/solo"}
++	keyOf := func(executors string) string {
++		keyer := wholeKeyOpen(test, repository, Policy{
++			BaseCompilerMap: []byte(midIsSolosCompiler),
++			BaseExecutors:   []byte(executors),
++		})
++		result, keyError := keyer.Key(wholeKeyShared(), unit)
++		if keyError != nil {
++			test.Fatal(keyError)
++		}
++		return result.Key
++	}
++	const solosRead = "reads solo shared/data.txt\n"
++	alone := keyOf(solosRead)
++	named := keyOf(solosRead + "reads mid shared/*.txt paths\n")
++	if named != alone {
++		test.Errorf("solo keys as %s when its compiler names a file it reads by content, want %s", named, alone)
++	}
++}
++
++func TestAUnitKeyRefusesAPackageWhoseCompilersReadsLineTheGrammarRefuses(test *testing.T) {
++	test.Parallel()
++	keyer := wholeKeyOpen(
++		test,
++		wholeKeyRepository(test),
++		Policy{
++			BaseCompilerMap: []byte(midIsSolosCompiler),
++			BaseExecutors:   []byte("reads mid shared/data.txt bogus\n"),
++		},
++	)
++	if _, keyError := keyer.Key(wholeKeyShared(), Unit{Package: wholeKeyModule + "/solo"}); keyError == nil {
++		test.Error("Key of solo keyed it with a compiler whose reads line the grammar refuses, want the line's error")
++	}
++	if _, keyError := keyer.Key(wholeKeyShared(), Unit{Package: wholeKeyModule + "/lib"}); keyError != nil {
++		test.Errorf("Key of lib failed for a line of mid's, a package that isn't lib's compiler: %v", keyError)
++	}
++}
++
++func TestAUnitKeyMovesForAPackageWhoseCompilerHoldsAFileBesideAPackageItLinksWhenItsModulesAreKeyedWhole(
++	test *testing.T,
++) {
++	test.Parallel()
++	repository := gate_fixture.NewRepository(test)
++	files := wholeKeyFiles()
++	files["vendor/modules.txt"] = "\n"
++	repository.Commit(files)
++	policy := Policy{BaseCompilerMap: []byte(midIsSolosCompiler)}
++	before := wholeKeyResults(test, wholeKeyOpen(test, repository, policy), wholeKeyShared())
++	if before["solo"].ModulesWhole == "" {
++		test.Fatal("solo's modules are keyed by entries beside a tracked vendor/modules.txt, want the files whole")
++	}
++	repository.Commit(map[string]string{"lib/testdata/data.txt": "lib's data, edited\n"})
++	after := wholeKeyResults(test, wholeKeyOpen(test, repository, policy), wholeKeyShared())
++	readsExpectList(
++		test,
++		"the packages whose key moved",
++		wholeKeyMoved(before, after),
++		[]string{"lib", "mid", "solo", "top"},
++	)
++}
+diff --git a/go/command/steward/unit_key/keyer_reads.go b/go/command/steward/unit_key/keyer_reads.go
+index 7b09d99bc0..56a4f9016b 100644
+--- a/go/command/steward/unit_key/keyer_reads.go
++++ b/go/command/steward/unit_key/keyer_reads.go
+@@ -453,6 +453,59 @@ func (keyer *Keyer) readSet(
+ 	return slices.Sorted(maps.Keys(read)), names, nil
+ }
+ 
++// readSetWithCompilers is readSet with what each declared compiler adds to a unit's reads beyond the source files of
++// its closure: the compiler's own declared reads, a package's reads lines being what its code reads at run time, and
++// the files beside each package of its closure (closureDirectoryFiles). A unit that builds or runs a compiler reads
++// what the compiler reads, so a change to a compiler's reads line, its testdata or a fixture beside a package it links
++// moves the units that declare it. withoutModuleFiles is closureDirectoryFiles', said once for the unit's closure and
++// each compiler's. A name a compiler holds by name alone that the unit reads by content stays content.
++func (keyer *Keyer) readSetWithCompilers(
++	directory string,
++	compilerFiles []string,
++	closureFiles []string,
++	compilerClosures map[string]*packageClosure,
++	withoutModuleFiles bool,
++) ([]string, []string, error) {
++	reads := slices.Clone(compilerFiles)
++	var compilerNames []string
++	for _, compiler := range slices.Sorted(maps.Keys(compilerClosures)) {
++		compilerDirectory, directoryError := keyer.directoryOf(compiler)
++		if directoryError != nil {
++			return nil, nil, fmt.Errorf("its compiler %s: %w", compiler, directoryError)
++		}
++		declared, names, declaredError := keyer.declaredReads(compilerDirectory)
++		if declaredError != nil {
++			return nil, nil, fmt.Errorf("its compiler %s: %w", compiler, declaredError)
++		}
++		beside, besideError := keyer.closureDirectoryFiles(compilerClosures[compiler], withoutModuleFiles)
++		if besideError != nil {
++			return nil, nil, fmt.Errorf("its compiler %s: %w", compiler, besideError)
++		}
++		reads = append(reads, declared...)
++		reads = append(reads, beside...)
++		compilerNames = append(compilerNames, names...)
++	}
++	files, names, readSetError := keyer.readSet(directory, reads, closureFiles)
++	if readSetError != nil {
++		return nil, nil, readSetError
++	}
++	held := map[string]bool{}
++	for _, file := range files {
++		held[file] = true
++	}
++	for _, name := range names {
++		held[name] = true
++	}
++	for _, name := range compilerNames {
++		if !held[name] {
++			held[name] = true
++			names = append(names, name)
++		}
++	}
++	slices.Sort(names)
++	return files, names, nil
++}
++
+ // readsOf is the hash of a package directory's reads (readSet), as readsHash makes it.
+ func (keyer *Keyer) readsOf(directory string, compilerFiles []string, closureFiles []string) (string, error) {
+ 	files, names, readSetError := keyer.readSet(directory, compilerFiles, closureFiles)

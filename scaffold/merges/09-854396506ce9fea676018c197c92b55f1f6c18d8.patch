@@ -1,0 +1,82 @@
+diff --git a/go/command/steward/unit_key/build_floor/baseline.json b/go/command/steward/unit_key/build_floor/baseline.json
+index 69f3173963..4b40d66d9b 100644
+--- a/go/command/steward/unit_key/build_floor/baseline.json
++++ b/go/command/steward/unit_key/build_floor/baseline.json
+@@ -5695,6 +5695,13 @@
+             "callHash": "ffbf5ac18fc2ee9ea8e146eb8a12539f3af94ef4a8f80799b5be3473cb0d040b",
+             "why": "closure.RunCommand in goInImage.run runs git alone: it is the branch for every name but go, which goes on to the image's go through bash, and git is the one other program unit_key asks its Runner for; that git is OpenTree's three literal read-only commands in unit_key's tree.go, status --porcelain=v1 -z --untracked-files=no, ls-files -s -z and rev-parse --verify HEAD^{tree}, run in the tree it keys, so it reads that tree's index and HEAD, which the key already holds, and no argument names a tree path; go/command/steward's tests never reach it, since they only list the Tests step and hand verify steps of their own, and whole_suite's reach it only on a fixture tree in a temporary directory. closure.RunCommand runs whatever name it is given, so this holds only while unit_key's names other than go stay git: if unit_key ever asks its Runner for another program, this call's text does not move and the row would shadow a program nobody read. TestAUnitKeyAsksItsRunnerForGoAndGitAlone, in unit_key's runner_names_test.go, holds it: it fails when a full Open and Key of its fixture asks the Runner for any name but go and git.",
+             "listedPackages": []
++        },
++        {
++            "package": "github.com/system-inc/adamic/go/command/steward/whole_suite",
++            "function": "TestReusingSuiteScriptTakesTheReusedPackagesOutOfTheRun",
++            "callHash": "1d313d95e79b3eeba94b2317bf1ae7b210fdebe765233b7d191034eadf8afbad",
++            "why": "toolchain.Command(\"bash\", \"-c\", script, \"stage\", row.reused) in TestReusingSuiteScriptTakesTheReusedPackagesOutOfTheRun runs the box's bash, by the absolute path toolchain.Command resolves outside the tree, over a script made of this package's own constants: the reuse stage cut from reusingSuiteScript and suiteScript, both in whole_suite.go in the unit's closure, between a literal set of the arguments, go shadowed by a shell function that echoes, a literal packages list and an echo; row.reused is one of the test's literal package lists. The test runs it with a PATH naming an empty test.TempDir() and fails on anything said on standard error, so it can run only bash's builtins and the script's own functions: any external program, a real go among them, fails to start and fails the test, so nothing outside the shell runs. Its directory is unset, so bash runs in the package directory and reads no file there. The script's text holds go build, so the floor's script reader would key the site as running go; that is why a ruling clears it and reading it would not.",
++            "listedPackages": []
+         }
+     ]
+ }
+diff --git a/go/command/steward/unit_key/build_floor/baseline_count_test.go b/go/command/steward/unit_key/build_floor/baseline_count_test.go
+index 6b64184c0b..aca7fe6a7c 100644
+--- a/go/command/steward/unit_key/build_floor/baseline_count_test.go
++++ b/go/command/steward/unit_key/build_floor/baseline_count_test.go
+@@ -12,7 +12,7 @@ import (
+ // reading the number move: a new site is wide at once, and adding it to the baseline is the choice this pins.
+ const (
+ 	baselineSiteCount  = 1113
+-	baselineRuledCount = 17
++	baselineRuledCount = 18
+ )
+ 
+ func TestTheBaselineCountIsPinned(test *testing.T) {
+diff --git a/go/command/steward/whole_suite/verdicts_test.go b/go/command/steward/whole_suite/verdicts_test.go
+index a5018b50a4..8a0c331be8 100644
+--- a/go/command/steward/whole_suite/verdicts_test.go
++++ b/go/command/steward/whole_suite/verdicts_test.go
+@@ -701,9 +701,12 @@ func TestVerdictsFillPassesThePackagesThatPassedWhole(test *testing.T) {
+ 
+ // The reuse stage takes the packages handed it out of the suite's list, each by its whole `./<path>`, so a package
+ // inside a reused one, or holding one, stays; and with every package taken out it builds and vets and ends, running no
+-// test. The test runs bash over the stage, go a function that says what it was asked. Mutants: a package matched as
+-// a prefix of a reused one's path (./library leaves with ./library/inner); the stage that ends with every package
+-// gone left out (go test runs with no package).
++// test. The test runs bash over the stage, go a function that says what it was asked, with a `PATH` naming an empty
++// directory: bash itself runs by the absolute path toolchain.Command resolved, builtins and the script's functions need
++// no `PATH`, and any other program, a real go among them, fails to start and says so on standard error, which fails the
++// test. Mutants: a package matched as a prefix of a reused one's path (./library leaves with ./library/inner); the
++// stage that ends with every package gone left out (go test runs with no package); the stage running a program
++// (`mkdir x` after it); the go function dropped.
+ func TestReusingSuiteScriptTakesTheReusedPackagesOutOfTheRun(test *testing.T) {
+ 	test.Parallel()
+ 	stage := strings.TrimPrefix(reusingSuiteScript, suiteScript[:strings.Index(suiteScript, "sandboxed_products")])
+@@ -713,6 +716,7 @@ func TestReusingSuiteScriptTakesTheReusedPackagesOutOfTheRun(test *testing.T) {
+ 	stage, _, _ = strings.Cut(stage, "sandboxed_products")
+ 	script := "set -- 1 2 3 4 5 6 \"$1\"\ngo() { echo \"go $*\"; }\npackages=\" ./library ./library/inner ./other\"\n" +
+ 		stage + "echo \"packages:$packages\"\n"
++	emptyDirectory := test.TempDir()
+ 	for _, row := range []struct {
+ 		name   string
+ 		reused string
+@@ -727,10 +731,19 @@ func TestReusingSuiteScriptTakesTheReusedPackagesOutOfTheRun(test *testing.T) {
+ 		if command.Err != nil {
+ 			test.Fatal(command.Err)
+ 		}
+-		command.Env = []string{"PATH=" + os.Getenv("PATH")}
++		command.Env = []string{"PATH=" + emptyDirectory}
++		var standardError strings.Builder
++		command.Stderr = &standardError
+ 		said, runError := command.Output()
+-		if runError != nil || string(said) != row.want {
+-			test.Errorf("%s: the stage said %q (%v), want %q", row.name, said, runError, row.want)
++		if runError != nil || string(said) != row.want || standardError.Len() != 0 {
++			test.Errorf(
++				"%s: the stage said %q and %q on standard error (%v), want %q and nothing on standard error",
++				row.name,
++				said,
++				standardError.String(),
++				runError,
++				row.want,
++			)
+ 		}
+ 	}
+ }

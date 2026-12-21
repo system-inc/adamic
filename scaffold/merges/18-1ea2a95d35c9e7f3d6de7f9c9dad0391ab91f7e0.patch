@@ -1,0 +1,529 @@
+diff --git a/go/command/steward/policy/compiler-dependencies.json b/go/command/steward/policy/compiler-dependencies.json
+index b21712c043..e17748bc58 100644
+--- a/go/command/steward/policy/compiler-dependencies.json
++++ b/go/command/steward/policy/compiler-dependencies.json
+@@ -119,7 +119,8 @@
+             "go/compiler/javascript",
+             "go/compiler/ir",
+             "go/internal/flow",
+-            "go/command/adamic"
++            "go/command/adamic",
++            "go/tests/oracle"
+         ],
+         "go/command/steward": [
+             "go/compiler/load",
+@@ -249,7 +250,9 @@
+             "go/compiler/javascript",
+             "go/compiler/ir",
+             "go/internal/flow",
+-            "go/command/adamic"
++            "go/command/adamic",
++            "go/compiler/bridge/typescript_go/archive",
++            "go/compiler/bridge/typescript_go/oracle"
+         ],
+         "go/compiler/build_cache": [
+             "go/compiler/load",
+@@ -359,7 +362,8 @@
+             "go/compiler/javascript",
+             "go/compiler/ir",
+             "go/internal/flow",
+-            "go/command/adamic"
++            "go/command/adamic",
++            "go/tests/oracle"
+         ],
+         "go/compiler/lower/cycle_ledger": [
+             "go/compiler/load",
+@@ -862,7 +866,8 @@
+             "go/compiler/javascript",
+             "go/compiler/ir",
+             "go/internal/flow",
+-            "go/command/adamic"
++            "go/command/adamic",
++            "go/tests/oracle"
+         ]
+     },
+     "launchers": {
+diff --git a/go/command/steward/unit_key/build_floor/baseline.go b/go/command/steward/unit_key/build_floor/baseline.go
+index 1503287f56..35070b27f2 100644
+--- a/go/command/steward/unit_key/build_floor/baseline.go
++++ b/go/command/steward/unit_key/build_floor/baseline.go
+@@ -20,10 +20,16 @@ type siteName struct {
+ }
+ 
+ // A ruledSite is a site read by hand and ruled: it shadows even a site the walker reads whole, and only with its why,
+-// the reading that shows the build it names isn't one the unit's run makes or reads.
++// the reading that shows the build it names isn't one the unit's run makes or reads. ListedPackages are the import
++// paths of the packages the site's listing reads, which a why that says the key holds them can't check by itself: the
++// floor checks them against each unit it judges (unitJudge.refusedRuling), and a row that names one the unit's key
++// doesn't hold, or names none at all, stops shadowing its site. A site whose listing no test of the unit runs names an
++// empty list, its why saying so. Naming a package names its imports too, since a closure that holds a package holds
++// what it imports.
+ type ruledSite struct {
+ 	siteName
+-	Why string `json:"why"`
++	Why            string    `json:"why"`
++	ListedPackages *[]string `json:"listedPackages,omitempty"`
+ }
+ 
+ // A Baseline is the sites the floor can't read and keys nothing for, by package, function and call hash, and the sites
+@@ -31,7 +37,7 @@ type ruledSite struct {
+ // holds none, so every site it would have shadowed keys wide, never one shadowed by a file no one can read.
+ type Baseline struct {
+ 	shadowed map[siteName]bool
+-	ruled    map[siteName]string
++	ruled    map[siteName]ruledSite
+ }
+ 
+ // ParseBaseline is the baseline a baseline file holds, and the error that says why a file holds none.
+@@ -40,19 +46,20 @@ func ParseBaseline(content []byte) (Baseline, error) {
+ 		Sites []siteName  `json:"sites"`
+ 		Ruled []ruledSite `json:"ruled"`
+ 	}
+-	held := Baseline{shadowed: map[siteName]bool{}, ruled: map[siteName]string{}}
++	held := Baseline{shadowed: map[siteName]bool{}, ruled: map[siteName]ruledSite{}}
+ 	if decodeError := json.Unmarshal(content, &file); decodeError != nil {
+ 		return held, decodeError
+ 	}
+ 	for _, site := range file.Sites {
+ 		held.shadowed[site] = true
+ 	}
+-	// A row short a field or its why rules nothing, so its site keys wide.
++	// A row short a field or its why rules nothing, so its site keys wide. A row short its listed packages is held,
++	// and the floor refuses it by name when it judges the site.
+ 	for _, site := range file.Ruled {
+ 		if site.Package == "" || site.Function == "" || len(site.CallHash) != 64 || strings.TrimSpace(site.Why) == "" {
+ 			continue
+ 		}
+-		held.ruled[site.siteName] = site.Why
++		held.ruled[site.siteName] = site
+ 	}
+ 	return held, nil
+ }
+@@ -68,9 +75,10 @@ func (baseline Baseline) Shadows(importPath string, site build_sites.Site) bool
+ 	return baseline.shadowed[siteName{Package: importPath, Function: site.Function, CallHash: site.CallHash}]
+ }
+ 
+-// Ruling is the why of a site's ruling, or "" when no ruling holds it.
+-func (baseline Baseline) Ruling(importPath string, site build_sites.Site) string {
+-	return baseline.ruled[siteName{Package: importPath, Function: site.Function, CallHash: site.CallHash}]
++// ruling is the row that rules a site, and whether one does.
++func (baseline Baseline) ruling(importPath string, site build_sites.Site) (ruledSite, bool) {
++	row, found := baseline.ruled[siteName{Package: importPath, Function: site.Function, CallHash: site.CallHash}]
++	return row, found
+ }
+ 
+ // Count is the number of sites the baseline shadows.
+diff --git a/go/command/steward/unit_key/build_floor/baseline.json b/go/command/steward/unit_key/build_floor/baseline.json
+index 36e000a694..08e2bd9c34 100644
+--- a/go/command/steward/unit_key/build_floor/baseline.json
++++ b/go/command/steward/unit_key/build_floor/baseline.json
+@@ -1,5 +1,5 @@
+ {
+-    "_comment": "The sites the build floor can't read, by package, function and call hash, found by the walker over every unit of adamic main c34bd30b. A site not named here keys its unit on the whole tree at once, so a new one is wide from the day it lands, and the baseline only shrinks as walker work reads a class whole. A change that adds a site raises the count TestTheBaselineCountIsPinned pins and says why in its commit. ruled holds sites read by hand, each with the reading that shows its build isn't the unit's run's: they shadow even a site the walker reads whole.",
++    "_comment": "The sites the build floor can't read, by package, function and call hash, found by the walker over every unit of adamic main c34bd30b. A site not named here keys its unit on the whole tree at once, so a new one is wide from the day it lands, and the baseline only shrinks as walker work reads a class whole. A change that adds a site raises the count TestTheBaselineCountIsPinned pins and says why in its commit. ruled holds sites read by hand, each with the reading that shows its build isn't the unit's run's and the packages its listing reads (listedPackages, empty for a listing no test runs), which the floor checks are in the unit's closure or a declared compiler's: they shadow even a site the walker reads whole, and a row naming a package neither holds keys its unit wide.",
+     "sites": [
+         {
+             "package": "github.com/system-inc/adamic/go/command/adamic",
+@@ -5572,13 +5572,38 @@
+             "package": "github.com/system-inc/adamic/go/command/adamic_gate",
+             "function": "makePlan",
+             "callHash": "c5570f87b94d0a3e9a78f6d614a9a52af0db38831c552b8f9167d11096729e01",
+-            "why": "go list ./... at main.go:417 is the gate's plan command, run in the checkout a person invokes it in; no test of go/command/adamic_gate calls makePlan, run, shard or merge (read again at main c34bd30b), so the unit's run never makes this build"
++            "why": "go list ./... at main.go:417 is the gate's plan command, run in the checkout a person invokes it in; no test of go/command/adamic_gate calls makePlan, run, shard or merge (read again at main c34bd30b), so the unit's run never makes this build",
++            "listedPackages": []
+         },
+         {
+             "package": "github.com/system-inc/adamic/go/command/adamic_gate",
+             "function": "makePlan",
+             "callHash": "0b090e69a7f82ec14cef4ccb02326cb68132899891167a915e0d3f92e5565017",
+-            "why": "go test -json -list . ./... at main.go:421, the same plan command as the go list beside it, which no test calls"
++            "why": "go test -json -list . ./... at main.go:421, the same plan command as the go list beside it, which no test calls",
++            "listedPackages": []
++        },
++        {
++            "package": "github.com/system-inc/adamic/go/internal/lowered",
++            "function": "loweringClosure",
++            "callHash": "a16fa6a8cc6a22e6e701f6d9e82621b94b906d6b1a029954ae872fab4a9d416f",
++            "why": "the call to closureOf at closure.go:91 is a module listing the lowering's product key makes of its own closure (go env, then go list -m, in build_cache.ListedModules); it builds nothing, reads only the module graph's files and go's settings, and runs in the tree's root; the key holds everything it reads, because wave 4 keys lowered's modules by their files whole for any go its tests run (RunsGo, #364), and every tracked file beside each closure package is in the key (closureDirectoryFiles)",
++            "listedPackages": [
++                "github.com/system-inc/adamic/go/compiler/load",
++                "github.com/system-inc/adamic/go/compiler/lower",
++                "github.com/system-inc/adamic/go/internal/lowered"
++            ]
++        },
++        {
++            "package": "github.com/system-inc/adamic/go/compiler/bridge/typescript_go",
++            "function": "bridgeDependencies",
++            "callHash": "200fdf6301eda8850f3faa7c24cf5d8d7745baf13f0d90ea42e93e21f210fdb7",
++            "why": "build_cache.ListedModules at products_test.go:199 is a module listing of the packages the bridge's product test builds (go env, then go list -m, over the modules of the go list -deps -test above it); it builds nothing and reads only the module graph's files and go's settings, in the tree's root; every package the listing names is in the key, typescript_go's closure and archive, oracle and go/command/adamic as declared compilers; wave 4 keys typescript_go's modules whole under RunsGo (#364); and closureDirectoryFiles holds the files beside each closure package",
++            "listedPackages": [
++                "github.com/system-inc/adamic/go/compiler/bridge/typescript_go",
++                "github.com/system-inc/adamic/go/compiler/bridge/typescript_go/archive",
++                "github.com/system-inc/adamic/go/compiler/bridge/typescript_go/oracle",
++                "github.com/system-inc/adamic/go/command/adamic"
++            ]
+         }
+     ]
+ }
+diff --git a/go/command/steward/unit_key/build_floor/baseline_count_test.go b/go/command/steward/unit_key/build_floor/baseline_count_test.go
+index 6a1012c694..084c0de103 100644
+--- a/go/command/steward/unit_key/build_floor/baseline_count_test.go
++++ b/go/command/steward/unit_key/build_floor/baseline_count_test.go
+@@ -12,7 +12,7 @@ import (
+ // reading the number move: a new site is wide at once, and adding it to the baseline is the choice this pins.
+ const (
+ 	baselineSiteCount  = 1113
+-	baselineRuledCount = 2
++	baselineRuledCount = 4
+ )
+ 
+ func TestTheBaselineCountIsPinned(test *testing.T) {
+diff --git a/go/command/steward/unit_key/build_floor/baseline_test.go b/go/command/steward/unit_key/build_floor/baseline_test.go
+index 77f0f814a5..8bd0c116fb 100644
+--- a/go/command/steward/unit_key/build_floor/baseline_test.go
++++ b/go/command/steward/unit_key/build_floor/baseline_test.go
+@@ -27,9 +27,9 @@ func TestABaselineFileThatDoesntParseHoldsNothing(test *testing.T) {
+ 		if parseError == nil {
+ 			test.Errorf("%q parsed, want an error", content)
+ 		}
+-		if baseline.Count() != 0 || baseline.Shadows("p", site) || baseline.Ruling("p", site) != "" {
+-			test.Errorf("%q: the baseline holds %d sites, shadows %v, rules %q, want none", content, baseline.Count(),
+-				baseline.Shadows("p", site), baseline.Ruling("p", site))
++		if _, ruled := baseline.ruling("p", site); baseline.Count() != 0 || baseline.Shadows("p", site) || ruled {
++			test.Errorf("%q: the baseline holds %d sites, shadows %v, rules %v, want none", content, baseline.Count(),
++				baseline.Shadows("p", site), ruled)
+ 		}
+ 	}
+ }
+@@ -46,15 +46,15 @@ func TestABaselinesCountIsTheSitesItShadows(test *testing.T) {
+ 		test.Errorf("the baseline's count is %d, want 2", baseline.Count())
+ 	}
+ 	site := build_sites.Site{Function: ruled.Function, CallHash: ruled.CallHash}
+-	if baseline.Shadows("p", site) || baseline.Ruling("p", site) != "x" {
++	if row, _ := baseline.ruling("p", site); baseline.Shadows("p", site) || row.Why != "x" {
+ 		test.Errorf("the ruled site is shadowed %v and ruled %q, want not shadowed and ruled \"x\"",
+-			baseline.Shadows("p", site), baseline.Ruling("p", site))
++			baseline.Shadows("p", site), row.Why)
+ 	}
+ }
+ 
+ // The baseline in the tree parses, its count is the number of site rows its file holds (a site named twice is counted
+ // once, so the count falls short of the rows), and every site and ruled row it holds names a package and a whole call
+-// hash, a ruled row also its why.
++// hash, a ruled row also its why and the packages its listing reads, each by a whole import path.
+ func TestTheDefaultBaselineHoldsEverySiteOfItsFileWhole(test *testing.T) {
+ 	test.Parallel()
+ 	var file struct {
+@@ -85,9 +85,19 @@ func TestTheDefaultBaselineHoldsEverySiteOfItsFileWhole(test *testing.T) {
+ 		test.Errorf("the baseline rules %d sites, its file holds %d rows: one is named twice, or short a field or "+
+ 			"its why", len(baseline.ruled), len(file.Ruled))
+ 	}
+-	for held, why := range baseline.ruled {
+-		if held.Package == "" || held.Function == "" || len(held.CallHash) != 64 || strings.TrimSpace(why) == "" {
+-			test.Errorf("a ruled baseline site short a field: %+v, why %q", held, why)
++	for held, row := range baseline.ruled {
++		if held.Package == "" || held.Function == "" || len(held.CallHash) != 64 || strings.TrimSpace(row.Why) == "" {
++			test.Errorf("a ruled baseline site short a field: %+v, why %q", held, row.Why)
++		}
++		if row.ListedPackages == nil {
++			test.Errorf("the ruled baseline site %+v doesn't name the packages its listing reads", held)
++			continue
++		}
++		for _, listed := range *row.ListedPackages {
++			if !strings.HasPrefix(listed, "github.com/system-inc/adamic/") || strings.ContainsAny(listed, " [") ||
++				strings.HasSuffix(listed, ".test") {
++				test.Errorf("the ruled baseline site %+v names %q, not a whole import path of the tree", held, listed)
++			}
+ 		}
+ 	}
+ }
+diff --git a/go/command/steward/unit_key/build_floor/floor.go b/go/command/steward/unit_key/build_floor/floor.go
+index f3bc96d7a7..b12e0ae472 100644
+--- a/go/command/steward/unit_key/build_floor/floor.go
++++ b/go/command/steward/unit_key/build_floor/floor.go
+@@ -32,6 +32,9 @@ import (
+ //     owner is the unit or a declared compiler: its test sits in the owner's own _test.go.
+ //  4. A script the test runs from the tree is read: one that runs go keys wide, and a path naming no tracked file is a
+ //     tool, judged as one.
++//  5. A site the baseline rules by hand is shadowed whatever the walker read, while every package its row says the
++//     site's listing reads is in the unit's closure or a declared compiler's. A row that names a package neither holds,
++//     or names none, keys the unit wide and says which.
+ //
+ // A Floor is safe for concurrent use. It keeps what it read of a package directory, by the directory and its files'
+ // values, so the units of a checkout read each directory once.
+@@ -87,6 +90,10 @@ func (floor *Floor) judge(unit Unit) (Verdict, error) {
+ 		read:                map[string]bool{},
+ 		covered:             map[string]string{},
+ 		scripts:             map[string]bool{},
++		packages:            map[string]bool{},
++	}
++	for _, importPath := range unit.Packages {
++		judgment.packages[importPath] = true
+ 	}
+ 	goFilesByDirectory := map[string][]string{}
+ 	for _, file := range unit.Closure {
+@@ -141,11 +148,18 @@ func (floor *Floor) judge(unit Unit) (Verdict, error) {
+ 				continue
+ 			}
+ 			where.Why = why
+-			ruling := floor.baseline.Ruling(reading.ImportPath, site)
++			ruling, ruled := floor.baseline.ruling(reading.ImportPath, site)
++			refused := ""
++			if ruled {
++				refused = judgment.refusedRuling(ruling)
++			}
+ 			switch {
+-			case ruling != "":
+-				where.Why += "; ruled by hand: " + ruling
++			case ruled && refused == "":
++				where.Why += "; ruled by hand: " + ruling.Why
+ 				verdict.Shadowed = append(verdict.Shadowed, where)
++			case ruled:
++				where.Why += "; ruled by hand, but the ruling is refused: " + refused
++				verdict.Wide = append(verdict.Wide, where)
+ 			case siteReadWhole(site):
+ 				verdict.Wide = append(verdict.Wide, where)
+ 			case floor.baseline.Shadows(reading.ImportPath, site):
+diff --git a/go/command/steward/unit_key/build_floor/floor_baseline_test.go b/go/command/steward/unit_key/build_floor/floor_baseline_test.go
+index f10092803c..d37f5eff3e 100644
+--- a/go/command/steward/unit_key/build_floor/floor_baseline_test.go
++++ b/go/command/steward/unit_key/build_floor/floor_baseline_test.go
+@@ -83,7 +83,8 @@ func TestARuledRowShadowsEvenASiteReadWholeAndSaysWhy(test *testing.T) {
+ 	assertFloorWide(test, unruled, source, want)
+ 	name := floorSiteName(unruled.Wide[0])
+ 
+-	ruled := floorBaseline(test, floorBaselineFile(test, nil, []ruledSite{{siteName: name, Why: "no test reaches it"}}))
++	row := ruledSite{siteName: name, Why: "no test reaches it", ListedPackages: &[]string{}}
++	ruled := floorBaseline(test, floorBaselineFile(test, nil, []ruledSite{row}))
+ 	verdict := New(checkout, ruled).Judge(unit)
+ 	assertFloorWide(test, verdict, source)
+ 	assertFloorLists(test, verdict, 1, nil, nil)
+@@ -93,7 +94,7 @@ func TestARuledRowShadowsEvenASiteReadWholeAndSaysWhy(test *testing.T) {
+ 	}
+ 
+ 	other := siteName{Package: name.Package, Function: name.Function, CallHash: strings.Repeat("0", 64)}
+-	otherRow := ruledSite{siteName: other, Why: "no test reaches it"}
++	otherRow := ruledSite{siteName: other, Why: "no test reaches it", ListedPackages: &[]string{}}
+ 	unheld := floorBaseline(test, floorBaselineFile(test, nil, []ruledSite{otherRow}))
+ 	notRuled := New(checkout, unheld).Judge(unit)
+ 	assertFloorWide(test, notRuled, source, want)
+@@ -135,7 +136,7 @@ func TestARuledRowShortItsWhyOrItsFunctionRulesNothing(test *testing.T) {
+ 			unruled := New(checkout, floorBaseline(test, `{}`)).Judge(unit)
+ 			assertFloorWide(test, unruled, row.source, row.wide)
+ 			ruled := floorBaseline(test, floorBaselineFile(test, nil, []ruledSite{
+-				{siteName: floorSiteName(unruled.Wide[0]), Why: row.why},
++				{siteName: floorSiteName(unruled.Wide[0]), Why: row.why, ListedPackages: &[]string{}},
+ 			}))
+ 			verdict := New(checkout, ruled).Judge(unit)
+ 			assertFloorWide(test, verdict, row.source, row.wide)
+@@ -143,3 +144,55 @@ func TestARuledRowShortItsWhyOrItsFunctionRulesNothing(test *testing.T) {
+ 		})
+ 	}
+ }
++
++// A ruled row shadows its site only while every package it says the site's listing reads is held: the unit's own, a
++// package of its closure, or a package of a declared compiler's closure. A row naming a package neither holds keys the
++// unit wide and names the package, and so does a row that names no list at all, since its why's claim can't be checked.
++func TestARuledRowShadowsOnlyWhileTheUnitHoldsWhatItsListingReads(test *testing.T) {
++	test.Parallel()
++	source := floorTestSource(`exec.Command("go", "test", "-c", "../b").Run() // LBuild`)
++	checkout := floorCheckout(test, floorFiles(source, map[string]string{"b/b.go": "package b\n"}))
++	unit := floorUnit(nil)
++	unit.Packages = []string{floorPackage, floorModule + "/closure", floorModule + "/compiler/reached"}
++	siteWhy := "it builds b, a package's tests its key doesn't hold (b/b.go isn't read)"
++	name := floorSiteName(New(checkout, floorBaseline(test, `{}`)).Judge(unit).Wide[0])
++	for _, row := range []struct {
++		name     string
++		listed   *[]string
++		wideWhys []string
++	}{
++		{name: "an empty list", listed: &[]string{}},
++		{name: "every package held", listed: &[]string{floorPackage, floorModule + "/compiler/reached"}},
++		{
++			name:     "a package neither holds",
++			listed:   &[]string{floorModule + "/closure", floorModule + "/archive"},
++			wideWhys: []string{"ruled by hand, but", "its listing reads " + floorModule + "/archive, which neither"},
++		},
++		{
++			name:     "no list",
++			wideWhys: []string{"ruled by hand, but", "doesn't name the packages its listing reads"},
++		},
++	} {
++		test.Run(row.name, func(test *testing.T) {
++			test.Parallel()
++			ruled := floorBaseline(test, floorBaselineFile(test, nil, []ruledSite{
++				{siteName: name, Why: "the listing reads only what the key holds", ListedPackages: row.listed},
++			}))
++			verdict := New(checkout, ruled).Judge(unit)
++			if len(row.wideWhys) == 0 {
++				assertFloorWide(test, verdict, source)
++				assertFloorLists(test, verdict, 1, nil, nil)
++				return
++			}
++			assertFloorWide(test, verdict, source, floorWideWant{
++				marker:   "LBuild",
++				call:     "exec.Command",
++				whyParts: append([]string{siteWhy}, row.wideWhys...),
++			})
++			assertFloorLists(test, verdict, 0, nil, nil)
++			if strings.Contains(verdict.Wide[0].Why, floorModule+"/closure") {
++				test.Errorf("the wide site's why %q names a package the unit holds", verdict.Wide[0].Why)
++			}
++		})
++	}
++}
+diff --git a/go/command/steward/unit_key/build_floor/unit.go b/go/command/steward/unit_key/build_floor/unit.go
+index 176f0e9a84..c08246a68d 100644
+--- a/go/command/steward/unit_key/build_floor/unit.go
++++ b/go/command/steward/unit_key/build_floor/unit.go
+@@ -26,4 +26,7 @@ type Unit struct {
+ 	Gitlinks []string
+ 	// Compilers are the import paths of the compilers its key declares.
+ 	Compilers []string
++	// Packages are the import paths of the packages its closure and its declared compilers' closures hold, a test
++	// variant by its package's own path: what a ruled site's listed packages are checked against.
++	Packages []string
+ }
+diff --git a/go/command/steward/unit_key/build_floor/unit_judge.go b/go/command/steward/unit_key/build_floor/unit_judge.go
+index ec97b74891..7b8fc0be62 100644
+--- a/go/command/steward/unit_key/build_floor/unit_judge.go
++++ b/go/command/steward/unit_key/build_floor/unit_judge.go
+@@ -29,6 +29,8 @@ type unitJudge struct {
+ 	read map[string]bool
+ 	// gitlinks are the submodules its reads hold whole, at their commits.
+ 	gitlinks []string
++	// packages are the import paths its closure and its declared compilers' closures hold.
++	packages map[string]bool
+ 	// covered memoizes coveredPackage, by directory and test.
+ 	covered map[string]string
+ 	// scripts are the checkout's files the verdict read for a run of go, each named in the verdict's Read.
+@@ -77,6 +79,29 @@ func (judgment *unitJudge) judge(site build_sites.Site) string {
+ 	return "a site of a kind the floor doesn't know: " + site.Kind
+ }
+ 
++// refusedRuling is why a ruled row can't shadow its site in this unit, or "" when it can. A row's why says the unit's
++// key holds every package its site's listing reads, and that stays true only while each is in the unit's closure or a
++// declared compiler's: a package that leaves both leaves the key, and a pass reused after its files move is stale. So
++// a row naming such a package, or naming none at all, stops shadowing, and the unit keys wide.
++func (judgment *unitJudge) refusedRuling(row ruledSite) string {
++	if row.ListedPackages == nil {
++		return "the row doesn't name the packages its listing reads (listedPackages)"
++	}
++	unheld := []string{}
++	for _, listed := range *row.ListedPackages {
++		if !judgment.packages[listed] {
++			unheld = append(unheld, listed)
++		}
++	}
++	if len(unheld) == 0 {
++		return ""
++	}
++	return fmt.Sprintf(
++		"its listing reads %s, which neither the unit's closure nor a declared compiler's holds",
++		strings.Join(unheld, ", "),
++	)
++}
++
+ // programFlags judges a build's flags that change what runs or where it builds (-toolexec, -C, -exec) like the program
+ // they name: the walker leaves an unread one Unknown already.
+ func (judgment *unitJudge) programFlags(site build_sites.Site) string {
+diff --git a/go/command/steward/unit_key/keyer.go b/go/command/steward/unit_key/keyer.go
+index 60375c1f03..fbf99ef7d3 100644
+--- a/go/command/steward/unit_key/keyer.go
++++ b/go/command/steward/unit_key/keyer.go
+@@ -243,7 +243,7 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
+ 	if readSetError != nil {
+ 		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, readSetError)
+ 	}
+-	buildSites, buildSitesError := keyer.buildSites(unit, directory, readFiles)
++	buildSites, buildSitesError := keyer.buildSites(unit, directory, readFiles, reached)
+ 	if buildSitesError != nil {
+ 		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, buildSitesError)
+ 	}
+diff --git a/go/command/steward/unit_key/keyer_build_sites.go b/go/command/steward/unit_key/keyer_build_sites.go
+index e0cd59deb4..95a2acf800 100644
+--- a/go/command/steward/unit_key/keyer_build_sites.go
++++ b/go/command/steward/unit_key/keyer_build_sites.go
+@@ -2,6 +2,8 @@ package unit_key
+ 
+ import (
+ 	"fmt"
++	"slices"
++	"strings"
+ 
+ 	"github.com/system-inc/adamic/go/command/steward/unit_key/build_floor"
+ )
+@@ -20,8 +22,14 @@ type buildSiteReading struct {
+ // buildSites reads the build and exec sites of the files a unit's test binary compiles, and judges each against what
+ // the unit's key reads (readFiles): a test that builds or runs a package its key doesn't hold passes stale after that
+ // package moves, so the unit is keyed on the whole tree for it. A site the floor can't read is wide too, unless the
+-// baseline holds it. The directory is the unit's package directory.
+-func (keyer *Keyer) buildSites(unit Unit, directory string, readFiles []string) (buildSiteReading, error) {
++// baseline holds it. The directory is the unit's package directory, and reached the packages of its closure and its
++// declared compilers' closures, which a ruled site's listed packages are checked against.
++func (keyer *Keyer) buildSites(
++	unit Unit,
++	directory string,
++	readFiles []string,
++	reached []*listedPackage,
++) (buildSiteReading, error) {
+ 	closureFiles, closureError := keyer.checkoutFiles(unit.Package)
+ 	if closureError != nil {
+ 		return buildSiteReading{}, closureError
+@@ -32,6 +40,14 @@ func (keyer *Keyer) buildSites(unit Unit, directory string, readFiles []string)
+ 			gitlinks = append(gitlinks, file)
+ 		}
+ 	}
++	// A test variant is named by its package's path and the variant it builds for ("p [p.test]"), and holds the
++	// package's files as the plain path does.
++	reachedPaths := []string{}
++	for _, listed := range reached {
++		importPath, _, _ := strings.Cut(listed.ImportPath, " ")
++		reachedPaths = append(reachedPaths, importPath)
++	}
++	slices.Sort(reachedPaths)
+ 	verdict := keyer.floor.Judge(build_floor.Unit{
+ 		Package:   unit.Package,
+ 		Directory: directory,
+@@ -40,6 +56,7 @@ func (keyer *Keyer) buildSites(unit Unit, directory string, readFiles []string)
+ 		Reads:     readFiles,
+ 		Gitlinks:  gitlinks,
+ 		Compilers: keyer.compilerPackages(directory),
++		Packages:  slices.Compact(reachedPaths),
+ 	})
+ 	reading := buildSiteReading{verdict: verdict}
+ 	for _, site := range verdict.Wide {
+diff --git a/go/internal/compiler_census/declarations.json b/go/internal/compiler_census/declarations.json
+index 4a8dcf4938..f519933f9b 100644
+--- a/go/internal/compiler_census/declarations.json
++++ b/go/internal/compiler_census/declarations.json
+@@ -1,6 +1,18 @@
+ {
+     "version": 1,
+     "edges": {
++        "go/command/adamic_test262": {
++            "dependencies": ["go/tests/oracle"],
++            "why": "regexp_products_test.go:39's TestProduct_RegExpRunnerNative finds the sanitized native runtime go/tests/oracle's TestProduct_NativeRuntimesSanitized0 builds (runtime_products.Find), and its wasi twin the one TestProduct_NativeRuntimesWasi0 builds, which no import of adamic_test262's names, so a change that moves those products must move adamic_test262's key (#ptpmraz)"
++        },
++        "go/compiler/bridge/typescript_go": {
++            "dependencies": ["go/compiler/bridge/typescript_go/archive", "go/compiler/bridge/typescript_go/oracle"],
++            "why": "products_test.go's bridgeDependencies lists the modules of go list -deps -test over typescript_go, its archive and oracle commands and go/command/adamic (build_cache.ListedModules), and the bridge's products build archive and oracle, which no import of typescript_go's names, so a change to either must move typescript_go's key (#74gr20a)"
++        },
++        "go/compiler/lower": {
++            "dependencies": ["go/tests/oracle"],
++            "why": "program_region_census_test.go:415's programRegionSource reads the pinned tsc corpus go/tests/oracle's TestProduct_ProgramTscSource builds (build_cache.BuiltElsewhere), which no import of lower's names, so a change that moves that product must move lower's key (#ptpmraz)"
++        },
+         "go/internal/split": {
+             "dependencies": ["go/tests/oracle"],
+             "why": "go/internal/split's oracle_fixtures_test.go reads the fixture registry go/tests/oracle's TestProduct_OracleCompilingFixtures writes, keyed by oracle's whole test closure (build_cache.GoTestInputs), which no import of split's names, so an oracle test edit that moves the registry must rerun split (#vah7g5n)"
+@@ -12,6 +24,10 @@
+         "go/progress/lane": {
+             "dependencies": ["go/progress/adapted_tree"],
+             "why": "lane's shard tests run against the adapted TypeScript tree, go/progress/adapted_tree's product (adapted_tree.Product), so a change that moves that product must move lane's key; lane is a declared launcher that never runs the compiler, so this is its whole entry (#qwfw9pv)"
++        },
++        "go/tests/typescript/fixtures": {
++            "dependencies": ["go/tests/oracle"],
++            "why": "products_test.go:227's TestProduct_FixtureRuntimesSanitized0 and its siblings find the native runtimes go/tests/oracle's TestProduct_NativeRuntimes tests build (runtime_products.Find), which no import of fixtures' names, so a change that moves those products must move fixtures' key (#ptpmraz)"
+         }
+     },
+     "launchers": {

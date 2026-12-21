@@ -1,0 +1,317 @@
+diff --git a/go/command/steward/unit_key/build_floor/floor.go b/go/command/steward/unit_key/build_floor/floor.go
+index b12e0ae472..4b9acf6f76 100644
+--- a/go/command/steward/unit_key/build_floor/floor.go
++++ b/go/command/steward/unit_key/build_floor/floor.go
+@@ -17,8 +17,9 @@ import (
+ // run time keys on its whole tree: a unit's key holds the files its test binary compiles, its declared reads and its
+ // declared compilers' closures, and a test that runs `go test -c` on a package none of those hold passes stale when
+ // that package's files move. The walker (build_sites) reads each package directory of the unit's closure and finds
+-// every build and exec site in it, resolved as far as the source says. The floor judges each site against the unit's
+-// key:
++// every build and exec site in the Go files it compiles, resolved as far as the source says; a Go file the closure
++// only embeds is bytes in the binary, never run there, and is read as a file of the key, not walked. The floor judges
++// each site against the unit's key:
+ //
+ //  1. A site the walker reads whole, every role it needs, whose build the key doesn't hold keys the unit wide.
+ //  2. Every other site that keys nothing it can name (a build or go run it can't read, a script that runs go, an
+@@ -99,7 +100,7 @@ func (floor *Floor) judge(unit Unit) (Verdict, error) {
+ 	for _, file := range unit.Closure {
+ 		judgment.read[file] = true
+ 		judgment.closureDirectories[path.Dir(file)] = true
+-		if strings.HasSuffix(file, ".go") {
++		if strings.HasSuffix(file, ".go") && !slices.Contains(unit.Embedded, file) {
+ 			goFilesByDirectory[path.Dir(file)] = append(goFilesByDirectory[path.Dir(file)], file)
+ 		}
+ 	}
+diff --git a/go/command/steward/unit_key/build_floor/floor_test.go b/go/command/steward/unit_key/build_floor/floor_test.go
+index 2f64a128c2..20695e8002 100644
+--- a/go/command/steward/unit_key/build_floor/floor_test.go
++++ b/go/command/steward/unit_key/build_floor/floor_test.go
+@@ -305,3 +305,27 @@ func TestAClosureFileThatIsNoGoFileIsNotWalked(test *testing.T) {
+ 	assertFloorWide(test, verdict, source)
+ 	assertFloorLists(test, verdict, 0, nil, nil)
+ }
++
++// A Go file the closure holds only because a package embeds it is bytes in the unit's binary, never run there: the
++// key reads it and the walker doesn't read its sites. The same file outside Embedded is walked, and its build of c's
++// tests, which the key doesn't hold, keys the unit wide.
++func TestAnEmbeddedGoFileIsReadAndNotWalked(test *testing.T) {
++	test.Parallel()
++	source := floorTestSource()
++	embedded := "package b\n\nimport \"os/exec\"\n\n" +
++		"func build() {\n\texec.Command(\"go\", \"test\", \"-c\", \"../c\").Run()\n}\n"
++	files := floorFiles(source, map[string]string{
++		"b/b.go":      "package b\n",
++		"b/b_test.go": embedded,
++		"c/c.go":      "package c\n",
++	})
++	unit := floorUnit([]string{"b/b.go", "b/b_test.go"})
++	walked := floorJudge(test, files, unit)
++	if len(walked.Wide) != 1 || walked.Wide[0].File != "b/b_test.go" {
++		test.Fatalf("with b/b_test.go walked the wide sites are %v, want its build of c's tests", walked.Wide)
++	}
++	unit.Embedded = []string{"b/b_test.go"}
++	verdict := floorJudge(test, files, unit)
++	assertFloorWide(test, verdict, source)
++	assertFloorLists(test, verdict, 0, nil, nil)
++}
+diff --git a/go/command/steward/unit_key/build_floor/unit.go b/go/command/steward/unit_key/build_floor/unit.go
+index c08246a68d..4a7295da85 100644
+--- a/go/command/steward/unit_key/build_floor/unit.go
++++ b/go/command/steward/unit_key/build_floor/unit.go
+@@ -17,8 +17,11 @@ type Unit struct {
+ 	Directory string
+ 	// Module is the import path of the checkout's root module.
+ 	Module string
+-	// Closure is the files its test binary compiles, the ones that sit in the checkout.
++	// Closure is the files its test binary compiles, the ones that sit in the checkout, and the files they embed.
+ 	Closure []string
++	// Embedded are the Go files of Closure no package of the closure compiles and one embeds: bytes in the binary,
++	// never run there. The key reads them, and the walker doesn't read their sites.
++	Embedded []string
+ 	// Reads is every other file its key reads by content: its declared reads, its declared compilers' closures, and the
+ 	// files beside the packages of its closure.
+ 	Reads []string
+diff --git a/go/command/steward/unit_key/keyer_build_sites.go b/go/command/steward/unit_key/keyer_build_sites.go
+index 95a2acf800..72246aa0a1 100644
+--- a/go/command/steward/unit_key/keyer_build_sites.go
++++ b/go/command/steward/unit_key/keyer_build_sites.go
+@@ -22,8 +22,10 @@ type buildSiteReading struct {
+ // buildSites reads the build and exec sites of the files a unit's test binary compiles, and judges each against what
+ // the unit's key reads (readFiles): a test that builds or runs a package its key doesn't hold passes stale after that
+ // package moves, so the unit is keyed on the whole tree for it. A site the floor can't read is wide too, unless the
+-// baseline holds it. The directory is the unit's package directory, and reached the packages of its closure and its
+-// declared compilers' closures, which a ruled site's listed packages are checked against.
++// baseline holds it. A Go file the closure holds only because a package embeds it (packageClosure's embedded) is bytes
++// in the binary, never run there, so the floor counts it among the files the key reads and doesn't walk it. The
++// directory is the unit's package directory, and reached the packages of its closure and its declared compilers'
++// closures, which a ruled site's listed packages are checked against.
+ func (keyer *Keyer) buildSites(
+ 	unit Unit,
+ 	directory string,
+@@ -34,6 +36,21 @@ func (keyer *Keyer) buildSites(
+ 	if closureError != nil {
+ 		return buildSiteReading{}, closureError
+ 	}
++	held, heldError := keyer.closureOf(unit.Package)
++	if heldError != nil {
++		return buildSiteReading{}, heldError
++	}
++	embedded := []string{}
++	for _, file := range held.embedded {
++		relative, within, relativeError := keyer.tree.Relative(file)
++		if relativeError != nil {
++			return buildSiteReading{}, relativeError
++		}
++		if within {
++			embedded = append(embedded, relative)
++		}
++	}
++	slices.Sort(embedded)
+ 	gitlinks := []string{}
+ 	for _, file := range readFiles {
+ 		if _, isGitlink := keyer.tree.Gitlinks()[file]; isGitlink {
+@@ -53,6 +70,7 @@ func (keyer *Keyer) buildSites(
+ 		Directory: directory,
+ 		Module:    keyer.listing.module,
+ 		Closure:   closureFiles,
++		Embedded:  embedded,
+ 		Reads:     readFiles,
+ 		Gitlinks:  gitlinks,
+ 		Compilers: keyer.compilerPackages(directory),
+diff --git a/go/command/steward/unit_key/keyer_build_sites_test.go b/go/command/steward/unit_key/keyer_build_sites_test.go
+index 8b21ee37fa..149e80e885 100644
+--- a/go/command/steward/unit_key/keyer_build_sites_test.go
++++ b/go/command/steward/unit_key/keyer_build_sites_test.go
+@@ -98,3 +98,92 @@ func TestAUnitWhoseKeyHoldsWhatItsTestBuildsIsNotKeyedOnTheWholeTree(test *testi
+ 		[]string{"a"},
+ 	)
+ }
++
++// embeddedSource is emb's one source file: it embeds every Go file beside it, its test file among them, as
++// go/internal/apple/generate's sdk.go embeds `*.go`, and with build it also builds other's tests.
++func embeddedSource(build bool) string {
++	source := "package emb\n\nimport (\n\t\"embed\"\n"
++	if build {
++		source += "\t\"os/exec\"\n"
++	}
++	source += ")\n\n//go:embed *.go\nvar Sources embed.FS\n"
++	if build {
++		source += "\nfunc Build() error {\n\treturn exec.Command(\"go\", \"test\", \"-c\", \"../other\").Run()\n}\n"
++	}
++	return source
++}
++
++// embeddedFiles are the files of a module where emb embeds its own Go files and its test builds other's tests, user
++// imports emb, and other has no test.
++func embeddedFiles() map[string]string {
++	return map[string]string{
++		"go.mod":            "module " + wholeKeyModule + "\n\ngo 1.21\n",
++		"emb/emb.go":        embeddedSource(false),
++		"emb/emb_test.go":   buildSitesTestSource("emb", "../other"),
++		"user/user.go":      wholeKeySource("user", "original", wholeKeyModule+"/emb"),
++		"user/user_test.go": wholeKeyTestSource("user", "original"),
++		"other/other.go":    wholeKeySource("other", "original"),
++	}
++}
++
++// A package that embeds its own Go files puts its test file in every importer's closure as bytes. The importer's key
++// holds the file, so an edit to it moves the key, and the floor doesn't walk it, since no binary but the package's own
++// compiles it; the package's own unit, whose binary does, is wide for the test's build. A Go file the package both
++// compiles and embeds is walked. Mutants: the embedded files dropped from the key, and the edit to emb_test.go leaves
++// user's key; the walk skipping every embedded file, and user misses emb.go's build; the test variants' files left
++// out of the compiled ones, and emb's own unit isn't wide.
++func TestAnEmbeddedTestFileIsKeyedAndNotWalkedAndACompiledEmbeddedFileIsWalked(test *testing.T) {
++	test.Parallel()
++	repository := gate_fixture.NewRepository(test)
++	repository.Commit(embeddedFiles())
++	before := wholeKeyResults(test, wholeKeyOpen(test, repository, Policy{}), wholeKeyShared())
++	user, own := before["user"], before["emb"]
++	if len(user.Wide) != 0 || len(user.BuildSites.Shadowed) != 0 {
++		test.Errorf(
++			"user holds emb_test.go only as bytes emb embeds, and its sites are wide %q and shadowed %v",
++			user.Wide,
++			user.BuildSites.Shadowed,
++		)
++	}
++	if len(own.Wide) != 1 || !strings.Contains(own.Wide[0], "emb/emb_test.go") {
++		test.Errorf(
++			"emb's own binary compiles emb_test.go, which builds other's tests, and emb is wide for %q",
++			own.Wide,
++		)
++	}
++	repository.Commit(map[string]string{"emb/emb_test.go": buildSitesTestSource("emb", "../other") + "\n// edited\n"})
++	edited := wholeKeyResults(test, wholeKeyOpen(test, repository, Policy{}), wholeKeyShared())
++	readsExpectList(
++		test,
++		"the packages whose key moved for an edit to emb_test.go",
++		wholeKeyMoved(before, edited),
++		[]string{"emb", "user"},
++	)
++	repository.Commit(map[string]string{"emb/emb.go": embeddedSource(true)})
++	built := wholeKeyResults(test, wholeKeyOpen(test, repository, Policy{}), wholeKeyShared())["user"]
++	if len(built.Wide) != 1 || !strings.Contains(built.Wide[0], "emb/emb.go") {
++		test.Errorf("user's binary compiles emb.go, which builds other's tests, and user is wide for %q", built.Wide)
++	}
++}
++
++// A package's external test file goes by two names: self embeds `*.go`, which holds self_test.go as a file of self,
++// and the test variant self_test [self.test] compiles it as a file of self_test. Whether a file is compiled is asked
++// by its path, so self's own unit walks self_test.go and is wide for its build of other's tests. Mutant: asked by the
++// name by package, so self_test.go is embedded under one name and compiled under another, and self isn't wide.
++func TestAnExternalTestFileItsPackageEmbedsIsWalkedInItsOwnUnit(test *testing.T) {
++	test.Parallel()
++	repository := gate_fixture.NewRepository(test)
++	repository.Commit(map[string]string{
++		"go.mod":            "module " + wholeKeyModule + "\n\ngo 1.21\n",
++		"self/self.go":      "package self\n\nimport \"embed\"\n\n//go:embed *.go\nvar Sources embed.FS\n",
++		"self/self_test.go": buildSitesTestSource("self_test", "../other"),
++		"other/other.go":    wholeKeySource("other", "original"),
++	})
++	self := wholeKeyResults(test, wholeKeyOpen(test, repository, Policy{}), wholeKeyShared())["self"]
++	if len(self.Wide) != 1 || !strings.Contains(self.Wide[0], "self/self_test.go") {
++		test.Errorf(
++			"self's binary compiles self_test.go, which builds other's tests, and self is wide for %q",
++			self.Wide,
++		)
++	}
++}
+diff --git a/go/command/steward/unit_key/keyer_closure.go b/go/command/steward/unit_key/keyer_closure.go
+index 2a22a06678..e4dbe2e07e 100644
+--- a/go/command/steward/unit_key/keyer_closure.go
++++ b/go/command/steward/unit_key/keyer_closure.go
+@@ -5,13 +5,17 @@ import (
+ 	"maps"
+ 	"path/filepath"
+ 	"slices"
++	"strings"
+ )
+ 
+ // A packageClosure is a package's closure as the key holds it: the hash over each file's name and value, and the files,
+-// each name to its absolute path.
++// each name to its absolute path. Embedded are the absolute paths of its Go files that one package of the closure
++// embeds and none compiles: the key holds them, as bytes the binary carries, and the build floor doesn't walk them,
++// since they never run there.
+ type packageClosure struct {
+ 	key      string
+ 	files    map[string]string
++	embedded []string
+ 	packages []*listedPackage
+ }
+ 
+@@ -32,6 +36,8 @@ func (keyer *Keyer) closureOf(importPath string) (*packageClosure, error) {
+ 		return nil, listError
+ 	}
+ 	files := map[string]string{}
++	compiled := map[string]bool{}
++	embeddedGo := map[string]string{}
+ 	for _, listed := range packages {
+ 		if !listed.contributes() {
+ 			continue
+@@ -39,7 +45,22 @@ func (keyer *Keyer) closureOf(importPath string) (*packageClosure, error) {
+ 		for name, file := range listed.files() {
+ 			files[name] = file
+ 		}
++		for _, file := range listed.compiledFiles() {
++			compiled[closureFile(listed, file)] = true
++		}
++		for _, file := range listed.EmbedFiles {
++			if strings.HasSuffix(file, ".go") {
++				embeddedGo[closureFile(listed, file)] = filepath.Join(listed.Directory, file)
++			}
++		}
++	}
++	embedded := []string{}
++	for file, path := range embeddedGo {
++		if !compiled[file] {
++			embedded = append(embedded, path)
++		}
+ 	}
++	slices.Sort(embedded)
+ 	if len(files) == 0 {
+ 		return nil, fmt.Errorf("go list found no files for %s", importPath)
+ 	}
+@@ -60,7 +81,7 @@ func (keyer *Keyer) closureOf(importPath string) (*packageClosure, error) {
+ 	if hashError != nil {
+ 		return nil, hashError
+ 	}
+-	made := &packageClosure{key: key, files: files, packages: packages}
++	made := &packageClosure{key: key, files: files, embedded: embedded, packages: packages}
+ 	keyer.mutex.Lock()
+ 	keyer.closures[importPath] = made
+ 	keyer.mutex.Unlock()
+diff --git a/go/command/steward/unit_key/listed_package.go b/go/command/steward/unit_key/listed_package.go
+index e7b544a471..96dac1a004 100644
+--- a/go/command/steward/unit_key/listed_package.go
++++ b/go/command/steward/unit_key/listed_package.go
+@@ -95,6 +95,30 @@ func (listed *listedPackage) files() map[string]string {
+ 	return held
+ }
+ 
++// compiledFiles are the Go files of a listed package that a build compiles, each as go lists it, from the package's
++// directory: its GoFiles and CgoFiles, where a test variant holds its package's test files, and the Go files its build
++// constraints leave out (ignoredFiles), which another build compiles. A Go file the package only embeds is none of
++// them: it is bytes in the binary, never run there.
++func (listed *listedPackage) compiledFiles() []string {
++	var compiled []string
++	for _, group := range [][]string{listed.GoFiles, listed.CgoFiles, ignoredFiles(listed)} {
++		for _, file := range group {
++			if strings.HasSuffix(file, ".go") {
++				compiled = append(compiled, file)
++			}
++		}
++	}
++	return compiled
++}
++
++// closureFile is the one name a file of a listed package goes by whichever package lists it: its absolute path, as
++// files() values it. A name by package and file can give one file two names: an external test file is p's when p
++// embeds it and p_test's when the test variant p_test [p.test] compiles it. So whether a file is compiled is asked by
++// its path.
++func closureFile(listed *listedPackage, file string) string {
++	return filepath.Join(listed.Directory, file)
++}
++
+ // contributes says a listed package adds files to a closure: a package with a directory that isn't the standard
+ // library's and isn't a test binary's generated main.
+ func (listed *listedPackage) contributes() bool {
