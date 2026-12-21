@@ -39,8 +39,8 @@ type walkScope struct {
 	inputs []walkInputs
 }
 
-// A walkInputs is a place code gives a product's build_cache.Inputs its Files: an `<inputs>.Files = ...` assignment in a
-// file that imports build_cache, or the Files of a build_cache.Inputs composite literal. field is the assignment's
+// A walkInputs is a place code gives a product's build_cache.Inputs its Files: an `<inputs>.Files = ...` assignment in
+// a file that imports build_cache, or the Files of a build_cache.Inputs composite literal. field is the assignment's
 // `<inputs>.Files`, nil for a literal, and place the innermost function literal it sits in.
 type walkInputs struct {
 	written ast.Node
@@ -193,7 +193,10 @@ func (scope *walkScope) collect(root ast.Node) {
 			for _, element := range typed.Elts {
 				if keyed, ok := element.(*ast.KeyValueExpr); ok {
 					if key, isName := keyed.Key.(*ast.Ident); inputsLiteral && isName && key.Name == "Files" {
-						scope.inputs = append(scope.inputs, walkInputs{written: typed, value: keyed.Value, place: place})
+						scope.inputs = append(
+							scope.inputs,
+							walkInputs{written: typed, value: keyed.Value, place: place},
+						)
 					}
 					element = keyed.Value
 				}
