@@ -625,6 +625,45 @@ func TestVerdictsReuseOnlyAPassUnderTheKeyFromMainsLine(test *testing.T) {
 	}
 }
 
+// A package a product input the floor can't read holds from reuse (unit_key's Result.Held) never reuses a pass, though
+// the pass is there under its key from main's line, and the step says why, naming the first such site; the same
+// package held by nothing reuses it. Mutant: the reuse refusal dropped, and the held package reuses its pass.
+func TestVerdictsReuseNoPassOfAPackageAProductInputHolds(test *testing.T) {
+	test.Parallel()
+	const key = "1111111111111111111111111111111111111111111111111111111111111111"
+	const onMain = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	const site = "a product input the floor can't read: x_test.go:3 (build_cache.Inputs.Files in TestX) unread"
+	shared := filepath.Join(test.TempDir(), "shared")
+	if makeError := os.Mkdir(shared, 0o755); makeError != nil {
+		test.Fatal(makeError)
+	}
+	encoded, encodeError := json.Marshal(verdictPass{Key: key, Package: libraryPackage,
+		PassLine: "ok  \t" + libraryPackage + "\t0.004s", Commit: onMain})
+	if encodeError != nil {
+		test.Fatal(encodeError)
+	}
+	if writeError := os.WriteFile(filepath.Join(shared, key+passSuffix), append(encoded, '\n'), 0o644); writeError !=
+		nil {
+		test.Fatal(writeError)
+	}
+	onLine := func(commit string) (bool, error) {
+		return commit == onMain, nil
+	}
+	held := map[string]keyedPackage{libraryPackage: {key: key, directory: "./library", held: []string{site}}}
+	reused, said := reusableOf(held, shared, onLine)
+	if len(reused) != 0 {
+		test.Errorf("a held package reused %+v, want it to run", reused)
+	}
+	if len(said) != 1 || !strings.Contains(said[0], "reuses no pass until a whole traced run of it reads nothing "+
+		"outside its key") || !strings.Contains(said[0], site) {
+		test.Errorf("said %q, want one line saying the package reuses no pass, naming %q", said, site)
+	}
+	free := map[string]keyedPackage{libraryPackage: {key: key, directory: "./library"}}
+	if reused, said := reusableOf(free, shared, onLine); len(reused) != 1 || len(said) != 0 {
+		test.Errorf("the package held by nothing reused %+v and said %q, want its pass reused", reused, said)
+	}
+}
+
 // main's first-parent line from a base holds the base and each first parent below it, and never a commit a merge
 // brought in as its second parent. Mutant: the line read without --first-parent (the side branch's commit is on it).
 func TestVerdictsFirstParentLineHoldsMainsCommitsAlone(test *testing.T) {

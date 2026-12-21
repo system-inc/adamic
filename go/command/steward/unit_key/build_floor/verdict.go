@@ -13,15 +13,19 @@ type FlagReading struct {
 }
 
 // A Verdict is one unit's: the sites that key it wide, none when its key holds what it builds, the sites the baseline
-// shadows, its flags, and the files the verdict read that its key doesn't (a script it runs), which a caller that
-// compares a change against its base reads, so a change to one is compared, never cleared: the verdict could turn on
-// it.
+// shadows and holds, its flags, and the files the verdict read that its key doesn't (a script it runs), which a
+// caller that compares a change against its base reads, so a change to one is compared, never cleared: the verdict
+// could turn on it.
 type Verdict struct {
 	Wide []Site `json:"wide"`
 	// Shadowed are the sites that would key the unit wide which the baseline holds: said, keying nothing.
-	Shadowed []Site        `json:"shadowed"`
-	Flags    []FlagReading `json:"flags"`
-	Read     []string      `json:"read"`
+	Shadowed []Site `json:"shadowed"`
+	// Held are the product input sites the floor can't read which the baseline holds in its productInputSites: they
+	// key nothing, and a unit with any reuses no verdict, since an input it can't read may be a read its key doesn't
+	// hold, until a whole traced run of it reads nothing outside its key.
+	Held  []Site        `json:"held"`
+	Flags []FlagReading `json:"flags"`
+	Read []string `json:"read"`
 	// RunsGo are the sites where the unit's tests build or run go at run time with modules its key's entries may not
 	// hold: a go command the floor can't place or that names no package, a build of a package the key doesn't hold, a
 	// build whose package imports a module outside the checkout that the unit's closure may not reach. Every one of
