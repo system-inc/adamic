@@ -1,7 +1,7 @@
 --- a/go/command/steward/audit_reads/held.go
 +++ b/go/command/steward/audit_reads/held.go
-@@ -73,7 +73,7 @@
- // valued, so a file added to it or taken out of it moves the key (Adamic Loom's ruling M5 on #dx89306).
+@@ -79,7 +79,7 @@
+ // files, so the listing gains an entry and the owner's key doesn't move (her delta read, seq 313872).
  func (held Held) heldListing(relative string) bool {
  	listed, _ := held.Sets.Holds(relative)
 -	return listed

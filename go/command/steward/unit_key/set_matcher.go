@@ -12,10 +12,12 @@ import (
 // A SetMatcher is what a unit's reads part holds of the tree as sets: the directories whose every entry it values, so
 // an entry added to one or taken out of it moves the key. It is made by the calls that value the reads part (readSet,
 // readSetWithCompilers), as PathMatcher is, and an audit of a test's listing of a tree directory holds the listing to
-// it (Adamic Loom's ruling on #dx89306: a listed directory is held only as a set). A directory is held as a set when
-// it is a package directory whose own files the reads part holds, or one whose nearest package is one; when a reads
-// line's glob matches every name beneath it; when a generated list holds every file under it; or when it lies in a
-// submodule the reads part holds at its commit.
+// it (Adamic Loom's ruling on #dx89306: a listed directory is held only as a set). A directory is held as a set when a
+// reads line's glob matches every name beneath it, when a generated list holds every file under it, or when it lies in
+// a submodule the reads part holds at its commit (Holds): each values whatever is beneath at keying time. A directory
+// whose nearest package is one whose own files the reads part holds is that package's own (Owns), which pins that the
+// directory is there but holds no listing of it, since a package directory added beneath it owns its own files and the
+// owner's key doesn't move (Adamic Loom's delta read on #dx89306, seq 313872).
 type SetMatcher struct {
 	// Owners are the package directories, from the tree's root, whose own files the reads part holds (ownedFiles).
 	Owners map[string]bool
@@ -75,6 +77,13 @@ func (sets SetMatcher) Holds(directory string) (bool, string) {
 			return true, "its reads part's glob " + glob + " holds every name under " + directory
 		}
 	}
+	return false, ""
+}
+
+// Owns says whether directory, a path from the tree's root, lies in a package whose own files the reads part holds,
+// its nearest package being an owner, and the rule that says so: the key holds that the directory is there, and never
+// a listing of it (Holds).
+func (sets SetMatcher) Owns(directory string) (bool, string) {
 	inSubmodule := slices.ContainsFunc(sets.Submodules, func(gitlink string) bool {
 		return directory == gitlink || strings.HasPrefix(directory, gitlink+"/")
 	})
@@ -86,7 +95,7 @@ func (sets SetMatcher) Holds(directory string) (bool, string) {
 		return sets.Packages[candidate], nil
 	})
 	if found && sets.Owners[owner] {
-		return true, "its reads part holds the package " + owner + "'s own files"
+		return true, "it lies in the package " + owner + ", whose own files its reads part holds"
 	}
 	return false, ""
 }

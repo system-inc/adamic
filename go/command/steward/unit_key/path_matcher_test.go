@@ -48,10 +48,11 @@ func TestAUnitKeysMatchersHoldWhatEachPartValuesAndNothingElse(test *testing.T) 
 }
 
 // A unit's key says which directories its reads part holds as sets, every entry valued, from the calls that value its
-// reads: its own package's directory and the directories beneath it no nearer package owns, each closure package's
-// directory, and every directory a reads line's glob matches every name under. Mutants: the closure's package
-// directories left out of the sets (lib/testdata goes unheld), and a glob held whatever follows its stars (shared/x*
-// would hold shared).
+// reads: every directory a reads line's glob matches every name under. It says apart which directories are its own,
+// lying in its package or a closure package whose own files its reads hold, which holds that they are there but no
+// listing of them, since a package added beneath one owns its own files. Mutants: the closure's package directories
+// left out of what it owns (lib/testdata goes unowned), an owned directory held as a set (mid reads held), and a glob
+// held whatever follows its stars (shared/x* would hold shared).
 func TestAUnitKeysSetsHoldTheDirectoriesItsReadsPartValuesWhole(test *testing.T) {
 	test.Parallel()
 	keyer := wholeKeyOpen(test, wholeKeyRepository(test), Policy{
@@ -64,18 +65,22 @@ func TestAUnitKeysSetsHoldTheDirectoriesItsReadsPartValuesWhole(test *testing.T)
 	for _, row := range []struct {
 		directory string
 		held      bool
+		owned     bool
 	}{
-		{"mid", true},
-		{"mid/testdata", true},
-		{"lib", true},
-		{"lib/testdata/deep", true},
-		{"shared", true},
-		{".", false},
-		{"solo", false},
-		{"top", false},
+		{"mid", false, true},
+		{"mid/testdata", false, true},
+		{"lib", false, true},
+		{"lib/testdata/deep", false, true},
+		{"shared", true, false},
+		{".", false, false},
+		{"solo", false, false},
+		{"top", false, false},
 	} {
 		if held, rule := result.Sets.Holds(row.directory); held != row.held {
 			test.Errorf("Sets.Holds(%q) is %t (%s), want %t", row.directory, held, rule, row.held)
+		}
+		if owned, rule := result.Sets.Owns(row.directory); owned != row.owned {
+			test.Errorf("Sets.Owns(%q) is %t (%s), want %t", row.directory, owned, rule, row.owned)
 		}
 	}
 	for _, row := range []struct {

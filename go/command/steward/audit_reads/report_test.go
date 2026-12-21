@@ -13,7 +13,7 @@ import (
 
 // fillTrace is the recorded fill this file audits, written by hand in the form Loom's BPF tracer writes: go, pid 100,
 // runs lib's test binary (201, with a thread 202 and a child 203 that runs a shell) and tool's (301), and ends. Besides
-// go's own reads of the tree, which are no test's, lib's run reads its testdata and lists its directory, held; looks up
+// go's own reads of the tree, which are no test's, lib's run reads its testdata and lists it, held; looks up
 // a file its key holds by name, held; reads shared/gap.txt, which no part of its key holds, a file its key holds by
 // name alone, go.mod, which only its modules part holds, and a file the submodule libraries/sub tracks, which it
 // doesn't declare; looks up shared/looked.txt, which its key doesn't hold; reads shared/link.txt, which its key holds,
@@ -40,8 +40,9 @@ func matched(part string, files ...string) unit_key.PathMatcher {
 }
 
 // fillKeys are the tree the fill ran and its units' keys, given by hand: lib's closure holds its own Go files, its
-// reads its testdata file and shared/link.txt, its modules go.mod, its sets its own directory, and it holds two files
-// of shared by name; tool's holds its own files and, by a reads line, the submodule libraries/sub.
+// reads its testdata file and shared/link.txt, its modules go.mod, a reads glob its testdata whole, and it holds two
+// files of shared by name and owns its own directory; tool's holds its own files and, by a reads line, the submodule
+// libraries/sub.
 func fillKeys() GivenKeys {
 	tracked := map[string]bool{}
 	for _, file := range []string{
@@ -71,6 +72,7 @@ func fillKeys() GivenKeys {
 		Names:    map[string]bool{"shared/declared.txt": true, "shared/named.txt": true},
 		Sets: unit_key.SetMatcher{
 			Owners:     map[string]bool{"lib": true},
+			Globs:      []string{"lib/testdata/*"},
 			Packages:   fillPackages,
 			Submodules: []string{"libraries/sub"},
 		},
@@ -144,14 +146,14 @@ func findingLines(findings []Finding) []string {
 // reached that the key doesn't hold so: a file no part holds, one its child read after a chdir, one held by name alone,
 // one held only by the modules part, a file a submodule tracks, a link's target read through a link the key holds, a
 // link it readlinks, a lookup of a file the key holds neither by content nor by name, and a listing of a directory its
-// reads part holds as no set; each with the process that reached it and why. A listing of its own testdata and a
-// lookup of a name it holds are held; go's own reads of the tree are no test's; and every read of anything else is
-// counted apart, by place, a path the submodule doesn't track among them. Mutants: the key comparison dropped (the gap
-// goes unnamed), children not followed (the child's read is lost), the module cache classed as a tree file (it is
-// named), a read held beyond the declared parts counted held (go.mod goes unnamed), a content read of a name counted
-// held (shared/named.txt goes unnamed), a file a submodule tracks classed apart, the resolved path left unread (the
-// link's target goes unnamed), any lookup held (shared/looked.txt goes unnamed), and any listing held (shared goes
-// unnamed).
+// reads part holds as no set; each with the process that reached it and why. A listing of its testdata, which a reads
+// glob holds, and a lookup of a name it holds are held; go's own reads of the tree are no test's; and every read of
+// anything else is counted apart, by place, a path the submodule doesn't track among them. Mutants: the key comparison
+// dropped (the gap goes unnamed), children not followed (the child's read is lost), the module cache classed as a tree
+// file (it is named), a read held beyond the declared parts counted held (go.mod goes unnamed), a content read of a
+// name counted held (shared/named.txt goes unnamed), a file a submodule tracks classed apart, the resolved path left
+// unread (the link's target goes unnamed), any lookup held (shared/looked.txt goes unnamed), and any listing held
+// (shared goes unnamed).
 func TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut(test *testing.T) {
 	test.Parallel()
 	report := audited(test, readLines(test, fillLines(test)), fillKeys())
@@ -200,7 +202,7 @@ func TestAnAuditOfKeysThatHoldEveryReadNamesNothing(test *testing.T) {
 	lib := keys.Holdings[fillModule+"/lib"]
 	lib.Declared.Add(matched("reads", "go.mod", "libraries/sub", "shared/child.txt", "shared/gap.txt",
 		"shared/named.txt", "shared/looked.txt", "shared/target.txt", "shared/other-link.txt"))
-	lib.Sets.Globs = []string{"shared/*"}
+	lib.Sets.Globs = append(lib.Sets.Globs, "shared/*")
 	keys.Holdings[fillModule+"/lib"] = lib
 	report := audited(test, readLines(test, fillLines(test)), keys)
 	if len(report.Findings)+len(report.Doubts) != 0 {
@@ -431,3 +433,25 @@ func TestAnAuditReadsAPathAsTheTracerSpellsIt(test *testing.T) {
 		test.Errorf("the doubts are %q, want line 9's path that doesn't read", report.Doubts)
 	}
 }
+
+// A listing of a directory the key owns, its own package's directory, is held by no set (Adamic Loom's delta read on
+// #dx89306, seq 313872): a package directory beneath it owns its own files, so a package added there gives the listing
+// an entry and the owner's key doesn't move. lib lists its directory, which holds the package lib/inner, and it's a
+// finding. Mutant: an owned directory's listing held, so lib's goes unnamed.
+func TestAnAuditHoldsNoListingOfADirectoryTheKeyOwns(test *testing.T) {
+	test.Parallel()
+	keys := fillKeys()
+	keys.TrackedFiles["lib/inner/inner.go"] = true
+	lib := keys.Holdings[fillModule+"/lib"]
+	lib.Sets.Packages = map[string]bool{"lib": true, "lib/inner": true, "tool": true}
+	keys.Holdings[fillModule+"/lib"] = lib
+	report := audited(test, readLines(test, cleanRun(
+		`201 openat(AT_FDCWD, "/work/adamic/lib", O_RDONLY|O_DIRECTORY|O_CLOEXEC) = 5</work/adamic/lib>`,
+	)), keys)
+	want := []string{fillModule + "/lib\tlib\t201 lib.test\tlisted, and its reads part holds it as no set, so an " +
+		"entry added to it moves nothing"}
+	if got := findingLines(report.Findings); !slices.Equal(got, want) || len(report.Doubts) != 0 {
+		test.Errorf("the findings are %q and the doubts %q, want %q and none", got, report.Doubts, want)
+	}
+}
+

@@ -18,7 +18,7 @@ const auditFillTrace = "audit_reads/testdata/fill.txt"
 const auditFillModule = "example.test/m"
 
 // auditFillKeys are the recorded fill's tree and keys, given: lib's key declares every tracked file its tests read but
-// shared/gap.txt, holds the two it only looks up by name, and holds its own directory and shared as sets; tool's
+// shared/gap.txt, holds the two it only looks up by name, and holds its testdata and shared by reads globs; tool's
 // declares its own file and the submodule it reads.
 func auditFillKeys() audit_reads.GivenKeys {
 	tracked := map[string]bool{}
@@ -66,7 +66,7 @@ func auditFillKeys() audit_reads.GivenKeys {
 				Names: map[string]bool{"shared/declared.txt": true, "shared/looked.txt": true},
 				Sets: unit_key.SetMatcher{
 					Owners:   map[string]bool{"lib": true},
-					Globs:    []string{"shared/*"},
+					Globs:    []string{"lib/testdata/*", "shared/*"},
 					Packages: map[string]bool{"lib": true, "tool": true},
 				},
 			},
