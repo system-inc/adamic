@@ -1,0 +1,12 @@
+--- a/go/command/steward/audit_reads/held.go
++++ b/go/command/steward/audit_reads/held.go
+@@ -35,6 +35,9 @@
+ 			return rule
+ 		}
+ 	}
++	if held.Names[relative] {
++		return "its name"
++	}
+ 	return ""
+ }
+ 

@@ -747,6 +747,26 @@
             "callHash": "bf0153b97166e886439c1536a6373009d91b5cf5bb14f032f4876b76b72c9832"
         },
         {
+            "package": "github.com/system-inc/adamic/go/command/steward/audit_reads",
+            "function": "OpenKeys",
+            "callHash": "63b1329d53fd875be5e65bdfaffac2fd67a93310ae24f60a252e77ad251f2054"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/steward/audit_reads",
+            "function": "OpenKeys",
+            "callHash": "b27b1bf93c5c1e5b926827c14f0dc535a2111ccb6804a0543c9f7563774b1377"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/steward/audit_reads",
+            "function": "listSubmodule",
+            "callHash": "0a3dd43d3860472170cd3dda3051dbab6a1d4dcf04ab3115a4f05a95b099358e"
+        },
+        {
+            "package": "github.com/system-inc/adamic/go/command/steward/audit_reads",
+            "function": "listSubmodule",
+            "callHash": "ae63e34801979c167dcc0129ec0779a9384380d3eabb6722b7112daee8c18649"
+        },
+        {
             "package": "github.com/system-inc/adamic/go/command/steward/closure",
             "function": "RunCommand",
             "callHash": "e008d668254fdcb0b5785bd2d425126a1974fe1590da7201b10044fcf287f3fa"

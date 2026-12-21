@@ -190,6 +190,14 @@ type Shared struct {
 // Shadowed are the build sites the unit's tests have that the baseline holds: read and said, and keying nothing.
 // BuildSites is the floor's whole verdict on the unit's build and exec sites. ModulesWhole is why the unit's Go modules
 // are keyed by their module files whole, not by the entries of the modules its build reaches, empty when by entries.
+// What the key holds of the tree is read from the parts that hold it, each part's matcher made by the call that values
+// it (PathMatcher), as adamic-loom's read check reads its keys (#v5qe2nm). Declared is what its declared parts hold by
+// content, its closure and its reads: the set a traced read is held to. Beyond is what the rest of it holds, its
+// modules part and, keyed on the whole tree, every path: a read held there alone is still outside what the unit
+// declares, so a trace's check fails closed (Adamic Loom's ruling 1 on #v5qe2nm, a read held only through another key).
+// ReadNames are the paths its reads part holds by name alone, sorted: a lookup of one is held, and a content read never
+// is, since an edit to it moves nothing. Sets are the directories its reads part holds as sets, whose every entry it
+// values (SetMatcher), which a listing of a directory is held to.
 type Result struct {
 	Parts        Parts
 	Key          string
@@ -197,6 +205,10 @@ type Result struct {
 	Shadowed     []string
 	BuildSites   build_floor.Verdict
 	ModulesWhole string
+	Declared     PathMatcher
+	Beyond       PathMatcher
+	ReadNames    []string
+	Sets         SetMatcher
 }
 
 // Key is a unit's parts and key in the judged tree.
@@ -233,7 +245,7 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 	if closureFilesError != nil {
 		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, closureFilesError)
 	}
-	readFiles, readNames, readSetError := keyer.readSetWithCompilers(
+	readFiles, readNames, readSets, readSetError := keyer.readSetWithCompilers(
 		directory,
 		compilerFiles,
 		closureFiles,
@@ -256,7 +268,7 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 		if closureFilesError != nil {
 			return Result{}, fmt.Errorf("unit %s: %w", unit.Package, closureFilesError)
 		}
-		readFiles, readNames, readSetError = keyer.readSetWithCompilers(
+		readFiles, readNames, readSets, readSetError = keyer.readSetWithCompilers(
 			directory,
 			compilerFiles,
 			closureFiles,
@@ -271,7 +283,7 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 	if closureHashError != nil {
 		return Result{}, closureHashError
 	}
-	reads, readsError := keyer.readsHash(readFiles, readNames)
+	reads, readsMatcher, names, readsError := keyer.readsPart(readFiles, readNames)
 	if readsError != nil {
 		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, readsError)
 	}
@@ -296,8 +308,17 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 		GateInputs:  shared.GateInputs,
 		LaunchRuns:  slices.Clone(shared.LaunchRuns),
 	}
+	declared := PathMatcher{}
+	declared.Add(held.matcher)
+	declared.Add(readsMatcher)
+	sets := keyer.setsOf(readSets, readFiles)
+	beyond := PathMatcher{}
+	if modules.matcher != nil {
+		beyond.Add(*modules.matcher)
+	}
 	if len(wide) > 0 {
 		parts.WholeTree = keyer.tree.Object()
+		beyond.Add(PathMatcher{Anything: "it keys on its whole tree: " + strings.Join(wide, "; ")})
 	}
 	key, keyError := parts.Key()
 	if keyError != nil {
@@ -310,7 +331,24 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 		Shadowed:     buildSites.shadowed,
 		BuildSites:   buildSites.verdict,
 		ModulesWhole: modules.whole,
+		Declared:     declared,
+		Beyond:       beyond,
+		ReadNames:    names,
+		Sets:         sets,
 	}, nil
+}
+
+// setsOf is what a unit's reads part holds as sets: its read set's (readSetWithCompilers) and each submodule its reads
+// hold at its commit.
+func (keyer *Keyer) setsOf(readSets SetMatcher, readFiles []string) SetMatcher {
+	sets := SetMatcher{}
+	sets.Add(readSets)
+	for _, file := range readFiles {
+		if _, gitlink := keyer.tree.Gitlinks()[file]; gitlink {
+			sets.Gitlinks = appendNew(sets.Gitlinks, []string{file})
+		}
+	}
+	return sets
 }
 
 // PackageDirectory is the directory of an import path of the tree's module, for a caller that names units by directory.

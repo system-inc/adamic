@@ -1,0 +1,11 @@
+--- a/go/command/steward/audit_reads/report.go
++++ b/go/command/steward/audit_reads/report.go
+@@ -50,7 +50,7 @@
+ // no one root.
+ func Audit(trace Trace, keys Keys) (Report, error) {
+ 	// A loss is said first: whatever else the trace says, it clears no unit (Adamic Loom's term 1).
+-	report := Report{Apart: map[Place]int{}, Doubts: append(slices.Clone(trace.Losses), trace.Doubts...)}
++	report := Report{Apart: map[Place]int{}, Doubts: slices.Clone(trace.Doubts)}
+ 	units := keys.Units()
+ 	root, rootError := rootOf(trace.Runs, units)
+ 	if rootError != nil {

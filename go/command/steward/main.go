@@ -41,6 +41,11 @@
 //	go tool steward release-plan
 //	go tool steward release --version <version> [--stage package|npm] [--publish <package>] [--dry-run]
 //	go tool steward npm-served --version <version> [--bound 10m] [--interval 15s] --packages <package>,...
+//
+// and audit-reads (audit_reads_command.go), which holds a traced fill's real reads to the unit keys of the commit it
+// ran, and names each tracked file a unit's test read that its key doesn't hold:
+//
+//	go tool steward audit-reads <trace> [--commit <sha>]
 package main
 
 import (

@@ -1,0 +1,12 @@
+--- a/go/command/steward/audit_reads/trace_reading.go
++++ b/go/command/steward/audit_reads/trace_reading.go
+@@ -316,9 +316,6 @@
+ 		reading.directory[child] = reading.directory[process]
+ 		reading.program[child] = reading.program[process]
+ 		delete(reading.run, child)
+-		if index, underRun := reading.run[process]; underRun {
+-			reading.run[child] = index
+-		}
+ 	}
+ 	waiting := reading.waiting[child]
+ 	delete(reading.waiting, child)

@@ -56,11 +56,11 @@ func parsersAgree(test *testing.T, text string) {
 		if match := callLineExpression.FindStringSubmatch(piece); ok != (match != nil) {
 			test.Fatalf("parseCall(%q) = %v, the expression %v", piece, ok, !ok)
 		} else if got := []string{
-			call.call,
-			call.arguments,
-			call.value,
-			call.opened,
-			call.errno,
+			call.Name,
+			call.Arguments,
+			call.Value,
+			call.Opened,
+			call.Errno,
 		}; ok && strings.Join(got, "\x00") != strings.Join(match[1:], "\x00") {
 			test.Fatalf("parseCall(%q) = %q, the expression %q", piece, got, match[1:])
 		}

@@ -1,0 +1,11 @@
+--- a/go/command/steward/audit_reads/trace_reading.go
++++ b/go/command/steward/audit_reads/trace_reading.go
+@@ -147,7 +147,7 @@
+ // ran, never shown ending, and each call a thread left unfinished that neither finished nor ended with its thread. A
+ // trace cut at any line reads so, since a command's own end is always its last word.
+ func (reading *traceReading) cutShort() {
+-	if reading.started && !reading.rootEnded {
++	if reading.started && !reading.rootEnded && reading.root < 0 {
+ 		reading.trace.Doubts = append(reading.trace.Doubts, fmt.Sprintf(
+ 			"the trace never shows thread %d, the command the tracer ran, ending, so it was cut short",
+ 			reading.root,

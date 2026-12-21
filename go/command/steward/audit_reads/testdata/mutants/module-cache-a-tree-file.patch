@@ -1,0 +1,11 @@
+--- a/go/command/steward/audit_reads/place.go
++++ b/go/command/steward/audit_reads/place.go
+@@ -92,7 +92,7 @@
+ 	segments := strings.Split(strings.TrimPrefix(name, "/"), "/")
+ 	switch {
+ 	case moduleCache(segments):
+-		return placed{place: PlaceModuleCache}
++		return placed{place: PlaceTree, relative: name}
+ 	case goToolchain(segments):
+ 		return placed{place: PlaceGo}
+ 	case underAny(name, temporaryPlaces):

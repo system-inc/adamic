@@ -9,6 +9,7 @@ import (
 
 	"github.com/system-inc/steward-go/source/steward"
 
+	"github.com/system-inc/adamic/go/command/steward/audit_reads"
 	"github.com/system-inc/adamic/go/command/steward/closure"
 	"github.com/system-inc/adamic/go/command/steward/darwin"
 	"github.com/system-inc/adamic/go/command/steward/records"
@@ -19,7 +20,8 @@ import (
 // Adamic's own commands beside the library's standard ones, declared in the project (steward.Project.Commands), so
 // describe and --help say them and the library refuses a run that sets a name the contract retired before any of them
 // runs. Each prints a listing and judges nothing, verify's Renames and Records steps being where a listing becomes a
-// finding, or is a mind's own tool with Loom (submit, follow, prove) or the release workflow's.
+// finding, or is a mind's own tool with Loom (submit, follow, prove), the release workflow's, or the audit of a traced
+// fill's reads against the unit keys (audit-reads).
 const (
 	closureCommand = "closure"
 	renamesCommand = "renames"
@@ -37,12 +39,15 @@ type projectCommandTools struct {
 	printClosure func(root string, output io.Writer) error
 	// darwinGoList is the go the darwin-paths command lists the darwin leg's closure with, in the checkout at root.
 	darwinGoList func(root string) darwin.GoList
+	// auditKeys keys the checkout at root, at commit when one is given, for audit-reads to hold a trace's reads to.
+	auditKeys func(root string, commit string) (audit_reads.Keys, error)
 }
 
 // realProjectCommandTools are the tools main runs the project commands with.
 var realProjectCommandTools = projectCommandTools{
 	printClosure: closure.Print,
 	darwinGoList: machineGoList,
+	auditKeys:    audit_reads.OpenKeys,
 }
 
 // The flags the project's own commands take, each as the command's own reader reads it.
@@ -155,6 +160,16 @@ func projectCommands(tools projectCommandTools) []steward.ProjectCommand {
 			Description: "ask Loom for a proof job running a script at a commit",
 			Flags:       proveFlags,
 			Run:         exiting(proveFlags, nil, runProve),
+		},
+		{
+			Name:        auditReadsCommand,
+			Description: "each tracked file a traced fill's test read that its unit's key doesn't hold",
+			Flags:       auditReadsFlags,
+			Positionals: []steward.Positional{tracePositional},
+			Run: exiting(auditReadsFlags, []steward.Positional{tracePositional},
+				func(arguments []string, environment steward.Environment) int {
+					return runAuditReads(arguments, environment, tools)
+				}),
 		},
 		{
 			Name:        releasePlanCommand,

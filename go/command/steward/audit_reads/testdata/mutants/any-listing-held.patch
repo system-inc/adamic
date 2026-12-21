@@ -1,0 +1,11 @@
+--- a/go/command/steward/audit_reads/held.go
++++ b/go/command/steward/audit_reads/held.go
+@@ -78,7 +78,7 @@
+ // move (her delta read, seq 313872).
+ func (held Held) heldListing(relative string) bool {
+ 	listed, _ := held.Sets.Holds(relative)
+-	return listed
++	return listed || relative != ""
+ }
+ 
+ // whyFinding is what a finding says of how the key holds relative, reached by the way it was: beyond its declared

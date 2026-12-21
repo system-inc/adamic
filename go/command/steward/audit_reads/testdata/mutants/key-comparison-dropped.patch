@@ -1,0 +1,11 @@
+--- a/go/command/steward/audit_reads/report.go
++++ b/go/command/steward/audit_reads/report.go
+@@ -157,7 +157,7 @@
+ 	case at.directory && access.Content.Pid != 0:
+ 		return wayListing, access.Content, held.heldListing(at.relative)
+ 	case access.Content.Pid != 0:
+-		return wayContent, access.Content, held.heldContent(at.relative, at.gitlink) != ""
++		return wayContent, access.Content, true
+ 	case access.Listing.Pid != 0 && at.directory:
+ 		return wayListing, access.Listing, held.heldListing(at.relative)
+ 	case access.Lookup.Pid != 0 || access.Listing.Pid != 0:

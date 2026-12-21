@@ -47,9 +47,9 @@ func pinnedSettleCalls(test *testing.T) []string {
 
 // settleParsedCalls is every call name this package matches, in each of its non-test Go files, by the rule loom's
 // coverage tests use on its own reader: the string literals in the value of each var named *Calls, those a call is
-// compared with by == or != (call, or x.call), the case lists of a switch on a call, and the prefixes
-// strings.HasPrefix tests a call against. It reads what the code matches, never a comment, and a parse added in any
-// file of the package is seen.
+// compared with by == or != (call, x.call, or call.Name, a TraceCall's name), the case lists of a switch on a call, and
+// the prefixes strings.HasPrefix tests a call against. It reads what the code matches, never a comment, and a parse
+// added in any file of the package is seen.
 func settleParsedCalls(test *testing.T) []string {
 	test.Helper()
 	paths, globError := filepath.Glob("*.go")
@@ -71,6 +71,9 @@ func settleParsedCalls(test *testing.T) []string {
 		case *ast.Ident:
 			return node.Name == "call"
 		case *ast.SelectorExpr:
+			if identifier, isIdentifier := node.X.(*ast.Ident); isIdentifier && identifier.Name == "call" {
+				return node.Sel.Name == "call" || node.Sel.Name == "Name"
+			}
 			return node.Sel.Name == "call"
 		}
 		return false

@@ -85,18 +85,12 @@ func resumedTail(rest string) (string, bool) {
 	return tail, true
 }
 
-// A straceCall is a completed call's parts: its name, its arguments, what it returned, the path a returned descriptor
-// decodes to, and the error it failed with.
-type straceCall struct {
-	call, arguments, value, opened, errno string
-}
-
 // parseCall is `^(\w+)\((.*)\)\s+=\s+(-?\d+|\?)(?:<([^>]*)>)?(?:\s+(E[A-Z0-9]+))?`. The arguments run to the last ")"
 // a result follows, as the greedy (.*) takes them, so a path holding ") = 1" stays in the arguments.
-func parseCall(rest string) (straceCall, bool) {
+func parseCall(rest string) (TraceCall, bool) {
 	name := leading(rest, isWord)
 	if name == 0 || name == len(rest) || rest[name] != '(' {
-		return straceCall{}, false
+		return TraceCall{}, false
 	}
 	body := rest[name+1:]
 	for end := strings.LastIndexByte(body, ')'); end >= 0; end = strings.LastIndexByte(body[:end], ')') {
@@ -104,16 +98,16 @@ func parseCall(rest string) (straceCall, bool) {
 			continue
 		}
 		if value, opened, errno, ok := callResult(body[end+1:]); ok {
-			return straceCall{
-				call:      rest[:name],
-				arguments: body[:end],
-				value:     value,
-				opened:    opened,
-				errno:     errno,
+			return TraceCall{
+				Name:      rest[:name],
+				Arguments: body[:end],
+				Value:     value,
+				Opened:    opened,
+				Errno:     errno,
 			}, true
 		}
 	}
-	return straceCall{}, false
+	return TraceCall{}, false
 }
 
 // callResult is `\s+=\s+(-?\d+|\?)(?:<([^>]*)>)?(?:\s+(E[A-Z0-9]+))?`, at the start of text.

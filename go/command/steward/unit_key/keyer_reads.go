@@ -263,12 +263,19 @@ func (keyer *Keyer) closureDirectoryFiles(held *packageClosure, withoutModuleFil
 // are the matches of a `paths` line that aren't also read, held by name alone: a test that reads which paths exist and
 // never what they hold, so only an added, deleted or renamed path moves it.
 func (keyer *Keyer) declaredReads(directory string) ([]string, []string, error) {
+	reads, names, _, declaredError := keyer.declaredPart(directory)
+	return reads, names, declaredError
+}
+
+// declaredPart is declaredReads with what it holds as sets (SetMatcher): its reads lines' globs, content and paths
+// alike, and the directories its generated lists hold every file under.
+func (keyer *Keyer) declaredPart(directory string) ([]string, []string, SetMatcher, error) {
 	files := keyer.tree.Paths()
 	patterns, lists, nameGlobs, generatedLists := []string{}, []string{}, []string{}, []string{}
 	for _, source := range keyer.executors {
 		entry := source.entries[directory]
 		if entry.grammarError != nil {
-			return nil, nil, entry.grammarError
+			return nil, nil, SetMatcher{}, entry.grammarError
 		}
 		patterns = append(patterns, entry.patterns...)
 		lists = append(lists, entry.lists...)
@@ -278,15 +285,16 @@ func (keyer *Keyer) declaredReads(directory string) ([]string, []string, error) 
 	read := map[string]bool{}
 	owned, ownedError := keyer.ownedFiles()
 	if ownedError != nil {
-		return nil, nil, ownedError
+		return nil, nil, SetMatcher{}, ownedError
 	}
 	for _, file := range owned[directory] {
 		read[file] = true
 	}
+	sets := SetMatcher{}
 	// A generated line's list bounds the reads: the list, each path it names and every file under each under, or the
 	// whole tree when the list can't be read as the reader knows it.
 	for _, list := range generatedLists {
-		bounded, whole := keyer.generatedReads(list, files)
+		bounded, unders, whole := keyer.generatedPart(list, files)
 		if whole {
 			patterns = append(patterns, "*")
 			continue
@@ -294,6 +302,7 @@ func (keyer *Keyer) declaredReads(directory string) ([]string, []string, error) 
 		for _, file := range bounded {
 			read[file] = true
 		}
+		sets.Unders = appendNew(sets.Unders, unders)
 	}
 	for _, pattern := range patterns {
 		for _, file := range matchTracked(files, pattern) {
@@ -304,7 +313,7 @@ func (keyer *Keyer) declaredReads(directory string) ([]string, []string, error) 
 	for _, list := range lists {
 		listed, listedError := keyer.listedPaths(list)
 		if listedError != nil {
-			return nil, nil, listedError
+			return nil, nil, SetMatcher{}, listedError
 		}
 		for _, file := range append([]string{list}, listed...) {
 			if _, tracked := slices.BinarySearch(files, file); tracked {
@@ -330,7 +339,8 @@ func (keyer *Keyer) declaredReads(directory string) ([]string, []string, error) 
 		names = append(names, file)
 	}
 	slices.Sort(names)
-	return reads, names, nil
+	sets.Globs = appendNew(appendNew(nil, patterns), nameGlobs)
+	return reads, names, sets, nil
 }
 
 // generatedList is a generated.json as the gate's generated test decodes it, strictly, so a field this reader doesn't
@@ -355,18 +365,25 @@ type generatedList struct {
 // inside the tree, or an under that isn't a clean directory ending in a slash. Then the caller keys the whole tree,
 // never narrower on a doubt.
 func (keyer *Keyer) generatedReads(list string, files []string) (reads []string, whole bool) {
+	reads, _, whole = keyer.generatedPart(list, files)
+	return reads, whole
+}
+
+// generatedPart is generatedReads with the unders the list names, each a directory ending in a slash that it holds
+// every file under (SetMatcher.Unders).
+func (keyer *Keyer) generatedPart(list string, files []string) (reads []string, unders []string, whole bool) {
 	if _, tracked := slices.BinarySearch(files, list); !tracked {
-		return nil, true
+		return nil, nil, true
 	}
 	content, readError := os.ReadFile(filepath.Join(keyer.tree.Root(), filepath.FromSlash(list)))
 	if readError != nil {
-		return nil, true
+		return nil, nil, true
 	}
 	decoder := json.NewDecoder(bytes.NewReader(content))
 	decoder.DisallowUnknownFields()
 	var declared generatedList
 	if decoder.Decode(&declared) != nil || decoder.More() {
-		return nil, true
+		return nil, nil, true
 	}
 	clean := func(name string) bool {
 		return name != "" &&
@@ -379,10 +396,10 @@ func (keyer *Keyer) generatedReads(list string, files []string) (reads []string,
 	for _, entry := range declared.Files {
 		switch {
 		case (entry.Path == "") == (entry.Under == ""):
-			return nil, true
+			return nil, nil, true
 		case entry.Path != "":
 			if !clean(entry.Path) {
-				return nil, true
+				return nil, nil, true
 			}
 			if _, tracked := slices.BinarySearch(files, entry.Path); tracked {
 				read[entry.Path] = true
@@ -391,11 +408,12 @@ func (keyer *Keyer) generatedReads(list string, files []string) (reads []string,
 			if !strings.HasSuffix(entry.Under, "/") ||
 				entry.Under == "./" ||
 				!clean(strings.TrimSuffix(entry.Under, "/")) {
-				return nil, true
+				return nil, nil, true
 			}
 			for _, file := range within(files, entry.Under) {
 				read[file] = true
 			}
+			unders = append(unders, entry.Under)
 		}
 	}
 	reads = make([]string, 0, len(read))
@@ -403,7 +421,7 @@ func (keyer *Keyer) generatedReads(list string, files []string) (reads []string,
 		reads = append(reads, file)
 	}
 	slices.Sort(reads)
-	return reads, false
+	return reads, unders, false
 }
 
 // listedPaths are the paths a reads list names in the tree, one a line, a # line a comment. A list the tree doesn't
@@ -430,15 +448,16 @@ const nameOnly = "name"
 
 // readSet is the paths a package directory's key reads: the files it reads by content, sorted, and the paths it holds
 // by name alone, sorted. They are its declared reads, each declared compiler's closure files (compilerFiles) and the
-// files beside each package of its own closure (closureFiles), each file once.
+// files beside each package of its own closure (closureFiles), each file once; and what its declared reads hold as
+// sets (declaredPart).
 func (keyer *Keyer) readSet(
 	directory string,
 	compilerFiles []string,
 	closureFiles []string,
-) ([]string, []string, error) {
-	declared, names, declaredError := keyer.declaredReads(directory)
+) ([]string, []string, SetMatcher, error) {
+	declared, names, sets, declaredError := keyer.declaredPart(directory)
 	if declaredError != nil {
-		return nil, nil, declaredError
+		return nil, nil, SetMatcher{}, declaredError
 	}
 	read := map[string]bool{}
 	for _, file := range declared {
@@ -450,7 +469,7 @@ func (keyer *Keyer) readSet(
 	for _, file := range closureFiles {
 		read[file] = true
 	}
-	return slices.Sorted(maps.Keys(read)), names, nil
+	return slices.Sorted(maps.Keys(read)), names, sets, nil
 }
 
 // readSetWithCompilers is readSet with what each declared compiler adds to a unit's reads beyond the source files of
@@ -458,37 +477,41 @@ func (keyer *Keyer) readSet(
 // the files beside each package of its closure (closureDirectoryFiles). A unit that builds or runs a compiler reads
 // what the compiler reads, so a change to a compiler's reads line, its testdata or a fixture beside a package it links
 // moves the units that declare it. withoutModuleFiles is closureDirectoryFiles', said once for the unit's closure and
-// each compiler's. A name a compiler holds by name alone that the unit reads by content stays content.
+// each compiler's. A name a compiler holds by name alone that the unit reads by content stays content. Its sets are
+// the unit's declared reads' and each compiler's.
 func (keyer *Keyer) readSetWithCompilers(
 	directory string,
 	compilerFiles []string,
 	closureFiles []string,
 	compilerClosures map[string]*packageClosure,
 	withoutModuleFiles bool,
-) ([]string, []string, error) {
+) ([]string, []string, SetMatcher, error) {
 	reads := slices.Clone(compilerFiles)
 	var compilerNames []string
+	compilerSets := SetMatcher{}
 	for _, compiler := range slices.Sorted(maps.Keys(compilerClosures)) {
 		compilerDirectory, directoryError := keyer.directoryOf(compiler)
 		if directoryError != nil {
-			return nil, nil, fmt.Errorf("its compiler %s: %w", compiler, directoryError)
+			return nil, nil, SetMatcher{}, fmt.Errorf("its compiler %s: %w", compiler, directoryError)
 		}
-		declared, names, declaredError := keyer.declaredReads(compilerDirectory)
+		declared, names, declaredSets, declaredError := keyer.declaredPart(compilerDirectory)
 		if declaredError != nil {
-			return nil, nil, fmt.Errorf("its compiler %s: %w", compiler, declaredError)
+			return nil, nil, SetMatcher{}, fmt.Errorf("its compiler %s: %w", compiler, declaredError)
 		}
 		beside, besideError := keyer.closureDirectoryFiles(compilerClosures[compiler], withoutModuleFiles)
 		if besideError != nil {
-			return nil, nil, fmt.Errorf("its compiler %s: %w", compiler, besideError)
+			return nil, nil, SetMatcher{}, fmt.Errorf("its compiler %s: %w", compiler, besideError)
 		}
 		reads = append(reads, declared...)
 		reads = append(reads, beside...)
 		compilerNames = append(compilerNames, names...)
+		compilerSets.Add(declaredSets)
 	}
-	files, names, readSetError := keyer.readSet(directory, reads, closureFiles)
+	files, names, sets, readSetError := keyer.readSet(directory, reads, closureFiles)
 	if readSetError != nil {
-		return nil, nil, readSetError
+		return nil, nil, SetMatcher{}, readSetError
 	}
+	sets.Add(compilerSets)
 	held := map[string]bool{}
 	for _, file := range files {
 		held[file] = true
@@ -503,12 +526,22 @@ func (keyer *Keyer) readSetWithCompilers(
 		}
 	}
 	slices.Sort(names)
-	return files, names, nil
+	return files, names, sets, nil
+}
+
+// readsPart is the reads part of a unit's key from its read set: its hash (readsHash), the matcher of the files it
+// holds by content, and the paths it holds by name alone, sorted.
+func (keyer *Keyer) readsPart(files []string, names []string) (string, PathMatcher, []string, error) {
+	hash, hashError := keyer.readsHash(files, names)
+	if hashError != nil {
+		return "", PathMatcher{}, nil, hashError
+	}
+	return hash, partMatcher("reads", files), slices.Sorted(slices.Values(names)), nil
 }
 
 // readsOf is the hash of a package directory's reads (readSet), as readsHash makes it.
 func (keyer *Keyer) readsOf(directory string, compilerFiles []string, closureFiles []string) (string, error) {
-	files, names, readSetError := keyer.readSet(directory, compilerFiles, closureFiles)
+	files, names, _, readSetError := keyer.readSet(directory, compilerFiles, closureFiles)
 	if readSetError != nil {
 		return "", readSetError
 	}
