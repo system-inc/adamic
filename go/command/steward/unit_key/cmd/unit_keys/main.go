@@ -39,6 +39,8 @@ type packageLine struct {
 	Refusal string   `json:"refusal,omitempty"`
 	// ModulesWhole is why the unit's Go modules are keyed by their module files whole, not by entries.
 	ModulesWhole string `json:"modulesWhole,omitempty"`
+	// Held are the unit's product inputs the floor can't read, each of which holds it from reuse.
+	Held []string `json:"held,omitempty"`
 }
 
 // summaryLine is the output's last line.
@@ -51,6 +53,8 @@ type summaryLine struct {
 		Refused  int    `json:"refused"`
 		// ModulesWhole counts the units keyed by their module files whole.
 		ModulesWhole int `json:"modulesWhole"`
+		// Held counts the units held from reuse by a product input the floor can't read.
+		Held int `json:"held"`
 	} `json:"summary"`
 }
 
@@ -122,6 +126,10 @@ func run(floor unit_key.Floor, baseExecutorsPath string, baseCompilerMapPath str
 			line.Key = result.Key
 			line.Wide = result.Wide
 			line.ModulesWhole = result.ModulesWhole
+			line.Held = result.Held
+			if len(result.Held) > 0 {
+				summary.Summary.Held++
+			}
 			if result.ModulesWhole != "" {
 				summary.Summary.ModulesWhole++
 			}

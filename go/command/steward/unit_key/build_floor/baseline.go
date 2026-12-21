@@ -36,9 +36,9 @@ type ruledSite struct {
 // A Baseline is the sites the floor can't read and keys nothing for, by package, function and call hash, and the sites
 // ruled by hand. Its compiler sites are a class of their own (compilerSite): a C compiler's arguments are what it
 // reads, so how many of them the floor can't see is counted apart (CompilerCount) from the rest (Count). Its product
-// input sites are another (productInputSite), counted apart (ProductInputCount). Each class only shrinks: a change
-// that adds a site raises its count and says why. A baseline that doesn't parse holds none, so every site it would
-// have shadowed keys wide, never one shadowed by a file no one can read.
+// input sites are another (productInputSite), counted apart (ProductInputCount) and held, never shadowed (Holds). Each
+// class only shrinks: a change that adds a site raises its count and says why. A baseline that doesn't parse holds
+// none, so every site it would have shadowed or held keys wide, never one shadowed by a file no one can read.
 type Baseline struct {
 	shadowed             map[siteName]bool
 	compilerShadowed     map[siteName]bool
@@ -60,8 +60,9 @@ func compilerSite(site build_sites.Site) bool {
 // read is the baseline's product input class, held in its productInputSites and nowhere else: a product is built from
 // its inputs, so a path the floor can't read may be a file the unit reads that its key doesn't hold, the very read
 // the key exists to hold. Only a trace can show it isn't, so no unit with a site in this class reuses a verdict until
-// a whole traced run of it reads nothing outside its key. A site leaves the class when the walker reads it or a
-// trace of every unit that has it reads clean.
+// a whole traced run of it reads nothing outside its key: the floor puts such a site in its verdict's Held, and a
+// unit with any is never reused (unit_key's Result.Held, whole_suite's reusableOf). A site leaves the class when the
+// walker reads it or a trace of every unit that has it reads clean.
 func productInputSite(site build_sites.Site) bool {
 	return site.Kind == "Inputs"
 }
@@ -110,16 +111,24 @@ func DefaultBaseline() (Baseline, error) {
 }
 
 // Shadows says whether the baseline holds a site of the package at importPath, in the site's class: a compiler site in
-// compilerSites, a product input site in productInputSites, every other site in sites.
+// compilerSites, every other site in sites. A product input site is never shadowed, whatever list names it: one the
+// baseline holds is held (Holds), and one it doesn't keys wide.
 func (baseline Baseline) Shadows(importPath string, site build_sites.Site) bool {
 	name := siteName{Package: importPath, Function: site.Function, CallHash: site.CallHash}
 	if compilerSite(site) {
 		return baseline.compilerShadowed[name]
 	}
 	if productInputSite(site) {
-		return baseline.productInputShadowed[name]
+		return false
 	}
 	return baseline.shadowed[name]
+}
+
+// Holds says whether the baseline holds a product input site of the package at importPath in productInputSites: such
+// a site keys nothing, and holds its unit from reusing a verdict (productInputSite).
+func (baseline Baseline) Holds(importPath string, site build_sites.Site) bool {
+	name := siteName{Package: importPath, Function: site.Function, CallHash: site.CallHash}
+	return productInputSite(site) && baseline.productInputShadowed[name]
 }
 
 // ruling is the row that rules a site, and whether one does.
