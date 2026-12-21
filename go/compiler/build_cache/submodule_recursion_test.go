@@ -31,17 +31,26 @@ func superproject(test *testing.T) (parent, module string) {
 }
 
 // A repository's reading asks none of its submodules whether it is dirty, since git's answer recurses into each and
-// sweeps its index again (#npd568j); the submodule's own reading still names its edited file.
-// Mutant: repositoryAt's diff-files without --ignore-submodules, so the parent's dirty files name module.
+// sweeps its index again (#npd568j): asked of its gitlink beside its own file, the parent names neither; the
+// submodule's own reading still names its edited file.
+// Mutant: askLocked's diff-files without --ignore-submodules, so the parent's dirty files name module.
 // Not parallel: repositories is the process's.
 func TestAParentsReadingNeverAsksItsSubmodules(test *testing.T) {
 	parent, module := superproject(test)
 	forgetTracked()
 	test.Cleanup(forgetTracked)
-	if files := repositoryAt(parent); files == nil || files.all || files.dirty["module"] {
-		test.Fatalf("the parent's reading asked its submodule whether it is dirty: %+v", files)
+	files := repositoryAt(parent)
+	if files == nil || files.all {
+		test.Fatalf("the parent's reading didn't list it: %+v", files)
 	}
-	if files := repositoryAt(module); files == nil || !files.dirty["inner.c"] {
+	files.mutex.Lock()
+	files.askLocked([]string{"outer.c", "module"})
+	dirtyModule := files.dirty["module"]
+	files.mutex.Unlock()
+	if dirtyModule {
+		test.Fatal("the parent's reading asked its submodule whether it is dirty")
+	}
+	if files := repositoryAt(module); files == nil || !files.dirtyOf("inner.c") {
 		test.Fatalf("the submodule's own reading doesn't mark its edited file dirty: %+v", files)
 	}
 }

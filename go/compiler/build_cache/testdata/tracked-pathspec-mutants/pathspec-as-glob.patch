@@ -1,0 +1,10 @@
+--- a/go/compiler/build_cache/buildcache.go
++++ b/go/compiler/build_cache/buildcache.go
+@@ -1172,7 +1172,6 @@
+ 		var gitError error
+ 		keying(func() {
+ 			dirty, gitError = toolchain.GitCommand(append([]string{
+-				"--literal-pathspecs",
+ 				"-C",
+ 				files.checkout,
+ 				"diff-files",

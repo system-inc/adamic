@@ -1,0 +1,10 @@
+--- a/go/compiler/build_cache/buildcache.go
++++ b/go/compiler/build_cache/buildcache.go
+@@ -1176,7 +1176,6 @@
+ 				"-C",
+ 				files.checkout,
+ 				"diff-files",
+-				"--ignore-submodules",
+ 				"--name-only",
+ 				"-z",
+ 				"--",
