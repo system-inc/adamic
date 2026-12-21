@@ -30,33 +30,44 @@ const (
 	readsGenerated
 )
 
-// A readsLine is one reads line of an executors.txt: the package directory it names, its path, and what the path is.
+// A readsLine is one reads line of an executors.txt: the package directory it names, its path, what the path is, and
+// whether it is the guard-only line of that reads line (reads_lines.GuardOnlyWord) rather than the reads line itself.
 type readsLine struct {
 	directory string
 	path      string
 	kind      readsKind
+	guardOnly bool
 }
 
-// A readsEntry is one package directory's reads lines in one executors.txt, in the file's order, or the error of its
-// first line the grammar refuses, which ends its reads.
+// A readsMark is the path and kind of a reads line a guard-only line marks.
+type readsMark struct {
+	path string
+	kind readsKind
+}
+
+// A readsEntry is one package directory's reads lines in one executors.txt, in the file's order, the reads lines its
+// guard-only lines mark, or the error of its first line the grammar refuses, which ends its reads.
 type readsEntry struct {
 	patterns     []string
 	lists        []string
 	names        []string
 	generated    []string
+	guardOnly    map[readsMark]bool
 	grammarError error
 }
 
-// readsLineOf is one line of an executors.txt by the reads grammar, false for a line that isn't a reads line:
-// `reads <package> <glob>`, `reads <package> <list> listed`, `reads <package> <glob> paths` and `reads <package> <list>
-// generated`. A fourth word that is none of these, or a fifth, is the line's error. It is the reading of Loom's
-// planner/reads.go and run.py's cover(), so a line this reader doesn't know is never keyed as content.
+// readsLineOf is one line of an executors.txt by the reads grammar, false for a line that is neither a reads line nor
+// a guard-only line: `reads <package> <glob>`, `reads <package> <list> listed`, `reads <package> <glob> paths` and
+// `reads <package> <list> generated`, and the same four with reads_lines.GuardOnlyWord for reads. A fourth word that is
+// none of these, or a fifth, is the line's error. Its reads lines are the reading of Loom's planner/reads.go and
+// run.py's cover(), so a line this reader doesn't know is never keyed as content; the planner skips a guard-only line,
+// as it skips every line whose first word isn't reads.
 func readsLineOf(source string, text string) (readsLine, bool, error) {
 	fields := strings.Fields(text)
-	if len(fields) < 3 || fields[0] != "reads" {
+	if len(fields) < 3 || fields[0] != "reads" && fields[0] != reads_lines.GuardOnlyWord {
 		return readsLine{}, false, nil
 	}
-	line := readsLine{directory: fields[1], path: fields[2]}
+	line := readsLine{directory: fields[1], path: fields[2], guardOnly: fields[0] == reads_lines.GuardOnlyWord}
 	switch {
 	case len(fields) == 3:
 		line.kind = readsGlob
@@ -68,9 +79,11 @@ func readsLineOf(source string, text string) (readsLine, bool, error) {
 		line.kind = readsGenerated
 	default:
 		return line, true, fmt.Errorf(
-			"%s: a reads line for %s that isn't `reads <package> <glob>` with listed, paths or generated after it: %q",
+			"%s: a %s line for %s that isn't `%s <package> <glob>` with listed, paths or generated after it: %q",
 			source,
+			fields[0],
 			fields[1],
+			fields[0],
 			text,
 		)
 	}
@@ -95,6 +108,11 @@ func readsEntries(source string, content []byte) (map[string]readsEntry, error) 
 		switch {
 		case lineError != nil:
 			entry = readsEntry{grammarError: lineError}
+		case line.guardOnly:
+			if entry.guardOnly == nil {
+				entry.guardOnly = map[readsMark]bool{}
+			}
+			entry.guardOnly[readsMark{path: line.path, kind: line.kind}] = true
 		case line.kind == readsListed:
 			entry.lists = append(entry.lists, line.path)
 		case line.kind == readsPaths:
@@ -256,24 +274,50 @@ func (keyer *Keyer) closureDirectoryFiles(held *packageClosure, withoutModuleFil
 	return files, nil
 }
 
+// InventoriedCompilers are the compiler packages task #0g4eykb's inventory read: for each, its non-test code's run-time
+// path opens, and no open of a tracked path one of its guard-only lines names. A consumer of one of these leaves its
+// guard-only lines out of its key (declaredReads); a consumer of any other compiler keeps every one of that compiler's
+// reads lines. A change to the list changes keys, as a change to how they are made does.
+var InventoriedCompilers = []string{
+	"go/command/adamic",
+	"go/compiler/ir",
+	"go/compiler/javascript",
+	"go/compiler/load",
+	"go/compiler/lower",
+	"go/compiler/native",
+	"go/compiler/native_runtime",
+	"go/internal/flow",
+}
+
 // declaredReads are the tracked paths a package's tests read outside their closure, and the tracked paths they read by
 // name alone. The reads are the package's own files, every path a reads line of an executors.txt names for it (a glob's
 // matches, a list's own path and each path the list names, a generated list's bound), the base's lines first and then
 // the candidate's: a candidate's lines only add, so a change can declare its own reads and never hide one. The names
 // are the matches of a `paths` line that aren't also read, held by name alone: a test that reads which paths exist and
-// never what they hold, so only an added, deleted or renamed path moves it.
-func (keyer *Keyer) declaredReads(directory string) ([]string, []string, error) {
+// never what they hold, so only an added, deleted or renamed path moves it. joined says the reads are a consumer's of
+// directory as its compiler, which leaves out each line the compiler's guard tests alone declare (unjoined); the
+// package's own unit reads every line.
+func (keyer *Keyer) declaredReads(directory string, joined bool) ([]string, []string, error) {
 	files := keyer.tree.Paths()
 	patterns, lists, nameGlobs, generatedLists := []string{}, []string{}, []string{}, []string{}
+	kept := func(paths []string, kind readsKind) []string {
+		var held []string
+		for _, each := range paths {
+			if !joined || !keyer.unjoined(directory, readsMark{path: each, kind: kind}) {
+				held = append(held, each)
+			}
+		}
+		return held
+	}
 	for _, source := range keyer.executors {
 		entry := source.entries[directory]
 		if entry.grammarError != nil {
 			return nil, nil, entry.grammarError
 		}
-		patterns = append(patterns, entry.patterns...)
-		lists = append(lists, entry.lists...)
-		nameGlobs = append(nameGlobs, entry.names...)
-		generatedLists = append(generatedLists, entry.generated...)
+		patterns = append(patterns, kept(entry.patterns, readsGlob)...)
+		lists = append(lists, kept(entry.lists, readsListed)...)
+		nameGlobs = append(nameGlobs, kept(entry.names, readsPaths)...)
+		generatedLists = append(generatedLists, kept(entry.generated, readsGenerated)...)
 	}
 	read := map[string]bool{}
 	owned, ownedError := keyer.ownedFiles()
@@ -331,6 +375,22 @@ func (keyer *Keyer) declaredReads(directory string) ([]string, []string, error) 
 	}
 	slices.Sort(names)
 	return reads, names, nil
+}
+
+// unjoined says a compiler's reads line of mark leaves its consumers' keys: the compiler is one InventoriedCompilers
+// names, and every executors.txt the keyer reads, the base's and the candidate's, holds the line's guard-only line. A
+// mark the candidate adds alone, or a base's mark the candidate drops, keeps the line joined, so a change can't take a
+// read out of its own key by a mark.
+func (keyer *Keyer) unjoined(directory string, mark readsMark) bool {
+	if !keyer.inventoried[directory] || len(keyer.executors) == 0 {
+		return false
+	}
+	for _, source := range keyer.executors {
+		if !source.entries[directory].guardOnly[mark] {
+			return false
+		}
+	}
+	return true
 }
 
 // generatedList is a generated.json as the gate's generated test decodes it, strictly, so a field this reader doesn't
@@ -436,7 +496,7 @@ func (keyer *Keyer) readSet(
 	compilerFiles []string,
 	closureFiles []string,
 ) ([]string, []string, error) {
-	declared, names, declaredError := keyer.declaredReads(directory)
+	declared, names, declaredError := keyer.declaredReads(directory, false)
 	if declaredError != nil {
 		return nil, nil, declaredError
 	}
@@ -454,11 +514,13 @@ func (keyer *Keyer) readSet(
 }
 
 // readSetWithCompilers is readSet with what each declared compiler adds to a unit's reads beyond the source files of
-// its closure: the compiler's own declared reads, a package's reads lines being what its code reads at run time, and
-// the files beside each package of its closure (closureDirectoryFiles). A unit that builds or runs a compiler reads
-// what the compiler reads, so a change to a compiler's reads line, its testdata or a fixture beside a package it links
-// moves the units that declare it. withoutModuleFiles is closureDirectoryFiles', said once for the unit's closure and
-// each compiler's. A name a compiler holds by name alone that the unit reads by content stays content.
+// its closure: the compiler's own declared reads, each reads line but those its guard tests alone declare (unjoined),
+// which no run of the compiler makes, and the files beside each package of its closure (closureDirectoryFiles). The
+// compiler's own files stay among its reads, its guard tests' fixtures with them. A unit that builds or runs a
+// compiler reads what the compiler reads, so a change to a compiler's joined reads line, its testdata or a fixture
+// beside a package it links moves the units that declare it. withoutModuleFiles is closureDirectoryFiles', said once
+// for the unit's closure and each compiler's. A name a compiler holds by name alone that the unit reads by content
+// stays content.
 func (keyer *Keyer) readSetWithCompilers(
 	directory string,
 	compilerFiles []string,
@@ -473,7 +535,7 @@ func (keyer *Keyer) readSetWithCompilers(
 		if directoryError != nil {
 			return nil, nil, fmt.Errorf("its compiler %s: %w", compiler, directoryError)
 		}
-		declared, names, declaredError := keyer.declaredReads(compilerDirectory)
+		declared, names, declaredError := keyer.declaredReads(compilerDirectory, true)
 		if declaredError != nil {
 			return nil, nil, fmt.Errorf("its compiler %s: %w", compiler, declaredError)
 		}

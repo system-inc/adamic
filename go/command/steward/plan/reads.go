@@ -20,12 +20,12 @@ import (
 // readsLinesWrite is the command that writes the reads lines from the // Reads comments.
 const readsLinesWrite = "go run ./go/internal/reads_lines/cmd/reads_lines -write"
 
-// checkReads holds the candidate's tree to its // Reads comments: the committed executors.txt's reads lines against
-// the lines reads_lines writes from the comments, each line only one side holds a red; and each comment whose glob
-// matches no tracked path, a red on the comment's line, since its files moved or were deleted and the comment keys
-// nothing, unless an allow line of the base's executors.txt exempts its package's glob. A comment's glob matches as
-// the gate's readers match it, * and ? spanning directories, and a glob with no wildcard matches the tracked file it
-// names or any tracked file under the directory it names.
+// checkReads holds the candidate's tree to its // Reads comments: the committed executors.txt's reads and guard-only
+// lines against the lines reads_lines writes from the comments, each line only one side holds a red; and each comment
+// whose glob matches no tracked path, a red on the comment's line, since its files moved or were deleted and the
+// comment keys nothing, unless an allow line of the base's executors.txt exempts its package's glob. A comment's glob
+// matches as the gate's readers match it, * and ? spanning directories, and a glob with no wildcard matches the
+// tracked file it names or any tracked file under the directory it names.
 func checkReads(judged judged) (outcome, error) {
 	found := outcome{
 		message: "the // Reads comments and " + reads_lines.ExecutorsPath +
@@ -111,9 +111,9 @@ func readsAllowsIn(content []byte) map[readsAllow]bool {
 	return allows
 }
 
-// readsDrift is a red for each reads line only one of committed and generated holds: a committed one on its line of
-// executors.txt, a generated one naming the comment that makes it. Files that hold the same lines in another order
-// are one red.
+// readsDrift is a red for each reads or guard-only line only one of committed and generated holds: a committed one on
+// its line of executors.txt, a generated one naming the comment that makes it. Files that hold the same lines in
+// another order are one red.
 func readsDrift(committed []byte, generated []byte) []report.Finding {
 	generatedLines := readsLinesOf(generated)
 	committedLines := readsLinesOf(committed)
@@ -126,7 +126,11 @@ func readsDrift(committed []byte, generated []byte) []report.Finding {
 			File:    new(reads_lines.ExecutorsPath),
 			Line:    new(line.number),
 			Rule:    "ReadsLineUndeclared",
-			Message: fmt.Sprintf("holds `%s`, which no // Reads comment declares; run %s", line.text, readsLinesWrite),
+			Message: fmt.Sprintf(
+				"holds `%s`, which the // Reads comments don't make; run %s",
+				line.text,
+				readsLinesWrite,
+			),
 		})
 	}
 	for _, line := range generatedLines {
@@ -136,7 +140,7 @@ func readsDrift(committed []byte, generated []byte) []report.Finding {
 		reds = append(reds, report.Finding{
 			File:    new(reads_lines.ExecutorsPath),
 			Rule:    "ReadsLineMissing",
-			Message: fmt.Sprintf("lacks `%s`, which a // Reads comment declares; run %s", line.text, readsLinesWrite),
+			Message: fmt.Sprintf("lacks `%s`, which the // Reads comments make; run %s", line.text, readsLinesWrite),
 		})
 	}
 	if len(reds) == 0 {
@@ -156,13 +160,14 @@ type numberedLine struct {
 	number uint64
 }
 
-// readsLinesOf is each reads line of an executors.txt (reads_lines.IsReadsLine), with its number.
+// readsLinesOf is each reads and guard-only line of an executors.txt (reads_lines.IsReadsLine,
+// reads_lines.IsGuardOnlyLine), with its number.
 func readsLinesOf(content []byte) []numberedLine {
 	var lines []numberedLine
 	number := uint64(0)
 	for line := range strings.Lines(string(content)) {
 		number++
-		if reads_lines.IsReadsLine(line) {
+		if reads_lines.IsReadsLine(line) || reads_lines.IsGuardOnlyLine(line) {
 			lines = append(lines, numberedLine{text: strings.TrimRight(line, "\r\n"), number: number})
 		}
 	}

@@ -587,7 +587,7 @@ func TestADeclaredReadIsWhatTheReadsLinesOfBothExecutorsFilesNameForAPackage(tes
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
 			keyer := readsWithExecutors(test, opened, row.base, row.candidate)
-			reads, names, declaredError := keyer.declaredReads(row.directory)
+			reads, names, declaredError := keyer.declaredReads(row.directory, false)
 			if declaredError != nil {
 				test.Fatal(declaredError)
 			}
@@ -627,7 +627,7 @@ func TestADeclaredReadIsTheErrorOfALineTheGrammarRefuses(test *testing.T) {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
 			keyer := readsWithExecutors(test, opened, row.base, row.candidate)
-			_, _, declaredError := keyer.declaredReads(row.directory)
+			_, _, declaredError := keyer.declaredReads(row.directory, false)
 			if (declaredError != nil) != row.refused {
 				test.Errorf(
 					"declaredReads(%q) error is %v, want an error: %v",
