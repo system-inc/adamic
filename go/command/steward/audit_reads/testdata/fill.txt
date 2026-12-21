@@ -1,0 +1,33 @@
+100 execve("/usr/local/go/bin/go", 0x0, 0x0) = 0 <executed "/usr/local/go/bin/go">
+100 chdir("/work/adamic") = 0
+100 openat(AT_FDCWD</work/adamic>, "go.mod", O_RDONLY|O_CLOEXEC) = 3</work/adamic/go.mod>
+100 openat(AT_FDCWD</work/adamic>, "README.md", O_RDONLY|O_CLOEXEC) = 3</work/adamic/README.md>
+100 openat(AT_FDCWD</work/adamic>, "lib/lib.go", O_RDONLY|O_CLOEXEC) = 3</work/adamic/lib/lib.go>
+100 clone(child_stack=NULL, flags=CLONE_VM|CLONE_VFORK|SIGCHLD) = 201
+201 chdir("/work/adamic/lib") = 0
+201 execve("/tmp/go-build1/b001/lib.test", 0x0, 0x0) = 0 <executed "/tmp/go-build1/b001/lib.test">
+201 clone(child_stack=0x7f, flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID) = 202
+202 openat(AT_FDCWD</work/adamic/lib>, "testdata/held.txt", O_RDONLY|O_CLOEXEC) = 3</work/adamic/lib/testdata/held.txt>
+201 openat(AT_FDCWD</work/adamic/lib>, "testdata", O_RDONLY|O_DIRECTORY|O_CLOEXEC) = 4</work/adamic/lib/testdata>
+201 newfstatat(AT_FDCWD</work/adamic/lib>, "/work/adamic/shared/declared.txt", 0x7ffd, 0) = 0
+201 openat(AT_FDCWD</work/adamic/lib>, "/work/adamic/shared/gap.txt", O_RDONLY|O_CLOEXEC) = 3</work/adamic/shared/gap.txt>
+201 openat(AT_FDCWD</work/adamic/lib>, "/work/adamic/shared/written.txt", O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0666) = 5</work/adamic/shared/written.txt>
+201 openat(AT_FDCWD</work/adamic/lib>, "missing.txt", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+201 openat(AT_FDCWD</work/adamic/lib>, "/home/runner/go/pkg/mod/golang.org/x/mod@v0.22.0/go.mod", O_RDONLY|O_CLOEXEC) = 3</home/runner/go/pkg/mod/golang.org/x/mod@v0.22.0/go.mod>
+201 openat(AT_FDCWD</work/adamic/lib>, "/proc/self/maps", O_RDONLY|O_CLOEXEC) = 3</proc/self/maps>
+201 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD <unfinished ...>
+203 execve("/bin/sh", 0x0, 0x0) = 0 <executed "/usr/bin/dash">
+201 <... clone resumed>, child_tidptr=0x7f) = 203
+203 chdir("/work/adamic/shared") = 0
+203 newfstatat(AT_FDCWD, "child.txt", 0x7ffd, 0) = 0
+203 +++ exited with 0 +++
+202 +++ exited with 0 +++
+201 +++ exited with 0 +++
+100 clone(child_stack=NULL, flags=CLONE_VM|CLONE_VFORK|SIGCHLD) = 301
+301 chdir("/work/adamic/tool") = 0
+301 execve("/tmp/go-build1/b002/tool.test", 0x0, 0x0) = 0 <executed "/tmp/go-build1/b002/tool.test">
+301 openat(AT_FDCWD</work/adamic/tool>, "tool.go", O_RDONLY|O_CLOEXEC) = 3</work/adamic/tool/tool.go>
+301 openat(AT_FDCWD</work/adamic/tool>, "/usr/local/go/src/fmt/print.go", O_RDONLY|O_CLOEXEC) = 3</usr/local/go/src/fmt/print.go>
+301 openat(AT_FDCWD</work/adamic/tool>, "/work/adamic/libraries/sub/data.txt", O_RDONLY|O_CLOEXEC) = 3</work/adamic/libraries/sub/data.txt>
+301 +++ exited with 0 +++
+100 +++ exited with 0 +++

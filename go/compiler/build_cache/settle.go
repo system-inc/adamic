@@ -437,10 +437,10 @@ type writer struct {
 	process, sequence int
 }
 
+// A traceCall is a call Settle handles: the call, and the thread that made it.
 type traceCall struct {
-	pid                    int
-	call, arguments, value string
-	opened, errno          string
+	TraceCall
+	pid int
 	// queued is a call of a thread the trace hadn't placed when it printed it, handled once its thread is placed.
 	queued bool
 }
@@ -458,7 +458,7 @@ func newTraceState(facts *traceFacts) *traceState {
 		writers:       map[string][]writer{},
 		treeWrites:    map[string]bool{},
 		waiting:       map[int][]traceCall{},
-		unfinished:    map[int]string{},
+		lines:         NewTraceReader(),
 		open:          map[string]int{},
 		ended:         map[string]map[string]int{},
 		lastReads:     map[string]map[string]int{},

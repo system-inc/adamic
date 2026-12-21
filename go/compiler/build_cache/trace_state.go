@@ -13,7 +13,6 @@ import (
 	"path/filepath"
 	"slices"
 	"sort"
-	"strconv"
 	"strings"
 	"syscall"
 
@@ -34,7 +33,7 @@ type traceState struct {
 	treeWrites map[string]bool
 	sequence   int
 	waiting    map[int][]traceCall
-	unfinished map[int]string
+	lines      *TraceReader
 	open       map[string]int
 	ended      map[string]map[string]int
 	// lastReads is each ended build's paths by when they were last read in its window, and endedAt when it ended.
@@ -96,51 +95,16 @@ func (state *traceState) read(trace io.Reader) error {
 }
 
 func (state *traceState) line(text string) {
-	number, rest, ok := splitTraceLine(text)
-	if !ok {
-		return
-	}
-	// Ignored: number is digits alone (splitTraceLine), which parse unless past int's range, where no pid is.
-	pid, _ := strconv.Atoi(number)
-	if isExit(rest) {
-		if code, exited := strings.CutPrefix(
-			rest,
-			"+++ exited with ",
-		); exited && state.started && pid == state.command {
-			// Ignored: isExit took the code as digits alone, and an exit status is at most 255.
-			state.commandStatus, _ = strconv.Atoi(strings.TrimSuffix(code, " +++"))
+	line := state.lines.Line(text)
+	switch line.Kind {
+	case TraceEnded:
+		if line.Status >= 0 && state.started && line.Pid == state.command {
+			state.commandStatus = line.Status
 		}
-		state.exited(pid)
-		return
+		state.exited(line.Pid)
+	case TraceCalled:
+		state.handle(traceCall{TraceCall: line.Call, pid: line.Pid})
 	}
-	if strings.HasSuffix(rest, "<unfinished ...>") {
-		state.unfinished[pid] = strings.TrimSpace(strings.TrimSuffix(rest, "<unfinished ...>"))
-		return
-	}
-	if tail, resumed := resumedTail(rest); resumed {
-		start, ok := state.unfinished[pid]
-		if !ok {
-			return
-		}
-		delete(state.unfinished, pid)
-		if strings.HasPrefix(tail, ")") || strings.HasPrefix(tail, ",") {
-			rest = start + tail
-		} else {
-			rest = start + " " + tail
-		}
-	}
-	call, ok := parseCall(rest)
-	if !ok {
-		return
-	}
-	state.handle(traceCall{
-		pid:       pid,
-		call:      call.call,
-		arguments: call.arguments,
-		value:     call.value,
-		opened:    call.opened,
-		errno:     call.errno,
-	})
 }
 
 func (state *traceState) handle(call traceCall) {
@@ -167,12 +131,12 @@ func (state *traceState) handle(call traceCall) {
 		state.waiting[call.pid] = append(state.waiting[call.pid], call)
 		return
 	}
-	if forkCalls[call.call] {
-		child, parseError := strconv.Atoi(call.value)
-		if parseError != nil || child <= 0 {
+	if forkCalls[call.Name] {
+		child, thread, forked := call.Forked()
+		if !forked {
 			return
 		}
-		if strings.Contains(call.arguments, "CLONE_THREAD") {
+		if thread {
 			state.process[child] = process
 		} else {
 			state.process[child] = child
@@ -191,13 +155,13 @@ func (state *traceState) handle(call traceCall) {
 	var name string
 	kind := 0
 	switch {
-	case call.call == "fchdir":
-		if decoded, ok := descriptorPath(call.arguments); ok && call.value == "0" {
-			state.directory[process] = unescape(decoded)
+	case call.Name == "fchdir":
+		if moved, ok := call.Moved(state.directory[process]); ok {
+			state.directory[process] = moved
 		}
 		return
-	case call.call == "getdents64" || call.call == "getdents":
-		decoded, ok := descriptorPath(call.arguments)
+	case call.Name == "getdents64" || call.Name == "getdents":
+		decoded, ok := descriptorPath(call.Arguments)
 		if !ok {
 			return
 		}
@@ -205,7 +169,7 @@ func (state *traceState) handle(call traceCall) {
 	default:
 		var rest string
 		var crossed []string
-		name, rest, crossed = target(call.call, call.arguments, state.directory[process])
+		name, rest, crossed = target(call.Name, call.Arguments, state.directory[process])
 		if name == "" {
 			return
 		}
@@ -218,23 +182,23 @@ func (state *traceState) handle(call traceCall) {
 			state.marker(call.pid, process, strings.TrimPrefix(name, traceMarker), call.queued)
 			return
 		}
-		failed := call.value == "-1"
-		if failed && call.errno != "ENOENT" && call.errno != "ENOTDIR" {
+		failed := call.Value == "-1"
+		if failed && call.Errno != "ENOENT" && call.Errno != "ENOTDIR" {
 			return
 		}
-		if call.call == "chdir" {
+		if call.Name == "chdir" {
 			if !failed {
 				state.directory[process] = name
 			}
 			return
 		}
-		kind = readKind(call.call, rest, failed)
+		kind = readKind(call.Name, rest, failed)
 		if kind == readWrite || kind&readWrite != 0 {
-			if second := secondTarget(call.call, rest, state.directory[process]); second != "" {
+			if second := secondTarget(call.Name, rest, state.directory[process]); second != "" {
 				state.record(call.pid, process, second, readWrite)
 			}
 		}
-		if call.call == "symlink" || call.call == "symlinkat" {
+		if call.Name == "symlink" || call.Name == "symlinkat" {
 			// The first argument is what the link says, not a path the call touches.
 			return
 		}
@@ -242,7 +206,7 @@ func (state *traceState) handle(call traceCall) {
 		// target. Not for a machine file, which is keyed as itself and valued through its link (classifyPath): WSL
 		// makes /etc/resolv.conf a link to /mnt/wsl/resolv.conf, a place no key can name, and every traced store
 		// lookup's DNS read refused its product (Workshop, Oct 12: 866 of 866 in the smoke's tree).
-		if opened := filepath.Clean(unescape(call.opened)); call.opened != "" &&
+		if opened := filepath.Clean(unescape(call.Opened)); call.Opened != "" &&
 			filepath.IsAbs(opened) &&
 			opened != name &&
 			!strings.HasSuffix(opened, " (deleted)") &&
@@ -350,7 +314,7 @@ func (state *traceState) openWindow(id string, owner int) {
 // window's, never outside it (Mentat's M2). A process it doesn't know yet has no placed thread to read meanwhile, and
 // its marker opens the window when its thread is placed, late (windowLate).
 func (state *traceState) openEarly(call traceCall) {
-	name, _, _ := target(call.call, call.arguments, "")
+	name, _, _ := target(call.Name, call.Arguments, "")
 	marker, ok := strings.CutPrefix(name, traceMarker)
 	if !ok {
 		return

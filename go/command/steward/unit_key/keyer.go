@@ -190,6 +190,8 @@ type Shared struct {
 // Shadowed are the build sites the unit's tests have that the baseline holds: read and said, and keying nothing.
 // BuildSites is the floor's whole verdict on the unit's build and exec sites. ModulesWhole is why the unit's Go modules
 // are keyed by their module files whole, not by the entries of the modules its build reaches, empty when by entries.
+// Holds are the paths from the tree's root the key holds by their content, and HoldsByName those it holds by name
+// alone, each sorted and each once (Holding); with Parts.WholeTree set it holds every tracked path whatever they name.
 type Result struct {
 	Parts        Parts
 	Key          string
@@ -197,6 +199,8 @@ type Result struct {
 	Shadowed     []string
 	BuildSites   build_floor.Verdict
 	ModulesWhole string
+	Holds        []string
+	HoldsByName  []string
 }
 
 // Key is a unit's parts and key in the judged tree.
@@ -303,6 +307,10 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 	if keyError != nil {
 		return Result{}, keyError
 	}
+	holds, holdsError := keyer.holding(unit.Package, reached, modules, readFiles)
+	if holdsError != nil {
+		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, holdsError)
+	}
 	return Result{
 		Parts:        parts,
 		Key:          key,
@@ -310,7 +318,50 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 		Shadowed:     buildSites.shadowed,
 		BuildSites:   buildSites.verdict,
 		ModulesWhole: modules.whole,
+		Holds:        holds,
+		HoldsByName:  readNames,
 	}, nil
+}
+
+// holding are the paths from the tree's root a unit's key holds by their content, sorted and each once: its closure's
+// files that sit in the tree (checkoutFiles), its reads, and the module files its modules are keyed from. Keyed by
+// entries, those are the module graph's files (graphFiles), whose lines the entries hold; keyed whole, each module
+// file whole. It is what an audit of the unit's real reads holds them to (steward audit-reads): a tracked file the
+// unit's tests read that is none of these, nor a name the key holds, is a read the key can't see move.
+func (keyer *Keyer) holding(
+	importPath string,
+	reached []*listedPackage,
+	modules moduleKeying,
+	readFiles []string,
+) ([]string, error) {
+	checkout, checkoutError := keyer.checkoutFiles(importPath)
+	if checkoutError != nil {
+		return nil, checkoutError
+	}
+	held := map[string]bool{}
+	for _, files := range [][]string{checkout, readFiles} {
+		for _, file := range files {
+			held[file] = true
+		}
+	}
+	if modules.way == modulesByEntries {
+		maps.Copy(held, keyer.graphFiles())
+		return slices.Sorted(maps.Keys(held)), nil
+	}
+	whole, wholeError := keyer.moduleFilesWhole(reached)
+	if wholeError != nil {
+		return nil, wholeError
+	}
+	for _, file := range whole {
+		relative, inside, relativeError := keyer.tree.Relative(file)
+		if relativeError != nil {
+			return nil, relativeError
+		}
+		if inside {
+			held[relative] = true
+		}
+	}
+	return slices.Sorted(maps.Keys(held)), nil
 }
 
 // PackageDirectory is the directory of an import path of the tree's module, for a caller that names units by directory.

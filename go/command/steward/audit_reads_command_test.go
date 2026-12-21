@@ -1,0 +1,144 @@
+package main
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/system-inc/adamic/go/command/steward/audit_reads"
+)
+
+// auditFillTrace is audit_reads' recorded fill, which this command reads as a person or Loom gives it one.
+const auditFillTrace = "audit_reads/testdata/fill.txt"
+
+// auditFillModule is the module of the tree the recorded fill ran.
+const auditFillModule = "example.test/m"
+
+// auditFillKeys are the recorded fill's tree and keys, given: lib's key holds its own files and the file its child
+// reads, and leaves out shared/gap.txt, which its test binary reads; tool's holds its own.
+func auditFillKeys() audit_reads.GivenKeys {
+	tracked := map[string]bool{}
+	for _, file := range []string{
+		"go.mod",
+		"lib/lib.go",
+		"lib/testdata/held.txt",
+		"shared/declared.txt",
+		"shared/gap.txt",
+		"shared/child.txt",
+		"tool/tool.go",
+	} {
+		tracked[file] = true
+	}
+	return audit_reads.GivenKeys{
+		UnitDirectories: map[string]string{"lib": auditFillModule + "/lib", "tool": auditFillModule + "/tool"},
+		TrackedFiles:    tracked,
+		Submodules:      []string{"libraries/sub"},
+		Holdings: map[string]audit_reads.Held{
+			auditFillModule + "/lib": {Content: map[string]bool{
+				"lib/lib.go":            true,
+				"lib/testdata/held.txt": true,
+				"shared/declared.txt":   true,
+				"shared/child.txt":      true,
+			}},
+			auditFillModule + "/tool": {Content: map[string]bool{"tool/tool.go": true}},
+		},
+	}
+}
+
+// auditCommandTools are the project's tools with audit-reads keying the tree as keys, keyed or refused, and recording
+// the root and commit it was asked for.
+func auditCommandTools(keys audit_reads.Keys, keysError error, asked *[2]string) projectCommandTools {
+	return projectCommandTools{auditKeys: func(root string, commit string) (audit_reads.Keys, error) {
+		*asked = [2]string{root, commit}
+		return keys, keysError
+	}}
+}
+
+// audit-reads prints each finding as unit, file and process, then the count line, and exits 1; keys that hold every
+// read leave the count line alone and exit 0; and the commit it is given is the one it keys.
+func TestAuditReadsPrintsEachFindingAndExitsOneAndZeroWhenTheKeysHoldEveryRead(test *testing.T) {
+	test.Parallel()
+	root := test.TempDir()
+	trace, absoluteError := filepath.Abs(auditFillTrace)
+	if absoluteError != nil {
+		test.Fatal(absoluteError)
+	}
+	var asked [2]string
+	ran := runCommand(root, map[string]string{}, auditCommandTools(auditFillKeys(), nil, &asked), "audit-reads",
+		trace, "--commit", "c0ffee")
+	want := auditFillModule + "/lib\tshared/gap.txt\t201 lib.test\n" +
+		"audit-reads: reads outside a key 1, units with one 1, tracked reads held 4, test runs 2; apart: " +
+		"untracked 1, submodule 1, module cache 1, go 1, temporary 2, kernel 1, system 1, other 0; doubts 0\n"
+	if !ran.isProjectCommand || ran.exitCode != 1 || ran.standardOutput != want {
+		test.Errorf("audit-reads exited %d and printed\n%s\nwant 1 and\n%s\n%s", ran.exitCode, ran.standardOutput, want,
+			ran.standardError)
+	}
+	if asked != [2]string{root, "c0ffee"} {
+		test.Errorf("audit-reads keyed %q, want the root and the commit it was given", asked)
+	}
+	keys := auditFillKeys()
+	keys.Holdings[auditFillModule+"/lib"].Content["shared/gap.txt"] = true
+	ran = runCommand(root, map[string]string{}, auditCommandTools(keys, nil, &asked), "audit-reads", trace)
+	want = "audit-reads: reads outside a key 0, units with one 0, tracked reads held 5, test runs 2; apart: " +
+		"untracked 1, submodule 1, module cache 1, go 1, temporary 2, kernel 1, system 1, other 0; doubts 0\n"
+	if ran.exitCode != 0 || ran.standardOutput != want || ran.standardError != "" {
+		test.Errorf("audit-reads exited %d and printed\n%s%s\nwant 0 and\n%s", ran.exitCode, ran.standardOutput,
+			ran.standardError, want)
+	}
+}
+
+// audit-reads is refused with exit 2 for a trace it can't read, a tree it can't key, a call it isn't given one trace
+// by, and a trace whose doubts leave it unable to say every key holds every read, each said on standard error.
+func TestAuditReadsIsRefusedForWhatItCantRead(test *testing.T) {
+	test.Parallel()
+	root := test.TempDir()
+	trace, absoluteError := filepath.Abs(auditFillTrace)
+	if absoluteError != nil {
+		test.Fatal(absoluteError)
+	}
+	doubtful := filepath.Join(root, "doubtful.txt")
+	if writeError := os.WriteFile(doubtful, []byte(strings.Join([]string{
+		`100 clone(child_stack=NULL, flags=SIGCHLD) = 201`,
+		`201 chdir("/work/adamic/lib") = 0`,
+		`201 execve("/tmp/b001/lib.test", 0x0, 0x0) = 0`,
+		`999 openat(AT_FDCWD, "/work/adamic/shared/gap.txt", O_RDONLY) = 3`,
+	}, "\n")), 0o644); writeError != nil {
+		test.Fatal(writeError)
+	}
+	var asked [2]string
+	for _, row := range []struct {
+		name      string
+		tools     projectCommandTools
+		arguments []string
+		want      string
+	}{
+		{
+			"a trace that isn't there",
+			auditCommandTools(auditFillKeys(), nil, &asked),
+			[]string{filepath.Join(root, "absent.txt")},
+			"refused: the trace can't be read",
+		},
+		{
+			"a tree it can't key",
+			auditCommandTools(nil, errors.New("go list failed"), &asked),
+			[]string{trace},
+			"refused: the tree can't be keyed: go list failed",
+		},
+		// The library may refuse a call with no trace before audit-reads reads it, in its own words.
+		{"no trace", auditCommandTools(auditFillKeys(), nil, &asked), nil, ""},
+		{
+			"a doubt and no finding",
+			auditCommandTools(auditFillKeys(), nil, &asked),
+			[]string{doubtful},
+			"refused: 1 doubts stand",
+		},
+	} {
+		ran := runCommand(root, map[string]string{}, row.tools, append([]string{"audit-reads"}, row.arguments...)...)
+		if ran.exitCode != 2 || !strings.Contains(ran.standardError, row.want) {
+			test.Errorf("%s: audit-reads exited %d and said %q, want 2 and %q", row.name, ran.exitCode,
+				ran.standardError, row.want)
+		}
+	}
+}

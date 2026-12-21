@@ -1,0 +1,11 @@
+--- a/go/command/steward/audit_reads/report.go
++++ b/go/command/steward/audit_reads/report.go
+@@ -80,7 +80,7 @@
+ 			switch {
+ 			case place != PlaceTree:
+ 				report.Apart[place]++
+-			case held.holds(file):
++			case place == PlaceTree:
+ 				report.Held++
+ 			default:
+ 				if _, named := found[[2]string{unit, file}]; !named {
