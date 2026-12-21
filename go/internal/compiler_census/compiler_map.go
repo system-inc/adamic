@@ -15,8 +15,9 @@ import (
 )
 
 // MapPath is the compiler map the gate's readers take (the gate tools' run.py, the merge queue's planner, loom
-// tree-checks): which compiler packages each package's tests depend on, so a change to one reruns them. Map generates
-// it, and TestTheCompilerMapIsGenerated reds when the committed file isn't what Map generates.
+// tree-checks): which compiler packages each package's tests depend on, and which packages' product tests its settle
+// waits on, so a change to one reruns them. Map generates it, and TestTheCompilerMapIsGenerated reds when the committed
+// file isn't what Map generates.
 const MapPath = "go/command/steward/policy/compiler-dependencies.json"
 
 // DeclarationsPath is what Map takes from a hand: what no census can see, each entry with its why. Its edges are
@@ -99,9 +100,12 @@ func readDeclarations(content []byte) (declarations, error) {
 
 // Map is the compiler map of the repository at root, as MapPath holds it: the census (Dependencies) united over
 // Platforms, less each declared launcher, with each declared edge added to its package's list, the package's entry made
-// for it if the census has none (go/progress/lane, a launcher whose tests read the adapted tree's product).
-// Every directory the declarations name must be a package on one of Platforms, so a renamed package refuses here rather
-// than keying nothing.
+// for it if the census has none (go/progress/lane, a launcher whose tests read the adapted tree's product), and then
+// each package its settle waits on, derived from the product order (ProductOrderPath, withSettleWaits): a unit reads
+// the products its settle builds first, so the package of a product test it waits on, however far, is one its key
+// holds (go/tests/oracle, whose runtime archives the compilers' own product tests wait on). Every directory the
+// declarations name must be a package on one of Platforms, so a renamed package refuses here rather than keying
+// nothing.
 func Map(root string) (CompilerMap, error) {
 	content, readError := os.ReadFile(filepath.Join(root, filepath.FromSlash(DeclarationsPath)))
 	if readError != nil {
@@ -154,6 +158,11 @@ func Map(root string) (CompilerMap, error) {
 	if len(problems) > 0 {
 		return CompilerMap{}, fmt.Errorf("%s: %s", DeclarationsPath, strings.Join(problems, "; "))
 	}
+	waits, waitsError := SettleWaits(root)
+	if waitsError != nil {
+		return CompilerMap{}, waitsError
+	}
+	compilerMap.Packages = withSettleWaits(compilerMap.Packages, waits, directories)
 	return compilerMap, nil
 }
 
