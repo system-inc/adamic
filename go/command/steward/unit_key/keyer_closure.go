@@ -12,12 +12,14 @@ import (
 // each name to its absolute path. Unrun are the absolute paths of its Go files that no package of the closure compiles:
 // one a package embeds, bytes the binary carries, and a test file of a dependency's own directory, which the go command
 // reads and no consumer's test binary compiles. The key holds them, and the build floor doesn't walk them, since they
-// never run there.
+// never run there. matcher is its files that sit in the tree, by their paths from its root, as the closure part holds
+// them.
 type packageClosure struct {
 	key      string
 	files    map[string]string
 	unrun    []string
 	packages []*listedPackage
+	matcher  PathMatcher
 }
 
 // closureOf is importPath's closure, read once. It is a hash over the sorted (name, value) of every source file of the
@@ -79,18 +81,28 @@ func (keyer *Keyer) closureOf(importPath string) (*packageClosure, error) {
 	}
 	slices.Sort(names)
 	pairs := make([][2]string, 0, len(names))
+	// The part's matcher is the very files it values, those in the tree: one from go's module cache is no file the tree
+	// holds.
+	matcher := PathMatcher{Files: map[string]string{}}
 	for _, name := range names {
 		value, valueError := keyer.tree.Value(files[name])
 		if valueError != nil {
 			return nil, fmt.Errorf("closure file %s of %s: %w", name, importPath, valueError)
 		}
 		pairs = append(pairs, [2]string{name, value})
+		relative, inside, relativeError := keyer.tree.Relative(files[name])
+		if relativeError != nil {
+			return nil, relativeError
+		}
+		if inside {
+			matcher.Files[relative] = "closure"
+		}
 	}
 	key, hashError := pairsHash(pairs)
 	if hashError != nil {
 		return nil, hashError
 	}
-	made := &packageClosure{key: key, files: files, unrun: unrun, packages: packages}
+	made := &packageClosure{key: key, files: files, unrun: unrun, packages: packages, matcher: matcher}
 	keyer.mutex.Lock()
 	keyer.closures[importPath] = made
 	keyer.mutex.Unlock()
@@ -133,22 +145,12 @@ func (keyer *Keyer) sumFile(name string, file string) (map[string]string, error)
 }
 
 // checkoutFiles are the closure's files that sit in the tree, each by its path from the root, sorted and each once:
-// what a unit that builds this package at run time reads. Files from go's module cache are left out, since a package
-// outside the tree is no file the tree holds.
+// what a unit that builds this package at run time reads, its closure part's matcher. Files from go's module cache are
+// left out, since a package outside the tree is no file the tree holds.
 func (keyer *Keyer) checkoutFiles(importPath string) ([]string, error) {
 	held, closureError := keyer.closureOf(importPath)
 	if closureError != nil {
 		return nil, closureError
 	}
-	inside := map[string]bool{}
-	for _, file := range held.files {
-		relative, within, relativeError := keyer.tree.Relative(file)
-		if relativeError != nil {
-			return nil, relativeError
-		}
-		if within {
-			inside[relative] = true
-		}
-	}
-	return slices.Sorted(maps.Keys(inside)), nil
+	return held.matcher.files(), nil
 }

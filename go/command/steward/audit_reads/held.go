@@ -1,14 +1,48 @@
 package audit_reads
 
-// Held is what a unit's key holds of the tree: every tracked path when Whole, the key being the tree's, and otherwise
-// the paths it holds by their content and those it holds by name alone, each from the tree's root.
+import (
+	"github.com/system-inc/adamic/go/command/steward/unit_key"
+)
+
+// Held is what a unit's key holds of the tree, as unit_key's Result says it (Declared, Beyond, ReadNames): what its
+// declared parts hold by content, what the rest of it holds, and the paths it holds by name alone.
 type Held struct {
-	Whole   bool
-	Content map[string]bool
-	Names   map[string]bool
+	Declared unit_key.PathMatcher
+	Beyond   unit_key.PathMatcher
+	Names    map[string]bool
 }
 
-// holds says the key holds relative, a tracked path: by its content or by its name.
-func (held Held) holds(relative string) bool {
-	return held.Whole || held.Content[relative] || held.Names[relative]
+// heldContent is why a content read of relative is no finding, "" when it is one: a declared part holds it, or, for a
+// path inside a submodule, the submodule's gitlink, which a reads line can name. A read the key holds only beyond its
+// declared parts, or by name alone, is a finding (Adamic Loom's ruling 1 on #v5qe2nm: the check fails closed).
+func (held Held) heldContent(relative, gitlink string) string {
+	if reads, rule := held.Declared.Reads(relative); reads {
+		return rule
+	}
+	if gitlink != "" {
+		if reads, rule := held.Declared.Reads(gitlink); reads {
+			return rule
+		}
+	}
+	return ""
+}
+
+// heldLookup says the key holds relative for a lookup, which asks only whether and as what it is there: any part holds
+// it by content, the whole tree among them, or the key holds it by name.
+func (held Held) heldLookup(relative string) bool {
+	declared, _ := held.Declared.Reads(relative)
+	beyond, _ := held.Beyond.Reads(relative)
+	return declared || beyond || held.Names[relative]
+}
+
+// whyFinding is what a finding says of how the key holds relative, a content read it doesn't declare: beyond its
+// declared parts, by name alone, or not at all.
+func (held Held) whyFinding(relative string) string {
+	if reads, rule := held.Beyond.Reads(relative); reads {
+		return "held only beyond the unit's declared parts: " + rule
+	}
+	if held.Names[relative] {
+		return "held by name alone, so an edit to it moves nothing"
+	}
+	return "no part of the key holds it"
 }

@@ -23,8 +23,8 @@ var auditShared = unit_key.Shared{
 }
 
 // A keyedTree is Keys from unit_key's keyer of the checkout a trace is audited against: its units and tracked files as
-// its index holds them, and what each unit's key holds (unit_key.Result's Holds and HoldsByName), each unit keyed the
-// first time it is asked.
+// its index holds them, and what each unit's key holds (unit_key.Result's Declared, Beyond and ReadNames), each unit
+// keyed the first time it is asked.
 type keyedTree struct {
 	keyer    *unit_key.Keyer
 	units    map[string]string
@@ -100,11 +100,9 @@ func (keyed *keyedTree) Tracked(relative string) bool {
 	return tracked && !gitlink
 }
 
-// Submodule says relative is a gitlink's path or lies under one.
-func (keyed *keyedTree) Submodule(relative string) bool {
-	return slices.ContainsFunc(keyed.gitlinks, func(gitlink string) bool {
-		return relative == gitlink || strings.HasPrefix(relative, gitlink+"/")
-	})
+// Gitlink is the submodule relative lies in, by the tree's gitlinks.
+func (keyed *keyedTree) Gitlink(relative string) (string, bool) {
+	return gitlinkOf(keyed.gitlinks, relative)
 }
 
 // Held keys the unit at importPath, and is what its key holds.
@@ -113,11 +111,8 @@ func (keyed *keyedTree) Held(importPath string) (Held, error) {
 	if keyError != nil {
 		return Held{}, keyError
 	}
-	held := Held{Whole: result.Parts.WholeTree != "", Content: map[string]bool{}, Names: map[string]bool{}}
-	for _, file := range result.Holds {
-		held.Content[file] = true
-	}
-	for _, name := range result.HoldsByName {
+	held := Held{Declared: result.Declared, Beyond: result.Beyond, Names: map[string]bool{}}
+	for _, name := range result.ReadNames {
 		held.Names[name] = true
 	}
 	return held, nil

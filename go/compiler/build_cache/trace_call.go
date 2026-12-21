@@ -21,14 +21,36 @@ func (call TraceCall) Path(directory string) string {
 	return name
 }
 
-// Reads says the call succeeded and read what its path names, as readKind tells a read: its content, whether and as
-// what it is there, or the program it runs. A call that only writes, and one that failed, reads nothing.
-func (call TraceCall) Reads() bool {
+// A TraceAccess is how a call that succeeded reached the path it names, as readKind tells it.
+type TraceAccess int
+
+const (
+	// TraceNoAccess is a call that failed, or names no path.
+	TraceNoAccess TraceAccess = iota
+	// TraceLookup asks whether and as what the path is there (a stat, an access, a readlink, a directory opened to look
+	// in), never what it holds.
+	TraceLookup
+	// TraceWrite only writes the path: makes, truncates, renames or removes it.
+	TraceWrite
+	// TraceContent reads what the path holds, or runs it.
+	TraceContent
+)
+
+// Access is how the call reached the path it names, readKind's read of it: a content read or an exec first, then a
+// write, then a lookup. A call that failed reaches nothing.
+func (call TraceCall) Access() TraceAccess {
 	if call.Value == "-1" {
-		return false
+		return TraceNoAccess
 	}
 	_, rest, _ := target(call.Name, call.Arguments, "")
-	return readKind(call.Name, rest, false)&^readWrite != 0
+	kind := readKind(call.Name, rest, false)
+	switch {
+	case kind&(readContent|readExec) != 0:
+		return TraceContent
+	case kind&readWrite != 0:
+		return TraceWrite
+	}
+	return TraceLookup
 }
 
 // Forked is the child a fork call made, and whether it is a thread of the caller's process (CLONE_THREAD) rather than a

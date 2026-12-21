@@ -2,8 +2,6 @@ package audit_reads
 
 import (
 	"fmt"
-	"slices"
-	"strings"
 )
 
 // GivenKeys are Keys given whole rather than read from a tree: its units by directory, its tracked files, its
@@ -27,11 +25,9 @@ func (given GivenKeys) Tracked(relative string) bool {
 	return given.TrackedFiles[relative]
 }
 
-// Submodule says relative is a submodule's path given or lies under one.
-func (given GivenKeys) Submodule(relative string) bool {
-	return slices.ContainsFunc(given.Submodules, func(submodule string) bool {
-		return relative == submodule || strings.HasPrefix(relative, submodule+"/")
-	})
+// Gitlink is the submodule given that relative lies in.
+func (given GivenKeys) Gitlink(relative string) (string, bool) {
+	return gitlinkOf(given.Submodules, relative)
 }
 
 // Held is what the unit's key given holds.

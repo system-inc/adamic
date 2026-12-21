@@ -359,7 +359,10 @@ func settleFacts(root, cache, trace, report string) (*traceFacts, error) {
 	return facts, nil
 }
 
-func isGit(relative string) bool {
+// IsGit says relative, a path from a tree's root, is git's own: a .git directory or file, the tree's or a nested
+// repository's. No key can name what it holds, so a build that reads it is refused, and steward's audit-reads counts a
+// test's read of it apart from the tree's files.
+func IsGit(relative string) bool {
 	return relative == ".git" ||
 		strings.HasPrefix(relative, ".git/") ||
 		strings.Contains(relative, "/.git/") ||

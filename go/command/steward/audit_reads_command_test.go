@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/system-inc/adamic/go/command/steward/audit_reads"
+	"github.com/system-inc/adamic/go/command/steward/unit_key"
 )
 
 // auditFillTrace is audit_reads' recorded fill, which this command reads as a person or Loom gives it one.
@@ -16,8 +17,8 @@ const auditFillTrace = "audit_reads/testdata/fill.txt"
 // auditFillModule is the module of the tree the recorded fill ran.
 const auditFillModule = "example.test/m"
 
-// auditFillKeys are the recorded fill's tree and keys, given: lib's key holds its own files and the file its child
-// reads, and leaves out shared/gap.txt, which its test binary reads; tool's holds its own.
+// auditFillKeys are the recorded fill's tree and keys, given: lib's key declares every tracked file its tests read but
+// shared/gap.txt, and holds the two it only looks up by name; tool's declares its own file and the submodule it reads.
 func auditFillKeys() audit_reads.GivenKeys {
 	tracked := map[string]bool{}
 	for _, file := range []string{
@@ -27,22 +28,35 @@ func auditFillKeys() audit_reads.GivenKeys {
 		"shared/declared.txt",
 		"shared/gap.txt",
 		"shared/child.txt",
+		"shared/named.txt",
+		"shared/looked.txt",
 		"tool/tool.go",
 	} {
 		tracked[file] = true
+	}
+	declared := func(files ...string) unit_key.PathMatcher {
+		matcher := unit_key.PathMatcher{Files: map[string]string{}}
+		for _, file := range files {
+			matcher.Files[file] = "reads"
+		}
+		return matcher
 	}
 	return audit_reads.GivenKeys{
 		UnitDirectories: map[string]string{"lib": auditFillModule + "/lib", "tool": auditFillModule + "/tool"},
 		TrackedFiles:    tracked,
 		Submodules:      []string{"libraries/sub"},
 		Holdings: map[string]audit_reads.Held{
-			auditFillModule + "/lib": {Content: map[string]bool{
-				"lib/lib.go":            true,
-				"lib/testdata/held.txt": true,
-				"shared/declared.txt":   true,
-				"shared/child.txt":      true,
-			}},
-			auditFillModule + "/tool": {Content: map[string]bool{"tool/tool.go": true}},
+			auditFillModule + "/lib": {
+				Declared: declared(
+					"lib/testdata/held.txt",
+					"shared/child.txt",
+					"shared/named.txt",
+					"go.mod",
+					"libraries/sub",
+				),
+				Names: map[string]bool{"shared/declared.txt": true, "shared/looked.txt": true},
+			},
+			auditFillModule + "/tool": {Declared: declared("tool/tool.go", "libraries/sub")},
 		},
 	}
 }
@@ -64,8 +78,8 @@ func auditCommandToolsOnly(keys audit_reads.Keys, keysError error) projectComman
 	return tools
 }
 
-// audit-reads prints each finding as unit, file and process, then the count line, and exits 1; keys that hold every
-// read leave the count line alone and exit 0; and the commit it is given is the one it keys.
+// audit-reads prints each finding as unit, file, process and why, then the count line, and exits 1; keys that hold
+// every read leave the count line alone and exit 0; and the commit it is given is the one it keys.
 func TestAuditReadsPrintsEachFindingAndExitsOneAndZeroWhenTheKeysHoldEveryRead(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
@@ -75,9 +89,10 @@ func TestAuditReadsPrintsEachFindingAndExitsOneAndZeroWhenTheKeysHoldEveryRead(t
 	}
 	tools, asked := auditCommandTools(auditFillKeys(), nil)
 	ran := runCommand(root, map[string]string{}, tools, "audit-reads", trace, "--commit", "c0ffee")
-	want := auditFillModule + "/lib\tshared/gap.txt\t201 lib.test\n" +
-		"audit-reads: reads outside a key 1, units with one 1, tracked reads held 4, test runs 2; apart: " +
-		"untracked 1, submodule 1, module cache 1, go 1, temporary 2, kernel 1, system 1, other 0; doubts 0\n"
+	apart := "apart: untracked 2, submodule 1, git 1, module cache 1, go 1, temporary 2, kernel 1, system 1, other 0"
+	want := auditFillModule + "/lib\tshared/gap.txt\t201 lib.test\tno part of the key holds it\n" +
+		"audit-reads: reads outside a key 1, units with one 1, lookups outside a key 0, tree reads held 9, " +
+		"test runs 2; " + apart + "; doubts 0\n"
 	if !ran.isProjectCommand || ran.exitCode != 1 || ran.standardOutput != want {
 		test.Errorf("audit-reads exited %d and printed\n%s\nwant 1 and\n%s\n%s", ran.exitCode, ran.standardOutput, want,
 			ran.standardError)
@@ -86,11 +101,11 @@ func TestAuditReadsPrintsEachFindingAndExitsOneAndZeroWhenTheKeysHoldEveryRead(t
 		test.Errorf("audit-reads keyed %q, want the root and the commit it was given", asked())
 	}
 	keys := auditFillKeys()
-	keys.Holdings[auditFillModule+"/lib"].Content["shared/gap.txt"] = true
+	keys.Holdings[auditFillModule+"/lib"].Declared.Files["shared/gap.txt"] = "reads"
 	tools, _ = auditCommandTools(keys, nil)
 	ran = runCommand(root, map[string]string{}, tools, "audit-reads", trace)
-	want = "audit-reads: reads outside a key 0, units with one 0, tracked reads held 5, test runs 2; apart: " +
-		"untracked 1, submodule 1, module cache 1, go 1, temporary 2, kernel 1, system 1, other 0; doubts 0\n"
+	want = "audit-reads: reads outside a key 0, units with one 0, lookups outside a key 0, tree reads held 10, " +
+		"test runs 2; " + apart + "; doubts 0\n"
 	if ran.exitCode != 0 || ran.standardOutput != want || ran.standardError != "" {
 		test.Errorf("audit-reads exited %d and printed\n%s%s\nwant 0 and\n%s", ran.exitCode, ran.standardOutput,
 			ran.standardError, want)

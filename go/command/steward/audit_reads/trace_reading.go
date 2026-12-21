@@ -31,17 +31,27 @@ type Trace struct {
 
 // A TestRun is one test binary's process, the one that exec'd a <package>.test: its pid, the program as the exec named
 // it, the working directory it ran in, which go test makes the package's own, and every path it and the processes it
-// started read, each to the first process that read it. A test binary started by another test's process is no run of
-// its own: what it reads is the outer test's, whose unit ran it.
+// started reached, each with how. A test binary started by another test's process is no run of its own: what it
+// reads is the outer test's, whose unit ran it.
 type TestRun struct {
 	Pid       int
 	Program   string
 	Directory string
-	Reads     map[string]Reader
+	Accesses  map[string]Access
 }
 
-// An UnplacedRead is a path read by a thread the trace never placed under a parent, so no unit can be told to have
-// read it.
+// An Access is how a run reached one path, each way by the first process that did it, a zero Reader for a way it never
+// did: read its content (or ran it), looked it up, wrote it. WroteFirst is a write before any content read, so what
+// the run then read there is its own output, never the tree's.
+type Access struct {
+	Content    Reader
+	Lookup     Reader
+	Write      Reader
+	WroteFirst bool
+}
+
+// An UnplacedRead is a path whose content a thread the trace never placed under a parent read, so no unit can be told
+// to have read it.
 type UnplacedRead struct {
 	Pid  int
 	Path string
@@ -97,7 +107,7 @@ func ReadTrace(trace io.Reader) (Trace, error) {
 	}
 	for _, pid := range slices.Sorted(maps.Keys(reading.waiting)) {
 		for _, line := range reading.waiting[pid] {
-			if name := line.Call.Path(""); name != "" && line.Call.Reads() {
+			if name := line.Call.Path(""); name != "" && line.Call.Access() == build_cache.TraceContent {
 				reading.trace.Unplaced = append(reading.trace.Unplaced, UnplacedRead{Pid: pid, Path: name})
 			}
 		}
@@ -157,7 +167,8 @@ func (reading *traceReading) call(line build_cache.TraceLine) {
 		return
 	}
 	name := line.Call.Path(reading.directory[process])
-	if name == "" || !line.Call.Reads() {
+	access := line.Call.Access()
+	if name == "" || access == build_cache.TraceNoAccess {
 		return
 	}
 	if line.Call.Name == "execve" || line.Call.Name == "execveat" {
@@ -167,9 +178,17 @@ func (reading *traceReading) call(line build_cache.TraceLine) {
 	if !underRun {
 		return
 	}
-	if _, read := reading.trace.Runs[index].Reads[name]; !read {
-		reading.trace.Runs[index].Reads[name] = Reader{Pid: process, Program: path.Base(reading.program[process])}
+	reader := Reader{Pid: process, Program: path.Base(reading.program[process])}
+	reached := reading.trace.Runs[index].Accesses[name]
+	switch {
+	case access == build_cache.TraceContent && reached.Content.Pid == 0:
+		reached.Content = reader
+	case access == build_cache.TraceWrite && reached.Write.Pid == 0:
+		reached.Write, reached.WroteFirst = reader, reached.Content.Pid == 0
+	case access == build_cache.TraceLookup && reached.Lookup.Pid == 0:
+		reached.Lookup = reader
 	}
+	reading.trace.Runs[index].Accesses[name] = reached
 }
 
 // forked places child, a thread of process or a process of its own that process started, and takes the calls it made
@@ -213,6 +232,6 @@ func (reading *traceReading) executed(process int, program string) {
 		Pid:       process,
 		Program:   program,
 		Directory: reading.directory[process],
-		Reads:     map[string]Reader{},
+		Accesses:  map[string]Access{},
 	})
 }

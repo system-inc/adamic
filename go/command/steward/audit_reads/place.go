@@ -3,11 +3,14 @@ package audit_reads
 import (
 	"slices"
 	"strings"
+
+	"github.com/system-inc/adamic/go/compiler/build_cache"
 )
 
-// A Place is where a read path lies, as the audit classes it. Only a tracked file of the tree is held to a unit's key;
-// every other place is counted apart and never reported, since no key of the tree's names it: what the go command and
-// the system read for a build, and what a test makes for itself.
+// A Place is where a read path lies, as the audit classes it. Only a tracked file of the tree, and a path inside one of
+// its submodules, which the submodule's gitlink pins, is held to a unit's key; every other place is counted apart and
+// never reported, since no key of the tree's names it: what the go command and the system read for a build, what a test
+// makes for itself, and git's own files.
 type Place string
 
 const (
@@ -16,8 +19,11 @@ const (
 	// PlaceUntracked is a path in the tree that it doesn't track as a file: a directory, a build's output, a file a
 	// test made.
 	PlaceUntracked Place = "untracked"
-	// PlaceSubmodule is a path inside one of the tree's submodules, which a gitlink's commit pins.
+	// PlaceSubmodule is a path inside one of the tree's submodules, which its gitlink's commit pins: a content read
+	// there is held to the key, and a lookup is the submodule's own to answer.
 	PlaceSubmodule Place = "submodule"
+	// PlaceGit is git's own, a .git in the tree (build_cache.IsGit), which no key can name.
+	PlaceGit Place = "git"
 	// PlaceModuleCache is go's module cache, its modules held by the key's module entries.
 	PlaceModuleCache Place = "module cache"
 	// PlaceGo is a Go toolchain's own files, its sources, tools and binaries, held by the key's tools.
@@ -36,6 +42,7 @@ const (
 var Places = []Place{
 	PlaceUntracked,
 	PlaceSubmodule,
+	PlaceGit,
 	PlaceModuleCache,
 	PlaceGo,
 	PlaceTemporary,
@@ -54,33 +61,54 @@ var kernelPlaces = []string{"/proc", "/sys", "/dev", "/run"}
 // systemPlaces are the machine's own files.
 var systemPlaces = []string{"/usr", "/lib", "/lib32", "/lib64", "/bin", "/sbin", "/etc", "/opt", "/var"}
 
-// placeOf is where name, an absolute path, lies, with its path from root, the tree's root in the trace, when it is in
-// the tree. A path in the tree is classed first, by root alone, so no rule for the places outside it can take a tree
-// file away from its unit's key.
-func placeOf(name, root string, keys Keys) (Place, string) {
+// A placed path is where a path lies: its place, its path from the tree's root when it is in the tree, and the gitlink
+// of the submodule it lies in, when it lies in one.
+type placed struct {
+	place    Place
+	relative string
+	gitlink  string
+}
+
+// placeOf is where name, an absolute path, lies, root being the tree's root in the trace. A path in the tree is classed
+// first, by root alone, so no rule for the places outside it can take a tree file away from its unit's key.
+func placeOf(name, root string, keys Keys) placed {
 	if relative, inside := within(name, root); inside {
 		switch {
+		case build_cache.IsGit(relative):
+			return placed{place: PlaceGit, relative: relative}
 		case keys.Tracked(relative):
-			return PlaceTree, relative
-		case keys.Submodule(relative):
-			return PlaceSubmodule, relative
+			return placed{place: PlaceTree, relative: relative}
 		}
-		return PlaceUntracked, relative
+		if gitlink, inSubmodule := keys.Gitlink(relative); inSubmodule {
+			return placed{place: PlaceSubmodule, relative: relative, gitlink: gitlink}
+		}
+		return placed{place: PlaceUntracked, relative: relative}
 	}
 	segments := strings.Split(strings.TrimPrefix(name, "/"), "/")
 	switch {
 	case moduleCache(segments):
-		return PlaceModuleCache, ""
+		return placed{place: PlaceModuleCache}
 	case goToolchain(segments):
-		return PlaceGo, ""
+		return placed{place: PlaceGo}
 	case underAny(name, temporaryPlaces):
-		return PlaceTemporary, ""
+		return placed{place: PlaceTemporary}
 	case underAny(name, kernelPlaces):
-		return PlaceKernel, ""
+		return placed{place: PlaceKernel}
 	case underAny(name, systemPlaces):
-		return PlaceSystem, ""
+		return placed{place: PlaceSystem}
 	}
-	return PlaceOther, ""
+	return placed{place: PlaceOther}
+}
+
+// gitlinkOf is the gitlink of gitlinks that relative is, or lies under, and whether there is one.
+func gitlinkOf(gitlinks []string, relative string) (string, bool) {
+	index := slices.IndexFunc(gitlinks, func(gitlink string) bool {
+		return relative == gitlink || strings.HasPrefix(relative, gitlink+"/")
+	})
+	if index < 0 {
+		return "", false
+	}
+	return gitlinks[index], true
 }
 
 // within is name's path from root, and whether name is root or lies under it.

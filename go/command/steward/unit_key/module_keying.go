@@ -18,4 +18,7 @@ type moduleKeying struct {
 	way  string
 	// whole is the reason the modules are keyed by files whole, empty when they are keyed by entries.
 	whole string
+	// matcher is the tree's files the part is valued from: the graph's files by entries, whose lines its entries hold,
+	// and each module file it hashes whole by files.
+	matcher PathMatcher
 }

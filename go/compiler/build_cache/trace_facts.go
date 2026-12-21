@@ -139,7 +139,7 @@ func (facts *traceFacts) classifyPath(name string, kinds int) classed {
 		if unkeyed(relative) || kinds == readAbsent && facts.goCacheJoined(relative) {
 			return classed{}
 		}
-		if isGit(relative) {
+		if IsGit(relative) {
 			return classed{refusal + "git", relative}
 		}
 		if project, ok := facts.nodeInstallOf(relative); ok {

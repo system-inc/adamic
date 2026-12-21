@@ -1,0 +1,12 @@
+--- a/go/command/steward/audit_reads/held.go
++++ b/go/command/steward/audit_reads/held.go
+@@ -24,6 +24,9 @@
+ 			return rule
+ 		}
+ 	}
++	if reads, rule := held.Beyond.Reads(relative); reads {
++		return rule
++	}
+ 	return ""
+ }
+ 

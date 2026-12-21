@@ -75,7 +75,8 @@ func (keyer *Keyer) keyModules(packages []*listedPackage, closure []module_graph
 			pairs = append(pairs, [2]string{entry.Name, entry.Value})
 		}
 		hash, hashError := pairsHash(pairs)
-		return moduleKeying{hash: hash, way: modulesByEntries}, hashError
+		graph := slices.Sorted(maps.Keys(keyer.graphFiles()))
+		return moduleKeying{hash: hash, way: modulesByEntries, matcher: partMatcher("modules", graph)}, hashError
 	}
 	return keyer.keyModulesWhole(packages, refusal.reason)
 }
@@ -88,15 +89,23 @@ func (keyer *Keyer) keyModulesWhole(packages []*listedPackage, whole string) (mo
 	}
 	names := slices.Sorted(maps.Keys(files))
 	pairs := make([][2]string, 0, len(names))
+	matcher := PathMatcher{Files: map[string]string{}}
 	for _, name := range names {
 		value, valueError := keyer.tree.Value(files[name])
 		if valueError != nil {
 			return moduleKeying{}, fmt.Errorf("module file %s: %w", name, valueError)
 		}
 		pairs = append(pairs, [2]string{name, value})
+		relative, inside, relativeError := keyer.tree.Relative(files[name])
+		if relativeError != nil {
+			return moduleKeying{}, relativeError
+		}
+		if inside {
+			matcher.Files[relative] = "modules"
+		}
 	}
 	hash, hashError := pairsHash(pairs)
-	return moduleKeying{hash: hash, way: modulesByFiles, whole: whole}, hashError
+	return moduleKeying{hash: hash, way: modulesByFiles, whole: whole, matcher: matcher}, hashError
 }
 
 // A moduleRefusal is why entries can't stand for what go builds with. Its presence is the answer, never its words: a

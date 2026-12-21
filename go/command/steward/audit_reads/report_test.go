@@ -7,52 +7,70 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/system-inc/adamic/go/command/steward/unit_key"
 )
 
 // fillTrace is the recorded fill this file audits, written by hand in the form Loom's BPF tracer writes: go, pid 100,
 // runs lib's test binary (201, with a thread 202 and a child 203 that runs a shell) and tool's (301). Besides go's own
-// reads of the tree, which are no test's, they read: lib's testdata and a file lib's key holds by name, both held;
-// shared/gap.txt, which lib's key leaves out; shared/child.txt, read by lib's child after a chdir, also left out; go's
-// module cache, /proc, lib's own binary in /tmp and the shell; and tool's own file, a Go source of the toolchain and a
-// file of a submodule. lib writes shared/written.txt and misses missing.txt, neither of them a read.
+// reads of the tree, which are no test's, lib's run reads its testdata, held; looks up a file its key holds by name,
+// held; reads shared/gap.txt, which no part of its key holds, a file its key holds by name alone, go.mod, which only
+// its modules part holds, and a file of the submodule libraries/sub, which it doesn't declare; looks up
+// shared/looked.txt, which its key doesn't hold; and, in its child after a chdir, reads shared/child.txt. It reads
+// git's HEAD, go's module cache, /proc, its own binary in /tmp and the shell, writes an untracked file and misses
+// another. tool's run reads its own file, a Go source of the toolchain and a file of the submodule it declares, and
+// looks one up there.
 const fillTrace = "testdata/fill.txt"
 
 // fillModule is the module of the tree the fill ran.
 const fillModule = "example.test/m"
 
-// fillKeys are the tree the fill ran and its units' keys, given by hand: lib's key holds its own files, its testdata
-// file and go.mod by content and shared/declared.txt by name, and none of the rest of shared; tool's holds its own.
+// matched holds each of files by part.
+func matched(part string, files ...string) unit_key.PathMatcher {
+	matcher := unit_key.PathMatcher{Files: map[string]string{}}
+	for _, file := range files {
+		matcher.Files[file] = part
+	}
+	return matcher
+}
+
+// fillKeys are the tree the fill ran and its units' keys, given by hand: lib's closure holds its own Go files, its
+// reads its testdata file, its modules go.mod, and it holds two files of shared by name; tool's holds its own files
+// and, by a reads line, the submodule libraries/sub.
 func fillKeys() GivenKeys {
+	tracked := map[string]bool{}
+	for _, file := range []string{
+		"go.mod",
+		"README.md",
+		"lib/lib.go",
+		"lib/lib_test.go",
+		"lib/testdata/held.txt",
+		"shared/declared.txt",
+		"shared/gap.txt",
+		"shared/child.txt",
+		"shared/named.txt",
+		"shared/looked.txt",
+		"tool/tool.go",
+		"tool/tool_test.go",
+	} {
+		tracked[file] = true
+	}
+	lib := Held{
+		Declared: matched("closure", "lib/lib.go", "lib/lib_test.go"),
+		Beyond:   matched("modules", "go.mod"),
+		Names:    map[string]bool{"shared/declared.txt": true, "shared/named.txt": true},
+	}
+	lib.Declared.Add(matched("reads", "lib/testdata/held.txt"))
+	tool := Held{
+		Declared: matched("closure", "tool/tool.go", "tool/tool_test.go"),
+		Beyond:   matched("modules", "go.mod"),
+	}
+	tool.Declared.Add(matched("reads", "libraries/sub"))
 	return GivenKeys{
 		UnitDirectories: map[string]string{"lib": fillModule + "/lib", "tool": fillModule + "/tool"},
-		TrackedFiles: map[string]bool{
-			"go.mod":                true,
-			"README.md":             true,
-			"lib/lib.go":            true,
-			"lib/lib_test.go":       true,
-			"lib/testdata/held.txt": true,
-			"shared/declared.txt":   true,
-			"shared/gap.txt":        true,
-			"shared/child.txt":      true,
-			"shared/written.txt":    true,
-			"tool/tool.go":          true,
-			"tool/tool_test.go":     true,
-		},
-		Submodules: []string{"libraries/sub"},
-		Holdings: map[string]Held{
-			fillModule + "/lib": {
-				Content: map[string]bool{
-					"go.mod":                true,
-					"lib/lib.go":            true,
-					"lib/lib_test.go":       true,
-					"lib/testdata/held.txt": true,
-				},
-				Names: map[string]bool{"shared/declared.txt": true},
-			},
-			fillModule + "/tool": {
-				Content: map[string]bool{"go.mod": true, "tool/tool.go": true, "tool/tool_test.go": true},
-			},
-		},
+		TrackedFiles:    tracked,
+		Submodules:      []string{"libraries/sub"},
+		Holdings:        map[string]Held{fillModule + "/lib": lib, fillModule + "/tool": tool},
 	}
 }
 
@@ -86,36 +104,48 @@ func audited(test *testing.T, trace Trace, keys Keys) Report {
 	return report
 }
 
-// findingLines are a report's findings as the command prints them, unit, file and process.
-func findingLines(report Report) []string {
+// findingLines are findings as the command prints them: unit, file, process and why.
+func findingLines(findings []Finding) []string {
 	lines := []string{}
-	for _, finding := range report.Findings {
-		lines = append(lines, finding.Unit+"\t"+finding.File+"\t"+finding.Process.String())
+	for _, finding := range findings {
+		lines = append(lines, finding.Unit+"\t"+finding.File+"\t"+finding.Process.String()+"\t"+finding.Why)
 	}
 	return lines
 }
 
-// The fill's audit names exactly the two files lib's tests read that its key leaves out, the one lib's test binary
-// read and the one its child read after a chdir, each with the process that read it, and nothing go read for the build;
-// it holds the reads the keys hold, by content and by name; and it counts every read of anything but a tracked file
-// apart, by place, go's module cache among them. Mutants: the key comparison dropped (the gap goes unnamed), children
-// not followed (the child's read is lost), and the module cache classed as a tree file (it is named as a finding).
+// The fill's audit holds each content read to what lib's declared parts hold, so it names every file lib's tests read
+// that they don't declare: one no part holds, one its child read after a chdir, one held by name alone, one held only
+// by the modules part, and a submodule's file, named by its gitlink; each with the process that read it and why. Its
+// lookups are the census's: a name the key holds is held, and a file it doesn't is an under-key. go's own reads of the
+// tree are no test's, and every read of anything else is counted apart, by place. Mutants: the key comparison dropped
+// (the gap goes unnamed), children not followed (the child's read is lost), the module cache classed as a tree file
+// (it is named), a read held beyond the declared parts counted held (go.mod goes unnamed), and a content read of a name
+// counted held (shared/named.txt goes unnamed).
 func TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut(test *testing.T) {
 	test.Parallel()
 	report := audited(test, readFixture(test, fillTrace), fillKeys())
+	lib := fillModule + "/lib\t"
 	want := []string{
-		fillModule + "/lib\tshared/child.txt\t203 sh",
-		fillModule + "/lib\tshared/gap.txt\t201 lib.test",
+		lib + "go.mod\t201 lib.test\theld only beyond the unit's declared parts: its modules part reads go.mod",
+		lib + "libraries/sub\t201 lib.test\tno part of the key holds it",
+		lib + "shared/child.txt\t203 sh\tno part of the key holds it",
+		lib + "shared/gap.txt\t201 lib.test\tno part of the key holds it",
+		lib + "shared/named.txt\t201 lib.test\theld by name alone, so an edit to it moves nothing",
 	}
-	if got := findingLines(report); !slices.Equal(got, want) {
-		test.Errorf("the findings are %q, want %q", got, want)
+	if got := findingLines(report.Findings); !slices.Equal(got, want) {
+		test.Errorf("the findings are\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
-	if report.Runs != 2 || report.Held != 3 {
-		test.Errorf("the audit read %d runs holding %d reads, want 2 runs holding 3", report.Runs, report.Held)
+	wantUnder := []string{lib + "shared/looked.txt\t201 lib.test\tlooked up, and no part of the key holds it"}
+	if got := findingLines(report.UnderKeys); !slices.Equal(got, wantUnder) {
+		test.Errorf("the under-keys are %q, want %q", got, wantUnder)
+	}
+	if report.Runs != 2 || report.Held != 4 {
+		test.Errorf("the audit read %d runs holding %d reads, want 2 runs holding 4", report.Runs, report.Held)
 	}
 	wantApart := map[Place]int{
-		PlaceUntracked:   1,
+		PlaceUntracked:   2,
 		PlaceSubmodule:   1,
+		PlaceGit:         1,
 		PlaceModuleCache: 1,
 		PlaceGo:          1,
 		PlaceTemporary:   2,
@@ -130,40 +160,54 @@ func TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut(test *testing.T
 	}
 }
 
-// A fill whose keys hold every tracked file its tests read has no finding and no doubt.
+// A fill whose keys declare every tracked file its tests read, and hold every one they look up, has no finding, no
+// under-key and no doubt.
 func TestAnAuditOfKeysThatHoldEveryReadNamesNothing(test *testing.T) {
 	test.Parallel()
 	keys := fillKeys()
-	keys.Holdings[fillModule+"/lib"].Content["shared/gap.txt"] = true
-	keys.Holdings[fillModule+"/lib"].Names["shared/child.txt"] = true
+	lib := keys.Holdings[fillModule+"/lib"]
+	lib.Declared.Add(matched("reads", "go.mod", "libraries/sub", "shared/child.txt", "shared/gap.txt",
+		"shared/named.txt", "shared/looked.txt"))
+	keys.Holdings[fillModule+"/lib"] = lib
 	report := audited(test, readFixture(test, fillTrace), keys)
-	if len(report.Findings) != 0 || len(report.Doubts) != 0 {
-		test.Errorf("the audit names %q and doubts %q, want neither", findingLines(report), report.Doubts)
+	if len(report.Findings)+len(report.UnderKeys)+len(report.Doubts) != 0 {
+		test.Errorf("the audit names %q, counts %q under keys and doubts %q, want none", findingLines(report.Findings),
+			findingLines(report.UnderKeys), report.Doubts)
 	}
 }
 
-// A unit keyed on the whole tree holds every tracked file, and one the key refuses has no key to hold its reads to:
-// its run is a doubt, never a finding.
-func TestAnAuditHoldsAWholeTreeKeyToEveryFileAndDoubtsAUnitWithNoKey(test *testing.T) {
+// A unit keyed on the whole tree still declares only what its declared parts hold, so its undeclared reads stay
+// findings, each held beyond them (Adamic Loom's ruling 1 on #v5qe2nm); its lookups are held. A unit the key refuses
+// has no key to hold its reads to: its run is a doubt, never a finding.
+func TestAnAuditHoldsAWholeTreeKeyToItsDeclaredPartsAndDoubtsAUnitWithNoKey(test *testing.T) {
 	test.Parallel()
 	keys := fillKeys()
-	keys.Holdings[fillModule+"/lib"] = Held{Whole: true}
+	lib := keys.Holdings[fillModule+"/lib"]
+	lib.Beyond.Add(unit_key.PathMatcher{Anything: "it keys on its whole tree: lib imports os/exec"})
+	keys.Holdings[fillModule+"/lib"] = lib
 	report := audited(test, readFixture(test, fillTrace), keys)
-	if len(report.Findings) != 0 {
-		test.Errorf("a key of the whole tree leaves out %q", findingLines(report))
+	if len(report.Findings) != 5 || len(report.UnderKeys) != 0 {
+		test.Errorf("a key of the whole tree: findings %q, under-keys %q", findingLines(report.Findings),
+			findingLines(report.UnderKeys))
+	}
+	for _, finding := range report.Findings {
+		if !strings.HasPrefix(finding.Why, "held only beyond the unit's declared parts: it keys on its whole tree") {
+			test.Errorf("%s is %q, want it held only beyond the declared parts", finding.File, finding.Why)
+		}
 	}
 	delete(keys.Holdings, fillModule+"/lib")
 	report = audited(test, readFixture(test, fillTrace), keys)
 	if len(report.Findings) != 0 || report.Runs != 1 || len(report.Doubts) != 1 ||
 		!strings.Contains(report.Doubts[0], fillModule+"/lib has no key") {
-		test.Errorf("a unit with no key: findings %q, %d runs, doubts %q", findingLines(report), report.Runs,
+		test.Errorf("a unit with no key: findings %q, %d runs, doubts %q", findingLines(report.Findings), report.Runs,
 			report.Doubts)
 	}
 }
 
-// Each way a trace may hide a finding is a doubt said in words: a tracked file read by a thread the trace never placed,
-// a line under a test's run that the reader can't read, and a test binary run where the trace never showed its
-// directory. A read by an unplaced thread of anything but a tracked file, and a line of no test's, hide none.
+// Each way a trace may hide a finding is a doubt said in words: a test binary run where the trace never showed its
+// directory, a tracked file a run wrote, a tracked file read by a thread the trace never placed, and a line under a
+// test's run that the reader can't read. A read by an unplaced thread of anything but a tracked file, and a line of no
+// test's, hide none.
 func TestAnAuditSaysEveryDoubtTheTraceLeaves(test *testing.T) {
 	test.Parallel()
 	trace := readText(test, strings.Join([]string{
@@ -172,6 +216,8 @@ func TestAnAuditSaysEveryDoubtTheTraceLeaves(test *testing.T) {
 		`201 chdir("/work/adamic/lib") = 0`,
 		`201 execve("/tmp/b001/lib.test", 0x0, 0x0) = 0`,
 		`201 a line of lib's test that no reader knows`,
+		`201 openat(AT_FDCWD, "/work/adamic/shared/gap.txt", O_WRONLY|O_TRUNC) = 3`,
+		`201 openat(AT_FDCWD, "/work/adamic/shared/gap.txt", O_RDONLY) = 3`,
 		`999 openat(AT_FDCWD, "/work/adamic/README.md", O_RDONLY) = 3</work/adamic/README.md>`,
 		`999 openat(AT_FDCWD, "/tmp/scratch", O_RDONLY) = 3</tmp/scratch>`,
 		`100 clone(child_stack=NULL, flags=CLONE_VM|CLONE_VFORK|SIGCHLD) = 301`,
@@ -180,6 +226,7 @@ func TestAnAuditSaysEveryDoubtTheTraceLeaves(test *testing.T) {
 	report := audited(test, trace, fillKeys())
 	want := []string{
 		"process 301 ran the test binary /tmp/b002/tool.test in a directory the trace never showed",
+		"process 201 lib.test of " + fillModule + "/lib wrote shared/gap.txt, a tracked file",
 		"thread 999, which the trace never placed under a parent, read README.md",
 		"line 5, of thread 201, isn't one the trace's reader knows",
 	}
@@ -190,6 +237,10 @@ func TestAnAuditSaysEveryDoubtTheTraceLeaves(test *testing.T) {
 		if !strings.HasPrefix(doubt, want[index]) {
 			test.Errorf("doubt %d is %q, want it to start %q", index, doubt, want[index])
 		}
+	}
+	if len(report.Findings) != 0 {
+		test.Errorf("a file the run wrote before it read it is its own output, and the audit names %q",
+			findingLines(report.Findings))
 	}
 }
 

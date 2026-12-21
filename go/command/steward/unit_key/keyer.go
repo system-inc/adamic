@@ -190,8 +190,13 @@ type Shared struct {
 // Shadowed are the build sites the unit's tests have that the baseline holds: read and said, and keying nothing.
 // BuildSites is the floor's whole verdict on the unit's build and exec sites. ModulesWhole is why the unit's Go modules
 // are keyed by their module files whole, not by the entries of the modules its build reaches, empty when by entries.
-// Holds are the paths from the tree's root the key holds by their content, and HoldsByName those it holds by name
-// alone, each sorted and each once (Holding); with Parts.WholeTree set it holds every tracked path whatever they name.
+// What the key holds of the tree is read from the parts that hold it, each part's matcher made by the call that values
+// it (PathMatcher), as adamic-loom's read check reads its keys (#v5qe2nm). Declared is what its declared parts hold by
+// content, its closure and its reads: the set a traced read is held to. Beyond is what the rest of it holds, its
+// modules part and, keyed on the whole tree, every path: a read held there alone is still outside what the unit
+// declares, so a trace's check fails closed (Adamic Loom's ruling 1 on #v5qe2nm, a read held only through another key).
+// ReadNames are the paths its reads part holds by name alone, sorted: a lookup of one is held, and a content read never
+// is, since an edit to it moves nothing.
 type Result struct {
 	Parts        Parts
 	Key          string
@@ -199,8 +204,9 @@ type Result struct {
 	Shadowed     []string
 	BuildSites   build_floor.Verdict
 	ModulesWhole string
-	Holds        []string
-	HoldsByName  []string
+	Declared     PathMatcher
+	Beyond       PathMatcher
+	ReadNames    []string
 }
 
 // Key is a unit's parts and key in the judged tree.
@@ -275,7 +281,7 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 	if closureHashError != nil {
 		return Result{}, closureHashError
 	}
-	reads, readsError := keyer.readsHash(readFiles, readNames)
+	reads, readsMatcher, names, readsError := keyer.readsPart(readFiles, readNames)
 	if readsError != nil {
 		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, readsError)
 	}
@@ -300,16 +306,18 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 		GateInputs:  shared.GateInputs,
 		LaunchRuns:  slices.Clone(shared.LaunchRuns),
 	}
+	declared := PathMatcher{}
+	declared.Add(held.matcher)
+	declared.Add(readsMatcher)
+	beyond := PathMatcher{}
+	beyond.Add(modules.matcher)
 	if len(wide) > 0 {
 		parts.WholeTree = keyer.tree.Object()
+		beyond.Add(PathMatcher{Anything: "it keys on its whole tree: " + strings.Join(wide, "; ")})
 	}
 	key, keyError := parts.Key()
 	if keyError != nil {
 		return Result{}, keyError
-	}
-	holds, holdsError := keyer.holding(unit.Package, reached, modules, readFiles)
-	if holdsError != nil {
-		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, holdsError)
 	}
 	return Result{
 		Parts:        parts,
@@ -318,50 +326,10 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 		Shadowed:     buildSites.shadowed,
 		BuildSites:   buildSites.verdict,
 		ModulesWhole: modules.whole,
-		Holds:        holds,
-		HoldsByName:  readNames,
+		Declared:     declared,
+		Beyond:       beyond,
+		ReadNames:    names,
 	}, nil
-}
-
-// holding are the paths from the tree's root a unit's key holds by their content, sorted and each once: its closure's
-// files that sit in the tree (checkoutFiles), its reads, and the module files its modules are keyed from. Keyed by
-// entries, those are the module graph's files (graphFiles), whose lines the entries hold; keyed whole, each module
-// file whole. It is what an audit of the unit's real reads holds them to (steward audit-reads): a tracked file the
-// unit's tests read that is none of these, nor a name the key holds, is a read the key can't see move.
-func (keyer *Keyer) holding(
-	importPath string,
-	reached []*listedPackage,
-	modules moduleKeying,
-	readFiles []string,
-) ([]string, error) {
-	checkout, checkoutError := keyer.checkoutFiles(importPath)
-	if checkoutError != nil {
-		return nil, checkoutError
-	}
-	held := map[string]bool{}
-	for _, files := range [][]string{checkout, readFiles} {
-		for _, file := range files {
-			held[file] = true
-		}
-	}
-	if modules.way == modulesByEntries {
-		maps.Copy(held, keyer.graphFiles())
-		return slices.Sorted(maps.Keys(held)), nil
-	}
-	whole, wholeError := keyer.moduleFilesWhole(reached)
-	if wholeError != nil {
-		return nil, wholeError
-	}
-	for _, file := range whole {
-		relative, inside, relativeError := keyer.tree.Relative(file)
-		if relativeError != nil {
-			return nil, relativeError
-		}
-		if inside {
-			held[relative] = true
-		}
-	}
-	return slices.Sorted(maps.Keys(held)), nil
 }
 
 // PackageDirectory is the directory of an import path of the tree's module, for a caller that names units by directory.

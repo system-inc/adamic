@@ -10,32 +10,42 @@ import (
 	"strings"
 )
 
-// A Report is an audit's answer: every finding, sorted by unit and file; how many test binary runs it read and how
-// many tracked files their units' keys held; how many reads it counted apart, by place; and its doubts, each a way the
-// trace may hide a finding, said rather than guessed.
+// A Report is an audit's answer: every finding, sorted by unit and file; every lookup outside a key, the under-keys
+// census, sorted the same; how many test binary runs it read and how many of their reads of the tree their units' keys
+// held; how many reads it counted apart, by place; and its doubts, each a way the trace may hide a finding, said rather
+// than guessed.
 type Report struct {
-	Findings []Finding
-	Runs     int
-	Held     int
-	Apart    map[Place]int
-	Doubts   []string
+	Findings  []Finding
+	UnderKeys []Finding
+	Runs      int
+	Held      int
+	Apart     map[Place]int
+	Doubts    []string
 }
 
-// A Finding is a tracked file a unit's test process read that the unit's key holds neither by its content nor by its
-// name, with the process that read it.
+// A Finding is a tracked file a unit's test process read, by its content, that the unit's declared parts don't hold,
+// with the process that read it and why the key doesn't hold it. A read inside a submodule is the submodule's
+// gitlink's, the submodule at its commit being what a reads line can declare. In the census (Report.UnderKeys) it is a
+// path the run looked up that no part of the key holds, nor holds by name.
 type Finding struct {
 	Unit    string
 	File    string
 	Process Reader
+	Why     string
 }
 
 // mostUnplacedSaid is how many reads of unplaced threads a report names one by one before it counts the rest.
 const mostUnplacedSaid = 20
 
-// Audit holds trace's reads to keys. Each run's unit is the package whose directory it ran in, under the tree's root
-// as the trace spells it (rootOf), and each read of a tracked file that unit's key doesn't hold is a finding. A unit
-// the key refuses has no key to hold a read to, so its runs are a doubt and their reads unread. An error is a trace no
-// unit of the tree can be read from: one with no test binary's run, or whose runs name no one root.
+// Audit holds trace's reads to keys, by adamic-loom's read check (planner/readcheck.go, #v5qe2nm) and its rulings. Each
+// run's unit is the package whose directory it ran in, under the tree's root as the trace spells it (rootOf). A content
+// read of a tracked file is held to what the unit's declared parts hold (Held.heldContent) and is otherwise a finding,
+// even where the key holds it beyond them or by name alone, so the check fails closed. A lookup is the census's, held
+// by any part of the key or a name it holds; one inside a submodule is the submodule's own to answer. A tracked file a
+// run wrote is a doubt (build_cache's refusal of a run that wrote into the tree), and what the run read there after it
+// wrote it is its own output. A unit the key refuses has no key to hold a read to, so its runs are a doubt and their
+// reads unread. An error is a trace no unit of the tree can be read from: one with no test binary's run, or whose runs
+// name no one root.
 func Audit(trace Trace, keys Keys) (Report, error) {
 	report := Report{Apart: map[Place]int{}, Doubts: slices.Clone(trace.Doubts)}
 	units := keys.Units()
@@ -44,6 +54,7 @@ func Audit(trace Trace, keys Keys) (Report, error) {
 		return Report{}, rootError
 	}
 	found := map[[2]string]Finding{}
+	looked := map[[2]string]Finding{}
 	heldOf := map[string]Held{}
 	refused := map[string]bool{}
 	for _, run := range trace.Runs {
@@ -75,23 +86,57 @@ func Audit(trace Trace, keys Keys) (Report, error) {
 			continue
 		}
 		report.Runs++
-		for _, name := range slices.Sorted(maps.Keys(run.Reads)) {
-			place, file := placeOf(name, root, keys)
+		for _, name := range slices.Sorted(maps.Keys(run.Accesses)) {
+			access := run.Accesses[name]
+			at := placeOf(name, root, keys)
+			if at.place != PlaceTree && at.place != PlaceSubmodule {
+				report.Apart[at.place]++
+				continue
+			}
+			if access.Write.Pid != 0 && at.place == PlaceTree {
+				report.Doubts = append(report.Doubts, fmt.Sprintf(
+					"process %s of %s wrote %s, a tracked file, so what its run read there isn't the tree keyed",
+					access.Write,
+					unit,
+					at.relative,
+				))
+				if access.WroteFirst {
+					continue
+				}
+			}
 			switch {
-			case place != PlaceTree:
-				report.Apart[place]++
-			case held.holds(file):
+			case access.Content.Pid != 0 && held.heldContent(at.relative, at.gitlink) != "":
+				report.Held++
+			case access.Content.Pid != 0:
+				file := at.relative
+				if at.gitlink != "" {
+					file = at.gitlink
+				}
+				if _, named := found[[2]string{unit, file}]; !named {
+					found[[2]string{unit, file}] = Finding{
+						Unit:    unit,
+						File:    file,
+						Process: access.Content,
+						Why:     held.whyFinding(file),
+					}
+				}
+			case access.Lookup.Pid == 0:
+			case at.place == PlaceSubmodule:
+				report.Apart[PlaceSubmodule]++
+			case held.heldLookup(at.relative):
 				report.Held++
 			default:
-				if _, named := found[[2]string{unit, file}]; !named {
-					found[[2]string{unit, file}] = Finding{Unit: unit, File: file, Process: run.Reads[name]}
+				looked[[2]string{unit, at.relative}] = Finding{
+					Unit:    unit,
+					File:    at.relative,
+					Process: access.Lookup,
+					Why:     "looked up, and no part of the key holds it",
 				}
 			}
 		}
 	}
-	report.Findings = slices.SortedFunc(maps.Values(found), func(first, second Finding) int {
-		return cmp.Or(strings.Compare(first.Unit, second.Unit), strings.Compare(first.File, second.File))
-	})
+	report.Findings = sortedFindings(found)
+	report.UnderKeys = sortedFindings(looked)
 	report.Doubts = append(report.Doubts, unplacedDoubts(trace.Unplaced, root, keys)...)
 	for _, line := range trace.Unread {
 		report.Doubts = append(report.Doubts, fmt.Sprintf(
@@ -104,13 +149,20 @@ func Audit(trace Trace, keys Keys) (Report, error) {
 	return report, nil
 }
 
-// unplacedDoubts are the doubts the reads of threads the trace never placed leave: each tracked file one read, which
-// some unit may have read outside its key. A read of anything else hides no finding.
+// sortedFindings are findings by unit and file, sorted.
+func sortedFindings(findings map[[2]string]Finding) []Finding {
+	return slices.SortedFunc(maps.Values(findings), func(first, second Finding) int {
+		return cmp.Or(strings.Compare(first.Unit, second.Unit), strings.Compare(first.File, second.File))
+	})
+}
+
+// unplacedDoubts are the doubts the reads of threads the trace never placed leave: each tracked file, or file of a
+// submodule, one read, which some unit may have read outside its key. A read of anything else hides no finding.
 func unplacedDoubts(unplaced []UnplacedRead, root string, keys Keys) []string {
 	doubts := []string{}
 	for _, read := range unplaced {
-		place, file := placeOf(read.Path, root, keys)
-		if place != PlaceTree {
+		at := placeOf(read.Path, root, keys)
+		if at.place != PlaceTree && at.place != PlaceSubmodule {
 			continue
 		}
 		if len(doubts) == mostUnplacedSaid {
@@ -120,7 +172,7 @@ func unplacedDoubts(unplaced []UnplacedRead, root string, keys Keys) []string {
 		doubts = append(doubts, fmt.Sprintf(
 			"thread %d, which the trace never placed under a parent, read %s, so no unit can be told to have read it",
 			read.Pid,
-			file,
+			at.relative,
 		))
 	}
 	return doubts

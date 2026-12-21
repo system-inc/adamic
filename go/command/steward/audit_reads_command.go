@@ -76,6 +76,13 @@ func runAuditReads(arguments []string, environment steward.Environment, tools pr
 		// Ignored: standard error is where a doubt is said, and the exit code says whether any stands.
 		fmt.Fprintf(environment.StandardError, "steward %s: doubt: %s\n", auditReadsCommand, doubt)
 	}
+	// The census of lookups outside a key is said and decides nothing, as adamic-loom's under-keys census refuses no
+	// change (#v5qe2nm): a lookup's gap is a reads line's to close once it's read.
+	for _, underKey := range report.UnderKeys {
+		// Ignored: standard error is where the census is said, and it decides no exit.
+		fmt.Fprintf(environment.StandardError, "steward %s: under-key: %s\t%s\t%s\n", auditReadsCommand,
+			underKey.Unit, underKey.File, underKey.Process)
+	}
 	if writeError := writeAuditReads(environment.StandardOutput, report); writeError != nil {
 		return refuse("the report can't be written: " + writeError.Error())
 	}
@@ -91,15 +98,15 @@ func runAuditReads(arguments []string, environment steward.Environment, tools pr
 	return 0
 }
 
-// writeAuditReads writes each finding as `unit<TAB>file<TAB>process`, in the report's order, then the count line: the
-// findings and the units they fall in, the tracked reads the keys held over how many runs, and the reads counted apart,
-// by place.
+// writeAuditReads writes each finding as `unit<TAB>file<TAB>process<TAB>why`, in the report's order, then the count
+// line: the findings and the units they fall in, the lookups outside a key, the reads of the tree the keys held over
+// how many runs, and the reads counted apart, by place.
 func writeAuditReads(output io.Writer, report audit_reads.Report) error {
 	var text strings.Builder
 	units := map[string]bool{}
 	for _, finding := range report.Findings {
 		units[finding.Unit] = true
-		fmt.Fprintf(&text, "%s\t%s\t%s\n", finding.Unit, finding.File, finding.Process)
+		fmt.Fprintf(&text, "%s\t%s\t%s\t%s\n", finding.Unit, finding.File, finding.Process, finding.Why)
 	}
 	apart := []string{}
 	for _, place := range audit_reads.Places {
@@ -107,10 +114,11 @@ func writeAuditReads(output io.Writer, report audit_reads.Report) error {
 	}
 	fmt.Fprintf(
 		&text,
-		"audit-reads: reads outside a key %d, units with one %d, tracked reads held %d, test runs %d; apart: %s; "+
-			"doubts %d\n",
+		"audit-reads: reads outside a key %d, units with one %d, lookups outside a key %d, tree reads held %d, "+
+			"test runs %d; apart: %s; doubts %d\n",
 		len(report.Findings),
 		len(units),
+		len(report.UnderKeys),
 		report.Held,
 		report.Runs,
 		strings.Join(apart, ", "),

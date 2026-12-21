@@ -506,6 +506,16 @@ func (keyer *Keyer) readSetWithCompilers(
 	return files, names, nil
 }
 
+// readsPart is the reads part of a unit's key from its read set: its hash (readsHash), the matcher of the files it
+// holds by content, and the paths it holds by name alone, sorted.
+func (keyer *Keyer) readsPart(files []string, names []string) (string, PathMatcher, []string, error) {
+	hash, hashError := keyer.readsHash(files, names)
+	if hashError != nil {
+		return "", PathMatcher{}, nil, hashError
+	}
+	return hash, partMatcher("reads", files), slices.Sorted(slices.Values(names)), nil
+}
+
 // readsOf is the hash of a package directory's reads (readSet), as readsHash makes it.
 func (keyer *Keyer) readsOf(directory string, compilerFiles []string, closureFiles []string) (string, error) {
 	files, names, readSetError := keyer.readSet(directory, compilerFiles, closureFiles)

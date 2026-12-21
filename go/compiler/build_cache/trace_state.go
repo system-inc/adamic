@@ -238,7 +238,7 @@ func (state *traceState) record(pid, process int, name string, kind int) {
 			state.writers[name] = append(state.writers[name], writer{process, state.sequence})
 		}
 		// A write into the tree by any process of the run means what was read isn't the tree that is keyed.
-		if relative, ok := state.facts.inTree(name); ok && !unkeyed(relative) && !isGit(relative) {
+		if relative, ok := state.facts.inTree(name); ok && !unkeyed(relative) && !IsGit(relative) {
 			state.treeWrites[relative] = true
 		}
 	}
