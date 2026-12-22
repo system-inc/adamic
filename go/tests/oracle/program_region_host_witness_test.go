@@ -35,7 +35,7 @@ func programRegionPending(test *testing.T, path, feature string) {
 }
 func TestProgramRegionHost14AgreesWithNode(test *testing.T) {
 	test.Parallel()
-	path, absolutePathError := filepath.Abs("../typescript/fixtures/host/14_getCurrentDirectory.a")
+	path, absolutePathError := filepath.Abs("../typescript/fixtures/host/14_getCurrentDirectory.ts")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
@@ -47,14 +47,14 @@ func TestProgramRegionHost14AgreesWithNode(test *testing.T) {
 
 func TestProgramRegionHost14DefaultAgreesWithNode(test *testing.T) {
 	test.Parallel()
-	path, absolutePathError := filepath.Abs("../typescript/fixtures/host/14_getCurrentDirectory.a")
+	path, absolutePathError := filepath.Abs("../typescript/fixtures/host/14_getCurrentDirectory.ts")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
 	checkProgramRegionMode(test, programRegionLowered(test, path, false), path, false)
 }
 
-const programHost14Path = "go/tests/typescript/fixtures/host/14_getCurrentDirectory.a"
+const programHost14Path = "go/tests/typescript/fixtures/host/14_getCurrentDirectory.ts"
 
 func programHost14Wasm(test *testing.T, counted bool) string {
 	test.Helper()
