@@ -7,4 +7,4 @@
 -	appleBindings,
  }
  
- // unkeyedSettings are the other ADAMIC_ variables go/compiler and go/internal read outside their tests, each with why
+ // unkeyedSettings are the other ADAMIC_ variables the compiler, its command and go/internal read outside their tests,

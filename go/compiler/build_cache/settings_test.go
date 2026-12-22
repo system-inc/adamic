@@ -282,14 +282,24 @@ func variableNamed(
 	return ""
 }
 
-// Every ADAMIC_ variable go/compiler and go/internal read outside their tests is held by every key or listed with why
-// it changes no product, and a read by a name the source doesn't spell is listed by its function with what it reads, so
-// a new setting can't leave the keys short unseen. A listed name nothing reads is red too, so neither list outlives
-// what it says. Mutants: a setting taken out of unkeyedSettings; a computed read taken out of computedReads.
+// settingFolders are where what builds a product is: the compiler, the command a product's build runs it by, and what
+// both share.
+var settingFolders = []string{"go/compiler", "go/command/adamic", "go/internal"}
+
+// Every ADAMIC_ variable settingFolders read outside their tests is held by every key or listed with why it changes no
+// product, and a read by a name the source doesn't spell is listed by its function with what it reads, so a new setting
+// can't leave the keys short unseen. A listed name nothing reads is red too, so neither list outlives what it says.
+// Mutants: a setting taken out of unkeyedSettings; a computed read taken out of computedReads; the command left out of
+// settingFolders.
+//
+// Tests are left out, and recipes are in them. Of the names a recipe of go/command/steward/product_recipes reaches in a
+// test file, followed from its function through every name its package and the packages it imports declare, two that
+// are in neither list change what is built: ADAMIC_DECODE_RUNTIME and ADAMIC_WASI_RUNTIME each name a planted runtime,
+// and decodeAsciiDecoder and strictWasiRuntime hold every file of it by its content.
 func TestEverySettingReadIsKeyedOrExplained(test *testing.T) {
 	test.Parallel()
 	// Reads: *.go
-	reads := environmentReads(sourcePackages(test, repositoryRootForTest(test), "go/compiler", "go/internal"))
+	reads := environmentReads(sourcePackages(test, repositoryRootForTest(test), settingFolders...))
 	read, computed := map[string]bool{}, map[string]bool{}
 	for _, each := range reads {
 		switch {
@@ -311,7 +321,7 @@ func TestEverySettingReadIsKeyedOrExplained(test *testing.T) {
 	read["ADAMIC_CSS_FIXTURES"], read["ADAMIC_CYCLE_LEDGER_ROOT"] = true, true
 	for _, name := range slices.Concat(keyedSettings, slices.Sorted(maps.Keys(unkeyedSettings))) {
 		if !read[name] {
-			test.Errorf("%s is listed, and nothing in go/compiler or go/internal reads it", name)
+			test.Errorf("%s is listed, and nothing in %q reads it", name, settingFolders)
 		}
 	}
 	for _, function := range slices.Sorted(maps.Keys(computedReads)) {

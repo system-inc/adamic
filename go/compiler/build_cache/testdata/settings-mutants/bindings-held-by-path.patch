@@ -1,6 +1,6 @@
 --- a/go/compiler/build_cache/settings.go
 +++ b/go/compiler/build_cache/settings.go
-@@ -71,7 +71,7 @@
+@@ -75,7 +75,7 @@
  			continue
  		}
  		field("setting", name+"="+portable(root, value))
