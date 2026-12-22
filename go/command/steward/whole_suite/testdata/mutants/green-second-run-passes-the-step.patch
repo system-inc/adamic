@@ -1,6 +1,6 @@
 --- a/go/command/steward/whole_suite/whole_suite.go
 +++ b/go/command/steward/whole_suite/whole_suite.go
-@@ -453,7 +453,13 @@
+@@ -455,7 +455,13 @@
  		listed = append(listed, failed.place())
  	}
  	if plan.compared != "" {

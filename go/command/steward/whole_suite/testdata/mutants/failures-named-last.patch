@@ -1,6 +1,6 @@
 --- a/go/command/steward/whole_suite/whole_suite.go
 +++ b/go/command/steward/whole_suite/whole_suite.go
-@@ -445,17 +445,17 @@
+@@ -447,17 +447,17 @@
  		// A Failure the census recorded ends the step Failed though it returns nil.
  		return nil
  	}
