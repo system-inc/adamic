@@ -1,0 +1,247 @@
+package recipe_reads
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/system-inc/adamic/go/command/steward/product_recipes"
+)
+
+// treeOf writes files, by path, under a root of their own.
+func treeOf(test *testing.T, files map[string]string) string {
+	test.Helper()
+	root := test.TempDir()
+	for name, text := range files {
+		path := filepath.Join(root, filepath.FromSlash(name))
+		if makeError := os.MkdirAll(filepath.Dir(path), 0o755); makeError != nil {
+			test.Fatal(makeError)
+		}
+		if writeError := os.WriteFile(path, []byte(text), 0o644); writeError != nil {
+			test.Fatal(writeError)
+		}
+	}
+	return root
+}
+
+// usedTree is a tree of two packages: lib, whose Archive is a recipe another package's product test asks for, and app,
+// whose inputs is a recipe product declares by, asked for by one product test, by one only another
+// platform builds, and by a test that is none.
+var usedTree = map[string]string{
+	"go/lib/lib.go": "package lib\n\ntype Kept struct{}\n\nfunc (Kept) Archive() string { return recipe() }\n\n" +
+		"func recipe() string { return \"\" }\n\nfunc alone() string { return \"\" }\n\n" +
+		"func Supply() string { return \"\" }\n",
+	"go/app/app_test.go": "package app\n\nimport held \"github.com/system-inc/adamic/go/lib\"\n\n" +
+		"func inputs() string { return \"\" }\n\nfunc product() string { return inputs() }\n\n" +
+		"func TestProduct_App() { product() }\n\nfunc TestKeyed() { inputs() }\n\n" +
+		"func TestProduct_Lib() { var kept held.Kept; kept.Archive() }\n\n" +
+		"func TestMain() { held.Supply() }\n",
+	"go/app/else_test.go":  "//go:build plan9\n\npackage app\n\nfunc TestProduct_Else() { product() }\n",
+	"go/app/testdata/a.go": "package broken {",
+}
+
+// The product tests that lead to a recipe are found through its helpers, a method and another package. Mutant: a
+// package's names followed inside it alone, and lib's recipe has no product test; TestMain's names not followed.
+func TestTheProductTestsThatLeadToARecipeAreFound(test *testing.T) {
+	test.Parallel()
+	found, usageError := UsageOf(treeOf(test, usedTree))
+	if usageError != nil {
+		test.Fatal(usageError)
+	}
+	for name, want := range map[string][]string{
+		"go/app.inputs": {"go/app TestProduct_App", "go/app TestProduct_Else"},
+		"go/lib.recipe": {"go/app TestProduct_Lib"},
+		"go/lib.alone":  nil,
+		"go/lib.Supply": {"go/app TestProduct_App", "go/app TestProduct_Else", "go/app TestProduct_Lib"},
+	} {
+		if tests := found.ProductTests(name); !slices.Equal(tests, want) {
+			test.Errorf("%s's product tests are %q, want %q", name, tests, want)
+		}
+	}
+}
+
+// A test runs after every test it waits on, and one that waits on itself is refused. Mutant: a test's waits left out.
+func TestATestRunsAfterWhatItWaitsOn(test *testing.T) {
+	test.Parallel()
+	waits := map[string][]string{"a A": {"b B", "b C"}, "b B": {"b C"}, "x X": {"x X"}}
+	waves, wavesError := WavesOf([]string{"a A", "a D"}, waits)
+	if wavesError != nil {
+		test.Fatal(wavesError)
+	}
+	want := []Wave{{"a D", "b C"}, {"b B"}, {"a A"}}
+	if !slices.EqualFunc(waves, want, func(made Wave, wanted Wave) bool { return slices.Equal(made, wanted) }) {
+		test.Errorf("the waves are %q, want %q", waves, want)
+	}
+	if _, loopError := WavesOf([]string{"x X"}, waits); loopError == nil {
+		test.Error("a test that waits on itself made waves")
+	}
+}
+
+// builtBy is a build of the product made, asked for through asker by TestProduct_App, with what it read.
+func builtBy(name string, asker string, undeclared map[string]string) *Build {
+	return &Build{
+		Name:       name,
+		Askers:     []string{asker, "go/app.TestProduct_App"},
+		undeclared: undeclared,
+		apart:      map[string]string{"go/app/cache.txt": "to key a cache this run leaves off"},
+		before:     map[string]string{"go/app/handed.a": "go/app/app_test.go:3"},
+	}
+}
+
+// A recipe is covered only when a build was asked for through it and declares all it was heard to read, and its answer
+// begins with that verdict: then the row to paste, or each file left out with its line. inputs, which has returned when
+// product asks for the build, is answered by product's, and not by one its test asked another recipe for. A recipe
+// nothing built is settled only by a row under its digest that says why. A failed test leaves its recipe with no
+// answer, and a test another platform alone builds is said. Mutants: a recipe with no build covered; the undeclared
+// reads left out of the answer; a failed test passed over; a test left out here unsaid.
+func TestARecipeIsCoveredOnlyByABuildThatDeclaresItsReads(test *testing.T) {
+	test.Parallel()
+	found, usageError := UsageOf(treeOf(test, usedTree))
+	if usageError != nil {
+		test.Fatal(usageError)
+	}
+	recipe := product_recipes.Recipe{Package: "go/app", Function: "inputs", Digest: "d1"}
+	reasoned := product_recipes.CoveredRecipe{Recipe: recipe, Unrun: "It only finds what lib builds."}
+	stale := reasoned
+	stale.Digest = "d0"
+	app := []string{"go/app TestProduct_App"}
+	both := []string{"go/app TestProduct_App", "go/app TestProduct_Else"}
+	missing := map[string]string{"go/app/a.txt": "go/app/app_test.go:7"}
+	for _, row := range []struct {
+		name    string
+		rows    []product_recipes.CoveredRecipe
+		tests   []string
+		ran     Ran
+		settled bool
+		first   string
+		says    []string
+	}{
+		{"declared", nil, app, Ran{Builds: []*Build{builtBy("made", "go/app.product", nil)}}, true,
+			"Covered: go/app inputs declares every file it was heard to read.\nIn ", []string{
+				firstOfAll, "\"function\": \"inputs\"", "\"run\": \"J-1234567\"",
+				"It built the product \"made\"",
+				"Answered by what go/app.product built", "Harmless: it also read 1 other file to key a cache",
+				"go/app/handed.a\n        read at go/app/app_test.go:3",
+			}},
+		{"declared, over its row", []product_recipes.CoveredRecipe{stale}, app,
+			Ran{Builds: []*Build{builtBy("made", "go/app.product", nil)}}, true, "Covered: ",
+			[]string{overItsLines}},
+		{"the planted program", nil, app, Ran{Builds: []*Build{builtBy(controlProduct, "go/app.product", nil)}}, true,
+			"Covered: ", []string{"\"note\": \"" + plantedNote + "\""}},
+		{"undeclared", nil, app, Ran{Builds: []*Build{builtBy("made", "go/app.product", missing)}}, false,
+			"Not covered: go/app inputs reads 1 file it doesn't declare.",
+			[]string{"go/app/a.txt\n        read at go/app/app_test.go:7, for the product \"made\"",
+				"reads_lines -write"}},
+		{"built by another", nil, app, Ran{Builds: []*Build{builtBy("made", "go/lib.recipe", nil)}}, false,
+			"Not covered: nothing built go/app inputs here", []string{"`unrun`", "1 product test can lead to it"}},
+		{"no test", nil, nil, Ran{}, false, "Not covered: nothing built go/app inputs here",
+			[]string{"No product test leads to it."}},
+		{"no test, and a reason", []product_recipes.CoveredRecipe{reasoned}, nil, Ran{}, true,
+			"Settled by its row: go/app inputs, which nothing built here. It only finds what lib builds.", nil},
+		{"a reason for what it was", []product_recipes.CoveredRecipe{stale}, nil, Ran{}, false, "Not covered: ", nil},
+		{"failed", nil, both, Ran{
+			Builds: []*Build{builtBy("made", "go/app.product", nil)},
+			Failed: map[string]error{"go/app TestProduct_Else": errors.New("exit status 1")},
+		}, false, "No answer for go/app inputs: ", []string{"exit status 1"}},
+		{"another platform's", nil, both, Ran{Builds: []*Build{builtBy("made", "go/app.product", nil)}}, true,
+			"Covered: ", []string{"Not heard here: go/app TestProduct_Else, only built on another platform."}},
+	} {
+		answered, answerError := AnswerFor(recipe, row.rows, found, row.tests, row.ran, "J-1234567")
+		if answerError != nil {
+			test.Fatal(answerError)
+		}
+		said := strings.Join(answered.Lines, "\n")
+		if answered.Settled != row.settled || !strings.HasPrefix(said, row.first) {
+			test.Errorf("%s: settled is %t, want %t, and first %q: %s", row.name, answered.Settled, row.settled,
+				row.first, said)
+		}
+		for _, want := range row.says {
+			if !strings.Contains(said, want) {
+				test.Errorf("%s: the answer doesn't say %q: %s", row.name, want, said)
+			}
+		}
+	}
+}
+
+// A run's first line is its verdict, one recipe's own or how many of several still need something, and those come
+// before the settled. Mutant: the settled said first.
+func TestARunsFirstLineIsItsVerdict(test *testing.T) {
+	test.Parallel()
+	covered := Answer{Settled: true, Lines: []string{"Covered: one", "its row"}}
+	missing := Answer{Lines: []string{"Not covered: two"}}
+	for _, row := range []struct {
+		answers []Answer
+		settled bool
+		want    []string
+	}{
+		{[]Answer{covered}, true, []string{"Covered: one", "its row", ""}},
+		{[]Answer{covered, covered}, true, []string{"Nothing left to cover: all 2 recipes are settled.", ""}},
+		{[]Answer{covered, missing}, false,
+			[]string{"Not done: 1 of 2 recipes left to settle, first below.", "", "Not covered: two", "",
+				"Covered: one"}},
+	} {
+		lines, settled := Report(row.answers)
+		if settled != row.settled || len(lines) < len(row.want) || !slices.Equal(lines[:len(row.want)], row.want) {
+			test.Errorf("the run says %q, settled %t, want it to begin %q, settled %t", lines, settled, row.want,
+				row.settled)
+		}
+	}
+}
+
+// A run's last line opens as settled only when every answer is, since that line alone passes it. Mutant: an unsettled
+// run said as settled.
+func TestARunsLastLineSaysSettledOnlyWhenItIs(test *testing.T) {
+	test.Parallel()
+	for _, row := range []struct{ settled, unanswered bool }{{true, false}, {false, false}, {false, true}} {
+		said := Verdict(row.settled, row.unanswered)
+		if strings.HasPrefix(said, product_recipes.SettledVerdict) != row.settled ||
+			!strings.HasPrefix(said, "Verdict: ") {
+			test.Errorf("settled %t and unanswered %t ends %q", row.settled, row.unanswered, said)
+		}
+	}
+}
+
+// A control passes only when its build was heard to read the file its recipe leaves out, and says which other way it
+// went. Mutant: a control whose build never read its file passes.
+func TestAControlPassesOnlyWhenItsReadIsNamed(test *testing.T) {
+	test.Parallel()
+	one := Control{Product: "made", File: "a.txt"}
+	heard := map[string]bool{"a.txt": true}
+	for want, builds := range map[string][]*Build{
+		"NotBuilt":   {{Name: "other", undeclared: map[string]string{"a.txt": "b.go:1"}}},
+		"NeverHeard": {{Name: "made"}},
+		"Declared":   {{Name: "made", heard: heard}},
+		"Undeclared": {{Name: "made"}, {Name: "made", heard: heard, undeclared: map[string]string{"a.txt": "b.go:1"}}},
+	} {
+		if said := one.Outcome(builds); said != want {
+			test.Errorf("the control came out %s, want %s", said, want)
+		}
+	}
+}
+
+// Every product is built and none found: a process of the kit's knows no cache but the run's own. Mutant: the machine's
+// cache left in its environment.
+func TestAProductTestKnowsTheRunsCacheAlone(test *testing.T) {
+	test.Parallel()
+	given := []string{"HOME=/home/a", "ADAMIC_BUILD_CACHE_DIR=/laid", "ADAMIC_BUILD_STORE=http://a", "PWD=/tree"}
+	want := []string{"HOME=/home/a", "ADAMIC_BUILD_CACHE_DIR=/made"}
+	if got := BuildEnvironment(given, "/made"); !slices.Equal(got, want) {
+		test.Errorf("the environment is %q, want %q", got, want)
+	}
+}
+
+// A row names the job that ran, by the user Loom makes for it, and never one of two. Mutant: the first of two taken.
+func TestTheRowNamesTheJobThatRan(test *testing.T) {
+	test.Parallel()
+	for want, environment := range map[string][]string{
+		"J-1234567": {"USER=loom-job-j-1234567-1", "HOME=/jobs/J-1234567/home", "A=J-12345678"},
+		unnamedJob:  {"USER=loom-job-j-1234567-1", "OTHER=J-7654321"},
+	} {
+		if job := JobName(environment); job != want {
+			test.Errorf("%q names the job %s, want %s", environment, job, want)
+		}
+	}
+}
