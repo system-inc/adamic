@@ -1,0 +1,7 @@
+import collections, re, sys
+def rows(p): return [l.rstrip("\n") for l in open(p, errors="replace") if l.strip()]
+base, head = rows(sys.argv[1]), rows(sys.argv[2])
+print("LOG LINES", len(base), len(head)); print("OUTCOMES base", collections.Counter(l.split()[-2] if len(l.split()) > 2 else l for l in base).most_common(6)); print("OUTCOMES head", collections.Counter(l.split()[-2] if len(l.split()) > 2 else l for l in head).most_common(6))
+miss = sorted({" ".join(l.split()[:-3]) for l in head if l.split()[-2] == "miss"})
+print("REBUILT on this change: %d products" % len(miss))
+print(collections.Counter(re.sub(r"[ :\-]?(\d+|true|false|\.\./\S*|\S*/\S*).*", "", m) for m in miss).most_common(60))
