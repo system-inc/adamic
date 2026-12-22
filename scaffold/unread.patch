@@ -1,0 +1,11 @@
+--- a/go/internal/flow/corpus_products_test.go
++++ b/go/internal/flow/corpus_products_test.go
+@@ -27,7 +27,7 @@
+ 	}
+ 	return build_cache.Inputs{
+ 		Name:      "flow corpus lowering " + filepath.ToSlash(path),
+-		Files:     append(append(compiler_inputs.Lowering(), "dedication"), program...),
++		Files:     append(append(compiler_inputs.Lowering(), "dedication", "tsconfig.json"), program...),
+ 		Modules:   build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
+ 		Toolchain: []string{runtime.Version()},
+ 	}
