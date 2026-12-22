@@ -1,5 +1,5 @@
 // Command reads_lines prints the tree's go/command/steward/policy/executors.txt as reads_lines.Generate makes it from
-// the // Reads comments of the repository it runs in: the file's other lines, then a reads line for every comment. With
+// the // Reads comments of the repository it runs in: the file's other lines, then the reads lines they make. With
 // -write it writes that file in place, the one way its reads lines change, since go/internal/reads_lines's
 // TestTheReadsLinesAreGenerated reds any other bytes:
 //
@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/system-inc/adamic/go/internal/apple_imports"
 	"github.com/system-inc/adamic/go/internal/reads_lines"
 )
 
@@ -24,7 +25,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "reads_lines:", workingDirectoryError)
 		os.Exit(1)
 	}
-	generated, generateError := reads_lines.Generate(root)
+	generated, generateError := reads_lines.Generate(root, apple_imports.OnDisk(root).Files)
 	if generateError != nil {
 		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
 		fmt.Fprintln(os.Stderr, "reads_lines:", generateError)

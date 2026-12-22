@@ -2,14 +2,16 @@
 // package's tests read outside their Go closure. go/internal/reads_lines makes each one a reads line of
 // go/command/steward/policy/executors.txt, and go/internal/adamic_lint/repo_walk takes each as declaring a walk.
 //
-// A comment is one of three forms, each naming one glob or path that holds no space as Go's unicode.IsSpace reads one:
+// A comment is one of four forms, each naming one glob or path that holds no space as Go's unicode.IsSpace reads one:
 //
 //	// Reads: <glob>             the tests read what the matching files hold
 //	// Reads paths: <glob>       the tests read which matching paths exist, never what they hold
+//	// Reads imports: <glob>     the tests load the matching programs: what they hold, and each file they import
 //	// Reads generated: <list>   the tests read what the generated list at <list> names
 //
 // run.py's readsComments reads the first form by the same rule: the prefix, one space, one glob and nothing else. It
-// matches neither of the other two, whose lines carry their modes instead.
+// matches none of the others: two write their mode in their line, and an imports comment writes lines of the first
+// form.
 package reads_comment
 
 import (
@@ -25,6 +27,9 @@ const (
 	Contents Mode = "Contents"
 	// Paths reads which paths exist, so only an added or deleted path moves the key.
 	Paths Mode = "Paths"
+	// Imports reads what the matching programs hold and what each file their imports lead to holds, so a program's new
+	// import is declared by the program.
+	Imports Mode = "Imports"
 	// Generated reads what a generated list names, so the list bounds what is read.
 	Generated Mode = "Generated"
 )
@@ -42,6 +47,7 @@ var prefixes = []struct {
 }{
 	{prefix: "// Reads: ", mode: Contents},
 	{prefix: "// Reads paths: ", mode: Paths},
+	{prefix: "// Reads imports: ", mode: Imports},
 	{prefix: "// Reads generated: ", mode: Generated},
 }
 
@@ -63,7 +69,7 @@ func Parse(text string) (Declaration, bool) {
 }
 
 // Comment is the comment that declares declaration, the text Parse reads back as it, or "" for a mode that is none of
-// the three, which no comment declares.
+// the four, which no comment declares.
 func (declaration Declaration) Comment() string {
 	for _, form := range prefixes {
 		if form.mode == declaration.Mode {

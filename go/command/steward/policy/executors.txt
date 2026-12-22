@@ -289,6 +289,7 @@ reads go/compiler/load go.work.sum
 reads go/compiler/load go/compiler/load/* paths
 reads go/compiler/load libraries/cohere
 reads go/compiler/load/projects dedication/*
+reads go/compiler/load/projects go/compiler/load/node_fs_file_system.a
 reads go/compiler/load/projects go/compiler/load/projects/node/tsconfig.json
 reads go/compiler/load/projects go/compiler/load/testdata/*
 reads go/compiler/load/projects go/performance/*
@@ -471,6 +472,7 @@ reads go/internal/flow dedication/dedication.a
 reads go/internal/flow go/compiler/* paths
 reads go/internal/flow go/compiler/**/*.go
 reads go/internal/flow go/compiler/ir/*.go
+reads go/internal/flow go/compiler/load/node_fs_file_system.a
 reads go/internal/flow go/compiler/load/testdata/0.1/compile/*.ts
 reads go/internal/flow go/compiler/load/testdata/0.1/compile/07_modules/geometry.ts
 reads go/internal/flow go/compiler/load/testdata/0.1/compile/07_modules/main.ts
@@ -542,6 +544,7 @@ reads go/internal/flow go/tests/oracle/testdata/reading_bytes/*
 reads go/internal/flow go/tests/oracle/testdata/walking/*
 reads go/internal/flow go/tests/typescript/host/fs_directory.a
 reads go/internal/fresh dedication/dedication.a
+reads go/internal/fresh go/compiler/load/node_fs_file_system.a
 reads go/internal/fresh go/compiler/load/testdata/0.1/compile/*.ts
 reads go/internal/fresh go/compiler/load/testdata/0.1/compile/07_modules/geometry.ts
 reads go/internal/fresh go/compiler/load/testdata/0.1/compile/07_modules/main.ts
@@ -568,7 +571,9 @@ reads go/internal/lowered go.sum
 reads go/internal/lowered go.work
 reads go/internal/lowered go.work.sum
 reads go/internal/lowered libraries/cohere
+reads go/internal/reads_lines *.a
 reads go/internal/reads_lines *.go
+reads go/internal/reads_lines *.ts
 reads go/internal/reads_lines *go.mod paths
 reads go/internal/reads_lines go/* paths
 reads go/internal/reads_lines go/command/steward/policy/executors.txt
@@ -584,6 +589,7 @@ reads go/internal/split go.mod
 reads go/internal/split go.sum
 reads go/internal/split go.work
 reads go/internal/split go.work.sum
+reads go/internal/split go/compiler/load/node_fs_file_system.a
 reads go/internal/split go/internal/split/testdata/* paths
 reads go/internal/split go/tests/oracle/node/json_types.go
 reads go/internal/split go/tests/oracle/testdata/*
@@ -1019,8 +1025,8 @@ guard-only go/internal/flow go/tests/helpers/* paths
 guard-only go/internal/flow go/tests/helpers/**/*.go
 guard-only go/internal/flow go/tests/oracle/* paths
 guard-only go/internal/flow go/tests/oracle/**/*.go
-guard-only go/internal/flow go/tests/oracle/testdata/*.a
 guard-only go/internal/fresh dedication/dedication.a
+guard-only go/internal/fresh go/compiler/load/node_fs_file_system.a
 guard-only go/internal/fresh go/compiler/load/testdata/0.1/compile/*.ts
 guard-only go/internal/fresh go/compiler/load/testdata/0.1/compile/07_modules/geometry.ts
 guard-only go/internal/fresh go/compiler/load/testdata/0.1/compile/07_modules/main.ts
@@ -1033,7 +1039,9 @@ guard-only go/internal/fresh go/tests/oracle/testdata/modules/format.a
 guard-only go/internal/fresh go/tests/oracle/testdata/modules/main.a
 guard-only go/internal/fresh go/tests/typescript/host/fs_directory.a
 guard-only go/internal/fuzz go/compiler/native_runtime/c/*.c
+guard-only go/internal/reads_lines *.a
 guard-only go/internal/reads_lines *.go
+guard-only go/internal/reads_lines *.ts
 guard-only go/internal/reads_lines *go.mod paths
 guard-only go/internal/reads_lines go/* paths
 guard-only go/internal/reads_lines go/command/steward/policy/executors.txt

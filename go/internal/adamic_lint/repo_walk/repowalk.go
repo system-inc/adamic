@@ -132,7 +132,7 @@ func isPackageFunction(callee *types.Func, packagePath string) bool {
 	return ok && signature.Recv() == nil
 }
 
-// readsLines are the lines a // Reads comment declares, in any of its three forms: its own, for a comment at the end
+// readsLines are the lines a // Reads comment declares, in any of its four forms: its own, for a comment at the end
 // of a line, and the line just after its comment group, so a walk reading several globs carries a comment for each
 // above the source. An empty glob names nothing for the planner to check, and a comment holds one glob, written as in
 // the reads line, so anything else declares nothing (reads_comment.Parse).

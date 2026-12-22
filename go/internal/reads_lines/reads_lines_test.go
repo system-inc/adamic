@@ -2,12 +2,14 @@ package reads_lines
 
 import (
 	"bytes"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/system-inc/adamic/go/internal/apple_imports"
 	"github.com/system-inc/adamic/go/internal/reads_lines/reads_comment"
 )
 
@@ -22,11 +24,14 @@ func TestTheReadsLinesAreGenerated(test *testing.T) {
 	// go/build opens a header beside a package's Go files for its build constraint, as it lists the package.
 	// Reads: go/compiler/bridge/typescript_go/tsgo.h
 	// Reads: go/command/steward/policy/executors.txt
+	// A comment can name any program of the tree, and what a program imports is read from it.
+	// Reads: *.a
+	// Reads: *.ts
 	root, absolutePathError := filepath.Abs(filepath.Join("..", "..", ".."))
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	generated, generateError := Generate(root)
+	generated, generateError := Generate(root, apple_imports.OnDisk(root).Files)
 	if generateError != nil {
 		test.Fatal(generateError)
 	}
@@ -108,7 +113,7 @@ func TestEveryFormBecomesTheLineOfItsNearestPackage(test *testing.T) {
 		paths = append(paths, name)
 	}
 	slices.Sort(paths)
-	lines, linesError := linesOf(root, paths)
+	lines, linesError := linesOf(root, paths, nil)
 	if linesError != nil {
 		test.Fatal(linesError)
 	}
@@ -126,6 +131,53 @@ func TestEveryFormBecomesTheLineOfItsNearestPackage(test *testing.T) {
 	}
 	if !slices.Equal(written, want) {
 		test.Errorf("lines:\n%s\nwant:\n%s", strings.Join(written, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// An imports comment makes a line for its glob and one for each file outside it that its programs' imports lead to,
+// however deep: far.a and what far.a imports. It makes none for near.a, which the glob matches, for held.a, which
+// another glob of the package holds, or for never.a, which only a note spells an import of.
+// guarded.a's one other glob is a guard test's alone, which leaves the consumers' keys, so it has its own line.
+// Mutants: a file another glob holds written too, and common/held.a is; a guard test's glob taken to hold a product
+// test's file, and shared/guarded.a is missing; the glob's own line left out, and the programs are; every file read as
+// a program, and never.a is written.
+func TestAnImportsCommentDeclaresWhatItsProgramsImport(test *testing.T) {
+	test.Parallel()
+	root := test.TempDir()
+	files := map[string]string{
+		"go.mod": "module example.com/standin\n\ngo 1.24\n",
+		"reader/reader_test.go": "package reader\n\nimport \"testing\"\n\n" +
+			"func TestProduct_Loads(test *testing.T) {\n" +
+			"\t// Reads imports: oracle/testdata/*\n\t// Reads: common/*\n}\n\n" +
+			"func TestGuard(test *testing.T) {\n\t// Reads: shared/*\n}\n",
+		"oracle/testdata/main.a": "import { near } from './near.a';\nimport { far } from '../../host/far.a';\n" +
+			"import { held } from '../../common/held.a';\nimport { guarded } from '../../shared/guarded.a';\n",
+		"oracle/testdata/near.a":   "export const near = 1;\n",
+		"oracle/testdata/notes.md": "import { never } from '../../host/never.a';\n",
+		"host/far.a":               "import { deep } from './deep.a';\nexport const far = deep;\n",
+		"host/deep.a":              "export const deep = 1;\n",
+		"host/never.a":             "export const never = 1;\n",
+		"common/held.a":            "export const held = 1;\n",
+		"shared/guarded.a":         "export const guarded = 1;\n",
+	}
+	for name, text := range files {
+		file := filepath.Join(root, filepath.FromSlash(name))
+		if makeError := os.MkdirAll(filepath.Dir(file), 0o755); makeError != nil {
+			test.Fatal(makeError)
+		}
+		if writeError := os.WriteFile(file, []byte(text), 0o644); writeError != nil {
+			test.Fatal(writeError)
+		}
+	}
+	lines, linesError := linesOf(root, slices.Sorted(maps.Keys(files)), apple_imports.OnDisk(root).Files)
+	if linesError != nil {
+		test.Fatal(linesError)
+	}
+	want := "reads reader common/*\nreads reader host/deep.a\nreads reader host/far.a\n" +
+		"reads reader oracle/testdata/*\nreads reader shared/*\nreads reader shared/guarded.a\n" +
+		"guard-only reader shared/*\n"
+	if written := string(Render(nil, lines)); written != want {
+		test.Errorf("lines:\n%s\nwant:\n%s", written, want)
 	}
 }
 

@@ -14,13 +14,12 @@ import (
 // repository is the repository's root, from this package's directory. The projects' include directories are walked
 // from it, and the files the generator writes read there.
 //
-// Reads: go/tests/typescript/host/fs_directory.a
 // Reads: tsconfig.json
 // Reads: go/compiler/load/projects/node/tsconfig.json
-// Reads: dedication/*
-// Reads: go/performance/*
-// Reads: go/compiler/load/testdata/*
-// Reads: go/tests/oracle/testdata/*
+// Reads imports: dedication/*
+// Reads imports: go/performance/*
+// Reads imports: go/compiler/load/testdata/*
+// Reads imports: go/tests/oracle/testdata/*
 const repository = "../../../.."
 
 // regenerate ends each finding that the committed files are stale: why they can be through no fault of the head that
@@ -124,10 +123,10 @@ var nodeDeclarationFiles = []string{
 func TestEachSourceHasOneProject(test *testing.T) {
 	test.Parallel()
 	// sources walks each of the include directories projects.go names.
-	// Reads: dedication/*
-	// Reads: go/compiler/load/testdata/*
-	// Reads: go/tests/oracle/testdata/*
-	// Reads: go/performance/*
+	// Reads imports: dedication/*
+	// Reads imports: go/compiler/load/testdata/*
+	// Reads imports: go/tests/oracle/testdata/*
+	// Reads imports: go/performance/*
 	all, sourcesError := sources(repository)
 	if sourcesError != nil {
 		test.Fatal(sourcesError)

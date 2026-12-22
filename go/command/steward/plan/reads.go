@@ -12,8 +12,9 @@ import (
 
 	"github.com/system-inc/steward-go/source/report"
 
-	"github.com/system-inc/adamic/go/command/steward/gate/executors"
+	"github.com/system-inc/adamic/go/internal/apple_imports"
 	"github.com/system-inc/adamic/go/internal/reads_lines"
+	"github.com/system-inc/adamic/go/internal/reads_lines/reads_glob"
 	"github.com/system-inc/adamic/go/tests/helpers/tracked"
 )
 
@@ -31,7 +32,7 @@ func checkReads(judged judged) (outcome, error) {
 		message: "the // Reads comments and " + reads_lines.ExecutorsPath +
 			" disagree, or a comment's glob matches no tracked path",
 	}
-	generated, generateError := reads_lines.Generate(judged.root)
+	generated, generateError := reads_lines.Generate(judged.root, apple_imports.OnDisk(judged.root).Files)
 	if generateError != nil {
 		return outcome{}, generateError
 	}
@@ -206,7 +207,7 @@ func deadComments(root string, allows map[readsAllow]bool) ([]report.Finding, er
 }
 
 // globMatchesTracked says glob matches one of files, sorted tracked paths, as the gate's readers match a reads glob
-// (run.py's readsTargets, the planner's MatchTracked): with a wildcard, by executors.Match, where * and ? span
+// (run.py's readsTargets, the planner's MatchTracked): with a wildcard, by reads_glob.Match, where * and ? span
 // directories, trying only the paths that start with the glob's literal head; without one, the path itself or any path
 // under it.
 func globMatchesTracked(files []string, glob string) bool {
@@ -225,7 +226,7 @@ func globMatchesTracked(files []string, glob string) bool {
 		if !strings.HasPrefix(file, head) {
 			return false
 		}
-		if executors.Match(glob, file) {
+		if reads_glob.Match(glob, file) {
 			return true
 		}
 	}

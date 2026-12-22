@@ -12,8 +12,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/system-inc/adamic/go/command/steward/gate/executors"
 	"github.com/system-inc/adamic/go/internal/reads_lines"
+	"github.com/system-inc/adamic/go/internal/reads_lines/reads_glob"
 )
 
 // moduleFiles are the files at a tree's root that every closure holds by name, so no root package owns them.
@@ -141,7 +141,7 @@ func within(files []string, prefix string) []string {
 }
 
 // matchTracked is the sorted tracked paths files that an executors.txt glob matches: a * spans directories, as the
-// gate's readers match it (executors.Match). Only a path that starts with what the glob says literally can match it, so
+// gate's readers match it (reads_glob.Match). Only a path that starts with what the glob says literally can match it, so
 // only that range of files is tried.
 func matchTracked(files []string, glob string) []string {
 	literal := glob
@@ -150,7 +150,7 @@ func matchTracked(files []string, glob string) []string {
 	}
 	matched := []string{}
 	for _, file := range within(files, literal) {
-		if executors.Match(glob, file) {
+		if reads_glob.Match(glob, file) {
 			matched = append(matched, file)
 		}
 	}

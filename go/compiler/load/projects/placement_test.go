@@ -105,10 +105,10 @@ func rowsOfShard(expected expectations, inShard map[string]bool) expectations {
 // TestTheRootProjectsAreLoadsOwn holds the rest of the files to those lists, loading nothing.
 func runPlacementShard(test *testing.T, shard int) {
 	// sources walks each of the include directories projects.go names.
-	// Reads: dedication/*
-	// Reads: go/compiler/load/testdata/*
-	// Reads: go/tests/oracle/testdata/*
-	// Reads: go/performance/*
+	// Reads imports: dedication/*
+	// Reads imports: go/compiler/load/testdata/*
+	// Reads imports: go/tests/oracle/testdata/*
+	// Reads imports: go/performance/*
 	all, sourcesError := sources(repository)
 	if sourcesError != nil {
 		test.Fatal(sourcesError)
@@ -160,10 +160,10 @@ func runPlacementShard(test *testing.T, shard int) {
 func TestTheShardsHoldEachSourceOnce(test *testing.T) {
 	test.Parallel()
 	// sources walks each of the include directories projects.go names.
-	// Reads: dedication/*
-	// Reads: go/compiler/load/testdata/*
-	// Reads: go/tests/oracle/testdata/*
-	// Reads: go/performance/*
+	// Reads imports: dedication/*
+	// Reads imports: go/compiler/load/testdata/*
+	// Reads imports: go/tests/oracle/testdata/*
+	// Reads imports: go/performance/*
 	all, sourcesError := sources(repository)
 	if sourcesError != nil {
 		test.Fatal(sourcesError)
