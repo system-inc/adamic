@@ -22,15 +22,16 @@ func TestEntryPython(test *testing.T) {
 }
 func TestCompilerPython(test *testing.T) {
 	test.Parallel()
-	// Its probe repository holds this tree's own copies of the pass ledger and of the reader of cohere's TypeScript path.
+	// Its probe repository holds this tree's own copies of the pass ledger and of the reader of cohere's TypeScript
+	// path.
 	// Reads: go/progress/census/latent/pass_ledger.go.txt
 	// Reads: go/setup/cohere-typescript-path.sh
 	runPython(test, "compiler_test")
 }
 func TestGeneratorPython(test *testing.T) {
 	test.Parallel()
-	// It runs go run on the state copier from the root, so go compiles that folder and the package it imports, and reads
-	// the root's go.mod for them.
+	// It runs go run on the state copier from the root, so go compiles that folder and the package it imports, and
+	// reads the root's go.mod for them.
 	// Reads: go.mod
 	// Reads: go/progress/census/latent/declared/*
 	// Reads: go/progress/census/latent/state_copy/*
