@@ -1,0 +1,76 @@
+// A scaffold probe, never landed: keys every package of the tree with one keyer, in order, then each alone with a keyer
+// of its own, and names each package the two key apart. A key says what a package's tests read, so nothing keyed before
+// it may move it.
+package main
+
+import (
+	"fmt"
+	"os"
+	"strings"
+	"sync"
+
+	"github.com/system-inc/adamic/go/command/steward/closure"
+	"github.com/system-inc/adamic/go/command/steward/unit_key"
+	"github.com/system-inc/adamic/go/internal/compiler_census"
+	"github.com/system-inc/adamic/go/internal/reads_lines"
+)
+
+func open() *unit_key.Keyer {
+	root, _ := os.Getwd()
+	executors, _ := os.ReadFile(reads_lines.ExecutorsPath)
+	compilerMap, _ := os.ReadFile(compiler_census.MapPath)
+	order, _ := os.ReadFile(unit_key.ProductOrderPath)
+	keyer, openError := unit_key.Open(root, closure.RunCommand, unit_key.Policy{
+		BaseExecutors: executors, CandidateExecutors: executors, BaseCompilerMap: compilerMap,
+		CandidateCompilerMap: compilerMap, BaseProductOrder: order, CandidateProductOrder: order,
+	})
+	if openError != nil {
+		fmt.Println("FAIL", openError)
+		os.Exit(1)
+	}
+	return keyer
+}
+
+func main() {
+	shared := unit_key.Shared{
+		Floor: unit_key.FloorNone, Tools: map[string]string{"measure": "measure"}, GateInputs: "measure",
+	}
+	whole := open()
+	packages := whole.Packages()
+	together := map[string]unit_key.Result{}
+	for _, importPath := range packages {
+		result, keyError := whole.Key(shared, unit_key.Unit{Package: importPath})
+		if keyError != nil {
+			fmt.Println("FAIL", importPath, keyError)
+			os.Exit(1)
+		}
+		together[importPath] = result
+	}
+	alone := make([]unit_key.Result, len(packages))
+	var waiting sync.WaitGroup
+	slots := make(chan bool, 8)
+	for index, importPath := range packages {
+		waiting.Add(1)
+		slots <- true
+		go func() {
+			defer waiting.Done()
+			result, keyError := open().Key(shared, unit_key.Unit{Package: importPath})
+			if keyError != nil {
+				fmt.Println("FAIL", importPath, keyError)
+				os.Exit(1)
+			}
+			alone[index] = result
+			<-slots
+		}()
+	}
+	waiting.Wait()
+	apart := 0
+	for index, importPath := range packages {
+		if alone[index].Key != together[importPath].Key {
+			apart++
+			fmt.Printf("APART %s: wide together %d, alone %d: %s\n", importPath, len(together[importPath].Wide),
+				len(alone[index].Wide), strings.Join(alone[index].Wide, "; "))
+		}
+	}
+	fmt.Printf("ORDER %d packages, %d keyed apart\n", len(packages), apart)
+}
