@@ -95,6 +95,7 @@ func snapshotOracleFixture(test *testing.T, directory, path string) {
 func runAnalyzeOracleFixtures(test *testing.T, shard int) {
 	count := 0
 	// Reads: go/tests/oracle/testdata/*
+	// Reads: go/tests/typescript/host/fs_directory.a
 	walkError := filepath.WalkDir("../../tests/oracle/testdata", func(
 		path string,
 		entry os.DirEntry,

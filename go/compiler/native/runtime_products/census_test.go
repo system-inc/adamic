@@ -114,6 +114,12 @@ var bareNamers = []string{"CompilerName", "ArchiverName"}
 // must 1 on 4de7029d15, as go/compiler/ir's call-target guard does).
 func censusExports(test testing.TB) string {
 	test.Helper()
+	// The product's key reads the module files go selects versions by, so an edit to one can move it.
+	// Reads: go.mod
+	// Reads: go.sum
+	// Reads: go.work
+	// Reads: go.work.sum
+	// Reads: libraries/cohere
 	return build_cache.GoExports(test, "./go/compiler/native")
 }
 
