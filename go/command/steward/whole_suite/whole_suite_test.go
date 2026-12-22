@@ -33,7 +33,9 @@ import (
 // (watching). A test whose step should run no tool hands a runner that runs none.
 
 // sandboxedJobStandIn is the fixture's go/setup/sandboxed-job.sh. It names the build cache in the job's `TMPDIR` as
-// the real one does with no runner's scratch named. Its sandboxed_products takes each package as the real one does,
+// the real one does with no runner's scratch named. Its sandboxed_typescript_source refuses a copy already there that
+// the variable doesn't name, as the real one does, so a script run twice over one tree meets it here too. Its
+// sandboxed_products takes each package as the real one does,
 // `./<path>` from the tree's root, a directory there, and refuses any other; with `ADAMIC_BUILD_OUTPUT_DIR` named it
 // writes a product there and says so, as go/compiler/build_cache writes every product it makes to the output
 // directory and only reads the cache.
@@ -45,7 +47,16 @@ sandboxed_repositories() {
 	fi
 	echo "sandboxed-job: submodules at their pins"
 }
-sandboxed_typescript_source() { echo "sandboxed-job: the image's TypeScript source copied"; }
+sandboxed_typescript_source() {
+	local copy="$TMPDIR/typescript-source"
+	[ "${ADAMIC_TYPESCRIPT_SOURCE-}" != "$copy" ] || return 0
+	if [ -e "$copy" ]; then
+		echo "sandboxed-job: $copy is already there, and isn't ADAMIC_TYPESCRIPT_SOURCE" >&2
+		return 1
+	fi
+	mkdir "$copy" && export ADAMIC_TYPESCRIPT_SOURCE="$copy" || return 1
+	echo "sandboxed-job: the image's TypeScript source copied"
+}
 sandboxed_npm() { echo "sandboxed-job: npm installed offline in $# projects"; }
 sandboxed_products() {
 	local package

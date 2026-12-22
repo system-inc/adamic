@@ -1,10 +1,10 @@
 --- a/go/command/steward/whole_suite/verdict_plan.go
 +++ b/go/command/steward/whole_suite/verdict_plan.go
-@@ -520,7 +520,6 @@
- func sayNarrowKeys(stepContext *steward.Context, plan verdictPlan, events *suiteEvents) error {
- 	findings, said, failed := narrowKeysOf(plan, events)
+@@ -536,7 +536,6 @@
+ 	counts := map[string]int{}
  	for _, finding := range findings {
--		verdictsSaid(stepContext, "contradicted: %s", finding.Message)
+ 		counts[finding.Rule]++
+-		verdictsSaid(stepContext, "contradicted, %s: %s", finding.Rule, finding.Message)
  		if findingError := stepContext.Finding(finding); findingError != nil {
  			return findingError
  		}

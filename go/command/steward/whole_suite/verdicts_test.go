@@ -288,12 +288,17 @@ func TestWholeSuiteColdIntegrateSaysAKeyTooNarrowForAPackageThatFailsUnderItsPas
 				narrow, says, names, cold.Said())
 		}
 		for _, counted := range []string{
-			"Tests: verdicts: contradicted: " + says,
+			"Tests: verdicts: contradicted, KeyTooNarrow: " + says,
 			"Tests: verdicts: 1 of the 2 keyed packages that failed hold a pass under their key in the shared view",
 		} {
 			if !strings.Contains(cold.StandardOutput, counted) {
 				test.Errorf("the cold merge doesn't say %q\n%s", counted, cold.Said())
 			}
+		}
+		if again := strings.Count(cold.StandardOutput, " ran again alone: "); again != 1 ||
+			!strings.Contains(cold.StandardOutput, libraryPackage+" ran again alone: ") {
+			test.Errorf("the cold merge ran %d packages again, want the library alone, since no pass is kept for the "+
+				"other\n%s", again, cold.Said())
 		}
 		offMain := recorded
 		offMain.Commit = strings.Repeat("c", 40)
@@ -315,35 +320,89 @@ func TestWholeSuiteColdIntegrateSaysAKeyTooNarrowForAPackageThatFailsUnderItsPas
 	})
 }
 
-// A KeyTooNarrow Finding's lines name the pass a run contradicted, letter for letter as Loom's server reads them to
-// drop it: go test's line, then the key, the package and the pass's own commit. Mutants: the package named before the
-// key; the commit's word changed.
-func TestVerdictsNarrowKeyFindingNamesItsPassAsLoomReadsIt(test *testing.T) {
+// The Finding for a contradicted pass takes its rule from the second run: KeyTooNarrow when the package failed again,
+// FlakyPackage when it passed and UnansweredPackage, saying why, when it has no second verdict. Whichever it is, its
+// lines name the pass, letter for letter as Loom's server reads them to drop it and hold its key: go test's line, then
+// the key, the package and the pass's own commit. Mutants: the package named before the key; the commit's word changed;
+// a flake said as a key too narrow, which would count against turning reuse on; a package with no second verdict said
+// as a key too narrow, which counts one bad box as many; the rule's name changed, which Loom holds nothing for.
+func TestVerdictsContradictedFindingNamesItsPassAsLoomReadsIt(test *testing.T) {
 	test.Parallel()
-	finding := narrowKeyFinding(verdictPass{
+	pass := verdictPass{
 		Key:      "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
-		Package:  "github.com/system-inc/adamic/go/internal/split",
-		PassLine: "ok  \tgithub.com/system-inc/adamic/go/internal/split\t0.010s",
+		Package:  "standin/go/internal/split",
+		PassLine: "ok  \tstandin/go/internal/split\t0.010s",
 		Commit:   "89abcdef0123456789abcdef0123456789abcdef",
-	})
+	}
 	want := []string{
-		"ok  \tgithub.com/system-inc/adamic/go/internal/split\t0.010s",
+		"ok  \tstandin/go/internal/split\t0.010s",
 		"key 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
-		"package github.com/system-inc/adamic/go/internal/split",
+		"package standin/go/internal/split",
 		"commit 89abcdef0123456789abcdef0123456789abcdef",
 	}
-	if finding.Rule != "KeyTooNarrow" || !slices.Equal(finding.Lines, want) {
-		test.Errorf("the finding is a %s with the lines %q, want a KeyTooNarrow with %q", finding.Rule, finding.Lines,
-			want)
+	for _, row := range []struct {
+		second secondRun
+		rule   string
+		says   string
+	}{
+		{secondRun{outcome: secondFailed}, "KeyTooNarrow", "it failed again when it ran alone"},
+		{secondRun{outcome: secondPassed}, "FlakyPackage", "it passed when it ran again alone"},
+		{secondRun{outcome: secondUnanswered, why: "it was stopped"}, "UnansweredPackage",
+			"it has no second verdict (it was stopped)"},
+	} {
+		finding := contradictedFinding(pass, row.second)
+		if finding.Rule != row.rule || !slices.Equal(finding.Lines, want) ||
+			!strings.Contains(finding.Message, row.says) {
+			test.Errorf("a second run %s gives a %s saying %q with the lines %q, want a %s saying %q with %q",
+				row.second.outcome, finding.Rule, finding.Message, finding.Lines, row.rule, row.says, want)
+		}
+	}
+}
+
+// A run runs again at most five in a hundred of the packages it keyed, one at least, in their order, and each one past
+// that is unanswered, saying the most it runs; a run cut off while it runs one again ends there. Mutant:
+// every contradicted package run again.
+func TestVerdictsSecondRunsAreCapped(test *testing.T) {
+	test.Parallel()
+	passes := []verdictPass{{Package: "s/a"}, {Package: "s/b"}, {Package: "s/c"}}
+	for _, row := range []struct {
+		keyed int
+		ran   []string
+		rules []string
+	}{
+		{1, []string{"s/a"}, []string{FlakyPackageRule, UnansweredPackageRule, UnansweredPackageRule}},
+		{59, []string{"s/a", "s/b"}, []string{FlakyPackageRule, FlakyPackageRule, UnansweredPackageRule}},
+		{60, []string{"s/a", "s/b", "s/c"}, []string{FlakyPackageRule, FlakyPackageRule, FlakyPackageRule}},
+	} {
+		ran := []string{}
+		findings, againError := contradictedFindings(passes, row.keyed, func(pass verdictPass) (secondRun, error) {
+			ran = append(ran, pass.Package)
+			return secondRun{outcome: secondPassed}, nil
+		})
+		rules := []string{}
+		for _, finding := range findings {
+			rules = append(rules, finding.Rule)
+		}
+		if againError != nil || !slices.Equal(ran, row.ran) || !slices.Equal(rules, row.rules) {
+			test.Errorf("of %d keyed, %q ran again and the rules are %q (%v), want %q and %q", row.keyed, ran, rules,
+				againError, row.ran, row.rules)
+		}
+	}
+	cutOff := errors.New("the run is cut off")
+	if findings, againError := contradictedFindings(passes, 60, func(verdictPass) (secondRun, error) {
+		return secondRun{}, cutOff
+	}); !errors.Is(againError, cutOff) || findings != nil {
+		test.Errorf("a run cut off gives %+v (%v), want no finding and its error", findings, againError)
 	}
 }
 
 // A fill compares as a cold Integrate does, since once merges reuse it is the run left that runs everything: a
 // ReleaseCandidate laid the pass main's fill recorded, over an image changed under the same manifest, still runs the
-// library, which fails under that pass's key. It names the contradicted pass on its output, after the test that failed
-// and before anything of the packages' reads, and as a KeyTooNarrow Finding, and writes no pass. Mutants: a fill's
-// comparison skipped (nothing is contradicted); a fill that leaves out a package whose pass is laid (nothing runs and
-// it passes); the contradicted pass left off the output; the reads said before the run's outcome.
+// library, which fails under that pass's key, and fails again when it runs once more, alone. It names the contradicted
+// pass on its output, after the test that failed and before anything of the packages' reads, and as a KeyTooNarrow
+// Finding, and writes no pass. Mutants: a fill's comparison skipped (nothing is contradicted); a fill that leaves out a
+// package whose pass is laid (nothing runs and it passes); the contradicted pass left off the output; the reads said
+// before the run's outcome.
 func TestWholeSuiteFillNamesAPassItContradicts(test *testing.T) {
 	test.Parallel()
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
@@ -385,7 +444,8 @@ func TestWholeSuiteFillNamesAPassItContradicts(test *testing.T) {
 		for _, line := range []string{
 			"Tests: verdicts: 1 of the 1 packages keyed have a pass laid under their key; this ReleaseCandidate runs",
 			"Tests: failed: " + libraryPackage + " TestImageIsTheFixture\n",
-			"Tests: verdicts: contradicted: " + says,
+			"Tests: verdicts: " + libraryPackage + " ran again alone: 0 packages ok and 1 FAIL",
+			"Tests: verdicts: contradicted, KeyTooNarrow: " + says + ": it failed again when it ran alone",
 			"Tests: reads: ",
 		} {
 			next := strings.Index(run.StandardOutput[at:], line)
@@ -400,14 +460,84 @@ func TestWholeSuiteFillNamesAPassItContradicts(test *testing.T) {
 	})
 }
 
-// A cold Integrate's comparison, and a fill's, is a KeyTooNarrow Finding for each keyed package that failed fresh, in a
-// test or outside any, where the shared view holds a pass under its key that reads whole and names that key and that
-// package, naming the package, the key and the pass's commit. A package that passed, one the census alone failed, one
-// that failed with no pass under its key, and one that isn't keyed are no Finding; a pass that doesn't read, or names
-// another key or another package, is a line said and no Finding. Mutants: passing packages compared too (s/passed is a
-// Finding); the package's failure outside any test left out (s/crashed is none); the key the pass names left unread
-// (s/misnamed is a Finding).
-func TestVerdictsColdIntegrateTellsAKeyTooNarrowOnlyForAFailedPackageUnderItsPass(test *testing.T) {
+// flakesOnce is a test of the library's that fails the first time it runs in an image other than the fixture's and
+// passes from then on, by a file it leaves in the run's temporary directory: a flake, under a key its pass is kept for.
+const flakesOnce = "package shape\n\nimport (\n\t\"os\"\n\t\"path/filepath\"\n\t\"testing\"\n)\n\n" +
+	"func TestFlakesOnce(test *testing.T) {\n" +
+	"\tif os.Getenv(\"WHOLE_SUITE_IMAGE\") == \"fixture\" {\n\t\treturn\n\t}\n" +
+	"\tran := filepath.Join(os.TempDir(), \"flaked-once\")\n" +
+	"\tif _, statError := os.Stat(ran); statError == nil {\n\t\treturn\n\t}\n" +
+	"\tif writeError := os.WriteFile(ran, nil, 0o600); writeError != nil {\n\t\ttest.Fatal(writeError)\n\t}\n" +
+	"\ttest.Error(\"the first run in another image fails\")\n}\n"
+
+// A package that fails under a key holding a pass and passes when it runs once more, alone, is a flake: a FlakyPackage
+// Finding naming the pass, and no KeyTooNarrow, so it isn't counted as one. The second run changes no verdict: the test
+// that failed is still a Finding, the counts are the suite's, the run is red, and it writes no pass, not the healthy
+// other package's either. The other package, which passed, doesn't run again. Mutants: a run whose every contradicted
+// package passed again passing; the second run running the whole suite.
+func TestWholeSuiteFillSaysAPackageThatPassesAgainIsAFlake(test *testing.T) {
+	test.Parallel()
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		fixture := newSuiteFixture(test)
+		layManifest(test, fixture.block)
+		files := maps.Clone(otherPackage)
+		files["library/flakes_test.go"] = flakesOnce
+		fixture.base = fixture.made.Commit(files)
+		filled := verdictsLaid{shared: emptyDirectory(test), layer: emptyDirectory(test)}
+		fill := verifyWithVerdicts(fixture, filled, report.RunReasonWarm, "", tools)
+		recorded := passesIn(test, filled.layer)
+		at := slices.IndexFunc(recorded, func(pass verdictPass) bool { return pass.Package == libraryPackage })
+		if fill.ExitCode != 0 || len(recorded) != 2 || at < 0 {
+			test.Fatalf("the fill exited %d and wrote %+v, want 0 and both packages' passes\n%s", fill.ExitCode,
+				recorded, fill.Said())
+		}
+		environment := filepath.Join(fixture.block, environmentScript)
+		laidEnvironment, readError := os.ReadFile(environment)
+		if readError != nil {
+			test.Fatal(readError)
+		}
+		if writeError := os.WriteFile(environment, append(laidEnvironment, "export WHOLE_SUITE_IMAGE=changed\n"...),
+			0o755); writeError != nil {
+			test.Fatal(writeError)
+		}
+		laid := verdictsLaid{shared: filled.layer, layer: emptyDirectory(test)}
+		run := verifyWithVerdicts(fixture, laid, report.RunReasonWarm, "", tools)
+		if run.ExitCode != 1 || endedOf(run) != TestsName+" Failed" || len(findingsOf(run, TestFailedRule)) != 1 ||
+			!strings.Contains(run.StandardOutput, "Tests: 1 packages ok and 1 FAIL") {
+			test.Fatalf("the fill with a flake exited %d with %q, want 1, Tests Failed, the test that failed and the "+
+				"suite's own counts\n%s", run.ExitCode, endedOf(run), run.Said())
+		}
+		names := []string{recorded[at].PassLine, "key " + recorded[at].Key, "package " + libraryPackage,
+			"commit " + fixture.base}
+		flakes := findingsOf(run, FlakyPackageRule)
+		if len(flakes) != 1 || !slices.Equal(flakes[0].Lines, names) || len(findingsOf(run, KeyTooNarrowRule)) != 0 {
+			test.Errorf("the fill's findings are %+v, want one FlakyPackage with the lines %q and no KeyTooNarrow\n%s",
+				run.Findings, names, run.Said())
+		}
+		for _, says := range []string{
+			"Tests: verdicts: " + libraryPackage + " ran again alone: 1 packages ok and 0 FAIL, exited 0\n",
+			"Tests: verdicts: contradicted, FlakyPackage: " + libraryPackage + " failed fresh under the key " +
+				recorded[at].Key,
+			"Tests: verdicts: 1 of the 1 keyed packages that failed hold a pass under their key in the shared view: " +
+				"0 KeyTooNarrow, 1 FlakyPackage, 0 UnansweredPackage\n",
+		} {
+			if !strings.Contains(run.StandardOutput, says) {
+				test.Errorf("the fill doesn't say %q\n%s", says, run.Said())
+			}
+		}
+		if written := passesIn(test, laid.layer); len(written) != 0 {
+			test.Errorf("the fill with a flake wrote %+v into its layer, want none", written)
+		}
+	})
+}
+
+// A cold Integrate, or a fill, contradicts the pass of each keyed package that failed fresh, in a test or outside any,
+// where the shared view holds a pass under its key that reads whole and names that key and that package. A package that
+// passed, one the census alone failed, one that failed with no pass under its key, and one that isn't keyed contradict
+// none; a pass that doesn't read, or names another key or another package, is a line said and contradicted by nothing.
+// Mutants: passing packages compared too (s/passed's pass is one); the package's failure outside any test left out
+// (s/crashed's isn't); the key the pass names left unread (s/misnamed's is one).
+func TestVerdictsOnlyAFailedPackageContradictsThePassUnderItsKey(test *testing.T) {
 	test.Parallel()
 	const commit = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 	keyOf := func(digit string) string { return strings.Repeat(digit, 64) }
@@ -475,22 +605,13 @@ func TestVerdictsColdIntegrateTellsAKeyTooNarrowOnlyForAFailedPackageUnderItsPas
 			test.Fatal(writeError)
 		}
 	}
-	findings, said, failed := narrowKeysOf(verdictPlan{keys: keys, compared: shared}, events)
-	told := []string{}
-	for _, finding := range findings {
-		if finding.Rule != KeyTooNarrowRule || finding.File != nil {
-			test.Errorf("a finding is %+v, want a %s about no file", finding, KeyTooNarrowRule)
-		}
-		told = append(told, finding.Message)
+	contradicted, said, failed := contradictedPasses(verdictPlan{keys: keys, compared: shared}, events)
+	want := []verdictPass{
+		{Key: keyOf("2"), Package: "s/crashed", PassLine: "ok  \ts/crashed\t0.010s", Commit: commit},
+		{Key: keyOf("1"), Package: "s/narrow", PassLine: "ok  \ts/narrow\t0.010s", Commit: commit},
 	}
-	want := []string{
-		"s/crashed failed fresh under the key " + keyOf("2") + ", which holds its pass recorded at " + commit +
-			": the key holds too little of what its tests read, or one of its tests is a flake",
-		"s/narrow failed fresh under the key " + keyOf("1") + ", which holds its pass recorded at " + commit +
-			": the key holds too little of what its tests read, or one of its tests is a flake",
-	}
-	if !slices.Equal(told, want) {
-		test.Errorf("the findings say\n%q\nwant\n%q", told, want)
+	if !slices.Equal(contradicted, want) {
+		test.Errorf("the contradicted passes are\n%+v\nwant\n%+v", contradicted, want)
 	}
 	wantSaid := []string{"s/another failed, and the pass under its key " + keyOf("8") + " in the shared view says " +
 		"the key " + keyOf("8") + " and the package s/narrow", "s/malformed failed, and the pass under its key " +

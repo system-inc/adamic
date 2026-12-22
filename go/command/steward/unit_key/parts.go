@@ -19,9 +19,13 @@
 //   - the floor: see Floor.
 //
 // A recorded pass under a key says the same inputs passed before, never that the tests are deterministic: a key whose
-// verdict has flipped is a flaky unit, and the store that holds the records marks it and never reuses it. Unknown is
-// never a value: a file the key can't read, a tree that isn't its index, a switch it doesn't know, a package go can't
-// load, all refuse the key and the unit runs.
+// verdict has flipped is one a merge no longer reuses. A run that takes no pass, a fill of main or a cold Integrate, is
+// what finds one: the package that failed under a key holding a pass is a finding naming the key, whether its tests
+// read an input the key misses or one of them is a flake (whole_suite's second_run.go), and Loom's server, which holds
+// the records, drops the pass and lays none under that key again. Only a key that moves is reused after.
+//
+// Unknown is never a value: a file the key can't read, a tree that isn't its index, a switch it doesn't know, a package
+// go can't load, all refuse the key and the unit runs.
 package unit_key
 
 import (
