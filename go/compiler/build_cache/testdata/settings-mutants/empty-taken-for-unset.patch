@@ -1,0 +1,11 @@
+--- a/go/compiler/build_cache/settings.go
++++ b/go/compiler/build_cache/settings.go
+@@ -68,7 +68,7 @@
+ func settings(root string, lookup func(name string) (string, bool), field func(kind, value string)) {
+ 	for _, name := range keyedSettings {
+ 		value, isSet := lookup(name)
+-		if !isSet {
++		if !isSet || value == "" {
+ 			continue
+ 		}
+ 		field("setting", name+"="+portable(root, value))

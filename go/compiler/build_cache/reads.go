@@ -101,7 +101,8 @@ type drift struct {
 }
 
 // NameKey is the part of a product's address that isn't a file: its name, flags and tool reports as portable
-// spells them. Its read sets are filed under it.
+// spells them, and each setting of the environment that changes what a build makes (keyedSettings), since a traced
+// product is found by its name key before any other is made. Its read sets are filed under it.
 func NameKey(root string, inputs Inputs) string {
 	hash := sha256.New()
 	field := func(kind, value string) {
@@ -115,6 +116,7 @@ func NameKey(root string, inputs Inputs) string {
 	for _, tool := range inputs.Toolchain {
 		field("tool", portable(root, tool))
 	}
+	settings(root, os.LookupEnv, field)
 	return hex.EncodeToString(hash.Sum(nil))
 }
 

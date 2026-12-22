@@ -1,0 +1,10 @@
+--- a/go/compiler/build_cache/settings_test.go
++++ b/go/compiler/build_cache/settings_test.go
+@@ -116,7 +116,6 @@
+ 	"go/compiler/toolchain GitReadIn":                      "where the shared cache is, to let git read a product there",
+ 	"go/compiler/toolchain GitReadOn":                      "where the shared cache is, to let git read a product there",
+ 	"go/internal/benchmark Environment":                    "all of it, for a runtime being timed, which makes no product",
+-	"go/internal/fuzz isolatedEnvironment":                 "all of it, for a program being tried, which makes no product",
+ 	"go/internal/host_configuration Require":               "where a configuration's binary is, which it then verifies",
+ 	"go/internal/host_configuration Skip":                  "where a configuration's binary is, to say it's missing",
+ 	"go/internal/leak_check bounded":                       "all of it, for a program it runs, its keyed settings held as any are",
