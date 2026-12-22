@@ -388,10 +388,45 @@ func moveNativeVariant(test *testing.T, build string) {
 	}
 }
 
-func moveDeterminism(test *testing.T) string {
-	test.Helper()
+// moveDeterminismInputs are the program's inputs and the stage 0 compiler that emits it, by that product's key in the
+// tree at root: the build runs the compiler as built, whose package none of the program's inputs name.
+func moveDeterminismInputs(root string) (build_cache.Inputs, error) {
+	adamic, goBuildInInputsError := build_cache.GoBuildInInputs("", "adamic", "./go/command/adamic", nil, nil)
+	if goBuildInInputsError != nil {
+		return build_cache.Inputs{}, goBuildInInputsError
+	}
 	inputs := moveSourceInputs()
 	inputs.Name = "moves-determinism"
+	return build_cache.HoldingProducts(root, inputs, adamic)
+}
+
+// Mutant: the compiler not held, and an edit to its command keeps the key.
+func TestMoveDeterminismIsKeyedByTheCompilerItRuns(test *testing.T) {
+	test.Parallel()
+	adamic, goBuildInInputsError := build_cache.GoBuildInInputs("", "adamic", "./go/command/adamic", nil, nil)
+	if goBuildInInputsError != nil {
+		test.Fatal(goBuildInInputsError)
+	}
+	files := slices.Concat(moveSourceInputs().Files, adamic.Files)
+	if checkKeyError := compiler_inputs.CheckKeyMovesWith("go/command/adamic/main.go", files, func(
+		root string,
+	) (string, error) {
+		inputs, inputsError := moveDeterminismInputs(root)
+		if inputsError != nil {
+			return "", inputsError
+		}
+		return build_cache.Key(root, inputs)
+	}); checkKeyError != nil {
+		test.Fatal(checkKeyError)
+	}
+}
+
+func moveDeterminism(test *testing.T) string {
+	test.Helper()
+	inputs, inputsError := moveDeterminismInputs(repositoryRoot(test))
+	if inputsError != nil {
+		test.Fatal(inputsError)
+	}
 	return build_cache.Product(test, inputs, func(directory string) error {
 		binary := build_cache.AdamicBuiltElsewhere(test)
 		// Independent processes need no ordering. Run both on this product's CPU
