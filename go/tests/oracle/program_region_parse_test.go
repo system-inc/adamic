@@ -36,7 +36,7 @@ func programParseBuildInputs(
 	inputs := programParseSourceInputs(enabled)
 	inputs.Name = fmt.Sprint("program-parse-", enabled, "-", sanitized)
 	inputs.Files = append(inputs.Files, "go/tests/oracle/program_region_products_test.go")
-	return build_cache.HoldingProducts(root, inputs, archive)
+	return build_cache.HoldingProducts(root, inputs, programParseSourceInputs(enabled), archive)
 }
 
 // An edit to a tsc package the compiler links can move the C a parse binary is compiled from, so it moves the binary's
@@ -67,7 +67,7 @@ func programParseBuildKind(test *testing.T, enabled, sanitized bool) string {
 		repositoryRoot(test),
 		enabled,
 		sanitized,
-		programRegionArchive(test, options, features),
+		linkedArchive(test, options, features),
 	)
 	if inputsError != nil {
 		test.Fatal(inputsError)
@@ -87,7 +87,7 @@ func programParseBuildKind(test *testing.T, enabled, sanitized bool) string {
 			"\tstruct rusage graph_usage; getrusage(RUSAGE_SELF, &graph_usage); printf(\"graph_peak_rss_kib " +
 			"%ld\\n\", graph_usage.ru_maxrss);\n" +
 			code[at:]
-		if featuresError := programRegionFeatures(code, features); featuresError != nil {
+		if featuresError := turnsOnNamed(code, features); featuresError != nil {
 			return featuresError
 		}
 		return programRegionBuild(test, code, filepath.Join(directory, "parse"), options)

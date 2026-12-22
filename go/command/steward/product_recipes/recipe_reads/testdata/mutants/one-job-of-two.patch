@@ -1,0 +1,11 @@
+--- a/go/command/steward/product_recipes/recipe_reads/answer.go
++++ b/go/command/steward/product_recipes/recipe_reads/answer.go
+@@ -298,7 +298,7 @@
+ 		}
+ 	}
+ 	for job := range named {
+-		if len(named) == 1 {
++		if len(named) > 0 {
+ 			return job
+ 		}
+ 	}
