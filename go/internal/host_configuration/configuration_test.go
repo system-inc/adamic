@@ -196,6 +196,10 @@ func TestHostConfigurationResolversAgree(test *testing.T) {
 // points, including which Node command runs, rather than trusting a skipped row.
 func TestHostConfigurationScriptReaders(test *testing.T) {
 	test.Parallel()
+	// python3 and node each run the readers they name as the readers' own callers do, so an edit to one is an edit to
+	// what this test runs. The other readers sit in packages its key holds already.
+	// Reads: go/tests/typescript/records_maplike_rebuild/audit-status.py
+	// Reads: adamic/language/adapt/47-host-errors/verify.cjs
 	for _, command := range [][]string{{"python3", "-B", "test_readers.py", "-v"}, {"node", "readers_test.cjs"}} {
 		test.Run(command[0], func(test *testing.T) {
 			test.Parallel()
