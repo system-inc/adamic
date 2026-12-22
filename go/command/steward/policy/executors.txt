@@ -567,9 +567,9 @@ reads go/internal/fuzz go/tests/oracle/node/adamic.mjs
 reads go/internal/fuzz go/tests/oracle/node/json_decode.mjs
 reads go/internal/fuzz go/tests/oracle/node/json_encode.mjs
 reads go/internal/fuzz go/tests/oracle/node/node.mjs
+reads go/internal/fuzz libraries/cohere
 reads go/internal/host_configuration adamic/language/adapt/47-host-errors/verify.cjs
 reads go/internal/host_configuration go/tests/typescript/records_maplike_rebuild/audit-status.py
-reads go/internal/fuzz libraries/cohere
 reads go/internal/lowered go.mod
 reads go/internal/lowered go.sum
 reads go/internal/lowered go.work
@@ -936,6 +936,9 @@ guard-only go/compiler/lower/first_link_phases go/compiler/lower/*.go
 guard-only go/compiler/lower/first_link_phases go/progress/firstlink/report.py
 guard-only go/compiler/native go/command/* paths
 guard-only go/compiler/native go/command/*.go
+guard-only go/compiler/native go/command/steward/policy/fswatch-product-order.py
+guard-only go/compiler/native go/command/steward/policy/product-order.json
+guard-only go/compiler/native go/command/steward/policy/sources-product-order.py
 guard-only go/compiler/native go/compiler/*.c
 guard-only go/compiler/native go/compiler/*.go
 guard-only go/compiler/native go/compiler/*.h
@@ -1052,6 +1055,8 @@ guard-only go/internal/fresh go/tests/oracle/testdata/modules/format.a
 guard-only go/internal/fresh go/tests/oracle/testdata/modules/main.a
 guard-only go/internal/fresh go/tests/typescript/host/fs_directory.a
 guard-only go/internal/fuzz go/compiler/native_runtime/c/*.c
+guard-only go/internal/host_configuration adamic/language/adapt/47-host-errors/verify.cjs
+guard-only go/internal/host_configuration go/tests/typescript/records_maplike_rebuild/audit-status.py
 guard-only go/internal/reads_lines *.go
 guard-only go/internal/reads_lines *go.mod paths
 guard-only go/internal/reads_lines go/* paths
@@ -1096,6 +1101,13 @@ guard-only go/progress/census/latent/state_copy go/progress/census/latent/specul
 guard-only go/progress/census/latent/statement_rewrite go/compiler/lower/*.go
 guard-only go/progress/lane .gitattributes
 guard-only go/progress/lane go.mod
+guard-only go/progress/meter go.mod
+guard-only go/progress/meter go/progress/census/latent/* paths
+guard-only go/progress/meter go/progress/census/latent/declared/*
+guard-only go/progress/meter go/progress/census/latent/pass_ledger.go.txt
+guard-only go/progress/meter go/progress/census/latent/pass_ledger.py
+guard-only go/progress/meter go/progress/census/latent/state_copy/*
+guard-only go/progress/meter go/setup/cohere-typescript-path.sh
 guard-only go/tests/cohere_settings * paths
 guard-only go/tests/cohere_settings go/compiler/load/projects/node/tsconfig.json
 guard-only go/tests/cohere_settings go/progress/drivers/tsc/corpus.py
@@ -1117,7 +1129,10 @@ guard-only go/tests/oracle adamic/language/adapt/48-memoize/a.a
 guard-only go/tests/oracle adamic/language/adapt/48-memoize/b-explicit.a
 guard-only go/tests/oracle adamic/language/adapt/48-memoize/b.a
 guard-only go/tests/oracle dedication/dedication.a
+guard-only go/tests/oracle go/command/steward/policy/fswatch-product-order.py
+guard-only go/tests/oracle go/command/steward/policy/product-order.json
 guard-only go/tests/oracle go/command/steward/policy/smoke.txt
+guard-only go/tests/oracle go/command/steward/policy/watchfile-product-order.py
 guard-only go/tests/oracle go/tests/admission/lowering-repros/r05/main.a
 guard-only go/tests/oracle go/tests/admission/negative-witnesses.json
 guard-only go/tests/oracle go/tests/oracle/node/adamic.mjs
