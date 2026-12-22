@@ -64,31 +64,31 @@ func TestRecordedGraphAdmissionParameterDefault(test *testing.T) {
 
 func TestRecordedGraphAdmissionHostCurrentDirectory(test *testing.T) {
 	test.Parallel()
-	checkRecordedGraphAdmission(test, "go/tests/typescript/fixtures/host/14_getCurrentDirectory.a")
+	checkRecordedGraphAdmission(test, "go/tests/typescript/fixtures/host/14_getCurrentDirectory.ts")
 }
 
 func TestRecordedGraphAdmissionMemoizeExplicitPayload(test *testing.T) {
 	test.Parallel()
-	// Reads: adamic/language/adapt/48-memoize/a-explicit.a
-	checkRecordedGraphAdmission(test, "adamic/language/adapt/48-memoize/a-explicit.a")
+	// Reads: adamic/language/adapt/48-memoize/a-explicit.ts
+	checkRecordedGraphAdmission(test, "adamic/language/adapt/48-memoize/a-explicit.ts")
 }
 
 func TestRecordedGraphAdmissionMemoizePayload(test *testing.T) {
 	test.Parallel()
-	// Reads: adamic/language/adapt/48-memoize/a.a
-	checkRecordedGraphAdmission(test, "adamic/language/adapt/48-memoize/a.a")
+	// Reads: adamic/language/adapt/48-memoize/a.ts
+	checkRecordedGraphAdmission(test, "adamic/language/adapt/48-memoize/a.ts")
 }
 
 func TestRecordedGraphAdmissionMemoizeExplicitPending(test *testing.T) {
 	test.Parallel()
-	// Reads: adamic/language/adapt/48-memoize/b-explicit.a
-	checkRecordedGraphAdmission(test, "adamic/language/adapt/48-memoize/b-explicit.a")
+	// Reads: adamic/language/adapt/48-memoize/b-explicit.ts
+	checkRecordedGraphAdmission(test, "adamic/language/adapt/48-memoize/b-explicit.ts")
 }
 
 func TestRecordedGraphAdmissionMemoizePending(test *testing.T) {
 	test.Parallel()
-	// Reads: adamic/language/adapt/48-memoize/b.a
-	checkRecordedGraphAdmission(test, "adamic/language/adapt/48-memoize/b.a")
+	// Reads: adamic/language/adapt/48-memoize/b.ts
+	checkRecordedGraphAdmission(test, "adamic/language/adapt/48-memoize/b.ts")
 }
 
 func TestRecordedGraphAdmissionNamespaceCurrentDirectory(test *testing.T) {

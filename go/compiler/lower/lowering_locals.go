@@ -130,8 +130,9 @@ func (lowering *lowering) variables(list *ast.Node) ([]ir.Statement, error) {
 			}
 		} else if !lowering.result.Locals[local].NamespaceVarDeclared &&
 			(lowering.includesUndefined(lowering.checker.GetTypeAtLocation(name)) ||
+				lowering.unsetLets[local] ||
 				lowering.evolvingObject(name) != nil) {
-			// An optional declaration can be read before assignment. Its first value
+			// An optional declaration can be read before assignment, and so can an unset let. Its first value
 			// is undefined, not the backend's unobservable storage placeholder. Namespace
 			// var was initialized when hoisted; a later declaration must not reset it.
 			value = ir.Undefined{Of: ir.Object}
@@ -209,6 +210,16 @@ func (lowering *lowering) declareLocalHeld(name *ast.Node, held ir.Type) (int, e
 	if local, isDeclared := lowering.locals[symbol]; isDeclared {
 		// A global, registered before anything was lowered.
 		return local, nil
+	}
+	if held == 0 && lowering.unsetLet(name) {
+		var unsetLetStorageError error
+		if valueType, unsetLetStorageError = lowering.unsetLetStorage(name); unsetLetStorageError != nil {
+			return 0, unsetLetStorageError
+		}
+		if lowering.unsetLets == nil {
+			lowering.unsetLets = map[int]bool{}
+		}
+		lowering.unsetLets[len(lowering.result.Locals)] = true
 	}
 	lowering.locals[symbol] = len(lowering.result.Locals)
 	lowering.result.Locals = append(lowering.result.Locals, ir.Local{
@@ -415,12 +426,20 @@ func (lowering *lowering) localRead(node *ast.Node, local int) (ir.Expression, e
 			Unset:   true,
 		}, origin), nil
 	}
-	read := ir.Expression(ir.Read{
+	stored := ir.Read{
 		Local:     local,
 		Of:        lowering.result.Locals[local].Type,
 		Checked:   lowering.result.Locals[local].NamespaceState || lowering.checkedModuleRead(node, local),
 		Readiness: sourceExpression(node),
-	})
+	}
+	read := ir.Expression(stored)
+	if lowering.unsetLets[local] {
+		value, whole := lowering.unsetLetRead(node, stored)
+		if whole {
+			return value, nil
+		}
+		read = value
+	}
 	if origin := lowering.result.Locals[local].UnsetField; origin != "" {
 		return lowering.unsetSpecialization(node, read, lowering.checker.GetTypeOfSymbol(lowering.symbol(node)), origin)
 	}

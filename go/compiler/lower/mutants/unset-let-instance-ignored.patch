@@ -1,0 +1,11 @@
+diff --git a/go/compiler/lower/lowering_unset_let.go b/go/compiler/lower/lowering_unset_let.go
+--- a/go/compiler/lower/lowering_unset_let.go
++++ b/go/compiler/lower/lowering_unset_let.go
+@@ -183,7 +183,6 @@
+ 	declared := lowering.concrete(lowering.checker.GetTypeOfSymbol(lowering.symbol(name)))
+ 	holdsUndefined := checker.TypeFlagsAny | checker.TypeFlagsUnknown | checker.TypeFlagsVoid | checker.TypeFlagsNever
+ 	return declared.Flags()&holdsUndefined == 0 &&
+-		!lowering.includesUndefined(declared) &&
+ 		lowering.unprovenLetRead(name.Parent) != nil
+ }
+ 

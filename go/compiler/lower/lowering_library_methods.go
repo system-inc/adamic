@@ -730,6 +730,9 @@ func (lowering *lowering) shorthand(property *ast.Node) (ir.Expression, error) {
 		return nil, lowering.notYet(property, "reading "+property.Name().Text())
 	}
 	lowering.touch(local)
+	if lowering.unsetLets[local] {
+		return lowering.localRead(property.Name(), local)
+	}
 	of := lowering.result.Locals[local].Type
 	if censusFieldSlotless(of) {
 		return nil, lowering.notYet(property, "a field from a "+typeName(of)+" variable")
