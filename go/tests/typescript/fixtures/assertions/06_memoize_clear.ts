@@ -5,7 +5,7 @@
 export function memoize<T>(callback: () => T): () => T {
     let value: T;
     return () => {
-        if (callback) {
+        if(callback) {
             value = callback();
             callback = undefined!;
         }
@@ -14,7 +14,10 @@ export function memoize<T>(callback: () => T): () => T {
 }
 
 let calls = 0;
-const read = memoize(() => { calls++; return 42; });
+const read = memoize(() => {
+    calls++;
+    return 42;
+});
 console.log(String(read()));
 console.log(String(read()));
 console.log(String(calls));
