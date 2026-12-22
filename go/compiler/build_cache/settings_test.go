@@ -110,7 +110,8 @@ func TestASettingAProductSaysCantReachItMovesNoKey(test *testing.T) {
 				keys)
 		}
 		if keys := bothKeys(test, pointed); keys != want {
-			test.Errorf("ADAMIC_NATIVE_SPLIT set to %q gives the pointer's inputs the keys %q, want %q", value, keys, want)
+			test.Errorf("ADAMIC_NATIVE_SPLIT set to %q gives the pointer's inputs the keys %q, want %q", value,
+				keys, want)
 		}
 	}
 	test.Setenv("ADAMIC_PROGRAM_REGION", "1")
