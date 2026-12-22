@@ -1,0 +1,11 @@
+--- a/go/command/steward/product_recipes/recipes.go
++++ b/go/command/steward/product_recipes/recipes.go
+@@ -33,7 +33,7 @@
+ // RecipesPath is the list of the tree's recipes, each with the run that covered it, from the root.
+ const RecipesPath = "go/command/steward/product_recipes/recipes.json"
+ 
+-const coverScript = "go/command/steward/product_recipes/cover.sh"
++const coverScript = "go/command/steward/product_recipes/covers.sh"
+ 
+ // CoverCommand is how anyone who adds or edits a recipe has it covered, whole, from a checkout that has ahra: a Loom
+ // job at the pushed commit, over the recipes with no row under their digest and no others' products.
