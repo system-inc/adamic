@@ -1,4 +1,4 @@
-package main
+package recipe_reads
 
 import (
 	"maps"
@@ -56,7 +56,7 @@ var logTracked = map[string]bool{
 func TestEachReadIsHeldToTheBuildThatMadeIt(test *testing.T) {
 	test.Parallel()
 	declaredShort := strings.ReplaceAll(logOf, `"files":["go/lib/own"]`, `"files":["go/lib/own","go/lib/testdata/on"]`)
-	builds, buildsError := buildsOf(strings.NewReader(declaredShort), "/tree", "go/lib", logTracked)
+	builds, buildsError := BuildsOf(strings.NewReader(declaredShort), "/tree", "go/lib", logTracked)
 	if buildsError != nil {
 		test.Fatal(buildsError)
 	}
@@ -95,7 +95,7 @@ func TestALogThatCantBeHeldWholeIsAnError(test *testing.T) {
 		"unopened": "in 7\t\t\nopen own/a.txt\n",
 		"labels":   "in 1\nopen own/a.txt\n",
 	} {
-		if builds, buildsError := buildsOf(strings.NewReader(log), "/tree", "go/lib", logTracked); buildsError == nil {
+		if builds, buildsError := BuildsOf(strings.NewReader(log), "/tree", "go/lib", logTracked); buildsError == nil {
 			test.Errorf("%s: %d builds and no error", name, len(builds))
 		}
 	}

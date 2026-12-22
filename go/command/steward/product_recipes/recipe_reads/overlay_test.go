@@ -1,4 +1,4 @@
-package main
+package recipe_reads
 
 import (
 	"encoding/json"
@@ -11,12 +11,12 @@ import (
 	"testing"
 )
 
-// Every text the kit and its controls replace is in this go and this tree, once, and each file still parses with it
+// Every text the kit and its Controls replace is in this go and this tree, once, and each file still parses with it
 // replaced, so a go upgrade, or an edit to build_cache or to a control's recipe, that moves one is red here with the
 // words that say what to do. Mutant: the build's label put on a line build_cache doesn't have.
 func TestEachTextTheKitReplacesIsThere(test *testing.T) {
 	test.Parallel()
-	goroot, gorootError := goRoot()
+	goroot, gorootError := GoRoot()
 	if gorootError != nil {
 		test.Fatal(gorootError)
 	}
@@ -25,8 +25,8 @@ func TestEachTextTheKitReplacesIsThere(test *testing.T) {
 	// Reads: go/internal/flow/corpus_products_test.go
 	// Reads: go/tests/oracle/record_union_slots_test.go
 	root := filepath.Join("..", "..", "..", "..", "..", "..")
-	patches := slices.Concat(kitPatches, controlPatches)
-	overlay, overlayError := layOverlay(goroot, root, test.TempDir(), patches)
+	patches := slices.Concat(KitPatches, ControlPatches)
+	overlay, overlayError := LayOverlay(goroot, root, test.TempDir(), patches)
 	if overlayError != nil {
 		test.Fatal(overlayError)
 	}
@@ -62,7 +62,7 @@ func TestATextThatMovedStopsTheKit(test *testing.T) {
 		"two":   "holds this text 2 times",
 		"three": "holds this text 0 times",
 	} {
-		_, overlayError := layOverlay("", root, test.TempDir(), []patch{{"a.go", false, [][2]string{{text, "new"}}}})
+		_, overlayError := LayOverlay("", root, test.TempDir(), []Patch{{"a.go", false, [][2]string{{text, "new"}}}})
 		if want == "" {
 			if overlayError != nil {
 				test.Errorf("%q: %v, want it replaced", text, overlayError)

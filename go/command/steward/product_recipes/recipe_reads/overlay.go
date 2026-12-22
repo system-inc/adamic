@@ -1,4 +1,4 @@
-package main
+package recipe_reads
 
 import (
 	_ "embed"
@@ -16,9 +16,9 @@ import (
 // test's with its name, and the log's writer puts both, and the lines of this repository the read came through, before
 // each read. A goroutine has the labels of the one that started it, so what a build starts is heard as the build's.
 
-// A patch is one file's replaced text: each old text, which the file holds exactly once, and the new one. A path is
+// A Patch is one file's replaced text: each old text, which the file holds exactly once, and the new one. A path is
 // from go's src when goroot, and from the tree's root when not.
-type patch struct {
+type Patch struct {
 	path     string
 	goroot   bool
 	replaced [][2]string
@@ -30,8 +30,8 @@ var buildWindow string
 // buildWindowPath is where the overlay adds buildWindow, a file the tree doesn't have.
 const buildWindowPath = "go/compiler/build_cache/cover_build_window.go"
 
-// kitPatches are what every run's tests are built with.
-var kitPatches = []patch{
+// KitPatches are what every run's tests are built with.
+var KitPatches = []Patch{
 	// pprof sets a goroutine's labels and has no way to read one back.
 	{"runtime/pprof/runtime.go", true, [][2]string{{
 		"func runtime_getProfLabel() unsafe.Pointer\n",
@@ -115,8 +115,8 @@ func adamicFrames() string {
 	}}},
 }
 
-// goRoot is where the go on PATH keeps its source, which a test binary built with -trimpath can't say of itself.
-func goRoot() (string, error) {
+// GoRoot is where the go on PATH keeps its source, which a test binary built with -trimpath can't say of itself.
+func GoRoot() (string, error) {
 	said, runError := exec.Command("go", "env", "GOROOT").Output()
 	if runError != nil {
 		return "", fmt.Errorf("go env GOROOT: %w", runError)
@@ -124,10 +124,10 @@ func goRoot() (string, error) {
 	return strings.TrimSpace(string(said)), nil
 }
 
-// layOverlay writes each patched file into folder, with the file that says what it replaces, and answers that file's
+// LayOverlay writes each patched file into folder, with the file that says what it replaces, and answers that file's
 // path. A text that isn't there exactly once is an error that names it, so a go or a build_cache that moved it stops
 // the kit, which would otherwise hear less than it says.
-func layOverlay(goroot string, root string, folder string, patches []patch) (string, error) {
+func LayOverlay(goroot string, root string, folder string, patches []Patch) (string, error) {
 	if makeError := os.MkdirAll(folder, 0o755); makeError != nil {
 		return "", makeError
 	}
@@ -150,7 +150,7 @@ func layOverlay(goroot string, root string, folder string, patches []patch) (str
 		for _, pair := range each.replaced {
 			if held := strings.Count(text, pair[0]); held != 1 {
 				return "", fmt.Errorf("%s of %s holds this text %d times, and the kit that hears a recipe's reads "+
-					"replaces it where it's there once, so go/command/steward/product_recipes/cmd/cover must be "+
+					"replaces it where it's there once, so go/command/steward/product_recipes/recipe_reads must be "+
 					"brought to it: %q", each.path, whose, held, pair[0])
 			}
 			text = strings.Replace(text, pair[0], pair[1], 1)

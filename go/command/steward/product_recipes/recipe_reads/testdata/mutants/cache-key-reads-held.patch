@@ -1,6 +1,6 @@
---- a/go/command/steward/product_recipes/cmd/cover/build.go
-+++ b/go/command/steward/product_recipes/cmd/cover/build.go
-@@ -134,7 +134,7 @@
+--- a/go/command/steward/product_recipes/recipe_reads/build.go
++++ b/go/command/steward/product_recipes/recipe_reads/build.go
+@@ -138,7 +138,7 @@
  			if built.declares(relative) {
  				continue
  			}
