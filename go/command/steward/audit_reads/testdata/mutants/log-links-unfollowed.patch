@@ -1,0 +1,11 @@
+--- a/go/command/steward/audit_reads/test_log.go
++++ b/go/command/steward/audit_reads/test_log.go
+@@ -65,7 +65,7 @@
+ 			Accesses:  map[string]Access{},
+ 		}
+ 		for _, read := range gotest.TreeReads(lines, filepath.FromSlash(run.Directory), root) {
+-			for _, reached := range []string{read.Path, links.target(read.Path)} {
++			for _, reached := range []string{read.Path} {
+ 				if reached == "" {
+ 					continue
+ 				}

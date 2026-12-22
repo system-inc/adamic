@@ -1,0 +1,10 @@
+--- a/go/command/steward/audit_reads/test_log.go
++++ b/go/command/steward/audit_reads/test_log.go
+@@ -129,7 +129,6 @@
+ 	}
+ 	taken.held = append(taken.held, line)
+ 	if len(taken.held) == len(changedDirectoryLines) {
+-		taken.held = taken.held[1:]
+ 		taken.flush()
+ 	}
+ }

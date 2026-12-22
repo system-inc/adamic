@@ -1,0 +1,11 @@
+--- a/go/command/steward/audit_reads/test_log.go
++++ b/go/command/steward/audit_reads/test_log.go
+@@ -96,7 +96,7 @@
+ 		line, readError := reader.ReadString('\n')
+ 		if errors.Is(readError, io.EOF) {
+ 			taken.flush()
+-			return taken.lines, whole && line == "", nil
++			return taken.lines, true, nil
+ 		}
+ 		if readError != nil {
+ 			return nil, false, readError

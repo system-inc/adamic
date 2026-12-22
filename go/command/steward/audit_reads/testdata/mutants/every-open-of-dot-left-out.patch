@@ -1,0 +1,11 @@
+--- a/go/command/steward/audit_reads/test_log.go
++++ b/go/command/steward/audit_reads/test_log.go
+@@ -147,7 +147,7 @@
+ 	switch {
+ 	case line == gotest.LogHeaderLine || strings.HasPrefix(line, "chdir "):
+ 		clear(taken.seen)
+-	case taken.seen[line] || !strings.HasPrefix(line, "open ") && !strings.HasPrefix(line, "stat "):
++	case line == changedDirectoryLines[0] || taken.seen[line] || !strings.HasPrefix(line, "open ") && !strings.HasPrefix(line, "stat "):
+ 		return
+ 	default:
+ 		taken.seen[line] = true

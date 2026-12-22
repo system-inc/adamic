@@ -65,7 +65,7 @@ func verifyWithVerdicts(
 	candidate string,
 	tools *steward.ToolRunner,
 ) gate_fixture.Verified {
-	step := steward.Step{Name: TestsName, Phase: report.PhaseTest, Run: tests(fixture.block, laid.lookup)}
+	step := steward.Step{Name: TestsName, Phase: report.PhaseTest, Run: tests(fixture.block, laid.lookup, noKeys)}
 	return verifyOnTheRoad(fixture, step, event, candidate, tools)
 }
 
@@ -175,7 +175,7 @@ func TestWholeSuiteMergeWhoseReplayIsNoneReusesNoPass(test *testing.T) {
 		files[judgedPath] = "merge\n"
 		merge := fixture.made.Commit(files)
 		laid := verdictsLaid{shared: filled.layer, layer: emptyDirectory(test)}
-		step := steward.Step{Name: TestsName, Phase: report.PhaseTest, Run: tests(fixture.block, laid.lookup)}
+		step := steward.Step{Name: TestsName, Phase: report.PhaseTest, Run: tests(fixture.block, laid.lookup, noKeys)}
 		none := verifyOnTheRoadWith(fixture, step, report.RunReasonIntegrate, merge, tools,
 			map[string]string{steward.VariableReplay: string(steward.ReplayNone)})
 		saysNone := "Tests: verdicts: STEWARD_REPLAY is None, so this run reads nothing kept: no pass recorded on " +
@@ -269,7 +269,7 @@ func TestWholeSuiteColdIntegrateSaysAKeyTooNarrowForAPackageThatFailsUnderItsPas
 		files[judgedPath] = "merge\n"
 		merge := fixture.made.Commit(files)
 		coldLaid := verdictsLaid{shared: filled.layer, layer: emptyDirectory(test)}
-		step := steward.Step{Name: TestsName, Phase: report.PhaseTest, Run: tests(fixture.block, coldLaid.lookup)}
+		step := steward.Step{Name: TestsName, Phase: report.PhaseTest, Run: tests(fixture.block, coldLaid.lookup, noKeys)}
 		cold := verifyOnTheRoadWith(fixture, step, report.RunReasonIntegrate, merge, tools,
 			map[string]string{steward.VariableReplay: string(steward.ReplayNone)})
 		if cold.ExitCode != 1 || endedOf(cold) != TestsName+" Failed" || len(findingsOf(cold, TestFailedRule)) != 2 {
@@ -761,8 +761,8 @@ func TestReusingSuiteScriptTakesTheReusedPackagesOutOfTheRun(test *testing.T) {
 	if reach := stageReach(stage); reach != "" {
 		test.Fatalf("the reuse stage %s, which the empty PATH doesn't stop:\n%s", reach, stage)
 	}
-	script := "set -- 1 2 3 4 5 6 \"$1\"\ngo() { echo \"go $*\"; }\npackages=\" ./library ./library/inner ./other\"\n" +
-		stage + "echo \"packages:$packages\"\n"
+	script := "set -- 1 2 3 4 5 6 7 8 \"$1\"\ngo() { echo \"go $*\"; }\n" +
+		"packages=\" ./library ./library/inner ./other\"\n" + stage + "echo \"packages:$packages\"\n"
 	emptyDirectory := test.TempDir()
 	for _, row := range []struct {
 		name   string
