@@ -137,7 +137,8 @@ func holdsFolderPattern(literal *ast.BasicLit) bool {
 		return false
 	}
 	for _, word := range strings.Fields(value) {
-		if strings.HasSuffix(strings.TrimRight(word, "'\"`;,)"), "/"+"...") {
+		folder, isPattern := strings.CutSuffix(strings.TrimRight(word, "'\"`;,)"), "...")
+		if isPattern && strings.HasSuffix(folder, "/") {
 			return true
 		}
 	}
