@@ -1,0 +1,9 @@
+--- a/go/command/steward/product_recipes/cover.sh
++++ b/go/command/steward/product_recipes/cover.sh
+@@ -37,5 +37,4 @@
+ 	"Verdict: settled"*) exit "$ended" ;;
+ 	"Verdict: "*) [ "$ended" != 0 ] || ended=2; exit "$ended" ;;
+ esac
+-verdict=
+-exit 2
++exit "$ended"

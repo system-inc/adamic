@@ -1,0 +1,11 @@
+--- a/go/command/steward/product_recipes/recipe_reads/pasting.go
++++ b/go/command/steward/product_recipes/recipe_reads/pasting.go
+@@ -41,7 +41,7 @@
+ 		lines := strings.Split(text, "\n")
+ 		return pasting{overItsLines, strings.Join(lines[3:len(lines)-1], "\n")}, nil
+ 	case at > 0:
+-		return pasting{afterARow + called(rows[at-1].Recipe) + ", before the comma if it has one:", ",\n" + text}, nil
++		return pasting{afterARow + called(rows[at-1].Recipe) + ", before the comma if it has one:", "\n" + text}, nil
+ 	case len(rows) > 0:
+ 		return pasting{firstOfAll, text + ","}, nil
+ 	}

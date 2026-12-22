@@ -103,6 +103,12 @@
     },
     {
         "package": "go/compiler/lower",
+        "function": "TestEachCensusHoldsTheKeyOfTheCorpusItReads",
+        "digest": "432b15d3b2ea90269ad94c5a345b28bd11cb7fd7928e69d24c748ef61aaeef01",
+        "unrun": "It builds nothing: it reads the two censuses' inputs and keys the corpus."
+    },
+    {
+        "package": "go/compiler/lower",
         "function": "cycleEqualityProduct",
         "digest": "8b273acdf0c1e1b602cc3e535613d8177258bcc70f826d9a0c1ad17fb17e26bb",
         "run": "J-z8284t5"
