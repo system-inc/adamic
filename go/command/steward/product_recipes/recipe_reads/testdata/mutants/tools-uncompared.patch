@@ -1,6 +1,6 @@
 --- a/go/command/steward/product_recipes/recipe_reads/build.go
 +++ b/go/command/steward/product_recipes/recipe_reads/build.go
-@@ -80,7 +80,6 @@
+@@ -78,7 +78,6 @@
  		}},
  		{"file", other.Files, built.declares},
  		{"flag", other.Flags, func(one string) bool { return slices.Contains(built.Flags, one) }},

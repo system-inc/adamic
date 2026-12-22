@@ -102,7 +102,7 @@ func TestTheRedMessageSaysWhatMovedAndThatItMayBeHarmless(test *testing.T) {
 }
 
 // A row stands on a job's id or a reason, and never on a word left to be filled in, so a pasted row nobody finished
-// stays red. Mutant: a run that isn't a job's id passed over.
+// stays red. Mutants: a run that isn't a job's id passed over; a note that still wants its reason passed over.
 func TestARowNamesAJobOrSaysWhyNot(test *testing.T) {
 	test.Parallel()
 	for _, row := range []struct {
@@ -111,6 +111,8 @@ func TestARowNamesAJobOrSaysWhyNot(test *testing.T) {
 	}{
 		{CoveredRecipe{Run: "J-1234567"}, true},
 		{CoveredRecipe{Run: "J-1234567", Note: "Built over a planted program."}, true},
+		{CoveredRecipe{Run: "J-1234567", Note: ReadBefore + "go/a: a flag holds it."}, true},
+		{CoveredRecipe{Run: "J-1234567", Note: ReadBefore + "go/a: " + ReasonWanted}, false},
 		{CoveredRecipe{Unrun: "It builds nothing."}, true},
 		{CoveredRecipe{Run: "<the id Loom printed for this job, J- and seven more>"}, false},
 		{CoveredRecipe{Run: "J-1234567", Unrun: "It builds nothing."}, false},

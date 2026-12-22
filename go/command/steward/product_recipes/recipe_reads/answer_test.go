@@ -2,6 +2,7 @@ package recipe_reads
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -87,8 +88,14 @@ func builtBy(name string, asker string, undeclared map[string]string) *Build {
 		Askers:     []string{asker, "go/app.TestProduct_App"},
 		undeclared: undeclared,
 		apart:      map[string]string{"go/app/cache.txt": "to key a cache this run leaves off"},
-		before:     map[string]string{"go/app/handed.a": "go/app/app_test.go:3"},
 	}
+}
+
+// builtAfter is builtBy's build of made, whose test read before by then.
+func builtAfter(before map[string]string) *Build {
+	built := builtBy("made", "go/app.product", nil)
+	built.before = before
+	return built
 }
 
 // A recipe is covered only when a build was asked for through it and declares all it was heard to read, and its answer
@@ -124,7 +131,6 @@ func TestARecipeIsCoveredOnlyByABuildThatDeclaresItsReads(test *testing.T) {
 				firstOfAll, "\"function\": \"inputs\"", "\"run\": \"J-1234567\"",
 				"It built the product \"made\"",
 				"Answered by what go/app.product built", "Harmless: it also read 1 other file to key a cache",
-				"go/app/handed.a\n        read at go/app/app_test.go:3",
 			}},
 		{"declared, over its row", []product_recipes.CoveredRecipe{stale}, app,
 			Ran{Builds: []*Build{builtBy("made", "go/app.product", nil)}}, true, "Covered: ",
@@ -178,6 +184,77 @@ func TestARecipeIsCoveredOnlyByABuildThatDeclaresItsReads(test *testing.T) {
 			if !strings.Contains(said, want) {
 				test.Errorf("%s: the answer doesn't say %q: %s", row.name, want, said)
 			}
+		}
+	}
+}
+
+// What a test read before it asked for a build leaves its recipe unsettled until its row says why, with the row to
+// paste begun, and each file is explained only by a reason that names it or a folder above it, so one read later is
+// asked about again. An edited recipe keeps its reason, said to be checked. Mutants: files with no reason settled; a
+// file no reason names taken for explained; a reason nobody gave taken for one.
+func TestWhatWasReadBeforeABuildIsSettledOnlyByItsRowsReason(test *testing.T) {
+	test.Parallel()
+	found, usageError := UsageOf(treeOf(test, usedTree))
+	if usageError != nil {
+		test.Fatal(usageError)
+	}
+	recipe := product_recipes.Recipe{Package: "go/app", Function: "inputs", Digest: "d1"}
+	read := map[string]string{"go/app/handed/a.a": "go/app/app_test.go:3", "go.mod": "go/app/app_test.go:4"}
+	const reason = "Read before the build: go/app/handed, go.mod: a flag holds them."
+	for _, row := range []struct {
+		name, note string
+		settled    bool
+		says       []string
+	}{
+		{"no note", "", false, []string{
+			"Not settled: go/app inputs declares every file its build was heard to read, but its test read 2 files",
+			"go/app/handed/a.a\n        read at go/app/app_test.go:3", overItsLines,
+			"\"note\": \"Read before the build: go.mod, go/app/handed/a.a: " + product_recipes.ReasonWanted + "\"",
+		}},
+		{"both named", reason, true, []string{"Covered: ", "check it still holds", "\"note\": \"" + reason + "\""}},
+		{"after another note", "Not heard: it. " + reason, true, []string{"\"note\": \"" + reason + "\""}},
+		{"one named", "Read before the build: go.mod: it only finds the root.", false,
+			[]string{"its test read 1 file", "Its row says of others: Read before the build: go.mod: it only finds"}},
+		{"a name that only begins alike", "Read before the build: go/app/hand, go.mod: a flag holds them.", false,
+			[]string{"its test read 1 file"}},
+		{"no reason", "Read before the build: go/app/handed, go.mod: ", false, []string{"its test read 2 files"}},
+		{"a reason not given", "Read before the build: go/app/handed, go.mod: " + product_recipes.ReasonWanted, false,
+			[]string{"its test read 2 files"}},
+	} {
+		held := product_recipes.CoveredRecipe{Recipe: recipe, Run: "J-7654321", Note: row.note}
+		held.Digest = "d0"
+		answered, answerError := AnswerFor(recipe, []product_recipes.CoveredRecipe{held}, found,
+			[]string{"go/app TestProduct_App"}, Ran{Builds: []*Build{builtAfter(read)}}, "J-1234567")
+		if answerError != nil {
+			test.Fatal(answerError)
+		}
+		said := strings.Join(answered.Lines, "\n")
+		if answered.Settled != row.settled {
+			test.Errorf("%s: settled is %t, want %t: %s", row.name, answered.Settled, row.settled, said)
+		}
+		for _, want := range row.says {
+			if !strings.Contains(said, want) {
+				test.Errorf("%s: the answer doesn't say %q: %s", row.name, want, said)
+			}
+		}
+	}
+}
+
+// A note is begun with the files themselves, or with the folders they are under once there are many, none inside
+// another. Mutant: every file named, however many.
+func TestANoteIsBegunWithFewPlaces(test *testing.T) {
+	test.Parallel()
+	few := []string{"go/b/two.a", "go/a/one.a"}
+	many := []string{"dedication/dedication.a", "go/a/notes.txt"}
+	for index := range shownPlaces {
+		many = append(many, fmt.Sprintf("go/a/deep/%d.a", index), fmt.Sprintf("go/a/deep/er/%d.a", index))
+	}
+	for _, row := range []struct{ files, want []string }{
+		{few, []string{"go/a/one.a", "go/b/two.a"}},
+		{many, []string{"dedication/dedication.a", "go/a/deep", "go/a/notes.txt"}},
+	} {
+		if places := placesOf(row.files); !slices.Equal(places, row.want) {
+			test.Errorf("%q are placed by %q, want %q", row.files, places, row.want)
 		}
 	}
 }
