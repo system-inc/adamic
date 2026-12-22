@@ -455,8 +455,10 @@ func TestAnAuditHoldsAListingInsideASubmoduleByItsCommitAlone(test *testing.T) {
 	line := `201 openat(AT_FDCWD, "/work/adamic/libraries/sub", O_RDONLY|O_DIRECTORY|O_CLOEXEC) = ` +
 		`5</work/adamic/libraries/sub>`
 	report := audited(test, readLines(test, cleanRun(line)), keys)
-	want := []string{fillModule + "/lib\tlibraries/sub\t201 lib.test\tlisted, and its reads part holds it as no set, so " +
-		"an entry added to it moves nothing"}
+	want := []string{
+		fillModule + "/lib\tlibraries/sub\t201 lib.test\tlisted, and its reads part holds it as no set, so " +
+			"an entry added to it moves nothing",
+	}
 	if got := findingLines(report.Findings); !slices.Equal(got, want) || len(report.Doubts) != 0 {
 		test.Errorf("the findings are %q and the doubts %q, want %q and none", got, report.Doubts, want)
 	}
