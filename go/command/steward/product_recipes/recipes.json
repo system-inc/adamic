@@ -145,6 +145,12 @@
     },
     {
         "package": "go/compiler/native",
+        "function": "debugCommandInputs",
+        "digest": "01bfe73b305c49585115f44c4b44cd9a62186d2d2158ffffede1388b757151af",
+        "run": "J-5pweecq"
+    },
+    {
+        "package": "go/compiler/native",
         "function": "debugProduct",
         "digest": "59d02973729d070815b45bbecd60d835b381d87d0f6a020b2e3c72495261bdf2",
         "run": "J-z8284t5"
@@ -566,8 +572,14 @@
     {
         "package": "go/progress/census/latent",
         "function": "latentCensusOverlayBinary",
-        "digest": "83e10bf0a39b36316f3ab0685728ccb81740eb4b06ae8cedcfad43a9f6ebd88a",
-        "run": "J-z8284t5"
+        "digest": "2ea74fa1ce46ad5af49c022acc72dab10286defa0288d8a70f2e94c936931fb5",
+        "run": "J-5pweecq"
+    },
+    {
+        "package": "go/progress/census/latent",
+        "function": "latentCensusOverlayInputs",
+        "digest": "aa6ed827ea541be9d0043db1553f72ff73eb352606d568ab1f5b6a0c075d44e7",
+        "run": "J-5pweecq"
     },
     {
         "package": "go/progress/census/latent/refusal_rewrite",
@@ -580,6 +592,18 @@
         "function": "scanAllProduct",
         "digest": "83e6ce2c5542b223168c4e8452b628795474be42351c1ebbae289215d5d52d91",
         "run": "J-z8284t5"
+    },
+    {
+        "package": "go/tests/oracle",
+        "function": "TestAParseBinaryIsKeyedByWhatMakesItsSource",
+        "digest": "e0bff7b44690bdb09c57f861740ef4b67e70e2333381a361faf46629594d1a48",
+        "unrun": "It builds nothing: it keys a stand-in."
+    },
+    {
+        "package": "go/tests/oracle",
+        "function": "TestAProgramRegionBinaryIsKeyedByTheCompilerOfItsArchive",
+        "digest": "4d861021cfa4b153d13926741995156620fe06c5d07a8b8bf1320892a4d95d06",
+        "unrun": "It builds nothing: it keys a stand-in."
     },
     {
         "package": "go/tests/oracle",
@@ -632,8 +656,14 @@
     {
         "package": "go/tests/oracle",
         "function": "moveDeterminism",
-        "digest": "31b9605fa500744748d5e003acfb99ca75c4e73ee02c28fefb2d639ac97d2e3f",
-        "run": "J-z8284t5"
+        "digest": "42cda0850f249ef9e1dd5a3645479207b1044638b8dfb2e450ec7b57101bbd7a",
+        "run": "J-5pweecq"
+    },
+    {
+        "package": "go/tests/oracle",
+        "function": "moveDeterminismInputs",
+        "digest": "78b68a973db51ef77d11dbdc60c4edeb2b1cd6fc5f7aa6a40b08d611fc7b1c7e",
+        "run": "J-5pweecq"
     },
     {
         "package": "go/tests/oracle",
@@ -655,15 +685,27 @@
     },
     {
         "package": "go/tests/oracle",
+        "function": "programHostInputs",
+        "digest": "942d92ba48ab664b9d1d5ec7e98c3a59c00c81f170a3c85c27cc383deccccced",
+        "run": "J-5pweecq"
+    },
+    {
+        "package": "go/tests/oracle",
         "function": "programHostMeasuredBuild",
-        "digest": "d67a002c42366f8f7bd3d1e5d136cf27eb75b70ae7b4788b8a2d579a222315ca",
-        "run": "J-z8284t5"
+        "digest": "da05a1fb59db03f9c5656c1c8768ffe46bf16639ec500999ecc744afb4474117",
+        "run": "J-5pweecq"
+    },
+    {
+        "package": "go/tests/oracle",
+        "function": "programMillionInputs",
+        "digest": "cf96aa38e8bc3e9e0abdd4bb245b19c6b421796cbcfb184a839f35b7863a39c5",
+        "run": "J-5pweecq"
     },
     {
         "package": "go/tests/oracle",
         "function": "programMillionMeasured",
-        "digest": "fb9ce1bec4827ae321ca9a0cbe76fb3316f3a36f54108382a455006cb7e667cf",
-        "run": "J-z8284t5"
+        "digest": "161ccffde4e13f89ecafa9afec3349c6f872d464293ac0e39a30954b2f34b0e1",
+        "run": "J-5pweecq"
     },
     {
         "package": "go/tests/oracle",
@@ -674,14 +716,14 @@
     {
         "package": "go/tests/oracle",
         "function": "programParseBuildInputs",
-        "digest": "fde913736538b5649bc253bbc4fc99040b5a9c217e87588936f1ecf650042808",
-        "run": "J-fvfnk4s"
+        "digest": "b5b7e8d39151753eee5e598752957477301da4851fd4efe21f383aa97b0bf426",
+        "run": "J-5pweecq"
     },
     {
         "package": "go/tests/oracle",
         "function": "programParseBuildKind",
-        "digest": "6069a70f58a2ad8d29d846c5ff68be06520868762e2203ca4c48d62e25e6e07d",
-        "run": "J-fvfnk4s"
+        "digest": "89ff140c667eef36f8839d74228e26fbbac963dc702d836a1ff03d6a9689e9a7",
+        "run": "J-5pweecq"
     },
     {
         "package": "go/tests/oracle",
@@ -694,6 +736,12 @@
         "function": "programParseSourceInputs",
         "digest": "e4d1ff786ea70abffcc1af95ca45386b16307b266d09a56e2719da3c44755654",
         "run": "J-fvfnk4s"
+    },
+    {
+        "package": "go/tests/oracle",
+        "function": "programRegionArchive",
+        "digest": "fb290abc376e6b322a2858b90bc17f8b6ce743478c1c8b005abcc67c80b770e4",
+        "run": "J-5pweecq"
     },
     {
         "package": "go/tests/oracle",
