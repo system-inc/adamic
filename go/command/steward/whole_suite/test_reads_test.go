@@ -99,12 +99,13 @@ func TestWholeSuiteNamesAReadOutsideAPackagesKey(test *testing.T) {
 }
 
 // Each package that ran is said by what it read outside its key, and only one that passed, left a whole log and read
-// nothing outside it is said to have none: reader names a file and a lookup, and its go.mod, which its modules part
-// alone holds, is counted apart; walker, which listed directories and nothing else, names their topmost; clean and
-// module, whose one read outside its declared parts is go.mod, have none; silent left no log, cut's was cut and failed
-// failed, each a doubt; and idle, a unit that didn't run, is said nowhere. The counts come first. Mutants: the key
-// comparison dropped (the file goes unnamed); a unit with no run left unsaid (silent has no doubt); a package with
-// listings said to have none; a file the modules part holds named as a gap; the counts said last.
+// nothing outside it is said to have none: reader names a file, a lookup and its go.mod, which its key holds by entries
+// alone, and entries, which read nothing else, names its go.mod too; walker, which listed directories and nothing
+// else, names their topmost; clean and module, whose key hashes the go.mod it read, have none; silent left no log,
+// cut's was cut and failed failed, each a doubt; and idle, a unit that didn't run, is said nowhere. The counts come
+// first. Mutants: the key comparison dropped (the file goes unnamed); a unit with no run left unsaid (silent has no
+// doubt); a package with listings said to have none; a module file the key hashes named as a gap; one it holds by
+// entries counted as held (entries has none); the counts said last.
 func TestEachPackagesReadsOutsideItsKeyAreSaid(test *testing.T) {
 	test.Parallel()
 	keys := audit_reads.GivenKeys{
@@ -120,26 +121,31 @@ func TestEachPackagesReadsOutsideItsKeyAreSaid(test *testing.T) {
 		Holdings: map[string]audit_reads.Held{},
 	}
 	ended := map[string]bool{}
-	for _, name := range []string{"clean", "cut", "failed", "idle", "module", "reader", "silent", "walker"} {
+	for _, name := range []string{"clean", "cut", "entries", "failed", "idle", "module", "reader", "silent", "walker"} {
 		unit := "example.test/m/" + name
 		keys.UnitDirectories[name] = unit
 		keys.TrackedFiles[name+"/own.txt"] = true
 		keys.Holdings[unit] = audit_reads.Held{
 			Declared: unit_key.PathMatcher{Files: map[string]string{name + "/own.txt": "reads"}},
 			Beyond:   unit_key.PathMatcher{Files: map[string]string{"go.mod": "modules"}},
+			// The others hold go.mod by entries.
+			ModulesWhole: name == "module",
 		}
 		if name != "idle" {
 			ended[unit] = name != "failed"
 		}
 	}
+	const byEntries = "its modules part holds the entries its build reaches and not the file, so an edit elsewhere " +
+		"in it may not move the key"
 	folder := test.TempDir()
 	layLogs(test, folder, map[string]string{
-		"clean":  "# test log\nopen own.txt\n",
-		"cut":    "# test log\nopen own.txt\nopen ../sha",
-		"failed": "# test log\nopen own.txt\n",
-		"module": "# test log\nopen ../go.mod\n",
-		"reader": "# test log\nopen ../shared/gap.txt\nstat ../shared/look.txt\nopen ../go.mod\n",
-		"walker": "# test log\nopen ../corpus\nopen ../corpus/a\nopen ../corpus/a/b\nopen ../ledger\n",
+		"clean":   "# test log\nopen own.txt\n",
+		"cut":     "# test log\nopen own.txt\nopen ../sha",
+		"entries": "# test log\nopen ../go.mod\n",
+		"failed":  "# test log\nopen own.txt\n",
+		"module":  "# test log\nopen ../go.mod\n",
+		"reader":  "# test log\nopen ../shared/gap.txt\nstat ../shared/look.txt\nopen ../go.mod\n",
+		"walker":  "# test log\nopen ../corpus\nopen ../corpus/a\nopen ../corpus/a/b\nopen ../ledger\n",
 	})
 	logs, logsError := audit_reads.NewTestLogs(folder, test.TempDir())
 	if logsError != nil {
@@ -157,9 +163,11 @@ func TestEachPackagesReadsOutsideItsKeyAreSaid(test *testing.T) {
 		test.Fatal(readsError)
 	}
 	want := []string{
-		"6 of the 7 packages that ran are judged, 2 with none: 1 files and 1 lookups outside their keys, 4 " +
-			"directories listed that their keys hold as no set, 2 module files a modules part alone holds, 3 reads " +
-			"held, 3 doubts",
+		"7 of the 8 packages that ran are judged, 2 with none: 3 files and 1 lookups outside their keys, 4 " +
+			"directories listed that their keys hold as no set, 1 module files their keys hash whole, 3 reads held, " +
+			"3 doubts",
+		"entries read go.mod: " + byEntries,
+		"reader read go.mod: " + byEntries,
 		"reader read shared/gap.txt: no part of the key holds it",
 		"reader read shared/look.txt: looked up, and no part of the key holds it by content or by name",
 		"walker listed 4 directories its key holds as no set, so an entry added to one may not move the key, at or " +

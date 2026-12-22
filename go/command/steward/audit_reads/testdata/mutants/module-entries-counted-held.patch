@@ -1,0 +1,11 @@
+--- a/go/command/steward/audit_reads/held.go
++++ b/go/command/steward/audit_reads/held.go
+@@ -30,7 +30,7 @@
+ // holdsEntriesOf says relative is a module file the key holds by entries alone, so its content is outside the key.
+ func (held Held) holdsEntriesOf(relative string) bool {
+ 	_, inModules := held.Beyond.Files[relative]
+-	return inModules && !held.ModulesWhole && held.Beyond.Anything == ""
++	return false && inModules && !held.ModulesWhole && held.Beyond.Anything == ""
+ }
+ 
+ // heldContent is why a content read of relative is no finding, "" when it is one: a declared part holds it, or, for a
