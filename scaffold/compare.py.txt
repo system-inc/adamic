@@ -1,0 +1,28 @@
+import json, sys
+before, after = [{r["package"]: r for r in map(json.loads, open(p))} for p in sys.argv[1:3]]
+for side in (before, after):
+    for r in side.values():
+        for field, empty in (("declared", {}), ("beyond", {}), ("names", [])):
+            r[field] = r.get(field) or empty
+changed = set(open(sys.argv[3]).read().split()); listed = set(sys.argv[4].split()); short = "github.com/system-inc/adamic/"
+failed = set(before) != set(after)
+for name in sorted(after):
+    b, a, unit = before[name], after[name], name[len(short):]
+    if "refusal" in a or a.get("wide") or a.get("anything"):
+        print("NOT NARROW", unit, a.get("refusal"), a.get("wide"), a.get("anything")); failed = True
+    held = lambda r: set(r["declared"]) | set(r["beyond"])
+    gained, lost = held(a) - held(b), held(b) - held(a)
+    declared, names = set(a["declared"]) - set(b["declared"]), set(a["names"]) - set(b["names"])
+    moved = a["key"] != b["key"]
+    if gained or lost or declared or names or unit in listed:
+        print("GAINED %s: %d files by content (%d of them held in no way before), %d by name, lost %d, key %s" % (
+            unit, len(declared), len(declared & (gained - set(b["names"]))), len(names), len(lost), "moved" if moved else "same"))
+        folders = {}
+        for f in sorted(declared | names): folders["/".join(f.split("/")[:3])] = folders.get("/".join(f.split("/")[:3]), 0) + 1
+        print("   " + ", ".join("%s %d" % (k, v) for k, v in sorted(folders.items(), key=lambda x: -x[1])[:14]))
+        if unit not in listed or lost: print("   UNEXPECTED"); failed = True
+    elif moved:
+        print("MOVED %s, holding %s" % (unit, " ".join(sorted(held(a) & changed)[:4]) or "NONE OF THE CHANGED FILES"))
+        failed = failed or not held(a) & changed
+print("UNITS %d, moved %d" % (len(after), sum(after[n]["key"] != before[n]["key"] for n in after)))
+sys.exit(1 if failed else 0)
