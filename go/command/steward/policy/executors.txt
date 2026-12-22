@@ -302,6 +302,7 @@ reads go/compiler/lower go/tests/oracle/testdata/program_region/parse_manifest.j
 reads go/compiler/lower go/tests/oracle/testdata/reland_refused/generic_instance_key_json.a
 reads go/compiler/lower go/tests/oracle/testdata/scanner_nested_overload.a
 reads go/compiler/lower go/tests/oracle/testdata/views_v3/*.ts
+reads go/compiler/lower go/tests/typescript/fixtures/cycles/*
 reads go/compiler/lower go/tests/typescript/host/fs_directory.a
 reads go/compiler/lower/cycle_ledger go/tests/typescript/fixtures/cycles/ledger.json
 reads go/compiler/lower/cycle_ledger go/tests/typescript/fixtures/cycles/order.json
@@ -553,12 +554,13 @@ reads go/progress/adapted_tree/census libraries/cohere
 reads go/progress/census/latent go/compiler/lower/*.go
 reads go/progress/census/latent go/compiler/lower/lower.go
 reads go/progress/census/latent go/progress/census/latent/* paths
+reads go/progress/census/latent go/progress/census/latent/declared/*.go
 reads go/progress/census/latent go/progress/census/latent/import_clean/*.go
 reads go/progress/census/latent go/progress/census/latent/refusal_rewrite/*.go
 reads go/progress/census/latent go/progress/census/latent/replay/main.go.txt
 reads go/progress/census/latent go/progress/census/latent/state_copy/*.go
 reads go/progress/census/latent go/progress/census/latent/statement_rewrite/*.go
-reads go/progress/census/latent go/progress/census/latent/timing/timing.go
+reads go/progress/census/latent go/progress/census/latent/timing/*.go
 reads go/progress/census/latent go/progress/census/predicates/tools/* paths
 reads go/progress/census/latent go/progress/census/predicates/tools/*.go.txt
 reads go/progress/census/latent go/progress/census/predicates/tools/lower.go.txt
@@ -586,7 +588,7 @@ reads go/progress/census/latent/state_copy go/progress/census/latent/full.go.txt
 reads go/progress/census/latent/state_copy go/progress/census/latent/speculative.go.txt
 reads go/progress/census/latent/statement_rewrite go/compiler/lower/*.go
 reads go/progress/census/scan-all go/progress/census/latent/declared.py
-reads go/progress/census/scan-all go/progress/census/latent/refusal_rewrite/* paths
+reads go/progress/census/scan-all go/progress/census/latent/refusal_rewrite/*
 reads go/progress/lane .gitattributes
 reads go/progress/lane adamic/language/*
 reads go/progress/lane go/progress/*
@@ -616,6 +618,7 @@ reads go/tests/oracle adamic/language/adapt/48-memoize/a.a
 reads go/tests/oracle adamic/language/adapt/48-memoize/b-explicit.a
 reads go/tests/oracle adamic/language/adapt/48-memoize/b.a
 reads go/tests/oracle adamic/language/api/package-lock.json
+reads go/tests/oracle adamic/language/source.json
 reads go/tests/oracle dedication/dedication.a
 reads go/tests/oracle go/command/adamic/testdata/*
 reads go/tests/oracle go/command/adamic/testdata/wasi/request.a
