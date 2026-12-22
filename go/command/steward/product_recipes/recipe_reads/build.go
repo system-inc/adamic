@@ -11,16 +11,24 @@ import (
 	"fmt"
 	"io"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
 )
 
-// A Build is one product's build as its test log says it: what it declares and the functions that asked for it.
+// A Build is one product's build as its test log says it: its key, what it declares and the functions that asked for
+// it. A module is named by the graph it's chosen in, and the graph is one of Modules by itself, as the key holds both.
 type Build struct {
-	Window string   `json:"window"`
-	Name   string   `json:"name"`
-	Files  []string `json:"files"`
-	Askers []string `json:"askers"`
+	Window    string   `json:"window"`
+	Key       string   `json:"key"`
+	Name      string   `json:"name"`
+	Files     []string `json:"files"`
+	Flags     []string `json:"flags"`
+	Toolchain []string `json:"toolchain"`
+	Modules   []string `json:"modules"`
+	Askers    []string `json:"askers"`
+	// products are the other products it asked for or read while it was built, by key, each with the line that did.
+	products map[string]string
 	// undeclared are the tracked files it read and doesn't declare, by file, each with the line that read it.
 	undeclared map[string]string
 	// apart are those read for something else's key (apartReaders), by file, each with what for.
@@ -33,12 +41,17 @@ type Build struct {
 }
 
 // apartReaders are functions whose reads no product is made from, though a build's goroutine makes them, each with why
-// they do no harm, which every answer says: a name is added here only with a reason that holds. identity runs once a
-// process, inside whichever build first asks, and hashes the oracle's sources into its result cache's key. The kit runs
-// under ADAMIC_GATE_UNCACHED=1, as the suite does, so nothing is taken from that cache.
+// they do no harm, which every answer says of a file: a name is added here only with a reason that holds. The products
+// they look up aren't what a build is made from either. identity runs once a process, inside whichever build first
+// asks, and hashes the oracle's sources and three runtime archives' keys into its result cache's key. The kit runs
+// under ADAMIC_GATE_UNCACHED=1, as the suite does, so nothing is taken from that cache. productResolved spells a path
+// by each product the process has met so far, whichever build it met it in, and opens nothing in one. A build that is
+// made from a product one of them looked up is heard to ask for it too, since the kit has a runtime archive looked at
+// each time it's asked for (KitPatches).
 var apartReaders = map[string]string{
 	"go/tests/oracle.identity": "to key the oracle's cache of results, which this run leaves off, so nothing built " +
 		"holds them",
+	"go/compiler/build_cache.productResolved": "to spell a path by a product already met, and opened nothing in it",
 }
 
 // declares says files, a product's declared paths, hold relative: by its own name or by a folder above it.
@@ -48,6 +61,40 @@ func (built *Build) declares(relative string) bool {
 	})
 }
 
+// lacks is what other's key holds that built's doesn't, "" when built holds it: by its key, as
+// build_cache.HoldingProducts writes it in a flag, or by declaring itself everything other does and its name, which a
+// product moves to be built anew from the same files. A key says nothing of a product its build reads, so what built
+// lacks can change other and leave built standing.
+func (built *Build) lacks(other *Build) string {
+	if slices.Contains(built.Flags, "product "+other.Name+" "+other.Key) {
+		return ""
+	}
+	var lacking []string
+	for _, each := range []struct {
+		kind    string
+		theirs  []string
+		isTheir func(one string) bool
+	}{
+		{"name", []string{other.Name}, func(one string) bool {
+			return one == built.Name || slices.Contains(built.Flags, one)
+		}},
+		{"file", other.Files, built.declares},
+		{"flag", other.Flags, func(one string) bool { return slices.Contains(built.Flags, one) }},
+		{"tool", other.Toolchain, func(one string) bool { return slices.Contains(built.Toolchain, one) }},
+		{"module", other.Modules, func(one string) bool { return slices.Contains(built.Modules, one) }},
+	} {
+		without := slices.DeleteFunc(slices.Clone(each.theirs), each.isTheir)
+		if len(without) > 0 {
+			first, _, _ := strings.Cut(without[0], "\n")
+			lacking = append(lacking, fmt.Sprintf("%s, such as %.80q", counted(len(without), each.kind), first))
+		}
+	}
+	return strings.Join(lacking, ", and ")
+}
+
+// productPlace matches what a run's cache keeps of a product by its key: its folder, and what is in it.
+var productPlace = regexp.MustCompile(`^local/([0-9a-f]{64})(/.*)?$`)
+
 const (
 	opensLine = "getenv ADAMIC_BUILD_OPENS "
 	askedLine = "getenv ADAMIC_BUILD_ASKED "
@@ -56,9 +103,15 @@ const (
 )
 
 // BuildsOf are the builds log says, the test log of one test's process in directory, a package's from root, each with
-// what it read of tracked. A read in a build the log never opened is an error: the labels and the log disagree, and a
-// read would go by unheard.
-func BuildsOf(log io.Reader, root string, directory string, tracked map[string]bool) ([]*Build, error) {
+// what it read of tracked and of the products kept in the cache at products. A read in a build the log never opened is
+// an error: the labels and the log disagree, and a read would go by unheard.
+func BuildsOf(
+	log io.Reader,
+	root string,
+	directory string,
+	tracked map[string]bool,
+	products string,
+) ([]*Build, error) {
 	var builds []*Build
 	opened := map[string]*Build{}
 	waiting := map[string]map[string]string{}
@@ -92,6 +145,7 @@ func BuildsOf(log io.Reader, root string, directory string, tracked map[string]b
 				apart:      map[string]string{},
 				before:     map[string]string{},
 				heard:      map[string]bool{},
+				products:   map[string]string{},
 			}
 			if decodeError := json.Unmarshal([]byte(line[len(opensLine):]), built); decodeError != nil {
 				return nil, decodeError
@@ -117,7 +171,17 @@ func BuildsOf(log io.Reader, root string, directory string, tracked map[string]b
 		case kind == "chdir":
 			working = resolved(working, name)
 		case kind == "open" || kind == "stat":
-			relative, inTree := strings.CutPrefix(resolved(working, name), root+"/")
+			place := resolved(working, name)
+			if kept, inCache := strings.CutPrefix(place, products+"/"); inCache {
+				found := productPlace.FindStringSubmatch(kept)
+				built := opened[label]
+				if found != nil && built != nil && built.products != nil && found[1] != built.Key &&
+					built.products[found[1]] == "" && apartFrom(site) == "" {
+					built.products[found[1]] = readAt(site, root)
+				}
+				continue
+			}
+			relative, inTree := strings.CutPrefix(place, root+"/")
 			if !inTree || !tracked[relative] || label == keyLabel {
 				continue
 			}

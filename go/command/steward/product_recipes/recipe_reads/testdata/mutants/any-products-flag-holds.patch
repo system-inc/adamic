@@ -1,0 +1,11 @@
+--- a/go/command/steward/product_recipes/recipe_reads/build.go
++++ b/go/command/steward/product_recipes/recipe_reads/build.go
+@@ -66,7 +66,7 @@
+ // product moves to be built anew from the same files. A key says nothing of a product its build reads, so what built
+ // lacks can change other and leave built standing.
+ func (built *Build) lacks(other *Build) string {
+-	if slices.Contains(built.Flags, "product "+other.Name+" "+other.Key) {
++	if slices.ContainsFunc(built.Flags, func(flag string) bool { return strings.HasPrefix(flag, "product "+other.Name) }) {
+ 		return ""
+ 	}
+ 	var lacking []string
