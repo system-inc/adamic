@@ -134,26 +134,29 @@ func (runs *run) test(named string) ([]*recipe_reads.Build, error) {
 	return builds, errors.Join(readError, file.Close())
 }
 
+// plant writes the controls' program into the tree at root and answers what takes it away. It stays for every run, so
+// flow's recipe, whose own programs are all in the corpus's list today, has one to build.
+func plant(root string) (func() error, error) {
+	planted := filepath.Join(root, filepath.FromSlash(recipe_reads.ControlProgram))
+	// Made new, so a file of that name in the tree is never written over.
+	file, createError := os.OpenFile(planted, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	if createError != nil {
+		return nil, createError
+	}
+	_, writeError := file.WriteString(recipe_reads.ControlSource)
+	if joined := errors.Join(writeError, file.Close()); joined != nil {
+		return nil, errors.Join(joined, os.Remove(planted))
+	}
+	return func() error { return os.Remove(planted) }, nil
+}
+
 // runControls runs the controls with overlay, which holds ControlPatches, and says each one's outcome. An error is a
 // control that came out any other way than undeclared, or a run that failed.
 func runControls(
 	runs *run,
 	waits map[string][]string,
 	say func(line string),
-) (failed error) {
-	planted := filepath.Join(runs.root, filepath.FromSlash(recipe_reads.ControlProgram))
-	// Made new, so a file of that name in the tree is never written over.
-	file, createError := os.OpenFile(planted, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
-	if createError != nil {
-		return createError
-	}
-	defer func() { failed = errors.Join(failed, os.Remove(planted)) }()
-	_, writeError := file.WriteString(recipe_reads.ControlSource)
-	if joined := errors.Join(writeError, file.Close()); joined != nil {
-		return joined
-	}
-	runs.tracked[recipe_reads.ControlProgram] = true
-	defer delete(runs.tracked, recipe_reads.ControlProgram)
+) error {
 	var tests []string
 	for _, each := range recipe_reads.Controls() {
 		tests = append(tests, each.Tests...)
@@ -163,6 +166,7 @@ func runControls(
 	if ranError != nil {
 		return ranError
 	}
+	var failed error
 	for _, test := range slices.Sorted(maps.Keys(ran.Failed)) {
 		failed = errors.Join(failed, ran.Failed[test])
 	}

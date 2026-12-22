@@ -12,6 +12,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -41,7 +42,7 @@ func main() {
 }
 
 // cover answers for the recipes named names, or for each without its row, and says whether every one is covered.
-func cover(names []string, say func(line string)) (bool, error) {
+func cover(names []string, say func(line string)) (covered bool, failed error) {
 	root, workingDirectoryError := os.Getwd()
 	if workingDirectoryError != nil {
 		return false, workingDirectoryError
@@ -67,6 +68,11 @@ func cover(names []string, say func(line string)) (bool, error) {
 	if temporaryDirectoryError != nil {
 		return false, temporaryDirectoryError
 	}
+	takeAway, plantError := plant(root)
+	if plantError != nil {
+		return false, plantError
+	}
+	defer func() { failed = errors.Join(failed, takeAway()) }()
 	controlPatched := slices.Concat(recipe_reads.KitPatches, recipe_reads.ControlPatches)
 	controlRun, controlRunError := newRun(root, filepath.Join(folder, "controls"), controlPatched)
 	if controlRunError != nil {
@@ -91,7 +97,7 @@ func cover(names []string, say func(line string)) (bool, error) {
 	if ranError != nil {
 		return false, ranError
 	}
-	covered := true
+	covered = true
 	for _, recipe := range wanted {
 		leading := testsOf[recipe.Package+"."+recipe.Function]
 		answered, answerError := recipe_reads.AnswerFor(recipe, found, leading, ran,
@@ -170,7 +176,7 @@ func newRun(root string, folder string, patches []recipe_reads.Patch) (*run, err
 	if listingError != nil {
 		return nil, fmt.Errorf("git ls-files: %w", listingError)
 	}
-	tracked := map[string]bool{}
+	tracked := map[string]bool{recipe_reads.ControlProgram: true}
 	for _, file := range strings.Split(strings.TrimSuffix(string(listing), "\x00"), "\x00") {
 		tracked[file] = true
 	}
