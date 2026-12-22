@@ -162,7 +162,7 @@ func TestWholeSuiteMakesItsScratchInTheJobsScratch(test *testing.T) {
 	variables[steward.VariableGitRepository] = filepath.Join(fixture.made.Root, ".git")
 	variables[jobScratchVariable] = jobScratch
 	step := steward.Step{Name: TestsName, Phase: report.PhaseTest,
-		Run: tests(fixture.block, jobScratchAt(jobScratch))}
+		Run: tests(fixture.block, jobScratchAt(jobScratch), noKeys)}
 	run := fixture.made.VerifyGiven([]steward.Step{step, passes}, variables, gate_fixture.Given{Tools: tools})
 	if run.ExitCode != 0 || endedOf(run) != TestsName+" Passed" || len(asked.Arguments) < 5 {
 		test.Fatalf("verify exited %d with %q having asked bash for %q, want 0, Tests Passed and the suite run\n%s",
