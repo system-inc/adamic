@@ -108,6 +108,8 @@ package:go/command/adamic_admission_delta  go/tests/admission/manifest.py
 # ahead of the workflow, since this file is read at a change's base.
 package:go/command/steward  .github/workflows/*
 package:go/command/steward  .github/scripts/*
+# Which paths a merge always tests everything for, written by hand and read by Loom from landed main (#qm55c1n).
+package:go/command/steward/whole_run_paths  steward/Verify.jsonc
 # Platforms' Cloudflare Workers (@system_adamic_platforms, Oct 7 20:59): go/tests/workers/compute/verify.mjs,
 # go/tests/workers/replay-all.mjs and go/tests/workers/compute/verify-handler.mjs with a freshly built adamic, plus
 # go/tests/workers/compute/verify-url.mjs when the transport changes. The workerd runs are proofs, not gates.
@@ -228,6 +230,12 @@ reads go/command/steward go/release/series
 reads go/command/steward/policy go/command/steward/policy/generated.json generated
 reads go/command/steward/product_recipes *.go
 reads go/command/steward/product_recipes go/* paths
+reads go/command/steward/whole_run_paths * paths
+reads go/command/steward/whole_run_paths *.go
+reads go/command/steward/whole_run_paths .gitmodules
+reads go/command/steward/whole_run_paths go.mod
+reads go/command/steward/whole_run_paths go/setup/*.sh
+reads go/command/steward/whole_run_paths steward/Verify.jsonc
 reads go/compiler/bridge/typescript_go go/compiler/bridge/typescript_go/archive/boundary.c
 reads go/compiler/bridge/typescript_go go/compiler/lower/lowering_tsgo.go
 reads go/compiler/bridge/typescript_go go/compiler/native_runtime/c/tsgo.c
