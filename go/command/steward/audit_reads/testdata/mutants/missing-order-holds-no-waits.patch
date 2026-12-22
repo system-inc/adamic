@@ -1,0 +1,12 @@
+--- a/go/command/steward/audit_reads/keyed_tree.go
++++ b/go/command/steward/audit_reads/keyed_tree.go
+@@ -72,6 +72,9 @@
+ 		if readError != nil && !os.IsNotExist(readError) {
+ 			return nil, fmt.Errorf("the tree's %s can't be read: %w", file.path, readError)
+ 		}
++		if os.IsNotExist(readError) && file.path == unit_key.ProductOrderPath {
++			content = []byte(`{"version":1,"waits":{}}`)
++		}
+ 		*file.base, *file.candidate = content, content
+ 	}
+ 	keyer, openError := unit_key.Open(root, closure.RunCommand, policy)
