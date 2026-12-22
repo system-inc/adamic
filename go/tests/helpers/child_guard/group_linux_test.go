@@ -62,13 +62,19 @@ func TestCaptureSignalsTheGroupOnlyBeforeTheReap(test *testing.T) {
 // signals the group after the reap.
 func TestCaptureCancelSignalsTheGroupOnlyBeforeTheReap(test *testing.T) {
 	test.Parallel()
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	// The leader writes one line and then sleeps for an hour, and ctx ends at that line, so the leader runs then.
+	cancelContext, cancel := context.WithCancel(test_deadline.Context(test))
 	defer cancel()
 	var watch reapWatch
-	captureToError := captureTo(timeoutContext, child("silent"), []io.Writer{nil, nil}, watch.signal)
+	captureToError := captureTo(
+		cancelContext,
+		child("stall"),
+		[]io.Writer{nil, &firstLineWriter{first: cancel}},
+		watch.signal,
+	)
 	var exit *exec.ExitError
 	if !errors.As(captureToError, &exit) {
-		test.Fatalf("a silent leader at ctx's end: err %v, want its kill's exit", captureToError)
+		test.Fatalf("a running leader at ctx's end: err %v, want its kill's exit", captureToError)
 	}
 	// ctx's kill while the leader runs, then the kill of what it left.
 	if kills := watch.kills(); len(kills) != 2 || kills[0] || kills[1] {

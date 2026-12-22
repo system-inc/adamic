@@ -3,6 +3,7 @@ package lane
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -12,7 +13,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/go/tests/helpers/child_guard"
 	"github.com/system-inc/adamic/go/tests/helpers/test_deadline"
@@ -577,36 +577,50 @@ func capturePythonCommand(callerContext context.Context, command *exec.Cmd) ([]b
 	return append(stdout, stderr...), captureError
 }
 
+// The capture ends with its context though a descendant still holds stderr, and keeps what the descendant wrote. The
+// descendant writes its line, then says so on a pipe of its own, and the context ends there, so the line is written
+// however long the machine took to start the shell. A capture that waited the descendant out would hold what it says a
+// minute later.
 func TestPythonWrapperDeadlineWithInheritedStderr(test *testing.T) {
 	test.Parallel()
 	const marker = "child inherited stderr"
-	timeoutContext, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
+	cancelContext, cancel := context.WithCancel(test_deadline.Context(test))
 	defer cancel()
+	wrote, says, pipeError := os.Pipe()
+	if pipeError != nil {
+		test.Fatal(pipeError)
+	}
 	command := exec.CommandContext(
-		timeoutContext,
+		cancelContext,
 		"sh",
 		"-c",
-		`(printf '%s\n' "$1" >&2; exec sleep 4) & wait`,
+		`(printf '%s\n' "$1" >&2; echo wrote >&3; sleep 60; echo outlived >&2) & wait`,
 		"stderr-holder",
 		marker,
 	)
-	start := time.Now()
-	output, capturePythonCommandError := capturePythonCommand(timeoutContext, command)
-	elapsed := time.Since(start)
+	command.ExtraFiles = []*os.File{says}
+	watched := make(chan struct{})
+	go func() {
+		defer close(watched)
+		// Ignored: a read that fails is the pipe closed below, once the capture has returned with no word from the
+		// descendant, and what the capture returned then is what judges it.
+		wrote.Read(make([]byte, 1))
+		cancel()
+	}()
+	output, capturePythonCommandError := capturePythonCommand(cancelContext, command)
+	contextError := cancelContext.Err()
+	if closeError := errors.Join(says.Close(), wrote.Close()); closeError != nil {
+		test.Error(closeError)
+	}
+	<-watched
 	if capturePythonCommandError == nil ||
-		timeoutContext.Err() != context.DeadlineExceeded ||
-		!strings.Contains(string(output), marker) {
+		!errors.Is(contextError, context.Canceled) ||
+		string(output) != marker+"\n" {
 		test.Fatalf(
-			"expected expired deadline and child stderr marker, got %v, %v, %q",
+			"want the cancelled capture's error and the descendant's line alone, got %v, %v, %q",
 			capturePythonCommandError,
-			timeoutContext.Err(),
+			contextError,
 			output,
 		)
 	}
-	// Timing assertion: the claim is that capture stops at the 500 ms deadline rather than wait out the descendant's
-	// 4 s sleep, and 2 s keeps those apart on a loaded machine, where a capture that waits still takes the full 4 s.
-	if elapsed >= 2*time.Second {
-		test.Fatalf("500ms deadline took %s while descendant held stderr: %s", elapsed, output)
-	}
-	test.Logf("500ms deadline returned in %s with %q", elapsed, strings.TrimSpace(string(output)))
 }
