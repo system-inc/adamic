@@ -128,7 +128,7 @@ func readsSaid(report audit_reads.Report, ran map[string]string, ended map[strin
 				more = fmt.Sprintf(" and %d more", left)
 			}
 			lines = append(lines, fmt.Sprintf("%s listed %d directories its key holds as no set, so an entry added to "+
-				"one moves nothing, at or under %s%s", directory, len(listed[unit]), first, more))
+				"one may not move the key, at or under %s%s", directory, len(listed[unit]), first, more))
 		}
 		isCut := slices.Contains(cut, unit)
 		switch {

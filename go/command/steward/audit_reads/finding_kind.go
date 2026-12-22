@@ -10,6 +10,7 @@ const (
 	FindingModules FindingKind = "Modules"
 	// FindingLookup is a path looked up that no part of the key holds.
 	FindingLookup FindingKind = "Lookup"
-	// FindingListing is a directory listed that the reads part holds as no set, so an entry added to it moves nothing.
+	// FindingListing is a directory listed that the reads part holds as no set, so an entry added to it may not move
+	// the key.
 	FindingListing FindingKind = "Listing"
 )

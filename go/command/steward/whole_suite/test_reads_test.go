@@ -159,8 +159,8 @@ func TestEachPackagesReadsOutsideItsKeyAreSaid(test *testing.T) {
 	want := []string{
 		"reader read shared/gap.txt: no part of the key holds it",
 		"reader read shared/look.txt: looked up, and no part of the key holds it by content or by name",
-		"walker listed 4 directories its key holds as no set, so an entry added to one moves nothing, at or under " +
-			"corpus, ledger",
+		"walker listed 4 directories its key holds as no set, so an entry added to one may not move the key, at or " +
+			"under corpus, ledger",
 		"doubt: example.test/m/silent has no test binary's run in the trace, so the trace clears nothing of it",
 		"doubt: cut's test log was cut short, so it may hold less than its tests read",
 		"doubt: failed failed, so its tests may have read less than a pass reads",
