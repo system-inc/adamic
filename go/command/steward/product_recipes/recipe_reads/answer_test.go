@@ -1,4 +1,4 @@
-package main
+package recipe_reads
 
 import (
 	"os"
@@ -42,7 +42,7 @@ var usedTree = map[string]string{
 // package's names followed inside it alone, and lib's recipe has no product test.
 func TestTheProductTestsThatLeadToARecipeAreFound(test *testing.T) {
 	test.Parallel()
-	found, usageError := usageOf(treeOf(test, usedTree))
+	found, usageError := UsageOf(treeOf(test, usedTree))
 	if usageError != nil {
 		test.Fatal(usageError)
 	}
@@ -51,7 +51,7 @@ func TestTheProductTestsThatLeadToARecipeAreFound(test *testing.T) {
 		"go/lib.recipe": {"go/app TestProduct_Lib"},
 		"go/lib.alone":  nil,
 	} {
-		if tests := found.productTests(name); !slices.Equal(tests, want) {
+		if tests := found.ProductTests(name); !slices.Equal(tests, want) {
 			test.Errorf("%s's product tests are %q, want %q", name, tests, want)
 		}
 	}
@@ -61,15 +61,15 @@ func TestTheProductTestsThatLeadToARecipeAreFound(test *testing.T) {
 func TestATestRunsAfterWhatItWaitsOn(test *testing.T) {
 	test.Parallel()
 	waits := map[string][]string{"a A": {"b B", "b C"}, "b B": {"b C"}, "x X": {"x X"}}
-	waves, wavesError := wavesOf([]string{"a A", "a D"}, waits)
+	waves, wavesError := WavesOf([]string{"a A", "a D"}, waits)
 	if wavesError != nil {
 		test.Fatal(wavesError)
 	}
-	want := []wave{{"a D", "b C"}, {"b B"}, {"a A"}}
+	want := []Wave{{"a D", "b C"}, {"b B"}, {"a A"}}
 	if !slices.EqualFunc(waves, want, func(made wave, wanted wave) bool { return slices.Equal(made, wanted) }) {
 		test.Errorf("the waves are %q, want %q", waves, want)
 	}
-	if _, loopError := wavesOf([]string{"x X"}, waits); loopError == nil {
+	if _, loopError := WavesOf([]string{"x X"}, waits); loopError == nil {
 		test.Error("a test that waits on itself made waves")
 	}
 }
@@ -80,12 +80,12 @@ func TestATestRunsAfterWhatItWaitsOn(test *testing.T) {
 // another recipe for. Mutants: a recipe with no build covered; the undeclared reads left out of the answer.
 func TestARecipeIsCoveredOnlyByABuildThatDeclaresItsReads(test *testing.T) {
 	test.Parallel()
-	found, usageError := usageOf(treeOf(test, usedTree))
+	found, usageError := UsageOf(treeOf(test, usedTree))
 	if usageError != nil {
 		test.Fatal(usageError)
 	}
-	built := func(asker string, undeclared map[string]string) []*build {
-		return []*build{{
+	built := func(asker string, undeclared map[string]string) []*Build {
+		return []*Build{{
 			Name: "made", Askers: []string{asker, "go/app.TestProduct_App"}, undeclared: undeclared,
 			apart:  map[string]string{"go/app/cache.txt": "a cache"},
 			before: map[string]string{"go/app/handed.a": "go/app/app_test.go:3"},
@@ -95,7 +95,7 @@ func TestARecipeIsCoveredOnlyByABuildThatDeclaresItsReads(test *testing.T) {
 	for _, row := range []struct {
 		name    string
 		tests   []string
-		builds  []*build
+		builds  []*Build
 		covered bool
 		says    []string
 	}{
@@ -115,13 +115,13 @@ func TestARecipeIsCoveredOnlyByABuildThatDeclaresItsReads(test *testing.T) {
 		{"no test", nil, nil, false, []string{"no product test leads to it", "`unrun`"}},
 	} {
 		recipe := product_recipes.Recipe{Package: "go/app", Function: "inputs", Digest: "d1"}
-		answered, answerError := answerFor(recipe, found, row.tests, row.builds, "J-1234567")
+		answered, answerError := AnswerFor(recipe, found, row.tests, row.builds, "J-1234567")
 		if answerError != nil {
 			test.Fatal(answerError)
 		}
-		said := strings.Join(answered.lines, "\n")
-		if answered.covered != row.covered {
-			test.Errorf("%s: covered is %t, want %t: %s", row.name, answered.covered, row.covered, said)
+		said := strings.Join(answered.Lines, "\n")
+		if answered.Covered != row.covered {
+			test.Errorf("%s: covered is %t, want %t: %s", row.name, answered.Covered, row.covered, said)
 		}
 		for _, want := range row.says {
 			if !strings.Contains(said, want) {
@@ -135,15 +135,15 @@ func TestARecipeIsCoveredOnlyByABuildThatDeclaresItsReads(test *testing.T) {
 // went. Mutant: a control whose build never read its file passes.
 func TestAControlPassesOnlyWhenItsReadIsNamed(test *testing.T) {
 	test.Parallel()
-	one := control{product: "made", file: "a.txt"}
+	one := Control{Product: "made", File: "a.txt"}
 	heard := map[string]bool{"a.txt": true}
-	for want, builds := range map[string][]*build{
+	for want, builds := range map[string][]*Build{
 		"NotBuilt":   {{Name: "other", undeclared: map[string]string{"a.txt": "b.go:1"}}},
 		"NeverHeard": {{Name: "made"}},
 		"Declared":   {{Name: "made", heard: heard}},
 		"Undeclared": {{Name: "made"}, {Name: "made", heard: heard, undeclared: map[string]string{"a.txt": "b.go:1"}}},
 	} {
-		if said := one.outcome(builds); said != want {
+		if said := one.Outcome(builds); said != want {
 			test.Errorf("the control came out %s, want %s", said, want)
 		}
 	}
@@ -155,7 +155,7 @@ func TestAProductTestKnowsTheRunsCacheAlone(test *testing.T) {
 	test.Parallel()
 	given := []string{"HOME=/home/a", "ADAMIC_BUILD_CACHE_DIR=/laid", "ADAMIC_BUILD_STORE=http://a", "PWD=/tree"}
 	want := []string{"HOME=/home/a", "ADAMIC_BUILD_CACHE_DIR=/made"}
-	if got := buildEnvironment(given, "/made"); !slices.Equal(got, want) {
+	if got := BuildEnvironment(given, "/made"); !slices.Equal(got, want) {
 		test.Errorf("the environment is %q, want %q", got, want)
 	}
 }
@@ -167,7 +167,7 @@ func TestTheRowNamesTheJobThatRan(test *testing.T) {
 		"J-1234567":        {"USER=loom-job-j-1234567-1", "HOME=/jobs/J-1234567/home", "A=J-12345678"},
 		"<this run's job>": {"USER=loom-job-j-1234567-1", "OTHER=J-7654321"},
 	} {
-		if job := jobName(environment); job != want {
+		if job := JobName(environment); job != want {
 			test.Errorf("%q names the job %s, want %s", environment, job, want)
 		}
 	}

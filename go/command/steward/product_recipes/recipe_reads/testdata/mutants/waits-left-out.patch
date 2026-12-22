@@ -1,6 +1,6 @@
---- a/go/command/steward/product_recipes/cmd/cover/run.go
-+++ b/go/command/steward/product_recipes/cmd/cover/run.go
-@@ -31,7 +31,7 @@
+--- a/go/command/steward/product_recipes/recipe_reads/waves.go
++++ b/go/command/steward/product_recipes/recipe_reads/waves.go
+@@ -27,7 +27,7 @@
  			return 0, fmt.Errorf("%s waits on itself in %s", test, productOrderPath)
  		}
  		most := 0
