@@ -1,0 +1,8 @@
+// a-check: refused a read of count, a let with no value, where nothing proves it was assigned first
+function run(seed: number): number {
+	let count: number;
+	const read = (): number => count + seed;
+	count = 7;
+	return read();
+}
+console.log(String(run(1)));
