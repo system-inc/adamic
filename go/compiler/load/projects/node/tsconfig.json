@@ -32,7 +32,7 @@
         "../../../../../go/performance/timer_dispatch.a",
         "../../../../../go/tests/oracle/testdata/async_review/refused/unhandled_timer.a",
         "../../../../../go/tests/oracle/testdata/census_small_stopped/census_debug_fail_exact.a",
-        "../../../../../go/tests/oracle/testdata/closure_convention_host24.a",
+        "../../../../../go/tests/oracle/testdata/closure_convention_host24.ts",
         "../../../../../go/tests/oracle/testdata/coded_host_error/caught.a",
         "../../../../../go/tests/oracle/testdata/coded_host_error/caught_prototype_to_string.a",
         "../../../../../go/tests/oracle/testdata/coded_host_error/caught_to_string.a",

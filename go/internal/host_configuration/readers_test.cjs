@@ -21,7 +21,7 @@ const configuration = {
 };
 let cases = 0;
 for(const [reader, filename] of [
-    ['go/tests/typescript/fixtures/host/verify-14.cjs', '14_getCurrentDirectory.a'],
+    ['go/tests/typescript/fixtures/host/verify-14.cjs', '14_getCurrentDirectory.ts'],
     ['go/tests/typescript/fixtures/host/stock-check.cjs', '23_newLine.a'],
     ['adamic/language/adapt/47-host-errors/verify.cjs', '23_newLine.a'],
 ])
