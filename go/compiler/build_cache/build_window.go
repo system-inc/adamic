@@ -1,0 +1,30 @@
+package build_cache
+
+import (
+	"encoding/json"
+	"os"
+	"strconv"
+	"sync/atomic"
+)
+
+// buildWindows numbers this process's builds, for windowed.
+var buildWindows atomic.Int64
+
+// windowed is build with its start and its end written in go's test log, by a getenv of a name that says which product
+// it is and what it declares, so a reader of the log knows whose build a read was made in. A probe, never landed.
+func windowed(inputs Inputs, build func(directory string) error) func(directory string) error {
+	return func(directory string) error {
+		window := buildWindows.Add(1)
+		opened, encodeError := json.Marshal(struct {
+			Window int64    `json:"window"`
+			Name   string   `json:"name"`
+			Files  []string `json:"files"`
+		}{window, inputs.Name, inputs.Files})
+		if encodeError != nil {
+			return encodeError
+		}
+		os.Getenv("ADAMIC_BUILD_OPENS " + string(opened))
+		defer os.Getenv("ADAMIC_BUILD_ENDS " + strconv.FormatInt(window, 10))
+		return build(directory)
+	}
+}
