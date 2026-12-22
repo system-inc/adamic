@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/system-inc/steward-go/source/report"
 	"github.com/system-inc/steward-go/source/steward"
@@ -366,8 +367,7 @@ func TestVerdictsContradictedFindingNamesItsPassAsLoomReadsIt(test *testing.T) {
 }
 
 // A run runs again at most five in a hundred of the packages it keyed, one at least, in their order, and each one past
-// that is unanswered, saying the most it runs; a run cut off while it runs one again ends there. Mutant:
-// every contradicted package run again.
+// that is unanswered, saying the most it runs. Mutant: every contradicted package run again.
 func TestVerdictsSecondRunsAreCapped(test *testing.T) {
 	test.Parallel()
 	passes := []verdictPass{{Package: "s/a"}, {Package: "s/b"}, {Package: "s/c"}}
@@ -381,24 +381,87 @@ func TestVerdictsSecondRunsAreCapped(test *testing.T) {
 		{60, []string{"s/a", "s/b", "s/c"}, []string{FlakyPackageRule, FlakyPackageRule, FlakyPackageRule}},
 	} {
 		ran := []string{}
-		findings, againError := contradictedFindings(passes, row.keyed, func(pass verdictPass) (secondRun, error) {
+		rules := []string{}
+		againError := findContradicted(passes, row.keyed, func(pass verdictPass) (secondRun, error) {
 			ran = append(ran, pass.Package)
 			return secondRun{outcome: secondPassed}, nil
-		})
-		rules := []string{}
-		for _, finding := range findings {
+		}, func(finding report.Finding) error {
 			rules = append(rules, finding.Rule)
-		}
+			return nil
+		})
 		if againError != nil || !slices.Equal(ran, row.ran) || !slices.Equal(rules, row.rules) {
 			test.Errorf("of %d keyed, %q ran again and the rules are %q (%v), want %q and %q", row.keyed, ran, rules,
 				againError, row.ran, row.rules)
 		}
 	}
-	cutOff := errors.New("the run is cut off")
-	if findings, againError := contradictedFindings(passes, 60, func(verdictPass) (secondRun, error) {
-		return secondRun{}, cutOff
-	}); !errors.Is(againError, cutOff) || findings != nil {
-		test.Errorf("a run cut off gives %+v (%v), want no finding and its error", findings, againError)
+}
+
+// Each contradicted pass is written as its own second run ends, before the next starts, and a run cut off during one
+// writes that pass and each after it as unanswered, saying so, and then answers its error, so nothing known is lost and
+// no wrong pass goes unnamed. An error of the report's ends it. Mutant: the findings gathered and written at the end.
+func TestVerdictsARunCutOffStillNamesEachContradictedPass(test *testing.T) {
+	test.Parallel()
+	passes := []verdictPass{{Package: "s/a"}, {Package: "s/b"}, {Package: "s/c"}}
+	cutOff := errors.New("context canceled")
+	happened := []string{}
+	againError := findContradicted(passes, 60, func(pass verdictPass) (secondRun, error) {
+		happened = append(happened, "ran "+pass.Package)
+		if pass.Package == "s/b" {
+			return secondRun{}, cutOff
+		}
+		return secondRun{outcome: secondFailed}, nil
+	}, func(finding report.Finding) error {
+		happened = append(happened, finding.Rule+" "+finding.Lines[2])
+		if finding.Rule == UnansweredPackageRule && !strings.Contains(finding.Message, "the run was cut off") {
+			test.Errorf("the finding says %q, want it to say the run was cut off", finding.Message)
+		}
+		return nil
+	})
+	want := []string{"ran s/a", "KeyTooNarrow package s/a", "ran s/b", "UnansweredPackage package s/b",
+		"UnansweredPackage package s/c"}
+	if !errors.Is(againError, cutOff) || !slices.Equal(happened, want) {
+		test.Errorf("a run cut off gives %q (%v), want %q and its error", happened, againError, want)
+	}
+	unwritten := errors.New("the report is gone")
+	if writeError := findContradicted(passes, 60, func(verdictPass) (secondRun, error) {
+		return secondRun{outcome: secondFailed}, nil
+	}, func(report.Finding) error { return unwritten }); !errors.Is(writeError, unwritten) {
+		test.Errorf("a finding that can't be written answers %v, want its error", writeError)
+	}
+}
+
+// A second run runs under timeout, with the time to lay and build the tree and three times what its package took the
+// first time, and one that never ends is stopped there and unanswered, saying so, where one that ended has its own
+// verdict whatever the exit. Mutant: a second run with no limit, which holds the step until the run is cut off.
+func TestVerdictsASecondRunThatNeverEndsIsStopped(test *testing.T) {
+	test.Parallel()
+	limit := secondRunLimit(100 * time.Second)
+	if limit != 15*time.Minute {
+		test.Errorf("a package that took 100 s has %s, want ten minutes and three times that", limit)
+	}
+	tool := limited(steward.Tool{Name: "bash", Arguments: []string{"-c", "script", "name"}}, limit)
+	if want := []string{"--kill-after=30", "900", "bash", "-c", "script", "name"}; tool.Name != "timeout" ||
+		!slices.Equal(tool.Arguments, want) {
+		test.Errorf("a second run is %s %q, want timeout %q", tool.Name, tool.Arguments, want)
+	}
+	pass := verdictPass{Package: "s/a"}
+	ended := &suiteEvents{failedPackages: map[string]time.Duration{"s/a": time.Second}}
+	for _, row := range []struct {
+		name    string
+		events  *suiteEvents
+		exit    int
+		outcome secondOutcome
+		why     string
+	}{
+		{"stopped", &suiteEvents{}, 124, secondUnanswered, "it ran out of time, 15m0s"},
+		{"killed", &suiteEvents{}, 137, secondUnanswered, "it was killed, out of its 15m0s or of memory"},
+		{"never built", &suiteEvents{}, 95, secondUnanswered, "it exited 95 before its tests ended: said"},
+		{"ended, then stopped", ended, 124, secondFailed, ""},
+	} {
+		if second := secondRunOf(pass, row.events, row.exit, "said", limit); second.outcome != row.outcome ||
+			second.why != row.why {
+			test.Errorf("%s: the second run is %+v, want %s with %q", row.name, second, row.outcome, row.why)
+		}
 	}
 }
 
@@ -408,7 +471,7 @@ func TestVerdictsSecondRunsAreCapped(test *testing.T) {
 // pass on its output, after the test that failed and before anything of the packages' reads, and as a KeyTooNarrow
 // Finding, and writes no pass. Mutants: a fill's comparison skipped (nothing is contradicted); a fill that leaves out a
 // package whose pass is laid (nothing runs and it passes); the contradicted pass left off the output; the reads said
-// before the run's outcome; the key the library failed under unsaid.
+// before the run's outcome; the test that failed named after the second run; the key the library failed under unsaid.
 func TestWholeSuiteFillNamesAPassItContradicts(test *testing.T) {
 	test.Parallel()
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
@@ -445,6 +508,12 @@ func TestWholeSuiteFillNamesAPassItContradicts(test *testing.T) {
 			!strings.HasPrefix(narrow[0].Message, says) || !slices.Equal(narrow[0].Lines, names) {
 			test.Errorf("the fill's KeyTooNarrow findings are %+v, want the one saying %q with the lines %q\n%s",
 				narrow, says, names, run.Said())
+		}
+		named := func(rule string) int {
+			return slices.IndexFunc(run.Findings, func(found gate_fixture.Reported) bool { return found.Rule == rule })
+		}
+		if named(TestFailedRule) > named(KeyTooNarrowRule) {
+			test.Errorf("the findings are %+v, want the test that failed named before any second run", run.Findings)
 		}
 		at := 0
 		for _, line := range []string{

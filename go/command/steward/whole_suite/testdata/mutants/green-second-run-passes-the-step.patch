@@ -1,7 +1,7 @@
 --- a/go/command/steward/whole_suite/whole_suite.go
 +++ b/go/command/steward/whole_suite/whole_suite.go
-@@ -444,7 +444,13 @@
- 		return nil
+@@ -455,7 +455,13 @@
+ 		listed = append(listed, failed.place())
  	}
  	if plan.compared != "" {
 -		if compareError := sayContradicted(stepContext, plan, events, again); compareError != nil {

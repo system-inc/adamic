@@ -1,15 +1,15 @@
 # What the real tools said in one test's runs, recorded by gate_fixture.EachRunner with ADAMIC_STEWARD_REAL_TOOLS=1 and ADAMIC_STEWARD_RECORD=1, and replayed by its RecordedTools subtest: each run a line of JSON, then its standard output and standard error, each as many bytes as the line says, then a newline.
 {"program":"bash","arguments":["-c","exec 3\u003e\u00261 1\u003e\u00262\ncd -P \"$1\" || exit 90\n. \"$2/environment.sh\" || exit 90\n. go/setup/sandboxed-job.sh || exit 90\nif [ -n \"${4}\" ]; then\n\texport GOCACHEPROG=\"${4}\"\n\tif [ -n \"${3}\" ]; then export GOCACHE=\"${3}\"; fi\n\techo \"keys: go's cache is the runner's: GOCACHE=${GOCACHE-} GOCACHEPROG=$GOCACHEPROG\" \u003e\u00262\nfi\nshift 4\nprintf 'tree %s\\n' \"$PWD\" \u003e\u00263\nexec go \"$@\" \u003e\u00263 3\u003e\u0026-\n","adamic-tests-keys","{{temporary}}/tree","{{test}}/005/block","","","list","-buildvcs=false","-deps","-test","-json=ImportPath,Dir,Standard,ForTest,Name,GoFiles,CgoFiles,CFiles,CXXFiles,HFiles,SFiles,SysoFiles,EmbedFiles,IgnoredGoFiles,IgnoredOtherFiles,TestGoFiles,XTestGoFiles,TestEmbedFiles,XTestEmbedFiles,Imports,Deps,Module,Error,DepsErrors","./..."],"directory":"{{test}}/004","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":203362,"standardErrorBytes":0}
-tree /run/loom-scratch/tmp/adamic-tests-2323174338/tree
+tree /run/loom-scratch/tmp/adamic-tests-3978882076/tree
 {
-	"Dir": "/run/loom-scratch/tmp/adamic-tests-2323174338/tree/library",
+	"Dir": "/run/loom-scratch/tmp/adamic-tests-3978882076/tree/library",
 	"ImportPath": "standin/library",
 	"Name": "shape",
 	"Module": {
 		"Path": "standin",
 		"Main": true,
-		"Dir": "/run/loom-scratch/tmp/adamic-tests-2323174338/tree",
-		"GoMod": "/run/loom-scratch/tmp/adamic-tests-2323174338/tree/go.mod",
+		"Dir": "/run/loom-scratch/tmp/adamic-tests-3978882076/tree",
+		"GoMod": "/run/loom-scratch/tmp/adamic-tests-3978882076/tree/go.mod",
 		"GoVersion": "1.22"
 	},
 	"GoFiles": [
@@ -10026,15 +10026,15 @@ tree /run/loom-scratch/tmp/adamic-tests-2323174338/tree
 	]
 }
 {
-	"Dir": "/run/loom-scratch/tmp/adamic-tests-2323174338/tree/library",
+	"Dir": "/run/loom-scratch/tmp/adamic-tests-3978882076/tree/library",
 	"ImportPath": "standin/library [standin/library.test]",
 	"Name": "shape",
 	"ForTest": "standin/library",
 	"Module": {
 		"Path": "standin",
 		"Main": true,
-		"Dir": "/run/loom-scratch/tmp/adamic-tests-2323174338/tree",
-		"GoMod": "/run/loom-scratch/tmp/adamic-tests-2323174338/tree/go.mod",
+		"Dir": "/run/loom-scratch/tmp/adamic-tests-3978882076/tree",
+		"GoMod": "/run/loom-scratch/tmp/adamic-tests-3978882076/tree/go.mod",
 		"GoVersion": "1.22"
 	},
 	"GoFiles": [
@@ -10127,14 +10127,14 @@ tree /run/loom-scratch/tmp/adamic-tests-2323174338/tree
 	]
 }
 {
-	"Dir": "/run/loom-scratch/tmp/adamic-tests-2323174338/tree/library",
+	"Dir": "/run/loom-scratch/tmp/adamic-tests-3978882076/tree/library",
 	"ImportPath": "standin/library.test",
 	"Name": "main",
 	"Module": {
 		"Path": "standin",
 		"Main": true,
-		"Dir": "/run/loom-scratch/tmp/adamic-tests-2323174338/tree",
-		"GoMod": "/run/loom-scratch/tmp/adamic-tests-2323174338/tree/go.mod",
+		"Dir": "/run/loom-scratch/tmp/adamic-tests-3978882076/tree",
+		"GoMod": "/run/loom-scratch/tmp/adamic-tests-3978882076/tree/go.mod",
 		"GoVersion": "1.22"
 	},
 	"GoFiles": [
@@ -10283,40 +10283,40 @@ tree /run/loom-scratch/tmp/adamic-tests-2323174338/tree
 }
 
 {"program":"bash","arguments":["-c","exec 3\u003e\u00261 1\u003e\u00262\ncd -P \"$1\" || exit 90\n. \"$2/environment.sh\" || exit 90\n. go/setup/sandboxed-job.sh || exit 90\nif [ -n \"${4}\" ]; then\n\texport GOCACHEPROG=\"${4}\"\n\tif [ -n \"${3}\" ]; then export GOCACHE=\"${3}\"; fi\n\techo \"keys: go's cache is the runner's: GOCACHE=${GOCACHE-} GOCACHEPROG=$GOCACHEPROG\" \u003e\u00262\nfi\nshift 4\nprintf 'tree %s\\n' \"$PWD\" \u003e\u00263\nexec go \"$@\" \u003e\u00263 3\u003e\u0026-\n","adamic-tests-keys","{{temporary}}/tree","{{test}}/005/block","","","list","-buildvcs=false","-m"],"directory":"{{test}}/004","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":64,"standardErrorBytes":0}
-tree /run/loom-scratch/tmp/adamic-tests-2323174338/tree
+tree /run/loom-scratch/tmp/adamic-tests-3978882076/tree
 standin
 
 {"program":"bash","arguments":["-c","exec 3\u003e\u00261 1\u003e\u00262\ncd -P \"$1\" || exit 90\n. \"$2/environment.sh\" || exit 90\n. go/setup/sandboxed-job.sh || exit 90\nif [ -n \"${4}\" ]; then\n\texport GOCACHEPROG=\"${4}\"\n\tif [ -n \"${3}\" ]; then export GOCACHE=\"${3}\"; fi\n\techo \"keys: go's cache is the runner's: GOCACHE=${GOCACHE-} GOCACHEPROG=$GOCACHEPROG\" \u003e\u00262\nfi\nshift 4\nprintf 'tree %s\\n' \"$PWD\" \u003e\u00263\nexec go \"$@\" \u003e\u00263 3\u003e\u0026-\n","adamic-tests-keys","{{temporary}}/tree","{{test}}/005/block","","","env","GOWORK"],"directory":"{{test}}/004","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":60,"standardErrorBytes":0}
-tree /run/loom-scratch/tmp/adamic-tests-2323174338/tree
+tree /run/loom-scratch/tmp/adamic-tests-3978882076/tree
 off
 
 {"program":"bash","arguments":["-c","exec 3\u003e\u00261 1\u003e\u00262\ncd -P \"$1\" || exit 90\n. \"$2/environment.sh\" || exit 90\n. go/setup/sandboxed-job.sh || exit 90\nif [ -n \"${4}\" ]; then\n\texport GOCACHEPROG=\"${4}\"\n\tif [ -n \"${3}\" ]; then export GOCACHE=\"${3}\"; fi\n\techo \"keys: go's cache is the runner's: GOCACHE=${GOCACHE-} GOCACHEPROG=$GOCACHEPROG\" \u003e\u00262\nfi\nshift 4\nprintf 'tree %s\\n' \"$PWD\" \u003e\u00263\nexec go \"$@\" \u003e\u00263 3\u003e\u0026-\n","adamic-tests-keys","{{temporary}}/tree","{{test}}/005/block","","","env","GOFLAGS"],"directory":"{{test}}/004","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":82,"standardErrorBytes":0}
-tree /run/loom-scratch/tmp/adamic-tests-2323174338/tree
+tree /run/loom-scratch/tmp/adamic-tests-3978882076/tree
 -buildvcs=false -trimpath
 
 {"program":"bash","arguments":["-c","exec 3\u003e\u00261 1\u003e\u00262\ncd -P \"$1\" || exit 90\n. \"$2/environment.sh\" || exit 90\n. go/setup/sandboxed-job.sh || exit 90\nif [ -n \"${4}\" ]; then\n\texport GOCACHEPROG=\"${4}\"\n\tif [ -n \"${3}\" ]; then export GOCACHE=\"${3}\"; fi\n\techo \"keys: go's cache is the runner's: GOCACHE=${GOCACHE-} GOCACHEPROG=$GOCACHEPROG\" \u003e\u00262\nfi\nshift 4\nprintf 'tree %s\\n' \"$PWD\" \u003e\u00263\nexec go \"$@\" \u003e\u00263 3\u003e\u0026-\n","adamic-tests-keys","{{temporary}}/tree","{{test}}/005/block","","","list","-mod=readonly","-m","-json","all"],"directory":"{{test}}/004","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":249,"standardErrorBytes":0}
-tree /run/loom-scratch/tmp/adamic-tests-2323174338/tree
+tree /run/loom-scratch/tmp/adamic-tests-3978882076/tree
 {
 	"Path": "standin",
 	"Main": true,
-	"Dir": "/run/loom-scratch/tmp/adamic-tests-2323174338/tree",
-	"GoMod": "/run/loom-scratch/tmp/adamic-tests-2323174338/tree/go.mod",
+	"Dir": "/run/loom-scratch/tmp/adamic-tests-3978882076/tree",
+	"GoMod": "/run/loom-scratch/tmp/adamic-tests-3978882076/tree/go.mod",
 	"GoVersion": "1.22"
 }
 
 {"program":"bash","arguments":["-c","exec 3\u003e\u00261 1\u003e\u00262\ntree=$1 block=$2\ncd -P \"$tree\" || exit 90\n. \"$block/environment.sh\" || exit 90\n. go/setup/sandboxed-job.sh || exit 90\nif [ -n \"${4}\" ]; then\n\texport GOCACHEPROG=\"${4}\"\n\tif [ -n \"${3}\" ]; then export GOCACHE=\"${3}\"; fi\n\techo \"suite: go's cache is the runner's: GOCACHE=${GOCACHE-} GOCACHEPROG=$GOCACHEPROG\" \u003e\u00262\nfi\nif [ -n \"${5}\" ]; then\n\texport ADAMIC_BUILD_CACHE_DIR=\"${5}\" ADAMIC_BUILD_OUTPUT_DIR=\"${6}\"\n\techo \"suite: products are read from the runner's ADAMIC_BUILD_CACHE_DIR=$ADAMIC_BUILD_CACHE_DIR\" \\\n\t\t\"and written to its ADAMIC_BUILD_OUTPUT_DIR=$ADAMIC_BUILD_OUTPUT_DIR\" \u003e\u00262\nfi\necho \"suite: ADAMIC_GATE_UNCACHED=${ADAMIC_GATE_UNCACHED-} ADAMIC_TEST_WASI=${ADAMIC_TEST_WASI-} ADAMIC_ORACLE_WASI=${ADAMIC_ORACLE_WASI-} ADAMIC_GATE_COHERE=${ADAMIC_GATE_COHERE-} ADAMIC_ORACLE_WASMTIME=${ADAMIC_ORACLE_WASMTIME-} WASI_SYSROOT=${WASI_SYSROOT-} GOFLAGS=${GOFLAGS-}\"\nsandboxed_repositories || exit 90\nsandboxed_typescript_source || exit 90\nsandboxed_npm adamic/language/api adamic/language/typescript || exit 90\nlisted=$(go list -f '{{if or .TestGoFiles .XTestGoFiles}}{{.Dir}}{{end}}' ./...) || exit 91\npackages=\nfor directory in $listed; do\n\tcase \"$directory\" in\n\t\t\"$PWD\"/*) packages=\"$packages ./${directory#\"$PWD\"/}\" ;;\n\t\t*) echo \"go list named $directory, outside the tree $PWD\"; exit 91 ;;\n\tesac\ndone\n[ -n \"$packages\" ] || exit 91\nsandboxed_products $packages || exit 92\ngo build ./... || exit 93\ngo vet ./... || exit 94\nexec go test -exec \"bash '$7' '$8' '$PWD'\" -json -count=1 -timeout 0 $packages \u003e\u00263 3\u003e\u0026-\n","adamic-tests","{{temporary}}/tree","{{test}}/005/block","","","","","{{temporary}}/test-log.sh","{{temporary}}/test-logs"],"directory":"{{test}}/004","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":1662,"standardErrorBytes":399}
-{"Time":"2026-12-22T09:02:22.733643598Z","Action":"start","Package":"standin/library"}
-{"Time":"2026-12-22T09:02:22.737272377Z","Action":"run","Package":"standin/library","Test":"TestImageIsTheFixture"}
-{"Time":"2026-12-22T09:02:22.737326849Z","Action":"output","Package":"standin/library","Test":"TestImageIsTheFixture","Output":"=== RUN   TestImageIsTheFixture\n","OutputType":"frame"}
-{"Time":"2026-12-22T09:02:22.737355793Z","Action":"output","Package":"standin/library","Test":"TestImageIsTheFixture","Output":"--- PASS: TestImageIsTheFixture (0.00s)\n","OutputType":"frame"}
-{"Time":"2026-12-22T09:02:22.73736006Z","Action":"pass","Package":"standin/library","Test":"TestImageIsTheFixture","Elapsed":0}
-{"Time":"2026-12-22T09:02:22.737366069Z","Action":"run","Package":"standin/library","Test":"TestSidesAreFour"}
-{"Time":"2026-12-22T09:02:22.737369133Z","Action":"output","Package":"standin/library","Test":"TestSidesAreFour","Output":"=== RUN   TestSidesAreFour\n","OutputType":"frame"}
-{"Time":"2026-12-22T09:02:22.737373199Z","Action":"output","Package":"standin/library","Test":"TestSidesAreFour","Output":"--- PASS: TestSidesAreFour (0.00s)\n","OutputType":"frame"}
-{"Time":"2026-12-22T09:02:22.737375503Z","Action":"pass","Package":"standin/library","Test":"TestSidesAreFour","Elapsed":0}
-{"Time":"2026-12-22T09:02:22.737377486Z","Action":"output","Package":"standin/library","Output":"PASS\n","OutputType":"frame"}
-{"Time":"2026-12-22T09:02:22.737666841Z","Action":"output","Package":"standin/library","Output":"ok  \tstandin/library\t0.004s\n"}
-{"Time":"2026-12-22T09:02:22.737689946Z","Action":"pass","Package":"standin/library","Elapsed":0.004}
+{"Time":"2026-12-22T17:33:28.954191712Z","Action":"start","Package":"standin/library"}
+{"Time":"2026-12-22T17:33:28.961689208Z","Action":"run","Package":"standin/library","Test":"TestImageIsTheFixture"}
+{"Time":"2026-12-22T17:33:28.961748368Z","Action":"output","Package":"standin/library","Test":"TestImageIsTheFixture","Output":"=== RUN   TestImageIsTheFixture\n","OutputType":"frame"}
+{"Time":"2026-12-22T17:33:28.961778073Z","Action":"output","Package":"standin/library","Test":"TestImageIsTheFixture","Output":"--- PASS: TestImageIsTheFixture (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-22T17:33:28.961781088Z","Action":"pass","Package":"standin/library","Test":"TestImageIsTheFixture","Elapsed":0}
+{"Time":"2026-12-22T17:33:28.961786966Z","Action":"run","Package":"standin/library","Test":"TestSidesAreFour"}
+{"Time":"2026-12-22T17:33:28.96178905Z","Action":"output","Package":"standin/library","Test":"TestSidesAreFour","Output":"=== RUN   TestSidesAreFour\n","OutputType":"frame"}
+{"Time":"2026-12-22T17:33:28.961793827Z","Action":"output","Package":"standin/library","Test":"TestSidesAreFour","Output":"--- PASS: TestSidesAreFour (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-22T17:33:28.961795519Z","Action":"pass","Package":"standin/library","Test":"TestSidesAreFour","Elapsed":0}
+{"Time":"2026-12-22T17:33:28.961797152Z","Action":"output","Package":"standin/library","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-12-22T17:33:28.964659034Z","Action":"output","Package":"standin/library","Output":"ok  \tstandin/library\t0.010s\n"}
+{"Time":"2026-12-22T17:33:28.964701688Z","Action":"pass","Package":"standin/library","Elapsed":0.011}
 suite: ADAMIC_GATE_UNCACHED=1 ADAMIC_TEST_WASI=1 ADAMIC_ORACLE_WASI=1 ADAMIC_GATE_COHERE=1 ADAMIC_ORACLE_WASMTIME=1 WASI_SYSROOT={{test}}/005/block/wasi-sdk/share/wasi-sysroot GOFLAGS=-buildvcs=false -trimpath
 sandboxed-job: submodules at their pins
 sandboxed-job: the image's TypeScript source copied
@@ -10324,16 +10324,16 @@ sandboxed-job: npm installed offline in 2 projects
 sandboxed-job: products settled for ./library
 
 {"program":"bash","arguments":["-c","exec 3\u003e\u00261 1\u003e\u00262\ncd -P \"$1\" || exit 90\n. \"$2/environment.sh\" || exit 90\n. go/setup/sandboxed-job.sh || exit 90\nif [ -n \"${4}\" ]; then\n\texport GOCACHEPROG=\"${4}\"\n\tif [ -n \"${3}\" ]; then export GOCACHE=\"${3}\"; fi\n\techo \"keys: go's cache is the runner's: GOCACHE=${GOCACHE-} GOCACHEPROG=$GOCACHEPROG\" \u003e\u00262\nfi\nshift 4\nprintf 'tree %s\\n' \"$PWD\" \u003e\u00263\nexec go \"$@\" \u003e\u00263 3\u003e\u0026-\n","adamic-tests-keys","{{temporary}}/tree","{{test}}/005/block","","","list","-buildvcs=false","-deps","-test","-json=ImportPath,Dir,Standard,ForTest,Name,GoFiles,CgoFiles,CFiles,CXXFiles,HFiles,SFiles,SysoFiles,EmbedFiles,IgnoredGoFiles,IgnoredOtherFiles,TestGoFiles,XTestGoFiles,TestEmbedFiles,XTestEmbedFiles,Imports,Deps,Module,Error,DepsErrors","./..."],"directory":"{{test}}/004","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":209186,"standardErrorBytes":0}
-tree /run/loom-scratch/tmp/adamic-tests-114132560/tree
+tree /run/loom-scratch/tmp/adamic-tests-589351651/tree
 {
-	"Dir": "/run/loom-scratch/tmp/adamic-tests-114132560/tree/library",
+	"Dir": "/run/loom-scratch/tmp/adamic-tests-589351651/tree/library",
 	"ImportPath": "standin/library",
 	"Name": "shape",
 	"Module": {
 		"Path": "standin",
 		"Main": true,
-		"Dir": "/run/loom-scratch/tmp/adamic-tests-114132560/tree",
-		"GoMod": "/run/loom-scratch/tmp/adamic-tests-114132560/tree/go.mod",
+		"Dir": "/run/loom-scratch/tmp/adamic-tests-589351651/tree",
+		"GoMod": "/run/loom-scratch/tmp/adamic-tests-589351651/tree/go.mod",
 		"GoVersion": "1.22"
 	},
 	"GoFiles": [
@@ -10345,14 +10345,14 @@ tree /run/loom-scratch/tmp/adamic-tests-114132560/tree
 	]
 }
 {
-	"Dir": "/run/loom-scratch/tmp/adamic-tests-114132560/tree/other",
+	"Dir": "/run/loom-scratch/tmp/adamic-tests-589351651/tree/other",
 	"ImportPath": "standin/other",
 	"Name": "other",
 	"Module": {
 		"Path": "standin",
 		"Main": true,
-		"Dir": "/run/loom-scratch/tmp/adamic-tests-114132560/tree",
-		"GoMod": "/run/loom-scratch/tmp/adamic-tests-114132560/tree/go.mod",
+		"Dir": "/run/loom-scratch/tmp/adamic-tests-589351651/tree",
+		"GoMod": "/run/loom-scratch/tmp/adamic-tests-589351651/tree/go.mod",
 		"GoVersion": "1.22"
 	},
 	"GoFiles": [
@@ -20368,15 +20368,15 @@ tree /run/loom-scratch/tmp/adamic-tests-114132560/tree
 	]
 }
 {
-	"Dir": "/run/loom-scratch/tmp/adamic-tests-114132560/tree/library",
+	"Dir": "/run/loom-scratch/tmp/adamic-tests-589351651/tree/library",
 	"ImportPath": "standin/library [standin/library.test]",
 	"Name": "shape",
 	"ForTest": "standin/library",
 	"Module": {
 		"Path": "standin",
 		"Main": true,
-		"Dir": "/run/loom-scratch/tmp/adamic-tests-114132560/tree",
-		"GoMod": "/run/loom-scratch/tmp/adamic-tests-114132560/tree/go.mod",
+		"Dir": "/run/loom-scratch/tmp/adamic-tests-589351651/tree",
+		"GoMod": "/run/loom-scratch/tmp/adamic-tests-589351651/tree/go.mod",
 		"GoVersion": "1.22"
 	},
 	"GoFiles": [
@@ -20469,14 +20469,14 @@ tree /run/loom-scratch/tmp/adamic-tests-114132560/tree
 	]
 }
 {
-	"Dir": "/run/loom-scratch/tmp/adamic-tests-114132560/tree/library",
+	"Dir": "/run/loom-scratch/tmp/adamic-tests-589351651/tree/library",
 	"ImportPath": "standin/library.test",
 	"Name": "main",
 	"Module": {
 		"Path": "standin",
 		"Main": true,
-		"Dir": "/run/loom-scratch/tmp/adamic-tests-114132560/tree",
-		"GoMod": "/run/loom-scratch/tmp/adamic-tests-114132560/tree/go.mod",
+		"Dir": "/run/loom-scratch/tmp/adamic-tests-589351651/tree",
+		"GoMod": "/run/loom-scratch/tmp/adamic-tests-589351651/tree/go.mod",
 		"GoVersion": "1.22"
 	},
 	"GoFiles": [
@@ -20624,15 +20624,15 @@ tree /run/loom-scratch/tmp/adamic-tests-114132560/tree
 	]
 }
 {
-	"Dir": "/run/loom-scratch/tmp/adamic-tests-114132560/tree/other",
+	"Dir": "/run/loom-scratch/tmp/adamic-tests-589351651/tree/other",
 	"ImportPath": "standin/other [standin/other.test]",
 	"Name": "other",
 	"ForTest": "standin/other",
 	"Module": {
 		"Path": "standin",
 		"Main": true,
-		"Dir": "/run/loom-scratch/tmp/adamic-tests-114132560/tree",
-		"GoMod": "/run/loom-scratch/tmp/adamic-tests-114132560/tree/go.mod",
+		"Dir": "/run/loom-scratch/tmp/adamic-tests-589351651/tree",
+		"GoMod": "/run/loom-scratch/tmp/adamic-tests-589351651/tree/go.mod",
 		"GoVersion": "1.22"
 	},
 	"GoFiles": [
@@ -20722,14 +20722,14 @@ tree /run/loom-scratch/tmp/adamic-tests-114132560/tree
 	]
 }
 {
-	"Dir": "/run/loom-scratch/tmp/adamic-tests-114132560/tree/other",
+	"Dir": "/run/loom-scratch/tmp/adamic-tests-589351651/tree/other",
 	"ImportPath": "standin/other.test",
 	"Name": "main",
 	"Module": {
 		"Path": "standin",
 		"Main": true,
-		"Dir": "/run/loom-scratch/tmp/adamic-tests-114132560/tree",
-		"GoMod": "/run/loom-scratch/tmp/adamic-tests-114132560/tree/go.mod",
+		"Dir": "/run/loom-scratch/tmp/adamic-tests-589351651/tree",
+		"GoMod": "/run/loom-scratch/tmp/adamic-tests-589351651/tree/go.mod",
 		"GoVersion": "1.22"
 	},
 	"GoFiles": [
@@ -20878,86 +20878,86 @@ tree /run/loom-scratch/tmp/adamic-tests-114132560/tree
 }
 
 {"program":"bash","arguments":["-c","exec 3\u003e\u00261 1\u003e\u00262\ncd -P \"$1\" || exit 90\n. \"$2/environment.sh\" || exit 90\n. go/setup/sandboxed-job.sh || exit 90\nif [ -n \"${4}\" ]; then\n\texport GOCACHEPROG=\"${4}\"\n\tif [ -n \"${3}\" ]; then export GOCACHE=\"${3}\"; fi\n\techo \"keys: go's cache is the runner's: GOCACHE=${GOCACHE-} GOCACHEPROG=$GOCACHEPROG\" \u003e\u00262\nfi\nshift 4\nprintf 'tree %s\\n' \"$PWD\" \u003e\u00263\nexec go \"$@\" \u003e\u00263 3\u003e\u0026-\n","adamic-tests-keys","{{temporary}}/tree","{{test}}/005/block","","","list","-buildvcs=false","-m"],"directory":"{{test}}/004","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":63,"standardErrorBytes":0}
-tree /run/loom-scratch/tmp/adamic-tests-114132560/tree
+tree /run/loom-scratch/tmp/adamic-tests-589351651/tree
 standin
 
 {"program":"bash","arguments":["-c","exec 3\u003e\u00261 1\u003e\u00262\ncd -P \"$1\" || exit 90\n. \"$2/environment.sh\" || exit 90\n. go/setup/sandboxed-job.sh || exit 90\nif [ -n \"${4}\" ]; then\n\texport GOCACHEPROG=\"${4}\"\n\tif [ -n \"${3}\" ]; then export GOCACHE=\"${3}\"; fi\n\techo \"keys: go's cache is the runner's: GOCACHE=${GOCACHE-} GOCACHEPROG=$GOCACHEPROG\" \u003e\u00262\nfi\nshift 4\nprintf 'tree %s\\n' \"$PWD\" \u003e\u00263\nexec go \"$@\" \u003e\u00263 3\u003e\u0026-\n","adamic-tests-keys","{{temporary}}/tree","{{test}}/005/block","","","env","GOWORK"],"directory":"{{test}}/004","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":59,"standardErrorBytes":0}
-tree /run/loom-scratch/tmp/adamic-tests-114132560/tree
+tree /run/loom-scratch/tmp/adamic-tests-589351651/tree
 off
 
 {"program":"bash","arguments":["-c","exec 3\u003e\u00261 1\u003e\u00262\ncd -P \"$1\" || exit 90\n. \"$2/environment.sh\" || exit 90\n. go/setup/sandboxed-job.sh || exit 90\nif [ -n \"${4}\" ]; then\n\texport GOCACHEPROG=\"${4}\"\n\tif [ -n \"${3}\" ]; then export GOCACHE=\"${3}\"; fi\n\techo \"keys: go's cache is the runner's: GOCACHE=${GOCACHE-} GOCACHEPROG=$GOCACHEPROG\" \u003e\u00262\nfi\nshift 4\nprintf 'tree %s\\n' \"$PWD\" \u003e\u00263\nexec go \"$@\" \u003e\u00263 3\u003e\u0026-\n","adamic-tests-keys","{{temporary}}/tree","{{test}}/005/block","","","env","GOFLAGS"],"directory":"{{test}}/004","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":81,"standardErrorBytes":0}
-tree /run/loom-scratch/tmp/adamic-tests-114132560/tree
+tree /run/loom-scratch/tmp/adamic-tests-589351651/tree
 -buildvcs=false -trimpath
 
 {"program":"bash","arguments":["-c","exec 3\u003e\u00261 1\u003e\u00262\ncd -P \"$1\" || exit 90\n. \"$2/environment.sh\" || exit 90\n. go/setup/sandboxed-job.sh || exit 90\nif [ -n \"${4}\" ]; then\n\texport GOCACHEPROG=\"${4}\"\n\tif [ -n \"${3}\" ]; then export GOCACHE=\"${3}\"; fi\n\techo \"keys: go's cache is the runner's: GOCACHE=${GOCACHE-} GOCACHEPROG=$GOCACHEPROG\" \u003e\u00262\nfi\nshift 4\nprintf 'tree %s\\n' \"$PWD\" \u003e\u00263\nexec go \"$@\" \u003e\u00263 3\u003e\u0026-\n","adamic-tests-keys","{{temporary}}/tree","{{test}}/005/block","","","list","-mod=readonly","-m","-json","all"],"directory":"{{test}}/004","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":246,"standardErrorBytes":0}
-tree /run/loom-scratch/tmp/adamic-tests-114132560/tree
+tree /run/loom-scratch/tmp/adamic-tests-589351651/tree
 {
 	"Path": "standin",
 	"Main": true,
-	"Dir": "/run/loom-scratch/tmp/adamic-tests-114132560/tree",
-	"GoMod": "/run/loom-scratch/tmp/adamic-tests-114132560/tree/go.mod",
+	"Dir": "/run/loom-scratch/tmp/adamic-tests-589351651/tree",
+	"GoMod": "/run/loom-scratch/tmp/adamic-tests-589351651/tree/go.mod",
 	"GoVersion": "1.22"
 }
 
 {"program":"bash","arguments":["-c","exec 3\u003e\u00261 1\u003e\u00262\ntree=$1 block=$2\ncd -P \"$tree\" || exit 90\n. \"$block/environment.sh\" || exit 90\n. go/setup/sandboxed-job.sh || exit 90\nif [ -n \"${4}\" ]; then\n\texport GOCACHEPROG=\"${4}\"\n\tif [ -n \"${3}\" ]; then export GOCACHE=\"${3}\"; fi\n\techo \"suite: go's cache is the runner's: GOCACHE=${GOCACHE-} GOCACHEPROG=$GOCACHEPROG\" \u003e\u00262\nfi\nif [ -n \"${5}\" ]; then\n\texport ADAMIC_BUILD_CACHE_DIR=\"${5}\" ADAMIC_BUILD_OUTPUT_DIR=\"${6}\"\n\techo \"suite: products are read from the runner's ADAMIC_BUILD_CACHE_DIR=$ADAMIC_BUILD_CACHE_DIR\" \\\n\t\t\"and written to its ADAMIC_BUILD_OUTPUT_DIR=$ADAMIC_BUILD_OUTPUT_DIR\" \u003e\u00262\nfi\necho \"suite: ADAMIC_GATE_UNCACHED=${ADAMIC_GATE_UNCACHED-} ADAMIC_TEST_WASI=${ADAMIC_TEST_WASI-} ADAMIC_ORACLE_WASI=${ADAMIC_ORACLE_WASI-} ADAMIC_GATE_COHERE=${ADAMIC_GATE_COHERE-} ADAMIC_ORACLE_WASMTIME=${ADAMIC_ORACLE_WASMTIME-} WASI_SYSROOT=${WASI_SYSROOT-} GOFLAGS=${GOFLAGS-}\"\nsandboxed_repositories || exit 90\nsandboxed_typescript_source || exit 90\nsandboxed_npm adamic/language/api adamic/language/typescript || exit 90\nlisted=$(go list -f '{{if or .TestGoFiles .XTestGoFiles}}{{.Dir}}{{end}}' ./...) || exit 91\npackages=\nfor directory in $listed; do\n\tcase \"$directory\" in\n\t\t\"$PWD\"/*) packages=\"$packages ./${directory#\"$PWD\"/}\" ;;\n\t\t*) echo \"go list named $directory, outside the tree $PWD\"; exit 91 ;;\n\tesac\ndone\n[ -n \"$packages\" ] || exit 91\nsandboxed_products $packages || exit 92\ngo build ./... || exit 93\ngo vet ./... || exit 94\nexec go test -exec \"bash '$7' '$8' '$PWD'\" -json -count=1 -timeout 0 $packages \u003e\u00263 3\u003e\u0026-\n","adamic-tests","{{temporary}}/tree","{{test}}/005/block","","","","","{{temporary}}/test-log.sh","{{temporary}}/test-logs"],"directory":"{{test}}/004","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":1,"standardOutputBytes":3102,"standardErrorBytes":407}
-{"Time":"2026-12-22T09:02:23.146561202Z","Action":"start","Package":"standin/library"}
-{"Time":"2026-12-22T09:02:23.151214403Z","Action":"start","Package":"standin/other"}
-{"Time":"2026-12-22T09:02:23.151441686Z","Action":"run","Package":"standin/library","Test":"TestImageIsTheFixture"}
-{"Time":"2026-12-22T09:02:23.151479052Z","Action":"output","Package":"standin/library","Test":"TestImageIsTheFixture","Output":"=== RUN   TestImageIsTheFixture\n","OutputType":"frame"}
-{"Time":"2026-12-22T09:02:23.151496789Z","Action":"output","Package":"standin/library","Test":"TestImageIsTheFixture","Output":"    image_test.go:10: the image is \"changed\"\n","OutputType":"error"}
-{"Time":"2026-12-22T09:02:23.15150408Z","Action":"output","Package":"standin/library","Test":"TestImageIsTheFixture","Output":"--- FAIL: TestImageIsTheFixture (0.00s)\n","OutputType":"frame"}
-{"Time":"2026-12-22T09:02:23.151506714Z","Action":"fail","Package":"standin/library","Test":"TestImageIsTheFixture","Elapsed":0}
-{"Time":"2026-12-22T09:02:23.151514125Z","Action":"run","Package":"standin/library","Test":"TestSidesAreFour"}
-{"Time":"2026-12-22T09:02:23.151516459Z","Action":"output","Package":"standin/library","Test":"TestSidesAreFour","Output":"=== RUN   TestSidesAreFour\n","OutputType":"frame"}
-{"Time":"2026-12-22T09:02:23.151519974Z","Action":"output","Package":"standin/library","Test":"TestSidesAreFour","Output":"--- PASS: TestSidesAreFour (0.00s)\n","OutputType":"frame"}
-{"Time":"2026-12-22T09:02:23.151522207Z","Action":"pass","Package":"standin/library","Test":"TestSidesAreFour","Elapsed":0}
-{"Time":"2026-12-22T09:02:23.151540335Z","Action":"output","Package":"standin/library","Output":"FAIL\n","OutputType":"frame"}
-{"Time":"2026-12-22T09:02:23.151927179Z","Action":"output","Package":"standin/library","Output":"FAIL\tstandin/library\t0.005s\n","OutputType":"frame"}
-{"Time":"2026-12-22T09:02:23.151950324Z","Action":"fail","Package":"standin/library","Elapsed":0.005}
-{"Time":"2026-12-22T09:02:23.15903137Z","Action":"run","Package":"standin/other","Test":"TestOtherFails"}
-{"Time":"2026-12-22T09:02:23.159065492Z","Action":"output","Package":"standin/other","Test":"TestOtherFails","Output":"=== RUN   TestOtherFails\n","OutputType":"frame"}
-{"Time":"2026-12-22T09:02:23.159073123Z","Action":"output","Package":"standin/other","Test":"TestOtherFails","Output":"    other_test.go:6: the other package fails\n","OutputType":"error"}
-{"Time":"2026-12-22T09:02:23.159079473Z","Action":"output","Package":"standin/other","Test":"TestOtherFails","Output":"--- FAIL: TestOtherFails (0.00s)\n","OutputType":"frame"}
-{"Time":"2026-12-22T09:02:23.159082467Z","Action":"fail","Package":"standin/other","Test":"TestOtherFails","Elapsed":0}
-{"Time":"2026-12-22T09:02:23.159087515Z","Action":"output","Package":"standin/other","Output":"FAIL\n","OutputType":"frame"}
-{"Time":"2026-12-22T09:02:23.159321523Z","Action":"output","Package":"standin/other","Output":"FAIL\tstandin/other\t0.008s\n","OutputType":"frame"}
-{"Time":"2026-12-22T09:02:23.159342575Z","Action":"fail","Package":"standin/other","Elapsed":0.008}
+{"Time":"2026-12-22T17:33:29.487255609Z","Action":"start","Package":"standin/library"}
+{"Time":"2026-12-22T17:33:29.495535264Z","Action":"run","Package":"standin/library","Test":"TestImageIsTheFixture"}
+{"Time":"2026-12-22T17:33:29.49559831Z","Action":"output","Package":"standin/library","Test":"TestImageIsTheFixture","Output":"=== RUN   TestImageIsTheFixture\n","OutputType":"frame"}
+{"Time":"2026-12-22T17:33:29.495634595Z","Action":"output","Package":"standin/library","Test":"TestImageIsTheFixture","Output":"    image_test.go:10: the image is \"changed\"\n","OutputType":"error"}
+{"Time":"2026-12-22T17:33:29.495642927Z","Action":"output","Package":"standin/library","Test":"TestImageIsTheFixture","Output":"--- FAIL: TestImageIsTheFixture (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-22T17:33:29.495648946Z","Action":"fail","Package":"standin/library","Test":"TestImageIsTheFixture","Elapsed":0}
+{"Time":"2026-12-22T17:33:29.495655947Z","Action":"run","Package":"standin/library","Test":"TestSidesAreFour"}
+{"Time":"2026-12-22T17:33:29.495658691Z","Action":"output","Package":"standin/library","Test":"TestSidesAreFour","Output":"=== RUN   TestSidesAreFour\n","OutputType":"frame"}
+{"Time":"2026-12-22T17:33:29.495661966Z","Action":"output","Package":"standin/library","Test":"TestSidesAreFour","Output":"--- PASS: TestSidesAreFour (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-22T17:33:29.49566441Z","Action":"pass","Package":"standin/library","Test":"TestSidesAreFour","Elapsed":0}
+{"Time":"2026-12-22T17:33:29.495666543Z","Action":"output","Package":"standin/library","Output":"FAIL\n","OutputType":"frame"}
+{"Time":"2026-12-22T17:33:29.495825147Z","Action":"output","Package":"standin/library","Output":"FAIL\tstandin/library\t0.008s\n","OutputType":"frame"}
+{"Time":"2026-12-22T17:33:29.495860591Z","Action":"fail","Package":"standin/library","Elapsed":0.009}
+{"Time":"2026-12-22T17:33:29.500960804Z","Action":"start","Package":"standin/other"}
+{"Time":"2026-12-22T17:33:29.506886412Z","Action":"run","Package":"standin/other","Test":"TestOtherFails"}
+{"Time":"2026-12-22T17:33:29.506942687Z","Action":"output","Package":"standin/other","Test":"TestOtherFails","Output":"=== RUN   TestOtherFails\n","OutputType":"frame"}
+{"Time":"2026-12-22T17:33:29.506950088Z","Action":"output","Package":"standin/other","Test":"TestOtherFails","Output":"    other_test.go:6: the other package fails\n","OutputType":"error"}
+{"Time":"2026-12-22T17:33:29.506956247Z","Action":"output","Package":"standin/other","Test":"TestOtherFails","Output":"--- FAIL: TestOtherFails (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-22T17:33:29.506961425Z","Action":"fail","Package":"standin/other","Test":"TestOtherFails","Elapsed":0}
+{"Time":"2026-12-22T17:33:29.506966142Z","Action":"output","Package":"standin/other","Output":"FAIL\n","OutputType":"frame"}
+{"Time":"2026-12-22T17:33:29.507587548Z","Action":"output","Package":"standin/other","Output":"FAIL\tstandin/other\t0.007s\n","OutputType":"frame"}
+{"Time":"2026-12-22T17:33:29.507610423Z","Action":"fail","Package":"standin/other","Elapsed":0.007}
 suite: ADAMIC_GATE_UNCACHED=1 ADAMIC_TEST_WASI=1 ADAMIC_ORACLE_WASI=1 ADAMIC_GATE_COHERE=1 ADAMIC_ORACLE_WASMTIME=1 WASI_SYSROOT={{test}}/005/block/wasi-sdk/share/wasi-sysroot GOFLAGS=-buildvcs=false -trimpath
 sandboxed-job: submodules at their pins
 sandboxed-job: the image's TypeScript source copied
 sandboxed-job: npm installed offline in 2 projects
 sandboxed-job: products settled for ./library ./other
 
-{"program":"bash","arguments":["-c","exec 3\u003e\u00261 1\u003e\u00262\ntree=$1 block=$2\ncd -P \"$tree\" || exit 90\n. \"$block/environment.sh\" || exit 90\n. go/setup/sandboxed-job.sh || exit 90\nif [ -n \"${4}\" ]; then\n\texport GOCACHEPROG=\"${4}\"\n\tif [ -n \"${3}\" ]; then export GOCACHE=\"${3}\"; fi\n\techo \"suite: go's cache is the runner's: GOCACHE=${GOCACHE-} GOCACHEPROG=$GOCACHEPROG\" \u003e\u00262\nfi\nif [ -n \"${5}\" ]; then\n\texport ADAMIC_BUILD_CACHE_DIR=\"${5}\" ADAMIC_BUILD_OUTPUT_DIR=\"${6}\"\n\techo \"suite: products are read from the runner's ADAMIC_BUILD_CACHE_DIR=$ADAMIC_BUILD_CACHE_DIR\" \\\n\t\t\"and written to its ADAMIC_BUILD_OUTPUT_DIR=$ADAMIC_BUILD_OUTPUT_DIR\" \u003e\u00262\nfi\necho \"suite: ADAMIC_GATE_UNCACHED=${ADAMIC_GATE_UNCACHED-} ADAMIC_TEST_WASI=${ADAMIC_TEST_WASI-} ADAMIC_ORACLE_WASI=${ADAMIC_ORACLE_WASI-} ADAMIC_GATE_COHERE=${ADAMIC_GATE_COHERE-} ADAMIC_ORACLE_WASMTIME=${ADAMIC_ORACLE_WASMTIME-} WASI_SYSROOT=${WASI_SYSROOT-} GOFLAGS=${GOFLAGS-}\"\nsandboxed_repositories || exit 90\n[ ! -e \"$TMPDIR/typescript-source\" ] ||\n\texport ADAMIC_TYPESCRIPT_SOURCE=\"$TMPDIR/typescript-source\"\nsandboxed_typescript_source || exit 90\nsandboxed_npm adamic/language/api adamic/language/typescript || exit 90\nlisted=$(go list -f '{{if or .TestGoFiles .XTestGoFiles}}{{.Dir}}{{end}}' ./...) || exit 91\npackages=\nfor directory in $listed; do\n\tcase \"$directory\" in\n\t\t\"$PWD\"/*) packages=\"$packages ./${directory#\"$PWD\"/}\" ;;\n\t\t*) echo \"go list named $directory, outside the tree $PWD\"; exit 91 ;;\n\tesac\ndone\n[ -n \"$packages\" ] || exit 91\npackages=\" $9\"\nsandboxed_products $packages || exit 92\ngo build ./... || exit 93\ngo vet ./... || exit 94\nexec go test -exec \"bash '$7' '$8' '$PWD'\" -json -count=1 -timeout 0 $packages \u003e\u00263 3\u003e\u0026-\n","adamic-tests","{{temporary}}/tree","{{test}}/005/block","","","","","{{temporary}}/test-log.sh","{{temporary}}/test-logs","./library"],"directory":"{{test}}/004","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":1,"standardOutputBytes":1882,"standardErrorBytes":347}
-{"Time":"2026-12-22T09:02:23.364636541Z","Action":"start","Package":"standin/library"}
-{"Time":"2026-12-22T09:02:23.36833872Z","Action":"run","Package":"standin/library","Test":"TestImageIsTheFixture"}
-{"Time":"2026-12-22T09:02:23.368380533Z","Action":"output","Package":"standin/library","Test":"TestImageIsTheFixture","Output":"=== RUN   TestImageIsTheFixture\n","OutputType":"frame"}
-{"Time":"2026-12-22T09:02:23.368401595Z","Action":"output","Package":"standin/library","Test":"TestImageIsTheFixture","Output":"    image_test.go:10: the image is \"changed\"\n","OutputType":"error"}
-{"Time":"2026-12-22T09:02:23.368408866Z","Action":"output","Package":"standin/library","Test":"TestImageIsTheFixture","Output":"--- FAIL: TestImageIsTheFixture (0.00s)\n","OutputType":"frame"}
-{"Time":"2026-12-22T09:02:23.368412131Z","Action":"fail","Package":"standin/library","Test":"TestImageIsTheFixture","Elapsed":0}
-{"Time":"2026-12-22T09:02:23.36841789Z","Action":"run","Package":"standin/library","Test":"TestSidesAreFour"}
-{"Time":"2026-12-22T09:02:23.368420594Z","Action":"output","Package":"standin/library","Test":"TestSidesAreFour","Output":"=== RUN   TestSidesAreFour\n","OutputType":"frame"}
-{"Time":"2026-12-22T09:02:23.368424419Z","Action":"output","Package":"standin/library","Test":"TestSidesAreFour","Output":"--- PASS: TestSidesAreFour (0.00s)\n","OutputType":"frame"}
-{"Time":"2026-12-22T09:02:23.368426412Z","Action":"pass","Package":"standin/library","Test":"TestSidesAreFour","Elapsed":0}
-{"Time":"2026-12-22T09:02:23.368428245Z","Action":"output","Package":"standin/library","Output":"FAIL\n","OutputType":"frame"}
-{"Time":"2026-12-22T09:02:23.368590049Z","Action":"output","Package":"standin/library","Output":"FAIL\tstandin/library\t0.004s\n","OutputType":"frame"}
-{"Time":"2026-12-22T09:02:23.368609789Z","Action":"fail","Package":"standin/library","Elapsed":0.004}
+{"program":"timeout","arguments":["--kill-after=30","600","bash","-c","exec 3\u003e\u00261 1\u003e\u00262\ntree=$1 block=$2\ncd -P \"$tree\" || exit 90\n. \"$block/environment.sh\" || exit 90\n. go/setup/sandboxed-job.sh || exit 90\nif [ -n \"${4}\" ]; then\n\texport GOCACHEPROG=\"${4}\"\n\tif [ -n \"${3}\" ]; then export GOCACHE=\"${3}\"; fi\n\techo \"suite: go's cache is the runner's: GOCACHE=${GOCACHE-} GOCACHEPROG=$GOCACHEPROG\" \u003e\u00262\nfi\nif [ -n \"${5}\" ]; then\n\texport ADAMIC_BUILD_CACHE_DIR=\"${5}\" ADAMIC_BUILD_OUTPUT_DIR=\"${6}\"\n\techo \"suite: products are read from the runner's ADAMIC_BUILD_CACHE_DIR=$ADAMIC_BUILD_CACHE_DIR\" \\\n\t\t\"and written to its ADAMIC_BUILD_OUTPUT_DIR=$ADAMIC_BUILD_OUTPUT_DIR\" \u003e\u00262\nfi\necho \"suite: ADAMIC_GATE_UNCACHED=${ADAMIC_GATE_UNCACHED-} ADAMIC_TEST_WASI=${ADAMIC_TEST_WASI-} ADAMIC_ORACLE_WASI=${ADAMIC_ORACLE_WASI-} ADAMIC_GATE_COHERE=${ADAMIC_GATE_COHERE-} ADAMIC_ORACLE_WASMTIME=${ADAMIC_ORACLE_WASMTIME-} WASI_SYSROOT=${WASI_SYSROOT-} GOFLAGS=${GOFLAGS-}\"\nsandboxed_repositories || exit 90\n[ ! -e \"$TMPDIR/typescript-source\" ] ||\n\texport ADAMIC_TYPESCRIPT_SOURCE=\"$TMPDIR/typescript-source\"\nsandboxed_typescript_source || exit 90\nsandboxed_npm adamic/language/api adamic/language/typescript || exit 90\nlisted=$(go list -f '{{if or .TestGoFiles .XTestGoFiles}}{{.Dir}}{{end}}' ./...) || exit 91\npackages=\nfor directory in $listed; do\n\tcase \"$directory\" in\n\t\t\"$PWD\"/*) packages=\"$packages ./${directory#\"$PWD\"/}\" ;;\n\t\t*) echo \"go list named $directory, outside the tree $PWD\"; exit 91 ;;\n\tesac\ndone\n[ -n \"$packages\" ] || exit 91\npackages=\" $9\"\nsandboxed_products $packages || exit 92\ngo build ./... || exit 93\ngo vet ./... || exit 94\nexec go test -exec \"bash '$7' '$8' '$PWD'\" -json -count=1 -timeout 0 $packages \u003e\u00263 3\u003e\u0026-\n","adamic-tests","{{temporary}}/tree","{{test}}/005/block","","","","","{{temporary}}/test-log.sh","{{temporary}}/test-logs","./library"],"directory":"{{test}}/004","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":1,"standardOutputBytes":1882,"standardErrorBytes":347}
+{"Time":"2026-12-22T17:33:29.740579351Z","Action":"start","Package":"standin/library"}
+{"Time":"2026-12-22T17:33:29.744832909Z","Action":"run","Package":"standin/library","Test":"TestImageIsTheFixture"}
+{"Time":"2026-12-22T17:33:29.744887081Z","Action":"output","Package":"standin/library","Test":"TestImageIsTheFixture","Output":"=== RUN   TestImageIsTheFixture\n","OutputType":"frame"}
+{"Time":"2026-12-22T17:33:29.744918248Z","Action":"output","Package":"standin/library","Test":"TestImageIsTheFixture","Output":"    image_test.go:10: the image is \"changed\"\n","OutputType":"error"}
+{"Time":"2026-12-22T17:33:29.744926661Z","Action":"output","Package":"standin/library","Test":"TestImageIsTheFixture","Output":"--- FAIL: TestImageIsTheFixture (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-22T17:33:29.744930076Z","Action":"fail","Package":"standin/library","Test":"TestImageIsTheFixture","Elapsed":0}
+{"Time":"2026-12-22T17:33:29.744936736Z","Action":"run","Package":"standin/library","Test":"TestSidesAreFour"}
+{"Time":"2026-12-22T17:33:29.7449394Z","Action":"output","Package":"standin/library","Test":"TestSidesAreFour","Output":"=== RUN   TestSidesAreFour\n","OutputType":"frame"}
+{"Time":"2026-12-22T17:33:29.744943266Z","Action":"output","Package":"standin/library","Test":"TestSidesAreFour","Output":"--- PASS: TestSidesAreFour (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-22T17:33:29.744945679Z","Action":"pass","Package":"standin/library","Test":"TestSidesAreFour","Elapsed":0}
+{"Time":"2026-12-22T17:33:29.744947542Z","Action":"output","Package":"standin/library","Output":"FAIL\n","OutputType":"frame"}
+{"Time":"2026-12-22T17:33:29.745498932Z","Action":"output","Package":"standin/library","Output":"FAIL\tstandin/library\t0.004s\n","OutputType":"frame"}
+{"Time":"2026-12-22T17:33:29.745531831Z","Action":"fail","Package":"standin/library","Elapsed":0.005}
 suite: ADAMIC_GATE_UNCACHED=1 ADAMIC_TEST_WASI=1 ADAMIC_ORACLE_WASI=1 ADAMIC_GATE_COHERE=1 ADAMIC_ORACLE_WASMTIME=1 WASI_SYSROOT={{test}}/005/block/wasi-sdk/share/wasi-sysroot GOFLAGS=-buildvcs=false -trimpath
 sandboxed-job: submodules at their pins
 sandboxed-job: npm installed offline in 2 projects
 sandboxed-job: products settled for ./library
 
-{"program":"bash","arguments":["-c","exec 3\u003e\u00261 1\u003e\u00262\ncd -P \"$1\" || exit 90\n. \"$2/environment.sh\" || exit 90\n. go/setup/sandboxed-job.sh || exit 90\nif [ -n \"${4}\" ]; then\n\texport GOCACHEPROG=\"${4}\"\n\tif [ -n \"${3}\" ]; then export GOCACHE=\"${3}\"; fi\n\techo \"keys: go's cache is the runner's: GOCACHE=${GOCACHE-} GOCACHEPROG=$GOCACHEPROG\" \u003e\u00262\nfi\nshift 4\nprintf 'tree %s\\n' \"$PWD\" \u003e\u00263\nexec go \"$@\" \u003e\u00263 3\u003e\u0026-\n","adamic-tests-keys","{{temporary}}/tree","{{test}}/005/block","","","list","-buildvcs=false","-deps","-test","-json=ImportPath,Dir,Standard,ForTest,Name,GoFiles,CgoFiles,CFiles,CXXFiles,HFiles,SFiles,SysoFiles,EmbedFiles,IgnoredGoFiles,IgnoredOtherFiles,TestGoFiles,XTestGoFiles,TestEmbedFiles,XTestEmbedFiles,Imports,Deps,Module,Error,DepsErrors","./..."],"directory":"{{test}}/004","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":209186,"standardErrorBytes":0}
-tree /run/loom-scratch/tmp/adamic-tests-705132256/tree
+{"program":"bash","arguments":["-c","exec 3\u003e\u00261 1\u003e\u00262\ncd -P \"$1\" || exit 90\n. \"$2/environment.sh\" || exit 90\n. go/setup/sandboxed-job.sh || exit 90\nif [ -n \"${4}\" ]; then\n\texport GOCACHEPROG=\"${4}\"\n\tif [ -n \"${3}\" ]; then export GOCACHE=\"${3}\"; fi\n\techo \"keys: go's cache is the runner's: GOCACHE=${GOCACHE-} GOCACHEPROG=$GOCACHEPROG\" \u003e\u00262\nfi\nshift 4\nprintf 'tree %s\\n' \"$PWD\" \u003e\u00263\nexec go \"$@\" \u003e\u00263 3\u003e\u0026-\n","adamic-tests-keys","{{temporary}}/tree","{{test}}/005/block","","","list","-buildvcs=false","-deps","-test","-json=ImportPath,Dir,Standard,ForTest,Name,GoFiles,CgoFiles,CFiles,CXXFiles,HFiles,SFiles,SysoFiles,EmbedFiles,IgnoredGoFiles,IgnoredOtherFiles,TestGoFiles,XTestGoFiles,TestEmbedFiles,XTestEmbedFiles,Imports,Deps,Module,Error,DepsErrors","./..."],"directory":"{{test}}/004","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":209205,"standardErrorBytes":0}
+tree /run/loom-scratch/tmp/adamic-tests-1756493810/tree
 {
-	"Dir": "/run/loom-scratch/tmp/adamic-tests-705132256/tree/library",
+	"Dir": "/run/loom-scratch/tmp/adamic-tests-1756493810/tree/library",
 	"ImportPath": "standin/library",
 	"Name": "shape",
 	"Module": {
 		"Path": "standin",
 		"Main": true,
-		"Dir": "/run/loom-scratch/tmp/adamic-tests-705132256/tree",
-		"GoMod": "/run/loom-scratch/tmp/adamic-tests-705132256/tree/go.mod",
+		"Dir": "/run/loom-scratch/tmp/adamic-tests-1756493810/tree",
+		"GoMod": "/run/loom-scratch/tmp/adamic-tests-1756493810/tree/go.mod",
 		"GoVersion": "1.22"
 	},
 	"GoFiles": [
@@ -20969,14 +20969,14 @@ tree /run/loom-scratch/tmp/adamic-tests-705132256/tree
 	]
 }
 {
-	"Dir": "/run/loom-scratch/tmp/adamic-tests-705132256/tree/other",
+	"Dir": "/run/loom-scratch/tmp/adamic-tests-1756493810/tree/other",
 	"ImportPath": "standin/other",
 	"Name": "other",
 	"Module": {
 		"Path": "standin",
 		"Main": true,
-		"Dir": "/run/loom-scratch/tmp/adamic-tests-705132256/tree",
-		"GoMod": "/run/loom-scratch/tmp/adamic-tests-705132256/tree/go.mod",
+		"Dir": "/run/loom-scratch/tmp/adamic-tests-1756493810/tree",
+		"GoMod": "/run/loom-scratch/tmp/adamic-tests-1756493810/tree/go.mod",
 		"GoVersion": "1.22"
 	},
 	"GoFiles": [
@@ -30992,15 +30992,15 @@ tree /run/loom-scratch/tmp/adamic-tests-705132256/tree
 	]
 }
 {
-	"Dir": "/run/loom-scratch/tmp/adamic-tests-705132256/tree/library",
+	"Dir": "/run/loom-scratch/tmp/adamic-tests-1756493810/tree/library",
 	"ImportPath": "standin/library [standin/library.test]",
 	"Name": "shape",
 	"ForTest": "standin/library",
 	"Module": {
 		"Path": "standin",
 		"Main": true,
-		"Dir": "/run/loom-scratch/tmp/adamic-tests-705132256/tree",
-		"GoMod": "/run/loom-scratch/tmp/adamic-tests-705132256/tree/go.mod",
+		"Dir": "/run/loom-scratch/tmp/adamic-tests-1756493810/tree",
+		"GoMod": "/run/loom-scratch/tmp/adamic-tests-1756493810/tree/go.mod",
 		"GoVersion": "1.22"
 	},
 	"GoFiles": [
@@ -31093,14 +31093,14 @@ tree /run/loom-scratch/tmp/adamic-tests-705132256/tree
 	]
 }
 {
-	"Dir": "/run/loom-scratch/tmp/adamic-tests-705132256/tree/library",
+	"Dir": "/run/loom-scratch/tmp/adamic-tests-1756493810/tree/library",
 	"ImportPath": "standin/library.test",
 	"Name": "main",
 	"Module": {
 		"Path": "standin",
 		"Main": true,
-		"Dir": "/run/loom-scratch/tmp/adamic-tests-705132256/tree",
-		"GoMod": "/run/loom-scratch/tmp/adamic-tests-705132256/tree/go.mod",
+		"Dir": "/run/loom-scratch/tmp/adamic-tests-1756493810/tree",
+		"GoMod": "/run/loom-scratch/tmp/adamic-tests-1756493810/tree/go.mod",
 		"GoVersion": "1.22"
 	},
 	"GoFiles": [
@@ -31248,15 +31248,15 @@ tree /run/loom-scratch/tmp/adamic-tests-705132256/tree
 	]
 }
 {
-	"Dir": "/run/loom-scratch/tmp/adamic-tests-705132256/tree/other",
+	"Dir": "/run/loom-scratch/tmp/adamic-tests-1756493810/tree/other",
 	"ImportPath": "standin/other [standin/other.test]",
 	"Name": "other",
 	"ForTest": "standin/other",
 	"Module": {
 		"Path": "standin",
 		"Main": true,
-		"Dir": "/run/loom-scratch/tmp/adamic-tests-705132256/tree",
-		"GoMod": "/run/loom-scratch/tmp/adamic-tests-705132256/tree/go.mod",
+		"Dir": "/run/loom-scratch/tmp/adamic-tests-1756493810/tree",
+		"GoMod": "/run/loom-scratch/tmp/adamic-tests-1756493810/tree/go.mod",
 		"GoVersion": "1.22"
 	},
 	"GoFiles": [
@@ -31346,14 +31346,14 @@ tree /run/loom-scratch/tmp/adamic-tests-705132256/tree
 	]
 }
 {
-	"Dir": "/run/loom-scratch/tmp/adamic-tests-705132256/tree/other",
+	"Dir": "/run/loom-scratch/tmp/adamic-tests-1756493810/tree/other",
 	"ImportPath": "standin/other.test",
 	"Name": "main",
 	"Module": {
 		"Path": "standin",
 		"Main": true,
-		"Dir": "/run/loom-scratch/tmp/adamic-tests-705132256/tree",
-		"GoMod": "/run/loom-scratch/tmp/adamic-tests-705132256/tree/go.mod",
+		"Dir": "/run/loom-scratch/tmp/adamic-tests-1756493810/tree",
+		"GoMod": "/run/loom-scratch/tmp/adamic-tests-1756493810/tree/go.mod",
 		"GoVersion": "1.22"
 	},
 	"GoFiles": [
@@ -31501,51 +31501,51 @@ tree /run/loom-scratch/tmp/adamic-tests-705132256/tree
 	]
 }
 
-{"program":"bash","arguments":["-c","exec 3\u003e\u00261 1\u003e\u00262\ncd -P \"$1\" || exit 90\n. \"$2/environment.sh\" || exit 90\n. go/setup/sandboxed-job.sh || exit 90\nif [ -n \"${4}\" ]; then\n\texport GOCACHEPROG=\"${4}\"\n\tif [ -n \"${3}\" ]; then export GOCACHE=\"${3}\"; fi\n\techo \"keys: go's cache is the runner's: GOCACHE=${GOCACHE-} GOCACHEPROG=$GOCACHEPROG\" \u003e\u00262\nfi\nshift 4\nprintf 'tree %s\\n' \"$PWD\" \u003e\u00263\nexec go \"$@\" \u003e\u00263 3\u003e\u0026-\n","adamic-tests-keys","{{temporary}}/tree","{{test}}/005/block","","","list","-buildvcs=false","-m"],"directory":"{{test}}/004","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":63,"standardErrorBytes":0}
-tree /run/loom-scratch/tmp/adamic-tests-705132256/tree
+{"program":"bash","arguments":["-c","exec 3\u003e\u00261 1\u003e\u00262\ncd -P \"$1\" || exit 90\n. \"$2/environment.sh\" || exit 90\n. go/setup/sandboxed-job.sh || exit 90\nif [ -n \"${4}\" ]; then\n\texport GOCACHEPROG=\"${4}\"\n\tif [ -n \"${3}\" ]; then export GOCACHE=\"${3}\"; fi\n\techo \"keys: go's cache is the runner's: GOCACHE=${GOCACHE-} GOCACHEPROG=$GOCACHEPROG\" \u003e\u00262\nfi\nshift 4\nprintf 'tree %s\\n' \"$PWD\" \u003e\u00263\nexec go \"$@\" \u003e\u00263 3\u003e\u0026-\n","adamic-tests-keys","{{temporary}}/tree","{{test}}/005/block","","","list","-buildvcs=false","-m"],"directory":"{{test}}/004","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":64,"standardErrorBytes":0}
+tree /run/loom-scratch/tmp/adamic-tests-1756493810/tree
 standin
 
-{"program":"bash","arguments":["-c","exec 3\u003e\u00261 1\u003e\u00262\ncd -P \"$1\" || exit 90\n. \"$2/environment.sh\" || exit 90\n. go/setup/sandboxed-job.sh || exit 90\nif [ -n \"${4}\" ]; then\n\texport GOCACHEPROG=\"${4}\"\n\tif [ -n \"${3}\" ]; then export GOCACHE=\"${3}\"; fi\n\techo \"keys: go's cache is the runner's: GOCACHE=${GOCACHE-} GOCACHEPROG=$GOCACHEPROG\" \u003e\u00262\nfi\nshift 4\nprintf 'tree %s\\n' \"$PWD\" \u003e\u00263\nexec go \"$@\" \u003e\u00263 3\u003e\u0026-\n","adamic-tests-keys","{{temporary}}/tree","{{test}}/005/block","","","env","GOWORK"],"directory":"{{test}}/004","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":59,"standardErrorBytes":0}
-tree /run/loom-scratch/tmp/adamic-tests-705132256/tree
+{"program":"bash","arguments":["-c","exec 3\u003e\u00261 1\u003e\u00262\ncd -P \"$1\" || exit 90\n. \"$2/environment.sh\" || exit 90\n. go/setup/sandboxed-job.sh || exit 90\nif [ -n \"${4}\" ]; then\n\texport GOCACHEPROG=\"${4}\"\n\tif [ -n \"${3}\" ]; then export GOCACHE=\"${3}\"; fi\n\techo \"keys: go's cache is the runner's: GOCACHE=${GOCACHE-} GOCACHEPROG=$GOCACHEPROG\" \u003e\u00262\nfi\nshift 4\nprintf 'tree %s\\n' \"$PWD\" \u003e\u00263\nexec go \"$@\" \u003e\u00263 3\u003e\u0026-\n","adamic-tests-keys","{{temporary}}/tree","{{test}}/005/block","","","env","GOWORK"],"directory":"{{test}}/004","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":60,"standardErrorBytes":0}
+tree /run/loom-scratch/tmp/adamic-tests-1756493810/tree
 off
 
-{"program":"bash","arguments":["-c","exec 3\u003e\u00261 1\u003e\u00262\ncd -P \"$1\" || exit 90\n. \"$2/environment.sh\" || exit 90\n. go/setup/sandboxed-job.sh || exit 90\nif [ -n \"${4}\" ]; then\n\texport GOCACHEPROG=\"${4}\"\n\tif [ -n \"${3}\" ]; then export GOCACHE=\"${3}\"; fi\n\techo \"keys: go's cache is the runner's: GOCACHE=${GOCACHE-} GOCACHEPROG=$GOCACHEPROG\" \u003e\u00262\nfi\nshift 4\nprintf 'tree %s\\n' \"$PWD\" \u003e\u00263\nexec go \"$@\" \u003e\u00263 3\u003e\u0026-\n","adamic-tests-keys","{{temporary}}/tree","{{test}}/005/block","","","env","GOFLAGS"],"directory":"{{test}}/004","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":81,"standardErrorBytes":0}
-tree /run/loom-scratch/tmp/adamic-tests-705132256/tree
+{"program":"bash","arguments":["-c","exec 3\u003e\u00261 1\u003e\u00262\ncd -P \"$1\" || exit 90\n. \"$2/environment.sh\" || exit 90\n. go/setup/sandboxed-job.sh || exit 90\nif [ -n \"${4}\" ]; then\n\texport GOCACHEPROG=\"${4}\"\n\tif [ -n \"${3}\" ]; then export GOCACHE=\"${3}\"; fi\n\techo \"keys: go's cache is the runner's: GOCACHE=${GOCACHE-} GOCACHEPROG=$GOCACHEPROG\" \u003e\u00262\nfi\nshift 4\nprintf 'tree %s\\n' \"$PWD\" \u003e\u00263\nexec go \"$@\" \u003e\u00263 3\u003e\u0026-\n","adamic-tests-keys","{{temporary}}/tree","{{test}}/005/block","","","env","GOFLAGS"],"directory":"{{test}}/004","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":82,"standardErrorBytes":0}
+tree /run/loom-scratch/tmp/adamic-tests-1756493810/tree
 -buildvcs=false -trimpath
 
-{"program":"bash","arguments":["-c","exec 3\u003e\u00261 1\u003e\u00262\ncd -P \"$1\" || exit 90\n. \"$2/environment.sh\" || exit 90\n. go/setup/sandboxed-job.sh || exit 90\nif [ -n \"${4}\" ]; then\n\texport GOCACHEPROG=\"${4}\"\n\tif [ -n \"${3}\" ]; then export GOCACHE=\"${3}\"; fi\n\techo \"keys: go's cache is the runner's: GOCACHE=${GOCACHE-} GOCACHEPROG=$GOCACHEPROG\" \u003e\u00262\nfi\nshift 4\nprintf 'tree %s\\n' \"$PWD\" \u003e\u00263\nexec go \"$@\" \u003e\u00263 3\u003e\u0026-\n","adamic-tests-keys","{{temporary}}/tree","{{test}}/005/block","","","list","-mod=readonly","-m","-json","all"],"directory":"{{test}}/004","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":246,"standardErrorBytes":0}
-tree /run/loom-scratch/tmp/adamic-tests-705132256/tree
+{"program":"bash","arguments":["-c","exec 3\u003e\u00261 1\u003e\u00262\ncd -P \"$1\" || exit 90\n. \"$2/environment.sh\" || exit 90\n. go/setup/sandboxed-job.sh || exit 90\nif [ -n \"${4}\" ]; then\n\texport GOCACHEPROG=\"${4}\"\n\tif [ -n \"${3}\" ]; then export GOCACHE=\"${3}\"; fi\n\techo \"keys: go's cache is the runner's: GOCACHE=${GOCACHE-} GOCACHEPROG=$GOCACHEPROG\" \u003e\u00262\nfi\nshift 4\nprintf 'tree %s\\n' \"$PWD\" \u003e\u00263\nexec go \"$@\" \u003e\u00263 3\u003e\u0026-\n","adamic-tests-keys","{{temporary}}/tree","{{test}}/005/block","","","list","-mod=readonly","-m","-json","all"],"directory":"{{test}}/004","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":0,"standardOutputBytes":249,"standardErrorBytes":0}
+tree /run/loom-scratch/tmp/adamic-tests-1756493810/tree
 {
 	"Path": "standin",
 	"Main": true,
-	"Dir": "/run/loom-scratch/tmp/adamic-tests-705132256/tree",
-	"GoMod": "/run/loom-scratch/tmp/adamic-tests-705132256/tree/go.mod",
+	"Dir": "/run/loom-scratch/tmp/adamic-tests-1756493810/tree",
+	"GoMod": "/run/loom-scratch/tmp/adamic-tests-1756493810/tree/go.mod",
 	"GoVersion": "1.22"
 }
 
-{"program":"bash","arguments":["-c","exec 3\u003e\u00261 1\u003e\u00262\ntree=$1 block=$2\ncd -P \"$tree\" || exit 90\n. \"$block/environment.sh\" || exit 90\n. go/setup/sandboxed-job.sh || exit 90\nif [ -n \"${4}\" ]; then\n\texport GOCACHEPROG=\"${4}\"\n\tif [ -n \"${3}\" ]; then export GOCACHE=\"${3}\"; fi\n\techo \"suite: go's cache is the runner's: GOCACHE=${GOCACHE-} GOCACHEPROG=$GOCACHEPROG\" \u003e\u00262\nfi\nif [ -n \"${5}\" ]; then\n\texport ADAMIC_BUILD_CACHE_DIR=\"${5}\" ADAMIC_BUILD_OUTPUT_DIR=\"${6}\"\n\techo \"suite: products are read from the runner's ADAMIC_BUILD_CACHE_DIR=$ADAMIC_BUILD_CACHE_DIR\" \\\n\t\t\"and written to its ADAMIC_BUILD_OUTPUT_DIR=$ADAMIC_BUILD_OUTPUT_DIR\" \u003e\u00262\nfi\necho \"suite: ADAMIC_GATE_UNCACHED=${ADAMIC_GATE_UNCACHED-} ADAMIC_TEST_WASI=${ADAMIC_TEST_WASI-} ADAMIC_ORACLE_WASI=${ADAMIC_ORACLE_WASI-} ADAMIC_GATE_COHERE=${ADAMIC_GATE_COHERE-} ADAMIC_ORACLE_WASMTIME=${ADAMIC_ORACLE_WASMTIME-} WASI_SYSROOT=${WASI_SYSROOT-} GOFLAGS=${GOFLAGS-}\"\nsandboxed_repositories || exit 90\nsandboxed_typescript_source || exit 90\nsandboxed_npm adamic/language/api adamic/language/typescript || exit 90\nlisted=$(go list -f '{{if or .TestGoFiles .XTestGoFiles}}{{.Dir}}{{end}}' ./...) || exit 91\npackages=\nfor directory in $listed; do\n\tcase \"$directory\" in\n\t\t\"$PWD\"/*) packages=\"$packages ./${directory#\"$PWD\"/}\" ;;\n\t\t*) echo \"go list named $directory, outside the tree $PWD\"; exit 91 ;;\n\tesac\ndone\n[ -n \"$packages\" ] || exit 91\nsandboxed_products $packages || exit 92\ngo build ./... || exit 93\ngo vet ./... || exit 94\nexec go test -exec \"bash '$7' '$8' '$PWD'\" -json -count=1 -timeout 0 $packages \u003e\u00263 3\u003e\u0026-\n","adamic-tests","{{temporary}}/tree","{{test}}/005/block","","","","","{{temporary}}/test-log.sh","{{temporary}}/test-logs"],"directory":"{{test}}/004","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":1,"standardOutputBytes":3103,"standardErrorBytes":407}
-{"Time":"2026-12-22T09:02:23.587459272Z","Action":"start","Package":"standin/library"}
-{"Time":"2026-12-22T09:02:23.587650436Z","Action":"start","Package":"standin/other"}
-{"Time":"2026-12-22T09:02:23.590024764Z","Action":"run","Package":"standin/library","Test":"TestImageIsTheFixture"}
-{"Time":"2026-12-22T09:02:23.59004858Z","Action":"output","Package":"standin/library","Test":"TestImageIsTheFixture","Output":"=== RUN   TestImageIsTheFixture\n","OutputType":"frame"}
-{"Time":"2026-12-22T09:02:23.590065696Z","Action":"output","Package":"standin/library","Test":"TestImageIsTheFixture","Output":"    image_test.go:10: the image is \"changed\"\n","OutputType":"error"}
-{"Time":"2026-12-22T09:02:23.590073448Z","Action":"output","Package":"standin/library","Test":"TestImageIsTheFixture","Output":"--- FAIL: TestImageIsTheFixture (0.00s)\n","OutputType":"frame"}
-{"Time":"2026-12-22T09:02:23.590076602Z","Action":"fail","Package":"standin/library","Test":"TestImageIsTheFixture","Elapsed":0}
-{"Time":"2026-12-22T09:02:23.590080508Z","Action":"run","Package":"standin/library","Test":"TestSidesAreFour"}
-{"Time":"2026-12-22T09:02:23.590081991Z","Action":"output","Package":"standin/library","Test":"TestSidesAreFour","Output":"=== RUN   TestSidesAreFour\n","OutputType":"frame"}
-{"Time":"2026-12-22T09:02:23.590091976Z","Action":"output","Package":"standin/library","Test":"TestSidesAreFour","Output":"--- PASS: TestSidesAreFour (0.00s)\n","OutputType":"frame"}
-{"Time":"2026-12-22T09:02:23.590093698Z","Action":"pass","Package":"standin/library","Test":"TestSidesAreFour","Elapsed":0}
-{"Time":"2026-12-22T09:02:23.590095461Z","Action":"output","Package":"standin/library","Output":"FAIL\n","OutputType":"frame"}
-{"Time":"2026-12-22T09:02:23.590108631Z","Action":"run","Package":"standin/other","Test":"TestOtherFails"}
-{"Time":"2026-12-22T09:02:23.590116993Z","Action":"output","Package":"standin/other","Test":"TestOtherFails","Output":"=== RUN   TestOtherFails\n","OutputType":"frame"}
-{"Time":"2026-12-22T09:02:23.590131796Z","Action":"output","Package":"standin/other","Test":"TestOtherFails","Output":"    other_test.go:6: the other package fails\n","OutputType":"error"}
-{"Time":"2026-12-22T09:02:23.590136252Z","Action":"output","Package":"standin/other","Test":"TestOtherFails","Output":"--- FAIL: TestOtherFails (0.00s)\n","OutputType":"frame"}
-{"Time":"2026-12-22T09:02:23.590143403Z","Action":"fail","Package":"standin/other","Test":"TestOtherFails","Elapsed":0}
-{"Time":"2026-12-22T09:02:23.590144986Z","Action":"output","Package":"standin/other","Output":"FAIL\n","OutputType":"frame"}
-{"Time":"2026-12-22T09:02:23.590252865Z","Action":"output","Package":"standin/library","Output":"FAIL\tstandin/library\t0.003s\n","OutputType":"frame"}
-{"Time":"2026-12-22T09:02:23.590267797Z","Action":"fail","Package":"standin/library","Elapsed":0.003}
-{"Time":"2026-12-22T09:02:23.590284974Z","Action":"output","Package":"standin/other","Output":"FAIL\tstandin/other\t0.003s\n","OutputType":"frame"}
-{"Time":"2026-12-22T09:02:23.590298194Z","Action":"fail","Package":"standin/other","Elapsed":0.003}
+{"program":"bash","arguments":["-c","exec 3\u003e\u00261 1\u003e\u00262\ntree=$1 block=$2\ncd -P \"$tree\" || exit 90\n. \"$block/environment.sh\" || exit 90\n. go/setup/sandboxed-job.sh || exit 90\nif [ -n \"${4}\" ]; then\n\texport GOCACHEPROG=\"${4}\"\n\tif [ -n \"${3}\" ]; then export GOCACHE=\"${3}\"; fi\n\techo \"suite: go's cache is the runner's: GOCACHE=${GOCACHE-} GOCACHEPROG=$GOCACHEPROG\" \u003e\u00262\nfi\nif [ -n \"${5}\" ]; then\n\texport ADAMIC_BUILD_CACHE_DIR=\"${5}\" ADAMIC_BUILD_OUTPUT_DIR=\"${6}\"\n\techo \"suite: products are read from the runner's ADAMIC_BUILD_CACHE_DIR=$ADAMIC_BUILD_CACHE_DIR\" \\\n\t\t\"and written to its ADAMIC_BUILD_OUTPUT_DIR=$ADAMIC_BUILD_OUTPUT_DIR\" \u003e\u00262\nfi\necho \"suite: ADAMIC_GATE_UNCACHED=${ADAMIC_GATE_UNCACHED-} ADAMIC_TEST_WASI=${ADAMIC_TEST_WASI-} ADAMIC_ORACLE_WASI=${ADAMIC_ORACLE_WASI-} ADAMIC_GATE_COHERE=${ADAMIC_GATE_COHERE-} ADAMIC_ORACLE_WASMTIME=${ADAMIC_ORACLE_WASMTIME-} WASI_SYSROOT=${WASI_SYSROOT-} GOFLAGS=${GOFLAGS-}\"\nsandboxed_repositories || exit 90\nsandboxed_typescript_source || exit 90\nsandboxed_npm adamic/language/api adamic/language/typescript || exit 90\nlisted=$(go list -f '{{if or .TestGoFiles .XTestGoFiles}}{{.Dir}}{{end}}' ./...) || exit 91\npackages=\nfor directory in $listed; do\n\tcase \"$directory\" in\n\t\t\"$PWD\"/*) packages=\"$packages ./${directory#\"$PWD\"/}\" ;;\n\t\t*) echo \"go list named $directory, outside the tree $PWD\"; exit 91 ;;\n\tesac\ndone\n[ -n \"$packages\" ] || exit 91\nsandboxed_products $packages || exit 92\ngo build ./... || exit 93\ngo vet ./... || exit 94\nexec go test -exec \"bash '$7' '$8' '$PWD'\" -json -count=1 -timeout 0 $packages \u003e\u00263 3\u003e\u0026-\n","adamic-tests","{{temporary}}/tree","{{test}}/005/block","","","","","{{temporary}}/test-log.sh","{{temporary}}/test-logs"],"directory":"{{test}}/004","variables":["GOFLAGS=-buildvcs=false -trimpath","GOPROXY=off","GOTOOLCHAIN=local","GOWORK=off"],"exitCode":1,"standardOutputBytes":3102,"standardErrorBytes":407}
+{"Time":"2026-12-22T17:33:30.008492708Z","Action":"start","Package":"standin/library"}
+{"Time":"2026-12-22T17:33:30.008703181Z","Action":"start","Package":"standin/other"}
+{"Time":"2026-12-22T17:33:30.012529016Z","Action":"run","Package":"standin/other","Test":"TestOtherFails"}
+{"Time":"2026-12-22T17:33:30.012580684Z","Action":"output","Package":"standin/other","Test":"TestOtherFails","Output":"=== RUN   TestOtherFails\n","OutputType":"frame"}
+{"Time":"2026-12-22T17:33:30.012613874Z","Action":"output","Package":"standin/other","Test":"TestOtherFails","Output":"    other_test.go:6: the other package fails\n","OutputType":"error"}
+{"Time":"2026-12-22T17:33:30.012620785Z","Action":"output","Package":"standin/other","Test":"TestOtherFails","Output":"--- FAIL: TestOtherFails (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-22T17:33:30.01262416Z","Action":"fail","Package":"standin/other","Test":"TestOtherFails","Elapsed":0}
+{"Time":"2026-12-22T17:33:30.012631361Z","Action":"output","Package":"standin/other","Output":"FAIL\n","OutputType":"frame"}
+{"Time":"2026-12-22T17:33:30.012640164Z","Action":"run","Package":"standin/library","Test":"TestImageIsTheFixture"}
+{"Time":"2026-12-22T17:33:30.012649198Z","Action":"output","Package":"standin/library","Test":"TestImageIsTheFixture","Output":"=== RUN   TestImageIsTheFixture\n","OutputType":"frame"}
+{"Time":"2026-12-22T17:33:30.012686474Z","Action":"output","Package":"standin/library","Test":"TestImageIsTheFixture","Output":"    image_test.go:10: the image is \"changed\"\n","OutputType":"error"}
+{"Time":"2026-12-22T17:33:30.012698613Z","Action":"output","Package":"standin/library","Test":"TestImageIsTheFixture","Output":"--- FAIL: TestImageIsTheFixture (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-22T17:33:30.012702709Z","Action":"fail","Package":"standin/library","Test":"TestImageIsTheFixture","Elapsed":0}
+{"Time":"2026-12-22T17:33:30.012705884Z","Action":"run","Package":"standin/library","Test":"TestSidesAreFour"}
+{"Time":"2026-12-22T17:33:30.012707506Z","Action":"output","Package":"standin/library","Test":"TestSidesAreFour","Output":"=== RUN   TestSidesAreFour\n","OutputType":"frame"}
+{"Time":"2026-12-22T17:33:30.012710981Z","Action":"output","Package":"standin/library","Test":"TestSidesAreFour","Output":"--- PASS: TestSidesAreFour (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-22T17:33:30.012712814Z","Action":"pass","Package":"standin/library","Test":"TestSidesAreFour","Elapsed":0}
+{"Time":"2026-12-22T17:33:30.012714036Z","Action":"output","Package":"standin/library","Output":"FAIL\n","OutputType":"frame"}
+{"Time":"2026-12-22T17:33:30.012817117Z","Action":"output","Package":"standin/other","Output":"FAIL\tstandin/other\t0.004s\n","OutputType":"frame"}
+{"Time":"2026-12-22T17:33:30.012833161Z","Action":"fail","Package":"standin/other","Elapsed":0.004}
+{"Time":"2026-12-22T17:33:30.01296464Z","Action":"output","Package":"standin/library","Output":"FAIL\tstandin/library\t0.004s\n","OutputType":"frame"}
+{"Time":"2026-12-22T17:33:30.013011922Z","Action":"fail","Package":"standin/library","Elapsed":0.005}
 suite: ADAMIC_GATE_UNCACHED=1 ADAMIC_TEST_WASI=1 ADAMIC_ORACLE_WASI=1 ADAMIC_GATE_COHERE=1 ADAMIC_ORACLE_WASMTIME=1 WASI_SYSROOT={{test}}/005/block/wasi-sdk/share/wasi-sysroot GOFLAGS=-buildvcs=false -trimpath
 sandboxed-job: submodules at their pins
 sandboxed-job: the image's TypeScript source copied

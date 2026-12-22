@@ -1,0 +1,25 @@
+--- a/go/command/steward/whole_suite/whole_suite.go
++++ b/go/command/steward/whole_suite/whole_suite.go
+@@ -447,17 +447,17 @@
+ 		// A Failure the census recorded ends the step Failed though it returns nil.
+ 		return nil
+ 	}
++	if plan.compared != "" {
++		if compareError := sayContradicted(stepContext, plan, events, again); compareError != nil {
++			return compareError
++		}
++	}
+ 	listed := []string{}
+ 	for _, failed := range events.failures {
+ 		if findingError := stepContext.Finding(failed.finding()); findingError != nil {
+ 			return findingError
+ 		}
+ 		listed = append(listed, failed.place())
+-	}
+-	if plan.compared != "" {
+-		if compareError := sayContradicted(stepContext, plan, events, again); compareError != nil {
+-			return compareError
+-		}
+ 	}
+ 	if len(listed) == 0 {
+ 		return stepContext.Fail(report.Failure{
