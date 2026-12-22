@@ -199,7 +199,7 @@ func TestTheSinkPackagesAreWalkedAndNeverJudged(test *testing.T) {
 				"import (\n\t\"os\"\n\t\"os/exec\"\n)\n\n" +
 				"func Run() {\n\texec.Command(\"go\", \"build\", os.Getenv(\"X\")).Run() // LSite\n}\n"
 			files := floorFiles(source, map[string]string{
-				"go.mod": "module github.com/system-inc/adamic\n",
+				"go.mod":                "module github.com/system-inc/adamic\n",
 				row.directory + "/x.go": sinkSource,
 				// a's test file imports it, so go lists it in a's closure.
 				"go/compiler/build_cache/build_cache.go": "package build_cache\n",
