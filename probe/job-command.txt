@@ -1,0 +1,1 @@
+source /opt/adamic-block/environment.sh && source go/setup/sandboxed-job.sh && { logs="$TMPDIR/w16-logs"; mkdir -p "$logs"; go/tests/probe/run.sh probe/ --logs "$logs"; code=$?; echo "runner exit=$code"; for stream in "$logs"/*/*.stderr; do if [ -s "$stream" ]; then echo "--- ${stream#"$logs"/}"; head -12 "$stream" | cut -c1-300; fi; done; exit "$code"; }
