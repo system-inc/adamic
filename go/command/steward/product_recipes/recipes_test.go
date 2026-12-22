@@ -76,8 +76,8 @@ func uncoveredMessage(recipes []Recipe, held []Recipe) string {
 	}
 	return "a product recipe changed, and " + RecipesPath + " doesn't have it as it is now:\n  " +
 		strings.Join(moved, "\n  ") + "\nYou may have done nothing wrong: any edit to a recipe turns this red, a " +
-		"harmless one too, until a run has checked that it declares every file it reads. Push, and run this. It takes " +
-		"minutes, and prints what to paste, or the files to declare:\n\n" + CoverCommand + "\n\nWhere no run can " +
+		"harmless one too, until a run has checked that it declares every file it reads. Push, and run this. It " +
+		"takes minutes, and prints what to paste, or the files to declare:\n\n" + CoverCommand + "\n\nWhere no run can " +
 		"build a recipe's product, since it builds none or only a lane no gate runs does, its row says so in `unrun` " +
 		"in place of `run`."
 }
