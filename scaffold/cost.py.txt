@@ -1,0 +1,11 @@
+import fnmatch, json, statistics, sys
+# cost <history> <name>=<holds>...: main's last commits replayed on each tree's keys. An edit reruns the units that hold the
+# file by content, and a file added or removed those with a glob, of any road, that matches it.
+history = json.load(open(sys.argv[1]))
+def matches(g, f): return g == f or any(c in g for c in "*?[") and fnmatch.fnmatchcase(f, g)
+for side in sys.argv[2:]:
+    name, path = side.split("="); units = {}
+    for r in map(json.loads, open(path)):
+        units[r["package"]] = (set(r.get("declared") or {}) | set(r.get("beyond") or {}), r.get("globs") or [])
+    counts = [sum(any(f in held or s != "M" and any(matches(g, f) for g in globs) for s, f in files) for held, globs in units.values()) for files in history.values()]
+    print("COST %s: %d unit reruns over %d commits, median %s packages a commit, %d commits rerun none" % (name, sum(counts), len(counts), statistics.median(counts), counts.count(0)))
