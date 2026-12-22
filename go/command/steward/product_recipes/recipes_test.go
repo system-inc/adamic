@@ -41,23 +41,64 @@ func TestEveryProductRecipeNamesTheRunThatCoveredIt(test *testing.T) {
 		test.Logf("%d recipes, each named with its run", len(recipes))
 		return
 	}
-	for _, recipe := range held {
-		if !slices.Contains(recipes, recipe) {
-			test.Errorf("recipes.json only: %s %s %s", recipe.Package, recipe.Function, recipe.Digest)
+	test.Error(uncoveredMessage(recipes, held))
+}
+
+// uncoveredMessage says what to do of a list that isn't the tree's recipes, to someone who edited one and knows nothing
+// of the list: each recipe that moved it, that it may be no mistake, and the command that settles it.
+func uncoveredMessage(recipes []Recipe, held []Recipe) string {
+	digests := func(from []Recipe) map[string]string {
+		named := map[string]string{}
+		for _, recipe := range from {
+			named[recipe.Package+" "+recipe.Function] = recipe.Digest
 		}
+		return named
 	}
+	there, listed := digests(recipes), digests(held)
+	var moved []string
 	for _, recipe := range recipes {
-		if !slices.Contains(held, recipe) {
-			test.Errorf("the tree only: %s %s %s", recipe.Package, recipe.Function, recipe.Digest)
+		called := recipe.Package + " " + recipe.Function
+		switch listed[called] {
+		case recipe.Digest:
+		case "":
+			moved = append(moved, "new: "+called)
+		default:
+			moved = append(moved, "edited: "+called)
 		}
 	}
-	test.Errorf(
-		"recipes.json isn't the tree's recipes, in order by package and function. A recipe that is new or edited is "+
-			"built with each read held to what it declares. This runs it, in minutes, and prints its row to paste "+
-			"here, or the files it reads and doesn't declare:\n%s\nA row says `unrun` and why in place of `run` only "+
-			"where no run can build the recipe's product: it builds none, or only a lane no gate runs does",
-		CoverCommand,
+	for _, recipe := range held {
+		if called := recipe.Package + " " + recipe.Function; there[called] == "" {
+			moved = append(moved, "gone, so its row comes out: "+called)
+		}
+	}
+	if len(moved) == 0 {
+		moved = []string{"no recipe moved: the rows are out of order, which is by package and then by function"}
+	}
+	return "a product recipe changed, and " + RecipesPath + " doesn't have it as it is now:\n  " +
+		strings.Join(moved, "\n  ") + "\nYou may have done nothing wrong: any edit to a recipe turns this red, a " +
+		"harmless one too, until a run has checked that it declares every file it reads. Push, and run this. It takes " +
+		"minutes, and prints what to paste, or the files to declare:\n\n" + CoverCommand + "\n\nWhere no run can " +
+		"build a recipe's product, since it builds none or only a lane no gate runs does, its row says so in `unrun` " +
+		"in place of `run`."
+}
+
+// The red message names each recipe that moved and how, and says first that an edit may be harmless. Mutant: a harmless
+// edit left unsaid.
+func TestTheRedMessageSaysWhatMovedAndThatItMayBeHarmless(test *testing.T) {
+	test.Parallel()
+	said := uncoveredMessage(
+		[]Recipe{{"a", "kept", "1"}, {"a", "moved", "2"}, {"b", "added", "3"}},
+		[]Recipe{{"a", "kept", "1"}, {"a", "moved", "1"}, {"c", "left", "4"}},
 	)
+	for _, want := range []string{"edited: a moved\n", "new: b added\n", "gone, so its row comes out: c left\n",
+		"any edit to a recipe turns this red, a harmless one too", CoverCommand} {
+		if !strings.Contains(said, want) {
+			test.Errorf("the message doesn't say %q:\n%s", want, said)
+		}
+	}
+	if strings.Contains(said, "a kept") {
+		test.Errorf("the message names a recipe that didn't move:\n%s", said)
+	}
 }
 
 // A row stands on a job's id or a reason, and never on a word left to be filled in, so a pasted row nobody finished

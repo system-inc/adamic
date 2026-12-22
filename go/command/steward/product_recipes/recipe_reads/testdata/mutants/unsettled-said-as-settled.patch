@@ -1,6 +1,6 @@
 --- a/go/command/steward/product_recipes/recipe_reads/answer.go
 +++ b/go/command/steward/product_recipes/recipe_reads/answer.go
-@@ -232,7 +232,7 @@
+@@ -234,7 +234,7 @@
  	case settled:
  		return product_recipes.SettledVerdict + ", with nothing left to do but paste what is above."
  	}

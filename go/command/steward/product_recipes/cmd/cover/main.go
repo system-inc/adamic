@@ -108,12 +108,14 @@ func cover(names []string) (lines []string, settled bool, failed error) {
 	var answers []recipe_reads.Answer
 	for _, recipe := range wanted {
 		leading := testsOf[recipe.Package+"."+recipe.Function]
+		// Each row's place is found with the rows before it pasted, as they are when it's pasted in its turn.
 		answered, answerError := recipe_reads.AnswerFor(recipe, rows, found, leading, ran,
 			recipe_reads.JobName(os.Environ()))
 		if answerError != nil {
 			return nil, false, answerError
 		}
 		answers = append(answers, answered)
+		rows = answered.Rows
 	}
 	lines, settled = recipe_reads.Report(answers)
 	return slices.Concat(lines, stale), settled && len(stale) == 0, nil

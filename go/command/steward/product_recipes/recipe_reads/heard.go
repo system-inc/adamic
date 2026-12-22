@@ -44,7 +44,8 @@ func heardIn(builds []*Build) heard {
 func (said heard) notes() []string {
 	var notes []string
 	for _, why := range slices.Sorted(maps.Keys(said.apart)) {
-		notes = append(notes, fmt.Sprintf("  Harmless: %d other files were read %s.", len(said.apart[why]), why))
+		notes = append(notes, fmt.Sprintf("  Harmless: it also read %s %s.",
+			counted(len(said.apart[why]), "other file"), why))
 	}
 	if len(said.before) > 0 {
 		files := slices.Sorted(maps.Keys(said.before))
@@ -52,9 +53,9 @@ func (said heard) notes() []string {
 		for _, file := range files[:min(shownBefore, len(files))] {
 			shown += fmt.Sprintf("\n    %s\n        read at %s", file, said.before[file])
 		}
-		notes = append(notes, fmt.Sprintf("  Worth a look: its test read %d files before it asked for the build. If "+
+		notes = append(notes, fmt.Sprintf("  Worth a look: its test read %s before it asked for the build. If "+
 			"the build is made from them,\n  they belong in its Files, or in a flag that holds what was read:%s",
-			len(files), shown))
+			counted(len(files), "file"), shown))
 	}
 	return notes
 }

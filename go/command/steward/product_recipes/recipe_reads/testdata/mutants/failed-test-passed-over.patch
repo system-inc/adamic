@@ -1,11 +1,11 @@
 --- a/go/command/steward/product_recipes/recipe_reads/answer.go
 +++ b/go/command/steward/product_recipes/recipe_reads/answer.go
-@@ -83,7 +83,7 @@
- 	called := recipe.Package + " " + recipe.Function
+@@ -89,7 +89,7 @@
+ ) (Answer, error) {
  	var notes []string
  	for _, test := range tests {
 -		if failure := ran.Failed[test]; failure != nil {
 +		if failure := ran.Failed[test]; false && failure != nil {
- 			return Answer{Lines: []string{
- 				"No answer for " + called + ": a product test that builds it failed, so what it reads isn't known.",
- 				"  " + strings.ReplaceAll(failure.Error(), "\n", "\n  "),
+ 			return Answer{Rows: rows, Lines: []string{
+ 				"No answer for " + called(recipe) + ": a product test that builds it failed, so what it reads isn't " +
+ 					"known.",

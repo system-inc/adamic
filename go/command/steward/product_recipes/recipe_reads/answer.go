@@ -1,7 +1,6 @@
 package recipe_reads
 
 import (
-	"encoding/json"
 	"fmt"
 	"maps"
 	"regexp"
@@ -17,11 +16,19 @@ type Answer struct {
 	// Settled says nothing is left to do: the recipe is covered, or its row says why no run builds it.
 	Settled bool
 	Lines   []string
+	// Rows are recipes.json's once what this answer says is pasted, which the next answer's place is found among.
+	Rows []product_recipes.CoveredRecipe
 }
 
 // unrunAdvice says when a row names no run.
 const unrunAdvice = "  If nothing can build it here, since it only finds what another test builds or only a lane no " +
 	"gate runs builds it,\n  its row says so in `unrun`, in place of `run`: a sentence that names what does build it."
+
+// readsAdvice is what a `// Reads:` comment beside a newly named file brings, said where someone is about to name one:
+// the comment settles nothing here, and one written without its line is the next red.
+const readsAdvice = "  Naming a file needs no `// Reads:` comment for this. If you write one, run\n" +
+	"      go run ./go/internal/reads_lines/cmd/reads_lines -write\n" +
+	"  from the tree's root and commit what it changes too, or that check is the next red."
 
 // shownMissing is how many of a recipe's undeclared files an answer names, and shownBuilt how many of its products.
 // Each says how many there are.
@@ -80,12 +87,12 @@ func AnswerFor(
 	ran Ran,
 	job string,
 ) (Answer, error) {
-	called := recipe.Package + " " + recipe.Function
 	var notes []string
 	for _, test := range tests {
 		if failure := ran.Failed[test]; failure != nil {
-			return Answer{Lines: []string{
-				"No answer for " + called + ": a product test that builds it failed, so what it reads isn't known.",
+			return Answer{Rows: rows, Lines: []string{
+				"No answer for " + called(recipe) + ": a product test that builds it failed, so what it reads isn't " +
+					"known.",
 				"  " + strings.ReplaceAll(failure.Error(), "\n", "\n  "),
 			}}, nil
 		}
@@ -96,7 +103,7 @@ func AnswerFor(
 	name := recipe.Package + "." + recipe.Function
 	through, by := buildsThrough(name, found, ran.Builds)
 	if len(through) == 0 {
-		return unbuilt(called, recipe, rows, tests, notes), nil
+		return unbuilt(recipe, rows, tests, notes), nil
 	}
 	if !slices.Contains(by, name) {
 		notes = append(notes, "  Answered by what "+strings.Join(by, " and ")+" built, since this function had "+
@@ -106,7 +113,8 @@ func AnswerFor(
 	notes = append(notes, said.notes()...)
 	if len(said.missing) > 0 {
 		lines := []string{
-			fmt.Sprintf("Not covered: %s reads %d files it doesn't declare.", called, len(said.missing)),
+			fmt.Sprintf("Not covered: %s reads %s it doesn't declare.", called(recipe),
+				counted(len(said.missing), "file")),
 			"An edit to one of them would leave its old product in use. Add each to the recipe's Files, or a folder",
 			"that holds it, push, and run this again:",
 		}
@@ -117,20 +125,21 @@ func AnswerFor(
 		if left := len(reads) - shownMissing; left > 0 {
 			lines = append(lines, fmt.Sprintf("    and %d more, not listed", left))
 		}
-		return Answer{Lines: slices.Concat(lines, notes)}, nil
+		return Answer{Rows: rows, Lines: slices.Concat(lines, []string{readsAdvice}, notes)}, nil
 	}
 	covered := product_recipes.CoveredRecipe{Recipe: recipe, Run: job}
 	if len(said.products) == 1 && said.products[0] == controlProduct {
 		covered.Note = plantedNote
 	}
-	row, encodeError := json.MarshalIndent(covered, "    ", "    ")
-	if encodeError != nil {
-		return Answer{}, encodeError
+	pasted, pastingError := pastingOf(covered, rows)
+	if pastingError != nil {
+		return Answer{}, pastingError
 	}
-	return Answer{Settled: true, Lines: slices.Concat([]string{
-		"Covered: " + called + " declares every file it was heard to read.",
-		"Paste this " + placeOf(recipe, rows) + " in " + product_recipes.RecipesPath + ":",
-		"    " + string(row),
+	return Answer{Settled: true, Rows: withRow(rows, covered), Lines: slices.Concat([]string{
+		"Covered: " + called(recipe) + " declares every file it was heard to read.",
+		"In " + product_recipes.RecipesPath + ":",
+		pasted.where,
+		pasted.text,
 		"  It built " + listed(said.products, shownBuilt) + ".",
 	}, notes)}, nil
 }
@@ -138,7 +147,6 @@ func AnswerFor(
 // unbuilt is the answer of a recipe no build was asked for through: settled when its row under its digest says why, and
 // not covered otherwise.
 func unbuilt(
-	called string,
 	recipe product_recipes.Recipe,
 	rows []product_recipes.CoveredRecipe,
 	tests []string,
@@ -146,34 +154,28 @@ func unbuilt(
 ) Answer {
 	for _, row := range rows {
 		if row.Recipe == recipe && strings.TrimSpace(row.Unrun) != "" {
-			return Answer{Settled: true, Lines: slices.Concat([]string{
-				"Settled by its row: " + called + ", which nothing built here. " + row.Unrun,
+			return Answer{Settled: true, Rows: rows, Lines: slices.Concat([]string{
+				"Settled by its row: " + called(recipe) + ", which nothing built here. " + row.Unrun,
 			}, notes)}
 		}
 	}
 	why := "  No product test leads to it."
 	if len(tests) > 0 {
-		why = fmt.Sprintf("  %d product tests lead to it, such as %s, and none asked for a build through it.",
-			len(tests), tests[0])
+		why = fmt.Sprintf("  %s can lead to it, such as %s, and no build was asked for through it.",
+			counted(len(tests), "product test"), tests[0])
 	}
-	return Answer{Lines: slices.Concat([]string{
-		"Not covered: nothing built " + called + " here, so what it reads isn't known.",
+	return Answer{Rows: rows, Lines: slices.Concat([]string{
+		"Not covered: nothing built " + called(recipe) + " here, so what it reads isn't known.",
 		why,
 	}, notes, []string{unrunAdvice})}
 }
 
-// placeOf is where recipe's row goes among rows, which are in order by package and function.
-func placeOf(recipe product_recipes.Recipe, rows []product_recipes.CoveredRecipe) string {
-	place := "first"
-	for _, row := range rows {
-		if row.Package == recipe.Package && row.Function == recipe.Function {
-			return "over its row"
-		}
-		if row.Package < recipe.Package || row.Package == recipe.Package && row.Function < recipe.Function {
-			place = "after the row of " + row.Package + " " + row.Function
-		}
+// counted is count of what one calls, with an s for any count but one.
+func counted(count int, one string) string {
+	if count == 1 {
+		return "1 " + one
 	}
-	return place
+	return fmt.Sprintf("%d %ss", count, one)
 }
 
 // listed is how many of names there are and the first shown of them.

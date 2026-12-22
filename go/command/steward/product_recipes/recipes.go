@@ -43,8 +43,8 @@ const SettledVerdict = "Verdict: settled"
 // verdict it reads and not by how the script ends, so a script that says nothing can't pass.
 const CoverCommand = "ahra loom job 'source /opt/adamic-block/environment.sh && source go/setup/sandboxed-job.sh && " +
 	"sandboxed_repositories && bash " + coverScript + " | tee \"$TMPDIR/said\"; tail -n 1 \"$TMPDIR/said\" | " +
-	"grep -q \"^" + SettledVerdict + "\"' --kind proof --task <task> --title 'Its recipe declares what it reads' " +
-	"--at adamic@<the pushed commit, 40 digits>"
+	"grep -q \"^" + SettledVerdict + "\"' --kind proof --task <the task you are on> " +
+	"--title 'Its recipe declares what it reads' --at adamic@<the pushed commit, 40 digits>"
 
 const (
 	buildCacheDirectory = "go/compiler/build_cache"

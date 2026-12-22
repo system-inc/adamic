@@ -1,6 +1,6 @@
 --- a/go/command/steward/product_recipes/recipe_reads/answer.go
 +++ b/go/command/steward/product_recipes/recipe_reads/answer.go
-@@ -89,7 +89,7 @@
+@@ -96,7 +96,7 @@
  				"  " + strings.ReplaceAll(failure.Error(), "\n", "\n  "),
  			}}, nil
  		}
