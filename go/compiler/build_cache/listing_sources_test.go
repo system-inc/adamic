@@ -42,6 +42,8 @@ func TestNoTrackedIncludeNamesAFileAPackageListingLeavesOut(test *testing.T) {
 	// Reads: *.go
 	// Reads: *.[ch]
 	// Reads: *.[ch][chpx]*
+	// The walk lists every folder, so a file added or removed anywhere moves the key.
+	// Reads paths: *
 	walkError := filepath.WalkDir(root, func(file string, entry fs.DirEntry, pathError error) error {
 		if pathError != nil {
 			return pathError

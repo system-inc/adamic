@@ -82,6 +82,8 @@ func TestEveryCCompilerRunsThroughNative(test *testing.T) {
 	}
 	seen := map[string]bool{}
 	var unlisted []string
+	// The walk lists every folder, so a file added or removed anywhere moves the key.
+	// Reads paths: *
 	walkError := filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
 		if pathError != nil {
 			return pathError

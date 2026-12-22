@@ -588,6 +588,8 @@ func (sourceImporter latentProbeSourceImporter) Import(name string) (*types.Pack
 				name,
 			)
 		}
+		// This lists the whole folder, so a file added or removed there moves the key.
+		// Reads paths: go/compiler/ir/*
 		return importerFrom.ImportFrom("./go/compiler/ir", sourceImporter.root, 0)
 	}
 	return sourceImporter.Importer.Import(name)

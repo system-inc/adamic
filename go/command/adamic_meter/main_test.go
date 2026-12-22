@@ -9,6 +9,8 @@ import (
 
 func TestFixtureCorpusCountsEveryDiagnosticKind(test *testing.T) {
 	test.Parallel()
+	// This lists the whole folder, so a file added or removed there moves the key.
+	// Reads paths: go/command/adamic_meter/testdata/corpus/*
 	report, measureError := measure("testdata/corpus", false)
 	if measureError != nil {
 		test.Fatal(measureError)
@@ -32,6 +34,8 @@ func TestAdaptRewritesTypeOnlyImportInMemory(test *testing.T) {
 	if readError != nil {
 		test.Fatal(readError)
 	}
+	// This lists the whole folder, so a file added or removed there moves the key.
+	// Reads paths: go/command/adamic_meter/testdata/adapt/*
 	plain, measureError := measure("testdata/adapt", false)
 	if measureError != nil {
 		test.Fatal(measureError)
@@ -92,6 +96,8 @@ func TestNormalizeDropsIncidentalDetails(test *testing.T) {
 // The former NotYet corpus witness is admitted by optional boolean field lowering.
 func TestUnionClassFieldHasNoDiagnostic(test *testing.T) {
 	test.Parallel()
+	// This lists the whole folder, so a file added or removed there moves the key.
+	// Reads paths: go/command/adamic_meter/testdata/compiled/*
 	report, measureError := measure("testdata/compiled", false)
 	if measureError != nil {
 		test.Fatal(measureError)

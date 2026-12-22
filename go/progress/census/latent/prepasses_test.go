@@ -267,6 +267,7 @@ func latentDiscardedPrepassErrors(methods map[string]bool, templates map[string]
 func TestLatentPrepassErrorsAreRecorded(test *testing.T) {
 	test.Parallel()
 	// Reads: go/progress/census/predicates/tools/*.go.txt
+	// Reads paths: go/progress/census/predicates/tools/*
 	// Reads: go/compiler/lower/*.go
 	root := "../../../.."
 	methods, latentErrorPrepassesError := latentErrorPrepasses(

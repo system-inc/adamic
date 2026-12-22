@@ -49,6 +49,8 @@ func TestNothingOutsideItsCommandReadsPerformanceJsonc(test *testing.T) {
 	var readers []string
 	// enforcing is each enforcer the walk found, and whether it names the file.
 	enforcing := map[string]bool{}
+	// The walk lists every folder, so a file added or removed anywhere moves the key.
+	// Reads paths: *
 	walkError := filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
 		if pathError != nil {
 			return pathError

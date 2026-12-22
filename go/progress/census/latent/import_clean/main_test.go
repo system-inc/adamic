@@ -68,6 +68,8 @@ func lower() error { return errors.New(f.Sprint("production")) }
 func TestImportCleanKeepsMainLowerImports(test *testing.T) {
 	test.Parallel()
 	// Reads: go/compiler/lower/*.go
+	// This lists the whole folder, so a file added or removed there moves the key.
+	// Reads paths: go/compiler/lower/*
 	paths, globError := filepath.Glob("../../../../compiler/lower/*.go")
 	if globError != nil {
 		test.Fatal(globError)

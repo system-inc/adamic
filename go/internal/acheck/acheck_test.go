@@ -295,6 +295,8 @@ func TestTheCheckFindsAndJudgesAsTheGateDid(test *testing.T) {
 // submodule (a directory holding its own .git) or node_modules, which aren't the module's.
 func programsOutsidePackages(root string) ([]string, error) {
 	packages, programs := map[string]bool{}, []string{}
+	// The walk lists every folder, so a file added or removed anywhere moves the key.
+	// Reads paths: *
 	walkError := filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
 		if pathError != nil {
 			return pathError

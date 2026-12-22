@@ -14,6 +14,8 @@ import (
 // ignores a negative expectation classifies those fixtures as attempted, and this fails.
 func TestClassifyCorpus(test *testing.T) {
 	test.Parallel()
+	// This lists the whole folder, so a file added or removed there moves the key.
+	// Reads paths: go/command/adamic_test262/testdata/corpus/*
 	matches, globError := filepath.Glob("testdata/corpus/*.js")
 	if globError != nil {
 		test.Fatal(globError)
@@ -62,6 +64,8 @@ func TestClassifyCorpus(test *testing.T) {
 // because both sides exited non-zero and an ordinary comparison only passes when both exit 0.
 func TestVerdictCorpus(test *testing.T) {
 	test.Parallel()
+	// This lists the whole folder, so a file added or removed there moves the key.
+	// Reads paths: go/command/adamic_test262/testdata/verdicts/*
 	matches, globError := filepath.Glob("testdata/verdicts/*.json")
 	if globError != nil {
 		test.Fatal(globError)

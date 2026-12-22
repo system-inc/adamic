@@ -38,6 +38,8 @@ func integrationInputs(test *testing.T, name string) build_cache.Inputs {
 	if goBuildInInputsError != nil {
 		test.Fatal(goBuildInInputsError)
 	}
+	// This lists the whole folder, so a file added or removed there moves the key.
+	// Reads paths: go/internal/worker/wasm/*
 	inputs.Name = name
 	inputs.Files = append(
 		append([]string{}, inputs.Files...),
