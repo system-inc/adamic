@@ -145,6 +145,15 @@ func regexpWitnessClosureInventory(test testing.TB) string {
 			fmt.Sprintf("symbol library %s %x", filepath.Base(path), sha256.Sum256(data)),
 		)
 	}
+	inputs, holdingError := build_cache.HoldingProducts(
+		build_cache.Absolute("<repository>"),
+		inputs,
+		regexWitnessRuntimeInputs(regexWitnessRequest(test, options, 0), 0),
+		regexWitnessRuntimeInputs(regexWitnessRequest(test, options, 1), 1),
+	)
+	if holdingError != nil {
+		test.Fatal(holdingError)
+	}
 	return build_cache.Product(test, inputs, func(directory string) error {
 		inventory := regexpClosureInventory{Members: map[string]regexpMemberSymbols{}}
 		scanArchive := func(path string) map[string]regexpMemberSymbols {

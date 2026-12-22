@@ -82,6 +82,9 @@ func ownershipProduct(test *testing.T, tsan bool) string {
 	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
 	// Reads: go/compiler/*
 	// Reads: go/internal/*
+	// It names go.work and folders of cohere too, and a folder in a submodule is held by the submodule's commit alone.
+	// Reads: go.work
+	// Reads: libraries/cohere
 	inputs := build_cache.Inputs{
 		Name: fmt.Sprintf("ownership-query-native-%t", tsan),
 		Files: slices.Concat(compiler_inputs.Lowering(), loweringCode, nodeCode, []string{
@@ -90,19 +93,15 @@ func ownershipProduct(test *testing.T, tsan bool) string {
 		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
 	}
 	inputs.Files = append(inputs.Files, ownershipProvenPaths...)
-	request, runtimeRequestForError := native_runtime.RuntimeRequestFor(options, "ADAMIC_CANONICAL_CLOSURES")
-	if runtimeRequestForError != nil {
-		test.Fatal(runtimeRequestForError)
-	}
-	inputs.Flags = append(inputs.Flags, request.Portable...)
-	inputs.Toolchain = []string{
-		build_cache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
-		build_cache.Tool(request.Archiver, "--version"),
-		build_cache.Tool("node", "--version"),
-	}
+	inputs.Toolchain = []string{build_cache.Tool("node", "--version")}
+	// The JavaScript a program is emitted as carries the JSON helpers whether or not the program calls them.
+	inputs = holding(test, inputs, linkedArchive(test, options, nil), jsonTypesInputs(test))
 	return build_cache.Product(test, inputs, func(directory string) error {
 		for index, path := range ownershipProvenPaths {
 			code, truth := ownershipProgram(test, path)
+			if featuresError := turnsOnNamed(code, nil); featuresError != nil {
+				return featuresError
+			}
 			if writeError := os.WriteFile(
 				filepath.Join(directory, fmt.Sprintf("truth%d", index)),
 				truth.stdout,

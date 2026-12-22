@@ -90,6 +90,9 @@ func stdoutColumnsProducts(test *testing.T) string {
 	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
 	// Reads: go/compiler/*
 	// Reads: go/internal/*
+	// It names go.work and folders of cohere too, and a folder in a submodule is held by the submodule's commit alone.
+	// Reads: go.work
+	// Reads: libraries/cohere
 	inputs := build_cache.Inputs{
 		Name: "stdout-columns-probes",
 		Files: slices.Concat(compiler_inputs.Lowering(), loweringCode, []string{
@@ -103,6 +106,10 @@ func stdoutColumnsProducts(test *testing.T) string {
 		},
 		Toolchain: []string{build_cache.CompilerReport("clang")},
 	}
+	options := native_runtime.Options{Sanitize: true}
+	// The resolved await program's. The probe turns on none.
+	features := []string{"ADAMIC_CANONICAL_CLOSURES", "ADAMIC_NODE_HOST"}
+	inputs = holding(test, inputs, linkedArchive(test, options, nil), linkedArchive(test, options, features))
 	return build_cache.Product(test, inputs, func(directory string) error {
 		read := func(path string) (string, error) {
 			content, readError := os.ReadFile(filepath.Join(repository, path))
@@ -111,6 +118,9 @@ func stdoutColumnsProducts(test *testing.T) string {
 		probe, readError := read("go/tests/oracle/testdata/stdout_columns/loop.c")
 		if readError != nil {
 			return readError
+		}
+		if featuresError := turnsOnNamed(probe, nil); featuresError != nil {
+			return featuresError
 		}
 		if buildError := native.Build(
 			probe,
@@ -175,6 +185,9 @@ func stdoutColumnsProducts(test *testing.T) string {
 			return loweredError
 		}
 		code := native.C(program)
+		if featuresError := turnsOnNamed(code, features); featuresError != nil {
+			return featuresError
+		}
 		if buildError := native.Build(
 			code,
 			filepath.Join(directory, "resolved-await"),

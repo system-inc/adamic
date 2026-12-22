@@ -596,7 +596,9 @@ func (judgment *unitJudge) checkoutPath(base string, candidate string) (string, 
 }
 
 // unreadTracked is a tracked file at or below named that the key doesn't read, or "" when it reads every one, or named
-// is no tracked path. A submodule the key reads whole holds what lies beneath it.
+// is no tracked path. A submodule the key reads whole holds what lies beneath it. In one it doesn't, a path is read
+// only as a file whose content the key holds: the tree tracks nothing there, so a folder's files are ones it can't
+// list.
 func (judgment *unitJudge) unreadTracked(named string) string {
 	for _, gitlink := range judgment.gitlinks {
 		if named == gitlink || strings.HasPrefix(named, gitlink+"/") {
@@ -604,6 +606,14 @@ func (judgment *unitJudge) unreadTracked(named string) string {
 		}
 	}
 	tracked := judgment.floor.checkout.Tracked
+	for above := path.Dir(named); above != "." && above != "/"; above = path.Dir(above) {
+		if _, found := slices.BinarySearch(tracked, above); found {
+			if !judgment.reads(named) {
+				return named
+			}
+			return ""
+		}
+	}
 	if _, found := slices.BinarySearch(tracked, named); found {
 		if !judgment.reads(named) {
 			return named
