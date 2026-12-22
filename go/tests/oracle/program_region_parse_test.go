@@ -25,9 +25,8 @@ func programParseBuild(test *testing.T, enabled bool) string {
 	return programParseBuildKind(test, enabled, false)
 }
 
-// programParseBuildInputs are what a parse binary is built from: all its C is made from (programParseSourceInputs),
-// since the binary's key says nothing of the product it reads that C out of, the test code that builds it, and archive,
-// the runtime it links, by its key in the tree at root.
+// programParseBuildInputs are what a parse binary is built from: the test code that builds it, and by their keys in
+// the tree at root, the product it reads its C out of (programParseSourceInputs) and archive, the runtime it links.
 func programParseBuildInputs(
 	root string,
 	enabled, sanitized bool,
@@ -36,11 +35,12 @@ func programParseBuildInputs(
 	inputs := programParseSourceInputs(enabled)
 	inputs.Name = fmt.Sprint("program-parse-", enabled, "-", sanitized)
 	inputs.Files = append(inputs.Files, "go/tests/oracle/program_region_products_test.go")
-	return build_cache.HoldingProducts(root, inputs, archive)
+	return build_cache.HoldingProducts(root, inputs, programParseSourceInputs(enabled), archive)
 }
 
 // An edit to a tsc package the compiler links can move the C a parse binary is compiled from, so it moves the binary's
-// key too. Mutant: go/compiler and go/internal alone in place of the C's inputs, and that edit keeps the key.
+// key too. Mutant: go/compiler and go/internal alone in place of the C's inputs, and its product not held, and that edit
+// keeps the key.
 func TestAParseBinaryIsKeyedByWhatMakesItsSource(test *testing.T) {
 	test.Parallel()
 	own := []string{
@@ -67,7 +67,7 @@ func programParseBuildKind(test *testing.T, enabled, sanitized bool) string {
 		repositoryRoot(test),
 		enabled,
 		sanitized,
-		programRegionArchive(test, options, features),
+		linkedArchive(test, options, features),
 	)
 	if inputsError != nil {
 		test.Fatal(inputsError)
@@ -87,7 +87,7 @@ func programParseBuildKind(test *testing.T, enabled, sanitized bool) string {
 			"\tstruct rusage graph_usage; getrusage(RUSAGE_SELF, &graph_usage); printf(\"graph_peak_rss_kib " +
 			"%ld\\n\", graph_usage.ru_maxrss);\n" +
 			code[at:]
-		if featuresError := programRegionFeatures(code, features); featuresError != nil {
+		if featuresError := turnsOnNamed(code, features); featuresError != nil {
 			return featuresError
 		}
 		return programRegionBuild(test, code, filepath.Join(directory, "parse"), options)
@@ -223,6 +223,9 @@ func programParseSourceInputs(enabled bool) build_cache.Inputs {
 	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
 	// Reads: go/compiler/*
 	// Reads: go/internal/*
+	// It names go.work and folders of cohere too, and a folder in a submodule is held by the submodule's commit alone.
+	// Reads: go.work
+	// Reads: libraries/cohere
 	return build_cache.Inputs{
 		Name: fmt.Sprint("program-parse-source-", enabled),
 		Files: append(
