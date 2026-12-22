@@ -293,6 +293,8 @@ func TestAMergeThatReusesEveryPackageStillBuildsAndVets(test *testing.T) {
 				test.Errorf("%s failed with %v, want the one saying it doesn't build\n%s", row.name, run.Failures,
 					run.Said())
 			}
+			// The next merge is made on this one, so it is the base's next as a merge must be.
+			fixture.base = merge
 		}
 	})
 }

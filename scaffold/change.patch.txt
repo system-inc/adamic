@@ -413,10 +413,10 @@ index 0000000000..8cbc18707c
 +| reused-tree-unbuilt                 | Tests ends before the build when every package reuses its pass, so a merge that breaks an untested package passes.                          | `go/command/steward/whole_suite/testdata/mutants/reused-tree-unbuilt.patch`                 | `TestAMergeThatReusesEveryPackageStillBuildsAndVets` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAMergeThatReusesEveryPackageStillBuildsAndVets$' ./go/command/steward/whole_suite/` |
 diff --git a/go/command/steward/whole_suite/products_step_test.go b/go/command/steward/whole_suite/products_step_test.go
 new file mode 100644
-index 0000000000..9f940d9361
+index 0000000000..85d93a59f8
 --- /dev/null
 +++ b/go/command/steward/whole_suite/products_step_test.go
-@@ -0,0 +1,298 @@
+@@ -0,0 +1,300 @@
 +package whole_suite
 +
 +import (
@@ -712,6 +712,8 @@ index 0000000000..9f940d9361
 +				test.Errorf("%s failed with %v, want the one saying it doesn't build\n%s", row.name, run.Failures,
 +					run.Said())
 +			}
++			// The next merge is made on this one, so it is the base's next as a merge must be.
++			fixture.base = merge
 +		}
 +	})
 +}
