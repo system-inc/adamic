@@ -1,0 +1,11 @@
+--- a/go/command/steward/product_recipes/recipe_reads/answer.go
++++ b/go/command/steward/product_recipes/recipe_reads/answer.go
+@@ -122,7 +122,7 @@
+ 		notes = append(notes, fmt.Sprintf("  look at: %d files its test read before it asked for a build, which "+
+ 			"matter if the build is made from them:%s", len(files), shown))
+ 	}
+-	if len(missing) > 0 {
++	if false && len(missing) > 0 {
+ 		lines := titled("not covered: it reads %d files it doesn't declare. Add each file to its Files, or a folder "+
+ 			"that holds it, and run this again:", len(missing))
+ 		reads := slices.Sorted(maps.Keys(missing))

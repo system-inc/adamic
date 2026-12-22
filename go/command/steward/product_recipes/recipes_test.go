@@ -6,6 +6,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -15,14 +16,6 @@ import (
 
 //go:embed recipes.json
 var recipesFile []byte
-
-// A coveredRecipe is a row of recipes.json: a recipe, and Run, the job that built its products and held every read to
-// what they declare, or Unrun, why none did.
-type coveredRecipe struct {
-	Recipe
-	Run   string `json:"run,omitempty"`
-	Unrun string `json:"unrun,omitempty"`
-}
 
 var jobPattern = regexp.MustCompile(`^J-[0-9a-z]{7}$`)
 
@@ -36,7 +29,7 @@ func TestEveryProductRecipeNamesTheRunThatCoveredIt(test *testing.T) {
 	if recipesError != nil {
 		test.Fatal(recipesError)
 	}
-	var covered []coveredRecipe
+	var covered []CoveredRecipe
 	if decodeError := json.Unmarshal(recipesFile, &covered); decodeError != nil {
 		test.Fatal(decodeError)
 	}
@@ -65,11 +58,28 @@ func TestEveryProductRecipeNamesTheRunThatCoveredIt(test *testing.T) {
 			test.Errorf("the tree only: %s %s %s", recipe.Package, recipe.Function, recipe.Digest)
 		}
 	}
-	test.Error(
-		"recipes.json isn't the tree's recipes, in order by package and function. A recipe that is new or edited is " +
-			"built with each read held to what it declares; write its digest here with that run's job once the run " +
-			"finds nothing undeclared",
+	test.Errorf(
+		"recipes.json isn't the tree's recipes, in order by package and function. A recipe that is new or edited is "+
+			"built with each read held to what it declares. This runs it, in minutes, and prints its row to paste "+
+			"here, or the files it reads and doesn't declare:\n%s\nA row says `unrun` and why in place of `run` only "+
+			"where no run can build the recipe's product: it builds none, or only a lane no gate runs does",
+		CoverCommand,
 	)
+}
+
+// The red message's command runs a script that is there, beside this test. Mutant: the command names a script that
+// isn't.
+func TestTheRedMessagesCommandIsThere(test *testing.T) {
+	test.Parallel()
+	_, script, _ := strings.Cut(CoverCommand, " && bash ")
+	script, _, _ = strings.Cut(script, "'")
+	here, inPackage := strings.CutPrefix(script, "go/command/steward/product_recipes/")
+	if !inPackage {
+		test.Fatalf("the command %q runs %q, want a script of this package", CoverCommand, script)
+	}
+	if _, statError := os.Stat(here); statError != nil {
+		test.Error(statError)
+	}
 }
 
 // recipeFixture is a package of one recipe, with a list it declares files by, one that list names, and a function that

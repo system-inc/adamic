@@ -1,0 +1,10 @@
+--- a/go/command/steward/product_recipes/recipe_reads/usage.go
++++ b/go/command/steward/product_recipes/recipe_reads/usage.go
+@@ -118,6 +118,7 @@
+ 					add(imported[from.Name] + "." + node.Sel.Name)
+ 				}
+ 				for _, from := range imported {
++					break
+ 					for _, method := range packages[from].methods[node.Sel.Name] {
+ 						add(from + "." + method)
+ 					}

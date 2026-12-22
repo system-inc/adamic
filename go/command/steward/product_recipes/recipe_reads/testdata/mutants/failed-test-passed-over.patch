@@ -1,0 +1,11 @@
+--- a/go/command/steward/product_recipes/recipe_reads/answer.go
++++ b/go/command/steward/product_recipes/recipe_reads/answer.go
+@@ -78,7 +78,7 @@
+ 	}
+ 	var notes []string
+ 	for _, test := range tests {
+-		if failure := ran.Failed[test]; failure != nil {
++		if failure := ran.Failed[test]; false && failure != nil {
+ 			return Answer{Lines: append(titled("no answer, since a product test that leads to it failed:"),
+ 				failure.Error())}, nil
+ 		}
