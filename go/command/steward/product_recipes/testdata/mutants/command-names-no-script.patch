@@ -1,6 +1,6 @@
 --- a/go/command/steward/product_recipes/recipes.go
 +++ b/go/command/steward/product_recipes/recipes.go
-@@ -26,7 +26,7 @@
+@@ -34,7 +34,7 @@
  // RecipesPath is the list of the tree's recipes, each with the run that covered it, from the root.
  const RecipesPath = "go/command/steward/product_recipes/recipes.json"
  

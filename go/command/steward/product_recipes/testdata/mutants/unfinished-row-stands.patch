@@ -1,0 +1,11 @@
+--- a/go/command/steward/product_recipes/recipes.go
++++ b/go/command/steward/product_recipes/recipes.go
+@@ -78,7 +78,7 @@
+ func (row CoveredRecipe) Refusal() string {
+ 	named, reasoned := jobPattern.MatchString(row.Run), strings.TrimSpace(row.Unrun) != ""
+ 	switch {
+-	case row.Run != "" && !named:
++	case false && !named:
+ 		return fmt.Sprintf("its run is %q, want the id Loom printed when the job was asked for, J- and seven more",
+ 			row.Run)
+ 	case named == reasoned:

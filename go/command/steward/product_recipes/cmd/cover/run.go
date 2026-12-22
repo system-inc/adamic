@@ -22,40 +22,43 @@ type run struct {
 	overlay  string
 	folder   string
 	tracked  map[string]bool
+	found    recipe_reads.Usage
 	programs map[string]program
 }
 
 // shownOfFailure is how many of a failed test's last lines are said.
 const shownOfFailure = 20
 
-// A program is one package's test program and the product tests it holds, those of this platform's build.
+// A program is one package's test program and the product tests it holds, or why it didn't build.
 type program struct {
-	path  string
-	tests map[string]bool
+	path   string
+	tests  map[string]bool
+	failed error
 }
 
 // tests runs tests, and each test they wait on, every one in a process of its own, and answers what they came to. With
-// a process a test, a file read once a process is charged to each test that reads it and not to the first alone. An
-// error is a package that doesn't build or an order that can't be followed; a test that fails is in the answer.
+// a process a test, a file read once a process is charged to each test that reads it and not to the first alone. A test
+// this machine leaves out isn't run. Every package is built before any test runs, and one that doesn't build fails its
+// own tests alone, as a test that fails does. An error is an order that can't be followed.
 func (runs *run) tests(tests []string, waits map[string][]string) (recipe_reads.Ran, error) {
-	ran := recipe_reads.Ran{Failed: map[string]error{}, Absent: map[string]bool{}}
+	ran := recipe_reads.Ran{Failed: map[string]error{}}
 	waves, wavesError := recipe_reads.WavesOf(tests, waits)
 	if wavesError != nil {
 		return ran, wavesError
 	}
-	for _, each := range waves {
-		var held []string
-		for _, test := range each {
-			directory, name, _ := strings.Cut(test, " ")
-			if compileError := runs.compile(directory); compileError != nil {
-				return ran, compileError
-			}
-			if runs.programs[directory].tests[name] {
-				held = append(held, test)
-			} else {
-				ran.Absent[test] = true
-			}
+	for index, each := range waves {
+		waves[index] = slices.DeleteFunc(each, func(test string) bool { return runs.found.Elsewhere(test) != "" })
+	}
+	for _, test := range slices.Concat(waves...) {
+		directory, name, _ := strings.Cut(test, " ")
+		if compileError := runs.compile(directory); compileError != nil {
+			ran.Failed[test] = compileError
+		} else if !runs.programs[directory].tests[name] {
+			ran.Failed[test] = fmt.Errorf("%s holds no test %s", directory, name)
 		}
+	}
+	for _, each := range waves {
+		held := slices.DeleteFunc(each, func(test string) bool { return ran.Failed[test] != nil })
 		built := make([][]*recipe_reads.Build, len(held))
 		failed := make([]error, len(held))
 		room := make(chan struct{}, max(1, runtime.NumCPU()/8))
@@ -80,28 +83,35 @@ func (runs *run) tests(tests []string, waits map[string][]string) (recipe_reads.
 
 // compile builds directory's test program with the overlay, once a run, and lists the product tests it holds.
 func (runs *run) compile(directory string) error {
-	if runs.programs[directory].path != "" {
-		return nil
+	made, isMade := runs.programs[directory]
+	if !isMade {
+		made = runs.compiled(directory)
+		runs.programs[directory] = made
 	}
+	return made.failed
+}
+
+// compiled is directory's test program, or why it isn't one.
+func (runs *run) compiled(directory string) program {
 	path := filepath.Join(runs.folder, strings.ReplaceAll(directory, "/", "+")+".test")
 	command := exec.Command("go", "test", "-c", "-overlay", runs.overlay, "-o", path, "./"+directory)
 	command.Dir = runs.root
 	if output, runError := command.CombinedOutput(); runError != nil {
-		return fmt.Errorf("%s doesn't build with the kit's overlay: %w\n%s", directory, runError, output)
+		return program{failed: fmt.Errorf("%s doesn't build with the kit's overlay: %w\n%s", directory, runError,
+			output)}
 	}
 	list := exec.Command(path, "-test.list=^TestProduct_")
 	list.Dir = filepath.Join(runs.root, filepath.FromSlash(directory))
 	list.Env = recipe_reads.BuildEnvironment(os.Environ(), filepath.Join(runs.folder, "products"))
 	listed, listError := list.Output()
 	if listError != nil {
-		return fmt.Errorf("%s doesn't list its tests: %w", directory, listError)
+		return program{failed: fmt.Errorf("%s doesn't list its tests: %w", directory, listError)}
 	}
 	made := program{path: path, tests: map[string]bool{}}
 	for _, name := range strings.Fields(string(listed)) {
 		made.tests[name] = true
 	}
-	runs.programs[directory] = made
-	return nil
+	return made
 }
 
 // test runs one product test alone and answers what it built.
@@ -150,13 +160,9 @@ func plant(root string) (func() error, error) {
 	return func() error { return os.Remove(planted) }, nil
 }
 
-// runControls runs the controls with overlay, which holds ControlPatches, and says each one's outcome. An error is a
-// control that came out any other way than undeclared, or a run that failed.
-func runControls(
-	runs *run,
-	waits map[string][]string,
-	say func(line string),
-) error {
+// runControls runs the controls with overlay, which holds ControlPatches. An error is a control that came out any other
+// way than undeclared, or a run that failed.
+func runControls(runs *run, waits map[string][]string) error {
 	var tests []string
 	for _, each := range recipe_reads.Controls() {
 		tests = append(tests, each.Tests...)
@@ -171,11 +177,9 @@ func runControls(
 		failed = errors.Join(failed, ran.Failed[test])
 	}
 	for _, each := range recipe_reads.Controls() {
-		said := each.Outcome(ran.Builds)
-		say(fmt.Sprintf("control: %s without %s in its recipe: %s", each.Product, each.File, said))
-		if said != "Undeclared" {
-			failed = errors.Join(failed, fmt.Errorf("the control %s came out %s, want Undeclared, so this run can't "+
-				"be believed of any recipe", each.Product, said))
+		if said := each.Outcome(ran.Builds); said != "Undeclared" {
+			failed = errors.Join(failed, fmt.Errorf("this run can't be believed of any recipe: %s was made to leave "+
+				"out %s, and the run says %s where it should say Undeclared", each.Product, each.File, said))
 		}
 	}
 	return failed

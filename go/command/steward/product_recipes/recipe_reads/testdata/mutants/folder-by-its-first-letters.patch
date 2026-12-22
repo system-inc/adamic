@@ -1,6 +1,6 @@
 --- a/go/command/steward/product_recipes/recipe_reads/build.go
 +++ b/go/command/steward/product_recipes/recipe_reads/build.go
-@@ -39,7 +39,7 @@
+@@ -44,7 +44,7 @@
  // declares says files, a product's declared paths, hold relative: by its own name or by a folder above it.
  func (built *Build) declares(relative string) bool {
  	return slices.ContainsFunc(built.Files, func(declared string) bool {

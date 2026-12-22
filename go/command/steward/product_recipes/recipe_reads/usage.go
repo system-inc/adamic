@@ -2,6 +2,7 @@ package recipe_reads
 
 import (
 	"go/ast"
+	"go/build"
 	"go/parser"
 	"go/token"
 	"io/fs"
@@ -24,6 +25,30 @@ type Usage struct {
 	users map[string]map[string]bool
 	// tests are each directory's product tests, as `<directory> <test>`.
 	tests map[string][]string
+	// elsewhere are the product tests this machine's build leaves out, each with where it is built.
+	elsewhere map[string]string
+}
+
+// Elsewhere is where test, as `<directory> <test>`, is built when this machine leaves it out by its file's build
+// constraint, "" when it is built here.
+func (found Usage) Elsewhere(test string) string {
+	return found.elsewhere[test]
+}
+
+// builtElsewhere is where the file named name in directory is built, "" when this machine's build holds it.
+func builtElsewhere(directory string, name string) (string, error) {
+	here := build.Default
+	held, matchError := here.MatchFile(directory, name)
+	if held || matchError != nil {
+		return "", matchError
+	}
+	for _, other := range []struct{ goos, called string }{{"darwin", "a Mac"}, {"linux", "Linux"}} {
+		here.GOOS = other.goos
+		if held, matchError = here.MatchFile(directory, name); held || matchError != nil {
+			return other.called, matchError
+		}
+	}
+	return "another platform", nil
 }
 
 // parsedPackage is one package's files, its external tests' among them, and the names they declare.
@@ -36,6 +61,7 @@ type parsedPackage struct {
 // UsageOf reads the Go under root's go folder. testdata's isn't the tree's.
 func UsageOf(root string) (Usage, error) {
 	packages := map[string]*parsedPackage{}
+	elsewhere := map[string]string{}
 	walkError := filepath.WalkDir(filepath.Join(root, "go"), func(at string, entry fs.DirEntry, pathError error) error {
 		if pathError != nil {
 			return pathError
@@ -62,7 +88,15 @@ func UsageOf(root string) (Usage, error) {
 			packages[directory] = &parsedPackage{declared: map[string]bool{}, methods: map[string][]string{}}
 		}
 		packages[directory].files = append(packages[directory].files, file)
-		return nil
+		where, builtError := builtElsewhere(filepath.Dir(at), filepath.Base(at))
+		if where != "" {
+			for _, declaration := range file.Decls {
+				for _, name := range declaredNames(declaration) {
+					elsewhere[directory+" "+name] = where
+				}
+			}
+		}
+		return builtError
 	})
 	if walkError != nil {
 		return Usage{}, walkError
@@ -79,7 +113,7 @@ func UsageOf(root string) (Usage, error) {
 			}
 		}
 	}
-	found := Usage{users: map[string]map[string]bool{}, tests: map[string][]string{}}
+	found := Usage{users: map[string]map[string]bool{}, tests: map[string][]string{}, elsewhere: elsewhere}
 	for directory, each := range packages {
 		for name := range each.declared {
 			if isProductTest(directory + "." + name) {
