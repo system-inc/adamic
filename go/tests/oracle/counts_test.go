@@ -585,10 +585,8 @@ func countKeptMeasurements(test *testing.T, shard int, kept []keptCount) map[str
 		Name: "count-measurements kept",
 		Files: []string{
 			"adamic/language/source.json",
-			"go/compiler/native",
-			"go/compiler/native_runtime",
-			"go/internal/leak_check",
-			"go/internal/program_source",
+			"go/compiler",
+			"go/internal",
 			"go/tests/oracle/counts_test.go",
 			"go/tests/oracle/function_rulings_main_test.go",
 			"go/tests/oracle/oracle_test.go",

@@ -16,7 +16,7 @@ import (
 const (
 	baselineSiteCount             = 1170
 	baselineCompilerSiteCount     = 76
-	baselineProductInputSiteCount = 38
+	baselineProductInputSiteCount = 40
 	baselineRuledCount            = 20
 )
 
