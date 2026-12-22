@@ -13,9 +13,9 @@ import (
 
 	"github.com/system-inc/steward-go/source/report"
 
-	"github.com/system-inc/adamic/go/command/steward/gate/executors"
 	"github.com/system-inc/adamic/go/internal/reads_lines"
 	"github.com/system-inc/adamic/go/internal/reads_lines/reads_comment"
+	"github.com/system-inc/adamic/go/internal/reads_lines/reads_glob"
 	"github.com/system-inc/adamic/go/tests/helpers/tracked"
 )
 
@@ -145,8 +145,8 @@ func readsCommentRed(root string, files []string, comment reads_lines.Comment) (
 		// Names alone, and the root's name is in every tree once the file is seeded, so the key never moves on a
 		// landing (Planning's ruling on #r2a9vd4).
 		return nil, nil
-	case reads_comment.Contents:
-		if !executors.Match(comment.Declaration.Glob, performanceFile) {
+	case reads_comment.Contents, reads_comment.Imports:
+		if !reads_glob.Match(comment.Declaration.Glob, performanceFile) {
 			return nil, nil
 		}
 		finding.Rule = "ReadsPerformance"
@@ -195,7 +195,7 @@ func readsCommentRed(root string, files []string, comment reads_lines.Comment) (
 }
 
 // readsGlobApart is what in glob Python's fnmatch.fnmatchcase, which run.py matches with, and Go's path.Match, which
-// executors.Match and loom's planner (planner/reads.go fnmatch) match through, read apart, or "" when they read it
+// reads_glob.Match and loom's planner (planner/reads.go fnmatch) match through, read apart, or "" when they read it
 // alike, as run.py's readsGlobApart says it: a class opening [! or [^, which Python negates on ! and Go on ^; a
 // backslash, which Python reads as itself and Go as an escape; or a [ opening no class path.Match can read (a character
 // or a lo-hi range, or more, no end of one a - or a ], then a ]), which Python matches as itself and Go as nothing.

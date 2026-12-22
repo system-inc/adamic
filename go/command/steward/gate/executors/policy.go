@@ -1,3 +1,11 @@
+// Package executors reads the gate's executor policy, go/command/steward/policy/executors.txt
+// (reads_lines.ExecutorsPath), for every steward step that reads it: its executor rules in file order, its
+// a-check exemptions and its modes (Parse), and the rule a path falls to (Policy.FirstExecutor). One reader, so no two
+// steps key or judge a path by different readings of one line. How a glob matches a path is reads_glob.Match, and the
+// nearest-package walk a path's owner is found by is reads_lines.NearestPackage.
+//
+// Adamic Loom's planner, in the adamic-loom module, holds the twin of that walk: planner/ownfiles.go walks to a file's
+// nearest package as reads_lines.NearestPackage does. A change to how either reads here changes there in the same step.
 package executors
 
 import (
@@ -6,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/system-inc/adamic/go/internal/reads_lines"
+	"github.com/system-inc/adamic/go/internal/reads_lines/reads_glob"
 )
 
 // ExemptionWord starts an exemption line of executors.txt, `a-check-exempt <glob>`: a glob of .a files that aren't
@@ -83,7 +92,7 @@ func Parse(content []byte) (Policy, error) {
 				strings.TrimSpace(line),
 			)
 		default:
-			if matchError := matchable(fields[1]); matchError != nil {
+			if matchError := reads_glob.Matchable(fields[1]); matchError != nil {
 				return Policy{}, fmt.Errorf("%s's glob %q can't be matched: %w", place, fields[1], matchError)
 			}
 			if fields[0] == ExemptionWord {
@@ -108,8 +117,8 @@ func historyGlob(line string) (string, error) {
 	switch {
 	case !found || glob == "" || strings.ContainsAny(glob, " \t") || strings.TrimSpace(why) == "":
 		return "", fmt.Errorf("not a history line: a history line is `%s <glob>: <why>`", HistoryPrefix)
-	case matchable(glob) != nil:
-		return "", fmt.Errorf("whose glob %q can't be matched: %w", glob, matchable(glob))
+	case reads_glob.Matchable(glob) != nil:
+		return "", fmt.Errorf("whose glob %q can't be matched: %w", glob, reads_glob.Matchable(glob))
 	}
 	return glob, nil
 }
@@ -118,7 +127,7 @@ func historyGlob(line string) (string, error) {
 // picks it, and "" when none does.
 func (policy Policy) FirstExecutor(changedPath string) string {
 	for _, rule := range policy.Rules {
-		if Match(rule.Glob, changedPath) {
+		if reads_glob.Match(rule.Glob, changedPath) {
 			return rule.Executor
 		}
 	}
@@ -134,7 +143,7 @@ func (policy Policy) Names(executor string) bool {
 // ExemptedBy is the first exemption glob that matches programPath, "" when none does.
 func (policy Policy) ExemptedBy(programPath string) string {
 	for _, glob := range policy.Exemptions {
-		if Match(glob, programPath) {
+		if reads_glob.Match(glob, programPath) {
 			return glob
 		}
 	}
@@ -144,7 +153,7 @@ func (policy Policy) ExemptedBy(programPath string) string {
 // HistoryBy is the first history glob that matches file, "" when none does.
 func (policy Policy) HistoryBy(file string) string {
 	for _, glob := range policy.History {
-		if Match(glob, file) {
+		if reads_glob.Match(glob, file) {
 			return glob
 		}
 	}

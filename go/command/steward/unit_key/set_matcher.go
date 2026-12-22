@@ -73,7 +73,7 @@ func (sets SetMatcher) Holds(directory string) (bool, string) {
 }
 
 // globHoldsEveryName says a reads line's glob matches every name beneath directory: its literal head is a prefix of
-// the directory's path and a slash, and stars alone follow it, since a star spans directories (executors.Match).
+// the directory's path and a slash, and stars alone follow it, since a star spans directories (reads_glob.Match).
 func globHoldsEveryName(glob, directory string) bool {
 	literal := glob
 	if end := strings.IndexAny(glob, "*?[\\"); end >= 0 {

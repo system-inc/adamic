@@ -94,8 +94,7 @@ func snapshotOracleFixture(test *testing.T, directory, path string) {
 // Shard by fixture path so each unit lowers only its share of the corpus.
 func runAnalyzeOracleFixtures(test *testing.T, shard int) {
 	count := 0
-	// Reads: go/tests/oracle/testdata/*
-	// Reads: go/tests/typescript/host/fs_directory.a
+	// Reads imports: go/tests/oracle/testdata/*
 	walkError := filepath.WalkDir("../../tests/oracle/testdata", func(
 		path string,
 		entry os.DirEntry,

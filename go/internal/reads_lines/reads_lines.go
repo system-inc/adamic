@@ -5,6 +5,10 @@
 // glob that matches nothing is red in the change that moved the file, in that change's own tree, never in a list kept
 // elsewhere.
 //
+// A `// Reads imports: <glob>` comment, for tests that load the programs the glob names, makes a line for its glob and
+// one for each file outside it that those programs' imports lead to (Loaded), so a program that imports another file
+// turns the generated lines stale by itself. A file that another glob of the package already holds gets no line.
+//
 // A line is `reads <package> <glob>`, with `paths` or `generated` after it for those two forms. The package is the
 // one the comment's file is nearest, as run.py's readsNearestPackage finds it: the file's own directory when go list
 // would list it as a package of the root module, else the nearest such directory above, with the root owning only
@@ -32,6 +36,7 @@ import (
 	"strings"
 
 	"github.com/system-inc/adamic/go/internal/reads_lines/reads_comment"
+	"github.com/system-inc/adamic/go/internal/reads_lines/reads_glob"
 	"github.com/system-inc/adamic/go/tests/helpers/tracked"
 )
 
@@ -51,10 +56,15 @@ var gateContext = func() build.Context {
 	return context
 }()
 
+// Loaded is the files a program is loaded from, itself and each file its imports lead to, all repository-relative:
+// Files of an apple_imports graph over the tree. The caller hands it in, since that graph takes TypeScript's parser and
+// most who import this package, the unit key among them, write no lines and link none of it.
+type Loaded func(program string) ([]string, error)
+
 // Generate is the tree's executors.txt as the comments under root make it: the file's lines that aren't reads lines,
-// in their order, then every comment's line, sorted and each once. A tree without the file starts from nothing.
-func Generate(root string) ([]byte, error) {
-	lines, linesError := Lines(root)
+// in their order, then the comments' lines, sorted and each once. A tree without the file starts from nothing.
+func Generate(root string, loaded Loaded) ([]byte, error) {
+	lines, linesError := Lines(root, loaded)
 	if linesError != nil {
 		return nil, linesError
 	}
@@ -105,38 +115,87 @@ func IsGuardOnlyLine(line string) bool {
 	return len(fields) > 0 && fields[0] == GuardOnlyWord
 }
 
-// Lines is the reads line of every // Reads comment in the tracked Go files under root outside testdata, sorted and
+// Lines is the reads lines of every // Reads comment in the tracked Go files under root outside testdata, sorted and
 // each once, GuardOnly when every comment that declares it is Guard. testdata holds fixtures, never a package's own
-// files, so run.py's reads guard reads no comment there either.
-func Lines(root string) ([]Line, error) {
-	paths, pathsError := tracked.PathsUnder(root, ".", "testdata")
+// files, so run.py's reads guard reads no comment there either; the programs an imports comment names may be there.
+func Lines(root string, loaded Loaded) ([]Line, error) {
+	paths, pathsError := tracked.PathsUnder(root, ".")
 	if pathsError != nil {
 		return nil, pathsError
 	}
-	return linesOf(root, paths)
+	return linesOf(root, paths, loaded)
 }
 
-// linesOf is Lines over paths, root's repository-relative files, the Go ones among them read for comments.
-func linesOf(root string, paths []string) ([]Line, error) {
+// linesOf is Lines over paths, root's repository-relative files, the Go ones among them read for comments and the
+// programs among them for what they import.
+func linesOf(root string, paths []string, loaded Loaded) ([]Line, error) {
 	comments, commentsError := commentsIn(root, paths)
 	if commentsError != nil {
 		return nil, commentsError
 	}
 	found := map[string]Line{}
+	add := func(line Line) {
+		held, seen := found[line.String()]
+		line.GuardOnly = line.GuardOnly && (!seen || held.GuardOnly)
+		found[line.String()] = line
+	}
+	var imported []Line
 	for _, comment := range comments {
 		if comment.Package == "" {
 			continue
 		}
-		line := Line{Package: comment.Package, Declaration: comment.Declaration}
-		held, seen := found[line.String()]
-		line.GuardOnly = comment.Class == Guard && (!seen || held.GuardOnly)
-		found[line.String()] = line
+		line := Line{Package: comment.Package, Declaration: comment.Declaration, GuardOnly: comment.Class == Guard}
+		if comment.Declaration.Mode == reads_comment.Imports {
+			line.Declaration.Mode = reads_comment.Contents
+			files, importsError := importsOutside(comment.Declaration.Glob, paths, loaded)
+			if importsError != nil {
+				return nil, fmt.Errorf("%s:%d: %w", comment.File, comment.Line, importsError)
+			}
+			for _, file := range files {
+				outside := line
+				outside.Declaration.Glob = file
+				imported = append(imported, outside)
+			}
+		}
+		add(line)
+	}
+	globs := slices.Collect(maps.Values(found))
+	for _, line := range imported {
+		// A glob only guard tests declare leaves the consumers' keys, so it holds a file for guard tests alone.
+		holds := func(glob Line) bool {
+			return glob.Package == line.Package && glob.Declaration.Mode == reads_comment.Contents &&
+				(line.GuardOnly || !glob.GuardOnly) && reads_glob.Match(glob.Declaration.Glob, line.Declaration.Glob)
+		}
+		if !slices.ContainsFunc(globs, holds) {
+			add(line)
+		}
 	}
 	var lines []Line
 	for _, key := range slices.Sorted(maps.Keys(found)) {
 		lines = append(lines, found[key])
 	}
 	return lines, nil
+}
+
+// importsOutside is the files outside glob that the programs it matches among paths are loaded from, sorted and each
+// once. A program is an Adamic or a TypeScript source, the two the loader takes by name.
+func importsOutside(glob string, paths []string, loaded Loaded) ([]string, error) {
+	outside := map[string]bool{}
+	for _, name := range paths {
+		if path.Ext(name) != ".a" && path.Ext(name) != ".ts" || !reads_glob.Match(glob, name) {
+			continue
+		}
+		files, loadedError := loaded(name)
+		if loadedError != nil {
+			return nil, loadedError
+		}
+		for _, file := range files {
+			if !reads_glob.Match(glob, file) {
+				outside[file] = true
+			}
+		}
+	}
+	return slices.Sorted(maps.Keys(outside)), nil
 }
 
 // Comment is one // Reads comment: the tracked Go file that holds it, repository-relative, its line counting from 1,

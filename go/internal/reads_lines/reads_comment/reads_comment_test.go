@@ -22,6 +22,10 @@ func TestEachFormReadsAsItsModeAndNothingElseDeclares(test *testing.T) {
 			text:        "// Reads generated: go/command/steward/policy/generated.json",
 			declaration: Declaration{Mode: Generated, Glob: "go/command/steward/policy/generated.json"},
 		},
+		{
+			text:        "// Reads imports: go/tests/oracle/testdata/*.a",
+			declaration: Declaration{Mode: Imports, Glob: "go/tests/oracle/testdata/*.a"},
+		},
 		{text: "// Reads: *", declaration: Declaration{Mode: Contents, Glob: "*"}},
 	}
 	for _, each := range declared {
@@ -43,6 +47,8 @@ func TestEachFormReadsAsItsModeAndNothingElseDeclares(test *testing.T) {
 		"// Reads paths:",
 		"// Reads paths: ",
 		"// Reads path: go/internal/*",
+		"// Reads imports: ",
+		"// Reads import: go/internal/*.a",
 		"// Reads generated:go/command/steward/policy/generated.json",
 		"// Reads generated: a.json b.json",
 		"// reads: go/internal/*.go",
@@ -55,6 +61,6 @@ func TestEachFormReadsAsItsModeAndNothingElseDeclares(test *testing.T) {
 		}
 	}
 	if comment := (Declaration{Mode: "Elsewhere", Glob: "a"}).Comment(); comment != "" {
-		test.Errorf("a mode that is none of the three wrote %q, want nothing", comment)
+		test.Errorf("a mode that is none of the four wrote %q, want nothing", comment)
 	}
 }

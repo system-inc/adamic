@@ -136,7 +136,7 @@ func TestEachReadsCommentsClassIsWhatReachesItsDeclaration(test *testing.T) {
 func TestAGuardOnlyLineMarksALineOnlyGuardTestsDeclare(test *testing.T) {
 	test.Parallel()
 	root, paths := classFixture(test)
-	lines, linesError := linesOf(root, paths)
+	lines, linesError := linesOf(root, paths, nil)
 	if linesError != nil {
 		test.Fatal(linesError)
 	}
