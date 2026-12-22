@@ -821,6 +821,18 @@ func lowerWithElementKey(
 			return nil, passError
 		}
 	}
+	// Last, once nothing more makes IR: a function-value call keyed by a count target countTypeTargets saw no call of
+	// would read no row, so one a pass after findCycles made stops here (lowering_count_types_reach.go, #wavembw).
+	if passError := lowering.checkCountTargetsCalled(); passError != nil || lowering.firstLinkTraps {
+		if passError = lowering.firstLinkPass(
+			"checkCountTargetsCalled",
+			false,
+			passError,
+			lowering.checkCountTargetsCalled,
+		); passError != nil {
+			return nil, passError
+		}
+	}
 	// Once no pass builds or changes a view contract: each admission reads its fields' finished
 	// contracts, and only the emitters read it (finishViewStaticsAdmitted).
 	lowering.finishViewStaticsAdmitted()

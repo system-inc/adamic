@@ -34,6 +34,7 @@ WHOLE_PROGRAM_PHASES = {
     "checkBoundArguments",
     "checkCheckedPredicateParameters",
     "checkClosureSpreadLayouts",
+    "checkCountTargetsCalled",
     "checkDynamicKeyedGetters",
     "checkEnumerationReachViews",
     "checkFlowLiveness",

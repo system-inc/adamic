@@ -68,6 +68,13 @@ type lowering struct {
 	// iterableViewFlowGraph), which checkFlowLiveness holds to that once lowering is done.
 	flowDead map[int]bool
 
+	// uncalledCountTargets is every count target countTypeTargets' last run saw no function-value call keyed by, and
+	// so gave no row, and reachedCountTargets every one whose row it cut to its calls' reach, with that reach, the
+	// functions reached at them: checkCountTargetsCalled holds the finished program to both
+	// (lowering_count_types_reach.go).
+	uncalledCountTargets map[int]bool
+	reachedCountTargets  map[int]map[int]bool
+
 	// firstLinkHelperUnits is, in a first-link lowering, the unit whose lowering made each helper, a function with no
 	// declaration, by its index (firstLinkNoteHelpers), which a trap stubs once every unit owning it is trapped
 	// (lowering_first_link_helpers.go).
