@@ -1,0 +1,758 @@
+[
+    {
+        "package": "go/command/adamic",
+        "function": "commandRuntime",
+        "digest": "3098eabd094a94f966db7f6794c6ac916098429ae08e711175bbe44ec29f5e64",
+        "unrun": "It builds nothing: it finds the product go/tests/oracle's TestProduct_NativeRuntimes builds."
+    },
+    {
+        "package": "go/command/adamic",
+        "function": "commandRuntimeInputs",
+        "digest": "6c398102f7abe202e1f6a4d8e129536b82dfa9fdf008558d6aaed41b5f90691f",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/command/adamic",
+        "function": "commandRuntimeProduct",
+        "digest": "3661afd63e44531c686d0a6c00d62f41fa2ea688e9c2b6f977794d8f3bbfa598",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/command/adamic_admission_delta",
+        "function": "TestProduct_AdmissionCompiler",
+        "digest": "be3afd16cfd20b9c54bd8419caf09839bf6269000eb75abd7f1e4b7d9be56a8a",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/command/adamic_admission_delta",
+        "function": "cachedCompiler",
+        "digest": "70eaa98355eb625d6080c55738ee2cec07f77956be5d883da9627901d30ad760",
+        "unrun": "No product test asks for it. It is keyed by a commit and built from that commit, never from this tree's files."
+    },
+    {
+        "package": "go/command/adamic_admission_delta",
+        "function": "cachedJsonTypes",
+        "digest": "5a4c89546fd7b67514cfd2ba51d04ed8d64fb1be377c4a7029c624b871a855bf",
+        "unrun": "No product test asks for it. It is keyed by a commit and built from that commit, never from this tree's files."
+    },
+    {
+        "package": "go/command/adamic_admission_delta",
+        "function": "compilerInputs",
+        "digest": "5e654805d1b58a79042677a527daff58c93cb736c87d585583d96341e38ee7b8",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/command/adamic_admission_delta",
+        "function": "findAdmissionCompiler",
+        "digest": "4ef95661f440224d076779b9e69c5c5396574882e7ae896ca10882d70a7ed33d",
+        "unrun": "It builds nothing: it finds the product TestProduct_AdmissionCompiler builds."
+    },
+    {
+        "package": "go/command/adamic_admission_delta",
+        "function": "jsonTypesInputs",
+        "digest": "fe5a24d150b7a16f47692591528930f1d7c0390ec6fb7ec3c378ac8b3cc5e29c",
+        "unrun": "No product test asks for it. It is keyed by a commit and built from that commit, never from this tree's files."
+    },
+    {
+        "package": "go/command/adamic_test262",
+        "function": "regExpRunnerRuntime",
+        "digest": "9108a5abba51ec886391f8789e59560416f83f407e551a450b7af5a074f0d105",
+        "unrun": "It builds nothing: it finds the product go/tests/oracle's TestProduct_NativeRuntimes builds."
+    },
+    {
+        "package": "go/compiler/bridge/typescript_go",
+        "function": "bridgeProductGet",
+        "digest": "8a9b86a10d67877c8ec9c44fc7a8851e1c642876cb0834db8a57604bc20c3202",
+        "unrun": "Only its own package's tests ask for it, in caches of their own: no product test does."
+    },
+    {
+        "package": "go/compiler/bridge/typescript_go",
+        "function": "bridgeProductInputs",
+        "digest": "a00d29735d33daad822a43e632bfa119802882b9e069b4441341befdd8e27079",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/bridge/typescript_go",
+        "function": "checkBridgeProductInput",
+        "digest": "da9267ceae8f3a3bceeca9e9b11b65af879230f01535f9ffa7f90e47c648d789",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/bridge/typescript_go",
+        "function": "fetchBridgeProduct",
+        "digest": "c202ba181712ac80b1a6c6ab0819cb39e3fa27596c502a5239e4b63219ecdb6a",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/compiler_inputs",
+        "function": "keyed",
+        "digest": "fadad6ca6c44f53e54ac668a7a8db7f158b0b964b17f8f332c9cb72f1ea06ae2",
+        "unrun": "It builds nothing: it keys a stand-in."
+    },
+    {
+        "package": "go/compiler/load",
+        "function": "TestHostAxiomsAreLoweringProductInputs",
+        "digest": "4015c61a020fbb66249c8ab78acefd25253eb6494d40d98b3439d79f3c22abd8",
+        "unrun": "It builds nothing: it keys a stand-in."
+    },
+    {
+        "package": "go/compiler/lower",
+        "function": "TestCycleEqualityProgramInputsTrackImportedModules",
+        "digest": "a79e117ed77046d7ffb92f00aea6e70c7367459689d49acb3f4df8771dc71a35",
+        "unrun": "It builds nothing: it keys a stand-in."
+    },
+    {
+        "package": "go/compiler/lower",
+        "function": "cycleEqualityProduct",
+        "digest": "8b273acdf0c1e1b602cc3e535613d8177258bcc70f826d9a0c1ad17fb17e26bb",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/lower",
+        "function": "cycleScanningCensusProduct",
+        "digest": "55dfc6fe4e3927237a1ac00b0b208ce47b5726691b4ba83121d7e59883db6540",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/lower",
+        "function": "ownershipObjectsAgreementProduct",
+        "digest": "670ecda7fcc47b371d3abb6f9f4d916b205981ef32db6a0f219388cf5b8dfca5",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/lower",
+        "function": "programRegionCensusProduct",
+        "digest": "8bbfd67f20c2b64fafc7a888497919a1058ca1afaca845e2def3897df12038f1",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/lower",
+        "function": "programRegionSource",
+        "digest": "2a9846a1da554406a309f93eb13baa2c4ac17b26eef6f9fc8f8b0a440b469e90",
+        "unrun": "It builds nothing: it finds the product go/tests/oracle's TestProduct_ProgramTscSource builds."
+    },
+    {
+        "package": "go/compiler/native",
+        "function": "asyncCountProtocolProduct",
+        "digest": "1243ceb48288c22ca830360935b8f236f4b49a10e40064125ecb93c7b50f7b20",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native",
+        "function": "caseMappingHarness",
+        "digest": "032e78fc8539cee4dc2c5aeebe532b1f91cad6b4a3195423c5eb50c9056830a4",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native",
+        "function": "debugProduct",
+        "digest": "59d02973729d070815b45bbecd60d835b381d87d0f6a020b2e3c72495261bdf2",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native",
+        "function": "debugProductInputs",
+        "digest": "a189fcb5104a0c4ad74e9690323919f39d97ff8e79cce914ce708d152564e15b",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native",
+        "function": "debugReviewInputs",
+        "digest": "33a1b2730179a259663d015b10d31cfbdb9e6459c3af535f365ad67251404aac",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native",
+        "function": "decodeAsciiCorpus",
+        "digest": "da1bf94d5eec1e89db084cde8be90e9b5b7f759e0273f0f1566a9cf6ac70b7c7",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native",
+        "function": "decodeAsciiDecoder",
+        "digest": "07690ad6ade53849a41379f15ff70b7f510204dc1f9933e3c59a7cd54a797b53",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native",
+        "function": "decodedBackendProduct",
+        "digest": "f5d31d483f8eaaadd2a00b04175e30ca968339efd62dc5e110fd9ca7cfbfbeb4",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native",
+        "function": "decodedReadProduct",
+        "digest": "3380f69189bdf7c7d78dfc7d11f180b8cbb94ca318041c5eea9a833c6614647f",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native",
+        "function": "fileSystemWatchProduct",
+        "digest": "b9595daec846aad3ee9f2394b2ef3b910e67e2057c28a0d458fabd16778cae89",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native",
+        "function": "gccArithmeticProduct",
+        "digest": "a47b3e7e6489710735dbfebfb4d31bac634601487ce04baef28b048ad0af9f3f",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native",
+        "function": "gccInvariantProduct",
+        "digest": "2dca68713178a6bda0a50b0330d627898a6021ebcc54bdea5663d94c8b319168",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native",
+        "function": "gccRuntimeProduct",
+        "digest": "141d206e7b28c8169fbb5ca303ee0498559c5b3026707506f6daee56485a9787",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native",
+        "function": "normalizeHarnessBinary",
+        "digest": "281638f97252de2445453771accc6bccc948937a520a05219f81573a316acd63",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native",
+        "function": "primitiveMutants",
+        "digest": "afc260096324615ac1087ca877be51e25c2b1990f71492c1d1f23a3fed409968",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native",
+        "function": "programCoreProduct",
+        "digest": "6475ef318a51fda4caec6993eba2a0121c4b87bfee1d0b35156770407323e8c4",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native",
+        "function": "recordGraphMutants",
+        "digest": "e2160c5341ce3289dda466f4461044eba11853bc834464d9098759b1a7659d7a",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native",
+        "function": "recordMutants",
+        "digest": "27a5ff07ef175299a044204c5435f492cfe05fba18aa8a3f1cbb8db8d85b7d0c",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native",
+        "function": "regexWitnessRuntime",
+        "digest": "3e4790fd61e44ae5d30c8aa52518ca0632b9734ef8ac97220378f7f16525d340",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native",
+        "function": "regexpWitnessClosureInventory",
+        "digest": "7fde85420d5cacd135c1343b94ba697c0e0ecb0bded14c249d6d6c91fc013b0d",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native",
+        "function": "remoteScanProduct",
+        "digest": "077e210c0b5669d41897aa94d80d143a452c5dc9cbb6c5ee5ffad38d1df47892",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native",
+        "function": "retainReleaseProduct",
+        "digest": "5fc7b0ac8ca2714fa643648b1bbe7f1532a8e1e99c785322362f8b39ea38fef3",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native",
+        "function": "runtimeUnfusedProduct",
+        "digest": "9055e1a9c4eca223720eb503bb2f3c9d8b44a9f9a0b403fc3ee5b1d3bd6d663d",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native",
+        "function": "serviceCompiledInputs",
+        "digest": "a1b173f21b7c80421dbfaf1004b4881d4fb1b982d2df78a2abde02fa889f40d0",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native",
+        "function": "serviceModules",
+        "digest": "401594eeb97a7ef223c7a90667f2fee6af19a77ca8d7434449bc9b77d5816ede",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native",
+        "function": "serviceNative",
+        "digest": "72cffffa6dc6ce3bb121d4ba9603c82927c3cf174f42e1165c3e347e152cb97d",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native",
+        "function": "shapeProbeProduct",
+        "digest": "8002ee8a9134e68a1ed30e4489e476cdebfeda7427b86239e6c691aa1de10443",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native",
+        "function": "sourceProduct",
+        "digest": "66c14f97ca7380399a91123f99d3bdf9737ec6f00f82be76116dbc185adeb938",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native",
+        "function": "stableSplitProduct",
+        "digest": "e6f20eb8d39a685a93c0193c7028657fd21a4c55c67b83220f009cb9ab8ccc64",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native",
+        "function": "strictWasiRuntime",
+        "digest": "6335385eb55bcbb0021cc42d19036253435ca7fe1b9e401c3ed7f10aee1a92c6",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native",
+        "function": "timerProduct",
+        "digest": "85345d28743a0353ece7663b64a06f450538a146d4681ea78af22f26ff51d890",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native",
+        "function": "watchProviderInputs",
+        "digest": "ba74fc63b79d793460450df0d527b7051c811f10ce0d4d05d220ad34cb47380e",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native",
+        "function": "watchProviderProduct",
+        "digest": "ca2d65b9c48724d057207c79ecd38258d120184f4281012b85c4dab05e523876",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native/agreement_products",
+        "function": "BuildAgreementC",
+        "digest": "249651aa5a868457835faf7f0a8ee8e8af6e026ce3b1daa9023eb9edc7acc498",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native/agreement_products",
+        "function": "BuildAgreementNative",
+        "digest": "abef195183c52fda7b76254fc33d42a52de36a3f181dec5f09bed85c3ad783ff",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native/agreement_products",
+        "function": "C",
+        "digest": "99d89c8aec2e98a4efaa155995bf9d911a0173fe89ffb38556bc8a8682e0263c",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native/agreement_products",
+        "function": "FindC",
+        "digest": "df21e6fcfd8e36414bbca2e892d631c710f93afc3f6790ae54d2b573122c596f",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native/agreement_products",
+        "function": "Product",
+        "digest": "6c1a6839e9f8ff12905aba40b31fb9c6effb640cb33e9e87a7c3552dc057f928",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native/agreement_products",
+        "function": "cInputs",
+        "digest": "01bc119fd3b1204c0ed05bd00640a23e27a78deedd433f2f32bd66f371f7687f",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native/runtime_products",
+        "function": "Archive",
+        "digest": "bfcd45b577137cbc408e3af04824ab78d6293c3645931056c27749e23935e684",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native/runtime_products",
+        "function": "Build",
+        "digest": "a3825e1cb57ee6964e872b172baa9d4f762f1c581fa4cb0e8c328bf05a49130a",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native/runtime_products",
+        "function": "Find",
+        "digest": "d727232516d7b57ee1294ffd9726d96db686ef89e458fb7afea38f8f78918864",
+        "unrun": "It builds nothing: it finds the product its owner builds."
+    },
+    {
+        "package": "go/compiler/native/runtime_products",
+        "function": "Inputs",
+        "digest": "9994bd231c0ee6d5f752cd705c3e4e1c4f3bd4ae90840a403cd827bb48a21c67",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native/runtime_products",
+        "function": "Supply",
+        "digest": "119bb25670952acf5cf3cd2264ea80081017d6ad32580564f75f87b9adfebdcc",
+        "unrun": "The run found every archive it asks for already built, by leanArchive, from the same Inputs and Build."
+    },
+    {
+        "package": "go/compiler/native/runtime_products",
+        "function": "TestAProgramRegionKeysItsArchiveApart",
+        "digest": "bab48b32b66bfc167c3c86a3aa83316e93863ff2b803ab4b970ceac5b86c2482",
+        "unrun": "It builds nothing: it keys a stand-in."
+    },
+    {
+        "package": "go/compiler/native/runtime_products",
+        "function": "TestAnArchivesBuildIsJournaledAsRuntimeproducts",
+        "digest": "d8e46e187a2e6f2ef520a3236cdfd00a26177b21543fd8a27bbdd93ab45238fd",
+        "unrun": "It builds a probe that reads nothing, with the cache off."
+    },
+    {
+        "package": "go/compiler/native/runtime_products",
+        "function": "leanArchive",
+        "digest": "177bd1229d2e5ceafd5ec5e1ae459ca137792e362e986a0aee56af610ddcd5d9",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/compiler/native_runtime",
+        "function": "TestAProductKeysEachArchApart",
+        "digest": "ede4ed02bef38342f20037103885282762c9189561a95d9d239807409ca8ff10",
+        "unrun": "It builds nothing: it keys a stand-in."
+    },
+    {
+        "package": "go/internal/flow",
+        "function": "flowCorpusRemainderInputs",
+        "digest": "cb22dd764243617970bb9c0aa8888d5d14ebbf63d80072b266303cd8a23d48db",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/internal/flow",
+        "function": "flowCorpusRemainderProduct",
+        "digest": "3a0bed5311a0a04e8a9431022000cba4186363da5e40975ef2a33c10c6bbea92",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/internal/lowered",
+        "function": "Lowered",
+        "digest": "9edd31698aa12fe5e25de619a3fed203841d97a6356c5e84a4b32399943d31b3",
+        "unrun": "Only its own package's tests ask for it, in caches of their own: no product test does."
+    },
+    {
+        "package": "go/internal/lowered",
+        "function": "inputsOf",
+        "digest": "e674f781478c54b99e13a04d58d32eeb41605f6ef3bc563deeed88347c41ec59",
+        "unrun": "Only its own package's tests ask for it, in caches of their own: no product test does."
+    },
+    {
+        "package": "go/internal/lowered",
+        "function": "keyOf",
+        "digest": "573158e5db1abbf24db85f088d14e7721e91a546c04e979b6374682c1c847e3e",
+        "unrun": "Only its own package's tests ask for it, in caches of their own: no product test does."
+    },
+    {
+        "package": "go/internal/lowered",
+        "function": "stored",
+        "digest": "7f5b3fc1ebcb5f2c155cbdd32a6d835fac93a0cf26c674f530201bc4a43521a5",
+        "unrun": "Only its own package's tests ask for it, in caches of their own: no product test does."
+    },
+    {
+        "package": "go/internal/program_source",
+        "function": "Request",
+        "digest": "444f733d794ee864e7b8c7acfc80ba9d3fa511e5b905004724d79762cad0a7e8",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/internal/split",
+        "function": "compilingOracleFixtures",
+        "digest": "2c8bb109b90899c510e531c40e1a22c7e0c7fc8ccc87d2a32335201f6e0640c4",
+        "unrun": "It builds nothing: it finds the product go/tests/oracle's TestProduct_OracleCompilingFixtures builds."
+    },
+    {
+        "package": "go/internal/worker",
+        "function": "computeCorpusProduct",
+        "digest": "24b5b0eaf85310c2b7e2b31f14d1505c35a9ea6bbd9263e783cbac98fc0b8737",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/internal/worker",
+        "function": "findWorkerProduct",
+        "digest": "5b01fcb4892b8f27f5455b63b7556eab4a4ff595c0fb3c32e707c84e3071cadb",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/internal/worker",
+        "function": "workerJsonCorpusProduct",
+        "digest": "9abadaa6b91bc9daedf0f978cf94d84726b711e355824f0c1255fd5aee08da2d",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/internal/worker",
+        "function": "workerJsonProduct",
+        "digest": "558b1939ff5155e4543c5bbd5aa1aa148f32672335f23416ea3f31c889c456d9",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/internal/worker",
+        "function": "workerWasmInputs",
+        "digest": "832b52bb61661e53407a353c8b16423872b0bff6edfcbf850fb85bd176f9b26e",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/internal/worker",
+        "function": "workerWasmProduct",
+        "digest": "faa76358ba44ededfa95dc8a8fe8064a022c96e90d86335611ec0d75cf558375",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/internal/worker",
+        "function": "workerdAsyncProduct",
+        "digest": "fffed61458a18c36c834ab9d0f352953db8864a052db858138b5db1c6a75c6f7",
+        "unrun": "Its product test runs only in the workerd lane, which no gate runs (ADAMIC_WORKER_WORKERD). Read by hand: it declares every program and twin it builds from."
+    },
+    {
+        "package": "go/internal/worker",
+        "function": "workerdComputeProduct",
+        "digest": "417c96a87cb2497ed28ef938ddeb06e75e3fe872abb2dcb04d9525de7237ea14",
+        "unrun": "Its product test runs only in the workerd lane, which no gate runs (ADAMIC_WORKER_WORKERD). Read by hand: it declares every program and twin it builds from."
+    },
+    {
+        "package": "go/internal/worker",
+        "function": "workerdEnvironmentProduct",
+        "digest": "b8ea939131e1b302bface873a1353f9d4c1512e5a43bc41bff9d806c1dfd7f43",
+        "unrun": "Its product test runs only in the workerd lane, which no gate runs (ADAMIC_WORKER_WORKERD). Read by hand: it declares every program and twin it builds from."
+    },
+    {
+        "package": "go/internal/worker",
+        "function": "workerdEnvironmentWasmProduct",
+        "digest": "7663e920a4699a12c56bb5459a55a879897a3b420ffce7151ef4ac685e9cd11a",
+        "unrun": "Its product test runs only in the workerd lane, which no gate runs (ADAMIC_WORKER_WORKERD). Read by hand: it declares every program and twin it builds from."
+    },
+    {
+        "package": "go/internal/worker/wasm",
+        "function": "crossingProduct",
+        "digest": "20d38152aea3c6ca9a25218cd41637747c56e64d85537ef870e8a0dd0ef029bc",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/internal/worker/wasm",
+        "function": "integrationInputs",
+        "digest": "9e82f0f7e8fa7205a6e1dfe256561fc556407452d7a24d5f581d3d531d9fbb04",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/internal/worker/wasm",
+        "function": "workersWasmProduct",
+        "digest": "40d881feeba3bf2df35213c3d52ab6985d60f4f7299d2d8e7e3411bf3796284b",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/progress/adapted_tree",
+        "function": "Product",
+        "digest": "f81d1e6a448bc2b4139cc756cd34be22def3ec3156271882a26f490cd30d3074",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/progress/adapted_tree",
+        "function": "build",
+        "digest": "094891a8a9faef5f52da9c51d2aabf584a353e1c0083f490cb267924a05d002c",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/progress/adapted_tree",
+        "function": "pinOf",
+        "digest": "85dbc0863ce4c422cde86025b1ff68d84e89ca1c8bfc6f725b63d22035cb5b30",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/progress/census/latent",
+        "function": "latentCensusOverlayBinary",
+        "digest": "83e10bf0a39b36316f3ab0685728ccb81740eb4b06ae8cedcfad43a9f6ebd88a",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/progress/census/latent/refusal_rewrite",
+        "function": "behaviorProbe",
+        "digest": "bcae628f8422b809209b8870d587c3e7c38d28301dd4f2ac1e544d224cdbf7ae",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/progress/census/scan-all",
+        "function": "scanAllProduct",
+        "digest": "83e6ce2c5542b223168c4e8452b628795474be42351c1ebbae289215d5d52d91",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/tests/oracle",
+        "function": "TestProduct_OracleCompilingFixtures",
+        "digest": "cb1404cc363e4cd4c436dead856bf6f6b784b58691f512d5ffa39b5a04efafcf",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/tests/oracle",
+        "function": "allocatorSlabProduct",
+        "digest": "98d5bdb0b28826323fd9665ec9b176e3da27127a9331af8527ca3767430b24e1",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/tests/oracle",
+        "function": "asyncCountProgramProduct",
+        "digest": "d163652121ebea4b5b139466e7b3aabce3388255ea2910dc4c63b9677bf2c172",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/tests/oracle",
+        "function": "countKeptMeasurements",
+        "digest": "4ce562e4b8a857167c233f41f491e4142658d15dc0f8874ee738386b94269247",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/tests/oracle",
+        "function": "countRowsFile",
+        "digest": "7eead132a13a9057cd44f3ce5f57dd4606e891b5dc4abc7211d87f7cba83bb54",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/tests/oracle",
+        "function": "fileSystemWatchProduct",
+        "digest": "3799cc669737ba42a4687d637836c0a7bc9f399abdf6ab2baa26bc1011439ff4",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/tests/oracle",
+        "function": "moveBinary",
+        "digest": "aab80f6506cfbb870e684bd44a1ae37cbb343db14764439df15be483643edbf6",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/tests/oracle",
+        "function": "moveCountedBinary",
+        "digest": "cff94778a77a9d768412fc6a5d37b429671e9894f1075737b02b8453a058b09d",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/tests/oracle",
+        "function": "moveDeterminism",
+        "digest": "31b9605fa500744748d5e003acfb99ca75c4e73ee02c28fefb2d639ac97d2e3f",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/tests/oracle",
+        "function": "moveSource",
+        "digest": "a5a406b45d89e3235c2b660bd40c9f99d446a16bc4f42b7c47f2e789416d6464",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/tests/oracle",
+        "function": "moveSourceInputs",
+        "digest": "62c3e5dbc4b78000b00a527c308a63edbb481e5602005d468122c1b75278901c",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/tests/oracle",
+        "function": "ownershipProduct",
+        "digest": "65042ac10f2a38fc6072094d62fc1dbf44d9843543be265c6d5edec5bf3c4c05",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/tests/oracle",
+        "function": "programHostMeasuredBuild",
+        "digest": "bfc68b2aabafc461229c134c8143328c2ff0d23b0c2355d0c0156e3a3b86c7b3",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/tests/oracle",
+        "function": "programMillionMeasured",
+        "digest": "764a2ad1d2f4f220579acbfb275290a184f8e67949a77307e23ae69ae701c073",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/tests/oracle",
+        "function": "programNodeApi",
+        "digest": "e60534a1ff58bcc4b290ddab59ad1443d18338a5b9f4140c00e36233f43277a1",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/tests/oracle",
+        "function": "programParseBuildKind",
+        "digest": "2c686c6fd841eb14eee26b50792232269f1b268c228d9bad48a41ae25cd1e203",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/tests/oracle",
+        "function": "programParseLower",
+        "digest": "0ac5b089494f1933e458e40d45b0da4e590b4df295bd848f6b24da0de3b2cb1a",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/tests/oracle",
+        "function": "programRegionSource",
+        "digest": "1e796a03202c242045f6711412c97b8af8a1e761edba634f3a0f5f98ed2b36a9",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/tests/oracle",
+        "function": "recordUnionSlotsInputs",
+        "digest": "9f38c1292e45f8050b8fbb7f5450644a589a1bba7405413a167c4c60f6cbf581",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/tests/oracle",
+        "function": "recordUnionSlotsProduct",
+        "digest": "e6da8c2b5d0f73f545c3e1d8b2ba6b57975357fb1be6ad3af9a2ddd2307aa14f",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/tests/oracle",
+        "function": "stdoutColumnsProducts",
+        "digest": "418e22f49be8e638f9f650a2c62db3a7a35815821fc10e209222332197fa9968",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/tests/oracle",
+        "function": "watchFileProduct",
+        "digest": "d6b96e42f230991b2f66e2739c49fe67a68106803156763b613c08b57ea60ce8",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/tests/oracle/count_products",
+        "function": "BuildCountMeasurements",
+        "digest": "21dc0daf2ec0796262fef38327fa8ab0d709ea0febf3e71e541d831b2e34aaae",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/tests/oracle/count_products",
+        "function": "Product",
+        "digest": "e4ceba0b132fbb20bfc8683a7cd0e02c84b8730ee5497b2942d4857d0504d667",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/tests/oracle/count_products",
+        "function": "keying.inputs",
+        "digest": "2a67da7cd4e57f3253b99a504197decb5ccc172bdf28f5e02eeb5131261c9809",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/tests/typescript/fixtures",
+        "function": "fixtureHookInputs",
+        "digest": "d1e9ece678ddf7b46ebf41235b99ddb0e01efce995681af79d33b91e2151c78f",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/tests/typescript/fixtures",
+        "function": "fixtureHookInputsEnvironment",
+        "digest": "a1506b6ebbc7bd790c5ebe9a9f9167d8a17ea2fecb14843bc66dc14bc4e6421b",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/tests/typescript/fixtures",
+        "function": "fixtureHookKeys",
+        "digest": "886d1eb7aa7347bb03df487d17d71939d3a491d6d0b0ad12124a14a34421f00e",
+        "run": "J-k40dhrg"
+    },
+    {
+        "package": "go/tests/typescript/fixtures",
+        "function": "fixtureOracleHook",
+        "digest": "90eb7516a14676efaa97815c85c68516792f42aedcbc04126cfc81ea8ce07941",
+        "run": "J-k40dhrg"
+    }
+]
