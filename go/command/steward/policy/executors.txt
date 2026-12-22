@@ -275,7 +275,10 @@ reads go/compiler/ir go/tests/helpers/**/*.go
 reads go/compiler/ir go/tests/oracle/* paths
 reads go/compiler/ir go/tests/oracle/**/*.go
 reads go/compiler/load .gitmodules
+reads go/compiler/load go.work
+reads go/compiler/load go/compiler/*
 reads go/compiler/load go/compiler/load/* paths
+reads go/compiler/load go/internal/*
 reads go/compiler/load libraries/cohere
 reads go/compiler/load/projects dedication/*
 reads go/compiler/load/projects go/compiler/load/projects/node/tsconfig.json
@@ -287,6 +290,7 @@ reads go/compiler/lower * paths
 reads go/compiler/lower *.a
 reads go/compiler/lower *.go
 reads go/compiler/lower adamic/language/source.json
+reads go/compiler/lower go.work
 reads go/compiler/lower go/compiler/*
 reads go/compiler/lower go/compiler/ir/*.go
 reads go/compiler/lower go/compiler/load/node_fs_file_system.a
@@ -319,6 +323,7 @@ reads go/compiler/lower go/tests/oracle/testdata/reland_refused/generic_instance
 reads go/compiler/lower go/tests/oracle/testdata/scanner_nested_overload.a
 reads go/compiler/lower go/tests/oracle/testdata/views_v3/*.ts
 reads go/compiler/lower go/tests/typescript/host/fs_directory.a
+reads go/compiler/lower libraries/cohere
 reads go/compiler/lower/cycle_ledger go/tests/typescript/fixtures/cycles/ledger.json
 reads go/compiler/lower/cycle_ledger go/tests/typescript/fixtures/cycles/order.json
 reads go/compiler/lower/cycle_ledger go/tests/typescript/fixtures/cycles/trace.json.gz
@@ -326,6 +331,7 @@ reads go/compiler/lower/first_link_phases go/compiler/lower/* paths
 reads go/compiler/lower/first_link_phases go/compiler/lower/*.go
 reads go/compiler/lower/first_link_phases go/progress/firstlink/report.py
 reads go/compiler/native go.mod
+reads go/compiler/native go.work
 reads go/compiler/native go/command/* paths
 reads go/compiler/native go/command/*.go
 reads go/compiler/native go/command/steward/policy/* paths
@@ -651,6 +657,7 @@ reads go/tests/oracle adamic/language/adapt/48-memoize/b-explicit.a
 reads go/tests/oracle adamic/language/adapt/48-memoize/b.a
 reads go/tests/oracle adamic/language/api/package-lock.json
 reads go/tests/oracle dedication/dedication.a
+reads go/tests/oracle go.work
 reads go/tests/oracle go/command/adamic/testdata/*
 reads go/tests/oracle go/command/adamic/testdata/wasi/request.a
 reads go/tests/oracle go/command/steward/policy/* paths
@@ -719,6 +726,7 @@ reads go/tests/oracle go/tests/typescript/parser/node-array/*.a
 reads go/tests/oracle go/tests/typescript/parser/rulings/*.a
 reads go/tests/oracle go/tests/typescript/parser/speculation/*.a
 reads go/tests/oracle go/tests/typescript/parser/stack/*.a
+reads go/tests/oracle libraries/cohere
 reads go/tests/oracle/count_products * paths
 reads go/tests/rulings *.a
 reads go/tests/rulings *.cjs

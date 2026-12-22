@@ -160,11 +160,11 @@ func TestAOneByteOfOneRowsCMovesOnlyItsShard(test *testing.T) {
 // added to agreement_products.NativeFiles and not to nativeFiles.
 func TestTheNativeFilesAreAgreementProductsOwn(test *testing.T) {
 	test.Parallel()
-	if !slices.Equal(nativeFiles(), agreement_products.NativeFiles) {
+	if !slices.Equal(nativeFiles(), agreement_products.NativeFiles()) {
 		test.Errorf(
 			"a count keys the native files %q, and BuildLean reaches %q",
 			nativeFiles(),
-			agreement_products.NativeFiles,
+			agreement_products.NativeFiles(),
 		)
 	}
 }
