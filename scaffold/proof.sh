@@ -47,7 +47,7 @@ for name in sys.argv[1:]:
         if len(cells) == 5 and cells[2].endswith(".patch"):
             print(cells[2], cells[3], cells[4].split("./")[-1])
 PY
-  [ "$(wc -l < "$TMPDIR/mutants.rows")" -eq 21 ] || { echo "FAIL the declarations hold $(wc -l < "$TMPDIR/mutants.rows") rows, want 21"; failed=1; }
+  [ "$(wc -l < "$TMPDIR/mutants.rows")" -eq 22 ] || { echo "FAIL the declarations hold $(wc -l < "$TMPDIR/mutants.rows") rows, want 22"; failed=1; }
   while read -r patch test_name package; do
     name="$(basename "$patch" .patch)"
     if ! git apply "$patch"; then echo "FAIL mutant $name: its patch doesn't apply"; failed=1; continue; fi
