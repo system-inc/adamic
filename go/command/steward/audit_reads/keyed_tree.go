@@ -38,7 +38,7 @@ type keyedTree struct {
 // OpenKeys keys the checkout at root with its own policy, its executors.txt and compiler map as both base and
 // candidate, as main's own declarations. commit, when given, is the commit the fill ran: the checkout must be at it,
 // since a key read from any other tree holds other files, and a checkout at another is refused, never keyed in its
-// place.
+// place. A checkout that lost its compiler map or product order is refused as unit_key.Open refuses it.
 func OpenKeys(root, commit string) (Keys, error) {
 	if commit != "" {
 		head, headError := closure.RunCommand(root, "git", "rev-parse", "HEAD")

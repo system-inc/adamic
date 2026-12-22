@@ -165,7 +165,7 @@ func run(
 }
 
 // readOptional is the file's bytes, or none when the tree doesn't hold it: a policy file that isn't there declares
-// nothing.
+// nothing, and unit_key.Open refuses the tree that must have it.
 func readOptional(path string) ([]byte, error) {
 	content, readError := os.ReadFile(path)
 	if os.IsNotExist(readError) {
