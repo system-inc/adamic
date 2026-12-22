@@ -340,8 +340,8 @@ func cycleScanningCensusProduct(test *testing.T) string {
 		"adamic/language/source.json",
 		"go/tests/oracle/testdata/program_region/parse_manifest.json",
 	),
-		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules())}, func(directory string) error {
-		return os.WriteFile(filepath.Join(directory, "membership.csv"), scanProgramRegionCensus(test, true), 0o600)
+		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules())}, func(folder string) error {
+		return os.WriteFile(filepath.Join(folder, "membership.csv"), scanProgramRegionCensus(test, true), 0o600)
 	})
 }
 func TestProduct_CycleScanningCensus(test *testing.T) {
