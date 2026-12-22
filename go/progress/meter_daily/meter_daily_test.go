@@ -23,6 +23,10 @@ func TestMeterDailyOutcomes(test *testing.T) {
 	// test_deadline's teardown comes before go test's alarm, so a hung suite leaves nothing behind.
 	// -B writes no bytecode, and -X pycache_prefix reads it only under an empty directory of the test's own, never a
 	// __pycache__ in the tree, which no key holds; -s leaves the user site, and a usercustomize there, off sys.path.
+	// python3 lists this folder for each module it imports. records_test.py walks the meter's records and holds each
+	// file's size to a limit, so an edit to one counts and not only its name.
+	// Reads paths: go/progress/meter_daily/*
+	// Reads: go/progress/meter/runs/*
 	command := toolchain.CommandContextIn(
 		test.Context(),
 		"",

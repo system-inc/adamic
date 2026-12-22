@@ -45,9 +45,11 @@ func TestNodeReadinessPython(test *testing.T) {
 func runPython(test *testing.T, module string) {
 	test.Helper()
 	// report.py, which every suite here but two imports, puts the latent census's folder first on Python's path and
-	// takes pass_ledger from it. A file added there can stand in for a module of the standard library.
-	// Reads: go/progress/census/latent/pass_ledger.py
+	// takes pass_ledger from it. Python lists that folder and this one for each module it imports, and a file in either
+	// can stand in for one of the standard library.
+	// Reads: go/progress/census/latent/*.py
 	// Reads paths: go/progress/census/latent/*
+	// Reads paths: go/progress/meter/*
 	path := filepath.Join(test.TempDir(), "python.log")
 	log, createError := os.Create(path)
 	if createError != nil {
