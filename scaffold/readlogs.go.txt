@@ -214,7 +214,8 @@ func main() {
 	}
 	for _, doubt := range report.Doubts {
 		fmt.Println("DOUBT", doubt[:min(300, len(doubt))])
-	}	fmt.Printf("FINDINGS %d of every kind\n", len(report.Findings))
+	}
+	fmt.Printf("FINDINGS %d of every kind\n", len(report.Findings))
 	if len(report.Findings) > 0 {
 		os.Exit(3)
 	}
