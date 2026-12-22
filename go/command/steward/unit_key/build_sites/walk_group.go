@@ -26,6 +26,11 @@ type walkGroup struct {
 	variableAssignments map[string][]walkVariableAssignment
 	// addressTaken are package-level variables some code takes the address of, which can be written through it.
 	addressTaken map[string]bool
+	// changed is, for a package-level variable some code does more than read (readsList), the first place it does.
+	changed map[string]string
+	// variableLists and functionLists memoize variableList and functionList, by name.
+	variableLists map[string]walkList
+	functionLists map[string]walkList
 }
 
 // walk reads the group: its declarations, then which functions return a built path, then its sites and wrappers to a
@@ -33,6 +38,9 @@ type walkGroup struct {
 func (group *walkGroup) walk() error {
 	group.variableAssignments = map[string][]walkVariableAssignment{}
 	group.addressTaken = map[string]bool{}
+	group.changed = map[string]string{}
+	group.variableLists = map[string]walkList{}
+	group.functionLists = map[string]walkList{}
 	for _, held := range group.files {
 		for _, declaration := range held.file.Decls {
 			switch typed := declaration.(type) {
