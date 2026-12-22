@@ -4,9 +4,11 @@ import (
 	_ "embed"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -29,6 +31,10 @@ var buildWindow string
 
 // buildWindowPath is where the overlay adds buildWindow, a file the tree doesn't have.
 const buildWindowPath = "go/compiler/build_cache/cover_build_window.go"
+
+// localFilled is the line of build_cache that builds a product under its key, for this machine alone.
+const localFilled = "\tproduct, built, filledError := " +
+	"filled(filepath.Join(cache, \"local\", key), described, relocatingBuild)\n"
 
 // KitPatches are what every run's tests are built with.
 var KitPatches = []Patch{
@@ -105,10 +111,16 @@ func adamicFrames() string {
 	// When this goroutine is done`,
 		},
 	}},
-	{"go/compiler/build_cache/buildcache.go", false, [][2]string{{
-		"relocatingBuild := relocating(inputs, nameKey, build)\n",
-		"relocatingBuild := coverWindowed(inputs, relocating(inputs, nameKey, build))\n",
-	}}},
+	{"go/compiler/build_cache/buildcache.go", false, [][2]string{
+		{
+			"relocatingBuild := relocating(inputs, nameKey, build)\n",
+			"coverKey, relocatingBuild := coverWindowed(inputs, relocating(inputs, nameKey, build))\n",
+		},
+		{
+			localFilled,
+			"\t*coverKey = key\n" + localFilled,
+		},
+	}},
 	{"go/compiler/build_cache/trace.go", false, [][2]string{{
 		"\tif traceDirectory() == \"\" {\n\t\tcompute()\n\t\treturn\n\t}\n",
 		"\tif traceDirectory() == \"\" {\n\t\tcoverLabelled(\"key\", compute)\n\t\treturn\n\t}\n",
@@ -125,10 +137,16 @@ func GoRoot() (string, error) {
 	return strings.TrimSpace(string(said)), nil
 }
 
-// LayOverlay writes each patched file into folder, with the file that says what it replaces, and answers that file's
-// path. A text that isn't there exactly once is an error that names it, so a go or a build_cache that moved it stops
-// the kit, which would otherwise hear less than it says.
-func LayOverlay(goroot string, root string, folder string, patches []Patch) (string, error) {
+// LayOverlay writes each patched file into folder, with those added beside them by their paths from root, with the
+// file that says what it replaces, and answers that file's path. A text that isn't there exactly once is an error that
+// names it, so a go or a build_cache that moved it stops the kit, which would otherwise hear less than it says.
+func LayOverlay(
+	goroot string,
+	root string,
+	folder string,
+	patches []Patch,
+	added map[string]string,
+) (string, error) {
 	if makeError := os.MkdirAll(folder, 0o755); makeError != nil {
 		return "", makeError
 	}
@@ -162,6 +180,11 @@ func LayOverlay(goroot string, root string, folder string, patches []Patch) (str
 	}
 	if layError := lay(filepath.Join(root, filepath.FromSlash(buildWindowPath)), buildWindow); layError != nil {
 		return "", layError
+	}
+	for _, path := range slices.Sorted(maps.Keys(added)) {
+		if layError := lay(filepath.Join(root, filepath.FromSlash(path)), added[path]); layError != nil {
+			return "", layError
+		}
 	}
 	named, encodeError := json.Marshal(map[string]map[string]string{"Replace": replaced})
 	if encodeError != nil {

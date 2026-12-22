@@ -41,7 +41,7 @@ type program struct {
 // this machine leaves out isn't run. Every package is built before any test runs, and one that doesn't build fails its
 // own tests alone, as a test that fails does. An error is an order that can't be followed.
 func (runs *run) tests(tests []string, waits map[string][]string) (recipe_reads.Ran, error) {
-	ran := recipe_reads.Ran{Failed: map[string]error{}}
+	ran := recipe_reads.Ran{Failed: map[string]error{}, Skipped: map[string]string{}}
 	waves, wavesError := recipe_reads.WavesOf(tests, waits)
 	if wavesError != nil {
 		return ran, wavesError
@@ -60,6 +60,7 @@ func (runs *run) tests(tests []string, waits map[string][]string) (recipe_reads.
 	for _, each := range waves {
 		held := slices.DeleteFunc(each, func(test string) bool { return ran.Failed[test] != nil })
 		built := make([][]*recipe_reads.Build, len(held))
+		skipped := make([]string, len(held))
 		failed := make([]error, len(held))
 		room := make(chan struct{}, max(1, runtime.NumCPU()/8))
 		var group sync.WaitGroup
@@ -67,13 +68,16 @@ func (runs *run) tests(tests []string, waits map[string][]string) (recipe_reads.
 			group.Go(func() {
 				room <- struct{}{}
 				defer func() { <-room }()
-				built[index], failed[index] = runs.test(test)
+				built[index], skipped[index], failed[index] = runs.test(test)
 			})
 		}
 		group.Wait()
 		for index, test := range held {
 			if failed[index] != nil {
 				ran.Failed[test] = failed[index]
+			}
+			if skipped[index] != "" {
+				ran.Skipped[test] = skipped[index]
 			}
 		}
 		ran.Builds = append(ran.Builds, slices.Concat(built...)...)
@@ -114,8 +118,8 @@ func (runs *run) compiled(directory string) program {
 	return made
 }
 
-// test runs one product test alone and answers what it built.
-func (runs *run) test(named string) ([]*recipe_reads.Build, error) {
+// test runs one product test alone and answers what it built, and what it said as it skipped, if it did.
+func (runs *run) test(named string) ([]*recipe_reads.Build, string, error) {
 	directory, name, _ := strings.Cut(named, " ")
 	log := filepath.Join(runs.folder, strings.ReplaceAll(directory, "/", "+")+"+"+name+".log")
 	command := exec.Command(
@@ -130,18 +134,19 @@ func (runs *run) test(named string) ([]*recipe_reads.Build, error) {
 	output, runError := command.CombinedOutput()
 	if runError != nil {
 		lines := strings.Split(strings.TrimSpace(string(output)), "\n")
-		return nil, fmt.Errorf("%s failed, so what it reads isn't known: %w\n%s", named, runError,
+		return nil, "", fmt.Errorf("%s failed, so what it reads isn't known: %w\n%s", named, runError,
 			strings.Join(lines[max(0, len(lines)-shownOfFailure):], "\n"))
 	}
 	if !strings.Contains(string(output), "=== RUN   "+name+"\n") {
-		return nil, fmt.Errorf("%s holds no test %s", directory, name)
+		return nil, "", fmt.Errorf("%s holds no test %s", directory, name)
 	}
 	file, openError := os.Open(log)
 	if openError != nil {
-		return nil, openError
+		return nil, "", openError
 	}
-	builds, readError := recipe_reads.BuildsOf(file, runs.root, directory, runs.tracked)
-	return builds, errors.Join(readError, file.Close())
+	products := filepath.Join(runs.folder, "products")
+	builds, readError := recipe_reads.BuildsOf(file, runs.root, directory, runs.tracked, products)
+	return builds, recipe_reads.SkipSaid(string(output), name), errors.Join(readError, file.Close())
 }
 
 // plant writes the controls' program into the tree at root and answers what takes it away. It stays for every run, so
@@ -177,9 +182,9 @@ func runControls(runs *run, waits map[string][]string) error {
 		failed = errors.Join(failed, ran.Failed[test])
 	}
 	for _, each := range recipe_reads.Controls() {
-		if said := each.Outcome(ran.Builds); said != "Undeclared" {
-			failed = errors.Join(failed, fmt.Errorf("this run can't be believed of any recipe: %s was made to leave "+
-				"out %s, and the run says %s where it should say Undeclared", each.Product, each.File, said))
+		if said := each.Outcome(ran.Builds); said != each.Want() {
+			failed = errors.Join(failed, fmt.Errorf("this run can't be believed of any recipe: of %s and its read of "+
+				"%s it says %s, where it should say %s", each.Product, each.File+each.Other, said, each.Want()))
 		}
 	}
 	return failed
