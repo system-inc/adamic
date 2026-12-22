@@ -1,5 +1,15 @@
 package build_floor
 
+import "github.com/system-inc/adamic/go/command/steward/unit_key/build_sites"
+
+// A JudgedSite is a scaffold: a walked site, where it is and why it would key the unit wide, "" when it's covered.
+type JudgedSite struct {
+	Site   build_sites.Site
+	File   string
+	Why    string
+	Listed string
+}
+
 // A FlagReading is a go flag that replaces what is built (-overlay, -modfile), listed with whether its file sits in the
 // unit's key: a flag naming a file outside it is a site of its own.
 type FlagReading struct {
@@ -32,4 +42,6 @@ type Verdict struct {
 	// them, wide, shadowed or covered, says so; a caller that keys the unit's modules by entries holds them whole for
 	// a unit that has one.
 	RunsGo []Site `json:"runsGo"`
+	// Every is a scaffold: each site the unit's closure holds, as walked, with its judgment.
+	Every []JudgedSite `json:"-"`
 }

@@ -153,6 +153,19 @@ func (floor *Floor) judge(unit Unit) (Verdict, error) {
 				runsSite.Why = runs
 				verdict.RunsGo = append(verdict.RunsGo, runsSite)
 			}
+			listed := ""
+			if why != "" {
+				_, ruled := floor.baseline.ruling(reading.ImportPath, site)
+				switch {
+				case ruled:
+					listed = "ruled"
+				case floor.baseline.Holds(reading.ImportPath, site):
+					listed = "held"
+				case floor.baseline.Shadows(reading.ImportPath, site):
+					listed = "shadowed"
+				}
+			}
+			verdict.Every = append(verdict.Every, JudgedSite{Site: site, File: where.File, Why: why, Listed: listed})
 			if why == "" {
 				continue
 			}
