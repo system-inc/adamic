@@ -1,0 +1,11 @@
+--- a/go/command/steward/product_recipes/recipe_reads/build.go
++++ b/go/command/steward/product_recipes/recipe_reads/build.go
+@@ -198,7 +198,7 @@
+ 			if built.declares(relative) {
+ 				continue
+ 			}
+-			if why := apartFrom(site); why != "" {
++			if why := apartFrom(site); false && why != "" {
+ 				built.apart[relative] = why
+ 			} else if built.undeclared[relative] == "" {
+ 				built.undeclared[relative] = readAt(site, root)

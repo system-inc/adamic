@@ -1,0 +1,10 @@
+--- a/go/command/steward/product_recipes/recipe_reads/build.go
++++ b/go/command/steward/product_recipes/recipe_reads/build.go
+@@ -71,7 +71,6 @@
+ 	}{
+ 		{"file", other.Files, built.declares},
+ 		{"flag", other.Flags, func(one string) bool { return slices.Contains(built.Flags, one) }},
+-		{"tool", other.Toolchain, func(one string) bool { return slices.Contains(built.Toolchain, one) }},
+ 		{"module", other.Modules, func(one string) bool { return slices.Contains(built.Modules, one) }},
+ 	} {
+ 		without := slices.DeleteFunc(slices.Clone(each.theirs), each.isTheir)
