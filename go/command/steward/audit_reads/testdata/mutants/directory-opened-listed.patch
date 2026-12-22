@@ -1,0 +1,11 @@
+--- a/go/command/steward/audit_reads/report.go
++++ b/go/command/steward/audit_reads/report.go
+@@ -167,7 +167,7 @@
+ 	if at.directory && reads.Listing.Pid != 0 {
+ 		return wayListing, reads.Listing, held.heldListing(at.relative)
+ 	}
+-	if at.directory && opened.Pid != 0 && !listingsHeard {
++	if at.directory && opened.Pid != 0 {
+ 		return wayListing, opened, held.heldListing(at.relative)
+ 	}
+ 	for _, reader := range []Reader{reads.Lookup, opened, reads.Listing} {

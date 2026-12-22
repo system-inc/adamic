@@ -5,9 +5,10 @@ import (
 )
 
 // A trace reader takes each line as what it is, joins a call strace split around another thread's lines, and its
-// calls say what they name: the path from a decoded directory or the process's own, whether they read it, the child a
-// fork made and the directory a chdir moved to. Mutants: a resumed call left unjoined, a thread read as a process, a
-// write or a lookup read as a content read.
+// calls say what they name: the path from a decoded directory or the process's own, whether they read it, the path a
+// rename, link or symlink writes, the child a fork made and the directory a chdir moved to. A symlink names no path but
+// the link it makes. Mutants: a resumed call left unjoined, a thread read as a process, a write or a lookup read as a
+// content read, a symlink's target read as a path it names.
 func TestATraceReaderTakesEachLineAndItsCallsSayWhatTheyName(test *testing.T) {
 	test.Parallel()
 	reader := NewTraceReader()
@@ -47,7 +48,7 @@ func TestATraceReaderTakesEachLineAndItsCallsSayWhatTheyName(test *testing.T) {
 	}{
 		{`1 stat("c", 0x7f) = 0`, "/d", "/d/c", TraceLookup},
 		{`1 stat("c", 0x7f) = 0`, "", "", TraceLookup},
-		{`1 openat(AT_FDCWD, "/o", O_RDONLY|O_DIRECTORY) = 3`, "/d", "/o", TraceListing},
+		{`1 openat(AT_FDCWD, "/o", O_RDONLY|O_DIRECTORY) = 3`, "/d", "/o", TraceDirectory},
 		{`1 readlink("/l", "t", 4096) = 1`, "/d", "/l", TraceContent},
 		{`1 readlinkat(AT_FDCWD, "/l", "t", 4096) = 1`, "/d", "/l", TraceContent},
 		{`1 newfstatat(AT_FDCWD, "/s", 0x7f, 0) = 0`, "/d", "/s", TraceLookup},
@@ -55,6 +56,8 @@ func TestATraceReaderTakesEachLineAndItsCallsSayWhatTheyName(test *testing.T) {
 		{`1 openat(AT_FDCWD, "/r", O_RDWR) = 3`, "/d", "/r", TraceContent},
 		{`1 openat(AT_FDCWD, "/m", O_RDONLY) = -1 ENOENT (No such file or directory)`, "/d", "/m", TraceNoAccess},
 		{`1 execve("/bin/sh", 0x0, 0x0) = 0 <executed "/usr/bin/dash">`, "/d", "/bin/sh", TraceContent},
+		{`1 symlink("/target", "/link") = 0`, "/d", "", TraceWrite},
+		{`1 symlinkat("/target", AT_FDCWD</d>, "/link") = 0`, "/d", "", TraceWrite},
 	} {
 		line := reader.Line(row.text)
 		if path, pathError := line.Call.Path(row.directory); path != row.path ||
@@ -62,6 +65,25 @@ func TestATraceReaderTakesEachLineAndItsCallsSayWhatTheyName(test *testing.T) {
 			line.Call.Access() != row.access {
 			test.Errorf("%q in %q names %q (%v) and is access %d, want %q and %d", row.text, row.directory, path,
 				pathError, line.Call.Access(), row.path, row.access)
+		}
+	}
+	for _, row := range []struct {
+		text    string
+		written string
+		fail    bool
+	}{
+		{`1 rename("a", "b") = 0`, "/d/b", false},
+		{`1 renameat2(AT_FDCWD</d>, "/a", 5</e>, "b", RENAME_NOREPLACE) = 0`, "/e/b", false},
+		{`1 linkat(AT_FDCWD</d>, "a", AT_FDCWD</d>, "/t/w\303\251", 0) = 0`, "/t/w\u00e9", false},
+		{`1 symlink("/target", "link") = 0`, "/d/link", false},
+		{`1 symlinkat("../\9", AT_FDCWD</e>, "link") = 0`, "/e/link", false},
+		{`1 rename("a", "\9") = 0`, "", true},
+		{`1 unlink("/a") = 0`, "", false},
+	} {
+		written, writtenError := reader.Line(row.text).Call.Written("/d")
+		if written != row.written || (writtenError != nil) != row.fail {
+			test.Errorf("%q writes %q (%v), want %q, an error %t", row.text, written, writtenError, row.written,
+				row.fail)
 		}
 	}
 	for _, row := range []struct {

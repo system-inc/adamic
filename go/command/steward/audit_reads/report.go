@@ -100,18 +100,17 @@ func Audit(trace Trace, keys Keys) (Report, error) {
 				report.Apart[at.place]++
 				continue
 			}
+			reads := access.Reads
 			if access.Write.Pid != 0 && !at.directory {
 				report.Doubts = append(report.Doubts, fmt.Sprintf(
-					"process %s of %s wrote %s, a tracked file, so what its run read there isn't the tree keyed",
+					"process %s of %s wrote %s, a tracked file, so what its run read there after isn't the tree keyed",
 					access.Write,
 					unit,
 					at.relative,
 				))
-				if access.WroteFirst {
-					continue
-				}
+				reads = access.BeforeWrite
 			}
-			way, reader, isHeld := judged(held, at, access)
+			way, reader, isHeld := judged(held, at, reads, trace.ListingsHeard)
 			switch {
 			case way == "":
 			case isHeld:
@@ -155,22 +154,26 @@ func Audit(trace Trace, keys Keys) (Report, error) {
 
 // judged is how a run reached a path of the tree, the first process that did, and whether the unit's key holds it so:
 // a content read held by the declared parts, a listing of a directory held as a set, a lookup held by any part or by
-// name. A content read of a directory, which Go's os.Open of one makes to list it, is held as a listing. The way is ""
-// for a path the run only wrote.
-func judged(held Held, at placed, access Access) (string, Reader, bool) {
-	switch {
-	case at.directory && access.Content.Pid != 0:
-		return wayListing, access.Content, held.heldListing(at.relative)
-	case access.Content.Pid != 0:
-		return wayContent, access.Content, held.heldContent(at.relative, at.gitlink) != ""
-	case access.Listing.Pid != 0 && at.directory:
-		return wayListing, access.Listing, held.heldListing(at.relative)
-	case access.Lookup.Pid != 0 || access.Listing.Pid != 0:
-		reader := access.Lookup
-		if reader.Pid == 0 {
-			reader = access.Listing
+// name. A directory opened, as one or as Go's os.Open opens any path, is held as looked up where the trace says each
+// listing (listingsHeard), and as listed where it says none. The way is "" for a path the run only wrote.
+func judged(held Held, at placed, reads Reads, listingsHeard bool) (string, Reader, bool) {
+	if !at.directory && reads.Content.Pid != 0 {
+		return wayContent, reads.Content, held.heldContent(at.relative, at.gitlink) != ""
+	}
+	opened := reads.Content
+	if opened.Pid == 0 {
+		opened = reads.Directory
+	}
+	if at.directory && reads.Listing.Pid != 0 {
+		return wayListing, reads.Listing, held.heldListing(at.relative)
+	}
+	if at.directory && opened.Pid != 0 && !listingsHeard {
+		return wayListing, opened, held.heldListing(at.relative)
+	}
+	for _, reader := range []Reader{reads.Lookup, opened, reads.Listing} {
+		if reader.Pid != 0 {
+			return wayLookup, reader, held.heldLookup(at.relative, at.gitlink, at.directory)
 		}
-		return wayLookup, reader, held.heldLookup(at.relative, at.gitlink, at.directory)
 	}
 	return "", Reader{}, false
 }

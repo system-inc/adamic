@@ -779,26 +779,37 @@ func kernelPath(name string) (string, []string) {
 	return current, crossed
 }
 
-// secondTarget is the path a rename, link or symlink writes: its second path argument.
+// secondTarget is the path a rename, link or symlink writes: its second path argument, read as Settle reads a path
+// (unescape).
 func secondTarget(call, rest, directory string) string {
+	// Ignored: unescape never fails, so neither does a second path read with it.
+	written, _ := decodedSecondTarget(call, rest, directory, settlePaths)
+	return written
+}
+
+// decodedSecondTarget is secondTarget with its path read by decoding, and the error of a path decoding can't read.
+func decodedSecondTarget(call, rest, directory string, decoding pathDecoding) (string, error) {
 	switch call {
 	case "rename", "link", "symlink":
 		second := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(rest), ","))
 		quotedName, _, ok := quotedArgument(second)
 		if !ok {
-			return ""
+			return "", nil
 		}
-		name := unescape(quotedName)
+		name, decodeError := decoding.quoted(quotedName)
+		if decodeError != nil {
+			return "", decodeError
+		}
 		if !filepath.IsAbs(name) && directory != "" {
 			name = filepath.Join(directory, name)
 		}
-		return filepath.Clean(name)
+		return filepath.Clean(name), nil
 	case "renameat", "renameat2", "linkat", "symlinkat":
 		second := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(rest), ","))
-		name, _, _ := target("openat", second, directory)
-		return name
+		name, _, _, decodeError := decodedTarget("openat", second, directory, decoding)
+		return name, decodeError
 	}
-	return ""
+	return "", nil
 }
 
 // unescape is a path as strace spells it, quoted or decoded from a descriptor (--decode-fds=path), back in its bytes:
