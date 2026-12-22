@@ -34,6 +34,8 @@ func lowered(test *testing.T, path string) *ir.Program {
 
 func TestFixtures(test *testing.T) {
 	test.Parallel()
+	// This lists the whole folder, so a file added or removed there moves the key.
+	// Reads paths: go/internal/split/testdata/*
 	paths, globError := filepath.Glob("testdata/*.a")
 	if globError != nil {
 		test.Fatal(globError)

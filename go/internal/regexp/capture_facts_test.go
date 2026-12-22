@@ -406,6 +406,8 @@ func TestCaptureFactsPrecision(test *testing.T) {
 // inventory uses TypeScript's parser and is unrelated to these Node comparisons.
 func regexpMutantSources(test testing.TB, witnesses ...string) string {
 	test.Helper()
+	// This lists the whole folder, so a file added or removed there moves the key.
+	// Reads paths: go/internal/regexp/*
 	files, globError := filepath.Glob("*.go")
 	if globError != nil {
 		test.Fatal(globError)

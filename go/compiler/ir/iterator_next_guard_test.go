@@ -24,12 +24,16 @@ func TestEverySwitchOverGeneratorNextNamesIteratorNext(test *testing.T) {
 	switches := 0
 	for _, root := range []string{
 		// Reads: go/compiler/**/*.go
+		// Reads paths: go/compiler/*
 		"..",
 		// Reads: go/internal/**/*.go
+		// Reads paths: go/internal/*
 		"../../internal",
 		// Reads: go/tests/helpers/**/*.go
+		// Reads paths: go/tests/helpers/*
 		"../../tests/helpers",
 		// Reads: go/tests/oracle/**/*.go
+		// Reads paths: go/tests/oracle/*
 		"../../tests/oracle",
 	} {
 		walkError := filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {

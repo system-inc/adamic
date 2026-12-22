@@ -102,6 +102,8 @@ int main(int argc, char **argv) {
 
 func TestRunFilterAttemptLimit(test *testing.T) {
 	test.Parallel()
+	// This lists the whole folder, so a file added or removed there moves the key.
+	// Reads paths: go/command/adamic_test262/testdata/mini/test/*
 	// Reads: go/compiler/lower/*.go
 	engine, prepareModeError := prepareMode("../../..", "testdata/mini", test.TempDir(), nil, nil, true)
 	if prepareModeError != nil {

@@ -1209,6 +1209,8 @@ func TestTheArchivesBuildPathReadsOnlyWhatItsKeyHolds(test *testing.T) {
 			jobserverEnvironment,
 		},
 	}
+	// leanCensus lists the folder of each package on a build's path, so a file added or removed there moves the key.
+	// Reads paths: go/compiler/compiler_job_server/*
 	var findings []string
 	for _, path := range slices.Sorted(maps.Keys(buildPath)) {
 		relative := strings.TrimPrefix(path, modulePath+"/")
