@@ -1,9 +1,9 @@
 --- a/go/compiler/build_cache/tracked_files.go
 +++ b/go/compiler/build_cache/tracked_files.go
-@@ -87,7 +87,7 @@
+@@ -107,7 +107,7 @@
  			continue
  		}
- 		for _, name := range strings.Split(string(dirty), "\x00") {
+ 		for _, name := range dirty {
 -			if name != "" {
 +			if name == "\x00" {
  				files.dirty[name] = true

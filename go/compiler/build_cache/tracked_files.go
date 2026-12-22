@@ -44,15 +44,47 @@ func (files *trackedFiles) dirtyOf(relative string) bool {
 	return files.dirty[relative]
 }
 
-// askLocked asks git which of relatives, files the index holds, differ from it, those git hasn't answered for yet, each
-// by a literal pathspec, so a name holding a space or a glob character names itself alone. diff-files asks no submodule
-// whether it is dirty (--ignore-submodules): without it git runs status in every submodule, and that recurses, so a
-// checkout's root, cohere and cohere's TypeScript submodule each swept that submodule's index (#npd568j); a gitlink is
-// never asked, being no file, and a file inside a submodule is the nearest repository's own to answer. Git reads .git,
-// which no product's read set may hold, so asking is keying, and it runs with toolchain's git environment, so nothing
-// of the home (a ~/.gitconfig's filter, fsmonitor or autocrlf) shapes the answer. A question git can't answer marks
-// its paths dirty, so they're hashed, as a file git never answered for is, and a value never rests on an answer git
-// didn't give. The caller holds files' mutex.
+// indexEntry reads one line of `git ls-files -s -v -z`, <tag> <mode> <id> <stage>\t<path>: the path, "" for a line that
+// names none, what the index holds for it, and whether git compares the file with that. A tag other than H
+// (assume-unchanged in lower case, S for skip-worktree) is a file git stops comparing with its index, and a stage above
+// 0 is one side of a merge, so either's id may not be the file's and it is hashed.
+func indexEntry(line string) (name string, object gitObject, compared bool) {
+	fields, name, _ := strings.Cut(line, "\t")
+	parts := strings.Fields(fields)
+	if len(parts) != 4 {
+		return "", gitObject{}, false
+	}
+	return name, gitObject{mode: parts[1], id: parts[2]}, parts[0] == "H" && parts[3] == "0"
+}
+
+// askGit runs one of git's commands over batch, paths of files' checkout, each a literal pathspec, so a name holding a
+// space or a glob character names itself alone. Git reads .git, which no product's read set may hold, so asking is
+// keying, and it runs with toolchain's git environment, so nothing of the home (a ~/.gitconfig's filter, fsmonitor or
+// autocrlf) shapes the answer.
+func (files *trackedFiles) askGit(command, batch []string) (lines []string, gitError error) {
+	arguments := append([]string{"--literal-pathspecs", "-C", files.checkout}, command...)
+	arguments = append(arguments, "--")
+	arguments = append(arguments, batch...)
+	var answer []byte
+	keying(func() {
+		answer, gitError = toolchain.GitCommand(arguments...).Output()
+	})
+	return strings.Split(string(answer), "\x00"), gitError
+}
+
+// askLocked asks git which of relatives, files the index holds, differ from it, those git hasn't answered for yet
+// (askGit). diff-files asks no submodule whether it is dirty (--ignore-submodules): without it git runs status in every
+// submodule, and that recurses, so a checkout's root, cohere and cohere's TypeScript submodule each swept that
+// submodule's index (#npd568j); a gitlink is never asked, being no file, and a file inside a submodule is the nearest
+// repository's own to answer.
+//
+// diff-files compares with the index as it is now, and objects hold it as it was listed, so a file edited before the
+// listing and staged since is clean to git while its listed id is what it held before the edit. So the batch's entries
+// are listed again, and a file whose entry isn't the one listed first is dirty. That listing comes after diff-files: a
+// file staged between the two was dirty to diff-files, where the other order would miss it. It stats no file.
+//
+// A question git can't answer marks its paths dirty, so they're hashed, as a file git never answered for is, and a
+// value never rests on an answer git didn't give. The caller holds files' mutex.
 func (files *trackedFiles) askLocked(relatives []string) {
 	if files.checkout == "" {
 		return
@@ -66,29 +98,28 @@ func (files *trackedFiles) askLocked(relatives []string) {
 	}
 	for start := 0; start < len(pending); start += diffFilesBatch {
 		batch := pending[start:min(start+diffFilesBatch, len(pending))]
-		var dirty []byte
-		var gitError error
-		keying(func() {
-			dirty, gitError = toolchain.GitCommand(append([]string{
-				"--literal-pathspecs",
-				"-C",
-				files.checkout,
-				"diff-files",
-				"--ignore-submodules",
-				"--name-only",
-				"-z",
-				"--",
-			}, batch...)...).Output()
-		})
-		if gitError != nil {
+		dirty, diffError := files.askGit([]string{"diff-files", "--ignore-submodules", "--name-only", "-z"}, batch)
+		listed, listError := files.askGit([]string{"ls-files", "-s", "-v", "-z"}, batch)
+		if diffError != nil || listError != nil {
 			for _, relative := range batch {
 				files.dirty[relative] = true
 			}
 			continue
 		}
-		for _, name := range strings.Split(string(dirty), "\x00") {
+		for _, name := range dirty {
 			if name != "" {
 				files.dirty[name] = true
+			}
+		}
+		held := map[string]gitObject{}
+		for _, line := range listed {
+			if name, object, compared := indexEntry(line); compared {
+				held[name] = object
+			}
+		}
+		for _, relative := range batch {
+			if object, found := held[relative]; !found || object != files.objects[relative] {
+				files.dirty[relative] = true
 			}
 		}
 	}

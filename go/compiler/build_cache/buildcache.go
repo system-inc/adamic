@@ -1187,17 +1187,13 @@ func repositoryAt(directory string) *trackedFiles {
 			files.all = true
 		}
 		for _, line := range strings.Split(string(listed), "\x00") {
-			// <tag> <mode> <id> <stage>\t<path>: a tag other than H (assume-unchanged in lower case, S for
-			// skip-worktree) is a file git stops comparing with its index, so its id may be stale and it is hashed.
-			fields, name, ok := strings.Cut(line, "\t")
-			if !ok || name == "" {
+			name, object, compared := indexEntry(line)
+			if name == "" {
 				continue
 			}
-			if parts := strings.Fields(fields); len(parts) == 4 {
-				files.objects[name] = gitObject{mode: parts[1], id: parts[2]}
-				if parts[0] != "H" {
-					files.dirty[name] = true
-				}
+			files.objects[name] = object
+			if !compared {
+				files.dirty[name] = true
 			}
 			files.paths[name] = true
 			for parent := path.Dir(name); parent != "."; parent = path.Dir(parent) {

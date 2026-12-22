@@ -134,3 +134,42 @@ func TestADirtyValuedFileIsValuedByItsBytes(test *testing.T) {
 		test.Error("a key over a dirty declared file didn't move when its bytes did")
 	}
 }
+
+// A file edited before git listed the index and staged after, before a key values it, is valued by its bytes: git calls
+// it clean, against an index that moved, and the id listed first is what it held before the edit. It's asked in a batch
+// (a b.c) or alone (modified.c). So is an edited file git was told since to stop comparing with its index (globber.c).
+// Mutants: the entry listed again compared with nothing, so the staged files are valued as the index held them; the tag
+// unread, so globber.c is.
+// Not parallel: repositories is the process's.
+func TestAFileStagedAfterTheListingIsValuedByItsBytes(test *testing.T) {
+	root := pathspecCheckout(test)
+	forgetTracked()
+	test.Cleanup(forgetTracked)
+	if files := repositoryAt(root); files == nil || files.all {
+		test.Fatalf("the repository's reading didn't list it: %+v", files)
+	}
+	gitIn(test, root, "add", "modified.c", "a b.c")
+	gitIn(test, root, "update-index", "--assume-unchanged", "globber.c")
+	askDirty(root, []string{filepath.Join(root, "a b.c"), filepath.Join(root, "clean.c")})
+	if repositoryAt(root).dirtyOf("clean.c") {
+		test.Error("clean.c, whose entry never moved, reads dirty")
+	}
+	for _, name := range []string{"a b.c", "modified.c", "globber.c"} {
+		path := filepath.Join(root, name)
+		info, statError := os.Lstat(path)
+		if statError != nil {
+			test.Fatal(statError)
+		}
+		content, readError := os.ReadFile(path)
+		if readError != nil {
+			test.Fatal(readError)
+		}
+		got, gitValueError := gitValue(root, path, info)
+		if gitValueError != nil {
+			test.Fatal(gitValueError)
+		}
+		if want := "false " + blobId(content, 40); got != want {
+			test.Errorf("%s is valued %q, want its bytes' %q", name, got, want)
+		}
+	}
+}
