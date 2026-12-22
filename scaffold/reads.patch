@@ -1,0 +1,1087 @@
+diff --git a/go/command/steward/gate/executors/executors_test.go b/go/command/steward/gate/executors/executors_test.go
+index 7d0404b650..474ef691f3 100644
+--- a/go/command/steward/gate/executors/executors_test.go
++++ b/go/command/steward/gate/executors/executors_test.go
+@@ -58,67 +58,6 @@ const gateRules = "# executor  glob\n" +
+ 	"reads cloud go/command/steward/policy/generated.json generated\n" +
+ 	"guard-only cloud go/command/steward/policy/generated.json generated\n"
+ 
+-// A glob matches as Python's fnmatch.fnmatchcase reads it, each verdict here the one Python gives: * and ? span
+-// directories, a class matches one character it holds, case counts, and a glob without a wildcard is the one path it
+-// spells. The cases are those the steps' own readers were tested with, and the gate's globs. Mutant: * stops at /, and
+-// every glob reaching below its first directory reads false.
+-func TestExecutorsMatchReadsAGlobAsPythonsFnmatchcase(test *testing.T) {
+-	test.Parallel()
+-	for _, example := range []struct {
+-		pattern string
+-		name    string
+-		want    bool
+-	}{
+-		{pattern: "notes/*.a", name: "notes/deep/x.a", want: true},
+-		{pattern: "notes/*.a", name: "notes/x.a", want: true},
+-		{pattern: "notes/*.a", name: "notes.a", want: false},
+-		{pattern: "review/*", name: "review/x.a", want: true},
+-		{pattern: "*.md", name: "go/internal/apple/README.md", want: true},
+-		{pattern: "go/internal/apple/*", name: "go/internal/apple/generate/generate.go", want: true},
+-		{pattern: "examples/apple/exempt/*.a", name: "examples/apple/exempt/fixture.a", want: true},
+-		{pattern: "*.a", name: "stage3/probe.a", want: true},
+-		{pattern: "go/internal/apple/*", name: "cloud/run.go", want: false},
+-		{pattern: "go/tests/workers/*", name: "go/tests/workers/compute/verify.mjs", want: true},
+-		{pattern: "go/performance/workers/*.mjs", name: "go/performance/workers/deep/time.mjs", want: true},
+-		{pattern: "go/performance/workers/*.mjs", name: "go/performance/workers/config.capnp", want: false},
+-		{pattern: "go/performance/*", name: "go/performance/workers/config.capnp", want: true},
+-		{pattern: "go/performance/*.a", name: "bench/x.mjs", want: false},
+-		{pattern: "*/go.mod", name: "go.mod", want: false},
+-		{pattern: "*/go.mod", name: "libraries/cohere/go.mod", want: true},
+-		{pattern: "adamic/language/*", name: "adamic/language/adapt/run.sh", want: true},
+-		{pattern: "libraries/cohere", name: "libraries/cohere", want: true},
+-		{pattern: "libraries/cohere", name: "libraries/cohere/go.mod", want: false},
+-		{pattern: "tsconfig.json", name: "tsconfig.json", want: true},
+-		{pattern: "*", name: "Settings.jsonc", want: true},
+-		{pattern: "*.jsonc", name: "Settings.jsonc", want: true},
+-		{pattern: "*.jsonc", name: "data/Settings.jsonc", want: true},
+-		{pattern: "*/evidence/*", name: "stage3/runs/evidence/x.log", want: true},
+-		{pattern: "*.log.gz", name: "logs/run.log.gz", want: true},
+-		{pattern: "documentation/velocity/*", name: "documentation/velocity/a/b.md", want: true},
+-		{pattern: "*.md", name: "README.md", want: true},
+-		{pattern: "*.MD", name: "README.md", want: false},
+-		{pattern: "data/[abc]*.txt", name: "data/b/x.txt", want: true},
+-		{pattern: "data/[abc]*.txt", name: "data/d.txt", want: false},
+-		{pattern: "[a-z0-9]x", name: "7x", want: true},
+-		{pattern: "[a-z0-9]x", name: "Ax", want: false},
+-		{pattern: "a[[]b", name: "a[b", want: true},
+-		{pattern: "[é-z]x", name: "éx", want: false},
+-		{pattern: "[à-ÿ]x", name: "éx", want: true},
+-		{pattern: "a?b", name: "a/b", want: true},
+-		{pattern: "a?b", name: "ab", want: false},
+-		{pattern: "a[/]b", name: "a/b", want: true},
+-	} {
+-		if got := Match(example.pattern, example.name); got != example.want {
+-			test.Errorf("Match(%q, %q) = %t, want %t", example.pattern, example.name, got, example.want)
+-		}
+-	}
+-	// Python matches a [ opening no class as itself, and path.Match reads no such glob, so it matches nothing here
+-	// and Parse refuses a policy holding one.
+-	if Match("go/tests/workers/[x", "go/tests/workers/[x") {
+-		test.Error("a glob path.Match can't read matched")
+-	}
+-}
+-
+ // The gate's own rules read in file order, the comments, modes, allow, reads and guard-only lines no rules and the
+ // exemptions apart from them; a path falls to the first rule whose glob matches it, darwin's
+ // go/internal/apple/README.md before inert's *.md; and an exemption is no executor. Mutant: the last matching rule is
+diff --git a/go/command/steward/gate/executors/policy.go b/go/command/steward/gate/executors/policy.go
+index 6426b1ba5f..c1bb251e07 100644
+--- a/go/command/steward/gate/executors/policy.go
++++ b/go/command/steward/gate/executors/policy.go
+@@ -1,3 +1,11 @@
++// Package executors reads the gate's executor policy, go/command/steward/policy/executors.txt
++// (reads_lines.ExecutorsPath), for every steward step that reads it: its executor rules in file order, its
++// a-check exemptions and its modes (Parse), and the rule a path falls to (Policy.FirstExecutor). One reader, so no two
++// steps key or judge a path by different readings of one line. How a glob matches a path is reads_glob.Match, and the
++// nearest-package walk a path's owner is found by is reads_lines.NearestPackage.
++//
++// Adamic Loom's planner, in the adamic-loom module, holds the twin of that walk: planner/ownfiles.go walks to a file's
++// nearest package as reads_lines.NearestPackage does. A change to how either reads here changes there in the same step.
+ package executors
+ 
+ import (
+@@ -6,6 +14,7 @@ import (
+ 	"strings"
+ 
+ 	"github.com/system-inc/adamic/go/internal/reads_lines"
++	"github.com/system-inc/adamic/go/internal/reads_lines/reads_glob"
+ )
+ 
+ // ExemptionWord starts an exemption line of executors.txt, `a-check-exempt <glob>`: a glob of .a files that aren't
+@@ -83,7 +92,7 @@ func Parse(content []byte) (Policy, error) {
+ 				strings.TrimSpace(line),
+ 			)
+ 		default:
+-			if matchError := matchable(fields[1]); matchError != nil {
++			if matchError := reads_glob.Matchable(fields[1]); matchError != nil {
+ 				return Policy{}, fmt.Errorf("%s's glob %q can't be matched: %w", place, fields[1], matchError)
+ 			}
+ 			if fields[0] == ExemptionWord {
+@@ -108,8 +117,8 @@ func historyGlob(line string) (string, error) {
+ 	switch {
+ 	case !found || glob == "" || strings.ContainsAny(glob, " \t") || strings.TrimSpace(why) == "":
+ 		return "", fmt.Errorf("not a history line: a history line is `%s <glob>: <why>`", HistoryPrefix)
+-	case matchable(glob) != nil:
+-		return "", fmt.Errorf("whose glob %q can't be matched: %w", glob, matchable(glob))
++	case reads_glob.Matchable(glob) != nil:
++		return "", fmt.Errorf("whose glob %q can't be matched: %w", glob, reads_glob.Matchable(glob))
+ 	}
+ 	return glob, nil
+ }
+@@ -118,7 +127,7 @@ func historyGlob(line string) (string, error) {
+ // picks it, and "" when none does.
+ func (policy Policy) FirstExecutor(changedPath string) string {
+ 	for _, rule := range policy.Rules {
+-		if Match(rule.Glob, changedPath) {
++		if reads_glob.Match(rule.Glob, changedPath) {
+ 			return rule.Executor
+ 		}
+ 	}
+@@ -134,7 +143,7 @@ func (policy Policy) Names(executor string) bool {
+ // ExemptedBy is the first exemption glob that matches programPath, "" when none does.
+ func (policy Policy) ExemptedBy(programPath string) string {
+ 	for _, glob := range policy.Exemptions {
+-		if Match(glob, programPath) {
++		if reads_glob.Match(glob, programPath) {
+ 			return glob
+ 		}
+ 	}
+@@ -144,7 +153,7 @@ func (policy Policy) ExemptedBy(programPath string) string {
+ // HistoryBy is the first history glob that matches file, "" when none does.
+ func (policy Policy) HistoryBy(file string) string {
+ 	for _, glob := range policy.History {
+-		if Match(glob, file) {
++		if reads_glob.Match(glob, file) {
+ 			return glob
+ 		}
+ 	}
+diff --git a/go/command/steward/plan/reads.go b/go/command/steward/plan/reads.go
+index 337f372789..43f40c0f4e 100644
+--- a/go/command/steward/plan/reads.go
++++ b/go/command/steward/plan/reads.go
+@@ -12,8 +12,9 @@ import (
+ 
+ 	"github.com/system-inc/steward-go/source/report"
+ 
+-	"github.com/system-inc/adamic/go/command/steward/gate/executors"
++	"github.com/system-inc/adamic/go/internal/apple_imports"
+ 	"github.com/system-inc/adamic/go/internal/reads_lines"
++	"github.com/system-inc/adamic/go/internal/reads_lines/reads_glob"
+ 	"github.com/system-inc/adamic/go/tests/helpers/tracked"
+ )
+ 
+@@ -31,7 +32,7 @@ func checkReads(judged judged) (outcome, error) {
+ 		message: "the // Reads comments and " + reads_lines.ExecutorsPath +
+ 			" disagree, or a comment's glob matches no tracked path",
+ 	}
+-	generated, generateError := reads_lines.Generate(judged.root)
++	generated, generateError := reads_lines.Generate(judged.root, apple_imports.OnDisk(judged.root).Files)
+ 	if generateError != nil {
+ 		return outcome{}, generateError
+ 	}
+@@ -206,7 +207,7 @@ func deadComments(root string, allows map[readsAllow]bool) ([]report.Finding, er
+ }
+ 
+ // globMatchesTracked says glob matches one of files, sorted tracked paths, as the gate's readers match a reads glob
+-// (run.py's readsTargets, the planner's MatchTracked): with a wildcard, by executors.Match, where * and ? span
++// (run.py's readsTargets, the planner's MatchTracked): with a wildcard, by reads_glob.Match, where * and ? span
+ // directories, trying only the paths that start with the glob's literal head; without one, the path itself or any path
+ // under it.
+ func globMatchesTracked(files []string, glob string) bool {
+@@ -225,7 +226,7 @@ func globMatchesTracked(files []string, glob string) bool {
+ 		if !strings.HasPrefix(file, head) {
+ 			return false
+ 		}
+-		if executors.Match(glob, file) {
++		if reads_glob.Match(glob, file) {
+ 			return true
+ 		}
+ 	}
+diff --git a/go/command/steward/plan/reads_rules.go b/go/command/steward/plan/reads_rules.go
+index 5c7130b675..04716ff1c4 100644
+--- a/go/command/steward/plan/reads_rules.go
++++ b/go/command/steward/plan/reads_rules.go
+@@ -13,9 +13,9 @@ import (
+ 
+ 	"github.com/system-inc/steward-go/source/report"
+ 
+-	"github.com/system-inc/adamic/go/command/steward/gate/executors"
+ 	"github.com/system-inc/adamic/go/internal/reads_lines"
+ 	"github.com/system-inc/adamic/go/internal/reads_lines/reads_comment"
++	"github.com/system-inc/adamic/go/internal/reads_lines/reads_glob"
+ 	"github.com/system-inc/adamic/go/tests/helpers/tracked"
+ )
+ 
+@@ -145,8 +145,8 @@ func readsCommentRed(root string, files []string, comment reads_lines.Comment) (
+ 		// Names alone, and the root's name is in every tree once the file is seeded, so the key never moves on a
+ 		// landing (Planning's ruling on #r2a9vd4).
+ 		return nil, nil
+-	case reads_comment.Contents:
+-		if !executors.Match(comment.Declaration.Glob, performanceFile) {
++	case reads_comment.Contents, reads_comment.Imports:
++		if !reads_glob.Match(comment.Declaration.Glob, performanceFile) {
+ 			return nil, nil
+ 		}
+ 		finding.Rule = "ReadsPerformance"
+@@ -195,7 +195,7 @@ func readsCommentRed(root string, files []string, comment reads_lines.Comment) (
+ }
+ 
+ // readsGlobApart is what in glob Python's fnmatch.fnmatchcase, which run.py matches with, and Go's path.Match, which
+-// executors.Match and loom's planner (planner/reads.go fnmatch) match through, read apart, or "" when they read it
++// reads_glob.Match and loom's planner (planner/reads.go fnmatch) match through, read apart, or "" when they read it
+ // alike, as run.py's readsGlobApart says it: a class opening [! or [^, which Python negates on ! and Go on ^; a
+ // backslash, which Python reads as itself and Go as an escape; or a [ opening no class path.Match can read (a character
+ // or a lo-hi range, or more, no end of one a - or a ], then a ]), which Python matches as itself and Go as nothing.
+diff --git a/go/command/steward/policy/executors.txt b/go/command/steward/policy/executors.txt
+index 6d598713d6..905dc11cf0 100644
+--- a/go/command/steward/policy/executors.txt
++++ b/go/command/steward/policy/executors.txt
+@@ -289,6 +289,7 @@ reads go/compiler/load go.work.sum
+ reads go/compiler/load go/compiler/load/* paths
+ reads go/compiler/load libraries/cohere
+ reads go/compiler/load/projects dedication/*
++reads go/compiler/load/projects go/compiler/load/node_fs_file_system.a
+ reads go/compiler/load/projects go/compiler/load/projects/node/tsconfig.json
+ reads go/compiler/load/projects go/compiler/load/testdata/*
+ reads go/compiler/load/projects go/performance/*
+@@ -471,6 +472,7 @@ reads go/internal/flow dedication/dedication.a
+ reads go/internal/flow go/compiler/* paths
+ reads go/internal/flow go/compiler/**/*.go
+ reads go/internal/flow go/compiler/ir/*.go
++reads go/internal/flow go/compiler/load/node_fs_file_system.a
+ reads go/internal/flow go/compiler/load/testdata/0.1/compile/*.ts
+ reads go/internal/flow go/compiler/load/testdata/0.1/compile/07_modules/geometry.ts
+ reads go/internal/flow go/compiler/load/testdata/0.1/compile/07_modules/main.ts
+@@ -542,6 +544,7 @@ reads go/internal/flow go/tests/oracle/testdata/reading_bytes/*
+ reads go/internal/flow go/tests/oracle/testdata/walking/*
+ reads go/internal/flow go/tests/typescript/host/fs_directory.a
+ reads go/internal/fresh dedication/dedication.a
++reads go/internal/fresh go/compiler/load/node_fs_file_system.a
+ reads go/internal/fresh go/compiler/load/testdata/0.1/compile/*.ts
+ reads go/internal/fresh go/compiler/load/testdata/0.1/compile/07_modules/geometry.ts
+ reads go/internal/fresh go/compiler/load/testdata/0.1/compile/07_modules/main.ts
+@@ -568,7 +571,9 @@ reads go/internal/lowered go.sum
+ reads go/internal/lowered go.work
+ reads go/internal/lowered go.work.sum
+ reads go/internal/lowered libraries/cohere
++reads go/internal/reads_lines *.a
+ reads go/internal/reads_lines *.go
++reads go/internal/reads_lines *.ts
+ reads go/internal/reads_lines *go.mod paths
+ reads go/internal/reads_lines go/* paths
+ reads go/internal/reads_lines go/command/steward/policy/executors.txt
+@@ -584,6 +589,7 @@ reads go/internal/split go.mod
+ reads go/internal/split go.sum
+ reads go/internal/split go.work
+ reads go/internal/split go.work.sum
++reads go/internal/split go/compiler/load/node_fs_file_system.a
+ reads go/internal/split go/internal/split/testdata/* paths
+ reads go/internal/split go/tests/oracle/node/json_types.go
+ reads go/internal/split go/tests/oracle/testdata/*
+@@ -1019,8 +1025,8 @@ guard-only go/internal/flow go/tests/helpers/* paths
+ guard-only go/internal/flow go/tests/helpers/**/*.go
+ guard-only go/internal/flow go/tests/oracle/* paths
+ guard-only go/internal/flow go/tests/oracle/**/*.go
+-guard-only go/internal/flow go/tests/oracle/testdata/*.a
+ guard-only go/internal/fresh dedication/dedication.a
++guard-only go/internal/fresh go/compiler/load/node_fs_file_system.a
+ guard-only go/internal/fresh go/compiler/load/testdata/0.1/compile/*.ts
+ guard-only go/internal/fresh go/compiler/load/testdata/0.1/compile/07_modules/geometry.ts
+ guard-only go/internal/fresh go/compiler/load/testdata/0.1/compile/07_modules/main.ts
+@@ -1033,7 +1039,9 @@ guard-only go/internal/fresh go/tests/oracle/testdata/modules/format.a
+ guard-only go/internal/fresh go/tests/oracle/testdata/modules/main.a
+ guard-only go/internal/fresh go/tests/typescript/host/fs_directory.a
+ guard-only go/internal/fuzz go/compiler/native_runtime/c/*.c
++guard-only go/internal/reads_lines *.a
+ guard-only go/internal/reads_lines *.go
++guard-only go/internal/reads_lines *.ts
+ guard-only go/internal/reads_lines *go.mod paths
+ guard-only go/internal/reads_lines go/* paths
+ guard-only go/internal/reads_lines go/command/steward/policy/executors.txt
+diff --git a/go/command/steward/unit_key/keyer_reads.go b/go/command/steward/unit_key/keyer_reads.go
+index 0a6e8ab572..dde3a18331 100644
+--- a/go/command/steward/unit_key/keyer_reads.go
++++ b/go/command/steward/unit_key/keyer_reads.go
+@@ -12,8 +12,8 @@ import (
+ 	"slices"
+ 	"strings"
+ 
+-	"github.com/system-inc/adamic/go/command/steward/gate/executors"
+ 	"github.com/system-inc/adamic/go/internal/reads_lines"
++	"github.com/system-inc/adamic/go/internal/reads_lines/reads_glob"
+ )
+ 
+ // moduleFiles are the files at a tree's root that every closure holds by name, so no root package owns them.
+@@ -141,7 +141,7 @@ func within(files []string, prefix string) []string {
+ }
+ 
+ // matchTracked is the sorted tracked paths files that an executors.txt glob matches: a * spans directories, as the
+-// gate's readers match it (executors.Match). Only a path that starts with what the glob says literally can match it, so
++// gate's readers match it (reads_glob.Match). Only a path that starts with what the glob says literally can match it, so
+ // only that range of files is tried.
+ func matchTracked(files []string, glob string) []string {
+ 	literal := glob
+@@ -150,7 +150,7 @@ func matchTracked(files []string, glob string) []string {
+ 	}
+ 	matched := []string{}
+ 	for _, file := range within(files, literal) {
+-		if executors.Match(glob, file) {
++		if reads_glob.Match(glob, file) {
+ 			matched = append(matched, file)
+ 		}
+ 	}
+diff --git a/go/command/steward/unit_key/set_matcher.go b/go/command/steward/unit_key/set_matcher.go
+index 1fc0e95c2b..d817662633 100644
+--- a/go/command/steward/unit_key/set_matcher.go
++++ b/go/command/steward/unit_key/set_matcher.go
+@@ -73,7 +73,7 @@ func (sets SetMatcher) Holds(directory string) (bool, string) {
+ }
+ 
+ // globHoldsEveryName says a reads line's glob matches every name beneath directory: its literal head is a prefix of
+-// the directory's path and a slash, and stars alone follow it, since a star spans directories (executors.Match).
++// the directory's path and a slash, and stars alone follow it, since a star spans directories (reads_glob.Match).
+ func globHoldsEveryName(glob, directory string) bool {
+ 	literal := glob
+ 	if end := strings.IndexAny(glob, "*?[\\"); end >= 0 {
+diff --git a/go/compiler/load/projects/placement_test.go b/go/compiler/load/projects/placement_test.go
+index 1591546256..5db8e4b9ed 100644
+--- a/go/compiler/load/projects/placement_test.go
++++ b/go/compiler/load/projects/placement_test.go
+@@ -105,10 +105,10 @@ func rowsOfShard(expected expectations, inShard map[string]bool) expectations {
+ // TestTheRootProjectsAreLoadsOwn holds the rest of the files to those lists, loading nothing.
+ func runPlacementShard(test *testing.T, shard int) {
+ 	// sources walks each of the include directories projects.go names.
+-	// Reads: dedication/*
+-	// Reads: go/compiler/load/testdata/*
+-	// Reads: go/tests/oracle/testdata/*
+-	// Reads: go/performance/*
++	// Reads imports: dedication/*
++	// Reads imports: go/compiler/load/testdata/*
++	// Reads imports: go/tests/oracle/testdata/*
++	// Reads imports: go/performance/*
+ 	all, sourcesError := sources(repository)
+ 	if sourcesError != nil {
+ 		test.Fatal(sourcesError)
+@@ -160,10 +160,10 @@ func runPlacementShard(test *testing.T, shard int) {
+ func TestTheShardsHoldEachSourceOnce(test *testing.T) {
+ 	test.Parallel()
+ 	// sources walks each of the include directories projects.go names.
+-	// Reads: dedication/*
+-	// Reads: go/compiler/load/testdata/*
+-	// Reads: go/tests/oracle/testdata/*
+-	// Reads: go/performance/*
++	// Reads imports: dedication/*
++	// Reads imports: go/compiler/load/testdata/*
++	// Reads imports: go/tests/oracle/testdata/*
++	// Reads imports: go/performance/*
+ 	all, sourcesError := sources(repository)
+ 	if sourcesError != nil {
+ 		test.Fatal(sourcesError)
+diff --git a/go/compiler/load/projects/projects_test.go b/go/compiler/load/projects/projects_test.go
+index e74520341f..f04cfce65e 100644
+--- a/go/compiler/load/projects/projects_test.go
++++ b/go/compiler/load/projects/projects_test.go
+@@ -14,13 +14,12 @@ import (
+ // repository is the repository's root, from this package's directory. The projects' include directories are walked
+ // from it, and the files the generator writes read there.
+ //
+-// Reads: go/tests/typescript/host/fs_directory.a
+ // Reads: tsconfig.json
+ // Reads: go/compiler/load/projects/node/tsconfig.json
+-// Reads: dedication/*
+-// Reads: go/performance/*
+-// Reads: go/compiler/load/testdata/*
+-// Reads: go/tests/oracle/testdata/*
++// Reads imports: dedication/*
++// Reads imports: go/performance/*
++// Reads imports: go/compiler/load/testdata/*
++// Reads imports: go/tests/oracle/testdata/*
+ const repository = "../../../.."
+ 
+ // regenerate ends each finding that the committed files are stale: why they can be through no fault of the head that
+@@ -124,10 +123,10 @@ var nodeDeclarationFiles = []string{
+ func TestEachSourceHasOneProject(test *testing.T) {
+ 	test.Parallel()
+ 	// sources walks each of the include directories projects.go names.
+-	// Reads: dedication/*
+-	// Reads: go/compiler/load/testdata/*
+-	// Reads: go/tests/oracle/testdata/*
+-	// Reads: go/performance/*
++	// Reads imports: dedication/*
++	// Reads imports: go/compiler/load/testdata/*
++	// Reads imports: go/tests/oracle/testdata/*
++	// Reads imports: go/performance/*
+ 	all, sourcesError := sources(repository)
+ 	if sourcesError != nil {
+ 		test.Fatal(sourcesError)
+diff --git a/go/internal/adamic_lint/repo_walk/repowalk.go b/go/internal/adamic_lint/repo_walk/repowalk.go
+index 5f81d2e98e..91aa0ef7f5 100644
+--- a/go/internal/adamic_lint/repo_walk/repowalk.go
++++ b/go/internal/adamic_lint/repo_walk/repowalk.go
+@@ -132,7 +132,7 @@ func isPackageFunction(callee *types.Func, packagePath string) bool {
+ 	return ok && signature.Recv() == nil
+ }
+ 
+-// readsLines are the lines a // Reads comment declares, in any of its three forms: its own, for a comment at the end
++// readsLines are the lines a // Reads comment declares, in any of its four forms: its own, for a comment at the end
+ // of a line, and the line just after its comment group, so a walk reading several globs carries a comment for each
+ // above the source. An empty glob names nothing for the planner to check, and a comment holds one glob, written as in
+ // the reads line, so anything else declares nothing (reads_comment.Parse).
+diff --git a/go/internal/apple_imports/appleimports.go b/go/internal/apple_imports/appleimports.go
+index ff6c98a16e..b27a7db7d6 100644
+--- a/go/internal/apple_imports/appleimports.go
++++ b/go/internal/apple_imports/appleimports.go
+@@ -2,11 +2,47 @@
+ // its source. It is the first of the two keys a darwin program is known by (Language's rules 5 and 6 on #an8zcp1); the
+ // second is the compiler's typed platform stop, platform.MissingExitCode, and neither a diagnostic's words nor a path
+ // grants it. Two readers hold programs to it: the admission delta at a revision, through git, and go/internal/acheck in
+-// the tree it checks. Each says how a file is found and read; the parse and the walk are this package's alone.
++// the tree it checks. Each says how a file is found and read; the parse and the walk are this package's alone. The same
++// graph says which files a program is loaded from (ProgramFiles), for a product that is built from one to declare.
+ package apple_imports
+ 
++import (
++	"os"
++	"path/filepath"
++)
++
+ // New is a graph over the files exists says are there, each read by read. Files are slash-separated and relative to
+ // the tree's root.
+ func New(exists func(file string) bool, read func(file string) (string, error)) *Graph {
+ 	return &Graph{exists: exists, read: read, imports: map[string][]string{}}
+ }
++
++// OnDisk is a graph over the regular files of the tree at root.
++func OnDisk(root string) *Graph {
++	return New(func(file string) bool {
++		info, statError := os.Stat(filepath.Join(root, filepath.FromSlash(file)))
++		return statError == nil && info.Mode().IsRegular()
++	}, func(file string) (string, error) {
++		content, readError := os.ReadFile(filepath.Join(root, filepath.FromSlash(file)))
++		return string(content), readError
++	})
++}
++
++// ProgramFiles are the files of the tree at root that the program at program is loaded from, by their paths from root:
++// the program and every file its relative imports lead to (Graph.Files). A product built from a program declares them,
++// so an edit to any moves its key. Both paths are absolute or from the working directory.
++func ProgramFiles(root, program string) ([]string, error) {
++	absoluteRoot, rootError := filepath.Abs(root)
++	if rootError != nil {
++		return nil, rootError
++	}
++	absoluteProgram, programError := filepath.Abs(program)
++	if programError != nil {
++		return nil, programError
++	}
++	relative, relativePathError := filepath.Rel(absoluteRoot, absoluteProgram)
++	if relativePathError != nil {
++		return nil, relativePathError
++	}
++	return OnDisk(absoluteRoot).Files(filepath.ToSlash(relative))
++}
+diff --git a/go/internal/apple_imports/graph.go b/go/internal/apple_imports/graph.go
+index 2c52f45eec..ed0047186f 100644
+--- a/go/internal/apple_imports/graph.go
++++ b/go/internal/apple_imports/graph.go
+@@ -1,7 +1,9 @@
+ package apple_imports
+ 
+ import (
++	"fmt"
+ 	"path"
++	"slices"
+ 	"strings"
+ 
+ 	"github.com/microsoft/TypeScript/tsc/shim/ast"
+@@ -129,6 +131,31 @@ func (graph *Graph) local(from, specifier string) string {
+ 	return ""
+ }
+ 
++// Files is file and every file of the tree its relative imports lead to, however deep, each once and sorted. A file the
++// tree doesn't hold is an error; an import that names none is the loader's to refuse, and leads nowhere here.
++func (graph *Graph) Files(file string) ([]string, error) {
++	if !graph.exists(file) {
++		return nil, fmt.Errorf("%s isn't a file of the tree", file)
++	}
++	files := []string{file}
++	for index := 0; index < len(files); index++ {
++		imports, specifiersError := graph.Specifiers(files[index])
++		if specifiersError != nil {
++			return nil, specifiersError
++		}
++		for _, specifier := range imports {
++			if !strings.HasPrefix(specifier, "./") && !strings.HasPrefix(specifier, "../") {
++				continue
++			}
++			if local := graph.local(files[index], specifier); local != "" && !slices.Contains(files, local) {
++				files = append(files, local)
++			}
++		}
++	}
++	slices.Sort(files)
++	return files, nil
++}
++
+ // Reaches says whether file, or a file its relative imports lead to in the tree, imports an apple/ module.
+ func (graph *Graph) Reaches(file string) (bool, error) {
+ 	seen := map[string]bool{}
+diff --git a/go/internal/apple_imports/graph_test.go b/go/internal/apple_imports/graph_test.go
+new file mode 100644
+index 0000000000..9b7e95b664
+--- /dev/null
++++ b/go/internal/apple_imports/graph_test.go
+@@ -0,0 +1,45 @@
++package apple_imports
++
++import (
++	"os"
++	"path/filepath"
++	"slices"
++	"testing"
++)
++
++// A program's files are itself and what its relative imports lead to, through a folder above it, an export, a cycle and
++// a file two others import, and nothing a comment, a string or a package's name spells. Mutants: the walk stopped at
++// the program's own imports, and deep.a is missing; an export's specifier unread, and shared.a's reader is missing.
++func TestAProgramsFilesAreWhatItsImportsLeadTo(test *testing.T) {
++	test.Parallel()
++	root := test.TempDir()
++	for name, source := range map[string]string{
++		"programs/main.a": "import { a } from './near.a';\nexport { b } from '../host/far.a';\nimport 'node:fs';\n" +
++			"// import './comment.a'\nconst text = \"import './text.a'\";\n",
++		"programs/near.a":    "import { a as main } from './main.a';\nimport { shared } from './shared.a';\nexport const a = 1;\n",
++		"host/far.a":         "import { shared } from '../programs/shared.a';\nimport './deep.a';\nexport const b = 2;\n",
++		"host/deep.a":        "export const deep = 3;\n",
++		"programs/shared.a":  "export const shared = 4;\n",
++		"programs/comment.a": "",
++		"programs/text.a":    "",
++	} {
++		file := filepath.Join(root, filepath.FromSlash(name))
++		if createDirectoryError := os.MkdirAll(filepath.Dir(file), 0o755); createDirectoryError != nil {
++			test.Fatal(createDirectoryError)
++		}
++		if writeError := os.WriteFile(file, []byte(source), 0o644); writeError != nil {
++			test.Fatal(writeError)
++		}
++	}
++	files, programFilesError := ProgramFiles(root, filepath.Join(root, "programs", "main.a"))
++	if programFilesError != nil {
++		test.Fatal(programFilesError)
++	}
++	want := []string{"host/deep.a", "host/far.a", "programs/main.a", "programs/near.a", "programs/shared.a"}
++	if !slices.Equal(files, want) {
++		test.Errorf("the program's files are %q, want %q", files, want)
++	}
++	if files, missingError := ProgramFiles(root, filepath.Join(root, "programs", "gone.a")); missingError == nil {
++		test.Errorf("a program that isn't there has files %q, want an error", files)
++	}
++}
+diff --git a/go/internal/flow/flow_test.go b/go/internal/flow/flow_test.go
+index 24a0a01861..9afdb26035 100644
+--- a/go/internal/flow/flow_test.go
++++ b/go/internal/flow/flow_test.go
+@@ -30,8 +30,8 @@ func programs(test *testing.T) []string {
+ 	// Reads: go/compiler/load/testdata/0.1/compile/*.ts
+ 	// Reads: go/compiler/load/testdata/0.1/compile/07_modules/geometry.ts
+ 	// Reads: go/compiler/load/testdata/0.1/compile/07_modules/main.ts
+-	// Reads: go/tests/oracle/testdata/*.ts
+-	// Reads: go/tests/typescript/host/fs_directory.a
++	// Reads imports: go/tests/oracle/testdata/*.a
++	// Reads imports: go/tests/oracle/testdata/*.ts
+ 	// Reads: go/tests/oracle/testdata/modules/counter.a
+ 	// Reads: go/tests/oracle/testdata/modules/format.a
+ 	// Reads: go/tests/oracle/testdata/modules/main.a
+diff --git a/go/internal/fresh/fresh_test.go b/go/internal/fresh/fresh_test.go
+index dbe88796e5..92f70415e3 100644
+--- a/go/internal/fresh/fresh_test.go
++++ b/go/internal/fresh/fresh_test.go
+@@ -26,8 +26,8 @@ func freshPrograms(test *testing.T) []string {
+ 	// Reads: go/compiler/load/testdata/0.1/compile/*.ts
+ 	// Reads: go/compiler/load/testdata/0.1/compile/07_modules/geometry.ts
+ 	// Reads: go/compiler/load/testdata/0.1/compile/07_modules/main.ts
+-	// Reads: go/tests/oracle/testdata/*.ts
+-	// Reads: go/tests/typescript/host/fs_directory.a
++	// Reads imports: go/tests/oracle/testdata/*.a
++	// Reads imports: go/tests/oracle/testdata/*.ts
+ 	// Reads: go/tests/oracle/testdata/modules/counter.a
+ 	// Reads: go/tests/oracle/testdata/modules/format.a
+ 	// Reads: go/tests/oracle/testdata/modules/main.a
+diff --git a/go/internal/reads_lines/cmd/reads_lines/main.go b/go/internal/reads_lines/cmd/reads_lines/main.go
+index bd01467689..ca2512628d 100644
+--- a/go/internal/reads_lines/cmd/reads_lines/main.go
++++ b/go/internal/reads_lines/cmd/reads_lines/main.go
+@@ -1,5 +1,5 @@
+ // Command reads_lines prints the tree's go/command/steward/policy/executors.txt as reads_lines.Generate makes it from
+-// the // Reads comments of the repository it runs in: the file's other lines, then a reads line for every comment. With
++// the // Reads comments of the repository it runs in: the file's other lines, then the reads lines they make. With
+ // -write it writes that file in place, the one way its reads lines change, since go/internal/reads_lines's
+ // TestTheReadsLinesAreGenerated reds any other bytes:
+ //
+@@ -12,6 +12,7 @@ import (
+ 	"os"
+ 	"path/filepath"
+ 
++	"github.com/system-inc/adamic/go/internal/apple_imports"
+ 	"github.com/system-inc/adamic/go/internal/reads_lines"
+ )
+ 
+@@ -24,7 +25,7 @@ func main() {
+ 		fmt.Fprintln(os.Stderr, "reads_lines:", workingDirectoryError)
+ 		os.Exit(1)
+ 	}
+-	generated, generateError := reads_lines.Generate(root)
++	generated, generateError := reads_lines.Generate(root, apple_imports.OnDisk(root).Files)
+ 	if generateError != nil {
+ 		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
+ 		fmt.Fprintln(os.Stderr, "reads_lines:", generateError)
+diff --git a/go/internal/reads_lines/reads_comment/declaration.go b/go/internal/reads_lines/reads_comment/declaration.go
+index c058314963..fe94b6856a 100644
+--- a/go/internal/reads_lines/reads_comment/declaration.go
++++ b/go/internal/reads_lines/reads_comment/declaration.go
+@@ -2,14 +2,16 @@
+ // package's tests read outside their Go closure. go/internal/reads_lines makes each one a reads line of
+ // go/command/steward/policy/executors.txt, and go/internal/adamic_lint/repo_walk takes each as declaring a walk.
+ //
+-// A comment is one of three forms, each naming one glob or path that holds no space as Go's unicode.IsSpace reads one:
++// A comment is one of four forms, each naming one glob or path that holds no space as Go's unicode.IsSpace reads one:
+ //
+ //	// Reads: <glob>             the tests read what the matching files hold
+ //	// Reads paths: <glob>       the tests read which matching paths exist, never what they hold
++//	// Reads imports: <glob>     the tests load the matching programs: what they hold, and each file they import
+ //	// Reads generated: <list>   the tests read what the generated list at <list> names
+ //
+ // run.py's readsComments reads the first form by the same rule: the prefix, one space, one glob and nothing else. It
+-// matches neither of the other two, whose lines carry their modes instead.
++// matches none of the others: two write their mode in their line, and an imports comment writes lines of the first
++// form.
+ package reads_comment
+ 
+ import (
+@@ -25,6 +27,9 @@ const (
+ 	Contents Mode = "Contents"
+ 	// Paths reads which paths exist, so only an added or deleted path moves the key.
+ 	Paths Mode = "Paths"
++	// Imports reads what the matching programs hold and what each file their imports lead to holds, so a program's new
++	// import is declared by the program.
++	Imports Mode = "Imports"
+ 	// Generated reads what a generated list names, so the list bounds what is read.
+ 	Generated Mode = "Generated"
+ )
+@@ -42,6 +47,7 @@ var prefixes = []struct {
+ }{
+ 	{prefix: "// Reads: ", mode: Contents},
+ 	{prefix: "// Reads paths: ", mode: Paths},
++	{prefix: "// Reads imports: ", mode: Imports},
+ 	{prefix: "// Reads generated: ", mode: Generated},
+ }
+ 
+@@ -63,7 +69,7 @@ func Parse(text string) (Declaration, bool) {
+ }
+ 
+ // Comment is the comment that declares declaration, the text Parse reads back as it, or "" for a mode that is none of
+-// the three, which no comment declares.
++// the four, which no comment declares.
+ func (declaration Declaration) Comment() string {
+ 	for _, form := range prefixes {
+ 		if form.mode == declaration.Mode {
+diff --git a/go/internal/reads_lines/reads_comment/reads_comment_test.go b/go/internal/reads_lines/reads_comment/reads_comment_test.go
+index a18d226cb2..00fdf3908d 100644
+--- a/go/internal/reads_lines/reads_comment/reads_comment_test.go
++++ b/go/internal/reads_lines/reads_comment/reads_comment_test.go
+@@ -22,6 +22,10 @@ func TestEachFormReadsAsItsModeAndNothingElseDeclares(test *testing.T) {
+ 			text:        "// Reads generated: go/command/steward/policy/generated.json",
+ 			declaration: Declaration{Mode: Generated, Glob: "go/command/steward/policy/generated.json"},
+ 		},
++		{
++			text:        "// Reads imports: go/tests/oracle/testdata/*.a",
++			declaration: Declaration{Mode: Imports, Glob: "go/tests/oracle/testdata/*.a"},
++		},
+ 		{text: "// Reads: *", declaration: Declaration{Mode: Contents, Glob: "*"}},
+ 	}
+ 	for _, each := range declared {
+@@ -43,6 +47,8 @@ func TestEachFormReadsAsItsModeAndNothingElseDeclares(test *testing.T) {
+ 		"// Reads paths:",
+ 		"// Reads paths: ",
+ 		"// Reads path: go/internal/*",
++		"// Reads imports: ",
++		"// Reads import: go/internal/*.a",
+ 		"// Reads generated:go/command/steward/policy/generated.json",
+ 		"// Reads generated: a.json b.json",
+ 		"// reads: go/internal/*.go",
+@@ -55,6 +61,6 @@ func TestEachFormReadsAsItsModeAndNothingElseDeclares(test *testing.T) {
+ 		}
+ 	}
+ 	if comment := (Declaration{Mode: "Elsewhere", Glob: "a"}).Comment(); comment != "" {
+-		test.Errorf("a mode that is none of the three wrote %q, want nothing", comment)
++		test.Errorf("a mode that is none of the four wrote %q, want nothing", comment)
+ 	}
+ }
+diff --git a/go/command/steward/gate/executors/match.go b/go/internal/reads_lines/reads_glob/match.go
+similarity index 61%
+rename from go/command/steward/gate/executors/match.go
+rename to go/internal/reads_lines/reads_glob/match.go
+index bb9e310134..6587f3a44a 100644
+--- a/go/command/steward/gate/executors/match.go
++++ b/go/internal/reads_lines/reads_glob/match.go
+@@ -1,13 +1,9 @@
+-// Package executors reads the gate's executor policy, go/command/steward/policy/executors.txt
+-// (reads_lines.ExecutorsPath), for every steward step that reads it: how a glob of it matches a path (Match), its
+-// executor rules in file order, its a-check exemptions and its modes (Parse), and the rule a path falls to
+-// (Policy.FirstExecutor). One reader, so no two steps key or judge a path by different readings of one line. The
+-// nearest-package walk a path's owner is found by is reads_lines.NearestPackage.
++// Package reads_glob matches a glob of go/command/steward/policy/executors.txt to a path, the one way its readers and
++// the writer of its reads lines (go/internal/reads_lines) match one.
+ //
+ // Adamic Loom's planner, in the adamic-loom module, holds the twin of this reading: planner/reads.go's fnmatch matches
+-// a glob as Match does, and planner/ownfiles.go walks to a file's nearest package as reads_lines.NearestPackage does. A
+-// change to how either reads here changes there in the same step.
+-package executors
++// a glob as Match does. A change to how either reads here changes there in the same step.
++package reads_glob
+ 
+ import (
+ 	"path"
+@@ -21,7 +17,7 @@ const slash = "\x01"
+ // an executors.txt glob: * matches any run of characters and ? any one, / among them, so * spans directories; [seq]
+ // matches one character the class holds, ranges such as [a-z] among it; and a pattern holding none of *, ? or [ matches
+ // only the name it spells. It matches through path.Match with each / of both written as slash, since path.Match stops
+-// * and ? at /. A pattern path.Match can't read matches nothing, and Parse refuses a policy holding one. Python and
++// * and ? at /. A pattern path.Match can't read matches nothing, and executors.Parse refuses a policy holding one. Python and
+ // path.Match still read some globs apart (a class opening [! or [^, a backslash, a [ opening no class), which Plan's
+ // reads rules name wherever a // Reads comment holds one.
+ func Match(pattern string, name string) bool {
+@@ -32,8 +28,8 @@ func Match(pattern string, name string) bool {
+ 	return matchError == nil && matched
+ }
+ 
+-// matchable is nil for a pattern path.Match can read, and the reason it can't otherwise.
+-func matchable(pattern string) error {
++// Matchable is nil for a pattern Match can read, and the reason it can't otherwise.
++func Matchable(pattern string) error {
+ 	_, matchError := path.Match(slashless(pattern), "")
+ 	return matchError
+ }
+diff --git a/go/internal/reads_lines/reads_glob/match_test.go b/go/internal/reads_lines/reads_glob/match_test.go
+new file mode 100644
+index 0000000000..23a709b81f
+--- /dev/null
++++ b/go/internal/reads_lines/reads_glob/match_test.go
+@@ -0,0 +1,64 @@
++package reads_glob
++
++import "testing"
++
++// A glob matches as Python's fnmatch.fnmatchcase reads it, each verdict here the one Python gives: * and ? span
++// directories, a class matches one character it holds, case counts, and a glob without a wildcard is the one path it
++// spells. The cases are those the steps' own readers were tested with, and the gate's globs. Mutant: * stops at /, and
++// every glob reaching below its first directory reads false.
++func TestMatchReadsAGlobAsPythonsFnmatchcase(test *testing.T) {
++	test.Parallel()
++	for _, example := range []struct {
++		pattern string
++		name    string
++		want    bool
++	}{
++		{pattern: "notes/*.a", name: "notes/deep/x.a", want: true},
++		{pattern: "notes/*.a", name: "notes/x.a", want: true},
++		{pattern: "notes/*.a", name: "notes.a", want: false},
++		{pattern: "review/*", name: "review/x.a", want: true},
++		{pattern: "*.md", name: "go/internal/apple/README.md", want: true},
++		{pattern: "go/internal/apple/*", name: "go/internal/apple/generate/generate.go", want: true},
++		{pattern: "examples/apple/exempt/*.a", name: "examples/apple/exempt/fixture.a", want: true},
++		{pattern: "*.a", name: "stage3/probe.a", want: true},
++		{pattern: "go/internal/apple/*", name: "cloud/run.go", want: false},
++		{pattern: "go/tests/workers/*", name: "go/tests/workers/compute/verify.mjs", want: true},
++		{pattern: "go/performance/workers/*.mjs", name: "go/performance/workers/deep/time.mjs", want: true},
++		{pattern: "go/performance/workers/*.mjs", name: "go/performance/workers/config.capnp", want: false},
++		{pattern: "go/performance/*", name: "go/performance/workers/config.capnp", want: true},
++		{pattern: "go/performance/*.a", name: "bench/x.mjs", want: false},
++		{pattern: "*/go.mod", name: "go.mod", want: false},
++		{pattern: "*/go.mod", name: "libraries/cohere/go.mod", want: true},
++		{pattern: "adamic/language/*", name: "adamic/language/adapt/run.sh", want: true},
++		{pattern: "libraries/cohere", name: "libraries/cohere", want: true},
++		{pattern: "libraries/cohere", name: "libraries/cohere/go.mod", want: false},
++		{pattern: "tsconfig.json", name: "tsconfig.json", want: true},
++		{pattern: "*", name: "Settings.jsonc", want: true},
++		{pattern: "*.jsonc", name: "Settings.jsonc", want: true},
++		{pattern: "*.jsonc", name: "data/Settings.jsonc", want: true},
++		{pattern: "*/evidence/*", name: "stage3/runs/evidence/x.log", want: true},
++		{pattern: "*.log.gz", name: "logs/run.log.gz", want: true},
++		{pattern: "documentation/velocity/*", name: "documentation/velocity/a/b.md", want: true},
++		{pattern: "*.md", name: "README.md", want: true},
++		{pattern: "*.MD", name: "README.md", want: false},
++		{pattern: "data/[abc]*.txt", name: "data/b/x.txt", want: true},
++		{pattern: "data/[abc]*.txt", name: "data/d.txt", want: false},
++		{pattern: "[a-z0-9]x", name: "7x", want: true},
++		{pattern: "[a-z0-9]x", name: "Ax", want: false},
++		{pattern: "a[[]b", name: "a[b", want: true},
++		{pattern: "[é-z]x", name: "éx", want: false},
++		{pattern: "[à-ÿ]x", name: "éx", want: true},
++		{pattern: "a?b", name: "a/b", want: true},
++		{pattern: "a?b", name: "ab", want: false},
++		{pattern: "a[/]b", name: "a/b", want: true},
++	} {
++		if got := Match(example.pattern, example.name); got != example.want {
++			test.Errorf("Match(%q, %q) = %t, want %t", example.pattern, example.name, got, example.want)
++		}
++	}
++	// Python matches a [ opening no class as itself, and path.Match reads no such glob, so it matches nothing here
++	// and executors.Parse refuses a policy holding one.
++	if Match("go/tests/workers/[x", "go/tests/workers/[x") {
++		test.Error("a glob path.Match can't read matched")
++	}
++}
+diff --git a/go/internal/reads_lines/reads_lines.go b/go/internal/reads_lines/reads_lines.go
+index b7de4c3505..f6cbdc253e 100644
+--- a/go/internal/reads_lines/reads_lines.go
++++ b/go/internal/reads_lines/reads_lines.go
+@@ -5,6 +5,10 @@
+ // glob that matches nothing is red in the change that moved the file, in that change's own tree, never in a list kept
+ // elsewhere.
+ //
++// A `// Reads imports: <glob>` comment, for tests that load the programs the glob names, makes a line for its glob and
++// one for each file outside it that those programs' imports lead to (Loaded), so a program that imports another file
++// turns the generated lines stale by itself. A file that another glob of the package already holds gets no line.
++//
+ // A line is `reads <package> <glob>`, with `paths` or `generated` after it for those two forms. The package is the
+ // one the comment's file is nearest, as run.py's readsNearestPackage finds it: the file's own directory when go list
+ // would list it as a package of the root module, else the nearest such directory above, with the root owning only
+@@ -32,6 +36,7 @@ import (
+ 	"strings"
+ 
+ 	"github.com/system-inc/adamic/go/internal/reads_lines/reads_comment"
++	"github.com/system-inc/adamic/go/internal/reads_lines/reads_glob"
+ 	"github.com/system-inc/adamic/go/tests/helpers/tracked"
+ )
+ 
+@@ -51,10 +56,15 @@ var gateContext = func() build.Context {
+ 	return context
+ }()
+ 
++// Loaded is the files a program is loaded from, itself and each file its imports lead to, all repository-relative:
++// Files of an apple_imports graph over the tree. The caller hands it in, since that graph takes TypeScript's parser and
++// most who import this package, the unit key among them, write no lines and link none of it.
++type Loaded func(program string) ([]string, error)
++
+ // Generate is the tree's executors.txt as the comments under root make it: the file's lines that aren't reads lines,
+-// in their order, then every comment's line, sorted and each once. A tree without the file starts from nothing.
+-func Generate(root string) ([]byte, error) {
+-	lines, linesError := Lines(root)
++// in their order, then the comments' lines, sorted and each once. A tree without the file starts from nothing.
++func Generate(root string, loaded Loaded) ([]byte, error) {
++	lines, linesError := Lines(root, loaded)
+ 	if linesError != nil {
+ 		return nil, linesError
+ 	}
+@@ -105,32 +115,60 @@ func IsGuardOnlyLine(line string) bool {
+ 	return len(fields) > 0 && fields[0] == GuardOnlyWord
+ }
+ 
+-// Lines is the reads line of every // Reads comment in the tracked Go files under root outside testdata, sorted and
++// Lines is the reads lines of every // Reads comment in the tracked Go files under root outside testdata, sorted and
+ // each once, GuardOnly when every comment that declares it is Guard. testdata holds fixtures, never a package's own
+-// files, so run.py's reads guard reads no comment there either.
+-func Lines(root string) ([]Line, error) {
+-	paths, pathsError := tracked.PathsUnder(root, ".", "testdata")
++// files, so run.py's reads guard reads no comment there either; the programs an imports comment names may be there.
++func Lines(root string, loaded Loaded) ([]Line, error) {
++	paths, pathsError := tracked.PathsUnder(root, ".")
+ 	if pathsError != nil {
+ 		return nil, pathsError
+ 	}
+-	return linesOf(root, paths)
++	return linesOf(root, paths, loaded)
+ }
+ 
+-// linesOf is Lines over paths, root's repository-relative files, the Go ones among them read for comments.
+-func linesOf(root string, paths []string) ([]Line, error) {
++// linesOf is Lines over paths, root's repository-relative files, the Go ones among them read for comments and the
++// programs among them for what they import.
++func linesOf(root string, paths []string, loaded Loaded) ([]Line, error) {
+ 	comments, commentsError := commentsIn(root, paths)
+ 	if commentsError != nil {
+ 		return nil, commentsError
+ 	}
+ 	found := map[string]Line{}
++	add := func(line Line) {
++		held, seen := found[line.String()]
++		line.GuardOnly = line.GuardOnly && (!seen || held.GuardOnly)
++		found[line.String()] = line
++	}
++	var imported []Line
+ 	for _, comment := range comments {
+ 		if comment.Package == "" {
+ 			continue
+ 		}
+-		line := Line{Package: comment.Package, Declaration: comment.Declaration}
+-		held, seen := found[line.String()]
+-		line.GuardOnly = comment.Class == Guard && (!seen || held.GuardOnly)
+-		found[line.String()] = line
++		line := Line{Package: comment.Package, Declaration: comment.Declaration, GuardOnly: comment.Class == Guard}
++		if comment.Declaration.Mode == reads_comment.Imports {
++			line.Declaration.Mode = reads_comment.Contents
++			files, importsError := importsOutside(comment.Declaration.Glob, paths, loaded)
++			if importsError != nil {
++				return nil, fmt.Errorf("%s:%d: %w", comment.File, comment.Line, importsError)
++			}
++			for _, file := range files {
++				outside := line
++				outside.Declaration.Glob = file
++				imported = append(imported, outside)
++			}
++		}
++		add(line)
++	}
++	globs := slices.Collect(maps.Values(found))
++	for _, line := range imported {
++		// A glob only guard tests declare leaves the consumers' keys, so it holds a file for guard tests alone.
++		holds := func(glob Line) bool {
++			return glob.Package == line.Package && glob.Declaration.Mode == reads_comment.Contents &&
++				(line.GuardOnly || !glob.GuardOnly) && reads_glob.Match(glob.Declaration.Glob, line.Declaration.Glob)
++		}
++		if !slices.ContainsFunc(globs, holds) {
++			add(line)
++		}
+ 	}
+ 	var lines []Line
+ 	for _, key := range slices.Sorted(maps.Keys(found)) {
+@@ -139,6 +177,27 @@ func linesOf(root string, paths []string) ([]Line, error) {
+ 	return lines, nil
+ }
+ 
++// importsOutside is the files outside glob that the programs it matches among paths are loaded from, sorted and each
++// once. A program is an Adamic or a TypeScript source, the two the loader takes by name.
++func importsOutside(glob string, paths []string, loaded Loaded) ([]string, error) {
++	outside := map[string]bool{}
++	for _, name := range paths {
++		if path.Ext(name) != ".a" && path.Ext(name) != ".ts" || !reads_glob.Match(glob, name) {
++			continue
++		}
++		files, loadedError := loaded(name)
++		if loadedError != nil {
++			return nil, loadedError
++		}
++		for _, file := range files {
++			if !reads_glob.Match(glob, file) {
++				outside[file] = true
++			}
++		}
++	}
++	return slices.Sorted(maps.Keys(outside)), nil
++}
++
+ // Comment is one // Reads comment: the tracked Go file that holds it, repository-relative, its line counting from 1,
+ // what it declares, the package nearest the file (NearestPackage), whose reads line it makes, "" when no package owns
+ // it, and its class, which runs reach it. offset is where it starts in the file, in bytes.
+diff --git a/go/internal/reads_lines/reads_lines_test.go b/go/internal/reads_lines/reads_lines_test.go
+index 93d4eeb6d8..adebaa34d7 100644
+--- a/go/internal/reads_lines/reads_lines_test.go
++++ b/go/internal/reads_lines/reads_lines_test.go
+@@ -2,12 +2,14 @@ package reads_lines
+ 
+ import (
+ 	"bytes"
++	"maps"
+ 	"os"
+ 	"path/filepath"
+ 	"slices"
+ 	"strings"
+ 	"testing"
+ 
++	"github.com/system-inc/adamic/go/internal/apple_imports"
+ 	"github.com/system-inc/adamic/go/internal/reads_lines/reads_comment"
+ )
+ 
+@@ -22,11 +24,14 @@ func TestTheReadsLinesAreGenerated(test *testing.T) {
+ 	// go/build opens a header beside a package's Go files for its build constraint, as it lists the package.
+ 	// Reads: go/compiler/bridge/typescript_go/tsgo.h
+ 	// Reads: go/command/steward/policy/executors.txt
++	// A comment can name any program of the tree, and what a program imports is read from it.
++	// Reads: *.a
++	// Reads: *.ts
+ 	root, absolutePathError := filepath.Abs(filepath.Join("..", "..", ".."))
+ 	if absolutePathError != nil {
+ 		test.Fatal(absolutePathError)
+ 	}
+-	generated, generateError := Generate(root)
++	generated, generateError := Generate(root, apple_imports.OnDisk(root).Files)
+ 	if generateError != nil {
+ 		test.Fatal(generateError)
+ 	}
+@@ -108,7 +113,7 @@ func TestEveryFormBecomesTheLineOfItsNearestPackage(test *testing.T) {
+ 		paths = append(paths, name)
+ 	}
+ 	slices.Sort(paths)
+-	lines, linesError := linesOf(root, paths)
++	lines, linesError := linesOf(root, paths, nil)
+ 	if linesError != nil {
+ 		test.Fatal(linesError)
+ 	}
+@@ -129,6 +134,53 @@ func TestEveryFormBecomesTheLineOfItsNearestPackage(test *testing.T) {
+ 	}
+ }
+ 
++// An imports comment makes a line for its glob and one for each file outside it that its programs' imports lead to,
++// however deep: far.a and what far.a imports. It makes none for near.a, which the glob matches, for held.a, which
++// another glob of the package holds, or for never.a, which only a note spells an import of.
++// guarded.a's one other glob is a guard test's alone, which leaves the consumers' keys, so it has its own line.
++// Mutants: a file another glob holds written too, and common/held.a is; a guard test's glob taken to hold a product
++// test's file, and shared/guarded.a is missing; the glob's own line left out, and the programs are; every file read as
++// a program, and never.a is written.
++func TestAnImportsCommentDeclaresWhatItsProgramsImport(test *testing.T) {
++	test.Parallel()
++	root := test.TempDir()
++	files := map[string]string{
++		"go.mod": "module example.com/standin\n\ngo 1.24\n",
++		"reader/reader_test.go": "package reader\n\nimport \"testing\"\n\n" +
++			"func TestProduct_Loads(test *testing.T) {\n" +
++			"\t// Reads imports: oracle/testdata/*\n\t// Reads: common/*\n}\n\n" +
++			"func TestGuard(test *testing.T) {\n\t// Reads: shared/*\n}\n",
++		"oracle/testdata/main.a": "import { near } from './near.a';\nimport { far } from '../../host/far.a';\n" +
++			"import { held } from '../../common/held.a';\nimport { guarded } from '../../shared/guarded.a';\n",
++		"oracle/testdata/near.a":   "export const near = 1;\n",
++		"oracle/testdata/notes.md": "import { never } from '../../host/never.a';\n",
++		"host/far.a":               "import { deep } from './deep.a';\nexport const far = deep;\n",
++		"host/deep.a":              "export const deep = 1;\n",
++		"host/never.a":             "export const never = 1;\n",
++		"common/held.a":            "export const held = 1;\n",
++		"shared/guarded.a":         "export const guarded = 1;\n",
++	}
++	for name, text := range files {
++		file := filepath.Join(root, filepath.FromSlash(name))
++		if makeError := os.MkdirAll(filepath.Dir(file), 0o755); makeError != nil {
++			test.Fatal(makeError)
++		}
++		if writeError := os.WriteFile(file, []byte(text), 0o644); writeError != nil {
++			test.Fatal(writeError)
++		}
++	}
++	lines, linesError := linesOf(root, slices.Sorted(maps.Keys(files)), apple_imports.OnDisk(root).Files)
++	if linesError != nil {
++		test.Fatal(linesError)
++	}
++	want := "reads reader common/*\nreads reader host/deep.a\nreads reader host/far.a\n" +
++		"reads reader oracle/testdata/*\nreads reader shared/*\nreads reader shared/guarded.a\n" +
++		"guard-only reader shared/*\n"
++	if written := string(Render(nil, lines)); written != want {
++		test.Errorf("lines:\n%s\nwant:\n%s", written, want)
++	}
++}
++
+ // Render keeps every line that isn't a reads line where it was, a blank one and a last one with no newline included,
+ // and puts the generated lines after them in place of the old ones.
+ func TestRenderKeepsTheOtherLinesAndReplacesTheReadsLines(test *testing.T) {
+diff --git a/go/internal/reads_lines/reference_graph_test.go b/go/internal/reads_lines/reference_graph_test.go
+index 6b192e8013..3174b91549 100644
+--- a/go/internal/reads_lines/reference_graph_test.go
++++ b/go/internal/reads_lines/reference_graph_test.go
+@@ -136,7 +136,7 @@ func TestEachReadsCommentsClassIsWhatReachesItsDeclaration(test *testing.T) {
+ func TestAGuardOnlyLineMarksALineOnlyGuardTestsDeclare(test *testing.T) {
+ 	test.Parallel()
+ 	root, paths := classFixture(test)
+-	lines, linesError := linesOf(root, paths)
++	lines, linesError := linesOf(root, paths, nil)
+ 	if linesError != nil {
+ 		test.Fatal(linesError)
+ 	}
+diff --git a/go/internal/split/codegen_test.go b/go/internal/split/codegen_test.go
+index dc195ee691..ca1e46ca78 100644
+--- a/go/internal/split/codegen_test.go
++++ b/go/internal/split/codegen_test.go
+@@ -94,8 +94,7 @@ func snapshotOracleFixture(test *testing.T, directory, path string) {
+ // Shard by fixture path so each unit lowers only its share of the corpus.
+ func runAnalyzeOracleFixtures(test *testing.T, shard int) {
+ 	count := 0
+-	// Reads: go/tests/oracle/testdata/*
+-	// Reads: go/tests/typescript/host/fs_directory.a
++	// Reads imports: go/tests/oracle/testdata/*
+ 	walkError := filepath.WalkDir("../../tests/oracle/testdata", func(
+ 		path string,
+ 		entry os.DirEntry,
