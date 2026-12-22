@@ -1,0 +1,10 @@
+--- a/go/compiler/build_cache/settings.go
++++ b/go/compiler/build_cache/settings.go
+@@ -19,7 +19,6 @@
+ var keyedSettings = []string{
+ 	"ADAMIC_PROGRAM_REGION",
+ 	"ADAMIC_OWNERSHIP_QUERY",
+-	"ADAMIC_NATIVE_SPLIT",
+ 	appleBindings,
+ }
+ 
