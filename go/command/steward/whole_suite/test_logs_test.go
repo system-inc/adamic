@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -18,21 +17,20 @@ import (
 // with 7.
 const binaryStandIn = "#!/bin/sh\necho \"$$ $PWD $*\"\nexit 7\n"
 
-// wrapping runs binary through the wrapper in directory, for a package of the tree at tree, as go test's -exec does:
-// the wrapper is handed to bash as its text, which the build floor reads, and logs' file must hold that text.
-func wrapping(test *testing.T, logs testLogs, tree string, directory string, binary string) *exec.Cmd {
+// laidWrapper lays the wrapper as the step does and holds its file to testLogWrapper. A test hands bash that text, with
+// the file's name as its $0, in a call of its own rather than through a helper's parameters: the build floor reads a
+// constant script and can't read a file's.
+func laidWrapper(test *testing.T) testLogs {
 	test.Helper()
+	logs, layError := layTestLogs(test.TempDir())
+	if layError != nil {
+		test.Fatal(layError)
+	}
 	laid, readError := os.ReadFile(logs.wrapper)
 	if readError != nil || string(laid) != testLogWrapper {
 		test.Fatalf("the wrapper laid is %q (%v), want testLogWrapper", laid, readError)
 	}
-	command := toolchain.Command("bash", "-c", testLogWrapper, logs.wrapper, logs.folder, tree, binary,
-		"-test.paniconexit0", "-test.v")
-	if command.Err != nil {
-		test.Fatal(command.Err)
-	}
-	command.Dir = directory
-	return command
+	return logs
 }
 
 // The wrapper becomes the test binary: the binary runs in its package's directory with its log's flag before the
@@ -46,10 +44,7 @@ func TestTheTestLogWrapperBecomesTheTestBinary(test *testing.T) {
 	if resolveError != nil {
 		test.Fatal(resolveError)
 	}
-	logs, layError := layTestLogs(test.TempDir())
-	if layError != nil {
-		test.Fatal(layError)
-	}
+	logs := laidWrapper(test)
 	directory := filepath.Join(tree, "go", "library")
 	if makeError := os.MkdirAll(directory, 0o755); makeError != nil {
 		test.Fatal(makeError)
@@ -59,7 +54,12 @@ func TestTheTestLogWrapperBecomesTheTestBinary(test *testing.T) {
 	if writeError := os.WriteFile(ready, []byte(binaryStandIn), 0o755); writeError != nil {
 		test.Fatal(writeError)
 	}
-	command := wrapping(test, logs, tree, directory, binary)
+	command := toolchain.Command("bash", "-c", testLogWrapper, logs.wrapper, logs.folder, tree, binary,
+		"-test.paniconexit0", "-test.v")
+	if command.Err != nil {
+		test.Fatal(command.Err)
+	}
+	command.Dir = directory
 	var said strings.Builder
 	command.Stdout = &said
 	refusals, pipeError := command.StderrPipe()
@@ -104,10 +104,7 @@ func TestTheTestLogWrapperFailsAloud(test *testing.T) {
 	if resolveError != nil {
 		test.Fatal(resolveError)
 	}
-	logs, layError := layTestLogs(test.TempDir())
-	if layError != nil {
-		test.Fatal(layError)
-	}
+	logs := laidWrapper(test)
 	outside, outsideError := filepath.EvalSymlinks(test.TempDir())
 	if outsideError != nil {
 		test.Fatal(outsideError)
@@ -120,7 +117,12 @@ func TestTheTestLogWrapperFailsAloud(test *testing.T) {
 		{tree, 126, "couldn't be started in 10 attempts, so its package didn't run"},
 		{outside, 125, "outside the tree " + tree},
 	} {
-		command := wrapping(test, logs, tree, row.directory, filepath.Join(tree, "missing.test"))
+		command := toolchain.Command("bash", "-c", testLogWrapper, logs.wrapper, logs.folder, tree,
+			filepath.Join(tree, "missing.test"))
+		if command.Err != nil {
+			test.Fatal(command.Err)
+		}
+		command.Dir = row.directory
 		// Ignored: the exit code is read below, and is never 0.
 		said, _ := command.CombinedOutput()
 		if command.ProcessState.ExitCode() != row.exit || !strings.Contains(string(said), row.says) {

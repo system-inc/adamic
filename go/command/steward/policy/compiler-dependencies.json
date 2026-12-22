@@ -242,16 +242,6 @@
             "go/internal/flow",
             "go/command/adamic"
         ],
-        "go/command/steward/whole_suite": [
-            "go/compiler/load",
-            "go/compiler/lower",
-            "go/compiler/native",
-            "go/compiler/native_runtime",
-            "go/compiler/javascript",
-            "go/compiler/ir",
-            "go/internal/flow",
-            "go/command/adamic"
-        ],
         "go/command/steward/workers": [
             "go/compiler/load",
             "go/compiler/lower",
