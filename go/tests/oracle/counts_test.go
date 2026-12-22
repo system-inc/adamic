@@ -88,13 +88,40 @@ func countPortable(test *testing.T, source string, absolute string) string {
 	return strings.ReplaceAll(portable, root, "<repository>")
 }
 
-// countInputs is the trees an input fixture reads as it runs (inputIdentity's, testdata/reading and testdata/walking)
-// as every checkout holds them, for an input row's digest: each entry by its path from the repository, what it is (a
-// directory, a file, executable or not, or a link and its target) and a file by the sha256 of what it holds. Nothing
-// else of its mode: a checkout's umask spells the rest, and git keeps only the executable bit.
+// inputTrees are testdata's folders the input fixtures read as they run, which both digests of what they read hold
+// (countInputs, inputIdentity): an edit in a folder it leaves out keeps the result and the count of each that reads it.
+var inputTrees = []string{"node_fs_directory_inputs", "reading", "reading_bytes", "walking"}
+
+// Every folder of testdata an input fixture names a path of is in inputTrees. Mutant: reading_bytes taken out of
+// inputTrees, and read_binary_files.a is named.
+func TestTheInputTreesHoldEveryFolderAnInputFixtureReads(test *testing.T) {
+	test.Parallel()
+	entries, readDirectoryError := os.ReadDir("testdata")
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
+	}
+	for _, fixture := range inputFixtures {
+		source, readError := os.ReadFile(filepath.Join(repository, fixture.path))
+		if readError != nil {
+			test.Fatal(readError)
+		}
+		for _, entry := range entries {
+			names := strings.Contains(string(source), "'"+entry.Name()+"/") ||
+				strings.Contains(string(source), "'"+entry.Name()+"'")
+			if entry.IsDir() && names && !slices.Contains(inputTrees, entry.Name()) {
+				test.Errorf("%s reads testdata/%s, which inputTrees leaves out", fixture.path, entry.Name())
+			}
+		}
+	}
+}
+
+// countInputs is the trees an input fixture reads as it runs (inputTrees) as every checkout holds them, for an input
+// row's digest: each entry by its path from the repository, what it is (a directory, a file, executable or not, or a
+// link and its target) and a file by the sha256 of what it holds. Nothing else of its mode: a checkout's umask spells
+// the rest, and git keeps only the executable bit.
 var countInputs = sync.OnceValues(func() (string, error) {
 	parts := []string{"count-inputs-v1"}
-	for _, name := range []string{"reading", "walking"} {
+	for _, name := range inputTrees {
 		walkError := filepath.WalkDir(filepath.Join(
 			repository,
 			"go",
