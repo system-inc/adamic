@@ -398,7 +398,7 @@ func fileSystemWatchMutant(test *testing.T, name string) {
 	}
 	// The product is asked for before the window opens: making it, or finding it on a busy box, can take longer than
 	// the window, and the program would never start.
-	binary := filepath.Join(fileSystemWatchProduct(test, mutation.fixture, name), "native")
+	product := fileSystemWatchProduct(test, mutation.fixture, name)
 	// A deadline mutation's catch is running past watchFileDeadline; every other mutant runs with no limit of its own.
 	runContext := test_deadline.Context(test)
 	if mutation.deadline {
@@ -406,7 +406,7 @@ func fileSystemWatchMutant(test *testing.T, name string) {
 		runContext, cancel = context.WithTimeout(runContext, watchFileDeadline)
 		defer cancel()
 	}
-	got, ended := watchFileRun(test, runContext, binary)
+	got, ended := watchFileRun(test, runContext, filepath.Join(product, "native"))
 	if mutation.deadline {
 		if bytes.Contains(got.stderr, []byte("Sanitizer")) || bytes.Contains(got.stderr, []byte("runtime error:")) {
 			test.Fatalf("deadline mutant must be sanitizer clean: %s", got.stderr)
