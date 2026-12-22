@@ -1,6 +1,6 @@
 --- a/go/command/steward/product_recipes/recipe_reads/build.go
 +++ b/go/command/steward/product_recipes/recipe_reads/build.go
-@@ -167,7 +167,7 @@
+@@ -165,7 +165,7 @@
  			working = resolved(working, name)
  		case kind == "open" || kind == "stat":
  			place := resolved(working, name)

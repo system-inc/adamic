@@ -51,9 +51,7 @@ var apartReaders = map[string]string{
 
 // declares says files, a product's declared paths, hold relative: by its own name or by a folder above it.
 func (built *Build) declares(relative string) bool {
-	return slices.ContainsFunc(built.Files, func(declared string) bool {
-		return relative == declared || strings.HasPrefix(relative, strings.TrimSuffix(declared, "/")+"/")
-	})
+	return slices.ContainsFunc(built.Files, func(declared string) bool { return isUnder(relative, declared) })
 }
 
 // lacks is what other's key holds that built's doesn't, "" when built holds it: by its key, as
