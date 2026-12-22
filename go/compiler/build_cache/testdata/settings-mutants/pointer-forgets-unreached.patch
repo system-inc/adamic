@@ -1,0 +1,11 @@
+--- a/go/compiler/build_cache/make_inputs.go
++++ b/go/compiler/build_cache/make_inputs.go
+@@ -20,7 +20,7 @@
+ 	Flags     []string
+ 	Toolchain []string
+ 	Modules   *ModuleInputs
+-	Unreached map[string]string `json:",omitempty"`
++	Unreached map[string]string `json:"-"`
+ }
+ 
+ // ModuleInputs are the modules a build reaches: the graph, the tree's root go.work when Work, else the module at
