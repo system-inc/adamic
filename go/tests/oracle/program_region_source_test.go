@@ -9,6 +9,7 @@ import (
 
 func programRegionSource(test *testing.T) string {
 	test.Helper()
+	// Reads: adamic/language/source.json
 	inputs, build := program_source.Request(test, "../../..")
 	return build_cache.Product(test, inputs, build)
 }
