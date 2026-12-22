@@ -7,5 +7,5 @@
 -	if compares {
 +	if replayNone {
  		if laid := laidPasses(keys, shared); laid > 0 {
- 			verdictsSaid(stepContext, "%d of the %d packages keyed have a pass laid under their key; this %s runs "+
+ 			planSaid(stepContext, "%d of the %d packages keyed have a pass laid under their key; this %s runs "+
  				"each all the same, and runs each that fails once more to tell a key too narrow from a flake", laid,
