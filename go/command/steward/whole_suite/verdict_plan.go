@@ -44,19 +44,23 @@ import (
 // Who reads: an Integrate or a Preview reads the shared view, and a package whose key here has a pass there, from a
 // commit on main's first-parent line from the run's base, leaves the run, and the step says each one with the commit it
 // came from. Any doubt runs the package: a pass that doesn't read, a key that can't be made, a commit off the line. A
-// Warm or a ReleaseCandidate reads nothing. A run whose `STEWARD_REPLAY` is None reads nothing kept, so it reuses no
-// pass and runs every package, and says so; its writes are still its run reason's, as steward's ReplayNone says, so an
+// Warm or a ReleaseCandidate reuses nothing. Nor does a run whose `STEWARD_REPLAY` is None, which reads nothing kept to
+// reuse it, runs every package, and says so; its writes are still its run reason's, as steward's ReplayNone says, so an
 // Integrate under None writes the passes of what it ran fresh. With no verdicts cache laid the step runs exactly as it
 // did without one, the same script with the same arguments.
 //
-// Who compares: an Integrate under None is a cold run, one Loom's server chooses so that a key too narrow is caught.
-// It reuses nothing, and once its suite has failed it reads the shared view for each package that failed fresh: a
-// pass there under the key this run made for the package, of this scheme since the scheme is in the key, says the
-// package passed where its key was the same and fails here. Either the key holds too little of what the package's
-// tests read or one of its tests is a flake, and the step says it as a KeyTooNarrowRule Finding naming the package,
-// the key and the pass's commit, which the server reads to hold promotion. A pass that doesn't read, or that names
-// another key or another package, is a doubt, said on the step's output and never a Finding. A warm Integrate, a
-// Preview, a Warm and a ReleaseCandidate compare nothing.
+// Who compares: each run that runs every package whatever the shared view holds, a Warm, a ReleaseCandidate or an
+// Integrate under None, so a pass that is wrong is caught by a run that didn't take it. Once merges reuse, main's fills
+// are the runs left that run everything. Such a run says how many passes are laid under its keys, and one with none, or
+// with no verdicts cache at all, says it compares nothing: that is a compare not made, never a clean one, and fails
+// nothing. Once its suite has failed it reads the shared view for each package that failed fresh: a pass there under
+// the key this run made for the package, of this scheme since the scheme is in the key, says the package passed where
+// its key was the same and fails here. Either the key holds too little of what the package's tests read or one of its
+// tests is a flake, and the step says it, on its output and as a KeyTooNarrowRule Finding naming the package, the key
+// and the pass's commit, which the server reads to hold promotion. A pass that doesn't read, or that names another key
+// or another package, is a doubt, said on the step's output and never a Finding. A laid pass is compared and nothing
+// else: what a run writes is the passes of its own packages alone. An Integrate that may reuse compares nothing, nor
+// does a Preview.
 //
 // The key holds what the package's tests compile and read as unit_key keys them; what runs them is the rest of the
 // key: the image, by the digest of its manifest, and the step's own recipe, its script, its variables and the base's
@@ -82,8 +86,8 @@ const manifestName = "manifest.json"
 // imageTool is the name the image is held under in a key's tools.
 const imageTool = "image"
 
-// KeyTooNarrowRule is the rule of a cold Integrate's Finding for a package that failed fresh under a key the shared
-// view holds a pass for (narrowKeysOf).
+// KeyTooNarrowRule is the rule of the Finding a run that reuses nothing makes for a package that failed fresh under a
+// key the shared view holds a pass for (narrowKeysOf).
 const KeyTooNarrowRule = "KeyTooNarrow"
 
 // fullCommit is a commit named whole, 40 lowercase hex digits, as the runner names one.
@@ -117,8 +121,9 @@ type reusedPackage struct {
 // verdictPlan is what the verdicts cache asks of the run: the keys of the judged tree's packages by import path, with
 // the keyer that made them, nil when none did, the packages an Integrate or a Preview reuses, on a Warm, a
 // ReleaseCandidate or an Integrate the layer its passes are written to with the commit they name, the one the run
-// judged, and on an Integrate under None the shared view each package that fails is compared with. Its zero value is a
-// run with no verdicts cache, which runs every package, writes nothing and compares nothing.
+// judged, and on a run that reuses nothing and has a pass laid under one of its keys, the shared view each package that
+// fails is compared with. Its zero value is a run with no verdicts cache, which runs every package, writes nothing and
+// compares nothing.
 type verdictPlan struct {
 	keys     map[string]keyedPackage
 	keyer    *unit_key.Keyer
@@ -138,14 +143,16 @@ func (plan verdictPlan) reusedDirectories() string {
 }
 
 // planVerdicts reads the runner's verdicts cache through lookup and answers what it asks of the run over tree, the
-// copy of commit. With none laid it answers the zero plan and says nothing, so the run is the one it was without it.
+// copy of commit. With none laid it answers the zero plan, so the run is the one it was without it, and says nothing
+// but that a run that would compare has nothing to compare with.
 // With one laid, a Preview whose replay is None (steward.ReplayNone, `STEWARD_REPLAY`) reuses nothing and says so,
 // keying nothing, since it reads nothing kept and writes nothing; otherwise every package with tests is keyed
 // (keyTree). A Warm, a ReleaseCandidate or an Integrate writes to the layer, naming commit, when commit is named whole;
-// a Warm or a ReleaseCandidate, and an Integrate whose replay is None, reuses nothing, the Integrate comparing each
-// package that fails with the shared view instead (narrowKeysOf); and any other Integrate or Preview reuses each pass
-// the shared view holds that it can trust (reusableOf). Each doubt is said on the step's output and answers less reuse
-// or no pass written, never a refusal: a run with no reuse is the run without a cache.
+// a Warm or a ReleaseCandidate, and an Integrate whose replay is None, reuses nothing and compares each package that
+// fails with the shared view instead (narrowKeysOf), when a pass is laid there under one of its keys; and any other
+// Integrate or Preview reuses each pass the shared view holds that it can trust (reusableOf). Each doubt is said on the
+// step's output and answers less reuse or no pass written, never a refusal: a run with no reuse is the run without a
+// cache.
 func planVerdicts(
 	stepContext *steward.Context,
 	commit string,
@@ -156,18 +163,23 @@ func planVerdicts(
 	caches runnerCaches,
 	lookup func(name string) (string, bool),
 ) verdictPlan {
-	shared, layer, notTaken := layeredCacheOf(verdictCacheName, lookup)
-	if notTaken != nil {
-		verdictsSaid(stepContext, "the runner's verdicts cache isn't taken, so every package runs and no pass is "+
-			"written: %v", notTaken)
-		return verdictPlan{}
-	}
-	if shared == "" {
-		return verdictPlan{}
-	}
 	runReason := stepContext.RunReason()
 	warms := runReason == report.RunReasonWarm || runReason == report.RunReasonReleaseCandidate
 	replayNone := !warms && stepContext.Replay() == steward.ReplayNone
+	compares := warms || replayNone && runReason == report.RunReasonIntegrate
+	shared, layer, notTaken := layeredCacheOf(verdictCacheName, lookup)
+	if notTaken != nil {
+		verdictsSaid(stepContext, "the runner's verdicts cache isn't taken, so every package runs and no pass is "+
+			"written or compared: %v", notTaken)
+		return verdictPlan{}
+	}
+	if shared == "" {
+		if compares {
+			verdictsSaid(stepContext, "this %s compares nothing, since no verdicts cache is laid for it: it says "+
+				"nothing of the passes main holds", runReason)
+		}
+		return verdictPlan{}
+	}
 	if replayNone {
 		verdictsSaid(stepContext, "%s is None, so this run reads nothing kept: no pass recorded on main is "+
 			"reused, and every package runs", steward.VariableReplay)
@@ -177,8 +189,8 @@ func planVerdicts(
 	}
 	keyer, keys, unkeyed, keyError := keyTree(stepContext, commit, history, tree, block, temporary, caches)
 	if keyError != nil {
-		verdictsSaid(stepContext, "every package runs and no pass is written, since the packages' keys can't be "+
-			"made: %v", keyError)
+		verdictsSaid(stepContext, "every package runs and no pass is written or compared, since the packages' keys "+
+			"can't be made: %v", keyError)
 		return verdictPlan{}
 	}
 	for _, refusal := range unkeyed {
@@ -202,12 +214,16 @@ func planVerdicts(
 		plan.layer = layer
 		plan.commit = commit
 	}
-	if replayNone {
-		verdictsSaid(stepContext, "this Integrate is a cold run: each package that fails is compared with the "+
-			"shared view, and one with a pass there under its key here is said as a key too narrow or a flake")
-		plan.compared = shared
-	}
-	if warms || replayNone {
+	if compares {
+		if laid := laidPasses(keys, shared); laid > 0 {
+			verdictsSaid(stepContext, "%d of the %d packages keyed have a pass laid under their key; this %s runs "+
+				"each all the same, and says each that fails as a key too narrow or a flake", laid, len(keys),
+				runReason)
+			plan.compared = shared
+		} else {
+			verdictsSaid(stepContext, "this %s compares nothing, since no pass is laid under any of the %d packages' "+
+				"keys: it says nothing of the passes main holds", runReason, len(keys))
+		}
 		return plan
 	}
 	onLine := func(string) (bool, error) {
@@ -459,6 +475,17 @@ func reusableOf(
 	return reused, said
 }
 
+// laidPasses counts the packages of keys with a pass laid under their key in shared, whether or not it reads.
+func laidPasses(keys map[string]keyedPackage, shared string) int {
+	laid := 0
+	for _, keyed := range keys {
+		if _, statError := os.Lstat(filepath.Join(shared, keyed.key+passSuffix)); statError == nil {
+			laid++
+		}
+	}
+	return laid
+}
+
 // readPass reads the pass shared holds under key, `<key>.pass`, strictly: one JSON object with no field verdictPass
 // doesn't know and nothing after it, every field said, its commit named whole and its pass line go test's `ok`.
 // found is false when there is no such file; any other file there that doesn't read so is an error.
@@ -490,25 +517,26 @@ func readPass(shared string, key string) (verdictPass, bool, error) {
 	return pass, true, nil
 }
 
-// sayNarrowKeys says what a cold Integrate's comparison found (narrowKeysOf): a Finding for each package that failed
-// fresh under a key the shared view holds a pass for, a line on the step's output for each doubt, and how many it
-// found.
+// sayNarrowKeys says what the comparison of a run that reused nothing found (narrowKeysOf): a Finding for each package
+// that failed fresh under a key the shared view holds a pass for, named on the step's output too, since a finding is in
+// the report alone; a line there for each doubt; and how many it found.
 func sayNarrowKeys(stepContext *steward.Context, plan verdictPlan, events *suiteEvents) error {
 	findings, said, failed := narrowKeysOf(plan, events)
-	for _, line := range said {
-		verdictsSaid(stepContext, "%s", line)
-	}
 	for _, finding := range findings {
+		verdictsSaid(stepContext, "contradicted: %s", finding.Message)
 		if findingError := stepContext.Finding(finding); findingError != nil {
 			return findingError
 		}
+	}
+	for _, line := range said {
+		verdictsSaid(stepContext, "%s", line)
 	}
 	verdictsSaid(stepContext, "%d of the %d keyed packages that failed hold a pass under their key in the shared "+
 		"view", len(findings), failed)
 	return nil
 }
 
-// narrowKeysOf compares each keyed package that failed fresh in a cold Integrate's run with the shared view plan
+// narrowKeysOf compares each keyed package that failed fresh in a run that reused nothing with the shared view plan
 // compares with, sorted by import path: a pass there under the package's key, read whole (readPass) and naming that
 // key and that package, is a KeyTooNarrowRule Finding, and a pass there that can't be read or names another key or
 // package is a line said, since a doubt is never a Finding. A package failed fresh when one of its tests failed or it
