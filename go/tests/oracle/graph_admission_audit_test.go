@@ -69,26 +69,31 @@ func TestRecordedGraphAdmissionHostCurrentDirectory(test *testing.T) {
 
 func TestRecordedGraphAdmissionMemoizeExplicitPayload(test *testing.T) {
 	test.Parallel()
+	// Reads: adamic/language/adapt/48-memoize/a-explicit.a
 	checkRecordedGraphAdmission(test, "adamic/language/adapt/48-memoize/a-explicit.a")
 }
 
 func TestRecordedGraphAdmissionMemoizePayload(test *testing.T) {
 	test.Parallel()
+	// Reads: adamic/language/adapt/48-memoize/a.a
 	checkRecordedGraphAdmission(test, "adamic/language/adapt/48-memoize/a.a")
 }
 
 func TestRecordedGraphAdmissionMemoizeExplicitPending(test *testing.T) {
 	test.Parallel()
+	// Reads: adamic/language/adapt/48-memoize/b-explicit.a
 	checkRecordedGraphAdmission(test, "adamic/language/adapt/48-memoize/b-explicit.a")
 }
 
 func TestRecordedGraphAdmissionMemoizePending(test *testing.T) {
 	test.Parallel()
+	// Reads: adamic/language/adapt/48-memoize/b.a
 	checkRecordedGraphAdmission(test, "adamic/language/adapt/48-memoize/b.a")
 }
 
 func TestRecordedGraphAdmissionNamespaceCurrentDirectory(test *testing.T) {
 	test.Parallel()
+	// Reads: go/tests/typescript/namespaces/init_sys/cwd.a
 	checkRecordedGraphAdmission(test, "go/tests/typescript/namespaces/init_sys/cwd.a")
 }
 

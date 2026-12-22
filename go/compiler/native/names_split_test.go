@@ -22,6 +22,9 @@ import (
 func stableSplitProduct(test *testing.T, name string) string {
 	test.Helper()
 	path := "go/tests/oracle/testdata/" + name + ".a"
+	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
+	// Reads: go/compiler/*
+	// Reads: go/internal/*
 	inputs := build_cache.Inputs{
 		Name: "stable identity split " + name,
 		Files: append(

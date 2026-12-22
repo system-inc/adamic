@@ -43,6 +43,9 @@ func allocatorSlabProduct(test *testing.T) string {
 	if runtimeRequestForError != nil {
 		test.Fatal(runtimeRequestForError)
 	}
+	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
+	// Reads: go/compiler/*
+	// Reads: go/internal/*
 	inputs := build_cache.Inputs{
 		Name: "allocator-slab-sizes",
 		Files: append(

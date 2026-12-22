@@ -148,6 +148,7 @@ func TestRecordsInputFixturesAreOnlyTheProbesInputs(test *testing.T) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
+	// Reads: Cohere.ts
 	settings, readError := os.ReadFile(filepath.Join(root, rootSettingsFile))
 	if readError != nil {
 		test.Fatal(readError)

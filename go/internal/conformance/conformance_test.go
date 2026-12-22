@@ -220,6 +220,7 @@ func runOnNode(test *testing.T, path string) run {
 
 func TestEveryCaseKeepsTheSpecsPromise(test *testing.T) {
 	test.Parallel()
+	// Reads: Adamic.md
 	spec, readError := os.ReadFile(filepath.Join("..", "..", "..", "Adamic.md"))
 	if readError != nil {
 		test.Fatal(readError)
