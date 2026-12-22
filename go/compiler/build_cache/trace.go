@@ -56,7 +56,7 @@ var keyingNow atomic.Int64
 // keying runs compute on one thread between a key-begin and a key-end marker; the processes it starts are its own.
 func keying(compute func()) {
 	if traceDirectory() == "" {
-		compute()
+		labelled("key", compute)
 		return
 	}
 	runtime.LockOSThread()
