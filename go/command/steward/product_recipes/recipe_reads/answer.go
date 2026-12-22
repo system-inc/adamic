@@ -23,11 +23,10 @@ type Answer struct {
 const unrunAdvice = "  If nothing can build it here, since it only finds what another test builds or only a lane no " +
 	"gate runs builds it,\n  its row says so in `unrun`, in place of `run`: a sentence that names what does build it."
 
-// shownMissing is how many of a recipe's undeclared files an answer names, shownBefore how many of those read before a
-// build, and shownBuilt how many of its products. Each says how many there are.
+// shownMissing is how many of a recipe's undeclared files an answer names, and shownBuilt how many of its products.
+// Each says how many there are.
 const (
 	shownMissing = 20
-	shownBefore  = 5
 	shownBuilt   = 6
 )
 
@@ -177,56 +176,6 @@ func placeOf(recipe product_recipes.Recipe, rows []product_recipes.CoveredRecipe
 	return place
 }
 
-// A heard is what a recipe's builds were heard to read, together: its products, each undeclared read with the products
-// that made it, and the reads apart and before a build.
-type heard struct {
-	products []string
-	missing  map[string][]string
-	apart    map[string]map[string]bool
-	before   map[string]string
-}
-
-// heardIn gathers what builds read.
-func heardIn(builds []*Build) heard {
-	said := heard{missing: map[string][]string{}, apart: map[string]map[string]bool{}, before: map[string]string{}}
-	for _, built := range builds {
-		said.products = append(said.products, built.Name)
-		for file, at := range built.undeclared {
-			read := file + "\n        read at " + at
-			said.missing[read] = append(said.missing[read], built.Name)
-		}
-		for file, why := range built.apart {
-			if said.apart[why] == nil {
-				said.apart[why] = map[string]bool{}
-			}
-			said.apart[why][file] = true
-		}
-		maps.Copy(said.before, built.before)
-	}
-	slices.Sort(said.products)
-	said.products = slices.Compact(said.products)
-	return said
-}
-
-// notes are what an answer says beside its verdict of the reads apart and of those before a build.
-func (said heard) notes() []string {
-	var notes []string
-	for _, why := range slices.Sorted(maps.Keys(said.apart)) {
-		notes = append(notes, fmt.Sprintf("  Harmless: %d other files were read %s.", len(said.apart[why]), why))
-	}
-	if len(said.before) > 0 {
-		files := slices.Sorted(maps.Keys(said.before))
-		shown := ""
-		for _, file := range files[:min(shownBefore, len(files))] {
-			shown += fmt.Sprintf("\n    %s\n        read at %s", file, said.before[file])
-		}
-		notes = append(notes, fmt.Sprintf("  Worth a look: its test read %d files before it asked for the build. If "+
-			"the build is made from them,\n  they belong in its Files, or in a flag that holds what was read:%s",
-			len(files), shown))
-	}
-	return notes
-}
-
 // listed is how many of names there are and the first shown of them.
 func listed(names []string, shown int) string {
 	sorted := slices.Compact(slices.Sorted(slices.Values(names)))
@@ -245,6 +194,13 @@ func listed(names []string, shown int) string {
 	}
 	return fmt.Sprintf("%d products, %s", len(sorted), quoted)
 }
+
+// checked is how a run came to be believed and what no run of this kit hears, said after every answer.
+const checked = "How this was checked: first, the run took three files out of two recipes and saw all three named as " +
+	"missing, so it\nwould have named one here. It can't see what clang, Node or go read once a build starts them, " +
+	"nor the recipe's own Go code."
+
+var jobPattern = regexp.MustCompile(`\b[Jj]-([0-9a-z]{7})\b`)
 
 // Report is what a run says of answers, the verdict in its first line: the answers that still need something first, a
 // blank line between them, and then how they were checked. It says whether every one is settled.
@@ -285,13 +241,6 @@ func summary(answers []Answer) string {
 	return fmt.Sprintf("Not done: %d of %d recipes still need something, first below.", len(answers)-settled,
 		len(answers))
 }
-
-// checked is how a run came to be believed and what no run of this kit hears, said after every answer.
-const checked = "How this was checked: first, the run took three files out of two recipes and saw all three named as " +
-	"missing, so it\nwould have named one here. It can't see what clang, Node or go read once a build starts them, " +
-	"nor the recipe's own Go code."
-
-var jobPattern = regexp.MustCompile(`\b[Jj]-([0-9a-z]{7})\b`)
 
 // unnamedJob stands where a row's job goes when the run can't tell its own, and no row stands with it (Refusal).
 const unnamedJob = "<the id Loom printed for this job, J- and seven more>"

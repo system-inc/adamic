@@ -1,6 +1,6 @@
 --- a/go/command/steward/product_recipes/recipe_reads/answer.go
 +++ b/go/command/steward/product_recipes/recipe_reads/answer.go
-@@ -262,7 +262,7 @@
+@@ -218,7 +218,7 @@
  	if first := summary(answers); first != "" {
  		lines = append(lines, first, "")
  	}

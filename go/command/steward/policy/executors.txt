@@ -228,6 +228,7 @@ reads go/command/steward go/release/series
 reads go/command/steward/policy go/command/steward/policy/generated.json generated
 reads go/command/steward/product_recipes *.go
 reads go/command/steward/product_recipes go/* paths
+reads go/command/steward/product_recipes go/command/steward/product_recipes/cover.sh
 reads go/command/steward/product_recipes/recipe_reads go/compiler/build_cache/buildcache.go
 reads go/command/steward/product_recipes/recipe_reads go/compiler/build_cache/trace.go
 reads go/command/steward/product_recipes/recipe_reads go/internal/flow/corpus_products_test.go

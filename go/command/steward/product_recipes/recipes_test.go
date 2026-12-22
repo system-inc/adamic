@@ -83,8 +83,9 @@ func TestARowNamesAJobOrSaysWhyNot(test *testing.T) {
 	}
 }
 
-// The red message's command runs a script that is there, beside this test. Mutant: the command names a script that
-// isn't.
+// The red message's command runs a script that is there, beside this test, and that script ends in the command that
+// answers, so an empty one can't pass for an answer. Mutants: the command names a script that isn't there; the script
+// runs nothing.
 func TestTheRedMessagesCommandIsThere(test *testing.T) {
 	test.Parallel()
 	_, script, _ := strings.Cut(CoverCommand, " && bash ")
@@ -93,8 +94,14 @@ func TestTheRedMessagesCommandIsThere(test *testing.T) {
 	if !inPackage {
 		test.Fatalf("the command %q runs %q, want a script of this package", CoverCommand, script)
 	}
-	if _, statError := os.Stat(here); statError != nil {
-		test.Error(statError)
+	// Reads: go/command/steward/product_recipes/cover.sh
+	contents, readError := os.ReadFile(here)
+	if readError != nil {
+		test.Fatal(readError)
+	}
+	const last = "\ngo run ./go/command/steward/product_recipes/cmd/cover \"$@\"\n"
+	if !strings.HasSuffix(string(contents), last) {
+		test.Errorf("%s holds %d bytes and doesn't end %q, so it answers nothing", here, len(contents), last)
 	}
 }
 
