@@ -15,15 +15,16 @@ import (
 	"github.com/system-inc/adamic/go/internal/leak_check"
 )
 
-func programHostMeasuredBuild(test *testing.T, enabled bool) string {
-	test.Helper()
+// programHostInputs are what the host binary is built from in the tree at root: the compiler, the program, the test
+// code that builds it and archive, the runtime it links.
+func programHostInputs(root string, enabled bool, archive build_cache.Inputs) (build_cache.Inputs, error) {
 	// Reads: go/compiler/lower/*
 	// Reads: go/compiler/native/*
 	// Reads: go/compiler/native_runtime/*
 	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
 	// Reads: go/compiler/*
 	// Reads: go/internal/*
-	return build_cache.Product(test, build_cache.Inputs{
+	return build_cache.HoldingProducts(root, build_cache.Inputs{
 		Name: fmt.Sprint("program-host-counted-", enabled),
 		Files: append(
 			compiler_inputs.Lowering(),
@@ -33,7 +34,22 @@ func programHostMeasuredBuild(test *testing.T, enabled bool) string {
 			"go/tests/typescript/fixtures/host/14_getCurrentDirectory.a",
 		),
 		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
-	}, func(directory string) error {
+	}, archive)
+}
+
+func programHostMeasuredBuild(test *testing.T, enabled bool) string {
+	test.Helper()
+	options := native_runtime.Options{ProgramRegion: enabled, Count: true}
+	var features []string
+	inputs, inputsError := programHostInputs(
+		repositoryRoot(test),
+		enabled,
+		programRegionArchive(test, options, features),
+	)
+	if inputsError != nil {
+		test.Fatal(inputsError)
+	}
+	return build_cache.Product(test, inputs, func(directory string) error {
 		absolute, absolutePathError := filepath.Abs("../typescript/fixtures/host/14_getCurrentDirectory.a")
 		if absolutePathError != nil {
 			return absolutePathError
@@ -48,15 +64,10 @@ func programHostMeasuredBuild(test *testing.T, enabled bool) string {
 			"\tstruct rusage graph_usage; getrusage(RUSAGE_SELF, &graph_usage); printf(\"graph_peak_rss_kib " +
 			"%ld\\n\", graph_usage.ru_maxrss);\n" +
 			code[at:]
-		if enabled {
-			return programRegionBuild(
-				test,
-				code,
-				filepath.Join(directory, "host"),
-				native_runtime.Options{ProgramRegion: true, Count: true},
-			)
+		if featuresError := programRegionFeatures(code, features); featuresError != nil {
+			return featuresError
 		}
-		return native.Build(code, filepath.Join(directory, "host"), native_runtime.Options{Count: true})
+		return programRegionBuild(test, code, filepath.Join(directory, "host"), options)
 	})
 }
 func TestProduct_ProgramHostOn(test *testing.T) {
