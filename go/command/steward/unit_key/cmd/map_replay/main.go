@@ -106,6 +106,15 @@ func main() {
 						fmt.Fprintf(os.Stderr, "APART %s %s: the real key holds %d the measure doesn't, the measure %d the key doesn't\n", name, unit, missing, more)
 					}
 				}
+				if unit == "go/command/steward/outcomes" {
+					by := map[string]int{}
+					for file, why := range measured.Files {
+						if strings.HasPrefix(file, "go/tests/oracle/") {
+							by[why]++
+						}
+					}
+					fmt.Fprintf(os.Stderr, "ORACLE FILES %s | %s, %s: %v; counts_test.go by %q\n", name, step.Name, unit, by, measured.Files["go/tests/oracle/counts_test.go"])
+				}
 				mask := new(big.Int)
 				for _, files := range []map[string]string{measured.Files, result.Beyond.Files} {
 					for file := range files {

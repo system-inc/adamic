@@ -213,7 +213,7 @@ func (keyer *Keyer) measureWaited(
 	add func(why string, files ...string),
 	closure func(why string, held *packageClosure) error,
 ) (bool, error) {
-	reach, reachError := reads_lines.MeasureReach(keyer.tree.Root(), keyer.tree.Paths(), directory, tests)
+	reach, reachError := reads_lines.MeasureReach(keyer.tree.Root(), keyer.tree.Paths(), directory, tests, step.Seven)
 	if reachError != nil || reach.Unplaced {
 		return true, reachError
 	}

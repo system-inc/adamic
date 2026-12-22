@@ -90,7 +90,8 @@ type MeasuredReach struct {
 }
 
 // MeasureReach is what tests reach in directory, whose Go files are among names.
-func MeasureReach(root string, names []string, directory string, tests []string) (MeasuredReach, error) {
+// apart leaves out the initializers and init functions nothing reaches by name, as a package holding tests alone would.
+func MeasureReach(root string, names []string, directory string, tests []string, apart bool) (MeasuredReach, error) {
 	files := measuredGoFiles(names)[directory]
 	graph, graphError := newReferenceGraph(root, files, spelledTests{whole: map[string]bool{}})
 	if graphError != nil || graph.unplaced {
@@ -106,10 +107,12 @@ func MeasureReach(root string, names []string, directory string, tests []string)
 			}
 		}
 	}
-	start(graph.byName["init"])
+	if !apart {
+		start(graph.byName["init"])
+	}
 	start(graph.byName["TestMain"])
 	for _, node := range graph.nodes {
-		if node.initializer {
+		if node.initializer && !apart {
 			start([]*declarationNode{node})
 		}
 	}
