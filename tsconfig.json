@@ -45,7 +45,7 @@
         "go/tests/oracle/testdata/cast_split_type_error/octal_escape_unicode.a",
         "go/tests/oracle/testdata/cast_split_type_error/quantified_lookbehind.a",
         "go/tests/oracle/testdata/census_small_stopped/census_debug_fail_exact.a",
-        "go/tests/oracle/testdata/closure_convention_host24.a",
+        "go/tests/oracle/testdata/closure_convention_host24.ts",
         "go/tests/oracle/testdata/coded_host_error/caught.a",
         "go/tests/oracle/testdata/coded_host_error/caught_prototype_to_string.a",
         "go/tests/oracle/testdata/coded_host_error/caught_to_string.a",

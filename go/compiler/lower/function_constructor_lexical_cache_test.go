@@ -135,9 +135,9 @@ func TestFunctionConstructorLexicalCacheDeadZone(test *testing.T) {
 	}
 }
 
-// A test of A filled through B leaves A's constructor reach unknown.
-// Weakening the read count to any one own fill lets the crossed new through.
-func TestFunctionConstructorBareCacheCrossedFillsStop(test *testing.T) {
+// A test of A filled through B news what either getter gave, whether A is set by then or not. Each let holds undefined
+// until it's filled (#2fpp499), so both reach the getter's constructor alone.
+func TestFunctionConstructorBareCacheCrossedFillsAgree(test *testing.T) {
 	test.Parallel()
 	source := functionConstructorProgram(functionConstructorHonest, "", "")
 	crossedSource := source[:strings.Index(source, "let NodeConstructor:")] +
@@ -152,14 +152,15 @@ function makeB(kind: number): Nd {
 function crossed(kind: number): Nd {
     return new (A || (B = objectAllocator.getNodeConstructor()))(kind, -1, -1);
 }
-makeA(7);
-makeB(9);
-crossed(11);
+console.log(String(crossed(5).kind));
+console.log(String(makeB(9).kind));
+console.log(String(makeA(7).kind));
+console.log(String(crossed(11).kind));
 `
-	_, lowerSourceAsError := lowerSourceAs(test, crossedSource, ".ts")
-	const words = "whose constructor value's reach isn't known"
-	if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), words) {
-		test.Fatalf("want a stop holding %q, got %v", words, lowerSourceAsError)
+	program := lowersAndAgreesWithNodeAs(test, crossedSource, ".ts")
+	code, out, errs := brandedNative(test, program)
+	if code != 0 || out != "5\n9\n7\n11\n" {
+		test.Fatalf("native: exit %d stdout %q stderr %q, want exit 0 and Node's output", code, out, errs)
 	}
 }
 
@@ -201,10 +202,9 @@ runLoop();
 						declaration.Uninitialized,
 						declaration.Value,
 					)
-					fresh = local.Captured &&
-						!local.Preallocated &&
-						!declaration.Uninitialized &&
-						declaration.Value == nil
+					// Each iteration's cache starts at undefined, never at the value the last one held (#2fpp499).
+					_, unset := declaration.Value.(ir.Undefined)
+					fresh = local.Captured && !local.Preallocated && !declaration.Uninitialized && unset
 				}
 				return true
 			})
