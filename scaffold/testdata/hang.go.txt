@@ -1,0 +1,51 @@
+package whole_suite
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/system-inc/steward-go/source/report"
+	"github.com/system-inc/steward-go/source/steward"
+
+	"github.com/system-inc/adamic/go/command/steward/gate/gate_fixture"
+)
+
+const hangsAgain = "package shape\n\nimport (\n\t\"os\"\n\t\"path/filepath\"\n\t\"testing\"\n\t\"time\"\n)\n\n" +
+	"func TestHangsAgain(test *testing.T) {\n" +
+	"\tif os.Getenv(\"WHOLE_SUITE_IMAGE\") == \"fixture\" {\n\t\treturn\n\t}\n" +
+	"\tran := filepath.Join(os.TempDir(), \"ran-once\")\n" +
+	"\tif _, statError := os.Stat(ran); statError == nil {\n\t\tfor {\n\t\t\ttime.Sleep(time.Hour)\n\t\t}\n\t}\n" +
+	"\tif writeError := os.WriteFile(ran, nil, 0o600); writeError != nil {\n\t\ttest.Fatal(writeError)\n\t}\n" +
+	"\ttest.Error(\"the first run in another image fails\")\n}\n"
+
+func TestScaffoldHang(test *testing.T) {
+	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
+		fixture := newSuiteFixture(test)
+		layManifest(test, fixture.block)
+		fixture.base = fixture.made.Commit(map[string]string{"library/hangs_test.go": hangsAgain})
+		filled := verdictsLaid{shared: emptyDirectory(test), layer: emptyDirectory(test)}
+		if fill := verifyWithVerdicts(fixture, filled, report.RunReasonWarm, "", tools); fill.ExitCode != 0 {
+			test.Fatalf("the fill exited %d\n%s", fill.ExitCode, fill.Said())
+		}
+		environment := filepath.Join(fixture.block, environmentScript)
+		laidEnvironment, readError := os.ReadFile(environment)
+		if readError != nil {
+			test.Fatal(readError)
+		}
+		if writeError := os.WriteFile(environment, append(laidEnvironment, "export WHOLE_SUITE_IMAGE=changed\n"...),
+			0o755); writeError != nil {
+			test.Fatal(writeError)
+		}
+		laid := verdictsLaid{shared: filled.layer, layer: emptyDirectory(test)}
+		run := verifyWithVerdicts(fixture, laid, report.RunReasonWarm, "", tools)
+		test.Logf("HANG exit %d, %s\n%s", run.ExitCode, endedOf(run), run.StandardOutput)
+		unanswered := findingsOf(run, UnansweredPackageRule)
+		if run.ExitCode != 1 || len(findingsOf(run, TestFailedRule)) != 1 || len(unanswered) != 1 ||
+			!strings.Contains(unanswered[0].Message, "it ran out of time") {
+			test.Fatalf("HANG the findings are %+v, want the test that failed and the package out of time", run.Findings)
+		}
+		test.Logf("HANG says %s", unanswered[0].Message)
+	})
+}
