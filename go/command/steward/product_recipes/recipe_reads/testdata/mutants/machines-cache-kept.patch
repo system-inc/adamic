@@ -1,6 +1,6 @@
 --- a/go/command/steward/product_recipes/recipe_reads/waves.go
 +++ b/go/command/steward/product_recipes/recipe_reads/waves.go
-@@ -70,7 +70,7 @@
+@@ -87,7 +87,7 @@
  // BuildEnvironment is environment with products as the one build cache its process knows.
  func BuildEnvironment(environment []string, products string) []string {
  	kept := slices.DeleteFunc(slices.Clone(environment), func(each string) bool {

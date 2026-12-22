@@ -21,17 +21,38 @@ func setGoroutineLabels(labels unsafe.Pointer)
 // coverWindows numbers this process's builds, for coverWindowed.
 var coverWindows atomic.Int64
 
-// coverWindowed is build with what it declares and who asked for it written in go's test log, by a getenv of a name that
-// says them, as its test asks and again as it begins, each read of it labelled with its number.
-func coverWindowed(inputs Inputs, build func(directory string) error) func(directory string) error {
-	return func(directory string) error {
+// coverWindowed is build with what it declares and who asked for it written in go's test log, by a getenv of a name
+// that says them, as its test asks and again as it begins, each read of it labelled with its number. The string it
+// answers is the product's key, which its place in the cache is named by and get knows only once it has looked for it.
+func coverWindowed(inputs Inputs, build func(directory string) error) (*string, func(directory string) error) {
+	key := new(string)
+	return key, func(directory string) error {
+		var modules []string
+		if inputs.Modules != nil {
+			// The key holds the graph, and each module as that graph chooses it.
+			graph := "module graph " + inputs.Modules.Module
+			if inputs.Modules.Work {
+				graph = "module graph work"
+			}
+			modules = append(modules, graph)
+			for _, module := range inputs.Modules.Declared {
+				modules = append(modules, graph+" "+module)
+			}
+			for _, module := range inputs.Modules.Closure {
+				modules = append(modules, graph+" "+module.Path)
+			}
+		}
 		window := strconv.FormatInt(coverWindows.Add(1), 10)
 		said, encodeError := json.Marshal(struct {
-			Window string   `json:"window"`
-			Name   string   `json:"name"`
-			Files  []string `json:"files"`
-			Askers []string `json:"askers"`
-		}{window, inputs.Name, inputs.Files, coverAskers()})
+			Window    string   `json:"window"`
+			Key       string   `json:"key"`
+			Name      string   `json:"name"`
+			Files     []string `json:"files"`
+			Flags     []string `json:"flags"`
+			Toolchain []string `json:"toolchain"`
+			Modules   []string `json:"modules"`
+			Askers    []string `json:"askers"`
+		}{window, *key, inputs.Name, inputs.Files, inputs.Flags, inputs.Toolchain, modules, coverAskers()})
 		if encodeError != nil {
 			return encodeError
 		}

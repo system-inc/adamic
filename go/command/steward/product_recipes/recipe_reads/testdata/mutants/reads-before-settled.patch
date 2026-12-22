@@ -1,0 +1,11 @@
+--- a/go/command/steward/product_recipes/recipe_reads/answer.go
++++ b/go/command/steward/product_recipes/recipe_reads/answer.go
+@@ -169,7 +169,7 @@
+ 	if pastingError != nil {
+ 		return Answer{}, pastingError
+ 	}
+-	if len(unsaid) > 0 {
++	if false && len(unsaid) > 0 {
+ 		lines := []string{
+ 			fmt.Sprintf("Not settled: %s declares every file its build was heard to read, but its test read %s "+
+ 				"before it\nasked for the build, and its row doesn't say why that does no harm.", called(recipe),

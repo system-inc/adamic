@@ -1,0 +1,11 @@
+--- a/go/command/steward/product_recipes/recipe_reads/rerun.go
++++ b/go/command/steward/product_recipes/recipe_reads/rerun.go
+@@ -29,7 +29,7 @@
+ func RerunsOf(verdicts map[string]build_floor.Verdict) map[string]Rerun {
+ 	reruns := map[string]Rerun{}
+ 	for _, unit := range slices.Sorted(maps.Keys(verdicts)) {
+-		for _, site := range slices.Concat(verdicts[unit].Wide, verdicts[unit].Held) {
++		for _, site := range verdicts[unit].Wide {
+ 			name := strings.TrimPrefix(site.Package, modulePath) + "." + site.Function
+ 			rerun, isKnown := reruns[name]
+ 			if !isKnown {

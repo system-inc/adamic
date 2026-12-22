@@ -1,9 +1,9 @@
 --- a/go/command/steward/product_recipes/recipe_reads/answer.go
 +++ b/go/command/steward/product_recipes/recipe_reads/answer.go
-@@ -107,7 +107,7 @@
+@@ -135,7 +135,7 @@
+ 		}
+ 		return Answer{Rows: rows, Lines: slices.Concat(lines, notes)}, nil
  	}
- 	said := heardIn(through)
- 	notes = append(notes, said.notes()...)
 -	if len(said.missing) > 0 {
 +	if false && len(said.missing) > 0 {
  		lines := []string{
