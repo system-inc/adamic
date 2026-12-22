@@ -36,10 +36,12 @@ const RecipesPath = "go/command/steward/product_recipes/recipes.json"
 const coverScript = "go/command/steward/product_recipes/cover.sh"
 
 // CoverCommand is how anyone who adds or edits a recipe has it covered, whole, from a checkout that has ahra: a Loom
-// job at the pushed commit, over the recipes with no row under their digest and no others' products.
+// job at the pushed commit, over the recipes with no row under their digest and no others' products. It passes by the
+// verdict it reads and not by how the script ends, so a script that says nothing can't pass.
 const CoverCommand = "ahra loom job 'source /opt/adamic-block/environment.sh && source go/setup/sandboxed-job.sh && " +
-	"sandboxed_repositories && bash " + coverScript + "' --kind proof --task <task> --title 'Its recipe declares " +
-	"what it reads' --at adamic@<the pushed commit, 40 digits>"
+	"sandboxed_repositories && bash " + coverScript + " | tee \"$TMPDIR/said\"; tail -n 1 \"$TMPDIR/said\" | " +
+	"grep -q \"^Verdict: settled\"' --kind proof --task <task> --title 'Its recipe declares what it reads' " +
+	"--at adamic@<the pushed commit, 40 digits>"
 
 const (
 	buildCacheDirectory = "go/compiler/build_cache"

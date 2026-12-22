@@ -7,6 +7,7 @@ import (
 	"go/parser"
 	"go/token"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -83,25 +84,77 @@ func TestARowNamesAJobOrSaysWhyNot(test *testing.T) {
 	}
 }
 
-// The red message's command runs a script that is there, beside this test, and that script ends in the command that
-// answers, so an empty one can't pass for an answer. Mutants: the command names a script that isn't there; the script
-// runs nothing.
-func TestTheRedMessagesCommandIsThere(test *testing.T) {
+// The red message's command, run whole over a tree of stand-ins, passes only when the real script's last line is a
+// verdict that says settled: a command that says nothing, one that fails, a stage before it that does, and an empty
+// script are each red, and every one the script itself ends says no answer last. Mutants: the command names a script
+// that isn't there; the script passes whatever the command said; a stage that fails says no verdict; the command passes
+// by how the script ends.
+func TestTheRedMessagesCommandPassesByItsVerdictAlone(test *testing.T) {
 	test.Parallel()
-	_, script, _ := strings.Cut(CoverCommand, " && bash ")
-	script, _, _ = strings.Cut(script, "'")
-	here, inPackage := strings.CutPrefix(script, "go/command/steward/product_recipes/")
-	if !inPackage {
-		test.Fatalf("the command %q runs %q, want a script of this package", CoverCommand, script)
-	}
 	// Reads: go/command/steward/product_recipes/cover.sh
-	contents, readError := os.ReadFile(here)
+	script, readError := os.ReadFile("cover.sh")
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	const last = "\ngo run ./go/command/steward/product_recipes/cmd/cover \"$@\"\n"
-	if !strings.HasSuffix(string(contents), last) {
-		test.Errorf("%s holds %d bytes and doesn't end %q, so it answers nothing", here, len(contents), last)
+	inner, _, _ := strings.Cut(strings.TrimPrefix(CoverCommand, "ahra loom job '"), "' --kind")
+	const settled, noAnswer = "Verdict: settled, as said.", "Verdict: no answer. "
+	for _, row := range []struct {
+		name   string
+		script string
+		stage  string
+		said   string
+		exit   string
+		passes bool
+		last   string
+	}{
+		{"settled", string(script), "true", "Covered: it\n" + settled, "0", true, settled},
+		{"not settled", string(script), "true", "Verdict: not settled.", "1", false, "Verdict: not settled."},
+		{"not settled, and exits 0", string(script), "true", "Verdict: not settled.", "0", false,
+			"Verdict: not settled."},
+		{"says nothing, and exits 0", string(script), "true", "", "0", false, noAnswer},
+		{"says no verdict", string(script), "true", "Covered: it", "0", false, noAnswer},
+		{"crashes", string(script), "true", "panic", "2", false, noAnswer},
+		{"a stage fails", string(script), "false", settled, "0", false, noAnswer},
+		{"doesn't build", string(script), "true", settled, "unbuilt", false, noAnswer},
+		{"an empty script", "", "true", settled, "0", false, ""},
+	} {
+		// Not parallel with each other: one's fork can hold another's stand-in open for writing as it is run.
+		test.Run(row.name, func(test *testing.T) {
+			root := test.TempDir()
+			// The job's own copy of what was said is laid in TMPDIR, so the stand-ins are kept apart from it.
+			for path, text := range map[string]string{
+				coverScript: row.script,
+				"go/setup/sandboxed-job.sh": "sandboxed_repositories() { true; }\n" +
+					"sandboxed_typescript_source() { true; }\nsandboxed_npm() { true; }\n" +
+					"sandboxed_gate_inputs() { " + row.stage + "; }\n",
+				"environment.sh": "",
+				"said":           row.said + "\n",
+				// go build -o <where> <the command> lays the stand-in command where it's told.
+				"tools/go": "#!/bin/sh\n[ " + row.exit + " != unbuilt ] && cp \"$STAND_INS/command\" \"$3\"\n",
+				"command":  "#!/bin/sh\ncat \"$STAND_INS/said\"\nexit " + row.exit + "\n",
+			} {
+				at := filepath.Join(root, filepath.FromSlash(path))
+				if makeError := os.MkdirAll(filepath.Dir(at), 0o755); makeError != nil {
+					test.Fatal(makeError)
+				}
+				if writeError := os.WriteFile(at, []byte(text), 0o755); writeError != nil {
+					test.Fatal(writeError)
+				}
+			}
+			command := exec.Command("bash", "-c", strings.Replace(inner, "/opt/adamic-block/", "./", 1))
+			command.Dir = root
+			command.Env = []string{
+				"PATH=" + filepath.Join(root, "tools") + ":/usr/bin:/bin",
+				"TMPDIR=" + test.TempDir(),
+				"STAND_INS=" + root,
+			}
+			output, runError := command.CombinedOutput()
+			lines := strings.Split(strings.TrimSpace(string(output)), "\n")
+			if passed := runError == nil; passed != row.passes || !strings.HasPrefix(lines[len(lines)-1], row.last) {
+				test.Errorf("it passes %t (%v), saying last %q, want %t and %q\n%s", passed, runError,
+					lines[len(lines)-1], row.passes, row.last, output)
+			}
+		})
 	}
 }
 
