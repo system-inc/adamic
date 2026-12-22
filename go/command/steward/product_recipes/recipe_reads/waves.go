@@ -77,8 +77,9 @@ func SkipSaid(output string, name string) string {
 	// go says a skip's reason on the line before its end, after the place that skipped.
 	lines := strings.Split(strings.TrimSpace(before), "\n")
 	if _, why, isSaid := strings.Cut(lines[len(lines)-1], ".go:"); isSaid {
-		_, why, _ = strings.Cut(why, ": ")
-		return strings.TrimSpace(why)
+		if _, why, _ = strings.Cut(why, ": "); strings.TrimSpace(why) != "" {
+			return strings.TrimSpace(why)
+		}
 	}
 	return "it gave no reason"
 }
