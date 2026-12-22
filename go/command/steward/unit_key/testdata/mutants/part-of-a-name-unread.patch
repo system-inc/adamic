@@ -1,11 +1,11 @@
 --- a/go/internal/reads_lines/spelled_tests.go
 +++ b/go/internal/reads_lines/spelled_tests.go
-@@ -56,7 +56,7 @@
- 			isPattern := strings.Contains(text, "-run") || strings.Contains(text, "test.run")
- 			for _, found := range spelledName.FindAllString(text, -1) {
- 				spelled.whole[found] = true
--				if isPattern && !starts[found] {
-+				if false && isPattern && !starts[found] {
- 					starts[found] = true
- 					spelled.starts = append(spelled.starts, found)
- 				}
+@@ -93,7 +93,7 @@
+ 		spelled.names = append(spelled.names, spelledName.FindAllString(text, -1)...)
+ 		for _, flag := range runFlag.FindAllStringSubmatch(text, -1) {
+ 			named := spelledName.FindAllString(flag[1], -1)
+-			spelled.starts = append(spelled.starts, named...)
++			spelled.starts = append(spelled.starts, named[:0]...)
+ 			spelled.assembles = spelled.assembles || len(named) == 0 && flag[1] != "^$"
+ 		}
+ 	}
