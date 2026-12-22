@@ -1,0 +1,11 @@
+--- a/go/command/steward/unit_key/set_matcher.go
++++ b/go/command/steward/unit_key/set_matcher.go
+@@ -72,7 +72,7 @@
+ 			return true, "its reads part's glob " + glob + " holds every name under " + directory
+ 		}
+ 	}
+-	if slices.Contains(sets.Folders, directory) {
++	if false && slices.Contains(sets.Folders, directory) {
+ 		return true, "its folders part holds every name directly in " + directory
+ 	}
+ 	return false, ""

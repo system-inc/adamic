@@ -50,6 +50,7 @@ type Keyer struct {
 	closures   map[string]*packageClosure
 	owned      map[string][]string
 	moduleKeys map[string]moduleKeying
+	folders    map[string][][2]string
 
 	// The module graph the tree's builds run in (graphOf) and what go selects in it (selected), each asked once.
 	graphOnce      sync.Once
@@ -263,8 +264,8 @@ type Shared struct {
 // modules part and, keyed on the whole tree, every path: a read held there alone is still outside what the unit
 // declares, so a trace's check fails closed (Adamic Loom's ruling 1 on #v5qe2nm, a read held only through another key).
 // ReadNames are the paths its reads part holds by name alone, sorted: a lookup of one is held, and a content read never
-// is, since an edit to it moves nothing. Sets are the directories its reads part holds as sets, whose every entry it
-// values (SetMatcher), which a listing of a directory is held to.
+// is, since an edit to it moves nothing. Sets are the directories its reads and folders parts hold as sets, whose every
+// entry they value (SetMatcher), which a listing of a directory is held to.
 type Result struct {
 	Parts        Parts
 	Key          string
@@ -355,6 +356,10 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 	if readsError != nil {
 		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, readsError)
 	}
+	folders, covered, foldersError := keyer.foldersPart(reached)
+	if foldersError != nil {
+		return Result{}, fmt.Errorf("unit %s: %w", unit.Package, foldersError)
+	}
 	wide, wideError := keyer.wideSites(shared.Floor, held.packages)
 	if wideError != nil {
 		return Result{}, wideError
@@ -371,6 +376,7 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 		Floor:       shared.Floor,
 		Closure:     closure,
 		Reads:       reads,
+		Folders:     folders,
 		Tools:       maps.Clone(shared.Tools),
 		Environment: environment,
 		GateInputs:  shared.GateInputs,
@@ -380,6 +386,7 @@ func (keyer *Keyer) Key(shared Shared, unit Unit) (Result, error) {
 	declared.Add(held.matcher)
 	declared.Add(readsMatcher)
 	sets := keyer.setsOf(readSets, readFiles)
+	sets.Folders = covered
 	beyond := PathMatcher{}
 	if modules.matcher != nil {
 		beyond.Add(*modules.matcher)
