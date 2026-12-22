@@ -1,0 +1,11 @@
+--- a/go/command/steward/whole_suite/verdict_plan.go
++++ b/go/command/steward/whole_suite/verdict_plan.go
+@@ -596,7 +596,7 @@
+ // pass is recorded by its key alone, and this step makes a key no other command does, since it holds the image and the
+ // step's recipe, so without it no one can find the pass a failure bears on, or plant one to see the comparison catch it.
+ func sayFailedKeys(stepContext *steward.Context, plan verdictPlan, events *suiteEvents) {
+-	for _, importPath := range failedKeyed(plan, events) {
++	for _, importPath := range slices.Sorted(maps.Keys(plan.keys)) {
+ 		verdictsSaid(stepContext, "%s failed under the key %s", importPath, plan.keys[importPath].key)
+ 	}
+ }
