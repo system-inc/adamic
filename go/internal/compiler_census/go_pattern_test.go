@@ -33,32 +33,110 @@ var goPatterns = map[string]struct {
 		1,
 		"the gate's own shard command vets every package of the checkout a person runs it in; no test calls it",
 	},
-	"go/command/steward/darwin/darwin.go:": {1, judgedTree},
-	"go/command/steward/darwin/record_test.go:greenRecord": {1, patternWords},
-	"go/command/steward/gate/gate_fixture/tool_runs.go:EachRunner": {1, patternWords},
-	"go/command/steward/go_checks/build.go:": {1, patternWords},
-	"go/command/steward/go_checks/go_checks.go:": {1, judgedTree},
-	"go/command/steward/go_checks/go_checks_test.go:TestBuildFailsACompileErrorAtItsLine": {1, patternWords},
-	"go/command/steward/go_checks/vet.go:": {1, patternWords},
-	"go/command/steward/renames/renames_test.go:TestAFolderHitNamesAPathTheBaseHeld": {1, patternWords},
-	"go/command/steward/renames/renames_test.go:TestMovesAreDerivedFromExactBlobs": {1, patternWords},
-	"go/command/steward/unit_key/build_floor/floor_sites_test.go:TestAScriptNamedByAComputedPathIsFoundByItsTail": {2, patternWords},
-	"go/command/steward/unit_key/build_floor/floor_sites_test.go:TestAScriptThatRunsGoKeysWideAndOneThatDoesntIsRead": {2, patternWords},
-	"go/command/steward/unit_key/build_floor/floor_test.go:TestAGoPatternKeysWideAsAPattern": {3, readSource},
-	"go/command/steward/unit_key/build_floor/go_command_test.go:TestAGoInvocationIsWhatRunsGoInAScript": {1, patternWords},
-	"go/command/steward/unit_key/build_sites/walk_test.go:": {2, readSource},
-	"go/command/steward/unit_key/build_sites/walk_test.go:TestBuildSiteEverySinkReadsItsRoles": {1, readSource},
-	"go/command/steward/unit_key/listing.go:listing.closureOf": {2, patternWords},
-	"go/command/steward/unit_key/listing.go:readListing": {1, judgedTree},
-	"go/command/steward/unit_key/listing_test.go:": {1, patternWords},
-	"go/command/steward/unit_key/listing_test.go:TestReadListingRefusesWhatGoCannotAnswer": {1, patternWords},
-	"go/command/steward/whole_suite/box.go:": {1, judgedTree},
-	"go/command/steward/whole_suite/box.go:listModules": {1, patternWords},
-	"go/command/steward/whole_suite/box_test.go:TestBoxStepFailsACandidateGoListCantLoad": {1, patternWords},
-	"go/command/steward/whole_suite/verdicts_test.go:TestReusingSuiteScriptTakesTheReusedPackagesOutOfTheRun": {1, patternWords},
-	"go/command/steward/whole_suite/verdicts_test.go:TestTheStageScanRefusesARootPathAReadAndAReadingBuiltin": {2, patternWords},
-	"go/command/steward/whole_suite/whole_suite.go:": {1, judgedTree},
-	"go/command/steward/whole_suite/whole_suite.go:suiteScriptWith": {1, judgedTree},
+	"go/command/steward/darwin/darwin.go:": {
+		1,
+		judgedTree,
+	},
+	"go/command/steward/darwin/record_test.go:greenRecord": {
+		1,
+		patternWords,
+	},
+	"go/command/steward/gate/gate_fixture/tool_runs.go:EachRunner": {
+		1,
+		patternWords,
+	},
+	"go/command/steward/go_checks/build.go:": {
+		1,
+		patternWords,
+	},
+	"go/command/steward/go_checks/go_checks.go:": {
+		1,
+		judgedTree,
+	},
+	"go/command/steward/go_checks/go_checks_test.go:TestBuildFailsACompileErrorAtItsLine": {
+		1,
+		patternWords,
+	},
+	"go/command/steward/go_checks/vet.go:": {
+		1,
+		patternWords,
+	},
+	"go/command/steward/renames/renames_test.go:TestAFolderHitNamesAPathTheBaseHeld": {
+		1,
+		patternWords,
+	},
+	"go/command/steward/renames/renames_test.go:TestMovesAreDerivedFromExactBlobs": {
+		1,
+		patternWords,
+	},
+	"go/command/steward/unit_key/build_floor/floor_sites_test.go:TestAScriptNamedByAComputedPathIsFoundByItsTail": {
+		2,
+		patternWords,
+	},
+	"go/command/steward/unit_key/build_floor/floor_sites_test.go:TestAScriptThatRunsGoKeysWideAndOneThatDoesntIsRead": {
+		2,
+		patternWords,
+	},
+	"go/command/steward/unit_key/build_floor/floor_test.go:TestAGoPatternKeysWideAsAPattern": {
+		3,
+		readSource,
+	},
+	"go/command/steward/unit_key/build_floor/go_command_test.go:TestAGoInvocationIsWhatRunsGoInAScript": {
+		1,
+		patternWords,
+	},
+	"go/command/steward/unit_key/build_sites/walk_test.go:": {
+		2,
+		readSource,
+	},
+	"go/command/steward/unit_key/build_sites/walk_test.go:TestBuildSiteEverySinkReadsItsRoles": {
+		1,
+		readSource,
+	},
+	"go/command/steward/unit_key/listing.go:listing.closureOf": {
+		2,
+		patternWords,
+	},
+	"go/command/steward/unit_key/listing.go:readListing": {
+		1,
+		judgedTree,
+	},
+	"go/command/steward/unit_key/listing_test.go:": {
+		1,
+		patternWords,
+	},
+	"go/command/steward/unit_key/listing_test.go:TestReadListingRefusesWhatGoCannotAnswer": {
+		1,
+		patternWords,
+	},
+	"go/command/steward/whole_suite/box.go:": {
+		1,
+		judgedTree,
+	},
+	"go/command/steward/whole_suite/box.go:listModules": {
+		1,
+		patternWords,
+	},
+	"go/command/steward/whole_suite/box_test.go:TestBoxStepFailsACandidateGoListCantLoad": {
+		1,
+		patternWords,
+	},
+	"go/command/steward/whole_suite/verdicts_test.go:TestReusingSuiteScriptTakesTheReusedPackagesOutOfTheRun": {
+		1,
+		patternWords,
+	},
+	"go/command/steward/whole_suite/verdicts_test.go:TestTheStageScanRefusesARootPathAReadAndAReadingBuiltin": {
+		2,
+		patternWords,
+	},
+	"go/command/steward/whole_suite/whole_suite.go:": {
+		1,
+		judgedTree,
+	},
+	"go/command/steward/whole_suite/whole_suite.go:suiteScriptWith": {
+		1,
+		judgedTree,
+	},
 	"go/internal/compiler_census/dependencies.go:packageDirectories": {
 		1,
 		"the compiler map covers every package, and this package's key holds every path's name (// Reads paths: *)",
@@ -104,7 +182,8 @@ func TestEveryPatternThatWalksFoldersIsListed(test *testing.T) {
 		}
 		relative = filepath.ToSlash(relative)
 		if entry.IsDir() {
-			if relative == "libraries/cohere" || entry.Name() == "testdata" || entry.Name() == "node_modules" || relative != "." && strings.HasPrefix(entry.Name(), ".") {
+			if relative == "libraries/cohere" || entry.Name() == "testdata" || entry.Name() == "node_modules" ||
+				relative != "." && strings.HasPrefix(entry.Name(), ".") {
 				return filepath.SkipDir
 			}
 			return nil
