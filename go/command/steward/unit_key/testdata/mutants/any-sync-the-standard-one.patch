@@ -1,0 +1,11 @@
+--- a/go/internal/reads_lines/reference_graph.go
++++ b/go/internal/reads_lines/reference_graph.go
+@@ -221,7 +221,7 @@
+ // importsSync says file imports the standard library's sync under its own name, so sync in it is that package.
+ func importsSync(file *ast.File) bool {
+ 	return slices.ContainsFunc(file.Imports, func(imported *ast.ImportSpec) bool {
+-		return imported.Path.Value == `"sync"` && imported.Name == nil
++		return imported.Path.Value == `"sync"` || imported.Name != nil
+ 	})
+ }
+ 
