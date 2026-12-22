@@ -368,8 +368,8 @@
     {
         "package": "go/compiler/native/agreement_products",
         "function": "Product",
-        "digest": "6c1a6839e9f8ff12905aba40b31fb9c6effb640cb33e9e87a7c3552dc057f928",
-        "run": "J-z8284t5"
+        "digest": "ed4118fbfe71f293b9243a08bd036a3fd40db96af10e26adc31b153128786bca",
+        "run": "J-6mkr84d"
     },
     {
         "package": "go/compiler/native/agreement_products",

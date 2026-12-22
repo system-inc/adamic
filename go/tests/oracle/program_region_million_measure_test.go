@@ -27,6 +27,9 @@ func programMillionInputs(
 	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
 	// Reads: go/compiler/*
 	// Reads: go/internal/*
+	// It names go.work and folders of cohere too, and a folder in a submodule is held by the submodule's commit alone.
+	// Reads: go.work
+	// Reads: libraries/cohere
 	return build_cache.HoldingProducts(root, build_cache.Inputs{
 		Name: fmt.Sprint("program-million-measured-", enabled, "-", sanitized),
 		Files: append(
