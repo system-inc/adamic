@@ -230,6 +230,12 @@ reads go/command/steward go/release/series
 reads go/command/steward/policy go/command/steward/policy/generated.json generated
 reads go/command/steward/product_recipes *.go
 reads go/command/steward/product_recipes go/* paths
+reads go/command/steward/whole_run_paths * paths
+reads go/command/steward/whole_run_paths *.go
+reads go/command/steward/whole_run_paths .gitmodules
+reads go/command/steward/whole_run_paths go.mod
+reads go/command/steward/whole_run_paths go/setup/*.sh
+reads go/command/steward/whole_run_paths steward/Verify.jsonc
 reads go/compiler/bridge/typescript_go go/compiler/bridge/typescript_go/archive/boundary.c
 reads go/compiler/bridge/typescript_go go/compiler/lower/lowering_tsgo.go
 reads go/compiler/bridge/typescript_go go/compiler/native_runtime/c/tsgo.c

@@ -1,0 +1,10 @@
+--- a/go/command/steward/main.go
++++ b/go/command/steward/main.go
+@@ -49,6 +49,7 @@
+ package main
+ 
+ import (
++	_ "github.com/system-inc/adamic/go/internal/dry"
+ 	"bytes"
+ 	"fmt"
+ 	"os"
