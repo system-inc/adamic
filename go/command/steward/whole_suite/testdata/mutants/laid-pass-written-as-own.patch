@@ -1,0 +1,13 @@
+--- a/go/command/steward/whole_suite/verdict_plan.go
++++ b/go/command/steward/whole_suite/verdict_plan.go
+@@ -617,6 +617,10 @@
+ 		if !passed || passLine == "" || events.failingPackages[importPath] || events.censusFailing[importPath] {
+ 			continue
+ 		}
++		if pass, found, readError := readPass(plan.compared, plan.keys[importPath].key); found && readError == nil {
++			passes = append(passes, pass)
++			continue
++		}
+ 		passes = append(passes, verdictPass{Key: plan.keys[importPath].key, Package: importPath, PassLine: passLine,
+ 			Commit: plan.commit})
+ 	}
