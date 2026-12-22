@@ -1,0 +1,13 @@
+import json,sys
+old,new=[{r["package"]:r for r in map(json.loads,open(p)) if "package" in r} for p in sys.argv[1:3]]
+assert old.keys()==new.keys() and len(new)>100
+module="github.com/system-inc/adamic/"
+short=lambda p:p.removeprefix(module)
+moved={short(p) for p in new if old[p]["key"]!=new[p]["key"]}
+# The units whose reads hold a name: a paths line of the unit's own, or of a compiler it declares.
+own={l.split()[1] for l in open("go/command/steward/policy/executors.txt") if l.startswith("reads ") and l.split()[-1]=="paths"}
+packages=json.load(open("go/command/steward/policy/compiler-dependencies.json"))["packages"]
+want={short(p) for p in new if short(p) in own or own & set(packages.get(short(p),[]))}
+print("units",len(new),"moved",len(moved),"with a paths line of their own or a compiler's",len(want))
+print("moved:",sorted(moved)); print("moved and not expected:",sorted(moved-want)); print("expected and not moved:",sorted(want-moved))
+sys.exit(0 if moved==want and moved else 1)
