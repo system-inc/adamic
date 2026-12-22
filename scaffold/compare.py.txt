@@ -1,0 +1,60 @@
+import collections, fnmatch, json, re, sys
+# compare <holds before> <holds after> <executors before> <executors after> <compiler map> <changed files> <gitlinks> <history>
+# A unit gains a file only by a new line of its own or of a compiler it declares, and by content only through a contents line
+# (or a names line, for a submodule, which is held at its commit). Everything else gains nothing.
+short = "github.com/system-inc/adamic/"
+def rows(path): return {r["package"][len(short):]: r for r in map(json.loads, open(path))}
+before, after = rows(sys.argv[1]), rows(sys.argv[2])
+def lines(path): return {tuple(l.split()[1:]) for l in open(path) if l.startswith("reads ")}
+old, now = lines(sys.argv[3]), lines(sys.argv[4])
+new, gone = now - old, old - now
+compilers = json.load(open(sys.argv[5]))["packages"]
+changed, gitlinks = set(open(sys.argv[6]).read().split()), set(open(sys.argv[7]).read().split())
+def matches(glob, f): return glob == f or any(c in glob for c in "*?[") and fnmatch.fnmatchcase(f, glob)
+for side in (before, after):
+    for r in side.values():
+        r["content"] = set(r.get("declared") or {}); r["all"] = r["content"] | set(r.get("beyond") or {}); r["named"] = set(r.get("names") or [])
+owners = {l[0] for l in new}
+print("NEW LINES %d in %d packages, gone %d" % (len(new), len(owners), len(gone)))
+broken = len(gone) + (set(before) != set(after)); tally = collections.Counter()
+for unit in sorted(after):
+    b, a = before[unit], after[unit]
+    if "refusal" in a or a.get("wide") or a.get("anything"): print("BROKEN %s isn't narrow" % unit); broken += 1; continue
+    sources = [unit] + [c for c in compilers.get(unit, []) if c != unit]
+    mine = [l for l in new if l[0] in sources]
+    content, named = a["content"] - b["content"], a["named"] - b["named"] - b["content"]
+    lost = (b["all"] | b["named"]) - (a["all"] | a["named"]) | (b["all"] - a["all"])
+    stray = [f for f in content if not any(matches(l[1], f) and (len(l) == 2 or f in gitlinks) for l in mine)]
+    stray += [f for f in named if not any(matches(l[1], f) for l in mine)]
+    if stray or lost: print("BROKEN %s: %d gained by no new line of its own or its compilers', %d lost: %s" % (unit, len(stray), len(lost), sorted(stray + list(lost))[:3])); broken += 1
+    moved = a["key"] != b["key"]
+    if (content or named) and not moved: print("BROKEN %s gained and its key didn't move" % unit); broken += 1
+    own = [l for l in new if l[0] == unit]
+    held = lambda fs, ls: {f for f in fs if any(matches(l[1], f) for l in ls)}
+    if content or named:
+        kind = "OWN" if own else "COMPILER"; tally[kind] += 1
+        print("GAINED %s %s: content %d (own lines %d), names %d (own lines %d)%s" % (kind, unit, len(content), len(held(content, [l for l in own if len(l) == 2])),
+            len(named), len(held(named, own)), "" if own else ", from " + " ".join(sorted({l[0] for l in mine}))))
+    elif moved:
+        tally["MOVED"] += 1
+        if not a["all"] & changed: print("BROKEN %s moved for no changed file" % unit); broken += 1
+        else: print("MOVED %s, holding %s" % (unit, " ".join(sorted(a["all"] & changed)[:3])))
+    else: tally["SAME"] += 1
+print("UNITS %d: gained by a line of their own %d, by a compiler's alone %d, moved for an edited file alone %d, the same %d" % (len(after), tally["OWN"], tally["COMPILER"], tally["MOVED"], tally["SAME"]))
+print("RULE %s: %d broken" % ("holds" if not broken else "BROKEN", broken))
+# The cost: main's last commits replayed, an edit moving what holds the file by content and an added or removed file what a line's glob names.
+history = json.load(open(sys.argv[8]))
+def reruns(r, unit, held):
+    globs = [l[1] for l in held if l[0] in [unit] + list(compilers.get(unit, []))]
+    return {c for c, fs in history.items() if any(f in r["all"] or s != "M" and any(matches(g, f) for g in globs) for s, f in fs)}
+total, growth = [0, 0], []
+withouts = [0]
+cuttable = {l for l in new if l[1:] == ("*", "paths") and l[0] == "go/compiler/lower"}
+for unit in sorted(after):
+    x, y = reruns(before[unit], unit, old), reruns(after[unit], unit, now); total[0] += len(x); total[1] += len(y)
+    z = {c for c in y if c in x} if False else reruns(after[unit], unit, now - cuttable); withouts[0] += len(z)
+    if len(y) > len(x): growth.append((len(y) - len(x), unit, len(x), len(y)))
+print("COST over %d commits: %d unit reruns before, %d after, %d after without go/compiler/lower's `* paths` line" % (len(history), total[0], total[1], withouts[0]))
+for g in sorted(growth, reverse=True)[:12]: print("  +%d %s, %d to %d" % g)
+print("  units that rerun more: %d" % len(growth))
+sys.exit(1 if broken else 0)

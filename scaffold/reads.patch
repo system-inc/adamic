@@ -1,0 +1,1627 @@
+diff --git a/go/command/adamic/command_guards_test.go b/go/command/adamic/command_guards_test.go
+index f35070cd60..3aab8e13fd 100644
+--- a/go/command/adamic/command_guards_test.go
++++ b/go/command/adamic/command_guards_test.go
+@@ -664,6 +664,8 @@ func TestAGuardCommandTakesNoPathOutsideTestdataAndTemporaryDirectories(test *te
+ 			test.Errorf("%q: refused (%v), want it taken", arguments, refusal)
+ 		}
+ 	}
++	// The guard asks whether README.md is there and refuses it for its `..`, so nothing opens it.
++	// Reads paths: README.md
+ 	for _, arguments := range [][]string{
+ 		{"types", "main.go"},
+ 		{"types", otherPackage},
+diff --git a/go/command/adamic/relative_paths_test.go b/go/command/adamic/relative_paths_test.go
+index 0036aac210..de0e00bf74 100644
+--- a/go/command/adamic/relative_paths_test.go
++++ b/go/command/adamic/relative_paths_test.go
+@@ -60,6 +60,8 @@ func TestLoweringRefusalNamesTheFileAsTyped(test *testing.T) {
+ // build error shortened with its prefix inside, which no test runs through the command.
+ func TestRelativeIsNeverHandedAPrefixedText(test *testing.T) {
+ 	test.Parallel()
++	// This lists the whole folder, so a file added or removed there moves the key.
++	// Reads paths: go/command/adamic/*
+ 	files, globError := filepath.Glob("*.go")
+ 	if globError != nil {
+ 		test.Fatal(globError)
+diff --git a/go/command/adamic/tree_walk/runtime_builders_test.go b/go/command/adamic/tree_walk/runtime_builders_test.go
+index efae1ee4df..bb2af9f51b 100644
+--- a/go/command/adamic/tree_walk/runtime_builders_test.go
++++ b/go/command/adamic/tree_walk/runtime_builders_test.go
+@@ -66,6 +66,8 @@ func runtimeBuilderPackagesIn(test *testing.T, root string) []string {
+ 		}
+ 	}
+ 	var files []string
++	// The walk lists every folder, so a file added or removed anywhere moves the key.
++	// Reads paths: *
+ 	walkError := filepath.WalkDir(root, func(filename string, entry fs.DirEntry, pathError error) error {
+ 		if pathError != nil {
+ 			return pathError
+diff --git a/go/command/adamic_gate/parallel_census/builtahead_test.go b/go/command/adamic_gate/parallel_census/builtahead_test.go
+index a120948e2b..02eed25e5c 100644
+--- a/go/command/adamic_gate/parallel_census/builtahead_test.go
++++ b/go/command/adamic_gate/parallel_census/builtahead_test.go
+@@ -21,6 +21,8 @@ func TestNoLookupThatOnlyRefusesGoesThroughGet(test *testing.T) {
+ 	// Reads: *_test.go
+ 	root := parallelCheckRoot(test)
+ 	positions := token.NewFileSet()
++	// The walk lists every folder, so a file added or removed anywhere moves the key.
++	// Reads paths: *
+ 	walkError := filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
+ 		if pathError != nil {
+ 			return pathError
+diff --git a/go/command/adamic_gate/parallel_census/parallel_test.go b/go/command/adamic_gate/parallel_census/parallel_test.go
+index 3945f40c21..707d602a2a 100644
+--- a/go/command/adamic_gate/parallel_census/parallel_test.go
++++ b/go/command/adamic_gate/parallel_census/parallel_test.go
+@@ -143,6 +143,8 @@ func parallelCheckEachTest(
+ 	root string,
+ 	visit func(rel string, function *ast.FuncDecl, parameter string, positions *token.FileSet, lines []string),
+ ) error {
++	// The walk lists every folder, so a file added or removed anywhere moves the key.
++	// Reads paths: *
+ 	return filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
+ 		if pathError != nil {
+ 			return pathError
+diff --git a/go/command/adamic_meter/main_test.go b/go/command/adamic_meter/main_test.go
+index 1d7ac67244..fcf3cac8ef 100644
+--- a/go/command/adamic_meter/main_test.go
++++ b/go/command/adamic_meter/main_test.go
+@@ -9,6 +9,8 @@ import (
+ 
+ func TestFixtureCorpusCountsEveryDiagnosticKind(test *testing.T) {
+ 	test.Parallel()
++	// This lists the whole folder, so a file added or removed there moves the key.
++	// Reads paths: go/command/adamic_meter/testdata/corpus/*
+ 	report, measureError := measure("testdata/corpus", false)
+ 	if measureError != nil {
+ 		test.Fatal(measureError)
+@@ -32,6 +34,8 @@ func TestAdaptRewritesTypeOnlyImportInMemory(test *testing.T) {
+ 	if readError != nil {
+ 		test.Fatal(readError)
+ 	}
++	// This lists the whole folder, so a file added or removed there moves the key.
++	// Reads paths: go/command/adamic_meter/testdata/adapt/*
+ 	plain, measureError := measure("testdata/adapt", false)
+ 	if measureError != nil {
+ 		test.Fatal(measureError)
+@@ -92,6 +96,8 @@ func TestNormalizeDropsIncidentalDetails(test *testing.T) {
+ // The former NotYet corpus witness is admitted by optional boolean field lowering.
+ func TestUnionClassFieldHasNoDiagnostic(test *testing.T) {
+ 	test.Parallel()
++	// This lists the whole folder, so a file added or removed there moves the key.
++	// Reads paths: go/command/adamic_meter/testdata/compiled/*
+ 	report, measureError := measure("testdata/compiled", false)
+ 	if measureError != nil {
+ 		test.Fatal(measureError)
+diff --git a/go/command/adamic_meter/optional_test.go b/go/command/adamic_meter/optional_test.go
+index cb816fa9c4..01f3281a40 100644
+--- a/go/command/adamic_meter/optional_test.go
++++ b/go/command/adamic_meter/optional_test.go
+@@ -63,6 +63,8 @@ func TestAdaptOptionalPropertiesPreservesRuntimeAndDisk(test *testing.T) {
+ 	if optionalAdaptationsError != nil || changed != 0 || next[absolute] != adapted {
+ 		test.Fatalf("not idempotent: changed=%d, err=%v", changed, optionalAdaptationsError)
+ 	}
++	// This lists the whole folder, so a file added or removed there moves the key.
++	// Reads paths: go/command/adamic_meter/testdata/optional/*
+ 	measured, measureError := measure("testdata/optional", true)
+ 	if measureError != nil {
+ 		test.Fatal(measureError)
+diff --git a/go/command/adamic_performance/execute_test.go b/go/command/adamic_performance/execute_test.go
+index 8efbddcefb..34399b2e06 100644
+--- a/go/command/adamic_performance/execute_test.go
++++ b/go/command/adamic_performance/execute_test.go
+@@ -305,6 +305,7 @@ func TestPerformanceExecuteBuildsCountTheArchivesTheyBuild(test *testing.T) {
+ func TestPerformanceExecuteProgramsAreTheEverydaySuite(test *testing.T) {
+ 	test.Parallel()
+ 	root := filepath.Join("..", "..", "..")
++	// Reads: go/performance/suites.json
+ 	contents, readError := os.ReadFile(filepath.Join(root, "go", "performance", "suites.json"))
+ 	if readError != nil {
+ 		test.Fatal(readError)
+@@ -346,6 +347,9 @@ func TestPerformanceExecuteProgramsAreTheEverydaySuite(test *testing.T) {
+ 		want = append(want, executeSource{name: member.Name, judge: judge})
+ 	}
+ 	want = append(want, executeSource{name: "primes_parallel", judge: "wall"})
++	// Which programs are there is all this asks: each is found by its name under either extension and never opened.
++	// Reads paths: go/performance/*.ts
++	// Reads paths: go/performance/*.a
+ 	got := []executeSource{}
+ 	for _, source := range executeSources {
+ 		found := 0
+diff --git a/go/command/adamic_performance/no_reader/noreader_test.go b/go/command/adamic_performance/no_reader/noreader_test.go
+index 7f1930660a..4183af85c3 100644
+--- a/go/command/adamic_performance/no_reader/noreader_test.go
++++ b/go/command/adamic_performance/no_reader/noreader_test.go
+@@ -49,6 +49,8 @@ func TestNothingOutsideItsCommandReadsPerformanceJsonc(test *testing.T) {
+ 	var readers []string
+ 	// enforcing is each enforcer the walk found, and whether it names the file.
+ 	enforcing := map[string]bool{}
++	// The walk lists every folder, so a file added or removed anywhere moves the key.
++	// Reads paths: *
+ 	walkError := filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
+ 		if pathError != nil {
+ 			return pathError
+diff --git a/go/command/adamic_test262/corpus_test.go b/go/command/adamic_test262/corpus_test.go
+index 4dd3973c97..addce1c62b 100644
+--- a/go/command/adamic_test262/corpus_test.go
++++ b/go/command/adamic_test262/corpus_test.go
+@@ -14,6 +14,8 @@ import (
+ // ignores a negative expectation classifies those fixtures as attempted, and this fails.
+ func TestClassifyCorpus(test *testing.T) {
+ 	test.Parallel()
++	// This lists the whole folder, so a file added or removed there moves the key.
++	// Reads paths: go/command/adamic_test262/testdata/corpus/*
+ 	matches, globError := filepath.Glob("testdata/corpus/*.js")
+ 	if globError != nil {
+ 		test.Fatal(globError)
+@@ -62,6 +64,8 @@ func TestClassifyCorpus(test *testing.T) {
+ // because both sides exited non-zero and an ordinary comparison only passes when both exit 0.
+ func TestVerdictCorpus(test *testing.T) {
+ 	test.Parallel()
++	// This lists the whole folder, so a file added or removed there moves the key.
++	// Reads paths: go/command/adamic_test262/testdata/verdicts/*
+ 	matches, globError := filepath.Glob("testdata/verdicts/*.json")
+ 	if globError != nil {
+ 		test.Fatal(globError)
+diff --git a/go/command/adamic_test262/run_test.go b/go/command/adamic_test262/run_test.go
+index 8e1d1308fb..3432488177 100644
+--- a/go/command/adamic_test262/run_test.go
++++ b/go/command/adamic_test262/run_test.go
+@@ -102,6 +102,8 @@ int main(int argc, char **argv) {
+ 
+ func TestRunFilterAttemptLimit(test *testing.T) {
+ 	test.Parallel()
++	// This lists the whole folder, so a file added or removed there moves the key.
++	// Reads paths: go/command/adamic_test262/testdata/mini/test/*
+ 	// Reads: go/compiler/lower/*.go
+ 	engine, prepareModeError := prepareMode("../../..", "testdata/mini", test.TempDir(), nil, nil, true)
+ 	if prepareModeError != nil {
+diff --git a/go/command/steward/policy/executors.txt b/go/command/steward/policy/executors.txt
+index 912cef0a04..86bbb058fb 100644
+--- a/go/command/steward/policy/executors.txt
++++ b/go/command/steward/policy/executors.txt
+@@ -168,6 +168,8 @@ inert       .claude/*
+ # The reads lines below are written from the // Reads comments beside the code that reads, by
+ # go run ./go/internal/reads_lines/cmd/reads_lines -write, and go/internal/reads_lines's TestTheReadsLinesAreGenerated
+ # reds any other bytes.
++reads go/command/adamic README.md paths
++reads go/command/adamic go/command/adamic/* paths
+ reads go/command/adamic go/command/steward/policy/product-order.json
+ reads go/command/adamic go/compiler/load/testdata/0.1/compile/01_hello.ts
+ reads go/command/adamic go/compiler/lower/testdata/predicates/*.a
+@@ -175,6 +177,7 @@ reads go/command/adamic go/compiler/native/wasm/exports.mjs
+ reads go/command/adamic go/compiler/native/wasm/exports/oracle.mjs
+ reads go/command/adamic go/compiler/native/wasm/exports/types.a
+ reads go/command/adamic go/tests/oracle/testdata/non_null_*.ts
++reads go/command/adamic/tree_walk * paths
+ reads go/command/adamic/tree_walk *.go
+ reads go/command/adamic/tree_walk .gitignore
+ reads go/command/adamic/tree_walk .gitmodules
+@@ -192,11 +195,20 @@ reads go/command/adamic_admission_delta go/tests/oracle/testdata/*.a
+ reads go/command/adamic_admission_delta go/tests/oracle/testdata/*.ts
+ reads go/command/adamic_admission_delta go/tests/typescript/fixtures/*.a
+ reads go/command/adamic_admission_delta go/tests/typescript/interface_downcasts/*.ts
++reads go/command/adamic_gate/parallel_census * paths
+ reads go/command/adamic_gate/parallel_census *_test.go
+ reads go/command/adamic_gate/parallel_census go/compiler/native/normalize_test.go
+ reads go/command/adamic_gate/parallel_census go/compiler/native/string_index_test.go
+ reads go/command/adamic_gate/parallel_census go/tests/oracle/input_test.go
+ reads go/command/adamic_gate/parallel_census go/tests/oracle/oracle_test.go
++reads go/command/adamic_meter go/command/adamic_meter/testdata/adapt/* paths
++reads go/command/adamic_meter go/command/adamic_meter/testdata/compiled/* paths
++reads go/command/adamic_meter go/command/adamic_meter/testdata/corpus/* paths
++reads go/command/adamic_meter go/command/adamic_meter/testdata/optional/* paths
++reads go/command/adamic_performance go/performance/*.a paths
++reads go/command/adamic_performance go/performance/*.ts paths
++reads go/command/adamic_performance go/performance/suites.json
++reads go/command/adamic_performance/no_reader * paths
+ reads go/command/adamic_performance/no_reader *.cjs
+ reads go/command/adamic_performance/no_reader *.go
+ reads go/command/adamic_performance/no_reader *.js
+@@ -204,6 +216,9 @@ reads go/command/adamic_performance/no_reader *.mjs
+ reads go/command/adamic_performance/no_reader *.py
+ reads go/command/adamic_performance/no_reader *.sh
+ reads go/command/adamic_performance/no_reader .gitmodules
++reads go/command/adamic_test262 go/command/adamic_test262/testdata/corpus/* paths
++reads go/command/adamic_test262 go/command/adamic_test262/testdata/mini/test/* paths
++reads go/command/adamic_test262 go/command/adamic_test262/testdata/verdicts/* paths
+ reads go/command/adamic_test262 go/compiler/lower/*.go
+ reads go/command/adamic_test262 go/compiler/native_runtime/c/*.c
+ reads go/command/steward .github/workflows/release-retry.yml
+@@ -214,6 +229,7 @@ reads go/command/steward/policy go/command/steward/policy/generated.json generat
+ reads go/compiler/bridge/typescript_go go/compiler/bridge/typescript_go/archive/boundary.c
+ reads go/compiler/bridge/typescript_go go/compiler/lower/lowering_tsgo.go
+ reads go/compiler/bridge/typescript_go go/compiler/native_runtime/c/tsgo.c
++reads go/compiler/build_cache * paths
+ reads go/compiler/build_cache *.[ch]
+ reads go/compiler/build_cache *.[ch][chpx]*
+ reads go/compiler/build_cache *.go
+@@ -226,19 +242,24 @@ reads go/compiler/build_cache go/internal/host_configuration/configurations.json
+ reads go/compiler/build_cache go/tests/oracle/testdata/backend_divergences.json paths
+ reads go/compiler/build_cache libraries/cohere
+ reads go/compiler/build_cache/cmd/product_identity *_test.go
++reads go/compiler/ir go/compiler/* paths
+ reads go/compiler/ir go/compiler/**/*.go
+ reads go/compiler/ir go/compiler/*/*.go
+ reads go/compiler/ir go/compiler/ir/*.go
+ reads go/compiler/ir go/compiler/lower/*.go
+ reads go/compiler/ir go/compiler/native/*.go
++reads go/compiler/ir go/internal/* paths
+ reads go/compiler/ir go/internal/**/*.go
+ reads go/compiler/ir go/internal/*.go
+ reads go/compiler/ir go/internal/*/*.go
+ reads go/compiler/ir go/internal/flow/*.go
+ reads go/compiler/ir go/internal/fresh/*.go
++reads go/compiler/ir go/tests/helpers/* paths
+ reads go/compiler/ir go/tests/helpers/**/*.go
++reads go/compiler/ir go/tests/oracle/* paths
+ reads go/compiler/ir go/tests/oracle/**/*.go
+ reads go/compiler/load .gitmodules
++reads go/compiler/load go/compiler/load/* paths
+ reads go/compiler/load libraries/cohere
+ reads go/compiler/load/projects dedication/*
+ reads go/compiler/load/projects go/compiler/load/projects/node/tsconfig.json
+@@ -246,8 +267,11 @@ reads go/compiler/load/projects go/compiler/load/testdata/*
+ reads go/compiler/load/projects go/performance/*
+ reads go/compiler/load/projects go/tests/oracle/testdata/*
+ reads go/compiler/load/projects tsconfig.json
++reads go/compiler/lower * paths
++reads go/compiler/lower *.a
+ reads go/compiler/lower *.go
+ reads go/compiler/lower adamic/language/source.json
++reads go/compiler/lower go/compiler/*
+ reads go/compiler/lower go/compiler/ir/*.go
+ reads go/compiler/lower go/compiler/load/node_fs_file_system.a
+ reads go/compiler/lower go/compiler/lower/lowering_first_link_refusals.go
+@@ -255,6 +279,8 @@ reads go/compiler/lower go/compiler/lower/lowering_refusals.go
+ reads go/compiler/lower go/compiler/lower/testdata/map-shape.a
+ reads go/compiler/lower go/compiler/native/*.go
+ reads go/compiler/lower go/compiler/native_runtime/c/*.c
++reads go/compiler/lower go/internal/*
++reads go/compiler/lower go/progress/drivers/parser/*
+ reads go/compiler/lower go/tests/oracle/node/adamic.mjs
+ reads go/compiler/lower go/tests/oracle/node/json_decode.mjs
+ reads go/compiler/lower go/tests/oracle/node/json_encode.mjs
+@@ -280,10 +306,13 @@ reads go/compiler/lower go/tests/typescript/host/fs_directory.a
+ reads go/compiler/lower/cycle_ledger go/tests/typescript/fixtures/cycles/ledger.json
+ reads go/compiler/lower/cycle_ledger go/tests/typescript/fixtures/cycles/order.json
+ reads go/compiler/lower/cycle_ledger go/tests/typescript/fixtures/cycles/trace.json.gz
++reads go/compiler/lower/first_link_phases go/compiler/lower/* paths
+ reads go/compiler/lower/first_link_phases go/compiler/lower/*.go
+ reads go/compiler/lower/first_link_phases go/progress/firstlink/report.py
+ reads go/compiler/native go.mod
++reads go/compiler/native go/command/* paths
+ reads go/compiler/native go/command/*.go
++reads go/compiler/native go/compiler/*
+ reads go/compiler/native go/compiler/*.c
+ reads go/compiler/native go/compiler/*.go
+ reads go/compiler/native go/compiler/*.h
+@@ -304,6 +333,7 @@ reads go/compiler/native go/compiler/native_runtime/c/*
+ reads go/compiler/native go/compiler/native_runtime/c/*.[ch]
+ reads go/compiler/native go/compiler/native_runtime/c/*.c
+ reads go/compiler/native go/compiler/native_runtime/c/*.h
++reads go/compiler/native go/internal/*
+ reads go/compiler/native go/internal/*.c
+ reads go/compiler/native go/internal/*.go
+ reads go/compiler/native go/internal/*.h
+@@ -311,7 +341,9 @@ reads go/compiler/native go/internal/regexp/testdata/*
+ reads go/compiler/native go/internal/regexp/testdata/matches.json.gz
+ reads go/compiler/native go/performance/nbody.ts
+ reads go/compiler/native go/performance/regex/cases.json
++reads go/compiler/native go/tests/helpers/* paths
+ reads go/compiler/native go/tests/helpers/*.go
++reads go/compiler/native go/tests/oracle/* paths
+ reads go/compiler/native go/tests/oracle/*.go
+ reads go/compiler/native go/tests/oracle/node/adamic.mjs
+ reads go/compiler/native go/tests/oracle/node/json_decode.mjs
+@@ -360,17 +392,29 @@ reads go/compiler/native go/tests/oracle/testdata/weak_parent.a
+ reads go/compiler/native go/tests/oracle/testdata/write_stderr_order.a
+ reads go/compiler/native go/tests/oracle/testdata/write_stdout_order.a
+ reads go/compiler/native libraries/cohere
++reads go/compiler/native/runtime_products go/command/adamic/* paths
+ reads go/compiler/native/runtime_products go/command/adamic/*.go
++reads go/compiler/native/runtime_products go/compiler/compiler_job_server/* paths
+ reads go/compiler/native/runtime_products go/compiler/native_runtime/* paths
++reads go/compiler/native/runtime_products go/tests/oracle/* paths
+ reads go/compiler/native/runtime_products go/tests/oracle/*.go
+ reads go/compiler/native_runtime go/compiler/native/*.go
+ reads go/compiler/native_runtime/source_paths *.go
++reads go/internal/acheck * paths
+ reads go/internal/acheck *.a
+ reads go/internal/acheck *.go paths
+ reads go/internal/acheck go/tests/oracle/testdata/program_region/parser/*
+ reads go/internal/acheck go/tests/oracle/testdata/program_region/scanner/*
++reads go/internal/apple/generate go/internal/apple/generate/testdata/SDK/AppKit.framework/Headers/* paths
++reads go/internal/apple/generate go/internal/apple/generate/testdata/SDK/Foundation.framework/Headers/* paths
++reads go/internal/apple/generate go/internal/apple/generate/testdata/golden/* paths
+ reads go/internal/apple/naming libraries/cohere
++reads go/internal/compiler_census * paths
+ reads go/internal/compiler_census *.go
++reads go/internal/compiler_census go/command/steward/policy/compiler-dependencies.json
++reads go/internal/conformance Adamic.md
++reads go/internal/conformance go/internal/conformance/testdata/* paths
++reads go/internal/dry * paths
+ reads go/internal/dry *.a
+ reads go/internal/dry *.c
+ reads go/internal/dry *.go
+@@ -382,13 +426,17 @@ reads go/internal/dry *.sh
+ reads go/internal/dry *.ts
+ reads go/internal/dry libraries/cohere
+ reads go/internal/flow dedication/dedication.a
++reads go/internal/flow go/compiler/* paths
+ reads go/internal/flow go/compiler/**/*.go
+ reads go/internal/flow go/compiler/ir/*.go
+ reads go/internal/flow go/compiler/load/testdata/0.1/compile/*.ts
+ reads go/internal/flow go/compiler/load/testdata/0.1/compile/07_modules/geometry.ts
+ reads go/internal/flow go/compiler/load/testdata/0.1/compile/07_modules/main.ts
++reads go/internal/flow go/internal/* paths
+ reads go/internal/flow go/internal/**/*.go
++reads go/internal/flow go/tests/helpers/* paths
+ reads go/internal/flow go/tests/helpers/**/*.go
++reads go/internal/flow go/tests/oracle/* paths
+ reads go/internal/flow go/tests/oracle/**/*.go
+ reads go/internal/flow go/tests/oracle/node/adamic.mjs
+ reads go/internal/flow go/tests/oracle/node/json_decode.mjs
+@@ -454,6 +502,7 @@ reads go/internal/fresh dedication/dedication.a
+ reads go/internal/fresh go/compiler/load/testdata/0.1/compile/*.ts
+ reads go/internal/fresh go/compiler/load/testdata/0.1/compile/07_modules/geometry.ts
+ reads go/internal/fresh go/compiler/load/testdata/0.1/compile/07_modules/main.ts
++reads go/internal/fresh go/internal/flow/testdata/* paths
+ reads go/internal/fresh go/internal/flow/testdata/*.a
+ reads go/internal/fresh go/tests/oracle/testdata/*.a
+ reads go/internal/fresh go/tests/oracle/testdata/*.ts
+@@ -467,11 +516,18 @@ reads go/internal/fuzz go/tests/oracle/node/json_encode.mjs
+ reads go/internal/fuzz go/tests/oracle/node/node.mjs
+ reads go/internal/reads_lines *.go
+ reads go/internal/reads_lines *go.mod paths
++reads go/internal/reads_lines go/* paths
+ reads go/internal/reads_lines go/command/steward/policy/executors.txt
++reads go/internal/reads_lines go/compiler/bridge/typescript_go/tsgo.h
+ reads go/internal/regexp .gitmodules
++reads go/internal/regexp go/internal/regexp/* paths
+ reads go/internal/regexp libraries/cohere
++reads go/internal/split go/internal/split/testdata/* paths
+ reads go/internal/split go/tests/oracle/node/json_types.go
+ reads go/internal/split go/tests/oracle/testdata/*
++reads go/internal/split go/tests/workers/compute/handler.a
++reads go/internal/unicode_properties go/internal/unicode_properties/* paths
++reads go/internal/worker go/internal/worker/testdata/* paths
+ reads go/internal/worker go/internal/worker/wasm/*.mjs
+ reads go/internal/worker go/tests/oracle/node/adamic.mjs
+ reads go/internal/worker go/tests/oracle/node/json_decode.mjs
+@@ -484,22 +540,33 @@ reads go/internal/worker go/tests/workers/compute/*
+ reads go/internal/worker go/tests/workers/environment-wasm/*
+ reads go/internal/worker go/tests/workers/environment/*
+ reads go/internal/worker go/tests/workers/replay.mjs
++reads go/internal/worker/wasm go/internal/worker/wasm/* paths
++reads go/performance go/performance/game/* paths
+ reads go/performance go/performance/game/lay-toolchains.sh
+ reads go/progress/adapted_tree .gitattributes
+ reads go/progress/adapted_tree adamic/language/*
+ reads go/progress/adapted_tree go/compiler/lower/testdata/host_binding/performance_core_adapted.txt
+ reads go/progress/adapted_tree go/compiler/lower/testdata/host_binding/performance_core_timing_facade.txt
++reads go/progress/adapted_tree/census * paths
+ reads go/progress/adapted_tree/census *.go
++reads go/progress/adapted_tree/census libraries/cohere
+ reads go/progress/census/latent go/compiler/lower/*.go
+ reads go/progress/census/latent go/compiler/lower/lower.go
++reads go/progress/census/latent go/progress/census/latent/* paths
+ reads go/progress/census/latent go/progress/census/latent/import_clean/*.go
+ reads go/progress/census/latent go/progress/census/latent/refusal_rewrite/*.go
+ reads go/progress/census/latent go/progress/census/latent/replay/main.go.txt
+ reads go/progress/census/latent go/progress/census/latent/state_copy/*.go
+ reads go/progress/census/latent go/progress/census/latent/statement_rewrite/*.go
+ reads go/progress/census/latent go/progress/census/latent/timing/timing.go
++reads go/progress/census/latent go/progress/census/predicates/tools/* paths
++reads go/progress/census/latent go/progress/census/predicates/tools/*.go.txt
++reads go/progress/census/latent go/progress/census/predicates/tools/lower.go.txt
++reads go/progress/census/latent/import_clean go/compiler/lower/* paths
+ reads go/progress/census/latent/import_clean go/compiler/lower/*.go
++reads go/progress/census/latent/overlay_text go/compiler/lower/* paths
+ reads go/progress/census/latent/overlay_text go/compiler/lower/*.go
++reads go/progress/census/latent/overlay_text go/progress/* paths
+ reads go/progress/census/latent/overlay_text go/progress/*.go.txt
+ reads go/progress/census/latent/overlay_text go/progress/census/latent/lower.go.txt
+ reads go/progress/census/latent/overlay_text go/progress/census/latent/main.go.txt
+@@ -512,16 +579,22 @@ reads go/progress/census/latent/overlay_text go/progress/census/latent/units.go.
+ reads go/progress/census/latent/refusal_rewrite go.mod
+ reads go/progress/census/latent/refusal_rewrite go/compiler/lower/*.go
+ reads go/progress/census/latent/replay go/progress/census/latent/make_overlay.py
++reads go/progress/census/latent/state_copy go/compiler/ir/* paths
+ reads go/progress/census/latent/state_copy go/compiler/ir/*.go
+ reads go/progress/census/latent/state_copy go/compiler/lower/*.go
+ reads go/progress/census/latent/state_copy go/progress/census/latent/full.go.txt
+ reads go/progress/census/latent/state_copy go/progress/census/latent/speculative.go.txt
+ reads go/progress/census/latent/statement_rewrite go/compiler/lower/*.go
+ reads go/progress/census/scan-all go/progress/census/latent/declared.py
++reads go/progress/census/scan-all go/progress/census/latent/refusal_rewrite/* paths
+ reads go/progress/lane .gitattributes
+ reads go/progress/lane adamic/language/*
+ reads go/progress/lane go/progress/*
+ reads go/tests/cohere_settings * paths
++reads go/tests/cohere_settings Cohere.ts
++reads go/tests/cohere_settings go/compiler/load/projects/node/Cohere.ts
++reads go/tests/cohere_settings go/compiler/load/projects/node/tsconfig.json
++reads go/tests/cohere_settings go/progress/census/pair/tests/qeanycw/provenance.json
+ reads go/tests/cohere_settings go/progress/drivers/tsc/corpus.py
+ reads go/tests/cohere_settings go/progress/drivers/tsc/selection.json paths
+ reads go/tests/cohere_settings go/progress/lane/generate-api.py
+@@ -534,13 +607,20 @@ reads go/tests/cohere_settings go/progress/verdict/selection.json paths
+ reads go/tests/cohere_settings go/tests/typescript/fixtures/records/input-fixtures/* paths
+ reads go/tests/cohere_settings go/tests/typescript/fixtures/records/input-fixtures/*/tsconfig.json
+ reads go/tests/cohere_settings go/tests/typescript/fixtures/records/input-fixtures/manifest.json
++reads go/tests/cohere_settings tsconfig.json
+ reads go/tests/helpers/corpus_files .gitignore
+ reads go/tests/helpers/tracked .gitignore
++reads go/tests/oracle Adamic.md
++reads go/tests/oracle adamic/language/adapt/48-memoize/a-explicit.a
++reads go/tests/oracle adamic/language/adapt/48-memoize/a.a
++reads go/tests/oracle adamic/language/adapt/48-memoize/b-explicit.a
++reads go/tests/oracle adamic/language/adapt/48-memoize/b.a
+ reads go/tests/oracle adamic/language/api/package-lock.json
+ reads go/tests/oracle dedication/dedication.a
+ reads go/tests/oracle go/command/adamic/testdata/*
+ reads go/tests/oracle go/command/adamic/testdata/wasi/request.a
+ reads go/tests/oracle go/command/steward/policy/smoke.txt
++reads go/tests/oracle go/compiler/*
+ reads go/tests/oracle go/compiler/load/testdata/*
+ reads go/tests/oracle go/compiler/load/testdata/0.1/compile/01_hello.ts
+ reads go/tests/oracle go/compiler/load/testdata/0.1/compile/02_fizzbuzz.ts
+@@ -558,7 +638,9 @@ reads go/tests/oracle go/compiler/native/*
+ reads go/tests/oracle go/compiler/native_runtime/*
+ reads go/tests/oracle go/compiler/native_runtime/c/*
+ reads go/tests/oracle go/compiler/native_runtime/c/regexp_replace.c
++reads go/tests/oracle go/internal/*
+ reads go/tests/oracle go/internal/fresh/testdata/regexp_tree.ts
++reads go/tests/oracle go/performance/parallel_files.a
+ reads go/tests/oracle go/progress/drivers/scanner/probes/*/main.a
+ reads go/tests/oracle go/progress/drivers/scanner/probes/cyclic-initialized-value/*.a
+ reads go/tests/oracle go/progress/drivers/scanner/probes/cyclic-initialized-value/main.a
+@@ -566,11 +648,14 @@ reads go/tests/oracle go/progress/drivers/scanner/probes/cyclic-premature-value/
+ reads go/tests/oracle go/progress/drivers/scanner/probes/cyclic-premature-value/main.a
+ reads go/tests/oracle go/progress/drivers/scanner/probes/nested-*.a
+ reads go/tests/oracle go/tests/admission/lowering-repros/r05/main.a
++reads go/tests/oracle go/tests/admission/negative-witnesses.json
++reads go/tests/oracle go/tests/oracle/* paths
+ reads go/tests/oracle go/tests/oracle/node/adamic.mjs
+ reads go/tests/oracle go/tests/oracle/node/json_decode.mjs
+ reads go/tests/oracle go/tests/oracle/node/json_encode.mjs
+ reads go/tests/oracle go/tests/oracle/node/json_types.go
+ reads go/tests/oracle go/tests/oracle/node/node.mjs
++reads go/tests/oracle go/tests/oracle/node/wasi-shim.mjs
+ reads go/tests/oracle go/tests/oracle/node/wasi.mjs
+ reads go/tests/oracle go/tests/oracle/testdata/conditions_ledger78_coverage.json
+ reads go/tests/oracle go/tests/oracle/testdata/conditions_ledger78_sites.json
+@@ -585,11 +670,19 @@ reads go/tests/oracle go/tests/typescript/fixtures/nested-functions/refused/01_s
+ reads go/tests/oracle go/tests/typescript/fixtures/taste/17_binder_flow.a
+ reads go/tests/oracle go/tests/typescript/interface_downcasts/*
+ reads go/tests/oracle go/tests/typescript/namespaces/init_sys/cwd-control.a
++reads go/tests/oracle go/tests/typescript/namespaces/init_sys/cwd.a
+ reads go/tests/oracle go/tests/typescript/namespaces/init_sys/realpath-control.a
+ reads go/tests/oracle go/tests/typescript/namespaces/live_export/live.a
+ reads go/tests/oracle go/tests/typescript/namespaces/parser_stops/native-callable-namespace.a
+ reads go/tests/oracle go/tests/typescript/namespaces/parser_stops/native-namespace-class.a
+ reads go/tests/oracle go/tests/typescript/namespaces/parser_stops/native-namespace-object-receiver.a
++reads go/tests/oracle go/tests/typescript/namespaces/shapes/*.a
++reads go/tests/oracle go/tests/typescript/parser/factories/*.a
++reads go/tests/oracle go/tests/typescript/parser/node-array/*.a
++reads go/tests/oracle go/tests/typescript/parser/rulings/*.a
++reads go/tests/oracle go/tests/typescript/parser/speculation/*.a
++reads go/tests/oracle go/tests/typescript/parser/stack/*.a
++reads go/tests/oracle/count_products * paths
+ reads go/tests/rulings *.a
+ reads go/tests/rulings *.cjs
+ reads go/tests/rulings *.go
+diff --git a/go/compiler/build_cache/gomod_test.go b/go/compiler/build_cache/gomod_test.go
+index a1ecf86fb6..2dd99e0806 100644
+--- a/go/compiler/build_cache/gomod_test.go
++++ b/go/compiler/build_cache/gomod_test.go
+@@ -164,6 +164,8 @@ func TestGoModReplacementsAreGosForEveryTrackedGoMod(test *testing.T) {
+ 	root := repositoryRootForTest(test)
+ 	var found []string
+ 	// Reads: */go.mod
++	// The walk lists every folder, so a file added or removed anywhere moves the key.
++	// Reads paths: *
+ 	walkError := filepath.WalkDir(root, func(name string, entry fs.DirEntry, pathError error) error {
+ 		if pathError != nil {
+ 			return pathError
+diff --git a/go/compiler/build_cache/listing_sources_test.go b/go/compiler/build_cache/listing_sources_test.go
+index eace2c78aa..595b123c0b 100644
+--- a/go/compiler/build_cache/listing_sources_test.go
++++ b/go/compiler/build_cache/listing_sources_test.go
+@@ -42,6 +42,8 @@ func TestNoTrackedIncludeNamesAFileAPackageListingLeavesOut(test *testing.T) {
+ 	// Reads: *.go
+ 	// Reads: *.[ch]
+ 	// Reads: *.[ch][chpx]*
++	// The walk lists every folder, so a file added or removed anywhere moves the key.
++	// Reads paths: *
+ 	walkError := filepath.WalkDir(root, func(file string, entry fs.DirEntry, pathError error) error {
+ 		if pathError != nil {
+ 			return pathError
+diff --git a/go/compiler/build_cache/makecensus_test.go b/go/compiler/build_cache/makecensus_test.go
+index a29c3e1c56..79f80f2c5d 100644
+--- a/go/compiler/build_cache/makecensus_test.go
++++ b/go/compiler/build_cache/makecensus_test.go
+@@ -235,6 +235,7 @@ func TestAGoProductsBuildReadsNoStateButItsInitializers(test *testing.T) {
+ 	}
+ 	// The census's linkname walk (lean_census's linknames) reads every Go file under the checkout's root.
+ 	// Reads: *.go
++	// Reads paths: *
+ 	findings, findingsError := census.Findings()
+ 	if findingsError != nil {
+ 		test.Fatal(findingsError)
+diff --git a/go/compiler/build_cache/precise_lean_test.go b/go/compiler/build_cache/precise_lean_test.go
+index 61ababaa63..ee339ed576 100644
+--- a/go/compiler/build_cache/precise_lean_test.go
++++ b/go/compiler/build_cache/precise_lean_test.go
+@@ -181,6 +181,8 @@ func handedBuildsIn(test *testing.T, root string) []string {
+ 		set  *token.FileSet
+ 	}
+ 	packages := map[string][]parsed{}
++	// The walk lists every folder, so a file added or removed anywhere moves the key.
++	// Reads paths: *
+ 	walkError := filepath.WalkDir(root, func(name string, entry os.DirEntry, pathError error) error {
+ 		if pathError != nil {
+ 			return nil
+@@ -261,6 +263,8 @@ func leanCallersIn(test *testing.T, root string) []string {
+ 	test.Helper()
+ 	const importPath = "github.com/system-inc/adamic/go/compiler/build_cache"
+ 	found := map[string]bool{}
++	// The walk lists every folder, so a file added or removed anywhere moves the key.
++	// Reads paths: *
+ 	walkError := filepath.WalkDir(root, func(name string, entry os.DirEntry, pathError error) error {
+ 		if pathError != nil {
+ 			return nil
+diff --git a/go/compiler/ir/function_length_guard_test.go b/go/compiler/ir/function_length_guard_test.go
+index 9c6b64c457..4886355dd3 100644
+--- a/go/compiler/ir/function_length_guard_test.go
++++ b/go/compiler/ir/function_length_guard_test.go
+@@ -19,12 +19,16 @@ func TestEverySwitchOverLengthNamesFunctionLength(test *testing.T) {
+ 	switches := 0
+ 	for _, root := range []string{
+ 		// Reads: go/compiler/**/*.go
++		// Reads paths: go/compiler/*
+ 		"..",
+ 		// Reads: go/internal/**/*.go
++		// Reads paths: go/internal/*
+ 		"../../internal",
+ 		// Reads: go/tests/helpers/**/*.go
++		// Reads paths: go/tests/helpers/*
+ 		"../../tests/helpers",
+ 		// Reads: go/tests/oracle/**/*.go
++		// Reads paths: go/tests/oracle/*
+ 		"../../tests/oracle",
+ 	} {
+ 		walkError := filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
+diff --git a/go/compiler/ir/iterator_next_guard_test.go b/go/compiler/ir/iterator_next_guard_test.go
+index dbb522f042..bba7da1a9b 100644
+--- a/go/compiler/ir/iterator_next_guard_test.go
++++ b/go/compiler/ir/iterator_next_guard_test.go
+@@ -24,12 +24,16 @@ func TestEverySwitchOverGeneratorNextNamesIteratorNext(test *testing.T) {
+ 	switches := 0
+ 	for _, root := range []string{
+ 		// Reads: go/compiler/**/*.go
++		// Reads paths: go/compiler/*
+ 		"..",
+ 		// Reads: go/internal/**/*.go
++		// Reads paths: go/internal/*
+ 		"../../internal",
+ 		// Reads: go/tests/helpers/**/*.go
++		// Reads paths: go/tests/helpers/*
+ 		"../../tests/helpers",
+ 		// Reads: go/tests/oracle/**/*.go
++		// Reads paths: go/tests/oracle/*
+ 		"../../tests/oracle",
+ 	} {
+ 		walkError := filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
+diff --git a/go/compiler/load/prelude_files_test.go b/go/compiler/load/prelude_files_test.go
+index b52a8790c1..df7441110e 100644
+--- a/go/compiler/load/prelude_files_test.go
++++ b/go/compiler/load/prelude_files_test.go
+@@ -22,6 +22,8 @@ func TestThePreludeIsThreeFiles(test *testing.T) {
+ 	}
+ 
+ 	// On disk: every prelude file beside load's source is one of the three.
++	// This lists the whole folder, so a file added or removed there moves the key.
++	// Reads paths: go/compiler/load/*
+ 	onDisk, globError := filepath.Glob("prelude*.d.ts")
+ 	if globError != nil {
+ 		test.Fatal(globError)
+diff --git a/go/compiler/lower/cycles_equality_products_test.go b/go/compiler/lower/cycles_equality_products_test.go
+index 600ea3f9e1..7cb5b6707e 100644
+--- a/go/compiler/lower/cycles_equality_products_test.go
++++ b/go/compiler/lower/cycles_equality_products_test.go
+@@ -35,6 +35,7 @@ var cycleEqualityProducts = map[string]string{
+ // separate from compiler_inputs: fixture imports must remain keyed even if the
+ // compiler's input list becomes narrower.
+ func cycleEqualityProgramFiles(path string) []string {
++	// Reads: go/progress/drivers/parser/*
+ 	return []string{
+ 		"go/compiler/lower/testdata/loom-implied-target",
+ 		"go/tests/typescript/fixtures/cycles",
+@@ -45,6 +46,9 @@ func cycleEqualityProgramFiles(path string) []string {
+ 
+ func cycleEqualityProduct(test *testing.T, path string) string {
+ 	test.Helper()
++	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
++	// Reads: go/compiler/*
++	// Reads: go/internal/*
+ 	name, ok := cycleEqualityProducts[path]
+ 	if !ok {
+ 		test.Fatalf("no cycle equality product for %s", path)
+diff --git a/go/compiler/lower/cycles_equality_test.go b/go/compiler/lower/cycles_equality_test.go
+index 2bb9cef2dc..bb5a25d704 100644
+--- a/go/compiler/lower/cycles_equality_test.go
++++ b/go/compiler/lower/cycles_equality_test.go
+@@ -25,6 +25,9 @@ import (
+ 
+ var cycleComparisonInputs = sync.OnceValues(func() ([]string, error) {
+ 	var paths []string
++	// Every .a program of the tree is compared, wherever it sits, so one added anywhere joins the inventory.
++	// Reads: *.a
++	// Reads paths: *
+ 	walkError := filepath.WalkDir("../../..", func(path string, entry fs.DirEntry, pathError error) error {
+ 		if pathError != nil {
+ 			return pathError
+diff --git a/go/compiler/lower/first_link_option_test.go b/go/compiler/lower/first_link_option_test.go
+index 743d6358b8..80e3534c5a 100644
+--- a/go/compiler/lower/first_link_option_test.go
++++ b/go/compiler/lower/first_link_option_test.go
+@@ -38,6 +38,8 @@ const firstLinkLowerImport = `"github.com/system-inc/adamic/go/compiler/lower"`
+ func firstLinkOptionLeaks(test *testing.T, root string, override map[string]string) []string {
+ 	test.Helper()
+ 	var leaks []string
++	// The walk lists every folder, so a file added or removed anywhere moves the key.
++	// Reads paths: *
+ 	walkError := filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
+ 		if pathError != nil {
+ 			return pathError
+diff --git a/go/compiler/lower/first_link_phases/firstlinkphases_test.go b/go/compiler/lower/first_link_phases/firstlinkphases_test.go
+index 260ae4f32b..15ebd6c6ad 100644
+--- a/go/compiler/lower/first_link_phases/firstlinkphases_test.go
++++ b/go/compiler/lower/first_link_phases/firstlinkphases_test.go
+@@ -185,6 +185,8 @@ func firstLinkRowNames(declaration *ast.FuncDecl) map[string]bool {
+ func firstLinkLoweringPhases(test *testing.T, override map[string]string) (body, whole, unread []string) {
+ 	test.Helper()
+ 	// Reads: go/compiler/lower/*.go
++	// This lists the whole folder, so a file added or removed there moves the key.
++	// Reads paths: go/compiler/lower/*
+ 	paths, globError := filepath.Glob(filepath.Join(firstLinkLowerDirectory, "*.go"))
+ 	if globError != nil {
+ 		test.Fatal(globError)
+diff --git a/go/compiler/lower/ownership_query_test.go b/go/compiler/lower/ownership_query_test.go
+index f32ff17a02..70152d8c33 100644
+--- a/go/compiler/lower/ownership_query_test.go
++++ b/go/compiler/lower/ownership_query_test.go
+@@ -439,6 +439,9 @@ func TestOwnershipAgreementMovesRefusedUnknown(test *testing.T) {
+ 
+ func ownershipObjectsAgreementProduct(test *testing.T) string {
+ 	test.Helper()
++	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
++	// Reads: go/compiler/*
++	// Reads: go/internal/*
+ 	inputs := build_cache.Inputs{Name: "ownership-query-objects-agreement", Files: append(
+ 		compiler_inputs.Lowering(),
+ 		"go/compiler/lower/ownership_query_test.go",
+diff --git a/go/compiler/native/fswatch_test.go b/go/compiler/native/fswatch_test.go
+index efe8f5d772..92edf53db2 100644
+--- a/go/compiler/native/fswatch_test.go
++++ b/go/compiler/native/fswatch_test.go
+@@ -331,6 +331,9 @@ func fileSystemWatchProduct(test *testing.T, variant string, options native_runt
+ 		value, set := os.LookupEnv(variable)
+ 		flags = append(flags, fmt.Sprintf("env:%s:set=%t:value=%s", variable, set, value))
+ 	}
++	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
++	// Reads: go/compiler/*
++	// Reads: go/internal/*
+ 	inputs := build_cache.Inputs{Name: "native-fs-watch-" + variant,
+ 		Files: append(
+ 			compiler_inputs.Lowering(),
+diff --git a/go/compiler/native/host_shapes_test.go b/go/compiler/native/host_shapes_test.go
+index c0b0ae5a89..3d9fbd8cfa 100644
+--- a/go/compiler/native/host_shapes_test.go
++++ b/go/compiler/native/host_shapes_test.go
+@@ -1077,8 +1077,11 @@ func scannedHostShapes(test *testing.T) ([]foundShape, []string) {
+ 		// Reads: go/compiler/*.go
+ 		// Reads: go/internal/*.go
+ 		// Reads: go/tests/helpers/*.go
++		// Reads paths: go/tests/helpers/*
+ 		// Reads: go/command/*.go
++		// Reads paths: go/command/*
+ 		// Reads: go/tests/oracle/*.go
++		// Reads paths: go/tests/oracle/*
+ 		generated, generatedUnclassified, generatedShapesError := generatedShapes(filepath.Join("..", "..", ".."))
+ 		if generatedShapesError != nil {
+ 			hostShapeScan.scanError = generatedShapesError
+diff --git a/go/compiler/native/names_split_test.go b/go/compiler/native/names_split_test.go
+index ca3d0b0f1b..06c4b913d9 100644
+--- a/go/compiler/native/names_split_test.go
++++ b/go/compiler/native/names_split_test.go
+@@ -22,6 +22,9 @@ import (
+ func stableSplitProduct(test *testing.T, name string) string {
+ 	test.Helper()
+ 	path := "go/tests/oracle/testdata/" + name + ".a"
++	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
++	// Reads: go/compiler/*
++	// Reads: go/internal/*
+ 	inputs := build_cache.Inputs{
+ 		Name: "stable identity split " + name,
+ 		Files: append(
+diff --git a/go/compiler/native/runtime_products/archives_made_test.go b/go/compiler/native/runtime_products/archives_made_test.go
+index f281c92d56..ce596c63f5 100644
+--- a/go/compiler/native/runtime_products/archives_made_test.go
++++ b/go/compiler/native/runtime_products/archives_made_test.go
+@@ -61,6 +61,8 @@ func (recorder *stoppingRecorder) recover() {
+ // archives built with build_cache.Product again.
+ func TestOracleMakesNoArchiveOfItsOwn(test *testing.T) {
+ 	test.Parallel()
++	// This lists the whole folder, so a file added or removed there moves the key.
++	// Reads paths: go/tests/oracle/*
+ 	findings, asked, archivesMadeInError := archivesMadeIn(
+ 		filepath.Join(repositoryRoot(test), "go", "tests", "oracle"),
+ 		"ProgramArchive",
+@@ -116,6 +118,8 @@ func TestOracleMakesNoArchiveOfItsOwn(test *testing.T) {
+ // go/command/adamic's debug archive built with build_cache.Product again.
+ func TestCommandMakesNoArchiveOfItsOwn(test *testing.T) {
+ 	test.Parallel()
++	// This lists the whole folder, so a file added or removed there moves the key.
++	// Reads paths: go/command/adamic/*
+ 	findings, asked, archivesMadeInError := archivesMadeIn(
+ 		filepath.Join(repositoryRoot(test), "go", "command", "adamic"),
+ 		"CommandArchive",
+diff --git a/go/compiler/native/runtime_products/census_test.go b/go/compiler/native/runtime_products/census_test.go
+index 458356007b..9a53c9fc46 100644
+--- a/go/compiler/native/runtime_products/census_test.go
++++ b/go/compiler/native/runtime_products/census_test.go
+@@ -1209,6 +1209,8 @@ func TestTheArchivesBuildPathReadsOnlyWhatItsKeyHolds(test *testing.T) {
+ 			jobserverEnvironment,
+ 		},
+ 	}
++	// leanCensus lists the folder of each package on a build's path, so a file added or removed there moves the key.
++	// Reads paths: go/compiler/compiler_job_server/*
+ 	var findings []string
+ 	for _, path := range slices.Sorted(maps.Keys(buildPath)) {
+ 		relative := strings.TrimPrefix(path, modulePath+"/")
+diff --git a/go/compiler/native/runtime_sentinels_test.go b/go/compiler/native/runtime_sentinels_test.go
+index b2f524669e..1dca46017d 100644
+--- a/go/compiler/native/runtime_sentinels_test.go
++++ b/go/compiler/native/runtime_sentinels_test.go
+@@ -83,7 +83,9 @@ func TestGroupsSentinelNamesOnlyGroupsShapes(test *testing.T) {
+ 	// Reads: go/internal/*.c
+ 	// Reads: go/internal/*.h
+ 	// Reads: go/tests/helpers/*.go
++	// Reads paths: go/tests/helpers/*
+ 	// Reads: go/tests/oracle/*.go
++	// Reads paths: go/tests/oracle/*
+ 	root := filepath.Join("..", "..", "..")
+ 	var found []string
+ 	for _, top := range []string{"go/compiler", "go/internal", "go/tests/helpers", "go/tests/oracle"} {
+diff --git a/go/compiler/native/source_lines_products_test.go b/go/compiler/native/source_lines_products_test.go
+index 983eeb3872..8b415c8457 100644
+--- a/go/compiler/native/source_lines_products_test.go
++++ b/go/compiler/native/source_lines_products_test.go
+@@ -51,6 +51,9 @@ func debugProductInputs(name string, options native_runtime.Options) build_cache
+ 		value, set := os.LookupEnv(variable)
+ 		flags = append(flags, fmt.Sprintf("env:%s:set=%t:value=%s", variable, set, value))
+ 	}
++	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
++	// Reads: go/compiler/*
++	// Reads: go/internal/*
+ 	return build_cache.Inputs{
+ 		Name:      name,
+ 		Files:     append(compiler_inputs.Lowering(), "go/command/adamic"),
+diff --git a/go/compiler/native/sources_test.go b/go/compiler/native/sources_test.go
+index 65bb542029..a41adee3c5 100644
+--- a/go/compiler/native/sources_test.go
++++ b/go/compiler/native/sources_test.go
+@@ -343,6 +343,9 @@ func sourceProduct(test *testing.T, variant string, options native_runtime.Optio
+ 		value, set := os.LookupEnv(variable)
+ 		flags = append(flags, fmt.Sprintf("env:%s:set=%t:value=%s", variable, set, value))
+ 	}
++	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
++	// Reads: go/compiler/*
++	// Reads: go/internal/*
+ 	inputs := build_cache.Inputs{Name: "native-sources-" + variant, Files: compiler_inputs.Lowering(),
+ 		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()), Flags: flags,
+ 		Toolchain: []string{
+diff --git a/go/compiler/native/timers_test.go b/go/compiler/native/timers_test.go
+index 4e52bd14de..29f62d7e19 100644
+--- a/go/compiler/native/timers_test.go
++++ b/go/compiler/native/timers_test.go
+@@ -591,6 +591,9 @@ func timerProduct(test *testing.T, variant string, options native_runtime.Option
+ 		value, set := os.LookupEnv(variable)
+ 		flags = append(flags, fmt.Sprintf("env:%s:set=%t:value=%s", variable, set, value))
+ 	}
++	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
++	// Reads: go/compiler/*
++	// Reads: go/internal/*
+ 	inputs := build_cache.Inputs{Name: "native-timers-" + variant, Files: compiler_inputs.Lowering(),
+ 		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()), Flags: flags,
+ 		Toolchain: []string{
+diff --git a/go/compiler/native/watchfile_test.go b/go/compiler/native/watchfile_test.go
+index 3718e24ca0..8605ec6452 100644
+--- a/go/compiler/native/watchfile_test.go
++++ b/go/compiler/native/watchfile_test.go
+@@ -189,6 +189,9 @@ func watchProviderInputs(variant string, options native_runtime.Options) build_c
+ 		value, set := os.LookupEnv(name)
+ 		flags = append(flags, fmt.Sprintf("env:%s:set=%t:value=%s", name, set, value))
+ 	}
++	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
++	// Reads: go/compiler/*
++	// Reads: go/internal/*
+ 	return build_cache.Inputs{Name: "native-watch-file-hooks-" + variant,
+ 		Files: append(
+ 			compiler_inputs.Lowering(),
+diff --git a/go/internal/acheck/acheck_test.go b/go/internal/acheck/acheck_test.go
+index 82c0b01885..8cad98c7c8 100644
+--- a/go/internal/acheck/acheck_test.go
++++ b/go/internal/acheck/acheck_test.go
+@@ -295,6 +295,8 @@ func TestTheCheckFindsAndJudgesAsTheGateDid(test *testing.T) {
+ // submodule (a directory holding its own .git) or node_modules, which aren't the module's.
+ func programsOutsidePackages(root string) ([]string, error) {
+ 	packages, programs := map[string]bool{}, []string{}
++	// The walk lists every folder, so a file added or removed anywhere moves the key.
++	// Reads paths: *
+ 	walkError := filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
+ 		if pathError != nil {
+ 			return pathError
+diff --git a/go/internal/apple/generate/generate_test.go b/go/internal/apple/generate/generate_test.go
+index 0e03b1d8fa..2cda529faa 100644
+--- a/go/internal/apple/generate/generate_test.go
++++ b/go/internal/apple/generate/generate_test.go
+@@ -23,6 +23,9 @@ func fixtureConfiguration(test *testing.T) Configuration {
+ 	if absolutePathError != nil {
+ 		test.Fatal(absolutePathError)
+ 	}
++	// The generator lists each framework's headers, so a header added or removed moves the key.
++	// Reads paths: go/internal/apple/generate/testdata/SDK/AppKit.framework/Headers/*
++	// Reads paths: go/internal/apple/generate/testdata/SDK/Foundation.framework/Headers/*
+ 	return Configuration{Frameworks: []Framework{
+ 		{Name: "AppKit", Headers: filepath.Join(root, "AppKit.framework/Headers")},
+ 		{Name: "Foundation", Headers: filepath.Join(root, "Foundation.framework/Headers")},
+@@ -61,6 +64,8 @@ func TestClangGolden(test *testing.T) {
+ 	test.Parallel()
+ 	output := fixtureOutput(test)
+ 	golden := map[string][]byte{}
++	// This lists the whole folder, so a file added or removed there moves the key.
++	// Reads paths: go/internal/apple/generate/testdata/golden/*
+ 	walkError := filepath.WalkDir("testdata/golden", func(path string, entry os.DirEntry, pathError error) error {
+ 		if pathError != nil {
+ 			return pathError
+diff --git a/go/internal/compiler_census/census_test.go b/go/internal/compiler_census/census_test.go
+index 65074aa63e..e9bd465515 100644
+--- a/go/internal/compiler_census/census_test.go
++++ b/go/internal/compiler_census/census_test.go
+@@ -82,6 +82,8 @@ func TestEveryCCompilerRunsThroughNative(test *testing.T) {
+ 	}
+ 	seen := map[string]bool{}
+ 	var unlisted []string
++	// The walk lists every folder, so a file added or removed anywhere moves the key.
++	// Reads paths: *
+ 	walkError := filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
+ 		if pathError != nil {
+ 			return pathError
+diff --git a/go/internal/compiler_census/compiler_map_test.go b/go/internal/compiler_census/compiler_map_test.go
+index 130d2ca6bb..542a254e74 100644
+--- a/go/internal/compiler_census/compiler_map_test.go
++++ b/go/internal/compiler_census/compiler_map_test.go
+@@ -17,6 +17,7 @@ import (
+ // go/tests/oracle); the host's platform alone (on linux, go/performance/apple, a package only on darwin, is missed).
+ func TestTheCompilerMapIsGenerated(test *testing.T) {
+ 	test.Parallel()
++	// Reads: go/command/steward/policy/compiler-dependencies.json
+ 	// Reads: *.go
+ 	root, absolutePathError := filepath.Abs(filepath.Join("..", "..", ".."))
+ 	if absolutePathError != nil {
+diff --git a/go/internal/compiler_census/jobserver_test.go b/go/internal/compiler_census/jobserver_test.go
+index 3a1281daeb..705a16de78 100644
+--- a/go/internal/compiler_census/jobserver_test.go
++++ b/go/internal/compiler_census/jobserver_test.go
+@@ -46,6 +46,8 @@ func TestEveryNativeBuildIsBoundedByTheProcessJobserver(test *testing.T) {
+ 		importsCode, importsTest bool
+ 	}
+ 	directories := map[string]*directory{}
++	// The walk lists every folder, so a file added or removed anywhere moves the key.
++	// Reads paths: *
+ 	walkError := filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
+ 		if pathError != nil {
+ 			return pathError
+diff --git a/go/internal/conformance/conformance_test.go b/go/internal/conformance/conformance_test.go
+index 75142d0213..731b7736d8 100644
+--- a/go/internal/conformance/conformance_test.go
++++ b/go/internal/conformance/conformance_test.go
+@@ -220,10 +220,13 @@ func runOnNode(test *testing.T, path string) run {
+ 
+ func TestEveryCaseKeepsTheSpecsPromise(test *testing.T) {
+ 	test.Parallel()
++	// Reads: Adamic.md
+ 	spec, readError := os.ReadFile(filepath.Join("..", "..", "..", "Adamic.md"))
+ 	if readError != nil {
+ 		test.Fatal(readError)
+ 	}
++	// This lists the whole folder, so a file added or removed there moves the key.
++	// Reads paths: go/internal/conformance/testdata/*
+ 	var paths []string
+ 	for _, pattern := range []string{"*.a", "*.ts"} {
+ 		matches, globError := filepath.Glob(filepath.Join("testdata", "*", pattern))
+diff --git a/go/internal/dry/mirrors_test.go b/go/internal/dry/mirrors_test.go
+index 3aa4e69529..e9a9f5e243 100644
+--- a/go/internal/dry/mirrors_test.go
++++ b/go/internal/dry/mirrors_test.go
+@@ -54,6 +54,8 @@ func TestCohereMirrors(test *testing.T) {
+ // goFiles includes scratch files, generated files and tests, regardless of build tags. visit gets each file's
+ // declared values with it, so an identifier in the file can be followed to the string it names.
+ func goFiles(root string, visit func(string, *ast.File, fileValues) error) error {
++	// The walk lists every folder, so a file added or removed anywhere moves the key.
++	// Reads paths: *
+ 	return filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
+ 		if pathError != nil {
+ 			return pathError
+@@ -305,6 +307,8 @@ func hasProvenance(file *ast.File) bool {
+ // documents and string literals are not source provenance headers.
+ func sourceHeaders(root string) (map[string]bool, error) {
+ 	headers := map[string]bool{}
++	// The walk lists every folder, so a file added or removed anywhere moves the key.
++	// Reads paths: *
+ 	walkError := filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
+ 		if pathError != nil {
+ 			return pathError
+diff --git a/go/internal/flow/source_line_test.go b/go/internal/flow/source_line_test.go
+index 0d62d34700..07b4c0488e 100644
+--- a/go/internal/flow/source_line_test.go
++++ b/go/internal/flow/source_line_test.go
+@@ -79,12 +79,16 @@ func TestEveryStatementIsClassified(test *testing.T) {
+ 	dispatchers := 0
+ 	for _, root := range []string{
+ 		// Reads: go/compiler/**/*.go
++		// Reads paths: go/compiler/*
+ 		"../../compiler",
+ 		// Reads: go/internal/**/*.go
++		// Reads paths: go/internal/*
+ 		"..",
+ 		// Reads: go/tests/helpers/**/*.go
++		// Reads paths: go/tests/helpers/*
+ 		"../../tests/helpers",
+ 		// Reads: go/tests/oracle/**/*.go
++		// Reads paths: go/tests/oracle/*
+ 		"../../tests/oracle",
+ 	} {
+ 		walkError := filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
+diff --git a/go/internal/fresh/fresh_test.go b/go/internal/fresh/fresh_test.go
+index f2f1c4e2c6..7f91117dc9 100644
+--- a/go/internal/fresh/fresh_test.go
++++ b/go/internal/fresh/fresh_test.go
+@@ -39,6 +39,7 @@ func freshPrograms(test *testing.T) []string {
+ 		"../../tests/oracle/testdata/non_null_refused/non_null_possible_*.a",
+ 		"../../tests/oracle/testdata/non_null_refused/non_null_refuse_*.a",
+ 		"../../tests/oracle/testdata/modules/main.a",
++		// Reads paths: go/internal/flow/testdata/*
+ 		"../flow/testdata/*.a",
+ 	} {
+ 		matches, globError := filepath.Glob(pattern)
+diff --git a/go/internal/reads_lines/reads_lines_test.go b/go/internal/reads_lines/reads_lines_test.go
+index aa148d389f..93d4eeb6d8 100644
+--- a/go/internal/reads_lines/reads_lines_test.go
++++ b/go/internal/reads_lines/reads_lines_test.go
+@@ -17,6 +17,10 @@ func TestTheReadsLinesAreGenerated(test *testing.T) {
+ 	test.Parallel()
+ 	// Reads: *.go
+ 	// Reads paths: *go.mod
++	// go/build lists the folder of every Go file that holds a comment, and any package can gain one.
++	// Reads paths: go/*
++	// go/build opens a header beside a package's Go files for its build constraint, as it lists the package.
++	// Reads: go/compiler/bridge/typescript_go/tsgo.h
+ 	// Reads: go/command/steward/policy/executors.txt
+ 	root, absolutePathError := filepath.Abs(filepath.Join("..", "..", ".."))
+ 	if absolutePathError != nil {
+diff --git a/go/internal/regexp/capture_facts_test.go b/go/internal/regexp/capture_facts_test.go
+index 407a68b1de..1faa6ba450 100644
+--- a/go/internal/regexp/capture_facts_test.go
++++ b/go/internal/regexp/capture_facts_test.go
+@@ -406,6 +406,8 @@ func TestCaptureFactsPrecision(test *testing.T) {
+ // inventory uses TypeScript's parser and is unrelated to these Node comparisons.
+ func regexpMutantSources(test testing.TB, witnesses ...string) string {
+ 	test.Helper()
++	// This lists the whole folder, so a file added or removed there moves the key.
++	// Reads paths: go/internal/regexp/*
+ 	files, globError := filepath.Glob("*.go")
+ 	if globError != nil {
+ 		test.Fatal(globError)
+diff --git a/go/internal/split/split_test.go b/go/internal/split/split_test.go
+index 6d8692cb97..c2a88f3dc0 100644
+--- a/go/internal/split/split_test.go
++++ b/go/internal/split/split_test.go
+@@ -34,6 +34,8 @@ func lowered(test *testing.T, path string) *ir.Program {
+ 
+ func TestFixtures(test *testing.T) {
+ 	test.Parallel()
++	// This lists the whole folder, so a file added or removed there moves the key.
++	// Reads paths: go/internal/split/testdata/*
+ 	paths, globError := filepath.Glob("testdata/*.a")
+ 	if globError != nil {
+ 		test.Fatal(globError)
+diff --git a/go/internal/split/typed_arrays_test.go b/go/internal/split/typed_arrays_test.go
+index ace09bdddb..af185c0f4a 100644
+--- a/go/internal/split/typed_arrays_test.go
++++ b/go/internal/split/typed_arrays_test.go
+@@ -28,6 +28,7 @@ func typedArrayDecision(test *testing.T, source string) split.Function {
+ 
+ func TestTypedArraySieveIsWasmEligible(test *testing.T) {
+ 	test.Parallel()
++	// Reads: go/tests/workers/compute/handler.a
+ 	program := lowered(test, "../../tests/workers/compute/handler.a")
+ 	// The real sieve is the regression fixture, with a scalar crossing signature.
+ 	for _, decision := range split.Analyze(program) {
+diff --git a/go/internal/unicode_properties/version_test.go b/go/internal/unicode_properties/version_test.go
+index 7d8e32453b..f492eb2429 100644
+--- a/go/internal/unicode_properties/version_test.go
++++ b/go/internal/unicode_properties/version_test.go
+@@ -15,6 +15,8 @@ import (
+ // cohere on a new Unicode leaves this red until they are regenerated from it.
+ func TestGeneratedTablesVersion(test *testing.T) {
+ 	test.Parallel()
++	// This lists the whole folder, so a file added or removed there moves the key.
++	// Reads paths: go/internal/unicode_properties/*
+ 	names, globError := filepath.Glob("*tables*.go")
+ 	if globError != nil {
+ 		test.Fatal(globError)
+diff --git a/go/internal/worker/wasm/products_test.go b/go/internal/worker/wasm/products_test.go
+index a50079c6d2..e6547ee409 100644
+--- a/go/internal/worker/wasm/products_test.go
++++ b/go/internal/worker/wasm/products_test.go
+@@ -38,6 +38,8 @@ func integrationInputs(test *testing.T, name string) build_cache.Inputs {
+ 	if goBuildInInputsError != nil {
+ 		test.Fatal(goBuildInInputsError)
+ 	}
++	// This lists the whole folder, so a file added or removed there moves the key.
++	// Reads paths: go/internal/worker/wasm/*
+ 	inputs.Name = name
+ 	inputs.Files = append(
+ 		append([]string{}, inputs.Files...),
+diff --git a/go/internal/worker/worker_test.go b/go/internal/worker/worker_test.go
+index f74d2a56e6..68b5428718 100644
+--- a/go/internal/worker/worker_test.go
++++ b/go/internal/worker/worker_test.go
+@@ -73,6 +73,8 @@ func header(result response, name string) string {
+ func TestWorkerModulesMatchSourceResponses(test *testing.T) {
+ 	test.Parallel()
+ 	binary := workerCompilerProduct(test, activeMutation(test), false)
++	// This lists the whole folder, so a file added or removed there moves the key.
++	// Reads paths: go/internal/worker/testdata/*
+ 	fixtures, globError := filepath.Glob("testdata/*.a")
+ 	if globError != nil {
+ 		test.Fatal(globError)
+diff --git a/go/performance/game_test.go b/go/performance/game_test.go
+index b09d5e1257..f474e363ba 100644
+--- a/go/performance/game_test.go
++++ b/go/performance/game_test.go
+@@ -59,6 +59,8 @@ func TestTheGameConfigurationNamesOnlyVendoredFilesThatExist(test *testing.T) {
+ 		test.Error("the game's root LICENSE isn't vendored")
+ 	}
+ 	ours := []string{"README.md", "programs.json", "go.mod", "go.sum", ".gitattributes", "lay-toolchains.sh"}
++	// This lists the whole folder, so a file added or removed there moves the key.
++	// Reads paths: go/performance/game/*
+ 	walkError := filepath.WalkDir("game", func(path string, entry fs.DirEntry, pathError error) error {
+ 		if pathError != nil {
+ 			return pathError
+diff --git a/go/progress/adapted_tree/census/census_test.go b/go/progress/adapted_tree/census/census_test.go
+index 10451c5762..606b178302 100644
+--- a/go/progress/adapted_tree/census/census_test.go
++++ b/go/progress/adapted_tree/census/census_test.go
+@@ -31,6 +31,8 @@ var buildcacheSlice = []string{
+ // (TestProduct_AdaptedTreeCensusExports), so the build's census type-checks with real types and runs no go.
+ func censusExports(test testing.TB) string {
+ 	test.Helper()
++	// Its key reads the go.mod of each cohere module go.work uses, which the submodule's commit holds.
++	// Reads: libraries/cohere
+ 	return build_cache.GoExports(test, "./go/progress/adapted_tree")
+ }
+ 
+@@ -79,6 +81,7 @@ func TestTheAdaptedTreeBuildReachesOnlyItsDeclaredFile(test *testing.T) {
+ 	}
+ 	// Findings walks every .go file under the root for a //go:linkname naming a reached package
+ 	// (go/tests/helpers/lean_census's linknames), skipping cohere and any testdata, node_modules or hidden directory.
++	// Reads paths: *
+ 	// Reads: *.go
+ 	findings, findingsError := census.Findings()
+ 	if findingsError != nil {
+diff --git a/go/progress/census/latent/deferred_test.go b/go/progress/census/latent/deferred_test.go
+index 9cf1c16a63..b95256165b 100644
+--- a/go/progress/census/latent/deferred_test.go
++++ b/go/progress/census/latent/deferred_test.go
+@@ -21,6 +21,7 @@ func TestLatentDeferredDriverHooksZb0q0zd(test *testing.T) {
+ 			"if l.latentDeferredUnit(node)",
+ 		},
+ 		"speculative.go.txt": {"l.latentScan(file, &namespaceFacts)", "copy.latentDeferredUnit(node)"},
++		// Reads: go/progress/census/predicates/tools/lower.go.txt
+ 		"../predicates/tools/lower.go.txt": {
+ 			"fresh().latentScan(file)",
+ 			"if l.latentDeferredUnit(node)",
+diff --git a/go/progress/census/latent/import_clean/main_test.go b/go/progress/census/latent/import_clean/main_test.go
+index 3c7886bcdf..0e8f628bb5 100644
+--- a/go/progress/census/latent/import_clean/main_test.go
++++ b/go/progress/census/latent/import_clean/main_test.go
+@@ -68,6 +68,8 @@ func lower() error { return errors.New(f.Sprint("production")) }
+ func TestImportCleanKeepsMainLowerImports(test *testing.T) {
+ 	test.Parallel()
+ 	// Reads: go/compiler/lower/*.go
++	// This lists the whole folder, so a file added or removed there moves the key.
++	// Reads paths: go/compiler/lower/*
+ 	paths, globError := filepath.Glob("../../../../compiler/lower/*.go")
+ 	if globError != nil {
+ 		test.Fatal(globError)
+diff --git a/go/progress/census/latent/overlay_gate_test.go b/go/progress/census/latent/overlay_gate_test.go
+index 5b44d4e666..3001f10cd1 100644
+--- a/go/progress/census/latent/overlay_gate_test.go
++++ b/go/progress/census/latent/overlay_gate_test.go
+@@ -26,6 +26,8 @@ func latentCensusOverlayBinary(test *testing.T) string {
+ 		test.Fatal(goInputsError)
+ 	}
+ 	inputs.Toolchain = append(inputs.Toolchain, build_cache.Tool("python3", "--version"))
++	// Its patterns list the folder and folders under it, so a file added or removed there moves the key.
++	// Reads paths: go/progress/census/latent/*
+ 	// Reads: go/progress/census/latent/import_clean/*.go
+ 	// Reads: go/progress/census/latent/refusal_rewrite/*.go
+ 	// Reads: go/progress/census/latent/replay/main.go.txt
+diff --git a/go/progress/census/latent/overlay_text/anchors_test.go b/go/progress/census/latent/overlay_text/anchors_test.go
+index efa82d2413..e002c67813 100644
+--- a/go/progress/census/latent/overlay_text/anchors_test.go
++++ b/go/progress/census/latent/overlay_text/anchors_test.go
+@@ -151,6 +151,8 @@ func overlayAnchorGaps(read func() (map[string]string, error)) []string {
+ // readMainLowerFiles reads every non-test file of main's own go/compiler/lower, by name.
+ func readMainLowerFiles() (map[string]string, error) {
+ 	// Reads: go/compiler/lower/*.go
++	// This lists the whole folder, so a file added or removed there moves the key.
++	// Reads paths: go/compiler/lower/*
+ 	paths, globError := filepath.Glob(filepath.Join(mainLower, "*.go"))
+ 	if globError != nil {
+ 		return nil, globError
+diff --git a/go/progress/census/latent/overlay_text/module_format_test.go b/go/progress/census/latent/overlay_text/module_format_test.go
+index a5a0cc62a9..86caa583a4 100644
+--- a/go/progress/census/latent/overlay_text/module_format_test.go
++++ b/go/progress/census/latent/overlay_text/module_format_test.go
+@@ -211,6 +211,7 @@ func TestMainTemplatesCheckModuleFormatFirst(test *testing.T) {
+ 	templates := 0
+ 	// Every .go.txt template under go/progress, where stage3's census moved (#kg1rhd6, #bbx919d), in any directory.
+ 	// Reads: go/progress/*.go.txt
++	// Reads paths: go/progress/*
+ 	for _, top := range []string{"../../.."} {
+ 		walkError := filepath.WalkDir(top, func(path string, entry os.DirEntry, pathError error) error {
+ 			if pathError != nil || entry.IsDir() || !strings.HasSuffix(path, ".go.txt") {
+diff --git a/go/progress/census/latent/prepasses_test.go b/go/progress/census/latent/prepasses_test.go
+index e25a70dfde..73fb0c7ab0 100644
+--- a/go/progress/census/latent/prepasses_test.go
++++ b/go/progress/census/latent/prepasses_test.go
+@@ -173,6 +173,7 @@ func TestLatentCensusPrepassesTrackProductionSygfnmc(test *testing.T) {
+ 	root := "../../../.."
+ 	templates := map[string]string{}
+ 	for _, path := range latentPrepassTemplates {
++		// Reads: go/progress/census/predicates/tools/lower.go.txt
+ 		templates[path] = latentPrepassRead(test, filepath.Join(root, path))
+ 	}
+ 	for _, gap := range latentPrepassGaps(
+@@ -265,6 +266,8 @@ func latentDiscardedPrepassErrors(methods map[string]bool, templates map[string]
+ 
+ func TestLatentPrepassErrorsAreRecorded(test *testing.T) {
+ 	test.Parallel()
++	// Reads: go/progress/census/predicates/tools/*.go.txt
++	// Reads paths: go/progress/census/predicates/tools/*
+ 	// Reads: go/compiler/lower/*.go
+ 	root := "../../../.."
+ 	methods, latentErrorPrepassesError := latentErrorPrepasses(
+diff --git a/go/progress/census/latent/state_copy/guard_test.go b/go/progress/census/latent/state_copy/guard_test.go
+index de44cd9e18..99929e4534 100644
+--- a/go/progress/census/latent/state_copy/guard_test.go
++++ b/go/progress/census/latent/state_copy/guard_test.go
+@@ -588,6 +588,8 @@ func (sourceImporter latentProbeSourceImporter) Import(name string) (*types.Pack
+ 				name,
+ 			)
+ 		}
++		// This lists the whole folder, so a file added or removed there moves the key.
++		// Reads paths: go/compiler/ir/*
+ 		return importerFrom.ImportFrom("./go/compiler/ir", sourceImporter.root, 0)
+ 	}
+ 	return sourceImporter.Importer.Import(name)
+diff --git a/go/progress/census/scan-all/products_test.go b/go/progress/census/scan-all/products_test.go
+index f9f7460fdc..0dd5884a9d 100644
+--- a/go/progress/census/scan-all/products_test.go
++++ b/go/progress/census/scan-all/products_test.go
+@@ -25,6 +25,8 @@ func scanAllProduct(test *testing.T, instrumented bool) string {
+ 	if goInputsError != nil {
+ 		test.Fatal(goInputsError)
+ 	}
++	// This lists the whole folder, so a file added or removed there moves the key.
++	// Reads paths: go/progress/census/latent/refusal_rewrite/*
+ 	// Reads: go/progress/census/latent/declared.py
+ 	inputs.Files = append(inputs.Files,
+ 		"go/progress/census/scan-all/products_test.go",
+diff --git a/go/tests/cohere_settings/cohere_fixtures_test.go b/go/tests/cohere_settings/cohere_fixtures_test.go
+index 237040a24c..920f90c66a 100644
+--- a/go/tests/cohere_settings/cohere_fixtures_test.go
++++ b/go/tests/cohere_settings/cohere_fixtures_test.go
+@@ -717,6 +717,10 @@ func TestCohereCompilerFixturesOverrideIsFenced(test *testing.T) {
+ 	test.Parallel()
+ 	// fixtureFilesProblems walks every path of the tree, .git, node_modules and the cohere submodule aside, for a
+ 	// file an override's pattern matches outside its listed directories.
++	// Reads: Cohere.ts
++	// Reads: tsconfig.json
++	// Reads: go/compiler/load/projects/node/Cohere.ts
++	// Reads: go/compiler/load/projects/node/tsconfig.json
+ 	// Reads paths: *
+ 	root, absolutePathError := filepath.Abs("../../..")
+ 	if absolutePathError != nil {
+diff --git a/go/tests/cohere_settings/cohere_format_exclusions_test.go b/go/tests/cohere_settings/cohere_format_exclusions_test.go
+index 70f5224604..d359c78b08 100644
+--- a/go/tests/cohere_settings/cohere_format_exclusions_test.go
++++ b/go/tests/cohere_settings/cohere_format_exclusions_test.go
+@@ -381,6 +381,9 @@ func TestFormatExclusionsHoldTheirReasons(test *testing.T) {
+ 	if absolutePathError != nil {
+ 		test.Fatal(absolutePathError)
+ 	}
++	// Reads: Cohere.ts
++	// Reads: go/compiler/load/projects/node/Cohere.ts
++	// Reads: go/progress/census/pair/tests/qeanycw/provenance.json
+ 	settingsFiles := map[string][]byte{}
+ 	for _, settings := range []string{rootSettingsFile, nodeProjectSettings} {
+ 		contents, readError := os.ReadFile(filepath.Join(root, filepath.FromSlash(settings)))
+diff --git a/go/tests/cohere_settings/cohere_generated_test.go b/go/tests/cohere_settings/cohere_generated_test.go
+index 4d0cc606f7..91be41f897 100644
+--- a/go/tests/cohere_settings/cohere_generated_test.go
++++ b/go/tests/cohere_settings/cohere_generated_test.go
+@@ -139,6 +139,7 @@ func TestCohereGeneratedEntriesNameTheirGenerators(test *testing.T) {
+ 	if absolutePathError != nil {
+ 		test.Fatal(absolutePathError)
+ 	}
++	// Reads: Cohere.ts
+ 	settings, readError := os.ReadFile(filepath.Join(root, rootSettingsFile))
+ 	if readError != nil {
+ 		test.Fatal(readError)
+diff --git a/go/tests/cohere_settings/cohere_records_inputs_test.go b/go/tests/cohere_settings/cohere_records_inputs_test.go
+index 63642058eb..cbe6d7100f 100644
+--- a/go/tests/cohere_settings/cohere_records_inputs_test.go
++++ b/go/tests/cohere_settings/cohere_records_inputs_test.go
+@@ -148,6 +148,7 @@ func TestRecordsInputFixturesAreOnlyTheProbesInputs(test *testing.T) {
+ 	if absolutePathError != nil {
+ 		test.Fatal(absolutePathError)
+ 	}
++	// Reads: Cohere.ts
+ 	settings, readError := os.ReadFile(filepath.Join(root, rootSettingsFile))
+ 	if readError != nil {
+ 		test.Fatal(readError)
+diff --git a/go/tests/oracle/allocator_witnesses_test.go b/go/tests/oracle/allocator_witnesses_test.go
+index 9cec4d16dc..4386dd9fc3 100644
+--- a/go/tests/oracle/allocator_witnesses_test.go
++++ b/go/tests/oracle/allocator_witnesses_test.go
+@@ -43,6 +43,9 @@ func allocatorSlabProduct(test *testing.T) string {
+ 	if runtimeRequestForError != nil {
+ 		test.Fatal(runtimeRequestForError)
+ 	}
++	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
++	// Reads: go/compiler/*
++	// Reads: go/internal/*
+ 	inputs := build_cache.Inputs{
+ 		Name: "allocator-slab-sizes",
+ 		Files: append(
+diff --git a/go/tests/oracle/async_counts_test.go b/go/tests/oracle/async_counts_test.go
+index ed05344fd0..12b0d7b8cc 100644
+--- a/go/tests/oracle/async_counts_test.go
++++ b/go/tests/oracle/async_counts_test.go
+@@ -141,6 +141,9 @@ func asyncCountProgramProduct(test *testing.T, name string, original bool) strin
+ 	if runtimeRequestForError != nil {
+ 		test.Fatal(runtimeRequestForError)
+ 	}
++	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
++	// Reads: go/compiler/*
++	// Reads: go/internal/*
+ 	inputs := build_cache.Inputs{
+ 		Name:    fmt.Sprintf("async-count-%t-%s", original, name),
+ 		Files:   append(compiler_inputs.Lowering(), key, "go/tests/oracle/async_counts_test.go"),
+diff --git a/go/tests/oracle/cache_test.go b/go/tests/oracle/cache_test.go
+index 893661e320..288d2c422c 100644
+--- a/go/tests/oracle/cache_test.go
++++ b/go/tests/oracle/cache_test.go
+@@ -204,6 +204,8 @@ func identity(test *testing.T) gateIdentity {
+ 		}
+ 		// The cache holds what these exact checks observed. Editing a harness or oracle runner must
+ 		// invalidate it even when a fixture's generated code happens to remain identical.
++		// This lists the whole folder, so a file added or removed there moves the key.
++		// Reads paths: go/tests/oracle/*
+ 		files, globError := filepath.Glob("*.go")
+ 		if globError != nil {
+ 			gateError = globError
+diff --git a/go/tests/oracle/count_products/census_test.go b/go/tests/oracle/count_products/census_test.go
+index a930d3ffda..10358f3dec 100644
+--- a/go/tests/oracle/count_products/census_test.go
++++ b/go/tests/oracle/count_products/census_test.go
+@@ -102,6 +102,8 @@ func censusOf(test *testing.T, entries []string) []string {
+ 		Slice:    recipeSlice(test),
+ 		Exports:  exports, Tree: tree, TestsBuildLean: false,
+ 	}
++	// Findings walks every folder of the tree for a //go:linkname, so a file added or removed anywhere moves the key.
++	// Reads paths: *
+ 	findings, findingsError := census.Findings()
+ 	if findingsError != nil {
+ 		test.Fatal(findingsError)
+diff --git a/go/tests/oracle/graph_admission_audit_test.go b/go/tests/oracle/graph_admission_audit_test.go
+index 686d31c714..b60d51c169 100644
+--- a/go/tests/oracle/graph_admission_audit_test.go
++++ b/go/tests/oracle/graph_admission_audit_test.go
+@@ -69,26 +69,31 @@ func TestRecordedGraphAdmissionHostCurrentDirectory(test *testing.T) {
+ 
+ func TestRecordedGraphAdmissionMemoizeExplicitPayload(test *testing.T) {
+ 	test.Parallel()
++	// Reads: adamic/language/adapt/48-memoize/a-explicit.a
+ 	checkRecordedGraphAdmission(test, "adamic/language/adapt/48-memoize/a-explicit.a")
+ }
+ 
+ func TestRecordedGraphAdmissionMemoizePayload(test *testing.T) {
+ 	test.Parallel()
++	// Reads: adamic/language/adapt/48-memoize/a.a
+ 	checkRecordedGraphAdmission(test, "adamic/language/adapt/48-memoize/a.a")
+ }
+ 
+ func TestRecordedGraphAdmissionMemoizeExplicitPending(test *testing.T) {
+ 	test.Parallel()
++	// Reads: adamic/language/adapt/48-memoize/b-explicit.a
+ 	checkRecordedGraphAdmission(test, "adamic/language/adapt/48-memoize/b-explicit.a")
+ }
+ 
+ func TestRecordedGraphAdmissionMemoizePending(test *testing.T) {
+ 	test.Parallel()
++	// Reads: adamic/language/adapt/48-memoize/b.a
+ 	checkRecordedGraphAdmission(test, "adamic/language/adapt/48-memoize/b.a")
+ }
+ 
+ func TestRecordedGraphAdmissionNamespaceCurrentDirectory(test *testing.T) {
+ 	test.Parallel()
++	// Reads: go/tests/typescript/namespaces/init_sys/cwd.a
+ 	checkRecordedGraphAdmission(test, "go/tests/typescript/namespaces/init_sys/cwd.a")
+ }
+ 
+diff --git a/go/tests/oracle/library_node_stdout_columns_test.go b/go/tests/oracle/library_node_stdout_columns_test.go
+index 0d2ab40ea4..d553fd82c2 100644
+--- a/go/tests/oracle/library_node_stdout_columns_test.go
++++ b/go/tests/oracle/library_node_stdout_columns_test.go
+@@ -86,6 +86,9 @@ var columnsMutants = []columnsMutant{
+ // plain destinations use the emitted fixture, not this runtime host-loop probe.
+ func stdoutColumnsProducts(test *testing.T) string {
+ 	test.Helper()
++	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
++	// Reads: go/compiler/*
++	// Reads: go/internal/*
+ 	inputs := build_cache.Inputs{
+ 		Name: "stdout-columns-probes",
+ 		Files: append(
+diff --git a/go/tests/oracle/library_node_watch_file_test.go b/go/tests/oracle/library_node_watch_file_test.go
+index 00e840172a..45037ff1dd 100644
+--- a/go/tests/oracle/library_node_watch_file_test.go
++++ b/go/tests/oracle/library_node_watch_file_test.go
+@@ -182,6 +182,9 @@ func watchFileProduct(test *testing.T, fixture, variant string) string {
+ 		value, set := os.LookupEnv(name)
+ 		flags = append(flags, fmt.Sprintf("env:%s:set=%t:value=%s", name, set, value))
+ 	}
++	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
++	// Reads: go/compiler/*
++	// Reads: go/internal/*
+ 	inputs := build_cache.Inputs{Name: "oracle-watch-file-" + fixture + "-" + variant, Files: append(
+ 		compiler_inputs.Lowering(),
+ 		"go/tests/oracle/library_node_watch_file_test.go",
+diff --git a/go/tests/oracle/library_node_watch_test.go b/go/tests/oracle/library_node_watch_test.go
+index 25cf782c73..74a0159712 100644
+--- a/go/tests/oracle/library_node_watch_test.go
++++ b/go/tests/oracle/library_node_watch_test.go
+@@ -169,6 +169,9 @@ func fileSystemWatchProduct(test *testing.T, fixture, variant string) string {
+ 		value, set := os.LookupEnv(name)
+ 		flags = append(flags, fmt.Sprintf("env:%s:set=%t:value=%s", name, set, value))
+ 	}
++	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
++	// Reads: go/compiler/*
++	// Reads: go/internal/*
+ 	inputs := build_cache.Inputs{Name: "oracle-fs-watch-" + fixture + "-" + variant, Files: append(
+ 		compiler_inputs.Lowering(),
+ 		"go/tests/oracle/library_node_watch_test.go",
+diff --git a/go/tests/oracle/memory_examples_test.go b/go/tests/oracle/memory_examples_test.go
+index 6c231d480f..b3dea3e724 100644
+--- a/go/tests/oracle/memory_examples_test.go
++++ b/go/tests/oracle/memory_examples_test.go
+@@ -63,6 +63,7 @@ func checkMemoryExample(test *testing.T, name, output string) {
+ 		string(match[6]),
+ 	}
+ 	row := "| " + strings.Join(cells, " | ") + " |"
++	// Reads: Adamic.md
+ 	document, readError := os.ReadFile(filepath.Join(repository, "Adamic.md"))
+ 	if readError != nil {
+ 		test.Fatal(readError)
+diff --git a/go/tests/oracle/moves_test.go b/go/tests/oracle/moves_test.go
+index 153aefb74e..ea763a226b 100644
+--- a/go/tests/oracle/moves_test.go
++++ b/go/tests/oracle/moves_test.go
+@@ -214,6 +214,9 @@ func TestMovesCleanupAgreesWithNode(test *testing.T) {
+ }
+ 
+ func moveSourceInputs() build_cache.Inputs {
++	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
++	// Reads: go/compiler/*
++	// Reads: go/internal/*
+ 	return build_cache.Inputs{
+ 		Name:      "moves-source",
+ 		Files:     append(compiler_inputs.Lowering(), moveObjectsPath),
+diff --git a/go/tests/oracle/namespaces_test.go b/go/tests/oracle/namespaces_test.go
+index 01b55db53e..0aaddef152 100644
+--- a/go/tests/oracle/namespaces_test.go
++++ b/go/tests/oracle/namespaces_test.go
+@@ -62,6 +62,7 @@ func init() {
+ 		}{path, true, false})
+ 	}
+ 
++	// Reads: go/tests/typescript/namespaces/shapes/*.a
+ 	for _, name := range []string{
+ 		"BuilderState",
+ 		"JsxNames",
+diff --git a/go/tests/oracle/ownership_query_test.go b/go/tests/oracle/ownership_query_test.go
+index e8bcd1bdef..77d3ad3b2e 100644
+--- a/go/tests/oracle/ownership_query_test.go
++++ b/go/tests/oracle/ownership_query_test.go
+@@ -78,6 +78,9 @@ func ownershipProgram(test *testing.T, path string) (string, run) {
+ func ownershipProduct(test *testing.T, tsan bool) string {
+ 	test.Helper()
+ 	options := native_runtime.Options{Sanitize: !tsan, ThreadSanitize: tsan}
++	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
++	// Reads: go/compiler/*
++	// Reads: go/internal/*
+ 	inputs := build_cache.Inputs{
+ 		Name:    fmt.Sprintf("ownership-query-native-%t", tsan),
+ 		Files:   append(compiler_inputs.Lowering(), "go/tests/oracle/ownership_query_test.go"),
+diff --git a/go/tests/oracle/parallel_test.go b/go/tests/oracle/parallel_test.go
+index c1d317a53d..b18c336518 100644
+--- a/go/tests/oracle/parallel_test.go
++++ b/go/tests/oracle/parallel_test.go
+@@ -30,6 +30,7 @@ func init() {
+ 	if globError != nil {
+ 		panic(globError)
+ 	}
++	// Reads: go/performance/parallel_files.a
+ 	paths = append(paths, filepath.Join(repository, "go/performance/parallel_files.a"))
+ 	for _, path := range paths {
+ 		relative, relativePathError := filepath.Rel(repository, path)
+diff --git a/go/tests/oracle/parser_ahead_counts_test.go b/go/tests/oracle/parser_ahead_counts_test.go
+index 21d4721211..9cbf5f0323 100644
+--- a/go/tests/oracle/parser_ahead_counts_test.go
++++ b/go/tests/oracle/parser_ahead_counts_test.go
+@@ -3,6 +3,9 @@ package oracle
+ import "testing"
+ 
+ func init() {
++	// Reads: go/tests/typescript/parser/factories/*.a
++	// Reads: go/tests/typescript/parser/node-array/*.a
++	// Reads: go/tests/typescript/parser/rulings/*.a
+ 	for _, path := range []string{
+ 		"go/tests/typescript/parser/factories/already-complete.a",
+ 		"go/tests/typescript/parser/factories/complete.a",
+diff --git a/go/tests/oracle/parser_ahead_test.go b/go/tests/oracle/parser_ahead_test.go
+index e289b1c3b0..3ded8782b0 100644
+--- a/go/tests/oracle/parser_ahead_test.go
++++ b/go/tests/oracle/parser_ahead_test.go
+@@ -30,6 +30,7 @@ func TestParserAheadFactoryBoundariesEscaped(test *testing.T) {
+ 
+ func assertParserAheadFactoryBoundary(test *testing.T, name, stdout string) {
+ 	test.Helper()
++	// Reads: go/tests/typescript/parser/factories/*.a
+ 	path, absolutePathError := filepath.Abs(
+ 		filepath.Join(repository, "go/tests/typescript/parser/factories", name+".a"),
+ 	)
+@@ -115,6 +116,7 @@ func TestParserAheadNodeArraySourcePresence(test *testing.T) {
+ 
+ func assertParserAheadNodeArraySource(test *testing.T, name, stdout, reason string) {
+ 	test.Helper()
++	// Reads: go/tests/typescript/parser/node-array/*.a
+ 	path, absolutePathError := filepath.Abs(
+ 		filepath.Join(repository, "go/tests/typescript/parser/node-array", name+".a"),
+ 	)
+diff --git a/go/tests/oracle/parser_construction_test.go b/go/tests/oracle/parser_construction_test.go
+index 32e0e68c1c..ac23c4c458 100644
+--- a/go/tests/oracle/parser_construction_test.go
++++ b/go/tests/oracle/parser_construction_test.go
+@@ -47,6 +47,7 @@ func TestParserConstructionSourceNodeArrayRecords(test *testing.T) {
+ 
+ func assertParserConstructionSource(test *testing.T, name string) {
+ 	test.Helper()
++	// Reads: go/tests/typescript/parser/rulings/*.a
+ 	path, absolutePathError := filepath.Abs(filepath.Join(repository, "go/tests/typescript/parser/rulings", name+".a"))
+ 	if absolutePathError != nil {
+ 		test.Fatal(absolutePathError)
+diff --git a/go/tests/oracle/parser_speculation_test.go b/go/tests/oracle/parser_speculation_test.go
+index 89a13d6dfd..4cc0232668 100644
+--- a/go/tests/oracle/parser_speculation_test.go
++++ b/go/tests/oracle/parser_speculation_test.go
+@@ -16,6 +16,7 @@ var parserSpeculationNames = []string{
+ }
+ 
+ func init() {
++	// Reads: go/tests/typescript/parser/speculation/*.a
+ 	for _, name := range parserSpeculationNames {
+ 		fixtures = append(fixtures, struct {
+ 			path            string
+diff --git a/go/tests/oracle/parser_stack_test.go b/go/tests/oracle/parser_stack_test.go
+index dcb4645430..d7987bf534 100644
+--- a/go/tests/oracle/parser_stack_test.go
++++ b/go/tests/oracle/parser_stack_test.go
+@@ -15,6 +15,7 @@ import (
+ )
+ 
+ func init() {
++	// Reads: go/tests/typescript/parser/stack/*.a
+ 	for _, name := range []string{"legal", "benchmark", "pathological"} {
+ 		fixtures = append(fixtures, struct {
+ 			path            string
+diff --git a/go/tests/oracle/placeholder_nonnull_test.go b/go/tests/oracle/placeholder_nonnull_test.go
+index ae3debf7aa..1f9e7ad2b2 100644
+--- a/go/tests/oracle/placeholder_nonnull_test.go
++++ b/go/tests/oracle/placeholder_nonnull_test.go
+@@ -386,6 +386,7 @@ func TestSlice5WitnessSpeculation(test *testing.T) {
+ // A witness is exact source bytes and an exact stop; its type-correct repair must agree with Node.
+ func assertSlice5Witness(test *testing.T, fixture string) {
+ 	test.Helper()
++	// Reads: go/tests/admission/negative-witnesses.json
+ 	data, readError := os.ReadFile(filepath.Join(repository, "go/tests/admission/negative-witnesses.json"))
+ 	if readError != nil {
+ 		test.Fatal(readError)
+diff --git a/go/tests/oracle/record_union_slots_test.go b/go/tests/oracle/record_union_slots_test.go
+index d1ee2b0607..33b2d08724 100644
+--- a/go/tests/oracle/record_union_slots_test.go
++++ b/go/tests/oracle/record_union_slots_test.go
+@@ -32,6 +32,9 @@ func init() {
+ // Runtime archives retain their existing oracle owners in product-order.json.
+ func recordUnionSlotsProduct(test *testing.T) string {
+ 	test.Helper()
++	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
++	// Reads: go/compiler/*
++	// Reads: go/internal/*
+ 	inputs := build_cache.Inputs{
+ 		Name:    "record-union-slots",
+ 		Files:   compiler_inputs.Lowering(),
+diff --git a/go/tests/oracle/records_union_options_test.go b/go/tests/oracle/records_union_options_test.go
+index 3f65800d09..c4795802f1 100644
+--- a/go/tests/oracle/records_union_options_test.go
++++ b/go/tests/oracle/records_union_options_test.go
+@@ -154,6 +154,7 @@ func TestRecordUnionDeclaredReadMutant(test *testing.T) {
+ // Ruling: Adamic.md#records.union-record-slot.
+ func TestRecordUnionWitnessIsRuled(test *testing.T) {
+ 	test.Parallel()
++	// Reads: go/tests/admission/negative-witnesses.json
+ 	listed, readError := os.ReadFile(filepath.Join(repository, "go/tests/admission/negative-witnesses.json"))
+ 	if readError != nil {
+ 		test.Fatal(readError)
+diff --git a/go/tests/oracle/view_widened_test.go b/go/tests/oracle/view_widened_test.go
+index 82fec1d8cf..abca24b5d9 100644
+--- a/go/tests/oracle/view_widened_test.go
++++ b/go/tests/oracle/view_widened_test.go
+@@ -518,6 +518,7 @@ func TestViewWholeValueReadNotYet(test *testing.T) {
+ // Ruling: Adamic.md#casts.view-checked-everywhere.
+ func TestViewWidenedWitnessRepairsAgreeWithNode(test *testing.T) {
+ 	test.Parallel()
++	// Reads: go/tests/admission/negative-witnesses.json
+ 	listing, readError := os.ReadFile(filepath.Join(repository, "go/tests/admission/negative-witnesses.json"))
+ 	if readError != nil {
+ 		test.Fatal(readError)
+diff --git a/go/tests/oracle/wasi_shim_test.go b/go/tests/oracle/wasi_shim_test.go
+index 7ffed61668..76bc31bd21 100644
+--- a/go/tests/oracle/wasi_shim_test.go
++++ b/go/tests/oracle/wasi_shim_test.go
+@@ -43,6 +43,7 @@ func TestWasiShimWorkingDirectoryImports(test *testing.T) {
+ 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
+ 		test.Skip("set ADAMIC_ORACLE_WASI=1")
+ 	}
++	// Reads: go/tests/typescript/namespaces/init_sys/cwd.a
+ 	const fixture = "go/tests/typescript/namespaces/init_sys/cwd.a"
+ 	if !shimFileFixtures[fixture] {
+ 		test.Fatal("cwd requires the host filesystem")
+@@ -592,6 +593,7 @@ func TestWasiShimClockReadsTheHost(test *testing.T) {
+ 	if readError != nil {
+ 		test.Fatal(readError)
+ 	}
++	// Reads: go/tests/oracle/node/wasi-shim.mjs
+ 	runner, readError := os.ReadFile(filepath.Join(repository, "go", "tests", "oracle", "node", "wasi-shim.mjs"))
+ 	if readError != nil {
+ 		test.Fatal(readError)
