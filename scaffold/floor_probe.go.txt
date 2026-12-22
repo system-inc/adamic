@@ -1,0 +1,71 @@
+// A scaffold probe, never landed: keys every unit of the tree it runs in under the floor none, as unit_keys does, and
+// prints the build floor's verdict on each, its wide sites as baseline rows and its shadowed count.
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+
+	"github.com/system-inc/adamic/go/command/steward/closure"
+	"github.com/system-inc/adamic/go/command/steward/unit_key"
+	"github.com/system-inc/adamic/go/internal/compiler_census"
+	"github.com/system-inc/adamic/go/internal/reads_lines"
+)
+
+func main() {
+	root, _ := os.Getwd()
+	executors, _ := os.ReadFile(filepath.Join(root, reads_lines.ExecutorsPath))
+	compilerMap, _ := os.ReadFile(filepath.Join(root, compiler_census.MapPath))
+	order, _ := os.ReadFile(filepath.Join(root, unit_key.ProductOrderPath))
+	keyer, openError := unit_key.Open(root, closure.RunCommand, unit_key.Policy{
+		BaseExecutors: executors, CandidateExecutors: executors,
+		BaseCompilerMap: compilerMap, CandidateCompilerMap: compilerMap,
+		BaseProductOrder: order, CandidateProductOrder: order,
+	})
+	if openError != nil {
+		fmt.Println("OPEN", openError)
+		os.Exit(1)
+	}
+	shared := unit_key.Shared{Floor: unit_key.FloorNone, Tools: map[string]string{"measure": "measure"},
+		GateInputs: "measure"}
+	units, wide, refused := 0, 0, 0
+	for _, importPath := range keyer.Packages() {
+		units++
+		result, keyError := keyer.Key(shared, unit_key.Unit{Package: importPath})
+		if keyError != nil {
+			refused++
+			fmt.Println("REFUSED", importPath, keyError)
+			continue
+		}
+		if len(result.Wide) > 0 {
+			wide++
+		}
+		fmt.Printf("KEY %s %s\n", importPath, result.Key)
+		byPackage := map[string]int{}
+		for _, site := range result.BuildSites.Shadowed {
+			byPackage[site.Package]++
+		}
+		shadowed, _ := json.Marshal(byPackage)
+		fmt.Printf("UNIT %s wide %d shadowed %d %s\n", importPath, len(result.Wide), len(result.BuildSites.Shadowed),
+			shadowed)
+		for _, site := range result.BuildSites.Held {
+			row, _ := json.Marshal(map[string]string{"package": site.Package, "function": site.Function,
+				"callHash": site.CallHash})
+			fmt.Printf("HELD %s\n", row)
+			fmt.Printf("HOLDS %s %s\n", importPath, site.Function)
+		}
+		for _, site := range result.BuildSites.Wide {
+			row, _ := json.Marshal(map[string]string{"package": site.Package, "function": site.Function,
+				"callHash": site.CallHash})
+			fmt.Printf("WIDE %s %s | %s\n", importPath, site, row)
+		}
+		for _, site := range result.BuildSites.Shadowed {
+			if site.Package == "github.com/system-inc/adamic/go/command/steward/audit_reads" {
+				fmt.Printf("SHADOWED %s %s:%d %s %s\n", importPath, site.File, site.Line, site.Function, site.CallHash)
+			}
+		}
+	}
+	fmt.Printf("FLOOR units %d wide %d refused %d\n", units, wide, refused)
+}
