@@ -3954,12 +3954,12 @@
         {
             "package": "github.com/system-inc/adamic/go/progress/census/latent",
             "function": "latentCensusOverlayBinary",
-            "callHash": "562f2ab363f97af97651398476c3a6839394478bfbd14c00f83b4b1b1bf2d411"
+            "callHash": "a743ec4912d5e37ff33113f16999a8e315dedd27e34d24ad548ca60991a066eb"
         },
         {
             "package": "github.com/system-inc/adamic/go/progress/census/latent",
-            "function": "latentCensusOverlayBinary",
-            "callHash": "a743ec4912d5e37ff33113f16999a8e315dedd27e34d24ad548ca60991a066eb"
+            "function": "latentCensusOverlayInputs",
+            "callHash": "f9b59cf1b921ef6e7d7a67dd8998243183c2823046ba1058e9ec9c323e470e6e"
         },
         {
             "package": "github.com/system-inc/adamic/go/progress/census/latent/refusal_rewrite",
@@ -6287,11 +6287,6 @@
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/native",
-            "function": "serviceCompiledInputs",
-            "callHash": "10e3e1ab7e4e86a52d1536fb2bb4d71740037bbb4cad0930598fcff5d66a34a1"
-        },
-        {
-            "package": "github.com/system-inc/adamic/go/compiler/native",
             "function": "sourceProduct",
             "callHash": "151687b3910db37494cb1aeefc0a3708c3fffe35f5056cd74d653686019c3729"
         },
@@ -6314,11 +6309,6 @@
             "package": "github.com/system-inc/adamic/go/compiler/native/agreement_products",
             "function": "Product",
             "callHash": "73913d1a01f151023a7dd87638bac532b62e5f5c873bcf910a4972062c1d17b4"
-        },
-        {
-            "package": "github.com/system-inc/adamic/go/compiler/native/agreement_products",
-            "function": "cInputs",
-            "callHash": "7ba3db501c9f1c62ac22b3b5133d121c99dc43ee3d9d3c19822cee12ac2b136a"
         },
         {
             "package": "github.com/system-inc/adamic/go/compiler/native/runtime_products",
@@ -6367,7 +6357,7 @@
         },
         {
             "package": "github.com/system-inc/adamic/go/progress/census/latent",
-            "function": "latentCensusOverlayBinary",
+            "function": "latentCensusOverlayInputs",
             "callHash": "7b654431c7233213414c71ca0ef6a013065755aa340fa7a5c6363c0b62a13c58"
         },
         {
@@ -6402,12 +6392,12 @@
         },
         {
             "package": "github.com/system-inc/adamic/go/tests/oracle",
-            "function": "programHostMeasuredBuild",
+            "function": "programHostInputs",
             "callHash": "b0775aaae2647219a921941d6121c259998544a2198d712327a9fd02f8efb71f"
         },
         {
             "package": "github.com/system-inc/adamic/go/tests/oracle",
-            "function": "programMillionMeasured",
+            "function": "programMillionInputs",
             "callHash": "510871456c0f3a34253f53cbbd34b5f41d90e3fa4d3d5f1de8d3ae6780d9d0cb"
         },
         {

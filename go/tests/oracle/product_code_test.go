@@ -1,5 +1,20 @@
 package oracle
 
+import (
+	"path/filepath"
+	"testing"
+)
+
+// repositoryRoot is the repository's root as an absolute path, where a product that holds another is keyed.
+func repositoryRoot(test *testing.T) string {
+	test.Helper()
+	root, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	return root
+}
+
 // loweringCode is the test code lowered runs in. A product that lowers a program through it declares it, since no
 // compiler input holds the code of this package's tests and a landing finds a product by what it declares.
 var loweringCode = []string{
