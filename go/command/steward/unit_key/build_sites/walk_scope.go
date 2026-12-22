@@ -5,6 +5,7 @@ import (
 	"go/ast"
 	"go/token"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -1131,9 +1132,11 @@ func (scope *walkScope) inputsType(expression ast.Expr) bool {
 	return isName && scope.file.imports[name.Name] == BuildCacheImport
 }
 
-// holdsInputs says a declared type is build_cache.Inputs under another name, or a list, an array, a map or a pointer of
-// them, however deep. A literal of such a type can give a product its Files with build_cache.Inputs nowhere in it, here
-// or in a package that imports the type, so the declaration itself is the site, one the walker can't read.
+// holdsInputs says a declared type is build_cache.Inputs under another name, a list, an array, a map or a pointer of
+// them, or a struct that embeds one, however deep. Code can give such a type's Files with build_cache.Inputs nowhere in
+// it, here or in a package that imports the type, by a literal or, through an embedded field, as a field of its own, so
+// the declaration itself is the site, one the walker can't read. A struct's named field is none: its literal writes the
+// type.
 func (scope *walkScope) holdsInputs(expression ast.Expr) bool {
 	switch typed := expression.(type) {
 	case *ast.ArrayType:
@@ -1144,6 +1147,10 @@ func (scope *walkScope) holdsInputs(expression ast.Expr) bool {
 		return scope.holdsInputs(typed.X)
 	case *ast.ParenExpr:
 		return scope.holdsInputs(typed.X)
+	case *ast.StructType:
+		return slices.ContainsFunc(typed.Fields.List, func(field *ast.Field) bool {
+			return len(field.Names) == 0 && scope.holdsInputs(field.Type)
+		})
 	}
 	return scope.inputsType(expression)
 }
