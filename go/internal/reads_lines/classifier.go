@@ -10,12 +10,18 @@ type classifier struct {
 	root    string
 	goFiles map[string][]string
 	graphs  map[string]*referenceGraph
+	spelled spelledTests
 }
 
 // newClassifier is a classifier of the tree at root whose Go files, repository-relative and outside testdata, are
-// names.
-func newClassifier(root string, names []string) *classifier {
-	held := &classifier{root: root, goFiles: map[string][]string{}, graphs: map[string]*referenceGraph{}}
+// names, and whose strings spell the tests spelled.
+func newClassifier(root string, names []string, spelled spelledTests) *classifier {
+	held := &classifier{
+		root:    root,
+		goFiles: map[string][]string{},
+		graphs:  map[string]*referenceGraph{},
+		spelled: spelled,
+	}
 	for _, name := range names {
 		held.goFiles[path.Dir(name)] = append(held.goFiles[path.Dir(name)], name)
 	}
@@ -36,7 +42,8 @@ func (held *classifier) classOf(comment Comment) (Class, error) {
 	graph, built := held.graphs[directory]
 	if !built {
 		var graphError error
-		if graph, graphError = newReferenceGraph(held.root, held.goFiles[directory]); graphError != nil {
+		graph, graphError = newReferenceGraph(held.root, held.goFiles[directory], held.spelled)
+		if graphError != nil {
 			return "", graphError
 		}
 		held.graphs[directory] = graph
