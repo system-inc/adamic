@@ -1,0 +1,10 @@
+package build_cache
+
+import "io"
+
+// ProbeFields is a scaffold probe's, never landed: the fields hashPath writes for a declared name, in order.
+func ProbeFields(root, name string) ([]string, error) {
+	lines := []string{}
+	probeError := hashPath(io.Discard, root, name, func(kind, value string) { lines = append(lines, kind+" "+value) })
+	return lines, probeError
+}
