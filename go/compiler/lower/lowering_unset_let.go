@@ -328,11 +328,18 @@ func (lowering *lowering) unsetLetRefusal(node *ast.Node) error {
 	}
 	read := lowering.unprovenLetRead(node)
 	name := node.Name().Text()
+	declared := lowering.checker.GetTypeOfSymbol(lowering.symbol(node.Name()))
+	fix := "give " + name + " a value where it's declared, or declare it `" + name + ": T | undefined` and handle " +
+		"undefined where it's read"
+	if instantiableMember(declared) {
+		held := lowering.checker.TypeToString(declared)
+		fix = "hold it in an object, `let " + name + ": { value: " + held + " } | undefined`, and handle undefined where " +
+			"it's read: `" + held + "` may itself admit undefined, so " + held + " | undefined can't tell unset from set"
+	}
 	return &Refused{
 		Where: lowering.program.Where(read),
 		What:  "a read of " + name + ", a let with no value, where nothing proves it was assigned first",
-		Fix: "give " + name + " a value where it's declared, or declare it `" + name + ": T | undefined` and handle " +
-			"undefined where it's read",
+		Fix:   fix,
 	}
 }
 

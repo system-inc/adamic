@@ -21,9 +21,9 @@ import (
 var shimFileFixtures = map[string]bool{
 	"go/tests/oracle/testdata/review/agree/cwd.a":                true,
 	"go/tests/typescript/namespaces/init_sys/cwd.a":              true,
-	"go/tests/typescript/fixtures/host/14_getCurrentDirectory.a": true,
+	"go/tests/typescript/fixtures/host/14_getCurrentDirectory.ts": true,
 	"go/tests/oracle/testdata/program_region/parse.a":            true,
-	"go/tests/oracle/testdata/closure_convention_host24.a":       true,
+	"go/tests/oracle/testdata/closure_convention_host24.ts":       true,
 	"go/tests/oracle/testdata/unknown_narrowing_host.a":          true,
 	"go/tests/oracle/testdata/write_stdout_order.a":              true,
 	"go/tests/oracle/testdata/write_stderr_order.a":              true,

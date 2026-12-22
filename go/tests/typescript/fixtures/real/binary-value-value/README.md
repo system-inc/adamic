@@ -7,4 +7,4 @@ getWatchOptionsNameMap keeps its complete cache expression. Reduce OptionsNameMa
 Historical main census: **32** `a BinaryExpression with a value and a value` sites (checker-rejected measurement).
 Current fixture: **NotYet**, `a BinaryExpression with a value and a value`.
 
-[main.a](main.a) runs through `go/tests/oracle/node/node.mjs` and prints exactly [expected.stdout](expected.stdout), with empty stderr and exit 0. The shared status records the full diagnostic including its line and column.
+[main.ts](main.ts) runs through `go/tests/oracle/node/node.mjs` and prints exactly [expected.stdout](expected.stdout), with empty stderr and exit 0. The shared status records the full diagnostic including its line and column.

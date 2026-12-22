@@ -35,7 +35,7 @@
         "function": "scanShebangTrivia"
     },
     {
-        "file": "06_memoize_clear.a",
+        "file": "06_memoize_clear.ts",
         "tsc": ["src/compiler/core.ts:1891"],
         "reason": "the non-null assertion !",
         "source_end_line": 1900,

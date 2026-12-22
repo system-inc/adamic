@@ -1,4 +1,3 @@
-// a-check: checked
 // From src/compiler/commandLineParser.ts:2317 (TypeScript 6.0.3, main adaptations).
 
 interface OptionsNameMap { readonly size: number; }

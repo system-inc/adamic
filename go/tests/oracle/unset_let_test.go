@@ -149,10 +149,13 @@ func TestUnsetLetUseStops(test *testing.T) {
 // In .a no read may reach a let before it's assigned, so one that isn't proven is refused where it's read.
 func TestUnsetLetIsRefusedInAdamic(test *testing.T) {
 	test.Parallel()
-	for _, probe := range []struct{ name, variable, where string }{
-		{"arrow.a", "count", "arrow.a:4:29"},
-		{"module.a", "count", "module.a:3:34"},
-		{"object.a", "held", "object.a:4:28"},
+	for _, probe := range []struct{ name, variable, where, fix string }{
+		{"arrow.a", "count", "arrow.a:4:29", "`count: T | undefined`"},
+		{"module.a", "count", "module.a:3:34", "`count: T | undefined`"},
+		{"object.a", "held", "object.a:4:28", "`held: T | undefined`"},
+		// A T that admits undefined can't tell unset from set to undefined, so the fix holds it in an object.
+		{"generic.a", "value", "generic.a:10:10", "`let value: { value: T } | undefined`"},
+		{"generic_nullable.a", "value", "generic_nullable.a:10:10", "`let value: { value: T | null } | undefined`"},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
@@ -170,6 +173,9 @@ func TestUnsetLetIsRefusedInAdamic(test *testing.T) {
 			what := "a read of " + probe.variable + ", a let with no value, where nothing proves it was assigned first"
 			if refused.What != what || !strings.HasSuffix(refused.Where, probe.where) {
 				test.Fatalf("got %q at %q, want %q at %q", refused.What, refused.Where, what, probe.where)
+			}
+			if !strings.Contains(refused.Fix, probe.fix) {
+				test.Fatalf("the fix %q doesn't say %s", refused.Fix, probe.fix)
 			}
 		})
 	}
