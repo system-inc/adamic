@@ -1,0 +1,11 @@
+--- a/go/command/steward/unit_key/keyer_folders.go
++++ b/go/command/steward/unit_key/keyer_folders.go
+@@ -50,7 +50,7 @@
+ 			return nil, fmt.Errorf("package %s's directory: %w", listed.ImportPath, relativeError)
+ 		}
+ 		folder := path.Dir(relative)
+-		if inside && !keyer.tree.inSubmodule(folder) {
++		if inside {
+ 			folders[folder] = true
+ 		}
+ 	}

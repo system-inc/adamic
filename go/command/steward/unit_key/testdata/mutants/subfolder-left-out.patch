@@ -1,0 +1,11 @@
+--- a/go/command/steward/unit_key/keyer_folders.go
++++ b/go/command/steward/unit_key/keyer_folders.go
+@@ -77,7 +77,7 @@
+ 		name, _, isBelow := strings.Cut(strings.TrimPrefix(file, prefix), "/")
+ 		if isBelow {
+ 			// The paths are sorted, so everything beneath one subfolder comes together.
+-			if name != subfolder {
++			if false && name != subfolder {
+ 				subfolder = name
+ 				names = append(names, [2]string{prefix + name + "/", folderValue})
+ 			}
