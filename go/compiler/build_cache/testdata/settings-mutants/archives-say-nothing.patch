@@ -1,0 +1,11 @@
+--- a/go/compiler/native/runtime_products/runtimeproducts.go
++++ b/go/compiler/native/runtime_products/runtimeproducts.go
+@@ -228,7 +228,7 @@
+ 			build_cache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
+ 			build_cache.Tool(request.Archiver, "--version"),
+ 		},
+-		Unreached: maps.Clone(unreachedSettings),
++		Unreached: maps.Clone(map[string]string{}),
+ 	}
+ }
+ 

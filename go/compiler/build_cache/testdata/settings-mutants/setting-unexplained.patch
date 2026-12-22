@@ -1,0 +1,10 @@
+--- a/go/compiler/build_cache/settings.go
++++ b/go/compiler/build_cache/settings.go
+@@ -43,7 +43,6 @@
+ 	"ADAMIC_BUILD_STORE":          "is the store products are fetched from, each by its key",
+ 	"ADAMIC_BUILD_STORE_RESOLVED": "is that store's address, looked up already",
+ 	"ADAMIC_BUILD_STORE_TRUST":    "says which of the store's products may be taken, never what one holds",
+-	"ADAMIC_BUILD_TRACE":          "has a build's reads traced, and its key made from them",
+ 	"ADAMIC_CC_JOBSERVER":         "bounds how many C compiles run at once, never what they make",
+ 	"ADAMIC_CHILD_DEADLINE":       "ends a command early, which fails the build that runs it",
+ 	"ADAMIC_CSS_FIXTURES":         "is where the image lays a checkout git may read though root owns it",
