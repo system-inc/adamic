@@ -40,9 +40,10 @@ type walkScope struct {
 }
 
 // A walkInputs is a place code gives a product's build_cache.Inputs its Files: an `<inputs>.Files = ...` assignment in
-// a file that imports build_cache, or the Files of a build_cache.Inputs composite literal. value is what they're given,
-// nil for a literal that names no field, whose Files are never read by their place in the struct. field is the
-// assignment's `<inputs>.Files`, nil for a literal, and place the innermost function literal it sits in.
+// a file that imports build_cache, the Files of a build_cache.Inputs composite literal, or the declaration of a type
+// whose literals give them unseen (holdsInputs). value is what they're given, nil for a declaration and for a literal
+// that names no field, whose Files are never read by their place in the struct. field is the assignment's
+// `<inputs>.Files`, nil for any other, and place the innermost function literal it sits in.
 type walkInputs struct {
 	written ast.Node
 	value   ast.Expr
@@ -204,6 +205,10 @@ func (scope *walkScope) collect(root ast.Node) {
 					scope.inputs = append(scope.inputs, walkInputs{written: typed, place: place})
 				}
 				scope.escaped(element)
+			}
+		case *ast.TypeSpec:
+			if scope.holdsInputs(typed.Type) {
+				scope.inputs = append(scope.inputs, walkInputs{written: typed, place: place})
 			}
 		case *ast.SendStmt:
 			scope.escaped(typed.Value)
@@ -1126,9 +1131,30 @@ func (scope *walkScope) inputsType(expression ast.Expr) bool {
 	return isName && scope.file.imports[name.Name] == BuildCacheImport
 }
 
+// holdsInputs says a declared type is build_cache.Inputs under another name, or a list, an array, a map or a pointer of
+// them, however deep. A literal of such a type can give a product its Files with build_cache.Inputs nowhere in it, here
+// or in a package that imports the type, so the declaration itself is the site, one the walker can't read.
+func (scope *walkScope) holdsInputs(expression ast.Expr) bool {
+	for {
+		switch typed := expression.(type) {
+		case *ast.ArrayType:
+			expression = typed.Elt
+		case *ast.MapType:
+			expression = typed.Value
+		case *ast.StarExpr:
+			expression = typed.X
+		case *ast.ParenExpr:
+			expression = typed.X
+		default:
+			return scope.inputsType(expression)
+		}
+	}
+}
+
 // literalType is the type of the composite literal stack ends in, as written: its own, or, for one that leaves it out,
 // the element type of the array, slice or map literal that holds it, less the pointer of a `*T` element. It is nil for
-// a map's key, and where the holder's type is a name, whose elements its syntax doesn't say.
+// a map's key, and where the holder's type is a name, whose elements its syntax doesn't say and whose declaration is
+// a site of its own (holdsInputs).
 func literalType(stack []ast.Node) ast.Expr {
 	if len(stack) == 0 {
 		return nil
@@ -1195,10 +1221,11 @@ func (scope *walkScope) inputsSite(record walkInputs) (Site, bool) {
 
 // inputsList is the paths a place gives a product's Files, and whether it gives any it didn't hold before: an
 // assignment of append to the same field reads only what it appends, and one of the field itself, or of slices.Clone of
-// it, adds nothing. A literal that names no field gives a list it can't read, never none.
+// it, adds nothing. A literal that names no field, and a declared type's literals, give a list it can't read, never
+// none.
 func (scope *walkScope) inputsList(record walkInputs) (walkList, bool) {
 	if record.value == nil {
-		return walkList{parameter: -1, why: "a literal that names no field"}, true
+		return walkList{parameter: -1, why: "no field names the files"}, true
 	}
 	if record.field != nil && sameField(record.value, record.field) {
 		return walkList{parameter: -1}, false

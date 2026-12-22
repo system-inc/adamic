@@ -92,6 +92,50 @@ func products(t *testing.T, first, second build_cache.Inputs) {
 	})
 }
 
+// A declared type whose literals can give a product its Files with build_cache.Inputs nowhere in them is a site the
+// walker can't read, at its declaration: Inputs under another name, and a list, an array, a map or a pointer of them,
+// in the package or in a function. A struct with a field of them is none, since a literal in that field writes the
+// type, and neither is a list of anything else. Mutants: the declaration passed over, and every site is missing; the
+// package's own declarations uncollected, and only the function's is a site; the map and the pointer unread, and those
+// that hold Inputs through one are missing.
+func TestBuildSiteATypeOfAProductsInputsIsUnreadWhereItsDeclared(test *testing.T) {
+	test.Parallel()
+	source := "package fixture\n\n" + buildSiteFixtureImports + `
+type list []build_cache.Inputs // LList
+
+type (
+	renamed = build_cache.Inputs // LAlias
+	defined build_cache.Inputs // LDefined
+	named map[string][2]*build_cache.Inputs // LNamed
+	fields struct{ inputs []build_cache.Inputs }
+	names []string
+)
+
+func products(t *testing.T) {
+	type local []*build_cache.Inputs // LLocal
+	build_cache.Product(t, list{{Name: "x", Files: []string{"a/one.txt"}}}[0], nil)
+}
+`
+	reading := walkBuildSiteFixture(test, source, nil)
+	site := func(marker, function string) Site {
+		return Site{
+			File:     "fixture.go",
+			Line:     buildSiteLine(test, source, marker),
+			Function: function,
+			Call:     "build_cache.Inputs.Files",
+			Kind:     "Inputs",
+			Unknown:  "the product's files aren't a list it reads",
+		}
+	}
+	assertBuildSites(test, reading.Sites, []Site{
+		site("LList", ""),
+		site("LAlias", ""),
+		site("LDefined", ""),
+		site("LNamed", ""),
+		site("LLocal", "products"),
+	})
+}
+
 // A `.Files` assignment in a file that doesn't import build_cache gives no product anything, so it's no site.
 func TestBuildSiteAFilesFieldOutsideBuildCachesFilesIsNoSite(test *testing.T) {
 	test.Parallel()

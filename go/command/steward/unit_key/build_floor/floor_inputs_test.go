@@ -135,15 +135,17 @@ func TestAProductInputTheFloorReadsIsWideWhateverTheClassHolds(test *testing.T) 
 }
 
 // A product's inputs that name no field key the unit wide, even where the key reads the path they give: the floor can't
-// read them, and never takes them for a product with no files. Mutant: the walker passing over a literal that names no
-// field, and nothing is wide.
+// read them, and never takes them for a product with no files. So does a declared list of Inputs, whose literals leave
+// the type out. Mutants: the walker passing over a literal that names no field, and its rows aren't wide; the walker
+// passing over the declaration, and its row isn't.
 func TestAProductsInputsThatNameNoFieldKeyTheUnitWide(test *testing.T) {
 	test.Parallel()
-	for _, inputs := range []string{
-		`build_cache.Inputs{"x", []string{"b/one.txt"}, nil, nil, nil}`,
-		`[]build_cache.Inputs{{"x", []string{"b/one.txt"}, nil, nil, nil}}[0]`,
+	for _, statement := range []string{
+		`build_cache.Product(test, build_cache.Inputs{"x", []string{"b/one.txt"}, nil, nil, nil}, nil)`,
+		`build_cache.Product(test, []build_cache.Inputs{{"x", []string{"b/one.txt"}, nil, nil, nil}}[0], nil)`,
+		`type list []build_cache.Inputs; build_cache.Product(test, list{{Files: []string{"b/one.txt"}}}[0], nil)`,
 	} {
-		source := floorTestSource(`build_cache.Product(test, ` + inputs + `, nil) // LInputs`)
+		source := floorTestSource(statement + " // LInputs")
 		files := floorFiles(source, map[string]string{"b/one.txt": "one\n"})
 		verdict := floorJudge(test, files, floorUnit(nil, "b/one.txt"))
 		assertFloorWide(test, verdict, source, floorWideWant{

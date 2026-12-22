@@ -48,7 +48,7 @@ func (group *walkGroup) walk() error {
 	for _, held := range group.files {
 		packageScope := newWalkScope(group, held, nil)
 		for _, declaration := range held.file.Decls {
-			if typed, ok := declaration.(*ast.GenDecl); ok && typed.Tok == token.VAR {
+			if typed, ok := declaration.(*ast.GenDecl); ok && (typed.Tok == token.VAR || typed.Tok == token.TYPE) {
 				packageScope.collect(typed)
 				for _, spec := range typed.Specs {
 					valueSpec, isValueSpec := spec.(*ast.ValueSpec)
