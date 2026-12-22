@@ -35,5 +35,5 @@ grep -E 'wave [0-9]+ of [0-9]+ settled|products settled for|failed in' "$TMPDIR/
 du -sh "$SETTLE_LOGS"; ls "$SETTLE_LOGS" | wc -l
 git ls-files > "$TMPDIR/tracked.txt"
 read_began=$(date +%s)
-python3 -I scaffold/settle_reads.py "$SETTLE_LOGS" "$root" "$TMPDIR/tracked.txt"
+python3 -I scaffold/settle_reads.py "$SETTLE_LOGS" "$root" "$TMPDIR/tracked.txt"; tar -C "$TMPDIR" -czf settle-logs.tgz settle-logs tracked.txt; ls -l settle-logs.tgz
 echo "read and held in $(( $(date +%s) - read_began )) s"

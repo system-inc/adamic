@@ -25,6 +25,7 @@ def family(name):
 
 
 builds = collections.Counter()
+nofiles = collections.Counter()
 held = outside = 0
 depths = collections.Counter()
 alone = collections.defaultdict(set)
@@ -42,8 +43,9 @@ for log in sorted(os.listdir(folder)):
         line = line.rstrip("\n")
         if line.startswith(OPENS):
             opened = json.loads(line[len(OPENS):])
-            windows[opened["window"]] = (opened["name"], opened["files"])
+            windows[opened["window"]] = (opened["name"], opened["files"] or [])
             builds[family(opened["name"])] += 1
+            nofiles[family(opened["name"])] += not opened["files"]
             seen = set()
             continue
         if line.startswith(ENDS):
@@ -79,6 +81,7 @@ for log in sorted(os.listdir(folder)):
 print("logs %d bytes, %d lines; %d builds of %d families" % (size, lines_read, sum(builds.values()), len(builds)))
 print("reads of tracked files outside any build %d; inside one %d held" % (outside, held))
 print("builds open at once, by reads:", sorted(depths.items()))
+print("products that declare no file:", +nofiles)
 print("ALONE: reads no declaration holds, with one build open, so it made them")
 for name, found in sorted(alone.items(), key=lambda item: -len(item[1])):
     files = sorted({(path, kind) for path, kind, _ in found})
