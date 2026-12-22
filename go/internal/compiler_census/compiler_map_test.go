@@ -17,6 +17,7 @@ import (
 // go/tests/oracle); the host's platform alone (on linux, go/performance/apple, a package only on darwin, is missed).
 func TestTheCompilerMapIsGenerated(test *testing.T) {
 	test.Parallel()
+	// Reads: go/command/steward/policy/compiler-dependencies.json
 	// Reads: *.go
 	root, absolutePathError := filepath.Abs(filepath.Join("..", "..", ".."))
 	if absolutePathError != nil {

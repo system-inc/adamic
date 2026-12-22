@@ -17,6 +17,8 @@ func TestTheReadsLinesAreGenerated(test *testing.T) {
 	test.Parallel()
 	// Reads: *.go
 	// Reads paths: *go.mod
+	// go/build opens a header beside a package's Go files for its build constraint, as it lists the package.
+	// Reads: go/compiler/bridge/typescript_go/tsgo.h
 	// Reads: go/command/steward/policy/executors.txt
 	root, absolutePathError := filepath.Abs(filepath.Join("..", "..", ".."))
 	if absolutePathError != nil {

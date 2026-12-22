@@ -47,6 +47,7 @@ func TestParserConstructionSourceNodeArrayRecords(test *testing.T) {
 
 func assertParserConstructionSource(test *testing.T, name string) {
 	test.Helper()
+	// Reads: go/tests/typescript/parser/rulings/*.a
 	path, absolutePathError := filepath.Abs(filepath.Join(repository, "go/tests/typescript/parser/rulings", name+".a"))
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
