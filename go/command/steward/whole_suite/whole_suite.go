@@ -297,9 +297,10 @@ func judgedCommit(stepContext *steward.Context) (string, string, error) {
 // layer plan writes to, the passes of a suite that exited 0 are written there once it has ended, an Integrate's only
 // when it passed whole (writePasses); and with a shared view plan compares with, each package that failed is compared
 // with it (sayNarrowKeys). The step's counts are said once, by TestsEnded, and its own line says what they don't: the
-// packages, the commit and the suite's exit; and once a suite no signal stopped has ended, it says what each package
-// read outside its key, by its test log in logs, read as the package ended (takenLogs), and the tree's keys
-// (sayTestReads).
+// packages, the commit and the suite's exit, then each test or package that failed, by name, since a finding is in the
+// report alone. Last of all, once a suite no signal stopped has ended and its outcome is said, it says what each
+// package read outside its key, by its test log in logs, read as the package ended (takenLogs), and the tree's keys
+// (sayTestReads), so a red run's reader meets the failure before any read.
 func runSuite(
 	stepContext *steward.Context,
 	commit string,
@@ -351,17 +352,21 @@ func runSuite(
 	// Ignored: a log that can't be written loses only what a person reads.
 	fmt.Fprintf(stepContext.StandardOutput, "%s: %d packages ok and %d FAIL, at %s, the suite exited %d\n", TestsName,
 		events.packagesPassed, events.packagesFailed, commit, ran.ExitCode)
+	for _, failed := range events.failures {
+		// Ignored: as above.
+		fmt.Fprintf(stepContext.StandardOutput, "%s: failed: %s\n", TestsName, failed.place())
+	}
 	lines := ran.Lines()
 	for _, line := range lines[max(0, len(lines)-suiteLinesSaid):] {
 		// Ignored: as above.
 		fmt.Fprintf(stepContext.StandardOutput, "%s: %s\n", TestsName, line)
 	}
-	if ran.ExitCode != -1 {
-		sayTestReads(stepContext, taken, events, keys)
-	}
 	outcome := outcomeOf(stepContext, commit, history, ran, events, plan)
 	if outcome == nil && ran.ExitCode == 0 && plan.layer != "" {
 		writePasses(stepContext, plan, events)
+	}
+	if ran.ExitCode != -1 {
+		sayTestReads(stepContext, taken, events, keys)
 	}
 	return outcome
 }

@@ -471,7 +471,9 @@ func TestWholeSuitePassesAMergeWithEachSubmoduleAtItsPin(test *testing.T) {
 
 // Each test that failed is a Finding naming its package and its test, a subtest by its whole name, with the command
 // that runs it alone, and a test that failed only because its subtest did is no Finding of its own; the step's Failure
-// lists them, and the counts hold every test's end. Mutant: every failed test a Finding (TestEachCorner is one too).
+// lists them, and the counts hold every test's end. The step's output names each too, before anything it says of the
+// packages' reads. Mutants: every failed test a Finding (TestEachCorner is one too); the output naming none; the reads
+// said before the names.
 func TestWholeSuiteNamesEachTestThatFailed(test *testing.T) {
 	test.Parallel()
 	gate_fixture.EachRunner(test, func(test *testing.T, tools *steward.ToolRunner) {
@@ -506,6 +508,16 @@ func TestWholeSuiteNamesEachTestThatFailed(test *testing.T) {
 		if !countsSaid(run.Said(), 2, 3, 0, 0, 1) {
 			test.Errorf("the run doesn't count two passed and three failed, a test and its subtest each one\n%s",
 				run.Said())
+		}
+		readsAt := strings.Index(run.StandardOutput, "Tests: reads: ")
+		for _, says := range []string{
+			"Tests: failed: standin/library TestEachCorner/second\n",
+			"Tests: failed: standin/library TestSidesAreFive\n",
+		} {
+			if namedAt := strings.Index(run.StandardOutput, says); namedAt < 0 || readsAt < namedAt {
+				test.Errorf("the output says %q at %d and its first read at %d, want both, the name first\n%s", says,
+					namedAt, readsAt, run.Said())
+			}
 		}
 	})
 }
