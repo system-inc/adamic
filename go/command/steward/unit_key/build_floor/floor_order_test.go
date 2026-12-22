@@ -85,3 +85,38 @@ func TestAnImportOfTheTreeTheClosureLeavesOutKeysTheUnitWide(test *testing.T) {
 		})
 	}
 }
+
+// A unit whose closure leaves an import out is wide whatever the floor judged before it: a's test imports b, whose b.go
+// imports c and whose b2.go imports e, and a's closure holds neither, where d's holds both. Judged after d, whose walk
+// the floor remembers b's reading from, a's verdict is the one it has alone, naming the same import. Mutant: a
+// directory the floor remembers taken to hold what it imports, and a, judged after d, isn't wide.
+func TestAnImportTheClosureLeavesOutKeysWideWhateverTheFloorJudgedBefore(test *testing.T) {
+	test.Parallel()
+	source := floorSource([]string{floorModule + "/b"})
+	checkout := floorCheckout(test, floorFiles(source, map[string]string{
+		"b/b.go":  "package b\n\nimport _ \"" + floorModule + "/c\"\n",
+		"b/b2.go": "package b\n\nimport _ \"" + floorModule + "/e\"\n",
+		"c/c.go":  "package c\n",
+		"d/d.go":  "package d\n\nimport _ \"" + floorModule + "/b\"\n",
+		"e/e.go":  "package e\n",
+	}))
+	unit := floorUnit([]string{"b/b.go", "b/b2.go"})
+	whole := Unit{
+		Package:   floorModule + "/d",
+		Directory: "d",
+		Module:    floorModule,
+		Closure:   []string{"d/d.go", "b/b.go", "b/b2.go", "c/c.go", "e/e.go"},
+	}
+	alone := New(checkout, floorBaseline(test, `{}`)).Judge(unit)
+	want := "b/b.go imports " + floorModule + "/c, a package of the tree the unit's closure doesn't hold"
+	if len(alone.Wide) != 1 || !strings.Contains(alone.Wide[0].Why, want) {
+		test.Fatalf("alone, the wide sites are %v, want the floor's one saying %q", alone.Wide, want)
+	}
+	floor := New(checkout, floorBaseline(test, `{}`))
+	if held := floor.Judge(whole); len(held.Wide) != 0 {
+		test.Fatalf("d, whose closure holds both imports, is wide: %v", held.Wide)
+	}
+	if after := floor.Judge(unit); !reflect.DeepEqual(after, alone) {
+		test.Errorf("judged after d, a's verdict is\n%+v\nwant the one it has alone\n%+v", after, alone)
+	}
+}
