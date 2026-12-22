@@ -115,7 +115,7 @@ func adamicFrames() string {
 	}}},
 }
 
-// GoRoot is where the go on PATH keeps its source, which a test binary built with -trimpath can't say of itself.
+// GoRoot is where the go a command finds keeps its source, which a test binary built with -trimpath can't say of itself.
 func GoRoot() (string, error) {
 	said, runError := exec.Command("go", "env", "GOROOT").Output()
 	if runError != nil {
