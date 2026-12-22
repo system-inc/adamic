@@ -8,11 +8,13 @@ import posixpath
 import re
 import sys
 
-folder, root, tracked, out, expected = sys.argv[1:]
+folder, root, tracked, out, expected = sys.argv[1:6]
+only = sys.argv[6:]  # the packages the settle ran, or none for all
 tracked = set(line.rstrip("\n") for line in open(tracked))
 OPENS, ASKED = "getenv ADAMIC_BUILD_OPENS ", "getenv ADAMIC_BUILD_ASKED "
 # A product and a file its recipe reads: each must be built here, and its read come out as expected says.
-CONTROLS = [("flow corpus lowering testdata/settle_control.a", "go/internal/flow/testdata/settle_control.a"),
+CONTROLS = [("flow corpus lowering ../../tests/oracle/testdata/generators_several/settle_control.a",
+             "go/tests/oracle/testdata/generators_several/settle_control.a"),
             ("record-union-slots", "go/tests/oracle/testdata/records_union_null.a"),
             ("record-union-slots", "go/tests/oracle/testdata/records_union_presence.a")]
 
@@ -33,6 +35,7 @@ classes = collections.Counter()
 built = collections.Counter()
 inside, before = collections.defaultdict(set), collections.defaultdict(set)
 loose = collections.defaultdict(set)
+heard = collections.defaultdict(set)
 for log in sorted(os.listdir(folder)):
     package = log.split("-", 1)[0].replace("+", "/") if "_Test" in log else log.rsplit("-", 1)[0].replace("+", "/")
     working = posixpath.join(root, package)
@@ -67,6 +70,7 @@ for log in sorted(os.listdir(folder)):
                 classes["keying"] += 1
             elif build in windows:
                 product, files = windows[build]
+                heard[(package, product)].add(path)
                 if declares(files, path):
                     classes["in a build that declares it"] += 1
                 else:
@@ -107,8 +111,13 @@ with open(os.path.join(out, "built.tsv"), "w") as written:
         written.write("%s\t%s\t%d\n" % (package, name, count))
 wrong = 0
 for product, path in CONTROLS:
+    if only and not any(product.startswith(name) for name in only):
+        continue
     ran = [key for key in built if key[1] == product]
     said = "NotBuilt" if not ran else "Undeclared" if any(path in inside[key] for key in ran) else "Declared"
     print("control %s, %s: %s, want %s" % (product, path, said, expected))
+    if said == "Declared" and not any(path in reads for key in ran for reads in [heard[key]]):
+        said = "NeverHeard"
+        print("  and the build was never heard to read it")
     wrong += said != expected
 sys.exit(1 if wrong else 0)

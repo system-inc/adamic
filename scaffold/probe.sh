@@ -54,7 +54,7 @@ grep -E 'wave [0-9]+ of [0-9]+ settled|products settled for|failed in' "$TMPDIR/
 [ "$code" = 0 ] || { grep -B2 -A12 -- '--- FAIL' "$TMPDIR/products.log" | head -80; tail -30 "$TMPDIR/products.log"; }
 git ls-files > "$TMPDIR/tracked.txt" || stop "git ls-files"
 read_began=$(date +%s)
-python3 -I scaffold/reads.py "$SETTLE_LOGS" "$root" "$TMPDIR/tracked.txt" "$TMPDIR/found" "$expected"; read_code=$?
+python3 -I scaffold/reads.py "$SETTLE_LOGS" "$root" "$TMPDIR/tracked.txt" "$TMPDIR/found" "$expected" ${CONTROLS_FOR:+"$CONTROLS_FOR"}; read_code=$?
 echo "read in $(( $(date +%s) - read_began )) s, exit $read_code"
 tar -C "$TMPDIR" -czf settle-kept.tgz settle-logs tracked.txt found || stop "keeping the logs"
 [ "$code" = 0 ] || stop "the settle exited $code"
