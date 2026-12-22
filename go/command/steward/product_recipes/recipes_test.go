@@ -6,8 +6,8 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -15,16 +15,6 @@ import (
 
 //go:embed recipes.json
 var recipesFile []byte
-
-// A coveredRecipe is a row of recipes.json: a recipe, and Run, the job that built its products and held every read to
-// what they declare, or Unrun, why none did.
-type coveredRecipe struct {
-	Recipe
-	Run   string `json:"run,omitempty"`
-	Unrun string `json:"unrun,omitempty"`
-}
-
-var jobPattern = regexp.MustCompile(`^J-[0-9a-z]{7}$`)
 
 // recipes.json holds exactly the tree's recipes, each under the digest a run covered it at, so a recipe can't be added
 // or edited with nobody holding its reads to what it declares.
@@ -36,19 +26,15 @@ func TestEveryProductRecipeNamesTheRunThatCoveredIt(test *testing.T) {
 	if recipesError != nil {
 		test.Fatal(recipesError)
 	}
-	var covered []coveredRecipe
+	var covered []CoveredRecipe
 	if decodeError := json.Unmarshal(recipesFile, &covered); decodeError != nil {
 		test.Fatal(decodeError)
 	}
 	var held []Recipe
 	for _, row := range covered {
 		held = append(held, row.Recipe)
-		if jobPattern.MatchString(row.Run) == (strings.TrimSpace(row.Unrun) != "") {
-			test.Errorf(
-				"%s %s: want the job that covered it in run, or in unrun why none did",
-				row.Package,
-				row.Function,
-			)
+		if refusal := row.Refusal(); refusal != "" {
+			test.Errorf("%s %s: %s", row.Package, row.Function, refusal)
 		}
 	}
 	if slices.Equal(recipes, held) {
@@ -65,11 +51,76 @@ func TestEveryProductRecipeNamesTheRunThatCoveredIt(test *testing.T) {
 			test.Errorf("the tree only: %s %s %s", recipe.Package, recipe.Function, recipe.Digest)
 		}
 	}
-	test.Error(
-		"recipes.json isn't the tree's recipes, in order by package and function. A recipe that is new or edited is " +
-			"built with each read held to what it declares; write its digest here with that run's job once the run " +
-			"finds nothing undeclared",
+	test.Errorf(
+		"recipes.json isn't the tree's recipes, in order by package and function. A recipe that is new or edited is "+
+			"built with each read held to what it declares. This runs it, in minutes, and prints its row to paste "+
+			"here, or the files it reads and doesn't declare:\n%s\nA row says `unrun` and why in place of `run` only "+
+			"where no run can build the recipe's product: it builds none, or only a lane no gate runs does",
+		CoverCommand,
 	)
+}
+
+// A row stands on a job's id or a reason, and never on a word left to be filled in, so a pasted row nobody finished
+// stays red. Mutant: a run that isn't a job's id passed over.
+func TestARowNamesAJobOrSaysWhyNot(test *testing.T) {
+	test.Parallel()
+	for _, row := range []struct {
+		row    CoveredRecipe
+		stands bool
+	}{
+		{CoveredRecipe{Run: "J-1234567"}, true},
+		{CoveredRecipe{Run: "J-1234567", Note: "Built over a planted program."}, true},
+		{CoveredRecipe{Unrun: "It builds nothing."}, true},
+		{CoveredRecipe{Run: "<the id Loom printed for this job, J- and seven more>"}, false},
+		{CoveredRecipe{Run: "J-1234567", Unrun: "It builds nothing."}, false},
+		{CoveredRecipe{Run: "the job", Unrun: "It builds nothing."}, false},
+		{CoveredRecipe{Unrun: " "}, false},
+		{CoveredRecipe{}, false},
+	} {
+		if refusal := row.row.Refusal(); (refusal == "") != row.stands {
+			test.Errorf("%+v: refused with %q, want it to stand %t", row.row, refusal, row.stands)
+		}
+	}
+}
+
+// The red message's command passes by its last line alone: only one that opens with SettledVerdict, so an empty script,
+// a stage that fails and a command that says nothing are each red whatever they exit with. The script never says that
+// verdict itself, hands on what the command said, and says no answer whenever it ends without one, from its first stage
+// on. Mutants: the command names a script that isn't there; the command passes by how the script ends; a stage that
+// fails says no verdict; a command that says nothing ends as it exited.
+func TestTheRedMessagesCommandPassesByItsVerdictAlone(test *testing.T) {
+	test.Parallel()
+	decides := "&& bash " + coverScript + " | tee \"$TMPDIR/said\"; tail -n 1 \"$TMPDIR/said\" | grep -q \"^" +
+		SettledVerdict + "\"' --kind proof "
+	if !strings.Contains(CoverCommand, decides) {
+		test.Errorf("the command is %q, want it to pass by the script's last line: %q", CoverCommand, decides)
+	}
+	// Reads: go/command/steward/product_recipes/cover.sh
+	contents, readError := os.ReadFile(strings.TrimPrefix(coverScript, "go/command/steward/product_recipes/"))
+	if readError != nil {
+		test.Fatal(readError)
+	}
+	script := string(contents)
+	trapped, sourced := strings.Index(script, "\ntrap finish EXIT\n"), strings.Index(script, "\nsource ")
+	if trapped < 0 || sourced < trapped {
+		test.Errorf("the script lays its last word at %d and its first stage at %d, want the last word first", trapped,
+			sourced)
+	}
+	const ending = `
+"$answers" "$@" | tee "$said"
+ended=${PIPESTATUS[0]}
+verdict="$(tail -n 1 "$said")"
+case "$verdict" in
+	"` + SettledVerdict + `"*) exit "$ended" ;;
+	"Verdict: "*) [ "$ended" != 0 ] || ended=2; exit "$ended" ;;
+esac
+verdict=
+exit 2
+`
+	if !strings.HasSuffix(script, ending) || strings.Count(script, SettledVerdict) != 1 {
+		test.Errorf("the script says %q %d times and ends\n%s\nwant it to hand on the command's own and end\n%s",
+			SettledVerdict, strings.Count(script, SettledVerdict), script[max(0, len(script)-len(ending)):], ending)
+	}
 }
 
 // recipeFixture is a package of one recipe, with a list it declares files by, one that list names, and a function that

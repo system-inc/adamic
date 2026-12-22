@@ -35,18 +35,13 @@ func gccArithmeticProduct(test *testing.T) string {
 		test.Fatal(headersReadError)
 	}
 	// Reads: go.mod
+	// The compiler's folders are named whole: the build runs native's code and what it imports.
 	inputs := build_cache.Inputs{
 		Name: "gcc-arithmetic",
 		Files: []string{
+			"go/compiler",
+			"go/internal",
 			"go.mod",
-			"go/compiler/bridge/typescript_go/tsgo.h",
-			"go/compiler/native/gcc_arithmetic_test.go",
-			"go/compiler/native/contract_test.go",
-			"go/compiler/native/native.go",
-			"go/compiler/native_runtime/options.go",
-			"go/compiler/native_runtime/library.go",
-			"go/compiler/native_runtime/runtime_request.go",
-			"go/compiler/native_runtime/target.go",
 		},
 		Flags:     native_runtime.PortableKeyParts(files, flags, compiler, headers),
 		Toolchain: []string{build_cache.Tool(compiler, "--version"), build_cache.Tool("node", "--version")},

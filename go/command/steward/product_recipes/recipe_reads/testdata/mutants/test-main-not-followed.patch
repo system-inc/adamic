@@ -1,0 +1,11 @@
+--- a/go/command/steward/product_recipes/recipe_reads/usage.go
++++ b/go/command/steward/product_recipes/recipe_reads/usage.go
+@@ -257,7 +257,7 @@
+ 			}
+ 		}
+ 	}
+-	if len(tests) == 0 {
++	if false && len(tests) == 0 {
+ 		tests = withEvery
+ 	}
+ 	slices.Sort(tests)

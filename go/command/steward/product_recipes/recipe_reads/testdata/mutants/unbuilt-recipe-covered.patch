@@ -1,0 +1,11 @@
+--- a/go/command/steward/product_recipes/recipe_reads/answer.go
++++ b/go/command/steward/product_recipes/recipe_reads/answer.go
+@@ -95,7 +95,7 @@
+ 	}
+ 	name := recipe.Package + "." + recipe.Function
+ 	through, by := buildsThrough(name, found, ran.Builds)
+-	if len(through) == 0 {
++	if false && len(through) == 0 {
+ 		return unbuilt(called, recipe, rows, tests, notes), nil
+ 	}
+ 	if !slices.Contains(by, name) {
