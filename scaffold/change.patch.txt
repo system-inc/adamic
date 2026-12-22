@@ -1,0 +1,339 @@
+diff --git a/go/command/steward/unit_key/build_floor/floor.go b/go/command/steward/unit_key/build_floor/floor.go
+index cc1dac1d5a..b8ddfb38ab 100644
+--- a/go/command/steward/unit_key/build_floor/floor.go
++++ b/go/command/steward/unit_key/build_floor/floor.go
+@@ -266,14 +266,23 @@ func (floor *Floor) moduleOf(directory string) (string, string, error) {
+ }
+ 
+ // walkDirectories is each directory's reading, walked in import order, each taken from what the floor read before when
+-// the directory's files hold the same values. The sinks' own packages are walked for what their callers import and
+-// never returned: their execs are what a site's call runs, judged at the site, so reading them would judge every
+-// build as their own.
++// the directory's files hold the same values. A directory another imports is walked without its test files, as go
++// builds an imported package, and the unit's own, whose tests its binary compiles, is walked with them apart: a test
++// imports a helper that imports the package under test, and that is no cycle. An import of one of the tree's own
++// modules that the closure doesn't hold is an error, never passed over, since the reading made without it is
++// remembered by the directory's files alone, and a unit that does hold the import would be handed it. So a unit's
++// verdict is the same whatever the floor judged before it. The sinks' own packages are walked for what their callers
++// import and never returned: their execs are what a site's call runs, judged at the site, so reading them would judge
++// every build as their own.
+ func (floor *Floor) walkDirectories(
+ 	goFilesByDirectory map[string][]string,
+ ) (map[string]*build_sites.Reading, error) {
+ 	directories := map[string]*closureDirectory{}
+ 	byImportPath := map[string]string{}
++	treeModules, treeModulesError := floor.treeModules()
++	if treeModulesError != nil {
++		return nil, treeModulesError
++	}
+ 	for directory, files := range goFilesByDirectory {
+ 		module, modulePath, moduleError := floor.moduleOf(directory)
+ 		if moduleError != nil {
+@@ -293,20 +302,24 @@ func (floor *Floor) walkDirectories(
+ 		}
+ 		directories[directory] = held
+ 		byImportPath[importPath] = directory
++		treeModules[modulePath] = true
+ 	}
+ 	walked := map[string]*build_sites.Reading{}
+-	var walk func(directory string, trail []string) (*build_sites.Reading, error)
+-	walk = func(directory string, trail []string) (*build_sites.Reading, error) {
+-		if done, found := walked[directory]; found {
++	var walk func(directory string, tests bool, trail []string) (*build_sites.Reading, error)
++	walk = func(directory string, tests bool, trail []string) (*build_sites.Reading, error) {
++		held := directories[directory]
++		names, step := held.files(tests), directory
++		if len(names) > len(held.files(false)) {
++			step += " with its tests"
++		}
++		if done, found := walked[step]; found {
+ 			return done, nil
+ 		}
+-		if slices.Contains(trail, directory) {
+-			return nil, fmt.Errorf("an import cycle through %s", strings.Join(append(trail, directory), " → "))
++		if slices.Contains(trail, step) {
++			return nil, fmt.Errorf("an import cycle through %s", strings.Join(append(trail, step), " → "))
+ 		}
+-		held := directories[directory]
+-		names := slices.Sorted(maps.Keys(held.values))
+ 		// A directory is named by its files alone: within one checkout a directory's imports are the closure's
+-		// directories, the same for every unit.
++		// directories, the same for every unit, since an import the closure leaves out is an error.
+ 		local := directory
+ 		for _, name := range names {
+ 			local += "\x00" + name + "\x00" + held.values[name]
+@@ -315,7 +328,7 @@ func (floor *Floor) walkDirectories(
+ 		kept, found := floor.walked[local]
+ 		floor.mutex.Unlock()
+ 		if found {
+-			walked[directory] = kept
++			walked[step] = kept
+ 			return kept, nil
+ 		}
+ 		imported := map[string]*build_sites.Reading{}
+@@ -328,10 +341,14 @@ func (floor *Floor) walkDirectories(
+ 			}
+ 			for _, importPath := range imports {
+ 				other, known := byImportPath[importPath]
++				if !known && inModules(treeModules, importPath) {
++					return nil, fmt.Errorf("%s/%s imports %s, a package of the tree the unit's closure doesn't hold",
++						directory, name, importPath)
++				}
+ 				if !known || other == directory || imported[importPath] != nil {
+ 					continue
+ 				}
+-				reading, walkError := walk(other, append(trail, directory))
++				reading, walkError := walk(other, false, append(trail, step))
+ 				if walkError != nil {
+ 					return nil, walkError
+ 				}
+@@ -353,12 +370,12 @@ func (floor *Floor) walkDirectories(
+ 		floor.mutex.Lock()
+ 		floor.walked[local] = reading
+ 		floor.mutex.Unlock()
+-		walked[directory] = reading
++		walked[step] = reading
+ 		return reading, nil
+ 	}
+ 	readings := map[string]*build_sites.Reading{}
+ 	for _, directory := range slices.Sorted(maps.Keys(directories)) {
+-		reading, walkError := walk(directory, nil)
++		reading, walkError := walk(directory, true, nil)
+ 		if walkError != nil {
+ 			return nil, walkError
+ 		}
+diff --git a/go/command/steward/unit_key/build_floor/floor_order.mutants.md b/go/command/steward/unit_key/build_floor/floor_order.mutants.md
+new file mode 100644
+index 0000000000..27ca4e8627
+--- /dev/null
++++ b/go/command/steward/unit_key/build_floor/floor_order.mutants.md
+@@ -0,0 +1,10 @@
++# The order units are judged in: mutants
++
++The floor remembers what it read of a package directory for the next unit that holds it (#8c6fnce). A unit's verdict is
++the same whatever was judged before it, since an imported directory is read as go builds it and an import the closure
++leaves out is an error. Each mutant below turns its test red.
++
++| Mutant                       | Edit                                                                                                                                                                      | Patch                                                                                         | Red                                                       | Run                                                                                                                                                                |
++| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
++| import-walked-with-its-tests | A directory another imports is walked with its test files, so a package whose test imports a helper that imports it meets a cycle go doesn't have when it's judged alone. | `go/command/steward/unit_key/build_floor/testdata/mutants/import-walked-with-its-tests.patch` | `TestAUnitIsJudgedTheSameWhateverTheFloorJudgedBefore`    | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAUnitIsJudgedTheSameWhateverTheFloorJudgedBefore$' ./go/command/steward/unit_key/build_floor/`    |
++| missing-import-passed-over   | An import of the tree the unit's closure leaves out is passed over in silence, and the reading made without it is remembered for a unit that holds it.                    | `go/command/steward/unit_key/build_floor/testdata/mutants/missing-import-passed-over.patch`   | `TestAnImportOfTheTreeTheClosureLeavesOutKeysTheUnitWide` | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnImportOfTheTreeTheClosureLeavesOutKeysTheUnitWide$' ./go/command/steward/unit_key/build_floor/` |
+diff --git a/go/command/steward/unit_key/build_floor/floor_order_test.go b/go/command/steward/unit_key/build_floor/floor_order_test.go
+new file mode 100644
+index 0000000000..96e652a42c
+--- /dev/null
++++ b/go/command/steward/unit_key/build_floor/floor_order_test.go
+@@ -0,0 +1,87 @@
++package build_floor
++
++import (
++	"reflect"
++	"strings"
++	"testing"
++)
++
++// orderFiles are a fixture whose package a is tested from outside it, by a_test, with the help of b, which imports a:
++// no import cycle to go, which builds b against a without its tests. b.Build builds the package it's handed, and a's
++// test hands it c, which its key doesn't hold.
++func orderFiles() (map[string]string, string) {
++	source := "package a_test\n\nimport (\n\t\"testing\"\n\n\t\"" + floorModule + "/b\"\n)\n\n" +
++		"func TestFloor(test *testing.T) {\n\tb.Build(test, \"./c\") // LBuild\n}\n"
++	return floorFiles(source, map[string]string{
++		"b/b.go": "package b\n\nimport (\n\t\"testing\"\n\n\t\"" + floorModule + "/a\"\n" +
++			"\t\"github.com/system-inc/adamic/go/compiler/build_cache\"\n)\n\n" +
++			"func Build(test *testing.T, target string) {\n\t_ = a.Name\n" +
++			"\tbuild_cache.GoTest(test, \"\", \"out\", target, nil)\n}\n",
++		"b/b_test.go": "package b\n",
++		"c/c.go":      "package c\n",
++	}), source
++}
++
++// A unit is judged the same whatever the floor judged before it: a's verdict is the same from a floor of its own as
++// from one that judged b first, and names the build its test makes through b, read through b's own walk. Mutant: an
++// imported directory walked with its test files, and a, judged alone, meets a cycle through b that go doesn't have.
++func TestAUnitIsJudgedTheSameWhateverTheFloorJudgedBefore(test *testing.T) {
++	test.Parallel()
++	files, source := orderFiles()
++	checkout := floorCheckout(test, files)
++	unit := floorUnit([]string{"b/b.go"})
++	helper := Unit{
++		Package:   floorModule + "/b",
++		Directory: "b",
++		Module:    floorModule,
++		Closure:   []string{"b/b.go", "b/b_test.go", "a/a.go"},
++	}
++	alone := New(checkout, floorBaseline(test, `{}`)).Judge(unit)
++	assertFloorWide(test, alone, source, floorWideWant{
++		marker:   "LBuild",
++		call:     floorModule + "/b.Build",
++		whyParts: []string{"it builds c"},
++	})
++	floor := New(checkout, floorBaseline(test, `{}`))
++	floor.Judge(helper)
++	if after := floor.Judge(unit); !reflect.DeepEqual(after, alone) {
++		test.Errorf("judged after b, a's verdict is\n%+v\nwant the one it has alone\n%+v", after, alone)
++	}
++}
++
++// An import of one of the tree's own modules that the unit's closure doesn't hold keys the unit wide and names the
++// file and the import: the root's module, and one its go.mod replaces with a directory of the tree. The reading made
++// without it would be remembered for a unit that does hold the import. An import of the standard library, and of a
++// module of go's cache, which no closure holds as a directory, is passed over. Mutant: every import the closure
++// doesn't hold passed over, and the unit isn't wide.
++func TestAnImportOfTheTreeTheClosureLeavesOutKeysTheUnitWide(test *testing.T) {
++	test.Parallel()
++	const module = "module " + floorModule + "\n\ngo 1.27\n\nreplace (\n" +
++		"\texample.test/replaced => ./replaced // of the tree\n\texample.test/cached => example.test/fork v1.0.0\n)\n"
++	for _, row := range []struct {
++		imported string
++		wide     bool
++	}{
++		{imported: floorModule + "/b", wide: true},
++		{imported: "example.test/replaced/deep", wide: true},
++		{imported: "example.test/cached/deep"},
++		{imported: "example.test/other"},
++		{imported: "net/http"},
++	} {
++		test.Run(row.imported, func(test *testing.T) {
++			test.Parallel()
++			source := floorSource([]string{row.imported})
++			files := floorFiles(source, map[string]string{"go.mod": module, "b/b.go": "package b\n"})
++			verdict := floorJudge(test, files, floorUnit(nil))
++			if !row.wide {
++				assertFloorWide(test, verdict, source)
++				return
++			}
++			want := "a/floor_test.go imports " + row.imported +
++				", a package of the tree the unit's closure doesn't hold"
++			if len(verdict.Wide) != 1 || !strings.Contains(verdict.Wide[0].Why, want) {
++				test.Errorf("the wide sites are %v, want the floor's one saying %q", verdict.Wide, want)
++			}
++		})
++	}
++}
+diff --git a/go/command/steward/unit_key/build_floor/floor_test.go b/go/command/steward/unit_key/build_floor/floor_test.go
+index a2f6cc6416..361672b78c 100644
+--- a/go/command/steward/unit_key/build_floor/floor_test.go
++++ b/go/command/steward/unit_key/build_floor/floor_test.go
+@@ -201,8 +201,10 @@ func TestTheSinkPackagesAreWalkedAndNeverJudged(test *testing.T) {
+ 			files := floorFiles(source, map[string]string{
+ 				"go.mod":                "module github.com/system-inc/adamic\n",
+ 				row.directory + "/x.go": sinkSource,
++				// a's test file imports it, so go lists it in a's closure.
++				"go/compiler/build_cache/build_cache.go": "package build_cache\n",
+ 			})
+-			unit := floorUnit([]string{row.directory + "/x.go"})
++			unit := floorUnit([]string{row.directory + "/x.go", "go/compiler/build_cache/build_cache.go"})
+ 			unit.Package, unit.Module = "github.com/system-inc/adamic/a", "github.com/system-inc/adamic"
+ 			verdict := floorJudge(test, files, unit)
+ 			if row.sink {
+diff --git a/go/command/steward/unit_key/build_floor/testdata/mutants/import-walked-with-its-tests.patch b/go/command/steward/unit_key/build_floor/testdata/mutants/import-walked-with-its-tests.patch
+new file mode 100644
+index 0000000000..8787a081e2
+--- /dev/null
++++ b/go/command/steward/unit_key/build_floor/testdata/mutants/import-walked-with-its-tests.patch
+@@ -0,0 +1,11 @@
++--- a/go/command/steward/unit_key/build_floor/floor.go
+++++ b/go/command/steward/unit_key/build_floor/floor.go
++@@ -348,7 +348,7 @@
++ 				if !known || other == directory || imported[importPath] != nil {
++ 					continue
++ 				}
++-				reading, walkError := walk(other, false, append(trail, step))
+++				reading, walkError := walk(other, true, append(trail, step))
++ 				if walkError != nil {
++ 					return nil, walkError
++ 				}
+diff --git a/go/command/steward/unit_key/build_floor/testdata/mutants/missing-import-passed-over.patch b/go/command/steward/unit_key/build_floor/testdata/mutants/missing-import-passed-over.patch
+new file mode 100644
+index 0000000000..c5e569de2a
+--- /dev/null
++++ b/go/command/steward/unit_key/build_floor/testdata/mutants/missing-import-passed-over.patch
+@@ -0,0 +1,11 @@
++--- a/go/command/steward/unit_key/build_floor/floor.go
+++++ b/go/command/steward/unit_key/build_floor/floor.go
++@@ -341,7 +341,7 @@
++ 			}
++ 			for _, importPath := range imports {
++ 				other, known := byImportPath[importPath]
++-				if !known && inModules(treeModules, importPath) {
+++				if !known && importPath == "" {
++ 					return nil, fmt.Errorf("%s/%s imports %s, a package of the tree the unit's closure doesn't hold",
++ 						directory, name, importPath)
++ 				}
+diff --git a/go/command/steward/unit_key/build_floor/walk_directories.go b/go/command/steward/unit_key/build_floor/walk_directories.go
+index 4c7e34c879..f4274d3326 100644
+--- a/go/command/steward/unit_key/build_floor/walk_directories.go
++++ b/go/command/steward/unit_key/build_floor/walk_directories.go
+@@ -1,9 +1,15 @@
+ package build_floor
+ 
+ import (
++	"errors"
+ 	"fmt"
+ 	"go/parser"
+ 	"go/token"
++	"io/fs"
++	"maps"
++	"os"
++	"path/filepath"
++	"slices"
+ 	"strconv"
+ 	"strings"
+ 
+@@ -17,6 +23,55 @@ type closureDirectory struct {
+ 	values     map[string]string
+ }
+ 
++// files are the names of the directory's Go files, sorted, its test files among them when tests.
++func (directory *closureDirectory) files(tests bool) []string {
++	names := slices.Sorted(maps.Keys(directory.values))
++	if tests {
++		return names
++	}
++	return slices.DeleteFunc(names, func(name string) bool { return strings.HasSuffix(name, "_test.go") })
++}
++
++// treeModules are the paths of the modules the checkout's root names as the tree's own: the root's, and each its go.mod
++// replaces with a directory of the tree. Every other module's packages lie in go's module cache, where no unit's
++// closure holds one as a directory of the tree.
++func (floor *Floor) treeModules() (map[string]bool, error) {
++	content, readError := os.ReadFile(filepath.Join(floor.checkout.Root, "go.mod"))
++	if errors.Is(readError, fs.ErrNotExist) {
++		return map[string]bool{}, nil
++	}
++	if readError != nil {
++		return nil, readError
++	}
++	modules := map[string]bool{}
++	for _, line := range strings.Split(string(content), "\n") {
++		line, _, _ = strings.Cut(line, "//")
++		fields := strings.Fields(strings.TrimPrefix(strings.TrimSpace(line), "replace "))
++		arrow := slices.Index(fields, "=>")
++		if arrow > 0 && arrow+1 < len(fields) && strings.HasPrefix(strings.Trim(fields[arrow+1], `"`), "./") {
++			modules[strings.Trim(fields[0], `"`)] = true
++		}
++	}
++	root, moduleError := floor.moduleAt(".")
++	if moduleError != nil {
++		return nil, moduleError
++	}
++	if root != "" {
++		modules[root] = true
++	}
++	return modules, nil
++}
++
++// inModules says whether importPath names a package of one of modules.
++func inModules(modules map[string]bool, importPath string) bool {
++	for module := range modules {
++		if importPath == module || strings.HasPrefix(importPath, module+"/") {
++			return true
++		}
++	}
++	return false
++}
++
+ // isSinkPackage says whether a package is one whose functions are the sinks themselves: build_cache's and toolchain's.
+ func isSinkPackage(importPath string) bool {
+ 	return importPath == build_sites.BuildCacheImport ||
