@@ -1,0 +1,471 @@
+diff --git a/go/command/steward/product_recipes/recipes.json b/go/command/steward/product_recipes/recipes.json
+index cd1f08f5eb..ec7ef24f26 100644
+--- a/go/command/steward/product_recipes/recipes.json
++++ b/go/command/steward/product_recipes/recipes.json
+@@ -80,8 +80,8 @@
+     {
+         "package": "go/compiler/bridge/typescript_go",
+         "function": "fetchBridgeProduct",
+-        "digest": "c202ba181712ac80b1a6c6ab0819cb39e3fa27596c502a5239e4b63219ecdb6a",
+-        "run": "J-z8284t5"
++        "digest": "cf8a1f22a34fe0e183951330d4722d83f68df5943f21f3ef83c251c9e13f79fd",
++        "run": "J-30mvdg8"
+     },
+     {
+         "package": "go/compiler/compiler_inputs",
+@@ -399,7 +399,7 @@
+         "package": "go/compiler/native/agreement_products",
+         "function": "FindC",
+         "digest": "df21e6fcfd8e36414bbca2e892d631c710f93afc3f6790ae54d2b573122c596f",
+-        "run": "J-z8284t5"
++        "unrun": "It builds nothing: it finds the product go/compiler/lower's TestProduct_LowerAgreementC builds, over the same inputs."
+     },
+     {
+         "package": "go/compiler/native/agreement_products",
+@@ -524,8 +524,8 @@
+     {
+         "package": "go/internal/worker",
+         "function": "computeCorpusProduct",
+-        "digest": "24b5b0eaf85310c2b7e2b31f14d1505c35a9ea6bbd9263e783cbac98fc0b8737",
+-        "run": "J-z8284t5"
++        "digest": "5f64b40690e7bf579889c06128277c4e291fcb86925decfb68e9f8c2752a9e1d",
++        "run": "J-30mvdg8"
+     },
+     {
+         "package": "go/internal/worker",
+@@ -533,6 +533,12 @@
+         "digest": "5b01fcb4892b8f27f5455b63b7556eab4a4ff595c0fb3c32e707c84e3071cadb",
+         "run": "J-z8284t5"
+     },
++    {
++        "package": "go/internal/worker",
++        "function": "holdingRead",
++        "digest": "bc25949b96349bf0463f6051605a49cee147f385c874ebcdcd39e76700763aac",
++        "run": "J-30mvdg8"
++    },
+     {
+         "package": "go/internal/worker",
+         "function": "workerJsonCorpusProduct",
+@@ -542,14 +548,14 @@
+     {
+         "package": "go/internal/worker",
+         "function": "workerJsonProduct",
+-        "digest": "558b1939ff5155e4543c5bbd5aa1aa148f32672335f23416ea3f31c889c456d9",
+-        "run": "J-z8284t5"
++        "digest": "960a39dbe8818b1cd570a848bc67d31ee7de4f28c4576c9489daa5ea47e50689",
++        "run": "J-30mvdg8"
+     },
+     {
+         "package": "go/internal/worker",
+         "function": "workerWasmInputs",
+-        "digest": "832b52bb61661e53407a353c8b16423872b0bff6edfcbf850fb85bd176f9b26e",
+-        "run": "J-z8284t5"
++        "digest": "1efcde69b1a7e00f5d2b94ca4da4e24af1b3fdd2d2b5dd228abad5a6ae589fd8",
++        "run": "J-30mvdg8"
+     },
+     {
+         "package": "go/internal/worker",
+@@ -590,8 +596,8 @@
+     {
+         "package": "go/internal/worker/wasm",
+         "function": "integrationInputs",
+-        "digest": "9e82f0f7e8fa7205a6e1dfe256561fc556407452d7a24d5f581d3d531d9fbb04",
+-        "run": "J-z8284t5"
++        "digest": "240a180644f1f3f7a75cf25e96d1d6d2a82a7c25113d7a604550b614ad739b60",
++        "run": "J-30mvdg8"
+     },
+     {
+         "package": "go/internal/worker/wasm",
+@@ -674,14 +680,32 @@
+     {
+         "package": "go/tests/oracle",
+         "function": "countKeptMeasurements",
+-        "digest": "f412ca53d646984db526ccd9b28d5b5ae2519bda3938e5efb73ed07d2bd53eb1",
+-        "run": "J-z8284t5"
++        "digest": "239318650734b9937e32a814e0d4af14e872dc614a01b0b2e024a629519b6e27",
++        "run": "J-30mvdg8"
++    },
++    {
++        "package": "go/tests/oracle",
++        "function": "countKeptReads",
++        "digest": "60cde614a74e1e7413b8c6a1763bc0700b61729f8b8c1f0506d282df7829fb0c",
++        "run": "J-30mvdg8"
++    },
++    {
++        "package": "go/tests/oracle",
++        "function": "countMeasurements",
++        "digest": "dd66b995dd064ed5b5e272fdfc3db4e111fc51906064aed8691801f0c5100395",
++        "run": "J-30mvdg8"
+     },
+     {
+         "package": "go/tests/oracle",
+         "function": "countRowsFile",
+-        "digest": "7eead132a13a9057cd44f3ce5f57dd4606e891b5dc4abc7211d87f7cba83bb54",
+-        "run": "J-z8284t5"
++        "digest": "c312040859e7674c487f13824c595a16b423ae9333a956ad58255f09b2788975",
++        "run": "J-30mvdg8"
++    },
++    {
++        "package": "go/tests/oracle",
++        "function": "countRowsInputs",
++        "digest": "342b3917072ccb68934e7746218ff7dd9de9fdb6d5786f742a505121a02eca2d",
++        "run": "J-30mvdg8"
+     },
+     {
+         "package": "go/tests/oracle",
+@@ -842,8 +866,8 @@
+     {
+         "package": "go/tests/oracle/count_products",
+         "function": "Product",
+-        "digest": "e4ceba0b132fbb20bfc8683a7cd0e02c84b8730ee5497b2942d4857d0504d667",
+-        "run": "J-z8284t5"
++        "digest": "3a17f660b05ca6f44e5ba2c107151190c4a29e5f70c4acdeddd0655d482683b4",
++        "run": "J-30mvdg8"
+     },
+     {
+         "package": "go/tests/oracle/count_products",
+diff --git a/go/compiler/bridge/typescript_go/products_test.go b/go/compiler/bridge/typescript_go/products_test.go
+index 38c49e6417..2f9283d4d0 100644
+--- a/go/compiler/bridge/typescript_go/products_test.go
++++ b/go/compiler/bridge/typescript_go/products_test.go
+@@ -331,9 +331,50 @@ func bridgeProduct(test testing.TB, repository, name string) string {
+ 	return path
+ }
+ 
++// bridgeDrivers are the C drivers, each with the archive it links.
++var bridgeDrivers = map[string]string{
++	"api":           "tsgo-asan.a",
++	"length-driver": "length.a",
++	"stale-driver":  "stale.a",
++	"leak-driver":   "leak.a",
++}
++
++// A bridgeBinary is a program stage 0 builds: the compiler that builds it, its fixture and the archive it links.
++type bridgeBinary struct {
++	compiler, fixture, archive string
++	sanitized, counted         bool
++}
++
++var bridgeBinaries = map[string]bridgeBinary{
++	"native-asan":    {"stage0", "queries.a", "tsgo-asan.a", true, false},
++	"native":         {"stage0", "queries.a", "tsgo.a", false, false},
++	"wrong-native":   {"stage0", "queries.a", "wrong.a", true, false},
++	"healthy-region": {"stage0", "region.a", "tsgo-asan.a", true, true},
++	"region-native":  {"region-stage0", "region.a", "tsgo.a", true, false},
++}
++
++// bridgeProductReads are the products the build of the one named name reads, none of which reads another.
++func bridgeProductReads(name string) []string {
++	if archive, isDriver := bridgeDrivers[name]; isDriver {
++		return []string{archive}
++	}
++	if binary, isBinary := bridgeBinaries[name]; isBinary {
++		return []string{binary.compiler, binary.archive}
++	}
++	return nil
++}
++
+ func fetchBridgeProduct(test testing.TB, repository, name string) string {
+ 	test.Helper()
+-	inputs := bridgeProductInputs(test, repository, name)
++	// Its own inputs and then those of what it reads, all from one call: the build floor follows one listing a function.
++	var each []build_cache.Inputs
++	for _, product := range append([]string{name}, bridgeProductReads(name)...) {
++		each = append(each, bridgeProductInputs(test, repository, product))
++	}
++	inputs, holdingError := build_cache.HoldingProducts(repository, each[0], each[1:]...)
++	if holdingError != nil {
++		test.Fatal(holdingError)
++	}
+ 	directory := build_cache.Product(test, inputs, func(directory string) error {
+ 		if buildBridgeProductError := buildBridgeProduct(
+ 			test,
+@@ -525,13 +566,7 @@ func buildBridgeProduct(test testing.TB, repository, directory, name string) err
+ 			"./go/command/adamic",
+ 		)...))
+ 	}
+-	drivers := map[string]string{
+-		"api":           "tsgo-asan.a",
+-		"length-driver": "length.a",
+-		"stale-driver":  "stale.a",
+-		"leak-driver":   "leak.a",
+-	}
+-	if archiveName, ok := drivers[name]; ok {
++	if archiveName, ok := bridgeDrivers[name]; ok {
+ 		archive := bridgeProduct(test, repository, archiveName)
+ 		// The driver compiles from the repository (run's directory) by relative names, with its compilation directory
+ 		// named ".", so the sanitized binary's globals and debug info name no checkout (#rmmw95x).
+@@ -557,17 +592,7 @@ func buildBridgeProduct(test testing.TB, repository, directory, name string) err
+ 			destination,
+ 		))
+ 	}
+-	binaries := map[string]struct {
+-		compiler, fixture, archive string
+-		sanitized, counted         bool
+-	}{
+-		"native-asan":    {"stage0", "queries.a", "tsgo-asan.a", true, false},
+-		"native":         {"stage0", "queries.a", "tsgo.a", false, false},
+-		"wrong-native":   {"stage0", "queries.a", "wrong.a", true, false},
+-		"healthy-region": {"stage0", "region.a", "tsgo-asan.a", true, true},
+-		"region-native":  {"region-stage0", "region.a", "tsgo.a", true, false},
+-	}
+-	binary, ok := binaries[name]
++	binary, ok := bridgeBinaries[name]
+ 	if !ok {
+ 		return fmt.Errorf("unknown bridge product: %s", name)
+ 	}
+diff --git a/go/internal/worker/compute_corpus_test.go b/go/internal/worker/compute_corpus_test.go
+index 89072d4283..b85b9b9a97 100644
+--- a/go/internal/worker/compute_corpus_test.go
++++ b/go/internal/worker/compute_corpus_test.go
+@@ -22,6 +22,7 @@ func computeCorpusProduct(test *testing.T, mutant, build bool) string {
+ 	if goBuildInInputsError != nil {
+ 		test.Fatal(goBuildInInputsError)
+ 	}
++	compilerInputs := inputs
+ 	inputs.Name = fmt.Sprintf("worker compute corpus sieve-mutant=%t", mutant)
+ 	inputs.Files = slices.Clone(inputs.Files)
+ 	inputs.Flags = slices.Clone(inputs.Flags)
+@@ -43,6 +44,7 @@ func computeCorpusProduct(test *testing.T, mutant, build bool) string {
+ 		build_cache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
+ 		build_cache.Tool(request.Archiver, "--version"),
+ 	)
++	inputs = holdingRead(test, inputs, compilerInputs)
+ 	if !build {
+ 		return findWorkerProduct(test, inputs)
+ 	}
+diff --git a/go/internal/worker/json_products_test.go b/go/internal/worker/json_products_test.go
+index d73df3ba70..5defe4fe62 100644
+--- a/go/internal/worker/json_products_test.go
++++ b/go/internal/worker/json_products_test.go
+@@ -47,6 +47,7 @@ func workerJsonProduct(test *testing.T, key string, build bool) string {
+ 	if goBuildInInputsError != nil {
+ 		test.Fatal(goBuildInInputsError)
+ 	}
++	compilerInputs := inputs
+ 	inputs.Name = "worker-json-" + key
+ 	inputs.Files = slices.Clone(inputs.Files)
+ 	inputs.Flags = slices.Clone(inputs.Flags)
+@@ -75,6 +76,7 @@ func workerJsonProduct(test *testing.T, key string, build bool) string {
+ 		build_cache.Tool(request.Archiver, "--version"),
+ 		build_cache.Tool("node", "--version"),
+ 	)
++	inputs = holdingRead(test, inputs, compilerInputs)
+ 	if !build {
+ 		return findWorkerProduct(test, inputs)
+ 	}
+diff --git a/go/internal/worker/products_test.go b/go/internal/worker/products_test.go
+index 0d2fa04a51..72a551d48e 100644
+--- a/go/internal/worker/products_test.go
++++ b/go/internal/worker/products_test.go
+@@ -27,6 +27,16 @@ func findWorkerProduct(test testing.TB, inputs build_cache.Inputs) string {
+ 	return directory
+ }
+ 
++// holdingRead is inputs holding the key of each product its build reads (build_cache.HoldingProducts).
++func holdingRead(test *testing.T, inputs build_cache.Inputs, read ...build_cache.Inputs) build_cache.Inputs {
++	test.Helper()
++	held, holdingError := build_cache.HoldingProducts(build_cache.Absolute("<repository>"), inputs, read...)
++	if holdingError != nil {
++		test.Fatal(holdingError)
++	}
++	return held
++}
++
+ func activeMutation(test *testing.T) *workerMutation {
+ 	test.Helper()
+ 	name := os.Getenv("ADAMIC_WORKER_TEST_MUTATION")
+@@ -130,6 +140,10 @@ func workerWasmInputs(test *testing.T, key string, mutant *workerMutation) build
+ 	if goBuildInInputsError != nil {
+ 		test.Fatal(goBuildInInputsError)
+ 	}
++	read := []build_cache.Inputs{inputs} // the compiler that makes it
++	if variant.counted {
++		read = append(read, workerWasmInputs(test, "transform", mutant)) // whose Worker the counted module goes into
++	}
+ 	// Go input keys are memoized and share their slices across callers. Detach
+ 	// before extending: concurrent variants must not overwrite each other's
+ 	// fixture paths (or a compiler product's identity).
+@@ -156,7 +170,7 @@ func workerWasmInputs(test *testing.T, key string, mutant *workerMutation) build
+ 		build_cache.Tool(request.Archiver, "--version"),
+ 		build_cache.Tool("node", "--version"),
+ 	)
+-	return inputs
++	return holdingRead(test, inputs, read...)
+ }
+ 
+ func workerWasmProduct(test *testing.T, key string, mutant *workerMutation, build bool) string {
+diff --git a/go/internal/worker/wasm/products_test.go b/go/internal/worker/wasm/products_test.go
+index e6547ee409..638d26b92a 100644
+--- a/go/internal/worker/wasm/products_test.go
++++ b/go/internal/worker/wasm/products_test.go
+@@ -38,6 +38,7 @@ func integrationInputs(test *testing.T, name string) build_cache.Inputs {
+ 	if goBuildInInputsError != nil {
+ 		test.Fatal(goBuildInInputsError)
+ 	}
++	compiler := inputs
+ 	// This lists the whole folder, so a file added or removed there moves the key.
+ 	// Reads paths: go/internal/worker/wasm/*
+ 	inputs.Name = name
+@@ -60,7 +61,11 @@ func integrationInputs(test *testing.T, name string) build_cache.Inputs {
+ 		build_cache.Tool(request.Archiver, "--version"),
+ 		build_cache.Tool("node", "--version"),
+ 	)
+-	return inputs
++	held, holdingError := build_cache.HoldingProducts(build_cache.Absolute("<repository>"), inputs, compiler)
++	if holdingError != nil {
++		test.Fatal(holdingError)
++	}
++	return held
+ }
+ 
+ func commandRunner(test *testing.T, root string) func(string, ...string) []byte {
+diff --git a/go/tests/oracle/count_products/countproducts.go b/go/tests/oracle/count_products/countproducts.go
+index 6e5bbb0a9d..572c443cb5 100644
+--- a/go/tests/oracle/count_products/countproducts.go
++++ b/go/tests/oracle/count_products/countproducts.go
+@@ -230,12 +230,22 @@ func textStrings(held [][]byte) []string {
+ // runtime archives of the file's feature sets, in the file's order (Rows), each as native_runtime.RuntimeRequest.Build
+ // fills one.
+ //
++// read are the inputs of the products handed, the rows file and each archive, whose keys the shard's holds: a handed
++// path never keys, and the runtime's sources say nothing of the system headers or the archiver an archive was made
++// with.
++//
+ // clang is found here, outside the build's window, as a counted native.Build finds it, keyed by its report under the
+ // counted build's triple (build_cache.Tool, which names what it is and never where) and handed by its absolute path, as
+ // agreement_products hands it: a handed path never keys, so the key is the same on every machine running the same
+ // clang. The rows file, the checkout and the archives are handed alike: the window values what it reads there by
+ // content, a product by its bytes.
+-func Product(test testing.TB, rows string, repository string, archives []string) string {
++func Product(
++	test testing.TB,
++	rows string,
++	repository string,
++	archives []string,
++	read ...build_cache.Inputs,
++) string {
+ 	test.Helper()
+ 	// A rows file a test wrote outside every product is a read under the temporary directory, which a traced window can
+ 	// only refuse as temp not made by this run (agreement_products' C, #egjbcre): refused here first, on every machine.
+@@ -270,10 +280,14 @@ func Product(test testing.TB, rows string, repository string, archives []string)
+ 	if keyingOfError != nil {
+ 		test.Fatal(keyingOfError)
+ 	}
++	inputs, holdingError := build_cache.HoldingProducts(repository, keyed.inputs(), read...)
++	if holdingError != nil {
++		test.Fatal(holdingError)
++	}
+ 	paths := append([]string{rows, compiler, repository}, archives...)
+ 	return build_cache.LeanProductOf(
+ 		test,
+-		build_cache.Handed{Inputs: keyed.inputs(), Paths: paths},
++		build_cache.Handed{Inputs: inputs, Paths: paths},
+ 		BuildCountMeasurements,
+ 	)
+ }
+diff --git a/go/tests/oracle/counts_test.go b/go/tests/oracle/counts_test.go
+index 17e7b22b6c..9fd87ea924 100644
+--- a/go/tests/oracle/counts_test.go
++++ b/go/tests/oracle/counts_test.go
+@@ -22,6 +22,7 @@ import (
+ 	"github.com/system-inc/adamic/go/compiler/native_runtime"
+ 	"github.com/system-inc/adamic/go/compiler/toolchain"
+ 	"github.com/system-inc/adamic/go/internal/leak_check"
++	"github.com/system-inc/adamic/go/internal/program_source"
+ 	"github.com/system-inc/adamic/go/tests/oracle/count_products"
+ )
+ 
+@@ -471,10 +472,12 @@ func countMeasurements(test *testing.T, shard int) map[string]string {
+ 		}
+ 		file := countRowsFile(test, shard, encoded)
+ 		archives := make([]string, len(sets))
++		read := []build_cache.Inputs{countRowsInputs(shard, encoded)}
+ 		for index, set := range sets {
+ 			archives[index] = countArchive(test, set)
++			read = append(read, linkedArchive(test, native_runtime.Options{Count: true}, set))
+ 		}
+-		maps.Copy(measured, countMeasurementsIn(test, count_products.Product(test, file, root, archives)))
++		maps.Copy(measured, countMeasurementsIn(test, count_products.Product(test, file, root, archives, read...)))
+ 	}
+ 	if len(kept) > 0 {
+ 		maps.Copy(measured, countKeptMeasurements(test, shard, kept))
+@@ -555,17 +558,21 @@ func TestACountRowsChangeMovesExactlyItsShard(test *testing.T) {
+ // #egjbcre). It's keyed by the bytes it holds, so building it only writes them.
+ func countRowsFile(test *testing.T, shard int, encoded []byte) string {
+ 	test.Helper()
+-	inputs := build_cache.Inputs{
++	directory := build_cache.Product(test, countRowsInputs(shard, encoded), func(directory string) error {
++		return os.WriteFile(filepath.Join(directory, "rows.json"), encoded, 0o644)
++	})
++	return filepath.Join(directory, "rows.json")
++}
++
++// countRowsInputs key shard's rows file by the bytes it holds.
++func countRowsInputs(shard int, encoded []byte) build_cache.Inputs {
++	return build_cache.Inputs{
+ 		Name: "count-measurement rows",
+ 		Flags: []string{
+ 			fmt.Sprintf("shard %d of %d", shard, countProductShards),
+ 			fmt.Sprintf("rows %x", sha256.Sum256(encoded)),
+ 		},
+ 	}
+-	directory := build_cache.Product(test, inputs, func(directory string) error {
+-		return os.WriteFile(filepath.Join(directory, "rows.json"), encoded, 0o644)
+-	})
+-	return filepath.Join(directory, "rows.json")
+ }
+ 
+ // countArchive is the directory of the counted runtime archive a program turning on the features of set links, the one
+@@ -630,6 +637,7 @@ func countKeptMeasurements(test *testing.T, shard int, kept []keptCount) map[str
+ 	for _, each := range kept {
+ 		inputs.Flags = append(inputs.Flags, each.key+" "+countDigest(test, each.key, each.runs))
+ 	}
++	inputs = holding(test, inputs, countKeptReads(test, kept)...)
+ 	return countMeasurementsIn(test, build_cache.Product(test, inputs, func(directory string) error {
+ 		var rows strings.Builder
+ 		for _, each := range kept {
+@@ -639,6 +647,43 @@ func countKeptMeasurements(test *testing.T, shard int, kept []keptCount) map[str
+ 	}))
+ }
+ 
++// countKeptReads are the products the measures of kept read: the counted archive of each set of features the C a row
++// runs turns on, a program region's and the ordinary one, and for a parse row the binary it runs and the corpus that
++// binary parses.
++func countKeptReads(test *testing.T, kept []keptCount) []build_cache.Inputs {
++	test.Helper()
++	var read []build_cache.Inputs
++	seen := map[string]bool{}
++	for _, each := range kept {
++		features := native_runtime.Features(each.runs)
++		if set := strings.Join(features, " "); !seen[set] {
++			seen[set] = true
++			for _, region := range []bool{false, true} {
++				read = append(
++					read,
++					linkedArchive(test, native_runtime.Options{ProgramRegion: region, Count: true}, features),
++				)
++			}
++		}
++		for _, enabled := range []bool{false, true} {
++			if each.key != "Program region: "+programParseCountRelative(enabled) {
++				continue
++			}
++			binary, inputsError := programParseBuildInputs(
++				repositoryRoot(test),
++				enabled,
++				false,
++				linkedArchive(test, native_runtime.Options{ProgramRegion: enabled, Count: true}, features),
++			)
++			if inputsError != nil {
++				test.Fatal(inputsError)
++			}
++			read = append(read, binary, program_source.Inputs(test, repository))
++		}
++	}
++	return read
++}
++
+ // countMeasurementsIn is the rows a product's rows.tsv holds, by key: a line each, its key, a tab and its row.
+ func countMeasurementsIn(test *testing.T, directory string) map[string]string {
+ 	test.Helper()
