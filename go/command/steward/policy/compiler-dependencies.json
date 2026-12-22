@@ -152,6 +152,16 @@
             "go/internal/flow",
             "go/command/adamic"
         ],
+        "go/command/steward/audit_reads": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
         "go/command/steward/closure": [
             "go/compiler/load",
             "go/compiler/lower",
@@ -223,6 +233,16 @@
             "go/command/adamic"
         ],
         "go/command/steward/unit_key/build_sites": [
+            "go/compiler/load",
+            "go/compiler/lower",
+            "go/compiler/native",
+            "go/compiler/native_runtime",
+            "go/compiler/javascript",
+            "go/compiler/ir",
+            "go/internal/flow",
+            "go/command/adamic"
+        ],
+        "go/command/steward/whole_suite": [
             "go/compiler/load",
             "go/compiler/lower",
             "go/compiler/native",
