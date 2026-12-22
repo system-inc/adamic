@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# The kit of #tx96pq1's audit reader: `bash scaffold/proof.sh <mode>`, mode tests, step (the merge's own Mutants step
+# over the change, its base made by undoing the change), cohere or floor. A scaffold, never landed.
+set -u
+failed=0
+step() {
+  local name="$1"; shift
+  if "$@" > "$TMPDIR/step-$name.log" 2>&1; then echo "PASS $name"
+  else echo "FAIL $name"; tail -n 80 "$TMPDIR/step-$name.log" | cut -c1-600; failed=1; fi
+}
+commit() { git -c user.name=proof -c user.email=proof@example.invalid -c commit.gpgsign=false -c core.hooksPath=/dev/null commit -q -m "$1"; }
+case "${1:-}" in
+tests)
+  unformatted="$(gofmt -l go/command/steward/audit_reads go/compiler/build_cache)"
+  if [ -n "$unformatted" ]; then echo "FAIL gofmt: $unformatted"; gofmt -d $unformatted | head -80; failed=1; else echo "PASS gofmt"; fi
+  step vet go vet ./go/command/steward/... ./go/compiler/build_cache/...
+  step audit go test -count=1 -v ./go/command/steward/audit_reads/
+  grep -E '^--- ' "$TMPDIR/step-audit.log"
+  step reader go test -count=1 -v -run '^TestATrace' ./go/compiler/build_cache/
+  grep -E '^--- ' "$TMPDIR/step-reader.log"
+  step steward go test -count=1 -timeout 0 ./go/command/steward/...
+  grep -E '^(ok|FAIL|--- FAIL)' "$TMPDIR/step-steward.log"
+  step build-cache go test -count=1 -timeout 0 -skip '^TestProduct_' ./go/compiler/build_cache/...
+  grep -E '^(ok|FAIL|--- FAIL)' "$TMPDIR/step-build-cache.log"
+  ;;
+step)
+  cp scaffold/change.patch.txt "$TMPDIR/change.patch"
+  git apply -R "$TMPDIR/change.patch" && git add -A go && commit "the base" || { echo "FAIL the base"; exit 1; }
+  git apply "$TMPDIR/change.patch" && git add -A go && commit "the change" || { echo "FAIL the change"; exit 1; }
+  git diff --stat HEAD~1 HEAD | tail -1
+  STEWARD_BASE_COMMIT="$(git rev-parse HEAD~1)" go tool steward verify --step Mutants > "$TMPDIR/mutants.log" 2>&1; code=$?
+  grep -v '^steward-report:' "$TMPDIR/mutants.log" | grep -v 'Skipped 0.0s, not asked' | cut -c1-400 | tail -80
+  echo "the Mutants step exits $code"
+  [ "$code" = 0 ] || failed=1
+  grep -qE '^Mutants Passed' "$TMPDIR/mutants.log" || { echo "FAIL the step didn't say it passed"; failed=1; }
+  ;;
+cohere)
+  (cd libraries/cohere && env -u GOFLAGS -u GOWORK CGO_ENABLED=0 go build -trimpath -buildvcs=false -o "$TMPDIR/cohere" ./command/cohere) || { echo "FAIL cohere build"; exit 1; }
+  env -u GOFLAGS -u GOWORK "$TMPDIR/cohere" --no-fix --json --cache-directory "$TMPDIR/cohere-cache" > "$TMPDIR/cohere.json" 2> "$TMPDIR/cohere.err"
+  echo "cohere exit=$?"
+  python3 -I - "$TMPDIR/cohere.json" <<'PY' || failed=1
+import json, sys
+findings, summaries = [], 0
+for line in open(sys.argv[1]):
+    if line.strip():
+        record = json.loads(line)
+        findings += [record] if record.get("kind") == "finding" else []
+        summaries += record.get("kind") == "summary"
+print("summaries:", summaries, "findings:", len(findings))
+for finding in findings[:40]:
+    print(finding.get("path"), finding.get("line"), finding.get("rule"), (finding.get("message") or "")[:200])
+sys.exit(1 if findings or not summaries else 0)
+PY
+  env -u GOFLAGS -u GOWORK "$TMPDIR/cohere" --json --cache-directory "$TMPDIR/cohere-cache" > /dev/null 2>&1
+  echo "=== PATCH BEGIN"; git diff -- go; echo "=== PATCH END"
+  ;;
+floor)
+  go run ./go/command/steward/unit_key/cmd/unit_keys -floor none > "$TMPDIR/keys.jsonl" || { echo "FAIL unit_keys"; failed=1; }
+  tail -1 "$TMPDIR/keys.jsonl"
+  tail -1 "$TMPDIR/keys.jsonl" | grep -q '"wide":0,"refused":0' || { echo "FAIL a unit is wide or refused"; failed=1; }
+  ;;
+*)
+  echo "no mode ${1:-}"; exit 2
+  ;;
+esac
+[ "$failed" = 0 ] && echo KIT PASS || { echo KIT FAIL; exit 1; }
