@@ -5,18 +5,20 @@ import (
 	"strings"
 )
 
-// A SetMatcher is what a unit's reads part holds of the tree as sets: the directories whose every entry it values, so
-// an entry added to one or taken out of it moves the key. It is made by the calls that value the reads part (readSet,
-// readSetWithCompilers), as PathMatcher is, and an audit of a test's listing of a tree directory holds the listing to
-// it (Adamic Loom's ruling on #dx89306: a listed directory is held only as a set). A directory is held as a set when a
-// reads line's glob matches every name beneath it, when a generated list holds every file under it, or when it lies in
-// a submodule the reads part holds at its commit (Holds): each values whatever is beneath at keying time. The tree
-// tracks nothing inside a submodule, so there a glob or a generated list values no name, and its commit alone holds a
-// directory. A package
-// whose own files the reads part holds holds no set: a package directory added beneath it owns its own files, so a
-// listing gains an entry and the key doesn't move, and a directory whose only content is such a package is pinned by
-// nothing (Adamic Loom's delta reads on #dx89306, seq 313872 and 313907).
+// A SetMatcher is what a unit's reads and folders parts hold of the tree as sets: the directories whose every entry
+// they value, so an entry added to one or taken out of it moves the key. It is made by the calls that value those parts
+// (readSet, readSetWithCompilers, foldersPart), as PathMatcher is, and an audit of a test's listing of a tree directory
+// holds the listing to it (Adamic Loom's ruling on #dx89306: a listed directory is held only as a set). A directory is
+// held as a set when a reads line's glob matches every name beneath it, when a generated list holds every file under
+// it, when it lies in a submodule the reads part holds at its commit, or when it is the folder of a package the unit's
+// builds reach (Holds): each values whatever is there at keying time. The tree tracks nothing inside a submodule, so
+// there a glob, a generated list or a package's folder values no name, and its commit alone holds a directory. A
+// folder beneath a package's own is no set of the package's: a package directory added there owns its own files, so a
+// listing of it gains an entry and the key doesn't move (Adamic Loom's delta reads on #dx89306, seq 313872 and 313907).
 type SetMatcher struct {
+	// Folders are the folders of the packages the unit's builds reach, each held by the names directly in it and
+	// nothing further down.
+	Folders []string
 	// Globs are the reads lines' globs, read by content or by name alone.
 	Globs []string
 	// Unders are the directories, each ending in a slash, a generated list holds every file under.
@@ -29,6 +31,7 @@ type SetMatcher struct {
 
 // Add makes sets hold what other holds too.
 func (sets *SetMatcher) Add(other SetMatcher) {
+	sets.Folders = appendNew(sets.Folders, other.Folders)
 	sets.Globs = appendNew(sets.Globs, other.Globs)
 	sets.Unders = appendNew(sets.Unders, other.Unders)
 	sets.Gitlinks = appendNew(sets.Gitlinks, other.Gitlinks)
@@ -46,8 +49,8 @@ func appendNew(held []string, more []string) []string {
 	return joined
 }
 
-// Holds says whether the reads part holds directory, a path from the tree's root ("." for the root), as a set, and
-// the rule that says so.
+// Holds says whether the reads or the folders part holds directory, a path from the tree's root ("." for the root), as
+// a set, and the rule that says so.
 func (sets SetMatcher) Holds(directory string) (bool, string) {
 	for _, gitlink := range sets.Gitlinks {
 		if directory == gitlink || strings.HasPrefix(directory, gitlink+"/") {
@@ -68,6 +71,9 @@ func (sets SetMatcher) Holds(directory string) (bool, string) {
 		if globHoldsEveryName(glob, directory) {
 			return true, "its reads part's glob " + glob + " holds every name under " + directory
 		}
+	}
+	if slices.Contains(sets.Folders, directory) {
+		return true, "its folders part holds every name directly in " + directory
 	}
 	return false, ""
 }

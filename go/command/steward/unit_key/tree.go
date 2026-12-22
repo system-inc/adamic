@@ -134,6 +134,16 @@ func (tree *Tree) Gitlinks() map[string]string {
 	return tree.gitlinks
 }
 
+// inSubmodule says directory, a path from the root, is a submodule's or lies in one, where the tree tracks no name.
+func (tree *Tree) inSubmodule(directory string) bool {
+	for gitlink := range tree.gitlinks {
+		if directory == gitlink || strings.HasPrefix(directory, gitlink+"/") {
+			return true
+		}
+	}
+	return false
+}
+
 // Relative is file, an absolute path, as a path from the root with every link on the way followed, and whether it lies
 // inside the root. The file's own name is never followed, so a link is named by itself.
 func (tree *Tree) Relative(file string) (string, bool, error) {

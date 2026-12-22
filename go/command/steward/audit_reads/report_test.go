@@ -149,7 +149,7 @@ func TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut(test *testing.T
 		lib + "go.mod\t201 lib.test\tits modules part holds the entries its build reaches and not the file, so an " +
 			"edit elsewhere in it may not move the key",
 		lib + "libraries/sub/other.txt\t201 lib.test\t" + none,
-		lib + "shared\t201 lib.test\tlisted, and its reads part holds it as no set, so an entry added to it " +
+		lib + "shared\t201 lib.test\tlisted, and no part of the key holds it as a set, so an entry added to it " +
 			"may not move the key",
 		lib + "shared/child.txt\t203 sh\t" + none,
 		lib + "shared/gap.txt\t201 lib.test\t" + none,
@@ -456,21 +456,39 @@ func TestAnAuditReadsAPathAsTheTracerSpellsIt(test *testing.T) {
 	}
 }
 
-// A listing of a package's own directory is held by no set (Adamic Loom's delta read on #dx89306, seq 313872), though
-// the key holds files beneath it: a package directory beneath it owns its own files, so a package added there gives
-// the listing an entry and the key doesn't move. lib lists its directory, which holds the package lib/inner, and it's a
-// finding. Mutant: a listing held by a file the key holds beneath it, so lib's goes unnamed.
-func TestAnAuditHoldsNoListingOfAPackagesOwnDirectory(test *testing.T) {
+// A listing of a package's folder is held by the key's folders part, which values each name directly in it, and never
+// by the files the key holds beneath it (Adamic Loom's delta read on #dx89306, seq 313872): a package directory beneath
+// it owns its own files, so a package added there gives the listing an entry that only the folder's names say. lib
+// lists its folder, which holds the package lib/inner, and lib/inner: under a key whose folders part holds lib,
+// lib/inner alone is a finding, and under one with no folders both are. Mutants: a listing held by a file the key holds
+// beneath it, so lib's goes unnamed under the second, and the folders part unread, so lib's is named under the first.
+func TestAnAuditHoldsAListingOfAPackagesFolderByTheFoldersPartAlone(test *testing.T) {
 	test.Parallel()
-	keys := fillKeys()
-	keys.TrackedFiles["lib/inner/inner.go"] = true
-	report := audited(test, readLines(test, cleanRun(
-		`201 openat(AT_FDCWD, "/work/adamic/lib", O_RDONLY|O_DIRECTORY|O_CLOEXEC) = 5</work/adamic/lib>`,
-	)), keys)
-	want := []string{fillModule + "/lib\tlib\t201 lib.test\tlisted, and its reads part holds it as no set, so an " +
-		"entry added to it may not move the key"}
-	if got := findingLines(report.Findings); !slices.Equal(got, want) || len(report.Doubts) != 0 {
-		test.Errorf("the findings are %q and the doubts %q, want %q and none", got, report.Doubts, want)
+	named := func(directory string) string {
+		return fillModule + "/lib\t" + directory + "\t201 lib.test\tlisted, and no part of the key holds it as a " +
+			"set, so an entry added to it may not move the key"
+	}
+	for _, row := range []struct {
+		folders []string
+		want    []string
+	}{
+		{[]string{"lib"}, []string{named("lib/inner")}},
+		{nil, []string{named("lib"), named("lib/inner")}},
+	} {
+		keys := fillKeys()
+		keys.TrackedFiles["lib/inner/inner.go"] = true
+		held := keys.Holdings[fillModule+"/lib"]
+		held.Sets.Folders = row.folders
+		keys.Holdings[fillModule+"/lib"] = held
+		report := audited(test, readLines(test, cleanRun(
+			`201 openat(AT_FDCWD, "/work/adamic/lib", O_RDONLY|O_DIRECTORY|O_CLOEXEC) = 5</work/adamic/lib>`,
+			`201 openat(AT_FDCWD, "/work/adamic/lib/inner", O_RDONLY|O_DIRECTORY|O_CLOEXEC) = `+
+				`6</work/adamic/lib/inner>`,
+		)), keys)
+		if got := findingLines(report.Findings); !slices.Equal(got, row.want) || len(report.Doubts) != 0 {
+			test.Errorf("with the folders %q the findings are %q and the doubts %q, want %q and none", row.folders, got,
+				report.Doubts, row.want)
+		}
 	}
 }
 
@@ -492,7 +510,7 @@ func TestAnAuditHoldsAListingInsideASubmoduleByItsCommitAlone(test *testing.T) {
 		`5</work/adamic/libraries/sub>`
 	report := audited(test, readLines(test, cleanRun(line)), keys)
 	want := []string{
-		fillModule + "/lib\tlibraries/sub\t201 lib.test\tlisted, and its reads part holds it as no set, so " +
+		fillModule + "/lib\tlibraries/sub\t201 lib.test\tlisted, and no part of the key holds it as a set, so " +
 			"an entry added to it may not move the key",
 	}
 	if got := findingLines(report.Findings); !slices.Equal(got, want) || len(report.Doubts) != 0 {
@@ -599,7 +617,8 @@ func TestAnAuditTakesADirectoryOnlyOpenedForNoListing(test *testing.T) {
 		`201 openat(5</work/adamic/shared>, "link.txt", O_RDONLY|O_CLOEXEC) = 6</work/adamic/shared/link.txt>`,
 		`201 openat(AT_FDCWD, "/work/adamic/shared", O_RDONLY|O_CLOEXEC) = 7</work/adamic/shared>`,
 	}
-	listed := "\t201 lib.test\tlisted, and its reads part holds it as no set, so an entry added to it may not move the key"
+	listed := "\t201 lib.test\tlisted, and no part of the key holds it as a set, so an entry added to it may not " +
+		"move the key"
 	for _, row := range []struct {
 		name  string
 		lines []string
