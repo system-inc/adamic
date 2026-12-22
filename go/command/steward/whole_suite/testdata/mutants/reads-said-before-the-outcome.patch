@@ -1,13 +1,13 @@
 --- a/go/command/steward/whole_suite/whole_suite.go
 +++ b/go/command/steward/whole_suite/whole_suite.go
-@@ -361,12 +361,12 @@
- 		// Ignored: as above.
- 		fmt.Fprintf(stepContext.StandardOutput, "%s: %s\n", TestsName, line)
+@@ -356,12 +356,12 @@
+ 	again := func(pass verdictPass) (secondRun, error) {
+ 		return runAgain(stepContext, slices.Clone(given), temporary, plan.keys[pass.Package].directory, pass)
  	}
 +	if ran.ExitCode != -1 {
 +		sayTestReads(stepContext, taken, events, keys)
 +	}
- 	outcome := outcomeOf(stepContext, commit, history, ran, events, plan)
+ 	outcome := outcomeOf(stepContext, commit, history, ran, events, plan, again)
  	if outcome == nil && ran.ExitCode == 0 && plan.layer != "" {
  		writePasses(stepContext, plan, events)
 -	}

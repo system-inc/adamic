@@ -1,0 +1,11 @@
+--- a/go/command/steward/whole_suite/second_run.go
++++ b/go/command/steward/whole_suite/second_run.go
+@@ -29,7 +29,7 @@
+ // first.
+ var runAgainScript = suiteScriptWith(`[ ! -e "$TMPDIR/typescript-source" ] ||
+ 	export ADAMIC_TYPESCRIPT_SOURCE="$TMPDIR/typescript-source"
+-`, "packages=\" $9\"\n")
++`, "")
+ 
+ // secondOutcome is what a second run said of its package.
+ type secondOutcome string

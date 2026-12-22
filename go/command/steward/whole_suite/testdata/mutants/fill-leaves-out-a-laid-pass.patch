@@ -1,6 +1,6 @@
 --- a/go/command/steward/whole_suite/verdict_plan.go
 +++ b/go/command/steward/whole_suite/verdict_plan.go
-@@ -213,7 +213,7 @@
+@@ -214,7 +214,7 @@
  		plan.layer = layer
  		plan.commit = commit
  	}
@@ -8,4 +8,4 @@
 +	if replayNone {
  		if laid := laidPasses(keys, shared); laid > 0 {
  			verdictsSaid(stepContext, "%d of the %d packages keyed have a pass laid under their key; this %s runs "+
- 				"each all the same, and says each that fails as a key too narrow or a flake", laid, len(keys),
+ 				"each all the same, and runs each that fails once more to tell a key too narrow from a flake", laid,
