@@ -1,11 +1,11 @@
---- a/go/command/steward/unit_key/build_floor/floor.go
-+++ b/go/command/steward/unit_key/build_floor/floor.go
-@@ -341,7 +341,7 @@
+--- a/go/command/steward/unit_key/build_floor/floor_modules.go
++++ b/go/command/steward/unit_key/build_floor/floor_modules.go
+@@ -82,7 +82,7 @@
+ 			floor.mutex.Unlock()
+ 		}
+ 		for _, each := range imports {
+-			if _, known := byImportPath[each.importPath]; !known && inModules(treeModules, each.importPath) {
++			if _, known := byImportPath[each.importPath]; !known && each.importPath == "" {
+ 				return fmt.Errorf("%s/%s imports %s, a package of the tree the unit's closure doesn't hold",
+ 					directory, each.file, each.importPath)
  			}
- 			for _, importPath := range imports {
- 				other, known := byImportPath[importPath]
--				if !known && inModules(treeModules, importPath) {
-+				if !known && importPath == "" {
- 					return nil, fmt.Errorf("%s/%s imports %s, a package of the tree the unit's closure doesn't hold",
- 						directory, name, importPath)
- 				}

@@ -1,0 +1,13 @@
+--- a/go/command/steward/unit_key/build_floor/floor_modules.go
++++ b/go/command/steward/unit_key/build_floor/floor_modules.go
+@@ -61,7 +61,9 @@
+ 		floor.mutex.Lock()
+ 		imports, found := floor.imports[remembered]
+ 		floor.mutex.Unlock()
+-		if !found {
++		if found {
++			continue
++		} else {
+ 			seen := map[string]bool{}
+ 			for _, name := range names {
+ 				named, importsError := fileImports(
