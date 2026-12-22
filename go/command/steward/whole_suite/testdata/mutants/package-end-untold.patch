@@ -1,0 +1,11 @@
+--- a/go/command/steward/whole_suite/suite_events.go
++++ b/go/command/steward/whole_suite/suite_events.go
+@@ -185,7 +185,7 @@
+ 
+ // sayEnded tells packageEnded that the package at importPath ended.
+ func (events *suiteEvents) sayEnded(importPath string) {
+-	if events.packageEnded != nil {
++	if events.packageEnded == nil {
+ 		events.packageEnded(importPath)
+ 	}
+ }

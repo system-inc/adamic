@@ -149,7 +149,7 @@ func TestAnAuditNamesEachTrackedFileATestReadThatItsKeyLeavesOut(test *testing.T
 		lib + "go.mod\t201 lib.test\theld only beyond the unit's declared parts: its modules part reads go.mod",
 		lib + "libraries/sub/other.txt\t201 lib.test\t" + none,
 		lib + "shared\t201 lib.test\tlisted, and its reads part holds it as no set, so an entry added to it " +
-			"moves nothing",
+			"may not move the key",
 		lib + "shared/child.txt\t203 sh\t" + none,
 		lib + "shared/gap.txt\t201 lib.test\t" + none,
 		lib + "shared/looked.txt\t201 lib.test\tlooked up, and no part of the key holds it by content or by name",
@@ -432,7 +432,7 @@ func TestAnAuditHoldsNoListingOfAPackagesOwnDirectory(test *testing.T) {
 		`201 openat(AT_FDCWD, "/work/adamic/lib", O_RDONLY|O_DIRECTORY|O_CLOEXEC) = 5</work/adamic/lib>`,
 	)), keys)
 	want := []string{fillModule + "/lib\tlib\t201 lib.test\tlisted, and its reads part holds it as no set, so an " +
-		"entry added to it moves nothing"}
+		"entry added to it may not move the key"}
 	if got := findingLines(report.Findings); !slices.Equal(got, want) || len(report.Doubts) != 0 {
 		test.Errorf("the findings are %q and the doubts %q, want %q and none", got, report.Doubts, want)
 	}
@@ -457,7 +457,7 @@ func TestAnAuditHoldsAListingInsideASubmoduleByItsCommitAlone(test *testing.T) {
 	report := audited(test, readLines(test, cleanRun(line)), keys)
 	want := []string{
 		fillModule + "/lib\tlibraries/sub\t201 lib.test\tlisted, and its reads part holds it as no set, so " +
-			"an entry added to it moves nothing",
+			"an entry added to it may not move the key",
 	}
 	if got := findingLines(report.Findings); !slices.Equal(got, want) || len(report.Doubts) != 0 {
 		test.Errorf("the findings are %q and the doubts %q, want %q and none", got, report.Doubts, want)
