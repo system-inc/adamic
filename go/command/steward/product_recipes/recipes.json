@@ -278,20 +278,20 @@
     {
         "package": "go/compiler/native",
         "function": "serviceCompiledInputs",
-        "digest": "a1b173f21b7c80421dbfaf1004b4881d4fb1b982d2df78a2abde02fa889f40d0",
-        "run": "J-z8284t5"
+        "digest": "018ff691c2101a5f07c7d7b854cafe7f1f7b656c619e1e4cd5bbe3d9100e4867",
+        "run": "J-pbgqr35"
     },
     {
         "package": "go/compiler/native",
         "function": "serviceModules",
-        "digest": "401594eeb97a7ef223c7a90667f2fee6af19a77ca8d7434449bc9b77d5816ede",
-        "run": "J-z8284t5"
+        "digest": "76eb2359521ce5f14f8deb6135a12d5a00f6a1e0888dd909aa9b37b1a15f3560",
+        "run": "J-pbgqr35"
     },
     {
         "package": "go/compiler/native",
         "function": "serviceNative",
-        "digest": "72cffffa6dc6ce3bb121d4ba9603c82927c3cf174f42e1165c3e347e152cb97d",
-        "run": "J-z8284t5"
+        "digest": "6dec3369948a538417a474ac7c64aead8e1454a500bd8b14f1d719fbe4aff10e",
+        "run": "J-pbgqr35"
     },
     {
         "package": "go/compiler/native",
@@ -355,6 +355,12 @@
     },
     {
         "package": "go/compiler/native/agreement_products",
+        "function": "CInputs",
+        "digest": "18c48db3da89e2191d34980c6fd9cb86b6e08cd1f681244e41001db7083eafcd",
+        "run": "J-pbgqr35"
+    },
+    {
+        "package": "go/compiler/native/agreement_products",
         "function": "FindC",
         "digest": "df21e6fcfd8e36414bbca2e892d631c710f93afc3f6790ae54d2b573122c596f",
         "unrun": "It builds nothing: it finds the product go/compiler/lower's TestProduct_LowerAgreementC builds, over the same inputs."
@@ -362,14 +368,14 @@
     {
         "package": "go/compiler/native/agreement_products",
         "function": "Product",
-        "digest": "6c1a6839e9f8ff12905aba40b31fb9c6effb640cb33e9e87a7c3552dc057f928",
-        "run": "J-z8284t5"
+        "digest": "ed4118fbfe71f293b9243a08bd036a3fd40db96af10e26adc31b153128786bca",
+        "run": "J-6mkr84d"
     },
     {
         "package": "go/compiler/native/agreement_products",
         "function": "cInputs",
-        "digest": "01bc119fd3b1204c0ed05bd00640a23e27a78deedd433f2f32bd66f371f7687f",
-        "run": "J-z8284t5"
+        "digest": "bd8c70f22ac7ce351f66b849ff5dec59a7cab481eecd5b0ee81575cd57ef0543",
+        "run": "J-pbgqr35"
     },
     {
         "package": "go/compiler/native/runtime_products",
