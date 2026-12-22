@@ -23,8 +23,9 @@ const (
 	// Guard is a comment only tests that make no product reach: one in a test function not named TestProduct_, or in
 	// a declaration only such tests reach.
 	Guard Class = "Guard"
-	// Product is a comment a run that makes a product reaches: one in or reached from a TestProduct_ test, TestMain, an
-	// init function or a package-level var's initializer, the last three running in every test binary.
+	// Product is a comment a run that makes a product reaches: one in or reached from a TestProduct_ test, a test whose
+	// name a string spells (spelledTests), TestMain, an init function or a package-level var's initializer, the last
+	// three running in every test binary.
 	Product Class = "Product"
 	// NonTest is a comment in a file that isn't a _test.go file, code any run of the package can reach.
 	NonTest Class = "NonTest"
@@ -82,6 +83,7 @@ type referenceGraph struct {
 	// a name by //go:linkname, which can reach a test's code where no identifier names it. A non-test file's link
 	// reaches no test code, which no other package's build holds.
 	unplaced bool
+	spelled  spelledTests
 	product  map[*declarationNode]bool
 	guard    map[*declarationNode]bool
 }
@@ -93,13 +95,15 @@ func methodsKey(typeName string) string {
 }
 
 // newReferenceGraph is the graph of names, the Go files of one directory, repository-relative, read under root. A file
-// that can't be read is the error; one that doesn't parse leaves the graph unplaced.
-func newReferenceGraph(root string, names []string) (*referenceGraph, error) {
+// that can't be read is the error; one that doesn't parse leaves the graph unplaced. A test spelled names is a product
+// root.
+func newReferenceGraph(root string, names []string, spelled spelledTests) (*referenceGraph, error) {
 	graph := &referenceGraph{
-		files:  token.NewFileSet(),
-		parsed: map[string]*ast.File{},
-		groups: map[string][]declarationGroup{},
-		byName: map[string][]*declarationNode{},
+		files:   token.NewFileSet(),
+		parsed:  map[string]*ast.File{},
+		groups:  map[string][]declarationGroup{},
+		byName:  map[string][]*declarationNode{},
+		spelled: spelled,
 	}
 	for _, name := range names {
 		source, readError := os.ReadFile(filepath.Join(root, filepath.FromSlash(name)))
@@ -152,6 +156,9 @@ func (graph *referenceGraph) add(name string, file *ast.File) {
 				}
 			} else {
 				node.root = rootOf(declaration.Name.Name, testFile)
+				if node.root == guardRoot && graph.spelled.names(declaration.Name.Name) {
+					node.root = productRoot
+				}
 			}
 			graph.byName[declaration.Name.Name] = append(graph.byName[declaration.Name.Name], node)
 			group.nodes = append(group.nodes, node)
