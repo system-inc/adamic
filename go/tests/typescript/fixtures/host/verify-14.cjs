@@ -8,7 +8,7 @@ const results = process.argv[2];
 assert(results, 'usage: node verify-14.cjs <new-results>');
 fs.mkdirSync(results, { recursive: false });
 const repo = path.resolve(__dirname, '../../../../..');
-const filename = '14_getCurrentDirectory.a';
+const filename = '14_getCurrentDirectory.ts';
 const file = path.join(__dirname, filename);
 const rows = JSON.parse(fs.readFileSync(path.join(__dirname, 'status.json'), 'utf8'));
 const index = rows.findIndex((r) => r.file === filename);
@@ -32,7 +32,7 @@ assert.ok(source.includes('callback: (() => T) | undefined'));
 assert.ok(source.includes('// Adaptations: 48-memoize (A applied)'));
 assert.equal(source.split('callback = undefined;').length, 2);
 assert.ok(!source.includes('callback = undefined!;'));
-const mutantFile = path.join(results, 'uncached.a');
+const mutantFile = path.join(results, 'uncached.ts');
 fs.writeFileSync(mutantFile, source.replace('callback = undefined;', '// mutant retains the pending callback'));
 const mutant = nodeBinary ? run(mutantFile, 'uncached-mutant') : { nodeReferenceSkipped: true };
 if(nodeBinary) {
