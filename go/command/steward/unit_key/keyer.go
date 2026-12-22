@@ -16,14 +16,16 @@ import (
 	"github.com/system-inc/adamic/go/internal/reads_lines"
 )
 
-// Policy is the gate's policy files, each as the base holds it and as the candidate holds it. A unit's reads and its
-// compilers are the union of the two: a candidate's lines only add, so a change can declare a read of its own and never
-// hide one the base declared. A file that is empty or nil declares nothing.
+// Policy is the gate's policy files, each as the base holds it and as the candidate holds it. A unit's reads, its
+// compilers and the waits its settle follows are the union of the two: a candidate's lines only add, so a change can
+// declare a read of its own and never hide one the base declared. A file that is empty or nil declares nothing.
 type Policy struct {
-	BaseExecutors        []byte
-	CandidateExecutors   []byte
-	BaseCompilerMap      []byte
-	CandidateCompilerMap []byte
+	BaseExecutors         []byte
+	CandidateExecutors    []byte
+	BaseCompilerMap       []byte
+	CandidateCompilerMap  []byte
+	BaseProductOrder      []byte
+	CandidateProductOrder []byte
 }
 
 // A Keyer keys the units of one judged tree. Open reads what every unit shares once, the index and the whole listing of
@@ -34,7 +36,11 @@ type Keyer struct {
 	listing   *listing
 	executors []executorsSource
 	compilers map[string][]string
-	floor     *build_floor.Floor
+	// waits are the product order's waits by the product test that waits, the base's and the candidate's together, and
+	// directories the directory of each package of the tree, the packages a wait can bring in (settledPackages).
+	waits       map[string][]string
+	directories map[string]bool
+	floor       *build_floor.Floor
 
 	run Runner
 
@@ -60,8 +66,8 @@ type executorsSource struct {
 }
 
 // Open reads the tree at root: its index (OpenTree), the listing go gives of every package a test binary links, and the
-// policy's reads lines and compiler maps. It refuses a tree that isn't its commit, a policy file that doesn't read, and
-// a listing go can't give.
+// policy's reads lines, compiler maps and product orders. It refuses a tree that isn't its commit, a policy file that
+// doesn't read, and a listing go can't give.
 func Open(root string, run Runner, policy Policy) (*Keyer, error) {
 	tree, treeError := OpenTree(root, run)
 	if treeError != nil {
@@ -76,12 +82,14 @@ func Open(root string, run Runner, policy Policy) (*Keyer, error) {
 		return nil, fmt.Errorf("the build floor's baseline: %w", baselineError)
 	}
 	keyer := &Keyer{
-		tree:       tree,
-		listing:    held,
-		run:        run,
-		compilers:  map[string][]string{},
-		closures:   map[string]*packageClosure{},
-		moduleKeys: map[string]moduleKeying{},
+		tree:        tree,
+		listing:     held,
+		run:         run,
+		compilers:   map[string][]string{},
+		waits:       map[string][]string{},
+		directories: map[string]bool{},
+		closures:    map[string]*packageClosure{},
+		moduleKeys:  map[string]moduleKeying{},
 		floor: build_floor.New(
 			build_floor.Checkout{Root: tree.Root(), Tracked: tree.Paths(), Value: tree.PathValue},
 			baseline,
@@ -118,6 +126,34 @@ func Open(root string, run Runner, policy Policy) (*Keyer, error) {
 			keyer.compilers[directory] = append(keyer.compilers[directory], dependencies...)
 		}
 	}
+	for _, source := range []struct {
+		name    string
+		content []byte
+	}{
+		{"the base's " + ProductOrderPath, policy.BaseProductOrder},
+		{"the candidate's " + ProductOrderPath, policy.CandidateProductOrder},
+	} {
+		waits, waitsError := settleWaits(source.name, source.content)
+		if waitsError != nil {
+			return nil, waitsError
+		}
+		for test, waited := range waits {
+			keyer.waits[test] = append(keyer.waits[test], waited...)
+		}
+	}
+	// The listing holds every package a test binary links, the standard library's and other modules' too, which are no
+	// directory of the tree, and each package's test variants, which are its directory again: those are left out by
+	// name, and a package of the tree whose directory can't be named refuses, so no wait into it is dropped unsaid.
+	for _, listed := range held.ordered {
+		if !keyer.treePackage(listed) {
+			continue
+		}
+		directory, directoryError := keyer.directoryOf(listed.ImportPath)
+		if directoryError != nil {
+			return nil, fmt.Errorf("a package a product order's wait can name: %w", directoryError)
+		}
+		keyer.directories[directory] = true
+	}
 	return keyer, nil
 }
 
@@ -135,12 +171,7 @@ func (keyer *Keyer) Module() string {
 func (keyer *Keyer) Packages() []string {
 	var packages []string
 	for _, listed := range keyer.listing.ordered {
-		inModule := listed.ImportPath == keyer.listing.module ||
-			strings.HasPrefix(listed.ImportPath, keyer.listing.module+"/")
-		plain := listed.ForTest == "" &&
-			!strings.ContainsAny(listed.ImportPath, " ") &&
-			!strings.HasSuffix(listed.ImportPath, ".test")
-		if inModule && plain && len(listed.TestGoFiles)+len(listed.XTestGoFiles) > 0 {
+		if keyer.treePackage(listed) && len(listed.TestGoFiles)+len(listed.XTestGoFiles) > 0 {
 			packages = append(packages, listed.ImportPath)
 		}
 	}
@@ -148,11 +179,27 @@ func (keyer *Keyer) Packages() []string {
 	return slices.Compact(packages)
 }
 
+// treePackage says a listed entry is a package of the tree's own module as itself: not a test variant of one, nor the
+// generated main of a test binary.
+func (keyer *Keyer) treePackage(listed *listedPackage) bool {
+	inModule := listed.ImportPath == keyer.listing.module ||
+		strings.HasPrefix(listed.ImportPath, keyer.listing.module+"/")
+	plain := listed.ForTest == "" &&
+		!strings.ContainsAny(listed.ImportPath, " ") &&
+		!strings.HasSuffix(listed.ImportPath, ".test")
+	return inModule && plain
+}
+
 // compilerPackages are the import paths of the compilers a package's tests depend on, the base's and the candidate's
-// declarations together, sorted and each once.
+// declarations together, and each package its settle waits on beyond them (settledPackages), held as a compiler is,
+// sorted and each once.
 func (keyer *Keyer) compilerPackages(directory string) []string {
 	var packages []string
-	for _, dependency := range keyer.compilers[directory] {
+	dependencies := slices.Concat(
+		keyer.compilers[directory],
+		settledPackages(keyer.waits, directory, keyer.compilers[directory], keyer.directories),
+	)
+	for _, dependency := range dependencies {
 		packages = append(packages, keyer.listing.module+"/"+dependency)
 	}
 	slices.Sort(packages)
