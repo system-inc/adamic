@@ -226,6 +226,8 @@ reads go/command/steward .github/workflows/release.yml
 reads go/command/steward go/release/build.sh
 reads go/command/steward go/release/series
 reads go/command/steward/policy go/command/steward/policy/generated.json generated
+reads go/command/steward/product_recipes *.go
+reads go/command/steward/product_recipes go/* paths
 reads go/compiler/bridge/typescript_go go/compiler/bridge/typescript_go/archive/boundary.c
 reads go/compiler/bridge/typescript_go go/compiler/lower/lowering_tsgo.go
 reads go/compiler/bridge/typescript_go go/compiler/native_runtime/c/tsgo.c
