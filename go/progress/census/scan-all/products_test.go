@@ -30,6 +30,7 @@ func scanAllProduct(test *testing.T, instrumented bool) string {
 	// Reads paths: go/progress/census/latent/*
 	// Reads: go/progress/census/latent/*.py
 	// The product is handed the whole folder, so its files are read and one added or removed there moves the key.
+	// The product is keyed by that whole folder, so an edit to any file there moves it.
 	// Reads: go/progress/census/latent/refusal_rewrite/*
 	inputs.Files = append(inputs.Files,
 		"go/progress/census/scan-all/products_test.go",
