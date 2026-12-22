@@ -1,0 +1,87 @@
+diff --git a/go/command/steward/audit_reads/audit_reads.mutants.md b/go/command/steward/audit_reads/audit_reads.mutants.md
+index 699262c4c6..a1561105d9 100644
+--- a/go/command/steward/audit_reads/audit_reads.mutants.md
++++ b/go/command/steward/audit_reads/audit_reads.mutants.md
+@@ -43,3 +43,4 @@ of package os, through every link, without the open testing's Chdir makes, and a
+ | directory-opened-listed        | Every directory opened is judged as listed, so one a program only walks through is named.                                                   | `go/command/steward/audit_reads/testdata/mutants/directory-opened-listed.patch`        | `TestAnAuditTakesADirectoryOnlyOpenedForNoListing`                     | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditTakesADirectoryOnlyOpenedForNoListing$' ./go/command/steward/audit_reads/`                     |
+ | listings-always-heard          | Every trace is read as one that says its listings, so a directory opened in a trace that says none goes unnamed.                            | `go/command/steward/audit_reads/testdata/mutants/listings-always-heard.patch`          | `TestAnAuditTakesADirectoryOnlyOpenedForNoListing`                     | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditTakesADirectoryOnlyOpenedForNoListing$' ./go/command/steward/audit_reads/`                     |
+ | unnamed-listing-unsaid         | A listing whose directory the trace doesn't name is passed over, so the audit reads clean of it.                                            | `go/command/steward/audit_reads/testdata/mutants/unnamed-listing-unsaid.patch`         | `TestAnAuditDoubtsAListingOfADirectoryTheTraceDoesntName`              | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditDoubtsAListingOfADirectoryTheTraceDoesntName$' ./go/command/steward/audit_reads/`              |
++| hard-link-source-written       | A hard link's first path is taken for one it writes, so a tracked file read by its new name goes unnamed.                                   | `go/command/steward/audit_reads/testdata/mutants/hard-link-source-written.patch`       | `TestAnAuditTakesAHardLinksFirstPathForARead`                          | `source go/setup/sandboxed-job.sh && go test -count=1 -run '^TestAnAuditTakesAHardLinksFirstPathForARead$' ./go/command/steward/audit_reads/`                          |
+diff --git a/go/command/steward/audit_reads/report_test.go b/go/command/steward/audit_reads/report_test.go
+index 37c29e3f29..ed4d215354 100644
+--- a/go/command/steward/audit_reads/report_test.go
++++ b/go/command/steward/audit_reads/report_test.go
+@@ -635,3 +635,23 @@ func TestAnAuditDoubtsAListingOfADirectoryTheTraceDoesntName(test *testing.T) {
+ 			report.Doubts, want)
+ 	}
+ }
++
++// A hard link's first path is shared, never written: lib links shared/gap.txt into its scratch and reads it there by
++// its new name, which reads the tracked file, so shared/gap.txt is a finding and no doubt. A file its key holds, linked
++// out, is held. Mutant: a hard link's first path taken for one it writes, so shared/gap.txt is doubted as written and
++// the read of it goes unnamed.
++func TestAnAuditTakesAHardLinksFirstPathForARead(test *testing.T) {
++	test.Parallel()
++	report := audited(test, readLines(test, cleanRun(
++		`201 linkat(AT_FDCWD, "/work/adamic/shared/gap.txt", AT_FDCWD, "/tmp/scratch/gap", 0) = 0`,
++		`201 openat(AT_FDCWD, "/tmp/scratch/gap", O_RDONLY) = 3</tmp/scratch/gap>`,
++		`201 link("/work/adamic/shared/link.txt", "/tmp/scratch/held") = 0`,
++	)), fillKeys())
++	want := []string{fillModule + "/lib\tshared/gap.txt\t201 lib.test\tno part of the key holds it"}
++	if got := findingLines(report.Findings); !slices.Equal(got, want) || len(report.Doubts) != 0 {
++		test.Errorf("the findings are %q and the doubts %q, want %q and none", got, report.Doubts, want)
++	}
++	if report.Held != 2 {
++		test.Errorf("the audit holds %d reads, want lib's testdata and the link its key holds", report.Held)
++	}
++}
+diff --git a/go/command/steward/audit_reads/testdata/mutants/hard-link-source-written.patch b/go/command/steward/audit_reads/testdata/mutants/hard-link-source-written.patch
+new file mode 100644
+index 0000000000..a0200bea4e
+--- /dev/null
++++ b/go/command/steward/audit_reads/testdata/mutants/hard-link-source-written.patch
+@@ -0,0 +1,11 @@
++--- a/go/command/steward/audit_reads/trace_reading.go
+++++ b/go/command/steward/audit_reads/trace_reading.go
++@@ -283,7 +283,7 @@
++ 		name = listed
++ 	}
++ 	access := line.Call.Access()
++-	if access == build_cache.TraceWrite && (line.Call.Name == "link" || line.Call.Name == "linkat") {
+++	if access == build_cache.TraceWrite && line.Call.Name == "" {
++ 		// A hard link writes its second path alone. Its first gets a second name, and a read by that name reads the
++ 		// same file at a path no key could name, so the link itself stands for the read.
++ 		access = build_cache.TraceContent
+diff --git a/go/command/steward/audit_reads/testdata/mutants/unnamed-listing-unsaid.patch b/go/command/steward/audit_reads/testdata/mutants/unnamed-listing-unsaid.patch
+index cf442d0bdd..f96a2e0995 100644
+--- a/go/command/steward/audit_reads/testdata/mutants/unnamed-listing-unsaid.patch
++++ b/go/command/steward/audit_reads/testdata/mutants/unnamed-listing-unsaid.patch
+@@ -1,9 +1,9 @@
+ --- a/go/command/steward/audit_reads/trace_reading.go
+ +++ b/go/command/steward/audit_reads/trace_reading.go
+-@@ -283,7 +283,7 @@
+- 		name = listed
++@@ -288,7 +288,7 @@
++ 		// same file at a path no key could name, so the link itself stands for the read.
++ 		access = build_cache.TraceContent
+  	}
+- 	access := line.Call.Access()
+ -	if access == build_cache.TraceListing && name == "" && underRun {
+ +	if access == build_cache.TraceListing && name == "/" && underRun {
+  		reading.trace.Doubts = append(reading.trace.Doubts, fmt.Sprintf(
+diff --git a/go/command/steward/audit_reads/trace_reading.go b/go/command/steward/audit_reads/trace_reading.go
+index cc8b19cb4c..3b7b94a017 100644
+--- a/go/command/steward/audit_reads/trace_reading.go
++++ b/go/command/steward/audit_reads/trace_reading.go
+@@ -283,6 +283,11 @@ func (reading *traceReading) call(numbered numberedLine) {
+ 		name = listed
+ 	}
+ 	access := line.Call.Access()
++	if access == build_cache.TraceWrite && (line.Call.Name == "link" || line.Call.Name == "linkat") {
++		// A hard link writes its second path alone. Its first gets a second name, and a read by that name reads the
++		// same file at a path no key could name, so the link itself stands for the read.
++		access = build_cache.TraceContent
++	}
+ 	if access == build_cache.TraceListing && name == "" && underRun {
+ 		reading.trace.Doubts = append(reading.trace.Doubts, fmt.Sprintf(
+ 			"line %d, of thread %d, lists a directory the trace doesn't name, and may hide a listing",
