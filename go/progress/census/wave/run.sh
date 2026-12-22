@@ -19,7 +19,7 @@ from pathlib import Path
 import sys
 
 source, overlay = map(Path, sys.argv[1:])
-original = source / "go/progress/census/latent/timing/timing.go"
+original = source / "go/progress/census/latent/timing/unit_timer.go"
 replacement = overlay / "probe_timing.go"
 text = original.read_text()
 imports = '\t"encoding/json"\n'
