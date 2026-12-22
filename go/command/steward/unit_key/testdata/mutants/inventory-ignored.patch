@@ -1,0 +1,11 @@
+--- a/go/command/steward/unit_key/keyer_reads.go
++++ b/go/command/steward/unit_key/keyer_reads.go
+@@ -395,7 +395,7 @@
+ // mark the candidate adds alone, or a base's mark the candidate drops, keeps the line joined, so a change can't take a
+ // read out of its own key by a mark.
+ func (keyer *Keyer) unjoined(directory string, mark readsMark) bool {
+-	if !keyer.inventoried[directory] || len(keyer.executors) == 0 {
++	if len(keyer.executors) == 0 {
+ 		return false
+ 	}
+ 	for _, source := range keyer.executors {
