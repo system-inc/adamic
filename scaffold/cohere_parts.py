@@ -21,9 +21,9 @@ for line in open(sys.argv[1]):
     engine = gaps.get("engineUnavailable")
     reasons = []
     if engine is not None:
-        reasons.append("its engine %s isn't on this box%s" % (
-            engine.get("engine", "(unnamed)"), ": " + engine["reason"] if engine.get("reason") else ""))
-    if record.get("error"):
+        reasons.append("its engine%s isn't on this box%s" % (
+            " " + engine["engine"] if engine.get("engine") else "", ": " + engine["reason"] if engine.get("reason") else ""))
+    if record.get("error") and not (engine or {}).get("reason"):
         reasons.append(record["error"])
     if gaps.get("phasesNotRun"):
         reasons.append("never ran " + ", ".join(gaps["phasesNotRun"]))

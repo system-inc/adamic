@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The kit of the package folders rule (#wpfk7e4): `bash scaffold/proof.sh <mode>`. tests; step, the merge's own Mutants
 # step over the change; cohere; same, every key alone, in order and in reverse, and each against the base's keyer; and
-# edits <head|control> <rows>, a package folder and then a file added under each folder of the rows given,
-# "package=folder package=folder". Never landed.
+# edits <head|control> <part|whole> <rows>, a package folder and then a file added under each folder of the rows given,
+# "package=folder package=folder", asked of the folders part or of the whole key too. Never landed.
 set -u
 failed=0
 root="$(pwd -P)"; K=go/command/steward/unit_key
@@ -78,13 +78,17 @@ sys.exit(1 if bad or same_keys or beyond or set(new) != set(old) or len(new) < 1
 PY
   ;;
 edits)
-  printf "%s" "${3:-}" | tr " =" "\n\t" > "$TMPDIR/rows.tsv"; echo >> "$TMPDIR/rows.tsv"; cp scaffold/testdata/folder_edits.go.txt "$TMPDIR/folder_edits.go"
+  P=go/command/steward/policy/executors.txt
+  go run ./go/internal/reads_lines/cmd/reads_lines -write || { echo "FAIL the lines"; exit 1; }
+  echo "executors.txt $(sha256sum $P | cut -d' ' -f1), $(grep -c '^reads ' $P) reads lines, $(git diff --numstat -- $P | wc -l) files changed by writing them"
+  git diff --quiet || { git add $P && commit "the lines"; } || { echo "FAIL the lines' commit"; exit 1; }
+  printf "%s" "${4:-}" | tr " =" "\n\t" > "$TMPDIR/rows.tsv"; echo >> "$TMPDIR/rows.tsv"; cp scaffold/testdata/folder_edits.go.txt "$TMPDIR/folder_edits.go"
   [ "$2" != control ] || git apply $K/testdata/mutants/subfolder-left-out.patch || { echo "FAIL the control's mutant"; exit 1; }
   printf '{"Replace":{"%s/%s/cmd/folder_edits/main.go":"%s/folder_edits.go"}}' "$root" "$K" "$TMPDIR" > "$TMPDIR/edits.json"
   go build -overlay "$TMPDIR/edits.json" -o "$TMPDIR/folder_edits" ./$K/cmd/folder_edits || { echo "FAIL the probe doesn't build"; exit 1; }
   if [ "$2" = control ]; then git apply -R $K/testdata/mutants/subfolder-left-out.patch || exit 1; fi
   git diff --quiet || { echo "FAIL the tree isn't its commit"; exit 1; }
-  "$TMPDIR/folder_edits" "$2" < "$TMPDIR/rows.tsv" || failed=1
+  "$TMPDIR/folder_edits" "$2" "$3" < "$TMPDIR/rows.tsv" || failed=1
   ;;
 *)
   echo "no mode ${1:-}"; exit 2
