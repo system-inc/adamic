@@ -21,6 +21,16 @@ type Held struct {
 	Beyond   unit_key.PathMatcher
 	Names    map[string]bool
 	Sets     unit_key.SetMatcher
+	// ModulesWhole says the key's modules part hashes each module file Beyond names, so an edit anywhere in one moves
+	// the key. A key without it holds only the entries of the modules its build reaches, which an edit elsewhere in
+	// the file leaves as they were.
+	ModulesWhole bool
+}
+
+// holdsEntriesOf says relative is a module file the key holds by entries alone, so its content is outside the key.
+func (held Held) holdsEntriesOf(relative string) bool {
+	_, inModules := held.Beyond.Files[relative]
+	return inModules && !held.ModulesWhole && held.Beyond.Anything == ""
 }
 
 // heldContent is why a content read of relative is no finding, "" when it is one: a declared part holds it, or, for a
@@ -82,13 +92,20 @@ func (held Held) heldListing(relative string) bool {
 }
 
 // whyFinding is what a finding says of how the key holds relative, reached by the way it was: beyond its declared
-// parts, by name alone, or not at all for a content read; by no part of the key for a lookup; by no set for a listing.
+// parts, a module file's entries alone, by name alone, or not at all for a content read; by no part of the key for a
+// lookup; by no set for a listing.
+// A listing's says an entry added may not move the key, since a glob that matches some names and not every one, such as
+// `<directory>/**/*.go`, holds no set and still moves the key for an entry it matches.
 func (held Held) whyFinding(relative string, way string) string {
 	switch way {
 	case wayLookup:
 		return "looked up, and no part of the key holds it by content or by name"
 	case wayListing:
-		return "listed, and its reads part holds it as no set, so an entry added to it moves nothing"
+		return "listed, and its reads part holds it as no set, so an entry added to it may not move the key"
+	}
+	if held.holdsEntriesOf(relative) {
+		return "its modules part holds the entries its build reaches and not the file, so an edit elsewhere in it " +
+			"may not move the key"
 	}
 	if reads, rule := held.Beyond.Reads(relative); reads {
 		return "held only beyond the unit's declared parts: " + rule
@@ -97,4 +114,19 @@ func (held Held) whyFinding(relative string, way string) string {
 		return "held by name alone, so an edit to it moves nothing"
 	}
 	return "no part of the key holds it"
+}
+
+// findingKind is the kind of a finding of relative, reached by the way it was. The rest of a key holds files one by one
+// in its modules part alone (unit_key.Result's Beyond), and holds such a file only where it hashes it whole.
+func (held Held) findingKind(relative string, way string) FindingKind {
+	switch way {
+	case wayLookup:
+		return FindingLookup
+	case wayListing:
+		return FindingListing
+	}
+	if _, inModules := held.Beyond.Files[relative]; inModules && !held.holdsEntriesOf(relative) {
+		return FindingModules
+	}
+	return FindingFile
 }
