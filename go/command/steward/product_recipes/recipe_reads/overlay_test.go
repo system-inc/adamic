@@ -24,7 +24,7 @@ func TestEachTextTheKitReplacesIsThere(test *testing.T) {
 	// Reads: go/compiler/build_cache/trace.go
 	// Reads: go/internal/flow/corpus_products_test.go
 	// Reads: go/tests/oracle/record_union_slots_test.go
-	root := filepath.Join("..", "..", "..", "..", "..", "..")
+	root := filepath.Join("..", "..", "..", "..", "..")
 	patches := slices.Concat(KitPatches, ControlPatches)
 	overlay, overlayError := LayOverlay(goroot, root, test.TempDir(), patches)
 	if overlayError != nil {
