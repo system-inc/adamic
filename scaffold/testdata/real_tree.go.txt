@@ -1,0 +1,120 @@
+package whole_suite
+
+import (
+	"errors"
+	"fmt"
+	"maps"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/system-inc/steward-go/source/report"
+	"github.com/system-inc/steward-go/source/steward"
+
+	"github.com/system-inc/adamic/go/command/steward/audit_reads"
+	"github.com/system-inc/adamic/go/command/steward/gate/gate_fixture"
+	"github.com/system-inc/adamic/go/command/steward/unit_key"
+)
+
+// TestScaffoldRealTree is a fill over the real tree, by the step's own keyTree, runSuite and second run, in the image:
+// the tree holds a package whose planted test always fails, one whose planted test fails once, and a third that fails past
+// the cap, a pass is laid under each one's real key, and every other package is left out as a merge leaves out one that
+// passed. The plan holds plantedKeyed keys, so secondRunCap runs two packages again and the third gets no answer.
+func TestScaffoldRealTree(test *testing.T) {
+	root := os.Getenv("SCAFFOLD_TREE")
+	repository := gate_fixture.RepositoryAt(test, root)
+	head := repository.Git("rev-parse", "HEAD")
+	history := filepath.Join(root, ".git")
+	module := "github.com/system-inc/adamic/"
+	fails, flakes := module+"go/internal/json_format", module+"go/internal/bounded_run"
+	unanswered := module + "go/internal/reads_lines"
+	const plantedKeyed = 40
+	scratch, shared, layer := "", test.TempDir(), test.TempDir()
+	recorded := map[string]string{}
+	step := steward.Step{Name: TestsName, Phase: report.PhaseTest, Run: func(stepContext *steward.Context) error {
+		// The step's own scratch and its removal, as tests makes and clears it.
+		scratches := os.TempDir()
+		made, scratchError := os.MkdirTemp(scratches, scratchPrefix)
+		if scratchError != nil {
+			return scratchError
+		}
+		scratch = made
+		defer removeScratch(stepContext, TestsName, scratches, scratchPrefix, scratch)
+		temporary := filepath.Join(scratch, temporaryName)
+		if makeError := os.Mkdir(temporary, 0o700); makeError != nil {
+			return makeError
+		}
+		logs, logsError := layTestLogs(scratch)
+		if logsError != nil {
+			return logsError
+		}
+		caches := stepRunnerCaches(stepContext, TestsName, func(string) (string, bool) { return "", false })
+		keyer, keys, unkeyed, keyError := keyTree(stepContext, head, history, root, Block, temporary, caches)
+		if keyError != nil {
+			return keyError
+		}
+		if len(unkeyed) > 0 {
+			return errors.New(strings.Join(unkeyed, "; "))
+		}
+		plan := verdictPlan{keys: keys, keyer: keyer, compared: shared, layer: layer, commit: head}
+		for importPath, keyed := range maps.Clone(keys) {
+			if importPath != fails && importPath != flakes && importPath != unanswered {
+				plan.reused = append(plan.reused, reusedPackage{importPath: importPath, directory: keyed.directory})
+				if len(plan.keys) > plantedKeyed {
+					delete(plan.keys, importPath)
+				}
+				continue
+			}
+			recorded[importPath] = keyed.key
+			if writeError := writePass(shared, verdictPass{Key: keyed.key, Package: importPath,
+				PassLine: "ok  \t" + importPath + "\t0.010s", Commit: head}); writeError != nil {
+				return writeError
+			}
+		}
+		if len(plan.keys) != plantedKeyed {
+			return fmt.Errorf("the plan holds %d keys, want %d", len(plan.keys), plantedKeyed)
+		}
+		return runSuite(stepContext, head, history, root, Block, temporary, caches, plan, logs,
+			func() (audit_reads.Keys, error) {
+				return keysOfTree(func() (*unit_key.Keyer, error) { return keyer, nil })
+			})
+	}}
+	variables := map[string]string{}
+	for _, each := range os.Environ() {
+		if name, value, found := strings.Cut(each, "="); found && !strings.HasPrefix(name, "STEWARD_") {
+			variables[name] = value
+		}
+	}
+	variables[steward.VariableRunReason] = string(report.RunReasonWarm)
+	variables[steward.VariableBaseCommit] = head
+	variables[steward.VariableGitRepository] = history
+	run := repository.VerifyGiven([]steward.Step{step}, variables, gate_fixture.Given{})
+	test.Logf("REAL exit %d\n%s\n%s", run.ExitCode, run.StandardOutput, run.StandardError)
+	if run.ExitCode != 1 || len(recorded) != 3 || len(findingsOf(run, TestFailedRule)) != 3 {
+		test.Fatalf("the fill exited %d with %d planted passes and the findings %+v, want 1, three and all three tests failed",
+			run.ExitCode, len(recorded), run.Findings)
+	}
+	for rule, importPath := range map[string]string{KeyTooNarrowRule: fails, FlakyPackageRule: flakes,
+		UnansweredPackageRule: unanswered} {
+		found := findingsOf(run, rule)
+		want := []string{"ok  \t" + importPath + "\t0.010s", "key " + recorded[importPath], "package " + importPath,
+			"commit " + head}
+		if len(found) != 1 || !slices.Equal(found[0].Lines, want) {
+			test.Errorf("the %s findings are %+v, want one with the lines %q", rule, found, want)
+			continue
+		}
+		if line := "Tests: verdicts: " + importPath + " failed under the key " + recorded[importPath]; !strings.Contains(
+			run.StandardOutput, line) {
+			test.Errorf("the output doesn't say %q", line)
+		}
+		test.Logf("REAL %s: %s", rule, found[0].Message)
+	}
+	if _, statError := os.Stat(scratch); scratch == "" || !os.IsNotExist(statError) {
+		test.Errorf("the step's scratch %q is still there (%v)", scratch, statError)
+	}
+	if entries, readError := os.ReadDir(layer); readError != nil || len(entries) != 0 {
+		test.Errorf("the red fill's layer holds %d entries (%v), want none", len(entries), readError)
+	}
+}
