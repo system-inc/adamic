@@ -409,8 +409,8 @@ func variablesSaid(names []string) string {
 // (censusSkips); then a pass at exit 0, the census's Failure aside, and for go test's own failure a Finding for each
 // test that failed, then a Failure naming them all. A go test that failed under a plan comparing with a shared view, a
 // fill's or a cold Integrate's, is compared with it first (sayContradicted), again running each package that
-// contradicts a pass once more, so a key too narrow or a flake is said beside the tests that failed. Those fail the
-// step either way, a flake's among them.
+// contradicts a pass once more, so what is known of its key is said beside the tests that failed. Those fail the step
+// whatever the second run says, a flake's among them.
 func outcomeOf(
 	stepContext *steward.Context,
 	commit string,
