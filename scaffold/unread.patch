@@ -1,0 +1,11 @@
+--- a/go/progress/adapted_tree/adaptedtree.go
++++ b/go/progress/adapted_tree/adaptedtree.go
+@@ -62,7 +62,7 @@
+ 	inputs := build_cache.Inputs{
+ 		Name: "stage3-adapted-tree",
+ 		Files: []string{
+-			"adamic/language/source.json",
++			strings.TrimSpace("adamic/language/source.json"),
+ 			"adamic/language/apply.py",
+ 			"adamic/language/caches.py",
+ 			"adamic/language/adapt",
