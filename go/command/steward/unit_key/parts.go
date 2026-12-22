@@ -41,7 +41,7 @@ import (
 
 // Scheme is the key's version, hashed in front of every key: a change to what a key holds is a new scheme, so no key
 // of the old shape matches a key of the new.
-const Scheme = "adamic-unit-v6"
+const Scheme = "adamic-unit-v7"
 
 // Select is which of the package's tests a unit runs. Both are empty when the unit runs the whole package.
 type Select struct {

@@ -104,7 +104,7 @@ func TestAKeyHashesTheSchemeANewlineAndTheCanonicalText(test *testing.T) {
 		test.Run(each.name, func(test *testing.T) {
 			test.Parallel()
 			// The scheme is written out here, not read from Scheme, so a change to it is a change this test sees.
-			sum := sha256.Sum256([]byte("adamic-unit-v6\n" + each.canonical))
+			sum := sha256.Sum256([]byte("adamic-unit-v7\n" + each.canonical))
 			want := hex.EncodeToString(sum[:])
 			if got := keyOrFail(test, each.parts); got != want {
 				test.Errorf("key %s, want %s, the sha256 of the scheme, a newline and %s", got, want, each.canonical)
