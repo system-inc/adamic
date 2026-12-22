@@ -7,6 +7,9 @@ package main
 
 import (
 	"bytes"
+	"debug/buildinfo"
+	"debug/elf"
+	"debug/gosym"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -30,11 +33,50 @@ var keyed = regexp.MustCompile(`^[0-9a-f]{64}$`)
 // numbers are what differs from one run to the next in a scratch path.
 var numbers = regexp.MustCompile(`[0-9]{3,}`)
 
-// compilerMarks are what a Go binary's function table holds when it links each part of the compiler.
-var compilerMarks = map[string]string{
-	"lower":  "github.com/system-inc/adamic/go/compiler/lower.",
-	"native": "github.com/system-inc/adamic/go/compiler/native.",
-	"adamic": "github.com/system-inc/adamic/go/command/adamic.",
+// compilerParts are the packages of the compiler a Go program is asked for.
+var compilerParts = map[string]string{
+	"lower":  "github.com/system-inc/adamic/go/compiler/lower",
+	"native": "github.com/system-inc/adamic/go/compiler/native",
+	"adamic": "github.com/system-inc/adamic/go/command/adamic",
+}
+
+// linkedParts are the compiler's parts a Go program links, by its function table, and by its build record for the
+// package it is the program of, whose functions the table names main's. A program with no such table links none that can
+// be told, and says so.
+func linkedParts(name string) ([]string, error) {
+	program, openError := elf.Open(name)
+	if openError != nil {
+		return nil, openError
+	}
+	defer program.Close()
+	section, text := program.Section(".gopclntab"), program.Section(".text")
+	if section == nil || text == nil {
+		return []string{"no function table"}, nil
+	}
+	data, dataError := section.Data()
+	if dataError != nil {
+		return nil, dataError
+	}
+	table, tableError := gosym.NewTable(nil, gosym.NewLineTable(data, text.Addr))
+	if tableError != nil {
+		return nil, tableError
+	}
+	links := map[string]bool{}
+	for _, function := range table.Funcs {
+		for part, path := range compilerParts {
+			if strings.HasPrefix(function.Name, path+".") {
+				links[part] = true
+			}
+		}
+	}
+	if record, recordError := buildinfo.ReadFile(name); recordError == nil {
+		for part, path := range compilerParts {
+			if record.Path == path || record.Path == path+".test" {
+				links[part] = true
+			}
+		}
+	}
+	return slices.Sorted(maps.Keys(links)), nil
 }
 
 // A reached is how one run reached one product.
@@ -204,27 +246,6 @@ func kindOf(name string) (string, []string, error) {
 	case !bytes.HasPrefix(head, []byte("\x7fELF")):
 		return "file " + filepath.Ext(name), nil, nil
 	}
-	links := map[string]bool{}
-	isGo := false
-	buffer := make([]byte, 1<<20)
-	kept := []byte{}
-	for {
-		read, readError := file.Read(buffer)
-		window := append(kept, buffer[:read]...)
-		isGo = isGo || bytes.Contains(window, []byte("Go build ID:")) || bytes.Contains(window, []byte("\xff Go buildinf:"))
-		for part, mark := range compilerMarks {
-			if bytes.Contains(window, []byte(mark)) {
-				links[part] = true
-			}
-		}
-		kept = slices.Clone(window[max(0, len(window)-128):])
-		if readError == io.EOF {
-			break
-		}
-		if readError != nil {
-			return "", nil, readError
-		}
-	}
 	information, statError := file.Stat()
 	if statError != nil {
 		return "", nil, statError
@@ -233,10 +254,11 @@ func kindOf(name string) (string, []string, error) {
 	if information.Mode()&0o111 != 0 {
 		kind = "native program"
 	}
-	if isGo {
-		kind = "Go program"
+	if _, recordError := buildinfo.ReadFile(name); recordError != nil {
+		return kind, nil, nil
 	}
-	return kind, slices.Sorted(maps.Keys(links)), nil
+	links, linksError := linkedParts(name)
+	return "Go program", links, linksError
 }
 
 func productAt(directory string) product {
