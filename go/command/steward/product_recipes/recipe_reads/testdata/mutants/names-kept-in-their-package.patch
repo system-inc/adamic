@@ -1,6 +1,6 @@
 --- a/go/command/steward/product_recipes/recipe_reads/usage.go
 +++ b/go/command/steward/product_recipes/recipe_reads/usage.go
-@@ -118,6 +118,7 @@
+@@ -125,6 +125,7 @@
  					add(imported[from.Name] + "." + node.Sel.Name)
  				}
  				for _, from := range imported {

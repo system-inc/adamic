@@ -1,6 +1,6 @@
 --- a/go/command/steward/product_recipes/recipe_reads/answer.go
 +++ b/go/command/steward/product_recipes/recipe_reads/answer.go
-@@ -78,7 +78,7 @@
+@@ -84,7 +84,7 @@
  	}
  	var notes []string
  	for _, test := range tests {
