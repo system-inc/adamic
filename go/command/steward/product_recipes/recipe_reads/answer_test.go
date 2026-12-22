@@ -66,7 +66,7 @@ func TestATestRunsAfterWhatItWaitsOn(test *testing.T) {
 		test.Fatal(wavesError)
 	}
 	want := []Wave{{"a D", "b C"}, {"b B"}, {"a A"}}
-	if !slices.EqualFunc(waves, want, func(made wave, wanted wave) bool { return slices.Equal(made, wanted) }) {
+	if !slices.EqualFunc(waves, want, func(made Wave, wanted Wave) bool { return slices.Equal(made, wanted) }) {
 		test.Errorf("the waves are %q, want %q", waves, want)
 	}
 	if _, loopError := WavesOf([]string{"x X"}, waits); loopError == nil {
