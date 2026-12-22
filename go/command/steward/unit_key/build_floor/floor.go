@@ -51,6 +51,8 @@ type Floor struct {
 	mutex   sync.Mutex
 	modules map[string]string
 	walked  map[string]*build_sites.Reading
+	// imports are what each package directory's files import, by the name walked holds its reading under.
+	imports map[string][]fileImport
 }
 
 // New is the floor of a checkout under a baseline.
@@ -60,6 +62,7 @@ func New(checkout Checkout, baseline Baseline) *Floor {
 		baseline: baseline,
 		modules:  map[string]string{},
 		walked:   map[string]*build_sites.Reading{},
+		imports:  map[string][]fileImport{},
 	}
 }
 
@@ -269,11 +272,11 @@ func (floor *Floor) moduleOf(directory string) (string, string, error) {
 // the directory's files hold the same values. A directory another imports is walked without its test files, as go
 // builds an imported package, and the unit's own, whose tests its binary compiles, is walked with them apart: a test
 // imports a helper that imports the package under test, and that is no cycle. An import of one of the tree's own
-// modules that the closure doesn't hold is an error, never passed over, since the reading made without it is
-// remembered by the directory's files alone, and a unit that does hold the import would be handed it. So a unit's
-// verdict is the same whatever the floor judged before it. The sinks' own packages are walked for what their callers
-// import and never returned: their execs are what a site's call runs, judged at the site, so reading them would judge
-// every build as their own.
+// modules that the closure doesn't hold is an error, asked of every directory before any is walked (missingImport),
+// since a reading is remembered by its directory's files alone: made without the import, it would be handed to a unit
+// that holds it, and made with it, to one that doesn't. So a unit's verdict is the same whatever the floor judged
+// before it. The sinks' own packages are walked for what their callers import and never returned: their execs are what
+// a site's call runs, judged at the site, so reading them would judge every build as their own.
 func (floor *Floor) walkDirectories(
 	goFilesByDirectory map[string][]string,
 ) (map[string]*build_sites.Reading, error) {
@@ -304,6 +307,9 @@ func (floor *Floor) walkDirectories(
 		byImportPath[importPath] = directory
 		treeModules[modulePath] = true
 	}
+	if missingError := floor.missingImport(directories, byImportPath, treeModules); missingError != nil {
+		return nil, missingError
+	}
 	walked := map[string]*build_sites.Reading{}
 	var walk func(directory string, tests bool, trail []string) (*build_sites.Reading, error)
 	walk = func(directory string, tests bool, trail []string) (*build_sites.Reading, error) {
@@ -320,10 +326,7 @@ func (floor *Floor) walkDirectories(
 		}
 		// A directory is named by its files alone: within one checkout a directory's imports are the closure's
 		// directories, the same for every unit, since an import the closure leaves out is an error.
-		local := directory
-		for _, name := range names {
-			local += "\x00" + name + "\x00" + held.values[name]
-		}
+		local := held.remembered(directory, names)
 		floor.mutex.Lock()
 		kept, found := floor.walked[local]
 		floor.mutex.Unlock()
@@ -341,10 +344,6 @@ func (floor *Floor) walkDirectories(
 			}
 			for _, importPath := range imports {
 				other, known := byImportPath[importPath]
-				if !known && inModules(treeModules, importPath) {
-					return nil, fmt.Errorf("%s/%s imports %s, a package of the tree the unit's closure doesn't hold",
-						directory, name, importPath)
-				}
 				if !known || other == directory || imported[importPath] != nil {
 					continue
 				}
