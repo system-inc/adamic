@@ -26,9 +26,17 @@ func TestScaffoldRealTree(test *testing.T) {
 	history := filepath.Join(root, ".git")
 	module := "github.com/system-inc/adamic/"
 	fails, flakes := module+"go/internal/json_format", module+"go/internal/bounded_run"
-	scratch, shared, layer := test.TempDir(), test.TempDir(), test.TempDir()
+	scratch, shared, layer := "", test.TempDir(), test.TempDir()
 	recorded := map[string]string{}
 	step := steward.Step{Name: TestsName, Phase: report.PhaseTest, Run: func(stepContext *steward.Context) error {
+		// The step's own scratch and its removal, as tests makes and clears it.
+		scratches := os.TempDir()
+		made, scratchError := os.MkdirTemp(scratches, scratchPrefix)
+		if scratchError != nil {
+			return scratchError
+		}
+		scratch = made
+		defer removeScratch(stepContext, TestsName, scratches, scratchPrefix, scratch)
 		temporary := filepath.Join(scratch, temporaryName)
 		if makeError := os.Mkdir(temporary, 0o700); makeError != nil {
 			return makeError
@@ -86,6 +94,9 @@ func TestScaffoldRealTree(test *testing.T) {
 			continue
 		}
 		test.Logf("REAL %s: %s", rule, found[0].Message)
+	}
+	if _, statError := os.Stat(scratch); scratch == "" || !os.IsNotExist(statError) {
+		test.Errorf("the step's scratch %q is still there (%v)", scratch, statError)
 	}
 	if entries, readError := os.ReadDir(layer); readError != nil || len(entries) != 0 {
 		test.Errorf("the red fill's layer holds %d entries (%v), want none", len(entries), readError)
