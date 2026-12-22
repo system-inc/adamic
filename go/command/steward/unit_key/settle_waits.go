@@ -19,12 +19,13 @@ var waitShape = regexp.MustCompile(
 	`^[A-Za-z0-9_][A-Za-z0-9_.-]*(/[A-Za-z0-9_][A-Za-z0-9_.-]*)* TestProduct_[A-Za-z0-9_]*$`,
 )
 
-// settleWaits are a product order's waits by the product test that waits. A file that is empty or nil holds none. One
-// that isn't the order's JSON, or names a test or a wait spelled other than waitShape, refuses, as the settle refuses
-// a wait it can't read, so a misspelled wait never reads as one fewer.
+// settleWaits are a product order's waits by the product test that waits, nil when it declares none: a file that is
+// empty or nil, or whose JSON holds no waits object. An order whose waits are an empty object says that nothing waits,
+// and is never nil. One that isn't the order's JSON, or names a test or a wait spelled other than waitShape, refuses,
+// as the settle refuses a wait it can't read, so a misspelled wait never reads as one fewer.
 func settleWaits(name string, content []byte) (map[string][]string, error) {
 	if len(content) == 0 {
-		return map[string][]string{}, nil
+		return nil, nil
 	}
 	var order struct {
 		Waits map[string][]string `json:"waits"`
@@ -38,9 +39,6 @@ func settleWaits(name string, content []byte) (map[string][]string, error) {
 				return nil, fmt.Errorf("%s: %q isn't `<package> TestProduct_<name>`", name, wait)
 			}
 		}
-	}
-	if order.Waits == nil {
-		return map[string][]string{}, nil
 	}
 	return order.Waits, nil
 }

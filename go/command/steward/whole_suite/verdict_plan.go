@@ -304,7 +304,9 @@ func imageOf(block string) (string, error) {
 
 // policyOf is the policy a key holds: the base's executors.txt, compiler map and product order, read from the history
 // only to widen the key (gate.ReadPolicyAt), and the tree's own, read from the copy, so a change adds reads to its key
-// and never hides one the base declared. A file either doesn't hold declares nothing.
+// and never hides one the base declared. A file the base doesn't hold declares nothing, so a change that adds it
+// is keyed by its own. A tree with a product test that doesn't hold its own compiler map or product order is one
+// unit_key.Open refuses.
 func policyOf(change gate.Change, tree string) (unit_key.Policy, error) {
 	policy := unit_key.Policy{}
 	for _, file := range []struct {
