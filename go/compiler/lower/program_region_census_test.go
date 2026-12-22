@@ -15,6 +15,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/shim/tspath"
 	"github.com/microsoft/TypeScript/tsc/shim/vfs/osvfs"
 	"github.com/system-inc/adamic/go/compiler/build_cache"
+	"github.com/system-inc/adamic/go/compiler/compiler_inputs"
 	"github.com/system-inc/adamic/go/compiler/ir"
 	"github.com/system-inc/adamic/go/internal/program_source"
 	"io/fs"
@@ -423,16 +424,18 @@ func programRegionSource(test *testing.T) string {
 
 func programRegionCensusProduct(test *testing.T, indexed bool) string {
 	test.Helper()
+	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
+	// Reads: go/compiler/*
+	// Reads: go/internal/*
 	return build_cache.Product(test, build_cache.Inputs{
 		Name: fmt.Sprint("program-region-census-", indexed),
-		Files: []string{
-			"go/compiler/lower",
-			"go/compiler/ir",
+		Files: append(
+			compiler_inputs.Lowering(),
 			"go/tests/oracle/testdata/program_region/census.csv",
 			"adamic/language/source.json",
-			"go/internal/program_source",
 			"go/tests/oracle/testdata/program_region/parse_manifest.json",
-		},
+		),
+		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
 	}, func(directory string) error {
 		return os.WriteFile(path.Join(directory, "membership.csv"), programRegionCensus(test, indexed), 0o600)
 	})

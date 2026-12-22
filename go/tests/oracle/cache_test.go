@@ -414,13 +414,13 @@ func rememberLeak(test *testing.T, leak string) {
 	}
 }
 
-// Input fixtures read these directories, as well as their sources. File modes, symlink targets and
+// Input fixtures read inputTrees, as well as their sources. File modes, symlink targets and
 // directory names matter as much as contents. Do not hash neighboring .a fixtures: changing one
 // unrelated program must not invalidate another fixture's file inputs.
 func inputIdentity(test *testing.T) string {
 	test.Helper()
 	var parts []string
-	for _, name := range []string{"reading", "walking"} {
+	for _, name := range inputTrees {
 		root := filepath.Join(repository, "go", "tests", "oracle", "testdata", name)
 		walkError := filepath.WalkDir(root, func(path string, entry os.DirEntry, pathError error) error {
 			if pathError != nil {
