@@ -23,6 +23,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -422,12 +423,49 @@ func programRegionSource(test *testing.T) string {
 	)
 }
 
-func programRegionCensusProduct(test *testing.T, indexed bool) string {
+// programRegionHolding is inputs holding the corpus's key, for a census: its build reads the corpus programRegionSource
+// finds, whose pin and generator nothing else in a census's key names.
+func programRegionHolding(test *testing.T, inputs build_cache.Inputs) build_cache.Inputs {
+	test.Helper()
+	held, holdingError := build_cache.HoldingProducts(
+		build_cache.Absolute("<repository>"),
+		inputs,
+		program_source.Inputs(test, "../../.."),
+	)
+	if holdingError != nil {
+		test.Fatal(holdingError)
+	}
+	return held
+}
+
+// Mutant: the corpus not held, and no flag of either census names its key.
+func TestEachCensusHoldsTheKeyOfTheCorpusItReads(test *testing.T) {
+	test.Parallel()
+	corpus := program_source.Inputs(test, "../../..")
+	key, keyError := build_cache.Key(build_cache.Absolute("<repository>"), corpus)
+	if keyError != nil {
+		test.Fatal(keyError)
+	}
+	for _, inputs := range []build_cache.Inputs{
+		cycleScanningCensusInputs(test),
+		programRegionCensusInputs(test, true),
+	} {
+		if !slices.Contains(inputs.Flags, "product "+corpus.Name+" "+key) {
+			test.Errorf("%s doesn't hold the key of %s, which its build reads", inputs.Name, corpus.Name)
+		}
+	}
+}
+
+// programRegionCensusInputs key a census of the corpus, its regions found by index or pairwise.
+func programRegionCensusInputs(test *testing.T, indexed bool) build_cache.Inputs {
 	test.Helper()
 	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
 	// Reads: go/compiler/*
 	// Reads: go/internal/*
-	return build_cache.Product(test, build_cache.Inputs{
+	// It names go.work and folders of cohere too, and a folder in a submodule is held by the submodule's commit alone.
+	// Reads: go.work
+	// Reads: libraries/cohere
+	return programRegionHolding(test, build_cache.Inputs{
 		Name: fmt.Sprint("program-region-census-", indexed),
 		Files: append(
 			compiler_inputs.Lowering(),
@@ -436,7 +474,12 @@ func programRegionCensusProduct(test *testing.T, indexed bool) string {
 			"go/tests/oracle/testdata/program_region/parse_manifest.json",
 		),
 		Modules: build_cache.DeclaredModules(compiler_inputs.LoweringModules()),
-	}, func(directory string) error {
+	})
+}
+
+func programRegionCensusProduct(test *testing.T, indexed bool) string {
+	test.Helper()
+	return build_cache.Product(test, programRegionCensusInputs(test, indexed), func(directory string) error {
 		return os.WriteFile(path.Join(directory, "membership.csv"), programRegionCensus(test, indexed), 0o600)
 	})
 }

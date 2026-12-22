@@ -152,10 +152,19 @@ func moveCountedBinary(test *testing.T, mutant bool) string {
 	inputs.Name = "moves-counted-" + variant
 	inputs.Flags = native_runtime.Flags(native_runtime.Options{Count: true})
 	inputs.Toolchain = append(inputs.Toolchain, build_cache.CompilerReport("clang"))
+	inputs = holding(
+		test,
+		inputs,
+		moveSourceInputs(),
+		linkedArchive(test, native_runtime.Options{Count: true}, nil),
+	)
 	directory := build_cache.Product(test, inputs, func(directory string) error {
 		generated := moveSourceFile(test, "program.c")
 		if !strings.Contains(generated, "adamic_parallel_map_move(") {
 			return fmt.Errorf("no move ABI")
+		}
+		if featuresError := turnsOnNamed(generated, nil); featuresError != nil {
+			return featuresError
 		}
 		source := fmt.Sprintf(`#include "adamic.h"
 #include <stdio.h>
@@ -221,6 +230,9 @@ func moveSourceInputs() build_cache.Inputs {
 	// compiler_inputs.Lowering names go/compiler and go/internal whole, so an edit to any file there moves the product.
 	// Reads: go/compiler/*
 	// Reads: go/internal/*
+	// It names go.work and folders of cohere too, and a folder in a submodule is held by the submodule's commit alone.
+	// Reads: go.work
+	// Reads: libraries/cohere
 	return build_cache.Inputs{
 		Name:      "moves-source",
 		Files:     slices.Concat(compiler_inputs.Lowering(), moveSourceFiles),
@@ -268,7 +280,7 @@ func TestProduct_MovesSource(test *testing.T) {
 
 func TestMovesSourceKeyNamesCompiler(test *testing.T) {
 	test.Parallel()
-	if checkKeyError := compiler_inputs.CheckKey(moveSourceFiles, func(root string) (string, error) {
+	if checkKeyError := compiler_inputs.CheckKey(slices.Clone(moveSourceFiles), func(root string) (string, error) {
 		return build_cache.Key(root, moveSourceInputs())
 	}); checkKeyError != nil {
 		test.Fatal(checkKeyError)
@@ -320,10 +332,15 @@ func moveBinary(test *testing.T, build string) string {
 		inputs.Flags = append(inputs.Flags, fmt.Sprintf("split=true jobs=%d", options.Jobs))
 	}
 	inputs.Toolchain = append(inputs.Toolchain, build_cache.CompilerReport("clang"))
+	inputs = holding(test, inputs, moveSourceInputs(), linkedArchive(test, options, nil))
 	directory := build_cache.Product(test, inputs, func(directory string) error {
+		code := moveSourceFile(test, "program.c")
+		if featuresError := turnsOnNamed(code, nil); featuresError != nil {
+			return featuresError
+		}
 		buildParallelProgram(
 			test,
-			moveSourceFile(test, "program.c"),
+			code,
 			filepath.Join(directory, "program"),
 			options,
 			allocator,
